@@ -47,7 +47,7 @@ import kotlinx.coroutines.withContext
  * shows made-up libraries and rows instead of the app's data.
  *
  * ```
- * adb shell am start -n app.pley.android/.TvActivity --ez demo true --es tier T2
+ * adb shell am start -n media.pley.app/app.pley.android.TvActivity --ez demo true --es tier T2
  * ```
  *
  * Every build takes `--ez frames true` (or `false`), the frame-rate

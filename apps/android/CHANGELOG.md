@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- Pley's id is now `media.pley.app`. It installs beside an earlier Pley, which
+  you can then remove, and asks you to choose the server and sign in again.
+
 ## [0.1.28] - 2026-12-12
 
 ### Added

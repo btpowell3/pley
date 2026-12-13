@@ -35,7 +35,7 @@ recreates.
 
 ## The app
 
-- **Package**: `com.formandelement.pley`, on Google Play and the Amazon
+- **Package**: `media.pley.app`, on Google Play and the Amazon
   Appstore (Fire TV and Fire tablets only: the Appstore takes no other
   Android phones and tablets).
 - **Upload**: the release's bundle, `pley-android-<version>-play.aab`

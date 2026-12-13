@@ -16,7 +16,7 @@ android {
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The app's id, with the suffix it was built with (-Ppley.applicationIdSuffix).
-        val target = "com.formandelement.pley$idSuffix"
+        val target = "media.pley.app$idSuffix"
         buildConfigField("String", "TARGET", "\"$target\"")
         manifestPlaceholders["target"] = target
         // The profiles are made on the store build; the direct one has the same code.

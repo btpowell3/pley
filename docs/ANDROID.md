@@ -1,6 +1,6 @@
 # Pley for Android
 
-One app, `com.formandelement.pley`, for phones, tablets, Android TV, Google
+One app, `media.pley.app`, for phones, tablets, Android TV, Google
 TV and Fire TV (Fire OS 7 and later), on Android 8 or later. It is native
 Kotlin and Jetpack Compose, playing with Media3: `MainActivity` on phones
 and tablets, `TvActivity` on TVs. Pley's other TV apps ([Kodi](KODI.md),
@@ -28,8 +28,9 @@ or a debug build ([Commands](#commands)).
   adb, turn on ADB debugging there too.
 
 Uninstall a debug build once before installing a release over it: they are
-signed with different keys. Installing over the earlier web view app (0.1)
-keeps its saved servers and asks you to sign in again.
+signed with different keys. Earlier releases used the ids `app.pley.android`
+(the web view app, 0.1) and `com.formandelement.pley`: they stay installed
+beside this one, with their own servers and sign-ins, until you remove them.
 
 ## Using it
 
@@ -1800,7 +1801,7 @@ pwsh ..\..\scripts\check-android.ps1   # the release's libraries, native code an
 - Baseline and Startup Profiles live in
   `app/src/main/generated/baselineProfiles`. A sideloaded install uses them
   only after the device's overnight compile; to apply them at once, run
-  `adb shell cmd package compile -m speed-profile -f com.formandelement.pley`.
+  `adb shell cmd package compile -m speed-profile -f media.pley.app`.
 
 ### Emulators
 
@@ -1869,7 +1870,7 @@ and the run's output names each.
 
 On a device that already has Pley, signed with another key, build both with
 `-Ppley.applicationIdSuffix=.bench`: the benchmarked app installs beside it
-as `com.formandelement.pley.bench`, and the benchmarks (which clear the
+as `media.pley.app.bench`, and the benchmarks (which clear the
 app's data between runs) touch only that one. The benchmarks take the
 suffix too (`app.pley.android.benchmark.bench`, in the commands and the
 traces' folder above), so copies built with different suffixes, and with
@@ -1887,7 +1888,7 @@ device. For one run, the launch intent's `frames` extra turns it on (or
 off), also when the app is already open:
 
 ```powershell
-adb -s <device> shell am start -n com.formandelement.pley/app.pley.android.TvActivity --ez frames true
+adb -s <device> shell am start -n media.pley.app/app.pley.android.TvActivity --ez frames true
 adb -s <device> logcat -s PleyFrames
 ```
 
