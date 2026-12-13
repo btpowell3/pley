@@ -20,7 +20,7 @@ use crate::pane;
 use crate::settings::device_facts;
 
 /// The TV's log file (pley-webos's `log::LOG_DIR`).
-pub const TV_LOG: &str = "/tmp/media.pley.tv/pley.log";
+pub const TV_LOG: &str = "/tmp/media.pley.app/pley.log";
 /// The log's lines shown, newest last.
 pub const LOG_LINES: usize = 40;
 /// How much of the log's end is read for them.

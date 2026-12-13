@@ -872,7 +872,7 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
   the sign-in.
 - The LG app carries its own TLS (rustls) and root certificates, since a
   TV's own are as old as its firmware. Its log on the TV
-  (`/tmp/media.pley.tv/pley.log`, readable by the app's group) leaves out
+  (`/tmp/media.pley.app/pley.log`, readable by the app's group) leaves out
   tokens, codes, keyed addresses, the Live TV relay's path and a USB
   drive's folder and file names.
 - The LG app hands a live channel's MPEG-TS stream to the TV's player,

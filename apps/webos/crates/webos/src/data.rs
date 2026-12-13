@@ -197,8 +197,8 @@ mod tests {
         let root = root();
         fs::create_dir_all(root.join("media/developer")).unwrap();
         fs::create_dir_all(root.join("media/internal")).unwrap();
-        let dir = probe(&root, "media.pley.tv", None).unwrap();
-        assert_eq!(dir, DataDir { path: root.join("media/developer/media.pley.tv-data"), durable: true });
+        let dir = probe(&root, "media.pley.app", None).unwrap();
+        assert_eq!(dir, DataDir { path: root.join("media/developer/media.pley.app-data"), durable: true });
         assert!(dir.path.is_dir());
         assert_eq!(fs::read_dir(&dir.path).unwrap().count(), 0, "the probe leaves nothing behind");
     }
@@ -207,8 +207,8 @@ mod tests {
     fn the_homebrew_jail_uses_media_internal() {
         let root = root();
         fs::create_dir_all(root.join("media/internal")).unwrap();
-        let dir = probe(&root, "media.pley.tv", None).unwrap();
-        assert_eq!(dir, DataDir { path: root.join("media/internal/.media.pley.tv-data"), durable: true });
+        let dir = probe(&root, "media.pley.app", None).unwrap();
+        assert_eq!(dir, DataDir { path: root.join("media/internal/.media.pley.app-data"), durable: true });
     }
 
     #[test]
@@ -216,42 +216,42 @@ mod tests {
         let root = root();
         // `/media/developer` itself is the app's to read only: here, a file stands in.
         fs::create_dir_all(root.join("media/developer/temp")).unwrap();
-        fs::write(root.join("media/developer/media.pley.tv-data"), b"not a folder").unwrap();
-        let dir = probe(&root, "media.pley.tv", None).unwrap();
-        assert_eq!(dir, DataDir { path: root.join("media/developer/temp/media.pley.tv-data"), durable: true });
+        fs::write(root.join("media/developer/media.pley.app-data"), b"not a folder").unwrap();
+        let dir = probe(&root, "media.pley.app", None).unwrap();
+        assert_eq!(dir, DataDir { path: root.join("media/developer/temp/media.pley.app-data"), durable: true });
     }
 
     #[test]
     fn a_jail_without_those_folders_keeps_data_in_its_home() {
         let root = root();
         fs::create_dir_all(root.join("home/app")).unwrap();
-        let dir = probe(&root, "media.pley.tv", Some(Path::new("/home/app"))).unwrap();
-        assert_eq!(dir, DataDir { path: root.join("home/app/.media.pley.tv-data"), durable: true });
+        let dir = probe(&root, "media.pley.app", Some(Path::new("/home/app"))).unwrap();
+        assert_eq!(dir, DataDir { path: root.join("home/app/.media.pley.app-data"), durable: true });
         // Developer Mode's folder still comes first.
         fs::create_dir_all(root.join("media/developer")).unwrap();
-        let dir = probe(&root, "media.pley.tv", Some(Path::new("/home/app"))).unwrap();
-        assert_eq!(dir.path, root.join("media/developer/media.pley.tv-data"));
+        let dir = probe(&root, "media.pley.app", Some(Path::new("/home/app"))).unwrap();
+        assert_eq!(dir.path, root.join("media/developer/media.pley.app-data"));
     }
 
     #[test]
     fn a_home_that_is_missing_the_top_or_tmp_is_passed_over() {
         let root = root();
-        let tmp = DataDir { path: root.join("tmp/media.pley.tv/data"), durable: false };
+        let tmp = DataDir { path: root.join("tmp/media.pley.app/data"), durable: false };
         // A home the jail doesn't have isn't made.
-        assert_eq!(probe(&root, "media.pley.tv", Some(Path::new("/home/app"))).unwrap(), tmp);
+        assert_eq!(probe(&root, "media.pley.app", Some(Path::new("/home/app"))).unwrap(), tmp);
         assert!(!root.join("home").exists());
         for home in ["/", "/tmp", "/tmp/app", "relative"] {
-            assert_eq!(candidates(&root, "media.pley.tv", Some(Path::new(home))).len(), 4, "{home}");
+            assert_eq!(candidates(&root, "media.pley.app", Some(Path::new(home))).len(), 4, "{home}");
         }
     }
 
     #[test]
     fn with_nothing_durable_the_data_goes_to_tmp_and_says_so() {
         let root = root();
-        let dir = probe(&root, "media.pley.tv", None).unwrap();
-        assert_eq!(dir, DataDir { path: root.join("tmp/media.pley.tv/data"), durable: false });
+        let dir = probe(&root, "media.pley.app", None).unwrap();
+        assert_eq!(dir, DataDir { path: root.join("tmp/media.pley.app/data"), durable: false });
         // A second start finds the same folder.
-        assert_eq!(probe(&root, "media.pley.tv", None).unwrap(), dir);
+        assert_eq!(probe(&root, "media.pley.app", None).unwrap(), dir);
     }
 
     #[cfg(unix)]
@@ -260,7 +260,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let root = root();
         fs::create_dir_all(root.join("media/developer")).unwrap();
-        let dir = probe(&root, "media.pley.tv", None).unwrap();
+        let dir = probe(&root, "media.pley.app", None).unwrap();
         assert_eq!(fs::metadata(&dir.path).unwrap().permissions().mode() & 0o777, 0o700);
         write_atomic(&dir.path.join("a.json"), b"{}").unwrap();
         assert_eq!(fs::metadata(dir.path.join("a.json")).unwrap().permissions().mode() & 0o777, 0o600);
@@ -278,9 +278,9 @@ mod tests {
 
     #[test]
     fn the_app_id_comes_from_the_install_folder() {
-        let installed = Path::new("/media/developer/apps/usr/palm/applications/media.pley.tv.beta");
-        assert_eq!(app_id_of(installed, "media.pley.tv"), "media.pley.tv.beta");
-        assert_eq!(app_id_of(Path::new("/home/me/pley/target/debug"), "media.pley.tv"), "media.pley.tv");
+        let installed = Path::new("/media/developer/apps/usr/palm/applications/media.pley.app.beta");
+        assert_eq!(app_id_of(installed, "media.pley.app"), "media.pley.app.beta");
+        assert_eq!(app_id_of(Path::new("/home/me/pley/target/debug"), "media.pley.app"), "media.pley.app");
         assert!(app_dir().is_some());
     }
 

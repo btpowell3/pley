@@ -33,4 +33,4 @@ pub use sdl::WebosPlatform;
 pub use ums::UmsEngine;
 
 /// The app's id on the TV (`appinfo.json`), the name its data and logs go by.
-pub const APP_ID: &str = "media.pley.tv";
+pub const APP_ID: &str = "media.pley.app";

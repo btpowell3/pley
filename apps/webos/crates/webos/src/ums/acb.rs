@@ -141,7 +141,7 @@ mod tests {
     #[test]
     fn off_webos_4_there_is_no_control_block() {
         if cfg!(not(target_os = "linux")) {
-            assert!(Acb::get("media.pley.tv").is_none());
+            assert!(Acb::get("media.pley.app").is_none());
         }
         assert!(ok(1) && !ok(0) && !ok(-1));
     }

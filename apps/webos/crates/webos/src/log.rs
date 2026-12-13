@@ -4,7 +4,7 @@
 //! `eprintln!`, the TV libraries' own complaints) goes through a pipe to one
 //! writer thread, which stamps each line with the milliseconds since start,
 //! scrubs tokens and keyed media addresses out of it, and appends it to
-//! `/tmp/media.pley.tv/pley.log`, rotated at 1 MiB into `pley.log.1`. The files
+//! `/tmp/media.pley.app/pley.log`, rotated at 1 MiB into `pley.log.1`. The files
 //! are 0640 so webOS Dev Manager, which reads as another user in the app's
 //! group, can fetch them. `/tmp` is shared by every app, so the folder and the
 //! files are opened without following links and refused unless they are the
@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Where the TV's log goes.
-pub const LOG_DIR: &str = "/tmp/media.pley.tv";
+pub const LOG_DIR: &str = "/tmp/media.pley.app";
 
 /// A log file's size before it is rotated.
 pub const MAX_FILE_BYTES: u64 = 1024 * 1024;

@@ -22,7 +22,7 @@ server.
 ## Install
 
 Use the package attached to an LG release (`pley-lg-<version>.ipk`), or
-build one ([The TV build](#the-tv-build)). Its id is `media.pley.tv`.
+build one ([The TV build](#the-tv-build)). Its id is `media.pley.app`.
 Earlier releases used `app.pley.tv`, as did the earlier LG web app:
 those stay installed beside it, with what they kept (servers, sign-ins,
 settings), until you remove them. Choose the server and sign in again.
@@ -42,7 +42,7 @@ Any LG TV can install it this way.
    ares-setup-device --add tv -i "host=<TV address>" -i "port=9922" -i "username=prisoner"
    ares-novacom --device tv --getkey      # asks for the passphrase
    ares-install -d tv pley-lg-<version>.ipk
-   ares-launch -d tv media.pley.tv
+   ares-launch -d tv media.pley.app
    ```
 
    [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop)
@@ -780,7 +780,7 @@ them), the next episode, and Find subtitles.
   the server, asking for `library`, `play`, `playlists` and `profiles`,
   and `requests` and `approvals` where the server lists them (those the
   server offers).
-- **The package** is `media.pley.tv_<version>_arm.ipk`, with
+- **The package** is `media.pley.app_<version>_arm.ipk`, with
   `"type": "native"` in `appinfo.json`. `requiredPermissions` and
   `requiredACG` there list the system services the app uses:
   `systemconfig.query`, `settings.query`, `arc.query` and
@@ -889,11 +889,11 @@ of these it can use:
 
 | Folder | Where |
 |---|---|
-| `/media/developer/media.pley.tv-data` | Developer Mode |
-| `/media/internal/.media.pley.tv-data` | A rooted TV's Homebrew Channel |
-| `/media/developer/temp/media.pley.tv-data` | Some older sets |
-| `$HOME/.media.pley.tv-data` | A jail with none of those: the home folder it gives the app |
-| `/tmp/media.pley.tv/data` | Anywhere, but a restart empties it: the app then says it can't keep the sign-in |
+| `/media/developer/media.pley.app-data` | Developer Mode |
+| `/media/internal/.media.pley.app-data` | A rooted TV's Homebrew Channel |
+| `/media/developer/temp/media.pley.app-data` | Some older sets |
+| `$HOME/.media.pley.app-data` | A jail with none of those: the home folder it gives the app |
+| `/tmp/media.pley.app/data` | Anywhere, but a restart empties it: the app then says it can't keep the sign-in |
 
 Never the app's own folder, which every install replaces, unless the jail
 makes it the app's home: the data then lasts until the next update. The
@@ -912,7 +912,7 @@ then), and forgets that server's tokens and saved answers. **Settings →
 Sign out → Delete all local data** forgets every server, sign-in,
 setting and saved picture, as if the app were just installed.
 
-**Logs** go to `/tmp/media.pley.tv/pley.log`, rotated at 1 MiB into
+**Logs** go to `/tmp/media.pley.app/pley.log`, rotated at 1 MiB into
 `pley.log.1`, and a restart of the TV empties them. Everything the app
 and the TV's libraries print goes through one writer, which stamps each
 line with the time since start and takes out tokens, codes, keyed
@@ -1025,7 +1025,7 @@ only on Linux. `.github/workflows/lg.yml` pins its release by address and
 SHA-256.
 
 - **With Docker** (any system): `pwsh scripts/build-tv.ps1` builds,
-  checks, packs and verifies `out/media.pley.tv_<version>_arm.ipk` in an
+  checks, packs and verifies `out/media.pley.app_<version>_arm.ipk` in an
   Ubuntu image with Rust and the pinned toolchain, running the same tasks
   as CI. `-Shell` opens a shell in it instead; `-Rebuild` makes the image
   again (a newer Rust). Docker volumes keep cargo's downloads and the
@@ -1043,10 +1043,10 @@ SHA-256.
 | `cargo xtask ipk-verify [<file>]` | Reads a package back and checks what the TV relies on |
 
 The package is an `ar` archive (`debian-binary`, `control.tar.gz`,
-`data.tar.gz`) holding `usr/palm/applications/media.pley.tv/` (`pley`,
+`data.tar.gz`) holding `usr/palm/applications/media.pley.app/` (`pley`,
 `appinfo.json`, the icons and launch picture, `assets/fonts`,
 `assets/licenses`, `LICENSE.txt`, `LICENSING.md`, `NOTICES.txt`) and
-`usr/palm/packages/media.pley.tv/packageinfo.json`.
+`usr/palm/packages/media.pley.app/packageinfo.json`.
 
 ## Releases
 

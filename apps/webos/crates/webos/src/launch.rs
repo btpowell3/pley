@@ -1,6 +1,6 @@
 //! How the TV started the app: the JSON the application manager passes as
 //! the only argument, e.g.
-//! `{"event":"launch","reason":"…","appId":"media.pley.tv","parameters":{…},"interfaceVersion":2}`.
+//! `{"event":"launch","reason":"…","appId":"media.pley.app","parameters":{…},"interfaceVersion":2}`.
 //!
 //! `parameters` is whatever the caller of `com.webos.applicationManager/launch`
 //! put in `params`. A launch while the app runs reaches only LG's SDL, which
@@ -72,12 +72,12 @@ mod tests {
     #[test]
     fn reads_the_application_managers_payload() {
         let launch = Launch::parse(
-            r#"{"event":"launch","reason":"com.webos.app.home","appId":"media.pley.tv","parameters":{"contentTarget":"item/42","n":1},"interfaceVersion":2,"interfaceMethod":"registerApp"}"#,
+            r#"{"event":"launch","reason":"com.webos.app.home","appId":"media.pley.app","parameters":{"contentTarget":"item/42","n":1},"interfaceVersion":2,"interfaceMethod":"registerApp"}"#,
         )
         .unwrap();
         assert_eq!(launch.event.as_deref(), Some("launch"));
         assert_eq!(launch.reason.as_deref(), Some("com.webos.app.home"));
-        assert_eq!(launch.app_id.as_deref(), Some("media.pley.tv"));
+        assert_eq!(launch.app_id.as_deref(), Some("media.pley.app"));
         assert_eq!(launch.parameter("contentTarget"), Some("item/42"));
         assert_eq!(launch.parameter("n"), None);
     }

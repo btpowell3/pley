@@ -203,7 +203,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           mkdir -p dist
-          cp "out/media.pley.tv_${VERSION}_arm.ipk" "dist/pley-lg-$VERSION.ipk"
+          cp "out/media.pley.app_${VERSION}_arm.ipk" "dist/pley-lg-$VERSION.ipk"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-lg

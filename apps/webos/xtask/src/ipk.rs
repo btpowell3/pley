@@ -45,7 +45,7 @@ impl File {
 /// What the package says about the app, from its `appinfo.json`.
 #[derive(Clone, Debug)]
 pub struct AppInfo {
-    /// The app's id, `media.pley.tv`.
+    /// The app's id, `media.pley.app`.
     pub id: String,
     /// Its version: three integers.
     pub version: String,
@@ -473,7 +473,7 @@ mod tests {
     use super::*;
 
     const APPINFO: &str = r##"{
-  "id": "media.pley.tv",
+  "id": "media.pley.app",
   "version": "1.2.3",
   "vendor": "Pley",
   "type": "native",
@@ -523,12 +523,12 @@ mod tests {
     #[test]
     fn reads_and_checks_appinfo() {
         let info = AppInfo::parse(APPINFO.as_bytes()).unwrap();
-        assert_eq!((info.id.as_str(), info.version.as_str(), info.main.as_str()), ("media.pley.tv", "1.2.3", "pley"));
+        assert_eq!((info.id.as_str(), info.version.as_str(), info.main.as_str()), ("media.pley.app", "1.2.3", "pley"));
         assert_eq!(info.pictures.len(), 3);
-        assert_eq!(info.file_name(), "media.pley.tv_1.2.3_arm.ipk");
+        assert_eq!(info.file_name(), "media.pley.app_1.2.3_arm.ipk");
         let web = APPINFO.replace("\"native\"", "\"web\"");
         assert!(AppInfo::parse(web.as_bytes()).is_err());
-        let reserved = APPINFO.replace("media.pley.tv", "com.webos.pley");
+        let reserved = APPINFO.replace("media.pley.app", "com.webos.pley");
         assert!(AppInfo::parse(reserved.as_bytes()).is_err());
         let suffix = APPINFO.replace("1.2.3", "1.2.3-rc.1");
         assert!(AppInfo::parse(suffix.as_bytes()).is_err());
@@ -582,8 +582,8 @@ mod tests {
         sorted.sort();
         assert_eq!(paths, sorted);
         assert_eq!(paths[0], "usr/");
-        assert!(paths.contains(&"usr/palm/packages/media.pley.tv/"));
-        assert!(paths.contains(&"usr/palm/packages/media.pley.tv/packageinfo.json"));
+        assert!(paths.contains(&"usr/palm/packages/media.pley.app/"));
+        assert!(paths.contains(&"usr/palm/packages/media.pley.app/packageinfo.json"));
         assert!(paths.iter().any(|p| p.ends_with("a-license-file-with-a-name-long-enough-for-gnu-long-names.txt")));
         for entry in &entries {
             assert_eq!(entry.owner, (0, 0));
@@ -601,13 +601,13 @@ mod tests {
     fn control_and_packageinfo_say_what_the_tv_reads() {
         let info = AppInfo::parse(APPINFO.as_bytes()).unwrap();
         let control = info.control(42);
-        assert!(control.starts_with("Package: media.pley.tv\nVersion: 1.2.3\n"));
+        assert!(control.starts_with("Package: media.pley.app\nVersion: 1.2.3\n"));
         assert!(control.contains("\nArchitecture: arm\nInstalled-Size: 42\n"));
         assert!(control.contains("\nwebOS-Package-Format-Version: 2\n"));
         assert!(is_maintainer(MAINTAINER));
         assert_eq!(
             info.packageinfo(),
-            "{\n    \"app\": \"media.pley.tv\",\n    \"id\": \"media.pley.tv\",\n    \"loc_name\": \"Pley\",\n    \
+            "{\n    \"app\": \"media.pley.app\",\n    \"id\": \"media.pley.app\",\n    \"loc_name\": \"Pley\",\n    \
              \"package_format_version\": 2,\n    \"vendor\": \"Pley\",\n    \"version\": \"1.2.3\"\n}\n"
         );
         // Each file rounds up on its own: 0, 1, 1 and 2 KiB.
@@ -620,7 +620,7 @@ mod tests {
         let (summary, wrong) = verify(&ipk).unwrap();
         assert_eq!(wrong, Vec::<String>::new());
         assert_eq!(summary.files, 11);
-        assert!(summary.control.contains(&("Package".to_owned(), "media.pley.tv".to_owned())));
+        assert!(summary.control.contains(&("Package".to_owned(), "media.pley.app".to_owned())));
     }
 
     #[test]
