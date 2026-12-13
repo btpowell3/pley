@@ -13,7 +13,7 @@
        compiled in, and send their marks to PleyMetrics. Without it, they're left out. -->
   <PropertyGroup Condition="'$(PleyMetrics)' != ''">
     <DefineConstants>$(DefineConstants);PROFILE</DefineConstants>
-    <!-- An app of its own (app.pley.tizen.debug, "Pley (debug)"), installed beside a release
+    <!-- An app of its own (media.pley.app.debug, "Pley (debug)"), installed beside a release
          rather than in its place: its manifest is the app's with the id and name changed, and
          network.set added, for the listener's "wifi scan" (a scan of the access points around). -->
     <PleyDebugManifest>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)debug-manifest\tizen-manifest.xml</PleyDebugManifest>
@@ -22,7 +22,7 @@
   <Target Name="PleyDebugManifest" BeforeTargets="BeforeBuild" Condition="'$(PleyMetrics)' != ''">
     <MakeDir Directories="$([System.IO.Path]::GetDirectoryName($(PleyDebugManifest)))" />
     <WriteLinesToFile File="$(PleyDebugManifest)" Overwrite="true"
-                      Lines="$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\tizen-manifest.xml').Replace('app.pley.tizen', 'app.pley.tizen.debug').Replace('Pley (native)', 'Pley (debug)').Replace('  &lt;/privileges&gt;', '    &lt;privilege&gt;http://tizen.org/privilege/network.set&lt;/privilege&gt;%0A  &lt;/privileges&gt;'))" />
+                      Lines="$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\tizen-manifest.xml').Replace('media.pley.app', 'media.pley.app.debug').Replace('Pley (native)', 'Pley (debug)').Replace('  &lt;/privileges&gt;', '    &lt;privilege&gt;http://tizen.org/privilege/network.set&lt;/privilege&gt;%0A  &lt;/privileges&gt;'))" />
   </Target>
   <ItemGroup Condition="'$(PleyMetrics)' != ''">
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">

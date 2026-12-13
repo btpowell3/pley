@@ -5,7 +5,7 @@
 // builds the .tpk; the CLI, found on PATH or in TIZEN_STUDIO, signs it.
 // PLEY_TIZEN_METRICS (an address of scripts/metrics.mjs, http://<pc>:7531)
 // makes a profiling build that sends its marks there; without it, none. A profiling build is an
-// app of its own, app.pley.tizen.debug ("Pley (debug)"), in out/pley-tizen-debug.tpk, so it
+// app of its own, media.pley.app.debug ("Pley (debug)"), in out/pley-tizen-debug.tpk, so it
 // installs beside a release.
 // --unsigned leaves the package as the .NET SDK signs it, with Tizen's default certificate, which
 // no TV takes: out/pley-tizen-unsigned.tpk, the release's package, which whoever installs it signs

@@ -637,7 +637,7 @@ bun run --cwd apps/tizen build       # only the app's dist/; --dev keeps it read
   above the name, as the other apps' tiles there show theirs. One TV may
   have more than one of Pley's Samsung apps, so the web app's says WEB on
   blue under the mark. A profiling build of the native app (an app of its
-  own, `app.pley.tizen.debug`, "Pley (debug)") has the native app's icon
+  own, `media.pley.app.debug`, "Pley (debug)") has the native app's icon
   with a yellow DEBUG ribbon across its top right corner, set in from the
   corner so the apps bar's rounded corners leave the word whole.
 
@@ -1112,7 +1112,7 @@ and the music's reports share one queue, which the switch waits up to
 | | |
 |---|---|
 | Folder | `apps/tizen-native` |
-| Package | Tizen .NET app (`.tpk`, id `app.pley.tizen`), named "Pley (native)" on the TV |
+| Package | Tizen .NET app (`.tpk`, id `media.pley.app`), named "Pley (native)" on the TV |
 | Screens | NUI, Samsung's C# toolkit on its DALi engine |
 | Oldest TV | Tizen 9 |
 
@@ -1324,7 +1324,7 @@ For each TV:
 dotnet test apps/tizen-native/test/Pley.Tv.Core.Tests   # the Core's tests
 PLEY_TIZEN_PROFILE=<profile> bun run tizen-native        # apps/tizen-native/out/pley-tizen.tpk, signed
 tizen install -n pley-tizen.tpk -t <target> -- apps/tizen-native/out
-tizen run -p app.pley.tizen -t <target>
+tizen run -p media.pley.app -t <target>
 bun scripts/check-nuget-licenses.mjs                     # the licences of the packages it ships with, and NOTICES.txt
 ```
 
@@ -1348,6 +1348,8 @@ tizen install -n pley-samsung-native-<version>.tpk -t <target> -- <its folder>
 The release's build is `bun run tizen-native --unsigned`
 (`apps/tizen-native/out/pley-tizen-unsigned.tpk`). A .tpk is how Tizen
 installs a .NET app; a .wgt holds a web app, as the web Samsung app's does.
+Earlier releases used the id `app.pley.tizen`: they stay installed
+beside this one, with their own servers and sign-ins, until you remove them.
 
 ### Profiling
 
