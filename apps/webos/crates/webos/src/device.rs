@@ -97,7 +97,9 @@ impl WebosDevice {
     pub fn in_root(root: &Path, luna: Option<Luna>, waker: Waker, app_version: &str) -> WebosDevice {
         let app_dir = data::app_dir().unwrap_or_else(|| root.to_path_buf());
         let app_id = data::app_id_of(&app_dir, APP_ID);
-        let data = data::probe(root, &app_id).unwrap_or_else(|| {
+        // The jail's home on the TV; never the computer's, under a folder of samples.
+        let home = if root == Path::new("/") { std::env::var_os("HOME").map(PathBuf::from) } else { None };
+        let data = data::probe(root, &app_id, home.as_deref()).unwrap_or_else(|| {
             crate::log::line("device: no folder takes the app's data; nothing will be kept");
             DataDir { path: std::env::temp_dir().join(&app_id), durable: false }
         });

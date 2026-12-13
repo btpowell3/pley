@@ -784,7 +784,12 @@ them), the next episode, and Find subtitles.
   `"type": "native"` in `appinfo.json`. `requiredPermissions` and
   `requiredACG` there list the system services the app uses:
   `systemconfig.query`, `settings.query`, `arc.query` and
-  `network.query`, and `tts.operation` for Audio Guidance's voice.
+  `network.query`, `tts.operation` for Audio Guidance's voice, and
+  `application.launcher` for the TV's Home on webOS 4 and 5. webOS 26
+  holds the app to them, and from webOS 27 LG requires `requiredACG`
+  ([ACG guide](https://webostv.developer.lge.com/develop/guides/acg-guide)).
+  The media pipeline, power and the other services the app calls have no
+  group there.
 
 The code, by crate:
 
@@ -887,10 +892,12 @@ of these it can use:
 | `/media/developer/media.pley.tv-data` | Developer Mode |
 | `/media/internal/.media.pley.tv-data` | A rooted TV's Homebrew Channel |
 | `/media/developer/temp/media.pley.tv-data` | Some older sets |
+| `$HOME/.media.pley.tv-data` | A jail with none of those: the home folder it gives the app |
 | `/tmp/media.pley.tv/data` | Anywhere, but a restart empties it: the app then says it can't keep the sign-in |
 
-Never the app's own folder, which every install replaces. The folder is
-the app's alone (0700, files 0600), and each file is written whole (a
+Never the app's own folder, which every install replaces, unless the jail
+makes it the app's home: the data then lasts until the next update. The
+folder is the app's alone (0700, files 0600), and each file is written whole (a
 temporary file, flushed, then renamed over the old one). It holds `store/`
 (the servers, sign-ins, this TV's id, settings, subtitle sync, Automatic's
 memory, Live TV's view, the household's profiles, library views, recent

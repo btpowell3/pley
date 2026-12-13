@@ -16,6 +16,12 @@ describes how they are made.
   Pley, which you can then remove, and asks you to choose the server and sign
   in again.
 
+### Fixed
+
+- Where the TV gives Pley none of Developer Mode's folders, Pley keeps its
+  sign-in and settings in its home folder instead of losing them at each
+  restart.
+
 ## [0.1.24] - 2026-12-12
 
 ### Added
