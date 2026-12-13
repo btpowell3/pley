@@ -27,10 +27,12 @@ Two apps built from one Xcode project, `Pley.xcodeproj`:
   Mac Catalyst, not "Designed for iPad").
 - **Pley for Apple TV**, a SwiftUI app built for the focus engine.
 
-They share the bundle ID `com.formandelement.pley`, so they are one
-purchase on every Apple device. The oldest systems they run on are iOS and
-iPadOS 16, macOS 15 and tvOS 18. On the Mac the app runs in the App Sandbox
-with outgoing network connections only.
+They share the bundle ID `media.pley.app`, so they are one purchase on
+every Apple device. Earlier builds used `com.formandelement.pley`: they
+stay installed beside these, with their own servers and sign-ins, until
+you remove them. The oldest systems they run on are iOS and iPadOS 16,
+macOS 15 and tvOS 18. On the Mac the app runs in the App Sandbox with
+outgoing network connections only.
 
 Requests introduce themselves as
 `pleyApple/<version> (<system> <version>; <device>)`, for example
@@ -2398,7 +2400,7 @@ xcodebuild -project apps/apple/Pley.xcodeproj -scheme Pley   -destination 'platf
 xcrun simctl boot "$IOS_SIM"; open -a Simulator
 xcodebuild -project apps/apple/Pley.xcodeproj -scheme Pley -destination "platform=iOS Simulator,name=$IOS_SIM" -derivedDataPath /tmp/pley-dd build
 xcrun simctl install booted /tmp/pley-dd/Build/Products/Debug-iphonesimulator/Pley.app
-xcrun simctl launch booted com.formandelement.pley
+xcrun simctl launch booted media.pley.app
 ```
 
 CI (`.github/workflows/apple.yml`) checks the String Catalogs, runs the

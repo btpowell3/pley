@@ -19,7 +19,7 @@
 //   PLEY_TOPSHELF_ENTITLEMENTS =
 
 // One bundle ID for iPhone, iPad, Mac and Apple TV: one universal purchase.
-PLEY_BUNDLE_ID = com.formandelement.pley
+PLEY_BUNDLE_ID = media.pley.app
 DEVELOPMENT_TEAM =
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY[sdk=macosx*] = -

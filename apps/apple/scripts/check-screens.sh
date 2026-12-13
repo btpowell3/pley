@@ -56,7 +56,7 @@ export PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
 
 ios_sims=${PLEY_IOS_SIMS-"iPhone 17;iPad (A16)"}
 tv_sim=${PLEY_TV_SIM-"Apple TV 4K (4th generation)"}
-bundle=${PLEY_BUNDLE_ID:-com.formandelement.pley}
+bundle=${PLEY_BUNDLE_ID:-media.pley.app}
 quick=${PLEY_SCREENS_QUICK:-}
 # The quick runs' servers and media, kept between runs.
 kept="${TMPDIR:-/tmp}/pley-check-screens-kept"
