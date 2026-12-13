@@ -9,6 +9,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Each library has a cover, a wide (16:9) picture Jellyfin's apps show for
+  it: one an administrator uploads in Settings › Libraries, or, without one,
+  one Pley draws from the library's first titles' posters.
+
 ## [0.1.27] - 2026-12-13
 
 ### Added

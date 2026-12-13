@@ -460,6 +460,18 @@
       "tmdbCollectionsOffTitle": "Sammlungen aus TMDB entfernen?",
       "tmdbCollectionsOffMessage": "Die Sammlungen aus TMDB in <name>{{name}}</name> werden entfernt, auch alle Änderungen, die du daran vorgenommen hast.",
       "nothingMounted": "Pley läuft in einem Container, und es ist noch kein Medienordner darin eingebunden. Binde deinen unter <path>/media</path> ein (mit Docker: <path>-v /your/media:/media:ro</path>) und starte den Container dann neu."
+    },
+    "cover": {
+      "action": "Cover…",
+      "title": "Das Cover von {{name}}",
+      "none": "Noch kein Cover",
+      "hint": "Jellyfins Apps und die Kompatibilitäts-APIs zeigen dieses Bild für die Bibliothek, im 16:9-Format und den Rahmen füllend; seine Mitte bleibt.",
+      "drawnHint": "Jellyfins Apps und die Kompatibilitäts-APIs zeigen ein breites Cover, das Pley aus den ersten Titeln der Bibliothek zeichnet. Lade ein Bild hoch, um selbst eines zu wählen.",
+      "upload": "Bild hochladen",
+      "uploading": "Wird hochgeladen…",
+      "saved": "Cover gespeichert",
+      "drawn": "Gezeichnetes Cover verwenden",
+      "resetDone": "„{{name}}“ hat wieder sein gezeichnetes Cover"
     }
   },
   "users": {

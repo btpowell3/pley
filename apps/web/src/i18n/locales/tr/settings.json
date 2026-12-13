@@ -460,6 +460,18 @@
       "tmdbCollectionsOffTitle": "TMDB koleksiyonları kaldırılsın mı?",
       "tmdbCollectionsOffMessage": "<name>{{name}}</name> içindeki TMDB koleksiyonları, onlarda yaptığınız değişiklikler dahil kaldırılacak.",
       "nothingMounted": "Pley bir kapsayıcıda çalışıyor ve içine henüz hiçbir medya klasörü bağlanmadı. Klasörünüzü <path>/media</path> konumuna bağlayın (Docker ile <path>-v /your/media:/media:ro</path>), ardından kapsayıcıyı yeniden başlatın."
+    },
+    "cover": {
+      "action": "Kapak…",
+      "title": "{{name}} kapağı",
+      "none": "Henüz kapak yok",
+      "hint": "Jellyfin uygulamaları ve uyumluluk API'leri kitaplık için bu resmi 16:9 olarak ve çerçeveyi doldurarak gösterir; ortası korunur.",
+      "drawnHint": "Jellyfin uygulamaları ve uyumluluk API'leri, Pley'in kitaplığın ilk başlıklarından çizdiği geniş kapağı gösterir. Kendi kapağınızı seçmek için bir resim yükleyin.",
+      "upload": "Resim yükle",
+      "uploading": "Yükleniyor…",
+      "saved": "Kapak kaydedildi",
+      "drawn": "Çizilen kapağı kullan",
+      "resetDone": "{{name}} yeniden çizilen kapağına sahip"
     }
   },
   "users": {

@@ -470,6 +470,18 @@
       "tmdbCollectionsOffTitle": "Usunąć kolekcje z TMDB?",
       "tmdbCollectionsOffMessage": "Kolekcje z TMDB w bibliotece <name>{{name}}</name> zostaną usunięte razem ze zmianami, które w nich wprowadzono.",
       "nothingMounted": "Serwer Pley działa w kontenerze, w którym nie zamontowano jeszcze żadnego folderu z multimediami. Zamontuj swój w <path>/media</path> (w Dockerze: <path>-v /twoje/media:/media:ro</path>), a potem uruchom ponownie kontener."
+    },
+    "cover": {
+      "action": "Okładka…",
+      "title": "Okładka biblioteki {{name}}",
+      "none": "Nie ma jeszcze okładki",
+      "hint": "Aplikacje Jellyfina i interfejsy zgodności pokazują ten obrazek jako bibliotekę, w proporcjach 16:9, wypełniając ramkę; jego środek zostaje.",
+      "drawnHint": "Aplikacje Jellyfina i interfejsy zgodności pokazują szeroką okładkę, którą Pley rysuje z pierwszych tytułów biblioteki. Prześlij obrazek, aby wybrać własny.",
+      "upload": "Prześlij obrazek",
+      "uploading": "Przesyłanie…",
+      "saved": "Okładka zapisana",
+      "drawn": "Użyj rysowanej okładki",
+      "resetDone": "Biblioteka „{{name}}” znów ma rysowaną okładkę"
     }
   },
   "users": {

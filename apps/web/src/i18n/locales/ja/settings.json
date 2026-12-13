@@ -455,6 +455,18 @@
       "tmdbCollectionsOffTitle": "TMDBのコレクションを削除しますか？",
       "tmdbCollectionsOffMessage": "<name>{{name}}</name> のTMDBのコレクションが、加えた変更も含めて削除されます。",
       "nothingMounted": "Pleyはコンテナで動いていますが、まだメディアフォルダーがマウントされていません。<path>/media</path> にマウントしてから（Dockerでは <path>-v /your/media:/media:ro</path>）、コンテナを再起動してください。"
+    },
+    "cover": {
+      "action": "カバー…",
+      "title": "{{name}}のカバー",
+      "none": "カバーがまだありません",
+      "hint": "Jellyfin のアプリと互換 API は、このライブラリの画像としてこの 16:9 の画像を枠いっぱいに表示します。中央が残ります。",
+      "drawnHint": "Jellyfin のアプリと互換 API は、ライブラリの最初の作品のポスターから Pley が作った横長のカバーを表示します。自分で選ぶには画像をアップロードしてください。",
+      "upload": "画像をアップロード",
+      "uploading": "アップロード中…",
+      "saved": "カバーを保存しました",
+      "drawn": "自動作成のカバーを使う",
+      "resetDone": "{{name}} は自動作成のカバーに戻りました"
     }
   },
   "users": {

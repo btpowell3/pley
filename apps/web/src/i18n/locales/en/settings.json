@@ -460,6 +460,18 @@
       "tmdbCollectionsOffTitle": "Remove collections from TMDB?",
       "tmdbCollectionsOffMessage": "The collections from TMDB in <name>{{name}}</name> will be removed, including any changes you made to them.",
       "nothingMounted": "Pley runs in a container, and no media folder is mounted into it yet. Mount yours at <path>/media</path> (with Docker, <path>-v /your/media:/media:ro</path>), then restart the container."
+    },
+    "cover": {
+      "action": "Cover…",
+      "title": "{{name}}'s cover",
+      "none": "No cover yet",
+      "hint": "Jellyfin's apps and the compatibility APIs show this picture for the library, 16:9 and filling the frame. Its middle is kept.",
+      "drawnHint": "Jellyfin's apps and the compatibility APIs show a wide cover Pley draws from the library's first titles. Upload a picture to choose one yourself.",
+      "upload": "Upload a picture",
+      "uploading": "Uploading…",
+      "saved": "Cover saved",
+      "drawn": "Use the drawn cover",
+      "resetDone": "“{{name}}” has its drawn cover again"
     }
   },
   "users": {

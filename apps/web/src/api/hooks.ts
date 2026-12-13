@@ -560,6 +560,29 @@ export function useDeleteLibrary() {
   });
 }
 
+/** Uploads a picture as a library's cover, for everyone to see. */
+export function useUploadLibraryCover() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, file }: { id: Id; file: File }) =>
+      request<Library>(`/api/libraries/${id}/cover/upload`, { method: "POST", rawBody: file }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.libraries });
+    },
+  });
+}
+
+/** Back to a library's drawn cover, from an uploaded one. */
+export function useResetLibraryCover() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: Id) => api.del<Library>(`/api/libraries/${id}/cover`),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.libraries });
+    },
+  });
+}
+
 /**
  * The order libraries are listed in, for everyone who hasn't sorted their
  * own (`ids`: all of them). Lists show it at once, the sidebar too while it

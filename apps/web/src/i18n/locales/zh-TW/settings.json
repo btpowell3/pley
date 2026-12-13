@@ -455,6 +455,18 @@
       "tmdbCollectionsOffTitle": "移除來自 TMDB 的合集？",
       "tmdbCollectionsOffMessage": "<name>{{name}}</name> 中來自 TMDB 的合集將被移除，包括你對它們所做的更改。",
       "nothingMounted": "Pley 執行在容器中，目前尚未掛載任何媒體資料夾。請將你的媒體掛載到 <path>/media</path>（使用 Docker 時為 <path>-v /your/media:/media:ro</path>），然後重新啟動容器。"
+    },
+    "cover": {
+      "action": "封面…",
+      "title": "{{name}} 的封面",
+      "none": "尚無封面",
+      "hint": "Jellyfin 應用程式和相容 API 會為這個媒體庫顯示這張 16:9 的圖片，填滿畫面並保留中間部分。",
+      "drawnHint": "Jellyfin 應用程式和相容 API 會顯示 Pley 用該媒體庫前幾部作品的封面拼出的寬幅封面。上傳圖片即可自行選擇。",
+      "upload": "上傳圖片",
+      "uploading": "正在上傳…",
+      "saved": "封面已儲存",
+      "drawn": "使用拼出的封面",
+      "resetDone": "{{name}} 已恢復拼出的封面"
     }
   },
   "users": {

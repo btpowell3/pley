@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -16,6 +17,7 @@ use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::i18n;
 use crate::library::{LibraryKind, LibraryRow, get_library, set_order};
+use crate::library_cover;
 use crate::state::AppState;
 use crate::util::now;
 
@@ -35,6 +37,14 @@ pub struct LibraryDto {
     labels_pending: bool,
     /// Pley makes collections from TMDB in it (a movie library's).
     tmdb_collections: bool,
+    /// Its cover: an administrator's picture, or one drawn from its first
+    /// titles, at a version that changes with what it shows. Left out when it
+    /// has none (no picture, and nothing to draw one from).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cover_url: Option<String>,
+    /// What its cover is: `custom` for an administrator's picture, `drawn`
+    /// for one Pley drew from its titles, `none` for neither.
+    cover: &'static str,
 }
 
 /// `lib` as `viewer` sees it: its count leaves out the titles their age
@@ -66,6 +76,12 @@ async fn to_dto(state: &AppState, lib: &LibraryRow, viewer: Option<&AuthUser>) -
                 .await?
         }
     };
+    let cover_url = match viewer {
+        Some(user) => library_cover::version_of(&state.db, user, lib)
+            .await?
+            .map(|version| format!("/api/libraries/{}/cover?v={version}", lib.id)),
+        None => None,
+    };
     Ok(LibraryDto {
         id: lib.id,
         name: lib.name.clone(),
@@ -77,6 +93,12 @@ async fn to_dto(state: &AppState, lib: &LibraryRow, viewer: Option<&AuthUser>) -
         scanning: state.scanner.is_scanning(lib.id),
         labels_pending: lib.labels_pending,
         tmdb_collections: lib.tmdb_collections,
+        cover: match (&lib.custom_cover, &cover_url) {
+            (Some(_), Some(_)) => "custom",
+            (_, Some(_)) => "drawn",
+            _ => "none",
+        },
+        cover_url,
     })
 }
 
@@ -186,13 +208,13 @@ pub(crate) fn validate_paths(paths: &[String]) -> ApiResult<Vec<String>> {
 
 pub async fn create(
     State(state): State<AppState>,
-    _admin: AdminUser,
+    AdminUser(admin): AdminUser,
     Json(body): Json<CreateLibrary>,
 ) -> ApiResult<(StatusCode, Json<LibraryDto>)> {
     check_tmdb_collections(body.kind, Some(body.tmdb_collections))?;
     let id = add(&state, &body.name, body.kind, &body.paths, body.tmdb_collections).await?;
     let lib = library_or_404(&state, id).await?;
-    Ok((StatusCode::CREATED, Json(to_dto(&state, &lib, None).await?)))
+    Ok((StatusCode::CREATED, Json(for_user(&admin, to_dto(&state, &lib, Some(&admin)).await?))))
 }
 
 /// Adds a library and starts its first scan.
@@ -283,7 +305,7 @@ pub struct UpdateLibrary {
 
 pub async fn update(
     State(state): State<AppState>,
-    _admin: AdminUser,
+    AdminUser(admin): AdminUser,
     Path(id): Path<i64>,
     Json(body): Json<UpdateLibrary>,
 ) -> ApiResult<Json<LibraryDto>> {
@@ -334,7 +356,7 @@ pub async fn update(
     }
     state.events.send(ServerEvent::LibrariesChanged);
     let lib = library_or_404(&state, id).await?;
-    Ok(Json(to_dto(&state, &lib, None).await?))
+    Ok(Json(for_user(&admin, to_dto(&state, &lib, Some(&admin)).await?)))
 }
 
 #[derive(Deserialize)]
@@ -432,6 +454,55 @@ pub async fn scan(
 pub async fn scan_all(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<StatusCode> {
     state.scanner.enqueue_all(false).await?;
     Ok(StatusCode::ACCEPTED)
+}
+
+/// `GET /api/libraries/{id}/cover`: the library's cover, an administrator's
+/// picture or one Pley drew from its titles, resized to `w` when asked.
+pub async fn cover(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Query(query): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    let width = query.get("w").and_then(|w| w.parse::<u32>().ok()).filter(|w| *w > 0);
+    match library_cover::shown(&state, &user, id).await? {
+        // A drawn one changes with the titles it shows, without the library.
+        Some((path, drawn)) => {
+            super::collections::serve_file(&state, &path, width, query.contains_key("v") && !drawn, &headers).await
+        }
+        None => Err(AppError::not_found("no cover")),
+    }
+}
+
+/// `POST /api/libraries/{id}/cover/upload`: a picture (the raw body) as the
+/// library's cover, checked and stored as films' are.
+pub async fn upload_cover(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+    body: Bytes,
+) -> ApiResult<Json<LibraryDto>> {
+    library_or_404(&state, id).await?;
+    let blob = super::editing::store_picture(&state, body).await?;
+    library_cover::set_custom(&state.db, id, Some(&blob)).await?;
+    state.events.send(ServerEvent::LibrariesChanged);
+    let lib = library_or_404(&state, id).await?;
+    Ok(Json(for_user(&admin, to_dto(&state, &lib, Some(&admin)).await?)))
+}
+
+/// `DELETE /api/libraries/{id}/cover`: back to the drawn cover, from an
+/// uploaded one.
+pub async fn reset_cover(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+) -> ApiResult<Json<LibraryDto>> {
+    library_or_404(&state, id).await?;
+    library_cover::set_custom(&state.db, id, None).await?;
+    state.events.send(ServerEvent::LibrariesChanged);
+    let lib = library_or_404(&state, id).await?;
+    Ok(Json(for_user(&admin, to_dto(&state, &lib, Some(&admin)).await?)))
 }
 
 #[derive(Serialize)]

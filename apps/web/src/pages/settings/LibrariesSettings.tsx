@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, EllipsisVertical, FolderPlus, GripVertical, Import, Pencil, Plus, RefreshCw, ScanSearch, Trash2, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronUp, EllipsisVertical, FolderPlus, GripVertical, ImageUp, Import, Pencil, Plus, RefreshCw, ScanSearch, Trash2, TriangleAlert } from "lucide-react";
 import { errorMessage } from "@/api/client";
 import { keys, useActivity, useDeleteLibrary, useReorderLibraries, useScanAll, useScanLibrary, useSharedLibraries, useUpdateLibrary } from "@/api/hooks";
 import type { Id, Library, ScanStatus } from "@/api/types";
@@ -18,6 +18,7 @@ import { formatRelative } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/hooks";
 import { PlexImportModal } from "@/pages/plexImport/PlexImportModal";
 import { PlexImportStatus } from "@/pages/plexImport/PlexImportStatus";
+import { LibraryCoverModal } from "./LibraryCoverModal";
 import { LibraryFormModal } from "./LibraryFormModal";
 import { libraryUrl } from "@/lib/urls";
 
@@ -35,6 +36,7 @@ function LibraryRow({
   scan,
   place,
   onEdit,
+  onCover,
   onDelete,
 }: {
   lib: Library;
@@ -42,6 +44,7 @@ function LibraryRow({
   /** Without it (a single library), nothing to move. */
   place?: Place;
   onEdit: () => void;
+  onCover: () => void;
   onDelete: () => void;
 }) {
   const { t } = useTranslation(["settings", "common"]);
@@ -179,6 +182,15 @@ function LibraryRow({
                   {t("libraries.forceRescan")}
                 </MenuItem>
                 <MenuItem
+                  icon={<ImageUp />}
+                  onClick={() => {
+                    close();
+                    onCover();
+                  }}
+                >
+                  {t("libraries.cover.action")}
+                </MenuItem>
+                <MenuItem
                   icon={<Pencil />}
                   onClick={() => {
                     close();
@@ -223,6 +235,7 @@ export function LibrariesSettings() {
   // The Plex import's steps, or its last report.
   const [importing, setImporting] = useState<{ report: boolean } | null>(null);
   const [editing, setEditing] = useState<Library | null>(null);
+  const [choosingCover, setChoosingCover] = useState<Library | null>(null);
   const [deleting, setDeleting] = useState<Library | null>(null);
   // Read out to screen readers after each move.
   const [moveNote, setMoveNote] = useState("");
@@ -380,6 +393,7 @@ export function LibrariesSettings() {
                     scan={scans.find((s) => s.library_id === lib.id)}
                     place={reorderable ? { index: i, count: libs.data.length, move: (direction) => moveBy(i, direction) } : undefined}
                     onEdit={() => setEditing(lib)}
+                    onCover={() => setChoosingCover(lib)}
                     onDelete={() => setDeleting(lib)}
                   />
                 </li>
@@ -395,6 +409,9 @@ export function LibrariesSettings() {
       <LibraryFormModal open={adding} onClose={closeAdd} />
       <PlexImportModal open={importing !== null} report={importing?.report} onClose={() => setImporting(null)} />
       <LibraryFormModal open={!!editing} onClose={() => setEditing(null)} library={editing} />
+      {choosingCover ? (
+        <LibraryCoverModal key={choosingCover.id} library={choosingCover} onClose={() => setChoosingCover(null)} />
+      ) : null}
       <ConfirmModal
         open={!!deleting}
         onClose={() => setDeleting(null)}

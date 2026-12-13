@@ -94,6 +94,27 @@ pub async fn libraries(state: &AppState, user: &AuthUser) -> JfResult<Vec<Librar
     Ok(crate::access::visible_libraries(&state.db, user).await?)
 }
 
+/// A library as a view, with its cover as its `Primary` picture
+/// ([`crate::library_cover`]), as Jellyfin's apps draw one for each library.
+async fn library_item(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, lib: &LibraryRow) -> JfResult<Item> {
+    let cover = crate::library_cover::version_of(&state.db, user, lib).await?;
+    Ok(Item::library(jellyfin, lib, cover.as_deref()))
+}
+
+/// The libraries as views ([`library_item`]), in their order.
+async fn library_items(
+    state: &AppState,
+    jellyfin: &Jellyfin,
+    user: &AuthUser,
+    libs: &[LibraryRow],
+) -> JfResult<Vec<Item>> {
+    let mut items = Vec::with_capacity(libs.len());
+    for lib in libs {
+        items.push(library_item(state, jellyfin, user, lib).await?);
+    }
+    Ok(items)
+}
+
 /// A user id in a path must be the caller's: tokens see only their own.
 fn own(jellyfin: &Jellyfin, user: &AuthUser, id: &str) -> JfResult<()> {
     if jellyfin.ids.number(Kind::User, id) == Some(user.id) { Ok(()) } else { Err(JfError::NotFound) }
@@ -141,7 +162,8 @@ async fn views(
     if let Some(Path(id)) = user_path {
         own(&jellyfin, &user, &id)?;
     }
-    let items: Vec<Item> = libraries(&state, &user).await?.iter().map(|lib| Item::library(&jellyfin, lib)).collect();
+    let libs = libraries(&state, &user).await?;
+    let items = library_items(&state, &jellyfin, &user, &libs).await?;
     let total = items.len();
     Ok(answer(items, total, 0))
 }
@@ -182,7 +204,7 @@ async fn media_folders(
 ) -> JfResult<Response> {
     let mut folders = if q.flag("isHidden") == Some(true) { Vec::new() } else { libraries(&state, &user).await? };
     folders.sort_by_key(|lib| lib.name.to_lowercase());
-    let items: Vec<Item> = folders.iter().map(|lib| Item::library(&jellyfin, lib)).collect();
+    let items = library_items(&state, &jellyfin, &user, &folders).await?;
     let total = items.len();
     Ok(answer(items, total, 0))
 }
@@ -612,8 +634,8 @@ async fn items(
     }
     let start = page(&q).start;
     if asks_for_libraries(&q) {
-        let items: Vec<Item> =
-            libraries(&state, &user).await?.iter().map(|lib| Item::library(&jellyfin, lib)).collect();
+        let libs = libraries(&state, &user).await?;
+        let items = library_items(&state, &jellyfin, &user, &libs).await?;
         let total = items.len();
         return Ok(answer(items, total, 0));
     }
@@ -811,7 +833,7 @@ async fn other(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, kind: Kin
         Kind::Library => {
             let libs = libraries(state, user).await?;
             let lib = libs.iter().find(|l| l.id == id).ok_or(JfError::NotFound)?;
-            Ok(Item::library(jellyfin, lib))
+            Ok(library_item(state, jellyfin, user, lib).await?)
         }
         Kind::Person => {
             let person = crate::people::person(&state.db, user.id, id).await?.ok_or(JfError::NotFound)?;
@@ -1005,8 +1027,8 @@ async fn ancestors(
     let up: Vec<i64> = [row.parent_id, row.grandparent_id].into_iter().flatten().collect();
     let rows = catalog::items_by_ids(&state.db, user.id, &up).await?;
     let mut items = dtos(&state, &jellyfin, &user, &rows, Fields::default()).await?;
-    if let Some(lib) = libraries(&state, &user).await?.iter().find(|l| l.id == row.library_id) {
-        items.push(Item::library(&jellyfin, lib));
+    if let Some(lib) = libraries(&state, &user).await?.into_iter().find(|l| l.id == row.library_id) {
+        items.push(library_item(&state, &jellyfin, &user, &lib).await?);
     }
     Ok(Json(items).into_response())
 }
@@ -1434,6 +1456,23 @@ async fn picture(
                 return Err(JfError::NotFound);
             }
             Ok(crate::api::people::photo_of(state, number, image_width(q), versioned, headers).await?)
+        }
+        Some((Kind::Library, number)) => {
+            // A library's cover, as its `Primary` picture ([`super::dto`]).
+            if image != "primary" {
+                return Err(JfError::NotFound);
+            }
+            let user = match viewer {
+                Some(user) => user,
+                None => return Err(JfError::NotFound),
+            };
+            match crate::library_cover::shown(state, &user, number).await? {
+                Some((path, drawn)) => {
+                    let versioned = versioned && !drawn;
+                    Ok(crate::api::collections::serve_file(state, &path, image_width(q), versioned, headers).await?)
+                }
+                None => Err(JfError::NotFound),
+            }
         }
         Some((Kind::Collection, number)) => {
             // The user it was listed to, from its tag ([`collection_tag`]).

@@ -255,6 +255,11 @@ interface Library {
                                     // with labels they never see don't see it until a run finishes
   tmdb_collections: boolean;        // Pley makes collections from TMDB in it; only a movie library uses it,
                                     // and the others are always true
+  cover_url?: string;               // its cover, at a version that changes with what the cover shows:
+                                    // an administrator's picture, or one Pley drew from its titles; absent when
+                                    // it has neither
+  cover?: "custom" | "drawn" | "none"; // what the cover is: an uploaded picture, one drawn from its first
+                                    // titles, or neither; absent from servers older than covers
 }
 
 type ItemKind = "movie" | "show" | "season" | "episode" | "artist" | "album" | "track"
@@ -1737,9 +1742,24 @@ Invitations have fixed limits only.
 | DELETE | `/api/libraries/{id}` | `admin` | `204` |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
+| GET | `/api/libraries/{id}/cover` | `library` | its cover as a picture (JPEG), resized to `w`; `404` when it has none, or the user may not open the library |
+| POST | `/api/libraries/{id}/cover/upload` | `admin` | a picture (the raw body) as the library's cover → `Library`; `400` when it isn't a picture Pley can read |
+| DELETE | `/api/libraries/{id}/cover` | `admin` | back to the drawn cover → `Library` |
 | GET | `/api/libraries/{id}/items` | `library` | `{ total, items: ItemSummary[] }`: top-level items, paged |
 | GET | `/api/libraries/{id}/filters` | `library` | `{ genres: string[], years: number[], resolutions: string[], dynamic_ranges: string[] }`: what the titles the user may see can be filtered by |
 | GET | `/api/libraries/{id}/hubs` | `library` | `{ hubs: Hub[] }`: movie and TV libraries `continue_watching:{id}`, then the collections on its Recommended tab ([Rows](#rows)); music libraries `recently_added:{id}`; audiobook libraries `continue_listening:{id}` and `recently_added:{id}`; empty hubs left out |
+
+**Covers.** A library has a cover, a wide picture (16:9) that the
+compatibility APIs show for it and Jellyfin's apps draw: the picture an
+administrator uploads in Settings → Libraries, or, without one, one Pley draws
+from up to three of its first titles' posters, laid out across it. `cover`
+says which, `cover_url` is the picture itself, with a version that changes
+when what the cover shows does (an upload replaced, a drawn title added,
+removed or changed) and, for a drawn cover, with the profile asking, so a
+cover never shows a title its viewer may not see. A library with nothing to
+draw from and no upload has neither field, and its cover answers `404`. As
+with other artwork, `w` asks for a width. Pley's own web app shows no cover;
+it is set there, for the apps that do.
 
 **Order.** Libraries have one shared order, chosen by administrators (new
 libraries go last). A user may choose their own (Settings → Libraries).

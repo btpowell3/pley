@@ -740,6 +740,11 @@ Many players open streams, subtitles and pictures without a token:
   [API.md](API.md)'s Posters says) is chosen by whose list the collection
   was in: its `ImageTags` say whose, and change with the titles it's
   drawn from, so that a title someone may not see never shows through it.
+  A library's `Primary` picture is its cover, a wide (16:9) picture an
+  administrator uploads in Settings → Libraries or, without one, one Pley
+  draws from its first titles, as [API.md](API.md)'s Covers says; its view
+  names it in `ImageTags` with the width Jellyfin's apps draw it at.
+  Without a cover the library has no picture.
 
 Files are shown by their names alone (`Path: "/Film (2020).mkv"`), never
 where the server keeps them.

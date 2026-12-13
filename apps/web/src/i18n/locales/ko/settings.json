@@ -455,6 +455,18 @@
       "tmdbCollectionsOffTitle": "TMDB 컬렉션을 제거할까요?",
       "tmdbCollectionsOffMessage": "<name>{{name}}</name>의 TMDB 컬렉션이 직접 바꾼 내용까지 포함해 제거됩니다.",
       "nothingMounted": "Pley가 컨테이너에서 실행 중인데 아직 마운트된 미디어 폴더가 없습니다. 미디어 폴더를 <path>/media</path>에 마운트한 다음(Docker에서는 <path>-v /your/media:/media:ro</path>) 컨테이너를 다시 시작하세요."
+    },
+    "cover": {
+      "action": "표지…",
+      "title": "{{name}} 표지",
+      "none": "아직 표지가 없습니다",
+      "hint": "Jellyfin 앱과 호환 API는 이 라이브러리의 그림으로 이 16:9 그림을 상자에 꽉 차게 보여 줍니다. 가운데가 남습니다.",
+      "drawnHint": "Jellyfin 앱과 호환 API는 라이브러리의 처음 작품들로 Pley가 만든 가로로 긴 표지를 보여 줍니다. 직접 고르려면 그림을 올리세요.",
+      "upload": "그림 올리기",
+      "uploading": "올리는 중…",
+      "saved": "표지를 저장했습니다",
+      "drawn": "만들어진 표지 쓰기",
+      "resetDone": "{{name}}에 만들어진 표지가 다시 나옵니다"
     }
   },
   "users": {

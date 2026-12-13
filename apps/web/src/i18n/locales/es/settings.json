@@ -465,6 +465,18 @@
       "tmdbCollectionsOffTitle": "¿Quitar las colecciones de TMDB?",
       "tmdbCollectionsOffMessage": "Se eliminarán las colecciones de TMDB de <name>{{name}}</name>, incluidos los cambios que les hayas hecho.",
       "nothingMounted": "Pley se ejecuta en un contenedor sin ninguna carpeta de medios montada todavía. Monta la tuya en <path>/media</path> (con Docker, <path>-v /tus/medios:/media:ro</path>) y reinicia el contenedor."
+    },
+    "cover": {
+      "action": "Portada…",
+      "title": "La portada de {{name}}",
+      "none": "Aún no hay portada",
+      "hint": "Las apps de Jellyfin y las API de compatibilidad muestran esta imagen para la biblioteca, en 16:9 y llenando el marco; se conserva su centro.",
+      "drawnHint": "Las apps de Jellyfin y las API de compatibilidad muestran una portada ancha que Pley dibuja con los primeros títulos de la biblioteca. Sube una imagen para elegir una tú.",
+      "upload": "Subir una imagen",
+      "uploading": "Subiendo…",
+      "saved": "Portada guardada",
+      "drawn": "Usar la portada dibujada",
+      "resetDone": "«{{name}}» vuelve a tener su portada dibujada"
     }
   },
   "users": {

@@ -7,7 +7,18 @@ import { apiError, mockApi, renderWithProviders, testUser, type FakeRequest } fr
 import { LibrariesSettings } from "./LibrariesSettings";
 
 function library(id: number, name: string, kind: Library["kind"]): Library {
-  return { id, name, kind, paths: [`/media/${name.toLowerCase()}`], item_count: 0, created_at: 0, scanned_at: null, scanning: false };
+  return {
+    id,
+    name,
+    kind,
+    paths: [`/media/${name.toLowerCase()}`],
+    item_count: 0,
+    created_at: 0,
+    scanned_at: null,
+    scanning: false,
+    cover: "drawn",
+    cover_url: `/api/libraries/${id}/cover?v=abc123`,
+  };
 }
 
 const libraries = [library(1, "Movies", "movies"), library(2, "TV", "shows"), library(3, "Music", "music")];
@@ -453,5 +464,72 @@ describe("LibrariesSettings", () => {
     expect(rowOf("Movies")).not.toHaveAttribute("draggable");
     expect(rowOf("Movies").querySelector("[data-drag-handle]")).toBeNull();
     expect(screen.queryByText("Everyone sees them in this order", { exact: false })).not.toBeInTheDocument();
+  });
+
+  it("sets a library's cover from its row's menu", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({
+      "GET /api/libraries": () => libraries,
+      "GET /api/activity": () => ({ scans: [], sessions: [] }),
+      "GET /api/import/plex": () => ({ state: "idle", step: null, done: 0, total: 0, error: null, report: null, first_pass_done: false }),
+      "GET /api/playlists": () => ({ playlists: [] }),
+      "POST /api/libraries/1/cover/upload": () => ({ ...libraries[0], cover: "custom", cover_url: "/api/libraries/1/cover?v=def456" }),
+    });
+    const { container } = renderWithProviders(<LibrariesSettings />);
+    await screen.findByRole("list", { name: "Libraries" });
+    // The web app itself shows no cover: it's set here, for Jellyfin's apps.
+    await user.click(within(rowOf("Movies")).getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Cover…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Movies's cover" });
+    expect(dialog.querySelector("img")).toHaveAttribute("src", expect.stringContaining("/api/libraries/1/cover?v=abc123&w="));
+    const input = container.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(input, new File(["png"], "cover.png", { type: "image/png" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Movies's cover" })).not.toBeInTheDocument());
+    const sent = requests.find((r) => r.method === "POST");
+    expect(sent?.path).toBe("/api/libraries/1/cover/upload");
+    expect(sent?.init.body).toBeInstanceOf(File);
+  });
+
+  it("goes back to the drawn cover from the dialog", async () => {
+    const user = userEvent.setup();
+    const custom = { ...(libraries[0] as Library), cover: "custom" as const };
+    const requests = mockApi({
+      "GET /api/libraries": () => [custom, ...libraries.slice(1)],
+      "GET /api/activity": () => ({ scans: [], sessions: [] }),
+      "GET /api/import/plex": () => ({ state: "idle", step: null, done: 0, total: 0, error: null, report: null, first_pass_done: false }),
+      "GET /api/playlists": () => ({ playlists: [] }),
+      "DELETE /api/libraries/1/cover": () => libraries[0],
+    });
+    renderWithProviders(<LibrariesSettings />);
+    await screen.findByRole("list", { name: "Libraries" });
+    await user.click(within(rowOf("Movies")).getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Cover…" }));
+    await screen.findByRole("dialog", { name: "Movies's cover" });
+    await user.click(screen.getByRole("button", { name: "Use the drawn cover" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Movies's cover" })).not.toBeInTheDocument());
+    expect(requests.some((r) => r.method === "DELETE" && r.path === "/api/libraries/1/cover")).toBe(true);
+  });
+
+  it("goes back to the drawn cover from the dialog", async () => {
+    const user = userEvent.setup();
+    const custom = { ...libraries[0] as Library, cover: "custom" as const };
+    const requests = mockApi({
+      "GET /api/libraries": () => [custom, ...libraries.slice(1)],
+      "GET /api/activity": () => ({ scans: [], sessions: [] }),
+      "GET /api/import/plex": () => ({ state: "idle", step: null, done: 0, total: 0, error: null, report: null, first_pass_done: false }),
+      "GET /api/playlists": () => ({ playlists: [] }),
+      "DELETE /api/libraries/1/cover": () => libraries[0],
+    });
+    renderWithProviders(<LibrariesSettings />);
+    await screen.findByRole("list", { name: "Libraries" });
+    await user.click(within(rowOf("Movies")).getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Cover…" }));
+    await screen.findByRole("dialog", { name: "Movies's cover" });
+    await user.click(screen.getByRole("button", { name: "Use the drawn cover" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Movies's cover" })).not.toBeInTheDocument());
+    expect(requests.some((r) => r.method === "DELETE" && r.path === "/api/libraries/1/cover")).toBe(true);
   });
 });
