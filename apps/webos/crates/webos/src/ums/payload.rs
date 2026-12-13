@@ -157,12 +157,12 @@ mod tests {
         let mut req = LoadRequest::new("http://10.0.0.2:8096/api/media/k/file.mkv", MediaKind::File);
         req.start_ms = 754_000;
         assert_eq!(
-            load(&req, "app.pley.tv", Some("_Window_Id_3"), None),
+            load(&req, "media.pley.tv", Some("_Window_Id_3"), None),
             json!({
                 "uri": "http://10.0.0.2:8096/api/media/k/file.mkv",
                 "type": "media",
                 "payload": { "option": {
-                    "appId": "app.pley.tv",
+                    "appId": "media.pley.tv",
                     "windowId": "_Window_Id_3",
                     "transmission": { "playTime": { "start": 754_000 } }
                 } }
@@ -176,19 +176,19 @@ mod tests {
         req.start_ms = 1_234_000;
         req.duration_hint_ms = Some(7_380_000);
         assert_eq!(
-            load(&req, "app.pley.tv", Some("_Window_Id_3"), None),
+            load(&req, "media.pley.tv", Some("_Window_Id_3"), None),
             json!({
                 "uri": "file:///tmp/usb/sda/sda1/Films/Mad%20Max.mkv",
                 "type": "media",
                 "payload": { "option": {
-                    "appId": "app.pley.tv",
+                    "appId": "media.pley.tv",
                     "windowId": "_Window_Id_3",
                     "transmission": { "playTime": { "start": 1_234_000 } }
                 } }
             })
         );
         // Before webOS 5 there is no exported window to name.
-        let old = load(&req, "app.pley.tv", None, None);
+        let old = load(&req, "media.pley.tv", None, None);
         assert!(old["payload"]["option"].get("windowId").is_none());
         assert!(old["payload"].get("mediaTransportType").is_none());
     }
@@ -198,11 +198,11 @@ mod tests {
         let mut req = LoadRequest::new("http://h/api/media/k/master.m3u8", MediaKind::Hls);
         req.video = Some(video("h264", 1920, 1080, Some(23.976)));
         assert_eq!(
-            load(&req, "app.pley.tv", None, None)["payload"],
+            load(&req, "media.pley.tv", None, None)["payload"],
             json!({
                 "mediaTransportType": "HLS",
                 "option": {
-                    "appId": "app.pley.tv",
+                    "appId": "media.pley.tv",
                     "transmission": { "playTime": { "start": 0 } },
                     "adaptiveStreaming": { "maxWidth": 1920, "maxHeight": 1080, "maxFrameRate": 24 }
                 }
@@ -214,10 +214,10 @@ mod tests {
     fn a_live_channel_starts_at_its_edge() {
         let mut req = LoadRequest::new("http://h/live/1/index.m3u8", MediaKind::LiveHls);
         req.start_ms = 5_000;
-        let option = &load(&req, "app.pley.tv", None, None)["payload"]["option"];
+        let option = &load(&req, "media.pley.tv", None, None)["payload"]["option"];
         assert!(option.get("transmission").is_none());
         assert_eq!(option["adaptiveStreaming"], json!({ "maxWidth": 3840, "maxHeight": 2160, "maxFrameRate": 60 }));
-        let ts = load(&LoadRequest::new("http://h/live/1.ts", MediaKind::LiveTs), "app.pley.tv", None, None);
+        let ts = load(&LoadRequest::new("http://h/live/1.ts", MediaKind::LiveTs), "media.pley.tv", None, None);
         assert!(ts["payload"].get("mediaTransportType").is_none());
         assert!(ts["payload"]["option"].get("transmission").is_none());
     }

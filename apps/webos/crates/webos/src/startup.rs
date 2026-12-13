@@ -211,7 +211,7 @@ mod tests {
     use super::*;
 
     const MAPS: &str = "\
-00454000-00f6a000 r-xp 00000000 b3:3c 207404                             /media/developer/apps/usr/palm/applications/app.pley.tv/pley
+00454000-00f6a000 r-xp 00000000 b3:3c 207404                             /media/developer/apps/usr/palm/applications/media.pley.tv/pley
 f6ad0000-f6b9a000 r-xp 00000000 00:2d 56145                              /usr/lib/libSDL2-2.0.so.0.14.0
 f6b9a000-f6b9e000 r--p 000c9000 00:2d 56145                              /usr/lib/libSDL2-2.0.so.0.14.0
 f7800000-f7900000 r-xp 00010000 00:2d 56378                              /usr/lib/libc.so.6

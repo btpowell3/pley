@@ -576,7 +576,7 @@ mod tests {
         assert_eq!((info.maker.as_str(), info.model.as_str(), info.os.as_str()), ("LG", "OLED65C3PUA", "webOS 23"));
         assert_eq!(info.user_agent, "pleyLG/0.3.0 (webOS 23; OLED65C3PUA)");
         assert!(info.data_durable);
-        assert_eq!(device.data_dir(), root.join("media/internal/.app.pley.tv-data"));
+        assert_eq!(device.data_dir(), root.join("media/internal/.media.pley.tv-data"));
         assert_eq!(device.cache_dir(), device.data_dir().join("cache"));
         assert_eq!(device.tier(), Tier::High);
         assert_eq!(device.caps(&CapsOverrides::default()).caps.device.unwrap().model.as_deref(), Some("OLED65C3PUA"));

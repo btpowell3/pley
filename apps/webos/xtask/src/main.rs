@@ -5,7 +5,7 @@
 //!   with this machine's folders replaced in the paths it records;
 //! - `check`: the licenses of every crate the TV binary is built from, then the binary itself;
 //! - `notices`: NOTICES.txt, the licenses of what the binary and the package carry;
-//! - `ipk`: `out/app.pley.tv_<version>_arm.ipk`, the same bytes from the same inputs;
+//! - `ipk`: `out/media.pley.tv_<version>_arm.ipk`, the same bytes from the same inputs;
 //! - `ipk-verify`: reads an .ipk back and checks what the TV relies on.
 //!
 //! The TV build links with the webOS toolchain (`arm-webos-linux-gnueabi-gcc`, and its `-strip`
@@ -38,7 +38,7 @@ usage: cargo xtask <task>
   notices [--target <triple>] [--out <file>]
       NOTICES.txt (by default out/NOTICES.txt).
   ipk [--no-build] [--locked] [--binary <file>] [--strip <tool> | --no-strip] [--out <folder>]
-      Builds (unless --no-build) and packs out/app.pley.tv_<version>_arm.ipk, with a copy of
+      Builds (unless --no-build) and packs out/media.pley.tv_<version>_arm.ipk, with a copy of
       the binary stripped by the toolchain's arm-webos-linux-gnueabi-strip.
   ipk-verify [<file.ipk>]
       Reads a package back (by default the one `ipk` writes) and checks it.
@@ -444,7 +444,7 @@ mod tests {
     fn appinfo_matches_the_app_package() {
         let ws = Workspace::locate();
         let info = AppInfo::parse(&fs::read(ws.root.join("appinfo.json")).unwrap()).unwrap();
-        assert_eq!(info.id, "app.pley.tv");
+        assert_eq!(info.id, "media.pley.tv");
         assert_eq!(info.main, APP_BINARY);
         let manifest = fs::read_to_string(ws.root.join("crates/app/Cargo.toml")).unwrap();
         assert!(manifest.contains(&format!("name = \"{APP_PACKAGE}\"\nversion = \"{}\"", info.version)), "{manifest}");

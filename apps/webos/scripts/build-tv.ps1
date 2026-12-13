@@ -1,4 +1,4 @@
-# Builds Pley for LG TV for the TV and packs apps/webos/out/app.pley.tv_<version>_arm.ipk,
+# Builds Pley for LG TV for the TV and packs apps/webos/out/media.pley.tv_<version>_arm.ipk,
 # in Docker: the webOS toolchain runs on Linux only. The image is Ubuntu with Rust and the
 # toolchain that .github/workflows/lg.yml pins (WEBOS_SDK_URL, WEBOS_SDK_SHA256), and the
 # container runs the same tasks as CI's TV job, so the two builds differ only in the machine.

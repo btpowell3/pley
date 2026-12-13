@@ -546,7 +546,7 @@ mod tests {
         assert_eq!(handling(config, r#"{"configNames":["tv.model.moduleInchType"]}"#), Handling::LeftOut);
         assert_eq!(handling(config, r#"{"configNames":["tv.hw.emmcSize","tv.hw.dramSize"]}"#), Handling::Pass);
         let app_info = "luna://com.webos.applicationManager/getAppInfo";
-        assert_eq!(handling(app_info, r#"{"id":"app.pley.tv"}"#), Handling::Answered);
+        assert_eq!(handling(app_info, r#"{"id":"media.pley.tv"}"#), Handling::Answered);
         assert_eq!(handling("luna://com.webos.service.panelcontroller/getPanelResolution", "{}"), Handling::Bounded);
         assert_eq!(handling("luna://com.webos.applicationManager/registerNativeApp", "{}"), Handling::Pass);
         assert_eq!(handling("luna://com.webos.service.tvpower/power/getPowerState", "{}"), Handling::Pass);
@@ -585,10 +585,10 @@ mod tests {
     fn sdl_learns_the_lifecycle_version_from_the_apps_own_appinfo() {
         let shipped = include_str!("../../../../appinfo.json");
         let (id, answer) = app_info_answer(shipped).unwrap();
-        assert_eq!(id, "app.pley.tv");
+        assert_eq!(id, "media.pley.tv");
         let answer: serde_json::Value = serde_json::from_str(&answer).unwrap();
         assert_eq!(answer["returnValue"], true);
-        assert_eq!(answer["appInfo"]["id"], "app.pley.tv");
+        assert_eq!(answer["appInfo"]["id"], "media.pley.tv");
         assert_eq!(answer["appInfo"]["nativeLifeCycleInterfaceVersion"], 2);
         assert_eq!(app_info_answer("[1, 2]"), None);
         assert_eq!(app_info_answer("{"), None);
@@ -597,11 +597,11 @@ mod tests {
 
     #[test]
     fn only_a_call_about_the_app_itself_is_answered_from_its_appinfo() {
-        assert!(asks_about(r#"{"id":"app.pley.tv"}"#, "app.pley.tv"));
-        assert!(asks_about(r#"{"id":"app.pley.tv","subscribe":false}"#, "app.pley.tv"));
-        assert!(!asks_about(r#"{"id":"com.webos.app.home"}"#, "app.pley.tv"));
-        assert!(!asks_about("{}", "app.pley.tv"));
-        assert!(!asks_about("not json", "app.pley.tv"));
+        assert!(asks_about(r#"{"id":"media.pley.tv"}"#, "media.pley.tv"));
+        assert!(asks_about(r#"{"id":"media.pley.tv","subscribe":false}"#, "media.pley.tv"));
+        assert!(!asks_about(r#"{"id":"com.webos.app.home"}"#, "media.pley.tv"));
+        assert!(!asks_about("{}", "media.pley.tv"));
+        assert!(!asks_about("not json", "media.pley.tv"));
     }
 
     #[test]

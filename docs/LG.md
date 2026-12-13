@@ -6,8 +6,8 @@ A native app for LG TVs with webOS 4.0 and later (sets from 2018 on), in
 D-pad focus, screens and player features. It is written in Rust, draws
 everything itself, and hands each video and song to the TV's own media
 pipeline, with its hardware decoders, HDR, Dolby Vision and sound output.
-LG's Content Store takes no native apps, so you install it in Developer
-Mode or on a rooted TV. Over the network, the app talks only to the Pley
+It isn't in LG's Content Store yet, so you install it in Developer Mode
+or on a rooted TV. Over the network, the app talks only to the Pley
 server.
 
 - [Install](#install)
@@ -22,10 +22,10 @@ server.
 ## Install
 
 Use the package attached to an LG release (`pley-lg-<version>.ipk`), or
-build one ([The TV build](#the-tv-build)). Its id is `app.pley.tv`, the
-earlier LG web app's, so it installs over it. What the web app kept
-(servers, sign-ins, settings) stays with the TV's web engine: choose the
-server and sign in again.
+build one ([The TV build](#the-tv-build)). Its id is `media.pley.tv`.
+Earlier releases used `app.pley.tv`, as did the earlier LG web app:
+those stay installed beside it, with what they kept (servers, sign-ins,
+settings), until you remove them. Choose the server and sign in again.
 
 ### In Developer Mode
 
@@ -42,7 +42,7 @@ Any LG TV can install it this way.
    ares-setup-device --add tv -i "host=<TV address>" -i "port=9922" -i "username=prisoner"
    ares-novacom --device tv --getkey      # asks for the passphrase
    ares-install -d tv pley-lg-<version>.ipk
-   ares-launch -d tv app.pley.tv
+   ares-launch -d tv media.pley.tv
    ```
 
    [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop)
@@ -780,7 +780,7 @@ them), the next episode, and Find subtitles.
   the server, asking for `library`, `play`, `playlists` and `profiles`,
   and `requests` and `approvals` where the server lists them (those the
   server offers).
-- **The package** is `app.pley.tv_<version>_arm.ipk`, with
+- **The package** is `media.pley.tv_<version>_arm.ipk`, with
   `"type": "native"` in `appinfo.json`. `requiredPermissions` and
   `requiredACG` there list the system services the app uses:
   `systemconfig.query`, `settings.query`, `arc.query` and
@@ -884,10 +884,10 @@ of these it can use:
 
 | Folder | Where |
 |---|---|
-| `/media/developer/app.pley.tv-data` | Developer Mode |
-| `/media/internal/.app.pley.tv-data` | A rooted TV's Homebrew Channel |
-| `/media/developer/temp/app.pley.tv-data` | Some older sets |
-| `/tmp/app.pley.tv/data` | Anywhere, but a restart empties it: the app then says it can't keep the sign-in |
+| `/media/developer/media.pley.tv-data` | Developer Mode |
+| `/media/internal/.media.pley.tv-data` | A rooted TV's Homebrew Channel |
+| `/media/developer/temp/media.pley.tv-data` | Some older sets |
+| `/tmp/media.pley.tv/data` | Anywhere, but a restart empties it: the app then says it can't keep the sign-in |
 
 Never the app's own folder, which every install replaces. The folder is
 the app's alone (0700, files 0600), and each file is written whole (a
@@ -905,7 +905,7 @@ then), and forgets that server's tokens and saved answers. **Settings →
 Sign out → Delete all local data** forgets every server, sign-in,
 setting and saved picture, as if the app were just installed.
 
-**Logs** go to `/tmp/app.pley.tv/pley.log`, rotated at 1 MiB into
+**Logs** go to `/tmp/media.pley.tv/pley.log`, rotated at 1 MiB into
 `pley.log.1`, and a restart of the TV empties them. Everything the app
 and the TV's libraries print goes through one writer, which stamps each
 line with the time since start and takes out tokens, codes, keyed
@@ -1018,7 +1018,7 @@ only on Linux. `.github/workflows/lg.yml` pins its release by address and
 SHA-256.
 
 - **With Docker** (any system): `pwsh scripts/build-tv.ps1` builds,
-  checks, packs and verifies `out/app.pley.tv_<version>_arm.ipk` in an
+  checks, packs and verifies `out/media.pley.tv_<version>_arm.ipk` in an
   Ubuntu image with Rust and the pinned toolchain, running the same tasks
   as CI. `-Shell` opens a shell in it instead; `-Rebuild` makes the image
   again (a newer Rust). Docker volumes keep cargo's downloads and the
@@ -1036,10 +1036,10 @@ SHA-256.
 | `cargo xtask ipk-verify [<file>]` | Reads a package back and checks what the TV relies on |
 
 The package is an `ar` archive (`debian-binary`, `control.tar.gz`,
-`data.tar.gz`) holding `usr/palm/applications/app.pley.tv/` (`pley`,
+`data.tar.gz`) holding `usr/palm/applications/media.pley.tv/` (`pley`,
 `appinfo.json`, the icons and launch picture, `assets/fonts`,
 `assets/licenses`, `LICENSE.txt`, `LICENSING.md`, `NOTICES.txt`) and
-`usr/palm/packages/app.pley.tv/packageinfo.json`.
+`usr/palm/packages/media.pley.tv/packageinfo.json`.
 
 ## Releases
 
@@ -1057,9 +1057,8 @@ keep a release's.
 
 ## Known limits
 
-- **No store.** LG's Content Store takes only web apps. An app installed
-  in Developer Mode lasts as long as its session, renewed at least every
-  1,000 hours.
+- **Not in the store yet.** An app installed in Developer Mode lasts as
+  long as its session, renewed at least every 1,000 hours.
 - **Black between streams.** A quality picked, an audio track the pipeline
   can't switch, or burned-in subtitles start a new stream, and the
   pipeline can't hold the last picture meanwhile.

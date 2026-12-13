@@ -175,7 +175,7 @@ mod tests {
 
     #[test]
     fn the_foreground_info_says_whether_the_picture_is_bound() {
-        let info = json!({ "appId": "app.pley.tv", "acbs": [
+        let info = json!({ "appId": "media.pley.tv", "acbs": [
             { "pipelineId": "_other", "width": 1920, "height": 1080 },
             { "pipelineId": "_m1", "isFullScreen": false, "width": 0, "height": 0 }
         ] });

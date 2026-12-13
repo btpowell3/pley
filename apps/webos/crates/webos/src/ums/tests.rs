@@ -12,7 +12,7 @@ use super::plane::{Candidate, Plane, PlaneMemory};
 
 fn machine(plane: PlaneKind, acb: bool) -> Machine {
     Machine::new(
-        Config { app_id: "app.pley.tv".into(), plane, acb_available: acb, table: None, scale: 2.0 },
+        Config { app_id: "media.pley.tv".into(), plane, acb_available: acb, table: None, scale: 2.0 },
         PlaneMemory::for_firmware(None, "4.10.2-31"),
     )
 }
@@ -478,7 +478,13 @@ fn webos_4_tries_its_bindings_in_order_and_remembers_the_one_that_works() {
 
     // The next playback on this firmware binds that way at once and asks no more.
     let mut next = Machine::new(
-        Config { app_id: "app.pley.tv".into(), plane: PlaneKind::Legacy, acb_available: true, table: None, scale: 2.0 },
+        Config {
+            app_id: "media.pley.tv".into(),
+            plane: PlaneKind::Legacy,
+            acb_available: true,
+            table: None,
+            scale: 2.0,
+        },
         PlaneMemory::for_firmware(Some(&winner.to_json()), "4.10.2-31"),
     );
     assert_eq!(next.plane(), Plane::Legacy(Candidate::DisplayWindow));
@@ -494,7 +500,13 @@ fn acb_follows_the_pipelines_play_state() {
     let t0 = Instant::now();
     let memory = PlaneMemory { firmware: "x".into(), winner: Some(Candidate::Acb), failed: Vec::new() };
     let mut m = Machine::new(
-        Config { app_id: "app.pley.tv".into(), plane: PlaneKind::Legacy, acb_available: true, table: None, scale: 2.0 },
+        Config {
+            app_id: "media.pley.tv".into(),
+            plane: PlaneKind::Legacy,
+            acb_available: true,
+            table: None,
+            scale: 2.0,
+        },
         memory,
     );
     let serial = loaded(&mut m, movie(), t0);
