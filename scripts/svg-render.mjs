@@ -24,12 +24,15 @@ export function chrome() {
   return found;
 }
 
-/** A headless browser page that turns an SVG into a PNG of exactly width × height, transparent around it. */
+/**
+ * A headless browser page that turns an SVG into a PNG of exactly width × height, transparent around it. Its
+ * text is smoothed in gray (--disable-lcd-text): the screen's colored subpixel edges would be baked into the picture.
+ */
 export async function renderer() {
   const profile = mkdtempSync(join(tmpdir(), "pley-icons-"));
   const browser = spawn(
     chrome(),
-    ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "--force-color-profile=srgb", "about:blank"],
+    ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "--force-color-profile=srgb", "--disable-lcd-text", "about:blank"],
     { stdio: ["ignore", "ignore", "pipe"] },
   );
   const url = await new Promise((resolve, reject) => {
