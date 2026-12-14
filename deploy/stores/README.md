@@ -56,23 +56,22 @@ recreates.
 
 **Full description**:
 
-> Pley plays the movies, shows and music on your own Pley media server, at
-> home or away.
+> Pley plays the movies, shows and music on your own Pley server, at home or
+> away.
 >
-> - Continue Watching, My List and every library, with posters, plots and
->   episode stills.
-> - Plays files as they are whenever the device can, in its own player;
->   your server converts the rest.
-> - HDR and Dolby Vision on the TVs that show them.
+> - Continue Watching, My List and all your libraries, with posters and
+>   descriptions.
+> - Plays your files as they are when the device can. Your server converts
+>   the rest.
+> - HDR and Dolby Vision on TVs that support them.
 > - Skip Intro and Up Next.
-> - Downloads for watching offline, which report what you watched when
->   you're back.
-> - One app for phones, tablets, Android TV, Google TV and Fire TV.
-> - Signs in with a code shown on the TV, typed on your phone or computer.
+> - Download to your phone or tablet to watch offline.
+> - Works on phones, tablets and TVs.
+> - Sign in on your TV with a code you enter on your phone or computer.
 >
 > Pley needs a Pley server, which runs on Windows, macOS, Linux and Docker.
 >
-> Pley is free software under the GNU AGPL. Its source code:
+> Pley is free software under the GNU AGPL. Source code:
 > https://github.com/pley-media-server/pley
 
 The last paragraph is what the license's app-store permission asks of a
