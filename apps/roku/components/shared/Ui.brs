@@ -116,12 +116,38 @@ function uiFailed(answer as object) as boolean
     return answer.error = "signed_out" or answer.error = "profile_changed"
 end function
 
-' Roku's launch beacon, once: the first screen can be used.
+' Roku's launch beacon, once: the first screen can be used. Launched with
+' a deep link, the app holds it (the scene's launchHeld) until what the
+' link names plays, as Roku asks: its launch is measured to the playback,
+' not to the Home under the player.
 sub uiLaunched()
     scene = m.top.getScene()
     if scene.launched then return
+    scene.launchReady = true
+    if scene.launchHeld then return
     scene.launched = true
     scene.signalBeacon("AppLaunchComplete")
+end sub
+
+' Playback started (a player's video plays, Now Playing shows): the
+' launch beacon held for a deep link goes now.
+sub uiLaunchPlayed()
+    scene = m.top.getScene()
+    if not scene.launchHeld then return
+    scene.launchHeld = false
+    if scene.launched then return
+    scene.launched = true
+    scene.signalBeacon("AppLaunchComplete")
+end sub
+
+' The deep link ended without playing (dropped, nothing to play, its
+' player closed first): the launch beacon goes as it would have without
+' the link, now if the first screen is ready.
+sub uiLaunchFree()
+    scene = m.top.getScene()
+    if not scene.launchHeld then return
+    scene.launchHeld = false
+    if scene.launchReady then uiLaunched()
 end sub
 
 ' What picks the language shown (I18n.brs's i18nShown and i18nRow): the

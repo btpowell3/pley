@@ -290,7 +290,8 @@ impl Column {
                     Line::Heading(text) => {
                         let at = Point::new(slot.rect.x + INSET, slot.rect.y + 14.0);
                         let opts = TextOpts::line(slot.rect.w - INSET);
-                        ui.text(at, &text.to_uppercase(), &theme::BADGE, &opts, theme::subtle());
+                        // In capitals as the language writes them: Turkish's "Diğer" is "DİĞER".
+                        ui.text(at, &pley_i18n::upper(text), &theme::BADGE, &opts, theme::subtle());
                     }
                     _ => {
                         let selected = v

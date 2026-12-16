@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use futures::TryStreamExt;
-use pley_transcoder_api::{Chapter, MediaInfo, MediaStream};
+use pley_transcoder_api::{Chapter, MediaInfo, MediaStream, StreamKind};
 use serde::Serialize;
 use sqlx::FromRow;
 
@@ -712,7 +712,13 @@ impl FileRow {
     /// The file as the API gives it, of a `movie` or another item.
     pub fn to_dto(&self, movie: bool) -> MediaFileDto {
         // Parse the stored media info once.
-        let (streams, chapters) = self.media_info().map(|m| (m.streams, m.chapters)).unwrap_or_default();
+        let (mut streams, chapters) = self.media_info().map(|m| (m.streams, m.chapters)).unwrap_or_default();
+        // The depth the server decides by, where the probe gave none: the
+        // apps decide (which version plays as it is, what a download
+        // takes) and label by this field.
+        for video in streams.iter_mut().filter(|s| s.kind == StreamKind::Video) {
+            video.bit_depth = video.video_bit_depth();
+        }
         MediaFileDto {
             id: self.id,
             path: self.path.clone(),
@@ -2208,6 +2214,47 @@ impl ItemRow {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pley_transcoder_api::DynamicRange;
+
+    #[test]
+    fn apps_get_the_depth_the_server_decides_by() {
+        // HDR HEVC ffprobe gave no depth or profile for: 10 bits to the
+        // server ([`MediaStream::video_bit_depth`]), so to the apps too,
+        // which decide and label by `bit_depth`.
+        let video = |codec: &str, depth: Option<i64>| MediaStream {
+            kind: StreamKind::Video,
+            codec: codec.into(),
+            bit_depth: depth,
+            dynamic_range: Some(DynamicRange::DolbyVision),
+            ..Default::default()
+        };
+        let audio = MediaStream { index: 3, kind: StreamKind::Audio, codec: "hevc".into(), ..Default::default() };
+        let file = |streams: Vec<MediaStream>| FileRow {
+            id: 7,
+            item_id: 1,
+            library_id: 1,
+            path: "/m/a.mkv".into(),
+            size: 1,
+            mtime: 0,
+            container: None,
+            duration_ms: None,
+            bitrate: None,
+            width: None,
+            height: None,
+            video_codec: None,
+            audio_codec: None,
+            media_info: Some(serde_json::to_string(&MediaInfo { streams, ..Default::default() }).unwrap()),
+            external_subs: "[]".into(),
+            fingerprint: None,
+            added_subs: "[]".into(),
+        };
+        let depths = |streams: Vec<MediaStream>| -> Vec<Option<i64>> {
+            file(streams).to_dto(true).streams.iter().map(|s| s.bit_depth).collect()
+        };
+        assert_eq!(depths(vec![video("hevc", None), audio]), [Some(10), None]);
+        // The probe's depth stands, and other codecs get none made up.
+        assert_eq!(depths(vec![video("hevc", Some(8)), video("h264", None)]), [Some(8), None]);
+    }
 
     fn ep(id: i64, watched: bool, position_ms: i64, last: Option<i64>) -> EpisodeState {
         EpisodeState { id, watched, position_ms, play_count: i64::from(watched), last_played_at: last }

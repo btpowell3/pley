@@ -1,0 +1,126 @@
+{
+  "hero": {
+    "play": "재생",
+    "resume": "이어서 재생",
+    "playEpisode": "{{episode}} 재생",
+    "resumeEpisode": "{{episode}} 이어서 재생",
+    "unavailable": "재생할 수 없음",
+    "fromStart": "처음부터 재생",
+    "requestMoreSeasons": "시즌 더 요청",
+    "markWatched": "시청함으로 표시",
+    "markUnwatched": "시청 안 함으로 표시",
+    "tracks": "오디오 및 자막",
+    "inMyList": "내 목록에 있음",
+    "addToMyList": "내 목록에 추가",
+    "trailer": "예고편",
+    "addToPlaylist": "재생목록에 추가",
+    "more": "더 보기"
+  },
+  "credits": {
+    "directedBy": "감독",
+    "createdBy": "제작",
+    "starring": "출연",
+    "partOf": "{{collection}}에 포함"
+  },
+  "rows": {
+    "episodes": "에피소드",
+    "noEpisodes": "에피소드가 없습니다.",
+    "extras": "부가 영상",
+    "moreLikeThis": "비슷한 작품",
+    "cast": "출연진",
+    "guestStars": "게스트 출연",
+    "crew": "제작진",
+    "castAndCrew": "출연진 및 제작진",
+    "guestStarsAndCrew": "게스트 출연 및 제작진"
+  },
+  "episodes": {
+    "season": "시즌 {{number}}",
+    "episode": "에피소드 {{number}}",
+    "aired": "{{date}} 방영"
+  },
+  "roles": {
+    "actor": "배우",
+    "creator": "제작자",
+    "director": "감독",
+    "writer": "작가",
+    "producer": "프로듀서",
+    "crew": "제작진",
+    "guestStar": "게스트 출연",
+    "as": "{{character}} 역",
+    "withEpisodes_other": "{{role}}(에피소드 {{count, number}}개)"
+  },
+  "details": {
+    "title": "상세 정보",
+    "versions": "버전",
+    "version": "버전",
+    "versionNumber": "버전 {{number}}",
+    "mediaInfo": "미디어 정보",
+    "mediaInfoHint": "파일별 비디오, 오디오, 자막 스트림",
+    "createdBy": "제작",
+    "directors_other": "감독",
+    "writers_other": "작가",
+    "andMore_other": "외 {{count}}명",
+    "originalTitle": "원제",
+    "released": "공개일",
+    "network": "방송사",
+    "studio": "스튜디오",
+    "plays": "재생 횟수"
+  },
+  "panels": {
+    "version": "버전",
+    "audio": "오디오",
+    "subtitles": "자막",
+    "subtitlesOff": "끄기",
+    "automatic": "자동",
+    "automaticLanguage": "자동({{language}})",
+    "yourRating": "내 평점",
+    "noRating": "평점 없음",
+    "fullSummary": "전체 줄거리",
+    "stars_other": "별 {{count}}개"
+  },
+  "actions": {
+    "open": "열기",
+    "playFromStart": "처음부터 재생",
+    "removeFromContinueWatching": "이어서 보기에서 제거",
+    "removeFromMyList": "내 목록에서 제거",
+    "goToShow": "프로그램으로 이동",
+    "goToSeason": "시즌으로 이동"
+  },
+  "states": {
+    "failed": "이 항목을 불러오지 못했습니다",
+    "notFound": "항목을 찾을 수 없습니다",
+    "notFoundBody": "삭제되었거나 이 프로필에서 볼 수 없는 항목일 수 있습니다.",
+    "nothingToPlay": "재생할 항목이 없습니다. 이 항목에는 미디어 파일이 없습니다.",
+    "back": "뒤로",
+    "retry": "다시 시도",
+    "unreachable": "서버에 연결할 수 없습니다",
+    "requestStopped": "요청이 중단되었습니다."
+  },
+  "extras": {
+    "trailer": "예고편",
+    "behindTheScenes": "비하인드 영상",
+    "deletedScene": "삭제된 장면",
+    "featurette": "특집 영상",
+    "interview": "인터뷰",
+    "scene": "장면",
+    "short": "단편",
+    "other": "부가 영상"
+  },
+  "counts": {
+    "seasons_other": "시즌 {{count, number}}개",
+    "episodes_other": "에피소드 {{count, number}}개",
+    "movies_other": "영화 {{count, number}}편",
+    "shows_other": "프로그램 {{count, number}}개"
+  },
+  "person": {
+    "acting": "출연",
+    "directing": "연출",
+    "creating": "제작",
+    "writing": "각본",
+    "producing": "프로듀싱",
+    "inLibraries": "라이브러리에 {{counts}}",
+    "notFound": "인물을 찾을 수 없습니다",
+    "notFoundBody": "이 링크의 인물은 라이브러리에 작품이 없습니다.",
+    "failed": "이 인물을 불러오지 못했습니다"
+  }
+}

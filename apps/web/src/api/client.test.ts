@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setLanguage } from "@/i18n";
 import { apiError, mockApi } from "@/test/render";
 import { api, ApiError, errorMessage, isApiError, qs, request, setUnauthorizedHandler, signInAgainFrom } from "./client";
 
@@ -105,6 +106,15 @@ describe("errorMessage", () => {
     expect(errorMessage(new Error("boom"))).toBe("Boom");
     expect(errorMessage("plain")).toBe("Plain");
     expect(errorMessage("")).toBe("");
+  });
+
+  it("starts them with the capital of the language shown", async () => {
+    try {
+      await setLanguage("tr");
+      expect(errorMessage(new ApiError(400, "bad_request", "istek reddedildi"))).toBe("İstek reddedildi");
+    } finally {
+      await setLanguage("en");
+    }
   });
 
   it("checks the status when asked", () => {

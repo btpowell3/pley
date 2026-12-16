@@ -1973,12 +1973,13 @@ public func describe(_ error: any Error) -> String {
 }
 
 /// `text` as a sentence: a capital first, a full stop last. The app's own
-/// texts come in lower case without one, as the Android app's do.
-public func asSentence(_ text: String) -> String {
+/// texts come in lower case without one, as the Android app's do. The
+/// capital is the language shown's: Turkish writes "i" as "İ". Chinese and
+/// Japanese end with "。" (`Language.fullStop`).
+public func asSentence(_ text: String, locale: Locale = ShownLanguage.locale) -> String {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let first = trimmed.first else { return trimmed }
-    let capital = first.uppercased() + trimmed.dropFirst()
-    return ".…!?".contains(capital.last!) ? capital : capital + "."
+    return Language.fullStop(String(first).uppercased(with: locale) + trimmed.dropFirst())
 }
 
 /// Where the app opens on a server it is signed in to (Android TV's start

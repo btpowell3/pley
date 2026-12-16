@@ -1,0 +1,248 @@
+{
+  "reconnecting": "再接続中…",
+  "skip": {
+    "intro": "オープニングをスキップ",
+    "credits": "クレジットをスキップ"
+  },
+  "upNext": {
+    "title": "次に再生",
+    "playNow": "今すぐ再生",
+    "nextIn": "{{seconds}}秒後に次へ"
+  },
+  "sync": {
+    "hint": "左：早く · 右：遅く",
+    "reset": "リセット"
+  },
+  "menu": {
+    "subtitles": "字幕",
+    "audio": "音声",
+    "quality": "画質",
+    "qualityNow": "画質：{{quality}}",
+    "sync": "字幕の同期",
+    "syncNow": "字幕の同期：{{offset}}",
+    "chapters": "チャプター",
+    "find": "字幕を検索…",
+    "details": "再生の詳細",
+    "backGoesBack": "戻るボタンで戻ります。"
+  },
+  "details": {
+    "picturesDrawn": "字幕：Pleyで描画",
+    "qualityLowered": "画質：{{quality}} · 接続に合わせて下げました"
+  },
+  "toasts": {
+    "paused": "一時停止中",
+    "playing": "再生中",
+    "jumpedTo": "{{time}}に移動しました",
+    "audio": "音声：{{track}}",
+    "subtitles": "字幕：{{track}}",
+    "subtitlesOff": "字幕オフ",
+    "quality": "画質：{{quality}}",
+    "qualityLowered": "画質を{{quality}}に下げました",
+    "slowServer": "サーバーがこの動画の処理に追いつけません。下ボタンを押してから「画質」ボタンで画質を下げてください。",
+    "notSaved": "この選択を次回のために保存できませんでした。",
+    "subtitlesAdded": "字幕を追加しました：{{track}}"
+  },
+  "errors": {
+    "cantPlay": "この作品を再生できません",
+    "unplayable": "この動画はこのRokuでは再生できません。",
+    "endsEarly": "この動画は再生開始位置より前で終わっています。",
+    "stalled": "再生が止まり、再開できませんでした。",
+    "cantReach": "{{server}}に接続できません",
+    "cantReachText": "Pley for Rokuは{{address}}のサーバーに接続できません。サーバーの電源が入っていて、このテレビがサーバーと同じネットワークにあるか確認してください。",
+    "stoppedByAdmin": "サーバーの管理者が再生を停止しました。",
+    "stoppedElsewhere": "別のデバイスから再生が停止されました。"
+  },
+  "quality": {
+    "original": "オリジナル",
+    "automatic": "自動",
+    "automaticAt": "自動 · {{quality}}",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "originalHint": "最高画質。接続が遅いとバッファリングすることがあります。",
+    "automaticHint": "状況に合わせて自動で調整します。"
+  },
+  "find": {
+    "title": "字幕を検索",
+    "language": "字幕の言語",
+    "searching": "字幕を探しています…",
+    "languageEntry": "言語：{{language}}",
+    "yourLanguage": "設定した字幕の言語",
+    "yourLanguageInSentence": "設定した字幕の言語",
+    "languageHint": "検索する言語です。",
+    "nothingFound": "{{language}}ではこのファイルの字幕が見つかりませんでした。「言語」で別の言語を選べます。",
+    "subtitles": "字幕",
+    "madeForFile": "このファイル用",
+    "hearingImpaired": "聴覚障害者向け",
+    "downloads_other": "{{count, number}}回ダウンロード",
+    "adding": "{{name}}を追加中…",
+    "noTrack": "サーバーから字幕が返ってきませんでした。",
+    "notSetUp": "このサーバーでは字幕検索が設定されていません。管理者がウェブの「設定 → サーバー」で設定できます。",
+    "needsNewer": "字幕を探すには、新しいPleyサーバーが必要です。",
+    "unreachable": "サーバーに接続できません。",
+    "failed": "問題が発生しました。もう一度お試しください。"
+  },
+  "tracks": {
+    "off": "オフ",
+    "automatic": "自動",
+    "automaticLanguage": "自動（{{language}}）",
+    "unknown": "不明",
+    "forced": "強制",
+    "external": "外部",
+    "version": "バージョン{{number}}"
+  },
+  "media": {
+    "languages": {
+      "und": "不明",
+      "mul": "複数",
+      "zxx": "言語なし"
+    },
+    "mono": "モノラル",
+    "stereo": "ステレオ",
+    "channelCount": "{{n}}ch",
+    "file": "ファイル",
+    "video": "映像",
+    "audio": "音声",
+    "subtitles": "字幕",
+    "numbered": "{{kind}} {{n}}",
+    "name": "名前",
+    "container": "コンテナ",
+    "size": "サイズ",
+    "duration": "長さ",
+    "overallBitrate": "全体のビットレート",
+    "codec": "コーデック",
+    "profile": "プロファイル",
+    "resolution": "解像度",
+    "frameRate": "フレームレート",
+    "bitDepth": "ビット深度",
+    "primaries": "色域",
+    "transfer": "伝達特性",
+    "matrix": "マトリックス",
+    "bitrate": "ビットレート",
+    "title": "タイトル",
+    "channels": "チャンネル数",
+    "sampleRate": "サンプリングレート",
+    "language": "言語",
+    "flags": "フラグ",
+    "format": "形式",
+    "formatPicture": "{{codec}}、画像",
+    "formatText": "{{codec}}、テキスト",
+    "level": "レベル{{level}}",
+    "fps": "{{fps}} fps",
+    "fpsInterlaced": "{{fps}} fps、インターレース",
+    "bits": "{{n}}ビット",
+    "default": "既定",
+    "beside": "メディアと同じ場所",
+    "dvProfile": "プロファイル{{profile}}",
+    "noBaseLayer": "互換ベースレイヤーなし",
+    "baseLayer": "{{range}}互換のベースレイヤー",
+    "fullLayer": "フルエンハンスメントレイヤー",
+    "minimalLayer": "最小エンハンスメントレイヤー"
+  },
+  "caps": {
+    "display": "ディスプレイ：{{size}}",
+    "displayRate": "ディスプレイ：{{size}}、{{rate}} Hz",
+    "hdr": "HDR：{{list}}",
+    "none": "なし",
+    "dolbyVision": "Dolby Vision：プロファイル {{list}}",
+    "video": "映像：{{list}}",
+    "audioDecoded": "デコードできる音声：{{list}}",
+    "sent": "レシーバーへ送信：{{list}}",
+    "nothing": "なし",
+    "sound": "サウンド：{{sound}}",
+    "surround": "サラウンド（5.1）",
+    "pictures": "画像字幕：PGSはここで描画、VobSubとDVBは焼き込み",
+    "containers": "コンテナ：{{list}}",
+    "streams": "ストリーム：HLS、複数のサイズ"
+  },
+  "nowPlaying": {
+    "position": "トラック{{at, number}}／{{total, number}}",
+    "shuffle": "シャッフル再生",
+    "stopShuffling": "シャッフルをオフ",
+    "previous": "前へ",
+    "pause": "一時停止",
+    "next": "次へ",
+    "stop": "停止",
+    "cantPlay": "このトラックはこのRokuでは再生できません。",
+    "trackProblem": "{{title}}：{{message}}"
+  },
+  "cast": {
+    "playingFrom": "{{device}}から再生中",
+    "playingFromAnother": "別のデバイスから再生中",
+    "nothingToPlay": "再生するものがありません",
+    "switchFailed": "リモコン側のプロフィールに切り替えられませんでした"
+  },
+  "settings": {
+    "audioLanguage": "音声の言語",
+    "subtitles": "字幕",
+    "subtitleLanguage": "字幕の言語",
+    "fileDefault": "ファイルの既定",
+    "sameAsAudio": "音声の言語と同じ",
+    "rows": {
+      "fileDefault": "ファイルの既定",
+      "sameAsAudio": "音声の言語と同じ",
+      "readOnly": "{{row}} · ウェブで変更"
+    },
+    "modes": {
+      "off": {
+        "label": "オフ",
+        "row": "オフ",
+        "hint": "オンにするまで字幕は表示されません。"
+      },
+      "forced": {
+        "label": "外国語の会話のみ",
+        "row": "外国語の会話のみ",
+        "hint": "看板や外国語の会話用の強制字幕だけを表示します。"
+      },
+      "foreign": {
+        "label": "音声が別の言語のとき",
+        "row": "音声が別の言語のとき",
+        "hint": "音声が字幕の言語でないときに、すべての字幕を表示します。"
+      },
+      "always": {
+        "label": "常に表示",
+        "row": "常に表示",
+        "hint": "あなたの言語の字幕があれば、常に表示します。"
+      }
+    }
+  },
+  "controls": {
+    "play": "再生",
+    "pause": "一時停止",
+    "previous": "前へ",
+    "next": "次へ",
+    "info": "情報",
+    "remaining": "−{{time}}",
+    "intro": "オープニング",
+    "credits": "クレジット",
+    "seekBack": "−{{seconds}}秒",
+    "seekForward": "+{{seconds}}秒",
+    "chapter": "チャプター{{number}}",
+    "chapterNamed": "チャプター{{number}} · {{name}}",
+    "chapterWord": "チャプター"
+  },
+  "style": {
+    "title": "スタイル",
+    "size": "サイズ",
+    "background": "背景",
+    "position": "位置",
+    "brightness": "明るさ",
+    "sample": "字幕はこのように表示されます。",
+    "system": "Rokuの字幕スタイルを使う",
+    "systemHint": "Rokuの「設定 → アクセシビリティ → 字幕のスタイル」で選んだとおりに、Rokuが字幕を表示します。",
+    "sizes": {
+      "small": "小",
+      "normal": "標準",
+      "large": "大",
+      "largest": "特大"
+    },
+    "backgrounds": {
+      "none": "なし",
+      "box": "暗いボックス"
+    },
+    "positions": {
+      "bottom": "下",
+      "raised": "少し上",
+      "higher": "上",
+      "highest": "最上部"
+    }
+  }
+}

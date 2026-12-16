@@ -5,7 +5,7 @@
  * here and as a file in every language's folder; the test
  * (test/i18n.test.ts) fails on one left out.
  *
- * All seven languages are in the app's script, a TV app's files being on
+ * All ten languages are in the app's script, a TV app's files being on
  * the TV; the build writes them as strings for JSON.parse
  * (build/build-app.mjs), which the TVs' engines read faster than code.
  */
@@ -45,6 +45,24 @@ import frPlayer from "./locales/fr/player.json";
 import frRequests from "./locales/fr/requests.json";
 import frSettings from "./locales/fr/settings.json";
 import frShell from "./locales/fr/shell.json";
+import jaBrowse from "./locales/ja/browse.json";
+import jaCommon from "./locales/ja/common.json";
+import jaFormat from "./locales/ja/format.json";
+import jaLivetv from "./locales/ja/livetv.json";
+import jaOnboarding from "./locales/ja/onboarding.json";
+import jaPlayer from "./locales/ja/player.json";
+import jaRequests from "./locales/ja/requests.json";
+import jaSettings from "./locales/ja/settings.json";
+import jaShell from "./locales/ja/shell.json";
+import koBrowse from "./locales/ko/browse.json";
+import koCommon from "./locales/ko/common.json";
+import koFormat from "./locales/ko/format.json";
+import koLivetv from "./locales/ko/livetv.json";
+import koOnboarding from "./locales/ko/onboarding.json";
+import koPlayer from "./locales/ko/player.json";
+import koRequests from "./locales/ko/requests.json";
+import koSettings from "./locales/ko/settings.json";
+import koShell from "./locales/ko/shell.json";
 import plBrowse from "./locales/pl/browse.json";
 import plCommon from "./locales/pl/common.json";
 import plFormat from "./locales/pl/format.json";
@@ -54,6 +72,15 @@ import plPlayer from "./locales/pl/player.json";
 import plRequests from "./locales/pl/requests.json";
 import plSettings from "./locales/pl/settings.json";
 import plShell from "./locales/pl/shell.json";
+import trBrowse from "./locales/tr/browse.json";
+import trCommon from "./locales/tr/common.json";
+import trFormat from "./locales/tr/format.json";
+import trLivetv from "./locales/tr/livetv.json";
+import trOnboarding from "./locales/tr/onboarding.json";
+import trPlayer from "./locales/tr/player.json";
+import trRequests from "./locales/tr/requests.json";
+import trSettings from "./locales/tr/settings.json";
+import trShell from "./locales/tr/shell.json";
 import zhCNBrowse from "./locales/zh-CN/browse.json";
 import zhCNCommon from "./locales/zh-CN/common.json";
 import zhCNFormat from "./locales/zh-CN/format.json";
@@ -162,12 +189,51 @@ const de: Words = {
   shell: deShell,
 };
 
-export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words; "zh-CN": Words; "zh-TW": Words } = {
+const tr: Words = {
+  browse: trBrowse,
+  common: trCommon,
+  format: trFormat,
+  livetv: trLivetv,
+  onboarding: trOnboarding,
+  player: trPlayer,
+  requests: trRequests,
+  settings: trSettings,
+  shell: trShell,
+};
+
+const ja: Words = {
+  browse: jaBrowse,
+  common: jaCommon,
+  format: jaFormat,
+  livetv: jaLivetv,
+  onboarding: jaOnboarding,
+  player: jaPlayer,
+  requests: jaRequests,
+  settings: jaSettings,
+  shell: jaShell,
+};
+
+const ko: Words = {
+  browse: koBrowse,
+  common: koCommon,
+  format: koFormat,
+  livetv: koLivetv,
+  onboarding: koOnboarding,
+  player: koPlayer,
+  requests: koRequests,
+  settings: koSettings,
+  shell: koShell,
+};
+
+export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words; tr: Words; "zh-CN": Words; "zh-TW": Words; ja: Words; ko: Words } = {
   en,
   fr,
   es,
   de,
   pl,
+  tr,
   "zh-CN": zhCN,
   "zh-TW": zhTW,
+  ja,
+  ko,
 };

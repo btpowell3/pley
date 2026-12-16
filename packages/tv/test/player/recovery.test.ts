@@ -60,6 +60,11 @@ describe("a seek the TV's player failed, as the server's log says it", () => {
     expect(bothFailed("SEEK_NOT_LANDED", null)).toBe("SEEK_NOT_LANDED");
     expect(bothFailed(null, null)).toBe(null);
     expect(bothFailed(seekError("E".repeat(53)), "SEEK_NOT_LANDED")).toHaveLength(64);
+    // Too long together: AVPlay's error goes without the start all its errors share, and the second name stays whole.
+    expect(bothFailed("SEEK_ERROR_PLAYER_ERROR_NOT_SUPPORTED_FORMAT", "SEEK_NOT_LANDED_NO_LENGTH")).toBe(
+      "SEEK_ERROR_NOT_SUPPORTED_FORMAT_THEN_SEEK_NOT_LANDED_NO_LENGTH",
+    );
+    expect(bothFailed("SEEK_ERROR_PLAYER_ERROR_INVALID_OPERATION", "NO_VIDEO_SETTING")).toBe("SEEK_ERROR_PLAYER_ERROR_INVALID_OPERATION_THEN_NO_VIDEO_SETTING");
   });
 });
 

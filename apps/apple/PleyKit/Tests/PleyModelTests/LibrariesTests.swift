@@ -40,6 +40,22 @@ struct LibrariesDecodingTests {
         let filters = try decode(LibraryFilters.self, fixture: "libraries/filters.json")
         #expect(filters.genres.contains("Science Fiction"))
         #expect(filters.years.first == 2024)
+        #expect(filters.resolutionChoices == [.uhd, .fullHD])
+        #expect(filters.dynamicRangeChoices == [.hdr10, .dolbyVision, .sdr])
+        // A choice this app doesn't know is left out; an older server sends none.
+        let odd = try PleyJSON.decoder.decode(LibraryFilters.self, from: Data(#"""
+            {"genres": [], "years": [], "resolutions": ["8k", "720"], "dynamic_ranges": ["hdr12", "hlg"]}
+            """#.utf8))
+        #expect(odd.resolutionChoices == [.hd] && odd.dynamicRangeChoices == [.hlg])
+        let old = try PleyJSON.decoder.decode(LibraryFilters.self, from: Data(#"{"genres": ["Drama"]}"#.utf8))
+        #expect(old.resolutions.isEmpty && old.dynamicRanges.isEmpty)
+        // Posters' badges: 4K alone of the resolutions, HDR10 and HDR10+ as plain HDR and HDR+.
+        let dune = MediaSummary(width: 3840, height: 1608, dynamicRange: "dolby_vision")
+        #expect(Words.mediaBadges(dune) == ["4K", "DV"])
+        #expect(Words.mediaBadges(MediaSummary(width: 1920, height: 1080, dynamicRange: "hdr10plus")) == ["HDR+"])
+        #expect(Words.mediaBadges(MediaSummary(width: 3840, height: 2160, dynamicRange: "sdr")) == ["4K"])
+        #expect(Words.mediaBadges(MediaSummary(width: 1920, height: 1040, dynamicRange: "hdr10")) == ["HDR"])
+        #expect(Words.mediaBadges(nil) == [])
         let hubs = try decode(HomeHubs.self, fixture: "libraries/hubs.json")
         #expect(hubs.hubs.first?.key == "continue_watching:1")
     }

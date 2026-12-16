@@ -92,6 +92,11 @@ class BookViewModelTest {
         assertEquals("A", joinNames(listOf("A"), "and"))
         assertEquals("A and B", joinNames(listOf("A", "B"), "and"))
         assertEquals("A, B and C", joinNames(listOf("A", "B", "C"), "and"))
+        // Chinese and Japanese list names with 、, without spaces or "and".
+        assertEquals("A、B", joinNames(listOf("A", "B"), "と"))
+        assertEquals("A、B、C", joinNames(listOf("A", "B", "C"), "和"))
+        // Korean, written with spaces, lists as English does, with its own "and".
+        assertEquals("A, B 및 C", joinNames(listOf("A", "B", "C"), "및"))
     }
 
     @Test

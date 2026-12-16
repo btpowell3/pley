@@ -249,16 +249,17 @@ fn without_word(text: &str, word: &str) -> String {
     out
 }
 
-/// Where `needle` is in `hay`, ignoring case: byte offsets of its start and end.
+/// Where `needle` is in `hay`, ignoring case (and the dotted and the dotless i apart, as
+/// [`pley_i18n::caseless`] does): byte offsets of its start and end.
 fn find_ignoring_case(hay: &str, needle: &str) -> Option<(usize, usize)> {
-    let wanted: Vec<char> = needle.chars().flat_map(char::to_lowercase).collect();
+    let wanted: Vec<char> = pley_i18n::caseless(needle).chars().collect();
     if wanted.is_empty() {
         return None;
     }
     for (start, _) in hay.char_indices() {
         let mut have = Vec::new();
         for (i, c) in hay[start..].char_indices() {
-            have.extend(c.to_lowercase());
+            have.extend(pley_i18n::caseless(c.encode_utf8(&mut [0; 4])).chars());
             if have.len() >= wanted.len() {
                 if have == wanted {
                     return Some((start, start + i + c.len_utf8()));
@@ -693,9 +694,9 @@ fn english_language_name(code: Option<&str>) -> Option<String> {
 /// Whether a track's `title` names its language: `shown`, as the language shown names it, or its
 /// English name ("English Commentary" for French's "Anglais").
 fn names_language(title: &str, shown: &str, code: Option<&str>) -> bool {
-    let title = title.to_lowercase();
-    title.contains(&shown.to_lowercase())
-        || english_language_name(code).is_some_and(|english| title.contains(&english.to_lowercase()))
+    let title = pley_i18n::caseless(title);
+    title.contains(&pley_i18n::caseless(shown))
+        || english_language_name(code).is_some_and(|english| title.contains(&pley_i18n::caseless(&english)))
 }
 
 /// "S1 · E3", "E3", or "" with neither number ("S1 · É3" in French, "T1 · E3" in Spanish).

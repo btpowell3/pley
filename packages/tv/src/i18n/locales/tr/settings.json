@@ -1,0 +1,236 @@
+{
+  "language": {
+    "label": "Dil",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
+    },
+    "automatic": "Otomatik ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Tarih biçimi",
+    "automatic": "Otomatik ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Saat biçimi",
+    "automatic": "Otomatik ({{example}})",
+    "hours24": "24 saat ({{example}})",
+    "hours12": "12 saat ({{example}})"
+  },
+  "title": "Ayarlar",
+  "categories": {
+    "profile": "Profil",
+    "playback": "Oynatma",
+    "audio": "Ses",
+    "display": "Altyazılar ve görüntü",
+    "appearance": "Görünüm",
+    "server": "Sunucu",
+    "diagnostics": "Tanılama",
+    "about": "Hakkında",
+    "signout": "Oturumu kapat"
+  },
+  "profile": {
+    "managed": "Yönetilen profil",
+    "switch": "Profil değiştir",
+    "audioLanguage": "Ses dili",
+    "fileDefault": "Dosyanın varsayılanı",
+    "subtitles": "Altyazılar",
+    "subtitleLanguage": "Altyazı dili",
+    "sameAsAudio": "Ses diliyle aynı",
+    "changeOnWeb": "web’de değiştirin",
+    "readOnly": "Bu sunucu, uygulamanın bunları değiştirmesine izin vermiyor: web’de değiştirin",
+    "history": "İzleme geçmişi",
+    "sortLibraries": "Kütüphaneleri sırala",
+    "sortNeedsNewer": "Sunucuda daha yeni bir Pley gerekiyor",
+    "yourOrder": "Sıralamanız, tüm cihazlarınızda",
+    "alwaysStartAs": "Her zaman bu profille başla",
+    "usedLast": "Son kullanılan profil",
+    "web": "Hesabınızı web’de yönetin",
+    "webHint": "Ad, resim, parola, PIN, iki adımlı doğrulama, cihazlar ve uygulamalar"
+  },
+  "modes": {
+    "off": {
+      "label": "Kapalı",
+      "hint": "Altyazılar siz açana kadar kapalı kalır."
+    },
+    "forced": {
+      "label": "Yalnızca yabancı dildeki konuşmalar için",
+      "hint": "Yalnızca tabelalar ve yabancı dildeki konuşmalar için zorunlu altyazılar."
+    },
+    "foreign": {
+      "label": "Ses başka bir dilde olduğunda",
+      "hint": "Ses altyazı dilinizde değilse tam altyazılar açılır."
+    },
+    "always": {
+      "label": "Her zaman",
+      "hint": "Dilinizde altyazı olduğunda her zaman açılır."
+    }
+  },
+  "playback": {
+    "quality": "Kalite",
+    "automatic": "Otomatik",
+    "original": "Orijinal",
+    "automaticHint": "Koşullara göre dinamik olarak ayarlanır",
+    "originalHint": "Tam kalite. Yavaş bir bağlantıda arabelleğe alabilir",
+    "autoplay": "Sonraki bölümü kendiliğinden oynat",
+    "autoplayHint": "10 saniyelik geri sayımdan sonra",
+    "details": "Oynatma ayrıntıları",
+    "detailsHint": "Bir videonun nasıl oynatıldığını (doğrudan, remux ya da dönüştürme) videonun üzerinde göster",
+    "player": "Oynatıcı",
+    "playerAuto": "Otomatik",
+    "playerAutoHint": "AVPlay; AVPlay’in bir dosyada ileri saramadığı yerde TV’nin web oynatıcısı",
+    "playerAvplay": "Yalnızca AVPlay",
+    "playerAvplayHint": "Her video için Samsung’un AVPlay’i, eskisi gibi"
+  },
+  "audio": {
+    "intro": "Dolby Digital, Dolby Digital Plus ve Atmos her zaman doğrudan aktarılır. Alıcınız destekliyorsa bunları açın; aksi halde Pley bunları dönüştürür.",
+    "truehd": "Dolby TrueHD’yi doğrudan aktar",
+    "truehdHint": "Yalnızca TV’den TrueHD alan bir alıcıyla",
+    "dts": "DTS’yi doğrudan aktar",
+    "dtsHint": "Yalnızca TV’den DTS alan bir alıcıyla"
+  },
+  "display": {
+    "size": "Altyazı boyutu",
+    "sizes": {
+      "small": "Küçük",
+      "normal": "Orta",
+      "large": "Büyük",
+      "largest": "En büyük"
+    },
+    "background": "Altyazı arka planı",
+    "box": "Koyu kutu",
+    "outline": "Yok, dış çizgili",
+    "font": "Altyazı yazı tipi",
+    "fonts": {
+      "default": "Varsayılan",
+      "serif": "Serifli",
+      "mono": "Eş aralıklı",
+      "casual": "Gündelik"
+    },
+    "position": "Altyazı konumu",
+    "positions": {
+      "bottom": "Altta",
+      "raised": "Biraz yukarıda",
+      "higher": "Daha yukarıda",
+      "highest": "En yukarıda"
+    },
+    "brightness": "Altyazı parlaklığı",
+    "motion": "Hareketi azalt",
+    "motionHint": "Yakınlaştırma, kaydırma ya da solma yok: değişiklikler yerinde olur"
+  },
+  "server": {
+    "none": "Sunucu yok",
+    "thisTv": "Bu TV’nin kullandığı sunucu",
+    "switch": "Sunucu değiştir"
+  },
+  "diagnostics": {
+    "title": "Tanılama",
+    "open": "Tanılamayı aç",
+    "openHint": "Bu TV’nin neleri çözüp gösterdiği ve nedenleri",
+    "app": "Uygulama",
+    "model": "Model",
+    "system": "Sistem",
+    "firmware": "Donanım yazılımı",
+    "engine": "Web motoru",
+    "tier": "Sınıf",
+    "tiers": {
+      "low": "düşük",
+      "mid": "orta",
+      "high": "yüksek"
+    },
+    "line": "{{label}}: {{value}}",
+    "thisTv": "Bu TV",
+    "plays": "Neleri oynatır",
+    "checking": "Bu TV’nin neleri oynattığı kontrol ediliyor…",
+    "failed": "Bu TV’nin kontrolü başarısız oldu.",
+    "again": "Yeniden kontrol et",
+    "caps": {
+      "tv": "TV: {{model}}",
+      "tvFirmware": "TV: {{model}} (donanım yazılımı {{firmware}})",
+      "tizen": "Tizen {{version}} ({{year}} modelleri)",
+      "panel": "Panel: {{panel}}",
+      "hdr": "HDR: {{list}} · hiçbir Samsung TV Dolby Vision göstermez",
+      "none": "yok",
+      "video": "Video: {{list}}",
+      "audio": "Çözülen ses: {{list}}",
+      "receiver": "Alıcıya gönderilen: {{list}}",
+      "receiverOutput": "Alıcıya gönderilen: {{list}} (ses çıkışı {{output}})",
+      "nothing": "hiçbiri",
+      "streams": "Akışlar: HLS {{list}}"
+    }
+  },
+  "about": {
+    "appName": "Samsung TV için Pley",
+    "version": "Sürüm",
+    "licences": "Açık kaynak lisansları",
+    "credits": "Emeği geçenler"
+  },
+  "signOut": {
+    "intro": "Bu TV’de sunucudaki oturumu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekir.",
+    "introServer": "Bu TV’de {{server}} sunucusundaki oturumu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekir.",
+    "button": "Oturumu kapat",
+    "title": "Oturum kapatılsın mı?",
+    "body": "Bu TV, {{server}} sunucusundaki oturumu kapatır."
+  },
+  "web": {
+    "title": "Hesabınızı web’de yönetin",
+    "body": "Kodu telefonunuzla tarayın ya da aynı ağdaki bir telefon veya bilgisayarda bu adrese gidin:"
+  },
+  "history": {
+    "title": "İzleme geçmişi",
+    "loadFailed": "İzleme geçmişiniz yüklenemedi",
+    "empty": "Henüz geçmiş yok",
+    "emptyText": "Bitirdiğiniz filmler, bölümler ve şarkılar burada görünür.",
+    "plays_one": "{{count}} oynatma",
+    "plays_other": "{{count}} oynatma",
+    "loadingMore": "Yükleniyor…",
+    "remove": "Geçmişten kaldır: {{title}}"
+  },
+  "theme": {
+    "title": "Tema",
+    "hint": "Pley’in bu TV’de size nasıl göründüğü. Her profilin kendi teması olur.",
+    "names": {
+      "midnight": "Gece yarısı",
+      "midday": "Öğle",
+      "starlight": "Yıldız ışığı",
+      "twilight": "Alacakaranlık",
+      "moonlight": "Ay ışığı",
+      "nightshade": "Gece gölgesi",
+      "greenlight": "Yeşil ışık",
+      "sunshine": "Güneş ışığı",
+      "blacklight": "Kara ışık"
+    },
+    "about": {
+      "midnight": "Işıklar kapalı, patlamış mısır hazır",
+      "midday": "Gece yarısı, ama brunch saatinde",
+      "starlight": "Şampanya var, baş ağrısı yok",
+      "twilight": "Gün batımı var, güneş yanığı yok",
+      "moonlight": "Smokin modu",
+      "nightshade": "Eğreltiotlarının arasında pusuda",
+      "greenlight": "Doğaya çıkın, evden çıkmadan",
+      "sunshine": "Meyve suyu kutusu onaylı",
+      "blacklight": "Renge sıfır ilgi"
+    },
+    "accent": {
+      "title": "Vurgu rengi",
+      "hint": "Düğmeleri, bağlantıları ve öne çıkan diğer öğeleri etkiler.",
+      "own": "Varsayılan",
+      "names": {
+        "sky": "Gökyüzü",
+        "violet": "Menekşe",
+        "miami": "Miami",
+        "gold": "Altın",
+        "mint": "Nane",
+        "amber": "Kehribar"
+      }
+    }
+  }
+}

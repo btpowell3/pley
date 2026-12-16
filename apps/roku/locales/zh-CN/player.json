@@ -226,6 +226,8 @@
     "position": "位置",
     "brightness": "亮度",
     "sample": "字幕将显示成这样。",
+    "system": "使用 Roku 的字幕样式",
+    "systemHint": "Roku 按其“设置 → 辅助功能 → 字幕样式”中的设定显示字幕。",
     "sizes": {
       "small": "小",
       "normal": "正常",

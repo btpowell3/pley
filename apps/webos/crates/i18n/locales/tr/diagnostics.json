@@ -1,0 +1,33 @@
+{
+  "facts": {
+    "model": "Model",
+    "system": "Sistem",
+    "firmware": "Donanım yazılımı",
+    "tier": "Sınıf",
+    "savedData": "Kayıtlı veriler",
+    "lostOnRestart": "TV yeniden başlayınca silinir"
+  },
+  "tiers": {
+    "low": "düşük",
+    "mid": "orta",
+    "high": "yüksek"
+  },
+  "lines": {
+    "tv": "TV: {{model}}",
+    "tvFirmware": "TV: {{model}} (donanım yazılımı {{firmware}})",
+    "webosRelease": "webOS {{version}} · sürüm {{release}}",
+    "panel": "Panel: {{panel}}",
+    "hdr": "HDR: {{formats}}",
+    "none": "yok",
+    "dolbyVision": "Dolby Vision: profil {{profiles}}, kapsayıcı {{containers}}",
+    "video": "Video: {{decoders}}",
+    "audioDecoded": "Çözülen ses: {{formats}}",
+    "sent": "Alıcıya gönderilen: {{formats}}",
+    "nothing": "hiçbiri",
+    "sound": "Ses: {{output}}",
+    "digital": "{{output}} (dijital {{digital}})",
+    "unknown": "bilinmiyor",
+    "streams": "Akışlar: HLS {{segments}}",
+    "pipeline": "İşlem hattı kod çözücüleri: {{video}}; {{audio}}"
+  }
+}

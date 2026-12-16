@@ -32,16 +32,19 @@ account exists, anyone with the code can claim the server.
   | Windows | `%LOCALAPPDATA%\pley` (`%ProgramData%\pley` for the service) |
   | Docker | `/config` in the container |
 
-- **FFmpeg and ffprobe**, version 9 recommended. The Docker image and the
-  Windows installer bring FFmpeg 9, and the Synology package uses
+- **FFmpeg and ffprobe**, version 9 recommended. The Docker image, the
+  Windows installer and archive and the Mac app for Apple silicon bring
+  FFmpeg 9, and the Synology package uses
   SynoCommunity's; elsewhere Pley takes them from `PATH`, or `--ffmpeg` and
   `--ffprobe`. The FFmpeg build decides what Pley can do with a GPU.
 
-Release archives (Linux, macOS, Windows; x86_64 and arm64) hold `pley` and
-`pley-transcoder`, which must stay in the same folder. `pley --help` and
-[`pley.example.toml`](../pley.example.toml) list every option. The
-`linux-x86_64-static` archive is built against musl: it runs on a Linux
-whose glibc is too old for the other one, such as DSM.
+Release archives (Linux x86_64 and arm64, Windows x86_64, macOS on Apple
+silicon) hold `pley` and `pley-transcoder`, which must stay in the same
+folder. Windows on Arm runs the x86_64 ones; an Intel Mac runs Pley in
+Docker or built from source ([DEVELOPMENT.md](../docs/DEVELOPMENT.md)).
+`pley --help` and [`pley.example.toml`](../pley.example.toml) list every
+option. The `linux-x86_64-static` archive is built against musl: it runs on
+a Linux whose glibc is too old for the other one, such as DSM.
 
 ## Docker
 
@@ -137,12 +140,12 @@ and `PLEY_FFPROBE=…` in the unit.
 
 Pley for the Mac is PleyServer, an app in the menu bar.
 
-1. Install FFmpeg with `brew install ffmpeg-full` (plain `ffmpeg` lacks
-   tone mapping and subtitle burn-in). Pley finds Homebrew's by itself.
-2. Download `pley-server-<version>-macos-<arch>.dmg` (`arm64` for Apple
-   silicon, `x86_64` for Intel), open it, and drag PleyServer to
-   Applications.
-3. Open PleyServer. It isn't signed yet, so macOS refuses it at first:
+1. Download `pley-server-<version>-macos-arm64.dmg`, open it, and drag
+   PleyServer to Applications. It runs on Macs with Apple silicon, and
+   brings its own FFmpeg: pley-ffmpeg's macOS build
+   ([ffmpeg/README.md](ffmpeg/README.md)), which decodes, tone maps HDR and
+   encodes on the Mac's GPU.
+2. Open PleyServer. It isn't signed yet, so macOS refuses it at first:
    click **Done**, then **Open Anyway** in **System Settings → Privacy &
    Security** (on macOS 14 and older, Control-click it and choose
    **Open**). macOS asks again after each update.
@@ -169,27 +172,31 @@ rm ~/Library/LaunchAgents/pley.server.plist
 ### From the archive (launchd)
 
 The `.tar.gz` holds the same programs, for a Mac you set up yourself
-([launchd/pley.plist](launchd/pley.plist)):
+([launchd/pley.plist](launchd/pley.plist)), with pley-ffmpeg's `ffmpeg` and
+`ffprobe` (their license and sources in `pley-ffmpeg`). They go in a folder
+of their own: the transcoder runs the FFmpeg beside it, except in
+`/usr/local/bin` or `/opt/homebrew/bin`, where Homebrew's would be.
 
 ```sh
-brew install ffmpeg-full
-sudo mkdir -p /usr/local/bin && sudo cp pley pley-transcoder /usr/local/bin/
-cp pley.plist ~/Library/LaunchAgents/pley.server.plist
+sudo mkdir -p /usr/local/pley
+sudo cp -R pley pley-transcoder ffmpeg ffprobe pley-ffmpeg /usr/local/pley/
+sed 's|/usr/local/bin/pley|/usr/local/pley/pley|' pley.plist > ~/Library/LaunchAgents/pley.server.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/pley.server.plist
 ```
 
 Until releases are signed, downloaded programs may need
-`xattr -d com.apple.quarantine pley pley-transcoder`.
+`xattr -d com.apple.quarantine pley pley-transcoder ffmpeg ffprobe`, before
+they are copied.
 
 ## Windows
 
 `pley-server-<version>-windows-<arch>-setup.exe` installs Pley with FFmpeg
 and a firewall rule, as a locked-down service or in the notification area:
-[windows/README.md](windows/README.md); its FFmpeg is pley-ffmpeg's
-Windows build, with the Docker image's patches for Intel GPUs, which makes
-the installer the way to prefer. Or extract the archive, install FFmpeg
-(`winget install Gyan.FFmpeg`, whose "full" build has NVENC, QSV, AMF and
-Vulkan tone mapping) and run `pley.exe`.
+[windows/README.md](windows/README.md). Or extract the archive and run
+`pley.exe`. Both carry pley-ffmpeg's Windows build, FFmpeg 9 with NVENC,
+Quick Sync, AMF and Vulkan tone mapping and the Docker image's patches for
+Intel GPUs; the archive's is in `ffmpeg\`, which Pley runs unless
+`--ffmpeg` and `--ffprobe` name another.
 
 ## Synology
 

@@ -22,10 +22,28 @@
             "value" : "Pas assez d’espace sur cet appareil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスの空き容量が足りません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에 저장 공간이 부족합니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Za mało miejsca na tym urządzeniu"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu cihazda yeterli alan yok"
           }
         },
         "zh-Hans" : {
@@ -63,10 +81,28 @@
             "value" : "Reconnectez-vous au serveur pour télécharger ceci"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これをダウンロードするには、もう一度サーバーにサインインしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드하려면 서버에 다시 로그인하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaloguj się ponownie na serwerze, aby to pobrać"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunu indirmek için sunucuda yeniden oturum açın"
           }
         },
         "zh-Hans" : {
@@ -104,10 +140,28 @@
             "value" : "Le fichier téléchargé a disparu"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードしたファイルがありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드한 파일이 없어졌습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pobrany plik zniknął"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirilen dosya artık yok"
           }
         },
         "zh-Hans" : {
@@ -145,10 +199,28 @@
             "value" : "Le serveur ne peut pas le préparer maintenant : réessayez plus tard"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在サーバーで作成できません。しばらくしてからもう一度お試しください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 서버에서 만들 수 없습니다. 나중에 다시 시도하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer nie może teraz przygotować pliku: spróbuj ponownie później"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bunu şu an hazırlayamıyor: daha sonra tekrar deneyin"
           }
         },
         "zh-Hans" : {
@@ -186,10 +258,28 @@
             "value" : "Le serveur ne peut pas préparer de téléchargements plus légers : choisissez Original dans Réglages → Téléchargements"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーは小さいダウンロードを作成できません。設定 → ダウンロードで「オリジナル」を選んでください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 더 작은 다운로드를 만들 수 없습니다. 설정 → 다운로드에서 원본을 선택하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer nie może przygotować mniejszych plików do pobrania: wybierz Oryginał w Ustawieniach → Pobieranie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu daha küçük indirmeler hazırlayamıyor: Ayarlar → İndirilenler bölümünde Orijinal’i seçin"
           }
         },
         "zh-Hans" : {
@@ -227,10 +317,28 @@
             "value" : "Le serveur n’a pas pu le préparer pour cet appareil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーがこのデバイス用に作成できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 이 기기용으로 만들지 못했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer nie mógł przygotować pliku dla tego urządzenia"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bunu bu cihaz için hazırlayamadı"
           }
         },
         "zh-Hans" : {
@@ -268,10 +376,28 @@
             "value" : "Le serveur n’a pas pu envoyer ce fichier (%@)"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーがこのファイルを送信できませんでした（%@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 이 파일을 보내지 못했습니다 (%@)"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer nie mógł wysłać tego pliku (%@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bu dosyayı gönderemedi (%@)"
           }
         },
         "zh-Hans" : {
@@ -309,10 +435,28 @@
             "value" : "Le serveur a cessé de le préparer pour cet appareil"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーがこのデバイス用の作成を停止しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 이 기기용 변환을 중단했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer przestał przygotowywać plik dla tego urządzenia"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bunu bu cihaz için hazırlamayı bıraktı"
           }
         },
         "zh-Hans" : {
@@ -350,10 +494,28 @@
             "value" : "L’adresse du serveur n’est ni en https ni sur le réseau de votre domicile, le téléchargement a donc été arrêté"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーのアドレスがhttpsでもホームネットワーク上でもないため、ダウンロードを停止しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 주소가 https가 아니고 홈 네트워크에도 없어 다운로드를 중지했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adres serwera nie używa https i nie jest w twojej sieci domowej, więc pobieranie zatrzymano"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucunun adresi https değil ve ev ağınızda da değil, bu yüzden indirme durduruldu"
           }
         },
         "zh-Hans" : {
@@ -391,10 +553,28 @@
             "value" : "Ce fichier n’est plus sur le serveur"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルはもうサーバーにありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일은 더 이상 서버에 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tego pliku nie ma już na serwerze"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu dosya artık sunucuda yok"
           }
         },
         "zh-Hans" : {
@@ -432,10 +612,28 @@
             "value" : "Ce titre n’a aucun fichier à télécharger"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この作品にはダウンロードできるファイルがありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작품에는 다운로드할 파일이 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ten tytuł nie ma pliku do pobrania"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu içeriğin indirilecek dosyası yok"
           }
         },
         "zh-Hans" : {

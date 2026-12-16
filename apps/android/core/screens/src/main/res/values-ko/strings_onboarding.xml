@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_cant_reach_server">서버에 연결할 수 없습니다: %1$s</string>
+    <string name="onboarding_demo_failed">데모 서버가 응답하지 않았습니다</string>
+</resources>

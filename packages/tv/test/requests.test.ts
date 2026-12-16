@@ -32,6 +32,7 @@ import {
   titlePage,
   titleRequest,
 } from "../src/requests";
+import { setLanguage } from "../src/i18n";
 import fixture from "./fixtures/requests.json";
 
 /** Friday 30 October 2026, noon on the TV's clock. */
@@ -235,6 +236,15 @@ describe("a title page's main action", () => {
     const d = detail({ status: "declined", declined: { reason: "Not on any service.", at: AT - 18 * DAY, again_at: AT + 12 * DAY } });
     expect(mainAction(d, summary(), NOW)).toEqual({ kind: "declined", text: "Declined: “Not on any service”. You can ask again in 12 days." });
     expect(declinedText({ reason: null, at: AT, again_at: AT + DAY }, NOW)).toBe("Declined. You can ask again tomorrow.");
+  });
+
+  it("follows Chinese's and Japanese's 。 with no space before when a declined title may be asked for again", () => {
+    setLanguage("ja");
+    try {
+      expect(declinedText({ reason: "対象外", at: AT, again_at: AT + DAY }, NOW)).toBe("拒否されました：「対象外」。明日、もう一度リクエストできます。");
+    } finally {
+      setLanguage("en");
+    }
   });
 
   it("shows the profile's own request, one it follows, or offers Tell me too with the seasons asked for", () => {

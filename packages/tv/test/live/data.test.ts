@@ -136,6 +136,11 @@ describe("categories", () => {
   it("are found by name for a search's links", () => {
     expect(groupsMatching(groups, "news", 5).map((g) => g.name)).toEqual(["News", "UK| News"]);
     expect(groupsMatching(groups, " ", 5)).toEqual([]);
+    // Turkish capitals: the dotted İ is found by a plain i, and the dotless ı by an I.
+    const turkish = [group("TR| İSTANBUL", "TR", "İSTANBUL", 3), group("TR| Işıklar", "TR", "Işıklar", 2)];
+    expect(groupsMatching(turkish, "istanbul", 5).map((g) => g.label)).toEqual(["İSTANBUL"]);
+    expect(groupsMatching(turkish, "IŞIK", 5).map((g) => g.label)).toEqual(["Işıklar"]);
+    expect(groupsMatching([group("TÜRKİYE", null, "TÜRKİYE", 1)], "türkiye", 5)).toHaveLength(1);
   });
 
   it("are named as the web names them", () => {

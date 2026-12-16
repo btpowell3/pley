@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="item_play">再生</string>
+    <string name="item_resume">続きから再生</string>
+    <string name="item_play_episode">%1$sを再生</string>
+    <string name="item_resume_episode">%1$sを続きから再生</string>
+    <string name="item_unavailable">利用不可</string>
+    <string name="item_from_start">最初から再生</string>
+    <string name="item_watched">視聴済み</string>
+    <string name="item_mark_watched">視聴済みにする</string>
+    <string name="item_mark_unwatched">未視聴にする</string>
+    <string name="item_playlist">プレイリスト</string>
+    <string name="item_trailer">予告編</string>
+    <string name="item_more_actions">その他の操作</string>
+    <string name="item_play_named">%1$sを再生</string>
+
+    <string name="item_your_rating">あなたの評価</string>
+    <string name="item_part_of">%1$sに収録</string>
+    <string name="item_read_more">もっと見る</string>
+    <string name="item_read_less">閉じる</string>
+    <string name="item_version">バージョン</string>
+    <string name="item_audio">音声</string>
+    <string name="item_audio_automatic">自動</string>
+    <string name="item_audio_automatic_language">自動（%1$s）</string>
+    <string name="item_subtitles">字幕</string>
+    <string name="item_subtitles_off">オフ</string>
+    <string name="item_extras">特典映像</string>
+    <string name="item_cast">キャスト</string>
+    <string name="item_guest_stars">ゲスト出演</string>
+    <string name="item_more_like_this">似た作品</string>
+    <string name="item_details">詳細</string>
+    <string name="item_episodes">エピソード</string>
+    <string name="item_more_episodes">%1$sの他のエピソード</string>
+    <string name="item_no_episodes">エピソードが見つかりません。</string>
+    <string name="item_choose_season">シーズンを選択</string>
+    <string name="item_media_info">メディア情報</string>
+    <plurals name="item_media_versions">
+        <item quantity="other">（%1$dバージョン）</item>
+    </plurals>
+
+    <string name="item_created_by">クリエイター</string>
+    <string name="item_director">監督</string>
+    <string name="item_directors">監督</string>
+    <string name="item_writer">脚本</string>
+    <string name="item_writers">脚本</string>
+    <plurals name="item_and_more">
+        <item quantity="other">他%1$d人</item>
+    </plurals>
+    <string name="item_original_title">原題</string>
+    <string name="item_released">公開日</string>
+    <string name="item_studio">スタジオ</string>
+    <string name="item_network">放送局</string>
+    <string name="item_plays">再生回数</string>
+    <string name="item_versions">バージョン</string>
+
+    <string name="item_info_file">ファイル</string>
+    <string name="item_info_container">コンテナ</string>
+    <string name="item_info_size">サイズ</string>
+    <string name="item_info_duration">長さ</string>
+    <string name="item_info_bitrate">ビットレート</string>
+    <string name="item_info_video">映像</string>
+    <string name="item_info_audio">音声</string>
+    <string name="item_info_streams">ストリーム</string>
+    <string name="item_stream_video">映像</string>
+    <string name="item_stream_audio">音声</string>
+    <string name="item_stream_subtitle">字幕</string>
+
+    <string name="item_failed">この作品を読み込めませんでした</string>
+    <string name="item_not_found">作品が見つかりません</string>
+    <string name="item_not_found_body">削除されたか、このプロフィールでは表示できない可能性があります。</string>
+    <string name="item_nothing_to_play">再生するものがありません。この作品にはメディアファイルがありません。</string>
+    <string name="item_loading">読み込み中</string>
+
+    <string name="item_action_play">再生</string>
+    <string name="item_action_resume">続きから再生</string>
+    <string name="item_action_from_start">最初から再生</string>
+    <string name="item_action_mark_watched">視聴済みにする</string>
+    <string name="item_action_mark_unwatched">未視聴にする</string>
+    <string name="item_action_add_to_playlist">プレイリストに追加…</string>
+    <string name="item_action_go_to_show">番組へ移動</string>
+    <string name="item_action_go_to_season">シーズンへ移動</string>
+    <string name="item_action_open">開く</string>
+
+    <string name="person_movies">映画</string>
+    <string name="person_shows">テレビ番組</string>
+    <string name="person_in_libraries">ライブラリに%1$s</string>
+    <string name="person_not_found">人物が見つかりません</string>
+    <string name="person_not_found_body">このリンクの人物の作品はライブラリにありません。</string>
+    <string name="person_failed">この人物を読み込めませんでした</string>
+</resources>

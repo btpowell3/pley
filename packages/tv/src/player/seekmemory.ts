@@ -5,25 +5,31 @@ import type { MediaFile } from "../api/types";
  * container and video codec ("mkv/hevc"). A seek it refuses costs a try
  * (up to the engine's watchdog) before the remux that gets there, so once
  * it refused seeks in that kind of file on `SEEK_REFUSALS_TRUSTED` items, a
- * seek in another goes straight to the remux. One file alone (an index it
- * can't read) doesn't decide for the others. Watching without a seek still
- * plays the file as it is; a refused resume point isn't counted here.
+ * seek in another skips it: it goes to the TV's other player (Samsung's
+ * <video>), which keeps the file's own audio, unless that one failed such
+ * files at a seek on as many items too (`otherPlayerKind`), and then
+ * straight to the remux. One file alone (an index it can't read) doesn't
+ * decide for the others. Watching without a seek still plays the file as
+ * it is; a refused resume point isn't counted here.
  */
 export interface SeekMemory {
   /** The TV's player refused a seek in item `itemId`, a file of `kind`. */
   refused(kind: string, itemId: number): void;
-  /** Seeks in files of `kind` are refused here: go straight to a remux. */
+  /** Seeks in files of `kind` are refused here: the player isn't asked for one. */
   known(kind: string): boolean;
-  /** The TV's other player (Samsung's <video>) took item `itemId`, a file of `kind`, at a seek this one refused. */
-  seekedViaElement(kind: string, itemId: number): void;
-  /** Seeks refused in files of `kind` go to the TV's other player first, rather than to a remux. */
-  seeksViaElement(kind: string): boolean;
 }
 
-/** Where a kind's seeks by the TV's other player are kept, beside its refusals. */
-const ELEMENT = "element:";
-
 export const SEEK_REFUSALS_TRUSTED = 2;
+/**
+ * Where the TV keeps what it learned (`storedSeekMemory`). What a TV learned
+ * under rules since changed is dropped with the key it was kept under
+ * (`RETIRED_SEEK_MEMORY_KEYS`): before the other player took HDR files at a
+ * refused seek, and before a seek was asked again once the video played
+ * (both 2026-12). Two refusals from then would keep such files' seeks off a
+ * player that may make them now, for up to 30 days.
+ */
+export const SEEK_MEMORY_KEY = "pley.seekRefusals.3";
+export const RETIRED_SEEK_MEMORY_KEYS = ["pley.seekRefusals", "pley.seekRefusals.2"];
 /** What it learned is forgotten this long after: a firmware update or files made again may seek after all. */
 export const SEEK_MEMORY_MS = 30 * 24 * 3600_000;
 
@@ -32,6 +38,19 @@ export function seekKind(file: MediaFile | null): string | null {
   if (!file?.container || !file.video_codec) return null;
   const container = file.container.toLowerCase().replace("matroska", "mkv").split(",")[0]!;
   return `${container}/${file.video_codec.toLowerCase()}`;
+}
+
+/**
+ * What the TV's other player failing a file at a seek the first refused is
+ * remembered by (`SeekMemory.refused`, `known`): the kind, and whether the
+ * picture is above 1080p, so 4K files it can't open keep no 1080p file of
+ * the same kind off it.
+ */
+export function otherPlayerKind(file: MediaFile | null): string | null {
+  const kind = seekKind(file);
+  if (!kind || !file) return null;
+  const above = (file.width ?? 0) > 1920 || (file.height ?? 0) > 1080;
+  return `${kind}@other/${above ? "above 1080p" : "1080p"}`;
 }
 
 /** Each kind's items refused, and when the last of them was. */
@@ -70,18 +89,6 @@ export function storedSeekMemory(
     },
     known(kind) {
       return current(read(), kind).length >= SEEK_REFUSALS_TRUSTED;
-    },
-    seekedViaElement(kind, itemId) {
-      const all = read();
-      all[ELEMENT + kind] = { items: [itemId], at: now() };
-      try {
-        store.set(key, JSON.stringify(all));
-      } catch {
-        // Storage full or blocked: the next refusal tries the other player again.
-      }
-    },
-    seeksViaElement(kind) {
-      return current(read(), ELEMENT + kind).length > 0;
     },
   };
 }

@@ -1,0 +1,32 @@
+{
+  "actions": {
+    "ok": "Tamam",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "back": "Geri",
+    "tryAgain": "Tekrar dene",
+    "save": "Kaydet",
+    "delete": "Sil",
+    "done": "Bitti",
+    "open": "Aç",
+    "play": "Oynat",
+    "resume": "Devam et",
+    "remove": "Kaldır",
+    "seeAll": "Tümünü gör",
+    "more": "Diğer"
+  },
+  "states": {
+    "loading": "Yükleniyor…",
+    "saved": "Kaydedildi.",
+    "failed": "İşlem başarısız oldu"
+  },
+  "errors": {
+    "unreachable": "Sunucuya ulaşılamıyor.",
+    "signedOut": "Oturumunuz kapatıldı: yeniden oturum açın.",
+    "forbidden": "Roku için Pley bunu yapamaz: Pley’in web uygulamasını kullanın.",
+    "gone": "Bu artık sunucuda yok.",
+    "stopped": "Oynatma, sunucunun yöneticisi tarafından durduruldu.",
+    "busy": "Sunucu meşgul: biraz sonra tekrar deneyin.",
+    "status": "Sunucu yanıt veremedi (HTTP {{status}})."
+  }
+}

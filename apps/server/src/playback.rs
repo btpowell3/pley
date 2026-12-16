@@ -1426,10 +1426,11 @@ fn takes(d: &VideoDecoder, v: &MediaStream, depth: i64) -> bool {
     true
 }
 
-/// The stream's bit depth, else from its pixel format ("yuv420p10le") or
-/// profile ("Main 10").
+/// The stream's bit depth ([`MediaStream::video_bit_depth`]: HEVC's from
+/// its HDR too), else from its pixel format ("yuv420p10le") or profile
+/// ("Main 10").
 fn bit_depth(v: &MediaStream) -> i64 {
-    if let Some(depth) = v.bit_depth {
+    if let Some(depth) = v.video_bit_depth() {
         return depth;
     }
     let from_pix_fmt = v.pix_fmt.as_deref().and_then(|f| {
@@ -4498,6 +4499,10 @@ mod tests {
         assert_eq!(bit_depth(&stream(None, Some("yuv420p"), Some("Main 10"))), 10);
         assert_eq!(bit_depth(&stream(None, Some("yuv420p"), Some("High"))), 8);
         assert_eq!(bit_depth(&stream(None, None, None)), 8);
+        // HDR HEVC whose depth ffprobe didn't give is 10-bit.
+        let hdr =
+            MediaStream { codec: "hevc".into(), dynamic_range: Some(DynamicRange::Hdr10), ..stream(None, None, None) };
+        assert_eq!(bit_depth(&hdr), 10);
         assert_eq!(trim_fps(24_000.0 / 1001.0), "23.976");
         assert_eq!(trim_fps(25.0), "25");
         assert_eq!(trim_fps(59.94), "59.94");

@@ -1140,6 +1140,8 @@ sub onState(event as object)
         m.againPending = false
         m.played = true
         m.everPlayed = true
+        ' A launch with a deep link is complete once its video plays.
+        uiLaunchPlayed()
         ' Played again, by anyone: the remote's pause is over.
         endQuiet()
         endReconnect()
@@ -1455,7 +1457,7 @@ sub broken()
         text = t("player.errors.unplayable")
         if m.info <> invalid
             reason = httpSentence(m.info.reason)
-            if reason <> "" then text = text + " " + reason
+            text = i18nJoinSentences(text, reason)
         end if
         notice(t("player.errors.cantPlay"), text, ["back"])
         return

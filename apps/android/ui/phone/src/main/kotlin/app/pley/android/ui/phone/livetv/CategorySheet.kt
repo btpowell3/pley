@@ -33,6 +33,7 @@ import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.designsystem.icon.PleyIcons
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.model.LiveCategory
 import app.pley.android.model.LiveGroups
 import app.pley.android.screens.livetv.LiveTv
@@ -132,7 +133,7 @@ internal fun CategoryList(
 @Composable
 private fun Heading(text: String, count: Int) {
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp)) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = PleyColors.Subtle, modifier = Modifier.weight(1f))
+        Text(text.uppercase(shownLocale()), style = MaterialTheme.typography.labelSmall, color = PleyColors.Subtle, modifier = Modifier.weight(1f))
         Text(formatCount(count), style = MaterialTheme.typography.labelSmall, color = PleyColors.Subtle)
     }
 }

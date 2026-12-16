@@ -209,14 +209,20 @@ function intl(options: Intl.DateTimeFormatOptions, locale = currentLocale()): In
 /**
  * A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one
  * (`seconds`: "21:05:09"). On 12 hours the other languages keep their own
- * words for the morning and the afternoon ("下午9:05").
+ * words for the morning and the afternoon ("下午9:05"), and Japanese counts
+ * its hours from 0, as its clocks do ("午後0:05").
  */
 export function writeTime(date: Date, hours24 = uses24Hours(), { seconds = false } = {}): string {
   const h = date.getHours();
   const rest = `${pad2(date.getMinutes())}${seconds ? `:${pad2(date.getSeconds())}` : ""}`;
   if (hours24) return `${pad2(h)}:${rest}`;
   if (currentLanguage() === "en") return `${h % 12 === 0 ? 12 : h % 12}:${rest} ${h < 12 ? "AM" : "PM"}`;
-  return intl({ hour: "numeric", minute: "2-digit", second: seconds ? "2-digit" : undefined, hourCycle: "h12" }).format(date);
+  return intl({ hour: "numeric", minute: "2-digit", second: seconds ? "2-digit" : undefined, hourCycle: twelveHourCycle() }).format(date);
+}
+
+/** The 12-hour clock's count: from 1 to 12, Japanese's from 0 to 11 (CLDR's, as every app writes it). */
+function twelveHourCycle(): "h11" | "h12" {
+  return currentLanguage() === "ja" ? "h11" : "h12";
 }
 
 /** An hour alone, as a chart's scale writes it: "21" ("21 h" in French) on a 24-hour clock, "9 PM" on a 12-hour one. */
@@ -224,7 +230,7 @@ export function writeHour(date: Date, hours24 = uses24Hours()): string {
   const h = date.getHours();
   if (hours24) return currentLanguage() === "en" ? pad2(h) : intl({ hour: "numeric", hourCycle: "h23" }).format(date);
   if (currentLanguage() === "en") return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
-  return intl({ hour: "numeric", hourCycle: "h12" }).format(date);
+  return intl({ hour: "numeric", hourCycle: twelveHourCycle() }).format(date);
 }
 
 const AUTOMATIC: Record<DateForm, Intl.DateTimeFormatOptions> = {
@@ -278,13 +284,20 @@ const ENGLISH: DateWords = {
  * The other languages' names come from Intl. A month's name is taken from
  * the day and month written together: that keeps Polish's "grudnia", the
  * month's name as a date says it, where the month alone is "grudzień", and
- * leaves out Spanish's "de" ("5 de diciembre"). Chinese writes the month's
- * number: "12月".
+ * leaves out Spanish's "de" ("5 de diciembre"). Chinese and Japanese name a
+ * month by its number, "12月", and Korean "12월", as Android and Apple write
+ * it: not as Intl does, whose parts give it without its 月, whose whole name
+ * may be another ("十二月"), and which writes English ("Dec") on a browser
+ * without their data. Another language that names it by its number takes
+ * the month alone, short, as Intl writes it.
  */
 const localWords: DateWords = {
   month(date, long) {
-    const language = currentLanguage();
-    if (language === "zh-CN" || language === "zh-TW") return `${date.getMonth() + 1}月`;
+    const lang = currentLanguage();
+    if (lang === "ja" || lang.startsWith("zh")) return `${date.getMonth() + 1}月`;
+    if (lang === "ko") return `${date.getMonth() + 1}월`;
+    const alone = intl({ month: "short" }).format(date);
+    if (/\d/.test(alone)) return alone;
     const parts = intl({ day: "numeric", month: long ? "long" : "short" }).formatToParts(date);
     return parts.find((part) => part.type === "month")?.value ?? "";
   },

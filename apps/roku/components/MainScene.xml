@@ -6,6 +6,11 @@
     <interface>
         <!-- Roku's AppLaunchComplete went (uiLaunched). -->
         <field id="launched" type="boolean" />
+        <!-- The app was launched with a deep link: AppLaunchComplete waits
+             for what it names to play (launchHeld; Ui.brs's
+             uiLaunchPlayed), the first screen ready or not (launchReady). -->
+        <field id="launchHeld" type="boolean" />
+        <field id="launchReady" type="boolean" />
         <!-- Playbacks so far: Home asks for its rows again after one. -->
         <field id="played" type="integer" />
         <!-- The libraries' order saved so far: Home asks again after one. -->
@@ -72,6 +77,10 @@
              closes. Roku's own dialog field is left alone: its dialogs
              draw in the Roku's font and colors. -->
         <field id="dialogCard" type="node" alwaysNotify="true" />
+        <!-- A deep link (source/main.brs): the launch's parameters, or an
+             input event's while the app runs; what it names plays
+             (onDeepLink). -->
+        <field id="deepLink" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
@@ -91,6 +100,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Requests.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Remote.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Cast.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/DeepLink.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Music.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Live.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Pages.brs" />

@@ -319,6 +319,11 @@ class FakeEngine implements PlayerEngine {
     this.switchedAt.push(targetMs);
     return true;
   }
+  /** Why the other player doesn't take the file, as the engine names it for the server's log. */
+  noSwitch: string | null = null;
+  switchRefusal() {
+    return this.switchable ? null : this.noSwitch;
+  }
   /** Which of the TV's players plays now (`null`: the engine has one). */
   player: string | null = null;
   activePlayer() {
@@ -2751,8 +2756,6 @@ describe("a file played as it is, on a TV with two players (Samsung's AVPlay and
     expect(w.requests.length).toBe(1);
     expect(c.clock.value.positionMs).toBe(1_200_000);
     expect(c.state.value.phase.kind).not.toBe("error");
-    // Not remembered before <video> played there.
-    expect(w.env.seekMemory.seeksViaElement("mkv/hevc")).toBe(false);
     w.engine.player = "video";
     // <video> can't get there either: the remux does.
     w.engine.listener?.seekFailed?.(1_200_000);
@@ -2801,20 +2804,6 @@ describe("a file played as it is, on a TV with two players (Samsung's AVPlay and
       c.close();
       await vi.advanceTimersByTimeAsync(50);
       expect(w.reported.filter((r) => r.startsWith("stopped")).map((r) => Number(r.split(" ")[1]))).toEqual([1_200_000]);
-    });
-
-    it("remembers that <video> seeks in such files once it played on from the place", async () => {
-      const { w, c } = await switched();
-      w.engine.pos = 1_200_000;
-      w.engine.listener?.firstFrame();
-      shown(w);
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect(w.env.seekMemory!.seeksViaElement("mkv/hevc")).toBe(false);
-      w.engine.pos = 1_206_000;
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect(w.env.seekMemory!.seeksViaElement("mkv/hevc")).toBe(true);
-      expect(w.requests.length).toBe(1);
-      c.close();
     });
 
     it("names how both players failed the seek in the remux's request when <video> can't open the file there", async () => {
@@ -2907,11 +2896,10 @@ describe("a file played as it is, on a TV with two players (Samsung's AVPlay and
     expect(w.env.seekMemory.known("mkv/hevc")).toBe(false);
   });
 
-  it("goes straight to <video> for a kind AVPlay refuses and <video> seeks in", async () => {
+  it("goes straight to <video> for a kind AVPlay refuses: it keeps the file's own audio", async () => {
     const w = world(item(file()), remuxed);
     w.env.seekMemory = storedSeekMemory(memory(), "seeks");
     for (let id = 80; id < 80 + SEEK_REFUSALS_TRUSTED; id++) w.env.seekMemory.refused("mkv/hevc", id);
-    w.env.seekMemory.seekedViaElement("mkv/hevc", 80);
     w.engine.switchable = true;
     const c = new PlaybackController({ itemId: 70 }, w.env, 0);
     c.start();
@@ -2923,6 +2911,93 @@ describe("a file played as it is, on a TV with two players (Samsung's AVPlay and
     expect(w.engine.switchedAt).toEqual([3_000_000]);
     expect(w.requests.length).toBe(1);
     c.close();
+  });
+
+  it("remembers <video> failing such a file at a seek AVPlay refused, and skips both once it did on two items", async () => {
+    const w = world(item(file()), remuxed);
+    w.env.seekMemory = storedSeekMemory(memory(), "seeks");
+    w.engine.switchable = true;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    shown(w);
+    c.seekTo(1_200_000);
+    w.engine.listener?.seekFailed?.(1_200_000, false, "SEEK_NOT_LANDED");
+    w.engine.player = "video";
+    w.engine.listener?.seekFailed?.(1_200_000, false, "VIDEO_NOT_OPENED");
+    await settle();
+    c.close();
+    await settle();
+    // One item so far, of files above 1080p: a second decides.
+    expect(w.env.seekMemory.known("mkv/hevc@other/above 1080p")).toBe(false);
+    w.env.seekMemory.refused("mkv/hevc@other/above 1080p", 99);
+    expect(w.env.seekMemory.known("mkv/hevc@other/above 1080p")).toBe(true);
+    w.env.seekMemory.refused("mkv/hevc", 99);
+    expect(w.env.seekMemory.known("mkv/hevc")).toBe(true);
+
+    w.engine.player = null;
+    w.engine.switchedAt.length = 0;
+    const before = w.requests.length;
+    const next = new PlaybackController({ itemId: 70 }, w.env, 0);
+    next.start();
+    await settle();
+    shown(w);
+    next.seekTo(3_000_000);
+    await settle();
+    expect(w.engine.switchedAt).toEqual([]);
+    expect(w.requests.slice(before).map((r) => [r.start_ms, r.mode])).toEqual([
+      [600_000, "auto"],
+      [3_000_000, "remux"],
+    ]);
+    expect(w.requests.at(-1)).toMatchObject({ player_error: "SEEK_REMEMBERED" });
+    next.close();
+  });
+
+  it("keeps no 1080p file off <video> for the 4K files it failed", async () => {
+    const w = world(item(file({ width: 1920, height: 1080 })), remuxed);
+    w.env.seekMemory = storedSeekMemory(memory(), "seeks");
+    for (let id = 80; id < 80 + SEEK_REFUSALS_TRUSTED; id++) {
+      w.env.seekMemory.refused("mkv/hevc", id);
+      w.env.seekMemory.refused("mkv/hevc@other/above 1080p", id);
+    }
+    w.engine.switchable = true;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    shown(w);
+    c.seekTo(3_000_000);
+    await settle();
+    expect(w.engine.switchedAt).toEqual([3_000_000]);
+    expect(w.requests.length).toBe(1);
+    c.close();
+  });
+
+  it("names why <video> didn't take the file after how AVPlay failed the seek, in the remux's request", async () => {
+    const w = world(item(file()), remuxed);
+    w.env.seekMemory = storedSeekMemory(memory(), "seeks");
+    w.engine.noSwitch = "NO_VIDEO_TRACK";
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    shown(w);
+    c.seekTo(1_200_000);
+    w.engine.listener?.seekFailed?.(1_200_000, false, "SEEK_NOT_LANDED");
+    await settle();
+    expect(w.requests.at(-1)).toMatchObject({ mode: "remux", fallback_reason: "seek_refused", player_error: "SEEK_NOT_LANDED_THEN_NO_VIDEO_TRACK" });
+    c.close();
+    await settle();
+
+    // And once such files' seeks are remembered as refused.
+    w.env.seekMemory.refused("mkv/hevc", 98);
+    w.env.seekMemory.refused("mkv/hevc", 99);
+    const next = new PlaybackController({ itemId: 70 }, w.env, 0);
+    next.start();
+    await settle();
+    shown(w);
+    next.seekTo(3_000_000);
+    await settle();
+    expect(w.requests.at(-1)).toMatchObject({ mode: "remux", player_error: "SEEK_REMEMBERED_THEN_NO_VIDEO_TRACK" });
+    next.close();
   });
 
   it("says which audio track a file starts with, for the TV to pick its player", async () => {

@@ -326,6 +326,23 @@ impl Default for UiState {
     }
 }
 
+/// A pause after the words read so far, before the next part: a full stop, unless they end a
+/// sentence. Chinese and Japanese end one with "。", "！" or "？" and write no space after it;
+/// the rest, Korean among them, with ".", "!" or "?" and a space.
+fn pause(words: &mut String) {
+    let Some(last) = words.chars().next_back() else { return };
+    if matches!(last, '。' | '！' | '？') {
+        return;
+    }
+    if matches!(last, '.' | '!' | '?') {
+        words.push(' ');
+    } else if matches!(last, '\u{3000}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ff00}'..='\u{ffef}') {
+        words.push('。');
+    } else {
+        words.push_str(". ");
+    }
+}
+
 impl UiState {
     /// Nothing focused, nothing held, nothing animating.
     pub fn new() -> UiState {
@@ -403,10 +420,7 @@ impl UiState {
         let parts = std::mem::take(&mut self.speech.out);
         let mut words = String::new();
         for part in parts.iter().map(|p| p.trim()).filter(|p| !p.is_empty()) {
-            if !words.is_empty() {
-                // A pause between parts: a full stop, unless the part before ended a sentence.
-                words.push_str(if words.ends_with(['.', '!', '?']) { " " } else { ". " });
-            }
+            pause(&mut words);
             words.push_str(part);
         }
         (!words.is_empty()).then_some(words)

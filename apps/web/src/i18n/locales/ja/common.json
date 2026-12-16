@@ -1,0 +1,398 @@
+{
+  "actions": {
+    "add": "追加",
+    "apply": "適用",
+    "back": "戻る",
+    "cancel": "キャンセル",
+    "clear": "クリア",
+    "close": "閉じる",
+    "confirm": "確認",
+    "continue": "続行",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "create": "作成",
+    "delete": "削除",
+    "done": "完了",
+    "download": "ダウンロード",
+    "edit": "編集",
+    "more": "その他",
+    "next": "次へ",
+    "no": "いいえ",
+    "ok": "OK",
+    "play": "再生",
+    "previous": "前へ",
+    "refresh": "更新",
+    "remove": "削除",
+    "rename": "名前を変更",
+    "reset": "リセット",
+    "resume": "続きから再生",
+    "retry": "再試行",
+    "save": "保存",
+    "saving": "保存中…",
+    "search": "検索",
+    "showLess": "表示を減らす",
+    "showMore": "もっと見る",
+    "signOut": "サインアウト",
+    "tryAgain": "再試行",
+    "upload": "アップロード",
+    "yes": "はい"
+  },
+  "states": {
+    "loading": "読み込み中…",
+    "saved": "保存しました",
+    "none": "なし",
+    "on": "オン",
+    "unknown": "不明",
+    "somethingWentWrong": "問題が発生しました"
+  },
+  "language": {
+    "label": "言語",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
+    },
+    "accountHint": "サインインするすべてのデバイスで、あなたに表示されるPleyの言語です。「自動」では各デバイスの言語に従います。",
+    "serverHint": "サーバー自身が表示する言葉と、Pleyがまだ対応していない言語のデバイスで使われる言語です。各ユーザーは自分のアカウントページで個別に選べます。",
+    "automatic": "自動（{{language}}）",
+    "serverLabel": "Pleyの言語",
+    "choose": "言語を選択",
+    "dateFormat": "日付の形式",
+    "timeFormat": "時刻の形式",
+    "formatAutomatic": "自動（{{example}}）",
+    "hours24": "24時間制（{{example}}）",
+    "hours12": "12時間制（{{example}}）",
+    "formatsHint": "このデバイスの日付と時刻の形式です。",
+    "serverFormatsHint": "デバイスの日付と時刻の形式の既定値を設定します。各デバイスで変更できます。",
+    "formatEachDevice": "自動（各デバイスの設定）"
+  },
+  "format": {
+    "never": "なし",
+    "seconds": "{{n}}秒",
+    "minutes": "{{n}}分",
+    "hours": "{{n}}時間",
+    "hoursMinutes": "{{hours}}時間{{minutes}}分",
+    "daysHours": "{{days}}日{{hours}}時間",
+    "left": "残り{{time}}",
+    "timeLeft": {
+      "underAMinute": "残り1分未満",
+      "minutes_other": "残り約{{count, number}}分",
+      "hours_other": "残り約{{count, number}}時間"
+    },
+    "bitrateUnknown": "ビットレート不明",
+    "specials": "特別編",
+    "season": "シーズン",
+    "seasonNumber": "シーズン{{number}}",
+    "episodeShort": "S{{season}} · E{{episode}}",
+    "seasonShort": "S{{season}}",
+    "episodeOnly": "E{{episode}}",
+    "anyHdr": "すべてのHDR",
+    "bytes": {
+      "B": "B",
+      "KB": "KB",
+      "MB": "MB",
+      "GB": "GB",
+      "TB": "TB"
+    },
+    "mbps": "{{n}} Mbps",
+    "kbps": "{{n}} kbps",
+    "seasons_other": "{{count, number}}シーズン",
+    "episodes_other": "{{count, number}}話",
+    "albums_other": "{{count, number}}枚のアルバム",
+    "mono": "モノラル",
+    "stereo": "ステレオ",
+    "channels": "{{n}}ch",
+    "forced": "強制",
+    "external": "外部",
+    "bitDepth": "{{n}}ビット",
+    "automatic": "自動",
+    "automaticLanguage": "自動（{{language}}）",
+    "transcode": {
+      "videoTranscode": "映像のトランスコード",
+      "video": "映像",
+      "copy": "{{stream}}（コピー）",
+      "decode": "{{decoder}}デコード",
+      "size": "サイズ {{n}}/{{total}}",
+      "burnIn": "字幕の焼き込み"
+    },
+    "dateTime": "{{date}} {{time}}"
+  },
+  "languages": {
+    "und": "不明",
+    "mul": "複数",
+    "zxx": "言語なし",
+    "qaa": "オリジナル",
+    "cmn": "標準中国語"
+  },
+  "access": {
+    "noLimit": "制限なし",
+    "ageSystem": "年齢",
+    "age": "{{age}}歳",
+    "upTo": "{{rating}}まで",
+    "upToAge": "{{age}}歳まで",
+    "upToByBirthday": "{{rating}}まで（誕生日に基づき{{age}}歳）",
+    "upToAgeByBirthday": "{{age}}歳まで（誕生日に基づく）",
+    "ratingFor": {
+      "film": "{{rating}}（映画）",
+      "tv": "{{rating}}（テレビ）"
+    },
+    "allLibraries": "すべてのライブラリ",
+    "noLibraries": "ライブラリなし",
+    "libraries_other": "{{count, number}}件のライブラリ"
+  },
+  "passwords": {
+    "tooShort": "パスワードは{{min}}文字以上にしてください。",
+    "sameAsUsername": "パスワードをユーザー名と同じにすることはできません。"
+  },
+  "twoStep": {
+    "codesFor": "{{username}}のPley回復コード",
+    "codesForOn": "{{server}}の{{username}}のPley回復コード",
+    "codesHint": "各コードは、認証アプリのコードの代わりに1回だけサインインに使えます。"
+  },
+  "play": {
+    "nothing": "再生するものがありません",
+    "nothingYet": "まだ再生するものがありません",
+    "albumEmpty": "このアルバムにはトラックがありません",
+    "artistEmpty": "このアーティストのトラックが見つかりません",
+    "bookEmpty": "このオーディオブックにはパートがありません"
+  },
+  "remote": {
+    "unknownDevice": "不明なデバイス",
+    "thisDevice": "このデバイス",
+    "notPlaying": "{{device}}はもう再生していません",
+    "cantDoThat": "{{device}}ではその操作はできません",
+    "notOn": "{{device}}はもう接続されていません",
+    "cantPlay": "{{device}}ではそれを再生できません",
+    "tooMany": "操作が多すぎます。少し待ってから再試行してください",
+    "castUnreachable": "{{device}}からこのサーバーに接続できません",
+    "castFailed": "{{device}}で再生されませんでした",
+    "connectionsFull": "{{device}}でチャンネルを再生できません。ライブTVの接続がすべて使用中です",
+    "pairingFailed": "{{device}}とペアリングできませんでした",
+    "pairFirst": "{{device}}は先にペアリングが必要です。「他のデバイスで再生」でもう一度選んでください",
+    "wrongDevicePin": "{{device}}に表示されているコードと違います",
+    "pairingWait": "{{device}}はまだ再試行を受け付けていません。少し待ってください"
+  },
+  "errors": {
+    "unreachable": "サーバーに接続できません",
+    "notAnswering": "サーバーが現在応答していません",
+    "failed": "サーバーが応答できませんでした（エラー {{status}}）"
+  },
+  "apps": {
+    "scopes": {
+      "library": "ライブラリ",
+      "play": "再生",
+      "playlists": "プレイリスト",
+      "profiles": "プロフィール",
+      "requests": "映画や番組のリクエスト",
+      "approvals": "リクエストの承認",
+      "activity": "再生中の内容",
+      "server": "サーバーの管理"
+    }
+  },
+  "tokens": {
+    "play": {
+      "label": "視聴",
+      "hint": "閲覧と再生ができます。"
+    },
+    "activity": {
+      "label": "全員のアクティビティを表示",
+      "hint": "Tautulliなどのツール用です。すべてのアカウントとプロフィールの名前と写真、それぞれが視聴しているものを見られます。"
+    },
+    "manage": {
+      "label": "ライブラリを管理",
+      "hint": "Kometaなどのツール用です。"
+    },
+    "onlyFrom": "{{places}}からのみ",
+    "homeNetwork": "ホームネットワーク"
+  },
+  "smartFilter": {
+    "sort": {
+      "titleSort": {
+        "asc": "タイトル順",
+        "desc": "タイトル順（逆順）"
+      },
+      "year": {
+        "asc": "古い順",
+        "desc": "新しい順"
+      },
+      "originallyAvailableAt": {
+        "asc": "公開日の古い順",
+        "desc": "公開日の新しい順"
+      },
+      "addedAt": {
+        "asc": "追加日の古い順",
+        "desc": "最近追加した順"
+      },
+      "rating": {
+        "asc": "評価の低い順",
+        "desc": "評価の高い順"
+      },
+      "userRating": {
+        "asc": "自分の評価の低い順",
+        "desc": "自分の評価の高い順"
+      },
+      "lastViewedAt": {
+        "asc": "最後に再生した日の古い順",
+        "desc": "最近再生した順"
+      },
+      "duration": {
+        "asc": "短い順",
+        "desc": "長い順"
+      },
+      "viewCount": {
+        "asc": "再生回数の少ない順",
+        "desc": "再生回数の多い順"
+      }
+    },
+    "sortedBy": "並べ替え：{{name}}",
+    "genre": "ジャンル：{{value}}",
+    "label": "ラベル：{{value}}",
+    "studio": "スタジオ：{{value}}",
+    "rated": "年齢制限：{{value}}",
+    "watched": "視聴済み",
+    "unwatched": "未視聴",
+    "inProgress": "視聴中",
+    "notInProgress": "視聴中以外",
+    "year": "{{value}}年",
+    "after": "{{value}}以降",
+    "before": "{{value}}以前",
+    "decade": "{{value}}年代",
+    "resolution": "解像度：{{value}}",
+    "dynamicRange": "ダイナミックレンジ：{{value}}",
+    "limit": "最大{{value}}件"
+  },
+  "requests": {
+    "movie": "映画",
+    "show": "番組",
+    "quoted": "「{{title}}」",
+    "seasonList_other": "シーズン{{list}}",
+    "andSpecials": "{{seasons}}と特別編",
+    "soon": "まもなく",
+    "inMinutes": "{{n}}分後",
+    "inHours_other": "{{count, number}}時間後",
+    "inDays_other": "{{count, number}}日後",
+    "todayAt": "今日の{{time}}",
+    "tomorrowAt": "明日の{{time}}",
+    "badge": {
+      "library": "ライブラリにあり",
+      "partial": "一部がライブラリにあり",
+      "requested": "リクエスト済み",
+      "declined": "拒否済み"
+    },
+    "canAsk": "{{list}}をリクエストできます。",
+    "moreMovies_other": "あと{{count, number}}本の映画",
+    "moreSeasons_other": "あと{{count, number}}シーズン",
+    "moviesUsedUp": "現在リクエストできる映画の上限に達しました。",
+    "moviesUsedUpUntil": "現在リクエストできる映画の上限に達しました。{{when}}、さらにリクエストできます。",
+    "seasonsUsedUp": "現在リクエストできるシーズンの上限に達しました。",
+    "seasonsUsedUpUntil": "現在リクエストできるシーズンの上限に達しました。{{when}}、さらにリクエストできます。",
+    "allUsedUp": "現在リクエストできる上限に達しました。",
+    "allUsedUpUntil": "現在リクエストできる上限に達しました。次にリクエストできるのは{{when}}です。",
+    "moreMoviesWhen": "映画が{{when}}",
+    "moreSeasonsWhen": "シーズンが{{when}}",
+    "limits": "上限：7日間で{{list}}。",
+    "movies_other": "{{count, number}}本の映画",
+    "seasons_other": "{{count, number}}シーズン",
+    "requestSeasons_other": "{{count, number}}シーズンをリクエスト",
+    "season": {
+      "declined": "拒否済み",
+      "library": "ライブラリにあり",
+      "partial": "一部がライブラリにあり",
+      "requested": "リクエスト済み",
+      "notAired": "未放送"
+    },
+    "airs": "{{day}}放送",
+    "out": "{{day}}公開",
+    "notOut": "未公開",
+    "declined": "拒否されました。",
+    "declinedBecause": "拒否されました：{{reason}}。",
+    "askAgain": "{{when}}、もう一度リクエストできます。",
+    "restricted": "このアカウントの年齢制限を超えています。",
+    "download": {
+      "downloading": "ダウンロード中",
+      "queued": "ダウンロード待ち",
+      "paused": "ダウンロード一時停止中",
+      "warning": "ダウンロードに問題があります",
+      "importing": "ライブラリに追加中",
+      "progress": "ダウンロード中 {{percent}}%"
+    },
+    "stage": {
+      "pending": "承認待ち",
+      "approved": "承認済み",
+      "searching": "検索中",
+      "importing": "ライブラリに追加中",
+      "partial": "{{seasons}}を視聴可能",
+      "partialNoSeasons": "一部を視聴可能",
+      "available": "視聴可能",
+      "gone": "ライブラリから削除済み",
+      "declined": "拒否済み",
+      "failed": "送信できませんでした",
+      "notSent": "未送信",
+      "notSentLine": "まだダウンロードに送信できていません。管理者が確認します。",
+      "retry": "{{when}}、再試行します。"
+    },
+    "asked": {
+      "following": "{{title}}を視聴できるようになったらお知らせします。",
+      "pending": "{{title}}をリクエストしました。管理者が判断します。",
+      "failed": "{{title}}をリクエストしましたが、まだダウンロードに送信できていません。",
+      "approved": "{{title}}は承認され、準備が進んでいます。"
+    },
+    "action": {
+      "withdraw": "取り下げ",
+      "unwatch": "フォローをやめる",
+      "approve": "承認",
+      "decline": "拒否",
+      "handled": "手動で追加済みにする",
+      "askAgain": "再リクエスト"
+    },
+    "question": {
+      "remove": "{{title}}をリクエストから削除しますか？",
+      "withdraw": "{{title}}のリクエストを取り下げますか？",
+      "delete": "このリクエストを削除しますか？"
+    },
+    "ready": "{{title}}を視聴できるようになりました。",
+    "seasonsReady_other": "{{title}}の{{seasons}}を視聴できるようになりました。",
+    "specialsReady": "{{title}}の特別編を視聴できるようになりました。",
+    "approved": "{{title}}が承認されました。",
+    "declinedNews": "{{title}}が拒否されました。",
+    "declinedNewsBecause": "{{title}}が拒否されました：{{reason}}。",
+    "created": "{{name}}さんが{{title}}をリクエストしました。",
+    "createdSeasons": "{{name}}さんが{{title}}（{{seasons}}）をリクエストしました。",
+    "notSentTo": "{{title}}を{{service}}に送信できませんでした。",
+    "notSentToBecause": "{{title}}を{{service}}に送信できませんでした：{{reason}}",
+    "news_other": "{{count}}件のリクエストに新しい動きがあります",
+    "problem": {
+      "off": "リクエストはオフです",
+      "offText": "このサーバーは映画や番組のリクエストを受け付けていません。",
+      "tmdbKey": "TMDBがこのサーバーのキーを拒否しました",
+      "tmdbKeyManage": "設定 → サーバーで確認してください。",
+      "tmdbKeyText": "管理者による確認が必要です。",
+      "tmdbDown": "TMDBが応答しません",
+      "tmdbDownText": "少し待ってから再試行してください。",
+      "noAccess": "このアカウントはリクエストを利用できません",
+      "noAccessText": "管理者が映画や番組をリクエストできるように設定できます。",
+      "signIn": "映画や番組をリクエストするには、もう一度サインインしてください",
+      "declined": "拒否されました。",
+      "askMore": "{{when}}、さらにリクエストできます。",
+      "atMostMovies_other": "リクエストできる映画は7日間で最大{{count, number}}本です。数を減らしてください。",
+      "atMostSeasons_other": "リクエストできるシーズンは7日間で最大{{count, number}}シーズンです。数を減らしてください。",
+      "overLimit": "上限を超えています。数を減らしてください。",
+      "removeWhen": "{{when}}、削除できます。",
+      "tryAgainWhen": "{{when}}、再試行できます。"
+    }
+  },
+  "importTitle": {
+    "running": "{{percent}} · Plexからインポート中",
+    "done": "Plexからのインポート完了",
+    "failed": "Plexからのインポートに失敗しました",
+    "cancelled": "Plexからのインポートを停止しました",
+    "interrupted": "Plexからのインポートが中断されました"
+  }
+}

@@ -50,6 +50,15 @@ private func eventually(_ condition: () -> Bool) async -> Bool {
         #expect(try await api.libraryItems(9, query, offset: 100, limit: 100, tag: tag) != nil)
     }
 
+    @Test func aListingAsksForItsKindAndItsFilesFilters() {
+        let names = { (query: LibraryQuery) in query.items(offset: 0, limit: 100).map(\.name) }
+        #expect(names(LibraryQuery()) == ["sort", "order", "offset", "limit"])
+        let query = LibraryQuery(kind: "album", sort: "year", order: "desc", resolution: "4k", dynamicRange: "hdr")
+        #expect(names(query) == ["kind", "sort", "order", "resolution", "dynamic_range", "offset", "limit"])
+        let values = Dictionary(uniqueKeysWithValues: query.items(offset: 0, limit: 100).map { ($0.name, $0.value) })
+        #expect(values["kind"] == "album" && values["resolution"] == "4k" && values["dynamic_range"] == "hdr")
+    }
+
     @Test func theProfilesOrderIsSavedAndForgotten() async throws {
         let server = try await fixture()
         defer { server.stop() }

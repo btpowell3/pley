@@ -326,7 +326,7 @@ public static class LiveCategories
         if (search) rows.Add(new CategoryRow.Search());
         if (found is { Count: > 0 })
         {
-            rows.Add(new CategoryRow.Heading(LiveText.FoundGroups.ToUpperInvariant()));
+            rows.Add(new CategoryRow.Heading(Strings.Capitals(LiveText.FoundGroups)));
             foreach (var g in found) rows.Add(new CategoryRow.Choice(new LiveCategory.Group(g.Name), LiveRules.GroupName(g, g.Name), g.Count, false, GroupInset, Found: true));
         }
         rows.Add(new CategoryRow.Choice(new LiveCategory.Favorites(), LiveText.CategoryFavorites, groups?.Favorites, selected is LiveCategory.Favorites, Inset, "star"));
@@ -334,7 +334,7 @@ public static class LiveCategories
         rows.Add(new CategoryRow.Choice(new LiveCategory.All(), LiveText.CategoryAll, groups?.Total, selected is LiveCategory.All, Inset, "layout-grid"));
         if (sections.Regions.Count > 0)
         {
-            rows.Add(new CategoryRow.Heading(LiveText.Regions.ToUpperInvariant()));
+            rows.Add(new CategoryRow.Heading(Strings.Capitals(LiveText.Regions)));
             foreach (var r in sections.Regions)
             {
                 var expanded = open == r.Region;
@@ -350,7 +350,7 @@ public static class LiveCategories
         var others = sections.Others;
         if (others.Count > 1 || (others.Count == 1 && sections.Regions.Count > 0))
         {
-            rows.Add(new CategoryRow.Heading((sections.Regions.Count == 0 ? LiveText.Groups : LiveText.MoreGroups).ToUpperInvariant()));
+            rows.Add(new CategoryRow.Heading(Strings.Capitals(sections.Regions.Count == 0 ? LiveText.Groups : LiveText.MoreGroups)));
             foreach (var g in others)
             {
                 var category = new LiveCategory.Group(g.Name);

@@ -1,0 +1,110 @@
+{
+  "title": "ライブTV",
+  "tabs": {
+    "guide": "番組表",
+    "channels": "チャンネル"
+  },
+  "page": {
+    "failed": "ライブTVを読み込めませんでした",
+    "retry": "再試行",
+    "notAllowedTitle": "このプロフィールではライブTVを利用できません",
+    "notAllowedBody": "管理者がPleyのウェブアプリの「設定 → ライブTV」で利用可能にできます。",
+    "noneTitle": "まだチャンネルがありません",
+    "noneBody": "管理者がPleyのウェブアプリでIPTVプロバイダーを追加すると、ここにチャンネルが表示されます。",
+    "noMatch": "このグループにはチャンネルがありません。",
+    "search": "検索",
+    "noMatchTitle": "一致するチャンネルはありません",
+    "noMatchSearch": "名前、番号、放送中の番組に「{{query}}」を含むチャンネルはありません。",
+    "noneFavoritesTitle": "まだお気に入りがありません",
+    "noneFavoritesBody": "チャンネルでOKを長押ししてお気に入りに追加すると、ここに表示されます。",
+    "noneRecentTitle": "まだ何も視聴していません",
+    "noneRecentBody": "視聴したチャンネルが新しい順にここに表示されます。"
+  },
+  "categories": {
+    "all": "すべてのチャンネル",
+    "favorites": "お気に入り",
+    "recent": "最近視聴",
+    "groups": "グループ",
+    "regions": "地域",
+    "moreGroups": "その他のグループ",
+    "noGroup": "グループなし",
+    "found": "見つかったグループ"
+  },
+  "guide": {
+    "nothingNow": "現在、番組表に情報はありません",
+    "noGuide": "このチャンネルの番組表はありません",
+    "noInfo": "この時間の情報はありません",
+    "next": "次 {{time}} · {{title}}"
+  },
+  "time": {
+    "today": "今日",
+    "tomorrow": "明日",
+    "yesterday": "昨日",
+    "minutesLeft_other": "残り{{count}}分",
+    "hoursLeft_other": "残り{{count}}時間",
+    "hoursMinutesLeft": "残り{{hours}}時間{{minutes}}分"
+  },
+  "program": {
+    "live": "ライブ",
+    "new": "初回",
+    "onNow": "放送中",
+    "watchNow": "今すぐ視聴",
+    "watchChannel": "チャンネルを視聴",
+    "noDescription": "番組表にはこれ以上の情報がありません。",
+    "ended": "放送は終了しました。",
+    "episode": "S{{season}} E{{episode}}",
+    "episodeOnly": "E{{episode}}"
+  },
+  "favorites": {
+    "add": "お気に入りに追加",
+    "remove": "お気に入りから削除",
+    "failed": "お気に入りを保存できませんでした：{{error}}"
+  },
+  "player": {
+    "tuning": "選局中…",
+    "channels": "チャンネル",
+    "channelGroups": "チャンネルグループ",
+    "changeGroup": "グループを変更",
+    "searchChannels": "チャンネルを検索",
+    "live": "ライブ",
+    "radio": "音声のみ",
+    "hint": "▲▼ チャンネル切り替え · OKでチャンネル一覧 · OK長押しでその他",
+    "retry": "再試行",
+    "watchAgain": "もう一度視聴",
+    "otherChannels": "他のチャンネル",
+    "backToGuide": "番組表に戻る",
+    "noChannel": "チャンネル{{number}}はありません",
+    "heldByYou": "あなた（別のデバイス）",
+    "someoneElse": "他のユーザー",
+    "people_other": "{{count}}人",
+    "connectionsWatching_other": "{{count}}件の接続が視聴中です：",
+    "takeOver": "代わりにここで視聴",
+    "noneToTake": "すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。"
+  },
+  "details": {
+    "whyInterlaced": "インターレース映像をプログレッシブに変換しています。",
+    "whyVideo": "このデバイスは{{codec}}の映像を再生できません。",
+    "whyAudio": "このデバイスは{{codec}}の音声を再生できません。",
+    "interlaced": "インターレース"
+  },
+  "trouble": {
+    "busy": "すべての接続が使用中です",
+    "stopped": "ライブTVが停止しました",
+    "stoppedBody": "このチャンネルはもう視聴されていません。",
+    "stoppedByAdmin": "サーバーの管理者がライブTVを停止しました。",
+    "stoppedElsewhere": "別のデバイスからライブTVが停止されました。",
+    "missing": "このチャンネルはもうありません",
+    "notAllowed": "このプロフィールではライブTVを利用できません",
+    "offline": "サーバーに接続できません",
+    "unavailable": "{{channel}}は再生されていません",
+    "didNotStart": "{{channel}}を開始できませんでした",
+    "olderTitle": "ライブTVにはサーバーのPleyを新しくする必要があります",
+    "olderBody": "このサーバーはテレビのプレーヤーにライブチャンネルを送信できません。サーバーのPleyを更新してから、もう一度お試しください。"
+  },
+  "engine": {
+    "said": "テレビのプレーヤーの応答：{{detail}}",
+    "late": "時間内に開始しませんでした",
+    "ended": "ストリームが終了しました",
+    "stalled": "停止しました"
+  }
+}

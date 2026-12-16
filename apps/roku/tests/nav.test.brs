@@ -80,3 +80,15 @@ sub test_nav_play_key()
     tkEqual(navPlayTile({ kind: "episode", itemId: 13, positionMs: 0, durationMs: 3000000 }), { to: "player", params: { itemId: 13, startMs: 0 } }, "an episode not begun from its start")
     tkEqual(navPlayTile({ kind: "show", itemId: 14 }), navForTile({ kind: "show", itemId: 14 }), "a show opens")
 end sub
+
+' The screens before Pley can be used: casts and deep links wait past
+' them, and Roku leaves their time out of a launch's.
+sub test_nav_screens_before_use()
+    tkTrue(navBeforeUse("servers"))
+    tkTrue(navBeforeUse("link"))
+    tkTrue(navBeforeUse("profiles"), "Who's watching? and its PIN pad")
+    tkFalse(navBeforeUse("home"))
+    tkFalse(navBeforeUse("unreachable"))
+    tkFalse(navBeforeUse("player"))
+    tkFalse(navBeforeUse(""))
+end sub

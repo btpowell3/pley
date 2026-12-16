@@ -8,8 +8,12 @@ param(
     [string]$Target,
     [switch]$Archive,
     [switch]$Installer,
-    # For the installer: the FFmpeg it carries and a name for the build (see build-installer.ps1).
+    # The FFmpeg the release carries: an FFmpeg build's bin folder, which goes
+    # in ffmpeg\bin beside pley.exe, with the LICENSE*, README.txt and source\
+    # beside it (pley-ffmpeg's Windows build is such a folder). pley runs it
+    # when no other is set. The installer carries it too.
     [string]$Ffmpeg,
+    # For the installer: a name for the build (see build-installer.ps1).
     [string]$Flavor
 )
 
@@ -56,7 +60,22 @@ New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item "$bin/pley.exe", "$bin/pley-transcoder.exe" $out
 Copy-Item "$root/LICENSE" "$out/LICENSE.txt"
 Copy-Item "$root/LICENSING.md", "$root/README.md", "$root/pley.example.toml" $out
-
+if ($Ffmpeg) {
+    $Ffmpeg = (Resolve-Path $Ffmpeg).Path
+    foreach ($exe in "ffmpeg.exe", "ffprobe.exe") {
+        if (-not (Test-Path (Join-Path $Ffmpeg $exe))) { throw "$Ffmpeg has no $exe" }
+    }
+    # As the installer takes it: the programs and their DLLs, and from beside
+    # bin the license, README and source (a patched build's, which the GPL
+    # requires to go with it).
+    $bundled = "$out/ffmpeg/bin"
+    New-Item -ItemType Directory -Force $bundled | Out-Null
+    Copy-Item (Join-Path $Ffmpeg "ffmpeg.exe"), (Join-Path $Ffmpeg "ffprobe.exe") $bundled
+    Copy-Item (Join-Path $Ffmpeg "*.dll") $bundled
+    $build = Split-Path $Ffmpeg -Parent
+    Get-ChildItem $build -File | Where-Object Name -Match '^(LICENSE.*|README\.txt)$' | Copy-Item -Destination "$out/ffmpeg"
+    if (Test-Path (Join-Path $build "source")) { Copy-Item -Recurse (Join-Path $build "source") "$out/ffmpeg" }
+}
 
 if ($Archive) {
     $zipPath = "$root/dist/$name.zip"

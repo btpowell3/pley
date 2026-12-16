@@ -97,8 +97,9 @@ function homeInfo(item as object, server as string, complete as boolean) as obje
         watched = httpTrue(state.watched)
     end if
     duration = httpNumber(item.duration_ms, 0)
-    ' A rewatch stopped part way resumes too.
-    inProgress = fmtResumable(position, duration)
+    ' A rewatch stopped part way resumes too; a track heard to its end starts
+    ' again, as the server says (place_ms).
+    inProgress = (contentPlayable(kind) or not watched) and fmtResumable(position, duration)
     progress = 0.0
     timeLeft = ""
     if inProgress

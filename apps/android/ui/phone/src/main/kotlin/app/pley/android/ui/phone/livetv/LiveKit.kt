@@ -117,7 +117,7 @@ internal fun ProgramProgress(program: LiveProgram, now: Long, modifier: Modifier
 @Composable
 internal fun ProgramBadge(text: String, live: Boolean, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
+        text.uppercase(shownLocale()),
         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing),
         color = if (live) PleyColors.DangerFg else PleyColors.AccentBright,
         maxLines = 1,

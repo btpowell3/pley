@@ -1,0 +1,200 @@
+{
+  "controls": {
+    "video": "映像",
+    "chapters": "チャプター",
+    "speed": "速度",
+    "speedAt": "速度 {{speed}}",
+    "previous": "前へ",
+    "pause": "一時停止",
+    "next": "次へ",
+    "subtitles": "字幕",
+    "audio": "音声",
+    "quality": "画質",
+    "info": "情報",
+    "seekValue": "{{time}} / {{duration}}",
+    "intro": "オープニング",
+    "credits": "クレジット"
+  },
+  "skip": {
+    "intro": "オープニングをスキップ",
+    "credits": "クレジットをスキップ"
+  },
+  "toasts": {
+    "subtitlesOff": "字幕オフ",
+    "subtitles": "字幕：{{track}}",
+    "audio": "音声：{{track}}",
+    "playing": "再生中",
+    "paused": "一時停止中",
+    "jumpedTo": "{{time}}に移動しました",
+    "quality": "画質：{{quality}}",
+    "playOriginalInQuality": "{{note}}「オリジナルを再生」は「画質」にあります。",
+    "chooseInQuality": "{{note}}「画質」で選択してください。",
+    "subtitlesAdded": "字幕を追加しました：{{track}}",
+    "subtitlesNotLoaded": "この字幕を読み込めませんでした。",
+    "qualityLowered": "画質を{{quality}}に下げました",
+    "lastEpisode": "これが最後のエピソードです",
+    "lastInQueue": "これが最後です"
+  },
+  "upNext": {
+    "title": "次に再生",
+    "episode": "次に再生 · {{episode}}",
+    "playNow": "今すぐ再生",
+    "playNowIn": "今すぐ再生（{{seconds}}）",
+    "nextIn": "{{seconds}}秒後に次へ"
+  },
+  "speed": {
+    "normal": "標準"
+  },
+  "quality": {
+    "original": "オリジナル",
+    "automatic": "自動",
+    "automaticAt": "自動 · {{quality}}",
+    "automaticHint": "状況に合わせて自動で調整",
+    "now": "現在 {{quality}}",
+    "nowBecause": "現在 {{quality}} · {{why}}",
+    "playOriginal": "オリジナルで再生",
+    "tryOriginal": "オリジナルをもう一度試す",
+    "lowered": {
+      "network": "接続に合わせて下げました",
+      "device": "このデバイスに合わせて下げました"
+    }
+  },
+  "subtitles": {
+    "off": "オフ",
+    "added": "追加済み",
+    "find": "字幕を検索…",
+    "searchNotSetUp": "字幕の検索が設定されていません",
+    "sync": "同期",
+    "syncAt": "同期 {{offset}}",
+    "okResets": "OKでリセット"
+  },
+  "find": {
+    "title": "字幕を検索",
+    "language": "字幕の言語",
+    "languageRow": "言語",
+    "searching": "検索中…",
+    "searchFailed": "字幕を検索できませんでした。{{error}}",
+    "noResults": "この動画の{{language}}字幕は見つかりませんでした。",
+    "notSetUp": "このサーバーでは字幕の検索が設定されていません。",
+    "notSetUpAdmin": "このサーバーでは字幕検索が設定されていません。ウェブ版Pleyの「設定 → サーバー → 字幕」で設定してください。",
+    "needsUpdate": "このサーバーは字幕を検索できません。更新が必要です。",
+    "addFailed": "この字幕を追加できませんでした。{{error}}",
+    "adding": "追加中…",
+    "madeForFile": "このファイル用",
+    "sdh": "SDH",
+    "forced": "強制",
+    "downloads_other": "{{count, number}}回ダウンロード"
+  },
+  "chapters": {
+    "numbered": "チャプター{{number}}",
+    "numberedTitle": "チャプター{{number}} · {{title}}"
+  },
+  "errors": {
+    "cantPlay": "この作品を再生できません",
+    "stopped": "再生が停止しました",
+    "reconnecting": "再接続中…",
+    "reachHint": "サーバーの電源が入っていて、このデバイスが同じネットワークにあるか確認してください。",
+    "noFile": "この作品には再生できるファイルがありません。",
+    "slowServer": "サーバーの処理がこの動画に追いつきません。画質を下げてみてください。",
+    "serverTooOld": "このサーバーは古すぎるため、このテレビで再生できません。サーバーを更新してください。",
+    "unplayable": "この動画はこのデバイスで再生できません。",
+    "sameSpot": "この動画はこのデバイスで再生できません。毎回同じ位置で止まります。",
+    "endsEarly": "この動画は再生開始位置より前で終わっています。",
+    "stalled": "再生が止まり、再開できませんでした。",
+    "playerGaveUp": "テレビのプレーヤーが再生を中止しました。",
+    "playerGaveUpWith": "テレビのプレーヤーが再生を中止しました（{{detail}}）。",
+    "originalFailed": "このデバイスではオリジナルのファイルを再生できませんでした。",
+    "originalAudioFailed": "このデバイスではオリジナルの音声を再生できませんでした。",
+    "originalNotSmooth": "このデバイスではオリジナルがスムーズに再生されませんでした。",
+    "stoppedByAdmin": "サーバーの管理者が再生を停止しました。",
+    "stoppedElsewhere": "別のデバイスから再生が停止されました。",
+    "sessionStopped": "サーバーの管理者が再生を停止しました"
+  },
+  "details": {
+    "method": {
+      "direct": "ダイレクト再生",
+      "remux": "ダイレクトストリーム",
+      "transcode": "トランスコード中"
+    },
+    "audioTranscoding": "音声をトランスコード中",
+    "pipeline": {
+      "hybrid": "GPUとCPU",
+      "copy": "コピー"
+    },
+    "toneMapped": "SDR（{{method}}でトーンマッピング）",
+    "video": "映像",
+    "audio": "音声",
+    "bitrate": "ビットレート",
+    "encoder": "エンコーダー",
+    "shownAs": "表示形式",
+    "subtitles": "字幕",
+    "burnedIn": "焼き込み",
+    "speed": "速度",
+    "realTime": "実時間の{{speed}}倍",
+    "realTimeReady": "実時間の{{speed}}倍 · {{seconds}}秒分準備済み"
+  },
+  "info": {
+    "title": "再生情報",
+    "asking": "サーバーに問い合わせ中…",
+    "playback": "再生",
+    "howItPlays": "再生方法",
+    "why": "理由",
+    "quality": "画質",
+    "video": "映像",
+    "audio": "音声",
+    "subtitles": "字幕",
+    "track": "トラック",
+    "off": "オフ",
+    "format": "形式",
+    "formatPicture": "{{codec}}、画像",
+    "formatText": "{{codec}}、テキスト",
+    "language": "言語",
+    "shown": "表示方法",
+    "burnedIn": "サーバーで焼き込み",
+    "drawnHere": "このテレビで描画",
+    "thisTv": "このテレビ",
+    "player": "プレーヤー",
+    "videoElement": "HTML5ビデオ",
+    "decoded": "デコード",
+    "decoder": "映像デコーダー",
+    "hardware": "{{decoder}}（ハードウェア）",
+    "software": "{{decoder}}（ソフトウェア）",
+    "output": "出力",
+    "currentBitrate": "現在のビットレート",
+    "droppedFrames": "ドロップフレーム",
+    "dropped": "ドロップ",
+    "framesOf": "{{dropped}} / {{frames}}",
+    "bufferedAhead": "先読み済み",
+    "buffer": "バッファー",
+    "secondsAhead": "{{seconds}}秒先まで",
+    "stalls": "停止回数",
+    "firstFrame": "最初のフレーム"
+  },
+  "subtitleStyle": {
+    "title": "スタイル",
+    "size": "サイズ",
+    "background": "背景",
+    "font": "フォント",
+    "position": "位置",
+    "brightness": "明るさ",
+    "sample": "字幕はこのように表示されます。",
+    "fonts": {
+      "default": "既定",
+      "serif": "明朝体",
+      "mono": "等幅",
+      "casual": "カジュアル"
+    },
+    "positions": {
+      "bottom": "下",
+      "raised": "少し上",
+      "higher": "上",
+      "highest": "最上部"
+    }
+  },
+  "cast": {
+    "playingFrom": "{{device}}から再生中",
+    "playingFromAnother": "別のデバイスから再生中",
+    "nothingToPlay": "再生するものがありません",
+    "switchFailed": "リモコン側のプロフィールに切り替えられませんでした"
+  }
+}

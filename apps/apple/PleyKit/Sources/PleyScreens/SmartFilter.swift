@@ -30,6 +30,9 @@ public enum SmartFilter {
         var parts: [(String, String)] = []
         if let genre = params.genre { parts.append(("genre", genre)) }
         if let year = params.year { parts.append(("year", String(year))) }
+        // Plex's `resolution`, and Pley's own `dynamicRange`.
+        if let resolution = params.resolution { parts.append(("resolution", resolution.rawValue)) }
+        if let range = params.dynamicRange { parts.append(("dynamicRange", range.rawValue)) }
         if let watched = params.watched { parts.append(("unwatched", watched ? "0" : "1")) }
         let field = plexSort[params.sort] ?? "titleSort"
         parts.append(("sort", params.effectiveOrder == .descending ? "\(field):desc" : field))
@@ -55,6 +58,10 @@ public enum SmartFilter {
             case "year>>": out.append(localized("After \(value)"))
             case "year<<": out.append(localized("Before \(value)"))
             case "decade": out.append(localized("The \(value)s"))
+            case "resolution":
+                out.append(ResolutionFilter(rawValue: value.lowercased())?.label ?? localized("Resolution: \(value)"))
+            case "dynamicRange":
+                out.append(DynamicRangeFilter(rawValue: value)?.label ?? localized("Dynamic range: \(value)"))
             case "sort": out.append(sortNote(value))
             case "limit": out.append(localized("At most \(value)"))
             // Plumbing, not part of what is found.

@@ -35,8 +35,8 @@ pley-transcoder [OPTIONS]
 | `--listen <ADDR>` | `PLEY_TRANSCODER_LISTEN` | `127.0.0.1:7540` | Address to listen on. Port 0 picks a free port. |
 | `--token <TOKEN>` | `PLEY_TRANSCODER_TOKEN` | none | Shared secret, at least 16 characters. Required unless `--listen` is a loopback address. Prefer the env var: every account can read a command line. |
 | `--work-dir <DIR>` | `PLEY_TRANSCODER_WORK_DIR` | `pley-transcoder` in the user's cache folder | Segments and caches ([Work folder](#work-folder)). |
-| `--ffmpeg <PATH>` | `PLEY_FFMPEG` | `ffmpeg` from `PATH` | FFmpeg binary. |
-| `--ffprobe <PATH>` | `PLEY_FFPROBE` | `ffprobe` from `PATH` | FFprobe binary. |
+| `--ffmpeg <PATH>` | `PLEY_FFMPEG` | `ffmpeg/bin/ffmpeg` beside the transcoder (the Windows archive's), else `ffmpeg` from `PATH` | FFmpeg binary. The server passes its own. |
+| `--ffprobe <PATH>` | `PLEY_FFPROBE` | `ffmpeg/bin/ffprobe` beside the transcoder, else `ffprobe` from `PATH` | FFprobe binary. |
 | `--max-jobs <N>` | `PLEY_TRANSCODER_MAX_JOBS` | 8 | Concurrent FFmpeg transcodes (transcode slots). |
 | `--max-hw-jobs <N>` | `PLEY_TRANSCODER_MAX_HW_JOBS` | 8 | Concurrent hardware encoder sessions. Extra jobs encode in software. |
 | `--cpu-decode <auto\|never>` | `PLEY_TRANSCODER_CPU_DECODE` | `auto` | Whether the CPU may decode jobs the GPU can't keep ahead ([Sharing the GPU](#sharing-the-gpu)). |
@@ -199,19 +199,25 @@ before using what it names:
 | `ffmpeg_available`, `ffprobe_available`, `ffmpeg_path`, `ffprobe_path`, `ffmpeg_version` | the binaries found |
 | `encoders` | video encoders that passed a test encode, best first; `main10` on HEVC ones that passed in 10 bits too; `reorder_frames` on hardware ones, the frames each shows a keyframe after it decodes it ([Encoders](#encoders)) |
 | `hwaccels` | decoding hwaccels `ffmpeg -hwaccels` reports |
-| `tonemappers` | working tone mappers, best first: `libplacebo`, `opencl`, `zscale` (the CPU's: `tonemapx` where `tonemapx` is true, else zimg's) |
+| `tonemappers` | working tone mappers, best first: `libplacebo`, `opencl`, `zscale` (the CPU's: `tonemap_lut` where `tonemap_lut` is true, else `tonemapx` where `tonemapx` is true, else zimg's) |
 | `dolby_vision` | Dolby Vision profile 5 renders with correct colors (needs libplacebo, or Pley's FFmpeg's `tonemapx`) |
 | `vulkan_decode` | codecs the GPU decodes straight into Vulkan memory, for libplacebo |
 | `vulkan_encode` | `h264_vulkan` encodes libplacebo's output on the GPU |
 | `gpu_pipelines` | GPU-only decode → scale → encode pipelines, with the codecs each passed for, and `main10`: those Quick Sync's keeps in 10 bits into its HEVC Main 10 encoder (HDR kept); `p010` and `to_memory`: those Rockchip's scaler brings to memory in 10 bits and in 8 ([Rockchip](#rockchip)) |
 | `qsv_tonemap` | Quick Sync's scaler (VAAPI's `tonemap_vaapi` on Linux) tone maps HDR10 its decoder decoded into `h264_qsv` ([Sharing the GPU](#sharing-the-gpu)) |
 | `qsv_opencl_dovi` | OpenCL tone maps Dolby Vision by its metadata between FFmpeg's decoder on Direct3D 11 and `h264_qsv`, the frames mapped rather than copied (Windows, pley-ffmpeg and jellyfin-ffmpeg; [Sharing the GPU](#sharing-the-gpu)) |
+| `qsv_opencl_hdr10` | The same for HDR10 and HDR10+, by HDR10's static metadata, with HDR10's own curve (BT.2390 on ICtCp's intensity): a test of its own, so that one failing leaves the other ([Sharing the GPU](#sharing-the-gpu)) |
 | `rkmpp_opencl` | OpenCL tone maps HDR on a Rockchip board's Mali GPU between Rockchip's decoder and its encoder, the frames mapped rather than copied (Arm's OpenCL driver, pley-ffmpeg and jellyfin-ffmpeg; [Rockchip](#rockchip)) |
+| `rkmpp_dovi` | Rockchip's decoder brings Dolby Vision's metadata from 10-bit HEVC with every frame RGA brings to memory ([Rockchip](#rockchip)) |
+| `rkmpp_opencl_dovi` | OpenCL tone maps Dolby Vision with that metadata on `rkmpp_opencl`'s route ([Rockchip](#rockchip)) |
+| `rga_turns` | RGA turns a picture shown turned as it scales it, from Rockchip's decoder ([Rockchip](#rockchip)) |
 | `vaapi_tonemappers` | tone mappers whose frames reach a VAAPI encoder ([VAAPI encoders](#vaapi-encoders)) |
 | `vaapi_vulkan_decode` | `vulkan_decode` on the Vulkan device made from the VAAPI one |
 | `placebo_fallback_peak` | libplacebo takes `fallback_peak` (Pley's FFmpeg): HDR10 without metadata of its brightness is tone mapped from 1000 cd/m² ([Tone mapping](#tone-mapping)) |
 | `opencl_bt2390` | `tonemap_opencl` has BT.2390 (pley-ffmpeg, jellyfin-ffmpeg), and is given it ([Tone mapping](#tone-mapping)) |
 | `tonemapx` | the CPU tone maps with `tonemapx` (pley-ffmpeg, jellyfin-ffmpeg), which passed its start-up test, rather than zimg ([Tone mapping](#tone-mapping)) |
+| `tonemap_lut` | on a Mac, the CPU tone maps with pley-ffmpeg's `tonemap_lut`, which passed its start-up test, rather than `tonemapx`, but for Dolby Vision profile 5 where `tonemap_lut_metadata` is false ([Tone mapping](#tone-mapping)) |
+| `tonemap_lut_metadata` | `tonemap_lut`'s table, the CPU's and the Mac's GPU's, reads Dolby Vision's metadata (it lists `apply_dovi`, pley-ffmpeg 9.1) and HDR10+'s, scene by scene ([Tone mapping](#tone-mapping)) |
 | `tonemap_speed?` | `{high, balanced, fast}`: frames a second libplacebo tone maps 4K to 4K at each quality ([libplacebo quality](#libplacebo-quality)) |
 | `placebo_software` | libplacebo runs on a CPU's Vulkan (Mesa's llvmpipe), where no GPU is: it tone maps at `fast` ([libplacebo quality](#libplacebo-quality)) |
 | `amf_upload` | FFmpeg uploads AMF's frames to the AMD GPU ([AMF on Windows](#amf-on-windows)) |
@@ -220,6 +226,9 @@ before using what it names:
 | `rockchip_chip_unknown` | Rockchip's MPP can't read the device tree it tells the chip by, which a container hides: it has H.264 and none of HEVC, VP9 or AV1 ([Rockchip](#rockchip)) |
 | `subtitle_burn_image`, `subtitle_burn_text` | picture and text subtitles can be burned in |
 | `qsv_overlay` | Quick Sync lays picture subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
+| `cuda_tonemap`, `vt_tonemap` | NVIDIA's GPU (`tonemap_cuda`) or the Mac's (`tonemap_videotoolbox`, in Metal) tone maps HDR10 its decoder decoded into its H.264 encoder (NVIDIA's in pley-ffmpeg and jellyfin-ffmpeg, the Mac's in pley-ffmpeg, which scales it in the same pass by its table; [On NVIDIA's GPU and the Mac's](#on-nvidias-gpu-and-the-macs)) |
+| `cuda_overlay`, `vt_overlay` | NVIDIA's GPU (`overlay_cuda`) or the Mac's (`overlay_videotoolbox`) lays picture subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
+| `cuda_subtitles`, `vt_subtitles` | NVIDIA's GPU (pley-ffmpeg's `subtitles_cuda`) or the Mac's (pley-ffmpeg's `subtitles_videotoolbox`) lays text subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
 | `readrate`, `readrate_catchup` | `-readrate` and `-readrate_catchup` work ([Throttling](#throttling)) |
 | `chromaprint` | `POST /v1/fingerprint` works |
 | `hls_master_playlist` | jobs have `master.m3u8`, and remuxes honor `dolby_vision` and `strip_hdr10plus` |
@@ -306,8 +315,8 @@ each sheet holds `columns × rows` of them, left to right, top to bottom.
 
 - Only keyframes are decoded, but the whole file is read: a set takes as
   long as its disk or share takes to give it. HDR and Dolby Vision are tone
-  mapped with libplacebo when available, else on the CPU, with `tonemapx`
-  as transcodes are where FFmpeg has it.
+  mapped with libplacebo when available, else on the CPU, with `tonemap_lut`
+  or `tonemapx` as transcodes are where FFmpeg has them.
 - Up to `trickplay_runs` sets are made at once (`--max-previews`); further
   requests wait their turn. Like other background work, sets wait for and
   pause through playback starts, transcodes and reads of a player's
@@ -471,7 +480,7 @@ variants, segment_format}`. See [How HLS jobs work](#how-hls-jobs-work).
 |---|---|---|
 | `hwaccel` | `auto` | `auto`, `none`, `nvenc`, `qsv`, `amf`, `vaapi`, `videotoolbox`, `rkmpp` or `vulkan` |
 | `hardware_decoding` | on | decode on the GPU paired with the encoder |
-| `tonemap` | `auto` | `auto`, `libplacebo`, `opencl`, `zscale` (the CPU's: `tonemapx`, or zimg's) or `none` |
+| `tonemap` | `auto` | `auto`, `libplacebo`, `opencl`, `zscale` (the CPU's: `tonemap_lut`, `tonemapx` or zimg's) or `none` |
 | `preset` | `veryfast` | x264 preset for software encodes, or `auto`: picked and changed by the transcoder from the speed it measures and how far ahead of the player the job is ([The automatic preset](#the-automatic-preset)) |
 | `throttle` | on | hold FFmpeg to real time after a burst ([Throttling](#throttling)) |
 | `in_memory` | on | keep segments in memory when possible ([Segments in memory](#segments-in-memory)) |
@@ -965,7 +974,10 @@ smaller renditions:
   never waits for FFmpeg: H.264 is `avc1…`, HEVC `hvc1…` (FFmpeg is made to
   tag it so), and VP9 and AV1, copied into fMP4 only, `vp09.PP.LL.DD` and
   `av01.P.LLM.DD` (RFC 6381; the level from the stream, or the lowest its
-  size and frame rate take).
+  size and frame rate take; the depth from the probe, or where it gave
+  none, VP9's profile's, 8 bits for 0 and 1 and 10 for 2 and 3, else 10
+  bits for HDR and 8 for SDR; VP9 over 8 bits with no profile is profile
+  2).
 - Only the rendition the player asked for last has a running process; the
   others stop, keeping what they made.
 - They expire with the job. The job's status is the playing rendition's
@@ -1047,8 +1059,14 @@ Each candidate encoder is test-encoded at start, not just listed:
   passes (`EncoderInfo.low_power`), jobs and Live TV encode that way. It
   leaves the GPU's shader cores to tone mapping: on an Iris Xe, 4K HDR10
   made 1080p went 13 to 25 % faster and 4K SDR 17 % faster, and a film
-  scored as high on VMAF at the same bitrate. Older Intel GPUs lack the mode
-  and encode as before.
+  scored as high on VMAF at the same bitrate. H.264 there, jobs' and Live
+  TV's, goes without bitrate control per macroblock (no `-mbbrc`): with
+  it, PSNR, SSIM and XPSNR found it taking 6 to 16 % more bits than Quick
+  Sync's other encoder for the same picture (BD-rate, an SDR film made
+  720p and an HDR10 one made 1080p, on an Iris Xe on Windows), without it
+  -3 to 11 %, every metric better, as fast. Linux's Quick Sync takes the
+  same options; it wasn't measured there. HEVC in low power keeps
+  `-mbbrc`. Older Intel GPUs lack the mode and encode as before.
 - Each hardware encoder that passes also encodes ten frames of a moving
   picture as jobs have it encode (their options, a keyframe forced
   halfway), which measures how many frames it shows a keyframe after it
@@ -1090,7 +1108,7 @@ options.
 | AMF | peak-constrained VBR: `-rc vbr_peak` |
 | x264, x265 | CRF 21 and 24 |
 | VAAPI | `-rc_mode VBR` (FFmpeg picks CBR when bitrate equals maxrate) |
-| Quick Sync | maxrate one bit above the bitrate, so FFmpeg picks VBR; `-mbbrc 1`. |
+| Quick Sync | maxrate one bit above the bitrate, so FFmpeg picks VBR; `-mbbrc 1`, but for H.264 in low power. |
 | Rockchip MPP | `-rc_mode VBR` (between a sixteenth of the bitrate and `-maxrate`) |
 | VideoToolbox | `-maxrate` (`DataRateLimits`, a hard limit over one second) |
 
@@ -1116,22 +1134,54 @@ the start-up test.
   -hwaccel_output_format drm_prime`, then
   `scale_rkrga=…:format=nv12:force_original_aspect_ratio=disable` into the
   encoder. MPP's decoders have no software fallback, so this takes only
-  codecs that passed it at start-up (`gpu_pipelines[].codecs`).
+  codecs that passed it at start-up (`gpu_pipelines[].codecs`) and the
+  test into memory below too, as a software encoder standing in for MPP's
+  gets its frames that way.
 - **Into memory.** Frames for CPU filters, x264, or MPP's encoder where
   they failed the zero-copy test go through `scale_rkrga=…,hwdownload`:
   NV12 (`gpu_pipelines[].to_memory`), or P010 for the tone mapper where
   RGA3 (RK3588) makes it (`gpu_pipelines[].p010`), which `tonemapx` makes
-  NV12 for MPP's encoder without a conversion either way. MPP decodes the
-  codecs that passed these tests, whatever the zero-copy test said.
-  Otherwise 10-bit video is decoded on the CPU (MPP's 10-bit frames are
-  packed NV15).
+  NV12 for MPP's encoder without a conversion either way. P010 is tested
+  from every clip, 8-bit ones too, as some HDR is stored in 8 bits (once,
+  and not logged: RGA2 refuses every clip's). MPP
+  decodes the codecs that passed these tests, whatever the zero-copy test
+  said. Otherwise 10-bit video is decoded on the CPU (MPP's 10-bit frames
+  are packed NV15).
 - **Start-up tests** decode 720p clips and scale them to 360p, as jobs
   ask MPP and RGA for, where other GPUs' tests take 320x240 to 160x120.
 - **CPU decoding** for video past RGA's limits (8× scaling, under 68
-  pixels wide), interlaced video, Dolby Vision that libplacebo or OpenCL
-  reads, HDR10+ that libplacebo reads, and Dolby Vision profile 5 that
-  `tonemapx` reshapes. MPP still encodes. OpenCL reads no HDR10+, only the
-  static HDR10 metadata MPP's decoder brings too: MPP decodes HDR10+ for it.
+  pixels wide), interlaced video, HDR10+ that libplacebo reads, and Dolby
+  Vision whose metadata a tone mapper reads (libplacebo's, OpenCL's, or
+  `tonemapx` reshaping profile 5) where Rockchip's decoder doesn't bring
+  it (below). MPP still encodes. OpenCL reads no HDR10+, only the static
+  HDR10 metadata MPP's decoder brings too: MPP decodes HDR10+ for it.
+- **Dolby Vision.** MPP's HEVC decoder reads Dolby Vision's metadata from
+  10-bit HEVC (the RPUs after each picture) and puts it on each frame,
+  matched by its timestamp. Where a start-up test sees RGA bring every
+  frame of a profile 5 clip to memory with it (`rkmpp_dovi`), MPP decodes
+  Dolby Vision for OpenCL, which tone maps it from memory, and for
+  `tonemapx`, which reshapes profile 5 (RGA's P010 converted to planar
+  by FFmpeg, which `tonemapx` needs to reshape). On the Mali GPU's route
+  it needs a test of its own (`rkmpp_opencl_dovi`): OpenCL tone mapping
+  that clip, untagged as profile 5 is, which it refuses without the
+  metadata. On Arm's GPUs `tonemap_opencl` reshapes profile 5 alone by it,
+  and tone maps profiles 7 and 8 from their HDR10 or HLG base layer. The
+  clip has no B-frames: a bare stream has no timestamps, and MPP makes
+  them up in decoding order, so frames shown out of it would lose theirs.
+  Jobs take MPP's metadata only from files whose packets have their own
+  (Matroska, MP4 and MOV, MPEG-TS). Dolby Vision in AV1 is decoded on the
+  CPU: MPP reads RPUs from HEVC alone.
+- **Turned pictures.** Where a start-up test passes (`rga_turns`), RGA
+  turns a picture shown turned by a quarter or a half as it scales it
+  (`vpp_rkrga=…:transpose=clock`, `cclock` or `reversal`, its size the
+  frames' before they turn), and the stream's display matrix is set aside
+  (`-display_rotation:<index> 0`), so FFmpeg neither turns the frames
+  again nor tells players to. Not where the matrix mirrors the picture as
+  well (`MediaStream.mirrored`, which media info from before it was read
+  gets from the file), whose mirroring only FFmpeg's turning follows.
+  Elsewhere turned video is decoded on the CPU, which turns it
+  ([Turned pictures](#turned-pictures)). RGA's limits apply to the frames
+  as decoded, before they turn.
 - **Saying why.** The start-up log lists the codecs MPP's decoder passed
   for and those RGA brings to memory in 10 bits
   (`Rockchip decodes [h264, hevc, hevc10], straight into its encoder
@@ -1170,7 +1220,8 @@ the start-up test.
   tonemap_opencl=…:format=nv12,hwmap=derive_device=rkmpp:reverse=1,
   format=drm_prime`. Through memory, each 10-bit frame is copied out,
   uploaded to OpenCL and copied out again. The frames are tagged BT.2020
-  with PQ, as the test's 10-bit HEVC is, or with HLG for HLG. Video that
+  with PQ, as the test's 10-bit HEVC is, or with HLG for HLG. Dolby
+  Vision takes the route too where `rkmpp_opencl_dovi` says so. Video that
   the CPU decodes or draws subtitles on is tone mapped from memory as
   before.
 - **Pixel shape.** MPP writes no sample aspect ratio, so `h264_metadata` or
@@ -1284,7 +1335,14 @@ the start-up test.
   H.264, 4:4:4, 12 bits) stays off the GPU pipelines and Vulkan decoding,
   decoded by `d3d11va`, `vaapi`, `cuda` or `videotoolbox`, which hand what
   the GPU can't decode to the CPU. For example, Intel's decoders fail on
-  4:2:2 H.264.
+  4:2:2 H.264. A video's depth is its probe's; where ffprobe couldn't
+  say it (it gives no pixel format for a stream whose decoder it couldn't
+  open), HEVC, whose 10-bit clip is a start-up test of its own, is 10 bits
+  for `Main 10`, and for HDR with no profile either; other video is 8
+  bits, as is HEVC otherwise.
+  The server's playback decisions, the depth its API and the Plex- and
+  Jellyfin-compatible APIs give, HLS's name for HEVC and the probe's rule
+  that untagged 10-bit BT.2020 is HDR10 all start from this depth.
 - **Vulkan decoding** (into libplacebo) counts for a codec only when the
   start-up test's frames reach the filters in Vulkan memory. GPUs whose
   driver lacks Vulkan video decoding (AMD's for Vega graphics on Windows,
@@ -1299,7 +1357,7 @@ available tone mapper:
 |---|---|---|---|
 | 1 | `libplacebo` | GPU (Vulkan) | Applies Dolby Vision RPU reshaping, so **profile 5** has correct colors. |
 | 2 | `tonemap_opencl` | GPU (OpenCL) | |
-| 3 | `tonemapx`, else `zscale` + `tonemap` (zimg) | CPU | Scales to the output size first. Named `zscale` in settings and capabilities. |
+| 3 | `tonemap_lut`, else `tonemapx`, else `zscale` + `tonemap` (zimg) | CPU | Scales in the same pass (`tonemap_lut`) or to the output size first. Named `zscale` in settings and capabilities. |
 
 - With Vulkan on the CPU only (Mesa's llvmpipe), libplacebo comes last; only
   profile 5 picks it, at `fast` ([libplacebo quality](#libplacebo-quality)),
@@ -1333,12 +1391,58 @@ available tone mapper:
   metadata, and applies Dolby Vision's reshaping. Where it lists BT.2390
   (`opencl_bt2390`, also jellyfin-ffmpeg's), OpenCL tone maps with
   `tonemap=bt2390:tonemap_mode=max`: Hable came out a fifth too dark
-  there, and against a film's own SDR grade this mode was as bright as
-  the grade with the fewest highlights clipped. FFmpeg's own keeps Hable. HDR10
+  there, and this mode clips the fewest highlights and comes nearest to
+  libplacebo's picture, so a job that moves between them changes little.
+  HDR10 that starts on OpenCL on Intel's GPU on Windows gets a curve of its
+  own ([HDR on OpenCL](#sharing-the-gpu)). FFmpeg's own keeps Hable. HDR10
   and HDR10+ whose frames carry no mastering display is tone mapped there from
   1000 cd/m² too (`peak=10`, in 100 cd/m²), as libplacebo does it; a
   stream with content light levels alone is taken for 1000 cd/m² as well.
-- On the CPU, `tonemapx` (pley-ffmpeg's and jellyfin-ffmpeg's, Jellyfin's
+  Media info from before Pley looked for that metadata says neither, so
+  the job reads the file's first frames for it, once a file.
+- On a Mac's CPU, pley-ffmpeg's `tonemap_lut` tone maps where it passed its
+  start-up test (`tonemap_lut`). It makes libplacebo's BT.2390 picture, by a 65×65×65
+  table of the whole conversion from YCbCr to YCbCr, built when the
+  stream starts and again when its metadata changes, read trilinearly for
+  each pixel: the same table the Mac's GPU reads
+  ([On NVIDIA's GPU and the Mac's](#on-nvidias-gpu-and-the-macs)). It
+  reads the HDR10 metadata itself, as libplacebo does: the mastering
+  display's peak, else MaxCLL, else 1000 cd/m², and the mastering
+  display's primaries; HLG is tone mapped as libplacebo does it. Where it
+  reads scene metadata too (`tonemap_lut_metadata`, pley-ffmpeg 9.1), as
+  libplacebo does, the table is made again at each scene, in 5 ms on the
+  CPU's cores: HDR10+ from its scene's brightest (MaxSCL), and Dolby
+  Vision reshaped by its RPU (profile 5, and 8 and 7 but for a full
+  enhancement layer, whose residual it skips as libplacebo does), then
+  converted from its own LMS and tone mapped from its scene's peak (L1).
+  Without, profile 5 stays with `tonemapx`, and HDR10+ and the rest of
+  Dolby Vision are tone mapped by their HDR10 metadata. Against
+  libplacebo, at 1080p, on profile 8.1 with two scenes its luma came
+  within 42 dB (34 and 28 by its base layer alone), profile 5 within 42
+  (22 with BT.2390 reshaped, `tonemapx`'s and the GPU's curve before),
+  and HDR10+ within 46 (25 and 22 by its mastering display alone). It
+  scales in the same pass (`w`, `h`), from planar frames or from the
+  P010 a GPU scaled. Made smaller, a picture's luma is read by four
+  bilinear taps placed for its ratio as libplacebo's default downscaler
+  (Hermite) weighs it, rather than a mean of the source pixels under each:
+  4K HDR10 made 1080p came within 48 dB of libplacebo rather than 43,
+  1440p within 49 rather than 45, 720p within 42 rather than 41. Against libplacebo, on nine scenes in PQ and HLG
+  (mastered at 1000 and 4000 cd/m², in P3, without metadata), its luma
+  came within 51 to 62 dB (PSNR); `tonemapx`'s within 16 to 37, its
+  highlights and saturated colors furthest off. It runs a little slower
+  than `tonemapx`, for those taps: 4K HDR10 made 1080p at 517 frames a
+  second on an M4 Pro, against `tonemapx`'s 595 behind a separate
+  scaler, with 16.0 s of CPU time for 45 s of video against 13.7. The video plan says `tonemap_lut: true`, its
+  `tonemap` staying `zscale`. Each process:
+  ```
+  tonemap_lut=[w=1920:h=1080:]format=yuv420p
+  ```
+  It writes NV12 (`format=nv12`) from the P010 a GPU scaled, for the
+  GPU's encoder. Elsewhere `tonemapx` stays the CPU's tone mapper: on x86
+  its AVX2 takes a quarter to three quarters of the table's CPU time a
+  frame (17.6 ms against 61.3 for 1080p a GPU scaled, 27.9 against 38.9
+  for 4K made 1080p, 62.6 against 261.7 for 4K at its size).
+- Otherwise `tonemapx` (pley-ffmpeg's and jellyfin-ffmpeg's, Jellyfin's
   CPU tone mapper) tone maps where it passed its start-up test
   (`tonemapx`), from planar frames and from P010; zimg's chain otherwise.
   It works on 10-bit 4:2:0 frames in NEON, SSE4.2 or AVX2 on every filter
@@ -1346,8 +1450,10 @@ available tone mapper:
   threads a 1080p HDR10 clip tone mapped at 273 frames a second against
   zimg's 98, and with x264's `ultrafast` encoded at 188 against 87 (250
   against 130 made 720p), where x265 keeping it HDR made 68. Its curve
-  is OpenCL's, BT.2390 on the brightest of the three colors
-  (`tonemap=bt2390:desat=0`), so the CPU's picture is the GPU's; HLG goes
+  is the one OpenCL gives Dolby Vision, BT.2390 on the brightest of the
+  three colors (`tonemap=bt2390:desat=0`; it has no ICtCp mode for
+  HDR10's), so the CPU's picture is the GPU's (but for HDR10 that starts on
+  OpenCL on Intel's GPU on Windows, whose ICtCp mode `tonemapx` lacks); HLG goes
   through BT.2446's method B as OpenCL's does. The video plan says
   `tonemapx: true`, its `tonemap` staying `zscale`. Each process:
   ```
@@ -1372,9 +1478,11 @@ available tone mapper:
     a decoder fell back, would come out otherwise than one from the CPU.
   - Pley's FFmpeg's (`ffmpeg_version` `…-pley`) reshapes profile 5 by its
     metadata, from planar frames only: it stops the process on P010 frames
-    that carry it, so profile 5 comes to it planar, from FFmpeg's own
-    decoder, which reads the metadata (not Quick Sync's or Rockchip's). It
-    goes there rather than to libplacebo on a CPU's Vulkan.
+    that carry it, so profile 5 comes to it planar (`format=yuv420p` out,
+    which takes planar frames in), from FFmpeg's own decoder, which reads
+    the metadata, or from Rockchip's where `rkmpp_dovi` says it brings it,
+    RGA's P010 converted by FFmpeg (not Quick Sync's). It goes there
+    rather than to libplacebo on a CPU's Vulkan.
     jellyfin-ffmpeg's keeps every frame's metadata it reshapes by, some
     240 MB an hour (Pley's patch 1003 makes it one buffer): there profile
     5 goes to a tone mapper that reshapes it where there is one, else
@@ -1457,6 +1565,78 @@ video plan):
   at 27 (a 24 fps film at 1.1 times real time), 720p at 35 and 4K at 8.8,
   the picture within 3 of 255 of `high`'s on average.
 
+#### On NVIDIA's GPU and the Mac's
+
+NVIDIA's GPU and a Mac's have tone mappers of their own in pley-ffmpeg
+([deploy/ffmpeg](../deploy/ffmpeg/README.md)) and jellyfin-ffmpeg:
+`tonemap_cuda` and `tonemap_videotoolbox`, which runs in Metal. Where its
+start-up test passed (`cuda_tonemap`, `vt_tonemap`: a 10-bit HEVC clip
+tagged HDR10, from the GPU's decoder through it into its H.264 encoder;
+the Mac's with pley-ffmpeg's scaling and table, which jellyfin-ffmpeg's
+lacks, so there the CPU tone maps),
+HDR made SDR in Automatic goes from the decoder through the scaler and the
+tone mapper into the encoder without a frame leaving the GPU (status
+`tonemap_cuda: true` or `tonemap_videotoolbox: true`, `pipeline: gpu`),
+in place of OpenCL, which gets the frames through memory, and of the CPU.
+libplacebo, where it tone maps, goes on doing so: it reads HDR10+ and
+profile 7's enhancement layer too. Where:
+
+- the encoder is the GPU's own (NVENC, VideoToolbox), hardware decoding is
+  on, and the GPU decodes the codec without leaving it (`gpu_pipelines`);
+- HDR isn't kept, the video isn't deinterlaced or turned, and the GPU can
+  lay its subtitles on, if any are burned in
+  ([Subtitle burn-in](#subtitle-burn-in));
+- the frames are tagged PQ or HLG, or not at all (then tagged PQ), or the
+  video is Dolby Vision profile 5: the tone mappers refuse others, such as
+  profile 8.2 over an SDR base layer;
+- the CPU tone maps too (`zscale` among `tonemappers`): it takes over in
+  the process that follows where the GPU's decoder or encoder fails, where
+  x264 stands in for the encoder, and in a conversion whose first try
+  failed before its first frame.
+
+```
+tonemap_videotoolbox=w=1920:h=1080:lut=1:apply_dovi=0:t=bt709:m=bt709:p=bt709:r=tv:format=nv12
+```
+
+On a Mac it scales and tone maps in one pass (`w`, `h`, pley-ffmpeg's):
+`scale_vt` before it cost a fifth of the frame rate, the GPU waited on
+twice a frame. It reads `tonemap_lut`'s table (`lut=1`), so the picture is
+libplacebo's, and the CPU's where it takes over, a smaller picture's luma
+read by the same taps for the same cost as before: against libplacebo, on
+the scenes `tonemap_lut` was measured on, the GPU's luma came within 51 to
+62 dB, within 0.3 dB of the CPU's on each. The table is read
+trilinearly in floats, not by the texture unit, whose coarser weights
+left an HLG scene 2 dB further off. pley-ffmpeg's VideoToolbox
+decoder doesn't wait on each frame before taking the next, bit for bit
+the same pictures; after a frame that fails to decode it waits on each for
+a while, as FFmpeg's does, though a damaged stream can lose a few more
+frames before its next keyframe. On an M4 Pro, 4K HDR10 made 1080p decoded
+at 698 frames a second, against 334 waiting on each, and tone mapped at
+669 (626 with text drawn on), encoded by `h264_videotoolbox` at 228, which
+is then what holds it back.
+
+NVIDIA's is `scale_cuda=…:format=p010le` and
+`tonemap_cuda=tonemap=bt2390:tonemap_mode=max:desat=0:apply_dovi=0`: BT.2390
+without desaturation, by the stream's metadata and the brightest channel,
+as `tonemapx`'s is, so that renditions made on the CPU there and on the
+GPU agree. Where the table reads scene metadata
+(`tonemap_lut_metadata`), the Mac's GPU reads Dolby Vision's by it too
+(`lut=1:apply_dovi=1`; profile 7 made from its base layer, `apply_dovi=0`):
+the table made again for each scene, as the CPU's, and the RPU's
+reshaping done in the shader before it's read, so the GPU's picture is
+the CPU's (luma within 0.1 dB). 4K profile 8.1 made 1080p ran at 790
+frames a second on an M4 Pro, against 1090 by its base layer alone.
+HDR10+ is read scene by scene there in either case. Without, Dolby Vision
+profile 5 gets NVIDIA's curve on the Mac too, `apply_dovi` left on for it
+to be reshaped; other Dolby Vision is tone mapped from its base layer, its
+metadata unread, as the CPU does. HDR10 without metadata of its brightness
+is tone mapped from 1000 cd/m² (`peak=100` on NVIDIA's, in tens of
+cd/m²), and on NVIDIA's GPU so is Dolby Vision's HDR10 base layer whose
+frames say no brightness at all (their MaxCLL it reads itself), rather
+than from PQ's 10,000, which made the picture far too dark; its first
+frames are read for that metadata where media info from before Pley
+looked for it says neither.
+
 #### Sharing the GPU
 
 Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
@@ -1507,9 +1687,11 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
   time to spare (it decodes them where the GPU's decoder fails), Quick Sync
   decodes, scales and tone maps the HDR10 picture under it, the metadata
   unread (a 4K60 profile 8.1 clip made 1080p went at 3.4 times real time on
-  a fifth of a core on an Iris Xe). Profile 5 has no such picture. Dolby
-  Vision goes to OpenCL first where it can (below), which applies its
-  metadata. The route: scaled in 10 bits, then brightness 16 up and tone
+  a fifth of a core on an Iris Xe). Profile 5 has no such picture. On
+  Windows, Dolby Vision and HDR10+ go to OpenCL first where the GPU falls
+  behind, and HDR10 from the start ([HDR on OpenCL](#sharing-the-gpu),
+  below); they come here where OpenCL failed on them and the GPU falls
+  behind. The route: scaled in 10 bits, then brightness 16 up and tone
   mapped to NV12 at the output's size, each in a pass of its own (Quick Sync
   does each at the size it is given), into `h264_qsv` without leaving the
   GPU (to memory for x264 standing in, or for burned-in subtitles). An fMP4
@@ -1520,9 +1702,11 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
   one did; 1080p and transport stream segments aren't concerned. It costs
   the GPU a fraction of libplacebo's work: a 4K60 film made 1080p went at
   about 225 frames a second rather than 99 to 127 on an Iris Xe on Windows,
-  and two at once at 120 each. The picture is as bright, with highlights
-  clipped sooner and skin a little pinker than libplacebo's, so it is only
-  for when libplacebo can't keep up. On Linux the curve is VAAPI's, the
+  and two at once at 120 each. Its picture is further from libplacebo's
+  than OpenCL's: on a film mastered at 1000 cd/m² (Netflix's Sol Levante)
+  its luma came within 19 dB of libplacebo's (PSNR), a sixth darker on
+  average, where OpenCL's came within 30. So it is only for when libplacebo
+  can't keep up, after OpenCL where OpenCL takes the video. On Linux the curve is VAAPI's, the
   Intel driver's own, the frames mapped to VAAPI's device and back rather
   than copied, as Jellyfin does there:
 
@@ -1531,24 +1715,42 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
   hwmap=derive_device=vaapi,format=vaapi,tonemap_vaapi=format=nv12:p=bt709:t=bt709:m=bt709,
   hwmap=derive_device=qsv,format=qsv
   ```
-- **Dolby Vision on OpenCL.** Where the GPU falls behind or the CPU has no
-  time to spare, OpenCL tone maps Dolby Vision in libplacebo's place
-  (status `tonemap: opencl`, `decoder: d3d11va`, `pipeline: gpu`), by the
-  same metadata, without a frame leaving the GPU. It comes before decoding
-  on the CPU and before Quick Sync's tone mapping, which leaves the metadata
-  unread and has nothing of profile 5 to tone map. Where:
+- **HDR on OpenCL.** OpenCL tone maps HDR10 in libplacebo's place from the
+  start, and Dolby Vision and HDR10+ where the GPU falls behind or the CPU
+  has no time to spare (status `tonemap: opencl`, `decoder: d3d11va`,
+  `pipeline: gpu`), without a frame leaving the GPU: Dolby Vision by the
+  same metadata, HDR10 and HDR10+ by HDR10's static metadata (OpenCL reads
+  no HDR10+). It comes
+  before decoding on the CPU and before Quick Sync's tone mapping, which
+  leaves Dolby Vision's metadata unread, has nothing of profile 5 to tone
+  map, takes no HDR10 without metadata of its brightness, and whose picture
+  is further from libplacebo's (above). Where:
   - its start-up test passed (`qsv_opencl_dovi`): Windows, with pley-ffmpeg
     ([deploy/ffmpeg](../deploy/ffmpeg/README.md)) or jellyfin-ffmpeg. The
     test's clip has a Dolby Vision RPU on every frame, which the transcoder
     writes there itself, and no color tags, as profile 5 has none:
     `tonemap_opencl` refuses such frames without the metadata, so the test
-    passes only where it arrives;
+    passes only where it arrives. HDR10 and HDR10+ have a test of their
+    own (`qsv_opencl_hdr10`), HDR10's curve on the same clip without its
+    RPU, tagged HDR10, so that one failing leaves the other;
   - the video is profile 5, or profile 7 or 8 over an HDR10 base layer, in
     10-bit HEVC, made SDR with Quick Sync's encoder, hardware decoding on
     and libplacebo not asked for (`tonemap=libplacebo`). Not profile 7 made
     from its base layer alone or from its full enhancement layer
     ([Profile 7's full enhancement layer](#profile-7s-full-enhancement-layer)):
     the first is HDR10, and Quick Sync's;
+  - or the video is HDR10 or HDR10+ in 10-bit HEVC, the rest as for Dolby
+    Vision. HDR10 goes there from a job's start where the tone mapper is
+    left to Pley (`tonemap=auto`); a job already running on libplacebo
+    stays there. HDR10+, whose scene metadata libplacebo reads, goes there
+    only where libplacebo can't keep up (a 4K60 clip of it alone keeps
+    libplacebo, at 2.3 times real time). Planned for libplacebo,
+    Quick Sync decodes and scales HDR10 (FFmpeg's decoder HDR10+); on
+    OpenCL, FFmpeg's decoder on Direct3D 11 brings the frames. HDR10 that
+    says nothing of its brightness is tone mapped from 1000 cd/m², as
+    libplacebo does it (`peak=10`). Not HLG: OpenCL's picture of it came
+    out darker than libplacebo's (16 dB off on a film), as the CPU's
+    `tonemapx` does;
   - FFmpeg's own decoder works on the GPU, which brings the frames: where
     it failed, Quick Sync takes the base layer as before.
 
@@ -1557,10 +1759,49 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
 
   ```
   hwmap=derive_device=qsv,vpp_qsv=…:format=p010le:passthrough=0,hwmap=derive_device=opencl:mode=read,
-  tonemap_opencl=tonemap=bt2390:tonemap_mode=max:desat=0:t=bt709:m=bt709:p=bt709:r=tv:format=nv12,
+  tonemap_opencl=<curve>:t=bt709:m=bt709:p=bt709:r=tv:format=nv12,
   hwmap=derive_device=qsv:mode=write:reverse=1,format=qsv
   ```
 
+  - The curve is BT.2390's. Dolby Vision's and HDR10+'s, which come there
+    from libplacebo, are on the brightest of the three colors
+    (`tonemap=bt2390:tonemap_mode=max:desat=0`), the nearest to libplacebo's
+    picture (Dolby Vision 32 to 33 dB from it, luma PSNR, against 29 to 30
+    on ICtCp's intensity), so a job that moves changes little. HDR10's,
+    which starts there, is on ICtCp's intensity with its knee at 2, the
+    filter's highest
+    (`tonemap=bt2390:tonemap_mode=itp:param=2.0:desat=0:apply_dovi=0`), any
+    Dolby Vision metadata of a file that says nothing of it left unread, as
+    libplacebo leaves it. On the one HDR10 title with its own SDR grade at
+    hand (Sol Levante, its 60 seconds, every sixth frame) that came within
+    26.2 dB (SSIM 0.950), where the brightest color came out darker than the
+    grade (21.6 dB, mean luma 104 against 112), ICtCp at the filter's own
+    knee of 1.0, which Jellyfin uses, brighter, with three times the grade's
+    near-white pixels (25.0 dB, 6.4 % at luma 220 or more against 2.3 %),
+    each step of the knee up nearer, and libplacebo within 24.3 (0.944).
+    Made H.264 at 8 Mb/s, the film's first 45 seconds came within 25.2 dB
+    of the grade (SSIM 0.897), Jellyfin 12.4's own command within 23.8
+    (0.896) and libplacebo's route within 25.0 (0.901). libplacebo stays the
+    nearer in color (U and V 1.5 to 2 dB nearer) and in highlights (the
+    grade's near-white share 1.3 % over those seconds, libplacebo's 2.2,
+    this curve's 4.8), and the brightest color is the nearer to its picture
+    elsewhere: on Jellyfin's 4K60 clip, without metadata, this curve is 12 %
+    brighter than libplacebo (mean luma 103 against 93). On a clip mastered
+    at 203 cd/m², which needs no tone mapping, every OpenCL curve shifts its
+    reds alike (V 30 dB from libplacebo's picture): the route's doing, not
+    the curve's. On brighter masters the knee falls
+    below the signal's floor, so the whole range is compressed (from 4000
+    cd/m², 1 % darker in PQ than at 1.5); none was measured. A job that
+    leaves OpenCL for libplacebo (OpenCL failing at a later process's start)
+    comes out 7 to 10 % darker from then on (mean luma, the film and the
+    4K60 clip).
+  - On an Iris Xe, 4K HDR10 made 1080p H.264 goes at 314 frames a second on
+    a film (Sol Levante, where libplacebo's route makes 108 and Jellyfin
+    12.4's own command, OpenCL on the same frames into `h264_qsv` without
+    low power, 218) and at 373 on Jellyfin's 4K60 test clip without
+    metadata (libplacebo 157, Jellyfin 244), at 0.4 CPU seconds a hundred
+    frames, Jellyfin's 0.5 to 0.6. The same in AV1 stays with libplacebo,
+    as its start-up test tries HEVC alone.
   - `tonemap_opencl` applies Dolby Vision's reshaping (`apply_dovi`, its
     default) to profiles 5 and 8, and tone maps by the brightness the
     metadata gives each scene. Profile 7's reshaping needs its enhancement
@@ -1576,9 +1817,17 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
   - Frames come to memory once tone mapped (`hwdownload`, status `pipeline:
     hybrid`) for burned-in subtitles and for x264 standing in.
   - A process that fails there before its first segment hands its job back
-    to libplacebo. After three such playbacks within half an hour (a
-    playback's renditions count once), none goes there until half an hour
-    after the last of them: a file that can't be read fails there too.
+    to libplacebo, and the playback counts against OpenCL at once; where
+    libplacebo's process fails before its first segment too, it no longer
+    does: an encoder, a decoder or a file that fails every way isn't
+    OpenCL's doing, which matters where every HDR10 job starts there.
+    Each such playback counts while its job goes on and up to half an hour
+    after (its renditions count once); while three do, none goes there.
+    The playback's renditions started after that take libplacebo from
+    their start, so their pictures match; one already running on OpenCL
+    keeps it. A job that tried it first starts up to 0.8 second later (on
+    an Iris Xe, OpenCL made to fail on real jobs after its start-up test
+    passed).
   - On an Iris Xe, a 4K60 profile 8.1 clip made 1080p goes at 330 to 350
     frames a second (5.5 to 5.9 times real time), a fifth of a core's work
     at real time, and a profile 5 one the same, where libplacebo makes 70
@@ -1668,9 +1917,9 @@ video is encoded in HEVC Main 10 instead of being tone mapped.
 ### Frame grabs
 
 `/v1/thumbnail` with `hdr` tone maps Dolby Vision profile 5 through
-libplacebo and other HDR on the CPU, scaled first and tone mapped by
-`tonemapx` as transcodes are (profile 5 too, without libplacebo), or by
-zimg. If tone mapping fails (a Vulkan device that went away, say), the
+libplacebo and other HDR on the CPU as transcodes are: by `tonemap_lut`
+(profile 5 too, where it reads its metadata), or scaled first and tone mapped by `tonemapx` (profile 5 too, without
+libplacebo), or by zimg. If tone mapping fails (a Vulkan device that went away, say), the
 frame is grabbed as it is.
 
 ### Subtitle burn-in
@@ -1690,10 +1939,32 @@ frame is grabbed as it is.
   frame (a 16:9 one over a film cropped to 2.40:1) is cut to the frame's
   height, its bottom kept, as the CPU's overlay clips it: Quick Sync's
   takes no position above the frame.
+- NVIDIA's GPU and the Mac's lay picture subtitles on frames they decoded
+  as well, where their start-up tests passed (`cuda_overlay`,
+  `vt_overlay`), after scaling and tone mapping, so the jobs that tone map
+  on them ([On NVIDIA's GPU and the Mac's](#on-nvidias-gpu-and-the-macs))
+  stay there. NVIDIA's overlay (`overlay_cuda`) takes the canvas fitted to
+  the frame and uploaded as YUVA, centered at its bottom; the Mac's
+  (`overlay_videotoolbox`) takes no position, so the canvas is padded to
+  the whole frame first, transparent above it. Both keep the last picture
+  to the end only where the video goes on (`eof_action=pass`).
 - **Text subtitles** (SRT, ASS) are rendered by libass from an `.ass` file
   extracted into the job folder when the job is created. Extracting an
   embedded track reads the whole file and gives up after 20 minutes (the
   server waits 25 for the job).
+- NVIDIA's GPU and the Mac's lay text on frames they decoded, where their
+  start-up tests passed (`cuda_subtitles`, `vt_subtitles`). On NVIDIA's,
+  pley-ffmpeg's `subtitles_cuda` renders with libass and uploads only the
+  few small regions it drew, and only when they change, which the GPU
+  blends into each frame they are on; frames without text pass through
+  untouched. On a Mac, pley-ffmpeg's `subtitles_videotoolbox` renders with
+  libass too and blends the regions it drew into VideoToolbox's frames
+  where they lie, in the memory the CPU and the GPU share, so nothing is
+  uploaded: over SDR and over HDR its GPU tone maps. A minute of 1080p
+  with text took 1.6 s of the CPU, against 2.3 s with the frames brought
+  to memory and drawn on there, on an M4 Pro. The frames come from `scale_vt` into NV12 (`format=nv12`), or
+  from the tone mapper; its text is placed at the source's size
+  (`original_size`), as on the CPU.
 - Text is drawn with the fonts attached to the file, read from a Matroska
   file's attachments while the track is extracted and kept in
   `subtitles/<file key>.fonts/` (256 MB at most per file). Subtitle files
@@ -1754,9 +2025,11 @@ Phone video is often stored landscape with a display matrix that turns it.
 
 - The probe reads the angle (`MediaStream.rotation`: 90, -90, 180), and a
   transcode is planned at the shown size (1920×1080 turned a quarter is
-  1080×1920).
+  1080×1920). It reads whether the matrix mirrors the picture too
+  (`MediaStream.mirrored`), which the angle doesn't say.
 - FFmpeg turns only frames in system memory (`-autorotate`), so turned video
-  uses the CPU's filters (no zero-copy, Vulkan or GPU scaling).
+  uses the CPU's filters (no zero-copy, Vulkan or GPU scaling), except on
+  Rockchip, where RGA turns it ([Rockchip](#rockchip)).
 - MPEG-TS can't say a picture is turned, so a remux asked for is transcoded
   instead, with a warning.
 

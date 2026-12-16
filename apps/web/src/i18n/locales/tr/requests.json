@@ -1,0 +1,198 @@
+{
+  "names": {
+    "requests": "İstekler",
+    "yourRequests": "İstekleriniz",
+    "discover": "Keşfet"
+  },
+  "counts": {
+    "episodes_one": "{{count}} bölüm",
+    "episodes_other": "{{count}} bölüm",
+    "seasons_one": "{{count}} sezon",
+    "seasons_other": "{{count}} sezon"
+  },
+  "shared": {
+    "loadFailed": "Yüklenemedi: {{error}}",
+    "couldNotLoad": "Yüklenemedi",
+    "seeAll": "Tümünü gör",
+    "progress": "{{title}}: {{stage}}",
+    "tmdbCredit": "Ayrıntılar ve görseller TMDB’den.",
+    "tmdbEndorsement": "Bu ürün TMDB API’sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.",
+    "checkKey": "Anahtarı kontrol edin",
+    "signIn": "Oturum aç",
+    "pickSeason": "Bir sezon seçin.",
+    "seasons": "Sezonlar",
+    "request": "İste",
+    "reason": "Neden",
+    "approve": "Onayla",
+    "decline": "Reddet"
+  },
+  "off": {
+    "title": "İstekler kapalı",
+    "text": "Kişilerin film ve dizi isteyebilmesi ve onayladıklarınızın Radarr ile Sonarr’a gönderilmesi için istekleri açın.",
+    "setUp": "İstekleri ayarla"
+  },
+  "discover": {
+    "documentTitle": "Keşfet: {{query}}",
+    "lists": {
+      "trending": "Bu hafta gündemde",
+      "movies": "Popüler filmler",
+      "shows": "Popüler diziler",
+      "upcoming": "Yakında sinemalarda",
+      "anime": "Popüler animeler"
+    },
+    "backToSearch": "Aramaya dön",
+    "resultsFor": "“{{query}}” için sonuçlar",
+    "searchFailed": "TMDB’de arama yapılamadı",
+    "nothingFound": "TMDB’de “{{query}}” için sonuç yok",
+    "nothingFoundHint": "Başka bir yazım ya da içeriğin kendi dilindeki adını deneyin.",
+    "backToDiscover": "Keşfet’e dön",
+    "emptyList": "Şu anda burada bir şey yok",
+    "emptyListAgeLimit": "TMDB’nin burada listeledikleri bu profilin yaş sınırının üzerinde.",
+    "emptyListToday": "TMDB’de bugün bu listede bir şey yok.",
+    "trendingNow": "Şu an gündemde",
+    "moreAboutIt": "Daha fazla bilgi",
+    "waiting_one": "bekliyor",
+    "waiting_other": "bekliyor",
+    "loadFailed": "Keşfet yüklenemedi",
+    "seeYourRequests": "İsteklerinizi görün"
+  },
+  "page": {
+    "manageHint": "Kişilerin istedikleri. Onaylamak, bağlı olduklarında içeriği Radarr veya Sonarr’a gönderir.",
+    "ownHint": "İstediğiniz ve takip ettiğiniz içerikler ve durumları.",
+    "signInToDecide": "Burada onaylamak ve reddetmek için yeniden oturum açın.",
+    "loadFailed": "İstekler yüklenemedi",
+    "tabs": {
+      "attention": "İşlem bekleyenler",
+      "all": "Tüm istekler",
+      "mine": "Sizinkiler"
+    },
+    "statusGroup": "Durum",
+    "kindGroup": "Tür",
+    "all": "Tümü",
+    "statuses": {
+      "pending": "Bekleyen",
+      "approved": "Onaylanan",
+      "available": "Hazır",
+      "declined": "Reddedilen",
+      "failed": "Başarısız"
+    },
+    "movies": "Filmler",
+    "shows": "Diziler",
+    "whoAsked": "İsteyen",
+    "everyone": "Herkes",
+    "findTitle": "İçerik bul",
+    "searchLabel": "Başlığında şu geçen istekler",
+    "clearFilters": "Filtreleri temizle",
+    "attentionHint": "Yeni istekler ve gönderilemeyenler burada görünür.",
+    "seeAll": "Tüm istekleri gör",
+    "findSomething": "İstenecek bir şey bulun",
+    "empty": {
+      "match": "Eşleşen istek yok.",
+      "attention": "Sizi bekleyen bir şey yok.",
+      "everyone": {
+        "pending": "Karar bekleyen istek yok.",
+        "approved": "Yolda olan istek yok.",
+        "available": "Henüz izlemeye hazır istek yok.",
+        "declined": "Reddedilen istek yok.",
+        "failed": "Başarısız olan istek yok.",
+        "none": "Henüz kimse bir şey istemedi."
+      },
+      "yours": {
+        "pending": "Karar bekleyen isteğiniz yok.",
+        "approved": "Yolda olan isteğiniz yok.",
+        "available": "Henüz izlemeye hazır isteğiniz yok.",
+        "declined": "Reddedilen isteğiniz yok.",
+        "failed": "Başarısız olan isteğiniz yok.",
+        "none": "Henüz bir şey istemediniz."
+      }
+    }
+  },
+  "bulk": {
+    "region": "Seçilen istekler",
+    "picked_one": "{{count}} istek seçildi",
+    "picked_other": "{{count}} istek seçildi",
+    "approved_one": "{{count}} istek onaylandı.",
+    "approved_other": "{{count}} istek onaylandı.",
+    "declined_one": "{{count}} istek reddedildi.",
+    "declined_other": "{{count}} istek reddedildi.",
+    "approvedSome": "Onaylanan: {{done}}/{{total}}. “{{title}}”: {{error}}",
+    "declinedSome": "Reddedilen: {{done}}/{{total}}. “{{title}}”: {{error}}",
+    "declineTitle_one": "{{count}} istek reddedilsin mi?",
+    "declineTitle_other": "{{count}} istek reddedilsin mi?",
+    "reasonHint": "İsteğe bağlı. İsteyenler bunu görür."
+  },
+  "card": {
+    "select": "Seç: {{title}}",
+    "new": "Yeni",
+    "watch": "İzle",
+    "youAsked": "<when/> istediniz",
+    "nameAsked": "<name>{{name}}</name> <when/> istedi",
+    "someoneAsked": "Başka biri <when/> istedi",
+    "youFollow": "Takip ediyorsunuz",
+    "followers_one": "{{count}} kişi takip ediyor",
+    "followers_other": "{{count}} kişi takip ediyor",
+    "declined": "Reddedildi",
+    "declinedBy": "Reddeden: {{name}}",
+    "declinedWhen": "<when/> reddedildi",
+    "declinedByWhen": "{{name}} <when/> reddetti",
+    "reason": ": “{{reason}}”",
+    "sentTo": "Gönderildi: {{where}}",
+    "outOfReach": "Hazır, ancak açamadığınız bir kütüphanede: bir yöneticiye sorun"
+  },
+  "actions": {
+    "more": "Diğer işlemler: {{title}}",
+    "markedByHand": "“{{title}}” elle eklendi olarak işaretlendi.",
+    "unfollowed": "Artık “{{title}}” hakkında bildirim almayacaksınız.",
+    "deleteText": "<strong>{{title}}</strong> için istekte bulunan veya onu takip eden herkesten kaldırılır. Radarr ve Sonarr’daki içerik yerinde kalır.",
+    "askAgain": "Yeniden istenebilir.",
+    "noMore": "Artık istenemez.",
+    "noMoreUnlessFollowed": "Takip edenler tutmadıkça artık istenemez."
+  },
+  "approve": {
+    "title": "Onayla: “{{title}}”",
+    "retryTitle": "Tekrar dene: “{{title}}”",
+    "withSettings": "Ayarlardaki seçimlerle onayla",
+    "retryWithSettings": "Ayarlardaki seçimlerle tekrar dene",
+    "notConnected": "{{service}} bağlı değil",
+    "notConnectedText": "Bağlanana ya da biri elle ekleyene kadar onaylı kalır.",
+    "lastOptions": "Profiller ve klasörler, en son bildirdikleridir.",
+    "optionsFailed": "Profiller ve klasörler yüklenemedi: {{service}}",
+    "qualityProfile": "Kalite profili",
+    "folder": "Klasör",
+    "settingsChoice": "Ayarlardaki seçim",
+    "goneProfile": "Profil {{id}} (artık yok)",
+    "goneFolder": "{{folder}} (artık yok)",
+    "freeSpace": "{{path}} ({{free}} boş)",
+    "seasonsHint": "Dışarıda bırakılanlar istekten çıkar ve yeniden istenebilir."
+  },
+  "decline": {
+    "title": "“{{title}}” reddedilsin mi?",
+    "nameHears": "{{name}}, isteğin reddedildiğini öğrenir; bir neden yazarsanız onu da görür.",
+    "someoneHears": "İsteyen kişi, isteğin reddedildiğini öğrenir; bir neden yazarsanız onu da görür.",
+    "followersHear": "Takip edenler de öğrenir, ancak nedeni görmez.",
+    "optional": "İsteğe bağlı.",
+    "placeholder": "Elimizde diski var"
+  },
+  "title": {
+    "coming": "Çıkış: {{date}}",
+    "open": "Aç",
+    "inLibrary": "Kütüphanede",
+    "requestMoreSeasons": "Daha fazla sezon iste",
+    "notOpen": "İstekler bu hesaba açık değil.",
+    "signInToAsk": "Film ve dizi istemek için yeniden oturum açın",
+    "requested": "İstendi",
+    "following": "Takip ediliyor",
+    "stopFollowing": "Takibi bırak",
+    "tellMeToo": "Bana da haber ver",
+    "askedAlready": "Bunu zaten biri istedi.",
+    "requests_one": "İstek",
+    "requests_other": "İstekler",
+    "cast": "Oyuncular",
+    "loadFailed": "Bu içerik yüklenemedi"
+  },
+  "picker": {
+    "title": "Hangi sezonlar?",
+    "auto": "İstediğiniz anda onaylanır ve indirilmek üzere gönderilir.",
+    "decided": "Buna bir yönetici karar verir. İzlemeye hazır olduğunda haber alırsınız."
+  }
+}

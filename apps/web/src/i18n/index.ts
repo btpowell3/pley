@@ -19,7 +19,7 @@ import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import { en, type LazyNamespace } from "./resources";
 
-export const LANGUAGES = ["en", "fr", "es", "de", "pl", "zh-CN", "zh-TW"] as const;
+export const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 const STORAGE_KEY = "pley.language";
@@ -207,6 +207,51 @@ export function currentLocale(): string {
     }
   }
   return language;
+}
+
+/**
+ * `text` with a full stop at its end, unless it ends one already: "。" after
+ * Chinese or Japanese writing (CJK punctuation such as 」, kana, a CJK
+ * character or a full-width form), "." after the rest, Korean among them.
+ * The TV apps' `endSentence` does the same.
+ */
+export function endSentence(text: string): string {
+  if (/[.…!?。！？]$/.test(text)) return text;
+  return /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]$/.test(text) ? `${text}。` : `${text}.`;
+}
+
+/** Whether `text` holds Chinese or Japanese writing, the characters {@link endSentence} ends with "。". */
+export function writtenInCjk(text: string): boolean {
+  return /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(text);
+}
+
+/**
+ * Phrases listed one after another, the empty ones left out: ", " between
+ * them, but "、" after Chinese or Japanese writing, which lists with it and
+ * no space ("映画が3日後、シーズンが明日").
+ */
+export function joinPhrases(parts: (string | null | undefined | false)[]): string {
+  let out = "";
+  for (const part of parts) {
+    if (!part) continue;
+    out += !out ? part : /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]$/.test(out) ? `、${part}` : `, ${part}`;
+  }
+  return out;
+}
+
+/**
+ * Sentences one after another, the empty ones left out: a space between
+ * them, but none after Chinese's or Japanese's "。", "！" or "？", which those
+ * languages write with no space after them. The TV apps' `joinSentences`
+ * does the same.
+ */
+export function joinSentences(...parts: (string | null | undefined | false)[]): string {
+  let out = "";
+  for (const part of parts) {
+    if (!part) continue;
+    out += !out || /[。！？]$/.test(out) ? part : ` ${part}`;
+  }
+  return out;
 }
 
 export const i18n = i18next;

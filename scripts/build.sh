@@ -1,19 +1,24 @@
 #!/usr/bin/env sh
 # Release build: web UI + both binaries + licensing files.
-#   ./scripts/build.sh [--skip-web] [--target <rust target triple>] [--archive]
+#   ./scripts/build.sh [--skip-web] [--target <rust target triple>] [--ffmpeg <folder>] [--archive]
 # Output: dist/pley-server-<version>-<os>-<arch>/ (plus a .tar.gz with --archive,
 # and on macOS PleyServer.app on a .dmg, from scripts/build-app.sh)
+# --ffmpeg takes a pley-ffmpeg build (scripts/pley-ffmpeg.ps1 -Platform macos):
+# its ffmpeg and ffprobe go beside pley-transcoder, which runs them from there
+# when no other is set, its license and sources in pley-ffmpeg/.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/apps/server/Cargo.toml" | head -n1)
 
 skip_web=0
 target=""
+ffmpeg=""
 archive=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --skip-web) skip_web=1 ;;
         --target) target=$2; shift ;;
+        --ffmpeg) ffmpeg=$(cd "$2" && pwd); shift ;;
         --archive) archive=1 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
@@ -61,6 +66,16 @@ rm -rf "$out" && mkdir -p "$out"
 cp "$bin/pley" "$bin/pley-transcoder" "$out/"
 cp "$root/LICENSE" "$out/LICENSE.txt"
 cp "$root/LICENSING.md" "$root/README.md" "$root/pley.example.toml" "$out/"
+if [ -n "$ffmpeg" ]; then
+    [ "$os-$arch" = macos-arm64 ] || { echo "--ffmpeg is pley-ffmpeg's macOS build, for macos-arm64 only" >&2; exit 2; }
+    for f in bin/ffmpeg bin/ffprobe LICENSE.txt README.txt; do
+        [ -f "$ffmpeg/$f" ] || { echo "$ffmpeg has no $f: not a pley-ffmpeg build" >&2; exit 2; }
+    done
+    cp "$ffmpeg/bin/ffmpeg" "$ffmpeg/bin/ffprobe" "$out/"
+    chmod 755 "$out/ffmpeg" "$out/ffprobe"
+    mkdir "$out/pley-ffmpeg"
+    cp -R "$ffmpeg/LICENSE.txt" "$ffmpeg/README.txt" "$ffmpeg/source" "$out/pley-ffmpeg/"
+fi
 # Running it as a service (deploy/README.md).
 case "$os" in
     linux) cp "$root/deploy/systemd/pley.service" "$out/" ;;

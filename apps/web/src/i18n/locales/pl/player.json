@@ -41,7 +41,6 @@
     "reachHint": "Sprawdź, czy serwer jest włączony i czy to urządzenie jest w jego sieci.",
     "errorTitle": "Błąd odtwarzania",
     "errors": {
-      "noHls": "Ta przeglądarka nie odtwarza strumieni HLS.",
       "failed": "Odtwarzanie nie powiodło się ({{details}}).",
       "cantPlay": "Tego wideo nie można odtworzyć w twojej przeglądarce.",
       "sameSpot": "To wideo nie odtwarza się w tej przeglądarce: za każdym razem zatrzymuje się w tym samym miejscu.",
@@ -188,7 +187,6 @@
     "stoppedElsewhere": "Odtwarzanie zatrzymano z innego urządzenia.",
     "stoppedByAdmin": "Odtwarzanie zostało zatrzymane przez administratora serwera.",
     "failed": "Odtwarzanie nie powiodło się",
-    "noHls": "Ta przeglądarka nie odtwarza strumieni HLS",
     "noSound": "Brak wyjścia dźwięku: sprawdź głośniki lub słuchawki"
   },
   "book": {
@@ -201,5 +199,10 @@
     "forward_few": "Przewiń do przodu o {{count}} sekundy",
     "forward_many": "Przewiń do przodu o {{count}} sekund",
     "forward_other": "Przewiń do przodu o {{count}} sekundy"
+  },
+  "noStreams": {
+    "gstreamer": "Brakuje GStreamera. Zainstaluj wtyczki GStreamer ze swojej dystrybucji.",
+    "mse": "Media Source Extensions są wyłączone. W Firefoksie włącz media.mediasource.enabled w about:config.",
+    "formats": "Ta przeglądarka nie odtwarza strumieni Pley. W Firefoksie włącz media.mediasource.mp4.enabled w about:config."
   }
 }

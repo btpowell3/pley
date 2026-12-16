@@ -170,6 +170,23 @@ sub test_format_chinese_times_use_the_24_hour_clock()
     i18nUse("en")
 end sub
 
+' Japanese: 24 hours by default, 午前 and 午後 before the time on a 12-hour
+' clock, counters after the number, one form for every count.
+sub test_format_in_japanese()
+    now = 1793534400
+    i18nUse("ja")
+    tkFalse(fmtTwelveHour(), "Japanese writes 24 hours")
+    tkEqual(fmtTimeOfDay(now + 9 * 3600 + 300, 0), "21:05")
+    tkEqual(fmtClockText(21, 5, true), "午後9:05")
+    tkEqual(fmtClockText(9, 5, true), "午前9:05")
+    tkEqual(t("format.counts.movies", { count: 1 }), "1本の映画")
+    tkEqual(t("format.counts.movies", { count: 12345 }), "12,345本の映画")
+    tkEqual(t("titles.counts.episodes", { count: 3 }), "3話")
+    tkEqual(fmtUntil(now + 3 * 3600, now), "3時間後")
+    tkEqual(fmtUntil(now + 23 * 3600 + 2400, now), "明日")
+    i18nUse("en")
+end sub
+
 ' Polish: a decimal comma, groups from five digits, 24 hours, a short
 ' month after the day, four forms for counts.
 sub test_format_in_polish()
@@ -259,5 +276,79 @@ sub test_format_in_german()
     tkEqual(fmtBitrate(640000), "640 kbit/s")
     tkEqual(fmtMeta({ year: 2016, duration_ms: 6960000, content_rating: "PG-13", rating: 7.9 }), "2016 · 1 Std. 56 Min. · PG-13 · ★ 7,9")
     tkEqual(syncLabel(300), "+0,3 s")
+    i18nUse("en")
+end sub
+
+' Turkish: a decimal comma, groups from four digits, 24 hours, the day
+' before its month, a noun after a number as it is.
+sub test_format_in_turkish()
+    now = 1793534400
+    i18nUse("tr")
+    tkFalse(fmtTwelveHour(), "Turkish writes 24 hours")
+    tkEqual(fmtTimeOfDay(now + 9 * 3600 + 300, 0), "21:05")
+    tkEqual(fmtDay(now + 3 * 86400, now, 0), "4 Kas")
+    tkEqual(fmtDay(now + 65 * 86400, now, 0), "5 Oca 2027")
+    tkEqual(fmtDateText("2026-05-13", now, 0), "13 May")
+    tkEqual(fmtDateText("2027-08-30", now, 0), "30 Ağu 2027")
+    tkEqual(fmtAgo(now - 30, now, 0), "şimdi")
+    tkEqual(fmtAgo(now - 12 * 60, now, 0), "12 dk önce")
+    tkEqual(fmtAgo(now - 3 * 3600, now, 0), "3 saat önce")
+    tkEqual(fmtAgo(now - 86400, now, 0), "dün")
+    tkEqual(fmtAgo(now - 3 * 86400, now, 0), "3 gün önce")
+    tkEqual(fmtUntil(now + 20 * 60, now), "20 dk sonra")
+    tkEqual(fmtUntil(now + 3 * 3600, now), "3 saat sonra")
+    tkEqual(fmtUntil(now + 23 * 3600 + 2400, now), "yarın")
+    tkEqual(fmtDuration(6120000), "1 sa 42 dk")
+    tkEqual(fmtLeft(600000, 3000000), "40 dk kaldı")
+    tkEqual(fmtEpisode(1, 2), "S1 B2")
+    tkEqual(fmtEpisode(invalid, 7), "B7")
+    tkEqual(fmtCountOf(3, 175, "movies"), "3/175 film")
+    tkEqual(fmtCountOf(0, 1, "shows"), "0/1 dizi")
+    tkEqual(fmtCount(1, "movies"), "1 film")
+    tkEqual(fmtCount(245, "movies"), "245 film")
+    tkEqual(fmtCount(1234, "other"), "1.234 içerik")
+    tkEqual(fmtOneDecimal(7.4), "7,4")
+    tkEqual(fmtThreeDecimals(23.976), "23,976")
+    tkEqual(fmtBytes(1536), "1,5 KB")
+    tkEqual(fmtBitrate(8200000), "8,2 Mbps")
+    tkEqual(fmtBitrate(640000), "640 kbps")
+    tkEqual(fmtMeta({ year: 2016, duration_ms: 6960000, content_rating: "PG-13", rating: 7.9 }), "2016 · 1 sa 56 dk · PG-13 · ★ 7,9")
+    tkEqual(syncLabel(300), "+0,3 s")
+    i18nUse("en")
+end sub
+
+' Korean: a decimal point, groups from four digits, 24 hours, the year
+' before the month and the day, a counter after a number.
+sub test_format_in_korean()
+    now = 1793534400
+    i18nUse("ko")
+    tkFalse(fmtTwelveHour(), "Korean writes 24 hours")
+    tkEqual(fmtTimeOfDay(now + 9 * 3600 + 300, 0), "21:05")
+    tkEqual(fmtDay(now + 3 * 86400, now, 0), "11월 4일")
+    tkEqual(fmtDay(now + 65 * 86400, now, 0), "2027년 1월 5일")
+    tkEqual(fmtDateText("2026-05-13", now, 0), "5월 13일")
+    tkEqual(fmtDateText("2027-08-30", now, 0), "2027년 8월 30일")
+    tkEqual(fmtAgo(now - 30, now, 0), "지금")
+    tkEqual(fmtAgo(now - 12 * 60, now, 0), "12분 전")
+    tkEqual(fmtAgo(now - 3 * 3600, now, 0), "3시간 전")
+    tkEqual(fmtAgo(now - 86400, now, 0), "어제")
+    tkEqual(fmtAgo(now - 3 * 86400, now, 0), "3일 전")
+    tkEqual(fmtUntil(now + 20 * 60, now), "20분 후")
+    tkEqual(fmtUntil(now + 3 * 3600, now), "3시간 후")
+    tkEqual(fmtUntil(now + 23 * 3600 + 2400, now), "내일")
+    tkEqual(fmtDuration(6120000), "1시간 42분")
+    tkEqual(fmtLeft(600000, 3000000), "40분 남음")
+    tkEqual(fmtEpisode(1, 2), "S1 E2")
+    tkEqual(fmtCountOf(3, 175, "movies"), "영화 175편 중 3편")
+    tkEqual(fmtCount(1, "movies"), "영화 1편")
+    tkEqual(fmtCount(1234, "movies"), "영화 1,234편")
+    tkEqual(fmtOneDecimal(7.4), "7.4")
+    tkEqual(fmtBytes(1536), "1.5 KB")
+    tkEqual(fmtBitrate(8200000), "8.2 Mbps")
+    tkEqual(fmtMeta({ year: 2016, duration_ms: 6960000, content_rating: "PG-13", rating: 7.9 }), "2016 · 1시간 56분 · PG-13 · ★ 7.9")
+    tkEqual(syncLabel(300), "+0.3 s")
+    tkEqual(fmtWriteDate(2026, 12, 5, "weekday"), "12월 5일 (토)")
+    tkEqual(fmtWriteDate(2026, 12, 5, "long"), "2026년 12월 5일")
+    tkEqual(fmtWriteDate(2026, 12, 5, "full", "dmy-dots"), "05.12.2026")
     i18nUse("en")
 end sub

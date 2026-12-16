@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_invitations_description">친구와 라이브러리를 공유하세요: 링크마다 사람들이 자신의 계정을 만들 수 있습니다.</string>
+    <string name="admin_invitations_new">새 초대</string>
+    <string name="admin_invitations_empty_title">아직 초대가 없습니다</string>
+    <string name="admin_invitations_empty_description">링크를 만들어 보내세요. 볼 수 있는 라이브러리와, 원하면 연령 제한을 정할 수 있습니다.</string>
+    <string name="admin_invitations_copy_link">링크 복사</string>
+    <string name="admin_invitations_copy_link_of">초대 %1$s의 링크 복사</string>
+    <string name="admin_invitations_copied">복사했습니다</string>
+    <string name="admin_invitations_status_used">사용됨</string>
+    <string name="admin_invitations_status_expired">만료됨</string>
+    <string name="admin_invitations_status_active">활성</string>
+    <plurals name="admin_invitations_days">
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <string name="admin_invitations_never">만료 없음</string>
+    <plurals name="admin_invitations_sign_ups_left">
+        <item quantity="other">가입 %1$d회 남음</item>
+    </plurals>
+    <string name="admin_invitations_expires">%1$s 만료</string>
+    <string name="admin_invitations_expired">%1$s 만료됨</string>
+    <string name="admin_invitations_never_expires">만료 없음</string>
+    <string name="admin_invitations_created">%1$s 생성</string>
+    <string name="admin_invitations_delete">초대 %1$s 삭제</string>
+    <string name="admin_invitations_delete_title">초대를 삭제할까요?</string>
+    <string name="admin_invitations_delete_message">링크가 더 이상 작동하지 않습니다. 이 링크로 이미 만든 계정은 유지됩니다.</string>
+    <string name="admin_invitations_delete_action">삭제</string>
+    <string name="admin_invitations_deleted">초대를 삭제했습니다</string>
+    <string name="admin_invitations_create_link">링크 만들기</string>
+    <string name="admin_invitations_intro">링크가 있는 사람은 누구나 자신의 계정을 만들 수 있습니다. 이 서버의 친구(가족 구성원이 아님)로 참여하며, 여기서 정한 접근 권한을 받습니다.</string>
+    <string name="admin_invitations_expires_label">링크 만료</string>
+    <string name="admin_invitations_uses">가입 횟수</string>
+    <string name="admin_invitations_note">메모</string>
+    <string name="admin_invitations_note_hint">나만 볼 수 있습니다. 예: 링크를 받을 사람.</string>
+    <string name="admin_invitations_pick_library">라이브러리를 하나 이상 선택하거나 모두 공유하세요.</string>
+    <string name="admin_invitations_at_least_one">링크는 가입을 한 번 이상 허용해야 합니다.</string>
+    <string name="admin_invitations_ready_title">초대 준비 완료</string>
+    <string name="admin_invitations_ready_send">초대할 사람에게 이 링크를 보내세요:</string>
+    <string name="admin_invitations_ready_link">초대 링크</string>
+    <string name="admin_invitations_ready_expires">%1$s 만료됩니다.</string>
+    <string name="admin_invitations_share">공유</string>
+    <string name="admin_invitations_done">완료</string>
+</resources>

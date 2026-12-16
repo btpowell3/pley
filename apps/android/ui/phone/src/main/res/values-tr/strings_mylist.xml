@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="item_my_list">Listem</string>
+    <string name="item_in_my_list">Listemde</string>
+    <string name="item_not_in_my_list">Listemde değil</string>
+    <string name="item_action_add_to_my_list">Listeme ekle</string>
+    <string name="item_action_remove_from_my_list">Listemden kaldır</string>
+    <string name="item_action_remove_from_continue_watching">İzlemeye devam et listesinden kaldır</string>
+</resources>

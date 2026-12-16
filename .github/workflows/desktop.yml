@@ -114,6 +114,8 @@ jobs:
           command: check licenses
 
   # ---- Release (called by release.yml) ---------------------------------------
+  # Built beside the checks above: Release publishes nothing until every job
+  # has passed.
 
   # The installers, unsigned: MSI and setup.exe for Windows, a disk image for
   # macOS (Apple silicon), .deb, .rpm and AppImage for Linux. The macOS app is
@@ -123,7 +125,6 @@ jobs:
   installers:
     name: Installers (${{ matrix.os }})
     if: inputs.release
-    needs: desktop
     strategy:
       fail-fast: false
       matrix:

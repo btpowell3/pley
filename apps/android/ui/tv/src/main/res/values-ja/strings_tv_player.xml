@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_player_play">再生</string>
+    <string name="tv_player_pause">一時停止</string>
+    <string name="tv_player_previous">前へ</string>
+    <string name="tv_player_next">次へ</string>
+    <string name="tv_player_subtitles">字幕</string>
+    <string name="tv_player_audio">音声</string>
+    <string name="tv_player_quality">画質</string>
+    <string name="tv_player_chapters">チャプター</string>
+    <string name="tv_player_info">情報</string>
+
+    <string name="tv_player_intro">オープニング</string>
+    <string name="tv_player_credits">クレジット</string>
+    <string name="tv_player_seek_back">−%1$d秒</string>
+    <string name="tv_player_seek_forward">+%1$d秒</string>
+    <string name="tv_player_position">%2$s中%1$s</string>
+    <string name="tv_player_chapter">チャプター%1$d</string>
+    <string name="tv_player_chapter_named">チャプター%1$d · %2$s</string>
+    <string name="tv_player_chapter_word">チャプター</string>
+    <string name="tv_player_chapter_card">%1$s、%2$sから</string>
+    <plurals name="tv_player_spoken_hours">
+        <item quantity="other">%1$d時間</item>
+    </plurals>
+    <plurals name="tv_player_spoken_minutes">
+        <item quantity="other">%1$d分</item>
+    </plurals>
+    <plurals name="tv_player_spoken_seconds">
+        <item quantity="other">%1$d秒</item>
+    </plurals>
+
+    <string name="tv_player_play_now">今すぐ再生</string>
+    <string name="tv_player_play_now_in">今すぐ再生（%1$d）</string>
+    <string name="tv_player_cancel">キャンセル</string>
+    <string name="tv_player_next_in">%1$d秒後に次へ</string>
+
+    <string name="tv_player_subtitles_off_toast">字幕オフ</string>
+    <string name="tv_player_subtitles_toast">字幕：%1$s</string>
+    <string name="tv_player_play_original">オリジナルで再生</string>
+    <string name="tv_player_play_original_hint">オリジナルをもう一度試す</string>
+    <string name="tv_player_info_title">再生の詳細</string>
+    <string name="tv_player_info_how">再生方法</string>
+    <string name="tv_player_info_device">このテレビ</string>
+    <string name="tv_player_info_video_decoder">映像デコーダー</string>
+    <string name="tv_player_info_audio_decoder">音声デコーダー</string>
+    <string name="tv_player_info_picture">映像</string>
+    <string name="tv_player_info_bit_depth">%1$dビット</string>
+    <string name="tv_player_info_display">ディスプレイ</string>
+    <string name="tv_player_info_display_switched">動画に合わせて切り替え</string>
+    <string name="tv_player_info_display_kept">変更なし</string>
+    <string name="tv_player_info_dropped">ドロップフレーム</string>
+    <string name="tv_player_info_dropped_value">%1$d / %2$d</string>
+    <string name="tv_player_info_buffer">先読み済み</string>
+    <string name="tv_player_info_buffer_value">%1$d秒</string>
+    <string name="tv_player_info_rebuffers">停止回数</string>
+    <string name="tv_player_info_first_frame">最初のフレーム</string>
+    <string name="tv_player_info_first_frame_value">%1$d ms</string>
+    <string name="tv_player_info_hardware">ハードウェア</string>
+    <string name="tv_player_info_software">ソフトウェア</string>
+    <string name="tv_player_info_waiting">サーバーに問い合わせ中…</string>
+
+    <string name="tv_player_transcode_toast">%1$s「オリジナルを再生」は「画質」にあります。</string>
+    <string name="tv_player_slow_server_toast">%1$s「画質」で選択してください。</string>
+    <string name="tv_player_buffering">読み込み中</string>
+    <string name="tv_player_reconnecting">再接続中…</string>
+    <string name="tv_player_error_title">この作品を再生できません</string>
+    <string name="tv_player_offline_title">サーバーに接続できません</string>
+    <string name="tv_player_try_again">再試行</string>
+    <string name="tv_player_back">戻る</string>
+</resources>

@@ -391,6 +391,52 @@ describe("a seek AVPlay refused in a file played as it is", () => {
     expect(chooseEngine(source({}, { range: "hdr10", bitDepth: 10 }), "auto").engine).toBe("avplay");
   });
 
+  it("keeps a 1080p SDR file on <video> after a 4K or HDR file of the same codecs failed there", () => {
+    for (const video of [
+      { width: 3840, height: 1600, range: "dolby_vision", dvProfile: 7, bitDepth: 10 },
+      { width: 3840, height: 2160, range: "hdr10", dvProfile: null, bitDepth: 10 },
+      { width: 3840, height: 2160, range: "sdr", dvProfile: null, bitDepth: 8 },
+    ] as const) {
+      const { engine, video: element } = setup();
+      engine.prepare(source({}, video), true);
+      engine.switchForSeek(1_200_000);
+      element().listener!.error(unsupported);
+      // The same file isn't tried on <video> at its next refused seek; the
+      // next episode, in 1080p SDR, starts on <video> as before.
+      engine.prepare(source({}, video), true);
+      expect(engine.switchForSeek(1_200_000)).toBe(false);
+      engine.prepare(source(), true);
+      expect(engine.activePlayer()).toBe("video");
+    }
+  });
+
+  it("says why <video> didn't take the file, for the server's log, and nothing once it does", () => {
+    const names = (prepare: (engine: ReturnType<typeof setup>["engine"]) => void, preference?: () => "avplay" | "auto") => {
+      const { engine } = setup(preference);
+      prepare(engine);
+      expect(engine.switchForSeek(1_200_000)).toBe(false);
+      return engine.switchRefusal();
+    };
+    expect(names((e) => e.prepare(source({ audioDefault: false }, { width: 3840, height: 2160 }), true))).toBe("NO_VIDEO_TRACK");
+    expect(names((e) => e.prepare(source({}, { width: 7680, height: 4320 }), true))).toBe("NO_VIDEO_SIZE");
+    expect(names((e) => e.prepare(source({}, { range: "dolby_vision", dvProfile: 5, bitDepth: 10 }), true))).toBe("NO_VIDEO_HDR");
+    expect(names((e) => e.prepare(source({ audioCodec: "truehd" }, { width: 3840, height: 2160 }), true))).toBe("NO_VIDEO_AUDIO");
+    expect(names((e) => e.prepare(uhd(), true), () => "avplay")).toBe("NO_VIDEO_SETTING");
+    // <video> couldn't open that kind of file at an earlier seek.
+    const { engine, video } = setup();
+    engine.prepare(uhd(), true);
+    expect(engine.switchForSeek(1_200_000)).toBe(true);
+    expect(engine.switchRefusal()).toBeNull();
+    video().listener!.error(unsupported);
+    engine.prepare(uhd(), true);
+    expect(engine.switchForSeek(1_200_000)).toBe(false);
+    expect(engine.switchRefusal()).toBe("NO_VIDEO_FAILED");
+    // Every name fits after AVPlay's longest in the 64 characters the server keeps.
+    for (const name of ["NO_VIDEO_SETTING", "NO_VIDEO_FAILED", "NO_VIDEO_FORMAT"]) {
+      expect(`SEEK_ERROR_PLAYER_ERROR_INVALID_OPERATION_THEN_${name}`.length).toBeLessThanOrEqual(64);
+    }
+  });
+
   it("doesn't when <video> plays already, or failed on that kind of file", () => {
     const a = setup();
     a.engine.prepare(source(), true);

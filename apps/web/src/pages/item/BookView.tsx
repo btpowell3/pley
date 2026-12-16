@@ -4,7 +4,7 @@ import { useChildren, useItem, useOnDeck, type ChildItem } from "@/api/hooks";
 import type { Chapter, ItemDetail } from "@/api/types";
 import { useAudioPlayer, useAudioTime } from "@/audio/AudioPlayer";
 import { Button, ProgressBar, SectionTitle, Skeleton } from "@/components/ui";
-import { currentLocale } from "@/i18n";
+import { currentLocale, writtenInCjk } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatClock, formatDuration } from "@/lib/format";
 import { usePlayItem } from "@/lib/usePlayItem";
@@ -12,9 +12,14 @@ import { chapterTitle } from "@/player/ChaptersMenu";
 import { MoreActions } from "./ItemActions";
 import { Genres, ItemArt, Labels, MetaLine, SectionError, Summary, WatchedButton } from "./shared";
 
-/** A list of names as people say it: "A", "A and B", "A, B and C". */
+/**
+ * A list of names as people say it: "A", "A and B", "A, B and C". Chinese
+ * and Japanese, whose "and" (和, と) is in their own writing, list names
+ * with "、" and no spaces: "A、B、C".
+ */
 export function joinNames(names: string[], and: string): string {
   if (names.length <= 1) return names[0] ?? "";
+  if (writtenInCjk(and)) return names.join("、");
   return `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`;
 }
 

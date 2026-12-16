@@ -17,6 +17,100 @@ describes how they are made.
   Brightness, which dims the text to 85, 70 or 55 % for HDR screens and
   dark rooms. Account → Appearance has the same choices.
 
+### Fixed
+
+- When a browser can't play Pley's streams, the player says why and what to
+  do, such as the Firefox setting to turn on. Live TV and music say the same.
+
+## [0.1.27] - 2026-12-13
+
+### Added
+
+- The Mac app for Apple silicon comes with its own FFmpeg, so you don't
+  need Homebrew's. It transcodes on the Mac's GPU.
+- NVIDIA GPUs keep more of the work on the GPU when burning in subtitles
+  or converting HDR to SDR.
+
+### Changed
+
+- HDR converted to SDR on a Mac looks sharper, with truer colors and more
+  detail in highlights.
+- FFmpeg is updated to 9.1 in the Docker image, the Windows installer and
+  the Mac app. Converting audio to AAC is five times faster, and DTS to
+  AC-3 a third faster.
+- Intel GPUs on Windows convert HDR10 to SDR two to three times faster.
+- Intel GPUs make better-looking H.264 at the same bitrate.
+
+### Fixed
+
+- Dim HDR video no longer shows black specks or a black picture when
+  converted to SDR.
+
+## [0.1.26] - 2026-12-12
+
+### Added
+
+- Japanese (`ja`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page, named 日本語 in the language
+  lists. Pick it on your Account page or in Settings → General, or let Pley
+  follow your device's language. Dates are written the Japanese way
+  (2026年12月10日, 午後3:05), and PleyServer on a Mac asks in Japanese to
+  reach the local network.
+- Korean (`ko`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language. On a Mac
+  in Korean, the Mac app asks in Korean to reach the local network.
+
+### Changed
+
+- Rockchip boards decode Dolby Vision, phone video shown turned, and HDR
+  stored in 8 bits on the chip, and tone map Dolby Vision on the Mali GPU.
+
+### Removed
+
+- The downloads for Windows on Arm and for Intel Macs. Windows on Arm runs
+  the x86_64 installer and archive; an Intel Mac can run Pley in Docker.
+
+### Fixed
+
+- A message in Chinese that the web app ends with a full stop ends in "。", as
+  on the TV apps.
+- Two sentences in Chinese about a request, such as why it can't be made and
+  what to do, follow one another with no space after "。".
+- HDR video whose file doesn't say its bit depth is 10-bit to the apps and
+  to players, as it is to the server.
+- In Chinese, an audiobook's writers and readers, and when you may ask for more
+  movies and seasons, are listed with "、" ("A、B、C"), not "A, B 和 C".
+- Edit details takes genres separated by "、" or "，" as well as by commas.
+- In Chinese, why a request was declined and when you can ask again, and the
+  hint under an age limit set by birthday, follow one another with no space
+  after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even in a
+  browser that has no Chinese names for months, rather than in English.
+
+## [0.1.25] - 2026-12-10
+
+### Added
+
+- Turkish (`tr`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
+
+### Changed
+
+- The Windows archive comes with FFmpeg, the same as the installer's, in its
+  `ffmpeg` folder.
+
+### Fixed
+
+- More HDR video is decoded on the GPU, and is transcoded for players that
+  play no 10-bit video.
+- On a Rockchip board, a software encoder taking over from the chip's starts
+  at once, without a "GPU decoding failed" warning.
+- In the web app, Live TV's group search, and the one in Live TV's settings,
+  find a name with a dotted İ ("türkiye" finds "TÜRKİYE"), and in Turkish a
+  subtitle titled "İNGİLİZCE SDH" is listed as "İngilizce – SDH".
+
 ## [0.1.24] - 2026-12-09
 
 ### Added
@@ -1526,7 +1620,10 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-13...HEAD
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04

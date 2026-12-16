@@ -46,6 +46,8 @@ sub test_home_info_from_details_has_the_rating_and_badges()
     tkTrue(info.watched)
     detail.user_state = { position_ms: 4650000, watched: true }
     tkEqual(homeInfo(detail, "http://s", true).timeLeft, "1 h 18 min left", "a rewatch stopped part way is in progress")
+    track = { id: 6, kind: "track", title: "A track", duration_ms: 240000, user_state: { position_ms: 120000, watched: true } }
+    tkEqual(homeInfo(track, "http://s", true).timeLeft, "", "a track heard to its end starts again")
     tkEqual(info.backdrop, "http://s/api/items/5/images/backdrop?v=1&w=960")
 end sub
 

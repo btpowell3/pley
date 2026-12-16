@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using Pley.Tv.Core;
 using Pley.Tv.Core.Api;
 using Pley.Tv.Core.Live;
 using Pley.Tv.Core.Ui;
@@ -42,7 +43,7 @@ static class LiveViews
     /// <summary>A small boxed word in capitals: Live in danger red, New in the accent.</summary>
     public static View Badge(string text, bool live)
     {
-        var label = Text.Label(text.ToUpperInvariant(), PleyType.Badge, live ? PleyColors.DangerFg : PleyColors.AccentBright);
+        var label = Text.Label(Strings.Capitals(text), PleyType.Badge, live ? PleyColors.DangerFg : PleyColors.AccentBright);
         var width = label.NaturalSize.Width + Ui.Dp(10);
         var box = new View
         {

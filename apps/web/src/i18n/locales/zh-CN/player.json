@@ -41,7 +41,6 @@
     "reachHint": "检查服务器是否已开启，且本设备是否与其在同一网络中。",
     "errorTitle": "播放错误",
     "errors": {
-      "noHls": "此浏览器无法播放 HLS 流。",
       "failed": "播放失败（{{details}}）。",
       "cantPlay": "此视频无法在你的浏览器中播放。",
       "sameSpot": "此视频无法在此浏览器中播放：每次都在同一位置停止。",
@@ -185,12 +184,16 @@
     "stoppedElsewhere": "播放已被另一台设备停止。",
     "stoppedByAdmin": "播放已被服务器管理员停止。",
     "failed": "播放失败",
-    "noHls": "此浏览器无法播放 HLS 流",
     "noSound": "没有声音输出：检查扬声器或耳机"
   },
   "book": {
     "speed": "速度：{{rate}}",
     "back_other": "后退 {{count}} 秒",
     "forward_other": "前进 {{count}} 秒"
+  },
+  "noStreams": {
+    "gstreamer": "缺少 GStreamer。请安装发行版提供的 GStreamer 插件。",
+    "mse": "Media Source Extensions 已关闭。在 Firefox 中，请在 about:config 里开启 media.mediasource.enabled。",
+    "formats": "此浏览器无法播放 Pley 的媒体流。在 Firefox 中，请在 about:config 里开启 media.mediasource.mp4.enabled。"
   }
 }

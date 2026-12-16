@@ -6,7 +6,7 @@ ffmpeg sends a subtitle picture to the filter graph when the graph asks
 for one, not again with every video frame: burning picture subtitles in
 doesn't scale and upload the same picture frame after frame.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -15,7 +15,7 @@ it changes.
 diff --git a/fftools/ffmpeg_filter.c b/fftools/ffmpeg_filter.c
 --- a/fftools/ffmpeg_filter.c
 +++ b/fftools/ffmpeg_filter.c
-@@ -2934,7 +2934,8 @@ static void sub2video_heartbeat(InputFil
+@@ -3108,7 +3108,8 @@ static void sub2video_heartbeat(InputFilter *ifilter, int64_t pts, AVRational tb
             or if we need to initialize the system, update the
             overlaid subpicture and its start/end times */
          sub2video_update(ifp, pts2 + 1, NULL);
@@ -42,4 +42,4 @@ diff --git a/tests/ref/fate/filter-overlay-dvdsub-2397 b/tests/ref/fate/filter-o
 +0,        118,        118,        1,   518400, 0x41890ed6
  1,       3952,       3952,       10,     2013, 0x0e5db67e
  1,       3962,       3962,       10,     2013, 0xfc9baf97
- 0,        119,        119,        1,   518400, 0x588534fc
+ 0,        119,        119,        1,   518400, 0x703035e3

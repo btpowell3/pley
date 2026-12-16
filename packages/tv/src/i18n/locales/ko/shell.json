@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "검색",
+    "home": "홈",
+    "discover": "둘러보기",
+    "live": "실시간 TV",
+    "libraries": "라이브러리",
+    "playlists": "재생목록",
+    "collections": "컬렉션",
+    "nowPlaying": "지금 재생 중",
+    "settings": "설정",
+    "profiles": "프로필",
+    "switchProfile": "프로필 전환"
+  },
+  "offline": "Pley가 오프라인입니다",
+  "exit": {
+    "title": "Pley를 종료할까요?",
+    "exit": "종료"
+  }
+}

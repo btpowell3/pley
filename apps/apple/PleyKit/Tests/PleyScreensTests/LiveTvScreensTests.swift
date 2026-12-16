@@ -50,6 +50,14 @@ private func group(_ name: String, _ count: Int = 1) -> LiveGroup {
         #expect(one.regions.isEmpty && one.others.count == 3)
     }
 
+    @Test func aSearchFindsTurkishsDottedAndDotlessIWithAPlainIOrI() {
+        let turkish = [group("TR| İSTANBUL", 3), group("TR| Işıklar", 2)]
+        #expect(LiveTvRules.foundGroups(turkish, query: "istanbul").map(\.label) == ["İSTANBUL"])
+        #expect(LiveTvRules.foundGroups(turkish, query: "IŞIK").map(\.label) == ["Işıklar"])
+        #expect(LiveTvRules.foundGroups([group("TÜRKİYE")], query: "türkiye").count == 1)
+        #expect(LiveTvRules.foundGroups(turkish, query: " ").isEmpty)
+    }
+
     @Test func regionsAreSplitAsProvidersWriteThem() {
         #expect(LiveTvRules.splitRegion("UK| Sport")! == ("UK", "Sport"))
         #expect(LiveTvRules.splitRegion("[FR] Info")! == ("FR", "Info"))

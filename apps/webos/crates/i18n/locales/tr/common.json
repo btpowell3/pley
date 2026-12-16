@@ -1,0 +1,28 @@
+{
+  "actions": {
+    "cancel": "İptal",
+    "close": "Kapat",
+    "open": "Aç",
+    "retry": "Tekrar dene"
+  },
+  "badges": {
+    "live": "CANLI",
+    "onNow": "ŞİMDİ YAYINDA",
+    "new": "YENİ"
+  },
+  "keyboard": {
+    "field": "metin alanı",
+    "shift": "Shift",
+    "space": "Boşluk",
+    "delete": "Sil",
+    "clear": "Temizle",
+    "done": "Bitti"
+  },
+  "pad": {
+    "delete": "Sil",
+    "ok": "Tamam"
+  },
+  "stepper": {
+    "okResets": "OK sıfırlar"
+  }
+}

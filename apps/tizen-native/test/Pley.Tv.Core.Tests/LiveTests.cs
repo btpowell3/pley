@@ -115,6 +115,14 @@ public class LiveRulesTests
     }
 
     [Fact]
+    public void A_search_takes_Turkish_dotted_and_dotless_i_as_one_letter()
+    {
+        var groups = new[] { Group("TR| İSTANBUL", "TR", "İSTANBUL", 3), Group("TR| Işıklar", "TR", "Işıklar", 2) };
+        Assert.Equal(new[] { "TR| İSTANBUL" }, LiveRules.FoundGroups(groups, "istanbul").Select(g => g.Name));
+        Assert.Equal(new[] { "TR| Işıklar" }, LiveRules.FoundGroups(groups, "IŞIK").Select(g => g.Name));
+    }
+
+    [Fact]
     public void What_is_on_and_next_follow_the_clock()
     {
         var now = FakeLive.Program(1, 100, 200, "Now");

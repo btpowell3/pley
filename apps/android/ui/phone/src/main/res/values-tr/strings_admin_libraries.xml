@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_libraries_title">Kütüphaneler</string>
+    <string name="admin_libraries_description">Pley’in filmler, diziler ve müzik için izlediği klasörler.</string>
+    <string name="admin_libraries_shared_order">Kendi sıralamasını yapmayan herkes onları bu sırayla görür.</string>
+    <plurals name="admin_libraries_items_movies">
+        <item quantity="one">%1$,d film</item>
+        <item quantity="other">%1$,d film</item>
+    </plurals>
+    <plurals name="admin_libraries_items_shows">
+        <item quantity="one">%1$,d dizi</item>
+        <item quantity="other">%1$,d dizi</item>
+    </plurals>
+    <plurals name="admin_libraries_items_music">
+        <item quantity="one">%1$,d sanatçı</item>
+        <item quantity="other">%1$,d sanatçı</item>
+    </plurals>
+    <string name="admin_libraries_scanned">tarandı: %1$s</string>
+    <string name="admin_libraries_never_scanned">hiç taranmadı</string>
+    <string name="admin_libraries_scanning">Taranıyor</string>
+    <string name="admin_libraries_move_up">Yukarı taşı: %1$s</string>
+    <string name="admin_libraries_move_down">Aşağı taşı: %1$s</string>
+    <string name="admin_libraries_scan">Tara</string>
+    <string name="admin_libraries_scan_library">Tara: %1$s</string>
+    <string name="admin_libraries_force_rescan">Tam yeniden taramayı zorla</string>
+    <string name="admin_libraries_rescan_started">Tam yeniden tarama başladı: “%1$s”</string>
+    <string name="admin_libraries_scan_started">Taranıyor: “%1$s”</string>
+    <string name="admin_libraries_scanning_all">Tüm kütüphaneler taranıyor</string>
+    <string name="admin_libraries_scan_all">Tümünü tara</string>
+    <string name="admin_libraries_add">Kütüphane ekle</string>
+    <string name="admin_libraries_couldnt_load">Kütüphaneler yüklenemedi</string>
+    <string name="admin_libraries_empty_title">İlk kütüphanenizi ekleyin</string>
+    <string name="admin_libraries_empty_description">Bir tür ve medyanızı içeren klasörleri seçin. Pley bunları tarar ve güncel tutar.</string>
+    <string name="admin_libraries_delete_title">Kütüphane silinsin mi?</string>
+    <string name="admin_libraries_delete_message">Pley’den kaldırılacak: %1$s ve izleme geçmişi. Medya dosyalarınıza dokunulmaz.</string>
+    <string name="admin_libraries_deleted">Silindi: “%1$s”</string>
+    <string name="admin_libraries_kind_movies">Filmler</string>
+    <string name="admin_libraries_kind_shows">Diziler</string>
+    <string name="admin_libraries_kind_music">Müzik</string>
+    <string name="admin_libraries_layout_movies">Film Adı (Yıl)/Film Adı (Yıl).mkv</string>
+    <string name="admin_libraries_layout_shows">Dizi Adı/Season 01/Dizi Adı - S01E01.mkv</string>
+    <string name="admin_libraries_layout_music">Sanatçı/Albüm/01 - Parça.flac</string>
+    <string name="admin_libraries_default_movies">Filmler</string>
+    <string name="admin_libraries_default_shows">Diziler</string>
+    <string name="admin_libraries_default_music">Müzik</string>
+    <string name="admin_libraries_add_title">Kütüphane ekle</string>
+    <string name="admin_libraries_edit_title">Düzenle: %1$s</string>
+    <string name="admin_libraries_save_changes">Değişiklikleri kaydet</string>
+    <string name="admin_libraries_at_least_one_folder">En az bir klasör ekleyin.</string>
+    <string name="admin_libraries_updated">Kütüphane güncellendi</string>
+    <string name="admin_libraries_added">“%1$s” eklendi — şimdi taranıyor</string>
+    <string name="admin_libraries_type">Tür</string>
+    <string name="admin_libraries_name">Ad</string>
+    <string name="admin_libraries_folders">Klasörler</string>
+    <string name="admin_libraries_browse">Göz at…</string>
+    <string name="admin_libraries_remove_path">Kaldır: %1$s</string>
+    <string name="admin_libraries_type_path">…veya bir klasör yolu yazın</string>
+    <string name="admin_libraries_folder_path">Klasör yolu</string>
+    <string name="admin_libraries_layout">Önerilen düzen: %1$s</string>
+    <string name="admin_libraries_tmdb_collections">TMDB’den koleksiyon oluştur</string>
+    <string name="admin_libraries_tmdb_collections_hint">Filmleri TMDB’ye göre koleksiyonlarda toplar. Koleksiyonları Kometa gibi harici bir araçla yönetiyorsanız bunu kapatın.</string>
+    <string name="admin_libraries_tmdb_collections_off_title">TMDB koleksiyonları kaldırılsın mı?</string>
+    <string name="admin_libraries_tmdb_collections_off_message">Şu kütüphanedeki TMDB koleksiyonları, yaptığınız değişiklikler dahil kaldırılacak: %1$s</string>
+    <string name="admin_libraries_tmdb_collections_off_confirm">Kaldır</string>
+    <string name="admin_libraries_phase_queued">Sırada</string>
+    <string name="admin_libraries_phase_walking">Dosyalar bulunuyor</string>
+    <string name="admin_libraries_phase_probing">Medya analiz ediliyor</string>
+    <string name="admin_libraries_phase_metadata">Meta veriler alınıyor</string>
+    <string name="admin_libraries_phase_done">Tamamlandı</string>
+    <string name="admin_libraries_delete">Sil</string>
+    <string name="admin_libraries_add_path">Ekle</string>
+    <string name="admin_libraries_progress">%1$,d / %2$,d</string>
+    <string name="admin_libraries_delete_library">Kütüphaneyi sil</string>
+</resources>

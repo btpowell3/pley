@@ -14,6 +14,29 @@ describes how they are made.
   subtitles at their size, and a Brightness choice that dims their text.
   Account → Appearance has the same choices.
 
+### Fixed
+
+- Video plays on Linux: the .deb and .rpm packages install GStreamer's
+  plugins.
+
+## [0.1.16] - 2026-12-12
+
+### Added
+
+- Japanese, for the server picker, downloads and notifications.
+- Korean, for the server picker, downloads and notifications.
+
+### Fixed
+
+- A notification in Chinese that gives the server's reason ends in "。", not
+  ".".
+
+## [0.1.15] - 2026-12-10
+
+### Added
+
+- Turkish, for the server picker, downloads and notifications.
+
 ## [0.1.14] - 2026-12-06
 
 ### Added
@@ -190,7 +213,9 @@ On a Mac:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-12...HEAD
+[0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.12]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01

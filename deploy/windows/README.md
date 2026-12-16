@@ -8,8 +8,8 @@ installing it, use the release's `.zip` instead
 
 ## Install
 
-1. Download `pley-server-<version>-windows-x86_64-setup.exe` (or `-arm64-`)
-   from the [releases page](https://github.com/pley-media-server/pley/releases).
+1. Download `pley-server-<version>-windows-x86_64-setup.exe` from the
+   [releases page](https://github.com/pley-media-server/pley/releases).
 2. Run it. Setup isn't signed, so SmartScreen warns: choose
    **More info → Run anyway**.
 3. Keep the defaults, or change them ([Setup's choices](#setups-choices)).
@@ -66,9 +66,8 @@ Good to know:
 - FFmpeg comes with the installer, in `ffmpeg\` next to Pley. Releases carry
   pley-ffmpeg's Windows build: FFmpeg 9 with NVENC, Quick Sync, AMF and
   Vulkan tone mapping, and the patches for Intel GPUs the Docker image's
-  has ([../ffmpeg/README.md](../ffmpeg/README.md)). The ARM64 installer
-  carries the same x64 build, which Windows emulates, so on Windows on Arm
-  Pley transcodes on the CPU.
+  has ([../ffmpeg/README.md](../ffmpeg/README.md)). On Windows on Arm,
+  Windows emulates Pley and its FFmpeg, and Pley transcodes on the CPU.
 - The service starts with Windows (delayed), restarts when it stops on its
   own, and has 50 seconds to stop at shutdown.
 
@@ -201,9 +200,12 @@ Or, from a release folder you already built:
 `scripts\build-installer.ps1 -Release dist\pley-server-<version>-windows-x86_64`.
 
 - **`-Ffmpeg <bin folder>`** picks the FFmpeg build to carry (default: the
-  one on `PATH`, following WinGet's link). Setup takes its DLLs and, from
+  release folder's own `ffmpeg\bin`, else the one on `PATH`, following
+  WinGet's link). Setup takes its DLLs and, from
   beside `bin`, its `LICENSE*`, `README.txt` and `source\` (a patched build's
-  patch and script, which the GPL requires). Releases use pley-ffmpeg's
+  patch and script, which the GPL requires). `scripts\build.ps1 -Ffmpeg`
+  puts the same in the release folder's `ffmpeg\`, and so in its `.zip`;
+  releases build the installer from that folder. Releases use pley-ffmpeg's
   Windows build, which comes as such a folder: the FFmpeg workflow
   publishes it from `deploy/ffmpeg/Dockerfile.windows`, and the release
   takes the one for the recipe it is made from

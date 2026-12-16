@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="caps_device">デバイス：%1$s（%2$s）、Android API %3$d、%4$s、ティア %5$s</string>
+    <string name="caps_form_phone">スマートフォン</string>
+    <string name="caps_form_tablet">タブレット</string>
+    <string name="caps_form_tv">テレビ</string>
+    <string name="caps_policy_tv">ビデオデコーダー：ハードウェアのみ</string>
+    <string name="caps_policy_phone">ビデオデコーダー：ハードウェア、または1080p・30fps・8ビットSDRまでのソフトウェア</string>
+    <string name="caps_policy_any">ビデオデコーダー：サイズを問わずハードウェアとソフトウェア（デバッグ設定）</string>
+    <string name="caps_video">%1$s：%2$s、%3$s、最大%4$s、%5$dビット、レベル%6$s</string>
+    <string name="caps_video_unlimited">%1$s：個別の調整で追加、上限は不明</string>
+    <string name="caps_hardware">ハードウェア</string>
+    <string name="caps_software">ソフトウェア</string>
+    <string name="caps_size_rate">%1$d×%2$d、%3$s fps</string>
+    <string name="caps_decoder">%2$s用デコーダー %1$s（%3$s）</string>
+    <string name="caps_no_video">プレーヤーが使えるビデオデコーダーがありません</string>
+    <string name="caps_screen_hdr">画面のHDR：%1$s</string>
+    <string name="caps_hdr_played">そのまま再生するHDR：%1$s</string>
+    <string name="caps_dolby_vision">Dolby Visionのプロファイル：%1$s</string>
+    <string name="caps_dolby_vision_no_screen">Dolby Visionのプロファイル：%1$s、未使用：画面がDolby Visionを表示できません</string>
+    <string name="caps_profile_level">%1$d（レベル%2$s）</string>
+    <string name="caps_screen">画面：%1$d×%2$d、%3$s Hz、切り替え可能なリフレッシュレート：%4$s</string>
+    <string name="caps_modes">画面モード：%1$s</string>
+    <string name="caps_match_content">コンテンツのフレームレートに合わせる：%1$s</string>
+    <string name="caps_match_never">しない</string>
+    <string name="caps_match_seamless">シームレスな場合のみ</string>
+    <string name="caps_match_always">常に</string>
+    <string name="caps_match_unknown">不明（Android 11以前）</string>
+    <string name="caps_no_screen">画面：不明</string>
+    <string name="caps_audio_decode">音声デコーダー：%1$s</string>
+    <string name="caps_passthrough">パススルー：%1$s、チャンネル数：%2$d、出力：%3$s</string>
+    <string name="caps_quirks">個別の調整：%1$s</string>
+    <string name="caps_player_flags">プレーヤー：非同期キューイング %1$s、トンネリング %2$s、Dolby Vision+HDR10+ %3$s</string>
+    <string name="caps_on">オン</string>
+    <string name="caps_off">オフ</string>
+    <string name="caps_hybrids_broken">HDR10+を除去</string>
+    <string name="caps_hybrids_fine">そのまま</string>
+    <string name="caps_none">なし</string>
+    <string name="caps_unknown">不明</string>
+</resources>

@@ -1,0 +1,235 @@
+{
+  "language": {
+    "label": "言語",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
+    },
+    "automatic": "自動（{{language}}）"
+  },
+  "dateFormat": {
+    "label": "日付の形式",
+    "automatic": "自動（{{example}}）"
+  },
+  "timeFormat": {
+    "label": "時刻の形式",
+    "automatic": "自動（{{example}}）",
+    "hours24": "24時間制（{{example}}）",
+    "hours12": "12時間制（{{example}}）"
+  },
+  "title": "設定",
+  "categories": {
+    "profile": "プロフィール",
+    "playback": "再生",
+    "audio": "音声",
+    "display": "字幕と表示",
+    "appearance": "外観",
+    "server": "サーバー",
+    "diagnostics": "診断",
+    "about": "このアプリについて",
+    "signout": "サインアウト"
+  },
+  "profile": {
+    "managed": "管理対象プロフィール",
+    "switch": "プロフィールを切り替え",
+    "audioLanguage": "音声の言語",
+    "fileDefault": "ファイルの既定",
+    "subtitles": "字幕",
+    "subtitleLanguage": "字幕の言語",
+    "sameAsAudio": "音声の言語と同じ",
+    "changeOnWeb": "ウェブで変更",
+    "readOnly": "このサーバーではアプリから変更できません。ウェブで変更してください",
+    "history": "視聴履歴",
+    "sortLibraries": "ライブラリを並べ替え",
+    "sortNeedsNewer": "サーバーのPleyを新しくする必要があります",
+    "yourOrder": "あなたの並び順（すべてのデバイス）",
+    "alwaysStartAs": "起動時のプロフィール",
+    "usedLast": "最後に使ったプロフィール",
+    "web": "ウェブでアカウントを管理",
+    "webHint": "名前、画像、パスワード、PIN、2段階サインイン、デバイスとアプリ"
+  },
+  "modes": {
+    "off": {
+      "label": "オフ",
+      "hint": "オンにするまで字幕は表示されません。"
+    },
+    "forced": {
+      "label": "外国語の会話のみ",
+      "hint": "看板や外国語の会話用の強制字幕だけを表示します。"
+    },
+    "foreign": {
+      "label": "音声が別の言語のとき",
+      "hint": "音声が字幕の言語でないときに、すべての字幕を表示します。"
+    },
+    "always": {
+      "label": "常に表示",
+      "hint": "あなたの言語の字幕があれば、常に表示します。"
+    }
+  },
+  "playback": {
+    "quality": "画質",
+    "automatic": "自動",
+    "original": "オリジナル",
+    "automaticHint": "状況に合わせて自動で調整",
+    "originalHint": "最高画質。低速な接続ではバッファリングすることがあります",
+    "autoplay": "次のエピソードを自動再生",
+    "autoplayHint": "10秒のカウントダウン後",
+    "details": "再生の詳細",
+    "detailsHint": "動画の再生方法（ダイレクト、リマックス、トランスコード）を動画の上に表示",
+    "player": "プレーヤー",
+    "playerAuto": "自動",
+    "playerAutoHint": "AVPlay。AVPlayでシークできないファイルではテレビのウェブプレーヤー",
+    "playerAvplay": "AVPlayのみ",
+    "playerAvplayHint": "従来どおり、すべての動画でSamsungのAVPlayを使用"
+  },
+  "audio": {
+    "intro": "Dolby Digital、Dolby Digital Plus、Atmosは常にパススルーされます。レシーバーが対応していれば以下をオンにしてください。オフの場合はPleyが変換します。",
+    "truehd": "Dolby TrueHDをパススルー",
+    "truehdHint": "テレビからTrueHDを受け取れるレシーバーの場合のみ",
+    "dts": "DTSをパススルー",
+    "dtsHint": "テレビからDTSを受け取れるレシーバーの場合のみ"
+  },
+  "display": {
+    "size": "字幕のサイズ",
+    "sizes": {
+      "small": "小",
+      "normal": "中",
+      "large": "大",
+      "largest": "特大"
+    },
+    "background": "字幕の背景",
+    "box": "暗いボックス",
+    "outline": "なし（縁取りあり）",
+    "font": "字幕のフォント",
+    "fonts": {
+      "default": "既定",
+      "serif": "明朝体",
+      "mono": "等幅",
+      "casual": "カジュアル"
+    },
+    "position": "字幕の位置",
+    "positions": {
+      "bottom": "下",
+      "raised": "少し上",
+      "higher": "上",
+      "highest": "最上部"
+    },
+    "brightness": "字幕の明るさ",
+    "motion": "動きを減らす",
+    "motionHint": "ズーム、スライド、フェードなし。その場で切り替わります"
+  },
+  "server": {
+    "none": "サーバーなし",
+    "thisTv": "このテレビが使うサーバー",
+    "switch": "サーバーを切り替え"
+  },
+  "diagnostics": {
+    "title": "診断",
+    "open": "診断を開く",
+    "openHint": "このテレビがデコードして表示できるものとその理由",
+    "app": "アプリ",
+    "model": "モデル",
+    "system": "システム",
+    "firmware": "ファームウェア",
+    "engine": "ウェブエンジン",
+    "tier": "性能クラス",
+    "tiers": {
+      "low": "低",
+      "mid": "中",
+      "high": "高"
+    },
+    "line": "{{label}}：{{value}}",
+    "thisTv": "このテレビ",
+    "plays": "再生できるもの",
+    "checking": "このテレビで再生できるものを確認中…",
+    "failed": "このテレビの確認に失敗しました。",
+    "again": "もう一度確認",
+    "caps": {
+      "tv": "テレビ：{{model}}",
+      "tvFirmware": "テレビ：{{model}}（ファームウェア {{firmware}}）",
+      "tizen": "Tizen {{version}}（{{year}}年モデル）",
+      "panel": "パネル：{{panel}}",
+      "hdr": "HDR：{{list}} · Dolby Visionを表示できるSamsungテレビはありません",
+      "none": "なし",
+      "video": "映像：{{list}}",
+      "audio": "デコードできる音声：{{list}}",
+      "receiver": "レシーバーへ送信：{{list}}",
+      "receiverOutput": "レシーバーへ送信：{{list}}（音声出力 {{output}}）",
+      "nothing": "なし",
+      "streams": "ストリーム：HLS {{list}}"
+    }
+  },
+  "about": {
+    "appName": "Pley for Samsung TV",
+    "version": "バージョン",
+    "licences": "オープンソースライセンス",
+    "credits": "クレジット"
+  },
+  "signOut": {
+    "intro": "このテレビをサーバーからサインアウトします。もう一度サインインするには新しいリンクコードが必要です。",
+    "introServer": "このテレビを{{server}}からサインアウトします。もう一度サインインするには新しいリンクコードが必要です。",
+    "button": "サインアウト",
+    "title": "サインアウトしますか？",
+    "body": "このテレビを{{server}}からサインアウトします。"
+  },
+  "web": {
+    "title": "ウェブでアカウントを管理",
+    "body": "スマートフォンでコードをスキャンするか、同じネットワーク上のスマートフォンやパソコンで次のアドレスにアクセスしてください："
+  },
+  "history": {
+    "title": "視聴履歴",
+    "loadFailed": "視聴履歴を読み込めませんでした",
+    "empty": "まだ履歴がありません",
+    "emptyText": "最後まで観た映画やエピソード、聴いた曲がここに表示されます。",
+    "plays_other": "{{count}}回再生",
+    "loadingMore": "読み込み中…",
+    "remove": "{{title}}を履歴から削除"
+  },
+  "theme": {
+    "title": "テーマ",
+    "hint": "このテレビでのPleyの見た目です。プロフィールごとに保存されます。",
+    "names": {
+      "midnight": "ミッドナイト",
+      "midday": "ミッドデイ",
+      "starlight": "スターライト",
+      "twilight": "トワイライト",
+      "moonlight": "ムーンライト",
+      "nightshade": "ナイトシェード",
+      "greenlight": "グリーンライト",
+      "sunshine": "サンシャイン",
+      "blacklight": "ブラックライト"
+    },
+    "about": {
+      "midnight": "照明を消して、ポップコーンを",
+      "midday": "真夜中、でもブランチ",
+      "starlight": "シャンパン、二日酔いなし",
+      "twilight": "夕焼け、日焼けなし",
+      "moonlight": "タキシードモード",
+      "nightshade": "シダの陰にひそむ",
+      "greenlight": "室内で森林浴",
+      "sunshine": "ジュースパック公認",
+      "blacklight": "色はゼロ、気負いもゼロ"
+    },
+    "accent": {
+      "title": "アクセント",
+      "hint": "ボタン、リンク、その他の目立つ要素に使われます。",
+      "own": "既定",
+      "names": {
+        "sky": "スカイ",
+        "violet": "バイオレット",
+        "miami": "マイアミ",
+        "gold": "ゴールド",
+        "mint": "ミント",
+        "amber": "アンバー"
+      }
+    }
+  }
+}

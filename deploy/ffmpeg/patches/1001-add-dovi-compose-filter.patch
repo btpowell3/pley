@@ -17,10 +17,10 @@ against a Dolby decoder or a real disc. GPL (--enable-gpl), under
 FFmpeg's licence as the files it changes.
 ---
 diff --git a/configure b/configure
-index 4a901f2..f11918f 100755
+index f80b45d0..c1b1b0e4 100755
 --- a/configure
 +++ b/configure
-@@ -4181,6 +4181,7 @@ dilation_opencl_filter_deps="opencl"
+@@ -4167,6 +4167,7 @@ dilation_opencl_filter_deps="opencl"
  dnn_classify_filter_select="dnn"
  dnn_detect_filter_select="dnn"
  dnn_processing_filter_select="dnn"
@@ -29,10 +29,10 @@ index 4a901f2..f11918f 100755
  drawtext_filter_suggest="libfontconfig libfribidi"
  drawvg_filter_deps="cairo"
 diff --git a/doc/filters.texi b/doc/filters.texi
-index 3534c87..af9b4b0 100644
+index f76d69e2..935fefbc 100644
 --- a/doc/filters.texi
 +++ b/doc/filters.texi
-@@ -12308,6 +12308,90 @@ please use tools/python/tf_sess_config.py to get the configs of TensorFlow backe
+@@ -12497,6 +12497,90 @@ Process rgb24 frames with the Libtorch backend using batch inference
  
  @end itemize
  
@@ -124,10 +124,10 @@ index 3534c87..af9b4b0 100644
  
  Draw a colored box on the input image.
 diff --git a/libavfilter/Makefile b/libavfilter/Makefile
-index ce40cf3..50062f1 100644
+index fe3f495a..c6773477 100644
 --- a/libavfilter/Makefile
 +++ b/libavfilter/Makefile
-@@ -295,6 +295,7 @@ OBJS-$(CONFIG_DNN_CLASSIFY_FILTER)           += vf_dnn_classify.o
+@@ -296,6 +296,7 @@ OBJS-$(CONFIG_DNN_CLASSIFY_FILTER)           += vf_dnn_classify.o
  OBJS-$(CONFIG_DNN_DETECT_FILTER)             += vf_dnn_detect.o
  OBJS-$(CONFIG_DNN_PROCESSING_FILTER)         += vf_dnn_processing.o
  OBJS-$(CONFIG_DOUBLEWEAVE_FILTER)            += vf_weave.o
@@ -136,7 +136,7 @@ index ce40cf3..50062f1 100644
  OBJS-$(CONFIG_DRAWGRAPH_FILTER)              += f_drawgraph.o
  OBJS-$(CONFIG_DRAWGRID_FILTER)               += vf_drawbox.o
 diff --git a/libavfilter/allfilters.c b/libavfilter/allfilters.c
-index 402b843..66df38b 100644
+index 72fa59a8..ee249cb7 100644
 --- a/libavfilter/allfilters.c
 +++ b/libavfilter/allfilters.c
 @@ -269,6 +269,7 @@ extern const FFFilter ff_vf_dnn_classify;
@@ -149,7 +149,7 @@ index 402b843..66df38b 100644
  extern const FFFilter ff_vf_drawgrid;
 diff --git a/libavfilter/vf_dovi_compose.c b/libavfilter/vf_dovi_compose.c
 new file mode 100644
-index 0000000..4a01dc0
+index 00000000..4a01dc0c
 --- /dev/null
 +++ b/libavfilter/vf_dovi_compose.c
 @@ -0,0 +1,1050 @@

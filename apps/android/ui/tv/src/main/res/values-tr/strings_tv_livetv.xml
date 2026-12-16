@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_livetv_title">Canlı TV</string>
+    <string name="tv_livetv_guide">Yayın akışı</string>
+    <string name="tv_livetv_channels">Kanallar</string>
+    <string name="tv_livetv_failed">Canlı TV yüklenemedi</string>
+    <string name="tv_livetv_retry">Tekrar dene</string>
+    <string name="tv_livetv_not_allowed_title">Canlı TV bu profile açık değil</string>
+    <string name="tv_livetv_not_allowed_body">Bir yönetici bunu Pley’in web uygulamasında, Ayarlar → Canlı TV altında açabilir.</string>
+    <string name="tv_livetv_none_title">Henüz kanal yok</string>
+    <string name="tv_livetv_none_body">Bir yönetici Pley’in web uygulamasında bir IPTV sağlayıcısı eklediğinde kanallar burada görünür.</string>
+    <string name="tv_livetv_no_match">Bu grupta kanal yok.</string>
+    <string name="tv_livetv_category_all">Tüm kanallar</string>
+    <string name="tv_livetv_category_favorites">Favoriler</string>
+    <string name="tv_livetv_category_recent">Son izlenenler</string>
+    <string name="tv_livetv_groups">Gruplar</string>
+    <string name="tv_livetv_regions">Bölgeler</string>
+    <string name="tv_livetv_more_groups">Diğer gruplar</string>
+    <string name="tv_livetv_no_group_name">Grup yok</string>
+    <string name="tv_livetv_found_groups">Bulunan gruplar</string>
+    <string name="tv_livetv_search">Ara</string>
+    <string name="tv_livetv_no_match_title">Eşleşen kanal yok</string>
+    <string name="tv_livetv_no_match_search">Hiçbir kanalın adında, numarasında veya şu anki programında “%1$s” geçmiyor.</string>
+    <string name="tv_livetv_none_favorites_title">Henüz favori yok</string>
+    <string name="tv_livetv_none_favorites_body">Bir kanalda OK’e basılı tutup favorilerinize ekleyin; burada bulursunuz.</string>
+    <string name="tv_livetv_none_recent_title">Henüz bir şey izlenmedi</string>
+    <string name="tv_livetv_none_recent_body">İzlediğiniz kanallar, en sonuncusu başta olmak üzere burada görünür.</string>
+    <string name="tv_livetv_nothing_now">Yayın akışında şu an bir şey yok</string>
+    <string name="tv_livetv_no_guide">Bu kanalın yayın akışı yok</string>
+    <string name="tv_livetv_no_info">Bu saat için bilgi yok</string>
+    <string name="tv_livetv_next">Sıradaki %1$s · %2$s</string>
+    <plurals name="tv_livetv_minutes_left">
+        <item quantity="one">%1$d dk kaldı</item>
+        <item quantity="other">%1$d dk kaldı</item>
+    </plurals>
+    <plurals name="tv_livetv_hours_left">
+        <item quantity="one">%1$d sa kaldı</item>
+        <item quantity="other">%1$d sa kaldı</item>
+    </plurals>
+    <string name="tv_livetv_hours_minutes_left">%1$d sa %2$d dk kaldı</string>
+    <string name="tv_livetv_today">Bugün</string>
+    <string name="tv_livetv_tomorrow">Yarın</string>
+    <string name="tv_livetv_yesterday">Dün</string>
+    <string name="tv_livetv_badge_live">Canlı</string>
+    <string name="tv_livetv_badge_new">Yeni</string>
+    <string name="tv_livetv_on_now">Şu an yayında</string>
+    <string name="tv_livetv_watch_now">Şimdi izle</string>
+    <string name="tv_livetv_watch_channel">Kanalı izle</string>
+    <string name="tv_livetv_favorite_add">Favorilere ekle</string>
+    <string name="tv_livetv_favorite_remove">Favorilerden kaldır</string>
+    <string name="tv_livetv_no_description">Yayın akışında başka bilgi yok.</string>
+    <string name="tv_livetv_ended">Sona erdi.</string>
+    <string name="tv_livetv_episode">S%1$d B%2$d</string>
+    <string name="tv_livetv_episode_only">B%1$d</string>
+    <string name="tv_livetv_favorite_failed">Favori kaydedilmedi: %1$s</string>
+    <string name="tv_live_player_tuning">Kanal açılıyor…</string>
+    <string name="tv_live_player_channels">Kanallar</string>
+    <string name="tv_live_player_groups">Kanal grupları</string>
+    <string name="tv_live_player_change_group">Grubu değiştir</string>
+    <plurals name="tv_live_player_connections_watching">
+        <item quantity="one">Tek bağlantısını kullanan:</item>
+        <item quantity="other">%1$d bağlantısını kullananlar:</item>
+    </plurals>
+    <string name="tv_live_player_held_by_you">Siz, başka bir cihazda</string>
+    <plurals name="tv_live_player_held_by_people">
+        <item quantity="one">Başka biri</item>
+        <item quantity="other">%1$d kişi</item>
+    </plurals>
+    <string name="tv_live_player_take_over">Bunun yerine burada izle</string>
+    <string name="tv_live_player_none_to_take">Zaten izlenen bir kanala katılabilir ya da biri durdurulduğunda tekrar deneyebilirsiniz.</string>
+    <string name="tv_live_player_search">Kanallarda ara</string>
+    <string name="tv_live_player_live">Canlı</string>
+    <string name="tv_live_player_radio">Yalnızca ses</string>
+    <string name="tv_live_player_no_channel">%1$s numaralı kanal yok</string>
+    <string name="tv_live_player_hint">▲▼ kanal değiştir · kanallar için OK · daha fazlası için OK’e basılı tut</string>
+    <string name="tv_live_player_retry">Tekrar dene</string>
+    <string name="tv_live_player_other_channels">Diğer kanallar</string>
+    <string name="tv_live_player_back_to_guide">Yayın akışına dön</string>
+    <string name="tv_live_player_busy">Tüm bağlantılar kullanımda</string>
+    <string name="tv_live_player_stopped">Canlı TV durdu</string>
+    <string name="tv_live_player_watch_again">Yeniden izle</string>
+    <string name="tv_live_player_missing">Bu kanal artık burada değil</string>
+    <string name="tv_live_player_not_allowed">Canlı TV bu profile açık değil</string>
+    <string name="tv_live_player_unavailable">Oynatılmıyor: %1$s</string>
+    <string name="tv_live_player_offline">Sunucunuza ulaşılamıyor</string>
+    <string name="tv_live_player_failed">Başlatılamadı: %1$s</string>
+</resources>

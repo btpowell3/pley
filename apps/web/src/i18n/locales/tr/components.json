@@ -1,0 +1,315 @@
+{
+  "accessFields": {
+    "libraries": "Kütüphaneler",
+    "allLibraries": "Tüm kütüphaneler",
+    "onlySome": "Yalnızca bazıları",
+    "includesLater": "Daha sonra ekleyeceğiniz kütüphaneler de dahildir.",
+    "noLibraries": "Henüz kütüphane yok.",
+    "ageLimit": "Yaş sınırı",
+    "mode": {
+      "none": "Sınır yok",
+      "rating": "Yaş sınırına göre",
+      "age": "Yaşa göre",
+      "birthday": "Doğum gününe göre"
+    },
+    "age": "Yaş",
+    "ratingSystem": "Derecelendirme sistemi",
+    "rating": "Yaş sınırı",
+    "ratingOption": "{{rating}} ({{age}} yaş)",
+    "noLimitHint": "Yaş sınırı olsun olmasın her film ve dizi.",
+    "ratingHint": "{{age}} yaşa uygun içerikler: {{rating}} ve daha hafif yaş sınırları, her ülkeden.",
+    "ageHint": "Her ülkenin yaş sınırlarına göre {{age}} yaşa uygun içerikler.",
+    "ratingHintAllAges": "Yalnızca her yaşa uygun içerikler ({{rating}} gibi), her ülkeden.",
+    "ageHintAllAges": "Her ülkenin yaş sınırlarına göre yalnızca her yaşa uygun içerikler.",
+    "birthMonth": "Doğum ayı",
+    "birthYear": "Yıl",
+    "birthdayHint": "Sınır her yıl {{month}} ayının ilk günü yükselir ve {{end}} yılında sona erer.",
+    "grownUpHint": "Sınır yok: {{age}} yaşında ya da daha büyük.",
+    "exceptions": "İstisnalar",
+    "exceptionsHint": "İçeriklerin etiketlerine göre; etiketleri bir içeriğin Ayrıntıları düzenle bölümünden belirlersiniz.",
+    "exceptionsNone": "Yok",
+    "exceptionsShown_one": "Her zaman göster: {{count, number}} etiket",
+    "exceptionsShown_other": "Her zaman göster: {{count, number}} etiket",
+    "exceptionsHidden_one": "Hiçbir zaman gösterme: {{count, number}} etiket",
+    "exceptionsHidden_other": "Hiçbir zaman gösterme: {{count, number}} etiket",
+    "exceptionsAdd": "Ekle",
+    "exceptionsChange": "Değiştir",
+    "showLabels": "Her zaman göster",
+    "showLabelsHint": "Bu etiketlerden birini taşıyan içerikler yaş sınırının üzerinde olsa bile gösterilir.",
+    "hideLabels": "Hiçbir zaman gösterme",
+    "hideLabelsHint": "Bu etiketlerden birini taşıyan içerikler, yaş sınırı ne olursa olsun hiçbir zaman gösterilmez.",
+    "removeLabel": "Kaldır: {{label}}",
+    "inBoth": "Bir etiket hem her zaman hem de hiçbir zaman gösterilemez: {{labels}}.",
+    "unrated": {
+      "title": "Yaş sınırı olmayan filmler gizli",
+      "text": "TMDB anahtarı olmadan filmlere yalnızca NFO dosyaları yaş sınırı verir. <settings>TMDB anahtarı ekleyin</settings>"
+    }
+  },
+  "labelPicker": {
+    "placeholder": "Etiket ekle",
+    "titles_one": "{{count, number}} içerik",
+    "titles_other": "{{count, number}} içerik",
+    "inRules": "İstisnalarda",
+    "create": "Ekle: “{{label}}”",
+    "suggestions": "Öneriler"
+  },
+  "addToCollection": {
+    "title": "Koleksiyona ekle",
+    "placeholder": "Yeni koleksiyon",
+    "nameLabel": "Yeni koleksiyonun adı",
+    "empty": "Bu kütüphanede henüz koleksiyon yok: yukarıya bir ad yazın.",
+    "alreadyIn": "Zaten içinde"
+  },
+  "addToPlaylist": {
+    "title": "Çalma listesine ekle",
+    "nothingToAdd": "Eklenecek bir şey yok",
+    "addedItems_one": "{{count}} öğe eklendi. Liste: {{title}}",
+    "addedItems_other": "{{count}} öğe eklendi. Liste: {{title}}",
+    "newMusic": "Yeni müzik çalma listesi",
+    "newVideo": "Yeni video çalma listesi",
+    "nameLabel": "Yeni çalma listesinin adı",
+    "emptyMusic": "Henüz müzik çalma listesi yok: yukarıya bir ad yazın.",
+    "emptyVideo": "Henüz video çalma listesi yok: yukarıya bir ad yazın."
+  },
+  "appDownloads": {
+    "place": "Sunucular ve indirilenler",
+    "preparing": "Sunucuda hazırlanıyor",
+    "preparingPercent": "Sunucuda hazırlanıyor · %{{percent}}",
+    "waiting": "Sunucunun yanıtı bekleniyor",
+    "queued": "Sırasını bekliyor",
+    "progress": "{{received}} / {{size}}",
+    "percent": "%{{percent}}",
+    "saved": "İndirilenler klasörünüze kaydedildi: {{name}}",
+    "failed": "İndirilemedi: {{name}}. {{error}}",
+    "already": "Zaten indirildi: {{name}}",
+    "done": "İndirildi: {{name}}",
+    "downloading": "İndiriliyor: {{name}}",
+    "downloadingFiles_one": "{{count}} dosya indiriliyor",
+    "downloadingFiles_other": "{{count}} dosya indiriliyor",
+    "panel": "İndirilenler",
+    "hint": "İndirilenler, sunucu erişilemez olsa bile hesap menüsündeki şu bölümden oynatılır: {{place}}.",
+    "why": {
+      "notMedia": "Pley yalnızca ses ve video dosyalarını saklar.",
+      "notSaved": "Dosya kaydedilemedi.",
+      "invalidAddress": "Bu sunucunun adresi geçerli değil.",
+      "noAnswer": "Sunucu yanıt vermedi.",
+      "namedOtherwise": "Sunucu burada kendini farklı bir adla tanıtıyor: önündeki proxy’yi kontrol edin.",
+      "anotherDevice": "Bu sunucunun adresinde başka bir cihaz yanıt veriyor.",
+      "notOnServer": "Bu dosya artık sunucuda yok.",
+      "signedOut": "Sunucuda yeniden oturum açın, ardından yeniden indirin.",
+      "diskFull": "Disk dolu.",
+      "notWritten": "Dosya yazılamadı: {{detail}}",
+      "cantMake": "Sunucu bu bilgisayarın oynatıcısı için dosya hazırlayamıyor: sunucuyu güncelleyin.",
+      "notMade": "Sunucu bunu bu bilgisayar için hazırlayamadı.",
+      "notMadeBecause": "Sunucu bunu bu bilgisayar için hazırlayamadı: {{detail}}",
+      "unreadable": "Sunucunun yanıtı okunamıyor.",
+      "busy": "Sunucu bunu şu anda hazırlayamıyor.",
+      "noReply": "Sunucu yanıt veremedi.",
+      "unreachable": "Sunucuya ulaşılamıyor.",
+      "dropped": "Sunucu bağlantısı koptu.",
+      "notSent": "Sunucu dosyayı gönderemedi.",
+      "stoppedSending": "Sunucu göndermeyi durdurdu.",
+      "downloadGone": "Bu indirme artık yok.",
+      "notWhole": "Bu indirme eksik."
+    }
+  },
+  "cards": {
+    "playTitle": "Oynat: {{title}}"
+  },
+  "castReceiver": {
+    "playingFrom": "Şu cihazdan oynatılıyor: {{device}}",
+    "anotherDevice": "başka bir cihaz",
+    "switchFailed": "Yayını başlatan cihazın profiline geçilemedi"
+  },
+  "collectionCard": {
+    "movies_one": "{{count, number}} film",
+    "movies_other": "{{count, number}} film",
+    "shows_one": "{{count, number}} dizi",
+    "shows_other": "{{count, number}} dizi"
+  },
+  "connectionBanner": {
+    "offline": "Pley çevrimdışı",
+    "retrying": "Yeniden bağlanılıyor…",
+    "downloads": "İndirilenler"
+  },
+  "folderPicker": {
+    "title": "Bir klasör seçin",
+    "select": "Bu klasörü seç",
+    "up": "Bir üst düzey",
+    "placeholder": "Bir yol yazın, ör. D:\\Media\\Movies veya /mnt/media",
+    "pathLabel": "Klasör yolu",
+    "go": "Git",
+    "backToTop": "En üste dön",
+    "empty": "Burada alt klasör yok.",
+    "hint": "Bir klasörü açmak için tıklayın, doğrudan seçmek için çift tıklayın."
+  },
+  "historyList": {
+    "remove": "Geçmişten kaldır"
+  },
+  "hubRow": {
+    "seeAll": "Tümünü gör"
+  },
+  "listMenu": {
+    "shuffle": "Karıştır",
+    "addToPlaylist": "Çalma listesine ekle…",
+    "addToCollection": "Koleksiyona ekle…",
+    "addToMyList": "Listeme ekle",
+    "removeFromMyList": "Listemden kaldır",
+    "markWatched": "İzlendi olarak işaretle",
+    "markUnwatched": "İzlenmedi olarak işaretle",
+    "removeFromContinueWatching": "İzlemeye devam et listesinden kaldır"
+  },
+  "lists": {
+    "addedTo": "Eklendi: {{title}}",
+    "items_one": "{{count, number}} öğe",
+    "items_other": "{{count, number}} öğe"
+  },
+  "metadataNotice": {
+    "dismiss": "Kapat",
+    "tmdbKey": "Film afişleri, özetleri ve oyuncular, API anahtarı gerektiren TMDB’den gelir. Bunları doldurmak için <settings>Ayarlar’dan ücretsiz bir anahtar ekleyin</settings>.",
+    "missingKey": "Henüz ayrıntı yok: film ayrıntıları, API anahtarı gerektiren TMDB’den gelir. <settings>Ayarlar’dan ücretsiz bir anahtar ekleyin</settings>."
+  },
+  "partOfCollections": {
+    "partOf": "Koleksiyon:"
+  },
+  "passwordInput": {
+    "show": "Parolayı göster",
+    "hide": "Parolayı gizle"
+  },
+  "playOn": {
+    "label": "Şurada oynat…",
+    "playingOn": "Oynatılan cihaz: {{device}}",
+    "starting": "Başlatılıyor: {{device}}…",
+    "otherProfile": "{{device}} şu profilde: {{profile}}. Önce sizin profilinize geçer.",
+    "enterPin": "PIN’inizi girin",
+    "pairWith": "Eşleştir: {{device}}",
+    "pairWhy": "{{device}} ekranında görünen kodu yazın. Sonra evinizdeki herkes bu cihazda oynatabilir.",
+    "showCodeAgain": "Kod görünmüyor mu? Yeniden göster"
+  },
+  "remote": {
+    "readyToPlay": "Oynatmaya hazır",
+    "onProfile": "Profil: {{name}}",
+    "liveTv": "Canlı TV",
+    "buttonPlaying_one": "Uzaktan kumanda, {{count, number}} cihaz oynatıyor",
+    "buttonPlaying_other": "Uzaktan kumanda, {{count, number}} cihaz oynatıyor",
+    "buttonReady_one": "Uzaktan kumanda, {{count, number}} cihaz oynatmaya hazır",
+    "buttonReady_other": "Uzaktan kumanda, {{count, number}} cihaz oynatmaya hazır",
+    "yourDevices": "Cihazlarınız",
+    "nothingPlaying": "Hiçbir şey çalmıyor",
+    "sendHint": "Şurada oynat… ile buraya bir şey gönderin",
+    "noAnswer": "{{device}} yanıt vermedi.",
+    "audioOn": "Ses · {{device}}",
+    "subtitlesOn": "Altyazılar · {{device}}",
+    "qualityOn": "Kalite · {{device}}",
+    "subtitlesOff": "Kapalı",
+    "seekOn": "Sar · {{device}}",
+    "timeOf": "{{position}} / {{duration}}",
+    "progressOn": "İlerleme · {{device}}",
+    "playOnDevice": "Oynat · {{device}}",
+    "pauseOnDevice": "Duraklat · {{device}}",
+    "pause": "Duraklat",
+    "previousChannelOn": "Önceki kanal · {{device}}",
+    "nextChannelOn": "Sonraki kanal · {{device}}",
+    "channel": "Kanal",
+    "previousOn": "Önceki · {{device}}",
+    "backOn": "30 saniye geri · {{device}}",
+    "forwardOn": "30 saniye ileri · {{device}}",
+    "skip": {
+      "intro": "Girişi atla",
+      "credits": "Jeneriği atla"
+    },
+    "skipOn": {
+      "intro": "Girişi atla · {{device}}",
+      "credits": "Jeneriği atla · {{device}}"
+    },
+    "nextOn": "Sonraki · {{device}}",
+    "waitingFor": "Bekleniyor: {{device}}",
+    "stopOn": "Durdur · {{device}}",
+    "stop": "Durdur",
+    "stopConfirm": "{{device}} cihazında oynatma durdurulsun mu?",
+    "programme": "{{title}}, {{start}}–{{end}}",
+    "next": "Sıradaki: {{title}}",
+    "googleCast": "Google Cast",
+    "volumeOn": "Ses düzeyi · {{device}}",
+    "airPlay": "AirPlay"
+  },
+  "requestNotices": {
+    "open": "Aç"
+  },
+  "sidebar": {
+    "main": "Ana menü",
+    "pleyHome": "Pley ana sayfası",
+    "menu": "Menü",
+    "closeMenu": "Menüyü kapat",
+    "home": "Ana sayfa",
+    "liveTv": "Canlı TV",
+    "libraries": "Kütüphaneler",
+    "sortLibraries": "Kütüphaneleri sırala",
+    "scanning": "Taranıyor",
+    "addLibrary": "Kütüphane ekle",
+    "noLibraries": "Henüz kütüphane yok.",
+    "settings": "Ayarlar",
+    "discover": "Keşfet",
+    "requests": "İstekler",
+    "yourRequests": "İstekleriniz",
+    "waiting": "bekliyor",
+    "playlists": "Çalma listeleri",
+    "collapse": "Kenar çubuğunu daralt",
+    "expand": "Kenar çubuğunu genişlet"
+  },
+  "sortLibraries": {
+    "title": "Kütüphaneleri sırala",
+    "hint": "Pley’i kullandığınız her cihazda sizin sıralamanız.",
+    "list": "Kütüphaneleriniz",
+    "useServerOrder": "Sunucunun sıralamasını kullan",
+    "backInServerOrder": "Kütüphaneler yeniden sunucunun sıralamasında",
+    "moved": "{{name}} taşındı: sıra {{position}}/{{total}}",
+    "movedBack": "{{name}} geri taşındı: sıra {{position}}/{{total}}",
+    "notMoved": "{{name}} taşınmadı",
+    "drag": "Sıralamak için sürükleyin",
+    "moveUp": "Yukarı taşı: {{name}}",
+    "moveDown": "Aşağı taşı: {{name}}"
+  },
+  "starRating": {
+    "label": "Puanınız",
+    "stars_one": "{{count, number}} yıldız",
+    "stars_other": "{{count, number}} yıldız",
+    "notRated": "Puanlanmadı",
+    "yourRating": "Puanınız: {{stars}}",
+    "rateIt": "Puan verin"
+  },
+  "toast": {
+    "dismiss": "Kapat"
+  },
+  "topBar": {
+    "searchLabel": "Kütüphanelerinizde arayın",
+    "clearSearch": "Aramayı temizle",
+    "phases": {
+      "queued": "Sırada",
+      "walking": "Dosyalar bulunuyor",
+      "probing": "Analiz ediliyor",
+      "metadata": "Meta veriler alınıyor",
+      "done": "Bitti"
+    },
+    "scanLine": "{{library}}: {{phase}}",
+    "scanLinePercent": "{{library}}: {{phase}} %{{percent}}",
+    "scanningLine": "{{library}}: taranıyor",
+    "scanning": "Taranıyor: {{library}}",
+    "scanningLibraries_one": "{{count}} kütüphane taranıyor",
+    "scanningLibraries_other": "{{count}} kütüphane taranıyor",
+    "accountMenu": "Hesap menüsü",
+    "administrator": "Yönetici",
+    "managedProfile": "Yönetilen profil",
+    "user": "Kullanıcı",
+    "switchProfile": "Profil değiştir",
+    "account": "Hesap",
+    "settings": "Ayarlar",
+    "switchServer": "Sunucu değiştir",
+    "openMenu": "Menüyü aç",
+    "openMenuWaiting_one": "Menüyü aç, {{count, number}} istek bekliyor",
+    "openMenuWaiting_other": "Menüyü aç, {{count, number}} istek bekliyor"
+  },
+  "ui": {
+    "loading": "Yükleniyor"
+  }
+}

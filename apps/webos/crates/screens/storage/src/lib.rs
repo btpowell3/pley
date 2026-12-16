@@ -124,7 +124,9 @@ impl StorageScreen {
         self.heights = listing.lines.iter().map(|l| l.track().height()).collect();
         if let Some(problem) = listing.problem {
             let (title, body) = problem.words();
-            ui.announce(format!("{title}. {body}"));
+            // Two parts, so Audio Guidance pauses between them as the language writes it.
+            ui.announce(title);
+            ui.announce(body);
         }
         let len = listing.lines.len();
         self.listing = Some(listing);

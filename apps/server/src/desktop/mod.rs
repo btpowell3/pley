@@ -119,7 +119,7 @@ impl TrayContext {
 
     #[cfg_attr(not(all(feature = "tray", unix)), allow(dead_code))]
     pub(crate) fn plain_label(&self, key: &str) -> String {
-        self.label(key).replace('&', "")
+        without_mnemonic(&self.label(key))
     }
 
     /// Tooltip / hover text.
@@ -228,6 +228,18 @@ pub(crate) fn language(state: &AppState) -> &'static str {
     "en"
 }
 
+/// A menu item's words without the letter Windows underlines: the `&`
+/// before it ("&Open Pley"), or the whole "(&O)" Japanese writes after the
+/// words ("Pley を開く(&O)"), whose letter alone means nothing.
+#[cfg_attr(not(all(feature = "tray", unix)), allow(dead_code))]
+fn without_mnemonic(label: &str) -> String {
+    let words = match label.rfind("(&") {
+        Some(at) if label.ends_with(')') && label[at..].chars().count() == 4 => label[..at].trim_end(),
+        _ => label,
+    };
+    words.replace('&', "")
+}
+
 /// "2 streams (1 transcoding), scanning Movies" or "idle".
 fn status_line(state: &AppState) -> String {
     let language = language(state);
@@ -314,6 +326,20 @@ mod tests {
         assert_eq!(web_url("127.0.0.1:8000".parse().unwrap()), "http://localhost:8000");
         assert_eq!(web_url("192.168.1.5:7539".parse().unwrap()), "http://192.168.1.5:7539");
         assert_eq!(web_url("[fe80::1]:7539".parse().unwrap()), "http://[fe80::1]:7539");
+    }
+
+    #[test]
+    fn menu_words_lose_the_underlined_letter() {
+        assert_eq!(without_mnemonic("&Open Pley"), "Open Pley");
+        assert_eq!(without_mnemonic("Start Pley at log&in"), "Start Pley at login");
+        assert_eq!(without_mnemonic("Pley を開く(&O)"), "Pley を開く");
+        assert_eq!(without_mnemonic("&打开 Pley"), "打开 Pley");
+        for language in i18n::LANGUAGES {
+            for key in ["open", "scan", "logs", "autostart", "quit"] {
+                let plain = without_mnemonic(&i18n::t(language, &format!("tray.{key}")));
+                assert!(!plain.contains(['&', '(', ')']), "{language}'s tray.{key}: {plain}");
+            }
+        }
     }
 
     #[test]

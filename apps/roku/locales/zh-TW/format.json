@@ -88,8 +88,8 @@
     "weekdayDate": "{{date}} {{weekday}}"
   },
   "clock": {
-    "am": "上午 {{time}}",
-    "pm": "下午 {{time}}"
+    "am": "上午{{time}}",
+    "pm": "下午{{time}}"
   },
   "languages": {
     "ara": "阿拉伯語",

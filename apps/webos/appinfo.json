@@ -1,6 +1,6 @@
 {
   "id": "app.pley.tv",
-  "version": "0.1.22",
+  "version": "0.1.24",
   "vendor": "Pley",
   "type": "native",
   "main": "pley",

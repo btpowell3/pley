@@ -1,6 +1,7 @@
 import type { DynamicRange, ItemSummary, MediaFile, MediaStream, MediaSummary, RangeFilter, Resolution, TranscodeInfo } from "@/api/types";
 import { currentLocale, t } from "@/i18n";
 import { writeDate, writeDateTime } from "@/i18n/dates";
+import { caseless } from "./caseless";
 import { languageName } from "./languages";
 
 /** `make`'s value for the locale shown (see `currentLocale`), made once for each. */
@@ -323,7 +324,9 @@ export function isForcedSubtitle(s: MediaStream): boolean {
  * title when it doesn't name the language ("Signs & Songs").
  */
 function subtitleTitleRest(title: string, lang: string): string {
-  const at = title.toLowerCase().indexOf(lang.toLowerCase());
+  // Folded alike, the dotted İ too ("İNGİLİZCE SDH" names "İngilizce"); the
+  // fold keeps every letter, so `at` is a place in the title as it is.
+  const at = caseless(title).indexOf(caseless(lang));
   // A title that doesn't name the language is shown whole, unless it only says "Forced".
   if (at < 0) return /[0-9a-zÀ-￿]/i.test(title.replace(/\bforced\b/gi, "")) ? title : "";
   return (title.slice(0, at) + " " + title.slice(at + lang.length))

@@ -80,10 +80,7 @@ function previewFetch(url as string, userAgent as string, path as string, port a
     transfer.setMessagePort(port)
     transfer.setUrl(url)
     if userAgent <> "" then transfer.AddHeader("User-Agent", userAgent)
-    if LCase(Left(url, 8)) = "https://"
-        transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
-        transfer.InitClientCertificates()
-    end if
+    if LCase(Left(url, 8)) = "https://" then transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     if not transfer.AsyncGetToFile(path) then return false
     while true
         msg = wait(0, port)

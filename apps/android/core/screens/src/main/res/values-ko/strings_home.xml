@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_featured_new_in">%1$s에 새로 추가됨</string>
+    <string name="home_featured_new">신규</string>
+    <string name="home_featured_on_list">내 목록에 있음</string>
+    <string name="home_featured_top_rated_in">%1$s 최고 평점</string>
+    <string name="home_featured_top_rated">최고 평점</string>
+</resources>

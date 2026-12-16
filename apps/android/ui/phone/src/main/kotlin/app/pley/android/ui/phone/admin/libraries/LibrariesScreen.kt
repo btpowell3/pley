@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.pley.android.common.joinSentences
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.Icon
@@ -157,8 +158,10 @@ private fun LibraryList(libraries: List<Library>, scans: List<LibraryScan>, list
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item(key = "intro", contentType = "intro") {
-            val intro = stringResource(R.string.admin_libraries_description) +
-                if (reorderable) " " + stringResource(R.string.admin_libraries_shared_order) else ""
+            val intro = joinSentences(
+                stringResource(R.string.admin_libraries_description),
+                if (reorderable) stringResource(R.string.admin_libraries_shared_order) else null,
+            )
             Text(intro, style = MaterialTheme.typography.bodyMedium, color = PleyColors.Muted, modifier = Modifier.adminWidth.padding(start = 4.dp, bottom = 16.dp))
         }
         if (libraries.isEmpty()) {

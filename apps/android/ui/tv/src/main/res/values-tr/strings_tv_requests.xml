@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_requests_loading">Keşfet yükleniyor</string>
+    <string name="tv_requests_nothing_title">Şu an burada bir şey yok</string>
+    <string name="tv_requests_nothing_body">TMDB listelerinde bu profilin isteyebileceği bir şey yok. Bunun yerine bir içerik arayın.</string>
+    <string name="tv_requests_list_nothing_body">TMDB listesinde bu profilin isteyebileceği bir şey yok.</string>
+    <string name="tv_requests_list_failed">Yüklenemedi</string>
+    <string name="tv_requests_none_yet">Burada henüz bir şey yok</string>
+    <string name="tv_requests_search_none_yet">“%1$s” için henüz bir şey yok</string>
+    <string name="tv_requests_none_yet_body">TMDB’nin şimdiye kadar okunan sayfalarında bu profilin isteyebileceği bir şey yok.</string>
+    <string name="tv_requests_show_more">Daha fazla göster</string>
+    <string name="tv_requests_results_for">“%1$s” için sonuçlar</string>
+    <string name="tv_requests_overview">Özet</string>
+    <string name="tv_requests_back">Geri</string>
+    <string name="tv_requests_sign_in_title">Yeniden oturum açılsın mı?</string>
+    <string name="tv_requests_sign_in_body">Bu TV, yeniden bağlanmak için bir kod gösterir: %1$s</string>
+    <string name="tv_requests_kind_all">Filmler ve diziler</string>
+    <string name="tv_requests_asked_by">İsteyen</string>
+    <string name="tv_requests_find">İstenecek bir şey bulun</string>
+    <string name="tv_requests_close">Kapat</string>
+</resources>

@@ -410,7 +410,7 @@ sealed class PinPad : View
     {
         int digit;
         if (key.Length == 1 && char.IsDigit(key[0])) digit = key[0] - '0';
-        else if (key.StartsWith("KP_") && key.Length == 4 && char.IsDigit(key[3])) digit = key[3] - '0';
+        else if (key.StartsWith("KP_", StringComparison.Ordinal) && key.Length == 4 && char.IsDigit(key[3])) digit = key[3] - '0';
         else if (key is "BackSpace" or "Delete" or "Clear")
         {
             if (down)

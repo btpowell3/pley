@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_requests_loading">「見つける」を読み込み中</string>
+    <string name="tv_requests_nothing_title">現在ここには何もありません</string>
+    <string name="tv_requests_nothing_body">TMDBのリストにこのプロフィールがリクエストできるものはありません。代わりに作品を検索してください。</string>
+    <string name="tv_requests_list_nothing_body">TMDBのリストにこのプロフィールがリクエストできるものはありません。</string>
+    <string name="tv_requests_list_failed">読み込めませんでした</string>
+    <string name="tv_requests_none_yet">まだ何もありません</string>
+    <string name="tv_requests_search_none_yet">「%1$s」はまだ見つかっていません</string>
+    <string name="tv_requests_none_yet_body">これまでに読み込んだTMDBのページに、このプロフィールがリクエストできるものはありません。</string>
+    <string name="tv_requests_show_more">もっと見る</string>
+    <string name="tv_requests_results_for">「%1$s」の検索結果</string>
+
+    <string name="tv_requests_overview">あらすじ</string>
+    <string name="tv_requests_back">戻る</string>
+
+    <string name="tv_requests_sign_in_title">もう一度サインインしますか？</string>
+    <string name="tv_requests_sign_in_body">このテレビに、%1$sともう一度リンクするためのコードを表示します。</string>
+
+    <string name="tv_requests_kind_all">映画と番組</string>
+    <string name="tv_requests_asked_by">リクエストした人</string>
+    <string name="tv_requests_find">リクエストするものを探す</string>
+
+    <string name="tv_requests_close">閉じる</string>
+</resources>

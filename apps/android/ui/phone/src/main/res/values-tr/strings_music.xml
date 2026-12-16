@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_artist">Sanatçı</string>
+    <string name="music_album">Albüm</string>
+    <string name="music_albums">Albümler</string>
+    <string name="music_play">Oynat</string>
+    <string name="music_pause">Duraklat</string>
+    <string name="music_shuffle">Karıştır</string>
+    <string name="music_more">Daha fazla</string>
+    <string name="music_less">Daha az</string>
+    <string name="music_disc">%1$d. Disk</string>
+    <string name="music_no_albums">Albüm bulunamadı.</string>
+    <string name="music_no_tracks">Parça bulunamadı</string>
+    <string name="music_nothing_to_play">Oynatılacak bir şey yok: hiç parçası yok.</string>
+    <string name="music_artist_not_found">Sanatçı bulunamadı</string>
+    <string name="music_album_not_found">Albüm bulunamadı</string>
+    <string name="music_not_found_body">Kaldırılmış olabilir ya da bu profil onu göremiyor.</string>
+    <string name="music_artist_failed">Bu sanatçı yüklenemedi</string>
+    <string name="music_album_failed">Bu albüm yüklenemedi</string>
+    <string name="music_now_playing">Şimdi çalıyor</string>
+    <string name="music_close_now_playing">Şimdi çalıyor ekranını kapat</string>
+    <string name="music_queue">Sıra</string>
+    <string name="music_next">Sonraki</string>
+    <string name="music_previous">Önceki</string>
+    <string name="music_shuffle_on">Karıştır</string>
+    <string name="music_shuffle_off">Karıştırmayı durdur</string>
+    <string name="music_repeat_on">Tekrarla</string>
+    <string name="music_repeat_one">Bu parçayı tekrarla</string>
+    <string name="music_repeat_off">Tekrarlamayı durdur</string>
+    <string name="music_position">Parçadaki konum</string>
+    <string name="music_loading">Yükleniyor…</string>
+    <string name="music_nothing_playing">Hiçbir şey çalmıyor</string>
+    <string name="music_nothing_playing_body">Bir albüm veya sanatçı oynatın, burada görünsün.</string>
+    <string name="music_error_offline">Sunucuya ulaşılamıyor.</string>
+    <string name="music_error_signed_out">Oynatmak için yeniden oturum açın.</string>
+    <string name="music_error_stopped">Oynatma sunucu tarafından durduruldu.</string>
+    <string name="music_error_unplayable">Bu parça oynatılamıyor.</string>
+    <plurals name="music_error_unplayable_next">
+        <item quantity="one">Bu parça oynatılamıyor. Sıradaki parça %1$d saniye sonra çalacak.</item>
+        <item quantity="other">Bu parça oynatılamıyor. Sıradaki parça %1$d saniye sonra çalacak.</item>
+    </plurals>
+</resources>

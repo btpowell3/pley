@@ -1,0 +1,398 @@
+{
+  "actions": {
+    "add": "추가",
+    "apply": "적용",
+    "back": "뒤로",
+    "cancel": "취소",
+    "clear": "지우기",
+    "close": "닫기",
+    "confirm": "확인",
+    "continue": "계속",
+    "copy": "복사",
+    "copied": "복사됨",
+    "create": "만들기",
+    "delete": "삭제",
+    "done": "완료",
+    "download": "다운로드",
+    "edit": "편집",
+    "more": "더 보기",
+    "next": "다음",
+    "no": "아니요",
+    "ok": "확인",
+    "play": "재생",
+    "previous": "이전",
+    "refresh": "새로고침",
+    "remove": "제거",
+    "rename": "이름 바꾸기",
+    "reset": "초기화",
+    "resume": "이어서 재생",
+    "retry": "다시 시도",
+    "save": "저장",
+    "saving": "저장하는 중…",
+    "search": "검색",
+    "showLess": "간단히 보기",
+    "showMore": "더 보기",
+    "signOut": "로그아웃",
+    "tryAgain": "다시 시도",
+    "upload": "업로드",
+    "yes": "예"
+  },
+  "states": {
+    "loading": "불러오는 중…",
+    "saved": "저장됨",
+    "none": "없음",
+    "on": "켜짐",
+    "unknown": "알 수 없음",
+    "somethingWentWrong": "문제가 발생했습니다"
+  },
+  "language": {
+    "label": "언어",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
+    },
+    "accountHint": "로그인하는 모든 기기에서 Pley에 사용할 언어입니다. 자동은 각 기기의 언어를 따릅니다.",
+    "serverHint": "서버 자체의 문구와, Pley가 아직 지원하지 않는 언어를 쓰는 기기에 사용할 언어입니다. 각 사용자는 계정 페이지에서 자신의 언어를 고를 수 있습니다.",
+    "automatic": "자동({{language}})",
+    "serverLabel": "Pley 언어",
+    "choose": "언어 선택",
+    "dateFormat": "날짜 형식",
+    "timeFormat": "시간 형식",
+    "formatAutomatic": "자동({{example}})",
+    "hours24": "24시간({{example}})",
+    "hours12": "12시간({{example}})",
+    "formatsHint": "이 기기의 날짜 및 시간 형식입니다.",
+    "serverFormatsHint": "기기의 기본 날짜 및 시간 형식을 정합니다. 각 기기에서 바꿀 수 있습니다.",
+    "formatEachDevice": "자동(각 기기의 형식)"
+  },
+  "format": {
+    "never": "없음",
+    "seconds": "{{n}}초",
+    "minutes": "{{n}}분",
+    "hours": "{{n}}시간",
+    "hoursMinutes": "{{hours}}시간 {{minutes}}분",
+    "daysHours": "{{days}}일 {{hours}}시간",
+    "left": "{{time}} 남음",
+    "timeLeft": {
+      "underAMinute": "1분 미만 남음",
+      "minutes_other": "약 {{count, number}}분 남음",
+      "hours_other": "약 {{count, number}}시간 남음"
+    },
+    "bitrateUnknown": "비트레이트 알 수 없음",
+    "specials": "스페셜",
+    "season": "시즌",
+    "seasonNumber": "시즌 {{number}}",
+    "episodeShort": "S{{season}} · E{{episode}}",
+    "seasonShort": "S{{season}}",
+    "episodeOnly": "E{{episode}}",
+    "anyHdr": "모든 HDR",
+    "bytes": {
+      "B": "B",
+      "KB": "KB",
+      "MB": "MB",
+      "GB": "GB",
+      "TB": "TB"
+    },
+    "mbps": "{{n}} Mbps",
+    "kbps": "{{n}} kbps",
+    "seasons_other": "시즌 {{count, number}}개",
+    "episodes_other": "에피소드 {{count, number}}개",
+    "albums_other": "앨범 {{count, number}}개",
+    "mono": "모노",
+    "stereo": "스테레오",
+    "channels": "{{n}}채널",
+    "forced": "강제",
+    "external": "외부",
+    "bitDepth": "{{n}}비트",
+    "automatic": "자동",
+    "automaticLanguage": "자동({{language}})",
+    "transcode": {
+      "videoTranscode": "비디오 트랜스코딩",
+      "video": "비디오",
+      "copy": "{{stream}}(복사)",
+      "decode": "{{decoder}} 디코딩",
+      "size": "크기 {{n}}/{{total}}",
+      "burnIn": "자막 입히기"
+    },
+    "dateTime": "{{date}} {{time}}"
+  },
+  "languages": {
+    "und": "알 수 없음",
+    "mul": "여러 언어",
+    "zxx": "언어 콘텐츠 없음",
+    "qaa": "원어",
+    "cmn": "표준 중국어"
+  },
+  "access": {
+    "noLimit": "제한 없음",
+    "ageSystem": "나이",
+    "age": "{{age}}세",
+    "upTo": "{{rating}}까지",
+    "upToAge": "{{age}}세까지",
+    "upToByBirthday": "{{rating}}까지({{age}}세, 생일 기준)",
+    "upToAgeByBirthday": "{{age}}세까지(생일 기준)",
+    "ratingFor": {
+      "film": "{{rating}}(영화)",
+      "tv": "{{rating}}(TV)"
+    },
+    "allLibraries": "모든 라이브러리",
+    "noLibraries": "라이브러리 없음",
+    "libraries_other": "라이브러리 {{count, number}}개"
+  },
+  "passwords": {
+    "tooShort": "비밀번호는 {{min}}자 이상이어야 합니다.",
+    "sameAsUsername": "비밀번호는 사용자 이름과 같을 수 없습니다."
+  },
+  "twoStep": {
+    "codesFor": "{{username}}의 Pley 복구 코드",
+    "codesForOn": "{{server}}에 있는 {{username}}의 Pley 복구 코드",
+    "codesHint": "각 코드는 인증 앱의 코드 대신 한 번 로그인하는 데 쓸 수 있습니다."
+  },
+  "play": {
+    "nothing": "재생할 항목이 없습니다",
+    "nothingYet": "아직 재생할 항목이 없습니다",
+    "albumEmpty": "이 앨범에는 트랙이 없습니다",
+    "artistEmpty": "이 아티스트의 트랙이 없습니다",
+    "bookEmpty": "이 오디오북에는 파트가 없습니다"
+  },
+  "remote": {
+    "unknownDevice": "알 수 없는 기기",
+    "thisDevice": "이 기기",
+    "notPlaying": "{{device}}에서 더 이상 재생하고 있지 않습니다",
+    "cantDoThat": "{{device}}에서 할 수 없는 작업입니다",
+    "notOn": "{{device}} 기기가 더 이상 켜져 있지 않습니다",
+    "cantPlay": "{{device}}에서 재생할 수 없습니다",
+    "tooMany": "요청이 너무 많습니다. 잠시 후 다시 시도하세요",
+    "castUnreachable": "{{device}}에서 이 서버에 연결할 수 없습니다",
+    "castFailed": "{{device}}에서 재생하지 못했습니다",
+    "connectionsFull": "{{device}}에서 채널을 재생할 수 없습니다. 모든 실시간 TV 연결이 사용 중입니다",
+    "pairingFailed": "{{device}} 페어링에 실패했습니다",
+    "pairFirst": "{{device}} 페어링이 먼저 필요합니다. 다른 기기에서 재생…에서 다시 선택하세요",
+    "wrongDevicePin": "{{device}}에 표시된 코드가 아닙니다",
+    "pairingWait": "{{device}}에서 아직 다시 시도할 수 없습니다. 잠시 기다리세요"
+  },
+  "errors": {
+    "unreachable": "서버에 연결할 수 없습니다",
+    "notAnswering": "지금은 서버가 응답하지 않습니다",
+    "failed": "서버가 응답하지 못했습니다(오류 {{status}})"
+  },
+  "apps": {
+    "scopes": {
+      "library": "라이브러리",
+      "play": "재생",
+      "playlists": "재생목록",
+      "profiles": "프로필",
+      "requests": "영화 및 TV 프로그램 요청",
+      "approvals": "요청 승인",
+      "activity": "재생 중인 항목",
+      "server": "서버 관리"
+    }
+  },
+  "tokens": {
+    "play": {
+      "label": "시청",
+      "hint": "둘러보고 재생합니다."
+    },
+    "activity": {
+      "label": "모든 사용자의 활동 보기",
+      "hint": "Tautulli 같은 도구용입니다. 모든 계정과 프로필의 이름과 사진, 각자 시청하는 항목을 볼 수 있습니다."
+    },
+    "manage": {
+      "label": "라이브러리 관리",
+      "hint": "Kometa 같은 도구용입니다."
+    },
+    "onlyFrom": "{{places}}에서만",
+    "homeNetwork": "홈 네트워크"
+  },
+  "smartFilter": {
+    "sort": {
+      "titleSort": {
+        "asc": "제목순",
+        "desc": "제목 역순"
+      },
+      "year": {
+        "asc": "오래된 순",
+        "desc": "최신순"
+      },
+      "originallyAvailableAt": {
+        "asc": "공개일 오래된 순",
+        "desc": "공개일 최신순"
+      },
+      "addedAt": {
+        "asc": "추가일 오래된 순",
+        "desc": "최근 추가순"
+      },
+      "rating": {
+        "asc": "평점 낮은 순",
+        "desc": "평점 높은 순"
+      },
+      "userRating": {
+        "asc": "내 평점 낮은 순",
+        "desc": "내 평점 높은 순"
+      },
+      "lastViewedAt": {
+        "asc": "재생한 지 오래된 순",
+        "desc": "최근 재생순"
+      },
+      "duration": {
+        "asc": "짧은 순",
+        "desc": "긴 순"
+      },
+      "viewCount": {
+        "asc": "재생 횟수 적은 순",
+        "desc": "재생 횟수 많은 순"
+      }
+    },
+    "sortedBy": "정렬: {{name}}",
+    "genre": "장르: {{value}}",
+    "label": "라벨: {{value}}",
+    "studio": "스튜디오: {{value}}",
+    "rated": "등급: {{value}}",
+    "watched": "시청함",
+    "unwatched": "시청 안 함",
+    "inProgress": "시청 중",
+    "notInProgress": "시청 중 아님",
+    "year": "{{value}}년",
+    "after": "{{value}}년 이후",
+    "before": "{{value}}년 이전",
+    "decade": "{{value}}년대",
+    "resolution": "해상도: {{value}}",
+    "dynamicRange": "다이내믹 레인지: {{value}}",
+    "limit": "최대 {{value}}개"
+  },
+  "requests": {
+    "movie": "영화",
+    "show": "프로그램",
+    "quoted": "“{{title}}”",
+    "seasonList_other": "시즌 {{list}}",
+    "andSpecials": "{{seasons}} 및 스페셜",
+    "soon": "곧",
+    "inMinutes": "{{n}}분 후",
+    "inHours_other": "{{count, number}}시간 후",
+    "inDays_other": "{{count, number}}일 후",
+    "todayAt": "오늘 {{time}}",
+    "tomorrowAt": "내일 {{time}}",
+    "badge": {
+      "library": "라이브러리에 있음",
+      "partial": "라이브러리에 일부 있음",
+      "requested": "요청됨",
+      "declined": "거절됨"
+    },
+    "canAsk": "{{list}} 더 요청할 수 있습니다.",
+    "moreMovies_other": "영화 {{count, number}}편",
+    "moreSeasons_other": "시즌 {{count, number}}개",
+    "moviesUsedUp": "지금 요청할 수 있는 영화를 모두 요청했습니다.",
+    "moviesUsedUpUntil": "지금 요청할 수 있는 영화를 모두 요청했습니다. {{when}} 더 요청할 수 있습니다.",
+    "seasonsUsedUp": "지금 요청할 수 있는 시즌을 모두 요청했습니다.",
+    "seasonsUsedUpUntil": "지금 요청할 수 있는 시즌을 모두 요청했습니다. {{when}} 더 요청할 수 있습니다.",
+    "allUsedUp": "지금 요청할 수 있는 만큼 모두 요청했습니다.",
+    "allUsedUpUntil": "지금 요청할 수 있는 만큼 모두 요청했습니다. {{when}} 더 요청할 수 있습니다.",
+    "moreMoviesWhen": "영화는 {{when}}",
+    "moreSeasonsWhen": "시즌은 {{when}}",
+    "limits": "한도: 7일마다 {{list}}.",
+    "movies_other": "영화 {{count, number}}편",
+    "seasons_other": "시즌 {{count, number}}개",
+    "requestSeasons_other": "시즌 {{count, number}}개 요청",
+    "season": {
+      "declined": "거절됨",
+      "library": "라이브러리에 있음",
+      "partial": "라이브러리에 일부 있음",
+      "requested": "요청됨",
+      "notAired": "아직 방영 안 됨"
+    },
+    "airs": "{{day}} 방영",
+    "out": "{{day}} 공개",
+    "notOut": "아직 공개 안 됨",
+    "declined": "거절되었습니다.",
+    "declinedBecause": "거절되었습니다. 사유: {{reason}}",
+    "askAgain": "{{when}} 다시 요청할 수 있습니다.",
+    "restricted": "이 계정의 연령 제한을 넘습니다.",
+    "download": {
+      "downloading": "다운로드 중",
+      "queued": "다운로드 대기 중",
+      "paused": "다운로드 일시정지됨",
+      "warning": "다운로드에 문제가 있습니다",
+      "importing": "라이브러리에 추가하는 중",
+      "progress": "다운로드 중 {{percent}}%"
+    },
+    "stage": {
+      "pending": "승인 대기 중",
+      "approved": "승인됨",
+      "searching": "찾는 중",
+      "importing": "라이브러리에 추가하는 중",
+      "partial": "{{seasons}} 준비됨",
+      "partialNoSeasons": "일부 준비됨",
+      "available": "시청 가능",
+      "gone": "더 이상 라이브러리에 없음",
+      "declined": "거절됨",
+      "failed": "보내지 못함",
+      "notSent": "아직 보내지 않음",
+      "notSentLine": "아직 다운로드하도록 보내지 못했습니다. 관리자가 확인할 예정입니다.",
+      "retry": "{{when}} 다시 시도합니다."
+    },
+    "asked": {
+      "following": "{{title}} 준비가 되면 알려 드립니다.",
+      "pending": "{{title}} 요청을 보냈습니다. 관리자가 결정합니다.",
+      "failed": "{{title}} 요청을 보냈지만 아직 다운로드하도록 보내지 못했습니다.",
+      "approved": "{{title}} 요청이 승인되어 준비 중입니다."
+    },
+    "action": {
+      "withdraw": "요청 취소",
+      "unwatch": "알림 끄기",
+      "approve": "승인",
+      "decline": "거절",
+      "handled": "직접 추가함으로 표시",
+      "askAgain": "다시 요청"
+    },
+    "question": {
+      "remove": "요청 목록에서 {{title}} 항목을 제거할까요?",
+      "withdraw": "{{title}} 요청을 취소할까요?",
+      "delete": "이 요청을 삭제할까요?"
+    },
+    "ready": "{{title}} 시청 준비가 되었습니다.",
+    "seasonsReady_other": "{{title}} {{seasons}} 시청 준비가 되었습니다.",
+    "specialsReady": "{{title}} 스페셜 시청 준비가 되었습니다.",
+    "approved": "{{title}} 요청이 승인되었습니다.",
+    "declinedNews": "{{title}} 요청이 거절되었습니다.",
+    "declinedNewsBecause": "{{title}} 요청이 거절되었습니다. 사유: {{reason}}",
+    "created": "{{name}} 님이 {{title}} 요청을 보냈습니다.",
+    "createdSeasons": "{{name}} 님이 {{title}} ({{seasons}}) 요청을 보냈습니다.",
+    "notSentTo": "{{title}} 요청을 {{service}}에 보내지 못했습니다.",
+    "notSentToBecause": "{{title}} 요청을 {{service}}에 보내지 못했습니다: {{reason}}",
+    "news_other": "요청 {{count}}개에 새 소식이 있습니다",
+    "problem": {
+      "off": "요청이 꺼져 있습니다",
+      "offText": "이 서버는 영화 및 TV 프로그램 요청을 받지 않습니다.",
+      "tmdbKey": "TMDB에서 이 서버의 키를 거부했습니다",
+      "tmdbKeyManage": "설정 → 서버에서 확인하세요.",
+      "tmdbKeyText": "관리자가 확인해야 합니다.",
+      "tmdbDown": "TMDB가 응답하지 않습니다",
+      "tmdbDownText": "잠시 후 다시 시도하세요.",
+      "noAccess": "이 계정은 요청을 사용할 수 없습니다",
+      "noAccessText": "관리자가 이 계정에 영화 및 TV 프로그램 요청을 허용할 수 있습니다.",
+      "signIn": "영화 및 TV 프로그램을 요청하려면 다시 로그인하세요",
+      "declined": "거절되었습니다.",
+      "askMore": "{{when}} 더 요청할 수 있습니다.",
+      "atMostMovies_other": "7일마다 영화를 최대 {{count, number}}편까지 요청할 수 있습니다. 더 적게 선택하세요.",
+      "atMostSeasons_other": "7일마다 시즌을 최대 {{count, number}}개까지 요청할 수 있습니다. 더 적게 선택하세요.",
+      "overLimit": "한도를 넘었습니다. 더 적게 선택하세요.",
+      "removeWhen": "{{when}} 제거할 수 있습니다.",
+      "tryAgainWhen": "{{when}} 다시 시도할 수 있습니다."
+    }
+  },
+  "importTitle": {
+    "running": "{{percent}} · Plex에서 가져오는 중",
+    "done": "Plex 가져오기 완료",
+    "failed": "Plex 가져오기 실패",
+    "cancelled": "Plex 가져오기 중지됨",
+    "interrupted": "Plex 가져오기 중단됨"
+  }
+}

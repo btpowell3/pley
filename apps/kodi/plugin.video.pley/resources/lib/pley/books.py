@@ -13,11 +13,16 @@ T = kodi.text
 
 
 def join_names(names) -> str:
-    """A list of names as people say it: "A", "A and B", "A, B and C"."""
+    """A list of names as people say it: "A", "A and B", "A, B and C".
+    Chinese and Japanese, whose "and" (和, と) is in their own writing, list
+    names with "、" and no spaces: "A、B、C"."""
     names = [n for n in names or [] if isinstance(n, str) and n.strip()]
     if len(names) <= 1:
         return names[0] if names else ""
-    return "%s %s %s" % (", ".join(names[:-1]), T("book_and"), names[-1])
+    word = T("book_and")
+    if any(0x3000 <= ord(c) <= 0x30FF or 0x3400 <= ord(c) <= 0x9FFF or 0xFF00 <= ord(c) <= 0xFFEF for c in word):
+        return "、".join(names)
+    return "%s %s %s" % (", ".join(names[:-1]), word, names[-1])
 
 
 def series_number(value) -> str:

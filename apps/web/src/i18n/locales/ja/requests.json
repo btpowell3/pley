@@ -1,0 +1,189 @@
+{
+  "names": {
+    "requests": "リクエスト",
+    "yourRequests": "あなたのリクエスト",
+    "discover": "見つける"
+  },
+  "counts": {
+    "episodes_other": "{{count}}話",
+    "seasons_other": "{{count}}シーズン"
+  },
+  "shared": {
+    "loadFailed": "読み込めませんでした：{{error}}",
+    "couldNotLoad": "読み込めませんでした",
+    "seeAll": "すべて表示",
+    "progress": "{{title}}：{{stage}}",
+    "tmdbCredit": "詳細と画像はTMDBから取得しています。",
+    "tmdbEndorsement": "この製品はTMDB APIを使用していますが、TMDBによる承認または認定を受けたものではありません。",
+    "checkKey": "キーを確認",
+    "signIn": "サインイン",
+    "pickSeason": "シーズンを選んでください。",
+    "seasons": "シーズン",
+    "request": "リクエスト",
+    "reason": "理由",
+    "approve": "承認",
+    "decline": "拒否"
+  },
+  "off": {
+    "title": "リクエストはオフです",
+    "text": "オンにすると、ユーザーが映画や番組をリクエストでき、承認したものがRadarrやSonarrに送られます。",
+    "setUp": "リクエストを設定"
+  },
+  "discover": {
+    "documentTitle": "見つける：{{query}}",
+    "lists": {
+      "trending": "今週のトレンド",
+      "movies": "人気の映画",
+      "shows": "人気の番組",
+      "upcoming": "劇場公開予定",
+      "anime": "人気のアニメ"
+    },
+    "backToSearch": "検索に戻る",
+    "resultsFor": "「{{query}}」の検索結果",
+    "searchFailed": "TMDBを検索できませんでした",
+    "nothingFound": "TMDBに「{{query}}」は見つかりません",
+    "nothingFoundHint": "別の綴りや、原語のタイトルで試してください。",
+    "backToDiscover": "「見つける」に戻る",
+    "emptyList": "現在ここには何もありません",
+    "emptyListAgeLimit": "TMDBがここに挙げている作品は、このプロフィールの年齢制限を超えています。",
+    "emptyListToday": "今日のTMDBのこのリストには何もありません。",
+    "trendingNow": "今のトレンド",
+    "moreAboutIt": "詳しく見る",
+    "waiting_other": "件待機中",
+    "loadFailed": "「見つける」を読み込めませんでした",
+    "seeYourRequests": "あなたのリクエストを表示"
+  },
+  "page": {
+    "manageHint": "ユーザーがリクエストしたものです。承認すると、RadarrやSonarrに接続していればそこにタイトルが送られます。",
+    "ownHint": "あなたがリクエストしたものやフォローしているものと、その進み具合です。",
+    "signInToDecide": "ここで承認や拒否をするには、もう一度サインインしてください。",
+    "loadFailed": "リクエストを読み込めませんでした",
+    "tabs": {
+      "attention": "要対応",
+      "all": "すべてのリクエスト",
+      "mine": "自分"
+    },
+    "statusGroup": "状態",
+    "kindGroup": "種類",
+    "all": "すべて",
+    "statuses": {
+      "pending": "承認待ち",
+      "approved": "承認済み",
+      "available": "視聴可能",
+      "declined": "拒否済み",
+      "failed": "失敗"
+    },
+    "movies": "映画",
+    "shows": "テレビ番組",
+    "whoAsked": "リクエストした人",
+    "everyone": "全員",
+    "findTitle": "タイトルを検索",
+    "searchLabel": "タイトルに次を含むリクエスト",
+    "clearFilters": "フィルターをクリア",
+    "attentionHint": "新しいリクエストと、送信できなかったリクエストがここに表示されます。",
+    "seeAll": "すべてのリクエストを表示",
+    "findSomething": "リクエストするものを探す",
+    "empty": {
+      "match": "一致するリクエストはありません。",
+      "attention": "対応が必要なものはありません。",
+      "everyone": {
+        "pending": "判断を待っているリクエストはありません。",
+        "approved": "準備中のリクエストはありません。",
+        "available": "まだ視聴可能なリクエストはありません。",
+        "declined": "拒否されたリクエストはありません。",
+        "failed": "失敗したリクエストはありません。",
+        "none": "まだ誰もリクエストしていません。"
+      },
+      "yours": {
+        "pending": "判断を待っているあなたのリクエストはありません。",
+        "approved": "準備中のあなたのリクエストはありません。",
+        "available": "まだ視聴可能なあなたのリクエストはありません。",
+        "declined": "拒否されたあなたのリクエストはありません。",
+        "failed": "失敗したあなたのリクエストはありません。",
+        "none": "まだ何もリクエストしていません。"
+      }
+    }
+  },
+  "bulk": {
+    "region": "選択したリクエスト",
+    "picked_other": "{{count}}件のリクエストを選択中",
+    "approved_other": "{{count}}件のリクエストを承認しました。",
+    "declined_other": "{{count}}件のリクエストを拒否しました。",
+    "approvedSome": "{{total}}件中{{done}}件を承認しました。「{{title}}」：{{error}}",
+    "declinedSome": "{{total}}件中{{done}}件を拒否しました。「{{title}}」：{{error}}",
+    "declineTitle_other": "{{count}}件のリクエストを拒否しますか？",
+    "reasonHint": "任意。リクエストした人に表示されます。"
+  },
+  "card": {
+    "select": "{{title}}を選択",
+    "new": "新規",
+    "watch": "視聴",
+    "youAsked": "あなたがリクエスト（<when/>）",
+    "nameAsked": "<name>{{name}}</name>さんがリクエスト（<when/>）",
+    "someoneAsked": "他のユーザーがリクエスト（<when/>）",
+    "youFollow": "フォロー中",
+    "followers_other": "{{count}}人がフォロー中",
+    "declined": "拒否済み",
+    "declinedBy": "{{name}}さんが拒否",
+    "declinedWhen": "拒否（<when/>）",
+    "declinedByWhen": "{{name}}さんが拒否（<when/>）",
+    "reason": "：「{{reason}}」",
+    "sentTo": "{{where}}に送信済み",
+    "outOfReach": "準備ができましたが、あなたが開けないライブラリにあります。管理者に問い合わせてください"
+  },
+  "actions": {
+    "more": "{{title}}のその他の操作",
+    "markedByHand": "「{{title}}」を手動で追加済みにしました。",
+    "unfollowed": "「{{title}}」のお知らせは届かなくなります。",
+    "deleteText": "<strong>{{title}}</strong> をリクエストまたはフォローしている全員から削除されます。RadarrとSonarrにあるものはそのまま残ります。",
+    "askAgain": "再びリクエストできるようになります。",
+    "noMore": "これ以上リクエストされなくなります。",
+    "noMoreUnlessFollowed": "フォローしている人が残さない限り、これ以上リクエストされなくなります。"
+  },
+  "approve": {
+    "title": "「{{title}}」を承認",
+    "retryTitle": "「{{title}}」を再試行",
+    "withSettings": "設定の選択内容で承認",
+    "retryWithSettings": "設定の選択内容で再試行",
+    "notConnected": "{{service}}は接続されていません",
+    "notConnectedText": "接続されるか、誰かが手動で追加するまで、承認済みのままになります。",
+    "lastOptions": "プロファイルとフォルダーは、前回取得したものです。",
+    "optionsFailed": "{{service}}のプロファイルとフォルダーを読み込めませんでした",
+    "qualityProfile": "品質プロファイル",
+    "folder": "フォルダー",
+    "settingsChoice": "設定の選択内容",
+    "goneProfile": "プロファイル {{id}}（削除済み）",
+    "goneFolder": "{{folder}}（削除済み）",
+    "freeSpace": "{{path}}（空き {{free}}）",
+    "seasonsHint": "選ばなかったシーズンはリクエストから外れ、再びリクエストできます。"
+  },
+  "decline": {
+    "title": "「{{title}}」を拒否しますか？",
+    "nameHears": "{{name}}さんに拒否されたことが通知されます。理由を入力した場合は、それも伝わります。",
+    "someoneHears": "リクエストした人に拒否されたことが通知されます。理由を入力した場合は、それも伝わります。",
+    "followersHear": "フォローしている人にも、理由を除いて通知されます。",
+    "optional": "任意。",
+    "placeholder": "ディスクで持っています"
+  },
+  "title": {
+    "coming": "{{date}}公開予定",
+    "open": "開く",
+    "inLibrary": "ライブラリにあり",
+    "requestMoreSeasons": "他のシーズンをリクエスト",
+    "notOpen": "このアカウントはリクエストを利用できません。",
+    "signInToAsk": "映画や番組をリクエストするには、もう一度サインインしてください",
+    "requested": "リクエスト済み",
+    "following": "フォロー中",
+    "stopFollowing": "フォローをやめる",
+    "tellMeToo": "自分にも知らせる",
+    "askedAlready": "すでに他のユーザーがリクエストしています。",
+    "requests_other": "リクエスト",
+    "cast": "キャスト",
+    "loadFailed": "この作品を読み込めませんでした"
+  },
+  "picker": {
+    "title": "どのシーズンにしますか？",
+    "auto": "リクエストすると承認され、ダウンロードに送られます。",
+    "decided": "管理者が判断します。視聴できるようになったらお知らせします。"
+  }
+}

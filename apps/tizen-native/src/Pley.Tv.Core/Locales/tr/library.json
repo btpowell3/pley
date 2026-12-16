@@ -1,0 +1,158 @@
+{
+  "tabs": {
+    "recommended": "Önerilenler",
+    "library": "Kütüphane",
+    "collections": "Koleksiyonlar"
+  },
+  "sorts": {
+    "title": "Ad",
+    "year": "Yıl",
+    "added": "Eklenme tarihi",
+    "rating": "Puan",
+    "userRating": "Puanınız",
+    "release": "Çıkış tarihi",
+    "duration": "Süre",
+    "lastPlayed": "Son oynatma",
+    "bitrate": "Bit hızı"
+  },
+  "panel": {
+    "sortBy": "Sıralama ölçütü",
+    "order": "Sıra",
+    "ascending": "Artan",
+    "descending": "Azalan",
+    "filter": "Filtre",
+    "show": "Göster",
+    "all": "Tümü",
+    "unwatched": "İzlenmedi",
+    "watched": "İzlendi",
+    "genre": "Tür",
+    "allGenres": "Tüm türler",
+    "year": "Yıl",
+    "allYears": "Tüm yıllar",
+    "resolution": "Çözünürlük",
+    "allResolutions": "Tüm çözünürlükler",
+    "dynamicRange": "Dinamik aralık",
+    "allDynamicRanges": "Tüm dinamik aralıklar",
+    "clearFilters": "Filtreleri temizle",
+    "saveAs": "Farklı kaydet…",
+    "unchosen": {
+      "genre": "Tüm türler",
+      "year": "Tüm yıllar",
+      "resolution": "Tüm çözünürlükler",
+      "dynamicRange": "Tüm dinamik aralıklar"
+    },
+    "category": "Kategori",
+    "allCategories": "Tüm kategoriler"
+  },
+  "anyHdr": "Herhangi bir HDR",
+  "bitrateUnknown": "Bit hızı bilinmiyor",
+  "jump": "Bir harfe atla: {{letter}}",
+  "count": {
+    "movies_one": "{{count, number}} film",
+    "movies_other": "{{count, number}} film",
+    "shows_one": "{{count, number}} dizi",
+    "shows_other": "{{count, number}} dizi",
+    "artists_one": "{{count, number}} sanatçı",
+    "artists_other": "{{count, number}} sanatçı",
+    "items_one": "{{count, number}} öğe",
+    "items_other": "{{count, number}} öğe",
+    "collections_one": "{{count, number}} koleksiyon",
+    "collections_other": "{{count, number}} koleksiyon"
+  },
+  "countOf": {
+    "movies_one": "{{count, number}} filmden {{shown, number}} tanesi",
+    "movies_other": "{{count, number}} filmden {{shown, number}} tanesi",
+    "shows_one": "{{count, number}} diziden {{shown, number}} tanesi",
+    "shows_other": "{{count, number}} diziden {{shown, number}} tanesi",
+    "artists_one": "{{count, number}} sanatçıdan {{shown, number}} tanesi",
+    "artists_other": "{{count, number}} sanatçıdan {{shown, number}} tanesi"
+  },
+  "messages": {
+    "failed": "Bu kütüphane yüklenemedi",
+    "missingTitle": "Bu kütüphane burada değil",
+    "missingBody": "Kaldırılmış olabilir ya da bu profil onu göremiyor olabilir.",
+    "emptyTitle": "Bu kütüphane boş",
+    "emptyBody": "Burada henüz bir şey yok. Sunucu ekledikçe içerikler burada görünür.",
+    "noMatchesTitle": "Eşleşme yok",
+    "noMatchesBody": "Bu kütüphanede geçerli filtrelerle eşleşen bir şey yok.",
+    "recommendedFailed": "Öneriler yüklenemedi",
+    "recommendedEmptyTitle": "Henüz önerilecek bir şey yok",
+    "recommendedEmptyBody": "Kütüphanede birkaç öğe olunca öneriler görünür.",
+    "collectionsFailed": "Koleksiyonlar yüklenemedi",
+    "collectionsEmptyTitle": "Henüz koleksiyon yok",
+    "collectionsEmptyMovies": "Aynı TMDB koleksiyonundaki filmlerden ikisi bu kütüphaneye girdiğinde burada gruplanır.",
+    "collectionsEmptyShows": "Bu kütüphanede henüz koleksiyon yok."
+  },
+  "retry": "Tekrar dene",
+  "seeAll": "Tümünü gör",
+  "libraries": {
+    "title": "Kütüphaneler",
+    "failed": "Kütüphaneleriniz yüklenemedi",
+    "scanning": "Taranıyor…",
+    "sort": "Kütüphaneleri sırala",
+    "done": "Bitti",
+    "serverOrder": "Sunucunun sırasını kullan",
+    "open": "Aç",
+    "move": "Taşı",
+    "sortingHint": "Taşımak için bir kütüphane seçin. Sıranız tüm cihazlarınızda geçerli olur.",
+    "movingHint": "Taşımak için oklar, buraya bırakmak için OK, geri koymak için Geri",
+    "needsNewerServer": "Kütüphaneleri sıralamak için sunucuda daha yeni bir Pley gerekiyor.",
+    "noneTitle": "Henüz kütüphane yok",
+    "noneBody": "Sunucunun sahibinden bir kütüphane eklemesini isteyin."
+  },
+  "smartFilter": {
+    "genre": "Tür: {{value}}",
+    "label": "Etiket: {{value}}",
+    "studio": "Stüdyo: {{value}}",
+    "rated": "Yaş sınırı: {{value}}",
+    "watched": "İzlendi",
+    "unwatched": "İzlenmedi",
+    "inProgress": "Yarım kalan",
+    "notInProgress": "Yarım kalmayan",
+    "from": "Yıl: {{value}}",
+    "after": "{{value}} sonrası",
+    "before": "{{value}} öncesi",
+    "decade": "{{value}} yılları",
+    "limit": "En fazla {{value}}",
+    "other": "{{name}}: {{value}}",
+    "sortedBy": "Sıralama: {{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "Ada göre",
+        "desc": "Ada göre, Z’den A’ya"
+      },
+      "year": {
+        "asc": "Önce en eskiler",
+        "desc": "Önce en yeniler"
+      },
+      "originallyAvailableAt": {
+        "asc": "Önce ilk çıkanlar",
+        "desc": "Önce son çıkanlar"
+      },
+      "addedAt": {
+        "asc": "Önce ilk eklenenler",
+        "desc": "Önce son eklenenler"
+      },
+      "rating": {
+        "asc": "Önce en düşük puanlılar",
+        "desc": "Önce en yüksek puanlılar"
+      },
+      "userRating": {
+        "asc": "Önce en düşük puan verdikleriniz",
+        "desc": "Önce en yüksek puan verdikleriniz"
+      },
+      "lastViewedAt": {
+        "asc": "Önce en uzun süredir oynatılmayanlar",
+        "desc": "Önce son oynatılanlar"
+      },
+      "duration": {
+        "asc": "Önce en kısalar",
+        "desc": "Önce en uzunlar"
+      },
+      "viewCount": {
+        "asc": "Önce en az oynatılanlar",
+        "desc": "Önce en çok oynatılanlar"
+      }
+    }
+  }
+}

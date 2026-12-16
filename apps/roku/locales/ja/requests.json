@@ -1,0 +1,247 @@
+{
+  "names": {
+    "discover": "見つける",
+    "yours": "あなたのリクエスト",
+    "manage": "リクエスト"
+  },
+  "kind": {
+    "movie": "映画",
+    "show": "番組"
+  },
+  "quoted": "「{{text}}」",
+  "credit": "詳細と画像はTMDBから取得しています。",
+  "following": "フォロー中",
+  "counts": {
+    "movies_other": "{{count, number}}本の映画",
+    "seasons_other": "{{count, number}}シーズン",
+    "episodes_other": "{{count, number}}話",
+    "requests_other": "{{count, number}}件のリクエスト"
+  },
+  "badge": {
+    "library": "ライブラリにあり",
+    "partial": "一部がライブラリにあり",
+    "requested": "リクエスト済み",
+    "declined": "拒否済み"
+  },
+  "allowance": {
+    "canAsk": "{{what}}をリクエストできます。",
+    "canAskBoth": "{{movies}}と{{seasons}}をリクエストできます。",
+    "canAskMoviesSeasonsLater": "あと{{movies}}をリクエストできます。シーズンは{{when}}に追加でリクエストできます。",
+    "canAskMoviesNoSeasons": "あと{{movies}}をリクエストできますが、シーズンは現在これ以上リクエストできません。",
+    "canAskSeasonsMoviesLater": "あと{{seasons}}をリクエストできます。映画は{{when}}に追加でリクエストできます。",
+    "canAskSeasonsNoMovies": "あと{{seasons}}をリクエストできますが、映画は現在これ以上リクエストできません。",
+    "moreMovies_other": "あと{{count, number}}本の映画",
+    "moreSeasons_other": "あと{{count, number}}シーズン",
+    "moviesUsedUp": "現在リクエストできる映画の上限に達しました。",
+    "moviesUsedUpUntil": "現在リクエストできる映画の上限に達しました。{{when}}、さらにリクエストできます。",
+    "seasonsUsedUp": "現在リクエストできるシーズンの上限に達しました。",
+    "seasonsUsedUpUntil": "現在リクエストできるシーズンの上限に達しました。{{when}}、さらにリクエストできます。",
+    "allUsedUp": "現在リクエストできる上限に達しました。",
+    "allUsedUpUntil": "現在リクエストできる上限に達しました。次にリクエストできるのは映画が{{movies}}、シーズンが{{seasons}}です。",
+    "allUsedUpMoviesUntil": "現在リクエストできる上限に達しました。映画は{{when}}に追加でリクエストできます。",
+    "allUsedUpSeasonsUntil": "現在リクエストできる上限に達しました。シーズンは{{when}}に追加でリクエストできます。",
+    "limit": "上限：7日間で{{what}}。",
+    "limits": "上限：7日間で{{movies}}と{{seasons}}。"
+  },
+  "asking": {
+    "auto": "リクエストすると承認され、ダウンロードに送られます。",
+    "decided": "管理者が判断します。視聴できるようになったらお知らせします。",
+    "confirm": "「{{title}}」をリクエストしますか？",
+    "following": "「{{title}}」の準備ができたらお知らせします。",
+    "approved": "「{{title}}」は承認され、準備中です。",
+    "failed": "「{{title}}」をリクエストしましたが、まだダウンロードに送信できていません。",
+    "pending": "「{{title}}」をリクエストしました。管理者が判断します。"
+  },
+  "seasons": {
+    "list_other": "シーズン{{list}}",
+    "andSpecials": "{{seasons}}と特別編",
+    "specials": "特別編",
+    "season": "シーズン{{number}}"
+  },
+  "season": {
+    "library": "ライブラリにあり",
+    "requested": "リクエスト済み",
+    "declined": "拒否済み",
+    "notAired": "未放送",
+    "airs": "{{day}}放送",
+    "partial_other": "全{{episodes, number}}話中{{count, number}}話がライブラリにあり",
+    "why": "{{season}}：{{state}}。"
+  },
+  "problem": {
+    "off": "リクエストはオフです",
+    "offText": "このサーバーは映画や番組のリクエストを受け付けていません。",
+    "tmdbKey": "TMDBがこのサーバーのキーを拒否しました",
+    "tmdbKeyText": "管理者による確認が必要です。",
+    "tmdbKeyManage": "Pleyのウェブアプリの「設定 → サーバー」で修正してください。",
+    "tmdbDown": "TMDBが応答しません",
+    "noAccess": "このアカウントはリクエストを利用できません",
+    "noAccessText": "管理者が映画や番組をリクエストできるように設定できます。",
+    "signIn": "映画や番組をリクエストするには、もう一度サインインしてください",
+    "askAgain": "{{when}}、もう一度リクエストできます。",
+    "askMore": "{{when}}、さらにリクエストできます。",
+    "atMostMovies_other": "リクエストできる映画は7日間で最大{{count, number}}本です。数を減らしてください。",
+    "atMostSeasons_other": "リクエストできるシーズンは7日間で最大{{count, number}}シーズンです。数を減らしてください。",
+    "deleted": "このリクエストはその間に削除されました。",
+    "removeLater": "拒否されたリクエストは30日間残ります。{{when}}に削除できます。",
+    "doLater": "{{when}}にできるようになります。"
+  },
+  "discover": {
+    "lists": {
+      "trending": "今週のトレンド",
+      "movies": "人気の映画",
+      "shows": "人気の番組",
+      "upcoming": "劇場公開予定",
+      "anime": "人気のアニメ"
+    },
+    "resultsFor": "「{{query}}」の検索結果",
+    "nothingFound": "「{{query}}」の結果は見つかりませんでした。",
+    "nothingHere": "現在は何もありません。",
+    "loadFailed": "読み込めませんでした"
+  },
+  "tiles": {
+    "theseFailed": "読み込めませんでした。選択すると再試行します。",
+    "moreFailed": "続きを読み込めませんでした。選択すると再試行します。",
+    "problemRetry": "{{problem}}。選択すると再試行します。",
+    "further": "まだ続きがあるかもしれません。選択するとさらに探します。"
+  },
+  "buttons": {
+    "signIn": "サインイン",
+    "request": "リクエスト",
+    "requestMoreSeasons": "他のシーズンをリクエスト",
+    "details": "詳細",
+    "tellMeToo": "自分にも知らせる"
+  },
+  "title": {
+    "requested": "リクエスト済み",
+    "askedAlready": "すでに他のユーザーがリクエストしています。",
+    "notOpen": "このアカウントはリクエストを利用できません。",
+    "loadFailed": "この作品を読み込めませんでした",
+    "seasons": "シーズン",
+    "cast": "キャスト"
+  },
+  "declined": {
+    "plain": "拒否されました。",
+    "because": "拒否されました：「{{reason}}」。",
+    "when": "拒否されました。{{when}}、もう一度リクエストできます。",
+    "becauseWhen": "拒否されました：「{{reason}}」。{{when}}、もう一度リクエストできます。"
+  },
+  "picker": {
+    "title": "どのシーズンにしますか？",
+    "pickOne": "シーズンを選んでください。",
+    "request_other": "{{count, number}}シーズンをリクエスト"
+  },
+  "stage": {
+    "pending": "承認待ち",
+    "approved": "承認済み",
+    "searching": "検索中",
+    "downloading": "ダウンロード中",
+    "importing": "ライブラリに追加中",
+    "partial": "{{seasons}}を視聴可能",
+    "partly": "一部がライブラリにあり",
+    "available": "視聴可能",
+    "gone": "ライブラリから削除済み",
+    "declined": "拒否済み",
+    "failed": "送信できませんでした",
+    "failedBecause": "送信できませんでした：{{reason}}",
+    "notSent": "未送信",
+    "notSentLine": "まだダウンロードに送信できていません。管理者が確認します。",
+    "retry": "{{when}}、再試行します。",
+    "notOut": "未公開",
+    "out": "{{day}}公開",
+    "airs": "{{day}}放送",
+    "airsAt": "{{time}}放送",
+    "airsTomorrow": "明日{{time}}放送",
+    "outOfReach": "準備ができましたが、あなたが開けないライブラリにあります。管理者に問い合わせてください"
+  },
+  "download": {
+    "queued": "ダウンロード待ち",
+    "paused": "ダウンロード一時停止中",
+    "warning": "ダウンロードに問題があります",
+    "progress": "ダウンロード中 {{percent}}%",
+    "progressUntil": "ダウンロード中 {{percent}}% · {{when}}"
+  },
+  "asked": {
+    "byYou": "あなたのリクエスト",
+    "byName": "{{name}}のリクエスト",
+    "bySomeone": "他のユーザーのリクエスト"
+  },
+  "actions": {
+    "watch": "視聴",
+    "withdraw": "取り下げ",
+    "unwatch": "フォローをやめる",
+    "approve": "承認",
+    "decline": "拒否",
+    "declineReason": "理由を付けて拒否…",
+    "handled": "手動で追加済みにする",
+    "askAgain": "再リクエスト",
+    "none": "現在このリクエストでできることはありません。"
+  },
+  "confirm": {
+    "remove": "「{{title}}」をリクエストから削除しますか？",
+    "withdraw": "「{{title}}」のリクエストを取り下げますか？",
+    "delete": "このリクエストを削除しますか？RadarrとSonarrにあるものはそのまま残ります。"
+  },
+  "decline": {
+    "title": "「{{title}}」を拒否",
+    "text": "理由はリクエストした人に送られます。"
+  },
+  "page": {
+    "loadFailed": "リクエストを読み込めませんでした",
+    "signInToDecide": "ここで承認や拒否をするには、もう一度サインインしてください。",
+    "hint": "リクエストで * を押すと、できる操作が表示されます。",
+    "tabs": {
+      "attention": "要対応",
+      "all": "すべて",
+      "pending": "承認待ち",
+      "approved": "承認済み",
+      "available": "視聴可能",
+      "declined": "拒否済み",
+      "failed": "失敗",
+      "mine": "自分"
+    },
+    "empty": {
+      "match": "一致するものはありません。",
+      "attention": "対応が必要なものはありません。",
+      "everyone": {
+        "pending": "判断を待っているリクエストはありません。",
+        "approved": "準備中のリクエストはありません。",
+        "available": "まだ視聴可能なリクエストはありません。",
+        "declined": "拒否されたリクエストはありません。",
+        "failed": "失敗したリクエストはありません。",
+        "none": "まだ誰もリクエストしていません。"
+      },
+      "yours": {
+        "pending": "判断を待っているあなたのリクエストはありません。",
+        "approved": "準備中のあなたのリクエストはありません。",
+        "available": "まだ視聴可能なあなたのリクエストはありません。",
+        "declined": "拒否されたあなたのリクエストはありません。",
+        "failed": "失敗したあなたのリクエストはありません。",
+        "none": "まだ何もリクエストしていません。"
+      }
+    }
+  },
+  "filters": {
+    "filter": "フィルター",
+    "kinds": {
+      "both": "映画と番組",
+      "movie": "映画",
+      "show": "テレビ番組"
+    },
+    "everyone": "全員",
+    "anyTitle": "すべて",
+    "show": "表示",
+    "showKind": "表示：{{kind}}",
+    "askedBy": "リクエストした人",
+    "askedByPerson": "リクエストした人：{{person}}",
+    "title": "タイトル",
+    "titleWords": "タイトル：{{words}}",
+    "titleText": "タイトルにこれらの語を含むリクエスト。",
+    "clear": "フィルターをクリア"
+  },
+  "news": {
+    "ready": "「{{title}}」を視聴できるようになりました。",
+    "seasonsReady_other": "「{{title}}」の{{seasons}}を視聴できるようになりました。",
+    "specialsReady": "「{{title}}」の特別編を視聴できるようになりました。",
+    "several_other": "{{count, number}}件のリクエストに新しい動きがあります"
+  }
+}

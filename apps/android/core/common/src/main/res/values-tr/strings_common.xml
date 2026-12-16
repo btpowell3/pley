@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_nothing_answers">orada yanıt veren yok</string>
+    <string name="error_no_answer">zamanında yanıt gelmedi</string>
+    <string name="error_unknown_host">bu adres bu ağda bilinmiyor</string>
+    <string name="error_secure_connection">güvenli bağlantı kurulamadı</string>
+    <string name="error_not_pley">bu bir Pley sunucusu değil</string>
+    <string name="error_connection_failed">sunucuya bağlanılamadı</string>
+</resources>

@@ -1,0 +1,24 @@
+{
+  "actions": {
+    "cancel": "İptal",
+    "close": "Kapat",
+    "retry": "Tekrar dene"
+  },
+  "network": {
+    "nothingAnswers": "orada yanıt veren yok",
+    "noAnswerInTime": "zamanında yanıt gelmedi",
+    "unknownAddress": "bu adres bu ağda bilinmiyor",
+    "secureConnection": "güvenli bağlantısı kurulamadı",
+    "cancelled": "iptal edildi",
+    "anotherDevice": "orada başka bir cihaz yanıt veriyor",
+    "serverFailed": "sunucu yanıt veremedi",
+    "connectionFailed": "sunucuyla bağlantı kurulamadı"
+  },
+  "errors": {
+    "notPley": "bu bir Pley sunucusu değil",
+    "unreadable": "sunucunun yanıtı okunamıyor: bu Pley mi ve güncel mi?",
+    "refused": "sunucu reddetti (HTTP {{status}})",
+    "offlineTitle": "Sunucunuza ulaşılamıyor",
+    "offlineBody": "{{reason}} Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin."
+  }
+}

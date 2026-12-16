@@ -40,7 +40,7 @@ fun UiText.resolve(resources: Resources): String = when (this) {
     is UiText.Res -> if (args.isEmpty()) resources.getString(id) else resources.getString(id, *resolved(args, resources))
     is UiText.Plural -> resources.getQuantityString(id, count, *resolved(args, resources))
     is UiText.Raw -> text
-    is UiText.Sentence -> asSentence(text.resolve(resources))
+    is UiText.Sentence -> asSentence(text.resolve(resources), resources.configuration.locales[0])
 }
 
 /** These words in the language of [context]: an activity's or a service's, made in the language shown. */

@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "Ara",
+    "home": "Ana sayfa",
+    "liveTv": "Canlı TV",
+    "libraries": "Kütüphaneler",
+    "playlists": "Çalma listeleri",
+    "collections": "Koleksiyonlar",
+    "nowPlaying": "Şimdi çalıyor",
+    "storage": "USB bellek",
+    "settings": "Ayarlar",
+    "switchProfile": "Profil değiştir"
+  },
+  "exit": {
+    "title": "Pley’den çıkılsın mı?",
+    "exit": "Çık"
+  },
+  "comesNext": "{{page}} sayfası yerel uygulamaya yakında geliyor.",
+  "pageComesNext": "Bu sayfa yerel uygulamaya yakında geliyor."
+}

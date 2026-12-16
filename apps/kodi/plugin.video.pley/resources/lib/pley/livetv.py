@@ -179,7 +179,10 @@ def clock(ts: float) -> str:
     language (dates.py)."""
     when = time.localtime(ts)
     return dates.write_time(
-        when.tm_hour, when.tm_min, dates.hours24(kodi.region("time")), dates.meridiem_of(kodi.region("meridiem"))
+        when.tm_hour,
+        when.tm_min,
+        dates.hours24(kodi.region("time")),
+        dates.meridiem_of(kodi.region("meridiem")),
     )
 
 

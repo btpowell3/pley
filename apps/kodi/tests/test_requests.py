@@ -2,7 +2,7 @@ import json
 import unittest
 
 import support  # noqa: F401
-from pley import api, kodi, requests
+from pley import api, i18n, kodi, requests
 
 T = kodi.text
 # 2026-11-01 12:00 UTC: days are whole in any time zone near it.
@@ -130,6 +130,12 @@ class TitleTest(unittest.TestCase):
         self.assertEqual(requests.declined_line(detail, T, NOW), "Declined: “We have it on disc”. You can ask again in 12 days.")
         detail["declined"]["reason"] = None
         self.assertEqual(requests.declined_line(detail, T, NOW), "Declined. You can ask again in 12 days.")
+        # Japanese writes no space after its full stop.
+        japanese = i18n.Words("ja")
+        detail["declined"]["reason"] = "ディスクで持っています"
+        line = requests.declined_line(detail, lambda name: japanese.text(kodi.TEXT[name]), NOW)
+        self.assertTrue(line.startswith("拒否されました：「ディスクで持っています」。"), line)
+        self.assertNotIn("。 ", line)
 
 
 class SeasonsTest(unittest.TestCase):

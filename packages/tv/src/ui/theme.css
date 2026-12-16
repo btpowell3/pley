@@ -120,6 +120,16 @@ body {
   user-select: none;
 }
 
+/*
+ * Korean is written with spaces between words, so a line breaks at a space
+ * rather than between two syllables of a word, as the engine otherwise
+ * does; a word too long for its box still breaks. As the web app does.
+ */
+html:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 /* The canvas: 960×540, zoomed to the screen by the app. */
 #app {
   position: absolute;

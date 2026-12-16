@@ -54,7 +54,10 @@
       "zh-CN": "简体中文",
       "zh-TW": "繁體中文",
       "pl": "Polski",
-      "de": "Deutsch"
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "accountHint": "What Pley is in for you, on every device you sign in on. Automatic follows each device's language.",
     "serverHint": "The language of the server's own words, and of the devices whose language Pley isn't in yet. Each person can choose their own on their Account page.",

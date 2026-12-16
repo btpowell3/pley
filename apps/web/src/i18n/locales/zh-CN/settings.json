@@ -201,8 +201,8 @@
       "builds": {
         "windows": "Pley 的 Windows 安装程序自带的 FFmpeg、<gyan>gyan.dev 的完整构建</gyan> 或 <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "linux": "Pley 的 Docker 镜像自带的 FFmpeg，或 <jellyfin>jellyfin-ffmpeg</jellyfin>",
-        "macos": "Homebrew 的 ffmpeg-full",
-        "any": "Pley 的 Docker 镜像或 Windows 安装程序自带的 FFmpeg，Windows 上使用 <gyan>gyan.dev 的完整构建</gyan>，Windows 和 Linux 上使用 <jellyfin>jellyfin-ffmpeg</jellyfin>，Mac 上使用 Homebrew 的 ffmpeg-full"
+        "macos": "Pley 的 Apple 芯片版应用自带的 FFmpeg，或 Homebrew 的 ffmpeg-full",
+        "any": "Pley 的 Docker 镜像、Windows 安装程序或 Apple 芯片版应用自带的 FFmpeg，Windows 上使用 <gyan>gyan.dev 的完整构建</gyan>，Windows 和 Linux 上使用 <jellyfin>jellyfin-ffmpeg</jellyfin>，Mac 上使用 Homebrew 的 ffmpeg-full"
       }
     },
     "load": {

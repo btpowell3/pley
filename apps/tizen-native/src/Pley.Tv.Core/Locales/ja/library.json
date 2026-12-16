@@ -1,0 +1,150 @@
+{
+  "tabs": {
+    "recommended": "おすすめ",
+    "library": "ライブラリ",
+    "collections": "コレクション"
+  },
+  "sorts": {
+    "title": "タイトル",
+    "year": "年",
+    "added": "追加日",
+    "rating": "評価",
+    "userRating": "あなたの評価",
+    "release": "公開日",
+    "duration": "長さ",
+    "lastPlayed": "最終再生日",
+    "bitrate": "ビットレート"
+  },
+  "panel": {
+    "sortBy": "並べ替え",
+    "order": "順序",
+    "ascending": "昇順",
+    "descending": "降順",
+    "filter": "フィルター",
+    "show": "表示",
+    "all": "すべて",
+    "unwatched": "未視聴",
+    "watched": "視聴済み",
+    "genre": "ジャンル",
+    "allGenres": "すべてのジャンル",
+    "year": "年",
+    "allYears": "すべての年",
+    "resolution": "解像度",
+    "allResolutions": "すべての解像度",
+    "dynamicRange": "ダイナミックレンジ",
+    "allDynamicRanges": "すべてのダイナミックレンジ",
+    "clearFilters": "フィルターをクリア",
+    "saveAs": "名前を付けて保存…",
+    "unchosen": {
+      "genre": "すべてのジャンル",
+      "year": "すべての年",
+      "resolution": "すべての解像度",
+      "dynamicRange": "すべてのダイナミックレンジ"
+    },
+    "category": "カテゴリー",
+    "allCategories": "すべてのカテゴリー"
+  },
+  "anyHdr": "すべてのHDR",
+  "bitrateUnknown": "ビットレート不明",
+  "jump": "文字へ移動：{{letter}}",
+  "count": {
+    "movies_other": "{{count, number}}本の映画",
+    "shows_other": "{{count, number}}本の番組",
+    "artists_other": "{{count, number}}人のアーティスト",
+    "items_other": "{{count, number}}件",
+    "collections_other": "{{count, number}}件のコレクション"
+  },
+  "countOf": {
+    "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
+    "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
+    "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト"
+  },
+  "messages": {
+    "failed": "このライブラリを読み込めませんでした",
+    "missingTitle": "このライブラリはありません",
+    "missingBody": "削除されたか、このプロフィールでは表示できない可能性があります。",
+    "emptyTitle": "このライブラリは空です",
+    "emptyBody": "まだ何もありません。サーバーが追加すると作品が表示されます。",
+    "noMatchesTitle": "一致するものがありません",
+    "noMatchesBody": "このライブラリには現在のフィルターに一致するものがありません。",
+    "recommendedFailed": "おすすめを読み込めませんでした",
+    "recommendedEmptyTitle": "まだおすすめはありません",
+    "recommendedEmptyBody": "ライブラリに作品が入ると、おすすめが表示されます。",
+    "collectionsFailed": "コレクションを読み込めませんでした",
+    "collectionsEmptyTitle": "まだコレクションがありません",
+    "collectionsEmptyMovies": "同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。",
+    "collectionsEmptyShows": "このライブラリにはまだコレクションがありません。"
+  },
+  "retry": "再試行",
+  "seeAll": "すべて表示",
+  "libraries": {
+    "title": "ライブラリ",
+    "failed": "ライブラリを読み込めませんでした",
+    "scanning": "スキャン中…",
+    "sort": "ライブラリを並べ替え",
+    "done": "完了",
+    "serverOrder": "サーバーの並び順を使う",
+    "open": "開く",
+    "move": "移動",
+    "sortingHint": "移動するライブラリを選んでください。並び順はすべてのデバイスに適用されます。",
+    "movingHint": "矢印キーで移動、OKでここに置く、戻るで元に戻す",
+    "needsNewerServer": "ライブラリを並べ替えるには、サーバーのPleyを新しくする必要があります。",
+    "noneTitle": "まだライブラリがありません",
+    "noneBody": "サーバーの所有者にライブラリの追加を依頼してください。"
+  },
+  "smartFilter": {
+    "genre": "ジャンル：{{value}}",
+    "label": "ラベル：{{value}}",
+    "studio": "スタジオ：{{value}}",
+    "rated": "年齢制限：{{value}}",
+    "watched": "視聴済み",
+    "unwatched": "未視聴",
+    "inProgress": "視聴中",
+    "notInProgress": "視聴中以外",
+    "from": "{{value}}年",
+    "after": "{{value}}以降",
+    "before": "{{value}}以前",
+    "decade": "{{value}}年代",
+    "limit": "最大{{value}}件",
+    "other": "{{name}}：{{value}}",
+    "sortedBy": "並べ替え：{{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "タイトル順",
+        "desc": "タイトル順（逆順）"
+      },
+      "year": {
+        "asc": "古い順",
+        "desc": "新しい順"
+      },
+      "originallyAvailableAt": {
+        "asc": "公開日の古い順",
+        "desc": "公開日の新しい順"
+      },
+      "addedAt": {
+        "asc": "追加日の古い順",
+        "desc": "最近追加した順"
+      },
+      "rating": {
+        "asc": "評価の低い順",
+        "desc": "評価の高い順"
+      },
+      "userRating": {
+        "asc": "自分の評価の低い順",
+        "desc": "自分の評価の高い順"
+      },
+      "lastViewedAt": {
+        "asc": "最後に再生した日の古い順",
+        "desc": "最近再生した順"
+      },
+      "duration": {
+        "asc": "短い順",
+        "desc": "長い順"
+      },
+      "viewCount": {
+        "asc": "再生回数の少ない順",
+        "desc": "再生回数の多い順"
+      }
+    }
+  }
+}

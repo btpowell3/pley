@@ -1,0 +1,249 @@
+{
+  "reconnecting": "Yeniden bağlanılıyor…",
+  "skip": {
+    "intro": "Girişi atla",
+    "credits": "Jeneriği atla"
+  },
+  "upNext": {
+    "title": "Sıradaki",
+    "playNow": "Şimdi oynat",
+    "nextIn": "{{seconds}} sn sonra sıradaki"
+  },
+  "sync": {
+    "hint": "Sol: daha erken · Sağ: daha geç",
+    "reset": "Sıfırla"
+  },
+  "menu": {
+    "subtitles": "Altyazılar",
+    "audio": "Ses",
+    "quality": "Kalite",
+    "qualityNow": "Kalite: {{quality}}",
+    "sync": "Altyazı eşitleme",
+    "syncNow": "Altyazı eşitleme: {{offset}}",
+    "chapters": "Sahneler",
+    "find": "Altyazı bul…",
+    "details": "Oynatma ayrıntıları",
+    "backGoesBack": "Geri tuşu geri götürür."
+  },
+  "details": {
+    "picturesDrawn": "Altyazı: Pley tarafından çiziliyor",
+    "qualityLowered": "Kalite: {{quality}} · Bağlantınız için düşürüldü"
+  },
+  "toasts": {
+    "paused": "Duraklatıldı",
+    "playing": "Oynatılıyor",
+    "jumpedTo": "Atlanan konum: {{time}}",
+    "audio": "Ses: {{track}}",
+    "subtitles": "Altyazı: {{track}}",
+    "subtitlesOff": "Altyazı kapalı",
+    "quality": "Kalite: {{quality}}",
+    "qualityLowered": "Kalite düşürüldü: {{quality}}",
+    "slowServer": "Sunucu bu videoya yetişemiyor. Daha düşük bir kalite deneyin: Aşağı, ardından Kalite düğmesi.",
+    "notSaved": "Bu seçim bir dahaki sefer için kaydedilemedi.",
+    "subtitlesAdded": "Altyazı eklendi: {{track}}"
+  },
+  "errors": {
+    "cantPlay": "Bu öğe oynatılamıyor",
+    "unplayable": "Bu video bu Roku’da oynatılamıyor.",
+    "endsEarly": "Bu video, oynatılacağı noktadan önce bitiyor.",
+    "stalled": "Oynatma durdu ve yeniden başlayamadı.",
+    "cantReach": "Ulaşılamıyor: {{server}}",
+    "cantReachText": "Roku için Pley, {{address}} adresindeki sunucuya ulaşamıyor. Sunucunun açık olduğunu ve bu TV’nin sunucuyla aynı ağda olduğunu kontrol edin.",
+    "stoppedByAdmin": "Oynatma, sunucunun yöneticisi tarafından durduruldu.",
+    "stoppedElsewhere": "Oynatma başka bir cihazdan durduruldu."
+  },
+  "quality": {
+    "original": "Orijinal",
+    "automatic": "Otomatik",
+    "automaticAt": "Otomatik · {{quality}}",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "originalHint": "Tam kalite. Yavaş bir bağlantıda arabelleğe alabilir.",
+    "automaticHint": "Koşullara göre kendini ayarlar."
+  },
+  "find": {
+    "title": "Altyazı bul",
+    "language": "Altyazı dili",
+    "searching": "Altyazı aranıyor…",
+    "languageEntry": "Dil: {{language}}",
+    "yourLanguage": "Altyazı diliniz",
+    "yourLanguageInSentence": "altyazı diliniz",
+    "languageHint": "Aramanın yapılacağı dil.",
+    "nothingFound": "Bu dosya için şu dilde altyazı bulunamadı: {{language}}. Dil ile başka bir dil seçin.",
+    "subtitles": "Altyazılar",
+    "madeForFile": "Bu dosya için yapılmış",
+    "hearingImpaired": "İşitme engelliler için",
+    "downloads_one": "{{count, number}} indirme",
+    "downloads_other": "{{count, number}} indirme",
+    "adding": "Ekleniyor: {{name}}…",
+    "noTrack": "Sunucu altyazıları geri göndermedi.",
+    "notSetUp": "Altyazı arama bu sunucuda ayarlanmamış. Bir yönetici bunu web’de, Ayarlar → Sunucu bölümünden ayarlar.",
+    "needsNewer": "Altyazı bulmak için daha yeni bir Pley sunucusu gerekir.",
+    "unreachable": "Sunucuya ulaşılamıyor.",
+    "failed": "Bir sorun oluştu. Tekrar deneyin."
+  },
+  "tracks": {
+    "off": "Kapalı",
+    "automatic": "Otomatik",
+    "automaticLanguage": "Otomatik ({{language}})",
+    "unknown": "Bilinmiyor",
+    "forced": "Zorunlu",
+    "external": "Harici",
+    "version": "Sürüm {{number}}"
+  },
+  "media": {
+    "languages": {
+      "und": "Bilinmiyor",
+      "mul": "Birden fazla",
+      "zxx": "Dil içeriği yok"
+    },
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "channelCount": "{{n}} kanal",
+    "file": "Dosya",
+    "video": "Video",
+    "audio": "Ses",
+    "subtitles": "Altyazılar",
+    "numbered": "{{kind}} {{n}}",
+    "name": "Ad",
+    "container": "Kapsayıcı",
+    "size": "Boyut",
+    "duration": "Süre",
+    "overallBitrate": "Toplam bit hızı",
+    "codec": "Kodek",
+    "profile": "Profil",
+    "resolution": "Çözünürlük",
+    "frameRate": "Kare hızı",
+    "bitDepth": "Bit derinliği",
+    "primaries": "Renk primerleri",
+    "transfer": "Aktarım",
+    "matrix": "Matris",
+    "bitrate": "Bit hızı",
+    "title": "Ad",
+    "channels": "Kanallar",
+    "sampleRate": "Örnekleme hızı",
+    "language": "Dil",
+    "flags": "İşaretler",
+    "format": "Biçim",
+    "formatPicture": "{{codec}}, görüntü",
+    "formatText": "{{codec}}, metin",
+    "level": "Seviye {{level}}",
+    "fps": "{{fps}} kare/sn",
+    "fpsInterlaced": "{{fps}} kare/sn, geçmeli",
+    "bits": "{{n}} bit",
+    "default": "Varsayılan",
+    "beside": "Medyanın yanında",
+    "dvProfile": "Profil {{profile}}",
+    "noBaseLayer": "uyumlu temel katman yok",
+    "baseLayer": "{{range}} uyumlu temel katman",
+    "fullLayer": "tam iyileştirme katmanı",
+    "minimalLayer": "minimal iyileştirme katmanı"
+  },
+  "caps": {
+    "display": "Ekran: {{size}}",
+    "displayRate": "Ekran: {{size}}, {{rate}} Hz",
+    "hdr": "HDR: {{list}}",
+    "none": "yok",
+    "dolbyVision": "Dolby Vision: profiller {{list}}",
+    "video": "Video: {{list}}",
+    "audioDecoded": "Çözülen ses: {{list}}",
+    "sent": "Alıcıya gönderilen: {{list}}",
+    "nothing": "hiçbiri",
+    "sound": "Ses: {{sound}}",
+    "surround": "Surround (5.1)",
+    "pictures": "Görüntü altyazıları: PGS burada çizilir, VobSub ve DVB görüntüye işlenir",
+    "containers": "Kapsayıcılar: {{list}}",
+    "streams": "Akışlar: HLS, birkaç boyutta"
+  },
+  "nowPlaying": {
+    "position": "Parça {{at, number}} / {{total, number}}",
+    "shuffle": "Karıştır",
+    "stopShuffling": "Karıştırmayı durdur",
+    "previous": "Önceki",
+    "pause": "Duraklat",
+    "next": "Sonraki",
+    "stop": "Durdur",
+    "cantPlay": "Bu parça bu Roku’da oynatılamıyor.",
+    "trackProblem": "{{title}}: {{message}}"
+  },
+  "cast": {
+    "playingFrom": "Şu cihazdan oynatılıyor: {{device}}",
+    "playingFromAnother": "Başka bir cihazdan oynatılıyor",
+    "nothingToPlay": "Oynatılacak bir şey yok",
+    "switchFailed": "Yayını başlatan cihazın profiline geçilemedi"
+  },
+  "settings": {
+    "audioLanguage": "Ses dili",
+    "subtitles": "Altyazılar",
+    "subtitleLanguage": "Altyazı dili",
+    "fileDefault": "Dosyanın varsayılanı",
+    "sameAsAudio": "Ses diliyle aynı",
+    "rows": {
+      "fileDefault": "Dosyanın varsayılanı",
+      "sameAsAudio": "Ses diliyle aynı",
+      "readOnly": "{{row}} · web’de değiştirin"
+    },
+    "modes": {
+      "off": {
+        "label": "Kapalı",
+        "row": "Kapalı",
+        "hint": "Altyazılar siz açana kadar kapalı kalır."
+      },
+      "forced": {
+        "label": "Yalnızca yabancı diyaloglar için",
+        "row": "Yalnızca yabancı diyaloglar için",
+        "hint": "Yalnızca tabelalar ve yabancı diyaloglar için zorunlu altyazılar."
+      },
+      "foreign": {
+        "label": "Ses başka bir dildeyken",
+        "row": "Ses başka bir dildeyken",
+        "hint": "Ses, altyazı dilinizde değilse tam altyazılar açılır."
+      },
+      "always": {
+        "label": "Her zaman",
+        "row": "Her zaman",
+        "hint": "Dilinizde altyazı olduğunda her zaman açılır."
+      }
+    }
+  },
+  "controls": {
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "previous": "Önceki",
+    "next": "Sonraki",
+    "info": "Bilgi",
+    "remaining": "−{{time}}",
+    "intro": "Giriş",
+    "credits": "Jenerik",
+    "seekBack": "−{{seconds}} sn",
+    "seekForward": "+{{seconds}} sn",
+    "chapter": "Sahne {{number}}",
+    "chapterNamed": "Sahne {{number}} · {{name}}",
+    "chapterWord": "Sahne"
+  },
+  "style": {
+    "title": "Stil",
+    "size": "Boyut",
+    "background": "Arka plan",
+    "position": "Konum",
+    "brightness": "Parlaklık",
+    "sample": "Altyazılar böyle görünecek.",
+    "system": "Roku’nun altyazı stilini kullan",
+    "systemHint": "Roku, altyazıları kendi Ayarlar → Erişilebilirlik → Altyazı stili bölümünde seçildiği gibi gösterir.",
+    "sizes": {
+      "small": "Küçük",
+      "normal": "Normal",
+      "large": "Büyük",
+      "largest": "Çok büyük"
+    },
+    "backgrounds": {
+      "none": "Yok",
+      "box": "Koyu kutu"
+    },
+    "positions": {
+      "bottom": "Altta",
+      "raised": "Yükseltilmiş",
+      "higher": "Daha yukarıda",
+      "highest": "En yukarıda"
+    }
+  }
+}

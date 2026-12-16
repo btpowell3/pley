@@ -1750,7 +1750,7 @@ class Home(Screen):
         detail = self.session.cached(self.hero["id"])
         info = about(self.hero, detail)
         label = self.featured[self.turn]["label"] if self.featured else ""
-        win.put(L.HOME_LABEL, label.upper())
+        win.put(L.HOME_LABEL, kodi.upper(label))
         win.visible(L.HOME_LABEL, bool(label))
         ids = {"title": L.HOME_TITLE, "context": L.HOME_CONTEXT, "meta": L.HOME_META, "left": L.HOME_LEFT, "summary": L.HOME_SUMMARY}
         gaps = {"context": 20, "meta": 16, "left": 20, "summary": 20, "buttons": 40}

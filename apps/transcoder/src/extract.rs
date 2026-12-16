@@ -172,7 +172,7 @@ impl Extractor {
             Some(d) if d > 2_000 => at.clamp(0, d - 1_000),
             _ => at.max(0),
         };
-        let width = req.width.unwrap_or(640).clamp(64, 1920);
+        let width = req.width.unwrap_or(640).clamp(64, 1920) & !1;
         let plain = Picture::plain(width);
         let picture = if req.hdr {
             Picture::hdr(width, media.as_deref().and_then(MediaInfo::video), &self.ff.caps)
@@ -1814,7 +1814,7 @@ impl Picture {
             let filters: Vec<String> = video
                 .and_then(untagged_hdr_fix)
                 .into_iter()
-                .chain([format!("scale={width}:-2:flags=bicubic"), tonemapx_still(video)])
+                .chain([format!("scale={width}:-2:flags=bicubic"), tonemapx_still(video, caps)])
                 .collect();
             return Self { init: &[], vf: filters.join(","), tone_mapped: true };
         }
@@ -2174,6 +2174,12 @@ mod tests {
                  {curve}:format=yuv420p"
             )
         );
+
+        // tonemap_lut where FFmpeg has it, as transcodes; profile 5 still
+        // reshaped by tonemapx.
+        let lut = Capabilities { tonemap_lut: true, ..tonemapx(&[Tonemapper::Zscale]) };
+        assert_eq!(Picture::hdr(640, Some(&bright), &lut).vf, "scale=640:-2:flags=bicubic,tonemap_lut=format=yuv420p");
+        assert!(Picture::hdr(640, Some(&p5), &lut).vf.ends_with(&format!("{curve}:format=yuv420p")));
     }
 
     /// An extractor whose FFmpeg is `ffmpeg` and whose ffprobe doesn't exist.

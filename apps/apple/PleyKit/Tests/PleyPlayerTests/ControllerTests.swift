@@ -450,3 +450,20 @@ struct ControllerTests {
         await rig.controller.close()
     }
 }
+
+/// The player's failures read as sentences, capitalized in the language shown.
+@Suite
+@MainActor
+struct PlayerSentenceTests {
+    @Test func theCapitalIsTheLanguages() {
+        #expect(PlaybackController.sentence("indirme kaydedilemedi", locale: Locale(identifier: "tr"))
+                == "İndirme kaydedilemedi.")
+        #expect(PlaybackController.sentence("it stopped", locale: Locale(identifier: "en")) == "It stopped.")
+        #expect(PlaybackController.sentence("") == "")
+    }
+
+    @Test func japaneseEndsWithItsOwnFullStop() {
+        #expect(PlaybackController.sentence("ダウンロードを保存できませんでした", locale: Locale(identifier: "ja"))
+                == "ダウンロードを保存できませんでした。")
+    }
+}

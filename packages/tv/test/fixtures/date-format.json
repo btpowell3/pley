@@ -1,5 +1,5 @@
 {
-  "_about": "Settings' Date format and Time format, apart from the language: every app offers these choices in this order and writes these dates and times (docs/TV_PLATFORMS.md#dates-and-times); while a device's own choice is Automatic it takes the server's (GET /api/server's date_format and time_format), and only where that is Automatic too, or unknown, the rule below.",
+  "_about": "Settings' Date format and Time format, apart from the language: every app offers these choices in this order and writes these dates and times (docs/TV_PLATFORMS.md#dates-and-times); while a device's own choice is Automatic it takes the server's (GET /api/server's date_format and time_format), and only where that is Automatic too, or unknown, the rule below. Japanese's Automatic (automaticJapanese) and a 12-hour time in Chinese and Japanese (twelveHourWords: the half of the day first, in the language's words; Japanese counts the hours from 0, as CLDR and its clocks do) are pinned too. A time with no language is English's.",
   "dateFormats": [
     "auto",
     "dmy",
@@ -418,6 +418,88 @@
       "full": "2026-12-05",
       "long": "2026-12-05",
       "short": "12-05"
+    },
+    {
+      "language": "ja",
+      "date": "2026-12-05",
+      "format": "dmy-dots",
+      "full": "05.12.2026",
+      "long": "05.12.2026",
+      "short": "05.12."
+    },
+    {
+      "language": "ja",
+      "date": "2026-12-05",
+      "format": "dmy-slashes",
+      "full": "05/12/2026",
+      "long": "05/12/2026",
+      "short": "05/12"
+    },
+    {
+      "language": "ja",
+      "date": "2026-12-05",
+      "format": "mdy-slashes",
+      "full": "12/05/2026",
+      "long": "12/05/2026",
+      "short": "12/05"
+    },
+    {
+      "language": "ja",
+      "date": "2026-12-05",
+      "format": "ymd",
+      "full": "2026-12-05",
+      "long": "2026-12-05",
+      "short": "12-05"
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "dmy",
+      "full": "5 12월 2026",
+      "long": "5 12월 2026",
+      "short": "5 12월",
+      "weekday": "토 5 12월"
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "mdy",
+      "full": "12월 5, 2026",
+      "long": "12월 5, 2026",
+      "short": "12월 5",
+      "weekday": "토, 12월 5"
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "dmy-dots",
+      "full": "05.12.2026",
+      "long": "05.12.2026",
+      "short": "05.12."
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "dmy-slashes",
+      "full": "05/12/2026",
+      "long": "05/12/2026",
+      "short": "05/12"
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "mdy-slashes",
+      "full": "12/05/2026",
+      "long": "12/05/2026",
+      "short": "12/05"
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "ymd",
+      "full": "2026-12-05",
+      "long": "2026-12-05",
+      "short": "12-05"
     }
   ],
   "automaticEnglish": [
@@ -502,6 +584,92 @@
       "device24": false,
       "time": "00:30",
       "out": "00:30"
+    },
+    {
+      "language": "ko",
+      "format": "12",
+      "device24": true,
+      "time": "21:05",
+      "out": "오후 9:05"
+    },
+    {
+      "language": "ko",
+      "format": "12",
+      "device24": false,
+      "time": "00:30",
+      "out": "오전 12:30"
+    },
+    {
+      "language": "ko",
+      "format": "12",
+      "device24": true,
+      "time": "12:00",
+      "out": "오후 12:00"
+    },
+    {
+      "language": "ko",
+      "format": "24",
+      "device24": false,
+      "time": "21:05",
+      "out": "21:05"
+    }
+  ],
+  "automaticJapanese": [
+    {
+      "date": "2026-12-05",
+      "full": "2026年12月5日",
+      "long": "2026年12月5日",
+      "short": "12月5日",
+      "weekday": "12月5日(土)"
+    },
+    {
+      "date": "2026-03-09",
+      "full": "2026年3月9日",
+      "long": "2026年3月9日",
+      "short": "3月9日",
+      "weekday": "3月9日(月)"
+    }
+  ],
+  "twelveHourWords": [
+    {
+      "language": "ja",
+      "time": "21:05",
+      "out": "午後9:05"
+    },
+    {
+      "language": "ja",
+      "time": "00:30",
+      "out": "午前0:30"
+    },
+    {
+      "language": "ja",
+      "time": "12:00",
+      "out": "午後0:00"
+    },
+    {
+      "language": "ja",
+      "time": "09:05",
+      "out": "午前9:05"
+    },
+    {
+      "language": "zh-CN",
+      "time": "21:05",
+      "out": "下午9:05"
+    },
+    {
+      "language": "zh-CN",
+      "time": "00:30",
+      "out": "上午12:30"
+    },
+    {
+      "language": "zh-TW",
+      "time": "21:05",
+      "out": "下午9:05"
+    },
+    {
+      "language": "zh-TW",
+      "time": "12:00",
+      "out": "下午12:00"
     }
   ]
 }

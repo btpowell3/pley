@@ -160,26 +160,26 @@ as the TV's menus do.
 
 ### Language
 
-The app is in English, French, Spanish, German, Polish and Chinese, in the language
+The app is in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, in the language
 [API.md](API.md#language) describes, as the Samsung apps choose it: the
 account's, else the one picked on this TV, else the TV's own when Pley has
 it (the language of its menus, `localeInfo` in webOS's system settings;
-fr-CA counts as French, a `zh-Hant`, `zh-HK` or `zh-MO` tag as Traditional
-Chinese and `zh-Hans` or `zh` as Simplified), else the server's
+fr-CA counts as French, ko-KR as Korean, a `zh-Hant`, `zh-HK` or `zh-MO` tag as Traditional
+Chinese and `zh-Hans` or `zh` as Simplified, `ja-JP` as Japanese), else the server's
 (`GET /api/server`), else English. `packages/tv/test/fixtures/language.json`
 pins that order for the LG app's tests as for the Samsung apps'. Its words
 are in `crates/i18n/locales/<language>/<area>.json` (`zh-CN` and `zh-TW`
-for the two Chinese ones), in i18next's format, built into the app;
+for the two Chinese ones, `ja` for Japanese), in i18next's format, built into the app;
 English stands in for a word a language lacks.
 
 Choose your server and typing an address have a small globe at the bottom
 right, on the forget hint's line; the sign-in code has it at the top
 right, on the logo's line. It is 32 tall with no fill until focused, and
-names the language shown by its two letters ("FR"), or one character for
+names the language shown by its two letters ("FR", "JA"), or one character for
 Chinese ("简"); Down or Up reaches it, Left and Right never do. OK opens a
 side panel: "Automatic (English)" (the TV's language where Pley has it,
 else the server's, else English), then English, Français, Español,
-Deutsch, Polski, 简体中文 and 繁體中文, the choice in force checked. A choice
+Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, the choice in force checked. A choice
 shows at once, the screen drawn again in it with the globe focused (an
 address being typed and the code are kept), and is kept on the TV
 (`pley.deviceLanguage`); Automatic forgets it. Signed in, an account's own
@@ -196,7 +196,7 @@ next check.
 
 Settings → Profile → Language lists "Automatic (Français)" (the one picked
 with the globe, else the TV's language, else the server's), then English,
-Français, Español, Deutsch, Polski, 简体中文 and 繁體中文, each in itself. Choosing
+Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each in itself. Choosing
 one sends `PUT /api/me/language`, and the app shows it once the server
 has it. A Pley from before languages keeps no account's language (its
 `GET /api/server` names none, and the route answers 404 or 405): there the
@@ -207,10 +207,14 @@ and Samsung apps have it.
 Requests carry `Accept-Language` with the language shown, so what the
 server writes itself (Home's rows, its refusals) comes in it. Dates,
 times, numbers and counts follow the language shown (`pley_i18n::number`
-and `decimal`; counts by CLDR's plural forms, one and other in English
-and German, one, many and other in French and Spanish, only other in Chinese, one,
-few, many and other in Polish), dates and times of day as Date format and
-Time format write them.
+and `decimal`; counts by CLDR's plural forms, one and other in English,
+German and Turkish, one, many and other in French and Spanish, only other in Chinese, Japanese and
+Korean, one, few, many and other in Polish), dates and times of day as Date format and
+Time format write them; Korean writes the half of the day before the time on a 12-hour clock
+("오후 9:05"). Words the app puts in capitals, such as Live TV's
+category headings, follow the language too: Turkish's i is İ in capitals
+and its I is ı in small letters (`pley_i18n::upper`), and a search finds
+İ and ı with a plain i.
 
 Settings → Profile has Date format and Time format right after Language,
 apart from it, each kept on the TV (`pley.settings`) and Automatic until
@@ -219,7 +223,8 @@ one is picked. Date format offers 5 Dec 2026, Dec 5, 2026, 05.12.2026,
 date; its Automatic writes a date as the language shown does, except
 English, whose order follows the region of the TV's menus' language
 (`localeInfo`'s `en-GB` writes the day first, `en-US` or none the month
-first). Time format offers 24-hour ("21:05") and 12-hour ("9:05 PM"); its
+first). Time format offers 24-hour ("21:05") and 12-hour ("9:05 PM",
+"下午9:05" in Chinese, "午後9:05" in Japanese, which counts its hours from 0); its
 Automatic is the TV's own clock setting (`localeInfo.clock`, else its
 region's custom). Where an administrator set a default date or time
 format for the server, Automatic takes it instead, and its example shows
@@ -719,8 +724,9 @@ them), the next episode, and Find subtitles.
   960×540 dp canvas and draws it ×2 with its own renderer, pictures
   decoded off the main thread and text shaped by the app itself (Roboto
   in the package, in Latin and Latin Extended files that between them
-  hold every letter of the Latin-script languages, Polish's included; the
-  TV's fonts in `/usr/share/fonts` for other scripts). It draws only
+  hold every letter of the Latin-script languages, Polish's and Turkish's included; the
+  TV's fonts in `/usr/share/fonts` for other scripts, Droid Sans Fallback or LG's own for
+  Chinese and Korean). It draws only
   when something changes, and the first frame comes from the saved Home
   before any network.
 - **The picture.** The TV's pipeline draws the video on its own plane
@@ -993,7 +999,7 @@ but keeps time, seeks, changes speed, waits and ends as the TV's does.
 | `--keys "<script>"` | Keys to press once the first page shows: `up down left right ok back menu info play pause playpause stop ff rew next prev chup chdown red green yellow blue`, digits, `hold:<key>:<ms>` (held, repeating as the remote does), `wait:<ms>`, `text:<chars>`, `point:<x>,<y>` (dp), `click`, and `drive:out` and `drive:in` (the drive pulled out and plugged in again) |
 | `--screenshot <file>` | After the keys (and a `wait:` at their end), once the frames go quiet, write the frame as PNG and leave |
 | `--screenshot-after <ms>` | Take the screenshot this long after the keys instead: a playing video never goes quiet, and otherwise the shot comes 15 s after the last key |
-| `--locale <tag>` | The language of the TV's menus (`en-US` by default): `fr-FR`, `es-MX`, `de-DE`, `pl-PL`, `zh-CN`, `zh-TW`… |
+| `--locale <tag>` | The language of the TV's menus (`en-US` by default): `fr-FR`, `es-MX`, `de-DE`, `pl-PL`, `tr-TR`, `zh-CN`, `zh-TW`, `ja-JP`, `ko-KR`… |
 | `--tier low\|mid\|high` | Act as a TV of that tier |
 | `--reduced-motion` | As Settings' Reduce motion |
 | `--stats` | Print the time to the first frame and the frame times on leaving |

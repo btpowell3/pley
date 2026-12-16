@@ -171,7 +171,8 @@ function EditDetailsDialog({ item, onClose }: { item: ItemDetail; onClose: () =>
         }
         if (values[key] === initial[key]) continue;
         const v = values[key].trim();
-        if (key === "genres") body[key] = v.split(",").map((g) => g.trim()).filter(Boolean);
+        // Chinese and Japanese list with 、 or a full-width comma.
+        if (key === "genres") body[key] = v.split(/[,、，]/).map((g) => g.trim()).filter(Boolean);
         else if (NAME_LISTS.includes(key)) body[key] = v.split("\n").map((n) => n.trim()).filter(Boolean);
         else if (key === "year") body[key] = v === "" ? null : Number(v);
         // Not a number: sent as typed, for the server to say what it takes.

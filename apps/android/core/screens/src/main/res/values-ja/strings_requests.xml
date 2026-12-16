@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requests_discover">見つける</string>
+    <string name="requests_yours">あなたのリクエスト</string>
+    <string name="requests_manage">リクエスト</string>
+    <string name="requests_attention">要対応</string>
+    <string name="requests_discover_hint">リクエストする映画や番組を探す</string>
+    <string name="requests_manage_hint">リクエストの承認、拒否、進行状況の確認</string>
+    <plurals name="requests_count_manage">
+        <item quantity="other">%1$d件のリクエストが対応を待っています</item>
+    </plurals>
+    <plurals name="requests_count_failed">
+        <item quantity="other">送信できなかったもの%1$d件</item>
+    </plurals>
+    <string name="requests_count_and">%1$s、%2$s</string>
+
+    <string name="requests_row_trending">今週のトレンド</string>
+    <string name="requests_row_movies">人気の映画</string>
+    <string name="requests_row_shows">人気の番組</string>
+    <string name="requests_row_upcoming">劇場公開予定</string>
+    <string name="requests_row_anime">人気のアニメ</string>
+    <string name="requests_search_none">TMDBに「%1$s」に一致するものはありません</string>
+    <string name="requests_search_none_body">別の表記か、原語のタイトルで試してください。</string>
+    <string name="requests_kind_movie">映画</string>
+    <string name="requests_kind_show">番組</string>
+
+    <string name="requests_badge_library">ライブラリにあり</string>
+    <string name="requests_badge_partial">一部がライブラリにあり</string>
+    <string name="requests_badge_requested">リクエスト済み</string>
+    <string name="requests_badge_declined">拒否済み</string>
+
+    <string name="requests_open">開く</string>
+    <string name="requests_request">リクエスト</string>
+    <string name="requests_requested">リクエスト済み</string>
+    <string name="requests_following">フォロー中</string>
+    <string name="requests_stop_following">フォローをやめる</string>
+    <string name="requests_tell_me_too">自分にも知らせる</string>
+    <string name="requests_asked_already">すでに他のユーザーがリクエストしています。</string>
+    <string name="requests_more_seasons">他のシーズンをリクエスト</string>
+    <string name="requests_declined_reason">拒否されました：「%1$s」。%2$s、もう一度リクエストできます。</string>
+    <string name="requests_declined_plain">拒否されました。%1$s、もう一度リクエストできます。</string>
+    <string name="requests_declined_reason_only">拒否されました：「%1$s」。</string>
+    <string name="requests_declined_only">拒否されました。</string>
+    <string name="requests_ready_elsewhere">準備ができましたが、あなたが開けないライブラリにあります。管理者に問い合わせてください</string>
+    <string name="requests_watch">視聴</string>
+    <string name="requests_details">詳細</string>
+
+    <string name="requests_stage_pending">承認待ち</string>
+    <string name="requests_stage_approved">承認済み</string>
+    <string name="requests_stage_out">%1$s公開</string>
+    <string name="requests_stage_airs">%1$s放送</string>
+    <string name="requests_stage_not_out">未公開</string>
+    <string name="requests_stage_searching">検索中</string>
+    <string name="requests_stage_downloading">ダウンロード中 %1$d%%</string>
+    <string name="requests_stage_eta">%1$s · %2$s</string>
+    <string name="requests_stage_importing">ライブラリに追加中</string>
+    <string name="requests_stage_partial">%1$sを視聴可能</string>
+    <string name="requests_stage_available">視聴可能</string>
+    <string name="requests_stage_gone">ライブラリから削除済み</string>
+    <string name="requests_stage_declined">拒否済み</string>
+    <string name="requests_stage_failed">送信できませんでした：%1$s</string>
+    <string name="requests_stage_failed_plain">送信できませんでした</string>
+    <string name="requests_stage_not_sent">未送信</string>
+    <string name="requests_not_sent_body">まだダウンロードに送信できていません。管理者が確認します。</string>
+    <string name="requests_trying_again">%1$s、再試行します。</string>
+    <string name="requests_download_queued">ダウンロード待ち</string>
+    <string name="requests_download_paused">ダウンロード一時停止中</string>
+    <string name="requests_download_warning">ダウンロードに問題があります</string>
+    <string name="requests_by_someone">他のユーザーのリクエスト</string>
+    <string name="requests_by_when">%1$s · %2$s</string>
+    <string name="requests_stage_unknown">リクエスト済み</string>
+
+    <string name="requests_today_at">今日 %1$s</string>
+    <string name="requests_tomorrow_at">明日 %1$s</string>
+    <string name="requests_tomorrow">明日</string>
+    <string name="requests_soon">まもなく</string>
+    <plurals name="requests_in_minutes">
+        <item quantity="other">%1$d分後</item>
+    </plurals>
+    <plurals name="requests_in_hours">
+        <item quantity="other">%1$d時間後</item>
+    </plurals>
+    <plurals name="requests_in_days">
+        <item quantity="other">%1$d日後</item>
+    </plurals>
+
+    <plurals name="requests_more_movies">
+        <item quantity="other">あと%1$d本の映画</item>
+    </plurals>
+    <plurals name="requests_more_seasons_count">
+        <item quantity="other">あと%1$dシーズン</item>
+    </plurals>
+    <plurals name="requests_movies">
+        <item quantity="other">%1$d本の映画</item>
+    </plurals>
+    <plurals name="requests_seasons">
+        <item quantity="other">%1$dシーズン</item>
+    </plurals>
+    <string name="requests_allowance_both">%1$sと%2$sをリクエストできます。</string>
+    <string name="requests_allowance_one">%1$sをリクエストできます。</string>
+    <string name="requests_limits_both">上限：7日間で%1$sと%2$s。</string>
+    <string name="requests_limits_one">上限：7日間で%1$s。</string>
+    <string name="requests_all_movies">現在リクエストできる映画の上限に達しました。%1$s、さらにリクエストできます。</string>
+    <string name="requests_all_seasons">現在リクエストできるシーズンの上限に達しました。%1$s、さらにリクエストできます。</string>
+    <string name="requests_all_both">現在リクエストできる上限に達しました。次にリクエストできるのは映画が%1$s、シーズンが%2$sです。</string>
+    <string name="requests_all_for_now">現在リクエストできる上限に達しました。</string>
+
+    <string name="requests_asked_pending">「%1$s」をリクエストしました。管理者が判断します。</string>
+    <string name="requests_asked_approved">「%1$s」は承認され、準備中です。</string>
+    <string name="requests_asked_failed">「%1$s」をリクエストしましたが、まだダウンロードに送信できていません。</string>
+    <string name="requests_asked_following">「%1$s」の準備ができたらお知らせします。</string>
+    <string name="requests_picker_title">どのシーズンにしますか？</string>
+    <plurals name="requests_picker_request">
+        <item quantity="other">%1$dシーズンをリクエスト</item>
+    </plurals>
+    <string name="requests_picker_none">シーズンを選んでください。</string>
+    <string name="requests_season_library">ライブラリにあり</string>
+    <string name="requests_season_requested">リクエスト済み</string>
+    <string name="requests_season_declined">拒否済み</string>
+    <string name="requests_season_partial">全%2$d話中%1$d話がライブラリにあり</string>
+    <string name="requests_season_unaired">未放送</string>
+    <string name="requests_season_airs">%1$s放送</string>
+    <plurals name="requests_season_episodes">
+        <item quantity="other">%1$d話</item>
+    </plurals>
+    <string name="requests_ask_again_at">%1$s、もう一度リクエストできます</string>
+    <string name="requests_ask_more_at">%1$s、さらにリクエストできます</string>
+    <string name="requests_at_most_seasons">7日間にリクエストできるのは最大%1$sです。数を減らしてください。</string>
+    <string name="requests_at_most_movies">リクエストできるのは7日間で最大%1$sです。</string>
+
+    <string name="requests_withdraw">取り下げ</string>
+    <string name="requests_withdraw_confirm">「%1$s」のリクエストを取り下げますか？</string>
+    <string name="requests_remove">削除</string>
+    <string name="requests_remove_confirm">「%1$s」をリクエストから削除しますか？</string>
+    <string name="requests_approve">承認</string>
+    <string name="requests_approve_with">承認…</string>
+    <string name="requests_try_again">再試行</string>
+    <string name="requests_decline">拒否</string>
+    <string name="requests_decline_with_reason">理由を付けて拒否…</string>
+    <string name="requests_handled">手動で追加済みにする</string>
+    <string name="requests_delete">削除</string>
+    <string name="requests_delete_confirm">このリクエストを削除しますか？RadarrとSonarrにあるものはそのまま残ります。</string>
+    <string name="requests_ask_again">再リクエスト</string>
+    <string name="requests_cancel">キャンセル</string>
+
+    <string name="requests_approve_title">「%1$s」を承認</string>
+    <string name="requests_approve_profile">品質プロファイル</string>
+    <string name="requests_approve_folder">フォルダー</string>
+    <string name="requests_approve_seasons">シーズン</string>
+    <string name="requests_approve_settings">設定の選択内容で承認</string>
+    <string name="requests_approve_default">設定どおり</string>
+    <string name="requests_folder_free">空き %1$s</string>
+    <string name="requests_decline_title">「%1$s」を拒否しますか？</string>
+    <string name="requests_decline_reason">理由（任意）</string>
+    <string name="requests_decline_reason_hint">リクエストした人に表示されます。</string>
+
+    <string name="requests_filter_all">すべて</string>
+    <string name="requests_filter_pending">承認待ち</string>
+    <string name="requests_filter_approved">承認済み</string>
+    <string name="requests_filter_available">視聴可能</string>
+    <string name="requests_filter_declined">拒否済み</string>
+    <string name="requests_filter_failed">失敗</string>
+    <string name="requests_filter_movies">映画</string>
+    <string name="requests_filter_shows">テレビ番組</string>
+    <string name="requests_filter_everyone">全員</string>
+    <string name="requests_filter_mine">自分</string>
+    <string name="requests_filter_title">リクエストを検索</string>
+    <string name="requests_filter_count">%1$s · %2$d</string>
+    <string name="requests_none_title">まだ何もリクエストしていません</string>
+    <string name="requests_none_body">「見つける」で映画や番組を探して、ライブラリにないものをリクエストしてください。</string>
+    <string name="requests_none_body_off">あなたがリクエストまたはフォローしたものがここに表示されます。</string>
+    <string name="requests_attention_none">対応が必要なものはありません</string>
+    <string name="requests_attention_none_body">判断待ちのリクエストや送信できなかったリクエストがここに表示されます。</string>
+    <string name="requests_filtered_none">一致するリクエストはありません</string>
+    <string name="requests_filtered_none_body">別のフィルターを試してください。</string>
+    <string name="requests_reason_quoted">「%1$s」</string>
+    <plurals name="requests_watchers">
+        <item quantity="other">%1$d人がフォロー中</item>
+    </plurals>
+
+    <string name="requests_notice_ready">「%1$s」を視聴できるようになりました。</string>
+    <string name="requests_notice_season_ready">「%2$s」の%1$sを視聴できるようになりました。</string>
+    <string name="requests_notice_seasons_ready">「%2$s」の%1$sを視聴できるようになりました。</string>
+    <string name="requests_notice_specials_ready">「%1$s」の特別編を視聴できるようになりました。</string>
+    <string name="requests_notice_approved">「%1$s」が承認されました。</string>
+    <string name="requests_notice_declined_reason">「%1$s」が拒否されました：「%2$s」。</string>
+    <string name="requests_notice_declined">「%1$s」が拒否されました。</string>
+    <string name="requests_notice_asked_seasons">%1$sが「%2$s」（%3$s）をリクエストしました。</string>
+    <string name="requests_notice_asked">%1$sが「%2$s」をリクエストしました。</string>
+    <string name="requests_notice_someone">他のユーザー</string>
+    <string name="requests_notice_failed_radarr">「%1$s」をRadarrに送信できませんでした：%2$s</string>
+    <string name="requests_notice_failed_sonarr">「%1$s」をSonarrに送信できませんでした：%2$s</string>
+    <string name="requests_notice_failed_radarr_plain">「%1$s」をRadarrに送信できませんでした。</string>
+    <string name="requests_notice_failed_sonarr_plain">「%1$s」をSonarrに送信できませんでした。</string>
+    <plurals name="requests_notice_news">
+        <item quantity="other">%1$d件のリクエストに新しい動きがあります</item>
+    </plurals>
+
+    <string name="requests_season">シーズン%1$s</string>
+    <string name="requests_seasons">シーズン%1$s</string>
+    <string name="requests_season_and_specials">シーズン%1$sと特別編</string>
+    <string name="requests_seasons_and_specials">シーズン%1$sと特別編</string>
+    <string name="requests_specials">特別編</string>
+
+    <string name="requests_off_title">リクエストはオフです</string>
+    <string name="requests_off_body">このサーバーは映画や番組のリクエストを受け付けていません。</string>
+    <string name="requests_no_access_title">このアカウントはリクエストを利用できません</string>
+    <string name="requests_no_access_body">管理者が映画や番組をリクエストできるように設定できます。</string>
+    <string name="requests_tmdb_down">TMDBが応答しません</string>
+    <string name="requests_tmdb_down_body">TMDBが再び応答すると、詳細と画像が戻ります。</string>
+    <string name="requests_tmdb_key">TMDBがこのサーバーのキーを拒否しました</string>
+    <string name="requests_tmdb_key_manage">ウェブのサーバー設定「設定 → サーバー」で修正してください。</string>
+    <string name="requests_tmdb_key_others">管理者による確認が必要です。</string>
+    <string name="requests_sign_in_title">映画や番組をリクエストするには、もう一度サインインしてください</string>
+    <string name="requests_sign_in_approvals">ここで承認や拒否をするには、もう一度サインインしてください。</string>
+    <string name="requests_sign_in">サインイン</string>
+    <string name="requests_not_found">この作品はTMDBにありません</string>
+    <string name="requests_not_found_body">その後削除された可能性があります。</string>
+    <string name="requests_retry">再試行</string>
+    <string name="requests_no_access_line">このアカウントはリクエストを利用できません。</string>
+    <string name="requests_discover_failed">「見つける」を読み込めませんでした</string>
+    <string name="requests_search_failed">TMDBを検索できませんでした</string>
+    <string name="requests_title_failed">この作品を読み込めませんでした</string>
+    <string name="requests_list_failed">リクエストを読み込めませんでした</string>
+
+    <string name="requests_seasons_heading">シーズン</string>
+    <string name="requests_cast">キャスト</string>
+    <string name="requests_more_actions">その他の操作</string>
+
+    <string name="requests_search_row">見つける</string>
+    <string name="requests_see_all">すべて表示</string>
+    <string name="requests_nothing_in_libraries">ライブラリに一致するものはありません</string>
+
+    <string name="requests_credit">詳細と画像はTMDBから取得しています。</string>
+    <string name="requests_credit_about">この製品はTMDB APIを使用していますが、TMDBによる承認または認定を受けたものではありません。</string>
+</resources>

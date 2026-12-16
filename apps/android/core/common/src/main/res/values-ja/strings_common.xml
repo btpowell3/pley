@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_nothing_answers">応答がありません</string>
+    <string name="error_no_answer">時間内に応答がありません</string>
+    <string name="error_unknown_host">このネットワークでは不明なアドレスです</string>
+    <string name="error_secure_connection">安全な接続に失敗しました</string>
+    <string name="error_not_pley">Pleyサーバーではありません</string>
+    <string name="error_connection_failed">サーバーへの接続に失敗しました</string>
+</resources>

@@ -94,7 +94,6 @@
     "stoppedElsewhere": "La TV en direct a été arrêtée depuis un autre appareil.",
     "channelStopped": "La lecture de {{channel}} s’est arrêtée",
     "cantPlay": "Ce navigateur ne peut pas lire la TV en direct",
-    "cantPlayHint": "Il ne lit ni le HLS ni les Media Source Extensions.",
     "tuning": "Chargement de la chaîne",
     "tuningNow": "Chargement de la chaîne…",
     "noChannel": "Aucune chaîne {{number}}",

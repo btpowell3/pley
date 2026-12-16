@@ -5,7 +5,9 @@ Origin: https://github.com/jellyfin/jellyfin-ffmpeg/blob/v8.1.3-2/debian/patches
 ffmpeg adds no software colour conversion behind a filter graph that
 ends in hardware frames, which it can't convert.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers. The
+chroma locations 9.1 asks for are left out with the color spaces,
+ranges and alpha modes.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -14,13 +16,14 @@ it changes.
 diff --git a/fftools/ffmpeg_filter.c b/fftools/ffmpeg_filter.c
 --- a/fftools/ffmpeg_filter.c
 +++ b/fftools/ffmpeg_filter.c
-@@ -1701,9 +1701,22 @@ static int configure_output_video_filter
+@@ -1831,10 +1831,23 @@ static int configure_output_video_filter(FilterGraphPriv *fgp, AVFilterGraph *gr
                 ofp->format != AV_PIX_FMT_NONE || !ofp->pix_fmts);
      av_bprint_init(&bprint, 0, AV_BPRINT_SIZE_UNLIMITED);
      choose_pix_fmts(ofp, &bprint);
 -    choose_color_spaces(ofp, &bprint);
 -    choose_color_ranges(ofp, &bprint);
 -    choose_alpha_modes(ofp, &bprint);
+-    choose_chroma_locations(ofp, &bprint);
 +    /* SW filter cannot handle color conversions between HW pixel formats. */
 +    {
 +        int bprint_color_options = 1;
@@ -35,6 +38,7 @@ diff --git a/fftools/ffmpeg_filter.c b/fftools/ffmpeg_filter.c
 +            choose_color_spaces(ofp, &bprint);
 +            choose_color_ranges(ofp, &bprint);
 +            choose_alpha_modes(ofp, &bprint);
++            choose_chroma_locations(ofp, &bprint);
 +        }
 +    }
      if (!av_bprint_is_complete(&bprint))

@@ -89,7 +89,7 @@ sub init()
     m.top.findNode("liveChip").blendColor = playerColors.danger
     liveMark = m.top.findNode("liveMark")
     liveMark.color = playerColors.dangerFg
-    liveMark.text = UCase(t("livetv.program.live"))
+    liveMark.text = i18nUpper(t("livetv.program.live"))
     m.twelve = fmtTwelveHour()
     m.started = false
     ' The channel shown (Live.brs's liveChannel), and the one up and down
@@ -774,6 +774,8 @@ sub onState(event as object)
     if state = "playing"
             if not m.played
             m.played = true
+            ' A launch with a deep link is complete once its channel plays.
+            uiLaunchPlayed()
             m.card.visible = false
             m.tuning.control = "stop"
             ' A channel without pictures (radio) keeps its card.

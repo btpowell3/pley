@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_library_tab_recommended">Önerilenler</string>
+    <string name="tv_library_tab_library">Kütüphane</string>
+    <string name="tv_library_tab_collections">Koleksiyonlar</string>
+    <string name="tv_library_sort_title">Ad</string>
+    <string name="tv_library_sort_year">Yıl</string>
+    <string name="tv_library_sort_added">Eklenme tarihi</string>
+    <string name="tv_library_sort_rating">Puan</string>
+    <string name="tv_library_sort_user_rating">Puanınız</string>
+    <string name="tv_library_sort_release">Çıkış tarihi</string>
+    <string name="tv_library_sort_duration">Süre</string>
+    <string name="tv_library_sort_last_played">Son oynatma</string>
+    <string name="tv_library_sort_bitrate">Bit hızı</string>
+    <string name="tv_library_sort_by">Sıralama ölçütü</string>
+    <string name="tv_library_order">Sıra</string>
+    <string name="tv_library_ascending">Artan</string>
+    <string name="tv_library_descending">Azalan</string>
+    <string name="tv_library_filter">Filtrele</string>
+    <string name="tv_library_show">Göster</string>
+    <string name="tv_library_show_all">Tümü</string>
+    <string name="tv_library_unwatched">İzlenmedi</string>
+    <string name="tv_library_watched">İzlendi</string>
+    <string name="tv_library_genre">Tür</string>
+    <string name="tv_library_all_genres">Tüm türler</string>
+    <string name="tv_library_year">Yıl</string>
+    <string name="tv_library_all_years">Tüm yıllar</string>
+    <string name="tv_library_resolution">Çözünürlük</string>
+    <string name="tv_library_all_resolutions">Tüm çözünürlükler</string>
+    <string name="tv_library_dynamic_range">Dinamik aralık</string>
+    <string name="tv_library_all_dynamic_ranges">Tüm dinamik aralıklar</string>
+    <string name="tv_library_clear_filters">Filtreleri temizle</string>
+    <string name="tv_library_save_as">Farklı kaydet…</string>
+    <plurals name="tv_library_count_movies">
+        <item quantity="one">%s film</item>
+        <item quantity="other">%s film</item>
+    </plurals>
+    <plurals name="tv_library_count_shows">
+        <item quantity="one">%s dizi</item>
+        <item quantity="other">%s dizi</item>
+    </plurals>
+    <plurals name="tv_library_count_artists">
+        <item quantity="one">%s sanatçı</item>
+        <item quantity="other">%s sanatçı</item>
+    </plurals>
+    <plurals name="tv_library_count_of_movies">
+        <item quantity="one">%1$s / %2$s film</item>
+        <item quantity="other">%1$s / %2$s film</item>
+    </plurals>
+    <plurals name="tv_library_count_of_shows">
+        <item quantity="one">%1$s / %2$s dizi</item>
+        <item quantity="other">%1$s / %2$s dizi</item>
+    </plurals>
+    <plurals name="tv_library_count_of_artists">
+        <item quantity="one">%1$s / %2$s sanatçı</item>
+        <item quantity="other">%1$s / %2$s sanatçı</item>
+    </plurals>
+    <plurals name="tv_library_count_collections">
+        <item quantity="one">%s koleksiyon</item>
+        <item quantity="other">%s koleksiyon</item>
+    </plurals>
+    <string name="tv_library_jump">Harfe atla: %s</string>
+    <string name="tv_library_failed">Bu kütüphane yüklenemedi</string>
+    <string name="tv_library_missing_title">Bu kütüphane burada değil</string>
+    <string name="tv_library_missing_body">Kaldırılmış olabilir ya da bu profil onu göremiyor olabilir.</string>
+    <string name="tv_library_empty_title">Bu kütüphane boş</string>
+    <string name="tv_library_empty_body">Burada henüz bir şey yok. Sunucu ekledikçe içerikler görünür.</string>
+    <string name="tv_library_no_matches_title">Eşleşme yok</string>
+    <string name="tv_library_no_matches_body">Bu kütüphanede geçerli filtrelerle eşleşen bir şey yok.</string>
+    <string name="tv_library_recommended_failed">Öneriler yüklenemedi</string>
+    <string name="tv_library_recommended_empty_title">Henüz önerilecek bir şey yok</string>
+    <string name="tv_library_recommended_empty_body">Kütüphanede içerik olduğunda öneriler görünür.</string>
+    <string name="tv_library_collections_failed">Koleksiyonlar yüklenemedi</string>
+    <string name="tv_library_collections_empty_title">Henüz koleksiyon yok</string>
+    <string name="tv_library_collections_empty_movies">Aynı TMDB koleksiyonundaki filmlerden ikisi bu kütüphanede olduğunda burada gruplanır.</string>
+    <string name="tv_library_collections_empty_shows">Bu kütüphanede henüz koleksiyon yok.</string>
+    <string name="tv_library_collections_category">Kategori</string>
+    <string name="tv_library_collections_all_categories">Tüm kategoriler</string>
+    <string name="tv_library_retry">Tekrar dene</string>
+    <string name="tv_library_see_all">Tümünü gör</string>
+    <string name="tv_collections_title">Koleksiyonlar</string>
+    <string name="tv_collections_none">Henüz koleksiyon yok</string>
+    <string name="tv_collections_none_body">Aynı TMDB koleksiyonundaki filmlerden ikisi bir kütüphanede olduğunda burada gruplanır.</string>
+    <string name="tv_collection_label">Koleksiyon</string>
+    <string name="tv_collection_smart">Akıllı</string>
+    <string name="tv_collection_play">Oynat</string>
+    <string name="tv_collection_shuffle">Karıştır</string>
+    <string name="tv_collection_empty">Bu koleksiyonda henüz bir şey yok.</string>
+    <string name="tv_collection_failed">Bu koleksiyon yüklenemedi</string>
+    <string name="tv_collection_nothing_to_play">Oynatılacak bir şey yok: bu dizinin henüz bölümü yok</string>
+    <string name="tv_collection_from">Kaynak</string>
+    <plurals name="tv_library_count_books">
+        <item quantity="one">%s kitap</item>
+        <item quantity="other">%s kitap</item>
+    </plurals>
+    <plurals name="tv_library_count_of_books">
+        <item quantity="one">%1$s / %2$s kitap</item>
+        <item quantity="other">%1$s / %2$s kitap</item>
+    </plurals>
+</resources>

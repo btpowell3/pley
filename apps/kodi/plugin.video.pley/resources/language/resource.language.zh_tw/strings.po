@@ -1159,11 +1159,11 @@ msgstr "「%s」可以觀看了。"
 
 msgctxt "#30513"
 msgid "%s of “%s” is ready to watch."
-msgstr "「%s」的 %s 可以觀看了。"
+msgstr "%s可以觀看了：「%s」。"
 
 msgctxt "#30514"
 msgid "%s of “%s” are ready to watch."
-msgstr "「%s」的 %s 可以觀看了。"
+msgstr "%s可以觀看了：「%s」。"
 
 msgctxt "#30516"
 msgid "Requests are off"
@@ -2623,6 +2623,21 @@ msgstr "Polski"
 msgctxt "#30667"
 msgid "Deutsch"
 msgstr "Deutsch"
+
+#. Named in itself, the same in every language
+msgctxt "#30668"
+msgid "Türkçe"
+msgstr "Türkçe"
+
+#. Named in itself, the same in every language
+msgctxt "#30888"
+msgid "日本語"
+msgstr "日本語"
+
+#. Named in itself, the same in every language
+msgctxt "#30669"
+msgid "한국어"
+msgstr "한국어"
 
 #. Pley's settings page of themes and accents
 msgctxt "#30800"

@@ -761,7 +761,7 @@ fn stream_node(file: &FileRow, s: &MediaStream, default_audio: Option<i64>) -> N
             node = node
                 .opt("width", s.width)
                 .opt("height", s.height)
-                .opt("bitDepth", s.bit_depth)
+                .opt("bitDepth", s.video_bit_depth())
                 .opt("frameRate", s.frame_rate.map(|f| (f * 1000.0).round() / 1000.0))
                 .opt("profile", s.profile.as_deref().map(str::to_lowercase))
                 .opt("level", s.level)

@@ -112,7 +112,7 @@ function liveShortName(name as string, group as string, category as string) as s
     return ofName[1]
 end function
 
-' A count as the language shown writes it: "57,176", "57 176".
+' A count as the language shown writes it: "57,176", "57 176", "57.176".
 function liveThousands(n as dynamic) as string
     return i18nNumber(Int(httpNumber(n, 0)))
 end function
@@ -223,15 +223,23 @@ function liveGroupLabel(g as object) as string
     return g.name
 end function
 
-' The groups whose names have query in them, 12 at most.
+' The groups whose names have query in them, 12 at most, whatever their
+' case: "türkiye" finds "TÜRKİYE" (liveFold).
 function liveGroupsMatching(groups as object, query as string) as object
     out = []
-    wanted = LCase(query.Trim())
+    wanted = liveFold(query.Trim())
     if wanted = "" then return out
     for each g in groups
-        if out.Count() < 12 and Instr(1, LCase(g.name), wanted) > 0 then out.Push(g)
+        if out.Count() < 12 and Instr(1, liveFold(g.name), wanted) > 0 then out.Push(g)
     end for
     return out
+end function
+
+' text in lower case for a search to find it, with Turkish's İ, I, i and ı
+' all as i: LCase makes İ an i with a dot above, which a typed i doesn't
+' find, and someone typing on a keyboard without ı types i.
+function liveFold(text as string) as string
+    return LCase(text.Replace("İ", "i")).Replace("ı", "i")
 end function
 
 ' Where rewind (by -1) and fast forward (by 1) take the rail's focus from

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">다운로드</string>
+    <string name="downloads_empty">아직 다운로드한 항목이 없습니다</string>
+    <string name="downloads_empty_body">영화나 에피소드 페이지에서 다운로드하면 오프라인으로 볼 수 있습니다.</string>
+    <string name="downloads_storage">이 기기에서 %1$s 사용 · %2$s 남음</string>
+    <plurals name="downloads_episodes">
+        <item quantity="other">에피소드 %1$d개 · %2$s</item>
+    </plurals>
+    <string name="downloads_queued">다운로드 대기 중</string>
+    <string name="downloads_waiting">Wi-Fi 대기 중</string>
+    <string name="downloads_waiting_server">서버 대기 중</string>
+    <string name="downloads_preparing">서버에서 준비 중 · %1$d%%</string>
+    <string name="downloads_preparing_item">%1$s 준비 중, %2$d%%</string>
+    <string name="downloads_progress">다운로드 중 · %2$s 중 %1$d%%</string>
+    <string name="downloads_failed">다운로드 실패: %1$s</string>
+    <string name="downloads_left">%1$s · %2$s 남음</string>
+    <string name="downloads_watched">%1$s · 시청함</string>
+    <string name="downloads_play">재생</string>
+    <string name="downloads_retry">다시 시도</string>
+    <string name="downloads_delete">다운로드 삭제</string>
+    <string name="downloads_cancel">다운로드 취소</string>
+    <string name="downloads_open">페이지로 이동</string>
+    <string name="downloads_download">다운로드</string>
+    <string name="downloads_downloaded">다운로드됨</string>
+    <string name="downloads_failed_short">다운로드 실패</string>
+    <string name="downloads_queued_short">대기 중</string>
+    <string name="downloads_waiting_short">대기 중</string>
+    <string name="downloads_preparing_short">준비 중</string>
+    <string name="downloads_percent">%1$d%%</string>
+    <string name="downloads_download_season">시즌 다운로드</string>
+    <string name="downloads_download_item">%1$s 다운로드</string>
+    <string name="downloads_downloaded_item">%1$s 다운로드됨</string>
+    <string name="downloads_downloading_item">%1$s 다운로드 중, %2$d%%</string>
+    <string name="downloads_status_item">%1$s, %2$s</string>
+    <string name="downloads_failed_toast">다운로드하지 못했습니다: %1$s</string>
+    <string name="downloads_started">다운로드 중입니다. 내 정보의 다운로드에서 볼 수 있습니다.</string>
+    <string name="downloads_started_action">다운로드</string>
+    <string name="downloads_offline_action">다운로드</string>
+    <string name="downloads_me_value">서버 없이 보기</string>
+    <plurals name="downloads_me_count">
+        <item quantity="other">다운로드 %1$d개 · %2$s</item>
+    </plurals>
+    <string name="downloads_settings">다운로드</string>
+    <string name="downloads_quality">화질</string>
+    <string name="downloads_quality_hint">원본은 이 휴대폰에서 재생할 수 있으면 파일을 그대로 다운로드합니다. 낮은 화질은 공간을 덜 차지하며, 서버가 먼저 변환합니다.</string>
+    <string name="downloads_mobile_data">모바일 데이터로 다운로드</string>
+    <string name="downloads_mobile_data_value">끄면 다운로드가 Wi-Fi를 기다립니다</string>
+    <string name="downloads_delete_all">모든 다운로드 삭제</string>
+    <string name="downloads_delete_all_title">모든 다운로드를 삭제할까요?</string>
+    <string name="downloads_delete_all_body">이 기기의 모든 서버와 프로필에 대한 다운로드가 모두 삭제됩니다.</string>
+    <string name="downloads_delete_all_confirm">모두 삭제</string>
+    <string name="downloads_keep">유지</string>
+</resources>

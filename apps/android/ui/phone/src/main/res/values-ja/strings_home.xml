@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_profile">%1$s：マイページを開く</string>
+    <string name="home_no_libraries">まだライブラリがありません</string>
+    <string name="home_no_libraries_body">サーバーの所有者にライブラリの追加を依頼してください。</string>
+    <string name="home_empty">まだ何もありません</string>
+    <string name="home_empty_body">ライブラリが空です。ライブラリのフォルダーにメディアを追加して、スキャンしてください。</string>
+    <string name="home_scanning">ライブラリをスキャンしています…</string>
+    <string name="home_scanning_body">新しい作品は見つかり次第ここに表示されます。</string>
+    <string name="home_failed">ホーム画面を読み込めませんでした</string>
+    <string name="home_nothing_to_play">再生するものがありません</string>
+    <string name="home_loading">ホーム画面を読み込み中</string>
+
+    <string name="home_libraries_title">ライブラリ</string>
+    <string name="home_libraries_failed">ライブラリを読み込めませんでした</string>
+    <string name="home_libraries_scanning">スキャン中</string>
+    <string name="home_libraries_loading">ライブラリを読み込み中</string>
+    <string name="home_libraries_sort">ライブラリを並べ替え</string>
+    <string name="home_libraries_sort_done">完了</string>
+    <string name="home_libraries_sort_hint">ハンドルをドラッグしてライブラリを移動します。並び順はすべてのデバイスに適用されます。</string>
+    <string name="home_libraries_server_order">サーバーの並び順を使う</string>
+    <string name="home_libraries_move_up">上へ移動</string>
+    <string name="home_libraries_move_down">下へ移動</string>
+    <string name="home_libraries_sort_needs_newer_server">ライブラリを並べ替えるには、サーバーのPleyを新しくする必要があります。</string>
+    <string name="home_banner_label">注目</string>
+    <string name="home_banner_more_info">詳細情報</string>
+    <string name="home_banner_show">%1$sを表示</string>
+</resources>

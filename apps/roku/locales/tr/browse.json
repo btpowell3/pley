@@ -1,0 +1,220 @@
+{
+  "menu": {
+    "search": "Ara",
+    "home": "Ana sayfa",
+    "discover": "Keşfet",
+    "liveTv": "Canlı TV",
+    "playlists": "Çalma listeleri",
+    "collections": "Koleksiyonlar",
+    "nowPlaying": "Şimdi çalıyor",
+    "settings": "Ayarlar"
+  },
+  "home": {
+    "fromStart": "Baştan",
+    "info": "Bilgi",
+    "noLibraries": "Henüz kütüphane yok",
+    "noLibrariesHint": "Sunucunun sahibinden bir kütüphane eklemesini isteyin.",
+    "scanning": "Kütüphaneleriniz taranıyor…",
+    "scanningHint": "Yeni içerikler bulunur bulunmaz burada görünür.",
+    "empty": "Burada henüz bir şey yok",
+    "emptyHint": "Kütüphaneleriniz boş. Kütüphane klasörlerine medya ekleyip bir tarama başlatın."
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_other": "{{count, number}} sezon",
+    "episodes_one": "{{count, number}} bölüm",
+    "episodes_other": "{{count, number}} bölüm",
+    "albums_one": "{{count, number}} albüm",
+    "albums_other": "{{count, number}} albüm",
+    "collections_one": "{{count, number}} koleksiyon",
+    "collections_other": "{{count, number}} koleksiyon",
+    "plays_one": "{{count, number}} oynatma",
+    "plays_other": "{{count, number}} oynatma"
+  },
+  "title": {
+    "watched": "İzlendi",
+    "bitrateUnknown": "Bit hızı bilinmiyor",
+    "specials": "Özel bölümler",
+    "season": "{{number}}. Sezon",
+    "playEpisode": "Oynat: {{episode}}",
+    "resumeEpisode": "Devam et: {{episode}}",
+    "playFromStart": "Baştan oynat",
+    "episodes": "Bölümler",
+    "cantPlayKind": "Roku için Pley bu tür içerikleri henüz oynatamıyor.",
+    "noFile": "Bu öğenin oynatılacak dosyası yok.",
+    "markWatched": "İzlendi olarak işaretle",
+    "markUnwatched": "İzlenmedi olarak işaretle",
+    "tracks": "Ses ve altyazılar",
+    "addToMyList": "Listeme ekle",
+    "removeFromMyList": "Listemden kaldır",
+    "trailer": "Fragman",
+    "more": "Diğer…",
+    "rate": "Puan ver",
+    "yourRating": "Puanınız: {{stars}}",
+    "noRating": "Puan yok",
+    "stars_one": "{{count}} yıldız",
+    "stars_other": "{{count}} yıldız",
+    "goToShow": "Diziye git",
+    "goToSeason": "Sezona git",
+    "mediaInfo": "Medya bilgisi",
+    "details": "Ayrıntılar",
+    "addToPlaylist": "Çalma listesine ekle",
+    "directedBy": "Yönetmen: {{names}}",
+    "createdBy": "Yaratıcı: {{names}}",
+    "starring": "Başrollerde: {{names}}"
+  },
+  "about": {
+    "createdBy": "Yaratıcı: {{names}}",
+    "directors_one": "Yönetmen: {{names}}",
+    "directors_other": "Yönetmenler: {{names}}",
+    "writers_one": "Senarist: {{names}}",
+    "writers_other": "Senaristler: {{names}}",
+    "andMore_one": "{{names}} ve {{count}} kişi daha",
+    "andMore_other": "{{names}} ve {{count}} kişi daha",
+    "originalTitle": "Özgün ad: {{title}}",
+    "released": "Çıkış tarihi: {{date}}",
+    "network": "Kanal: {{name}}",
+    "studio": "Stüdyo: {{name}}",
+    "plays": "Oynatma sayısı: {{n, number}}"
+  },
+  "subtitles": {
+    "forced": "Zorunlu",
+    "unknown": "Bilinmiyor",
+    "namedForced": "{{name}} (Zorunlu)"
+  },
+  "library": {
+    "tabs": {
+      "recommended": "Önerilenler",
+      "library": "Kütüphane",
+      "collections": "Koleksiyonlar"
+    },
+    "sorts": {
+      "title": "Ad",
+      "year": "Yıl",
+      "added": "Eklenme tarihi",
+      "rating": "Puan",
+      "userRating": "Puanınız",
+      "release": "Çıkış tarihi",
+      "duration": "Süre",
+      "lastPlayed": "Son oynatma",
+      "bitrate": "Bit hızı"
+    },
+    "sortBy": "Sıralama ölçütü",
+    "filter": "Filtrele",
+    "show": "Göster",
+    "genre": "Tür",
+    "year": "Yıl",
+    "resolution": "Çözünürlük",
+    "dynamicRange": "Dinamik aralık",
+    "allTitles": "Tüm içerikler",
+    "unwatched": "İzlenmedi",
+    "watched": "İzlendi",
+    "allGenres": "Tümü",
+    "allYears": "Tümü",
+    "allResolutions": "Tüm çözünürlükler",
+    "allDynamicRanges": "Tüm dinamik aralıklar",
+    "rows": {
+      "anyGenre": "Tümü",
+      "anyYear": "Tümü",
+      "anyResolution": "Tüm çözünürlükler",
+      "anyDynamicRange": "Tüm dinamik aralıklar",
+      "clear": "Filtreleri temizle",
+      "saveAs": "Farklı kaydet…"
+    },
+    "smartFilter": {
+      "genre": "Tür: {{value}}",
+      "year": "Yıl: {{value}}",
+      "sort": {
+        "titleSort": {
+          "asc": "Ada göre",
+          "desc": "Ada göre, Z’den A’ya"
+        },
+        "year": {
+          "asc": "Önce en eskiler",
+          "desc": "Önce en yeniler"
+        },
+        "originallyAvailableAt": {
+          "asc": "Önce ilk çıkanlar",
+          "desc": "Önce son çıkanlar"
+        },
+        "addedAt": {
+          "asc": "Önce ilk eklenenler",
+          "desc": "Önce son eklenenler"
+        },
+        "rating": {
+          "asc": "Önce en düşük puanlılar",
+          "desc": "Önce en yüksek puanlılar"
+        },
+        "userRating": {
+          "asc": "Önce en düşük puan verdikleriniz",
+          "desc": "Önce en yüksek puan verdikleriniz"
+        },
+        "lastViewedAt": {
+          "asc": "Önce en uzun süredir oynatılmayanlar",
+          "desc": "Önce son oynatılanlar"
+        },
+        "duration": {
+          "asc": "Önce en kısalar",
+          "desc": "Önce en uzunlar"
+        },
+        "mediaBitrate": {
+          "asc": "Önce en düşük bit hızlılar",
+          "desc": "Önce en yüksek bit hızlılar"
+        }
+      }
+    },
+    "saveFilters": "Bu filtreleri kaydet",
+    "saveFiltersHint": "{{filters}}. Kütüphanedeki değişiklikleri kendiliğinden izler.",
+    "noRecommendations": "Burada henüz önerilecek bir şey yok.",
+    "noCollections": "Bu kütüphanede koleksiyon yok.",
+    "empty": "Bu kütüphane boş.",
+    "noMatches": "Bu filtrelere uyan içerik yok."
+  },
+  "search": {
+    "placeholder": "Kütüphanelerinizde aramak için yazın.",
+    "recent": "Son aramalar",
+    "clear": "Temizle",
+    "groups": {
+      "movie": "Filmler",
+      "show": "Diziler",
+      "season": "Sezonlar",
+      "episode": "Bölümler",
+      "artist": "Sanatçılar",
+      "album": "Albümler",
+      "track": "Parçalar",
+      "channel": "Canlı TV",
+      "person": "Kişiler"
+    },
+    "noneInLibraries": "Kütüphanelerinizde eşleşen bir şey yok.",
+    "noResults": "“{{query}}” için bir şey bulunamadı.",
+    "resultsFor": "“{{query}}” için sonuçlar"
+  },
+  "playlists": {
+    "new": "Yeni çalma listesi",
+    "none": "Henüz çalma listesi yok. Yeni çalma listesi ile ya da bir içerikte Seçenekler tuşuyla açılan Çalma listesine ekle ile oluşturun.",
+    "whatFor": "Ne için?",
+    "moviesTv": "Filmler ve TV",
+    "music": "Müzik",
+    "nameHint": "Bir ad verin, sonra bir içerikte Seçenekler tuşuyla açılan Çalma listesine ekle ile içerik ekleyin.",
+    "create": "Oluştur",
+    "notMade": "Çalma listesi oluşturulamadı"
+  },
+  "history": {
+    "title": "İzleme geçmişi",
+    "empty": "Henüz geçmiş yok. Bitirdiğiniz filmler, bölümler ve şarkılar burada görünür.",
+    "remove": "Geçmişten kaldır"
+  },
+  "sortLibraries": {
+    "title": "Kütüphaneleri sırala",
+    "serverOrder": "Sunucunun sırasını kullan",
+    "moving": "{{name}}  (taşınıyor)",
+    "movingHint": "Yukarı ve aşağı taşır, OK oraya koyar, Geri eski yerine döndürür.",
+    "hint": "Taşımak için bir kütüphane seçin. Sıralamanız tüm cihazlarınızda geçerli olur.",
+    "needsNewer": "Kütüphaneleri sıralamak için sunucuda daha yeni bir Pley gerekir."
+  },
+  "collections": {
+    "none": "Henüz koleksiyon yok.",
+    "category": "Kategori",
+    "allCategories": "Tüm kategoriler"
+  }
+}

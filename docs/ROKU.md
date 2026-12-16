@@ -2,7 +2,7 @@
 
 A native SceneGraph app for Roku players and Roku TVs, in `apps/roku`
 (paths below are relative to it). It is not in Roku's channel store: you
-sideload it in developer mode.
+sideload it in developer mode, on Roku OS 15 or newer.
 It talks only to the Pley server, so it works without internet: pictures
 come from the server (Discover's from TMDB through it). Discover needs the
 server to reach TMDB.
@@ -26,7 +26,7 @@ server to reach TMDB.
    screen; installing again replaces it.
 
 `bunx bsc --deploy --host <address> --password <password>` packages and
-installs in one go. The debug console (`telnet <address> 8085`) shows what
+installs in one go. The debug console (`nc <address> 8085`) shows what
 the app prints and its errors.
 
 ## Using it
@@ -795,6 +795,59 @@ switched, casts play as ever, the new profile's own too. "Who's
 watching?" still takes no casts: the person at the TV is choosing who
 watches.
 
+### Deep links
+
+Pley plays what a Roku deep link names: a `contentId` and a `mediaType`,
+given at launch or, while Pley runs, as an input event (the manifest's
+`supports_input_launch=1`). Roku's deep-link tools and its external
+control protocol send them; Roku's search doesn't, since Pley publishes
+no search feed. `components/lib/DeepLink.brs` has the rules.
+
+- The `contentId` is the title's id on the server the Roku is signed in
+  to, as in `/api/items/{id}`, or a Live TV channel's for a live
+  `mediaType`: a whole number from 1, nine digits at most.
+- `movie`, `episode`, `shortFormVideo` and `tvSpecial` play the title
+  as a cast of it does: a movie or an episode in the player where its
+  Play starts it (at its place, with no Resume or Start over asked), an
+  album or an artist as the music's queue. `series` and `season` play the
+  show's next episode, as the show's Play does. `livefeed` and
+  `sportsevent` tune the channel in the live player.
+- A link waits for the sign-in and "Who's watching?" to be over and for
+  the profile to be known, and plays once Pley is past them, or when Back
+  leaves them; it never skips a profile's PIN. One that comes while a
+  cast switches profiles waits for the switch, then plays in place of the
+  cast, as the later of two casts does; a cast that comes after a link
+  still waiting takes its place. A change of profile while the link's
+  title is still asked for leaves it waiting, to play for the new
+  profile.
+- A link is for the server the Roku was on when it came. After a change
+  of server it is dropped: the other server's titles have other ids. One
+  that launches Pley before a server is chosen plays on the server then
+  signed in to.
+- While the server doesn't answer, the link waits: when its own request
+  goes unanswered, the screen that says so shows, as for any screen's,
+  and the link plays after "Try again", once the server answers. Over a
+  video or a channel playing, it is dropped instead, and what plays goes
+  on.
+- Launched with a link, Pley fires Roku's `AppLaunchComplete` beacon when
+  what the link names starts playing (for music, when Now Playing shows),
+  as Roku asks, not when Home shows under the player. A link that ends
+  without playing (dropped, a title the server doesn't have, the player
+  closed first) leaves the beacon to the first screen, as on any launch.
+  The time spent on Choose your server, the sign-in and "Who's
+  watching?" before it is left out of the launch's, between Roku's
+  `AppDialogInitiate` and `AppDialogComplete`.
+- A link without both, with an id that isn't one or with another
+  `mediaType` leaves Pley where it is; one for a title the server doesn't
+  have says so for 4 s, as a cast does.
+
+To try one on a Roku in developer mode:
+
+```sh
+curl -d '' 'http://<address>:8060/launch/dev?contentId=<id>&mediaType=movie'
+curl -d '' 'http://<address>:8060/input?contentId=<id>&mediaType=movie'
+```
+
 ### Requests and Discover
 
 Where an administrator has turned requests on, people ask for movies and
@@ -1015,26 +1068,28 @@ opened from.
 
 ### Language
 
-The app is in English, French, Spanish, German (`de`), Polish (`pl`), and
-Simplified and Traditional Chinese (`zh-CN`, `zh-TW`)
-([API.md](API.md#language)), as the other TVs: the account's language,
-else the one picked on this Roku, else the Roku's own (`roDeviceInfo`'s
-`GetCurrentLocale`, where `fr_CA` counts as French), else the server's
-(`GET /api/server`), else English.
+The app is in English, French, Spanish, German (`de`), Polish (`pl`),
+Turkish (`tr`), Simplified and Traditional Chinese (`zh-CN`, `zh-TW`),
+Japanese (`ja`) and Korean (`ko`) ([API.md](API.md#language)), as the other TVs: the
+account's language, else the one picked on this Roku, else the Roku's own
+(`roDeviceInfo`'s `GetCurrentLocale`, where `fr_CA` counts as French and
+`ja_JP` as Japanese and `ko_KR` as Korean), else the server's (`GET /api/server`), else
+English.
 `packages/tv/test/fixtures/language.json` pins that order, and the unit
 tests run against it.
 
 - **The globe:** Choose your server has a small globe at the bottom
   right, on the forget hint's line; the sign-in code has it at the top
   right, on the logo's line. It names the language shown by its two
-  letters ("FR", "DE"), or 简 or 繁 for Chinese, filled with the accent
+  letters ("FR", "DE", "JA", "KO"), or 简 or 繁 for Chinese, filled with the accent
   only while it has the focus. Down reaches it on Choose your server and
   Up on the sign-in code; Left and Right never do. OK opens a panel:
   Automatic, with what that is on this Roku (its language, else the
   server's, else English), then English, Français, Español, Deutsch,
-  Polski, 简体中文 and 繁體中文, the choice in force checked. A choice
-  shows at once and is kept on the Roku (registry section `language`);
-  Automatic forgets it. Typing an address is a dialog with Roku's
+  Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, the choice in force
+  checked, nine in view (the list scrolls to the last two, which would reach
+  past the screen's safe area). A choice shows at once and is kept on the Roku (registry
+  section `language`); Automatic forgets it. Typing an address is a dialog with Roku's
   keyboard ([Dialogs](#dialogs)), which has no room for the globe.
 - **At a start** the app shows the language it showed last, never another
   while it waits, which would flash. Signed in, it changes once the
@@ -1050,8 +1105,8 @@ tests run against it.
   show them.
 - **Settings → Language:** Automatic, with what that is on this Roku (the
   one picked with the globe, else its language, else the server's), then
-  English, Français, Español, Deutsch, Polski, 简体中文 and 繁體中文, each
-  in itself. A choice is the account's, on all its devices
+  English, Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文,
+  日本語 and 한국어, each in itself. A choice is the account's, on all its devices
   (`PUT /api/me/language`), and shows once the server has it. A Pley from
   before languages keeps no account's language (its `GET /api/server`
   names none, and the route answers 404 or 405): there the row is this
@@ -1087,23 +1142,38 @@ tests run against it.
   message the app has none for, comes in English.
 - **Dates, times and numbers** are written by the app in the language
   shown (`components/lib/I18n.brs`, `Format.brs`): "12,345", "12 345" or
-  "12.345" ("12,345" in Chinese; Spanish and Polish group from five
-  digits, "1234", German from four, "1.234"); "Nov 4", "4 nov.", "4 lis"
-  or "4. Nov.", unless another Date
-  format is picked; times as the Time format says.
-  Counts take CLDR's plural forms: one and other in English and German, one, many
-  and other in French and Spanish, only other in Chinese, and one, few,
-  many and other in Polish ("1 film", "2 filmy", "5 filmów", "1,5
-  filmu").
+  "12.345" ("12,345" in Chinese, Japanese and Korean; Spanish and Polish
+  group from five digits, "1234", German and Turkish from four, "1.234");
+  "Nov 4", "4 nov.", "4 lis", "4. Nov.", "4 Kas", "11月4日" or "11월 4일",
+  unless another Date format is picked; times as the Time format says,
+  Chinese's, Japanese's and Korean's 12-hour clock with its words before
+  the time ("下午9:05", "午後9:05", "오후 9:05", Japanese's hours counted
+  from 0: "午後0:30"). Turkish puts the percent sign before the number
+  ("%42"). Counts take CLDR's plural forms: one and other in English,
+  German and Turkish, one, many and other in French and Spanish, only
+  other in Chinese, Japanese and Korean, and one, few, many and other in
+  Polish ("1 film", "2 filmy", "5 filmów", "1,5 filmu").
+- **Turkish's i:** its capitals are İ for i and I for ı, which UCase
+  doesn't know: words the app writes in capitals (the Live chip, Live
+  TV's list headings) take `i18nUpper`, which writes them the Turkish way
+  while the app is in Turkish ("DİĞER GRUPLAR"). Languages sort the
+  Turkish way too, Ç, Ğ, I, Ö, Ş and Ü each after the letter it looks
+  like ("Hırvatça" before "Hintçe"), and Live TV's group search finds
+  İ, I, i and ı as one letter ("türkiye" finds "TÜRKİYE"). Identifiers
+  (codecs, containers, ids) are compared with LCase and UCase, which
+  don't change with the language.
 - **The words** are in `locales/<language>/<area>.json` (`en`, `fr`, `es`,
-  `de`, `pl`, `zh-CN`, `zh-TW`), in the other apps' format (i18next's:
-  `{{name}}`, `_one`, `_few`, `_many`, `_other`; Chinese writes every
-  count as `_other`), read with `ParseJson` an area at a time and looked
+  `de`, `pl`, `tr`, `zh-CN`, `zh-TW`, `ja`, `ko`), in the other apps' format
+  (i18next's: `{{name}}`, `_one`, `_few`, `_many`, `_other`; Chinese,
+  Japanese and Korean write every count as `_other`), read with `ParseJson` an area at a time and looked
   up with the app's own `t()`: Roku's `tr()` follows the device's
   language only, so it can't show the account's. English stands in for a
   word missing elsewhere. The tests check that every language has every
   key, with the same values in it, that every key the code names is
-  there, and that every word is shown somewhere.
+  there, that every word is shown somewhere, that Turkish adds no
+  suffix to a value (`{{name}}’de`) and Korean no particle
+  (`{{name}}을`): its suffixes, and Korean's particles, follow the sounds
+  of the word before them, which the words can't know.
 
 ## Building and testing
 
@@ -1123,7 +1193,7 @@ tests run against it.
 | `components/lib/` | Plain BrightScript (no SceneGraph): the logic the unit tests cover |
 | `tests/` | Unit tests of `components/lib` |
 | `scripts/` | Test runner, smoke run, preview, bench, images |
-| `locales/` | The words, in English, French, Spanish, German, Polish and Chinese (`<language>/<area>.json`) |
+| `locales/` | The words, in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean (`<language>/<area>.json`) |
 | `licenses/` | Notices for bundled third-party code (BrighterScript's `bslib.brs`) |
 
 Rules the code keeps:
@@ -1216,7 +1286,10 @@ Rules the code keeps:
 - **Discover's pictures** come through the server at the size they are
   drawn (`w`), with the scene's HTTP agent like library artwork.
 - Launch beacons: `AppLaunchComplete` once the first screen is usable;
-  `AppDialogInitiate` and `AppDialogComplete` around a sign-in at launch.
+  `AppDialogInitiate` and `AppDialogComplete` around a sign-in at launch,
+  and, on a launch with a deep link, around every screen shown before
+  Pley can be used (Choose your server, the sign-in and "Who's
+  watching?", one dialog through all of them).
 
 ### Commands
 
@@ -1297,12 +1370,45 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   within the broadcast-safe range ([Appearance](#appearance)).
 - **Type:** Roboto, the Android app's static files (`fonts/`), in the
   Android TV app's sizes doubled (`components/shared/Type.brs`), which has
-  every German and Polish letter too; Chinese in Noto Sans SC or TC, which
-  Roboto and the Roku's own font lack, cut to the app's characters by
-  `scripts/subset-roku-cjk.py` (run again when the Chinese words change:
-  the tests say when a font lacks a character). Noto Sans TC lacks the 简
-  of 简体中文, which its cut takes from Noto Sans SC. A language's name in
-  Chinese, as in the language list, takes Noto in any language. The scene
+  every German, Polish and Turkish letter too (ğ, ı, İ, ş among them);
+  Chinese in Noto Sans SC or TC, Japanese in Noto Sans JP and Korean in
+  Noto Sans KR, which Roboto and the Roku's own font lack, each in its own
+  region's forms of the characters, cut to the app's characters by
+  `scripts/subset-roku-cjk.py` (run again when the Chinese, Japanese or
+  Korean words change: the tests say when a font lacks a character). Noto
+  Sans TC, JP and KR lack the 简 of 简体中文, which their cuts take from
+  Noto Sans SC. A language's name in Chinese, Japanese or Korean, as in
+  the language list, takes Noto in any language: Noto Sans KR for Hangul,
+  which only it has, Noto Sans SC for Chinese and Japanese. Japanese draws
+  the server's titles, names and channels in Noto Sans JP too, so its cut
+  also has what Japanese text is written with: every kana (half-width
+  katakana among them), the 2,965 kanji of JIS X 0208's first level and
+  its symbols (all but ≒, which Noto Sans JP lacks), CJK punctuation and
+  the full-width forms; a rarer kanji shows as an empty box. It also has
+  what titles hold beyond ASCII and Latin-1, which English draws in
+  Roboto: curly quotes and dashes, the Latin letters of Europe and Vietnam
+  (Ł, ğ, ő, ș), Greek, Cyrillic, and signs such as € ™ №; those Noto Sans
+  JP lacks are Roboto Medium's, scaled to its units. That cut takes about
+  0.7 MB of the package, which Roku holds to 4 MB. Korean draws the
+  server's titles, people, channels and profile names in Noto Sans KR
+  too, so its cut also has every Hangul syllable and letter of KS X 1001
+  (2,350 syllables, 51 letters), the set Korean is written in; a rare
+  syllable outside the set shows as an empty box. It has the same
+  characters beyond ASCII and Latin-1 as Japanese's, those Noto Sans KR
+  lacks Roboto Medium's too, so a title with “”, –, Ł, ğ or Ж shows them
+  in Korean as in English. That cut takes about 0.3 MB of the package. The Chinese cuts have only the app's own words,
+  so a Chinese title, name or channel from the server shows empty boxes
+  for the characters the app doesn't use itself: the whole Chinese sets
+  don't fit in the package. Japanese and Korean have one weight each,
+  Medium (`noto-jp-500.ttf`, `noto-kr-500.ttf`), for their regular, medium
+  and bold text (`i18nFontFile`), and only the features a shaper applies
+  to horizontal text: their titles have no bold, and their sizes still set
+  them apart. The font check (`scripts/font-check.mjs`, run by the tests)
+  asks each Chinese font, in its three weights, and the Japanese and
+  Korean ones for every character of its language's words and the code's,
+  the Japanese one for all of that Japanese text too, the Korean one for KS
+  X 1001's Hangul, and both for every one of those other characters that
+  Roboto draws. The scene
   gives every screen it makes Pley's type wherever the screen's markup
   still names a system font (`uiRestyle`, by size: the Roku doesn't say
   which are bold).
@@ -1325,7 +1431,9 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
 The app is the `roku` unit in [RELEASING.md](RELEASING.md); its version is
 the manifest's `major_version`, `minor_version` and `build_version`.
 
-The manifest asks for SceneGraph 1.2, which every Roku OS from 9 runs.
+The manifest asks for SceneGraph 1.3, which Roku OS 15 and newer run and
+Roku's certification asks for; `bsconfig.json` checks the code against
+Roku OS 15 (`minFirmwareVersion`).
 
 ## Known limits
 

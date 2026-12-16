@@ -1,0 +1,31 @@
+{
+  "actions": {
+    "back": "Geri",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "delete": "Sil",
+    "done": "Bitti",
+    "ok": "Tamam",
+    "open": "Aç",
+    "play": "Oynat",
+    "remove": "Kaldır",
+    "resume": "Devam et",
+    "retry": "Tekrar dene",
+    "save": "Kaydet",
+    "seeAll": "Tümünü gör",
+    "showMore": "Daha fazla göster",
+    "tryAgain": "Tekrar dene"
+  },
+  "states": {
+    "loading": "Yükleniyor",
+    "saved": "Kaydedildi"
+  },
+  "server": {
+    "cantReach": "Sunucunuza ulaşılamıyor",
+    "check": "{{reason}} Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.",
+    "nothingAnswers": "O adreste yanıt veren bir şey yok.",
+    "noAnswerInTime": "Zamanında yanıt gelmedi.",
+    "anotherDevice": "O adreste başka bir cihaz yanıt veriyor.",
+    "refused": "sunucu reddetti (HTTP {{status}})"
+  }
+}

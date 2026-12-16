@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_shell_rail_search">Ara</string>
+    <string name="tv_shell_rail_home">Ana sayfa</string>
+    <string name="tv_shell_rail_live_tv">Canlı TV</string>
+    <string name="tv_shell_rail_libraries">Kütüphaneler</string>
+    <string name="tv_shell_rail_playlists">Çalma listeleri</string>
+    <string name="tv_shell_rail_collections">Koleksiyonlar</string>
+    <string name="tv_shell_rail_now_playing">Şimdi çalıyor</string>
+    <string name="tv_shell_rail_drive">USB bellek</string>
+    <string name="tv_shell_rail_settings">Ayarlar</string>
+    <string name="tv_shell_switch_profile">Profil değiştir</string>
+    <string name="tv_shell_offline">Pley çevrimdışı</string>
+    <string name="tv_shell_offline_title">Sunucunuza ulaşılamıyor</string>
+    <string name="tv_shell_offline_body">%1$s Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.</string>
+    <string name="tv_shell_placeholder_title">Henüz hazır değil: %1$s</string>
+    <string name="tv_shell_placeholder_body">Bu, yolda olan TV’ler için Pley: kumandayla gezinme, kodla oturum açma ve TV’nin kendi kare hızı ve HDR’si ile oynatma.</string>
+    <string name="tv_shell_placeholder_next">Başka bir ekran aç</string>
+</resources>

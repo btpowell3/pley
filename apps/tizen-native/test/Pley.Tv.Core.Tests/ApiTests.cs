@@ -247,6 +247,14 @@ public class ApiTests
         Assert.Equal("No answer in time.", Errors.Message(new NetworkException(NetworkFailure.NoAnswerInTime)));
         Assert.Equal("Nothing answers there.", Errors.UnreachableReason(new NetworkException(NetworkFailure.NothingAnswers)));
         Assert.Equal("Done!", Errors.AsSentence("done!"));
+        // Chinese and Japanese end with their own full stop; Korean, as the Android app writes it, with a dot.
+        Assert.Equal("作品が見つかりません。", Errors.AsSentence("作品が見つかりません"));
+        Assert.Equal("항목을 찾을 수 없습니다.", Errors.AsSentence("항목을 찾을 수 없습니다"));
+        // Sentences follow Chinese's and Japanese's full stops with no space, the rest with one.
+        Assert.Equal("ディスクがいっぱいです。2時間後に再試行します", Errors.JoinSentences("ディスクがいっぱいです。", null, "2時間後に再試行します"));
+        Assert.Equal("磁盘已满！稍后再试。", Errors.JoinSentences("磁盘已满！", "", "稍后再试。"));
+        Assert.Equal("Disk full. 2時間後に再試行します", Errors.JoinSentences("Disk full.", "2時間後に再試行します"));
+        Assert.Equal("", Errors.JoinSentences(null, null));
         Assert.Equal("That isn't a Pley server.", Errors.Message(new System.Text.Json.JsonException()));
         Assert.Equal("That address isn't known on this network. Check that the server is on and that this device is on its network.",
             Errors.OfflineBody(new NetworkException(NetworkFailure.UnknownAddress)));

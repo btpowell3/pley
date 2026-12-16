@@ -135,6 +135,30 @@ fn tells_apart_subtitles_whose_titles_name_their_language() {
     assert!(is_forced_subtitle(&signs));
 }
 
+#[test]
+fn a_title_names_its_language_in_turkish_whatever_its_capitals() {
+    // "İngilizce" written in capitals the Turkish way, or without the dot, is still the language.
+    with_language(Language::Tr, || {
+        assert_eq!(subtitle(Some("İngilizce"), |_| {}), "İngilizce (SRT)");
+        assert_eq!(subtitle(Some("İNGİLİZCE SDH"), |_| {}), "İngilizce – SDH (SRT)");
+        assert_eq!(subtitle(Some("INGILIZCE SDH"), |_| {}), "İngilizce – SDH (SRT)");
+        assert_eq!(stream_label(&audio(1, "aac", 2, true, "eng")), "İngilizce (AAC Stereo)");
+        let titled = MediaStream { title: Some("ingilizce".into()), ..audio(1, "aac", 2, true, "eng") };
+        assert_eq!(stream_label(&titled), "İngilizce (AAC Stereo)");
+    });
+}
+
+#[test]
+fn tracks_are_named_in_korean() {
+    // A title that names its language in Korean says it once; the rest come from the catalogs.
+    with_language(Language::Ko, || {
+        assert_eq!(subtitle(Some("영어"), |_| {}), "영어 (SRT)");
+        assert_eq!(subtitle(Some("영어 SDH"), |_| {}), "영어 – SDH (SRT)");
+        assert_eq!(subtitle(Some("English (Forced)"), |_| {}), "영어 (SRT, 강제)");
+        assert_eq!(stream_label(&audio(1, "aac", 2, true, "kor")), "한국어 (AAC 스테레오)");
+    });
+}
+
 fn audio(index: i64, codec: &str, channels: i64, default: bool, language: &str) -> MediaStream {
     MediaStream {
         index,

@@ -1,0 +1,202 @@
+{
+  "watched": "İzlendi",
+  "smart": "Akıllı",
+  "nothingToPlay": "Oynatılacak bir şey yok",
+  "actions": {
+    "markWatched": "İzlendi olarak işaretle",
+    "markUnwatched": "İzlenmedi olarak işaretle",
+    "addToMyList": "Listeme ekle",
+    "removeFromMyList": "Listemden kaldır",
+    "addToPlaylist": "Çalma listesine ekle",
+    "removeFromContinueWatching": "İzlemeye devam et listesinden kaldır",
+    "goToShow": "Diziye git",
+    "goToSeason": "Sezona git",
+    "goToArtist": "Sanatçıya git",
+    "goTo": "Git: {{title}}",
+    "playEpisode": "Oynat: {{episode}}",
+    "resumeEpisode": "Devam et: {{episode}}",
+    "audioAndSubtitles": "Ses ve altyazılar",
+    "shuffle": "Karıştır",
+    "nowPlaying": "Şimdi çalıyor",
+    "rename": "Yeniden adlandır",
+    "move": "Taşı",
+    "removeFromPlaylist": "Çalma listesinden kaldır"
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_other": "{{count, number}} sezon",
+    "episodes_one": "{{count, number}} bölüm",
+    "episodes_other": "{{count, number}} bölüm",
+    "albums_one": "{{count, number}} albüm",
+    "albums_other": "{{count, number}} albüm",
+    "tracks_one": "{{count, number}} parça",
+    "tracks_other": "{{count, number}} parça"
+  },
+  "seasons": {
+    "noEpisodes": "Bölüm bulunamadı."
+  },
+  "page": {
+    "rows": {
+      "seasons": "Sezonlar",
+      "castAndCrew": "Oyuncular ve ekip",
+      "extras": "Ekstralar",
+      "moreLikeThis": "Benzerleri",
+      "collections": "Koleksiyonlar"
+    },
+    "mediaInfo": "Medya bilgisi",
+    "about": "Ayrıntılar",
+    "version": "Sürüm",
+    "audio": "Ses",
+    "subtitles": "Altyazılar",
+    "versionIs": "Sürüm: {{value}}",
+    "audioIs": "Ses: {{value}}",
+    "subtitlesIs": "Altyazı: {{value}}",
+    "yourRating": "Puanınız"
+  },
+  "extras": {
+    "trailer": "Fragman",
+    "featurette": "Tanıtım filmi",
+    "behindTheScenes": "Kamera arkası",
+    "deletedScene": "Silinmiş sahne",
+    "interview": "Röportaj",
+    "scene": "Sahne",
+    "short": "Kısa film",
+    "other": "Ekstra"
+  },
+  "roles": {
+    "actor": "Oyuncu",
+    "creator": "Yaratıcı",
+    "director": "Yönetmen",
+    "writer": "Senarist",
+    "producer": "Yapımcı",
+    "crew": "Ekip",
+    "guestStar": "Konuk oyuncu",
+    "as": "{{character}} rolünde",
+    "withEpisodes_one": "{{role}} ({{count, number}} bölüm)",
+    "withEpisodes_other": "{{role}} ({{count, number}} bölüm)"
+  },
+  "person": {
+    "rows": {
+      "acting": "Oyunculuk",
+      "directing": "Yönetmenlik",
+      "creating": "Yaratıcı",
+      "writing": "Senaristlik",
+      "producing": "Yapımcılık"
+    },
+    "inLibraries": "Kütüphanelerinizde {{counts}}",
+    "notFound": "Kişi bulunamadı. Bu bağlantıdaki kişinin kütüphanelerinizde hiçbir şeyi yok.",
+    "nothing": "Burada gösterilecek bir şey yok."
+  },
+  "collection": {
+    "label": "Koleksiyon",
+    "empty": "Bu koleksiyonda henüz bir şey yok.",
+    "noEpisodes": "Bu dizinin henüz bölümü yok.",
+    "order": {
+      "release": "Çıkış tarihine göre",
+      "title": "Ada göre",
+      "custom": "Özel sıra"
+    },
+    "onlyLibrary": "Yalnızca {{library}}"
+  },
+  "smartFilter": {
+    "genre": "Tür: {{value}}",
+    "label": "Etiket: {{value}}",
+    "studio": "Stüdyo: {{value}}",
+    "rated": "Yaş sınırı: {{value}}",
+    "watched": "İzlendi",
+    "unwatched": "İzlenmedi",
+    "inProgress": "Yarım kalan",
+    "notInProgress": "Yarım kalmayan",
+    "year": "Yıl: {{value}}",
+    "after": "{{value}} sonrası",
+    "before": "{{value}} öncesi",
+    "decade": "{{value}} yılları",
+    "limit": "En fazla {{value}}",
+    "other": "{{name}}: {{value}}",
+    "sortedBy": "Sıralama: {{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "Ada göre",
+        "desc": "Ada göre, Z’den A’ya"
+      },
+      "year": {
+        "asc": "Önce en eskiler",
+        "desc": "Önce en yeniler"
+      },
+      "originallyAvailableAt": {
+        "asc": "Önce ilk çıkanlar",
+        "desc": "Önce son çıkanlar"
+      },
+      "addedAt": {
+        "asc": "Önce ilk eklenenler",
+        "desc": "Önce son eklenenler"
+      },
+      "rating": {
+        "asc": "Önce en düşük puanlılar",
+        "desc": "Önce en yüksek puanlılar"
+      },
+      "userRating": {
+        "asc": "Önce en düşük puan verdikleriniz",
+        "desc": "Önce en yüksek puan verdikleriniz"
+      },
+      "lastViewedAt": {
+        "asc": "Önce en uzun süredir oynatılmayanlar",
+        "desc": "Önce son oynatılanlar"
+      },
+      "duration": {
+        "asc": "Önce en kısalar",
+        "desc": "Önce en uzunlar"
+      },
+      "viewCount": {
+        "asc": "Önce en az oynatılanlar",
+        "desc": "Önce en çok oynatılanlar"
+      }
+    }
+  },
+  "music": {
+    "artist": "Sanatçı",
+    "albums": "Albümler",
+    "disc": "{{number}}. Disk",
+    "noAlbums": "Albüm bulunamadı.",
+    "noTracks": "Bu albümde parça yok.",
+    "noTracksToPlay": "Parçası yok."
+  },
+  "playlist": {
+    "new": "Yeni çalma listesi",
+    "newMenu": "Yeni çalma listesi…",
+    "create": "Oluştur",
+    "added": "Eklendi",
+    "addedTo": "Eklendi: {{title}}.",
+    "refused": "Bu oturum çalma listelerini değiştiremez: buna izin vermek için Ayarlar’dan oturumu kapatıp yeniden oturum açın.",
+    "renameTitle": "Çalma listesini yeniden adlandır",
+    "deleteTitle": "{{title}} silinsin mi?",
+    "deleteBody": "Çalma listesi silinir; içindekiler kütüphanelerinizde kalır.",
+    "notDeleted": "Çalma listesi silinemedi",
+    "empty": "Bu çalma listesi boş. İçerikleri, üzerlerindeyken Seçenekler tuşuyla ekleyin.",
+    "moving": "{{title}}  (taşınıyor)",
+    "movingHint": "Yukarı ve aşağı taşır, OK oraya koyar, Geri eski yerine döndürür."
+  },
+  "playback": {
+    "method": {
+      "direct": "Doğrudan oynatma",
+      "remux": "Doğrudan akış",
+      "remuxAudio": "Doğrudan akış · Ses dönüştürme",
+      "transcode": "Dönüştürme"
+    },
+    "video": "Video",
+    "audio": "Ses",
+    "bitrate": "Bit hızı",
+    "shownAs": "Gösterim",
+    "subtitles": "Altyazılar",
+    "burnedIn": "Görüntüye işlenmiş",
+    "encoder": "Kodlayıcı",
+    "pipeline": {
+      "hybrid": "GPU ve CPU"
+    },
+    "speed": "Hız",
+    "toneMapped": "SDR ({{method}} ile ton eşlemeli)",
+    "realTime": "{{speed}}× gerçek zaman",
+    "realTimeReady": "{{speed}}× gerçek zaman · {{seconds, number}} sn hazır",
+    "chapter": "Sahne {{number}}"
+  }
+}

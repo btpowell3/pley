@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_libraries_title">ライブラリ</string>
+    <string name="admin_libraries_description">Pleyが映画、テレビ番組、音楽を探すフォルダーです。</string>
+    <string name="admin_libraries_shared_order">各自で並べ替えない限り、全員にこの順で表示されます。</string>
+    <plurals name="admin_libraries_items_movies">
+        <item quantity="other">映画%1$,d本</item>
+    </plurals>
+    <plurals name="admin_libraries_items_shows">
+        <item quantity="other">番組%1$,d本</item>
+    </plurals>
+    <plurals name="admin_libraries_items_music">
+        <item quantity="other">アーティスト%1$,d人</item>
+    </plurals>
+    <string name="admin_libraries_scanned">スキャン：%1$s</string>
+    <string name="admin_libraries_never_scanned">未スキャン</string>
+    <string name="admin_libraries_scanning">スキャン中</string>
+    <string name="admin_libraries_move_up">%1$sを上へ移動</string>
+    <string name="admin_libraries_move_down">%1$sを下へ移動</string>
+    <string name="admin_libraries_scan">スキャン</string>
+    <string name="admin_libraries_scan_library">%1$sをスキャン</string>
+    <string name="admin_libraries_force_rescan">完全に再スキャン</string>
+    <string name="admin_libraries_rescan_started">「%1$s」の完全な再スキャンを開始しました</string>
+    <string name="admin_libraries_scan_started">「%1$s」をスキャン中</string>
+    <string name="admin_libraries_scanning_all">すべてのライブラリをスキャン中</string>
+    <string name="admin_libraries_scan_all">すべてスキャン</string>
+    <string name="admin_libraries_add">ライブラリを追加</string>
+    <string name="admin_libraries_couldnt_load">ライブラリを読み込めませんでした</string>
+    <string name="admin_libraries_empty_title">最初のライブラリを追加</string>
+    <string name="admin_libraries_empty_description">種類と、メディアが入っているフォルダーを選んでください。Pleyがスキャンし、常に最新の状態に保ちます。</string>
+    <string name="admin_libraries_delete_title">ライブラリを削除しますか？</string>
+    <string name="admin_libraries_delete_message">%1$sとその視聴履歴がPleyから削除されます。メディアファイルには影響しません。</string>
+    <string name="admin_libraries_deleted">「%1$s」を削除しました</string>
+    <string name="admin_libraries_kind_movies">映画</string>
+    <string name="admin_libraries_kind_shows">テレビ番組</string>
+    <string name="admin_libraries_kind_music">音楽</string>
+    <string name="admin_libraries_layout_movies">映画名 (年)/映画名 (年).mkv</string>
+    <string name="admin_libraries_layout_shows">番組名/Season 01/番組名 - S01E01.mkv</string>
+    <string name="admin_libraries_layout_music">アーティスト/アルバム/01 - トラック.flac</string>
+    <string name="admin_libraries_default_movies">映画</string>
+    <string name="admin_libraries_default_shows">テレビ番組</string>
+    <string name="admin_libraries_default_music">音楽</string>
+    <string name="admin_libraries_add_title">ライブラリを追加</string>
+    <string name="admin_libraries_edit_title">%1$sを編集</string>
+    <string name="admin_libraries_save_changes">変更を保存</string>
+    <string name="admin_libraries_at_least_one_folder">フォルダーを1つ以上追加してください。</string>
+    <string name="admin_libraries_updated">ライブラリを更新しました</string>
+    <string name="admin_libraries_added">「%1$s」を追加しました。スキャンしています</string>
+    <string name="admin_libraries_type">種類</string>
+    <string name="admin_libraries_name">名前</string>
+    <string name="admin_libraries_folders">フォルダー</string>
+    <string name="admin_libraries_browse">参照…</string>
+    <string name="admin_libraries_remove_path">%1$sを削除</string>
+    <string name="admin_libraries_type_path">…またはフォルダーのパスを入力</string>
+    <string name="admin_libraries_folder_path">フォルダーのパス</string>
+    <string name="admin_libraries_layout">推奨の構成：%1$s</string>
+    <string name="admin_libraries_tmdb_collections">TMDBからコレクションを作成</string>
+    <string name="admin_libraries_tmdb_collections_hint">TMDBのコレクションに沿って映画をまとめます。Kometaなど外部ツールでコレクションを管理している場合はオフにしてください。</string>
+    <string name="admin_libraries_tmdb_collections_off_title">TMDBのコレクションを削除しますか？</string>
+    <string name="admin_libraries_tmdb_collections_off_message">%1$sにあるTMDBのコレクションが、加えた変更も含めて削除されます。</string>
+    <string name="admin_libraries_tmdb_collections_off_confirm">削除</string>
+    <string name="admin_libraries_phase_queued">待機中</string>
+    <string name="admin_libraries_phase_walking">ファイルを検索中</string>
+    <string name="admin_libraries_phase_probing">メディアを分析中</string>
+    <string name="admin_libraries_phase_metadata">メタデータを取得中</string>
+    <string name="admin_libraries_phase_done">完了</string>
+    <string name="admin_libraries_delete">削除</string>
+    <string name="admin_libraries_add_path">追加</string>
+    <string name="admin_libraries_progress">%1$,d / %2$,d</string>
+    <string name="admin_libraries_delete_library">ライブラリを削除</string>
+</resources>

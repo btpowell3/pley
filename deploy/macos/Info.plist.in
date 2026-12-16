@@ -36,6 +36,8 @@
         <string>pl</string>
         <string>zh-Hans</string>
         <string>zh-Hant</string>
+        <string>ja</string>
+        <string>ko</string>
     </array>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.entertainment</string>

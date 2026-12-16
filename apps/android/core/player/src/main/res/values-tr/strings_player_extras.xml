@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_stopped_by_admin">Oynatma, sunucunun yöneticisi tarafından durduruldu.</string>
+    <string name="session_stopped_elsewhere">Oynatma başka bir cihazdan durduruldu.</string>
+    <string name="live_stopped_by_admin">Canlı TV, sunucunun yöneticisi tarafından durduruldu.</string>
+    <string name="live_stopped_elsewhere">Canlı TV başka bir cihazdan durduruldu.</string>
+    <string name="live_server_answered">Sunucunun yanıtı: %1$d.</string>
+    <string name="live_why_interlaced">Geçmeli video, aşamalı videoya dönüştürülür.</string>
+    <string name="live_why_video">Bu cihaz %1$s video oynatamıyor.</string>
+    <string name="live_why_audio">Bu cihaz %1$s ses oynatamıyor.</string>
+    <string name="live_details_interlaced">geçmeli</string>
+    <string name="cast_playing_from">Şu cihazdan oynatılıyor: %1$s</string>
+    <string name="cast_playing_from_another">Başka bir cihazdan oynatılıyor</string>
+    <string name="cast_switch_failed">Yayını başlatan cihazın profiline geçilemedi</string>
+    <string name="session_remote_paused">Duraklatıldı</string>
+    <string name="session_remote_playing">Oynatılıyor</string>
+    <string name="session_remote_skipped_forward">+%1$d sn</string>
+    <string name="session_remote_skipped_back">−%1$d sn</string>
+    <string name="session_remote_jumped">Atlanan konum: %1$s</string>
+    <string name="session_remote_audio">Ses: %1$s</string>
+    <string name="session_remote_subtitles">Altyazı: %1$s</string>
+    <string name="session_remote_subtitles_off">Altyazı kapalı</string>
+    <string name="session_remote_quality">Kalite: %1$s</string>
+</resources>

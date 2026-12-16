@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_artist">아티스트</string>
+    <string name="music_album">앨범</string>
+    <string name="music_albums">앨범</string>
+    <string name="music_play">재생</string>
+    <string name="music_pause">일시정지</string>
+    <string name="music_shuffle">셔플 재생</string>
+    <string name="music_more">더 보기</string>
+    <string name="music_less">접기</string>
+    <string name="music_disc">디스크 %1$d</string>
+    <string name="music_no_albums">앨범이 없습니다.</string>
+    <string name="music_no_tracks">트랙이 없습니다</string>
+    <string name="music_nothing_to_play">재생할 항목이 없습니다. 트랙이 없습니다.</string>
+    <string name="music_artist_not_found">아티스트를 찾을 수 없습니다</string>
+    <string name="music_album_not_found">앨범을 찾을 수 없습니다</string>
+    <string name="music_not_found_body">삭제되었거나 이 프로필에서 볼 수 없는 항목일 수 있습니다.</string>
+    <string name="music_artist_failed">이 아티스트를 불러오지 못했습니다</string>
+    <string name="music_album_failed">이 앨범을 불러오지 못했습니다</string>
+    <string name="music_now_playing">지금 재생 중</string>
+    <string name="music_close_now_playing">지금 재생 중 닫기</string>
+    <string name="music_queue">재생 대기열</string>
+    <string name="music_next">다음</string>
+    <string name="music_previous">이전</string>
+    <string name="music_shuffle_on">셔플 재생</string>
+    <string name="music_shuffle_off">셔플 끄기</string>
+    <string name="music_repeat_on">반복</string>
+    <string name="music_repeat_one">이 트랙 반복</string>
+    <string name="music_repeat_off">반복 끄기</string>
+    <string name="music_position">트랙 재생 위치</string>
+    <string name="music_loading">불러오는 중…</string>
+    <string name="music_nothing_playing">재생 중인 항목이 없습니다</string>
+    <string name="music_nothing_playing_body">앨범이나 아티스트를 재생하면 여기에 표시됩니다.</string>
+    <string name="music_error_offline">서버에 연결할 수 없습니다.</string>
+    <string name="music_error_signed_out">재생하려면 다시 로그인하세요.</string>
+    <string name="music_error_stopped">서버가 재생을 중지했습니다.</string>
+    <string name="music_error_unplayable">이 트랙을 재생할 수 없습니다.</string>
+    <plurals name="music_error_unplayable_next">
+        <item quantity="other">이 트랙을 재생할 수 없습니다. %1$d초 후에 다음 트랙을 재생합니다.</item>
+    </plurals>
+</resources>

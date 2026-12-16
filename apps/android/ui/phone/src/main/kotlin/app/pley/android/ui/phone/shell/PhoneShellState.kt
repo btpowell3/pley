@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.pley.android.auth.AuthEvent
+import app.pley.android.common.UiText
 import app.pley.android.common.errorSentence
 import app.pley.android.common.resolve
 import app.pley.android.data.Loadable
@@ -202,7 +203,7 @@ class PhoneShellState internal constructor(
     /** The sign-in module ended a sign-in: if it was this server's, back to signing in to it, saying why. */
     internal fun on(event: AuthEvent) {
         when (event) {
-            is AuthEvent.SignedOut -> if (signedOut(event.issuer)) toasts.show(sentence(event.reason.text.resolve(resources)), error = true)
+            is AuthEvent.SignedOut -> if (signedOut(event.issuer)) toasts.show(UiText.Sentence(event.reason.text).resolve(resources), error = true)
         }
     }
 
@@ -218,11 +219,6 @@ class PhoneShellState internal constructor(
         offlineState.value = false
         navigation.restart(PleyKey.SignIn(issuer))
         return true
-    }
-
-    private fun sentence(text: String): String {
-        val capital = text.replaceFirstChar { it.uppercase() }
-        return if (capital.endsWith('.') || capital.endsWith('…')) capital else "$capital."
     }
 }
 

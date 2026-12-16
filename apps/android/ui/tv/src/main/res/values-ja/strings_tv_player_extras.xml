@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_player_sync">同期</string>
+    <string name="tv_player_sync_hint">OKでリセット</string>
+    <string name="tv_player_audio_delay">音声の遅延</string>
+    <string name="tv_player_speed">速度</string>
+    <string name="tv_player_find_subtitles">字幕を検索…</string>
+    <string name="tv_player_searching">検索中…</string>
+    <string name="tv_player_adding">追加中…</string>
+    <string name="tv_player_stopped_title">再生が停止しました</string>
+    <string name="tv_player_style">スタイル</string>
+    <string name="tv_player_style_brightness">明るさ</string>
+    <string name="tv_player_style_sample">字幕はこのように表示されます。</string>
+    <string name="tv_player_subtitle_style">字幕のスタイル</string>
+    <string name="tv_player_style_size">サイズ</string>
+    <string name="tv_player_style_background">背景</string>
+    <string name="tv_player_style_font">フォント</string>
+    <string name="tv_player_style_position">位置</string>
+</resources>

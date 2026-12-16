@@ -1,0 +1,28 @@
+{
+  "actions": {
+    "cancel": "취소",
+    "close": "닫기",
+    "open": "열기",
+    "retry": "다시 시도"
+  },
+  "badges": {
+    "live": "라이브",
+    "onNow": "지금 방송 중",
+    "new": "신규"
+  },
+  "keyboard": {
+    "field": "텍스트 입력란",
+    "shift": "Shift",
+    "space": "스페이스",
+    "delete": "삭제",
+    "clear": "모두 지우기",
+    "done": "완료"
+  },
+  "pad": {
+    "delete": "삭제",
+    "ok": "확인"
+  },
+  "stepper": {
+    "okResets": "확인을 누르면 초기화"
+  }
+}

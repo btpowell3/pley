@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_back">戻る</string>
+    <string name="player_pip">ピクチャー・イン・ピクチャー</string>
+    <string name="player_settings">再生の設定</string>
+
+    <string name="player_play">再生</string>
+    <string name="player_pause">一時停止</string>
+    <string name="player_skip_back">%1$d秒戻る</string>
+    <string name="player_skip_forward">%1$d秒進む</string>
+    <string name="player_loading">読み込み中</string>
+    <string name="player_reconnecting">再接続中…</string>
+    <string name="player_seek_forward">+%1$d秒</string>
+    <string name="player_seek_back">−%1$d秒</string>
+
+    <string name="player_seek_bar">再生位置</string>
+    <string name="player_position_of">%2$s中%1$s</string>
+    <string name="player_show_total">長さを表示</string>
+    <string name="player_show_remaining">残り時間を表示</string>
+    <string name="player_chapter_at">%1$s · %2$s</string>
+    <string name="player_chapter_number">チャプター%1$d</string>
+
+    <string name="player_subtitles">字幕</string>
+    <string name="player_audio">音声</string>
+    <string name="player_quality">画質</string>
+    <string name="player_chapters">チャプター</string>
+    <string name="player_lock">ロック</string>
+    <string name="player_unlock">ロック解除</string>
+    <string name="player_next_episode">次のエピソード</string>
+    <string name="player_fit">全体表示</string>
+    <string name="player_fill">画面いっぱい</string>
+    <string name="player_zoom">ズーム</string>
+    <string name="player_fit_hint">映像全体を表示</string>
+    <string name="player_fill_hint">画面いっぱいに表示</string>
+    <string name="player_zoom_hint">黒帯がなくなるまでズーム</string>
+    <string name="player_free">ズーム中</string>
+    <string name="player_method_hint">再生方法：%1$s</string>
+
+    <string name="player_volume">音量</string>
+    <string name="player_brightness">明るさ</string>
+
+    <string name="player_play_now">今すぐ再生</string>
+    <string name="player_play_now_in">今すぐ再生（%1$d）</string>
+    <string name="player_next_in">%1$d秒後に次へ</string>
+    <string name="player_cancel">キャンセル</string>
+
+    <string name="player_error_title">この作品を再生できません</string>
+    <string name="player_offline_title">サーバーに接続できません</string>
+    <string name="player_try_again">再試行</string>
+    <string name="player_play_original">オリジナルで再生</string>
+    <string name="player_lower_quality">画質を下げる</string>
+
+    <string name="player_close">閉じる</string>
+    <string name="player_sheet_back">設定に戻る</string>
+    <string name="player_subtitle_style">字幕のスタイル</string>
+    <string name="player_details">再生の詳細</string>
+    <string name="player_size">サイズ</string>
+    <string name="player_background">背景</string>
+    <string name="player_size_small">小</string>
+    <string name="player_size_normal">標準</string>
+    <string name="player_size_large">大</string>
+    <string name="player_size_huge">特大</string>
+    <string name="player_background_none">なし</string>
+    <string name="player_background_box">暗いボックス</string>
+    <string name="player_none">なし</string>
+    <string name="player_default">既定</string>
+    <string name="player_details_device">このデバイス</string>
+    <string name="player_details_decoder">デコーダー</string>
+    <string name="player_details_hardware">%1$s（ハードウェア）</string>
+    <string name="player_details_software">%1$s（ソフトウェア）</string>
+    <string name="player_details_picture">映像</string>
+    <string name="player_details_frame_rate">%1$s fps</string>
+    <string name="player_details_display">ディスプレイ</string>
+    <string name="player_details_dropped">ドロップフレーム</string>
+    <string name="player_details_dropped_of">%1$d / %2$d</string>
+    <string name="player_details_audio_out">音声出力</string>
+    <plurals name="player_details_channels">
+        <item quantity="other">%1$dch</item>
+    </plurals>
+    <string name="player_details_passthrough">%1$s、レシーバーにパススルー</string>
+    <string name="player_details_decoded">%1$s、このデバイスでデコード</string>
+    <string name="player_details_first_frame">最初のフレーム</string>
+    <string name="player_details_ms">%1$d ms</string>
+</resources>

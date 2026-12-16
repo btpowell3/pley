@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_shell_rail_search">검색</string>
+    <string name="tv_shell_rail_home">홈</string>
+    <string name="tv_shell_rail_live_tv">실시간 TV</string>
+    <string name="tv_shell_rail_libraries">라이브러리</string>
+    <string name="tv_shell_rail_playlists">재생목록</string>
+    <string name="tv_shell_rail_collections">컬렉션</string>
+    <string name="tv_shell_rail_now_playing">지금 재생 중</string>
+    <string name="tv_shell_rail_drive">USB 드라이브</string>
+    <string name="tv_shell_rail_settings">설정</string>
+    <string name="tv_shell_switch_profile">프로필 전환</string>
+    <string name="tv_shell_offline">Pley가 오프라인입니다</string>
+    <string name="tv_shell_offline_title">서버에 연결할 수 없습니다</string>
+    <string name="tv_shell_offline_body">%1$s 서버가 켜져 있고 이 기기가 같은 네트워크에 있는지 확인하세요.</string>
+    <string name="tv_shell_placeholder_title">%1$s 화면은 아직 만들어지지 않았습니다</string>
+    <string name="tv_shell_placeholder_body">개발 중인 TV용 Pley입니다. 리모컨으로 둘러보고, 코드로 로그인하고, TV 자체의 프레임 레이트와 HDR로 재생합니다.</string>
+    <string name="tv_shell_placeholder_next">다른 화면 열기</string>
+</resources>

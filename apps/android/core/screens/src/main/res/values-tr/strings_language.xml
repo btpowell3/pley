@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language_title">Dil</string>
+    <string name="language_automatic">Otomatik (%1$s)</string>
+    <string name="language_hint">Oturum açtığınız her cihazda Pley’in size göstereceği dil. Otomatik, her cihazın kendi dilini kullanır.</string>
+    <string name="language_hint_device">Bu cihazda Pley’in dili. Hesabınızda saklamak için sunucuda daha yeni bir Pley gerekir.</string>
+    <string name="language_choose">Dil seçin</string>
+</resources>

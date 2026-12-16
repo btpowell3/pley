@@ -1,0 +1,284 @@
+{
+  "names": {
+    "requests": "İstekler",
+    "yourRequests": "İstekleriniz"
+  },
+  "kind": {
+    "movie": "Film",
+    "show": "Dizi"
+  },
+  "tmdb": {
+    "credit": "Ayrıntılar ve resimler TMDB’den.",
+    "notice": "Bu ürün TMDB API’sini kullanır, ancak TMDB tarafından desteklenmez veya onaylanmaz."
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_other": "{{count, number}} sezon",
+    "episodes_one": "{{count, number}} bölüm",
+    "episodes_other": "{{count, number}} bölüm",
+    "movies_one": "{{count, number}} film",
+    "movies_other": "{{count, number}} film"
+  },
+  "quoted": "“{{text}}”",
+  "badge": {
+    "library": "Kütüphanede",
+    "partial": "Kısmen kütüphanede",
+    "requested": "İstendi",
+    "declined": "Reddedildi"
+  },
+  "restricted": "Bu hesabın yaş sınırının üzerinde",
+  "notOpen": "İstekler bu hesaba açık değil.",
+  "signInToDecide": "Burada onaylamak ve reddetmek için yeniden oturum açın.",
+  "askedAlready": "Başka biri bunu zaten istedi.",
+  "unreachable": "Sunucunuza ulaşılamıyor",
+  "declined": {
+    "plain": "Reddedildi.",
+    "because": "Reddedildi: “{{reason}}”.",
+    "when": "Reddedildi. {{when}} yeniden isteyebilirsiniz.",
+    "becauseWhen": "Reddedildi: “{{reason}}”. {{when}} yeniden isteyebilirsiniz."
+  },
+  "seasons": {
+    "list_one": "Sezon {{list}}",
+    "list_other": "Sezon {{list}}",
+    "andSpecials": "{{seasons}} ve özel bölümler",
+    "specials": "Özel bölümler",
+    "season": "{{number}}. Sezon"
+  },
+  "season": {
+    "library": "Kütüphanede",
+    "partly": "Kısmen kütüphanede",
+    "requested": "İstendi",
+    "declined": "Reddedildi",
+    "episodesInLibrary_one": "{{count}} / {{episodes}} bölüm kütüphanede",
+    "episodesInLibrary_other": "{{count}} / {{episodes}} bölüm kütüphanede",
+    "airs": "Yayın: {{day}}",
+    "notAired": "Henüz yayınlanmadı"
+  },
+  "picker": {
+    "title": "Hangi sezonlar?",
+    "pickOne": "Bir sezon seçin.",
+    "request_one": "{{count}} sezon iste",
+    "request_other": "{{count}} sezon iste"
+  },
+  "allowance": {
+    "canAsk": "İsteyebilecekleriniz: {{list}}.",
+    "moreMovies_one": "{{count, number}} film daha",
+    "moreMovies_other": "{{count, number}} film daha",
+    "moreSeasons_one": "{{count, number}} sezon daha",
+    "moreSeasons_other": "{{count, number}} sezon daha",
+    "moviesUsedUp": "Şimdilik isteyebileceğiniz tüm filmleri istediniz.",
+    "moviesUsedUpUntil": "Şimdilik isteyebileceğiniz tüm filmleri istediniz: {{when}} daha fazlasını isteyebilirsiniz.",
+    "seasonsUsedUp": "Şimdilik isteyebileceğiniz tüm sezonları istediniz.",
+    "seasonsUsedUpUntil": "Şimdilik isteyebileceğiniz tüm sezonları istediniz: {{when}} daha fazlasını isteyebilirsiniz.",
+    "allUsedUp": "Şimdilik isteyebileceğiniz her şeyi istediniz.",
+    "allUsedUpUntil": "Şimdilik isteyebileceğiniz her şeyi istediniz: daha fazla film {{movies}}, daha fazla sezon {{seasons}} isteyebilirsiniz.",
+    "limits": "Sınırlar: 7 günde {{list}}.",
+    "and": "{{first}} ve {{second}}"
+  },
+  "stage": {
+    "pending": "Onay bekliyor",
+    "approved": "Onaylandı",
+    "declined": "Reddedildi",
+    "failed": "Gönderilemedi",
+    "notSent": "Henüz gönderilmedi",
+    "notSentLine": "Henüz indirmeye gönderilemedi: bir yönetici inceleyecek.",
+    "retry": "{{when}} yeniden denenecek.",
+    "notOut": "Henüz çıkmadı",
+    "out": "Çıkış tarihi: {{day}}",
+    "airs": "Yayın: {{day}}",
+    "searching": "Aranıyor",
+    "importing": "Kütüphaneye ekleniyor",
+    "partial": "{{seasons}} hazır",
+    "partialSome": "Bazı sezonlar hazır",
+    "available": "İzlemeye hazır",
+    "outOfReach": "Hazır, ancak açamadığınız bir kütüphanede: bir yöneticiye sorun",
+    "gone": "Artık bir kütüphanede değil"
+  },
+  "download": {
+    "downloading": "İndiriliyor",
+    "queued": "İndirilmeyi bekliyor",
+    "paused": "İndirme duraklatıldı",
+    "warning": "İndirmede bir sorun var",
+    "importing": "Kütüphaneye ekleniyor",
+    "progress": "İndiriliyor: %{{percent}}"
+  },
+  "asked": {
+    "byYou": "Sizin isteğiniz",
+    "byName": "İsteyen: {{name}}",
+    "bySomeone": "Başka biri istedi",
+    "youFollow": "Takip ediyorsunuz",
+    "following_one": "{{count}} takipçi",
+    "following_other": "{{count}} takipçi"
+  },
+  "actions": {
+    "remove": "Kaldır",
+    "withdraw": "Geri çek",
+    "unwatch": "Takibi bırak",
+    "approve": "Onayla",
+    "retry": "Tekrar dene",
+    "decline": "Reddet",
+    "declineReason": "Bir nedenle reddet…",
+    "handled": "Elle eklendi olarak işaretle",
+    "delete": "Sil",
+    "askAgain": "Yeniden iste"
+  },
+  "confirm": {
+    "remove": "“{{title}}” isteklerinizden kaldırılsın mı?",
+    "withdraw": "“{{title}}” için isteğiniz geri çekilsin mi?",
+    "delete": "Bu istek silinsin mi?",
+    "deleteBody": "Radarr ve Sonarr kendilerindekileri korur."
+  },
+  "done": {
+    "removed": "“{{title}}” isteklerinizden kaldırıldı.",
+    "withdrew": "“{{title}}” için isteğiniz geri çekildi.",
+    "unfollowed": "“{{title}}” artık takip edilmiyor.",
+    "approved": "“{{title}}” onaylandı.",
+    "retrying": "“{{title}}” yeniden deneniyor.",
+    "declined": "“{{title}}” reddedildi.",
+    "handled": "“{{title}}” elle eklendi olarak işaretlendi.",
+    "deleted": "“{{title}}” için istek silindi."
+  },
+  "asking": {
+    "following": "“{{title}}” hazır olduğunda haberiniz olacak.",
+    "failed": "“{{title}}” istendi, ancak henüz indirmeye gönderilemedi.",
+    "pending": "“{{title}}” istendi: kararı bir yönetici verecek.",
+    "approved": "“{{title}}” onaylandı ve yolda."
+  },
+  "news": {
+    "ready": "“{{title}}” izlemeye hazır.",
+    "seasonsReady_one": "“{{title}}”: {{seasons}} izlemeye hazır.",
+    "seasonsReady_other": "“{{title}}”: {{seasons}} izlemeye hazır.",
+    "specialsReady": "“{{title}}”: özel bölümler izlemeye hazır.",
+    "several_one": "{{count}} isteğinizde yenilik var",
+    "several_other": "{{count}} isteğinizde yenilik var"
+  },
+  "problem": {
+    "off": "İstekler kapalı",
+    "offText": "Bu sunucu film ve dizi isteği almıyor.",
+    "noAccess": "İstekler bu hesaba açık değil",
+    "noAccessText": "Bir yönetici bu hesabın film ve dizi istemesine izin verebilir.",
+    "tmdbDown": "TMDB yanıt vermiyor",
+    "tmdbDownText": "Birazdan tekrar deneyin.",
+    "tmdbKey": "TMDB bu sunucunun anahtarını reddetti",
+    "tmdbKeyManage": "Web’de Ayarlar → Sunucu bölümünden kontrol edin.",
+    "tmdbKeyText": "Bir yöneticinin kontrol etmesi gerekiyor.",
+    "signIn": "Film ve dizi istemek için yeniden oturum açın",
+    "askAgain": "{{when}} yeniden isteyebilirsiniz.",
+    "declined": "Reddedildi.",
+    "askMore": "{{when}} daha fazlasını isteyebilirsiniz.",
+    "atMostMovies_one": "7 günde en fazla {{count, number}} film isteyebilirsiniz: daha azını seçin.",
+    "atMostMovies_other": "7 günde en fazla {{count, number}} film isteyebilirsiniz: daha azını seçin.",
+    "atMostSeasons_one": "7 günde en fazla {{count, number}} sezon isteyebilirsiniz: daha azını seçin.",
+    "atMostSeasons_other": "7 günde en fazla {{count, number}} sezon isteyebilirsiniz: daha azını seçin.",
+    "tooMany": "Bu, bir seferde isteyebileceğinizden fazla: daha azını seçin.",
+    "missing": "TMDB bu içeriği tanımıyor."
+  },
+  "buttons": {
+    "signIn": "Oturum aç",
+    "open": "Aç",
+    "details": "Ayrıntılar",
+    "request": "İste",
+    "requested": "İstendi",
+    "following": "Takip ediliyor",
+    "stopFollowing": "Takibi bırak",
+    "tellMeToo": "Bana da haber ver",
+    "requestMoreSeasons": "Daha fazla sezon iste",
+    "overview": "Özet",
+    "retry": "Tekrar dene",
+    "showMore": "Daha fazla göster",
+    "seeAll": "Tümünü gör",
+    "back": "Geri",
+    "cancel": "İptal"
+  },
+  "signInAgain": {
+    "title": "Yeniden oturum açılsın mı?",
+    "body": "Bu TV’nin sunucudaki oturumu kapanır ve yeniden bağlamak için bir kod gösterilir.",
+    "bodyServer": "Bu TV’nin {{server}} sunucusundaki oturumu kapanır ve yeniden bağlamak için bir kod gösterilir."
+  },
+  "title": {
+    "notOnTmdb": "TMDB’de yok",
+    "notOnTmdbText": "TMDB bu içeriği tanımıyor ya da burada gösterilemiyor.",
+    "loadFailed": "Bu içerik yüklenemedi",
+    "seasons": "Sezonlar",
+    "cast": "Oyuncular"
+  },
+  "discover": {
+    "lists": {
+      "trending": "Bu hafta gündemde",
+      "movies": "Popüler filmler",
+      "shows": "Popüler diziler",
+      "upcoming": "Yakında sinemalarda",
+      "anime": "Popüler animeler"
+    },
+    "loadFailed": "Keşfet yüklenemedi",
+    "nothing": "Şu an burada bir şey yok",
+    "nothingText": "TMDB’nin listelerinde bu profilin isteyebileceği bir şey yok. Bunun yerine bir içerik arayın.",
+    "nothingInList": "TMDB’nin listesinde bu profilin isteyebileceği bir şey yok.",
+    "nothingYet": "Burada henüz bir şey yok",
+    "nothingSoFar": "TMDB’nin şimdiye kadar okunan sayfalarında bu profilin isteyebileceği bir şey yok.",
+    "couldNotLoad": "Yüklenemedi",
+    "resultsFor": "“{{query}}” için sonuçlar",
+    "searchFailed": "TMDB’de aranamadı",
+    "nothingFound": "TMDB’de “{{query}}” ile eşleşen bir şey yok",
+    "nothingFoundHint": "Farklı bir yazım ya da içeriğin kendi dilindeki adını deneyin.",
+    "nothingYetFor": "“{{query}}” için henüz bir şey yok"
+  },
+  "page": {
+    "loadFailed": "İstekler yüklenemedi",
+    "all": "Tümü",
+    "attention": "İşlem bekleyenler",
+    "statuses": {
+      "pending": "Bekleyen",
+      "approved": "Onaylanan",
+      "available": "Hazır",
+      "declined": "Reddedilen",
+      "failed": "Başarısız"
+    },
+    "kinds": {
+      "all": "Filmler ve diziler",
+      "movie": "Filmler",
+      "show": "Diziler"
+    },
+    "everyone": "Herkes",
+    "askedBy": "İsteyen",
+    "titleFilter": "Ad",
+    "search": "Ara",
+    "findSomething": "İstemek için bir şey bulun",
+    "newest": "Burada en yeni {{number}} istek görünür: diğerlerini bulmak için filtreleyin.",
+    "deletedMeanwhile": "Bu istek bu arada silindi.",
+    "empty": {
+      "filtered": "Eşleşen istek yok",
+      "filteredText": "Başka filtreler deneyin.",
+      "attention": "İşlem bekleyen istek yok",
+      "attentionText": "Karar bekleyen ve gönderilemeyen istekler burada görünür.",
+      "none": "Henüz bir şey istenmedi",
+      "noneText": "Keşfet’te film ve dizi bulun ve kütüphanelerde olmayanları isteyin.",
+      "noneTextOff": "Yaptığınız ya da takip ettiğiniz istekler burada görünür."
+    }
+  },
+  "decline": {
+    "title": "“{{title}}” reddedilsin mi?",
+    "nameSees": "{{name}}, reddedildiğini ve bir neden yazarsanız nedeninizi görür.",
+    "someoneSees": "İsteyen kişi, reddedildiğini ve bir neden yazarsanız nedeninizi görür.",
+    "reason": "Neden (isteğe bağlı)",
+    "done": "Bitti"
+  },
+  "time": {
+    "justNow": "şimdi",
+    "minutesAgo": "{{minutes}} dk önce",
+    "hoursAgo_one": "{{count}} saat önce",
+    "hoursAgo_other": "{{count}} saat önce",
+    "yesterday": "dün",
+    "daysAgo_one": "{{count}} gün önce",
+    "daysAgo_other": "{{count}} gün önce",
+    "now": "şimdi",
+    "inMinutes": "{{minutes}} dk sonra",
+    "inHours_one": "{{count}} saat sonra",
+    "inHours_other": "{{count}} saat sonra",
+    "tomorrow": "yarın",
+    "inDays_one": "{{count}} gün sonra",
+    "inDays_other": "{{count}} gün sonra",
+    "today": "bugün",
+    "dayAt": "{{day}}, saat {{time}}"
+  }
+}

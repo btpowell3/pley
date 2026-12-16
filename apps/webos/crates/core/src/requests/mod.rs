@@ -11,7 +11,7 @@
 use pley_i18n::{DateForm, t};
 
 use crate::format::{format_runtime, format_time_of_day};
-use crate::http::{ApiError, sentence};
+use crate::http::{ApiError, join_sentences, sentence};
 use crate::model::{
     Declined, DiscoverDetail, DiscoverList, DiscoverSeason, DiscoverTitle, DownloadState, MediaRequest, RequestAccess,
     RequestAction, RequestCounts, RequestQuery, RequestStage, RequestStatus, RequestSummary, SeasonState, SignInAgain,
@@ -803,7 +803,7 @@ fn stage_words_at(r: &MediaRequest, stage: RequestStage, manage: bool, time: TvT
                 // "Couldn't send: {reason}" in two parts, so a long reason is read whole under a
                 // short pill.
                 let reason = r.reason.as_deref().filter(|r| !r.is_empty()).map(sentence);
-                let note = join([reason.as_deref(), retry.as_deref()], " ");
+                let note = join_sentences([reason.as_deref(), retry.as_deref()]);
                 return StageWords::new(t!("requests.stage.failed"), Tone::Red)
                     .note((!note.is_empty()).then_some(note));
             }

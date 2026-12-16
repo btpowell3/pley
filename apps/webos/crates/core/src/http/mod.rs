@@ -17,7 +17,7 @@ use std::time::Duration;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-pub use errors::{ApiError, NetError, sentence};
+pub use errors::{ApiError, NetError, join_sentences, sentence};
 pub use net::NetTransport;
 
 use crate::addresses;

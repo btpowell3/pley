@@ -202,8 +202,8 @@
       "builds": {
         "windows": "das aus dem Windows-Installer von Pley, <gyan>der Full-Build von gyan.dev</gyan> oder <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "linux": "das aus dem Docker-Image von Pley oder <jellyfin>jellyfin-ffmpeg</jellyfin>",
-        "macos": "ffmpeg-full von Homebrew",
-        "any": "das aus dem Docker-Image oder Windows-Installer von Pley, <gyan>der Full-Build von gyan.dev</gyan> unter Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> unter Windows und Linux oder ffmpeg-full von Homebrew auf einem Mac"
+        "macos": "das aus der Pley-App für Apple Silicon oder ffmpeg-full von Homebrew",
+        "any": "das aus dem Docker-Image, dem Windows-Installer oder der App für Apple Silicon von Pley, <gyan>der Full-Build von gyan.dev</gyan> unter Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> unter Windows und Linux oder ffmpeg-full von Homebrew auf einem Mac"
       }
     },
     "load": {

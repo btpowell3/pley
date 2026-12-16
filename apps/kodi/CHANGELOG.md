@@ -14,6 +14,38 @@ describes how they are made.
   background, position and a new brightness, with a preview, saved in
   Kodi's own subtitle settings.
 
+## [0.1.19] - 2026-12-12
+
+### Added
+
+- Japanese, with dates, numbers and counts written the Japanese way
+  ("2026年12月5日", "3本"). Kodi shows Japanese with its "Arial based"
+  skin fonts.
+- Korean, with dates, times, numbers and counts written the Korean way
+  ("2026년 12월 5일", "오후 9:05" on a 12-hour clock). On
+  Kodi's default skin, set Settings → Interface → Skin → Fonts to Arial
+  based to read it.
+
+### Fixed
+
+- A message in Chinese that the add-on ends with a full stop ends in "。", not
+  ".".
+- Two sentences in Chinese about a request, such as why it was declined and
+  when you can ask again, follow one another with no space after "。".
+- On a 12-hour clock in a Chinese region, the Live TV guide writes "下午9:05",
+  as the other apps do, not "9:05 下午".
+- In Chinese, an audiobook's writers and readers are listed with "、" ("A、B、C"),
+  not "A, B 和 C".
+- In Chinese, the notice that a show's seasons are ready to watch puts the
+  show's name in its quotes, not the seasons'.
+
+## [0.1.18] - 2026-12-10
+
+### Added
+
+- Turkish, with dates, numbers and counts written the Turkish way, and
+  capitals with Turkish's dotted İ.
+
 ## [0.1.17] - 2026-12-09
 
 ### Fixed
@@ -363,7 +395,9 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-12...HEAD
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04

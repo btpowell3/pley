@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="item_extra_trailer">予告編</string>
+    <string name="item_extra_behind_the_scenes">メイキング</string>
+    <string name="item_extra_deleted_scene">未公開シーン</string>
+    <string name="item_extra_featurette">特集映像</string>
+    <string name="item_extra_interview">インタビュー</string>
+    <string name="item_extra_scene">シーン</string>
+    <string name="item_extra_short">短編</string>
+    <string name="item_extra_other">特典映像</string>
+
+    <plurals name="item_season_count">
+        <item quantity="other">%1$,dシーズン</item>
+    </plurals>
+    <plurals name="item_episode_count">
+        <item quantity="other">%1$,d話</item>
+    </plurals>
+
+    <string name="item_media_version">バージョン%1$d</string>
+    <string name="item_media_fps">%1$s fps</string>
+    <string name="item_media_bit_depth">%1$dビット</string>
+    <string name="item_media_image_based">画像ベース</string>
+    <string name="item_media_text">テキスト</string>
+    <string name="item_media_external">外部</string>
+    <string name="item_media_forced">強制</string>
+    <string name="item_media_default">既定</string>
+</resources>

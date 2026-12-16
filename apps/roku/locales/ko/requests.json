@@ -1,0 +1,247 @@
+{
+  "names": {
+    "discover": "둘러보기",
+    "yours": "내 요청",
+    "manage": "요청"
+  },
+  "kind": {
+    "movie": "영화",
+    "show": "프로그램"
+  },
+  "quoted": "“{{text}}”",
+  "credit": "상세 정보와 이미지 제공: TMDB",
+  "following": "알림 받는 중",
+  "counts": {
+    "movies_other": "영화 {{count, number}}편",
+    "seasons_other": "시즌 {{count, number}}개",
+    "episodes_other": "에피소드 {{count, number}}개",
+    "requests_other": "요청 {{count, number}}개"
+  },
+  "badge": {
+    "library": "라이브러리에 있음",
+    "partial": "라이브러리에 일부 있음",
+    "requested": "요청됨",
+    "declined": "거절됨"
+  },
+  "allowance": {
+    "canAsk": "{{what}} 더 요청할 수 있습니다.",
+    "canAskBoth": "{{movies}} 및 {{seasons}} 더 요청할 수 있습니다.",
+    "canAskMoviesSeasonsLater": "{{movies}} 더 요청할 수 있고, 시즌은 {{when}} 더 요청할 수 있습니다.",
+    "canAskMoviesNoSeasons": "{{movies}} 더 요청할 수 있지만, 지금은 시즌을 더 요청할 수 없습니다.",
+    "canAskSeasonsMoviesLater": "{{seasons}} 더 요청할 수 있고, 영화는 {{when}} 더 요청할 수 있습니다.",
+    "canAskSeasonsNoMovies": "{{seasons}} 더 요청할 수 있지만, 지금은 영화를 더 요청할 수 없습니다.",
+    "moreMovies_other": "영화 {{count, number}}편",
+    "moreSeasons_other": "시즌 {{count, number}}개",
+    "moviesUsedUp": "지금은 요청할 수 있는 영화를 모두 요청했습니다.",
+    "moviesUsedUpUntil": "지금은 요청할 수 있는 영화를 모두 요청했습니다. {{when}} 더 요청할 수 있습니다.",
+    "seasonsUsedUp": "지금은 요청할 수 있는 시즌을 모두 요청했습니다.",
+    "seasonsUsedUpUntil": "지금은 요청할 수 있는 시즌을 모두 요청했습니다. {{when}} 더 요청할 수 있습니다.",
+    "allUsedUp": "지금은 요청할 수 있는 만큼 모두 요청했습니다.",
+    "allUsedUpUntil": "지금은 요청할 수 있는 만큼 모두 요청했습니다. 영화는 {{movies}}, 시즌은 {{seasons}} 더 요청할 수 있습니다.",
+    "allUsedUpMoviesUntil": "지금은 요청할 수 있는 만큼 모두 요청했습니다. 영화는 {{when}} 더 요청할 수 있습니다.",
+    "allUsedUpSeasonsUntil": "지금은 요청할 수 있는 만큼 모두 요청했습니다. 시즌은 {{when}} 더 요청할 수 있습니다.",
+    "limit": "한도: 7일마다 {{what}}.",
+    "limits": "한도: 7일마다 {{movies}} 및 {{seasons}}."
+  },
+  "asking": {
+    "auto": "요청하는 대로 승인되어 다운로드로 보냈습니다.",
+    "decided": "관리자가 결정합니다. 시청할 수 있게 되면 알려 드립니다.",
+    "confirm": "“{{title}}” 작품을 요청할까요?",
+    "following": "“{{title}}” 준비가 끝나면 알려 드립니다.",
+    "approved": "“{{title}}” 요청이 승인되어 준비 중입니다.",
+    "failed": "“{{title}}” 항목을 요청했지만 아직 다운로드로 보내지 못했습니다.",
+    "pending": "“{{title}}” 항목을 요청했습니다. 관리자가 결정합니다."
+  },
+  "seasons": {
+    "list_other": "시즌 {{list}}",
+    "andSpecials": "{{seasons}} 및 스페셜",
+    "specials": "스페셜",
+    "season": "시즌 {{number}}"
+  },
+  "season": {
+    "library": "라이브러리에 있음",
+    "requested": "요청됨",
+    "declined": "거절됨",
+    "notAired": "아직 방영 안 됨",
+    "airs": "{{day}} 방영",
+    "partial_other": "라이브러리에 에피소드 {{episodes, number}}개 중 {{count, number}}개",
+    "why": "{{season}}: {{state}}."
+  },
+  "problem": {
+    "off": "요청이 꺼져 있습니다",
+    "offText": "이 서버는 영화와 TV 프로그램 요청을 받지 않습니다.",
+    "tmdbKey": "TMDB가 이 서버의 키를 거부했습니다",
+    "tmdbKeyText": "관리자가 확인해야 합니다.",
+    "tmdbKeyManage": "Pley 웹 앱의 설정 → 서버에서 고치세요.",
+    "tmdbDown": "TMDB가 응답하지 않습니다",
+    "noAccess": "이 계정은 요청을 이용할 수 없습니다",
+    "noAccessText": "관리자가 이 계정의 영화 및 TV 프로그램 요청을 허용할 수 있습니다.",
+    "signIn": "영화와 TV 프로그램을 요청하려면 다시 로그인하세요",
+    "askAgain": "{{when}} 다시 요청할 수 있습니다.",
+    "askMore": "{{when}} 더 요청할 수 있습니다.",
+    "atMostMovies_other": "7일마다 영화는 최대 {{count, number}}편까지 요청할 수 있습니다. 더 적게 선택하세요.",
+    "atMostSeasons_other": "7일마다 시즌은 최대 {{count, number}}개까지 요청할 수 있습니다. 더 적게 선택하세요.",
+    "deleted": "그사이 이 요청이 삭제되었습니다.",
+    "removeLater": "거절된 요청은 30일 동안 남습니다. {{when}} 제거할 수 있습니다.",
+    "doLater": "{{when}} 이 작업을 할 수 있습니다."
+  },
+  "discover": {
+    "lists": {
+      "trending": "이번 주 인기",
+      "movies": "인기 영화",
+      "shows": "인기 TV 프로그램",
+      "upcoming": "개봉 예정",
+      "anime": "인기 애니메이션"
+    },
+    "resultsFor": "“{{query}}” 검색 결과",
+    "nothingFound": "“{{query}}” 검색 결과가 없습니다.",
+    "nothingHere": "지금은 아무것도 없습니다.",
+    "loadFailed": "불러오지 못했습니다"
+  },
+  "tiles": {
+    "theseFailed": "불러오지 못했습니다. 선택하면 다시 시도합니다.",
+    "moreFailed": "더 불러오지 못했습니다. 선택하면 다시 시도합니다.",
+    "problemRetry": "{{problem}}. 선택하면 다시 시도합니다.",
+    "further": "더 있을 수 있습니다. 선택하면 더 찾아봅니다."
+  },
+  "buttons": {
+    "signIn": "로그인",
+    "request": "요청",
+    "requestMoreSeasons": "시즌 더 요청",
+    "details": "상세 정보",
+    "tellMeToo": "나도 알림 받기"
+  },
+  "title": {
+    "requested": "요청됨",
+    "askedAlready": "이미 다른 사람이 요청했습니다.",
+    "notOpen": "이 계정은 요청을 이용할 수 없습니다.",
+    "loadFailed": "이 작품을 불러오지 못했습니다",
+    "seasons": "시즌",
+    "cast": "출연진"
+  },
+  "declined": {
+    "plain": "거절되었습니다.",
+    "because": "거절됨: “{{reason}}”.",
+    "when": "거절되었습니다. {{when}} 다시 요청할 수 있습니다.",
+    "becauseWhen": "거절됨: “{{reason}}”. {{when}} 다시 요청할 수 있습니다."
+  },
+  "picker": {
+    "title": "어떤 시즌을 요청할까요?",
+    "pickOne": "시즌을 선택하세요.",
+    "request_other": "시즌 {{count, number}}개 요청"
+  },
+  "stage": {
+    "pending": "승인 대기 중",
+    "approved": "승인됨",
+    "searching": "찾는 중",
+    "downloading": "다운로드 중",
+    "importing": "라이브러리에 추가하는 중",
+    "partial": "{{seasons}} 준비됨",
+    "partly": "라이브러리에 일부 있음",
+    "available": "시청 가능",
+    "gone": "더 이상 라이브러리에 없음",
+    "declined": "거절됨",
+    "failed": "보내지 못함",
+    "failedBecause": "보내지 못함: {{reason}}",
+    "notSent": "아직 보내지 않음",
+    "notSentLine": "아직 다운로드로 보내지 못했습니다. 관리자가 확인할 예정입니다.",
+    "retry": "{{when}} 다시 시도합니다.",
+    "notOut": "아직 공개 안 됨",
+    "out": "{{day}} 공개",
+    "airs": "{{day}} 방영",
+    "airsAt": "{{time}} 방영",
+    "airsTomorrow": "내일 {{time}} 방영",
+    "outOfReach": "준비되었지만 열 수 없는 라이브러리에 있습니다. 관리자에게 문의하세요"
+  },
+  "download": {
+    "queued": "다운로드 대기 중",
+    "paused": "다운로드 일시정지됨",
+    "warning": "다운로드에 문제가 있습니다",
+    "progress": "다운로드 중 {{percent}}%",
+    "progressUntil": "다운로드 중 {{percent}}% · {{when}}"
+  },
+  "asked": {
+    "byYou": "내가 요청함",
+    "byName": "{{name}} 님이 요청함",
+    "bySomeone": "다른 사람이 요청함"
+  },
+  "actions": {
+    "watch": "시청",
+    "withdraw": "요청 취소",
+    "unwatch": "알림 끄기",
+    "approve": "승인",
+    "decline": "거절",
+    "declineReason": "사유와 함께 거절…",
+    "handled": "직접 추가함으로 표시",
+    "askAgain": "다시 요청",
+    "none": "지금은 이 요청으로 할 수 있는 작업이 없습니다."
+  },
+  "confirm": {
+    "remove": "“{{title}}” 항목을 내 요청에서 제거할까요?",
+    "withdraw": "“{{title}}” 요청을 취소할까요?",
+    "delete": "이 요청을 삭제할까요? Radarr와 Sonarr에 있는 것은 그대로 남습니다."
+  },
+  "decline": {
+    "title": "“{{title}}” 요청 거절",
+    "text": "요청한 사람에게 사유가 전달됩니다."
+  },
+  "page": {
+    "loadFailed": "요청을 불러오지 못했습니다",
+    "signInToDecide": "여기에서 승인하거나 거절하려면 다시 로그인하세요.",
+    "hint": "요청에서 *를 누르면 할 수 있는 작업이 표시됩니다.",
+    "tabs": {
+      "attention": "확인 필요",
+      "all": "전체",
+      "pending": "대기 중",
+      "approved": "승인됨",
+      "available": "시청 가능",
+      "declined": "거절됨",
+      "failed": "실패",
+      "mine": "내 요청"
+    },
+    "empty": {
+      "match": "일치하는 항목이 없습니다.",
+      "attention": "확인할 항목이 없습니다.",
+      "everyone": {
+        "pending": "결정을 기다리는 요청이 없습니다.",
+        "approved": "준비 중인 요청이 없습니다.",
+        "available": "아직 시청할 수 있는 요청이 없습니다.",
+        "declined": "거절된 요청이 없습니다.",
+        "failed": "실패한 요청이 없습니다.",
+        "none": "아직 아무도 요청하지 않았습니다."
+      },
+      "yours": {
+        "pending": "결정을 기다리는 내 요청이 없습니다.",
+        "approved": "준비 중인 내 요청이 없습니다.",
+        "available": "아직 시청할 수 있는 내 요청이 없습니다.",
+        "declined": "거절된 내 요청이 없습니다.",
+        "failed": "실패한 내 요청이 없습니다.",
+        "none": "아직 요청한 항목이 없습니다."
+      }
+    }
+  },
+  "filters": {
+    "filter": "필터",
+    "kinds": {
+      "both": "영화 및 TV 프로그램",
+      "movie": "영화",
+      "show": "TV 프로그램"
+    },
+    "everyone": "모든 사용자",
+    "anyTitle": "전체",
+    "show": "표시",
+    "showKind": "표시: {{kind}}",
+    "askedBy": "요청한 사람",
+    "askedByPerson": "요청한 사람: {{person}}",
+    "title": "제목",
+    "titleWords": "제목: {{words}}",
+    "titleText": "제목에 이 단어가 들어간 요청입니다.",
+    "clear": "필터 지우기"
+  },
+  "news": {
+    "ready": "“{{title}}” 시청 준비가 끝났습니다.",
+    "seasonsReady_other": "“{{title}}”의 {{seasons}} 시청 준비가 끝났습니다.",
+    "specialsReady": "“{{title}}”의 스페셜 시청 준비가 끝났습니다.",
+    "several_other": "요청 {{count, number}}개에 새 소식이 있습니다"
+  }
+}

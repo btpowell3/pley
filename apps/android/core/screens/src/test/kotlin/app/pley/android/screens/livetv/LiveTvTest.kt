@@ -102,6 +102,14 @@ class LiveTvTest {
     }
 
     @Test
+    fun `a search finds Turkish's dotted and dotless i with a plain i or I`() {
+        val turkish = listOf(LiveGroup("TR| İSTANBUL", "TR", "İSTANBUL", 3), LiveGroup("TR| Işıklar", "TR", "Işıklar", 2))
+        assertEquals(listOf("İSTANBUL"), LiveTv.foundGroups(turkish, "istanbul").map { it.label })
+        assertEquals(listOf("Işıklar"), LiveTv.foundGroups(turkish, "IŞIK").map { it.label })
+        assertEquals(1, LiveTv.foundGroups(listOf(LiveGroup("TÜRKİYE", null, "TÜRKİYE", 1)), "türkiye").size)
+    }
+
+    @Test
     fun `days are dates apart, when daylight saving starts or ends too`() {
         // A day is 23 or 25 hours when daylight saving starts or ends; every day of a year covers a zone's changes.
         for (zone in listOf("America/New_York", "Europe/London", "Australia/Sydney").map(ZoneId::of)) {

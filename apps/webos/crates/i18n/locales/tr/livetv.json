@@ -1,0 +1,115 @@
+{
+  "title": "Canlı TV",
+  "tabs": {
+    "guide": "Yayın akışı",
+    "channels": "Kanallar"
+  },
+  "page": {
+    "failed": "Canlı TV yüklenemedi",
+    "retry": "Tekrar dene",
+    "notAllowedTitle": "Canlı TV bu profile açık değil",
+    "notAllowedBody": "Bir yönetici, Pley’in web uygulamasında Ayarlar → Canlı TV bölümünden açabilir.",
+    "noneTitle": "Henüz kanal yok",
+    "noneBody": "Bir yönetici Pley’in web uygulamasında bir IPTV sağlayıcısı ekleyince kanallar burada görünür.",
+    "noMatch": "Bu grupta kanal yok.",
+    "search": "Ara",
+    "noMatchTitle": "Eşleşen kanal yok",
+    "noMatchSearch": "Hiçbir kanalın adında, numarasında ya da şu anki programında “{{query}}” geçmiyor.",
+    "noneFavoritesTitle": "Henüz favori yok",
+    "noneFavoritesBody": "Bir kanalda OK’e basılı tutun ve burada bulmak için favorilerinize ekleyin.",
+    "noneRecentTitle": "Henüz bir şey izlenmedi",
+    "noneRecentBody": "İzlediğiniz kanallar burada görünür, en son izlenen başta."
+  },
+  "categories": {
+    "all": "Tüm kanallar",
+    "favorites": "Favoriler",
+    "recent": "Son izlenenler",
+    "groups": "Gruplar",
+    "regions": "Bölgeler",
+    "moreGroups": "Diğer gruplar",
+    "noGroup": "Grup yok",
+    "found": "Bulunan gruplar",
+    "resultsFor": "“{{query}}” için sonuçlar"
+  },
+  "guide": {
+    "nothingNow": "Yayın akışında şu an bir şey yok",
+    "noGuide": "Bu kanalın yayın akışı yok",
+    "noInfo": "Bu saat için bilgi yok",
+    "noInfoShort": "Bilgi yok",
+    "next": "Sonraki {{time}} · {{title}}"
+  },
+  "time": {
+    "today": "Bugün",
+    "tomorrow": "Yarın",
+    "yesterday": "Dün",
+    "minutesLeft_one": "{{count}} dk kaldı",
+    "minutesLeft_other": "{{count}} dk kaldı",
+    "hoursLeft_one": "{{count}} sa kaldı",
+    "hoursLeft_other": "{{count}} sa kaldı",
+    "hoursMinutesLeft": "{{hours}} sa {{minutes}} dk kaldı"
+  },
+  "program": {
+    "watchNow": "Şimdi izle",
+    "watchChannel": "Kanalı izle",
+    "noDescription": "Yayın akışında bununla ilgili başka bilgi yok.",
+    "ended": "Sona erdi."
+  },
+  "favorites": {
+    "add": "Favorilere ekle",
+    "remove": "Favorilerden kaldır",
+    "failed": "Favori kaydedilmedi: {{error}}",
+    "requestStopped": "İstek durdu."
+  },
+  "player": {
+    "tuning": "Kanal açılıyor…",
+    "live": "CANLI",
+    "radio": "Yalnızca ses",
+    "hint": "▲▼ kanal değiştir · kanallar için OK · daha fazlası için OK tuşunu basılı tutun",
+    "channels": "Kanallar",
+    "channelGroups": "Kanal grupları",
+    "searchChannels": "Kanal ara",
+    "retry": "Tekrar dene",
+    "watchAgain": "Yeniden izle",
+    "otherChannels": "Diğer kanallar",
+    "backToGuide": "Yayın akışına dön",
+    "noChannel": "{{number}} numaralı kanal yok",
+    "thisChannel": "Bu kanal",
+    "heldByYou": "Siz, başka bir cihazda",
+    "someoneElse": "Başka biri",
+    "people_one": "{{count}} kişi",
+    "people_other": "{{count}} kişi",
+    "connectionsWatching_one": "Tek bağlantıyı kullanan:",
+    "connectionsWatching_other": "{{count}} bağlantıyı kullananlar:",
+    "takeOver": "Bunun yerine burada izle",
+    "noneToTake": "Zaten izlenen bir kanala katılabilir ya da biri durduğunda tekrar deneyebilirsiniz.",
+    "andMore_one": "ve {{count}} tane daha",
+    "andMore_other": "ve {{count}} tane daha"
+  },
+  "details": {
+    "interlaced": "Geçmeli video aşamalı videoya dönüştürülür.",
+    "videoNotPlayed": "Bu TV, {{codec}} biçimindeki videoyu oynatmıyor.",
+    "audioNotPlayed": "Bu TV, {{codec}} biçimindeki sesi oynatmıyor."
+  },
+  "trouble": {
+    "busy": "Tüm bağlantılar kullanımda",
+    "stopped": "Canlı TV durdu",
+    "stoppedBody": "Bu kanal artık izlenmiyor.",
+    "stoppedByAdmin": "Canlı TV, sunucunun yöneticisi tarafından durduruldu.",
+    "stoppedElsewhere": "Canlı TV başka bir cihazdan durduruldu.",
+    "missing": "Bu kanal artık burada değil",
+    "notAllowed": "Canlı TV bu profile açık değil",
+    "offline": "Sunucunuza ulaşılamıyor",
+    "unavailable": "{{channel}} oynatılmıyor",
+    "didNotStart": "{{channel}} başlamadı",
+    "channelStopped": "{{channel}} durdu",
+    "olderTitle": "Canlı TV için sunucuda daha yeni bir Pley gerekir",
+    "olderBody": "Bu sunucu canlı kanalları TV’nin kendi oynatıcısına gönderemiyor. Sunucudaki Pley’i güncelleyip tekrar deneyin."
+  },
+  "engine": {
+    "said": "TV’nin oynatıcısı şunu bildirdi: {{detail}}",
+    "late": "zamanında başlamadı",
+    "ended": "akış sona erdi",
+    "directEnded": "akışı sona erdi",
+    "stalled": "takıldı"
+  }
+}

@@ -44,15 +44,15 @@ function setup() {
       ),
     });
   }
-  const page = (focusedKey?: string, extraShift?: number) => (
+  const page = (focusedKey?: string, extraShift?: number, clipAbove = 160) => (
     <UiContext.Provider value={ui}>
-      <SectionPage sections={sections} clipAbove={160} focusedKey={focusedKey} extraShift={extraShift} />
+      <SectionPage sections={sections} clipAbove={clipAbove} focusedKey={focusedKey} extraShift={extraShift} />
     </UiContext.Provider>
   );
   act(() => render(page(), root));
   const scroll = () => (root.querySelector(".page-scroll") as HTMLElement).getAttribute("style") ?? "";
   const el = (fid: string) => root.querySelector<HTMLElement>(`[data-fid="${fid}"]`);
-  return { root, focus, page, scroll, el, rerender: (k?: string, extra?: number) => act(() => render(page(k, extra), root)) };
+  return { root, focus, page, scroll, el, rerender: (k?: string, extra?: number, clip?: number) => act(() => render(page(k, extra, clip), root)) };
 }
 
 // Rows start at 436 + 28 and come every 328: row i's header at 464 + 328 i.
@@ -67,6 +67,31 @@ describe("a page of sections", () => {
     expect(scroll()).toContain(`translateY(${-(rowY(1) - 172)}px)`);
     // Far rows aren't drawn.
     expect(el("tile7")).toBeNull();
+  });
+
+  it("once scrolled, cuts off what goes above the clip line with a box that starts there", () => {
+    const { root, focus, el, rerender } = setup();
+    const box = () => root.firstElementChild as HTMLElement;
+    const content = () => box().firstElementChild as HTMLElement;
+    // At its top the page shows whole.
+    expect(box().style.top).toBe("0px");
+    expect(box().style.overflow).toBe("");
+    act(() => void focus.focus(el("tile1")));
+    // Not clip-path, which left the rows on screen on a 2019 Samsung set.
+    expect(box().getAttribute("style")).not.toContain("clip-path");
+    expect(box().style.top).toBe("160px");
+    expect(box().style.overflow).toBe("hidden");
+    // The content stays where it was on the screen.
+    expect(content().style.top).toBe("-160px");
+    // A clip line that moves while the page is scrolled (a title's tabs) moves the box, not the content.
+    rerender("row1", undefined, 27);
+    expect(box().style.top).toBe("27px");
+    expect(content().style.top).toBe("-27px");
+    rerender("row1");
+    act(() => void focus.focus(el("hero/play")));
+    expect(box().style.top).toBe("0px");
+    expect(box().style.overflow).toBe("");
+    expect(content().style.top).toBe("0px");
   });
 
   it("goes to a section the page asks for, drawn, at once when the jump is longer than a screen", () => {

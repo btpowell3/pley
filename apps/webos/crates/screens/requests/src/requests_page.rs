@@ -1168,11 +1168,8 @@ fn card(
         let x = poster.right() + 16.0;
         let w = (rect.right() - 20.0 - stage_w - 16.0 - x).max(40.0);
         let sub = format!("{} · {}", request_what(r), asked_line(r, manage, time));
-        let note = [stage.note.clone(), if manage { request_note(r) } else { None }]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" ");
+        let managers = if manage { request_note(r) } else { None };
+        let note = pley_core::http::join_sentences([stage.note.as_deref(), managers.as_deref()]);
         let block = theme::TITLE.line_height
             + 3.0
             + theme::CAPTION.line_height

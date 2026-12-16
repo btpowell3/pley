@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_item_play">再生</string>
+    <string name="tv_item_resume">続きから再生</string>
+    <string name="tv_item_play_episode">%1$sを再生</string>
+    <string name="tv_item_resume_episode">%1$sを続きから再生</string>
+    <string name="tv_item_unavailable">利用不可</string>
+    <string name="tv_item_from_start">最初から再生</string>
+    <string name="tv_item_mark_watched">視聴済みにする</string>
+    <string name="tv_item_mark_unwatched">未視聴にする</string>
+    <string name="tv_item_tracks">音声と字幕</string>
+    <string name="tv_item_add_to_playlist">プレイリストに追加</string>
+    <string name="tv_item_trailer">予告編</string>
+    <string name="tv_item_more">その他</string>
+    <string name="tv_item_full_summary">あらすじ全文</string>
+
+    <string name="tv_item_directed_by">監督</string>
+    <string name="tv_item_credits_created_by">クリエイター</string>
+    <string name="tv_item_starring">出演</string>
+    <string name="tv_item_aired">%1$s放送</string>
+    <string name="tv_item_extras">特典映像</string>
+    <string name="tv_item_cast">キャスト</string>
+    <string name="tv_item_guest_stars">ゲスト出演</string>
+    <string name="tv_item_cast_and_crew">キャスト・スタッフ</string>
+    <string name="tv_item_guest_stars_and_crew">ゲスト出演・スタッフ</string>
+    <string name="tv_item_crew">スタッフ</string>
+    <string name="tv_item_creator">クリエイター</string>
+    <string name="tv_item_more_like_this">似た作品</string>
+    <string name="tv_item_episodes">エピソード</string>
+    <string name="tv_item_details">詳細</string>
+    <string name="tv_item_versions">バージョン</string>
+    <string name="tv_item_media_info">メディア情報</string>
+    <string name="tv_item_media_info_hint">各ファイルの映像、音声、字幕ストリーム</string>
+    <string name="tv_item_media_info_open">開いています</string>
+    <string name="tv_item_media_info_closed">閉じています</string>
+    <string name="tv_item_no_episodes">エピソードが見つかりません。</string>
+    <string name="tv_item_close">閉じる</string>
+    <string name="tv_item_back">戻る</string>
+    <string name="tv_item_retry">再試行</string>
+    <string name="tv_item_part_of">%1$sに収録</string>
+
+    <string name="tv_item_created_by">クリエイター</string>
+    <string name="tv_item_director">監督</string>
+    <string name="tv_item_directors">監督</string>
+    <string name="tv_item_writer">脚本</string>
+    <string name="tv_item_writers">脚本</string>
+    <plurals name="tv_item_and_more">
+        <item quantity="other">他%1$d人</item>
+    </plurals>
+    <string name="tv_item_original_title">原題</string>
+    <string name="tv_item_released">公開日</string>
+    <string name="tv_item_studio">スタジオ</string>
+    <string name="tv_item_network">放送局</string>
+    <string name="tv_item_plays">再生回数</string>
+
+    <string name="tv_item_version">バージョン</string>
+    <string name="tv_item_audio">音声</string>
+    <string name="tv_item_audio_automatic">自動</string>
+    <string name="tv_item_audio_automatic_language">自動（%1$s）</string>
+    <string name="tv_item_subtitles">字幕</string>
+    <string name="tv_item_subtitles_off">オフ</string>
+    <string name="tv_item_your_rating">あなたの評価</string>
+    <string name="tv_item_no_rating">評価なし</string>
+    <plurals name="tv_item_stars">
+        <item quantity="other">星%1$s</item>
+    </plurals>
+    <string name="tv_item_action_play">再生</string>
+    <string name="tv_item_action_resume">続きから再生</string>
+    <string name="tv_item_action_from_start">最初から再生</string>
+    <string name="tv_item_action_go_to_show">番組へ移動</string>
+    <string name="tv_item_action_go_to_season">シーズンへ移動</string>
+    <string name="tv_item_action_open">開く</string>
+
+    <string name="tv_item_failed">この作品を読み込めませんでした</string>
+    <string name="tv_item_not_found">作品が見つかりません</string>
+    <string name="tv_item_not_found_body">削除されたか、このプロフィールでは表示できない可能性があります。</string>
+    <string name="tv_item_nothing_to_play">再生するものがありません。この作品にはメディアファイルがありません。</string>
+
+    <string name="tv_person_acting">出演</string>
+    <string name="tv_person_directing">監督</string>
+    <string name="tv_person_creating">制作</string>
+    <string name="tv_person_writing">脚本</string>
+    <string name="tv_person_producing">プロデュース</string>
+    <string name="tv_person_in_libraries">ライブラリに%1$s</string>
+    <string name="tv_person_not_found">人物が見つかりません</string>
+    <string name="tv_person_not_found_body">このリンクの人物の作品はライブラリにありません。</string>
+    <string name="tv_person_failed">この人物を読み込めませんでした</string>
+</resources>

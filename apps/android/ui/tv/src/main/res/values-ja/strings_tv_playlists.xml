@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_playlists_title">プレイリスト</string>
+    <string name="tv_playlists_new">新しいプレイリスト</string>
+    <string name="tv_playlists_failed">プレイリストを読み込めませんでした</string>
+    <string name="tv_playlists_none_title">まだプレイリストがありません</string>
+    <string name="tv_playlists_none_body">ここで作成するか、映画、番組、アルバム、エピソードで「プレイリストに追加」を使ってください（ポスターでOKを長押ししても使えます）。</string>
+    <string name="tv_playlists_retry">再試行</string>
+    <string name="tv_playlists_smart">スマート</string>
+
+    <string name="tv_playlist_video">動画プレイリスト</string>
+    <string name="tv_playlist_music">音楽プレイリスト</string>
+    <string name="tv_playlist_smart">スマートプレイリスト</string>
+    <string name="tv_playlist_play">再生</string>
+    <string name="tv_playlist_shuffle">シャッフル再生</string>
+    <string name="tv_playlist_rename">名前を変更</string>
+    <string name="tv_playlist_delete">削除</string>
+    <string name="tv_playlist_failed">このプレイリストを読み込めませんでした</string>
+    <string name="tv_playlist_not_found">プレイリストが見つかりません</string>
+    <string name="tv_playlist_not_found_body">削除されたか、別のプロフィールのものです。</string>
+    <string name="tv_playlist_back">戻る</string>
+    <string name="tv_playlist_empty_smart">このプレイリストのフィルターに一致するものはまだありません。</string>
+    <string name="tv_playlist_empty_video">このプレイリストは空です。映画、番組、エピソードで「プレイリストに追加」を使うか、ポスターでOKを長押ししてください。</string>
+    <string name="tv_playlist_empty_music">このプレイリストは空です。アーティストやアルバムで「プレイリストに追加」を使うか、ジャケットでOKを長押ししてください。</string>
+    <string name="tv_playlist_more">その他</string>
+    <string name="tv_playlist_play_from_here">ここから再生</string>
+    <string name="tv_playlist_go_to">%1$sへ移動</string>
+    <string name="tv_playlist_move">移動</string>
+    <string name="tv_playlist_remove">プレイリストから削除</string>
+    <string name="tv_playlist_moving">上下キーで移動、OKでここに置く、戻るで元に戻す</string>
+    <string name="tv_playlist_removed">「%1$s」を削除しました</string>
+    <string name="tv_playlist_delete_title">プレイリストを削除しますか？</string>
+    <string name="tv_playlist_delete_body">「%1$s」を削除します。中の作品はライブラリに残ります。</string>
+    <string name="tv_playlist_cancel">キャンセル</string>
+    <string name="tv_playlist_rename_title">プレイリストの名前を変更</string>
+    <string name="tv_playlist_save">保存</string>
+
+    <string name="tv_playlist_form_title">タイトル</string>
+    <string name="tv_playlist_form_for">対象</string>
+    <string name="tv_playlist_form_video">映画とテレビ番組</string>
+    <string name="tv_playlist_form_music">音楽</string>
+    <string name="tv_playlist_form_create">作成</string>
+    <string name="tv_playlist_form_hint">タイトルでOKを押すと入力できます。</string>
+    <string name="tv_playlist_new_body">名前を付けてから、作品の「プレイリストに追加」で追加してください。</string>
+    <string name="tv_playlist_smart_title">このフィルターを保存</string>
+    <string name="tv_playlist_smart_body">%1$s。ライブラリに合わせて自動で更新されます。</string>
+    <string name="tv_playlist_smart_body_plain">ライブラリに合わせて自動で更新されます。</string>
+
+    <string name="tv_add_to_playlist">プレイリストに追加</string>
+    <string name="tv_add_new_video">新しい動画プレイリスト</string>
+    <string name="tv_add_new_music">新しい音楽プレイリスト</string>
+    <string name="tv_add_create">作成</string>
+    <string name="tv_add_yours">あなたのプレイリスト</string>
+    <string name="tv_add_none_video">まだ動画プレイリストがありません。上で名前を入力して作成してください。</string>
+    <string name="tv_add_none_music">まだ音楽プレイリストがありません。上で名前を入力して作成してください。</string>
+    <string name="tv_add_added">%1$sに追加しました</string>
+    <string name="tv_add_added_many">%2$sに%1$s件追加しました</string>
+    <string name="tv_add_nothing">追加するものがありません</string>
+</resources>

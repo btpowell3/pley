@@ -1,0 +1,30 @@
+{
+  "field": "Film, dizi, kişi ara…",
+  "searching": "Aranıyor…",
+  "recent": {
+    "title": "Son aramalar",
+    "clear": "Temizle"
+  },
+  "empty": {
+    "title": "Kütüphanelerinizde arayın",
+    "body": "Filmleri, dizileri, bölümleri, kişileri, sanatçıları, albümleri, parçaları ve Canlı TV kanallarını bulun. Yazmak için alanda OK tuşuna basın ya da klavyenizin mikrofonunu kullanın."
+  },
+  "none": {
+    "title": "“{{query}}” için sonuç yok",
+    "body": "Farklı bir yazım ya da daha az kelime deneyin."
+  },
+  "nothingInLibraries": "Kütüphanelerinizde eşleşen bir şey yok",
+  "failed": "Arama başarısız oldu",
+  "retry": "Tekrar dene",
+  "groups": {
+    "people": "Kişiler",
+    "liveTv": "Canlı TV",
+    "movies": "Filmler",
+    "shows": "Diziler",
+    "seasons": "Sezonlar",
+    "episodes": "Bölümler",
+    "artists": "Sanatçılar",
+    "albums": "Albümler",
+    "tracks": "Parçalar"
+  }
+}

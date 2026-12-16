@@ -1,0 +1,135 @@
+{
+  "hero": {
+    "play": "Oynat",
+    "resume": "Devam et",
+    "playEpisode": "Oynat: {{episode}}",
+    "resumeEpisode": "Devam et: {{episode}}",
+    "unavailable": "Kullanılamıyor",
+    "fromStart": "Baştan",
+    "requestMoreSeasons": "Daha fazla sezon iste",
+    "markWatched": "İzlendi olarak işaretle",
+    "markUnwatched": "İzlenmedi olarak işaretle",
+    "tracks": "Ses ve altyazılar",
+    "inMyList": "Listemde",
+    "addToMyList": "Listeme ekle",
+    "trailer": "Fragman",
+    "addToPlaylist": "Çalma listesine ekle",
+    "more": "Diğer"
+  },
+  "credits": {
+    "directedBy": "Yönetmen",
+    "createdBy": "Yaratıcı",
+    "starring": "Başrollerde",
+    "partOf": "Koleksiyon: {{collection}}"
+  },
+  "rows": {
+    "episodes": "Bölümler",
+    "noEpisodes": "Bölüm bulunamadı.",
+    "extras": "Ekstralar",
+    "moreLikeThis": "Benzerleri",
+    "cast": "Oyuncular",
+    "guestStars": "Konuk oyuncular",
+    "crew": "Ekip",
+    "castAndCrew": "Oyuncular ve ekip",
+    "guestStarsAndCrew": "Konuk oyuncular ve ekip"
+  },
+  "episodes": {
+    "season": "{{number}}. Sezon",
+    "episode": "{{number}}. Bölüm",
+    "aired": "Yayın tarihi: {{date}}"
+  },
+  "roles": {
+    "actor": "Oyuncu",
+    "creator": "Yaratıcı",
+    "director": "Yönetmen",
+    "writer": "Senarist",
+    "producer": "Yapımcı",
+    "crew": "Ekip",
+    "guestStar": "Konuk oyuncu",
+    "as": "{{character}} rolünde",
+    "withEpisodes_one": "{{role}} ({{count, number}} bölüm)",
+    "withEpisodes_other": "{{role}} ({{count, number}} bölüm)"
+  },
+  "details": {
+    "title": "Ayrıntılar",
+    "versions": "Sürümler",
+    "version": "Sürüm",
+    "versionNumber": "Sürüm {{number}}",
+    "mediaInfo": "Medya bilgisi",
+    "mediaInfoHint": "Her dosyanın video, ses ve altyazı akışları",
+    "createdBy": "Yaratıcı",
+    "directors_one": "Yönetmen",
+    "directors_other": "Yönetmenler",
+    "writers_one": "Senarist",
+    "writers_other": "Senaristler",
+    "andMore_one": "ve {{count}} kişi daha",
+    "andMore_other": "ve {{count}} kişi daha",
+    "originalTitle": "Özgün ad",
+    "released": "Çıkış tarihi",
+    "network": "Kanal",
+    "studio": "Stüdyo",
+    "plays": "Oynatma"
+  },
+  "panels": {
+    "version": "Sürüm",
+    "audio": "Ses",
+    "subtitles": "Altyazılar",
+    "subtitlesOff": "Kapalı",
+    "automatic": "Otomatik",
+    "automaticLanguage": "Otomatik ({{language}})",
+    "yourRating": "Puanınız",
+    "noRating": "Puan yok",
+    "fullSummary": "Özetin tamamı",
+    "stars_one": "{{count}} yıldız",
+    "stars_other": "{{count}} yıldız"
+  },
+  "actions": {
+    "open": "Aç",
+    "playFromStart": "Baştan oynat",
+    "removeFromContinueWatching": "İzlemeye devam et listesinden kaldır",
+    "removeFromMyList": "Listemden kaldır",
+    "goToShow": "Diziye git",
+    "goToSeason": "Sezona git"
+  },
+  "states": {
+    "failed": "Bu öğe yüklenemedi",
+    "notFound": "Öğe bulunamadı",
+    "notFoundBody": "Kaldırılmış olabilir ya da bu profil onu göremiyor.",
+    "nothingToPlay": "Oynatılacak bir şey yok: bu öğenin medya dosyası yok.",
+    "back": "Geri",
+    "retry": "Tekrar dene",
+    "unreachable": "Sunucunuza ulaşılamıyor",
+    "requestStopped": "İstek durdu."
+  },
+  "extras": {
+    "trailer": "Fragman",
+    "behindTheScenes": "Kamera arkası",
+    "deletedScene": "Silinmiş sahne",
+    "featurette": "Tanıtım filmi",
+    "interview": "Röportaj",
+    "scene": "Sahne",
+    "short": "Kısa film",
+    "other": "Ekstra"
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_other": "{{count, number}} sezon",
+    "episodes_one": "{{count, number}} bölüm",
+    "episodes_other": "{{count, number}} bölüm",
+    "movies_one": "{{count, number}} film",
+    "movies_other": "{{count, number}} film",
+    "shows_one": "{{count, number}} dizi",
+    "shows_other": "{{count, number}} dizi"
+  },
+  "person": {
+    "acting": "Oyunculuk",
+    "directing": "Yönetmenlik",
+    "creating": "Yaratıcı",
+    "writing": "Senaristlik",
+    "producing": "Yapımcılık",
+    "inLibraries": "Kütüphanelerinizde: {{counts}}",
+    "notFound": "Kişi bulunamadı",
+    "notFoundBody": "Bu bağlantıdaki kişinin kütüphanelerinizde hiçbir şeyi yok.",
+    "failed": "Bu kişi yüklenemedi"
+  }
+}

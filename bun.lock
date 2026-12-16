@@ -7,7 +7,7 @@
     },
     "apps/desktop": {
       "name": "pley-desktop",
-      "version": "0.1.14",
+      "version": "0.1.16",
       "dependencies": {
         "@tauri-apps/api": "^2.12.4",
         "i18next": "^26.7.2",
@@ -21,7 +21,7 @@
     },
     "apps/tizen": {
       "name": "pley-tizen",
-      "version": "0.1.21",
+      "version": "0.1.23",
       "dependencies": {
         "pley-tv": "*",
       },
@@ -34,7 +34,7 @@
     },
     "apps/web": {
       "name": "pley-web",
-      "version": "0.1.24",
+      "version": "0.1.27",
       "dependencies": {
         "@tanstack/react-query": "^5.105.0",
         "@tanstack/react-virtual": "^3.14.23",

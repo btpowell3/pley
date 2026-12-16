@@ -1,5 +1,5 @@
 import type { DynamicRange, ItemSummary, MediaFile, MediaStream, MediaSummary } from "../api/types";
-import { formatNumber, t } from "../i18n";
+import { caseless, formatNumber, t } from "../i18n";
 import { writeDate, writeTime } from "../i18n/dates";
 import { catalogs, type Catalog } from "../i18n/catalogs";
 
@@ -168,7 +168,8 @@ export function isForcedSubtitle(s: MediaStream): boolean {
  * title when it doesn't name the language ("Signs & Songs").
  */
 function subtitleTitleRest(title: string, lang: string): string {
-  const at = title.toLowerCase().indexOf(lang.toLowerCase());
+  // Whatever its case and its i's: "İNGİLİZCE SDH" and "INGILIZCE SDH" name Turkish's "İngilizce".
+  const at = caseless(title).indexOf(caseless(lang));
   // A title that doesn't name the language is shown whole, unless it only says "Forced".
   if (at < 0) return /[0-9a-zÀ-￿]/i.test(title.replace(/\bforced\b/gi, "")) ? title : "";
   return (title.slice(0, at) + " " + title.slice(at + lang.length))
@@ -183,9 +184,9 @@ function subtitleTitleRest(title: string, lang: string): string {
  * English one, which files' titles mostly use ("English SDH" in French).
  */
 function nameInTitle(title: string, code: string | null | undefined): string | null {
-  const lower = title.toLowerCase();
+  const lower = caseless(title);
   for (const name of [languageName(code), englishLanguageName(code)]) {
-    if (name && lower.indexOf(name.toLowerCase()) >= 0) return name;
+    if (name && lower.indexOf(caseless(name)) >= 0) return name;
   }
   return null;
 }

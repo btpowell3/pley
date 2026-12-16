@@ -87,6 +87,9 @@ sub test_details_name_a_conversions_encoder()
     i18nUse("pl")
     tkEqual(detPipeline("hybrid"), "GPU i CPU")
     tkEqual(detPlayback(info, file, -1, live, 0).rows[3], { label: "Koder", value: "NVIDIA NVENC (GPU)" })
+    i18nUse("tr")
+    tkEqual(detPipeline("hybrid"), "GPU ve CPU")
+    tkEqual(detPlayback(info, file, -1, live, 0).rows[3], { label: "Kodlayıcı", value: "NVIDIA NVENC (GPU)" })
 end sub
 
 sub test_details_in_french_and_spanish()
@@ -206,6 +209,10 @@ sub test_details_of_a_live_channel_in_other_languages()
     details = detLive(plan)
     tkEqual(details.method, "Transkodowanie")
     tkEqual(details.rows, [{ label: "Wideo", value: "HEVC 10 bit · 1920×1080 · 29,97 kl./s, z przeplotem → H.264 720p" }, { label: "Dźwięk", value: "AC3 5.1 → AAC 2.0" }, { label: "Przepływność", value: "9,4 Mb/s → 4,5 Mb/s" }, { label: "Koder", value: "NVIDIA NVENC" }])
+    i18nUse("tr")
+    details = detLive(plan)
+    tkEqual(details.method, "Dönüştürme")
+    tkEqual(details.rows, [{ label: "Video", value: "HEVC 10 bit · 1920×1080 · 29,97 kare/sn, geçmeli → H.264 720p" }, { label: "Ses", value: "AC3 5.1 → AAC 2.0" }, { label: "Bit hızı", value: "9,4 Mbps → 4,5 Mbps" }, { label: "Kodlayıcı", value: "NVIDIA NVENC" }])
 end sub
 
 sub test_details_chapters()

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_library_recent">Son</string>
+    <string name="music_library_recently_played">Son çalınanlar</string>
+    <string name="music_library_recently_added">Son eklenenler</string>
+    <string name="music_library_recently_added_in">Son eklenenler: %1$s</string>
+    <string name="music_library_artists">Sanatçılar</string>
+    <string name="music_library_playlists">Çalma listeleri</string>
+    <string name="music_library_albums">Albümler</string>
+    <string name="music_library_songs">Parçalar</string>
+    <string name="music_library_shuffle">Karıştır</string>
+    <string name="music_library_shuffle_off">Karıştırmayı durdur</string>
+    <string name="music_library_repeat">Tekrarla</string>
+    <string name="music_library_repeat_one">Bu parçayı tekrarla</string>
+    <string name="music_library_repeat_off">Tekrarlamayı durdur</string>
+    <plurals name="music_library_tracks">
+        <item quantity="one">%1$,d parça</item>
+        <item quantity="other">%1$,d parça</item>
+    </plurals>
+    <plurals name="music_library_albums_count">
+        <item quantity="one">%1$,d albüm</item>
+        <item quantity="other">%1$,d albüm</item>
+    </plurals>
+    <string name="music_library_disc">%1$d. Disk</string>
+    <string name="music_library_live_tv">Canlı TV</string>
+    <string name="music_library_live_favorites">Favoriler</string>
+    <string name="music_library_live_watched_lately">Son izlenenler</string>
+    <string name="music_library_live_groups">Gruplar</string>
+    <string name="music_library_live_all_channels">Tüm kanallar</string>
+    <string name="music_library_live_channels">Kanallar</string>
+    <plurals name="music_library_live_channel_count">
+        <item quantity="one">%1$,d kanal</item>
+        <item quantity="other">%1$,d kanal</item>
+    </plurals>
+    <string name="music_library_books">Kitaplar</string>
+    <string name="music_library_continue_listening">Dinlemeye devam et</string>
+    <string name="music_library_all_books">Tüm kitaplar</string>
+    <string name="music_library_music">Müzik</string>
+    <string name="music_library_back">15 saniye geri</string>
+    <string name="music_library_forward">30 saniye ileri</string>
+    <string name="music_library_speed">Hız %1$s</string>
+    <string name="music_library_chapter">%1$d. Bölüm</string>
+    <string name="music_library_signed_out">Güvenli olduğunda telefonunuzda Pley’i açıp oturum açın</string>
+    <string name="music_library_open_pley">Pley’i aç</string>
+    <string name="music_library_offline">Pley sunucunuza ulaşılamıyor</string>
+    <string name="music_library_no_match">Pley, “%1$s” için müzik bulamadı</string>
+    <string name="music_library_failed">Bir sorun oluştu. Tekrar deneyin.</string>
+    <string name="music_library_unplayable">Bu parça oynatılamıyor</string>
+    <plurals name="music_library_unplayable_next">
+        <item quantity="one">Bu parça oynatılamıyor. Sıradaki parça %1$d saniye sonra çalacak.</item>
+        <item quantity="other">Bu parça oynatılamıyor. Sıradaki parça %1$d saniye sonra çalacak.</item>
+    </plurals>
+    <string name="music_library_stopped">Sunucu oynatmayı durdurdu</string>
+</resources>

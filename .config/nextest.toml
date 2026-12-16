@@ -1,0 +1,13 @@
+# cargo-nextest (https://nexte.st), which CI runs the Rust tests with:
+# `cargo nextest run --workspace --profile ci`. It runs each test in a process
+# of its own and the tests of every test program at once, where `cargo test`
+# runs the programs one after another. `cargo test` works as well.
+
+[profile.ci]
+# Every test runs; the failures are repeated at the end of the log.
+fail-fast = false
+failure-output = "immediate-final"
+# A test is named in the log each minute it runs past the first, and ended
+# after 10 minutes, failed. On Windows, test-watchdog.ps1 takes a stuck test's
+# stacks and ends it at 5 minutes, before this.
+slow-timeout = { period = "60s", terminate-after = 10 }

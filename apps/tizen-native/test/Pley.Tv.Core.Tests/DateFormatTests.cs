@@ -99,12 +99,40 @@ public class DateFormatFixtureTests
     {
         foreach (var c in Fixture.GetProperty("times").EnumerateArray())
         {
+            // A time with no language is English's.
+            var language = c.TryGetProperty("language", out _) ? Text(c, "language")! : "en";
+            var culture = language == "en" ? English : Languages.CultureOf(language, Array.Empty<string>());
             var format = Text(c, "format")!;
             var device24 = c.GetProperty("device24").GetBoolean();
             var time = Text(c, "time")!;
             var at = DateTime.ParseExact("2026-12-05 " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-            Assert.Equal((format, device24, time, Text(c, "out")),
-                (format, device24, time, DateFormats.Time(at, DateFormats.Uses24Hours(device24, format), English)));
+            Assert.Equal((language, format, device24, time, Text(c, "out")),
+                (language, format, device24, time, DateFormats.Time(at, DateFormats.Uses24Hours(device24, format), culture)));
+        }
+    }
+
+    [Fact]
+    public void Writes_Japaneses_Automatic_with_the_year_first()
+    {
+        var japanese = Languages.CultureOf("ja", Array.Empty<string>());
+        foreach (var c in Fixture.GetProperty("automaticJapanese").EnumerateArray())
+        {
+            var date = Text(c, "date")!;
+            foreach (var (form, name) in Forms)
+                Assert.Equal((date, name, Text(c, name)), (date, name, DateFormats.Date(Day(date), form, japanese, DateFormats.Automatic)));
+        }
+    }
+
+    [Fact]
+    public void Writes_a_twelve_hour_time_in_Chinese_and_Japanese_with_their_own_words_first()
+    {
+        foreach (var c in Fixture.GetProperty("twelveHourWords").EnumerateArray())
+        {
+            var language = Text(c, "language")!;
+            var time = Text(c, "time")!;
+            var at = DateTime.ParseExact("2026-12-05 " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            var culture = Languages.CultureOf(language, Array.Empty<string>());
+            Assert.Equal((language, time, Text(c, "out")), (language, time, DateFormats.Time(at, false, culture)));
         }
     }
 }
@@ -139,6 +167,29 @@ public class DateFormatTests
         Assert.Matches("^5\\. Dez\\.? 2026$", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, german, DateFormats.Automatic));
         Assert.Matches("^5\\. Dez\\.?$", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, german, DateFormats.Automatic));
         Assert.Matches("^Sa\\.?, 5\\. Dez\\.?$", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, german, DateFormats.Automatic));
+        // Turkish: the day first, and the weekday last.
+        var turkish = CultureInfo.GetCultureInfo("tr");
+        Assert.Equal("5 Aralık 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, turkish, DateFormats.Automatic));
+        Assert.Equal("5 Ara 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, turkish, DateFormats.Automatic));
+        Assert.Equal("5 Ara", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, turkish, DateFormats.Automatic));
+        Assert.Equal("5 Ara Cmt", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, turkish, DateFormats.Automatic));
+        Assert.Equal("05.12.2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, turkish, "dmy-dots"));
+        // Japanese: the year, the month and the day with their counters, the weekday after them, as Android's ICU writes them.
+        var japanese = CultureInfo.GetCultureInfo("ja");
+        Assert.Equal("2026年12月5日", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, japanese, DateFormats.Automatic));
+        Assert.Equal("2026年12月5日", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, japanese, DateFormats.Automatic));
+        Assert.Equal("12月5日", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, japanese, DateFormats.Automatic));
+        Assert.Equal("12月5日(土)", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, japanese, DateFormats.Automatic));
+        Assert.Equal("2026-12-05", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, japanese, "ymd"));
+        // Korean: the year first, each part with its word, and the weekday after the day.
+        var korean = CultureInfo.GetCultureInfo("ko");
+        Assert.Equal("2026년 12월 5일", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, korean, DateFormats.Automatic));
+        Assert.Equal("2026년 12월 5일", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, korean, DateFormats.Automatic));
+        Assert.Equal("12월 5일", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, korean, DateFormats.Automatic));
+        Assert.Equal("12월 5일 (토)", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, korean, DateFormats.Automatic));
+        Assert.Equal("2026-12-05", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, korean, "ymd"));
+        // A format picked writes the month as Korean does, its number: the catalog's format.date.monthNumber.
+        Assert.Equal("5 12월 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, korean, "dmy"));
     }
 
     [Fact]
@@ -150,6 +201,22 @@ public class DateFormatTests
         Assert.Equal("5 diciembre 2026", DateFormats.Date(day, DateForm.Long, CultureInfo.GetCultureInfo("es"), "dmy"));
         Assert.Equal("12月 5", DateFormats.Date(day, DateForm.Short, CultureInfo.GetCultureInfo("zh-CN"), "mdy"));
         Assert.Equal("12月 5, 2026", DateFormats.Date(day, DateForm.Full, CultureInfo.GetCultureInfo("zh-TW"), "mdy"));
+        // Chinese's whole month's name is another ("十二月"): a date writes the number either way.
+        Assert.Equal("5 12月 2026", DateFormats.Date(day, DateForm.Long, CultureInfo.GetCultureInfo("zh-CN"), "dmy"));
+        // Japanese names a month by its number, as Chinese does.
+        Assert.Equal("5 12月 2026", DateFormats.Date(day, DateForm.Long, CultureInfo.GetCultureInfo("ja"), "dmy"));
+        Assert.Equal("土 5 12月", DateFormats.Date(day, DateForm.Weekday, CultureInfo.GetCultureInfo("ja-JP"), "dmy"));
+        // A TV without Japanese's data names its months in English: the month is still its number.
+        var bare = (CultureInfo)CultureInfo.GetCultureInfo("ja").Clone();
+        bare.DateTimeFormat = (DateTimeFormatInfo)CultureInfo.InvariantCulture.DateTimeFormat.Clone();
+        Assert.Equal("5 3月 2026", DateFormats.Date(Day(2026, 3, 5), DateForm.Long, bare, "dmy"));
+        // Korean names a month by its number, as Chinese does.
+        Assert.Equal("5 12월 2026", DateFormats.Date(day, DateForm.Long, CultureInfo.GetCultureInfo("ko"), "dmy"));
+        Assert.Equal("12월 5", DateFormats.Date(day, DateForm.Short, CultureInfo.GetCultureInfo("ko-KR"), "mdy"));
+        // And so it is on a TV without Korean's data, whose month names are English's.
+        var bareKorean = (CultureInfo)CultureInfo.GetCultureInfo("ko").Clone();
+        bareKorean.DateTimeFormat = (DateTimeFormatInfo)CultureInfo.InvariantCulture.DateTimeFormat.Clone();
+        Assert.Equal("5 3월 2026", DateFormats.Date(Day(2026, 3, 5), DateForm.Long, bareKorean, "dmy"));
     }
 
     [Fact]
@@ -160,6 +227,42 @@ public class DateFormatTests
         Assert.Equal(chinese.DateTimeFormat.PMDesignator + "9:05", DateFormats.Time(evening, false, chinese));
         Assert.Equal("21:05", DateFormats.Time(evening, true, chinese));
         Assert.Equal("9:05 PM", DateFormats.Time(evening, false, CultureInfo.GetCultureInfo("en-GB")));
+        // Turkish writes its mark first, as Android's and the web app's 12-hour times do.
+        var turkish = CultureInfo.GetCultureInfo("tr");
+        Assert.Equal(turkish.DateTimeFormat.PMDesignator + " 9:05", DateFormats.Time(evening, false, turkish));
+        Assert.Equal("21:05", DateFormats.Time(evening, true, turkish));
+        // Japanese writes its mark before the time, with no space, as Chinese does: "午後9:05".
+        var japanese = CultureInfo.GetCultureInfo("ja");
+        Assert.Equal("午後9:05", DateFormats.Time(evening, false, japanese));
+        Assert.Equal("午前9:05", DateFormats.Time(new DateTime(2026, 12, 5, 9, 5, 0), false, japanese));
+        Assert.Equal("21:05", DateFormats.Time(evening, true, japanese));
+        // Korean writes its mark first too: "오후 9:05".
+        var korean = CultureInfo.GetCultureInfo("ko-KR");
+        Assert.Equal("오후 9:05", DateFormats.Time(evening, false, korean));
+        Assert.Equal("오전 12:30", DateFormats.Time(new DateTime(2026, 12, 5, 0, 30, 0), false, korean));
+        Assert.Equal("21:05", DateFormats.Time(evening, true, korean));
+    }
+
+    [Fact]
+    public void Korean_takes_its_AM_and_PM_from_its_catalog_and_the_others_from_the_culture()
+    {
+        var evening = new DateTime(2026, 12, 5, 21, 5, 0);
+        // .NET on Linux, with ICU's abbreviated day periods, gives Korean "AM" and "PM", and a TV may too.
+        static CultureInfo Marked(string name, string am, string pm)
+        {
+            var c = (CultureInfo)CultureInfo.GetCultureInfo(name).Clone();
+            c.DateTimeFormat.AMDesignator = am;
+            c.DateTimeFormat.PMDesignator = pm;
+            return c;
+        }
+        var korean = Marked("ko-KR", "AM", "PM");
+        Assert.Equal("오후 9:05", DateFormats.Time(evening, false, korean));
+        Assert.Equal("오전 9:05", DateFormats.Time(new DateTime(2026, 12, 5, 9, 5, 0), false, korean));
+        Assert.Equal(Strings.In("ko").T("format.clock.pm", ("time", "9:05")), DateFormats.Time(evening, false, korean));
+        // A language whose catalog gives the time alone writes its culture's words, whatever they are.
+        Assert.Equal("ÖÖ 9:05", DateFormats.Time(new DateTime(2026, 12, 5, 9, 5, 0), false, Marked("tr-TR", "ÖÖ", "ÖS")));
+        Assert.Equal("9:05 nachm.", DateFormats.Time(evening, false, Marked("de-DE", "vorm.", "nachm.")));
+        Assert.Equal("下午9:05", DateFormats.Time(evening, false, Marked("zh-CN", "上午", "下午")));
     }
 }
 
@@ -289,6 +392,19 @@ public sealed class DateFormatInUseTests : IDisposable
         Assert.Equal("Format daty", SettingsText.DateFormat);
         Assert.Equal("Format godziny", SettingsText.TimeFormat);
         Assert.Equal("24-godzinny (21:05)", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
+        Strings.Use("tr");
+        Assert.Equal("Tarih biçimi", SettingsText.DateFormat);
+        Assert.Equal("Saat biçimi", SettingsText.TimeFormat);
+        Assert.Equal("24 saat (21:05)", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
+        Strings.Use("ja");
+        Assert.Equal("日付の形式", SettingsText.DateFormat);
+        Assert.Equal("時刻の形式", SettingsText.TimeFormat);
+        Assert.Equal("24時間制（21:05）", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
+        Strings.Use("ko");
+        Assert.Equal("날짜 형식", SettingsText.DateFormat);
+        Assert.Equal("시간 형식", SettingsText.TimeFormat);
+        Assert.Equal("24시간(21:05)", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
+        Assert.Equal("12시간(오후 9:05)", SettingsText.TimeFormatLabel("12", new DateTime(2026, 12, 5, 21, 5, 0)));
         Strings.Use("zh-TW");
         Assert.Equal("時鐘格式", SettingsText.TimeFormat);
         Assert.Equal("2026-12-05", SettingsText.DateFormatLabel("ymd", new DateTime(2026, 12, 5, 12, 0, 0)));

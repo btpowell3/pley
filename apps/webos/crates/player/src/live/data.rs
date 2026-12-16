@@ -219,13 +219,14 @@ pub fn group_sections(groups: &[LiveGroup]) -> (Vec<Region>, Vec<LiveGroup>) {
     (regions, others)
 }
 
-/// The groups whose names have `q` in them, for a search's quick links.
+/// The groups whose names have `q` in them, whatever their capitals, for a search's quick links:
+/// "istanbul" finds "İSTANBUL", which the TV's keyboard can't type.
 pub fn groups_matching(groups: &[LiveGroup], q: &str, max: usize) -> Vec<LiveGroup> {
-    let s = q.trim().to_lowercase();
+    let s = pley_i18n::caseless(q.trim());
     if s.is_empty() {
         return Vec::new();
     }
-    groups.iter().filter(|g| g.name.to_lowercase().contains(&s)).take(max).cloned().collect()
+    groups.iter().filter(|g| pley_i18n::caseless(&g.name).contains(&s)).take(max).cloned().collect()
 }
 
 /// What a category is called: "Favorites", "UK · Sport", "Results for “bbc”".
@@ -522,6 +523,12 @@ mod tests {
             ["News", "UK| News"]
         );
         assert!(groups_matching(&groups, " ", 5).is_empty());
+        // Turkish capitals: the dotted İ is found by a plain i, and the dotless ı by an I.
+        let turkish =
+            [group("TR| İSTANBUL", Some("TR"), "İSTANBUL", 3), group("TR| Işıklar", Some("TR"), "Işıklar", 2)];
+        let names = |q: &str| groups_matching(&turkish, q, 5).into_iter().map(|g| g.label).collect::<Vec<_>>();
+        assert_eq!(names("istanbul"), ["İSTANBUL"]);
+        assert_eq!(names("IŞIK"), ["Işıklar"]);
         assert_eq!(category_name(&Category::Group("UK| Sport".into()), &groups), "UK · Sport");
         assert_eq!(category_name(&Category::Group("News".into()), &groups), "News");
         assert_eq!(category_name(&Category::Recent, &groups), "Recently watched");

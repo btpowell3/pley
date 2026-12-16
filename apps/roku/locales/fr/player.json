@@ -228,6 +228,8 @@
     "position": "Position",
     "brightness": "Luminosité",
     "sample": "Les sous-titres ressembleront à ceci.",
+    "system": "Utiliser le style de sous-titres du Roku",
+    "systemHint": "Le Roku affiche les sous-titres comme défini dans ses Paramètres → Accessibilité → Style des sous-titres.",
     "sizes": {
       "small": "Petite",
       "normal": "Normale",

@@ -54,7 +54,10 @@
       "zh-CN": "简体中文",
       "zh-TW": "繁體中文",
       "pl": "Polski",
-      "de": "Deutsch"
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "accountHint": "El idioma de Pley para ti, en todos los dispositivos en los que inicies sesión. Automático sigue el idioma de cada dispositivo.",
     "serverHint": "El idioma de los textos del propio servidor, y de los dispositivos en un idioma que Pley aún no tiene. Cada persona puede elegir el suyo en su página Cuenta.",

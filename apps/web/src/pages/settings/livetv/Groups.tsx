@@ -6,6 +6,7 @@ import { useLineupGroups, usePatchLineup, type LineupGroup } from "@/api/livetv"
 import { useToast } from "@/components/Toast";
 import { Button, EmptyState, PageSpinner, Select, TextInput, Toggle } from "@/components/ui";
 import { currentLocale } from "@/i18n";
+import { caseless } from "@/lib/caseless";
 import { cn } from "@/lib/cn";
 
 type Shown = "all" | "shown" | "hidden";
@@ -48,13 +49,13 @@ export function Groups() {
   const [shown, setShown] = useState<Shown>("all");
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const all = groups.data;
-  const q = search.trim().toLowerCase();
+  const q = caseless(search.trim());
   const listed = useMemo(
     () =>
       sections(
         (all ?? []).filter(
           (g) =>
-            (!q || g.name.toLowerCase().includes(q)) &&
+            (!q || caseless(g.name).includes(q)) &&
             (shown === "all" || (shown === "hidden" ? g.hidden === g.count : g.hidden < g.count)),
         ),
       ),

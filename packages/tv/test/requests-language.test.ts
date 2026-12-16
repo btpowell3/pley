@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { ApiError } from "../src/api/client";
 import type { MediaRequest } from "../src/api/types";
 import { setLanguage } from "../src/i18n";
-import { actionRows, allowanceLines, askedText, newsText, pickerButton, readyText, requestsEmpty, requestsTabs, seasonsLabel, stageWords } from "../src/requests";
+import { actionRows, allowanceLines, askedText, askRefusal, newsText, pickerButton, readyText, requestsEmpty, requestsProblem, requestsTabs, seasonsLabel, stageWords } from "../src/requests";
 
 /** French's no-break space, before : ; ? ! and inside « ». */
 const NB = " ";
@@ -88,5 +89,14 @@ describe("requests in French and Spanish", () => {
     expect(requestsTabs(true).map((tab) => tab.label)).toEqual(["Por revisar", "Todas", "En espera", "Aprobadas", "Listas", "Rechazadas", "Fallidas"]);
     expect(requestsEmpty("pending", false)).toBe("Ninguna de tus solicitudes espera una decisión.");
     expect(actionRows(request({ actions: ["delete"] }))[0]!.confirm?.title).toBe("¿Eliminar esta solicitud?");
+  });
+});
+
+describe("requests in Japanese", () => {
+  it("end a refusal with Japanese's stop, never a full stop after it", () => {
+    const off = requestsProblem(new ApiError(503, "unavailable", "requests are off", { code: "unavailable", setup: false }));
+    expect(askRefusal(off, "movie", null)).toBe("Requests are off.");
+    setLanguage("ja");
+    expect(askRefusal(off, "movie", null)).toBe("リクエストはオフです。");
   });
 });

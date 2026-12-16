@@ -21,8 +21,9 @@ sub onContent()
     m.current = item.current = true
     m.heading = item.heading = true
     if m.heading
-        ' "REGIONS", "MORE GROUPS": a section's title, set at the bottom.
-        m.title.text = UCase(item.title)
+        ' "REGIONS", "MORE GROUPS": a section's title, set at the bottom, in
+        ' capitals as the language shown writes them ("DİĞER GRUPLAR").
+        m.title.text = i18nUpper(item.title)
         m.title.font = uiFont("bold", 26)
         m.title.vertAlign = "bottom"
     else

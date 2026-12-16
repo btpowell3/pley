@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { categoryKey, parseCategory, type LiveGroup } from "@/api/livetv";
-import { categoryName, groupSections } from "./CategoryRail";
+import { categoryName, groupSections, groupsMatching } from "./CategoryRail";
 import { channelName, formatGuideDay, liveUrl, splitRegion } from "./common";
 
 const group = (name: string, region: string | null, label: string, count = 1): LiveGroup => ({ name, region, label, count });
@@ -22,6 +22,19 @@ describe("groupSections", () => {
   it("leaves a lineup with fewer than two regions as it is", () => {
     const groups = [group("News", null, "News"), group("UK| Sport", "UK", "Sport"), group("UK| News", "UK", "News")];
     expect(groupSections(groups)).toEqual({ regions: [], others: groups });
+  });
+});
+
+describe("groupsMatching", () => {
+  it("finds groups whatever their case, Turkish's dotted and dotless i alike", () => {
+    const groups = [group("News", null, "News"), group("UK| News", "UK", "News"), group("UK| Sport", "UK", "Sport")];
+    expect(groupsMatching(groups, " NEWS ").map((g) => g.name)).toEqual(["News", "UK| News"]);
+    expect(groupsMatching(groups, " ")).toEqual([]);
+    // A plain i finds the dotted İ, and an I the dotless ı.
+    const turkish = [group("TR| İSTANBUL", "TR", "İSTANBUL"), group("TR| Işıklar", "TR", "Işıklar")];
+    expect(groupsMatching(turkish, "istanbul").map((g) => g.label)).toEqual(["İSTANBUL"]);
+    expect(groupsMatching(turkish, "IŞIK").map((g) => g.label)).toEqual(["Işıklar"]);
+    expect(groupsMatching([group("TÜRKİYE", null, "TÜRKİYE")], "türkiye")).toHaveLength(1);
   });
 });
 

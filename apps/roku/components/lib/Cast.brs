@@ -23,11 +23,12 @@ end function
 
 ' Whether this Roku takes casts now: signed in, and past the sign-in and
 ' "Who's watching?" (routes: the screens of the stack, none at all before
-' the first), so a cast never plays past a profile's PIN.
+' the first; Nav.brs's navBeforeUse), so a cast never plays past a
+' profile's PIN.
 function castTakes(signedIn as boolean, routes as object) as boolean
     if not signedIn or routes.Count() = 0 then return false
     for each route in routes
-        if route = "servers" or route = "link" or route = "profiles" then return false
+        if navBeforeUse(route) then return false
     end for
     return true
 end function

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.pley.android.common.errorSentence
+import app.pley.android.common.joinSentences
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.Icon
@@ -264,7 +265,7 @@ internal fun StaleBanner(stale: DashboardStale, modifier: Modifier = Modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.admin_dashboard_stale_title, time), style = MaterialTheme.typography.bodyMedium, color = PleyColors.Fg)
             Text(
-                errorSentence(stale.error).asString() + " " + stringResource(R.string.admin_dashboard_stale_text),
+                joinSentences(errorSentence(stale.error).asString(), stringResource(R.string.admin_dashboard_stale_text)),
                 style = MaterialTheme.typography.bodySmall,
                 color = PleyColors.Muted,
             )

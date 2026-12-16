@@ -344,8 +344,11 @@
 				es,
 				de,
 				pl,
+				tr,
 				zh-Hans,
 				zh-Hant,
+				ja,
+				ko,
 			);
 			mainGroup = 0A0000000000000000000002;
 			minimizedProjectReferenceProxies = 1;

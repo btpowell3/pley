@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_title">실시간 TV</string>
+    <plurals name="livetv_entry_channels">
+        <item quantity="other">채널 %1$,d개</item>
+    </plurals>
+    <string name="livetv_show_guide">편성표 보기</string>
+    <string name="livetv_show_channels">채널 보기</string>
+    <string name="livetv_search">채널, 그룹, 방송 중인 프로그램 검색</string>
+    <string name="livetv_search_clear">지우기</string>
+    <string name="livetv_failed">실시간 TV를 불러오지 못했습니다</string>
+    <string name="livetv_not_allowed_title">이 프로필은 실시간 TV를 사용할 수 없습니다</string>
+    <string name="livetv_not_allowed_body">관리자가 Pley 웹 앱의 설정 → 실시간 TV에서 열어 줄 수 있습니다.</string>
+    <string name="livetv_none_title">아직 채널이 없습니다</string>
+    <string name="livetv_none_body">관리자가 Pley 웹 앱에서 IPTV 제공업체를 추가하면 채널이 여기에 표시됩니다.</string>
+    <string name="livetv_no_match_title">일치하는 채널 없음</string>
+    <string name="livetv_no_match_search">이름, 번호, 지금 방송 중인 프로그램에 “%1$s” 검색어가 들어간 채널이 없습니다.</string>
+    <string name="livetv_no_match_group">이 그룹에는 채널이 없습니다.</string>
+    <string name="livetv_categories">채널 그룹</string>
+    <string name="livetv_category_all">모든 채널</string>
+    <string name="livetv_category_favorites">즐겨찾기</string>
+    <string name="livetv_category_recent">최근 시청</string>
+    <string name="livetv_groups">그룹</string>
+    <string name="livetv_regions">지역</string>
+    <string name="livetv_more_groups">그룹 더 보기</string>
+    <string name="livetv_no_group_name">그룹 없음</string>
+    <string name="livetv_found_groups">그룹</string>
+    <string name="livetv_results_for">“%1$s” 검색 결과</string>
+    <string name="livetv_none_favorites_title">아직 즐겨찾기가 없습니다</string>
+    <string name="livetv_none_favorites_body">채널에 별표를 하면 여기에서 찾을 수 있습니다.</string>
+    <string name="livetv_none_recent_title">아직 시청한 채널이 없습니다</string>
+    <string name="livetv_none_recent_body">시청한 채널이 최근 순으로 여기에 표시됩니다.</string>
+    <string name="livetv_favorite_failed">즐겨찾기를 저장하지 못했습니다: %1$s</string>
+    <string name="livetv_nothing_now">지금 편성표에 방송이 없습니다</string>
+    <string name="livetv_no_guide">이 채널은 편성표가 없습니다</string>
+    <string name="livetv_no_info">이 시간에 대한 정보가 없습니다</string>
+    <string name="livetv_next">다음 %1$s · %2$s</string>
+    <plurals name="livetv_minutes_left">
+        <item quantity="other">%1$d분 남음</item>
+    </plurals>
+    <plurals name="livetv_hours_left">
+        <item quantity="other">%1$d시간 남음</item>
+    </plurals>
+    <string name="livetv_hours_minutes_left">%1$d시간 %2$d분 남음</string>
+    <string name="livetv_today">오늘</string>
+    <string name="livetv_tomorrow">내일</string>
+    <string name="livetv_yesterday">어제</string>
+    <string name="livetv_now">지금</string>
+    <string name="livetv_badge_live">라이브</string>
+    <string name="livetv_badge_new">신규</string>
+    <string name="livetv_on_now">지금 방송 중</string>
+    <string name="livetv_watch">%1$s 시청</string>
+    <string name="livetv_watch_with_now">%1$s 시청, 지금 방송: %2$s</string>
+    <string name="livetv_watch_now">지금 시청</string>
+    <string name="livetv_watch_channel">채널 시청</string>
+    <string name="livetv_favorite_add">즐겨찾기에 추가</string>
+    <string name="livetv_favorite_remove">즐겨찾기에서 제거</string>
+    <string name="livetv_favorite_on">즐겨찾기</string>
+    <string name="livetv_no_description">편성표에 더 이상의 정보가 없습니다.</string>
+    <string name="livetv_ended">방송이 끝났습니다.</string>
+    <string name="livetv_episode">S%1$d E%2$d</string>
+    <string name="livetv_episode_only">E%1$d</string>
+    <string name="live_player_back">뒤로</string>
+    <string name="live_player_tuning">채널 맞추는 중…</string>
+    <string name="live_player_channels">채널</string>
+    <string name="live_player_change_group">그룹 변경</string>
+    <string name="live_player_search">채널 검색</string>
+    <string name="live_player_channel_up">다음 채널</string>
+    <string name="live_player_channel_down">이전 채널</string>
+    <string name="live_player_live">라이브</string>
+    <string name="live_player_radio">오디오 전용</string>
+    <string name="live_player_no_channel">%1$s번 채널 없음</string>
+    <string name="live_player_retry">다시 시도</string>
+    <string name="live_player_other_channels">다른 채널</string>
+    <string name="live_player_back_to_guide">편성표로 돌아가기</string>
+    <string name="live_player_busy">모든 연결이 사용 중입니다</string>
+    <plurals name="live_player_connections_watching">
+        <item quantity="other">연결 %1$d개에서 시청 중:</item>
+    </plurals>
+    <string name="live_player_held_by_you">나(다른 기기)</string>
+    <plurals name="live_player_held_by_people">
+        <item quantity="other">다른 사용자 %1$d명</item>
+    </plurals>
+    <string name="live_player_take_over">대신 여기서 시청</string>
+    <string name="live_player_none_to_take">이미 시청 중인 채널에는 함께 참여할 수 있습니다. 또는 하나가 중지된 후 다시 시도하세요.</string>
+    <string name="live_player_stopped">실시간 TV가 중지되었습니다</string>
+    <string name="live_player_watch_again">다시 시청</string>
+    <string name="live_player_missing">이 채널은 더 이상 없습니다</string>
+    <string name="live_player_not_allowed">이 프로필은 실시간 TV를 사용할 수 없습니다</string>
+    <string name="live_player_unavailable">%1$s 채널이 재생되지 않습니다</string>
+    <string name="live_player_offline">서버에 연결할 수 없습니다</string>
+    <string name="live_player_failed">%1$s 시작 안 됨</string>
+</resources>

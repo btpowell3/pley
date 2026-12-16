@@ -85,6 +85,7 @@ import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.asString
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.designsystem.tile.rememberSkeleton
 import app.pley.android.designsystem.tile.skeleton
 import app.pley.android.model.BusyConnection
@@ -473,7 +474,7 @@ private fun LiveBadge() {
     ) {
         Box(Modifier.size(6.dp).background(PleyColors.DangerFg, PleyShape.Circle))
         Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.live_player_live).uppercase(), style = MaterialTheme.typography.labelSmall, color = PleyColors.DangerFg)
+        Text(stringResource(R.string.live_player_live).uppercase(shownLocale()), style = MaterialTheme.typography.labelSmall, color = PleyColors.DangerFg)
     }
 }
 

@@ -227,6 +227,8 @@
     "position": "Position",
     "brightness": "Helligkeit",
     "sample": "So sehen die Untertitel aus.",
+    "system": "Untertitelstil des Roku verwenden",
+    "systemHint": "Der Roku zeigt Untertitel so an, wie unter Einstellungen → Barrierefreiheit → Untertitelstil festgelegt.",
     "sizes": {
       "small": "Klein",
       "normal": "Normal",

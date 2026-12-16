@@ -57,6 +57,13 @@
     "tomorrow": "明天",
     "dayAt": "{{day}} {{time}}"
   },
+  "clock": {
+    "am": "上午{{time}}",
+    "pm": "下午{{time}}"
+  },
+  "date": {
+    "monthNumber": "{{number}}月"
+  },
   "bytes": {
     "B": "B",
     "KB": "KB",

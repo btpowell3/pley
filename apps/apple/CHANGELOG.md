@@ -35,6 +35,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and Mac your recent searches as chips and Discover as a card.
 - A library's title is a menu that switches to another library, and Filter has a dot while a
   filter is on.
+- Movie and show libraries filter by resolution (4K, 1080p, 720p, SD) and dynamic range (Any
+  HDR, HDR including Dolby Vision and HDR+, Dolby Vision, HDR+, HLG, SDR) where they have more
+  than one, and posters carry their quality badges ("4K", "DV") while filtered by either or
+  sorted by bitrate.
 - A library's collections are grouped by category, with a filter by
   category, and a collection's page shows its category. A row's See
   all, and on iPhone, iPad and Mac its title, opens its collection, and
@@ -48,8 +52,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The remote offers Skip Intro and Skip Credits while what a device plays
   is in an intro or the credits, and its back button goes 30 seconds, as far
   as forward.
-- Pley in French, Spanish, German, Polish, and Simplified and Traditional
-  Chinese, as well as English: your account's language from Settings → Language,
+- Pley in French, Spanish, German, Polish, Turkish, Simplified and
+  Traditional Chinese, Japanese and Korean, as well as English: your account's language from Settings → Language,
   else the one picked with the globe before you sign in, else your
   device's, else your server's. Every screen on iPhone, iPad, Mac and Apple
   TV is in it, and so are dates, times, counts, the names of audio and
@@ -231,6 +235,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Messages in Chinese end with "。" rather than an English full stop.
 - Coming back to Pley always brings its screens up to date.
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
@@ -247,3 +252,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Simplified Chinese calls an artist 艺人 everywhere.
 - In Simplified and Traditional Chinese, a title's Cast row is named for its
   actors, and a crew member without a named role is called 工作人员/工作人員.
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
+- On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",
+  not "晚上9:05".

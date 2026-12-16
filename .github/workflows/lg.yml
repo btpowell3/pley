@@ -184,11 +184,13 @@ jobs:
           if-no-files-found: error
 
   # ---- Release (called by release.yml) ---------------------------------------
+  # Beside the host job, from the TV build's package: Release publishes
+  # nothing until every job has passed.
 
   package:
     name: Package
     if: inputs.release
-    needs: [lg, tv]
+    needs: tv
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

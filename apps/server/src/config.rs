@@ -70,11 +70,11 @@ pub struct Cli {
     #[arg(long, env = "PLEY_JELLYFIN_BIND", global = true)]
     pub jellyfin_bind: Option<String>,
 
-    /// Path to the ffmpeg binary
+    /// Path to the ffmpeg binary (default: the one in ffmpeg/bin beside pley, else ffmpeg on PATH)
     #[arg(long, env = "PLEY_FFMPEG", global = true)]
     pub ffmpeg: Option<PathBuf>,
 
-    /// Path to the ffprobe binary
+    /// Path to the ffprobe binary (default: the one in ffmpeg/bin beside pley, else ffprobe on PATH)
     #[arg(long, env = "PLEY_FFPROBE", global = true)]
     pub ffprobe: Option<PathBuf>,
 
@@ -306,8 +306,8 @@ impl Config {
             jellyfin_extra_binds: jellyfin_binds.iter().skip(1).copied().collect(),
             jellyfin_on_web,
             file_warnings,
-            ffmpeg: cli.ffmpeg.clone().or(file.ffmpeg).unwrap_or_else(|| PathBuf::from("ffmpeg")),
-            ffprobe: cli.ffprobe.clone().or(file.ffprobe).unwrap_or_else(|| PathBuf::from("ffprobe")),
+            ffmpeg: cli.ffmpeg.clone().or(file.ffmpeg).unwrap_or_else(|| default_ffmpeg("ffmpeg")),
+            ffprobe: cli.ffprobe.clone().or(file.ffprobe).unwrap_or_else(|| default_ffmpeg("ffprobe")),
             web_dir: cli.web_dir.clone().or(file.web_dir),
             transcoder_path: cli.transcoder_path.clone().or(file.transcoder_path),
             transcoder_url: cli.transcoder_url.clone().or(file.transcoder_url).filter(|u| !u.trim().is_empty()),
@@ -711,6 +711,21 @@ fn log_file(data_dir: &Path) -> PathBuf {
     data_dir.join("logs").join("pley.log")
 }
 
+/// The FFmpeg program `name` (`ffmpeg`, `ffprobe`) pley runs when none is
+/// set: the one in `ffmpeg/bin` beside pley's own programs, where the
+/// Windows archive carries pley-ffmpeg, else the one on `PATH`.
+fn default_ffmpeg(name: &str) -> PathBuf {
+    let programs = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
+    ffmpeg_beside(programs.as_deref(), name)
+}
+
+fn ffmpeg_beside(programs: Option<&Path>, name: &str) -> PathBuf {
+    programs
+        .map(|dir| dir.join("ffmpeg").join("bin").join(format!("{name}{}", std::env::consts::EXE_SUFFIX)))
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| PathBuf::from(name))
+}
+
 fn absolutize(path: &Path) -> PathBuf {
     if path.is_absolute() {
         path.to_path_buf()
@@ -919,6 +934,20 @@ mod tests {
         assert_eq!((config.ffmpeg.as_path(), config.ffprobe.as_path()), (Path::new("ffmpeg"), Path::new("ffprobe")));
         assert_eq!(config.transcoder_max_jobs, 8);
         assert_eq!(config.transcoder_url, None);
+    }
+
+    #[test]
+    fn the_ffmpeg_beside_pley_comes_before_the_one_on_path() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(ffmpeg_beside(Some(dir.path()), "ffmpeg"), Path::new("ffmpeg"));
+        assert_eq!(ffmpeg_beside(None, "ffprobe"), Path::new("ffprobe"));
+        let bin = dir.path().join("ffmpeg").join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let ffmpeg = bin.join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX));
+        std::fs::write(&ffmpeg, b"").unwrap();
+        assert_eq!(ffmpeg_beside(Some(dir.path()), "ffmpeg"), ffmpeg);
+        // Each program on its own: a folder with ffmpeg alone leaves ffprobe to PATH.
+        assert_eq!(ffmpeg_beside(Some(dir.path()), "ffprobe"), Path::new("ffprobe"));
     }
 
     #[test]

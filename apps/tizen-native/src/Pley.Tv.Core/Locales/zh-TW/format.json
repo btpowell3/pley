@@ -62,5 +62,12 @@
     "inWeeks_other": "{{count}} 周後",
     "inMonths_other": "{{count}} 個月後",
     "inYears_other": "{{count}} 年後"
+  },
+  "clock": {
+    "am": "{{time}}",
+    "pm": "{{time}}"
+  },
+  "date": {
+    "monthNumber": "{{number}}月"
   }
 }

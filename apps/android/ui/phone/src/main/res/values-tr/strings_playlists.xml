@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlists_title">Çalma listeleri</string>
+    <string name="playlists_new">Yeni çalma listesi</string>
+    <string name="playlists_failed">Çalma listeleriniz yüklenemedi</string>
+    <string name="playlists_none_title">Henüz çalma listesi yok</string>
+    <string name="playlists_none_body">Burada bir tane oluşturun ya da bir film, dizi, albüm veya bölümde “Çalma listesine ekle”yi kullanın (bir afişe uzun basınca da çıkar).</string>
+    <string name="playlists_smart">Akıllı</string>
+    <string name="playlist_video">Video çalma listesi</string>
+    <string name="playlist_music">Müzik çalma listesi</string>
+    <string name="playlist_play">Oynat</string>
+    <string name="playlist_shuffle">Karıştır</string>
+    <string name="playlist_rename">Çalma listesini yeniden adlandır</string>
+    <string name="playlist_delete">Çalma listesini sil</string>
+    <string name="playlist_failed">Bu çalma listesi yüklenemedi</string>
+    <string name="playlist_not_found">Çalma listesi bulunamadı</string>
+    <string name="playlist_not_found_body">Silinmiş ya da başka bir profile ait.</string>
+    <string name="playlist_empty_smart">Henüz bu çalma listesinin filtresine uyan bir şey yok.</string>
+    <string name="playlist_empty_video">Bu çalma listesi boş. Bir film, dizi veya bölümde “Çalma listesine ekle”yi kullanın ya da bir afişe uzun basın.</string>
+    <string name="playlist_empty_music">Bu çalma listesi boş. Bir sanatçı veya albümde “Çalma listesine ekle”yi kullanın ya da bir kapağa uzun basın.</string>
+    <string name="playlist_play_entry">Oynat: %1$s</string>
+    <string name="playlist_move_up">Yukarı taşı</string>
+    <string name="playlist_move_down">Aşağı taşı</string>
+    <string name="playlist_remove">Çalma listesinden kaldır</string>
+    <string name="playlist_removed">“%1$s” kaldırıldı</string>
+    <string name="playlist_undo">Geri al</string>
+    <string name="playlist_deleted">Çalma listesi silindi</string>
+    <string name="playlist_delete_title">Çalma listesi silinsin mi?</string>
+    <string name="playlist_delete_body">“%1$s” silinecek. İçindekiler kütüphanelerinizde kalır.</string>
+    <string name="playlist_delete_confirm">Sil</string>
+    <string name="playlist_rename_save">Kaydet</string>
+    <string name="playlist_form_title">Ad</string>
+    <string name="playlist_form_for">Tür</string>
+    <string name="playlist_form_video">Filmler ve diziler</string>
+    <string name="playlist_form_music">Müzik</string>
+    <string name="playlist_form_create">Oluştur</string>
+    <string name="playlist_form_save">Kaydet</string>
+    <string name="playlist_smart_title">Bu filtreleri kaydet</string>
+    <string name="playlist_smart_body">%1$s. Kütüphaneyle kendiliğinden güncel kalır.</string>
+    <string name="playlist_smart_body_plain">Kütüphaneyle kendiliğinden güncel kalır.</string>
+    <string name="add_to_playlist">Çalma listesine ekle</string>
+    <string name="add_new_video">Yeni video çalma listesi</string>
+    <string name="add_new_music">Yeni müzik çalma listesi</string>
+    <string name="add_create">Oluştur</string>
+    <string name="add_none_video">Henüz video çalma listesi yok: yukarıda bir ad verin.</string>
+    <string name="add_none_music">Henüz müzik çalma listesi yok: yukarıda bir ad verin.</string>
+    <string name="add_added">Eklendi: %1$s</string>
+    <plurals name="add_added_many">
+        <item quantity="one">%1$d içerik eklendi: %2$s</item>
+        <item quantity="other">%1$d içerik eklendi: %2$s</item>
+    </plurals>
+    <string name="add_nothing">Eklenecek bir şey yok</string>
+</resources>

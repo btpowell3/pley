@@ -1,5 +1,7 @@
 package app.pley.android.common
 
+import java.util.Locale
+
 /**
  * An error whose words are already written for people: one of the app's
  * ([text], in every language), or the server's own sentence (its message,
@@ -36,8 +38,37 @@ fun errorText(error: Throwable): UiText = when (error) {
 /** Why [error] happened, as a sentence for people: "No answer in time." */
 fun errorSentence(error: Throwable): UiText = UiText.Sentence(errorText(error))
 
-/** [text] as a sentence: a capital first, a full stop last (the app's own texts come in lower case, without one). */
-fun asSentence(text: String): String {
-    val capital = text.trim().replaceFirstChar { it.uppercase() }
-    return if (capital.isEmpty() || capital.last() in ".…!?") capital else "$capital."
+/**
+ * [text] as a sentence: a capital first, a full stop last (the app's own
+ * texts come in lower case, without one). The capital is [locale]'s, the
+ * language shown: Turkish writes "i" as "İ". Words ending in Japanese or
+ * Chinese (kana, a CJK character or a full-width form) take their own full
+ * stop, "。", as the other apps' do; the server's English and Korean take ".".
+ */
+fun asSentence(text: String, locale: Locale = Locale.ROOT): String {
+    val capital = text.trim().replaceFirstChar { it.titlecase(locale) }
+    return when {
+        capital.isEmpty() || capital.last() in ".…!?。！？" -> capital
+        wideScript(capital.last()) -> "$capital。"
+        else -> "$capital."
+    }
 }
+
+/**
+ * Sentences one after another, the empty ones left out: a space between
+ * them, but none after Chinese's or Japanese's "。", "！" or "？", which those
+ * languages write with no space after them.
+ */
+fun joinSentences(vararg parts: String?): String = buildString {
+    for (part in parts) {
+        if (part.isNullOrEmpty()) continue
+        if (isNotEmpty() && last() !in "。！？") append(' ')
+        append(part)
+    }
+}
+
+/** Whether [text] holds Japanese or Chinese writing, as [wideScript] reads it. */
+fun writtenInCjk(text: String): Boolean = text.any(::wideScript)
+
+/** Whether [c] is Japanese or Chinese writing: CJK punctuation, kana, a CJK character, or a full-width form. */
+private fun wideScript(c: Char): Boolean = c in '\u3000'..'\u30ff' || c in '\u3400'..'\u9fff' || c in '\uff00'..'\uffef'

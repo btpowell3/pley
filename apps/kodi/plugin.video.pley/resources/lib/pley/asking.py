@@ -17,7 +17,7 @@ import xbmcgui
 import xbmcplugin
 
 from . import api, kodi, listing, requests, words
-from .profiles import sentence
+from .profiles import sentence, sentences
 
 # Titles a list shows at once, at least. TMDB's pages hold 20, fewer (even
 # none) where titles were left out, so more are read, up to PAGES.
@@ -403,7 +403,7 @@ class Asking:
                 seasons = [n["number"] for n in detail.get("seasons") or [] if n.get("state") == "requested"]
                 self.ask_for(detail, seasons if kind == "show" and seasons else None)
         elif main == "no_access":
-            dialog.ok(heading, sentence(T("no_access")) + " " + T("no_access_body"))
+            dialog.ok(heading, sentences(sentence(T("no_access")), T("no_access_body")))
         elif main == "used_up":
             dialog.ok(heading, "[CR]".join(requests.allowance(detail, s, T, now)))
         elif kind == "show":

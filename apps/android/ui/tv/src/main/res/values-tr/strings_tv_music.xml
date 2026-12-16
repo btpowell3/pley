@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_music_artist">Sanatçı</string>
+    <string name="tv_music_albums">Albümler</string>
+    <string name="tv_music_play">Oynat</string>
+    <string name="tv_music_pause">Duraklat</string>
+    <string name="tv_music_shuffle">Karıştır</string>
+    <string name="tv_music_shuffle_off">Karıştırmayı durdur</string>
+    <string name="tv_music_repeat">Tekrarla</string>
+    <string name="tv_music_repeat_one">Bu parçayı tekrarla</string>
+    <string name="tv_music_repeat_off">Tekrarlamayı durdur</string>
+    <string name="tv_music_now_playing">Şimdi çalıyor</string>
+    <string name="tv_music_disc">%1$d. Disk</string>
+    <string name="tv_music_no_albums">Albüm bulunamadı.</string>
+    <string name="tv_music_no_tracks">Parça bulunamadı</string>
+    <string name="tv_music_nothing_to_play">Oynatılacak bir şey yok: hiç parçası yok.</string>
+    <string name="tv_music_artist_not_found">Sanatçı bulunamadı</string>
+    <string name="tv_music_album_not_found">Albüm bulunamadı</string>
+    <string name="tv_music_not_found_body">Kaldırılmış olabilir ya da bu profil onu göremiyor.</string>
+    <string name="tv_music_artist_failed">Bu sanatçı yüklenemedi</string>
+    <string name="tv_music_album_failed">Bu albüm yüklenemedi</string>
+    <string name="tv_music_retry">Tekrar dene</string>
+    <string name="tv_music_back">Geri</string>
+    <string name="tv_music_queue">Sıradaki</string>
+    <string name="tv_music_next">Sonraki</string>
+    <string name="tv_music_previous">Önceki</string>
+    <string name="tv_music_position">Parçadaki konum</string>
+    <string name="tv_music_loading">Yükleniyor…</string>
+    <string name="tv_music_nothing_playing">Hiçbir şey çalmıyor</string>
+    <string name="tv_music_nothing_playing_body">Bir albüm veya sanatçı oynatın, burada görünür.</string>
+    <string name="tv_music_error_offline">Sunucuya ulaşılamıyor.</string>
+    <string name="tv_music_error_signed_out">Oynatmak için yeniden oturum açın.</string>
+    <string name="tv_music_error_stopped">Oynatma sunucu tarafından durduruldu.</string>
+    <string name="tv_music_error_unplayable">Bu parça oynatılamıyor.</string>
+    <plurals name="tv_music_error_unplayable_next">
+        <item quantity="one">Bu parça oynatılamıyor. Sıradaki parça %1$d saniye sonra çalacak.</item>
+        <item quantity="other">Bu parça oynatılamıyor. Sıradaki parça %1$d saniye sonra çalacak.</item>
+    </plurals>
+</resources>

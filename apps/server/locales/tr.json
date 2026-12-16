@@ -1,0 +1,60 @@
+{
+  "hubs": {
+    "continueWatching": "İzlemeye devam et",
+    "continueListening": "Dinlemeye devam et",
+    "myList": "Listem",
+    "recentlyAddedIn": "Son eklenenler: {{library}}",
+    "recentlyAdded": "Son eklenenler",
+    "recentlyAddedShows": "Son eklenen diziler",
+    "recentlyAddedAlbums": "Son eklenen albümler",
+    "recentlyAddedBooks": "Son eklenen kitaplar",
+    "recentlyReleased": "Yeni çıkanlar",
+    "topRated": "En yüksek puanlılar",
+    "topUnwatched": "İzlenmemiş en yüksek puanlılar"
+  },
+  "collections": {
+    "highlights": "Öne çıkanlar",
+    "box_sets": "Film serileri",
+    "other": "Diğer"
+  },
+  "tray": {
+    "open": "Pley’i &aç",
+    "scan": "Tüm kütüphaneleri &tara",
+    "logs": "&Günlükleri göster",
+    "autostart": "&Oturum açılınca Pley’i başlat",
+    "quit": "Pley’i &kapat",
+    "mac": {
+      "scan": "Tüm Kütüphaneleri Tara",
+      "logs": "Günlükleri Göster",
+      "autostart": "Oturum Açılınca Pley’i Başlat"
+    },
+    "status": {
+      "idle": "boşta",
+      "stopping": "kapatılıyor",
+      "streams_one": "{{count}} akış",
+      "streams_other": "{{count}} akış",
+      "transcoding": "{{streams}} ({{count}} dönüştürülüyor)",
+      "scanning": "taranıyor: {{library}}",
+      "scanningLibraries": "kütüphaneler taranıyor"
+    }
+  },
+  "requests": {
+    "addedByHand": "Elle eklendi",
+    "notAnswering": "{{service}} yanıt vermiyor",
+    "unsaved": "Pley gönderimin nasıl sonuçlandığını kaydedemedi: {{why}}",
+    "arr": {
+      "unauthorized": "{{service}} API anahtarını reddetti",
+      "unreachable": "{{service}} ile bağlantı kurulamadı: {{why}}",
+      "refused": "{{service}} reddetti: {{why}}",
+      "unexpected": "{{service}} beklenmeyen bir yanıt verdi: {{why}}",
+      "redirected": "bir yönlendirmeyle yanıt verdi: adresini, kendi ayarlarında görüldüğü gibi temel URL’siyle birlikte girin",
+      "tooLarge": "yanıtı {{size}} MB sınırını aşıyor",
+      "noMovie": "aramada film bulunamadı",
+      "noId": "yanıtında kimlik yok",
+      "noShow": "TheTVDB kimliği {{tvdb}} olan bir dizi bulamadı",
+      "noTvdbId": "TMDB bu dizi için Sonarr’ın gerektirdiği TheTVDB kimliğini bilmiyor: diziyi Sonarr’a elle ekleyin",
+      "qualityProfile": "Ayarlar → İstekler bölümünden {{service}} için kalite profilini seçin",
+      "rootFolder": "Ayarlar → İstekler bölümünden {{service}} için kök klasörü seçin"
+    }
+  }
+}

@@ -7,7 +7,7 @@ time, and a Quick Sync device knows the D3D11 or VAAPI device it was
 made from: Quick Sync's frames then reach the OpenCL device made from
 that same device.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -16,7 +16,7 @@ it changes.
 diff --git a/libavutil/hwcontext.c b/libavutil/hwcontext.c
 --- a/libavutil/hwcontext.c
 +++ b/libavutil/hwcontext.c
-@@ -92,21 +92,6 @@ static const char *const hw_type_names[]
+@@ -93,21 +93,6 @@ static const char *const hw_type_names[] = {
      [AV_HWDEVICE_TYPE_OHCODEC] = "ohcodec",
  };
  
@@ -38,7 +38,7 @@ diff --git a/libavutil/hwcontext.c b/libavutil/hwcontext.c
  enum AVHWDeviceType av_hwdevice_find_type_by_name(const char *name)
  {
      int type;
-@@ -158,6 +143,7 @@ static void hwdevice_ctx_free(void *opaq
+@@ -159,6 +144,7 @@ static void hwdevice_ctx_free(void *opaque, uint8_t *data)
  {
      FFHWDeviceContext *ctxi = (FFHWDeviceContext*)data;
      AVHWDeviceContext *ctx  = &ctxi->p;
@@ -46,7 +46,7 @@ diff --git a/libavutil/hwcontext.c b/libavutil/hwcontext.c
  
      /* uninit might still want access the hw context and the user
       * free() callback might destroy it, so uninit has to be called first */
-@@ -168,6 +154,8 @@ static void hwdevice_ctx_free(void *opaq
+@@ -169,6 +155,8 @@ static void hwdevice_ctx_free(void *opaque, uint8_t *data)
          ctx->free(ctx);
  
      av_buffer_unref(&ctxi->source_device);
@@ -55,7 +55,7 @@ diff --git a/libavutil/hwcontext.c b/libavutil/hwcontext.c
  
      av_freep(&ctx->hwctx);
      av_freep(&ctx);
-@@ -648,6 +636,28 @@ fail:
+@@ -706,6 +694,28 @@ fail:
      return ret;
  }
  
@@ -84,7 +84,7 @@ diff --git a/libavutil/hwcontext.c b/libavutil/hwcontext.c
  int av_hwdevice_ctx_create_derived_opts(AVBufferRef **dst_ref_ptr,
                                          enum AVHWDeviceType type,
                                          AVBufferRef *src_ref,
-@@ -671,6 +681,16 @@ int av_hwdevice_ctx_create_derived_opts(
+@@ -729,6 +739,16 @@ int av_hwdevice_ctx_create_derived_opts(AVBufferRef **dst_ref_ptr,
          tmp_ref = tmp_ctx->source_device;
      }
  
@@ -101,7 +101,7 @@ diff --git a/libavutil/hwcontext.c b/libavutil/hwcontext.c
      dst_ref = av_hwdevice_ctx_alloc(type);
      if (!dst_ref) {
          ret = AVERROR(ENOMEM);
-@@ -691,6 +711,11 @@ int av_hwdevice_ctx_create_derived_opts(
+@@ -749,6 +769,11 @@ int av_hwdevice_ctx_create_derived_opts(AVBufferRef **dst_ref_ptr,
                      ret = AVERROR(ENOMEM);
                      goto fail;
                  }
@@ -127,7 +127,7 @@ diff --git a/libavutil/hwcontext.h b/libavutil/hwcontext.h
 diff --git a/libavutil/hwcontext_internal.h b/libavutil/hwcontext_internal.h
 --- a/libavutil/hwcontext_internal.h
 +++ b/libavutil/hwcontext_internal.h
-@@ -166,4 +166,25 @@ extern const HWContextType ff_hwcontext_
+@@ -183,4 +183,25 @@ extern const HWContextType ff_hwcontext_type_vulkan;
  extern const HWContextType ff_hwcontext_type_amf;
  extern const HWContextType ff_hwcontext_type_oh;
  
@@ -156,7 +156,7 @@ diff --git a/libavutil/hwcontext_internal.h b/libavutil/hwcontext_internal.h
 diff --git a/libavutil/hwcontext_qsv.c b/libavutil/hwcontext_qsv.c
 --- a/libavutil/hwcontext_qsv.c
 +++ b/libavutil/hwcontext_qsv.c
-@@ -379,7 +379,7 @@ static void qsv_frames_uninit(AVHWFrames
+@@ -379,7 +379,7 @@ static void qsv_frames_uninit(AVHWFramesContext *ctx)
      av_buffer_unref(&s->child_frames_ref);
  }
  
@@ -165,7 +165,7 @@ diff --git a/libavutil/hwcontext_qsv.c b/libavutil/hwcontext_qsv.c
  {
  }
  
-@@ -417,7 +417,7 @@ static AVBufferRef *qsv_fixed_pool_alloc
+@@ -417,7 +417,7 @@ static AVBufferRef *qsv_fixed_pool_alloc(void *opaque, size_t size)
      if (s->nb_surfaces_used < hwctx->nb_surfaces) {
          s->nb_surfaces_used++;
          return av_buffer_create((uint8_t*)(s->surfaces_internal + s->nb_surfaces_used - 1),
@@ -174,7 +174,7 @@ diff --git a/libavutil/hwcontext_qsv.c b/libavutil/hwcontext_qsv.c
      }
  
      return NULL;
-@@ -2617,8 +2617,17 @@ static int qsv_device_create(AVHWDeviceC
+@@ -2614,8 +2614,17 @@ static int qsv_device_create(AVHWDeviceContext *ctx, const char *device,
      child_device = (AVHWDeviceContext*)priv->child_device_ctx->data;
  
      impl = choose_implementation(device, child_device_type);

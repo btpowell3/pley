@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="music_count_albums">
+        <item quantity="other">アルバム%1$,d枚</item>
+    </plurals>
+    <plurals name="music_count_tracks">
+        <item quantity="other">%1$,d曲</item>
+    </plurals>
+</resources>

@@ -418,7 +418,7 @@ sealed class HomeScreen : ShellPage
         {
             // Why it is there, 12 dp above the title's first line (one line or two).
             var lines = Math.Min(Ui.Dp(TitleBox), title.GetHeightForWidth(Ui.Dp(TextColumn)));
-            var why = Text.Label(label.ToUpperInvariant(), PleyType.Label, new Color(PleyColors.Fg.R, PleyColors.Fg.G, PleyColors.Fg.B, 0.85f), width: TextColumn);
+            var why = Text.Label(Strings.Capitals(label), PleyType.Label, new Color(PleyColors.Fg.R, PleyColors.Fg.G, PleyColors.Fg.B, 0.85f), width: TextColumn);
             why.PositionY = Ui.Dp(TitleBox - 12 - PleyType.Label.Line) - lines;
             text.Add(why);
         }

@@ -82,12 +82,13 @@ jobs:
       - run: bun scripts/check-nuget-licenses.mjs
 
   # ---- Release (called by release.yml) ---------------------------------------
+  # Built beside the checks above: Release publishes nothing until every job
+  # has passed.
 
   # pley-samsung-native-<version>.tpk, with Tizen's default certificate.
   package:
     name: Package
     if: inputs.release
-    needs: samsung-native
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -119,6 +119,78 @@
       "server": "de",
       "device": ["it-IT"],
       "out": "de"
+    },
+    {
+      "account": null,
+      "server": "en",
+      "device": ["tr-TR"],
+      "out": "tr"
+    },
+    {
+      "account": null,
+      "server": "fr",
+      "device": ["it-IT", "TR_tr", "es-ES"],
+      "out": "tr"
+    },
+    {
+      "account": "tr",
+      "server": "de",
+      "device": ["en-US"],
+      "out": "tr"
+    },
+    {
+      "account": null,
+      "server": "tr",
+      "device": ["it-IT"],
+      "out": "tr"
+    },
+    {
+      "account": null,
+      "server": "en",
+      "device": ["ja-JP"],
+      "out": "ja"
+    },
+    {
+      "account": null,
+      "server": "fr",
+      "device": ["it-IT", "JA_jp", "es-ES"],
+      "out": "ja"
+    },
+    {
+      "account": "ja",
+      "server": "de",
+      "device": ["en-US"],
+      "out": "ja"
+    },
+    {
+      "account": null,
+      "server": "ja",
+      "device": ["it-IT"],
+      "out": "ja"
+    },
+    {
+      "account": null,
+      "server": "en",
+      "device": ["ko-KR"],
+      "out": "ko"
+    },
+    {
+      "account": null,
+      "server": "fr",
+      "device": ["it-IT", "KO_kr", "es-ES"],
+      "out": "ko"
+    },
+    {
+      "account": "ko",
+      "server": "de",
+      "device": ["en-US"],
+      "out": "ko"
+    },
+    {
+      "account": null,
+      "server": "ko",
+      "device": ["it-IT"],
+      "out": "ko"
     }
   ],
   "pickLanguageWithChoice": [
@@ -205,6 +277,48 @@
       "server": "en",
       "device": ["fr-FR"],
       "out": "de"
+    },
+    {
+      "account": null,
+      "choice": "tr",
+      "server": "fr",
+      "device": ["en-US"],
+      "out": "tr"
+    },
+    {
+      "account": "tr-TR",
+      "choice": "de",
+      "server": "en",
+      "device": ["fr-FR"],
+      "out": "tr"
+    },
+    {
+      "account": null,
+      "choice": "ja",
+      "server": "fr",
+      "device": ["en-US"],
+      "out": "ja"
+    },
+    {
+      "account": "ja-JP",
+      "choice": "de",
+      "server": "en",
+      "device": ["fr-FR"],
+      "out": "ja"
+    },
+    {
+      "account": null,
+      "choice": "ko",
+      "server": "fr",
+      "device": ["en-US"],
+      "out": "ko"
+    },
+    {
+      "account": "ko-KR",
+      "choice": "de",
+      "server": "en",
+      "device": ["fr-FR"],
+      "out": "ko"
     }
   ],
   "keepsLanguage": [

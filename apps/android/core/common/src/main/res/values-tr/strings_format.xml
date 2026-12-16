@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_seconds">%1$d sn</string>
+    <string name="format_minutes">%1$d dk</string>
+    <string name="format_hours">%1$d sa</string>
+    <string name="format_hours_minutes">%1$d sa %2$d dk</string>
+    <string name="format_days_hours">%1$d g %2$d sa</string>
+    <string name="format_runtime_minutes">%1$d dk</string>
+    <string name="format_left">%1$s kaldı</string>
+    <plurals name="format_spoken_seconds">
+        <item quantity="one">%1$d saniye</item>
+        <item quantity="other">%1$d saniye</item>
+    </plurals>
+    <plurals name="format_spoken_minutes">
+        <item quantity="one">%1$d dakika</item>
+        <item quantity="other">%1$d dakika</item>
+    </plurals>
+    <plurals name="format_spoken_hours">
+        <item quantity="one">%1$d saat</item>
+        <item quantity="other">%1$d saat</item>
+    </plurals>
+    <string name="format_spoken_hours_minutes">%1$s %2$s</string>
+    <string name="format_spoken_left">%1$s kaldı</string>
+    <string name="format_never">hiçbir zaman</string>
+    <string name="format_now">şimdi</string>
+    <string name="format_this_minute">bu dakika</string>
+    <string name="format_this_hour">bu saat</string>
+    <string name="format_today">bugün</string>
+    <string name="format_this_week">bu hafta</string>
+    <string name="format_this_month">bu ay</string>
+    <string name="format_this_year">bu yıl</string>
+    <string name="format_yesterday">dün</string>
+    <string name="format_last_week">geçen hafta</string>
+    <string name="format_last_month">geçen ay</string>
+    <string name="format_last_year">geçen yıl</string>
+    <string name="format_tomorrow">yarın</string>
+    <string name="format_next_week">gelecek hafta</string>
+    <string name="format_next_month">gelecek ay</string>
+    <string name="format_next_year">gelecek yıl</string>
+    <plurals name="format_seconds_ago">
+        <item quantity="one">%1$d saniye önce</item>
+        <item quantity="other">%1$d saniye önce</item>
+    </plurals>
+    <plurals name="format_minutes_ago">
+        <item quantity="one">%1$d dakika önce</item>
+        <item quantity="other">%1$d dakika önce</item>
+    </plurals>
+    <plurals name="format_hours_ago">
+        <item quantity="one">%1$d saat önce</item>
+        <item quantity="other">%1$d saat önce</item>
+    </plurals>
+    <plurals name="format_days_ago">
+        <item quantity="one">%1$d gün önce</item>
+        <item quantity="other">%1$d gün önce</item>
+    </plurals>
+    <plurals name="format_weeks_ago">
+        <item quantity="one">%1$d hafta önce</item>
+        <item quantity="other">%1$d hafta önce</item>
+    </plurals>
+    <plurals name="format_months_ago">
+        <item quantity="one">%1$d ay önce</item>
+        <item quantity="other">%1$d ay önce</item>
+    </plurals>
+    <plurals name="format_years_ago">
+        <item quantity="one">%1$d yıl önce</item>
+        <item quantity="other">%1$d yıl önce</item>
+    </plurals>
+    <plurals name="format_in_seconds">
+        <item quantity="one">%1$d saniye sonra</item>
+        <item quantity="other">%1$d saniye sonra</item>
+    </plurals>
+    <plurals name="format_in_minutes">
+        <item quantity="one">%1$d dakika sonra</item>
+        <item quantity="other">%1$d dakika sonra</item>
+    </plurals>
+    <plurals name="format_in_hours">
+        <item quantity="one">%1$d saat sonra</item>
+        <item quantity="other">%1$d saat sonra</item>
+    </plurals>
+    <plurals name="format_in_days">
+        <item quantity="one">%1$d gün sonra</item>
+        <item quantity="other">%1$d gün sonra</item>
+    </plurals>
+    <plurals name="format_in_weeks">
+        <item quantity="one">%1$d hafta sonra</item>
+        <item quantity="other">%1$d hafta sonra</item>
+    </plurals>
+    <plurals name="format_in_months">
+        <item quantity="one">%1$d ay sonra</item>
+        <item quantity="other">%1$d ay sonra</item>
+    </plurals>
+    <plurals name="format_in_years">
+        <item quantity="one">%1$d yıl sonra</item>
+        <item quantity="other">%1$d yıl sonra</item>
+    </plurals>
+    <string name="format_season_episode">S%1$d · B%2$d</string>
+    <string name="format_season_short">S%1$d</string>
+    <string name="format_episode_short">B%1$d</string>
+    <string name="format_season">%1$d. Sezon</string>
+    <string name="format_episode">%1$d. Bölüm</string>
+    <string name="format_season_unnumbered">Sezon</string>
+    <string name="format_specials">Özel bölümler</string>
+    <plurals name="format_seasons">
+        <item quantity="one">%1$s sezon</item>
+        <item quantity="other">%1$s sezon</item>
+    </plurals>
+    <plurals name="format_episodes">
+        <item quantity="one">%1$s bölüm</item>
+        <item quantity="other">%1$s bölüm</item>
+    </plurals>
+    <plurals name="format_albums">
+        <item quantity="one">%1$s albüm</item>
+        <item quantity="other">%1$s albüm</item>
+    </plurals>
+    <string name="format_watched">izlendi</string>
+    <plurals name="format_unwatched">
+        <item quantity="one">%1$d izlenmemiş</item>
+        <item quantity="other">%1$d izlenmemiş</item>
+    </plurals>
+    <string name="format_finished">dinlendi</string>
+    <string name="format_unknown">Bilinmiyor</string>
+    <string name="format_stereo">Stereo</string>
+    <string name="format_channels">%1$d kanal</string>
+    <string name="format_forced">Zorunlu</string>
+    <string name="format_external">Harici</string>
+    <string name="format_bit_depth">%1$d bit</string>
+    <string name="format_bitrate_unknown">Bit hızı bilinmiyor</string>
+    <string name="format_version">Sürüm %1$d</string>
+    <string name="format_any_hdr">Herhangi bir HDR</string>
+    <string name="format_bytes">%1$s B</string>
+    <string name="format_kilobytes">%1$s KB</string>
+    <string name="format_megabytes">%1$s MB</string>
+    <string name="format_gigabytes">%1$s GB</string>
+    <string name="format_terabytes">%1$s TB</string>
+    <string name="format_megabits">%1$s Mbps</string>
+    <string name="format_kilobits">%1$s kbps</string>
+    <string name="format_video_transcode">Video dönüştürme</string>
+    <string name="format_video">Video</string>
+    <string name="format_copied">%1$s (kopya)</string>
+    <string name="format_decoded">%1$s kod çözme</string>
+    <string name="format_burn_in">görüntüye işlenmiş altyazı</string>
+    <string name="format_level">Seviye %1$s</string>
+    <string name="format_frame_rate">%1$s fps</string>
+    <string name="format_dv_profile">Profil %1$s</string>
+    <string name="format_dv_base_layer">%1$s uyumlu temel katman</string>
+    <string name="format_dv_no_base_layer">uyumlu temel katman yok</string>
+    <string name="format_dv_full_layer">tam iyileştirme katmanı</string>
+    <string name="format_dv_minimal_layer">minimal iyileştirme katmanı</string>
+    <string name="format_language_und">Bilinmiyor</string>
+    <string name="format_language_mul">Çok dilli</string>
+    <string name="format_language_zxx">Dil içeriği yok</string>
+    <string name="format_language_qaa">Orijinal</string>
+    <string name="format_language_cmn">Mandarin Çincesi</string>
+</resources>

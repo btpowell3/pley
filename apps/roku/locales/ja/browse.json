@@ -1,0 +1,211 @@
+{
+  "menu": {
+    "search": "検索",
+    "home": "ホーム",
+    "discover": "見つける",
+    "liveTv": "ライブTV",
+    "playlists": "プレイリスト",
+    "collections": "コレクション",
+    "nowPlaying": "再生中",
+    "settings": "設定"
+  },
+  "home": {
+    "fromStart": "最初から再生",
+    "info": "詳細",
+    "noLibraries": "まだライブラリがありません",
+    "noLibrariesHint": "サーバーの所有者にライブラリの追加を依頼してください。",
+    "scanning": "ライブラリをスキャンしています…",
+    "scanningHint": "新しい作品は見つかりしだいここに表示されます。",
+    "empty": "まだ何もありません",
+    "emptyHint": "ライブラリが空です。ライブラリのフォルダーにメディアを追加して、スキャンしてください。"
+  },
+  "counts": {
+    "seasons_other": "{{count, number}}シーズン",
+    "episodes_other": "{{count, number}}話",
+    "albums_other": "{{count, number}}枚のアルバム",
+    "collections_other": "{{count, number}}件のコレクション",
+    "plays_other": "{{count, number}}回再生"
+  },
+  "title": {
+    "watched": "視聴済み",
+    "bitrateUnknown": "ビットレート不明",
+    "specials": "特別編",
+    "season": "シーズン{{number}}",
+    "playEpisode": "{{episode}}を再生",
+    "resumeEpisode": "{{episode}}を続きから再生",
+    "playFromStart": "最初から再生",
+    "episodes": "エピソード",
+    "cantPlayKind": "Pley for Rokuはこの種類の作品にまだ対応していません。",
+    "noFile": "この作品には再生できるファイルがありません。",
+    "markWatched": "視聴済みにする",
+    "markUnwatched": "未視聴にする",
+    "tracks": "音声と字幕",
+    "addToMyList": "マイリストに追加",
+    "removeFromMyList": "マイリストから削除",
+    "trailer": "予告編",
+    "more": "その他…",
+    "rate": "評価する",
+    "yourRating": "あなたの評価：{{stars}}",
+    "noRating": "評価なし",
+    "stars_other": "星{{count}}",
+    "goToShow": "番組へ移動",
+    "goToSeason": "シーズンへ移動",
+    "mediaInfo": "メディア情報",
+    "details": "詳細",
+    "addToPlaylist": "プレイリストに追加",
+    "directedBy": "監督：{{names}}",
+    "createdBy": "制作：{{names}}",
+    "starring": "出演：{{names}}"
+  },
+  "about": {
+    "createdBy": "制作：{{names}}",
+    "directors_other": "監督：{{names}}",
+    "writers_other": "脚本：{{names}}",
+    "andMore_other": "{{names}}他{{count}}人",
+    "originalTitle": "原題：{{title}}",
+    "released": "公開日：{{date}}",
+    "network": "放送局：{{name}}",
+    "studio": "スタジオ：{{name}}",
+    "plays": "再生回数：{{n, number}}"
+  },
+  "subtitles": {
+    "forced": "強制",
+    "unknown": "不明",
+    "namedForced": "{{name}}（強制）"
+  },
+  "library": {
+    "tabs": {
+      "recommended": "おすすめ",
+      "library": "ライブラリ",
+      "collections": "コレクション"
+    },
+    "sorts": {
+      "title": "タイトル",
+      "year": "年",
+      "added": "追加日",
+      "rating": "評価",
+      "userRating": "あなたの評価",
+      "release": "公開日",
+      "duration": "長さ",
+      "lastPlayed": "最終再生日",
+      "bitrate": "ビットレート"
+    },
+    "sortBy": "並べ替え",
+    "filter": "フィルター",
+    "show": "表示",
+    "genre": "ジャンル",
+    "year": "年",
+    "resolution": "解像度",
+    "dynamicRange": "ダイナミックレンジ",
+    "allTitles": "すべての作品",
+    "unwatched": "未視聴",
+    "watched": "視聴済み",
+    "allGenres": "すべて",
+    "allYears": "すべて",
+    "allResolutions": "すべての解像度",
+    "allDynamicRanges": "すべてのダイナミックレンジ",
+    "rows": {
+      "anyGenre": "すべて",
+      "anyYear": "すべて",
+      "anyResolution": "すべての解像度",
+      "anyDynamicRange": "すべてのダイナミックレンジ",
+      "clear": "フィルターをクリア",
+      "saveAs": "名前を付けて保存…"
+    },
+    "smartFilter": {
+      "genre": "ジャンル：{{value}}",
+      "year": "{{value}}年",
+      "sort": {
+        "titleSort": {
+          "asc": "タイトル順",
+          "desc": "タイトル順（逆順）"
+        },
+        "year": {
+          "asc": "古い順",
+          "desc": "新しい順"
+        },
+        "originallyAvailableAt": {
+          "asc": "公開日の古い順",
+          "desc": "公開日の新しい順"
+        },
+        "addedAt": {
+          "asc": "追加日の古い順",
+          "desc": "最近追加した順"
+        },
+        "rating": {
+          "asc": "評価の低い順",
+          "desc": "評価の高い順"
+        },
+        "userRating": {
+          "asc": "自分の評価の低い順",
+          "desc": "自分の評価の高い順"
+        },
+        "lastViewedAt": {
+          "asc": "最後に再生した日の古い順",
+          "desc": "最近再生した順"
+        },
+        "duration": {
+          "asc": "短い順",
+          "desc": "長い順"
+        },
+        "mediaBitrate": {
+          "asc": "ビットレートの低い順",
+          "desc": "ビットレートの高い順"
+        }
+      }
+    },
+    "saveFilters": "このフィルターを保存",
+    "saveFiltersHint": "{{filters}}。ライブラリに合わせて自動で更新されます。",
+    "noRecommendations": "ここにはまだおすすめがありません。",
+    "noCollections": "このライブラリにはコレクションがありません。",
+    "empty": "このライブラリは空です。",
+    "noMatches": "この条件に一致する作品はありません。"
+  },
+  "search": {
+    "placeholder": "入力してライブラリを検索します。",
+    "recent": "最近の検索",
+    "clear": "クリア",
+    "groups": {
+      "movie": "映画",
+      "show": "テレビ番組",
+      "season": "シーズン",
+      "episode": "エピソード",
+      "artist": "アーティスト",
+      "album": "アルバム",
+      "track": "トラック",
+      "channel": "ライブTV",
+      "person": "人物"
+    },
+    "noneInLibraries": "ライブラリに一致するものはありません。",
+    "noResults": "「{{query}}」の結果は見つかりませんでした。",
+    "resultsFor": "「{{query}}」の検索結果"
+  },
+  "playlists": {
+    "new": "新しいプレイリスト",
+    "none": "プレイリストはまだありません。「新しいプレイリスト」か、作品でオプションボタンを押して「プレイリストに追加」で作成できます。",
+    "whatFor": "何のプレイリストですか？",
+    "moviesTv": "映画とテレビ番組",
+    "music": "音楽",
+    "nameHint": "名前を付けたら、作品でオプションボタンを押して「プレイリストに追加」で追加できます。",
+    "create": "作成",
+    "notMade": "プレイリストを作成できませんでした"
+  },
+  "history": {
+    "title": "視聴履歴",
+    "empty": "履歴はまだありません。最後まで見た映画やエピソード、聴いた曲がここに表示されます。",
+    "remove": "履歴から削除"
+  },
+  "sortLibraries": {
+    "title": "ライブラリを並べ替え",
+    "serverOrder": "サーバーの並び順を使う",
+    "moving": "{{name}}（移動中）",
+    "movingHint": "上下で移動、OKでここに置く、戻るで元に戻します。",
+    "hint": "移動するライブラリを選んでください。並び順はすべてのデバイスに適用されます。",
+    "needsNewer": "ライブラリを並べ替えるには、サーバーのPleyを新しくする必要があります。"
+  },
+  "collections": {
+    "none": "コレクションはまだありません。",
+    "category": "カテゴリー",
+    "allCategories": "すべてのカテゴリー"
+  }
+}

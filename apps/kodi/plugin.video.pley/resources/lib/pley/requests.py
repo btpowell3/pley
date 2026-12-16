@@ -9,7 +9,7 @@ from __future__ import annotations
 import urllib.parse
 
 from . import api, kodi, words
-from .profiles import sentence
+from .profiles import sentence, sentences
 
 # The summary as the service last read it (news.py), for the plugin: JSON,
 # {"enabled": false} on a server that takes no requests.
@@ -233,9 +233,9 @@ def declined_line(detail: dict, text, now: float) -> str:
     follower's)."""
     declined = detail.get("declined") or {}
     reason = (declined.get("reason") or "").strip()
-    line = text("declined_because") % reason if reason else text("declined") + "."
+    line = text("declined_because") % reason if reason else sentence(text("declined"))
     if declined.get("again_at"):
-        line += " " + text("ask_again") % words.relative(declined["again_at"], now)
+        line = sentences(line, text("ask_again") % words.relative(declined["again_at"], now))
     return line
 
 
@@ -525,7 +525,7 @@ def problem(error: api.ApiError, text, manage: bool = False, s=None, kind=None, 
 def problem_text(found: tuple) -> str:
     """problem()'s title and body as one notice."""
     title, body = found[0], found[1]
-    return sentence(title) + " " + body if body else title
+    return sentences(sentence(title), body) if body else title
 
 
 # ----------------------------------------------------------------- notices

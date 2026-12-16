@@ -1,0 +1,58 @@
+{
+  "rail": {
+    "search": "検索",
+    "home": "ホーム",
+    "discover": "見つける",
+    "liveTv": "ライブTV",
+    "libraries": "ライブラリ",
+    "playlists": "プレイリスト",
+    "collections": "コレクション",
+    "nowPlaying": "再生中",
+    "storage": "USBドライブ",
+    "settings": "設定",
+    "profiles": "プロフィール",
+    "switchProfile": "プロフィールを切り替え"
+  },
+  "exit": {
+    "title": "Pleyを終了しますか？",
+    "exit": "終了"
+  },
+  "offline": "Pleyはオフラインです",
+  "cast": {
+    "playingFrom": "{{device}}から再生中",
+    "playingFromAnother": "別のデバイスから再生中",
+    "nothingToPlay": "再生するものがありません",
+    "switchFailed": "リモコン側のプロフィールに切り替えられませんでした"
+  },
+  "placeholder": {
+    "notBuilt": "このページはまだできていません。",
+    "goBack": "戻る"
+  },
+  "errors": {
+    "noServer": "使用中のサーバーがありません"
+  },
+  "pages": {
+    "pin": "PINを入力",
+    "library": "ライブラリ {{id}}",
+    "collection": "コレクション {{id}}",
+    "mergedCollection": "コレクション {{ids}}",
+    "playlist": "プレイリスト {{id}}",
+    "addToPlaylist": "「{{title}}」をプレイリストに追加",
+    "newPlaylist": "新しいプレイリスト",
+    "item": "作品 {{id}}",
+    "itemActions": "作品 {{id}}の操作",
+    "person": "人物 {{id}}",
+    "artist": "アーティスト {{id}}",
+    "album": "アルバム {{id}}",
+    "discoverList": "見つける：{{list}}",
+    "discoverSearch": "TMDBで：{{query}}",
+    "title": "TMDBの{{kind}} {{id}}",
+    "requests": "リクエスト",
+    "channel": "チャンネル{{id}}",
+    "player": "作品 {{id}}を再生中",
+    "settingsSection": "設定：{{section}}",
+    "history": "視聴履歴",
+    "diagnostics": "診断",
+    "licences": "オープンソースライセンス"
+  }
+}

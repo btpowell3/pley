@@ -357,7 +357,7 @@ function reqAskProblem(answer as object, allowance as object, kind as string, no
         return answer.message
     end if
     problem = reqProblem(answer, false)
-    if problem <> invalid then return problem.title + "."
+    if problem <> invalid then return i18nEndSentence(problem.title)
     return answer.message
 end function
 
@@ -577,7 +577,7 @@ function reqProblemTile(answer as object, manage as boolean, failed as string) a
     problem = reqProblem(answer, manage)
     if problem = invalid then return reqNoticeTile(failed, "retry")
     if problem.retry then return reqNoticeTile(t("requests.tiles.problemRetry", { problem: problem.title }), "retry")
-    return reqNoticeTile(problem.title + ".", "note")
+    return reqNoticeTile(i18nEndSentence(problem.title), "note")
 end function
 
 ' Whether a grid of TMDB's titles (a list's or a search's See all) asks
@@ -992,7 +992,7 @@ function reqTitlePage(detail as object, summary as object, server as string, now
     note = ""
     if summary.signInAgain = "requests"
         again = reqSignInAgain()
-        note = again.title + "."
+        note = i18nEndSentence(again.title)
         buttons.Push(t("requests.buttons.signIn"))
         actions.Push("signIn")
     else if status = "restricted"

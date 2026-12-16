@@ -1,0 +1,202 @@
+{
+  "controls": {
+    "pause": "Duraklat",
+    "mute": "Sesi kapat",
+    "unmute": "Sesi aç",
+    "volume": "Ses düzeyi",
+    "seek": "Sarma",
+    "seekValue": "{{time}} / {{duration}}"
+  },
+  "video": {
+    "nextEpisode": "Sonraki bölüm",
+    "fullscreen": "Tam ekran",
+    "exitFullscreen": "Tam ekrandan çık",
+    "fullscreenShortcut": "Tam ekran (f)",
+    "speed": "Hız: {{speed}}",
+    "subtitlesShown": "Altyazı: {{track}}",
+    "subtitlesOff": "Altyazı kapalı",
+    "subtitlesAdded": "Altyazı eklendi: {{track}}",
+    "subtitlesDeleted": "Altyazı silindi",
+    "subtitlesNotDeleted": "Bu altyazı silinemedi. {{error}}",
+    "subtitlesNotLoaded": "Bu altyazı yüklenemedi.",
+    "lastInQueue": "Bu sonuncusu",
+    "lastEpisode": "Bu son bölüm",
+    "qualityLowered": "Kalite düşürüldü: {{quality}}",
+    "remotePlaying": "Oynatılıyor",
+    "remotePaused": "Duraklatıldı",
+    "jumpedTo": "Atlanan konum: {{time}}",
+    "skippedAhead": "+{{seconds}} sn",
+    "skippedBack": "−{{seconds}} sn",
+    "audioShown": "Ses: {{track}}",
+    "qualityShown": "Kalite: {{quality}}",
+    "lowered": {
+      "network": "Bağlantınız için düşürüldü",
+      "device": "Bu cihaz için düşürüldü"
+    },
+    "originalNotSmooth": "Orijinal dosya bu tarayıcıda akıcı oynatılamadı.",
+    "originalFailed": "Bu tarayıcı orijinal dosyayı oynatamadı.",
+    "stoppedElsewhere": "Oynatma başka bir cihazdan durduruldu",
+    "stoppedByAdmin": "Oynatma sunucunun yöneticisi tarafından durduruldu",
+    "unreachable": "Sunucunuza ulaşılamıyor",
+    "reachHint": "Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.",
+    "errorTitle": "Oynatma hatası",
+    "errors": {
+      "failed": "Oynatma başarısız oldu ({{details}}).",
+      "cantPlay": "Bu video tarayıcınızda oynatılamıyor.",
+      "sameSpot": "Bu video bu tarayıcıda oynatılamıyor: her seferinde aynı noktada duruyor.",
+      "stalled": "Oynatma durdu ve yeniden başlatılamadı."
+    }
+  },
+  "page": {
+    "goBack": "Geri dön",
+    "cantPlay": "Bu öğe oynatılamıyor",
+    "nothingToPlay": "Oynatılacak bir şey yok",
+    "noFiles": "Bu öğenin medya dosyası yok."
+  },
+  "quality": {
+    "original": "Orijinal",
+    "automatic": "Otomatik"
+  },
+  "speed": {
+    "normal": "Normal"
+  },
+  "skip": {
+    "intro": "Girişi atla",
+    "credits": "Jeneriği atla"
+  },
+  "upNext": {
+    "title": "Sıradaki",
+    "episode": "Sıradaki · {{episode}}",
+    "playNow": "Şimdi oynat",
+    "cancel": "Otomatik oynatmayı iptal et"
+  },
+  "chapters": {
+    "title": "Bölümler",
+    "numbered": "Bölüm {{number}}"
+  },
+  "details": {
+    "method": {
+      "direct": "Doğrudan oynatma",
+      "remux": "Doğrudan akış",
+      "transcode": "Dönüştürme"
+    },
+    "audioTranscoding": "Ses dönüştürme",
+    "pipeline": {
+      "gpu": "GPU",
+      "hybrid": "GPU ve CPU",
+      "cpu": "CPU",
+      "copy": "kopya"
+    },
+    "toneMapped": "SDR (ton eşleme: {{method}})",
+    "video": "Görüntü",
+    "audio": "Ses",
+    "bitrate": "Bit hızı",
+    "encoder": "Kodlayıcı",
+    "shownAs": "Gösterim",
+    "subtitles": "Altyazılar",
+    "burnedIn": "Görüntüye işlenmiş",
+    "speed": "Hız",
+    "realTime": "Gerçek zamanın {{speed}}× hızı",
+    "ready": "{{seconds}} sn hazır"
+  },
+  "settings": {
+    "label": "Oynatma ayarları",
+    "panel": {
+      "quality": "Kalite",
+      "audio": "Ses",
+      "subtitles": "Altyazılar",
+      "find": "Altyazı bul",
+      "upload": "Altyazı dosyası ekle",
+      "style": "Stil",
+      "speed": "Hız",
+      "details": "Oynatma ayrıntıları"
+    },
+    "defaultAudio": "Varsayılan",
+    "subtitlesOff": "Kapalı",
+    "automaticNow": "Şu an {{quality}}",
+    "automaticHint": "Koşullara göre kendini ayarlar",
+    "fileTooBig": "Altyazı dosyaları en fazla 2 MB olabilir.",
+    "added": "Eklendi",
+    "deleteTrack": "Sil: {{track}}",
+    "deleteForEveryone": "Herkes için silinsin mi?",
+    "keep": "Sakla",
+    "deleteSubtitles": "Bu altyazıyı sil",
+    "searchNotSetUp": "Altyazı arama ayarlanmamış",
+    "findSubtitles": "Altyazı bul…",
+    "addSubtitleFile": "Altyazı dosyası ekle…",
+    "timing": "Zamanlama",
+    "earlier": "Altyazıları daha erken göster",
+    "later": "Altyazıları daha geç göster",
+    "offset": "{{value}} sn",
+    "style": {
+      "size": "Boyut",
+      "background": "Arka plan",
+      "font": "Yazı tipi",
+      "position": "Konum",
+      "brightness": "Parlaklık",
+      "sample": "Altyazılar böyle görünecek."
+    },
+    "sizes": {
+      "small": "Küçük",
+      "normal": "Normal",
+      "large": "Büyük",
+      "huge": "Çok büyük"
+    },
+    "backgrounds": {
+      "none": "Yok",
+      "box": "Koyu kutu"
+    },
+    "fonts": {
+      "sans": "Varsayılan",
+      "serif": "Serifli",
+      "mono": "Eş aralıklı",
+      "casual": "Gündelik"
+    },
+    "positions": {
+      "bottom": "Altta",
+      "raised": "Biraz yukarıda",
+      "higher": "Daha yukarıda",
+      "highest": "En yukarıda"
+    }
+  },
+  "find": {
+    "notSetUp": "Bu sunucuda altyazı arama ayarlanmamış.",
+    "searchNeedsUpdate": "Bu sunucu altyazı arayamıyor: güncellenmesi gerekiyor.",
+    "setUp": "Ayarlar → Sunucu bölümünden ayarlayın",
+    "language": "Altyazı dili",
+    "fileLanguage": "Altyazıların dili",
+    "searching": "Aranıyor…",
+    "searchFailed": "Altyazı aranamadı. {{error}}",
+    "noResults": "Bu video için altyazı bulunamadı. Dil: {{language}}",
+    "sdh": "SDH",
+    "forced": "Zorunlu",
+    "downloads_one": "{{count, number}} indirme",
+    "downloads_other": "{{count, number}} indirme",
+    "madeForFile": "Bu dosya için hazırlanmış",
+    "addFailed": "Bu altyazı eklenemedi. {{error}}",
+    "uploadNeedsUpdate": "Bu sunucu altyazı dosyası kabul edemiyor: güncellenmesi gerekiyor.",
+    "adding": "Ekleniyor…"
+  },
+  "music": {
+    "queue": "Sıra",
+    "shuffleOn": "Karıştırma açık",
+    "shuffleOff": "Karıştırma kapalı",
+    "close": "Oynatıcıyı kapat",
+    "stoppedElsewhere": "Oynatma başka bir cihazdan durduruldu.",
+    "stoppedByAdmin": "Oynatma sunucunun yöneticisi tarafından durduruldu.",
+    "failed": "Oynatma başarısız oldu",
+    "noSound": "Ses çıkışı yok: hoparlörleri veya kulaklığı kontrol edin"
+  },
+  "book": {
+    "speed": "Hız: {{rate}}",
+    "back_one": "{{count}} saniye geri",
+    "back_other": "{{count}} saniye geri",
+    "forward_one": "{{count}} saniye ileri",
+    "forward_other": "{{count}} saniye ileri"
+  },
+  "noStreams": {
+    "gstreamer": "GStreamer eksik. Lütfen dağıtımınızın GStreamer eklentilerini kurun.",
+    "mse": "Media Source Extensions kapalı. Firefox’ta about:config içinde media.mediasource.enabled ayarını açın.",
+    "formats": "Bu tarayıcı Pley’in yayınlarını oynatamıyor. Firefox’ta about:config içinde media.mediasource.mp4.enabled ayarını açın."
+  }
+}

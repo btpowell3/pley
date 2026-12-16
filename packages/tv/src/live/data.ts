@@ -1,6 +1,6 @@
 import type { LiveChannel, LiveGroup, LiveGuide, LiveProgram } from "../api/types";
 import { formatTimeOfDay } from "../format/format";
-import { t } from "../i18n";
+import { caseless, t } from "../i18n";
 import { writeDate } from "../i18n/dates";
 
 /**
@@ -156,11 +156,11 @@ export function groupSections(groups: LiveGroup[]): { regions: Region[]; others:
   return { regions, others: groups.filter((g) => !g.region || !gathered[g.region]) };
 }
 
-/** The groups whose names have `q` in them, for a search's quick links. */
+/** The groups whose names have `q` in them, whatever its case, for a search's quick links. */
 export function groupsMatching(groups: LiveGroup[], q: string, max: number): LiveGroup[] {
-  const s = q.trim().toLowerCase();
+  const s = caseless(q.trim());
   if (!s) return [];
-  return groups.filter((g) => g.name.toLowerCase().indexOf(s) >= 0).slice(0, max);
+  return groups.filter((g) => caseless(g.name).indexOf(s) >= 0).slice(0, max);
 }
 
 /** What a category is called: "Favourites", "UK · Sport", "Results for “bbc”". */

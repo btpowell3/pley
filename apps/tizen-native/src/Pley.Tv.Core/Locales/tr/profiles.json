@@ -1,0 +1,20 @@
+{
+  "title": "Kim izliyor?",
+  "signInAnother": "Başka bir profille oturum aç",
+  "pin": {
+    "title": "PIN girin: {{name}}",
+    "keysHint": "Kumandanızdaki rakam tuşlarıyla da yazabilirsiniz.",
+    "otherProfile": "Başka bir profil kullan"
+  },
+  "errors": {
+    "wrongPin": "yanlış PIN",
+    "throttled": "çok fazla yanlış PIN: birkaç dakika sonra tekrar deneyin",
+    "pinLocked": "bu profilin PIN’i çok fazla yanlış denemeden sonra kilitlendi. Sahibi veya bir yönetici sıfırlayabilir",
+    "browser": "bu profil parolasını istiyor: kullanmak için yeniden oturum açın",
+    "notAllowed": "bu profile geçemezsiniz",
+    "unauthorizedClient": "bu oturum profil değiştiremiyor: izin vermek için yeniden oturum açın",
+    "refused": "sunucu reddetti: tekrar deneyin",
+    "locked": "bu profil uygulamadan kullanılamaz",
+    "unreachable": "sunucunuza ulaşılamıyor: {{reason}}"
+  }
+}

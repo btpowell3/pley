@@ -1,18 +1,21 @@
-# Runs a test command (`cargo test …`) and ends any test program that runs
-# for longer than -Minutes, after taking what's needed to tell where it was
-# stuck. Without it, a test that never finishes keeps CI's job until its
-# time limit, and the log ends at "running N tests" without naming the test.
+# Runs a test command (`cargo test …`, `cargo nextest run …`) and ends any
+# test program that runs for longer than -Minutes, after taking what's needed
+# to tell where it was stuck. Without it, a test that never finishes keeps
+# CI's job until its time limit, and the log ends at "running N tests"
+# without naming the test.
 #
-#   scripts/test-watchdog.ps1 [-Minutes 5] [-Dumps test-dumps] -- cargo test --workspace --locked
+#   scripts/test-watchdog.ps1 [-Minutes 5] [-Dumps test-dumps] -- cargo nextest run --workspace --locked
 #
 # For a stuck test program (a program cargo built under target\debug, named
 # after its crate and a 16-digit hash: target\debug\deps before Rust 1.100,
-# target\debug\build\<package>\<hash>\out since), the watchdog
+# target\debug\build\<package>\<hash>\out since; under nextest, each of its
+# processes runs one test), the watchdog
 #  * prints the stacks of its threads, when cdb (Debugging Tools for Windows)
 #    is installed; libtest's threads carry their test's name;
-#  * writes a minidump of it to -Dumps, with its .exe and .pdb beside it, to
-#    open in WinDbg;
-#  * ends it: cargo test then fails, naming the program.
+#  * writes a minidump of it to -Dumps, named with its process ID, with its
+#    .exe and .pdb beside it, to open in WinDbg;
+#  * ends it: the command then fails, naming the program (cargo test) or the
+#    test (nextest).
 # The exit code is the command's. Windows only.
 
 [CmdletBinding(PositionalBinding = $false)]
@@ -99,7 +102,8 @@ function Stop-StuckTest($process, [string]$path) {
     }
     try {
         New-Item -ItemType Directory -Force $Dumps | Out-Null
-        Save-Minidump $process (Join-Path $Dumps "$name.dmp")
+        # Several of a program's processes can be stuck at once under nextest.
+        Save-Minidump $process (Join-Path $Dumps "$name-$($process.Id).dmp")
         Copy-Item $path $Dumps
         $pdb = [IO.Path]::ChangeExtension($path, ".pdb")
         if (Test-Path $pdb) { Copy-Item $pdb $Dumps }

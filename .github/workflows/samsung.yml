@@ -78,12 +78,13 @@ jobs:
       - run: bun run --cwd apps/tizen build
 
   # ---- Release (called by release.yml) ---------------------------------------
+  # Built beside the checks above: Release publishes nothing until every job
+  # has passed.
 
   # pley-samsung-web-<version>.wgt, unsigned.
   package:
     name: Package
     if: inputs.release
-    needs: samsung
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

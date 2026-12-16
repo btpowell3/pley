@@ -1,0 +1,23 @@
+{
+  "hero": {
+    "play": "再生",
+    "resume": "続きから再生",
+    "fromStart": "最初から再生",
+    "info": "詳細",
+    "markWatched": "視聴済みにする",
+    "markUnwatched": "未視聴にする"
+  },
+  "seeAll": "すべて表示",
+  "nothingToPlay": "再生するものがありません",
+  "states": {
+    "offline": "サーバーに接続できません",
+    "failed": "ホーム画面を読み込めませんでした",
+    "noLibraries": "まだライブラリがありません",
+    "noLibrariesBody": "サーバーの所有者にライブラリの追加を依頼してください。",
+    "scanning": "ライブラリをスキャンしています…",
+    "scanningBody": "新しい作品は見つかり次第ここに表示されます。",
+    "empty": "まだ何もありません",
+    "emptyBody": "ライブラリが空です。ライブラリのフォルダーにメディアを追加して、スキャンしてください。",
+    "retry": "再試行"
+  }
+}

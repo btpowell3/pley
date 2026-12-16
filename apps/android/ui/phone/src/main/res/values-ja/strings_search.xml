@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_field">映画、テレビ番組、人物を検索…</string>
+    <string name="search_clear_field">クリア</string>
+    <string name="search_recent">最近の検索</string>
+    <string name="search_recent_clear">クリア</string>
+    <string name="search_empty_title">ライブラリを検索</string>
+    <string name="search_empty_body">映画、番組、エピソード、人物、アーティスト、アルバム、トラック、ライブTVのチャンネルを探せます。</string>
+    <string name="search_results_for">「%1$s」の検索結果</string>
+    <string name="search_loading">検索中…</string>
+    <string name="search_none_title">「%1$s」の検索結果はありません</string>
+    <string name="search_none_body">別の表記や少ない語句で試してください。</string>
+    <string name="search_failed">検索に失敗しました</string>
+
+    <string name="search_group_people">人物</string>
+    <string name="search_group_live">ライブTV</string>
+    <string name="search_group_movies">映画</string>
+    <string name="search_group_shows">テレビ番組</string>
+    <string name="search_group_seasons">シーズン</string>
+    <string name="search_group_episodes">エピソード</string>
+    <string name="search_group_artists">アーティスト</string>
+    <string name="search_group_albums">アルバム</string>
+    <string name="search_group_tracks">トラック</string>
+    <plurals name="search_group_count">
+        <item quantity="other">%1$s、%2$s件</item>
+    </plurals>
+</resources>

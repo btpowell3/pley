@@ -3,23 +3,27 @@ import os
 
 /// The languages Pley is in (docs/API.md, "Language"), English first, the
 /// fallback. The raw value is the tag the app asks for: the two-letter code
-/// for English, French, Spanish, German and Polish, the script code for Chinese,
-/// which the server answers as `zh-CN` and `zh-TW`.
+/// for English, French, Spanish, German, Polish, Turkish, Japanese and Korean, the script
+/// code for Chinese, which the server answers as `zh-CN` and `zh-TW`.
 public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identifiable {
     case english = "en"
     case french = "fr"
     case spanish = "es"
     case german = "de"
     case polish = "pl"
+    case turkish = "tr"
     case simplifiedChinese = "zh-Hans"
     case traditionalChinese = "zh-Hant"
+    case japanese = "ja"
+    case korean = "ko"
 
     public var id: String { rawValue }
 
-    /// "en", "fr", "es", "de", "pl", "zh-Hans", "zh-Hant".
+    /// "en", "fr", "es", "de", "pl", "tr", "zh-Hans", "zh-Hant", "ja", "ko".
     public var code: String { rawValue }
 
-    /// The code the server takes and answers: "en", "fr", "es", "de", "pl", "zh-CN", "zh-TW".
+    /// The code the server takes and answers: "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja",
+    /// "ko".
     public var serverCode: String {
         switch self {
         case .simplifiedChinese: "zh-CN"
@@ -36,12 +40,15 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
         case .spanish: "Español"
         case .german: "Deutsch"
         case .polish: "Polski"
+        case .turkish: "Türkçe"
         case .simplifiedChinese: "简体中文"
         case .traditionalChinese: "繁體中文"
+        case .japanese: "日本語"
+        case .korean: "한국어"
         }
     }
 
-    /// The short mark the globe shows: "EN", "FR", "ES", "DE", "PL", "简", "繁".
+    /// The short mark the globe shows: "EN", "FR", "ES", "DE", "PL", "TR", "简", "繁", "JA", "KO".
     public var short: String {
         switch self {
         case .english: "EN"
@@ -49,8 +56,11 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
         case .spanish: "ES"
         case .german: "DE"
         case .polish: "PL"
+        case .turkish: "TR"
         case .simplifiedChinese: "简"
         case .traditionalChinese: "繁"
+        case .japanese: "JA"
+        case .korean: "KO"
         }
     }
 
@@ -62,7 +72,7 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
     }
 
     /// The language Pley has for `tag` ("fr", "fr-CA", "es_ES", " FR_ca",
-    /// "pl-PL", "de_AT", "zh-Hans", "zh-CN", "zh-Hant", "zh-TW", "zh-HK"), `nil` for
+    /// "pl-PL", "de_AT", "tr-TR", "zh-Hans", "zh-CN", "zh-Hant", "zh-TW", "zh-HK", "ja-JP", "ko-KR"), `nil` for
     /// any other. The script or a region that writes traditional characters
     /// tells the two Chineses apart (docs/API.md, "Language").
     public static func of(_ tag: String?) -> Language? {
@@ -98,6 +108,25 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
     public static func locale(of language: Language, device: [String]) -> Locale {
         if let tag = device.first(where: { of($0) == language }) { return Locale(identifier: tag) }
         return Locale(identifier: language.code)
+    }
+
+    /// `text` ended as a sentence: as it is when it ends with a mark that
+    /// ends one (". … ! ?", or Chinese and Japanese "。！？"), else with a
+    /// full stop, Chinese and Japanese "。" after their own characters and
+    /// "." after any other.
+    public static func fullStop(_ text: String) -> String {
+        guard let last = text.unicodeScalars.last else { return text }
+        if ".…!?。！？".unicodeScalars.contains(last) { return text }
+        return text + (isChineseOrJapanese(last) ? "。" : ".")
+    }
+
+    /// Whether `scalar` is written in Chinese or Japanese: CJK punctuation,
+    /// kana, a CJK character or a full-width form, the ranges every Pley app
+    /// tests (U+3000–30FF, U+3400–9FFF, U+FF00–FFEF).
+    static func isChineseOrJapanese(_ scalar: Unicode.Scalar) -> Bool {
+        let value = scalar.value
+        return (0x3000...0x30FF).contains(value) || (0x3400...0x9FFF).contains(value)
+            || (0xFF00...0xFFEF).contains(value)
     }
 }
 

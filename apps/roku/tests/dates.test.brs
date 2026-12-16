@@ -76,10 +76,39 @@ sub test_dates_write_times_on_the_clock_picked_else_the_rokus()
     fixture = datesTestFixture()
     if fixture = invalid then return
     for each c in fixture.times
+        ' A time with no language is English's.
+        language = c.language
+        if language = invalid then language = "en"
+        i18nUse(language)
         parts = c.time.Split(":")
         twelve = not fmtUses24Hours(c.device24, c.format)
         tkEqual(fmtClockText(parts[0].ToInt(), parts[1].ToInt(), twelve), c.out, c.format + " " + c.time)
     end for
+end sub
+
+sub test_dates_write_japaneses_automatic_with_the_year_first()
+    fixture = datesTestFixture()
+    if fixture = invalid then return
+    i18nUse("ja")
+    for each c in fixture.automaticJapanese
+        day = datesTestDay(c.date)
+        for each form in ["full", "long", "short", "weekday"]
+            tkEqual(fmtWriteDate(day[0], day[1], day[2], form, "auto"), c.Lookup(form), c.date + " " + form)
+        end for
+    end for
+    i18nUse("en")
+end sub
+
+' Chinese and Japanese write the half of the day first, in their own words.
+sub test_dates_write_a_twelve_hour_time_in_chinese_and_japanese_words()
+    fixture = datesTestFixture()
+    if fixture = invalid then return
+    for each c in fixture.twelveHourWords
+        i18nUse(c.language)
+        parts = c.time.Split(":")
+        tkEqual(fmtClockText(parts[0].ToInt(), parts[1].ToInt(), true), c.out, c.language + " " + c.time)
+    end for
+    i18nUse("en")
 end sub
 
 sub test_dates_read_back_what_was_kept()
@@ -175,6 +204,19 @@ sub test_dates_automatic_time_is_the_languages()
     i18nUse("de")
     tkFalse(fmtTwelveHour(), "German on a 12-hour Roku")
     tkEqual(fmtClockText(21, 5, fmtTwelveHour()), "21:05")
+    i18nUse("tr")
+    tkFalse(fmtTwelveHour(), "Turkish on a 12-hour Roku")
+    tkEqual(fmtClockText(21, 5, fmtTwelveHour()), "21:05")
+    fmtUse("auto", "12")
+    tkEqual(fmtClockText(21, 5, fmtTwelveHour()), "ÖS 9:05", "12 hours picked")
+    fmtUse("auto", "auto")
+    i18nUse("ko")
+    tkFalse(fmtTwelveHour(), "Korean on a 12-hour Roku")
+    tkEqual(fmtClockText(21, 5, fmtTwelveHour()), "21:05")
+    fmtUse("auto", "12")
+    tkEqual(fmtClockText(21, 5, fmtTwelveHour()), "오후 9:05", "12 hours picked: the half of the day first")
+    tkEqual(fmtClockText(0, 30, fmtTwelveHour()), "오전 12:30")
+    fmtUse("auto", "auto")
     GetGlobalAA().fmtClockFormat = "24h"
     i18nUse("en")
     tkFalse(fmtTwelveHour(), "English on a 24-hour Roku")
@@ -216,6 +258,13 @@ sub test_dates_name_the_month_as_a_date_says_it()
     tkEqual(fmtWriteDate(2026, 12, 5, "weekday", "auto"), "Sa., 5. Dez.")
     tkEqual(fmtWriteDate(2026, 12, 5, "full", "dmy"), "5 Dez. 2026", "the picked order is every language's")
     tkEqual(fmtWriteDate(2026, 12, 5, "full", "mdy"), "Dez. 5, 2026")
+    i18nUse("tr")
+    tkEqual(fmtWriteDate(2026, 12, 5, "full", "auto"), "5 Ara 2026")
+    tkEqual(fmtWriteDate(2026, 12, 5, "long", "auto"), "5 Aralık 2026")
+    tkEqual(fmtWriteDate(2026, 12, 5, "short", "auto"), "5 Ara")
+    tkEqual(fmtWriteDate(2026, 12, 5, "weekday", "auto"), "5 Ara Cmt")
+    tkEqual(fmtWriteDate(2026, 12, 5, "full", "dmy-dots"), "05.12.2026")
+    tkEqual(fmtWriteDate(2026, 8, 31, "long", "dmy"), "31 Ağustos 2026")
     i18nUse("pl")
     tkEqual(fmtWriteDate(2026, 12, 5, "long", "dmy"), "5 grudnia 2026")
     tkEqual(fmtWriteDate(2026, 12, 5, "long", "auto"), "5 grudnia 2026")
@@ -227,6 +276,12 @@ sub test_dates_name_the_month_as_a_date_says_it()
     tkEqual(fmtWriteDate(2026, 12, 5, "weekday", "auto"), "12月5日 周六")
     i18nUse("zh-TW")
     tkEqual(fmtWriteDate(2026, 12, 5, "weekday", "auto"), "12月5日 週六")
+    i18nUse("ja")
+    tkEqual(fmtWriteDate(2026, 12, 5, "full", "auto"), "2026年12月5日")
+    tkEqual(fmtWriteDate(2026, 12, 5, "long", "auto"), "2026年12月5日")
+    tkEqual(fmtWriteDate(2026, 12, 5, "short", "auto"), "12月5日")
+    tkEqual(fmtWriteDate(2026, 12, 5, "weekday", "auto"), "12月5日(土)")
+    tkEqual(fmtWriteDate(2026, 12, 5, "full", "ymd"), "2026-12-05")
 end sub
 
 sub test_dates_know_the_day_of_the_week()

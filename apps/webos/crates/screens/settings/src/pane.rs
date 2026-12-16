@@ -76,11 +76,32 @@ pub fn languages() -> Vec<(&'static str, String)> {
 /// `list` in the order of its names, an accent sorting with its letter: Spanish "Árabe" with the
 /// A's, not after "Vietnamita".
 fn by_name(mut list: Vec<(&'static str, String)>) -> Vec<(&'static str, String)> {
-    list.sort_by_cached_key(|(_, name)| {
-        let key: String = name.chars().map(base_letter).flat_map(char::to_lowercase).collect();
-        (key, name.clone())
-    });
+    let turkish = pley_i18n::language() == Language::Tr;
+    list.sort_by_cached_key(|(_, name)| (sort_key(name, turkish), name.clone()));
     list
+}
+
+/// A name as it sorts: in small letters, without accents. Turkish's ç, ğ, ı, ö, ş and ü are
+/// letters of their own, each right after the one it is written from, as Turkish orders them:
+/// "Hırvatça" before "Hintçe", "Çince" after every C.
+fn sort_key(name: &str, turkish: bool) -> String {
+    let mut key = String::with_capacity(name.len());
+    for c in name.chars() {
+        let after = match c {
+            'Ç' | 'ç' => Some('c'),
+            'Ğ' | 'ğ' => Some('g'),
+            'I' | 'ı' => Some('h'),
+            'Ö' | 'ö' => Some('o'),
+            'Ş' | 'ş' => Some('s'),
+            'Ü' | 'ü' => Some('u'),
+            _ => None,
+        };
+        match after {
+            Some(letter) if turkish => key.extend([letter, char::MAX]),
+            _ => key.extend(base_letter(c).to_lowercase()),
+        }
+    }
+    key
 }
 
 /// A letter without its accent, as names sort.
@@ -89,9 +110,11 @@ fn base_letter(c: char) -> char {
         'À'..='Å' | 'à'..='å' => 'a',
         'Ç' | 'ç' => 'c',
         'È'..='Ë' | 'è'..='ë' => 'e',
-        'Ì'..='Ï' | 'ì'..='ï' => 'i',
+        'Ğ' | 'ğ' => 'g',
+        'Ì'..='Ï' | 'ì'..='ï' | 'İ' | 'ı' => 'i',
         'Ñ' | 'ñ' => 'n',
         'Ò'..='Ö' | 'ò'..='ö' => 'o',
+        'Ş' | 'ş' => 's',
         'Ù'..='Ü' | 'ù'..='ü' => 'u',
         'Ý' | 'ý' | 'ÿ' => 'y',
         _ => c,
@@ -893,7 +916,19 @@ mod tests {
         let labels: Vec<&str> = p.choices.iter().map(|c| c.label.as_str()).collect();
         assert_eq!(
             labels,
-            ["Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "简体中文", "繁體中文"]
+            [
+                "Automatic (Français)",
+                "English",
+                "Français",
+                "Español",
+                "Deutsch",
+                "Polski",
+                "Türkçe",
+                "简体中文",
+                "繁體中文",
+                "日本語",
+                "한국어"
+            ]
         );
         assert_eq!(p.current, 3);
         assert_eq!(panel(Picking::Language, &f, &[]).current, 0);
@@ -1138,6 +1173,24 @@ mod tests {
         let list = vec![("vie", "Vietnamita".to_string()), ("ara", "Árabe".to_string()), ("bul", "Búlgaro".into())];
         let codes: Vec<&str> = by_name(list).into_iter().map(|(code, _)| code).collect();
         assert_eq!(codes, ["ara", "bul", "vie"]);
+    }
+
+    #[test]
+    fn turkish_sorts_its_own_letters_after_the_ones_they_are_written_from() {
+        pley_i18n::with_language(Language::Tr, || {
+            let names: Vec<String> = languages().into_iter().map(|(_, name)| name).collect();
+            let at = |n: &str| names.iter().position(|x| x == n).unwrap_or_else(|| panic!("no {n} in {names:?}"));
+            assert_eq!(names.first().map(String::as_str), Some("Almanca"));
+            assert!(at("Bulgarca") < at("Çekçe") && at("Çekçe") < at("Çince") && at("Çince") < at("Danca"));
+            assert!(at("Hırvatça") < at("Hintçe") && at("Hintçe") < at("İbranice"));
+            assert!(at("İtalyanca") < at("Japonca"));
+            assert!(at("Sırpça") < at("Slovakça"));
+            assert!(at("Tayca") < at("Türkçe") && at("Türkçe") < at("Ukraynaca"));
+        });
+        // Elsewhere the dotted and the dotless i sort as i.
+        let list = vec![("x", "Işık".to_string()), ("y", "İzmir".to_string()), ("z", "Hat".to_string())];
+        let codes: Vec<&str> = by_name(list).into_iter().map(|(code, _)| code).collect();
+        assert_eq!(codes, ["z", "x", "y"]);
     }
 
     #[test]

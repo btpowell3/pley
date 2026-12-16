@@ -58,6 +58,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.screens.livetv.GroupSections
 import app.pley.android.ui.tv.kit.HeldEnds
 import app.pley.android.ui.tv.kit.heldKeyStaysIn
@@ -529,7 +530,7 @@ internal const val LOADING = "loading"
 @Composable
 private fun SectionHeading(text: String) {
     BasicText(
-        text.uppercase(),
+        text.uppercase(shownLocale()),
         style = PleyType.Tv.Badge.copy(color = PleyColors.Subtle),
         modifier = Modifier.padding(start = CATEGORY_INSET, top = 14.dp, bottom = 6.dp),
     )

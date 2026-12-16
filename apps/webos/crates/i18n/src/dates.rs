@@ -299,13 +299,20 @@ fn automatic(year: i64, month: u32, day: u32, form: DateForm) -> String {
 }
 
 /// A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one (in the language shown's
-/// words for the half of the day: "9:05 p. m.").
+/// words for the half of the day: "9:05 p. m."; Chinese and Japanese set them first, with no
+/// space, "下午9:05" and "午後9:05", and Korean first with one, "오후 9:05", as every app writes
+/// them). Japanese counts its hours from 0, as its clocks do: noon is "午後0:00".
 pub fn time_of_day(hours: u32, minutes: u32, hours24: bool) -> String {
     if hours24 {
         return format!("{hours:02}:{minutes:02}");
     }
-    let h12 = if hours.is_multiple_of(12) { 12 } else { hours % 12 };
-    format!("{h12}:{minutes:02} {}", if hours < 12 { t!("format.clock.am") } else { t!("format.clock.pm") })
+    let h12 = if hours.is_multiple_of(12) && language() != Language::Ja { 12 } else { hours % 12 };
+    let half = if hours < 12 { t!("format.clock.am") } else { t!("format.clock.pm") };
+    match language() {
+        Language::Ja | Language::ZhCn | Language::ZhTw => format!("{half}{h12}:{minutes:02}"),
+        Language::Ko => format!("{half} {h12}:{minutes:02}"),
+        _ => format!("{h12}:{minutes:02} {half}"),
+    }
 }
 
 /// The day of the week of a date, Sunday 0 (Howard Hinnant's `days_from_civil`; 1970-01-01 was a
@@ -352,7 +359,7 @@ fn month_name(month: u32, long: bool) -> &'static str {
     }
 }
 
-/// A weekday's short name, Sunday 0 ("Sat", "sam.", "sáb", "周六").
+/// A weekday's short name, Sunday 0 ("Sat", "sam.", "sáb", "周六", "土").
 fn weekday_name(weekday: u32) -> &'static str {
     match weekday {
         0 => t!("format.dates.weekdays.sun"),

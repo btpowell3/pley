@@ -398,7 +398,7 @@ static class Text
     /// <summary>
     /// The fonts the app ships: Roboto, before any text is drawn. Each weight is one file with the
     /// Latin and Latin Extended letters (Polish's ą, ł, ż…), since NUI picks a font by its family
-    /// and weight; Chinese falls back to the TV's own fonts.
+    /// and weight; Chinese, Japanese and Korean fall back to the TV's own fonts.
     /// </summary>
     public static void LoadFonts() =>
         FontClient.Instance.AddCustomFontDirectory($"{(global::Tizen.Applications.Application.Current.DirectoryInfo.SharedResource)}fonts");

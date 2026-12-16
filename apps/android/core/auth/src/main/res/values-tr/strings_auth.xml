@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_not_an_address">bu bir sunucu adresi değil</string>
+    <string name="auth_unencrypted">bu sunucunun adresi ağınızda değil ve bağlantısı şifreli değil: oturum açmak için https adresiyle açın</string>
+    <string name="auth_too_old">bu sunucu bu uygulama için çok eski</string>
+    <string name="auth_redirected">bu sunucu başka bir adreste yanıt veriyor: o adresle açın</string>
+    <string name="auth_other_issuer">bu sunucu kendi adresini %1$s olarak veriyor: o adresle açın ya da önündeki proxy’nin Host başlığını ilettiğini kontrol edin</string>
+    <string name="auth_other_endpoint">bu sunucu, oturum açmak için uygulamaları başka bir adrese gönderiyor: Pley bunu yapmaz</string>
+    <string name="auth_not_your_server">orada başka bir cihaz yanıt veriyor</string>
+    <string name="auth_no_browser">bu cihazda oturum açmak için bir tarayıcı yok</string>
+    <string name="auth_unreadable">sunucunun yanıtı okunamıyor: tekrar deneyin</string>
+    <string name="auth_server_failed">sunucu yanıt veremedi (HTTP %1$d)</string>
+    <string name="auth_refused">sunucu reddetti: tekrar deneyin</string>
+    <string name="auth_refused_said">sunucu reddetti: %1$s</string>
+    <string name="auth_refused_code">sunucu reddetti (%1$s)</string>
+    <string name="auth_refused_status">sunucu reddetti (HTTP %1$d)</string>
+    <string name="auth_other_server">yanıt, oturum açtığınız sunucudan değil başka bir sunucudan geldi: tekrar deneyin</string>
+    <string name="auth_denied">uygulamaya izin vermediniz</string>
+    <string name="auth_no_code">sunucu kod göndermedi: tekrar deneyin</string>
+    <string name="auth_too_long">oturum açma çok uzun sürdü: tekrar deneyin</string>
+    <string name="auth_not_finished">oturum açma tamamlanamadı: tekrar deneyin</string>
+    <string name="auth_no_codes">bu sunucuda henüz kodla oturum açılamıyor: sunucuyu güncelleyin ya da parolayla oturum açın</string>
+    <string name="auth_code_used">bu kod artık geçerli değil: yeni bir kod alın</string>
+    <string name="auth_cant_switch">bu oturumla profil değiştirilemiyor: buna izin vermek için yeniden oturum açın</string>
+    <string name="auth_profile_locked">bu profil uygulamadan kullanılamaz</string>
+    <string name="auth_wrong_pin">yanlış PIN</string>
+    <string name="auth_throttled">çok fazla yanlış PIN: birkaç dakika sonra tekrar deneyin</string>
+    <string name="auth_pin_locked">bu profilin PIN’i çok fazla yanlış denemeden sonra kilitlendi. Sahibi ya da bir yönetici sıfırlayabilir</string>
+    <string name="auth_needs_password">bu profil kendi parolasını istiyor: kullanmak için yeniden oturum açın</string>
+    <string name="auth_not_allowed">bu profile geçemezsiniz</string>
+    <string name="auth_signed_out">oturumunuz kapatıldı: yeniden oturum açın</string>
+    <string name="auth_unreadable_here">bu cihaz oturum bilgisini artık okuyamıyor: yeniden oturum açın</string>
+    <string name="auth_not_kept">oturum bu cihazda saklanamadı: yeniden oturum açın</string>
+    <string name="auth_wider_scope">sunucu, bu uygulamanın istediğinden fazla izin verdi: oturum kapatıldı</string>
+</resources>

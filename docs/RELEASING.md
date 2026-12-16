@@ -45,15 +45,18 @@ release.yml`). It releases the units waiting, those whose version isn't the
 one they had at the last release tag. It refuses one whose CHANGELOG still
 has entries under Unreleased, since those changes would ship without being in
 its notes, and warns of commits to a unit after its version was set. It then
-runs each unit's own workflow with its release builds, tags the commit, and
-publishes the GitHub release with each unit's notes, `SHA256SUMS` and build
-provenance (`gh attestation verify <file> --repo pley-media-server/pley`).
+runs each unit's own workflow, whose release builds start beside its checks,
+tags the commit, and publishes the GitHub release with each unit's notes,
+`SHA256SUMS` and build provenance (`gh attestation verify <file> --repo
+pley-media-server/pley`).
 
 - **Keep the GitHub release a draft**, when run by hand, leaves the release
   for you to publish; the tag is made either way.
 - A release with the server also pushes the Docker image, attested like the
   files (`oci://ghcr.io/pley-media-server/pley:<version>` for `<file>`), and
-  the repository's "Latest" release is the newest with the server.
+  the repository's "Latest" release is the newest with the server. The
+  image is tagged once the web app's checks, the Rust jobs and the license
+  check have passed.
 - Publish tags and publishes nothing until every other job in the run has
   passed: a build that fails, or that GitHub cancels for want of a runner,
   holds back the whole release. **Re-run failed jobs** runs what didn't
@@ -113,7 +116,7 @@ the tags, so fetch them first (`git fetch --tags`).
 
 | Unit | What | Version in | Release files |
 |---|---|---|---|
-| `server` | The server, its transcoder and the web app it embeds | `apps/server/Cargo.toml`, `apps/transcoder/Cargo.toml`, `packages/transcoder-api/Cargo.toml`, `apps/web/package.json` | `pley-server-<version>-<os>-<arch>.zip`/`.tar.gz` (with `linux-x86_64-static`), the Windows installers `…-setup.exe`, the Mac app PleyServer `…-macos-<arch>.dmg`, the Synology package `…-synology-x86_64.spk`, the Docker image `ghcr.io/pley-media-server/pley:<version>`, `:<major>.<minor>` and `:latest` |
+| `server` | The server, its transcoder and the web app it embeds | `apps/server/Cargo.toml`, `apps/transcoder/Cargo.toml`, `packages/transcoder-api/Cargo.toml`, `apps/web/package.json` | `pley-server-<version>-<os>-<arch>.zip`/`.tar.gz` (`linux-x86_64`, `linux-arm64`, `linux-x86_64-static`, `windows-x86_64`, `macos-arm64`), the Windows installer `…-windows-x86_64-setup.exe`, the Mac app PleyServer `…-macos-arm64.dmg`, the Synology package `…-synology-x86_64.spk`, the Docker image `ghcr.io/pley-media-server/pley:<version>`, `:<major>.<minor>` and `:latest` |
 | `desktop` | The desktop app (Tauri) | `apps/desktop/package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` | `pley-desktop-<version>-<os>-<arch>` `.msi`, `-setup.exe`, `.dmg`, `.deb`, `.rpm`, `.AppImage` |
 | `android` | Phones, tablets, Android TV, Fire TV | `apps/android/app/build.gradle.kts` (`appVersion`) | `pley-android-<version>.apk`, `pley-android-<version>-play.aab` |
 | `samsung` | Samsung TVs, the web app (`apps/tizen`) | `apps/tizen/package.json`, `config.xml` | `pley-samsung-web-<version>.wgt`, unsigned, which its user signs with their own Samsung certificate ([TV_PLATFORMS.md](TV_PLATFORMS.md#installing-a-release-of-the-web-app)) |
@@ -163,7 +166,7 @@ workflow's `on.paths` has the exact list.
 
 | Workflow | Runs for changes in |
 |---|---|
-| Server | `apps/server`, `apps/transcoder`, `packages/transcoder-api`, `apps/web`, `deploy/{docker,ffmpeg,windows,systemd,launchd,macos}` (not their Markdown), `Cargo.*`, the root `package.json`, `docs/TRANSCODER.md`, the build, installer, license, test watchdog, pley-ffmpeg and source scripts |
+| Server | `apps/server`, `apps/transcoder`, `packages/transcoder-api`, `apps/web`, `deploy/{docker,ffmpeg,windows,systemd,launchd,macos}` (not their Markdown), `Cargo.*`, `.config/nextest.toml`, the root `package.json`, `docs/TRANSCODER.md`, the build, installer, license, test watchdog, pley-ffmpeg and source scripts |
 | Desktop | `apps/desktop`, the root `package.json` |
 | Android | `apps/android`, `scripts/check-android.ps1` |
 | Samsung TV | `apps/tizen`, `packages/tv`, the root `package.json` and `bun.lock`, `scripts/commit.mjs` |
@@ -172,7 +175,7 @@ workflow's `on.paths` has the exact list.
 | Kodi | `apps/kodi`, and the server's Rust code: its end-to-end test runs against a server built from the same commit |
 | Roku | `apps/roku`, the root `package.json` (Bun's version) |
 | Apple | `apps/apple` |
-| FFmpeg | `deploy/ffmpeg` on master: publishes the Docker image's FFmpeg ([deploy/ffmpeg](../deploy/ffmpeg/README.md)) |
+| FFmpeg | `deploy/ffmpeg` on master: publishes the Docker image's FFmpeg, and the Windows and macOS builds ([deploy/ffmpeg](../deploy/ffmpeg/README.md)) |
 | Repository | `.github/workflows/`, the version and release scripts, any `CHANGELOG.md`, `README.md`, a unit's version (the first file in its "Version in") |
 | Release | A unit's version on master (the first file in its "Version in") |
 
@@ -184,28 +187,42 @@ the release back. What waits for the next release, a higher version or
 entries under Unreleased, passes.
 
 Server's Rust jobs test the transcoder with pley-ffmpeg, the FFmpeg Pley
-ships, where it has one: on Windows the build the installers carry, and on
-Linux the Docker image's, which runs on Debian 13 only, so the transcoder's
-tests run there in a Debian 13 container, as the image runs them; the rest
-of the tests run on the runner itself. `scripts/pley-ffmpeg.ps1` takes the
+ships, where it has one: on Windows the build the archive and the installer
+carry, and on Linux the Docker image's, which runs on Debian 13 only, so the
+transcoder's tests run there in a Debian 13 container, as the image runs
+them; the rest of the tests run on the runner itself. `scripts/pley-ffmpeg.ps1` takes the
 build the branch's recipe names; while that isn't published yet, master's,
 or on master the one before.
-macOS, for which there is none, has Homebrew's `ffmpeg-full`. The jobs set
+macOS has Homebrew's `ffmpeg-full`, which the transcoder falls back to
+there; the macOS FFmpeg job builds and checks pley-ffmpeg's macOS build,
+which the arm64 app and archive carry. The jobs set
 `PLEY_TEST_FFMPEG=1`, so the transcoder's tests that run FFmpeg fail rather
 than skip when it, or an encoder or filter they need, is missing
 ([DEVELOPMENT.md](DEVELOPMENT.md#building-and-testing)).
 
+Server's Rust jobs run the tests with [cargo-nextest](https://nexte.st)
+(`.config/nextest.toml`), each test in a process of its own and the tests of
+every test program at once; `cargo test` runs the programs one after
+another. A test still running after 10 minutes fails. Two kinds run with
+`cargo test` instead: on Linux the transcoder's, in their Debian 13
+container, and the doc tests, which nextest doesn't run, on Linux x86_64.
+
 Server builds the Docker image for amd64 and arm64 on master. A pull request
 builds it for arm64 too only when it changes what only the image's build
 reads (`deploy/docker`, `deploy/ffmpeg`, `.dockerignore`, `Cargo.lock`, the
-workflow): the Rust jobs build its code on arm64 already. The web app is
-built beside its checks, so that the Rust jobs start sooner.
+workflow): the Rust jobs build its code on arm64 already. Likewise the
+checks of the Windows installer, the Synology package and the Mac app,
+around stand-ins for the programs, and the Windows FFmpeg job run for a pull
+request only when it changes what those are made from (`deploy/windows`,
+`deploy/synology`, `deploy/macos`, `deploy/ffmpeg`, their build scripts, the
+server's icons, the workflow). The web app is built beside its checks, so
+that the Rust jobs start sooner.
 
 Server's Windows job runs its tests under `scripts/test-watchdog.ps1`. A
-test program that runs over 5 minutes is stuck: the watchdog prints its
+test that runs over 5 minutes is stuck: the watchdog prints its program's
 threads' stacks when cdb (Debugging Tools for Windows) is there, keeps a
 minidump of it with its program and symbols as the `stuck-test-windows`
-artifact, and ends it, so the job fails at once and names the program
+artifact, and ends it, so the job fails at once and names the test
 instead of waiting for its time limit.
 
 Android's unit tests have 15 minutes for each module (`UNIT_TESTS_LIMIT`

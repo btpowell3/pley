@@ -1,0 +1,73 @@
+{
+  "duration": {
+    "seconds": "{{n}}초",
+    "minutes": "{{n}}분",
+    "hours": "{{n}}시간",
+    "hoursMinutes": "{{hours}}시간 {{minutes}}분",
+    "runtimeMinutes": "{{n}}분",
+    "left": "{{time}} 남음"
+  },
+  "spoken": {
+    "seconds_other": "{{count}}초",
+    "minutes_other": "{{count}}분",
+    "hours_other": "{{count}}시간",
+    "hoursMinutes": "{{hours}} {{minutes}}",
+    "left": "{{time}} 남음"
+  },
+  "count": {
+    "seasons_other": "시즌 {{count, number}}개",
+    "episodes_other": "에피소드 {{count, number}}개",
+    "albums_other": "앨범 {{count, number}}개"
+  },
+  "episode": {
+    "short": "S{{season}} · E{{episode}}",
+    "seasonShort": "S{{season}}",
+    "episodeShort": "E{{episode}}",
+    "season": "시즌 {{number}}",
+    "episode": "에피소드 {{number}}",
+    "specials": "스페셜"
+  },
+  "tile": {
+    "watched": "시청함",
+    "unwatched_other": "안 본 에피소드 {{count}}개"
+  },
+  "relative": {
+    "never": "없음",
+    "now": "지금",
+    "today": "오늘",
+    "yesterday": "어제",
+    "tomorrow": "내일",
+    "thisMinute": "현재 분",
+    "thisHour": "현재 시간",
+    "thisWeek": "이번 주",
+    "thisMonth": "이번 달",
+    "thisYear": "올해",
+    "lastWeek": "지난주",
+    "lastMonth": "지난달",
+    "lastYear": "작년",
+    "nextWeek": "다음 주",
+    "nextMonth": "다음 달",
+    "nextYear": "내년",
+    "secondsAgo_other": "{{count}}초 전",
+    "minutesAgo_other": "{{count}}분 전",
+    "hoursAgo_other": "{{count}}시간 전",
+    "daysAgo_other": "{{count}}일 전",
+    "weeksAgo_other": "{{count}}주 전",
+    "monthsAgo_other": "{{count}}개월 전",
+    "yearsAgo_other": "{{count}}년 전",
+    "inSeconds_other": "{{count}}초 후",
+    "inMinutes_other": "{{count}}분 후",
+    "inHours_other": "{{count}}시간 후",
+    "inDays_other": "{{count}}일 후",
+    "inWeeks_other": "{{count}}주 후",
+    "inMonths_other": "{{count}}개월 후",
+    "inYears_other": "{{count}}년 후"
+  },
+  "clock": {
+    "am": "오전 {{time}}",
+    "pm": "오후 {{time}}"
+  },
+  "date": {
+    "monthNumber": "{{number}}월"
+  }
+}

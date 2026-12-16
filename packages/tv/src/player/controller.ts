@@ -61,7 +61,7 @@ import { errorName, failureText, Recovery, StruggleMeter, type EngineError, type
 import { qualityAction, remoteAction, trackAction, videoControls, type PlayerCommand } from "./remote";
 import type { Reporter } from "./reporter";
 import { badgeText } from "./seeker";
-import { seekKind, type SeekMemory } from "./seekmemory";
+import { otherPlayerKind, seekKind, type SeekMemory } from "./seekmemory";
 import { SPEEDS } from "./speed";
 
 export type Phase =
@@ -382,8 +382,6 @@ export class PlaybackController {
   private elementTriedFor: number | null = null;
   /** How the TV's player failed that seek: a remux after the other player fails there too names both. */
   private elementTriedHow: SeekFailure | null = null;
-  /** That seek's kind of file, remembered as one the other player seeks in once it played on from the place. */
-  private elementSeekKind: { kind: string; itemId: number } | null = null;
   /** The last seek asked of this item: where to, and from where it played then (`null`: no session played). */
   private seekAsked: { target: number; from: number | null } | null = null;
   private mediaShown = false;
@@ -834,7 +832,6 @@ export class PlaybackController {
     this.startedAtMs = atMs;
     this.sessionAtMs = atMs;
     this.passedStart = false;
-    this.elementSeekKind = null;
     this.mediaShown = false;
     this.ended = false;
     this.struggle.reset();
@@ -1105,25 +1102,29 @@ export class PlaybackController {
       const kind = this.refusalKind();
       if (asked && kind && this.item && !onElement && !slow) this.env.seekMemory?.refused(kind, this.item.id);
       // The TV's other player may seek in it (by HTTP range), from the same address: tried once before the remux.
-      if (!onElement && this.seekOnElement(target, asked !== null, how)) return;
+      if (!onElement && this.seekOnElement(target, how)) return;
       if (onElement) {
+        // The other player failing a seek too is remembered apart: such files' seeks then skip it as well.
+        const other = otherPlayerKind(this.file);
+        if (asked && other && this.item && !slow) this.env.seekMemory?.refused(other, this.item.id);
         this.seekAsRemux(target, "seek failed on both players, new session", bothFailed(this.elementTriedHow, how));
         return;
       }
+      // Why the other player didn't take it goes with how this one failed.
+      how = bothFailed(how, engine.switchRefusal?.() ?? null);
     }
     this.seekAsRemux(target, "seek failed, new session", how);
   }
 
   /**
    * The same file on the TV's other player at `target` (`switchForSeek`),
-   * the session as it is; false when it has none that takes the file. A
-   * seek it gets to is remembered for this kind of file (`seek`: not the
-   * start) once it played on from there. Until its first picture the place
-   * shown is `target`, not the new player's time (0 before it reads the
-   * file), and a stop reports no less. `how`: how the TV's player failed
-   * the seek, which a remux after the other player fails names too.
+   * the session as it is; false when it has none that takes the file.
+   * Until its first picture the place shown is `target`, not the new
+   * player's time (0 before it reads the file), and a stop reports no
+   * less. `how`: how the TV's player failed the seek, which a remux after
+   * the other player fails names too.
    */
-  private seekOnElement(target: number, seek: boolean, how: SeekFailure | null): boolean {
+  private seekOnElement(target: number, how: SeekFailure | null): boolean {
     const engine = this.engineRef;
     const seekedBefore = this.seekedAt;
     // Before the switch, which says at once that the other player waits: that wait is the seek's, not a stall.
@@ -1135,8 +1136,6 @@ export class PlaybackController {
     console.info("[player] seek refused, the file on the TV's other player", target);
     this.elementTriedFor = target;
     this.elementTriedHow = how;
-    const kind = seekKind(this.file);
-    this.elementSeekKind = seek && kind && this.item ? { kind, itemId: this.item.id } : null;
     const now = this.now();
     this.mediaShown = false;
     this.sessionAtMs = target;
@@ -1240,9 +1239,6 @@ export class PlaybackController {
         this.passedStart = true;
         // It got there: a seek there that fails later is tried again.
         this.seekRetryFor = null;
-        const element = this.elementSeekKind;
-        this.elementSeekKind = null;
-        if (element) this.env.seekMemory?.seekedViaElement(element.kind, element.itemId);
       }
       if (moving) this.recovery.onPosition(pos);
       const marker = this.state.value.phase.kind === "error" ? null : activeMarker(this.markers, pos);
@@ -1613,10 +1609,12 @@ export class PlaybackController {
     if (this.seeksRefused) {
       this.setClock({ positionMs: target });
       this.presenter.sought(target);
-      // The TV's other player seeks in such files: straight there, else to the remux.
-      const kind = seekKind(this.file);
-      if (kind && this.env.seekMemory?.seeksViaElement(kind) && this.seekOnElement(target, true, "SEEK_REMEMBERED")) return;
-      this.seekAsRemux(target, "seeks refused in such files, new session", "SEEK_REMEMBERED");
+      // The TV's other player keeps the file's own audio: straight there, unless it failed such files too, else to the remux.
+      const other = otherPlayerKind(this.file);
+      const viaElement = !!other && this.env.seekMemory?.known(other) !== true;
+      if (viaElement && this.seekOnElement(target, "SEEK_REMEMBERED")) return;
+      const why = viaElement ? engine.switchRefusal?.() ?? null : null;
+      this.seekAsRemux(target, "seeks refused in such files, new session", bothFailed("SEEK_REMEMBERED", why));
       return;
     }
     engine.seekTo(target);
@@ -1624,7 +1622,6 @@ export class PlaybackController {
     this.lastPositionMs = target;
     this.startedAtMs = target;
     this.passedStart = true;
-    this.elementSeekKind = null;
     this.recovery.onJump();
     this.struggle.reset();
     this.auto?.interrupted();

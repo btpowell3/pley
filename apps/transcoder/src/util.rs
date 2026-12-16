@@ -128,7 +128,9 @@ const MACOS_BEFORE_PATH: [&str; 2] = ["/opt/homebrew/opt/ffmpeg-full/bin", "/usr
 const MACOS_AFTER_PATH: [&str; 2] = ["/opt/homebrew/bin", "/usr/local/bin"];
 
 /// Resolve a program name through `PATH` (and `PATHEXT` on Windows); on
-/// macOS, Homebrew's ffmpeg-full first and its folders last.
+/// macOS, the one beside the transcoder first (pley-ffmpeg, which the app
+/// and the release folder carry, deploy/ffmpeg/macos), then Homebrew's
+/// ffmpeg-full, and Homebrew's folders last.
 pub fn resolve_executable(program: &Path) -> Option<PathBuf> {
     if program.components().count() > 1 || program.is_absolute() {
         return program.is_file().then(|| program.to_path_buf());
@@ -137,6 +139,18 @@ pub fn resolve_executable(program: &Path) -> Option<PathBuf> {
         dirs.into_iter().map(|dir| Path::new(dir).join(program)).find(|candidate| candidate.is_file())
     };
     if cfg!(target_os = "macos") {
+        // The transcoder's own folder, through a link to it (/usr/local/bin/pley-transcoder, say).
+        // Not Homebrew's folders, where its own ffmpeg, without libplacebo,
+        // is beside a transcoder copied there.
+        let beside = std::env::current_exe()
+            .and_then(|exe| exe.canonicalize())
+            .ok()
+            .and_then(|exe| exe.parent().map(Path::to_path_buf))
+            .filter(|dir| !MACOS_AFTER_PATH.iter().any(|homebrew| dir == Path::new(homebrew)))
+            .map(|dir| dir.join(program));
+        if let Some(found) = beside.filter(|candidate| candidate.is_file()) {
+            return Some(found);
+        }
         if let Some(found) = homebrew(MACOS_BEFORE_PATH) {
             return Some(found);
         }

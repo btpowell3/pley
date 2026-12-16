@@ -145,9 +145,17 @@ fn quoted(language: Language, text: &str) -> String {
     language.say("quoted", &[("title", text)])
 }
 
-/// `text` ending as a sentence does.
+/// `text` ending as a sentence does: "。" after Chinese or Japanese writing (CJK punctuation
+/// such as 」, kana, a CJK character or a full-width form), "." after the rest, Korean among them.
 fn sentence(text: &str) -> String {
-    if text.ends_with(['.', '!', '?']) { text.to_owned() } else { format!("{text}.") }
+    if text.ends_with(['.', '…', '!', '?', '。', '！', '？']) {
+        return text.to_owned();
+    }
+    let wide = text
+        .chars()
+        .next_back()
+        .is_some_and(|c| matches!(c, '\u{3000}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ff00}'..='\u{ffef}'));
+    if wide { format!("{text}。") } else { format!("{text}.") }
 }
 
 /// "“Heat” is ready to watch.", or for a show's first seasons, "Season 2 of
@@ -827,6 +835,16 @@ mod tests {
         );
         let failed = r#"{"type":"request_failed","request_id":3,"title":"Ran","kind":"show","reason":null}"#;
         assert_eq!(es(failed).as_deref(), Some("No se pudo enviar «Ran» a Sonarr."));
+    }
+
+    #[test]
+    fn a_reason_ends_with_the_full_stop_of_its_script() {
+        assert_eq!(sentence("ディスクがいっぱいです"), "ディスクがいっぱいです。");
+        assert_eq!(sentence("磁盘已满"), "磁盘已满。");
+        assert_eq!(sentence("ディスクがいっぱいです。"), "ディスクがいっぱいです。");
+        // Korean ends with a dot, as English does.
+        assert_eq!(sentence("디스크가 가득 찼습니다"), "디스크가 가득 찼습니다.");
+        assert_eq!(sentence("Disk full"), "Disk full.");
     }
 
     #[test]

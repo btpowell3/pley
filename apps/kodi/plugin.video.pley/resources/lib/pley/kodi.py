@@ -556,7 +556,18 @@ WEEKDAYS = tuple(range(30622, 30629))
 # The byte units: B, KB, MB, GB, TB.
 BYTES = tuple(range(30652, 30657))
 # Each language as it names itself, the same in every language: ids.
-LANGUAGE_NAMES = {"en": 30602, "fr": 30603, "es": 30604, "zh-CN": 30608, "zh-TW": 30609, "pl": 30606, "de": 30667}
+LANGUAGE_NAMES = {
+    "en": 30602,
+    "fr": 30603,
+    "es": 30604,
+    "zh-CN": 30608,
+    "zh-TW": 30609,
+    "pl": 30606,
+    "de": 30667,
+    "tr": 30668,
+    "ja": 30888,
+    "ko": 30669,
+}
 
 # What the add-on keeps of the language (remembered.json): the account's
 # own and the server's, as last heard ("" for none); the device's choice is
@@ -683,6 +694,12 @@ def number(n) -> str:
 def decimal(value, digits: int = 1) -> str:
     """A number with `digits` decimals as the language shown writes it."""
     return words().decimal(value, digits)
+
+
+def upper(words_: str) -> str:
+    """Words shown in capitals, as the language shown writes them ("YENİ"
+    in Turkish)."""
+    return i18n.upper(words_, language())
 
 
 def forget_language() -> None:

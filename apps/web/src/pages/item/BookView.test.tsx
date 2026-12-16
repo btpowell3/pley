@@ -50,6 +50,11 @@ describe("joinNames", () => {
     expect(joinNames(["A"], "and")).toBe("A");
     expect(joinNames(["A", "B"], "and")).toBe("A and B");
     expect(joinNames(["A", "B", "C"], "and")).toBe("A, B and C");
+    // Chinese and Japanese list names with 、, without spaces or "and".
+    expect(joinNames(["A", "B"], "と")).toBe("A、B");
+    expect(joinNames(["A", "B", "C"], "和")).toBe("A、B、C");
+    // Korean, written with spaces, lists as English does, with its own "and".
+    expect(joinNames(["A", "B", "C"], "및")).toBe("A, B 및 C");
   });
 });
 

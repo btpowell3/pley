@@ -1,0 +1,39 @@
+{
+  "field": "映画、テレビ番組、人物を検索…",
+  "searching": "検索中…",
+  "recent": {
+    "title": "最近の検索",
+    "clear": "クリア"
+  },
+  "empty": {
+    "title": "ライブラリを検索",
+    "body": "映画、番組、エピソード、人物、アーティスト、アルバム、トラック、ライブTVのチャンネルを探せます。入力するには、検索欄でOKを押してください。"
+  },
+  "none": {
+    "title": "「{{query}}」の検索結果はありません",
+    "body": "別の表記や少ない語句で試してください。"
+  },
+  "failed": "検索に失敗しました",
+  "offline": "サーバーに接続できません",
+  "retry": "再試行",
+  "keyboardAction": "検索",
+  "discover": "見つける",
+  "seeAll": "すべて表示",
+  "nothingInLibraries": "ライブラリに一致するものはありません",
+  "tmdbFailed": "TMDBを検索できませんでした",
+  "groups": {
+    "people": "人物",
+    "liveTv": "ライブTV",
+    "movies": "映画",
+    "shows": "テレビ番組",
+    "seasons": "シーズン",
+    "episodes": "エピソード",
+    "artists": "アーティスト",
+    "albums": "アルバム",
+    "tracks": "トラック"
+  },
+  "channel": {
+    "nothingNow": "現在、番組表に情報はありません",
+    "noGuide": "このチャンネルの番組表はありません"
+  }
+}

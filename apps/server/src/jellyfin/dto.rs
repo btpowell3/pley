@@ -1084,7 +1084,7 @@ pub fn stream(jellyfin: &Jellyfin, row: &ItemRow, source: &str, s: &Probed) -> S
         width: s.width,
         height: s.height,
         bit_rate: s.bitrate,
-        bit_depth: s.bit_depth,
+        bit_depth: s.video_bit_depth(),
         real_frame_rate: s.frame_rate,
         average_frame_rate: s.frame_rate,
         aspect_ratio: None,

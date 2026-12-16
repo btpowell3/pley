@@ -965,6 +965,84 @@ sub test_requests_words_in_polish()
     tkEqual(reqStage(failed, true, now, 0), { text: "Nie udało się wysłać: Sonarr isn't answering", tone: "problem", line: "Ponowna próba za 5 min.", progress: -1 })
 end sub
 
+' Turkish: “…”, a noun after a number as it is, the percent sign before
+' the number, a decimal comma and 24 hours.
+sub test_requests_words_in_turkish()
+    i18nUse("tr")
+    now = reqTestNow()
+    labels = []
+    for each tab in reqTabs(true)
+        labels.Push(tab.label)
+    end for
+    tkEqual(labels, ["İşlem bekleyenler", "Tümü", "Bekleyen", "Onaylanan", "Hazır", "Reddedilen", "Başarısız", "Sizinkiler"])
+    both = reqAllowance({ moviesLeft: 2, seasonsLeft: 5, moviesLimit: 3, seasonsLimit: 10, moviesNextAt: 0, seasonsNextAt: 0 }, now)
+    tkEqual(both.text, "2 film daha ve 5 sezon daha isteyebilirsiniz.")
+    tkEqual(both.limits, "Sınırlar: 7 günde 3 film ve 10 sezon.")
+    mixed = reqAllowance({ moviesLeft: 1, seasonsLeft: 0, moviesLimit: 3, seasonsLimit: 10, moviesNextAt: 0, seasonsNextAt: now + 86400 }, now)
+    tkEqual(mixed.text, "1 film daha isteyebilirsiniz; daha fazla sezonu yarın isteyebilirsiniz.")
+    movies = reqAllowance({ moviesLeft: 0, seasonsLeft: -1, moviesLimit: 1, seasonsLimit: -1, moviesNextAt: now + 3 * 86400, seasonsNextAt: 0 }, now)
+    tkEqual(movies.text, "Şimdilik isteyebileceğiniz tüm filmleri istediniz: 3 gün sonra daha fazlasını isteyebilirsiniz.")
+    tkEqual(movies.limits, "Sınır: 7 günde 1 film.")
+    tkEqual(reqAskConfirm("Dune", "auto", reqNoSummary(false), now).title, "“Dune” istensin mi?")
+    tkEqual(reqSeasonsLabel([0, 1, 2]), "Sezon 1–2 ve özel bölümler")
+    tkEqual(reqReadyText("Severance", "show", [2]), "“Severance” — Sezon 2 izlemeye hazır.")
+    tkEqual(reqReadyText("Severance", "show", [0]), "“Severance” — özel bölümler izlemeye hazır.")
+    tkEqual(reqReadyText("Dune", "movie", []), "“Dune” izlemeye hazır.")
+    tkEqual(reqNotice([{}, {}, {}], "").text, "İsteklerinizden 3 tanesinde yenilik var")
+    tkEqual(reqPickerButton(1, 5, ""), { label: "1 sezon iste", line: "" })
+    tkEqual(reqPickerButton(3, 2, "").line, "2 sezon daha isteyebilirsiniz.")
+    tkEqual(reqSeasonState(reqTestSeason(2, "partial"), {}, false, false, now, 0).text, "3/8 bölüm kütüphanede")
+    tkEqual(reqWho(reqTestRequest({}), now, 0), "Siz istediniz · 3 gün önce")
+    seasons = [reqTestSeason(1, "library"), reqTestSeason(2, "missing"), reqTestSeason(3, "missing")]
+    tkEqual(reqDetailLine(reqTestDetail({ kind: "show", seasons: seasons, runtime_minutes: invalid, certification: "TV-MA", rating: 8.9, year: 2008 })), "2008 · 3 sezon · TV-MA · ★ 8,9")
+    show = reqTestRequest({ status: "approved", stage: "waiting", stage_at: now + 9 * 3600 + 300 })
+    tkEqual(reqStage(show, false, now, 0).text, "Yayın: 21:05")
+    show.stage_at = now + 20 * 3600
+    tkEqual(reqStage(show, false, now, 0).text, "Yayın: yarın 08:00")
+    downloading = reqTestRequest({ status: "approved", stage: "downloading", download: { progress: 0.42, state: "downloading", eta: now + 20 * 60, episodes: 3 } })
+    tkEqual(reqStage(downloading, false, now, 0).text, "İndiriliyor %42 · 20 dk sonra")
+    partial = reqTestRequest({ status: "approved", stage: "partial", available_seasons: [1, 2] })
+    tkEqual(reqStage(partial, false, now, 0).text, "Sezon 1–2 hazır")
+    failed = reqTestRequest({ status: "failed", stage: "failed", reason: "Sonarr isn't answering", retry_at: now + 300 })
+    tkEqual(reqStage(failed, true, now, 0), { text: "Gönderilemedi: Sonarr isn't answering", tone: "problem", line: "5 dk sonra yeniden denenecek.", progress: -1 })
+end sub
+
+' Korean: “…”, a counter after a number, no particle after a value, a
+' decimal point and 24 hours.
+sub test_requests_words_in_korean()
+    i18nUse("ko")
+    now = reqTestNow()
+    labels = []
+    for each tab in reqTabs(true)
+        labels.Push(tab.label)
+    end for
+    tkEqual(labels, ["확인 필요", "전체", "대기 중", "승인됨", "시청 가능", "거절됨", "실패", "내 요청"])
+    both = reqAllowance({ moviesLeft: 2, seasonsLeft: 5, moviesLimit: 3, seasonsLimit: 10, moviesNextAt: 0, seasonsNextAt: 0 }, now)
+    tkEqual(both.text, "영화 2편 및 시즌 5개 더 요청할 수 있습니다.")
+    tkEqual(both.limits, "한도: 7일마다 영화 3편 및 시즌 10개.")
+    mixed = reqAllowance({ moviesLeft: 1, seasonsLeft: 0, moviesLimit: 3, seasonsLimit: 10, moviesNextAt: 0, seasonsNextAt: now + 86400 }, now)
+    tkEqual(mixed.text, "영화 1편 더 요청할 수 있고, 시즌은 내일 더 요청할 수 있습니다.")
+    movies = reqAllowance({ moviesLeft: 0, seasonsLeft: -1, moviesLimit: 1, seasonsLimit: -1, moviesNextAt: now + 3 * 86400, seasonsNextAt: 0 }, now)
+    tkEqual(movies.text, "지금은 요청할 수 있는 영화를 모두 요청했습니다. 3일 후 더 요청할 수 있습니다.")
+    tkEqual(movies.limits, "한도: 7일마다 영화 1편.")
+    tkEqual(reqAskConfirm("Dune", "auto", reqNoSummary(false), now).title, "“Dune” 작품을 요청할까요?")
+    tkEqual(reqSeasonsLabel([0, 1, 2]), "시즌 1–2 및 스페셜")
+    tkEqual(reqReadyText("Severance", "show", [2]), "“Severance”의 시즌 2 시청 준비가 끝났습니다.")
+    tkEqual(reqReadyText("Dune", "movie", []), "“Dune” 시청 준비가 끝났습니다.")
+    tkEqual(reqNotice([{}, {}, {}], "").text, "요청 3개에 새 소식이 있습니다")
+    tkEqual(reqPickerButton(1, 5, ""), { label: "시즌 1개 요청", line: "" })
+    tkEqual(reqSeasonState(reqTestSeason(2, "partial"), {}, false, false, now, 0).text, "라이브러리에 에피소드 8개 중 3개")
+    show = reqTestRequest({ status: "approved", stage: "waiting", stage_at: now + 9 * 3600 + 300 })
+    tkEqual(reqStage(show, false, now, 0).text, "21:05 방영")
+    show.stage_at = now + 20 * 3600
+    tkEqual(reqStage(show, false, now, 0).text, "내일 08:00 방영")
+    downloading = reqTestRequest({ status: "approved", stage: "downloading", download: { progress: 0.42, state: "downloading", eta: now + 20 * 60, episodes: 3 } })
+    tkEqual(reqStage(downloading, false, now, 0).text, "다운로드 중 42% · 20분 후")
+    partial = reqTestRequest({ status: "approved", stage: "partial", available_seasons: [1, 2] })
+    tkEqual(reqStage(partial, false, now, 0).text, "시즌 1–2 준비됨")
+    i18nUse("en")
+end sub
+
 ' Spanish: «» and ¿…?, the tabs' shorter words, and what the server's
 ' answers become.
 sub test_requests_words_in_spanish()

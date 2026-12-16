@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_channel">İndirilenler</string>
+    <string name="downloads_channel_description">İndirmelerin ilerlemesi</string>
+    <string name="downloads_notification_downloading">İndiriliyor: %1$s</string>
+    <string name="downloads_notification_progress">%1$s / %2$s</string>
+    <string name="downloads_notification_progress_more">%1$s / %2$s · %3$d tane daha</string>
+    <string name="downloads_notification_waiting">İndirmeler Wi-Fi bekliyor</string>
+    <string name="downloads_notification_waiting_text">Wi-Fi’ye bağlanınca ya da Ayarlar’da izin verildiyse mobil veriyle devam edecek.</string>
+    <string name="downloads_notification_waiting_server">İndirmeler sunucunuzu bekliyor</string>
+    <string name="downloads_notification_waiting_server_text">Sunucu yeniden yanıt verince devam eder; uygulama evde açıldığında olduğu gibi.</string>
+    <string name="downloads_notification_starting">İndirmeler hazırlanıyor</string>
+    <string name="downloads_notification_converting">Hazırlanıyor: %1$s</string>
+    <string name="downloads_notification_converting_text">Sunucu bu telefon için hazırlıyor · %%%1$d</string>
+    <string name="downloads_error_missing">İndirilen dosya artık yok</string>
+    <string name="downloads_error_no_space">Bu cihazda yeterli alan yok</string>
+    <string name="downloads_error_no_conversions">Sunucu daha küçük indirmeler hazırlayamıyor: Ayarlar → İndirilenler’de Orijinal’i seçin</string>
+    <string name="downloads_error_conversion">Sunucu bunu bu cihaz için hazırlayamadı</string>
+    <string name="downloads_error_conversion_said">Sunucu bunu bu cihaz için hazırlayamadı: %1$s</string>
+    <string name="downloads_error_sign_in">Bunu indirmek için sunucuda yeniden oturum açın</string>
+    <string name="downloads_error_gone">Bu dosya artık sunucuda yok</string>
+    <string name="downloads_error_server">Sunucu bu dosyayı gönderemedi (%1$d)</string>
+</resources>

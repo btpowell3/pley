@@ -1,0 +1,65 @@
+{
+  "network": {
+    "cancelled": "iptal edildi",
+    "timedOut": "zamanında yanıt gelmedi",
+    "refused": "orada yanıt veren yok",
+    "unknownHost": "bu adres bu ağda bilinmiyor",
+    "secureConnection": "güvenli bağlantı kurulamadı",
+    "tooBig": "sunucunun yanıtı çok büyük",
+    "connectionFailed": "sunucuyla bağlantı kurulamadı",
+    "anotherDevice": "orada başka bir cihaz yanıt veriyor",
+    "serverFailed": "sunucu yanıt veremedi"
+  },
+  "server": {
+    "refused": "sunucu reddetti (HTTP {{status}})",
+    "refusedCode": "sunucu reddetti ({{code}})",
+    "couldntAnswer": "sunucu yanıt veremedi (HTTP {{status}})",
+    "stoppedByAdmin": "Oynatma, sunucunun yöneticisi tarafından durduruldu",
+    "signedOut": "oturumunuz kapatıldı: yeniden oturum açın",
+    "unreadable": "sunucunun yanıtı okunamıyor: bu bir Pley sunucusu mu, güncel mi?",
+    "check": "{{reason}} Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin."
+  },
+  "signIn": {
+    "tooOld": "bu sunucu, bu uygulama için çok eski",
+    "noCodes": "bu sunucu TV’lerde henüz kodla oturum açamıyor: sunucuyu güncelleyin",
+    "widerScope": "sunucu, bu uygulamanın istediğinden fazlasına izin verdi: oturum kapatıldı",
+    "unencrypted": "bu sunucunun adresi ağınızda değil ve bağlantısı şifrelenmemiş: oturum açmak için sunucuyu https adresiyle açın",
+    "notAddress": "bu bir sunucu adresi değil",
+    "unknownApp": "bu sunucu Pley’in TV uygulamalarını henüz tanımıyor: sunucuyu güncelleyin",
+    "busy": "şu anda burada çok fazla TV oturum açıyor: bir dakika sonra tekrar deneyin",
+    "codeSpent": "bu kod artık çalışmıyor: yeni bir kod alın",
+    "unreadable": "sunucunun yanıtı okunamıyor: tekrar deneyin",
+    "approveElsewhere": "bu sunucu, TV’leri onaylamak için başka bir adrese yönlendiriyor: Pley bunu yapmaz",
+    "signInElsewhere": "bu sunucu, oturum açmak için uygulamaları başka bir adrese yönlendiriyor: Pley bunu yapmaz",
+    "callsItself": "bu sunucu kendini {{address}} olarak tanıtıyor: sunucuyu bu adresle açın ya da önündeki proxy’nin Host başlığını ilettiğini kontrol edin",
+    "unreachable": "sunucuya ulaşılamıyor: adresini ve açık olduğunu kontrol edin",
+    "otherServer": "bu belirteçler başka bir sunucuya ait"
+  },
+  "oauth": {
+    "invalidClient": "sunucu bu uygulamayı tanımıyor",
+    "unauthorizedClient": "sunucu bu uygulamanın bu şekilde oturum açmasına izin vermiyor",
+    "invalidGrant": "sunucu bu oturum açmayı reddetti",
+    "accessDenied": "oturum açma reddedildi",
+    "expiredToken": "kodun süresi doldu",
+    "invalidScope": "sunucu, bu uygulamanın istediğini reddetti",
+    "invalidRequest": "sunucu isteği anlamadı",
+    "unsupportedGrantType": "sunucu bu tür oturum açmayı kabul etmiyor"
+  },
+  "profiles": {
+    "wrongPin": "Yanlış PIN.",
+    "throttled": "çok fazla yanlış PIN: birkaç dakika sonra tekrar deneyin",
+    "pinLocked": "Bu profilin PIN’i çok fazla yanlış denemeden sonra kilitlendi. Profilin sahibi ya da bir yönetici sıfırlayabilir.",
+    "needsPassword": "Bu profil parolasını istiyor: kullanmak için yeniden oturum açın.",
+    "notAllowed": "Bu profile geçemezsiniz.",
+    "cantSwitch": "Bu oturum profil değiştiremiyor: izin vermek için yeniden oturum açın.",
+    "ticketSpent": "Bu yayın artık profil değiştiremiyor: yeniden yayınlayın.",
+    "unreachable": "Sunucunuza ulaşılamıyor: {{reason}}.",
+    "signedOut": "Oturumunuz kapatıldı: yeniden oturum açın.",
+    "refused": "Sunucu reddetti: tekrar deneyin."
+  },
+  "connect": {
+    "badAddress": "Bir adres girin, örneğin nas, 192.168.1.20 ya da pley.example.com.",
+    "notPley": "{{address}} adresinde bir şey yanıt veriyor, ancak bu Pley değil.",
+    "unreachable": "{{address}} adresine ulaşılamadı: {{reason}}."
+  }
+}

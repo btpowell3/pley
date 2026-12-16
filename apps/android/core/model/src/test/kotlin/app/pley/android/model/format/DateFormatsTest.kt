@@ -2,7 +2,9 @@ package app.pley.android.model.format
 
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneOffset
 import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -98,7 +100,8 @@ class DateFormatsTest {
 
     @Test
     fun timesFollowTheTimeFormatElseTheDevice() {
-        for (case in cases("times")) {
+        // English's: the other languages' times are ICU's, which DateTimesTest checks on Android's.
+        for (case in cases("times").filter { (it.string("language") ?: "en") == "en" }) {
             val hours24 = uses24Hours(case.getValue("device24").jsonPrimitive.boolean, TimeStyle.of(case.string("format")))
             val time = LocalTime.parse(case.string("time"))
             assertEquals("${case.string("format")} ${case.string("time")}", case.string("out"), writeTime(time, hours24))
@@ -112,7 +115,34 @@ class DateFormatsTest {
         assertEquals("5 grudnia 2026", DateTimeWriter(Locale.forLanguageTag("pl"), DateStyle.Dmy).date(day, DateForm.Long))
         assertEquals("5 diciembre 2026", DateTimeWriter(Locale.forLanguageTag("es"), DateStyle.Dmy).date(day, DateForm.Long))
         assertEquals("5 12月 2026", DateTimeWriter(Locale.forLanguageTag("zh-CN"), DateStyle.Dmy).date(day, DateForm.Full))
+        assertEquals("5 12月 2026", DateTimeWriter(Locale.JAPANESE, DateStyle.Dmy).date(day, DateForm.Long))
+        assertEquals("5 12월 2026", DateTimeWriter(Locale.forLanguageTag("ko"), DateStyle.Dmy).date(day, DateForm.Full))
         assertEquals("21:05:09", DateTimeWriter(Locale.FRENCH, hours24 = true).time(LocalTime.of(21, 5, 9), seconds = true))
         assertEquals("9:05:09 PM", DateTimeWriter(Locale.ENGLISH).time(LocalTime.of(21, 5, 9), seconds = true))
+    }
+
+    @Test
+    fun chineseAndJapanesePutNoCommaBetweenADateAndItsTime() {
+        val ts = LocalDateTime.of(2026, 12, 5, 21, 5).toEpochSecond(ZoneOffset.UTC)
+        val ymd = DateStyle.Ymd
+        assertEquals("2026-12-05 21:05", DateTimeWriter(Locale.JAPANESE, ymd, hours24 = true, zone = ZoneOffset.UTC).dateTime(ts))
+        assertEquals("2026-12-05 21:05", DateTimeWriter(Locale.CHINA, ymd, hours24 = true, zone = ZoneOffset.UTC).dateTime(ts))
+        assertEquals("2026-12-05, 21:05", DateTimeWriter(Locale.FRENCH, ymd, hours24 = true, zone = ZoneOffset.UTC).dateTime(ts))
+    }
+
+    @Test
+    fun koreanWritesADayAndItsTimeWithoutAComma() {
+        // 2026-10-24 00:00 UTC.
+        val at = 1_792_800_000L
+        fun writer(tag: String) = DateTimeWriter(Locale.forLanguageTag(tag), DateStyle.Ymd, hours24 = true, zone = ZoneOffset.UTC)
+        assertEquals("2026-10-24 00:00", writer("ko").dateTime(at))
+        assertEquals("2026-10-24 00:00", writer("zh-CN").dateTime(at))
+        assertEquals("2026-10-24, 00:00", writer("fr").dateTime(at))
+        // Automatic: the language's own order and words, here java.time's stand-in for Android's.
+        val korean = Skeletons { day, skeleton, locale -> "$skeleton@${locale.language}:${day.toLocalDate()}" }
+        assertEquals(
+            "yMMMd@ko:2026-10-24 00:00",
+            DateTimeWriter(Locale.KOREAN, hours24 = true, zone = ZoneOffset.UTC, skeletons = korean).dateTime(at),
+        )
     }
 }

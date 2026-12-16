@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { markGlyph } from "pley-placeholder";
 import type { MediaRequest, RequestList, RequestUser, TitleKind } from "../../api/types";
-import { t } from "../../i18n";
+import { joinSentences, t } from "../../i18n";
 import {
   actionDone,
   actionRows,
@@ -514,7 +514,7 @@ function RequestCardView(p: {
   const stage = stageWords(r, { manage: p.manage, hours24: p.hours24 });
   const what = requestWhat(r);
   const asked = askedLine(r, p.manage);
-  const note = [stage.note, p.manage ? requestNote(r) : null].filter(Boolean).join(" ");
+  const note = joinSentences(stage.note, p.manage ? requestNote(r) : null);
   return (
     <F
       class="request-card"

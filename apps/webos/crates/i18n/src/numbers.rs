@@ -1,10 +1,11 @@
-//! Numbers as the language shown writes them, as CLDR has it: English and Chinese group thousands
-//! with a comma and write a decimal point ("12,345.5"); French groups with a no-break space and
-//! writes a decimal comma ("12 345,5"); Spanish groups with a point from five digits on and writes
-//! a decimal comma ("1234,5", "12.345,5"); Polish groups with a no-break space from five digits on
-//! and writes a decimal comma ("1234,5", "12 345,5"); German groups with a point and writes a
-//! decimal comma ("1.234,5"). French, Spanish and German set a percent sign apart with a no-break
-//! space ("85 %"); English, Polish and Chinese don't ("85%").
+//! Numbers as the language shown writes them, as CLDR has it: English, Chinese, Japanese and Korean
+//! group thousands with a comma and write a decimal point ("12,345.5"); French groups with a no-break
+//! space and writes a decimal comma ("12 345,5"); Spanish groups with a point from five digits on
+//! and writes a decimal comma ("1234,5", "12.345,5"); Polish groups with a no-break space from five
+//! digits on and writes a decimal comma ("1234,5", "12 345,5"); German and Turkish group with a
+//! point and write a decimal comma ("1.234,5"). French, Spanish and German set a percent sign apart
+//! with a no-break space ("85 %"), Turkish writes it before the number ("%85"), and the others
+//! right after it ("85%").
 
 use crate::{Language, language};
 
@@ -21,12 +22,12 @@ pub fn number(n: i64) -> String {
 pub(crate) fn group(language: Language, n: i64) -> String {
     let digits = n.unsigned_abs().to_string();
     let (separator, least) = match language {
-        Language::En | Language::ZhCn | Language::ZhTw => (',', 4),
+        Language::En | Language::ZhCn | Language::ZhTw | Language::Ja | Language::Ko => (',', 4),
         Language::Fr => (NO_BREAK_SPACE, 4),
         // Spanish and Polish leave four digits whole: "1234", "12.345", "12 345".
         Language::Es => ('.', 5),
         Language::Pl => (NO_BREAK_SPACE, 5),
-        Language::De => ('.', 4),
+        Language::De | Language::Tr => ('.', 4),
     };
     let mut out = String::with_capacity(digits.len() + 4);
     if n < 0 {
@@ -54,7 +55,8 @@ pub(crate) fn write_percent(language: Language, n: i64) -> String {
     let n = group(language, n);
     match language {
         Language::Fr | Language::Es | Language::De => format!("{n}{NO_BREAK_SPACE}%"),
-        Language::En | Language::Pl | Language::ZhCn | Language::ZhTw => format!("{n}%"),
+        Language::Tr => format!("%{n}"),
+        Language::En | Language::Pl | Language::ZhCn | Language::ZhTw | Language::Ja | Language::Ko => format!("{n}%"),
     }
 }
 
@@ -77,7 +79,8 @@ pub(crate) fn write_decimal(language: Language, v: f64, places: usize) -> String
         out.insert(0, '-');
     }
     if let Some(f) = fraction {
-        out.push(if matches!(language, Language::En | Language::ZhCn | Language::ZhTw) { '.' } else { ',' });
+        let point = matches!(language, Language::En | Language::ZhCn | Language::ZhTw | Language::Ja | Language::Ko);
+        out.push(if point { '.' } else { ',' });
         out.push_str(f);
     }
     out

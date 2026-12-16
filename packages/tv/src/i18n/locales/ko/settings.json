@@ -1,0 +1,235 @@
+{
+  "language": {
+    "label": "언어",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
+    },
+    "automatic": "자동({{language}})"
+  },
+  "dateFormat": {
+    "label": "날짜 형식",
+    "automatic": "자동({{example}})"
+  },
+  "timeFormat": {
+    "label": "시간 형식",
+    "automatic": "자동({{example}})",
+    "hours24": "24시간({{example}})",
+    "hours12": "12시간({{example}})"
+  },
+  "title": "설정",
+  "categories": {
+    "profile": "프로필",
+    "playback": "재생",
+    "audio": "오디오",
+    "display": "자막 및 화면",
+    "appearance": "화면 스타일",
+    "server": "서버",
+    "diagnostics": "진단",
+    "about": "정보",
+    "signout": "로그아웃"
+  },
+  "profile": {
+    "managed": "관리 프로필",
+    "switch": "프로필 전환",
+    "audioLanguage": "오디오 언어",
+    "fileDefault": "파일 기본값",
+    "subtitles": "자막",
+    "subtitleLanguage": "자막 언어",
+    "sameAsAudio": "오디오 언어와 같음",
+    "changeOnWeb": "웹에서 변경",
+    "readOnly": "이 서버에서는 앱에서 이 설정을 바꿀 수 없습니다. 웹에서 변경하세요",
+    "history": "시청 기록",
+    "sortLibraries": "라이브러리 정렬",
+    "sortNeedsNewer": "서버에 최신 Pley가 필요합니다",
+    "yourOrder": "모든 기기에 적용되는 내 순서",
+    "alwaysStartAs": "항상 이 프로필로 시작",
+    "usedLast": "마지막으로 사용한 프로필",
+    "web": "웹에서 계정 관리",
+    "webHint": "이름, 사진, 비밀번호, PIN, 2단계 로그인, 기기 및 앱"
+  },
+  "modes": {
+    "off": {
+      "label": "끄기",
+      "hint": "직접 켜기 전까지 자막이 꺼져 있습니다."
+    },
+    "forced": {
+      "label": "외국어 대사만",
+      "hint": "표지판과 외국어 대사를 위한 강제 자막만 표시합니다."
+    },
+    "foreign": {
+      "label": "오디오가 다른 언어일 때",
+      "hint": "오디오가 자막 언어가 아닐 때 전체 자막을 표시합니다."
+    },
+    "always": {
+      "label": "항상",
+      "hint": "내 언어의 자막이 있으면 항상 표시합니다."
+    }
+  },
+  "playback": {
+    "quality": "화질",
+    "automatic": "자동",
+    "original": "원본",
+    "automaticHint": "상황에 맞게 자동 조정",
+    "originalHint": "최고 화질. 연결이 느리면 버퍼링될 수 있습니다",
+    "autoplay": "다음 에피소드 자동 재생",
+    "autoplayHint": "10초 카운트다운 후",
+    "details": "재생 정보",
+    "detailsHint": "동영상 위에 재생 방식(다이렉트, 리먹스, 트랜스코딩) 표시",
+    "player": "플레이어",
+    "playerAuto": "자동",
+    "playerAutoHint": "AVPlay를 사용하고, AVPlay가 탐색할 수 없는 파일은 TV의 웹 플레이어 사용",
+    "playerAvplay": "AVPlay만",
+    "playerAvplayHint": "모든 동영상에 Samsung AVPlay 사용(이전과 같음)"
+  },
+  "audio": {
+    "intro": "Dolby Digital, Dolby Digital Plus, Atmos는 항상 그대로 전달됩니다. 리시버가 지원하면 아래 항목을 켜세요. 그렇지 않으면 Pley가 변환합니다.",
+    "truehd": "Dolby TrueHD 패스스루",
+    "truehdHint": "TV에서 TrueHD를 받을 수 있는 리시버에서만",
+    "dts": "DTS 패스스루",
+    "dtsHint": "TV에서 DTS를 받을 수 있는 리시버에서만"
+  },
+  "display": {
+    "size": "자막 크기",
+    "sizes": {
+      "small": "작게",
+      "normal": "보통",
+      "large": "크게",
+      "largest": "가장 크게"
+    },
+    "background": "자막 배경",
+    "box": "어두운 상자",
+    "outline": "없음, 외곽선 표시",
+    "font": "자막 글꼴",
+    "fonts": {
+      "default": "기본",
+      "serif": "세리프",
+      "mono": "고정폭",
+      "casual": "캐주얼"
+    },
+    "position": "자막 위치",
+    "positions": {
+      "bottom": "아래",
+      "raised": "조금 위",
+      "higher": "위",
+      "highest": "맨 위"
+    },
+    "brightness": "자막 밝기",
+    "motion": "동작 줄이기",
+    "motionHint": "확대, 슬라이드, 페이드 없이 제자리에서 바뀝니다"
+  },
+  "server": {
+    "none": "서버 없음",
+    "thisTv": "이 TV가 사용하는 서버",
+    "switch": "서버 전환"
+  },
+  "diagnostics": {
+    "title": "진단",
+    "open": "진단 열기",
+    "openHint": "이 TV가 디코딩하고 표시하는 것과 그 이유",
+    "app": "앱",
+    "model": "모델",
+    "system": "시스템",
+    "firmware": "펌웨어",
+    "engine": "웹 엔진",
+    "tier": "등급",
+    "tiers": {
+      "low": "낮음",
+      "mid": "중간",
+      "high": "높음"
+    },
+    "line": "{{label}}: {{value}}",
+    "thisTv": "이 TV",
+    "plays": "재생 가능한 형식",
+    "checking": "이 TV가 재생할 수 있는 형식을 확인하는 중…",
+    "failed": "이 TV를 확인하지 못했습니다.",
+    "again": "다시 확인",
+    "caps": {
+      "tv": "TV: {{model}}",
+      "tvFirmware": "TV: {{model}}(펌웨어 {{firmware}})",
+      "tizen": "Tizen {{version}}({{year}}년 모델)",
+      "panel": "패널: {{panel}}",
+      "hdr": "HDR: {{list}} · Samsung TV는 Dolby Vision을 표시하지 않습니다",
+      "none": "없음",
+      "video": "비디오: {{list}}",
+      "audio": "디코딩하는 오디오: {{list}}",
+      "receiver": "리시버로 전달: {{list}}",
+      "receiverOutput": "리시버로 전달: {{list}}(사운드 출력 {{output}})",
+      "nothing": "없음",
+      "streams": "스트림: HLS {{list}}"
+    }
+  },
+  "about": {
+    "appName": "Samsung TV용 Pley",
+    "version": "버전",
+    "licences": "오픈 소스 라이선스",
+    "credits": "크레딧"
+  },
+  "signOut": {
+    "intro": "이 TV를 서버에서 로그아웃합니다. 다시 로그인하려면 새 연결 코드가 필요합니다.",
+    "introServer": "이 TV를 {{server}}에서 로그아웃합니다. 다시 로그인하려면 새 연결 코드가 필요합니다.",
+    "button": "로그아웃",
+    "title": "로그아웃할까요?",
+    "body": "이 TV가 {{server}}에서 로그아웃됩니다."
+  },
+  "web": {
+    "title": "웹에서 계정 관리",
+    "body": "휴대폰으로 코드를 스캔하거나, 같은 네트워크에 있는 휴대폰이나 컴퓨터에서 이 주소로 접속하세요:"
+  },
+  "history": {
+    "title": "시청 기록",
+    "loadFailed": "시청 기록을 불러오지 못했습니다",
+    "empty": "아직 기록이 없습니다",
+    "emptyText": "끝까지 본 영화, 에피소드, 곡이 여기에 표시됩니다.",
+    "plays_other": "{{count}}회 재생",
+    "loadingMore": "불러오는 중…",
+    "remove": "기록에서 {{title}} 제거"
+  },
+  "theme": {
+    "title": "테마",
+    "hint": "이 TV에서 Pley가 보이는 방식입니다. 프로필마다 따로 저장됩니다.",
+    "names": {
+      "midnight": "자정",
+      "midday": "정오",
+      "starlight": "별빛",
+      "twilight": "황혼",
+      "moonlight": "달빛",
+      "nightshade": "밤그림자",
+      "greenlight": "초록빛",
+      "sunshine": "햇살",
+      "blacklight": "블랙라이트"
+    },
+    "about": {
+      "midnight": "불은 끄고, 팝콘은 켜고",
+      "midday": "한밤중인데 브런치 타임",
+      "starlight": "숙취 없는 샴페인",
+      "twilight": "햇볕에 타지 않는 노을",
+      "moonlight": "턱시도 모드",
+      "nightshade": "양치식물 사이에 숨어서",
+      "greenlight": "실내에서 즐기는 잔디밭",
+      "sunshine": "주스 팩 인증",
+      "blacklight": "색깔 따윈 신경 안 씀"
+    },
+    "accent": {
+      "title": "강조 색",
+      "hint": "버튼, 링크 등 눈에 띄는 요소에 적용됩니다.",
+      "own": "기본",
+      "names": {
+        "sky": "하늘색",
+        "violet": "보라색",
+        "miami": "마이애미",
+        "gold": "금색",
+        "mint": "민트",
+        "amber": "호박색"
+      }
+    }
+  }
+}

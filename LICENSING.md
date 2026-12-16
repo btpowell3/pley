@@ -53,7 +53,7 @@ third-party code.
 | **protocol types** | `packages/transcoder-api` | AGPL-3.0-only | Plain serde structs shared by the server and the transcoder |
 | **Pley for desktop** | `apps/desktop` | AGPL-3.0-only | A window on a server's web app (Tauri, MIT OR Apache-2.0) |
 | **Pley for Android** | `apps/android` | AGPL-3.0-only | A native app for phones, tablets and TVs (Kotlin and Compose): AndroidX, Media3, OkHttp, Coil and kotlinx under Apache-2.0, Lucide's icons under ISC, Nayuki's QR code generator under MIT |
-| **Pley for Roku** | `apps/roku` | AGPL-3.0-only | A native SceneGraph app in BrightScript, built with BrighterScript (MIT), which adds its runtime helpers, bslib (MIT), to the package, with pictures drawn from Lucide's icons (ISC, and MIT for those from Feather), the Roboto font (OFL-1.1), and Noto Sans SC and TC (OFL-1.1) for Chinese |
+| **Pley for Roku** | `apps/roku` | AGPL-3.0-only | A native SceneGraph app in BrightScript, built with BrighterScript (MIT), which adds its runtime helpers, bslib (MIT), to the package, with pictures drawn from Lucide's icons (ISC, and MIT for those from Feather), the Roboto font (OFL-1.1), and Noto Sans SC, TC, JP and KR (OFL-1.1) for Chinese, Japanese and Korean |
 | **Pley for Samsung TV** | `apps/tizen`, `packages/tv` | AGPL-3.0-only | A web app for the TV's own engine in TypeScript: Preact and its signals (MIT), Lucide's icons (ISC, and MIT for those from Feather), a QR code generator (MIT) and the Roboto font (OFL-1.1) |
 | **Pley for Samsung TV, native** | `apps/tizen-native` | AGPL-3.0-only | A Tizen .NET app in C# with NUI screens, on Tizen.NET (Apache-2.0) and .NET Standard (MIT), which the TV provides, Lucide's icons (ISC, and MIT for those from Feather), Nayuki's QR code generator (MIT, `Net.Codecrete.QrCodeGenerator`) and the Roboto font (OFL-1.1) |
 | **Pley for LG TV** | `apps/webos` | AGPL-3.0-only | A native webOS app in Rust, on permissively licensed crates (MIT, Apache-2.0, BSD, ISC, Zlib and the like), with Lucide's icons (ISC, and MIT for those from Feather) and the Roboto font (OFL-1.1); the TV's own libraries and media pipeline do the rest |
@@ -89,7 +89,7 @@ ships FFmpeg beside it, FFmpeg keeps its own license:
 
 - **The Docker image** carries pley-ffmpeg
   ([deploy/ffmpeg](deploy/ffmpeg/README.md)): FFmpeg 9 (`--enable-gpl`, so
-  GPL) with patches from jellyfin-ffmpeg and three of Pley's own, which are
+  GPL) with patches from jellyfin-ffmpeg and eleven of Pley's own, which are
   under FFmpeg's license as the files they change, and libplacebo (LGPL),
   unmodified, built from their release sources against Debian's libraries.
   Their licenses and sources, the patches and FFmpeg's build configuration
@@ -107,27 +107,36 @@ ships FFmpeg beside it, FFmpeg keeps its own license:
   carries no Mali GPU driver: Arm's libmali, under Arm's own license,
   stays the host's, which `compose.mali.yaml` mounts into the container
   for OpenCL; Pley doesn't distribute it.
-- **The Windows installer** carries pley-ffmpeg's Windows build
+- **The Windows archives and installers** carry pley-ffmpeg's Windows build
   ([deploy/ffmpeg](deploy/ffmpeg/README.md)): the same FFmpeg and patches as
   the Docker image's, with its libraries built in (`--enable-gpl
   --enable-version3`, so GPLv3). It comes with its `LICENSE.txt`,
-  `README.txt` and source, which the installer carries in `ffmpeg\source`:
+  `README.txt` and source, which both carry in `ffmpeg\source`:
   FFmpeg's release source, the patches and the script that builds it, its
   configuration, and the libraries built in with their versions and the
   image they come from (BtbN/FFmpeg-Builds, whose scripts name each
   library's source; libzvbi's source, which the script builds itself, is
   there too, and libplacebo's (LGPL), rebuilt with a patch of Pley's under
-  its license). Whoever distributes the installer must also offer that source
-  (GPLv3 §6; <https://ffmpeg.org/legal.html>), which the installer does.
-  An installer can be built with another FFmpeg
-  ([deploy/windows/README.md](deploy/windows/README.md)), with that build's
-  license and source; or ship without FFmpeg and let users install it: the
-  transcoder finds it on `PATH` or via `--ffmpeg`/`--ffprobe`.
+  its license). Whoever distributes the archive or the installer must also
+  offer that source (GPLv3 §6; <https://ffmpeg.org/legal.html>), which each
+  does by carrying it. An archive or installer can be built with another
+  FFmpeg ([deploy/windows/README.md](deploy/windows/README.md)), with that
+  build's license and source; or ship without FFmpeg and let users install
+  it: the transcoder finds it on `PATH` or via `--ffmpeg`/`--ffprobe`.
+- **The Mac app and the macOS archive for Apple silicon** carry
+  pley-ffmpeg's macOS build ([deploy/ffmpeg](deploy/ffmpeg/README.md)): the
+  same FFmpeg and patches, with its libraries built in (`--enable-gpl`, so
+  GPLv2 or later). It comes with its `LICENSE.txt`, `README.txt` and
+  `source` folder: FFmpeg's release source, the recipe that builds it with
+  the patches, its configuration, and the release sources of the libraries
+  built in, each under its own license. Whoever distributes the app or the
+  archive must also offer that source, which each does by carrying it.
 - **The Synology package** carries no FFmpeg: it runs the one in
   SynoCommunity's `ffmpeg7` or `ffmpeg8` package, which the user installs
   from SynoCommunity's package source under that package's own license
   ([deploy/synology/README.md](deploy/synology/README.md)).
-- **The other server archives** don't contain FFmpeg.
+- **The Linux archives and the macOS archive for Intel Macs** don't
+  contain FFmpeg.
 
 ## What keeps it this way
 
@@ -174,6 +183,11 @@ only for one, can't be combined with the AGPL at all.
     (`libandroidx.graphics.path.so`) and DataStore's counter
     (`libdatastore_shared_counter.so`). FFmpeg's Media3 extension or mpv
     would bring native code, so neither can slip in under an allowed group.
+- **The distribution's own media libraries for the desktop app on Linux.** It
+  plays through WebKitGTK and GStreamer's plugins, `gstreamer1.0-libav`
+  (FFmpeg's libraries) among them. Its .deb and .rpm packages ship none of
+  them: they name them as dependencies, which the distribution's package
+  manager installs.
 - **The Samsung TV app names every package it bundles.** Its build fails on
   a package that `packages/tv/src/licenses.ts` doesn't name.
 - **Only permissive packages in the native Samsung app.**
@@ -215,11 +229,15 @@ What each build contains of others' work, and where its notices are:
   (`images/ui`) are drawn from Lucide's icons (ISC, and MIT for those
   Lucide took from Feather) by `scripts/render-roku-images.mjs`, and it
   draws its text in Roboto (OFL-1.1, `fonts/`, the Android app's static
-  files from googlefonts/roboto-3-classic), and Chinese in Noto Sans SC and
-  TC (OFL-1.1, from google/fonts, cut to the app's characters by
-  `scripts/subset-roku-cjk.py`); their notices are beside bslib's
-  (`licenses/lucide.txt`, `licenses/roboto.txt`, `licenses/noto-sans.txt`),
-  and Settings → Open-source licenses lists all four.
+  files from googlefonts/roboto-3-classic), Chinese in Noto Sans SC and
+  TC, Japanese in Noto Sans JP and Korean in Noto Sans KR (OFL-1.1, from
+  google/fonts, cut to the app's characters, Japanese's to common Japanese
+  text and Korean's to KS X 1001's Hangul, by `scripts/subset-roku-cjk.py`,
+  which gives Japanese's and Korean's the Latin, Greek and Cyrillic letters
+  Noto Sans JP and KR lack from Roboto); their notices are
+  beside bslib's (`licenses/lucide.txt`, `licenses/roboto.txt`,
+  `licenses/noto-sans.txt`), and Settings → Open-source licenses lists
+  all four.
 - The Kodi add-on uses Python's standard library alone, and pictures drawn
   from Lucide's icons (ISC, and MIT for those Lucide took from Feather); the
   notice ships in the add-on's `NOTICES.txt`, and its `addon.xml` gives the

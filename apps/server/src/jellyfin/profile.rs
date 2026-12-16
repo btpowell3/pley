@@ -249,7 +249,7 @@ fn conditions(value: Option<&Value>) -> Vec<Condition> {
 /// The bit depth of a video, as ffprobe gives it or as its pixel format
 /// says ("yuv420p10le").
 fn bit_depth(s: &MediaStream) -> i64 {
-    s.bit_depth.unwrap_or_else(|| if s.pix_fmt.as_deref().is_some_and(|f| f.contains("10")) { 10 } else { 8 })
+    s.video_bit_depth().unwrap_or_else(|| if s.pix_fmt.as_deref().is_some_and(|f| f.contains("10")) { 10 } else { 8 })
 }
 
 /// Whether the video `source` meets condition `c`, as Jellyfin's server

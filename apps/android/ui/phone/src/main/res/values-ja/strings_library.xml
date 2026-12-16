@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_tab_recommended">おすすめ</string>
+    <string name="library_tab_library">ライブラリ</string>
+    <string name="library_tab_collections">コレクション</string>
+    <string name="library_search">検索</string>
+
+    <string name="library_sort_title">タイトル</string>
+    <string name="library_sort_year">年</string>
+    <string name="library_sort_added">追加日</string>
+    <string name="library_sort_rating">評価</string>
+    <string name="library_sort_user_rating">あなたの評価</string>
+    <string name="library_sort_release">公開日</string>
+    <string name="library_sort_duration">長さ</string>
+    <string name="library_sort_last_played">最終再生日</string>
+    <string name="library_sort_bitrate">ビットレート</string>
+    <string name="library_sort_by">並べ替え</string>
+    <string name="library_order">順序</string>
+    <string name="library_ascending">昇順</string>
+    <string name="library_descending">降順</string>
+    <string name="library_show">表示</string>
+    <string name="library_show_all">すべて</string>
+    <string name="library_card_size">カードのサイズ</string>
+    <string name="library_density_small">小</string>
+    <string name="library_density_medium">中</string>
+    <string name="library_density_large">大</string>
+
+    <string name="library_unwatched">未視聴</string>
+    <string name="library_watched">視聴済み</string>
+    <string name="library_genre">ジャンル</string>
+    <string name="library_all_genres">すべてのジャンル</string>
+    <string name="library_year">年</string>
+    <string name="library_all_years">すべての年</string>
+    <string name="library_resolution">解像度</string>
+    <string name="library_all_resolutions">すべての解像度</string>
+    <string name="library_dynamic_range">ダイナミックレンジ</string>
+    <string name="library_all_dynamic_ranges">すべてのダイナミックレンジ</string>
+    <string name="library_clear_filters">フィルターをクリア</string>
+    <string name="library_save_as">名前を付けて保存…</string>
+
+    <plurals name="library_count_movies">
+        <item quantity="other">%s本の映画</item>
+    </plurals>
+    <plurals name="library_count_shows">
+        <item quantity="other">%s本の番組</item>
+    </plurals>
+    <plurals name="library_count_artists">
+        <item quantity="other">%s人のアーティスト</item>
+    </plurals>
+    <plurals name="library_count_of_movies">
+        <item quantity="other">%2$s本中%1$s本の映画</item>
+    </plurals>
+    <plurals name="library_count_of_shows">
+        <item quantity="other">%2$s本中%1$s本の番組</item>
+    </plurals>
+    <plurals name="library_count_of_artists">
+        <item quantity="other">%2$s人中%1$s人のアーティスト</item>
+    </plurals>
+    <plurals name="library_count_collections">
+        <item quantity="other">%s件のコレクション</item>
+    </plurals>
+
+    <string name="library_failed">このライブラリを読み込めませんでした</string>
+    <string name="library_missing_title">このライブラリはありません</string>
+    <string name="library_missing_body">削除されたか、このプロフィールでは表示できない可能性があります。</string>
+    <string name="library_empty_title">このライブラリは空です</string>
+    <string name="library_empty_body">まだ何もありません。サーバーが追加すると作品が表示されます。</string>
+    <string name="library_no_matches_title">一致するものがありません</string>
+    <string name="library_no_matches_body">このライブラリには現在のフィルターに一致するものがありません。</string>
+    <string name="library_recommended_failed">おすすめを読み込めませんでした</string>
+    <string name="library_recommended_empty_title">まだおすすめはありません</string>
+    <string name="library_recommended_empty_body">ライブラリに作品が入ると、おすすめが表示されます。</string>
+    <string name="library_collections_failed">コレクションを読み込めませんでした</string>
+    <string name="library_collections_empty_title">まだコレクションがありません</string>
+    <string name="library_collections_empty_movies">同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。</string>
+    <string name="library_collections_empty_shows">このライブラリにはまだコレクションがありません。</string>
+    <string name="library_collections_category">カテゴリー</string>
+    <string name="library_collections_all_categories">すべてのカテゴリー</string>
+
+    <string name="collection_label">コレクション</string>
+    <string name="collection_smart">スマート</string>
+    <string name="collection_play">再生</string>
+    <string name="collection_shuffle">シャッフル再生</string>
+    <string name="collection_more">もっと見る</string>
+    <string name="collection_less">閉じる</string>
+    <string name="collection_movies">映画</string>
+    <string name="collection_shows">テレビ番組</string>
+    <string name="collection_empty_movies">このコレクションにはまだ何もありません。</string>
+    <string name="collection_failed">このコレクションを読み込めませんでした</string>
+    <string name="collection_nothing_to_play">再生するものがありません。この番組にはまだエピソードがありません</string>
+    <string name="collections_title">コレクション</string>
+    <plurals name="library_count_books">
+        <item quantity="other">%s冊</item>
+    </plurals>
+    <plurals name="library_count_of_books">
+        <item quantity="other">%2$s冊中%1$s冊</item>
+    </plurals>
+</resources>

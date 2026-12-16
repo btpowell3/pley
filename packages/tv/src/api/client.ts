@@ -1,6 +1,6 @@
 import { atHome, origin } from "../auth/addresses";
 import { NOT_YOUR_SERVER, SignedOutError, type Tokens } from "../auth/tokens";
-import { language, t, type Language } from "../i18n";
+import { capitalFirst, language, t, type Language } from "../i18n";
 import { Cancel, NetworkError, TIMED_OUT, withQuery, type HttpRequest, type HttpResponse, type Transport } from "../net/transport";
 import type {
   Collection,
@@ -105,7 +105,7 @@ export function isApiError(e: unknown, status?: number): e is ApiError {
 /** What to show for an error, as a sentence. */
 export function errorMessage(e: unknown): string {
   const text = e instanceof Error ? e.message : String(e);
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+  return text ? capitalFirst(text) : text;
 }
 
 /**
