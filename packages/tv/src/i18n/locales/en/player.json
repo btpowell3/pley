@@ -180,14 +180,14 @@
     "brightness": "Brightness",
     "sample": "Subtitles will look like this.",
     "fonts": {
-      "default": "Default",
+      "default": "Sans serif",
       "serif": "Serif",
       "mono": "Monospace",
       "casual": "Casual"
     },
     "positions": {
       "bottom": "Bottom",
-      "raised": "A little higher",
+      "raised": "Raised",
       "higher": "Higher",
       "highest": "Highest"
     }

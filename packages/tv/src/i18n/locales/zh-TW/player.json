@@ -179,7 +179,7 @@
     "brightness": "亮度",
     "sample": "字幕將顯示成這樣。",
     "fonts": {
-      "default": "預設",
+      "default": "無襯線",
       "serif": "襯線",
       "mono": "等寬",
       "casual": "手寫體"

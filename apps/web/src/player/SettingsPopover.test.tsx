@@ -121,8 +121,8 @@ describe("SettingsPopover", () => {
     expect(screen.getAllByRole("radio").map((o) => o.closest("label")?.textContent)).toEqual([
       ...["Small", "Normal", "Large", "Huge"],
       ...["None", "Dark box"],
-      ...["Default", "Serif", "Monospace", "Casual"],
-      ...["Bottom", "A little higher", "Higher", "Highest"],
+      ...["Sans serif", "Serif", "Monospace", "Casual"],
+      ...["Bottom", "Raised", "Higher", "Highest"],
       ...["100%", "85%", "70%", "55%"],
     ]);
     expect(screen.getByRole("radio", { name: "Normal" })).toBeChecked();

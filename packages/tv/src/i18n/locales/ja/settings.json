@@ -101,16 +101,16 @@
     "size": "字幕のサイズ",
     "sizes": {
       "small": "小",
-      "normal": "中",
+      "normal": "標準",
       "large": "大",
       "largest": "特大"
     },
     "background": "字幕の背景",
     "box": "暗いボックス",
-    "outline": "なし（縁取りあり）",
+    "outline": "なし",
     "font": "字幕のフォント",
     "fonts": {
-      "default": "既定",
+      "default": "ゴシック体",
       "serif": "明朝体",
       "mono": "等幅",
       "casual": "カジュアル"

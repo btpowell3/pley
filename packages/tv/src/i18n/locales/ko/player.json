@@ -179,7 +179,7 @@
     "brightness": "밝기",
     "sample": "자막이 이렇게 표시됩니다.",
     "fonts": {
-      "default": "기본",
+      "default": "산세리프",
       "serif": "세리프",
       "mono": "고정폭",
       "casual": "캐주얼"

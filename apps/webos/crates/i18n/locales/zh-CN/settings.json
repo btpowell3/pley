@@ -95,12 +95,12 @@
       "sans": "无衬线",
       "serif": "衬线",
       "monospace": "等宽",
-      "casual": "休闲体"
+      "casual": "手写体"
     },
     "positions": {
       "bottom": "底部",
       "raised": "略高",
-      "higher": "更高",
+      "higher": "较高",
       "highest": "最高"
     }
   },

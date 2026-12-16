@@ -2568,7 +2568,7 @@ msgstr "Altta"
 #. A subtitle position
 msgctxt "#30902"
 msgid "Raised"
-msgstr "Yükseltilmiş"
+msgstr "Biraz yukarıda"
 
 #. A subtitle position
 msgctxt "#30903"

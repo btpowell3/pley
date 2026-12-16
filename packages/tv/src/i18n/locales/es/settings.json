@@ -101,16 +101,16 @@
     "size": "Tamaño de los subtítulos",
     "sizes": {
       "small": "Pequeño",
-      "normal": "Mediano",
+      "normal": "Normal",
       "large": "Grande",
       "largest": "Muy grande"
     },
     "background": "Fondo de los subtítulos",
     "box": "Recuadro oscuro",
-    "outline": "Ninguno, con contorno",
+    "outline": "Ninguno",
     "font": "Fuente de los subtítulos",
     "fonts": {
-      "default": "Predeterminada",
+      "default": "Sans serif",
       "serif": "Serif",
       "mono": "Monoespaciada",
       "casual": "Informal"

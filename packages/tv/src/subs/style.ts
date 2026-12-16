@@ -16,7 +16,7 @@ export type SubtitleBrightness = 100 | 85 | 70 | 55;
 
 export const SUBTITLE_SIZES: readonly SubtitleSize[] = ["small", "normal", "large", "largest"];
 
-/** A size's name, as Settings and the Style row say it: "Medium". */
+/** A size's name, as Settings and the Style row say it: "Normal". */
 export function sizeName(size: SubtitleSize): string {
   return t(`settings.display.sizes.${SUBTITLE_SIZES.indexOf(size) >= 0 ? size : "normal"}`);
 }

@@ -101,16 +101,16 @@
     "size": "字幕大小",
     "sizes": {
       "small": "小",
-      "normal": "中",
+      "normal": "正常",
       "large": "大",
-      "largest": "最大"
+      "largest": "超大"
     },
     "background": "字幕背景",
     "box": "深色底框",
-    "outline": "无底框，带描边",
+    "outline": "无",
     "font": "字幕字体",
     "fonts": {
-      "default": "默认",
+      "default": "无衬线",
       "serif": "衬线",
       "mono": "等宽",
       "casual": "手写体"

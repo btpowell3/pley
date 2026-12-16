@@ -186,9 +186,9 @@ describe("the player's Subtitles and Style panels", () => {
     const t = setup({ styled: true });
     expect(t.rows().slice(0, 2)).toEqual(["SyncOK resets0.0 s", "subtitle-style"]);
     const row = t.root.querySelector('[data-fid="subtitle-style"]')!;
-    expect(row.textContent).toBe("StyleMedium");
+    expect(row.textContent).toBe("StyleNormal");
     act(() => t.app.updateSettings({ subtitleSize: "largest" }));
-    expect(row.textContent).toBe("StyleLargest");
+    expect(row.textContent).toBe("StyleHuge");
   });
 
   it("has no Style for picture subtitles or with subtitles off", () => {
@@ -215,7 +215,7 @@ describe("the player's Subtitles and Style panels", () => {
     // jsdom can't measure fonts: only the default is here, and no Font row.
     expect(t.rows()).toEqual(["style-size", "style-background", "style-position", "style-brightness"]);
     expect(t.focused()).toBe("style-size");
-    expect([t.value("style-size"), t.value("style-background"), t.value("style-position"), t.value("style-brightness")]).toEqual(["Medium", "None, with an outline", "Bottom", "100%"]);
+    expect([t.value("style-size"), t.value("style-background"), t.value("style-position"), t.value("style-brightness")]).toEqual(["Normal", "None", "Bottom", "100%"]);
   });
 
   it("steps with Left and Right, stopping at the ends, and with OK round again; each step is saved and shows", () => {

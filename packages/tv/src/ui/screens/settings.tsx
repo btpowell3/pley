@@ -742,7 +742,7 @@ function fontName(id: Settings["subtitleFont"]): string {
   return SUBTITLE_FONTS.some((f) => f.id === id) ? t(`settings.display.fonts.${id}`) : t("settings.display.fonts.default");
 }
 
-/** A subtitle position's name: "Bottom", "A little higher"… */
+/** A subtitle position's name: "Bottom", "Raised"… */
 function positionName(id: Settings["subtitlePosition"]): string {
   return SUBTITLE_POSITIONS.some((p) => p.id === id) ? t(`settings.display.positions.${id}`) : t("settings.display.positions.bottom");
 }

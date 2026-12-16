@@ -147,10 +147,10 @@
       "box": "深色底框"
     },
     "fonts": {
-      "sans": "默认",
+      "sans": "无衬线",
       "serif": "衬线",
       "mono": "等宽",
-      "casual": "休闲"
+      "casual": "手写体"
     },
     "positions": {
       "bottom": "底部",

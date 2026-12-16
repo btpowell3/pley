@@ -101,16 +101,16 @@
     "size": "Untertitelgröße",
     "sizes": {
       "small": "Klein",
-      "normal": "Mittel",
+      "normal": "Normal",
       "large": "Groß",
-      "largest": "Sehr groß"
+      "largest": "Riesig"
     },
     "background": "Untertitelhintergrund",
     "box": "Dunkler Kasten",
-    "outline": "Keiner, mit Kontur",
+    "outline": "Keiner",
     "font": "Untertitelschrift",
     "fonts": {
-      "default": "Standard",
+      "default": "Serifenlos",
       "serif": "Mit Serifen",
       "mono": "Monospace",
       "casual": "Locker"

@@ -100,17 +100,17 @@
   "display": {
     "size": "Rozmiar napisów",
     "sizes": {
-      "small": "Małe",
-      "normal": "Średnie",
-      "large": "Duże",
-      "largest": "Największe"
+      "small": "Mały",
+      "normal": "Normalny",
+      "large": "Duży",
+      "largest": "Bardzo duży"
     },
     "background": "Tło napisów",
     "box": "Ciemne pole",
-    "outline": "Brak, z obrysem",
+    "outline": "Brak",
     "font": "Czcionka napisów",
     "fonts": {
-      "default": "Domyślna",
+      "default": "Bezszeryfowa",
       "serif": "Szeryfowa",
       "mono": "O stałej szerokości",
       "casual": "Swobodna"

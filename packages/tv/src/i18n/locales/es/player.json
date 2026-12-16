@@ -181,7 +181,7 @@
     "brightness": "Brillo",
     "sample": "Así se verán los subtítulos.",
     "fonts": {
-      "default": "Predeterminada",
+      "default": "Sans serif",
       "serif": "Serif",
       "mono": "Monoespaciada",
       "casual": "Informal"

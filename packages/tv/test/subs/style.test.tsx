@@ -6,8 +6,8 @@ import { TextSubtitles } from "../../src/ui/player/subtitles";
 
 describe("subtitle style", () => {
   it("offers the web's fonts and positions", () => {
-    expect(SUBTITLE_FONTS.map((f) => f.label)).toEqual(["Default", "Serif", "Monospace", "Casual"]);
-    expect(SUBTITLE_POSITIONS.map((p) => p.label)).toEqual(["Bottom", "A little higher", "Higher", "Highest"]);
+    expect(SUBTITLE_FONTS.map((f) => f.label)).toEqual(["Sans serif", "Serif", "Monospace", "Casual"]);
+    expect(SUBTITLE_POSITIONS.map((p) => p.label)).toEqual(["Bottom", "Raised", "Higher", "Highest"]);
     expect(SUBTITLE_POSITIONS.map((p) => liftPx(p.id))).toEqual([0, 27, 54, 86]);
   });
 

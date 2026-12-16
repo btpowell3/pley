@@ -179,7 +179,7 @@
     "brightness": "明るさ",
     "sample": "字幕はこのように表示されます。",
     "fonts": {
-      "default": "既定",
+      "default": "ゴシック体",
       "serif": "明朝体",
       "mono": "等幅",
       "casual": "カジュアル"

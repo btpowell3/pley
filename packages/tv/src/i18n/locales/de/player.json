@@ -180,7 +180,7 @@
     "brightness": "Helligkeit",
     "sample": "So sehen die Untertitel aus.",
     "fonts": {
-      "default": "Standard",
+      "default": "Serifenlos",
       "serif": "Mit Serifen",
       "mono": "Monospace",
       "casual": "Locker"

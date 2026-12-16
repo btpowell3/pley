@@ -147,14 +147,14 @@
       "box": "Dark box"
     },
     "fonts": {
-      "sans": "Default",
+      "sans": "Sans serif",
       "serif": "Serif",
       "mono": "Monospace",
       "casual": "Casual"
     },
     "positions": {
       "bottom": "Bottom",
-      "raised": "A little higher",
+      "raised": "Raised",
       "higher": "Higher",
       "highest": "Highest"
     }

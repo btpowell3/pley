@@ -180,7 +180,7 @@
     "brightness": "Parlaklık",
     "sample": "Altyazılar böyle görünecek.",
     "fonts": {
-      "default": "Varsayılan",
+      "default": "Serifsiz",
       "serif": "Serifli",
       "mono": "Eş aralıklı",
       "casual": "Gündelik"

@@ -101,16 +101,16 @@
     "size": "Subtitle size",
     "sizes": {
       "small": "Small",
-      "normal": "Medium",
+      "normal": "Normal",
       "large": "Large",
-      "largest": "Largest"
+      "largest": "Huge"
     },
     "background": "Subtitle background",
     "box": "Dark box",
-    "outline": "None, with an outline",
+    "outline": "None",
     "font": "Subtitle font",
     "fonts": {
-      "default": "Default",
+      "default": "Sans serif",
       "serif": "Serif",
       "mono": "Monospace",
       "casual": "Casual"
@@ -118,7 +118,7 @@
     "position": "Subtitle position",
     "positions": {
       "bottom": "Bottom",
-      "raised": "A little higher",
+      "raised": "Raised",
       "higher": "Higher",
       "highest": "Highest"
     },

@@ -181,7 +181,7 @@
     "brightness": "Luminosité",
     "sample": "Les sous-titres ressembleront à ceci.",
     "fonts": {
-      "default": "Par défaut",
+      "default": "Sans serif",
       "serif": "Serif",
       "mono": "Chasse fixe",
       "casual": "Informelle"

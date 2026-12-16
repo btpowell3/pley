@@ -91,7 +91,7 @@
     <string name="tv_settings_passthrough_off_hint">Hiçbir zaman: Pley dönüştürür</string>
     <string name="tv_settings_subtitle_size">Altyazı boyutu</string>
     <string name="tv_settings_size_small">Küçük</string>
-    <string name="tv_settings_size_medium">Orta</string>
+    <string name="tv_settings_size_medium">Normal</string>
     <string name="tv_settings_size_large">Büyük</string>
     <string name="tv_settings_size_largest">Çok büyük</string>
     <string name="tv_settings_subtitle_background">Altyazı arka planı</string>

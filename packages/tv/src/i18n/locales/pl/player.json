@@ -182,7 +182,7 @@
     "brightness": "Jasność",
     "sample": "Tak będą wyglądać napisy.",
     "fonts": {
-      "default": "Domyślna",
+      "default": "Bezszeryfowa",
       "serif": "Szeryfowa",
       "mono": "O stałej szerokości",
       "casual": "Swobodna"

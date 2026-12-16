@@ -122,7 +122,7 @@
     <string name="tv_settings_font_sans">無襯線</string>
     <string name="tv_settings_font_serif">襯線</string>
     <string name="tv_settings_font_monospace">等寬</string>
-    <string name="tv_settings_font_casual">手寫風</string>
+    <string name="tv_settings_font_casual">手寫體</string>
     <string name="tv_settings_subtitle_position">字幕位置</string>
     <!-- How far subtitles are raised from the bottom of the picture. -->
     <string name="tv_settings_position_bottom">底部</string>

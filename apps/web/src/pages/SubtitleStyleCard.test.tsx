@@ -14,7 +14,7 @@ describe("SubtitleStyleCard", () => {
     expect(screen.getByRole("radio", { name: "Huge" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Dark box" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Serif" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "A little higher" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Raised" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "100%" })).toBeChecked();
     expect(screen.getByRole("radiogroup", { name: "Brightness" })).toBeInTheDocument();
     expect(screen.getByTestId("subtitle-preview")).toHaveTextContent("Subtitles will look like this.");
