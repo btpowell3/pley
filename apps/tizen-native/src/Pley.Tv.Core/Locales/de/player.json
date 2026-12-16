@@ -40,13 +40,13 @@
     "syncHint": "OK setzt zurück"
   },
   "look": {
-    "size": "Untertitelgröße",
-    "background": "Untertitelhintergrund",
-    "font": "Untertitelschrift",
-    "position": "Untertitelposition",
+    "size": "Größe",
+    "background": "Hintergrund",
+    "font": "Schrift",
+    "position": "Position",
     "style": "Stil",
     "sample": "So sehen die Untertitel aus.",
-    "brightness": "Untertitelhelligkeit",
+    "brightness": "Helligkeit",
     "percent": "{{percent}} %",
     "sizes": {
       "small": "Klein",

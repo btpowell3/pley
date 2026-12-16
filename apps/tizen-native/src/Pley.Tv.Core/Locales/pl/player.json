@@ -40,13 +40,13 @@
     "syncHint": "OK resetuje"
   },
   "look": {
-    "size": "Rozmiar napisów",
-    "background": "Tło napisów",
-    "font": "Czcionka napisów",
-    "position": "Położenie napisów",
+    "size": "Rozmiar",
+    "background": "Tło",
+    "font": "Czcionka",
+    "position": "Położenie",
     "style": "Styl",
     "sample": "Tak będą wyglądać napisy.",
-    "brightness": "Jasność napisów",
+    "brightness": "Jasność",
     "percent": "{{percent}}%",
     "sizes": {
       "small": "Mały",

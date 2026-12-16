@@ -40,13 +40,13 @@
     "syncHint": "OK 重置"
   },
   "look": {
-    "size": "字幕大小",
-    "background": "字幕背景",
-    "font": "字幕字体",
-    "position": "字幕位置",
+    "size": "大小",
+    "background": "背景",
+    "font": "字体",
+    "position": "位置",
     "style": "样式",
     "sample": "字幕将显示成这样。",
-    "brightness": "字幕亮度",
+    "brightness": "亮度",
     "percent": "{{percent}}%",
     "sizes": {
       "small": "小",

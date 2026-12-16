@@ -40,13 +40,13 @@
     "syncHint": "확인 버튼으로 초기화"
   },
   "look": {
-    "size": "자막 크기",
-    "background": "자막 배경",
-    "font": "자막 글꼴",
-    "position": "자막 위치",
+    "size": "크기",
+    "background": "배경",
+    "font": "글꼴",
+    "position": "위치",
     "style": "스타일",
     "sample": "자막이 이렇게 표시됩니다.",
-    "brightness": "자막 밝기",
+    "brightness": "밝기",
     "percent": "{{percent}}%",
     "sizes": {
       "small": "작게",

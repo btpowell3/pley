@@ -40,13 +40,13 @@
     "syncHint": "OK para restablecer"
   },
   "look": {
-    "size": "Tamaño de los subtítulos",
-    "background": "Fondo de los subtítulos",
-    "font": "Fuente de los subtítulos",
-    "position": "Posición de los subtítulos",
+    "size": "Tamaño",
+    "background": "Fondo",
+    "font": "Fuente",
+    "position": "Posición",
     "style": "Estilo",
     "sample": "Así se verán los subtítulos.",
-    "brightness": "Brillo de los subtítulos",
+    "brightness": "Brillo",
     "percent": "{{percent}} %",
     "sizes": {
       "small": "Pequeño",

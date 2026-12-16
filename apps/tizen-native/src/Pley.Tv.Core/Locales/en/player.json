@@ -40,13 +40,13 @@
     "syncHint": "OK resets"
   },
   "look": {
-    "size": "Subtitle size",
-    "background": "Subtitle background",
-    "font": "Subtitle font",
-    "position": "Subtitle position",
+    "size": "Size",
+    "background": "Background",
+    "font": "Font",
+    "position": "Position",
     "style": "Style",
     "sample": "Subtitles will look like this.",
-    "brightness": "Subtitle brightness",
+    "brightness": "Brightness",
     "percent": "{{percent}}%",
     "sizes": {
       "small": "Small",

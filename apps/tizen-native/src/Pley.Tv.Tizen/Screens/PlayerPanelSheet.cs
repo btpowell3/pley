@@ -16,7 +16,7 @@ namespace Pley.Tv.Tizen.Screens;
 /// The player's side panels (design spec §2.7; the Android app's TvPlayerPanels): Subtitles (with
 /// Sync while the subtitles can move, and Style while they are text), Audio, Quality, Chapters,
 /// Speed and Info, as <see cref="PlayerModel.Panel"/> lists them.
-/// 360 dp (Info 440 dp, Style 480 dp) from the right edge, full height, Surface2 with rounded
+/// 360 dp (Info and Style 440 dp) from the right edge, full height, Surface2 with rounded
 /// left corners, over the scrim; it slides in. Focus starts on the current choice and stays
 /// inside; choosing closes the panel, but for Sync, which changes what shows behind it, and Back
 /// closes it too. Sync's Left and Right move the subtitles, OK puts them back. Style opens the
@@ -29,10 +29,21 @@ namespace Pley.Tv.Tizen.Screens;
 sealed class PlayerPanelSheet : Sheet
 {
     const float Inset = 24, InfoStep = 96;
-    /// <summary>The Style panel's preview: tall enough for two lines at the largest size, raised.</summary>
-    const float PreviewHeight = 184, PreviewInset = 14;
-    /// <summary>The preview's ground until the backdrop is in, or where there is none: dark to light, as a picture's range is.</summary>
-    static readonly Color PreviewDark = new Color(0.07f, 0.09f, 0.13f, 1), PreviewLight = new Color(0.66f, 0.69f, 0.73f, 1);
+    /// <summary>
+    /// The Style panel's preview, as wide as its rows: tall enough for two lines at the largest size
+    /// and the highest place, and no taller for the five rows to fit under it.
+    /// </summary>
+    const float PreviewHeight = 208;
+    /// <summary>
+    /// The preview's ground until the backdrop is in, or where there is none (the Android app's): a
+    /// dusk over a lit street, where the outline tells above, and the box and the brightness below.
+    /// </summary>
+    static readonly (float, Color)[] Dusk =
+    {
+        (0f, new Color(0x1D / 255f, 0x27 / 255f, 0x33 / 255f, 1)),
+        (0.55f, new Color(0x52 / 255f, 0x60 / 255f, 0x6B / 255f, 1)),
+        (1f, new Color(0xB9 / 255f, 0xAE / 255f, 0x9C / 255f, 1)),
+    };
 
     readonly Shell shell;
     /// <summary>A panel as it stands now.</summary>
@@ -100,8 +111,14 @@ sealed class PlayerPanelSheet : Sheet
             CornerRadius = new Vector4(Ui.Dp(PleyShape.DialogRadius), 0, 0, Ui.Dp(PleyShape.DialogRadius)),
             ClippingMode = ClippingModeType.ClipChildren,
         };
-        // Level 2's hairline along the top, as wide as the widest panel: the card clips it.
-        hairline = new View { Size = new Size(Ui.Dp(PlayerPanel.StyleWidth), Ui.Dp(1)), BackgroundColor = PleyColors.Surface4 };
+        // Level 2's hairline along the top, from where the corner's curve meets it; as wide as the
+        // widest panel, as the card clips it.
+        hairline = new View
+        {
+            Size = new Size(Ui.Dp(PlayerPanel.StyleWidth), Ui.Dp(1)),
+            PositionX = Ui.Dp(PleyShape.DialogRadius),
+            BackgroundColor = PleyColors.Surface4,
+        };
         card.Add(hairline);
         viewport = new View
         {
@@ -201,6 +218,7 @@ sealed class PlayerPanelSheet : Sheet
         Root.Clear();
         bottom = 0;
         var heading = PanelColumn.Lines(panel.Title, PleyType.Title, PleyColors.Fg, inner - 16, 2);
+        heading.VerticalAlignment = VerticalAlignment.Center;
         Place(heading, heading.SizeHeight / Ui.Scale, 16, 8);
         bottom += 12;
         FocusItem? first = null;
@@ -261,9 +279,10 @@ sealed class PlayerPanelSheet : Sheet
     }
 
     /// <summary>
-    /// The Style panel's preview, as wide as the rows: <paramref name="sample"/> drawn by the
-    /// player's own subtitle view at the size it has over the video, over the item's backdrop
-    /// (a gradient while it comes, or where there is none). Made once; later only its look changes.
+    /// The Style panel's preview: <paramref name="sample"/> drawn by the player's own subtitle view
+    /// at the size it has over the video, over the item's backdrop (a gradient while it comes, or
+    /// where there is none), in a frame as rounded as the rows. Made once; later only its look
+    /// changes.
     /// </summary>
     View Preview(string sample)
     {
@@ -273,22 +292,32 @@ sealed class PlayerPanelSheet : Sheet
             previewText!.Restyle(look);
             return preview;
         }
+        // NUI clips children to a square, so the ground, the picture and the frame each round their own corners.
         preview = new View
         {
             Size = new Size(Ui.Dp(inner), Ui.Dp(PreviewHeight)),
-            CornerRadius = Ui.Dp(PleyShape.CardRadius),
-            ClippingMode = ClippingModeType.ClipChildren,
-            Background = Gradients.Diagonal(PreviewDark, PreviewLight),
+            Background = Gradients.Vertical(Dusk),
+            CornerRadius = Ui.Dp(PleyShape.ControlRadius),
         };
         var art = new ImageView
         {
             Size = preview.Size,
+            CornerRadius = Ui.Dp(PleyShape.ControlRadius),
             DesiredWidth = (int)Math.Round(Ui.Dp(inner)),
             DesiredHeight = (int)Math.Round(Ui.Dp(PreviewHeight)),
             FittingMode = FittingModeType.ScaleToFill,
             Opacity = 0,
         };
         preview.Add(art);
+        preview.Add(new View
+        {
+            Size = preview.Size,
+            CornerRadius = Ui.Dp(PleyShape.ControlRadius),
+            BackgroundColor = Color.Transparent,
+            BorderlineWidth = Ui.Dp(1),
+            BorderlineColor = PleyColors.Surface4,
+            BorderlineOffset = -1f,
+        });
         if (style.Backdrop.Count > 0)
         {
             backdrop = new CancellationTokenSource();
@@ -302,7 +331,7 @@ sealed class PlayerPanelSheet : Sheet
                 fade.PlayHeld();
             }, backdrop.Token);
         }
-        previewText = new SubtitleView(look, inner, PreviewHeight, PreviewInset);
+        previewText = new SubtitleView(look, inner, PreviewHeight);
         previewText.Show(new[] { new Cue(0, 0, new[] { new[] { new CueSpan(sample) } }) });
         preview.Add(previewText);
         return preview;
@@ -322,7 +351,8 @@ sealed class PlayerPanelSheet : Sheet
     FocusItem Item(View view, float height, FocusItem item)
     {
         var top = Place(view, height, 0, 0);
-        bottom += 4;
+        // Style's rows touch, as Android TV's do: what they leave is the preview's.
+        if (kind != PlayerPanelKind.SubtitleStyle) bottom += 4;
         Root.Add(item);
         item.FocusChanged += on =>
         {
@@ -380,7 +410,7 @@ sealed class PlayerPanelSheet : Sheet
     /// A row with its value on the right: a step row (Sync, the Style panel's) with Left and Right
     /// stepping it and the value between chevrons, the chevron faded at an end it can't pass; or a
     /// row that opens a panel (Style), its value muted before a chevron. The label, and Sync's hint
-    /// under it, are on the left; focused, an accent pill. A font's name is drawn in that font.
+    /// under it, are on the left; focused, on the accent. A font's name is drawn in that font.
     /// </summary>
     sealed class ValueRow : View
     {
@@ -410,7 +440,7 @@ sealed class PlayerPanelSheet : Sheet
             };
             value = Text.Label(row.Value ?? "", PleyType.Label, opens ? PleyColors.Muted : PleyColors.Fg);
             if (row.Action is PlayerRowAction.SubtitleLook { Setting: SubtitleStyleSetting.Font } && row.Range is { } font && font.At < SubtitleStyle.Fonts.Count)
-                value.FontFamily = SubtitleView.Family(SubtitleStyle.Fonts[font.At]);
+                value.FontFamily = SubtitleFaces.Family(SubtitleStyle.Fonts[font.At]);
             var valueWidth = Text.Width(value);
             var textWidth = width - 2 * Pad - Glyph - 6 - valueWidth - 12 - (opens ? 0 : Glyph + 6);
             label = Text.Label(row.Label, PleyType.Label, PleyColors.Fg, width: textWidth);

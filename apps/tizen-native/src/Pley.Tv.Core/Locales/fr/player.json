@@ -40,13 +40,13 @@
     "syncHint": "OK pour réinitialiser"
   },
   "look": {
-    "size": "Taille des sous-titres",
-    "background": "Fond des sous-titres",
-    "font": "Police des sous-titres",
-    "position": "Position des sous-titres",
+    "size": "Taille",
+    "background": "Fond",
+    "font": "Police",
+    "position": "Position",
     "style": "Style",
     "sample": "Les sous-titres ressembleront à ceci.",
-    "brightness": "Luminosité des sous-titres",
+    "brightness": "Luminosité",
     "percent": "{{percent}} %",
     "sizes": {
       "small": "Petite",

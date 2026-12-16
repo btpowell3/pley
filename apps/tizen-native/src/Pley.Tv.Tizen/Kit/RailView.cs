@@ -534,19 +534,21 @@ static class Gradients
     /// <summary>From the top down: <paramref name="from"/> until <paramref name="stop"/> (0 to 1), then to <paramref name="to"/> at the foot.</summary>
     public static PropertyMap Vertical(Color from, Color to, float stop = 0) => Linear(from, to, stop, new Vector2(0, -0.5f), new Vector2(0, 0.5f));
 
-    static PropertyMap Linear(Color from, Color to, float stop, Vector2 start, Vector2 end)
+    /// <summary>From the top down through <paramref name="stops"/>: each a place (0 to 1) and its color.</summary>
+    public static PropertyMap Vertical(params (float At, Color Color)[] stops) => Linear(stops, new Vector2(0, -0.5f), new Vector2(0, 0.5f));
+
+    static PropertyMap Linear(Color from, Color to, float stop, Vector2 start, Vector2 end) =>
+        Linear(stop > 0 ? new[] { (0f, from), (stop, from), (1f, to) } : new[] { (0f, from), (1f, to) }, start, end);
+
+    static PropertyMap Linear((float At, Color Color)[] stops, Vector2 start, Vector2 end)
     {
         var offsets = new PropertyArray();
         var colors = new PropertyArray();
-        offsets.Add(new PropertyValue(0f));
-        colors.Add(new PropertyValue(from));
-        if (stop > 0)
+        foreach (var (at, color) in stops)
         {
-            offsets.Add(new PropertyValue(stop));
-            colors.Add(new PropertyValue(from));
+            offsets.Add(new PropertyValue(at));
+            colors.Add(new PropertyValue(color));
         }
-        offsets.Add(new PropertyValue(1f));
-        colors.Add(new PropertyValue(to));
         var map = new PropertyMap();
         map.Add(Visual.Property.Type, new PropertyValue((int)Visual.Type.Gradient));
         map.Add(GradientVisualProperty.StartPosition, new PropertyValue(start));

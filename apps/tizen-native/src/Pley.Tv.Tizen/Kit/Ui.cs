@@ -373,7 +373,7 @@ static class Text
     static (float, string, string) measuring;
 
     /// <summary>The width in pixels <paramref name="text"/> takes on one line in that font.</summary>
-    static float Measure(string text, float pixelSize, string family, string weight)
+    public static float Measure(string text, float pixelSize, string family, string weight)
     {
         measurer ??= new TextLabel();
         if (measuring != (pixelSize, family, weight))
@@ -400,8 +400,12 @@ static class Text
     /// Latin and Latin Extended letters (Polish's ą, ł, ż…), since NUI picks a font by its family
     /// and weight; Chinese, Japanese and Korean fall back to the TV's own fonts.
     /// </summary>
-    public static void LoadFonts() =>
+    public static void LoadFonts()
+    {
         FontClient.Instance.AddCustomFontDirectory($"{(global::Tizen.Applications.Application.Current.DirectoryInfo.SharedResource)}fonts");
+        // The subtitle fonts this TV has are found by their widths, when something first asks.
+        Core.Player.SubtitleFaces.MeasureWith(family => Measure(Core.Player.SubtitleFaces.Sample, 48, family, PleyType.Bold));
+    }
 
     /// <summary>
     /// The width in dp a label needs for its text on one line. It is measured on a fresh label

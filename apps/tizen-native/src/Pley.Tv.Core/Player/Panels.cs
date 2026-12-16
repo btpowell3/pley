@@ -75,12 +75,12 @@ public sealed record PlayerRow(PlayerRowKind Kind, string Label, bool Checked = 
 
 /// <summary>
 /// A player panel: its title, its rows, and the row focus starts on (the current choice, else the
-/// first choice). 360 dp wide, Info 440 dp with a 112 dp label column, Style 480 dp, for its
-/// preview to show the subtitles at their size on a line as long as a short subtitle's.
+/// first choice). 360 dp wide; Info, with a 112 dp label column, and Style, for its preview to show
+/// a short subtitle on one line at its size, 440 dp.
 /// </summary>
 public sealed record PlayerPanel(PlayerPanelKind Kind, string Title, IReadOnlyList<PlayerRow> Rows, int Focus)
 {
-    public const float Width = 360, InfoWidth = 440, InfoLabelWidth = 112, StyleWidth = 480;
+    public const float Width = 360, InfoWidth = 440, InfoLabelWidth = 112, StyleWidth = 440;
 
     public bool Wide => Kind == PlayerPanelKind.Info;
 

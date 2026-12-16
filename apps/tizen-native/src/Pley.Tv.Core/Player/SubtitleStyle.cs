@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Pley.Tv.Core.Player;
 
@@ -22,18 +23,16 @@ public static class SubtitleStyle
 {
     public static readonly IReadOnlyList<SubtitleBackground> Backgrounds = new[] { SubtitleBackground.None, SubtitleBackground.DarkBox };
 
-    /// <summary>
-    /// The subtitle fonts. Android offers Casual only where the phone has a casual typeface; the
-    /// native app draws its subtitles in the TV's own fonts, which the screens decide on, so all
-    /// four are offered here.
-    /// </summary>
-    public static readonly IReadOnlyList<SubtitleFont> Fonts = new[] { SubtitleFont.Sans, SubtitleFont.Serif, SubtitleFont.Monospace, SubtitleFont.Casual };
+    /// <summary>The fonts this TV has a face for (<see cref="SubtitleFaces"/>), sans serif first.</summary>
+    public static IReadOnlyList<SubtitleFont> Fonts => SubtitleFaces.Fonts;
 
-    /// <summary>The Style panel's rows, top to bottom.</summary>
-    public static readonly IReadOnlyList<SubtitleStyleSetting> All = new[]
+    static readonly IReadOnlyList<SubtitleStyleSetting> Every = new[]
     {
         SubtitleStyleSetting.Size, SubtitleStyleSetting.Background, SubtitleStyleSetting.Font, SubtitleStyleSetting.Position, SubtitleStyleSetting.Brightness,
     };
+
+    /// <summary>The settings with something to choose, top to bottom: no font on a TV that has only one.</summary>
+    public static IReadOnlyList<SubtitleStyleSetting> All => Every.Where(s => Count(s) > 1).ToList();
 
     /// <summary>"Style": the Subtitles panel's row and the panel it opens.</summary>
     public static string Title => Strings.T("player.look.style");
@@ -43,7 +42,7 @@ public static class SubtitleStyle
 
     public static string Brightness => Strings.T("player.look.brightness");
 
-    /// <summary>"Subtitle size", "Subtitle brightness"…: the setting's name.</summary>
+    /// <summary>"Size", "Brightness"…: the setting's name in the Style panel.</summary>
     public static string Name(SubtitleStyleSetting setting) => setting switch
     {
         SubtitleStyleSetting.Size => PlayerPanels.SubtitleSize,

@@ -1071,6 +1071,16 @@ public class PlayerPanelTests
     }
 
     [Fact]
+    public void A_file_without_subtitles_has_no_subtitles_button()
+    {
+        var film = PlayerHarness.Movie();
+        h.Add(film with { Files = film.Files!.Select(f => f with { Streams = f.Streams.Where(s => s.Kind != "subtitle").ToList() }).ToList() });
+        h.Start(new PlayRequest(1, 0, true));
+        Assert.False(RowOptions.Of(h.State).Subtitles);
+        Assert.True(RowOptions.Of(h.State).Audio);
+    }
+
+    [Fact]
     public void The_style_panel_previews_the_look_and_steps_each_setting_into_settings()
     {
         h.Add(PlayerHarness.Movie());
@@ -1082,7 +1092,7 @@ public class PlayerPanelTests
         Assert.Equal(new PlayerRow(PlayerRowKind.Preview, "Subtitles will look like this."), panel.Rows[0]);
         Assert.Equal(1, panel.Focus);
         Assert.Equal(
-            new[] { ("Subtitle size", "Normal"), ("Subtitle background", "None"), ("Subtitle font", "Sans serif"), ("Subtitle position", "Bottom"), ("Subtitle brightness", "100%") },
+            new[] { ("Size", "Normal"), ("Background", "None"), ("Font", "Sans serif"), ("Position", "Bottom"), ("Brightness", "100%") },
             panel.Rows.Skip(1).Select(r => (r.Label, r.Value ?? "")));
         Assert.All(panel.Rows.Skip(1), r => Assert.Equal(PlayerRowKind.Step, r.Kind));
         Assert.Equal(new PlayerStepRange(1, 4), panel.Rows[1].Range);

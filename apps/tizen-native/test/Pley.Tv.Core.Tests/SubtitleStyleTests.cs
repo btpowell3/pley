@@ -10,11 +10,53 @@ using Xunit;
 
 namespace Pley.Tv.Core.Tests;
 
-/// <summary>The subtitles' look as the Style panel and Settings step it: its brightness's colour and words.</summary>
+/// <summary>The subtitles' look as the Style panel and Settings step it: its brightness's colour, the TV's fonts and the words.</summary>
 [Collection(LanguageShown.Name)]
 public sealed class SubtitleStyleTests : IDisposable
 {
-    public void Dispose() => Strings.Reset();
+    public void Dispose()
+    {
+        Strings.Reset();
+        SubtitleFaces.MeasureWith(null);
+    }
+
+    /// <summary>A TV whose own sans, 900 wide, draws every family it has no face for, and Roboto 1000.</summary>
+    static Func<string, float> Tv(params (string Family, float Width)[] faces) =>
+        family => family == "Roboto" ? 1000 : faces.Where(f => f.Family == family).Select(f => f.Width).DefaultIfEmpty(900).First();
+
+    [Fact]
+    public void A_font_is_offered_only_where_the_tv_has_a_face_for_it()
+    {
+        // "serif", "monospace" and "cursive" are the TV's own sans too.
+        Assert.Equal(new[] { (SubtitleFont.Sans, "Roboto") }, SubtitleFaces.Find(Tv()));
+        // The first of a font's families the TV has; one as wide as Roboto is Roboto.
+        Assert.Equal(
+            new[] { (SubtitleFont.Sans, "Roboto"), (SubtitleFont.Serif, "Tizen Serif"), (SubtitleFont.Casual, "cursive") },
+            SubtitleFaces.Find(Tv(("Noto Serif", 1000.5f), ("Tizen Serif", 1040), ("Georgia", 1100), ("cursive", 850))));
+    }
+
+    [Fact]
+    public void A_tv_with_one_font_has_no_font_to_choose()
+    {
+        SubtitleFaces.MeasureWith(Tv());
+        Assert.DoesNotContain(SubtitleStyleSetting.Font, SubtitleStyle.All);
+        Assert.Equal(4, SubtitleStyle.All.Count);
+        // One saved before, or on a TV that has it, is drawn and named as what shows.
+        var casual = new Settings { SubtitleFont = SubtitleFont.Casual };
+        Assert.Equal(("Roboto", "Sans serif"), (SubtitleFaces.Family(casual.SubtitleFont), SubtitleStyle.Value(casual, SubtitleStyleSetting.Font)));
+
+        // Settings has no row for it either.
+        var account = new FakeAccount();
+        account.Me.Value = new User { Id = 7, Name = "Ann", Scope = "library play profiles" };
+        var settings = new Ui.SettingsModel(account, new Ui.MeModel(account, new FakeScheduler()));
+        Assert.DoesNotContain(settings.Items(Ui.SettingsCategory.Display), i => i.Key == "row-subtitle-font");
+
+        SubtitleFaces.MeasureWith(Tv(("Roboto Serif", 1080)));
+        Assert.Contains(settings.Items(Ui.SettingsCategory.Display), i => i.Key == "row-subtitle-font");
+        Assert.Equal(5, SubtitleStyle.All.Count);
+        Assert.Equal(new[] { SubtitleFont.Sans, SubtitleFont.Serif }, SubtitleStyle.Fonts);
+        Assert.Equal("Roboto Serif", SubtitleFaces.Family(SubtitleFont.Serif));
+    }
 
     [Fact]
     public void Brightness_dims_the_texts_white_only()
@@ -72,10 +114,10 @@ public sealed class SubtitleStyleTests : IDisposable
     [Fact]
     public void The_words_in_every_language_percentages_as_each_writes_them()
     {
-        Assert.Equal(("Style", "Subtitles will look like this.", "Subtitle brightness", "85%"),
+        Assert.Equal(("Style", "Subtitles will look like this.", "Brightness", "85%"),
             (SubtitleStyle.Title, SubtitleStyle.Sample, SubtitleStyle.Brightness, SubtitleStyle.BrightnessLabel(0.85f)));
         Strings.Use("fr");
-        Assert.Equal(("Style", "Les sous-titres ressembleront à ceci.", "Luminosité des sous-titres", "85\u00a0%"),
+        Assert.Equal(("Style", "Les sous-titres ressembleront à ceci.", "Luminosité", "85\u00a0%"),
             (SubtitleStyle.Title, SubtitleStyle.Sample, SubtitleStyle.Brightness, SubtitleStyle.BrightnessLabel(0.85f)));
         Assert.Equal("Luminosité des sous-titres", Ui.SettingsText.SubtitleBrightness);
         Strings.Use("de");
@@ -83,11 +125,11 @@ public sealed class SubtitleStyleTests : IDisposable
         Strings.Use("es");
         Assert.Equal(("Estilo", "Así se verán los subtítulos.", "70\u00a0%"), (SubtitleStyle.Title, SubtitleStyle.Sample, SubtitleStyle.BrightnessLabel(0.7f)));
         Strings.Use("pl");
-        Assert.Equal(("Styl", "Tak będą wyglądać napisy.", "Jasność napisów", "100%"),
+        Assert.Equal(("Styl", "Tak będą wyglądać napisy.", "Jasność", "100%"),
             (SubtitleStyle.Title, SubtitleStyle.Sample, SubtitleStyle.Brightness, SubtitleStyle.BrightnessLabel(1f)));
         Strings.Use("zh-CN");
-        Assert.Equal(("样式", "字幕将显示成这样。", "字幕亮度"), (SubtitleStyle.Title, SubtitleStyle.Sample, SubtitleStyle.Brightness));
+        Assert.Equal(("样式", "字幕将显示成这样。", "亮度"), (SubtitleStyle.Title, SubtitleStyle.Sample, SubtitleStyle.Brightness));
         Strings.Use("zh-TW");
-        Assert.Equal(("樣式", "字幕將顯示成這樣。", "字幕亮度"), (SubtitleStyle.Title, SubtitleStyle.Sample, SubtitleStyle.Brightness));
+        Assert.Equal(("樣式", "字幕將顯示成這樣。", "亮度"), (SubtitleStyle.Title, SubtitleStyle.Sample, SubtitleStyle.Brightness));
     }
 }

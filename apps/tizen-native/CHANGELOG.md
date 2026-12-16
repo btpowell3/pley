@@ -18,6 +18,8 @@ describes how they are made.
 
 ### Changed
 
+- The dark box behind subtitles is as wide as each line's words.
+- Only the subtitle fonts the TV has are offered.
 - The rows in side panels have the same corners when focused as the rest
   of the app.
 

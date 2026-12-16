@@ -404,7 +404,9 @@ public sealed class SettingsModel : IDisposable
             case SettingsCategory.Display:
                 items.Add(new SettingsItem.Row("row-subtitle-size", SettingsText.SubtitleSize, new SettingAction.Pick(new SettingPick.SubtitleSize()), SettingsText.SizeLabel(s.SubtitleSize), "captions"));
                 items.Add(new SettingsItem.Row("row-subtitle-background", SettingsText.SubtitleBackground, new SettingAction.Pick(new SettingPick.SubtitleBackground()), SettingsText.BackgroundLabel(s.SubtitleBackground), "square"));
-                items.Add(new SettingsItem.Row("row-subtitle-font", SettingsText.SubtitleFont, new SettingAction.Pick(new SettingPick.SubtitleFont()), SettingsText.FontLabel(s.SubtitleFont), "pencil"));
+                // Only on a TV with a second font to pick.
+                if (Fonts.Count > 1)
+                    items.Add(new SettingsItem.Row("row-subtitle-font", SettingsText.SubtitleFont, new SettingAction.Pick(new SettingPick.SubtitleFont()), SubtitleStyle.Value(s, SubtitleStyleSetting.Font), "pencil"));
                 items.Add(new SettingsItem.Row("row-subtitle-position", SettingsText.SubtitlePosition, new SettingAction.Pick(new SettingPick.SubtitleRaise()), SettingsText.RaiseLabel(s.SubtitleRaise), "arrow-up"));
                 items.Add(new SettingsItem.Row("row-subtitle-brightness", SettingsText.SubtitleBrightness, new SettingAction.Pick(new SettingPick.SubtitleBrightness()), SubtitleStyle.BrightnessLabel(s.SubtitleBrightness), "sun"));
                 items.Add(new SettingsItem.Row("row-reduce-motion", SettingsText.ReduceMotion, new SettingAction.Toggle(SettingSwitch.ReduceMotion), SettingsText.ReduceMotionHint, "sparkles", s.ReduceMotion));
