@@ -19,9 +19,12 @@ export function SubtitleStyleCard() {
     <Card>
       <CardTitle icon={<Captions />}>{t("account.subtitleStyle.title")}</CardTitle>
       <p className="mb-4 text-sm text-muted">{t("account.subtitleStyle.hint")}</p>
-      <div className="flex max-w-3xl flex-col gap-5">
-        <SubtitlePreview style={style} />
-        <SubtitleStyleChoices style={style} onChange={setStored} tone="page" />
+      <div className="@container">
+        {/* Side by side where the card is wide, or both would be stretched along it. */}
+        <div className="flex flex-col gap-5 @6xl:flex-row">
+          <SubtitlePreview style={style} className="@6xl:w-0 @6xl:grow" />
+          <SubtitleStyleChoices style={style} onChange={setStored} tone="page" className="@6xl:w-[34rem]" />
+        </div>
       </div>
     </Card>
   );

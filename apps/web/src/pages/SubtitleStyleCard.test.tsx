@@ -27,7 +27,8 @@ describe("SubtitleStyleCard", () => {
     expect(stored()).toEqual({ size: "normal", background: "none", font: "sans", position: "bottom", brightness: 70 });
     await userEvent.click(screen.getByRole("radio", { name: "Large" }));
     expect(stored()).toEqual({ size: "large", background: "none", font: "sans", position: "bottom", brightness: 70 });
-    expect(screen.getByText("Subtitles will look like this.").parentElement?.style.getPropertyValue("--subtitle-color")).toBe("#b3b3b3");
+    const line = screen.getByText("Subtitles will look like this.").closest(".subtitle-cue");
+    expect(line?.parentElement?.style.getPropertyValue("--subtitle-color")).toBe("#b3b3b3");
     expect(requests).toHaveLength(0);
   });
 });

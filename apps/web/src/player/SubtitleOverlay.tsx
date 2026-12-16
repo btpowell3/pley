@@ -2,9 +2,11 @@ import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
 import { cueAtTop, SUBTITLE_BOTTOM, subtitleLift, subtitleTextStyle, type SubtitleCue, type SubtitleStyle } from "./subtitles";
 
 /**
- * One line of text subtitles, drawn as the `.subtitle-cue` rules say, in the
- * size, font and colour its holder sets (`subtitleTextStyle`). The style's
- * preview draws its sample with it too, so it looks as the subtitles will.
+ * One cue of text subtitles, drawn as the `.subtitle-cue` rules say, in the
+ * size, font and colour its holder sets (`subtitleTextStyle`). Its words are
+ * in a span of their own, which the box is drawn behind, line by line. The
+ * style's preview draws its sample with it too, so it looks as the subtitles
+ * will.
  */
 export function SubtitleLine({
   background,
@@ -16,9 +18,9 @@ export function SubtitleLine({
   children?: ReactNode;
 }) {
   return (
-    <span ref={ref} className="subtitle-cue" data-background={background}>
-      {children}
-    </span>
+    <div className="subtitle-cue" data-background={background}>
+      <span ref={ref}>{children}</span>
+    </div>
   );
 }
 
@@ -35,8 +37,8 @@ function Cue({ cue, background }: { cue: SubtitleCue; background: SubtitleStyle[
 /**
  * Text subtitles over the video, drawn by pley rather than the browser:
  * white (or as dim as chosen) with a dark outline, sized to the player, in
- * the font chosen, at the bottom or as far above it as chosen (above the controls while they
- * show), or at the top for cues placed there.
+ * the font chosen, at the bottom or as far above it as chosen (above the
+ * controls while they show), or at the top for cues placed there.
  */
 export function SubtitleOverlay({ cues, lifted, style }: { cues: SubtitleCue[]; lifted: boolean; style: SubtitleStyle }) {
   if (!cues.length) return null;

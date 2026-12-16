@@ -148,11 +148,10 @@ describe("SettingsPopover", () => {
     renderPopover({ subtitleStreams: [english], subtitleIndex: 3, subtitleStyle: style });
     await user.click(screen.getByRole("button", { name: /Subtitles/ }));
     await user.click(screen.getByRole("button", { name: /^Style\s*Large/ }));
-    const line = screen.getByText("Subtitles will look like this.");
-    expect(line).toHaveClass("subtitle-cue");
+    const line = screen.getByText("Subtitles will look like this.").closest(".subtitle-cue");
     expect(line).toHaveAttribute("data-background", "box");
-    expect(line.parentElement?.style.getPropertyValue("--subtitle-color")).toBe("#8c8c8c");
-    expect(line.parentElement?.style.fontSize).toBe("clamp(15px, 6cqh, 96px)");
+    expect(line?.parentElement?.style.getPropertyValue("--subtitle-color")).toBe("#8c8c8c");
+    expect(line?.parentElement?.style.fontSize).toBe("clamp(15px, min(6cqh, 7.5cqw), 96px)");
     expect(screen.getByRole("radio", { name: "55%" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Dark box" })).toBeChecked();
   });

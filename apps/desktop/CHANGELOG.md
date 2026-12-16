@@ -18,6 +18,8 @@ describes how they are made.
 
 - Video plays on Linux: the .deb and .rpm packages install GStreamer's
   plugins.
+- The dark box behind subtitles follows each line, and subtitles stay as
+  bright as chosen while the controls show.
 
 ## [0.1.16] - 2026-12-12
 

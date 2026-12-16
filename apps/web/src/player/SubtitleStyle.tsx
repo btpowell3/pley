@@ -16,7 +16,7 @@ import {
   type SubtitleStyle,
 } from "./subtitles";
 
-/** The preview's least height (rem): the player it stands for, as far as how high the line sits. */
+/** The preview's height (rem), more where the line needs it: the player it stands for, as far as how high the line sits. */
 const PREVIEW_HEIGHT = 13;
 
 /**
@@ -26,7 +26,15 @@ const PREVIEW_HEIGHT = 13;
  * light: the outline, the box and the brightness show over both. The line
  * sits as high in it as it will over the video.
  */
-export function SubtitlePreview({ style, frame }: { style: SubtitleStyle; frame?: () => HTMLVideoElement | null }) {
+export function SubtitlePreview({
+  style,
+  frame,
+  className,
+}: {
+  style: SubtitleStyle;
+  frame?: () => HTMLVideoElement | null;
+  className?: string;
+}) {
   const { t } = useTranslation("player");
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
@@ -50,14 +58,15 @@ export function SubtitlePreview({ style, frame }: { style: SubtitleStyle; frame?
     <div
       aria-hidden
       data-testid="subtitle-preview"
-      className="subtitle-preview relative isolate flex flex-col justify-end overflow-hidden rounded-lg ring-1 ring-white/10"
-      style={{ minHeight: `${PREVIEW_HEIGHT}rem` }}
+      className={cn("relative isolate flex flex-col justify-end overflow-hidden rounded-lg ring-1 ring-white/10", className)}
     >
       <canvas ref={canvas} hidden className="absolute inset-0 -z-10 size-full object-cover object-bottom" />
+      <div className="subtitle-dusk absolute inset-0 -z-10" />
       <div
         // Balanced: the sample is longer than most lines, and wraps at the subtitles' own size.
-        className="flex flex-col items-center px-3 pt-5 transition-[padding] duration-300 [text-wrap:balance]"
-        style={{ ...subtitleTextStyle(style), paddingBottom: `${under}rem` }}
+        // Where the preview is shorter than it, its top is what goes out of sight.
+        className="flex shrink-0 flex-col items-center justify-end px-3 pt-5 transition-[padding] duration-300 [text-wrap:balance]"
+        style={{ ...subtitleTextStyle(style), minHeight: `${PREVIEW_HEIGHT}rem`, paddingBottom: `${under}rem` }}
       >
         <SubtitleLine background={style.background}>{t("settings.style.sample")}</SubtitleLine>
       </div>
@@ -151,15 +160,17 @@ export function SubtitleStyleChoices({
   style,
   onChange,
   tone,
+  className,
 }: {
   style: SubtitleStyle;
   onChange: (style: SubtitleStyle) => void;
   tone: Tone;
+  className?: string;
 }) {
   const { t } = useTranslation("player");
   const set = (change: Partial<SubtitleStyle>) => onChange({ ...style, ...change });
   return (
-    <div className="@container flex flex-col gap-2.5">
+    <div className={cn("@container flex flex-col gap-2.5", className)}>
       <Segmented
         tone={tone}
         label={t("settings.style.size")}

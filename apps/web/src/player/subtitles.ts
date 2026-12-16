@@ -100,10 +100,14 @@ export function subtitleFontFamily(font: SubtitleFont): string {
   return SUBTITLE_FONTS.find((f) => f.id === font)?.family ?? SUBTITLE_FONTS[0]!.family;
 }
 
-/** The CSS font size for `size`: a share of the player's height, never unreadably small. */
+/**
+ * The CSS font size for `size`: a share of the player's height, never
+ * unreadably small. A player taller than wide (a phone held upright) has its
+ * picture as small as its width makes it, and so are its subtitles.
+ */
 export function subtitleFontSize(size: SubtitleSize): string {
   const share = SUBTITLE_SIZES.find((s) => s.id === size)?.share ?? 4.8;
-  return `clamp(15px, ${share}cqh, 96px)`;
+  return `clamp(15px, min(${share}cqh, ${share * 1.25}cqw), 96px)`;
 }
 
 /** A style read back from storage: anything unknown falls back to the default. */

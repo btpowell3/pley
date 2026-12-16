@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A wide screen with little height, such as a phone on its side: what stacks elsewhere goes side by side. */
+@custom-variant short (@media (max-height: 35rem) and (min-width: 40rem));
+
 /*
  * Colors: Midnight's, Pley's own. Each theme sets them again below, and the
  * page draws only in them: a wash over a surface is the text color at a few
@@ -816,21 +819,49 @@
     0 0.06em 0.3em rgb(0 0 0 / 0.75);
 }
 
+/*
+ * The dark box: one for each line, as wide as its words and exactly as tall
+ * as the line, so the boxes of a cue's lines meet with no gap and no darker
+ * band where they would overlap. The height is the image's, not the
+ * inline box's, whose own comes from the font; on a step of 4 px it's a
+ * whole number of the screen's pixels at 125 %, 150 % and 175 % too.
+ */
 .subtitle-cue[data-background="box"] {
-  background: rgb(0 0 0 / 0.66);
+  --line: 1.3em;
+  padding: 0;
+  line-height: var(--line);
   text-shadow: 0 0.04em 0.12em rgb(0 0 0 / 0.8);
 }
 
+@supports (line-height: round(1.3em, 4px)) {
+  .subtitle-cue[data-background="box"] {
+    --line: round(1.3em, 4px);
+  }
+}
+
+.subtitle-cue[data-background="box"] > span {
+  padding: 0.2em 0.28em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' ry='9%25' fill-opacity='.66'/%3E%3C/svg%3E")
+    center / 100% var(--line) no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 /*
- * The subtitle style's preview (player/SubtitleStyle.tsx) where there is no
- * frame of the video to draw it over: dusk, from dark to light, so the
+ * What the subtitle style's preview (player/SubtitleStyle.tsx) is drawn over
+ * where there is no frame of the video: dusk, from dark to light, so the
  * outline, the box and the brightness show over both.
  */
-.subtitle-preview {
+.subtitle-dusk {
   background:
     radial-gradient(90% 80% at 88% 100%, rgb(255 226 190 / 0.5), transparent 70%),
     radial-gradient(70% 90% at 0% 0%, rgb(24 34 58 / 0.9), transparent 70%),
     linear-gradient(100deg, #0a0e16 0%, #1c2940 34%, #52657f 64%, #b9c4d1 88%, #dfe5ec 100%);
+}
+
+/* Gone under a frame: its light would show at the rounded corners. */
+canvas:not([hidden]) + .subtitle-dusk {
+  display: none;
 }
 
 /* The browser's own drawing, where it still draws them (iPhone fullscreen). */
@@ -856,6 +887,12 @@ video[data-subtitle-font="mono"]::cue {
 }
 video[data-subtitle-font="casual"]::cue {
   font-family: "Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive;
+}
+
+/* The dark box, where the browser draws them: it is each line's there too. */
+video[data-subtitle-background="box"]::cue {
+  background-color: rgb(0 0 0 / 0.66);
+  text-shadow: 0 0.04em 0.12em rgb(0 0 0 / 0.8);
 }
 
 /* The brightness chosen (subtitleColor in player/subtitles.ts), where the browser draws them. */

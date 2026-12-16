@@ -80,8 +80,8 @@ describe("subtitle style", () => {
   });
 
   it("sizes text as a share of the player's height, never unreadably small", () => {
-    expect(subtitleFontSize("normal")).toBe("clamp(15px, 4.8cqh, 96px)");
-    expect(subtitleFontSize("huge")).toBe("clamp(15px, 7.6cqh, 96px)");
+    expect(subtitleFontSize("normal")).toBe("clamp(15px, min(4.8cqh, 6cqw), 96px)");
+    expect(subtitleFontSize("huge")).toBe("clamp(15px, min(7.6cqh, 9.5cqw), 96px)");
   });
 });
 

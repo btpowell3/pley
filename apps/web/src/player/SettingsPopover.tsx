@@ -15,6 +15,20 @@ import { clampSubtitleOffset, formatSubtitleOffset, SUBTITLE_OFFSET_MAX, SUBTITL
 /** The menu's panels; each but the first is titled `settings.panel.<panel>`. */
 type Panel = "root" | "quality" | "audio" | "subtitles" | "find" | "upload" | "style" | "speed" | "details";
 
+/** The least space between the style's view and the screen's sides (px; in `STYLE_VIEW`'s width too). */
+const EDGE = 8;
+
+/**
+ * The style's view in the menu: as wide for the player's height as its
+ * sample needs (the subtitles' sizes are shares of that height), so the line
+ * breaks in the same places in a window and on a big screen, the longest
+ * words whole. All its choices stay in view: the preview gives way, and
+ * stands beside them where the screen is short. It lets nothing through: the
+ * subtitles behind it would show among its choices.
+ */
+const STYLE_VIEW =
+  "flex max-h-[min(calc(100dvh-8rem),56rem)] w-[min(clamp(32rem,66cqh,50rem),calc(100vw-16px))] flex-col bg-black short:max-h-[calc(100dvh-5.25rem)] short:w-[min(54rem,calc(100vw-16px))]";
+
 function GroupLabel({ children }: { children: ReactNode }) {
   return <div className="px-4 pb-1 pt-2 text-xs font-medium text-white/50">{children}</div>;
 }
@@ -213,21 +227,23 @@ export function SettingsPopover(props: SettingsPopoverProps) {
     if (focused && focused !== document.body && !list.contains(focused)) return;
     (list.querySelector<HTMLElement>(`[data-panel="${left}"]`) ?? list.querySelector<HTMLElement>("button"))?.focus();
   }, [view]);
-  // The style is wider, for its preview at the subtitles' own size, yet no
-  // wider than the room left of the menu's right edge (on a phone, say).
+  // The style is wider (STYLE_VIEW). It ends at the button as the menu does;
+  // where that leaves too little room (a phone), it moves over, as far from
+  // one side of the screen as from the other.
   const wide = view === "style";
   useLayoutEffect(() => {
     const list = menu.current;
     const anchor = ref.current;
     if (!wide || !list || !anchor) return;
     const fit = () => {
-      list.style.width = `min(32rem, ${Math.max(0, anchor.getBoundingClientRect().right - 12)}px)`;
+      const past = list.offsetWidth + EDGE - anchor.getBoundingClientRect().right;
+      list.style.right = `${-Math.max(0, past)}px`;
     };
     fit();
     window.addEventListener("resize", fit);
     return () => {
       window.removeEventListener("resize", fit);
-      list.style.width = "";
+      list.style.right = "";
     };
   }, [wide]);
   const original = qualityLabel(ORIGINAL);
@@ -285,9 +301,7 @@ export function SettingsPopover(props: SettingsPopoverProps) {
           role="menu"
           className={cn(
             "absolute bottom-full right-0 mb-3 animate-pop-in overflow-y-auto rounded-xl border border-white/10 py-2 text-white shadow-2xl",
-            // The style is taller too (its width is set above), and lets less
-            // through: the subtitles behind it would show among its choices.
-            wide ? "max-h-[min(calc(100dvh-8rem),44rem)] bg-black/[0.96]" : "max-h-[60vh] w-80 bg-black/90",
+            wide ? STYLE_VIEW : "max-h-[60vh] w-80 bg-black/90",
           )}
         >
           {view === "root" ? (
@@ -321,12 +335,12 @@ export function SettingsPopover(props: SettingsPopoverProps) {
               <button
                 type="button"
                 onClick={() => setPanel(view === "find" || view === "upload" || view === "style" ? "subtitles" : "root")}
-                className="flex w-full items-center gap-2 px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/10"
+                className="flex w-full shrink-0 items-center gap-2 px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/10"
               >
                 <ChevronLeft className="size-4" />
                 {t(`settings.panel.${view}`)}
               </button>
-              <div className="my-1 h-px bg-white/10" />
+              <div className="my-1 h-px shrink-0 bg-white/10" />
               {panel === "quality"
                 ? qualities.map((q) => (
                     <Option
@@ -357,9 +371,9 @@ export function SettingsPopover(props: SettingsPopoverProps) {
                   ))
                 : null}
               {view === "style" ? (
-                <div className="flex flex-col gap-4 px-3 pb-1.5 pt-1">
-                  <SubtitlePreview style={subtitleStyle} frame={previewFrame} />
-                  <SubtitleStyleChoices style={subtitleStyle} onChange={onSubtitleStyle} tone="player" />
+                <div className="flex min-h-0 flex-col gap-4 px-3 pb-1.5 pt-1 short:flex-row">
+                  <SubtitlePreview style={subtitleStyle} frame={previewFrame} className="min-h-32 shrink short:w-0 short:grow" />
+                  <SubtitleStyleChoices style={subtitleStyle} onChange={onSubtitleStyle} tone="player" className="shrink-0 short:w-[27rem]" />
                 </div>
               ) : null}
               {panel === "details" ? details : null}

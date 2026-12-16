@@ -27,6 +27,11 @@ function cue(text: string, extra: Partial<SubtitleCue> = {}): SubtitleCue {
   };
 }
 
+/** The block cue `text` is drawn as, and what holds it: where it sits, and the style. */
+const line = (text: string) => screen.getByText(text).closest(".subtitle-cue");
+const place = () => screen.getByTestId("subtitles-bottom").style.paddingBottom;
+const look = (name: string) => screen.getByTestId("subtitles-bottom").parentElement?.style.getPropertyValue(name);
+
 describe("SubtitleOverlay", () => {
   it("draws nothing between lines", () => {
     render(<SubtitleOverlay cues={[]} lifted={false} style={DEFAULT_SUBTITLE_STYLE} />);
@@ -50,30 +55,35 @@ describe("SubtitleOverlay", () => {
 
   it("moves above the controls while they show, and has a box when asked", () => {
     const { rerender } = render(<SubtitleOverlay cues={[cue("Hi")]} lifted={false} style={DEFAULT_SUBTITLE_STYLE} />);
-    const line = () => screen.getByText("Hi");
-    expect(line().parentElement?.style.paddingBottom).toBe("6cqh");
+    expect(place()).toBe("6cqh");
     rerender(<SubtitleOverlay cues={[cue("Hi")]} lifted style={{ ...DEFAULT_SUBTITLE_STYLE, size: "large", background: "box" }} />);
-    expect(line().parentElement?.style.paddingBottom).toBe("max(6cqh, 7rem)");
-    expect(line()).toHaveAttribute("data-background", "box");
+    expect(place()).toBe("max(6cqh, 7rem)");
+    expect(line("Hi")).toHaveAttribute("data-background", "box");
   });
 
   it("sits higher and in another font when asked", () => {
     const { rerender } = render(<SubtitleOverlay cues={[cue("Hi")]} lifted={false} style={{ ...DEFAULT_SUBTITLE_STYLE, position: "higher", font: "serif" }} />);
-    const line = () => screen.getByText("Hi");
-    expect(line().parentElement?.style.paddingBottom).toBe("16cqh");
-    expect(line().parentElement?.parentElement?.style.getPropertyValue("--subtitle-font")).toContain("serif");
+    expect(place()).toBe("16cqh");
+    expect(look("--subtitle-font")).toContain("serif");
     rerender(<SubtitleOverlay cues={[cue("Hi")]} lifted style={{ ...DEFAULT_SUBTITLE_STYLE, position: "highest" }} />);
-    expect(line().parentElement?.style.paddingBottom).toBe("max(22cqh, 7rem)");
+    expect(place()).toBe("max(22cqh, 7rem)");
   });
 
   it("dims the text alone to the brightness chosen", () => {
     const { rerender } = render(<SubtitleOverlay cues={[cue("Hi")]} lifted={false} style={DEFAULT_SUBTITLE_STYLE} />);
-    const holder = () => screen.getByText("Hi").parentElement?.parentElement;
-    expect(holder()?.style.getPropertyValue("--subtitle-color")).toBe("#ffffff");
+    expect(look("--subtitle-color")).toBe("#ffffff");
     rerender(<SubtitleOverlay cues={[cue("Hi")]} lifted={false} style={{ ...DEFAULT_SUBTITLE_STYLE, brightness: 70, background: "box" }} />);
-    expect(holder()?.style.getPropertyValue("--subtitle-color")).toBe("#b3b3b3");
+    expect(look("--subtitle-color")).toBe("#b3b3b3");
     // The box stays as it is.
-    expect(screen.getByText("Hi")).toHaveAttribute("data-background", "box");
+    expect(line("Hi")).toHaveAttribute("data-background", "box");
+  });
+
+  it("keeps a cue's lines together, for the box to follow each of them", () => {
+    render(<SubtitleOverlay cues={[cue("Where are we?\nNo idea.")]} lifted={false} style={{ ...DEFAULT_SUBTITLE_STYLE, background: "box" }} />);
+    const cues = document.querySelectorAll(".subtitle-cue");
+    expect(cues).toHaveLength(1);
+    expect(cues[0]?.children).toHaveLength(1);
+    expect(cues[0]?.firstElementChild?.textContent).toBe("Where are we?\nNo idea.");
   });
 
   it("puts cues placed high at the top", () => {
