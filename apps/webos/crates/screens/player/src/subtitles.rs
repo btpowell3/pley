@@ -52,8 +52,8 @@ pub fn font_of(font: SubtitleFont) -> pley_subs::SubtitleFont {
     }
 }
 
-/// The fonts the Subtitles panel offers: Sans serif, Serif and Monospace, and Casual only where
-/// the TV draws it differently from the default (`ScreenCaptions.kt`; pley-subs' `fonts_here`).
+/// The fonts the Style panel offers, as Settings does: the default, and those this TV has a face for
+/// that draws differently (pley-subs' `fonts_here`).
 pub fn fonts_offered(ui: &Ui) -> Vec<SubtitleFont> {
     let measure = |family: &pley_base::Family| {
         let style = TextStyle { family: family.clone(), ..TextStyle::new(48.0, 60.0, pley_base::Weight::Bold) };
@@ -61,11 +61,7 @@ pub fn fonts_offered(ui: &Ui) -> Vec<SubtitleFont> {
         Some(ui.measure(pley_subs::style::FONT_SAMPLE, &style, &opts).w)
     };
     let here = pley_subs::fonts_here(measure);
-    let mut out = vec![SubtitleFont::Sans, SubtitleFont::Serif, SubtitleFont::Monospace];
-    if here.contains(&pley_subs::SubtitleFont::Casual) {
-        out.push(SubtitleFont::Casual);
-    }
-    out
+    SubtitleFont::ALL.into_iter().filter(|f| here.contains(&font_of(*f))).collect()
 }
 
 /// One line of a cue as drawn: pieces of text side by side (one piece unless its spans differ
@@ -409,6 +405,20 @@ mod tests {
         assert_eq!(look.position, pley_subs::SubtitlePosition::Highest);
         assert_eq!(look.brightness.percent(), 85);
         assert_eq!(look_of(&Settings::default()).brightness, SubtitleBrightness::FULL);
+    }
+
+    #[test]
+    fn offers_only_the_fonts_this_tv_has_a_face_for() {
+        let own = pley_host::assets_dir().join("fonts");
+        let offered = |system: &[std::path::PathBuf]| {
+            let engine = pley_text::TextEngine::new(pley_text::FontSet::load(&own, system));
+            let (mut state, mut list) = (pley_ui::UiState::new(), pley_base::DisplayList::default());
+            let (mut images, input) = (pley_ui::testing::StubImages::default(), pley_ui::FrameInput::at(0.0));
+            fonts_offered(&Ui::new(&mut state, &mut list, &engine, &mut images, 1.0, &input))
+        };
+        // The app's own typeface alone: nothing to choose between, so no Font row.
+        assert_eq!(offered(&[]), [SubtitleFont::Sans]);
+        assert!(offered(&pley_text::system_font_dirs()).contains(&SubtitleFont::Sans));
     }
 
     #[test]

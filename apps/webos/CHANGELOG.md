@@ -19,6 +19,7 @@ describes how they are made.
 
 - A click of the Magic Remote on one of Sync's arrows moves the subtitles
   that way instead of resetting them.
+- The player offers only the subtitle fonts the TV has, as Settings does.
 
 ## [0.1.24] - 2026-12-12
 
