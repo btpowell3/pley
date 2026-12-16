@@ -90,7 +90,8 @@ on LG:
   without the page moving, and a tile cut off at the edge comes into
   view; a click is OK; the wheel moves a row a notch. Pointing at the rail
   opens it, unless a panel is open. A click on the player's bar seeks
-  there. The TV hides the pointer after a while; any key goes back to the
+  there, and one on an arrow of Sync or of a subtitle style's row steps
+  it. The TV hides the pointer after a while; any key goes back to the
   remote's focus.
 - **A held arrow** moves focus by itself once held 400 ms, then every
   45 ms on the app's own clock, as in the Samsung and Android TV apps:

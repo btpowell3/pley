@@ -350,6 +350,44 @@ fn a_step_row_steps_with_left_and_right_and_ok_resets() {
 }
 
 #[test]
+fn a_click_on_a_step_row_s_chevrons_steps_and_elsewhere_is_ok() {
+    let value = Cell::new(1i32);
+    let oks = Cell::new(0);
+    let mut screen = |ui: &mut Ui| {
+        let text = format!("Level {}", value.get());
+        let id = ui.id("size");
+        let row = crate::list::Stepper::new("Size", &text).limits(value.get() > 0, value.get() < 2);
+        let r = row.show(ui, id, Point::new(624.0, 100.0), 288.0);
+        value.set(value.get() + r.step);
+        oks.set(oks.get() + i32::from(r.reset));
+    };
+    let mut h = Harness::new();
+    let f = h.idle(&mut screen);
+    let icons: Vec<Rect> = f
+        .list
+        .cmds
+        .iter()
+        .filter_map(|c| match c {
+            Cmd::Icon { rect, .. } => Some(*rect),
+            _ => None,
+        })
+        .collect();
+    let mut click = |at: Point| {
+        h.step(Step::Point(at), &mut screen);
+        h.step(Step::Click, &mut screen);
+        (value.get(), oks.get())
+    };
+    let (left, right) = (icons[0].center(), icons[1].center());
+    assert_eq!(click(right), (2, 0));
+    // The last one: its dimmed chevron does nothing, rather than go round.
+    assert_eq!(click(right), (2, 0));
+    assert_eq!(click(left), (1, 0));
+    assert_eq!(click(left), (0, 0));
+    assert_eq!(click(left), (0, 0));
+    assert_eq!(click(Point::new(650.0, 122.0)), (0, 1));
+}
+
+#[test]
 fn a_switch_row_turns_its_thumb_and_takes_the_accent_when_focused() {
     let on = Cell::new(false);
     let mut screen = |ui: &mut Ui| {

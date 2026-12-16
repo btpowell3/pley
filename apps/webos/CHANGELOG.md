@@ -15,6 +15,11 @@ describes how they are made.
   background, font, position and a new brightness, which dims the text
   for HDR TVs and dark rooms. Settings has Subtitle brightness too.
 
+### Fixed
+
+- A click of the Magic Remote on one of Sync's arrows moves the subtitles
+  that way instead of resetting them.
+
 ## [0.1.24] - 2026-12-12
 
 ### Added

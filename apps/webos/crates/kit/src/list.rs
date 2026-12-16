@@ -255,8 +255,9 @@ pub fn switch(ui: &mut Ui, id: Id, track: Rect, on: bool, focus: f32) {
 /// A step row (`TvPlayerExtras.kt`): Sync, Audio delay and the subtitle style's settings. A title
 /// in `Tv.Label` with a hint under it ("OK resets", or why it can't move; none for a style), then a
 /// chevron, the value ("+0.5 s") and a chevron. Left and Right step on every press that gets
-/// through the repeat gate, so a held key keeps stepping; OK resets (a style's steps on). Focused,
-/// the whole row is Accent.
+/// through the repeat gate, so a held key keeps stepping; OK resets (a style's steps on). The
+/// pointer's click on a chevron, or the half of the value beside it, steps its way; elsewhere on the
+/// row it is OK. Focused, the whole row is Accent.
 #[derive(Clone, Copy, Debug)]
 pub struct Stepper<'a> {
     title: &'a str,
@@ -271,7 +272,7 @@ pub struct Stepper<'a> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StepperResponse {
     pub response: Response,
-    /// The steps taken: −1 a press of Left, +1 of Right.
+    /// The steps taken: −1 a press of Left or a click on its chevron, +1 of Right.
     pub step: i32,
     /// OK: back to zero.
     pub reset: bool,
@@ -322,6 +323,16 @@ impl<'a> Stepper<'a> {
                 }
             }
         }
+        let mut reset = r.activated;
+        let controls_x = rect.right() - pad - controls;
+        if let Some(at) = r.pointer.filter(|p| r.clicked && p.x >= controls_x - LEAD_GAP) {
+            reset = false;
+            if at.x >= controls_x + theme::ICON_SIZE + value_w / 2.0 {
+                step += i32::from(self.can_up);
+            } else {
+                step -= i32::from(self.can_down);
+            }
+        }
         let p = focus_progress(ui, id, r.focused);
         ui.fill(rect, mix(Color::TRANSPARENT, theme::accent(), p), radius::CONTROL);
         let fg = mix(theme::fg(), theme::on_accent(), p);
@@ -333,7 +344,7 @@ impl<'a> Stepper<'a> {
         if let Some(h) = hint {
             ui.draw_text(Point::new(rect.x + pad, y), h, second);
         }
-        let mut x = rect.right() - pad - controls;
+        let mut x = controls_x;
         let icon_y = rect.y + (rect.h - theme::ICON_SIZE) / 2.0;
         let dim = |on: bool, c: Color| if on { c } else { c.alpha(theme::DISABLED_ALPHA) };
         ui.icon(Rect::new(x, icon_y, theme::ICON_SIZE, theme::ICON_SIZE), Icon::ChevronLeft, dim(self.can_down, fg));
@@ -345,7 +356,7 @@ impl<'a> Stepper<'a> {
         if step != 0 {
             ui.request_repaint();
         }
-        StepperResponse { response: r, step, reset: r.activated }
+        StepperResponse { response: r, step, reset }
     }
 }
 
