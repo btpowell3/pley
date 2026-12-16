@@ -192,6 +192,9 @@ pub struct PlaybackInfo {
     /// alone, and Automatic stays there.
     #[serde(default, deserialize_with = "nd")]
     pub original_only: bool,
+    /// The server can look for subtitles (it has an OpenSubtitles key); none
+    /// from an older one, whose search says it.
+    pub subtitle_search: Option<bool>,
 }
 
 wire_enum! {

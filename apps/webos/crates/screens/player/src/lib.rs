@@ -123,7 +123,6 @@ impl PlayerScreen {
             Some(file) => {
                 let drive = cx.device().drive().filter(|d| d.readable() && file.starts_with(&d.root));
                 let Some(drive) = drive else { return false };
-                self.view.set_can_find(false);
                 cx.local_player_env(file.clone(), drive.root)
             }
             None => match cx.player_env() {

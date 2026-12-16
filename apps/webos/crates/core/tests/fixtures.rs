@@ -165,6 +165,8 @@ fn playback() {
     let transcode: PlaybackInfo = decode("playback/info_transcode.json");
     assert_eq!(transcode.method, PlaybackMethod::Transcode);
     assert!(transcode.hls);
+    // Left out by an older server.
+    assert_eq!((direct.subtitle_search, transcode.subtitle_search), (None, Some(false)));
     let status: SessionStatus = decode("playback/status_transcode.json");
     let live = status.transcode.expect("a transcode's live numbers");
     assert_eq!((live.rendition, live.variants), (Some(1), Some(3)), "numbers, as the server sends them");

@@ -94,6 +94,11 @@ fn states() -> Vec<State> {
         ),
         state("subtitles-picture", |p, _| p.shown = picture(), "up wait:400"),
         state("subtitles-panel", |p, _| p.state.subtitle_sync = true, "down right right ok wait:400"),
+        state(
+            "subtitles-no-search",
+            |p, _| (p.state.subtitle_sync, p.state.can_find_subtitles) = (true, false),
+            "down right right ok wait:400",
+        ),
         // From English: Off, then Style. No backdrop here: the preview's gradient.
         state(
             "style-panel",

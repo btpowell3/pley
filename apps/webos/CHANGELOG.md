@@ -15,6 +15,11 @@ describes how they are made.
   background, font, position and a new brightness, which dims the text
   for HDR TVs and dark rooms. Settings has Subtitle brightness too.
 
+### Changed
+
+- When the server has no subtitle search set up, the Subtitles panel
+  leaves out "Find subtitles…".
+
 ### Fixed
 
 - A click of the Magic Remote on one of Sync's arrows moves the subtitles

@@ -844,6 +844,32 @@ fn find_subtitles_searches_adds_and_back_returns_to_subtitles() {
 }
 
 #[test]
+fn find_subtitles_is_left_out_when_the_server_cant_search() {
+    let mut pl = Player::new(Fake::episode());
+    pl.p.state.can_find_subtitles = false;
+    pl.open_row_at(Btn::Subtitles);
+    pl.press(Key::Ok);
+    pl.wait(0.3);
+    assert!(pl.texts().contains(&"French (PGS)".to_string()), "the file's own are there");
+    assert!(!pl.texts().contains(&"Find subtitles…".to_string()));
+    // The next one plays, with no subtitles: the panel would be empty, so it goes with its button.
+    pl.p.state.subtitles.clear();
+    pl.p.state.subtitle_styled = false;
+    pl.idle();
+    pl.wait(0.3);
+    assert_eq!(pl.view.panel(), None);
+    assert_eq!(pl.focus(), Some(Target::Button(Btn::PlayPause)));
+    let captions = |pl: &mut Player| {
+        let frame = pl.idle();
+        frame.list.cmds.iter().any(|c| matches!(c, Cmd::Icon { icon: Icon::Captions, .. }))
+    };
+    assert!(!captions(&mut pl), "nothing to choose, so no button");
+    // A server that can search offers it for a file without any.
+    pl.p.state.can_find_subtitles = true;
+    assert!(captions(&mut pl));
+}
+
+#[test]
 fn while_it_prepares_left_right_and_ok_wait_but_media_keys_act() {
     let mut pl = Player::new(Fake::movie());
     pl.p.state.phase = Phase::Preparing;

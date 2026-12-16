@@ -405,7 +405,14 @@ fn subtitles_as_webvtt_and_mks() {
     let item = api.get(&format!("/api/items/{}", ids::SAMPLE_1080P)).json();
     assert!(item["files"][0]["streams"].as_array().unwrap().iter().any(|s| s["index"] == 9_000 && s["added"] == true));
     assert_eq!(api.delete(&format!("/api/items/{}/subtitles/9000", ids::SAMPLE_1080P)).status, 204);
+    // A play answer says whether the server searches at all.
+    let searches = || {
+        let body = json!({ "item_id": ids::SAMPLE_1080P, "caps": {} });
+        api.post("/api/playback", &body).json()["subtitle_search"].as_bool()
+    };
+    assert_eq!(searches(), Some(true));
     server.set_subtitle_search(false);
+    assert_eq!(searches(), Some(false));
     let off = api.get(&format!("/api/items/{}/subtitles/search", ids::SAMPLE_1080P));
     assert_eq!(off.status, 503);
     assert_eq!(off.json()["setup"], false);

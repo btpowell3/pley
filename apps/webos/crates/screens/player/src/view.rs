@@ -248,7 +248,8 @@ pub struct PlayerView {
     waiting_since: Option<f64>,
     stopped_at: Option<i64>,
     details_open: bool,
-    can_find: bool,
+    /// A search said the server, an older one, has none.
+    search_missing: bool,
     found: Vec<SubtitleResult>,
     add_failed: Option<String>,
     fonts: Option<Vec<SubtitleFont>>,
@@ -304,7 +305,7 @@ impl PlayerView {
             banner_due: false,
             banner_until: 0,
             details_open: false,
-            can_find: true,
+            search_missing: false,
             found: Vec::new(),
             add_failed: None,
             fonts: None,
@@ -367,21 +368,25 @@ impl PlayerView {
         ui.focused_in(ids.error).map(|_| Target::Error)
     }
 
-    /// Whether "Find subtitles…" is offered: never for a video on the drive, with no server to
-    /// search.
-    pub fn set_can_find(&mut self, can: bool) {
-        self.can_find = can;
+    /// Whether "Find subtitles…" is offered.
+    fn can_find(&self, s: &PlayerState) -> bool {
+        s.can_find_subtitles && !self.search_missing
+    }
+
+    /// Whether the Subtitles panel has anything to choose, and the row its button.
+    fn has_subtitles(&self, s: &PlayerState) -> bool {
+        !s.subtitles.is_empty() || (self.can_find(s) && s.kind.is_some())
     }
 
     /// The playback was made again, paused (the TV showed the app after hiding it): what was seen
     /// of the last one goes, nothing is open, and the controls show on the scrubber, as a pause
     /// shows them. The title banner, shown for this item already, doesn't come again.
     pub fn reopened(&mut self) {
-        let can_find = self.can_find;
+        let search_missing = self.search_missing;
         let previews = std::mem::take(&mut self.previews);
         let banner_for = self.banner_for;
         *self = PlayerView {
-            can_find,
+            search_missing,
             previews,
             banner_for,
             controls: true,
@@ -598,10 +603,16 @@ impl PlayerView {
                 self.add_failed = Some(text::add_problem(&e));
             }
             if text::search_unsupported(&e) {
-                self.can_find = false;
+                self.search_missing = true;
             }
         }
         self.seen.adding = adding;
+        // What plays now has no subtitles, and none can be found: an empty panel makes way, as its
+        // button does.
+        if self.panel == Some(Panel::Subtitles) && !self.has_subtitles(p.state()) {
+            self.panel = None;
+            self.ask = Some(Target::Button(Btn::PlayPause));
+        }
 
         if ended {
             out.leave = true;
@@ -1107,7 +1118,7 @@ impl PlayerView {
         }
         let options = RowOptions {
             previous_next: text::shows_previous_next(s.subtitle.as_deref(), s.chapters.len()),
-            subtitles: !s.subtitles.is_empty() || (self.can_find && s.kind.is_some()),
+            subtitles: self.has_subtitles(s),
             audio: !s.audio.is_empty(),
             quality: !s.qualities.is_empty(),
             chapters: s.chapters.len() > 1,
@@ -1196,7 +1207,7 @@ impl PlayerView {
                 state: s,
                 settings: env.settings,
                 fonts: self.fonts.as_deref().unwrap_or_default(),
-                can_find: self.can_find,
+                can_find: self.can_find(s),
                 found: &self.found,
                 add_failed: self.add_failed.as_deref(),
             };

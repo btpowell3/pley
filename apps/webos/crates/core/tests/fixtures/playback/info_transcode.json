@@ -20,5 +20,6 @@
     "Image subtitles (PGS) are burned in."
   ],
   "reason": "Dolby Vision P8.1 is converted to SDR for this screen. TrueHD audio isn't supported by this player. Image subtitles (PGS) are burned in.",
-  "auto_quality": "15m"
+  "auto_quality": "15m",
+  "subtitle_search": false
 }

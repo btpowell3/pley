@@ -1505,6 +1505,20 @@ fn picture_subtitles_are_asked_for_from_where_the_player_is_and_at_once_from_a_s
 // ---- subtitles found on the server
 
 #[test]
+fn find_subtitles_is_offered_once_a_server_that_can_search_answers() {
+    let offered = |says: Option<bool>| {
+        let mut w = World::new(Fake::new(item(file()), move |_| info(|i| i.subtitle_search = says)), |_| ());
+        assert!(!w.c.state().can_find_subtitles, "nobody has answered yet");
+        w.start();
+        w.c.state().can_find_subtitles
+    };
+    assert!(offered(Some(true)));
+    assert!(!offered(Some(false)));
+    // An older server doesn't say; its search does.
+    assert!(offered(None));
+}
+
+#[test]
 fn subtitles_found_are_searched_in_two_letter_codes_and_one_added_is_listed_and_shows() {
     let fake = Fake::new(item(file()), |_| {
         info(|i| {

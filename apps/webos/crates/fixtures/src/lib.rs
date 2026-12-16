@@ -418,7 +418,8 @@ impl FixtureServer {
         lock(&self.shared.state).oauth.expire_access(now);
     }
 
-    /// Off, subtitle search answers `503` "not set up".
+    /// Off, every play answer says the server can't search for subtitles, and a search answers
+    /// `503` "not set up".
     pub fn set_subtitle_search(&self, on: bool) {
         lock(&self.shared.state).subtitle_search = on;
     }

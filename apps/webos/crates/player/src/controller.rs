@@ -275,8 +275,8 @@ pub struct PlayerState {
     /// It moves to a session made ready beside the last one: the ring waits longer (2.5 s).
     pub switching: bool,
     pub search: SubtitleSearch,
-    /// Find subtitles is offered: a server searches for them and adds them
-    /// (none does for a video on a drive).
+    /// Find subtitles is offered: the server playing this searches for them
+    /// and adds them. Not before it has answered, nor for a video on a drive.
     pub can_find_subtitles: bool,
 }
 
@@ -684,7 +684,7 @@ impl PlaybackController {
             state: PlayerState {
                 item_id: request.item_id,
                 speeds,
-                can_find_subtitles: !local,
+                can_find_subtitles: false,
                 ..PlayerState::default()
             },
             clock: PlayerClock::default(),
@@ -1415,6 +1415,8 @@ impl PlaybackController {
         self.live = None;
         self.info = Some(info.clone());
         self.original_only = info.original_only;
+        // An older server doesn't say: the search itself does.
+        self.state.can_find_subtitles = !self.local() && info.subtitle_search != Some(false);
         if self.original_only {
             // Whatever was asked for, the original plays: the menu says so,
             // and the quality kept stays for servers that convert.

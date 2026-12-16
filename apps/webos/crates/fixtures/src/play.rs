@@ -287,6 +287,7 @@ struct PlaybackInfo {
     adaptive: bool,
     live_bitrate: bool,
     pts_offset_ms: Option<i64>,
+    subtitle_search: bool,
 }
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -726,6 +727,7 @@ fn start(cx: &Cx<'_>, state: &mut State) -> Answer {
         adaptive: false,
         live_bitrate: method == "transcode",
         pts_offset_ms: hls.then_some(HLS_PTS_OFFSET_MS),
+        subtitle_search: state.subtitle_search,
     };
     if let Some(key) = &key {
         state.playback.keys.insert(key.clone(), id.clone());

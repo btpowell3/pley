@@ -314,7 +314,9 @@ into the page color, so a backdrop shows around pictures, not through them.
   Picture subtitles keep their own look and position, and have no Style
   row.
 - **Find subtitles…** searches OpenSubtitles in the profile's subtitle
-  language.
+  language. It is left out when the server says it can't search, and for
+  a video on a drive; a video without subtitles then has no Subtitles
+  button.
 - **Speed:** 0.5× to 2×, with the sound, through the pipeline's play
   rate.
 - **Info** says, under How it plays, the server's Speed and beside it
