@@ -27,7 +27,6 @@ use pley_base::ImageRequest;
 use pley_core::Device;
 use pley_core::model::ItemDetail;
 use pley_i18n::t;
-use pley_kit::SidePanel;
 use pley_player::{PlaybackController, SavedPlayback};
 use pley_shell::{AppCx, AppEvent, Chrome, PlayQueue, PlayRequest, Route, Screen};
 use pley_ui::Ui;
@@ -203,7 +202,7 @@ impl Screen for PlayerScreen {
         if let Some(item) = p.item()
             && self.backdrop.as_ref().is_none_or(|(id, _)| *id != item.summary.id)
         {
-            let width = ui.image_px(SidePanel::WIDTH);
+            let width = ui.image_px(Panel::Style.side().content_rect(1.0).w);
             let art = backdrop_paths(item).iter().filter_map(|path| cx.image(path, width)).collect();
             self.backdrop = Some((item.summary.id, art));
         }

@@ -15,7 +15,7 @@ use pley_subs::style::SUBTITLES_BOTTOM;
 use pley_subs::{
     CueGroup, Shown, Span, SubtitleBrightness, SubtitleSettings, TextCue, TextLayer, cue_align, cue_group, picture_rect,
 };
-use pley_ui::theme;
+use pley_ui::theme::{self, radius};
 use pley_ui::{ImageOpts, Ui};
 
 /// The rectangle the picture fills: the whole canvas (LG's video plane fills the screen).
@@ -96,13 +96,15 @@ pub fn draw(ui: &mut Ui, shown: &Shown, look: &SubtitleSettings, lift: f32) {
 }
 
 /// The preview's text stays this far in from its sides.
-const PREVIEW_PAD: f32 = 24.0;
+const PREVIEW_PAD: f32 = 16.0;
 /// Room left above the preview's tallest sample.
 const PREVIEW_HEADROOM: f32 = 4.0;
-/// The preview's backdrop until (or without) the title's picture: dusk, dark at the top to light
-/// at the bottom right, where the outline, the box and the brightness can all be judged.
+/// The preview's backdrop until (or without) the title's picture: the Android TV app's dusk, from
+/// its top left corner to its light at the bottom right, so the line runs from dark to light and its
+/// outline, box and brightness can all be judged. The other corners are as bright as halfway between
+/// the two, so no crease shows where the quad's triangles meet.
 const PREVIEW_SKY: [Color; 4] =
-    [Color::rgb(0x161E2E), Color::rgb(0x2C3A55), Color::rgb(0x5E6E8A), Color::rgb(0xCDB89A)];
+    [Color::rgb(0x1D2733), Color::rgb(0x5F6C78), Color::rgb(0x5F6C78), Color::rgb(0xB9AE9C)];
 
 /// The Style panel's sample line, as a cue at the bottom.
 fn sample_cue() -> Arc<TextCue> {
@@ -142,13 +144,18 @@ pub fn preview_height(ui: &Ui, look: &SubtitleSettings, width: f32, most: f32) -
 
 /// The Style panel's preview in `rect`: the sample line drawn as the player draws subtitles in
 /// `look`, at the size it has on the screen, over the title's backdrop (`art`, first choice
-/// first) or, until it comes, a dusk gradient.
+/// first) or, until it comes, a dusk gradient. Its corners are the rows' below it.
 pub fn preview(ui: &mut Ui, rect: Rect, look: &SubtitleSettings, art: &[ImageRequest]) {
-    ui.cmd(Cmd::Quad { rect, colors: PREVIEW_SKY, radius: 0.0 });
-    if let Some(shown) = first_art(ui, art, Priority::Visible) {
-        let (h, v) = theme::BACKDROP_BIAS;
-        ui.draw_image(rect, &shown, &ImageOpts::cover().biased(h, v));
+    let shown = first_art(ui, art, Priority::Visible);
+    if !shown.is_some_and(|s| s.opaque()) {
+        ui.cmd(Cmd::Quad { rect, colors: PREVIEW_SKY, radius: radius::CONTROL });
     }
+    if let Some(shown) = shown {
+        let (h, v) = theme::BACKDROP_BIAS;
+        ui.draw_image(rect, &shown, &ImageOpts::cover().biased(h, v).rounded(radius::CONTROL));
+    }
+    // The line inside every picture's edge.
+    ui.stroke(rect.expand(-0.5), theme::TILE_HAIRLINE, radius::CONTROL - 0.5, 1.0);
     let cue = sample_cue();
     let mut layer = preview_layer(look, rect);
     // A sample too tall to be raised as chosen (the largest size, in a long language, where the

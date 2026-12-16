@@ -13,6 +13,7 @@ use pley_player::controller::{SubtitleSearch, UpNextCard};
 use pley_player::details::{DetailRow, PlaybackDetails, SubtitleDelivery, reconnecting};
 use pley_player_ui::{Btn, Out, Panel, Playback, PlayerView, Style, Target, keeps_awake};
 use pley_ui::testing::{Frame, Harness, Step};
+use pley_ui::theme;
 
 /// The view, the stand-in and the harness that runs their frames.
 struct Player {
@@ -470,6 +471,28 @@ fn style_opens_under_sync_and_its_steps_save_the_look_and_keep_it_open() {
     pl.wait(0.3);
     pl.press(Key::Ok);
     assert_eq!(pl.view.panel(), Some(Panel::Style));
+}
+
+#[test]
+fn style_s_preview_is_as_wide_as_its_rows_over_them_with_the_same_corners() {
+    let mut pl = Player::new(Fake::episode());
+    pl.p.state.subtitle_sync = true;
+    open_style(&mut pl);
+    pl.wait(0.3);
+    let frame = pl.idle();
+    let preview = frame.list.cmds.iter().find_map(|c| match c {
+        Cmd::Quad { rect, radius, .. } => Some((*rect, *radius)),
+        _ => None,
+    });
+    let row = frame.list.cmds.iter().find_map(|c| match c {
+        Cmd::Fill { rect, color, radius } if *color == theme::accent() && rect.w > 200.0 => Some((*rect, *radius)),
+        _ => None,
+    });
+    let ((preview, corners), (row, row_corners)) = (preview.unwrap(), row.unwrap());
+    // The wide panel's content, 16:9: the shape of the screen.
+    assert_eq!((preview.x, preview.w, preview.h), (544.0, 368.0, 207.0));
+    assert_eq!((row.x, row.w, row_corners), (preview.x, preview.w, corners));
+    assert!(row.y > preview.bottom(), "{preview:?} {row:?}");
 }
 
 #[test]

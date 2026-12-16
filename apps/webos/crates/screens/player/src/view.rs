@@ -12,7 +12,7 @@ use pley_core::model::SubtitleResult;
 use pley_core::store::{SubtitleBackground, SubtitleBrightness, SubtitleFont, SubtitlePosition, SubtitleSize};
 use pley_i18n::t;
 use pley_kit::feedback::{BUFFERING_DELAY, HANDOFF_DELAY};
-use pley_kit::{ListState, LoadingRing, Message, MessageStyle, SidePanel, inert};
+use pley_kit::{ListState, LoadingRing, Message, MessageStyle, inert};
 use pley_player::controller::{SeekPreview, SubtitleSearch, UpNextCard, next_chapter_start, previous_chapter_start};
 use pley_player::seeker::{MEDIA_STEP_MS, SETTLE_MS, STEP_MS, Seeker, WAIT_MS};
 use pley_player::{Phase, PlayerState};
@@ -231,8 +231,8 @@ pub struct PlayerView {
     banner_until: i64,
     last_input: i64,
     panel: Option<Panel>,
-    /// The narrow panel drawn last and its rows, so it slides out as it was.
-    last_narrow: Option<Panel>,
+    /// The panel of rows drawn last and its rows, so it slides out as it was.
+    last_listed: Option<Panel>,
     rows: Vec<Row>,
     /// Info's sections as they showed last, for the same reason.
     sections: Vec<FactBlock>,
@@ -285,7 +285,7 @@ impl PlayerView {
             remote_pause: false,
             last_input: 0,
             panel: None,
-            last_narrow: None,
+            last_listed: None,
             rows: Vec::new(),
             sections: Vec::new(),
             list: ListState::default(),
@@ -1182,16 +1182,16 @@ impl PlayerView {
         }
     }
 
-    /// The narrow panels (one at a time, sliding out as they were) and Info's wide one.
+    /// The panels of rows (one at a time, sliding out as they were) and Info's.
     fn draw_panels(&mut self, ui: &mut Ui, p: &dyn Playback, env: &FrameEnv, ids: &Ids, acts: &mut Vec<Act>) {
         let s = p.state();
-        let narrow = self.panel.filter(|k| *k != Panel::Info);
-        if matches!(narrow, Some(Panel::Subtitles | Panel::Style)) && self.fonts.is_none() {
+        let listed = self.panel.filter(|k| *k != Panel::Info);
+        if matches!(listed, Some(Panel::Subtitles | Panel::Style)) && self.fonts.is_none() {
             self.fonts = Some(subtitles::fonts_offered(ui));
         }
         // The open panel's rows are made each frame (what they say can change); a panel sliding
         // out keeps the rows it had.
-        if let Some(k) = narrow {
+        if let Some(k) = listed {
             let input = PanelInput {
                 state: s,
                 settings: env.settings,
@@ -1201,14 +1201,15 @@ impl PlayerView {
                 add_failed: self.add_failed.as_deref(),
             };
             self.rows = panels::rows(k, &input);
-            self.last_narrow = narrow;
+            self.last_listed = listed;
         }
-        let kind = self.last_narrow;
+        let kind = self.last_listed;
         let rows = &self.rows;
-        let fresh = self.fresh.take().filter(|_| narrow.is_some());
+        let fresh = self.fresh.take().filter(|_| listed.is_some());
         let list = &mut self.list;
         let mut answer = None;
-        let r = SidePanel::new().back_closes(false).show(ui, ids.panel, narrow.is_some(), |ui, area| {
+        let side = kind.unwrap_or(Panel::Subtitles).side();
+        let r = side.show(ui, ids.panel, listed.is_some(), |ui, area| {
             let Some(k) = kind else { return };
             let list_id = ids.panel.with(k);
             if let Some(f) = fresh {
@@ -1223,8 +1224,8 @@ impl PlayerView {
             }
             answer = Some(panels::draw(ui, list_id, area, rows, list, env.backdrop));
         });
-        if narrow.is_none() && r.progress <= 0.0 {
-            self.last_narrow = None;
+        if listed.is_none() && r.progress <= 0.0 {
+            self.last_listed = None;
             self.rows = Vec::new();
         }
         if r.closed {
@@ -1247,7 +1248,7 @@ impl PlayerView {
             self.sections = panels::info_sections(s, &p.engine_stats());
         }
         let (sections, scroll) = (&self.sections, &mut self.info_scroll);
-        let r = SidePanel::wide().back_closes(false).show(ui, ids.wide, info, |ui, area| {
+        let r = Panel::Info.side().show(ui, ids.wide, info, |ui, area| {
             panels::info(ui, ids.info, area, sections, scroll);
         });
         if info {

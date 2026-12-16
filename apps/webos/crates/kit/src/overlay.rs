@@ -1,12 +1,12 @@
 //! What opens over a page: side panels, dialogs and a title's action sheet.
 //!
 //! A side panel (`TvSidePanel` in `TvSurfaces.kt`; the player's `TvPlayerPanels.kt`) is 360 dp
-//! wide (440 for the player's Info) at the right edge, full height: Surface2, square against the
-//! screen's edges, with a 1 dp Surface4 line along its top, over a scrim of Shade at 60 %. It
-//! slides in from the right in 200 ms while the scrim fades (both in place with Reduce motion),
-//! keeps focus inside until it closes, and closes on Back or a click on the scrim; focus then goes
-//! back to what opened it. Its content sits 24 in from its left, 48 from its right and 27 from its
-//! top and bottom.
+//! wide (440 for the player's Info and Style) at the right edge, full height: Surface2, square
+//! against the screen's edges, with a 1 dp Surface4 line along its top, over a scrim of Shade at
+//! 60 %. It slides in from the right in 200 ms while the scrim fades (both in place with Reduce
+//! motion), keeps focus inside until it closes, and closes on Back or a click on the scrim; focus
+//! then goes back to what opened it. Its content sits 24 in from its left, 48 from its right and 27
+//! from its top and bottom.
 
 use pley_base::{Icon, Key, Point, Rect, Size, TextOpts};
 use pley_i18n::t;
@@ -48,7 +48,7 @@ impl Default for SidePanel {
 impl SidePanel {
     /// A panel's width.
     pub const WIDTH: f32 = 360.0;
-    /// The player's Info panel's width (`INFO_WIDTH`).
+    /// The width of the player's Info and Style (`INFO_WIDTH`).
     pub const INFO_WIDTH: f32 = 440.0;
     /// Its content's inset from its left edge.
     pub const PAD_START: f32 = 24.0;
@@ -60,7 +60,7 @@ impl SidePanel {
         SidePanel { width: SidePanel::WIDTH, back_closes: true }
     }
 
-    /// The 440 dp panel of the player's Info.
+    /// The 440 dp panel of the player's Info and Style.
     pub fn wide() -> SidePanel {
         SidePanel { width: SidePanel::INFO_WIDTH, ..SidePanel::new() }
     }
@@ -73,7 +73,11 @@ impl SidePanel {
 
     /// Where the content goes, with the panel `progress` of the way in.
     pub fn content_rect(&self, progress: f32) -> Rect {
-        let x = theme::CANVAS_W - self.width * progress;
+        self.content_from(theme::CANVAS_W - self.width * progress)
+    }
+
+    /// The content's place, as wide as it is once in, with the panel's left edge at `x`.
+    fn content_from(&self, x: f32) -> Rect {
         Rect::new(
             x + SidePanel::PAD_START,
             theme::SAFE_Y,
@@ -84,7 +88,8 @@ impl SidePanel {
 
     /// Draws the panel while it is `open` or sliding out; `content` draws inside it (given the
     /// content's rectangle), within a focus trap while open. Call it every frame, open or not, so
-    /// it can slide out. One panel open at a time: the next one replaces it.
+    /// it can slide out. One panel open at a time: the next one replaces it, and one of another
+    /// width slides the panel's left edge, and its content with it, to where it goes.
     pub fn show(&self, ui: &mut Ui, id: Id, open: bool, content: impl FnOnce(&mut Ui, Rect)) -> PanelResponse {
         let p = ui.animate_from(id.with("kit.open"), 0.0, if open { 1.0 } else { 0.0 }, Motion::OVERLAY);
         let mut out = PanelResponse { closed: false, progress: p };
@@ -97,10 +102,11 @@ impl SidePanel {
             let full = Rect::new(0.0, 0.0, theme::CANVAS_W, theme::CANVAS_H);
             out.closed |= ui.clickable(id.with("kit.scrim"), full).activated;
         }
-        let x = theme::CANVAS_W - self.width * p;
-        ui.fill(Rect::new(x, 0.0, self.width, theme::CANVAS_H), theme::surface2(), 0.0);
-        ui.fill(Rect::new(x, 0.0, self.width, 1.0), theme::surface4(), 0.0);
-        let area = self.content_rect(p);
+        let width = ui.animate(id.with("kit.width"), self.width, Motion::OVERLAY);
+        let x = theme::CANVAS_W - width * p;
+        ui.fill(Rect::new(x, 0.0, width, theme::CANVAS_H), theme::surface2(), 0.0);
+        ui.fill(Rect::new(x, 0.0, width, 1.0), theme::surface4(), 0.0);
+        let area = self.content_from(x);
         if live {
             ui.group(id, Group::column().trap(), |ui| content(ui, area));
             if self.back_closes && ui.take_key(Key::Back) {

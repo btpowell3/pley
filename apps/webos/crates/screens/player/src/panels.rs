@@ -38,6 +38,15 @@ pub enum Panel {
 }
 
 impl Panel {
+    /// The side panel it is drawn in: Info's facts and Style's sample line take the wide one.
+    pub fn side(self) -> SidePanel {
+        match self {
+            Panel::Info | Panel::Style => SidePanel::wide(),
+            _ => SidePanel::new(),
+        }
+        .back_closes(false)
+    }
+
     /// The control row's button it opens from, where focus goes back when it closes.
     pub fn button(self) -> Btn {
         match self {
@@ -145,8 +154,8 @@ pub enum Row {
     Sync(i32),
     /// Subtitles' Style row, with the size in force.
     Style(String),
-    /// The Style panel's preview of the look: under the panel's title, across the whole panel,
-    /// never scrolled.
+    /// The Style panel's preview of the look: under the panel's title, as wide as the rows, never
+    /// scrolled.
     Preview(SubtitleSettings),
     /// A setting of the look, in the Style panel.
     Step(Step),
@@ -395,14 +404,14 @@ fn style_row(size: &str) -> ListRow<'_> {
     ListRow::new(t!("player.subtitles.style")).trailing(Trailing::Value(size))
 }
 
-/// Between the Style panel's preview and its first row.
+/// Between the Style panel's preview and the list under it.
 const PREVIEW_GAP: f32 = 8.0;
 /// Between a list's rows ([`List::new`]'s).
 const LIST_GAP: f32 = 2.0;
 
 /// Draws `rows` in the panel's content `area`, scrolled by `state`; `list` names the list. A
-/// preview, and the title above it, stay at the top, the preview across the whole panel, over the
-/// title's backdrop (`art`), and the list scrolls under them.
+/// preview, over the title's backdrop (`art`), and the heading above it stay at the top, and the
+/// list scrolls under them.
 pub fn draw(
     ui: &mut Ui,
     list: Id,
@@ -421,15 +430,14 @@ pub fn draw(
         match row {
             Row::Title(t) => y += Heading::PanelTitle.show(ui, t, Point::new(area.x, y), area.w),
             Row::Preview(look) => {
-                // As tall as the sample needs, leaving the rows under it room to show whole; a
-                // change of font or language eases it to its new height.
-                let rows_h: f32 = rows[head..].iter().map(|r| row_height(ui, r, area.w) + LIST_GAP).sum();
-                let most = area.bottom() - y - PREVIEW_GAP - rows_h;
-                // Edge to edge: the sample wraps as little as it can.
-                let (x, w) = (area.x - SidePanel::PAD_START, SidePanel::WIDTH);
-                let h = subtitles::preview_height(ui, look, w, most);
+                // As tall as the sample needs, leaving the rows under it room to show whole (the
+                // rows up here are empty ones in the list); a change of font eases it to its new
+                // height.
+                let rows_h: f32 = rows[head..].iter().map(|r| row_height(ui, r, area.w)).sum();
+                let most = area.bottom() - y - PREVIEW_GAP - rows_h - LIST_GAP * (rows.len() - 1) as f32;
+                let h = subtitles::preview_height(ui, look, area.w, most);
                 let h = ui.animate(list.with("preview"), h, Motion::FOCUS);
-                subtitles::preview(ui, Rect::new(x, y, w, h), look, art);
+                subtitles::preview(ui, Rect::new(area.x, y, area.w, h), look, art);
                 y += h + PREVIEW_GAP;
             }
             _ => {}

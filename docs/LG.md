@@ -302,14 +302,16 @@ into the page color, so a backdrop shows around pictures, not through them.
   55 %, for HDR TVs and dark rooms; the outline and the box stay as they
   are), kept on the TV. **Settings → Subtitles and display** has a row for
   each, and the player's Subtitles panel a Style row under Sync, saying
-  the size, while text subtitles are on. Style opens a panel of its own:
-  the sample line drawn as the player draws subtitles, at its size on the
-  screen and raised as chosen, over the title's backdrop, then a row for
-  each setting, which Left and Right change (OK steps on, round to the
-  first); the subtitles behind change at once, and Back goes back to
-  Subtitles, on Style. A font is offered only if the TV has a face for
-  it; text in other scripts uses the TV's own fonts. Picture subtitles
-  keep their own look and position, and have no Style row.
+  the size, while text subtitles are on. Style opens a panel of its own,
+  as wide as Info's so the sample line wraps little: that line drawn as
+  the player draws subtitles, at its size on the screen and raised as
+  chosen, over the title's backdrop, then a row for each setting, which
+  Left and Right change (OK steps on, round to the first); the subtitles
+  behind change at once, and Back goes back to Subtitles, on Style. A
+  font is offered only if the TV has a face for it, and the row only if
+  there is a choice; text in other scripts uses the TV's own fonts.
+  Picture subtitles keep their own look and position, and have no Style
+  row.
 - **Find subtitles…** searches OpenSubtitles in the profile's subtitle
   language.
 - **Speed:** 0.5× to 2×, with the sound, through the pipeline's play

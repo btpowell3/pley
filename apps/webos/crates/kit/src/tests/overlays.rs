@@ -3,7 +3,7 @@
 use std::cell::Cell;
 
 use pley_base::{Key, Point, Rect};
-use pley_ui::testing::{Harness, Step};
+use pley_ui::testing::{Frame, Harness, Step};
 use pley_ui::theme;
 use pley_ui::{Id, Ui};
 
@@ -65,6 +65,39 @@ fn a_side_panel_slides_in_keeps_focus_and_gives_it_back_when_closed() {
     assert!(f.list.says("Year"));
     assert_eq!(f.focused, Some(Id::new("sort")));
     assert_eq!(press(&mut h, Key::Right, &mut screen), Some(Id::new("filter")));
+}
+
+#[test]
+fn a_side_panel_of_another_width_slides_its_edge_there_with_its_content() {
+    let wide = Cell::new(false);
+    let mut screen = |ui: &mut Ui| {
+        let panel = if wide.get() { SidePanel::wide() } else { SidePanel::new() };
+        panel.show(ui, Id::new("panel"), true, |ui, area| ui.fill(area, theme::accent(), 0.0));
+    };
+    // Where the panel and its content are.
+    let places = |f: &Frame| {
+        let tall = |r: &Rect| r.h == 540.0;
+        let panel = fills_of(&f.list, theme::surface2()).into_iter().find(tall).unwrap();
+        (panel, fills_of(&f.list, theme::accent())[0])
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    let f = settle(&mut h, &mut screen);
+    assert_eq!(places(&f), (Rect::new(600.0, 0.0, 360.0, 540.0), Rect::new(624.0, 27.0, 288.0, 486.0)));
+    // The wide one takes its place: laid out as wide as it will be at once, 24 in from the edge.
+    wide.set(true);
+    h.idle(&mut screen);
+    h.wait(0.1, &mut screen);
+    let (panel, content) = places(&h.idle(&mut screen));
+    assert!(panel.x > 520.0 && panel.x < 600.0 && panel.right() == 960.0, "{panel:?}");
+    assert_eq!((content.x, content.w), (panel.x + 24.0, 368.0));
+    let f = settle(&mut h, &mut screen);
+    assert_eq!(places(&f), (Rect::new(520.0, 0.0, 440.0, 540.0), Rect::new(544.0, 27.0, 368.0, 486.0)));
+    // And back.
+    wide.set(false);
+    h.idle(&mut screen);
+    let f = settle(&mut h, &mut screen);
+    assert_eq!(places(&f).0, Rect::new(600.0, 0.0, 360.0, 540.0));
 }
 
 #[test]
