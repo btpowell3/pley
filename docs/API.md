@@ -532,6 +532,9 @@ interface PlaybackInfo {
   original_only?: boolean;          // true on a server that converts no video (`transcode_video` off): the
                                     // player's Quality menu offers the original alone, and its Automatic
                                     // stays there (QUALITY.md). Left out otherwise
+  subtitle_search: boolean;         // the server has an OpenSubtitles API key: players offer "Find
+                                    // subtitles…" only then (Added subtitles). Older servers leave it
+                                    // out: the search's 503 says it there
   pts_offset_ms?: number | null;    // how far the stream's timestamps run ahead of the file's (its start
                                     // taken off, as `.mks` subtitles are timed): 1400 for HLS in MPEG-TS,
                                     // wherever it started, 0 in fMP4 (fMP4 segments); null for a direct
@@ -1955,6 +1958,9 @@ files: a file uploaded from the web app, or one found on OpenSubtitles.
   never reused.
 
 **Search**: `GET /api/items/{id}/subtitles/search?file_id=&language=`
+
+Every play answer says whether the server can search (`subtitle_search`),
+so a player doesn't offer what would only answer `503`.
 
 - `file_id`: the title's file (default: its first).
 - `language`: OpenSubtitles' or Pley's language codes, comma separated

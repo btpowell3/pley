@@ -323,6 +323,7 @@ pub async fn start(
             live_bitrate: false,
             pts_offset_ms: None,
             original_only: req.copy_video_only,
+            subtitle_search: state.opensubtitles.is_set_up(),
         }));
     }
 
@@ -465,6 +466,7 @@ pub async fn start(
         // The MP4 muxer keeps the file's times as they are.
         pts_offset_ms: Some(if created.segment_format.is_ts() { HLS_PTS_OFFSET_MS } else { 0 }),
         original_only: req.copy_video_only,
+        subtitle_search: state.opensubtitles.is_set_up(),
     }))
 }
 

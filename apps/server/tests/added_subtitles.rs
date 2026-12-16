@@ -335,9 +335,20 @@ async fn subtitle_search_says_when_it_isnt_set_up() {
         app.post(&format!("/api/items/{joker}/subtitles"), admin, json!({"result": "opensubtitles:1923552:en"})).await;
     assert_eq!((pick.status, &pick.body["setup"]), (StatusCode::SERVICE_UNAVAILABLE, &json!(false)));
     assert!(w.mock.requested("").is_empty(), "OpenSubtitles isn't asked");
+    // A play answer says so before anyone looks.
+    let play = json!({"item_id": joker, "caps": {}, "mode": "direct"});
+    let playing = app.post("/api/playback", admin, play.clone()).await;
+    assert_eq!(
+        (playing.status, &playing.body["subtitle_search"]),
+        (StatusCode::OK, &json!(false)),
+        "{}",
+        playing.text()
+    );
 
     // A key OpenSubtitles rejects: set up, but not working.
     app.put("/api/settings", admin, json!({"opensubtitles_api_key": "wrong"})).await;
+    let playing = app.post("/api/playback", admin, play).await;
+    assert_eq!(playing.body["subtitle_search"], json!(true));
     let search = app.get(&format!("/api/items/{joker}/subtitles/search"), admin).await;
     assert_eq!((search.status, &search.body["setup"]), (StatusCode::SERVICE_UNAVAILABLE, &json!(true)));
     assert!(search.text().contains("rejected the API key"), "{}", search.text());

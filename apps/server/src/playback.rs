@@ -635,6 +635,9 @@ pub struct PlaybackInfo {
     /// video"). Left out otherwise.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub original_only: bool,
+    /// The server can look for subtitles (it has an OpenSubtitles key):
+    /// players offer "Find subtitles…" only then.
+    pub subtitle_search: bool,
 }
 
 /// The reason a play has when it asked for a quality or a transcode of a

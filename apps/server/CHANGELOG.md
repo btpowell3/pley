@@ -17,6 +17,11 @@ describes how they are made.
   Brightness, which dims the text to 85, 70 or 55 % for HDR screens and
   dark rooms. Account → Appearance has the same choices.
 
+### Changed
+
+- When subtitle search isn't set up, the apps leave out "Find subtitles…";
+  in the web player, administrators still see it, saying so.
+
 ### Fixed
 
 - When a browser can't play Pley's streams, the player says why and what to
