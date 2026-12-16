@@ -23,9 +23,9 @@ import { PanelTitle, SidePanel } from "../kit/panel";
 import { useApp } from "../screens/common";
 import { cueClass, textStyle } from "./subtitles";
 
-/** The preview's box: the wide panel's width, the screen's shape. */
-const PREVIEW_W = 368;
-const PREVIEW_H = 207;
+/** The preview's picture inside its border: as wide as the wide panel's rows, the screen's shape. */
+const PREVIEW_W = 366;
+const PREVIEW_H = 205;
 
 function fontName(font: SubtitleFont): string {
   return t(`settings.display.fonts.${font}`);
@@ -48,7 +48,7 @@ export function StyleRow(p: { initial: boolean; onSelect: () => void }) {
       trailing={
         <>
           <span class="panel-value t-caption">{size}</span>
-          <Icon name="chevron-right" size={20} class="check" />
+          <Icon name="chevron-right" size={20} class="panel-more" />
         </>
       }
       initial={p.initial}
@@ -163,12 +163,12 @@ function StepRow<T>(p: {
         return false;
       }}
     >
-      <div class="grow t-body one-line">{p.label}</div>
-      <Icon name="chevron-left" size={18} class={at === 0 ? "step-end" : ""} />
+      <div class="grow t-label one-line">{p.label}</div>
+      <Icon name="chevron-left" size={20} class={at === 0 ? "step-end" : ""} />
       <span class="t-label one-line step-value" style={p.family ? `font-family:${p.family(p.values[at]!)}` : undefined}>
         {name}
       </span>
-      <Icon name="chevron-right" size={18} class={at === last ? "step-end" : ""} />
+      <Icon name="chevron-right" size={20} class={at === last ? "step-end" : ""} />
     </F>
   );
 }
@@ -180,8 +180,8 @@ const PreviewArt = memo(Art);
  * The sample line as the player would draw it now: the same text style and
  * classes, at its real size, over the title's backdrop (a dark-to-light
  * gradient without one), so the outline, the box and the brightness can be
- * judged. The box stands for the screen: how high the line sits is the
- * position's, scaled to it.
+ * judged. The preview stands for the screen: how high the line sits is the
+ * position's, scaled to it. It grows where the largest text needs more.
  */
 function StylePreview(p: {
   size: Settings["subtitleSize"];
@@ -194,9 +194,9 @@ function StylePreview(p: {
 }) {
   const under = Math.round(((40 + liftPx(p.position)) * PREVIEW_H) / 540);
   return (
-    <div class="style-preview" style={`width:${PREVIEW_W}px;height:${PREVIEW_H}px`} aria-hidden="true">
+    <div class="style-preview" style={`width:${PREVIEW_W}px`} aria-hidden="true">
       {p.backdrop.length > 0 && <PreviewArt candidates={p.backdrop} width={PREVIEW_W} title={p.title} class="style-preview-art" />}
-      <div class="subtitles" style={`${textStyle(p.size, p.font, p.brightness)};padding:0 12px ${under}px 12px`}>
+      <div class="subtitles" style={`${textStyle(p.size, p.font, p.brightness, p.box)};min-height:${PREVIEW_H}px;padding:3px 12px ${under}px 12px`}>
         <div class="cues-top" />
         <div class="cues-bottom">
           <div class="cue-line" style="text-align:center">

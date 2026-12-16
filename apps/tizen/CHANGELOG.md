@@ -16,6 +16,15 @@ describes how they are made.
   to step through with Left and Right. Settings → Subtitles and display
   has the brightness too.
 
+### Changed
+
+- In Settings → Subtitles and display, each subtitle setting has its own
+  icon.
+
+### Fixed
+
+- The dark box behind subtitles has no darker band between two lines.
+
 ## [0.1.23] - 2026-12-12
 
 ### Added

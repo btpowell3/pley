@@ -447,7 +447,7 @@ export function SettingsScreen(p: { entry: Entry }) {
         <SettingRow
           key="box"
           fid="row-box"
-          icon="captions"
+          icon="square"
           label={t("settings.display.background")}
           value={settings.subtitleBox ? t("settings.display.box") : t("settings.display.outline")}
           onSelect={() =>
@@ -468,7 +468,7 @@ export function SettingsScreen(p: { entry: Entry }) {
         <SettingRow
           key="font"
           fid="row-font"
-          icon="captions"
+          icon="pencil"
           label={t("settings.display.font")}
           value={fontName(settings.subtitleFont)}
           onSelect={() =>
@@ -486,7 +486,7 @@ export function SettingsScreen(p: { entry: Entry }) {
         <SettingRow
           key="position"
           fid="row-position"
-          icon="captions"
+          icon="arrow-up"
           label={t("settings.display.position")}
           value={positionName(settings.subtitlePosition)}
           onSelect={() =>
@@ -504,7 +504,7 @@ export function SettingsScreen(p: { entry: Entry }) {
         <SettingRow
           key="brightness"
           fid="row-brightness"
-          icon="captions"
+          icon="sun"
           label={t("settings.display.brightness")}
           value={brightnessLabel(settings.subtitleBrightness)}
           onSelect={() =>

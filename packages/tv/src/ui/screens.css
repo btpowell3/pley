@@ -398,7 +398,9 @@
 
 .panel-heading-small { padding: 16px 0 4px 16px; }
 .panel-value { color: var(--muted); margin-left: 12px; white-space: nowrap; }
-.panel-row[data-focused] .panel-value { color: var(--on-accent); }
+.panel-more { flex: none; color: var(--muted); margin-left: 12px; }
+.panel-row[data-focused] .panel-value,
+.panel-row[data-focused] .panel-more { color: var(--on-accent); }
 
 .libraries-page { position: absolute; left: 0; top: 0; width: 960px; height: 540px; overflow: hidden; }
 .libraries-header {
@@ -1203,7 +1205,14 @@ html.avplay .engine-host { background: transparent; }
   text-shadow: 0.05em 0 0 #000, -0.05em 0 0 #000, 0 0.05em 0 #000, 0 -0.05em 0 #000, 0.036em 0.036em 0 #000, -0.036em -0.036em 0 #000,
     0.036em -0.036em 0 #000, -0.036em 0.036em 0 #000, 0 0.06em 0.3em rgba(0, 0, 0, 0.75);
 }
-.cue.boxed { background: rgba(0, 0, 0, 0.66); padding: 0.04em 0.28em; border-radius: 0.12em; text-shadow: none; -webkit-box-decoration-break: clone; }
+/* A box behind each line, as wide as its words: a picture as tall as the lines are apart (textStyle), since a background color is as tall as the font makes it. */
+.cue.boxed {
+  padding: 0.2em 0.28em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' ry='9%25' fill-opacity='.66'/%3E%3C/svg%3E")
+    center / 100% var(--cue-line) no-repeat;
+  text-shadow: none;
+  -webkit-box-decoration-break: clone;
+}
 .picture-subtitles { position: absolute; left: 0; top: 0; width: 960px; height: 540px; pointer-events: none; z-index: 2; }
 
 /*
@@ -1362,14 +1371,21 @@ html.avplay .engine-host { background: transparent; }
 .sync-row[data-focused] .sub { color: var(--on-accent); }
 
 /*
- * The Style panel: its preview (a box the screen's shape, the sample line
- * in the player's own .subtitles and .cue styles over the title's backdrop
- * or a dark-to-light gradient), then a row per choice with its value between
- * arrows, fixed in width so the arrows stay put as the value changes.
+ * A row with its value between arrows (Sync, and the Style panel's), and
+ * the Style panel's preview: a box the screen's shape, as wide and as round
+ * as the rows under it, taller only where the line needs it, with the sample
+ * in the player's own .subtitles and .cue styles over the title's backdrop or
+ * a dark-to-light gradient.
  */
+.step-row .grow { padding-right: 8px; }
+.step-row > .icon { flex: none; color: var(--muted); }
+.step-row[data-focused] > .icon { color: var(--on-accent); }
+.step-row > .icon.step-end { opacity: 0.35; }
+.step-value { flex: none; padding: 0 6px; }
 .style-preview {
   position: relative;
-  margin: 4px 0 10px 0;
+  margin: 2px 0 12px;
+  border: 1px solid var(--control);
   border-radius: 6px;
   overflow: hidden;
   /* Night to a pale horizon, lightly in the accent: dark enough above, light enough under the line to judge its outline. */
@@ -1377,14 +1393,9 @@ html.avplay .engine-host { background: transparent; }
     linear-gradient(160deg, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.8) 36%, rgba(0, 0, 0, 0.48) 66%, rgba(0, 0, 0, 0.12) 100%),
     linear-gradient(160deg, rgba(var(--accent-rgb), 0) 15%, rgba(var(--accent-rgb), 0.5) 60%, rgba(var(--accent-rgb), 0.15) 100%),
     #fff;
-  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.06);
 }
 .style-preview-art { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.style-preview .subtitles { width: 100%; height: 100%; }
-.step-row .grow { padding-right: 8px; }
-.step-row .icon { flex: none; }
-.step-row .icon.step-end { opacity: 0.3; }
-.step-value { width: 148px; flex: none; text-align: center; }
+.style-preview .subtitles { position: relative; width: 100%; height: auto; }
 .info-scroll { height: 486px; overflow: hidden; }
 .readout-heading { padding: 16px 0 8px 16px; }
 .readout-fact { display: flex; padding: 2px 16px; }

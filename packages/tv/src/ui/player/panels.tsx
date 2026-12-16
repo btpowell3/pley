@@ -280,7 +280,7 @@ function FindPanel(p: { controller: PlaybackController; language: string | null;
 function SyncRow(p: { offsetMs: number; onChange: (ms: number) => void }) {
   return (
     <F
-      class="panel-row sync-row"
+      class="panel-row step-row sync-row"
       label={t("player.subtitles.syncAt", { offset: formatOffset(p.offsetMs) })}
       onSelect={() => p.onChange(0)}
       onKey={(key) => {
@@ -300,9 +300,7 @@ function SyncRow(p: { offsetMs: number; onChange: (ms: number) => void }) {
         <div class="t-caption sub">{t("player.subtitles.okResets")}</div>
       </div>
       <Icon name="chevron-left" size={20} />
-      <span class="t-label" style="padding:0 6px">
-        {formatOffset(p.offsetMs)}
-      </span>
+      <span class="t-label step-value">{formatOffset(p.offsetMs)}</span>
       <Icon name="chevron-right" size={20} />
     </F>
   );

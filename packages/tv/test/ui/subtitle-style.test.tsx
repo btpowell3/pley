@@ -13,7 +13,7 @@ import { FocusManager } from "../../src/ui/focus";
 import { Input } from "../../src/ui/input";
 import type { Key } from "../../src/ui/keys";
 import { forgetSubtitleSearch, PlayerPanels, type PlayerPanel } from "../../src/ui/player/panels";
-import { TextSubtitles } from "../../src/ui/player/subtitles";
+import { TextSubtitles, textStyle } from "../../src/ui/player/subtitles";
 import { AppContext } from "../../src/ui/screens/common";
 import { SettingsScreen } from "../../src/ui/screens/settings";
 import type { Entry } from "../../src/ui/shell/navigator";
@@ -122,6 +122,19 @@ describe("subtitle brightness", () => {
     expect(host.querySelector(".cue")!.className).toBe("cue boxed");
     render(<TextSubtitles cues={[cue]} size="normal" box={false} lifted={false} />, host);
     expect(host.querySelector<HTMLElement>(".subtitles")!.style.color).toBe("rgb(255, 255, 255)");
+  });
+});
+
+describe("subtitles on a dark box", () => {
+  it("sets lines whole pixels apart, the box behind each as tall, so the boxes meet", () => {
+    for (const size of ["small", "normal", "large", "largest"] as const) {
+      const style = document.createElement("div").style;
+      style.cssText = textStyle(size, "serif", 100, true);
+      expect(style.lineHeight).toMatch(/^\d+px$/);
+      expect(style.getPropertyValue("--cue-line")).toBe(style.lineHeight);
+    }
+    // The outline alone keeps the stylesheet's.
+    expect(textStyle("normal")).not.toContain("line");
   });
 });
 
@@ -293,6 +306,9 @@ describe("Settings' Brightness row", () => {
     );
     const fids = Array.from(p.root.querySelectorAll("[data-fid^='row-']")).map((r) => r.getAttribute("data-fid"));
     expect(fids.slice(fids.indexOf("row-size"), fids.indexOf("row-size") + 6)).toEqual(["row-size", "row-box", "row-font", "row-position", "row-brightness", "row-motion"]);
+    // An icon of its own on each.
+    const icons = ["row-size", "row-box", "row-font", "row-position", "row-brightness"].map((f) => p.root.querySelector(`[data-fid="${f}"] svg`)!.innerHTML);
+    expect(new Set(icons).size).toBe(icons.length);
     const row = () => p.root.querySelector('[data-fid="row-brightness"]')!;
     expect(row().querySelector(".row-label")!.textContent).toBe("Subtitle brightness");
     expect(row().querySelector(".row-value")!.textContent).toBe("100%");

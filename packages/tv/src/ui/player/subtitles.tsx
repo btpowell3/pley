@@ -8,10 +8,16 @@ import { useUi } from "../context";
 /** Subtitle text height as a share of the screen's (the Android app's sizes). */
 const SIZES: Record<SubtitleSize, number> = { small: 0.038, normal: 0.048, large: 0.06, largest: 0.076 };
 
-/** The text's own style (its size in canvas px, font and fill), for the player's subtitles and the Style panel's sample alike. */
-export function textStyle(size: SubtitleSize, font: SubtitleFont = "default", brightness: SubtitleBrightness = 100): string {
+/**
+ * The text's own style (its size in canvas px, font and fill), for the
+ * player's subtitles and the Style panel's sample alike. On a dark box the
+ * lines are whole pixels apart, and each line's box is as tall
+ * (`--cue-line`): the boxes meet, in any font, with no seam between them.
+ */
+export function textStyle(size: SubtitleSize, font: SubtitleFont = "default", brightness: SubtitleBrightness = 100, box = false): string {
   const px = Math.round(540 * (SIZES[size] ?? SIZES.normal) * 10) / 10;
-  return `font-size:${px}px;font-family:${fontFamily(font)};color:${brightnessColor(brightness)}`;
+  const line = Math.round(px * 1.3);
+  return `font-size:${px}px;font-family:${fontFamily(font)};color:${brightnessColor(brightness)}${box ? `;line-height:${line}px;--cue-line:${line}px` : ""}`;
 }
 
 /** A cue's text: white (or as bright as chosen) with a black outline, or on a dark box. */
@@ -53,7 +59,7 @@ export function TextSubtitles(p: {
     );
   };
   return (
-    <div class="subtitles" style={`${textStyle(p.size, p.font, p.brightness)};padding:27px 48px ${p.lifted ? Math.max(153, under) : under}px 48px`} aria-live="off">
+    <div class="subtitles" style={`${textStyle(p.size, p.font, p.brightness, p.box)};padding:27px 48px ${p.lifted ? Math.max(153, under) : under}px 48px`} aria-live="off">
       <div class="cues-top">{top.map(cue)}</div>
       <div class="cues-bottom">{bottom.map(cue)}</div>
     </div>
