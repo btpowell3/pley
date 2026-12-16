@@ -63,7 +63,6 @@
     "off": "關閉",
     "added": "已新增",
     "find": "搜尋字幕…",
-    "searchNotSetUp": "尚未設定字幕搜尋",
     "sync": "同步",
     "syncAt": "同步 {{offset}}",
     "okResets": "按「確定」重設"

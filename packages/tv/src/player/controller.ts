@@ -149,6 +149,8 @@ export interface PlayerState {
   subtitleSync: boolean;
   /** Text subtitles are on: their look (the Style panel) applies. Pictures keep their own, and Off has none. */
   subtitleStyled: boolean;
+  /** The server can search for subtitles, as its play answers say: not before the first; `null` from an older server, which doesn't say. */
+  subtitleSearch: boolean | null;
   /** How fast it plays (1: normal), for this title; `speeds`: what the TV's player plays at, empty when only normal. */
   speed: number;
   speeds: readonly number[];
@@ -202,6 +204,7 @@ const initial = (): PlayerState => ({
   subtitleOffsetMs: 0,
   subtitleSync: false,
   subtitleStyled: false,
+  subtitleSearch: false,
   speed: 1,
   speeds: [],
   stoppedByServer: false,
@@ -757,6 +760,7 @@ export class PlaybackController {
     this.update({
       method: methodText(info),
       methodKind: info.method,
+      subtitleSearch: info.subtitle_search ?? null,
       note: this.noteText(),
       canPlayOriginal: this.recovery.struggleSwitched && this.recovery.fallbackMode !== null,
     });
@@ -2010,11 +2014,11 @@ export class PlaybackController {
       subtitleIndex: null,
     };
     this.current = req;
-    const { title, pausedByRemote, remoteNoticeId } = this.state.value;
+    const { title, pausedByRemote, remoteNoticeId, speeds, subtitleSearch } = this.state.value;
     // The next title plays at normal speed.
     if (this.state.value.speed !== 1) this.engineRef?.setSpeed?.(1);
     // The next title starts paused when this one is: the remote's pause stays the remote's.
-    this.state.value = { ...initial(), itemId: target.id, title, pausedByRemote, remoteNoticeId, speeds: this.state.value.speeds };
+    this.state.value = { ...initial(), itemId: target.id, title, pausedByRemote, remoteNoticeId, speeds, subtitleSearch };
     this.setClock({ positionMs: req.startMs ?? 0, bufferedMs: 0 });
     const generation = this.nextGeneration();
     const prefetched = this.nextDetail?.id === target.id ? this.nextDetail : null;

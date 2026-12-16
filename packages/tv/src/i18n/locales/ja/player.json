@@ -63,7 +63,6 @@
     "off": "オフ",
     "added": "追加済み",
     "find": "字幕を検索…",
-    "searchNotSetUp": "字幕の検索が設定されていません",
     "sync": "同期",
     "syncAt": "同期 {{offset}}",
     "okResets": "OKでリセット"

@@ -63,7 +63,6 @@
     "off": "Desactivados",
     "added": "Añadidos",
     "find": "Buscar subtítulos…",
-    "searchNotSetUp": "La búsqueda de subtítulos no está configurada",
     "sync": "Sincronización",
     "syncAt": "Sincronización {{offset}}",
     "okResets": "OK para restablecer"

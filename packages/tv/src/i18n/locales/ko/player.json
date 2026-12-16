@@ -63,7 +63,6 @@
     "off": "끄기",
     "added": "추가됨",
     "find": "자막 찾기…",
-    "searchNotSetUp": "자막 검색이 설정되지 않았습니다",
     "sync": "싱크",
     "syncAt": "싱크 {{offset}}",
     "okResets": "확인 버튼으로 초기화"

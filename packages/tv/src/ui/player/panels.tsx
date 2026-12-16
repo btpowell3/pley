@@ -20,12 +20,26 @@ import { StylePanel, StyleRow } from "./style-panel";
 
 export type PlayerPanel = "subtitles" | "style" | "find" | "audio" | "quality" | "chapters" | "speed" | "info";
 
-/** Subtitle search on this server, as last heard: not set up, or a server older than it. */
-let searchUnavailable: "setup" | "older" | null = null;
+/** A search was told the server can't: not set up, or a server older than search. */
+let searchRefused = false;
+
+/**
+ * Whether Find subtitles… is offered. The play answers say whether the
+ * server can search; an older server's don't, and there it is offered until
+ * a search is told it can't.
+ */
+function findOffered(s: PlayerState): boolean {
+  return s.subtitleSearch ?? !searchRefused;
+}
+
+/** Whether the Subtitles panel has anything to choose: the title's subtitles, or finding some. */
+export function subtitlesOffered(s: PlayerState): boolean {
+  return s.subtitles.length > 0 || findOffered(s);
+}
 
 /** Forgets what the server said of subtitle search (tests). */
 export function forgetSubtitleSearch(): void {
-  searchUnavailable = null;
+  searchRefused = false;
 }
 
 /** Why the server can't search for subtitles: not set up (503 with `setup: false`), or older than search (404). */
@@ -64,8 +78,7 @@ export function PlayerPanels(p: {
   };
   switch (p.panel) {
     case "subtitles": {
-      // Search the server can't do: not offered where it never will, said for an administrator who can set it up.
-      const find = !!p.onOpen && searchUnavailable !== "older" && (searchUnavailable !== "setup" || !!me?.is_admin);
+      const find = !!p.onOpen && findOffered(s);
       // Text subtitles' look is in the Style panel; pictures keep their own, and Off has none.
       const style = !!p.onOpen && s.subtitleStyled;
       const back = style && p.from === "style";
@@ -89,7 +102,6 @@ export function PlayerPanels(p: {
               fid="find-subtitles"
               icon="search"
               label={t("player.subtitles.find")}
-              sub={searchUnavailable === "setup" ? t("player.subtitles.searchNotSetUp") : null}
               initial={!s.subtitles.length && !back}
               onSelect={() => p.onOpen?.("find")}
             />
@@ -181,7 +193,7 @@ function FindPanel(p: { controller: PlaybackController; language: string | null;
       (e: unknown) => {
         if (cancel.cancelled) return;
         const why = unavailableOf(e);
-        if (why) searchUnavailable = why;
+        if (why) searchRefused = true;
         setAnswer({ language, found: why ? { kind: why } : { kind: "error", message: errorMessage(e) } });
       },
     );

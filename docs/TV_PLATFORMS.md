@@ -104,8 +104,10 @@ until it has, asks "Who's watching?". What differs:
   local paths only. Picture subtitles (PGS, VobSub, DVB) are decoded from
   the server's `.mks` onto a canvas.
 - **Find subtitles** searches OpenSubtitles in the profile's subtitle
-  language (or another picked there). The TV has no file upload and no
-  delete.
+  language (or another picked there). It is left out when the server says
+  it can't search, for administrators too: search is set up on the web. A
+  title without subtitles then has no Subtitles button. The TV has no file
+  upload and no delete.
 - **Speed:** none. AVPlay's speeds are trick play, 2× and up, with no
   promise about sound.
 

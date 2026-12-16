@@ -63,7 +63,6 @@
     "off": "Désactivés",
     "added": "Ajoutés",
     "find": "Trouver des sous-titres…",
-    "searchNotSetUp": "La recherche de sous-titres n’est pas configurée",
     "sync": "Synchronisation",
     "syncAt": "Synchronisation {{offset}}",
     "okResets": "OK pour remettre à zéro"

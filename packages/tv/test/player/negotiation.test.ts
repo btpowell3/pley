@@ -449,6 +449,18 @@ describe("a playback session", () => {
     c.close();
   });
 
+  it("knows from the play answer whether the server can search for subtitles, and that an older one doesn't say", async () => {
+    for (const [said, known] of [[false, false], [true, true], [undefined, null]] as const) {
+      const w = world(item(file()), () => info({ subtitle_search: said }));
+      const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+      expect(c.state.value.subtitleSearch).toBe(false);
+      c.start();
+      await settle();
+      expect(c.state.value.subtitleSearch).toBe(known);
+      c.close();
+    }
+  });
+
   it("plays the audio the server chose for this TV, and its menu says so", async () => {
     // The server's pick: the TrueHD, second of the file's audio tracks (a receiver that takes it).
     const w = world(item(file()), () => info({ audio_index: 2 }));

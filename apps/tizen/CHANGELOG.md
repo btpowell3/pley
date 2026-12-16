@@ -20,6 +20,8 @@ describes how they are made.
 
 - In Settings → Subtitles and display, each subtitle setting has its own
   icon.
+- When the server has no subtitle search set up, the Subtitles panel leaves
+  out "Find subtitles…".
 
 ### Fixed
 

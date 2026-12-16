@@ -34,7 +34,7 @@ const result = (over: Partial<SubtitleResult>): SubtitleResult => ({
 
 const flush = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
 
-function setup(opts: { found: (language: string | null) => Promise<SubtitleResult[]>; admin?: boolean; panel?: PlayerPanel }) {
+function setup(opts: { found: (language: string | null) => Promise<SubtitleResult[]>; admin?: boolean; panel?: PlayerPanel; search?: boolean | null }) {
   document.body.innerHTML = "";
   root = document.createElement("div");
   document.body.appendChild(root);
@@ -66,7 +66,7 @@ function setup(opts: { found: (language: string | null) => Promise<SubtitleResul
     selectSubtitle: () => undefined,
     setSubtitleOffset: () => undefined,
   } as unknown as PlaybackController;
-  const state = { subtitles: [], subtitleSync: false, subtitleOffsetMs: 0 } as unknown as PlayerState;
+  const state = { subtitles: [], subtitleSync: false, subtitleOffsetMs: 0, subtitleSearch: opts.search ?? null } as unknown as PlayerState;
   let panel: PlayerPanel = opts.panel ?? "subtitles";
   const draw = () =>
     act(() =>
@@ -156,7 +156,14 @@ describe("Find subtitles…", () => {
     expect(t.notes()).toEqual(["No French subtitles found for this video."]);
   });
 
-  it("says it isn't set up, where an administrator sets it up, and is then left out for others", async () => {
+  it("is left out when the server says it can't search, for an administrator too", () => {
+    const found = () => Promise.resolve([]);
+    expect(setup({ found, search: false }).rows()).toEqual([]);
+    expect(setup({ found, search: false, admin: true }).rows()).toEqual([]);
+    expect(setup({ found, search: true }).rows()).toEqual(["Find subtitles…"]);
+  });
+
+  it("says it isn't set up on an older server, where an administrator sets it up, and is then left out", async () => {
     const unset = () => Promise.reject(new ApiError(503, "unavailable", "no key", { code: "unavailable", setup: false }));
     const admin = setup({ panel: "find", admin: true, found: unset });
     await flush();
@@ -167,7 +174,10 @@ describe("Find subtitles…", () => {
     expect(other.rows()).toEqual([]);
     act(() => render(null, other.root));
     const again = setup({ admin: true, found: unset });
-    expect(again.rows()).toEqual(["Find subtitles…Subtitle search isn't set up"]);
+    expect(again.rows()).toEqual([]);
+    act(() => render(null, again.root));
+    // A server that says it can search has it, whatever another one said.
+    expect(setup({ found: unset, search: true }).rows()).toEqual(["Find subtitles…"]);
   });
 
   it("draws its words again when the language changes", async () => {

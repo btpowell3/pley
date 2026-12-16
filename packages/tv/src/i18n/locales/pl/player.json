@@ -63,7 +63,6 @@
     "off": "Wyłączone",
     "added": "Dodane",
     "find": "Znajdź napisy…",
-    "searchNotSetUp": "Wyszukiwanie napisów nie jest skonfigurowane",
     "sync": "Synchronizacja",
     "syncAt": "Synchronizacja {{offset}}",
     "okResets": "OK resetuje"

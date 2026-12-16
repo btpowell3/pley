@@ -50,6 +50,7 @@ const IN_INTRO: PlayerState = {
   subtitleOffsetMs: 0,
   subtitleSync: false,
   subtitleStyled: false,
+  subtitleSearch: true,
   speed: 1,
   speeds: [],
   stoppedByServer: false,

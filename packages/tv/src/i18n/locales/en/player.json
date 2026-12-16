@@ -63,7 +63,6 @@
     "off": "Off",
     "added": "Added",
     "find": "Find subtitles…",
-    "searchNotSetUp": "Subtitle search isn't set up",
     "sync": "Sync",
     "syncAt": "Sync {{offset}}",
     "okResets": "OK resets"
