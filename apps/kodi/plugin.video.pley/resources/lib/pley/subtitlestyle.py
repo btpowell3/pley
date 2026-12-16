@@ -17,12 +17,20 @@ chooses it.
 
 from __future__ import annotations
 
+import json
+import math
+import os
+
 import xbmc
 import xbmcgui
 
-from . import kodi
+from . import kodi, themes
 from . import layout as L
 from .window import text_width
+
+# The sample line's words in each language and how wide their picture is,
+# which apps/kodi/sample.py draws.
+SAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sample.json")
 
 # Kodi's settings (Kodi 20 and newer), as JSON-RPC's Settings names them:
 # a row whose setting this Kodi doesn't have isn't offered.
@@ -37,10 +45,11 @@ BOX_COLOR = "subtitles.bgcolorpick"
 BOX_OPACITY = "subtitles.bgopacity"
 SHADOW_COLOR = "subtitles.shadowcolor"
 SHADOW_OPACITY = "subtitles.shadowopacity"
+SHADOW_SIZE = "subtitles.shadowsize"
 MARGIN = "subtitles.marginvertical"
 ALIGN = "subtitles.align"
 OVERRIDE = "subtitles.overridestyles"
-READ = (SIZE, FONT_STYLE, COLOR, OPACITY, BORDER, BORDER_COLOR, BACKGROUND, BOX_COLOR, BOX_OPACITY, SHADOW_COLOR, SHADOW_OPACITY, MARGIN, ALIGN, OVERRIDE)
+READ = (SIZE, FONT_STYLE, COLOR, OPACITY, BORDER, BORDER_COLOR, BACKGROUND, BOX_COLOR, BOX_OPACITY, SHADOW_COLOR, SHADOW_OPACITY, SHADOW_SIZE, MARGIN, ALIGN, OVERRIDE)
 
 # Kodi's size is a line of its font (the ascent and the descent, as libass
 # reads them) in 720ths of the picture's height: its 42 draws an em of
@@ -49,16 +58,12 @@ READ = (SIZE, FONT_STYLE, COLOR, OPACITY, BORDER, BORDER_COLOR, BACKGROUND, BOX_
 # height (the Android app's), so these, in Kodi's steps of 2: Kodi's 42
 # is Normal.
 SIZES = (32, 40, 50, 64)
-LINE_TO_EM = 1.164
-# The page draws the line in Estuary's Noto Sans, which DejaVu Sans is 13 %
-# wider than at the same size: the line is widened by that, so it covers
-# as much of the picture as Kodi's does.
-WIDER = 1.13
+LINE_PIXELS = 1.5
 SIZE_WORDS = ("size_small", "size_normal", "size_large", "size_huge")
 
 # Kodi's backgrounds: an outline (0), a shadow (1), a box (2) and a square
 # box (3). Pley's None is either of the first two, its Dark box the others.
-NO_BOX, BOX, SQUARE_BOX = 0, 2, 3
+NO_BOX, SHADOWED, BOX, SQUARE_BOX = 0, 1, 2, 3
 BACKGROUNDS = (NO_BOX, BOX)
 BACKGROUND_WORDS = ("background_none", "background_box")
 
@@ -67,7 +72,16 @@ BACKGROUND_WORDS = ("background_none", "background_box")
 # are 5, 10 and 15 % of the height above it, in Kodi's steps of 0.05.
 MARGINS = (4.95, 8.3, 11.6, 14.95)
 MARGIN_PIXELS = 1.5 / 100 * 1080
+FOOT = 1  # and the line's foot is this much under it
 POSITION_WORDS = ("position_bottom", "position_raised", "position_higher", "position_highest")
+# The outline and the shadow are percentages of 15 px, whatever the size:
+# 25 and 15 % unless changed, 3.75 and 2.25 px.
+PERCENT_PIXELS = 0.15
+BORDER_USED, SHADOW_USED = 25, 15
+# A box reaches this far past the line, at the sides and above and below; a
+# square box, which keeps the outline, by the outline too.
+BOX_ROOM = (4, 6)
+
 # Kodi's alignments that keep the line at the foot, where the margin raises
 # it (inside or outside the picture), and the one it starts with.
 BOTTOM_ALIGNS = (1, 2)
@@ -77,6 +91,7 @@ BOTTOM_ALIGN = 2
 # covers positions: Disabled and Styles become Positions and Styles and
 # positions with a position chosen. Kodi takes it as it opens subtitles.
 WITH_POSITIONS = {0: 1, 2: 3}
+WEBVTT_PIXELS = 75  # how high the line's foot is by WebVTT's rules
 
 # The words' brightness: white times the level (85 % is D9D9D9). Brighter
 # words glare on HDR screens and in dark rooms.
@@ -160,12 +175,10 @@ def with_opacity(color, percent) -> str:
     return "%02X%s" % (alpha, argb(color)[2:])
 
 
-def margin_used(values: dict):
-    """The vertical margin Pley's subtitles get: Kodi's, or Bottom's while
-    Kodi places them by WebVTT's rules (WITH_POSITIONS)."""
-    if number(values.get(OVERRIDE)) in WITH_POSITIONS:
-        return MARGINS[0]
-    return values.get(MARGIN)
+def by_webvtt(values: dict) -> bool:
+    """Whether Kodi places Pley's subtitles by WebVTT's rules, at Bottom,
+    rather than by its margin (WITH_POSITIONS)."""
+    return number(values.get(OVERRIDE)) in WITH_POSITIONS
 
 
 def offered(values: dict) -> list:
@@ -185,7 +198,7 @@ def chosen(values: dict, row: str):
         align = number(values.get(ALIGN))
         if align is not None and align not in BOTTOM_ALIGNS:
             return None
-        return nearest(MARGINS, margin_used(values))
+        return 0 if by_webvtt(values) else nearest(MARGINS, values.get(MARGIN))
     if row == "brightness":
         return nearest(LEVELS, level_of(values.get(COLOR)))
     raise ValueError(row)
@@ -231,49 +244,72 @@ def choice_words(row: str, text, percent) -> list:
     raise ValueError(row)
 
 
-def preview(values: dict, sample: str) -> dict:
-    """How the sample line is drawn on the stage, as Kodi draws subtitles
-    on a 1080-line screen: in L.STYLE_LINE_FONT (bold for Kodi's bold
-    styles), zoomed by `zoom` (and `widen` across) about the line's foot,
-    which sits `raise` above the stage's; the box's width and the
-    outline's step are in the font's pixels. Colors are AARRGGBB; `box` is
-    "" for none, `outline` 0 for none, `shadow` "" for none."""
+def percentage(values: dict, name: str, default: float) -> float:
+    """A setting of 0 or more; Kodi's own value for one it doesn't tell (it
+    hides those another setting puts out of use)."""
+    found = number(values.get(name))
+    return default if found is None else max(0, found)
+
+
+def rect(x: float, y: float, width: float, height: float) -> tuple:
+    """Whole pixels, the edges rounded rather than the width and height."""
+    left, top = int(round(x)), int(round(y))
+    return left, top, int(round(x + width)) - left, int(round(y + height)) - top
+
+
+def around(step: float) -> tuple:
+    """Where the words are drawn again to surround them by `step` pixels:
+    in a circle, or for an outline wider than a letter's strokes, two, so
+    that nothing shows through between them."""
+
+    def circle(radius: float, n: int) -> tuple:
+        turns = [2 * math.pi * i / n for i in range(n)]
+        return tuple((int(round(radius * math.cos(t))), int(round(radius * math.sin(t)))) for t in turns)
+
+    return circle(step, 12) if step <= 5 else circle(step, 16) + circle(step / 2, 8)
+
+
+def preview(values: dict, width: int) -> dict:
+    """How the sample line is drawn on the stage, as Kodi draws subtitles at
+    the foot of a 1080-line screen; `width` is its picture's. The places are
+    (left, top, width, height) on the stage: `words`, and `box`, None for
+    none, over a shadow of its own. `outline` and `shadow` are where the
+    words are drawn again behind themselves, () for none. Colors are
+    AARRGGBB."""
     size = number(values.get(SIZE)) or SIZES[1]
-    base = L.STYLE_LINE_EM
-    zoom = size * 1.5 / LINE_TO_EM / base
-    kind = number(values.get(BACKGROUND))
-    kind = NO_BOX if kind is None else kind
-    border = number(values.get(BORDER))
-    border = 25 if border is None else max(0, border)
-    bold = number(values.get(FONT_STYLE)) in (1, 3)
-    margin = number(margin_used(values))
-    margin = MARGINS[0] if margin is None else margin
-    # Kodi's line (its box's foot) sits 71 px above the screen's foot at
-    # 4.95: 9 px below where the margin alone puts it.
-    lift = max(0, int(round(margin * MARGIN_PIXELS - 9)))
-    lift = min(lift, int(L.STYLE_STAGE - L.STYLE_LINE_HEIGHT * zoom))
-    box = ""
-    if kind in (BOX, SQUARE_BOX):
-        # Kodi draws the box's shadow, as large as the box, under it: the
-        # two together are as opaque as that, black at 80 % on black.
-        box_color = with_opacity(argb(values.get(BOX_COLOR), "FF000000"), values.get(BOX_OPACITY))
-        shadow = channels(with_opacity("FF000000", values.get(SHADOW_OPACITY)))[0] / 255.0
-        alpha = 1 - (1 - channels(box_color)[0] / 255.0) * (1 - shadow)
-        box = "%02X%s" % (int(alpha * 255 + 0.5), box_color[2:])
+    kind = number(values.get(BACKGROUND)) or NO_BOX
+    foot = WEBVTT_PIXELS if by_webvtt(values) else percentage(values, MARGIN, MARGINS[0]) * MARGIN_PIXELS - FOOT
+    border = percentage(values, BORDER, BORDER_USED) * PERCENT_PIXELS
+    cast = percentage(values, SHADOW_SIZE, SHADOW_USED) * PERCENT_PIXELS
+    tall = size * LINE_PIXELS
+    wide = width * tall / L.STYLE_SAMPLE_HEIGHT
+    beside, above = (room + (border if kind == SQUARE_BOX else 0) for room in BOX_ROOM)
+    # A line too high for the stage stays at its top.
+    top = max(above, L.STYLE_STAGE - foot - tall)
+    left = (L.WIDTH - wide) / 2.0
+    box = rect(left - beside, top - above, wide + 2 * beside, tall + 2 * above) if kind in (BOX, SQUARE_BOX) else None
+    edge = around(border) if border and kind != BOX else ()
+    # The shadow's own inner circle is under the outline.
+    under = edge[: len(L.STYLE_SHADOW)] or ((0, 0),)
+    offset = int(round(cast))
     return {
-        "zoom": zoom,
-        "widen": WIDER,
-        "raise": lift,
+        "words": rect(left, top, wide, tall),
         "fill": with_opacity(argb(values.get(COLOR)), values.get(OPACITY)),
-        # Kodi's outline at 25 % is about 3 px around a 54 px em; its box
-        # takes the outline's place.
-        "outline": 0 if kind == BOX else int(round(base * border / 100 * 0.22)),
+        "bold": number(values.get(FONT_STYLE)) in (1, 3),
+        "outline": edge,
         "outline_color": argb(values.get(BORDER_COLOR), "FF000000"),
-        "shadow": argb(values.get(SHADOW_COLOR), "FF000000") if kind == 1 else "",
+        "shadow": tuple((x + offset, y + offset) for x, y in under) if kind == SHADOWED else (),
+        "shadow_color": with_opacity(argb(values.get(SHADOW_COLOR), "FF000000"), values.get(SHADOW_OPACITY)),
         "box": box,
-        "box_width": int(round(text_width(sample, base, bold) + 0.4 * base)),
-        "bold": bold,
+        "box_color": with_opacity(argb(values.get(BOX_COLOR), "FF000000"), percentage(values, BOX_OPACITY, 80)),
+        "box_shadow": (box[0] + offset, box[1] + offset) + box[2:] if kind == BOX else None,
     }
+
+
+def sample(language: str) -> tuple:
+    """The sample line's picture in `language`, and its width."""
+    with open(SAMPLE, encoding="utf-8") as f:
+        return L.STYLE_SAMPLE % language.lower(), json.load(f)[language]["width"]
 
 
 # ------------------------------------------------------------ Kodi's side
@@ -323,8 +359,6 @@ def percent(n: int) -> str:
 # Kodi's actions: up and down, and those that close a dialog.
 UP, DOWN = 3, 4
 DISMISS = (9, 10, 92)
-# The outline's eight copies, a step of it from the words each way.
-AROUND = ((-1, 0), (1, 0), (0, -1), (0, 1), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7), (0.7, 0.7))
 
 
 class Page(xbmcgui.WindowXMLDialog):
@@ -339,11 +373,14 @@ class Page(xbmcgui.WindowXMLDialog):
         self.values = {}
         self.rows = []
         self.chips = {}
+        self.width = 0
 
     def onInit(self) -> None:
         self.getControl(L.STYLE_TITLE).setLabel(kodi.text("subtitle_style"))
         self.getControl(L.STYLE_HINT).setLabel(kodi.text("style_hint"))
         self.getControl(L.STYLE_NOTE).setLabel(kodi.text("style_note"))
+        picture, self.width = sample(kodi.language())
+        kodi.set_property(L.STYLE_PICTURE, picture)
         self.values = read()
         self.rows = offered(self.values)
         for r, row in enumerate(ROWS):
@@ -364,59 +401,50 @@ class Page(xbmcgui.WindowXMLDialog):
     def draw(self) -> None:
         for row in self.rows:
             r = ROWS.index(row)
-            words = choice_words(row, kodi.text, percent)
             at = chosen(self.values, row)
             swatch = row == "brightness"
-            for i in range(L.STYLE_CHOICES):
-                box, name, fill, edge, ring, plain, on, dot, _ = L.style_chip(r, i)
-                if i >= len(words):
-                    self.getControl(box).setVisible(False)
-                    continue
+            for i, words in enumerate(choice_words(row, kodi.text, percent)):
+                box, name, fill, edge, ring, dot, _ = L.style_chip(r, i)
                 self.chips[name] = (row, i)
-                width = L.style_chip_width(text_width(words[i], 30), swatch)
+                width = L.style_chip_width(text_width(words, 30), swatch)
                 for control in (box, name, fill, edge):
                     self.getControl(control).setWidth(width)
                 self.getControl(ring).setWidth(width + 24)
                 # The one in use: filled with the accent, its words on it.
                 picked = i == at
+                color = themes.color("accent-fg" if picked else "fg")
+                self.getControl(name).setLabel(words, textColor=color, focusedColor=color)
                 self.getControl(fill).setVisible(picked)
-                for words_, shown in ((plain, not picked), (on, picked)):
-                    self.getControl(words_).setWidth(width - L.style_words_x(swatch))
-                    self.getControl(words_).setLabel(words[i])
-                    self.getControl(words_).setVisible(shown)
+                self.getControl(edge).setVisible(not picked)
                 if swatch:
                     self.getControl(dot).setColorDiffuse(gray(LEVELS[i]))
         self.draw_line()
 
     def draw_line(self) -> None:
-        sample = kodi.text("subtitle_sample")
-        look = preview(self.values, sample)
-        for name in ("fill", "outline_color", "shadow", "box"):
-            kodi.set_property(L.STYLE_COLORS % name.replace("_color", ""), look[name] or "00000000")
-        kodi.set_property(L.STYLE_COLORS % "bold", "1" if look["bold"] else "")
-        # Zoomed about the line's foot, in the middle, then raised: Kodi
-        # zooms the slide too, so it is in the font's pixels.
-        zoom = "%d,%d" % (round(look["zoom"] * look["widen"] * 100), round(look["zoom"] * 100))
-        lift = -int(round(look["raise"] / look["zoom"]))
-        self.getControl(L.STYLE_LINE).setAnimations(
-            [
-                ("conditional", "effect=zoom start=%s end=%s center=%d,%d time=0 condition=true" % (zoom, zoom, L.WIDTH // 2, L.STYLE_STAGE)),
-                ("conditional", "effect=slide start=0,%d end=0,%d time=0 condition=true" % (lift, lift)),
-            ]
-        )
-        top = L.STYLE_STAGE - L.STYLE_LINE_HEIGHT
-        box = self.getControl(L.STYLE_BOX)
-        box.setVisible(bool(look["box"]))
-        box.setWidth(look["box_width"])
-        box.setPosition((L.WIDTH - look["box_width"]) // 2, top)
-        step = look["outline"]
-        for outline, fill in ((L.STYLE_OUTLINE, L.STYLE_FILL), (L.STYLE_OUTLINE_BOLD, L.STYLE_FILL_BOLD)):
-            for (dx, dy), id_ in zip(AROUND, outline):
-                copy = self.getControl(id_)
-                copy.setVisible(bool(step))
-                copy.setPosition(int(round(dx * step)), int(round(top + dy * step)))
-                copy.setLabel(sample)
-            self.getControl(fill).setLabel(sample)
+        look = preview(self.values, self.width)
+        self.put(L.STYLE_BOX_SHADOW, look["box_shadow"], look["shadow_color"])
+        self.put(L.STYLE_BOX, look["box"], look["box_color"])
+        x, y, width, height = look["words"]
+        for ids, steps, color in (
+            (L.STYLE_SHADOW, look["shadow"], look["shadow_color"]),
+            (L.STYLE_OUTLINE, look["outline"], look["outline_color"]),
+            # Bold, as libass makes it of a font without one: an em's 64th
+            # more to the right and up.
+            ((L.STYLE_FILL, L.STYLE_BOLD), ((0, 0), (1, -1))[: 1 + look["bold"]], look["fill"]),
+        ):
+            for i, id_ in enumerate(ids):
+                place = (x + steps[i][0], y + steps[i][1], width, height) if i < len(steps) else None
+                self.put(id_, place, color)
+
+    def put(self, control_id: int, place, color: str) -> None:
+        """A picture of the line at `place` (none: it's hidden), in `color`."""
+        control = self.getControl(control_id)
+        control.setVisible(place is not None)
+        if place is not None:
+            control.setPosition(*place[:2])
+            control.setWidth(place[2])
+            control.setHeight(place[3])
+            control.setColorDiffuse(color)
 
     def onClick(self, control_id: int) -> None:
         found = self.chips.get(control_id)

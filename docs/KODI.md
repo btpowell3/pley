@@ -174,8 +174,9 @@ settings but the subtitle style you pick. Use Kodi's own:
 
 **Subtitle style** is in the profile's menu, under Audio and subtitles, and
 in the add-on's settings (Playback). Its page shows a line of subtitles over
-the foot of a picture (over a video, the video itself), as big and as high
-as Kodi draws them, and the choices of Pley's other apps:
+the foot of a picture (over a video, the video itself), in Kodi's subtitle
+font, as big and as high as Kodi draws them, and the choices of Pley's other
+apps:
 
 - **Size:** Small, Normal, Large, Huge.
 - **Background:** None (an outline) or Dark box.
@@ -205,9 +206,10 @@ choice in use in the row above or below.
   add-on can't add a row under Subtitle offset. Over a video, a key mapped
   in Kodi's keymap to `RunPlugin(plugin://plugin.video.pley/?route=subtitle_style)`
   opens the page there, the video under the sample line, and a pick
-  changes the video's subtitles at once.
+  changes the video's subtitles at once, a position from the next line on.
 - **No Font:** Pley's fonts aren't Kodi's; Kodi's own setting chooses it.
-  The preview is drawn in the skin's font, widened to the width of Kodi's.
+  The preview shows the sizes, outline, shadow, box and bold of Kodi's
+  settings, but always in the font Kodi starts with, and never in italics.
 - Picture subtitles (PGS, VobSub) keep their own look.
 
 ### Quality
@@ -727,6 +729,12 @@ window.
   fail. `bun scripts/render-kodi-skin.mjs` renders its pictures from the
   Android app's icons, and `bun scripts/render-icons.mjs` the add-on's icon
   and fanart.
+- **Subtitle style's sample line** is a picture for each language
+  (`sample-<language>.png`), since no skin gives a window Kodi's subtitle
+  font: the page draws it again behind itself for the outline and the
+  shadow, and tints it. After changing the line's words, run
+  `python apps/kodi/sample.py <Kodi's folder>/media/Fonts/arial.ttf`, with an
+  `ffmpeg` that has libass, or the tests fail.
 - **The themes' colors** are `packages/themes/themes.json`'s, which
   `apps/kodi/skin.py` copies into the add-on (`resources/lib/pley/themes.json`).
   The window's XML reads each color from a Home property,

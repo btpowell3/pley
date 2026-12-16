@@ -1,0 +1,42 @@
+{
+  "en": {
+    "text": "Subtitles will look like this.",
+    "width": 1095
+  },
+  "fr": {
+    "text": "Les sous-titres ressembleront à ceci.",
+    "width": 1516
+  },
+  "es": {
+    "text": "Así se verán los subtítulos.",
+    "width": 1104
+  },
+  "de": {
+    "text": "So sehen die Untertitel aus.",
+    "width": 1145
+  },
+  "pl": {
+    "text": "Tak będą wyglądać napisy.",
+    "width": 1121
+  },
+  "tr": {
+    "text": "Altyazılar böyle görünecek.",
+    "width": 1124
+  },
+  "zh-CN": {
+    "text": "字幕将显示成这样。",
+    "width": 743
+  },
+  "zh-TW": {
+    "text": "字幕將顯示成這樣。",
+    "width": 743
+  },
+  "ja": {
+    "text": "字幕はこのように表示されます。",
+    "width": 1238
+  },
+  "ko": {
+    "text": "자막이 이렇게 표시됩니다.",
+    "width": 986
+  }
+}

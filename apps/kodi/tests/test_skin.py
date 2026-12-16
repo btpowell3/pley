@@ -136,11 +136,11 @@ class SkinTest(unittest.TestCase):
 
     def test_the_subtitle_style_has_what_its_page_fills(self):
         ids = {int(c.get("id")) for c in parse(L.STYLE_WINDOW).iter("control") if c.get("id")}
-        wanted = {L.STYLE_TITLE, L.STYLE_HINT, L.STYLE_NOTE, L.STYLE_STAGE_ART, L.STYLE_LINE, L.STYLE_BOX, L.STYLE_FILL, L.STYLE_FILL_BOLD}
-        wanted |= set(L.STYLE_OUTLINE) | set(L.STYLE_OUTLINE_BOLD)
+        wanted = {L.STYLE_TITLE, L.STYLE_HINT, L.STYLE_NOTE, L.STYLE_STAGE_ART, L.STYLE_BOX_SHADOW, L.STYLE_BOX, L.STYLE_FILL, L.STYLE_BOLD}
+        wanted |= set(L.STYLE_SHADOW) | set(L.STYLE_OUTLINE)
         for r, row in enumerate(L.STYLE_ROWS):
             wanted |= set(L.style_row(r))
-            for i in range(L.STYLE_CHOICES):
+            for i in range(L.STYLE_CHOICES[r]):
                 parts = L.style_chip(r, i)
                 wanted |= set(parts if row == "brightness" else parts[:-2])
         self.assertEqual(sorted(wanted - ids), [])
@@ -154,6 +154,7 @@ class SkinTest(unittest.TestCase):
     def test_a_chips_ring_and_words_show_whole(self):
         # A grouplist cuts what is outside it; a chip's ring is 12 px out.
         lists = {L.APPEARANCE_ACCENTS: (L.WINDOW, L.GUTTER, L.APPEARANCE_CHIP)}
+        lists.update({L.style_row(r)[2]: (L.STYLE_WINDOW, L.STYLE_CHIPS_X, L.STYLE_CHIP) for r in range(len(L.STYLE_ROWS))})
         for id_, (name, left, chip) in lists.items():
             row = parse(name).find(".//control[@id='%d']" % id_)
             self.assertEqual((row.findtext("left"), row.findtext("height")), (str(left - 12), str(chip + 24)))

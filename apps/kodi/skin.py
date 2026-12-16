@@ -1564,37 +1564,34 @@ def appearance() -> ET.Element:
 def subtitle_style() -> ET.Element:
     """Subtitle style (subtitlestyle.py): the stage, the foot of a picture,
     where the sample line is drawn as Kodi draws subtitles, at their size
-    and height: over a video, the video itself; else from dark to light,
-    under the playing title's backdrop where there is one;
+    and height: over a video, the video itself; else a dusk, dark above and
+    light below, under the playing title's backdrop where there is one;
     then the title, its hint, a row of chips per setting, as Appearance's
     accents are (the one in use filled, focus the ring; Brightness's with a
     swatch of the words' gray), and the note at the foot. The dialog fills
-    the words, sizes the chips to them, places the line and moves focus
+    the words, sizes the chips to them, draws the line and moves focus
     between the rows."""
     stage = L.STYLE_STAGE
     over_video = "Window.IsVisible(fullscreenvideo)"
 
     def chip(row: int, i: int) -> ET.Element:
-        box, name, fill, edge_, ring, words_, words_on, swatch, swatch_edge = L.style_chip(row, i)
+        box, name, fill, edge_, ring, swatch, swatch_edge = L.style_chip(row, i)
         h = L.STYLE_CHIP
         focused = "Control.HasFocus(%d)" % name
         swatched = L.STYLE_ROWS[row] == "brightness"
-        x = L.style_words_x(swatched)
         parts = [
             image(0, 0, 200, h, "capsule.png", id_=fill, color=L.ACCENT, border="38,0,38,0"),
             image(0, 0, 200, h, "capsule-edge.png", id_=edge_, color=L.BORDER, border="38,0,38,0", visible="!" + focused),
             # Up and Down are the dialog's: they land on the chip in use.
-            button(name, 0, 0, 200, h, None, None, ""),
-            image(-12, -12, 224, h + 24, "capsule-ring.png", id_=ring, color=L.ACCENT_BRIGHT, border="50,0,50,0", visible=focused),
-            label(x, 0, 200, h, L.FONT_BODY_LARGE, L.FG, id_=words_),
-            label(x, 0, 200, h, L.FONT_BODY_LARGE, L.ON_ACCENT, id_=words_on),
+            button(name, 0, 0, 200, h, None, None, "", font=L.FONT_BODY_LARGE, offset=L.style_words_x(swatched), align="left", words=CHIP_WORDS),
+            image(-CHIP_RING, -CHIP_RING, 224, h + 24, "capsule-ring.png", id_=ring, color=L.ACCENT_BRIGHT, border="50,0,50,0", visible=focused),
         ]
         if swatched:
             parts += [
                 image(20, 18, 40, 40, "circle.png", id_=swatch),
                 image(20, 18, 40, 40, "edge-circle.png", id_=swatch_edge, color=L.FG_20),
             ]
-        return group(box, None, 0, 200, h, parts)
+        return group(box, CHIP_RING, CHIP_RING, 200, h, parts)
 
     def row(r: int) -> ET.Element:
         box, name, chips = L.style_row(r)
@@ -1607,37 +1604,16 @@ def subtitle_style() -> ET.Element:
             L.STYLE_CHIP,
             [
                 label(L.GUTTER, 0, L.STYLE_CHIPS_X - L.GUTTER - 24, L.STYLE_CHIP, L.FONT_BODY_LARGE, L.FG, id_=name),
-                grouplist(chips, L.STYLE_CHIPS_X, 0, L.WIDTH - L.STYLE_CHIPS_X - L.SAFE_X, L.STYLE_CHIP, [chip(r, i) for i in range(L.STYLE_CHOICES)], gap=20),
+                chip_row(chips, L.STYLE_CHIPS_X, 0, L.WIDTH - L.STYLE_CHIPS_X - L.SAFE_X, L.STYLE_CHIP, [chip(r, i) for i in range(L.STYLE_CHOICES[r])]),
             ],
         )
 
-    # The sample line at the stage's foot, in the fonts it is zoomed from:
-    # the box, then in each font the outline's eight copies and the words,
-    # in the colors Kodi draws them in (Home properties, L.STYLE_COLORS).
-    def colored(name: str) -> str:
-        return "$INFO[Window(Home).Property(%s)]" % (L.STYLE_COLORS % name)
+    # The sample line, which the dialog places and tints.
+    def words(id_: int) -> ET.Element:
+        return image(0, 0, 0, 0, "$INFO[Window(Home).Property(%s)]" % L.STYLE_PICTURE, id_=id_)
 
-    bold = "!String.IsEmpty(Window(Home).Property(%s))" % (L.STYLE_COLORS % "bold")
-    h = L.STYLE_LINE_HEIGHT
-    words = []
-    for font, outline, fill, shown in (
-        (L.STYLE_LINE_FONT, L.STYLE_OUTLINE, L.STYLE_FILL, "!" + bold),
-        (L.STYLE_LINE_BOLD, L.STYLE_OUTLINE_BOLD, L.STYLE_FILL_BOLD, bold),
-    ):
-        words.append(
-            group(
-                None,
-                0,
-                0,
-                L.WIDTH,
-                stage,
-                [label(0, stage - h, L.WIDTH, h, font, colored("outline"), id_=id_, align="center") for id_ in outline]
-                + [control("label", fill, 0, stage - h, L.WIDTH, h, font=font, textcolor=colored("fill"), shadowcolor=colored("shadow"), align="center", aligny="center", scroll="false", label="")],
-                visible=shown,
-            )
-        )
-    box = image(0, stage - h, 0, h, "pley-white.png", id_=L.STYLE_BOX, color=colored("box"))
-    line = group(L.STYLE_LINE, 0, 0, L.WIDTH, stage, [box] + words)
+    line = [image(0, 0, 0, 0, "pley-white.png", id_=id_) for id_ in (L.STYLE_BOX_SHADOW, L.STYLE_BOX)]
+    line += [words(id_) for id_ in L.STYLE_SHADOW + L.STYLE_OUTLINE + (L.STYLE_FILL, L.STYLE_BOLD)]
 
     w = el("window")
     w.append(el("defaultcontrol", L.style_chip(0, 0)[1], always="false"))
@@ -1658,15 +1634,14 @@ def subtitle_style() -> ET.Element:
                     L.WIDTH,
                     stage,
                     [
-                        image(0, 0, L.WIDTH, stage, "pley-white.png", color="FFC4CAD2"),
-                        image(0, 0, L.WIDTH, stage, "fade-left.png", color="FF0C0F14"),
+                        image(0, 0, L.WIDTH, stage, "stage.png"),
                         image(0, 0, L.WIDTH, stage, "$INFO[Player.Art(fanart)]", id_=L.STYLE_STAGE_ART, aspect=el("aspectratio", "scale", aligny="bottom")),
                     ],
                     visible="!" + over_video,
                 ),
-                line,
-                image(0, stage - 2, L.WIDTH, 2, "pley-white.png", color=L.BORDER),
-            ],
+            ]
+            + line
+            + [image(0, stage - 2, L.WIDTH, 2, "pley-white.png", color=L.BORDER)],
         ),
         label(L.GUTTER, L.STYLE_TITLE_TOP, L.WIDTH - L.GUTTER - L.SAFE_X, 68, L.FONT_PAGE, L.FG, id_=L.STYLE_TITLE),
         label(L.GUTTER, L.STYLE_HINT_TOP, L.WIDTH - L.GUTTER - L.SAFE_X, 40, L.FONT_BODY, L.MUTED, id_=L.STYLE_HINT),

@@ -1,8 +1,10 @@
 """Subtitle style: Kodi's own subtitle settings as Pley's choices, the page
 that writes them, and where it opens from."""
 
+import json
 import os
 import shutil
+import struct
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -10,7 +12,7 @@ import xml.etree.ElementTree as ET
 import support  # noqa: F401
 import xbmc
 import xbmcaddon
-from pley import kodi, plugin, subtitlestyle as style
+from pley import i18n, kodi, plugin, subtitlestyle as style, themes
 from pley import layout as L
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +31,7 @@ KODI_DEFAULTS = {
     style.BOX_OPACITY: 80,
     style.SHADOW_COLOR: "FF000000",
     style.SHADOW_OPACITY: 100,
+    style.SHADOW_SIZE: 15,
     style.MARGIN: 4.95,
     style.ALIGN: 2,
     style.OVERRIDE: 0,
@@ -42,6 +45,10 @@ def kodi_with(**changed):
     return values
 
 
+# The English line's picture is this wide.
+ENGLISH = 1095
+
+
 class ChoicesTest(unittest.TestCase):
     def test_an_untouched_kodi_reads_as_pleys_defaults(self):
         values = kodi_with()
@@ -53,7 +60,7 @@ class ChoicesTest(unittest.TestCase):
         # Kodi's size is a line of DejaVu Sans (1.164 em) in 720ths of the
         # height: the ems are Android's 3.8, 4.8, 6 and 7.6 %.
         for size, share in zip(style.SIZES, (0.038, 0.048, 0.06, 0.076)):
-            self.assertAlmostEqual(size / 720 / style.LINE_TO_EM, share, delta=0.0015)
+            self.assertAlmostEqual(size / 720 / 1.164, share, delta=0.0015)
             self.assertEqual(size % 2, 0, "Kodi's step is 2")
             self.assertTrue(12 <= size <= 74, "Kodi's range")
         self.assertEqual(style.chosen(kodi_with(fontsize=28), "size"), 0)
@@ -67,6 +74,11 @@ class ChoicesTest(unittest.TestCase):
         # Normal already stands for Kodi's 42, which is kept.
         self.assertEqual(style.changes(values, "size", 1), {})
         self.assertEqual(style.changes(kodi_with(fontsize=46), "size", 1), {style.SIZE: 40})
+
+    def test_each_row_has_a_chip_for_each_choice(self):
+        # No more: focus would go through a hidden one, and around.
+        found = tuple(len(style.choice_words(row, str, str)) for row in style.ROWS)
+        self.assertEqual(L.STYLE_CHOICES, found)
 
     def test_backgrounds(self):
         # Kodi's shadow is Pley's None, its square box a Dark box: kept as they are.
@@ -133,11 +145,11 @@ class BrightnessTest(unittest.TestCase):
         self.assertEqual(style.argb(None), "FFFFFFFF")
 
     def test_the_line_is_drawn_in_it(self):
-        look = style.preview(kodi_with(colorpick="FF8C8C8C"), "Subtitles will look like this.")
+        look = style.preview(kodi_with(colorpick="FF8C8C8C"), ENGLISH)
         self.assertEqual(look["fill"], "FF8C8C8C")
         # The outline stays black; with Kodi's opacity the words see through.
         self.assertEqual(look["outline_color"], "FF000000")
-        self.assertEqual(style.preview(kodi_with(opacity=50), "x")["fill"], "80FFFFFF")
+        self.assertEqual(style.preview(kodi_with(opacity=50), ENGLISH)["fill"], "80FFFFFF")
 
     def test_its_words_in_each_language(self):
         profile = tempfile.mkdtemp()
@@ -160,41 +172,104 @@ class BrightnessTest(unittest.TestCase):
 
 
 class PreviewTest(unittest.TestCase):
+    """Where Kodi 21.3 draws the English line on a 1080-line screen, measured
+    on its screenshots, whose foot is the stage's."""
+
+    def look(self, **changed):
+        return style.preview(kodi_with(**changed), ENGLISH)
+
     def test_the_line_is_as_big_and_as_high_as_kodi_draws_it(self):
-        # Kodi's 42 draws a 54 px em on 1080 lines, its box's foot 71 px up.
-        look = style.preview(kodi_with(), "Subtitles will look like this.")
-        self.assertAlmostEqual(look["zoom"] * L.STYLE_LINE_EM, 54, delta=0.5)
-        self.assertEqual(look["raise"], 71)
-        self.assertEqual(style.preview(kodi_with(marginvertical=14.95, overridestyles=1), "x")["raise"], 233)
-        self.assertEqual(style.preview(kodi_with(marginvertical=14.95), "x")["raise"], 71)
-        # Never off the stage.
-        huge = style.preview(kodi_with(fontsize=74, marginvertical=50, overridestyles=1), "x")
-        self.assertLessEqual(huge["raise"] + L.STYLE_LINE_HEIGHT * huge["zoom"], L.STYLE_STAGE)
+        # Its foot 79 px up, as tall as the size in 720ths, centered.
+        for size, width in ((32, 548), (42, 719), (50, 855), (64, 1095)):
+            left, top, wide, tall = self.look(fontsize=size, overridestyles=1)["words"]
+            self.assertAlmostEqual(wide, width, delta=1)
+            self.assertAlmostEqual(tall, size * 1.5, delta=1)
+            self.assertAlmostEqual(left + wide / 2, 960, delta=1)
+            self.assertEqual(L.STYLE_STAGE - top - tall, 79)
+        bottom, highest = (self.look(marginvertical=margin, overridestyles=1)["words"] for margin in (4.95, 14.95))
+        self.assertEqual(bottom[1] - highest[1], 162)
+        # By WebVTT's rules a little lower, whatever the margin.
+        for margin in (4.95, 14.95):
+            self.assertEqual(self.look(marginvertical=margin)["words"][1], bottom[1] + 4)
+
+    def test_it_stays_on_the_stage(self):
+        for kind in (0, 2, 3):
+            tallest = self.look(fontsize=74, marginvertical=50, overridestyles=1, backgroundtype=kind)
+            self.assertGreaterEqual((tallest["box"] or tallest["words"])[1], 0)
+        # Huge at Highest has the room, box and all, in every language.
+        for language in i18n.LANGUAGES:
+            found = style.preview(kodi_with(fontsize=64, marginvertical=14.95, overridestyles=1, backgroundtype=2), style.sample(language)[1])
+            self.assertGreater(found["box"][1], 40, language)
+            self.assertGreater(found["box"][0], L.SAFE_X, language)
+            self.assertEqual(L.STYLE_STAGE - found["words"][1] - found["words"][3], 241)
+
+    def test_the_outline_is_as_thick_at_every_size(self):
+        # Kodi's 25 % is 3.75 px, small words or big.
+        for size in style.SIZES:
+            steps = self.look(fontsize=size)["outline"]
+            self.assertEqual((max(x for x, _ in steps), min(y for _, y in steps)), (4, -4))
+        self.assertEqual(self.look(bordersize=0)["outline"], ())
+        # A thick one is filled in, with the pictures there are.
+        thick = self.look(bordersize=100, backgroundtype=1)
+        self.assertEqual(max(thick["outline"]), (15, 0))
+        self.assertIn((8, 0), thick["outline"])
+        self.assertEqual((len(thick["outline"]), len(thick["shadow"])), (len(L.STYLE_OUTLINE), len(L.STYLE_SHADOW)))
 
     def test_a_box_takes_the_outlines_place(self):
-        plain = style.preview(kodi_with(), "x")
-        self.assertEqual((plain["box"], plain["shadow"]), ("", ""))
-        self.assertGreater(plain["outline"], 0)
-        boxed = style.preview(kodi_with(backgroundtype=2), "x")
-        self.assertEqual(boxed["outline"], 0)
-        # Kodi's box at 80 % over its shadow, as large as it: opaque.
-        self.assertEqual(boxed["box"], "FF000000")
-        self.assertEqual(style.preview(kodi_with(backgroundtype=2, shadowopacity=0), "x")["box"], "CC000000")
-        self.assertEqual(style.preview(kodi_with(backgroundtype=1), "x")["shadow"], "FF000000")
-        self.assertTrue(style.preview(kodi_with(style=1), "x")["bold"])
+        plain = self.look()
+        self.assertEqual((plain["box"], plain["box_shadow"], plain["shadow"]), (None, None, ()))
+        boxed = self.look(backgroundtype=2)
+        self.assertEqual(boxed["outline"], ())
+        self.assertEqual(boxed["box"], (597, 256, 726, 75))
+        # However thick the outline it stands in for.
+        self.assertEqual(self.look(backgroundtype=2, bordersize=100)["box"], boxed["box"])
+        # At 80 %, over its shadow, as large as it, 2 px off.
+        self.assertEqual((boxed["box_color"], boxed["shadow_color"]), ("CC000000", "FF000000"))
+        self.assertEqual(boxed["box_shadow"], (599, 258, 726, 75))
+        # Kodi hides what another setting puts out of use: its own values stand in.
+        hidden = kodi_with(backgroundtype=2)
+        for name in (style.BORDER, style.BOX_OPACITY, style.SHADOW_SIZE, style.SHADOW_OPACITY):
+            hidden[name] = None
+        self.assertEqual(style.preview(hidden, ENGLISH), boxed)
+        # A square box keeps the outline and has no shadow.
+        square = self.look(backgroundtype=3)
+        self.assertEqual((square["outline"], square["box_shadow"]), (plain["outline"], None))
+        self.assertEqual(square["box"], (593, 252, 734, 83))
+        self.assertEqual(self.look(backgroundtype=3, bordersize=100)["box"], (582, 241, 756, 105))
+
+    def test_kodis_shadow_and_bold(self):
+        shadowed = self.look(backgroundtype=1)
+        self.assertEqual(shadowed["shadow"], tuple((x + 2, y + 2) for x, y in shadowed["outline"]))
+        self.assertEqual(self.look(backgroundtype=1, bordersize=0)["shadow"], ((2, 2),))
+        self.assertFalse(self.look()["bold"])
+        self.assertTrue(self.look(style=1)["bold"])
+
+
+class SampleTest(unittest.TestCase):
+    def test_each_languages_picture_is_of_its_words(self):
+        with open(style.SAMPLE, encoding="utf-8") as f:
+            made = json.load(f)
+        self.assertEqual(set(made), set(i18n.LANGUAGES))
+        for language, line in made.items():
+            self.assertEqual(line["text"], i18n.Words(language).text(kodi.TEXT["subtitle_sample"]), "python apps/kodi/sample.py")
+            name, width = style.sample(language)
+            with open(os.path.join(ADDON, "resources", "skins", "default", "media", name), "rb") as f:
+                self.assertEqual(struct.unpack(">II", f.read(24)[16:]), (width, L.STYLE_SAMPLE_HEIGHT), language)
 
 
 class Control:
     def __init__(self):
         self.label = ""
+        self.color = None
         self.visible = True
         self.position = None
         self.width = None
+        self.height = None
         self.diffuse = None
-        self.animations = []
 
-    def setLabel(self, label):
+    def setLabel(self, label, textColor=None, focusedColor=None):
         self.label = label
+        self.color = textColor
 
     def setVisible(self, visible):
         self.visible = visible
@@ -205,11 +280,11 @@ class Control:
     def setWidth(self, width):
         self.width = width
 
+    def setHeight(self, height):
+        self.height = height
+
     def setColorDiffuse(self, color):
         self.diffuse = color
-
-    def setAnimations(self, animations):
-        self.animations = animations
 
 
 class Action:
@@ -248,7 +323,7 @@ class PageTest(unittest.TestCase):
     def setUp(self):
         self.addCleanup(xbmc.setting_values.clear)
         self.addCleanup(xbmc.settings_set.clear)
-        self.addCleanup(kodi.clear_property, L.STYLE_COLORS % "fill")
+        self.addCleanup(kodi.clear_property, L.STYLE_PICTURE)
         xbmc.setting_values.update(KODI_DEFAULTS)
 
     def opened(self):
@@ -261,16 +336,21 @@ class PageTest(unittest.TestCase):
         # Focus on the size in use, Normal; each row's in use filled.
         self.assertEqual(page.focus, chip("size", 1)[1])
         for row, at in (("size", 1), ("background", 0), ("position", 0), ("brightness", 0)):
-            words = page.made[chip(row, at)[5]]
-            self.assertTrue(page.made[chip(row, at)[2]].visible, row)
-            self.assertFalse(words.visible, "the words on the accent show instead")
-            self.assertTrue(page.made[chip(row, at)[6]].visible)
-        self.assertEqual(page.made[chip("brightness", 1)[5]].label, "85%")
-        self.assertEqual(page.made[chip("brightness", 3)[7]].diffuse, "FF8C8C8C")
-        # Background has two choices.
-        self.assertFalse(page.made[chip("background", 2)[0]].visible)
-        self.assertEqual(page.made[L.STYLE_FILL].label, kodi.text("subtitle_sample"))
-        self.assertEqual(kodi.get_property(L.STYLE_COLORS % "fill"), "FFFFFFFF")
+            _, name, fill, edge, *_ = chip(row, at)
+            self.assertTrue(page.made[fill].visible, row)
+            self.assertFalse(page.made[edge].visible, "the fill has no edge")
+            self.assertEqual(page.made[name].color, themes.color("accent-fg"))
+        _, name, fill, edge, *_ = chip("brightness", 1)
+        self.assertEqual((page.made[fill].visible, page.made[edge].visible), (False, True))
+        self.assertEqual((page.made[name].label, page.made[name].color), ("85%", themes.color("fg")))
+        self.assertEqual(page.made[chip("brightness", 3)[5]].diffuse, "FF8C8C8C")
+        self.assertEqual(kodi.get_property(L.STYLE_PICTURE), "sample-en.png")
+        fill = page.made[L.STYLE_FILL]
+        self.assertEqual((fill.visible, fill.diffuse, fill.position, fill.width, fill.height), (True, "FFFFFFFF", (601, 262), 718, 63))
+        self.assertEqual(page.made[L.STYLE_OUTLINE[0]].position, (605, 262))
+        self.assertEqual(page.made[L.STYLE_OUTLINE[0]].diffuse, "FF000000")
+        for hidden in (L.STYLE_BOX, L.STYLE_BOX_SHADOW, L.STYLE_SHADOW[0], L.STYLE_BOLD):
+            self.assertFalse(page.made[hidden].visible)
         self.assertEqual(xbmc.settings_set, [], "opening changes nothing")
 
     def test_a_pick_is_saved_in_kodi_and_the_page_stays(self):
@@ -283,7 +363,7 @@ class PageTest(unittest.TestCase):
         # The page shows what Kodi kept, the line too.
         self.assertTrue(page.made[chip("brightness", 3)[2]].visible)
         self.assertFalse(page.made[chip("brightness", 0)[2]].visible)
-        self.assertEqual(kodi.get_property(L.STYLE_COLORS % "fill"), "FF8C8C8C")
+        self.assertEqual(page.made[L.STYLE_FILL].diffuse, "FF8C8C8C")
         self.assertTrue(page.made[L.STYLE_BOX].visible)
         self.assertFalse(page.made[L.STYLE_OUTLINE[0]].visible)
         # The one in use again changes nothing.

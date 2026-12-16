@@ -179,6 +179,17 @@ add("fade-down.png", 4, 256, `<defs><linearGradient id="g" x2="0" y2="1">${stops
 add("fade-left.png", 64, 4, `<defs><linearGradient id="g">${stops([[0, 1], [1, 0]])}</linearGradient></defs><rect width="64" height="4" fill="url(#g)"/>`);
 add("shadow.png", 48, 4, `<defs><linearGradient id="g">${stops([[0, 0.45], [1, 0]])}</linearGradient></defs><rect width="48" height="4" fill="url(#g)"/>`);
 
+// What stands for a video behind Subtitle style's sample line: the Android
+// app's dusk (ScreenCaptions.kt), dark above and light below, where the
+// outline, the box and the brightness all tell. As big as it is shown:
+// stretched, its steps would show as bands and its edge would fade.
+add(
+  "stage.png",
+  1920,
+  400,
+  `<defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#1d2733"/><stop offset="0.55" stop-color="#52606b"/><stop offset="1" stop-color="#b9ae9c"/></linearGradient></defs><rect width="1920" height="400" fill="url(#g)"/>`,
+);
+
 // The sign-in screen's: the logo (its tile and P, 80 px as the Android app
 // draws it) and the brand's glow from the lower right (brandGlow: brand-deep
 // at 18 % to nothing, 60 % of the width out), stretched over the screen.
@@ -235,7 +246,7 @@ const made = new Set(pictures.map((p) => p.name));
 for (const name of readdirSync(out)) {
   if (
     !made.has(name) &&
-    /^(icon|button|pill|chip|round|circle|mask|ring|tick|hairline|badge|field|scrim|fade|shadow|ph|edge|cap|body|capsule|backdrop|sidebar)-?/.test(name) &&
+    /^(icon|button|pill|chip|round|circle|mask|ring|tick|hairline|badge|field|scrim|fade|shadow|ph|edge|cap|body|capsule|stage|backdrop|sidebar)-?/.test(name) &&
     name !== "pley-white.png"
   ) {
     rmSync(join(out, name));

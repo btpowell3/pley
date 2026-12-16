@@ -443,15 +443,19 @@ def accent_chip_width(name_width: float) -> int:
 # setting, and the note on picture subtitles at the foot.
 STYLE_WINDOW = "pley-style.xml"
 STYLE_STAGE = 400  # the stage's height: Huge at Highest fits with room
-STYLE_STAGE_ART = 5010  # the playing title's backdrop, over the gradient
-STYLE_LINE = 5020  # the sample line's group, zoomed to the size in use
-STYLE_BOX = 5021
-# The words, and the outline's eight copies around them, in the regular
-# font and in the bold one (Kodi's Bold and Bold italic styles).
-STYLE_OUTLINE = tuple(range(5022, 5030))
-STYLE_FILL = 5030
-STYLE_OUTLINE_BOLD = tuple(range(5032, 5040))
-STYLE_FILL_BOLD = 5040
+STYLE_STAGE_ART = 5010  # the playing title's backdrop, over the dusk
+# The sample line, from the back: the box's shadow and the box; the words'
+# shadow and their outline, the words again for each step around them; the
+# words, and again a pixel over for Kodi's bold.
+STYLE_BOX_SHADOW, STYLE_BOX = 5020, 5021
+STYLE_SHADOW = tuple(range(5022, 5038))
+STYLE_OUTLINE = tuple(range(5038, 5062))
+STYLE_FILL, STYLE_BOLD = 5062, 5063
+# The words are a picture (apps/kodi/sample.py) for each language, its name
+# by the language's code, as tall as a line at Huge; the Home property the
+# line's XML reads the name from.
+STYLE_SAMPLE, STYLE_SAMPLE_HEIGHT = "sample-%s.png", 96
+STYLE_PICTURE = "pley.style.sample"
 STYLE_TITLE, STYLE_HINT, STYLE_NOTE = 5001, 5002, 5003
 STYLE_TITLE_TOP = STYLE_STAGE + 28
 STYLE_HINT_TOP = STYLE_TITLE_TOP + 68
@@ -460,14 +464,7 @@ STYLE_ROW_PITCH = 100
 STYLE_CHIPS_X = GUTTER + 336  # after the rows' names, the longest included
 STYLE_CHIP = 76
 STYLE_ROWS = ("size", "background", "position", "brightness")
-STYLE_CHOICES = 4  # the most a row has
-# The sample line's words are drawn at this size and zoomed to the size in
-# use: Estuary has no font at each size Kodi draws subtitles in.
-STYLE_LINE_FONT, STYLE_LINE_BOLD, STYLE_LINE_EM = "font60", "font_MainMenu", 60
-STYLE_LINE_HEIGHT = 80  # Kodi's box: 1.15 lines of DejaVu Sans, 1.34 em
-# Home properties the line's XML reads: its words' colors, the outline's,
-# the shadow's, and "1" for the bold words.
-STYLE_COLORS = "pley.style.%s"
+STYLE_CHOICES = (4, 2, 4, 4)  # how many chips each has
 
 
 def style_row(row: int) -> tuple:
@@ -477,11 +474,10 @@ def style_row(row: int) -> tuple:
 
 
 def style_chip(row: int, i: int) -> tuple:
-    """Chip `i` of row `row`: its group, button, fill, edge, focus ring,
-    words (in fg, and in on-accent for the one in use), and the swatch and
-    the swatch's edge (Brightness's)."""
+    """Chip `i` of row `row`: its group, button (its words), fill, edge,
+    focus ring, and the swatch and the swatch's edge (Brightness's)."""
     base = 5110 + row * 100 + i * 10
-    return tuple(range(base, base + 9))
+    return tuple(range(base, base + 7))
 
 
 def style_words_x(swatch: bool) -> int:
