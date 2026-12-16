@@ -9,10 +9,10 @@ namespace Pley.Tv.Tizen.Kit;
 
 /// <summary>
 /// A side panel (design spec §2.7; the Android app's TvSidePanel and TvPanelRow): 360 dp from the
-/// right edge, full height, Surface2 with 16 dp left corners, over the scrim. Its own sheet keeps
+/// right edge, full height, Surface2 with rounded left corners, over the scrim. Its own sheet keeps
 /// focus inside it, starting on the row it is given (the current choice); Back closes it, and the
 /// page's focus is where it was. Rows are 44 tall, Body text with an optional icon, a value in
-/// Caption and a check or a chevron; focused, an accent pill, never scaled. Rows past the screen
+/// Caption and a check or a chevron; focused, on the accent, never scaled. Rows past the screen
 /// scroll into view. A row with a hint (what a choice does) has it under its label in Caption,
 /// and grows to fit both.
 /// </summary>
@@ -53,7 +53,7 @@ sealed class SidePanelSheet : Sheet
             Size = new Size(Ui.Dp(Width), Ui.Dp(PleyTv.CanvasHeight)),
             Position = new Position(Ui.Dp(PleyTv.CanvasWidth - Width), 0),
             BackgroundColor = PleyColors.Surface2,
-            CornerRadius = new Vector4(Ui.Dp(PleyShape.DialogRadius * 2), 0, 0, Ui.Dp(PleyShape.DialogRadius * 2)),
+            CornerRadius = new Vector4(Ui.Dp(PleyShape.DialogRadius), 0, 0, Ui.Dp(PleyShape.DialogRadius)),
             ClippingMode = ClippingModeType.ClipChildren,
         };
         var inner = Width - Left - PleyTv.SafeHorizontal;
@@ -131,7 +131,7 @@ sealed class SidePanelSheet : Sheet
         public PanelRowView(Line row, float width, Action choose)
         {
             Size = new Size(Ui.Dp(width), Ui.Dp(RowHeight));
-            CornerRadius = Ui.Dp(RowHeight / 2);
+            CornerRadius = Ui.Dp(PleyShape.ControlRadius);
             HeightDp = RowHeight;
             Item = new FocusItem(row.Label) { Selected = choose };
             float x = 16;

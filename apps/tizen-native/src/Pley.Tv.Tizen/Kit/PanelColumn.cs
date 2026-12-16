@@ -32,8 +32,8 @@ sealed class PanelColumn : View
         BackgroundColor = PleyColors.Surface2;
         CornerRadius = new Vector4(Ui.Dp(PleyShape.DialogRadius), 0, 0, Ui.Dp(PleyShape.DialogRadius));
         ClippingMode = ClippingModeType.ClipChildren;
-        // Level 2's hairline along the top.
-        Add(new View { Size = new Size(Ui.Dp(Width), Ui.Dp(1)), BackgroundColor = PleyColors.Surface4 });
+        // Level 2's hairline along the top, from where the corner's curve meets it.
+        Add(new View { Size = new Size(Ui.Dp(Width), Ui.Dp(1)), PositionX = Ui.Dp(PleyShape.DialogRadius), BackgroundColor = PleyColors.Surface4 });
         viewport = new View
         {
             Position = new Position(Ui.Dp(Inset), Ui.Dp(PleyTv.SafeVertical)),
@@ -188,7 +188,7 @@ sealed class PanelColumn : View
 /// <summary>
 /// A side panel's row (design spec §2.7; the Android app's TvPanelRow): 44 tall at least, its
 /// label in Body (two lines at most) with a 20 dp icon or art of its own before it and a line in
-/// Caption under it; a chosen row has an accent check. Focused, an accent pill with OnAccent
+/// Caption under it; a chosen row has an accent check. Focused, it is on the accent with OnAccent
 /// content, never scaled; a danger row reads in DangerText; disabled, it is at 40 % and focus
 /// passes it by.
 /// </summary>
@@ -233,6 +233,8 @@ sealed class PanelChoice : View
         }
         var room = Math.Max(40, right - x);
         label = PanelColumn.Lines(text, PleyType.Body, Rest, room, 2);
+        // One line is shorter than its box: in its middle, it is in line with the icon and the check.
+        label.VerticalAlignment = VerticalAlignment.Center;
         Add(label);
         var textHeight = label.SizeHeight / Ui.Scale;
         if (!string.IsNullOrEmpty(line))
@@ -245,7 +247,7 @@ sealed class PanelChoice : View
         }
         var height = Math.Max(MinHeight, Math.Max(textHeight, lead) + 16);
         Size = new Size(Ui.Dp(width), Ui.Dp(height));
-        CornerRadius = Ui.Dp(Math.Min(height, MinHeight) / 2);
+        CornerRadius = Ui.Dp(PleyShape.ControlRadius);
         if (leading != null) leading.Position = new Position(Ui.Dp(Pad), Ui.Dp((height - leadingSize) / 2));
         if (icon != null) icon.Position = new Position(Ui.Dp(Pad), Ui.Dp((height - PleyTv.IconSize) / 2));
         if (check != null) check.Position = new Position(Ui.Dp(right + 12), Ui.Dp((height - PleyTv.IconSize) / 2));

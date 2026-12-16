@@ -16,6 +16,11 @@ describes how they are made.
   with Left and Right. Settings → Subtitles and display has the
   brightness too.
 
+### Changed
+
+- The rows in side panels have the same corners when focused as the rest
+  of the app.
+
 ## [0.1.22] - 2026-12-12
 
 ### Added
