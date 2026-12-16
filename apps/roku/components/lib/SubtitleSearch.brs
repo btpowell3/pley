@@ -5,6 +5,15 @@
 ' (POST /api/items/{id}/subtitles) and comes back as an ordinary text
 ' track, which the player shows as it shows the file's own.
 
+' Whether to offer it, from the play answer (its subtitle_search: the
+' server has an OpenSubtitles key). A server older than that doesn't say,
+' and its answer to the search does.
+function ssOffered(info as dynamic) as boolean
+    answer = httpObject(info)
+    if answer = invalid then return false
+    return not answer.DoesExist("subtitle_search") or httpTrue(answer.subtitle_search)
+end function
+
 ' The search's address for a file (0 for the item's first) in language
 ' (a code of fmtLanguages); for "", the server looks in the person's
 ' subtitle language, English without one.

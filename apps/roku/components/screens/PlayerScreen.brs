@@ -1845,7 +1845,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "options"
-        openPanel("subtitles", "subtitles")
+        if offersSubtitles() then openPanel("subtitles", "subtitles")
         return true
     end if
     if not m.controls.shown
@@ -1974,10 +1974,16 @@ sub fillControls()
     m.controls.buttons = controlButtons()
 end sub
 
+' Whether the Subtitles panel has anything to choose.
+function offersSubtitles() as boolean
+    return ssOffered(m.info) or mediaTracks(playingFile()).subtitles.labels.Count() > 0
+end function
+
 ' The row, as the Android TV player's: Chapters (for two or more) at the
 ' left; Previous, Play/Pause and Next in the middle (Previous and Next for
-' an episode, a queue or chapters); Subtitles, Audio (for a file with
-' tracks), Quality and Info at the right.
+' an episode, a queue or chapters); Subtitles (for a file with some, or a
+' server that can find some), Audio (for a file with tracks), Quality and
+' Info at the right.
 function controlButtons() as object
     buttons = []
     if m.chapterList.Count() > 1 then buttons.Push({ id: "chapters", icon: "list-video", label: t("player.menu.chapters"), group: "left" })
@@ -1986,7 +1992,7 @@ function controlButtons() as object
     buttons.Push({ id: "playPause", icon: "pause", label: t("player.controls.pause"), group: "center" })
     if previousNext then buttons.Push({ id: "next", icon: "skip-forward", label: t("player.controls.next"), group: "center" })
     tracks = mediaTracks(playingFile())
-    buttons.Push({ id: "subtitles", icon: "captions", label: t("player.menu.subtitles"), group: "right" })
+    if offersSubtitles() then buttons.Push({ id: "subtitles", icon: "captions", label: t("player.menu.subtitles"), group: "right" })
     if tracks.audio.labels.Count() > 0 then buttons.Push({ id: "audio", icon: "audio-lines", label: t("player.menu.audio"), group: "right" })
     buttons.Push({ id: "quality", icon: "gauge", label: t("player.menu.quality"), group: "right" })
     buttons.Push({ id: "info", icon: "info", label: t("player.controls.info"), group: "right" })
@@ -2415,7 +2421,7 @@ end function
 ' title's page, the one playing checked and focused (or the row focus
 ' names: "style"). Subtitles start with Subtitle sync (for text subtitles,
 ' or pictures drawn here) and Style (for text subtitles), as on Android TV,
-' and end with Find subtitles….
+' and end with Find subtitles… where the server can look for some.
 sub openTracks(kind as string, focus = "" as string)
     tracks = mediaTracks(playingFile())
     m.menuKind = kind
@@ -2456,8 +2462,10 @@ sub openTracks(kind as string, focus = "" as string)
         items = lead
         leadValues.Append(values)
         values = leadValues
-        items.Push({ title: t("player.menu.find") })
-        values.Push("find")
+        if ssOffered(m.info)
+            items.Push({ title: t("player.menu.find") })
+            values.Push("find")
+        end if
     end if
     m.menuValues = values
     showMenuChoices(items, current)

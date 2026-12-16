@@ -1,3 +1,10 @@
+sub test_ss_is_offered_where_the_server_can_search()
+    tkTrue(ssOffered({ subtitle_search: true }))
+    tkFalse(ssOffered({ subtitle_search: false }), "no OpenSubtitles key")
+    tkTrue(ssOffered({ session_id: "s1" }), "an older server doesn't say")
+    tkFalse(ssOffered(invalid), "nothing plays")
+end sub
+
 sub test_ss_the_search_asks_for_the_file_playing()
     tkEqual(ssSearchPath(12, 7012, ""), "/api/items/12/subtitles/search?file_id=7012")
     tkEqual(ssSearchPath(12, invalid, ""), "/api/items/12/subtitles/search", "the item's first file")

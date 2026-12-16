@@ -23,6 +23,8 @@ describes how they are made.
   that style, and Subtitle sync moves them at once. They keep the Roku's
   caption style where you had changed it. Subtitles in scripts Pley's font
   lacks (Chinese, Arabic, Thai…) still use the Roku's caption settings.
+- When the server has no subtitle search set up, the Subtitles panel
+  leaves out "Find subtitles…".
 - Needs Roku OS 15 or newer.
 
 ## [0.1.21] - 2026-12-12

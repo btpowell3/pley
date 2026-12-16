@@ -411,10 +411,10 @@ scrubber, the time played and the time left,
 the chapters as gaps in it and "Intro" or "Credits" under the marker
 playing, then a row of buttons: Chapters (for a file with two or more) at
 the left, Previous, Play/Pause and Next in the middle (Previous and Next
-for an episode, a queue or chapters), Subtitles, Audio (where the file has
-tracks), Quality and Info at the right. The focused button fills with the
-accent and says its name, but Previous, Play/Pause and Next, whose icons
-say what they do.
+for an episode, a queue or chapters), Subtitles (where the file has some,
+or the server can find some), Audio (where the file has tracks), Quality
+and Info at the right. The focused button fills with the accent and says
+its name, but Previous, Play/Pause and Next, whose icons say what they do.
 
 - **Showing them:** OK, Up, Left or Right bring them up on the scrubber,
   Down on Play/Pause; the person's pause brings them up too. They hide 5 s
@@ -547,8 +547,9 @@ say what they do.
   the stream plays on; for a track the Roku draws, the server shifts its
   cues (`offset_ms`) and the stream reopens where it was. The offset is
   kept per file per server (the latest 50).
-- **Find subtitles…** searches OpenSubtitles in the profile's subtitle
-  language, or another that Language, above the results, picks
+- **Find subtitles…**, where the server can look for some (the play
+  answer's `subtitle_search`), searches OpenSubtitles in the profile's
+  subtitle language, or another that Language, above the results, picks
   (`components/lib/SubtitleSearch.brs`). OK on a result adds it on the
   server and shows it.
 - The server picks the audio this Roku plays best in the profile's
