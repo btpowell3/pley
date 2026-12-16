@@ -18,6 +18,8 @@ describes how they are made.
 - Subtitle style moved to Style, under Sync in the player's subtitle menu.
   It opens with a live preview of the subtitles over the scene playing, at
   their real size and height, and every change is saved for every video.
+- When the server has no subtitle search set up, the player's subtitle menu
+  leaves out "Find subtitles…".
 - On phones, choices side by side, such as a library's order and card size,
   have a lighter edge, and long ones are no longer cut off.
 

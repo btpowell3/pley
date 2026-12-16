@@ -73,6 +73,8 @@ class PlayerScreenState(
     val speedNote: String? by derivedStateOf { ui.value.speedNote }
     val audioDelayMs: Long by derivedStateOf { ui.value.audioDelayMs }
     val canFindSubtitles: Boolean by derivedStateOf { ui.value.canFindSubtitles }
+    val subtitleMenu: Boolean by derivedStateOf { ui.value.subtitleMenu }
+    val subtitleMenuGone: Boolean by derivedStateOf { ui.value.subtitleMenuGone }
     val subtitleSearch: SubtitleSearchUi? by derivedStateOf { ui.value.subtitleSearch }
 
     /** An episode: Next episode is offered. */

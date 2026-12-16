@@ -89,7 +89,7 @@ import kotlin.math.abs
  * The player's side panels (design spec §2.7): Subtitles (with Sync while
  * the subtitles chosen can move, then Style while they are text, when
  * [onSubtitleStyle] saves it, and Find subtitles… while the file streams
- * from the server), Style, Find subtitles' results, Audio (with the audio
+ * from a server that can search), Style, Find subtitles' results, Audio (with the audio
  * delay), Quality, Speed and Info. 360 dp (Info and Style 440 dp) from the right edge, full height, surface2
  * with 16 dp left corners. It slides in on its own layer over 200 ms (in
  * place with reduced motion) and the scrim behind it fades by its color

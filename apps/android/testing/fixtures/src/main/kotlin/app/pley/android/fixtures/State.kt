@@ -137,6 +137,10 @@ internal class State(val options: FixtureServer.Options) {
     @Volatile
     var subtitleSearch = true
 
+    /** Play answers say whether subtitle search is set up; older servers' don't. */
+    @Volatile
+    var saysSubtitleSearch = true
+
     /** The server converts video; off, a quality asked for plays the original, copied. */
     @Volatile
     var convertsVideo = true

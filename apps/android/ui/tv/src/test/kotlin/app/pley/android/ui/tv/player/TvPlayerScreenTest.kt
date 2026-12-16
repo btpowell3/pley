@@ -728,6 +728,37 @@ class TvPlayerScreenTest {
     }
 
     @Test
+    fun `Find subtitles ends the Subtitles panel only where the server can search`() {
+        val controller = playing { it.copy(canFindSubtitles = true) }
+        show(controller)
+        toSubtitles()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Find subtitles…").assertExists()
+        controller.update { it.copy(canFindSubtitles = false) }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TAG_PANEL).assertExists()
+        compose.onNodeWithText("Find subtitles…").assertDoesNotExist()
+    }
+
+    @Test
+    fun `without subtitles or a search for them, there is no Subtitles button, and an open panel closes`() {
+        val controller = playing { it.copy(method = "Direct play", subtitles = emptyList(), canFindSubtitles = true) }
+        show(controller)
+        toSubtitles()
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag(TAG_PANEL).assertExists()
+        // The next title: still on its way it may have some, then it has none.
+        controller.update { it.copy(itemId = 20_002, method = null, canFindSubtitles = false) }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TAG_PANEL).assertExists()
+        controller.update { it.copy(method = "Direct play") }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TAG_PANEL).assertDoesNotExist()
+        compose.onNodeWithTag(TAG_SUBTITLES).assertDoesNotExist()
+        focusedOn(TAG_SCRUBBER)
+    }
+
+    @Test
     fun `the Subtitles panel has no Style while the subtitles are off or pictures`() {
         val controller = playing { it.copy(subtitles = it.subtitles + TrackChoice(4, "French (PGS)", false)) }
         compose.setContent {

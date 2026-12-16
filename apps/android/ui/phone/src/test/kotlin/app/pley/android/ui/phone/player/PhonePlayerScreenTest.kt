@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -404,6 +405,23 @@ class PhonePlayerScreenTest {
         fake.update { it.copy(subtitleSearch = SubtitleSearchUi.Unavailable("Subtitle search isn't set up on this server")) }
         compose.waitForIdle()
         compose.onNodeWithText("Subtitle search isn't set up on this server").assertIsDisplayed()
+    }
+
+    @Test
+    fun findSubtitlesIsOfferedOnlyWhereTheServerCanSearch() {
+        val fake = FakePlaybackController(playing { it.copy(canFindSubtitles = false) })
+        show(fake)
+        compose.onNodeWithText("Subtitles").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("English (SRT)").assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithTextCount("Find subtitles…"))
+        // The next title has no subtitles: the sheet would be empty, so it closes, and nothing opens it.
+        fake.update { it.copy(itemId = 20_002, subtitles = emptyList(), subtitleStyled = false) }
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithTextCount("Subtitles"))
+        compose.onNodeWithContentDescription("Playback settings").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Subtitles") and hasText("None")).assertIsNotEnabled()
     }
 
     @Test

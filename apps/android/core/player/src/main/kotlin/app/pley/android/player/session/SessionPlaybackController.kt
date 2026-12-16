@@ -721,7 +721,7 @@ class SessionPlaybackController(
                 note = noteNow(),
                 canPlayOriginal = canPlayOriginal(),
                 durationMs = info.durationMs.takeIf { d -> d > 0 } ?: it.durationMs,
-                canFindSubtitles = true,
+                canFindSubtitles = info.subtitleSearch != false,
                 // A download's sound kept the speed at 1×: the server can convert this one's.
                 speedNote = null,
             )

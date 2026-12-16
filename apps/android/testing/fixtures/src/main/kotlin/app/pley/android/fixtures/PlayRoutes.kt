@@ -221,6 +221,7 @@ internal class PlayRoutes(private val s: State) {
             reason = reasons.joinToString(" ").ifEmpty { null },
             autoQuality = if (method == PlaybackMethod.Transcode && request.maxBitrate == null) "8m" else null,
             originalOnly = !s.convertsVideo,
+            subtitleSearch = s.subtitleSearch.takeIf { s.saysSubtitleSearch },
         )
         return Reply.json(PlaybackInfo.serializer(), info)
     }

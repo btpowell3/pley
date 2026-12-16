@@ -147,11 +147,18 @@ class FixtureServer(private val options: Options = Options()) : Closeable {
             state.convertsVideo = value
         }
 
-    /** Off, subtitle search answers 503 "not set up". */
+    /** Off, subtitle search answers 503 "not set up", and play answers say so. */
     var subtitleSearch: Boolean
         get() = state.subtitleSearch
         set(value) {
             state.subtitleSearch = value
+        }
+
+    /** Off, play answers leave out whether subtitle search is set up, as an older server's do. */
+    var saysSubtitleSearch: Boolean
+        get() = state.saysSubtitleSearch
+        set(value) {
+            state.saysSubtitleSearch = value
         }
 
     /** Event streams open now. */

@@ -508,6 +508,12 @@ data class PlaybackInfo(
      * the connection allows: Automatic leaves the session be.
      */
     val adaptive: Boolean = false,
+    /**
+     * Whether the server can search for subtitles online, which its
+     * administrator sets up: players offer "Find subtitles…" unless it is
+     * `false`. `null` from older servers, whose search says so itself.
+     */
+    val subtitleSearch: Boolean? = null,
 )
 
 /** A transcode job's state (packages/transcoder-api, `JobState`). */

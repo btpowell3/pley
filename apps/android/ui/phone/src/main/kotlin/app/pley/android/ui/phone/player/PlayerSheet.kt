@@ -114,8 +114,8 @@ data class SubtitleChoice(
  * and Playback details, each also opened straight from the bottom row, and
  * Chapters. Subtitles has Sync while the subtitles chosen can move, then
  * Style while they are text (its page previews the style over the picture
- * playing), and Find subtitles… while the file streams from the server;
- * Audio has the audio delay. [surface2][PleyColors.Surface2], 20 dp top
+ * playing), and Find subtitles… while the file streams from a server that
+ * can search; Audio has the audio delay. [surface2][PleyColors.Surface2], 20 dp top
  * corners, over a 60 % scrim that closes it.
  */
 @Composable
@@ -125,6 +125,11 @@ internal fun BoxScope.PlayerSheet(state: PlayerScreenState, style: SubtitleChoic
     val styleGone = page == SheetPage.Style && !state.subtitleStyled
     LaunchedEffect(styleGone) {
         if (styleGone) state.back()
+    }
+    // The next title has no subtitles and nothing to find them with: the page left open on it would be empty.
+    val subtitlesGone = page == SheetPage.Subtitles && state.subtitleMenuGone
+    LaunchedEffect(subtitlesGone) {
+        if (subtitlesGone) state.back()
     }
     var shown by remember { mutableStateOf(page) }
     if (page != null) shown = page
@@ -302,7 +307,7 @@ private fun SettingsPage(state: PlayerScreenState) {
     val offset = state.subtitleOffsetMs.takeIf { chosen != null && state.subtitleSync && it != 0L }
     val subtitle = chosen?.label?.let { label -> offset?.let { "$label · ${SubtitleSync.label(it, shownLocale())}" } ?: label }
         ?: state.subtitles.firstOrNull { it.selected }?.label ?: stringResource(R.string.player_none)
-    NavRow(PleyIcons.Captions, stringResource(R.string.player_subtitles), subtitle, enabled = state.subtitles.isNotEmpty() || state.canFindSubtitles) {
+    NavRow(PleyIcons.Captions, stringResource(R.string.player_subtitles), subtitle, enabled = state.subtitleMenu) {
         state.open(SheetPage.Subtitles)
     }
     NavRow(PleyIcons.FastForward, stringResource(R.string.player_speed), PlaybackSpeeds.label(state.speed, shownLocale())) { state.open(SheetPage.Speed) }

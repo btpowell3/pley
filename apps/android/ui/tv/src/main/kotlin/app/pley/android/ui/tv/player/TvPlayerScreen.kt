@@ -121,7 +121,7 @@ internal fun TvPlayerScreen(
             val s = state.value
             RowOptions(
                 previousNext = s.subtitle != null || s.chapters.size > 1,
-                subtitles = s.subtitles.isNotEmpty() || s.canFindSubtitles,
+                subtitles = s.subtitleMenu,
                 // One track still has its delay.
                 audio = s.audio.isNotEmpty(),
                 quality = s.qualities.isNotEmpty(),
@@ -403,6 +403,15 @@ internal fun TvPlayerScreen(
         when {
             skipShown && !ui.controls && ui.panel == null -> ui.ask(PlayerFocus.Skip)
             !skipShown && ui.focused == PlayerFocus.Skip -> ui.ask(if (ui.controls) PlayerFocus.Scrubber else PlayerFocus.Video)
+        }
+    }
+    // The next title has no subtitles and nothing to find them with: the panel left open on it would be empty.
+    val subtitlesGone by remember(state) { derivedStateOf { state.value.subtitleMenuGone } }
+    LaunchedEffect(subtitlesGone, ui.panel) {
+        if (subtitlesGone && ui.panel == PlayerPanel.Subtitles) {
+            ui.closePanel(refocus = false)
+            // Its button is gone too.
+            ui.ask(if (ui.controls) PlayerFocus.Scrubber else PlayerFocus.Video)
         }
     }
     // The server stopped the playback: the error says why, then the player leaves.

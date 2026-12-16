@@ -267,7 +267,7 @@ data class PlayerUiState(
     val speedNote: String? = null,
     /** How much later than the picture the sound plays, ms ([PlaybackController.setAudioDelay]). */
     val audioDelayMs: Long = 0,
-    /** "Find subtitles…" is offered: the file streams from the server. */
+    /** "Find subtitles…" is offered: the file streams from a server that can search. */
     val canFindSubtitles: Boolean = false,
     /** The search for subtitles online, while its list is open. */
     val subtitleSearch: SubtitleSearchUi? = null,
@@ -281,6 +281,12 @@ data class PlayerUiState(
      */
     val handoff: Boolean = false,
 ) {
+    /** The subtitle menu has something to choose: a track, or "Find subtitles…". */
+    val subtitleMenu: Boolean get() = subtitles.isNotEmpty() || canFindSubtitles
+
+    /** The server has answered and [subtitleMenu] is empty: one left open from the item before closes. */
+    val subtitleMenuGone: Boolean get() = method != null && !subtitleMenu
+
     companion object {
         /** How long a wait lasts before the spinner shows while the last picture stands in ([handoff]). */
         const val HANDOFF_SPINNER_DELAY_MS = 2_500L

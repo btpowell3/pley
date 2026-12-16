@@ -248,9 +248,22 @@ class PlayerExtrasTest {
     }
 
     @Test
-    fun `a server without subtitle search says it isn't set up`() {
+    fun `Find subtitles is left out when the server says it can't search`() {
         h.server.subtitleSearch = false
         val c = playing()
+        assertFalse(c.state.value.canFindSubtitles)
+        c.searchSubtitles()
+        h.settle()
+        assertNull(c.state.value.subtitleSearch)
+        assertTrue(h.journal.entries().none { it.path.endsWith("/subtitles/search") })
+    }
+
+    @Test
+    fun `an older server, which doesn't say, is asked and says it isn't set up`() {
+        h.server.saysSubtitleSearch = false
+        h.server.subtitleSearch = false
+        val c = playing()
+        assertTrue(c.state.value.canFindSubtitles)
         c.searchSubtitles()
         h.settle()
         assertEquals(SubtitleSearchUi.Unavailable("Subtitle search isn't set up on this server"), c.state.value.subtitleSearch)
