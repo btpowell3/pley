@@ -3127,7 +3127,7 @@ sub showPreview()
         return
     end if
     look = subLook(m.style, 384)
-    m.previewText.draw = { cues: [{ lines: [t("player.style.sample")], top: false }], look: look, width: 768, bottom: 384 - look.margin - look.lift, maxWidth: 720 }
+    m.previewText.draw = { cues: [{ lines: [t("player.style.sample")], top: false }], look: look, width: 768, bottom: 384 - look.margin - look.lift, maxWidth: 720, family: uiFontFamily() }
 end sub
 
 ' The title's picture the preview stands on: an episode's still, a movie's

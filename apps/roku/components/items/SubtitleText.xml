@@ -4,9 +4,10 @@
      bold white words (or as bright as chosen) in Roboto with a black
      outline, or on a dark box, centered, each line as wide as its words,
      at the bottom (as high as chosen) or at the top for a cue placed there.
-     draw is { cues: [{ lines, top }], look, width, bottom, maxWidth }: the
-     area's width, the y the bottom lines end at, and how wide a line may
-     be before it wraps. -->
+     draw is { cues: [{ lines, top }], look, width, bottom, maxWidth,
+     family }: the area's width, the y the bottom lines end at, how wide a
+     line may be before it wraps, and the family of type in place of Roboto
+     (the preview's, whose line is in the language shown). -->
 <component name="SubtitleText" extends="Group">
     <interface>
         <field id="draw" type="assocarray" onChange="onDraw" />

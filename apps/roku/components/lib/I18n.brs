@@ -172,6 +172,28 @@ function i18nHasCjk(text as dynamic) as boolean
     return false
 end function
 
+' What a line of text breaks between, and what joins it again: its words,
+' or for Chinese and Japanese, written without spaces, its characters, a
+' closing mark staying with the one before it. { words, space }.
+function i18nWords(text as string) as object
+    words = []
+    if Instr(1, text, " ") > 0 or not i18nHasCjk(text)
+        for each word in text.Split(" ")
+            if word <> "" then words.Push(word)
+        end for
+        return { words: words, space: " " }
+    end if
+    for i = 1 to Len(text)
+        char = Mid(text, i, 1)
+        if words.Count() > 0 and Instr(1, "。、，！？：；）」』", char) > 0
+            words.Push(words.Pop() + char)
+        else
+            words.Push(char)
+        end if
+    end for
+    return { words: words, space: "" }
+end function
+
 ' text with a full stop at its end, unless it ends one already: "。"
 ' after Chinese or Japanese writing (CJK punctuation such as 」, kana, a
 ' CJK character or a full-width form), "." after the rest, Korean among them.

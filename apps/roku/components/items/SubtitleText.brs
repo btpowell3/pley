@@ -21,14 +21,16 @@ sub onDraw()
         return
     end if
     look = draw.look
-    roboto = uiFontOf("roboto", "bold", look.px)
+    family = draw.family
+    if family = invalid then family = "roboto"
+    plain = uiFontOf(family, "bold", look.px)
     notes = uiFontOf("noto-sc", "bold", look.px)
     room = draw.maxWidth - 2 * look.padding
     bottom = []
     top = []
     for each cue in draw.cues
         for each said in cue.lines
-            font = roboto
+            font = plain
             if subHasNotes(said) then font = notes
             for each line in wrapped(said, font, room)
                 if cue.top then top.Push(line) else bottom.Push(line)
@@ -118,25 +120,22 @@ sub place(node as object, line as object, look as object, areaWidth as integer, 
 end sub
 
 ' A cue's line as it shows in room px: whole where it fits, else broken
-' between words into as few lines as fit, as even as they can be (the
-' narrowest room that still takes that many), so a short word isn't left
-' alone on the last. A word longer than room has a line of its own, cut
-' to it. [{ text, width, font }].
+' between words (i18nWords) into as few lines as fit, as even as they can
+' be (the narrowest room that still takes that many), so a short word isn't
+' left alone on the last. A word longer than room has a line of its own,
+' cut to it. [{ text, width, font }].
 function wrapped(text as string, font as object, room as integer) as object
     ' Measured once a line ("Hello" and "hello" apart).
     m.widths = {}
     m.widths.SetModeCaseSensitive()
     whole = widthOf(text, font)
     if whole <= room then return [{ text: text, width: whole, font: font }]
-    words = []
-    for each word in text.Split(" ")
-        if word <> "" then words.Push(word)
-    end for
-    lines = broken(words, font, room)
+    parts = i18nWords(text)
+    lines = broken(parts, font, room)
     ' No room is narrower than the widest word, nor needs to be wider than
     ' the widest line.
     low = 0
-    for each word in words
+    for each word in parts.words
         width = widthOf(word, font)
         if width > low then low = width
     end for
@@ -148,27 +147,27 @@ function wrapped(text as string, font as object, room as integer) as object
     ' The narrowest room under which the lines stay as many.
     while high - low > 4
         middle = Int((low + high) / 2)
-        if broken(words, font, middle).Count() > lines.Count()
+        if broken(parts, font, middle).Count() > lines.Count()
             low = middle
         else
             high = middle
         end if
     end while
-    lines = broken(words, font, high)
+    lines = broken(parts, font, high)
     for each line in lines
         if line.width > room then line.width = room
     end for
     return lines
 end function
 
-' Words into lines no wider than room, each as full as fits.
-function broken(words as object, font as object, room as integer) as object
+' The words of parts into lines no wider than room, each as full as fits.
+function broken(parts as object, font as object, room as integer) as object
     lines = []
     current = ""
     currentWidth = 0
-    for each word in words
+    for each word in parts.words
         candidate = word
-        if current <> "" then candidate = current + " " + word
+        if current <> "" then candidate = current + parts.space + word
         width = widthOf(candidate, font)
         if width <= room or current = ""
             current = candidate

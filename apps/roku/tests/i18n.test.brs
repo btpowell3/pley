@@ -461,3 +461,10 @@ sub test_i18n_chinese_has_a_family_of_type_of_its_own()
     tkFalse(i18nHasHangul("Çığ İşçi öğün “Türkçe” – Yükleniyor…"))
     tkFalse(i18nHasHangul(invalid))
 end sub
+
+sub test_a_line_breaks_between_words_or_chinese_and_japanese_characters()
+    tkEqual(i18nWords("Subtitles will  look"), { words: ["Subtitles", "will", "look"], space: " " })
+    tkEqual(i18nWords("자막이 이렇게"), { words: ["자막이", "이렇게"], space: " " }, "Korean has spaces")
+    tkEqual(i18nWords("字幕です。"), { words: ["字", "幕", "で", "す。"], space: "" }, "no line starts with 。")
+    tkEqual(i18nWords(""), { words: [], space: " " })
+end sub
