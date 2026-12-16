@@ -37,7 +37,26 @@
     "shown": "Untertitel: {{track}}",
     "failed": "Diese Untertitel konnten nicht geladen werden.",
     "sync": "Synchronisierung",
-    "syncHint": "OK setzt zurück"
+    "syncHint": "OK setzt zurück",
+    "find": "Untertitel suchen…"
+  },
+  "find": {
+    "title": "Untertitel suchen",
+    "language": "Untertitelsprache",
+    "languageRow": "Sprache",
+    "searching": "Wird gesucht…",
+    "searchFailed": "Untertitel konnten nicht gesucht werden. {{error}}",
+    "noResults": "Keine Untertitel auf {{language}} für dieses Video gefunden.",
+    "notSetUp": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet.",
+    "needsUpdate": "Dieser Server kann keine Untertitel suchen: Er braucht ein Update.",
+    "addFailed": "Diese Untertitel konnten nicht hinzugefügt werden. {{error}}",
+    "adding": "Wird hinzugefügt…",
+    "added": "Untertitel hinzugefügt",
+    "madeForFile": "Passend zu dieser Datei",
+    "sdh": "SDH",
+    "forced": "Erzwungen",
+    "downloads_one": "{{count, number}} Download",
+    "downloads_other": "{{count, number}} Downloads"
   },
   "look": {
     "size": "Größe",

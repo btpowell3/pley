@@ -37,7 +37,25 @@
     "shown": "자막: {{track}}",
     "failed": "이 자막을 불러오지 못했습니다.",
     "sync": "싱크",
-    "syncHint": "확인 버튼으로 초기화"
+    "syncHint": "확인 버튼으로 초기화",
+    "find": "자막 찾기…"
+  },
+  "find": {
+    "title": "자막 찾기",
+    "language": "자막 언어",
+    "languageRow": "언어",
+    "searching": "검색 중…",
+    "searchFailed": "자막을 검색하지 못했습니다. {{error}}",
+    "noResults": "이 동영상에 맞는 {{language}} 자막을 찾지 못했습니다.",
+    "notSetUp": "이 서버에는 자막 검색이 설정되지 않았습니다.",
+    "needsUpdate": "이 서버는 자막을 검색할 수 없습니다. 서버를 업데이트해야 합니다.",
+    "addFailed": "이 자막을 추가하지 못했습니다. {{error}}",
+    "adding": "추가하는 중…",
+    "added": "자막을 추가했습니다",
+    "madeForFile": "이 파일용",
+    "sdh": "SDH",
+    "forced": "강제",
+    "downloads_other": "다운로드 {{count, number}}회"
   },
   "look": {
     "size": "크기",

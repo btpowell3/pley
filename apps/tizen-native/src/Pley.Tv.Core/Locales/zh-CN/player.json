@@ -37,7 +37,25 @@
     "shown": "字幕：{{track}}",
     "failed": "无法加载这些字幕。",
     "sync": "同步",
-    "syncHint": "OK 重置"
+    "syncHint": "OK 重置",
+    "find": "查找字幕…"
+  },
+  "find": {
+    "title": "查找字幕",
+    "language": "字幕语言",
+    "languageRow": "语言",
+    "searching": "搜索中…",
+    "searchFailed": "无法搜索字幕。{{error}}",
+    "noResults": "未找到此视频的{{language}}字幕。",
+    "notSetUp": "此服务器尚未设置字幕搜索。",
+    "needsUpdate": "此服务器无法搜索字幕：需要更新。",
+    "addFailed": "无法添加这些字幕。{{error}}",
+    "adding": "添加中…",
+    "added": "已添加字幕",
+    "madeForFile": "专为此文件制作",
+    "sdh": "SDH",
+    "forced": "强制",
+    "downloads_other": "{{count, number}} 次下载"
   },
   "look": {
     "size": "大小",

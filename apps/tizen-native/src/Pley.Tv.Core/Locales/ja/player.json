@@ -37,7 +37,25 @@
     "shown": "字幕：{{track}}",
     "failed": "この字幕を読み込めませんでした。",
     "sync": "同期",
-    "syncHint": "OKでリセット"
+    "syncHint": "OKでリセット",
+    "find": "字幕を検索…"
+  },
+  "find": {
+    "title": "字幕を検索",
+    "language": "字幕の言語",
+    "languageRow": "言語",
+    "searching": "検索中…",
+    "searchFailed": "字幕を検索できませんでした。{{error}}",
+    "noResults": "この動画の{{language}}字幕は見つかりませんでした。",
+    "notSetUp": "このサーバーでは字幕の検索が設定されていません。",
+    "needsUpdate": "このサーバーは字幕を検索できません。更新が必要です。",
+    "addFailed": "この字幕を追加できませんでした。{{error}}",
+    "adding": "追加中…",
+    "added": "字幕を追加しました",
+    "madeForFile": "このファイル用",
+    "sdh": "SDH",
+    "forced": "強制",
+    "downloads_other": "{{count, number}}回ダウンロード"
   },
   "look": {
     "size": "サイズ",

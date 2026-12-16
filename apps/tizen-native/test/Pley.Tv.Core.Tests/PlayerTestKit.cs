@@ -148,6 +148,7 @@ sealed class FakePlayerSource : IPlayerSource
     public string Server => ItemKit.Origin;
     public string ClientId => "tizen-test";
     public long? ProfileId { get; set; } = 1;
+    public string? SubtitleLanguage { get; set; }
     public IKeyValue Storage { get; } = new MemoryKeyValue();
     public Settings Settings { get; set; } = new Settings();
     public Dictionary<long, ItemDetail> Items { get; } = new Dictionary<long, ItemDetail>();
@@ -176,6 +177,13 @@ sealed class FakePlayerSource : IPlayerSource
 
     /// <summary>The parts of .mks files asked for: address, first and last byte.</summary>
     public List<(string Url, long From, long To)> MksParts { get; } = new List<(string, long, long)>();
+    /// <summary>The searches for subtitles asked for: item, file and language.</summary>
+    public List<(long ItemId, long FileId, string Language)> Searches { get; } = new List<(long, long, string)>();
+    /// <summary>What a search finds; a test answers later with a task of its own.</summary>
+    public Func<Task<IReadOnlyList<SubtitleResult>>> SearchAnswer { get; set; } = () => Task.FromResult<IReadOnlyList<SubtitleResult>>(new SubtitleResult[0]);
+    /// <summary>The results added: item, file and result.</summary>
+    public List<(long ItemId, long FileId, string Result)> Adds { get; } = new List<(long, long, string)>();
+    public Func<Task<SubtitleTrack>> AddAnswer { get; set; } = () => Task.FromException<SubtitleTrack>(new ApiException(404, "not_found", "no such result"));
     public Func<long, TrickplayInfo?> TrickplayAnswer { get; set; } = _ => null;
     public int TrickplayAsks { get; private set; }
     public Dictionary<long, ItemSummary?> NextOf { get; } = new Dictionary<long, ItemSummary?>();
@@ -260,6 +268,18 @@ sealed class FakePlayerSource : IPlayerSource
         var end = Math.Min(to, bytes.Length - 1);
         var part = from > end ? new byte[0] : bytes.Skip((int)from).Take((int)(end - from + 1)).ToArray();
         return Task.FromResult(new SubtitlePart(part, from, mks.Complete ? bytes.Length : null, mks.Complete));
+    }
+
+    public Task<IReadOnlyList<SubtitleResult>> SearchSubtitles(long itemId, long fileId, string language)
+    {
+        Searches.Add((itemId, fileId, language));
+        return SearchAnswer();
+    }
+
+    public Task<SubtitleTrack> AddSubtitle(long itemId, long fileId, string result)
+    {
+        Adds.Add((itemId, fileId, result));
+        return AddAnswer();
     }
 
     public Task<TrickplayInfo?> Trickplay(long fileId)

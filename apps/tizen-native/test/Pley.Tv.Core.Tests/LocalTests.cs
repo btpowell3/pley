@@ -351,6 +351,7 @@ public class LocalTests
         public string Server => "https://pley.example";
         public string ClientId => "tizen-test";
         public long? ProfileId => 1;
+        public string? SubtitleLanguage => null;
         public IKeyValue Storage { get; } = new MemoryKeyValue();
         public Settings Settings => new Settings();
         public void UpdateSettings(Func<Settings, Settings> change) { }
@@ -367,6 +368,8 @@ public class LocalTests
         public Task<SubtitlePictures> PictureSubtitles(string url) => throw new NotSupportedException();
 
         public Task<SubtitlePart> PictureSubtitlesPart(string url, long from, long to) => throw new NotSupportedException();
+        public Task<IReadOnlyList<SubtitleResult>> SearchSubtitles(long itemId, long fileId, string language) => throw new NotSupportedException();
+        public Task<SubtitleTrack> AddSubtitle(long itemId, long fileId, string result) => throw new NotSupportedException();
         public Task<TrickplayInfo?> Trickplay(long fileId) => throw new NotSupportedException();
         public string TrickplaySheetUrl(long fileId, int sheet, string version) => "";
         public Task<ItemSummary?> Next(long itemId) => throw new NotSupportedException();

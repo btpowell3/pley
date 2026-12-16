@@ -13,9 +13,9 @@ namespace Pley.Tv.Core.Tests;
 /// <summary>The player's calls to the API: sessions, subtitles, previews.</summary>
 public class PlayerApiTests
 {
-    const string Home = "https://pley.example.com";
+    internal const string Home = "https://pley.example.com";
 
-    static (Api.Api Api, FakeServer Server) SignedIn()
+    internal static (Api.Api Api, FakeServer Server) SignedIn()
     {
         var clock = new FakeClock();
         var fake = new FakeServer();

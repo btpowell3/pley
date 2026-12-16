@@ -17,6 +17,10 @@ public enum PlayerPanelKind
     Speed,
     /// <summary>The subtitles' look, opened from Subtitles' Style row: a preview over the rows that step it.</summary>
     SubtitleStyle,
+    /// <summary>Subtitles online for the file, opened from Subtitles' last row: the language searched in, then what was found.</summary>
+    FindSubtitles,
+    /// <summary>The languages to search in, opened from Find subtitles' Language row.</summary>
+    SubtitleLanguage,
 }
 
 public enum PlayerRowKind
@@ -35,7 +39,7 @@ public enum PlayerRowKind
     Step,
     /// <summary>A line of the readout: a muted label and its value.</summary>
     Fact,
-    /// <summary>A row OK opens another panel with (Style): its value, muted, before a chevron.</summary>
+    /// <summary>A row OK opens another panel with (Style, Language): its value, muted, before a chevron.</summary>
     Open,
     /// <summary>The subtitles as they will show, its <see cref="PlayerRow.Label"/> the sample line: drawn by the player's own subtitle view.</summary>
     Preview,
@@ -57,6 +61,10 @@ public abstract record PlayerRowAction
     public sealed record SubtitleLook(SubtitleStyleSetting Setting) : PlayerRowAction;
     /// <summary>Opens the panel <paramref name="Kind"/> in this one's place; Back comes back.</summary>
     public sealed record Open(PlayerPanelKind Kind) : PlayerRowAction;
+    /// <summary>Searches for subtitles in this language instead, back in Find subtitles.</summary>
+    public sealed record SubtitleLanguage(string Code) : PlayerRowAction;
+    /// <summary>Adds the subtitle found, then shows it.</summary>
+    public sealed record FoundSubtitle(string Id) : PlayerRowAction;
 }
 
 /// <summary>Where a step row's value is among its <paramref name="Count"/> choices: none before the first, none after the last.</summary>
@@ -100,7 +108,7 @@ public sealed record RowOptions(bool PreviousNext, bool Subtitles, bool Audio, b
 {
     public static RowOptions Of(PlayerState s) => new RowOptions(
         PreviousNext: s.Subtitle != null || s.Chapters.Count > 1,
-        Subtitles: s.Subtitles.Count > 0,
+        Subtitles: s.SubtitleMenu,
         // One track still has its panel, as on Android, where its delay is.
         Audio: s.Audio.Count > 0,
         Quality: s.Qualities.Count > 0,
@@ -111,7 +119,8 @@ public sealed record RowOptions(bool PreviousNext, bool Subtitles, bool Audio, b
 /// <summary>
 /// The player's panels as data (the Android app's TvPlayerPanels): what each lists, what is
 /// ticked, and where focus starts. Choosing closes the panel, but for the subtitles' look and the
-/// Sync row, which change what shows behind it, and the Style row, which opens the look's panel.
+/// Sync row, which change what shows behind it, the rows that open another panel (Style, Find
+/// subtitles… and its Language), and a subtitle found, whose panel closes once it is added.
 /// </summary>
 public static class PlayerPanels
 {
@@ -158,6 +167,8 @@ public static class PlayerPanels
         PlayerPanelKind.Chapters => PlayerText.Chapters,
         PlayerPanelKind.Info => PlayerText.InfoTitle,
         PlayerPanelKind.SubtitleStyle => SubtitleStyle.Title,
+        PlayerPanelKind.FindSubtitles => SubtitleSearch.Title,
+        PlayerPanelKind.SubtitleLanguage => SubtitleSearch.LanguageTitle,
         _ => PlayerText.Speed,
     };
 
@@ -188,6 +199,26 @@ public static class PlayerPanels
                     rows.Add(new PlayerRow(PlayerRowKind.Open, SubtitleStyle.Title, Value: SubtitleStyle.Value(settings, SubtitleStyleSetting.Size),
                         Action: new PlayerRowAction.Open(PlayerPanelKind.SubtitleStyle)));
                 Choices(state.Subtitles.Select(t => new PlayerRow(PlayerRowKind.Choice, t.Label, t.Selected, Action: new PlayerRowAction.Subtitle(t.Index))));
+                if (state.CanFindSubtitles)
+                    rows.Add(new PlayerRow(PlayerRowKind.Choice, SubtitleSearch.Row, Icon: "search", Action: new PlayerRowAction.Open(PlayerPanelKind.FindSubtitles)));
+                break;
+            case PlayerPanelKind.FindSubtitles when state.SubtitleSearch is { } search:
+                if (search.Unavailable != null)
+                {
+                    rows.Add(new PlayerRow(PlayerRowKind.Note, search.Unavailable));
+                    break;
+                }
+                rows.Add(new PlayerRow(PlayerRowKind.Open, SubtitleSearch.LanguageRow, Value: search.LanguageName, Action: new PlayerRowAction.Open(PlayerPanelKind.SubtitleLanguage)));
+                if (search.Searching) rows.Add(new PlayerRow(PlayerRowKind.Note, SubtitleSearch.SearchingNote));
+                if (search.Message != null) rows.Add(new PlayerRow(PlayerRowKind.Note, search.Message));
+                // The best result, or the one chosen while it is added and if it couldn't be; the language when there is none.
+                var first = rows.Count;
+                rows.AddRange(search.Results.Select(r => new PlayerRow(PlayerRowKind.Choice, r.Label, Supporting: search.LineOf(r), Action: new PlayerRowAction.FoundSubtitle(r.Id))));
+                var chosen = rows.FindIndex(r => r.Action is PlayerRowAction.FoundSubtitle f && f.Id == search.Chosen);
+                focus = chosen >= 0 ? chosen : first < rows.Count ? first : 0;
+                break;
+            case PlayerPanelKind.SubtitleLanguage:
+                Choices(TrackLanguages.All.Select(l => new PlayerRow(PlayerRowKind.Choice, l.Name, l.Code == state.SubtitleSearch?.Language, Action: new PlayerRowAction.SubtitleLanguage(l.Code))));
                 break;
             case PlayerPanelKind.SubtitleStyle:
                 rows.Add(new PlayerRow(PlayerRowKind.Preview, SubtitleStyle.Sample));

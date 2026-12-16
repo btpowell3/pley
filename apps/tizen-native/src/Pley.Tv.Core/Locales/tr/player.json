@@ -37,7 +37,26 @@
     "shown": "Altyazı: {{track}}",
     "failed": "Bu altyazılar yüklenemedi.",
     "sync": "Eşitleme",
-    "syncHint": "OK sıfırlar"
+    "syncHint": "OK sıfırlar",
+    "find": "Altyazı bul…"
+  },
+  "find": {
+    "title": "Altyazı bul",
+    "language": "Altyazı dili",
+    "languageRow": "Dil",
+    "searching": "Aranıyor…",
+    "searchFailed": "Altyazı aranamadı. {{error}}",
+    "noResults": "Bu video için {{language}} altyazı bulunamadı.",
+    "notSetUp": "Bu sunucuda altyazı arama kurulmamış.",
+    "needsUpdate": "Bu sunucu altyazı arayamıyor: güncellenmesi gerekiyor.",
+    "addFailed": "Bu altyazılar eklenemedi. {{error}}",
+    "adding": "Ekleniyor…",
+    "added": "Altyazı eklendi",
+    "madeForFile": "Bu dosya için hazırlanmış",
+    "sdh": "SDH",
+    "forced": "Zorunlu",
+    "downloads_one": "{{count, number}} indirme",
+    "downloads_other": "{{count, number}} indirme"
   },
   "look": {
     "size": "Boyut",

@@ -989,7 +989,11 @@ size it shows over the item's backdrop, raised as it will be, and a row
 for each setting that Left and Right step, saved in Settings; a font is
 offered, there and in Settings, only where the TV has a face for it, which
 the app tells by its width, `Player/SubtitleFaces.cs`, since Tizen draws a
-missing one in its own sans serif; Audio, Quality, Speed where the TV's
+missing one in its own sans serif; last in it, Find subtitles…, while
+streaming from a server that can search, which opens the subtitles there
+are online for the file, in the profile's subtitle language or another
+picked there, and adds and shows the one chosen; a title without subtitles
+has the Subtitles button only for that; Audio, Quality, Speed where the TV's
 player has other speeds, and Info, where the server's speed sits beside the TV's network speed: the fastest
 second of the last ten, from the bytes the TV's network received, since
 Tizen's player doesn't say how fast it downloads),

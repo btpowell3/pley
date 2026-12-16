@@ -22,6 +22,9 @@ public interface IPlayerSource
     /// <summary>The profile watching; null when not known (offsets aren't kept then).</summary>
     long? ProfileId { get; }
 
+    /// <summary>The profile's subtitle language, else its audio's: what a search for subtitles starts in. Null without either.</summary>
+    string? SubtitleLanguage { get; }
+
     /// <summary>Where this TV keeps things: subtitle offsets.</summary>
     IKeyValue Storage { get; }
 
@@ -64,6 +67,12 @@ public interface IPlayerSource
 
     /// <summary>Bytes from, to (inclusive) of the server's .mks of a picture subtitle track (<see cref="PictureRanges"/>).</summary>
     Task<SubtitlePart> PictureSubtitlesPart(string url, long from, long to);
+
+    /// <summary>The subtitles there are online for a file, in <paramref name="language"/>, best first.</summary>
+    Task<IReadOnlyList<SubtitleResult>> SearchSubtitles(long itemId, long fileId, string language);
+
+    /// <summary>Adds <paramref name="result"/>, found by the search, to the file; its track.</summary>
+    Task<SubtitleTrack> AddSubtitle(long itemId, long fileId, string result);
 
     /// <summary>The file's seek previews; null while the server makes them.</summary>
     Task<TrickplayInfo?> Trickplay(long fileId);
@@ -112,6 +121,8 @@ public sealed class AppPlayerSource : IPlayerSource
 
     public long? ProfileId => app.Me.Value?.Id;
 
+    public string? SubtitleLanguage => app.Me.Value?.SubtitleLanguage ?? app.Me.Value?.AudioLanguage;
+
     public IKeyValue Storage => app.Storage;
 
     public Settings Settings => app.Settings.Value;
@@ -142,6 +153,10 @@ public sealed class AppPlayerSource : IPlayerSource
     public Task<SubtitlePictures> PictureSubtitles(string url) => Api.PictureSubtitles(url);
 
     public Task<SubtitlePart> PictureSubtitlesPart(string url, long from, long to) => Api.PictureSubtitlesPart(url, from, to);
+
+    public Task<IReadOnlyList<SubtitleResult>> SearchSubtitles(long itemId, long fileId, string language) => Api.SearchSubtitles(itemId, fileId, language);
+
+    public Task<SubtitleTrack> AddSubtitle(long itemId, long fileId, string result) => Api.AddSubtitle(itemId, fileId, result);
 
     public Task<TrickplayInfo?> Trickplay(long fileId) => Api.Trickplay(fileId);
 

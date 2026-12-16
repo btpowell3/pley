@@ -15,6 +15,9 @@ describes how they are made.
   their size, background, font, position and new brightness, stepped
   with Left and Right. Settings → Subtitles and display has the
   brightness too.
+- Find subtitles… in the player's Subtitles panel searches online, in your
+  subtitle language or another, and adds and shows the one you choose. It
+  is there when the server has subtitle search set up.
 
 ### Changed
 

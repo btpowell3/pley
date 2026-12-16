@@ -37,7 +37,27 @@
     "shown": "Sous-titres : {{track}}",
     "failed": "Impossible de charger ces sous-titres.",
     "sync": "Synchronisation",
-    "syncHint": "OK pour réinitialiser"
+    "syncHint": "OK pour réinitialiser",
+    "find": "Trouver des sous-titres…"
+  },
+  "find": {
+    "title": "Trouver des sous-titres",
+    "language": "Langue des sous-titres",
+    "languageRow": "Langue",
+    "searching": "Recherche…",
+    "searchFailed": "Impossible de rechercher des sous-titres. {{error}}",
+    "noResults": "Aucun sous-titre trouvé pour cette vidéo ({{language}}).",
+    "notSetUp": "La recherche de sous-titres n’est pas configurée sur ce serveur.",
+    "needsUpdate": "Ce serveur ne peut pas rechercher de sous-titres : il doit être mis à jour.",
+    "addFailed": "Impossible d’ajouter ces sous-titres. {{error}}",
+    "adding": "Ajout…",
+    "added": "Sous-titres ajoutés",
+    "madeForFile": "Conçus pour ce fichier",
+    "sdh": "SME",
+    "forced": "Forcés",
+    "downloads_one": "{{count, number}} téléchargement",
+    "downloads_many": "{{count, number}} de téléchargements",
+    "downloads_other": "{{count, number}} téléchargements"
   },
   "look": {
     "size": "Taille",

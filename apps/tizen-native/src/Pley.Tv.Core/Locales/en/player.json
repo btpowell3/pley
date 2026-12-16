@@ -37,7 +37,26 @@
     "shown": "Subtitles: {{track}}",
     "failed": "These subtitles couldn't be loaded.",
     "sync": "Sync",
-    "syncHint": "OK resets"
+    "syncHint": "OK resets",
+    "find": "Find subtitles…"
+  },
+  "find": {
+    "title": "Find subtitles",
+    "language": "Subtitle language",
+    "languageRow": "Language",
+    "searching": "Searching…",
+    "searchFailed": "Couldn't search for subtitles. {{error}}",
+    "noResults": "No {{language}} subtitles found for this video.",
+    "notSetUp": "Subtitle search isn't set up on this server.",
+    "needsUpdate": "This server can't search for subtitles: it needs an update.",
+    "addFailed": "These subtitles couldn't be added. {{error}}",
+    "adding": "Adding…",
+    "added": "Subtitles added",
+    "madeForFile": "Made for this file",
+    "sdh": "SDH",
+    "forced": "Forced",
+    "downloads_one": "{{count, number}} download",
+    "downloads_other": "{{count, number}} downloads"
   },
   "look": {
     "size": "Size",

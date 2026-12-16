@@ -513,6 +513,21 @@ public sealed class Api
         return Call("PUT", $"/api/items/{itemId}/streams", body);
     }
 
+    /// <summary>The server reads the file's hash (10 s at most), then asks OpenSubtitles (20 s).</summary>
+    const int FindSubtitlesMs = 45_000;
+
+    /// <summary>
+    /// GET /api/items/{id}/subtitles/search: what there is online for the file, in
+    /// <paramref name="language"/>, best first. A 503 with <c>setup: false</c>: no search is set up.
+    /// </summary>
+    public async Task<IReadOnlyList<SubtitleResult>> SearchSubtitles(long itemId, long fileId, string language, CancellationToken cancel = default) =>
+        (await Get<SubtitleResults>($"/api/items/{itemId}/subtitles/search", new[] { Q("file_id", fileId), Q("language", language) }, cancel, FindSubtitlesMs).ConfigureAwait(false)).Results;
+
+    /// <summary>POST /api/items/{id}/subtitles: adds the search's <paramref name="result"/> to the file, for everyone.</summary>
+    public async Task<SubtitleTrack> AddSubtitle(long itemId, long fileId, string result, CancellationToken cancel = default) =>
+        Read<SubtitleTrack>(await Send($"/api/items/{itemId}/subtitles", "POST", new Dictionary<string, object?> { ["result"] = result, ["file_id"] = fileId },
+            cancel: cancel, timeoutMs: FindSubtitlesMs).ConfigureAwait(false));
+
     // ---- playback
 
     /// <summary>

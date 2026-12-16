@@ -37,7 +37,28 @@
     "shown": "Napisy: {{track}}",
     "failed": "Nie udało się wczytać tych napisów.",
     "sync": "Synchronizacja",
-    "syncHint": "OK resetuje"
+    "syncHint": "OK resetuje",
+    "find": "Znajdź napisy…"
+  },
+  "find": {
+    "title": "Znajdź napisy",
+    "language": "Język napisów",
+    "languageRow": "Język",
+    "searching": "Wyszukiwanie…",
+    "searchFailed": "Nie udało się wyszukać napisów. {{error}}",
+    "noResults": "Nie znaleziono napisów do tego wideo ({{language}}).",
+    "notSetUp": "Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze.",
+    "needsUpdate": "Ten serwer nie może wyszukiwać napisów: wymaga aktualizacji.",
+    "addFailed": "Nie udało się dodać tych napisów. {{error}}",
+    "adding": "Dodawanie…",
+    "added": "Dodano napisy",
+    "madeForFile": "Dopasowane do tego pliku",
+    "sdh": "Dla niesłyszących",
+    "forced": "Wymuszone",
+    "downloads_one": "{{count, number}} pobranie",
+    "downloads_few": "{{count, number}} pobrania",
+    "downloads_many": "{{count, number}} pobrań",
+    "downloads_other": "{{count, number}} pobrania"
   },
   "look": {
     "size": "Rozmiar",

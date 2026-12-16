@@ -37,6 +37,11 @@ public sealed record PlaybackInfo
     public bool LiveBitrate { get; init; }
     /// <summary>The server converts no video: the Quality menu offers the original alone, and Automatic stays there.</summary>
     public bool OriginalOnly { get; init; }
+    /// <summary>
+    /// The server can search for subtitles online, which its administrator sets up: "Find
+    /// subtitles…" is offered unless it is false. Null from older servers, whose search says so itself.
+    /// </summary>
+    public bool? SubtitleSearch { get; init; }
 }
 
 /// <summary>
@@ -61,6 +66,25 @@ public sealed record SubtitleTrack
     /// <summary>Added on the server (found online, or a file uploaded), not beside the media.</summary>
     public bool Added { get; init; }
 }
+
+/// <summary>A subtitle the server found online (GET /api/items/{id}/subtitles/search; docs/API.md, "Added subtitles").</summary>
+public sealed record SubtitleResult
+{
+    /// <summary>Opaque: what adding it takes back.</summary>
+    public string Id { get; init; } = "";
+    /// <summary>"en", "pt-BR".</summary>
+    public string? Language { get; init; }
+    /// <summary>The release it was made for, or its file's name.</summary>
+    public string Name { get; init; } = "";
+    public bool HearingImpaired { get; init; }
+    /// <summary>Foreign parts only.</summary>
+    public bool Forced { get; init; }
+    public long Downloads { get; init; }
+    /// <summary>"hash": made for this very file; "title": for the title.</summary>
+    public string? Matched { get; init; }
+}
+
+public sealed record SubtitleResults(IReadOnlyList<SubtitleResult> Results);
 
 /// <summary>
 /// The live numbers of a session's transcode, for the player's details (apps/server/src/playback.rs,

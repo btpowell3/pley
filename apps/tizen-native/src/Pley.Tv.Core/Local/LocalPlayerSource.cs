@@ -78,6 +78,8 @@ public sealed class LocalPlayerSource : IPlayerSource
 
     public long? ProfileId => app.ProfileId;
 
+    public string? SubtitleLanguage => app.SubtitleLanguage;
+
     public IKeyValue Storage => app.Storage;
 
     public Settings Settings => app.Settings;
@@ -378,6 +380,11 @@ public sealed class LocalPlayerSource : IPlayerSource
         }
     }
 
+
+    /// <summary>Only a server searches for subtitles, for its own titles: never offered for a drive's.</summary>
+    public Task<IReadOnlyList<SubtitleResult>> SearchSubtitles(long itemId, long fileId, string language) => Task.FromException<IReadOnlyList<SubtitleResult>>(new NotSupportedException());
+
+    public Task<SubtitleTrack> AddSubtitle(long itemId, long fileId, string result) => Task.FromException<SubtitleTrack>(new NotSupportedException());
 
     public Task<TrickplayInfo?> Trickplay(long fileId) => Task.FromResult<TrickplayInfo?>(null);
 

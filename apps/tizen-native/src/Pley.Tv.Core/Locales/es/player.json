@@ -37,7 +37,27 @@
     "shown": "Subtítulos: {{track}}",
     "failed": "No se pudieron cargar estos subtítulos.",
     "sync": "Sincronización",
-    "syncHint": "OK para restablecer"
+    "syncHint": "OK para restablecer",
+    "find": "Buscar subtítulos…"
+  },
+  "find": {
+    "title": "Buscar subtítulos",
+    "language": "Idioma de los subtítulos",
+    "languageRow": "Idioma",
+    "searching": "Buscando…",
+    "searchFailed": "No se pudieron buscar subtítulos. {{error}}",
+    "noResults": "No se encontraron subtítulos para este video ({{language}}).",
+    "notSetUp": "La búsqueda de subtítulos no está configurada en este servidor.",
+    "needsUpdate": "Este servidor no puede buscar subtítulos: necesita una actualización.",
+    "addFailed": "No se pudieron añadir estos subtítulos. {{error}}",
+    "adding": "Añadiendo…",
+    "added": "Subtítulos añadidos",
+    "madeForFile": "Hechos para este archivo",
+    "sdh": "SDH",
+    "forced": "Forzados",
+    "downloads_one": "{{count, number}} descarga",
+    "downloads_many": "{{count, number}} descargas",
+    "downloads_other": "{{count, number}} descargas"
   },
   "look": {
     "size": "Tamaño",

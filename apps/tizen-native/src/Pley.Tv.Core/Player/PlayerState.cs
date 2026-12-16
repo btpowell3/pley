@@ -108,6 +108,12 @@ public sealed record PlayerState
     public bool SubtitleSync { get; init; }
     /// <summary>The subtitles chosen are text, which the subtitles' look (size, background, font, position) is for: pictures keep their own.</summary>
     public bool SubtitleStyled { get; init; }
+    /// <summary>"Find subtitles…" is offered: the file streams from a server that can search.</summary>
+    public bool CanFindSubtitles { get; init; }
+    /// <summary>The search for subtitles online, while its panel is open.</summary>
+    public SubtitleSearch? SubtitleSearch { get; init; }
+    /// <summary>The Subtitles panel has something to choose: a track, or "Find subtitles…".</summary>
+    public bool SubtitleMenu => Subtitles.Count > 0 || CanFindSubtitles;
     /// <summary>The playback speed, 1 normal, for this title only.</summary>
     public double Speed { get; init; } = 1;
     /// <summary>The speeds the TV's player plays with their sound; empty when only normal speed (Speed isn't offered then).</summary>

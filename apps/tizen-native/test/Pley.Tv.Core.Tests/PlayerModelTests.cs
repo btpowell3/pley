@@ -1050,7 +1050,7 @@ public class PlayerPanelTests
         Assert.Equal(new PlayerRow(PlayerRowKind.Step, "Sync", Supporting: "OK resets", Value: "0.0 s", Action: new PlayerRowAction.SubtitleSync()), panel.Rows[0]);
         // Style sits under Sync, saying the size, and opens the look's own panel.
         Assert.Equal(new PlayerRow(PlayerRowKind.Open, "Style", Value: "Normal", Action: new PlayerRowAction.Open(PlayerPanelKind.SubtitleStyle)), panel.Rows[1]);
-        Assert.Equal(new[] { "Off", "English (SRT)", "French (PGS)" }, panel.Rows.Skip(2).Select(r => r.Label));
+        Assert.Equal(new[] { "Off", "English (SRT)", "French (PGS)", "Find subtitles…" }, panel.Rows.Skip(2).Select(r => r.Label));
         // Focus starts on the track playing; the look is no longer inline.
         Assert.Equal(3, panel.Focus);
         Assert.True(panel.Rows[3].Checked);
@@ -1073,6 +1073,8 @@ public class PlayerPanelTests
     [Fact]
     public void A_file_without_subtitles_has_no_subtitles_button()
     {
+        // Where the server can't search for any: SubtitleSearchTests has the rest.
+        h.Source.Answer = body => FakePlayerSource.Direct((long)body["file_id"]!) with { SubtitleSearch = false };
         var film = PlayerHarness.Movie();
         h.Add(film with { Files = film.Files!.Select(f => f with { Streams = f.Streams.Where(s => s.Kind != "subtitle").ToList() }).ToList() });
         h.Start(new PlayRequest(1, 0, true));

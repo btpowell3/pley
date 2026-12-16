@@ -14,17 +14,21 @@ namespace Pley.Tv.Tizen.Screens;
 
 /// <summary>
 /// The player's side panels (design spec §2.7; the Android app's TvPlayerPanels): Subtitles (with
-/// Sync while the subtitles can move, and Style while they are text), Audio, Quality, Chapters,
-/// Speed and Info, as <see cref="PlayerModel.Panel"/> lists them.
+/// Sync while the subtitles can move, Style while they are text, and Find subtitles… where the
+/// server can search), Audio, Quality, Chapters, Speed and Info, as <see cref="PlayerModel.Panel"/>
+/// lists them.
 /// 360 dp (Info and Style 440 dp) from the right edge, full height, Surface2 with rounded
 /// left corners, over the scrim; it slides in. Focus starts on the current choice and stays
 /// inside; choosing closes the panel, but for Sync, which changes what shows behind it, and Back
 /// closes it too. Sync's Left and Right move the subtitles, OK puts them back. Style opens the
 /// subtitles' look in the panel's place, the panel widening to it: a preview of the subtitles at
 /// their size over the item's backdrop, then a row per setting that Left and Right (and OK) step,
-/// saved at once and shown in the preview and behind the panel; Back comes back to Style. Info
-/// reads its numbers once a second while it shows; Up and Down scroll it. The live player's
-/// Playback details are the same panel, read from its own model.
+/// saved at once and shown in the preview and behind the panel; Back comes back to Style. Find
+/// subtitles… opens what there is online for the file, focus on the first as they come, and its
+/// Language row the languages to search in; the row chosen says "Adding…" until its subtitles show
+/// and the panel closes, or why they couldn't be added. Info reads its numbers once a second while
+/// it shows; Up and Down scroll it. The rows are the title's: the panel closes as another one
+/// starts. The live player's Playback details are the same panel, read from its own model.
 /// </summary>
 sealed class PlayerPanelSheet : Sheet
 {
@@ -57,6 +61,14 @@ sealed class PlayerPanelSheet : Sheet
     readonly View viewport;
     readonly View list = new View();
     readonly Timer? reader;
+    /// <summary>What plays, for the panels that follow it; null for the live player's details.</summary>
+    readonly PlayerModel? model;
+    /// <summary>The title whose rows these are.</summary>
+    readonly long item;
+    /// <summary>The search for subtitles as it was last drawn.</summary>
+    SubtitleSearch? search;
+    /// <summary>How many subtitle tracks the title had then.</summary>
+    int tracks;
     PlayerPanelKind kind;
     float width;
     float inner;
@@ -73,7 +85,7 @@ sealed class PlayerPanelSheet : Sheet
     public sealed record StyleKit(Func<Settings> Look, Images Images, IReadOnlyList<string> Backdrop);
 
     public PlayerPanelSheet(Shell shell, PlayerModel model, PlayerPanelKind kind, StyleKit? style = null)
-        : this(shell, model.Panel, model.Choose, model.Step, kind == PlayerPanelKind.Info ? model.SetDetailsOpen : null, kind, style)
+        : this(shell, model.Panel, model.Choose, model.Step, kind == PlayerPanelKind.Info ? model.SetDetailsOpen : null, kind, style, model)
     {
     }
 
@@ -82,15 +94,18 @@ sealed class PlayerPanelSheet : Sheet
     /// <paramref name="details"/> is told as they open and as they close.
     /// </summary>
     public PlayerPanelSheet(Shell shell, Func<PlayerPanel> read, Action<bool> details)
-        : this(shell, _ => read(), _ => true, (_, _) => { }, details, PlayerPanelKind.Info, null)
+        : this(shell, _ => read(), _ => true, (_, _) => { }, details, PlayerPanelKind.Info, null, null)
     {
     }
 
     /// <param name="details">For Info: told as the details open and close, and the panel reads its numbers again each second.</param>
     PlayerPanelSheet(Shell shell, Func<PlayerPanelKind, PlayerPanel> read, Func<PlayerRow, bool> choose, Action<PlayerRow, int> step, Action<bool>? details,
-        PlayerPanelKind kind, StyleKit? style) : base("player-panel")
+        PlayerPanelKind kind, StyleKit? style, PlayerModel? model) : base("player-panel")
     {
         this.shell = shell;
+        this.model = model;
+        item = model?.State.Value.ItemId ?? 0;
+        tracks = model?.State.Value.Subtitles.Count ?? 0;
         this.read = read;
         this.choose = choose;
         this.step = step;
@@ -130,13 +145,23 @@ sealed class PlayerPanelSheet : Sheet
         card.Add(viewport);
         View.Add(card);
         Fill(panel, panel.Focus);
-        // Back from Style is back to Subtitles, on its Style row.
+        // Back from a panel opened by a row of another is back there, on that row.
         Back = () =>
         {
-            if (gone || this.kind != PlayerPanelKind.SubtitleStyle) return false;
-            Open(PlayerPanelKind.Subtitles, p => Index(p, r => r.Action is PlayerRowAction.Open));
+            if (gone) return false;
+            var from = this.kind;
+            PlayerPanelKind? to = from switch
+            {
+                PlayerPanelKind.SubtitleStyle or PlayerPanelKind.FindSubtitles => PlayerPanelKind.Subtitles,
+                PlayerPanelKind.SubtitleLanguage => PlayerPanelKind.FindSubtitles,
+                _ => null,
+            };
+            if (to == null) return false;
+            Open(to.Value, p => Index(p, r => r.Action is PlayerRowAction.Open open && open.Kind == from));
+            if (from == PlayerPanelKind.FindSubtitles) model?.CloseSubtitleSearch();
             return true;
         };
+        if (model != null) model.State.Changed += Follow;
         if (details != null)
         {
             // Its numbers read again each second while it shows.
@@ -151,6 +176,11 @@ sealed class PlayerPanelSheet : Sheet
         Gone += () =>
         {
             gone = true;
+            if (model != null)
+            {
+                model.State.Changed -= Follow;
+                model.CloseSubtitleSearch();
+            }
             reader?.Stop();
             resize?.Stop();
             backdrop?.Cancel();
@@ -197,6 +227,41 @@ sealed class PlayerPanelSheet : Sheet
         list.Opacity = 0;
         resize.AnimateTo(list, "Opacity", 1f);
         resize.PlayHeld();
+    }
+
+    /// <summary>
+    /// What plays moved on: another title's rows are others, so the panel closes (Info reads its own
+    /// anew); the search for subtitles answered, or is adding one, or added it, which ends it.
+    /// </summary>
+    void Follow(PlayerState s)
+    {
+        if (gone) return;
+        if (kind != PlayerPanelKind.Info && s.ItemId != item)
+        {
+            Close();
+            return;
+        }
+        // Added after Back from the search: the list has it now, ticked.
+        var added = s.Subtitles.Count != tracks;
+        tracks = s.Subtitles.Count;
+        if (added && kind == PlayerPanelKind.Subtitles) Fill();
+        var moved = !ReferenceEquals(s.SubtitleSearch, search);
+        search = s.SubtitleSearch;
+        if (!moved || kind is not (PlayerPanelKind.FindSubtitles or PlayerPanelKind.SubtitleLanguage)) return;
+        if (search == null)
+        {
+            Close();
+            return;
+        }
+        // Behind the languages, it shows when they close.
+        if (kind == PlayerPanelKind.FindSubtitles) Fill();
+    }
+
+    /// <summary>Draws the panel as it stands now, focus where it starts.</summary>
+    void Fill()
+    {
+        var panel = read(kind);
+        Fill(panel, panel.Focus);
     }
 
     static int Index(PlayerPanel panel, Func<PlayerRow, bool> which)
@@ -252,7 +317,9 @@ sealed class PlayerPanelSheet : Sheet
                     if (at == focus) first = valueItem;
                     break;
                 default:
-                    var choice = new PanelChoice(row.Label, () => Choose(row, at), row.Icon, row.Supporting, row.Checked, width: inner);
+                    // A subtitle that couldn't be added says why in its row, in OpenSubtitles' own words when it has some.
+                    var choice = new PanelChoice(row.Label, () => Choose(row, at), row.Icon, row.Supporting, row.Checked, width: inner,
+                        lines: row.Action is PlayerRowAction.FoundSubtitle ? 6 : 2);
                     var choiceItem = Item(choice, choice.SizeHeight / Ui.Scale, choice.Item);
                     if (at == focus || (first == null && at > focus && focus >= 0)) first = choiceItem;
                     break;
@@ -390,13 +457,12 @@ sealed class PlayerPanelSheet : Sheet
     void Choose(PlayerRow row, int index)
     {
         if (gone) return;
-        if (row.Action is PlayerRowAction.Open open)
-        {
-            Open(open.Kind, p => p.Focus);
-            return;
-        }
+        // A language picked is searched in, back in Find subtitles.
+        PlayerPanelKind? to = row.Action is PlayerRowAction.Open open ? open.Kind : row.Action is PlayerRowAction.SubtitleLanguage ? PlayerPanelKind.FindSubtitles : null;
         if (!choose(row)) Close();
-        else Fill(read(kind), index);
+        else if (to != null) Open(to.Value, p => p.Focus);
+        // A subtitle found draws its own change, as the search moves on (Follow).
+        else if (row.Action is not PlayerRowAction.FoundSubtitle) Fill(read(kind), index);
     }
 
     void Step(PlayerRow row, int direction, int index)

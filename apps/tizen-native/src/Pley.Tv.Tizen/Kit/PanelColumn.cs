@@ -204,8 +204,9 @@ sealed class PanelChoice : View
 
     /// <param name="leading">Art in place of the icon (a playlist's cover), drawn as it is.</param>
     /// <param name="leadingSize">The art's size in dp.</param>
+    /// <param name="lines">How many lines <paramref name="line"/> may take.</param>
     public PanelChoice(string text, Action onClick, string? iconName = null, string? line = null, bool chosen = false, bool danger = false,
-        View? leading = null, float leadingSize = 0, float width = PanelColumn.Inner)
+        View? leading = null, float leadingSize = 0, float width = PanelColumn.Inner, int lines = 2)
     {
         this.danger = danger;
         Item = new FocusItem(text) { Selected = onClick };
@@ -241,7 +242,7 @@ sealed class PanelChoice : View
         {
             // Two lines where Android has one: a quality's hint ("4K · HDR10 · 62 Mbps") is longer
             // than the panel in the TV's font, and "…" would hide the part that tells them apart.
-            supporting = PanelColumn.Lines(line!, PleyType.Caption, PleyColors.Muted, room, 2);
+            supporting = PanelColumn.Lines(line!, PleyType.Caption, PleyColors.Muted, room, lines);
             Add(supporting);
             textHeight += supporting.SizeHeight / Ui.Scale;
         }

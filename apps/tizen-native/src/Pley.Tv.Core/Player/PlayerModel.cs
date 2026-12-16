@@ -419,7 +419,13 @@ public sealed class PlayerModel : IDisposable
         // Automatic: the track the server chose plays, switched to by the engine in direct play.
         audio ??= PlaybackPlan.PlayedAudio(chosen, started.AudioIndex);
         playingTracks = ChosenTracks();
-        Update(s => s with { Method = SessionText.Method(started), Note = NoteNow(), CanPlayOriginal = CanPlayOriginal() });
+        Update(s => s with
+        {
+            Method = SessionText.Method(started),
+            Note = NoteNow(),
+            CanPlayOriginal = CanPlayOriginal(),
+            CanFindSubtitles = !source.Local && started.SubtitleSearch != false,
+        });
         if (started.DurationMs > 0) SetClock(durationMs: started.DurationMs);
         PublishChoices();
         ArmProgress();
@@ -1353,8 +1359,8 @@ public sealed class PlayerModel : IDisposable
 
     /// <summary>
     /// OK on a panel's row: does what it says. Returns true when the panel stays open (the
-    /// subtitles' look changes behind it; OK on Sync puts the subtitles back; Style opens the
-    /// look's panel in its place), false when it closes.
+    /// subtitles' look changes behind it; OK on Sync puts the subtitles back; Style and Find
+    /// subtitles… open their panel in its place), false when it closes.
     /// </summary>
     public bool Choose(PlayerRow row)
     {
@@ -1385,7 +1391,16 @@ public sealed class PlayerModel : IDisposable
                 // OK steps on, round to the first after the last, so it alone reaches every choice.
                 source.UpdateSettings(x => SubtitleStyle.Step(x, l.Setting, 1, wrap: true));
                 return true;
+            case PlayerRowAction.Open { Kind: PlayerPanelKind.FindSubtitles }:
+                SearchSubtitles();
+                return State.Value.SubtitleSearch != null;
             case PlayerRowAction.Open:
+                return true;
+            case PlayerRowAction.SubtitleLanguage l:
+                SearchSubtitles(l.Code);
+                return State.Value.SubtitleSearch != null;
+            case PlayerRowAction.FoundSubtitle f:
+                AddFoundSubtitle(f.Id);
                 return true;
             default:
                 return false;
@@ -1716,6 +1731,81 @@ public sealed class PlayerModel : IDisposable
             if (at == generation) FailWith(e);
         }
     }
+
+    // ---------------------------------------------------------------- subtitles found online
+
+    /// <summary>
+    /// Asks the server what subtitles there are online for the file playing, in
+    /// <paramref name="language"/> (the profile's without): <see cref="PlayerState.SubtitleSearch"/>
+    /// says how it goes.
+    /// </summary>
+    public void SearchSubtitles(string? language = null)
+    {
+        if (closed || stopped || item is not { } detail || file is not { } chosen || !State.Value.CanFindSubtitles) return;
+        // English when the profile has no language, as the server's own rule is.
+        var asked = new SubtitleSearch(language ?? source.SubtitleLanguage ?? "eng") { Searching = true };
+        Update(s => s with { SubtitleSearch = asked });
+        Plays.When(scheduler, () => source.SearchSubtitles(detail.Id, chosen.Id, asked.Language),
+            found => Searched(asked, asked.Found(found)), e => Searched(asked, asked.Failed(e)));
+    }
+
+    /// <summary>Shows <paramref name="next"/>, what came of <paramref name="asked"/>, unless the panel closed or asked again since.</summary>
+    void Searched(SubtitleSearch asked, SubtitleSearch next)
+    {
+        if (!closed && ReferenceEquals(State.Value.SubtitleSearch, asked)) Update(s => s with { SubtitleSearch = next });
+    }
+
+    /// <summary>
+    /// Adds a result of the search to the file, on the server, then shows it. Leaving the panel
+    /// doesn't stop it: it was chosen, and shows when it comes.
+    /// </summary>
+    public void AddFoundSubtitle(string id)
+    {
+        if (closed || stopped || item is not { } detail || file is not { } chosen) return;
+        if (State.Value.SubtitleSearch is not { Adding: false } shown || shown.Results.All(r => r.Id != id)) return;
+        var adding = shown with { Chosen = id, AddFailed = null };
+        Update(s => s with { SubtitleSearch = adding });
+        Plays.When(scheduler, () => source.AddSubtitle(detail.Id, chosen.Id, id), track => Added(chosen.Id, track, adding), e =>
+        {
+            if (closed || stopped || file?.Id != chosen.Id) return;
+            var failed = SubtitleSearch.NotAdded(e);
+            if (ReferenceEquals(State.Value.SubtitleSearch, adding)) Update(s => s with { SubtitleSearch = adding with { AddFailed = failed } });
+            else Notice(failed);
+        });
+    }
+
+    /// <summary>
+    /// The server added <paramref name="track"/> to the file <paramref name="fileId"/>: a text track
+    /// beside the media from now on, which the panel lists, and which shows. Another title playing
+    /// by now leaves it for that one's next time.
+    /// </summary>
+    void Added(long fileId, SubtitleTrack track, SubtitleSearch adding)
+    {
+        if (closed || stopped || item == null || file == null || file.Id != fileId) return;
+        var stream = new MediaStream
+        {
+            Index = track.Index,
+            Kind = "subtitle",
+            Codec = track.Codec,
+            Language = track.Language,
+            Title = track.Title,
+            Default = track.Default,
+            Forced = track.Forced,
+            External = true,
+            TextBased = true,
+            Added = true,
+        };
+        var withTrack = file with { Streams = file.Streams.Where(s => s.Kind != "subtitle" || s.Index != stream.Index).Append(stream).ToList() };
+        file = withTrack;
+        item = item with { Files = item.Files.Select(f => f.Id == fileId ? withTrack : f).ToList() };
+        if (ReferenceEquals(State.Value.SubtitleSearch, adding)) Update(s => s with { SubtitleSearch = null });
+        Notice(SubtitleSearch.Added);
+        if (subtitle?.Index == stream.Index) PublishChoices();
+        else SelectSubtitle(stream.Index);
+    }
+
+    /// <summary>The search's panel closed: its answer isn't waited for.</summary>
+    public void CloseSubtitleSearch() => Update(s => s with { SubtitleSearch = null });
 
     // ---------------------------------------------------------------- seek previews
 
