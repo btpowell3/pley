@@ -710,6 +710,16 @@ class TvPlayerScreenTest {
         assertEquals(CaptionLook(textFraction = 0.06f, brightness = 0.85f, custom = true), chosen.last())
         press(Key.DirectionCenter)
         assertEquals(CaptionLook(textFraction = 0.06f, brightness = 0.7f, custom = true), chosen.last())
+        // Two presses before the row is drawn again are two steps.
+        compose.runOnUiThread {
+            repeat(2) {
+                for (action in listOf(AndroidKeyEvent.ACTION_DOWN, AndroidKeyEvent.ACTION_UP)) {
+                    compose.activity.dispatchKeyEvent(AndroidKeyEvent(action, AndroidKeyEvent.KEYCODE_DPAD_LEFT))
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(CaptionLook(textFraction = 0.06f, custom = true), chosen.last())
         assertTrue(controller.calls("selectSubtitle").isEmpty())
         // Back: Subtitles again, on the Style row.
         back()

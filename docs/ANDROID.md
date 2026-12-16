@@ -881,13 +881,14 @@ leaves the audio unpinned.
 Style opens a page (a panel on TVs) with a preview at the top: a sample
 line drawn as the player draws subtitles, at the size and height it takes
 on this screen, over the picture at the playhead (a gradient until the seek
-previews are ready). Each change shows in the preview and behind the menu
-at once, and is saved as Settings' own. Brightness dims the text's white
-and leaves its outline and box as they are, which helps on HDR screens and
-in a dark room. Any chosen style, brightness included, overrides the
-system's caption style. The style is for text subtitles only: picture
-subtitles (PGS, VobSub, DVB) keep their own look, so the player doesn't
-offer it for them, nor with subtitles off.
+previews are ready). The preview stays in view while the choices under it
+scroll. Each change shows in it and behind the menu at once, and is saved
+as Settings' own. Brightness dims the text's white and leaves its outline
+and box as they are, which helps on HDR screens and in a dark room. Any
+chosen style, brightness included, overrides the system's caption style.
+The style is for text subtitles only: picture subtitles (PGS, VobSub, DVB)
+keep their own look, so the player doesn't offer it for them, nor with
+subtitles off.
 
 Media3 changes the speed of decoded sound only, and a tunneled output
 times the picture against the sound itself. So while the speed isn't

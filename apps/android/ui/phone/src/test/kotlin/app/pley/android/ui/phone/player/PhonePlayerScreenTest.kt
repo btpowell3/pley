@@ -472,10 +472,10 @@ class PhonePlayerScreenTest {
     fun styleShowsOnlyWhileTheSubtitlesChosenAreText() {
         val fake = FakePlaybackController(playing())
         show(fake)
-        // Settings has no style of its own any more: it lives under Subtitles.
+        // Settings has no style of its own: it is under Subtitles.
         compose.onNodeWithContentDescription("Playback settings").performClick()
         compose.waitForIdle()
-        assertEquals(0, compose.onAllNodesWithTextCount("Subtitle style"))
+        assertEquals(0, compose.onAllNodesWithTextCount("Style"))
         compose.onNode(hasText("Subtitles") and hasText("English (SRT)")).performClick()
         compose.waitForIdle()
         compose.onNode(hasText("Style") and hasText("Normal")).performClick()

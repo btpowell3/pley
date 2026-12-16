@@ -166,7 +166,7 @@ internal fun BoxScope.SheetFrame(open: Boolean, onClose: () -> Unit, content: @C
     ) {
         Column(
             Modifier
-                .widthIn(max = 560.dp)
+                .widthIn(max = SHEET_WIDTH)
                 .fillMaxWidth()
                 .heightIn(max = maxHeight)
                 .clip(PleyShape.Sheet)
@@ -186,6 +186,9 @@ internal fun BoxScope.SheetFrame(open: Boolean, onClose: () -> Unit, content: @C
         }
     }
 }
+
+/** A sheet is no wider than this. */
+private val SHEET_WIDTH = 560.dp
 
 /** A sheet's heading: Back where [onBack] leads somewhere (said as [backTo]), the page's [title], and Close. */
 @Composable
@@ -215,7 +218,7 @@ private fun ColumnScope.SheetContent(page: SheetPage, state: PlayerScreenState, 
             SheetPage.Quality -> R.string.player_quality
             SheetPage.Audio -> R.string.player_audio
             SheetPage.Subtitles -> R.string.player_subtitles
-            SheetPage.Style -> R.string.player_subtitle_style
+            SheetPage.Style -> R.string.player_style
             SheetPage.Details -> R.string.player_details
             SheetPage.Chapters -> R.string.player_chapters
             SheetPage.Speed -> R.string.player_speed
@@ -385,8 +388,10 @@ private fun sizeLabel(index: Int): String = stringResource(
  * Style: the subtitles' look over the picture playing, at the size and
  * height they take on this screen, held above the choices so each change
  * shows as it is made: size, background, font (each drawn in its own),
- * position and brightness. They are Settings → Subtitles' own, saved for
- * every video; the subtitles behind the sheet change too.
+ * position and brightness, each beside its name where the sheet is wide (a
+ * phone's player is landscape: more of them show at once), else under it.
+ * They are Settings → Subtitles' own, saved for every video; the subtitles
+ * behind the sheet change too.
  */
 @Composable
 private fun ColumnScope.StylePage(state: PlayerScreenState, saved: SubtitleChoice, onStyle: (SubtitleChoice) -> Unit) {
@@ -395,7 +400,8 @@ private fun ColumnScope.StylePage(state: PlayerScreenState, saved: SubtitleChoic
     val style = draft.value
     val choose = draft::pick
     val locale = shownLocale()
-    val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val (width, screen) = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.run { this.width.toDp() to height.toDp() } }
+    val wide = width >= SHEET_WIDTH
     // The picture where the playhead is, behind the sample line; a gradient until the seek previews are made.
     var frame by remember { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(state.hasThumbnails) {
@@ -413,32 +419,36 @@ private fun ColumnScope.StylePage(state: PlayerScreenState, saved: SubtitleChoic
             .padding(horizontal = 24.dp)
             .padding(top = 4.dp, bottom = 8.dp)
             .fillMaxWidth()
-            .clip(PleyShape.Dialog)
-            .border(PleyElevation.Level2Hairline, PleyColors.Control, PleyShape.Dialog)
+            .border(PleyElevation.Level2Hairline, PleyColors.Border, PleyShape.Control)
+            // The picture ends under the edge, not at its outside, where it would show through the corners.
+            .padding(PleyElevation.Level2Hairline / 2)
+            .clip(PleyShape.Control)
             .testTag(TAG_STYLE_PREVIEW)
             .clearAndSetSemantics {},
     )
     Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-        StyleChoice(stringResource(R.string.player_size), PlayerLook.subtitleSizes.indices.map { sizeLabel(it) }, style.sizeIndex) {
+        StyleChoice(wide, stringResource(R.string.player_size), PlayerLook.subtitleSizes.indices.map { sizeLabel(it) }, style.sizeIndex) {
             choose(style.copy(sizeIndex = it))
         }
         StyleChoice(
+            wide,
             stringResource(R.string.player_background),
             listOf(stringResource(R.string.player_background_none), stringResource(R.string.player_background_box)),
             if (style.box) 1 else 0,
         ) { choose(style.copy(box = it == 1)) }
         val fonts = remember { CaptionLook.fonts() }
-        val families = remember(fonts) { fonts.map { FontFamily(CaptionLook.typeface(it)) } }
         StyleChoice(
+            wide,
             stringResource(R.string.settings_subtitle_font),
             fonts.map { stringResource(fontLabel(it)) },
             fonts.indexOf(style.font).coerceAtLeast(0),
-            fonts = families,
+            fonts = remember(fonts) { fonts.map(CaptionLook::labelFamily) },
         ) { choose(style.copy(font = fonts[it])) }
-        StyleChoice(stringResource(R.string.settings_subtitle_position), PlayerLook.subtitleRaises.map { stringResource(raiseLabel(it)) }, style.raiseIndex) {
+        StyleChoice(wide, stringResource(R.string.settings_subtitle_position), PlayerLook.subtitleRaises.map { stringResource(raiseLabel(it)) }, style.raiseIndex) {
             choose(style.copy(raiseIndex = it))
         }
         StyleChoice(
+            wide,
             stringResource(R.string.player_style_brightness),
             PlayerLook.subtitleBrightnesses.map { PlayerLook.brightnessLabel(it, locale) },
             style.brightnessIndex,
@@ -446,18 +456,28 @@ private fun ColumnScope.StylePage(state: PlayerScreenState, saved: SubtitleChoic
     }
 }
 
-/** One of Style's settings: its name, and its choices side by side. */
+/** One of Style's settings: its name, and its choices side by side, beside it where the sheet is [wide]. */
 @Composable
-private fun StyleChoice(label: String, options: List<String>, selected: Int, fonts: List<FontFamily?>? = null, onSelect: (Int) -> Unit) {
-    GroupLabel(label)
-    SegmentedControl(
-        options = options,
-        selected = selected,
-        onSelect = onSelect,
-        fonts = fonts,
-        checks = false,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).semantics { contentDescription = label },
-    )
+private fun StyleChoice(wide: Boolean, label: String, options: List<String>, selected: Int, fonts: List<FontFamily?>? = null, onSelect: (Int) -> Unit) {
+    val choices = @Composable { modifier: Modifier ->
+        SegmentedControl(
+            options = options,
+            selected = selected,
+            onSelect = onSelect,
+            fonts = fonts,
+            checks = false,
+            modifier = modifier.semantics { contentDescription = label },
+        )
+    }
+    if (wide) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = PleyColors.Muted, modifier = Modifier.width(96.dp).semantics { heading() })
+            choices(Modifier.weight(1f))
+        }
+    } else {
+        GroupLabel(label)
+        choices(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+    }
 }
 
 /**

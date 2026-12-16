@@ -65,7 +65,6 @@
     <!-- The sheet. -->
     <string name="player_close">Close</string>
     <string name="player_sheet_back">Back to settings</string>
-    <string name="player_subtitle_style">Subtitle style</string>
     <string name="player_details">Playback details</string>
     <string name="player_size">Size</string>
     <string name="player_background">Background</string>

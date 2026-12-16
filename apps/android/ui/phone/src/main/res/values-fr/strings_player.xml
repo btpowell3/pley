@@ -52,7 +52,6 @@
 
     <string name="player_close">Fermer</string>
     <string name="player_sheet_back">Retour aux paramètres</string>
-    <string name="player_subtitle_style">Style des sous-titres</string>
     <string name="player_details">Détails de lecture</string>
     <string name="player_size">Taille</string>
     <string name="player_background">Fond</string>

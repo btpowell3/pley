@@ -72,7 +72,8 @@ import kotlinx.coroutines.delay
 
 /**
  * A row of a side panel or list (design spec §2.7): 44 tall, its [label]
- * in tvBody, a [checked] row with an [accent][PleyColors.Accent] check.
+ * in tvBody, a [checked] row with an [accent][PleyColors.Accent] check; a
+ * row that [opens] another panel has what is chosen there and a chevron.
  * Focused, the row is an accent pill with [onAccent][PleyColors.OnAccent]
  * content; rows in panels never scale, which would clip them.
  */
@@ -84,11 +85,13 @@ internal fun PanelRow(
     checked: Boolean = false,
     icon: PleyIcon? = null,
     supporting: String? = null,
+    opens: String? = null,
     focusRequester: FocusRequester? = null,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val content = if (focused) PleyColors.OnAccent else PleyColors.Fg
+    val muted = if (focused) PleyColors.OnAccent else PleyColors.Muted
     Row(
         modifier
             .fillMaxWidth()
@@ -109,11 +112,15 @@ internal fun PanelRow(
             if (supporting != null) {
                 BasicText(
                     supporting,
-                    style = PleyType.Tv.Caption.copy(color = if (focused) PleyColors.OnAccent else PleyColors.Muted),
+                    style = PleyType.Tv.Caption.copy(color = muted),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        if (opens != null) {
+            BasicText(opens, style = PleyType.Tv.Label.copy(color = muted), maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
+            Icon(PleyIcons.ChevronRight, contentDescription = null, size = 20.dp, tint = muted)
         }
         if (checked) {
             Spacer(Modifier.width(12.dp))

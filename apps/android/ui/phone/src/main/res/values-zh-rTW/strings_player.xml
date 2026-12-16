@@ -64,7 +64,6 @@
     <!-- The sheet. -->
     <string name="player_close">關閉</string>
     <string name="player_sheet_back">返回設定</string>
-    <string name="player_subtitle_style">字幕樣式</string>
     <string name="player_details">播放詳情</string>
     <string name="player_size">字型大小</string>
     <string name="player_background">背景</string>

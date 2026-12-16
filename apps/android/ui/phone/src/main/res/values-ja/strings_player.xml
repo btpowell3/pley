@@ -52,7 +52,6 @@
 
     <string name="player_close">閉じる</string>
     <string name="player_sheet_back">設定に戻る</string>
-    <string name="player_subtitle_style">字幕のスタイル</string>
     <string name="player_details">再生の詳細</string>
     <string name="player_size">サイズ</string>
     <string name="player_background">背景</string>

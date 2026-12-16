@@ -158,7 +158,7 @@ private fun ChoicePanel(
             PlayerPanel.Info -> R.string.tv_player_info_title
             PlayerPanel.Speed -> R.string.tv_player_speed
             PlayerPanel.FindSubtitles -> R.string.tv_player_find_subtitles
-            PlayerPanel.Style -> R.string.tv_player_subtitle_style
+            PlayerPanel.Style -> R.string.tv_player_style
         },
     )
     val original = stringResource(R.string.tv_player_play_original)
@@ -208,8 +208,7 @@ private fun ChoicePanel(
                         PanelRow(
                             styleLabel,
                             onClick = { ui.openPanel(PlayerPanel.Style) },
-                            icon = PleyIcons.SlidersHorizontal,
-                            supporting = sizeNow,
+                            opens = sizeNow,
                             focusRequester = if (backFromStyle) focus else null,
                             modifier = Modifier.testTag(TAG_STYLE_ROW),
                         )
@@ -323,86 +322,90 @@ private fun StylePanel(state: State<PlayerUiState>, ui: TvPlayerUi, controller: 
             runCatching { focus.requestFocus() }
         }
     }
-    // Steps build on the last one, not on the settings' answer: a held key's steps all count.
+    // Steps build on the last one, not on the settings' answer or what is drawn yet: a held key's steps all count.
     val draft = rememberStyleDraft(look, same = { a, b -> a.copy(custom = false) == b.copy(custom = false) }, save = onStyle)
-    val shown = draft.value
-    fun pick(next: CaptionLook) = draft.pick(next.chosen())
+    fun pick(change: (CaptionLook) -> CaptionLook) = draft.pick(change(draft.value).chosen())
     val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val locale = shownLocale()
     val fonts = remember { CaptionLook.fonts() }
     Column(Modifier.fillMaxSize().testTag(TAG_STYLE_PANEL)) {
-        PanelTitle(stringResource(R.string.tv_player_subtitle_style))
+        PanelTitle(stringResource(R.string.tv_player_style))
         CaptionPreview(
             text = stringResource(R.string.tv_player_style_sample),
-            look = shown,
+            look = draft.value,
             screenHeight = screen,
             bottomPadding = SUBTITLES_BOTTOM - TvSafeArea.Vertical,
             frame = frame,
             animate = !reducedMotion(),
             modifier = Modifier
-                .padding(start = 16.dp, top = 4.dp, bottom = 12.dp)
+                .padding(top = 4.dp, bottom = 12.dp)
                 .fillMaxWidth()
-                .clip(PleyShape.Dialog)
-                .border(PleyElevation.Level2Hairline, PleyColors.Control, PleyShape.Dialog)
+                .border(PleyElevation.Level2Hairline, PleyColors.Border, PleyShape.Control)
+                // The picture ends under the edge, not at its outside, where it would show through the corners.
+                .padding(PleyElevation.Level2Hairline / 2)
+                .clip(PleyShape.Control)
                 .clearAndSetSemantics {},
         )
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             StyleRow(
                 stringResource(R.string.tv_player_style_size),
                 SubtitleSizeLabels.map { stringResource(it) },
-                sizeIndex(shown.textFraction),
+                { sizeIndex(draft.value.textFraction) },
                 TAG_STYLE_SIZE,
                 Modifier.focusRequester(focus),
-            ) { pick(shown.copy(textFraction = Settings.SUBTITLE_SIZES[it])) }
+            ) { i -> pick { it.copy(textFraction = Settings.SUBTITLE_SIZES[i]) } }
             StyleRow(
                 stringResource(R.string.tv_player_style_background),
                 listOf(stringResource(R.string.tv_settings_background_none), stringResource(R.string.tv_settings_background_box)),
-                if (shown.box) 1 else 0,
+                { if (draft.value.box) 1 else 0 },
                 TAG_STYLE_BACKGROUND,
-            ) { pick(shown.copy(box = it == 1)) }
+            ) { i -> pick { it.copy(box = i == 1) } }
             StyleRow(
                 stringResource(R.string.tv_player_style_font),
                 fonts.map { stringResource(fontLabel(it)) },
-                fonts.indexOf(shown.font).coerceAtLeast(0),
+                { fonts.indexOf(draft.value.font).coerceAtLeast(0) },
                 TAG_STYLE_FONT,
-                fonts = remember(fonts) { fonts.map { FontFamily(CaptionLook.typeface(it)) } },
-            ) { pick(shown.copy(font = fonts[it])) }
+                fonts = remember(fonts) { fonts.map(CaptionLook::labelFamily) },
+            ) { i -> pick { it.copy(font = fonts[i]) } }
             StyleRow(
                 stringResource(R.string.tv_player_style_position),
                 Settings.SUBTITLE_RAISES.map { stringResource(raiseLabel(it)) },
-                Settings.SUBTITLE_RAISES.indices.minBy { abs(Settings.SUBTITLE_RAISES[it] - shown.raise) },
+                { Settings.SUBTITLE_RAISES.indices.minBy { abs(Settings.SUBTITLE_RAISES[it] - draft.value.raise) } },
                 TAG_STYLE_POSITION,
-            ) { pick(shown.copy(raise = Settings.SUBTITLE_RAISES[it])) }
+            ) { i -> pick { it.copy(raise = Settings.SUBTITLE_RAISES[i]) } }
             StyleRow(
                 stringResource(R.string.tv_player_style_brightness),
                 Settings.SUBTITLE_BRIGHTNESSES.map { brightnessLabel(it, locale) },
-                Settings.SUBTITLE_BRIGHTNESSES.indices.minBy { abs(Settings.SUBTITLE_BRIGHTNESSES[it] - shown.brightness) },
+                { Settings.SUBTITLE_BRIGHTNESSES.indices.minBy { abs(Settings.SUBTITLE_BRIGHTNESSES[it] - draft.value.brightness) } },
                 TAG_STYLE_BRIGHTNESS,
-            ) { pick(shown.copy(brightness = Settings.SUBTITLE_BRIGHTNESSES[it])) }
+            ) { i -> pick { it.copy(brightness = Settings.SUBTITLE_BRIGHTNESSES[i]) } }
         }
     }
 }
 
-/** One of Style's settings: Left and Right step through [labels] (no further than the ends), OK moves on and round. */
+/**
+ * One of Style's settings: Left and Right step through [labels] (no further
+ * than the ends), OK moves on and round, from [index], read as a key comes.
+ */
 @Composable
 private fun StyleRow(
     title: String,
     labels: List<String>,
-    index: Int,
+    index: () -> Int,
     tag: String,
     modifier: Modifier = Modifier,
-    fonts: List<FontFamily>? = null,
+    fonts: List<FontFamily?>? = null,
     onPick: (Int) -> Unit,
 ) = StepRow(
     title = title,
     hint = null,
-    value = labels[index],
-    onStep = { step -> (index + step).takeIf { it in labels.indices }?.let(onPick) },
-    onReset = { onPick((index + 1) % labels.size) },
+    value = labels[index()],
+    onStep = { step -> (index() + step).takeIf { it in labels.indices }?.let(onPick) },
+    onReset = { onPick((index() + 1) % labels.size) },
     tag = tag,
     modifier = modifier,
-    valueFont = fonts?.getOrNull(index),
-    canStep = { (index + it) in labels.indices },
+    valueFont = fonts?.getOrNull(index()),
+    canStep = { (index() + it) in labels.indices },
 )
 
 /** "85 %": a brightness as the language writes a percentage. */

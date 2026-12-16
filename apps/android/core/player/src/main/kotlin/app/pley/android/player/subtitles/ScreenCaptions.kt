@@ -3,7 +3,10 @@ package app.pley.android.player.subtitles
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.util.TypedValue
 import android.view.accessibility.CaptioningManager
 import androidx.annotation.OptIn
@@ -34,11 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -122,6 +121,14 @@ data class CaptionLook(
             SubtitleFont.Serif -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
             SubtitleFont.Monospace -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             SubtitleFont.Casual -> casualFont ?: Typeface.DEFAULT_BOLD
+        }
+
+        /** [font] for its own name in a list of them, in the weight of the words around it; `null` for the app's own. */
+        fun labelFamily(font: SubtitleFont): FontFamily? = when (font) {
+            SubtitleFont.Sans -> null
+            SubtitleFont.Serif -> FontFamily.Serif
+            SubtitleFont.Monospace -> FontFamily.Monospace
+            SubtitleFont.Casual -> FontFamily(Typeface.create("casual", Typeface.NORMAL))
         }
 
         /** The system's casual family in bold; `null` when asking for it gives the default back. */
@@ -243,14 +250,16 @@ private fun SubtitleView.applyLook(look: CaptionLook, system: Boolean, size: (Fl
  * [text] as a subtitle looks with [look] on a screen [screenHeight] tall:
  * drawn by the same view as [ScreenCaptions], at the size and height above
  * the bottom it takes there, so a style is judged as it will show. The box
- * is the bottom of that screen, as tall as the line needs where it stands
- * (it grows and shrinks smoothly as the size or position change): [frame]
- * (the picture at the playhead) fills it, cropped from the bottom as the
- * screen would show it, else a dusk-like gradient, dark above and light
- * below, where the outline, the box and the brightness all tell. The line
- * stands [bottomPadding] up (the room the player keeps under its
- * subtitles), raised by the look's position, and wraps as it would.
- * Without [animate] (reduced motion) the box takes its new height at once.
+ * is the bottom of that screen, tall enough for a Normal line at the
+ * highest position, so the line moves in it and the choices under it stay
+ * where they are; only larger lines raised, or wrapped, need more (it grows
+ * and shrinks smoothly). [frame] (the picture at the playhead) fills it,
+ * cropped from the bottom as the screen would show it, else a dusk-like
+ * gradient, dark above and light below, where the outline, the box and the
+ * brightness all tell. The line stands [bottomPadding] up (the room the
+ * player keeps under its subtitles), raised by the look's position, and
+ * wraps as it would. Without [animate] (reduced motion) the box takes its
+ * new height at once.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -261,33 +270,33 @@ fun CaptionPreview(
     bottomPadding: Dp,
     frame: Bitmap?,
     modifier: Modifier = Modifier,
-    sidePadding: Dp = 16.dp,
+    sidePadding: Dp = 12.dp,
     animate: Boolean = true,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val screen = with(density) { screenHeight.toPx() }
-    val bottom = with(density) { bottomPadding.toPx() } + look.raise * screen
+    val margin = with(density) { bottomPadding.toPx() }
+    val bottom = margin + look.raise * screen
     val side = with(density) { sidePadding.roundToPx() }
     val system = remember(context) { systemCaptionsOn(context) }
-    val fontScale = remember(context) { context.getSystemService(CaptioningManager::class.java)?.fontScale ?: 1f }
-    // The share of the height the text takes: the system's while its captions win, as on screen.
-    val fraction = if (system && !look.custom) SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * fontScale else look.textFraction
-    val cue = remember(text) { listOf(Cue.Builder().setText(text).build()) }
+    val manager = remember(context) { context.getSystemService(CaptioningManager::class.java) }
+    // The share of the height the text takes, and its font: the system's while its captions win, as on screen.
+    val systems = system && !look.custom
+    val fraction = if (systems) SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * (manager?.fontScale ?: 1f) else look.textFraction
+    val typeface = remember(systems, look.font) {
+        if (systems) manager?.userStyle?.typeface ?: Typeface.DEFAULT else CaptionLook.typeface(look.font)
+    }
+    // On the last line, as the server's are: without one, SubtitleView would keep 8 % more under it.
+    val cue = remember(text) { listOf(Cue.Builder().setText(text).setLine(-1f, Cue.LINE_TYPE_NUMBER).build()) }
     val picture = remember(frame) { frame?.asImageBitmap() }
-    val measurer = rememberTextMeasurer()
-    val family = remember(look.font) { FontFamily(CaptionLook.typeface(look.font)) }
     BoxWithConstraints(modifier) {
         val textPx = fraction * screen
-        val lines = remember(text, textPx, family, constraints.maxWidth) {
-            measurer.measure(
-                text,
-                TextStyle(fontSize = with(density) { textPx.toSp() }, fontFamily = family, fontWeight = FontWeight.Bold),
-                constraints = Constraints(maxWidth = (constraints.maxWidth - 2 * side).coerceAtLeast(1)),
-            ).size.height
-        }
-        // The line, its outline or box around it, and as much air above as the line is tall.
-        val wanted = with(density) { (bottom + lines + textPx * 1.25f).toDp() } + 16.dp
+        val width = (constraints.maxWidth - 2 * side - textPx * CUE_PADDING).roundToInt().coerceAtLeast(1)
+        val lines = remember(text, textPx, typeface, width) { cueHeight(text, textPx, typeface, width) }
+        val normal = remember(screen, width) { cueHeight("x", CaptionLook.DEFAULT_FRACTION * screen, Typeface.DEFAULT_BOLD, width) }
+        val highest = margin + Settings.SUBTITLE_RAISES.last() * screen + normal
+        val wanted = with(density) { maxOf(highest, bottom + lines).toDp() } + PreviewAir
         val height by animateDpAsState(wanted, if (animate) PreviewMotion else snap(), label = "captionPreview")
         Box(Modifier.fillMaxWidth().height(height).drawBehind { if (picture == null) drawRect(PreviewBackdrop) }) {
             if (picture != null) {
@@ -305,6 +314,21 @@ fun CaptionPreview(
         }
     }
 }
+
+/** How tall [text] stands at [textPx] in [typeface], its lines [width] wide, laid out as Media3 lays a cue out. */
+private fun cueHeight(text: String, textPx: Float, typeface: Typeface, width: Int): Int {
+    val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = textPx
+        this.typeface = typeface
+    }
+    return StaticLayout.Builder.obtain(text, 0, text.length, paint, width).build().height
+}
+
+/** What Media3 keeps beside a cue's text, both sides together, as a share of the text's size. */
+private const val CUE_PADDING = 0.25f
+
+/** Over the preview's line where it stands highest. */
+private val PreviewAir = 12.dp
 
 /** The preview's height follows the style quickly, as the sheets and panels move. */
 private val PreviewMotion = tween<Dp>(200, easing = FastOutSlowInEasing)
