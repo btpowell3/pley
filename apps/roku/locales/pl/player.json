@@ -229,8 +229,9 @@
     "position": "Położenie",
     "brightness": "Jasność",
     "sample": "Tak będą wyglądać napisy.",
-    "system": "Użyj stylu napisów Roku",
-    "systemHint": "Roku wyświetla napisy zgodnie z tym, co wybrano w jego Ustawieniach → Dostępność → Styl napisów.",
+    "system": "Użyj stylu systemu",
+    "systemHint": "Roku wyświetla napisy zgodnie z tym, co wybrano w jego Ustawieniach → Dostępność → Styl napisów.",
+    "systemValue": "Systemowy",
     "sizes": {
       "small": "Mały",
       "normal": "Normalny",

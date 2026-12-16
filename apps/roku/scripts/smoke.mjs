@@ -578,6 +578,17 @@ async function walk() {
   await press("select"); // Dark box, as OK steps on
   await sleep(500);
   shoot("player-style-changed");
+  // The Roku's own caption style, the first row: on, the Roku draws the
+  // track and the other rows go; off, the app asks for its text again.
+  await press("up", 2);
+  await press("select");
+  await sleep(500);
+  shoot("player-style-roku");
+  since = mark();
+  await press("left"); // off
+  await waitFor(/^GET \/api\/files\/7103\/subtitles\/3\.vtt$/, since, "the text subtitles drawn by the app again");
+  menuTracks.keptShown = !fixture.streams.slice(streamsBefore).some((s) => s.item === 103 && s.subtitle_index === -1);
+  shoot("player-style-back");
   await press("back"); // Subtitles, on Style
   await sleep(300);
   shoot("player-subtitles-after-style");
@@ -1366,10 +1377,10 @@ async function walk() {
   await press("down", 5);
   await press("select");
   await settle();
-  // Its Subtitle brightness, after Autoplay and the subtitles' size,
-  // background and position: 55 % as the player's Style view left it,
-  // then 70 % chosen, kept on the Roku.
-  await press("down", 5);
+  // Its Subtitle brightness, after Autoplay, the Roku's caption style and
+  // the subtitles' size, background and position: 55 % as the player's
+  // Style view left it, then 70 % chosen, kept on the Roku.
+  await press("down", 6);
   await press("select");
   await sleep(500);
   shoot("settings-subtitle-brightness");
@@ -1660,6 +1671,7 @@ const checks = [
   ["kept Anna as the profile to always start as", registry !== null && /startAs\.http[^"]*","1"/.test(JSON.stringify([...registry]))],
   ["showed subtitle sync", sync.label],
   ["drew text subtitles itself, their WebVTT asked for with the token", fixture.subtitleTracks.includes("/api/files/7103/subtitles/3.vtt")],
+  ["gave them to the Roku for its own caption style, and took them back, the pick kept", menuTracks.keptShown],
   [
     "kept the subtitles' style chosen in the player (Large, a dark box) and Settings (70 %) on the Roku",
     registry !== null &&

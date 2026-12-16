@@ -99,6 +99,7 @@
     }
   },
   "subtitleStyle": {
+    "system": "システムの字幕スタイル",
     "size": "字幕のサイズ",
     "background": "字幕の背景",
     "position": "字幕の位置",

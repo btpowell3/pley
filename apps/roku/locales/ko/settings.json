@@ -99,6 +99,7 @@
     }
   },
   "subtitleStyle": {
+    "system": "시스템 자막 스타일",
     "size": "자막 크기",
     "background": "자막 배경",
     "position": "자막 위치",

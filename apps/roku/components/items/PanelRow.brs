@@ -7,6 +7,9 @@ sub init()
     m.check = m.top.findNode("check")
     m.before = m.top.findNode("before")
     m.fill = m.top.findNode("fill")
+    m.switch = m.top.findNode("switch")
+    m.track = m.top.findNode("track")
+    m.thumb = m.top.findNode("thumb")
     m.name.font = uiType("label")
     m.note.font = uiType("caption")
     m.value.font = uiType("caption")
@@ -18,7 +21,7 @@ sub init()
 end sub
 
 ' The row's size, the list's: the words between 32 px either side and the
-' check, the check in the middle at the right.
+' check, the check (or the switch) in the middle at the right.
 sub onLayout()
     if m.top.width > 0 then m.rowWidth = m.top.width
     if m.top.height > 0 then m.rowHeight = m.top.height
@@ -27,6 +30,7 @@ sub onLayout()
     m.note.width = m.rowWidth - 120
     m.value.height = m.rowHeight
     m.check.translation = [m.rowWidth - 72, (m.rowHeight - 40) / 2]
+    m.switch.translation = [m.rowWidth - 112, (m.rowHeight - 44) / 2]
     placeWords()
 end sub
 
@@ -69,7 +73,8 @@ sub onContent()
     else
         m.check.uri = "pkg:/images/ui/icon-check-40.png"
     end if
-    m.check.visible = arrow <> "" or m.opens or m.stepper or (entry.hasField("checked") and entry.checked = true)
+    m.switch.visible = entry.hasField("switch") and entry.switch = true
+    m.check.visible = not m.switch.visible and (arrow <> "" or m.opens or m.stepper or (entry.hasField("checked") and entry.checked = true))
     m.before.visible = m.stepper
     placeWords()
     onFocus()
@@ -96,6 +101,7 @@ sub placeWords()
         m.name.height = m.rowHeight
     end if
     m.name.width = m.rowWidth - 120
+    if m.switch.visible then m.name.width = m.rowWidth - 112 - 24 - 32
     if not m.value.visible then return
     right = m.rowWidth - 32
     if m.check.visible then right = m.rowWidth - 88
@@ -143,6 +149,7 @@ sub onFocus()
     focused = m.top.itemHasFocus and m.top.listHasFocus
     m.fill.visible = focused
     m.fill.blendColor = m.c.accent
+    if m.switch.visible then paintSwitch(focused)
     if m.stepper
         ' The value in the words' color, the chevrons quieter, one at its
         ' end quieter still.
@@ -175,5 +182,28 @@ sub onFocus()
         ' A chevron as Settings' rows have it; a check in the accent.
         m.check.blendColor = m.c.accent
         if m.opens then m.check.blendColor = m.c.subtle
+    end if
+end sub
+
+' The switch as Settings' rows have it: the accent track with its thumb at
+' the right when on; on the accent row, dark instead.
+sub paintSwitch(focused as boolean)
+    on = m.content <> invalid and m.content.hasField("checked") and m.content.checked = true
+    if on
+        m.thumb.translation = [42, 6]
+        m.track.blendColor = m.c.accent
+        m.thumb.blendColor = m.c.accentFg
+        if focused
+            m.track.blendColor = m.c.accentFg
+            m.thumb.blendColor = m.c.accent
+        end if
+        return
+    end if
+    m.thumb.translation = [6, 6]
+    m.track.blendColor = m.c.surface3
+    m.thumb.blendColor = m.c.muted
+    if focused
+        m.track.blendColor = themeAlpha(m.c.accentFg, "66")
+        m.thumb.blendColor = m.c.accentFg
     end if
 end sub

@@ -99,6 +99,7 @@
     }
   },
   "subtitleStyle": {
+    "system": "Untertitelstil des Systems",
     "size": "Untertitelgröße",
     "background": "Untertitelhintergrund",
     "position": "Untertitelposition",

@@ -227,8 +227,9 @@
     "position": "Konum",
     "brightness": "Parlaklık",
     "sample": "Altyazılar böyle görünecek.",
-    "system": "Roku’nun altyazı stilini kullan",
-    "systemHint": "Roku, altyazıları kendi Ayarlar → Erişilebilirlik → Altyazı stili bölümünde seçildiği gibi gösterir.",
+    "system": "Sistem stilini kullan",
+    "systemHint": "Roku, altyazıları kendi Ayarlar → Erişilebilirlik → Altyazı stili bölümünde seçildiği gibi gösterir.",
+    "systemValue": "Sistem",
     "sizes": {
       "small": "Küçük",
       "normal": "Normal",

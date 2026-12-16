@@ -102,23 +102,29 @@
             <Rectangle id="menuScrim" width="1920" height="1080" />
             <!-- It slides in from the right over 200 ms, as Android TV's. -->
             <Group id="menuPanel">
-                <Poster translation="[1200, 0]" width="720" height="1080" uri="pkg:/images/ui/panel.9.png" blendColor="0x12151AFA" />
+                <Poster id="menuSheet" translation="[1200, 0]" width="720" height="1080" uri="pkg:/images/ui/panel.9.png" blendColor="0x12151AFA" />
                 <Label id="menuTitle" translation="[1256, 72]" width="608" maxLines="1" color="0xE9EBEFFF" />
                 <!-- The Style view's preview: the sample line as the player
                      draws it, at its size on the screen, where the position
-                     puts it in a frame a third of the screen's height, over
-                     the title's backdrop or, until it comes, a dark to
-                     light gradient. Its rows (menuList) go under it. -->
-                <Group id="stylePreview" translation="[1256, 140]" visible="false">
-                    <Group clippingRect="[0, 0, 608, 342]">
-                        <Rectangle width="608" height="342" color="0x10151DFF" />
-                        <Poster width="608" height="342" uri="pkg:/images/ui/fade-down.png" blendColor="0x8F9CB2FF" />
-                        <Poster id="previewBackdrop" width="608" height="342" loadWidth="608" loadHeight="342" loadDisplayMode="scaleToZoom" />
+                     puts it in a frame about a third of the screen's height,
+                     over the title's backdrop or, until it comes, a dark to
+                     light gradient. While the Roku draws the subtitles,
+                     the picture dims and says so instead. The panel is
+                     wider for it, as Android TV's, so the line wraps about
+                     where it does on the video; its rows (menuList) go
+                     under it. -->
+                <Group id="stylePreview" translation="[1096, 140]" visible="false">
+                    <Group clippingRect="[0, 0, 768, 384]">
+                        <Rectangle width="768" height="384" color="0x10151DFF" />
+                        <Poster width="768" height="384" uri="pkg:/images/ui/fade-down.png" blendColor="0x8F9CB2FF" />
+                        <Poster id="previewBackdrop" width="768" height="384" loadWidth="768" loadHeight="384" loadDisplayMode="scaleToZoom" />
                         <SubtitleText id="previewText" />
+                        <Rectangle id="previewDim" width="768" height="384" color="0x000000B3" visible="false" />
+                        <Label id="previewNote" translation="[80, 0]" width="608" height="384" horizAlign="center" vertAlign="center" wrap="true" maxLines="5" lineSpacing="8" color="0xFFFFFFFF" visible="false" />
                     </Group>
                     <!-- Its corners rounded in the panel's color, and its edge. -->
-                    <Poster id="previewCorners" width="608" height="342" uri="pkg:/images/ui/cut12.9.png" blendColor="0x12151AFF" />
-                    <Poster id="previewEdge" width="608" height="342" uri="pkg:/images/ui/frame12.9.png" blendColor="0xE9EBEF33" />
+                    <Poster id="previewCorners" width="768" height="384" uri="pkg:/images/ui/cut12.9.png" blendColor="0x12151AFF" />
+                    <Poster id="previewEdge" width="768" height="384" uri="pkg:/images/ui/frame12.9.png" blendColor="0xE9EBEF33" />
                 </Group>
                 <QuickList id="menuList" translation="[1256, 152]" itemComponentName="PanelRow" itemSize="[608, 88]" itemSpacing="[0, 4]" numRows="8" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
                 <Label id="menuText" translation="[1256, 152]" width="608" wrap="true" maxLines="20" lineSpacing="8" color="0xE9EBEFFF" visible="false" />

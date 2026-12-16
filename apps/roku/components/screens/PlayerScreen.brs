@@ -67,6 +67,7 @@ sub init()
     m.menuFacts = m.top.findNode("menuFacts")
     m.detailsShown = ""
     m.menuHint = m.top.findNode("menuHint")
+    m.menuSheet = m.top.findNode("menuSheet")
     m.menuTitle.font = uiType("section")
     m.menuText.font = uiType("body")
     m.menuHint.font = uiType("caption")
@@ -227,6 +228,10 @@ sub init()
     m.stylePreview = m.top.findNode("stylePreview")
     m.previewText = m.top.findNode("previewText")
     m.previewBackdrop = m.top.findNode("previewBackdrop")
+    m.previewDim = m.top.findNode("previewDim")
+    m.previewNote = m.top.findNode("previewNote")
+    m.previewNote.font = uiType("label")
+    m.previewNote.text = t("player.style.systemHint")
     m.previewBackdrop.setHttpAgent(m.top.getScene().getHttpAgent())
     m.listAt = m.menuList.translation
     m.listRows = m.menuList.numRows
@@ -723,7 +728,6 @@ sub begin()
     drawn = textPath(stream.subtitle)
     if drawn <> ""
         showStream(stream, "")
-        captionsOff()
         startText(m.subtitleShown, drawn)
     else
         showStream(stream, syncTrackUrl(stream.subtitle, m.syncMs))
@@ -1032,6 +1036,8 @@ end sub
 sub captionsTo(mode as string)
     if m.captionMode = invalid then m.captionMode = m.video.globalCaptionMode
     m.captionSet = mode
+    ' Seen already: the app's doing, not the person's.
+    m.captionModeSeen = mode
     m.video.globalCaptionMode = mode
 end sub
 
@@ -1057,6 +1063,9 @@ sub onTracks()
     turnedOff = settled and LCase(mode) = "off" and LCase(m.captionModeSeen) <> "off"
     m.captionModeSeen = mode
     if (m.pictureIndex >= 0 or m.textIndex >= 0) and subtitle = -1 and not turnedOff then subtitle = -2
+    ' Captions on with no track named yet: the Roku is still taking up the
+    ' one it was given.
+    if not settled and LCase(mode) = "on" and subtitle = -1 then subtitle = -2
     ' A converted stream has one audio track; a file played as it is, all.
     audio = -2
     if not httpTrue(m.info.hls) then audio = tracksAudioShown(m.video.availableAudioTracks, tracksTrackId(m.video.currentAudioTrack), file)
@@ -2405,8 +2414,8 @@ end function
 ' The file's subtitles (Off first) or audio (Automatic first), as on the
 ' title's page, the one playing checked and focused (or the row focus
 ' names: "style"). Subtitles start with Subtitle sync (for text subtitles,
-' or pictures drawn here) and Style (for text drawn here), as on Android
-' TV, and end with Find subtitles….
+' or pictures drawn here) and Style (for text subtitles), as on Android TV,
+' and end with Find subtitles….
 sub openTracks(kind as string, focus = "" as string)
     tracks = mediaTracks(playingFile())
     m.menuKind = kind
@@ -2431,11 +2440,13 @@ sub openTracks(kind as string, focus = "" as string)
     if kind = "subtitles"
         lead = []
         leadValues = []
-        for each extra in subPanelExtras(m.textTracks, m.pictureIndex, m.textIndex)
+        for each extra in subPanelExtras(m.textTracks, m.pictureIndex, m.textIndex >= 0 or (m.rokuStyle and shownPath() <> ""))
             if extra = "sync"
                 lead.Push({ title: t("player.menu.syncNow", { offset: syncLabel(m.syncMs) }) })
             else
-                lead.Push({ title: t("player.style.title"), value: subValueLabel("size", m.style.size), opens: true })
+                value = subValueLabel("size", m.style.size)
+                if m.rokuStyle then value = t("player.style.systemValue")
+                lead.Push({ title: t("player.style.title"), value: value, opens: true })
             end if
             if extra = focus then focusAt = leadValues.Count()
             leadValues.Push(extra)
@@ -2563,7 +2574,11 @@ sub onMenuChoice(event as object)
     if at < 0 or at >= m.menuValues.Count() then return
     value = m.menuValues[at]
     if kind = "style"
-        stepStyle(1, true)
+        if value = "roku"
+            useRokuStyle(not m.rokuStyle)
+        else
+            stepStyle(1, true)
+        end if
         return
     end if
     if kind = "subtitles" and GetInterface(value, "ifString") <> invalid
@@ -2841,18 +2856,26 @@ end sub
 
 ' --- Text subtitles drawn here (SubtitleCues.brs, SubtitleStyle.brs) ---
 
-' The subtitles' style as kept on this Roku, what it draws, and what tells
-' it apart from another.
+' The subtitles' style as kept on this Roku, what it draws, what tells it
+' apart from another, and whether the Roku draws them in its own instead.
 sub loadStyle()
+    m.rokuStyle = subUsesRokuHere(playbackSection())
     m.style = subStyleHere(playbackSection())
     m.textLook = subLook(m.style)
     m.styleKey = FormatJson(m.style)
 end sub
 
 ' The server's path of a text track the app draws (url, as the stream
-' names it); "" for one it leaves to the Roku: none, one on another
-' server, or one whose script the app's font lacks.
+' names it); "" for one it leaves to the Roku, or while the Roku's style
+' is the one to use.
 function textPath(url as string) as string
+    if m.rokuStyle then return ""
+    return drawablePath(url)
+end function
+
+' A text track's path when the app can draw it: not one on another server,
+' nor one whose script the app's font lacks.
+function drawablePath(url as string) as string
     server = m.global.session.server
     if url = "" or server = "" or Left(url, Len(server)) <> server then return ""
     path = Mid(url, Len(server) + 1)
@@ -2860,13 +2883,25 @@ function textPath(url as string) as string
     return path
 end function
 
-' The track at index drawn here from now: its cues asked for, the position
-' read every half second and the cues timed between readings.
+' The path of the text subtitles showing, if the app can draw them.
+function shownPath() as string
+    if m.info = invalid or m.pictureIndex >= 0 then return ""
+    url = subTextUrl(m.info.subtitles, m.subtitleShown)
+    if Left(url, 1) = "/" then url = m.global.session.server + url
+    return drawablePath(url)
+end function
+
+' The track at index drawn here from now, the Roku's own captions off: its
+' cues asked for, the position read every half second and the cues timed
+' between readings.
 sub startText(index as integer, path as string)
     stopText()
     if index < 0 then return
     m.textIndex = index
     m.textPath = path
+    ' Once the track is known to be drawn here: captions going off would
+    ' else read as the person turning the subtitles off (onTracks).
+    captionsOff()
     if m.pictureIndex < 0 then m.video.notificationInterval = 0.5
     askText()
 end sub
@@ -2921,15 +2956,23 @@ sub onTextCues(event as object)
     if not data.complete then m.textAskTimer.control = "start"
 end sub
 
-' The track is the Roku's to draw from now on, as before Pley drew text:
-' its captions on and the track given to the Video node, or the stream
-' opened again with it where the stream's tracks don't have it as it is.
+' A track the app can't draw is the Roku's from now on.
 sub textToRoku()
+    if m.textPath = "" then return
+    m.textRoku[m.textPath] = true
+    giveToRoku()
+end sub
+
+' The track drawn here goes to the Roku: its captions on and the track
+' given to the Video node, or the stream opened again with it where the
+' stream's tracks don't have it as it is.
+sub giveToRoku()
     path = m.textPath
     if path = "" then return
-    m.textRoku[path] = true
     stopText()
     url = m.global.session.server + path
+    ' The tracks as the Roku takes it over are Pley's doing.
+    m.tracksFrom = m.clock.TotalMilliseconds() + tracksSettleMs()
     captionsOn()
     given = syncTrackUrl(url, m.streamSyncMs)
     if m.syncMs = m.streamSyncMs and streamHasTrack(given)
@@ -3011,43 +3054,72 @@ end function
 ' Style, from Subtitles, as on Android TV: the sample line as the player
 ' draws it, then a row for each setting, Left and Right stepping it (OK
 ' too, on from the last to the first), each change kept at once and shown
-' in the preview and on the video behind.
+' in the preview and on the video behind. The first row is the Roku's own
+' style: on, it is the only one. The focus starts on the size, what most
+' come for, or on that row while it's on.
 sub openStyle()
     m.menuKind = "style"
     m.menuTitle.text = t("player.style.title")
-    items = []
-    for each row in subStyleRows(m.style)
-        items.Push({ title: row.title, value: row.value, choices: row.choices, stepper: true, first: row.first, last: row.last, dark: true })
-    end for
-    m.menuValues = subKinds()
     m.menuText.visible = false
     m.menuFacts.visible = false
     m.menuHint.text = ""
-    m.menuList.translation = [m.listAt[0], 514]
-    m.menuList.numRows = items.Count()
-    m.menuList.content = nodesContent(items)
-    m.menuList.jumpToItem = 0
-    m.menuList.visible = true
-    showPreview()
+    ' The panel grows to the left: its words start where the preview does.
+    m.menuSheet.translation = [1040, 0]
+    m.menuSheet.width = 880
+    left = m.stylePreview.translation[0]
+    m.menuTitle.translation = [left, m.menuTitle.translation[1]]
+    m.menuList.translation = [left, 548]
+    m.menuList.itemSize = [768, 88]
+    at = 1
+    if m.rokuStyle then at = 0
+    fillStyle(at)
     m.stylePreview.visible = true
+    m.menuList.visible = true
     m.menuList.setFocus(true)
 end sub
 
-' The panel's list back where it is outside Style.
+' The Style view's rows, the one at focused in focus, and its preview.
+sub fillStyle(at as integer)
+    items = []
+    m.menuValues = []
+    for each row in subStyleRows(m.style, m.rokuStyle)
+        m.menuValues.Push(row.kind)
+        row.Delete("kind")
+        row.dark = true
+        items.Push(row)
+    end for
+    m.menuList.numRows = items.Count()
+    m.menuList.content = nodesContent(items)
+    m.menuList.jumpToItem = at
+    showPreview()
+end sub
+
+' The panel and its list back as they are outside Style.
 sub leaveStyle()
     if not m.stylePreview.visible then return
     m.stylePreview.visible = false
+    m.menuSheet.translation = [1200, 0]
+    m.menuSheet.width = 720
+    m.menuTitle.translation = [m.listAt[0], m.menuTitle.translation[1]]
+    m.menuList.itemSize = [608, 88]
     m.menuList.translation = m.listAt
     m.menuList.numRows = m.listRows
 end sub
 
 ' The sample line in the preview, at the size it has on the screen and as
-' high as the position puts it in a frame 342 px high.
+' high as the position puts it in a frame 384 px high; or, in the Roku's
+' style, which the app can't draw, where that one is set.
 sub showPreview()
     uri = previewBackdrop()
     if m.previewBackdrop.uri <> uri then m.previewBackdrop.uri = uri
-    look = subLook(m.style, 342)
-    m.previewText.draw = { cues: [{ lines: [t("player.style.sample")], top: false }], look: look, width: 608, bottom: 342 - look.margin - look.lift, maxWidth: 560 }
+    m.previewDim.visible = m.rokuStyle
+    m.previewNote.visible = m.rokuStyle
+    if m.rokuStyle
+        m.previewText.draw = { cues: [] }
+        return
+    end if
+    look = subLook(m.style, 384)
+    m.previewText.draw = { cues: [{ lines: [t("player.style.sample")], top: false }], look: look, width: 768, bottom: 384 - look.margin - look.lift, maxWidth: 720 }
 end sub
 
 ' The title's picture the preview stands on: an episode's still, a movie's
@@ -3057,20 +3129,38 @@ function previewBackdrop() as string
     order = ["backdrop_url", "thumb_url"]
     if httpString(m.item.kind) = "episode" then order = ["thumb_url", "backdrop_url"]
     for each key in order
-        uri = urlImage(m.global.session.server, m.item[key], 608)
+        uri = urlImage(m.global.session.server, m.item[key], 768)
         if uri <> "" then return uri
     end for
     return ""
 end function
 
+' The Roku's own style from now on, or Pley's: kept on this Roku, and the
+' subtitles showing drawn by the one or the other at once.
+sub useRokuStyle(on as boolean)
+    if on = m.rokuStyle then return
+    subUseRoku(playbackSection(), on)
+    loadStyle()
+    if on
+        giveToRoku()
+    else
+        path = shownPath()
+        if path <> "" then startText(m.subtitleShown, path)
+    end if
+    fillStyle(0)
+end sub
+
 ' The focused row's setting one step on (delta 1) or back (-1), kept on
 ' this Roku (Settings shows it), its row, the preview and the subtitles
-' showing drawn again.
+' showing drawn again. The switch goes on with Right and off with Left.
 sub stepStyle(delta as integer, wrap as boolean)
     at = m.menuList.itemFocused
-    kinds = subKinds()
-    if at < 0 or at >= kinds.Count() then return
-    kind = kinds[at]
+    if at < 0 or at >= m.menuValues.Count() then return
+    kind = m.menuValues[at]
+    if kind = "roku"
+        useRokuStyle(delta > 0)
+        return
+    end if
     value = subStep(kind, m.style[kind], delta, wrap)
     if value = m.style[kind] then return
     subStyleSet(playbackSection(), kind, value)
@@ -3203,7 +3293,6 @@ sub onSubtitlesAdded(event as object)
     ' Drawn here, it shows as soon as it comes, the stream playing on.
     drawn = textPath(url)
     if drawn <> ""
-        captionsOff()
         startText(index, drawn)
         return
     end if

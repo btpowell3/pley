@@ -227,8 +227,9 @@
     "position": "Position",
     "brightness": "Brightness",
     "sample": "Subtitles will look like this.",
-    "system": "Use the Roku's caption style",
-    "systemHint": "The Roku draws subtitles as set in its Settings → Accessibility → Captions style.",
+    "system": "Use system style",
+    "systemHint": "The Roku draws subtitles as set in its Settings → Accessibility → Captions style.",
+    "systemValue": "System",
     "sizes": {
       "small": "Small",
       "normal": "Normal",

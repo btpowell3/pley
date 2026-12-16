@@ -226,8 +226,9 @@
     "position": "位置",
     "brightness": "明るさ",
     "sample": "字幕はこのように表示されます。",
-    "system": "Rokuの字幕スタイルを使う",
+    "system": "システムのスタイルを使う",
     "systemHint": "Rokuの「設定 → アクセシビリティ → 字幕のスタイル」で選んだとおりに、Rokuが字幕を表示します。",
+    "systemValue": "システム",
     "sizes": {
       "small": "小",
       "normal": "標準",

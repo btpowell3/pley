@@ -99,6 +99,7 @@
     }
   },
   "subtitleStyle": {
+    "system": "Estilo de subtítulos del sistema",
     "size": "Tamaño de los subtítulos",
     "background": "Fondo de los subtítulos",
     "position": "Posición de los subtítulos",

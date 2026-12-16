@@ -319,11 +319,18 @@ sub fillPane(category as string)
         autoplay.checked = playerAutoplay(playbackSection())
         rows.Push(autoplay)
         ' The subtitles' look, as the player's Style view has it.
-        style = subStyleHere(playbackSection())
-        icons = { size: "captions", background: "square", position: "arrow-up", brightness: "sun" }
-        for each kind in subKinds()
-            rows.Push(settingRow("style-" + kind, subKindLabel(kind, true), subValueLabel(kind, style[kind]), icons[kind]))
-        end for
+        usesRoku = subUsesRokuHere(playbackSection())
+        rokuStyle = settingRow("rokuStyle", t("settings.subtitleStyle.system"), "", "tv")
+        rokuStyle.trailing = "switch"
+        rokuStyle.checked = usesRoku
+        rows.Push(rokuStyle)
+        if not usesRoku
+            style = subStyleHere(playbackSection())
+            icons = { size: "captions", background: "square", position: "arrow-up", brightness: "sun" }
+            for each kind in subKinds()
+                rows.Push(settingRow("style-" + kind, subKindLabel(kind, true), subValueLabel(kind, style[kind]), icons[kind]))
+            end for
+        end if
     else if category = "appearance"
         ' This Roku's, for the profile: no server needed. Each opens the
         ' Appearance page, the accent's on the accents.
@@ -393,6 +400,11 @@ sub onRow(event as object)
     end if
     if chosen = "autoplay"
         playerSetAutoplay(playbackSection(), not playerAutoplay(playbackSection()))
+        showPane()
+        return
+    end if
+    if chosen = "rokuStyle"
+        subUseRoku(playbackSection(), not subUsesRokuHere(playbackSection()))
         showPane()
         return
     end if

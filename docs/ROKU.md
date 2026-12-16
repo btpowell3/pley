@@ -451,37 +451,47 @@ say what they do.
 
 - **Text subtitles** are drawn by the app, as on the other TVs, since the
   Roku's own captions can't take Pley's style (their size has three steps
-  and their colors are named ones, and they can't be raised): the
-  server's WebVTT of the track (`GET /api/files/{id}/subtitles/{index}.vtt`,
-  read into cues in the API task, `components/lib/SubtitleCues.brs`, and
-  asked for again every 3 s while the server still reads it out of the
-  file). They show in Roboto bold with a black outline or on a dark box,
-  centered, at the bottom (or at the top for a cue placed there), above
-  the scrubber's times while the controls show and above Up Next's card,
-  and stay while paused. Each change of what shows is timed from the
-  position, which the Video node tells every half second while they
-  show. The Roku's own captions are off meanwhile, and go back as they
-  were after.
+  and their colors are named ones, and they can't be raised), unless the
+  Roku's caption style is on (below). The app reads the server's WebVTT of
+  the track (`GET /api/files/{id}/subtitles/{index}.vtt`) into cues in the
+  API task (`components/lib/SubtitleCues.brs`), and asks for it again
+  every 3 s while the server still reads it out of the file. They show in
+  Roboto bold with a black outline or on a dark box, centered, at the
+  bottom (or at the top for a cue placed there), above the scrubber's
+  times while the controls show and above Up Next's card, and stay while
+  paused. Each change of what shows is timed from the position, which the
+  Video node tells every half second while they show. The Roku's own
+  captions are off meanwhile, and go back as they were after.
 - A track in a script Roboto lacks (Chinese, Japanese, Korean, Arabic,
-  Hebrew, Thai…) goes to the Video node instead, as before: the Roku draws
-  it as its caption settings say (Settings → Accessibility → Captions
-  style), with captions on for that playback and put back after. Lines
-  with music notes, which Roboto lacks too, are drawn in Noto Sans SC.
+  Hebrew, Thai…) goes to the Video node instead: the Roku draws it as its
+  caption settings say (Settings → Accessibility → Captions style), with
+  captions on for that playback and put back after. Lines with music
+  notes, which Roboto lacks too, are drawn in Noto Sans SC.
 - **Style:** the Subtitles panel has Style under Subtitle sync while the
-  subtitles shown are text the app draws (pictures keep their own look,
+  subtitles shown are text the app can draw (pictures keep their own look,
   and Off has none), its value the size ("Normal"). Style shows a preview,
   "Subtitles will look like this." drawn as the player draws subtitles, at
   their size on the screen and raised as the position raises them, over
   the title's picture (an episode's still, a movie's backdrop) or a dark
-  to light gradient; then a row for each setting, its value between
-  chevrons: Size (Small, Normal, Large, Huge), Background (None, Dark
-  box), Position (Bottom, Raised, Higher, Highest) and Brightness (100 %,
-  85 %, 70 %, 55 %). Up and Down go between them, Left and Right step the
-  value and OK steps it on, round from the last to the first. Brightness
-  dims the words only (white times the level, `#D9D9D9` at 85 %), not
-  their outline or box: white subtitles glare on HDR TVs and in dark
-  rooms. Each change is kept at once and shows on the subtitles behind;
-  Back goes to Subtitles, on Style (`components/lib/SubtitleStyle.brs`).
+  to light gradient; then "Use system style", a switch, and a row for each
+  setting, its value between chevrons: Size (Small, Normal, Large, Huge),
+  Background (None, Dark box), Position (Bottom, Raised, Higher, Highest)
+  and Brightness (100 %, 85 %, 70 %, 55 %). Up and Down
+  go between them, Left and Right step the value and OK steps it on, round
+  from the last to the first. Brightness dims the words only (white times
+  the level, `#D9D9D9` at 85 %), not their outline or box: white subtitles
+  glare on HDR TVs and in dark rooms. Each change is kept at once and
+  shows on the subtitles behind; Back goes to Subtitles, on Style
+  (`components/lib/SubtitleStyle.brs`).
+- **Use system style:** with the switch on, the Video node draws
+  text subtitles as Settings → Accessibility → Captions style on the Roku
+  says, the settings under the switch are hidden, in Settings → Playback
+  too, and the preview says where that style is set, as an app can't draw
+  it. The subtitles showing change hands at once, and Subtitle sync moves
+  them as it moves any track the Roku draws. Until someone chooses, it is
+  on where the Roku's caption style was changed in anything (an
+  `roDeviceInfo.GetCaptionsOption` that isn't "Default") and no Pley style
+  was chosen on this Roku.
 - The style is this Roku's, kept in the registry's `playback` section, the
   same as Settings → Playback shows. A setting never chosen follows the
   Roku's caption settings where they name one (Small, Medium or Large
@@ -951,9 +961,10 @@ on a category goes into its rows, Left or Back comes out again.
   address (the server's, and `/account`) OK shows with what is managed
   there.
 - **Playback:** Quality, Play the next episode by itself (a switch;
-  Up Next counts down only while it is on), and the subtitles' Subtitle
-  size, Subtitle background, Subtitle position and Subtitle brightness,
-  as the player's Style view has them.
+  Up Next counts down only while it is on), System subtitle style (a
+  switch) and, while it is off, Subtitle size, Subtitle background,
+  Subtitle position and Subtitle brightness, as the player's Style view
+  has them.
 - **Appearance:** Theme and Accent, each naming the one in use; OK on
   either opens the Appearance page on it ([Appearance](#appearance)).
 - **Server:** the server's name and address, and Switch server.
@@ -1233,7 +1244,7 @@ Rules the code keeps:
 - The event stream (`GET /api/events`) works with `http://` servers only:
   Roku's sockets have no TLS.
 - Settings and views are kept in registry sections: `playback` (the
-  quality, Up Next and the subtitles' style), `subtitleSync`,
+  quality, Up Next, the subtitles' style and whose it is), `subtitleSync`,
   `libraryViews`, `liveViews`, `household`, `startAs`, `requests`,
   `searches`, `language`, `appearance`, `dates`.
 - **Colors** are the theme's, never written into a screen as such

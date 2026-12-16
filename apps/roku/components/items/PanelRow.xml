@@ -6,7 +6,8 @@
      chevron there instead, and the choice it holds (value) muted before
      it, as Android TV's library panels. A stepper (the Style view's
      settings, as Android TV's Sync row) has its value between Lucide's
-     chevrons, Left and Right stepping it; a chevron fades at its end.
+     chevrons, Left and Right stepping it; a chevron fades at its end. A
+     switch (switch, checked) is Settings' rows'.
      Focused, it fills with the accent itself (square), the words and the
      check dark on it: at once, where a list's sliding focus lagged, and
      with room either side of the words. As wide and tall as the list's
@@ -31,5 +32,9 @@
         <Label id="value" height="88" vertAlign="center" horizAlign="right" maxLines="1" color="0xA1A9B6FF" visible="false" />
         <Poster id="check" translation="[536, 24]" width="40" height="40" uri="pkg:/images/ui/icon-check-40.png" blendColor="0x38BDF8FF" visible="false" />
         <Poster id="before" width="40" height="40" uri="pkg:/images/ui/icon-chevron-left-40.png" visible="false" />
+        <Group id="switch" visible="false">
+            <Poster id="track" width="80" height="44" uri="pkg:/images/ui/switch.png" />
+            <Poster id="thumb" translation="[6, 6]" width="32" height="32" uri="pkg:/images/ui/circle.png" />
+        </Group>
     </children>
 </component>

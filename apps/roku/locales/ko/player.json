@@ -226,8 +226,9 @@
     "position": "위치",
     "brightness": "밝기",
     "sample": "자막이 이렇게 표시됩니다.",
-    "system": "Roku의 자막 스타일 사용",
+    "system": "시스템 스타일 사용",
     "systemHint": "Roku의 설정 → 접근성 → 자막 스타일에서 정한 대로 Roku가 자막을 표시합니다.",
+    "systemValue": "시스템",
     "sizes": {
       "small": "작게",
       "normal": "보통",

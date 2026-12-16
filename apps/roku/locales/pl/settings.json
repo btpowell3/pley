@@ -99,6 +99,7 @@
     }
   },
   "subtitleStyle": {
+    "system": "Systemowy styl napisów",
     "size": "Rozmiar napisów",
     "background": "Tło napisów",
     "position": "Położenie napisów",

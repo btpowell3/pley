@@ -131,19 +131,54 @@ sub test_style_settings_choices()
     tkEqual(choice.current, 3)
 end sub
 
-sub test_style_row_under_sync_for_text_drawn_here()
-    ' Text drawn here: Sync, then Style.
-    tkEqual(subPanelExtras(2, -1, 3), ["sync", "style"])
+sub test_style_row_under_sync_for_text()
+    ' Text whose style can be chosen: Sync, then Style.
+    tkEqual(subPanelExtras(2, -1, true), ["sync", "style"])
     ' Pictures drawn here keep their own look: Sync alone.
-    tkEqual(subPanelExtras(1, 4, -1), ["sync"])
-    ' Off, or text the Roku draws: no Style.
-    tkEqual(subPanelExtras(1, -1, -1), ["sync"])
-    tkEqual(subPanelExtras(0, -1, -1), [])
+    tkEqual(subPanelExtras(1, 4, false), ["sync"])
+    ' Off, or text only the Roku can draw: no Style.
+    tkEqual(subPanelExtras(1, -1, false), ["sync"])
+    tkEqual(subPanelExtras(0, -1, false), [])
+end sub
+
+sub test_style_text_track_shown()
+    subtitles = [{ index: 3, url: "/api/files/7/subtitles/3.vtt" }, { index: 4, codec: "hdmv_pgs_subtitle" }, invalid]
+    tkEqual(subTextUrl(subtitles, 3), "/api/files/7/subtitles/3.vtt")
+    tkEqual(subTextUrl(subtitles, 4), "", "pictures have no text")
+    tkEqual(subTextUrl(subtitles, -1), "", "Off")
+    tkEqual(subTextUrl(subtitles, 9), "")
+    tkEqual(subTextUrl(invalid, 3), "")
+end sub
+
+sub test_style_roku_changed_its_captions()
+    tkEqual(subRokuOptions().Count(), 9)
+    tkFalse(subRokuStyled(["Default", "default", ""]), "as the Roku came")
+    tkTrue(subRokuStyled(["Default", "Yellow", "Default"]))
+    tkTrue(subRokuStyled(["Off"]), "a background turned off is a choice")
+    tkFalse(subRokuStyled([]))
+end sub
+
+sub test_style_roku_draws_when_it_was_styled_or_chosen()
+    section = tkRegistrySection()
+    tkFalse(subUsesRoku(section, false), "nothing set anywhere: Pley's")
+    tkTrue(subUsesRoku(section, true), "a caption style set on the Roku wins until one is chosen here")
+    subStyleSet(section, "brightness", 70)
+    tkFalse(subUsesRoku(section, true), "a style chosen here")
+    tkTrue(subUseRoku(section, true))
+    tkTrue(subUsesRoku(section, true), "chosen, over Pley's settings, which stay")
+    tkTrue(subUsesRoku(section, false), "and whatever the Roku's style is")
+    tkEqual(subStyle(section).brightness, 70)
+    tkTrue(subUseRoku(section, false))
+    tkFalse(subUsesRoku(section, true))
+    section.Write("subtitleStyle", "other")
+    tkFalse(subUsesRoku(section, true), "a word it doesn't know: as if never chosen, with a style of Pley's")
 end sub
 
 sub test_style_view_rows()
     rows = subStyleRows({ size: "small", background: "box", position: "bottom", brightness: 55 })
-    tkEqual(rows.Count(), 4)
+    tkEqual(rows.Count(), 5)
+    tkEqual(rows[0], { kind: "roku", title: "Use system style", switch: true, checked: false })
+    rows.Shift()
     tkEqual(rows[0], { kind: "size", title: "Size", value: "Small", choices: ["Small", "Normal", "Large", "Huge"], stepper: true, first: true, last: false })
     tkEqual(rows[1].value, "Dark box")
     tkEqual(rows[2].title, "Position")
@@ -151,4 +186,7 @@ sub test_style_view_rows()
     tkEqual(rows[3].choices, ["100%", "85%", "70%", "55%"])
     tkFalse(rows[3].first)
     tkTrue(rows[3].last)
+    ' In the Roku's style, its switch alone.
+    rows = subStyleRows({ size: "small", background: "box", position: "bottom", brightness: 55 }, true)
+    tkEqual(rows, [{ kind: "roku", title: "Use system style", switch: true, checked: true }])
 end sub

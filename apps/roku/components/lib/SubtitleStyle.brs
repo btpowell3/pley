@@ -4,6 +4,56 @@
 ' are. Kept on this Roku, in the registry's playback section, where the
 ' player's Style view and Settings both read and write them. section is a
 ' roRegistrySection, or a stand-in with the same methods in tests.
+'
+' Or the Roku draws them, in the caption style set in its own Settings, for
+' whoever would rather have that one (subUsesRoku).
+
+' Whether text subtitles are the Roku's to draw, in its own caption style:
+' as chosen, else when that style was changed on the Roku (rokuStyled,
+' subRokuStyled's) and none of Pley's was chosen, since it may be there for
+' someone who can't read the subtitles otherwise.
+function subUsesRoku(section as object, rokuStyled as boolean) as boolean
+    if section.Exists("subtitleStyle")
+        chosen = LCase(httpString(section.Read("subtitleStyle")))
+        if chosen = "roku" then return true
+        if chosen = "pley" then return false
+    end if
+    for each kind in subKinds()
+        if section.Exists(subKey(kind)) then return false
+    end for
+    return rokuStyled
+end function
+
+function subUseRoku(section as object, on as boolean) as boolean
+    chosen = "pley"
+    if on then chosen = "roku"
+    if not section.Write("subtitleStyle", chosen) then return false
+    return section.Flush()
+end function
+
+' What makes up the Roku's caption style, as GetCaptionsOption names it.
+function subRokuOptions() as object
+    return ["Text/Font", "Text/Effect", "Text/Size", "Text/Color", "Text/Opacity", "Background/Color", "Background/Opacity", "Window/Color", "Window/Opacity"]
+end function
+
+' Whether the Roku's caption style was changed: one of its options (values,
+' as GetCaptionsOption has them) says something else than Default.
+function subRokuStyled(values as object) as boolean
+    for each value in values
+        said = LCase(httpString(value))
+        if said <> "" and said <> "default" then return true
+    end for
+    return false
+end function
+
+function subUsesRokuHere(section as object) as boolean
+    info = CreateObject("roDeviceInfo")
+    values = []
+    for each option in subRokuOptions()
+        values.Push(info.GetCaptionsOption(option))
+    end for
+    return subUsesRoku(section, subRokuStyled(values))
+end function
 
 function subSizes() as object
     return ["small", "normal", "large", "largest"]
@@ -261,19 +311,34 @@ end function
 
 ' What the Subtitles panel shows above the tracks: Subtitle sync while
 ' there are text subtitles to move or pictures drawn here, then Style while
-' the subtitles shown are text the app draws (pictures keep their own look,
-' Off has none, and text the Roku draws takes its caption settings).
-function subPanelExtras(textTracks as integer, pictureIndex as integer, textIndex as integer) as object
+' the subtitles shown are text whose style can be chosen (styled: pictures
+' keep their own look, Off has none, and text in a script the app's font
+' lacks is always the Roku's to draw).
+function subPanelExtras(textTracks as integer, pictureIndex as integer, styled as boolean) as object
     extras = []
     if textTracks > 0 or pictureIndex >= 0 then extras.Push("sync")
-    if textIndex >= 0 then extras.Push("style")
+    if styled then extras.Push("style")
     return extras
 end function
 
-' The Style view's rows: { kind, title, value, choices, stepper, first,
-' last }, choices the words of every value, which the row makes room for.
-function subStyleRows(style as object) as object
-    rows = []
+' The address of the text track at index among a session's subtitles; ""
+' for none, or for pictures, which have no text to ask for.
+function subTextUrl(subtitles as dynamic, index as integer) as string
+    if index < 0 then return ""
+    for each entry in httpArray(subtitles)
+        track = httpObject(entry)
+        if track <> invalid and httpNumber(track.index, -1) = index then return httpString(track.url)
+    end for
+    return ""
+end function
+
+' The Style view's rows: the Roku's own style, a switch ({ kind: "roku",
+' title, switch, checked }), then Pley's settings while it is off: { kind,
+' title, value, choices, stepper, first, last }, choices the words of every
+' value, which the row makes room for.
+function subStyleRows(style as object, usesRoku = false as boolean) as object
+    rows = [{ kind: "roku", title: t("player.style.system"), switch: true, checked: usesRoku }]
+    if usesRoku then return rows
     for each kind in subKinds()
         ends = subEnds(kind, style[kind])
         choices = []
