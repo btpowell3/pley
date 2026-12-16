@@ -151,6 +151,18 @@ class SkinTest(unittest.TestCase):
                 self.assertIsNone(c.find("onup"))
                 self.assertIsNone(c.find("ondown"))
 
+    def test_a_chips_ring_and_words_show_whole(self):
+        # A grouplist cuts what is outside it; a chip's ring is 12 px out.
+        lists = {L.APPEARANCE_ACCENTS: (L.WINDOW, L.GUTTER, L.APPEARANCE_CHIP)}
+        for id_, (name, left, chip) in lists.items():
+            row = parse(name).find(".//control[@id='%d']" % id_)
+            self.assertEqual((row.findtext("left"), row.findtext("height")), (str(left - 12), str(chip + 24)))
+            for box in row.findall("control"):
+                self.assertEqual((box.findtext("left"), box.findtext("top")), ("12", "12"))
+                # Kodi leaves a button's words its width less the offset at
+                # both sides, unless they have a width of their own.
+                self.assertGreaterEqual(int(box.find("control[@type='button']").findtext("textwidth")), 600)
+
     def test_fonts_are_estuarys_and_pictures_are_there(self):
         media = set(os.listdir(MEDIA))
         for name in (L.WINDOW, L.SIGNIN_WINDOW, L.STYLE_WINDOW, "pley-overlay.xml"):

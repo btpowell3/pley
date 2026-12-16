@@ -134,6 +134,11 @@ ADVANCES = (
     1259, 1259, 845, 980, 739, 1265, 1040, 1609, 1083, 1044, 962, 778, 1128, 778, 1171,
 )
 DRAWN, BOLDER = 0.943, 0.075
+# The others the languages write that aren't a letter with an accent.
+OTHERS = {
+    "\u00a0": 532, "’": 358, "“": 735, "”": 735, "„": 851, "«": 1042, "»": 1042, "¿": 888,
+    "…": 1619, "→": 2048, "½": 1579, "ı": 528, "ł": 528, "ß": 1292,
+}
 
 
 def advance(ch: str) -> int:
@@ -141,8 +146,8 @@ def advance(ch: str) -> int:
     code = ord(ch)
     if 32 <= code < 127:
         return ADVANCES[code - 32]
-    if ch == "…":
-        return 1619
+    if ch in OTHERS:
+        return OTHERS[ch]
     if code >= 0x2E80:  # CJK, kana, hangul: square
         return 2048
     # An accented letter as wide as its letter, anything else as a digit.
@@ -4603,6 +4608,7 @@ class Appearance(Screen):
             words_ = on["accent-fg"] if picked else on["fg"]
             win.c(name).setLabel(text, textColor=words_, focusedColor=words_)
             win.visible(fill, picked)
+            win.visible(edge, not picked)
             win.visible(swatch, not picked)
             win.visible(swatch_edge, not picked)
             win.visible(check_ring, picked)

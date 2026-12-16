@@ -14,6 +14,11 @@ describes how they are made.
   background, position and a new brightness, with a preview, saved in
   Kodi's own subtitle settings.
 
+### Fixed
+
+- Appearance shows its accents' names whole, and the ring around the one in
+  focus.
+
 ## [0.1.19] - 2026-12-12
 
 ### Added

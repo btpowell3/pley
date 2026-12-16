@@ -154,8 +154,9 @@ def nav(onup=None, ondown=None, onleft=None, onright=None) -> dict:
     return {"onup": onup, "ondown": ondown, "onleft": onleft, "onright": onright}
 
 
-def button(id_, left, top, width, height, focus, nofocus, text="", font=L.FONT_LABEL, color=L.FG, focused=L.ON_ACCENT, offset=40, align="center", visible=None, animations=(), border=14, auto=None, navigation=None, enable=None, nofocus_color=None):
-    """A button. `auto`: (min, max) to size it to its label."""
+def button(id_, left, top, width, height, focus, nofocus, text="", font=L.FONT_LABEL, color=L.FG, focused=L.ON_ACCENT, offset=40, align="center", visible=None, animations=(), border=14, auto=None, navigation=None, enable=None, nofocus_color=None, words=None):
+    """A button. `auto`: (min, max) to size it to its label. `words`: how
+    wide its label may be, where `offset` at both its sides leaves less."""
     c = control(
         "button",
         id_,
@@ -174,6 +175,7 @@ def button(id_, left, top, width, height, focus, nofocus, text="", font=L.FONT_L
         align=align,
         aligny="center",
         textoffsetx=offset,
+        textwidth=words,
         label=text,
         enable=enable,
         **(navigation or {}),
@@ -1444,6 +1446,20 @@ def theme_preview(w: int, h: int) -> list:
     return out
 
 
+# A chip's focus ring is drawn this far out from it.
+CHIP_RING = 12
+# As wide as a chip's words may get: the window sizes the chip to them.
+CHIP_WORDS = 600
+
+
+def chip_row(id_, left, top, width, height, children, navigation=None) -> ET.Element:
+    """Chips 20 apart in a row that starts at `left`. A grouplist cuts what
+    is outside it, so it reaches past them by their ring all round, and each
+    chip (a group at CHIP_RING, CHIP_RING) sits that far into its place."""
+    ring = CHIP_RING
+    return grouplist(id_, left - ring, top - ring, width + 2 * ring, height + 2 * ring, children, gap=20 - ring, navigation=navigation)
+
+
 def appearance() -> ET.Element:
     """Appearance (TvAppearanceScreen): the themes as cards, five to a row,
     each its preview, name and caption, the one in use outlined in the
@@ -1498,15 +1514,15 @@ def appearance() -> ET.Element:
         focused = "Control.HasFocus(%d)" % name
         return group(
             box,
-            None,
-            0,
+            CHIP_RING,
+            CHIP_RING,
             200,
             h,
             [
                 image(0, 0, 200, h, "capsule.png", id_=fill, color=L.ACCENT, border="38,0,38,0"),
                 image(0, 0, 200, h, "capsule-edge.png", id_=edge_, color=L.BORDER, border="38,0,38,0", visible="!" + focused),
-                button(name, 0, 0, 200, h, None, None, "", font=L.FONT_BODY_LARGE, offset=76, align="left", navigation=nav(onup=str(list_id), onleft=None)),
-                image(-12, -12, 224, h + 24, "capsule-ring.png", id_=ring, color=L.ACCENT_BRIGHT, border="50,0,50,0", visible=focused),
+                button(name, 0, 0, 200, h, None, None, "", font=L.FONT_BODY_LARGE, offset=76, align="left", navigation=nav(onup=str(list_id), onleft=None), words=CHIP_WORDS),
+                image(-CHIP_RING, -CHIP_RING, 224, h + 24, "capsule-ring.png", id_=ring, color=L.ACCENT_BRIGHT, border="50,0,50,0", visible=focused),
                 image(20, 18, 40, 40, "circle.png", id_=swatch),
                 image(20, 18, 40, 40, "edge-circle.png", id_=swatch_edge, color=L.FG_20),
                 image(20, 18, 40, 40, "edge-circle.png", id_=check_ring),
@@ -1514,14 +1530,13 @@ def appearance() -> ET.Element:
             ],
         )
 
-    accents = grouplist(
+    accents = chip_row(
         L.APPEARANCE_ACCENTS,
         L.GUTTER,
         L.APPEARANCE_ACCENTS_TOP,
         L.WIDTH - L.GUTTER - L.SAFE_X,
         L.APPEARANCE_CHIP,
         [chip(i) for i in range(L.APPEARANCE_CHIPS)],
-        gap=20,
         navigation=nav(onup=str(list_id), onleft=str(L.RAIL)),
     )
 

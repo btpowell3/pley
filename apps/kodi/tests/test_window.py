@@ -201,6 +201,9 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(window.wrap(line + " and finds out she's better at one of them.", 30, L.TEXT_WIDTH)[0][-1], "goat,")
         self.assertEqual(window.lines("A storm keeps the fleet ashore, and old grudges come out at the pub.", 30, L.TEXT_WIDTH, 3), 1)
         self.assertEqual(window.advance("é"), window.advance("e"))
+        # A no-break space is a space, and neither of these takes an accent off.
+        self.assertEqual(window.advance("\u00a0"), window.advance(" "))
+        self.assertEqual((window.advance("ı"), window.advance("ł")), (window.advance("i"), window.advance("l")))
         self.assertEqual(window.lines("", 30, L.TEXT_WIDTH, 3), 0)
 
     def test_summaries_are_cut_at_a_word(self):
