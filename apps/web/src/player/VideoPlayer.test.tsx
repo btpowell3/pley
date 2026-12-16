@@ -7,6 +7,7 @@ import { makeItem, makeMarker, makeStream } from "@/test/fixtures";
 import { pgsMks } from "@/test/pictures";
 import { LocationDisplay, mockApi, renderWithProviders, testUser, type FakeRequest } from "@/test/render";
 import { isPlayingHere } from "@/lib/playingHere";
+import { forgetSubtitleSearch, subtitleSearchUnavailable } from "./FindSubtitles";
 import { forgetNetwork } from "./network";
 import { VideoPlayer, startSize } from "./VideoPlayer";
 
@@ -803,6 +804,19 @@ describe("VideoPlayer in Automatic", () => {
     await waitFor(() => expect(starts(requests)).toHaveLength(3));
     expect(starts(requests)[2]).toMatchObject({ mode: "auto", max_bitrate: null });
     expect(JSON.parse(window.localStorage.getItem("pley.quality")!)).toBe("4m");
+  });
+
+  it("hears from the play answer whether the server can search for subtitles", async () => {
+    forgetSubtitleSearch();
+    for (const [said, known] of [[undefined, null], [false, "setup"], [undefined, "setup"], [true, null]] as const) {
+      serve([session("s1", { method: "remux", subtitle_search: said })], { "DELETE /api/playback/s1": () => undefined });
+      const before = hlsInstances.length;
+      const view = renderWithProviders(<VideoPlayer item={detail()} startMs={0} fileId={null} audio={null} sub={null} />);
+      // The answer is read by then.
+      await waitFor(() => expect(hlsInstances[before]?.calls).toContain("attachMedia"));
+      expect(subtitleSearchUnavailable()).toBe(known);
+      view.unmount();
+    }
   });
 
   it("keeps a quality picked before, Original included: a slow network waits", async () => {

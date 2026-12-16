@@ -27,6 +27,14 @@ export function subtitleSearchUnavailable(): "setup" | "older" | null {
   return unavailable;
 }
 
+/**
+ * A play answer came: whether the server can search (`subtitle_search`). An
+ * older server's doesn't say, and what a search was told goes on counting.
+ */
+export function heardSubtitleSearch(can: boolean | undefined): void {
+  if (can !== undefined) unavailable = can ? null : "setup";
+}
+
 /** Forgets what the server said (tests). */
 export function forgetSubtitleSearch(): void {
   unavailable = null;

@@ -14,6 +14,11 @@ describes how they are made.
   subtitles at their size, and a Brightness choice that dims their text.
   Account → Appearance has the same choices.
 
+### Changed
+
+- When the server has no subtitle search set up, the player's Subtitles menu
+  leaves out "Find subtitles…". An administrator still has it, saying so.
+
 ### Fixed
 
 - Video plays on Linux: the .deb and .rpm packages install GStreamer's

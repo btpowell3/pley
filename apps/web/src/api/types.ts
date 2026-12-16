@@ -587,6 +587,11 @@ export interface PlaybackInfo {
    */
   original_only?: boolean;
   /**
+   * The server can search for subtitles: it has an OpenSubtitles key.
+   * Absent from older servers, whose search says it (503).
+   */
+  subtitle_search?: boolean;
+  /**
    * What the screen gets of HDR video, by name: "Dolby Vision P8.1", "HDR10
    * (Dolby Vision base layer)", "SDR (tone-mapped)"… Absent for SDR video
    * and from older servers.

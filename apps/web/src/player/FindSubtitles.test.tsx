@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MediaStream, SubtitleResult, SubtitleTrack } from "@/api/types";
 import { apiError, mockApi, renderWithProviders, testUser } from "@/test/render";
-import { forgetSubtitleSearch, type SubtitleSources } from "./FindSubtitles";
+import { forgetSubtitleSearch, heardSubtitleSearch, type SubtitleSources } from "./FindSubtitles";
 import { qualitiesFor } from "./quality";
 import { SettingsPopover, type SettingsPopoverProps } from "./SettingsPopover";
 import { DEFAULT_SUBTITLE_STYLE } from "./subtitles";
@@ -142,6 +142,32 @@ describe("finding subtitles", () => {
     renderMenu();
     await userEvent.click(screen.getByRole("button", { name: /Subtitles/ }));
     expect(screen.getByRole("menuitem", { name: /Find subtitles…\s*Subtitle search isn't set up/ })).toBeInTheDocument();
+  });
+
+  it("follows what the server's play answers say: an administrator alone keeps it, to set it up", async () => {
+    mockApi({});
+    const other = { ...testUser, is_admin: false };
+    /** The row as the menu shows it to `user`, or null without one; adding a file is always there. */
+    const row = async (user: typeof testUser) => {
+      const menu = renderMenu({}, {}, user);
+      await userEvent.click(screen.getByRole("button", { name: /Subtitles/ }));
+      expect(screen.getByRole("menuitem", { name: "Add subtitle file…" })).toBeInTheDocument();
+      const text = screen.queryByRole("menuitem", { name: /Find subtitles/ })?.textContent ?? null;
+      menu.unmount();
+      return text;
+    };
+    heardSubtitleSearch(false);
+    expect(await row(other)).toBeNull();
+    expect(await row(testUser)).toBe("Find subtitles…Subtitle search isn't set up");
+    // An older server doesn't say: what was known stays.
+    heardSubtitleSearch(undefined);
+    expect(await row(other)).toBeNull();
+    // Set up since.
+    heardSubtitleSearch(true);
+    expect(await row(other)).toBe("Find subtitles…");
+    forgetSubtitleSearch();
+    heardSubtitleSearch(undefined);
+    expect(await row(other)).toBe("Find subtitles…");
   });
 
   it("is left out on a server too old to search (404)", async () => {

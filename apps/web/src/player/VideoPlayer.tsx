@@ -63,7 +63,7 @@ import { autoLadder, chooseQuality, modeFor, namedFor, ORIGINAL, qualitiesFor, q
 import { heardOriginalOnly, networkStart, reportCeiling, serverOriginalOnly } from "./network";
 import { ChaptersMenu } from "./ChaptersMenu";
 import { enterFullscreen, videoOnlyFullscreen } from "./fullscreen";
-import type { SubtitleSources } from "./FindSubtitles";
+import { heardSubtitleSearch, type SubtitleSources } from "./FindSubtitles";
 import { SeekBar } from "./SeekBar";
 import { methodLabel, PlaybackDetails } from "./PlaybackDetails";
 import { SettingsPopover } from "./SettingsPopover";
@@ -832,6 +832,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
         const pinfo = await acquired;
         if (!pinfo || cancelled) return;
         setInfo(pinfo);
+        heardSubtitleSearch(pinfo.subtitle_search);
         heardOriginalOnly(pinfo.original_only === true);
         setOriginalOnly(pinfo.original_only === true);
         setFellBack(requestMode !== mode);
