@@ -11,12 +11,100 @@ describes how they are made.
 
 ### Added
 
+- Search also finds movies and shows by the words of their tagline and
+  summary, after the titles you typed.
+- Search finds words however their letters are written: "coeur" finds
+  "Cœur", "strasse" finds "Straße", "kadin" finds "Kadın", and "spec" finds
+  "ＳＰＥＣ".
+
+### Changed
+
+- Backups are about an eighth smaller: they leave out search's indexes,
+  which Pley makes again the first time it opens a restored backup.
+- Search puts the group with the title you typed first, before titles
+  found by their summary.
+
+### Fixed
+
+- Search finds Korean, Japanese, Greek and Russian titles typed as they
+  are written, whole or in part ("기생" finds "기생충").
+
+## [0.1.29] - 2026-12-17
+
+### Added
+
+- Skip Intro and Skip Credits can come from TheIntroDB for episodes Pley
+  can't detect them in itself. Turn it on in Settings → Metadata.
+
+### Changed
+
+- Metadata and subtitle sources have a page of their own, Settings →
+  Metadata.
+
+### Fixed
+
+- Episodes TMDB hasn't translated yet show their English title and
+  summary.
+
+## [0.1.28] - 2026-12-16
+
+### Fixed
+
+- When a browser can't play Pley's streams, the player says why and what to
+  do, such as the Firefox setting to turn on. Live TV and music say the same.
+- Skipping and resuming work in videos and music played as they are on
+  older Samsung TVs, such as 2019 models, so they keep their own sound.
+- Audio with more channels than a player decodes in its codec is converted
+  for it, so 5.1 AAC on a Roku has sound.
+
+## [0.1.27] - 2026-12-13
+
+### Added
+
+- The Mac app for Apple silicon comes with its own FFmpeg, so you don't
+  need Homebrew's. It transcodes on the Mac's GPU.
+- NVIDIA GPUs keep more of the work on the GPU when burning in subtitles
+  or converting HDR to SDR.
+
+### Changed
+
+- HDR converted to SDR on a Mac looks sharper, with truer colors and more
+  detail in highlights.
+- FFmpeg is updated to 9.1 in the Docker image, the Windows installer and
+  the Mac app. Converting audio to AAC is five times faster, and DTS to
+  AC-3 a third faster.
+- Intel GPUs on Windows convert HDR10 to SDR two to three times faster.
+- Intel GPUs make better-looking H.264 at the same bitrate.
+
+### Fixed
+
+- Dim HDR video no longer shows black specks or a black picture when
+  converted to SDR.
+
+## [0.1.26] - 2026-12-12
+
+### Added
+
 - Japanese (`ja`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page, named 日本語 in the language
   lists. Pick it on your Account page or in Settings → General, or let Pley
   follow your device's language. Dates are written the Japanese way
   (2026年12月10日, 午後3:05), and PleyServer on a Mac asks in Japanese to
   reach the local network.
+- Korean (`ko`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language. On a Mac
+  in Korean, the Mac app asks in Korean to reach the local network.
+
+### Changed
+
+- Rockchip boards decode Dolby Vision, phone video shown turned, and HDR
+  stored in 8 bits on the chip, and tone map Dolby Vision on the Mali GPU.
+
+### Removed
+
+- The downloads for Windows on Arm and for Intel Macs. Windows on Arm runs
+  the x86_64 installer and archive; an Intel Mac can run Pley in Docker.
 
 ### Fixed
 
@@ -1569,7 +1657,11 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06

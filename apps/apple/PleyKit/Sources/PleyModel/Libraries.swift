@@ -90,22 +90,84 @@ public struct LibraryItems: Codable, Hashable, Sendable {
     }
 }
 
-/// `{ genres, years }`: what a library's items can be filtered by
-/// (`GET /api/libraries/{id}/filters`).
+/// `{ genres, years, resolutions, dynamic_ranges }`: what a library's items
+/// can be filtered by (`GET /api/libraries/{id}/filters`). Music has no
+/// resolutions or dynamic ranges.
 public struct LibraryFilters: Codable, Hashable, Sendable {
     public var genres: [String]
     /// Newest first.
     public var years: [Int]
+    /// Best first: only those the titles have, and only when there are two or more.
+    public var resolutions: [String]
+    /// Broadest first: each that keeps some of the titles but not all.
+    public var dynamicRanges: [String]
 
-    public init(genres: [String] = [], years: [Int] = []) {
+    public init(genres: [String] = [], years: [Int] = [], resolutions: [String] = [], dynamicRanges: [String] = []) {
         self.genres = genres
         self.years = years
+        self.resolutions = resolutions
+        self.dynamicRanges = dynamicRanges
     }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         genres = try c.value(.genres, or: [])
         years = try c.value(.years, or: [])
+        resolutions = try c.value(.resolutions, or: [])
+        dynamicRanges = try c.value(.dynamicRanges, or: [])
+    }
+
+    /// The resolutions to choose from that this app knows, in the server's order.
+    public var resolutionChoices: [ResolutionFilter] { resolutions.compactMap(ResolutionFilter.init(rawValue:)) }
+
+    /// The dynamic ranges to choose from that this app knows, in the server's order.
+    public var dynamicRangeChoices: [DynamicRangeFilter] {
+        dynamicRanges.compactMap(DynamicRangeFilter.init(rawValue:))
+    }
+}
+
+/// The `resolution` of `GET /api/libraries/{id}/items`: a title's best
+/// file's (a show's best episode's), Android's `ResolutionFilter`.
+public enum ResolutionFilter: String, CaseIterable, Hashable, Sendable {
+    case uhd = "4k"
+    /// Up to 1440p.
+    case fullHD = "1080"
+    case hd = "720"
+    case sd
+
+    /// How every app names it: "4K", "1080p", "720p", "SD".
+    public var label: String {
+        switch self {
+        case .uhd: "4K"
+        case .fullHD: "1080p"
+        case .hd: "720p"
+        case .sd: "SD"
+        }
+    }
+}
+
+/// The `dynamic_range` of `GET /api/libraries/{id}/items`: a title's best
+/// file's (a show's best episode's), Android's `DynamicRangeFilter`.
+/// `hdr` is any but SDR; HDR10 and HDR10+ read as plain "HDR" and "HDR+",
+/// as on the posters.
+public enum DynamicRangeFilter: String, CaseIterable, Hashable, Sendable {
+    case hdr
+    case dolbyVision = "dolby_vision"
+    case hdr10plus
+    case hdr10
+    case hlg
+    case sdr
+
+    /// How every app names it; Any HDR in the language shown.
+    public var label: String {
+        switch self {
+        case .hdr: localized("Any HDR")
+        case .dolbyVision: "Dolby Vision"
+        case .hdr10plus: "HDR+"
+        case .hdr10: "HDR"
+        case .hlg: "HLG"
+        case .sdr: "SDR"
+        }
     }
 }
 

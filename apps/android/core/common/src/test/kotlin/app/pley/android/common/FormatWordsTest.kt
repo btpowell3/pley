@@ -42,7 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish, German, Polish, Turkish and Japanese. */
+/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish, German, Polish, Turkish, Japanese and Korean. */
 @RunWith(RobolectricTestRunner::class)
 class FormatWordsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -58,6 +58,7 @@ class FormatWordsTest {
     private val german = wordsIn("de")
     private val turkish = wordsIn("tr")
     private val japanese = wordsIn("ja")
+    private val korean = wordsIn("ko")
 
     private val counts = listOf(0, 1, 2, 5, 21, 1_000_000)
 
@@ -288,6 +289,35 @@ class FormatWordsTest {
     }
 
     @Test
+    fun koreanCountsWithOneFormAndWritesADecimalPoint() {
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), korean)
+        assertEquals("시즌 1개", seasons(1))
+        assertEquals("시즌 3개", seasons(3))
+        assertEquals("에피소드 0개", cardSubtitle(item(ItemKind.Season, leafCount = 0), korean))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 시즌 3개, 안 본 에피소드 6개", tileDescription(show, korean))
+
+        val now = 1_700_000_000L
+        assertEquals("1분 전", formatRelative(now - 60, now, korean))
+        assertEquals("3분 전", formatRelative(now - 180, now, korean))
+        assertEquals("2시간 후", formatRelative(now + 7_200, now, korean))
+        assertEquals("어제", formatRelative(now - 86_400, now, korean))
+        assertEquals("1시간 12분", spokenDuration(4_320_000, korean))
+        assertEquals("26분 남음", formatTimeLeft(1_920_000, 3_480_000, korean))
+        assertEquals("S1 · E3", episodeLabel(1, 3, korean))
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, 시즌 2 에피소드 5, 26분 남음", tileDescription(episode, korean))
+
+        assertEquals('.', korean.decimalSeparator)
+        assertEquals("1.5 KB", formatBytes(1536, korean))
+        assertEquals("8.2 Mbps", formatBitrate(8_200_000, korean))
+        assertEquals("23.976 fps", frameRateLabel(23.976, korean))
+        val audio = MediaStream(index = 1, kind = StreamKind.Audio, codec = "aac", language = "eng", channels = 2)
+        assertEquals("영어 (AAC 스테레오)", streamLabel(audio, korean))
+    }
+
+    @Test
     fun aBookHeardToItsEndIsFinishedInEveryLanguage() {
         val book = item(ItemKind.Audiobook).copy(title = "Harbor Lights", authors = listOf("Ilse Brandt"), userState = UserState(watched = true))
         assertEquals("Harbor Lights, Ilse Brandt, finished", tileDescription(book, english))
@@ -299,6 +329,7 @@ class FormatWordsTest {
         assertEquals("Harbor Lights, Ilse Brandt, zu Ende gehört", tileDescription(book, german))
         assertEquals("Harbor Lights, Ilse Brandt, dinlendi", tileDescription(book, turkish))
         assertEquals("Harbor Lights, Ilse Brandt, 聴き終わり", tileDescription(book, japanese))
+        assertEquals("Harbor Lights, Ilse Brandt, 다 들음", tileDescription(book, korean))
         // A video is still watched.
         assertEquals("Harbor Lights, vu", tileDescription(book.copy(kind = ItemKind.Movie, authors = emptyList()), french))
     }

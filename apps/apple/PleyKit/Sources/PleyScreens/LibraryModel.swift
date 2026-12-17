@@ -34,7 +34,7 @@ public final class LibraryModel: ObservableObject {
     @Published public private(set) var state: State = .loading
     @Published public private(set) var library: Library?
     @Published public private(set) var params: LibraryParams
-    /// The genres and years to filter by, once read.
+    /// The genres, years, resolutions and dynamic ranges to filter by, once read.
     @Published public private(set) var filters = LibraryFilters()
     /// The Recommended tab's rows; `nil` until read.
     @Published public private(set) var rows: [HomeRow]?
@@ -82,11 +82,23 @@ public final class LibraryModel: ObservableObject {
     /// The tabs this library has: music has no collections.
     public var tabs: [LibraryTab] { LibraryParams.tabs(for: library?.kind) }
 
-    /// The sorts this library offers.
+    /// The sorts this library offers: a music library's albums sort by year too.
     public var sorts: [LibrarySort] { LibraryParams.sorts(for: library?.kind ?? .movies, shows: params.shows) }
 
     /// Whether the Library tab offers Artists or Albums: music, on a server that lists albums.
     public var offersShows: Bool { library?.kind == .music && listsAlbums }
+
+    /// The resolutions to choose from: the library's, and the one chosen
+    /// while it has it no more, so it can be seen and changed.
+    public var resolutions: [ResolutionFilter] { Self.offered(filters.resolutionChoices, params.resolution) }
+
+    /// The dynamic ranges to choose from, as `resolutions`.
+    public var dynamicRanges: [DynamicRangeFilter] { Self.offered(filters.dynamicRangeChoices, params.dynamicRange) }
+
+    private static func offered<C: Equatable>(_ choices: [C], _ chosen: C?) -> [C] {
+        guard let chosen, !choices.contains(chosen) else { return choices }
+        return choices + [chosen]
+    }
 
     /// Whether filters are offered: not for music or audiobooks, whose
     /// filters `LibraryParams.valid(for:)` drops.
@@ -119,7 +131,7 @@ public final class LibraryModel: ObservableObject {
                     self?.mixes = info
                 }
             }
-            // The genres and years to filter by; without them the menus offer watched only.
+            // What to filter by; without it the menus offer watched only.
             if filterable, !app.offline, let filters = try? await api.libraryFilters(libraryId) {
                 self.filters = filters
             }
@@ -194,6 +206,18 @@ public final class LibraryModel: ObservableObject {
         change(next)
     }
 
+    public func filter(resolution: ResolutionFilter?) {
+        var next = params
+        next.resolution = resolution
+        change(next)
+    }
+
+    public func filter(dynamicRange: DynamicRangeFilter?) {
+        var next = params
+        next.dynamicRange = dynamicRange
+        change(next)
+    }
+
     public func clearFilters() {
         change(params.cleared())
     }
@@ -203,10 +227,10 @@ public final class LibraryModel: ObservableObject {
         alpha?.jumpTarget(letter)
     }
 
-    /// The filters in words, for the button that shows them: "Unwatched · Comedy · 2021".
+    /// The filters in words, for the button that shows them: "Unwatched · Comedy · 2021 · 4K · Dolby Vision".
     public var filterSummary: String {
         [params.watched.map { $0 ? localized("Watched") : localized("Unwatched") }, params.genre,
-         params.year.map(String.init)]
+         params.year.map(String.init), params.resolution?.label, params.dynamicRange?.label]
             .compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -256,11 +280,13 @@ public final class LibraryModel: ObservableObject {
         let id = libraryId
         let query = params.query
         let bitrate = params.sort == .bitrate
+        let badges = params.badges
         let shape = shape
         let app = app
         guard !Task.isCancelled, self.grid == nil else { return }
         let grid = LibraryGrid(shape: shape, makeTile: { item in
-            Tile(item, shape: shape, line: bitrate ? Words.fileLine(item.media) : nil)
+            Tile(item, shape: shape, line: bitrate ? Words.fileLine(item.media) : nil,
+                 badges: badges ? Words.mediaBadges(item.media) : [])
         }, fetch: { offset, limit, tag in
             // The first page is saved, to show while the server is out of reach.
             guard offset == 0, tag == nil else {

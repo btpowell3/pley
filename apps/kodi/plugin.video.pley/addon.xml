@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.pley" name="Pley" version="0.1.18" provider-name="the Pley authors">
+<addon id="plugin.video.pley" name="Pley" version="0.1.20" provider-name="the Pley authors">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
   </requires>
@@ -39,6 +39,9 @@
     <summary lang="ja_JP">Pleyサーバーの映画、テレビ番組、音楽、オーディオブック</summary>
     <description lang="ja_JP">Pleyサーバーにあるものを閲覧して再生できます。視聴中の作品、マイリスト、各ライブラリ、検索、プレイリストに加え、サーバーにまだない映画や番組をリクエストすることもできます。Kodiで再生できるファイルはそのまま再生し、それ以外はサーバーで変換します。画面に表示されるコードをサーバーのリンクページで入力して、サインインします。[CR][CR]この製品はTMDB APIを使用していますが、TMDBによる承認や認定を受けたものではありません。</description>
     <disclaimer lang="ja_JP">PleyはPlex Inc.およびTeam Kodiとは関係ありません。</disclaimer>
+    <summary lang="ko_KR">Pley 서버의 영화, TV 프로그램, 음악, 오디오북</summary>
+    <description lang="ko_KR">Pley 서버에 있는 콘텐츠를 둘러보고 재생하세요. 이어서 보기, 내 목록, 모든 라이브러리, 검색, 재생목록을 사용할 수 있고, 서버에 아직 없는 영화와 TV 프로그램을 요청할 수도 있습니다. Pley는 Kodi가 재생할 수 있는 파일은 그대로 재생하고, 나머지는 서버에서 변환합니다. 화면에 표시되는 코드를 서버의 기기 연결 페이지에 입력해 로그인하세요.[CR][CR]이 제품은 TMDB API를 사용하지만 TMDB의 보증이나 인증을 받지 않았습니다.</description>
+    <disclaimer lang="ko_KR">Pley는 Plex Inc. 또는 Team Kodi와 관련이 없습니다.</disclaimer>
     <platform>all</platform>
     <license>GPL-2.0-or-later AND ISC AND MIT</license>
     <source>https://github.com/pley-media-server/pley</source>
@@ -48,9 +51,9 @@
       <fanart>resources/fanart.jpg</fanart>
     </assets>
     <!-- The version's CHANGELOG entries (scripts/release.mjs writes them). -->
-    <news>0.1.18 (2026-12-10)
-Added:
+    <news>0.1.20 (2026-12-17)
+Changed:
 
-- Turkish, with dates, numbers and counts written the Turkish way, and capitals with Turkish's dotted İ.</news>
+- Errors about TMDB's key or subtitle search point to Settings → Metadata on the web.</news>
   </extension>
 </addon>

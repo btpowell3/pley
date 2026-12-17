@@ -88,7 +88,6 @@
     "stoppedElsewhere": "直播電視已在另一臺裝置上被停止。",
     "channelStopped": "{{channel}} 已停止",
     "cantPlay": "此瀏覽器無法播放直播電視",
-    "cantPlayHint": "它既不支援 HLS，也不支援媒體源擴充套件。",
     "tuning": "調臺",
     "tuningNow": "正在調臺…",
     "noChannel": "沒有頻道 {{number}}",

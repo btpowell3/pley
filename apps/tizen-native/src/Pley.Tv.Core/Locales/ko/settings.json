@@ -1,0 +1,169 @@
+{
+  "language": {
+    "label": "언어",
+    "automatic": "자동({{language}})"
+  },
+  "dateFormat": {
+    "label": "날짜 형식",
+    "automatic": "자동({{example}})"
+  },
+  "timeFormat": {
+    "label": "시간 형식",
+    "automatic": "자동({{example}})",
+    "hours24": "24시간({{example}})",
+    "hours12": "12시간({{example}})"
+  },
+  "title": "설정",
+  "categories": {
+    "profile": "프로필",
+    "playback": "재생",
+    "audio": "오디오",
+    "display": "자막 및 화면",
+    "appearance": "화면 스타일",
+    "server": "서버",
+    "diagnostics": "진단",
+    "about": "정보",
+    "signOut": "로그아웃"
+  },
+  "profile": {
+    "roleManaged": "관리 프로필",
+    "switchProfile": "프로필 전환",
+    "audioLanguage": "오디오 언어",
+    "subtitles": "자막",
+    "subtitleLanguage": "자막 언어",
+    "fileDefault": "파일 기본값",
+    "sameAsAudio": "오디오 언어와 같음",
+    "changeOnWeb": "웹에서 변경",
+    "readOnly": "이 서버에서는 앱에서 이 설정을 바꿀 수 없습니다. 웹에서 변경하세요",
+    "saved": "저장했습니다",
+    "history": "시청 기록",
+    "sortLibraries": "라이브러리 정렬",
+    "sortLibrariesValue": "모든 기기에 적용되는 내 순서",
+    "alwaysStartAs": "항상 이 프로필로 시작",
+    "usedLast": "마지막으로 사용한 프로필",
+    "manageWeb": "웹에서 계정 관리",
+    "manageWebValue": "이름, 사진, 비밀번호, PIN, 2단계 로그인, 기기 및 앱"
+  },
+  "subtitleModes": {
+    "off": "끄기",
+    "offHint": "직접 켜기 전까지 자막이 꺼져 있습니다.",
+    "forced": "외국어 대사만",
+    "forcedHint": "표지판과 외국어 대사를 위한 강제 자막만 표시합니다.",
+    "foreign": "오디오가 다른 언어일 때",
+    "foreignHint": "오디오가 자막 언어가 아닐 때 전체 자막을 표시합니다.",
+    "always": "항상",
+    "alwaysHint": "내 언어의 자막이 있으면 항상 표시합니다."
+  },
+  "web": {
+    "title": "웹에서 계정 관리",
+    "body": "휴대폰으로 코드를 스캔하거나, 같은 네트워크에 있는 휴대폰이나 컴퓨터에서 이 주소로 접속하세요:"
+  },
+  "signOut": {
+    "title": "로그아웃할까요?",
+    "body": "{{server}}에서 로그아웃됩니다.",
+    "intro": "이 TV를 {{server}}에서 로그아웃합니다. 다시 로그인하려면 새 연결 코드가 필요합니다."
+  },
+  "playback": {
+    "quality": "화질",
+    "original": "원본",
+    "originalHint": "최고 화질. 연결이 느리면 버퍼링될 수 있습니다.",
+    "automatic": "자동",
+    "automaticHint": "상황에 맞게 자동으로 조정합니다.",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "autoplay": "다음 에피소드 자동 재생",
+    "autoplayHint": "10초 카운트다운 후",
+    "details": "재생 정보",
+    "detailsHint": "동영상 위에 재생 방식(다이렉트, 리먹스, 트랜스코딩) 표시"
+  },
+  "audio": {
+    "intro": "서라운드 사운드를 TV나 리시버로 보내거나 여기에서 디코딩합니다.",
+    "dtsHd": "DTS-HD 및 DTS:X",
+    "auto": "자동",
+    "autoHint": "TV나 리시버가 재생할 수 있다고 알리는 대로",
+    "on": "켜기",
+    "onHint": "항상 패스스루",
+    "off": "끄기",
+    "offHint": "전달 안 함: Pley가 변환합니다"
+  },
+  "display": {
+    "subtitleSize": "자막 크기",
+    "subtitleBackground": "자막 배경",
+    "subtitleFont": "자막 글꼴",
+    "subtitlePosition": "자막 위치",
+    "reduceMotion": "동작 줄이기",
+    "reduceMotionHint": "확대, 슬라이드, 페이드 없이 제자리에서 바뀝니다",
+    "sizes": {
+      "small": "작게",
+      "normal": "보통",
+      "large": "크게",
+      "huge": "아주 크게"
+    },
+    "backgrounds": {
+      "none": "없음",
+      "darkBox": "어두운 상자"
+    },
+    "fonts": {
+      "sans": "산세리프",
+      "serif": "세리프",
+      "monospace": "고정폭",
+      "casual": "캐주얼"
+    },
+    "positions": {
+      "bottom": "아래",
+      "raised": "조금 위",
+      "higher": "위",
+      "highest": "맨 위"
+    }
+  },
+  "appearance": {
+    "theme": "테마",
+    "themeHint": "이 TV에서 Pley가 보이는 방식입니다. 프로필마다 따로 저장됩니다.",
+    "accent": "강조 색",
+    "accentHint": "버튼, 링크 등 눈에 띄는 요소에 적용됩니다.",
+    "own": "기본",
+    "names": {
+      "midnight": "자정",
+      "midday": "정오",
+      "starlight": "별빛",
+      "twilight": "황혼",
+      "moonlight": "달빛",
+      "nightshade": "밤그림자",
+      "greenlight": "초록빛",
+      "sunshine": "햇살",
+      "blacklight": "블랙라이트"
+    },
+    "about": {
+      "midnight": "불은 끄고, 팝콘은 켜고",
+      "midday": "한밤중인데 브런치 타임",
+      "starlight": "숙취 없는 샴페인",
+      "twilight": "햇볕에 타지 않는 노을",
+      "moonlight": "턱시도 모드",
+      "nightshade": "양치식물 사이에 숨어서",
+      "greenlight": "실내에서 즐기는 잔디밭",
+      "sunshine": "주스 팩 인증",
+      "blacklight": "색깔 따윈 신경 안 씀"
+    },
+    "accents": {
+      "sky": "하늘색",
+      "violet": "보라색",
+      "miami": "마이애미",
+      "gold": "금색",
+      "mint": "민트",
+      "amber": "호박색"
+    }
+  },
+  "server": {
+    "value": "이 TV가 사용하는 서버",
+    "unknown": "서버 없음",
+    "switch": "서버 전환"
+  },
+  "diagnostics": {
+    "open": "진단 열기",
+    "openValue": "이 TV가 디코딩하고 표시하는 것과 그 이유"
+  },
+  "about": {
+    "version": "버전",
+    "licences": "오픈 소스 라이선스",
+    "credits": "크레딧"
+  }
+}

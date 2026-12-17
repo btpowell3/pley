@@ -91,7 +91,6 @@
     "stoppedElsewhere": "Canlı TV başka bir cihazdan durduruldu.",
     "channelStopped": "{{channel}} durdu",
     "cantPlay": "Bu tarayıcı canlı TV oynatamıyor",
-    "cantPlayHint": "Ne HLS’yi ne de Media Source Extensions’ı destekliyor.",
     "tuning": "Kanal açılıyor",
     "tuningNow": "Kanal açılıyor…",
     "noChannel": "{{number}} numaralı kanal yok",

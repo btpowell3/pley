@@ -1,0 +1,130 @@
+{
+  "duration": {
+    "hours": "{{hours}}시간",
+    "minutes": "{{minutes}}분",
+    "hoursMinutes": "{{hours}}시간 {{minutes}}분",
+    "hoursMinutesShort": "{{hours}}시간 {{minutes}}분",
+    "left": "{{time}} 남음"
+  },
+  "episode": {
+    "both": "S{{season}} E{{episode}}",
+    "episode": "E{{episode}}"
+  },
+  "counts": {
+    "movies_other": "영화 {{count, number}}편",
+    "shows_other": "프로그램 {{count, number}}개",
+    "artists_other": "아티스트 {{count, number}}명",
+    "titles_other": "작품 {{count, number}}개",
+    "moviesOf_other": "영화 {{count, number}}편 중 {{shown, number}}편",
+    "showsOf_other": "프로그램 {{count, number}}개 중 {{shown, number}}개",
+    "artistsOf_other": "아티스트 {{count, number}}명 중 {{shown, number}}명"
+  },
+  "bitrate": {
+    "mbps": "{{n}} Mbps",
+    "kbps": "{{n}} kbps"
+  },
+  "bytes": {
+    "B": "{{n}} B",
+    "KB": "{{n}} KB",
+    "MB": "{{n}} MB",
+    "GB": "{{n}} GB",
+    "TB": "{{n}} TB"
+  },
+  "ranges": {
+    "anyHdr": "모든 HDR"
+  },
+  "time": {
+    "now": "지금",
+    "minutesAgo": "{{n}}분 전",
+    "hoursAgo_other": "{{count}}시간 전",
+    "yesterday": "어제",
+    "daysAgo_other": "{{count}}일 전",
+    "inMoment": "잠시 후",
+    "inMinutes": "{{n}}분 후",
+    "inHours_other": "{{count}}시간 후",
+    "tomorrow": "내일",
+    "inDays_other": "{{count}}일 후"
+  },
+  "date": {
+    "monthDay": "{{month}} {{day}}일",
+    "monthDayYear": "{{year}}년 {{month}} {{day}}일",
+    "months": {
+      "jan": "1월",
+      "feb": "2월",
+      "mar": "3월",
+      "apr": "4월",
+      "may": "5월",
+      "jun": "6월",
+      "jul": "7월",
+      "aug": "8월",
+      "sep": "9월",
+      "oct": "10월",
+      "nov": "11월",
+      "dec": "12월"
+    },
+    "monthsLong": {
+      "jan": "1월",
+      "feb": "2월",
+      "mar": "3월",
+      "apr": "4월",
+      "may": "5월",
+      "jun": "6월",
+      "jul": "7월",
+      "aug": "8월",
+      "sep": "9월",
+      "oct": "10월",
+      "nov": "11월",
+      "dec": "12월"
+    },
+    "weekdays": {
+      "sun": "일",
+      "mon": "월",
+      "tue": "화",
+      "wed": "수",
+      "thu": "목",
+      "fri": "금",
+      "sat": "토"
+    },
+    "weekdayDate": "{{date}} ({{weekday}})"
+  },
+  "clock": {
+    "am": "오전 {{time}}",
+    "pm": "오후 {{time}}"
+  },
+  "languages": {
+    "ara": "아랍어",
+    "bul": "불가리아어",
+    "cat": "카탈로니아어",
+    "chi": "중국어",
+    "hrv": "크로아티아어",
+    "cze": "체코어",
+    "dan": "덴마크어",
+    "dut": "네덜란드어",
+    "eng": "영어",
+    "fin": "핀란드어",
+    "fre": "프랑스어",
+    "ger": "독일어",
+    "gre": "그리스어",
+    "heb": "히브리어",
+    "hin": "힌디어",
+    "hun": "헝가리어",
+    "ind": "인도네시아어",
+    "ita": "이탈리아어",
+    "jpn": "일본어",
+    "kor": "한국어",
+    "nor": "노르웨이어",
+    "per": "페르시아어",
+    "pol": "폴란드어",
+    "por": "포르투갈어",
+    "rum": "루마니아어",
+    "rus": "러시아어",
+    "srp": "세르비아어",
+    "slo": "슬로바키아어",
+    "spa": "스페인어",
+    "swe": "스웨덴어",
+    "tha": "태국어",
+    "tur": "튀르키예어",
+    "ukr": "우크라이나어",
+    "vie": "베트남어"
+  }
+}

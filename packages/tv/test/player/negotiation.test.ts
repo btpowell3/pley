@@ -319,6 +319,11 @@ class FakeEngine implements PlayerEngine {
     this.switchedAt.push(targetMs);
     return true;
   }
+  /** Why the other player doesn't take the file, as the engine names it for the server's log. */
+  noSwitch: string | null = null;
+  switchRefusal() {
+    return this.switchable ? null : this.noSwitch;
+  }
   /** Which of the TV's players plays now (`null`: the engine has one). */
   player: string | null = null;
   activePlayer() {
@@ -754,6 +759,129 @@ describe("a playback session", () => {
   });
 });
 
+describe("a stream that fails on a TV with a list of its own for a stream's audio", () => {
+  /** A 2019 Samsung: AC-3 and AAC in MPEG-TS segments, errors that never say what failed. */
+  const SAMSUNG: ClientCaps = { ...LG, hls: { master_playlist: true, segments: ["ts"], audio: ["ac3", "aac", "mp3"], audio_channels: 2 } };
+  const vague = { kind: "unsupported", audio: false, container: false, detail: "PLAYER_ERROR_NOT_SUPPORTED_FORMAT", vague: true } as const;
+
+  /** Fails every session with `vague` and says what each was asked with: its mode, whether AC-3 could be picked, its channels. */
+  async function asked(codec: string, converted: boolean, caps = SAMSUNG, channels = 6) {
+    const f = file();
+    f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec, channels } : s));
+    let n = 0;
+    const w = world(item(f), (req) => info({ session_id: `s${++n}`, method: req.mode === "transcode" ? "transcode" : "remux", hls: true, url: `/api/media/pley_mk_KEY${n}/master.m3u8`, audio_converted: converted }));
+    w.env.caps = async () => caps;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    for (let i = 0; i < 5 && c.state.value.phase.kind !== "error"; i++) {
+      w.engine.listener?.error(vague);
+      await new Promise((r) => setTimeout(r, 2_200));
+    }
+    expect(c.state.value.phase.kind).toBe("error");
+    c.close();
+    // A session asked for again at once, as a stream, counts as one.
+    return w.requests.filter((r) => r.caps.hls.audio === undefined).map((r) => [r.mode, r.caps.audio_codecs.indexOf("ac3") >= 0, r.caps.audio_channels]);
+  }
+
+  it("tries once more, then leaves AC-3 out, then converts the video", { timeout: 20_000 }, async () => {
+    const ladder = [
+      ["auto", true, LG.audio_channels],
+      ["auto", true, LG.audio_channels],
+      ["auto", false, 2],
+      ["transcode", false, 2],
+    ];
+    // E-AC-3 made into AC-3, and AC-3 copied.
+    expect(await asked("eac3", true)).toEqual(ladder);
+    expect(await asked("ac3", false)).toEqual(ladder);
+  });
+
+  it("doesn't suspect AC-3 in a stream that carries none, or on a TV that takes none there", { timeout: 20_000 }, async () => {
+    expect((await asked("aac", false)).map((r) => r[0])).toEqual(["auto", "auto", "transcode"]);
+    const aacOnly = { ...SAMSUNG, hls: { ...SAMSUNG.hls, audio: ["aac", "mp3"] } };
+    expect((await asked("eac3", true, aacOnly)).map((r) => r[0])).toEqual(["auto", "auto", "transcode"]);
+  });
+
+  it("suspects AC-3 in stereo only where it is copied: the server makes AAC of a stereo track", { timeout: 20_000 }, async () => {
+    expect((await asked("eac3", true, SAMSUNG, 2)).map((r) => r[0])).toEqual(["auto", "auto", "transcode"]);
+    expect((await asked("ac3", false, SAMSUNG, 2)).map((r) => r[0])).toEqual(["auto", "auto", "auto", "transcode"]);
+  });
+
+  it("still plays a file with AC-3 as it is after a stream with it failed", { timeout: 20_000 }, async () => {
+    const f = file();
+    f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec: "ac3", channels: 6 } : s));
+    let n = 0;
+    const w = world(item(f), (req) =>
+      req.max_bitrate ? info({ session_id: `s${++n}`, method: "transcode", hls: true, url: `/api/media/pley_mk_KEY${n}/master.m3u8` }) : info({ session_id: `s${++n}`, url: `/api/media/pley_mk_KEY${n}/file.mkv` }),
+    );
+    w.env.caps = async () => SAMSUNG;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    c.selectQuality("4m");
+    await settle();
+    for (let i = 0; i < 2; i++) {
+      w.engine.listener?.error(vague);
+      await new Promise((r) => setTimeout(r, 2_200));
+    }
+    const ac3 = () => w.requests.map((r) => r.caps.audio_codecs.indexOf("ac3") >= 0);
+    expect(ac3()).toEqual([true, true, true, false]);
+    expect(c.state.value.note).toBe("This device couldn't play the original audio.");
+    c.selectQuality("original");
+    await new Promise((r) => setTimeout(r, 2_200));
+    expect(w.requests[4]).toMatchObject({ mode: "auto", caps: SAMSUNG });
+    expect(w.engine.prepared[w.engine.prepared.length - 1]).toMatchObject({ hls: false });
+    expect(c.state.value.note).toBeNull();
+    c.close();
+  });
+
+  it("doesn't say the audio failed once a track picked plays from the file", { timeout: 20_000 }, async () => {
+    // DTS, which this TV doesn't take, is made AC-3 in a stream; the other track is AC-3 in the file.
+    const f = file();
+    f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec: s.index === 1 ? "dts" : "ac3", channels: 6 } : s));
+    let n = 0;
+    const w = world(item(f), (req) =>
+      req.audio_index === 2
+        ? info({ session_id: `s${++n}`, url: `/api/media/pley_mk_KEY${n}/file.mkv` })
+        : info({ session_id: `s${++n}`, method: "remux", hls: true, url: `/api/media/pley_mk_KEY${n}/master.m3u8`, audio_converted: true }),
+    );
+    w.env.caps = async () => SAMSUNG;
+    const c = new PlaybackController({ itemId: 70, audioIndex: 1 }, w.env, 0);
+    c.start();
+    await settle();
+    for (let i = 0; i < 2; i++) {
+      w.engine.listener?.error(vague);
+      await new Promise((r) => setTimeout(r, 2_200));
+    }
+    expect(c.state.value.note).toBe("This device couldn't play the original audio.");
+    c.selectAudio(2);
+    await settle();
+    expect(w.engine.prepared[w.engine.prepared.length - 1]).toMatchObject({ hls: false });
+    expect(c.state.value.note).toBeNull();
+    c.close();
+  });
+
+  it("doesn't suspect AC-3 in a file played as it is", async () => {
+    const f = file();
+    f.streams = f.streams.map((s) => (s.kind === "audio" ? { ...s, codec: "ac3", channels: 6 } : s));
+    const w = world(item(f), (req) => info(req.mode === "auto" ? {} : { session_id: "s3", method: "transcode", hls: true, url: "/api/media/pley_mk_KEY3/master.m3u8" }));
+    w.env.caps = async () => SAMSUNG;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    for (let i = 0; i < 2; i++) {
+      w.engine.listener?.error(vague);
+      await new Promise((r) => setTimeout(r, 2_200));
+    }
+    expect(w.requests.map((r) => [r.mode, r.caps.audio_codecs.indexOf("ac3") >= 0])).toEqual([
+      ["auto", true],
+      ["auto", true],
+      ["transcode", true],
+    ]);
+    c.close();
+  });
+});
+
 describe("a seek the TV's player didn't make", () => {
   const shown = (w: ReturnType<typeof world>) => {
     w.engine.state = "ready";
@@ -901,7 +1029,7 @@ describe("a seek the TV's player didn't make, and what else happens meanwhile", 
 
   it("asks for audio the TV's player plays in a stream when the remux is made", async () => {
     const w = world(item(file()), () => info());
-    // A 2019 Samsung: E-AC-3 from the file, only AAC and MP3 in MPEG-TS segments.
+    // A 2018 Samsung: E-AC-3 from the file, only AAC and MP3 in MPEG-TS segments.
     const tsOnly: ClientCaps = { ...LG, hls: { master_playlist: true, segments: ["ts"], audio: ["aac", "mp3"], audio_channels: 2 } };
     w.env.caps = async () => tsOnly;
     const c = new PlaybackController({ itemId: 70 }, w.env, 0);
@@ -2751,8 +2879,6 @@ describe("a file played as it is, on a TV with two players (Samsung's AVPlay and
     expect(w.requests.length).toBe(1);
     expect(c.clock.value.positionMs).toBe(1_200_000);
     expect(c.state.value.phase.kind).not.toBe("error");
-    // Not remembered before <video> played there.
-    expect(w.env.seekMemory.seeksViaElement("mkv/hevc")).toBe(false);
     w.engine.player = "video";
     // <video> can't get there either: the remux does.
     w.engine.listener?.seekFailed?.(1_200_000);
@@ -2801,20 +2927,6 @@ describe("a file played as it is, on a TV with two players (Samsung's AVPlay and
       c.close();
       await vi.advanceTimersByTimeAsync(50);
       expect(w.reported.filter((r) => r.startsWith("stopped")).map((r) => Number(r.split(" ")[1]))).toEqual([1_200_000]);
-    });
-
-    it("remembers that <video> seeks in such files once it played on from the place", async () => {
-      const { w, c } = await switched();
-      w.engine.pos = 1_200_000;
-      w.engine.listener?.firstFrame();
-      shown(w);
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect(w.env.seekMemory!.seeksViaElement("mkv/hevc")).toBe(false);
-      w.engine.pos = 1_206_000;
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect(w.env.seekMemory!.seeksViaElement("mkv/hevc")).toBe(true);
-      expect(w.requests.length).toBe(1);
-      c.close();
     });
 
     it("names how both players failed the seek in the remux's request when <video> can't open the file there", async () => {
@@ -2907,11 +3019,10 @@ describe("a file played as it is, on a TV with two players (Samsung's AVPlay and
     expect(w.env.seekMemory.known("mkv/hevc")).toBe(false);
   });
 
-  it("goes straight to <video> for a kind AVPlay refuses and <video> seeks in", async () => {
+  it("goes straight to <video> for a kind AVPlay refuses: it keeps the file's own audio", async () => {
     const w = world(item(file()), remuxed);
     w.env.seekMemory = storedSeekMemory(memory(), "seeks");
     for (let id = 80; id < 80 + SEEK_REFUSALS_TRUSTED; id++) w.env.seekMemory.refused("mkv/hevc", id);
-    w.env.seekMemory.seekedViaElement("mkv/hevc", 80);
     w.engine.switchable = true;
     const c = new PlaybackController({ itemId: 70 }, w.env, 0);
     c.start();
@@ -2923,6 +3034,93 @@ describe("a file played as it is, on a TV with two players (Samsung's AVPlay and
     expect(w.engine.switchedAt).toEqual([3_000_000]);
     expect(w.requests.length).toBe(1);
     c.close();
+  });
+
+  it("remembers <video> failing such a file at a seek AVPlay refused, and skips both once it did on two items", async () => {
+    const w = world(item(file()), remuxed);
+    w.env.seekMemory = storedSeekMemory(memory(), "seeks");
+    w.engine.switchable = true;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    shown(w);
+    c.seekTo(1_200_000);
+    w.engine.listener?.seekFailed?.(1_200_000, false, "SEEK_NOT_LANDED");
+    w.engine.player = "video";
+    w.engine.listener?.seekFailed?.(1_200_000, false, "VIDEO_NOT_OPENED");
+    await settle();
+    c.close();
+    await settle();
+    // One item so far, of files above 1080p: a second decides.
+    expect(w.env.seekMemory.known("mkv/hevc@other/above 1080p")).toBe(false);
+    w.env.seekMemory.refused("mkv/hevc@other/above 1080p", 99);
+    expect(w.env.seekMemory.known("mkv/hevc@other/above 1080p")).toBe(true);
+    w.env.seekMemory.refused("mkv/hevc", 99);
+    expect(w.env.seekMemory.known("mkv/hevc")).toBe(true);
+
+    w.engine.player = null;
+    w.engine.switchedAt.length = 0;
+    const before = w.requests.length;
+    const next = new PlaybackController({ itemId: 70 }, w.env, 0);
+    next.start();
+    await settle();
+    shown(w);
+    next.seekTo(3_000_000);
+    await settle();
+    expect(w.engine.switchedAt).toEqual([]);
+    expect(w.requests.slice(before).map((r) => [r.start_ms, r.mode])).toEqual([
+      [600_000, "auto"],
+      [3_000_000, "remux"],
+    ]);
+    expect(w.requests.at(-1)).toMatchObject({ player_error: "SEEK_REMEMBERED" });
+    next.close();
+  });
+
+  it("keeps no 1080p file off <video> for the 4K files it failed", async () => {
+    const w = world(item(file({ width: 1920, height: 1080 })), remuxed);
+    w.env.seekMemory = storedSeekMemory(memory(), "seeks");
+    for (let id = 80; id < 80 + SEEK_REFUSALS_TRUSTED; id++) {
+      w.env.seekMemory.refused("mkv/hevc", id);
+      w.env.seekMemory.refused("mkv/hevc@other/above 1080p", id);
+    }
+    w.engine.switchable = true;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    shown(w);
+    c.seekTo(3_000_000);
+    await settle();
+    expect(w.engine.switchedAt).toEqual([3_000_000]);
+    expect(w.requests.length).toBe(1);
+    c.close();
+  });
+
+  it("names why <video> didn't take the file after how AVPlay failed the seek, in the remux's request", async () => {
+    const w = world(item(file()), remuxed);
+    w.env.seekMemory = storedSeekMemory(memory(), "seeks");
+    w.engine.noSwitch = "NO_VIDEO_TRACK";
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    shown(w);
+    c.seekTo(1_200_000);
+    w.engine.listener?.seekFailed?.(1_200_000, false, "SEEK_NOT_LANDED");
+    await settle();
+    expect(w.requests.at(-1)).toMatchObject({ mode: "remux", fallback_reason: "seek_refused", player_error: "SEEK_NOT_LANDED_THEN_NO_VIDEO_TRACK" });
+    c.close();
+    await settle();
+
+    // And once such files' seeks are remembered as refused.
+    w.env.seekMemory.refused("mkv/hevc", 98);
+    w.env.seekMemory.refused("mkv/hevc", 99);
+    const next = new PlaybackController({ itemId: 70 }, w.env, 0);
+    next.start();
+    await settle();
+    shown(w);
+    next.seekTo(3_000_000);
+    await settle();
+    expect(w.requests.at(-1)).toMatchObject({ mode: "remux", player_error: "SEEK_REMEMBERED_THEN_NO_VIDEO_TRACK" });
+    next.close();
   });
 
   it("says which audio track a file starts with, for the TV to pick its player", async () => {

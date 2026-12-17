@@ -1,15 +1,17 @@
-"""Cuts Noto Sans SC, TC and JP to the characters Pley for Roku writes.
+"""Cuts Noto Sans SC, TC, JP and KR to the characters Pley for Roku writes.
 
-Roboto and the Roku's own font have no Chinese or Japanese characters, so
-the Roku app draws Chinese in Noto Sans SC and TC and Japanese in Noto Sans
-JP (OFL-1.1, google/fonts ofl/notosanssc, ofl/notosanstc and
-ofl/notosansjp), each in its own region's forms, cut to what it needs:
-each font gets its own language's words (apps/roku/locales/zh-CN, zh-TW,
-ja), the characters the code writes itself, the three languages' names,
-and printable ASCII and Latin-1, as static weights 400, 500 and 700
-(Roboto's regular, medium and bold). Noto Sans TC and JP lack the 简 of
-简体中文, which the language list shows in every language: a font takes a
-character it lacks from the SC font of its weight, the same design.
+Roboto and the Roku's own font have no Chinese, Japanese or Korean
+characters, so the Roku app draws Chinese in Noto Sans SC and TC, Japanese
+in Noto Sans JP and Korean in Noto Sans KR (OFL-1.1, google/fonts
+ofl/notosanssc, ofl/notosanstc, ofl/notosansjp and ofl/notosanskr), each in
+its own region's forms, cut to what it needs: each font gets its own
+language's words (apps/roku/locales/zh-CN, zh-TW, ja, ko), the characters
+the code writes itself, the Chinese and Japanese languages' names, and
+printable ASCII and Latin-1, as static weights 400, 500 and 700 (Roboto's
+regular, medium and bold). Only the KR font takes Hangul: the language list
+draws 한국어 in it in every language. Noto Sans TC, JP and KR lack the 简
+of 简体中文, which the language list shows in every language: a font takes
+a character it lacks from the SC font of its weight, the same design.
 
 Japanese draws everything in Noto Sans JP, the server's words too: titles,
 people and channels. Its cut also has what Japanese text is written with
@@ -21,21 +23,30 @@ Latin-1, which English draws in Roboto (world_text): curly quotes and
 dashes, the letters of the Latin alphabets of Europe and Vietnam, Greek,
 Cyrillic, and signs such as € ™ №. Noto Sans JP lacks most of those
 letters (Ł, ğ, ő, ș): the cut takes them from Roboto Medium, scaled to its
-units, as English shows them. A font that draws everything, as a Korean
-cut would, gets the same.
-That cut is about 1.2 MB a weight, 0.7 MB in the package, and Roku takes a
-package of up to 4 MB: Japanese has one weight, 500 (Medium), which the
-app draws regular, medium and bold Japanese in, and keeps only the
-features a shaper applies to horizontal text, not the alternates
-(vertical, JIS78, full- and half-width forms) that would double its glyphs.
+units, as English shows them. That cut is about 1.2 MB a weight, 0.7 MB in
+the package.
+
+Korean draws everything in Noto Sans KR too, profiles' names as well. Its
+cut also has the 2,350 Hangul syllables and 51 Hangul letters of KS X 1001
+(ks_x_1001_hangul: the EUC-KR set, which holds what Korean text is written
+with), and world_text, as Japanese's: the letters Noto Sans KR lacks come
+from Roboto Medium the same way. The Chinese fonts keep to the app's own
+words, and a Chinese title outside them shows empty boxes.
+
+Roku takes a package of up to 4 MB: Japanese and Korean have one weight
+each, 500 (Medium), which the app draws regular, medium and bold Japanese
+and Korean in, and keep only the features a shaper applies to horizontal
+text, not the alternates (vertical, JIS78, full-, half- and
+proportional-width forms) that would add to their glyphs.
 
   pip install fonttools
-  python scripts/subset-roku-cjk.py <dir with NotoSansSC[wght].ttf, NotoSansTC[wght].ttf and NotoSansJP[wght].ttf>
+  python scripts/subset-roku-cjk.py <dir with NotoSansSC[wght].ttf, NotoSansTC[wght].ttf, NotoSansJP[wght].ttf and NotoSansKR[wght].ttf>
 
 Roboto comes from the app's own apps/roku/fonts/roboto-500.ttf.
 
-Run it again when the Chinese or Japanese words change; the Roku app's
-tests (apps/roku/scripts/font-check.mjs) say when a font lacks a character.
+Run it again when the Chinese, Japanese or Korean words change; the Roku
+app's tests (apps/roku/scripts/font-check.mjs) say when a font lacks a
+character.
 """
 import copy
 import glob
@@ -77,6 +88,12 @@ def chars_of(language):
     return text
 
 
+def hangul(c):
+    """Whether c is Korean's: its letters (jamo) or its syllables."""
+    at = ord(c)
+    return 0x1100 <= at <= 0x11FF or 0x3130 <= at <= 0x318F or 0xA960 <= at <= 0xA97F or 0xAC00 <= at <= 0xD7FF
+
+
 code = set()
 for path in glob.glob(os.path.join(app, 'components', '**', '*.brs'), recursive=True):
     with open(path, encoding='utf-8') as f:
@@ -113,9 +130,18 @@ def japanese_text():
     return chars - {'≒'}
 
 
+def ks_x_1001_hangul():
+    """KS X 1001's Hangul: its 51 letters (row 0xA4) and 2,350 syllables
+    (rows 0xB0 to 0xC8), read through EUC-KR."""
+    letters = {bytes([0xA4, c]).decode('euc_kr') for c in range(0xA1, 0xD4)}
+    syllables = {bytes([r, c]).decode('euc_kr') for r in range(0xB0, 0xC9) for c in range(0xA1, 0xFF)}
+    assert len(letters) == 51 and len(syllables) == 2350
+    return letters | syllables
+
+
 def world_text():
     """What the server's titles, people and channels are written with beyond
-    ASCII, Latin-1 and Japanese, which English draws in Roboto: General
+    ASCII, Latin-1, Japanese and Korean, which English draws in Roboto: General
     Punctuation's dashes, quotes, bullets and primes (U+2010 to U+2027, U+2030
     to U+203A), Latin Extended-A and B and Latin Extended Additional (the
     letters of Polish, Turkish, Czech, Hungarian, Romanian, Vietnamese and
@@ -189,13 +215,18 @@ def draw_in(font, donor, chars):
 # The features HarfBuzz applies to horizontal text by default.
 HORIZONTAL = ['ccmp', 'locl', 'mark', 'mkmk', 'rlig', 'calt', 'clig', 'liga', 'rclt', 'kern', 'curs', 'dist']
 
-# SC first: TC and JP borrow from the SC font of its weight.
-for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('JP', 'ja')]:
+# SC first: TC, JP and KR borrow from the SC font of their weight.
+for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('JP', 'ja'), ('KR', 'ko')]:
     chars = base | code | chars_of(language)
     weights = (400, 500, 700)
     if script == 'JP':
         chars |= japanese_text() | world_text()
         weights = (500,)
+    if script == 'KR':
+        chars |= ks_x_1001_hangul() | world_text()
+        weights = (500,)
+    else:
+        chars = {c for c in chars if not hangul(c)}
     source = os.path.join(fonts, f'NotoSans{script}[wght].ttf')
     for weight in weights:
         font = TTFont(source)
@@ -205,7 +236,7 @@ for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('JP', 'ja')]:
         # alike.
         static = instancer.instantiateVariableFont(font, {'wght': weight}, updateFontNames=True)
         options = subset.Options()
-        options.layout_features = HORIZONTAL if script == 'JP' else ['*']
+        options.layout_features = HORIZONTAL if script in ('JP', 'KR') else ['*']
         options.name_IDs = ['*']
         options.notdef_outline = True
         subsetter = subset.Subsetter(options)
@@ -215,7 +246,7 @@ for script, language in [('SC', 'zh-CN'), ('TC', 'zh-TW'), ('JP', 'ja')]:
         if script != 'SC':
             borrowed = borrow(static, TTFont(os.path.join(out, f'noto-sc-{weight}.ttf')), chars)
         drawn = []
-        if script == 'JP':
+        if script in ('JP', 'KR'):
             drawn = draw_in(static, TTFont(os.path.join(out, f'roboto-{weight}.ttf')), chars)
         target = os.path.join(out, f'noto-{script.lower()}-{weight}.ttf')
         # The source's date, not today's: the same fonts each run.

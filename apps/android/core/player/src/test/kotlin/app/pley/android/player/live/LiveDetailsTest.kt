@@ -167,5 +167,8 @@ class LiveDetailsTest {
         assertEquals("インターレース映像をプログレッシブに変換しています。", why("ja", NotAsSent.Interlaced))
         assertEquals("このデバイスはHEVC 10ビットの映像を再生できません。", why("ja", NotAsSent.Video))
         assertEquals("このデバイスはEAC3の音声を再生できません。", why("ja", NotAsSent.Audio))
+        assertEquals("인터레이스 비디오를 프로그레시브로 바꿉니다.", why("ko", NotAsSent.Interlaced))
+        assertEquals("이 기기는 HEVC 10비트 비디오를 재생하지 못합니다.", why("ko", NotAsSent.Video))
+        assertEquals("이 기기는 EAC3 오디오를 재생하지 못합니다.", why("ko", NotAsSent.Audio))
     }
 }

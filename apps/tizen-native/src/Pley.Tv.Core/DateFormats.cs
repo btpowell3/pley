@@ -189,9 +189,12 @@ public static class DateFormats
     public static string Time(DateTime at, CultureInfo? culture = null) => Time(at, Clock24(culture), culture);
 
     /// <summary>
-    /// A time of day: "21:05", "09:05" on a 24-hour clock; "9:05 PM", "12:30 AM" on a 12-hour one,
-    /// with the AM and PM words of <paramref name="culture"/> (the language shown's without) in
-    /// the other languages, as the app wrote its times before ("下午9:05" in Chinese, "午後9:05" in Japanese, "ÖS 9:05" in Turkish).
+    /// A time of day: "21:05", "09:05" on a 24-hour clock; "9:05 PM", "12:30 AM" on a 12-hour one.
+    /// A language whose catalog's format.clock.am and pm add words to the time writes those
+    /// ("오후 9:05" in Korean): ICU's abbreviated day periods are "AM" and "PM" in Korean, which
+    /// .NET gives on Linux and a TV may too. The others' are the time alone, and they write the AM
+    /// and PM words of <paramref name="culture"/> (the language shown's without), as the app wrote
+    /// its times before ("下午9:05" in Chinese, "午後9:05" in Japanese, "ÖS 9:05" in Turkish).
     /// Japanese counts its hours from 0, as its clocks and Android's ICU do: noon is "午後0:00".
     /// </summary>
     public static string Time(DateTime at, bool hours24, CultureInfo? culture = null)
@@ -203,6 +206,14 @@ public static class DateFormats
         var clock = $"{hour.ToString(CultureInfo.InvariantCulture)}:{minutes}";
         var am = at.Hour < 12;
         var english = culture == null ? Strings.Language == Languages.English : IsEnglish(culture);
+        if (!english)
+        {
+            var key = am ? "format.clock.am" : "format.clock.pm";
+            var words = culture == null
+                ? Strings.T(key, ("time", clock))
+                : Strings.In(Languages.Supported(culture.Name) ?? Languages.English, culture).T(key, ("time", clock));
+            if (words != clock) return words;
+        }
         var mark = english ? null : am ? c.DateTimeFormat.AMDesignator : c.DateTimeFormat.PMDesignator;
         if (string.IsNullOrWhiteSpace(mark)) return $"{clock} {(am ? "AM" : "PM")}";
         return c.TwoLetterISOLanguageName switch
@@ -240,7 +251,9 @@ public static class DateFormats
     /// German writes the day with a period, and a comma after the weekday: "12. März 2024", "Sa., 1. Nov.".
     /// Turkish puts the weekday last: "1 Kas Cmt". Japanese writes the year, the month and the day with their
     /// counters, and the weekday after them: "2024年3月12日", "11月1日(土)", as Android's ICU does; the
-    /// counters are the culture's, from its long date without the weekday and its month and day.
+    /// counters are the culture's, from its long date without the weekday and its month and day. Korean
+    /// writes the year, the month and the day each with its word, and the weekday after them in brackets:
+    /// "2024년 11월 1일", "11월 1일 (토)".
     /// </summary>
     static string AutomaticIn(DateTime day, DateForm form, CultureInfo c)
     {
@@ -254,6 +267,15 @@ public static class DateFormats
                 DateForm.Short => monthDay,
                 DateForm.Weekday => monthDay + "(ddd)",
                 _ => c.DateTimeFormat.LongDatePattern.Replace("dddd", "").Trim(),
+            }, c);
+        }
+        if (language == "ko")
+        {
+            return day.ToString(form switch
+            {
+                DateForm.Short => "M월 d일",
+                DateForm.Weekday => "M월 d일 (ddd)",
+                _ => "yyyy년 M월 d일",
             }, c);
         }
         if (language == "de")
@@ -312,15 +334,19 @@ public static class DateFormats
     /// <summary>
     /// A month's name, short or whole: English's own, else the culture's as a date says it. .NET's custom
     /// formats name the month so when the day is in the pattern (Polish's "5 grudnia", where the month
-    /// alone is "grudzień"), so the day is written with it and taken off again. Chinese and Japanese name a
-    /// month by its number, "12月", as Android and Apple write it: not as the culture does, whose whole name
-    /// may be another ("十二月"), and which is English's on a TV without their data. Another culture that names
-    /// it by its number gives its short name alone: the day's digits can't be taken out of it.
+    /// alone is "grudzień"), so the day is written with it and taken off again. Chinese, Japanese and
+    /// Korean name a month by its number, as Android and Apple write it: their catalog's
+    /// format.date.monthNumber adds a word to the number ("12月", "12월"), where the others' is the number
+    /// alone. Not as the culture does, whose whole name may be another ("十二月"), and which is English's
+    /// on a TV without their data. Another culture that names it by its number gives its short name
+    /// alone: the day's digits can't be taken out of it.
     /// </summary>
     static string MonthName(DateTime day, bool whole, bool english, CultureInfo c)
     {
         if (english) return whole ? EnglishMonths[day.Month - 1] : EnglishMonths[day.Month - 1].Substring(0, 3);
-        if (c.TwoLetterISOLanguageName is "zh" or "ja") return $"{day.Month}月";
+        var number = day.Month.ToString(CultureInfo.InvariantCulture);
+        var numbered = Strings.In(Languages.Supported(c.Name) ?? Languages.English, c).T("format.date.monthNumber", ("number", number));
+        if (numbered != number) return numbered;
         var alone = c.DateTimeFormat.GetAbbreviatedMonthName(day.Month);
         if (alone.Any(char.IsDigit)) return alone;
         var written = day.ToString(whole ? "d MMMM" : "d MMM", c);

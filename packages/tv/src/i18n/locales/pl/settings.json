@@ -10,7 +10,8 @@
       "pl": "Polski",
       "de": "Deutsch",
       "tr": "Türkçe",
-      "ja": "日本語"
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "automatic": "Automatycznie ({{language}})"
   },
@@ -90,11 +91,13 @@
     "playerAvplayHint": "AVPlay Samsunga dla każdego wideo, jak dotąd"
   },
   "audio": {
-    "intro": "Dolby Digital, Dolby Digital Plus i Atmos są zawsze przekazywane bez zmian. Włącz poniższe opcje, jeśli twój amplituner je obsługuje; w przeciwnym razie Pley je przekonwertuje.",
+    "intro": "Dolby Digital, Dolby Digital Plus i Atmos są zawsze przekazywane bez zmian. Włącz TrueHD i DTS, jeśli twój amplituner je obsługuje; w przeciwnym razie Pley je przekonwertuje.",
     "truehd": "Przekazuj Dolby TrueHD",
     "truehdHint": "Tylko z amplitunerem, który przyjmuje TrueHD z telewizora",
     "dts": "Przekazuj DTS",
-    "dtsHint": "Tylko z amplitunerem, który odbiera DTS z telewizora"
+    "dtsHint": "Tylko z amplitunerem, który odbiera DTS z telewizora",
+    "streamSurround": "Dźwięk przestrzenny w konwertowanych wideo",
+    "streamSurroundHint": "Wyłącz, jeśli wideo odtwarza się bez dźwięku"
   },
   "display": {
     "size": "Rozmiar napisów",

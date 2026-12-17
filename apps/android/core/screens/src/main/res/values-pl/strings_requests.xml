@@ -248,7 +248,7 @@
     <string name="requests_tmdb_down">TMDB nie odpowiada</string>
     <string name="requests_tmdb_down_body">Szczegóły i obrazy wrócą, gdy TMDB znów zacznie odpowiadać.</string>
     <string name="requests_tmdb_key">Klucz tego serwera został odrzucony przez TMDB</string>
-    <string name="requests_tmdb_key_manage">Popraw go w ustawieniach serwera: Ustawienia → Serwer w aplikacji internetowej.</string>
+    <string name="requests_tmdb_key_manage">Popraw go w ustawieniach serwera: Ustawienia → Metadane w aplikacji internetowej.</string>
     <string name="requests_tmdb_key_others">Musi go sprawdzić administrator.</string>
     <string name="requests_sign_in_title">Zaloguj się ponownie, aby prosić o filmy i seriale</string>
     <string name="requests_sign_in_approvals">Zaloguj się ponownie, aby tutaj zatwierdzać i odrzucać prośby.</string>

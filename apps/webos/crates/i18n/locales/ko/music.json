@@ -1,0 +1,44 @@
+{
+  "actions": {
+    "play": "재생",
+    "pause": "일시정지",
+    "shuffle": "셔플 재생",
+    "shuffleOff": "셔플 끄기",
+    "nowPlaying": "지금 재생 중",
+    "next": "다음",
+    "previous": "이전",
+    "retry": "다시 시도",
+    "back": "뒤로"
+  },
+  "pages": {
+    "artist": "아티스트",
+    "albums": "앨범",
+    "loading": "불러오는 중…",
+    "noAlbums": "앨범이 없습니다.",
+    "noTracks": "트랙이 없습니다",
+    "nothingToPlay": "재생할 항목이 없습니다. 트랙이 없습니다.",
+    "artistNotFound": "아티스트를 찾을 수 없습니다",
+    "albumNotFound": "앨범을 찾을 수 없습니다",
+    "notFoundBody": "삭제되었거나 이 프로필에서 볼 수 없는 항목일 수 있습니다.",
+    "offline": "서버에 연결할 수 없습니다",
+    "artistFailed": "이 아티스트를 불러오지 못했습니다",
+    "albumFailed": "이 앨범을 불러오지 못했습니다",
+    "disc": "디스크 {{number}}"
+  },
+  "count": {
+    "albums_other": "앨범 {{count, number}}개",
+    "tracks_other": "{{count, number}}곡"
+  },
+  "nowPlaying": {
+    "upNext": "다음 재생",
+    "loading": "불러오는 중…",
+    "nothingTitle": "재생 중인 항목이 없습니다",
+    "nothingBody": "앨범이나 아티스트를 재생하면 여기에 표시됩니다."
+  },
+  "errors": {
+    "offline": "서버에 연결할 수 없습니다.",
+    "signedOut": "재생하려면 다시 로그인하세요.",
+    "stopped": "서버가 재생을 중지했습니다.",
+    "unplayable": "이 트랙을 재생할 수 없습니다."
+  }
+}

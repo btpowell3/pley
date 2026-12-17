@@ -94,7 +94,6 @@
     "stoppedElsewhere": "La TV en vivo se detuvo desde otro dispositivo.",
     "channelStopped": "{{channel}} se detuvo",
     "cantPlay": "Este navegador no puede reproducir TV en vivo",
-    "cantPlayHint": "No reproduce ni HLS ni Media Source Extensions.",
     "tuning": "Sintonizando",
     "tuningNow": "Sintonizando…",
     "noChannel": "No hay canal {{number}}",

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_library_recent">최근</string>
+    <string name="music_library_recently_played">최근 재생</string>
+    <string name="music_library_recently_added">최근 추가됨</string>
+    <string name="music_library_recently_added_in">%1$s에 최근 추가됨</string>
+    <string name="music_library_artists">아티스트</string>
+    <string name="music_library_playlists">재생목록</string>
+    <string name="music_library_albums">앨범</string>
+    <string name="music_library_songs">트랙</string>
+    <string name="music_library_shuffle">셔플 재생</string>
+    <string name="music_library_shuffle_off">셔플 끄기</string>
+    <string name="music_library_repeat">반복</string>
+    <string name="music_library_repeat_one">이 트랙 반복</string>
+    <string name="music_library_repeat_off">반복 끄기</string>
+    <plurals name="music_library_tracks">
+        <item quantity="other">%1$,d곡</item>
+    </plurals>
+    <plurals name="music_library_albums_count">
+        <item quantity="other">앨범 %1$,d개</item>
+    </plurals>
+    <string name="music_library_disc">디스크 %1$d</string>
+    <string name="music_library_live_tv">실시간 TV</string>
+    <string name="music_library_live_favorites">즐겨찾기</string>
+    <string name="music_library_live_watched_lately">최근 시청</string>
+    <string name="music_library_live_groups">그룹</string>
+    <string name="music_library_live_all_channels">모든 채널</string>
+    <string name="music_library_live_channels">채널</string>
+    <plurals name="music_library_live_channel_count">
+        <item quantity="other">채널 %1$,d개</item>
+    </plurals>
+    <string name="music_library_books">책</string>
+    <string name="music_library_continue_listening">이어서 듣기</string>
+    <string name="music_library_all_books">모든 책</string>
+    <string name="music_library_music">음악</string>
+    <string name="music_library_back">15초 뒤로</string>
+    <string name="music_library_forward">30초 앞으로</string>
+    <string name="music_library_speed">속도 %1$s</string>
+    <string name="music_library_chapter">챕터 %1$d</string>
+    <string name="music_library_signed_out">안전할 때 휴대폰에서 Pley를 열고 로그인하세요</string>
+    <string name="music_library_open_pley">Pley 열기</string>
+    <string name="music_library_offline">Pley 서버에 연결할 수 없습니다</string>
+    <string name="music_library_no_match">Pley에서 “%1$s”에 맞는 음악을 찾지 못했습니다</string>
+    <string name="music_library_failed">문제가 발생했습니다. 다시 시도하세요.</string>
+    <string name="music_library_unplayable">이 트랙을 재생할 수 없습니다</string>
+    <plurals name="music_library_unplayable_next">
+        <item quantity="other">이 트랙을 재생할 수 없습니다. %1$d초 후에 다음 트랙을 재생합니다.</item>
+    </plurals>
+    <string name="music_library_stopped">서버가 재생을 중지했습니다</string>
+</resources>

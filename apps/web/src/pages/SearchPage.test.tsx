@@ -29,7 +29,7 @@ describe("SearchPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Results for “heat ”" })).toBeInTheDocument();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Movies 2", "Episodes 1", "People 1"]);
+    expect(headings).toEqual(["Episodes 1", "Movies 2", "People 1"]);
     expect(screen.getByRole("link", { name: /Heath Ledger/ })).toHaveAttribute("href", personUrl(9));
 
     const movies = screen.getByRole("heading", { name: "Movies 2" }).closest("section") as HTMLElement;
@@ -39,6 +39,28 @@ describe("SearchPage", () => {
     // Without requests (here, a server without them), nothing from TMDB.
     expect(screen.queryByRole("heading", { name: "Discover" })).not.toBeInTheDocument();
     expect(requests.some((r) => r.path.startsWith("/api/discover"))).toBe(false);
+  });
+
+  it("orders the groups as the server first lists their kinds, keeping its order in each", async () => {
+    mockApi({
+      "GET /api/search": () => ({
+        items: [
+          makeItem({ id: 1, kind: "episode", title: "Doctor Who?", parent_index: 1, index: 3 }),
+          makeItem({ id: 2, kind: "show", title: "Doctor Who" }),
+          // Found by the words of its summary, after every title named by the query.
+          makeItem({ id: 3, title: "An Adventure in Space and Time", year: 2013 }),
+          makeItem({ id: 4, kind: "show", title: "Doctor Who Confidential" }),
+        ],
+      }),
+    });
+    search("doctor who");
+
+    expect(await screen.findByRole("heading", { name: "Shows 2" })).toBeInTheDocument();
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Episodes 1", "Shows 2", "Movies 1"]);
+    const shows = screen.getByRole("heading", { name: "Shows 2" }).closest("section") as HTMLElement;
+    const titles = within(shows).getAllByText(/^Doctor Who/).map((e) => e.textContent);
+    expect(titles).toEqual(["Doctor Who", "Doctor Who Confidential"]);
   });
 
   it("lists the audiobooks found, after the music", async () => {

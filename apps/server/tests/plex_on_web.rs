@@ -2,7 +2,7 @@
 //! default, src/plex/mod.rs `on_web_port`): its clients get it, browsers the
 //! web app, on the same paths. The other Plex tests go through this port too.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode, header};
 

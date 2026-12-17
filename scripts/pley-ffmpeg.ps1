@@ -3,10 +3,13 @@
 # against their digests.
 #
 #   scripts/pley-ffmpeg.ps1 -Platform windows -Destination ffmpeg
+#   scripts/pley-ffmpeg.ps1 -Platform macos -Destination ffmpeg
 #   scripts/pley-ffmpeg.ps1 -Platform linux -Arch arm64 -Destination ffmpeg
 #
 # Windows: bin\ffmpeg.exe and bin\ffprobe.exe, with FFmpeg's license and
-# what it was built from, as the Windows installers carry them. Linux: the
+# what it was built from, as the Windows installers carry them. macOS, for
+# Apple silicon: bin/ffmpeg and bin/ffprobe, the same way, as the macOS app
+# and archive carry them (scripts/build.sh --ffmpeg). Linux: the
 # Docker image's FFmpeg, its usr folder and packages, the list of Debian 13
 # packages its libraries need; it runs on Debian 13 only.
 #
@@ -18,7 +21,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("windows", "linux")]
+    [ValidateSet("windows", "macos", "linux")]
     [string]$Platform,
     [Parameter(Mandatory = $true)]
     [string]$Destination,
@@ -29,10 +32,12 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# The macOS build is for Apple silicon alone.
+if ($Platform -eq "macos") { $Arch = "arm64" }
 $ProgressPreference = "SilentlyContinue"
 $root = Split-Path $PSScriptRoot -Parent
 $onWindows = [System.IO.Path]::DirectorySeparatorChar -eq "\"
-$repository = if ($Platform -eq "windows") { "pley-media-server/pley-ffmpeg-windows" } else { "pley-media-server/pley-ffmpeg" }
+$repository = if ($Platform -eq "linux") { "pley-media-server/pley-ffmpeg" } else { "pley-media-server/pley-ffmpeg-$Platform" }
 
 # Windows' own tar, which reads C:\ paths as paths, not as hosts as Git's does.
 $tar = if ($onWindows) { Join-Path $env:SystemRoot "System32\tar.exe" } else { "tar" }
@@ -63,13 +68,22 @@ function Get-Sh {
 # The image's tag, from tag.sh in the deploy/ffmpeg folder of a checkout.
 function Get-Tag([string]$Checkout) {
     $arguments = @("$Checkout/deploy/ffmpeg/tag.sh")
-    if ($Platform -eq "windows") { $arguments += "windows" }
+    if ($Platform -ne "linux") { $arguments += $Platform }
     $tag = & (Get-Sh) @arguments
     if ($LASTEXITCODE -ne 0 -or -not $tag) { throw "tag.sh failed" }
     return "$tag".Trim()
 }
 
-$token = (Invoke-Retried { Invoke-RestMethod "https://ghcr.io/token?scope=repository:${repository}:pull" }).token
+# Anonymous, as a public image is pulled; in a workflow, with its token, which
+# sees an image not yet made public too.
+$login = @{}
+if ($env:GITHUB_ACTIONS -and $env:GITHUB_TOKEN) {
+    $pair = [System.Text.Encoding]::ASCII.GetBytes("${env:GITHUB_ACTOR}:${env:GITHUB_TOKEN}")
+    $login = @{ Authorization = "Basic " + [Convert]::ToBase64String($pair) }
+}
+$token = (Invoke-Retried {
+    Invoke-RestMethod "https://ghcr.io/token?scope=repository:${repository}:pull" -Headers $login
+}).token
 $accept = "application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, " +
     "application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"
 
@@ -145,7 +159,11 @@ foreach ($layer in $image.layers) {
     Remove-Item $file
 }
 
-$expected = if ($Platform -eq "windows") { @("bin/ffmpeg.exe", "bin/ffprobe.exe") } else { @("usr/local/bin/ffmpeg", "usr/local/bin/ffprobe", "packages") }
+$expected = switch ($Platform) {
+    "windows" { @("bin/ffmpeg.exe", "bin/ffprobe.exe") }
+    "macos" { @("bin/ffmpeg", "bin/ffprobe") }
+    default { @("usr/local/bin/ffmpeg", "usr/local/bin/ffprobe", "packages") }
+}
 foreach ($path in $expected) {
     if (-not (Test-Path (Join-Path $Destination $path))) { throw "the image has no $path" }
 }

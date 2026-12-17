@@ -39,7 +39,7 @@ const ANIMATION: i64 = 16;
 /// Cast members a title's details name.
 const CAST: usize = 12;
 /// Votes a title needs before its rating means something.
-const MIN_VOTES: i64 = 10;
+pub const MIN_VOTES: i64 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

@@ -28,6 +28,12 @@
             "value" : "%@秒"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@초"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",

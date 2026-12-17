@@ -76,7 +76,7 @@
     "downloads_other": "{{count, number}} indirme",
     "adding": "Ekleniyor: {{name}}…",
     "noTrack": "Sunucu altyazıları geri göndermedi.",
-    "notSetUp": "Altyazı arama bu sunucuda ayarlanmamış. Bir yönetici bunu web’de, Ayarlar → Sunucu bölümünden ayarlar.",
+    "notSetUp": "Altyazı arama bu sunucuda ayarlanmamış. Bir yönetici bunu web’de, Ayarlar → Meta veriler bölümünden ayarlar.",
     "needsNewer": "Altyazı bulmak için daha yeni bir Pley sunucusu gerekir.",
     "unreachable": "Sunucuya ulaşılamıyor.",
     "failed": "Bir sorun oluştu. Tekrar deneyin."

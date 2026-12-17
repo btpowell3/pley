@@ -5,7 +5,7 @@
  * here and as a file in every language's folder; the test
  * (test/i18n.test.ts) fails on one left out.
  *
- * All nine languages are in the app's script, a TV app's files being on
+ * All ten languages are in the app's script, a TV app's files being on
  * the TV; the build writes them as strings for JSON.parse
  * (build/build-app.mjs), which the TVs' engines read faster than code.
  */
@@ -54,6 +54,15 @@ import jaPlayer from "./locales/ja/player.json";
 import jaRequests from "./locales/ja/requests.json";
 import jaSettings from "./locales/ja/settings.json";
 import jaShell from "./locales/ja/shell.json";
+import koBrowse from "./locales/ko/browse.json";
+import koCommon from "./locales/ko/common.json";
+import koFormat from "./locales/ko/format.json";
+import koLivetv from "./locales/ko/livetv.json";
+import koOnboarding from "./locales/ko/onboarding.json";
+import koPlayer from "./locales/ko/player.json";
+import koRequests from "./locales/ko/requests.json";
+import koSettings from "./locales/ko/settings.json";
+import koShell from "./locales/ko/shell.json";
 import plBrowse from "./locales/pl/browse.json";
 import plCommon from "./locales/pl/common.json";
 import plFormat from "./locales/pl/format.json";
@@ -204,7 +213,19 @@ const ja: Words = {
   shell: jaShell,
 };
 
-export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words; tr: Words; "zh-CN": Words; "zh-TW": Words; ja: Words } = {
+const ko: Words = {
+  browse: koBrowse,
+  common: koCommon,
+  format: koFormat,
+  livetv: koLivetv,
+  onboarding: koOnboarding,
+  player: koPlayer,
+  requests: koRequests,
+  settings: koSettings,
+  shell: koShell,
+};
+
+export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words; tr: Words; "zh-CN": Words; "zh-TW": Words; ja: Words; ko: Words } = {
   en,
   fr,
   es,
@@ -214,4 +235,5 @@ export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words
   "zh-CN": zhCN,
   "zh-TW": zhTW,
   ja,
+  ko,
 };

@@ -83,5 +83,12 @@
     "inMonths_other": "{{count}} ay sonra",
     "inYears_one": "{{count}} yıl sonra",
     "inYears_other": "{{count}} yıl sonra"
+  },
+  "clock": {
+    "am": "{{time}}",
+    "pm": "{{time}}"
+  },
+  "date": {
+    "monthNumber": "{{number}}"
   }
 }

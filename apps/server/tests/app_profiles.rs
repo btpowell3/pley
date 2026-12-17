@@ -4,7 +4,7 @@
 //! administrators' exemption, never with a password or a two-step code, and
 //! keeping exactly what they were allowed.
 
-mod common;
+use crate::common;
 
 use std::collections::{HashMap, HashSet};
 

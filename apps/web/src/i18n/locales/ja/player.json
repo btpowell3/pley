@@ -41,7 +41,6 @@
     "reachHint": "サーバーの電源が入っていて、このデバイスが同じネットワークにあるか確認してください。",
     "errorTitle": "再生エラー",
     "errors": {
-      "noHls": "このブラウザーはHLSストリームを再生できません。",
       "failed": "再生に失敗しました（{{details}}）。",
       "cantPlay": "この動画はお使いのブラウザーで再生できません。",
       "sameSpot": "この動画はこのブラウザーで再生できません。毎回同じ位置で止まります。",
@@ -161,7 +160,7 @@
   "find": {
     "notSetUp": "このサーバーでは字幕の検索が設定されていません。",
     "searchNeedsUpdate": "このサーバーは字幕を検索できません。更新が必要です。",
-    "setUp": "設定 → サーバーで設定",
+    "setUp": "設定 → メタデータで設定",
     "language": "字幕の言語",
     "fileLanguage": "字幕ファイルの言語",
     "searching": "検索中…",
@@ -183,12 +182,16 @@
     "stoppedElsewhere": "別のデバイスから再生が停止されました。",
     "stoppedByAdmin": "サーバーの管理者が再生を停止しました。",
     "failed": "再生に失敗しました",
-    "noHls": "このブラウザーはHLSストリームを再生できません",
     "noSound": "音声出力がありません。スピーカーまたはヘッドホンを確認してください"
   },
   "book": {
     "speed": "速度：{{rate}}",
     "back_other": "{{count}}秒戻る",
     "forward_other": "{{count}}秒進む"
+  },
+  "noStreams": {
+    "gstreamer": "GStreamerがありません。お使いのディストリビューションのGStreamerプラグインをインストールしてください。",
+    "mse": "Media Source Extensionsがオフになっています。Firefoxではabout:configでmedia.mediasource.enabledをオンにしてください。",
+    "formats": "このブラウザではPleyのストリームを再生できません。Firefoxではabout:configでmedia.mediasource.mp4.enabledをオンにしてください。"
   }
 }

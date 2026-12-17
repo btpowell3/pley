@@ -110,6 +110,9 @@ class WordsTest(unittest.TestCase):
             self.assertEqual(books.join_names(["A", "B", "C"]), "A、B、C")
         with mock.patch.object(books, "T", lambda key: "和"):
             self.assertEqual(books.join_names(["A", "B"]), "A、B")
+        # Korean, written with spaces, lists as English does, with its own "and".
+        with mock.patch.object(books, "T", lambda key: "및"):
+            self.assertEqual(books.join_names(["A", "B", "C"]), "A, B 및 C")
         self.assertEqual(books.byline(BOOK), "By Ana Moss and Ben Lee")
         self.assertEqual(books.read_by(BOOK), "Read by Cal Ray")
         self.assertEqual(books.credits(BOOK), "By Ana Moss and Ben Lee · Read by Cal Ray")

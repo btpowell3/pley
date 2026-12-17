@@ -8,13 +8,58 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- Search puts the row with the title you typed first, before titles found
+  by their summary.
+
+## [0.1.25] - 2026-12-17
+
+### Changed
+
+- Errors about TMDB's key or subtitle search point to Settings → Metadata
+  on the web.
+
+## [0.1.24] - 2026-12-16
+
+### Changed
+
+- On TVs from 2020 on, a video played as it is that is resumed part way
+  starts at its place sooner: the TV's main player is told the place as it
+  opens the video, rather than moved there once it has.
+- On 2019 TVs, a video that can't be played as it is keeps surround
+  sound (AC-3 5.1) instead of stereo. Settings → Audio can turn that off,
+  for a TV that plays such videos without sound.
+
+### Fixed
+
+- A TV that learned to avoid seeks in videos or music played as they are
+  tries them again after the server is updated, so they keep their own
+  sound.
+- On TVs from before 2020, a short skip that the TV itself doesn't make in
+  a video gets there.
+
+## [0.1.23] - 2026-12-12
+
 ### Added
 
 - Pley is also in Japanese (日本語), picked with the globe or under
   Settings → Profile → Language.
+- Pley is also in Korean (한국어), picked with the globe or under
+  Settings → Profile → Language.
 
 ### Fixed
 
+- On TVs from before 2020, a video played as it is that is resumed part way,
+  or skipped in before it plays, starts at that place with its own sound,
+  rather than as a stream with stereo sound: the place is asked for again
+  once the video plays.
+- A skip or a resume in a kind of video the TV's main player refuses to seek
+  in keeps the video's own sound where the TV's other player can play it,
+  also once the TV has learned that such videos refuse seeks. What a TV had
+  learned of such videos before this version is forgotten once.
+- When such a seek starts a new session all the same, the server log also
+  says why the TV's other player didn't take the video.
 - On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",
   not "9:05 PM".
 - A message in Chinese that the app ends with a full stop ends in "。"
@@ -353,7 +398,10 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04

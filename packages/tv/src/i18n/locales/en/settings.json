@@ -10,7 +10,8 @@
       "pl": "Polski",
       "de": "Deutsch",
       "tr": "Türkçe",
-      "ja": "日本語"
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "automatic": "Automatic ({{language}})"
   },
@@ -90,11 +91,13 @@
     "playerAvplayHint": "Samsung's AVPlay for every video, as before"
   },
   "audio": {
-    "intro": "Dolby Digital, Dolby Digital Plus and Atmos are always passed through. Turn these on if your receiver supports them; otherwise Pley converts them.",
+    "intro": "Dolby Digital, Dolby Digital Plus and Atmos are always passed through. Turn on TrueHD and DTS if your receiver takes them; if not, Pley converts them.",
     "truehd": "Pass through Dolby TrueHD",
     "truehdHint": "Only with a receiver that takes TrueHD from the TV",
     "dts": "Pass through DTS",
-    "dtsHint": "Only with a receiver that takes DTS from the TV"
+    "dtsHint": "Only with a receiver that takes DTS from the TV",
+    "streamSurround": "Surround sound in converted videos",
+    "streamSurroundHint": "Turn off if a video plays without sound"
   },
   "display": {
     "size": "Subtitle size",

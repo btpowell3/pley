@@ -285,16 +285,17 @@ const ENGLISH: DateWords = {
  * the day and month written together: that keeps Polish's "grudnia", the
  * month's name as a date says it, where the month alone is "grudzień", and
  * leaves out Spanish's "de" ("5 de diciembre"). Chinese and Japanese name a
- * month by its number, "12月", as Android and Apple write it: not as Intl
- * does, whose parts give it without its 月, whose whole name may be another
- * ("十二月"), and which writes English ("Dec") on a browser without their
- * data. Another language that names it by its number takes the month alone,
- * short, as Intl writes it.
+ * month by its number, "12月", and Korean "12월", as Android and Apple write
+ * it: not as Intl does, whose parts give it without its 月, whose whole name
+ * may be another ("十二月"), and which writes English ("Dec") on a browser
+ * without their data. Another language that names it by its number takes
+ * the month alone, short, as Intl writes it.
  */
 const localWords: DateWords = {
   month(date, long) {
     const lang = currentLanguage();
     if (lang === "ja" || lang.startsWith("zh")) return `${date.getMonth() + 1}月`;
+    if (lang === "ko") return `${date.getMonth() + 1}월`;
     const alone = intl({ month: "short" }).format(date);
     if (/\d/.test(alone)) return alone;
     const parts = intl({ day: "numeric", month: long ? "long" : "short" }).formatToParts(date);

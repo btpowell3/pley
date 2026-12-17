@@ -22,7 +22,7 @@ use crate::error::AppError;
 
 /// The languages Pley is in; English first, the fallback. Chinese has a
 /// region in each code so a device asking for `zh-TW` gets traditional words.
-pub const LANGUAGES: [&str; 9] = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja"];
+pub const LANGUAGES: [&str; 10] = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"];
 
 type Catalog = HashMap<String, String>;
 
@@ -37,6 +37,7 @@ static CATALOGS: LazyLock<HashMap<&'static str, Catalog>> = LazyLock::new(|| {
         ("zh-CN", include_str!("../locales/zh-CN.json")),
         ("zh-TW", include_str!("../locales/zh-TW.json")),
         ("ja", include_str!("../locales/ja.json")),
+        ("ko", include_str!("../locales/ko.json")),
     ];
     sources
         .into_iter()
@@ -160,8 +161,8 @@ fn plural(language: &str, count: u64) -> &'static str {
         // French counts 0 as one ("0 lecture"); English, Spanish, German and
         // Turkish don't.
         "fr" if count <= 1 => "one",
-        // Chinese and Japanese have one form for every count.
-        "zh-CN" | "zh-TW" | "ja" => "other",
+        // Chinese, Japanese and Korean have one form for every count.
+        "zh-CN" | "zh-TW" | "ja" | "ko" => "other",
         // Polish: 1; then 2–4, 22–24, 32–34… but not 12–14 ("2 strumienie");
         // then every other whole number: 0, 5–21, 25–31… ("5 strumieni").
         // Its `other` is for a fraction, which a count never is.
@@ -265,6 +266,9 @@ mod tests {
         assert_eq!(supported("ja"), Some("ja"));
         assert_eq!(supported("ja-JP"), Some("ja"));
         assert_eq!(supported("JA_jp"), Some("ja"));
+        assert_eq!(supported("ko"), Some("ko"));
+        assert_eq!(supported("ko-KR"), Some("ko"));
+        assert_eq!(supported("KO_kr"), Some("ko"));
         assert_eq!(supported("en"), Some("en"));
         assert_eq!(supported("it-IT"), None);
         assert_eq!(supported(""), None);
@@ -278,6 +282,7 @@ mod tests {
         assert_eq!(from_accept_language("pl-PL,pl;q=0.9,en-US;q=0.8"), Some("pl"));
         assert_eq!(from_accept_language("tr-TR,tr;q=0.9,en;q=0.8"), Some("tr"));
         assert_eq!(from_accept_language("ja-JP,ja;q=0.9,en-US;q=0.8"), Some("ja"));
+        assert_eq!(from_accept_language("ko-KR,ko;q=0.9,en-US;q=0.8"), Some("ko"));
         assert_eq!(from_accept_language("es;q=0, it"), None);
         assert_eq!(from_accept_language("*"), None);
         assert_eq!(from_accept_language(""), None);
@@ -318,6 +323,11 @@ mod tests {
         assert_eq!(t_count("ja", "tray.status.streams", 1, &[]), "1件のストリーム");
         assert_eq!(t_count("ja", "tray.status.streams", 3, &[]), "3件のストリーム");
         assert_eq!(plural("ja", 1), "other");
+        // Korean counts every number the same way, the counter after it.
+        assert_eq!(t_with("ko", "hubs.recentlyAddedIn", &[("library", "영화")]), "최근 추가된 영화");
+        assert_eq!(t_count("ko", "tray.status.streams", 1, &[]), "스트림 1개");
+        assert_eq!(t_count("ko", "tray.status.streams", 3, &[]), "스트림 3개");
+        assert_eq!(plural("ko", 1), "other");
         assert_eq!(t("it", "hubs.myList"), "My List");
         assert_eq!(t("en", "no.such.key"), "no.such.key");
     }

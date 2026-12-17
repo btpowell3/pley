@@ -103,6 +103,9 @@
     "am": "{{time}} AM",
     "pm": "{{time}} PM"
   },
+  "date": {
+    "monthNumber": "{{number}}"
+  },
   "bytes": {
     "B": "B",
     "KB": "KB",

@@ -1,7 +1,7 @@
 //! The language Pley is in: each account's own, the device's, and the
 //! server language (Settings → General) (docs/API.md, "Language").
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -30,6 +30,7 @@ async fn home_is_in_the_accounts_then_the_devices_then_the_servers_language() {
     assert_eq!(home(&app, &bob, Some("de-AT,de;q=0.9,en;q=0.5")).await, ["Zuletzt hinzugefügt in Movies"]);
     assert_eq!(home(&app, &bob, Some("tr-TR,tr;q=0.9,en;q=0.5")).await, ["Son eklenenler: Movies"]);
     assert_eq!(home(&app, &bob, Some("ja-JP,ja;q=0.9,en;q=0.5")).await, ["最近追加：Movies"]);
+    assert_eq!(home(&app, &bob, Some("ko-KR,ko;q=0.9,en;q=0.5")).await, ["최근 추가된 Movies"]);
     assert_eq!(home(&app, &bob, Some("it-IT,it;q=0.9")).await, ["Recently Added in Movies"]);
     assert_eq!(home(&app, &bob, None).await, ["Recently Added in Movies"]);
     let status = app.get_from("127.0.0.1:50000", "/api/server", &[]).await;
@@ -79,8 +80,12 @@ async fn home_is_in_the_accounts_then_the_devices_then_the_servers_language() {
     assert_eq!(japanese.status, StatusCode::OK, "{}", japanese.text());
     assert_eq!(japanese.body["language"], json!("ja"));
     assert_eq!(home(&app, &bob, Some("en")).await, ["最近追加：Movies"]);
+    let korean = app.put("/api/me/language", &bob_app, json!({"language": "ko"})).await;
+    assert_eq!(korean.status, StatusCode::OK, "{}", korean.text());
+    assert_eq!(korean.body["language"], json!("ko"));
+    assert_eq!(home(&app, &bob, Some("en")).await, ["최근 추가된 Movies"]);
     // An account's language is one of the server's codes, not a tag that names it.
-    for tag in ["zh-Hant", "pl-PL", "ja-JP"] {
+    for tag in ["zh-Hant", "pl-PL", "ja-JP", "ko-KR"] {
         assert_eq!(
             app.put("/api/me/language", &bob_app, json!({"language": tag})).await.status,
             StatusCode::BAD_REQUEST,

@@ -1,0 +1,34 @@
+{
+  "title": "진단",
+  "device": "이 TV",
+  "app": "앱",
+  "plays": "재생 가능한 형식",
+  "probing": "이 TV가 재생할 수 있는 형식을 확인하는 중…",
+  "probeFailed": "이 TV를 확인하지 못했습니다.",
+  "probeAgain": "다시 확인",
+  "facts": {
+    "model": "모델",
+    "system": "시스템",
+    "systemValue": "Tizen {{version}}({{year}}년 모델)",
+    "panel": "패널",
+    "soundOutput": "사운드 출력",
+    "tier": "등급"
+  },
+  "tiers": {
+    "low": "낮음",
+    "mid": "중간",
+    "high": "높음"
+  },
+  "lines": {
+    "tv": "TV: {{model}}",
+    "panel": "패널: {{panel}}",
+    "hdr": "HDR: {{formats}} · Samsung TV는 Dolby Vision을 표시하지 않습니다",
+    "none": "없음",
+    "video": "비디오: {{decoders}}",
+    "audioDecoded": "디코딩하는 오디오: {{formats}}",
+    "sent": "리시버로 전달: {{formats}}",
+    "sentWithOutput": "리시버로 전달: {{formats}}(사운드 출력 {{output}})",
+    "nothing": "없음",
+    "streams": "스트림: HLS {{segments}}"
+  }
+}

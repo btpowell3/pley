@@ -192,7 +192,7 @@ describe("DiscoverPage", () => {
     });
     const { unmount } = renderWithProviders(<DiscoverPage />, { route: "/discover?q=heat" });
     expect(await screen.findByRole("heading", { name: "TMDB refused this server's key" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Check the key" })).toHaveAttribute("href", "/settings/server#tmdb-key");
+    expect(screen.getByRole("link", { name: "Check the key" })).toHaveAttribute("href", "/settings/metadata#tmdb-key");
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
     unmount();
 

@@ -3,7 +3,7 @@ name: Server
 # The server, its transcoder and the web app it embeds: one release unit
 # (docs/RELEASING.md). Runs when they, or what they are built from, change.
 # The Release workflow calls it with `release: true`, which adds the
-# release's files: the archives, the Windows installers, the macOS app and
+# release's files: the archives, the Windows installer, the macOS app and
 # the Docker image.
 on:
   push:
@@ -20,6 +20,7 @@ on:
       - Cargo.lock
       - rustfmt.toml
       - deny.toml
+      - .config/nextest.toml
       - package.json
       - bun.lock
       - bunfig.toml
@@ -60,6 +61,7 @@ on:
       - Cargo.lock
       - rustfmt.toml
       - deny.toml
+      - .config/nextest.toml
       - package.json
       - bun.lock
       - bunfig.toml
@@ -113,6 +115,51 @@ env:
 
 # Actions are pinned to commits.
 jobs:
+  # What a pull request changes. The packaging checks, around stand-ins for
+  # the programs, and the Windows FFmpeg build run only for one that changes
+  # what they're made from; the Docker image is built for arm64 too only for
+  # one that changes what only its build reads, since the Rust jobs build its
+  # code on arm64 already. On master, by hand and in a release, all of them
+  # run.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docker-arches: ${{ steps.changes.outputs.docker-arches }}
+      windows-installer: ${{ steps.changes.outputs.windows-installer }}
+      windows-ffmpeg: ${{ steps.changes.outputs.windows-ffmpeg }}
+      synology: ${{ steps.changes.outputs.synology }}
+      macos-app: ${{ steps.changes.outputs.macos-app }}
+    steps:
+      # The merge commit and its first parent, the base it merges into.
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # grep reads all of its input: with pipefail, -q could fail the writer.
+          changed() {
+            [ "$EVENT" != pull_request ] ||
+              git diff --name-only HEAD^1 HEAD | grep -E "^(\.github/workflows/server\.yml\$|$1)" >/dev/null
+          }
+          if changed 'deploy/(docker|ffmpeg)/|\.dockerignore$|Cargo\.lock$'; then
+            echo 'docker-arches=[{"arch":"amd64","os":"ubuntu-latest"},{"arch":"arm64","os":"ubuntu-24.04-arm"}]'
+          else
+            echo 'docker-arches=[{"arch":"amd64","os":"ubuntu-latest"}]'
+          fi >> "$GITHUB_OUTPUT"
+          {
+            echo "windows-installer=$(changed 'deploy/windows/|scripts/build-installer\.ps1$|apps/server/assets/' && echo true)"
+            echo "windows-ffmpeg=$(changed 'deploy/ffmpeg/' && echo true)"
+            echo "synology=$(changed 'deploy/synology/|scripts/build-spk\.sh$' && echo true)"
+            echo "macos-app=$(changed 'deploy/macos/|scripts/build-app\.sh$|apps/server/assets/' && echo true)"
+          } >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   web:
     name: Web app
     runs-on: ubuntu-latest
@@ -187,7 +234,7 @@ jobs:
       # pley-ffmpeg, the FFmpeg Pley ships, where it has one: on Linux the
       # Docker image's, which runs on Debian 13 only, so the transcoder's
       # tests run in Debian 13 as the image runs them; on Windows the one the
-      # installers carry. Homebrew's ffmpeg-full on macOS (its ffmpeg has no
+      # installer carries. Homebrew's ffmpeg-full on macOS (its ffmpeg has no
       # libass).
       - name: FFmpeg (Linux)
         if: runner.os == 'Linux'
@@ -233,6 +280,11 @@ jobs:
         with:
           # Pull requests reuse master's cache without writing their own.
           save-if: ${{ github.ref == 'refs/heads/master' }}
+      # Runs the tests of every test program at once (.config/nextest.toml),
+      # where `cargo test` runs the programs one after another.
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        with:
+          tool: cargo-nextest
       - name: Format
         if: matrix.name == 'linux-x86_64'
         run: cargo fmt --all --check
@@ -240,24 +292,29 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         if: runner.os == 'macOS'
-        run: cargo test --workspace --locked
+        run: cargo nextest run --workspace --locked --profile ci
       - name: Test
         if: runner.os == 'Linux'
         run: |
-          cargo test --workspace --locked --exclude pley-transcoder
-          # The runner's user, with a home of its own: not the temporary
-          # folder, which the transcoder keeps its work out of.
+          cargo nextest run --workspace --locked --profile ci --exclude pley-transcoder
+          # The transcoder's tests, one program, whose tests cargo test runs
+          # at once too. The runner's user, with a home of its own: not the
+          # temporary folder, which the transcoder keeps its work out of.
           mkdir -p target/debian/home
           docker run --rm --user "$(id -u):$(id -g)" -e PLEY_TEST_FFMPEG \
             -e HOME="$GITHUB_WORKSPACE/target/debian/home" -e CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/debian" \
             -v "${CARGO_HOME:-$HOME/.cargo}/registry:/usr/local/cargo/registry" \
             -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" \
             pley-tests cargo test -p pley-transcoder --locked
+      # nextest doesn't run doc tests; they don't depend on the platform.
+      - name: Doc tests
+        if: matrix.name == 'linux-x86_64'
+        run: cargo test --doc --workspace --locked --exclude pley-transcoder
       # Tests have frozen on Windows runners only (docs/RELEASING.md, CI).
       - name: Test
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/test-watchdog.ps1 -Minutes 5 -Dumps test-dumps -- cargo test --workspace --locked
+        run: ./scripts/test-watchdog.ps1 -Minutes 5 -Dumps test-dumps -- cargo nextest run --workspace --locked --profile ci
       - name: Keep what a stuck test was doing
         if: failure() && runner.os == 'Windows'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -291,6 +348,8 @@ jobs:
 
   windows-installer:
     name: Windows installer
+    needs: changes
+    if: needs.changes.outputs.windows-installer == 'true'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -309,13 +368,15 @@ jobs:
           Set-Content -Path "$release/pley.exe", "$release/pley-transcoder.exe", "$ffmpeg/ffmpeg.exe", "$ffmpeg/ffprobe.exe" -Value "stand-in"
           ./scripts/build-installer.ps1 -Release $release -Ffmpeg $ffmpeg
 
-  # pley-ffmpeg's Windows build, which the archives and installers carry: the
+  # pley-ffmpeg's Windows build, which the archive and installer carry: the
   # FFmpeg workflow publishes it from master when its recipe changes
   # (deploy/ffmpeg, `tag.sh windows`). A release takes the published one, and
   # waits for it; elsewhere a recipe not yet published is built here, so a
   # change that breaks it fails before it reaches master.
   windows-ffmpeg:
     name: Windows FFmpeg
+    needs: changes
+    if: needs.changes.outputs.windows-ffmpeg == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -381,8 +442,126 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # pley-ffmpeg's macOS build, for Apple silicon, which the arm64 app and
+  # archive carry: published from master by the FFmpeg workflow as the
+  # Windows build is (`tag.sh macos`). A release takes the published one,
+  # and waits for it; elsewhere a recipe not yet published is built on a Mac
+  # (macos-ffmpeg-build), so a change that breaks it fails before it
+  # reaches master.
+  macos-ffmpeg:
+    name: macOS FFmpeg
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read # see whether it is published, before it is public
+    outputs:
+      published: ${{ steps.ffmpeg.outputs.published }}
+      skip: ${{ steps.ffmpeg.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A fork's pull request can't see the package while it is private, nor
+      # build what it can't publish: it is left to the run on master.
+      - name: Published?
+        id: ffmpeg
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORK: ${{ github.event.pull_request.head.repo.fork }}
+        run: |
+          # A failed token request fails the pipe below, rather than jq's
+          # empty answer passing for a token.
+          set -o pipefail
+          repository=pley-media-server/pley-ffmpeg-macos
+          tag=$(sh deploy/ffmpeg/tag.sh macos)
+          skip() {
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::ghcr.io/$repository:$tag isn't visible from a fork: not built here"
+          }
+          if ! token=$(curl -fsS -u "$GITHUB_ACTOR:$GITHUB_TOKEN" "https://ghcr.io/token?scope=repository:$repository:pull" | jq -r .token); then
+            [ "$FORK" = true ] && { skip; exit 0; }
+            exit 1
+          fi
+          accept="application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"
+          if curl -fsSI -o /dev/null -H "Authorization: Bearer $token" -H "Accept: $accept" \
+            "https://ghcr.io/v2/$repository/manifests/$tag"; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "ghcr.io/$repository:$tag is published"
+          elif [ "$FORK" = true ]; then
+            skip
+          fi
+      - if: inputs.release && steps.ffmpeg.outputs.published != 'true'
+        run: |
+          echo "::error::pley-ffmpeg-macos:$(sh deploy/ffmpeg/tag.sh macos) isn't published: let the FFmpeg workflow finish on master, or run it"
+          exit 1
+      # This recipe's build exactly: its own commit as the fallback. It was
+      # checked on a Mac when it was built (macos-ffmpeg-build, the FFmpeg
+      # workflow). The workflow's token sees it before it is made public.
+      - if: inputs.release
+        name: Take the published build
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/pley-ffmpeg.ps1 -Platform macos -Destination pley-ffmpeg -Fallback $env:GITHUB_SHA
+      - if: inputs.release
+        name: Check it
+        run: |
+          for exe in ffmpeg ffprobe; do
+            file "pley-ffmpeg/bin/$exe" | grep -q 'Mach-O 64-bit.*arm64' || { echo "::error::no $exe"; exit 1; }
+          done
+          test -s pley-ffmpeg/LICENSE.txt && test -s pley-ffmpeg/source/configuration.txt
+          tar -C pley-ffmpeg -cf pley-ffmpeg-macos.tar .
+      - if: inputs.release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-ffmpeg
+          path: pley-ffmpeg-macos.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  macos-ffmpeg-build:
+    name: macOS FFmpeg (build)
+    needs: macos-ffmpeg
+    if: ${{ !inputs.release && needs.macos-ffmpeg.outputs.published != 'true' && needs.macos-ffmpeg.outputs.skip != 'true' }}
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # What the runner lacks: one it has from elsewhere (cmake, say) stays.
+      - name: Tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          for pair in nasm:nasm pkg-config:pkgconf meson:meson ninja:ninja cmake:cmake autoreconf:autoconf automake:automake glibtoolize:libtool; do
+            command -v "${pair%%:*}" >/dev/null || brew install "${pair#*:}"
+          done
+          xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+      - name: Build it
+        run: sh deploy/ffmpeg/macos/build.sh pley-ffmpeg
+      # Apple silicon's, needing nothing but macOS's own libraries, with
+      # Metal's filters.
+      - name: Check it
+        run: |
+          for exe in ffmpeg ffprobe; do
+            file "pley-ffmpeg/bin/$exe" | grep -q 'Mach-O 64-bit executable arm64' || { echo "::error::no $exe"; exit 1; }
+            if otool -L "pley-ffmpeg/bin/$exe" | tail -n +2 | grep -Ev '^\s*(/usr/lib/|/System/Library/)'; then
+              echo "::error::$exe needs a library that isn't macOS's own"; exit 1
+            fi
+          done
+          test -s pley-ffmpeg/LICENSE.txt && test -s pley-ffmpeg/source/configuration.txt
+          filters=$(pley-ffmpeg/bin/ffmpeg -hide_banner -filters)
+          for f in tonemap_videotoolbox overlay_videotoolbox subtitles_videotoolbox tonemap_lut tonemapx subtitles; do
+            grep -q " $f " <<< "$filters" || { echo "::error::no $f"; exit 1; }
+          done
+
   synology-package:
     name: Synology package
+    needs: changes
+    if: needs.changes.outputs.synology == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -420,6 +599,8 @@ jobs:
 
   macos-app:
     name: macOS app
+    needs: changes
+    if: needs.changes.outputs.macos-app == 'true'
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
@@ -437,6 +618,11 @@ jobs:
           cp /usr/bin/true "$release/pley-transcoder"
           cp LICENSE "$release/LICENSE.txt"
           cp LICENSING.md README.md pley.example.toml "$release/"
+          # pley-ffmpeg as build.sh --ffmpeg lays it out, stood in for.
+          cp /usr/bin/true "$release/ffmpeg"
+          cp /usr/bin/true "$release/ffprobe"
+          mkdir -p "$release/pley-ffmpeg/source"
+          cp LICENSE "$release/pley-ffmpeg/LICENSE.txt"
           ./scripts/build-app.sh "$release"
       - name: Check the app
         run: |
@@ -445,7 +631,7 @@ jobs:
           hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mounted" "$dmg"
           app="$mounted/PleyServer.app"
           [ -L "$mounted/Applications" ] || { echo "::error::$dmg has no link to Applications"; exit 1; }
-          for f in MacOS/pley MacOS/pley-transcoder Info.plist PkgInfo Resources/pley.icns Resources/LICENSE.txt; do
+          for f in MacOS/pley MacOS/pley-transcoder MacOS/ffmpeg MacOS/ffprobe Info.plist PkgInfo Resources/pley.icns Resources/LICENSE.txt Resources/pley-ffmpeg/LICENSE.txt; do
             [ -e "$app/Contents/$f" ] || { echo "::error::PleyServer.app lacks $f"; exit 1; }
           done
           plist="$app/Contents/Info.plist"
@@ -486,43 +672,15 @@ jobs:
         with:
           command: check licenses
 
-  # The architectures the image is built for below: both on master, and for
-  # a pull request that changes what only the image's build reads; amd64
-  # alone for the others, whose code the Rust jobs build on arm64 already.
-  docker-arches:
-    name: Docker architectures
-    if: ${{ !inputs.release }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      include: ${{ steps.arches.outputs.include }}
-    steps:
-      # The merge commit and its first parent, the base it merges into.
-      - if: github.event_name == 'pull_request'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - id: arches
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          include='[{"arch":"amd64","os":"ubuntu-latest"},{"arch":"arm64","os":"ubuntu-24.04-arm"}]'
-          if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD |
-            grep -qE '^(deploy/(docker|ffmpeg)/|\.dockerignore$|Cargo\.lock$|\.github/workflows/server\.yml$)'; then
-            include='[{"arch":"amd64","os":"ubuntu-latest"}]'
-          fi
-          echo "include=$include" >> "$GITHUB_OUTPUT"
-
   docker:
     name: Docker image${{ matrix.arch != 'amd64' && format(' ({0})', matrix.arch) || '' }}
     # A release builds and publishes the image itself (image, below).
     if: ${{ !inputs.release }}
-    needs: docker-arches
+    needs: changes
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.docker-arches.outputs.include) }}
+        include: ${{ fromJSON(needs.changes.outputs.docker-arches) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     permissions:
@@ -595,7 +753,10 @@ jobs:
           hwaccels=$(ff -hwaccels) filters=$(ff -filters) encoders=$(ff -encoders) decoders=$(ff -decoders)
           hw=(vaapi vulkan opencl) hw_filters=(scale_vaapi) hw_encoders=(h264_vaapi hevc_vaapi)
           if [ "$ARCH" = amd64 ]; then
-            hw+=(cuda qsv) hw_filters+=(scale_cuda vpp_qsv) hw_encoders+=(h264_nvenc hevc_nvenc h264_qsv hevc_qsv)
+            # NVIDIA's own tone mapping and subtitles (patches 0004 and 1004):
+            # without them its transcodes take the CPU's, as before them.
+            hw+=(cuda qsv) hw_filters+=(scale_cuda vpp_qsv tonemap_cuda overlay_cuda subtitles_cuda)
+            hw_encoders+=(h264_nvenc hevc_nvenc h264_qsv hevc_qsv)
           else
             hw+=(rkmpp) hw_filters+=(scale_rkrga) hw_encoders+=(h264_rkmpp hevc_rkmpp)
           fi
@@ -611,7 +772,7 @@ jobs:
             rkmpp=$(ff -h decoder=h264_rkmpp)
             grep -qw afbc <<<"$rkmpp" || fail "FFmpeg's h264_rkmpp decoder isn't jellyfin-ffmpeg's"
           fi
-          for name in "${hw_filters[@]}" libplacebo tonemap_opencl tonemapx zscale subtitles; do
+          for name in "${hw_filters[@]}" libplacebo tonemap_opencl tonemapx tonemap_lut zscale subtitles; do
             grep -qw "$name" <<<"$filters" || fail "FFmpeg has no $name filter"
           done
           # libsvtav1 and libvpx-vp9 make the clips that test GPU decoding of AV1 and VP9.
@@ -661,6 +822,14 @@ jobs:
           ff -i hdr10.mkv -vf "scale=1280:720:flags=bicubic,format=p010le,tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv:peak=400:apply_dovi=0:format=nv12,format=nv12" \
             -c:v libx264 -preset veryfast -f hls -hls_time 2 -hls_segment_filename 'tonemapx-p010-%d.ts' tonemapx-p010.m3u8 ||
             fail "tonemapx didn't tone map P010"
+          # BT.2390 told a peak at SDR's white, or just below it (patch 1009): the
+          # picture left as it is, where the curve made it black.
+          for peak in 20.3 20; do
+            ff -i hdr10.mkv -vf "scale=640:360:flags=bicubic,tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv:peak=$peak:apply_dovi=0:format=yuv420p,signalstats,metadata=mode=print:key=lavfi.signalstats.YAVG:file=yavg-$peak.txt" \
+              -frames:v 1 -f null - || fail "tonemapx didn't tone map with a peak of $peak"
+            yavg=$(sed -n 's/.*YAVG=//p' "$work/yavg-$peak.txt" | head -1)
+            awk -v y="$yavg" 'BEGIN { exit !(y > 30) }' || fail "tonemapx made a peak of $peak black (average luma $yavg)"
+          done
           printf '1\n00:00:00,000 --> 00:00:03,000\nPley\n' > "$work/sub.srt"
           ff -f lavfi -i color=black:s=640x360:d=3 -vf subtitles=sub.srt -c:v libx264 -preset veryfast subs.mp4 ||
             fail "subtitles weren't burned in"
@@ -825,14 +994,18 @@ jobs:
           docker compose down || true
 
   # ---- Release (called by release.yml) ---------------------------------------
+  # Built beside the checks above: Release publishes nothing until every job
+  # has passed.
 
   # The archives: pley-server-<version>-<os>-<arch>, with the transcoder, and
-  # on Windows pley-ffmpeg (the windows-ffmpeg job; x64, which ARM64 Windows
-  # runs emulated) in ffmpeg\, with its license and sources.
+  # on Windows pley-ffmpeg (the windows-ffmpeg job) in ffmpeg\, with its
+  # license and sources; on Apple silicon its macOS build (the macos-ffmpeg
+  # job) beside the transcoder. Windows on Arm runs the x64 build emulated;
+  # Intel Macs have none.
   build:
     name: Build (${{ matrix.target }})
     if: inputs.release
-    needs: [web, web-dist, rust, msrv, windows-installer, windows-ffmpeg, licenses]
+    needs: [web-dist, windows-ffmpeg, macos-ffmpeg]
     strategy:
       fail-fast: false
       matrix:
@@ -843,16 +1016,14 @@ jobs:
           # Static, for a glibc older still: the Synology package's programs.
           - { target: x86_64-unknown-linux-musl, os: ubuntu-22.04 }
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
-          - { target: aarch64-pc-windows-msvc, os: windows-11-arm }
           - { target: aarch64-apple-darwin, os: macos-latest }
-          - { target: x86_64-apple-darwin, os: macos-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The UI built (and tested) by the web job of this run.
+      # The UI built by the web-dist job of this run.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: web-dist
@@ -876,11 +1047,24 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: ./scripts/build.ps1 -SkipWeb -Target $env:TARGET -Archive -Ffmpeg "$env:RUNNER_TEMP/pley-ffmpeg/bin"
+      # The FFmpeg the Mac's app and archive carry (the macos-ffmpeg job).
+      - if: matrix.target == 'aarch64-apple-darwin'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-ffmpeg
+          path: ${{ runner.temp }}
       - name: Build (Linux, macOS)
         if: runner.os != 'Windows'
         env:
           TARGET: ${{ matrix.target }}
-        run: ./scripts/build.sh --skip-web --target "$TARGET" --archive
+        run: |
+          ffmpeg=()
+          if [ "$TARGET" = aarch64-apple-darwin ]; then
+            mkdir "$RUNNER_TEMP/pley-ffmpeg"
+            tar -C "$RUNNER_TEMP/pley-ffmpeg" -xf "$RUNNER_TEMP/pley-ffmpeg-macos.tar"
+            ffmpeg=(--ffmpeg "$RUNNER_TEMP/pley-ffmpeg")
+          fi
+          ./scripts/build.sh --skip-web --target "$TARGET" "${ffmpeg[@]}" --archive
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ matrix.target }}
@@ -890,10 +1074,9 @@ jobs:
             dist/*.dmg
           if-no-files-found: error
 
-  # The installers, built around the Windows archives on one runner for both
-  # architectures (deploy/windows).
+  # The installer, built around the Windows archive (deploy/windows).
   installer:
-    name: Windows installers
+    name: Windows installer (release)
     if: inputs.release
     needs: build
     runs-on: windows-latest
@@ -909,9 +1092,9 @@ jobs:
           merge-multiple: true
       - name: Inno Setup
         run: choco install innosetup --version=6.7.1 --no-progress -y
-      # The FFmpeg the installers carry is the archive's: pley-ffmpeg's
+      # The FFmpeg the installer carries is the archive's: pley-ffmpeg's
       # Windows build, with its license and sources beside bin.
-      - name: Build the installers
+      - name: Build the installer
         shell: pwsh
         run: |
           foreach ($zip in Get-ChildItem archives/pley-*-windows-*.zip) {
@@ -921,7 +1104,7 @@ jobs:
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-windows-installers
+          name: release-windows-installer
           path: dist/*-setup.exe
           if-no-files-found: error
 
@@ -954,7 +1137,9 @@ jobs:
   # The Docker image, for amd64 and arm64, on GitHub Container Registry. It
   # is pushed before the release is published: required reviewers on the
   # `release` environment, in the repository's settings, hold it until
-  # someone approves.
+  # someone approves. Each architecture's is built and pushed, untagged,
+  # beside the checks; image-manifest tags it once the web app's checks,
+  # the Rust jobs and the license check have passed.
   # The image copies pley-ffmpeg, which the FFmpeg workflow publishes after
   # its recipe changes on master: a release waits for it.
   ffmpeg-published:
@@ -983,7 +1168,7 @@ jobs:
   image:
     name: Docker image (${{ matrix.arch }})
     if: inputs.release
-    needs: [web, web-dist, rust, msrv, windows-installer, licenses, ffmpeg-published]
+    needs: ffmpeg-published
     environment: release
     strategy:
       fail-fast: false
@@ -1032,17 +1217,19 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/digests"
           touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+      # Kept for days: when a check fails, Re-run failed jobs runs
+      # image-manifest again, but not this job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: digest-${{ matrix.arch }}
           path: ${{ runner.temp }}/digests/*
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   image-manifest:
     name: Docker image
     if: inputs.release
-    needs: image
+    needs: [image, web, rust, msrv, licenses]
     environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 15

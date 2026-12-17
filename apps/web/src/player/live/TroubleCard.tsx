@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError, errorMessage, isApiError } from "@/api/client";
 import { busyConnections, type BusyConnection, type Channel } from "@/api/livetv";
 import { t } from "@/i18n";
+import { whyNoStreams } from "@/lib/caps";
 import { cn } from "@/lib/cn";
 import { ChannelLogo } from "@/pages/livetv/common";
 
@@ -36,9 +37,9 @@ export function brokeOff(channel: string, details: string): Trouble {
   return { kind: "other", title: t("player.channelStopped", { ns: "livetv", channel }), message: details };
 }
 
-/** Neither hls.js nor the browser itself plays the stream. */
+/** Neither hls.js nor the browser itself plays the stream: why, and what to do. */
 export function cantPlay(): Trouble {
-  return { kind: "other", title: t("player.cantPlay", { ns: "livetv" }), message: t("player.cantPlayHint", { ns: "livetv" }) };
+  return { kind: "other", title: t("player.cantPlay", { ns: "livetv" }), message: t(`noStreams.${whyNoStreams()}`, { ns: "player" }) };
 }
 
 /** An HLS error answered by the server: its status and its own words. */

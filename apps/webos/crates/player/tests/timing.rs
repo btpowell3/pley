@@ -192,6 +192,18 @@ fn skip_shows_alone_for_8_s_from_entering_a_marker_then_only_with_the_controls()
 }
 
 #[test]
+fn skip_goes_as_soon_as_it_is_pressed() {
+    let mut w = credits_until(7_140_000, true, |_| ());
+    w.c.seek_to(7_110_000);
+    w.advance(600);
+    assert_eq!(w.c.state().skip_label.as_deref(), Some("Skip Credits"));
+    w.c.skip();
+    assert_eq!(w.c.state().skip_label, None, "not at the next check");
+    w.advance(1_000);
+    assert_eq!(w.c.state().skip_label, None);
+}
+
+#[test]
 fn skip_credits_shows_alone_for_8_s_from_when_up_next_is_canceled() {
     let mut w = episode();
     w.c.seek_to(7_099_000);

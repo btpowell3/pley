@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_channel">다운로드</string>
+    <string name="downloads_channel_description">다운로드 진행 상황</string>
+    <string name="downloads_notification_downloading">%1$s 다운로드 중</string>
+    <string name="downloads_notification_progress">%1$s / %2$s</string>
+    <string name="downloads_notification_progress_more">%1$s / %2$s · %3$d개 더</string>
+    <string name="downloads_notification_waiting">다운로드가 Wi-Fi를 기다리는 중</string>
+    <string name="downloads_notification_waiting_text">Wi-Fi에 연결되면, 또는 설정에서 허용한 경우 모바일 데이터로 다시 시작합니다.</string>
+    <string name="downloads_notification_waiting_server">다운로드가 서버를 기다리는 중</string>
+    <string name="downloads_notification_waiting_server_text">집에서 앱을 열 때처럼, 서버가 다시 응답하면 계속됩니다.</string>
+    <string name="downloads_notification_starting">다운로드 준비 중</string>
+    <string name="downloads_notification_converting">%1$s 준비 중</string>
+    <string name="downloads_notification_converting_text">서버가 이 휴대폰에 맞게 만드는 중 · %1$d%%</string>
+    <string name="downloads_error_missing">다운로드한 파일이 없습니다</string>
+    <string name="downloads_error_no_space">이 기기에 공간이 부족합니다</string>
+    <string name="downloads_error_no_conversions">서버가 더 작은 다운로드를 만들 수 없습니다. 설정 → 다운로드에서 원본을 선택하세요</string>
+    <string name="downloads_error_conversion">서버가 이 기기에 맞게 만들지 못했습니다</string>
+    <string name="downloads_error_conversion_said">서버가 이 기기에 맞게 만들지 못했습니다: %1$s</string>
+    <string name="downloads_error_sign_in">다운로드하려면 서버에 다시 로그인하세요</string>
+    <string name="downloads_error_gone">이 파일이 더 이상 서버에 없습니다</string>
+    <string name="downloads_error_server">서버가 이 파일을 보내지 못했습니다(%1$d)</string>
+</resources>

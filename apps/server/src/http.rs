@@ -106,6 +106,9 @@ async fn serve_with<S>(
             let connection = hyper::server::conn::http1::Builder::new()
                 .timer(TokioTimer::new())
                 .header_read_timeout(header_timeout)
+                // `Content-Length`, not `content-length`: older Samsung TVs read a file's size only from the
+                // first, and refuse every seek in a file whose size they don't know (docs/TV_PLATFORMS.md).
+                .title_case_headers(true)
                 .serve_connection(TokioIo::new(stream), service)
                 .with_upgrades();
             tokio::pin!(connection);
@@ -205,6 +208,13 @@ mod tests {
             )
             .route("/echo", axum::routing::post(|body: axum::body::Bytes| async move { body }))
             .route(
+                "/part",
+                axum::routing::get(|| async {
+                    let names = [("accept-ranges", "bytes"), ("content-range", "bytes 0-4/11")];
+                    (axum::http::StatusCode::PARTIAL_CONTENT, names, "hello")
+                }),
+            )
+            .route(
                 "/named",
                 axum::routing::get(|axum::Extension(slot): axum::Extension<Arc<crate::traffic::Slot>>| async move {
                     slot.name("ana", || "Firefox on Linux".into());
@@ -237,7 +247,7 @@ mod tests {
         stream.write_all(request.as_bytes()).await.unwrap();
         let mut answer = String::new();
         stream.read_to_string(&mut answer).await.unwrap();
-        assert!(answer.contains("content-length: 11") && answer.ends_with("hello world"), "{answer}");
+        assert!(answer.contains("Content-Length: 11") && answer.ends_with("hello world"), "{answer}");
         let ana = crate::traffic::Client {
             user: Some("ana".into()),
             device: Some("Firefox on Linux".into()),
@@ -245,6 +255,18 @@ mod tests {
         };
         let clients = crate::traffic::traffic().clients(&std::collections::HashMap::new());
         assert!(clients.contains(&(ana, 11)), "{clients:?}");
+    }
+
+    #[tokio::test]
+    async fn header_names_are_written_as_older_tvs_read_them() {
+        let (addr, _stop, _task) = server().await;
+        let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+        stream.write_all(b"GET /part HTTP/1.1\r\nhost: x\r\nconnection: close\r\n\r\n").await.unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).await.unwrap();
+        for line in ["Accept-Ranges: bytes", "Content-Range: bytes 0-4/11", "Content-Length: 5"] {
+            assert!(answer.contains(&format!("\r\n{line}\r\n")), "no {line:?} in {answer}");
+        }
     }
 
     #[tokio::test]

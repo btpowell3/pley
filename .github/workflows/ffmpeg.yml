@@ -1,11 +1,12 @@
 name: FFmpeg
 
-# pley-ffmpeg, the FFmpeg the Docker image copies (deploy/ffmpeg), and its
-# Windows build, which the Windows installer carries, published to GitHub
-# Container Registry from master when their recipe changes. Their tags are
+# pley-ffmpeg, the FFmpeg the Docker image copies (deploy/ffmpeg), its
+# Windows build, which the Windows installer carries, and its macOS build,
+# which the macOS app and archive carry, published to GitHub Container
+# Registry from master when their recipe changes. Their tags are
 # deploy/ffmpeg/tag.sh's; one already published is never built again. Pull
-# requests build them in the Server workflow instead (its Docker image and
-# Windows FFmpeg jobs).
+# requests build them in the Server workflow instead (its Docker image,
+# Windows FFmpeg and macOS FFmpeg jobs).
 on:
   push:
     branches: [master]
@@ -36,6 +37,8 @@ jobs:
       published: ${{ steps.tag.outputs.published }}
       windows-image: ${{ steps.tag.outputs.windows-image }}
       windows-published: ${{ steps.tag.outputs.windows-published }}
+      macos-image: ${{ steps.tag.outputs.macos-image }}
+      macos-published: ${{ steps.tag.outputs.macos-published }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,6 +64,12 @@ jobs:
           if docker buildx imagetools inspect "$windows" >/dev/null 2>&1; then
             echo "windows-published=true" >> "$GITHUB_OUTPUT"
             echo "$windows is published already"
+          fi
+          macos="$name-macos:$(sh deploy/ffmpeg/tag.sh macos)"
+          echo "macos-image=$macos" >> "$GITHUB_OUTPUT"
+          if docker buildx imagetools inspect "$macos" >/dev/null 2>&1; then
+            echo "macos-published=true" >> "$GITHUB_OUTPUT"
+            echo "$macos is published already"
           fi
 
   build:
@@ -190,3 +199,77 @@ jobs:
         with:
           subject-name: ${{ needs.tag.outputs.name }}-windows
           subject-digest: ${{ steps.build.outputs.digest }}
+
+  # The macOS build, for Apple silicon: built on a Mac (deploy/ffmpeg/macos),
+  # then published from Linux as files only, as the Windows build is, for
+  # the Server workflow's release to take for the app and the archive.
+  macos:
+    name: Build (macOS)
+    needs: tag
+    if: needs.tag.outputs.macos-published != 'true'
+    runs-on: macos-15
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        # What the runner lacks: one it has from elsewhere (cmake, say) stays.
+        run: |
+          for pair in nasm:nasm pkg-config:pkgconf meson:meson ninja:ninja cmake:cmake autoreconf:autoconf automake:automake glibtoolize:libtool; do
+            command -v "${pair%%:*}" >/dev/null || brew install "${pair#*:}"
+          done
+          xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+      - name: Build
+        run: sh deploy/ffmpeg/macos/build.sh "$RUNNER_TEMP/pley-ffmpeg"
+      # In a tar, which keeps the programs executable.
+      - name: Pack
+        run: tar -C "$RUNNER_TEMP/pley-ffmpeg" -cf "$RUNNER_TEMP/pley-ffmpeg-macos.tar" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pley-ffmpeg-macos
+          path: ${{ runner.temp }}/pley-ffmpeg-macos.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  macos-publish:
+    name: Publish (macOS)
+    needs: [tag, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # push the build
+      id-token: write # sign the provenance attestation (Sigstore)
+      attestations: write # store the attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pley-ffmpeg-macos
+          path: ${{ runner.temp }}
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Publish the files
+        id: publish
+        env:
+          IMAGE: ${{ needs.tag.outputs.macos-image }}
+        run: |
+          mkdir pley-ffmpeg
+          tar -C pley-ffmpeg -xf "$RUNNER_TEMP/pley-ffmpeg-macos.tar"
+          printf 'FROM scratch\nCOPY . /\n' |
+            docker buildx build --platform darwin/arm64 --provenance=false --push --tag "$IMAGE" \
+              --metadata-file metadata.json -f - pley-ffmpeg
+          echo "digest=$(jq -r '."containerimage.digest"' metadata.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ needs.tag.outputs.name }}-macos
+          subject-digest: ${{ steps.publish.outputs.digest }}

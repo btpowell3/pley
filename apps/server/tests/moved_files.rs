@@ -4,7 +4,7 @@
 //! again gets back what people watched of it, and a file deleted for good
 //! still takes its title away.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

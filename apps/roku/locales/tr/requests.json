@@ -80,7 +80,7 @@
     "offText": "Bu sunucu film ve dizi isteği almıyor.",
     "tmdbKey": "TMDB bu sunucunun anahtarını reddetti",
     "tmdbKeyText": "Bir yöneticinin bunu kontrol etmesi gerekiyor.",
-    "tmdbKeyManage": "Pley’in web uygulamasında, Ayarlar → Sunucu bölümünden düzeltin.",
+    "tmdbKeyManage": "Pley’in web uygulamasında, Ayarlar → Meta veriler bölümünden düzeltin.",
     "tmdbDown": "TMDB yanıt vermiyor",
     "noAccess": "İstekler bu hesaba açık değil",
     "noAccessText": "Bir yönetici bu hesabın film ve dizi istemesine izin verebilir.",

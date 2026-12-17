@@ -106,12 +106,13 @@ jobs:
           retention-days: 14
 
   # ---- Release (called by release.yml) ---------------------------------------
+  # Built beside the checks above: Release publishes nothing until every job
+  # has passed.
 
   # The add-on as Kodi installs it from a zip file: plugin.video.pley-<version>.zip.
   package:
     name: Package
     if: inputs.release
-    needs: kodi
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

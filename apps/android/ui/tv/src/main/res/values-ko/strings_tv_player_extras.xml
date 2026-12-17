@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_player_sync">싱크</string>
+    <string name="tv_player_sync_hint">확인: 초기화</string>
+    <string name="tv_player_audio_delay">오디오 지연</string>
+    <string name="tv_player_speed">속도</string>
+    <string name="tv_player_find_subtitles">자막 찾기…</string>
+    <string name="tv_player_searching">검색 중…</string>
+    <string name="tv_player_adding">추가 중…</string>
+    <string name="tv_player_stopped_title">재생이 중지되었습니다</string>
+</resources>

@@ -1,10 +1,10 @@
-//! Numbers as the language shown writes them, as CLDR has it: English, Chinese and Japanese group
-//! thousands with a comma and write a decimal point ("12,345.5"); French groups with a no-break space and
-//! writes a decimal comma ("12 345,5"); Spanish groups with a point from five digits on and writes
-//! a decimal comma ("1234,5", "12.345,5"); Polish groups with a no-break space from five digits on
-//! and writes a decimal comma ("1234,5", "12 345,5"); German and Turkish group with a point and
-//! write a decimal comma ("1.234,5"); Turkish's catalogs set the percent sign before the number
-//! ("%42").
+//! Numbers as the language shown writes them, as CLDR has it: English, Chinese, Japanese and Korean
+//! group thousands with a comma and write a decimal point ("12,345.5"); French groups with a no-break
+//! space and writes a decimal comma ("12 345,5"); Spanish groups with a point from five digits on
+//! and writes a decimal comma ("1234,5", "12.345,5"); Polish groups with a no-break space from five
+//! digits on and writes a decimal comma ("1234,5", "12 345,5"); German and Turkish group with a
+//! point and write a decimal comma ("1.234,5"); Turkish's catalogs set the percent sign before the
+//! number ("%42").
 
 use crate::{Language, language};
 
@@ -21,7 +21,7 @@ pub fn number(n: i64) -> String {
 pub(crate) fn group(language: Language, n: i64) -> String {
     let digits = n.unsigned_abs().to_string();
     let (separator, least) = match language {
-        Language::En | Language::ZhCn | Language::ZhTw | Language::Ja => (',', 4),
+        Language::En | Language::ZhCn | Language::ZhTw | Language::Ja | Language::Ko => (',', 4),
         Language::Fr => (NO_BREAK_SPACE, 4),
         // Spanish and Polish leave four digits whole: "1234", "12.345", "12 345".
         Language::Es => ('.', 5),
@@ -64,7 +64,7 @@ pub(crate) fn write_decimal(language: Language, v: f64, places: usize) -> String
         out.insert(0, '-');
     }
     if let Some(f) = fraction {
-        let point = matches!(language, Language::En | Language::ZhCn | Language::ZhTw | Language::Ja);
+        let point = matches!(language, Language::En | Language::ZhCn | Language::ZhTw | Language::Ja | Language::Ko);
         out.push(if point { '.' } else { ',' });
         out.push_str(f);
     }

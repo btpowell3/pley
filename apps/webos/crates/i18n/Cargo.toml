@@ -3,7 +3,7 @@ name = "pley-i18n"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.95"
-description = "Pley for LG TV: the app's words in English, French, Spanish, German, Polish, Turkish, Chinese and Japanese, the language shown, plurals, numbers and capitals"
+description = "Pley for LG TV: the app's words in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, the language shown, plurals, numbers and capitals"
 license = "AGPL-3.0-only"
 publish = false
 

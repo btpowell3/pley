@@ -1,0 +1,197 @@
+{
+  "controls": {
+    "pause": "일시정지",
+    "mute": "음소거",
+    "unmute": "음소거 해제",
+    "volume": "볼륨",
+    "seek": "탐색",
+    "seekValue": "{{time}} / {{duration}}"
+  },
+  "video": {
+    "nextEpisode": "다음 에피소드",
+    "fullscreen": "전체 화면",
+    "exitFullscreen": "전체 화면 종료",
+    "fullscreenShortcut": "전체 화면(f)",
+    "speed": "속도: {{speed}}",
+    "subtitlesShown": "자막: {{track}}",
+    "subtitlesOff": "자막 끔",
+    "subtitlesAdded": "자막 추가됨: {{track}}",
+    "subtitlesDeleted": "자막을 삭제했습니다",
+    "subtitlesNotDeleted": "이 자막을 삭제할 수 없습니다. {{error}}",
+    "subtitlesNotLoaded": "이 자막을 불러올 수 없습니다.",
+    "lastInQueue": "마지막 항목입니다",
+    "lastEpisode": "마지막 에피소드입니다",
+    "qualityLowered": "화질을 낮췄습니다: {{quality}}",
+    "remotePlaying": "재생 중",
+    "remotePaused": "일시정지됨",
+    "jumpedTo": "{{time}} 지점으로 이동했습니다",
+    "skippedAhead": "+{{seconds}}초",
+    "skippedBack": "−{{seconds}}초",
+    "audioShown": "오디오: {{track}}",
+    "qualityShown": "화질: {{quality}}",
+    "lowered": {
+      "network": "연결 상태에 맞춰 낮춤",
+      "device": "이 기기에 맞춰 낮춤"
+    },
+    "originalNotSmooth": "이 브라우저에서 원본이 매끄럽게 재생되지 않았습니다.",
+    "originalFailed": "이 브라우저에서 원본 파일을 재생할 수 없습니다.",
+    "stoppedElsewhere": "다른 기기에서 재생을 중지했습니다",
+    "stoppedByAdmin": "서버 관리자가 재생을 중지했습니다",
+    "unreachable": "서버에 연결할 수 없습니다",
+    "reachHint": "서버가 켜져 있는지, 이 기기가 같은 네트워크에 있는지 확인하세요.",
+    "errorTitle": "재생 오류",
+    "errors": {
+      "failed": "재생하지 못했습니다({{details}}).",
+      "cantPlay": "이 브라우저에서는 이 동영상을 재생할 수 없습니다.",
+      "sameSpot": "이 브라우저에서는 이 동영상이 재생되지 않습니다. 매번 같은 지점에서 멈춥니다.",
+      "stalled": "재생이 멈춘 뒤 다시 시작되지 않았습니다."
+    }
+  },
+  "page": {
+    "goBack": "뒤로 가기",
+    "cantPlay": "이 항목을 재생할 수 없습니다",
+    "nothingToPlay": "재생할 항목이 없습니다",
+    "noFiles": "이 항목에는 미디어 파일이 없습니다."
+  },
+  "quality": {
+    "original": "원본",
+    "automatic": "자동"
+  },
+  "speed": {
+    "normal": "보통"
+  },
+  "skip": {
+    "intro": "오프닝 건너뛰기",
+    "credits": "크레딧 건너뛰기"
+  },
+  "upNext": {
+    "title": "다음 재생",
+    "episode": "다음 재생 · {{episode}}",
+    "playNow": "지금 재생",
+    "cancel": "자동 재생 취소"
+  },
+  "chapters": {
+    "title": "챕터",
+    "numbered": "챕터 {{number}}"
+  },
+  "details": {
+    "method": {
+      "direct": "다이렉트 플레이",
+      "remux": "다이렉트 스트림",
+      "transcode": "트랜스코딩"
+    },
+    "audioTranscoding": "오디오 트랜스코딩",
+    "pipeline": {
+      "gpu": "GPU",
+      "hybrid": "GPU 및 CPU",
+      "cpu": "CPU",
+      "copy": "복사"
+    },
+    "toneMapped": "SDR(톤 매핑: {{method}})",
+    "video": "비디오",
+    "audio": "오디오",
+    "bitrate": "비트레이트",
+    "encoder": "인코더",
+    "shownAs": "표시 방식",
+    "subtitles": "자막",
+    "burnedIn": "영상에 입힘",
+    "speed": "속도",
+    "realTime": "실시간 대비 {{speed}}×",
+    "ready": "{{seconds}}초 준비됨"
+  },
+  "settings": {
+    "label": "재생 설정",
+    "panel": {
+      "quality": "화질",
+      "audio": "오디오",
+      "subtitles": "자막",
+      "find": "자막 찾기",
+      "upload": "자막 파일 추가",
+      "style": "자막 스타일",
+      "speed": "속도",
+      "details": "재생 정보"
+    },
+    "defaultAudio": "기본",
+    "subtitlesOff": "끄기",
+    "automaticNow": "현재 {{quality}}",
+    "automaticHint": "상황에 맞게 자동 조정",
+    "fileTooBig": "자막 파일은 2MB까지 올릴 수 있습니다.",
+    "added": "추가됨",
+    "deleteTrack": "{{track}} 삭제",
+    "deleteForEveryone": "모든 사용자에게서 삭제할까요?",
+    "keep": "유지",
+    "deleteSubtitles": "이 자막 삭제",
+    "searchNotSetUp": "자막 검색이 설정되지 않았습니다",
+    "findSubtitles": "자막 찾기…",
+    "addSubtitleFile": "자막 파일 추가…",
+    "timing": "싱크",
+    "earlier": "자막 더 빨리 표시",
+    "later": "자막 더 늦게 표시",
+    "offset": "{{value}}초",
+    "style": {
+      "size": "크기",
+      "background": "배경",
+      "font": "글꼴",
+      "position": "위치"
+    },
+    "sizes": {
+      "small": "작게",
+      "normal": "보통",
+      "large": "크게",
+      "huge": "아주 크게"
+    },
+    "backgrounds": {
+      "none": "없음",
+      "box": "어두운 상자"
+    },
+    "fonts": {
+      "sans": "기본",
+      "serif": "세리프",
+      "mono": "고정폭",
+      "casual": "캐주얼"
+    },
+    "positions": {
+      "bottom": "아래",
+      "raised": "조금 위",
+      "higher": "위",
+      "highest": "맨 위"
+    }
+  },
+  "find": {
+    "notSetUp": "이 서버에는 자막 검색이 설정되지 않았습니다.",
+    "searchNeedsUpdate": "이 서버는 자막을 검색할 수 없습니다. 업데이트가 필요합니다.",
+    "setUp": "설정 → 메타데이터에서 설정하세요",
+    "language": "자막 언어",
+    "fileLanguage": "자막의 언어",
+    "searching": "검색하는 중…",
+    "searchFailed": "자막을 검색할 수 없습니다. {{error}}",
+    "noResults": "이 동영상의 {{language}} 자막을 찾지 못했습니다.",
+    "sdh": "SDH",
+    "forced": "강제",
+    "downloads_other": "다운로드 {{count, number}}회",
+    "madeForFile": "이 파일용",
+    "addFailed": "이 자막을 추가할 수 없습니다. {{error}}",
+    "uploadNeedsUpdate": "이 서버는 자막 파일을 받을 수 없습니다. 업데이트가 필요합니다.",
+    "adding": "추가하는 중…"
+  },
+  "music": {
+    "queue": "재생 대기열",
+    "shuffleOn": "셔플 재생 켜짐",
+    "shuffleOff": "셔플 재생 꺼짐",
+    "close": "플레이어 닫기",
+    "stoppedElsewhere": "다른 기기에서 재생을 중지했습니다.",
+    "stoppedByAdmin": "서버 관리자가 재생을 중지했습니다.",
+    "failed": "재생하지 못했습니다",
+    "noSound": "소리가 출력되지 않습니다. 스피커나 헤드폰을 확인하세요"
+  },
+  "book": {
+    "speed": "속도: {{rate}}",
+    "back_other": "{{count}}초 뒤로",
+    "forward_other": "{{count}}초 앞으로"
+  },
+  "noStreams": {
+    "gstreamer": "GStreamer가 없습니다. 배포판의 GStreamer 플러그인을 설치하세요.",
+    "mse": "Media Source Extensions가 꺼져 있습니다. Firefox에서는 about:config에서 media.mediasource.enabled를 켜세요.",
+    "formats": "이 브라우저에서는 Pley 스트림을 재생할 수 없습니다. Firefox에서는 about:config에서 media.mediasource.mp4.enabled를 켜세요."
+  }
+}

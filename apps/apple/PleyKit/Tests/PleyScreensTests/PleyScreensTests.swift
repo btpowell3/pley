@@ -716,6 +716,8 @@ func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
     @Test func aSentenceTakesItsLanguagesCapital() {
         #expect(asSentence("indirme kaydedilemedi", locale: Locale(identifier: "tr")) == "İndirme kaydedilemedi.")
         #expect(asSentence("it may need an update", locale: Locale(identifier: "en")) == "It may need an update.")
+        // Korean has no capitals: the sentence only takes its period.
+        #expect(asSentence("다운로드를 저장할 수 없습니다", locale: Locale(identifier: "ko")) == "다운로드를 저장할 수 없습니다.")
     }
 
     /// Chinese and Japanese end a sentence with their own full stop, "。".

@@ -5,7 +5,7 @@
 //! finds a book and not its files, and an age limit hides books, which have
 //! no rating.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};

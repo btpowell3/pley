@@ -4,7 +4,7 @@
 //! their scopes allow from where their origins allow, never administer
 //! accounts, and end with the account's other sign-ins.
 
-mod common;
+use crate::common;
 
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode, header};

@@ -3,7 +3,7 @@
 //! fingerprints are noise, except for a theme tune the episodes share (at
 //! different times) and the same last minute of end credits.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;

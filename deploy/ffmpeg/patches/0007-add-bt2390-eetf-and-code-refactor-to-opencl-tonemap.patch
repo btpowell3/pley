@@ -7,9 +7,11 @@ taken from the stream's metadata instead of measured frame by frame,
 Dolby Vision's reshaping (apply_dovi), dithering, and NV12 or P010 out.
 It tone maps Quick Sync's frames without their leaving the GPU.
 
-Rebased onto FFmpeg 9.0.2. The filter also needs two things
-jellyfin-ffmpeg adds in patches pley-ffmpeg does not carry, so they are
-added here: libavfilter/dither_matrix.h (from
+Rebased onto FFmpeg 9.1, which starts the buffer peak detection keeps
+its state in at zero: the buffer goes with the peak detection this patch
+takes out. The filter also needs two things jellyfin-ffmpeg adds in
+patches pley-ffmpeg does not carry, so they are added here:
+libavfilter/dither_matrix.h (from
 0003-add-enhanced-cuda-pixfmt-converter-impl.patch) and the Dolby Vision
 and transfer helpers in libavfilter/colorspace.c and colorspace.h (from
 0004-add-cuda-tonemap-impl.patch). The NV15 input is left out: that
@@ -28,7 +30,7 @@ it changes.
 diff --git a/libavfilter/colorspace.c b/libavfilter/colorspace.c
 --- a/libavfilter/colorspace.c
 +++ b/libavfilter/colorspace.c
-@@ -51,6 +51,18 @@ void ff_matrix_invert_3x3(const double i
+@@ -51,6 +51,18 @@ void ff_matrix_invert_3x3(const double in[3][3], double out[3][3])
      }
  }
  
@@ -47,7 +49,7 @@ diff --git a/libavfilter/colorspace.c b/libavfilter/colorspace.c
  void ff_matrix_mul_3x3(double dst[3][3],
                 const double src1[3][3], const double src2[3][3])
  {
-@@ -191,3 +203,162 @@ void ff_update_hdr_metadata(AVFrame *in,
+@@ -191,3 +203,162 @@ void ff_update_hdr_metadata(AVFrame *in, double peak)
              metadata->max_luminance = av_d2q(peak * REFERENCE_WHITE, 10000);
      }
  }
@@ -285,7 +287,7 @@ diff --git a/libavfilter/colorspace.h b/libavfilter/colorspace.h
  void ff_matrix_mul_3x3(double dst[3][3],
                 const double src1[3][3], const double src2[3][3]);
  void ff_matrix_mul_3x3_vec(double dst[3], const double vec[3], const double mat[3][3]);
-@@ -38,4 +99,14 @@ void ff_fill_rgb2yuv_table(const AVLumaC
+@@ -38,4 +99,14 @@ void ff_fill_rgb2yuv_table(const AVLumaCoefficients *coeffs,
  double ff_determine_signal_peak(AVFrame *in);
  void ff_update_hdr_metadata(AVFrame *in, double peak);
  
@@ -588,7 +590,7 @@ diff --git a/libavfilter/opencl.c b/libavfilter/opencl.c
  #include "libavutil/file_open.h"
  #include "libavutil/mem.h"
  #include "libavutil/pixdesc.h"
-@@ -156,6 +157,29 @@ void ff_opencl_filter_uninit(AVFilterCon
+@@ -156,6 +157,29 @@ void ff_opencl_filter_uninit(AVFilterContext *avctx)
      av_buffer_unref(&ctx->device_ref);
  }
  
@@ -618,7 +620,7 @@ diff --git a/libavfilter/opencl.c b/libavfilter/opencl.c
  int ff_opencl_filter_load_program(AVFilterContext *avctx,
                                    const char **program_source_array,
                                    int nb_strings)
-@@ -171,8 +195,40 @@ int ff_opencl_filter_load_program(AVFilt
+@@ -171,8 +195,40 @@ int ff_opencl_filter_load_program(AVFilterContext *avctx,
          return AVERROR(EIO);
      }
  
@@ -660,7 +662,7 @@ diff --git a/libavfilter/opencl.c b/libavfilter/opencl.c
      if (cle != CL_SUCCESS) {
          av_log(avctx, AV_LOG_ERROR, "Failed to build program: %d.\n", cle);
  
-@@ -333,7 +389,7 @@ void ff_opencl_print_const_matrix_3x3(AV
+@@ -333,7 +389,7 @@ void ff_opencl_print_const_matrix_3x3(AVBPrint *buf, const char *name_str,
      av_bprintf(buf, "__constant float %s[9] = {\n", name_str);
      for (i = 0; i < 3; i++) {
          for (j = 0; j < 3; j++)
@@ -693,10 +695,11 @@ diff --git a/libavfilter/opencl.h b/libavfilter/opencl.h
          size,                                                                                   \
          host_ptr,                                                                               \
          0,                                                                                      \
-@@ -227,6 +227,15 @@ do {
+@@ -226,6 +226,15 @@ do {
+     CL_FAIL_ON_ERROR(AVERROR(EIO), "Failed to write buffer to device: %d.\n", cle);             \
  } while(0)
  
- /**
++/**
 + * Perform a blocking write to a buffer.
 + *
 + * Requires the presence of a local cl_int variable named cle and a fail label for error
@@ -705,10 +708,9 @@ diff --git a/libavfilter/opencl.h b/libavfilter/opencl.h
 +#define CL_BLOCKING_WRITE_BUFFER(queue, buffer, size, host_ptr, event) \
 +    CL_BLOCKING_WRITE_BUFFER_OFFSET(queue, buffer, 0, size, host_ptr, event)
 +
-+/**
+ /**
   * Create a buffer with the given information.
   *
-  * The buffer variable in the context structure must be named <buffer_name>.
 diff --git a/libavfilter/opencl/colorspace_common.cl b/libavfilter/opencl/colorspace_common.cl
 --- a/libavfilter/opencl/colorspace_common.cl
 +++ b/libavfilter/opencl/colorspace_common.cl
@@ -787,44 +789,12 @@ diff --git a/libavfilter/opencl/colorspace_common.cl b/libavfilter/opencl/colors
 -    float b = max(ST2084_C2 - ST2084_C3 * p, 1e-6f);
 -    float c  = powr(a / b, 1.0f / ST2084_M1);
 -    return x > 0.0f ? c * ST2084_MAX_LUMINANCE / REFERENCE_WHITE : 0.0f;
--}
--
--__constant const float HLG_A = 0.17883277f;
--__constant const float HLG_B = 0.28466892f;
--__constant const float HLG_C = 0.55991073f;
--
--// linearizer for HLG
--float inverse_oetf_hlg(float x) {
--    float a = 4.0f * x * x;
--    float b = exp((x - HLG_C) / HLG_A) + HLG_B;
--    return x < 0.5f ? a : b;
--}
--
--// delinearizer for HLG
--float oetf_hlg(float x) {
--    float a = 0.5f * sqrt(x);
--    float b = HLG_A * log(x - HLG_B) + HLG_C;
--    return x <= 1.0f ? a : b;
--}
--
--float3 ootf_hlg(float3 c, float peak) {
--    float luma = get_luma_src(c);
--    float gamma =  1.2f + 0.42f * log10(peak * REFERENCE_WHITE / 1000.0f);
--    gamma = max(1.0f, gamma);
--    float factor = peak * powr(luma, gamma - 1.0f) / powr(12.0f, gamma);
--    return c * factor;
--}
--
--float3 inverse_ootf_hlg(float3 c, float peak) {
--    float gamma = 1.2f + 0.42f * log10(peak * REFERENCE_WHITE / 1000.0f);
--    c *=  powr(12.0f, gamma) / peak;
--    c /= powr(get_luma_dst(c), (gamma - 1.0f) / gamma);
--    return c;
 +    return eotf_st2084_common(x) * ST2084_MAX_LUMINANCE / REFERENCE_WHITE_ALT;
  }
  
--float inverse_eotf_bt1886(float c) {
--    return c < 0.0f ? 0.0f : powr(c, 1.0f / 2.4f);
+-__constant const float HLG_A = 0.17883277f;
+-__constant const float HLG_B = 0.28466892f;
+-__constant const float HLG_C = 0.55991073f;
 +// delinearizer for PQ/ST2084
 +float inverse_eotf_st2084_common(float x) {
 +    x = fmax(x, 0.0f);
@@ -840,38 +810,49 @@ diff --git a/libavfilter/opencl/colorspace_common.cl b/libavfilter/opencl/colors
 +    float den = 1.0f + ST2084_C3 * xpow;
 +    return native_powr(1.0f + num / den, ST2084_M2);
 +#endif
- }
++}
  
--float oetf_bt709(float c) {
--    c = c < 0.0f ? 0.0f : c;
--    float r1 = 4.5f * c;
--    float r2 = 1.099f * powr(c, 0.45f) - 0.099f;
--    return c < 0.018f ? r1 : r2;
--}
--float inverse_oetf_bt709(float c) {
--    float r1 = c / 4.5f;
--    float r2 = powr((c + 0.099f) / 1.099f, 1.0f / 0.45f);
--    return c < 0.081f ? r1 : r2;
+-// linearizer for HLG
+-float inverse_oetf_hlg(float x) {
+-    float a = 4.0f * x * x;
+-    float b = exp((x - HLG_C) / HLG_A) + HLG_B;
+-    return x < 0.5f ? a : b;
 +float inverse_eotf_st2084(float x) {
 +    x *= REFERENCE_WHITE_ALT / ST2084_MAX_LUMINANCE;
 +    return inverse_eotf_st2084_common(x);
-+}
-+
+ }
+ 
+-// delinearizer for HLG
+-float oetf_hlg(float x) {
+-    float a = 0.5f * sqrt(x);
+-    float b = HLG_A * log(x - HLG_B) + HLG_C;
+-    return x <= 1.0f ? a : b;
 +float3 eotf_st2084x3(float3 x) {
 +    x.x = eotf_st2084_common(x.x);
 +    x.y = eotf_st2084_common(x.y);
 +    x.z = eotf_st2084_common(x.z);
 +    return x * ST2084_MAX_LUMINANCE / REFERENCE_WHITE_ALT;
-+}
-+
+ }
+ 
+-float3 ootf_hlg(float3 c, float peak) {
+-    float luma = get_luma_src(c);
+-    float gamma =  1.2f + 0.42f * log10(peak * REFERENCE_WHITE / 1000.0f);
+-    gamma = max(1.0f, gamma);
+-    float factor = peak * powr(luma, gamma - 1.0f) / powr(12.0f, gamma);
+-    return c * factor;
 +float4 eotf_st2084x4(float4 x) {
 +    x.x = eotf_st2084_common(x.x);
 +    x.y = eotf_st2084_common(x.y);
 +    x.z = eotf_st2084_common(x.z);
 +    x.w = eotf_st2084_common(x.w);
 +    return x * ST2084_MAX_LUMINANCE / REFERENCE_WHITE_ALT;
-+}
-+
+ }
+ 
+-float3 inverse_ootf_hlg(float3 c, float peak) {
+-    float gamma = 1.2f + 0.42f * log10(peak * REFERENCE_WHITE / 1000.0f);
+-    c *=  powr(12.0f, gamma) / peak;
+-    c /= powr(get_luma_dst(c), (gamma - 1.0f) / gamma);
+-    return c;
 +float4 inverse_eotf_st2084x4(float4 x) {
 +    x *= REFERENCE_WHITE_ALT / ST2084_MAX_LUMINANCE;
 +    x.x = inverse_eotf_st2084_common(x.x);
@@ -879,8 +860,10 @@ diff --git a/libavfilter/opencl/colorspace_common.cl b/libavfilter/opencl/colors
 +    x.z = inverse_eotf_st2084_common(x.z);
 +    x.w = inverse_eotf_st2084_common(x.w);
 +    return x;
-+}
-+
+ }
+ 
+-float inverse_eotf_bt1886(float c) {
+-    return c < 0.0f ? 0.0f : powr(c, 1.0f / 2.4f);
 +// linearizer for HLG/ARIB-B67
 +float3 eotf_arib_b67x3(float3 x) {
 +    float peak = ARIB_B67_MAX_LUMINANCE / REFERENCE_WHITE_ALT;
@@ -894,12 +877,21 @@ diff --git a/libavfilter/opencl/colorspace_common.cl b/libavfilter/opencl/colors
 +    x = select(a, b, isgreater(x, (float3)(0.5f))) * (1.0f / 12.0f);
 +    float luma = get_luma_src(x);
 +    return x * peak * native_powr(max(luma, 0.0f), gamma - 1.0f);
-+}
-+
+ }
+ 
+-float oetf_bt709(float c) {
+-    c = c < 0.0f ? 0.0f : c;
+-    float r1 = 4.5f * c;
+-    float r2 = 1.099f * powr(c, 0.45f) - 0.099f;
+-    return c < 0.018f ? r1 : r2;
 +// delinearizer for BT709, BT2020-10
 +float inverse_eotf_bt1886(float x) {
 +    return x > 0.0f ? native_powr(x, 1.0f / 2.4f) : 0.0f;
-+}
+ }
+-float inverse_oetf_bt709(float c) {
+-    float r1 = c / 4.5f;
+-    float r2 = powr((c + 0.099f) / 1.099f, 1.0f / 0.45f);
+-    return c < 0.081f ? r1 : r2;
 +
 +float3 inverse_eotf_bt1886x3(float3 x) {
 +    x.x = inverse_eotf_bt1886(x.x);
@@ -926,7 +918,7 @@ diff --git a/libavfilter/opencl/colorspace_common.cl b/libavfilter/opencl/colors
  #endif
      float r = y * rgb_matrix[0] + u * rgb_matrix[1] + v * rgb_matrix[2];
      float g = y * rgb_matrix[3] + u * rgb_matrix[4] + v * rgb_matrix[5];
-@@ -125,10 +179,7 @@ float3 yuv2rgb(float y, float u, float v
+@@ -125,10 +179,7 @@ float3 yuv2rgb(float y, float u, float v) {
  float3 yuv2lrgb(float3 yuv) {
      float3 rgb = yuv2rgb(yuv.x, yuv.y, yuv.z);
  #ifdef linearize
@@ -938,7 +930,7 @@ diff --git a/libavfilter/opencl/colorspace_common.cl b/libavfilter/opencl/colors
  #else
      return rgb;
  #endif
-@@ -138,42 +189,50 @@ float3 rgb2yuv(float r, float g, float b
+@@ -138,42 +189,50 @@ float3 rgb2yuv(float r, float g, float b) {
      float y = r*yuv_matrix[0] + g*yuv_matrix[1] + b*yuv_matrix[2];
      float u = r*yuv_matrix[3] + g*yuv_matrix[4] + b*yuv_matrix[5];
      float v = r*yuv_matrix[6] + g*yuv_matrix[7] + b*yuv_matrix[8];
@@ -1153,11 +1145,6 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
 +extern float  inverse_eotf_st2084(float);
 +extern float4 get_luma_dstx4(float4, float4, float4);
  extern float3 get_chroma_sample(float3, float3, float3, float3);
--
--struct detection_result {
--    float peak;
--    float average;
--};
 +#ifdef DOVI_RESHAPE
 +extern float3 rgb2lrgb(float3);
 +extern float3 ycc2rgb(float, float, float);
@@ -1170,7 +1157,11 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
 +extern void ictcp2lrgb(float4 i4, float4 ct4, float4 cp4, float4* r4, float4* g4, float4* b4);
 +#endif
 +extern float3 gamut_compress(float3 rgb);
-+
+ 
+-struct detection_result {
+-    float peak;
+-    float average;
+-};
 +#ifdef ENABLE_DITHER
 +float get_dithered_y(float y, float d) {
 +    return floor(y * dither_quantization + d + 0.5f / dither_size2) * 1.0f / dither_quantization;
@@ -1436,20 +1427,6 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
 +#endif
 +    return c;
 +}
-+
-+// Map from source space YUV to destination space RGB
-+float3 map_to_dst_space_from_yuv(float3 yuv) {
-+#ifdef DOVI_RESHAPE
-+    float3 c = ycc2rgb(yuv.x, yuv.y, yuv.z);
-+    c = lms2rgb(c.x, c.y, c.z);
-+    c = rgb2lrgb(c);
-+    c = lrgb2lrgb(c);
-+#else
-+    float3 c = yuv2lrgb(yuv);
-+    c = lrgb2lrgb(c);
-+#endif
-+    return c;
-+}
  
 -    if (lidx == 0 && lidy == 0 && atomic_add(counter_wg_p, 1) == num_wg - 1) {
 -        *counter_wg_p = 0;
@@ -1470,6 +1447,20 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
 -                avg_buf[frame_idx] = cur_avg;
 -                peak_buf[frame_idx] = cur_max;
 -            }
++// Map from source space YUV to destination space RGB
++float3 map_to_dst_space_from_yuv(float3 yuv) {
++#ifdef DOVI_RESHAPE
++    float3 c = ycc2rgb(yuv.x, yuv.y, yuv.z);
++    c = lms2rgb(c.x, c.y, c.z);
++    c = rgb2lrgb(c);
++    c = lrgb2lrgb(c);
++#else
++    float3 c = yuv2lrgb(yuv);
++    c = lrgb2lrgb(c);
++#endif
++    return c;
++}
++
 +#ifdef DOVI_RESHAPE
 +vec reshape_mmr(vec3 sig,
 +                vec4 coeffs,
@@ -1651,7 +1642,14 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
 +    __global const vec *dovi_params;
 +    __global const vec *dovi_pivots;
 +    __global const vec4 *dovi_coeffs, *dovi_mmr;
-+
+ 
+-    // Desaturate the color using a coefficient dependent on the signal level
+-    if (desat_param > 0.0f) {
+-        float luma = get_luma_dst(rgb);
+-        float coeff = max(sig - 0.18f, 1e-6f) / max(sig, 1e-6f);
+-        coeff = native_powr(coeff, 10.0f / desat_param);
+-        rgb = mix(rgb, (float3)luma, (float3)coeff);
+-        sig = mix(sig, luma * slope, coeff);
 +  #ifdef DOVI_PERF_FP16
 +    vec4 sig_i4 = convert_half4(clamp((vec4)((*ipt0).x,(*ipt1).x,(*ipt2).x,(*ipt3).x), 0.0f, 1.0f));
 +    vec4 sig_p4 = convert_half4(clamp((vec4)((*ipt0).y,(*ipt1).y,(*ipt2).y,(*ipt3).y), 0.0f, 1.0f));
@@ -1730,14 +1728,7 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
 +
 +        coeffs_temp = PICK_COEFF_FOR(sig_i4.y);
 +        PACK_COEFFS(y)
- 
--    // Desaturate the color using a coefficient dependent on the signal level
--    if (desat_param > 0.0f) {
--        float luma = get_luma_dst(rgb);
--        float coeff = max(sig - 0.18f, 1e-6f) / max(sig, 1e-6f);
--        coeff = native_powr(coeff, 10.0f / desat_param);
--        rgb = mix(rgb, (float3)luma, (float3)coeff);
--        sig = mix(sig, luma * slope, coeff);
++
 +        coeffs_temp = PICK_COEFF_FOR(sig_i4.z);
 +        PACK_COEFFS(z)
 +
@@ -1801,7 +1792,10 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
 +    // Reshape T
 +    SETUP_DOVI_PARAMS(2)
 +    EXTRACT_COEFFS()
-+
+ 
+-    sig = min(sig, 1.0f);
+-    rgb *= (sig/sig_old);
+-    return rgb;
 +    RESHAPE_P_T(sig_t4)
 +  #ifdef DOVI_PERF_FP16
 +    result = convert_float4(clamp(sx4, dovi_lo, dovi_hi));
@@ -1814,17 +1808,6 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
 +  #undef STORE_RESULTS
 +  #undef SETUP_DOVI_PARAMS
 +  #undef EXTRACT_COEFFS
-+}
-+#endif //#ifndef IS_QCOM_GPU
- 
--    sig = min(sig, 1.0f);
--    rgb *= (sig/sig_old);
--    return rgb;
-+// Qualcomm has a really bad OpenCL compiler that is having performance regression with vectorized reshaping kernel
-+// Make a scalar version just for them
-+#ifdef IS_QCOM_GPU
-+static inline vec reshape_poly(vec s, vec4 coeffs) {
-+    return (coeffs.z * s + coeffs.y) * s + coeffs.x;
  }
 -// map from source space YUV to destination space RGB
 -float3 map_to_dst_space_from_yuv(float3 yuv, float peak) {
@@ -1832,6 +1815,14 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
 -    c = ootf(c, peak);
 -    c = lrgb2lrgb(c);
 -    return c;
++#endif //#ifndef IS_QCOM_GPU
++
++// Qualcomm has a really bad OpenCL compiler that is having performance regression with vectorized reshaping kernel
++// Make a scalar version just for them
++#ifdef IS_QCOM_GPU
++static inline vec reshape_poly(vec s, vec4 coeffs) {
++    return (coeffs.z * s + coeffs.y) * s + coeffs.x;
++}
 +
 +static inline void reshape_dovi_sig(float *dst,
 +                                    const vec src,
@@ -1967,6 +1958,41 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
      // each work item process four pixels
 -    int x = 2 * xi;
 -    int y = 2 * yi;
+-
+-    float y0 = read_imagef(src1, sampler, (int2)(x,     y)).x;
+-    float y1 = read_imagef(src1, sampler, (int2)(x + 1, y)).x;
+-    float y2 = read_imagef(src1, sampler, (int2)(x,     y + 1)).x;
+-    float y3 = read_imagef(src1, sampler, (int2)(x + 1, y + 1)).x;
+-    float2 uv = read_imagef(src2, sampler, (int2)(xi,     yi)).xy;
+-
+-    float3 c0 = map_to_dst_space_from_yuv((float3)(y0, uv.x, uv.y), peak);
+-    float3 c1 = map_to_dst_space_from_yuv((float3)(y1, uv.x, uv.y), peak);
+-    float3 c2 = map_to_dst_space_from_yuv((float3)(y2, uv.x, uv.y), peak);
+-    float3 c3 = map_to_dst_space_from_yuv((float3)(y3, uv.x, uv.y), peak);
+-
+-    float sig0 = max(c0.x, max(c0.y, c0.z));
+-    float sig1 = max(c1.x, max(c1.y, c1.z));
+-    float sig2 = max(c2.x, max(c2.y, c2.z));
+-    float sig3 = max(c3.x, max(c3.y, c3.z));
+-    float sig = max(sig0, max(sig1, max(sig2, sig3)));
+-
+-    struct detection_result r = detect_peak_avg(util_buf, &sum_wg, sig, peak);
+-
+-    float3 c0_old = c0, c1_old = c1, c2_old = c2;
+-    c0 = map_one_pixel_rgb(c0, r.peak, r.average);
+-    c1 = map_one_pixel_rgb(c1, r.peak, r.average);
+-    c2 = map_one_pixel_rgb(c2, r.peak, r.average);
+-    c3 = map_one_pixel_rgb(c3, r.peak, r.average);
+-
+-    c0 = inverse_ootf(c0, target_peak);
+-    c1 = inverse_ootf(c1, target_peak);
+-    c2 = inverse_ootf(c2, target_peak);
+-    c3 = inverse_ootf(c3, target_peak);
+-
+-    y0 = lrgb2y(c0);
+-    y1 = lrgb2y(c1);
+-    y2 = lrgb2y(c2);
+-    y3 = lrgb2y(c3);
 +    int x = xi << 1;
 +    int y = yi << 1;
 +
@@ -2118,41 +2144,7 @@ diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
 +    y0 = get_dithered_y(y0, d), y1 = get_dithered_y(y1, d);
 +    y2 = get_dithered_y(y2, d), y3 = get_dithered_y(y3, d);
 +#endif
- 
--    float y0 = read_imagef(src1, sampler, (int2)(x,     y)).x;
--    float y1 = read_imagef(src1, sampler, (int2)(x + 1, y)).x;
--    float y2 = read_imagef(src1, sampler, (int2)(x,     y + 1)).x;
--    float y3 = read_imagef(src1, sampler, (int2)(x + 1, y + 1)).x;
--    float2 uv = read_imagef(src2, sampler, (int2)(xi,     yi)).xy;
--
--    float3 c0 = map_to_dst_space_from_yuv((float3)(y0, uv.x, uv.y), peak);
--    float3 c1 = map_to_dst_space_from_yuv((float3)(y1, uv.x, uv.y), peak);
--    float3 c2 = map_to_dst_space_from_yuv((float3)(y2, uv.x, uv.y), peak);
--    float3 c3 = map_to_dst_space_from_yuv((float3)(y3, uv.x, uv.y), peak);
--
--    float sig0 = max(c0.x, max(c0.y, c0.z));
--    float sig1 = max(c1.x, max(c1.y, c1.z));
--    float sig2 = max(c2.x, max(c2.y, c2.z));
--    float sig3 = max(c3.x, max(c3.y, c3.z));
--    float sig = max(sig0, max(sig1, max(sig2, sig3)));
--
--    struct detection_result r = detect_peak_avg(util_buf, &sum_wg, sig, peak);
--
--    float3 c0_old = c0, c1_old = c1, c2_old = c2;
--    c0 = map_one_pixel_rgb(c0, r.peak, r.average);
--    c1 = map_one_pixel_rgb(c1, r.peak, r.average);
--    c2 = map_one_pixel_rgb(c2, r.peak, r.average);
--    c3 = map_one_pixel_rgb(c3, r.peak, r.average);
--
--    c0 = inverse_ootf(c0, target_peak);
--    c1 = inverse_ootf(c1, target_peak);
--    c2 = inverse_ootf(c2, target_peak);
--    c3 = inverse_ootf(c3, target_peak);
--
--    y0 = lrgb2y(c0);
--    y1 = lrgb2y(c1);
--    y2 = lrgb2y(c2);
--    y3 = lrgb2y(c3);
++
      float3 chroma_c = get_chroma_sample(c0, c1, c2, c3);
      float3 chroma = lrgb2yuv(chroma_c);
  
@@ -2515,6 +2507,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
      enum AVColorPrimaries primaries, primaries_in, primaries_out;
      enum AVColorRange range, range_in, range_out;
      enum AVChromaLocation chroma_loc;
+-
 +    enum AVPixelFormat in_fmt, out_fmt;
 +    const AVPixFmtDescriptor *in_desc, *out_desc;
 +    int in_planes, out_planes;
@@ -2532,7 +2525,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 +    unsigned dovi_use_fp16;
 +    unsigned is_pure_dovi;
 +    unsigned is_hlg_dovi;
- 
++
 +#define LUT_SIZE 65
      /* enum TonemapAlgorithm */
      int                   tonemap;
@@ -2580,7 +2573,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
      [TONEMAP_NONE]     = "direct",
      [TONEMAP_LINEAR]   = "linear",
      [TONEMAP_GAMMA]    = "gamma",
-@@ -89,6 +150,14 @@ static const char *const tonemap_func[TO
+@@ -89,6 +150,14 @@ static const char *const tonemap_func[TONEMAP_MAX] = {
      [TONEMAP_REINHARD] = "reinhard",
      [TONEMAP_HABLE]    = "hable",
      [TONEMAP_MOBIUS]   = "mobius",
@@ -2595,7 +2588,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
  };
  
  static int get_rgb2rgb_matrix(enum AVColorPrimaries in, enum AVColorPrimaries out,
-@@ -109,90 +178,512 @@ static int get_rgb2rgb_matrix(enum AVCol
+@@ -109,91 +178,512 @@ static int get_rgb2rgb_matrix(enum AVColorPrimaries in, enum AVColorPrimaries ou
      return 0;
  }
  
@@ -2788,6 +2781,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
  
  static int tonemap_opencl_init(AVFilterContext *avctx)
  {
+-    unsigned util_init[2 * DETECTION_FRAMES + 7] = { 0 };
      TonemapOpenCLContext *ctx = avctx->priv;
 +    AVBPrint header;
 +    const char *opencl_sources[OPENCL_SOURCE_NB];
@@ -3137,7 +3131,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
      av_bprintf(&header, "#define chroma_loc %d\n", (int)ctx->chroma_loc);
  
      if (rgb2rgb_passthrough)
-@@ -200,44 +691,64 @@ static int tonemap_opencl_init(AVFilterC
+@@ -201,44 +691,64 @@ static int tonemap_opencl_init(AVFilterContext *avctx)
      else
          ff_opencl_print_const_matrix_3x3(&header, "rgb2rgb", rgb2rgb);
  
@@ -3222,7 +3216,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
  
      av_log(avctx, AV_LOG_DEBUG, "Generated OpenCL header:\n%s\n", header.str);
      opencl_sources[0] = header.str;
-@@ -255,50 +766,291 @@ static int tonemap_opencl_init(AVFilterC
+@@ -256,52 +766,291 @@ static int tonemap_opencl_init(AVFilterContext *avctx)
      CL_FAIL_ON_ERROR(AVERROR(EIO), "Failed to create OpenCL "
                       "command queue %d.\n", cle);
  
@@ -3255,12 +3249,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 +            err = AVERROR(EIO);
 +            goto fail;
 +        }
- 
--    ctx->util_mem =
--        clCreateBuffer(ctx->ocf.hwctx->context, 0,
--                       (2 * DETECTION_FRAMES + 7) * sizeof(unsigned),
--                       NULL, &cle);
--    CL_FAIL_ON_ERROR(AVERROR(EIO), "Failed to create util buffer: %d.\n", cle);
++
 +        cle = clEnqueueWriteImage(ctx->command_queue,
 +                                  ctx->dither_image,
 +                                  CL_FALSE, m_origin, m_region,
@@ -3338,7 +3327,14 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 +            event_out = NULL;
 +        }
 +    }
-+
+ 
+-    // The kernel keeps its peak detection state here and expects it to
+-    // start at zero, but a buffer created without a host pointer has
+-    // undefined contents.
+-    ctx->util_mem =
+-        clCreateBuffer(ctx->ocf.hwctx->context, CL_MEM_COPY_HOST_PTR,
+-                       sizeof(util_init), util_init, &cle);
+-    CL_FAIL_ON_ERROR(AVERROR(EIO), "Failed to create util buffer: %d.\n", cle);
 +    ctx->kernel = clCreateKernel(ctx->ocf.program, ctx->tradeoff ? "tonemap_lut" : "tonemap", &cle);
 +    CL_FAIL_ON_ERROR(AVERROR(EIO), "Failed to create kernel %d.\n", cle);
  
@@ -3501,7 +3497,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 +        av_log(ctx, AV_LOG_ERROR, "Unsupported input format: %s\n",
 +               av_get_pix_fmt_name(in_format));
 +        return AVERROR(ENOSYS);
-+    }
+     }
 +    if (!format_is_supported(out_format)) {
 +        av_log(ctx, AV_LOG_ERROR, "Unsupported output format: %s\n",
 +               av_get_pix_fmt_name(out_format));
@@ -3511,9 +3507,8 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 +        av_log(ctx, AV_LOG_ERROR, "Unsupported input format depth: %d\n",
 +               in_desc->comp[0].depth);
 +        return AVERROR(ENOSYS);
-     }
- 
--    s->ocf.output_format = s->format == AV_PIX_FMT_NONE ? AV_PIX_FMT_NV12 : s->format;
++    }
++
 +    ctx->in_fmt     = in_format;
 +    ctx->out_fmt    = out_format;
 +    ctx->in_desc    = in_desc;
@@ -3521,7 +3516,8 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 +    ctx->in_planes  = av_pix_fmt_count_planes(in_format);
 +    ctx->out_planes = av_pix_fmt_count_planes(out_format);
 +    ctx->ocf.output_format = out_format;
-+
+ 
+-    s->ocf.output_format = s->format == AV_PIX_FMT_NONE ? AV_PIX_FMT_NV12 : s->format;
      ret = ff_opencl_filter_config_output(outlink);
      if (ret < 0)
          return ret;
@@ -3536,12 +3532,18 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
      return 0;
  }
  
-@@ -309,13 +1061,50 @@ static int launch_kernel(AVFilterContext
+@@ -312,13 +1061,50 @@ static int launch_kernel(AVFilterContext *avctx, cl_kernel kernel,
      size_t global_work[2];
      size_t local_work[2];
      cl_int cle;
 +    int idx_arg;
-+
+ 
+-    CL_SET_KERNEL_ARG(kernel, 0, cl_mem, &output->data[0]);
+-    CL_SET_KERNEL_ARG(kernel, 1, cl_mem, &input->data[0]);
+-    CL_SET_KERNEL_ARG(kernel, 2, cl_mem, &output->data[1]);
+-    CL_SET_KERNEL_ARG(kernel, 3, cl_mem, &input->data[1]);
+-    CL_SET_KERNEL_ARG(kernel, 4, cl_mem, &ctx->util_mem);
+-    CL_SET_KERNEL_ARG(kernel, 5, cl_float, &peak);
 +    if (!output->data[0] || !input->data[0] || !output->data[1] || !input->data[1]) {
 +        err = AVERROR(EIO);
 +        goto fail;
@@ -3551,13 +3553,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 +        err = AVERROR(EIO);
 +        goto fail;
 +    }
- 
--    CL_SET_KERNEL_ARG(kernel, 0, cl_mem, &output->data[0]);
--    CL_SET_KERNEL_ARG(kernel, 1, cl_mem, &input->data[0]);
--    CL_SET_KERNEL_ARG(kernel, 2, cl_mem, &output->data[1]);
--    CL_SET_KERNEL_ARG(kernel, 3, cl_mem, &input->data[1]);
--    CL_SET_KERNEL_ARG(kernel, 4, cl_mem, &ctx->util_mem);
--    CL_SET_KERNEL_ARG(kernel, 5, cl_float, &peak);
++
 +    if (ctx->in_planes > 2 && !input->data[2]) {
 +        err = AVERROR(EIO);
 +        goto fail;
@@ -3593,7 +3589,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
  
      local_work[0]  = 16;
      local_work[1]  = 16;
-@@ -339,12 +1128,10 @@ static int tonemap_opencl_filter_frame(A
+@@ -342,12 +1128,10 @@ static int tonemap_opencl_filter_frame(AVFilterLink *inlink, AVFrame *input)
      AVFilterContext    *avctx = inlink->dst;
      AVFilterLink     *outlink = avctx->outputs[0];
      TonemapOpenCLContext *ctx = avctx->priv;
@@ -3607,7 +3603,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
  
      av_log(ctx, AV_LOG_DEBUG, "Filter input: %s, %ux%u (%"PRId64").\n",
             av_get_pix_fmt_name(input->format),
-@@ -352,7 +1139,6 @@ static int tonemap_opencl_filter_frame(A
+@@ -355,7 +1139,6 @@ static int tonemap_opencl_filter_frame(AVFilterLink *inlink, AVFrame *input)
  
      if (!input->hw_frames_ctx)
          return AVERROR(EINVAL);
@@ -3615,7 +3611,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
  
      output = ff_get_video_buffer(outlink, outlink->w, outlink->h);
      if (!output) {
-@@ -364,17 +1150,66 @@ static int tonemap_opencl_filter_frame(A
+@@ -367,17 +1150,66 @@ static int tonemap_opencl_filter_frame(AVFilterLink *inlink, AVFrame *input)
      if (err < 0)
          goto fail;
  
@@ -3688,31 +3684,27 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
  
      ctx->trc_in = input->color_trc;
      ctx->trc_out = output->color_trc;
-@@ -386,72 +1221,59 @@ static int tonemap_opencl_filter_frame(A
+@@ -389,135 +1221,161 @@ static int tonemap_opencl_filter_frame(AVFilterLink *inlink, AVFrame *input)
      ctx->range_out = output->color_range;
      ctx->chroma_loc = output->chroma_location;
  
--    if (!ctx->initialised) {
++    if (!ctx->init_with_dovi && ctx->dovi && ctx->initialised)
++        tonemap_opencl_uninit_common(avctx);
++
+     if (!ctx->initialised) {
 -        if (!(input->color_trc == AVCOL_TRC_SMPTE2084 ||
 -            input->color_trc == AVCOL_TRC_ARIB_STD_B67)) {
 -            av_log(ctx, AV_LOG_ERROR, "unsupported transfer function characteristic.\n");
 -            err = AVERROR(ENOSYS);
--            goto fail;
++        err = tonemap_opencl_init(avctx);
++        if (err < 0)
+             goto fail;
 -        }
--
+ 
 -        if (input_frames_ctx->sw_format != AV_PIX_FMT_P010) {
 -            av_log(ctx, AV_LOG_ERROR, "unsupported format in tonemap_opencl.\n");
 -            err = AVERROR(ENOSYS);
 -            goto fail;
--        }
-+    if (!ctx->init_with_dovi && ctx->dovi && ctx->initialised)
-+        tonemap_opencl_uninit_common(avctx);
- 
-+    if (!ctx->initialised) {
-         err = tonemap_opencl_init(avctx);
-         if (err < 0)
-             goto fail;
-+
 +        ctx->init_with_dovi = !!ctx->dovi;
 +
 +        // The first frame's peak was taken before init settled on
@@ -3722,7 +3714,16 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 +        if (!ctx->peak && dovi_sd && ctx->tradeoff != 1) {
 +            ctx->src_peak = ff_determine_dovi_signal_peak((AVDOVIMetadata *) dovi_sd->data, 0);
 +            ctx->src_peak *= REF_WHITE_SCALE;
-+        }
+         }
++    }
+ 
+-        err = tonemap_opencl_init(avctx);
+-        if (err < 0)
+-            goto fail;
++    if (ctx->dovi) {
++        cle = tonemap_opencl_update_dovi_buf(avctx);
++        CL_FAIL_ON_ERROR(AVERROR(EIO), "Failed to update dovi buf: %d.\n", cle);
++        av_freep(&ctx->dovi);
      }
  
 -    switch(input_frames_ctx->sw_format) {
@@ -3732,17 +3733,11 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 -        break;
 -    default:
 -        err = AVERROR(ENOSYS);
--        goto fail;
-+    if (ctx->dovi) {
-+        cle = tonemap_opencl_update_dovi_buf(avctx);
-+        CL_FAIL_ON_ERROR(AVERROR(EIO), "Failed to update dovi buf: %d.\n", cle);
-+        av_freep(&ctx->dovi);
-     }
- 
 +    err = launch_kernel(avctx, ctx->kernel, output, input, ctx->src_peak);
 +    if (err < 0)
-+        goto fail;
-+
+         goto fail;
+-    }
+ 
      cle = clFinish(ctx->command_queue);
      CL_FAIL_ON_ERROR(AVERROR(EIO), "Failed to finish command queue: %d.\n", cle);
  
@@ -3753,11 +3748,11 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 +        av_frame_remove_side_data(output, AV_FRAME_DATA_MASTERING_DISPLAY_METADATA);
 +        av_frame_remove_side_data(output, AV_FRAME_DATA_CONTENT_LIGHT_LEVEL);
 +    }
-+
-+    av_frame_remove_side_data(output, AV_FRAME_DATA_DOVI_RPU_BUFFER);
-+    av_frame_remove_side_data(output, AV_FRAME_DATA_DOVI_METADATA);
  
 -    av_log(ctx, AV_LOG_DEBUG, "Tone-mapping output: %s, %ux%u (%"PRId64").\n",
++    av_frame_remove_side_data(output, AV_FRAME_DATA_DOVI_RPU_BUFFER);
++    av_frame_remove_side_data(output, AV_FRAME_DATA_DOVI_METADATA);
++
 +    av_log(ctx, AV_LOG_DEBUG, "Tonemapping output: %s, %ux%u (%"PRId64").\n",
             av_get_pix_fmt_name(output->format),
             output->width, output->height, output->pts);
@@ -3793,10 +3788,10 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
      av_frame_free(&input);
      av_frame_free(&output);
      return err;
-@@ -459,62 +1272,101 @@ fail:
+ }
  
  static av_cold void tonemap_opencl_uninit(AVFilterContext *avctx)
- {
++{
 +    tonemap_opencl_uninit_common(avctx);
 +
 +    tonemap_opencl_uninit_dovi(avctx);
@@ -3805,7 +3800,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
 +}
 +
 +static int tonemap_opencl_query_formats(AVFilterContext *avctx)
-+{
+ {
      TonemapOpenCLContext *ctx = avctx->priv;
 -    cl_int cle;
 +    AVFilterFormats *formats;
@@ -3942,7 +3937,7 @@ diff --git a/libavfilter/vf_tonemap_opencl.c b/libavfilter/vf_tonemap_opencl.c
      { NULL }
  };
  
-@@ -540,13 +1392,14 @@ static const AVFilterPad tonemap_opencl_
+@@ -543,13 +1401,14 @@ static const AVFilterPad tonemap_opencl_outputs[] = {
  const FFFilter ff_vf_tonemap_opencl = {
      .p.name         = "tonemap_opencl",
      .p.description  = NULL_IF_CONFIG_SMALL("Perform HDR to SDR conversion with tonemapping."),

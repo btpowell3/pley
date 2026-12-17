@@ -41,7 +41,7 @@ const PROVIDER: &str = "opensubtitles";
 pub enum SearchError {
     /// No API key in the settings.
     #[error(
-        "subtitle search isn't set up on this server: an administrator adds an OpenSubtitles API key in Settings → Server"
+        "subtitle search isn't set up on this server: an administrator adds an OpenSubtitles API key in Settings → Metadata"
     )]
     NotSetUp,
     /// This server never contacts OpenSubtitles (tests).

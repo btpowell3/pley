@@ -6,7 +6,7 @@ The Quick Sync encoders take frames that aren't from their own pool, as
 those mapped back from OpenCL are, and a VAAPI surface outside a fixed
 pool maps to Quick Sync.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -26,7 +26,7 @@ diff --git a/libavcodec/qsv_internal.h b/libavcodec/qsv_internal.h
 diff --git a/libavcodec/qsvenc.c b/libavcodec/qsvenc.c
 --- a/libavcodec/qsvenc.c
 +++ b/libavcodec/qsvenc.c
-@@ -1876,6 +1876,10 @@ static void clear_unused_frames(QSVEncCo
+@@ -1876,6 +1876,10 @@ static void clear_unused_frames(QSVEncContext *q)
              memset(&cur->enc_ctrl, 0, sizeof(cur->enc_ctrl));
              cur->enc_ctrl.Payload = cur->payloads;
              cur->enc_ctrl.ExtParam = cur->extparam;
@@ -37,7 +37,7 @@ diff --git a/libavcodec/qsvenc.c b/libavcodec/qsvenc.c
              if (cur->frame->format == AV_PIX_FMT_QSV) {
                  av_frame_unref(cur->frame);
              }
-@@ -2047,6 +2051,16 @@ static int submit_frame(QSVEncContext *q
+@@ -2047,6 +2051,16 @@ static int submit_frame(QSVEncContext *q, const AVFrame *frame,
          return ret;
  
      if (frame->format == AV_PIX_FMT_QSV) {
@@ -54,7 +54,7 @@ diff --git a/libavcodec/qsvenc.c b/libavcodec/qsvenc.c
          ret = av_frame_ref(qf->frame, frame);
          if (ret < 0)
              return ret;
-@@ -2055,10 +2069,19 @@ static int submit_frame(QSVEncContext *q
+@@ -2055,10 +2069,19 @@ static int submit_frame(QSVEncContext *q, const AVFrame *frame,
  
          if (q->frames_ctx.mids) {
              ret = ff_qsv_find_surface_idx(&q->frames_ctx, qf);
@@ -80,7 +80,7 @@ diff --git a/libavcodec/qsvenc.c b/libavcodec/qsvenc.c
 diff --git a/libavutil/hwcontext_qsv.c b/libavutil/hwcontext_qsv.c
 --- a/libavutil/hwcontext_qsv.c
 +++ b/libavutil/hwcontext_qsv.c
-@@ -2189,11 +2189,25 @@ static int qsv_frames_derive_to(AVHWFram
+@@ -2189,11 +2189,25 @@ static int qsv_frames_derive_to(AVHWFramesContext *dst_ctx,
      }
  }
  
@@ -106,7 +106,7 @@ diff --git a/libavutil/hwcontext_qsv.c b/libavutil/hwcontext_qsv.c
  
      for (i = 0; i < hwctx->nb_surfaces && index < 0; i++) {
          switch(src->format) {
-@@ -2232,21 +2246,77 @@ static int qsv_fixed_pool_map_to(AVHWFra
+@@ -2229,21 +2243,77 @@ static int qsv_fixed_pool_map_to(AVHWFramesContext *dst_ctx,
          }
      }
      if (index < 0) {

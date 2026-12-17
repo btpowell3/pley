@@ -1,0 +1,32 @@
+{
+  "actions": {
+    "ok": "확인",
+    "cancel": "취소",
+    "close": "닫기",
+    "back": "뒤로",
+    "tryAgain": "다시 시도",
+    "save": "저장",
+    "delete": "삭제",
+    "done": "완료",
+    "open": "열기",
+    "play": "재생",
+    "resume": "이어서 재생",
+    "remove": "제거",
+    "seeAll": "모두 보기",
+    "more": "더 보기"
+  },
+  "states": {
+    "loading": "불러오는 중…",
+    "saved": "저장했습니다.",
+    "failed": "실패했습니다"
+  },
+  "errors": {
+    "unreachable": "서버에 연결할 수 없습니다.",
+    "signedOut": "로그아웃되었습니다. 다시 로그인하세요.",
+    "forbidden": "Roku용 Pley에서는 할 수 없는 작업입니다. Pley 웹 앱을 사용하세요.",
+    "gone": "더 이상 서버에 없습니다.",
+    "stopped": "서버 관리자가 재생을 중지했습니다.",
+    "busy": "서버가 사용 중입니다. 잠시 후 다시 시도하세요.",
+    "status": "서버가 응답하지 못했습니다(HTTP {{status}})."
+  }
+}

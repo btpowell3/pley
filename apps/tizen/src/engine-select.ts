@@ -1,4 +1,4 @@
-import type { EngineListener, EngineSource, EngineStats, EngineStatus, EngineTrack, PlayerEngine } from "pley-tv/player/engine";
+import type { EngineListener, EngineSource, EngineStats, EngineStatus, EngineTrack, PlayerEngine, SeekFailure } from "pley-tv/player/engine";
 import type { EngineError } from "pley-tv/player/recovery";
 import type { PlayerChoice } from "pley-tv/platform";
 
@@ -24,7 +24,7 @@ const MAX_HEIGHT = 1080;
  * At a seek AVPlay refused in a file, <video> is tried with HEVC up to 4K,
  * in HDR too (`SEEK_HEVC_RANGES`), before the server remuxes it: Jellyfin's
  * player plays such files on <video> on these TVs, and a remux on a set
- * before 2020 converts the file's Dolby audio to AAC stereo (`caps.ts`).
+ * before 2020 may have to convert the file's audio (`caps.ts`).
  * A file it can't open there goes to the remux.
  */
 const SEEK_HEVC_MAX_WIDTH = 3840;
@@ -92,14 +92,30 @@ function kindOf(source: EngineSource): string {
   return `${source.mime ?? ""}/${v?.codec ?? ""}/${source.audioCodec ?? ""}/${range}/${size}`;
 }
 
+/**
+ * Why <video> didn't take a file at a seek AVPlay refused (`chooseEngine`'s
+ * reason), as the server's log names it after AVPlay's own failure: short,
+ * so both fit in the 64 characters it keeps.
+ */
+const NO_VIDEO: Record<string, SeekFailure> = {
+  setting: "NO_VIDEO_SETTING",
+  "above 1080p": "NO_VIDEO_SIZE",
+  hdr: "NO_VIDEO_HDR",
+  codec: "NO_VIDEO_CODEC",
+  container: "NO_VIDEO_FORMAT",
+  "audio track": "NO_VIDEO_TRACK",
+  "audio codec": "NO_VIDEO_AUDIO",
+  "video failed": "NO_VIDEO_FAILED",
+};
+
 type Area = { left: number; top: number; width: number; height: number } | null;
 
 /** How the TV's players are used: by the TV's year. */
 export interface SelectingOptions {
   /**
    * A file played as it is starts on <video> (`chooseEngine`): sets before
-   * 2020, whose AVPlay refuses seeks in such files. Later sets start it on
-   * AVPlay, and go to <video> at a seek AVPlay refused.
+   * 2020. Later sets start it on AVPlay, and go to <video> at a seek AVPlay
+   * refused.
    */
   videoFirst: boolean;
   /** AVPlay starts a stream at its first segment (`AvplayEngine.hlsFromFirstSegment`). */
@@ -131,6 +147,8 @@ export class SelectingEngine implements PlayerEngine {
   private readonly failedOnElement: string[] = [];
   /** <video> plays the source from a seek AVPlay refused (`switchForSeek`): if it can't open it, the seek failed. */
   private forSeek = false;
+  /** Why the last seek AVPlay refused didn't go to <video> (`switchRefusal`). */
+  private noSwitch: SeekFailure | null = null;
   /** As AVPlay starts streams: it plays every stream. */
   readonly hlsFromFirstSegment: boolean;
 
@@ -255,12 +273,22 @@ export class SelectingEngine implements PlayerEngine {
 
   switchForSeek(targetMs: number): boolean {
     const source = this.source;
+    this.noSwitch = null;
     if (!source || this.activeName !== "avplay") return false;
-    if (this.choose(source, true).engine !== "video") return false;
+    const choice = this.choose(source, true);
+    if (choice.engine !== "video") {
+      console.info("[engine] seek refused, not for <video>", choice.reason);
+      this.noSwitch = NO_VIDEO[choice.reason] ?? "NO_VIDEO";
+      return false;
+    }
     console.info("[engine] chosen", { engine: "video", reason: "seek refused" });
     this.start("video", { ...source, startMs: Math.max(0, targetMs) }, this.wantPlay, true);
     this.forSeek = true;
     return true;
+  }
+
+  switchRefusal(): SeekFailure | null {
+    return this.noSwitch;
   }
 
   holdPicture(): void {

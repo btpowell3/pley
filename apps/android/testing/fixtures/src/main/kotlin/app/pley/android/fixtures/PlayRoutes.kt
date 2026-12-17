@@ -770,7 +770,7 @@ internal class PlayRoutes(private val s: State) {
         return Reply.json(Me.serializer(), s.views.me(caller.profile, caller.scope))
     }
 
-    /** PUT /api/me/language: "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja" or `null` (the server's); answers the profile. */
+    /** PUT /api/me/language: "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko" or `null` (the server's); answers the profile. */
     private fun language(call: Call, caller: Caller): MockResponse {
         val choice = call.body(LanguageChoice.serializer()) ?: return Reply.badRequest("the body isn't a language")
         if (choice.language != null && choice.language !in LANGUAGES) {
@@ -783,7 +783,7 @@ internal class PlayRoutes(private val s: State) {
 
     companion object {
         /** The languages Pley is in. */
-        private val LANGUAGES = setOf("en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja")
+        private val LANGUAGES = setOf("en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko")
 
         /** Segments of the committed HLS stream (20 s in 4 s segments). */
         const val HLS_SEGMENTS = 5

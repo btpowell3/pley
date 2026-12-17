@@ -76,7 +76,7 @@
     "searchFailed": "Altyazı aranamadı. {{error}}",
     "noResults": "Bu video için {{language}} altyazı bulunamadı.",
     "notSetUp": "Bu sunucuda altyazı arama kurulmamış.",
-    "notSetUpAdmin": "Bu sunucuda altyazı arama kurulmamış. Web’deki Pley’den kurun: Ayarlar → Sunucu → Altyazılar.",
+    "notSetUpAdmin": "Bu sunucuda altyazı arama kurulmamış. Web’deki Pley’den kurun: Ayarlar → Meta veriler → Altyazılar.",
     "needsUpdate": "Bu sunucu altyazı arayamıyor: güncellenmesi gerekiyor.",
     "addFailed": "Bu altyazılar eklenemedi. {{error}}",
     "adding": "Ekleniyor…",

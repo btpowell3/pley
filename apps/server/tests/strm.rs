@@ -4,7 +4,7 @@
 //! goes all the way round: transcoder → pley's own address → the address
 //! the file names.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;

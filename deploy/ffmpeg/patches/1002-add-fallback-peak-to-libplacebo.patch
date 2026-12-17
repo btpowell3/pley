@@ -14,7 +14,7 @@ Under FFmpeg's licence, as the file it changes.
 ---
 --- a/libavfilter/vf_libplacebo.c
 +++ b/libavfilter/vf_libplacebo.c
-@@ -239,6 +239,7 @@
+@@ -240,6 +240,7 @@ typedef struct LibplaceboContext {
  
      /* pl_peak_detect_params */
      int peakdetect;
@@ -22,7 +22,7 @@ Under FFmpeg's licence, as the file it changes.
      float smoothing;
      float scene_low;
      float scene_high;
-@@ -1102,6 +1103,13 @@
+@@ -1107,6 +1108,13 @@ static bool map_frame(pl_gpu gpu, pl_tex *tex,
      out->lut_type = s->lut_type;
      out->rotation += s->rotation;
  
@@ -36,7 +36,7 @@ Under FFmpeg's licence, as the file it changes.
      if (!s->apply_filmgrain)
          out->film_grain.type = PL_FILM_GRAIN_NONE;
  
-@@ -1695,6 +1703,7 @@
+@@ -1745,6 +1753,7 @@ static const AVOption libplacebo_options[] = {
      { "temperature", "Color temperature adjustment (kelvin)", OFFSET(temperature), AV_OPT_TYPE_FLOAT, {.dbl = 6500.0}, 1667.0, 25000.0, DYNAMIC },
  
      { "peak_detect", "Enable dynamic peak detection for HDR tone-mapping", OFFSET(peakdetect), AV_OPT_TYPE_BOOL, {.i64 = 1}, 0, 1, DYNAMIC },

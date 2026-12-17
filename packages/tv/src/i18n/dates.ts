@@ -99,8 +99,9 @@ export function uses24Hours(device24: boolean, format: TimeFormat = timeFormat.v
 /**
  * A time of day: "21:05" on a 24-hour clock, "9:05 PM" on a 12-hour one, in
  * the words of the language shown (`format.clock`: "午後9:05" in Japanese,
- * "下午9:05" in Chinese). Japanese counts its hours from 0, as its clocks
- * do: noon is "午後0:00".
+ * "下午9:05" in Chinese, "오후 9:05" in Korean, as the other apps write
+ * them). Japanese counts its hours from 0, as its clocks do: noon is
+ * "午後0:00".
  */
 export function writeTime(date: Date, hours24: boolean): string {
   const h = date.getHours();
@@ -155,15 +156,20 @@ const ENGLISH: DateWords = {
  * and 56) have no formatToParts, so a month's name is the day and month
  * written together, without the day: that keeps Polish's "grudnia", the
  * month's name as a date says it, where the month alone is "grudzień".
+ * A language that writes a month as its number, as Chinese and Korean do,
+ * says so in its catalog: its format.date.monthNumber adds a word to the
+ * number ("12月", "12월"), where the others' is the number alone.
  */
 const localWords: DateWords = {
   month(date, long) {
-    // Chinese and Japanese name a month by its number, "12月", as Android
-    // and Apple write it: not as Intl does, whose whole name may be another
-    // ("十二月"), and which writes English ("Dec") on an engine without
-    // their data.
-    const lang = currentLanguage();
-    if (lang === "ja" || lang.startsWith("zh")) return `${date.getMonth() + 1}月`;
+    // Chinese, Japanese and Korean name a month by its number, "12月",
+    // "12월", as Android and Apple write it: their catalogs' monthNumber adds
+    // the word to the number, where the others' is the number alone. Not as
+    // Intl does, whose whole name may be another ("十二月"), and which writes
+    // English ("Dec") on an engine without their data.
+    const number = String(date.getMonth() + 1);
+    const numbered = t("format.date.monthNumber", { number });
+    if (numbered !== number) return numbered;
     // Another that names it by its number is written as Intl writes the
     // month alone, short: the day's digits can't be taken out of it.
     const alone = formatDate(date, { month: "short" });

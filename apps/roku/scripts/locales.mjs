@@ -1,15 +1,15 @@
 // Checks the app's words (locales/<language>/<area>.json) and the code that
 // names them, as the other apps' tests check theirs: every language has
 // English's areas and keys, every plural form it counts in and the same
-// {{values}}; French, Spanish, German, Polish and Turkish keep their
-// punctuation; every key the code names with t("…") is in English, and
-// every English word is named by the code. scripts/test.mjs runs it before
+// {{values}}; French, Spanish, German, Polish, Turkish and Korean keep
+// their punctuation; every key the code names with t("…") is in English,
+// and every English word is named by the code. scripts/test.mjs runs it before
 // the unit tests.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja"];
+const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"];
 // The plural forms each language counts in, as CLDR has them.
 const FORMS = {
   en: ["one", "other"],
@@ -21,6 +21,7 @@ const FORMS = {
   de: ["one", "other"],
   tr: ["one", "other"],
   ja: ["other"],
+  ko: ["other"],
 };
 const PLURAL = /_(zero|one|two|few|many|other)$/;
 const VALUE = /\{\{\s*([^,}\s]+)[^}]*\}\}/g;
@@ -157,6 +158,18 @@ export function checkLocales(root) {
           if (/\s[:;?!]/.test(text)) problems.push(`${where} has a space before a colon, a semicolon, a question or an exclamation mark: ${text}`);
           if (/\}\}\s*%/.test(text)) problems.push(`${where} puts the percent sign after the number (%{{…}}): ${text}`);
           if (/\}\}[’\p{L}]/u.test(text)) problems.push(`${where} adds a suffix to a value: ${text}`);
+        }
+        if (language === "ko") {
+          // Korean quotes as English's (“…”), and hangs no particle on a
+          // value ({{name}}을), nor "to be" ({{name}}이라는, 라는, 이고,
+          // 이나, 이에요, 예요): whether the value ends in a vowel or a
+          // consonant picks them, which the words can't know. Every app's
+          // check has this pattern.
+          const count = (c) => [...text].filter((x) => x === c).length;
+          if (/["„«»]/.test(text) || count("“") !== count("”")) problems.push(`${where} needs Korean quotes (“…”): ${text}`);
+          if (/\}\}[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))/.test(text)) {
+            problems.push(`${where} hangs a particle on a value: ${text}`);
+          }
         }
       }
     }

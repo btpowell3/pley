@@ -107,7 +107,7 @@ describe("finding subtitles", () => {
     expect(screen.getByRole("menuitem", { name: "Find subtitles…" })).toBeInTheDocument();
   });
 
-  it("says search isn't set up, pointing an administrator to Settings → Server, and leaves it out for others then", async () => {
+  it("says search isn't set up, pointing an administrator to Settings → Metadata, and leaves it out for others then", async () => {
     mockApi({
       "GET /api/items/7/subtitles/search": () =>
         new Response(JSON.stringify({ code: "unavailable", message: "no OpenSubtitles key", setup: false }), {
@@ -119,7 +119,7 @@ describe("finding subtitles", () => {
     await userEvent.click(screen.getByRole("button", { name: /Subtitles/ }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Find subtitles…" }));
     expect(await screen.findByText("Subtitle search isn't set up on this server.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Set it up in Settings → Server" })).toHaveAttribute("href", "/settings/server");
+    expect(screen.getByRole("link", { name: "Set it up in Settings → Metadata" })).toHaveAttribute("href", "/settings/metadata#opensubtitles-key");
   });
 
   it("is left out for a profile that can't set it up once the server said it isn't, and says so to one that can", async () => {

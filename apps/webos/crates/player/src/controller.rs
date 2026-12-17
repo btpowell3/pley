@@ -1954,6 +1954,21 @@ impl PlaybackController {
 
     // ---------------------------------------------------------------- the 500 ms check
 
+    /// Skip for the playhead at `pos`: its label, and the marker its time alone counts in.
+    fn skip_at(&mut self, pos: i64) -> Option<Marker> {
+        let marker = if self.in_error() { None } else { active_marker(&self.markers, pos).cloned() };
+        // An error clears the label but isn't a new marker: Skip's time alone goes on.
+        if !self.in_error() {
+            self.skip.at(marker.as_ref());
+        }
+        let label = marker.as_ref().map(|m| skip_label(m).to_string());
+        if label != self.state.skip_label {
+            self.state.skip_label = label;
+            self.changed();
+        }
+        marker
+    }
+
     fn check(&mut self) {
         if self.info.is_none() || self.closed || self.session_ended {
             return;
@@ -1971,7 +1986,6 @@ impl PlaybackController {
             if moving {
                 self.recovery.on_position(pos);
             }
-            let marker = if self.in_error() { None } else { active_marker(&self.markers, pos).cloned() };
             let info_duration = self.info.as_ref().map_or(0, |i| i.duration_ms);
             let engine_duration = self.view.duration_ms.map_or(0, |d| d as i64);
             let clock = PlayerClock {
@@ -1989,16 +2003,7 @@ impl PlaybackController {
                 self.clock = clock;
                 self.changed();
             }
-            // An error clears the label but isn't a new marker: Skip's time alone goes on.
-            if !self.in_error() {
-                self.skip.at(marker.as_ref());
-            }
-            let label = marker.as_ref().map(|m| skip_label(m).to_string());
-            if label != self.state.skip_label {
-                self.state.skip_label = label;
-                self.changed();
-            }
-            if let Some(m) = marker
+            if let Some(m) = self.skip_at(pos)
                 && self.credits.enter(&m, self.file_duration(m.file_id))
             {
                 self.on_credits();
@@ -2375,6 +2380,10 @@ impl PlaybackController {
         self.last_advance_at = self.now;
         self.clock.position_ms = target;
         self.changed();
+        // Skip goes (or comes) with the seek, not at the next check.
+        if self.media_shown {
+            self.skip_at(target);
+        }
         self.seek_report_at = Some(self.now + SEEK_REPORT_MS);
     }
 

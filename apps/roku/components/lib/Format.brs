@@ -503,8 +503,8 @@ end function
 ' Whether times show on a 12-hour clock now: the Time format picked, else
 ' the server's default, else as the language tells the time: English on
 ' the Roku's clock, the other languages (French, Spanish, German, Polish,
-' Turkish, Chinese and Japanese) on 24 hours, whatever a Roku set to 12
-' hours (most are) says.
+' Turkish, Chinese, Japanese and Korean) on 24 hours, whatever a Roku set to
+' 12 hours (most are) says.
 function fmtTwelveHour() as boolean
     return not fmtUses24Hours(fmtAutomatic24(), fmtTimeFormat())
 end function
@@ -523,7 +523,8 @@ function fmtTimeOfDay(at as dynamic, zone as integer) as string
 end function
 
 ' A time of day: "9:05 PM" on a 12-hour clock ("9:05 p. m.", "下午9:05",
-' "午後9:05" in the words of the language shown), else "21:05", "09:05".
+' "午後9:05", "오후 9:05" in the words of the language shown), else "21:05",
+' "09:05".
 ' Japanese counts its hours from 0, as its clocks do: noon is "午後0:00".
 function fmtClockText(hours as integer, minutes as integer, twelve as boolean) as string
     if not twelve then return fmtTwo(hours) + ":" + fmtTwo(minutes)
@@ -537,7 +538,7 @@ end function
 ' A month's name (1 to 12) as a date says it: short ("Dec", "déc.",
 ' "Dez.", "gru", "Ara") or whole ("December", "décembre", "Dezember",
 ' "Aralık", Polish's "grudnia", Spanish's "diciembre" without its "de");
-' Chinese's and Japanese's "12月" both.
+' Chinese's and Japanese's "12月" and Korean's "12월" both.
 function fmtMonth(month as integer, whole = false as boolean) as string
     if month < 1 or month > 12 then return ""
     keys = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]

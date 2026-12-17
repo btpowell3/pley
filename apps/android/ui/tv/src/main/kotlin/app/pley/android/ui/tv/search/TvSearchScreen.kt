@@ -110,9 +110,9 @@ import kotlinx.coroutines.delay
  * top, 520 wide, with initial focus; Select opens the system keyboard,
  * which has voice input, and Back closes it. Before typing, the recent
  * searches as chips. While typing (250 ms after the last key), the
- * results as rows, grouped (Movies, Shows, Seasons, Episodes, Artists,
- * Albums, Tracks, Live TV, People), the first header at y = 96; a
- * channel found plays at once. After them, for a profile that may ask,
+ * results as rows, grouped (a group per kind of title, in the order the
+ * server first lists each, then Live TV and People), the first header at
+ * y = 96; a channel found plays at once. After them, for a profile that may ask,
  * Discover: what TMDB has that no library does. Down from the
  * field goes into the rows, Up from the first row back to it; Left goes
  * to the rail.

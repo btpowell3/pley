@@ -16,11 +16,12 @@ pub enum Language {
     ZhCn,
     ZhTw,
     Ja,
+    Ko,
 }
 
 impl Language {
     /// Every language, English first: the fallback.
-    pub const ALL: [Language; 9] = [
+    pub const ALL: [Language; 10] = [
         Language::En,
         Language::Fr,
         Language::Es,
@@ -30,6 +31,7 @@ impl Language {
         Language::ZhCn,
         Language::ZhTw,
         Language::Ja,
+        Language::Ko,
     ];
 
     /// Its code, as the server and `Accept-Language` write it: "fr", "zh-CN".
@@ -44,10 +46,11 @@ impl Language {
             Language::ZhCn => "zh-CN",
             Language::ZhTw => "zh-TW",
             Language::Ja => "ja",
+            Language::Ko => "ko",
         }
     }
 
-    /// Its name in itself, as the language lists show it: "Français", "简体中文", "日本語".
+    /// Its name in itself, as the language lists show it: "Français", "简体中文", "日本語", "한국어".
     pub const fn name(self) -> &'static str {
         match self {
             Language::En => "English",
@@ -59,6 +62,7 @@ impl Language {
             Language::ZhCn => "简体中文",
             Language::ZhTw => "繁體中文",
             Language::Ja => "日本語",
+            Language::Ko => "한국어",
         }
     }
 
@@ -74,6 +78,7 @@ impl Language {
             Language::ZhCn => "简",
             Language::ZhTw => "繁",
             Language::Ja => "JA",
+            Language::Ko => "KO",
         }
     }
 
@@ -91,13 +96,14 @@ impl Language {
             6 => Language::ZhCn,
             7 => Language::ZhTw,
             8 => Language::Ja,
+            9 => Language::Ko,
             _ => Language::En,
         }
     }
 }
 
 /// The language Pley has for a tag ("fr-CA", "fr_FR", "FR" → French, "zh-Hant" → Traditional
-/// Chinese, "ja-JP" → Japanese); none for one it hasn't, or none given.
+/// Chinese, "ja-JP" → Japanese, "ko-KR" → Korean); none for one it hasn't, or none given.
 pub fn supported(tag: Option<&str>) -> Option<Language> {
     let tag = tag?.trim().to_ascii_lowercase();
     let mut parts = tag.split(['-', '_', '.', '@']);

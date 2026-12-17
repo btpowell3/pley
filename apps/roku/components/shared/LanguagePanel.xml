@@ -2,10 +2,10 @@
 <!-- The languages the globe offers, in a side panel as Settings' choices
      show (Android TV's TvChoicePanel): 720 wide from the right edge over
      the screen dimmed, Automatic, naming what that is here, then English,
-     Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文 and 日本語,
-     the choice in force checked, nine in view: the list scrolls to the
-     tenth, which would reach past the screen's safe area. OK picks one
-     (picked: "auto" or the language); Back or Left closes it (closed). -->
+     Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and
+     한국어, the choice in force checked, nine in view: the list scrolls to
+     the last two, which would reach past the screen's safe area. OK picks
+     one (picked: "auto" or the language); Back or Left closes it (closed). -->
 <component name="LanguagePanel" extends="Group">
     <interface>
         <!-- Set before open: what Automatic is here, and the language

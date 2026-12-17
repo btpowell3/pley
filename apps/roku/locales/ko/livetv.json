@@ -1,0 +1,110 @@
+{
+  "title": "실시간 TV",
+  "tabs": {
+    "guide": "편성표",
+    "channels": "채널"
+  },
+  "categories": {
+    "title": "카테고리",
+    "all": "모든 채널",
+    "favourites": "즐겨찾기",
+    "recent": "최근 시청",
+    "regions": "지역",
+    "groups": "그룹",
+    "moreGroups": "그룹 더 보기",
+    "noGroup": "그룹 없음",
+    "region_other": "{{region}}  ·  그룹 {{count, number}}개",
+    "resultsFor": "“{{search}}” 검색 결과"
+  },
+  "search": {
+    "rail": "검색",
+    "railWith": "검색: “{{search}}”",
+    "title": "실시간 TV 검색",
+    "prompt": "채널, 그룹, 방송 중인 프로그램",
+    "search": "검색",
+    "clear": "지우기",
+    "channelsTitle": "채널 검색",
+    "channelsPrompt": "채널과 방송 중인 프로그램"
+  },
+  "page": {
+    "notOpen": "이 계정은 실시간 TV를 이용할 수 없습니다.",
+    "notOpenHint": "관리자가 웹의 설정 → 실시간 TV에서 허용할 수 있습니다.",
+    "noChannels": "아직 채널이 없습니다.",
+    "noChannelsHint": "관리자가 웹의 설정 → 실시간 TV에서 IPTV 제공업체를 추가하면 여기에 채널이 표시됩니다.",
+    "loadingGuide": "편성표를 불러오는 중…",
+    "channelCount_other": "채널 {{count, number}}개",
+    "noMatch": "이름, 번호, 지금 방송 중인 프로그램에 “{{search}}” 검색어가 들어간 채널이 없습니다.",
+    "noFavourites": "아직 즐겨찾기가 없습니다. 채널에서 옵션 버튼(*)을 누르면 추가됩니다.",
+    "nothingWatched": "아직 시청한 채널이 없습니다.",
+    "empty": "여기에는 채널이 없습니다.",
+    "guideHint": "확인: 시청   ·   옵션(*): 즐겨찾기   ·   재생: 현재 시간   ·   리플레이: 검색",
+    "cardsHint": "확인: 시청   ·   옵션(*): 즐겨찾기   ·   리플레이: 검색"
+  },
+  "channelRange": "채널 {{total, number}}개 중 {{from, number}}–{{to, number}}",
+  "unnamedChannel": "채널 {{id}}",
+  "nothingNow": "지금 편성표에 방송이 없습니다",
+  "noGuide": "편성표 없음",
+  "noGuideHere": "이 채널의 편성표가 없습니다",
+  "guide": {
+    "noInformation": "편성 정보 없음",
+    "noGuide": "이 채널에는 편성표가 없습니다",
+    "onNow": "지금 방송 중"
+  },
+  "program": {
+    "untitled": "제목 없음",
+    "live": "라이브",
+    "new": "신규"
+  },
+  "time": {
+    "tomorrow": "내일",
+    "yesterday": "어제",
+    "dayAndTime": "{{day}} · {{time}}",
+    "minutesLeft_other": "{{count}}분 남음",
+    "hoursLeft_other": "{{count}}시간 남음",
+    "hoursMinutesLeft": "{{hours}}시간 {{minutes}}분 남음"
+  },
+  "options": {
+    "watch": "{{name}} 시청"
+  },
+  "favourites": {
+    "add": "즐겨찾기에 추가",
+    "remove": "즐겨찾기에서 제거",
+    "added": "{{name}} 채널을 즐겨찾기에 추가했습니다",
+    "removed": "{{name}} 채널을 즐겨찾기에서 제거했습니다",
+    "mark": "즐겨찾기"
+  },
+  "player": {
+    "tuning": "채널 맞추는 중…",
+    "radio": "라디오",
+    "next": "다음 {{time}} · {{title}}",
+    "bannerHint": "위아래: 채널   ·   왼쪽: {{category}}   ·   옵션(*): 즐겨찾기   ·   확인: 닫기",
+    "bannerMoreHint": "리플레이: 재생 정보",
+    "listHint": "확인: 시청   ·   옵션(*): 즐겨찾기   ·   뒤로: 닫기",
+    "listMoreHint": "왼쪽: 카테고리   ·   리플레이: 검색",
+    "categoriesHint": "확인: 해당 채널   ·   뒤로: 채널 목록",
+    "stalled": "멈춘 뒤 다시 시작되지 않았습니다.",
+    "channelStopped": "{{channel}} 채널이 중지되었습니다",
+    "watchAgain": "다시 시청",
+    "otherChannels": "다른 채널",
+    "watchHere": "대신 여기서 시청",
+    "watchHereFor": "{{channel}} 대신 여기에서 시청"
+  },
+  "trouble": {
+    "busy": "모든 연결이 사용 중입니다",
+    "didntStart": "{{channel}} 채널이 시작되지 않았습니다",
+    "notPlaying": "{{channel}} 채널이 재생되지 않습니다",
+    "gone": "이 채널은 더 이상 없습니다",
+    "goneHint": "숨겨졌거나 소스가 삭제되었을 수 있습니다.",
+    "notOpen": "이 계정은 실시간 TV를 이용할 수 없습니다",
+    "notOpenHint": "관리자가 웹의 설정 → 실시간 TV에서 허용할 수 있습니다.",
+    "stopped": "실시간 TV가 중지되었습니다",
+    "notWatched": "이 채널을 더 이상 시청하는 사람이 없습니다.",
+    "stoppedByAdmin": "서버 관리자가 실시간 TV를 중지했습니다.",
+    "stoppedElsewhere": "다른 기기에서 실시간 TV를 중지했습니다.",
+    "you": "나(다른 기기)",
+    "someoneElse": "다른 사람",
+    "people_other": "{{count, number}}명",
+    "connectionsWatching_other": "연결 {{count, number}}개에서 시청 중:",
+    "joinHint": "이미 시청 중인 채널은 함께 볼 수 있습니다. 또는 시청 중인 채널 하나가 중지된 뒤 다시 시도하세요."
+  }
+}

@@ -72,6 +72,11 @@ pub async fn put_settings(
     if before.watch_libraries != after.watch_libraries {
         state.watcher.reload().await;
     }
+    // TheIntroDB turned on: the episodes analyzed without it are looked at
+    // again, without waiting for a scan.
+    if !before.introdb && after.introdb {
+        state.markers.enqueue_all().await;
+    }
     // Apps by other publishers turned off: they are signed out at once.
     if before.third_party_apps && !after.third_party_apps {
         let ended = state.auth.end_grants_except_clients(crate::oauth::clients::BUILTIN_IDS).await?;

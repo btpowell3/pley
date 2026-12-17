@@ -160,7 +160,7 @@ extension FixtureServer {
                     return json(400, ["code": "bad_request", "message": "language is missing"])
                 }
                 let language = body["language"] as? String
-                if let language, !["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja"].contains(language) {
+                if let language, !["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"].contains(language) {
                     return json(400, ["code": "bad_request", "message": "an unknown language"])
                 }
                 s.account.languages[access.profile] = language

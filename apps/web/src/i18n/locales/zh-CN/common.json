@@ -56,7 +56,8 @@
       "pl": "Polski",
       "de": "Deutsch",
       "tr": "Türkçe",
-      "ja": "日本語"
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "accountHint": "你登录每台设备时 Pley 使用的语言。“自动”跟随每台设备的语言。",
     "serverHint": "服务器自身文案的语言，以及设备语言尚未被 Pley 支持时所用的语言。每个人都可以在自己的“账户”页面选择语言。",
@@ -371,7 +372,7 @@
       "off": "请求功能已关闭",
       "offText": "此服务器不接受影视请求。",
       "tmdbKey": "TMDB 拒绝了此服务器的密钥",
-      "tmdbKeyManage": "请在 设置 → 服务器 中检查。",
+      "tmdbKeyManage": "请在 设置 → 元数据 中检查。",
       "tmdbKeyText": "需要管理员检查。",
       "tmdbDown": "TMDB 没有响应",
       "tmdbDownText": "请稍后再试。",

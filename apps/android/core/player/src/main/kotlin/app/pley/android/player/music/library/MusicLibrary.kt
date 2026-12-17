@@ -310,7 +310,8 @@ class MusicLibrary(
         } catch (_: Exception) {
             emptyList()
         }
-        // A name without the particle heard after "プレイリスト" is only taken as a whole title: the particle may be the name's.
+        // A name without the particle heard after "プレイリスト", or the 이 heard before 이라는, is only taken as a whole
+        // title: the particle may be the name's, and a guess at where the name ends would be held by many titles.
         for (name in (names + listOfNotNull(heard?.withoutParticle)).distinctBy { it.lowercase() }) {
             playlists.firstOrNull { it.title.trim().equals(name, ignoreCase = true) }?.let { named -> selection(MusicId.Playlist(named.id))?.let { return it } }
         }
@@ -915,24 +916,32 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
 
 /**
  * A playlist's name in a request ([playlistNamed]), and the same without the
- * particle Japanese may say right after its word for a playlist
- * ("プレイリストから夜のドライブ"), which may as well be the name's own first
- * letter ("プレイリストはじめて"): [withoutParticle] only finds a playlist of
- * exactly that title.
+ * particle it may hold: the one Japanese may say right after its word for a
+ * playlist ("プレイリストから夜のドライブ"), which may as well be the name's
+ * own first letter ("プレイリストはじめて"), or the 이 of Korean's 이라는
+ * ("called" after a consonant), which may as well be the name's last
+ * ("고양이라는 재생목록" names 고양이, "음악이라는 재생목록" 음악).
+ * [withoutParticle] only finds a playlist of exactly that title: "아" from
+ * "아이라는" would be held by any title with that syllable.
  */
 internal data class PlaylistSaid(val name: String, val withoutParticle: String? = null)
 
 /**
  * The name in a request that says it is a playlist, as people put it in
- * English, French, Spanish, German, Polish, Turkish and Japanese ("my
- * Night Drive playlist", "la playlist Night Drive", "mi lista Night Drive",
- * "moją playlistę Night Drive", "meine Playlist Night Drive", "Night Drive
- * adlı çalma listemi", "Night Driveのプレイリスト"); `null` when [said]
- * doesn't.
+ * English, French, Spanish, German, Polish, Turkish, Japanese and Korean
+ * ("my Night Drive playlist", "la playlist Night Drive", "mi lista Night
+ * Drive", "moją playlistę Night Drive", "meine Playlist Night Drive",
+ * "Night Drive adlı çalma listemi", "Night Driveのプレイリスト", "내 Night
+ * Drive 재생목록"); `null` when [said] doesn't.
  */
 internal fun playlistNamed(said: String): PlaylistSaid? {
     val words = said.trim()
-    PLAYLIST_SAID.matchEntire(words)?.let { found -> return nameOf(found.groupValues[1].ifEmpty { found.groupValues[2] })?.let(::PlaylistSaid) }
+    PLAYLIST_SAID.matchEntire(words)?.let { found ->
+        val name = nameOf(found.groupValues[1].ifEmpty { found.groupValues[2] }) ?: return null
+        // Korean's "called" is 라는 after a vowel and 이라는 after a consonant: the name may end in that 이 or not.
+        val called = found.groups[3] != null
+        return PlaylistSaid(name, if (called && name.endsWith('이')) nameOf(name.dropLast(1)) else null)
+    }
     JAPANESE_WORD_FIRST.matchEntire(words)?.let { found ->
         val rest = found.groupValues[1]
         val particle = JAPANESE_PARTICLE.find(rest)?.value ?: return nameOf(rest)?.let(::PlaylistSaid)
@@ -958,16 +967,19 @@ private fun nameOf(said: String): String? =
  * before them. Polish says the word as the sentence needs it: "playlistę"
  * after "włącz", "playlisty" after "posłuchaj"; Turkish puts the word after
  * the name, with its ending ("çalma listemi" after "çal"), and may name it
- * with "adlı" or "isimli" ("called") between them.
+ * with "adlı" or "isimli" ("called") between them. Korean puts the word
+ * after the name too, maybe with its object ending ("재생목록을"), and says
+ * "called" as an ending on the name ("Night Drive라는 재생목록").
  */
 private const val PLAYLIST_WORDS =
     "playlist|liste de lecture|lista de reproducción|lista de reproduccion|lista odtwarzania|listę odtwarzania|" +
         "listy odtwarzania|wiedergabeliste|çalma listesini|çalma listesi|çalma listemi|çalma listem|" +
         "oynatma listesini|oynatma listesi|oynatma listemi|oynatma listem|playlistimi|playlistim|" +
-        "playlistę|playlista|playlisty|listesini|listesi|listemi|listem|lista|listę|listy"
-private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die|benim"
+        "playlistę|playlista|playlisty|listesini|listesi|listemi|listem|lista|listę|listy|" +
+        "플레이리스트를|플레이리스트|재생 목록을|재생 목록|재생목록을|재생목록"
+private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die|benim|나의|내"
 private val PLAYLIST_SAID = Regex(
-    "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?) (?:(?:adlı|isimli) )?(?:$PLAYLIST_WORDS))$",
+    "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?)(라는)? (?:(?:adlı|isimli) )?(?:$PLAYLIST_WORDS))$",
     setOf(RegexOption.IGNORE_CASE),
 )
 

@@ -30,6 +30,8 @@ const SETTINGS = {
   scan_interval_minutes: 360,
   watch_libraries: true,
   detect_markers: true,
+  introdb: false,
+  introdb_api_key: "",
   seek_previews: true,
   previews_in_background: true,
   third_party_apps: false,

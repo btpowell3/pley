@@ -2,7 +2,7 @@
 //! states with the session keys of `/status/sessions`, new items as Tautulli
 //! expects them, scans, who hears about what, and the pings that keep it open.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::time::Duration;

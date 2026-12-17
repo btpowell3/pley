@@ -8,11 +8,29 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- Search puts the row with the title you typed first, before titles found by
+  their summary.
+
+## [0.1.20] - 2026-12-17
+
+### Changed
+
+- Errors about TMDB's key or subtitle search point to Settings → Metadata
+  on the web.
+
+## [0.1.19] - 2026-12-12
+
 ### Added
 
 - Japanese, with dates, numbers and counts written the Japanese way
   ("2026年12月5日", "3本"). Kodi shows Japanese with its "Arial based"
   skin fonts.
+- Korean, with dates, times, numbers and counts written the Korean way
+  ("2026년 12월 5일", "오후 9:05" on a 12-hour clock). On
+  Kodi's default skin, set Settings → Interface → Skin → Fonts to Arial
+  based to read it.
 
 ### Fixed
 
@@ -24,6 +42,8 @@ describes how they are made.
   as the other apps do, not "9:05 下午".
 - In Chinese, an audiobook's writers and readers are listed with "、" ("A、B、C"),
   not "A, B 和 C".
+- In Chinese, the notice that a show's seasons are ready to watch puts the
+  show's name in its quotes, not the seasons'.
 
 ## [0.1.18] - 2026-12-10
 
@@ -381,7 +401,9 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06

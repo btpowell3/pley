@@ -1,7 +1,7 @@
 //! Which episode comes next: Continue Watching's next episodes and a show's
 //! Play (docs/API.md, "Continue Watching").
 
-mod common;
+use crate::common;
 
 use axum::http::StatusCode;
 use serde_json::{Value, json};

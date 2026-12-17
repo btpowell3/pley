@@ -141,7 +141,7 @@
     "signIn": "Film ve dizi istemek için yeniden oturum açın",
     "signInApprovals": "Burada onaylamak ve reddetmek için yeniden oturum açın.",
     "tmdbKey": "TMDB bu sunucunun anahtarını reddetti",
-    "tmdbKeyManage": "Bunu sunucunun ayarlarından düzeltin: web’de Ayarlar → Sunucu.",
+    "tmdbKeyManage": "Bunu sunucunun ayarlarından düzeltin: web’de Ayarlar → Meta veriler.",
     "tmdbKeyBody": "Bir yöneticinin kontrol etmesi gerekiyor.",
     "tmdbDown": "TMDB yanıt vermiyor",
     "tmdbDownBody": "Ayrıntılar ve resimler TMDB yeniden yanıt verdiğinde geri gelir.",

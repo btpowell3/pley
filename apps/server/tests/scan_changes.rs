@@ -3,7 +3,7 @@
 //! nothing else; what lies outside stays as it was until the next scan of
 //! the whole library.
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 

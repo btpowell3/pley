@@ -71,11 +71,12 @@ class DeviceLanguageViewModelTest {
                 Language.SimplifiedChinese,
                 Language.TraditionalChinese,
                 Language.Japanese,
+                Language.Korean,
             ),
             state.choices,
         )
         assertEquals(
-            listOf("Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語"),
+            listOf("Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어"),
             state.choices.map { state.label(it).inEnglish() },
         )
     }
@@ -92,6 +93,7 @@ class DeviceLanguageViewModelTest {
         assertEquals("DE", DeviceLanguageUiState(shown = Language.German).short)
         assertEquals("TR", DeviceLanguageUiState(shown = Language.Turkish).short)
         assertEquals("JA", DeviceLanguageUiState(shown = Language.Japanese).short)
+        assertEquals("KO", DeviceLanguageUiState(shown = Language.Korean).short)
     }
 
     @Test

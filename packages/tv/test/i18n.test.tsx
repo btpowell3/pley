@@ -153,6 +153,18 @@ describe("the languages' words", () => {
       }
     });
 
+    it(`ko/${area}.json puts no particle that depends on the value's last sound after it, and writes ellipses`, () => {
+      for (const [key, text] of Object.entries(flatten(file("ko", area)))) {
+        // 은/는, 이/가, 을/를, 과/와 and (으)로 follow the word's last sound, which a value can't tell, and so does
+        // "to be" (이라는/라는, 이고, 이나, 이에요/예요): reworded. Every app's check has this pattern.
+        expect(text, `ko:${area}:${key}: no particle or 이라는/라는/이고/이나/이에요 after {{value}}`).not.toMatch(
+          /\}\}[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))/,
+        );
+        expect(text, `ko:${area}:${key}: “…”, not "…"`).not.toMatch(/"/);
+        expect(text, `ko:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
+      }
+    });
+
     it(`tr/${area}.json puts no suffix on a value, and writes ellipses`, () => {
       for (const [key, text] of Object.entries(flatten(file("tr", area)))) {
         // A suffix follows the word's vowels, which a value's words can't tell: "{{name}}'de" is wrong for some.
@@ -212,6 +224,11 @@ describe("t", () => {
     expect([0, 1, 2].map(digits)).toEqual(["0桁入力済み", "1桁入力済み", "2桁入力済み"]);
     expect(t("format.counts.movies", { count: 12345 })).toBe("12,345本の映画");
     expect(t("format.counts.episodes", { count: 1 })).toBe("1話");
+    // Korean counts nothing: one form, the counter after the number.
+    setLanguage("ko");
+    expect([0, 1, 2].map(digits)).toEqual(["0자리 입력됨", "1자리 입력됨", "2자리 입력됨"]);
+    expect(t("format.counts.movies", { count: 12345 })).toBe("영화 12,345편");
+    expect(t("format.counts.tracks", { count: 1 })).toBe("1곡");
   });
 
   it("counts in Polish's four forms", () => {
@@ -270,8 +287,8 @@ describe("plural forms", () => {
     }
   });
 
-  it("are only the other form in Chinese and Japanese", () => {
-    for (const language of ["zh-CN", "zh-TW", "ja"]) {
+  it("are only the other form in Chinese, Japanese and Korean", () => {
+    for (const language of ["zh-CN", "zh-TW", "ja", "ko"]) {
       for (const n of [0, 1, 2, 1_000_000]) expect([language, n, pluralForm(language as "zh-CN", n)]).toEqual([language, n, "other"]);
     }
   });
@@ -317,6 +334,10 @@ describe("the language shown", () => {
     expect(supportedLanguage("ja")).toBe("ja");
     expect(supportedLanguage("ja-JP")).toBe("ja");
     expect(supportedLanguage("JA_jp")).toBe("ja");
+    expect(supportedLanguage("ko")).toBe("ko");
+    expect(supportedLanguage("ko-KR")).toBe("ko");
+    expect(supportedLanguage("KO_kr")).toBe("ko");
+    expect(supportedLanguage("ko-Kore-KR")).toBe("ko");
     expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
     expect(supportedLanguage("")).toBeUndefined();
@@ -377,6 +398,18 @@ describe("the language shown", () => {
     expect([formatNumber(7.4), formatNumber(1234), formatNumber(1234567)]).toEqual(["7.4", "1,234", "1,234,567"]);
     expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("2026年5月13日");
     expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
+  });
+
+  it("writes numbers and dates as Korean does", () => {
+    setDeviceLanguages(() => ["ko-KR"]);
+    setLanguage("ko");
+    expect(currentLocale()).toBe("ko-KR");
+    expect(document.documentElement.lang).toBe("ko");
+    // A decimal point and groups of three with a comma, as English has them.
+    expect([formatNumber(7.4), formatNumber(1234), formatNumber(1234567)]).toEqual(["7.4", "1,234", "1,234,567"]);
+    expect(formatNumber(0.5, { style: "percent" })).toBe("50%");
+    expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("2026년 5월 13일");
+    expect(formatDate(new Date(2026, 4, 13), { weekday: "short", day: "numeric", month: "short" })).toBe("5월 13일 (수)");
   });
 });
 

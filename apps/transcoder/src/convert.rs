@@ -301,7 +301,7 @@ impl Conversions {
         let rockchip =
             self.ff.caps.encoders.iter().any(|e| e.hardware && e.accel == pley_transcoder_api::HwAccel::Rkmpp);
         let media =
-            if rockchip { Arc::new(self.prober.with_sample_aspect(&input, &media, false).await) } else { media };
+            if rockchip { Arc::new(self.prober.with_rockchip_details(&input, &media, false).await) } else { media };
         // Made at full speed, from the start.
         req.options.throttle = false;
         req.start_ms = None;
@@ -417,6 +417,25 @@ impl Conversions {
                 );
                 let on_cpu = plan.without_mali_tonemapping();
                 on_mali = Some(std::mem::replace(&mut plan, on_cpu));
+                conversion.update(|s| {
+                    s.video = plan.video_plan(&media, None);
+                    s.progress = 0.0;
+                });
+                continue;
+            }
+            // NVIDIA's or the Mac's own tone mapper failing before the first
+            // frame, or its own subtitle filter at any point (the first
+            // subtitle may come late): the CPU does them in its place, the
+            // frames through memory, made again from the start, as a job's
+            // next process does.
+            let own_tonemap_failed = plan.tonemaps_on_own_gpu() && conversion.status.lock().progress <= 0.0;
+            if (own_tonemap_failed || plan.burns_on_own_gpu()) && fallback.is_none() {
+                tracing::warn!(
+                    conversion = %id,
+                    "the GPU's own tone mapping or subtitles failed ({}): on the CPU instead",
+                    lines.join(" / ")
+                );
+                plan = plan.without_own_gpu_filters();
                 conversion.update(|s| {
                     s.video = plan.video_plan(&media, None);
                     s.progress = 0.0;

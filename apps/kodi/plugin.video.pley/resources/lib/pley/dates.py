@@ -61,20 +61,29 @@ def _wide(mark: str) -> bool:
     return any(0x3000 <= ord(c) <= 0x30FF or 0x3400 <= ord(c) <= 0x9FFF or 0xFF00 <= ord(c) <= 0xFFEF for c in mark)
 
 
+def _hangul(mark: str) -> bool:
+    """Whether `mark` is Korean writing: Hangul syllables or letters."""
+    return any(0xAC00 <= ord(c) <= 0xD7A3 or 0x1100 <= ord(c) <= 0x11FF or 0x3130 <= ord(c) <= 0x318F for c in mark)
+
+
 def write_time(hour: int, minute: int, hours_24: bool, meridiem=("AM", "PM")) -> str:
     """A time of day: "21:05", "09:05" on a 24-hour clock; "9:05 PM",
     "12:30 AM" on a 12-hour one. Chinese and Japanese words for morning and
     afternoon (a region in either language) go first, with no space, as
     every Pley app writes them: "下午9:05", "午後9:05". Japanese's words,
     午前 and 午後, count the hours from 0, as CLDR does: "午後0:00" at
-    noon, where Chinese writes "下午12:00". The words decide, not the
-    add-on's language: they are the region's, and its hours go with them."""
+    noon, where Chinese writes "下午12:00". Korean's, 오전 and 오후, go
+    first too, with a space, and count from 1 to 12: "오후 9:05", "오전
+    12:30". The words decide, not the add-on's language: they are the
+    region's, and its hours go with them."""
     if hours_24:
         return "%02d:%02d" % (hour, minute)
     mark = meridiem[0 if hour < 12 else 1]
     if _wide(mark):
         shown = hour % 12 if mark in ("午前", "午後") else hour % 12 or 12
         return "%s%d:%02d" % (mark, shown, minute)
+    if _hangul(mark):
+        return "%s %d:%02d" % (mark, hour % 12 or 12, minute)
     return "%d:%02d %s" % (hour % 12 or 12, minute, mark)
 
 

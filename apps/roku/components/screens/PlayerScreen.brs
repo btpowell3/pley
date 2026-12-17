@@ -1083,6 +1083,8 @@ sub onState(event as object)
         m.againPending = false
         m.played = true
         m.everPlayed = true
+        ' A launch with a deep link is complete once its video plays.
+        uiLaunchPlayed()
         ' Played again, by anyone: the remote's pause is over.
         endQuiet()
         endReconnect()

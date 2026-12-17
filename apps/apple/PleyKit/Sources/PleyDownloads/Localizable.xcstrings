@@ -28,6 +28,12 @@
             "value" : "このデバイスの空き容量が足りません"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에 저장 공간이 부족합니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79,6 +85,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "これをダウンロードするには、もう一度サーバーにサインインしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드하려면 서버에 다시 로그인하세요"
           }
         },
         "pl" : {
@@ -134,6 +146,12 @@
             "value" : "ダウンロードしたファイルがありません"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드한 파일이 없어졌습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -185,6 +203,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "現在サーバーで作成できません。しばらくしてからもう一度お試しください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 서버에서 만들 수 없습니다. 나중에 다시 시도하세요"
           }
         },
         "pl" : {
@@ -240,6 +264,12 @@
             "value" : "サーバーは小さいダウンロードを作成できません。設定 → ダウンロードで「オリジナル」を選んでください"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 더 작은 다운로드를 만들 수 없습니다. 설정 → 다운로드에서 원본을 선택하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -291,6 +321,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サーバーがこのデバイス用に作成できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 이 기기용으로 만들지 못했습니다"
           }
         },
         "pl" : {
@@ -346,6 +382,12 @@
             "value" : "サーバーがこのファイルを送信できませんでした（%@）"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 이 파일을 보내지 못했습니다 (%@)"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -397,6 +439,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サーバーがこのデバイス用の作成を停止しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 이 기기용 변환을 중단했습니다"
           }
         },
         "pl" : {
@@ -452,6 +500,12 @@
             "value" : "サーバーのアドレスがhttpsでもホームネットワーク上でもないため、ダウンロードを停止しました"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 주소가 https가 아니고 홈 네트워크에도 없어 다운로드를 중지했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -505,6 +559,12 @@
             "value" : "このファイルはもうサーバーにありません"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일은 더 이상 서버에 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -556,6 +616,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "この作品にはダウンロードできるファイルがありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작품에는 다운로드할 파일이 없습니다"
           }
         },
         "pl" : {

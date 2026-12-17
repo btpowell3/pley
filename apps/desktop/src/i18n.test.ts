@@ -83,6 +83,13 @@ describe("the languages' words", () => {
       "「Heat」を視聴できるようになりました。",
     );
   });
+
+  it("are counted in Korean in one form, the counter after the number", () => {
+    const news = (count: number) => t("notices.news", { lng: "ko", count });
+    expect(news(1)).toBe("요청 1개에 새 소식이 있습니다.");
+    expect(news(3)).toBe("요청 3개에 새 소식이 있습니다.");
+    expect(t("notices.seasonList", { lng: "ko", count: 1, list: "2" })).toBe("시즌 2");
+  });
 });
 
 describe("the desktop's language", () => {
@@ -117,6 +124,9 @@ describe("the desktop's language", () => {
     expect(supportedLanguage("ja")).toBe("ja");
     expect(supportedLanguage("ja-JP")).toBe("ja");
     expect(supportedLanguage("JA_jp")).toBe("ja");
+    expect(supportedLanguage("ko")).toBe("ko");
+    expect(supportedLanguage("ko-KR")).toBe("ko");
+    expect(supportedLanguage("KO_kr")).toBe("ko");
     expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });

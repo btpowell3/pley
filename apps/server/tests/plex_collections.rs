@@ -2,7 +2,7 @@
 //! (docs/COMPATIBILITY.md), as python-plexapi (and so Kometa) reaches them:
 //! by `ratingKey`s of their own under `/library/metadata/{key}`.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};

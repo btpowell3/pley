@@ -35,6 +35,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and Mac your recent searches as chips and Discover as a card.
 - A library's title is a menu that switches to another library, and Filter has a dot while a
   filter is on.
+- Movie and show libraries filter by resolution (4K, 1080p, 720p, SD) and dynamic range (Any
+  HDR, HDR including Dolby Vision and HDR+, Dolby Vision, HDR+, HLG, SDR) where they have more
+  than one, and posters carry their quality badges ("4K", "DV") while filtered by either or
+  sorted by bitrate.
 - A library's collections are grouped by category, with a filter by
   category, and a collection's page shows its category. A row's See
   all, and on iPhone, iPad and Mac its title, opens its collection, and
@@ -49,7 +53,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   is in an intro or the credits, and its back button goes 30 seconds, as far
   as forward.
 - Pley in French, Spanish, German, Polish, Turkish, Simplified and
-  Traditional Chinese, and Japanese, as well as English: your account's language from Settings → Language,
+  Traditional Chinese, Japanese and Korean, as well as English: your account's language from Settings → Language,
   else the one picked with the globe before you sign in, else your
   device's, else your server's. Every screen on iPhone, iPad, Mac and Apple
   TV is in it, and so are dates, times, counts, the names of audio and
@@ -188,6 +192,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Search puts the group with the title you typed first, before titles found by their summary.
 - The remote bar says what plays first, then "Playing on" or "Paused on" the device.
 - The Playlists tab on iPhone and Apple TV is now Listen: recently played albums, your
   playlists (video ones marked), artists and your music libraries.

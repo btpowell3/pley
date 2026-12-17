@@ -16,7 +16,7 @@ public static class Languages
     public const string English = "en";
 
     /// <summary>The codes Pley is in, English first: the fallback. The two Chinese ones are separate languages; Japanese comes after them.</summary>
-    public static readonly IReadOnlyList<string> All = new[] { "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja" };
+    public static readonly IReadOnlyList<string> All = new[] { "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko" };
 
     /// <summary>The language Pley has for a tag ("fr-CA", "fr_FR" → "fr", "tr_TR.UTF-8" → "tr", "ja_JP" → "ja", "zh-Hant" → "zh-TW"); null for one it hasn't, or none.</summary>
     public static string? Supported(string? tag)
@@ -42,7 +42,7 @@ public static class Languages
     /// <summary>The first of <paramref name="device"/>'s languages Pley has, else <paramref name="server"/>'s, else English: what the globe's Automatic is.</summary>
     public static string OfSystem(string? server, IEnumerable<string> device) => OfDevice(device) ?? Supported(server) ?? English;
 
-    /// <summary>A language's name in itself, as the Language row lists it: "Français", "简体中文", "日本語".</summary>
+    /// <summary>A language's name in itself, as the Language row lists it: "Français", "简体中文", "日本語", "한국어".</summary>
     public static string NameOf(string language) => language switch
     {
         "fr" => "Français",
@@ -53,6 +53,7 @@ public static class Languages
         "zh-CN" => "简体中文",
         "zh-TW" => "繁體中文",
         "ja" => "日本語",
+        "ko" => "한국어",
         _ => "English",
     };
 

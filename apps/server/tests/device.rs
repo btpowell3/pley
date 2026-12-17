@@ -6,7 +6,7 @@
 //! start and for wrong codes. Ten minutes go by when the store's clock is
 //! moved on; the exact intervals are counted in the store's own tests.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::time::Duration;

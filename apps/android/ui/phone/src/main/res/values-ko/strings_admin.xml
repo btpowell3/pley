@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_title">서버 관리</string>
+    <string name="admin_me_group">서버</string>
+    <string name="admin_me_value">라이브러리, 계정 및 대시보드</string>
+    <string name="admin_me_sign_in">이 휴대폰에서 관리하려면 다시 로그인하세요</string>
+    <string name="admin_section_dashboard">대시보드</string>
+    <string name="admin_section_dashboard_value">재생 중인 항목, 서버 부하 및 저장 공간</string>
+    <string name="admin_section_libraries">라이브러리</string>
+    <string name="admin_section_libraries_value">폴더, 스캔 및 순서</string>
+    <string name="admin_section_users">사용자</string>
+    <string name="admin_section_users_value">계정, 프로필 및 볼 수 있는 항목</string>
+    <string name="admin_section_invitations">초대</string>
+    <string name="admin_section_invitations_value">계정을 만드는 링크</string>
+    <string name="admin_web_only">서버 설정, 네트워크, 트랜스코더, 요청 및 실시간 TV는 Pley 웹 앱에서 변경합니다.</string>
+    <string name="admin_sign_in_title">서버를 관리하려면 다시 로그인하세요</string>
+    <string name="admin_sign_in_body">이 휴대폰은 로그인할 때 서버 관리 권한을 받지 않았습니다. 코드 대신 브라우저에서 다시 로그인하고 서버 관리를 선택하세요.</string>
+    <string name="admin_sign_in_action">다시 로그인</string>
+    <string name="admin_browser_title">서버를 관리하려면 브라우저가 필요합니다</string>
+    <string name="admin_browser_body">이 휴대폰의 브라우저로 로그인해야만 서버를 관리할 수 있는데, 서버 페이지를 여는 브라우저가 없습니다. 브라우저를 설치한 뒤 돌아와서 다시 로그인하세요.</string>
+    <string name="admin_not_admin_title">관리자만 서버를 관리할 수 있습니다</string>
+    <string name="admin_not_admin_body">이 휴대폰에서 관리하려면 관리자 계정으로 로그인하세요.</string>
+    <string name="admin_load_failed">이 페이지를 불러오지 못했습니다</string>
+    <string name="admin_lost_title">더 이상 이 서버를 관리할 수 없습니다</string>
+    <string name="admin_lost_body">서버가 이 휴대폰의 관리를 허용하지 않게 되었습니다. 계정의 관리자 역할이나 이 로그인의 권한이 회수되었거나, 다른 프로필로 로그인했습니다.</string>
+    <string name="admin_lost_action">내 정보로 돌아가기</string>
+    <string name="admin_loading">불러오는 중…</string>
+    <string name="admin_save">저장</string>
+    <string name="admin_cancel">취소</string>
+    <string name="admin_number_range">%1$d에서 %2$d까지</string>
+</resources>

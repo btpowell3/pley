@@ -76,7 +76,7 @@
     "searchFailed": "Nie udało się wyszukać napisów. {{error}}",
     "noResults": "Nie znaleziono napisów do tego wideo ({{language}}).",
     "notSetUp": "Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze.",
-    "notSetUpAdmin": "Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze. Skonfiguruj je w Pley w przeglądarce: Ustawienia → Serwer → Napisy.",
+    "notSetUpAdmin": "Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze. Skonfiguruj je w Pley w przeglądarce: Ustawienia → Metadane → Napisy.",
     "needsUpdate": "Ten serwer nie może wyszukiwać napisów: wymaga aktualizacji.",
     "addFailed": "Nie udało się dodać tych napisów. {{error}}",
     "adding": "Dodawanie…",

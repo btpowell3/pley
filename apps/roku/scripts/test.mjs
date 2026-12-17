@@ -3,7 +3,7 @@
 // no SceneGraph. Every `sub test_…()` in tests/*.test.brs is a test; this
 // script writes the Main that runs them all, then reads the results. The
 // catalogs of words are checked first (scripts/locales.mjs), and the
-// Chinese and Japanese fonts against them (scripts/font-check.mjs).
+// Chinese, Japanese and Korean fonts against them (scripts/font-check.mjs).
 //
 //   node scripts/test.mjs            failures and the count
 //   node scripts/test.mjs --verbose  every test
@@ -32,11 +32,11 @@ const safeProblems = checkBroadcastSafe(root);
 for (const problem of safeProblems) console.log(`broadcast-safe: ${problem}`);
 console.log(`broadcast-safe: ${safeProblems.length === 0 ? "the splash and the artwork are within the range" : `${safeProblems.length} problems`}`);
 
-// The Chinese and Japanese fonts, cut to the app's characters, have every
+// The Chinese, Japanese and Korean fonts, cut to the app's characters, have every
 // character their language's words and the code write (font-check.mjs).
 const fontProblems = checkFonts(root);
 for (const problem of fontProblems) console.log(`fonts: ${problem}`);
-console.log(`fonts: ${fontProblems.length === 0 ? "each Chinese and Japanese font has every character its language shows" : `${fontProblems.length} problems`}`);
+console.log(`fonts: ${fontProblems.length === 0 ? "each Chinese, Japanese and Korean font has every character its language shows" : `${fontProblems.length} problems`}`);
 
 const brsFiles = (dir) =>
   readdirSync(join(root, dir))

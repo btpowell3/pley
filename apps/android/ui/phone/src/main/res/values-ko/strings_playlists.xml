@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlists_title">재생목록</string>
+    <string name="playlists_new">새 재생목록</string>
+    <string name="playlists_failed">재생목록을 불러오지 못했습니다</string>
+    <string name="playlists_none_title">아직 재생목록이 없습니다</string>
+    <string name="playlists_none_body">여기서 만들거나, 영화, 프로그램, 앨범, 에피소드의 “재생목록에 추가”를 사용하세요(포스터를 길게 눌러도 됩니다).</string>
+    <string name="playlists_smart">스마트</string>
+    <string name="playlist_video">동영상 재생목록</string>
+    <string name="playlist_music">음악 재생목록</string>
+    <string name="playlist_play">재생</string>
+    <string name="playlist_shuffle">셔플 재생</string>
+    <string name="playlist_rename">재생목록 이름 바꾸기</string>
+    <string name="playlist_delete">재생목록 삭제</string>
+    <string name="playlist_failed">이 재생목록을 불러오지 못했습니다</string>
+    <string name="playlist_not_found">재생목록을 찾을 수 없습니다</string>
+    <string name="playlist_not_found_body">삭제되었거나 다른 프로필의 재생목록입니다.</string>
+    <string name="playlist_empty_smart">아직 이 재생목록의 필터와 일치하는 항목이 없습니다.</string>
+    <string name="playlist_empty_video">이 재생목록은 비어 있습니다. 영화, 프로그램, 에피소드의 “재생목록에 추가”를 사용하거나 포스터를 길게 누르세요.</string>
+    <string name="playlist_empty_music">이 재생목록은 비어 있습니다. 아티스트나 앨범의 “재생목록에 추가”를 사용하거나 커버를 길게 누르세요.</string>
+    <string name="playlist_play_entry">%1$s 재생</string>
+    <string name="playlist_move_up">위로 이동</string>
+    <string name="playlist_move_down">아래로 이동</string>
+    <string name="playlist_remove">재생목록에서 제거</string>
+    <string name="playlist_removed">“%1$s” 제거함</string>
+    <string name="playlist_undo">실행 취소</string>
+    <string name="playlist_deleted">재생목록을 삭제했습니다</string>
+    <string name="playlist_delete_title">재생목록을 삭제할까요?</string>
+    <string name="playlist_delete_body">“%1$s” 재생목록이 삭제됩니다. 안에 있던 항목은 라이브러리에 그대로 남습니다.</string>
+    <string name="playlist_delete_confirm">삭제</string>
+    <string name="playlist_rename_save">저장</string>
+    <string name="playlist_form_title">제목</string>
+    <string name="playlist_form_for">종류</string>
+    <string name="playlist_form_video">영화 및 TV</string>
+    <string name="playlist_form_music">음악</string>
+    <string name="playlist_form_create">만들기</string>
+    <string name="playlist_form_save">저장</string>
+    <string name="playlist_smart_title">이 필터 저장</string>
+    <string name="playlist_smart_body">%1$s. 라이브러리에 맞춰 자동으로 업데이트됩니다.</string>
+    <string name="playlist_smart_body_plain">라이브러리에 맞춰 자동으로 업데이트됩니다.</string>
+    <string name="add_to_playlist">재생목록에 추가</string>
+    <string name="add_new_video">새 동영상 재생목록</string>
+    <string name="add_new_music">새 음악 재생목록</string>
+    <string name="add_create">만들기</string>
+    <string name="add_none_video">아직 동영상 재생목록이 없습니다. 위에서 이름을 정해 만드세요.</string>
+    <string name="add_none_music">아직 음악 재생목록이 없습니다. 위에서 이름을 정해 만드세요.</string>
+    <string name="add_added">%1$s에 추가함</string>
+    <plurals name="add_added_many">
+        <item quantity="other">%2$s에 항목 %1$d개 추가함</item>
+    </plurals>
+    <string name="add_nothing">추가할 항목이 없습니다</string>
+</resources>

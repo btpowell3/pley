@@ -19,6 +19,7 @@ import { pageOf } from "./item-actions";
 import { RowsSkeleton } from "./library";
 import { ChannelLogo, ProgressLine, useNow } from "./live-kit";
 import { TitleTile, useMarks } from "./request-kit";
+import { LIBRARY_TILES, libraryGroups, type ResultKind } from "./search-groups";
 
 const RECENTS = 10;
 const ROWS_TOP = 96;
@@ -31,21 +32,11 @@ const TMDB_PAGES = 3;
 const TMDB_PROBLEM_H = HEADER + HEADER_TO_TILES + 22 + 4 + 40 + 16 + 40;
 
 /**
- * The groups results come in, in order, with their headers and tiles: the
- * libraries' titles, then Live TV, then people, as on the web (the server
- * puts the closest matches first in each).
+ * The rows results come in: the libraries' titles, a row per kind in the
+ * order the server first lists it (libraryGroups), then Live TV, then
+ * people, as on the web (the server puts the closest matches first in each).
  */
-const GROUPS: { kind: "movie" | "show" | "season" | "episode" | "artist" | "album" | "track" | "person" | "channel"; tile: TileKind }[] = [
-  { kind: "movie", tile: "poster" },
-  { kind: "show", tile: "poster" },
-  { kind: "season", tile: "poster" },
-  { kind: "episode", tile: "landscape" },
-  { kind: "artist", tile: "square" },
-  { kind: "album", tile: "square" },
-  { kind: "track", tile: "square" },
-  { kind: "channel", tile: "landscape" },
-  { kind: "person", tile: "person" },
-];
+type Group = { kind: ResultKind | "person" | "channel"; tile: TileKind };
 
 type Results = { items: ItemSummary[]; people: PersonSummary[]; channels: LiveChannel[] };
 /** What TMDB has for the words that the libraries lack (`at`: when it came, for the badges marked since); `error`: why it didn't answer. */
@@ -209,7 +200,9 @@ export function SearchScreen(p: { entry: Entry; query?: string }) {
   p.entry.state.rowIndex = rowIndex;
   const sections: Section[] = [];
   if (results && query) {
-    for (const g of GROUPS) {
+    const groups: Group[] = libraryGroups(results.items.map((i) => i.kind)).map((kind): Group => ({ kind, tile: LIBRARY_TILES[kind] }));
+    groups.push({ kind: "channel", tile: "landscape" }, { kind: "person", tile: "person" });
+    for (const g of groups) {
       if (g.kind === "person") {
         if (!results.people.length) continue;
         sections.push({

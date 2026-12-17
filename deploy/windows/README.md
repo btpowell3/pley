@@ -8,8 +8,8 @@ installing it, use the release's `.zip` instead
 
 ## Install
 
-1. Download `pley-server-<version>-windows-x86_64-setup.exe` (or `-arm64-`)
-   from the [releases page](https://github.com/pley-media-server/pley/releases).
+1. Download `pley-server-<version>-windows-x86_64-setup.exe` from the
+   [releases page](https://github.com/pley-media-server/pley/releases).
 2. Run it. Setup isn't signed, so SmartScreen warns: choose
    **More info → Run anyway**.
 3. Keep the defaults, or change them ([Setup's choices](#setups-choices)).
@@ -66,9 +66,8 @@ Good to know:
 - FFmpeg comes with the installer, in `ffmpeg\` next to Pley. Releases carry
   pley-ffmpeg's Windows build: FFmpeg 9 with NVENC, Quick Sync, AMF and
   Vulkan tone mapping, and the patches for Intel GPUs the Docker image's
-  has ([../ffmpeg/README.md](../ffmpeg/README.md)). The ARM64 installer
-  carries the same x64 build, which Windows emulates, so on Windows on Arm
-  Pley transcodes on the CPU.
+  has ([../ffmpeg/README.md](../ffmpeg/README.md)). On Windows on Arm,
+  Windows emulates Pley and its FFmpeg, and Pley transcodes on the CPU.
 - The service starts with Windows (delayed), restarts when it stops on its
   own, and has 50 seconds to stop at shutdown.
 

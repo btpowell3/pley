@@ -118,7 +118,8 @@ import kotlinx.coroutines.delay
  * bar docked at the top with the keyboard up when the tab opens empty.
  * Before typing, the way to Discover where requests are open, and the
  * profile's recent searches with Clear; while typing, the results as
- * rows, grouped and counted (Movies, Shows… Live TV, People), the ones
+ * rows, grouped and counted (each kind of title in the order the server
+ * first lists it, then Live TV and People), the ones
  * shown staying while the next load, then what TMDB has that no library
  * has, or why TMDB can't be searched. A channel found plays at once.
  */

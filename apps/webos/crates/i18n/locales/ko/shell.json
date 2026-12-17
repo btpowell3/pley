@@ -1,0 +1,58 @@
+{
+  "rail": {
+    "search": "검색",
+    "home": "홈",
+    "discover": "둘러보기",
+    "liveTv": "실시간 TV",
+    "libraries": "라이브러리",
+    "playlists": "재생목록",
+    "collections": "컬렉션",
+    "nowPlaying": "지금 재생 중",
+    "storage": "USB 드라이브",
+    "settings": "설정",
+    "profiles": "프로필",
+    "switchProfile": "프로필 전환"
+  },
+  "exit": {
+    "title": "Pley를 종료할까요?",
+    "exit": "종료"
+  },
+  "offline": "Pley가 오프라인 상태입니다",
+  "cast": {
+    "playingFrom": "{{device}}에서 재생 중",
+    "playingFromAnother": "다른 기기에서 재생 중",
+    "nothingToPlay": "재생할 항목이 없습니다",
+    "switchFailed": "리모컨의 프로필로 전환하지 못했습니다"
+  },
+  "placeholder": {
+    "notBuilt": "이 페이지는 아직 준비되지 않았습니다.",
+    "goBack": "돌아가기"
+  },
+  "errors": {
+    "noServer": "사용 중인 서버가 없습니다"
+  },
+  "pages": {
+    "pin": "PIN 입력",
+    "library": "라이브러리 {{id}}",
+    "collection": "컬렉션 {{id}}",
+    "mergedCollection": "컬렉션 {{ids}}",
+    "playlist": "재생목록 {{id}}",
+    "addToPlaylist": "재생목록에 “{{title}}” 추가",
+    "newPlaylist": "새 재생목록",
+    "item": "항목 {{id}}",
+    "itemActions": "항목 {{id}}의 작업",
+    "person": "인물 {{id}}",
+    "artist": "아티스트 {{id}}",
+    "album": "앨범 {{id}}",
+    "discoverList": "둘러보기: {{list}}",
+    "discoverSearch": "TMDB에서: {{query}}",
+    "title": "TMDB의 {{kind}} {{id}}",
+    "requests": "요청",
+    "channel": "채널 {{id}}",
+    "player": "항목 {{id}} 재생 중",
+    "settingsSection": "설정: {{section}}",
+    "history": "시청 기록",
+    "diagnostics": "진단",
+    "licences": "오픈 소스 라이선스"
+  }
+}

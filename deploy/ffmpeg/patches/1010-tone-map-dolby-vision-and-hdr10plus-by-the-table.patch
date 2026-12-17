@@ -1,0 +1,1263 @@
+From: Pley
+Subject: tone map Dolby Vision and HDR10+ by their metadata in tonemap_lut and tonemap_videotoolbox's table
+Origin: Pley's own (deploy/ffmpeg/README.md)
+
+The table tonemap_lut and tonemap_videotoolbox (lut=1) read was built from
+HDR10's static metadata alone, so Dolby Vision profile 5, which has no
+picture without its RPU, went to BT.2390 elsewhere, and HDR10+ and the
+rest of Dolby Vision were tone mapped by their mastering display. They now
+read a frame's metadata as libplacebo 7.360 reads it with its defaults
+(LGPL 2.1 or later; tonemap_lut_frame.c names the functions): the source's
+brightness is each scene's, HDR10+'s brightest color (MaxSCL) or Dolby
+Vision's level 1, before HDR10's static metadata. Dolby Vision without a
+residual to add (not profile 7's full enhancement layer) is reshaped by its
+RPU, polynomial or MMR on each component, then converted from its own
+YCbCr and LMS to linear BT.2020 in the table, which apply_dovi (on by
+default) turns off. The reshaping is done per pixel before the table is
+read, on the CPU and in the Metal shader, which reshaped only luma by its
+pivots before.
+
+The table is made again at each scene, so its build is split: what
+depends on the primaries alone is kept, and the planes are filled on all
+the CPU's cores, 5 ms where it took 36, the same values. A frame of a Dolby
+Vision stream without an RPU keeps the last one's.
+
+Under FFmpeg's license (LGPL 2.1 or later), as the files it changes.
+---
+diff --git a/libavfilter/Makefile b/libavfilter/Makefile
+index e44f8a5..e1c577a 100644
+--- a/libavfilter/Makefile
++++ b/libavfilter/Makefile
+@@ -552,11 +552,11 @@ OBJS-$(CONFIG_TONEMAP_FILTER)                += vf_tonemap.o
+ OBJS-$(CONFIG_TONEMAP_CUDA_FILTER)           += vf_tonemap_cuda.o cuda/tonemap.ptx.o \
+                                                 cuda/host_util.o cuda/load_helper.o
+ OBJS-$(CONFIG_TONEMAPX_FILTER)               += vf_tonemapx.o
+-OBJS-$(CONFIG_TONEMAP_LUT_FILTER)            += vf_tonemap_lut.o tonemap_lut.o
++OBJS-$(CONFIG_TONEMAP_LUT_FILTER)            += vf_tonemap_lut.o tonemap_lut.o tonemap_lut_frame.o
+ OBJS-$(CONFIG_TONEMAP_OPENCL_FILTER)         += vf_tonemap_opencl.o opencl.o \
+                                                 opencl/tonemap.o opencl/colorspace_common.o
+ OBJS-$(CONFIG_TONEMAP_VAAPI_FILTER)          += vf_tonemap_vaapi.o vaapi_vpp.o
+-OBJS-$(CONFIG_TONEMAP_VIDEOTOOLBOX_FILTER)   += vf_tonemap_videotoolbox.o tonemap_lut.o \
++OBJS-$(CONFIG_TONEMAP_VIDEOTOOLBOX_FILTER)   += vf_tonemap_videotoolbox.o tonemap_lut.o tonemap_lut_frame.o \
+                                                 metal/vf_tonemap_videotoolbox.metallib.o \
+                                                 metal/utils.o
+ OBJS-$(CONFIG_TPAD_FILTER)                   += vf_tpad.o
+diff --git a/libavfilter/metal/vf_tonemap_videotoolbox.metal b/libavfilter/metal/vf_tonemap_videotoolbox.metal
+index f69e84e..eec01a3 100644
+--- a/libavfilter/metal/vf_tonemap_videotoolbox.metal
++++ b/libavfilter/metal/vf_tonemap_videotoolbox.metal
+@@ -102,6 +102,11 @@ constant float2 chroma_shift [[function_constant(41)]];
+ constant bool use_lut [[function_constant(42)]];
+ constant float3 lut_in_scale [[function_constant(43)]];
+ constant float3 lut_in_offset [[function_constant(44)]];
++// Dolby Vision reshaped before the table, which then takes its reshaped
++// signal (pley's): lut_dovi_norm turns P010's 16-bit values into the 10-bit
++// code values over 1023 that the reshaping takes, as libplacebo has them.
++constant bool lut_dovi [[function_constant(45)]];
++constant float lut_dovi_norm [[function_constant(46)]];
+ 
+ // The table read trilinearly by hand, in floats: the texture unit weighs the
+ // eight entries around a point in fixed point too coarse where the table
+@@ -783,7 +788,7 @@ float3 reshape_dovi_yuv(float3 yuv,
+         s = sig_arr[i];
+         coeffs = dovi_coeffs[0];
+ 
+-        if (i == 0 && dovi_num_pivots > 2) {
++        if (dovi_num_pivots > 2) {
+             coeffs = mix(mix(mix(dovi_coeffs[0], dovi_coeffs[1], (float4)(s >= dovi_pivots[0])),
+                              mix(dovi_coeffs[2], dovi_coeffs[3], (float4)(s >= dovi_pivots[2])),
+                              (float4)(s >= dovi_pivots[1])),
+@@ -898,6 +903,17 @@ kernel void tonemap(texture2d<float, access::write> dst1 [[texture(0)]],
+         yuv3.yz = float2(src2.sample(l_sampler, ncoords_yuv3).xy);
+     }
+ 
++    if (use_lut && lut_dovi) {
++        constant float *dovi_params = dovi_buf;
++        constant float *dovi_pivots = dovi_buf + 24;
++        constant float4 *dovi_coeffs = (constant float4 *)(dovi_buf + 48);
++        constant float4 *dovi_mmr = (constant float4 *)(dovi_buf + 144);
++        yuv0 = reshape_dovi_yuv(yuv0 * lut_dovi_norm, dovi_params, dovi_pivots, dovi_coeffs, dovi_mmr);
++        yuv1 = reshape_dovi_yuv(yuv1 * lut_dovi_norm, dovi_params, dovi_pivots, dovi_coeffs, dovi_mmr);
++        yuv2 = reshape_dovi_yuv(yuv2 * lut_dovi_norm, dovi_params, dovi_pivots, dovi_coeffs, dovi_mmr);
++        yuv3 = reshape_dovi_yuv(yuv3 * lut_dovi_norm, dovi_params, dovi_pivots, dovi_coeffs, dovi_mmr);
++    }
++
+     if (use_lut) {
+         float3 o0 = lut_lookup(lut, yuv0 * lut_in_scale + lut_in_offset);
+         float3 o1 = lut_lookup(lut, yuv1 * lut_in_scale + lut_in_offset);
+@@ -921,6 +937,14 @@ kernel void tonemap(texture2d<float, access::write> dst1 [[texture(0)]],
+             yl0.yz = src2.sample(l_sampler, cl0).xy;
+             yl2.yz = src2.sample(l_sampler, cl2).xy;
+         }
++        if (lut_dovi) {
++            constant float *dovi_params = dovi_buf;
++            constant float *dovi_pivots = dovi_buf + 24;
++            constant float4 *dovi_coeffs = (constant float4 *)(dovi_buf + 48);
++            constant float4 *dovi_mmr = (constant float4 *)(dovi_buf + 144);
++            yl0 = reshape_dovi_yuv(yl0 * lut_dovi_norm, dovi_params, dovi_pivots, dovi_coeffs, dovi_mmr);
++            yl2 = reshape_dovi_yuv(yl2 * lut_dovi_norm, dovi_params, dovi_pivots, dovi_coeffs, dovi_mmr);
++        }
+         float3 ol0 = lut_lookup(lut, yl0 * lut_in_scale + lut_in_offset);
+         float3 ol2 = lut_lookup(lut, yl2 * lut_in_scale + lut_in_offset);
+         float3 oc = (ol0 + 2.0f * o0 + o1 + ol2 + 2.0f * o2 + o3) * 0.125f;
+diff --git a/libavfilter/tonemap_lut.c b/libavfilter/tonemap_lut.c
+index 9ddc5d2..aa0892c 100644
+--- a/libavfilter/tonemap_lut.c
++++ b/libavfilter/tonemap_lut.c
+@@ -541,30 +541,68 @@ static int prim_valid(const double *p)
+     return fabs(area) > 1e-6 && !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+ }
+ 
+-int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float lo[3], float hi[3])
++struct TonemapLutBuilder {
++    Tables t;
++    /* The gamut table is the dearest part of a build and doesn't depend on
++     * the source's brightness: it is kept for the primaries it was made
++     * for, so a table built again for each scene's peak costs a third. */
++    int gamut_valid;
++    double gamut_prim[8];
++    Gamut gsrc, gdst;
++
++    /* What the table being filled is made of, set by ff_tonemap_lut_prepare(). */
++    TonemapLutParams p;
++    int size;
++    float lo[3], hi[3];
++    float tone[TONE_SIZE];
++    float in_min, in_max;
++    float hlg_gamma, hlg_black, hlg_scale;
++    float bt1886_a, bt1886_b;
++    float src2lms[3][3], lms2dst[3][3];
++    double luma[3][3];
++    /* Dolby Vision: the reshaped signal to PQ LMS, and LMS to BT.2020. */
++    float dovi_ycc[3][3], dovi_offset[3], dovi_lms2rgb[3][3];
++};
++
++TonemapLutBuilder *ff_tonemap_lut_builder_alloc(void)
++{
++    TonemapLutBuilder *b = calloc(1, sizeof(*b));
++    if (b)
++        tables_init(&b->t);
++    return b;
++}
++
++void ff_tonemap_lut_builder_free(TonemapLutBuilder **b)
++{
++    if (b) {
++        free(*b);
++        *b = NULL;
++    }
++}
++
++int ff_tonemap_lut_prepare(TonemapLutBuilder *b, int size, const TonemapLutParams *p, float lo[3], float hi[3])
+ {
+     static const double bt2020[8] = { 0.708, 0.292, 0.170, 0.797, 0.131, 0.046, 0.3127, 0.3290 };
+     static const double bt709[8]  = { 0.640, 0.330, 0.300, 0.600, 0.150, 0.060, 0.3127, 0.3290 };
+-    const double kr_in = 0.2627, kb_in = 0.0593, kg_in = 1.0 - kr_in - kb_in;
+-    const double kr = 0.2126, kb = 0.0722, kg = 1.0 - kr - kb;
++    /* Dolby Vision's LMS is always BT.2020's Hunt-Pointer-Estevez LMS:
++     * libplacebo's pl_shader_decode_color() hard-codes its inverse. */
++    static const double dovi_lms2rgb[3][3] = {
++        {  3.06441879, -2.16597676,  0.10155818 },
++        { -0.65612108,  1.78554118, -0.12943749 },
++        {  0.01736321, -0.04725154,  1.03004253 },
++    };
+     const double *src_prim = bt2020;
+-    double dst_prim[8], m[3][3], luma[3][3];
+-    float src2lms[3][3], lms2dst[3][3], tone[TONE_SIZE];
+-    const float *gamut;
+-    Tables *t;
+-    float in_min, in_max, out_min, out_max, sdr;
+-    float hlg_gamma = 1.2f, hlg_black = 0.0f, hlg_scale = 0.0f;
+-    float bt1886_a, bt1886_b;
+-    Gamut gsrc, gdst;
++    double dst_prim[8], m[3][3];
++    float out_min, out_max, sdr;
+     int hlg;
+ 
+-    if (!lut || !p || !lo || !hi || size < 2 || (p->trc != TMLUT_TRC_PQ && p->trc != TMLUT_TRC_HLG))
++    if (!b || !p || !lo || !hi || size < 2 || (p->trc != TMLUT_TRC_PQ && p->trc != TMLUT_TRC_HLG))
+         return -1;
+-    hlg = p->trc == TMLUT_TRC_HLG;
+-    t = malloc(sizeof(*t));
+-    if (!t)
+-        return -2;
+-    tables_init(t);
++    hlg = p->trc == TMLUT_TRC_HLG && !p->dovi;
++    b->p = *p;
++    b->size = size;
++    b->hlg_gamma = 1.2f;
++    b->hlg_black = b->hlg_scale = 0.0f;
+ 
+     /* The output, SDR: 203 cd/m² with a contrast of 1000. */
+     out_max = pq_oetf((float) (SDR_WHITE / 10000.0));
+@@ -579,70 +617,97 @@ int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float
+         black = fmin(fmax(black, HDR_BLACK), 10000.0);
+         if (black >= peak)
+             black = hlg ? SDR_WHITE / SDR_CONTRAST : HDR_BLACK;
+-        in_max = pq_oetf((float) (peak / 10000.0));
+-        in_min = pq_oetf((float) (black / 10000.0));
++        b->in_max = pq_oetf((float) (peak / 10000.0));
++        b->in_min = pq_oetf((float) (black / 10000.0));
+         if (hlg) {
+             const double csp_max = peak / SDR_WHITE, csp_min = black / SDR_WHITE;
+-            hlg_gamma = (float) (1.2 * pow(1.111, log2(peak / HLG_PEAK)));
+-            hlg_black = (float) sqrt(3.0 * pow(csp_min / csp_max, 1.0 / hlg_gamma));
+-            hlg_scale = (float) (csp_max / 12.0 * SDR_WHITE / 10000.0);
++            b->hlg_gamma = (float) (1.2 * pow(1.111, log2(peak / HLG_PEAK)));
++            b->hlg_black = (float) sqrt(3.0 * pow(csp_min / csp_max, 1.0 / b->hlg_gamma));
++            b->hlg_scale = (float) (csp_max / 12.0 * SDR_WHITE / 10000.0);
+         }
+     }
+     /* A peak no lower than 100 cd/m², and no tone mapping upward. */
+     sdr = fminf(out_max, pq_oetf(100.0f / 10000.0f));
+-    in_max = fmaxf(in_max, sdr);
+-    out_max = fminf(out_max, in_max);
+-    if (fabsf(in_min - out_min) < 1e-6f)
+-        out_min = in_min;
+-    tone_table(tone, in_min, in_max, out_min, out_max);
++    b->in_max = fmaxf(b->in_max, sdr);
++    out_max = fminf(out_max, b->in_max);
++    if (fabsf(b->in_min - out_min) < 1e-6f)
++        out_min = b->in_min;
++    tone_table(b->tone, b->in_min, b->in_max, out_min, out_max);
+ 
+     /* The gamut mapped from: the mastering display's where it is told and
+      * sound, else the container's. The gamut mapped to: BT.709, kept inside
+      * the source's. Both take the output's luminance range. */
+     if (p->has_master_prim && prim_valid(p->master_prim))
+         src_prim = p->master_prim;
+-    memcpy(dst_prim, bt709, sizeof(bt709));
+-    if (prim_compatible(src_prim, bt709)) {
+-        const double *r = bt709, *g = bt709 + 2, *b = bt709 + 4;
+-        const double *sr = src_prim, *sg = src_prim + 2, *sb = src_prim + 4;
+-        clip_corner(dst_prim,     g, r, b, sg, sr, sb);
+-        clip_corner(dst_prim + 2, b, g, r, sb, sg, sr);
+-        clip_corner(dst_prim + 4, r, b, g, sr, sb, sg);
+-    }
+-    {
++    if (!b->gamut_valid || memcmp(b->gamut_prim, src_prim, sizeof(b->gamut_prim))) {
+         const float gmax = pq_oetf((float) (SDR_WHITE / 10000.0));
+         const float gmin = pq_oetf((float) (SDR_WHITE / SDR_CONTRAST / 10000.0));
+-        gamut_init(&gsrc, src_prim, gmin, gmax, t);
+-        gamut_init(&gdst, dst_prim, gmin, gmax, t);
++        memcpy(dst_prim, bt709, sizeof(bt709));
++        if (prim_compatible(src_prim, bt709)) {
++            const double *r = bt709, *g = bt709 + 2, *bl = bt709 + 4;
++            const double *sr = src_prim, *sg = src_prim + 2, *sb = src_prim + 4;
++            clip_corner(dst_prim,     g, r, bl, sg, sr, sb);
++            clip_corner(dst_prim + 2, bl, g, r, sb, sg, sr);
++            clip_corner(dst_prim + 4, r, bl, g, sr, sb, sg);
++        }
++        gamut_init(&b->gsrc, src_prim, gmin, gmax, &b->t);
++        gamut_init(&b->gdst, dst_prim, gmin, gmax, &b->t);
++        gamut_table(b->t.gamut, &b->gsrc, &b->gdst);
++        memcpy(b->gamut_prim, src_prim, sizeof(b->gamut_prim));
++        b->gamut_valid = 1;
+     }
+-    gamut_table(t->gamut, &gsrc, &gdst);
+-    gamut = t->gamut;
+ 
+     /* The frames' own primaries, in and out. */
+     ipt_rgb2lms(m, bt2020);
+     for (int i = 0; i < 3; i++)
+         for (int j = 0; j < 3; j++)
+-            src2lms[i][j] = (float) m[i][j];
++            b->src2lms[i][j] = (float) m[i][j];
+     ipt_rgb2lms(m, bt709);
+     invert3(m, m);
+     for (int i = 0; i < 3; i++)
+         for (int j = 0; j < 3; j++)
+-            lms2dst[i][j] = (float) (m[i][j] * 10000.0 / SDR_WHITE);
+-    rgb2xyz(luma, bt2020);
++            b->lms2dst[i][j] = (float) (m[i][j] * 10000.0 / SDR_WHITE);
++    rgb2xyz(b->luma, bt2020);
++
++    /* Dolby Vision's reshaped signal to BT.2020, as libplacebo decodes it:
++     * its matrix and offsets to PQ LMS, then LMS to RGB. */
++    if (p->dovi) {
++        mul3(m, dovi_lms2rgb, p->dovi_linear);
++        for (int i = 0; i < 3; i++)
++            for (int j = 0; j < 3; j++) {
++                b->dovi_ycc[i][j]     = (float) p->dovi_nonlinear[i][j];
++                b->dovi_lms2rgb[i][j] = (float) m[i][j];
++            }
++        for (int i = 0; i < 3; i++)
++            b->dovi_offset[i] = p->dovi_offset[i];
++    }
+ 
+     /* BT.1886 with the output's black. */
+     {
+         const double lb = pow(1.0 / SDR_CONTRAST, 1.0 / 2.4), lw = 1.0;
+-        bt1886_a = (float) (1.0 / pow(lw - lb, 2.4));
+-        bt1886_b = (float) (lb / (lw - lb));
++        b->bt1886_a = (float) (1.0 / pow(lw - lb, 2.4));
++        b->bt1886_b = (float) (lb / (lw - lb));
+     }
+ 
+     for (int a = 0; a < 3; a++) {
+-        lo[a] = p->in_full_range ? 0.0f : 64.0f / 1023.0f;
+-        hi[a] = p->in_full_range ? 1.0f : (a ? 960.0f : 940.0f) / 1023.0f;
++        lo[a] = p->in_full_range || p->dovi ? 0.0f : 64.0f / 1023.0f;
++        hi[a] = p->in_full_range || p->dovi ? 1.0f : (a ? 960.0f : 940.0f) / 1023.0f;
++        b->lo[a] = lo[a];
++        b->hi[a] = hi[a];
+     }
++    return 0;
++}
+ 
+-    for (int zi = 0; zi < size; zi++) {
++void ff_tonemap_lut_fill(const TonemapLutBuilder *b, float *lut, int z0, int z1)
++{
++    const double kr_in = 0.2627, kb_in = 0.0593, kg_in = 1.0 - kr_in - kb_in;
++    const double kr = 0.2126, kb = 0.0722, kg = 1.0 - kr - kb;
++    const TonemapLutParams *p = &b->p;
++    const Tables *t = &b->t;
++    const int size = b->size, hlg = p->trc == TMLUT_TRC_HLG && !p->dovi;
++    const float *lo = b->lo, *hi = b->hi;
++
++    for (int zi = z0; zi < z1 && zi < size; zi++) {
+         for (int yi = 0; yi < size; yi++) {
+             for (int xi = 0; xi < size; xi++) {
+                 float *out = &lut[(((size_t) zi * size + yi) * size + xi) * 4];
+@@ -652,6 +717,20 @@ int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float
+                 double y, cb, cr, e[3];
+                 float rgb[3], lms[3], ipt[3], i_orig, i_new, scale;
+ 
++                if (p->dovi) {
++                    /* The reshaped signal to PQ LMS, to linear LMS, to
++                     * linear BT.2020. */
++                    const float v[3] = { (float) vy - b->dovi_offset[0], (float) vb - b->dovi_offset[1],
++                                         (float) vr - b->dovi_offset[2] };
++                    apply3(lms, b->dovi_ycc, v);
++                    for (int c = 0; c < 3; c++)
++                        lms[c] = pq_eotf_fine(t, lms[c]);
++                    apply3(rgb, b->dovi_lms2rgb, lms);
++                    for (int c = 0; c < 3; c++)
++                        rgb[c] = fminf(fmaxf(rgb[c], 0.0f), 1.0f);
++                    goto linear;
++                }
++
+                 /* YCbCr to R'G'B', BT.2020 non-constant luminance. */
+                 if (p->in_full_range) {
+                     y  = vy;
+@@ -670,12 +749,13 @@ int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float
+                 if (hlg) {
+                     float lum;
+                     for (int c = 0; c < 3; c++) {
+-                        const float v = (1.0f - hlg_black) * fmaxf((float) e[c], 0.0f) + hlg_black;
++                        const float v = (1.0f - b->hlg_black) * fmaxf((float) e[c], 0.0f) + b->hlg_black;
+                         rgb[c] = v > 0.5f ? expf((v - (float) HLG_C) * (float) (1.0 / HLG_A)) + (float) HLG_B
+                                           : 4.0f * v * v;
+                     }
+-                    lum = (float) luma[1][0] * rgb[0] + (float) luma[1][1] * rgb[1] + (float) luma[1][2] * rgb[2];
+-                    lum = hlg_scale * powf(fmaxf(lum * (1.0f / 12.0f), 0.0f), hlg_gamma - 1.0f);
++                    lum = (float) b->luma[1][0] * rgb[0] + (float) b->luma[1][1] * rgb[1] +
++                          (float) b->luma[1][2] * rgb[2];
++                    lum = b->hlg_scale * powf(fmaxf(lum * (1.0f / 12.0f), 0.0f), b->hlg_gamma - 1.0f);
+                     for (int c = 0; c < 3; c++)
+                         rgb[c] *= lum;
+                 } else {
+@@ -683,8 +763,9 @@ int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float
+                         rgb[c] = pq_eotf_fine(t, (float) e[c]);
+                 }
+ 
++linear:
+                 /* To IPT. */
+-                apply3(lms, src2lms, rgb);
++                apply3(lms, b->src2lms, rgb);
+                 for (int c = 0; c < 3; c++)
+                     lms[c] = pq_oetf_fast(t, lms[c]);
+                 lmspq2ipt(ipt, lms);
+@@ -692,7 +773,7 @@ int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float
+                 /* The tone curve on intensity; chroma follows it, and is
+                  * drawn in where the gamut's hull narrows toward white. */
+                 i_orig = ipt[0];
+-                i_new = tone_sample(tone, i_orig, in_min, in_max);
++                i_new = tone_sample(b->tone, i_orig, b->in_min, b->in_max);
+                 {
+                     const float h0 = ((i_orig - 6.0f) * i_orig + 9.0f) * i_orig;
+                     const float h1 = ((i_new  - 6.0f) * i_new  + 9.0f) * i_new;
+@@ -704,16 +785,16 @@ int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float
+                 ipt[1] *= scale;
+                 ipt[2] *= scale;
+ 
+-                gamut_sample(ipt, gamut, &gdst);
++                gamut_sample(ipt, t->gamut, &b->gdst);
+ 
+                 /* Back to linear BT.709, 1.0 = 203 cd/m², and to BT.1886. */
+                 ipt2lmspq(lms, ipt);
+                 for (int c = 0; c < 3; c++)
+                     lms[c] = pq_eotf_fine(t, lms[c]);
+-                apply3(rgb, lms2dst, lms);
++                apply3(rgb, b->lms2dst, lms);
+                 for (int c = 0; c < 3; c++) {
+-                    const float x = fmaxf(rgb[c], 0.0f) * bt1886_a * (1.0f / GAMMA_MAX);
+-                    const float v = lerp_table(t->gamma, ROOT_STEPS, sqrtf(sqrtf(x))) - bt1886_b;
++                    const float x = fmaxf(rgb[c], 0.0f) * b->bt1886_a * (1.0f / GAMMA_MAX);
++                    const float v = lerp_table(t->gamma, ROOT_STEPS, sqrtf(sqrtf(x))) - b->bt1886_b;
+                     e[c] = fminf(fmaxf(v, 0.0f), 1.0f);
+                 }
+ 
+@@ -734,7 +815,20 @@ int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float
+             }
+         }
+     }
++}
+ 
+-    free(t);
+-    return 0;
++int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float lo[3], float hi[3])
++{
++    TonemapLutBuilder *b;
++    int ret;
++
++    if (!lut)
++        return -1;
++    if (!(b = ff_tonemap_lut_builder_alloc()))
++        return -2;
++    ret = ff_tonemap_lut_prepare(b, size, p, lo, hi);
++    if (ret >= 0)
++        ff_tonemap_lut_fill(b, lut, 0, size);
++    ff_tonemap_lut_builder_free(&b);
++    return ret;
+ }
+diff --git a/libavfilter/tonemap_lut.h b/libavfilter/tonemap_lut.h
+index f2cd709..fb02241 100644
+--- a/libavfilter/tonemap_lut.h
++++ b/libavfilter/tonemap_lut.h
+@@ -44,6 +44,16 @@ typedef struct TonemapLutParams {
+     double src_min;
+     int has_master_prim;     ///< master_prim is set
+     double master_prim[8];   ///< rx ry gx gy bx by wx wy; BT.2020 without
++    /**
++     * The input is Dolby Vision's reshaped signal rather than YCbCr: each
++     * component over [0, 1], made PQ LMS by dovi_nonlinear (less
++     * dovi_offset), then BT.2020 by dovi_linear and Dolby Vision's own LMS,
++     * as libplacebo decodes it. trc and in_full_range are then unread.
++     */
++    int dovi;
++    float dovi_offset[3];
++    double dovi_nonlinear[3][3];
++    double dovi_linear[3][3];
+ } TonemapLutParams;
+ 
+ /**
+@@ -60,4 +70,34 @@ typedef struct TonemapLutParams {
+  */
+ int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float lo[3], float hi[3]);
+ 
++/**
++ * The same in parts, for a table built again as a stream's metadata changes
++ * (each scene's brightness, with Dolby Vision or HDR10+): a builder keeps
++ * what doesn't depend on the source's brightness, and the table is filled a
++ * plane of Cr at a time, so that threads can share the work.
++ */
++typedef struct TonemapLutBuilder TonemapLutBuilder;
++
++TonemapLutBuilder *ff_tonemap_lut_builder_alloc(void);
++void ff_tonemap_lut_builder_free(TonemapLutBuilder **b);
++/** Make ready to fill a table for p; lo and hi as ff_tonemap_lut_build(). */
++int ff_tonemap_lut_prepare(TonemapLutBuilder *b, int size, const TonemapLutParams *p, float lo[3], float hi[3]);
++/** Fill the table's planes of Cr from z0 to z1 (excluded). */
++void ff_tonemap_lut_fill(const TonemapLutBuilder *b, float *lut, int z0, int z1);
++
++struct AVFrame;
++struct FFDOVIMetadataRemap;
++
++/**
++ * The table's parameters for a frame, its metadata read as libplacebo reads
++ * it (tonemap_lut_frame.c). peak_override, in cd/m², stands for the
++ * source's brightness where it is above 0. Where apply_dovi is set and the
++ * frame carries Dolby Vision's metadata, of a stream with no residual to
++ * add, dovi is filled with its reshaping and p->dovi set.
++ *
++ * @return 1 where Dolby Vision's metadata was mapped, else 0
++ */
++int ff_tonemap_lut_frame_params(TonemapLutParams *p, const struct AVFrame *in, int out_full_range,
++                                double peak_override, int apply_dovi, struct FFDOVIMetadataRemap *dovi);
++
+ #endif /* AVFILTER_TONEMAP_LUT_H */
+diff --git a/libavfilter/tonemap_lut_frame.c b/libavfilter/tonemap_lut_frame.c
+new file mode 100644
+index 0000000..75c72d5
+--- /dev/null
++++ b/libavfilter/tonemap_lut_frame.c
+@@ -0,0 +1,158 @@
++/*
++ * This file is part of FFmpeg.
++ *
++ * FFmpeg is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * FFmpeg is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with FFmpeg; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
++ */
++
++/*
++ * A frame's metadata read for tonemap_lut and tonemap_videotoolbox's table
++ * as libplacebo 7.360 reads it (pl_map_avframe_ex(), pl_map_hdr_metadata(),
++ * pl_map_avdovi_metadata() and pl_color_space_nominal_luma_ex(), LGPL-2.1-or-
++ * later): the brightness of the source is HDR10's static metadata, else each
++ * scene's from HDR10+ (MaxSCL) or Dolby Vision (level 1), which come before
++ * it, as with libplacebo's default `hdr_metadata=any`.
++ */
++
++#include <math.h>
++#include <string.h>
++
++#include "libavutil/dovi_meta.h"
++#include "libavutil/frame.h"
++#include "libavutil/hdr_dynamic_metadata.h"
++#include "libavutil/mastering_display_metadata.h"
++
++#include "colorspace.h"
++#include "tonemap_lut.h"
++
++static double pq_to_nits(double x)
++{
++    const double m1 = 2610.0 / 16384.0, m2 = 2523.0 / 4096.0 * 128.0;
++    const double c1 = 3424.0 / 4096.0, c2 = 2413.0 / 4096.0 * 32.0, c3 = 2392.0 / 4096.0 * 32.0;
++    x = pow(fmax(x, 0.0), 1.0 / m2);
++    x = fmax(x - c1, 0.0) / (c2 - c3 * x);
++    return 10000.0 * pow(x, 1.0 / m1);
++}
++
++/* The luminance of HDR10+'s brightest color of the scene (MaxSCL), in the
++ * mastering display's primaries where it gives them, else BT.2020's. */
++static double hdr10plus_peak(const AVDynamicHDRPlus *dhp, const TonemapLutParams *p)
++{
++    static const double bt2020[8] = { 0.708, 0.292, 0.170, 0.797, 0.131, 0.046, 0.3127, 0.3290 };
++    const AVHDRPlusColorTransformParams *pars = &dhp->params[0];
++    double scene_max[3], prim[8], m[3][3], inv[3][3], w[3], s[3], hist = 0;
++
++    if (dhp->application_version >= 2 || dhp->num_windows < 1 || !pars->average_maxrgb.num)
++        return 0;
++    for (int i = 0; i < pars->num_distribution_maxrgb_percentiles; i++)
++        hist = fmax(hist, av_q2d(pars->distribution_maxrgb[i].percentile));
++    for (int i = 0; i < 3; i++) {
++        scene_max[i] = 10000.0 * av_q2d(pars->maxscl[i]);
++        if (!scene_max[i])
++            scene_max[i] = 10000.0 * hist;
++    }
++    if (!scene_max[0] && !scene_max[1] && !scene_max[2])
++        return 0;
++
++    /* pl_raw_primaries_merge(): each of the mastering display's values
++     * that is set, the container's for the rest. */
++    for (int i = 0; i < 8; i++)
++        prim[i] = p->has_master_prim && p->master_prim[i] ? p->master_prim[i] : bt2020[i];
++    /* The luminance row of RGB to XYZ. */
++    for (int i = 0; i < 3; i++) {
++        const double x = prim[2 * i], y = prim[2 * i + 1];
++        m[0][i] = x / y;
++        m[1][i] = 1.0;
++        m[2][i] = (1.0 - x - y) / y;
++    }
++    ff_matrix_invert_3x3(m, inv);
++    w[0] = prim[6] / prim[7];
++    w[1] = 1.0;
++    w[2] = (1.0 - prim[6] - prim[7]) / prim[7];
++    for (int i = 0; i < 3; i++)
++        s[i] = inv[i][0] * w[0] + inv[i][1] * w[1] + inv[i][2] * w[2];
++    return s[0] * scene_max[0] + s[1] * scene_max[1] + s[2] * scene_max[2];
++}
++
++int ff_tonemap_lut_frame_params(TonemapLutParams *p, const AVFrame *in, int out_full_range, double peak_override,
++                                int apply_dovi, struct FFDOVIMetadataRemap *dovi)
++{
++    const AVFrameSideData *sd;
++    double peak = 0, scene = 0;
++    int mapped = 0;
++
++    memset(p, 0, sizeof(*p));
++    p->trc = in->color_trc == AVCOL_TRC_ARIB_STD_B67 ? TMLUT_TRC_HLG : TMLUT_TRC_PQ;
++    p->in_full_range = in->color_range == AVCOL_RANGE_JPEG;
++    p->out_full_range = out_full_range;
++    if ((sd = av_frame_get_side_data(in, AV_FRAME_DATA_MASTERING_DISPLAY_METADATA))) {
++        const AVMasteringDisplayMetadata *m = (const AVMasteringDisplayMetadata *)sd->data;
++        if (m->has_luminance) {
++            peak = av_q2d(m->max_luminance);
++            p->src_min = av_q2d(m->min_luminance);
++        }
++        if (m->has_primaries) {
++            p->has_master_prim = 1;
++            for (int i = 0; i < 3; i++) {
++                p->master_prim[2 * i]     = av_q2d(m->display_primaries[i][0]);
++                p->master_prim[2 * i + 1] = av_q2d(m->display_primaries[i][1]);
++            }
++            p->master_prim[6] = av_q2d(m->white_point[0]);
++            p->master_prim[7] = av_q2d(m->white_point[1]);
++        }
++    }
++    if (peak <= 0 && (sd = av_frame_get_side_data(in, AV_FRAME_DATA_CONTENT_LIGHT_LEVEL)))
++        peak = ((const AVContentLightMetadata *)sd->data)->MaxCLL;
++
++    /* HDR10+: the scene's brightest color. */
++    if ((sd = av_frame_get_side_data(in, AV_FRAME_DATA_DYNAMIC_HDR_PLUS)))
++        scene = hdr10plus_peak((const AVDynamicHDRPlus *)sd->data, p);
++
++    /* Dolby Vision without a residual to add (not profile 7): the signal is
++     * reshaped by its metadata into PQ, its brightness the source's, else
++     * the scene's (level 1). */
++    if (apply_dovi && dovi && (sd = av_frame_get_side_data(in, AV_FRAME_DATA_DOVI_METADATA))) {
++        const AVDOVIMetadata *md = (const AVDOVIMetadata *)sd->data;
++        const AVDOVIRpuDataHeader *hdr = av_dovi_get_header(md);
++        const AVDOVIColorMetadata *color = av_dovi_get_color(md);
++        if (hdr->disable_residual_flag) {
++            const AVDOVIDmData *l1 = av_dovi_find_level(md, 1);
++            ff_map_dovi_metadata(dovi, md);
++            p->dovi = 1;
++            p->trc = TMLUT_TRC_PQ;
++            for (int i = 0; i < 3; i++) {
++                p->dovi_offset[i] = dovi->nonlinear_offset[i];
++                for (int j = 0; j < 3; j++) {
++                    p->dovi_nonlinear[i][j] = dovi->nonlinear[i][j];
++                    p->dovi_linear[i][j] = dovi->linear[i][j];
++                }
++            }
++            peak = pq_to_nits(color->source_max_pq / 4095.0);
++            p->src_min = pq_to_nits(color->source_min_pq / 4095.0);
++            if (l1 && l1->l1.max_pq && l1->l1.avg_pq)
++                scene = pq_to_nits(l1->l1.max_pq / 4095.0);
++            mapped = 1;
++        }
++    }
++
++    if (scene > 0)
++        peak = scene;
++    if (peak_override > 0)
++        peak = peak_override;
++    /* libplacebo's sanity checks: no peak below its black. */
++    if (p->src_min >= peak)
++        p->src_min = 0;
++    p->src_peak = peak > 0 ? peak : 1000;
++    return mapped;
++}
+diff --git a/libavfilter/vf_tonemap_lut.c b/libavfilter/vf_tonemap_lut.c
+index 48881e4..d672234 100644
+--- a/libavfilter/vf_tonemap_lut.c
++++ b/libavfilter/vf_tonemap_lut.c
+@@ -30,6 +30,7 @@
+ #include "libavutil/pixdesc.h"
+ 
+ #include "avfilter.h"
++#include "colorspace.h"
+ #include "filters.h"
+ #include "formats.h"
+ #include "video.h"
+@@ -51,6 +52,7 @@ typedef struct TonemapLutContext {
+     int format;
+     int range;
+     double peak;
++    int apply_dovi;
+     int out_w, out_h;
+ 
+     Taps tx, ty;
+@@ -61,6 +63,10 @@ typedef struct TonemapLutContext {
+     float lo[3], hi[3];
+     float scale[3], offset[3];
+     TonemapLutParams lut_p;  /* what the table was built for */
++    TonemapLutBuilder *builder;
++    /* Dolby Vision's reshaping of the frame being tone mapped. */
++    struct FFDOVIMetadataRemap dovi;
++    int reshape;
+ } TonemapLutContext;
+ 
+ typedef struct ThreadData {
+@@ -90,40 +96,6 @@ static int query_formats(const AVFilterContext *ctx,
+     return 0;
+ }
+ 
+-/* The source as libplacebo takes it: the mastering display's peak, else
+- * MaxCLL, else 1000 cd/m2; `peak`, in tens of cd/m2, overrides them. */
+-static void lut_params(const TonemapLutContext *s, const AVFrame *in, TonemapLutParams *p)
+-{
+-    const AVFrameSideData *sd;
+-    double peak = 0;
+-
+-    memset(p, 0, sizeof(*p));
+-    p->trc = in->color_trc == AVCOL_TRC_ARIB_STD_B67 ? TMLUT_TRC_HLG : TMLUT_TRC_PQ;
+-    p->in_full_range = in->color_range == AVCOL_RANGE_JPEG;
+-    p->out_full_range = s->range == AVCOL_RANGE_JPEG;
+-    if ((sd = av_frame_get_side_data(in, AV_FRAME_DATA_MASTERING_DISPLAY_METADATA))) {
+-        const AVMasteringDisplayMetadata *m = (const AVMasteringDisplayMetadata *)sd->data;
+-        if (m->has_luminance) {
+-            peak = av_q2d(m->max_luminance);
+-            p->src_min = av_q2d(m->min_luminance);
+-        }
+-        if (m->has_primaries) {
+-            p->has_master_prim = 1;
+-            for (int i = 0; i < 3; i++) {
+-                p->master_prim[2 * i]     = av_q2d(m->display_primaries[i][0]);
+-                p->master_prim[2 * i + 1] = av_q2d(m->display_primaries[i][1]);
+-            }
+-            p->master_prim[6] = av_q2d(m->white_point[0]);
+-            p->master_prim[7] = av_q2d(m->white_point[1]);
+-        }
+-    }
+-    if (peak <= 0 && (sd = av_frame_get_side_data(in, AV_FRAME_DATA_CONTENT_LIGHT_LEVEL)))
+-        peak = ((const AVContentLightMetadata *)sd->data)->MaxCLL;
+-    if (s->peak > 0)
+-        peak = s->peak * 10;
+-    p->src_peak = peak > 0 ? peak : 1000;
+-}
+-
+ /* The table's output for one pixel, trilinearly as a GPU reads it. Its
+  * entries are four floats, so with vector types each step takes all
+  * three channels at once. */
+@@ -188,6 +160,52 @@ static av_always_inline void lookup(const TonemapLutContext *s, float y, float c
+ }
+ #endif
+ 
++/* Dolby Vision's reshaping of one component, as libplacebo's
++ * pl_shader_dovi_reshape(): a polynomial of the component, or for chroma a
++ * multivariate one (MMR) of all three, chosen by the pivots. */
++static av_always_inline float reshape1(const struct FFDOVIReshapeData *comp, const float sig[3], int c)
++{
++    float s = sig[c];
++    int i = 0;
++
++    if (!comp->num_pivots)
++        return s;
++    while (i < comp->num_pivots - 2 && s >= comp->pivots[i + 1])
++        i++;
++    if (comp->method[i] == 0) {
++        const float *k = comp->poly_coeffs[i];
++        s = (k[2] * s + k[1]) * s + k[0];
++    } else {
++        const float x[7] = { sig[0], sig[1], sig[2], sig[0] * sig[1], sig[0] * sig[2], sig[1] * sig[2],
++                             sig[0] * sig[1] * sig[2] };
++        float xn[7];
++        memcpy(xn, x, sizeof(x));
++        s = comp->mmr_constant[i];
++        for (int o = 0; o < comp->mmr_order[i]; o++) {
++            const float *k = comp->mmr_coeffs[i][o];
++            for (int t = 0; t < 7; t++)
++                s += k[t] * xn[t];
++            for (int t = 0; t < 7; t++)
++                xn[t] *= x[t];
++        }
++    }
++    return av_clipf(s, comp->pivots[0], comp->pivots[comp->num_pivots - 1]);
++}
++
++/* The table's output for a pixel of 10-bit code values, Dolby Vision's
++ * reshaped first where it is read. */
++static av_always_inline void tone(const TonemapLutContext *s, float y, float cb, float cr, float o[3])
++{
++    if (s->reshape) {
++        const float sig[3] = { av_clipf(y * (1.0f / 1023), 0.0f, 1.0f), av_clipf(cb * (1.0f / 1023), 0.0f, 1.0f),
++                               av_clipf(cr * (1.0f / 1023), 0.0f, 1.0f) };
++        y  = 1023.0f * reshape1(&s->dovi.comp[0], sig, 0);
++        cb = 1023.0f * reshape1(&s->dovi.comp[1], sig, 1);
++        cr = 1023.0f * reshape1(&s->dovi.comp[2], sig, 2);
++    }
++    lookup(s, y, cb, cr, o);
++}
++
+ static void taps_free(Taps *t)
+ {
+     for (int k = 0; k < 2; k++) {
+@@ -304,7 +322,7 @@ static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
+                 for (int x = 0; x < w; x++) {
+                     const int c1 = FFMIN(x + 1, last);
+                     float o[3];
+-                    lookup(s, 0.25f * (ya[2 * x] + ya[2 * x + 1] + yb[2 * x] + yb[2 * x + 1]),
++                    tone(s, 0.25f * (ya[2 * x] + ya[2 * x + 1] + yb[2 * x] + yb[2 * x + 1]),
+                            ub[x] + 0.25f * (ub[c1] - ub[x]), vb[x] + 0.25f * (vb[c1] - vb[x]), o);
+                     dst[x] = av_clip_uint8(lrintf(o[0] * 255.0f));
+                     ocb[x] = o[1];
+@@ -321,7 +339,7 @@ static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
+                     const float u0 = uv[2 * x] >> 6, v0 = uv[2 * x + 1] >> 6;
+                     const float u1 = uv[2 * c1] >> 6, v1 = uv[2 * c1 + 1] >> 6;
+                     float o[3];
+-                    lookup(s, 0.25f * ((ya[2 * x] >> 6) + (ya[2 * x + 1] >> 6) + (yb[2 * x] >> 6) + (yb[2 * x + 1] >> 6)),
++                    tone(s, 0.25f * ((ya[2 * x] >> 6) + (ya[2 * x + 1] >> 6) + (yb[2 * x] >> 6) + (yb[2 * x + 1] >> 6)),
+                            u0 + 0.25f * (u1 - u0), v0 + 0.25f * (v1 - v0), o);
+                     dst[x] = av_clip_uint8(lrintf(o[0] * 255.0f));
+                     ocb[x] = o[1];
+@@ -334,7 +352,7 @@ static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
+                 for (int ky = 0; ky < ty->ntaps; ky++)
+                     for (int kx = 0; kx < tx->ntaps; kx++)
+                         luma += bilerp(l0[ky], l1[ky], tx->l0[kx][x], tx->l1[kx][x], tx->lf[kx][x], ty->lf[ky][y], 2, shift);
+-                lookup(s, luma * norm,
++                tone(s, luma * norm,
+                        bilerp(cb0, cb1, tx->c0[x], tx->c1[x], tx->cf[x], ty->cf[y], cstep, shift),
+                        bilerp(cr0, cr1, tx->c0[x], tx->c1[x], tx->cf[x], ty->cf[y], cstep, shift), o);
+                 dst[x] = av_clip_uint8(lrintf(o[0] * 255.0f));
+@@ -364,6 +382,13 @@ static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
+     return 0;
+ }
+ 
++static int build_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
++{
++    const TonemapLutContext *s = ctx->priv;
++    ff_tonemap_lut_fill(s->builder, s->lut, LUT_SIZE * jobnr / nb_jobs, LUT_SIZE * (jobnr + 1) / nb_jobs);
++    return 0;
++}
++
+ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
+ {
+     AVFilterContext *ctx = inlink->dst;
+@@ -374,32 +399,52 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
+     AVFrame *out;
+     int ret;
+ 
+-    if (in->color_trc != AVCOL_TRC_SMPTE2084 && in->color_trc != AVCOL_TRC_ARIB_STD_B67) {
++    ret = ff_tonemap_lut_frame_params(&p, in, s->range == AVCOL_RANGE_JPEG, s->peak * 10,
++                                      s->apply_dovi, &s->dovi);
++    /* A Dolby Vision stream's frame without its RPU keeps the last one's. */
++    if (!ret && s->reshape && s->apply_dovi && s->lut &&
++        !av_frame_get_side_data(in, AV_FRAME_DATA_DOVI_METADATA)) {
++        p = s->lut_p;
++        ret = 1;
++    }
++    s->reshape = ret;
++    if (!s->reshape && in->color_trc != AVCOL_TRC_SMPTE2084 && in->color_trc != AVCOL_TRC_ARIB_STD_B67) {
+         av_log(ctx, AV_LOG_ERROR, "Unsupported transfer characteristic: %s\n",
+                av_color_transfer_name(in->color_trc));
+         av_frame_free(&in);
+         return AVERROR(ENOSYS);
+     }
++    /* Dolby Vision profile 5's IPTPQc2, which only its metadata makes sense of. */
++    if (!s->reshape && in->colorspace == AVCOL_SPC_IPT_C2) {
++        av_log(ctx, AV_LOG_ERROR, "Dolby Vision profile 5 needs its metadata, and apply_dovi\n");
++        av_frame_free(&in);
++        return AVERROR(ENOSYS);
++    }
+ 
+-    lut_params(s, in, &p);
+-    /* Built again whenever the stream's metadata changes. */
++    /* Built again whenever the stream's metadata changes: HDR10+ and Dolby
++     * Vision change it with each scene. */
+     if (!s->lut || memcmp(&p, &s->lut_p, sizeof(p))) {
+         if (!s->lut && !(s->lut = av_malloc_array((size_t)LUT_SIZE * LUT_SIZE * LUT_SIZE, 4 * sizeof(*s->lut)))) {
+             av_frame_free(&in);
+             return AVERROR(ENOMEM);
+         }
+-        if (ff_tonemap_lut_build(s->lut, LUT_SIZE, &p, s->lo, s->hi) < 0) {
++        if (!s->builder && !(s->builder = ff_tonemap_lut_builder_alloc())) {
++            av_frame_free(&in);
++            return AVERROR(ENOMEM);
++        }
++        if (ff_tonemap_lut_prepare(s->builder, LUT_SIZE, &p, s->lo, s->hi) < 0) {
+             av_frame_free(&in);
+             return AVERROR(EINVAL);
+         }
++        ff_filter_execute(ctx, build_slice, NULL, NULL, FFMIN(LUT_SIZE, ff_filter_get_nb_threads(ctx)));
+         for (int a = 0; a < 3; a++) {
+             /* 10-bit code values to the table's coordinates. */
+             s->scale[a]  = (LUT_SIZE - 1) / ((s->hi[a] - s->lo[a]) * 1023.0f);
+             s->offset[a] = -s->lo[a] * (LUT_SIZE - 1) / (s->hi[a] - s->lo[a]);
+         }
+         s->lut_p = p;
+-        av_log(ctx, AV_LOG_VERBOSE, "Tone mapping by a %d-point table, source peak %.0f cd/m2\n",
+-               LUT_SIZE, p.src_peak);
++        av_log(ctx, p.dovi ? AV_LOG_DEBUG : AV_LOG_VERBOSE, "Tone mapping by a %d-point table, source peak %.0f cd/m2%s\n",
++               LUT_SIZE, p.src_peak, p.dovi ? ", Dolby Vision" : "");
+     }
+ 
+     /* Where the output reads the source, made again if its size or chroma
+@@ -451,6 +496,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
+     av_frame_remove_side_data(out, AV_FRAME_DATA_CONTENT_LIGHT_LEVEL);
+     av_frame_remove_side_data(out, AV_FRAME_DATA_DOVI_RPU_BUFFER);
+     av_frame_remove_side_data(out, AV_FRAME_DATA_DOVI_METADATA);
++    av_frame_remove_side_data(out, AV_FRAME_DATA_DYNAMIC_HDR_PLUS);
+ 
+     return ff_filter_frame(outlink, out);
+ }
+@@ -490,6 +536,7 @@ static av_cold void uninit(AVFilterContext *ctx)
+     TonemapLutContext *s = ctx->priv;
+ 
+     av_freep(&s->lut);
++    ff_tonemap_lut_builder_free(&s->builder);
+     taps_free(&s->tx);
+     taps_free(&s->ty);
+ }
+@@ -505,6 +552,7 @@ static const AVOption tonemap_lut_options[] = {
+     { "w",      "output width (0: the input's)",  OFFSET(out_w), AV_OPT_TYPE_INT, { .i64 = 0 }, 0, 16384, FLAGS },
+     { "h",      "output height (0: the input's)", OFFSET(out_h), AV_OPT_TYPE_INT, { .i64 = 0 }, 0, 16384, FLAGS },
+     { "peak",   "source peak override, in tens of cd/m2", OFFSET(peak), AV_OPT_TYPE_DOUBLE, { .dbl = 0 }, 0, 1000, FLAGS },
++    { "apply_dovi", "reshape Dolby Vision by its metadata, and tone map by its brightness", OFFSET(apply_dovi), AV_OPT_TYPE_BOOL, { .i64 = 1 }, 0, 1, FLAGS },
+     { NULL }
+ };
+ 
+diff --git a/libavfilter/vf_tonemap_videotoolbox.m b/libavfilter/vf_tonemap_videotoolbox.m
+index 8342f43..10ca2c3 100644
+--- a/libavfilter/vf_tonemap_videotoolbox.m
++++ b/libavfilter/vf_tonemap_videotoolbox.m
+@@ -111,7 +111,16 @@
+     int                         out_w, out_h;
+     int                         use_lut;
+     TonemapLutParams            lut_params;
++    TonemapLutBuilder          *lut_builder;
++    float                      *lut_data;
++    __fp16                     *lut_half;
+     id<MTLTexture>              lut_texture;
++    /* Dolby Vision reshaped before the table: the frame's reshaping, and
++     * whether the pipeline was made for it. */
++    struct FFDOVIMetadataRemap  lut_dovi;
++    int                         lut_reshape;
++    int                         lut_reshape_init;
++    int                         lut_full_range_init;
+     int                         initialised;
+     int                         init_with_dovi;
+ 
+@@ -197,7 +206,7 @@ static MTLPixelFormat get_plane_texture_format(TonemapVideoToolboxContext* ctx,
+     return format;
+ }
+ 
+-static void tonemap_videotoolbox_update_dovi_buf(AVFilterContext *avctx)
++static void tonemap_videotoolbox_update_dovi_buf(AVFilterContext *avctx, const struct FFDOVIMetadataRemap *dovi)
+ {
+     TonemapVideoToolboxContext *ctx = avctx->priv;
+     float *dovi_buf = ctx->mtl_dovi_buffer.contents;
+@@ -210,7 +219,7 @@ static void tonemap_videotoolbox_update_dovi_buf(AVFilterContext *avctx)
+     for (c = 0; c < 3; c++) {
+         int has_poly = 0, has_mmr = 0, mmr_single = 1;
+         int mmr_idx = 0, min_order = 3, max_order = 1;
+-        const struct FFDOVIReshapeData *comp = &ctx->dovi->comp[c];
++        const struct FFDOVIReshapeData *comp = &dovi->comp[c];
+         if (!comp->num_pivots)
+             continue;
+         av_assert0(comp->num_pivots >= 2 && comp->num_pivots <= 9);
+@@ -266,8 +275,8 @@ static void tonemap_videotoolbox_update_dovi_buf(AVFilterContext *avctx)
+             memcpy(dovi_buf + c * params_cnt, params, params_sz);
+         }
+ 
+-        // dovi_pivots
+-        if (c == 0 && comp->num_pivots > 2) {
++        // dovi_pivots, of chroma too: libplacebo reshapes it by its pivots
++        if (comp->num_pivots > 2) {
+             // Skip the (irrelevant) lower and upper bounds
+             float pivots_data[7+1] = {0};
+             memcpy(pivots_data, comp->pivots + 1,
+@@ -325,36 +334,68 @@ static av_cold void tonemap_videotoolbox_uninit_dovi(AVFilterContext *avctx)
+ 
+ static av_cold void tonemap_videotoolbox_uninit(AVFilterContext *avctx)
+ {
++    TonemapVideoToolboxContext *ctx = avctx->priv;
+     tonemap_videotoolbox_uninit_common(avctx);
+     tonemap_videotoolbox_uninit_dovi(avctx);
++    ff_tonemap_lut_builder_free(&ctx->lut_builder);
++    av_freep(&ctx->lut_data);
++    av_freep(&ctx->lut_half);
+ }
+ 
+ #define LUT_SIZE 65
+ 
++/* The table filled for ctx->lut_params, a plane of Cr on each of the CPU's
++ * cores: HDR10+ and Dolby Vision fill it again with each scene. */
++static int fill_lut_texture(AVFilterContext *avctx, float lo[3], float hi[3])
++{
++    TonemapVideoToolboxContext *ctx = avctx->priv;
++    const int n = LUT_SIZE;
++    TonemapLutBuilder *b;
++    float *lut;
++
++    if (!ctx->lut_builder && !(ctx->lut_builder = ff_tonemap_lut_builder_alloc()))
++        return AVERROR(ENOMEM);
++    if (!ctx->lut_data && !(ctx->lut_data = av_malloc_array((size_t)n * n * n, 4 * sizeof(*ctx->lut_data))))
++        return AVERROR(ENOMEM);
++    if (!ctx->lut_half && !(ctx->lut_half = av_malloc_array((size_t)n * n * n, 4 * sizeof(*ctx->lut_half))))
++        return AVERROR(ENOMEM);
++    if (ff_tonemap_lut_prepare(ctx->lut_builder, n, &ctx->lut_params, lo, hi) < 0)
++        return AVERROR(EINVAL);
++    b = ctx->lut_builder;
++    lut = ctx->lut_data;
++    {
++        __fp16 *half = ctx->lut_half;
++        dispatch_apply(n, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t z) {
++            const size_t plane = (size_t)n * n * 4;
++            ff_tonemap_lut_fill(b, lut, (int)z, (int)z + 1);
++            for (size_t i = z * plane; i < (z + 1) * plane; i++)
++                half[i] = (__fp16)lut[i];
++        });
++    }
++    [ctx->lut_texture replaceRegion:MTLRegionMake3D(0, 0, 0, n, n, n)
++                        mipmapLevel:0
++                              slice:0
++                          withBytes:ctx->lut_half
++                        bytesPerRow:n * 4 * sizeof(*ctx->lut_half)
++                      bytesPerImage:(NSUInteger)n * n * 4 * sizeof(*ctx->lut_half)];
++    av_log(avctx, ctx->lut_params.dovi ? AV_LOG_DEBUG : AV_LOG_VERBOSE,
++           "Tone mapping by a %d-point table, source peak %.0f cd/m2%s\n",
++           n, ctx->lut_params.src_peak, ctx->lut_params.dovi ? ", Dolby Vision" : "");
++    return 0;
++}
++
+ /* The 3D table of the whole conversion, in half floats, and the scale and
+- * offset that take the input textures' values to its coordinates. */
+-static int make_lut_texture(AVFilterContext *avctx, float scale[3], float offset[3])
++ * offset that take the input textures' values, or Dolby Vision's reshaped
++ * signal, to its coordinates. */
++static int make_lut_texture(AVFilterContext *avctx, float scale[3], float offset[3], float *dovi_norm)
+ {
+     TonemapVideoToolboxContext *ctx = avctx->priv;
+     const int n = LUT_SIZE;
+     /* P010 keeps 10 bits in the top of 16: 1023 << 6 reads as 65472 / 65535. */
+     const float k = ctx->in_desc->comp[0].depth == 10 ? 65535.0f / 65472.0f : 1.0f;
+     float lo[3], hi[3];
+-    float *lut = av_malloc_array((size_t)n * n * n, 4 * sizeof(*lut));
+-    __fp16 *half = av_malloc_array((size_t)n * n * n, 4 * sizeof(*half));
+     MTLTextureDescriptor *desc;
+-    int ret = 0;
+-
+-    if (!lut || !half) {
+-        ret = AVERROR(ENOMEM);
+-        goto end;
+-    }
+-    if (ff_tonemap_lut_build(lut, n, &ctx->lut_params, lo, hi) < 0) {
+-        ret = AVERROR(EINVAL);
+-        goto end;
+-    }
+-    for (size_t i = 0; i < (size_t)n * n * n * 4; i++)
+-        half[i] = (__fp16)lut[i];
++    int ret;
+ 
+     desc = [[MTLTextureDescriptor alloc] init];
+     desc.textureType = MTLTextureType3D;
+@@ -364,64 +405,20 @@ static int make_lut_texture(AVFilterContext *avctx, float scale[3], float offset
+     desc.storageMode = MTLStorageModeShared;
+     ctx->lut_texture = [ctx->mtl_device newTextureWithDescriptor:desc];
+     [desc release];
+-    if (!ctx->lut_texture) {
+-        ret = AVERROR(ENOMEM);
+-        goto end;
+-    }
+-    [ctx->lut_texture replaceRegion:MTLRegionMake3D(0, 0, 0, n, n, n)
+-                        mipmapLevel:0
+-                              slice:0
+-                          withBytes:half
+-                        bytesPerRow:n * 4 * sizeof(*half)
+-                      bytesPerImage:(NSUInteger)n * n * 4 * sizeof(*half)];
++    if (!ctx->lut_texture)
++        return AVERROR(ENOMEM);
++    if ((ret = fill_lut_texture(avctx, lo, hi)) < 0)
++        return ret;
+ 
++    /* The reshaping takes the code values made [0, 1] (k), and gives the
++     * table its own signal, over [0, 1]. */
++    *dovi_norm = k;
+     for (int i = 0; i < 3; i++) {
+         float span = (n - 1.0f) / n / (hi[i] - lo[i]);
+-        scale[i]  = k * span;
++        scale[i]  = (ctx->lut_params.dovi ? 1.0f : k) * span;
+         offset[i] = 0.5f / n - lo[i] * span;
+     }
+-    av_log(avctx, AV_LOG_VERBOSE, "Tone mapping by a %d-point table, source peak %.0f cd/m2\n",
+-           n, ctx->lut_params.src_peak);
+-
+-end:
+-    av_free(lut);
+-    av_free(half);
+-    return ret;
+-}
+-
+-/* The table's source, as libplacebo takes it: the mastering display's peak,
+- * else MaxCLL, else 1000 cd/m2; `peak`, in tens of cd/m2, overrides them. */
+-static void set_lut_params(TonemapVideoToolboxContext *ctx, TonemapLutParams *p,
+-                           const AVFrame *in, const AVFrame *out)
+-{
+-    const AVFrameSideData *sd;
+-    double peak = 0;
+-
+-    memset(p, 0, sizeof(*p));
+-    p->trc = in->color_trc == AVCOL_TRC_ARIB_STD_B67 ? TMLUT_TRC_HLG : TMLUT_TRC_PQ;
+-    p->in_full_range = in->color_range == AVCOL_RANGE_JPEG;
+-    p->out_full_range = out->color_range == AVCOL_RANGE_JPEG;
+-    if ((sd = av_frame_get_side_data(in, AV_FRAME_DATA_MASTERING_DISPLAY_METADATA))) {
+-        const AVMasteringDisplayMetadata *m = (const AVMasteringDisplayMetadata *)sd->data;
+-        if (m->has_luminance) {
+-            peak = av_q2d(m->max_luminance);
+-            p->src_min = av_q2d(m->min_luminance);
+-        }
+-        if (m->has_primaries) {
+-            p->has_master_prim = 1;
+-            for (int i = 0; i < 3; i++) {
+-                p->master_prim[2 * i]     = av_q2d(m->display_primaries[i][0]);
+-                p->master_prim[2 * i + 1] = av_q2d(m->display_primaries[i][1]);
+-            }
+-            p->master_prim[6] = av_q2d(m->white_point[0]);
+-            p->master_prim[7] = av_q2d(m->white_point[1]);
+-        }
+-    }
+-    if (peak <= 0 && (sd = av_frame_get_side_data(in, AV_FRAME_DATA_CONTENT_LIGHT_LEVEL)))
+-        peak = ((const AVContentLightMetadata *)sd->data)->MaxCLL;
+-    if (ctx->peak > 0)
+-        peak = ctx->peak * 10;
+-    p->src_peak = peak > 0 ? peak : 1000;
++    return 0;
+ }
+ 
+ static int tonemap_videotoolbox_init(AVFilterContext *avctx)
+@@ -605,7 +602,7 @@ static int tonemap_videotoolbox_init(AVFilterContext *avctx)
+     skip_tonemap = ctx->trc_out == AVCOL_TRC_SMPTE2084;
+     hlg_eotf_bt2446b = ctx->trc_in == AVCOL_TRC_ARIB_STD_B67 &&
+                        ctx->trc_out != AVCOL_TRC_SMPTE2084;
+-    dovi_reshape = !!ctx->dovi;
++    dovi_reshape = !!ctx->dovi || (ctx->use_lut && ctx->lut_reshape);
+     map_in_src_space = !is_tone_mode_rgb && !is_tone_mode_max;
+ 
+     [constant_values setConstantValue:&tone_param type:MTLDataTypeFloat withName:@"tone_param"];
+@@ -679,24 +676,26 @@ static int tonemap_videotoolbox_init(AVFilterContext *avctx)
+     [constant_values setConstantValue:&hlg_eotf_bt2446b type:MTLDataTypeBool withName:@"hlg_eotf_bt2446b"];
+     [constant_values setConstantValue:&dovi_reshape type:MTLDataTypeBool withName:@"dovi_reshape"];
+     if (dovi_reshape) {
++        /* The table's Dolby Vision makes these its own; they are set all the same. */
++        const struct FFDOVIMetadataRemap *dv = ctx->dovi ? ctx->dovi : &ctx->lut_dovi;
+         for (i = 0; i < 3; i++) {
+             for (j = 0; j < 3; j++)
+-                ycc2rgb_offset[i] -= (float)(ctx->dovi->nonlinear[i][j] * ctx->dovi->nonlinear_offset[j]);
++                ycc2rgb_offset[i] -= (float)(dv->nonlinear[i][j] * dv->nonlinear_offset[j]);
+         }
+         [constant_values setConstantValue:&ycc2rgb_offset type:MTLDataTypeFloat3 withName:@"ycc2rgb_offset"];
+-        ff_matrix_mul_3x3(lms2rgb, dovi_lms2rgb_matrix, ctx->dovi->linear);
++        ff_matrix_mul_3x3(lms2rgb, dovi_lms2rgb_matrix, dv->linear);
+         // ycc2rgb
+-        rgb_matrix_1[0] = (float)ctx->dovi->nonlinear[0][0];
+-        rgb_matrix_1[1] = (float)ctx->dovi->nonlinear[0][1];
+-        rgb_matrix_1[2] = (float)ctx->dovi->nonlinear[0][2];
++        rgb_matrix_1[0] = (float)dv->nonlinear[0][0];
++        rgb_matrix_1[1] = (float)dv->nonlinear[0][1];
++        rgb_matrix_1[2] = (float)dv->nonlinear[0][2];
+ 
+-        rgb_matrix_2[0] = (float)ctx->dovi->nonlinear[1][0];
+-        rgb_matrix_2[1] = (float)ctx->dovi->nonlinear[1][1];
+-        rgb_matrix_2[2] = (float)ctx->dovi->nonlinear[1][2];
++        rgb_matrix_2[0] = (float)dv->nonlinear[1][0];
++        rgb_matrix_2[1] = (float)dv->nonlinear[1][1];
++        rgb_matrix_2[2] = (float)dv->nonlinear[1][2];
+ 
+-        rgb_matrix_3[0] = (float)ctx->dovi->nonlinear[2][0];
+-        rgb_matrix_3[1] = (float)ctx->dovi->nonlinear[2][1];
+-        rgb_matrix_3[2] = (float)ctx->dovi->nonlinear[2][2];
++        rgb_matrix_3[0] = (float)dv->nonlinear[2][0];
++        rgb_matrix_3[1] = (float)dv->nonlinear[2][1];
++        rgb_matrix_3[2] = (float)dv->nonlinear[2][2];
+ 
+         [constant_values setConstantValue:&rgb_matrix_1 type:MTLDataTypeFloat3 withName:@"rgb_matrix_1"];
+         [constant_values setConstantValue:&rgb_matrix_2 type:MTLDataTypeFloat3 withName:@"rgb_matrix_2"];
+@@ -811,16 +810,20 @@ static int tonemap_videotoolbox_init(AVFilterContext *avctx)
+                                     avctx->inputs[0]->h > 2 * avctx->outputs[0]->h);
+     [constant_values setConstantValue:&is_scaled type:MTLDataTypeBool withName:@"is_scaled"];
+     {
+-        bool use_lut = ctx->use_lut;
+-        float lut_scale[3] = { 0 }, lut_offset[3] = { 0 };
++        bool use_lut = ctx->use_lut, lut_dovi = ctx->use_lut && ctx->lut_reshape;
++        float lut_scale[3] = { 0 }, lut_offset[3] = { 0 }, dovi_norm = 1.0f;
+         [constant_values setConstantValue:&use_lut type:MTLDataTypeBool withName:@"use_lut"];
+         if (use_lut) {
+-            err = make_lut_texture(avctx, lut_scale, lut_offset);
++            err = make_lut_texture(avctx, lut_scale, lut_offset, &dovi_norm);
+             if (err < 0)
+                 goto fail;
++            ctx->lut_reshape_init = ctx->lut_reshape;
++            ctx->lut_full_range_init = ctx->lut_params.in_full_range;
+         }
+         [constant_values setConstantValue:lut_scale type:MTLDataTypeFloat3 withName:@"lut_in_scale"];
+         [constant_values setConstantValue:lut_offset type:MTLDataTypeFloat3 withName:@"lut_in_offset"];
++        [constant_values setConstantValue:&lut_dovi type:MTLDataTypeBool withName:@"lut_dovi"];
++        [constant_values setConstantValue:&dovi_norm type:MTLDataTypeFloat withName:@"lut_dovi_norm"];
+     }
+     [constant_values setConstantValue:&is_scaled_4taps type:MTLDataTypeBool withName:@"is_scaled_4taps"];
+     {
+@@ -1013,6 +1016,7 @@ static int tonemap_videotoolbox_filter_frame(AVFilterLink *inlink, AVFrame *inpu
+     TonemapVideoToolboxContext *ctx = avctx->priv;
+     AVFrameSideData  *dovi_sd = NULL;
+     AVFrame *output = NULL;
++    TonemapLutParams lut_p;
+ 
+     CVMetalTextureRef in_y, in_u_uv, in_v;
+     id<MTLTexture> in_y_tex, in_u_uv_tex, in_v_tex = NULL;
+@@ -1041,8 +1045,27 @@ static int tonemap_videotoolbox_filter_frame(AVFilterLink *inlink, AVFrame *inpu
+     if (err < 0)
+         goto fail;
+ 
+-    /* The table maps HDR10 and HLG alone: no Dolby Vision reshaping. */
+-    if (ctx->apply_dovi && !ctx->use_lut)
++    /* The table reads the frame's metadata itself, Dolby Vision's reshaping
++     * among it: a frame of a Dolby Vision stream without it, as some
++     * streams' first ones are, takes the last frame's. */
++    if (ctx->use_lut) {
++        TonemapLutParams p;
++        int reshape = ff_tonemap_lut_frame_params(&p, input, outlink->color_range == AVCOL_RANGE_JPEG,
++                                                  ctx->peak * 10, ctx->apply_dovi, &ctx->lut_dovi);
++        if (!reshape && ctx->lut_reshape && ctx->apply_dovi &&
++            !av_frame_get_side_data(input, AV_FRAME_DATA_DOVI_METADATA)) {
++            p = ctx->lut_params;
++            reshape = 1;
++        }
++        if (reshape) {
++            input->color_trc = AVCOL_TRC_SMPTE2084;
++            input->colorspace = AVCOL_SPC_BT2020_NCL;
++            input->color_primaries = AVCOL_PRI_BT2020;
++            input->color_range = AVCOL_RANGE_JPEG;
++        }
++        ctx->lut_reshape = reshape;
++        lut_p = p;
++    } else if (ctx->apply_dovi)
+         dovi_sd = av_frame_get_side_data(input, AV_FRAME_DATA_DOVI_METADATA);
+ 
+     // check DOVI->HDR10/HLG
+@@ -1131,17 +1154,26 @@ static int tonemap_videotoolbox_filter_frame(AVFilterLink *inlink, AVFrame *inpu
+     /* The table is built again, with the pipeline it is part of, whenever
+      * the stream's metadata changes (its peak, its mastering display). */
+     if (ctx->use_lut) {
+-        TonemapLutParams p;
+-
+         if (ctx->out_desc->comp[0].depth != 8) {
+             av_log(ctx, AV_LOG_ERROR, "The table makes 8-bit output only\n");
+             err = AVERROR(ENOSYS);
+             goto fail;
+         }
+-        set_lut_params(ctx, &p, input, output);
+-        if (ctx->initialised && memcmp(&p, &ctx->lut_params, sizeof(p)))
++        if (ctx->initialised && (ctx->lut_reshape != ctx->lut_reshape_init ||
++                                 lut_p.in_full_range != ctx->lut_full_range_init)) {
++            /* Another pipeline: with or without the reshaping, or another range in. */
+             tonemap_videotoolbox_uninit_common(avctx);
+-        ctx->lut_params = p;
++            ctx->lut_params = lut_p;
++        } else if (ctx->initialised && memcmp(&lut_p, &ctx->lut_params, sizeof(lut_p))) {
++            /* Another scene's or stream's brightness: the same pipeline, its
++             * table filled again. */
++            float lo[3], hi[3];
++            ctx->lut_params = lut_p;
++            if ((err = fill_lut_texture(avctx, lo, hi)) < 0)
++                goto fail;
++        } else {
++            ctx->lut_params = lut_p;
++        }
+     }
+ 
+     if (!ctx->initialised) {
+@@ -1153,8 +1185,10 @@ static int tonemap_videotoolbox_filter_frame(AVFilterLink *inlink, AVFrame *inpu
+     }
+ 
+     if (ctx->dovi) {
+-        tonemap_videotoolbox_update_dovi_buf(avctx);
++        tonemap_videotoolbox_update_dovi_buf(avctx, ctx->dovi);
+         av_freep(&ctx->dovi);
++    } else if (ctx->use_lut && ctx->lut_reshape) {
++        tonemap_videotoolbox_update_dovi_buf(avctx, &ctx->lut_dovi);
+     }
+ 
+     // First Input Plane
+@@ -1275,6 +1309,8 @@ static int tonemap_videotoolbox_filter_frame(AVFilterLink *inlink, AVFrame *inpu
+ 
+     av_frame_remove_side_data(output, AV_FRAME_DATA_DOVI_RPU_BUFFER);
+     av_frame_remove_side_data(output, AV_FRAME_DATA_DOVI_METADATA);
++    if (ctx->trc_out != AVCOL_TRC_SMPTE2084)
++        av_frame_remove_side_data(output, AV_FRAME_DATA_DYNAMIC_HDR_PLUS);
+     return ff_filter_frame(outlink, output);
+ 
+ fail:

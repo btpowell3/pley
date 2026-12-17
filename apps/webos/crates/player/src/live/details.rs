@@ -490,6 +490,12 @@ mod tests {
                 "このテレビはTrueHDの音声を再生できません。",
                 "インターレース映像をプログレッシブに変換しています。",
             ),
+            (
+                Language::Ko,
+                "이 TV는 HEVC 12비트 비디오를 재생하지 못합니다.",
+                "이 TV는 TrueHD 오디오를 재생하지 못합니다.",
+                "인터레이스 비디오를 프로그레시브로 변환합니다.",
+            ),
         ] {
             with_language(language, || {
                 assert_eq!(NotAsSent::Video("hevc".into(), Some(12)).text(), video);

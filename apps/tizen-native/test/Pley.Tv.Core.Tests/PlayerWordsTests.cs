@@ -76,6 +76,23 @@ public sealed class PlayerWordsTests : IDisposable
     }
 
     [Fact]
+    public void The_player_reads_in_Korean_its_counts_in_one_form()
+    {
+        Strings.Use("ko");
+        Assert.Equal("자막", PlayerText.Subtitles);
+        Assert.Equal("자막: 영어 (SRT)", PlayerText.SubtitlesToast("영어 (SRT)"));
+        Assert.Equal("다음 재생 · 시즌 1 · 2화", SessionText.UpNext("시즌 1 · 2화"));
+        Assert.Equal("다른 기기에서 재생 중", Casts.Banner(" "));
+        Assert.Equal("전체 0초 중 1시간 2분", PlayerText.Position(3_720_000, 0));
+        Assert.Equal("2시간 1초", PlayerText.Spoken(7_201_000));
+        Assert.Equal("+0.5초", SubtitleSync.Label(500));
+        Assert.Equal("1.25×", PlaybackSpeeds.Label(1.25));
+        Assert.Equal("지금 재생(7)", PlayerText.PlayNowIn(7));
+        Assert.Equal("챕터 3 · 강도", PlayerText.ChapterLine(new ChapterMark("강도", 0, 1, null), 2));
+        Assert.Equal("챕터 3", PlayerText.ChapterLine(new ChapterMark("챕터 3", 0, 1, null), 2));
+    }
+
+    [Fact]
     public void Counts_and_numbers_are_the_languages_own()
     {
         Strings.Use("fr");

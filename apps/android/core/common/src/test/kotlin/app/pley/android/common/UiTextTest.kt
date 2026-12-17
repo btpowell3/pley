@@ -32,6 +32,8 @@ class UiTextTest {
         val nested = UiText.Sentence(UiText.res(R.string.error_nothing_answers))
         assertEquals("Nothing answers there.", nested.resolve(english))
         assertEquals("Rien ne répond à cette adresse.", nested.resolve(inLanguage("fr")))
+        // Korean has no capitals: the sentence only gains its full stop.
+        assertEquals("응답이 없습니다.", nested.resolve(inLanguage("ko")))
         assertEquals("Português", UiText.raw("Português").resolve(inLanguage("fr")))
     }
 

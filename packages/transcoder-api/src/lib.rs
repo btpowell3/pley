@@ -185,6 +185,11 @@ pub struct MediaStream {
     /// -90. Absent when not turned (and in older probes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotation: Option<i64>,
+    /// Whether the display matrix that turns the picture mirrors it as
+    /// well, as some front cameras' do: its determinant is negative.
+    /// Absent when not turned, and in older probes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mirrored: Option<bool>,
     /// The shape of its pixels, as ffprobe gives it: `32:27` on an
     /// anamorphic DVD, `1:1` for square ones. Absent in older probes, and
     /// where ffprobe gives none.
@@ -494,7 +499,8 @@ pub enum Tonemapper {
     Libplacebo,
     /// GPU via OpenCL (`tonemap_opencl`).
     Opencl,
-    /// The CPU's tone mapper: FFmpeg's `tonemapx` where it has it
+    /// The CPU's tone mapper: Pley's FFmpeg's `tonemap_lut` where it has it
+    /// ([`Capabilities::tonemap_lut`]), else FFmpeg's `tonemapx`
     /// ([`Capabilities::tonemapx`]), else zimg (`zscale` + `tonemap`). The
     /// name stays, for the settings and servers that know it.
     Zscale,
@@ -505,6 +511,17 @@ pub enum Tonemapper {
     /// this value would make its status unreadable to them.
     #[serde(rename = "vpp_qsv")]
     QuickSync,
+    /// NVIDIA's GPU via CUDA (`tonemap_cuda`, Pley's FFmpeg), between its
+    /// decoder and NVENC without the frames leaving it, in place of OpenCL
+    /// and the CPU: the transcoder's choice, never one to ask for. Never
+    /// sent, as [`Tonemapper::QuickSync`]: [`VideoPlan::tonemap_cuda`] says it.
+    #[serde(rename = "tonemap_cuda")]
+    Cuda,
+    /// The Mac's GPU via Metal (`tonemap_videotoolbox`, Pley's FFmpeg),
+    /// between VideoToolbox's decoder and its encoder, as [`Tonemapper::Cuda`]
+    /// is on NVIDIA's. Never sent: [`VideoPlan::tonemap_videotoolbox`] says it.
+    #[serde(rename = "tonemap_videotoolbox")]
+    Videotoolbox,
 }
 
 impl Tonemapper {
@@ -514,6 +531,8 @@ impl Tonemapper {
             Tonemapper::Opencl => "opencl",
             Tonemapper::Zscale => "zscale",
             Tonemapper::QuickSync => "vpp_qsv",
+            Tonemapper::Cuda => "tonemap_cuda",
+            Tonemapper::Videotoolbox => "tonemap_videotoolbox",
         }
     }
 }
@@ -624,8 +643,9 @@ pub struct GpuPipeline {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub main10: Vec<String>,
     /// Those whose frames its scaler brings to memory in 10 bits (P010),
-    /// for the tone mapper. Rockchip's only, whose encoders take 8 bits:
-    /// RGA3 (RK3588) makes P010, RGA2 (RK3568 and older) doesn't.
+    /// for the tone mapper: 8-bit ones too, for HDR stored in 8 bits.
+    /// Rockchip's only, whose encoders take 8 bits: RGA3 (RK3588) makes
+    /// P010, RGA2 (RK3568 and older) doesn't.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub p010: Vec<String>,
     /// Those whose frames its scaler brings to memory (NV12), for the
@@ -707,6 +727,31 @@ pub struct Capabilities {
     /// Windows. A start-up test.
     #[serde(default)]
     pub qsv_overlay: bool,
+    /// CUDA tone maps HDR to SDR between NVIDIA's decoder and NVENC
+    /// ([`Tonemapper::Cuda`]). A start-up test.
+    #[serde(default)]
+    pub cuda_tonemap: bool,
+    /// CUDA lays picture subtitles on NVIDIA's frames (`overlay_cuda`). A
+    /// start-up test.
+    #[serde(default)]
+    pub cuda_overlay: bool,
+    /// CUDA draws text subtitles on NVIDIA's frames itself
+    /// (`subtitles_cuda`, Pley's FFmpeg). A start-up test.
+    #[serde(default)]
+    pub cuda_subtitles: bool,
+    /// Metal tone maps HDR to SDR between VideoToolbox's decoder and its
+    /// encoder ([`Tonemapper::Videotoolbox`]). A start-up test.
+    #[serde(default)]
+    pub vt_tonemap: bool,
+    /// Metal lays picture subtitles on VideoToolbox's frames
+    /// (`overlay_videotoolbox`). A start-up test.
+    #[serde(default)]
+    pub vt_overlay: bool,
+    /// libass draws text subtitles on VideoToolbox's frames in their own
+    /// memory, which the CPU shares with the GPU (`subtitles_videotoolbox`,
+    /// Pley's FFmpeg). A start-up test.
+    #[serde(default)]
+    pub vt_subtitles: bool,
     /// OpenCL tone maps Dolby Vision by its own metadata between FFmpeg's
     /// decoder on Direct3D 11 and Quick Sync's encoder, the frames never
     /// copied (Windows, with Pley's FFmpeg or jellyfin-ffmpeg): where Dolby
@@ -714,12 +759,34 @@ pub struct Capabilities {
     /// that carries the metadata.
     #[serde(default)]
     pub qsv_opencl_dovi: bool,
+    /// The same for HDR10 and HDR10+, by HDR10's static metadata, with
+    /// HDR10's own curve (BT.2390 on ICtCp's intensity): where HDR10 goes
+    /// from the start, and HDR10+ when libplacebo can't keep up. A start-up
+    /// test of its own, so that one failing leaves the other.
+    #[serde(default)]
+    pub qsv_opencl_hdr10: bool,
     /// OpenCL tone maps HDR on a Rockchip board's Mali GPU between
     /// Rockchip's decoder and its encoder, the frames mapped from one to
     /// the other rather than copied (Arm's OpenCL driver, with Pley's
     /// FFmpeg or jellyfin-ffmpeg). A start-up test, on the route jobs take.
     #[serde(default)]
     pub rkmpp_opencl: bool,
+    /// Rockchip's decoder reads Dolby Vision's metadata in 10-bit HEVC, as
+    /// FFmpeg's own decoder does, and RGA brings it to memory with every
+    /// frame: for OpenCL's tone mapper and tonemapx, which read it. A
+    /// start-up test, on a clip that carries the metadata.
+    #[serde(default)]
+    pub rkmpp_dovi: bool,
+    /// OpenCL tone maps Dolby Vision by that metadata on the Mali GPU, on
+    /// [`Capabilities::rkmpp_opencl`]'s route. A start-up test, on a clip
+    /// whose frames OpenCL refuses without the metadata.
+    #[serde(default)]
+    pub rkmpp_opencl_dovi: bool,
+    /// RGA turns Rockchip's decoded frames as it scales them, a picture
+    /// shown turned (a phone's portrait video) staying on the chip. A
+    /// start-up test, in 8 bits and in 10 where RGA makes P010.
+    #[serde(default)]
+    pub rga_turns: bool,
     /// Tone mappers whose frames reach a VAAPI encoder (Linux): libplacebo
     /// on a Vulkan device and OpenCL on a device made from the VAAPI one,
     /// the frames uploaded back to it. A start-up test; zimg always does.
@@ -808,6 +875,20 @@ pub struct Capabilities {
     /// fraction of the time zimg's chain takes. Older transcoders use zimg's.
     #[serde(default)]
     pub tonemapx: bool,
+    /// The CPU's tone mapper is Pley's FFmpeg's `tonemap_lut`, which passed
+    /// a start-up test: libplacebo's picture (BT.2390 in IPT, its gamut
+    /// mapping) from a table, scaled in the same pass. Without
+    /// [`Capabilities::tonemap_lut_metadata`] it reads no Dolby Vision
+    /// metadata: profile 5 stays with `tonemapx`.
+    #[serde(default)]
+    pub tonemap_lut: bool,
+    /// `tonemap_lut`, and the Mac's GPU, which reads the same table, read
+    /// Dolby Vision's metadata (`apply_dovi`, Pley's FFmpeg 9.1) and
+    /// HDR10+'s: the table is made again for each scene, Dolby Vision
+    /// reshaped by its RPU (profile 5 included) and tone mapped from its
+    /// scene's brightness, as libplacebo does.
+    #[serde(default)]
+    pub tonemap_lut_metadata: bool,
     /// AMF encoders get frames FFmpeg uploaded to the AMD GPU (Direct3D 11)
     /// rather than frames in system memory, which AMF copies over itself
     /// several times slower (Windows).
@@ -1480,11 +1561,23 @@ pub struct VideoPlan {
     /// ([`Tonemapper::QuickSync`]); `tonemap` is then `None`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tonemap_quick_sync: bool,
+    /// CUDA tone maps on NVIDIA's GPU ([`Tonemapper::Cuda`]); `tonemap` is
+    /// then `None`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemap_cuda: bool,
+    /// Metal tone maps on the Mac's GPU ([`Tonemapper::Videotoolbox`]);
+    /// `tonemap` is then `None`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemap_videotoolbox: bool,
     /// The CPU's tone mapper ([`Tonemapper::Zscale`]) is FFmpeg's
     /// `tonemapx` ([`Capabilities::tonemapx`]) rather than zimg's chain;
     /// `tonemap` still says `zscale`, which older servers know.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tonemapx: bool,
+    /// The CPU's tone mapper is Pley's FFmpeg's `tonemap_lut`
+    /// ([`Capabilities::tonemap_lut`]); `tonemap` still says `zscale`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemap_lut: bool,
     /// What libplacebo does of its work (`tonemap` libplacebo only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tonemap_quality: Option<TonemapQuality>,
@@ -1520,12 +1613,20 @@ impl VideoPlan {
     }
 
     /// The filter that tone maps, by its name in the FFmpeg command:
-    /// `tonemapx` where the CPU's tone mapper is it rather than zimg's chain
-    /// (`tonemap` says `zscale` for both), `vpp_qsv` where Quick Sync's
-    /// scaler does (`tonemap` is `None` then).
+    /// `tonemap_lut` or `tonemapx` where the CPU's tone mapper is one of
+    /// them rather than zimg's chain
+    /// (`tonemap` says `zscale` for both), `vpp_qsv`, `tonemap_cuda` or
+    /// `tonemap_videotoolbox` where a GPU's own does (`tonemap` is `None`
+    /// then).
     pub fn tonemapper_name(&self) -> Option<&'static str> {
-        let mapper = if self.tonemap_quick_sync { Some(Tonemapper::QuickSync) } else { self.tonemap };
+        let mapper = match (self.tonemap_quick_sync, self.tonemap_cuda, self.tonemap_videotoolbox) {
+            (true, ..) => Some(Tonemapper::QuickSync),
+            (_, true, _) => Some(Tonemapper::Cuda),
+            (.., true) => Some(Tonemapper::Videotoolbox),
+            _ => self.tonemap,
+        };
         mapper.map(|t| match t {
+            Tonemapper::Zscale if self.tonemap_lut => "tonemap_lut",
             Tonemapper::Zscale if self.tonemapx => "tonemapx",
             t => t.as_str(),
         })

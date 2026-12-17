@@ -5,7 +5,7 @@ Origin: https://github.com/jellyfin/jellyfin-ffmpeg/blob/v8.1.3-2/debian/patches
 The stand-in frame ffmpeg gives an encoder whose filter graph produced
 nothing carries the hardware frames context a hardware encoder needs.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -14,7 +14,7 @@ it changes.
 diff --git a/fftools/ffmpeg_filter.c b/fftools/ffmpeg_filter.c
 --- a/fftools/ffmpeg_filter.c
 +++ b/fftools/ffmpeg_filter.c
-@@ -2653,10 +2653,21 @@ static int close_output(OutputFilterPriv
+@@ -2803,10 +2803,21 @@ static int close_output(OutputFilterPriv *ofp, FilterGraphThread *fgt)
      if (!fgt->got_frame) {
          AVFrame *frame = fgt->frame;
          FrameData *fd;

@@ -11,6 +11,6 @@
     ],
     "stagingDir": "out/staging",
     "outFile": "out/pley-roku.zip",
-    "minFirmwareVersion": "12.0.0",
+    "minFirmwareVersion": "15.0.0",
     "diagnosticLevel": "hint"
 }

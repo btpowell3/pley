@@ -10,7 +10,8 @@
       "pl": "Polski",
       "de": "Deutsch",
       "tr": "Türkçe",
-      "ja": "日本語"
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "automatic": "Otomatik ({{language}})"
   },
@@ -90,11 +91,13 @@
     "playerAvplayHint": "Her video için Samsung’un AVPlay’i, eskisi gibi"
   },
   "audio": {
-    "intro": "Dolby Digital, Dolby Digital Plus ve Atmos her zaman doğrudan aktarılır. Alıcınız destekliyorsa bunları açın; aksi halde Pley bunları dönüştürür.",
+    "intro": "Dolby Digital, Dolby Digital Plus ve Atmos her zaman doğrudan aktarılır. Alıcınız destekliyorsa TrueHD ve DTS’yi açın; aksi halde Pley bunları dönüştürür.",
     "truehd": "Dolby TrueHD’yi doğrudan aktar",
     "truehdHint": "Yalnızca TV’den TrueHD alan bir alıcıyla",
     "dts": "DTS’yi doğrudan aktar",
-    "dtsHint": "Yalnızca TV’den DTS alan bir alıcıyla"
+    "dtsHint": "Yalnızca TV’den DTS alan bir alıcıyla",
+    "streamSurround": "Dönüştürülen videolarda surround ses",
+    "streamSurroundHint": "Bir video sessiz oynatılıyorsa kapatın"
   },
   "display": {
     "size": "Altyazı boyutu",

@@ -6,7 +6,7 @@ D3D11VA decodes into an array of textures where the driver prefers one,
 as Intel's does, instead of one texture array: its frames can then be
 shared with Quick Sync and OpenCL.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -15,7 +15,7 @@ it changes.
 diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
 --- a/libavcodec/dxva2.c
 +++ b/libavcodec/dxva2.c
-@@ -298,12 +298,13 @@ static void dxva_list_guids_debug(AVCode
+@@ -294,12 +294,13 @@ static void dxva_list_guids_debug(AVCodecContext *avctx, void *service,
  }
  
  static int dxva_get_decoder_guid(AVCodecContext *avctx, void *service, void *surface_format,
@@ -31,7 +31,7 @@ diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
  
      *decoder_guid = ff_GUID_NULL;
      for (i = 0; dxva_modes[i].guid; i++) {
-@@ -434,7 +435,7 @@ static int dxva2_create_decoder(AVCodecC
+@@ -430,7 +431,7 @@ static int dxva2_create_decoder(AVCodecContext *avctx)
      }
  
      ret = dxva_get_decoder_guid(avctx, sctx->dxva2_service, &surface_format,
@@ -40,7 +40,7 @@ diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
      CoTaskMemFree(guid_list);
      if (ret < 0) {
          goto fail;
-@@ -524,28 +525,34 @@ static DXGI_FORMAT d3d11va_map_sw_to_hw_
+@@ -523,28 +524,34 @@ static DXGI_FORMAT d3d11va_map_sw_to_hw_format(enum AVPixelFormat pix_fmt)
      }
  }
  
@@ -89,7 +89,7 @@ diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
      guid_count = ID3D11VideoDevice_GetVideoDecoderProfileCount(device_hwctx->video_device);
      guid_list = av_malloc_array(guid_count, sizeof(*guid_list));
      if (guid_list == NULL || guid_count == 0) {
-@@ -563,36 +570,71 @@ static int d3d11va_create_decoder(AVCode
+@@ -562,36 +569,71 @@ static int d3d11va_create_decoder(AVCodecContext *avctx)
      }
  
      ret = dxva_get_decoder_guid(avctx, device_hwctx->video_device, &surface_format,
@@ -172,7 +172,7 @@ diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
                                                              (ID3D11VideoDecoderOutputView**) &sctx->d3d11_views[i]);
          if (FAILED(hr)) {
              av_log(avctx, AV_LOG_ERROR, "Could not create the decoder output view %d\n", i);
-@@ -608,7 +650,8 @@ static int d3d11va_create_decoder(AVCode
+@@ -607,7 +649,8 @@ static int d3d11va_create_decoder(AVCodecContext *avctx)
      }
  
      sctx->d3d11_config = config;
@@ -182,7 +182,7 @@ diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
  
      sctx->decoder_ref = bufref_wrap_interface((IUnknown *)sctx->d3d11_decoder);
      if (!sctx->decoder_ref)
-@@ -718,9 +761,19 @@ int ff_dxva2_common_frame_params(AVCodec
+@@ -727,9 +770,19 @@ int ff_dxva2_common_frame_params(AVCodecContext *avctx,
      if (frames_ctx->format == AV_PIX_FMT_D3D11) {
          AVD3D11VAFramesContext *frames_hwctx = frames_ctx->hwctx;
          AVD3D11VADeviceContext *device_hwctx = device_ctx->hwctx;
@@ -190,7 +190,7 @@ diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
 +        D3D11_VIDEO_DECODER_DESC desc = { 0 };
 +        D3D11_VIDEO_DECODER_CONFIG config;
  
-         frames_hwctx->BindFlags |= D3D11_BIND_DECODER;
+         frames_hwctx->BindFlags |= D3D11_BIND_DECODER | D3D11_BIND_SHADER_RESOURCE;
          frames_hwctx->require_sync = device_hwctx->device_desc.VendorId == 0x8086;
 +
 +        if (!d3d11va_get_decoder_desc_and_config(avctx, frames_ctx, 0, &decoder_guid, &desc, &config)) {
@@ -202,7 +202,7 @@ diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
      }
  #endif
  
-@@ -825,14 +878,40 @@ int ff_dxva2_decode_uninit(AVCodecContex
+@@ -834,14 +887,40 @@ int ff_dxva2_decode_uninit(AVCodecContext *avctx)
      return 0;
  }
  
@@ -245,7 +245,7 @@ diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
              av_log((void *)avctx, AV_LOG_ERROR, "get_buffer frame is invalid!\n");
              return NULL;
          }
-@@ -854,8 +933,10 @@ unsigned ff_dxva2_get_surface_index(cons
+@@ -863,8 +942,10 @@ unsigned ff_dxva2_get_surface_index(const AVCodecContext *avctx,
      }
  #endif
  #if CONFIG_D3D11VA
@@ -272,7 +272,7 @@ diff --git a/libavcodec/dxva2_internal.h b/libavcodec/dxva2_internal.h
 diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
 --- a/libavutil/hwcontext_d3d11va.c
 +++ b/libavutil/hwcontext_d3d11va.c
-@@ -318,7 +318,8 @@ static int d3d11va_frames_init(AVHWFrame
+@@ -321,7 +321,8 @@ static int d3d11va_frames_init(AVHWFramesContext *ctx)
          ctx->initial_pool_size = texDesc2.ArraySize;
          hwctx->BindFlags = texDesc2.BindFlags;
          hwctx->MiscFlags = texDesc2.MiscFlags;
@@ -285,7 +285,7 @@ diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
 diff --git a/libavutil/hwcontext_d3d11va.h b/libavutil/hwcontext_d3d11va.h
 --- a/libavutil/hwcontext_d3d11va.h
 +++ b/libavutil/hwcontext_d3d11va.h
-@@ -202,6 +202,11 @@ typedef struct AVD3D11VAFramesContext {
+@@ -209,6 +209,11 @@ typedef struct AVD3D11VAFramesContext {
       * Whether the frames require extra sync when exporting as external memory.
       */
      int require_sync;

@@ -159,7 +159,7 @@
     "signIn": "Zaloguj się ponownie, aby prosić o filmy i seriale",
     "signInApprovals": "Zaloguj się ponownie, aby tutaj zatwierdzać i odrzucać prośby.",
     "tmdbKey": "Klucz tego serwera został odrzucony przez TMDB",
-    "tmdbKeyManage": "Popraw to w ustawieniach serwera: Ustawienia → Serwer w aplikacji internetowej.",
+    "tmdbKeyManage": "Popraw to w ustawieniach serwera: Ustawienia → Metadane w aplikacji internetowej.",
     "tmdbKeyBody": "Musi go sprawdzić administrator.",
     "tmdbDown": "TMDB nie odpowiada",
     "tmdbDownBody": "Szczegóły i obrazy wrócą, gdy TMDB znów zacznie odpowiadać.",

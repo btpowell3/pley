@@ -1,11 +1,13 @@
 [package]
 name = "pley-server"
-version = "0.1.25"
+version = "0.1.29"
 edition = "2024"
 rust-version = "1.95"
 description = "Pley media server: libraries, metadata, users, playback sessions and the web UI"
 license = "AGPL-3.0-only"
 publish = false
+# The tests are the [[test]] targets below.
+autotests = false
 
 [lib]
 name = "pley"
@@ -14,6 +16,24 @@ path = "src/lib.rs"
 [[bin]]
 name = "pley"
 path = "src/main.rs"
+
+# The integration tests are one binary (tests/main.rs says why), apart from
+# the three that change what their whole process shares.
+[[test]]
+name = "integration"
+path = "tests/main.rs"
+
+[[test]]
+name = "lifecycle"
+path = "tests/lifecycle.rs"
+
+[[test]]
+name = "logging"
+path = "tests/logging.rs"
+
+[[test]]
+name = "shutdown"
+path = "tests/shutdown.rs"
 
 [dependencies]
 # Shared wire types. The server must NOT depend on the transcoder crate

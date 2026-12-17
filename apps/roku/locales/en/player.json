@@ -76,7 +76,7 @@
     "downloads_other": "{{count, number}} downloads",
     "adding": "Adding {{name}}…",
     "noTrack": "The server didn't send the subtitles back.",
-    "notSetUp": "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Server.",
+    "notSetUp": "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Metadata.",
     "needsNewer": "Finding subtitles needs a newer Pley server.",
     "unreachable": "The server can't be reached.",
     "failed": "Something went wrong. Try again."

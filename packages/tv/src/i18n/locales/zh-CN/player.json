@@ -76,7 +76,7 @@
     "searchFailed": "无法搜索字幕。{{error}}",
     "noResults": "未找到此视频的{{language}}字幕。",
     "notSetUp": "此服务器尚未设置字幕搜索。",
-    "notSetUpAdmin": "此服务器尚未设置字幕搜索。请在网页版 Pley 的“设置 → 服务器 → 字幕”中设置。",
+    "notSetUpAdmin": "此服务器尚未设置字幕搜索。请在网页版 Pley 的“设置 → 元数据 → 字幕”中设置。",
     "needsUpdate": "此服务器无法搜索字幕：需要更新。",
     "addFailed": "无法添加这些字幕。{{error}}",
     "adding": "添加中…",

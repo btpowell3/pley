@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_tab_recommended">추천</string>
+    <string name="library_tab_library">라이브러리</string>
+    <string name="library_tab_collections">컬렉션</string>
+    <string name="library_search">검색</string>
+    <string name="library_sort_title">제목</string>
+    <string name="library_sort_year">연도</string>
+    <string name="library_sort_added">추가한 날짜</string>
+    <string name="library_sort_rating">평점</string>
+    <string name="library_sort_user_rating">내 평점</string>
+    <string name="library_sort_release">공개일</string>
+    <string name="library_sort_duration">길이</string>
+    <string name="library_sort_last_played">마지막 재생</string>
+    <string name="library_sort_bitrate">비트레이트</string>
+    <string name="library_sort_by">정렬 기준</string>
+    <string name="library_order">순서</string>
+    <string name="library_ascending">오름차순</string>
+    <string name="library_descending">내림차순</string>
+    <string name="library_show">표시</string>
+    <string name="library_show_all">전체</string>
+    <string name="library_card_size">카드 크기</string>
+    <string name="library_density_small">작게</string>
+    <string name="library_density_medium">보통</string>
+    <string name="library_density_large">크게</string>
+    <string name="library_unwatched">시청 안 함</string>
+    <string name="library_watched">시청함</string>
+    <string name="library_genre">장르</string>
+    <string name="library_all_genres">모든 장르</string>
+    <string name="library_year">연도</string>
+    <string name="library_all_years">모든 연도</string>
+    <string name="library_resolution">해상도</string>
+    <string name="library_all_resolutions">모든 해상도</string>
+    <string name="library_dynamic_range">다이내믹 레인지</string>
+    <string name="library_all_dynamic_ranges">모든 다이내믹 레인지</string>
+    <string name="library_clear_filters">필터 지우기</string>
+    <string name="library_save_as">필터 저장…</string>
+    <plurals name="library_count_movies">
+        <item quantity="other">영화 %s편</item>
+    </plurals>
+    <plurals name="library_count_shows">
+        <item quantity="other">프로그램 %s개</item>
+    </plurals>
+    <plurals name="library_count_artists">
+        <item quantity="other">아티스트 %s명</item>
+    </plurals>
+    <plurals name="library_count_of_movies">
+        <item quantity="other">영화 %2$s편 중 %1$s편</item>
+    </plurals>
+    <plurals name="library_count_of_shows">
+        <item quantity="other">프로그램 %2$s개 중 %1$s개</item>
+    </plurals>
+    <plurals name="library_count_of_artists">
+        <item quantity="other">아티스트 %2$s명 중 %1$s명</item>
+    </plurals>
+    <plurals name="library_count_collections">
+        <item quantity="other">컬렉션 %s개</item>
+    </plurals>
+    <string name="library_failed">이 라이브러리를 불러오지 못했습니다</string>
+    <string name="library_missing_title">이 라이브러리가 없습니다</string>
+    <string name="library_missing_body">삭제되었거나 이 프로필에서 볼 수 없는 라이브러리일 수 있습니다.</string>
+    <string name="library_empty_title">이 라이브러리는 비어 있습니다</string>
+    <string name="library_empty_body">아직 아무것도 없습니다. 서버가 작품을 추가하면 표시됩니다.</string>
+    <string name="library_no_matches_title">일치하는 항목 없음</string>
+    <string name="library_no_matches_body">이 라이브러리에 현재 필터와 일치하는 항목이 없습니다.</string>
+    <string name="library_recommended_failed">추천을 불러오지 못했습니다</string>
+    <string name="library_recommended_empty_title">아직 추천할 항목이 없습니다</string>
+    <string name="library_recommended_empty_body">라이브러리에 항목이 생기면 추천이 표시됩니다.</string>
+    <string name="library_collections_failed">컬렉션을 불러오지 못했습니다</string>
+    <string name="library_collections_empty_title">아직 컬렉션이 없습니다</string>
+    <string name="library_collections_empty_movies">같은 TMDB 컬렉션의 영화가 이 라이브러리에 두 편 이상 있으면 여기에 묶여 표시됩니다.</string>
+    <string name="library_collections_empty_shows">이 라이브러리에는 아직 컬렉션이 없습니다.</string>
+    <string name="library_collections_category">카테고리</string>
+    <string name="library_collections_all_categories">모든 카테고리</string>
+    <string name="collection_label">컬렉션</string>
+    <string name="collection_smart">스마트</string>
+    <string name="collection_play">재생</string>
+    <string name="collection_shuffle">셔플 재생</string>
+    <string name="collection_more">더 보기</string>
+    <string name="collection_less">접기</string>
+    <string name="collection_movies">영화</string>
+    <string name="collection_shows">TV 프로그램</string>
+    <string name="collection_empty_movies">이 컬렉션에는 아직 아무것도 없습니다.</string>
+    <string name="collection_failed">이 컬렉션을 불러오지 못했습니다</string>
+    <string name="collection_nothing_to_play">재생할 항목이 없습니다. 이 프로그램에는 아직 에피소드가 없습니다</string>
+    <string name="collections_title">컬렉션</string>
+    <plurals name="library_count_books">
+        <item quantity="other">책 %s권</item>
+    </plurals>
+    <plurals name="library_count_of_books">
+        <item quantity="other">%2$s권 중 %1$s권</item>
+    </plurals>
+</resources>

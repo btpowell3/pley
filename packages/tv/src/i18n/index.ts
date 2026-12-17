@@ -1,7 +1,7 @@
 /**
  * The languages the Samsung app is in: English, French, Spanish, German,
  * Polish, Turkish, Chinese (Simplified and Traditional, as
- * {@link supportedLanguage} tells them apart) and Japanese.
+ * {@link supportedLanguage} tells them apart), Japanese and Korean.
  *
  * Each language's words are in `locales/<language>/<area>.json`, in the
  * web app's format (nested keys, `{{name}}`, `_one`/`_few`/`_many`/`_other`),
@@ -22,10 +22,10 @@ import { createElement, Fragment, type ComponentChildren, type VNode } from "pre
 import { signal, type ReadonlySignal } from "@preact/signals";
 import { catalogs, type Catalog } from "./catalogs";
 
-export const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja"] as const;
+export const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-/** The globe's mark for a language: its letters ("FR", "DE"), or for Chinese its script ("简", "繁"). */
+/** The globe's mark for a language: its letters ("FR", "KO"), or for Chinese its script ("简", "繁"). */
 export function languageMark(language: Language): string {
   return language === "zh-CN" ? "简" : language === "zh-TW" ? "繁" : language.toUpperCase();
 }
@@ -183,13 +183,13 @@ export type PluralForm = "one" | "few" | "many" | "other";
  * Turkish "one" is exactly 1; French "one" is 0 to 1.99…; Spanish "one" is
  * 1. French and Spanish say "many" for a whole number of millions
  * (1 000 000, 2 000 000…).
- * Chinese and Japanese count nothing: every number takes "other". Polish "one" is
+ * Chinese, Japanese and Korean count nothing: every number takes "other". Polish "one" is
  * exactly 1, "few" a whole number ending in 2 to 4 but not 12 to 14 (2, 24,
  * 102), "many" every other whole number (0, 5, 12, 25), and "other" one
  * with a fraction (1.5).
  */
 export function pluralForm(lang: Language, n: number): PluralForm {
-  if (lang === "zh-CN" || lang === "zh-TW" || lang === "ja") return "other";
+  if (lang === "zh-CN" || lang === "zh-TW" || lang === "ja" || lang === "ko") return "other";
   const abs = Math.abs(n);
   const whole = Math.floor(abs);
   const integer = whole === abs;

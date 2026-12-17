@@ -1,0 +1,189 @@
+{
+  "names": {
+    "requests": "요청",
+    "yourRequests": "내 요청",
+    "discover": "둘러보기"
+  },
+  "counts": {
+    "episodes_other": "에피소드 {{count}}개",
+    "seasons_other": "시즌 {{count}}개"
+  },
+  "shared": {
+    "loadFailed": "불러올 수 없습니다: {{error}}",
+    "couldNotLoad": "불러올 수 없습니다",
+    "seeAll": "모두 보기",
+    "progress": "{{title}}: {{stage}}",
+    "tmdbCredit": "세부 정보와 사진은 TMDB에서 가져옵니다.",
+    "tmdbEndorsement": "이 제품은 TMDB API를 사용하지만 TMDB의 보증이나 인증을 받지 않았습니다.",
+    "checkKey": "키 확인",
+    "signIn": "로그인",
+    "pickSeason": "시즌을 선택하세요.",
+    "seasons": "시즌",
+    "request": "요청",
+    "reason": "사유",
+    "approve": "승인",
+    "decline": "거절"
+  },
+  "off": {
+    "title": "요청이 꺼져 있습니다",
+    "text": "요청을 켜면 사용자가 영화와 TV 프로그램을 요청할 수 있고, 승인한 항목은 Radarr와 Sonarr로 보냅니다.",
+    "setUp": "요청 설정"
+  },
+  "discover": {
+    "documentTitle": "둘러보기: {{query}}",
+    "lists": {
+      "trending": "이번 주 트렌드",
+      "movies": "인기 영화",
+      "shows": "인기 TV 프로그램",
+      "upcoming": "개봉 예정",
+      "anime": "인기 애니메이션"
+    },
+    "backToSearch": "검색으로 돌아가기",
+    "resultsFor": "“{{query}}” 검색 결과",
+    "searchFailed": "TMDB를 검색할 수 없습니다",
+    "nothingFound": "TMDB에 “{{query}}” 검색 결과가 없습니다",
+    "nothingFoundHint": "철자를 바꾸거나 원어 제목으로 검색해 보세요.",
+    "backToDiscover": "둘러보기로 돌아가기",
+    "emptyList": "지금은 여기에 아무것도 없습니다",
+    "emptyListAgeLimit": "TMDB의 이 목록에 있는 작품은 이 프로필의 연령 제한을 넘습니다.",
+    "emptyListToday": "오늘은 TMDB의 이 목록에 아무것도 없습니다.",
+    "trendingNow": "지금 뜨는 작품",
+    "moreAboutIt": "자세히 보기",
+    "waiting_other": "대기 중",
+    "loadFailed": "둘러보기를 불러올 수 없습니다",
+    "seeYourRequests": "내 요청 보기"
+  },
+  "page": {
+    "manageHint": "사용자가 요청한 작품입니다. 승인하면 연결된 Radarr 또는 Sonarr로 작품을 보냅니다.",
+    "ownHint": "내가 요청하거나 알림을 받는 작품과 진행 상황입니다.",
+    "signInToDecide": "여기서 승인하거나 거절하려면 다시 로그인하세요.",
+    "loadFailed": "요청을 불러올 수 없습니다",
+    "tabs": {
+      "attention": "확인 필요",
+      "all": "모든 요청",
+      "mine": "내 요청"
+    },
+    "statusGroup": "상태",
+    "kindGroup": "종류",
+    "all": "전체",
+    "statuses": {
+      "pending": "대기 중",
+      "approved": "승인됨",
+      "available": "시청 가능",
+      "declined": "거절됨",
+      "failed": "실패"
+    },
+    "movies": "영화",
+    "shows": "TV 프로그램",
+    "whoAsked": "요청한 사람",
+    "everyone": "모든 사용자",
+    "findTitle": "작품 찾기",
+    "searchLabel": "다음을 포함하는 작품의 요청",
+    "clearFilters": "필터 지우기",
+    "attentionHint": "새 요청과 보내지 못한 요청이 여기에 표시됩니다.",
+    "seeAll": "모든 요청 보기",
+    "findSomething": "요청할 작품 찾기",
+    "empty": {
+      "match": "일치하는 요청이 없습니다.",
+      "attention": "확인할 항목이 없습니다.",
+      "everyone": {
+        "pending": "결정을 기다리는 요청이 없습니다.",
+        "approved": "진행 중인 요청이 없습니다.",
+        "available": "아직 시청할 수 있는 요청이 없습니다.",
+        "declined": "거절된 요청이 없습니다.",
+        "failed": "실패한 요청이 없습니다.",
+        "none": "아직 아무도 요청하지 않았습니다."
+      },
+      "yours": {
+        "pending": "결정을 기다리는 내 요청이 없습니다.",
+        "approved": "진행 중인 내 요청이 없습니다.",
+        "available": "아직 시청할 수 있는 내 요청이 없습니다.",
+        "declined": "거절된 내 요청이 없습니다.",
+        "failed": "실패한 내 요청이 없습니다.",
+        "none": "아직 요청한 항목이 없습니다."
+      }
+    }
+  },
+  "bulk": {
+    "region": "선택한 요청",
+    "picked_other": "요청 {{count}}개 선택됨",
+    "approved_other": "요청 {{count}}개를 승인했습니다.",
+    "declined_other": "요청 {{count}}개를 거절했습니다.",
+    "approvedSome": "{{total}}개 중 {{done}}개를 승인했습니다. “{{title}}”: {{error}}",
+    "declinedSome": "{{total}}개 중 {{done}}개를 거절했습니다. “{{title}}”: {{error}}",
+    "declineTitle_other": "요청 {{count}}개를 거절할까요?",
+    "reasonHint": "선택 사항. 요청한 사람에게 표시됩니다."
+  },
+  "card": {
+    "select": "{{title}} 선택",
+    "new": "신규",
+    "watch": "시청",
+    "youAsked": "<when/> 내가 요청함",
+    "nameAsked": "<when/> <name>{{name}}</name> 님이 요청함",
+    "someoneAsked": "<when/> 다른 사람이 요청함",
+    "youFollow": "알림 받는 중",
+    "followers_other": "{{count}}명이 알림 받는 중",
+    "declined": "거절됨",
+    "declinedBy": "{{name}} 님이 거절함",
+    "declinedWhen": "<when/> 거절됨",
+    "declinedByWhen": "<when/> {{name}} 님이 거절함",
+    "reason": ": “{{reason}}”",
+    "sentTo": "보낸 곳: {{where}}",
+    "outOfReach": "준비되었지만 열 수 없는 라이브러리에 있습니다. 관리자에게 문의하세요"
+  },
+  "actions": {
+    "more": "{{title}} 관련 작업",
+    "markedByHand": "“{{title}}” 항목을 직접 추가함으로 표시했습니다.",
+    "unfollowed": "더 이상 “{{title}}” 알림을 받지 않습니다.",
+    "deleteText": "<strong>{{title}}</strong> 항목을 요청하거나 알림을 받는 모든 사용자에게서 삭제됩니다. Radarr와 Sonarr에 있는 항목은 그대로 유지됩니다.",
+    "askAgain": "다시 요청될 수 있습니다.",
+    "noMore": "더 이상 요청되지 않습니다.",
+    "noMoreUnlessFollowed": "알림을 받는 사람이 유지하지 않는 한 더 이상 요청되지 않습니다."
+  },
+  "approve": {
+    "title": "“{{title}}” 승인",
+    "retryTitle": "“{{title}}” 다시 시도",
+    "withSettings": "설정의 선택 사항으로 승인",
+    "retryWithSettings": "설정의 선택 사항으로 다시 시도",
+    "notConnected": "{{service}}에 연결되어 있지 않습니다",
+    "notConnectedText": "연결되거나 누군가 직접 추가할 때까지 승인 상태로 유지됩니다.",
+    "lastOptions": "프로필과 폴더는 마지막으로 받은 목록입니다.",
+    "optionsFailed": "{{service}}의 프로필과 폴더를 불러올 수 없습니다",
+    "qualityProfile": "품질 프로필",
+    "folder": "폴더",
+    "settingsChoice": "설정의 선택 사항",
+    "goneProfile": "프로필 {{id}}(없어짐)",
+    "goneFolder": "{{folder}}(없어짐)",
+    "freeSpace": "{{path}}({{free}} 남음)",
+    "seasonsHint": "제외한 시즌은 요청에서 빠지며, 다시 요청될 수 있습니다."
+  },
+  "decline": {
+    "title": "“{{title}}” 요청을 거절할까요?",
+    "nameHears": "{{name}} 님에게 거절되었다는 알림이 가며, 사유를 입력하면 함께 전달됩니다.",
+    "someoneHears": "요청한 사람에게 거절되었다는 알림이 가며, 사유를 입력하면 함께 전달됩니다.",
+    "followersHear": "알림을 받는 사람에게도 사유 없이 알림이 갑니다.",
+    "optional": "선택 사항.",
+    "placeholder": "디스크로 갖고 있어요"
+  },
+  "title": {
+    "coming": "{{date}} 공개 예정",
+    "open": "열기",
+    "inLibrary": "라이브러리에 있음",
+    "requestMoreSeasons": "시즌 더 요청",
+    "notOpen": "이 계정은 요청을 사용할 수 없습니다.",
+    "signInToAsk": "영화 및 TV 프로그램을 요청하려면 다시 로그인하세요",
+    "requested": "요청됨",
+    "following": "알림 받는 중",
+    "stopFollowing": "알림 끄기",
+    "tellMeToo": "나도 알림 받기",
+    "askedAlready": "이미 다른 사람이 요청했습니다.",
+    "requests_other": "요청",
+    "cast": "출연진",
+    "loadFailed": "이 작품을 불러올 수 없습니다"
+  },
+  "picker": {
+    "title": "어떤 시즌을 요청할까요?",
+    "auto": "요청하는 즉시 승인되어 다운로드로 보내집니다.",
+    "decided": "관리자가 결정합니다. 시청할 수 있게 되면 알려 드립니다."
+  }
+}

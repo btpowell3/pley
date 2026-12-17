@@ -1428,11 +1428,11 @@ fn account_language(cx: &Cx<'_>, state: &mut State) -> Answer {
     let language = match &body["language"] {
         Value::Null => None,
         Value::String(l)
-            if matches!(l.as_str(), "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | "ja") =>
+            if matches!(l.as_str(), "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | "ja" | "ko") =>
         {
             Some(l.clone())
         }
-        _ => return Err(bad_request("language is en, fr, es, de, pl, tr, zh-CN, zh-TW, ja or null")),
+        _ => return Err(bad_request("language is en, fr, es, de, pl, tr, zh-CN, zh-TW, ja, ko or null")),
     };
     let profile = state.profile_mut(cx.caller().profile);
     profile.language = language;

@@ -56,7 +56,8 @@
       "pl": "Polski",
       "de": "Deutsch",
       "tr": "Türkçe",
-      "ja": "日本語"
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "accountHint": "Oturum açtığınız her cihazda Pley’in sizin için kullandığı dil. Otomatik, her cihazın kendi dilini izler.",
     "serverHint": "Sunucunun kendi metinlerinin ve dili Pley’de henüz bulunmayan cihazların dili. Herkes kendi dilini Hesap sayfasından seçebilir.",
@@ -387,7 +388,7 @@
       "off": "İstekler kapalı",
       "offText": "Bu sunucu film ve dizi isteği kabul etmiyor.",
       "tmdbKey": "TMDB bu sunucunun anahtarını reddetti",
-      "tmdbKeyManage": "Ayarlar → Sunucu bölümünden kontrol edin.",
+      "tmdbKeyManage": "Ayarlar → Meta veriler bölümünden kontrol edin.",
       "tmdbKeyText": "Bir yöneticinin kontrol etmesi gerekiyor.",
       "tmdbDown": "TMDB yanıt vermiyor",
       "tmdbDownText": "Biraz sonra tekrar deneyin.",

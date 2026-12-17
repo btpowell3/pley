@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_fact_model">모델</string>
+    <string name="diagnostics_fact_kind">종류</string>
+    <string name="diagnostics_fact_memory">메모리</string>
+    <string name="diagnostics_fact_tier">메모리 등급</string>
+    <string name="diagnostics_fact_buffer">플레이어 버퍼</string>
+    <string name="diagnostics_kind_phone">휴대폰</string>
+    <string name="diagnostics_memory_gb">%1$.1f GB</string>
+    <string name="diagnostics_memory_low">%1$s(저메모리 기기)</string>
+    <string name="diagnostics_buffer_ahead">%1$d-%2$d초 분량</string>
+    <string name="diagnostics_buffer_bytes">%1$d MiB</string>
+    <string name="diagnostics_buffer_behind">%1$d초 뒤</string>
+</resources>

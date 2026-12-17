@@ -2,7 +2,7 @@
 //! administrator changes and pley saves in its config file. Listening anew
 //! while pley runs is in lifecycle.rs.
 
-mod common;
+use crate::common;
 
 use axum::http::StatusCode;
 use serde_json::{Value, json};

@@ -1,0 +1,101 @@
+{
+  "title": "설정",
+  "categories": {
+    "profile": "프로필",
+    "playback": "재생",
+    "appearance": "화면 스타일",
+    "server": "서버",
+    "diagnostics": "진단",
+    "about": "정보"
+  },
+  "serverValue": "이 Roku가 사용하는 서버",
+  "thisRoku": "이 Roku",
+  "tmdb": "이 제품은 TMDB API를 사용하지만 TMDB의 보증이나 인증을 받지 않았습니다.",
+  "web": "웹에서 계정 관리",
+  "webHint": "같은 네트워크에 있는 휴대폰이나 컴퓨터에서 이름, 사진, 비밀번호, PIN, 2단계 로그인, 기기 및 앱을 관리하세요.",
+  "unreachable": "지금은 서버에 연결할 수 없습니다.",
+  "rows": {
+    "history": "시청 기록",
+    "switchProfile": "프로필 전환",
+    "sortLibraries": "라이브러리 정렬",
+    "switchServer": "서버 전환",
+    "signOut": "로그아웃"
+  },
+  "language": {
+    "title": "언어",
+    "automatic": "자동({{language}})",
+    "tooOld": "계정에 {{language}} 설정을 저장하려면 서버의 Pley를 업데이트하세요."
+  },
+  "dateFormat": {
+    "title": "날짜 형식",
+    "automatic": "자동({{example}})"
+  },
+  "timeFormat": {
+    "title": "시간 형식",
+    "automatic": "자동({{example}})",
+    "hours24": "24시간({{example}})",
+    "hours12": "12시간({{example}})"
+  },
+  "quality": "화질",
+  "autoplay": "다음 에피소드 자동 재생",
+  "alwaysStartAs": "항상 이 프로필로 시작",
+  "usedLast": "마지막으로 사용한 프로필",
+  "signOut": {
+    "title": "로그아웃할까요?",
+    "body": "{{name}} 서버에서 로그아웃됩니다.",
+    "confirm": "로그아웃"
+  },
+  "loadingProfile": "프로필을 불러오는 중…",
+  "changeOnWeb": "웹({{address}})에서 변경하세요.",
+  "readOnly": "이 서버는 앱에서 이 설정을 바꾸도록 허용하지 않습니다. 웹({{address}})에서 바꾸세요.",
+  "diagnostics": "진단",
+  "openDiagnostics": "진단 열기",
+  "openDiagnosticsValue": "이 Roku가 재생할 수 있는 형식",
+  "licences": "오픈 소스 라이선스",
+  "version": "버전",
+  "diagnosticsPage": {
+    "app": "Roku용 Pley {{version}}",
+    "plays": "재생 가능한 형식"
+  },
+  "licence": "Roku용 Pley는 GNU Affero General Public License 버전 3(AGPL-3.0-only)에 따른 자유 소프트웨어입니다.",
+  "appearance": {
+    "title": "화면 스타일",
+    "theme": "테마",
+    "hint": "이 TV에서 보이는 Pley의 모습입니다. 프로필마다 따로 저장됩니다.",
+    "names": {
+      "midnight": "자정",
+      "midday": "정오",
+      "starlight": "별빛",
+      "twilight": "황혼",
+      "moonlight": "달빛",
+      "nightshade": "밤그림자",
+      "greenlight": "초록빛",
+      "sunshine": "햇살",
+      "blacklight": "블랙라이트"
+    },
+    "about": {
+      "midnight": "불은 끄고, 팝콘은 켜고",
+      "midday": "한밤중인데 브런치 타임",
+      "starlight": "숙취 없는 샴페인",
+      "twilight": "햇볕에 타지 않는 노을",
+      "moonlight": "턱시도 모드",
+      "nightshade": "양치식물 사이에 숨어서",
+      "greenlight": "실내에서 즐기는 잔디밭",
+      "sunshine": "주스 팩 인증",
+      "blacklight": "색깔 따윈 신경 안 씀"
+    },
+    "accent": {
+      "title": "강조 색",
+      "hint": "버튼, 링크 등 포커스 항목에 적용됩니다.",
+      "own": "기본",
+      "names": {
+        "sky": "하늘색",
+        "violet": "보라색",
+        "miami": "마이애미",
+        "gold": "금색",
+        "mint": "민트",
+        "amber": "호박색"
+      }
+    }
+  }
+}

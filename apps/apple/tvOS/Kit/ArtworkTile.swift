@@ -7,7 +7,8 @@ import SwiftUI
 /// (without one, its title's gradient with Pley's mark and its library's
 /// glyph, the caption naming it), and below it a caption of one or two
 /// lines. Over the picture, the progress while in progress, a check once
-/// watched, or a show's unwatched episodes. One element for VoiceOver
+/// watched, or a show's unwatched episodes, and its file's quality badges
+/// where the listing asks for them ("4K", "DV"). One element for VoiceOver
 /// ("Arrival, 2016", "watched"). A long press on Select opens its title's
 /// actions, and Play/Pause plays it; a mark made there shows at once.
 struct ArtworkTile: View {
@@ -70,6 +71,7 @@ struct ArtworkTile: View {
                 }
             }
             .overlay(alignment: .topTrailing) { badge }
+            .overlay(alignment: .bottomLeading) { QualityBadges(badges: tile.badges) }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
     }
 
@@ -103,6 +105,31 @@ struct ArtworkTile: View {
                     .mutedText()
                     .lineLimit(1)
             }
+        }
+    }
+}
+
+/// A file's quality ("4K", "DV") at the foot of its picture: white on
+/// black, as over any picture, whatever the theme.
+private struct QualityBadges: View {
+    let badges: [String]
+
+    var body: some View {
+        if !badges.isEmpty {
+            HStack(spacing: 8) {
+                ForEach(badges, id: \.self) { badge in
+                    Text(verbatim: badge)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 3)
+                        .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 6))
+                }
+            }
+            .padding(.leading, 10)
+            .padding(.bottom, 16)
+            // The tile's label reads them.
+            .accessibilityHidden(true)
         }
     }
 }

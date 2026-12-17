@@ -10,6 +10,7 @@
     <string name="language_de" translatable="false">Deutsch</string>
     <string name="language_tr" translatable="false">Türkçe</string>
     <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_ko" translatable="false">한국어</string>
 
     <!--
       Why a request failed (errorText), in lower case and without a full

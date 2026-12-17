@@ -20,7 +20,7 @@ public sealed class LanguageGlobe
 
     public LanguageGlobe(AppState app) => this.app = app;
 
-    /// <summary>The globe's words: the language shown, by its two letters ("FR", "JA"), or for Chinese its script ("简", "繁").</summary>
+    /// <summary>The globe's words: the language shown, by its two letters ("FR", "JA", "KO"), or for Chinese its script ("简", "繁").</summary>
     public string Label => app.Language.Value switch
     {
         "zh-CN" => "简",
@@ -31,7 +31,7 @@ public sealed class LanguageGlobe
     /// <summary>The list's title: "Choose a language".</summary>
     public static string Title => Strings.T("signin.language.choose");
 
-    /// <summary>Automatic, then each language in itself: English, Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文 and 日本語.</summary>
+    /// <summary>Automatic, then each language in itself: English, Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어.</summary>
     public IReadOnlyList<LanguageChoice> Choices
     {
         get

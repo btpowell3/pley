@@ -1,7 +1,7 @@
 //! End-to-end tests of the Plex-compatible API (`pley::plex`), in-process
 //! against a temporary data directory, like tests/api.rs.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

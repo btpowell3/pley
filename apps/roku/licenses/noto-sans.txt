@@ -1,10 +1,10 @@
-fonts/noto-sc-*.ttf, fonts/noto-tc-*.ttf and fonts/noto-jp-*.ttf in this package are
-Noto Sans SC, TC and JP (https://github.com/google/fonts, ofl/notosanssc,
-ofl/notosanstc and ofl/notosansjp), cut to the characters the app writes,
-and Noto Sans JP to common Japanese text (scripts/subset-roku-cjk.py), for
-its Chinese and Japanese. The Latin, Greek and Cyrillic letters Noto Sans
-JP lacks are drawn in its cut from Roboto Medium (licenses/roboto.txt).
-Their license:
+fonts/noto-sc-*.ttf, fonts/noto-tc-*.ttf, fonts/noto-jp-*.ttf and fonts/noto-kr-*.ttf in this
+package are Noto Sans SC, TC, JP and KR (https://github.com/google/fonts, ofl/notosanssc,
+ofl/notosanstc, ofl/notosansjp and ofl/notosanskr), cut to the characters the app writes,
+Noto Sans JP to common Japanese text and Noto Sans KR to KS X 1001's Hangul
+(scripts/subset-roku-cjk.py), for its Chinese, Japanese and Korean. The Latin, Greek and
+Cyrillic letters Noto Sans JP and KR lack are drawn in their cuts from Roboto Medium
+(licenses/roboto.txt). Their license:
 
 Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
 

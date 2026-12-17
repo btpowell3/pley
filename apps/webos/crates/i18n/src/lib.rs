@@ -192,7 +192,7 @@ pub fn count(key: &str, count: i64, values: &[(&str, &dyn Display)]) -> String {
 
 /// The plural form `count` takes in `language`, as CLDR has it: "one" for 1 (in French 0 and 1
 /// too; German and Turkish count as English does), "many" in French and Spanish for a whole number
-/// of millions, "other" for the rest; Chinese and Japanese have "other" for every count. Polish has "few" for 2
+/// of millions, "other" for the rest; Chinese, Japanese and Korean have "other" for every count. Polish has "few" for 2
 /// to 4 past each ten but the teens (2, 23, 104, not 12 to 14) and "many" for every other count
 /// but 1; its "other" is for fractions, which a count never has.
 pub fn plural(language: Language, count: i64) -> &'static str {
@@ -209,13 +209,13 @@ pub fn plural(language: Language, count: i64) -> &'static str {
 }
 
 /// The plural forms a counted key has in `language`: English, German and Turkish "one" and
-/// "other", French and Spanish "many" too, Chinese and Japanese only "other", Polish "one", "few",
+/// "other", French and Spanish "many" too, Chinese, Japanese and Korean only "other", Polish "one", "few",
 /// "many" and "other".
 pub fn plural_forms(language: Language) -> &'static [&'static str] {
     match language {
         Language::En | Language::De | Language::Tr => &["one", "other"],
         Language::Fr | Language::Es => &["one", "many", "other"],
-        Language::ZhCn | Language::ZhTw | Language::Ja => &["other"],
+        Language::ZhCn | Language::ZhTw | Language::Ja | Language::Ko => &["other"],
         Language::Pl => &["one", "few", "many", "other"],
     }
 }
@@ -259,7 +259,7 @@ pub fn catalog(language: Language) -> &'static HashMap<String, String> {
 /// Runs `f` with `language` shown on this thread, then puts back what was, even when `f` panics.
 /// The app uses it for words in a language other than the one shown (track titles name their
 /// language in English, so the formats look for the English name too); tests, to check words in
-/// French, Spanish, German, Polish, Turkish, Chinese or Japanese.
+/// French, Spanish, German, Polish, Turkish, Chinese, Japanese or Korean.
 pub fn with_language<T>(language: Language, f: impl FnOnce() -> T) -> T {
     struct Restore(Option<Language>);
     impl Drop for Restore {

@@ -11,7 +11,7 @@ import { xhrTransport, type Transport } from "./net/transport";
 import type { Platform, PlayerChoice, Probe } from "./platform";
 import { CAST_SWITCH_WAIT_MS, receiverQuery } from "./player/cast";
 import { Reporter } from "./player/reporter";
-import { RETIRED_SEEK_MEMORY_KEY } from "./player/seekmemory";
+import { forgetOlderServer, RETIRED_SEEK_MEMORY_KEYS, SEEK_MEMORY_SERVER_KEY } from "./player/seekmemory";
 import { isSummary, newsKeys, newsText, readyNews, readyText, statusFromRequest, titleKey } from "./requests";
 import type { SubtitleFont, SubtitlePosition } from "./subs/style";
 import { OffsetStore } from "./subs/sync";
@@ -34,6 +34,8 @@ export interface Settings {
   passthroughTrueHd: boolean;
   /** Send DTS to the receiver as it is. */
   passthroughDts: boolean;
+  /** Surround sound in streams, on a TV that asks (`asksStreamSurround`): on until it is turned off. */
+  streamSurround: boolean;
   /** Which of the TV's players plays videos: picked for each (`auto`), or always AVPlay. */
   player: PlayerChoice;
   /** How dates are written, apart from the language: Automatic until one is picked. */
@@ -53,6 +55,7 @@ const DEFAULT_SETTINGS: Settings = {
   quality: "auto",
   passthroughTrueHd: false,
   passthroughDts: false,
+  streamSurround: true,
   player: "auto",
   dateFormat: "auto",
   timeFormat: "auto",
@@ -333,7 +336,7 @@ export class AppState {
     setRegion(() => this.platform.region?.());
     setDateTimeFormats(this.settings.value.dateFormat, this.settings.value.timeFormat);
     // Seek refusals learned under rules since changed: learned again.
-    this.store.remove(RETIRED_SEEK_MEMORY_KEY);
+    for (const key of RETIRED_SEEK_MEMORY_KEYS) this.store.remove(key);
     const server = this.store.get(SERVER_KEY);
     if (server) {
       // Kept for the server in use before they were kept per server.
@@ -560,6 +563,7 @@ export class AppState {
     this.tokens = null;
     this.serverLanguage.value = undefined;
     this.store.remove(`${SERVER_FORMATS_KEY}.${server}`);
+    this.store.remove(`${SEEK_MEMORY_SERVER_KEY}.${server}`);
     setServerFormats(null, null);
     this.languageMissing.value = false;
   }
@@ -644,7 +648,7 @@ export class AppState {
   }
 
   updateSettings(patch: Partial<Settings>): void {
-    if ("passthroughTrueHd" in patch || "passthroughDts" in patch) this.capsPromise = null;
+    if ("passthroughTrueHd" in patch || "passthroughDts" in patch || "streamSurround" in patch) this.capsPromise = null;
     this.settings.value = { ...this.settings.value, ...patch };
     this.store.set(SETTINGS_KEY, JSON.stringify(this.settings.value));
     if ("quality" in patch) this.store.set(QUALITY_PICKED_KEY, "1");
@@ -683,6 +687,7 @@ export class AppState {
       return;
     }
     if (!info || this.server.value !== server) return;
+    forgetOlderServer(this.store, server, info.version);
     this.serverLanguage.value = info.language;
     setServerFormats(info.dateFormat, info.timeFormat);
     this.store.set(`${SERVER_FORMATS_KEY}.${server}`, JSON.stringify({ date: info.dateFormat, time: info.timeFormat }));
@@ -1056,7 +1061,7 @@ export class AppState {
     if (fresh) this.capsPromise = null;
     if (!this.capsPromise) {
       const s = this.settings.value;
-      const asked = this.platform.probe({ truehd: s.passthroughTrueHd, dts: s.passthroughDts }).catch(() => null);
+      const asked = this.platform.probe({ truehd: s.passthroughTrueHd, dts: s.passthroughDts, streamSurround: s.streamSurround }).catch(() => null);
       this.capsPromise = asked;
       void asked.then((probe) => {
         if (this.capsPromise === asked) this.probed.value = probe;

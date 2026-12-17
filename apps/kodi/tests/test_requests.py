@@ -307,7 +307,7 @@ class AskingTest(unittest.TestCase):
 
         self.assertEqual(said(503, "unavailable", setup=False), ("Requests are off", "This server doesn't take requests for movies and shows.", False))
         self.assertEqual(said(503, "tmdb_key", setup=True, retry=False), ("TMDB refused this server's key", "An administrator needs to check it.", False))
-        self.assertEqual(said(503, "tmdb_key", True, setup=True, retry=False)[1], "Check it on the web, in Settings → Server.")
+        self.assertEqual(said(503, "tmdb_key", True, setup=True, retry=False)[1], "Check it on the web, in Settings → Metadata.")
         self.assertEqual(said(503, "tmdb_down", setup=True), ("TMDB isn't answering", "", True))
         # A server from before the codes said only `setup`.
         self.assertEqual(said(503, "unavailable", setup=True)[0], "TMDB isn't answering")

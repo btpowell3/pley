@@ -4,7 +4,8 @@
 ' one again (and moves it to the top), Clear forgets them.
 ' What the libraries have (GET /api/search) comes in rows by kind, as on
 ' the other apps (lib/Search.brs): Movies, Shows, Seasons, Episodes,
-' Artists, Albums, Tracks, Live TV (cards; OK watches the channel), People.
+' Artists, Albums and Tracks in the order the server first lists them, then
+' Live TV (cards; OK watches the channel) and People.
 ' Where the person may ask for titles (the scene's summary), Discover (GET
 ' /api/discover/search?missing=1), asked at the same time and never waited
 ' for, comes after them: up to 20 titles, from 3 of TMDB's pages at most,

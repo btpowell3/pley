@@ -56,7 +56,8 @@
       "pl": "Polski",
       "de": "Deutsch",
       "tr": "Türkçe",
-      "ja": "日本語"
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "accountHint": "What Pley is in for you, on every device you sign in on. Automatic follows each device's language.",
     "serverHint": "The language of the server's own words, and of the devices whose language Pley isn't in yet. Each person can choose their own on their Account page.",
@@ -387,7 +388,7 @@
       "off": "Requests are off",
       "offText": "This server doesn't take requests for movies and shows.",
       "tmdbKey": "TMDB refused this server's key",
-      "tmdbKeyManage": "Check it in Settings → Server.",
+      "tmdbKeyManage": "Check it in Settings → Metadata.",
       "tmdbKeyText": "An administrator needs to check it.",
       "tmdbDown": "TMDB isn't answering",
       "tmdbDownText": "Try again in a moment.",

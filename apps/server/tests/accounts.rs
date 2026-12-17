@@ -3,7 +3,7 @@
 //! usable, PINs and profile switching, invitations, devices and login
 //! throttling.
 
-mod common;
+use crate::common;
 
 use std::time::{Duration, Instant};
 

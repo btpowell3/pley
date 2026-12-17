@@ -1,0 +1,31 @@
+{
+  "actions": {
+    "back": "뒤로",
+    "cancel": "취소",
+    "close": "닫기",
+    "delete": "삭제",
+    "done": "완료",
+    "ok": "확인",
+    "open": "열기",
+    "play": "재생",
+    "remove": "제거",
+    "resume": "이어서 재생",
+    "retry": "다시 시도",
+    "save": "저장",
+    "seeAll": "모두 보기",
+    "showMore": "더 보기",
+    "tryAgain": "다시 시도"
+  },
+  "states": {
+    "loading": "불러오는 중",
+    "saved": "저장했습니다"
+  },
+  "server": {
+    "cantReach": "서버에 연결할 수 없습니다",
+    "check": "{{reason}} 서버가 켜져 있고 이 기기가 같은 네트워크에 있는지 확인하세요.",
+    "nothingAnswers": "그 주소에서 응답이 없습니다.",
+    "noAnswerInTime": "제시간에 응답이 없습니다.",
+    "anotherDevice": "그 주소에서 다른 기기가 응답합니다.",
+    "refused": "서버가 거부했습니다(HTTP {{status}})"
+  }
+}

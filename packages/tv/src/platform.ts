@@ -11,10 +11,16 @@ import type { Key } from "./ui/keys";
  */
 export type PlayerChoice = "auto" | "avplay";
 
-/** What the person turned on in Settings for their receiver: formats sent as they are though the TV can't promise them. */
+/**
+ * What the person set in Settings › Audio. `truehd`, `dts`: formats sent to
+ * their receiver as they are though the TV can't promise them.
+ * `streamSurround`: surround sound in streams, on a TV that asks
+ * (`asksStreamSurround`).
+ */
 export interface CapsOverrides {
   truehd: boolean;
   dts: boolean;
+  streamSurround: boolean;
 }
 
 /** The capabilities report, the lines Diagnostics shows, and what the report can't say. */
@@ -88,6 +94,11 @@ export interface Platform {
   exit(): void;
   /** Asks "Exit Pley?" first: Samsung's rule for Back on the first screen. */
   asksBeforeExit?: boolean;
+  /**
+   * Whether Settings can turn off surround sound in streams: on a TV that
+   * could be silent on it, which its player gives no error for.
+   */
+  asksStreamSurround?(): boolean;
   /** Tells the app when the TV hides or shows it (Home key, another app, standby). */
   onVisibility(listener: (visible: boolean) => void): void;
   /**

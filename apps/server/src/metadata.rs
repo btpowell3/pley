@@ -168,6 +168,7 @@ struct MovieDetails {
     overview: Option<String>,
     tagline: Option<String>,
     vote_average: Option<f64>,
+    vote_count: Option<i64>,
     release_date: Option<String>,
     runtime: Option<i64>,
     #[serde(default)]
@@ -209,6 +210,7 @@ struct TvDetails {
     overview: Option<String>,
     tagline: Option<String>,
     vote_average: Option<f64>,
+    vote_count: Option<i64>,
     first_air_date: Option<String>,
     #[serde(default)]
     genres: Vec<Named>,
@@ -300,6 +302,46 @@ fn season_episode<'a>(
         _ => true,
     };
     (!taken.contains(&ep.episode_number) && length_fits).then_some(ep)
+}
+
+/// Whether `name` is one TMDB makes up for an episode it has no name for in
+/// that language: the episode's number and a word or two, "Episode 3",
+/// "Épisode 3", "第 3 集", "3화", or the number as an ordinal, "3. epizód". A
+/// title of more, or with punctuation, such as "Pilot (1)", is a real one.
+fn is_placeholder_name(name: &str, number: i64) -> bool {
+    let number = number.to_string();
+    let name = name.trim();
+    if name.is_empty() {
+        return true;
+    }
+    if !name.split(|c: char| !c.is_ascii_digit()).any(|digits| digits == number) {
+        return false;
+    }
+    let ordinal = format!("{number}.");
+    let rest = if name.contains(&ordinal) { name.replacen(&ordinal, " ", 1) } else { name.replacen(&number, " ", 1) };
+    !rest.chars().any(|c| c.is_ascii_digit() || c.is_ascii_punctuation())
+        && rest.split_whitespace().count() <= 2
+        && rest.chars().filter(|c| !c.is_whitespace()).count() <= 12
+}
+
+/// An episode's title and summary in the metadata language, with English
+/// (`in_english`, the same episode asked for in English) where TMDB has no
+/// translation: its summary when there is none, its name when the episode's
+/// is only a made-up one and the English one isn't too. Whatever TMDB has in
+/// the metadata language stays.
+fn episode_words(ep: &EpisodeDetails, in_english: Option<&EpisodeDetails>) -> (String, Option<String>) {
+    fn real_name(e: &EpisodeDetails) -> Option<&str> {
+        e.name.as_deref().map(str::trim).filter(|n| !is_placeholder_name(n, e.episode_number))
+    }
+    fn summary(e: &EpisodeDetails) -> Option<&str> {
+        e.overview.as_deref().filter(|s| !s.is_empty())
+    }
+    let number = ep.episode_number;
+    let title = real_name(ep)
+        .or_else(|| in_english.and_then(real_name))
+        .or_else(|| ep.name.as_deref().map(str::trim).filter(|n| !n.is_empty()))
+        .map_or_else(|| format!("Episode {number}"), str::to_owned);
+    (title, summary(ep).or_else(|| in_english.and_then(summary)).map(str::to_owned))
 }
 
 #[derive(Deserialize)]
@@ -496,7 +538,7 @@ impl MetadataAgent {
                 Err(TmdbError::Unauthorized) => {
                     let source =
                         if kind == "show" { self.providers.tv_source().map_or("TMDB", TvSource::name) } else { "TMDB" };
-                    tracing::error!("{source} rejected the API key; check Settings → Server");
+                    tracing::error!("{source} rejected the API key; check Settings → Metadata");
                     bail!("invalid {source} API key");
                 }
                 Err(TmdbError::NotFound) => tracing::debug!("no metadata match for item {id}"),
@@ -937,7 +979,8 @@ impl MetadataAgent {
 
     /// Whether TMDB accepts `key` (one not saved yet, say): one request.
     pub async fn check_tmdb(&self, key: &str) -> Result<(), ProviderError> {
-        match self.get_with::<serde::de::IgnoredAny>(key, "/configuration", &[]).await {
+        let language = self.settings.get().metadata_language.clone();
+        match self.get_with::<serde::de::IgnoredAny>(key, "/configuration", &[], &language).await {
             Ok(_) => Ok(()),
             Err(TmdbError::Unauthorized) => Err(ProviderError::Unauthorized("TMDB")),
             Err(TmdbError::NotFound) => Err(ProviderError::NotFound),
@@ -952,8 +995,19 @@ impl MetadataAgent {
     }
 
     pub(crate) async fn get<T: DeserializeOwned>(&self, path: &str, query: &[(&str, String)]) -> Result<T, TmdbError> {
+        let language = self.settings.get().metadata_language.clone();
+        self.get_in(path, query, &language).await
+    }
+
+    /// [`Self::get`] in `language` rather than the metadata language.
+    async fn get_in<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        query: &[(&str, String)],
+        language: &str,
+    ) -> Result<T, TmdbError> {
         let key = self.settings.get().tmdb_api_key.clone();
-        self.get_with(&key, path, query).await
+        self.get_with(&key, path, query, language).await
     }
 
     async fn get_with<T: DeserializeOwned>(
@@ -961,17 +1015,13 @@ impl MetadataAgent {
         key: &str,
         path: &str,
         query: &[(&str, String)],
+        language: &str,
     ) -> Result<T, TmdbError> {
-        let settings = self.settings.get();
         let key = key.trim();
         if key.is_empty() {
             return Err(TmdbError::Unauthorized);
         }
-        let mut req = self
-            .http
-            .get(format!("{}{path}", self.api))
-            .query(query)
-            .query(&[("language", settings.metadata_language.as_str())]);
+        let mut req = self.http.get(format!("{}{path}", self.api)).query(query).query(&[("language", language)]);
         req = if key.starts_with("eyJ") { req.bearer_auth(key) } else { req.query(&[("api_key", key)]) };
         // Errors leave the URL out: it carries the API key (logged otherwise).
         for attempt in 0..3 {
@@ -1079,7 +1129,7 @@ impl MetadataAgent {
             .and_then(|c| crate::ratings::age(country.as_deref(), crate::ratings::Kind::Film, c));
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE items SET title = ?, sort_title = ?, original_title = ?, year = COALESCE(?, year), summary = ?, tagline = ?,
-                rating = ?, content_rating = CASE WHEN {RATING_LOCKED} THEN content_rating ELSE ? END,
+                rating = ?, rating_votes = ?, content_rating = CASE WHEN {RATING_LOCKED} THEN content_rating ELSE ? END,
                 content_rating_country = CASE WHEN {RATING_LOCKED} THEN content_rating_country ELSE ? END,
                 rating_age = CASE WHEN {RATING_LOCKED} THEN rating_age ELSE ? END,
                 genres = ?, studio = ?, release_date = ?, duration_ms = COALESCE(duration_ms, ?),
@@ -1094,6 +1144,7 @@ impl MetadataAgent {
         .bind(details.overview.filter(|s| !s.is_empty()))
         .bind(details.tagline.filter(|s| !s.is_empty()))
         .bind(details.vote_average.filter(|v| *v > 0.0))
+        .bind(details.vote_average.filter(|v| *v > 0.0).and(details.vote_count))
         .bind(certification)
         .bind(country)
         .bind(age)
@@ -1157,7 +1208,7 @@ impl MetadataAgent {
         let age = rating.as_deref().and_then(|r| crate::ratings::age(country.as_deref(), crate::ratings::Kind::Tv, r));
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE items SET title = ?, sort_title = ?, original_title = ?, year = COALESCE(?, year), summary = ?, tagline = ?,
-                rating = ?, content_rating = CASE WHEN {RATING_LOCKED} THEN content_rating ELSE ? END,
+                rating = ?, rating_votes = ?, content_rating = CASE WHEN {RATING_LOCKED} THEN content_rating ELSE ? END,
                 content_rating_country = CASE WHEN {RATING_LOCKED} THEN content_rating_country ELSE ? END,
                 rating_age = CASE WHEN {RATING_LOCKED} THEN rating_age ELSE ? END,
                 genres = ?, studio = ?, release_date = ?, tmdb_id = ?, imdb_id = COALESCE(?, imdb_id),
@@ -1171,6 +1222,7 @@ impl MetadataAgent {
         .bind(details.overview.filter(|s| !s.is_empty()))
         .bind(details.tagline.filter(|s| !s.is_empty()))
         .bind(details.vote_average.filter(|v| *v > 0.0))
+        .bind(details.vote_average.filter(|v| *v > 0.0).and(details.vote_count))
         .bind(rating)
         .bind(country)
         .bind(age)
@@ -1236,6 +1288,7 @@ impl MetadataAgent {
                 let still = self.artwork(thumb.as_deref(), ep.still_path.as_deref(), "w780").await;
                 found.push((episode_id, ep, still));
             }
+            let english = self.season_in_english(tmdb_id, number, &found).await?;
             let mut tx = self.db.write.begin().await.map_err(|e| TmdbError::Other(e.into()))?;
             sqlx::query(
                 "UPDATE items SET title = ?, sort_title = ?, summary = ?, release_date = ?, year = ?, poster = COALESCE(?, poster),
@@ -1243,7 +1296,12 @@ impl MetadataAgent {
             )
             .bind(&name)
             .bind(format!("{number:04}"))
-            .bind(season.overview.clone().filter(|s| !s.is_empty()))
+            .bind(
+                [season.overview.as_ref(), english.as_ref().and_then(|e| e.overview.as_ref())]
+                    .into_iter()
+                    .flatten()
+                    .find(|s| !s.is_empty()),
+            )
             .bind(season.air_date.clone().filter(|d| !d.is_empty()))
             .bind(season.air_date.as_deref().and_then(year_of))
             .bind(poster)
@@ -1255,7 +1313,9 @@ impl MetadataAgent {
             .map_err(|e| TmdbError::Other(e.into()))?;
             for (episode_id, ep, still) in found {
                 let ep_number = ep.episode_number;
-                let title = ep.name.clone().filter(|n| !n.is_empty()).unwrap_or_else(|| format!("Episode {ep_number}"));
+                let in_english =
+                    english.as_ref().and_then(|e| e.episodes.iter().find(|e| e.episode_number == ep_number));
+                let (title, summary) = episode_words(ep, in_english);
                 sqlx::query(
                     "UPDATE items SET idx = ?, title = ?, sort_title = ?, summary = ?, release_date = ?, year = ?, rating = ?,
                         thumb = COALESCE(?, thumb), metadata_at = ?, updated_at = ? WHERE id = ?",
@@ -1263,7 +1323,7 @@ impl MetadataAgent {
                 .bind(ep_number)
                 .bind(&title)
                 .bind(sort_title(&title))
-                .bind(ep.overview.clone().filter(|s| !s.is_empty()))
+                .bind(summary)
                 .bind(ep.air_date.clone().filter(|d| !d.is_empty()))
                 .bind(ep.air_date.as_deref().and_then(year_of))
                 .bind(ep.vote_average.filter(|v| *v > 0.0))
@@ -1290,6 +1350,33 @@ impl MetadataAgent {
             .await
             .map_err(|e| TmdbError::Other(e.into()))?;
         Ok(())
+    }
+
+    /// The season in English, for its episodes the metadata language has no
+    /// translation of: TMDB answers for those with no overview and a name of
+    /// its own making ("Épisode 3"), until someone translates them, which
+    /// can take weeks for a new season. Asked only when one of the episodes
+    /// the library has lacks either, and the metadata language isn't English.
+    async fn season_in_english(
+        &self,
+        tmdb_id: i64,
+        number: i64,
+        found: &[(i64, &EpisodeDetails, Option<String>)],
+    ) -> Result<Option<SeasonDetails>, TmdbError> {
+        let language = self.settings.get().metadata_language.clone();
+        let english = language.split(['-', '_']).next().is_some_and(|l| l.eq_ignore_ascii_case("en"));
+        let untranslated = found.iter().any(|(_, ep, _)| {
+            ep.overview.as_deref().is_none_or(str::is_empty)
+                || ep.name.as_deref().is_none_or(|n| is_placeholder_name(n, ep.episode_number))
+        });
+        if english || !untranslated {
+            return Ok(None);
+        }
+        match self.get_in(&format!("/tv/{tmdb_id}/season/{number}"), &[], "en-US").await {
+            Ok(season) => Ok(Some(season)),
+            Err(TmdbError::NotFound) => Ok(None),
+            Err(e) => Err(e),
+        }
     }
 
     /// The TMDB picture `remote` as a stored reference, unless the item has
@@ -1416,6 +1503,72 @@ mod tests {
         assert_eq!(film(&HashSet::from([2]), Some(85 * 60_000)), Some(1));
         // Without a length, the title decides.
         assert_eq!(film(&HashSet::from([2]), None), Some(1));
+    }
+
+    #[test]
+    fn names_tmdb_makes_up_for_untranslated_episodes() {
+        for name in [
+            "Episode 3",
+            "Épisode 3",
+            "Folge 3",
+            "Odcinek 3",
+            "Bölüm 3",
+            "第 3 集",
+            "第3話",
+            "3화",
+            "3. epizód",
+            "3. Bölüm",
+            "  ",
+            "",
+        ] {
+            assert!(is_placeholder_name(name, 3), "{name:?}");
+        }
+        for name in [
+            "Pilot (1)",
+            "Episode 13",
+            "Love on the Brain",
+            "3 Days Later Than Planned",
+            "Chapter Three",
+            "Episode 3.5",
+        ] {
+            assert!(!is_placeholder_name(name, 3), "{name:?}");
+        }
+        assert!(!is_placeholder_name("Pilot (1)", 1), "punctuation makes it a title");
+    }
+
+    #[test]
+    fn untranslated_episodes_take_their_english_words() {
+        let episode = |number: i64, name: &str, overview: &str| -> EpisodeDetails {
+            serde_json::from_value(serde_json::json!({"episode_number": number, "name": name, "overview": overview}))
+                .unwrap()
+        };
+        let words = |ep: &EpisodeDetails, en: Option<&EpisodeDetails>| {
+            let (title, summary) = episode_words(ep, en);
+            (title, summary.unwrap_or_default())
+        };
+        let english = episode(1, "Collide", "A collision at Sea-Tac.");
+        // Translated: the French words stay.
+        assert_eq!(
+            words(&episode(1, "Collision", "Une collision."), Some(&english)),
+            ("Collision".into(), "Une collision.".into())
+        );
+        // Not translated: TMDB's made-up name and no summary.
+        assert_eq!(
+            words(&episode(1, "Épisode 1", ""), Some(&english)),
+            ("Collide".into(), "A collision at Sea-Tac.".into())
+        );
+        // A French name without a summary keeps its name.
+        assert_eq!(
+            words(&episode(1, "Collision", ""), Some(&english)),
+            ("Collision".into(), "A collision at Sea-Tac.".into())
+        );
+        // English has no name either: the French one stays.
+        assert_eq!(
+            words(&episode(7, "Épisode 7", ""), Some(&episode(7, "Episode 7", ""))),
+            ("Épisode 7".into(), "".into())
+        );
+        // Nothing at all: a number.
+        assert_eq!(words(&episode(2, "", ""), None), ("Episode 2".into(), "".into()));
     }
 
     fn result(id: i64, title: &str, date: &str, popularity: f64) -> SearchResult {

@@ -5,10 +5,12 @@ Every Localizable.xcstrings under apps/apple (the app targets, Top Shelf
 and each PleyKit module) must have, for every key:
 
 - a French, a Spanish, a German, a Polish, a Turkish, a Simplified and a
-  Traditional Chinese, and a Japanese translation, marked translated;
+  Traditional Chinese, a Japanese and a Korean translation, marked
+  translated;
 - the plural forms each language needs where a count varies the words:
   French and Spanish one, many and other, German and Turkish one and
-  other, Polish one, few, many and other, Chinese and Japanese only other;
+  other, Polish one, few, many and other, Chinese, Japanese and Korean
+  only other;
 - the same placeholders (%@, %lld, %1$@ ...) as the English;
 - no stale entry: one Xcode no longer finds in the code.
 
@@ -32,12 +34,12 @@ import sys
 from pathlib import Path
 
 APPLE = Path(__file__).resolve().parent.parent
-LANGUAGES = ("fr", "es", "de", "pl", "tr", "zh-Hans", "zh-Hant", "ja")
-# Chinese and Japanese counts don't change the word, so their catalogs need
-# only "other"; Polish needs all four: one, few (2–4, 22–24…), many (5–21,
+LANGUAGES = ("fr", "es", "de", "pl", "tr", "zh-Hans", "zh-Hant", "ja", "ko")
+# Chinese, Japanese and Korean counts don't change the word, so their catalogs
+# need only "other"; Polish needs all four: one, few (2–4, 22–24…), many (5–21,
 # 25–31…) and other (fractions). German and Turkish count as English does.
 PLURAL_FORMS = {"fr": ("one", "many", "other"), "es": ("one", "many", "other"),
-                "zh-Hans": ("other",), "zh-Hant": ("other",), "ja": ("other",),
+                "zh-Hans": ("other",), "zh-Hant": ("other",), "ja": ("other",), "ko": ("other",),
                 "pl": ("one", "few", "many", "other"), "de": ("one", "other"), "tr": ("one", "other")}
 ALL_FORMS = {form for forms in PLURAL_FORMS.values() for form in forms}
 

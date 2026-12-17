@@ -109,10 +109,12 @@ describe("date and time formats, as the shared fixture has them", () => {
   });
 
   it("writes times on the clock picked, else the device's", () => {
-    for (const c of fixture.times) {
+    for (const c of fixture.times as { language?: string; format: string; device24: boolean; time: string; out: string }[]) {
+      setLanguage((c.language ?? "en") as Language);
       const [h, m] = c.time.split(":").map(Number);
       const at = new Date(2026, 11, 5, h, m);
-      expect([c.format, c.device24, c.time, writeTime(at, uses24Hours(c.device24, c.format as TimeFormat))]).toEqual([c.format, c.device24, c.time, c.out]);
+      const written = writeTime(at, uses24Hours(c.device24, c.format as TimeFormat));
+      expect([c.language, c.format, c.device24, c.time, written]).toEqual([c.language, c.format, c.device24, c.time, c.out]);
     }
   });
 
@@ -122,6 +124,19 @@ describe("date and time formats, as the shared fixture has them", () => {
       const [h, m] = c.time.split(":").map(Number);
       expect([c.language, c.time, writeTime(new Date(2026, 11, 5, h, m), false)]).toEqual([c.language, c.time, c.out]);
     }
+  });
+
+  it("puts Chinese's word for the half of the day first, as Korean does", () => {
+    const evening = new Date(2026, 11, 5, 21, 5);
+    const morning = new Date(2026, 11, 5, 9, 5);
+    setLanguage("zh-CN");
+    expect([writeTime(morning, false), writeTime(evening, false), writeTime(evening, true)]).toEqual(["上午9:05", "下午9:05", "21:05"]);
+    setLanguage("zh-TW");
+    expect(writeTime(evening, false)).toBe("下午9:05");
+    setLanguage("ko");
+    expect([writeTime(morning, false), writeTime(evening, false)]).toEqual(["오전 9:05", "오후 9:05"]);
+    setLanguage("fr");
+    expect(writeTime(evening, false)).toBe("9:05 PM");
   });
 });
 
@@ -172,9 +187,17 @@ describe("date and time formats kept on the TV", () => {
     expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12月 2026");
     expect(writeDate(day("2026-12-05"), "full", "mdy")).toBe("12月 5, 2026");
     expect(writeDate(day("2026-12-05"), "weekday", "dmy-dots")).toBe("土 05.12.");
+    // Korean writes the month as its number, as Chinese does, and its own order on Automatic.
+    setLanguage("ko");
+    expect(writeDate(day("2026-12-05"), "short", "mdy")).toBe("12월 5");
+    expect(writeDate(day("2026-12-05"), "long", "dmy")).toBe("5 12월 2026");
+    expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("2026년 12월 5일");
+    expect(writeDate(day("2026-12-05"), "long", "auto")).toBe("2026년 12월 5일");
+    expect(writeDate(day("2026-12-05"), "short", "auto")).toBe("12월 5일");
+    expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("12월 5일 (토)");
   });
 
-  it("names Chinese's and Japanese's months by their number on an engine without their data", async () => {
+  it("names Chinese's, Japanese's and Korean's months by their number on an engine without their data", async () => {
     const real = Intl.DateTimeFormat;
     // An engine that writes English for Japanese, as one without its data does; fresh modules, whose
     // formats aren't kept from the tests before.
@@ -189,6 +212,8 @@ describe("date and time formats kept on the TV", () => {
       expect(dates.writeDate(day("2026-03-05"), "long", "dmy")).toBe("5 3月 2026");
       i18n.setLanguage("zh-TW");
       expect(dates.writeDate(day("2026-03-05"), "short", "mdy")).toBe("3月 5");
+      i18n.setLanguage("ko");
+      expect(dates.writeDate(day("2026-03-05"), "long", "dmy")).toBe("5 3월 2026");
     } finally {
       Intl.DateTimeFormat = real;
     }

@@ -17,9 +17,10 @@ export type EngineError =
    * It can't decode or open this: `audio` when the audio failed, `container` when the file did.
    * `audioCodec`: the server's name for the audio that failed, when the engine knows it. `vague`: the
    * player's error names neither what failed nor whether it would again (AVPlay's: a 2019 set fails a
-   * file now and then that plays the next time).
+   * file now and then that plays the next time). `streamed`: the audio failed in a stream's segments, which
+   * says nothing of the same codec in a file.
    */
-  | { kind: "unsupported"; audio: boolean; container: boolean; detail: string; audioCodec?: string | null; vague?: boolean }
+  | { kind: "unsupported"; audio: boolean; container: boolean; detail: string; audioCodec?: string | null; vague?: boolean; streamed?: boolean }
   | { kind: "http"; status: number; detail: string }
   /** 410: stopped from elsewhere. */
   | { kind: "stopped"; message: string | null }
@@ -65,10 +66,11 @@ const AAC = "aac";
  * - Audio the TV fails to play, in any session: a new session in the same
  *   mode whose capabilities leave that codec out (`refusedAudio`), so the
  *   server plays another track as it is or converts this one, the video
- *   untouched; once per codec, never AAC. A remux or a transcode would only
- *   copy the same audio again: the server copies what the capabilities say
- *   plays. The TV's player doesn't tell its audio output's failures from
- *   its decoders', so each it names counts at once.
+ *   untouched; once per codec, never AAC. What failed only as a stream's
+ *   audio (`refusedInStreams`) still plays from a file. A remux or a
+ *   transcode would only copy the same audio again: the server copies what
+ *   the capabilities say plays. The TV's player doesn't tell its audio
+ *   output's failures from its decoders', so each it names counts at once.
  * - Direct play the TV can't decode or open: a remux when the video is
  *   H.264 or HEVC and only the container or the audio failed, else a
  *   transcode; each once.
@@ -89,6 +91,8 @@ export class Recovery {
   struggleSwitched = false;
   /** Audio codecs (the server's names) this TV failed to play in this item: left out of the capabilities sent from then on. */
   refusedAudio: readonly string[] = [];
+  /** Those it failed to play in a stream's segments alone: left out of what streams are asked for with. */
+  refusedInStreams: readonly string[] = [];
   private remuxTried = false;
   private transcodeTried = false;
   private vagueRetried = false;
@@ -127,7 +131,7 @@ export class Recovery {
       case "unsupported":
         return (
           this.again(error.vague === true) ??
-          this.refuseAudio(error.audio, (audioCodec ?? "").toLowerCase()) ??
+          this.refuseAudio(error.audio, (audioCodec ?? "").toLowerCase(), error.streamed === true) ??
           this.fallback(method, videoCodec, error.audio || error.container, error.detail)
         );
       case "http":
@@ -154,9 +158,11 @@ export class Recovery {
    * The audio `codec` failed: refused, and a new session in the mode asked for now; `null` when the
    * ladder's next step is what helps instead (a video failure, a codec unknown or refused already, AAC).
    */
-  private refuseAudio(audio: boolean, codec: string): RecoveryAction | null {
-    if (!audio || !codec || codec === AAC || this.refusedAudio.indexOf(codec) >= 0) return null;
-    this.refusedAudio = this.refusedAudio.concat([codec]);
+  private refuseAudio(audio: boolean, codec: string, streamed: boolean): RecoveryAction | null {
+    const refused = streamed ? this.refusedInStreams : this.refusedAudio;
+    if (!audio || !codec || codec === AAC || refused.indexOf(codec) >= 0) return null;
+    if (streamed) this.refusedInStreams = refused.concat([codec]);
+    else this.refusedAudio = refused.concat([codec]);
     this.fallbackReason = "audio_unplayable";
     return { kind: "new_session", mode: this.fallbackMode, reason: "audio_unplayable" };
   }
@@ -270,6 +276,7 @@ export class Recovery {
     this.fallbackReason = null;
     this.struggleSwitched = false;
     this.refusedAudio = [];
+    this.refusedInStreams = [];
     this.remuxTried = false;
     this.transcodeTried = false;
     this.vagueRetried = false;

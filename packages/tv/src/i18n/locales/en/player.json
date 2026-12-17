@@ -76,7 +76,7 @@
     "searchFailed": "Couldn't search for subtitles. {{error}}",
     "noResults": "No {{language}} subtitles found for this video.",
     "notSetUp": "Subtitle search isn't set up on this server.",
-    "notSetUpAdmin": "Subtitle search isn't set up on this server. Set it up in Pley on the web: Settings → Server → Subtitles.",
+    "notSetUpAdmin": "Subtitle search isn't set up on this server. Set it up in Pley on the web: Settings → Metadata → Subtitles.",
     "needsUpdate": "This server can't search for subtitles: it needs an update.",
     "addFailed": "These subtitles couldn't be added. {{error}}",
     "adding": "Adding…",

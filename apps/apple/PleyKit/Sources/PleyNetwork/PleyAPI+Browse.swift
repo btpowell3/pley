@@ -7,6 +7,8 @@ private struct Empty: Encodable, Sendable {}
 /// What `libraryItems` asks for: the listing's sort, order and filters, and
 /// the page (docs/API.md, `GET /api/libraries/{id}/items`).
 public struct LibraryQuery: Hashable, Sendable {
+    /// `album` for a music library's albums rather than its artists; `nil` for the library's own kind.
+    public var kind: String?
     /// `title`, `year`, `added`, `rating`, `user_rating`, `release`, `duration`, `last_played`, `bitrate`, `author`.
     public var sort: String
     /// `asc` or `desc`.
@@ -15,17 +17,21 @@ public struct LibraryQuery: Hashable, Sendable {
     public var watched: Bool?
     public var genre: String?
     public var year: Int?
-    /// `album`: a music library's albums rather than its artists; `nil`: its titles.
-    public var kind: String?
+    /// `4k`, `1080`, `720` or `sd`.
+    public var resolution: String?
+    /// `hdr`, `hdr10`, `dolby_vision`, `hdr10plus`, `hlg` or `sdr`.
+    public var dynamicRange: String?
 
-    public init(sort: String = "title", order: String = "asc", watched: Bool? = nil, genre: String? = nil,
-                year: Int? = nil, kind: String? = nil) {
+    public init(kind: String? = nil, sort: String = "title", order: String = "asc", watched: Bool? = nil,
+                genre: String? = nil, year: Int? = nil, resolution: String? = nil, dynamicRange: String? = nil) {
         self.kind = kind
         self.sort = sort
         self.order = order
         self.watched = watched
         self.genre = genre
         self.year = year
+        self.resolution = resolution
+        self.dynamicRange = dynamicRange
     }
 
     /// The query of the page from `offset`, `limit` items long.
@@ -36,6 +42,8 @@ public struct LibraryQuery: Hashable, Sendable {
         if let watched { out.append(URLQueryItem(name: "watched", value: watched ? "true" : "false")) }
         if let genre { out.append(URLQueryItem(name: "genre", value: genre)) }
         if let year { out.append(URLQueryItem(name: "year", value: String(year))) }
+        if let resolution { out.append(URLQueryItem(name: "resolution", value: resolution)) }
+        if let dynamicRange { out.append(URLQueryItem(name: "dynamic_range", value: dynamicRange)) }
         out.append(URLQueryItem(name: "offset", value: String(offset)))
         out.append(URLQueryItem(name: "limit", value: String(limit)))
         return out

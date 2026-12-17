@@ -5,7 +5,7 @@ Origin: https://github.com/jellyfin/jellyfin-ffmpeg/blob/v8.1.3-2/debian/patches
 `vendor=` picks the D3D11 adapter as `vendor_id=` does: the name
 commands written for jellyfin-ffmpeg use.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -14,7 +14,7 @@ it changes.
 diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
 --- a/libavutil/hwcontext_d3d11va.c
 +++ b/libavutil/hwcontext_d3d11va.c
-@@ -644,6 +644,8 @@ static int d3d11va_device_create(AVHWDev
+@@ -647,6 +647,8 @@ static int d3d11va_device_create(AVHWDeviceContext *ctx, const char *device,
          adapter = atoi(device);
      } else {
          AVDictionaryEntry *e = av_dict_get(opts, "vendor_id", NULL, 0);

@@ -10,7 +10,8 @@
       "pl": "Polski",
       "de": "Deutsch",
       "tr": "Türkçe",
-      "ja": "日本語"
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "automatic": "Automatisch ({{language}})"
   },
@@ -90,11 +91,13 @@
     "playerAvplayHint": "Samsungs AVPlay für jedes Video, wie bisher"
   },
   "audio": {
-    "intro": "Dolby Digital, Dolby Digital Plus und Atmos werden immer durchgereicht. Schalte diese ein, wenn dein Receiver sie unterstützt; sonst wandelt Pley sie um.",
+    "intro": "Dolby Digital, Dolby Digital Plus und Atmos werden immer durchgereicht. Schalte TrueHD und DTS ein, wenn dein Receiver sie unterstützt; sonst wandelt Pley sie um.",
     "truehd": "Dolby TrueHD durchreichen",
     "truehdHint": "Nur mit einem Receiver, der TrueHD vom Fernseher annimmt",
     "dts": "DTS durchreichen",
-    "dtsHint": "Nur mit einem Receiver, der DTS vom Fernseher annimmt"
+    "dtsHint": "Nur mit einem Receiver, der DTS vom Fernseher annimmt",
+    "streamSurround": "Surround-Sound in umgewandelten Videos",
+    "streamSurroundHint": "Ausschalten, wenn ein Video ohne Ton läuft"
   },
   "display": {
     "size": "Untertitelgröße",

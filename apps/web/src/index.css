@@ -610,6 +610,15 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  /*
+   * Korean is written with spaces between words, so a line breaks at a space
+   * rather than between two syllables of a word, as browsers otherwise do;
+   * a word too long for its box still breaks.
+   */
+  :lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
   /* A theme's backdrop (Twilight's sunset, Moonlight's moon), behind everything, still as the page scrolls. */
   body::before {
     content: "";

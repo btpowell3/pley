@@ -1,0 +1,2688 @@
+# Pley for Kodi
+# Addon id: plugin.video.pley
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.video.pley\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ko_KR\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgctxt "#30000"
+msgid "Choose a server"
+msgstr "서버 선택"
+
+msgctxt "#30001"
+msgid "Sign in to %s"
+msgstr "%s에 로그인"
+
+msgctxt "#30002"
+msgid "Sign out"
+msgstr "로그아웃"
+
+msgctxt "#30003"
+msgid "Search"
+msgstr "검색"
+
+msgctxt "#30004"
+msgid "Playlists"
+msgstr "재생목록"
+
+msgctxt "#30005"
+msgid "Collections"
+msgstr "컬렉션"
+
+msgctxt "#30006"
+msgid "Next page"
+msgstr "다음 페이지"
+
+msgctxt "#30007"
+msgid "Enter an address"
+msgstr "주소 입력"
+
+msgctxt "#30009"
+msgid "Looking for Pley servers on this network"
+msgstr "이 네트워크에서 Pley 서버를 찾는 중"
+
+msgctxt "#30010"
+msgid "Sign in"
+msgstr "로그인"
+
+msgctxt "#30012"
+msgid "Signed in as %s"
+msgstr "%s 계정으로 로그인했습니다"
+
+msgctxt "#30013"
+msgid "Signed out of Pley"
+msgstr "Pley에서 로그아웃했습니다"
+
+msgctxt "#30014"
+msgid "The code expired. Sign in again for a new one."
+msgstr "코드가 만료되었습니다. 다시 로그인해 새 코드를 받으세요."
+
+msgctxt "#30015"
+msgid "Signing in was refused on the server's page."
+msgstr "서버 페이지에서 로그인이 거부되었습니다."
+
+msgctxt "#30016"
+msgid "%s doesn't answer. Check the address, and that the server is running."
+msgstr "%s에서 응답이 없습니다. 주소를 확인하고 서버가 실행 중인지 확인하세요."
+
+msgctxt "#30017"
+msgid "%s isn't a Pley server, or isn't one Kodi can sign in to."
+msgstr "%s 주소는 Pley 서버가 아니거나 Kodi가 로그인할 수 있는 서버가 아닙니다."
+
+msgctxt "#30018"
+msgid "Pley's service isn't running: restart Kodi."
+msgstr "Pley 서비스가 실행되고 있지 않습니다. Kodi를 다시 시작하세요."
+
+msgctxt "#30019"
+msgid "Mark as watched"
+msgstr "시청함으로 표시"
+
+msgctxt "#30020"
+msgid "Mark as unwatched"
+msgstr "시청 안 함으로 표시"
+
+msgctxt "#30021"
+msgid "Add to My List"
+msgstr "내 목록에 추가"
+
+msgctxt "#30022"
+msgid "Remove from My List"
+msgstr "내 목록에서 제거"
+
+msgctxt "#30024"
+msgid "The server stopped this stream."
+msgstr "서버가 이 스트림을 중지했습니다."
+
+msgctxt "#30026"
+msgid "The server answered: %s"
+msgstr "서버 응답: %s"
+
+msgctxt "#30027"
+msgid "Settings"
+msgstr "설정"
+
+msgctxt "#30030"
+msgid "Nothing found"
+msgstr "찾은 항목 없음"
+
+msgctxt "#30060"
+msgid "Skip intro"
+msgstr "오프닝 건너뛰기"
+
+msgctxt "#30061"
+msgid "Skip credits"
+msgstr "크레딧 건너뛰기"
+
+msgctxt "#30062"
+msgid "Up next: %s"
+msgstr "다음 재생: %s"
+
+msgctxt "#30063"
+msgid "Play now (%d)"
+msgstr "지금 재생(%d)"
+
+msgctxt "#30064"
+msgid "Cancel"
+msgstr "취소"
+
+msgctxt "#30065"
+msgid "Can't reach %s"
+msgstr "%s에 연결할 수 없음"
+
+msgctxt "#30066"
+msgid "Try again"
+msgstr "다시 시도"
+
+msgctxt "#30067"
+msgid "Check that the server is on and that this device is on its network. Pley doesn't need the internet."
+msgstr "서버가 켜져 있고 이 기기가 같은 네트워크에 있는지 확인하세요. Pley는 인터넷이 필요하지 않습니다."
+
+msgctxt "#30074"
+msgid "Waiting for approval. The code works for less than a minute more."
+msgstr "승인을 기다리는 중입니다. 코드 유효 시간이 1분도 남지 않았습니다."
+
+msgctxt "#30076"
+msgid "Signed in"
+msgstr "로그인됨"
+
+msgctxt "#30077"
+msgid "Can't reach the server: trying again."
+msgstr "서버에 연결할 수 없어 다시 시도하는 중입니다."
+
+msgctxt "#30078"
+msgid "Playback was stopped by the server's administrator."
+msgstr "서버 관리자가 재생을 중지했습니다."
+
+msgctxt "#30079"
+msgid "Playback was stopped from another of your devices."
+msgstr "내 다른 기기에서 재생을 중지했습니다."
+
+msgctxt "#30040"
+msgid "Server"
+msgstr "서버"
+
+msgctxt "#30041"
+msgid "Server address"
+msgstr "서버 주소"
+
+msgctxt "#30042"
+msgid "Server name"
+msgstr "서버 이름"
+
+msgctxt "#30043"
+msgid "Playback"
+msgstr "재생"
+
+msgctxt "#30044"
+msgid "Quality"
+msgstr "화질"
+
+msgctxt "#30045"
+msgid "Original"
+msgstr "원본"
+
+msgctxt "#30046"
+msgid "30 Mbps 4K"
+msgstr "30 Mbps 4K"
+
+msgctxt "#30047"
+msgid "20 Mbps 1080p"
+msgstr "20 Mbps 1080p"
+
+msgctxt "#30048"
+msgid "15 Mbps 4K"
+msgstr "15 Mbps 4K"
+
+msgctxt "#30049"
+msgid "12 Mbps 1080p"
+msgstr "12 Mbps 1080p"
+
+msgctxt "#30050"
+msgid "8 Mbps 1080p"
+msgstr "8 Mbps 1080p"
+
+msgctxt "#30051"
+msgid "4 Mbps 720p"
+msgstr "4 Mbps 720p"
+
+msgctxt "#30052"
+msgid "2 Mbps 480p"
+msgstr "2 Mbps 480p"
+
+msgctxt "#30100"
+msgid "Home"
+msgstr "홈"
+
+msgctxt "#30101"
+msgid "From start"
+msgstr "처음부터"
+
+msgctxt "#30102"
+msgid "Info"
+msgstr "정보"
+
+msgctxt "#30103"
+msgid "In My List"
+msgstr "내 목록에 있음"
+
+msgctxt "#30104"
+msgid "Trailer"
+msgstr "예고편"
+
+msgctxt "#30105"
+msgid "More"
+msgstr "더 보기"
+
+msgctxt "#30106"
+msgid "Recommended"
+msgstr "추천"
+
+msgctxt "#30107"
+msgid "Library"
+msgstr "라이브러리"
+
+msgctxt "#30108"
+msgid "Filter"
+msgstr "필터"
+
+msgctxt "#30109"
+msgid "Unwatched"
+msgstr "시청 안 함"
+
+msgctxt "#30110"
+msgid "Genre"
+msgstr "장르"
+
+msgctxt "#30111"
+msgid "Year"
+msgstr "연도"
+
+msgctxt "#30112"
+msgid "Resume"
+msgstr "이어서 재생"
+
+msgctxt "#30113"
+msgid "Play"
+msgstr "재생"
+
+msgctxt "#30114"
+msgid "Resume %s"
+msgstr "%s 이어서 재생"
+
+msgctxt "#30115"
+msgid "Play %s"
+msgstr "%s 재생"
+
+msgctxt "#30116"
+msgid "See all"
+msgstr "모두 보기"
+
+msgctxt "#30117"
+msgid "Unavailable"
+msgstr "사용할 수 없음"
+
+msgctxt "#30118"
+msgid "Search movies, shows, people…"
+msgstr "영화, TV 프로그램, 인물 검색…"
+
+msgctxt "#30119"
+msgid "Search your libraries"
+msgstr "라이브러리 검색"
+
+msgctxt "#30120"
+msgid "Find movies, shows, episodes, people, artists, albums and tracks. Press OK on the field to type."
+msgstr "영화, TV 프로그램, 에피소드, 인물, 아티스트, 앨범, 트랙을 찾습니다. 입력란에서 확인을 눌러 입력하세요."
+
+msgctxt "#30121"
+msgid "Nothing found for “%s”"
+msgstr "“%s” 검색 결과 없음"
+
+msgctxt "#30122"
+msgid "Movies"
+msgstr "영화"
+
+msgctxt "#30123"
+msgid "Shows"
+msgstr "TV 프로그램"
+
+msgctxt "#30124"
+msgid "Episodes"
+msgstr "에피소드"
+
+msgctxt "#30125"
+msgid "People"
+msgstr "인물"
+
+msgctxt "#30126"
+msgid "Music"
+msgstr "음악"
+
+msgctxt "#30127"
+msgid "Cast"
+msgstr "출연진"
+
+msgctxt "#30128"
+msgid "Cast & crew"
+msgstr "출연진 및 제작진"
+
+msgctxt "#30129"
+msgid "Crew"
+msgstr "제작진"
+
+msgctxt "#30130"
+msgid "Guest stars"
+msgstr "게스트 출연"
+
+msgctxt "#30131"
+msgid "More like this"
+msgstr "비슷한 작품"
+
+msgctxt "#30132"
+msgid "Extras"
+msgstr "부가 영상"
+
+msgctxt "#30133"
+msgid "Couldn't load your home screen"
+msgstr "홈 화면을 불러올 수 없습니다"
+
+msgctxt "#30134"
+msgid "Couldn't load this page"
+msgstr "이 페이지를 불러올 수 없습니다"
+
+msgctxt "#30135"
+msgid "No libraries yet"
+msgstr "아직 라이브러리가 없습니다"
+
+msgctxt "#30136"
+msgid "Ask whoever runs this Pley server to share a library with you."
+msgstr "이 Pley 서버 운영자에게 라이브러리 공유를 요청하세요."
+
+msgctxt "#30137"
+msgid "Nothing here yet"
+msgstr "아직 아무것도 없습니다"
+
+msgctxt "#30138"
+msgid "Add movies, shows or music to a library on the server, and they show here."
+msgstr "서버의 라이브러리에 영화, TV 프로그램 또는 음악을 추가하면 여기에 표시됩니다."
+
+msgctxt "#30139"
+msgid "Scanning your libraries…"
+msgstr "라이브러리를 스캔하는 중…"
+
+msgctxt "#30140"
+msgid "Directed by"
+msgstr "감독"
+
+msgctxt "#30141"
+msgid "Created by"
+msgstr "제작"
+
+msgctxt "#30142"
+msgid "Starring"
+msgstr "출연"
+
+msgctxt "#30143"
+msgid "Sort by"
+msgstr "정렬 기준"
+
+msgctxt "#30144"
+msgid "Title"
+msgstr "제목"
+
+msgctxt "#30145"
+msgid "Year"
+msgstr "연도"
+
+msgctxt "#30146"
+msgid "Date added"
+msgstr "추가한 날짜"
+
+msgctxt "#30147"
+msgid "Rating"
+msgstr "평점"
+
+msgctxt "#30148"
+msgid "Release date"
+msgstr "공개일"
+
+msgctxt "#30149"
+msgid "Duration"
+msgstr "길이"
+
+msgctxt "#30150"
+msgid "Last played"
+msgstr "마지막 재생"
+
+msgctxt "#30151"
+msgid "All genres"
+msgstr "모든 장르"
+
+msgctxt "#30152"
+msgid "All years"
+msgstr "모든 연도"
+
+msgctxt "#30153"
+msgid "Clear filters"
+msgstr "필터 지우기"
+
+msgctxt "#30154"
+msgid "Remove from Continue Watching"
+msgstr "이어서 보기에서 제거"
+
+msgctxt "#30155"
+msgid "Go to show"
+msgstr "프로그램으로 이동"
+
+msgctxt "#30156"
+msgid "Go to season"
+msgstr "시즌으로 이동"
+
+msgctxt "#30157"
+msgid "Full summary"
+msgstr "전체 줄거리"
+
+msgctxt "#30158"
+msgid "No playlists yet. Use “Add to playlist” on a movie, show or episode, or press Menu on a poster."
+msgstr "아직 재생목록이 없습니다. 영화, 프로그램 또는 에피소드에서 “재생목록에 추가”를 사용하거나 포스터에서 메뉴를 누르세요."
+
+msgctxt "#30159"
+msgid "No collections yet."
+msgstr "아직 컬렉션이 없습니다."
+
+msgctxt "#30160"
+msgid "Nothing matches these filters."
+msgstr "이 필터에 맞는 항목이 없습니다."
+
+msgctxt "#30161"
+msgid "Screens"
+msgstr "화면"
+
+msgctxt "#30162"
+msgid "Pley's look, as on its TV apps"
+msgstr "TV 앱과 같은 Pley 화면"
+
+msgctxt "#30163"
+msgid "Kodi's lists, in this skin's views"
+msgstr "이 스킨의 보기로 표시되는 Kodi 목록"
+
+msgctxt "#30166"
+msgid "This library is empty."
+msgstr "이 라이브러리는 비어 있습니다."
+
+msgctxt "#30167"
+msgid "Watched"
+msgstr "시청함"
+
+msgctxt "#30168"
+msgid "Known for"
+msgstr "대표작"
+
+msgctxt "#30171"
+msgid "Sign in to Pley"
+msgstr "Pley에 로그인"
+
+msgctxt "#30172"
+msgid "Scan the code with your phone"
+msgstr "휴대폰으로 코드를 스캔하세요"
+
+msgctxt "#30173"
+msgid "or go to [B]%s[/B]"
+msgstr "또는 [B]%s[/B]에 접속해"
+
+msgctxt "#30174"
+msgid "and enter this code"
+msgstr "이 코드를 입력하세요"
+
+msgctxt "#30175"
+msgid "Your phone must be on the same Wi-Fi as this TV."
+msgstr "휴대폰이 이 TV와 같은 Wi-Fi에 연결되어 있어야 합니다."
+
+msgctxt "#30176"
+msgid "Or open Pley on a signed-in device: Link a device."
+msgstr "또는 로그인된 기기에서 Pley를 열고 기기 연결을 선택하세요."
+
+msgctxt "#30177"
+msgid "Scan with your phone camera"
+msgstr "휴대폰 카메라로 스캔하세요"
+
+msgctxt "#30178"
+msgid "Change server"
+msgstr "서버 변경"
+
+msgctxt "#30179"
+msgid "Go to [B]%s[/B]"
+msgstr "[B]%s[/B]에 접속"
+
+msgctxt "#30180"
+msgid "Add to playlist"
+msgstr "재생목록에 추가"
+
+msgctxt "#30181"
+msgid "New video playlist"
+msgstr "새 동영상 재생목록"
+
+msgctxt "#30182"
+msgid "New music playlist"
+msgstr "새 음악 재생목록"
+
+msgctxt "#30183"
+msgid "Added to %s"
+msgstr "%s에 추가했습니다"
+
+msgctxt "#30184"
+msgid "All"
+msgstr "전체"
+
+msgctxt "#30185"
+msgid "Save as…"
+msgstr "필터 저장…"
+
+msgctxt "#30186"
+msgid "Save these filters"
+msgstr "이 필터 저장"
+
+msgctxt "#30188"
+msgid "Sort libraries"
+msgstr "라이브러리 정렬"
+
+msgctxt "#30189"
+msgid "Use the server's order"
+msgstr "서버 순서 사용"
+
+msgctxt "#30190"
+msgid "Move up"
+msgstr "위로 이동"
+
+msgctxt "#30191"
+msgid "Move down"
+msgstr "아래로 이동"
+
+msgctxt "#30192"
+msgid "First"
+msgstr "맨 앞"
+
+msgctxt "#30193"
+msgid "After %s"
+msgstr "%s 다음"
+
+msgctxt "#30194"
+msgid "Sorting libraries needs a newer Pley on the server."
+msgstr "라이브러리를 정렬하려면 서버에 최신 Pley가 필요합니다."
+
+msgctxt "#30195"
+msgid "Audio and subtitles"
+msgstr "오디오 및 자막"
+
+msgctxt "#30196"
+msgid "Audio language"
+msgstr "오디오 언어"
+
+msgctxt "#30197"
+msgid "Subtitles"
+msgstr "자막"
+
+msgctxt "#30198"
+msgid "Subtitle language"
+msgstr "자막 언어"
+
+msgctxt "#30199"
+msgid "The file's default"
+msgstr "파일 기본값"
+
+msgctxt "#30200"
+msgid "Same as the audio language"
+msgstr "오디오 언어와 같음"
+
+msgctxt "#30201"
+msgid "Off"
+msgstr "끄기"
+
+msgctxt "#30202"
+msgid "Only for foreign dialogue"
+msgstr "외국어 대사만"
+
+msgctxt "#30203"
+msgid "When the audio is in another language"
+msgstr "오디오가 다른 언어일 때"
+
+msgctxt "#30204"
+msgid "Always"
+msgstr "항상"
+
+msgctxt "#30205"
+msgid "This server doesn't let the app change these: change them on the web"
+msgstr "이 서버에서는 앱에서 이 설정을 변경할 수 없습니다. 웹에서 변경하세요"
+
+msgctxt "#30206"
+msgid "Saved"
+msgstr "저장했습니다"
+
+msgctxt "#30207"
+msgid "Libraries"
+msgstr "라이브러리"
+
+msgctxt "#30208"
+msgid "Open"
+msgstr "열기"
+
+msgctxt "#30209"
+msgid "Scanning…"
+msgstr "스캔하는 중…"
+
+msgctxt "#30210"
+msgid "Sign out?"
+msgstr "로그아웃할까요?"
+
+msgctxt "#30211"
+msgid "You'll be signed out of %s."
+msgstr "%s에서 로그아웃됩니다."
+
+msgctxt "#30212"
+msgid "Automatic"
+msgstr "자동"
+
+msgctxt "#30213"
+msgid "Quality lowered to %s"
+msgstr "화질 낮춤: %s"
+
+msgctxt "#30214"
+msgid "Shuffle"
+msgstr "셔플 재생"
+
+msgctxt "#30215"
+msgid "Albums"
+msgstr "앨범"
+
+msgctxt "#30216"
+msgid "Tracks"
+msgstr "트랙"
+
+msgctxt "#30217"
+msgid "Go to artist"
+msgstr "아티스트로 이동"
+
+msgctxt "#30218"
+msgid "No tracks found"
+msgstr "트랙을 찾을 수 없습니다"
+
+msgctxt "#30219"
+msgid "Who's watching?"
+msgstr "누가 시청하나요?"
+
+msgctxt "#30220"
+msgid "Switch profile"
+msgstr "프로필 전환"
+
+msgctxt "#30221"
+msgid "Enter %s's PIN"
+msgstr "%s 프로필의 PIN 입력"
+
+msgctxt "#30222"
+msgid "Wrong PIN."
+msgstr "PIN이 틀렸습니다."
+
+msgctxt "#30223"
+msgid "Too many wrong PINs: try again in a few minutes."
+msgstr "PIN을 너무 많이 틀렸습니다. 몇 분 후에 다시 시도하세요."
+
+msgctxt "#30224"
+msgid "This profile's PIN is locked after too many wrong tries. Its owner or an administrator can reset it."
+msgstr "이 프로필의 PIN은 너무 많이 틀려 잠겼습니다. 프로필 소유자나 관리자가 재설정할 수 있습니다."
+
+msgctxt "#30225"
+msgid "You can't switch to this profile."
+msgstr "이 프로필로 전환할 수 없습니다."
+
+msgctxt "#30226"
+msgid "This profile can't be used from the app."
+msgstr "이 프로필은 앱에서 사용할 수 없습니다."
+
+msgctxt "#30227"
+msgid "This sign-in can't switch profiles: sign in again to allow it."
+msgstr "이 로그인으로는 프로필을 전환할 수 없습니다. 다시 로그인해 허용하세요."
+
+msgctxt "#30228"
+msgid "%s needs a password. Sign in again with a code and choose %s on your phone or computer."
+msgstr "%s 프로필에는 비밀번호가 필요합니다. 코드로 다시 로그인하고 휴대폰이나 컴퓨터에서 %s 프로필을 선택하세요."
+
+msgctxt "#30229"
+msgid "A PIN has 4 to 8 digits."
+msgstr "PIN은 4~8자리 숫자입니다."
+
+msgctxt "#30230"
+msgid "Watching as %s"
+msgstr "%s 프로필로 시청 중"
+
+msgctxt "#30231"
+msgid "There's no other profile to switch to."
+msgstr "전환할 다른 프로필이 없습니다."
+
+msgctxt "#30232"
+msgid "PIN"
+msgstr "PIN"
+
+msgctxt "#30233"
+msgid "Remove from playlist"
+msgstr "재생목록에서 제거"
+
+msgctxt "#30234"
+msgid "Rename playlist"
+msgstr "재생목록 이름 바꾸기"
+
+msgctxt "#30235"
+msgid "Delete playlist"
+msgstr "재생목록 삭제"
+
+msgctxt "#30236"
+msgid "Delete playlist?"
+msgstr "재생목록을 삭제할까요?"
+
+msgctxt "#30237"
+msgid "“%s” will be deleted. What's in it stays in your libraries."
+msgstr "“%s” 재생목록이 삭제됩니다. 재생목록에 있던 항목은 라이브러리에 그대로 남습니다."
+
+msgctxt "#30238"
+msgid "Delete"
+msgstr "삭제"
+
+msgctxt "#30239"
+msgid "Playlist deleted"
+msgstr "재생목록을 삭제했습니다"
+
+msgctxt "#30240"
+msgid "This playlist is empty. Use “Add to playlist” on a title, or press Menu on a poster."
+msgstr "이 재생목록은 비어 있습니다. 작품에서 “재생목록에 추가”를 사용하거나 포스터에서 메뉴를 누르세요."
+
+msgctxt "#30241"
+msgid "Nothing matches this playlist's filter yet."
+msgstr "아직 이 재생목록의 필터에 맞는 항목이 없습니다."
+
+msgctxt "#30242"
+msgid "Your rating"
+msgstr "내 평점"
+
+msgctxt "#30243"
+msgid "Not rated"
+msgstr "평가 안 함"
+
+msgctxt "#30244"
+msgid "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Metadata."
+msgstr "이 서버에는 자막 검색이 설정되어 있지 않습니다. 관리자가 웹의 설정 → 메타데이터에서 설정할 수 있습니다."
+
+msgctxt "#30245"
+msgid "Finding subtitles needs a newer Pley server."
+msgstr "자막을 찾으려면 최신 Pley 서버가 필요합니다."
+
+msgctxt "#30246"
+msgid "%s isn't on your network and its connection isn't encrypted. Open it by its https address."
+msgstr "%s 서버는 내 네트워크에 있지 않으며 연결이 암호화되어 있지 않습니다. https 주소로 여세요."
+
+msgctxt "#30247"
+msgid "Live TV"
+msgstr "실시간 TV"
+
+msgctxt "#30249"
+msgid "Favorites"
+msgstr "즐겨찾기"
+
+msgctxt "#30250"
+msgid "Recently watched"
+msgstr "최근 시청"
+
+msgctxt "#30253"
+msgid "Add to favorites"
+msgstr "즐겨찾기에 추가"
+
+msgctxt "#30254"
+msgid "Remove from favorites"
+msgstr "즐겨찾기에서 제거"
+
+msgctxt "#30255"
+msgid "Schedule"
+msgstr "편성표"
+
+msgctxt "#30256"
+msgid "Watch"
+msgstr "시청"
+
+msgctxt "#30257"
+msgid "Next"
+msgstr "다음"
+
+msgctxt "#30258"
+msgid "All connections are in use"
+msgstr "모든 연결이 사용 중입니다"
+
+msgctxt "#30259"
+msgid "No channels yet"
+msgstr "아직 채널이 없습니다"
+
+msgctxt "#30260"
+msgid "Channels appear here once an administrator adds an IPTV provider."
+msgstr "관리자가 IPTV 제공업체를 추가하면 여기에 채널이 표시됩니다."
+
+msgctxt "#30261"
+msgid "Add your IPTV provider's playlist or Xtream Codes account on the web, in Settings → Live TV."
+msgstr "웹의 설정 → 실시간 TV에서 IPTV 제공업체의 재생목록이나 Xtream Codes 계정을 추가하세요."
+
+msgctxt "#30262"
+msgid "Today"
+msgstr "오늘"
+
+msgctxt "#30263"
+msgid "Tomorrow"
+msgstr "내일"
+
+msgctxt "#30264"
+msgid "Yesterday"
+msgstr "어제"
+
+msgctxt "#30265"
+msgid "Nothing in the guide now"
+msgstr "지금 편성표에 방송이 없습니다"
+
+msgctxt "#30266"
+msgid "No guide"
+msgstr "편성표 없음"
+
+msgctxt "#30267"
+msgid "Later"
+msgstr "이후 방송"
+
+msgctxt "#30268"
+msgid "Live"
+msgstr "라이브"
+
+msgctxt "#30269"
+msgid "New"
+msgstr "신규"
+
+msgctxt "#30270"
+msgid "No channel %s"
+msgstr "%s번 채널 없음"
+
+msgctxt "#30271"
+msgid "On now"
+msgstr "지금 방송 중"
+
+msgctxt "#30272"
+msgid "The guide has nothing more for %s."
+msgstr "편성표에 %s의 다음 프로그램이 없습니다."
+
+msgctxt "#30273"
+msgid "All channels"
+msgstr "모든 채널"
+
+msgctxt "#30274"
+msgid "Search channels"
+msgstr "채널 검색"
+
+msgctxt "#30275"
+msgid "You, on another device"
+msgstr "나(다른 기기)"
+
+msgctxt "#30276"
+msgid "Someone else"
+msgstr "다른 사람"
+
+msgctxt "#30278"
+msgid "Watch here instead"
+msgstr "대신 여기서 시청"
+
+msgctxt "#30447"
+msgid "Discover"
+msgstr "둘러보기"
+
+msgctxt "#30448"
+msgid "Your requests"
+msgstr "내 요청"
+
+msgctxt "#30449"
+msgid "Requests"
+msgstr "요청"
+
+msgctxt "#30450"
+msgid "Trending this week"
+msgstr "이번 주 인기"
+
+msgctxt "#30451"
+msgid "Popular movies"
+msgstr "인기 영화"
+
+msgctxt "#30452"
+msgid "Popular shows"
+msgstr "인기 TV 프로그램"
+
+msgctxt "#30453"
+msgid "Coming to cinemas"
+msgstr "개봉 예정"
+
+msgctxt "#30454"
+msgid "Popular anime"
+msgstr "인기 애니메이션"
+
+msgctxt "#30455"
+msgid "Find movies and shows to ask for"
+msgstr "요청할 영화와 TV 프로그램 찾기"
+
+msgctxt "#30456"
+msgid "Nothing on TMDB for “%s”"
+msgstr "TMDB에 “%s” 검색 결과 없음"
+
+msgctxt "#30457"
+msgid "Details and pictures from TMDB."
+msgstr "상세 정보와 이미지 제공: TMDB."
+
+msgctxt "#30458"
+msgid "In library"
+msgstr "라이브러리에 있음"
+
+msgctxt "#30459"
+msgid "Partly in library"
+msgstr "라이브러리에 일부 있음"
+
+msgctxt "#30460"
+msgid "Requested"
+msgstr "요청됨"
+
+msgctxt "#30461"
+msgid "Declined"
+msgstr "거절됨"
+
+msgctxt "#30462"
+msgid "Request"
+msgstr "요청"
+
+msgctxt "#30463"
+msgid "Request more seasons"
+msgstr "시즌 더 요청"
+
+msgctxt "#30464"
+msgid "Following"
+msgstr "알림 받는 중"
+
+msgctxt "#30465"
+msgid "Stop following"
+msgstr "알림 끄기"
+
+msgctxt "#30466"
+msgid "Tell me too"
+msgstr "나도 알림 받기"
+
+msgctxt "#30467"
+msgid "Someone asked for it already."
+msgstr "이미 다른 사람이 요청했습니다."
+
+msgctxt "#30468"
+msgid "Declined: “%s”."
+msgstr "거절 사유: “%s”."
+
+msgctxt "#30469"
+msgid "You can ask again %s."
+msgstr "%s 다시 요청할 수 있습니다."
+
+msgctxt "#30470"
+msgid "Waiting for approval"
+msgstr "승인 대기 중"
+
+msgctxt "#30471"
+msgid "Approved"
+msgstr "승인됨"
+
+msgctxt "#30472"
+msgid "Out %s"
+msgstr "%s 공개"
+
+msgctxt "#30473"
+msgid "Airs %s"
+msgstr "%s 방영"
+
+msgctxt "#30474"
+msgid "Not out yet"
+msgstr "아직 공개 안 됨"
+
+msgctxt "#30475"
+msgid "Searching"
+msgstr "찾는 중"
+
+msgctxt "#30476"
+msgid "Downloading"
+msgstr "다운로드 중"
+
+msgctxt "#30477"
+msgid "Adding to the library"
+msgstr "라이브러리에 추가하는 중"
+
+msgctxt "#30478"
+msgid "%s ready"
+msgstr "%s 준비됨"
+
+msgctxt "#30479"
+msgid "Ready to watch"
+msgstr "시청 가능"
+
+msgctxt "#30480"
+msgid "No longer in a library"
+msgstr "더 이상 라이브러리에 없음"
+
+msgctxt "#30481"
+msgid "Couldn't send: %s"
+msgstr "보낼 수 없음: %s"
+
+msgctxt "#30482"
+msgid "Not sent yet"
+msgstr "아직 보내지 않음"
+
+msgctxt "#30483"
+msgid "It couldn't be sent to download yet: an administrator will look at it."
+msgstr "아직 다운로드로 보내지 못했습니다. 관리자가 확인할 예정입니다."
+
+msgctxt "#30484"
+msgid "Trying again %s."
+msgstr "%s 다시 시도합니다."
+
+msgctxt "#30485"
+msgid "Waiting to download"
+msgstr "다운로드 대기 중"
+
+msgctxt "#30486"
+msgid "Download paused"
+msgstr "다운로드 일시정지됨"
+
+msgctxt "#30487"
+msgid "The download has a problem"
+msgstr "다운로드에 문제가 있습니다"
+
+msgctxt "#30488"
+msgid "Asked for by someone else"
+msgstr "다른 사람이 요청함"
+
+msgctxt "#30489"
+msgid "Ready, in a library you can't open: ask an administrator"
+msgstr "준비되었지만 열 수 없는 라이브러리에 있습니다. 관리자에게 문의하세요"
+
+msgctxt "#30490"
+msgid "You can ask for %s."
+msgstr "%s 더 요청할 수 있습니다."
+
+msgctxt "#30491"
+msgid "Limits: %s per 7 days."
+msgstr "한도: 7일마다 %s."
+
+msgctxt "#30492"
+msgid "You've asked for all the movies you can for now: you can ask for more %s."
+msgstr "지금은 요청할 수 있는 영화를 모두 요청했습니다. %s 더 요청할 수 있습니다."
+
+msgctxt "#30493"
+msgid "You've asked for all the seasons you can for now: you can ask for more %s."
+msgstr "지금은 요청할 수 있는 시즌을 모두 요청했습니다. %s 더 요청할 수 있습니다."
+
+msgctxt "#30494"
+msgid "You've asked for all you can for now: more movies %s, more seasons %s."
+msgstr "지금은 요청할 수 있는 항목을 모두 요청했습니다. 영화는 %s, 시즌은 %s 더 요청할 수 있습니다."
+
+msgctxt "#30495"
+msgid "later"
+msgstr "나중에"
+
+msgctxt "#30496"
+msgid "Asked for “%s”: an administrator decides."
+msgstr "“%s” 작품을 요청했습니다. 관리자가 결정합니다."
+
+msgctxt "#30497"
+msgid "“%s” is approved and on its way."
+msgstr "“%s” 작품이 승인되어 준비 중입니다."
+
+msgctxt "#30498"
+msgid "Asked for “%s”, but it couldn't be sent to download yet."
+msgstr "“%s” 작품을 요청했지만 아직 다운로드로 보내지 못했습니다."
+
+msgctxt "#30499"
+msgid "You'll hear when “%s” is ready."
+msgstr "“%s” 작품이 준비되면 알려 드립니다."
+
+msgctxt "#30500"
+msgid "Which seasons?"
+msgstr "어떤 시즌을 요청할까요?"
+
+msgctxt "#30501"
+msgid "Pick a season."
+msgstr "시즌을 선택하세요."
+
+msgctxt "#30502"
+msgid "Withdraw"
+msgstr "요청 취소"
+
+msgctxt "#30503"
+msgid "Withdraw your request for “%s”?"
+msgstr "“%s” 요청을 취소할까요?"
+
+msgctxt "#30504"
+msgid "Remove"
+msgstr "제거"
+
+msgctxt "#30505"
+msgid "Remove “%s” from your requests?"
+msgstr "내 요청에서 “%s” 항목을 제거할까요?"
+
+msgctxt "#30506"
+msgid "Approve"
+msgstr "승인"
+
+msgctxt "#30507"
+msgid "Decline"
+msgstr "거절"
+
+msgctxt "#30508"
+msgid "Decline with a reason…"
+msgstr "사유와 함께 거절…"
+
+msgctxt "#30509"
+msgid "Mark as added by hand"
+msgstr "직접 추가함으로 표시"
+
+msgctxt "#30510"
+msgid "Delete this request? Radarr and Sonarr keep what they have."
+msgstr "이 요청을 삭제할까요? Radarr와 Sonarr에 있는 항목은 그대로 유지됩니다."
+
+msgctxt "#30511"
+msgid "Request again"
+msgstr "다시 요청"
+
+msgctxt "#30512"
+msgid "“%s” is ready to watch."
+msgstr "이제 “%s” 작품을 시청할 수 있습니다."
+
+msgctxt "#30513"
+msgid "%s of “%s” is ready to watch."
+msgstr "%s 시청 가능: “%s”"
+
+msgctxt "#30514"
+msgid "%s of “%s” are ready to watch."
+msgstr "%s 시청 가능: “%s”"
+
+msgctxt "#30516"
+msgid "Requests are off"
+msgstr "요청이 꺼져 있습니다"
+
+msgctxt "#30517"
+msgid "This server doesn't take requests for movies and shows."
+msgstr "이 서버는 영화와 TV 프로그램 요청을 받지 않습니다."
+
+msgctxt "#30518"
+msgid "Requests aren't open to this account"
+msgstr "이 계정은 요청을 사용할 수 없습니다"
+
+msgctxt "#30519"
+msgid "An administrator can let it ask for movies and shows."
+msgstr "관리자가 이 계정에 영화와 TV 프로그램 요청을 허용할 수 있습니다."
+
+msgctxt "#30520"
+msgid "TMDB isn't answering"
+msgstr "TMDB가 응답하지 않습니다"
+
+msgctxt "#30521"
+msgid "TMDB refused this server's key"
+msgstr "TMDB가 이 서버의 키를 거부했습니다"
+
+msgctxt "#30522"
+msgid "Check it on the web, in Settings → Metadata."
+msgstr "웹의 설정 → 메타데이터에서 확인하세요."
+
+msgctxt "#30523"
+msgid "An administrator needs to check it."
+msgstr "관리자의 확인이 필요합니다."
+
+msgctxt "#30524"
+msgid "You can ask for more %s."
+msgstr "%s 더 요청할 수 있습니다."
+
+msgctxt "#30525"
+msgid "You can ask for at most %s per 7 days: pick fewer."
+msgstr "7일마다 최대 %s까지 요청할 수 있습니다. 더 적게 선택하세요."
+
+msgctxt "#30526"
+msgid "Sign in again to ask for movies and shows"
+msgstr "영화와 TV 프로그램을 요청하려면 다시 로그인하세요"
+
+msgctxt "#30528"
+msgid "Sign in"
+msgstr "로그인"
+
+msgctxt "#30529"
+msgid "Sign in again to approve and decline here."
+msgstr "여기서 승인하고 거절하려면 다시 로그인하세요."
+
+msgctxt "#30532"
+msgid "Nothing in your libraries matches"
+msgstr "라이브러리에 일치하는 항목이 없습니다"
+
+msgctxt "#30533"
+msgid "Needs attention"
+msgstr "확인 필요"
+
+msgctxt "#30534"
+msgid "Pending"
+msgstr "대기 중"
+
+msgctxt "#30535"
+msgid "Available"
+msgstr "시청 가능"
+
+msgctxt "#30536"
+msgid "Failed"
+msgstr "실패"
+
+msgctxt "#30537"
+msgid "Movies and shows"
+msgstr "영화 및 TV 프로그램"
+
+msgctxt "#30538"
+msgid "Everyone"
+msgstr "모든 사용자"
+
+msgctxt "#30539"
+msgid "You haven't asked for anything yet."
+msgstr "아직 요청한 항목이 없습니다."
+
+msgctxt "#30540"
+msgid "Nothing needs attention."
+msgstr "확인이 필요한 항목이 없습니다."
+
+msgctxt "#30541"
+msgid "Asked for %s"
+msgstr "%s 요청함"
+
+msgctxt "#30542"
+msgid "%s asked for it %s"
+msgstr "%s 님이 %s 요청함"
+
+msgctxt "#30543"
+msgid "Seasons"
+msgstr "시즌"
+
+msgctxt "#30545"
+msgid "There's nothing more of “%s” to ask for."
+msgstr "“%s” 작품은 더 요청할 항목이 없습니다."
+
+msgctxt "#30546"
+msgid "Movie"
+msgstr "영화"
+
+msgctxt "#30547"
+msgid "Show"
+msgstr "프로그램"
+
+msgctxt "#30548"
+msgid "Yours"
+msgstr "내 요청"
+
+msgctxt "#30549"
+msgid "Results for “%s”"
+msgstr "“%s” 검색 결과"
+
+msgctxt "#30279"
+msgid "This server requires two-step sign-in: your phone sets it up if you haven't yet."
+msgstr "이 서버는 2단계 로그인이 필요합니다. 아직 설정하지 않았다면 휴대폰에서 설정하게 됩니다."
+
+msgctxt "#30550"
+msgid "Another device answers at %s's address"
+msgstr "다른 기기가 %s 주소에서 응답합니다"
+
+msgctxt "#30551"
+msgid "Your rating"
+msgstr "내 평점"
+
+msgctxt "#30552"
+msgid "Bitrate"
+msgstr "비트레이트"
+
+msgctxt "#30553"
+msgid "Resolution"
+msgstr "해상도"
+
+msgctxt "#30554"
+msgid "Dynamic range"
+msgstr "다이내믹 레인지"
+
+msgctxt "#30555"
+msgid "All resolutions"
+msgstr "모든 해상도"
+
+msgctxt "#30556"
+msgid "All dynamic ranges"
+msgstr "모든 다이내믹 레인지"
+
+msgctxt "#30557"
+msgid "Live TV stopped"
+msgstr "실시간 TV 중지됨"
+
+msgctxt "#30558"
+msgid "This channel isn't being watched any more."
+msgstr "이 채널은 더 이상 시청 중이 아닙니다."
+
+msgctxt "#30559"
+msgid "Watch again"
+msgstr "다시 시청"
+
+msgctxt "#30560"
+msgid "OK"
+msgstr "확인"
+
+msgctxt "#30561"
+msgid "Live TV was stopped from another device."
+msgstr "다른 기기에서 실시간 TV를 중지했습니다."
+
+msgctxt "#30562"
+msgid "Live TV was stopped by the server's administrator."
+msgstr "서버 관리자가 실시간 TV를 중지했습니다."
+
+msgctxt "#30563"
+msgid "Playing from %s"
+msgstr "%s에서 재생 중"
+
+msgctxt "#30564"
+msgid "Playing from another device"
+msgstr "다른 기기에서 재생 중"
+
+msgctxt "#30565"
+msgid "Nothing to play"
+msgstr "재생할 항목 없음"
+
+msgctxt "#30566"
+msgid "Paused"
+msgstr "일시정지됨"
+
+msgctxt "#30567"
+msgid "Playing"
+msgstr "재생 중"
+
+msgctxt "#30568"
+msgid "+%d s"
+msgstr "+%d초"
+
+msgctxt "#30569"
+msgid "−%d s"
+msgstr "−%d초"
+
+msgctxt "#30570"
+msgid "Jumped to %s"
+msgstr "%s 지점으로 이동"
+
+msgctxt "#30571"
+msgid "Audio: %s"
+msgstr "오디오: %s"
+
+msgctxt "#30572"
+msgid "Subtitles: %s"
+msgstr "자막: %s"
+
+msgctxt "#30573"
+msgid "Subtitles off"
+msgstr "자막 끔"
+
+msgctxt "#30574"
+msgid "Quality: %s"
+msgstr "화질: %s"
+
+msgctxt "#30575"
+msgid "Couldn't switch to the remote's profile"
+msgstr "리모컨의 프로필로 전환할 수 없습니다"
+
+msgctxt "#30577"
+msgid "Category"
+msgstr "카테고리"
+
+msgctxt "#30582"
+msgid "All categories"
+msgstr "모든 카테고리"
+
+#. A merged collection's part in one library: In Movies
+msgctxt "#30584"
+msgid "In %s"
+msgstr "%s에 있음"
+
+msgctxt "#30600"
+msgid "Language"
+msgstr "언어"
+
+msgctxt "#30601"
+msgid "Profile language"
+msgstr "프로필 언어"
+
+#. Named in itself, the same in every language
+msgctxt "#30602"
+msgid "English"
+msgstr "English"
+
+#. Named in itself, the same in every language
+msgctxt "#30603"
+msgid "Français"
+msgstr "Français"
+
+#. Named in itself, the same in every language
+msgctxt "#30604"
+msgid "Español"
+msgstr "Español"
+
+#. %s: the language Automatic is here, named in itself
+msgctxt "#30605"
+msgid "Automatic (%s)"
+msgstr "자동(%s)"
+
+#. The language setting's Automatic
+msgctxt "#30607"
+msgid "Automatic"
+msgstr "자동"
+
+#. A month as a date writes it: its short name (Mar 5), or Polish's genitive (5 marca)
+msgctxt "#30610"
+msgid "Jan"
+msgstr "1월"
+
+msgctxt "#30611"
+msgid "Feb"
+msgstr "2월"
+
+msgctxt "#30612"
+msgid "Mar"
+msgstr "3월"
+
+msgctxt "#30613"
+msgid "Apr"
+msgstr "4월"
+
+msgctxt "#30614"
+msgid "May"
+msgstr "5월"
+
+msgctxt "#30615"
+msgid "Jun"
+msgstr "6월"
+
+msgctxt "#30616"
+msgid "Jul"
+msgstr "7월"
+
+msgctxt "#30617"
+msgid "Aug"
+msgstr "8월"
+
+msgctxt "#30618"
+msgid "Sep"
+msgstr "9월"
+
+msgctxt "#30619"
+msgid "Oct"
+msgstr "10월"
+
+msgctxt "#30620"
+msgid "Nov"
+msgstr "11월"
+
+msgctxt "#30621"
+msgid "Dec"
+msgstr "12월"
+
+#. A day's short name
+msgctxt "#30622"
+msgid "Mon"
+msgstr "월"
+
+msgctxt "#30623"
+msgid "Tue"
+msgstr "화"
+
+msgctxt "#30624"
+msgid "Wed"
+msgstr "수"
+
+msgctxt "#30625"
+msgid "Thu"
+msgstr "목"
+
+msgctxt "#30626"
+msgid "Fri"
+msgstr "금"
+
+msgctxt "#30627"
+msgid "Sat"
+msgstr "토"
+
+msgctxt "#30628"
+msgid "Sun"
+msgstr "일"
+
+#. A date: {month} is a month as a date writes it
+msgctxt "#30629"
+msgid "{month} {day}, {year}"
+msgstr "{year}년 {month} {day}일"
+
+#. A date of this year
+msgctxt "#30630"
+msgid "{month} {day}"
+msgstr "{month} {day}일"
+
+#. A day in the Live TV guide
+msgctxt "#30631"
+msgid "{weekday} {day} {month}"
+msgstr "{month} {day}일 ({weekday})"
+
+#. A length
+msgctxt "#30632"
+msgid "{hours}h {minutes}m"
+msgstr "{hours}시간 {minutes}분"
+
+#. Minutes
+msgctxt "#30633"
+msgid "%sm"
+msgstr "%s분"
+
+#. Hours
+msgctxt "#30634"
+msgid "%sh"
+msgstr "%s시간"
+
+#. Seconds
+msgctxt "#30635"
+msgid "%ss"
+msgstr "%s초"
+
+#. A runtime under an hour
+msgctxt "#30636"
+msgid "%s min"
+msgstr "%s분"
+
+#. %s: a length
+msgctxt "#30637"
+msgid "%s left"
+msgstr "%s 남음"
+
+#. Within a sentence
+msgctxt "#30638"
+msgid "just now"
+msgstr "방금"
+
+#. Within a sentence
+msgctxt "#30639"
+msgid "in %s min"
+msgstr "%s분 후"
+
+#. Within a sentence
+msgctxt "#30640"
+msgid "%s min ago"
+msgstr "%s분 전"
+
+#. Within a sentence
+msgctxt "#30641"
+msgid "tomorrow"
+msgstr "내일"
+
+#. Within a sentence
+msgctxt "#30642"
+msgid "yesterday"
+msgstr "어제"
+
+msgctxt "#30643"
+msgid "Specials"
+msgstr "스페셜"
+
+msgctxt "#30644"
+msgid "Season %s"
+msgstr "시즌 %s"
+
+msgctxt "#30645"
+msgid "Season"
+msgstr "시즌"
+
+msgctxt "#30646"
+msgid "Episode %s"
+msgstr "에피소드 %s"
+
+#. A season's number, short
+msgctxt "#30647"
+msgid "S%s"
+msgstr "S%s"
+
+#. An episode's number, short
+msgctxt "#30648"
+msgid "E%s"
+msgstr "E%s"
+
+#. %s: their numbers, 1–3, 5
+msgctxt "#30649"
+msgid "Seasons %s"
+msgstr "시즌 %s"
+
+#. %s: Seasons 1–3
+msgctxt "#30650"
+msgid "%s and specials"
+msgstr "%s 및 스페셜"
+
+msgctxt "#30651"
+msgid "Bitrate unknown"
+msgstr "비트레이트 알 수 없음"
+
+#. Bytes
+msgctxt "#30652"
+msgid "B"
+msgstr "B"
+
+msgctxt "#30653"
+msgid "KB"
+msgstr "KB"
+
+msgctxt "#30654"
+msgid "MB"
+msgstr "MB"
+
+msgctxt "#30655"
+msgid "GB"
+msgstr "GB"
+
+msgctxt "#30656"
+msgid "TB"
+msgstr "TB"
+
+msgctxt "#30657"
+msgid "Any HDR"
+msgstr "모든 HDR"
+
+msgctxt "#30658"
+msgid "%s and %s"
+msgstr "%s 및 %s"
+
+#. %s: a percentage
+msgctxt "#30659"
+msgid "Downloading %s%%"
+msgstr "다운로드 중 %s%%"
+
+msgctxt "#30660"
+msgid "Director"
+msgstr "감독"
+
+msgctxt "#30661"
+msgid "Creator"
+msgstr "제작자"
+
+msgctxt "#30662"
+msgid "Writer"
+msgstr "작가"
+
+#. A track's language
+msgctxt "#30663"
+msgid "Unknown"
+msgstr "알 수 없음"
+
+#. A label and its value
+msgctxt "#30664"
+msgid "%s: %s"
+msgstr "%s: %s"
+
+#. Words quoted
+msgctxt "#30665"
+msgid "“%s”"
+msgstr "“%s”"
+
+#. Your rating: half a star, said as a fraction where a language does (Polish: ½ gwiazdki)
+msgctxt "#30666"
+msgid "½ star"
+msgstr "별 ½개"
+
+#. A track's language
+msgctxt "#30670"
+msgid "Arabic"
+msgstr "아랍어"
+
+msgctxt "#30671"
+msgid "Bulgarian"
+msgstr "불가리아어"
+
+msgctxt "#30672"
+msgid "Catalan"
+msgstr "카탈로니아어"
+
+msgctxt "#30673"
+msgid "Chinese"
+msgstr "중국어"
+
+msgctxt "#30674"
+msgid "Croatian"
+msgstr "크로아티아어"
+
+msgctxt "#30675"
+msgid "Czech"
+msgstr "체코어"
+
+msgctxt "#30676"
+msgid "Danish"
+msgstr "덴마크어"
+
+msgctxt "#30677"
+msgid "Dutch"
+msgstr "네덜란드어"
+
+msgctxt "#30678"
+msgid "English"
+msgstr "영어"
+
+msgctxt "#30679"
+msgid "Finnish"
+msgstr "핀란드어"
+
+msgctxt "#30680"
+msgid "French"
+msgstr "프랑스어"
+
+msgctxt "#30681"
+msgid "German"
+msgstr "독일어"
+
+msgctxt "#30682"
+msgid "Greek"
+msgstr "그리스어"
+
+msgctxt "#30683"
+msgid "Hebrew"
+msgstr "히브리어"
+
+msgctxt "#30684"
+msgid "Hindi"
+msgstr "힌디어"
+
+msgctxt "#30685"
+msgid "Hungarian"
+msgstr "헝가리어"
+
+msgctxt "#30686"
+msgid "Indonesian"
+msgstr "인도네시아어"
+
+msgctxt "#30687"
+msgid "Italian"
+msgstr "이탈리아어"
+
+msgctxt "#30688"
+msgid "Japanese"
+msgstr "일본어"
+
+msgctxt "#30689"
+msgid "Korean"
+msgstr "한국어"
+
+msgctxt "#30690"
+msgid "Norwegian"
+msgstr "노르웨이어"
+
+msgctxt "#30691"
+msgid "Persian"
+msgstr "페르시아어"
+
+msgctxt "#30692"
+msgid "Polish"
+msgstr "폴란드어"
+
+msgctxt "#30693"
+msgid "Portuguese"
+msgstr "포르투갈어"
+
+msgctxt "#30694"
+msgid "Romanian"
+msgstr "루마니아어"
+
+msgctxt "#30695"
+msgid "Russian"
+msgstr "러시아어"
+
+msgctxt "#30696"
+msgid "Serbian"
+msgstr "세르비아어"
+
+msgctxt "#30697"
+msgid "Slovak"
+msgstr "슬로바키아어"
+
+msgctxt "#30698"
+msgid "Spanish"
+msgstr "스페인어"
+
+msgctxt "#30699"
+msgid "Swedish"
+msgstr "스웨덴어"
+
+msgctxt "#30700"
+msgid "Thai"
+msgstr "태국어"
+
+msgctxt "#30701"
+msgid "Turkish"
+msgstr "튀르키예어"
+
+msgctxt "#30702"
+msgid "Ukrainian"
+msgstr "우크라이나어"
+
+msgctxt "#30703"
+msgid "Vietnamese"
+msgstr "베트남어"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30300"
+msgid "%s season"
+msgstr "시즌 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30301"
+msgid "%s seasons"
+msgstr "시즌 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30302"
+msgid "%s seasons"
+msgstr "시즌 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30303"
+msgid "%s seasons"
+msgstr "시즌 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30304"
+msgid "%s episode"
+msgstr "에피소드 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30305"
+msgid "%s episodes"
+msgstr "에피소드 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30306"
+msgid "%s episodes"
+msgstr "에피소드 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30307"
+msgid "%s episodes"
+msgstr "에피소드 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30308"
+msgid "%s album"
+msgstr "앨범 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30309"
+msgid "%s albums"
+msgstr "앨범 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30310"
+msgid "%s albums"
+msgstr "앨범 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30311"
+msgid "%s albums"
+msgstr "앨범 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30312"
+msgid "%s track"
+msgstr "%s곡"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30313"
+msgid "%s tracks"
+msgstr "%s곡"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30314"
+msgid "%s tracks"
+msgstr "%s곡"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30315"
+msgid "%s tracks"
+msgstr "%s곡"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30316"
+msgid "%s movie"
+msgstr "영화 %s편"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30317"
+msgid "%s movies"
+msgstr "영화 %s편"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30318"
+msgid "%s movies"
+msgstr "영화 %s편"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30319"
+msgid "%s movies"
+msgstr "영화 %s편"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30320"
+msgid "%s show"
+msgstr "프로그램 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30321"
+msgid "%s shows"
+msgstr "프로그램 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30322"
+msgid "%s shows"
+msgstr "프로그램 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30323"
+msgid "%s shows"
+msgstr "프로그램 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30324"
+msgid "%s artist"
+msgstr "아티스트 %s명"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30325"
+msgid "%s artists"
+msgstr "아티스트 %s명"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30326"
+msgid "%s artists"
+msgstr "아티스트 %s명"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30327"
+msgid "%s artists"
+msgstr "아티스트 %s명"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30328"
+msgid "%s item"
+msgstr "항목 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30329"
+msgid "%s items"
+msgstr "항목 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30330"
+msgid "%s items"
+msgstr "항목 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30331"
+msgid "%s items"
+msgstr "항목 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30332"
+msgid "%s title"
+msgstr "작품 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30333"
+msgid "%s titles"
+msgstr "작품 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30334"
+msgid "%s titles"
+msgstr "작품 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30335"
+msgid "%s titles"
+msgstr "작품 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30336"
+msgid "%s channel"
+msgstr "채널 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30337"
+msgid "%s channels"
+msgstr "채널 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30338"
+msgid "%s channels"
+msgstr "채널 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30339"
+msgid "%s channels"
+msgstr "채널 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30340"
+msgid "%s person"
+msgstr "%s명"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30341"
+msgid "%s people"
+msgstr "%s명"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30342"
+msgid "%s people"
+msgstr "%s명"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30343"
+msgid "%s people"
+msgstr "%s명"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30344"
+msgid "in %s hour"
+msgstr "%s시간 후"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30345"
+msgid "in %s hours"
+msgstr "%s시간 후"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30346"
+msgid "in %s hours"
+msgstr "%s시간 후"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30347"
+msgid "in %s hours"
+msgstr "%s시간 후"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30348"
+msgid "%s hour ago"
+msgstr "%s시간 전"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30349"
+msgid "%s hours ago"
+msgstr "%s시간 전"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30350"
+msgid "%s hours ago"
+msgstr "%s시간 전"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30351"
+msgid "%s hours ago"
+msgstr "%s시간 전"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30352"
+msgid "in %s day"
+msgstr "%s일 후"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30353"
+msgid "in %s days"
+msgstr "%s일 후"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30354"
+msgid "in %s days"
+msgstr "%s일 후"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30355"
+msgid "in %s days"
+msgstr "%s일 후"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30356"
+msgid "%s day ago"
+msgstr "%s일 전"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30357"
+msgid "%s days ago"
+msgstr "%s일 전"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30358"
+msgid "%s days ago"
+msgstr "%s일 전"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30359"
+msgid "%s days ago"
+msgstr "%s일 전"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30360"
+msgid "%s more movie"
+msgstr "영화 %s편"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30361"
+msgid "%s more movies"
+msgstr "영화 %s편"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30362"
+msgid "%s more movies"
+msgstr "영화 %s편"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30363"
+msgid "%s more movies"
+msgstr "영화 %s편"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30364"
+msgid "%s more season"
+msgstr "시즌 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30365"
+msgid "%s more seasons"
+msgstr "시즌 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30366"
+msgid "%s more seasons"
+msgstr "시즌 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30367"
+msgid "%s more seasons"
+msgstr "시즌 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30368"
+msgid "%s of %s movie"
+msgstr "영화 %s/%s편"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30369"
+msgid "%s of %s movies"
+msgstr "영화 %s/%s편"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30370"
+msgid "%s of %s movies"
+msgstr "영화 %s/%s편"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30371"
+msgid "%s of %s movies"
+msgstr "영화 %s/%s편"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30372"
+msgid "%s of %s show"
+msgstr "TV 프로그램 %s/%s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30373"
+msgid "%s of %s shows"
+msgstr "TV 프로그램 %s/%s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30374"
+msgid "%s of %s shows"
+msgstr "TV 프로그램 %s/%s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30375"
+msgid "%s of %s shows"
+msgstr "TV 프로그램 %s/%s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30376"
+msgid "%s of %s artist"
+msgstr "아티스트 %s/%s명"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30377"
+msgid "%s of %s artists"
+msgstr "아티스트 %s/%s명"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30378"
+msgid "%s of %s artists"
+msgstr "아티스트 %s/%s명"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30379"
+msgid "%s of %s artists"
+msgstr "아티스트 %s/%s명"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30380"
+msgid "%s of %s item"
+msgstr "항목 %s/%s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30381"
+msgid "%s of %s items"
+msgstr "항목 %s/%s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30382"
+msgid "%s of %s items"
+msgstr "항목 %s/%s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30383"
+msgid "%s of %s items"
+msgstr "항목 %s/%s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30384"
+msgid "Waiting for approval. The code works for %s more minute."
+msgstr "승인을 기다리는 중입니다. 코드는 %s분 더 유효합니다."
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30385"
+msgid "Waiting for approval. The code works for %s more minutes."
+msgstr "승인을 기다리는 중입니다. 코드는 %s분 더 유효합니다."
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30386"
+msgid "Waiting for approval. The code works for %s more minutes."
+msgstr "승인을 기다리는 중입니다. 코드는 %s분 더 유효합니다."
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30387"
+msgid "Waiting for approval. The code works for %s more minutes."
+msgstr "승인을 기다리는 중입니다. 코드는 %s분 더 유효합니다."
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30388"
+msgid "%s of your requests has news"
+msgstr "요청 %s개에 새 소식이 있습니다"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30389"
+msgid "%s of your requests have news"
+msgstr "요청 %s개에 새 소식이 있습니다"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30390"
+msgid "%s of your requests have news"
+msgstr "요청 %s개에 새 소식이 있습니다"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30391"
+msgid "%s of your requests have news"
+msgstr "요청 %s개에 새 소식이 있습니다"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30392"
+msgid "%s star"
+msgstr "별 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30393"
+msgid "%s stars"
+msgstr "별 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30394"
+msgid "%s stars"
+msgstr "별 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30395"
+msgid "%s stars"
+msgstr "별 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30396"
+msgid "%s of %s episode in library"
+msgstr "라이브러리에 에피소드 %s/%s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30397"
+msgid "%s of %s episodes in library"
+msgstr "라이브러리에 에피소드 %s/%s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30398"
+msgid "%s of %s episodes in library"
+msgstr "라이브러리에 에피소드 %s/%s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30399"
+msgid "%s of %s episodes in library"
+msgstr "라이브러리에 에피소드 %s/%s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30400"
+msgid "%s collection"
+msgstr "컬렉션 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30401"
+msgid "%s collections"
+msgstr "컬렉션 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30402"
+msgid "%s collections"
+msgstr "컬렉션 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30403"
+msgid "%s collections"
+msgstr "컬렉션 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30404"
+msgid "%s part"
+msgstr "파트 %s개"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30405"
+msgid "%s parts"
+msgstr "파트 %s개"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30406"
+msgid "%s parts"
+msgstr "파트 %s개"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30407"
+msgid "%s parts"
+msgstr "파트 %s개"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30408"
+msgid "%s book"
+msgstr "책 %s권"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30409"
+msgid "%s books"
+msgstr "책 %s권"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30410"
+msgid "%s books"
+msgstr "책 %s권"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30411"
+msgid "%s books"
+msgstr "책 %s권"
+
+#. A setting: Home opens on its rows unless it is on
+msgctxt "#30850"
+msgid "Home banner"
+msgstr "홈 배너"
+
+#. The Home banner setting's hint
+msgctxt "#30851"
+msgid "Featured titles at the top of Home"
+msgstr "홈 상단에 추천 작품 표시"
+
+#. Over a title Home's banner features, in capitals: %s is its library
+msgctxt "#30852"
+msgid "New in %s"
+msgstr "%s에 새로 추가됨"
+
+#. Over a title Home's banner features, in capitals, when its library has no name
+msgctxt "#30853"
+msgid "New"
+msgstr "신규"
+
+#. Over a title Home's banner features from My List, in capitals
+msgctxt "#30854"
+msgid "On your list"
+msgstr "내 목록에 있음"
+
+#. Over a top rated title Home's banner features, in capitals: %s is its library
+msgctxt "#30855"
+msgid "Top rated in %s"
+msgstr "%s 최고 평점"
+
+#. Over a top rated title Home's banner features, in capitals, when its library has no name
+msgctxt "#30856"
+msgid "Top rated"
+msgstr "최고 평점"
+
+msgctxt "#30870"
+msgid "Audiobook"
+msgstr "오디오북"
+
+msgctxt "#30871"
+msgid "Audiobooks"
+msgstr "오디오북"
+
+#. A book's writers: By A and B
+msgctxt "#30872"
+msgid "By %s"
+msgstr "%s 지음"
+
+#. A book's narrators
+msgctxt "#30873"
+msgid "Read by %s"
+msgstr "낭독: %s"
+
+#. A book's series, and its place in it
+msgctxt "#30874"
+msgid "%s, book %s"
+msgstr "%s %s권"
+
+#. Between the last two names of a list: A, B and C
+msgctxt "#30875"
+msgid "and"
+msgstr "및"
+
+msgctxt "#30876"
+msgid "Listen again"
+msgstr "다시 듣기"
+
+msgctxt "#30877"
+msgid "Mark as finished"
+msgstr "완료로 표시"
+
+msgctxt "#30878"
+msgid "Mark as not finished"
+msgstr "미완료로 표시"
+
+#. A book's files, in order
+msgctxt "#30879"
+msgid "Parts"
+msgstr "파트"
+
+msgctxt "#30880"
+msgid "Chapters"
+msgstr "챕터"
+
+msgctxt "#30881"
+msgid "Chapter %d"
+msgstr "챕터 %d"
+
+#. A book's part, heard to its end
+msgctxt "#30882"
+msgid "Finished"
+msgstr "완료"
+
+#. The part of a book Play goes on from
+msgctxt "#30883"
+msgid "Up to %s"
+msgstr "%s까지 들음"
+
+#. How much of a book is heard: 37% heard
+msgctxt "#30884"
+msgid "%s%% heard"
+msgstr "%s%% 들음"
+
+msgctxt "#30885"
+msgid "Nothing to play: this book has no parts."
+msgstr "재생할 항목이 없습니다. 이 책에는 파트가 없습니다."
+
+msgctxt "#30886"
+msgid "Pause"
+msgstr "일시정지"
+
+#. A book's Play
+msgctxt "#30887"
+msgid "Play"
+msgstr "재생"
+
+#. Named in itself, the same in every language
+msgctxt "#30608"
+msgid "简体中文"
+msgstr "简体中文"
+
+#. Named in itself, the same in every language
+msgctxt "#30609"
+msgid "繁體中文"
+msgstr "繁體中文"
+
+#. Named in itself, the same in every language
+msgctxt "#30606"
+msgid "Polski"
+msgstr "Polski"
+
+#. Named in itself, the same in every language
+msgctxt "#30667"
+msgid "Deutsch"
+msgstr "Deutsch"
+
+#. Named in itself, the same in every language
+msgctxt "#30668"
+msgid "Türkçe"
+msgstr "Türkçe"
+
+#. Named in itself, the same in every language
+msgctxt "#30888"
+msgid "日本語"
+msgstr "日本語"
+
+#. Named in itself, the same in every language
+msgctxt "#30669"
+msgid "한국어"
+msgstr "한국어"
+
+#. Pley's settings page of themes and accents
+msgctxt "#30800"
+msgid "Appearance"
+msgstr "화면 스타일"
+
+msgctxt "#30801"
+msgid "Theme"
+msgstr "테마"
+
+msgctxt "#30802"
+msgid "How Pley looks for you on this device. Each profile keeps its own."
+msgstr "이 기기에서 Pley가 보이는 방식입니다. 프로필마다 따로 저장됩니다."
+
+msgctxt "#30803"
+msgid "Accent"
+msgstr "강조 색"
+
+msgctxt "#30804"
+msgid "Affects buttons, links and other focal items."
+msgstr "버튼, 링크 및 기타 포커스 항목에 적용됩니다."
+
+#. The theme's own accent
+msgctxt "#30805"
+msgid "Default"
+msgstr "기본"
+
+#. A theme's name
+msgctxt "#30806"
+msgid "Midnight"
+msgstr "자정"
+
+#. A theme's name
+msgctxt "#30807"
+msgid "Midday"
+msgstr "정오"
+
+#. A theme's name
+msgctxt "#30808"
+msgid "Twilight"
+msgstr "황혼"
+
+#. A theme's name
+msgctxt "#30809"
+msgid "Starlight"
+msgstr "별빛"
+
+#. A theme's name
+msgctxt "#30810"
+msgid "Moonlight"
+msgstr "달빛"
+
+#. A theme's name
+msgctxt "#30811"
+msgid "Nightshade"
+msgstr "밤그림자"
+
+#. A theme's name
+msgctxt "#30812"
+msgid "Greenlight"
+msgstr "초록빛"
+
+#. A theme's name
+msgctxt "#30813"
+msgid "Sunshine"
+msgstr "햇살"
+
+#. A theme's name
+msgctxt "#30814"
+msgid "Blacklight"
+msgstr "블랙라이트"
+
+#. A theme's caption, under its name
+msgctxt "#30815"
+msgid "Lights off, popcorn on"
+msgstr "불은 끄고, 팝콘은 켜고"
+
+#. A theme's caption, under its name
+msgctxt "#30816"
+msgid "Midnight, but it's brunch"
+msgstr "한밤중인데 브런치 타임"
+
+#. A theme's caption, under its name
+msgctxt "#30817"
+msgid "Sunset, no sunburn"
+msgstr "햇볕에 타지 않는 노을"
+
+#. A theme's caption, under its name
+msgctxt "#30818"
+msgid "Champagne, no hangover"
+msgstr "숙취 없는 샴페인"
+
+#. A theme's caption, under its name
+msgctxt "#30819"
+msgid "Tuxedo mode"
+msgstr "턱시도 모드"
+
+#. A theme's caption, under its name
+msgctxt "#30820"
+msgid "Lurking in the ferns"
+msgstr "양치식물 사이에 숨어서"
+
+#. A theme's caption, under its name
+msgctxt "#30821"
+msgid "Touch grass, indoors"
+msgstr "실내에서 즐기는 잔디밭"
+
+#. A theme's caption, under its name
+msgctxt "#30822"
+msgid "Juice box approved"
+msgstr "주스 팩 인증"
+
+#. A theme's caption, under its name
+msgctxt "#30823"
+msgid "Zero colors given"
+msgstr "색깔 따윈 신경 안 씀"
+
+#. An accent's name
+msgctxt "#30824"
+msgid "Sky"
+msgstr "하늘색"
+
+#. An accent's name
+msgctxt "#30825"
+msgid "Violet"
+msgstr "보라색"
+
+#. An accent's name
+msgctxt "#30826"
+msgid "Miami"
+msgstr "마이애미"
+
+#. An accent's name
+msgctxt "#30827"
+msgid "Gold"
+msgstr "금색"
+
+#. An accent's name
+msgctxt "#30828"
+msgid "Mint"
+msgstr "민트"
+
+#. An accent's name
+msgctxt "#30829"
+msgid "Amber"
+msgstr "호박색"

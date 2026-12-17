@@ -47,7 +47,7 @@ class SubtitlesTest(unittest.TestCase):
     def test_what_is_said_when_it_cant_look(self):
         text = kodi.text
         self.assertEqual(subtitles.problem(api.ApiError(503, "unavailable", "no key"), text),
-                         "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Server.")
+                         "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Metadata.")
         self.assertEqual(subtitles.problem(api.ApiError(404, "not_found", "nothing at"), text), "Finding subtitles needs a newer Pley server.")
         self.assertIn("busy", subtitles.problem(api.ApiError(502, "upstream", "busy"), text))
 
@@ -102,7 +102,7 @@ class RouteTest(unittest.TestCase):
         self.search = (503, {"code": "unavailable", "message": "OpenSubtitles isn't set up", "setup": False})
         items, last = self.run_plugin("action=search")
         self.assertEqual((items, last), ([], ("end", True)))
-        self.assertEqual(xbmcgui.notified, [("Pley", "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Server.")])
+        self.assertEqual(xbmcgui.notified, [("Pley", "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Metadata.")])
 
     def test_the_one_picked_is_added_saved_and_handed_to_kodi(self):
         items, last = self.run_plugin("action=download&result=opensubtitles%3A1&item=9&file=7")

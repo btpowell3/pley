@@ -25,7 +25,9 @@ private func signedIn(_ server: FixtureServer) async throws -> AppModel {
         let albums = LibraryParams().showing(.albums)
         #expect(albums.queryString == "list=albums")
         #expect(LibraryParams.parse("list=albums") == albums)
-        #expect(LibraryParams.parse("show=nonsense").shows == .artists)
+        #expect(LibraryParams.parse("tab=recommended&list=albums&sort=year")
+            == LibraryParams(tab: .recommended, shows: .albums, sort: .year))
+        #expect(LibraryParams.parse("list=songs").shows == .artists)
         #expect(albums.query.kind == "album")
         #expect(LibraryParams().query.kind == nil)
         // The query names the kind only for albums, so the artists' address stays as it was.

@@ -2,7 +2,7 @@
 //! in, browsing, playing and keeping watch state as Jellyfin's apps do, the
 //! ids they are given, the socket, and the API on Pley's own port.
 
-mod common;
+use crate::common;
 
 use std::collections::HashSet;
 use std::sync::Arc;

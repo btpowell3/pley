@@ -29,7 +29,7 @@ public static class Strings
 
     static volatile Catalog current = new Catalog(Languages.English, null);
 
-    /// <summary>The language shown: "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW" or "ja".</summary>
+    /// <summary>The language shown: "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja" or "ko".</summary>
     public static string Language => current.Language;
 
     /// <summary>What dates and numbers are written in: the language shown's culture (<see cref="Languages.CultureOf"/>).</summary>
@@ -71,13 +71,13 @@ public static class Strings
     /// <summary>
     /// The plural form <paramref name="count"/> takes in <paramref name="language"/>, as CLDR has it:
     /// "one" for 1 (in French 0 and 1 too; German and Turkish count as English does), "many" in French and Spanish for a whole number of
-    /// millions, "other" for the rest. Chinese and Japanese count nothing: every number takes "other". Polish
+    /// millions, "other" for the rest. Chinese, Japanese and Korean count nothing: every number takes "other". Polish
     /// takes "few" for 2 to 4 after any tens but the teens (2, 24, 103, not 12 to 14) and "many"
     /// for every other whole number; its "other" is for fractions, which a count never is.
     /// </summary>
     public static string Plural(string language, long count)
     {
-        if (language is "zh-CN" or "zh-TW" or "ja") return "other";
+        if (language is "zh-CN" or "zh-TW" or "ja" or "ko") return "other";
         var n = Math.Abs(count);
         var millions = n != 0 && n % 1_000_000 == 0;
         return language switch
@@ -91,10 +91,10 @@ public static class Strings
 
     /// <summary>
     /// The plural forms a counted key has in <paramref name="language"/>: English, German and Turkish "one" and "other",
-    /// French and Spanish "many" too, Polish "one", "few", "many" and "other", Chinese and Japanese only "other".
+    /// French and Spanish "many" too, Polish "one", "few", "many" and "other", Chinese, Japanese and Korean only "other".
     /// </summary>
     public static IReadOnlyList<string> PluralForms(string language) =>
-        language is "zh-CN" or "zh-TW" or "ja" ? new[] { "other" } :
+        language is "zh-CN" or "zh-TW" or "ja" or "ko" ? new[] { "other" } :
         language == "pl" ? new[] { "one", "few", "many", "other" } :
         language is "fr" or "es" ? new[] { "one", "many", "other" } : new[] { "one", "other" };
 

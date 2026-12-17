@@ -17,8 +17,7 @@ use pley_i18n::t;
 use pley_kit::TileKind;
 use pley_shell::Route;
 
-/// The rows results come in, in the order they show: each kind of title, then Live TV, then
-/// People.
+/// The rows results come in: each kind of title, then Live TV, then People.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Group {
     Movies,
@@ -33,8 +32,8 @@ pub enum Group {
 }
 
 impl Group {
-    /// Every group, in the page's order: the titles (movies, shows and episodes before music),
-    /// then Live TV, then People, as in the Samsung, Android TV and web apps.
+    /// Every group. The titles' rows show in the order the server first lists their kind, then
+    /// Live TV, then People, as in the Samsung, Android TV and web apps.
     pub const ALL: [Group; 9] = [
         Group::Movies,
         Group::Shows,
@@ -88,6 +87,11 @@ impl Group {
         }
     }
 
+    /// The group that holds titles of `kind`; none for other kinds (extras).
+    pub fn of(kind: ItemKind) -> Option<Group> {
+        Group::ALL.into_iter().find(|g| g.item_kind() == Some(kind))
+    }
+
     /// Its place in [`Group::ALL`].
     pub fn index(self) -> usize {
         self as usize
@@ -126,7 +130,8 @@ pub struct ChannelResult {
 pub struct Found {
     pub people: Vec<ResultTile>,
     pub channels: Vec<ChannelResult>,
-    /// The titles by group (Movies to Tracks), each in the server's order of relevance.
+    /// The titles by group, the groups in the order the server first lists their kind and each in
+    /// the server's order of relevance.
     pub titles: Vec<(Group, Vec<ResultTile>)>,
 }
 
@@ -161,8 +166,10 @@ impl Widths {
 
 impl Found {
     /// The server's answer sorted into rows: each kind of title, then channels, then people, each
-    /// row holding all it found. Items of other kinds (extras) are left out, as on the web; empty
-    /// groups too. However long the answer, no more than the server should send is kept.
+    /// row holding all it found. The server lists its best matches first (titles named by the
+    /// words before those found by their summary), so a kind's row comes where its first title
+    /// does. Items of other kinds (extras) are left out, as on the web; empty groups too. However
+    /// long the answer, no more than the server should send is kept.
     pub fn new(results: SearchResults, resolve: Resolve) -> Found {
         let items = &results.items[..results.items.len().min(MOST)];
         let people = results.people.iter().take(MOST).map(|p| person_tile(p, resolve)).collect();
@@ -176,15 +183,15 @@ impl Found {
                 ChannelResult { channel, logo }
             })
             .collect();
-        let titles = Group::ALL
-            .iter()
-            .filter_map(|&group| {
-                let kind = group.item_kind()?;
-                let tiles: Vec<ResultTile> =
-                    items.iter().filter(|i| i.kind == kind).map(|i| item_tile(i, group.tile(), resolve)).collect();
-                (!tiles.is_empty()).then_some((group, tiles))
-            })
-            .collect();
+        let mut titles: Vec<(Group, Vec<ResultTile>)> = Vec::new();
+        for item in items {
+            let Some(group) = Group::of(item.kind) else { continue };
+            let tile = item_tile(item, group.tile(), resolve);
+            match titles.iter_mut().find(|(g, _)| *g == group) {
+                Some((_, tiles)) => tiles.push(tile),
+                None => titles.push((group, vec![tile])),
+            }
+        }
         Found { people, channels, titles }
     }
 
@@ -444,7 +451,7 @@ mod tests {
     }
 
     #[test]
-    fn rows_come_in_the_pages_order_and_drop_extras_and_empty_groups() {
+    fn rows_come_in_the_servers_order_and_drop_extras_and_empty_groups() {
         let results = SearchResults {
             items: vec![
                 item(1, ItemKind::Track, "North Song"),
@@ -460,7 +467,8 @@ mod tests {
         let found = Found::new(results, &resolve);
         assert_eq!(
             found.groups(),
-            [Group::Movies, Group::Episodes, Group::Artists, Group::Tracks, Group::Live, Group::People]
+            [Group::Tracks, Group::Movies, Group::Episodes, Group::Artists, Group::Live, Group::People],
+            "each kind where the server first lists it, then Live TV and People"
         );
         let movies: Vec<i64> = found.tiles(Group::Movies).iter().map(|t| t.id).collect();
         assert_eq!(movies, [2, 5], "the server's order inside a group");
@@ -468,6 +476,53 @@ mod tests {
         assert!(found.tiles(Group::Live).is_empty());
         assert_eq!(found.people[0].opens, Route::Person { id: 7 });
         assert!(found.people[0].art.is_empty(), "no photo, no picture");
+    }
+
+    #[test]
+    fn the_row_of_the_title_named_comes_before_titles_found_by_their_summary() {
+        // "doctor who": an episode named, then the show, a movie found by its summary, and another
+        // show found by its summary.
+        let results = SearchResults {
+            items: vec![
+                item(1, ItemKind::Episode, "Doctor Who: Blink"),
+                item(2, ItemKind::Show, "Doctor Who"),
+                item(3, ItemKind::Movie, "The Time Machine"),
+                item(4, ItemKind::Show, "Torchwood"),
+            ],
+            ..SearchResults::default()
+        };
+        let found = Found::new(results, &resolve);
+        assert_eq!(found.groups(), [Group::Episodes, Group::Shows, Group::Movies]);
+        let shows: Vec<i64> = found.tiles(Group::Shows).iter().map(|t| t.id).collect();
+        assert_eq!(shows, [2, 4], "the server's order inside a group");
+
+        // One kind alone: one row, as before.
+        let movies = SearchResults {
+            items: vec![item(5, ItemKind::Movie, "North"), item(6, ItemKind::Movie, "North by Northwest")],
+            ..SearchResults::default()
+        };
+        assert_eq!(Found::new(movies, &resolve).groups(), [Group::Movies]);
+    }
+
+    /// packages/tv/test/fixtures/search-groups.json, which the Samsung apps' tests read too: the
+    /// order of the titles' rows.
+    const SHARED: &str = include_str!("../../../../../../packages/tv/test/fixtures/search-groups.json");
+
+    #[test]
+    fn the_rows_follow_the_shared_fixture() {
+        let fixture: serde_json::Value = serde_json::from_str(SHARED).unwrap();
+        let cases = fixture["cases"].as_array().unwrap();
+        assert!(!cases.is_empty());
+        let kind = |k: &serde_json::Value| -> ItemKind { serde_json::from_value(k.clone()).unwrap() };
+        for case in cases {
+            let items = (case["items"].as_array().unwrap().iter().enumerate())
+                .map(|(i, k)| item(i as i64 + 1, kind(k), "Doctor Who"))
+                .collect();
+            let found = Found::new(SearchResults { items, ..SearchResults::default() }, &resolve);
+            let got: Vec<ItemKind> = found.groups().iter().filter_map(|g| g.item_kind()).collect();
+            let want: Vec<ItemKind> = case["groups"].as_array().unwrap().iter().map(kind).collect();
+            assert_eq!(got, want, "{}", case["name"]);
+        }
     }
 
     #[test]

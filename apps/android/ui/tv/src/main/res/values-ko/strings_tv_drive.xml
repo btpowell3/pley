@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_drive_title">USB 드라이브</string>
+    <string name="tv_drive_space">%2$s 중 %1$s 남음</string>
+    <string name="tv_drive_up">상위 폴더로</string>
+    <string name="tv_drive_resumes">%1$s · %2$s부터 이어서 재생</string>
+    <string name="tv_drive_none_title">USB 드라이브 없음</string>
+    <string name="tv_drive_none_body">USB 드라이브를 TV에 연결하면 여기서 비디오를 재생할 수 있습니다.</string>
+    <string name="tv_drive_unreadable_title">이 폴더를 읽을 수 없습니다</string>
+    <string name="tv_drive_unreadable_body">드라이브가 분리되었을 수 있습니다.</string>
+    <string name="tv_drive_empty_title">재생할 항목이 없습니다</string>
+    <string name="tv_drive_empty_body">이 폴더에는 비디오나 폴더가 없습니다.</string>
+    <string name="tv_drive_refused_title">Pley가 드라이브를 읽도록 허용하세요</string>
+    <string name="tv_drive_refused_body">USB 드라이브의 내용을 표시하고 재생하려면 Pley가 동영상에 접근해야 합니다.</string>
+    <string name="tv_drive_open_settings">설정 열기</string>
+</resources>

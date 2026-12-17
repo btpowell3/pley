@@ -87,6 +87,18 @@ describe("the languages' words", () => {
     });
   }
 
+  it("Korean puts no particle right after a value", () => {
+    // 은/는, 이/가, 을/를, 과/와 and (으)로 follow a word's last sound, which a
+    // value's isn't known, and so does "to be" (이라는/라는, 이고, 이나,
+    // 이에요/예요): the sentence says it another way. Every app's check has this pattern.
+    const particle = /\}\}[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))/;
+    for (const namespace of namespaces) {
+      for (const [key, text] of Object.entries(catalog("ko", namespace) ?? {})) {
+        expect(particle.test(text), `ko:${namespace}:${key} puts a particle on a value: ${text}`).toBe(false);
+      }
+    }
+  });
+
   it("every language has the same namespaces", () => {
     const namespaces = (language: string) =>
       Object.keys(files)
@@ -119,6 +131,8 @@ describe("joinSentences", () => {
     expect(joinSentences("Requests are off.", null, "", "Try later.")).toBe("Requests are off. Try later.");
     // A server's English message keeps its space before Japanese words.
     expect(joinSentences("Disk full.", "後でもう一度お試しください。")).toBe("Disk full. 後でもう一度お試しください。");
+    // Korean ends a sentence with ".", and keeps the space after it.
+    expect(joinSentences("요청이 꺼져 있습니다.", "나중에 다시 시도하세요.")).toBe("요청이 꺼져 있습니다. 나중에 다시 시도하세요.");
     expect(joinSentences()).toBe("");
   });
 });
@@ -127,6 +141,8 @@ describe("joinPhrases", () => {
   it("lists with 、 after Chinese and Japanese, with commas after the rest", () => {
     expect(joinPhrases(["映画が3日後", "シーズンが明日"])).toBe("映画が3日後、シーズンが明日");
     expect(joinPhrases(["3天后 再请求电影", "明天 再请求剧季"])).toBe("3天后 再请求电影、明天 再请求剧季");
+    // Korean lists with commas, as English does.
+    expect(joinPhrases(["3일 후 영화", "내일 시즌"])).toBe("3일 후 영화, 내일 시즌");
     expect(joinPhrases(["more movies in 3 days", null, "more seasons tomorrow"])).toBe(
       "more movies in 3 days, more seasons tomorrow",
     );
@@ -264,6 +280,25 @@ describe("pickLanguage", () => {
     }
   });
 
+  it("writes dates and numbers the Korean way in Korean, and counts in one form", async () => {
+    Object.defineProperty(navigator, "languages", { value: ["ko-KR", "en-US"], configurable: true });
+    try {
+      await setLanguage("ko");
+      expect(currentLocale()).toBe("ko-KR");
+      expect(document.documentElement.lang).toBe("ko");
+      expect(formatDate("2023-04-01")).toBe("2023년 4월 1일");
+      // A decimal point, and thousands grouped by a comma.
+      expect(formatBytes(1.5 * 1024 * 1024)).toBe("1.5 MB");
+      expect((1234).toLocaleString(currentLocale())).toBe("1,234");
+      expect(i18n.t("requests.download.progress", { percent: 50 })).toBe("다운로드 중 50%");
+      expect(i18n.t("format.episodes", { count: 1 })).toBe("에피소드 1개");
+      expect(i18n.t("format.episodes", { count: 5 })).toBe("에피소드 5개");
+    } finally {
+      await setLanguage("en");
+      delete (navigator as { languages?: unknown }).languages;
+    }
+  });
+
   it("loads the words pages bring with them in a language shown later too", async () => {
     // The test setup asked for them, as the settings' route does; French doesn't have them yet.
     i18n.removeResourceBundle("fr", "settings");
@@ -293,6 +328,10 @@ describe("pickLanguage", () => {
     expect(supportedLanguage("ja-JP")).toBe("ja");
     expect(supportedLanguage("JA_jp")).toBe("ja");
     expect(languageMark("ja")).toBe("JA");
+    expect(supportedLanguage("ko")).toBe("ko");
+    expect(supportedLanguage("ko-KR")).toBe("ko");
+    expect(supportedLanguage("KO_kr")).toBe("ko");
+    expect(languageMark("ko")).toBe("KO");
     expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });

@@ -369,7 +369,7 @@ export function RequestsSettings() {
                     <Trans
                       t={t}
                       i18nKey="requests.needsTmdb"
-                      components={{ a: <RouterLink to="/settings/server#tmdb-key" className="text-accent hover:underline" /> }}
+                      components={{ a: <RouterLink to="/settings/metadata#tmdb-key" className="text-accent hover:underline" /> }}
                     />
                   </Note>
                 ) : null}

@@ -45,13 +45,17 @@ public struct Tile: Identifiable, Hashable, Sendable {
     public let watched: Bool
     /// A show's or season's episodes not watched yet.
     public let unwatched: Int
+    /// Its file's quality over its picture ("4K", "DV"): in a listing sorted
+    /// by bitrate or filtered by resolution or dynamic range; else none.
+    public let badges: [String]
     /// What VoiceOver says: "Arrival, 2016"; its state ("watched") is `spokenValue`.
     public let spokenLabel: String
     public let spokenValue: String
 
     /// `item` as a tile of `shape` (Android's `ArtworkTileModel.of`);
-    /// `line`, when given, is its second line instead (a file's, sorted by bitrate).
-    public init(_ item: ItemSummary, shape: RowShape, line: String? = nil) {
+    /// `line`, when given, is its second line instead (a file's, sorted by
+    /// bitrate), and `badges` go over its picture.
+    public init(_ item: ItemSummary, shape: RowShape, line: String? = nil, badges: [String] = []) {
         self.item = item
         self.shape = shape
         let inProgress = Words.isInProgress(item)
@@ -72,8 +76,10 @@ public struct Tile: Identifiable, Hashable, Sendable {
         unwatched = item.kind == .show || item.kind == .season ? Words.unwatchedCount(item) : 0
         // A rewatch shows its progress, not the check.
         watched = item.userState.watched && unwatched == 0 && !inProgress
+        self.badges = badges
         let spoken = Words.tileSpoken(item)
-        spokenLabel = spoken.label
+        // The badges are read after the title: "Dune, 2021, 4K, DV".
+        spokenLabel = ([spoken.label] + badges).joined(separator: ", ")
         spokenValue = spoken.value
     }
 
@@ -88,7 +94,7 @@ public struct Tile: Identifiable, Hashable, Sendable {
         } else if item.leafCount != nil {
             item.viewedLeafCount = 0
         }
-        return Tile(item, shape: shape, line: shape == .poster && item.media != nil ? subtitle : nil)
+        return Tile(item, shape: shape, line: shape == .poster && item.media != nil ? subtitle : nil, badges: badges)
     }
 
     /// A poster: its own, else its parent's (an episode's season), else its grandparent's (the show).

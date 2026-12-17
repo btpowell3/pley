@@ -3,7 +3,7 @@
 //! measures it (`GET /api/playback/speedtest`), as clients reach them: from
 //! the internet, from home, through a proxy on the server's network.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 

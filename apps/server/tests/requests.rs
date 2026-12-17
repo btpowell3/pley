@@ -2,7 +2,7 @@
 //! picture server), Radarr and Sonarr that answer like them for a handful
 //! of titles and keep what they were sent. Nothing leaves the machine.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;

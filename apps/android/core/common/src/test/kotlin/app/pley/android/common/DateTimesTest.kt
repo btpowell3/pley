@@ -82,6 +82,25 @@ class DateTimesTest {
         }
     }
 
+    /** The other languages' times every app writes (packages/tv/test/fixtures/date-format.json), as ICU writes them. */
+    @Test
+    fun icuWritesTheSharedTimesOfTheOtherLanguages() {
+        val fixture = generateSequence(File("").absoluteFile) { it.parentFile }
+            .map { File(it, "packages/tv/test/fixtures/date-format.json") }
+            .first { it.isFile }
+        val times = JSONObject(fixture.readText()).getJSONArray("times")
+        var read = 0
+        for (i in 0 until times.length()) {
+            val case = times.getJSONObject(i)
+            val language = case.optString("language", "en").takeIf { it != "en" } ?: continue
+            val formats = DateTimeFormats(time = TimeStyle.of(case.getString("format")))
+            val writer = DateTimes.writer(Locale.forLanguageTag(language), formats, region = null, device24 = case.getBoolean("device24"))
+            assertEquals("$language $case", case.getString("out"), writer.time(LocalTime.parse(case.getString("time"))))
+            read++
+        }
+        assertTrue(read > 0)
+    }
+
     @Test
     fun theRegionAndClockAreReadOnceForEachConfigurationAndClockSetting() {
         val configuration = context.resources.configuration

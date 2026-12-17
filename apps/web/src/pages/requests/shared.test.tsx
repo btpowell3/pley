@@ -88,7 +88,7 @@ describe("ProblemState", () => {
   it("sends managers to fix TMDB's key, with no Retry", () => {
     renderWithProviders(<ProblemState error={refused} manage onRetry={() => {}} />);
     expect(screen.getByRole("heading", { name: "TMDB refused this server's key" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Check the key" })).toHaveAttribute("href", "/settings/server#tmdb-key");
+    expect(screen.getByRole("link", { name: "Check the key" })).toHaveAttribute("href", "/settings/metadata#tmdb-key");
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 

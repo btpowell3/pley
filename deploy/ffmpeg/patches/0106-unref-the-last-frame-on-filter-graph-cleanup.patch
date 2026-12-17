@@ -6,7 +6,7 @@ ffmpeg lets go of the frame its frame rate conversion kept when it
 rebuilds a filter graph: it belonged to the old graph's frames, which
 crashed hwmap.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -15,7 +15,7 @@ it changes.
 diff --git a/fftools/ffmpeg_filter.c b/fftools/ffmpeg_filter.c
 --- a/fftools/ffmpeg_filter.c
 +++ b/fftools/ffmpeg_filter.c
-@@ -2032,8 +2032,11 @@ static int configure_input_filter(Filter
+@@ -2164,8 +2164,11 @@ static int configure_input_filter(FilterGraph *fg, AVFilterGraph *graph,
  
  static void cleanup_filtergraph(FilterGraph *fg, FilterGraphThread *fgt)
  {

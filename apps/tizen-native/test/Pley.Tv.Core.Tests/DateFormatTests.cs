@@ -99,12 +99,15 @@ public class DateFormatFixtureTests
     {
         foreach (var c in Fixture.GetProperty("times").EnumerateArray())
         {
+            // A time with no language is English's.
+            var language = c.TryGetProperty("language", out _) ? Text(c, "language")! : "en";
+            var culture = language == "en" ? English : Languages.CultureOf(language, Array.Empty<string>());
             var format = Text(c, "format")!;
             var device24 = c.GetProperty("device24").GetBoolean();
             var time = Text(c, "time")!;
             var at = DateTime.ParseExact("2026-12-05 " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-            Assert.Equal((format, device24, time, Text(c, "out")),
-                (format, device24, time, DateFormats.Time(at, DateFormats.Uses24Hours(device24, format), English)));
+            Assert.Equal((language, format, device24, time, Text(c, "out")),
+                (language, format, device24, time, DateFormats.Time(at, DateFormats.Uses24Hours(device24, format), culture)));
         }
     }
 
@@ -178,6 +181,15 @@ public class DateFormatTests
         Assert.Equal("12月5日", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, japanese, DateFormats.Automatic));
         Assert.Equal("12月5日(土)", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, japanese, DateFormats.Automatic));
         Assert.Equal("2026-12-05", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, japanese, "ymd"));
+        // Korean: the year first, each part with its word, and the weekday after the day.
+        var korean = CultureInfo.GetCultureInfo("ko");
+        Assert.Equal("2026년 12월 5일", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, korean, DateFormats.Automatic));
+        Assert.Equal("2026년 12월 5일", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, korean, DateFormats.Automatic));
+        Assert.Equal("12월 5일", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, korean, DateFormats.Automatic));
+        Assert.Equal("12월 5일 (토)", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, korean, DateFormats.Automatic));
+        Assert.Equal("2026-12-05", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, korean, "ymd"));
+        // A format picked writes the month as Korean does, its number: the catalog's format.date.monthNumber.
+        Assert.Equal("5 12월 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, korean, "dmy"));
     }
 
     [Fact]
@@ -198,6 +210,13 @@ public class DateFormatTests
         var bare = (CultureInfo)CultureInfo.GetCultureInfo("ja").Clone();
         bare.DateTimeFormat = (DateTimeFormatInfo)CultureInfo.InvariantCulture.DateTimeFormat.Clone();
         Assert.Equal("5 3月 2026", DateFormats.Date(Day(2026, 3, 5), DateForm.Long, bare, "dmy"));
+        // Korean names a month by its number, as Chinese does.
+        Assert.Equal("5 12월 2026", DateFormats.Date(day, DateForm.Long, CultureInfo.GetCultureInfo("ko"), "dmy"));
+        Assert.Equal("12월 5", DateFormats.Date(day, DateForm.Short, CultureInfo.GetCultureInfo("ko-KR"), "mdy"));
+        // And so it is on a TV without Korean's data, whose month names are English's.
+        var bareKorean = (CultureInfo)CultureInfo.GetCultureInfo("ko").Clone();
+        bareKorean.DateTimeFormat = (DateTimeFormatInfo)CultureInfo.InvariantCulture.DateTimeFormat.Clone();
+        Assert.Equal("5 3월 2026", DateFormats.Date(Day(2026, 3, 5), DateForm.Long, bareKorean, "dmy"));
     }
 
     [Fact]
@@ -217,6 +236,33 @@ public class DateFormatTests
         Assert.Equal("午後9:05", DateFormats.Time(evening, false, japanese));
         Assert.Equal("午前9:05", DateFormats.Time(new DateTime(2026, 12, 5, 9, 5, 0), false, japanese));
         Assert.Equal("21:05", DateFormats.Time(evening, true, japanese));
+        // Korean writes its mark first too: "오후 9:05".
+        var korean = CultureInfo.GetCultureInfo("ko-KR");
+        Assert.Equal("오후 9:05", DateFormats.Time(evening, false, korean));
+        Assert.Equal("오전 12:30", DateFormats.Time(new DateTime(2026, 12, 5, 0, 30, 0), false, korean));
+        Assert.Equal("21:05", DateFormats.Time(evening, true, korean));
+    }
+
+    [Fact]
+    public void Korean_takes_its_AM_and_PM_from_its_catalog_and_the_others_from_the_culture()
+    {
+        var evening = new DateTime(2026, 12, 5, 21, 5, 0);
+        // .NET on Linux, with ICU's abbreviated day periods, gives Korean "AM" and "PM", and a TV may too.
+        static CultureInfo Marked(string name, string am, string pm)
+        {
+            var c = (CultureInfo)CultureInfo.GetCultureInfo(name).Clone();
+            c.DateTimeFormat.AMDesignator = am;
+            c.DateTimeFormat.PMDesignator = pm;
+            return c;
+        }
+        var korean = Marked("ko-KR", "AM", "PM");
+        Assert.Equal("오후 9:05", DateFormats.Time(evening, false, korean));
+        Assert.Equal("오전 9:05", DateFormats.Time(new DateTime(2026, 12, 5, 9, 5, 0), false, korean));
+        Assert.Equal(Strings.In("ko").T("format.clock.pm", ("time", "9:05")), DateFormats.Time(evening, false, korean));
+        // A language whose catalog gives the time alone writes its culture's words, whatever they are.
+        Assert.Equal("ÖÖ 9:05", DateFormats.Time(new DateTime(2026, 12, 5, 9, 5, 0), false, Marked("tr-TR", "ÖÖ", "ÖS")));
+        Assert.Equal("9:05 nachm.", DateFormats.Time(evening, false, Marked("de-DE", "vorm.", "nachm.")));
+        Assert.Equal("下午9:05", DateFormats.Time(evening, false, Marked("zh-CN", "上午", "下午")));
     }
 }
 
@@ -354,6 +400,11 @@ public sealed class DateFormatInUseTests : IDisposable
         Assert.Equal("日付の形式", SettingsText.DateFormat);
         Assert.Equal("時刻の形式", SettingsText.TimeFormat);
         Assert.Equal("24時間制（21:05）", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
+        Strings.Use("ko");
+        Assert.Equal("날짜 형식", SettingsText.DateFormat);
+        Assert.Equal("시간 형식", SettingsText.TimeFormat);
+        Assert.Equal("24시간(21:05)", SettingsText.TimeFormatLabel("24", new DateTime(2026, 12, 5, 21, 5, 0)));
+        Assert.Equal("12시간(오후 9:05)", SettingsText.TimeFormatLabel("12", new DateTime(2026, 12, 5, 21, 5, 0)));
         Strings.Use("zh-TW");
         Assert.Equal("時鐘格式", SettingsText.TimeFormat);
         Assert.Equal("2026-12-05", SettingsText.DateFormatLabel("ymd", new DateTime(2026, 12, 5, 12, 0, 0)));

@@ -1,0 +1,197 @@
+{
+  "watched": "시청함",
+  "smart": "스마트",
+  "nothingToPlay": "재생할 항목이 없습니다",
+  "actions": {
+    "markWatched": "시청함으로 표시",
+    "markUnwatched": "시청 안 함으로 표시",
+    "addToMyList": "내 목록에 추가",
+    "removeFromMyList": "내 목록에서 제거",
+    "addToPlaylist": "재생목록에 추가",
+    "removeFromContinueWatching": "이어서 보기에서 제거",
+    "goToShow": "프로그램으로 이동",
+    "goToSeason": "시즌으로 이동",
+    "goToArtist": "아티스트로 이동",
+    "goTo": "{{title}} 페이지로 이동",
+    "playEpisode": "{{episode}} 재생",
+    "resumeEpisode": "{{episode}} 이어서 재생",
+    "audioAndSubtitles": "오디오 및 자막",
+    "shuffle": "셔플 재생",
+    "nowPlaying": "지금 재생 중",
+    "rename": "이름 바꾸기",
+    "move": "이동",
+    "removeFromPlaylist": "재생목록에서 제거"
+  },
+  "counts": {
+    "seasons_other": "시즌 {{count, number}}개",
+    "episodes_other": "에피소드 {{count, number}}개",
+    "albums_other": "앨범 {{count, number}}개",
+    "tracks_other": "{{count, number}}곡"
+  },
+  "seasons": {
+    "noEpisodes": "에피소드가 없습니다."
+  },
+  "page": {
+    "rows": {
+      "seasons": "시즌",
+      "castAndCrew": "출연진 및 제작진",
+      "extras": "부가 영상",
+      "moreLikeThis": "비슷한 작품",
+      "collections": "컬렉션"
+    },
+    "mediaInfo": "미디어 정보",
+    "about": "상세 정보",
+    "version": "버전",
+    "audio": "오디오",
+    "subtitles": "자막",
+    "versionIs": "버전: {{value}}",
+    "audioIs": "오디오: {{value}}",
+    "subtitlesIs": "자막: {{value}}",
+    "yourRating": "내 평점"
+  },
+  "extras": {
+    "trailer": "예고편",
+    "featurette": "특집 영상",
+    "behindTheScenes": "비하인드 영상",
+    "deletedScene": "삭제된 장면",
+    "interview": "인터뷰",
+    "scene": "장면",
+    "short": "단편",
+    "other": "부가 영상"
+  },
+  "roles": {
+    "actor": "배우",
+    "creator": "제작자",
+    "director": "감독",
+    "writer": "작가",
+    "producer": "프로듀서",
+    "crew": "제작진",
+    "guestStar": "게스트 출연",
+    "as": "{{character}} 역",
+    "withEpisodes_other": "{{role}}(에피소드 {{count, number}}개)"
+  },
+  "person": {
+    "rows": {
+      "acting": "출연",
+      "directing": "연출",
+      "creating": "제작",
+      "writing": "각본",
+      "producing": "프로듀싱"
+    },
+    "inLibraries": "라이브러리에 {{counts}}",
+    "notFound": "인물을 찾을 수 없습니다. 이 링크의 인물은 라이브러리에 작품이 없습니다.",
+    "nothing": "여기에 표시할 항목이 없습니다."
+  },
+  "collection": {
+    "label": "컬렉션",
+    "empty": "아직 이 컬렉션에 아무것도 없습니다.",
+    "noEpisodes": "이 프로그램에는 아직 에피소드가 없습니다.",
+    "order": {
+      "release": "공개일순",
+      "title": "제목순",
+      "custom": "사용자 지정 순서"
+    },
+    "onlyLibrary": "{{library}}만"
+  },
+  "smartFilter": {
+    "genre": "장르: {{value}}",
+    "label": "라벨: {{value}}",
+    "studio": "스튜디오: {{value}}",
+    "rated": "등급: {{value}}",
+    "watched": "시청함",
+    "unwatched": "시청 안 함",
+    "inProgress": "시청 중",
+    "notInProgress": "시청 중 아님",
+    "year": "{{value}}년",
+    "after": "{{value}}년 이후",
+    "before": "{{value}}년 이전",
+    "decade": "{{value}}년대",
+    "limit": "최대 {{value}}개",
+    "other": "{{name}}: {{value}}",
+    "sortedBy": "정렬: {{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "제목순",
+        "desc": "제목 역순"
+      },
+      "year": {
+        "asc": "오래된 순",
+        "desc": "최신순"
+      },
+      "originallyAvailableAt": {
+        "asc": "공개일 오래된 순",
+        "desc": "공개일 최신순"
+      },
+      "addedAt": {
+        "asc": "추가일 오래된 순",
+        "desc": "최근 추가순"
+      },
+      "rating": {
+        "asc": "평점 낮은 순",
+        "desc": "평점 높은 순"
+      },
+      "userRating": {
+        "asc": "내 평점 낮은 순",
+        "desc": "내 평점 높은 순"
+      },
+      "lastViewedAt": {
+        "asc": "재생한 지 오래된 순",
+        "desc": "최근 재생순"
+      },
+      "duration": {
+        "asc": "짧은 순",
+        "desc": "긴 순"
+      },
+      "viewCount": {
+        "asc": "재생 횟수 적은 순",
+        "desc": "재생 횟수 많은 순"
+      }
+    }
+  },
+  "music": {
+    "artist": "아티스트",
+    "albums": "앨범",
+    "disc": "디스크 {{number}}",
+    "noAlbums": "앨범이 없습니다.",
+    "noTracks": "이 앨범에는 트랙이 없습니다.",
+    "noTracksToPlay": "트랙이 없습니다."
+  },
+  "playlist": {
+    "new": "새 재생목록",
+    "newMenu": "새 재생목록…",
+    "create": "만들기",
+    "added": "추가됨",
+    "addedTo": "{{title}}에 추가했습니다.",
+    "refused": "이 로그인으로는 재생목록을 바꿀 수 없습니다. 허용하려면 설정에서 로그아웃한 다음 다시 로그인하세요.",
+    "renameTitle": "재생목록 이름 바꾸기",
+    "deleteTitle": "{{title}} 재생목록을 삭제할까요?",
+    "deleteBody": "재생목록만 삭제되고, 안에 있던 작품은 라이브러리에 남습니다.",
+    "notDeleted": "재생목록을 삭제하지 못했습니다",
+    "empty": "이 재생목록은 비어 있습니다. 작품에서 옵션 버튼을 눌러 추가하세요.",
+    "moving": "{{title}}  (이동 중)",
+    "movingHint": "위아래로 이동하고, 확인을 누르면 그 자리에 놓고, 뒤로를 누르면 되돌립니다."
+  },
+  "playback": {
+    "method": {
+      "direct": "다이렉트 플레이",
+      "remux": "다이렉트 스트림",
+      "remuxAudio": "다이렉트 스트림 · 오디오 트랜스코딩",
+      "transcode": "트랜스코딩"
+    },
+    "video": "비디오",
+    "audio": "오디오",
+    "bitrate": "비트레이트",
+    "shownAs": "표시 방식",
+    "subtitles": "자막",
+    "burnedIn": "영상에 입힘",
+    "encoder": "인코더",
+    "pipeline": {
+      "hybrid": "GPU 및 CPU"
+    },
+    "speed": "속도",
+    "toneMapped": "SDR(톤 매핑: {{method}})",
+    "realTime": "실시간 대비 {{speed}}×",
+    "realTimeReady": "실시간 대비 {{speed}}× · {{seconds, number}}초 준비됨",
+    "chapter": "챕터 {{number}}"
+  }
+}

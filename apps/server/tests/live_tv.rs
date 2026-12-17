@@ -3,7 +3,7 @@
 //! to the provider: one per channel however many watch it, no more than the
 //! source allows, and a device changing channels freeing its own.
 
-mod common;
+use crate::common;
 
 use std::io::Write;
 use std::sync::Arc;

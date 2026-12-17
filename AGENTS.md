@@ -47,8 +47,8 @@ too, each app's workflow when that app changes.
 
 **Languages.** The server and every app (web and desktop, Samsung, LG,
 Android, Apple, Kodi and Roku) are in English, French, Spanish, German,
-Polish, Turkish, Simplified and Traditional Chinese, and Japanese (`en`,
-`fr`, `es`, `de`, `pl`, `tr`, `zh-CN`, `zh-TW`, `ja`; Apple's catalogs use
+Polish, Turkish, Simplified and Traditional Chinese, Japanese and Korean
+(`en`, `fr`, `es`, `de`, `pl`, `tr`, `zh-CN`, `zh-TW`, `ja`, `ko`; Apple's catalogs use
 `zh-Hans` and `zh-Hant`). As the last step of a change, put every word people read in each
 language: no text written into the code. Where each keeps its words:
 
@@ -59,17 +59,20 @@ language: no text written into the code. Where each keeps its words:
 | Samsung, web | `packages/tv/src/i18n/locales/<language>/<area>.json` | its own `t("key")` and `<Trans>`, in i18next's format |
 | Samsung, native | `apps/tizen-native/src/Pley.Tv.Core/Locales/<language>/<area>.json` | `Strings.T`, `Strings.Count`, in i18next's format |
 | LG | `apps/webos/crates/i18n/locales/<language>/<area>.json` | `pley_i18n::t!("area.key")`, checked against the English catalogs as the code builds; `t!("key", name = value)` for `{{name}}`, `count = n` for counts (in i18next's format) |
-| Android | `apps/android/**/src/main/res/values{,-fr,-es,-de,-pl,-tr,-zh-rCN,-zh-rTW,-ja}/strings_<area>.xml` | Android resources: `stringResource`, `pluralStringResource` (one and other, plus many in French and Spanish, few and many in Polish; only other in Chinese and Japanese); `UiText` for words made where nothing is drawn; the format functions' words from `formatWords` |
-| Kodi | `apps/kodi/plugin.video.pley/resources/language/resource.language.{en_gb,fr_fr,es_es,de_de,pl_pl,tr_tr,zh_cn,zh_tw,ja_jp}/strings.po` | Kodi's .po files, read by the add-on itself (`i18n.py`): `kodi.text("name")` by the names in `kodi.TEXT`, `kodi.count("name", n)` for counts (`kodi.COUNTS`: four ids in a row, one, few, many and other); `%s` for values, `{name}` where languages order them differently; the windows' XML through `layout.WORDS` |
+| Android | `apps/android/**/src/main/res/values{,-fr,-es,-de,-pl,-tr,-zh-rCN,-zh-rTW,-ja,-ko}/strings_<area>.xml` | Android resources: `stringResource`, `pluralStringResource` (one and other, plus many in French and Spanish, few and many in Polish; only other in Chinese, Japanese and Korean); `UiText` for words made where nothing is drawn; the format functions' words from `formatWords` |
+| Kodi | `apps/kodi/plugin.video.pley/resources/language/resource.language.{en_gb,fr_fr,es_es,de_de,pl_pl,tr_tr,zh_cn,zh_tw,ja_jp,ko_kr}/strings.po` | Kodi's .po files, read by the add-on itself (`i18n.py`): `kodi.text("name")` by the names in `kodi.TEXT`, `kodi.count("name", n)` for counts (`kodi.COUNTS`: four ids in a row, one, few, many and other); `%s` for values, `{name}` where languages order them differently; the windows' XML through `layout.WORDS` |
 | Roku | `apps/roku/locales/<language>/<area>.json` | its own `t("area.key")` (`components/lib/I18n.brs`), in i18next's format; component XML sets no text, the code does |
-| Apple | `apps/apple/{Pley,tvOS,TopShelf}/Localizable.xcstrings`, and `Localizable.xcstrings` in each PleyKit module with words | String Catalogs, the English the key: SwiftUI's literals (`Text("…")`, and `Text("…", bundle: .module)` in a module), `localized("…")` for words made in code, plural variations for counts (one and other, plus many in French and Spanish, few and many in Polish; only other in Chinese and Japanese); `python3 apps/apple/scripts/check-strings.py` checks them |
+| Apple | `apps/apple/{Pley,tvOS,TopShelf}/Localizable.xcstrings`, and `Localizable.xcstrings` in each PleyKit module with words | String Catalogs, the English the key: SwiftUI's literals (`Text("…")`, and `Text("…", bundle: .module)` in a module), `localized("…")` for words made in code, plural variations for counts (one and other, plus many in French and Spanish, few and many in Polish; only other in Chinese, Japanese and Korean); `python3 apps/apple/scripts/check-strings.py` checks them |
 
 Write English first, then the other languages as a native speaker would
 put them, in Pley's tone, and check that they fit where the TVs' fixed
-layouts show them. Chinese and Japanese count every number the same way:
-one `other` form in each app, the same words in Kodi's four count ids.
-Japanese puts the counter in the words ("{{count}}話", "アルバム{{count}}枚"),
-writes 。 and 「」 in sentences, and no space beside "Pley". Polish counts in
+layouts show them. Chinese, Japanese and Korean count every number the
+same way: one `other` form in each app, the same words in Kodi's four count
+ids. Japanese puts the counter in the words ("{{count}}話",
+"アルバム{{count}}枚"), writes 。 and 「」 in sentences, and no space beside
+"Pley". Korean puts the counter in the words ("영화 {{count}}편"), and
+never a particle right after a `{{value}}`, whose last sound decides it
+(은/는, 이/가, 을/를): it rewords instead ("로그인됨: {{name}}"). Polish counts in
 four forms, as CLDR has them: one (1), few (2–4, 22–24…, but not 12–14), many
 (0, 5–21, 25…) and other (a fraction); where English has `_one` and `_other`,
 Polish has all four. German counts as English does, in `one` and `other`

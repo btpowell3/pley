@@ -1,7 +1,7 @@
 //! LAN discovery (src/discovery.rs): a server answers `pley?` from the
 //! local network with its name and web port, and nothing else.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

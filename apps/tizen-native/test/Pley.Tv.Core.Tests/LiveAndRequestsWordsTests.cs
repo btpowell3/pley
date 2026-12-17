@@ -150,6 +150,36 @@ public sealed class LiveAndRequestsWordsTests : IDisposable
     }
 
     [Fact]
+    public void Live_TV_and_requests_read_in_Korean()
+    {
+        Strings.Use("ko");
+        Assert.Equal("실시간 TV", LiveText.Title);
+        Assert.Equal("12분 남음", LiveText.TimeLeft(FakeLive.Program(1, 0, 720, ""), 0));
+        Assert.Equal("1시간 5분 남음", LiveText.TimeLeft(FakeLive.Program(1, 0, 3900, ""), 0));
+        Assert.Equal("연결 2개에서 시청 중:", LiveText.ConnectionsWatching(2));
+        Assert.Equal("KBS 1 채널이 재생되지 않습니다", LiveText.TroubleTitle(new LiveTrouble(LiveTroubleKind.Unavailable, ""), "KBS 1"));
+        Assert.Equal("9번 채널이 없습니다", LiveText.NoChannel("9"));
+        Assert.Equal("S2 E14", new LiveProgram { Season = 2, Episode = 14 }.EpisodeLabel);
+        // The weekday after the day, in brackets, as Korean writes it.
+        var clock = new LiveClock(CultureInfo.GetCultureInfo("ko-KR"), TimeZoneInfo.Utc);
+        Assert.Equal("오늘", clock.Day(Now + 3600, Now));
+        Assert.Equal("11월 1일 (토)", clock.Day(Now + 2 * Day, Now));
+
+        Assert.Equal("시즌 1–2 및 스페셜", RequestText.Seasons(new[] { 0, 1, 2 }));
+        Assert.Equal("다운로드 중 42% · 20분 후", texts.Pill(new StagePill.Downloading(0.42f, Now + 20 * 60, DownloadState.Downloading)));
+        Assert.Equal("3시간 후", texts.Until(Now + 3 * 3_600));
+        Assert.Equal("11월 4일 공개", texts.Pill(new StagePill.Waiting(false, 1_762_257_600)));
+        Assert.Equal("2026년 1월 2일", texts.DayOf(1_767_355_200));
+        Assert.Equal(new[] { "영화 2편 및 시즌 5개 더 요청할 수 있습니다.", "한도: 7일마다 영화 3편 및 시즌 10개." },
+            texts.Allowance(new Allowance(2, 5, 3, 10, null, null)));
+        Assert.Equal("“Severance”의 시즌 2 시청 준비가 되었습니다.",
+            RequestText.Notice(new RequestNotice.Ready(2, 47, "Severance", TitleKind.Show, 201, new[] { 2 }, false)));
+        Assert.Equal("거절됨: “우리 취향이 아닙니다”. 12일 후 다시 요청할 수 있습니다.",
+            texts.Declined(new MainAction.Declined("우리 취향이 아닙니다", Now + 12 * Day)));
+        Assert.Equal("확인이 필요한 요청 3개, 1개는 보내지 못함", RequestText.Count(new RequestsEntry(Requests: true, Manage: true, Badge: 3, Failed: 1)));
+    }
+
+    [Fact]
     public void Requests_read_in_Spanish()
     {
         Strings.Use("es");

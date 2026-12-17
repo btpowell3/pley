@@ -162,29 +162,35 @@ impl Prober {
         Ok(info)
     }
 
-    /// `media` (the server's) with its video's pixel shape where it says
-    /// none, as media info from before probes read it doesn't: from the
-    /// file's own probe, which the prober keeps (`urgent`: one a playback
-    /// waits for, [`Self::probe_now`]). Rockchip's
-    /// encoder needs it said (`plan::VideoOut::sample_aspect`). Anamorphic
-    /// video is narrower than 1080p's (DVDs, 1440×1080): wider video is
-    /// taken for square, unread.
-    pub async fn with_sample_aspect(&self, path: &Path, media: &MediaInfo, urgent: bool) -> MediaInfo {
+    /// `media` (the server's) with what Rockchip's jobs need of its video
+    /// where it says nothing of it, as media info from before probes read
+    /// it doesn't: from the file's own probe, which the prober keeps
+    /// (`urgent`: one a playback waits for, [`Self::probe_now`]). The
+    /// pixels' shape, which Rockchip's encoder needs said
+    /// (`plan::VideoOut::sample_aspect`): anamorphic video is narrower than
+    /// 1080p's (DVDs, 1440×1080), so wider video is taken for square,
+    /// unread. And whether a turned picture's display matrix mirrors it
+    /// too, as RGA's turning doesn't (`MediaStream::mirrored`).
+    pub async fn with_rockchip_details(&self, path: &Path, media: &MediaInfo, urgent: bool) -> MediaInfo {
         let mut known = media.clone();
-        let unsaid = |s: &MediaStream| {
-            s.kind == StreamKind::Video && s.sample_aspect_ratio.is_none() && s.width.is_some_and(|w| w < 1920)
-        };
-        if !known.streams.iter().any(unsaid) {
+        let video = |s: &MediaStream| s.kind == StreamKind::Video;
+        let no_shape =
+            |s: &MediaStream| video(s) && s.sample_aspect_ratio.is_none() && s.width.is_some_and(|w| w < 1920);
+        let no_mirror = |s: &MediaStream| video(s) && s.rotation_degrees() != 0 && s.mirrored.is_none();
+        if !known.streams.iter().any(|s| no_shape(s) || no_mirror(s)) {
             return known;
         }
         let probed = if urgent { self.probe_now(path).await } else { self.probe(path).await };
         let Ok(probed) = probed else { return known };
-        for stream in known.streams.iter_mut().filter(|s| unsaid(s)) {
-            stream.sample_aspect_ratio = probed
-                .streams
-                .iter()
-                .find(|p| p.index == stream.index && p.kind == StreamKind::Video)
-                .and_then(|p| p.sample_aspect_ratio.clone());
+        for stream in known.streams.iter_mut() {
+            let (shape, mirror) = (no_shape(stream), no_mirror(stream));
+            let Some(file) = probed.streams.iter().find(|p| p.index == stream.index && video(p)) else { continue };
+            if shape {
+                stream.sample_aspect_ratio = file.sample_aspect_ratio.clone();
+            }
+            if mirror {
+                stream.mirrored = file.mirrored;
+            }
         }
         known
     }
@@ -629,12 +635,30 @@ fn pixel_shape(text: &str) -> Option<String> {
 /// The rotation of a stream's display matrix, as ffprobe gives it, to the
 /// nearest degree; none when it doesn't turn the picture.
 fn display_rotation(side_data: &[serde_json::Value]) -> Option<i64> {
-    side_data
-        .iter()
-        .filter(|sd| sd.get("side_data_type").and_then(|t| t.as_str()) == Some("Display Matrix"))
+    display_matrices(side_data)
         .find_map(|sd| sd.get("rotation").and_then(|r| r.as_f64()))
         .map(|r| r.round() as i64)
         .filter(|r| r.rem_euclid(360) != 0)
+}
+
+/// Whether a stream's display matrix mirrors the picture, from the matrix
+/// ffprobe prints (`displaymatrix`, a row of three numbers to a line): its
+/// top left 2×2's determinant is negative. Its rotation alone doesn't
+/// say.
+fn display_mirrored(side_data: &[serde_json::Value]) -> Option<bool> {
+    let text = display_matrices(side_data).find_map(|sd| sd.get("displaymatrix").and_then(|m| m.as_str()))?;
+    let rows: Vec<Vec<i128>> = text
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .map(|(_, row)| row.split_whitespace().filter_map(|n| n.parse().ok()).collect())
+        .collect();
+    let (top, middle) = (rows.first()?, rows.get(1)?);
+    let (a, b, c, d) = (*top.first()?, *top.get(1)?, *middle.first()?, *middle.get(1)?);
+    Some(a * d - b * c < 0)
+}
+
+fn display_matrices(side_data: &[serde_json::Value]) -> impl Iterator<Item = &serde_json::Value> {
+    side_data.iter().filter(|sd| sd.get("side_data_type").and_then(|t| t.as_str()) == Some("Display Matrix"))
 }
 
 pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo> {
@@ -693,6 +717,7 @@ pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo>
                 stream.level = s.level.filter(|l| *l > 0);
                 stream.interlaced = s.field_order.as_deref().map(|f| !matches!(f, "progressive" | "unknown"));
                 stream.rotation = display_rotation(&s.side_data_list);
+                stream.mirrored = stream.rotation.and_then(|_| display_mirrored(&s.side_data_list));
                 stream.sample_aspect_ratio = s.sample_aspect_ratio.as_deref().and_then(pixel_shape);
                 stream.has_b_frames = s.has_b_frames.map(|n| n > 0);
                 stream.closed_captions = s.closed_captions.map(|n| n > 0);
@@ -992,19 +1017,19 @@ mod tests {
             ..Default::default()
         };
         let older = MediaInfo { streams: vec![video.clone()], ..Default::default() };
-        let known = prober.with_sample_aspect(&dvd, &older, true).await;
+        let known = prober.with_rockchip_details(&dvd, &older, true).await;
         assert_eq!(known.streams[0].sample_aspect_ratio.as_deref(), Some("32:27"));
         // 1080p's width and wider: taken for square, unread.
         let wide =
             MediaInfo { streams: vec![MediaStream { width: Some(1920), ..video.clone() }], ..Default::default() };
-        assert_eq!(prober.with_sample_aspect(&dvd, &wide, false).await.streams[0].sample_aspect_ratio, None);
+        assert_eq!(prober.with_rockchip_details(&dvd, &wide, false).await.streams[0].sample_aspect_ratio, None);
         // Read before: square pixels say so, and aren't read again.
         let square = MediaInfo {
             streams: vec![MediaStream { sample_aspect_ratio: Some("1:1".into()), ..video }],
             ..Default::default()
         };
         assert_eq!(
-            prober.with_sample_aspect(&dvd, &square, true).await.streams[0].sample_aspect_ratio.as_deref(),
+            prober.with_rockchip_details(&dvd, &square, true).await.streams[0].sample_aspect_ratio.as_deref(),
             Some("1:1")
         );
         assert_eq!(pixel_shape("1:1").as_deref(), Some("1:1"));
@@ -1056,6 +1081,27 @@ mod tests {
         assert_eq!(rotation("-0"), (None, false));
         let info = parse_ffprobe_json(SAMPLE.as_bytes(), Path::new("/m/movie.mkv")).unwrap();
         assert_eq!(info.video().unwrap().rotation, None);
+
+        // Whether it mirrors the picture too, which its rotation doesn't
+        // say: ffprobe 9.0's matrices for `-display_rotation 90`, with
+        // `-display_hflip` and without.
+        let mirrored = |matrix: &str| {
+            let json = format!(
+                r#"{{"streams":[{{"index":0,"codec_name":"h264","codec_type":"video","width":320,"height":240,
+                "side_data_list":[{{"side_data_type":"Display Matrix","displaymatrix":"{matrix}","rotation":90}}]}}],
+                "format":{{"duration":"10.0"}}}}"#
+            );
+            parse_ffprobe_json(json.as_bytes(), Path::new("/m/clip.mp4")).unwrap().video().unwrap().mirrored
+        };
+        let row = |n: u32, values: [i64; 3]| format!("{n:08}: {:>12}{:>12}{:>12}\\n", values[0], values[1], values[2]);
+        let matrix = |c: i64| format!("\\n{}{}{}", row(0, [0, -65536, 0]), row(1, [c, 0, 0]), row(2, [0, 0, 1 << 30]));
+        assert_eq!(mirrored(&matrix(-65536)), Some(true));
+        assert_eq!(mirrored(&matrix(65536)), Some(false));
+        // Not read where nothing is turned.
+        assert_eq!(
+            parse_ffprobe_json(SAMPLE.as_bytes(), Path::new("/m/movie.mkv")).unwrap().video().unwrap().mirrored,
+            None
+        );
     }
 
     /// Captions in the frames (a TV recording's CEA-608), as ffprobe says.

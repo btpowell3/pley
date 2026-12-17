@@ -77,7 +77,7 @@
     "downloads_other": "{{count, number}} descargas",
     "adding": "Añadiendo {{name}}…",
     "noTrack": "El servidor no devolvió los subtítulos.",
-    "notSetUp": "La búsqueda de subtítulos no está configurada en este servidor. Un administrador la configura en la web, en Ajustes → Servidor.",
+    "notSetUp": "La búsqueda de subtítulos no está configurada en este servidor. Un administrador la configura en la web, en Ajustes → Metadatos.",
     "needsNewer": "Buscar subtítulos requiere un servidor Pley más reciente.",
     "unreachable": "No se puede conectar con el servidor.",
     "failed": "Algo salió mal. Vuelve a intentarlo."

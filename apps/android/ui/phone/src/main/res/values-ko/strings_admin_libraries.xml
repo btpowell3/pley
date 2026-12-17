@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_libraries_title">라이브러리</string>
+    <string name="admin_libraries_description">Pley가 영화, TV 프로그램, 음악을 찾아보는 폴더입니다.</string>
+    <string name="admin_libraries_shared_order">직접 정렬하지 않는 한 모든 사용자에게 이 순서로 표시됩니다.</string>
+    <plurals name="admin_libraries_items_movies">
+        <item quantity="other">영화 %1$,d편</item>
+    </plurals>
+    <plurals name="admin_libraries_items_shows">
+        <item quantity="other">프로그램 %1$,d개</item>
+    </plurals>
+    <plurals name="admin_libraries_items_music">
+        <item quantity="other">아티스트 %1$,d명</item>
+    </plurals>
+    <string name="admin_libraries_scanned">%1$s 스캔함</string>
+    <string name="admin_libraries_never_scanned">스캔한 적 없음</string>
+    <string name="admin_libraries_scanning">스캔 중</string>
+    <string name="admin_libraries_move_up">%1$s 위로 이동</string>
+    <string name="admin_libraries_move_down">%1$s 아래로 이동</string>
+    <string name="admin_libraries_scan">스캔</string>
+    <string name="admin_libraries_scan_library">%1$s 스캔</string>
+    <string name="admin_libraries_force_rescan">강제 전체 다시 스캔</string>
+    <string name="admin_libraries_rescan_started">“%1$s” 전체 다시 스캔을 시작했습니다</string>
+    <string name="admin_libraries_scan_started">“%1$s” 스캔 중</string>
+    <string name="admin_libraries_scanning_all">모든 라이브러리 스캔 중</string>
+    <string name="admin_libraries_scan_all">모두 스캔</string>
+    <string name="admin_libraries_add">라이브러리 추가</string>
+    <string name="admin_libraries_couldnt_load">라이브러리를 불러오지 못했습니다</string>
+    <string name="admin_libraries_empty_title">첫 라이브러리를 추가하세요</string>
+    <string name="admin_libraries_empty_description">종류와 미디어가 있는 폴더를 선택하세요. Pley가 스캔하고 최신 상태로 유지합니다.</string>
+    <string name="admin_libraries_delete_title">라이브러리를 삭제할까요?</string>
+    <string name="admin_libraries_delete_message">%1$s 라이브러리와 시청 기록이 Pley에서 제거됩니다. 미디어 파일은 그대로 남습니다.</string>
+    <string name="admin_libraries_deleted">“%1$s” 삭제함</string>
+    <string name="admin_libraries_kind_movies">영화</string>
+    <string name="admin_libraries_kind_shows">TV 프로그램</string>
+    <string name="admin_libraries_kind_music">음악</string>
+    <string name="admin_libraries_layout_movies">영화 제목 (연도)/영화 제목 (연도).mkv</string>
+    <string name="admin_libraries_layout_shows">프로그램 제목/Season 01/프로그램 제목 - S01E01.mkv</string>
+    <string name="admin_libraries_layout_music">아티스트/앨범/01 - 트랙.flac</string>
+    <string name="admin_libraries_default_movies">영화</string>
+    <string name="admin_libraries_default_shows">TV 프로그램</string>
+    <string name="admin_libraries_default_music">음악</string>
+    <string name="admin_libraries_add_title">라이브러리 추가</string>
+    <string name="admin_libraries_edit_title">%1$s 편집</string>
+    <string name="admin_libraries_save_changes">변경 사항 저장</string>
+    <string name="admin_libraries_at_least_one_folder">폴더를 하나 이상 추가하세요.</string>
+    <string name="admin_libraries_updated">라이브러리를 업데이트했습니다</string>
+    <string name="admin_libraries_added">“%1$s” 추가됨 — 지금 스캔 중</string>
+    <string name="admin_libraries_type">유형</string>
+    <string name="admin_libraries_name">이름</string>
+    <string name="admin_libraries_folders">폴더</string>
+    <string name="admin_libraries_browse">찾아보기…</string>
+    <string name="admin_libraries_remove_path">%1$s 제거</string>
+    <string name="admin_libraries_type_path">…또는 폴더 경로 입력</string>
+    <string name="admin_libraries_folder_path">폴더 경로</string>
+    <string name="admin_libraries_layout">권장 구조: %1$s</string>
+    <string name="admin_libraries_tmdb_collections">TMDB에서 컬렉션 만들기</string>
+    <string name="admin_libraries_tmdb_collections_hint">TMDB 정보로 영화를 컬렉션으로 묶습니다. Kometa 같은 외부 도구로 컬렉션을 관리한다면 끄세요.</string>
+    <string name="admin_libraries_tmdb_collections_off_title">TMDB 컬렉션을 제거할까요?</string>
+    <string name="admin_libraries_tmdb_collections_off_message">%1$s의 TMDB 컬렉션이 직접 바꾼 내용까지 포함해 제거됩니다.</string>
+    <string name="admin_libraries_tmdb_collections_off_confirm">제거</string>
+    <string name="admin_libraries_phase_queued">대기 중</string>
+    <string name="admin_libraries_phase_walking">파일 찾는 중</string>
+    <string name="admin_libraries_phase_probing">미디어 분석 중</string>
+    <string name="admin_libraries_phase_metadata">메타데이터 가져오는 중</string>
+    <string name="admin_libraries_phase_done">완료</string>
+    <string name="admin_libraries_delete">삭제</string>
+    <string name="admin_libraries_add_path">추가</string>
+    <string name="admin_libraries_progress">%1$,d / %2$,d</string>
+    <string name="admin_libraries_delete_library">라이브러리 삭제</string>
+</resources>

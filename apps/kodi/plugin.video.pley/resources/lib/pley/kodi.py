@@ -545,6 +545,7 @@ LANGUAGE_NAMES = {
     "de": 30667,
     "tr": 30668,
     "ja": 30888,
+    "ko": 30669,
 }
 
 # What the add-on keeps of the language (remembered.json): the account's

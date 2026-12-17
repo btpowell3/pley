@@ -56,7 +56,8 @@
       "pl": "Polski",
       "de": "Deutsch",
       "tr": "Türkçe",
-      "ja": "日本語"
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "accountHint": "你登入每臺裝置時 Pley 使用的語言。「自動」跟隨每臺裝置的語言。",
     "serverHint": "伺服器自身文案的語言，以及裝置語言尚未被 Pley 支援時所用的語言。每個人都可以在自己的「帳戶」頁面選擇語言。",
@@ -371,7 +372,7 @@
       "off": "請求功能已關閉",
       "offText": "此伺服器不接受影視請求。",
       "tmdbKey": "TMDB 拒絕了此伺服器的金鑰",
-      "tmdbKeyManage": "請在 設定 → 伺服器 中檢查。",
+      "tmdbKeyManage": "請在 設定 → 中介資料 中檢查。",
       "tmdbKeyText": "需要管理員檢查。",
       "tmdbDown": "TMDB 沒有回應",
       "tmdbDownText": "請稍後再試。",

@@ -2,7 +2,7 @@
 //! the plan (libraries paired, Home users' limits), and what the import
 //! brings over, twice.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;

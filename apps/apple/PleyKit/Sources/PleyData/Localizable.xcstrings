@@ -28,6 +28,12 @@
             "value" : "%lld %%"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -76,6 +82,12 @@
           }
         },
         "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1080p · 8 Mbps"
+          }
+        },
+        "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "1080p · 8 Mbps"
@@ -134,6 +146,12 @@
             "value" : "480p · 1.5 Mbps"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "480p · 1.5 Mbps"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -182,6 +200,12 @@
           }
         },
         "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "720p · 4 Mbps"
+          }
+        },
+        "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "720p · 4 Mbps"
@@ -240,6 +264,12 @@
             "value" : "下"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -291,6 +321,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "カジュアル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "캐주얼"
           }
         },
         "pl" : {
@@ -346,6 +382,12 @@
             "value" : "暗いボックス"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어두운 상자"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -397,6 +439,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "大"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크게"
           }
         },
         "pl" : {
@@ -452,6 +500,12 @@
             "value" : "中"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보통"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -503,6 +557,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等幅"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정폭"
           }
         },
         "pl" : {
@@ -558,6 +618,12 @@
             "value" : "なし"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "없음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -609,6 +675,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "オリジナル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원본"
           }
         },
         "pl" : {
@@ -664,6 +736,12 @@
             "value" : "%lld%%上"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% 위로"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -715,6 +793,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ゴシック体"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "산세리프"
           }
         },
         "pl" : {
@@ -770,6 +854,12 @@
             "value" : "明朝体"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세리프"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -823,6 +913,12 @@
             "value" : "小"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작게"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -874,6 +970,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "システム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템"
           }
         },
         "pl" : {

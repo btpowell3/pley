@@ -48,7 +48,11 @@ impl Db {
             .connect_with(base.clone())
             .await?;
         backup_before_upgrade(&write, path).await?;
+        let left_out = fill_before_migrations(&write).await?;
         MIGRATOR.run(&write).await?;
+        if let Some(filled) = left_out {
+            fill_after_migrations(&write, filled).await;
+        }
 
         let readers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(4, 16) as u32;
         let read = SqlitePoolOptions::new()
@@ -67,6 +71,83 @@ impl Db {
     pub async fn close(&self) {
         self.read.close().await;
         self.write.close().await;
+    }
+}
+
+/// The full-text indexes: made from `items` and `people` alone, so backups
+/// leave them empty (see `backup.rs`).
+pub(crate) const SEARCH_INDEXES: [&str; 3] = ["items_fts", "people_fts", "items_summary_fts"];
+
+/// The `user_version` of a backup that left [`SEARCH_INDEXES`] empty, which
+/// Pley fills when it opens it. Pley's schema goes by its migrations, and
+/// leaves `user_version` at 0 otherwise.
+pub(crate) const INDEXES_LEFT_OUT: i64 = 1;
+
+/// Fills the indexes a restored backup left empty that `items` and `people`
+/// keep up to date with "delete" commands, before migrations run: a
+/// migration that changed or deleted a row would fail on an index without
+/// it ("database disk image is malformed"). Their own `rebuild` fills them
+/// from those tables, whatever their version. `None` when the database
+/// isn't such a backup, else whether both were filled.
+async fn fill_before_migrations(write: &SqlitePool) -> anyhow::Result<Option<bool>> {
+    let version: i64 = sqlx::query_scalar("PRAGMA user_version").fetch_one(write).await?;
+    if version != INDEXES_LEFT_OUT {
+        return Ok(None);
+    }
+    let mut filled = true;
+    for index in ["items_fts", "people_fts"] {
+        filled &= fill(write, index, &[&format!("INSERT INTO {index}({index}) VALUES ('rebuild')")]).await;
+    }
+    Ok(Some(filled))
+}
+
+/// Fills the summaries' index of a restored backup once migrations have
+/// run, as the latest one defines it (0074), and drops the backup's mark
+/// when every index is filled (`filled`: the other two were). One that
+/// can't be filled leaves the mark, so all are filled again at the next
+/// start: Pley runs meanwhile, its search finding less. A few seconds for a
+/// large library, once.
+async fn fill_after_migrations(write: &SqlitePool, filled: bool) {
+    // A migration may have added rows: the index is emptied first.
+    let summaries = fill(
+        write,
+        "items_summary_fts",
+        &[
+            "INSERT INTO items_summary_fts(items_summary_fts) VALUES ('delete-all')",
+            "INSERT INTO items_summary_fts(rowid, title, original_title, tagline, summary)
+                 SELECT id, title, original_title, tagline, summary FROM items_summary_words
+                 WHERE kind IN ('movie', 'show') AND (tagline IS NOT NULL OR summary IS NOT NULL)",
+        ],
+    )
+    .await;
+    if filled
+        && summaries
+        && let Err(e) = sqlx::query("PRAGMA user_version = 0").execute(write).await
+    {
+        tracing::error!("could not mark the search indexes as filled: {e}");
+    }
+}
+
+/// Runs `statements` to fill `index`, in one transaction, and says how it
+/// went in the log. Whether it was filled.
+async fn fill(write: &SqlitePool, index: &str, statements: &[&str]) -> bool {
+    let started = std::time::Instant::now();
+    let filled = async {
+        let mut tx = write.begin().await?;
+        for statement in statements {
+            sqlx::query(sqlx::AssertSqlSafe(statement.to_string())).execute(&mut *tx).await?;
+        }
+        tx.commit().await
+    };
+    match filled.await {
+        Ok(()) => {
+            tracing::info!("search index {index} rebuilt in {} ms", started.elapsed().as_millis());
+            true
+        }
+        Err(e) => {
+            tracing::error!("search index {index} wasn't rebuilt, search finds less: {e}");
+            false
+        }
     }
 }
 
@@ -493,5 +574,53 @@ mod tests {
             sqlx::query_scalar("SELECT home_position FROM libraries WHERE id = 3").fetch_one(&db.read).await.unwrap();
         assert_eq!(music, Some(0));
         db.close().await;
+    }
+
+    #[tokio::test]
+    async fn a_restored_backup_takes_migrations_that_change_its_library() {
+        let dir = crate::testing::tempdir();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        for sql in [
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Movies', 'movies', '[]', 0)",
+            "INSERT INTO items (library_id, kind, key, title, sort_title, summary, added_at, updated_at)
+             VALUES (1, 'movie', 'a', 'Harbor', 'harbor', 'A quiet town by the sea.', 1, 1)",
+            "INSERT INTO people (tmdb_id, name, updated_at) VALUES (1, 'Ann Actor', 0)",
+        ] {
+            sqlx::query(sql).execute(&db.write).await.unwrap();
+        }
+        let backup = crate::backup::Backups::new(db.clone(), dir.path()).create().await.unwrap();
+        let restored = |name: &str| {
+            let path = dir.path().join(name);
+            std::fs::copy(&backup.path, &path).unwrap();
+            SqlitePool::connect_with(SqliteConnectOptions::new().filename(path))
+        };
+        // What a later release's migration might do.
+        let migration = ["UPDATE items SET title = 'Haven'", "DELETE FROM people"];
+
+        // Run on the emptied indexes, it fails: why they are filled first.
+        let pool = restored("first.db").await.unwrap();
+        assert!(sqlx::query(migration[0]).execute(&pool).await.is_err());
+        pool.close().await;
+
+        let pool = restored("second.db").await.unwrap();
+        let filled = fill_before_migrations(&pool).await.unwrap();
+        assert_eq!(filled, Some(true));
+        for sql in migration {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        fill_after_migrations(&pool, true).await;
+        let mut found = Vec::new();
+        for sql in [
+            "SELECT count(*) FROM items_fts WHERE items_fts MATCH 'haven'",
+            "SELECT count(*) FROM items_fts WHERE items_fts MATCH 'harbor'",
+            "SELECT count(*) FROM people_fts WHERE people_fts MATCH 'ann'",
+            "SELECT count(*) FROM items_summary_fts WHERE items_summary_fts MATCH 'haven quiet'",
+            "PRAGMA user_version",
+        ] {
+            found.push(sqlx::query_scalar::<_, i64>(sql).fetch_one(&pool).await.unwrap());
+        }
+        assert_eq!(found, [1, 0, 0, 1, 0]);
+        // Opened again, it is a database like any other.
+        assert_eq!(fill_before_migrations(&pool).await.unwrap(), None);
     }
 }

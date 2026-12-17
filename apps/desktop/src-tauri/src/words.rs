@@ -19,6 +19,7 @@ pub enum Language {
     ZhCn,
     ZhTw,
     Ja,
+    Ko,
 }
 
 impl Language {
@@ -33,6 +34,7 @@ impl Language {
             Self::ZhCn => "zh-CN",
             Self::ZhTw => "zh-TW",
             Self::Ja => "ja",
+            Self::Ko => "ko",
         }
     }
 
@@ -51,6 +53,7 @@ impl Language {
             "de" => Some(Self::De),
             "tr" => Some(Self::Tr),
             "ja" => Some(Self::Ja),
+            "ko" => Some(Self::Ko),
             _ => None,
         }
     }
@@ -72,7 +75,7 @@ impl Language {
     }
 
     fn notices(self) -> &'static Map<String, Value> {
-        static CATALOGS: OnceLock<[Map<String, Value>; 9]> = OnceLock::new();
+        static CATALOGS: OnceLock<[Map<String, Value>; 10]> = OnceLock::new();
         let catalogs = CATALOGS.get_or_init(|| {
             let notices = |json: &str| match serde_json::from_str::<Value>(json) {
                 Ok(Value::Object(mut catalog)) => match catalog.remove("notices") {
@@ -91,6 +94,7 @@ impl Language {
                 notices(include_str!("../../src/locales/zh-CN.json")),
                 notices(include_str!("../../src/locales/zh-TW.json")),
                 notices(include_str!("../../src/locales/ja.json")),
+                notices(include_str!("../../src/locales/ko.json")),
             ]
         });
         &catalogs[self as usize]
@@ -141,8 +145,8 @@ impl Language {
                     "other"
                 }
             }
-            // Chinese and Japanese have one form for every count.
-            Self::ZhCn | Self::ZhTw | Self::Ja => "other",
+            // Chinese, Japanese and Korean have one form for every count.
+            Self::ZhCn | Self::ZhTw | Self::Ja | Self::Ko => "other",
             // Polish: 1; then 2–4, 22–24, 32–34… but not 12–14; then every
             // other whole number: 0, 5–21, 25–31… Its `_other` is for a
             // fraction, which a count never is.
@@ -215,6 +219,10 @@ mod tests {
         assert_eq!(Language::of("ja-JP"), Some(Language::Ja));
         assert_eq!(Language::of("JA_jp"), Some(Language::Ja));
         assert_eq!(Language::pick(None, &device(&["ja-JP", "en-US"]), Some("fr")), Language::Ja);
+        assert_eq!(Language::of("ko"), Some(Language::Ko));
+        assert_eq!(Language::of("ko-KR"), Some(Language::Ko));
+        assert_eq!(Language::of("KO_kr"), Some(Language::Ko));
+        assert_eq!(Language::pick(None, &device(&["ko-KR", "en-US"]), Some("fr")), Language::Ko);
         assert_eq!(Language::of(""), None);
     }
 
@@ -230,6 +238,7 @@ mod tests {
             Language::ZhCn,
             Language::ZhTw,
             Language::Ja,
+            Language::Ko,
         ] {
             for key in ["quoted", "andSpecials", "specials", "ready", "specialsReady", "approved", "declined"] {
                 assert!(!language.notices().get(key).and_then(Value::as_str).unwrap_or_default().is_empty(), "{key}");
@@ -245,6 +254,8 @@ mod tests {
         assert_eq!(Language::Tr.say("ready", &[("title", "“Heat”")]), "“Heat” izlemeye hazır.");
         assert_eq!(Language::Ja.say("quoted", &[("title", "Heat")]), "「Heat」");
         assert_eq!(Language::Ja.say("ready", &[("title", "「Heat」")]), "「Heat」を視聴できるようになりました。");
+        assert_eq!(Language::Ko.say("quoted", &[("title", "Heat")]), "“Heat”");
+        assert_eq!(Language::Ko.say("ready", &[("title", "“Heat”")]), "“Heat” 시청 준비가 되었습니다.");
         assert_eq!(Language::Es.say("missing", &[]), "", "nothing for a key no language has");
     }
 
@@ -273,6 +284,10 @@ mod tests {
         assert_eq!(Language::Ja.say_counted("news", 3, &[]), "3件のリクエストに新しい動きがあります。");
         assert_eq!(Language::Ja.say_counted("seasonList", 3, &[("list", "1–3")]), "シーズン1–3");
         assert_eq!(Language::Ja.plural(1), "other");
+        // Korean has one form, the counter after the number.
+        assert_eq!(Language::Ko.say_counted("news", 1, &[]), "요청 1개에 새 소식이 있습니다.");
+        assert_eq!(Language::Ko.say_counted("seasonList", 1, &[("list", "2")]), "시즌 2");
+        assert_eq!(Language::Ko.plural(1), "other");
         assert_eq!(Language::Fr.plural(2_000_000), "many");
         assert_eq!(Language::En.plural(2_000_000), "other");
     }

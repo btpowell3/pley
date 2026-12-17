@@ -19,6 +19,10 @@ const MAX_ALTERNATIVES: usize = 8;
 #[derive(Debug, Default)]
 pub struct Words {
     sorted: Vec<(Box<str>, u32)>,
+    /// The words written another way than search writes them, as it writes
+    /// them, then as they are, in order: with letters written two ways
+    /// ("cœur", see [`super::text::plain`]) or in compatibility forms ("ｓｐｅｃ").
+    spelled: Vec<(Box<str>, Box<str>)>,
 }
 
 impl Words {
@@ -28,7 +32,38 @@ impl Words {
         sorted.sort_unstable();
         sorted.dedup_by(|a, b| a.0 == b.0);
         sorted.shrink_to_fit();
-        Words { sorted }
+        let mut spelled: Vec<(Box<str>, Box<str>)> = sorted
+            .iter()
+            .filter(|(w, _)| !w.is_ascii())
+            .filter_map(|(w, _)| match super::text::index_words(w).as_slice() {
+                [plain] if **plain != **w => Some((plain.clone().into_boxed_str(), w.clone())),
+                _ => None,
+            })
+            .collect();
+        spelled.sort_unstable();
+        Words { sorted, spelled }
+    }
+
+    /// The words that `word` stands for written another way: "cœur" for
+    /// "coeur", "straße" for "strasse", "ｓｐｅｃ" for "spec", and with
+    /// `begun`, the beginnings written so of those it begins ("groß" for
+    /// "gross", which begins "großstadt" and "großer" alike).
+    pub fn spelled(&self, word: &str, begun: bool) -> Vec<String> {
+        let from = self.spelled.partition_point(|(plain, _)| **plain < *word);
+        let mut found: Vec<String> = Vec::new();
+        let words = self.spelled[from..]
+            .iter()
+            .take_while(|(plain, _)| if begun { plain.starts_with(word) } else { **plain == *word });
+        for (_, written) in words {
+            let written = if begun { beginning(written, word) } else { written.to_string() };
+            if !found.contains(&written) {
+                if found.len() == MAX_ALTERNATIVES {
+                    break;
+                }
+                found.push(written);
+            }
+        }
+        found
     }
 
     /// The words of `names` (folded, see [`super::text::fold`]).
@@ -91,6 +126,24 @@ impl Words {
                 }
             }
         }
+        // Words written another way ("złodziej") are compared as search writes them ("zlodziej").
+        let from = self.spelled.partition_point(|(plain, _)| plain.chars().next() < Some(first));
+        for (plain, written) in self.spelled[from..].iter().take_while(|(plain, _)| plain.starts_with(first)) {
+            chars.clear();
+            chars.extend(plain.chars());
+            if let Some(d) = distance(&typed, &chars, max)
+                && !whole.iter().any(|w| w.2 == &**written)
+            {
+                let count = self.sorted.binary_search_by(|(w, _)| (**w).cmp(written)).map_or(0, |at| self.sorted[at].1);
+                whole.push((d, count, written));
+            }
+            if last
+                && chars.len() > typed.len()
+                && let Some(d) = distance(&typed, &chars[..typed.len()], max)
+            {
+                begun.push((d, beginning(written, &chars[..typed.len()].iter().collect::<String>())));
+            }
+        }
         whole.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)).then(a.2.cmp(b.2)));
         begun.sort();
         let mut out: Vec<String> = Vec::new();
@@ -104,6 +157,16 @@ impl Words {
         }
         out
     }
+}
+
+/// The shortest beginning of `written` that is `word` or more as search
+/// writes it ("groß" of "großstadt" for "gross"), or the whole word.
+fn beginning(written: &str, word: &str) -> String {
+    let ends = written.char_indices().map(|(i, c)| i + c.len_utf8());
+    ends.map(|end| &written[..end])
+        .find(|head| super::text::index_words(head).first().is_some_and(|plain| plain.starts_with(word)))
+        .unwrap_or(written)
+        .to_owned()
 }
 
 /// Slips a word may have and still be read as another: none under 4
@@ -181,6 +244,19 @@ impl Reading {
         Reading { groups: words.iter().map(|w| vec![Term::Begins(w.clone())]).collect(), corrected: false }
     }
 
+    /// Also finding each of `words` as `written` (see
+    /// [`super::text::Query::written`]), where that's another way.
+    pub fn or_written(mut self, words: &[String], written: &[Option<String>]) -> Self {
+        for (word, written) in words.iter().zip(written) {
+            let Some(written) = written else { continue };
+            let typed = Term::Begins(word.clone());
+            if let Some(group) = self.groups.iter_mut().find(|g| g.first() == Some(&typed)) {
+                group.push(Term::Begins(written.clone()));
+            }
+        }
+        self
+    }
+
     /// As FTS5 reads it: `("matirx"* OR "matrix"*) AND "the"*`.
     pub fn fts(&self) -> Option<String> {
         let groups: Vec<String> = self
@@ -209,8 +285,11 @@ pub fn read(words: &[String], known: &Words) -> Reading {
     while i < words.len() {
         let word = &words[i];
         let last = i == words.len() - 1;
-        let has = known.contains(word) || (last && known.begins(word));
+        // Written another way in the names ("coeur" for "cœur"): as typed.
+        let spelled = known.spelled(word, last);
+        let has = known.contains(word) || (last && known.begins(word)) || !spelled.is_empty();
         let mut group = vec![Term::Begins(word.clone())];
+        group.extend(spelled.into_iter().map(Term::Begins));
         if let Some(next) = words.get(i + 1) {
             let joined = format!("{word}{next}");
             if known.contains(&joined) && !(has && known.contains(next)) {
@@ -327,6 +406,19 @@ mod tests {
         let k = known(&["Her", "1917", "1918"]);
         assert_eq!(read(&words("hir"), &k), Reading::as_typed(&words("hir")));
         assert_eq!(read(&words("1916"), &k), Reading::as_typed(&words("1916")));
+    }
+
+    #[test]
+    fn letters_written_two_ways_are_read_as_search_writes_them() {
+        // As the titles' index keeps them: lowercase, the letters as written.
+        let k = Words::new(["großstadt", "großer", "bruder", "złodziej"].map(|w| (w.to_owned(), 1)));
+        // Beginnings, once each, so many words written so don't crowd each other out.
+        assert_eq!(k.spelled("gross", true), ["groß"]);
+        assert_eq!(k.spelled("grosse", true), ["große"]);
+        // A slip is counted against the word as search writes it: "zlodzej" is one from "zlodziej".
+        let read = read(&words("zlodzej"), &k);
+        assert!(read.corrected);
+        assert!(read.groups[0].contains(&Term::Begins("złodziej".into())), "{read:?}");
     }
 
     #[test]

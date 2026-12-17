@@ -10,7 +10,8 @@
       "pl": "Polski",
       "de": "Deutsch",
       "tr": "Türkçe",
-      "ja": "日本語"
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "automatic": "自動（{{language}}）"
   },
@@ -90,11 +91,13 @@
     "playerAvplayHint": "従来どおり、すべての動画でSamsungのAVPlayを使用"
   },
   "audio": {
-    "intro": "Dolby Digital、Dolby Digital Plus、Atmosは常にパススルーされます。レシーバーが対応していれば以下をオンにしてください。オフの場合はPleyが変換します。",
+    "intro": "Dolby Digital、Dolby Digital Plus、Atmosは常にパススルーされます。対応レシーバーならTrueHDとDTSをオンにしてください。オフの場合はPleyが変換します。",
     "truehd": "Dolby TrueHDをパススルー",
     "truehdHint": "テレビからTrueHDを受け取れるレシーバーの場合のみ",
     "dts": "DTSをパススルー",
-    "dtsHint": "テレビからDTSを受け取れるレシーバーの場合のみ"
+    "dtsHint": "テレビからDTSを受け取れるレシーバーの場合のみ",
+    "streamSurround": "変換した動画のサラウンド音声",
+    "streamSurroundHint": "動画の音が出ない場合はオフにしてください"
   },
   "display": {
     "size": "字幕のサイズ",

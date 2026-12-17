@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_kind">오디오북</string>
+    <string name="book_group">오디오북</string>
+    <string name="book_not_found">책을 찾을 수 없습니다</string>
+    <string name="book_failed">이 책을 불러오지 못했습니다</string>
+    <string name="book_nothing_to_play">재생할 항목이 없습니다. 이 책에는 파트가 없습니다.</string>
+    <string name="book_play">재생</string>
+    <string name="book_by">%1$s 지음</string>
+    <string name="book_read_by">낭독: %1$s</string>
+    <string name="book_series_place">%1$s %2$s권</string>
+    <string name="book_and">및</string>
+    <string name="book_resume">이어서 듣기</string>
+    <string name="book_listen_again">다시 듣기</string>
+    <string name="book_pause">일시정지</string>
+    <string name="book_from_start">처음부터 재생</string>
+    <string name="book_mark_finished">다 들음으로 표시</string>
+    <string name="book_mark_unfinished">다 듣지 않음으로 표시</string>
+    <string name="book_parts">파트</string>
+    <string name="book_chapters">챕터</string>
+    <string name="book_chapter">챕터 %1$d</string>
+    <string name="book_heard">다 들음</string>
+    <string name="book_up_to">%1$s까지</string>
+    <string name="book_percent_heard">%1$s 들음</string>
+    <string name="book_speed">속도</string>
+    <string name="book_speed_value">속도 %1$s</string>
+    <string name="book_back">15초 뒤로</string>
+    <string name="book_forward">30초 앞으로</string>
+    <plurals name="book_count_parts">
+        <item quantity="other">파트 %1$,d개</item>
+    </plurals>
+    <plurals name="library_entry_books">
+        <item quantity="other">책 %1$,d권</item>
+    </plurals>
+</resources>

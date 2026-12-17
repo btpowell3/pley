@@ -113,6 +113,34 @@ describe("canPlayNativeHls", () => {
   });
 });
 
+describe("whyNoStreams", () => {
+  const LINUX_WEBKIT = "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, "__PLEY_APP__");
+  });
+
+  it("names GStreamer's plugins in the desktop app on Linux, not on Windows", async () => {
+    Object.assign(window, { __PLEY_APP__: "desktop" });
+    vi.stubGlobal("MediaSource", { isTypeSupported: () => false });
+    const userAgent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue(LINUX_WEBKIT);
+    const { whyNoStreams } = await caps();
+    expect(whyNoStreams()).toBe("gstreamer");
+
+    userAgent.mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0");
+    expect(whyNoStreams()).toBe("formats");
+  });
+
+  it("tells Media Source Extensions turned off from formats they don't take", async () => {
+    vi.stubGlobal("MediaSource", undefined);
+    const { whyNoStreams } = await caps();
+    expect(whyNoStreams()).toBe("mse");
+
+    vi.stubGlobal("MediaSource", { isTypeSupported: () => false });
+    expect(whyNoStreams()).toBe("formats");
+  });
+});
+
 describe("streamCaps", () => {
   it("asks Media Source Extensions, not the element, for each codec at 8 and at 10 bits", async () => {
     browser({

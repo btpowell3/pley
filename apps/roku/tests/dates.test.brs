@@ -76,6 +76,10 @@ sub test_dates_write_times_on_the_clock_picked_else_the_rokus()
     fixture = datesTestFixture()
     if fixture = invalid then return
     for each c in fixture.times
+        ' A time with no language is English's.
+        language = c.language
+        if language = invalid then language = "en"
+        i18nUse(language)
         parts = c.time.Split(":")
         twelve = not fmtUses24Hours(c.device24, c.format)
         tkEqual(fmtClockText(parts[0].ToInt(), parts[1].ToInt(), twelve), c.out, c.format + " " + c.time)
@@ -205,6 +209,13 @@ sub test_dates_automatic_time_is_the_languages()
     tkEqual(fmtClockText(21, 5, fmtTwelveHour()), "21:05")
     fmtUse("auto", "12")
     tkEqual(fmtClockText(21, 5, fmtTwelveHour()), "ÖS 9:05", "12 hours picked")
+    fmtUse("auto", "auto")
+    i18nUse("ko")
+    tkFalse(fmtTwelveHour(), "Korean on a 12-hour Roku")
+    tkEqual(fmtClockText(21, 5, fmtTwelveHour()), "21:05")
+    fmtUse("auto", "12")
+    tkEqual(fmtClockText(21, 5, fmtTwelveHour()), "오후 9:05", "12 hours picked: the half of the day first")
+    tkEqual(fmtClockText(0, 30, fmtTwelveHour()), "오전 12:30")
     fmtUse("auto", "auto")
     GetGlobalAA().fmtClockFormat = "24h"
     i18nUse("en")

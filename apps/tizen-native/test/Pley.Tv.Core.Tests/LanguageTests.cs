@@ -67,6 +67,10 @@ public class LanguageFixtureTests
         Assert.Equal("ja", Languages.Supported("ja"));
         Assert.Equal("ja", Languages.Supported("JA-jp"));
         Assert.Equal("ja", Languages.Supported("ja_JP.UTF-8"));
+        Assert.Equal("ko", Languages.Supported("ko"));
+        Assert.Equal("ko", Languages.Supported("KO-kr"));
+        Assert.Equal("ko", Languages.Supported("ko_KR.UTF-8"));
+        Assert.Equal("ko", Languages.Supported("ko-Kore-KR"));
         Assert.Null(Languages.Supported("it-IT"));
         Assert.Null(Languages.Supported(""));
         Assert.Null(Languages.Supported(null));
@@ -225,6 +229,20 @@ public class CatalogTests
     }
 
     [Fact]
+    public void Korean_quotes_as_English_does_and_puts_no_particle_that_follows_a_values_sound_after_it()
+    {
+        foreach (var (key, text) in Areas("ko").SelectMany(a => a.Value))
+        {
+            Assert.False(text.Contains("..."), $"ko:{key} has three dots (…): {text}");
+            Assert.False(text.IndexOfAny(new[] { '"', '„' }) >= 0, $"ko:{key} has a straight or a low quote (“…”): {text}");
+            Assert.True(text.Count(c => c == '“') == text.Count(c => c == '”'), $"ko:{key} opens a quote it doesn't close (“…”): {text}");
+            // 은/는, 이/가, 을/를, 과/와 and (으)로 follow the sound a word ends in, which a value's can't tell, and so
+            // does "to be" (이라는/라는, 이고, 이나, 이에요/예요). Every app's check has this pattern.
+            Assert.False(Regex.IsMatch(text, @"\}\}[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))"), $"ko:{key} puts a particle on a value: {text}");
+        }
+    }
+
+    [Fact]
     public void Turkish_quotes_as_English_does_and_puts_no_ending_on_a_value()
     {
         foreach (var (key, text) in Areas("tr").SelectMany(a => a.Value))
@@ -332,6 +350,10 @@ public class StringsTests
     [InlineData("ja", 1, "other")]
     [InlineData("ja", 2, "other")]
     [InlineData("ja", 1_000_000, "other")]
+    [InlineData("ko", 0, "other")]
+    [InlineData("ko", 1, "other")]
+    [InlineData("ko", 2, "other")]
+    [InlineData("ko", 1_000_000, "other")]
     public void A_count_takes_the_plural_form_CLDR_gives(string language, long count, string form) =>
         Assert.Equal(form, Strings.Plural(language, count));
 
@@ -370,6 +392,8 @@ public class StringsTests
         Assert.Equal("tr", Languages.CultureOf("tr", new[] { "en-US" }).Name);
         Assert.Equal("ja-JP", Languages.CultureOf("ja", new[] { "en-US", "ja_JP.UTF-8" }).Name);
         Assert.Equal("ja", Languages.CultureOf("ja", new[] { "en-US" }).Name);
+        Assert.Equal("ko-KR", Languages.CultureOf("ko", new[] { "en-US", "ko_KR.UTF-8" }).Name);
+        Assert.Equal("ko", Languages.CultureOf("ko", new[] { "en-US" }).Name);
     }
 }
 
@@ -462,15 +486,15 @@ public class AppLanguageTests
         var state = State(store, new FakeServer(), new FakeScheduler(), "fr-FR");
         var globe = new LanguageGlobe(state);
         Assert.Equal("FR", globe.Label);
-        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語" }, globe.Choices.Select(c => c.Label));
-        Assert.Equal(new[] { true, false, false, false, false, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
+        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어" }, globe.Choices.Select(c => c.Label));
+        Assert.Equal(new[] { true, false, false, false, false, false, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
         Assert.Equal(0, globe.Focus);
 
         globe.Choose(3);
         Assert.Equal(("es", "es", "es"), (state.Language.Value, state.DeviceLanguage, store.Get("pley.deviceLanguage")));
         Assert.Equal("ES", globe.Label);
         Assert.Equal(3, globe.Focus);
-        Assert.Equal(new[] { false, false, false, true, false, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
+        Assert.Equal(new[] { false, false, false, true, false, false, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
         // The screen drawn again in Spanish gives the globe focus, once.
         Assert.True(globe.TakeFocus());
         Assert.False(globe.TakeFocus());
@@ -820,6 +844,26 @@ public sealed class SignInWordsTests : IDisposable
         Assert.Equal("Otomatik (English)", SettingsText.Automatic(Languages.NameOf("en")));
         // A capital in Turkish's own letters: "iptal" starts "İptal".
         Assert.Equal("İptal edildi.", Errors.AsSentence(Strings.T("common.network.cancelled")));
+    }
+
+    [Fact]
+    public void Korean_shows_for_a_TV_in_Korean_and_counts_in_one_form()
+    {
+        Strings.Use("ko-KR", new[] { "ko_KR.UTF-8" });
+        Assert.Equal("ko", Strings.Language);
+        Assert.Equal("ko-KR", Strings.Culture.Name);
+        Assert.Equal("한국어", Languages.NameOf(Strings.Language));
+        Assert.Equal(new[] { "other" }, Strings.PluralForms(Strings.Language));
+        Assert.Equal(new[] { "영화 1편", "영화 2편", "영화 5편" }, new long[] { 1, 2, 5 }.Select(n => Strings.Count("library.count.movies", n)));
+        Assert.Equal("영화 12,345편", Strings.Count("library.count.movies", 12_345));
+        Assert.Equal("서버 선택", Strings.T("signin.servers.title"));
+        Assert.Equal("거실 서버를 삭제할까요?", Strings.T("signin.servers.forgetTitle", ("name", "거실")));
+        Assert.Equal("nas:7539에 연결할 수 없습니다: 그 주소에서 응답이 없습니다",
+            new ConnectProblem.Unreachable("nas:7539", Transports.Reason(NetworkFailure.NothingAnswers)).Text);
+        Assert.Equal("이 코드는 더 이상 사용할 수 없습니다. 새 코드를 받으세요.", Errors.AsSentence(Strings.T("signin.errors.codeSpent")));
+        Assert.Equal("자동(English)", SettingsText.Automatic(Languages.NameOf("en")));
+        // No letter case: a message is as written, with its period.
+        Assert.Equal("취소되었습니다.", Errors.AsSentence(Strings.T("common.network.cancelled")));
     }
 
     [Fact]

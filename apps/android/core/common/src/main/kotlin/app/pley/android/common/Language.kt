@@ -19,12 +19,13 @@ enum class Language(val code: String, @StringRes val autonym: Int, val short: St
     SimplifiedChinese("zh-CN", R.string.language_zh_hans, "简"),
     TraditionalChinese("zh-TW", R.string.language_zh_hant, "繁"),
     Japanese("ja", R.string.language_ja, "JA"),
+    Korean("ko", R.string.language_ko, "KO"),
     ;
 
     companion object {
         /**
          * The language Pley has for [tag] ("fr", "fr-CA", "es_ES", "zh-CN",
-         * "tr_TR", "ja-JP"), `null` for any other. The two Chinese codes
+         * "tr_TR", "ja-JP", "ko-KR"), `null` for any other. The two Chinese codes
          * are the server's own; a device may name Chinese by its script or
          * a region instead.
          */

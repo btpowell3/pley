@@ -97,7 +97,6 @@
     "stoppedElsewhere": "TV na żywo zatrzymano z innego urządzenia.",
     "channelStopped": "Kanał {{channel}} się zatrzymał",
     "cantPlay": "Ta przeglądarka nie odtwarza TV na żywo",
-    "cantPlayHint": "Nie obsługuje ani HLS, ani Media Source Extensions.",
     "tuning": "Przełączanie kanału",
     "tuningNow": "Dostrajanie…",
     "noChannel": "Brak kanału {{number}}",

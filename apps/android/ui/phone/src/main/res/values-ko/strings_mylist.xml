@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="item_my_list">내 목록</string>
+    <string name="item_in_my_list">내 목록에 있음</string>
+    <string name="item_not_in_my_list">내 목록에 없음</string>
+    <string name="item_action_add_to_my_list">내 목록에 추가</string>
+    <string name="item_action_remove_from_my_list">내 목록에서 제거</string>
+    <string name="item_action_remove_from_continue_watching">이어서 보기에서 제거</string>
+</resources>

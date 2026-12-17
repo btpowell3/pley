@@ -209,7 +209,7 @@
     <string name="requests_tmdb_down">TMDBが応答しません</string>
     <string name="requests_tmdb_down_body">TMDBが再び応答すると、詳細と画像が戻ります。</string>
     <string name="requests_tmdb_key">TMDBがこのサーバーのキーを拒否しました</string>
-    <string name="requests_tmdb_key_manage">ウェブのサーバー設定「設定 → サーバー」で修正してください。</string>
+    <string name="requests_tmdb_key_manage">ウェブのサーバー設定「設定 → メタデータ」で修正してください。</string>
     <string name="requests_tmdb_key_others">管理者による確認が必要です。</string>
     <string name="requests_sign_in_title">映画や番組をリクエストするには、もう一度サインインしてください</string>
     <string name="requests_sign_in_approvals">ここで承認や拒否をするには、もう一度サインインしてください。</string>

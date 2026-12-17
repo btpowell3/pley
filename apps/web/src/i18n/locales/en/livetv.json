@@ -91,7 +91,6 @@
     "stoppedElsewhere": "Live TV was stopped from another device.",
     "channelStopped": "{{channel}} stopped",
     "cantPlay": "This browser can't play live TV",
-    "cantPlayHint": "It plays neither HLS nor Media Source Extensions.",
     "tuning": "Tuning",
     "tuningNow": "Tuning…",
     "noChannel": "No channel {{number}}",

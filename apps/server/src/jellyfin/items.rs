@@ -387,7 +387,13 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
         return Ok(paged(visible(catalog::items_by_ids(&state.db, user.id, &ids).await?)));
     }
     if let Some(term) = q.get("searchTerm") {
-        let rows = visible(crate::search::items(&state.db, user.id, term, 200).await?);
+        // Narrowed before the limit, so titles found by their summary don't crowd out the kinds asked for.
+        let keep = |r: &ItemRow| {
+            libs.iter().any(|l| l.id == r.library_id)
+                && (wanted.is_empty() || wanted.contains(&r.kind.as_str()))
+                && !excluded.contains(&r.kind.as_str())
+        };
+        let rows = crate::search::items_kept(&state.db, user.id, term, 200, &keep).await?;
         return Ok(paged(rows));
     }
 
@@ -1304,14 +1310,11 @@ async fn search_hints(
     let limit = q.number("limit").unwrap_or(20).clamp(1, 100) as usize;
     let wanted: Vec<&'static str> = q.list("includeItemTypes").iter().filter_map(|t| dto::kind_of_type(t)).collect();
     let libs = libraries(&state, &user).await?;
-    let rows: Vec<ItemRow> = crate::search::items(&state.db, user.id, term, 200)
-        .await?
-        .into_iter()
-        .filter(|r| {
-            libs.iter().any(|l| l.id == r.library_id) && (wanted.is_empty() || wanted.contains(&r.kind.as_str()))
-        })
-        .take(limit)
-        .collect();
+    let keep = |r: &ItemRow| {
+        libs.iter().any(|l| l.id == r.library_id) && (wanted.is_empty() || wanted.contains(&r.kind.as_str()))
+    };
+    let rows: Vec<ItemRow> =
+        crate::search::items_kept(&state.db, user.id, term, 200, &keep).await?.into_iter().take(limit).collect();
     let items = dtos(&state, &jellyfin, &user, &rows, Fields::default()).await?;
     let hints: Vec<SearchHint> = items
         .into_iter()

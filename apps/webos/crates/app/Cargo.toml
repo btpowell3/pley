@@ -1,6 +1,6 @@
 [package]
 name = "pley-lg"
-version = "0.1.23"
+version = "0.1.25"
 edition = "2024"
 rust-version = "1.95"
 description = "Pley for LG TV: a native webOS app for Pley"

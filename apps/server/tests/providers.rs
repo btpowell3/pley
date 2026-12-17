@@ -5,7 +5,7 @@
 //! answers name are stored beforehand, as if downloaded by an earlier
 //! refresh.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -950,8 +950,8 @@ async fn audiobooks_matched_by_hand() {
 
 // ------------------------------------------------------------------ the real services
 //
-// `cargo test -p pley-server --test providers -- --ignored` checks the
-// providers' real answers (a handful of requests). TheTVDB needs a key:
+// `cargo test -p pley-server --test integration providers:: -- --ignored`
+// checks the providers' real answers (a handful of requests). TheTVDB needs a key:
 // set PLEY_TEST_TVDB_KEY (and PLEY_TEST_TVDB_PIN for keys that need one).
 
 #[tokio::test]

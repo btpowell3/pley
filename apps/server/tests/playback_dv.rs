@@ -8,7 +8,7 @@
 //! that speaks the transcoder API (docs/TRANSCODER.md), with and without
 //! master playlists.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;

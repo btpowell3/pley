@@ -116,6 +116,14 @@ pub struct Settings {
     pub watch_libraries: bool,
     /// Find intros and credits (Skip Intro / Skip Credits) in the background.
     pub detect_markers: bool,
+    /// Ask TheIntroDB (<https://theintrodb.org>) for the intros and credits
+    /// Pley's own detection never finds (see [`crate::introdb`]). Off until
+    /// an administrator turns it on, since it sends shows' ids out.
+    pub introdb: bool,
+    /// TheIntroDB's API key: reading needs none, and a key raises what Pley
+    /// may ask from 30 requests in 10 s and 5,000 a day to 120 and 100,000.
+    /// Empty: none.
+    pub introdb_api_key: String,
     /// Make seek-bar preview thumbnails in the background.
     pub seek_previews: bool,
     /// Make them for whole libraries after scans, not only when a title is opened.
@@ -267,6 +275,8 @@ impl Default for Settings {
             scan_interval_minutes: 360,
             watch_libraries: true,
             detect_markers: true,
+            introdb: false,
+            introdb_api_key: String::new(),
             seek_previews: true,
             previews_in_background: true,
             library_work: LibraryWork::Auto,
@@ -716,6 +726,8 @@ pub struct SettingsPatch {
     pub scan_interval_minutes: Option<u32>,
     pub watch_libraries: Option<bool>,
     pub detect_markers: Option<bool>,
+    pub introdb: Option<bool>,
+    pub introdb_api_key: Option<String>,
     pub seek_previews: Option<bool>,
     pub previews_in_background: Option<bool>,
     pub library_work: Option<LibraryWork>,
@@ -910,6 +922,20 @@ impl SettingsStore {
         }
         if let Some(v) = patch.detect_markers {
             next.detect_markers = v;
+        }
+        if let Some(v) = patch.introdb {
+            next.introdb = v;
+        }
+        if let Some(v) = patch.introdb_api_key {
+            // It's sent as a header's value: one that can't be would leave
+            // every request failing, unseen.
+            let v = v.trim().to_owned();
+            if v.len() > 128 || !v.bytes().all(|b| b.is_ascii_graphic()) {
+                return Err(AppError::bad_request(
+                    "TheIntroDB's key must be up to 128 ASCII characters, without spaces",
+                ));
+            }
+            next.introdb_api_key = v;
         }
         if let Some(v) = patch.seek_previews {
             next.seek_previews = v;
@@ -1249,6 +1275,21 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn theintrodbs_key_must_be_sendable() {
+        let (_dir, db, store) = store().await;
+        let set = |json: serde_json::Value| store.update(&db, patch(json));
+        assert_eq!(
+            set(serde_json::json!({"introdb_api_key": " intro-key "})).await.unwrap().introdb_api_key,
+            "intro-key"
+        );
+        for refused in ["two words", "k\u{e9}y", "k\ney", &"k".repeat(129)] {
+            assert!(set(serde_json::json!({ "introdb_api_key": refused })).await.is_err(), "{refused:?}");
+        }
+        assert_eq!(store.get().introdb_api_key, "intro-key");
+        assert_eq!(set(serde_json::json!({"introdb_api_key": ""})).await.unwrap().introdb_api_key, "");
+    }
+
+    #[tokio::test]
     async fn the_fanart_tv_key_is_off_by_default_and_must_be_sendable() {
         let (_dir, db, store) = store().await;
         assert_eq!(store.get().fanart_api_key, "", "artists' pictures are off until a key is set");
@@ -1275,6 +1316,8 @@ mod tests {
         assert_eq!(s.max_video_transcodes, 2, "saved before video had a limit of its own: the one it had");
         assert_eq!(s.tv_metadata, TvMetadata::Auto);
         assert!(s.music_metadata && s.read_nfo && s.seek_previews && s.previews_in_background && s.detect_markers);
+        assert!(!s.introdb, "saved before the setting: TheIntroDB isn't asked until an administrator turns it on");
+        assert!(s.introdb_api_key.is_empty(), "and without a key, as it needs none");
         assert!(!s.strm_files, "saved before the setting: .strm files stay off");
         assert!(!s.strm_probe, "nor does a scan ask what they name");
         assert_eq!((s.library_work, s.library_work_max_cpu), (LibraryWork::Auto, 50));

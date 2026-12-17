@@ -28,6 +28,12 @@
             "value" : "%@（レベル%@）"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(레벨 %@)"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79,6 +85,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ いいえ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 아니요"
           }
         },
         "pl" : {
@@ -134,6 +146,12 @@
             "value" : "%@ はい"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 예"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -185,6 +203,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ビット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@비트"
           }
         },
         "pl" : {
@@ -240,6 +264,12 @@
             "value" : "%@：%@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -291,6 +321,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音声デコーダー：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오디오 디코더: %@"
           }
         },
         "pl" : {
@@ -413,6 +449,18 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "音声出力：%@、%lldチャンネル"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "오디오 출력: %@, %lld채널"
                 }
               }
             }
@@ -591,6 +639,18 @@
             }
           }
         },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "오디오 출력: %@, %lld채널, 공간 음향"
+                }
+              }
+            }
+          }
+        },
         "pl" : {
           "variations" : {
             "plural" : {
@@ -692,6 +752,12 @@
             "value" : "デバイス：%@、%@（シミュレーター）、ティア%@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기: %@, %@ (시뮬레이터), 등급 %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -743,6 +809,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "デバイス：%@、%@、ティア%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기: %@, %@, 등급 %@"
           }
         },
         "pl" : {
@@ -798,6 +870,12 @@
             "value" : "Dolby Visionのプロファイル：%@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby Vision 프로필: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -849,6 +927,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "そのまま再生されるHDR：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR 그대로 재생: %@"
           }
         },
         "pl" : {
@@ -904,6 +988,12 @@
             "value" : "HDR：%@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -955,6 +1045,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ハードウェアデコード：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하드웨어 디코딩: %@"
           }
         },
         "pl" : {
@@ -1010,6 +1106,12 @@
             "value" : "ビデオデコーダーなし"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비디오 디코더 없음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1061,6 +1163,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "画面：%@、%@ Hz"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면: %@, %@Hz"
           }
         },
         "pl" : {
@@ -1116,6 +1224,12 @@
             "value" : "画面：%@、%@ Hz、コンテンツに合わせる：オン"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면: %@, %@Hz, 콘텐츠 일치 켬"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1167,6 +1281,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "画面：不明"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면: 알 수 없음"
           }
         },
         "pl" : {
@@ -1222,6 +1342,12 @@
             "value" : "すべてのプロフィール"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 프로필"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1273,6 +1399,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "対象"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지원"
           }
         },
         "pl" : {
@@ -1328,6 +1460,12 @@
             "value" : "ヘッドルーム %@×"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "헤드룸 %@×"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1379,6 +1517,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "レベル%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레벨 %@"
           }
         },
         "pl" : {
@@ -1434,6 +1578,12 @@
             "value" : "モード %@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모드 %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1485,6 +1635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "없음"
           }
         },
         "pl" : {
@@ -1540,6 +1696,12 @@
             "value" : "指定なし"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알리지 않음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1591,6 +1753,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "対象外"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미지원"
           }
         },
         "pl" : {
@@ -1646,6 +1814,12 @@
             "value" : "不明"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알 수 없음"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1699,6 +1873,12 @@
             "value" : "最大%@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최대 %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1750,6 +1930,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最大%@（%@ fps）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최대 %@, %@fps"
           }
         },
         "pl" : {

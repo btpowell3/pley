@@ -56,7 +56,8 @@
       "pl": "Polski",
       "de": "Deutsch",
       "tr": "Türkçe",
-      "ja": "日本語"
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "accountHint": "Die Sprache von Pley für dich, auf jedem Gerät, auf dem du dich anmeldest. „Automatisch“ folgt der Sprache des jeweiligen Geräts.",
     "serverHint": "Die Sprache der Texte des Servers selbst und der Geräte, deren Sprache Pley noch nicht hat. Jede Person kann auf der Seite „Konto“ ihre eigene wählen.",
@@ -387,7 +388,7 @@
       "off": "Anfragen sind aus",
       "offText": "Dieser Server nimmt keine Anfragen für Filme und Serien an.",
       "tmdbKey": "TMDB hat den Schlüssel dieses Servers abgelehnt",
-      "tmdbKeyManage": "Prüfe ihn unter Einstellungen → Server.",
+      "tmdbKeyManage": "Prüfe ihn unter Einstellungen → Metadaten.",
       "tmdbKeyText": "Ein Administrator muss ihn prüfen.",
       "tmdbDown": "TMDB antwortet nicht",
       "tmdbDownText": "Versuch es gleich noch mal.",

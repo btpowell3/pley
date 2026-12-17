@@ -343,6 +343,23 @@ sub test_content_names_subtitles()
     tkEqual(contentSubtitleName({ forced: true }, "und"), "Forced")
 end sub
 
+sub test_content_knows_every_languages_word_for_forced()
+    tkTrue(contentSaysForced("日本語（強制）"), "Japanese's")
+    tkTrue(contentSaysForced("中文（强制）"), "Simplified Chinese's")
+    tkTrue(contentSaysForced("繁體中文（強制）"), "Traditional Chinese's")
+    tkTrue(contentSaysForced("한국어(강제)"), "Korean's")
+    tkTrue(contentSaysForced("한국어 강제 자막"), "Korean's, among other words")
+    tkFalse(contentSaysForced("日本語"))
+    tkFalse(contentSaysForced("한국어"))
+    ' A track named in another language than the one shown says it once too.
+    i18nUse("ko")
+    tkEqual(contentSubtitleName({ title: "日本語（強制）", forced: true }, "jpn"), "日本語（強制）")
+    tkEqual(contentSubtitleName({ title: "中文（强制）", forced: true }, "chi"), "中文（强制）")
+    i18nUse("ja")
+    tkEqual(contentSubtitleName({ title: "한국어(강제)", forced: true }, "kor"), "한국어(강제)")
+    i18nUse("en")
+end sub
+
 sub test_content_rebuilds_only_the_home_rows_that_changed()
     hubs = [
         { key: "continue_watching", title: "Continue Watching", library_id: invalid, items: [contentTestEpisode(), contentTestMovie()] },
@@ -500,6 +517,21 @@ sub test_content_titles_in_turkish()
     tkEqual(contentSubtitleName({ title: "Türkçe (Zorunlu)", forced: true }, "tur"), "Türkçe (Zorunlu)", "said once, in Turkish too")
     tkEqual(contentSubtitleName({ title: "TÜRKÇE ZORUNLU", forced: true }, "tur"), "TÜRKÇE ZORUNLU", "in capitals too")
     tkEqual(contentSubtitleName({ title: "" }, "und"), "Bilinmiyor")
+    i18nUse("en")
+end sub
+
+sub test_content_titles_in_korean()
+    i18nUse("ko")
+    tkEqual(contentStarsLabel(1), "별 1개")
+    tkEqual(contentStarsLabel(5), "별 5개")
+    tkEqual(contentMediaLine(invalid), "비트레이트 알 수 없음")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "스페셜")
+    tkEqual(seasons[1].title, "시즌 2")
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "영어(강제)")
+    tkEqual(contentSubtitleName({ title: "한국어(강제)", forced: true }, "kor"), "한국어(강제)", "said once, in Korean too")
+    tkEqual(contentSubtitleName({ title: "한국어 강제 자막", forced: true }, "kor"), "한국어 강제 자막")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "알 수 없음")
     i18nUse("en")
 end sub
 

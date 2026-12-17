@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_item_add_to_my_list">내 목록에 추가</string>
+    <string name="tv_item_in_my_list">내 목록에 있음</string>
+    <string name="tv_item_remove_from_my_list">내 목록에서 제거</string>
+    <string name="tv_item_remove_from_continue_watching">이어서 보기에서 제거</string>
+</resources>

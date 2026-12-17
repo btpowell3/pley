@@ -160,7 +160,7 @@
     "tmdbDown": "TMDB yanıt vermiyor",
     "tmdbDownText": "Birazdan tekrar deneyin.",
     "tmdbKey": "TMDB bu sunucunun anahtarını reddetti",
-    "tmdbKeyManage": "Web’de Ayarlar → Sunucu bölümünden kontrol edin.",
+    "tmdbKeyManage": "Web’de Ayarlar → Meta veriler bölümünden kontrol edin.",
     "tmdbKeyText": "Bir yöneticinin kontrol etmesi gerekiyor.",
     "signIn": "Film ve dizi istemek için yeniden oturum açın",
     "askAgain": "{{when}} yeniden isteyebilirsiniz.",

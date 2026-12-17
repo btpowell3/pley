@@ -88,7 +88,6 @@
     "stoppedElsewhere": "別のデバイスからライブTVが停止されました。",
     "channelStopped": "{{channel}}が停止しました",
     "cantPlay": "このブラウザーではライブTVを再生できません",
-    "cantPlayHint": "HLSにもMedia Source Extensionsにも対応していません。",
     "tuning": "選局中",
     "tuningNow": "選局中…",
     "noChannel": "チャンネル{{number}}はありません",

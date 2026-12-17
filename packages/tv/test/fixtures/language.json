@@ -167,6 +167,30 @@
       "server": "ja",
       "device": ["it-IT"],
       "out": "ja"
+    },
+    {
+      "account": null,
+      "server": "en",
+      "device": ["ko-KR"],
+      "out": "ko"
+    },
+    {
+      "account": null,
+      "server": "fr",
+      "device": ["it-IT", "KO_kr", "es-ES"],
+      "out": "ko"
+    },
+    {
+      "account": "ko",
+      "server": "de",
+      "device": ["en-US"],
+      "out": "ko"
+    },
+    {
+      "account": null,
+      "server": "ko",
+      "device": ["it-IT"],
+      "out": "ko"
     }
   ],
   "pickLanguageWithChoice": [
@@ -281,6 +305,20 @@
       "server": "en",
       "device": ["fr-FR"],
       "out": "ja"
+    },
+    {
+      "account": null,
+      "choice": "ko",
+      "server": "fr",
+      "device": ["en-US"],
+      "out": "ko"
+    },
+    {
+      "account": "ko-KR",
+      "choice": "de",
+      "server": "en",
+      "device": ["fr-FR"],
+      "out": "ko"
     }
   ],
   "keepsLanguage": [

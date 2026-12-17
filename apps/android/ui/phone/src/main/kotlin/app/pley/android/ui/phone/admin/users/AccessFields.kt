@@ -98,6 +98,7 @@ import app.pley.android.ui.phone.kit.PrimaryButton
 import app.pley.android.ui.phone.kit.SegmentedControl
 import java.text.Collator
 import java.time.Month
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -386,10 +387,19 @@ private fun limitHint(access: AccessChoice, systems: RatingSystems?, ratingFor: 
     val end = birthMonth?.let(::birthdayLimitEnd)
     if (maxAge == null || born == null || end == null) return limit
     val locale = shownLocale()
-    // The month and year as the language writes them, as the web app's Intl does: "December 2030", "2030年12月".
-    val ends = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale).format(end)
-    return joinSentences(limit, stringResource(R.string.admin_users_limit_hint_birthday, monthName(born.monthValue, locale), ends))
+    return joinSentences(
+        limit,
+        stringResource(R.string.admin_users_limit_hint_birthday, monthName(born.monthValue, locale), monthAndYear(end, locale)),
+    )
 }
+
+/**
+ * A month and its year in the order and words [locale] writes them
+ * ("December 2030", "2030년 12월", "2030年12月"): the language's own
+ * pattern, since a fixed one reads "12월 2030" in Korean.
+ */
+internal fun monthAndYear(month: YearMonth, locale: Locale): String =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale).format(month)
 
 /** A month's name in [locale], as the web's month list says it ("March", "mars"). */
 private fun monthName(month: Int, locale: Locale): String = Month.of(month).getDisplayName(TextStyle.FULL_STANDALONE, locale)

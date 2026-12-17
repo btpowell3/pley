@@ -96,7 +96,7 @@
     "offText": "Ten serwer nie przyjmuje próśb o filmy i seriale.",
     "tmdbKey": "TMDB odrzuca klucz tego serwera",
     "tmdbKeyText": "Musi go sprawdzić administrator.",
-    "tmdbKeyManage": "Popraw go w aplikacji webowej Pley, w sekcji Ustawienia → Serwer.",
+    "tmdbKeyManage": "Popraw go w aplikacji webowej Pley, w sekcji Ustawienia → Metadane.",
     "tmdbDown": "TMDB nie odpowiada",
     "noAccess": "Prośby nie są dostępne dla tego konta",
     "noAccessText": "Administrator może pozwolić temu kontu prosić o filmy i seriale.",

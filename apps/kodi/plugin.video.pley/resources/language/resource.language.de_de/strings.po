@@ -770,8 +770,8 @@ msgid "Not rated"
 msgstr "Nicht bewertet"
 
 msgctxt "#30244"
-msgid "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Server."
-msgstr "Die Untertitelsuche ist auf diesem Server nicht eingerichtet. Ein Administrator richtet sie im Web ein, unter Einstellungen → Server."
+msgid "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Metadata."
+msgstr "Die Untertitelsuche ist auf diesem Server nicht eingerichtet. Ein Administrator richtet sie im Web ein, unter Einstellungen → Metadaten."
 
 msgctxt "#30245"
 msgid "Finding subtitles needs a newer Pley server."
@@ -1190,8 +1190,8 @@ msgid "TMDB refused this server's key"
 msgstr "TMDB hat den Schlüssel dieses Servers abgelehnt"
 
 msgctxt "#30522"
-msgid "Check it on the web, in Settings → Server."
-msgstr "Prüfe ihn im Web, unter Einstellungen → Server."
+msgid "Check it on the web, in Settings → Metadata."
+msgstr "Prüfe ihn im Web, unter Einstellungen → Metadaten."
 
 msgctxt "#30523"
 msgid "An administrator needs to check it."
@@ -2535,6 +2535,11 @@ msgstr "Türkçe"
 msgctxt "#30888"
 msgid "日本語"
 msgstr "日本語"
+
+#. Named in itself, the same in every language
+msgctxt "#30669"
+msgid "한국어"
+msgstr "한국어"
 
 #. Pley's settings page of themes and accents
 msgctxt "#30800"

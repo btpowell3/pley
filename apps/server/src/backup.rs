@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use parking_lot::Mutex;
 use serde::Serialize;
-use sqlx::sqlite::{SqliteConnectOptions, SqlitePool};
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool};
 use sqlx::{ConnectOptions, Connection};
 
 use crate::db::Db;
@@ -125,18 +125,14 @@ async fn list(dir: &Path) -> Vec<BackupInfo> {
 /// beyond [`KEEP`], and all copies made before an upgrade but the newest.
 pub(crate) async fn write_checked(pool: &SqlitePool, dir: &Path, suffix: &str) -> anyhow::Result<BackupInfo> {
     tokio::fs::create_dir_all(dir).await?;
+    // Left by a backup that stopped halfway (Pley stopped, say).
+    remove_unfinished(dir).await;
     let name = format!("pley-{}{suffix}.db", chrono_stamp(now()));
     let target = dir.join(&name);
     let partial = dir.join(format!("{name}.part"));
-    let _ = tokio::fs::remove_file(&partial).await;
-    sqlx::query("VACUUM INTO ?").bind(path_str(&partial)).execute(pool).await?;
-    // A copy that fails its own check is not a backup.
-    let mut conn = SqliteConnectOptions::new().filename(&partial).read_only(true).connect().await?;
-    let check: String = sqlx::query_scalar("PRAGMA quick_check").fetch_one(&mut conn).await?;
-    conn.close().await?;
-    if check != "ok" {
-        let _ = tokio::fs::remove_file(&partial).await;
-        anyhow::bail!("the backup failed its check: {check}");
+    if let Err(e) = write_partial(pool, dir, &name, suffix).await {
+        remove_unfinished(dir).await;
+        return Err(e);
     }
     tokio::fs::rename(&partial, &target).await?;
     let upgrade = format!("{BEFORE_UPGRADE}.db");
@@ -147,6 +143,65 @@ pub(crate) async fn write_checked(pool: &SqlitePool, dir: &Path, suffix: &str) -
     let bytes = tokio::fs::metadata(&target).await.map(|m| m.len()).unwrap_or(0);
     tracing::info!("database backed up to {} ({} KB)", target.display(), bytes / 1024);
     Ok(BackupInfo { name, path: path_str(&target), bytes, created_at: now() })
+}
+
+/// Writes the copy named `name` to `dir/<name>.part` and checks it. Every
+/// file it writes is in `dir`, never in the temporary folder, which is a
+/// small tmpfs in Docker: `VACUUM INTO` writes straight to its file.
+async fn write_partial(pool: &SqlitePool, dir: &Path, name: &str, suffix: &str) -> anyhow::Result<()> {
+    let partial = dir.join(format!("{name}.part"));
+    // A copy made before an upgrade is for the version that made it, which
+    // may not fill the indexes again; any other copy is restored by this
+    // version or a later one, as an older one refuses its migrations.
+    if suffix == BEFORE_UPGRADE {
+        sqlx::query("VACUUM INTO ?").bind(path_str(&partial)).execute(pool).await?;
+    } else {
+        let whole = dir.join(format!("{name}.whole.part"));
+        sqlx::query("VACUUM INTO ?").bind(path_str(&whole)).execute(pool).await?;
+        leave_out_search_indexes(&whole, &partial).await?;
+        tokio::fs::remove_file(&whole).await?;
+    }
+    // A copy that fails its own check is not a backup.
+    let mut conn = SqliteConnectOptions::new().filename(&partial).read_only(true).connect().await?;
+    let check: String = sqlx::query_scalar("PRAGMA quick_check").fetch_one(&mut conn).await?;
+    conn.close().await?;
+    anyhow::ensure!(check == "ok", "the backup failed its check: {check}");
+    Ok(())
+}
+
+/// Copies the copy at `whole` to `to` with its full-text indexes empty:
+/// they are made from the library and its people alone, and take an eighth
+/// of a large library's database. The tables and their triggers stay, so a
+/// restored copy is a database like any other, and its mark
+/// ([`crate::db::INDEXES_LEFT_OUT`]) has Pley fill them when it opens it.
+async fn leave_out_search_indexes(whole: &Path, to: &Path) -> anyhow::Result<()> {
+    // A copy about to be deleted: nothing to journal.
+    let options = SqliteConnectOptions::new().filename(whole).journal_mode(SqliteJournalMode::Off);
+    let mut conn = options.connect().await?;
+    for index in crate::db::SEARCH_INDEXES {
+        sqlx::query(sqlx::AssertSqlSafe(format!("INSERT INTO {index}({index}) VALUES ('delete-all')")))
+            .execute(&mut conn)
+            .await?;
+    }
+    let mark = format!("PRAGMA user_version = {}", crate::db::INDEXES_LEFT_OUT);
+    sqlx::query(sqlx::AssertSqlSafe(mark)).execute(&mut conn).await?;
+    // Leaves out the room the indexes took. A plain VACUUM would build the
+    // smaller copy in the temporary folder first.
+    sqlx::query("VACUUM INTO ?").bind(path_str(to)).execute(&mut conn).await?;
+    conn.close().await?;
+    Ok(())
+}
+
+/// Deletes what backups that didn't finish left in `dir`: their `.part`
+/// files, and SQLite's beside them.
+async fn remove_unfinished(dir: &Path) {
+    let Ok(mut entries) = tokio::fs::read_dir(dir).await else { return };
+    while let Ok(Some(entry)) = entries.next_entry().await {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with("pley-") && name.contains(".db.") && name.contains(".part") {
+            let _ = tokio::fs::remove_file(entry.path()).await;
+        }
+    }
 }
 
 /// `2026-10-22-1830` (UTC) for backup file names.
@@ -182,6 +237,76 @@ mod tests {
             sqlx::query_scalar("SELECT value FROM settings WHERE key = 'probe'").fetch_one(&mut conn).await.unwrap();
         assert_eq!(value, "1");
         assert_eq!(backups.list().await.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn backups_leave_out_the_search_indexes_which_come_back_when_restored() {
+        let dir = crate::testing::tempdir();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        for sql in [
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Movies', 'movies', '[]', 0)",
+            "INSERT INTO items (library_id, kind, key, title, sort_title, summary, added_at, updated_at)
+             VALUES (1, 'movie', 'a', 'Harbor', 'harbor', 'A quiet town by the sea.', 1, 1)",
+            "INSERT INTO people (tmdb_id, name, updated_at) VALUES (1, 'Ann Actor', 0)",
+        ] {
+            sqlx::query(sql).execute(&db.write).await.unwrap();
+        }
+        let found = |pool: SqlitePool| async move {
+            let mut out = Vec::new();
+            for sql in [
+                "SELECT count(*) FROM items_fts WHERE items_fts MATCH 'harbor'",
+                "SELECT count(*) FROM people_fts WHERE people_fts MATCH 'ann'",
+                "SELECT count(*) FROM items_summary_fts WHERE items_summary_fts MATCH 'quiet'",
+                "SELECT (SELECT count(*) FROM items_fts_idx) + (SELECT count(*) FROM people_fts_idx)
+                     + (SELECT count(*) FROM items_summary_fts_idx)",
+            ] {
+                out.push(sqlx::query_scalar::<_, i64>(sql).fetch_one(&pool).await.unwrap());
+            }
+            out
+        };
+        assert_eq!(found(db.read.clone()).await, [1, 1, 1, 3]);
+
+        // What a backup that stopped halfway left.
+        let folder = dir.path().join("backups");
+        std::fs::create_dir_all(&folder).unwrap();
+        for left in ["pley-2026-01-02-0300.db.part", "pley-2026-01-02-0300.db.whole.part-journal"] {
+            std::fs::write(folder.join(left), "unfinished").unwrap();
+        }
+        let backups = Backups::new(db.clone(), dir.path());
+        let backup = backups.create().await.unwrap();
+        let mut files: Vec<String> = std::fs::read_dir(&folder)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        files.sort();
+        assert_eq!(files, [backup.name.as_str()], "nothing but the backup is left");
+        let copy = SqlitePool::connect_with(SqliteConnectOptions::new().filename(&backup.path).read_only(true));
+        let copy = copy.await.unwrap();
+        assert_eq!(found(copy.clone()).await, [0, 0, 0, 0], "the indexes are empty");
+        let version = |pool: SqlitePool| async move {
+            sqlx::query_scalar::<_, i64>("PRAGMA user_version").fetch_one(&pool).await.unwrap()
+        };
+        assert_eq!(version(copy.clone()).await, crate::db::INDEXES_LEFT_OUT, "and the copy says so");
+        let title: String = sqlx::query_scalar("SELECT title FROM items").fetch_one(&copy).await.unwrap();
+        assert_eq!(title, "Harbor", "the library is whole");
+        copy.close().await;
+
+        // Restored as STORAGE.md says.
+        let restored = crate::testing::tempdir();
+        std::fs::copy(&backup.path, restored.path().join("pley.db")).unwrap();
+        let reopened = Db::open(&restored.path().join("pley.db")).await.unwrap();
+        assert_eq!(found(reopened.read.clone()).await, [1, 1, 1, 3], "filled again");
+        assert_eq!(version(reopened.read.clone()).await, 0, "once");
+        // And kept up to date, as before.
+        sqlx::query("UPDATE items SET summary = 'A storm.'").execute(&reopened.write).await.unwrap();
+        assert_eq!(found(reopened.read.clone()).await[2], 0);
+
+        // A copy made before an upgrade keeps them, for the version that made it.
+        let before = write_checked(&db.read, &dir.path().join("backups"), BEFORE_UPGRADE).await.unwrap();
+        let copy = SqlitePool::connect_with(SqliteConnectOptions::new().filename(&before.path).read_only(true));
+        let copy = copy.await.unwrap();
+        assert_eq!(found(copy.clone()).await, [1, 1, 1, 3]);
+        assert_eq!(version(copy).await, 0);
     }
 
     #[tokio::test]

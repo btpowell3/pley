@@ -1,0 +1,142 @@
+{
+  "duration": {
+    "seconds": "{{n}}초",
+    "minutes": "{{n}}분",
+    "hours": "{{n}}시간",
+    "hoursMinutes": "{{hours}}시간 {{minutes}}분",
+    "runtime": "{{n}}분",
+    "left": "{{time}} 남음"
+  },
+  "clock": {
+    "am": "오전",
+    "pm": "오후"
+  },
+  "dates": {
+    "full": "{{year}}년 {{month}} {{day}}일",
+    "long": "{{year}}년 {{month}} {{day}}일",
+    "short": "{{month}} {{day}}일",
+    "weekday": "{{month}} {{day}}일 ({{weekday}})",
+    "months": {
+      "short": {
+        "jan": "1월",
+        "feb": "2월",
+        "mar": "3월",
+        "apr": "4월",
+        "may": "5월",
+        "jun": "6월",
+        "jul": "7월",
+        "aug": "8월",
+        "sep": "9월",
+        "oct": "10월",
+        "nov": "11월",
+        "dec": "12월"
+      },
+      "long": {
+        "january": "1월",
+        "february": "2월",
+        "march": "3월",
+        "april": "4월",
+        "may": "5월",
+        "june": "6월",
+        "july": "7월",
+        "august": "8월",
+        "september": "9월",
+        "october": "10월",
+        "november": "11월",
+        "december": "12월"
+      }
+    },
+    "weekdays": {
+      "sun": "일",
+      "mon": "월",
+      "tue": "화",
+      "wed": "수",
+      "thu": "목",
+      "fri": "금",
+      "sat": "토"
+    }
+  },
+  "episode": {
+    "both": "S{{season}} · E{{episode}}",
+    "season": "S{{season}}",
+    "episode": "E{{episode}}"
+  },
+  "season": {
+    "specials": "스페셜",
+    "numbered": "시즌 {{number}}",
+    "plain": "시즌"
+  },
+  "counts": {
+    "seasons_other": "시즌 {{count, number}}개",
+    "episodes_other": "에피소드 {{count, number}}개",
+    "albums_other": "앨범 {{count, number}}개"
+  },
+  "channels": {
+    "mono": "모노",
+    "stereo": "스테레오",
+    "count": "{{n}}채널"
+  },
+  "track": {
+    "unknown": "알 수 없음",
+    "forced": "강제",
+    "external": "외부",
+    "bitDepth": "{{n}}비트",
+    "automatic": "자동",
+    "automaticLanguage": "자동({{language}})",
+    "version": "버전 {{number}}"
+  },
+  "sizes": {
+    "bytes": "{{n}} B",
+    "kilobytes": "{{n}} KB",
+    "megabytes": "{{n}} MB",
+    "gigabytes": "{{n}} GB",
+    "terabytes": "{{n}} TB"
+  },
+  "rates": {
+    "mbps": "{{n}} Mbps",
+    "kbps": "{{n}} kbps",
+    "kilohertz": "{{rate}} kHz",
+    "fps": "{{rate}} fps",
+    "fpsInterlaced": "{{rate}} fps, 인터레이스"
+  },
+  "media": {
+    "file": "파일",
+    "video": "비디오",
+    "audio": "오디오",
+    "subtitles": "자막",
+    "numbered": "{{kind}} {{n}}",
+    "name": "이름",
+    "container": "컨테이너",
+    "size": "크기",
+    "duration": "길이",
+    "overallBitrate": "전체 비트레이트",
+    "codec": "코덱",
+    "profile": "프로필",
+    "resolution": "해상도",
+    "frameRate": "프레임 레이트",
+    "bitDepth": "비트 심도",
+    "hdr": "HDR",
+    "dolbyVision": "Dolby Vision",
+    "primaries": "색 영역",
+    "transfer": "전달 특성",
+    "matrix": "매트릭스",
+    "bitrate": "비트레이트",
+    "title": "제목",
+    "channels": "채널",
+    "sampleRate": "샘플 레이트",
+    "language": "언어",
+    "flags": "플래그",
+    "format": "형식",
+    "default": "기본",
+    "forced": "강제",
+    "beside": "미디어와 같은 폴더",
+    "picture": "이미지",
+    "text": "텍스트",
+    "level": "레벨 {{level}}",
+    "dvProfile": "프로필 {{profile}}",
+    "noBaseLayer": "호환 베이스 레이어 없음",
+    "baseLayer": "{{range}} 호환 베이스 레이어",
+    "fullLayer": "전체 향상 레이어",
+    "minimalLayer": "최소 향상 레이어"
+  }
+}

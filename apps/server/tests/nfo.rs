@@ -3,7 +3,7 @@
 //! edits and Fix Match win over them. TMDB and TVmaze are a local stand-in
 //! that answers for a handful of titles; nothing leaves the machine.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -46,6 +46,7 @@ fn movie(id: i64) -> Option<Value> {
         "overview": format!("The story of {title}."),
         "tagline": "",
         "vote_average": 7.5,
+        "vote_count": 900,
         "release_date": date,
         "runtime": 120,
         "genres": [{"name": "Science Fiction"}],
@@ -573,6 +574,7 @@ async fn a_removed_nfo_file_gives_the_online_values_back() {
     let movie = item(&app, &admin, id).await;
     assert_eq!((movie["title"].clone(), movie["summary"].clone()), (json!("Alien: Director's Cut"), json!("Longer.")));
     assert_eq!((movie["rating"].clone(), movie["tmdb_id"].clone()), (json!(9.5), json!(8077)));
+    assert_eq!(votes(&app, id).await, None, "the file's rating stands on no known votes");
     // What it doesn't say is TMDB's, for the film it names.
     assert_eq!(
         (movie["genres"].clone(), movie["release_date"].clone()),
@@ -586,6 +588,16 @@ async fn a_removed_nfo_file_gives_the_online_values_back() {
     assert_eq!((movie["title"].clone(), movie["summary"].clone()), (json!("Alien"), json!("The story of Alien.")));
     assert_eq!((movie["tmdb_id"].clone(), movie["imdb_id"].clone()), (json!(348), json!("tt0078748")));
     assert_eq!((movie["rating"].clone(), movie["nfo_fields"].clone()), (json!(7.5), json!([])));
+    assert_eq!(votes(&app, id).await, Some(900));
+}
+
+/// The votes an item's rating stands on.
+async fn votes(app: &TestApp, id: i64) -> Option<i64> {
+    sqlx::query_scalar("SELECT rating_votes FROM items WHERE id = ?")
+        .bind(id)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap()
 }
 
 #[tokio::test]

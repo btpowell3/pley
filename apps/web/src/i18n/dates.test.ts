@@ -33,7 +33,7 @@ interface Fixture {
   englishOrder: { region: string | null; out: string }[];
   dates: ({ language: string; date: string; format: string } & Partial<Record<DateForm, string>>)[];
   automaticEnglish: ({ region: string | null; date: string } & Record<DateForm, string>)[];
-  times: { format: string; device24: boolean; time: string; out: string }[];
+  times: { language?: string; format: string; device24: boolean; time: string; out: string }[];
   automaticJapanese: ({ date: string } & Record<DateForm, string>)[];
   twelveHourWords: { language: string; time: string; out: string }[];
   serverDefault: { kind: "date" | "time"; device: string; server: string | null; out: string }[];
@@ -95,12 +95,13 @@ describe("date and time formats, as the shared fixture has them", () => {
     }
   });
 
-  it("writes times on the clock picked, else the browser's", () => {
+  it("writes times on the clock picked, else the browser's", async () => {
     for (const c of fixture.times) {
+      await setLanguage((c.language ?? "en") as Language);
       const [h, m] = c.time.split(":").map(Number);
       const at = new Date(2026, 11, 5, h, m);
       const got = writeTime(at, uses24Hours(c.device24, c.format as TimeFormat));
-      expect([c.format, c.device24, c.time, got]).toEqual([c.format, c.device24, c.time, c.out]);
+      expect([c.language, c.format, c.device24, c.time, got]).toEqual([c.language, c.format, c.device24, c.time, c.out]);
     }
   });
 
@@ -239,7 +240,7 @@ describe("dates in the other languages", () => {
     expect(writeTime(new Date(2026, 11, 5, 21, 5), true)).toBe("21:05");
   });
 
-  it("names Chinese's and Japanese's months by their number in a browser without their data", async () => {
+  it("names Chinese's, Japanese's and Korean's months by their number in a browser without their data", async () => {
     const real = Intl.DateTimeFormat;
     // A browser that writes English for Japanese, as one without its data does; a locale of its own, whose
     // formats aren't kept from the tests before.
@@ -247,14 +248,26 @@ describe("dates in the other languages", () => {
       return new real("en", options);
     } as unknown as typeof Intl.DateTimeFormat;
     try {
-      browserLanguages(["ja-u-ca-gregory", "zh-TW-u-ca-gregory"]);
+      browserLanguages(["ja-u-ca-gregory", "zh-TW-u-ca-gregory", "ko-u-ca-gregory"]);
       await setLanguage("ja");
       expect(writeDate(day("2026-03-05"), "long", "dmy")).toBe("5 3月 2026");
       await setLanguage("zh-TW");
       expect(writeDate(day("2026-03-05"), "short", "mdy")).toBe("3月 5");
+      await setLanguage("ko");
+      expect(writeDate(day("2026-03-05"), "long", "dmy")).toBe("5 3월 2026");
     } finally {
       Intl.DateTimeFormat = real;
     }
+  });
+
+  it("writes Korean's Automatic as Korean does, the year first and the weekday after", async () => {
+    await setLanguage("ko");
+    expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("2026년 12월 5일");
+    expect(writeDate(day("2026-12-05"), "short", "auto")).toBe("12월 5일");
+    expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("12월 5일 (토)");
+    // On 12 hours, 오전 or 오후 comes before the time.
+    expect(writeTime(new Date(2026, 11, 5, 21, 5), false)).toBe("오후 9:05");
+    expect(writeTime(new Date(2026, 11, 5, 21, 5), true)).toBe("21:05");
   });
 
   it("names the month as a date says it", async () => {

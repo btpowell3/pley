@@ -8,7 +8,9 @@ input where nothing else is asked; overlay_qsv keeps the picture when
 the overlay has no frame yet and takes P010; uploads on Windows with the
 old Media SDK runtime go through D3D11.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers. 9.1's
+opaque 4:2:0 frames, which lose the shader resource flag, keep losing
+it.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -17,7 +19,7 @@ it changes.
 diff --git a/libavfilter/qsvvpp.c b/libavfilter/qsvvpp.c
 --- a/libavfilter/qsvvpp.c
 +++ b/libavfilter/qsvvpp.c
-@@ -168,7 +168,7 @@ int ff_qsvvpp_print_warning(void *log_ct
+@@ -168,7 +168,7 @@ int ff_qsvvpp_print_warning(void *log_ctx, mfxStatus err,
      const char *desc;
      int ret;
      ret = qsv_map_error(err, &desc);
@@ -26,7 +28,7 @@ diff --git a/libavfilter/qsvvpp.c b/libavfilter/qsvvpp.c
      return ret;
  }
  
-@@ -437,6 +437,7 @@ static QSVFrame *submit_frame(QSVVPPCont
+@@ -437,6 +437,7 @@ static QSVFrame *submit_frame(QSVVPPContext *s, AVFilterLink *inlink, AVFrame *p
  
              qsv_frame->frame->width   = picref->width;
              qsv_frame->frame->height  = picref->height;
@@ -34,7 +36,7 @@ diff --git a/libavfilter/qsvvpp.c b/libavfilter/qsvvpp.c
  
              if (av_frame_copy(qsv_frame->frame, picref) < 0) {
                  av_frame_free(&qsv_frame->frame);
-@@ -460,8 +461,12 @@ static QSVFrame *submit_frame(QSVVPPCont
+@@ -460,8 +461,12 @@ static QSVFrame *submit_frame(QSVVPPContext *s, AVFilterLink *inlink, AVFrame *p
              !(qsv_frame->frame->flags & AV_FRAME_FLAG_INTERLACED) ? MFX_PICSTRUCT_PROGRESSIVE :
              ((qsv_frame->frame->flags & AV_FRAME_FLAG_TOP_FIELD_FIRST) ? MFX_PICSTRUCT_FIELD_TFF :
                                                   MFX_PICSTRUCT_FIELD_BFF);
@@ -48,7 +50,7 @@ diff --git a/libavfilter/qsvvpp.c b/libavfilter/qsvvpp.c
      else if (qsv_frame->frame->repeat_pict == 2)
          qsv_frame->surface.Info.PicStruct |= MFX_PICSTRUCT_FRAME_DOUBLING;
      else if (qsv_frame->frame->repeat_pict == 4)
-@@ -908,8 +913,13 @@ static int qsvvpp_init_vpp_session(AVFil
+@@ -908,8 +913,13 @@ static int qsvvpp_init_vpp_session(AVFilterContext *avctx, QSVVPPContext *s, con
  
          /* Query VPP params again, including params for frame */
          ret = MFXVideoVPP_Query(s->session, &s->vpp_param, &s->vpp_param);
@@ -67,7 +69,7 @@ diff --git a/libavfilter/qsvvpp.c b/libavfilter/qsvvpp.c
 diff --git a/libavfilter/vf_overlay_qsv.c b/libavfilter/vf_overlay_qsv.c
 --- a/libavfilter/vf_overlay_qsv.c
 +++ b/libavfilter/vf_overlay_qsv.c
-@@ -227,43 +227,47 @@ static int config_overlay_input(AVFilter
+@@ -227,43 +227,47 @@ static int config_overlay_input(AVFilterLink *inlink)
  
  static int process_frame(FFFrameSync *fs)
  {
@@ -75,17 +77,6 @@ diff --git a/libavfilter/vf_overlay_qsv.c b/libavfilter/vf_overlay_qsv.c
 -    QSVVPPContext    *qsv = fs->opaque;
 -    AVFrame        *frame = NULL, *propref = NULL;
 -    int               ret = 0, i;
--
--    for (i = 0; i < ctx->nb_inputs; i++) {
--        ret = ff_framesync_get_frame(fs, i, &frame, 0);
--        if (ret == 0) {
--            if (i == 0)
--                propref = frame;
--            ret = ff_qsvvpp_filter_frame(qsv, ctx->inputs[i], frame, propref);
--        }
--        if (ret < 0 && ret != AVERROR(EAGAIN))
--            break;
--    }
 +    AVFilterContext *ctx = fs->parent;
 +    QSVVPPContext   *qsv = fs->opaque;
 +    AVFilterLink    *in0 = ctx->inputs[0];
@@ -100,7 +91,17 @@ diff --git a/libavfilter/vf_overlay_qsv.c b/libavfilter/vf_overlay_qsv.c
 +    ret = ff_framesync_get_frame(fs, 1, &overlay, 0);
 +    if (ret < 0)
 +        return ret;
-+
+ 
+-    for (i = 0; i < ctx->nb_inputs; i++) {
+-        ret = ff_framesync_get_frame(fs, i, &frame, 0);
+-        if (ret == 0) {
+-            if (i == 0)
+-                propref = frame;
+-            ret = ff_qsvvpp_filter_frame(qsv, ctx->inputs[i], frame, propref);
+-        }
+-        if (ret < 0 && ret != AVERROR(EAGAIN))
+-            break;
+-    }
 +    if (!main)
 +        return AVERROR_BUG;
  
@@ -143,7 +144,7 @@ diff --git a/libavfilter/vf_overlay_qsv.c b/libavfilter/vf_overlay_qsv.c
  
      return ff_framesync_configure(&s->fs);
  }
-@@ -275,7 +279,6 @@ static int config_output(AVFilterLink *o
+@@ -275,7 +279,6 @@ static int config_output(AVFilterLink *outlink)
      AVFilterLink      *in0 = ctx->inputs[0];
      AVFilterLink      *in1 = ctx->inputs[1];
      FilterLink         *l0 = ff_filter_link(in0);
@@ -151,7 +152,7 @@ diff --git a/libavfilter/vf_overlay_qsv.c b/libavfilter/vf_overlay_qsv.c
      FilterLink         *ol = ff_filter_link(outlink);
      int ret;
  
-@@ -287,12 +290,6 @@ static int config_output(AVFilterLink *o
+@@ -287,12 +290,6 @@ static int config_output(AVFilterLink *outlink)
          return AVERROR(EINVAL);
      } else if (in0->format == AV_PIX_FMT_QSV) {
          AVHWFramesContext *hw_frame0 = (AVHWFramesContext *)l0->hw_frames_ctx->data;
@@ -164,7 +165,7 @@ diff --git a/libavfilter/vf_overlay_qsv.c b/libavfilter/vf_overlay_qsv.c
          vpp->qsv_param.out_sw_format = hw_frame0->sw_format;
      }
  
-@@ -376,6 +373,7 @@ static int overlay_qsv_query_formats(con
+@@ -376,6 +373,7 @@ static int overlay_qsv_query_formats(const AVFilterContext *ctx,
      static const enum AVPixelFormat main_in_fmts[] = {
          AV_PIX_FMT_YUV420P,
          AV_PIX_FMT_NV12,
@@ -172,7 +173,7 @@ diff --git a/libavfilter/vf_overlay_qsv.c b/libavfilter/vf_overlay_qsv.c
          AV_PIX_FMT_YUYV422,
          AV_PIX_FMT_RGB32,
          AV_PIX_FMT_QSV,
-@@ -383,6 +381,7 @@ static int overlay_qsv_query_formats(con
+@@ -383,6 +381,7 @@ static int overlay_qsv_query_formats(const AVFilterContext *ctx,
      };
      static const enum AVPixelFormat out_pix_fmts[] = {
          AV_PIX_FMT_NV12,
@@ -183,7 +184,7 @@ diff --git a/libavfilter/vf_overlay_qsv.c b/libavfilter/vf_overlay_qsv.c
 diff --git a/libavfilter/vf_vpp_qsv.c b/libavfilter/vf_vpp_qsv.c
 --- a/libavfilter/vf_vpp_qsv.c
 +++ b/libavfilter/vf_vpp_qsv.c
-@@ -388,6 +388,30 @@ static mfxStatus get_mfx_version(const A
+@@ -388,6 +388,30 @@ static mfxStatus get_mfx_version(const AVFilterContext *ctx, mfxVersion *mfx_ver
      return MFXQueryVersion(device_hwctx->session, mfx_version);
  }
  
@@ -214,20 +215,21 @@ diff --git a/libavfilter/vf_vpp_qsv.c b/libavfilter/vf_vpp_qsv.c
  static int vpp_set_frame_ext_params(AVFilterContext *ctx, const AVFrame *in, AVFrame *out,  QSVVPPFrameParam *fp)
  {
  #if QSV_ONEVPL
-@@ -461,14 +485,19 @@ static int vpp_set_frame_ext_params(AVFi
+@@ -461,14 +485,19 @@ static int vpp_set_frame_ext_params(AVFilterContext *ctx, const AVFrame *in, AVF
  
      memset(&clli_conf, 0, sizeof(mfxExtContentLightLevelInfo));
      sd = av_frame_get_side_data(in, AV_FRAME_DATA_CONTENT_LIGHT_LEVEL);
 -    if (vpp->tonemap && sd) {
 -        AVContentLightMetadata *clm = (AVContentLightMetadata *)sd->data;
-+    if (vpp->tonemap) {
-+        AVContentLightMetadata *clm = sd ? (AVContentLightMetadata *)sd->data : NULL;
- 
+-
 -        clli_conf.Header.BufferId         = MFX_EXTBUFF_CONTENT_LIGHT_LEVEL_INFO;
 -        clli_conf.Header.BufferSz         = sizeof(mfxExtContentLightLevelInfo);
 -        clli_conf.MaxContentLightLevel    = FFMIN(clm->MaxCLL,  65535);
 -        clli_conf.MaxPicAverageLightLevel = FFMIN(clm->MaxFALL, 65535);
 -        tm = 1;
++    if (vpp->tonemap) {
++        AVContentLightMetadata *clm = sd ? (AVContentLightMetadata *)sd->data : NULL;
++
 +        // Dumped from VP HAL, VPL requires at least one type of the metadata to trigger tone-mapping
 +        #define HAL_HDR_DEFAULT_MAXCLL 4000
 +        #define HAL_HDR_DEFAULT_MAXFALL 400
@@ -241,7 +243,7 @@ diff --git a/libavfilter/vf_vpp_qsv.c b/libavfilter/vf_vpp_qsv.c
      }
  
      if (tm) {
-@@ -494,9 +523,9 @@ static int vpp_set_frame_ext_params(AVFi
+@@ -494,9 +523,9 @@ static int vpp_set_frame_ext_params(AVFilterContext *ctx, const AVFrame *in, AVF
      outvsi_conf.Header.BufferId          = MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT;
      outvsi_conf.Header.BufferSz          = sizeof(mfxExtVideoSignalInfo);
      outvsi_conf.VideoFullRange           = (out->color_range == AVCOL_RANGE_JPEG);
@@ -254,7 +256,7 @@ diff --git a/libavfilter/vf_vpp_qsv.c b/libavfilter/vf_vpp_qsv.c
      outvsi_conf.ColourDescriptionPresent = 1;
  
      if (memcmp(&vpp->invsi_conf, &invsi_conf, sizeof(mfxExtVideoSignalInfo)) ||
-@@ -689,12 +718,28 @@ static int config_output(AVFilterLink *o
+@@ -689,12 +718,28 @@ static int config_output(AVFilterLink *outlink)
  
      if (inlink->w != outlink->w || inlink->h != outlink->h || in_format != vpp->out_format) {
          if (QSV_RUNTIME_VERSION_ATLEAST(mfx_version, 1, 19)) {
@@ -262,11 +264,7 @@ diff --git a/libavfilter/vf_vpp_qsv.c b/libavfilter/vf_vpp_qsv.c
 +            int compute = 0;
              int mode = vpp->scale_mode;
 +            int vpl = QSV_RUNTIME_VERSION_ATLEAST(mfx_version, 1, 255);
- 
--#if QSV_ONEVPL
--            if (mode > 2)
--                mode = MFX_SCALING_MODE_VENDOR + mode - 2;
--#endif
++
 +            /* Compute mode is only available on DG2+ platforms */
 +            if (vpl && get_mfx_platform(ctx, &mfx_platform) == MFX_ERR_NONE) {
 +                const AVPixFmtDescriptor *in_desc = av_pix_fmt_desc_get(in_format);
@@ -279,7 +277,11 @@ diff --git a/libavfilter/vf_vpp_qsv.c b/libavfilter/vf_vpp_qsv.c
 +                    !(in_desc->log2_chroma_w && in_desc->log2_chroma_h))
 +                    compute = 0;
 +            }
-+
+ 
+-#if QSV_ONEVPL
+-            if (mode > 2)
+-                mode = MFX_SCALING_MODE_VENDOR + mode - 2;
+-#endif
 +            if (mode == -1)
 +                mode = (vpl && compute) ? 1001 : MFX_SCALING_MODE_DEFAULT;
 +            else if (mode > 2)
@@ -287,7 +289,7 @@ diff --git a/libavfilter/vf_vpp_qsv.c b/libavfilter/vf_vpp_qsv.c
  
              INIT_MFX_EXTBUF(scale_conf, MFX_EXTBUFF_VPP_SCALING);
              SET_MFX_PARAM_FIELD(scale_conf, ScalingMode, mode);
-@@ -706,6 +751,13 @@ static int config_output(AVFilterLink *o
+@@ -706,6 +751,13 @@ static int config_output(AVFilterLink *outlink)
  #undef INIT_MFX_EXTBUF
  #undef SET_MFX_PARAM_FIELD
  
@@ -333,7 +335,7 @@ diff --git a/libavfilter/vf_vpp_qsv.c b/libavfilter/vf_vpp_qsv.c
      { NULL }
  };
  
-@@ -984,19 +1031,14 @@ static const AVOption qsvscale_options[]
+@@ -984,19 +1031,14 @@ static const AVOption qsvscale_options[] = {
      { "h",      "Output video height(0=input video height, -1=keep input video aspect)", OFFSET(oh), AV_OPT_TYPE_STRING, { .str = "ih"   }, .flags = FLAGS },
      { "format", "Output pixel format", OFFSET(output_format_str), AV_OPT_TYPE_STRING, { .str = "same" }, .flags = FLAGS },
  
@@ -355,7 +357,7 @@ diff --git a/libavfilter/vf_vpp_qsv.c b/libavfilter/vf_vpp_qsv.c
      { NULL },
  };
  
-@@ -1021,6 +1063,7 @@ static const AVOption qsvdeint_options[]
+@@ -1021,6 +1063,7 @@ static const AVOption qsvdeint_options[] = {
      { "bob",   "bob algorithm",                  0, AV_OPT_TYPE_CONST,      {.i64 = MFX_DEINTERLACING_BOB}, MFX_DEINTERLACING_BOB, MFX_DEINTERLACING_ADVANCED, FLAGS, .unit = "mode"},
      { "advanced", "Motion adaptive algorithm",   0, AV_OPT_TYPE_CONST, {.i64 = MFX_DEINTERLACING_ADVANCED}, MFX_DEINTERLACING_BOB, MFX_DEINTERLACING_ADVANCED, FLAGS, .unit = "mode"},
  
@@ -375,9 +377,9 @@ diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
  typedef HRESULT(WINAPI *PFN_CREATE_DXGI_FACTORY)(REFIID riid, void **ppFactory);
  
  static AVOnce functions_loaded = AV_ONCE_INIT;
-@@ -294,8 +292,6 @@ static int d3d11va_frames_init(AVHWFrame
-     hwctx->BindFlags |= device_hwctx->BindFlags;
-     hwctx->MiscFlags |= device_hwctx->MiscFlags;
+@@ -297,8 +295,6 @@ static int d3d11va_frames_init(AVHWFramesContext *ctx)
+     if (s->format == DXGI_FORMAT_420_OPAQUE)
+         hwctx->BindFlags &= ~D3D11_BIND_SHADER_RESOURCE;
  
 -    ctx->initial_pool_size = FFMIN(ctx->initial_pool_size, MAX_ARRAY_SIZE);
 -
@@ -387,7 +389,7 @@ diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
 diff --git a/libavutil/hwcontext_qsv.c b/libavutil/hwcontext_qsv.c
 --- a/libavutil/hwcontext_qsv.c
 +++ b/libavutil/hwcontext_qsv.c
-@@ -1706,13 +1706,47 @@ static int qsv_transfer_data_child(AVHWF
+@@ -1706,13 +1706,47 @@ static int qsv_transfer_data_child(AVHWFramesContext *ctx, AVFrame *dst,
      dummy->width         = src->width;
      dummy->height        = src->height;
      dummy->buf[0]        = download ? src->buf[0] : dst->buf[0];
@@ -436,7 +438,7 @@ diff --git a/libavutil/hwcontext_qsv.c b/libavutil/hwcontext_qsv.c
      dummy->data[3]       = NULL;
      dummy->hw_frames_ctx = NULL;
  
-@@ -1902,6 +1936,9 @@ static int qsv_transfer_data_from(AVHWFr
+@@ -1902,6 +1936,9 @@ static int qsv_transfer_data_from(AVHWFramesContext *ctx, AVFrame *dst,
  static int qsv_transfer_data_to(AVHWFramesContext *ctx, AVFrame *dst,
                                  const AVFrame *src)
  {
@@ -446,7 +448,7 @@ diff --git a/libavutil/hwcontext_qsv.c b/libavutil/hwcontext_qsv.c
      QSVFramesContext   *s = ctx->hwctx;
      mfxFrameSurface1   in = {{ 0 }};
      mfxFrameSurface1 *out = (mfxFrameSurface1*)dst->data[3];
-@@ -1954,9 +1991,19 @@ static int qsv_transfer_data_to(AVHWFram
+@@ -1954,9 +1991,19 @@ static int qsv_transfer_data_to(AVHWFramesContext *ctx, AVFrame *dst,
  
      src_frame = realigned ? tmp_frame : src;
  
@@ -468,7 +470,7 @@ diff --git a/libavutil/hwcontext_qsv.c b/libavutil/hwcontext_qsv.c
  
          av_log(ctx, AV_LOG_ERROR, "Surface upload not possible\n");
          return AVERROR(ENOSYS);
-@@ -1980,7 +2027,7 @@ static int qsv_transfer_data_to(AVHWFram
+@@ -1980,7 +2027,7 @@ static int qsv_transfer_data_to(AVHWFramesContext *ctx, AVFrame *dst,
          err = MFXVideoCORE_SyncOperation(s->session_upload, sync, 1000);
      } while (err == MFX_WRN_IN_EXECUTION);
      if (err < 0) {

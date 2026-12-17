@@ -41,7 +41,6 @@
     "reachHint": "Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.",
     "errorTitle": "Oynatma hatası",
     "errors": {
-      "noHls": "Bu tarayıcı HLS akışlarını oynatamıyor.",
       "failed": "Oynatma başarısız oldu ({{details}}).",
       "cantPlay": "Bu video tarayıcınızda oynatılamıyor.",
       "sameSpot": "Bu video bu tarayıcıda oynatılamıyor: her seferinde aynı noktada duruyor.",
@@ -161,7 +160,7 @@
   "find": {
     "notSetUp": "Bu sunucuda altyazı arama ayarlanmamış.",
     "searchNeedsUpdate": "Bu sunucu altyazı arayamıyor: güncellenmesi gerekiyor.",
-    "setUp": "Ayarlar → Sunucu bölümünden ayarlayın",
+    "setUp": "Ayarlar → Meta veriler bölümünden ayarlayın",
     "language": "Altyazı dili",
     "fileLanguage": "Altyazıların dili",
     "searching": "Aranıyor…",
@@ -184,7 +183,6 @@
     "stoppedElsewhere": "Oynatma başka bir cihazdan durduruldu.",
     "stoppedByAdmin": "Oynatma sunucunun yöneticisi tarafından durduruldu.",
     "failed": "Oynatma başarısız oldu",
-    "noHls": "Bu tarayıcı HLS akışlarını oynatamıyor",
     "noSound": "Ses çıkışı yok: hoparlörleri veya kulaklığı kontrol edin"
   },
   "book": {
@@ -193,5 +191,10 @@
     "back_other": "{{count}} saniye geri",
     "forward_one": "{{count}} saniye ileri",
     "forward_other": "{{count}} saniye ileri"
+  },
+  "noStreams": {
+    "gstreamer": "GStreamer eksik. Lütfen dağıtımınızın GStreamer eklentilerini kurun.",
+    "mse": "Media Source Extensions kapalı. Firefox’ta about:config içinde media.mediasource.enabled ayarını açın.",
+    "formats": "Bu tarayıcı Pley’in yayınlarını oynatamıyor. Firefox’ta about:config içinde media.mediasource.mp4.enabled ayarını açın."
   }
 }

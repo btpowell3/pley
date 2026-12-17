@@ -28,6 +28,12 @@
             "value" : "%@を開始できませんでした"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 재생을 시작하지 못했습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79,6 +85,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@は再生されていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 채널이 재생되지 않습니다"
           }
         },
         "pl" : {
@@ -134,6 +146,12 @@
             "value" : "%@ · 音声トランスコード"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 오디오 트랜스코딩"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -182,6 +200,12 @@
           }
         },
         "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mbps %@"
+          }
+        },
+        "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Mbps %@"
@@ -240,6 +264,12 @@
             "value" : "%lld/%lld"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -291,6 +321,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "すべての接続が使用中です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 연결이 사용 중입니다"
           }
         },
         "pl" : {
@@ -346,6 +382,12 @@
             "value" : "自動"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -397,6 +439,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動 · %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동 · %@"
           }
         },
         "pl" : {
@@ -452,6 +500,12 @@
             "value" : "背景"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배경"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -503,6 +557,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "映像に焼き込み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영상에 입힘"
           }
         },
         "pl" : {
@@ -558,6 +618,12 @@
             "value" : "サーバーに接続できません。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 연결할 수 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -609,6 +675,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サーバーに接続できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 연결할 수 없습니다"
           }
         },
         "pl" : {
@@ -664,6 +736,12 @@
             "value" : "チャプター%lld"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "챕터 %lld"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -715,6 +793,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ダイレクト再生"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다이렉트 플레이"
           }
         },
         "pl" : {
@@ -770,6 +854,12 @@
             "value" : "ダイレクトストリーム"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다이렉트 스트림"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -821,6 +911,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ダウンロード済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드됨"
           }
         },
         "pl" : {
@@ -876,6 +972,12 @@
             "value" : "状況に合わせて自動で調整"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상황에 맞게 자동 조정"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -924,6 +1026,12 @@
           }
         },
         "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E%lld"
+          }
+        },
+        "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "E%lld"
@@ -982,6 +1090,12 @@
             "value" : "エピソード"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에피소드"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1033,6 +1147,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "フォント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글꼴"
           }
         },
         "pl" : {
@@ -1088,6 +1208,12 @@
             "value" : "このプロフィールではライブTVを利用できません"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로필은 실시간 TV를 사용할 수 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1139,6 +1265,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サーバーの管理者がライブTVを停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 관리자가 실시간 TV를 중지했습니다."
           }
         },
         "pl" : {
@@ -1194,6 +1326,12 @@
             "value" : "別のデバイスからライブTVが停止されました。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기에서 실시간 TV를 중지했습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1245,6 +1383,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このデバイスに合わせて下げました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에 맞게 낮춤"
           }
         },
         "pl" : {
@@ -1300,6 +1444,12 @@
             "value" : "接続に合わせて下げました"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 상태에 맞게 낮춤"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1351,6 +1501,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "次に再生するものはありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음에 재생할 항목 없음"
           }
         },
         "pl" : {
@@ -1406,6 +1562,12 @@
             "value" : "現在 %@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1457,6 +1619,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "オリジナル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원본"
           }
         },
         "pl" : {
@@ -1512,6 +1680,12 @@
             "value" : "次を再生"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 항목 재생"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1563,6 +1737,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "次を再生（%lld）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 항목 재생 (%lld)"
           }
         },
         "pl" : {
@@ -1618,6 +1798,12 @@
             "value" : "再生が停止し、再開できませんでした。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생이 멈췄고 다시 시작할 수 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1669,6 +1855,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サーバーの管理者が再生を停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 관리자가 재생을 중지했습니다."
           }
         },
         "pl" : {
@@ -1724,6 +1916,12 @@
             "value" : "サーバーの管理者が再生を停止しました。%@"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 관리자가 재생을 중지했습니다. %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1775,6 +1973,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サーバーの管理者が再生を停止しました：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 관리자가 재생을 중지했습니다: %@"
           }
         },
         "pl" : {
@@ -1830,6 +2034,12 @@
             "value" : "サーバーが再生を停止しました。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 재생을 중지했습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1881,6 +2091,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "別のデバイスから再生が停止されました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기에서 재생을 중지했습니다"
           }
         },
         "pl" : {
@@ -1936,6 +2152,12 @@
             "value" : "位置"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위치"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1987,6 +2209,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "画質を%@に下げました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화질 낮춤: %@"
           }
         },
         "pl" : {
@@ -2042,6 +2270,12 @@
             "value" : "再生キュー"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 대기열"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2095,6 +2329,12 @@
             "value" : "再接続中…"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 연결하는 중…"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2143,6 +2383,12 @@
           }
         },
         "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld"
+          }
+        },
+        "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld"
@@ -2201,6 +2447,12 @@
             "value" : "S%lld E%lld"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld E%lld"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2252,6 +2504,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "シャッフル再生をオフにしました。エピソードを順番に再生します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셔플 재생이 꺼졌습니다. 에피소드가 순서대로 재생됩니다."
           }
         },
         "pl" : {
@@ -2307,6 +2565,12 @@
             "value" : "シャッフル再生をオンにしました。エピソードをランダムな順番で再生します。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셔플 재생이 켜졌습니다. 에피소드가 무작위 순서로 재생됩니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2358,6 +2622,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "再生するにはもう一度サインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생하려면 다시 로그인하세요."
           }
         },
         "pl" : {
@@ -2413,6 +2683,12 @@
             "value" : "サイズ"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2464,6 +2740,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "クレジットをスキップ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크레딧 건너뛰기"
           }
         },
         "pl" : {
@@ -2519,6 +2801,12 @@
             "value" : "オープニングをスキップ"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오프닝 건너뛰기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2570,6 +2858,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "字幕を追加しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막을 추가했습니다"
           }
         },
         "pl" : {
@@ -2625,6 +2919,12 @@
             "value" : "このデバイスではオリジナルがスムーズに再生されませんでした。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에서 원본이 원활하게 재생되지 않았습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2676,6 +2976,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "プレーヤーが予期せず停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "플레이어가 예기치 않게 중지되었습니다."
           }
         },
         "pl" : {
@@ -2731,6 +3037,12 @@
             "value" : "サーバーでこの動画を十分な速さで変換できません。画質を下げるとスムーズに再生できます。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 이 동영상을 충분히 빠르게 변환할 수 없습니다. 화질을 낮추면 원활하게 재생됩니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2782,6 +3094,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サーバーに接続できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 연결하지 못했습니다."
           }
         },
         "pl" : {
@@ -2837,6 +3155,12 @@
             "value" : "字幕を読み込めませんでした。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자막을 불러오지 못했습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2888,6 +3212,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "動画が毎回同じ位置で止まります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동영상이 매번 같은 곳에서 멈춥니다."
           }
         },
         "pl" : {
@@ -2943,6 +3273,12 @@
             "value" : "このチャンネルはもうありません"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 채널은 더 이상 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2994,6 +3330,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このデバイスではオリジナルのファイルを再生できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에서 원본 파일을 재생하지 못했습니다."
           }
         },
         "pl" : {
@@ -3049,6 +3391,12 @@
             "value" : "これは最初のエピソードです"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 번째 에피소드입니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3100,6 +3448,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "これが最初です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 번째 항목입니다"
           }
         },
         "pl" : {
@@ -3155,6 +3509,12 @@
             "value" : "これが最後のエピソードです"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마지막 에피소드입니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3206,6 +3566,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "この作品には再生できるファイルがありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 항목에는 재생할 파일이 없습니다."
           }
         },
         "pl" : {
@@ -3261,6 +3627,12 @@
             "value" : "この番組にはシャッフル再生できる他のエピソードがありません。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로그램에는 셔플 재생할 다른 에피소드가 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3312,6 +3684,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このトラックは再生できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 트랙은 재생할 수 없습니다."
           }
         },
         "pl" : {
@@ -3367,6 +3745,12 @@
             "value" : "この動画はこのデバイスで再生できません。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 동영상은 이 기기에서 재생할 수 없습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3418,6 +3802,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "トランスコード中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "트랜스코딩"
           }
         },
         "pl" : {
@@ -3473,6 +3863,12 @@
             "value" : "次に再生"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 재생"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3524,6 +3920,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "次に再生 · %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 재생 · %@"
           }
         },
         "pl" : {
@@ -3579,6 +3981,12 @@
             "value" : "視聴が停止されました"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시청이 중지됨"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3632,6 +4040,12 @@
             "value" : "視聴が停止されました。"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시청이 중지되었습니다."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3683,6 +4097,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "問題が発生しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "문제가 발생했습니다"
           }
         },
         "pl" : {
@@ -3744,6 +4164,12 @@
             "value" : "オフ"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄기"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3795,6 +4221,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サーバーの応答：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 응답: %@"
           }
         },
         "pl" : {

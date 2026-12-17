@@ -13,6 +13,7 @@ sub test_caps_of_a_4k_hdr_roku_with_a_receiver()
     tkTrue(caps.hdr)
     tkTrue(caps.dolby_vision)
     tkEqual(caps.audio_decode, ["aac", "mp3", "ac3", "eac3", "flac", "alac", "opus", "vorbis", "pcm_s16le", "pcm_s24le", "pcm_s16be", "pcm_s24be"])
+    tkEqual(caps.audio_decode_channels, { aac: 2, mp3: 2, ac3: 6, pcm_s16le: 2, pcm_s24le: 2, pcm_s16be: 2, pcm_s24be: 2 }, "AAC in stereo whatever the Roku says; E-AC-3 and the rest in 7.1")
     tkEqual(caps.audio_passthrough, ["ac3", "eac3", "dts"])
     tkEqual(caps.audio_codecs, ["aac", "mp3", "ac3", "eac3", "flac", "alac", "opus", "vorbis", "pcm_s16le", "pcm_s24le", "pcm_s16be", "pcm_s24be", "dts"])
     tkEqual(caps.audio_channels, 6)
@@ -36,6 +37,7 @@ sub test_caps_lines_say_what_diagnostics_shows()
         dolby_vision_profiles: [{ profile: 5 }, { profile: 8 }],
         video: [{ codec: "h264", max_width: 3840, max_height: 2160, max_bit_depth: 8 }, { codec: "hevc", max_width: 3840, max_height: 2160, max_bit_depth: 10 }],
         audio_decode: ["aac", "mp3", "ac3"],
+        audio_decode_channels: { aac: 2, ac3: 6 },
         audio_passthrough: ["eac3", "dts"],
         audio_channels: 6,
         subtitle_codecs: ["hdmv_pgs_subtitle"],
@@ -47,7 +49,7 @@ sub test_caps_lines_say_what_diagnostics_shows()
         "HDR: HDR10, HLG, Dolby Vision",
         "Dolby Vision: profiles 5, 8",
         "Video: H.264 3840×2160, HEVC 3840×2160 10-bit",
-        "Audio decoded: aac, mp3, ac3",
+        "Audio decoded: aac Stereo, mp3, ac3 5.1",
         "Sent to the receiver: eac3, dts",
         "Sound: Surround (5.1)",
         "Picture subtitles: PGS drawn here, VobSub and DVB burned in",
@@ -66,6 +68,7 @@ sub test_caps_lines_say_what_diagnostics_shows()
     tkEqual(lines[0], "Écran" + colon + "3840×2160 à 60 Hz")
     tkEqual(lines[3], "Vidéo" + colon + "H.264 3840×2160, HEVC 3840×2160 10 bits")
     tkEqual(lines[6], "Son" + colon + "Surround (5.1)")
+    tkEqual(lines[4], "Audio décodé" + colon + "aac Stéréo, mp3, ac3 5.1")
     tkEqual(capsLines({ hdr_types: [], video: [], audio_decode: ["aac"], audio_passthrough: [], audio_channels: 2, containers: ["mp4"] })[0], "HDR" + colon + "aucun")
     i18nUse("es")
     plain = capsLines({ hdr_types: [], video: [], audio_decode: ["aac"], audio_passthrough: [], audio_channels: 2, containers: ["mp4"] })
@@ -83,6 +86,7 @@ sub test_caps_of_a_1080p_stick_on_tv_speakers()
     tkFalse(caps.dolby_vision)
     tkFalse(caps.DoesExist("dolby_vision_profiles"))
     tkEqual(caps.audio_decode, ["aac", "mp3"])
+    tkEqual(caps.audio_decode_channels, { aac: 2, mp3: 2 })
     tkEqual(caps.audio_passthrough, [], "the stereo setting mixes down")
     tkEqual(caps.audio_channels, 2)
     tkEqual(caps.display, { width: 1920, height: 1080, refresh_rates: [60] })
@@ -126,6 +130,8 @@ sub test_caps_asks_roku_by_its_own_names()
     tkTrue(asked.DoesExist(FormatJson({ codec: "hevc", level: "5.1", profile: "main 10" })), "HEVC Main 10")
     tkTrue(asked.DoesExist(FormatJson({ codec: "vp9", container: "mkv" })), "VP9 in Matroska")
     tkTrue(asked.DoesExist(FormatJson({ codec: "eac3", passthru: 1 })), "E-AC-3 to the receiver")
+    tkTrue(asked.DoesExist(FormatJson({ codec: "ac3", ChCnt: 8 })), "AC-3's channels")
+    tkFalse(asked.DoesExist(FormatJson({ codec: "aac", ChCnt: 8 })), "AAC's go unasked")
 end sub
 
 sub test_caps_vp9_only_from_matroska()
@@ -154,6 +160,16 @@ sub test_caps_audio_the_roku_decodes_itself()
     device = fakeExpress()
     device.spec.audio = ["aac", "mp3", "mp2", "dts"]
     tkEqual(capsBuild(device).audio_decode, ["aac", "mp3", "mp2", "dts"])
+end sub
+
+sub test_caps_channels_each_codec_decodes()
+    device = fakeExpress()
+    device.spec.audio = ["aac", "flac", "opus"]
+    device.spec.channels = { flac: 6, opus: 1 }
+    ' 7.1 FLAC goes unlisted; a codec decoded at all decodes stereo.
+    tkEqual(capsBuild(device).audio_decode_channels, { aac: 2, flac: 6, opus: 2 })
+    device.spec.channels = {}
+    tkEqual(capsBuild(device).audio_decode_channels, { aac: 2 }, "AAC in stereo, even when the Roku says 7.1")
 end sub
 
 sub test_caps_reads_video_modes()

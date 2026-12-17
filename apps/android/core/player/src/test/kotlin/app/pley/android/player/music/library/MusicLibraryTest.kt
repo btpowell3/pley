@@ -517,6 +517,34 @@ class MusicLibraryTest {
     }
 
     @Test
+    fun aKoreanPlaylistCalledSoIsTheOneOfThatNameWithOrWithoutTheEndingsFirstSyllable() = runTest {
+        source.found = emptyList()
+        source.audioPlaylists = listOf(
+            PlaylistSummary(7, "고양", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(9, "고양이", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(10, "여행 음악", PlaylistKind.Audio, itemCount = 2),
+        )
+        // The whole name when there is a playlist of it, else the name without the 이 of 이라는.
+        assertEquals("고양이", library.selectionFor("고양이라는 재생목록")!!.title)
+        assertEquals("여행 음악", library.selectionFor("여행 음악이라는 플레이리스트")!!.title)
+        assertEquals("고양", library.selectionFor("고양이라는 재생목록", playlist = "고양")!!.title)
+    }
+
+    @Test
+    fun theNameWithoutTheEndingsFirstSyllableNamesAKoreanPlaylistOnlyExactly() = runTest {
+        source.found = emptyList()
+        source.audioPlaylists = listOf(
+            PlaylistSummary(7, "아침 음악", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(9, "여행", PlaylistKind.Audio, itemCount = 2),
+        )
+        // "아" is held by "아침 음악", but it is only a guess at the name: nothing plays.
+        assertNull(library.selectionFor("아이라는 재생목록"))
+        // The whole name still finds a playlist that holds it.
+        source.audioPlaylists = source.audioPlaylists + PlaylistSummary(10, "아이 노래", PlaylistKind.Audio, itemCount = 2)
+        assertEquals("아이 노래", library.selectionFor("아이라는 재생목록")!!.title)
+    }
+
+    @Test
     fun aSpokenRequestForAnArtistAnAlbumOrATrackPlaysOneOfThatKind() = runTest {
         // The server's closest match is an album; then a track, then the artist.
         source.found = listOf(album(55, "Second Tide"), track(52, 50), ARTIST)
@@ -671,6 +699,18 @@ class MusicLibraryTest {
         assertNull(named("マイプレイリスト"))
         assertNull(named("プレイリストの"))
         assertNull(named("プレイリスト、"))
+        // Korean says the word after the name too, with or without its ending, and "called" as an ending on the name.
+        assertEquals(PlaylistSaid("Night Drive"), playlistNamed("내 Night Drive 재생목록"))
+        assertEquals(PlaylistSaid("Night Drive"), playlistNamed("Night Drive 플레이리스트를"))
+        assertEquals(PlaylistSaid("드라이브 음악"), playlistNamed("나의 드라이브 음악 재생 목록을"))
+        assertEquals(PlaylistSaid("Night Drive"), playlistNamed("Night Drive라는 재생목록"))
+        // "Called" is 라는 after a vowel and 이라는 after a consonant: a name before 이라는 may end in that 이 or not.
+        assertEquals(PlaylistSaid("여행 음악이", "여행 음악"), playlistNamed("여행 음악이라는 플레이리스트"))
+        assertEquals(PlaylistSaid("고양이", "고양"), playlistNamed("고양이라는 재생목록"))
+        assertEquals(PlaylistSaid("놀이", "놀"), playlistNamed("놀이라는 플레이리스트"))
+        assertEquals(PlaylistSaid("아이", "아"), playlistNamed("아이라는 재생목록"))
+        assertEquals(PlaylistSaid("이"), playlistNamed("이라는 재생목록"))
+        assertEquals(PlaylistSaid("고양이"), playlistNamed("내 고양이 재생목록을"))
         // Not a playlist said: nothing to take from it, a name with the word inside it included.
         assertNull(named("Night Drive"))
         assertNull(named("Setlists"))
@@ -995,7 +1035,7 @@ class MusicLibraryTest {
 
         override suspend fun playlist(playlistId: Long) = PlaylistDetail(
             id = playlistId,
-            title = "Night drive",
+            title = audioPlaylists.firstOrNull { it.id == playlistId }?.title ?: "Night drive",
             kind = PlaylistKind.Audio,
             entries = playlistTracks.mapIndexed { at, id -> PlaylistEntry(at + 1L, tracks.values.flatten().first { it.id == id }) },
         ).also { opened += playlistId }
