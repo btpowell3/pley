@@ -55,7 +55,23 @@ public class LanguageFixtureTests
         Assert.Equal("zh-TW", Languages.Supported("zh-HK"));
         Assert.Equal("zh-TW", Languages.Supported("zh_TW.UTF-8"));
         Assert.Equal("zh-CN", Languages.Supported("zh"));
-        Assert.Null(Languages.Supported("de-DE"));
+        Assert.Equal("pl", Languages.Supported("pl"));
+        Assert.Equal("pl", Languages.Supported("pl-PL"));
+        Assert.Equal("pl", Languages.Supported("pl_PL.UTF-8"));
+        Assert.Equal("de", Languages.Supported("de"));
+        Assert.Equal("de", Languages.Supported("de-AT"));
+        Assert.Equal("de", Languages.Supported("de_DE.UTF-8"));
+        Assert.Equal("tr", Languages.Supported("tr"));
+        Assert.Equal("tr", Languages.Supported("TR-tr"));
+        Assert.Equal("tr", Languages.Supported("tr_TR.UTF-8"));
+        Assert.Equal("ja", Languages.Supported("ja"));
+        Assert.Equal("ja", Languages.Supported("JA-jp"));
+        Assert.Equal("ja", Languages.Supported("ja_JP.UTF-8"));
+        Assert.Equal("ko", Languages.Supported("ko"));
+        Assert.Equal("ko", Languages.Supported("KO-kr"));
+        Assert.Equal("ko", Languages.Supported("ko_KR.UTF-8"));
+        Assert.Equal("ko", Languages.Supported("ko-Kore-KR"));
+        Assert.Null(Languages.Supported("it-IT"));
         Assert.Null(Languages.Supported(""));
         Assert.Null(Languages.Supported(null));
     }
@@ -187,6 +203,73 @@ public class CatalogTests
             Assert.True(text.Count(c => c == '!') <= text.Count(c => c == '¡'), $"es:{key} closes an exclamation it doesn't open (¡…!): {text}");
         }
     }
+
+    [Fact]
+    public void Polish_quotes_low_then_high_and_puts_no_space_before_its_marks()
+    {
+        foreach (var (key, text) in Areas("pl").SelectMany(a => a.Value))
+        {
+            Assert.False(text.Contains("..."), $"pl:{key} has three dots (…): {text}");
+            Assert.False(text.IndexOfAny(new[] { '"', '“', '\'' }) >= 0, $"pl:{key} has an English quote or a straight apostrophe („…”): {text}");
+            Assert.True(text.Count(c => c == '„') == text.Count(c => c == '”'), $"pl:{key} opens a quote it doesn't close („…”): {text}");
+            Assert.False(Regex.IsMatch(text, @"\s[:;?!]"), $"pl:{key} has a space before a mark: {text}");
+        }
+    }
+
+    [Fact]
+    public void German_quotes_low_then_high_and_puts_no_space_before_its_marks()
+    {
+        foreach (var (key, text) in Areas("de").SelectMany(a => a.Value))
+        {
+            Assert.False(text.Contains("..."), $"de:{key} has three dots (…): {text}");
+            Assert.False(text.IndexOfAny(new[] { '"', '”' }) >= 0, $"de:{key} has an English or a Polish quote („…“): {text}");
+            Assert.True(text.Count(c => c == '„') == text.Count(c => c == '“'), $"de:{key} opens a quote it doesn't close („…“): {text}");
+            Assert.False(Regex.IsMatch(text, @"\s[:;?!]"), $"de:{key} has a space before a mark: {text}");
+        }
+    }
+
+    [Fact]
+    public void Korean_quotes_as_English_does_and_puts_no_particle_that_follows_a_values_sound_after_it()
+    {
+        foreach (var (key, text) in Areas("ko").SelectMany(a => a.Value))
+        {
+            Assert.False(text.Contains("..."), $"ko:{key} has three dots (…): {text}");
+            Assert.False(text.IndexOfAny(new[] { '"', '„' }) >= 0, $"ko:{key} has a straight or a low quote (“…”): {text}");
+            Assert.True(text.Count(c => c == '“') == text.Count(c => c == '”'), $"ko:{key} opens a quote it doesn't close (“…”): {text}");
+            // 은/는, 이/가, 을/를, 과/와 and (으)로 follow the sound a word ends in, which a value's can't tell, and so
+            // does "to be" (이라는/라는, 이고, 이나, 이에요/예요). Every app's check has this pattern.
+            Assert.False(Regex.IsMatch(text, @"\}\}[”’]?(?:이|라는|라고|예요|(?:은|는|가|을|를|과|와|으로|로)(?![가-힣]))"), $"ko:{key} puts a particle on a value: {text}");
+        }
+    }
+
+    [Fact]
+    public void Turkish_quotes_as_English_does_and_puts_no_ending_on_a_value()
+    {
+        foreach (var (key, text) in Areas("tr").SelectMany(a => a.Value))
+        {
+            Assert.False(text.Contains("..."), $"tr:{key} has three dots (…): {text}");
+            Assert.False(text.IndexOfAny(new[] { '"', '„' }) >= 0, $"tr:{key} has a straight or a low quote (“…”): {text}");
+            Assert.True(text.Count(c => c == '“') == text.Count(c => c == '”'), $"tr:{key} opens a quote it doesn't close (“…”): {text}");
+            Assert.False(Regex.IsMatch(text, @"\s[:;?!]"), $"tr:{key} has a space before a mark: {text}");
+            // An ending follows the sounds of the word it is on, which a value's can't tell: "{{name}}'de" reads wrong for some names.
+            Assert.False(Regex.IsMatch(text, @"\}\}['’]?\p{Ll}"), $"tr:{key} puts an ending on a value: {text}");
+            // The percent sign comes before the number: "%50".
+            Assert.False(Regex.IsMatch(text, @"\}\}\s*%"), $"tr:{key} puts the percent sign after the number: {text}");
+        }
+    }
+
+    [Fact]
+    public void Japanese_quotes_in_corner_brackets_and_stops_in_full_width()
+    {
+        foreach (var (key, text) in Areas("ja").SelectMany(a => a.Value))
+        {
+            Assert.False(text.Contains("..."), $"ja:{key} has three dots (…): {text}");
+            Assert.False(text.IndexOfAny(new[] { '"', '“', '”' }) >= 0, $"ja:{key} has an English quote (「…」): {text}");
+            Assert.True(text.Count(c => c == '「') == text.Count(c => c == '」'), $"ja:{key} opens a quote it doesn't close (「…」): {text}");
+            // After Japanese writing a sentence ends in 。 and a question in ？.
+            Assert.False(Regex.IsMatch(text, @"[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}][.?](\s|$)"), $"ja:{key} has a Latin stop after Japanese (。？): {text}");
+        }
+    }
 }
 
 /// <summary>Looking words up: English where a language has none, values filled in, counts in each language's forms.</summary>
@@ -206,7 +289,7 @@ public class StringsTests
         Assert.Equal("Choose your server", Strings.In("en").T("signin.servers.title"));
         Assert.Equal("Choisissez votre serveur", Strings.In("fr").T("signin.servers.title"));
         Assert.Equal("Elige tu servidor", Strings.In("es").T("signin.servers.title"));
-        Assert.Equal("Choose your server", Strings.In("de").T("signin.servers.title"));
+        Assert.Equal("Choose your server", Strings.In("it").T("signin.servers.title"));
         Assert.Equal("Choose your server", Strings.T("signin.servers.title"));
     }
 
@@ -242,6 +325,35 @@ public class StringsTests
     [InlineData("zh-CN", 1_000_000, "other")]
     [InlineData("zh-TW", 1, "other")]
     [InlineData("zh-TW", 2, "other")]
+    [InlineData("pl", 0, "many")]
+    [InlineData("pl", 1, "one")]
+    [InlineData("pl", 2, "few")]
+    [InlineData("pl", 4, "few")]
+    [InlineData("pl", 5, "many")]
+    [InlineData("pl", 12, "many")]
+    [InlineData("pl", 14, "many")]
+    [InlineData("pl", 21, "many")]
+    [InlineData("pl", 22, "few")]
+    [InlineData("pl", 25, "many")]
+    [InlineData("pl", 102, "few")]
+    [InlineData("pl", 112, "many")]
+    [InlineData("pl", 1_000_000, "many")]
+    [InlineData("de", 0, "other")]
+    [InlineData("de", 1, "one")]
+    [InlineData("de", 2, "other")]
+    [InlineData("de", 1_000_000, "other")]
+    [InlineData("tr", 0, "other")]
+    [InlineData("tr", 1, "one")]
+    [InlineData("tr", 2, "other")]
+    [InlineData("tr", 1_000_000, "other")]
+    [InlineData("ja", 0, "other")]
+    [InlineData("ja", 1, "other")]
+    [InlineData("ja", 2, "other")]
+    [InlineData("ja", 1_000_000, "other")]
+    [InlineData("ko", 0, "other")]
+    [InlineData("ko", 1, "other")]
+    [InlineData("ko", 2, "other")]
+    [InlineData("ko", 1_000_000, "other")]
     public void A_count_takes_the_plural_form_CLDR_gives(string language, long count, string form) =>
         Assert.Equal(form, Strings.Plural(language, count));
 
@@ -273,6 +385,15 @@ public class StringsTests
         Assert.Equal("fr-CA", Languages.CultureOf("fr", new[] { "en-GB", "fr_CA" }).Name);
         Assert.Equal("es", Languages.CultureOf("es", new[] { "en-US" }).Name);
         Assert.Equal("fr", Strings.In("fr").Culture.Name);
+        Assert.Equal("pl-PL", Languages.CultureOf("pl", new[] { "en-US", "pl_PL.UTF-8" }).Name);
+        Assert.Equal("de-AT", Languages.CultureOf("de", new[] { "en-US", "de_AT.UTF-8" }).Name);
+        Assert.Equal("de", Languages.CultureOf("de", new[] { "en-US" }).Name);
+        Assert.Equal("tr-TR", Languages.CultureOf("tr", new[] { "en-US", "tr_TR.UTF-8" }).Name);
+        Assert.Equal("tr", Languages.CultureOf("tr", new[] { "en-US" }).Name);
+        Assert.Equal("ja-JP", Languages.CultureOf("ja", new[] { "en-US", "ja_JP.UTF-8" }).Name);
+        Assert.Equal("ja", Languages.CultureOf("ja", new[] { "en-US" }).Name);
+        Assert.Equal("ko-KR", Languages.CultureOf("ko", new[] { "en-US", "ko_KR.UTF-8" }).Name);
+        Assert.Equal("ko", Languages.CultureOf("ko", new[] { "en-US" }).Name);
     }
 }
 
@@ -293,8 +414,8 @@ public class AppLanguageTests
     public void Starts_in_the_last_language_shown_else_the_TVs()
     {
         var store = new MemoryKeyValue();
-        Assert.Equal("es", State(store, new FakeServer(), new FakeScheduler(), "de-DE", "es-MX").Language.Value);
-        Assert.Equal("en", State(store, new FakeServer(), new FakeScheduler(), "de-DE").Language.Value);
+        Assert.Equal("es", State(store, new FakeServer(), new FakeScheduler(), "it-IT", "es-MX").Language.Value);
+        Assert.Equal("en", State(store, new FakeServer(), new FakeScheduler(), "it-IT").Language.Value);
         // Starting writes nothing: the TV's language is the TV's.
         Assert.Empty(store.Values);
         store.Set("pley.language", "fr");
@@ -309,7 +430,7 @@ public class AppLanguageTests
         var server = new FakeServer();
         server.On("GET", Home + "/api/server", 200, ServerJson("fr"));
         // A TV in a language Pley doesn't have: the server's decides.
-        var state = State(store, server, scheduler, "de-DE");
+        var state = State(store, server, scheduler, "it-IT");
         state.Use(Home);
         // Until the server says, the language shown stays.
         Assert.Equal("en", state.Language.Value);
@@ -330,7 +451,7 @@ public class AppLanguageTests
         Assert.Equal("es", state.Language.Value);
         state.Me.Value = state.Me.Value! with { Language = null };
         Assert.Equal("fr", state.Language.Value);
-        state.HeardServer(Home, "de");
+        state.HeardServer(Home, "it");
         Assert.Equal("en", state.Language.Value);
         state.TvLanguagesChanged(new[] { "es-ES" });
         Assert.Equal("es", state.Language.Value);
@@ -365,15 +486,15 @@ public class AppLanguageTests
         var state = State(store, new FakeServer(), new FakeScheduler(), "fr-FR");
         var globe = new LanguageGlobe(state);
         Assert.Equal("FR", globe.Label);
-        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文" }, globe.Choices.Select(c => c.Label));
-        Assert.Equal(new[] { true, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
+        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어" }, globe.Choices.Select(c => c.Label));
+        Assert.Equal(new[] { true, false, false, false, false, false, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
         Assert.Equal(0, globe.Focus);
 
         globe.Choose(3);
         Assert.Equal(("es", "es", "es"), (state.Language.Value, state.DeviceLanguage, store.Get("pley.deviceLanguage")));
         Assert.Equal("ES", globe.Label);
         Assert.Equal(3, globe.Focus);
-        Assert.Equal(new[] { false, false, false, true, false, false }, globe.Choices.Select(c => c.Checked));
+        Assert.Equal(new[] { false, false, false, true, false, false, false, false, false, false, false }, globe.Choices.Select(c => c.Checked));
         // The screen drawn again in Spanish gives the globe focus, once.
         Assert.True(globe.TakeFocus());
         Assert.False(globe.TakeFocus());
@@ -393,7 +514,7 @@ public class AppLanguageTests
     [Fact]
     public void Automatic_on_the_globe_is_the_servers_on_a_TV_in_a_language_Pley_doesnt_have_else_English()
     {
-        var state = State(new MemoryKeyValue(), new FakeServer(), new FakeScheduler(), "de-DE");
+        var state = State(new MemoryKeyValue(), new FakeServer(), new FakeScheduler(), "it-IT");
         var globe = new LanguageGlobe(state);
         globe.Choose(2);
         Assert.Equal("fr", state.Language.Value);
@@ -459,7 +580,7 @@ public class AppLanguageTests
         state.HeardServer(Home, "fr");
         Assert.True(state.KeepsLanguage);
         // A later one may name a language this app doesn't have: it keeps the account's all the same.
-        state.HeardServer(Home, "de");
+        state.HeardServer(Home, "it");
         Assert.True(state.KeepsLanguage);
         Assert.Null(state.ServerLanguage);
     }
@@ -496,12 +617,55 @@ public class AppLanguageTests
     }
 
     [Fact]
+    public async Task Keeps_the_servers_date_and_time_formats_for_the_next_start_each_servers_own()
+    {
+        const string other = "https://other.example.com";
+        var store = new MemoryKeyValue();
+        var server = new FakeServer();
+        server.On("GET", Home + "/api/server", 200, @"{""name"":""Home"",""version"":""0.1.0"",""date_format"":""dmy-dots"",""time_format"":""24""}");
+        var state = State(store, server, new FakeScheduler(), "en-US");
+        var heard = new List<ServerFormats>();
+        state.ServerDefaults.Changed += heard.Add;
+        state.Use(Home);
+        // Until the server says, Automatic is the TV's own.
+        Assert.Equal(ServerFormats.None, state.ServerDefaults.Value);
+        await state.LoadServer();
+        Assert.Equal(new ServerFormats("dmy-dots", "24"), state.ServerDefaults.Value);
+        Assert.Equal(new[] { new ServerFormats("dmy-dots", "24") }, heard);
+
+        // The next start, before the server answers or without it.
+        var next = State(store, new FakeServer(), new FakeScheduler(), "en-US");
+        Assert.Equal(new ServerFormats("dmy-dots", "24"), next.ServerDefaults.Value);
+        await next.LoadServer();
+        Assert.Equal(new ServerFormats("dmy-dots", "24"), next.ServerDefaults.Value);
+
+        // A server being looked at isn't the one in use until it is chosen; then its own formats, as heard.
+        next.HeardServer(new ServerInfo(other, "Other", "0.1.0", DateFormat: "ymd"));
+        Assert.Equal(new ServerFormats("dmy-dots", "24"), next.ServerDefaults.Value);
+        next.Use(other);
+        Assert.Equal(new ServerFormats("ymd", "auto"), next.ServerDefaults.Value);
+        // No server: the TV's own again. The first one's are still its own.
+        next.ForgetServer();
+        Assert.Equal(ServerFormats.None, next.ServerDefaults.Value);
+        next.Use(Home);
+        Assert.Equal(new ServerFormats("dmy-dots", "24"), next.ServerDefaults.Value);
+
+        // The administrator took them back, or the server is one from before them: nothing is kept.
+        next.HeardServer(new ServerInfo(Home, "Home", "0.1.0"));
+        Assert.Equal(ServerFormats.None, next.ServerDefaults.Value);
+        Assert.DoesNotContain(store.Values.Keys, k => k.StartsWith("pley.serverDateFormat." + Home) || k.StartsWith("pley.serverTimeFormat." + Home));
+        // A server forgotten takes its formats with it.
+        await next.Forget(other);
+        Assert.DoesNotContain(store.Values.Keys, k => k.StartsWith("pley.serverDateFormat") || k.StartsWith("pley.serverTimeFormat"));
+    }
+
+    [Fact]
     public async Task Requests_ask_for_answers_in_the_language_shown()
     {
         var server = new FakeServer();
         server.On("GET", Home + "/api/server", 200, ServerJson("es"));
         // A TV in a language Pley doesn't have: English, then the server's once it has said.
-        var state = State(new MemoryKeyValue(), server, new FakeScheduler(), "de-DE");
+        var state = State(new MemoryKeyValue(), server, new FakeScheduler(), "it-IT");
         state.Use(Home);
         await state.LoadServer();
         await state.LoadServer();
@@ -514,6 +678,76 @@ public class AppLanguageTests
 public sealed class LanguageShown
 {
     public const string Name = "the language shown";
+}
+
+/// <summary>
+/// The app in Turkish sets the thread's culture to Turkish's (App.UseCulture), where "I" lowercases
+/// to "ı" and "i" uppercases to "İ": codes, codecs, addresses and extensions read the same as in
+/// any other language, and words people read take Turkish's capitals.
+/// </summary>
+[Collection(LanguageShown.Name)]
+public sealed class TurkishCultureTests : IDisposable
+{
+    readonly CultureInfo culture = CultureInfo.CurrentCulture, uiCulture = CultureInfo.CurrentUICulture;
+
+    public TurkishCultureTests()
+    {
+        Strings.Use("tr", new[] { "tr_TR.UTF-8" });
+        CultureInfo.CurrentCulture = Strings.Culture;
+        CultureInfo.CurrentUICulture = Strings.Culture;
+    }
+
+    public void Dispose()
+    {
+        CultureInfo.CurrentCulture = culture;
+        CultureInfo.CurrentUICulture = uiCulture;
+        Strings.Reset();
+    }
+
+    [Fact]
+    public void The_culture_is_Turkish_with_its_dotted_and_dotless_i()
+    {
+        // What the other tests here guard against: the culture's own casing changes ids.
+        Assert.Equal("ıtem", "ITEM".ToLower(CultureInfo.CurrentCulture).Substring(0, 4));
+        Assert.Equal("İ", "i".ToUpper(CultureInfo.CurrentCulture));
+    }
+
+    [Fact]
+    public void Codes_codecs_and_containers_read_as_in_any_language()
+    {
+        Assert.Equal("en", Languages.Supported("EN-IN"));
+        Assert.Equal("zh-TW", Languages.Supported("ZH-HANT"));
+        Assert.Null(Languages.Supported("IT-IT"));
+        Assert.Equal("video/x-msvideo", Player.PlaybackPlan.MimeTypeOf("AVI"));
+        Assert.Equal("Vorbis", ItemFormat.CodecLabel("VORBIS"));
+        Assert.Equal("SRT", ItemFormat.CodecLabel("SUBRIP"));
+        Assert.True(ItemFormat.IsForced(new MediaStream { Index = 3, Kind = "subtitle", Codec = "subrip", Title = "English SIGNS" }));
+        Assert.Equal("TR", DateFormats.RegionOf("tr_TR.UTF-8"));
+        Assert.Equal("mdy", DateFormats.EnglishOrder("vi"));
+    }
+
+    [Fact]
+    public void Addresses_read_as_in_any_language()
+    {
+        Assert.Equal("http://mini.local", Addresses.NormalizeServer("HTTP://MINI.LOCAL"));
+        Assert.True(Addresses.IsLocalHost("PLEY-MINI"));
+        foreach (var c in Fixtures.Cases("addresses", "normalizeServer"))
+            Assert.Equal(Fixtures.Normalize((string)c[1]), Fixtures.Json(Addresses.NormalizeServer((string)c[0])));
+        foreach (var c in Fixtures.Cases("addresses", "isLocalHost"))
+            Assert.Equal(Fixtures.Normalize((string)c[1]), Fixtures.Json(Addresses.IsLocalHost((string)c[0])));
+    }
+
+    [Fact]
+    public void Words_in_capitals_take_Turkish_capitals()
+    {
+        Assert.Equal("DİĞER GRUPLAR", Strings.Capitals(Live.LiveText.MoreGroups));
+        Assert.Equal("CANLI", Strings.Capitals(Live.LiveText.Live));
+        Assert.Equal("YENİ", Strings.Capitals(Strings.T("home.featured.new")));
+        Assert.Equal("İptal edildi.", Errors.AsSentence("iptal edildi"));
+        // Any other language keeps the invariant capitals.
+        Strings.Use("en");
+        Assert.Equal("NEW IN MOVIES", Strings.Capitals("New in Movies"));
+    }
 }
 
 /// <summary>Choosing a server and signing in, with their messages, in French and Spanish; English is the other tests'.</summary>
@@ -571,8 +805,65 @@ public sealed class SignInWordsTests : IDisposable
         Strings.Use("en", new[] { "en-GB" });
         Assert.Equal("en-GB", Strings.Culture.Name);
         // A language Pley hasn't is English.
-        Strings.Use("de");
+        Strings.Use("it");
         Assert.Equal("en", Strings.Language);
+    }
+
+    [Fact]
+    public void Polish_shows_for_a_TV_in_Polish_and_counts_in_four_forms()
+    {
+        Strings.Use("pl-PL", new[] { "pl_PL.UTF-8" });
+        Assert.Equal("pl", Strings.Language);
+        Assert.Equal("pl-PL", Strings.Culture.Name);
+        Assert.Equal("Polski", Languages.NameOf(Strings.Language));
+        Assert.Equal(new[] { "one", "few", "many", "other" }, Strings.PluralForms(Strings.Language));
+        Assert.Equal(new[] { "1 film", "2 filmy", "5 filmów", "12 filmów", "22 filmy", "25 filmów" },
+            new long[] { 1, 2, 5, 12, 22, 25 }.Select(n => Strings.Count("library.count.movies", n)));
+        Assert.Equal($"12{Strings.Culture.NumberFormat.NumberGroupSeparator}345 filmów", Strings.Count("library.count.movies", 12_345));
+        Assert.Equal("Wybierz serwer", Strings.T("signin.servers.title"));
+        Assert.Equal("Zapomnieć serwer Salon?", Strings.T("signin.servers.forgetTitle", ("name", "Salon")));
+        Assert.Equal("Ten kod już nie działa: pobierz nowy.", Errors.AsSentence(Strings.T("signin.errors.codeSpent")));
+        Assert.Equal("Automatycznie (English)", SettingsText.Automatic(Languages.NameOf("en")));
+    }
+
+    [Fact]
+    public void Turkish_shows_for_a_TV_in_Turkish_and_counts_in_two_forms()
+    {
+        Strings.Use("tr-TR", new[] { "tr_TR.UTF-8" });
+        Assert.Equal("tr", Strings.Language);
+        Assert.Equal("tr-TR", Strings.Culture.Name);
+        Assert.Equal("Türkçe", Languages.NameOf(Strings.Language));
+        Assert.Equal(new[] { "one", "other" }, Strings.PluralForms(Strings.Language));
+        Assert.Equal(new[] { "1 film", "2 film", "5 film" }, new long[] { 1, 2, 5 }.Select(n => Strings.Count("library.count.movies", n)));
+        Assert.Equal("12.345 film", Strings.Count("library.count.movies", 12_345));
+        Assert.Equal("Sunucunuzu seçin", Strings.T("signin.servers.title"));
+        Assert.Equal("Salon unutulsun mu?", Strings.T("signin.servers.forgetTitle", ("name", "Salon")));
+        Assert.Equal("nas:7539 adresine ulaşılamadı: orada yanıt veren yok",
+            new ConnectProblem.Unreachable("nas:7539", Transports.Reason(NetworkFailure.NothingAnswers)).Text);
+        Assert.Equal("Bu kod artık çalışmıyor: yeni bir kod alın.", Errors.AsSentence(Strings.T("signin.errors.codeSpent")));
+        Assert.Equal("Otomatik (English)", SettingsText.Automatic(Languages.NameOf("en")));
+        // A capital in Turkish's own letters: "iptal" starts "İptal".
+        Assert.Equal("İptal edildi.", Errors.AsSentence(Strings.T("common.network.cancelled")));
+    }
+
+    [Fact]
+    public void Korean_shows_for_a_TV_in_Korean_and_counts_in_one_form()
+    {
+        Strings.Use("ko-KR", new[] { "ko_KR.UTF-8" });
+        Assert.Equal("ko", Strings.Language);
+        Assert.Equal("ko-KR", Strings.Culture.Name);
+        Assert.Equal("한국어", Languages.NameOf(Strings.Language));
+        Assert.Equal(new[] { "other" }, Strings.PluralForms(Strings.Language));
+        Assert.Equal(new[] { "영화 1편", "영화 2편", "영화 5편" }, new long[] { 1, 2, 5 }.Select(n => Strings.Count("library.count.movies", n)));
+        Assert.Equal("영화 12,345편", Strings.Count("library.count.movies", 12_345));
+        Assert.Equal("서버 선택", Strings.T("signin.servers.title"));
+        Assert.Equal("거실 서버를 삭제할까요?", Strings.T("signin.servers.forgetTitle", ("name", "거실")));
+        Assert.Equal("nas:7539에 연결할 수 없습니다: 그 주소에서 응답이 없습니다",
+            new ConnectProblem.Unreachable("nas:7539", Transports.Reason(NetworkFailure.NothingAnswers)).Text);
+        Assert.Equal("이 코드는 더 이상 사용할 수 없습니다. 새 코드를 받으세요.", Errors.AsSentence(Strings.T("signin.errors.codeSpent")));
+        Assert.Equal("자동(English)", SettingsText.Automatic(Languages.NameOf("en")));
+        // No letter case: a message is as written, with its period.
+        Assert.Equal("취소되었습니다.", Errors.AsSentence(Strings.T("common.network.cancelled")));
     }
 
     [Fact]
@@ -586,5 +877,37 @@ public sealed class SignInWordsTests : IDisposable
         Strings.Use("zh-CN");
         Assert.Equal("zh-CN", Strings.Language);
         Assert.Equal("简体中文", Languages.NameOf(Strings.Language));
+    }
+
+    [Fact]
+    public void Japanese_shows_for_a_TV_in_Japanese_and_counts_in_one_form()
+    {
+        Strings.Use("ja-JP", new[] { "ja_JP.UTF-8" });
+        Assert.Equal("ja", Strings.Language);
+        Assert.Equal("ja-JP", Strings.Culture.Name);
+        Assert.Equal("日本語", Languages.NameOf(Strings.Language));
+        Assert.Equal(new[] { "other" }, Strings.PluralForms(Strings.Language));
+        Assert.Equal(new[] { "1本の映画", "2本の映画", "5本の映画" }, new long[] { 1, 2, 5 }.Select(n => Strings.Count("library.count.movies", n)));
+        Assert.Equal("12,345本の映画", Strings.Count("library.count.movies", 12_345));
+        Assert.Equal("1話", Strings.Count("format.count.episodes", 1));
+        Assert.Equal("サーバーを選択", Strings.T("signin.servers.title"));
+        Assert.Equal("「リビング」を削除しますか？", Strings.T("signin.servers.forgetTitle", ("name", "リビング")));
+        Assert.Equal("nas:7539に接続できませんでした：応答がありません",
+            new ConnectProblem.Unreachable("nas:7539", Transports.Reason(NetworkFailure.NothingAnswers)).Text);
+        // A sentence made of Japanese words ends in 。, not ".".
+        Assert.Equal("このコードはもう使えません。新しいコードを取得してください。", Errors.AsSentence(Strings.T("signin.errors.codeSpent")));
+        Assert.Equal("キャンセルされました。", Errors.AsSentence(Strings.T("common.network.cancelled")));
+        Assert.Equal("自動（English）", SettingsText.Automatic(Languages.NameOf("en")));
+    }
+
+    [Fact]
+    public void A_sentence_ends_in_the_stop_its_writing_takes()
+    {
+        Assert.Equal("No answer in time.", Errors.AsSentence("no answer in time"));
+        Assert.Equal("応答がありません。", Errors.AsSentence("応答がありません"));
+        Assert.Equal("无法连接服务器。", Errors.AsSentence("无法连接服务器"));
+        Assert.Equal("保存しました。", Errors.AsSentence("保存しました。"));
+        Assert.Equal("再試行しますか？", Errors.AsSentence("再試行しますか？"));
+        Assert.Equal("Loading…", Errors.AsSentence("loading…"));
     }
 }

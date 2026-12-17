@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "검색",
+    "home": "홈",
+    "liveTv": "실시간 TV",
+    "libraries": "라이브러리",
+    "playlists": "재생목록",
+    "collections": "컬렉션",
+    "nowPlaying": "지금 재생 중",
+    "storage": "USB 드라이브",
+    "settings": "설정",
+    "switchProfile": "프로필 전환"
+  },
+  "exit": {
+    "title": "Pley를 종료할까요?",
+    "exit": "종료"
+  },
+  "comesNext": "{{page}} 페이지는 네이티브 앱에 곧 추가됩니다.",
+  "pageComesNext": "이 페이지는 네이티브 앱에 곧 추가됩니다."
+}

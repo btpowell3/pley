@@ -15,8 +15,68 @@ describes how they are made.
 
 ### Changed
 
+- Search puts the row with the title you typed first, before titles found
+  by their summary.
 - Down from a library's tabs lands on its first chip, as on Android TV,
   rather than on the grid.
+
+## [0.1.23] - 2026-12-17
+
+### Changed
+
+- Errors about TMDB's key or subtitle search point to Settings → Metadata
+  on the web.
+
+## [0.1.22] - 2026-12-12
+
+### Added
+
+- Japanese (日本語).
+- Korean (한국어).
+
+### Fixed
+
+- A message in Chinese that the app ends with a full stop ends in "。"
+  rather than ".".
+- A request's note in Chinese, such as why it couldn't be sent and when it is
+  tried again, has no space after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even on a
+  TV that has no Chinese names for months, rather than in English.
+
+## [0.1.21] - 2026-12-10
+
+### Added
+
+- Turkish (Türkçe).
+
+### Fixed
+
+- Live TV's group search finds a name with a dotless ı ("IŞIK" finds
+  "Işıklar"), as it already found one with a dotted İ.
+
+## [0.1.20] - 2026-12-09
+
+### Fixed
+
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+- Live TV no longer covers a channel's picture with the radio card when
+  the TV's player doesn't say how big the picture is.
+
+## [0.1.19] - 2026-12-06
+
+### Added
+
+- German (Deutsch).
+- A Date format and a Time format in Settings, apart from the language;
+  Automatic follows the server's defaults.
+
+## [0.1.18] - 2026-12-04
+
+### Added
+
+- Pley is also in Polish, picked with the globe before signing in or under
+  Settings → Profile → Language.
 
 ## [0.1.17] - 2026-12-01
 
@@ -618,7 +678,13 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27

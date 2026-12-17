@@ -104,13 +104,15 @@ struct MarkersTests {
         #expect(gate.entered(credits) == credits)
     }
 
-    @Test func theNextOneStartsWhereItResumesUnlessWatched() {
+    @Test func theNextOneStartsWhereItResumesARewatchToo() {
         var next = ItemSummary(id: 12, libraryId: 1, kind: .episode, title: "Two")
         next.parentIndex = 1
         next.index = 2
         next.userState = UserState(positionMs: 90_000)
         #expect(NextUp.startOf(next) == 90_000)
         next.userState = UserState(positionMs: 90_000, watched: true)
+        #expect(NextUp.startOf(next) == 90_000)
+        next.userState = UserState(watched: true)
         #expect(NextUp.startOf(next) == 0)
         #expect(NextUp.heading(next) == "Up next · S1 E2")
         #expect(NextUp.heading(ItemSummary(id: 13, libraryId: 1, kind: .movie, title: "M")) == "Up next")

@@ -75,11 +75,14 @@ struct RemoteControllerTests {
         // Every video has a Quality menu.
         #expect(request.controls == [.play, .pause, .seek, .skip, .quality])
         #expect(request.deviceName == "Living room")
-        #expect(PlaybackController.controls(.episode) == [.play, .pause, .seek, .skip, .next, .quality])
-        // A collection's or playlist's videos have a next until their last.
+        // A show's episode has a next and a previous, as the web's player has.
+        #expect(PlaybackController.controls(.episode) == [.play, .pause, .seek, .skip, .next, .previous, .quality])
+        // So has a collection's, playlist's or shuffle's video, its last one included (its previous).
         let queue = PlayQueue(kind: .playlist, id: 3, itemIds: [7, 8])
-        #expect(PlaybackController.controls(.movie, queue: queue) == [.play, .pause, .seek, .skip, .next, .quality])
-        #expect(PlaybackController.controls(.movie, queue: queue.advanced()) == [.play, .pause, .seek, .skip, .quality])
+        #expect(PlaybackController.controls(.movie, queue: queue)
+            == [.play, .pause, .seek, .skip, .next, .previous, .quality])
+        #expect(PlaybackController.controls(.movie, queue: queue.advanced())
+            == [.play, .pause, .seek, .skip, .next, .previous, .quality])
         // Music has none.
         #expect(!MusicPlayback.controls.contains(.quality))
     }
@@ -260,7 +263,7 @@ struct RemoteControllerTests {
         let rig = try await rig(show: true)
         defer { rig.cleanUp() }
         let first = try await playing(rig)
-        #expect(await rig.requests().first?.controls == [.play, .pause, .seek, .skip, .next, .quality])
+        #expect(await rig.requests().first?.controls == [.play, .pause, .seek, .skip, .next, .previous, .quality])
         rig.controller.obey(.next, for: first.id)
         try await until("the next episode") { rig.engine.loads.count == 2 }
         #expect(rig.controller.state.itemId == 32)

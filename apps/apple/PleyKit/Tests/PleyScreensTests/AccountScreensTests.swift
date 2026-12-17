@@ -85,7 +85,13 @@ private func searches(_ server: FixtureServer) -> [String] {
         #expect(!results.channels.isEmpty && !results.people.isEmpty)
         let groups = SearchModel.groups(results)
         #expect(groups.first?.kind == .movies)
-        #expect(groups.map(\.kind) == SearchModel.GroupKind.allCases.filter { groups.map(\.kind).contains($0) })
+        // The titles' groups in the order the server first lists their kind.
+        var firstListed: [SearchModel.GroupKind] = []
+        for item in results.items {
+            if let kind = SearchModel.GroupKind.allCases.first(where: { $0.itemKind == item.kind }),
+               !firstListed.contains(kind) { firstListed.append(kind) }
+        }
+        #expect(Array(groups.map(\.kind).prefix(firstListed.count)) == firstListed)
         #expect(!groups.contains { $0.count == 0 })
         let movies = try #require(groups.first { $0.kind == .movies })
         #expect(movies.tiles.allSatisfy { $0.shape == .poster && $0.item.kind == .movie })
@@ -103,6 +109,21 @@ private func searches(_ server: FixtureServer) -> [String] {
         let people = try #require(groups.last)
         #expect(people.kind == .people && people.count == results.people.count)
         #expect(people.spoken == "People, \(Words.pluralize(results.people.count, "result"))")
+    }
+
+    @Test func groupsComeInTheOrderTheServerFirstListsTheirKind() {
+        // The server lists titles whose name was typed first: here a show
+        // named, before a movie found by its summary.
+        func item(_ id: Int, _ kind: ItemKind) -> ItemSummary {
+            ItemSummary(id: id, libraryId: 1, kind: kind, title: "Item \(id)")
+        }
+        let results = SearchResults(items: [item(1, .episode), item(2, .show), item(3, .movie), item(4, .show)],
+                                    people: [PersonSummary(id: 1, name: "Jodie Whittaker")],
+                                    channels: [LiveChannel(id: 1, name: "BBC One")])
+        let groups = SearchModel.groups(results)
+        #expect(groups.map(\.kind) == [.episodes, .shows, .movies, .channels, .people])
+        // Each group keeps the server's order.
+        #expect(groups[1].tiles.map(\.item.id) == [2, 4])
     }
 
     @Test func noResultsAndAFailureSaySoAndRetryAsksAgain() async throws {

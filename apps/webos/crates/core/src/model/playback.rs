@@ -263,7 +263,9 @@ pub struct TranscodeInfo {
     /// Bits per second, video and audio together.
     pub bitrate_out: Option<i64>,
     pub last_error: Option<String>,
-    pub rendition: Option<String>,
+    /// Of a transcode in several sizes: the one playing, 0 for the largest.
+    pub rendition: Option<i64>,
+    /// How many smaller sizes it has.
     pub variants: Option<i64>,
 }
 

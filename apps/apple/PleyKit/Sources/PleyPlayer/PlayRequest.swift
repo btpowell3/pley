@@ -7,7 +7,7 @@ public struct PlayRequest: Codable, Hashable, Sendable {
     public var itemId: Int
     /// The version (file) to play; `nil` lets the app pick the best one for this device.
     public var fileId: Int?
-    /// Where to start; `nil` resumes where the profile left off, unless it was watched.
+    /// Where to start; `nil` resumes where the profile left off.
     public var startMs: Int?
     /// Play from the start, whatever the resume point.
     public var fromStart: Bool
@@ -32,21 +32,26 @@ public struct PlayRequest: Codable, Hashable, Sendable {
     }
 }
 
-/// A collection's or a playlist's videos, played one after another (the
-/// web's `videoQueue`, Android's `PlayQueue`): which it is, the items in
-/// its order, and which of them plays now. The items travel with the
+/// A collection's or a playlist's videos, or a show's or a season's
+/// episodes shuffled, played one after another (the web's `videoQueue`,
+/// Android's `PlayQueue`): which it is, the items in its order, and which
+/// of them plays now. The items travel with the
 /// request (at most 5,000, a playlist's most), so what comes next needs no
 /// fresh read of the list, and an item in a playlist twice keeps its place.
 public struct PlayQueue: Codable, Hashable, Sendable {
     public enum Kind: String, Codable, Hashable, Sendable {
+        /// `id` is the collection's or the playlist's.
         case collection, playlist
+        /// A show's or a season's episodes in a random order, each once:
+        /// `id` is the show's or the season's.
+        case shuffle
     }
 
     /// A playlist holds at most this many entries.
     public static let maxItems = 5_000
 
     public var kind: Kind
-    /// The collection's or playlist's id.
+    /// The collection's, playlist's, show's or season's id.
     public var id: Int
     /// Its videos, in order.
     public private(set) var itemIds: [Int]
@@ -67,11 +72,22 @@ public struct PlayQueue: Codable, Hashable, Sendable {
     /// The item after this one; `nil` at the end.
     public var nextId: Int? { itemIds.indices.contains(position + 1) ? itemIds[position + 1] : nil }
 
+    /// The item before this one; `nil` at the start.
+    public var previousId: Int? { itemIds.indices.contains(position - 1) ? itemIds[position - 1] : nil }
+
     /// The queue moved on to the next item; `nil` at the end.
     public func advanced() -> PlayQueue? {
         guard nextId != nil else { return nil }
         var next = self
         next.position = position + 1
         return next
+    }
+
+    /// The queue at `position` (a pick from its list, Previous); `nil` outside it.
+    public func moved(to position: Int) -> PlayQueue? {
+        guard itemIds.indices.contains(position) else { return nil }
+        var moved = self
+        moved.position = position
+        return moved
     }
 }

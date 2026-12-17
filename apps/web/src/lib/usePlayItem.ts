@@ -58,7 +58,7 @@ export function usePlayItem() {
           case "movie":
           case "episode":
           case "extra": {
-            const startMs = opts.fromStart ? 0 : item.user_state.watched ? 0 : item.user_state.position_ms;
+            const startMs = opts.fromStart ? 0 : item.user_state.position_ms;
             audio?.pause();
             void navigate(playUrl(item.id, { startMs, fileId: opts.fileId, audio: opts.audio, sub: opts.sub }));
             return true;

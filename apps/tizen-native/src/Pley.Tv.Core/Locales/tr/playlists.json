@@ -1,0 +1,68 @@
+{
+  "list": {
+    "title": "Çalma listeleri",
+    "new": "Yeni çalma listesi",
+    "failed": "Çalma listeleriniz yüklenemedi",
+    "noneTitle": "Henüz çalma listesi yok",
+    "noneBody": "Burada bir tane oluşturun ya da bir film, dizi, albüm veya bölümde “Çalma listesine ekle” seçeneğini kullanın (bir afişte OK tuşunu basılı tutarak da).",
+    "retry": "Tekrar dene",
+    "smart": "Akıllı"
+  },
+  "count": {
+    "items_one": "{{count, number}} öğe",
+    "items_other": "{{count, number}} öğe"
+  },
+  "page": {
+    "video": "Video çalma listesi",
+    "music": "Müzik çalma listesi",
+    "smart": "Akıllı çalma listesi",
+    "play": "Oynat",
+    "shuffle": "Karıştır",
+    "rename": "Yeniden adlandır",
+    "delete": "Sil",
+    "failed": "Bu çalma listesi yüklenemedi",
+    "notFound": "Çalma listesi bulunamadı",
+    "notFoundBody": "Silinmiş ya da başka bir profile ait.",
+    "back": "Geri",
+    "emptySmart": "Bu çalma listesinin filtresiyle henüz eşleşen bir şey yok.",
+    "emptyVideo": "Bu çalma listesi boş. Bir film, dizi ya da bölümde “Çalma listesine ekle” seçeneğini kullanın veya bir afişte OK tuşunu basılı tutun.",
+    "emptyMusic": "Bu çalma listesi boş. Bir sanatçı ya da albümde “Çalma listesine ekle” seçeneğini kullanın veya bir kapakta OK tuşunu basılı tutun.",
+    "more": "Diğer",
+    "playFromHere": "Buradan oynat",
+    "goTo": "Git: {{title}}",
+    "move": "Taşı",
+    "remove": "Çalma listesinden kaldır",
+    "moving": "Taşımak için yukarı ve aşağı, buraya bırakmak için OK, geri koymak için Geri",
+    "removed": "Kaldırıldı: “{{title}}”",
+    "deleteTitle": "Çalma listesi silinsin mi?",
+    "deleteBody": "“{{title}}” silinecek. İçindekiler kütüphanelerinizde kalır.",
+    "cancel": "İptal",
+    "renameTitle": "Çalma listesini yeniden adlandır",
+    "save": "Kaydet"
+  },
+  "form": {
+    "title": "Ad",
+    "for": "Tür",
+    "video": "Film ve TV",
+    "music": "Müzik",
+    "create": "Oluştur",
+    "hint": "Yazmak için ad alanında OK tuşuna basın.",
+    "newBody": "Bir ad verin, sonra herhangi bir içerikte “Çalma listesine ekle” ile içine ekleyin.",
+    "smartTitle": "Bu filtreleri kaydet",
+    "smartBody": "Kütüphaneyle kendiliğinden güncel kalır.",
+    "smartBodyFilters": "{{filters}}. Kütüphaneyle kendiliğinden güncel kalır."
+  },
+  "add": {
+    "title": "Çalma listesine ekle",
+    "newVideo": "Yeni video çalma listesi",
+    "newMusic": "Yeni müzik çalma listesi",
+    "create": "Oluştur",
+    "yours": "Çalma listeleriniz",
+    "noneVideo": "Henüz video çalma listesi yok: yukarıda bir tane adlandırın.",
+    "noneMusic": "Henüz müzik çalma listesi yok: yukarıda bir tane adlandırın.",
+    "nothing": "Eklenecek bir şey yok",
+    "addedTo": "Eklendi: {{playlist}}",
+    "addedItems_one": "{{count}} öğe eklendi: {{playlist}}",
+    "addedItems_other": "{{count}} öğe eklendi: {{playlist}}"
+  }
+}

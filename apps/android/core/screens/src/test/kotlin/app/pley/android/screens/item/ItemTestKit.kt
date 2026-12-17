@@ -140,11 +140,11 @@ class FakeData : DataGraph {
         }
     }
 
-    /** As the app's: videos resume unless watched, shows and seasons play their next episode. */
+    /** As the app's: videos resume where they were left, shows and seasons play their next episode. */
     override val playItem: PlayItem = PlayItem { item, fromStart ->
         when (item.kind) {
             ItemKind.Movie, ItemKind.Episode, ItemKind.Extra ->
-                PlayTarget.Video(item.id, if (fromStart || item.userState.watched) 0 else item.userState.positionMs)
+                PlayTarget.Video(item.id, if (fromStart) 0 else item.userState.positionMs)
             ItemKind.Show, ItemKind.Season -> {
                 val next = (onDecks[item.id]?.value as? Loadable.Ready)?.value
                 if (next == null) PlayTarget.NothingToPlay else PlayTarget.Video(next.id, if (fromStart) 0 else next.userState.positionMs)

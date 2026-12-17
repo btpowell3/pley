@@ -26,7 +26,7 @@ import { decide } from "../caps/policy";
 import { NOTHING_SHOWN, SubtitlePresenter, type ShownSubtitles } from "../subs/presenter";
 import { clampOffset, type OffsetStore } from "../subs/sync";
 import { automaticAt, automaticNow, buildDetails, fallbackText, loweredText, methodText, stoppedText, upNextHeading, type PlaybackDetails } from "./details";
-import type { EngineSource, EngineStatus, PlayerEngine } from "./engine";
+import { bothFailed, type EngineSource, type EngineStatus, type PlayerEngine, type SeekFailure } from "./engine";
 import { activeMarker, CreditsGate, markersOf, skipLabel, skipTarget, SkipWindow } from "./markers";
 import { hasNext, labelOf, nextAfter, startOf, TRICKPLAY_GIVE_UP_MS, TRICKPLAY_RETRY_MS } from "./nextup";
 import {
@@ -57,11 +57,11 @@ import { AutoQuality, FIRST_MINUTE_MS, type AutoMemory, type AutoStep, type Live
 import type { NetworkMemory } from "./network";
 import { PREPARE_LEAD_MS, warmStream, type StreamFetch } from "./prepare";
 import { AUTO, autoLadder, chooseQuality, fileHint, liveFloor, liveLabel, modeOf, namedFor, offeredQualities, ORIGINAL, presetById, PRESETS, qualitiesFor, streamLines, type QualityPreset } from "./quality";
-import { failureText, Recovery, StruggleMeter, type EngineError, type RecoveryAction } from "./recovery";
+import { errorName, failureText, Recovery, StruggleMeter, type EngineError, type RecoveryAction } from "./recovery";
 import { qualityAction, remoteAction, trackAction, videoControls, type PlayerCommand } from "./remote";
 import type { Reporter } from "./reporter";
 import { badgeText } from "./seeker";
-import { seekKind, type SeekMemory } from "./seekmemory";
+import { otherPlayerKind, seekKind, type SeekMemory } from "./seekmemory";
 import { SPEEDS } from "./speed";
 
 export type Phase =
@@ -354,6 +354,8 @@ export class PlaybackController {
   private info: PlaybackInfo | null = null;
   /** The session whose failure is being dealt with: the TV's player can say one failure twice. */
   private failed: PlaybackInfo | null = null;
+  /** Why the next session is asked for, when recovery asks for it: told the server, for its log. */
+  private askedAgain: { reason: PlaybackRequest["fallback_reason"] | null; error: string | null } | null = null;
   private sessionEnded = true;
   /** Bumped by every new start: what an older one finds when it resumes is no longer its own. */
   private generation = 0;
@@ -375,8 +377,8 @@ export class PlaybackController {
   private seekRetryFor: number | null = null;
   /** A seek AVPlay refused, taken to the TV's other player (`switchForSeek`): not again for the same place. */
   private elementTriedFor: number | null = null;
-  /** That seek's kind of file, remembered as one the other player seeks in once it played on from the place. */
-  private elementSeekKind: { kind: string; itemId: number } | null = null;
+  /** How the TV's player failed that seek: a remux after the other player fails there too names both. */
+  private elementTriedHow: SeekFailure | null = null;
   /** The last seek asked of this item: where to, and from where it played then (`null`: no session played). */
   private seekAsked: { target: number; from: number | null } | null = null;
   private mediaShown = false;
@@ -489,7 +491,7 @@ export class PlaybackController {
           firstFrame: () => this.onFirstFrame(),
           error: (e) => this.onError(e),
           tracks: () => undefined,
-          seekFailed: (target, slow) => this.onSeekFailed(target, slow === true),
+          seekFailed: (target, slow, how) => this.onSeekFailed(target, slow === true, how ?? null),
           restarted: () => this.onEngineRestarted(),
         });
       }
@@ -527,6 +529,7 @@ export class PlaybackController {
     this.movingAt = null;
     this.seekRetryFor = null;
     this.elementTriedFor = null;
+    this.elementTriedHow = null;
     this.seekAsked = null;
     this.startAuto(known);
     this.offset = chosen ? this.env.offsets.get(this.env.api.server, chosen.id) : 0;
@@ -615,6 +618,9 @@ export class PlaybackController {
    * for any other start.
    */
   private async begin(atMs: number, generation: number, prepared = false): Promise<void> {
+    // Recovery's reason belongs to the start it asked for, not to any after it: told once, in its first request.
+    let why = this.askedAgain;
+    this.askedAgain = null;
     const detail = this.item;
     if (!detail) return;
     const chosen = this.file;
@@ -655,9 +661,12 @@ export class PlaybackController {
     // more for the seek. Not with picture subtitles, copied from the place first.
     const fromFirstSegment = (c: Choices) => c.streaming && this.engineRef?.hlsFromFirstSegment === true && !isPicture(c.subtitle);
     const ask = (c: Choices): PlaybackRequest => {
-      const req = playbackRequest(detail.id, fromFirstSegment(c) ? { ...c, startMs: 0 } : c, this.env.clientId, c.streaming && caps ? streamingCaps(caps) : caps, this.env.keyedUrls);
+      const req = playbackRequest(detail.id, fromFirstSegment(c) ? { ...c, startMs: 0 } : c, this.env.clientId, c.streaming && caps ? this.streamCaps(caps) : caps, this.env.keyedUrls);
       req.controls = videoControls(hasNext(detail.kind, this.current.queue), audioStreams(chosen).length, subtitleStreams(chosen).length);
       if (alongside) req.keep_previous = true;
+      if (why?.reason) req.fallback_reason = why.reason;
+      if (why?.error) req.player_error = why.error;
+      why = null;
       return req;
     };
     let sent = ask(choices);
@@ -689,8 +698,8 @@ export class PlaybackController {
     }
     // A stream the server chose for a file expected to play as it is: asked
     // for again as a stream, with the track indexes and the audio the TV's
-    // player plays in a stream's segments (a 2019 Samsung's Dolby, silent there).
-    if (needsIndexes(info, sent, choices) || (info.hls && !choices.streaming && caps !== null && streamingCaps(caps) !== caps)) {
+    // player plays in a stream's segments (a 2019 Samsung's E-AC-3, silent there).
+    if (needsIndexes(info, sent, choices) || (info.hls && !choices.streaming && caps !== null && this.streamCaps(caps) !== caps)) {
       this.discard(info);
       choices = { ...choices, streaming: true };
       sent = ask(choices);
@@ -815,7 +824,6 @@ export class PlaybackController {
     this.startedAtMs = atMs;
     this.sessionAtMs = atMs;
     this.passedStart = false;
-    this.elementSeekKind = null;
     this.mediaShown = false;
     this.ended = false;
     this.struggle.reset();
@@ -956,7 +964,29 @@ export class PlaybackController {
 
   private recover(error: EngineError, info: PlaybackInfo): void {
     if (this.info !== info || this.closed || this.stopped) return;
-    this.act(this.recovery.decide(error, info.method, videoStreamOf(this.file)?.codec ?? null, this.failedAudioCodec(error, info)), false);
+    const why = this.suspectAc3(error, info);
+    this.act(this.recovery.decide(why, info.method, videoStreamOf(this.file)?.codec ?? null, this.failedAudioCodec(why, info)), false, error);
+  }
+
+  /**
+   * AVPlay's errors never say it was the audio. Where the TV has a list of
+   * its own for a stream's audio (`hls.audio`) with AC-3 in it, a stream
+   * that carries AC-3 and fails without a reason is taken to fail for it:
+   * left out of streams, the server makes AAC, the video untouched. The
+   * server makes AC-3 only of a track with more than two channels, and
+   * stereo AAC of the rest.
+   */
+  private suspectAc3(error: EngineError, info: PlaybackInfo): EngineError {
+    const sent = this.sentCaps;
+    if (error.kind !== "unsupported" || !error.vague || error.audio || !info.hls || !sent?.hls.audio) return error;
+    const track = this.playingTrack(info);
+    const carried = info.audio_converted ? (track?.channels ?? 2) > 2 : track?.codec === "ac3";
+    return carried && audioListed("ac3", this.streamCaps(sent)) ? { ...error, audio: true, audioCodec: "ac3", streamed: true } : error;
+  }
+
+  /** The file's audio track that plays. */
+  private playingTrack(info: PlaybackInfo): MediaStream | null {
+    return audioStreams(this.file).filter((s) => s.index === this.playingTracks.audio)[0] ?? playingAudio(this.file, info);
   }
 
   /**
@@ -967,8 +997,7 @@ export class PlaybackController {
    */
   private failedAudioCodec(error: EngineError, info: PlaybackInfo): string | null {
     if (error.kind !== "unsupported" || !error.audio) return null;
-    const track = audioStreams(this.file).filter((s) => s.index === this.playingTracks.audio)[0] ?? playingAudio(this.file, info);
-    const codec = error.audioCodec ?? (info.audio_converted ? null : track?.codec ?? null);
+    const codec = error.audioCodec ?? (info.audio_converted ? null : this.playingTrack(info)?.codec ?? null);
     const sent = this.sentCaps;
     return codec && sent && audioListed(codec, sent) ? codec : null;
   }
@@ -978,12 +1007,19 @@ export class PlaybackController {
     return withoutAudio(this.caps, this.recovery.refusedAudio);
   }
 
-  private act(action: RecoveryAction, starving: boolean): void {
+  /** `caps` as a stream is asked for with: only the audio the TV plays in one, without what failed in one in this item. */
+  private streamCaps(caps: ClientCaps): ClientCaps {
+    return streamingCaps(withoutAudio(caps, this.recovery.refusedInStreams)!);
+  }
+
+  /** Does what recovery says; `error`: the TV player's, when that is what it answers. */
+  private act(action: RecoveryAction, starving: boolean, error: EngineError | null = null): void {
     switch (action.kind) {
       case "new_session":
         // The player's own fallback is a change too: Automatic waits before it changes again.
         if (action.reason) this.auto?.fellBack(this.now());
         if (action.reason === "not_smooth" && this.recovery.struggleSwitched) this.update({ canPlayOriginal: true });
+        this.askedAgain = { reason: action.reason, error: error ? errorName(error) : null };
         this.restart(this.livePosition());
         break;
       case "check_server": {
@@ -1036,9 +1072,10 @@ export class PlaybackController {
    * The TV's player didn't get to `target` (a seek, or the session's
    * start): a new session starts there, once; when that one can't either,
    * it plays on where it is. Not an error: the recovery ladder would end on
-   * the error screen for what still plays.
+   * the error screen for what still plays. `how` it failed goes with the
+   * new session's request, for the server's log.
    */
-  private onSeekFailed(target: number, slow = false): void {
+  private onSeekFailed(target: number, slow = false, how: SeekFailure | null = null): void {
     const engine = this.engineRef;
     if (!engine || !this.info || this.closed || this.stopped || this.ended || this.outage || this.sessionEnded) return;
     if (this.state.value.phase.kind === "error") return;
@@ -1083,20 +1120,29 @@ export class PlaybackController {
       const kind = this.refusalKind();
       if (asked && kind && this.item && !onElement && !slow) this.env.seekMemory?.refused(kind, this.item.id);
       // The TV's other player may seek in it (by HTTP range), from the same address: tried once before the remux.
-      if (!onElement && this.seekOnElement(target, asked !== null)) return;
+      if (!onElement && this.seekOnElement(target, how)) return;
+      if (onElement) {
+        // The other player failing a seek too is remembered apart: such files' seeks then skip it as well.
+        const other = otherPlayerKind(this.file);
+        if (asked && other && this.item && !slow) this.env.seekMemory?.refused(other, this.item.id);
+        this.seekAsRemux(target, "seek failed on both players, new session", bothFailed(this.elementTriedHow, how));
+        return;
+      }
+      // Why the other player didn't take it goes with how this one failed.
+      how = bothFailed(how, engine.switchRefusal?.() ?? null);
     }
-    this.seekAsRemux(target, "seek failed, new session");
+    this.seekAsRemux(target, "seek failed, new session", how);
   }
 
   /**
    * The same file on the TV's other player at `target` (`switchForSeek`),
-   * the session as it is; false when it has none that takes the file. A
-   * seek it gets to is remembered for this kind of file (`seek`: not the
-   * start) once it played on from there. Until its first picture the place
-   * shown is `target`, not the new player's time (0 before it reads the
-   * file), and a stop reports no less.
+   * the session as it is; false when it has none that takes the file.
+   * Until its first picture the place shown is `target`, not the new
+   * player's time (0 before it reads the file), and a stop reports no
+   * less. `how`: how the TV's player failed the seek, which a remux after
+   * the other player fails names too.
    */
-  private seekOnElement(target: number, seek: boolean): boolean {
+  private seekOnElement(target: number, how: SeekFailure | null): boolean {
     const engine = this.engineRef;
     const seekedBefore = this.seekedAt;
     // Before the switch, which says at once that the other player waits: that wait is the seek's, not a stall.
@@ -1107,8 +1153,7 @@ export class PlaybackController {
     }
     console.info("[player] seek refused, the file on the TV's other player", target);
     this.elementTriedFor = target;
-    const kind = seekKind(this.file);
-    this.elementSeekKind = seek && kind && this.item ? { kind, itemId: this.item.id } : null;
+    this.elementTriedHow = how;
     const now = this.now();
     this.mediaShown = false;
     this.sessionAtMs = target;
@@ -1131,11 +1176,15 @@ export class PlaybackController {
     return kind && player && player !== "avplay" ? `${kind}@${player}` : kind;
   }
 
-  /** A new session at `target`, a remux when the file played as it is: the TV's player can't seek in it. */
-  private seekAsRemux(target: number, why: string): void {
+  /**
+   * A new session at `target`, a remux when the file played as it is: the
+   * TV's player can't seek in it. Its request says `how` the seek failed.
+   */
+  private seekAsRemux(target: number, why: string, how: SeekFailure | null): void {
     const info = this.info!;
     if (info.method === "direct" && this.playingPreset.id === ORIGINAL.id && !this.guardMode) this.guardMode = "remux";
-    console.info(`[player] ${why}`, target, this.guardMode ?? info.method);
+    console.info(`[player] ${why}`, target, this.guardMode ?? info.method, how);
+    this.askedAgain = { reason: "seek_refused", error: how };
     this.seekRetryFor = target;
     this.lastPositionMs = target;
     this.restart(target);
@@ -1208,9 +1257,6 @@ export class PlaybackController {
         this.passedStart = true;
         // It got there: a seek there that fails later is tried again.
         this.seekRetryFor = null;
-        const element = this.elementSeekKind;
-        this.elementSeekKind = null;
-        if (element) this.env.seekMemory?.seekedViaElement(element.kind, element.itemId);
       }
       if (moving) this.recovery.onPosition(pos);
       const marker = this.state.value.phase.kind === "error" ? null : activeMarker(this.markers, pos);
@@ -1581,10 +1627,12 @@ export class PlaybackController {
     if (this.seeksRefused) {
       this.setClock({ positionMs: target });
       this.presenter.sought(target);
-      // The TV's other player seeks in such files: straight there, else to the remux.
-      const kind = seekKind(this.file);
-      if (kind && this.env.seekMemory?.seeksViaElement(kind) && this.seekOnElement(target, true)) return;
-      this.seekAsRemux(target, "seeks refused in such files, new session");
+      // The TV's other player keeps the file's own audio: straight there, unless it failed such files too, else to the remux.
+      const other = otherPlayerKind(this.file);
+      const viaElement = !!other && this.env.seekMemory?.known(other) !== true;
+      if (viaElement && this.seekOnElement(target, "SEEK_REMEMBERED")) return;
+      const why = viaElement ? engine.switchRefusal?.() ?? null : null;
+      this.seekAsRemux(target, "seeks refused in such files, new session", bothFailed("SEEK_REMEMBERED", why));
       return;
     }
     engine.seekTo(target);
@@ -1592,7 +1640,6 @@ export class PlaybackController {
     this.lastPositionMs = target;
     this.startedAtMs = target;
     this.passedStart = true;
-    this.elementSeekKind = null;
     this.recovery.onJump();
     this.struggle.reset();
     this.auto?.interrupted();
@@ -2154,7 +2201,10 @@ export class PlaybackController {
 
   /** Why it doesn't play the original: the player's fallback, or Automatic's step down. */
   private noteText(): string | null {
-    if (this.recovery.fallbackReason) return fallbackText(this.recovery.fallbackReason);
+    const reason = this.recovery.fallbackReason;
+    // Audio that failed in a stream alone plays in the file as it is.
+    const played = reason === "audio_unplayable" && this.info !== null && !this.info.hls && !this.recovery.refusedAudio.length;
+    if (reason && !played) return fallbackText(reason);
     const auto = this.auto;
     return auto && auto.lowered && (auto.playing !== ORIGINAL.id || auto.liveLowered) ? loweredText(auto.lowered) : null;
   }

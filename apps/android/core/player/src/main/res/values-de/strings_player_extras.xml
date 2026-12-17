@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_stopped_by_admin">Die Wiedergabe wurde vom Administrator des Servers gestoppt.</string>
+    <string name="session_stopped_elsewhere">Die Wiedergabe wurde von einem anderen Gerät aus gestoppt.</string>
+    <string name="live_stopped_by_admin">Live-TV wurde vom Administrator des Servers gestoppt.</string>
+    <string name="live_stopped_elsewhere">Live-TV wurde von einem anderen Gerät aus gestoppt.</string>
+    <string name="live_server_answered">Der Server hat mit %1$d geantwortet.</string>
+    <string name="live_why_interlaced">Interlaced-Video wird in Vollbilder umgewandelt.</string>
+    <string name="live_why_video">Dieses Gerät spielt kein Video im Format %1$s ab.</string>
+    <string name="live_why_audio">Dieses Gerät spielt kein Audio im Format %1$s ab.</string>
+    <string name="live_details_interlaced">interlaced</string>
+
+    <string name="cast_playing_from">Wiedergabe von: %1$s</string>
+    <string name="cast_playing_from_another">Wiedergabe von einem anderen Gerät</string>
+    <string name="cast_switch_failed">Wechsel zum Profil der Fernbedienung nicht möglich</string>
+
+    <string name="session_remote_paused">Pausiert</string>
+    <string name="session_remote_playing">Läuft</string>
+    <string name="session_remote_skipped_forward">+%1$d s</string>
+    <string name="session_remote_skipped_back">−%1$d s</string>
+    <string name="session_remote_jumped">Gesprungen zu %1$s</string>
+    <string name="session_remote_audio">Audio: %1$s</string>
+    <string name="session_remote_subtitles">Untertitel: %1$s</string>
+    <string name="session_remote_subtitles_off">Untertitel aus</string>
+    <string name="session_remote_quality">Qualität: %1$s</string>
+</resources>

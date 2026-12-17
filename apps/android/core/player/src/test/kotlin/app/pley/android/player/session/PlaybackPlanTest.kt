@@ -45,12 +45,13 @@ class PlaybackPlanTest {
     }
 
     @Test
-    fun `the start is as asked, from the start, or the resume point unless watched`() {
+    fun `the start is as asked, from the start, or the resume point, a rewatch's too`() {
         val resumed = item.copy(userState = UserState(positionMs = 60_000))
         assertEquals(60_000L, PlaybackPlan.startMs(resumed, PlayRequest(70)))
         assertEquals(0L, PlaybackPlan.startMs(resumed, PlayRequest(70, fromStart = true)))
         assertEquals(5_000L, PlaybackPlan.startMs(resumed, PlayRequest(70, startMs = 5_000)))
-        assertEquals(0L, PlaybackPlan.startMs(resumed.copy(userState = UserState(positionMs = 60_000, watched = true)), PlayRequest(70)))
+        assertEquals(60_000L, PlaybackPlan.startMs(resumed.copy(userState = UserState(positionMs = 60_000, watched = true)), PlayRequest(70)))
+        assertEquals(0L, PlaybackPlan.startMs(resumed.copy(userState = UserState(watched = true)), PlayRequest(70)))
     }
 
     @Test

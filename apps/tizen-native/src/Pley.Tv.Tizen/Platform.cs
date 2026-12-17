@@ -58,6 +58,27 @@ static class Platform
     public static IReadOnlyList<string> CultureTags() =>
         new[] { Setting(() => global::Tizen.System.SystemSettings.LocaleCountry) ?? StartRegion }.Concat(Languages()).Where(t => t.Length > 0).ToList();
 
+    /// <summary>
+    /// The TV's region ("DE"), which orders English's dates when the Date format is Automatic: its
+    /// region format's ("de_DE"), else its language's ("en_GB"); null when neither has one.
+    /// </summary>
+    public static string? Region() =>
+        DateFormats.RegionOf(Setting(() => global::Tizen.System.SystemSettings.LocaleCountry) ?? StartRegion) ?? DateFormats.RegionOf(Languages().FirstOrDefault());
+
+    /// <summary>Whether the TV draws in 24-hour time, as its settings say: Automatic's clock. Null when it can't say.</summary>
+    public static bool? Clock24()
+    {
+        try
+        {
+            return global::Tizen.System.SystemSettings.LocaleTimeFormat24HourEnabled;
+        }
+        catch (Exception)
+        {
+            // A TV that doesn't say: the language shown's clock (DateFormats.DeviceClock24).
+            return null;
+        }
+    }
+
     static string? Setting(Func<string> read)
     {
         try

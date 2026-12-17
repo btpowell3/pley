@@ -158,7 +158,7 @@
   },
   "metadataNotice": {
     "dismiss": "忽略",
-    "tmdbKey": "电影海报、简介和演职员信息来自 TMDB，需要一个 API 密钥。<settings>在设置中添加免费密钥</settings>即可补全。",
+    "tmdbKey": "电影海报、简介和演职人员信息来自 TMDB，需要一个 API 密钥。<settings>在设置中添加免费密钥</settings>即可补全。",
     "missingKey": "暂无详情：电影详情来自 TMDB，需要一个 API 密钥。<settings>在设置中添加免费密钥</settings>。"
   },
   "partOfCollections": {

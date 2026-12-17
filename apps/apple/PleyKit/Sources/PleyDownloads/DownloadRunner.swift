@@ -9,7 +9,7 @@ import PleyNetwork
 ///
 /// 1. the item's details, a picture and its text subtitles as WebVTT;
 /// 2. `POST /api/conversions`: the original as it is (`direct`), or a
-///    file the server makes, looked at every 5 s while Pley runs (the
+///    file the server makes (a book's part is always its original), looked at every 5 s while Pley runs (the
 ///    others go on meanwhile) and given up after 15 minutes without progress;
 /// 3. the file, in pieces of 256 MiB (`Range`), each a background
 ///    download task with a token that lasts 10 minutes more, appended to
@@ -234,7 +234,10 @@ final class DownloadRunner {
     /// A still, else the poster or the backdrop, 640 px wide: whether there is one.
     func savePicture(_ r: DownloadRecord, detail: ItemDetail, api: PleyAPI) async -> Bool {
         let s = detail.summary
-        guard let path = [s.thumbUrl, s.posterUrl, s.backdropUrl].compactMap({ $0 }).first(where: { !$0.isEmpty }),
+        // A book's part has its book's cover.
+        let book = detail.kind == .part ? s.parentId.map { "/api/items/\($0)/images/poster" } : nil
+        guard let path = [s.thumbUrl, s.posterUrl, s.backdropUrl, book].compactMap({ $0 })
+            .first(where: { !$0.isEmpty }),
               let data = try? await api.image(path: path, width: DownloadPlanner.pictureWidth),
               store.get(r.key) != nil
         else { return false }
@@ -274,6 +277,15 @@ final class DownloadRunner {
     /// `r` with the address of its file, once the server said which (the
     /// original, or the file it made whole); `nil` while it is being made.
     private func convert(_ r: DownloadRecord, scope: DownloadScope) async throws -> String? {
+        // A book's part is downloaded as its original file: the server
+        // converts only movies, episodes and extras, and answers 400 to a part.
+        if r.kind == .part {
+            return try keep(r.key) {
+                $0.mediaPath = PleyAPI.fileStreamPath($0.fileId)
+                $0.converted = false
+                $0.converting = nil
+            }.mediaPath
+        }
         let api = scope.api
         let info: DownloadInfo
         do {

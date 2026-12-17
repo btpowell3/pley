@@ -2,7 +2,8 @@
 #if os(macOS)
 import AppKit
 import PleyData
-import PleyPlayer
+import PleyModel
+@testable import PleyPlayer
 @testable import PleyPlayerViews
 import Testing
 
@@ -36,6 +37,38 @@ import Testing
         #expect(menu.items.map(\.title) == ["Quality", "Speed", "Details"])
         quality = try #require(menu.items.first?.submenu)
         #expect(quality.items.map(\.state) == [.off, .on])
+    }
+
+    @Test func theEpisodesComeFirstWithPreviousNextShuffleAndTheList() throws {
+        var now = state(quality: MenuChoice.original, audio: 1)
+        #expect(PlayerMenus.actionItems(now, controller: nil).first?.title == "Quality")
+        now.hasPrevious = true
+        now.hasNext = true
+        now.canShuffle = true
+        now.shuffling = true
+        let titles = ["Movie 1", "Movie 2", "Movie 3"]
+        now.episodes = EpisodeList(title: "Queue", position: "2 of 3", entries: titles.indices.map { index in
+            EpisodeEntry(ItemSummary(id: 51 + index, libraryId: 1, kind: .movie, title: titles[index]),
+                         queueIndex: index, current: index == 1, played: index == 0)
+        })
+        let items = PlayerMenus.actionItems(now, controller: nil)
+        #expect(items.map(\.title) == ["Queue", "Quality", "Speed", "Details"])
+        let episodes = try #require(items.first?.submenu)
+        #expect(episodes.items.map(\.title) == ["Previous", "Next", "Shuffle", "", "2 of 3"] + titles)
+        #expect(episodes.items[2].state == .on)
+        let entries = Array(episodes.items.suffix(3))
+        #expect(entries.map(\.state) == [.off, .on, .off])
+        // The one the queue played is dimmed.
+        #expect(entries.map(\.isEnabled) == [false, true, true])
+        #expect(entries.first?.action == nil)
+
+        // Without a list, a show's episode by itself: the moves alone.
+        now.episodes = nil
+        now.shuffling = false
+        let alone = try #require(PlayerMenus.actionItems(now, controller: nil).first)
+        #expect(alone.title == "Episodes")
+        #expect(alone.submenu?.items.map(\.title) == ["Previous", "Next", "Shuffle"])
+        #expect(alone.submenu?.items.last?.state == .off)
     }
 
     @Test func speedAndFindSubtitlesAreInTheMenu() throws {

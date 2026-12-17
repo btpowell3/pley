@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -45,7 +46,7 @@ struct DiscoverCardView: View {
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     Text(card.subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -151,7 +152,7 @@ struct StagePillView: View {
                     .frame(maxWidth: 240)
             }
             if let line = pill.line {
-                Text(line).font(.footnote).foregroundStyle(.secondary)
+                Text(line).font(.footnote).mutedText()
             }
         }
     }
@@ -193,15 +194,15 @@ struct ProblemView: View {
         VStack(spacing: 12) {
             Image(systemName: words.symbol)
                 .font(.largeTitle)
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .accessibilityHidden(true)
             Text(words.title).font(.headline)
             if let body = words.body {
-                Text(body).foregroundStyle(.secondary)
+                Text(body).mutedText()
             }
             if words.signInAgain, let signInAgain {
                 Button(RequestWords.signIn, action: signInAgain)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.themedProminent)
                     .accessibilityIdentifier("\(prefix).signInAgain")
             } else if words.retry, let retry {
                 Button(action: retry) {
@@ -228,10 +229,10 @@ struct StaleLine: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "exclamationmark.circle").foregroundStyle(.secondary).accessibilityHidden(true)
+            Image(systemName: "exclamationmark.circle").mutedText().accessibilityHidden(true)
             Text([words.title, words.body].compactMap { $0 }.joined(separator: " "))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .frame(maxWidth: .infinity, alignment: .leading)
             if words.retry {
                 Button(RequestWords.retry, action: retry)
@@ -248,11 +249,13 @@ struct StaleLine: View {
 struct CountBadge: View {
     let text: String
     let alarm: Bool
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         Text(text)
             .font(.caption2.bold().monospacedDigit())
-            .foregroundStyle(.white)
+            .foregroundStyle(alarm ? Color.white : palette[.accentFg])
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .frame(minWidth: 20)
@@ -266,7 +269,7 @@ struct TmdbCredit: View {
     var body: some View {
         Text(RequestWords.credit)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .mutedText()
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("tmdb.credit")
@@ -279,12 +282,14 @@ struct ChipButton: View {
     let selected: Bool
     let identifier: String
     let action: () -> Void
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(selected ? .semibold : .regular))
-                .foregroundStyle(selected ? Color.white : Color.primary)
+                .foregroundStyle(selected ? palette[.accentFg] : Color.primary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(selected ? Color.accentColor : Color.secondary.opacity(0.15), in: Capsule())

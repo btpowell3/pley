@@ -20,7 +20,7 @@ import { itemUrl } from "@/lib/urls";
 function EpisodeRow({ ep }: { ep: ChildItem }) {
   const { t } = useTranslation("item");
   const play = usePlayItem();
-  const progress = ep.user_state.watched ? 0 : progressFraction(ep);
+  const progress = progressFraction(ep);
   return (
     <div className="group flex gap-4 rounded-lg p-2 transition-colors hover:bg-fg/[0.035] sm:gap-5">
       <div className="relative w-36 shrink-0 sm:w-56">
@@ -69,7 +69,7 @@ export function SeasonView({ item }: { item: ItemDetail }) {
   const episodes = useChildren(item.id);
   const onDeck = useOnDeck(item.id);
   const ep = onDeck.data;
-  const resuming = ep && ep.user_state.position_ms > 0 && !ep.user_state.watched;
+  const resuming = ep && ep.user_state.position_ms > 0;
   const title = seasonTitle(item);
 
   return (

@@ -1,7 +1,7 @@
 //! A collection's poster: one an administrator uploads wins over the
 //! automatic one, until it's reset.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode, header};
 use serde_json::{Value, json};

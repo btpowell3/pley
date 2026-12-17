@@ -1,0 +1,33 @@
+{
+  "facts": {
+    "model": "Modell",
+    "system": "System",
+    "firmware": "Firmware",
+    "tier": "Klasse",
+    "savedData": "Gespeicherte Daten",
+    "lostOnRestart": "Beim Neustart des Fernsehers verloren"
+  },
+  "tiers": {
+    "low": "niedrig",
+    "mid": "mittel",
+    "high": "hoch"
+  },
+  "lines": {
+    "tv": "TV: {{model}}",
+    "tvFirmware": "TV: {{model}} (Firmware {{firmware}})",
+    "webosRelease": "webOS {{version}} · Release {{release}}",
+    "panel": "Panel: {{panel}}",
+    "hdr": "HDR: {{formats}}",
+    "none": "keine",
+    "dolbyVision": "Dolby Vision: Profile {{profiles}}, aus {{containers}}",
+    "video": "Video: {{decoders}}",
+    "audioDecoded": "Audio dekodiert: {{formats}}",
+    "sent": "An den Receiver: {{formats}}",
+    "nothing": "nichts",
+    "sound": "Ton: {{output}}",
+    "digital": "{{output}} (digital {{digital}})",
+    "unknown": "unbekannt",
+    "streams": "Streams: HLS {{segments}}",
+    "pipeline": "Pipeline-Decoder: {{video}}; {{audio}}"
+  }
+}

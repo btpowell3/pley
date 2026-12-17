@@ -341,7 +341,8 @@ public class MarkersTests
         Assert.True(NextUp.HasNext("episode", null));
         Assert.False(NextUp.HasNext("movie", null));
         Assert.True(NextUp.HasNext("movie", new PlayQueue.Playlist(1)));
-        Assert.Equal(0, NextUp.StartOf(Of(1, "episode") with { UserState = new UserState { PositionMs = 50_000, Watched = true } }));
+        // A rewatch stopped part way resumes too.
+        Assert.Equal(50_000, NextUp.StartOf(Of(1, "episode") with { UserState = new UserState { PositionMs = 50_000, Watched = true } }));
         Assert.Equal(50_000, NextUp.StartOf(Of(1, "episode") with { UserState = new UserState { PositionMs = 50_000 } }));
         Assert.Equal("S1 · E2", NextUp.LabelOf(Of(1, "episode") with { ParentIndex = 1, Index = 2 }));
         Assert.Null(NextUp.LabelOf(Of(1, "movie")));

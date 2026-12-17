@@ -95,11 +95,12 @@ end sub
 
 ' The server doesn't answer: this screen gives way to one that says so,
 ' with Try again (this screen again, or retry) and Switch server. A covered
-' screen leaves it be; it asks again when it shows.
-sub uiUnreachable(retry = invalid as dynamic)
+' screen leaves it be; it asks again when it shows. reason "another": what
+' answers at the address couldn't prove it is the server.
+sub uiUnreachable(retry = invalid as dynamic, reason = "" as string)
     if not m.top.active then return
     if retry = invalid then retry = { to: m.top.route, params: m.top.params }
-    uiNavigate({ to: "unreachable", replace: true, params: { retry: retry } })
+    uiNavigate({ to: "unreachable", replace: true, params: { retry: retry, reason: reason } })
 end sub
 
 ' What a failed answer leads to: true when it was handled here (the server
@@ -107,18 +108,46 @@ end sub
 ' request was the profile's before a switch, and the screens start again).
 function uiFailed(answer as object) as boolean
     if answer.error = "network"
-        uiUnreachable()
+        reason = ""
+        if GetInterface(answer.reason, "ifString") <> invalid then reason = answer.reason
+        uiUnreachable(invalid, reason)
         return true
     end if
     return answer.error = "signed_out" or answer.error = "profile_changed"
 end function
 
-' Roku's launch beacon, once: the first screen can be used.
+' Roku's launch beacon, once: the first screen can be used. Launched with
+' a deep link, the app holds it (the scene's launchHeld) until what the
+' link names plays, as Roku asks: its launch is measured to the playback,
+' not to the Home under the player.
 sub uiLaunched()
     scene = m.top.getScene()
     if scene.launched then return
+    scene.launchReady = true
+    if scene.launchHeld then return
     scene.launched = true
     scene.signalBeacon("AppLaunchComplete")
+end sub
+
+' Playback started (a player's video plays, Now Playing shows): the
+' launch beacon held for a deep link goes now.
+sub uiLaunchPlayed()
+    scene = m.top.getScene()
+    if not scene.launchHeld then return
+    scene.launchHeld = false
+    if scene.launched then return
+    scene.launched = true
+    scene.signalBeacon("AppLaunchComplete")
+end sub
+
+' The deep link ended without playing (dropped, nothing to play, its
+' player closed first): the launch beacon goes as it would have without
+' the link, now if the first screen is ready.
+sub uiLaunchFree()
+    scene = m.top.getScene()
+    if not scene.launchHeld then return
+    scene.launchHeld = false
+    if scene.launchReady then uiLaunched()
 end sub
 
 ' What picks the language shown (I18n.brs's i18nShown and i18nRow): the
@@ -142,18 +171,38 @@ function uiLanguageFacts() as object
     }
 end function
 
+' A dialog in Pley's look (shared/DialogCard), of kind "message",
+' "keyboard" (words typed) or "pin": uiShowDialog shows it once its fields
+' are set. Roku's own dialogs draw in the Roku's font and colors.
+function uiDialog(kind = "message" as string) as object
+    dialog = CreateObject("roSGNode", "DialogCard")
+    dialog.kind = kind
+    return dialog
+end function
+
+' Shows a dialog over everything, the scene's: the focus is in it until it
+' closes, then back where it was.
+sub uiShowDialog(dialog as object)
+    m.top.getScene().dialogCard = dialog
+end sub
+
+' The dialog shown last (it may have closed since), or invalid.
+function uiShownDialog() as dynamic
+    return m.top.getScene().dialogCard
+end function
+
 ' A message with an OK button.
 sub uiMessage(title as string, lines as object)
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = title
     dialog.message = lines
     dialog.buttons = [t("common.actions.ok")]
     dialog.observeField("buttonSelected", "uiCloseDialog")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub uiCloseDialog()
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     if dialog <> invalid then dialog.close = true
 end sub
 

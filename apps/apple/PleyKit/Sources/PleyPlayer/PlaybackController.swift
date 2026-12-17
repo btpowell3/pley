@@ -281,6 +281,13 @@ public final class PlaybackController: ObservableObject {
     private var next: ItemSummary?
     private var nextLookup: Task<Void, Never>?
     private var nextAsked = false
+    /// The show's episodes in its order, when the server lists them
+    /// (`GET /api/items/{id}/episodes`): what Previous plays outside a queue.
+    private var showOrder: [Int]?
+    /// The show or season whose shuffle was turned off: turned on again, the
+    /// same is shuffled (a season's stays the season's).
+    private var unshuffled: Int?
+    private var episodesTask: Task<Void, Never>?
     /// The Up Next countdown's time left, counted on the clock while it is meant to play.
     private var countdownLeftMs: Int?
     private var lastCountdownAt: Int64 = 0
@@ -422,15 +429,165 @@ public final class PlaybackController: ObservableObject {
         }
     }
 
+    // MARK: Episodes and queues
+
+    /// How many of a queue's entries the list shows, from a few before the one playing.
+    static let listLength = 100
+    static let listBefore = 10
+
+    /// Plays what came before now: the queue's entry before this one, else
+    /// the show's episode before this one (in its order, Specials aside);
+    /// says so when there is none, unless `quietly` (a remote's command).
+    public func playPrevious(quietly: Bool = false) {
+        guard !closed, !stopped else { return }
+        if let queue = request.queue {
+            guard let id = queue.previousId, let moved = queue.moved(to: queue.position - 1) else {
+                if !quietly { state.notice = PlayerTexts.firstInQueue }
+                return
+            }
+            return play(id, through: moved)
+        }
+        guard let item, let order = showOrder, let at = order.firstIndex(of: item.id), at > 0 else {
+            if !quietly, item?.kind == .episode { state.notice = PlayerTexts.firstEpisode }
+            return
+        }
+        play(order[at - 1], through: nil)
+    }
+
+    /// Plays the list's `entry`, where it was left: through the queue at
+    /// its place, or a season's episode by itself.
+    public func play(_ entry: EpisodeEntry) {
+        guard !closed, !stopped, !entry.current else { return }
+        play(entry.itemId, through: entry.queueIndex.flatMap { request.queue?.moved(to: $0) })
+    }
+
+    /// Shuffle in the player (the web's): on, the show's other episodes in a
+    /// random order come after this one, each once; off, the episodes after
+    /// this one, in order. It plays on either way.
+    public func toggleShuffle() {
+        guard !closed, !stopped, state.canShuffle, let item else { return }
+        if let queue = request.queue, queue.kind == .shuffle {
+            unshuffled = queue.id
+            request.queue = nil
+            queueChanged(PlayerTexts.shuffleOff)
+            return
+        }
+        guard let show = item.summary.grandparentId else { return }
+        let of = unshuffled.flatMap { $0 == item.summary.parentId ? $0 : nil } ?? show
+        let api = env.api
+        let itemId = item.id
+        Task { [weak self] in
+            let ids = (try? await api.episodes(of: of, shuffle: true)) ?? nil
+            guard let self, !self.closed, self.item?.id == itemId else { return }
+            let others = (ids ?? []).filter { $0 != itemId }
+            guard !others.isEmpty else {
+                self.state.notice = PlayerTexts.nothingToShuffle
+                return
+            }
+            self.request.queue = PlayQueue(kind: .shuffle, id: of, itemIds: [itemId] + others)
+            self.queueChanged(PlayerTexts.shuffleOn)
+        }
+    }
+
+    /// The queue changed under what plays: what was to come next is
+    /// forgotten, and the list, Previous and Shuffle follow. With Up Next
+    /// showing, or at the end, what comes next in the new order takes the
+    /// card at once, as on the other apps; otherwise it is looked up when
+    /// its time comes.
+    private func queueChanged(_ notice: String) {
+        let card = state.upNext
+        hideUpNext()
+        nextLookup?.cancel()
+        nextLookup = nil
+        next = nil
+        nextAsked = false
+        state.notice = notice
+        followEpisodes()
+        let queue = request.queue
+        guard card != nil || ended, let item, NextUp.hasNext(item.kind, queue: queue) else { return }
+        // A card that waited (autoplay off, or canceled before the end) keeps waiting.
+        let counting = card.map { $0.secondsLeft != nil } ?? true
+        lookUpNext { [weak self] found in
+            guard let self, let found, !self.closed, !self.stopped, self.request.queue == queue else { return }
+            self.showUpNext(found, countdown: counting)
+        }
+    }
+
+    /// Reads item `id`, then plays it through `queue`.
+    private func play(_ id: Int, through queue: PlayQueue?) {
+        let api = env.api
+        Task { [weak self] in
+            guard let found = try? await api.item(id).summary else { return }
+            guard let self, !self.closed, !self.stopped else { return }
+            self.switchTo(found, queue: queue)
+        }
+    }
+
+    /// What Shuffle, Previous, Next and the list can do for the item
+    /// playing: read as it starts, and again as the queue changes.
+    private func followEpisodes() {
+        episodesTask?.cancel()
+        guard let item else { return }
+        let queue = request.queue
+        let isEpisode = item.kind == .episode
+        state.hasNext = NextUp.hasNext(item.kind, queue: queue)
+        state.shuffling = queue?.kind == .shuffle
+        state.hasPrevious = queue?.previousId != nil
+        state.canShuffle = state.shuffling
+        let api = env.api
+        let itemId = item.id
+        let show = item.summary.grandparentId
+        let season = item.summary.parentId
+        episodesTask = Task { [weak self] in
+            // The show's order, for Previous, and whether the server shuffles.
+            let order = isEpisode && show != nil ? ((try? await api.episodes(of: show ?? 0)) ?? nil) : nil
+            guard let self, !Task.isCancelled, self.item?.id == itemId else { return }
+            self.showOrder = order
+            if let order {
+                if queue == nil, let at = order.firstIndex(of: itemId) { self.state.hasPrevious = at > 0 }
+                self.state.canShuffle = (queue == nil || queue?.kind == .shuffle) && order.count > 1
+            }
+            let list = await Self.list(queue: queue, season: isEpisode ? season : nil, playing: itemId, api: api)
+            guard !Task.isCancelled, self.item?.id == itemId else { return }
+            self.state.episodes = list
+        }
+    }
+
+    /// The list: a window of the queue around the entry playing, or the
+    /// season's episodes; `nil` where the server can't list a queue's items.
+    private static func list(queue: PlayQueue?, season: Int?, playing: Int, api: PleyAPI) async -> EpisodeList? {
+        if let queue {
+            let start = max(queue.position - listBefore, 0)
+            let ids = Array(queue.itemIds[start..<min(start + listLength, queue.itemIds.count)])
+            guard let found = (try? await api.items(ids)) ?? nil else { return nil }
+            let byId = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let entries = ids.enumerated().compactMap { offset, id -> EpisodeEntry? in
+                let index = start + offset
+                return byId[id].map {
+                    EpisodeEntry($0, queueIndex: index, current: index == queue.position, played: index < queue.position)
+                }
+            }
+            return EpisodeList(title: PlayerTexts.queue,
+                               position: PlayerTexts.position(queue.position + 1, of: queue.itemIds.count),
+                               entries: entries)
+        }
+        guard let season, let episodes = try? await api.children(season) else { return nil }
+        let entries = episodes.filter { $0.kind == .episode }.map {
+            EpisodeEntry($0, queueIndex: nil, current: $0.id == playing, played: false)
+        }
+        return entries.count > 1 ? EpisodeList(title: PlayerTexts.episodes, position: nil, entries: entries) : nil
+    }
+
     // MARK: The profile's remotes
 
     /// The remote's commands a playback of `kind` (through `queue`, of
-    /// `file`) obeys: a video has no previous, next only where something
-    /// can follow, audio where the file has tracks to choose between,
-    /// subtitles where it has any, and quality, as its own menus offer them.
+    /// `file`) obeys: next and previous only where something can follow (a
+    /// show's episode, a queue's entry), audio where the file has tracks to
+    /// choose between, subtitles where it has any, and quality, as its own
+    /// menus offer them.
     public static func controls(_ kind: ItemKind, queue: PlayQueue? = nil, file: MediaFile? = nil) -> [Control] {
         var controls: [Control] = [.play, .pause, .seek, .skip]
-        if NextUp.hasNext(kind, queue: queue) { controls.append(.next) }
+        if NextUp.hasNext(kind, queue: queue) || queue != nil { controls.append(contentsOf: [.next, .previous]) }
         if (file?.streams(.audio).count ?? 0) > 1 { controls.append(.audio) }
         if !(file?.streams(.subtitle).isEmpty ?? true) { controls.append(.subtitles) }
         controls.append(.quality)
@@ -446,7 +603,7 @@ public final class PlaybackController: ObservableObject {
     /// `sessionId` (`player_command`): acted on only when it is the session
     /// playing now, then reported at once, so the remote sees it. A seek
     /// stops at the start and the end, a skip counts from where it is, next
-    /// with nothing next does nothing, and a video has no previous. Audio
+    /// with nothing next or previous with nothing before does nothing. Audio
     /// and subtitles change as the player's own menus change them, saved
     /// for the movie or show, and the quality as its Quality menu does,
     /// kept as its pick; one that plays already is said again.
@@ -493,8 +650,11 @@ public final class PlaybackController: ObservableObject {
             // The menu's own way: kept for this kind of network, and played beside the session playing.
             selectQuality(id)
             report(wantPlay ? .playing : .paused)
+        case .previous:
+            // Nothing is said here when nothing comes before.
+            playPrevious(quietly: true)
         default:
-            // Videos have no previous; a newer remote's command is left alone.
+            // A newer remote's command is left alone.
             break
         }
     }
@@ -716,12 +876,21 @@ public final class PlaybackController: ObservableObject {
         }
     }
 
+    /// The video plays, or means to, on a TV through AirPlay rather than on
+    /// this device. Paused there, it doesn't count.
+    public var playsOnAirPlay: Bool {
+        !closed && !stopped && wantPlay && !ended && engine?.playsExternally() == true
+    }
+
     /// iPhone, iPad and Apple TV: the app went to the background. It
     /// pauses and reports; the session is kept. Returns once the report
-    /// went out (the app holds a background task until then).
+    /// went out (the app holds a background task until then). A video
+    /// playing on a TV through AirPlay plays on, as the TV shows it, and
+    /// reports as it plays; its session is checked on return all the same.
     public func appWillBackground() async {
         guard !closed else { return }
         backgroundedAt = env.clock.now()
+        guard !playsOnAirPlay else { return }
         pause()
         await env.reporter.flush(timeoutMs: Self.flushMs, clock: env.clock)
     }
@@ -757,6 +926,7 @@ public final class PlaybackController: ObservableObject {
         tickTask?.cancel()
         eventTask?.cancel()
         nextLookup?.cancel()
+        episodesTask?.cancel()
         hideSubtitles()
         deletePictureFiles()
         removePictureFolder()
@@ -788,6 +958,7 @@ public final class PlaybackController: ObservableObject {
                 Task { await late.send(using: api) }
             }
             item = found
+            followEpisodes()
             let downloaded = env.local.flatMap { local in
                 found.files.lazy.filter { self.request.fileId == nil || $0.id == self.request.fileId }
                     .compactMap { file in local.file(file.id).map { (file, $0) } }.first
@@ -1469,6 +1640,12 @@ public final class PlaybackController: ObservableObject {
     /// watched, with the quality chosen (Automatic from what the server
     /// knows of the network).
     private func switchTo(_ target: ItemSummary) {
+        // Through a queue, the next of its items; otherwise the next episode by itself.
+        switchTo(target, queue: request.queue.flatMap { $0.nextId == target.id ? $0.advanced() : nil })
+    }
+
+    /// Plays `target` through `queue` (`nil`: by itself), as `switchTo(_:)` does.
+    private func switchTo(_ target: ItemSummary, queue: PlayQueue?) {
         guard !closed, !stopped else { return }
         hideUpNext()
         nextLookup?.cancel()
@@ -1479,9 +1656,12 @@ public final class PlaybackController: ObservableObject {
         let position = livePosition()
         endSession(at: position)
         engine?.pause()
-        // Through a queue, the next of its items; otherwise the next episode by itself.
-        let queue = request.queue.flatMap { $0.nextId == target.id ? $0.advanced() : nil }
         request = PlayRequest(itemId: target.id, startMs: NextUp.startOf(target), queue: queue)
+        episodesTask?.cancel()
+        showOrder = nil
+        state.hasPrevious = false
+        state.canShuffle = false
+        state.episodes = nil
         item = nil
         file = nil
         localFile = nil
@@ -2040,12 +2220,12 @@ public final class PlaybackController: ObservableObject {
         fail(Self.sentence(words), canRetry: canRetry)
     }
 
-    /// The app's lower-case texts as a sentence.
-    static func sentence(_ text: String) -> String {
+    /// The app's lower-case texts as a sentence, the capital the language
+    /// shown's: Turkish writes "i" as "İ". Chinese and Japanese end with "。".
+    static func sentence(_ text: String, locale: Locale = ShownLanguage.locale) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let first = trimmed.first else { return trimmed }
-        let capital = first.uppercased() + trimmed.dropFirst()
-        return ".…!?".contains(capital.last!) ? capital : capital + "."
+        return Language.fullStop(String(first).uppercased(with: locale) + trimmed.dropFirst())
     }
 }
 

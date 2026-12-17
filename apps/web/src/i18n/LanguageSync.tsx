@@ -2,11 +2,13 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMe, useServer } from "@/api/hooks";
 import { currentLanguage, deviceChoiceLanguage, deviceLanguage, onDeviceLanguage, pickLanguage, setLanguage } from ".";
+import { setServerFormats } from "./dates";
 
 /**
  * Keeps the app in the language it should be in: the signed-in account's,
  * else this device's, else the server language. Reads the account from the
- * cache without asking for it (pages that need it do).
+ * cache without asking for it (pages that need it do). Dates and times
+ * take the server's default formats while this browser's are Automatic.
  */
 export function LanguageSync() {
   const server = useServer();
@@ -28,6 +30,13 @@ export function LanguageSync() {
       () => undefined,
     );
   }, [wanted, qc]);
+
+  // Kept until the server answers (./dates): a server that names none, before them, has none.
+  const dateFormat = server.data ? (server.data.date_format ?? null) : undefined;
+  const timeFormat = server.data ? (server.data.time_format ?? null) : undefined;
+  useEffect(() => {
+    if (dateFormat !== undefined) setServerFormats(dateFormat, timeFormat);
+  }, [dateFormat, timeFormat]);
 
   return null;
 }

@@ -131,39 +131,5 @@
     "notFound": "Person not found",
     "notFoundBody": "No one by that link has anything in your libraries.",
     "failed": "Couldn't load this person"
-  },
-  "dates": {
-    "medium": "{{month}} {{day}}, {{year}}",
-    "long": "{{day}} {{month}} {{year}}"
-  },
-  "months": {
-    "short": {
-      "jan": "Jan",
-      "feb": "Feb",
-      "mar": "Mar",
-      "apr": "Apr",
-      "may": "May",
-      "jun": "Jun",
-      "jul": "Jul",
-      "aug": "Aug",
-      "sep": "Sep",
-      "oct": "Oct",
-      "nov": "Nov",
-      "dec": "Dec"
-    },
-    "long": {
-      "january": "January",
-      "february": "February",
-      "march": "March",
-      "april": "April",
-      "may": "May",
-      "june": "June",
-      "july": "July",
-      "august": "August",
-      "september": "September",
-      "october": "October",
-      "november": "November",
-      "december": "December"
-    }
   }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="music_count_albums">
+        <item quantity="one">%1$,d album</item>
+        <item quantity="few">%1$,d albumy</item>
+        <item quantity="many">%1$,d albumów</item>
+        <item quantity="other">%1$,d albumu</item>
+    </plurals>
+    <plurals name="music_count_tracks">
+        <item quantity="one">%1$,d utwór</item>
+        <item quantity="few">%1$,d utwory</item>
+        <item quantity="many">%1$,d utworów</item>
+        <item quantity="other">%1$,d utworu</item>
+    </plurals>
+</resources>

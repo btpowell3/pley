@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_folders_title">폴더 선택</string>
+    <string name="admin_folders_select">이 폴더 선택</string>
+    <string name="admin_folders_up">상위 폴더로</string>
+    <string name="admin_folders_placeholder">경로를 입력하세요. 예: D:\\Media\\Movies 또는 /mnt/media</string>
+    <string name="admin_folders_path_label">폴더 경로</string>
+    <string name="admin_folders_go">이동</string>
+    <string name="admin_folders_back_to_top">맨 위로</string>
+    <string name="admin_folders_empty">하위 폴더가 없습니다.</string>
+</resources>

@@ -184,9 +184,10 @@ private fun DownloadRow(
     val size = formatBytes(entry.sizeBytes, words)
     val line = when (entry.state) {
         DownloadState.Done -> when {
-            entry.watched -> stringResource(R.string.downloads_watched, size)
+            // Time left first: a rewatch stopped part way shows how far it got.
             entry.positionMs > 0 && (entry.durationMs ?: 0) > entry.positionMs ->
                 stringResource(R.string.downloads_left, size, formatRuntime((entry.durationMs ?: 0) - entry.positionMs, words))
+            entry.watched -> stringResource(R.string.downloads_watched, size)
             else -> listOfNotNull(entry.year?.takeIf { entry.kind == ItemKind.Movie }?.toString(), size).joinToString(" · ")
         }
         DownloadState.Downloading -> stringResource(R.string.downloads_progress, (entry.fraction * 100).toInt(), size)

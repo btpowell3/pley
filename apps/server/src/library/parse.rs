@@ -86,7 +86,7 @@ static TAGS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[[^\]]*\]|\{[^}]*\
 static NAME_NUMBER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(.+?)[ ._-]+(\d{1,4})(?:v\d+)?(?:\s+-\s+(.+))?$").unwrap());
 static SEASON_DIR: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)^(?:season|series|staffel|saison|temporada|stagione|seizoen|s)[ ._-]*(\d{1,4})\b").unwrap()
+    Regex::new(r"(?i)^(?:season|series|staffel|saison|temporada|stagione|seizoen|sezon|s)[ ._-]*(\d{1,4})\b").unwrap()
 });
 static SPECIALS_DIR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^specials?$").unwrap());
 static JUNK: LazyLock<Regex> = LazyLock::new(|| {
@@ -1384,6 +1384,7 @@ pub(crate) mod tests {
         assert_eq!(season_from_dir("S03"), Some(3));
         assert_eq!(season_from_dir("Specials"), Some(0));
         assert_eq!(season_from_dir("Staffel 4"), Some(4));
+        assert_eq!(season_from_dir("Sezon 02"), Some(2));
         assert_eq!(season_from_dir("Sherlock"), None);
     }
 

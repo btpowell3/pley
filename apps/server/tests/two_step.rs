@@ -3,7 +3,7 @@
 //! the other ways into an account, and the ways back in for someone who
 //! lost their phone.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode, header};
 use base64::Engine;

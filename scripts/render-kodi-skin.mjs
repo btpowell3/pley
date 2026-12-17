@@ -7,8 +7,12 @@
 // are the Android TV app's dp doubled, as Kodi's 1080-line screens are
 // twice its 540.
 //
-// White pictures are tinted by Kodi (colordiffuse); masks are drawn as
-// `diffuse` over artwork, which keeps their opaque parts.
+// The pictures are white, for Kodi to tint in the theme's colors
+// (colordiffuse, from the Home properties themes.py fills): each part of a
+// control in a color of its own is a picture of its own. Masks are drawn as
+// `diffuse` over artwork, which keeps their opaque parts. The themes'
+// backdrops (the web's --glow and --sidebar in apps/web/src/index.css) are
+// pictures in their colors, as the Roku's are.
 //
 //   bun scripts/render-kodi-skin.mjs
 
@@ -20,15 +24,7 @@ import { renderer } from "./svg-render.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "apps/kodi/plugin.video.pley/resources/skins/default/media");
 
-// pley's colors (apps/android/core/designsystem/.../PleyColors.kt).
-const BG = "#0b0d10";
-const FG = "#e9ebef";
-const CONTROL = "#6c7584";
-const OUTLINE = "#3a4250";
-const ACCENT = "#38bdf8";
-const ACCENT_BRIGHT = "#7dd3fc";
-const ON_ACCENT = "#03131f";
-const SURFACE2 = "#191d24";
+const WHITE = "#ffffff";
 
 /** Lucide's icons as the Android app has them: name → { filled, paths }. */
 function lucide() {
@@ -85,47 +81,65 @@ const add = (name, width, height, body) => pictures.push({ name, width, height, 
 for (const name of [
   "search", "house", "clapperboard", "tv", "music", "image", "folder", "list-music", "layers", "settings",
   "play", "refresh-cw", "arrow-up-narrow-wide", "arrow-down-wide-narrow", "sliders-horizontal", "chevron-down",
-  "check", "circle-check", "server", "log-out", "lock", "tv-minimal", "chevron-right",
+  "check", "circle-check", "server", "log-out", "lock", "tv-minimal", "chevron-right", "book-headphones",
+  "arrow-up-down", "rotate-ccw", "eye-off", "bookmark-plus", "bookmark-check", "list-plus", "film", "ellipsis",
+  "info", "shuffle",
 ]) {
-  add(`icon-${name}.png`, 40, 40, icon(name, 40, "#ffffff"));
+  add(`icon-${name}.png`, 40, 40, icon(name, 40, WHITE));
 }
-add("icon-star.png", 28, 28, icon("star", 28, "#ffffff"));
-add("icon-arrow-right.png", 48, 48, icon("arrow-right", 48, "#ffffff"));
+add("icon-star.png", 28, 28, icon("star", 28, WHITE));
+add("icon-arrow-right.png", 48, 48, icon("arrow-right", 48, WHITE));
 
-// The round buttons (TvRoundButton): 80 square, corners 12, at rest bg at
-// 80 % with the control edge and the icon in fg, focused the accent with
-// the icon in on-accent.
-for (const name of ["rotate-ccw", "circle-check", "eye-off", "bookmark-plus", "bookmark-check", "list-plus", "film", "ellipsis", "info", "shuffle"]) {
-  add(`button-${name}.png`, 80, 80, box(80, 80, 12, "rgba(11,13,16,0.8)", CONTROL, 2) + icon(name, 40, FG, 20, 20));
-  add(`button-${name}-focus.png`, 80, 80, box(80, 80, 12, ACCENT) + icon(name, 40, ON_ACCENT, 20, 20));
-}
+// Plain shapes to tint: corners of 4 (badges), 8 (tiles), 12 (controls);
+// circles. A round button (TvRoundButton) is round12 in its fill, edge12 in
+// the control color and its icon over them.
+add("round4.png", 16, 16, box(16, 16, 4, WHITE));
+add("round8.png", 32, 32, box(32, 32, 8, WHITE));
+add("round12.png", 48, 48, box(48, 48, 12, WHITE));
+add("circle.png", 128, 128, `<circle cx="64" cy="64" r="64" fill="${WHITE}"/>`);
 
-// Pills (TvPillButton), cut as nine-slice pictures: at rest fg at 12 % with
-// the control edge, focused the accent. With an icon, it is in the left
-// 80 px (40 of room, then the icon), which Kodi never stretches; the label
-// starts after it.
-add("pill.png", 48, 80, box(48, 80, 12, "rgba(233,235,239,0.12)", CONTROL, 2));
-add("pill-focus.png", 48, 80, box(48, 80, 12, ACCENT));
-for (const name of ["play", "refresh-cw", "arrow-up-down"]) {
-  add(`pill-${name}.png`, 160, 80, box(160, 80, 12, "rgba(233,235,239,0.12)", CONTROL, 2) + icon(name, 40, FG, 40, 20));
-  add(`pill-${name}-focus.png`, 160, 80, box(160, 80, 12, ACCENT) + icon(name, 40, ON_ACCENT, 40, 20));
-}
-// Chips (the library's sort and filters): surface3 at rest, no edge.
-add("chip.png", 48, 80, box(48, 80, 12, "#222731"));
-for (const name of ["arrow-up-narrow-wide", "arrow-down-wide-narrow", "sliders-horizontal"]) {
-  add(`chip-${name}.png`, 160, 80, box(160, 80, 12, "#222731") + icon(name, 40, FG, 32, 20));
-  add(`chip-${name}-focus.png`, 160, 80, box(160, 80, 12, ACCENT) + icon(name, 40, ON_ACCENT, 32, 20));
-}
-// A chip that is on (TvChip's selected) leads with a check, in the accent at rest.
-add("chip-check.png", 160, 80, box(160, 80, 12, "#222731") + icon("check", 40, ACCENT, 32, 20));
-add("chip-check-focus.png", 160, 80, box(160, 80, 12, ACCENT) + icon("check", 40, ON_ACCENT, 32, 20));
+// Edges, 2 px (1 dp) unless named: a control's (corners 12), a theme card's
+// in use (4 px), the search field's at rest and focused (corners 8, 2 and
+// 4 px), a badge's (corners 4) and a circle's (a swatch's, 40 px).
+const edge = (width, height, r, stroke) => box(width, height, r, "none", WHITE, stroke);
+add("edge12.png", 48, 48, edge(48, 48, 12, 2));
+add("edge12-4.png", 48, 48, edge(48, 48, 12, 4));
+add("edge8.png", 32, 32, edge(32, 32, 8, 2));
+add("edge8-4.png", 32, 32, edge(32, 32, 8, 4));
+add("edge4.png", 16, 16, edge(16, 16, 4, 2));
+add("edge-circle.png", 40, 40, `<circle cx="20" cy="20" r="19" fill="none" stroke="${WHITE}" stroke-width="2"/>`);
 
-// Plain shapes, white, to tint: corners of 4 (badges), 8 (tiles), 12
-// (controls); circles.
-add("round4.png", 16, 16, box(16, 16, 4, "#ffffff"));
-add("round8.png", 32, 32, box(32, 32, 8, "#ffffff"));
-add("round12.png", 48, 48, box(48, 48, 12, "#ffffff"));
-add("circle.png", 128, 128, `<circle cx="64" cy="64" r="64" fill="#ffffff"/>`);
+// Pills (TvPillButton), 80 tall, cut as nine-slice pictures, tinted fg at
+// rest: fg at 12 % with an edge at half (the control color's place: one
+// tint colors the whole picture), and the focus is round12 in the accent.
+// Kodi sizes a button to its label but gives it one picture, so a pill or
+// a chip with an icon is two pieces side by side: a cap (96 wide: 40 of
+// room, the icon, 16 more) and the label's button, whose picture is clear
+// over its first 40 px, where it sits on the cap, rounded at the right.
+const pill = (width, height, left, right) => {
+  const r = 12;
+  const x0 = left ? 0 : -r;
+  const x1 = right ? width : width + r;
+  const shape = `x="${x0 + 1}" y="1" width="${x1 - x0 - 2}" height="${height - 2}" rx="${r - 1}"`;
+  return `<clipPath id="c"><rect width="${width}" height="${height}"/></clipPath><g clip-path="url(#c)"><rect x="${x0}" width="${x1 - x0}" height="${height}" rx="${r}" fill="${WHITE}" fill-opacity="0.12"/><rect ${shape} fill="none" stroke="${WHITE}" stroke-opacity="0.5" stroke-width="2"/></g>`;
+};
+const solid = (width, height, left, right) => {
+  const r = 12;
+  const x0 = left ? 0 : -r;
+  const x1 = right ? width : width + r;
+  return `<clipPath id="c"><rect width="${width}" height="${height}"/></clipPath><rect clip-path="url(#c)" x="${x0}" width="${x1 - x0}" height="${height}" rx="${r}" fill="${WHITE}"/>`;
+};
+add("pill.png", 48, 80, pill(48, 80, true, true));
+add("cap-pill.png", 96, 80, pill(96, 80, true, false));
+add("cap.png", 96, 80, solid(96, 80, true, false));
+add("body-pill.png", 80, 80, `<g transform="translate(40 0)">${pill(40, 80, false, true)}</g>`);
+add("body.png", 80, 80, `<g transform="translate(40 0)">${solid(40, 80, false, true)}</g>`);
+
+// An accent chip on Appearance: a capsule 76 tall, its edge, and the focus
+// ring 6 px out from it (nine-slice).
+add("capsule.png", 152, 76, `<rect width="152" height="76" rx="38" fill="${WHITE}"/>`);
+add("capsule-edge.png", 152, 76, `<rect x="1" y="1" width="150" height="74" rx="37" fill="none" stroke="${WHITE}" stroke-width="2"/>`);
+add("capsule-ring.png", 176, 100, `<rect x="3" y="3" width="170" height="94" rx="47" fill="none" stroke="${WHITE}" stroke-width="6"/>`);
 
 // Tile masks, exactly each tile's size, corners 8 (4 dp).
 for (const [name, width, height] of [
@@ -139,22 +153,21 @@ for (const [name, width, height] of [
 }
 add("mask-circle.png", 192, 192, `<circle cx="96" cy="96" r="96" fill="#ffffff"/>`);
 
-// The focus ring (design spec §1.4): a 6 px accent-bright stroke whose
-// middle runs 9 px outside the tile, radii 14 inside and 20 outside;
+// The focus ring (design spec §1.4), tinted accent-bright: a 6 px stroke
+// whose middle runs 9 px outside the tile, radii 14 inside and 20 outside;
 // nine-slice, drawn 12 px out from the tile all round. People's is a circle.
-add("ring.png", 64, 64, `<rect x="3" y="3" width="58" height="58" rx="17" fill="none" stroke="${ACCENT_BRIGHT}" stroke-width="6"/>`);
-add("ring-circle.png", 216, 216, `<circle cx="108" cy="108" r="105" fill="none" stroke="${ACCENT_BRIGHT}" stroke-width="6"/>`);
+add("ring.png", 64, 64, `<rect x="3" y="3" width="58" height="58" rx="17" fill="none" stroke="${WHITE}" stroke-width="6"/>`);
+add("ring-circle.png", 216, 216, `<circle cx="108" cy="108" r="105" fill="none" stroke="${WHITE}" stroke-width="6"/>`);
 
-// What sits on art: the watched tick (bg at 80 %, an accent check), the
-// line along a tile's inner edge (white at 6 %) and quality badges' edge.
-add("tick.png", 40, 40, box(40, 40, 4, "rgba(11,13,16,0.8)") + `<path d="M28 14 17 25l-5-5" fill="none" stroke="${ACCENT}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
+// The watched tick's check, on round4 in bg at 80 %, tinted the accent.
+add("tick-check.png", 40, 40, `<path d="M28 14 17 25l-5-5" fill="none" stroke="${WHITE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
+// The line along a tile's inner edge: white at 6 %, tinted fg.
 add("hairline.png", 32, 32, box(32, 32, 8, "none", "rgba(255,255,255,0.06)", 2));
-add("badge.png", 16, 16, box(16, 16, 4, "none", OUTLINE, 2));
 
-// The search field: surface2, corners 8, a control edge at rest, an
-// accent-bright one when focused.
-add("field.png", 32, 32, box(32, 32, 8, SURFACE2, CONTROL, 2));
-add("field-focus.png", 32, 32, box(32, 32, 8, SURFACE2, ACCENT_BRIGHT, 4));
+// A theme's preview on Appearance (282 by 159): its corners, and its
+// sidebar's, a quarter of it at its left.
+add("mask-preview.png", 282, 159, box(282, 159, 8, WHITE));
+add("mask-preview-side.png", 70, 159, `<clipPath id="c"><rect width="70" height="159"/></clipPath><rect clip-path="url(#c)" width="90" height="159" rx="8" fill="${WHITE}"/>`);
 
 // Gradients, white with alpha, tinted bg by Kodi: the backdrop's scrim from
 // the left (bg at 100 % at 0, 92 % at 600 px, 85 % at 1120, 0 at 1600),
@@ -193,11 +206,38 @@ for (let i = 0; i < 24; i++) {
   );
 }
 
+// The themes' backdrops, as the web draws them behind its pages (--glow,
+// on the theme's bg) and Sunshine's rainbow over its sidebar (--sidebar,
+// clear, over the open rail): CSS drawn by the browser itself, at half the
+// screen, which Kodi stretches. themes.py names the themes that have them.
+const css = readFileSync(join(root, "apps/web/src/index.css"), "utf8");
+const themes = JSON.parse(readFileSync(join(root, "packages/themes/themes.json"), "utf8")).themes;
+// A theme's own block, as spec.ts finds it: the one whose selectors name it alone on a line.
+const blocks = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector, body }));
+const variable = (theme, name) => {
+  const block = blocks.find(({ selector }) => new RegExp(`^\\s*\\[data-theme="${theme}"\\]\\s*,?\\s*$`, "m").test(selector));
+  if (!block) throw new Error(`no block for ${theme} in index.css`);
+  const value = new RegExp(`${name}:\\s*([^;]+);`).exec(block.body);
+  return value ? value[1].trim() : "none";
+};
+const html = (width, height, background) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><foreignObject width="${width}" height="${height}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;height:${height}px;background:${background}"></div></foreignObject></svg>`;
+for (const theme of themes) {
+  const glow = variable(theme.id, "--glow");
+  if (glow !== "none") pictures.push({ name: `backdrop-${theme.id}.png`, width: 960, height: 540, svg: html(960, 540, `${glow}, ${theme.colors.bg}`) });
+  const sidebar = variable(theme.id, "--sidebar");
+  if (sidebar !== "none") pictures.push({ name: `sidebar-${theme.id}.png`, width: 4, height: 540, svg: html(4, 540, sidebar) });
+}
+
 mkdirSync(out, { recursive: true });
 // Pictures this script made before and no longer makes go; others stay (pley-white.png).
 const made = new Set(pictures.map((p) => p.name));
 for (const name of readdirSync(out)) {
-  if (!made.has(name) && /^(icon|button|pill|chip|round|circle|mask|ring|tick|hairline|badge|field|scrim|fade|shadow|ph)-?/.test(name) && name !== "pley-white.png") {
+  if (
+    !made.has(name) &&
+    /^(icon|button|pill|chip|round|circle|mask|ring|tick|hairline|badge|field|scrim|fade|shadow|ph|edge|cap|body|capsule|backdrop|sidebar)-?/.test(name) &&
+    name !== "pley-white.png"
+  ) {
     rmSync(join(out, name));
   }
 }

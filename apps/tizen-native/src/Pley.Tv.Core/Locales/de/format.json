@@ -1,0 +1,94 @@
+{
+  "duration": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} Min.",
+    "hours": "{{n}} Std.",
+    "hoursMinutes": "{{hours}} Std. {{minutes}} Min.",
+    "runtimeMinutes": "{{n}} Min.",
+    "left": "Noch {{time}}"
+  },
+  "spoken": {
+    "seconds_one": "{{count}} Sekunde",
+    "seconds_other": "{{count}} Sekunden",
+    "minutes_one": "{{count}} Minute",
+    "minutes_other": "{{count}} Minuten",
+    "hours_one": "{{count}} Stunde",
+    "hours_other": "{{count}} Stunden",
+    "hoursMinutes": "{{hours}} {{minutes}}",
+    "left": "noch {{time}}"
+  },
+  "count": {
+    "seasons_one": "{{count, number}} Staffel",
+    "seasons_other": "{{count, number}} Staffeln",
+    "episodes_one": "{{count, number}} Folge",
+    "episodes_other": "{{count, number}} Folgen",
+    "albums_one": "{{count, number}} Album",
+    "albums_other": "{{count, number}} Alben"
+  },
+  "episode": {
+    "short": "S{{season}} · F{{episode}}",
+    "seasonShort": "S{{season}}",
+    "episodeShort": "F{{episode}}",
+    "season": "Staffel {{number}}",
+    "episode": "Folge {{number}}",
+    "specials": "Specials"
+  },
+  "tile": {
+    "watched": "gesehen",
+    "unwatched_one": "{{count}} Folge nicht gesehen",
+    "unwatched_other": "{{count}} Folgen nicht gesehen"
+  },
+  "relative": {
+    "never": "nie",
+    "now": "jetzt",
+    "today": "heute",
+    "yesterday": "gestern",
+    "tomorrow": "morgen",
+    "thisMinute": "in dieser Minute",
+    "thisHour": "in dieser Stunde",
+    "thisWeek": "diese Woche",
+    "thisMonth": "diesen Monat",
+    "thisYear": "dieses Jahr",
+    "lastWeek": "letzte Woche",
+    "lastMonth": "letzten Monat",
+    "lastYear": "letztes Jahr",
+    "nextWeek": "nächste Woche",
+    "nextMonth": "nächsten Monat",
+    "nextYear": "nächstes Jahr",
+    "secondsAgo_one": "vor {{count}} Sekunde",
+    "secondsAgo_other": "vor {{count}} Sekunden",
+    "minutesAgo_one": "vor {{count}} Minute",
+    "minutesAgo_other": "vor {{count}} Minuten",
+    "hoursAgo_one": "vor {{count}} Stunde",
+    "hoursAgo_other": "vor {{count}} Stunden",
+    "daysAgo_one": "vor {{count}} Tag",
+    "daysAgo_other": "vor {{count}} Tagen",
+    "weeksAgo_one": "vor {{count}} Woche",
+    "weeksAgo_other": "vor {{count}} Wochen",
+    "monthsAgo_one": "vor {{count}} Monat",
+    "monthsAgo_other": "vor {{count}} Monaten",
+    "yearsAgo_one": "vor {{count}} Jahr",
+    "yearsAgo_other": "vor {{count}} Jahren",
+    "inSeconds_one": "in {{count}} Sekunde",
+    "inSeconds_other": "in {{count}} Sekunden",
+    "inMinutes_one": "in {{count}} Minute",
+    "inMinutes_other": "in {{count}} Minuten",
+    "inHours_one": "in {{count}} Stunde",
+    "inHours_other": "in {{count}} Stunden",
+    "inDays_one": "in {{count}} Tag",
+    "inDays_other": "in {{count}} Tagen",
+    "inWeeks_one": "in {{count}} Woche",
+    "inWeeks_other": "in {{count}} Wochen",
+    "inMonths_one": "in {{count}} Monat",
+    "inMonths_other": "in {{count}} Monaten",
+    "inYears_one": "in {{count}} Jahr",
+    "inYears_other": "in {{count}} Jahren"
+  },
+  "clock": {
+    "am": "{{time}}",
+    "pm": "{{time}}"
+  },
+  "date": {
+    "monthNumber": "{{number}}"
+  }
+}

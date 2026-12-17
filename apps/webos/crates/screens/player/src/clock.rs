@@ -17,7 +17,7 @@ pub fn local_hm(unix_secs: i64) -> (u32, u32) {
     })
 }
 
-/// "21:05" or "9:05 PM" for `unix_secs`, as the TV is set to write times.
+/// "21:05" or "9:05 PM" for `unix_secs`, on the clock Settings' Time format picks (`hours24`).
 pub fn time_of_day(unix_secs: i64, hours24: bool) -> String {
     let (h, m) = local_hm(unix_secs);
     pley_core::format::format_time_of_day(h, m, hours24)

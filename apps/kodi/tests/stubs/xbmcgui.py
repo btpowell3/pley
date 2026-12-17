@@ -20,6 +20,14 @@ def getCurrentWindowId():
     return current_window
 
 
+# A dialog over the window on top (9999: none).
+current_dialog = 9999
+
+
+def getCurrentWindowDialogId():
+    return current_dialog
+
+
 class Tag:
     """Records what each setter was given: tag.values["setTitle"]."""
 

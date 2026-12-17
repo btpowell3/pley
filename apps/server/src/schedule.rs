@@ -360,7 +360,7 @@ pub struct Soon {
 
 /// Shows and movies likely to be watched soon (`?1`: played after, `?2`:
 /// added after, in Unix seconds): shows someone played an episode of,
-/// movies someone began and didn't finish, titles on a watchlist, shows
+/// movies someone is part way through, titles on a watchlist, shows
 /// with new episodes that someone watched before, and the 20 newest movies.
 macro_rules! soon_titles {
     () => {
@@ -369,7 +369,7 @@ macro_rules! soon_titles {
              WHERE e.kind = 'episode' AND u.last_played_at > ?1
             UNION
             SELECT u.item_id FROM user_item_state u JOIN items m ON m.id = u.item_id
-             WHERE m.kind = 'movie' AND u.position_ms > 0 AND u.watched = 0 AND u.last_played_at > ?1
+             WHERE m.kind = 'movie' AND u.position_ms > 0 AND u.last_played_at > ?1
             UNION
             SELECT item_id FROM watchlist
             UNION

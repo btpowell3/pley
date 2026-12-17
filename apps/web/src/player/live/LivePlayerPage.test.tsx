@@ -317,6 +317,19 @@ describe("LivePlayerPage, a channel played from the transcoder's segments", () =
     expect(requests.filter((r) => r.path.endsWith("/smaller"))).toHaveLength(1);
   });
 
+  it("waits for the smaller picture through what breaks meanwhile", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    serve({ "POST /api/live/sessions/s1/smaller": () => ({ smaller: true }) });
+    renderWithProviders(<PlayerWithEvents />, { route: "/live/5" });
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+
+    refused(hlsInstances[0]);
+    // The picture it can't take breaks again before the answer comes.
+    act(() => hlsInstances[0]?.emit("hlsError", { fatal: true, type: "mediaError", details: "bufferAppendError" }));
+    await waitFor(() => expect(hlsInstances[1]?.calls).toContain("loadSource /api/live/sessions/s1/index.m3u8"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("says why it stopped when there's no smaller picture", async () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     serve({ "POST /api/live/sessions/s1/smaller": () => ({ smaller: false }) });
@@ -1271,5 +1284,46 @@ describe("LivePlayerPage and picture in picture", () => {
     unmount();
     expect(actions.get("nexttrack")).toBeNull();
     expect(actions.get("previoustrack")).toBeNull();
+  });
+});
+
+describe("LivePlayerPage in full screen", () => {
+  beforeEach(() => {
+    hlsInstances.length = 0;
+    vi.stubGlobal("EventSource", FakeEventSource);
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+    Reflect.deleteProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen");
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("fills the screen with the player and its controls where the browser can", async () => {
+    const user = userEvent.setup();
+    const requestFullscreen = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", { configurable: true, value: requestFullscreen });
+    serve();
+    renderWithProviders(<PlayerWithEvents />, { route: "/live/5" });
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    const button = screen.getByRole("button", { name: "Full screen" });
+    await user.click(button);
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
+    expect(requestFullscreen.mock.contexts[0]).toContainElement(button);
+  });
+
+  it("fills it with the video alone on the iPhone, whose browsers have nothing else", async () => {
+    const user = userEvent.setup();
+    const enter = vi.fn();
+    Object.defineProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen", { configurable: true, value: enter });
+    serve();
+    const { container } = renderWithProviders(<PlayerWithEvents />, { route: "/live/5" });
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(enter).toHaveBeenCalledTimes(1);
+    expect(enter.mock.contexts[0]).toBe(container.querySelector("video"));
   });
 });

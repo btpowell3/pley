@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="person_count_movies">
+        <item quantity="one">%1$,d film</item>
+        <item quantity="few">%1$,d filmy</item>
+        <item quantity="many">%1$,d filmów</item>
+        <item quantity="other">%1$,d filmu</item>
+    </plurals>
+    <plurals name="person_count_shows">
+        <item quantity="one">%1$,d serial</item>
+        <item quantity="few">%1$,d seriale</item>
+        <item quantity="many">%1$,d seriali</item>
+        <item quantity="other">%1$,d serialu</item>
+    </plurals>
+
+    <string name="person_role_actor">W obsadzie</string>
+    <string name="person_role_creator">Pomysł</string>
+    <string name="person_role_director">Reżyseria</string>
+    <string name="person_role_writer">Scenariusz</string>
+    <string name="person_role_producer">Produkcja</string>
+    <string name="person_role_crew">Ekipa</string>
+    <string name="person_role_as">jako %1$s</string>
+    <string name="person_role_guest_star">Gościnnie</string>
+    <plurals name="person_role_episodes">
+        <item quantity="one">%1$s (%2$,d odcinek)</item>
+        <item quantity="few">%1$s (%2$,d odcinki)</item>
+        <item quantity="many">%1$s (%2$,d odcinków)</item>
+        <item quantity="other">%1$s (%2$,d odcinka)</item>
+    </plurals>
+</resources>

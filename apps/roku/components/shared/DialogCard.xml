@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A dialog in Pley's look, as the Android TV app's (TvDialog): a card in
+     surface-2, square as the side panels are, centered over the screen
+     dimmed as under them; its title, the message muted under it, and its
+     buttons (PillButtons) at the right of a row, or in a column for a menu
+     (what can be done with a title). Words are typed on Roku's own keyboard
+     (DynamicKeyboard) and a PIN on its PIN pad (DynamicPinPad), with their
+     text box, between the message and the buttons; a card holding one is
+     in the player's colors, as Roku's keyboards are. The scene shows it over
+     everything (Ui.brs's uiShowDialog), the focus in it until it closes:
+     Back closes it, as Cancel does. It has the fields of Roku's dialogs
+     that the screens set and read. -->
+<component name="DialogCard" extends="Group">
+    <interface>
+        <!-- "message", "keyboard" (words typed) or "pin". -->
+        <field id="kind" type="string" value="message" />
+        <field id="title" type="string" />
+        <!-- The message's paragraphs; whether they say what went wrong (a
+             PIN refused), in the danger color as the sign-in screens say
+             it; and an address to type elsewhere, under them in the
+             title's type and the accent, as Android TV's web dialog shows
+             it. -->
+        <field id="message" type="array" />
+        <field id="problem" type="boolean" />
+        <field id="link" type="string" />
+        <field id="buttons" type="array" />
+        <!-- A menu: its buttons in a column. -->
+        <field id="menu" type="boolean" />
+        <!-- The button the focus starts on (and the one Down reaches from
+             the keyboard), and one whose action can't be undone, its words
+             in the danger color (-1: none). -->
+        <field id="focusButton" type="integer" value="0" />
+        <field id="dangerButton" type="integer" value="-1" />
+        <!-- The words typed, and what the box shows while it is empty; the
+             PIN typed. -->
+        <field id="text" type="string" />
+        <field id="hint" type="string" />
+        <field id="pin" type="string" />
+        <!-- OK on a button (its index), and the button with the focus. -->
+        <field id="buttonSelected" type="integer" alwaysNotify="true" />
+        <field id="buttonFocused" type="integer" />
+        <!-- Closes it; it closed (closed, or Back). -->
+        <field id="close" type="boolean" alwaysNotify="true" onChange="onClose" />
+        <field id="wasClosed" type="boolean" />
+        <!-- Set by the scene: over a player, in the player's colors; shows
+             it, the focus in it. -->
+        <field id="dark" type="boolean" />
+        <field id="open" type="boolean" alwaysNotify="true" onChange="onOpen" />
+        <!-- The focus went elsewhere while it shows (the scene takes note of
+             where, and it takes the focus back). -->
+        <field id="focusLost" type="boolean" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/shared/DialogCard.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Colors.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
+    <children>
+        <Rectangle id="dim" width="1920" height="1080" />
+        <Group id="card">
+            <Rectangle id="back" />
+            <Label id="title" wrap="true" maxLines="2" ellipsizeOnBoundary="true" />
+            <Group id="lines" />
+            <!-- The buttons, a menu's scrolling inside it once they don't
+                 fit. -->
+            <Group id="buttonsClip">
+                <PillButtons id="buttons" buttonHeight="72" />
+            </Group>
+        </Group>
+    </children>
+</component>

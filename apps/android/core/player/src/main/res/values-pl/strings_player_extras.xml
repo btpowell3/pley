@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_stopped_by_admin">Odtwarzanie zostało zatrzymane przez administratora serwera.</string>
+    <string name="session_stopped_elsewhere">Odtwarzanie zatrzymano z innego urządzenia.</string>
+    <string name="live_stopped_by_admin">Transmisja TV na żywo została zatrzymana przez administratora serwera.</string>
+    <string name="live_stopped_elsewhere">TV na żywo zatrzymano z innego urządzenia.</string>
+    <string name="live_server_answered">Serwer odpowiedział kodem %1$d.</string>
+    <string name="live_why_interlaced">Obraz z przeplotem jest zamieniany na progresywny.</string>
+    <string name="live_why_video">To urządzenie nie odtwarza wideo %1$s.</string>
+    <string name="live_why_audio">To urządzenie nie odtwarza dźwięku %1$s.</string>
+    <string name="live_details_interlaced">z przeplotem</string>
+
+    <string name="cast_playing_from">Odtwarzanie z: %1$s</string>
+    <string name="cast_playing_from_another">Odtwarzanie z innego urządzenia</string>
+    <string name="cast_switch_failed">Nie udało się przełączyć na profil pilota</string>
+
+    <string name="session_remote_paused">Wstrzymano</string>
+    <string name="session_remote_playing">Odtwarzanie</string>
+    <string name="session_remote_skipped_forward">+%1$d s</string>
+    <string name="session_remote_skipped_back">−%1$d s</string>
+    <string name="session_remote_jumped">Przeskoczono do %1$s</string>
+    <string name="session_remote_audio">Dźwięk: %1$s</string>
+    <string name="session_remote_subtitles">Napisy: %1$s</string>
+    <string name="session_remote_subtitles_off">Napisy wyłączone</string>
+    <string name="session_remote_quality">Jakość: %1$s</string>
+</resources>

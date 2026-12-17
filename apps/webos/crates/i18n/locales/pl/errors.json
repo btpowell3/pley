@@ -1,0 +1,65 @@
+{
+  "network": {
+    "cancelled": "anulowano",
+    "timedOut": "brak odpowiedzi na czas",
+    "refused": "pod tym adresem nic nie odpowiada",
+    "unknownHost": "ten adres jest nieznany w tej sieci",
+    "secureConnection": "nie udało się nawiązać bezpiecznego połączenia",
+    "tooBig": "odpowiedź serwera jest za duża",
+    "connectionFailed": "nie udało się połączyć z serwerem",
+    "anotherDevice": "pod tym adresem odpowiada inne urządzenie",
+    "serverFailed": "serwer nie mógł odpowiedzieć"
+  },
+  "server": {
+    "refused": "serwer odmówił (HTTP {{status}})",
+    "refusedCode": "serwer odmówił ({{code}})",
+    "couldntAnswer": "serwer nie mógł odpowiedzieć (HTTP {{status}})",
+    "stoppedByAdmin": "Odtwarzanie zostało zatrzymane przez administratora serwera",
+    "signedOut": "wylogowano cię: zaloguj się ponownie",
+    "unreadable": "nie można odczytać odpowiedzi serwera: czy to serwer Pley w aktualnej wersji?",
+    "check": "{{reason}} Sprawdź, czy serwer jest włączony i czy to urządzenie jest w jego sieci."
+  },
+  "signIn": {
+    "tooOld": "ten serwer jest za stary dla tej aplikacji",
+    "noCodes": "ten serwer nie potrafi jeszcze logować telewizorów za pomocą kodu: zaktualizuj go",
+    "widerScope": "serwer przyznał więcej uprawnień, niż żąda ta aplikacja: wylogowano",
+    "unencrypted": "adres tego serwera jest spoza twojej sieci, a połączenie nie jest szyfrowane: aby się zalogować, otwórz go przez adres https",
+    "notAddress": "to nie jest adres serwera",
+    "unknownApp": "ten serwer nie zna jeszcze aplikacji Pley na telewizory: zaktualizuj go",
+    "busy": "zbyt wiele telewizorów loguje się teraz na tym serwerze: spróbuj ponownie za minutę",
+    "codeSpent": "ten kod już nie działa: pobierz nowy",
+    "unreadable": "nie można odczytać odpowiedzi serwera: spróbuj ponownie",
+    "approveElsewhere": "ten serwer każe zatwierdzać telewizory pod innym adresem: Pley tego nie obsługuje",
+    "signInElsewhere": "ten serwer kieruje aplikacje do logowania pod inny adres: Pley tego nie obsługuje",
+    "callsItself": "ten serwer przedstawia się jako {{address}}: otwórz go pod tym adresem albo sprawdź, czy serwer proxy przed nim przekazuje nagłówek Host",
+    "unreachable": "nie można połączyć się z serwerem: sprawdź jego adres i czy jest włączony",
+    "otherServer": "te tokeny należą do innego serwera"
+  },
+  "oauth": {
+    "invalidClient": "serwer nie zna tej aplikacji",
+    "unauthorizedClient": "serwer nie pozwala tej aplikacji logować się w ten sposób",
+    "invalidGrant": "serwer odrzucił to logowanie",
+    "accessDenied": "logowanie odrzucono",
+    "expiredToken": "kod wygasł",
+    "invalidScope": "serwer odrzucił uprawnienia, o które prosi ta aplikacja",
+    "invalidRequest": "serwer nie zrozumiał żądania",
+    "unsupportedGrantType": "serwer nie obsługuje tego rodzaju logowania"
+  },
+  "profiles": {
+    "wrongPin": "Nieprawidłowy PIN.",
+    "throttled": "zbyt wiele błędnych kodów PIN: spróbuj ponownie za kilka minut",
+    "pinLocked": "PIN tego profilu jest zablokowany po zbyt wielu błędnych próbach. Może go zresetować właściciel profilu lub administrator.",
+    "needsPassword": "Ten profil wymaga hasła: zaloguj się ponownie, aby go używać.",
+    "notAllowed": "Nie możesz przełączyć się na ten profil.",
+    "cantSwitch": "To logowanie nie pozwala zmieniać profili: zaloguj się ponownie, aby to umożliwić.",
+    "ticketSpent": "To przesyłanie nie pozwala już zmienić profilu: prześlij ponownie.",
+    "unreachable": "Nie można połączyć się z serwerem: {{reason}}.",
+    "signedOut": "Wylogowano cię: zaloguj się ponownie.",
+    "refused": "Serwer odmówił: spróbuj ponownie."
+  },
+  "connect": {
+    "badAddress": "Wpisz adres, np. nas, 192.168.1.20 lub pley.example.com.",
+    "notPley": "Pod adresem {{address}} coś odpowiada, ale to nie jest Pley.",
+    "unreachable": "Nie udało się połączyć z adresem {{address}}: {{reason}}."
+  }
+}

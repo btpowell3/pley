@@ -1,5 +1,6 @@
 import PleyModel
 import PleyPlayer
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -64,10 +65,10 @@ struct ArtistView: View {
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("artist.name")
                         if !page.counts.isEmpty {
-                            Text(page.counts).foregroundStyle(.secondary)
+                            Text(page.counts).mutedText()
                         }
                         if !page.genres.isEmpty {
-                            Text(page.genres.joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary)
+                            Text(page.genres.joined(separator: ", ")).font(.subheadline).mutedText()
                         }
                     }
                 }
@@ -84,7 +85,7 @@ struct ArtistView: View {
                 if page.albumsLoading {
                     ProgressView().frame(maxWidth: .infinity)
                 } else if page.albums.isEmpty {
-                    Text("No albums yet.").foregroundStyle(.secondary)
+                    Text("No albums yet.").mutedText()
                 } else {
                     TileGrid(app: app, shape: .square, count: page.albums.count,
                              tile: { page.albums.indices.contains($0) ? page.albums[$0] : nil }) { tile in
@@ -201,10 +202,10 @@ struct AlbumView: View {
             }
             let line = [page.year.map(String.init), page.meta.isEmpty ? nil : page.meta].compactMap { $0 }
             if !line.isEmpty {
-                Text(line.joined(separator: " · ")).foregroundStyle(.secondary)
+                Text(line.joined(separator: " · ")).mutedText()
             }
             if !page.genres.isEmpty {
-                Text(page.genres.joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary)
+                Text(page.genres.joined(separator: ", ")).font(.subheadline).mutedText()
             }
             StarRating(rating: page.userRating) { rating in Task { await model.rate(rating) } }
                 .padding(.top, 4)
@@ -222,7 +223,7 @@ struct AlbumView: View {
         if page.tracksLoading {
             ProgressView().frame(maxWidth: .infinity)
         } else if page.rows.isEmpty {
-            Text("No tracks yet.").foregroundStyle(.secondary)
+            Text("No tracks yet.").mutedText()
         } else {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(page.rows) { row in
@@ -254,7 +255,7 @@ struct AlbumView: View {
                         Image(systemName: playing ? "speaker.wave.2.fill" : "speaker.fill")
                             .foregroundStyle(Color.accentColor)
                     } else {
-                        Text(track.number).foregroundStyle(.secondary)
+                        Text(track.number).mutedText()
                     }
                 }
                 .monospacedDigit()
@@ -262,11 +263,11 @@ struct AlbumView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(track.title).foregroundStyle(current ? Color.accentColor : .primary)
                     if let artist = track.artist {
-                        Text(artist).font(.subheadline).foregroundStyle(.secondary)
+                        Text(artist).font(.subheadline).mutedText()
                     }
                 }
                 Spacer(minLength: 8)
-                Text(track.duration).monospacedDigit().foregroundStyle(.secondary)
+                Text(track.duration).monospacedDigit().mutedText()
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 8)

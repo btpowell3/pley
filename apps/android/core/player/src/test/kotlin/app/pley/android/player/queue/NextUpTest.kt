@@ -4,6 +4,7 @@ import app.pley.android.data.LocalMedia
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.MaybeItem
+import app.pley.android.model.UserState
 import app.pley.android.player.PlayQueue
 import app.pley.android.testing.network.FakePleyApi
 import java.io.IOException
@@ -61,5 +62,13 @@ class NextUpTest {
         val failed = runCatching { nextUp.after(11, ItemKind.Episode, queue = null) }
         assertEquals(IOException::class, failed.exceptionOrNull()?.let { it::class })
         assertNull("movies have no next", nextUp.after(11, ItemKind.Movie, queue = null, fromDownload = true))
+    }
+
+    @Test
+    fun theNextStartsWhereItWasLeftARewatchToo() {
+        assertEquals(0L, NextUp.startOf(fromServer))
+        assertEquals(600_000L, NextUp.startOf(fromServer.copy(userState = UserState(positionMs = 600_000))))
+        assertEquals(600_000L, NextUp.startOf(fromServer.copy(userState = UserState(positionMs = 600_000, watched = true))))
+        assertEquals(0L, NextUp.startOf(fromServer.copy(userState = UserState(watched = true))))
     }
 }

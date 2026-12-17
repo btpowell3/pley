@@ -79,9 +79,11 @@ export async function buildApp(o) {
   });
   const fonts = join(dirname(require.resolve("@fontsource/roboto/package.json")), "files");
   mkdirSync(join(o.outdir, "fonts"), { recursive: true });
-  for (const weight of [400, 500, 700]) {
-    const name = `roboto-latin-${weight}-normal.woff2`;
-    copyFileSync(join(fonts, name), join(o.outdir, "fonts", name));
+  for (const subset of ["latin", "latin-ext"]) {
+    for (const weight of [400, 500, 700]) {
+      const name = `roboto-${subset}-${weight}-normal.woff2`;
+      copyFileSync(join(fonts, name), join(o.outdir, "fonts", name));
+    }
   }
   for (const f of o.files ?? []) {
     mkdirSync(dirname(join(o.outdir, f.to)), { recursive: true });

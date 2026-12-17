@@ -1,17 +1,20 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
-/// Search: the field at the top (in the window's toolbar on the Mac), the
-/// profile's recent searches while nothing is typed, and then the results
-/// in groups, each a row: People, Movies, Shows, Seasons, Episodes,
-/// Artists, Albums, Tracks, with their counts. The results shown stay
-/// while the next load. Where requests are open, Discover heads the page
-/// before anything is typed, and TMDB's titles no library has follow the
+/// Search: the field at the top (in the window's toolbar on the Mac); while
+/// nothing is typed, the profile's recent searches as chips, Browse by
+/// genre, and Discover as a card where requests are open; and then the
+/// results in groups, each a row with its count: the titles by kind, in
+/// the order the server first lists each kind, then Live TV and People
+/// (`SearchModel.groups`). The results shown
+/// stay while the next load. TMDB's titles no library has follow the
 /// results, in the Discover row.
 struct SearchView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: SearchModel
+    @StateObject private var genres: GenreBrowseModel
     @ObservedObject private var shell: ShellModel
     /// The field has the keys: after ⌘F (the Mac's View menu, an iPad's keyboard).
     @FocusState private var fieldFocused: Bool
@@ -20,6 +23,7 @@ struct SearchView: View {
     init(app: AppModel) {
         self.app = app
         _model = StateObject(wrappedValue: SearchModel(app: app))
+        _genres = StateObject(wrappedValue: GenreBrowseModel(app: app))
         _shell = ObservedObject(wrappedValue: app.shell)
     }
 
@@ -40,6 +44,7 @@ struct SearchView: View {
             }
             .onSubmit(of: .search) { model.submit() }
             .task(id: app.user?.id) { model.loadRecent() }
+            .task(id: shell.libraries.map(\.id)) { await genres.load() }
     }
 
     @ViewBuilder private var content: some View {
@@ -62,7 +67,7 @@ struct SearchView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         Text(RequestWords.nothingInLibraries)
-                            .foregroundStyle(.secondary)
+                            .mutedText()
                             .padding(.horizontal, Metrics.gutter(regular: layout.wide))
                             .accessibilityIdentifier("search.empty")
                         SearchDiscoverRow(app: app, model: model)
@@ -80,46 +85,102 @@ struct SearchView: View {
         }
     }
 
-    /// Before anything is typed: Discover where requests are open, then the
-    /// profile's recent searches, newest first, with Clear.
+    /// Before anything is typed: the profile's recent searches as chips,
+    /// newest first, with Clear; Browse by genre; and Discover where
+    /// requests are open.
     @ViewBuilder private var recent: some View {
-        if model.recent.isEmpty && !shell.requestsEntry.discover {
+        if model.recent.isEmpty && genres.genres.isEmpty && !shell.requestsEntry.discover {
             StateView(kind: .empty(symbol: "magnifyingglass",
                                    text: localized("Search for movies, shows, people and music."), action: nil))
         } else {
-            List {
-                if shell.requestsEntry.discover {
-                    Section { SearchDiscoverEntry() }
+            let gutter = Metrics.gutter(regular: layout.wide)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    if !model.recent.isEmpty { recentChips }
+                    if !genres.genres.isEmpty { genreGrid }
+                    if shell.requestsEntry.discover { SearchDiscoverCard() }
                 }
-                if !model.recent.isEmpty { recentSection }
+                .padding(.horizontal, gutter)
+                .padding(.vertical, 16)
             }
-            #if os(macOS)
-            .listStyle(.inset)
-            #endif
+            .scrollDismissesKeyboard(.immediately)
         }
     }
 
-    /// The recent searches, newest first, with Clear.
-    private var recentSection: some View {
-        Section {
-            ForEach(Array(model.recent.enumerated()), id: \.element) { index, text in
-                Button {
-                    model.searchAgain(text)
-                } label: {
-                    Label(text, systemImage: "clock.arrow.circlepath")
-                        .foregroundStyle(.primary)
-                }
-                .accessibilityHint("Searches again")
-                .accessibilityIdentifier("search.recent.\(index)")
-            }
-        } header: {
-            HStack {
+    /// The recent searches as chips that wrap, newest first, with Clear.
+    private var recentChips: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
                 Text("Recent searches")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("Clear") { model.clearRecent() }
-                    .font(.footnote)
+                    .font(.subheadline)
                     .accessibilityLabel("Clear recent searches")
                     .accessibilityIdentifier("search.recent.clear")
+            }
+            FlowLayout(spacing: 8, lineSpacing: 8) {
+                ForEach(Array(model.recent.enumerated()), id: \.element) { index, text in
+                    Button {
+                        model.searchAgain(text)
+                    } label: {
+                        Text(text)
+                            .font(.subheadline)
+                            .lineLimit(1)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 34)
+                            .background(.quaternary, in: Capsule())
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Searches again")
+                    .accessibilityIdentifier("search.recent.\(index)")
+                }
+            }
+        }
+    }
+
+    /// A movie or show library's genres in colored tiles, each opening the
+    /// library filtered by it; with more than one such library, a menu
+    /// beside the heading picks which.
+    private var genreGrid: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Browse by genre")
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if genres.libraries.count > 1, let name = genres.libraryName {
+                    Menu {
+                        Picker("Library", selection: Binding(get: { genres.libraryId ?? 0 },
+                                                             set: { id in Task { await genres.choose(id) } })) {
+                            ForEach(genres.libraries) { Text($0.name).tag($0.id) }
+                        }
+                    } label: {
+                        Label(name, systemImage: "chevron.down")
+                            .labelStyle(TrailingIconLabelStyle())
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .accessibilityLabel("Library")
+                    .accessibilityValue(name)
+                    .accessibilityIdentifier("search.genres.library")
+                }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: layout.wide ? 200 : 150), spacing: 10)], spacing: 10) {
+                ForEach(genres.genres, id: \.self) { genre in
+                    Button {
+                        if let screen = genres.screen(for: genre) { app.shell.open(screen) }
+                    } label: {
+                        GenreTile(name: genre, tint: GenreBrowseModel.tint(genre))
+                    }
+                    .buttonStyle(.plain)
+                    #if os(iOS)
+                    .hoverEffect(.lift)
+                    #endif
+                    .accessibilityValue(genres.libraryName ?? "")
+                    .accessibilityIdentifier("search.genre.\(genre)")
+                }
             }
         }
     }
@@ -174,7 +235,7 @@ private struct ChannelsRow: View {
                                 ChannelLogo(app: app, channel: channel, size: 72)
                                 Text(channel.numberedName).font(.subheadline).lineLimit(2)
                                 if let on = channel.now {
-                                    Text(on.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    Text(on.title).font(.caption).mutedText().lineLimit(1)
                                 }
                             }
                             .frame(width: 140, alignment: .leading)
@@ -264,5 +325,49 @@ private struct PeopleRow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("search.group.people")
+    }
+}
+
+/// A genre in Browse by genre: its name on one of `GenreBrowseModel.tints`
+/// colors, dark enough for white words in light and dark mode alike.
+private struct GenreTile: View {
+    let name: String
+    let tint: Int
+
+    static let colors: [Color] = [
+        Color(red: 0.60, green: 0.20, blue: 0.07), Color(red: 0.55, green: 0.38, blue: 0.03),
+        Color(red: 0.43, green: 0.16, blue: 0.85), Color(red: 0.05, green: 0.45, blue: 0.56),
+        Color(red: 0.09, green: 0.40, blue: 0.20), Color(red: 0.75, green: 0.09, blue: 0.36),
+        Color(red: 0.12, green: 0.25, blue: 0.62), Color(red: 0.36, green: 0.27, blue: 0.20),
+    ]
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            Self.colors[tint % Self.colors.count]
+            Circle()
+                .fill(.white.opacity(0.16))
+                .frame(width: 64, height: 64)
+                .offset(x: 14, y: -14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .accessibilityHidden(true)
+            Text(name)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .lineLimit(2)
+                .padding(12)
+        }
+        .frame(minHeight: 76)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// A label with its icon after its title: a menu's "Movies ▾".
+private struct TrailingIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.title
+            configuration.icon.imageScale(.small)
+        }
     }
 }

@@ -9,6 +9,8 @@ import { RequestsSettings } from "./RequestsSettings";
 const SETTINGS = {
   server_name: "Den",
   language: "",
+  date_format: "",
+  time_format: "",
   tmdb_api_key: "t0k",
   metadata_language: "en-US",
   country: "",
@@ -29,6 +31,8 @@ const SETTINGS = {
   scan_interval_minutes: 360,
   watch_libraries: true,
   detect_markers: true,
+  introdb: false,
+  introdb_api_key: "",
   seek_previews: true,
   previews_in_background: true,
   third_party_apps: false,
@@ -91,7 +95,7 @@ describe("RequestsSettings", () => {
     serve({ ...SETTINGS, tmdb_api_key: "", requests: false });
     renderWithProviders(<RequestsSettings />);
     expect(await screen.findByRole("switch", { name: "Take requests" })).toBeDisabled();
-    expect(screen.getByRole("link", { name: "Server" })).toHaveAttribute("href", "/settings/server#tmdb-key");
+    expect(screen.getByRole("link", { name: "Metadata" })).toHaveAttribute("href", "/settings/metadata#tmdb-key");
   });
 
   it("asks the saved Radarr what requests can go with, and saves what's chosen", async () => {

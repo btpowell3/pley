@@ -1,0 +1,116 @@
+{
+  "title": "Live-TV",
+  "tabs": {
+    "guide": "Programm",
+    "channels": "Sender"
+  },
+  "categories": {
+    "title": "Kategorien",
+    "all": "Alle Sender",
+    "favourites": "Favoriten",
+    "recent": "Zuletzt gesehen",
+    "regions": "Regionen",
+    "groups": "Gruppen",
+    "moreGroups": "Weitere Gruppen",
+    "noGroup": "Ohne Gruppe",
+    "region_one": "{{region}}  ·  {{count, number}} Gruppe",
+    "region_other": "{{region}}  ·  {{count, number}} Gruppen",
+    "resultsFor": "Ergebnisse für „{{search}}“"
+  },
+  "search": {
+    "rail": "Suche",
+    "railWith": "Suche: „{{search}}“",
+    "title": "Live-TV durchsuchen",
+    "prompt": "Sender, Gruppen und was gerade läuft",
+    "search": "Suchen",
+    "clear": "Löschen",
+    "channelsTitle": "Sender suchen",
+    "channelsPrompt": "Sender und was gerade läuft"
+  },
+  "page": {
+    "notOpen": "Live-TV ist für dieses Konto nicht freigegeben.",
+    "notOpenHint": "Ein Administrator kann es im Web freigeben, unter Einstellungen → Live-TV.",
+    "noChannels": "Noch keine Sender.",
+    "noChannelsHint": "Sender erscheinen hier, sobald ein Administrator im Web einen IPTV-Anbieter hinzufügt, unter Einstellungen → Live-TV.",
+    "loadingGuide": "TV-Programm wird geladen…",
+    "channelCount_one": "{{count, number}} Sender",
+    "channelCount_other": "{{count, number}} Sender",
+    "noMatch": "Kein Sender hat „{{search}}“ im Namen, in der Nummer oder in der laufenden Sendung.",
+    "noFavourites": "Noch keine Favoriten: Die Optionstaste (*) auf einem Sender fügt ihn hinzu.",
+    "nothingWatched": "Noch nichts gesehen.",
+    "empty": "Hier gibt es keine Sender.",
+    "guideHint": "OK: ansehen   ·   Optionen (*): Favorit   ·   Play: jetzt   ·   Wiederholen: suchen",
+    "cardsHint": "OK: ansehen   ·   Optionen (*): Favorit   ·   Wiederholen: suchen"
+  },
+  "channelRange": "Sender {{from, number}}–{{to, number}} von {{total, number}}",
+  "unnamedChannel": "Sender {{id}}",
+  "nothingNow": "Gerade nichts im Programm",
+  "noGuide": "Kein Programm",
+  "noGuideHere": "Kein Programm für diesen Sender",
+  "guide": {
+    "noInformation": "Keine Programminfos",
+    "noGuide": "Dieser Sender hat kein Programm",
+    "onNow": "Läuft jetzt"
+  },
+  "program": {
+    "untitled": "Ohne Titel",
+    "live": "Live",
+    "new": "Neu"
+  },
+  "time": {
+    "tomorrow": "Morgen",
+    "yesterday": "Gestern",
+    "dayAndTime": "{{day}} · {{time}}",
+    "minutesLeft_one": "noch {{count}} Min.",
+    "minutesLeft_other": "noch {{count}} Min.",
+    "hoursLeft_one": "noch {{count}} Std.",
+    "hoursLeft_other": "noch {{count}} Std.",
+    "hoursMinutesLeft": "noch {{hours}} Std. {{minutes}} Min."
+  },
+  "options": {
+    "watch": "{{name}} ansehen"
+  },
+  "favourites": {
+    "add": "Zu Favoriten hinzufügen",
+    "remove": "Aus Favoriten entfernen",
+    "added": "{{name}} ist jetzt in deinen Favoriten",
+    "removed": "{{name}} ist nicht mehr in deinen Favoriten",
+    "mark": "Favorit"
+  },
+  "player": {
+    "tuning": "Wird eingestellt…",
+    "radio": "Radio",
+    "next": "Danach {{time}} · {{title}}",
+    "bannerHint": "Hoch und runter: Sender   ·   Links: {{category}}   ·   Optionen (*): Favorit   ·   OK: schließen",
+    "bannerMoreHint": "Wiederholen: Wiedergabedetails",
+    "listHint": "OK: ansehen   ·   Optionen (*): Favorit   ·   Zurück: schließen",
+    "listMoreHint": "Links: Kategorien   ·   Wiederholen: suchen",
+    "categoriesHint": "OK: ihre Sender   ·   Zurück: zu den Sendern",
+    "stalled": "Der Stream ist stehen geblieben und lief nicht wieder an.",
+    "channelStopped": "{{channel}} ist stehen geblieben",
+    "watchAgain": "Erneut ansehen",
+    "otherChannels": "Andere Sender",
+    "watchHere": "Stattdessen hier ansehen",
+    "watchHereFor": "Hier statt {{channel}} ansehen"
+  },
+  "trouble": {
+    "busy": "Alle Verbindungen sind belegt",
+    "didntStart": "{{channel}} ist nicht gestartet",
+    "notPlaying": "{{channel}} läuft nicht",
+    "gone": "Diesen Sender gibt es nicht mehr",
+    "goneHint": "Er wurde vielleicht ausgeblendet oder seine Quelle entfernt.",
+    "notOpen": "Live-TV ist für dieses Konto nicht freigegeben",
+    "notOpenHint": "Ein Administrator kann es unter Einstellungen → Live-TV freigeben, im Web.",
+    "stopped": "Live-TV gestoppt",
+    "notWatched": "Dieser Sender wird nicht mehr angesehen.",
+    "stoppedByAdmin": "Live-TV wurde vom Administrator des Servers gestoppt.",
+    "stoppedElsewhere": "Live-TV wurde von einem anderen Gerät aus gestoppt.",
+    "you": "Du, auf einem anderen Gerät",
+    "someoneElse": "Jemand anderes",
+    "people_one": "{{count, number}} Person",
+    "people_other": "{{count, number}} Personen",
+    "connectionsWatching_one": "Die einzige Verbindung ist belegt:",
+    "connectionsWatching_other": "Alle {{count, number}} Verbindungen sind belegt:",
+    "joinHint": "Du kannst einen Sender mitschauen, der schon läuft, oder es erneut versuchen, sobald einer gestoppt ist."
+  }
+}

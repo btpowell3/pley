@@ -171,7 +171,7 @@
     "tmdbDown": "TMDB ne répond pas",
     "tmdbDownText": "Réessayez dans un instant.",
     "tmdbKey": "TMDB a refusé la clé de ce serveur",
-    "tmdbKeyManage": "Vérifiez-la dans Paramètres → Serveur, sur le web.",
+    "tmdbKeyManage": "Vérifiez-la dans Paramètres → Métadonnées, sur le web.",
     "tmdbKeyText": "Un administrateur doit la vérifier.",
     "signIn": "Reconnectez-vous pour demander des films et des séries",
     "askAgain": "Vous pourrez redemander {{when}}.",
@@ -275,24 +275,6 @@
     "someoneSees": "La personne qui l’a demandé verra que la demande a été refusée, avec votre motif si vous en indiquez un.",
     "reason": "Motif (facultatif)",
     "done": "Terminé"
-  },
-  "dates": {
-    "day": "{{day}} {{month}}",
-    "dayYear": "{{day}} {{month}} {{year}}"
-  },
-  "months": {
-    "jan": "janv.",
-    "feb": "févr.",
-    "mar": "mars",
-    "apr": "avr.",
-    "may": "mai",
-    "jun": "juin",
-    "jul": "juil.",
-    "aug": "août",
-    "sep": "sept.",
-    "oct": "oct.",
-    "nov": "nov.",
-    "dec": "déc."
   },
   "time": {
     "justNow": "à l’instant",

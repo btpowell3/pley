@@ -85,6 +85,10 @@ final class FakeEngine: PlayerEngine {
 
     func sample() -> EngineSample { current }
 
+    /// The picture shows on a TV through AirPlay.
+    var external = false
+    func playsExternally() -> Bool { external }
+
     private(set) var maximumResolution = (width: 0, height: 0)
     func setMaximumResolution(width: Int, height: Int) { maximumResolution = (width, height) }
 

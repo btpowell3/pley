@@ -444,17 +444,23 @@ sub onInfo(event as object)
 end sub
 
 ' Focus moved in the rows: once it rests 0.4 s on a title, the info block
-' and the backdrop follow it, as on the other TVs.
+' and the backdrop follow it, as on the other TVs; on See all, the block
+' goes, as Discover's does, rather than go on about the title left.
 sub onTileFocused()
     tile = focusedNode()
     m.restingOn = 0
     if tile <> invalid then m.restingOn = tile.itemId
     m.rest.control = "stop"
-    if m.restingOn > 0 and m.rows.isInFocusChain() then m.rest.control = "start"
+    if m.rows.isInFocusChain() then m.rest.control = "start"
 end sub
 
 sub onRested()
-    if m.restingOn = 0 or not m.rows.isInFocusChain() then return
+    if not m.rows.isInFocusChain() then return
+    if m.restingOn = 0
+        m.info.visible = false
+        m.infoShown = 0
+        return
+    end if
     tile = focusedNode()
     if tile = invalid or tile.itemId <> m.restingOn then return
     known = m.infos[urlValue(tile.itemId)]
@@ -569,7 +575,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if key = "back"
             m.rest.control = "stop"
             m.inRows = false
-            if m.hero.visible or m.heroInfo <> invalid then m.heroButtons.setFocus(true)
+            if m.hero.visible or m.heroInfo <> invalid
+                m.heroButtons.setFocus(true)
+                ' The rows back at their top, as Android TV's column: the
+                ' hero over the first row, where Down comes back to,
+                ' rather than over the row Back was pressed in.
+                m.rows.jumpToRowItem = [0, 0]
+            end if
             placeRows()
             return false
         end if

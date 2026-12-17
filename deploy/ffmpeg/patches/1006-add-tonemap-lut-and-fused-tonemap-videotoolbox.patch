@@ -1,0 +1,1861 @@
+From: Pley
+Subject: add tonemap_lut, and fused scaling and a table to tonemap_videotoolbox
+Origin: Pley's own (deploy/ffmpeg/README.md)
+
+tonemap_lut makes HDR10 and HLG into SDR BT.709 on the CPU by a 65x65x65
+table of the whole conversion, YCbCr to YCbCr, read trilinearly for each
+pixel. The table gives libplacebo's picture with tonemapping=bt.2390,
+its default perceptual gamut mapping and peak detection off: its math
+follows libplacebo 7.360 (LGPL 2.1 or later), as tonemap_lut.c says
+function by function. It is built from the frames' metadata (the
+mastering display's peak, else MaxCLL, else 1000 cd/m², and its
+primaries) and built again when that changes. The filter scales in the
+same pass (w, h), from planar 10-bit frames or P010, on all the filter
+threads, with a fast path where the size exactly halves.
+
+tonemap_videotoolbox takes w and h, to scale as it tone maps rather than
+after scale_vt, which cost a fifth of the frame rate waiting on the GPU
+twice a frame, and lut=1, which reads the same table from a 3D texture,
+interpolated in floats in the shader rather than by the texture unit,
+whose coarse weights left HLG's shadows off. The Mac's GPU and the CPU
+that takes over from it then make the same picture, within 0.3 dB.
+
+Under FFmpeg's licence (LGPL 2.1 or later), as the files it changes.
+---
+diff --git a/libavfilter/Makefile b/libavfilter/Makefile
+index b4316be6..419a3436 100644
+--- a/libavfilter/Makefile
++++ b/libavfilter/Makefile
+@@ -555,10 +555,11 @@ OBJS-$(CONFIG_TONEMAP_FILTER)                += vf_tonemap.o
+ OBJS-$(CONFIG_TONEMAP_CUDA_FILTER)           += vf_tonemap_cuda.o cuda/tonemap.ptx.o \
+                                                 cuda/host_util.o cuda/load_helper.o
+ OBJS-$(CONFIG_TONEMAPX_FILTER)               += vf_tonemapx.o
++OBJS-$(CONFIG_TONEMAP_LUT_FILTER)            += vf_tonemap_lut.o tonemap_lut.o
+ OBJS-$(CONFIG_TONEMAP_OPENCL_FILTER)         += vf_tonemap_opencl.o opencl.o \
+                                                 opencl/tonemap.o opencl/colorspace_common.o
+ OBJS-$(CONFIG_TONEMAP_VAAPI_FILTER)          += vf_tonemap_vaapi.o vaapi_vpp.o
+-OBJS-$(CONFIG_TONEMAP_VIDEOTOOLBOX_FILTER)   += vf_tonemap_videotoolbox.o \
++OBJS-$(CONFIG_TONEMAP_VIDEOTOOLBOX_FILTER)   += vf_tonemap_videotoolbox.o tonemap_lut.o \
+                                                 metal/vf_tonemap_videotoolbox.metallib.o \
+                                                 metal/utils.o
+ OBJS-$(CONFIG_TPAD_FILTER)                   += vf_tpad.o
+diff --git a/libavfilter/allfilters.c b/libavfilter/allfilters.c
+index 20f695cf..a7794c88 100644
+--- a/libavfilter/allfilters.c
++++ b/libavfilter/allfilters.c
+@@ -517,6 +517,7 @@ extern const FFFilter ff_vf_tmix;
+ extern const FFFilter ff_vf_tonemap;
+ extern const FFFilter ff_vf_tonemap_cuda;
+ extern const FFFilter ff_vf_tonemapx;
++extern const FFFilter ff_vf_tonemap_lut;
+ extern const FFFilter ff_vf_tonemap_opencl;
+ extern const FFFilter ff_vf_tonemap_vaapi;
+ extern const FFFilter ff_vf_tonemap_videotoolbox;
+diff --git a/libavfilter/metal/vf_tonemap_videotoolbox.metal b/libavfilter/metal/vf_tonemap_videotoolbox.metal
+index 3d0b8bad..f0f83507 100644
+--- a/libavfilter/metal/vf_tonemap_videotoolbox.metal
++++ b/libavfilter/metal/vf_tonemap_videotoolbox.metal
+@@ -88,6 +88,43 @@ constant short delinearize_type [[function_constant(35)]];
+ constant bool map_in_src_space [[function_constant(36)]];
+ constant bool is_tone_mode_itp [[function_constant(37)]];
+ constant bool hlg_eotf_bt2446b [[function_constant(38)]];
++// Scaling in the same pass: the source is read at the output's pixel
++// centers, one bilinear tap each up to half the size, four taps a quarter
++// of an output pixel apart beyond, so that every source pixel counts.
++constant bool is_scaled [[function_constant(39)]];
++constant bool is_scaled_4taps [[function_constant(40)]];
++// Where the source's chroma sits from its luma, normalized: half a luma
++// pixel right where it is sited left, as MPEG and HEVC put it.
++constant float2 chroma_shift [[function_constant(41)]];
++// Tone mapping by a 3D table of the whole conversion, YCbCr to YCbCr, made
++// on the CPU (tonemap_lut.c): `lut_in_scale` turns P010's 16-bit values into
++// the table's coordinates, `lut_in_offset` after it.
++constant bool use_lut [[function_constant(42)]];
++constant float3 lut_in_scale [[function_constant(43)]];
++constant float3 lut_in_offset [[function_constant(44)]];
++
++// The table read trilinearly by hand, in floats: the texture unit weighs the
++// eight entries around a point in fixed point too coarse where the table
++// bends sharply (HLG's shadows came out 2 dB further from the CPU's
++// tone mapping, which reads it the same way as here, than PQ).
++static float3 lut_lookup(texture3d<float, access::sample> lut, float3 c)
++{
++    const float n = float(lut.get_width());
++    const float3 p = clamp(saturate(c) * n - 0.5f, 0.0f, n - 1.0f);
++    const uint3 i = min(uint3(p), uint3(uint(n) - 2));
++    const float3 f = p - float3(i);
++    const float3 c000 = lut.read(i).xyz;
++    const float3 c100 = lut.read(i + uint3(1, 0, 0)).xyz;
++    const float3 c010 = lut.read(i + uint3(0, 1, 0)).xyz;
++    const float3 c110 = lut.read(i + uint3(1, 1, 0)).xyz;
++    const float3 c001 = lut.read(i + uint3(0, 0, 1)).xyz;
++    const float3 c101 = lut.read(i + uint3(1, 0, 1)).xyz;
++    const float3 c011 = lut.read(i + uint3(0, 1, 1)).xyz;
++    const float3 c111 = lut.read(i + uint3(1, 1, 1)).xyz;
++    const float3 c00 = mix(c000, c100, f.x), c10 = mix(c010, c110, f.x);
++    const float3 c01 = mix(c001, c101, f.x), c11 = mix(c011, c111, f.x);
++    return mix(mix(c00, c10, f.y), mix(c01, c11, f.y), f.z);
++}
+ 
+ enum AVChromaLocation {
+     AVCHROMA_LOC_UNSPECIFIED,
+@@ -774,6 +811,14 @@ constexpr sampler n_sampler(coord::pixel, address::clamp_to_edge, filter::neares
+ constexpr sampler l_sampler(coord::normalized, address::clamp_to_edge, filter::linear);
+ constexpr sampler d_sampler(coord::normalized, address::repeat, filter::nearest);
+ 
++float scaled_luma(texture2d<float, access::sample> src, float2 c, float2 d)
++{
++    return 0.25f * (src.sample(l_sampler, c + float2(-d.x, -d.y)).x +
++                    src.sample(l_sampler, c + float2( d.x, -d.y)).x +
++                    src.sample(l_sampler, c + float2(-d.x,  d.y)).x +
++                    src.sample(l_sampler, c + float2( d.x,  d.y)).x);
++}
++
+ //------------
+ // kernel
+ kernel void tonemap(texture2d<float, access::write> dst1 [[texture(0)]],
+@@ -785,6 +830,7 @@ kernel void tonemap(texture2d<float, access::write> dst1 [[texture(0)]],
+                     texture2d<float, access::sample> dither [[texture(6), function_constant(enable_dither)]],
+                     constant float* dovi_buf [[buffer(7), function_constant(dovi_reshape)]],
+                     constant float* peak [[buffer(8)]],
++                    texture3d<float, access::sample> lut [[texture(9), function_constant(use_lut)]],
+                     uint2 index [[thread_position_in_grid]])
+ {
+     int xi = index.x;
+@@ -801,17 +847,41 @@ kernel void tonemap(texture2d<float, access::write> dst1 [[texture(0)]],
+     if (xi >= dst2_sz.x || yi >= dst2_sz.y)
+         return;
+ 
+-    float2 ncoords_yuv0 = float2(int2(x, y)) / float2(src1_sz);
+-    float2 ncoords_yuv1 = float2(int2(x + 1, y)) / float2(src1_sz);
+-    float2 ncoords_yuv2 = float2(int2(x, y + 1)) / float2(src1_sz);
+-    float2 ncoords_yuv3 = float2(int2(x + 1, y + 1)) / float2(src1_sz);
+-
++    float2 ncoords_yuv0, ncoords_yuv1, ncoords_yuv2, ncoords_yuv3;
+     float3 yuv0, yuv1, yuv2, yuv3;
+ 
+-    yuv0.x = src1.sample(n_sampler, float2(x, y)).x;
+-    yuv1.x = src1.sample(n_sampler, float2(x + 1, y)).x;
+-    yuv2.x = src1.sample(n_sampler, float2(x, y + 1)).x;
+-    yuv3.x = src1.sample(n_sampler, float2(x + 1,y + 1)).x;
++    if (is_scaled) {
++        float2 inv_dst = 1.0f / float2(dst1.get_width(), dst1.get_height());
++        ncoords_yuv0 = (float2(x, y) + 0.5f) * inv_dst;
++        ncoords_yuv1 = (float2(x + 1, y) + 0.5f) * inv_dst;
++        ncoords_yuv2 = (float2(x, y + 1) + 0.5f) * inv_dst;
++        ncoords_yuv3 = (float2(x + 1, y + 1) + 0.5f) * inv_dst;
++        if (is_scaled_4taps) {
++            float2 d = 0.25f * inv_dst;
++            yuv0.x = scaled_luma(src1, ncoords_yuv0, d);
++            yuv1.x = scaled_luma(src1, ncoords_yuv1, d);
++            yuv2.x = scaled_luma(src1, ncoords_yuv2, d);
++            yuv3.x = scaled_luma(src1, ncoords_yuv3, d);
++        } else {
++            yuv0.x = src1.sample(l_sampler, ncoords_yuv0).x;
++            yuv1.x = src1.sample(l_sampler, ncoords_yuv1).x;
++            yuv2.x = src1.sample(l_sampler, ncoords_yuv2).x;
++            yuv3.x = src1.sample(l_sampler, ncoords_yuv3).x;
++        }
++        ncoords_yuv0 += chroma_shift;
++        ncoords_yuv1 += chroma_shift;
++        ncoords_yuv2 += chroma_shift;
++        ncoords_yuv3 += chroma_shift;
++    } else {
++        ncoords_yuv0 = float2(int2(x, y)) / float2(src1_sz);
++        ncoords_yuv1 = float2(int2(x + 1, y)) / float2(src1_sz);
++        ncoords_yuv2 = float2(int2(x, y + 1)) / float2(src1_sz);
++        ncoords_yuv3 = float2(int2(x + 1, y + 1)) / float2(src1_sz);
++        yuv0.x = src1.sample(n_sampler, float2(x, y)).x;
++        yuv1.x = src1.sample(n_sampler, float2(x + 1, y)).x;
++        yuv2.x = src1.sample(n_sampler, float2(x, y + 1)).x;
++        yuv3.x = src1.sample(n_sampler, float2(x + 1,y + 1)).x;
++    }
+ 
+     if (is_non_semi_planar_in) {
+         yuv0.yz = float2(src2.sample(l_sampler, ncoords_yuv0).x, src3.sample(l_sampler, ncoords_yuv0).x);
+@@ -825,6 +895,45 @@ kernel void tonemap(texture2d<float, access::write> dst1 [[texture(0)]],
+         yuv3.yz = float2(src2.sample(l_sampler, ncoords_yuv3).xy);
+     }
+ 
++    if (use_lut) {
++        float3 o0 = lut_lookup(lut, yuv0 * lut_in_scale + lut_in_offset);
++        float3 o1 = lut_lookup(lut, yuv1 * lut_in_scale + lut_in_offset);
++        float3 o2 = lut_lookup(lut, yuv2 * lut_in_scale + lut_in_offset);
++        float3 o3 = lut_lookup(lut, yuv3 * lut_in_scale + lut_in_offset);
++        // The output's chroma sited left, as libplacebo makes it: a 1-2-1
++        // filter around the left column, over both rows, which needs the
++        // pixels left of the block too.
++        float2 inv_dst = 1.0f / float2(dst1.get_width(), dst1.get_height());
++        float2 cl0 = (float2(max(x - 1, 0), y) + 0.5f) * inv_dst;
++        float2 cl2 = (float2(max(x - 1, 0), y + 1) + 0.5f) * inv_dst;
++        float3 yl0, yl2;
++        yl0.x = is_scaled_4taps ? scaled_luma(src1, cl0, 0.25f * inv_dst) : src1.sample(l_sampler, cl0).x;
++        yl2.x = is_scaled_4taps ? scaled_luma(src1, cl2, 0.25f * inv_dst) : src1.sample(l_sampler, cl2).x;
++        cl0 += chroma_shift;
++        cl2 += chroma_shift;
++        if (is_non_semi_planar_in) {
++            yl0.yz = float2(src2.sample(l_sampler, cl0).x, src3.sample(l_sampler, cl0).x);
++            yl2.yz = float2(src2.sample(l_sampler, cl2).x, src3.sample(l_sampler, cl2).x);
++        } else {
++            yl0.yz = src2.sample(l_sampler, cl0).xy;
++            yl2.yz = src2.sample(l_sampler, cl2).xy;
++        }
++        float3 ol0 = lut_lookup(lut, yl0 * lut_in_scale + lut_in_offset);
++        float3 ol2 = lut_lookup(lut, yl2 * lut_in_scale + lut_in_offset);
++        float3 oc = (ol0 + 2.0f * o0 + o1 + ol2 + 2.0f * o2 + o3) * 0.125f;
++        dst1.write(float4(o0.x, 0.0f, 0.0f, 1.0f), uint2(x, y));
++        dst1.write(float4(o1.x, 0.0f, 0.0f, 1.0f), uint2(x + 1, y));
++        dst1.write(float4(o2.x, 0.0f, 0.0f, 1.0f), uint2(x, y + 1));
++        dst1.write(float4(o3.x, 0.0f, 0.0f, 1.0f), uint2(x + 1, y + 1));
++        if (is_non_semi_planar_out) {
++            dst2.write(float4(oc.y, 0.0f, 0.0f, 1.0f), uint2(xi, yi));
++            dst3.write(float4(oc.z, 0.0f, 0.0f, 1.0f), uint2(xi, yi));
++        } else {
++            dst2.write(float4(oc.y, oc.z, 0.0f, 1.0f), uint2(xi, yi));
++        }
++        return;
++    }
++
+     if (dovi_reshape) {
+         constant float *dovi_params = dovi_buf;
+         constant float *dovi_pivots = dovi_buf + 24;
+diff --git a/libavfilter/tonemap_lut.c b/libavfilter/tonemap_lut.c
+new file mode 100644
+index 00000000..9ddc5d2b
+--- /dev/null
++++ b/libavfilter/tonemap_lut.c
+@@ -0,0 +1,740 @@
++/*
++ * This file is part of FFmpeg.
++ *
++ * FFmpeg is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * FFmpeg is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with FFmpeg; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
++ */
++
++/*
++ * The math here follows libplacebo 7.360 (https://code.videolan.org/videolan/libplacebo,
++ * LGPL-2.1-or-later), so that the table gives the picture its renderer gives:
++ *   - the pipeline and its order: pl_shader_color_map_ex(), pl_shader_linearize()
++ *     and pl_shader_delinearize() in src/shaders/colorspace.c;
++ *   - the tone curve: bt2390(), pl_tone_map_params_infer() and
++ *     pl_tone_map_generate() in src/tone_mapping.c;
++ *   - the gamut mapping: perceptual(), saturate(), desat_bounded(), softclip()
++ *     and pl_gamut_map_generate() in src/gamut_mapping.c, with its constants
++ *     (PL_GAMUT_MAP_CONSTANTS) and its table's size (PL_COLOR_MAP_DEFAULTS);
++ *   - the IPT matrices, the luminance defaults and the primaries' clipping:
++ *     pl_ipt_rgb2lms(), pl_ipt_lms2ipt, pl_ipt_ipt2lms,
++ *     pl_color_space_nominal_luma_ex() and pl_primaries_clip() in src/colorspace.c.
++ */
++
++#include <math.h>
++#include <stdlib.h>
++#include <string.h>
++
++#include "tonemap_lut.h"
++
++#define SDR_WHITE    203.0   /* PL_COLOR_SDR_WHITE, cd/m² */
++#define SDR_CONTRAST 1000.0  /* PL_COLOR_SDR_CONTRAST */
++#define HDR_BLACK    1e-6    /* PL_COLOR_HDR_BLACK, cd/m² */
++#define HLG_PEAK     1000.0  /* PL_COLOR_HLG_PEAK, cd/m² */
++
++#define PQ_M1 (2610.0 / 4096.0 / 4.0)
++#define PQ_M2 (2523.0 / 4096.0 * 128.0)
++#define PQ_C1 (3424.0 / 4096.0)
++#define PQ_C2 (2413.0 / 4096.0 * 32.0)
++#define PQ_C3 (2392.0 / 4096.0 * 32.0)
++
++#define HLG_A 0.17883277
++#define HLG_B 0.28466892
++#define HLG_C 0.55991073
++
++/* libplacebo's tables: the tone curve's, and the gamut mapping's in I, C, h. */
++#define TONE_SIZE 256
++#define GAMUT_I   48
++#define GAMUT_C   32
++#define GAMUT_H   256
++/* Its gamut mapping reads PQ's EOTF from a table of this many steps. */
++#define PQ_STEPS  1024
++
++/* This file's own tables, which stand in for powf() node after node: PQ's
++ * EOTF over its signal, and PQ's OETF and BT.1886's power over the fourth
++ * root of their input, which spreads the dark end out. They are fine enough
++ * to change no output value. */
++#define FINE_STEPS  4096
++#define ROOT_STEPS  16384
++#define GAMMA_MAX   1.25f   /* (1 + b)^2.4 is 1.15: above it BT.1886 gives more than 1 */
++
++typedef struct Tables {
++    float eotf[PQ_STEPS + 1];
++    float eotf_fine[FINE_STEPS + 1];
++    float oetf[ROOT_STEPS + 1];
++    float gamma[ROOT_STEPS + 1];
++    float gamut[3 * GAMUT_I * GAMUT_C * GAMUT_H];
++} Tables;
++
++/* PL_GAMUT_MAP_CONSTANTS */
++#define PERCEPTUAL_DEADZONE 0.30f
++#define PERCEPTUAL_STRENGTH 0.80f
++#define SOFTCLIP_KNEE       0.70f
++
++#define KNEE_OFFSET 1.0      /* pl_tone_map_bt2390's default */
++
++#define PI_F 3.14159265358979323846f
++
++typedef struct Gamut {
++    float lms2rgb[3][3], rgb2lms[3][3];
++    float min_luma, max_luma;  /* PQ */
++    float min_rgb, max_rgb;    /* linear, 1.0 = 10000 cd/m² */
++    const Tables *t;
++} Gamut;
++
++typedef struct ICh { float I, C, h; } ICh;
++
++/* Linear light with 1.0 = 10000 cd/m² to PQ and back. */
++static float pq_oetf(float x)
++{
++    x = powf(fmaxf(x, 0.0f), (float) PQ_M1);
++    x = ((float) PQ_C1 + (float) PQ_C2 * x) / (1.0f + (float) PQ_C3 * x);
++    return powf(x, (float) PQ_M2);
++}
++
++static float pq_eotf(float x)
++{
++    x = powf(fmaxf(x, 0.0f), (float) (1.0 / PQ_M2));
++    x = fmaxf(x - (float) PQ_C1, 0.0f) / ((float) PQ_C2 - (float) PQ_C3 * x);
++    return powf(x, (float) (1.0 / PQ_M1));
++}
++
++/* A table read linearly at x in [0, 1]. */
++static float lerp_table(const float *table, int steps, float x)
++{
++    const float pos = fminf(fmaxf(x, 0.0f), 1.0f) * steps;
++    int at = (int) pos;
++    if (at > steps - 1)
++        at = steps - 1;
++    return table[at] + (table[at + 1] - table[at]) * (pos - at);
++}
++
++static float pq_eotf_table(const Tables *t, float x)
++{
++    return lerp_table(t->eotf, PQ_STEPS, x);
++}
++
++static float pq_eotf_fine(const Tables *t, float x)
++{
++    return lerp_table(t->eotf_fine, FINE_STEPS, x);
++}
++
++static float pq_oetf_fast(const Tables *t, float x)
++{
++    return lerp_table(t->oetf, ROOT_STEPS, sqrtf(sqrtf(fmaxf(x, 0.0f))));
++}
++
++static void tables_init(Tables *t)
++{
++    for (int i = 0; i <= PQ_STEPS; i++)
++        t->eotf[i] = pq_eotf((float) i / PQ_STEPS);
++    for (int i = 0; i <= FINE_STEPS; i++)
++        t->eotf_fine[i] = pq_eotf((float) i / FINE_STEPS);
++    for (int i = 0; i <= ROOT_STEPS; i++) {
++        const double root = (double) i / ROOT_STEPS, x = root * root * root * root;
++        t->oetf[i]  = pq_oetf((float) x);
++        t->gamma[i] = (float) pow(x * GAMMA_MAX, 1.0 / 2.4);
++    }
++}
++
++static void mul3(double out[3][3], const double a[3][3], const double b[3][3])
++{
++    double t[3][3];
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++)
++            t[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
++    memcpy(out, t, sizeof(t));
++}
++
++static void invert3(double out[3][3], const double m[3][3])
++{
++    double c[3][3], det;
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++)
++            c[j][i] = m[(i + 1) % 3][(j + 1) % 3] * m[(i + 2) % 3][(j + 2) % 3] -
++                      m[(i + 1) % 3][(j + 2) % 3] * m[(i + 2) % 3][(j + 1) % 3];
++    det = m[0][0] * c[0][0] + m[0][1] * c[1][0] + m[0][2] * c[2][0];
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++)
++            out[i][j] = c[i][j] / det;
++}
++
++/* prim: rx ry gx gy bx by wx wy */
++static void rgb2xyz(double out[3][3], const double prim[8])
++{
++    double m[3][3], inv[3][3], s[3];
++    double w[3] = { prim[6] / prim[7], 1.0, (1.0 - prim[6] - prim[7]) / prim[7] };
++    for (int i = 0; i < 3; i++) {
++        double x = prim[2 * i], y = prim[2 * i + 1];
++        m[0][i] = x / y;
++        m[1][i] = 1.0;
++        m[2][i] = (1.0 - x - y) / y;
++    }
++    invert3(inv, m);
++    for (int i = 0; i < 3; i++)
++        s[i] = inv[i][0] * w[0] + inv[i][1] * w[1] + inv[i][2] * w[2];
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++)
++            out[i][j] = m[i][j] * s[j];
++}
++
++static const double d65[2] = { 0.3127, 0.3290 };
++
++/* RGB to the LMS of IPT: Hunt-Pointer-Estevez with 4 % crosstalk, a white
++ * other than D65 adapted to it with CAT16. */
++static void ipt_rgb2lms(double out[3][3], const double prim[8])
++{
++    static const double hpe[3][3] = {
++        {  0.40024, 0.70760, -0.08081 },
++        { -0.22630, 1.16532,  0.04570 },
++        {  0.00000, 0.00000,  0.91822 },
++    };
++    static const double cat16[3][3] = {
++        {  0.401288, 0.650173, -0.051461 },
++        { -0.250268, 1.204414,  0.045854 },
++        { -0.002079, 0.048952,  0.953127 },
++    };
++    const double c = 0.04;
++    const double cross[3][3] = { { 1 - 2 * c, c, c }, { c, 1 - 2 * c, c }, { c, c, 1 - 2 * c } };
++    double m[3][3], xyz[3][3];
++
++    mul3(m, cross, hpe);
++    if (fabs(prim[6] - d65[0]) >= 1e-6 || fabs(prim[7] - d65[1]) >= 1e-6) {
++        double scale[3][3] = { { 0 } }, inv[3][3], t[3][3];
++        const double sx = prim[6] / prim[7], sz = (1 - prim[6] - prim[7]) / prim[7];
++        const double dx = d65[0] / d65[1],   dz = (1 - d65[0] - d65[1]) / d65[1];
++        for (int i = 0; i < 3; i++)
++            scale[i][i] = (cat16[i][0] * dx + cat16[i][1] + cat16[i][2] * dz) /
++                          (cat16[i][0] * sx + cat16[i][1] + cat16[i][2] * sz);
++        mul3(t, scale, cat16);
++        invert3(inv, cat16);
++        mul3(m, m, inv);
++        mul3(m, m, t);
++    }
++    rgb2xyz(xyz, prim);
++    mul3(out, m, xyz);
++}
++
++static void gamut_init(Gamut *g, const double prim[8], float min_luma, float max_luma, const Tables *t)
++{
++    double r2l[3][3], l2r[3][3];
++    ipt_rgb2lms(r2l, prim);
++    invert3(l2r, r2l);
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++) {
++            g->rgb2lms[i][j] = (float) r2l[i][j];
++            g->lms2rgb[i][j] = (float) l2r[i][j];
++        }
++    g->t        = t;
++    g->min_luma = min_luma;
++    g->max_luma = max_luma;
++    g->min_rgb  = pq_eotf_table(t, min_luma) - 1e-6f;
++    g->max_rgb  = pq_eotf_table(t, max_luma) + 1e-6f;
++}
++
++static void apply3(float out[3], const float m[3][3], const float in[3])
++{
++    const float a = in[0], b = in[1], c = in[2];
++    out[0] = m[0][0] * a + m[0][1] * b + m[0][2] * c;
++    out[1] = m[1][0] * a + m[1][1] * b + m[1][2] * c;
++    out[2] = m[2][0] * a + m[2][1] * b + m[2][2] * c;
++}
++
++/* Ebner and Fairchild's IPT over PQ. */
++static void lmspq2ipt(float ipt[3], const float l[3])
++{
++    ipt[0] = 0.4000f * l[0] + 0.4000f * l[1] + 0.2000f * l[2];
++    ipt[1] = 4.4550f * l[0] - 4.8510f * l[1] + 0.3960f * l[2];
++    ipt[2] = 0.8056f * l[0] + 0.3572f * l[1] - 1.1628f * l[2];
++}
++
++static void ipt2lmspq(float l[3], const float ipt[3])
++{
++    l[0] = ipt[0] + 0.0975689f * ipt[1] + 0.205226f * ipt[2];
++    l[1] = ipt[0] - 0.1138760f * ipt[1] + 0.133217f * ipt[2];
++    l[2] = ipt[0] + 0.0326151f * ipt[1] - 0.676887f * ipt[2];
++}
++
++static void rgb2ipt(float ipt[3], const float rgb[3], const Gamut *g)
++{
++    float l[3];
++    apply3(l, g->rgb2lms, rgb);
++    for (int i = 0; i < 3; i++)
++        l[i] = pq_oetf_fast(g->t, l[i]);
++    lmspq2ipt(ipt, l);
++}
++
++static void ipt2rgb(float rgb[3], const float ipt[3], const Gamut *g)
++{
++    float l[3];
++    ipt2lmspq(l, ipt);
++    for (int i = 0; i < 3; i++)
++        l[i] = pq_eotf_table(g->t, l[i]);
++    apply3(rgb, g->lms2rgb, l);
++}
++
++static int in_gamut(ICh c, const Gamut *g)
++{
++    const float ipt[3] = { c.I, c.C * cosf(c.h), c.C * sinf(c.h) };
++    float l[3], rgb[3];
++    ipt2lmspq(l, ipt);
++    for (int i = 0; i < 3; i++) {
++        if (l[i] < g->min_luma || l[i] > g->max_luma)
++            return 0;
++        l[i] = pq_eotf_table(g->t, l[i]);
++    }
++    apply3(rgb, g->lms2rgb, l);
++    for (int i = 0; i < 3; i++)
++        if (rgb[i] < g->min_rgb || rgb[i] > g->max_rgb)
++            return 0;
++    return 1;
++}
++
++#define MAX_DELTA 5e-5f
++
++/* The gamut's edge at an intensity and hue, searched between two chromas. */
++static ICh gamut_edge(float I, float h, float cmin, float cmax, const Gamut *g)
++{
++    ICh res = { I, 0.0f, h };
++    float max_di;
++    if (I <= g->min_luma) {
++        res.I = g->min_luma;
++        return res;
++    }
++    if (I >= g->max_luma) {
++        res.I = g->max_luma;
++        return res;
++    }
++    max_di = I * MAX_DELTA;
++    res.C = (cmin + cmax) / 2;
++    do {
++        if (in_gamut(res, g))
++            cmin = res.C;
++        else
++            cmax = res.C;
++        res.C = (cmin + cmax) / 2;
++    } while (cmax - cmin > max_di);
++    return res;
++}
++
++/* The most saturated color a gamut has at a hue: a golden-section search
++ * over intensity. */
++static ICh gamut_cusp(float hue, const Gamut *g)
++{
++    static const float invphi = 0.6180339887498948f, invphi2 = 0.38196601125010515f;
++    ICh lo = { g->min_luma, 0.0f, hue }, hi = { g->max_luma, 0.0f, hue }, a, b;
++    float de = hi.I - lo.I;
++
++    a = gamut_edge(lo.I + invphi2 * de, hue, 0.0f, 0.5f, g);
++    b = gamut_edge(lo.I + invphi  * de, hue, 0.0f, 0.5f, g);
++    while (de > MAX_DELTA) {
++        de *= invphi;
++        if (a.C > b.C) {
++            hi = b;
++            b = a;
++            a = gamut_edge(lo.I + invphi2 * de, hue, lo.C - MAX_DELTA, 0.5f, g);
++        } else {
++            lo = a;
++            a = b;
++            b = gamut_edge(lo.I + invphi * de, hue, hi.C - MAX_DELTA, 0.5f, g);
++        }
++    }
++    return a.C > b.C ? a : b;
++}
++
++/* A Möbius roll-off of what exceeds the target, from the knee up. */
++static float softclip(float value, float source, float target)
++{
++    const float j = SOFTCLIP_KNEE;
++    float peak, x, a, b, scale;
++    if (!target)
++        return 0.0f;
++    peak = source / target;
++    x = fminf(value / target, peak);
++    if (x <= j || peak <= 1.0f)
++        return value;
++    a = -j * j * (peak - 1.0f) / (j * j - 2.0f * j + peak);
++    b = (j * j - 2.0f * j * peak + peak) / fmaxf(1e-6f, peak - 1.0f);
++    scale = (b * b + 2.0f * b * j + j * j) / (b - a);
++    return scale * (x + a) / (x + b) * target;
++}
++
++static float smoothstep(float e0, float e1, float x)
++{
++    x = (x - e0) / (e1 - e0);
++    x = fminf(fmaxf(x, 0.0f), 1.0f);
++    return x * x * (3.0f - 2.0f * x);
++}
++
++/* The perceptual mapping of one color, in IPT: colors near the wider gamut's
++ * edge move toward the same RGB values read in the narrower gamut, and what
++ * is still outside is rolled off channel by channel. max_c is the larger of
++ * the two gamuts' cusps' chroma at this hue. */
++static void gamut_map(float ipt[3], float max_c, const Gamut *src, const Gamut *dst)
++{
++    float rgb[3], mapped[3], k, max_rgb;
++    const float chroma = sqrtf(ipt[1] * ipt[1] + ipt[2] * ipt[2]);
++
++    ipt2rgb(rgb, ipt, src);
++    rgb2ipt(mapped, rgb, dst);
++    k = smoothstep(PERCEPTUAL_DEADZONE, 1.0f, chroma / max_c) * PERCEPTUAL_STRENGTH;
++    for (int i = 0; i < 3; i++)
++        ipt[i] += (mapped[i] - ipt[i]) * k;
++
++    ipt2rgb(rgb, ipt, dst);
++    max_rgb = fmaxf(rgb[0], fmaxf(rgb[1], rgb[2]));
++    for (int i = 0; i < 3; i++)
++        rgb[i] = fmaxf(softclip(rgb[i], max_rgb, dst->max_rgb), dst->min_rgb);
++    rgb2ipt(ipt, rgb, dst);
++}
++
++/* libplacebo's gamut-mapping table, GAMUT_I x GAMUT_C x GAMUT_H colors in
++ * IPT, I fastest: I over the output's range, C to 0.5, h around the circle. */
++static void gamut_table(float *table, const Gamut *src, const Gamut *dst)
++{
++    for (int h = 0; h < GAMUT_H; h++) {
++        const float hue = -PI_F + 2.0f * PI_F * h / (GAMUT_H - 1);
++        const float cs = cosf(hue), sn = sinf(hue);
++        const float max_c = fmaxf(gamut_cusp(hue, src).C, gamut_cusp(hue, dst).C);
++        for (int c = 0; c < GAMUT_C; c++) {
++            const float chroma = 0.5f * c / (GAMUT_C - 1);
++            for (int i = 0; i < GAMUT_I; i++) {
++                float *ipt = &table[((h * GAMUT_C + c) * GAMUT_I + i) * 3];
++                ipt[0] = dst->min_luma + (dst->max_luma - dst->min_luma) * i / (GAMUT_I - 1);
++                ipt[1] = chroma * cs;
++                ipt[2] = chroma * sn;
++                gamut_map(ipt, max_c, src, dst);
++            }
++        }
++    }
++}
++
++/* The table read as the GPU reads its texture: linearly, between the
++ * centers of its first and last entries on each axis. */
++static void gamut_sample(float ipt[3], const float *table, const Gamut *dst)
++{
++    float pos[3], f[3], out[3] = { 0.0f, 0.0f, 0.0f };
++    int at[3];
++    static const int size[3] = { GAMUT_I, GAMUT_C, GAMUT_H };
++
++    pos[0] = (ipt[0] - dst->min_luma) / (dst->max_luma - dst->min_luma);
++    pos[1] = 2.0f * sqrtf(ipt[1] * ipt[1] + ipt[2] * ipt[2]);
++    pos[2] = atan2f(ipt[2], ipt[1]) * (0.5f / PI_F) + 0.5f;
++    for (int i = 0; i < 3; i++) {
++        pos[i] = fminf(fmaxf(pos[i], 0.0f), 1.0f) * (size[i] - 1);
++        at[i] = (int) pos[i];
++        if (at[i] > size[i] - 2)
++            at[i] = size[i] - 2;
++        f[i] = pos[i] - at[i];
++    }
++    for (int n = 0; n < 8; n++) {
++        const int di = n & 1, dc = n >> 1 & 1, dh = n >> 2;
++        const float w = (di ? f[0] : 1.0f - f[0]) * (dc ? f[1] : 1.0f - f[1]) * (dh ? f[2] : 1.0f - f[2]);
++        const float *e = &table[(((at[2] + dh) * GAMUT_C + at[1] + dc) * GAMUT_I + at[0] + di) * 3];
++        out[0] += w * e[0];
++        out[1] += w * e[1];
++        out[2] += w * e[2];
++    }
++    memcpy(ipt, out, sizeof(out));
++}
++
++/* BT.2390's EETF in PQ, as libplacebo has it: its knee from an offset, the
++ * black point adapted, the peak kept on the target's. */
++static void tone_table(float lut[TONE_SIZE], float in_min, float in_max, float out_min, float out_max)
++{
++    const float range = in_max - in_min;
++    const float min_lum = (out_min - in_min) / range, max_lum = (out_max - in_min) / range;
++    const float ks = (1.0f + (float) KNEE_OFFSET) * max_lum - (float) KNEE_OFFSET;
++    const float bp = min_lum > 0.0f ? fminf(1.0f / min_lum, 4.0f) : 4.0f;
++    const float gain_inv = 1.0f + min_lum / max_lum * powf(1.0f - max_lum, bp);
++    const float gain = max_lum < 1.0f ? 1.0f / gain_inv : 1.0f;
++
++    for (int i = 0; i < TONE_SIZE; i++) {
++        float x = (float) i / (TONE_SIZE - 1);
++        if (ks < 1.0f && x >= ks) {
++            const float tb = (x - ks) / (1.0f - ks), tb2 = tb * tb, tb3 = tb2 * tb;
++            x = (2.0f * tb3 - 3.0f * tb2 + 1.0f) * ks +
++                (tb3 - 2.0f * tb2 + tb) * (1.0f - ks) +
++                (-2.0f * tb3 + 3.0f * tb2) * max_lum;
++        }
++        if (x < 1.0f) {
++            x += min_lum * powf(1.0f - x, bp);
++            x = gain * (x - min_lum) + min_lum;
++        }
++        x = x * range + in_min;
++        lut[i] = fminf(fmaxf(x, out_min), out_max);
++    }
++}
++
++static float tone_sample(const float lut[TONE_SIZE], float x, float in_min, float in_max)
++{
++    float pos = (x - in_min) / (in_max - in_min);
++    int at;
++    pos = fminf(fmaxf(pos, 0.0f), 1.0f) * (TONE_SIZE - 1);
++    at = (int) pos;
++    if (at > TONE_SIZE - 2)
++        at = TONE_SIZE - 2;
++    return lut[at] + (lut[at + 1] - lut[at]) * (pos - at);
++}
++
++/* Where the line a-b meets the line c-d. */
++static void intersect(double out[2], const double *a, const double *b, const double *c, const double *d)
++{
++    const double det = (a[0] - b[0]) * (c[1] - d[1]) - (a[1] - b[1]) * (c[0] - d[0]);
++    const double t = ((a[0] - c[0]) * (c[1] - d[1]) - (a[1] - c[1]) * (c[0] - d[0])) / det;
++    out[0] = t ? a[0] + t * (b[0] - a[0]) : 0.0;
++    out[1] = t ? a[1] + t * (b[1] - a[1]) : 0.0;
++}
++
++static double side(const double *p, const double *a, const double *b)
++{
++    return (p[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (p[1] - b[1]);
++}
++
++/* The corner y of the triangle x y z kept inside the triangle a b c. */
++static void clip_corner(double out[2], const double *x, const double *y, const double *z,
++                        const double *a, const double *b, const double *c)
++{
++    const double d1 = side(y, a, b), d2 = side(y, b, c);
++    if (d1 <= 0.0 && d2 <= 0.0)
++        memcpy(out, y, 2 * sizeof(double));
++    else if (d1 > 0.0 && d2 > 0.0)
++        memcpy(out, b, 2 * sizeof(double));
++    else if (d1 > 0.0)
++        intersect(out, a, b, y, z);
++    else
++        intersect(out, x, y, b, c);
++}
++
++static double dist2(const double *a, const double *b)
++{
++    return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]);
++}
++
++/* Whether each primary of a is nearest the same primary of b. */
++static int prim_compatible(const double *a, const double *b)
++{
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++)
++            if (i != j && dist2(a + 2 * i, b + 2 * i) >= dist2(a + 2 * i, b + 2 * j))
++                return 0;
++    return 1;
++}
++
++static int prim_valid(const double *p)
++{
++    const double area = (p[4] - p[2]) * (p[1] - p[3]) - (p[0] - p[2]) * (p[5] - p[3]);
++    const double d1 = side(p + 6, p, p + 2), d2 = side(p + 6, p + 2, p + 4), d3 = side(p + 6, p + 4, p);
++    for (int i = 0; i < 8; i++)
++        if (!(p[i] > 0.0 && p[i] < 1.0))
++            return 0;
++    return fabs(area) > 1e-6 && !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
++}
++
++int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float lo[3], float hi[3])
++{
++    static const double bt2020[8] = { 0.708, 0.292, 0.170, 0.797, 0.131, 0.046, 0.3127, 0.3290 };
++    static const double bt709[8]  = { 0.640, 0.330, 0.300, 0.600, 0.150, 0.060, 0.3127, 0.3290 };
++    const double kr_in = 0.2627, kb_in = 0.0593, kg_in = 1.0 - kr_in - kb_in;
++    const double kr = 0.2126, kb = 0.0722, kg = 1.0 - kr - kb;
++    const double *src_prim = bt2020;
++    double dst_prim[8], m[3][3], luma[3][3];
++    float src2lms[3][3], lms2dst[3][3], tone[TONE_SIZE];
++    const float *gamut;
++    Tables *t;
++    float in_min, in_max, out_min, out_max, sdr;
++    float hlg_gamma = 1.2f, hlg_black = 0.0f, hlg_scale = 0.0f;
++    float bt1886_a, bt1886_b;
++    Gamut gsrc, gdst;
++    int hlg;
++
++    if (!lut || !p || !lo || !hi || size < 2 || (p->trc != TMLUT_TRC_PQ && p->trc != TMLUT_TRC_HLG))
++        return -1;
++    hlg = p->trc == TMLUT_TRC_HLG;
++    t = malloc(sizeof(*t));
++    if (!t)
++        return -2;
++    tables_init(t);
++
++    /* The output, SDR: 203 cd/m² with a contrast of 1000. */
++    out_max = pq_oetf((float) (SDR_WHITE / 10000.0));
++    out_min = pq_oetf((float) (SDR_WHITE / SDR_CONTRAST / 10000.0));
++
++    /* The source's range. PQ goes down to absolute black whatever is said;
++     * HLG's black, unsaid, is the output's. */
++    {
++        double peak = p->src_peak > 0.0 ? p->src_peak : 1000.0;
++        double black = hlg ? (p->src_min > 0.0 ? p->src_min : SDR_WHITE / SDR_CONTRAST) : HDR_BLACK;
++        peak = fmin(fmax(peak, HDR_BLACK), 10000.0);
++        black = fmin(fmax(black, HDR_BLACK), 10000.0);
++        if (black >= peak)
++            black = hlg ? SDR_WHITE / SDR_CONTRAST : HDR_BLACK;
++        in_max = pq_oetf((float) (peak / 10000.0));
++        in_min = pq_oetf((float) (black / 10000.0));
++        if (hlg) {
++            const double csp_max = peak / SDR_WHITE, csp_min = black / SDR_WHITE;
++            hlg_gamma = (float) (1.2 * pow(1.111, log2(peak / HLG_PEAK)));
++            hlg_black = (float) sqrt(3.0 * pow(csp_min / csp_max, 1.0 / hlg_gamma));
++            hlg_scale = (float) (csp_max / 12.0 * SDR_WHITE / 10000.0);
++        }
++    }
++    /* A peak no lower than 100 cd/m², and no tone mapping upward. */
++    sdr = fminf(out_max, pq_oetf(100.0f / 10000.0f));
++    in_max = fmaxf(in_max, sdr);
++    out_max = fminf(out_max, in_max);
++    if (fabsf(in_min - out_min) < 1e-6f)
++        out_min = in_min;
++    tone_table(tone, in_min, in_max, out_min, out_max);
++
++    /* The gamut mapped from: the mastering display's where it is told and
++     * sound, else the container's. The gamut mapped to: BT.709, kept inside
++     * the source's. Both take the output's luminance range. */
++    if (p->has_master_prim && prim_valid(p->master_prim))
++        src_prim = p->master_prim;
++    memcpy(dst_prim, bt709, sizeof(bt709));
++    if (prim_compatible(src_prim, bt709)) {
++        const double *r = bt709, *g = bt709 + 2, *b = bt709 + 4;
++        const double *sr = src_prim, *sg = src_prim + 2, *sb = src_prim + 4;
++        clip_corner(dst_prim,     g, r, b, sg, sr, sb);
++        clip_corner(dst_prim + 2, b, g, r, sb, sg, sr);
++        clip_corner(dst_prim + 4, r, b, g, sr, sb, sg);
++    }
++    {
++        const float gmax = pq_oetf((float) (SDR_WHITE / 10000.0));
++        const float gmin = pq_oetf((float) (SDR_WHITE / SDR_CONTRAST / 10000.0));
++        gamut_init(&gsrc, src_prim, gmin, gmax, t);
++        gamut_init(&gdst, dst_prim, gmin, gmax, t);
++    }
++    gamut_table(t->gamut, &gsrc, &gdst);
++    gamut = t->gamut;
++
++    /* The frames' own primaries, in and out. */
++    ipt_rgb2lms(m, bt2020);
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++)
++            src2lms[i][j] = (float) m[i][j];
++    ipt_rgb2lms(m, bt709);
++    invert3(m, m);
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++)
++            lms2dst[i][j] = (float) (m[i][j] * 10000.0 / SDR_WHITE);
++    rgb2xyz(luma, bt2020);
++
++    /* BT.1886 with the output's black. */
++    {
++        const double lb = pow(1.0 / SDR_CONTRAST, 1.0 / 2.4), lw = 1.0;
++        bt1886_a = (float) (1.0 / pow(lw - lb, 2.4));
++        bt1886_b = (float) (lb / (lw - lb));
++    }
++
++    for (int a = 0; a < 3; a++) {
++        lo[a] = p->in_full_range ? 0.0f : 64.0f / 1023.0f;
++        hi[a] = p->in_full_range ? 1.0f : (a ? 960.0f : 940.0f) / 1023.0f;
++    }
++
++    for (int zi = 0; zi < size; zi++) {
++        for (int yi = 0; yi < size; yi++) {
++            for (int xi = 0; xi < size; xi++) {
++                float *out = &lut[(((size_t) zi * size + yi) * size + xi) * 4];
++                const double vy = lo[0] + (hi[0] - lo[0]) * xi / (size - 1);
++                const double vb = lo[1] + (hi[1] - lo[1]) * yi / (size - 1);
++                const double vr = lo[2] + (hi[2] - lo[2]) * zi / (size - 1);
++                double y, cb, cr, e[3];
++                float rgb[3], lms[3], ipt[3], i_orig, i_new, scale;
++
++                /* YCbCr to R'G'B', BT.2020 non-constant luminance. */
++                if (p->in_full_range) {
++                    y  = vy;
++                    cb = vb - 512.0 / 1023.0;
++                    cr = vr - 512.0 / 1023.0;
++                } else {
++                    y  = (vy * 1023.0 - 64.0) / 876.0;
++                    cb = (vb * 1023.0 - 512.0) / 896.0;
++                    cr = (vr * 1023.0 - 512.0) / 896.0;
++                }
++                e[0] = y + 2.0 * (1.0 - kr_in) * cr;
++                e[2] = y + 2.0 * (1.0 - kb_in) * cb;
++                e[1] = (y - kr_in * e[0] - kb_in * e[2]) / kg_in;
++
++                /* To linear light, 1.0 = 10000 cd/m². */
++                if (hlg) {
++                    float lum;
++                    for (int c = 0; c < 3; c++) {
++                        const float v = (1.0f - hlg_black) * fmaxf((float) e[c], 0.0f) + hlg_black;
++                        rgb[c] = v > 0.5f ? expf((v - (float) HLG_C) * (float) (1.0 / HLG_A)) + (float) HLG_B
++                                          : 4.0f * v * v;
++                    }
++                    lum = (float) luma[1][0] * rgb[0] + (float) luma[1][1] * rgb[1] + (float) luma[1][2] * rgb[2];
++                    lum = hlg_scale * powf(fmaxf(lum * (1.0f / 12.0f), 0.0f), hlg_gamma - 1.0f);
++                    for (int c = 0; c < 3; c++)
++                        rgb[c] *= lum;
++                } else {
++                    for (int c = 0; c < 3; c++)
++                        rgb[c] = pq_eotf_fine(t, (float) e[c]);
++                }
++
++                /* To IPT. */
++                apply3(lms, src2lms, rgb);
++                for (int c = 0; c < 3; c++)
++                    lms[c] = pq_oetf_fast(t, lms[c]);
++                lmspq2ipt(ipt, lms);
++
++                /* The tone curve on intensity; chroma follows it, and is
++                 * drawn in where the gamut's hull narrows toward white. */
++                i_orig = ipt[0];
++                i_new = tone_sample(tone, i_orig, in_min, in_max);
++                {
++                    const float h0 = ((i_orig - 6.0f) * i_orig + 9.0f) * i_orig;
++                    const float h1 = ((i_new  - 6.0f) * i_new  + 9.0f) * i_new;
++                    scale = fminf(i_orig / i_new, h1 / h0);
++                    if (!(scale >= 0.0f))
++                        scale = 0.0f;
++                }
++                ipt[0] = i_new;
++                ipt[1] *= scale;
++                ipt[2] *= scale;
++
++                gamut_sample(ipt, gamut, &gdst);
++
++                /* Back to linear BT.709, 1.0 = 203 cd/m², and to BT.1886. */
++                ipt2lmspq(lms, ipt);
++                for (int c = 0; c < 3; c++)
++                    lms[c] = pq_eotf_fine(t, lms[c]);
++                apply3(rgb, lms2dst, lms);
++                for (int c = 0; c < 3; c++) {
++                    const float x = fmaxf(rgb[c], 0.0f) * bt1886_a * (1.0f / GAMMA_MAX);
++                    const float v = lerp_table(t->gamma, ROOT_STEPS, sqrtf(sqrtf(x))) - bt1886_b;
++                    e[c] = fminf(fmaxf(v, 0.0f), 1.0f);
++                }
++
++                /* R'G'B' to YCbCr, BT.709. */
++                y  = kr * e[0] + kg * e[1] + kb * e[2];
++                cb = (e[2] - y) / (2.0 * (1.0 - kb));
++                cr = (e[0] - y) / (2.0 * (1.0 - kr));
++                if (p->out_full_range) {
++                    out[0] = (float) y;
++                    out[1] = (float) fmin(fmax((128.0 + 255.0 * cb) / 255.0, 0.0), 1.0);
++                    out[2] = (float) fmin(fmax((128.0 + 255.0 * cr) / 255.0, 0.0), 1.0);
++                } else {
++                    out[0] = (float) ((16.0 + 219.0 * y) / 255.0);
++                    out[1] = (float) ((128.0 + 224.0 * cb) / 255.0);
++                    out[2] = (float) ((128.0 + 224.0 * cr) / 255.0);
++                }
++                out[3] = 0.0f;
++            }
++        }
++    }
++
++    free(t);
++    return 0;
++}
+diff --git a/libavfilter/tonemap_lut.h b/libavfilter/tonemap_lut.h
+new file mode 100644
+index 00000000..f2cd7097
+--- /dev/null
++++ b/libavfilter/tonemap_lut.h
+@@ -0,0 +1,63 @@
++/*
++ * This file is part of FFmpeg.
++ *
++ * FFmpeg is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * FFmpeg is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with FFmpeg; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
++ */
++
++#ifndef AVFILTER_TONEMAP_LUT_H
++#define AVFILTER_TONEMAP_LUT_H
++
++/**
++ * A 3D lookup table that makes HDR (BT.2020, PQ or HLG) into SDR (BT.709,
++ * BT.1886) the way libplacebo's `tonemapping=bt.2390` does with its default
++ * perceptual gamut mapping and peak detection off: YCbCr in, YCbCr out.
++ */
++
++enum { TMLUT_TRC_PQ, TMLUT_TRC_HLG };
++
++typedef struct TonemapLutParams {
++    int trc;                 ///< TMLUT_TRC_PQ or TMLUT_TRC_HLG
++    int in_full_range;       ///< 0: limited
++    int out_full_range;      ///< 0: limited
++    /**
++     * The source's peak in cd/m²: the mastering display's, else MaxCLL, else
++     * 1000 (0 is taken for 1000).
++     */
++    double src_peak;
++    /**
++     * The source's black in cd/m². PQ ignores it, as libplacebo does (PQ
++     * goes down to absolute black). HLG without one (0) takes the output's
++     * black, as libplacebo does for an untagged stream.
++     */
++    double src_min;
++    int has_master_prim;     ///< master_prim is set
++    double master_prim[8];   ///< rx ry gx gy bx by wx wy; BT.2020 without
++} TonemapLutParams;
++
++/**
++ * Fill lut, size*size*size entries of 4 floats (Y, Cb, Cr, 0): output code
++ * values over full scale (limited 8-bit Y is 16/255..235/255), Y fastest,
++ * then Cb, then Cr: lut[((cr * size + cb) * size + y) * 4 + c].
++ *
++ * Node i of axis a (0 Y, 1 Cb, 2 Cr) stands for the input code value, over
++ * 10-bit full scale (code / 1023), lo[a] + (hi[a] - lo[a]) * i / (size - 1).
++ * Callers clamp their input to [lo, hi] and index with
++ * (v - lo) / (hi - lo) * (size - 1).
++ *
++ * @return 0, or a negative value: -1 for bad arguments, -2 out of memory.
++ */
++int ff_tonemap_lut_build(float *lut, int size, const TonemapLutParams *p, float lo[3], float hi[3]);
++
++#endif /* AVFILTER_TONEMAP_LUT_H */
+diff --git a/libavfilter/vf_tonemap_lut.c b/libavfilter/vf_tonemap_lut.c
+new file mode 100644
+index 00000000..48881e48
+--- /dev/null
++++ b/libavfilter/vf_tonemap_lut.c
+@@ -0,0 +1,540 @@
++/*
++ * This file is part of FFmpeg.
++ *
++ * FFmpeg is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * FFmpeg is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with FFmpeg; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
++ */
++
++/*
++ * HDR10 and HLG made SDR BT.709 on the CPU by a 3D table of the whole
++ * conversion (tonemap_lut.c), the same table tonemap_videotoolbox applies
++ * on a Mac's GPU, so that both make libplacebo's BT.2390 picture.
++ */
++
++#include "libavutil/imgutils.h"
++#include "libavutil/intreadwrite.h"
++#include "libavutil/mastering_display_metadata.h"
++#include "libavutil/mem.h"
++#include "libavutil/opt.h"
++#include "libavutil/pixdesc.h"
++
++#include "avfilter.h"
++#include "filters.h"
++#include "formats.h"
++#include "video.h"
++#include "tonemap_lut.h"
++
++#define LUT_SIZE 65
++
++/* Where one axis of the output reads the source: for each output pixel,
++ * two bilinear taps of luma (one where neither axis more than halves, the same
++ * twice) and one of chroma, as the Mac's GPU reads them. */
++typedef struct Taps {
++    int *l0[2], *l1[2], *c0, *c1;
++    float *lf[2], *cf;
++    int ntaps;
++} Taps;
++
++typedef struct TonemapLutContext {
++    const AVClass *class;
++    int format;
++    int range;
++    double peak;
++    int out_w, out_h;
++
++    Taps tx, ty;
++    int taps_in_w, taps_in_h, halved;
++    enum AVChromaLocation taps_loc;
++
++    float *lut;
++    float lo[3], hi[3];
++    float scale[3], offset[3];
++    TonemapLutParams lut_p;  /* what the table was built for */
++} TonemapLutContext;
++
++typedef struct ThreadData {
++    const AVFrame *in;
++    AVFrame *out;
++} ThreadData;
++
++static const enum AVPixelFormat in_pix_fmts[] = {
++    AV_PIX_FMT_YUV420P10, AV_PIX_FMT_P010, AV_PIX_FMT_NONE,
++};
++
++static int query_formats(const AVFilterContext *ctx,
++                         AVFilterFormatsConfig **cfg_in,
++                         AVFilterFormatsConfig **cfg_out)
++{
++    const TonemapLutContext *s = ctx->priv;
++    const enum AVPixelFormat out_fmts[] = { s->format, AV_PIX_FMT_NONE };
++    int ret;
++
++    if ((ret = ff_formats_ref(ff_make_format_list(in_pix_fmts), &cfg_in[0]->formats)) < 0 ||
++        (ret = ff_formats_ref(ff_all_color_spaces(), &cfg_in[0]->color_spaces)) < 0 ||
++        (ret = ff_formats_ref(ff_all_color_ranges(), &cfg_in[0]->color_ranges)) < 0 ||
++        (ret = ff_formats_ref(ff_make_format_list(out_fmts), &cfg_out[0]->formats)) < 0 ||
++        (ret = ff_formats_ref(ff_make_formats_list_singleton(AVCOL_SPC_BT709), &cfg_out[0]->color_spaces)) < 0 ||
++        (ret = ff_formats_ref(ff_make_formats_list_singleton(s->range), &cfg_out[0]->color_ranges)) < 0)
++        return ret;
++    return 0;
++}
++
++/* The source as libplacebo takes it: the mastering display's peak, else
++ * MaxCLL, else 1000 cd/m2; `peak`, in tens of cd/m2, overrides them. */
++static void lut_params(const TonemapLutContext *s, const AVFrame *in, TonemapLutParams *p)
++{
++    const AVFrameSideData *sd;
++    double peak = 0;
++
++    memset(p, 0, sizeof(*p));
++    p->trc = in->color_trc == AVCOL_TRC_ARIB_STD_B67 ? TMLUT_TRC_HLG : TMLUT_TRC_PQ;
++    p->in_full_range = in->color_range == AVCOL_RANGE_JPEG;
++    p->out_full_range = s->range == AVCOL_RANGE_JPEG;
++    if ((sd = av_frame_get_side_data(in, AV_FRAME_DATA_MASTERING_DISPLAY_METADATA))) {
++        const AVMasteringDisplayMetadata *m = (const AVMasteringDisplayMetadata *)sd->data;
++        if (m->has_luminance) {
++            peak = av_q2d(m->max_luminance);
++            p->src_min = av_q2d(m->min_luminance);
++        }
++        if (m->has_primaries) {
++            p->has_master_prim = 1;
++            for (int i = 0; i < 3; i++) {
++                p->master_prim[2 * i]     = av_q2d(m->display_primaries[i][0]);
++                p->master_prim[2 * i + 1] = av_q2d(m->display_primaries[i][1]);
++            }
++            p->master_prim[6] = av_q2d(m->white_point[0]);
++            p->master_prim[7] = av_q2d(m->white_point[1]);
++        }
++    }
++    if (peak <= 0 && (sd = av_frame_get_side_data(in, AV_FRAME_DATA_CONTENT_LIGHT_LEVEL)))
++        peak = ((const AVContentLightMetadata *)sd->data)->MaxCLL;
++    if (s->peak > 0)
++        peak = s->peak * 10;
++    p->src_peak = peak > 0 ? peak : 1000;
++}
++
++/* The table's output for one pixel, trilinearly as a GPU reads it. Its
++ * entries are four floats, so with vector types each step takes all
++ * three channels at once. */
++#if defined(__GNUC__) || defined(__clang__)
++typedef float vec4 __attribute__((vector_size(16)));
++#define LERP(a, b, t) ((a) + (t) * ((b) - (a)))
++
++static av_always_inline void lookup(const TonemapLutContext *s, float y, float cb, float cr, float o[3])
++{
++    const int n = LUT_SIZE;
++    const float t[3] = { y, cb, cr };
++    int i0[3];
++    float f[3];
++
++    for (int a = 0; a < 3; a++) {
++        float v = av_clipf(t[a] * s->scale[a] + s->offset[a], 0.0f, n - 1.0001f);
++        i0[a] = (int)v;
++        f[a] = v - i0[a];
++    }
++
++    {
++        const vec4 *p = (const vec4 *)s->lut + ((size_t)i0[2] * n + i0[1]) * n + i0[0];
++        const size_t dcb = n, dcr = (size_t)n * n;
++        const vec4 c00 = LERP(p[0],         p[1],             f[0]);
++        const vec4 c10 = LERP(p[dcb],       p[dcb + 1],       f[0]);
++        const vec4 c01 = LERP(p[dcr],       p[dcr + 1],       f[0]);
++        const vec4 c11 = LERP(p[dcr + dcb], p[dcr + dcb + 1], f[0]);
++        const vec4 r = LERP(LERP(c00, c10, f[1]), LERP(c01, c11, f[1]), f[2]);
++        o[0] = r[0];
++        o[1] = r[1];
++        o[2] = r[2];
++    }
++}
++#else
++static av_always_inline void lookup(const TonemapLutContext *s, float y, float cb, float cr, float o[3])
++{
++    const int n = LUT_SIZE;
++    const float t[3] = { y, cb, cr };
++    int i0[3];
++    float f[3];
++
++    for (int a = 0; a < 3; a++) {
++        float v = av_clipf(t[a] * s->scale[a] + s->offset[a], 0.0f, n - 1.0001f);
++        i0[a] = (int)v;
++        f[a] = v - i0[a];
++    }
++
++    {
++        const float *p = s->lut + (((size_t)i0[2] * n + i0[1]) * n + i0[0]) * 4;
++        const size_t dy = 4, dcb = (size_t)n * 4, dcr = (size_t)n * n * 4;
++        for (int c = 0; c < 3; c++) {
++            const float *q = p + c;
++            float c00 = q[0]         + f[0] * (q[dy]             - q[0]);
++            float c10 = q[dcb]       + f[0] * (q[dcb + dy]       - q[dcb]);
++            float c01 = q[dcr]       + f[0] * (q[dcr + dy]       - q[dcr]);
++            float c11 = q[dcr + dcb] + f[0] * (q[dcr + dcb + dy] - q[dcr + dcb]);
++            float c0 = c00 + f[1] * (c10 - c00);
++            float c1 = c01 + f[1] * (c11 - c01);
++            o[c] = c0 + f[2] * (c1 - c0);
++        }
++    }
++}
++#endif
++
++static void taps_free(Taps *t)
++{
++    for (int k = 0; k < 2; k++) {
++        av_freep(&t->l0[k]);
++        av_freep(&t->l1[k]);
++        av_freep(&t->lf[k]);
++    }
++    av_freep(&t->c0);
++    av_freep(&t->c1);
++    av_freep(&t->cf);
++}
++
++static void bilinear_at(float p, int size, int *i0, int *i1, float *f)
++{
++    int i = (int)floorf(p);
++    *f = p - i;
++    if (i < 0) {
++        i = 0;
++        *f = 0;
++    }
++    if (i >= size - 1) {
++        i = size - 1;
++        *f = 0;
++    }
++    *i0 = i;
++    *i1 = FFMIN(i + 1, size - 1);
++}
++
++/* chroma_offset: where the source's chroma sits, in its own samples, from
++ * the luma's center: -0.25 sited left or top, -0.5 centered, -0.75 bottom. */
++/* two: two taps of luma, where either axis more than halves, on both, as
++ * the Mac's GPU reads them. */
++static int taps_init(Taps *t, int out, int in, float chroma_offset, int two)
++{
++    const float ratio = (float)in / out;
++    const int cin = (in + 1) >> 1;
++
++    t->ntaps = two ? 2 : 1;
++    for (int k = 0; k < t->ntaps; k++)
++        if (!(t->l0[k] = av_malloc_array(out, sizeof(int))) || !(t->l1[k] = av_malloc_array(out, sizeof(int))) ||
++            !(t->lf[k] = av_malloc_array(out, sizeof(float))))
++            return AVERROR(ENOMEM);
++    if (!(t->c0 = av_malloc_array(out, sizeof(int))) || !(t->c1 = av_malloc_array(out, sizeof(int))) ||
++        !(t->cf = av_malloc_array(out, sizeof(float))))
++        return AVERROR(ENOMEM);
++
++    for (int x = 0; x < out; x++) {
++        const float center = (x + 0.5f) * ratio;
++        for (int k = 0; k < t->ntaps; k++) {
++            const float d = t->ntaps == 2 ? (k ? 0.25f : -0.25f) * ratio : 0.0f;
++            bilinear_at(center + d - 0.5f, in, &t->l0[k][x], &t->l1[k][x], &t->lf[k][x]);
++        }
++        bilinear_at(center * 0.5f + chroma_offset, cin, &t->c0[x], &t->c1[x], &t->cf[x]);
++    }
++    return 0;
++}
++
++static av_always_inline float px10(const uint8_t *row, int x, int step, int shift)
++{
++    return AV_RN16(row + x * step) >> shift;
++}
++
++static av_always_inline float bilerp(const uint8_t *r0, const uint8_t *r1, int x0, int x1, float fx, float fy,
++                                     int step, int shift)
++{
++    const float a = px10(r0, x0, step, shift) + fx * (px10(r0, x1, step, shift) - px10(r0, x0, step, shift));
++    const float b = px10(r1, x0, step, shift) + fx * (px10(r1, x1, step, shift) - px10(r1, x0, step, shift));
++    return a + fy * (b - a);
++}
++
++static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
++{
++    const TonemapLutContext *s = ctx->priv;
++    const Taps *tx = &s->tx, *ty = &s->ty;
++    const ThreadData *td = arg;
++    const AVFrame *in = td->in;
++    AVFrame *out = td->out;
++    const int semi_in = in->format == AV_PIX_FMT_P010;
++    const int shift = semi_in ? 6 : 0;
++    const int cstep = semi_in ? 4 : 2;
++    const int semi_out = out->format == AV_PIX_FMT_NV12;
++    const int w = out->width, cw = (w + 1) >> 1, ch = (out->height + 1) >> 1;
++    const int start = ch * jobnr / nb_jobs, end = ch * (jobnr + 1) / nb_jobs;
++    const float norm = 1.0f / (tx->ntaps * ty->ntaps);
++    /* The table's chroma out at each pixel of the block's two rows, for
++     * the output's chroma filter. */
++    float *buf = av_malloc_array(w, 4 * sizeof(*buf));
++
++    if (!buf)
++        return AVERROR(ENOMEM);
++
++    for (int j = start; j < end; j++) {
++        for (int r = 0; r < 2; r++) {
++            const int y = FFMIN(2 * j + r, out->height - 1);
++            uint8_t *dst = out->data[0] + y * out->linesize[0];
++            float *ocb = buf + r * 2 * w, *ocr = ocb + w;
++            const uint8_t *l0[2], *l1[2];
++            const uint8_t *cb0 = in->data[1] + ty->c0[y] * in->linesize[1];
++            const uint8_t *cb1 = in->data[1] + ty->c1[y] * in->linesize[1];
++            const uint8_t *cr0 = semi_in ? cb0 + 2 : in->data[2] + ty->c0[y] * in->linesize[2];
++            const uint8_t *cr1 = semi_in ? cb1 + 2 : in->data[2] + ty->c1[y] * in->linesize[2];
++
++            for (int k = 0; k < ty->ntaps; k++) {
++                l0[k] = in->data[0] + ty->l0[k][y] * in->linesize[0];
++                l1[k] = in->data[0] + ty->l1[k][y] * in->linesize[0];
++            }
++            /* Halved exactly (4K to 1080p): each luma a 2x2 mean, and the
++             * chroma a quarter of the way between two samples of one row,
++             * the same values the general way gives, sooner. */
++            if (s->halved && !semi_in) {
++                const uint16_t *ya = (const uint16_t *)l0[0], *yb = (const uint16_t *)l1[0];
++                const uint16_t *ub = (const uint16_t *)cb0, *vb = (const uint16_t *)cr0;
++                const int last = ((in->width + 1) >> 1) - 1;
++                for (int x = 0; x < w; x++) {
++                    const int c1 = FFMIN(x + 1, last);
++                    float o[3];
++                    lookup(s, 0.25f * (ya[2 * x] + ya[2 * x + 1] + yb[2 * x] + yb[2 * x + 1]),
++                           ub[x] + 0.25f * (ub[c1] - ub[x]), vb[x] + 0.25f * (vb[c1] - vb[x]), o);
++                    dst[x] = av_clip_uint8(lrintf(o[0] * 255.0f));
++                    ocb[x] = o[1];
++                    ocr[x] = o[2];
++                }
++                continue;
++            }
++            if (s->halved) {
++                const uint16_t *ya = (const uint16_t *)l0[0], *yb = (const uint16_t *)l1[0];
++                const uint16_t *uv = (const uint16_t *)cb0;
++                const int last = ((in->width + 1) >> 1) - 1;
++                for (int x = 0; x < w; x++) {
++                    const int c1 = FFMIN(x + 1, last);
++                    const float u0 = uv[2 * x] >> 6, v0 = uv[2 * x + 1] >> 6;
++                    const float u1 = uv[2 * c1] >> 6, v1 = uv[2 * c1 + 1] >> 6;
++                    float o[3];
++                    lookup(s, 0.25f * ((ya[2 * x] >> 6) + (ya[2 * x + 1] >> 6) + (yb[2 * x] >> 6) + (yb[2 * x + 1] >> 6)),
++                           u0 + 0.25f * (u1 - u0), v0 + 0.25f * (v1 - v0), o);
++                    dst[x] = av_clip_uint8(lrintf(o[0] * 255.0f));
++                    ocb[x] = o[1];
++                    ocr[x] = o[2];
++                }
++                continue;
++            }
++            for (int x = 0; x < w; x++) {
++                float luma = 0, o[3];
++                for (int ky = 0; ky < ty->ntaps; ky++)
++                    for (int kx = 0; kx < tx->ntaps; kx++)
++                        luma += bilerp(l0[ky], l1[ky], tx->l0[kx][x], tx->l1[kx][x], tx->lf[kx][x], ty->lf[ky][y], 2, shift);
++                lookup(s, luma * norm,
++                       bilerp(cb0, cb1, tx->c0[x], tx->c1[x], tx->cf[x], ty->cf[y], cstep, shift),
++                       bilerp(cr0, cr1, tx->c0[x], tx->c1[x], tx->cf[x], ty->cf[y], cstep, shift), o);
++                dst[x] = av_clip_uint8(lrintf(o[0] * 255.0f));
++                ocb[x] = o[1];
++                ocr[x] = o[2];
++            }
++        }
++
++        /* The output's chroma sited left, as libplacebo makes it: a 1-2-1
++         * filter around the left column, over both rows. */
++        for (int i = 0; i < cw; i++) {
++            const int x = 2 * i, xl = FFMAX(x - 1, 0), xr = FFMIN(x + 1, w - 1);
++            const float *cb0 = buf, *cr0 = buf + w, *cb1 = buf + 2 * w, *cr1 = buf + 3 * w;
++            const int cb = av_clip_uint8(lrintf((cb0[xl] + 2 * cb0[x] + cb0[xr] + cb1[xl] + 2 * cb1[x] + cb1[xr]) * (255.0f / 8)));
++            const int cr = av_clip_uint8(lrintf((cr0[xl] + 2 * cr0[x] + cr0[xr] + cr1[xl] + 2 * cr1[x] + cr1[xr]) * (255.0f / 8)));
++            if (semi_out) {
++                uint8_t *d = out->data[1] + j * out->linesize[1] + 2 * i;
++                d[0] = cb;
++                d[1] = cr;
++            } else {
++                out->data[1][j * out->linesize[1] + i] = cb;
++                out->data[2][j * out->linesize[2] + i] = cr;
++            }
++        }
++    }
++    av_free(buf);
++    return 0;
++}
++
++static int filter_frame(AVFilterLink *inlink, AVFrame *in)
++{
++    AVFilterContext *ctx = inlink->dst;
++    TonemapLutContext *s = ctx->priv;
++    AVFilterLink *outlink = ctx->outputs[0];
++    TonemapLutParams p;
++    ThreadData td;
++    AVFrame *out;
++    int ret;
++
++    if (in->color_trc != AVCOL_TRC_SMPTE2084 && in->color_trc != AVCOL_TRC_ARIB_STD_B67) {
++        av_log(ctx, AV_LOG_ERROR, "Unsupported transfer characteristic: %s\n",
++               av_color_transfer_name(in->color_trc));
++        av_frame_free(&in);
++        return AVERROR(ENOSYS);
++    }
++
++    lut_params(s, in, &p);
++    /* Built again whenever the stream's metadata changes. */
++    if (!s->lut || memcmp(&p, &s->lut_p, sizeof(p))) {
++        if (!s->lut && !(s->lut = av_malloc_array((size_t)LUT_SIZE * LUT_SIZE * LUT_SIZE, 4 * sizeof(*s->lut)))) {
++            av_frame_free(&in);
++            return AVERROR(ENOMEM);
++        }
++        if (ff_tonemap_lut_build(s->lut, LUT_SIZE, &p, s->lo, s->hi) < 0) {
++            av_frame_free(&in);
++            return AVERROR(EINVAL);
++        }
++        for (int a = 0; a < 3; a++) {
++            /* 10-bit code values to the table's coordinates. */
++            s->scale[a]  = (LUT_SIZE - 1) / ((s->hi[a] - s->lo[a]) * 1023.0f);
++            s->offset[a] = -s->lo[a] * (LUT_SIZE - 1) / (s->hi[a] - s->lo[a]);
++        }
++        s->lut_p = p;
++        av_log(ctx, AV_LOG_VERBOSE, "Tone mapping by a %d-point table, source peak %.0f cd/m2\n",
++               LUT_SIZE, p.src_peak);
++    }
++
++    /* Where the output reads the source, made again if its size or chroma
++     * siting changes. Untagged 4:2:0 is sited left, as MPEG has it. */
++    if (!s->tx.c0 || s->taps_in_w != in->width || s->taps_in_h != in->height || s->taps_loc != in->chroma_location) {
++        const enum AVChromaLocation loc = in->chroma_location;
++        const int left = loc == AVCHROMA_LOC_UNSPECIFIED || loc == AVCHROMA_LOC_LEFT ||
++                         loc == AVCHROMA_LOC_TOPLEFT || loc == AVCHROMA_LOC_BOTTOMLEFT;
++        const float voff = loc == AVCHROMA_LOC_TOPLEFT || loc == AVCHROMA_LOC_TOP ? -0.25f :
++                           loc == AVCHROMA_LOC_BOTTOMLEFT || loc == AVCHROMA_LOC_BOTTOM ? -0.75f : -0.5f;
++        const int two = in->width > 2 * outlink->w || in->height > 2 * outlink->h;
++        taps_free(&s->tx);
++        taps_free(&s->ty);
++        if ((ret = taps_init(&s->tx, outlink->w, in->width, left ? -0.25f : -0.5f, two)) < 0 ||
++            (ret = taps_init(&s->ty, outlink->h, in->height, voff, two)) < 0) {
++            av_frame_free(&in);
++            return ret;
++        }
++        /* Exactly halved, chroma sited left and centered between rows. */
++        s->halved = in->width == 2 * outlink->w && in->height == 2 * outlink->h && left && voff == -0.5f;
++        s->taps_in_w = in->width;
++        s->taps_in_h = in->height;
++        s->taps_loc = loc;
++    }
++
++    out = ff_get_video_buffer(outlink, outlink->w, outlink->h);
++    if (!out) {
++        av_frame_free(&in);
++        return AVERROR(ENOMEM);
++    }
++    if ((ret = av_frame_copy_props(out, in)) < 0) {
++        av_frame_free(&in);
++        av_frame_free(&out);
++        return ret;
++    }
++    out->color_trc = AVCOL_TRC_BT709;
++    out->color_primaries = AVCOL_PRI_BT709;
++    out->colorspace = outlink->colorspace;
++    out->color_range = outlink->color_range;
++    out->chroma_location = AVCHROMA_LOC_LEFT;
++
++    td.in = in;
++    td.out = out;
++    ff_filter_execute(ctx, filter_slice, &td, NULL,
++                      FFMIN((outlink->h + 1) >> 1, ff_filter_get_nb_threads(ctx)));
++
++    av_frame_free(&in);
++    av_frame_remove_side_data(out, AV_FRAME_DATA_MASTERING_DISPLAY_METADATA);
++    av_frame_remove_side_data(out, AV_FRAME_DATA_CONTENT_LIGHT_LEVEL);
++    av_frame_remove_side_data(out, AV_FRAME_DATA_DOVI_RPU_BUFFER);
++    av_frame_remove_side_data(out, AV_FRAME_DATA_DOVI_METADATA);
++
++    return ff_filter_frame(outlink, out);
++}
++
++static int config_output(AVFilterLink *outlink)
++{
++    AVFilterContext *ctx = outlink->src;
++    TonemapLutContext *s = ctx->priv;
++    AVFilterLink *inlink = ctx->inputs[0];
++
++    outlink->w = s->out_w > 0 ? s->out_w : inlink->w;
++    outlink->h = s->out_h > 0 ? s->out_h : inlink->h;
++    if (outlink->w & 1 || outlink->h & 1) {
++        av_log(ctx, AV_LOG_ERROR, "Output size must be even: %dx%d\n", outlink->w, outlink->h);
++        return AVERROR(EINVAL);
++    }
++    av_frame_side_data_remove(&outlink->side_data, &outlink->nb_side_data,
++                              AV_FRAME_DATA_MASTERING_DISPLAY_METADATA);
++    av_frame_side_data_remove(&outlink->side_data, &outlink->nb_side_data,
++                              AV_FRAME_DATA_CONTENT_LIGHT_LEVEL);
++    return 0;
++}
++
++static av_cold int init(AVFilterContext *ctx)
++{
++    const TonemapLutContext *s = ctx->priv;
++
++    if (s->format != AV_PIX_FMT_YUV420P && s->format != AV_PIX_FMT_NV12) {
++        av_log(ctx, AV_LOG_ERROR, "Unsupported output format: %s\n", av_get_pix_fmt_name(s->format));
++        return AVERROR(ENOSYS);
++    }
++    return 0;
++}
++
++static av_cold void uninit(AVFilterContext *ctx)
++{
++    TonemapLutContext *s = ctx->priv;
++
++    av_freep(&s->lut);
++    taps_free(&s->tx);
++    taps_free(&s->ty);
++}
++
++#define OFFSET(x) offsetof(TonemapLutContext, x)
++#define FLAGS AV_OPT_FLAG_VIDEO_PARAM | AV_OPT_FLAG_FILTERING_PARAM
++static const AVOption tonemap_lut_options[] = {
++    { "format", "output pixel format", OFFSET(format), AV_OPT_TYPE_PIXEL_FMT, { .i64 = AV_PIX_FMT_YUV420P }, AV_PIX_FMT_YUV420P, INT_MAX, FLAGS },
++    { "range",  "output color range",  OFFSET(range),  AV_OPT_TYPE_INT, { .i64 = AVCOL_RANGE_MPEG }, AVCOL_RANGE_MPEG, AVCOL_RANGE_JPEG, FLAGS, .unit = "range" },
++    { "r",      "output color range",  OFFSET(range),  AV_OPT_TYPE_INT, { .i64 = AVCOL_RANGE_MPEG }, AVCOL_RANGE_MPEG, AVCOL_RANGE_JPEG, FLAGS, .unit = "range" },
++    {     "tv", 0, 0, AV_OPT_TYPE_CONST, { .i64 = AVCOL_RANGE_MPEG }, 0, 0, FLAGS, .unit = "range" },
++    {     "pc", 0, 0, AV_OPT_TYPE_CONST, { .i64 = AVCOL_RANGE_JPEG }, 0, 0, FLAGS, .unit = "range" },
++    { "w",      "output width (0: the input's)",  OFFSET(out_w), AV_OPT_TYPE_INT, { .i64 = 0 }, 0, 16384, FLAGS },
++    { "h",      "output height (0: the input's)", OFFSET(out_h), AV_OPT_TYPE_INT, { .i64 = 0 }, 0, 16384, FLAGS },
++    { "peak",   "source peak override, in tens of cd/m2", OFFSET(peak), AV_OPT_TYPE_DOUBLE, { .dbl = 0 }, 0, 1000, FLAGS },
++    { NULL }
++};
++
++AVFILTER_DEFINE_CLASS(tonemap_lut);
++
++static const AVFilterPad tonemap_lut_inputs[] = {
++    {
++        .name         = "default",
++        .type         = AVMEDIA_TYPE_VIDEO,
++        .filter_frame = filter_frame,
++    },
++};
++
++static const AVFilterPad tonemap_lut_outputs[] = {
++    {
++        .name         = "default",
++        .type         = AVMEDIA_TYPE_VIDEO,
++        .config_props = config_output,
++    },
++};
++
++const FFFilter ff_vf_tonemap_lut = {
++    .p.name        = "tonemap_lut",
++    .p.description = NULL_IF_CONFIG_SMALL("HDR to SDR by a 3D table, as libplacebo's BT.2390."),
++    .init          = init,
++    .uninit        = uninit,
++    .priv_size     = sizeof(TonemapLutContext),
++    .p.priv_class  = &tonemap_lut_class,
++    FILTER_INPUTS(tonemap_lut_inputs),
++    FILTER_OUTPUTS(tonemap_lut_outputs),
++    FILTER_QUERY_FUNC2(query_formats),
++    .p.flags       = AVFILTER_FLAG_SLICE_THREADS,
++};
+diff --git a/libavfilter/vf_tonemap_videotoolbox.m b/libavfilter/vf_tonemap_videotoolbox.m
+index 40b65796..8342f43b 100644
+--- a/libavfilter/vf_tonemap_videotoolbox.m
++++ b/libavfilter/vf_tonemap_videotoolbox.m
+@@ -26,6 +26,7 @@
+ #include "libavutil/opt.h"
+ #include "libavutil/objc.h"
+ #include "libavutil/hwcontext.h"
++#include "libavutil/mastering_display_metadata.h"
+ 
+ #include "avfilter.h"
+ #include "filters.h"
+@@ -33,6 +34,7 @@
+ #include "video.h"
+ #include "colorspace.h"
+ #include "dither_matrix.h"
++#include "tonemap_lut.h"
+ #include "metal/utils.h"
+ #include "libavutil/hwcontext_videotoolbox.h"
+ 
+@@ -106,6 +108,10 @@
+     double                      final_param;
+     double                      desat_param;
+     double                      scene_threshold;
++    int                         out_w, out_h;
++    int                         use_lut;
++    TonemapLutParams            lut_params;
++    id<MTLTexture>              lut_texture;
+     int                         initialised;
+     int                         init_with_dovi;
+ 
+@@ -293,6 +299,7 @@ static av_cold void tonemap_videotoolbox_uninit_common(AVFilterContext *avctx)
+     TonemapVideoToolboxContext *ctx = avctx->priv;
+ 
+     ff_objc_release(&ctx->dither_texture);
++    ff_objc_release(&ctx->lut_texture);
+     ff_objc_release(&ctx->mtl_peak_buffer);
+     ff_objc_release(&ctx->mtl_function);
+     ff_objc_release(&ctx->mtl_pipeline);
+@@ -322,6 +329,101 @@ static av_cold void tonemap_videotoolbox_uninit(AVFilterContext *avctx)
+     tonemap_videotoolbox_uninit_dovi(avctx);
+ }
+ 
++#define LUT_SIZE 65
++
++/* The 3D table of the whole conversion, in half floats, and the scale and
++ * offset that take the input textures' values to its coordinates. */
++static int make_lut_texture(AVFilterContext *avctx, float scale[3], float offset[3])
++{
++    TonemapVideoToolboxContext *ctx = avctx->priv;
++    const int n = LUT_SIZE;
++    /* P010 keeps 10 bits in the top of 16: 1023 << 6 reads as 65472 / 65535. */
++    const float k = ctx->in_desc->comp[0].depth == 10 ? 65535.0f / 65472.0f : 1.0f;
++    float lo[3], hi[3];
++    float *lut = av_malloc_array((size_t)n * n * n, 4 * sizeof(*lut));
++    __fp16 *half = av_malloc_array((size_t)n * n * n, 4 * sizeof(*half));
++    MTLTextureDescriptor *desc;
++    int ret = 0;
++
++    if (!lut || !half) {
++        ret = AVERROR(ENOMEM);
++        goto end;
++    }
++    if (ff_tonemap_lut_build(lut, n, &ctx->lut_params, lo, hi) < 0) {
++        ret = AVERROR(EINVAL);
++        goto end;
++    }
++    for (size_t i = 0; i < (size_t)n * n * n * 4; i++)
++        half[i] = (__fp16)lut[i];
++
++    desc = [[MTLTextureDescriptor alloc] init];
++    desc.textureType = MTLTextureType3D;
++    desc.pixelFormat = MTLPixelFormatRGBA16Float;
++    desc.width = desc.height = desc.depth = n;
++    desc.usage = MTLTextureUsageShaderRead;
++    desc.storageMode = MTLStorageModeShared;
++    ctx->lut_texture = [ctx->mtl_device newTextureWithDescriptor:desc];
++    [desc release];
++    if (!ctx->lut_texture) {
++        ret = AVERROR(ENOMEM);
++        goto end;
++    }
++    [ctx->lut_texture replaceRegion:MTLRegionMake3D(0, 0, 0, n, n, n)
++                        mipmapLevel:0
++                              slice:0
++                          withBytes:half
++                        bytesPerRow:n * 4 * sizeof(*half)
++                      bytesPerImage:(NSUInteger)n * n * 4 * sizeof(*half)];
++
++    for (int i = 0; i < 3; i++) {
++        float span = (n - 1.0f) / n / (hi[i] - lo[i]);
++        scale[i]  = k * span;
++        offset[i] = 0.5f / n - lo[i] * span;
++    }
++    av_log(avctx, AV_LOG_VERBOSE, "Tone mapping by a %d-point table, source peak %.0f cd/m2\n",
++           n, ctx->lut_params.src_peak);
++
++end:
++    av_free(lut);
++    av_free(half);
++    return ret;
++}
++
++/* The table's source, as libplacebo takes it: the mastering display's peak,
++ * else MaxCLL, else 1000 cd/m2; `peak`, in tens of cd/m2, overrides them. */
++static void set_lut_params(TonemapVideoToolboxContext *ctx, TonemapLutParams *p,
++                           const AVFrame *in, const AVFrame *out)
++{
++    const AVFrameSideData *sd;
++    double peak = 0;
++
++    memset(p, 0, sizeof(*p));
++    p->trc = in->color_trc == AVCOL_TRC_ARIB_STD_B67 ? TMLUT_TRC_HLG : TMLUT_TRC_PQ;
++    p->in_full_range = in->color_range == AVCOL_RANGE_JPEG;
++    p->out_full_range = out->color_range == AVCOL_RANGE_JPEG;
++    if ((sd = av_frame_get_side_data(in, AV_FRAME_DATA_MASTERING_DISPLAY_METADATA))) {
++        const AVMasteringDisplayMetadata *m = (const AVMasteringDisplayMetadata *)sd->data;
++        if (m->has_luminance) {
++            peak = av_q2d(m->max_luminance);
++            p->src_min = av_q2d(m->min_luminance);
++        }
++        if (m->has_primaries) {
++            p->has_master_prim = 1;
++            for (int i = 0; i < 3; i++) {
++                p->master_prim[2 * i]     = av_q2d(m->display_primaries[i][0]);
++                p->master_prim[2 * i + 1] = av_q2d(m->display_primaries[i][1]);
++            }
++            p->master_prim[6] = av_q2d(m->white_point[0]);
++            p->master_prim[7] = av_q2d(m->white_point[1]);
++        }
++    }
++    if (peak <= 0 && (sd = av_frame_get_side_data(in, AV_FRAME_DATA_CONTENT_LIGHT_LEVEL)))
++        peak = ((const AVContentLightMetadata *)sd->data)->MaxCLL;
++    if (ctx->peak > 0)
++        peak = ctx->peak * 10;
++    p->src_peak = peak > 0 ? peak : 1000;
++}
++
+ static int tonemap_videotoolbox_init(AVFilterContext *avctx)
+ {
+     TonemapVideoToolboxContext *ctx = avctx->priv;
+@@ -359,6 +461,7 @@ static int tonemap_videotoolbox_init(AVFilterContext *avctx)
+     bool hlg_eotf_bt2446b;
+     bool dovi_reshape;
+     bool map_in_src_space;
++    bool is_scaled, is_scaled_4taps;
+ 
+     int i, j, err;
+     NSError* ns_error = nil;
+@@ -699,6 +802,39 @@ static int tonemap_videotoolbox_init(AVFilterContext *avctx)
+     }
+ 
+     [constant_values setConstantValue:&map_in_src_space type:MTLDataTypeBool withName:@"map_in_src_space"];
++    /* The table's mode reads the source at pixel centers whatever the
++     * size, which at the same size reads the very pixels, with the chroma
++     * where it is sited. */
++    is_scaled = ctx->use_lut || avctx->outputs[0]->w != avctx->inputs[0]->w ||
++                avctx->outputs[0]->h != avctx->inputs[0]->h;
++    is_scaled_4taps = is_scaled && (avctx->inputs[0]->w > 2 * avctx->outputs[0]->w ||
++                                    avctx->inputs[0]->h > 2 * avctx->outputs[0]->h);
++    [constant_values setConstantValue:&is_scaled type:MTLDataTypeBool withName:@"is_scaled"];
++    {
++        bool use_lut = ctx->use_lut;
++        float lut_scale[3] = { 0 }, lut_offset[3] = { 0 };
++        [constant_values setConstantValue:&use_lut type:MTLDataTypeBool withName:@"use_lut"];
++        if (use_lut) {
++            err = make_lut_texture(avctx, lut_scale, lut_offset);
++            if (err < 0)
++                goto fail;
++        }
++        [constant_values setConstantValue:lut_scale type:MTLDataTypeFloat3 withName:@"lut_in_scale"];
++        [constant_values setConstantValue:lut_offset type:MTLDataTypeFloat3 withName:@"lut_in_offset"];
++    }
++    [constant_values setConstantValue:&is_scaled_4taps type:MTLDataTypeBool withName:@"is_scaled_4taps"];
++    {
++        enum AVChromaLocation loc = ctx->chroma_loc;
++        int left = loc == AVCHROMA_LOC_UNSPECIFIED || loc == AVCHROMA_LOC_LEFT ||
++                   loc == AVCHROMA_LOC_TOPLEFT || loc == AVCHROMA_LOC_BOTTOMLEFT;
++        int sub_w = 1 << ctx->in_desc->log2_chroma_w, sub_h = 1 << ctx->in_desc->log2_chroma_h;
++        float shift[2] = {
++            sub_w > 1 && left ? 0.5f / avctx->inputs[0]->w : 0.0f,
++            sub_h > 1 && (loc == AVCHROMA_LOC_TOPLEFT || loc == AVCHROMA_LOC_TOP) ?  0.5f / avctx->inputs[0]->h :
++            sub_h > 1 && (loc == AVCHROMA_LOC_BOTTOMLEFT || loc == AVCHROMA_LOC_BOTTOM) ? -0.5f / avctx->inputs[0]->h : 0.0f,
++        };
++        [constant_values setConstantValue:shift type:MTLDataTypeFloat2 withName:@"chroma_shift"];
++    }
+ 
+     ctx->mtl_function = [ctx->mtl_library newFunctionWithName:@"tonemap" constantValues:constant_values error:&ns_error];
+     if (ns_error) {
+@@ -787,8 +923,12 @@ static int tonemap_videotoolbox_config_output(AVFilterLink *outlink)
+ 
+     av_buffer_unref(&outl->hw_frames_ctx);
+     outl->hw_frames_ctx = av_hwframe_ctx_alloc(in_frames_ctx->device_ref);
+-    outlink->w = inlink->w;
+-    outlink->h = inlink->h;
++    outlink->w = ctx->out_w > 0 ? ctx->out_w : inlink->w;
++    outlink->h = ctx->out_h > 0 ? ctx->out_h : inlink->h;
++    if (outlink->w & 1 || outlink->h & 1) {
++        av_log(avctx, AV_LOG_ERROR, "Output size must be even: %dx%d\n", outlink->w, outlink->h);
++        return AVERROR(EINVAL);
++    }
+     out_frames_ctx = (AVHWFramesContext *)outl->hw_frames_ctx->data;
+     out_frames_ctx->format = AV_PIX_FMT_VIDEOTOOLBOX;
+     out_frames_ctx->sw_format = out_format;
+@@ -855,6 +995,8 @@ static void call_kernel(AVFilterContext *avctx,
+         [encoder setBuffer:ctx->mtl_dovi_buffer offset:0 atIndex:7];
+     }
+     [encoder setBuffer:ctx->mtl_peak_buffer offset:0 atIndex:8];
++    if (ctx->lut_texture)
++        [encoder setTexture:ctx->lut_texture atIndex:9];
+ 
+     ff_metal_compute_encoder_dispatch(ctx->mtl_device, ctx->mtl_pipeline, encoder, out_u_uv_tex.width, out_u_uv_tex.height);
+ 
+@@ -899,7 +1041,8 @@ static int tonemap_videotoolbox_filter_frame(AVFilterLink *inlink, AVFrame *inpu
+     if (err < 0)
+         goto fail;
+ 
+-    if (ctx->apply_dovi)
++    /* The table maps HDR10 and HLG alone: no Dolby Vision reshaping. */
++    if (ctx->apply_dovi && !ctx->use_lut)
+         dovi_sd = av_frame_get_side_data(input, AV_FRAME_DATA_DOVI_METADATA);
+ 
+     // check DOVI->HDR10/HLG
+@@ -962,13 +1105,45 @@ static int tonemap_videotoolbox_filter_frame(AVFilterLink *inlink, AVFrame *inpu
+     ctx->primaries_out = output->color_primaries;
+     ctx->range_in = input->color_range;
+     ctx->range_out = output->color_range;
++    /* 4:2:0 untagged is sited left, as MPEG has it, in and out. */
++    if (ctx->use_lut && output->chroma_location == AVCHROMA_LOC_UNSPECIFIED)
++        output->chroma_location = AVCHROMA_LOC_LEFT;
+     ctx->chroma_loc = output->chroma_location;
+ 
++    /* Colors the tone mapper can't take are refused here, where its
++     * pipeline would assert on them: Dolby Vision profile 5's IPTPQc2, say,
++     * which the table doesn't reshape. */
++    if (!ctx->dovi &&
++        ((ctx->colorspace_in != AVCOL_SPC_BT2020_NCL && ctx->colorspace_in != AVCOL_SPC_BT709) ||
++         (ctx->primaries_in != AVCOL_PRI_BT2020 && ctx->primaries_in != AVCOL_PRI_BT709))) {
++        av_log(ctx, AV_LOG_ERROR, "Unsupported input colors: %s, %s%s\n",
++               av_color_space_name(ctx->colorspace_in), av_color_primaries_name(ctx->primaries_in),
++               ctx->colorspace_in == AVCOL_SPC_IPT_C2 ? " (Dolby Vision profile 5 needs apply_dovi, without lut)" : "");
++        err = AVERROR(ENOSYS);
++        goto fail;
++    }
++
+     // Some DOVI video does not carry metadata in the first few frames, and we have to reset the pipeline.
+     if (!ctx->init_with_dovi && ctx->dovi && ctx->initialised) {
+         tonemap_videotoolbox_uninit_common(avctx);
+     }
+ 
++    /* The table is built again, with the pipeline it is part of, whenever
++     * the stream's metadata changes (its peak, its mastering display). */
++    if (ctx->use_lut) {
++        TonemapLutParams p;
++
++        if (ctx->out_desc->comp[0].depth != 8) {
++            av_log(ctx, AV_LOG_ERROR, "The table makes 8-bit output only\n");
++            err = AVERROR(ENOSYS);
++            goto fail;
++        }
++        set_lut_params(ctx, &p, input, output);
++        if (ctx->initialised && memcmp(&p, &ctx->lut_params, sizeof(p)))
++            tonemap_videotoolbox_uninit_common(avctx);
++        ctx->lut_params = p;
++    }
++
+     if (!ctx->initialised) {
+         err = tonemap_videotoolbox_init(avctx);
+         if (err < 0)
+@@ -1188,6 +1363,9 @@ static int tonemap_videotoolbox_query_formats(AVFilterContext *avctx)
+         { "pc",            0,       0,                 AV_OPT_TYPE_CONST, { .i64 = AVCOL_RANGE_JPEG },         0, 0, FLAGS, .unit = "range" },
+         { "limited",       0,       0,                 AV_OPT_TYPE_CONST, { .i64 = AVCOL_RANGE_MPEG },         0, 0, FLAGS, .unit = "range" },
+         { "full",          0,       0,                 AV_OPT_TYPE_CONST, { .i64 = AVCOL_RANGE_JPEG },         0, 0, FLAGS, .unit = "range" },
++    { "lut",         "Tone map by a 3D table, as libplacebo's BT.2390", OFFSET(use_lut), AV_OPT_TYPE_BOOL, { .i64 = 0 }, 0, 1, FLAGS },
++    { "w",           "Output width (0: the input's)",  OFFSET(out_w), AV_OPT_TYPE_INT, { .i64 = 0 }, 0, 16384, FLAGS },
++    { "h",           "Output height (0: the input's)", OFFSET(out_h), AV_OPT_TYPE_INT, { .i64 = 0 }, 0, 16384, FLAGS },
+     { "format",      "Output pixel format", OFFSET(format), AV_OPT_TYPE_PIXEL_FMT, { .i64 = AV_PIX_FMT_NONE }, AV_PIX_FMT_NONE, INT_MAX, FLAGS },
+     { "apply_dovi",  "Apply Dolby Vision metadata if possible", OFFSET(apply_dovi), AV_OPT_TYPE_BOOL, { .i64 = 1 }, 0, 1, FLAGS },
+     { "peak",        "Signal peak override", OFFSET(peak), AV_OPT_TYPE_DOUBLE, { .dbl = 0 }, 0, DBL_MAX, FLAGS },

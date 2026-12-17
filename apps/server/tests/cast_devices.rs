@@ -3,7 +3,7 @@
 //! remotes' commands passed on. The device is a fake that speaks Cast over
 //! TLS on this computer.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -699,11 +699,35 @@ async fn a_cast_without_a_place_starts_where_play_would() {
     assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
     assert_eq!(next(&mut w.sent, "LOAD").await.1["currentTime"], 600.0);
 
-    // Once watched, it starts at the beginning.
+    // Marked watched once the device stopped (a cast still playing would
+    // report its place again): the beginning.
+    stop_on_device(&w).await;
     w.app.post(&format!("/api/items/{}/watched", w.film), &w.admin, json!({})).await;
     let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
     assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
     assert_eq!(next(&mut w.sent, "LOAD").await.1["currentTime"], 0.0);
+
+    // Watched, then stopped part way through a rewatch: its place.
+    stop_on_device(&w).await;
+    let progress = json!({"position_ms": 300_000, "duration_ms": LENGTH_MS});
+    w.app.post(&format!("/api/items/{}/progress", w.film), &w.admin, progress).await;
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
+    assert_eq!(next(&mut w.sent, "LOAD").await.1["currentTime"], 300.0);
+}
+
+/// The device ends what it plays, before its first report; returns once the session is over.
+async fn stop_on_device(w: &World) {
+    let stopped = json!({"type": "MEDIA_STATUS", "requestId": 0, "status": [
+        {"mediaSessionId": 7, "playerState": "IDLE", "idleReason": "CANCELLED", "currentTime": 0.0}
+    ]});
+    w.say.send(stopped).unwrap();
+    let over = async {
+        while !sessions(w).await.is_empty() {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(5), over).await.expect("the session over");
 }
 
 #[tokio::test]

@@ -83,13 +83,14 @@ end sub
 sub entryOptions()
     entry = m.content.getChild(m.entries.itemFocused)
     if entry = invalid then return
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = entry.title
     dialog.buttons = [t("browse.history.remove"), t("common.actions.cancel")]
+    dialog.menu = true
     dialog.observeField("buttonSelected", "onEntryOption")
     m.removing = m.entries.itemFocused
     m.dialog = dialog
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onEntryOption(event as object)

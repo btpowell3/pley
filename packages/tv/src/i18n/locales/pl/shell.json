@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "Szukaj",
+    "home": "Strona główna",
+    "discover": "Odkrywaj",
+    "live": "TV na żywo",
+    "libraries": "Biblioteki",
+    "playlists": "Playlisty",
+    "collections": "Kolekcje",
+    "nowPlaying": "Teraz odtwarzane",
+    "settings": "Ustawienia",
+    "profiles": "Profile",
+    "switchProfile": "Zmień profil"
+  },
+  "offline": "Pley jest offline",
+  "exit": {
+    "title": "Zamknąć aplikację Pley?",
+    "exit": "Zamknij"
+  }
+}

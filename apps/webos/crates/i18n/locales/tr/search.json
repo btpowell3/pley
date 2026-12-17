@@ -1,0 +1,39 @@
+{
+  "field": "Film, dizi, kişi ara…",
+  "searching": "Aranıyor…",
+  "recent": {
+    "title": "Son aramalar",
+    "clear": "Temizle"
+  },
+  "empty": {
+    "title": "Kütüphanelerinizde arayın",
+    "body": "Film, dizi, bölüm, kişi, sanatçı, albüm, parça ve Canlı TV kanallarını bulun. Yazmak için alanda OK’e basın."
+  },
+  "none": {
+    "title": "“{{query}}” için sonuç yok",
+    "body": "Farklı bir yazım ya da daha az kelime deneyin."
+  },
+  "failed": "Arama başarısız oldu",
+  "offline": "Sunucunuza ulaşılamıyor",
+  "retry": "Tekrar dene",
+  "keyboardAction": "Ara",
+  "discover": "Keşfet",
+  "seeAll": "Tümünü gör",
+  "nothingInLibraries": "Kütüphanelerinizde eşleşen bir şey yok",
+  "tmdbFailed": "TMDB’de aranamadı",
+  "groups": {
+    "people": "Kişiler",
+    "liveTv": "Canlı TV",
+    "movies": "Filmler",
+    "shows": "Diziler",
+    "seasons": "Sezonlar",
+    "episodes": "Bölümler",
+    "artists": "Sanatçılar",
+    "albums": "Albümler",
+    "tracks": "Parçalar"
+  },
+  "channel": {
+    "nothingNow": "Yayın akışında şu an bir şey yok",
+    "noGuide": "Bu kanalın yayın akışı yok"
+  }
+}

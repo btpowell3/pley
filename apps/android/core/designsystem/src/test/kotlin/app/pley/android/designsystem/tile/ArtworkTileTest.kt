@@ -74,6 +74,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -619,6 +620,14 @@ class ArtworkTileTest {
         assertTrue(cover.watched)
         assertEquals("Harbor Lights, Ilse Brandt, finished", cover.description)
         assertEquals(MarkGlyph.Audiobooks, cover.mark)
+        // A watched episode stopped part way through a rewatch shows how far it got, not the tick.
+        val rewatch = ArtworkTileModel.of(
+            episode.copy(userState = UserState(positionMs = 1_920_000, watched = true)), TileKind.Landscape, origin, FormatWords.English,
+            locale = java.util.Locale.US,
+        )
+        assertEquals(1_920_000f / 3_480_000f, rewatch.progress, 0.0001f)
+        assertEquals("S2 · E5 · 26 min left", rewatch.subtitle)
+        assertFalse(rewatch.watched)
     }
 
     @Test

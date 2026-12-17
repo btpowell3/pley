@@ -5,7 +5,7 @@ sub init()
     ' or Midnight) until the first screen says whether it is inside a
     ' profile (themeForRoute).
     m.appearance = CreateObject("roRegistrySection", "appearance")
-    m.global.addFields({ theme: "", accent: "", colors: {}, playerColors: {}, sentinels: themeSentinels() })
+    m.global.addFields({ theme: "", accent: "", colors: {}, playerColors: {}, shapes: {}, sentinels: themeSentinels() })
     m.backdrop = m.top.findNode("backdrop")
     m.over = m.top.findNode("over")
     pick = themeFor(m.appearance, "", 0, false)
@@ -23,8 +23,15 @@ sub init()
     ' server and sign-in the app starts with.
     m.booted = false
     m.global.addFields({ language: i18nAtStart(m.languages.Read("shown"), CreateObject("roDeviceInfo").GetCurrentLocale()) })
-    ' The sign-in screen shown at launch, until another replaces it.
-    m.launchDialog = invalid
+    ' Settings' Date format and Time format, this Roku's (Format.brs):
+    ' Settings keeps them in the registry and sets them here as they are
+    ' picked; a screen made with others is made again as it shows (stale).
+    ' Automatic writes the server's default (the session's), below.
+    dates = CreateObject("roRegistrySection", "dates")
+    m.global.addFields({ dateFormat: fmtDateFormatOf(dates.Read("date")), timeFormat: fmtTimeFormatOf(dates.Read("time")) })
+    ' A screen before Pley can be used, shown at launch, until another
+    ' replaces it (launchDialogDone).
+    m.launchDialog = false
 
     session = CreateObject("roSGNode", "Session")
     m.global.addFields({ session: session })
@@ -36,6 +43,8 @@ sub init()
     for each fact in ["accountHeard", "accountLanguage", "serverHeard", "serverLanguage", "server"]
         session.observeField(fact, "onLanguageFacts")
     end for
+    session.observeField("serverDateFormat", "onServerFormats")
+    session.observeField("serverTimeFormat", "onServerFormats")
     m.top.observeField("languageChoice", "onLanguageChoice")
     m.top.observeField("languageRefused", "onLanguageFacts")
     onAgentChanged()
@@ -51,11 +60,15 @@ sub init()
     m.rail = makeRail()
     m.railShown = ""
     m.railReturn = invalid
+    ' The side panel of the page on top, whose dim the rail takes
+    ' (watchPanel).
+    m.pagePanel = invalid
     for each field in ["railLibraries", "railLive", "requestSummary"]
         m.top.observeField(field, "buildRail")
     end for
     m.music.observeField("state", "buildRail")
     m.global.session.observeField("profileName", "buildRail")
+    m.global.session.observeField("signedIn", "buildRail")
     m.global.observeField("language", "buildRail")
     m.music.observeField("stoppedBy", "onMusicStoppedBy")
 
@@ -86,6 +99,13 @@ sub init()
     m.castToastText = m.top.findNode("castToastText")
     m.castToastTimer = m.top.findNode("castToastTimer")
     m.castToastTimer.observeField("fire", "onCastToastTimer")
+    ' A deep link waiting to play ({ action, server }: what it plays, and
+    ' the server it came for), the one whose requests are under way, and
+    ' the cast's count those go with (onDeepLink).
+    m.deepLinkWaiting = invalid
+    m.deepLinkFetching = invalid
+    m.deepLinkAsk = -1
+    m.top.observeField("deepLink", "onDeepLink")
 
     ' Requests: what the profile may do (the summary), asked as a profile
     ' signs in, as the stream connects, a second after request events and,
@@ -127,13 +147,16 @@ sub init()
     m.keyAt = invalid
     m.keySeen = false
     m.pressAt = CreateObject("roTimespan")
-    ' The dialog last closed (one may stay in the scene's field).
-    m.closedDialog = invalid
+    ' The dialog showing (onDialogCard) and where the focus goes back as it
+    ' closes.
+    m.dialogs = m.top.findNode("dialogs")
+    m.dialogShown = invalid
+    m.dialogReturn = invalid
     session.observeField("profileId", "onProfile")
     m.events.observeField("live", "onStreamLive")
     m.top.observeField("requestNote", "onRequestNote")
     m.top.observeField("requestTouched", "onRequestTouched")
-    m.top.observeField("dialog", "onDialog")
+    m.top.observeField("dialogCard", "onDialogCard")
 
     m.events.control = "run"
     m.api.observeField("ready", "onApiReady")
@@ -146,29 +169,41 @@ sub onApiReady()
 end sub
 
 ' Roku's launch beacons: AppLaunchComplete once the first screen can be
-' used (Servers and sign-in at once, Home once its rows show), and around a
-' sign-in shown at launch AppDialogInitiate and AppDialogComplete, whose
-' time Roku leaves out of the launch's.
+' used (Servers, sign-in and "Who's watching?" at once, Home once its rows
+' show), or, launched with a deep link, once what it names plays (Ui.brs's
+' uiLaunchPlayed); and around a sign-in shown at launch, or, launched with
+' a deep link, any screen before Pley can be used (Nav.brs's
+' navBeforeUse), AppDialogInitiate and AppDialogComplete, whose time Roku
+' leaves out of the launch's: a deep link's launch waits through them.
 sub onBoot(event as object)
     answer = event.getData()
     m.booted = true
+    ' A launch's deep link is for the server the Roku starts on.
+    if m.deepLinkWaiting <> invalid then m.deepLinkWaiting.server = m.global.session.server
     onLanguageFacts()
     screen = "servers"
     if answer.ok then screen = answer.data.screen
-    if screen = "link" then m.top.signalBeacon("AppDialogInitiate")
+    dialog = screen = "link" or (navBeforeUse(screen) and m.top.launchHeld)
+    if dialog then m.top.signalBeacon("AppDialogInitiate")
     ' "Who's watching?" may open on the PIN pad of the profile signed in.
     params = {}
     if answer.ok and httpTrue(answer.data.pin) then params.pin = true
     show({ to: screen, reset: true, params: params })
-    if screen = "link" then m.launchDialog = m.stack.Peek()
+    m.launchDialog = dialog
     if screen <> "home" then uiLaunched()
 end sub
 
-' The sign-in shown at launch is over once another screen replaces it.
+' The screens before Pley can be used, shown at launch, are over once
+' another screen replaces the last of them: one dialog for Roku from
+' "Who's watching?" through the sign-in it may open, and through the
+' screen that says the server doesn't answer, whose Try again goes back.
 sub launchDialogDone()
-    if m.launchDialog = invalid then return
-    if m.stack.Count() > 0 and m.stack.Peek().isSameNode(m.launchDialog) then return
-    m.launchDialog = invalid
+    if not m.launchDialog then return
+    if m.stack.Count() > 0
+        route = m.stack.Peek().route
+        if navBeforeUse(route) or route = "unreachable" then return
+    end if
+    m.launchDialog = false
     m.top.signalBeacon("AppDialogComplete")
 end sub
 
@@ -255,7 +290,9 @@ sub onProfile()
     m.badgesAsked = {}
     ' Live TV opens at the channel this profile watched last, not the last profile's.
     m.top.liveChannel = 0
-    ' A cast for the profile before, still fetching, plays nothing.
+    ' A cast for the profile before, still fetching, plays nothing; a deep
+    ' link still fetching waits to play again, for this profile.
+    deepLinkAgain()
     m.castAsk = m.castAsk + 1
     m.castGather = invalid
     ' The notices were the profile before's: one shown goes.
@@ -277,6 +314,8 @@ sub onProfile()
     pending = m.castSwitch
     if pending <> invalid and pending.switched and session.profileId > 0 and session.profileId <> pending.profileId then m.castSwitch = invalid
     castSwitched()
+    ' A deep link waited for the profile.
+    deepLinkPlay()
 end sub
 
 function requestsSection() as object
@@ -339,8 +378,9 @@ end sub
 sub onStreamLive()
     m.top.eventsLive = m.events.live
     if m.events.live then askRequestSummary("live")
-    ' The server didn't say its language before: asked again.
-    if m.events.live and not m.global.session.serverHeard then uiRequest({ op: "serverInfo" }, "")
+    ' The server's language and default formats are asked again: an
+    ' administrator may have changed them while this Roku was on.
+    if m.events.live then uiRequest({ op: "serverInfo" }, "")
     pollRequests()
     pokeRequests({ requestId: 0, kind: "", tmdbId: 0 })
 end sub
@@ -664,6 +704,8 @@ sub onCast(data as object)
     m.castSwitch = invalid
     m.castAsk = m.castAsk + 1
     m.castGather = invalid
+    ' The later plays: a deep link still waiting is left.
+    deepLinkLeave()
     if need.needs = "switch"
         castSwitchTo(need, action, banner)
     else
@@ -701,7 +743,7 @@ end sub
 
 ' The switch's answer: switched, the cast plays once the Roku knows it is
 ' on that profile (castSwitched); refused or failed, a notice says why and
-' nothing plays.
+' nothing plays but a deep link that waited for the switch.
 sub onCastSwitched(event as object)
     pending = m.castSwitch
     if pending = invalid or event.getRoSGNode().spec.castSwitch <> pending.seq then return
@@ -714,18 +756,22 @@ sub onCastSwitched(event as object)
     m.castSwitch = invalid
     notice = castSwitchNotice(answer)
     if notice <> "" and castTaken() then castSay(notice)
+    deepLinkPlay()
 end sub
 
 ' Switched for a cast, and the profile known (GET /api/auth/me) as the
 ' remote's: everything shows as that profile sees it, from Home, as after
 ' "Who's watching?", and the cast plays over it, once. Casts no longer
-' taken meanwhile (signed out, "Who's watching?") leave it.
+' taken meanwhile (signed out, "Who's watching?") leave it. A deep link
+' that came during the switch is the later of the two: it plays as Home
+' shows (show's deepLinkPlay), and the cast doesn't.
 sub castSwitched()
     pending = m.castSwitch
     if pending = invalid or not pending.switched or m.global.session.profileId <> pending.profileId then return
     m.castSwitch = invalid
     if not castTaken() then return
     show({ to: "home", reset: true })
+    if m.deepLinkAsk = m.castAsk then return
     m.castAsk = m.castAsk + 1
     m.castGather = invalid
     castPlay(pending.action, pending.banner)
@@ -742,20 +788,47 @@ function castTaken() as boolean
 end function
 
 ' A request for the cast under way, its answer to callback; more: the
-' build, and what the cast said that the answer needs.
+' build, and what the cast said that the answer needs. deepLink: it is a
+' deep link's, which a failed answer may leave waiting (castAnswer).
 sub castRequest(path as string, callback as string, more as object)
-    spec = { method: "GET", path: path, cast: m.castAsk }
+    spec = { method: "GET", path: path, cast: m.castAsk, deepLink: m.deepLinkAsk = m.castAsk }
     spec.Append(more)
     uiRequest(spec, callback)
 end sub
 
 ' The data of a cast's answer while that cast is still the one to play
 ' and casts are taken; invalid otherwise, or when it failed, which is
-' said where the cast would have been.
+' said where the cast would have been. A deep link waits again where it
+' may yet play: casts no longer taken, the sign-in ended or the profile
+' changing (deepLinkPlay has when it plays); the server not answering,
+' its screen shows and the link plays after Try again (DeepLink.brs's
+' deepLinkFailed).
 function castAnswer(event as object) as dynamic
-    if event.getRoSGNode().spec.cast <> m.castAsk or not castTaken() then return invalid
+    spec = event.getRoSGNode().spec
+    if spec.cast <> m.castAsk then return invalid
+    linked = httpTrue(spec.deepLink)
+    if not castTaken()
+        if linked then deepLinkAgain()
+        return invalid
+    end if
     answer = event.getData()
     if answer.ok and answer.data <> invalid then return answer.data
+    if linked
+        after = deepLinkFailed(answer.error)
+        ' Over a video or a channel playing, the link goes rather than stop
+        ' it, and a notice over the player says why, as for a cast.
+        if after = "unreachable" and deepLinkOverPlayer() then after = "drop"
+        if after = "drop"
+            deepLinkDone()
+            uiLaunchFree()
+        else
+            deepLinkAgain()
+        end if
+        if after = "unreachable"
+            deepLinkUnreachable(answer)
+            return invalid
+        end if
+    end if
     ' Signed out, the scene shows sign-in; asked for the profile before a
     ' switch, it was left.
     if answer.error <> "signed_out" and answer.error <> "profile_changed" then castSay(answer.message)
@@ -797,7 +870,7 @@ sub onCastItem(event as object)
             castTracks(musicTracks([item], m.global.session.server), 0, false, startMs, spec.banner)
         end if
     else
-        castSay(castNothing())
+        castNone()
     end if
 end sub
 
@@ -807,7 +880,7 @@ sub onCastOnDeck(event as object)
     if data = invalid then return
     episode = httpObject(data.item)
     if episode = invalid
-        castSay(castNothing())
+        castNone()
         return
     end if
     castShow({ to: "player", params: { itemId: episode.id, startMs: castVideoStartMs(-1, episode) } }, event.getRoSGNode().spec.banner)
@@ -875,7 +948,7 @@ sub onCastPlaylist(event as object)
     end if
     queue = pageQueueFrom(httpArray(data.queue), 0, shuffled)
     if queue.Count() = 0
-        castSay(castNothing())
+        castNone()
         return
     end if
     castShow({ to: "player", params: { itemId: queue[0].itemId, startMs: queue[0].startMs, queue: queue } }, spec.banner)
@@ -888,45 +961,58 @@ sub onCastChannel(event as object)
     if data = invalid then return
     channel = liveChannel(data, m.global.session.server, liveLogoWidth(), "all")
     if channel = invalid
-        castSay(castNothing())
+        castNone()
         return
     end if
     castShow({ to: "livePlayer", params: { channel: channel, category: "all", categoryName: liveCategoryName("all", []) } }, event.getRoSGNode().spec.banner)
 end sub
 
+' A cast with nothing to play says so; a launch's beacon held for a deep
+' link goes (Ui.brs's uiLaunchFree).
+sub castNone()
+    castSay(castNothing())
+    deepLinkDone()
+    uiLaunchFree()
+end sub
+
 ' Tracks cast here play as the music's queue from at (shuffled: from any
 ' track, the others after it in a random order, as Shuffle on their page
-' plays them), fromMs into the first, with Now Playing.
+' plays them), fromMs into the first, with Now Playing; a launch's beacon
+' held for a deep link goes as Now Playing shows.
 sub castTracks(tracks as object, at as integer, shuffled as boolean, fromMs as integer, banner as string)
     if tracks.Count() = 0
-        castSay(castNothing())
+        castNone()
         return
     end if
     if shuffled then at = Rnd(tracks.Count()) - 1
+    deepLinkDone()
     m.music.play = { queue: tracks, at: at, shuffled: shuffled, fromMs: fromMs }
     if m.stack.Count() > 0 and m.stack.Peek().subtype() = "NowPlayingScreen"
         castSay(banner)
-        return
+    else
+        castShow({ to: "nowPlaying" }, banner)
     end if
-    castShow({ to: "nowPlaying" }, banner)
+    uiLaunchPlayed()
 end sub
 
 ' What a cast plays shows in place of the player on top (a video or a
 ' channel, which then ends), else over the screen on top, a dialog up
 ' closed; and where it came from over it.
 sub castShow(nav as object, banner as string)
-    if dialogShowing() and m.top.dialog.hasField("close") then m.top.dialog.close = true
+    if dialogShowing() then m.dialogShown.close = true
     top = ""
     if m.stack.Count() > 0 then top = m.stack.Peek().subtype()
     nav.replace = top = "PlayerScreen" or top = "LivePlayerScreen"
+    deepLinkDone()
     show(nav)
     castSay(banner)
 end sub
 
 ' A cast's notice for 4 s at the top, as the players' notices show; over
 ' the video player, under the title it shows at the top as an item
-' begins.
+' begins. A deep link's has none ("").
 sub castSay(text as string)
+    if text = "" then return
     top = 72
     kind = ""
     if m.stack.Count() > 0 then kind = m.stack.Peek().subtype()
@@ -947,6 +1033,96 @@ sub onCastToastTimer()
     m.castToast.visible = false
 end sub
 
+' --- Deep links ---
+
+' A deep link, at launch or while the app runs (DeepLink.brs): what it
+' names plays as a cast would, without saying where it came from, at once
+' when it may, else once it may (deepLinkPlay). A link that names nothing
+' Pley plays leaves the app where it is; one for a title the server
+' doesn't have says so, as a cast does. Of two links the later plays. One
+' that launched the app holds Roku's AppLaunchComplete until what it names
+' plays (Ui.brs's uiLaunchPlayed).
+sub onDeepLink()
+    action = deepLinkAction(m.top.deepLink)
+    if action.act = "none" then return
+    ' The server it came for: the one signed in to, known once the app has
+    ' started (onBoot names it for a launch's).
+    server = ""
+    if m.booted then server = m.global.session.server
+    m.deepLinkWaiting = { action: action, server: server }
+    if not m.top.launched then m.top.launchHeld = true
+    deepLinkPlay()
+end sub
+
+' The deep link waiting plays, once, when it may (DeepLink.brs's
+' deepLinkNow): called as it comes, as each screen shows or comes back,
+' as the profile is known and as a cast's switch of profiles fails.
+sub deepLinkPlay()
+    link = m.deepLinkWaiting
+    if link = invalid then return
+    session = m.global.session
+    route = ""
+    if m.stack.Count() > 0 then route = m.stack.Peek().route
+    may = deepLinkNow(link, { booted: m.booted, taken: castTaken(), profileId: session.profileId, switching: m.castSwitch <> invalid, server: session.server, route: route })
+    if may = "wait" then return
+    m.deepLinkWaiting = invalid
+    if may = "drop"
+        uiLaunchFree()
+        return
+    end if
+    ' It takes the place of a cast still fetching, as a later cast would.
+    m.castAsk = m.castAsk + 1
+    m.castGather = invalid
+    m.deepLinkFetching = link
+    m.deepLinkAsk = m.castAsk
+    castPlay(link.action, "")
+end sub
+
+' The deep link still fetching, if any, waits again (its request left
+' or failed), unless a later one waits already. Nothing asks again until
+' the next screen shows, so a server that doesn't answer isn't asked in a
+' loop.
+sub deepLinkAgain()
+    if m.deepLinkFetching = invalid then return
+    if m.deepLinkWaiting = invalid then m.deepLinkWaiting = m.deepLinkFetching
+    m.deepLinkFetching = invalid
+end sub
+
+' The deep link fetching is over: what it names plays, or it had nothing
+' to play. A cast's own answers leave it be.
+sub deepLinkDone()
+    if m.deepLinkAsk = m.castAsk then m.deepLinkFetching = invalid
+end sub
+
+' The server doesn't answer a deep link's request: its screen shows in
+' place of the one on top, as for a screen's own request (Ui.brs's
+' uiUnreachable), and Try again opens that screen again, where the link
+' plays.
+sub deepLinkUnreachable(answer as object)
+    if m.stack.Count() = 0 then return
+    top = m.stack.Peek()
+    if top.route = "unreachable" then return
+    reason = ""
+    if GetInterface(answer.reason, "ifString") <> invalid then reason = answer.reason
+    if dialogShowing() then m.dialogShown.close = true
+    show({ to: "unreachable", replace: true, params: { retry: { to: top.route, params: top.params }, reason: reason } })
+end sub
+
+' Whether a video or a channel plays on top, which a deep link's failed
+' request leaves be.
+function deepLinkOverPlayer() as boolean
+    if m.stack.Count() = 0 then return false
+    kind = m.stack.Peek().subtype()
+    return kind = "PlayerScreen" or kind = "LivePlayerScreen"
+end function
+
+' A deep link waiting or fetching is left for a cast that came after it.
+sub deepLinkLeave()
+    m.deepLinkWaiting = invalid
+    m.deepLinkFetching = invalid
+    uiLaunchFree()
+end sub
+
 ' Music stopped from another device or by the server's administrator
 ' while another screen is on top (it plays behind them): the scene says
 ' who stopped it and their message. Now Playing, on top, says so itself.
@@ -960,36 +1136,78 @@ sub onMusicStoppedBy()
     uiMessage(lines[0], message)
 end sub
 
-' A dialog shows, from any screen, or the scene lets one go: a notice
-' waiting may show once none does, and the card under one waits for it.
-' Each dialog's closing is watched, the Back key's too, which sets no
-' close field.
-sub onDialog()
-    dialog = m.top.dialog
-    if dialog <> invalid
-        if m.closedDialog <> invalid and dialog.isSameNode(m.closedDialog) then m.closedDialog = invalid
-        if dialog.hasField("wasClosed") then dialog.observeField("wasClosed", "onDialogClosed")
-        if m.shownNotice <> invalid and dialogShowing() then m.noticeCard.cover = true
+' A dialog to show, from any screen (Ui.brs's uiShowDialog): over the
+' pages, the rail and the players' overlays, in the players' colors over a
+' player. It takes the focus, and gives it back where it was as it closes;
+' one shown over another takes its place, the focus going back where the
+' first found it. The ready-to-watch card under one waits for it.
+sub onDialogCard()
+    card = m.top.dialogCard
+    if card = invalid then return
+    ' A Roku tells this field's observers of changes to the card it holds,
+    ' not only when it is set: a card that closed never shows again.
+    if card.wasClosed then return
+    if m.dialogShown <> invalid and card.isSameNode(m.dialogShown) then return
+    returnTo = focusedNode()
+    old = m.dialogShown
+    if old <> invalid
+        returnTo = m.dialogReturn
+        ' Closed as replaced: the focus stays for the new one.
+        m.dialogShown = invalid
+        old.close = true
     end if
-    showNotice()
+    m.dialogShown = card
+    m.dialogReturn = returnTo
+    top = ""
+    if m.stack.Count() > 0 then top = m.stack.Peek().subtype()
+    card.dark = top = "PlayerScreen" or top = "LivePlayerScreen"
+    card.observeField("wasClosed", "onDialogClosed")
+    card.observeField("focusLost", "onDialogFocusLost")
+    m.dialogs.appendChild(card)
+    if m.shownNotice <> invalid then m.noticeCard.cover = true
+    card.open = true
 end sub
 
-' A dialog closed: the card under it, if any, has the focus again.
+' A dialog closed (its screen closed it, Back, or another took its place):
+' the focus goes back where it was, the card under it has it again, and a
+' notice waiting may show.
 sub onDialogClosed(event as object)
-    m.closedDialog = event.getRoSGNode()
-    if m.shownNotice <> invalid and not dialogShowing() then m.noticeCard.cover = false
+    card = event.getRoSGNode()
+    card.unobserveField("wasClosed")
+    card.unobserveField("focusLost")
+    m.dialogs.removeChild(card)
+    if m.dialogShown = invalid or not card.isSameNode(m.dialogShown) then return
+    m.dialogShown = invalid
+    returnTo = m.dialogReturn
+    m.dialogReturn = invalid
+    focusBack(returnTo)
+    if m.shownNotice <> invalid then m.noticeCard.cover = false
     showNotice()
 end sub
 
-' Whether a dialog is up: one the scene holds that hasn't been closed (a
-' closed dialog may stay in the scene's field until another replaces it).
+' Something took the focus from the dialog showing (a page placing its
+' own as an answer came): it goes there as the dialog closes.
+sub onDialogFocusLost()
+    node = focusedNode()
+    if node <> invalid and m.dialogShown <> invalid and not node.isSameNode(m.dialogShown) then m.dialogReturn = node
+end sub
+
+' The focus back on node, where it was before a dialog, while that is
+' still on the screen on top or over it (the ready-to-watch card); else on
+' that screen.
+sub focusBack(node as dynamic)
+    if m.stack.Count() = 0 then return
+    top = m.stack.Peek()
+    if node <> invalid and (railReaches(node, top) or railReaches(node, m.over))
+        node.setFocus(true)
+    else
+        top.setFocus(true)
+    end if
+end sub
+
+' Whether a dialog shows.
 function dialogShowing() as boolean
-    dialog = m.top.dialog
-    if dialog = invalid then return false
-    if dialog.hasField("close") and httpTrue(dialog.close) then return false
-    if dialog.hasField("wasClosed") and httpTrue(dialog.wasClosed) then return false
-    if m.closedDialog <> invalid and dialog.isSameNode(m.closedDialog) then return false
-    return true
+    return m.dialogShown <> invalid
 end function
 
 ' Pictures load through the scene's HTTP agent (nodes without their own
@@ -1011,20 +1229,24 @@ end sub
 ' --- The theme ---
 
 ' Shows a theme and an accent (ids as kept: Midnight, and the theme's own
-' accent, for none or one this app doesn't know): the colors the screens
-' read (m.global's colors and playerColors), the scene's background and
-' backdrop, and the palette of Roku's dialogs and keyboards.
+' accent, for none or one this app doesn't know): the colors and shapes the
+' screens read (m.global's colors, playerColors and shapes), the scene's
+' background and backdrop, and the palette of Roku's dialogs and keyboards.
 sub showTheme(theme as dynamic, accent as dynamic)
     theme = themeShown(theme)
     accent = themeAccentShown(accent)
     colors = themeColors(theme, accent)
+    playerColors = themePlayerColors(theme, accent)
     m.themeKey = colors.key
-    m.global.setFields({ theme: theme, accent: accent, colors: colors, playerColors: themePlayerColors(theme, accent) })
+    m.global.setFields({ theme: theme, accent: accent, colors: colors, playerColors: playerColors, shapes: themeShapes(theme) })
     m.top.backgroundColor = colors.bg
     backdrop = themeBackdrop(theme)
     m.backdrop.uri = backdrop
     m.backdrop.visible = backdrop <> ""
-    m.top.palette = uiPalette(colors)
+    ' Roku's keyboards stay dark, as the players do and as the system
+    ' keyboard does on Android TV: Roku draws a black line between their
+    ' keys, which only dark keys hide.
+    m.top.palette = uiPalette(playerColors)
 end sub
 
 ' A theme or an accent picked (Appearance): kept on this Roku for the
@@ -1101,7 +1323,7 @@ sub remakeRail()
     old.unobserveField("chosen")
     old.unobserveField("leave")
     m.rail = makeRail()
-    m.rail.setFields({ entries: old.entries, current: old.current, home: old.home, visible: old.visible })
+    m.rail.setFields({ entries: old.entries, current: old.current, home: old.home, visible: old.visible, dimmed: old.dimmed })
     m.over.removeChild(old)
 end sub
 
@@ -1160,9 +1382,19 @@ sub onLanguageChoice()
     onLanguageFacts()
 end sub
 
-' Whether a screen shows another language than the one shown now, and is
-' made again for it. One that draws its words again itself is made again
-' only for another family of type (Chinese's), its fonts being its own.
+' The server's default date and time formats changed (another server, or
+' its administrator's pick): where this Roku's are Automatic, the screen
+' on top is made again with them, as for a language, and those under it
+' as they show again.
+sub onServerFormats()
+    if not m.booted then return
+    if m.stack.Count() > 0 and stale(m.stack.Peek()) then renew(m.stack.Count() - 1)
+end sub
+
+' Whether a screen shows another language than the one shown now, or
+' other date and time formats, and is made again for it. One that draws
+' its words again itself is made again only for another family of type
+' (Chinese's), its fonts being its own.
 function stale(screen as object) as boolean
     kind = screen.subtype()
     if kind = "PlayerScreen" or kind = "LivePlayerScreen" then return false
@@ -1170,7 +1402,7 @@ function stale(screen as object) as boolean
     if not screen.hasField("theme") and screen.madeWith <> m.themeKey then return true
     if screen.hasField("language") then return i18nFontFamily(screen.madeIn) <> uiFontFamily()
     if kind = "NowPlayingScreen" then return false
-    return screen.madeIn <> m.global.language
+    return screen.madeIn <> m.global.language or screen.madeDates <> fmtFormatsKey()
 end function
 
 ' The screen at in the stack, made again in its place: on top, it shows.
@@ -1182,6 +1414,7 @@ function renew(at as integer) as object
     m.stack[at] = screen
     m.screens.replaceChild(screen, at)
     if at = m.stack.Count() - 1
+        watchPanel(screen)
         screen.active = true
     else
         screen.visible = false
@@ -1242,6 +1475,7 @@ sub show(nav as object)
     screen.active = true
     launchDialogDone()
     showNotice()
+    deepLinkPlay()
 end sub
 
 ' A screen of the stack, in the language and the theme shown (madeIn,
@@ -1257,7 +1491,7 @@ function makeScreen(name as string, route as string, params as object) as object
     if not screen.hasField("theme") then uiRecolor(screen, colors)
     screen.route = route
     screen.params = params
-    screen.addFields({ madeIn: m.global.language, madeWith: m.themeKey })
+    screen.addFields({ madeIn: m.global.language, madeWith: m.themeKey, madeDates: fmtFormatsKey() })
     if screen.hasField("requestSummary") then screen.requestSummary = m.top.requestSummary
     screen.observeField("navigate", "onNavigate")
     return screen
@@ -1276,6 +1510,7 @@ sub pop()
         placeRail()
         launchDialogDone()
         showNotice()
+        deepLinkPlay()
         return
     end if
     top.visible = true
@@ -1285,9 +1520,16 @@ sub pop()
     ' Played video, or signing in, ended: a notice waiting shows, once the
     ' remote rests from coming back.
     showNotice()
+    ' "Who's watching?" or a sign-in left with Back: a deep link that
+    ' waited behind it plays now, not when a later screen opens.
+    deepLinkPlay()
 end sub
 
 sub closeScreen(screen as object)
+    ' A player closed before it played: a launch's beacon held for a deep
+    ' link goes (Ui.brs's uiLaunchFree; nothing once it played).
+    kind = screen.subtype()
+    if kind = "PlayerScreen" or kind = "LivePlayerScreen" then uiLaunchFree()
     screen.unobserveField("navigate")
     screen.active = false
     m.screens.removeChild(screen)
@@ -1316,24 +1558,37 @@ end function
 ' app's browsing pages and Now Playing do; the others (the players,
 ' signing in, a page of text) have the screen to themselves.
 function railRoutes() as object
-    return { home: true, library: true, grid: true, collections: true, collection: true, search: true, discover: true, discoverList: true, requests: true, settings: true, appearance: true, live: true, details: true, show: true, person: true, playlist: true, history: true, album: true, artist: true, requestTitle: true, nowPlaying: true }
+    return { home: true, library: true, grid: true, collections: true, collection: true, search: true, discover: true, discoverList: true, requests: true, settings: true, appearance: true, live: true, details: true, show: true, person: true, playlist: true, history: true, sortLibraries: true, album: true, artist: true, requestTitle: true, nowPlaying: true }
 end function
 
 ' The rail's entries, as Home's menu was (Home.brs's homeMenu): the
-' profile first, its avatar (its picture, or its initial on its color),
-' then each entry with its icon.
+' profile first, its avatar (its picture, or its initial on its color)
+' and its name over Switch profile, its place kept while the server
+' hasn't said who it is, so nothing moves as it does; then each entry
+' with its icon, Discover with the number of what waits in the requests
+' (reqBadge).
 sub buildRail()
-    discover = reqShowsDiscover(reqSummaryOf(m.top.requestSummary))
+    summary = reqSummaryOf(m.top.requestSummary)
+    discover = reqShowsDiscover(summary)
     libraries = httpArray(m.top.railLibraries)
     entries = homeMenu(libraries, m.top.railLive, discover, m.global.music.state <> "stopped")
     session = m.global.session
-    name = session.profileName
-    avatar = session.profileAvatar
-    if name <> invalid and name <> "" and avatar <> invalid and avatar.initial <> invalid
-        entries.Unshift({ title: name, action: "profiles", initial: avatar.initial, color: avatar.color, ink: avatar.ink, image: urlImage(session.server, avatar.picture, 56) })
+    if session.signedIn
+        profile = { title: "", subtitle: t("settings.rows.switchProfile"), action: "profiles", avatar: true, initial: "", image: "" }
+        name = session.profileName
+        avatar = session.profileAvatar
+        if name <> invalid and name <> "" and avatar <> invalid and avatar.initial <> invalid
+            profile.Append({ title: name, initial: avatar.initial, color: avatar.color, ink: avatar.ink, image: urlImage(session.server, avatar.picture, 56) })
+        end if
+        entries.Unshift(profile)
     end if
     for each entry in entries
         entry.icon = homeMenuIcon(entry)
+        if entry.action = "discover"
+            badge = reqBadge(summary)
+            entry.count = badge.count
+            entry.danger = badge.danger
+        end if
     end for
     shown = FormatJson(entries)
     if shown = m.railShown then return
@@ -1366,6 +1621,30 @@ sub placeRail()
     if not top.hasField("railEntry") then top.addFields({ railEntry: current })
     m.rail.current = current
     m.rail.home = m.stack.Count() = 1
+    watchPanel(top)
+end sub
+
+' The side panel of the page on top (its child "panel": a row's choices, a
+' title's menus, a library's sort and filters) dims the page under it,
+' and the rail with it while it shows: the rail is over the pages, out of
+' the page's dim. Looked for among the page's own children: findNode goes
+' on to the rest of the scene (another page's panel, the rail's own).
+sub watchPanel(top as object)
+    panel = invalid
+    for each child in top.getChildren(-1, 0)
+        if child.id = "panel" then panel = child
+    end for
+    if m.pagePanel <> invalid
+        if panel <> invalid and panel.isSameNode(m.pagePanel) then return
+        m.pagePanel.unobserveFieldScoped("visible")
+    end if
+    m.pagePanel = panel
+    if panel <> invalid then panel.observeFieldScoped("visible", "onPagePanel")
+    onPagePanel()
+end sub
+
+sub onPagePanel()
+    m.rail.dimmed = m.pagePanel <> invalid and m.pagePanel.visible
 end sub
 
 ' Left at a page's edge (the page left it), or Back on Home: the rail

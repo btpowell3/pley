@@ -10,7 +10,8 @@
 //!   keyframe. Starting to watch on a device (`client_id`, and the
 //!   `<client_id>-stream` its stream reader goes by) ends what that device
 //!   watched before, so changing channels on a one-connection account just
-//!   works.
+//!   works; its reads of one channel's stream opened together both stay
+//!   ([`OPENED_TOGETHER`]).
 //! - Channels served as HLS by the provider are read segment by segment and
 //!   handed on as one MPEG-TS stream, with the sound of an audio rendition
 //!   kept apart from the picture put in ([`audio`]).
@@ -52,6 +53,14 @@ const VIEWER_GONE: Duration = Duration::from_secs(45);
 const BACKLOG_BYTES: usize = 2 << 20;
 /// Chunks a slow reader may fall behind before it skips some.
 const CHANNEL_CHUNKS: usize = 2048;
+/// Seconds within which a device's readers of one channel's stream were
+/// opened together, and both stay: a TV's player opens the stream twice as
+/// it starts and keeps either, and a reader ended while its response goes on
+/// would leave the channel unwatched. The LG app opens the first as it is
+/// given the channel, before its player asks, which may take a while on a
+/// slow start. One opened before that is a reader the device left (a TV that
+/// slept with its connection open), and the new one takes its place.
+const OPENED_TOGETHER: i64 = 30;
 /// The provider sending nothing this long breaks the connection.
 const STALL: Duration = Duration::from_secs(15);
 /// How long a channel whose transcode failed isn't asked to be made again.
@@ -361,6 +370,37 @@ fn device_of(client: &str) -> &str {
     client.strip_suffix("-stream").unwrap_or(client)
 }
 
+/// A device asking to watch ([`Tuners::watch`]): `ids`, the channel and its
+/// copies; `at`, now (unix seconds).
+struct Asked<'a> {
+    user_id: i64,
+    client: &'a str,
+    kind: ViewerKind,
+    ids: &'a [i64],
+    at: i64,
+}
+
+impl Asked<'_> {
+    /// Whether viewer `v` ends as this device asks: what it watched before,
+    /// and its stream reader of another channel. Its reader of this
+    /// channel's stream opened with this one stays ([`OPENED_TOGETHER`]).
+    fn ends(&self, v: &Viewer) -> bool {
+        let Some(theirs) = v.client_id.as_deref() else { return false };
+        if v.user_id != self.user_id {
+            return false;
+        }
+        let this_channel = self.ids.contains(&v.channel_id);
+        if self.kind == ViewerKind::Stream
+            && v.kind == ViewerKind::Stream
+            && this_channel
+            && self.at - v.started_at <= OPENED_TOGETHER
+        {
+            return false;
+        }
+        theirs == self.client || (device_of(theirs) == device_of(self.client) && !this_channel)
+    }
+}
+
 /// What a viewer whose connection `taker` took over to watch `channel` is
 /// told. The taker is named, with the channel, only to their own devices
 /// and to someone else in the home when they are in it too (`home`, as it
@@ -387,10 +427,12 @@ struct TunerState {
     idle_since: Option<Instant>,
     /// The provider was given up on.
     ended: bool,
-    /// The transcoder's job failed, why and when: not made again for
-    /// [`HLS_RETRY`] (players that read the provider's stream keep a tuner
-    /// long after, and the trouble may pass: a transcode slot frees).
-    hls_failed: Option<(String, Instant)>,
+    /// The transcoder's jobs that failed, why and when, keyed as
+    /// [`Tuner::hls`]: not made again for [`HLS_RETRY`] (players that read
+    /// the provider's stream keep a tuner long after, and the trouble may
+    /// pass: a transcode slot frees). A job made smaller for a player
+    /// failing keeps the channel's own job from nobody.
+    hls_failed: HashMap<Option<u32>, (String, Instant)>,
     plan: Option<LivePlan>,
     /// A player asked for the transcoder's playlist: it is made now.
     transcoding: bool,
@@ -405,7 +447,7 @@ impl Default for TunerState {
             rate: (Instant::now(), 0, 0),
             idle_since: None,
             ended: false,
-            hls_failed: None,
+            hls_failed: HashMap::new(),
             plan: None,
             transcoding: false,
         }
@@ -706,12 +748,19 @@ impl Tuners {
         // What this device watched before ends: its connection is free. Its
         // stream reader of another channel too, though that response may not
         // have closed yet (channels changed quickly would find them all in use).
-        // A copy of this channel isn't another channel.
+        // A copy of this channel isn't another channel. A reader of this
+        // channel's stream opened just now stays ([`OPENED_TOGETHER`]).
         if let Some(client) = client_id.as_deref().filter(|c| !c.is_empty()) {
+            let asked = Asked { user_id: user.id, client, kind, ids: &ids, at: now() };
             self.viewers.lock().retain(|_, v| {
-                let Some(theirs) = v.client_id.as_deref() else { return true };
-                let same = theirs == client || (device_of(theirs) == device_of(client) && !ids.contains(&v.channel_id));
-                !(v.user_id == user.id && same)
+                let ends = asked.ends(v);
+                // A reader of this channel replaced ends its response too:
+                // one left going would play uncounted, and the channel would
+                // stop under it once nobody else watched.
+                if ends && v.kind == ViewerKind::Stream && ids.contains(&v.channel_id) {
+                    v.stopped.cancel();
+                }
+                !ends
             });
         }
         let session_id = uuid::Uuid::new_v4().simple().to_string();
@@ -1188,19 +1237,20 @@ impl Tuners {
                         && let Some(why) = status.error
                         && tuner.state.lock().connected
                     {
-                        tuner.state.lock().hls_failed = Some((why, Instant::now()));
+                        tuner.state.lock().hls_failed.insert(asked, (why, Instant::now()));
                     }
-                    return Err(self.why_not(&tuner, err.into()));
+                    return Err(self.why_not(&tuner, asked, err.into()));
                 }
             }
         }
-        Err(self.why_not(&tuner, AppError::Unavailable("the channel didn't start".into())))
+        Err(self.why_not(&tuner, asked, AppError::Unavailable("the channel didn't start".into())))
     }
 
-    /// The error a player gets: what the provider did, when it is to blame.
-    fn why_not(&self, tuner: &Tuner, fallback: AppError) -> AppError {
+    /// The error a player of the job for `asked` lines gets: what the
+    /// provider did, when it is to blame.
+    fn why_not(&self, tuner: &Tuner, asked: Option<u32>, fallback: AppError) -> AppError {
         let state = tuner.state.lock();
-        match (&state.error, state.connected, state.hls_failed.as_ref().map(|(why, _)| why)) {
+        match (&state.error, state.connected, state.hls_failed.get(&asked).map(|(why, _)| why)) {
             (Some(why), false, _) => AppError::Unavailable(format!("{} isn't playing: {why}", tuner.channel_name)),
             (_, _, Some(why)) => AppError::Unavailable(format!("{} can't be shown: {why}", tuner.channel_name)),
             _ => fallback,
@@ -1222,17 +1272,19 @@ impl Tuners {
         }
         {
             let mut state = tuner.state.lock();
-            match &state.hls_failed {
+            match state.hls_failed.get(&asked) {
                 Some((why, at)) if at.elapsed() < HLS_RETRY => {
                     return Err(AppError::Unavailable(format!("{} can't be shown: {why}", tuner.channel_name)));
                 }
                 // Long enough ago: tried again.
-                Some(_) => state.hls_failed = None,
+                Some(_) => {
+                    state.hls_failed.remove(&asked);
+                }
                 None => {}
             }
         }
         if !tuner.is_live() {
-            return Err(self.why_not(tuner, AppError::Unavailable("the channel stopped".into())));
+            return Err(self.why_not(tuner, asked, AppError::Unavailable("the channel stopped".into())));
         }
         if !self.transcoder.is_available() {
             return Err(AppError::Unavailable("the transcoder isn't running".into()));
@@ -1278,7 +1330,7 @@ impl Tuners {
                     && connected
                 {
                     tracing::warn!(channel = t.channel_id, "the transcoder gave up on a live channel: {why}");
-                    t.state.lock().hls_failed = Some((why, Instant::now()));
+                    t.state.lock().hls_failed.insert(asked, (why, Instant::now()));
                 }
             } else if let Err(err) = result {
                 tracing::warn!(channel = t.channel_id, "sending a live channel to the transcoder failed: {err}");
@@ -1355,9 +1407,12 @@ impl Tuners {
         user: &AuthUser,
     ) -> Result<impl Stream<Item = Result<Bytes, std::io::Error>> + Send + 'static + use<>, AppError> {
         let viewer = self.viewer(session_id, user)?;
+        // Before anything can fail: a reader whose stream can't be read isn't
+        // left counted. After the check that it is the asker's, so a session
+        // of someone else's is never ended here.
+        let guard = Leaves { tuners: self.clone(), session_id: session_id.to_owned() };
         let tuner = self.tuner_of(&viewer)?;
         let stream = tuner.subscribe().ok_or_else(|| AppError::Unavailable("the channel stopped".into()))?;
-        let guard = Leaves { tuners: self.clone(), session_id: session_id.to_owned() };
         Ok(stream
             .map(move |chunk| {
                 let _watching = &guard;
@@ -1393,7 +1448,8 @@ impl Tuners {
                     source_name: t.source_name.clone(),
                     started_at: t.started_at,
                     connected: state.connected,
-                    error: state.error.clone().or_else(|| state.hls_failed.as_ref().map(|(why, _)| why.clone())),
+                    // The channel's own job's failure: one made smaller is a player's.
+                    error: state.error.clone().or_else(|| state.hls_failed.get(&None).map(|(why, _)| why.clone())),
                     bytes_in: state.bytes_in,
                     kbps,
                     idle: watching.is_empty(),
@@ -1872,6 +1928,40 @@ mod tests {
     fn a_stream_reader_is_its_device() {
         assert_eq!(device_of("android-1-stream"), "android-1");
         assert_eq!(device_of("android-1"), "android-1");
+    }
+
+    #[test]
+    fn asking_to_watch_ends_what_the_device_watched_before() {
+        let of = |client: &str, kind, channel_id, started_at| Viewer {
+            client_id: Some(client.into()),
+            kind,
+            channel_id,
+            started_at,
+            ..viewer(1)
+        };
+        let (stream, hls) = (ViewerKind::Stream, ViewerKind::Hls);
+        let ask = |client, kind| Asked { user_id: 1, client, kind, ids: &[1, 7], at: 100 };
+        let reader = ask("tv-stream", stream);
+        // A reader of this channel opened with this one stays (a TV's player
+        // opens the stream twice), also on a copy of it; one opened long
+        // before is one the device left.
+        assert!(!reader.ends(&of("tv-stream", stream, 1, 100 - OPENED_TOGETHER)));
+        assert!(!reader.ends(&of("tv-stream", stream, 7, 95)));
+        assert!(reader.ends(&of("tv-stream", stream, 1, 100 - OPENED_TOGETHER - 1)));
+        // Its reader of another channel ends however new; the watch session
+        // it reads for doesn't, nor another device's, another account's, or
+        // one that gave no id.
+        assert!(reader.ends(&of("tv-stream", stream, 2, 100)));
+        assert!(!reader.ends(&of("tv", hls, 1, 0)));
+        assert!(!reader.ends(&of("phone-stream", stream, 2, 0)));
+        assert!(!reader.ends(&Viewer { user_id: 2, ..of("tv-stream", stream, 2, 0) }));
+        assert!(!reader.ends(&Viewer { client_id: None, ..of("tv-stream", stream, 2, 0) }));
+        // A watch session asked again ends the one before and the device's
+        // readers of other channels; its reader of this channel stays.
+        let session = ask("tv", hls);
+        assert!(session.ends(&of("tv", hls, 1, 100)));
+        assert!(session.ends(&of("tv-stream", stream, 2, 100)));
+        assert!(!session.ends(&of("tv-stream", stream, 1, 0)));
     }
 
     #[test]

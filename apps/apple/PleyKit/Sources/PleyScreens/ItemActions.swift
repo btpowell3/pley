@@ -67,7 +67,7 @@ public enum ItemActions {
                                continueWatching: Bool = false) -> [ItemAction] {
         var out: [ItemAction] = []
         let kind = item.kind
-        let music = kind == .artist || kind == .album || kind == .track
+        let music = kind == .artist || kind == .album || kind == .track || kind == .audiobook || kind == .part
         if music {
             out.append(.open)
         } else if ItemKind.known.contains(kind) {
@@ -84,7 +84,10 @@ public enum ItemActions {
         if let inWatchlist, kind == .movie || kind == .show {
             out.append(inWatchlist ? .removeFromMyList : .addToMyList)
         }
-        if kind != .extra && ItemKind.known.contains(kind) { out.append(.addToPlaylist) }
+        // No playlist holds a book's parts (docs/API.md, "Playlists").
+        if kind != .extra && kind != .audiobook && kind != .part && ItemKind.known.contains(kind) {
+            out.append(.addToPlaylist)
+        }
         if kind == .episode && item.grandparentId != nil { out.append(.goToShow) }
         if kind == .episode && item.parentId != nil { out.append(.goToSeason) }
         if kind == .season && item.parentId != nil { out.append(.goToShow) }
@@ -111,6 +114,8 @@ public enum ItemActions {
             switch item.kind {
             case .artist: .artist(item.id)
             case .album: .album(item.id)
+            case .audiobook: .book(item.id)
+            case .part: item.parentId.map { .book($0) }
             default: item.parentId.map { .album($0, track: item.id) }
             }
         default: nil

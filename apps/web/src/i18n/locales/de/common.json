@@ -1,0 +1,416 @@
+{
+  "actions": {
+    "add": "Hinzufügen",
+    "apply": "Anwenden",
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "clear": "Leeren",
+    "close": "Schließen",
+    "confirm": "Bestätigen",
+    "continue": "Weiter",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "create": "Erstellen",
+    "delete": "Löschen",
+    "done": "Fertig",
+    "download": "Herunterladen",
+    "edit": "Bearbeiten",
+    "more": "Mehr",
+    "next": "Weiter",
+    "no": "Nein",
+    "ok": "OK",
+    "play": "Abspielen",
+    "previous": "Vorherige",
+    "refresh": "Aktualisieren",
+    "remove": "Entfernen",
+    "rename": "Umbenennen",
+    "reset": "Zurücksetzen",
+    "resume": "Fortsetzen",
+    "retry": "Erneut versuchen",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "search": "Suchen",
+    "showLess": "Weniger anzeigen",
+    "showMore": "Mehr anzeigen",
+    "signOut": "Abmelden",
+    "tryAgain": "Erneut versuchen",
+    "upload": "Hochladen",
+    "yes": "Ja"
+  },
+  "states": {
+    "loading": "Wird geladen…",
+    "saved": "Gespeichert",
+    "none": "Keine",
+    "on": "An",
+    "unknown": "Unbekannt",
+    "somethingWentWrong": "Etwas ist schiefgelaufen"
+  },
+  "language": {
+    "label": "Sprache",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
+    },
+    "accountHint": "Die Sprache von Pley für dich, auf jedem Gerät, auf dem du dich anmeldest. „Automatisch“ folgt der Sprache des jeweiligen Geräts.",
+    "serverHint": "Die Sprache der Texte des Servers selbst und der Geräte, deren Sprache Pley noch nicht hat. Jede Person kann auf der Seite „Konto“ ihre eigene wählen.",
+    "automatic": "Automatisch ({{language}})",
+    "serverLabel": "Sprache von Pley",
+    "choose": "Sprache wählen",
+    "dateFormat": "Datumsformat",
+    "timeFormat": "Zeitformat",
+    "formatAutomatic": "Automatisch ({{example}})",
+    "hours24": "24 Stunden ({{example}})",
+    "hours12": "12 Stunden ({{example}})",
+    "formatsHint": "Datums- und Zeitformat für dieses Gerät.",
+    "serverFormatsHint": "Legt das Standardformat für Datum und Uhrzeit der Geräte fest. Lässt sich auf jedem Gerät ändern.",
+    "formatEachDevice": "Automatisch (je nach Gerät)"
+  },
+  "format": {
+    "never": "nie",
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} Min.",
+    "hours": "{{n}} Std.",
+    "hoursMinutes": "{{hours}} Std. {{minutes}} Min.",
+    "daysHours": "{{days}} T. {{hours}} Std.",
+    "left": "Noch {{time}}",
+    "timeLeft": {
+      "underAMinute": "noch weniger als eine Minute",
+      "minutes_one": "noch etwa {{count, number}} Minute",
+      "minutes_other": "noch etwa {{count, number}} Minuten",
+      "hours_one": "noch etwa {{count, number}} Stunde",
+      "hours_other": "noch etwa {{count, number}} Stunden"
+    },
+    "bitrateUnknown": "Bitrate unbekannt",
+    "specials": "Specials",
+    "season": "Staffel",
+    "seasonNumber": "Staffel {{number}}",
+    "episodeShort": "S{{season}} · F{{episode}}",
+    "seasonShort": "S{{season}}",
+    "episodeOnly": "F{{episode}}",
+    "anyHdr": "Beliebiges HDR",
+    "bytes": {
+      "B": "B",
+      "KB": "KB",
+      "MB": "MB",
+      "GB": "GB",
+      "TB": "TB"
+    },
+    "mbps": "{{n}} Mbit/s",
+    "kbps": "{{n}} kbit/s",
+    "seasons_one": "{{count, number}} Staffel",
+    "seasons_other": "{{count, number}} Staffeln",
+    "episodes_one": "{{count, number}} Folge",
+    "episodes_other": "{{count, number}} Folgen",
+    "albums_one": "{{count, number}} Album",
+    "albums_other": "{{count, number}} Alben",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "channels": "{{n}} Kanäle",
+    "forced": "Erzwungen",
+    "external": "Extern",
+    "bitDepth": "{{n}} Bit",
+    "automatic": "Automatisch",
+    "automaticLanguage": "Automatisch ({{language}})",
+    "transcode": {
+      "videoTranscode": "Video-Transkodierung",
+      "video": "Video",
+      "copy": "{{stream}} (Kopie)",
+      "decode": "Dekodierung mit {{decoder}}",
+      "size": "Größe {{n}} von {{total}}",
+      "burnIn": "Untertitel eingebrannt"
+    },
+    "dateTime": "{{date}}, {{time}}"
+  },
+  "languages": {
+    "und": "Unbekannt",
+    "mul": "Mehrere Sprachen",
+    "zxx": "Kein sprachlicher Inhalt",
+    "qaa": "Originalsprache",
+    "cmn": "Mandarin"
+  },
+  "access": {
+    "noLimit": "Ohne Limit",
+    "ageSystem": "Alter",
+    "age": "{{age}} Jahre",
+    "upTo": "Bis {{rating}}",
+    "upToAge": "Bis {{age}} Jahre",
+    "upToByBirthday": "Bis {{rating}} ({{age}} Jahre, nach Geburtsdatum)",
+    "upToAgeByBirthday": "Bis {{age}} Jahre (nach Geburtsdatum)",
+    "ratingFor": {
+      "film": "{{rating}} (Film)",
+      "tv": "{{rating}} (TV)"
+    },
+    "allLibraries": "Alle Mediatheken",
+    "noLibraries": "Keine Mediatheken",
+    "libraries_one": "{{count, number}} Mediathek",
+    "libraries_other": "{{count, number}} Mediatheken"
+  },
+  "passwords": {
+    "tooShort": "Das Passwort braucht mindestens {{min}} Zeichen.",
+    "sameAsUsername": "Das Passwort darf nicht der Benutzername sein."
+  },
+  "twoStep": {
+    "codesFor": "Pley-Wiederherstellungscodes für {{username}}",
+    "codesForOn": "Pley-Wiederherstellungscodes für {{username}} auf {{server}}",
+    "codesHint": "Mit jedem Code kannst du dich einmal anmelden, statt mit einem Code aus deiner Authenticator-App."
+  },
+  "play": {
+    "nothing": "Nichts zum Abspielen",
+    "nothingYet": "Noch nichts zum Abspielen",
+    "albumEmpty": "Dieses Album hat keine Titel",
+    "artistEmpty": "Keine Titel von diesem Künstler gefunden",
+    "bookEmpty": "Dieses Hörbuch hat keine Teile"
+  },
+  "remote": {
+    "unknownDevice": "Unbekanntes Gerät",
+    "thisDevice": "Dieses Gerät",
+    "notPlaying": "{{device}} spielt nichts mehr ab",
+    "cantDoThat": "{{device}} kann das nicht",
+    "notOn": "{{device}} ist nicht mehr verbunden",
+    "cantPlay": "{{device}} kann das nicht abspielen",
+    "tooMany": "Zu viele auf einmal: Versuch es gleich noch mal",
+    "castUnreachable": "{{device}} erreicht diesen Server nicht",
+    "castFailed": "{{device}} hat es nicht abgespielt",
+    "connectionsFull": "{{device}} kann den Sender nicht abspielen: Alle Live-TV-Verbindungen sind belegt",
+    "pairingFailed": "{{device}} wurde nicht gekoppelt",
+    "pairFirst": "{{device}} muss zuerst gekoppelt werden: Wähle es noch einmal unter „Abspielen auf…“",
+    "wrongDevicePin": "Das ist nicht der Code, den {{device}} anzeigt",
+    "pairingWait": "{{device}} nimmt gerade keinen weiteren Versuch an: Warte einen Moment"
+  },
+  "errors": {
+    "unreachable": "Server nicht erreichbar",
+    "notAnswering": "der Server antwortet gerade nicht",
+    "failed": "der Server konnte nicht antworten (Fehler {{status}})"
+  },
+  "apps": {
+    "scopes": {
+      "library": "Mediatheken",
+      "play": "Abspielen",
+      "playlists": "Playlists",
+      "profiles": "Profile",
+      "requests": "Filme und Serien anfragen",
+      "approvals": "Anfragen genehmigen",
+      "activity": "Was gerade läuft",
+      "server": "Server verwalten"
+    }
+  },
+  "tokens": {
+    "play": {
+      "label": "Schauen",
+      "hint": "Stöbern und abspielen."
+    },
+    "activity": {
+      "label": "Aktivität aller sehen",
+      "hint": "Für Tools wie Tautulli. Sie sehen jedes Konto und Profil mit Namen und Bild und was dort geschaut wird."
+    },
+    "manage": {
+      "label": "Mediatheken verwalten",
+      "hint": "Für Tools wie Kometa."
+    },
+    "onlyFrom": "nur von {{places}}",
+    "homeNetwork": "Heimnetz"
+  },
+  "smartFilter": {
+    "sort": {
+      "titleSort": {
+        "asc": "Nach Titel",
+        "desc": "Nach Titel, Z bis A"
+      },
+      "year": {
+        "asc": "Älteste zuerst",
+        "desc": "Neueste zuerst"
+      },
+      "originallyAvailableAt": {
+        "asc": "Früheste Veröffentlichung zuerst",
+        "desc": "Neueste Veröffentlichung zuerst"
+      },
+      "addedAt": {
+        "asc": "Älteste Zugänge zuerst",
+        "desc": "Neueste Zugänge zuerst"
+      },
+      "rating": {
+        "asc": "Schlechteste Bewertung zuerst",
+        "desc": "Beste Bewertung zuerst"
+      },
+      "userRating": {
+        "asc": "Deine schlechteste Bewertung zuerst",
+        "desc": "Deine beste Bewertung zuerst"
+      },
+      "lastViewedAt": {
+        "asc": "Am längsten nicht abgespielt zuerst",
+        "desc": "Zuletzt abgespielt zuerst"
+      },
+      "duration": {
+        "asc": "Kürzeste zuerst",
+        "desc": "Längste zuerst"
+      },
+      "viewCount": {
+        "asc": "Am seltensten abgespielt zuerst",
+        "desc": "Am häufigsten abgespielt zuerst"
+      }
+    },
+    "sortedBy": "Sortiert nach {{name}}",
+    "genre": "Genre: {{value}}",
+    "label": "Label: {{value}}",
+    "studio": "Studio: {{value}}",
+    "rated": "Freigabe: {{value}}",
+    "watched": "Gesehen",
+    "unwatched": "Nicht gesehen",
+    "inProgress": "Angefangen",
+    "notInProgress": "Nicht angefangen",
+    "year": "Aus {{value}}",
+    "after": "Nach {{value}}",
+    "before": "Vor {{value}}",
+    "decade": "Die {{value}}er",
+    "resolution": "Auflösung: {{value}}",
+    "dynamicRange": "Dynamikumfang: {{value}}",
+    "limit": "Höchstens {{value}}"
+  },
+  "requests": {
+    "movie": "Film",
+    "show": "Serie",
+    "quoted": "„{{title}}“",
+    "seasonList_one": "Staffel {{list}}",
+    "seasonList_other": "Staffeln {{list}}",
+    "andSpecials": "{{seasons}} und Specials",
+    "soon": "bald",
+    "inMinutes": "in {{n}} Min.",
+    "inHours_one": "in {{count, number}} Stunde",
+    "inHours_other": "in {{count, number}} Stunden",
+    "inDays_one": "in {{count, number}} Tag",
+    "inDays_other": "in {{count, number}} Tagen",
+    "todayAt": "heute um {{time}}",
+    "tomorrowAt": "morgen um {{time}}",
+    "badge": {
+      "library": "In der Mediathek",
+      "partial": "Teilweise in der Mediathek",
+      "requested": "Angefragt",
+      "declined": "Abgelehnt"
+    },
+    "canAsk": "Du kannst {{list}} anfragen.",
+    "moreMovies_one": "{{count, number}} weiteren Film",
+    "moreMovies_other": "{{count, number}} weitere Filme",
+    "moreSeasons_one": "{{count, number}} weitere Staffel",
+    "moreSeasons_other": "{{count, number}} weitere Staffeln",
+    "moviesUsedUp": "Du hast vorerst so viele Filme angefragt, wie du kannst.",
+    "moviesUsedUpUntil": "Du hast vorerst so viele Filme angefragt, wie du kannst: Weitere kannst du {{when}} anfragen.",
+    "seasonsUsedUp": "Du hast vorerst so viele Staffeln angefragt, wie du kannst.",
+    "seasonsUsedUpUntil": "Du hast vorerst so viele Staffeln angefragt, wie du kannst: Weitere kannst du {{when}} anfragen.",
+    "allUsedUp": "Du hast vorerst alles angefragt, was du kannst.",
+    "allUsedUpUntil": "Du hast vorerst alles angefragt, was du kannst: {{when}}.",
+    "moreMoviesWhen": "weitere Filme {{when}}",
+    "moreSeasonsWhen": "weitere Staffeln {{when}}",
+    "limits": "Limits: {{list}} pro 7 Tage.",
+    "movies_one": "{{count, number}} Film",
+    "movies_other": "{{count, number}} Filme",
+    "seasons_one": "{{count, number}} Staffel",
+    "seasons_other": "{{count, number}} Staffeln",
+    "requestSeasons_one": "{{count, number}} Staffel anfragen",
+    "requestSeasons_other": "{{count, number}} Staffeln anfragen",
+    "season": {
+      "declined": "Abgelehnt",
+      "library": "In der Mediathek",
+      "partial": "Teilweise in der Mediathek",
+      "requested": "Angefragt",
+      "notAired": "Noch nicht ausgestrahlt"
+    },
+    "airs": "Ausstrahlung: {{day}}",
+    "out": "Erscheint: {{day}}",
+    "notOut": "Noch nicht erschienen",
+    "declined": "Abgelehnt.",
+    "declinedBecause": "Abgelehnt: {{reason}}.",
+    "askAgain": "Du kannst {{when}} erneut anfragen.",
+    "restricted": "Über der Altersgrenze dieses Kontos.",
+    "download": {
+      "downloading": "Wird heruntergeladen",
+      "queued": "Wartet auf Download",
+      "paused": "Download pausiert",
+      "warning": "Beim Download gibt es ein Problem",
+      "importing": "Wird zur Mediathek hinzugefügt",
+      "progress": "Wird heruntergeladen: {{percent}} %"
+    },
+    "stage": {
+      "pending": "Wartet auf Genehmigung",
+      "approved": "Genehmigt",
+      "searching": "Wird gesucht",
+      "importing": "Wird zur Mediathek hinzugefügt",
+      "partial": "{{seasons}} bereit",
+      "partialNoSeasons": "Teils bereit",
+      "available": "Bereit zum Ansehen",
+      "gone": "In keiner Mediathek mehr",
+      "declined": "Abgelehnt",
+      "failed": "Senden fehlgeschlagen",
+      "notSent": "Noch nicht gesendet",
+      "notSentLine": "Die Anfrage konnte noch nicht zum Download gesendet werden: Ein Administrator schaut sie sich an.",
+      "retry": "Neuer Versuch {{when}}."
+    },
+    "asked": {
+      "following": "Du erfährst es, sobald {{title}} bereit ist.",
+      "pending": "{{title}} angefragt: Ein Administrator entscheidet.",
+      "failed": "{{title}} angefragt, aber die Anfrage konnte noch nicht zum Download gesendet werden.",
+      "approved": "{{title}} ist genehmigt und unterwegs."
+    },
+    "action": {
+      "withdraw": "Zurückziehen",
+      "unwatch": "Nicht mehr folgen",
+      "approve": "Genehmigen",
+      "decline": "Ablehnen",
+      "handled": "Als manuell hinzugefügt markieren",
+      "askAgain": "Erneut anfragen"
+    },
+    "question": {
+      "remove": "{{title}} aus deinen Anfragen entfernen?",
+      "withdraw": "Deine Anfrage für {{title}} zurückziehen?",
+      "delete": "Diese Anfrage löschen?"
+    },
+    "ready": "{{title}} ist bereit zum Ansehen.",
+    "seasonsReady_one": "{{seasons}} von {{title}} ist bereit zum Anschauen.",
+    "seasonsReady_other": "{{seasons}} von {{title}} sind bereit zum Anschauen.",
+    "specialsReady": "Die Specials von {{title}} sind bereit zum Anschauen.",
+    "approved": "{{title}} wurde genehmigt.",
+    "declinedNews": "{{title}} wurde abgelehnt.",
+    "declinedNewsBecause": "{{title}} wurde abgelehnt: {{reason}}.",
+    "created": "{{name}} hat {{title}} angefragt.",
+    "createdSeasons": "{{name}} hat {{title}} angefragt ({{seasons}}).",
+    "notSentTo": "{{title}} konnte nicht an {{service}} gesendet werden.",
+    "notSentToBecause": "{{title}} konnte nicht an {{service}} gesendet werden: {{reason}}",
+    "news_one": "{{count}} deiner Anfragen hat Neuigkeiten",
+    "news_other": "{{count}} deiner Anfragen haben Neuigkeiten",
+    "problem": {
+      "off": "Anfragen sind aus",
+      "offText": "Dieser Server nimmt keine Anfragen für Filme und Serien an.",
+      "tmdbKey": "TMDB hat den Schlüssel dieses Servers abgelehnt",
+      "tmdbKeyManage": "Prüfe ihn unter Einstellungen → Metadaten.",
+      "tmdbKeyText": "Ein Administrator muss ihn prüfen.",
+      "tmdbDown": "TMDB antwortet nicht",
+      "tmdbDownText": "Versuch es gleich noch mal.",
+      "noAccess": "Anfragen sind für dieses Konto nicht freigegeben",
+      "noAccessText": "Ein Administrator kann ihm erlauben, Filme und Serien anzufragen.",
+      "signIn": "Melde dich erneut an, um Filme und Serien anzufragen",
+      "declined": "Die Anfrage wurde abgelehnt.",
+      "askMore": "Weitere kannst du {{when}} anfragen.",
+      "atMostMovies_one": "Du kannst höchstens {{count, number}} Film pro 7 Tage anfragen: Wähle weniger aus.",
+      "atMostMovies_other": "Du kannst höchstens {{count, number}} Filme pro 7 Tage anfragen: Wähle weniger aus.",
+      "atMostSeasons_one": "Du kannst höchstens {{count, number}} Staffel pro 7 Tage anfragen: Wähle weniger aus.",
+      "atMostSeasons_other": "Du kannst höchstens {{count, number}} Staffeln pro 7 Tage anfragen: Wähle weniger aus.",
+      "overLimit": "Das ist mehr, als das Limit erlaubt: Wähle weniger aus.",
+      "removeWhen": "Du kannst sie {{when}} entfernen.",
+      "tryAgainWhen": "Du kannst es {{when}} erneut versuchen."
+    }
+  },
+  "importTitle": {
+    "running": "{{percent}} · Import aus Plex",
+    "done": "Plex-Import fertig",
+    "failed": "Plex-Import fehlgeschlagen",
+    "cancelled": "Plex-Import gestoppt",
+    "interrupted": "Plex-Import abgebrochen"
+  }
+}

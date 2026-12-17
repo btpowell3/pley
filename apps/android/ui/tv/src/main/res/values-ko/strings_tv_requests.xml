@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_requests_loading">둘러보기를 불러오는 중</string>
+    <string name="tv_requests_nothing_title">지금은 아무것도 없습니다</string>
+    <string name="tv_requests_nothing_body">TMDB 목록에 이 프로필이 요청할 수 있는 작품이 없습니다. 대신 작품을 검색하세요.</string>
+    <string name="tv_requests_list_nothing_body">TMDB 목록에 이 프로필이 요청할 수 있는 작품이 없습니다.</string>
+    <string name="tv_requests_list_failed">불러오지 못했습니다</string>
+    <string name="tv_requests_none_yet">아직 아무것도 없습니다</string>
+    <string name="tv_requests_search_none_yet">아직 “%1$s” 검색 결과가 없습니다</string>
+    <string name="tv_requests_none_yet_body">지금까지 읽은 TMDB 페이지에는 이 프로필이 요청할 수 있는 작품이 없습니다.</string>
+    <string name="tv_requests_show_more">더 보기</string>
+    <string name="tv_requests_results_for">“%1$s” 검색 결과</string>
+    <string name="tv_requests_overview">개요</string>
+    <string name="tv_requests_back">뒤로</string>
+    <string name="tv_requests_sign_in_title">다시 로그인할까요?</string>
+    <string name="tv_requests_sign_in_body">이 TV를 %1$s에 다시 연결할 코드가 표시됩니다.</string>
+    <string name="tv_requests_kind_all">영화 및 TV 프로그램</string>
+    <string name="tv_requests_asked_by">요청한 사람</string>
+    <string name="tv_requests_find">요청할 작품 찾기</string>
+    <string name="tv_requests_close">닫기</string>
+</resources>

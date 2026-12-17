@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -32,12 +33,12 @@ struct CollectionTile: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .accessibilityLabel(card.spokenLabel)
             .accessibilityIdentifier("tile.collection.\(card.id)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title).font(.callout).lineLimit(1)
-                Text(card.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(card.subtitle).font(.caption).mutedText().lineLimit(1)
             }
             .accessibilityHidden(true)
         }
@@ -100,6 +101,8 @@ struct PlaylistTile: View {
     let app: AppModel
     let card: PlaylistCard
     let width: CGFloat
+    /// Among music (Listen), a video playlist is marked Video.
+    var marksVideo = false
     let open: () -> Void
 
     var body: some View {
@@ -109,13 +112,16 @@ struct PlaylistTile: View {
                     .overlay(alignment: .topLeading) {
                         if card.smart { ListBadge(text: localized("Smart")).padding(10) }
                     }
+                    .overlay(alignment: .bottomLeading) {
+                        if marksVideo && card.video { ListBadge(text: localized("Video")).padding(10) }
+                    }
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .accessibilityLabel(card.spokenLabel)
             .accessibilityIdentifier("tile.playlist.\(card.id)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title).font(.callout).lineLimit(1)
-                Text(card.meta).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(card.meta).font(.caption).mutedText().lineLimit(1)
             }
             .accessibilityHidden(true)
         }

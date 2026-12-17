@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_drive_title">USB-Laufwerk</string>
+    <string name="tv_drive_space">%1$s von %2$s frei</string>
+    <string name="tv_drive_up">Ordner nach oben</string>
+    <string name="tv_drive_resumes">%1$s · Weiter ab %2$s</string>
+    <string name="tv_drive_none_title">Kein USB-Laufwerk</string>
+    <string name="tv_drive_none_body">Schließ ein USB-Laufwerk an den Fernseher an, um seine Videos hier abzuspielen.</string>
+    <string name="tv_drive_unreadable_title">Dieser Ordner kann nicht gelesen werden</string>
+    <string name="tv_drive_unreadable_body">Vielleicht wurde das Laufwerk abgezogen.</string>
+    <string name="tv_drive_empty_title">Hier gibt es nichts abzuspielen</string>
+    <string name="tv_drive_empty_body">In diesem Ordner sind keine Videos oder Ordner.</string>
+    <string name="tv_drive_refused_title">Erlaube Pley, das Laufwerk zu lesen</string>
+    <string name="tv_drive_refused_body">Pley braucht Zugriff auf deine Videos, um anzuzeigen und abzuspielen, was auf einem USB-Laufwerk ist.</string>
+    <string name="tv_drive_open_settings">Einstellungen öffnen</string>
+</resources>

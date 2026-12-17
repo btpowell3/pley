@@ -45,12 +45,11 @@ impl FrameInput {
 pub const WHEEL_STEP: f64 = 0.100;
 
 /// D-pad rule 5, held keys (the Samsung app's `KeyRepeatGate`, after the Android TV app's): a
-/// press moves focus once. Held for 180 ms, focus moves on the app's own clock
-/// ([`KeyGate::tick`]) at a flat pace, one move every 45 ms: sooner and more evenly than the TV's
-/// repeats, which begin after about 400 ms, come unevenly, and here only say the key is still
-/// down. While a key is held, rows, pages, grids and a tile's focus glide evenly over a little
-/// more than the time between moves ([`KeyGate::GLIDE`]), so each glide runs into the next;
-/// everything else snaps.
+/// press moves focus once. Held for 400 ms, focus moves on the app's own clock
+/// ([`KeyGate::tick`]) at a flat pace, one move every 45 ms: more evenly than the TV's repeats,
+/// which begin about then, come unevenly, and here only say the key is still down. While a key
+/// is held, rows, pages, grids and a tile's focus glide evenly over a little more than the time
+/// between moves ([`KeyGate::GLIDE`]), so each glide runs into the next; everything else snaps.
 /// Focus has rested once 400 ms passed with no direction key held and no move. A key whose
 /// key-up was lost counts as let go 500 ms after its last event.
 ///
@@ -79,8 +78,10 @@ impl Default for KeyGate {
 }
 
 impl KeyGate {
-    /// How long a key is down before focus starts moving by itself (`HoldDelayMs`).
-    pub const HOLD_DELAY: f64 = 0.180;
+    /// How long a key is down before focus starts moving by itself (`HoldDelayMs`): about when
+    /// the TV's own repeats begin. A remote's press can last 200 or 300 ms: at 180 ms, such a
+    /// press moved focus twice.
+    pub const HOLD_DELAY: f64 = 0.400;
     /// The time between moves while a key is held: about 22 a second (`MoveIntervalMs`).
     pub const MOVE_INTERVAL: f64 = 0.045;
     /// How long a held move's glide lasts: a quarter more than [`KeyGate::MOVE_INTERVAL`], so the
@@ -110,7 +111,8 @@ impl KeyGate {
 
     /// Whether a direction key's event goes through at `now`: a key-up and a first press do; the
     /// TV's repeats don't, as [`KeyGate::tick`] moves focus while a key is held. A repeat of a
-    /// key the gate didn't see go down counts as its press.
+    /// key the gate didn't see go down counts as its press; a repeat early in a press doesn't
+    /// start the hold before [`KeyGate::HOLD_DELAY`].
     pub fn admit(&mut self, key: Key, pressed: bool, now: f64) -> bool {
         if !pressed {
             self.down.retain(|k| *k != key);
@@ -132,7 +134,17 @@ impl KeyGate {
             self.last_move = now;
             return true;
         }
-        if !self.holding || self.held != Some(key) {
+        if self.holding && self.held == Some(key) {
+            return false;
+        }
+        // Another key's repeat (pressed before the last press) is held already. The pressed key's
+        // starts the hold only once it is due: a remote that repeats early in a press doesn't make
+        // one press move twice.
+        if self.pressed != Some(key) {
+            self.pressed = Some(key);
+            self.pressed_at = now - KeyGate::HOLD_DELAY;
+        }
+        if now - self.pressed_at >= KeyGate::HOLD_DELAY - KeyGate::EPS {
             self.hold(key, now);
         }
         false
@@ -142,7 +154,7 @@ impl KeyGate {
     /// [`KeyGate::MOVE_INTERVAL`] apart on average, whenever the frames fall.
     pub fn tick(&mut self, now: f64) -> Option<Key> {
         self.expire(now);
-        // Down long enough: the hold begins, before the TV's own repeats would.
+        // Down long enough: the hold begins, whether or not the TV's own repeats have.
         if !self.holding
             && let Some(key) = self.pressed.filter(|k| self.down.contains(k))
             && now - self.pressed_at >= KeyGate::HOLD_DELAY - KeyGate::EPS
@@ -254,44 +266,67 @@ mod tests {
     // apps/tizen-native/test/Pley.Tv.Core.Tests/KeyRepeatGateTests.cs
 
     #[test]
-    fn a_press_moves_once_and_held_180_ms_focus_moves_by_itself() {
+    fn a_press_moves_once_and_held_400_ms_focus_moves_by_itself() {
         let mut g = KeyGate::new();
         assert!(g.admit(Key::Right, true, 1.0));
         assert!(g.down());
         assert!(!g.holding(1.0));
-        assert_eq!(g.tick(1.15), None);
-        // Before the TV's repeats (400 ms), the hold begins, and its first move is due at once.
-        assert_eq!(g.tick(1.18), Some(Key::Right));
-        assert!(g.holding(1.18));
-        assert_eq!(g.tick(1.2), None);
+        assert_eq!(g.tick(1.35), None);
+        // The hold begins, and its first move is due at once.
+        assert_eq!(g.tick(1.4), Some(Key::Right));
+        assert!(g.holding(1.4));
+        assert_eq!(g.tick(1.42), None);
         // The TV's repeats only say the key is still down.
-        assert!(!g.admit(Key::Right, true, 1.2));
-        assert_eq!(g.tick(1.24), Some(Key::Right));
-        assert!(g.admit(Key::Right, false, 1.24));
+        assert!(!g.admit(Key::Right, true, 1.42));
+        assert_eq!(g.tick(1.46), Some(Key::Right));
+        assert!(g.admit(Key::Right, false, 1.46));
         assert!(!g.down());
         assert_eq!(g.tick(1.3), None);
     }
 
     #[test]
-    fn a_quick_press_never_starts_a_hold() {
+    fn a_press_of_300_ms_never_starts_a_hold() {
         let mut g = KeyGate::new();
         g.admit(Key::Left, true, 1.0);
-        g.admit(Key::Left, false, 1.12);
-        assert_eq!(g.tick(1.62), None);
-        assert!(!g.holding(1.62));
+        assert_eq!(g.tick(1.3), None);
+        g.admit(Key::Left, false, 1.3);
+        assert_eq!(g.tick(1.8), None);
+        assert!(!g.holding(1.8));
+    }
+
+    #[test]
+    fn a_repeat_early_in_a_press_does_not_move_focus_again() {
+        let mut g = KeyGate::new();
+        assert!(g.admit(Key::Down, true, 1.0));
+        assert!(!g.admit(Key::Down, true, 1.05));
+        assert!(!g.holding(1.05));
+        assert_eq!(g.tick(1.05), None);
+        assert!(!g.admit(Key::Down, true, 1.25));
+        assert_eq!(g.tick(1.25), None);
+        assert!(g.admit(Key::Down, false, 1.3));
+        assert!(!g.holding(1.3));
+        // A repeat once the hold is due starts it.
+        g.admit(Key::Down, true, 2.0);
+        g.admit(Key::Down, true, 2.4);
+        assert!(g.holding(2.4));
+        // A repeat of another key held before the last press holds at once.
+        g.admit(Key::Left, true, 2.45);
+        assert!(!g.holding(2.45));
+        g.admit(Key::Down, true, 2.5);
+        assert!(g.holding(2.5));
     }
 
     #[test]
     fn a_hold_ends_with_its_key_up_or_when_the_key_up_was_lost() {
         let mut g = KeyGate::new();
         g.admit(Key::Right, true, 1.0);
-        g.tick(1.3);
-        assert!(g.holding(1.3));
-        g.admit(Key::Right, false, 1.3);
-        assert!(!g.holding(1.3));
+        g.tick(1.4);
+        assert!(g.holding(1.4));
+        g.admit(Key::Right, false, 1.4);
+        assert!(!g.holding(1.4));
         // A hold whose key-up was lost ends 500 ms after the key's last event.
         g.admit(Key::Left, true, 2.0);
-        g.tick(2.3);
+        g.tick(2.4);
         assert!(g.holding(2.49));
         assert_eq!(g.tick(2.49), Some(Key::Left));
         assert!((g.next_change(2.49).unwrap() - 2.5).abs() < 1e-9);
@@ -317,8 +352,8 @@ mod tests {
 
     #[test]
     fn moves_keep_their_pace_whenever_the_frames_fall() {
-        // Nothing for 180 ms, then one every 45 ms: about 41.
-        assert!((39..=43).contains(&held_for_two_seconds(1.0)), "{}", held_for_two_seconds(1.0));
+        // Nothing for 400 ms, then one every 45 ms: about 36.
+        assert!((34..=38).contains(&held_for_two_seconds(1.0)), "{}", held_for_two_seconds(1.0));
         const { assert!(KeyGate::GLIDE > KeyGate::MOVE_INTERVAL) };
     }
 
@@ -339,22 +374,22 @@ mod tests {
         assert_eq!(g.next_change(0.0), None);
         g.admit(Key::Down, true, 1.0);
         // Down, not yet held: the hold is the next change.
-        assert!((g.next_change(1.0).unwrap() - 1.18).abs() < 1e-9);
-        g.admit(Key::Down, true, 1.05);
-        assert!(g.holding(1.05));
-        assert!(!g.rested(1.05));
+        assert!((g.next_change(1.0).unwrap() - 1.4).abs() < 1e-9);
+        g.admit(Key::Down, true, 1.4);
+        assert!(g.holding(1.4));
+        assert!(!g.rested(1.4));
         // No repeat for 500 ms: the key-up was lost, and focus has rested since the last key.
-        assert!(g.rested(1.65));
-        assert!(!g.holding(1.65));
+        assert!(g.rested(1.9));
+        assert!(!g.holding(1.9));
         assert!(!g.down());
-        assert_eq!(g.tick(1.65), None);
-        assert_eq!(g.next_change(1.65), None);
+        assert_eq!(g.tick(1.9), None);
+        assert_eq!(g.next_change(1.9), None);
         // The key's next event is a press again.
-        assert!(g.admit(Key::Down, true, 1.7));
-        assert!(!g.holding(1.7));
-        g.admit(Key::Down, false, 1.75);
-        assert!(!g.rested(2.1));
-        assert!(g.rested(2.15));
+        assert!(g.admit(Key::Down, true, 1.95));
+        assert!(!g.holding(1.95));
+        g.admit(Key::Down, false, 2.0);
+        assert!(!g.rested(2.35));
+        assert!(g.rested(2.4));
         g.moved(3.0);
         assert!(!g.rested(3.3));
         assert!(g.rested(3.4));

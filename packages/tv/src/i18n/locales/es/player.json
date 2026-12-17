@@ -76,7 +76,7 @@
     "searchFailed": "No se pudieron buscar subtítulos. {{error}}",
     "noResults": "No se encontraron subtítulos para este video ({{language}}).",
     "notSetUp": "La búsqueda de subtítulos no está configurada en este servidor.",
-    "notSetUpAdmin": "La búsqueda de subtítulos no está configurada en este servidor. Configúrala en Pley en la web: Ajustes → Servidor → Subtítulos.",
+    "notSetUpAdmin": "La búsqueda de subtítulos no está configurada en este servidor. Configúrala en Pley en la web: Ajustes → Metadatos → Subtítulos.",
     "needsUpdate": "Este servidor no puede buscar subtítulos: necesita una actualización.",
     "addFailed": "No se pudieron añadir estos subtítulos. {{error}}",
     "adding": "Añadiendo…",

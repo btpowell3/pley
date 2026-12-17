@@ -8,10 +8,10 @@
 // The pictures are white, for the screens to tint in the theme's colors (a
 // Poster's blendColor); what sits on a picture keeps black, which no tint
 // changes. Nine-patch pictures (.9.png) carry Roku's one-pixel border:
-// black on the top and left edges marks what stretches. Pley's logo comes
-// as a picture per shape (Logo.tsx's), and the themes' backdrops (the
-// web's --glow and --sidebar in apps/web/src/index.css) as pictures in
-// their colors.
+// black on the top and left edges marks what stretches; Sunshine's rounder
+// ones are in sunshine/. Pley's logo comes as a picture per shape
+// (Logo.tsx's), and the themes' backdrops (the web's --glow and --sidebar
+// in apps/web/src/index.css) as pictures in their colors.
 //
 //   bun scripts/render-roku-images.mjs
 
@@ -49,6 +49,11 @@ ICONS.palette ??= {
 };
 // Its Accent row: Lucide's droplet.
 ICONS.droplet ??= { filled: false, paths: ["M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"] };
+// A playlist's Delete: Lucide's trash-2, as the Android TV app's own (TvTrashIcon).
+ICONS["trash-2"] ??= {
+  filled: false,
+  paths: ["M10 11v6", "M14 11v6", "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", "M3 6h18", "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"],
+};
 
 /** Icon [name], [size] px, in [color], with its top left at (x, y), as SVG elements. */
 function icon(name, size, color, x = 0, y = 0) {
@@ -88,11 +93,13 @@ const ICONS_40 = [
   "star", "chevron-right", "chevron-left", "arrow-up-narrow-wide", "arrow-down-wide-narrow", "sliders-horizontal",
   "skip-forward", "skip-back", "x", "clock", "calendar-days", "user-round", "users", "image", "library-big",
   "tv-minimal", "arrow-right", "arrow-up-down", "globe", "history", "activity", "log-out", "server", "plus", "pencil", "square",
-  "app-window", "arrow-left", "palette", "droplet",
+  "app-window", "arrow-left", "palette", "droplet", "trash-2",
 ];
 for (const name of ICONS_40) add(`icon-${name}-40.png`, 40, 40, icon(name, 40, "#ffffff"));
 for (const name of ["skip-back", "skip-forward"]) add(`icon-${name}-48.png`, 48, 48, icon(name, 48, "#ffffff"));
 for (const name of ["play", "pause"]) add(`icon-${name}-52.png`, 52, 52, icon(name, 52, "#ffffff"));
+// Skip Intro's chevrons after its words, 36 px (18 dp), as Android TV's.
+add("icon-chevrons-right-36.png", 36, 36, icon("chevrons-right", 36, "#ffffff"));
 
 // Rounded boxes to tint: corners of 4 (badges), 6 (the focus in lists: the
 // rail, Settings' rows, side panels), 8 (tiles, buttons and the player's
@@ -159,16 +166,19 @@ add("ring-round.png", 204, 204, `<circle cx="102" cy="102" r="99" fill="none" st
 add("face.png", 220, 220, `<circle cx="110" cy="110" r="110" fill="#ffffff"/>`);
 add("ring-face.png", 244, 244, `<circle cx="122" cy="122" r="119" fill="none" stroke="#ffffff" stroke-width="6"/>`);
 
-// The line along a tile's inner edge (white at 6 %), corners 8.
+// The line along a tile's inner edge: white at 6 %, for the tile to tint in
+// the words' color; corners 8.
 ninePatch("hairline.9.png", 32, 32, 10, `<rect x="1" y="1" width="30" height="30" rx="7" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>`);
 
-// The watched tick on a picture: black at 80 %, corners 4, and a white check
-// the tile tints in the accent (the black stays black).
+// The watched tick's check on a picture, white for the tile to tint in the
+// accent. It stands on a box in the theme's background at 80 % (r4.9.png),
+// as the other apps draw it: on black, a light theme's deep accent reads
+// poorly.
 add(
   "tick.png",
   40,
   40,
-  box(40, 40, 4, "rgba(0,0,0,0.8)") + `<path d="M28 14 17 25l-5-5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  `<path d="M28 14 17 25l-5-5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
 );
 
 // The backdrop's scrims, in white for the theme's background: from the left
@@ -205,15 +215,37 @@ add("edge-round.png", 72, 72, `<circle cx="36" cy="36" r="35" fill="none" stroke
 // A settings switch's track (TvSwitch), tinted by the row.
 add("switch.png", 80, 44, box(80, 44, 22, "#ffffff"));
 
+// Sunshine's rounder shapes, as its web page's (apps/web/src/index.css's
+// radii against Tailwind's own), doubled as every size here is: a corner of
+// 8 (the web's 4 px, --radius-sm, 6 px in Sunshine) rounds to 12, one of 12
+// (--radius-md, 6 px, 10 in Sunshine) to 20, and what follows those corners
+// with them (the line along a tile's edge, the rings, the edges). The same
+// names in sunshine/ (lib/Themes.brs's themeShapes picks them). Badges (the
+// web's 2 px, which Sunshine leaves), the rows' focus, side panels and the
+// rail keep theirs, and so does the seek preview's frame: the picture in it
+// keeps square corners, which a rounder frame would leave further outside
+// it.
+ninePatch("sunshine/r8.9.png", 48, 48, 12, box(48, 48, 12, "#ffffff"));
+ninePatch("sunshine/r12.9.png", 80, 80, 20, box(80, 80, 20, "#ffffff"));
+ninePatch("sunshine/edge8.9.png", 48, 48, 12, `<rect x="1" y="1" width="46" height="46" rx="11" fill="none" stroke="#ffffff" stroke-width="2"/>`);
+ninePatch("sunshine/edge.9.png", 80, 80, 20, `<rect x="1" y="1" width="78" height="78" rx="19" fill="none" stroke="#ffffff" stroke-width="2"/>`);
+ninePatch("sunshine/hairline.9.png", 48, 48, 14, `<rect x="1" y="1" width="46" height="46" rx="11" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>`);
+// The rings stand against their box all round, their inner corners the
+// box's: 12 around a tile, 20 around a card.
+ninePatch("sunshine/ring.9.png", 64, 64, 22, `<rect x="3" y="3" width="58" height="58" rx="15" fill="none" stroke="#ffffff" stroke-width="6"/>`);
+ninePatch("sunshine/ring12.9.png", 80, 80, 30, `<rect x="3" y="3" width="74" height="74" rx="23" fill="none" stroke="#ffffff" stroke-width="6"/>`);
+
 // The page's dark under the rail's collapsed icons, as Android TV's
-// (RailFadeSolidUntil, RailFadeClearFrom): the background (white, tinted)
-// at 90 % to 88 px, thinning to nothing at 184, short of the pages' 192 px
-// gutter.
+// (RailFadeSolidUntil): the background (white, tinted) at 90 % to 88 px of
+// the 184 the rail stretches it over, thinning to nothing at 160. Android TV
+// draws its fade over rows alone; the Roku's is over every page, so it
+// clears where the pages' lists start (32 px before the 192 px gutter),
+// rather than at 184, which darkened the start of their focus fills.
 add(
   "fade-left.png",
   64,
   4,
-  `<defs><linearGradient id="g">${stops([[0, 0.9], [0.48, 0.9], [1, 0]], WHITE)}</linearGradient></defs><rect width="64" height="4" fill="url(#g)"/>`,
+  `<defs><linearGradient id="g">${stops([[0, 0.9], [0.48, 0.9], [0.87, 0], [1, 0]], WHITE)}</linearGradient></defs><rect width="64" height="4" fill="url(#g)"/>`,
 );
 
 // The open rail's shadow on the page: white (the theme's shade, tinted) at
@@ -269,11 +301,15 @@ for (const theme of themes) {
   if (sidebar !== "none") pictures.push({ name: `sidebar-${theme.id}.png`, width: 4, height: 540, svg: html(4, 540, sidebar) });
 }
 
-mkdirSync(out, { recursive: true });
-// Pictures this script made before and no longer makes go.
+// Pictures this script made before and no longer makes go, in each folder
+// it writes (images/ui and Sunshine's sunshine/).
 const made = new Set(pictures.map((p) => p.name));
-for (const name of readdirSync(out)) {
-  if (!made.has(name) && name.endsWith(".png")) rmSync(join(out, name));
+for (const folder of new Set(pictures.map((p) => dirname(p.name)))) {
+  mkdirSync(join(out, folder), { recursive: true });
+  for (const name of readdirSync(join(out, folder))) {
+    const path = folder === "." ? name : `${folder}/${name}`;
+    if (!made.has(path) && name.endsWith(".png")) rmSync(join(out, path));
+  }
 }
 const r = await renderer();
 try {

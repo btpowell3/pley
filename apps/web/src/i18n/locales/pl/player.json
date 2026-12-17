@@ -1,0 +1,206 @@
+{
+  "controls": {
+    "pause": "Pauza",
+    "mute": "Wycisz",
+    "unmute": "Włącz dźwięk",
+    "volume": "Głośność",
+    "seek": "Pozycja odtwarzania",
+    "seekValue": "{{time}} z {{duration}}"
+  },
+  "video": {
+    "nextEpisode": "Następny odcinek",
+    "fullscreen": "Pełny ekran",
+    "exitFullscreen": "Zamknij pełny ekran",
+    "fullscreenShortcut": "Pełny ekran (f)",
+    "speed": "Szybkość: {{speed}}",
+    "subtitlesShown": "Napisy: {{track}}",
+    "subtitlesOff": "Napisy wyłączone",
+    "subtitlesAdded": "Dodano napisy: {{track}}",
+    "subtitlesDeleted": "Usunięto napisy",
+    "subtitlesNotDeleted": "Nie udało się usunąć tych napisów. {{error}}",
+    "subtitlesNotLoaded": "Nie udało się wczytać tych napisów.",
+    "lastInQueue": "To już ostatnia pozycja",
+    "lastEpisode": "To ostatni odcinek",
+    "qualityLowered": "Obniżono jakość do {{quality}}",
+    "remotePlaying": "Odtwarzanie",
+    "remotePaused": "Wstrzymano",
+    "jumpedTo": "Przeskoczono do {{time}}",
+    "skippedAhead": "+{{seconds}} s",
+    "skippedBack": "−{{seconds}} s",
+    "audioShown": "Dźwięk: {{track}}",
+    "qualityShown": "Jakość: {{quality}}",
+    "lowered": {
+      "network": "Obniżona ze względu na połączenie",
+      "device": "Obniżona ze względu na to urządzenie"
+    },
+    "originalNotSmooth": "Oryginał nie odtwarzał się płynnie w tej przeglądarce.",
+    "originalFailed": "Ta przeglądarka nie mogła odtworzyć oryginalnego pliku.",
+    "stoppedElsewhere": "Odtwarzanie zatrzymano z innego urządzenia",
+    "stoppedByAdmin": "Odtwarzanie zostało zatrzymane przez administratora serwera",
+    "unreachable": "Nie można połączyć się z serwerem",
+    "reachHint": "Sprawdź, czy serwer jest włączony i czy to urządzenie jest w jego sieci.",
+    "errorTitle": "Błąd odtwarzania",
+    "errors": {
+      "failed": "Odtwarzanie nie powiodło się ({{details}}).",
+      "cantPlay": "Tego wideo nie można odtworzyć w twojej przeglądarce.",
+      "sameSpot": "To wideo nie odtwarza się w tej przeglądarce: za każdym razem zatrzymuje się w tym samym miejscu.",
+      "stalled": "Odtwarzanie zatrzymało się i nie udało się go wznowić."
+    }
+  },
+  "page": {
+    "goBack": "Wróć",
+    "cantPlay": "Nie można odtworzyć tej pozycji",
+    "nothingToPlay": "Nic do odtworzenia",
+    "noFiles": "Ta pozycja nie ma plików multimedialnych."
+  },
+  "quality": {
+    "original": "Oryginał",
+    "automatic": "Automatycznie"
+  },
+  "speed": {
+    "normal": "Normalna"
+  },
+  "skip": {
+    "intro": "Pomiń czołówkę",
+    "credits": "Pomiń napisy końcowe"
+  },
+  "upNext": {
+    "title": "Następne",
+    "episode": "Następne · {{episode}}",
+    "playNow": "Odtwórz teraz",
+    "cancel": "Anuluj autoodtwarzanie"
+  },
+  "chapters": {
+    "title": "Rozdziały",
+    "numbered": "Rozdział {{number}}"
+  },
+  "details": {
+    "method": {
+      "direct": "Odtwarzanie bezpośrednie",
+      "remux": "Strumień bezpośredni",
+      "transcode": "Transkodowanie"
+    },
+    "audioTranscoding": "Transkodowanie dźwięku",
+    "pipeline": {
+      "gpu": "GPU",
+      "hybrid": "GPU i CPU",
+      "cpu": "CPU",
+      "copy": "kopia"
+    },
+    "toneMapped": "SDR (mapowanie tonów: {{method}})",
+    "video": "Wideo",
+    "audio": "Dźwięk",
+    "bitrate": "Przepływność",
+    "encoder": "Koder",
+    "shownAs": "Wyświetlane jako",
+    "subtitles": "Napisy",
+    "burnedIn": "Wypalone",
+    "speed": "Szybkość",
+    "realTime": "{{speed}}× czasu rzeczywistego",
+    "ready": "{{seconds}} s w zapasie"
+  },
+  "settings": {
+    "label": "Ustawienia odtwarzania",
+    "panel": {
+      "quality": "Jakość",
+      "audio": "Dźwięk",
+      "subtitles": "Napisy",
+      "find": "Znajdź napisy",
+      "upload": "Dodaj plik z napisami",
+      "style": "Styl napisów",
+      "speed": "Szybkość",
+      "details": "Szczegóły odtwarzania"
+    },
+    "defaultAudio": "Domyślny",
+    "subtitlesOff": "Wyłączone",
+    "automaticNow": "Teraz {{quality}}",
+    "automaticHint": "Dostosowuje się do warunków",
+    "fileTooBig": "Plik z napisami może mieć najwyżej 2 MB.",
+    "added": "Dodane",
+    "deleteTrack": "Usuń napisy: {{track}}",
+    "deleteForEveryone": "Usunąć dla wszystkich?",
+    "keep": "Zachowaj",
+    "deleteSubtitles": "Usuń te napisy",
+    "searchNotSetUp": "Wyszukiwanie napisów nie jest skonfigurowane",
+    "findSubtitles": "Znajdź napisy…",
+    "addSubtitleFile": "Dodaj plik z napisami…",
+    "timing": "Synchronizacja",
+    "earlier": "Wyświetlaj napisy wcześniej",
+    "later": "Wyświetlaj napisy później",
+    "offset": "{{value}} s",
+    "style": {
+      "size": "Rozmiar",
+      "background": "Tło",
+      "font": "Czcionka",
+      "position": "Położenie"
+    },
+    "sizes": {
+      "small": "Mały",
+      "normal": "Normalny",
+      "large": "Duży",
+      "huge": "Bardzo duży"
+    },
+    "backgrounds": {
+      "none": "Brak",
+      "box": "Ciemne pole"
+    },
+    "fonts": {
+      "sans": "Domyślna",
+      "serif": "Szeryfowa",
+      "mono": "O stałej szerokości",
+      "casual": "Swobodna"
+    },
+    "positions": {
+      "bottom": "Na dole",
+      "raised": "Nieco wyżej",
+      "higher": "Wyżej",
+      "highest": "Najwyżej"
+    }
+  },
+  "find": {
+    "notSetUp": "Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze.",
+    "searchNeedsUpdate": "Ten serwer nie może wyszukiwać napisów: wymaga aktualizacji.",
+    "setUp": "Skonfiguruj je w Ustawieniach → Metadane",
+    "language": "Język napisów",
+    "fileLanguage": "Język napisów",
+    "searching": "Wyszukiwanie…",
+    "searchFailed": "Nie udało się wyszukać napisów. {{error}}",
+    "noResults": "Nie znaleziono napisów do tego wideo ({{language}}).",
+    "sdh": "Dla niesłyszących",
+    "forced": "Wymuszone",
+    "downloads_one": "{{count, number}} pobranie",
+    "downloads_few": "{{count, number}} pobrania",
+    "downloads_many": "{{count, number}} pobrań",
+    "downloads_other": "{{count, number}} pobrania",
+    "madeForFile": "Dopasowane do tego pliku",
+    "addFailed": "Nie udało się dodać tych napisów. {{error}}",
+    "uploadNeedsUpdate": "Ten serwer nie przyjmuje plików z napisami: wymaga aktualizacji.",
+    "adding": "Dodawanie…"
+  },
+  "music": {
+    "queue": "Kolejka",
+    "shuffleOn": "Odtwarzanie losowe włączone",
+    "shuffleOff": "Odtwarzanie losowe wyłączone",
+    "close": "Zamknij odtwarzacz",
+    "stoppedElsewhere": "Odtwarzanie zatrzymano z innego urządzenia.",
+    "stoppedByAdmin": "Odtwarzanie zostało zatrzymane przez administratora serwera.",
+    "failed": "Odtwarzanie nie powiodło się",
+    "noSound": "Brak wyjścia dźwięku: sprawdź głośniki lub słuchawki"
+  },
+  "book": {
+    "speed": "Szybkość: {{rate}}",
+    "back_one": "Przewiń do tyłu o {{count}} sekundę",
+    "back_few": "Przewiń do tyłu o {{count}} sekundy",
+    "back_many": "Przewiń do tyłu o {{count}} sekund",
+    "back_other": "Przewiń do tyłu o {{count}} sekundy",
+    "forward_one": "Przewiń do przodu o {{count}} sekundę",
+    "forward_few": "Przewiń do przodu o {{count}} sekundy",
+    "forward_many": "Przewiń do przodu o {{count}} sekund",
+    "forward_other": "Przewiń do przodu o {{count}} sekundy"
+  },
+  "noStreams": {
+    "gstreamer": "Brakuje GStreamera. Zainstaluj wtyczki GStreamer ze swojej dystrybucji.",
+    "mse": "Media Source Extensions są wyłączone. W Firefoksie włącz media.mediasource.enabled w about:config.",
+    "formats": "Ta przeglądarka nie odtwarza strumieni Pley. W Firefoksie włącz media.mediasource.mp4.enabled w about:config."
+  }
+}

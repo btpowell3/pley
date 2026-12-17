@@ -114,10 +114,12 @@ struct UserRow {
 }
 
 /// `/accounts`: pley users (an administrator's token with `activity` sees
-/// everyone).
+/// everyone but disabled accounts, which can't sign in or play).
 pub async fn accounts(State(state): State<AppState>, PlexUser(user): PlexUser) -> PlexResult<Node> {
     let users: Vec<UserRow> = if super::sees_everyone(&user) {
-        sqlx::query_as("SELECT id, username FROM users ORDER BY id").fetch_all(&state.db.read).await?
+        sqlx::query_as("SELECT id, username FROM users WHERE NOT disabled ORDER BY id")
+            .fetch_all(&state.db.read)
+            .await?
     } else {
         vec![UserRow { id: user.id, username: user.username.clone() }]
     };

@@ -21,6 +21,7 @@ use pley_core::task::Tasks;
 use pley_core::{ApiError, Cancel, CapsReport};
 use pley_player::Reporter;
 use pley_player::env::PlayerEnv;
+use pley_player::live::session::PICTURE_CHECK_MS;
 use pley_player::live::{
     Category, ChannelPages, GuideStore, LivePhase, LiveSession, TroubleKind, holders, plays_as_sent,
 };
@@ -1082,14 +1083,108 @@ fn gives_up_on_a_channel_whose_picture_never_comes() {
     assert_eq!(w.fake.watches().len(), 2);
 }
 
+/// A radio channel's plan: its sound converted, no video.
+fn radio_plan() -> LivePlan {
+    LivePlan {
+        video_codec: None,
+        audio_codec: Some("opus".into()),
+        video: "none".into(),
+        audio: "aac".into(),
+        ..LivePlan::default()
+    }
+}
+
 #[test]
-fn knows_a_channel_with_sound_and_no_picture() {
+fn knows_a_channel_with_sound_and_no_picture_from_its_player() {
+    let mut w = Live::new(LiveFake::new());
+    w.sim.set_has_video(Some(false));
+    w.c.tune(channel(1));
+    w.settle();
+    w.first_frame();
+    w.advance(PICTURE_CHECK_MS);
+    assert!(w.c.state().audio_only);
+}
+
+#[test]
+fn knows_a_radio_channel_from_its_plan_whatever_the_player_says() {
+    let fake = LiveFake::new();
+    fake.set_plan(radio_plan());
+    let mut w = Live::new(fake);
+    w.sim.set_has_video(Some(true));
+    w.c.tune(channel(1));
+    w.settle();
+    w.first_frame();
+    w.advance(PICTURE_CHECK_MS);
+    assert_eq!(w.c.plan(), Some(&radio_plan()));
+    assert!(w.c.state().audio_only);
+}
+
+#[test]
+fn a_picture_whose_size_the_player_doesnt_give_shows_without_the_radio_card() {
+    // Issue 432's channel: the player lists its video, and says nothing of its size.
+    let mut w = Live::new(LiveFake::new());
+    w.sim.set_has_video(Some(true));
+    w.c.tune(channel(1));
+    w.settle();
+    w.first_frame();
+    w.advance(PICTURE_CHECK_MS);
+    assert_eq!(w.c.engine_stats().width, None);
+    assert!(!w.c.state().audio_only);
+}
+
+#[test]
+fn a_player_that_cant_read_its_streams_keeps_the_picture() {
     let mut w = Live::new(LiveFake::new());
     w.c.tune(channel(1));
     w.settle();
     w.first_frame();
-    // The live playlist carries no video facts: the sim's stats have no width.
-    w.advance(1_500);
+    w.advance(PICTURE_CHECK_MS);
+    assert_eq!(w.c.state().phase, LivePhase::Playing);
+    assert!(!w.c.state().audio_only);
+}
+
+#[test]
+fn a_plan_that_comes_late_takes_the_radio_card_down_or_puts_it_up() {
+    let mut w = Live::new(LiveFake::new());
+    // The player lists sound alone before it knows the video.
+    w.sim.set_has_video(Some(false));
+    w.c.tune(channel(1));
+    w.settle();
+    w.first_frame();
+    w.advance(PICTURE_CHECK_MS);
+    assert!(w.c.state().audio_only);
+    // The server says the channel has its picture.
+    w.fake.set_plan(plan("copy", "copy", "aac"));
+    w.c.ask_plan();
+    w.settle();
+    assert!(!w.c.state().audio_only);
+    // And then that it has none.
+    w.fake.set_plan(radio_plan());
+    w.c.ask_plan();
+    w.settle();
+    assert!(w.c.state().audio_only);
+}
+
+#[test]
+fn an_older_servers_plan_without_video_leaves_the_player_to_say() {
+    // No `video` in its plan, and no video codec: it doesn't say.
+    let older =
+        LivePlan { video_codec: None, audio_codec: Some("opus".into()), audio: "aac".into(), ..LivePlan::default() };
+    let fake = LiveFake::new();
+    fake.set_plan(older.clone());
+    let mut w = Live::new(fake);
+    w.c.tune(channel(1));
+    w.settle();
+    w.first_frame();
+    w.advance(PICTURE_CHECK_MS);
+    assert_eq!(w.c.plan(), Some(&older));
+    assert!(!w.c.state().audio_only);
+    // A player listing sound alone is radio.
+    w.sim.set_has_video(Some(false));
+    w.c.tune(channel(2));
+    w.settle();
+    w.first_frame();
+    w.advance(PICTURE_CHECK_MS);
     assert!(w.c.state().audio_only);
 }
 

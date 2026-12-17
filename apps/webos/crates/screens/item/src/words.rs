@@ -6,65 +6,31 @@ use pley_core::format::{
     episode_label, format_duration, format_runtime, format_time_left, is_in_progress, season_title,
 };
 use pley_core::model::{CreditRole, ExtraType, ItemKind, ItemSummary, PersonCredit, PersonRole};
-use pley_i18n::t;
+use pley_i18n::{DateForm, t};
 
 /// The year, month (1–12) and day of a server date (`2024-03-12`, or a timestamp starting so).
-fn ymd(date: &str) -> Option<(i64, usize, u32)> {
+fn ymd(date: &str) -> Option<(i64, u32, u32)> {
     let mut parts = date.get(..10)?.split('-');
     let y = parts.next()?.parse::<i64>().ok()?;
-    let m = parts.next()?.parse::<usize>().ok().filter(|m| (1..=12).contains(m))?;
+    let m = parts.next()?.parse::<u32>().ok().filter(|m| (1..=12).contains(m))?;
     let d = parts.next()?.parse::<u32>().ok().filter(|d| (1..=31).contains(d))?;
     Some((y, m, d))
 }
 
-/// A month's short name: "Apr", "avr.", "abr".
-fn short_month(month: usize) -> &'static str {
-    match month {
-        1 => t!("item.months.short.jan"),
-        2 => t!("item.months.short.feb"),
-        3 => t!("item.months.short.mar"),
-        4 => t!("item.months.short.apr"),
-        5 => t!("item.months.short.may"),
-        6 => t!("item.months.short.jun"),
-        7 => t!("item.months.short.jul"),
-        8 => t!("item.months.short.aug"),
-        9 => t!("item.months.short.sep"),
-        10 => t!("item.months.short.oct"),
-        11 => t!("item.months.short.nov"),
-        _ => t!("item.months.short.dec"),
-    }
-}
-
-/// A month's name: "March", "mars", "marzo".
-fn long_month(month: usize) -> &'static str {
-    match month {
-        1 => t!("item.months.long.january"),
-        2 => t!("item.months.long.february"),
-        3 => t!("item.months.long.march"),
-        4 => t!("item.months.long.april"),
-        5 => t!("item.months.long.may"),
-        6 => t!("item.months.long.june"),
-        7 => t!("item.months.long.july"),
-        8 => t!("item.months.long.august"),
-        9 => t!("item.months.long.september"),
-        10 => t!("item.months.long.october"),
-        11 => t!("item.months.long.november"),
-        _ => t!("item.months.long.december"),
-    }
-}
-
-/// "Apr 1, 2023" (Android's medium date: in French "1 avr. 2023"); empty when there is none.
+/// "Apr 1, 2023" (in French "1 avr. 2023"), as Settings' Date format writes a date with its year;
+/// empty when there is none.
 pub fn medium_date(date: Option<&str>) -> String {
     match date.and_then(ymd) {
-        Some((y, m, d)) => t!("item.dates.medium", month = short_month(m), day = d, year = y),
+        Some((y, m, d)) => pley_i18n::date(y, m, d, DateForm::Full),
         None => String::new(),
     }
 }
 
-/// "12 March 2024", as the info block says when an episode aired; empty when there is none.
+/// "March 12, 2024", as the info block says when an episode aired, with the month's whole name;
+/// empty when there is none.
 pub fn long_date(date: Option<&str>) -> String {
     match date.and_then(ymd) {
-        Some((y, m, d)) => t!("item.dates.long", month = long_month(m), day = d, year = y),
+        Some((y, m, d)) => pley_i18n::date(y, m, d, DateForm::Long),
         None => String::new(),
     }
 }
@@ -273,9 +239,17 @@ mod tests {
     fn dates_read_as_android_writes_them() {
         assert_eq!(medium_date(Some("2023-04-01")), "Apr 1, 2023");
         assert_eq!(medium_date(Some("2024-09-05T00:00:00Z")), "Sep 5, 2024");
-        assert_eq!(long_date(Some("2024-03-12")), "12 March 2024");
+        assert_eq!(long_date(Some("2024-03-12")), "March 12, 2024");
         assert_eq!(medium_date(Some("2024-13-01")), "");
         assert_eq!(medium_date(None), "");
+        // As the Date format picked writes them.
+        pley_i18n::with_dates(pley_i18n::DateFormat::Auto, Some("GB"), || {
+            assert_eq!(medium_date(Some("2023-04-01")), "1 Apr 2023");
+            assert_eq!(long_date(Some("2024-03-12")), "12 March 2024");
+        });
+        pley_i18n::with_dates(pley_i18n::DateFormat::Ymd, None, || {
+            assert_eq!(long_date(Some("2024-03-12")), "2024-03-12");
+        });
     }
 
     #[test]
@@ -284,7 +258,7 @@ mod tests {
         assert_eq!(episode_long_label(Some(2), Some(5)), "Season 2 · Episode 5");
         assert_eq!(episode_tile_title(&e), "5. Glasshouse");
         assert_eq!(episode_length(&e), "58 min");
-        assert_eq!(episode_info_line(&e), "Season 2 · Episode 5 · 58 min · Aired 12 March 2024");
+        assert_eq!(episode_info_line(&e), "Season 2 · Episode 5 · 58 min · Aired March 12, 2024");
         assert_eq!(actions_subtitle(&e), "S2 · E5 · Glasshouse");
         assert_eq!(actions_title(&e), "Severance");
         // Without its show's name the episode's title heads the page, and isn't said twice.

@@ -78,6 +78,13 @@ pub struct Caps {
     /// Audio codecs decoded on the device, by FFmpeg's names.
     #[serde(default)]
     pub audio_decode: Option<Vec<String>>,
+    /// The most channels the device decodes of these codecs, for those it
+    /// decodes with fewer than others: `{"aac": 2}` for a Roku that plays
+    /// AAC in stereo only. A track with more isn't played or copied as it
+    /// is, unless passed through: it is converted. Codecs left out decode
+    /// whatever their channels.
+    #[serde(default)]
+    pub audio_decode_channels: Option<HashMap<String, u32>>,
     /// Audio codecs sent as they are to a receiver or a TV.
     #[serde(default)]
     pub audio_passthrough: Option<Vec<String>>,
@@ -203,13 +210,24 @@ impl Caps {
         self.caps_version.is_some_and(|v| v >= 2)
     }
 
-    /// The player takes this audio codec as it is: decoded, or (version 2)
-    /// passed through to a receiver.
-    fn plays_audio(&self, c: &str) -> bool {
+    /// The player takes audio in this codec with this many channels as it
+    /// is: decoded (version 2: with no more channels than
+    /// [`Caps::audio_decode_channels`] says), or (version 2) passed through
+    /// to a receiver.
+    fn plays_audio(&self, c: &str, channels: i64) -> bool {
         if !self.is_v2() || (self.audio_decode.is_none() && self.audio_passthrough.is_none()) {
             return self.audio(c);
         }
-        [&self.audio_decode, &self.audio_passthrough].into_iter().flatten().any(|list| listed(list, c))
+        let decoded = self.audio_decode.as_deref().is_some_and(|list| listed(list, c))
+            && self.decoded_channels(c).is_none_or(|most| channels <= most);
+        decoded || self.audio_passthrough.as_deref().is_some_and(|list| listed(list, c))
+    }
+
+    /// The most channels a version 2 player decodes of this codec, when it
+    /// says ([`Caps::audio_decode_channels`]).
+    fn decoded_channels(&self, codec: &str) -> Option<i64> {
+        let limits = self.audio_decode_channels.as_ref().filter(|_| self.is_v2())?;
+        limits.iter().filter(|(c, _)| c.eq_ignore_ascii_case(codec)).map(|(_, &most)| i64::from(most)).min()
     }
 
     /// The screen shows this dynamic range (version 2 names).
@@ -277,8 +295,8 @@ impl Caps {
 
 /// What the player does with audio, for choosing among a language's tracks.
 impl crate::streams::AudioOut for Caps {
-    fn plays(&self, codec: &str) -> bool {
-        self.plays_audio(codec)
+    fn plays(&self, s: &MediaStream) -> bool {
+        self.plays_audio(&s.codec, s.channels.unwrap_or(2))
     }
     fn passes_through(&self, codec: &str) -> bool {
         self.is_v2() && self.audio_passthrough.as_deref().is_some_and(|list| listed(list, codec))
@@ -291,9 +309,10 @@ impl crate::streams::AudioOut for Caps {
     }
     /// Version 1 players copy what browsers play from MPEG-TS; version 2
     /// players everything MPEG-TS carries that they play.
-    fn stream_copies(&self, codec: &str) -> bool {
+    fn stream_copies(&self, s: &MediaStream) -> bool {
+        let codec = s.codec.as_str();
         if self.is_v2() {
-            matches!(codec, "aac" | "mp3" | "ac3" | "eac3") && self.plays_audio(codec)
+            matches!(codec, "aac" | "mp3" | "ac3" | "eac3") && self.plays_audio(codec, s.channels.unwrap_or(2))
         } else {
             matches!(codec, "aac" | "mp3") && self.audio(codec)
         }
@@ -371,6 +390,17 @@ pub struct PlaybackRequest {
     /// this server doesn't know is left out rather than refused.
     #[serde(default, deserialize_with = "known_device_kind")]
     pub device_kind: Option<DeviceKind>,
+    /// Why the player asks again after its last session failed, for the
+    /// log alone ([`asked_again`]). A reason this server doesn't know is
+    /// left out rather than refused.
+    #[serde(default, deserialize_with = "known_fallback_reason")]
+    pub fallback_reason: Option<FallbackReason>,
+    /// The name the player gave the failure it asks again after
+    /// (`PLAYER_ERROR_NOT_SUPPORTED_FILE`), for the log alone. Anything but
+    /// a name of letters, digits and `_`, at most 64 long, is left out: a
+    /// player's message may carry an address and its key.
+    #[serde(default, deserialize_with = "error_name")]
+    pub player_error: Option<String>,
     /// Transcodes keep HDR: for playback, where the transcoder can and its
     /// encoder for it keeps up ([`crate::settings::keeps_hdr`]); for a
     /// download, wherever it can (its `hdr_transcode` capability). Set by
@@ -489,6 +519,63 @@ pub(crate) fn known_device_kind<'de, D: serde::Deserializer<'de>>(
 ) -> Result<Option<DeviceKind>, D::Error> {
     let named = Option::<serde_json::Value>::deserialize(deserializer)?;
     Ok(named.and_then(|value| serde_json::from_value(value).ok()))
+}
+
+/// Why a player asks again for something other than what it played: the
+/// original didn't play, its audio didn't, it didn't play smoothly, or its
+/// player refused a seek in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FallbackReason {
+    Unplayable,
+    AudioUnplayable,
+    NotSmooth,
+    SeekRefused,
+}
+
+impl FallbackReason {
+    fn as_str(self) -> &'static str {
+        match self {
+            FallbackReason::Unplayable => "unplayable",
+            FallbackReason::AudioUnplayable => "audio_unplayable",
+            FallbackReason::NotSmooth => "not_smooth",
+            FallbackReason::SeekRefused => "seek_refused",
+        }
+    }
+}
+
+/// A player's `fallback_reason`: the reason named, if this server knows it.
+fn known_fallback_reason<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<FallbackReason>, D::Error> {
+    let named = Option::<serde_json::Value>::deserialize(deserializer)?;
+    Ok(named.and_then(|value| serde_json::from_value(value).ok()))
+}
+
+/// A player's `player_error`: kept only when it is a name, so the log
+/// never takes a player's free text (an address, a key, a line break).
+fn error_name<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    let named = Option::<serde_json::Value>::deserialize(deserializer)?;
+    Ok(named.and_then(|value| match value {
+        serde_json::Value::String(name)
+            if (1..=64).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') =>
+        {
+            Some(name)
+        }
+        _ => None,
+    }))
+}
+
+/// What the server log says of a play request that follows a failure on
+/// the player (its `fallback_reason` and `player_error`), so the log tells
+/// why a file didn't go on playing as it was; `None` for any other.
+pub fn asked_again(req: &PlaybackRequest) -> Option<String> {
+    match (req.fallback_reason, req.player_error.as_deref()) {
+        (None, None) => None,
+        (Some(reason), None) => Some(format!("asked for again: {}", reason.as_str())),
+        (None, Some(error)) => Some(format!("asked for again after the player's {error}")),
+        (Some(reason), Some(error)) => Some(format!("asked for again after the player's {error}: {}", reason.as_str())),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -1358,10 +1445,11 @@ fn takes(d: &VideoDecoder, v: &MediaStream, depth: i64) -> bool {
     true
 }
 
-/// The stream's bit depth, else from its pixel format ("yuv420p10le") or
-/// profile ("Main 10").
+/// The stream's bit depth ([`MediaStream::video_bit_depth`]: HEVC's from
+/// its HDR too), else from its pixel format ("yuv420p10le") or profile
+/// ("Main 10").
 fn bit_depth(v: &MediaStream) -> i64 {
-    if let Some(depth) = v.bit_depth {
+    if let Some(depth) = v.video_bit_depth() {
         return depth;
     }
     let from_pix_fmt = v.pix_fmt.as_deref().and_then(|f| {
@@ -1375,22 +1463,23 @@ fn bit_depth(v: &MediaStream) -> i64 {
 /// The codec and channels audio is converted to: E-AC-3 5.1 for a
 /// multichannel output that takes E-AC-3 (decoded or passed through), else
 /// AC-3 5.1, else AAC with as many channels as the output takes (up to
-/// 5.1). Stereo sources, stereo outputs and players that don't say how many
-/// channels they have (the web) get stereo AAC. A track the player asked to
-/// have converted (`asked`, [`PlaybackRequest::convert_audio`]), as it does
-/// once it has failed on it, isn't made again in its own codec: E-AC-3
-/// becomes AC-3 5.1 or AAC.
+/// 5.1, and no more than the player decodes in AAC). Stereo sources, stereo
+/// outputs and players that don't say how many channels they have (the web)
+/// get stereo AAC. A track the player asked to have converted (`asked`,
+/// [`PlaybackRequest::convert_audio`]), as it does once it has failed on
+/// it, isn't made again in its own codec: E-AC-3 becomes AC-3 5.1 or AAC.
 fn converted_audio(caps: &Caps, source: &MediaStream, asked: bool) -> (AudioCodec, u32) {
     let output = caps.audio_channels.unwrap_or(2).max(1);
     let surround = output >= 6 && source.channels.unwrap_or(2) > 2;
-    let takes = |codec: &str| caps.plays_audio(codec) && !(asked && source.codec == codec);
+    let takes = |codec: &str| caps.plays_audio(codec, 6) && !(asked && source.codec == codec);
     if surround && takes("eac3") {
         (AudioCodec::Eac3, 6)
     } else if surround && takes("ac3") {
         (AudioCodec::Ac3, 6)
     } else {
         // The transcoder never makes more channels than the source has.
-        (AudioCodec::Aac, output.clamp(2, 6))
+        let aac = caps.decoded_channels("aac").and_then(|most| u32::try_from(most).ok()).unwrap_or(u32::MAX);
+        (AudioCodec::Aac, output.min(aac).clamp(2, 6))
     }
 }
 
@@ -1573,9 +1662,16 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
             reasons.push("Audio conversion requested.".into());
             false
         }
-        Some(a) if caps.plays_audio(&a.codec) => true,
+        Some(a) if caps.plays_audio(&a.codec, a.channels.unwrap_or(2)) => true,
         Some(a) => {
-            reasons.push(format!("{} audio not supported.", codec_label(&a.codec)));
+            let label = codec_label(&a.codec);
+            reasons.push(match a.channels {
+                // The codec plays, with fewer channels (stereo AAC on a Roku).
+                Some(channels) if caps.plays_audio(&a.codec, 2) => {
+                    format!("{channels}-channel {label} audio not supported.")
+                }
+                _ => format!("{label} audio not supported."),
+            });
             false
         }
     };
@@ -1708,7 +1804,7 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
     });
     let audio_req = audio.map(|a| {
         // As the choice of the track counted on (streams::fit).
-        let copy = !req.convert_audio && crate::streams::AudioOut::stream_copies(caps, &a.codec);
+        let copy = !req.convert_audio && crate::streams::AudioOut::stream_copies(caps, a);
         let (codec, channels) = converted_audio(caps, a, req.convert_audio);
         AudioRequest {
             stream_index: Some(a.index),
@@ -3117,6 +3213,8 @@ mod tests {
             controls: Controls::new(),
             device_name: None,
             device_kind: None,
+            fallback_reason: None,
+            player_error: None,
             hdr_transcodes: false,
             fmp4_segments: false,
             download: false,
@@ -3419,6 +3517,27 @@ mod tests {
         let audio = d.audio.unwrap();
         assert_eq!((d.method, req.audio_index), (Method::Transcode, Some(2)));
         assert_eq!((audio.stream_index, audio.mode), (Some(2), AudioMode::Copy));
+    }
+
+    #[test]
+    fn of_a_languages_tracks_the_one_decoded_with_its_channels_is_chosen() {
+        // AAC 5.1 (the default) and AC-3 5.1 in English, for a player that
+        // decodes AAC in stereo only (a Roku) and switches tracks itself.
+        let mut i = info("h264", &["aac", "ac3"], DynamicRange::Sdr);
+        for s in i.streams.iter_mut().filter(|s| s.kind == StreamKind::Audio) {
+            s.language = Some("eng".into());
+        }
+        let mut caps: Caps = serde_json::from_value(serde_json::json!({
+            "containers": ["mkv"], "caps_version": 2, "video": [{"codec": "h264"}],
+            "audio_decode": ["aac", "ac3"], "audio_decode_channels": {"aac": 2},
+            "audio_channels": 2, "audio_track_switching": true
+        }))
+        .unwrap();
+        let defaults = crate::streams::Defaults::default();
+        let pick = |caps: &Caps| crate::streams::resolve(None, &defaults, &i.streams, Some(caps)).audio;
+        assert_eq!(pick(&caps), Some(2), "the AC-3, as it is");
+        caps.audio_decode_channels = None;
+        assert_eq!(pick(&caps), None, "the default AAC, as it is");
     }
 
     fn dolby_vision(profile: i64, compat: i64) -> MediaInfo {
@@ -4280,6 +4399,48 @@ mod tests {
     }
 
     #[test]
+    fn a_request_after_a_failure_says_why_in_the_log() {
+        let asked = |body: serde_json::Value| {
+            let req: PlaybackRequest = serde_json::from_value(body.clone()).unwrap_or_else(|e| panic!("{body}: {e}"));
+            asked_again(&req)
+        };
+        assert_eq!(asked(serde_json::json!({"item_id": 1})), None);
+        assert_eq!(
+            asked(serde_json::json!({"item_id": 1, "player_error": "PLAYER_ERROR_NOT_SUPPORTED_FILE"})).as_deref(),
+            Some("asked for again after the player's PLAYER_ERROR_NOT_SUPPORTED_FILE")
+        );
+        assert_eq!(
+            asked(
+                serde_json::json!({"item_id": 1, "fallback_reason": "unplayable", "player_error": "MEDIA_ERR_DECODE"})
+            )
+            .as_deref(),
+            Some("asked for again after the player's MEDIA_ERR_DECODE: unplayable")
+        );
+        assert_eq!(
+            asked(serde_json::json!({"item_id": 1, "fallback_reason": "not_smooth"})).as_deref(),
+            Some("asked for again: not_smooth")
+        );
+        assert_eq!(
+            asked(serde_json::json!({"item_id": 1, "fallback_reason": "seek_refused"})).as_deref(),
+            Some("asked for again: seek_refused")
+        );
+        // What the server doesn't know, or isn't a name, is left out rather than refusing the play.
+        assert_eq!(asked(serde_json::json!({"item_id": 1, "fallback_reason": "bored"})), None);
+        assert_eq!(asked(serde_json::json!({"item_id": 1, "fallback_reason": 3})), None);
+        for error in [
+            serde_json::json!("couldn't open http://tv.local/api/media/pley_mk_KEY/master.m3u8"),
+            serde_json::json!("PLAYER_ERROR\nINFO forged line"),
+            serde_json::json!(""),
+            serde_json::json!("E".repeat(65)),
+            serde_json::json!(410),
+            serde_json::Value::Null,
+        ] {
+            assert_eq!(asked(serde_json::json!({"item_id": 1, "player_error": error})), None, "{error}");
+        }
+        assert!(asked(serde_json::json!({"item_id": 1, "player_error": "E".repeat(64)})).is_some());
+    }
+
+    #[test]
     fn background_work_waits_for_quiet() {
         let sessions = Sessions::default();
         assert_eq!(sessions.quiet_for(), i64::MAX, "nothing played since the start");
@@ -4386,6 +4547,10 @@ mod tests {
         assert_eq!(bit_depth(&stream(None, Some("yuv420p"), Some("Main 10"))), 10);
         assert_eq!(bit_depth(&stream(None, Some("yuv420p"), Some("High"))), 8);
         assert_eq!(bit_depth(&stream(None, None, None)), 8);
+        // HDR HEVC whose depth ffprobe didn't give is 10-bit.
+        let hdr =
+            MediaStream { codec: "hevc".into(), dynamic_range: Some(DynamicRange::Hdr10), ..stream(None, None, None) };
+        assert_eq!(bit_depth(&hdr), 10);
         assert_eq!(trim_fps(24_000.0 / 1001.0), "23.976");
         assert_eq!(trim_fps(25.0), "25");
         assert_eq!(trim_fps(59.94), "59.94");

@@ -16,6 +16,23 @@ sub test_http_sentences_are_one_safe_line()
     tkEqual(httpSentence(42), "")
 end sub
 
+sub test_http_long_sentences_end_at_a_word()
+    ' Words of 9 characters, a space between them: the 20th ends at the
+    ' 199th character, the 21st crosses the 200th.
+    words = []
+    for i = 1 to 30
+        words.Push("database" + Chr(64 + i))
+    end for
+    first = []
+    for i = 0 to 19
+        first.Push(words[i])
+    end for
+    tkEqual(httpSentence(words.Join(" ")), first.Join(" ") + "…", "twenty whole words, then the ellipsis")
+    ' One character further, the 20th is cut inside: nineteen words.
+    tkEqual(httpSentence("x" + words.Join(" ")), "x" + Left(first.Join(" "), 189) + "…", "the 20th left out")
+    tkEqual(Right(httpSentence(String(300, "x")), 1), "…", "one long word is cut where it is")
+end sub
+
 sub test_http_content_text_keeps_its_lines_and_length()
     tkEqual(httpClean("Line one." + Chr(10) + "Line two." + Chr(&h200F) + Chr(7), 300, true), "Line one." + Chr(10) + "Line two.")
     tkEqual(Len(httpClean(String(500, "x"), 300, true)), 300)

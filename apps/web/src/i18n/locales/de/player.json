@@ -1,0 +1,200 @@
+{
+  "controls": {
+    "pause": "Pause",
+    "mute": "Stummschalten",
+    "unmute": "Ton an",
+    "volume": "Lautstärke",
+    "seek": "Spulen",
+    "seekValue": "{{time}} von {{duration}}"
+  },
+  "video": {
+    "nextEpisode": "Nächste Folge",
+    "fullscreen": "Vollbild",
+    "exitFullscreen": "Vollbild beenden",
+    "fullscreenShortcut": "Vollbild (f)",
+    "speed": "Geschwindigkeit: {{speed}}",
+    "subtitlesShown": "Untertitel: {{track}}",
+    "subtitlesOff": "Untertitel aus",
+    "subtitlesAdded": "Untertitel hinzugefügt: {{track}}",
+    "subtitlesDeleted": "Untertitel gelöscht",
+    "subtitlesNotDeleted": "Diese Untertitel konnten nicht gelöscht werden. {{error}}",
+    "subtitlesNotLoaded": "Diese Untertitel konnten nicht geladen werden.",
+    "lastInQueue": "Das ist der letzte Eintrag",
+    "lastEpisode": "Das ist die letzte Folge",
+    "qualityLowered": "Qualität auf {{quality}} gesenkt",
+    "remotePlaying": "Wird abgespielt",
+    "remotePaused": "Pausiert",
+    "jumpedTo": "Zu {{time}} gesprungen",
+    "skippedAhead": "+{{seconds}} s",
+    "skippedBack": "−{{seconds}} s",
+    "audioShown": "Audio: {{track}}",
+    "qualityShown": "Qualität: {{quality}}",
+    "lowered": {
+      "network": "Für deine Verbindung gesenkt",
+      "device": "Für dieses Gerät gesenkt"
+    },
+    "originalNotSmooth": "Das Original lief in diesem Browser nicht flüssig.",
+    "originalFailed": "Dieser Browser konnte die Originaldatei nicht abspielen.",
+    "stoppedElsewhere": "Die Wiedergabe wurde von einem anderen Gerät gestoppt",
+    "stoppedByAdmin": "Die Wiedergabe wurde vom Administrator des Servers gestoppt",
+    "unreachable": "Dein Server ist nicht erreichbar",
+    "reachHint": "Prüf, ob der Server läuft und dieses Gerät in seinem Netzwerk ist.",
+    "errorTitle": "Wiedergabefehler",
+    "errors": {
+      "failed": "Wiedergabe fehlgeschlagen ({{details}}).",
+      "cantPlay": "Dieses Video kann in deinem Browser nicht abgespielt werden.",
+      "sameSpot": "Dieses Video läuft in diesem Browser nicht: Es bleibt jedes Mal an derselben Stelle stehen.",
+      "stalled": "Die Wiedergabe ist stehen geblieben und kam nicht wieder in Gang."
+    }
+  },
+  "page": {
+    "goBack": "Zurück",
+    "cantPlay": "Dieser Eintrag kann nicht abgespielt werden",
+    "nothingToPlay": "Nichts zum Abspielen",
+    "noFiles": "Dieser Eintrag hat keine Mediendateien."
+  },
+  "quality": {
+    "original": "Original",
+    "automatic": "Automatisch"
+  },
+  "speed": {
+    "normal": "Normal"
+  },
+  "skip": {
+    "intro": "Intro überspringen",
+    "credits": "Abspann überspringen"
+  },
+  "upNext": {
+    "title": "Als Nächstes",
+    "episode": "Als Nächstes · {{episode}}",
+    "playNow": "Jetzt abspielen",
+    "cancel": "Autoplay abbrechen"
+  },
+  "chapters": {
+    "title": "Kapitel",
+    "numbered": "Kapitel {{number}}"
+  },
+  "details": {
+    "method": {
+      "direct": "Direkte Wiedergabe",
+      "remux": "Direkter Stream",
+      "transcode": "Transkodierung"
+    },
+    "audioTranscoding": "Audio-Transkodierung",
+    "pipeline": {
+      "gpu": "GPU",
+      "hybrid": "GPU und CPU",
+      "cpu": "CPU",
+      "copy": "Kopie"
+    },
+    "toneMapped": "SDR (Tone-Mapping mit {{method}})",
+    "video": "Video",
+    "audio": "Audio",
+    "bitrate": "Bitrate",
+    "encoder": "Encoder",
+    "shownAs": "Angezeigt als",
+    "subtitles": "Untertitel",
+    "burnedIn": "Eingebrannt",
+    "speed": "Geschwindigkeit",
+    "realTime": "{{speed}}× Echtzeit",
+    "ready": "{{seconds}} s bereit"
+  },
+  "settings": {
+    "label": "Wiedergabeeinstellungen",
+    "panel": {
+      "quality": "Qualität",
+      "audio": "Audio",
+      "subtitles": "Untertitel",
+      "find": "Untertitel suchen",
+      "upload": "Untertiteldatei hinzufügen",
+      "style": "Untertitelstil",
+      "speed": "Geschwindigkeit",
+      "details": "Wiedergabedetails"
+    },
+    "defaultAudio": "Standard",
+    "subtitlesOff": "Aus",
+    "automaticNow": "Aktuell {{quality}}",
+    "automaticHint": "Passt sich laufend an die Bedingungen an",
+    "fileTooBig": "Untertiteldateien dürfen bis zu 2 MB groß sein.",
+    "added": "Hinzugefügt",
+    "deleteTrack": "{{track}} löschen",
+    "deleteForEveryone": "Für alle löschen?",
+    "keep": "Behalten",
+    "deleteSubtitles": "Diese Untertitel löschen",
+    "searchNotSetUp": "Die Untertitelsuche ist nicht eingerichtet",
+    "findSubtitles": "Untertitel suchen…",
+    "addSubtitleFile": "Untertiteldatei hinzufügen…",
+    "timing": "Synchronisierung",
+    "earlier": "Untertitel früher zeigen",
+    "later": "Untertitel später zeigen",
+    "offset": "{{value}} s",
+    "style": {
+      "size": "Größe",
+      "background": "Hintergrund",
+      "font": "Schrift",
+      "position": "Position"
+    },
+    "sizes": {
+      "small": "Klein",
+      "normal": "Normal",
+      "large": "Groß",
+      "huge": "Riesig"
+    },
+    "backgrounds": {
+      "none": "Keiner",
+      "box": "Dunkler Kasten"
+    },
+    "fonts": {
+      "sans": "Standard",
+      "serif": "Mit Serifen",
+      "mono": "Monospace",
+      "casual": "Locker"
+    },
+    "positions": {
+      "bottom": "Unten",
+      "raised": "Etwas höher",
+      "higher": "Höher",
+      "highest": "Ganz oben"
+    }
+  },
+  "find": {
+    "notSetUp": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet.",
+    "searchNeedsUpdate": "Dieser Server kann keine Untertitel suchen: Er braucht ein Update.",
+    "setUp": "Richte sie unter Einstellungen → Metadaten ein",
+    "language": "Untertitelsprache",
+    "fileLanguage": "Sprache der Untertitel",
+    "searching": "Wird gesucht…",
+    "searchFailed": "Die Untertitelsuche ist fehlgeschlagen. {{error}}",
+    "noResults": "Keine Untertitel auf {{language}} für dieses Video gefunden.",
+    "sdh": "SDH",
+    "forced": "Erzwungen",
+    "downloads_one": "{{count, number}} Download",
+    "downloads_other": "{{count, number}} Downloads",
+    "madeForFile": "Passend zu dieser Datei",
+    "addFailed": "Diese Untertitel konnten nicht hinzugefügt werden. {{error}}",
+    "uploadNeedsUpdate": "Dieser Server nimmt keine Untertiteldateien an: Er braucht ein Update.",
+    "adding": "Wird hinzugefügt…"
+  },
+  "music": {
+    "queue": "Warteschlange",
+    "shuffleOn": "Zufallswiedergabe an",
+    "shuffleOff": "Zufallswiedergabe aus",
+    "close": "Player schließen",
+    "stoppedElsewhere": "Die Wiedergabe wurde von einem anderen Gerät gestoppt.",
+    "stoppedByAdmin": "Die Wiedergabe wurde vom Administrator des Servers gestoppt.",
+    "failed": "Wiedergabe fehlgeschlagen",
+    "noSound": "Keine Tonausgabe: Prüf die Lautsprecher oder Kopfhörer"
+  },
+  "book": {
+    "speed": "Geschwindigkeit: {{rate}}",
+    "back_one": "{{count}} Sekunde zurück",
+    "back_other": "{{count}} Sekunden zurück",
+    "forward_one": "{{count}} Sekunde vor",
+    "forward_other": "{{count}} Sekunden vor"
+  },
+  "noStreams": {
+    "gstreamer": "GStreamer fehlt. Installier bitte die GStreamer-Plugins deiner Distribution.",
+    "mse": "Media Source Extensions sind ausgeschaltet. Schalte in Firefox media.mediasource.enabled in about:config ein.",
+    "formats": "Dieser Browser kann Pleys Streams nicht abspielen. Schalte in Firefox media.mediasource.mp4.enabled in about:config ein."
+  }
+}

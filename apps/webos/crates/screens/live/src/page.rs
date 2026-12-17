@@ -467,7 +467,7 @@ impl Screen for LiveTvScreen {
     }
 
     fn ui(&mut self, ui: &mut Ui, cx: &mut AppCx) {
-        let hours24 = *self.hours24.get_or_insert_with(|| cx.device().clock_24h());
+        let hours24 = *self.hours24.get_or_insert_with(|| cx.clock_24h());
         let clock = Clock::read(hours24);
         let now = clock.now;
         self.sync(cx, now);

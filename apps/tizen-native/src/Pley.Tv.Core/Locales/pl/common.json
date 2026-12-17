@@ -1,0 +1,24 @@
+{
+  "actions": {
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "retry": "Spróbuj ponownie"
+  },
+  "network": {
+    "nothingAnswers": "pod tym adresem nic nie odpowiada",
+    "noAnswerInTime": "brak odpowiedzi na czas",
+    "unknownAddress": "ten adres jest nieznany w tej sieci",
+    "secureConnection": "nie udało się nawiązać bezpiecznego połączenia",
+    "cancelled": "anulowano",
+    "anotherDevice": "pod tym adresem odpowiada inne urządzenie",
+    "serverFailed": "serwer nie mógł odpowiedzieć",
+    "connectionFailed": "nie udało się połączyć z serwerem"
+  },
+  "errors": {
+    "notPley": "to nie jest serwer Pley",
+    "unreadable": "nie można odczytać odpowiedzi serwera: czy to serwer Pley w aktualnej wersji?",
+    "refused": "serwer odmówił (HTTP {{status}})",
+    "offlineTitle": "Nie można połączyć się z serwerem",
+    "offlineBody": "{{reason}} Sprawdź, czy serwer jest włączony i czy to urządzenie jest w jego sieci."
+  }
+}

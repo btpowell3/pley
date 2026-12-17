@@ -216,11 +216,11 @@ jobs:
             echo "::error::Nothing is tagged or published until every job has passed: re-run the failed jobs"
             exit 1
           fi
-      # The Samsung (web) package is made by hand, and Android's only with its key.
+      # Android's files are built only with its key.
       - name: Files built
         id: files
         run: |
-          if jq -e --arg signed "$SIGNED" 'any(.[]; . != "samsung" and (. != "android" or $signed == "true"))' <<< "$UNITS" > /dev/null; then
+          if jq -e --arg signed "$SIGNED" 'any(.[]; . != "android" or $signed == "true")' <<< "$UNITS" > /dev/null; then
             echo "any=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -252,6 +252,7 @@ jobs:
             dist/*.aab
             dist/*.ipk
             dist/*.tpk
+            dist/*.wgt
             dist/*.msi
             dist/*.exe
             dist/*.dmg
@@ -266,10 +267,6 @@ jobs:
           NOTES: ${{ needs.prepare.outputs.notes }}
         run: |
           printf '%s\n' "$NOTES" > notes.md
-          if jq -e 'any(. == "samsung")' <<< "$UNITS" > /dev/null; then
-            printf '\n---\n\n%s\n' "The Samsung (web) package is signed with a Samsung certificate, so it is made by hand: \`bun run --cwd apps/tizen package\` (docs/TV_PLATFORMS.md)." >> notes.md
-            echo "::notice::The Samsung (web) package is made by hand: bun run --cwd apps/tizen package, then attach it to $TAG"
-          fi
           if jq -e 'any(. == "android")' <<< "$UNITS" > /dev/null && [ "$SIGNED" != true ]; then
             printf '\n---\n\nNo Android APK or Play bundle: the release key was not configured (docs/ANDROID.md, Releases).\n' >> notes.md
           fi

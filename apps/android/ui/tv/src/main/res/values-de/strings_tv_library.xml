@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_library_tab_recommended">Empfohlen</string>
+    <string name="tv_library_tab_library">Mediathek</string>
+    <string name="tv_library_tab_collections">Sammlungen</string>
+
+    <string name="tv_library_sort_title">Titel</string>
+    <string name="tv_library_sort_year">Jahr</string>
+    <string name="tv_library_sort_added">Hinzugefügt am</string>
+    <string name="tv_library_sort_rating">Bewertung</string>
+    <string name="tv_library_sort_user_rating">Deine Bewertung</string>
+    <string name="tv_library_sort_release">Erscheinungsdatum</string>
+    <string name="tv_library_sort_duration">Dauer</string>
+    <string name="tv_library_sort_last_played">Zuletzt abgespielt</string>
+    <string name="tv_library_sort_bitrate">Bitrate</string>
+    <string name="tv_library_sort_by">Sortieren nach</string>
+    <string name="tv_library_order">Reihenfolge</string>
+    <string name="tv_library_ascending">Aufsteigend</string>
+    <string name="tv_library_descending">Absteigend</string>
+    <string name="tv_library_listing_artists">Künstler</string>
+    <string name="tv_library_listing_albums">Alben</string>
+
+    <string name="tv_library_filter">Filter</string>
+    <string name="tv_library_show">Anzeigen</string>
+    <string name="tv_library_show_all">Alle</string>
+    <string name="tv_library_unwatched">Nicht gesehen</string>
+    <string name="tv_library_watched">Gesehen</string>
+    <string name="tv_library_genre">Genre</string>
+    <string name="tv_library_all_genres">Alle Genres</string>
+    <string name="tv_library_year">Jahr</string>
+    <string name="tv_library_all_years">Alle Jahre</string>
+    <string name="tv_library_resolution">Auflösung</string>
+    <string name="tv_library_all_resolutions">Alle Auflösungen</string>
+    <string name="tv_library_dynamic_range">Dynamikumfang</string>
+    <string name="tv_library_all_dynamic_ranges">Alle Dynamikumfänge</string>
+    <string name="tv_library_clear_filters">Filter zurücksetzen</string>
+    <string name="tv_library_save_as">Speichern als…</string>
+
+    <plurals name="tv_library_count_movies">
+        <item quantity="one">%s Film</item>
+        <item quantity="other">%s Filme</item>
+    </plurals>
+    <plurals name="tv_library_count_shows">
+        <item quantity="one">%s Serie</item>
+        <item quantity="other">%s Serien</item>
+    </plurals>
+    <plurals name="tv_library_count_artists">
+        <item quantity="one">%s Künstler</item>
+        <item quantity="other">%s Künstler</item>
+    </plurals>
+    <plurals name="tv_library_count_albums">
+        <item quantity="one">%s Album</item>
+        <item quantity="other">%s Alben</item>
+    </plurals>
+    <plurals name="tv_library_count_of_movies">
+        <item quantity="one">%1$s von %2$s Film</item>
+        <item quantity="other">%1$s von %2$s Filmen</item>
+    </plurals>
+    <plurals name="tv_library_count_of_shows">
+        <item quantity="one">%1$s von %2$s Serie</item>
+        <item quantity="other">%1$s von %2$s Serien</item>
+    </plurals>
+    <plurals name="tv_library_count_of_artists">
+        <item quantity="one">%1$s von %2$s Künstler</item>
+        <item quantity="other">%1$s von %2$s Künstlern</item>
+    </plurals>
+    <plurals name="tv_library_count_collections">
+        <item quantity="one">%s Sammlung</item>
+        <item quantity="other">%s Sammlungen</item>
+    </plurals>
+
+    <string name="tv_library_jump">Zu Buchstabe springen: %s</string>
+
+    <string name="tv_library_failed">Diese Mediathek konnte nicht geladen werden</string>
+    <string name="tv_library_missing_title">Diese Mediathek gibt es hier nicht</string>
+    <string name="tv_library_missing_body">Vielleicht wurde sie entfernt, oder dieses Profil kann sie nicht sehen.</string>
+    <string name="tv_library_empty_title">Diese Mediathek ist leer</string>
+    <string name="tv_library_empty_body">Hier ist noch nichts. Titel erscheinen, sobald der Server sie hinzufügt.</string>
+    <string name="tv_library_no_matches_title">Keine Treffer</string>
+    <string name="tv_library_no_matches_body">Nichts in dieser Mediathek passt zu den aktuellen Filtern.</string>
+    <string name="tv_library_recommended_failed">Empfehlungen konnten nicht geladen werden</string>
+    <string name="tv_library_recommended_empty_title">Noch nichts zu empfehlen</string>
+    <string name="tv_library_recommended_empty_body">Empfehlungen erscheinen, sobald die Mediathek ein paar Einträge hat.</string>
+    <string name="tv_library_collections_failed">Sammlungen konnten nicht geladen werden</string>
+    <string name="tv_library_collections_empty_title">Noch keine Sammlungen</string>
+    <string name="tv_library_collections_empty_movies">Filme derselben TMDB-Sammlung werden hier gruppiert, sobald zwei davon in dieser Mediathek sind.</string>
+    <string name="tv_library_collections_empty_shows">In dieser Mediathek gibt es noch keine Sammlungen.</string>
+    <string name="tv_library_collections_category">Kategorie</string>
+    <string name="tv_library_collections_all_categories">Alle Kategorien</string>
+    <string name="tv_library_retry">Erneut versuchen</string>
+    <string name="tv_library_see_all">Alle anzeigen</string>
+
+    <string name="tv_collections_title">Sammlungen</string>
+    <string name="tv_collections_none">Noch keine Sammlungen</string>
+    <string name="tv_collections_none_body">Filme derselben TMDB-Sammlung werden hier gruppiert, sobald zwei davon in einer Mediathek sind.</string>
+    <string name="tv_collection_label">Sammlung</string>
+    <string name="tv_collection_smart">Intelligent</string>
+    <string name="tv_collection_play">Abspielen</string>
+    <string name="tv_collection_shuffle">Zufällig</string>
+    <string name="tv_collection_empty">In dieser Sammlung ist noch nichts.</string>
+    <string name="tv_collection_failed">Diese Sammlung konnte nicht geladen werden</string>
+    <string name="tv_collection_nothing_to_play">Nichts zum Abspielen: Diese Serie hat noch keine Folgen</string>
+    <string name="tv_collection_from">Aus</string>
+    <plurals name="tv_library_count_books">
+        <item quantity="one">%s Buch</item>
+        <item quantity="other">%s Bücher</item>
+    </plurals>
+    <plurals name="tv_library_count_of_books">
+        <item quantity="one">%1$s von %2$s Buch</item>
+        <item quantity="other">%1$s von %2$s Büchern</item>
+    </plurals>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dates_date_format">日付の形式</string>
+    <string name="dates_time_format">時刻の形式</string>
+    <string name="dates_automatic">自動（%1$s）</string>
+    <string name="dates_24_hour">24時間制（%1$s）</string>
+    <string name="dates_12_hour">12時間制（%1$s）</string>
+    <string name="dates_hint">このデバイスの日付と時刻の形式です。</string>
+</resources>

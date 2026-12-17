@@ -6,6 +6,7 @@ import { useResources } from "@/api/hooks";
 import type { ResourceClient, ResourceSample, Resources } from "@/api/types";
 import { SectionTitle, Skeleton } from "@/components/ui";
 import { currentLocale, t } from "@/i18n";
+import { writeTime } from "@/i18n/dates";
 import { cn } from "@/lib/cn";
 import { formatBitrate, formatBytes } from "@/lib/format";
 
@@ -212,7 +213,7 @@ function Chart({
               )}
               style={{ left: `${(x(shown.at) / W) * 100}%` }}
             >
-              <div className="mb-1 text-subtle tabular-nums">{new Date(shown.at).toLocaleTimeString(currentLocale())}</div>
+              <div className="mb-1 text-subtle tabular-nums">{writeTime(new Date(shown.at), undefined, { seconds: true })}</div>
               {series.map((s) => (
                 <div key={s.label} className="flex items-center gap-2">
                   <LineKey color={s.color} />

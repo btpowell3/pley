@@ -79,6 +79,10 @@ extension FixtureServer {
                 guard let itemId = body["item_id"] as? Int, let playable = s.playables[itemId] else {
                     return json(404, ["code": "not_found", "message": "item not found"])
                 }
+                // As the server: only movies, episodes and extras are converted.
+                if playable.book != nil {
+                    return json(400, ["code": "bad_request", "message": "only movies, episodes and extras are downloaded"])
+                }
                 if !s.conversions.convert, body["max_height"] == nil {
                     return json(200, ["id": NSNull(), "state": "direct", "progress": 1, "size": playable.media.count,
                                       "error": NSNull(), "url": "/api/files/\(playable.fileId)/stream"])

@@ -1,0 +1,225 @@
+{
+  "reconnecting": "Ponowne łączenie…",
+  "skip": {
+    "intro": "Pomiń czołówkę",
+    "credits": "Pomiń napisy końcowe"
+  },
+  "upNext": {
+    "title": "Następne",
+    "playNow": "Odtwórz teraz",
+    "nextIn": "Następne za {{seconds}} s"
+  },
+  "sync": {
+    "hint": "W lewo: wcześniej · W prawo: później",
+    "reset": "Resetuj"
+  },
+  "menu": {
+    "subtitles": "Napisy",
+    "audio": "Dźwięk",
+    "quality": "Jakość",
+    "qualityNow": "Jakość: {{quality}}",
+    "sync": "Synchronizacja napisów",
+    "syncNow": "Synchronizacja napisów: {{offset}}",
+    "chapters": "Rozdziały",
+    "find": "Znajdź napisy…",
+    "details": "Szczegóły odtwarzania",
+    "backGoesBack": "Naciśnij Wstecz, aby wrócić."
+  },
+  "details": {
+    "picturesDrawn": "Napisy: rysowane przez Pley",
+    "qualityLowered": "Jakość: {{quality}} · Obniżona ze względu na połączenie"
+  },
+  "toasts": {
+    "paused": "Wstrzymano",
+    "playing": "Odtwarzanie",
+    "jumpedTo": "Przeskoczono do {{time}}",
+    "audio": "Dźwięk: {{track}}",
+    "subtitles": "Napisy: {{track}}",
+    "subtitlesOff": "Napisy wyłączone",
+    "quality": "Jakość: {{quality}}",
+    "qualityLowered": "Obniżono jakość do {{quality}}",
+    "slowServer": "Serwer nie nadąża z tym wideo. Spróbuj niższej jakości: strzałka w dół, a potem przycisk Jakość.",
+    "notSaved": "Nie udało się zapamiętać tego wyboru na następny raz.",
+    "subtitlesAdded": "Dodano napisy: {{track}}"
+  },
+  "errors": {
+    "cantPlay": "Nie można odtworzyć tej pozycji",
+    "unplayable": "Tego wideo nie da się odtworzyć na tym urządzeniu.",
+    "endsEarly": "To wideo kończy się przed miejscem, od którego miało się zacząć.",
+    "stalled": "Odtwarzanie zatrzymało się i nie udało się go wznowić.",
+    "cantReach": "Brak połączenia z serwerem {{server}}",
+    "cantReachText": "Pley na Roku nie może połączyć się z serwerem pod adresem {{address}}. Sprawdź, czy serwer jest włączony i czy ten telewizor jest w tej samej sieci co on.",
+    "stoppedByAdmin": "Odtwarzanie zostało zatrzymane przez administratora serwera.",
+    "stoppedElsewhere": "Odtwarzanie zatrzymano z innego urządzenia."
+  },
+  "quality": {
+    "original": "Oryginał",
+    "automatic": "Automatycznie",
+    "automaticAt": "Automatycznie · {{quality}}",
+    "preset": "{{mbps}} Mb/s {{lines}}",
+    "originalHint": "Pełna jakość. Przy wolnym połączeniu możliwe buforowanie.",
+    "automaticHint": "Dostosowuje się do warunków."
+  },
+  "find": {
+    "title": "Znajdź napisy",
+    "language": "Język napisów",
+    "searching": "Szukanie napisów…",
+    "languageEntry": "Język: {{language}}",
+    "yourLanguage": "Twój język napisów",
+    "yourLanguageInSentence": "twój język napisów",
+    "languageHint": "Język, w którym szukać napisów.",
+    "nothingFound": "Nie znaleziono napisów do tego pliku (język: {{language}}). Inny język wybierzesz w pozycji Język.",
+    "subtitles": "Napisy",
+    "madeForFile": "Dopasowane do tego pliku",
+    "hearingImpaired": "Dla niesłyszących",
+    "downloads_one": "{{count, number}} pobranie",
+    "downloads_few": "{{count, number}} pobrania",
+    "downloads_many": "{{count, number}} pobrań",
+    "downloads_other": "{{count, number}} pobrania",
+    "adding": "Dodawanie: {{name}}…",
+    "noTrack": "Serwer nie odesłał napisów.",
+    "notSetUp": "Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze. Administrator może je skonfigurować w przeglądarce, w sekcji Ustawienia → Metadane.",
+    "needsNewer": "Wyszukiwanie napisów wymaga nowszej wersji serwera Pley.",
+    "unreachable": "Nie można połączyć się z serwerem.",
+    "failed": "Coś poszło nie tak. Spróbuj ponownie."
+  },
+  "tracks": {
+    "off": "Wyłączone",
+    "automatic": "Automatycznie",
+    "automaticLanguage": "Automatycznie ({{language}})",
+    "unknown": "Nieznany",
+    "forced": "Wymuszone",
+    "external": "Zewnętrzne",
+    "version": "Wersja {{number}}"
+  },
+  "media": {
+    "languages": {
+      "und": "Nieznany",
+      "mul": "Wiele języków",
+      "zxx": "Brak treści językowej"
+    },
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "channelCount": "{{n}} kan.",
+    "file": "Plik",
+    "video": "Wideo",
+    "audio": "Dźwięk",
+    "subtitles": "Napisy",
+    "numbered": "{{kind}} {{n}}",
+    "name": "Nazwa",
+    "container": "Kontener",
+    "size": "Rozmiar",
+    "duration": "Czas trwania",
+    "overallBitrate": "Całkowita przepływność",
+    "codec": "Kodek",
+    "profile": "Profil",
+    "resolution": "Rozdzielczość",
+    "frameRate": "Liczba klatek",
+    "bitDepth": "Głębia bitowa",
+    "primaries": "Gama barw",
+    "transfer": "Transfer",
+    "matrix": "Macierz",
+    "bitrate": "Przepływność",
+    "title": "Tytuł",
+    "channels": "Kanały",
+    "sampleRate": "Próbkowanie",
+    "language": "Język",
+    "flags": "Flagi",
+    "format": "Format",
+    "formatPicture": "{{codec}}, obraz",
+    "formatText": "{{codec}}, tekst",
+    "level": "Poziom {{level}}",
+    "fps": "{{fps}} kl./s",
+    "fpsInterlaced": "{{fps}} kl./s, z przeplotem",
+    "bits": "{{n}} bit",
+    "default": "Domyślna",
+    "beside": "W osobnym pliku",
+    "dvProfile": "Profil {{profile}}",
+    "noBaseLayer": "brak zgodnej warstwy bazowej",
+    "baseLayer": "warstwa bazowa zgodna z {{range}}",
+    "fullLayer": "pełna warstwa rozszerzeń",
+    "minimalLayer": "minimalna warstwa rozszerzeń"
+  },
+  "caps": {
+    "display": "Ekran: {{size}}",
+    "displayRate": "Ekran: {{size}}, {{rate}} Hz",
+    "hdr": "HDR: {{list}}",
+    "none": "brak",
+    "dolbyVision": "Dolby Vision: profile {{list}}",
+    "video": "Wideo: {{list}}",
+    "audioDecoded": "Dekodowany dźwięk: {{list}}",
+    "sent": "Wysyłane do amplitunera: {{list}}",
+    "nothing": "nic",
+    "sound": "Dźwięk: {{sound}}",
+    "surround": "Przestrzenny (5.1)",
+    "pictures": "Napisy graficzne: PGS rysowane tutaj, VobSub i DVB wypalane",
+    "containers": "Kontenery: {{list}}",
+    "streams": "Strumienie: HLS, w kilku rozdzielczościach"
+  },
+  "nowPlaying": {
+    "position": "Utwór {{at, number}} z {{total, number}}",
+    "shuffle": "Losowo",
+    "stopShuffling": "Wyłącz odtwarzanie losowe",
+    "previous": "Poprzedni",
+    "pause": "Pauza",
+    "next": "Następny",
+    "stop": "Zatrzymaj",
+    "cantPlay": "Tego utworu nie da się odtworzyć na tym urządzeniu.",
+    "trackProblem": "{{title}}: {{message}}"
+  },
+  "cast": {
+    "playingFrom": "Odtwarzanie z: {{device}}",
+    "playingFromAnother": "Odtwarzanie z innego urządzenia",
+    "nothingToPlay": "Nic do odtworzenia",
+    "switchFailed": "Nie udało się przełączyć na profil z pilota"
+  },
+  "settings": {
+    "audioLanguage": "Język dźwięku",
+    "subtitles": "Napisy",
+    "subtitleLanguage": "Język napisów",
+    "fileDefault": "Domyślny z pliku",
+    "sameAsAudio": "Taki sam jak język dźwięku",
+    "rows": {
+      "fileDefault": "Domyślny z pliku",
+      "sameAsAudio": "Taki sam jak język dźwięku",
+      "readOnly": "{{row}} · zmień w przeglądarce"
+    },
+    "modes": {
+      "off": {
+        "label": "Wyłączone",
+        "row": "Wyłączone",
+        "hint": "Napisy pozostają wyłączone, dopóki ich nie włączysz."
+      },
+      "forced": {
+        "label": "Tylko obcojęzyczne dialogi",
+        "row": "Tylko obcojęzyczne dialogi",
+        "hint": "Tylko napisy wymuszone, do tekstów na ekranie i obcojęzycznych dialogów."
+      },
+      "foreign": {
+        "label": "Gdy dźwięk jest w innym języku",
+        "row": "Gdy dźwięk jest w innym języku",
+        "hint": "Pełne napisy włączają się, gdy dźwięk nie jest w twoim języku napisów."
+      },
+      "always": {
+        "label": "Zawsze",
+        "row": "Zawsze",
+        "hint": "Napisy w twoim języku włączają się zawsze, gdy są dostępne."
+      }
+    }
+  },
+  "controls": {
+    "play": "Odtwórz",
+    "pause": "Pauza",
+    "previous": "Poprzedni",
+    "next": "Następny",
+    "info": "Informacje",
+    "remaining": "−{{time}}",
+    "intro": "Czołówka",
+    "credits": "Napisy końcowe",
+    "seekBack": "−{{seconds}} s",
+    "seekForward": "+{{seconds}} s",
+    "chapter": "Rozdział {{number}}",
+    "chapterNamed": "Rozdział {{number}} · {{name}}",
+    "chapterWord": "Rozdział"
+  }
+}

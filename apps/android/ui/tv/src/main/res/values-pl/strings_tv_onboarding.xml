@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_onboarding_servers_title">Wybierz serwer</string>
+    <string name="tv_onboarding_on_network">W tej sieci</string>
+    <string name="tv_onboarding_unreachable">Brak połączenia</string>
+    <string name="tv_onboarding_lookalike">Inny niż zapisany</string>
+    <string name="tv_onboarding_unencrypted">Bez szyfrowania</string>
+    <string name="tv_onboarding_searching">Szukanie serwerów Pley w twojej sieci…</string>
+    <string name="tv_onboarding_none_found">Nie znaleziono serwerów. Upewnij się, że ten telewizor i serwer są w tej samej sieci.</string>
+    <string name="tv_onboarding_enter_address">Wpisz adres</string>
+    <string name="tv_onboarding_search_network">Przeszukaj sieć</string>
+    <string name="tv_onboarding_sweeping">Sprawdzanie: %1$s…</string>
+    <string name="tv_onboarding_sweeping_network">Sprawdzanie tej sieci…</string>
+    <string name="tv_onboarding_demo">Użyj serwera demo</string>
+    <string name="tv_onboarding_demo_starting">Uruchamianie serwera demo…</string>
+    <string name="tv_onboarding_connecting">Łączenie z serwerem %1$s…</string>
+    <string name="tv_onboarding_forget_hint">Przytrzymaj OK na zapisanym serwerze, aby go zapomnieć.</string>
+    <string name="tv_onboarding_forget_title">Zapomnieć serwer %1$s?</string>
+    <string name="tv_onboarding_forget_body">Aplikacja Pley wyloguje z niego ten telewizor i usunie zapisane z niego dane.</string>
+    <string name="tv_onboarding_forget">Zapomnij</string>
+    <string name="tv_onboarding_cancel">Anuluj</string>
+
+    <string name="tv_onboarding_access_title">Zezwól aplikacji Pley na dostęp do sieci</string>
+    <string name="tv_onboarding_access_body">Aplikacja Pley szuka serwerów w twojej sieci domowej. Zezwól jej na wykrywanie urządzeń w tej sieci.</string>
+    <string name="tv_onboarding_continue">Dalej</string>
+    <string name="tv_onboarding_access_denied">Aplikacja Pley potrzebuje dostępu do urządzeń w twojej sieci, aby znajdować serwery w domu i łączyć się z nimi.</string>
+    <string name="tv_onboarding_open_settings">Otwórz ustawienia</string>
+
+    <string name="tv_onboarding_problem_unreachable">Nie udało się połączyć z serwerem %1$s: %2$s</string>
+    <string name="tv_onboarding_problem_not_pley">Pod adresem %1$s coś odpowiada, ale to nie jest Pley.</string>
+    <string name="tv_onboarding_problem_unencrypted">Połączenie z serwerem %1$s nie jest szyfrowane: to, co oglądasz, może zostać odczytane po drodze. Użyj jego adresu https, jeśli go ma, albo naciśnij ponownie „Połącz”, aby mimo to kontynuować.</string>
+    <string name="tv_onboarding_problem_address">Wpisz adres, np. nas, 192.168.1.20 lub pley.example.com.</string>
+
+    <string name="tv_onboarding_address_title">Wpisz adres serwera</string>
+    <string name="tv_onboarding_address_placeholder">192.168.1.20 lub pley.example.com</string>
+    <string name="tv_onboarding_address_hint">Domyślnie używany jest port 7539.</string>
+    <string name="tv_onboarding_connect">Połącz</string>
+    <string name="tv_onboarding_checking">Sprawdzanie…</string>
+
+    <string name="tv_onboarding_link_title">Zaloguj się do Pley</string>
+    <string name="tv_onboarding_two_step_required">Ten serwer wymaga logowania dwuetapowego: jeśli nie jest jeszcze skonfigurowane, zrobisz to na telefonie.</string>
+    <string name="tv_onboarding_link_scan_step">Zeskanuj kod telefonem</string>
+    <string name="tv_onboarding_link_go_to">lub wejdź na</string>
+    <string name="tv_onboarding_link_enter_step">i wpisz ten kod</string>
+    <string name="tv_onboarding_link_same_wifi">Telefon musi być w tej samej sieci Wi-Fi co ten telewizor.</string>
+    <string name="tv_onboarding_link_other_device">Albo otwórz aplikację Pley na zalogowanym urządzeniu → Połącz telewizor</string>
+    <string name="tv_onboarding_link_scan">Zeskanuj aparatem telefonu</string>
+    <string name="tv_onboarding_change_server">Zmień serwer</string>
+    <string name="tv_onboarding_waiting">Oczekiwanie na zatwierdzenie…</string>
+    <string name="tv_onboarding_getting_code">Pobieranie kodu…</string>
+    <string name="tv_onboarding_declined">Prośbę odrzucono</string>
+    <string name="tv_onboarding_expired">Kod wygasł: naciśnij OK, aby pobrać nowy</string>
+    <string name="tv_onboarding_new_code">Nowy kod</string>
+    <string name="tv_onboarding_retrying">Brak połączenia z serwerem. Ponowna próba za %1$d s</string>
+    <string name="tv_onboarding_signed_in">Zalogowano jako %1$s</string>
+    <string name="tv_onboarding_signed_in_plain">Zalogowano</string>
+    <string name="tv_onboarding_code_label">Kod: %1$s</string>
+
+    <string name="tv_onboarding_whos_watching">Kto ogląda?</string>
+    <string name="tv_onboarding_has_pin">%1$s, profil chroniony kodem PIN</string>
+    <string name="tv_onboarding_enter_pin">Wpisz PIN profilu %1$s</string>
+    <string name="tv_onboarding_pin_hint">Możesz też użyć przycisków numerycznych na pilocie.</string>
+    <plurals name="tv_onboarding_pin_entered">
+        <item quantity="one">Wpisano %1$d cyfrę</item>
+        <item quantity="few">Wpisano %1$d cyfry</item>
+        <item quantity="many">Wpisano %1$d cyfr</item>
+        <item quantity="other">Wpisano %1$d cyfry</item>
+    </plurals>
+    <string name="tv_onboarding_digit">cyfra %1$d</string>
+    <string name="tv_onboarding_delete">Usuń</string>
+    <string name="tv_onboarding_ok">OK</string>
+    <string name="tv_onboarding_use_another">Użyj innego profilu</string>
+    <string name="tv_onboarding_approve_title">Zatwierdź na telefonie</string>
+    <string name="tv_onboarding_approve_body">Profil %1$s wymaga hasła: zatwierdź ten kod na telefonie zalogowanym w aplikacji Pley i wybierz tam profil %1$s.</string>
+    <string name="tv_onboarding_another_profile">Zaloguj się na inny profil</string>
+    <string name="tv_onboarding_another_body">Zatwierdź ten kod na telefonie zalogowanym w aplikacji Pley i wybierz tam profil.</string>
+    <string name="tv_onboarding_retry">Spróbuj ponownie</string>
+</resources>

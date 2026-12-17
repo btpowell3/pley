@@ -11,7 +11,7 @@ use pley::config::{Cli, Command, Config};
 static GLOBAL: MiMalloc = MiMalloc;
 
 fn main() -> anyhow::Result<ExitCode> {
-    let cli = Cli::parse();
+    let cli = Cli::parse_from(pley::config::args());
     let command = match &cli.command {
         None | Some(Command::Serve) => return Ok(serve(&cli)),
         Some(Command::SaveConfig { discovery }) => {

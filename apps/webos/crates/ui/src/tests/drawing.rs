@@ -105,6 +105,7 @@ fn a_ramp_spans_the_rectangle_drawn() {
     let f = h.idle(&mut screen);
     let Cmd::LinearGradient { vertical, stops, .. } = &f.list.cmds[0] else { panic!("{:?}", f.list.cmds) };
     assert!(!vertical);
-    assert_eq!(stops.len(), 5);
-    assert_eq!(stops[2].at, 560.0 / 960.0);
+    // The ramp's whole curve, from the rectangle's left to its right.
+    assert_eq!(stops.len(), theme::Ramp::MAX);
+    assert_eq!((stops[0].at, stops[stops.len() - 1].at), (0.0, 1.0));
 }

@@ -146,6 +146,9 @@ pub struct FoundFile {
     pub mtime: i64,
     /// Set for bonus material (trailers, featurettes, …).
     pub extra: Option<Extra>,
+    /// The device it is on (what a link leads to), where that can be read:
+    /// see [`folder_id`].
+    pub device: Option<i64>,
 }
 
 /// Whether `path` is bonus material: inside a bonus folder below `root`, or
@@ -240,6 +243,90 @@ impl Walked {
     }
 }
 
+/// What tells a folder from another put at its path later: its device and
+/// inode, and when it was made where the file system says.
+///
+/// The device and inode tell a drive's folder from the empty mount point it
+/// leaves when it isn't mounted. They don't tell one drive from another
+/// mounted at the same place: their first folders have the same inode (2 on
+/// ext4 and APFS), and the next drive plugged in often the device the last
+/// one had. When each was made does, where both times are known: Linux
+/// builds with glibc read it through statx, and macOS gives it.
+///
+/// Where no time is known, the device and inode decide alone: in builds
+/// with musl, and for the first folder of a FAT or exFAT drive, whose time
+/// is 0 (the epoch). On Linux, an exFAT drive's first folder has the time
+/// it was mounted instead; on macOS, a folder's time moves back when its
+/// modification time is set earlier (`touch -t`, `rsync -a`). Until a full
+/// scan records such a folder again, it is taken for another: more is
+/// kept, never more removed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FolderId {
+    /// Stored as SQLite's integers: the same bits, compared only.
+    pub device: i64,
+    pub inode: i64,
+    /// Nanoseconds since 1970; never 0, which file systems that keep no
+    /// such time give.
+    pub created: Option<i64>,
+}
+
+impl FolderId {
+    /// Whether `self` and `other` are the same folder, as far as can be told.
+    pub fn same_folder(&self, other: &FolderId) -> bool {
+        let created = match (self.created, other.created) {
+            (Some(a), Some(b)) => a == b,
+            _ => true,
+        };
+        self.device == other.device && self.inode == other.inode && created
+    }
+}
+
+/// The [`FolderId`] of the folder at `path`. `None` where it can't be read,
+/// and on Windows, whose standard library doesn't give a folder's device
+/// and inode. It tells only of the folder itself, not of drives mounted
+/// inside it, nor of what links in it lead to: their files are on other
+/// devices ([`FoundFile::device`]).
+pub fn folder_id(path: &Path) -> Option<FolderId> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let meta = std::fs::metadata(path).ok()?;
+        Some(FolderId {
+            device: meta.dev() as i64,
+            inode: meta.ino() as i64,
+            created: meta.created().ok().and_then(known_time),
+        })
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        None
+    }
+}
+
+/// A folder's creation time in nanoseconds since 1970, unless it is the
+/// epoch itself: what FAT and exFAT drives give their first folder, which
+/// would otherwise look made at the same time on every such drive.
+#[cfg(unix)]
+fn known_time(at: std::time::SystemTime) -> Option<i64> {
+    let since = at.duration_since(std::time::UNIX_EPOCH).ok().filter(|since| !since.is_zero())?;
+    i64::try_from(since.as_nanos()).ok()
+}
+
+/// The device of a file's metadata, as [`folder_id`] gives it.
+fn device_of(meta: &std::fs::Metadata) -> Option<i64> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        Some(meta.dev() as i64)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = meta;
+        None
+    }
+}
+
 fn extension(path: &Path) -> String {
     path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
 }
@@ -257,6 +344,13 @@ pub fn is_media_file(path: &Path, kind: LibraryKind) -> bool {
 /// Whether `path` is named as a `.strm` file ([`crate::strm`]).
 pub fn is_strm(path: &Path) -> bool {
     STRM_EXTENSIONS.contains(&extension(path).as_str())
+}
+
+/// Whether `path` has a video or audio extension that a library or a `.strm`
+/// file's local path may play.
+pub fn is_playable_extension(path: &Path) -> bool {
+    let ext = extension(path);
+    VIDEO_EXTENSIONS.contains(&ext.as_str()) || AUDIO_EXTENSIONS.contains(&ext.as_str())
 }
 
 /// Whether a file with this extension is a sidecar file: a picture,
@@ -720,6 +814,7 @@ impl<'a> Walker<'a> {
             size: meta.len() as i64,
             mtime: meta.modified().map(system_time_secs).unwrap_or(0),
             extra: if self.kind.is_audio() { None } else { extra_of(&path, root) },
+            device: device_of(&meta),
             path,
         };
         found.media.push((folder.root, file));
@@ -898,6 +993,7 @@ mod tests {
                     size: meta.len() as i64,
                     mtime: meta.modified().map(system_time_secs).unwrap_or(0),
                     extra: if kind.is_audio() { None } else { extra_of(path, root) },
+                    device: device_of(&meta),
                 });
             }
         }
@@ -1569,6 +1665,47 @@ mod tests {
         // Not a link: whatever its name says, what the scan found.
         std::fs::write(dir.path().join("notes"), b"x").unwrap();
         assert!(open_of_its_kind(&dir.path().join("notes")).is_some());
+    }
+
+    #[test]
+    fn folders_are_told_apart_by_when_they_were_made_where_known() {
+        let drive = FolderId { device: 66, inode: 2, created: Some(1_000) };
+        // Another drive in the same port: its first folder has the same
+        // device and inode, but was made at another time.
+        assert!(!drive.same_folder(&FolderId { created: Some(2_000), ..drive }));
+        assert!(drive.same_folder(&drive));
+        // Where a file system doesn't say (or didn't when it was recorded),
+        // the device and inode decide.
+        assert!(drive.same_folder(&FolderId { created: None, ..drive }));
+        assert!(FolderId { created: None, ..drive }.same_folder(&drive));
+        assert!(!drive.same_folder(&FolderId { inode: 3, ..drive }));
+        assert!(!drive.same_folder(&FolderId { device: 67, ..drive }));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_creation_time_of_the_epoch_is_none() {
+        use std::time::{Duration, UNIX_EPOCH};
+        assert_eq!(known_time(UNIX_EPOCH), None);
+        assert_eq!(known_time(UNIX_EPOCH - Duration::from_secs(1)), None);
+        assert_eq!(
+            known_time(UNIX_EPOCH + Duration::from_nanos(1_796_324_511_949_139_249)),
+            Some(1_796_324_511_949_139_249)
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_made_again_at_its_path_is_another() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Movies");
+        std::fs::create_dir(&path).unwrap();
+        let first = folder_id(&path).unwrap();
+        assert_eq!(folder_id(&path), Some(first), "read twice, the same");
+        // The first stays, so that the second can't have its inode.
+        std::fs::rename(&path, dir.path().join("Away")).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert!(!folder_id(&path).unwrap().same_folder(&first));
     }
 
     #[test]

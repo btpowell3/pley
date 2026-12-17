@@ -2,7 +2,7 @@
 //! in, browsing, playing and keeping watch state as Jellyfin's apps do, the
 //! ids they are given, the socket, and the API on Pley's own port.
 
-mod common;
+use crate::common;
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -86,6 +86,25 @@ async fn signing_in_gives_a_token_for_this_api_and_no_session() {
         assert_eq!(refused.status, StatusCode::UNAUTHORIZED, "{wrong}");
         assert!(refused.body.get("AccessToken").is_none());
     }
+}
+
+#[tokio::test]
+async fn the_users_name_is_the_one_they_sign_in_with() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.user(&admin, "bob", json!({"display_name": "Robert"})).await;
+
+    let signed_in = sign_in(&app, json!({"Username": "bob", "Pw": "test-pass-1"})).await;
+    assert_eq!(signed_in.status, StatusCode::OK, "{}", signed_in.text());
+    assert_eq!(signed_in.body["User"]["Name"], json!("bob"));
+    assert_eq!(signed_in.body["SessionInfo"]["UserName"], json!("bob"));
+
+    let token = signed_in.body["AccessToken"].as_str().unwrap().to_owned();
+    let id = signed_in.body["User"]["Id"].as_str().unwrap().to_owned();
+    let me = app.jf_json("/Users/Me", &token).await;
+    assert_eq!(me["Name"], json!("bob"), "not the display name");
+    assert_eq!(app.jf_json("/Users", &token).await[0]["Name"], json!("bob"));
+    assert_eq!(app.jf_json(&format!("/Users/{id}"), &token).await["Name"], json!("bob"));
 }
 
 #[tokio::test]
@@ -309,6 +328,36 @@ async fn apps_loading_their_home_screen_get_grouping_options_and_no_folders_or_p
     for path in ["/Plugins", "/Packages"] {
         assert_eq!(app.jf_json(path, admin).await, json!([]), "{path}");
     }
+}
+
+/// What tools that offer a choice of libraries ask for (LatestArr): the
+/// account's libraries, sorted by name, none hidden, and no folders on
+/// disk. Their ids are the views', for `ParentId`.
+#[tokio::test]
+async fn tools_choosing_libraries_get_the_accounts_media_folders() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let music = app.library(admin, "Albums", "music", "music").await;
+    let media = app.jf_json("/Library/MediaFolders", admin).await;
+    assert_eq!(jf_names(&media), ["Albums", "Movies", "TV"]);
+    assert_eq!((&media["TotalRecordCount"], &media["StartIndex"]), (&json!(3), &json!(0)));
+    let first = &media["Items"][0];
+    assert_eq!((&first["Id"], &first["Type"]), (&json!(app.jf_library(music)), &json!("CollectionFolder")));
+    assert_eq!(first["CollectionType"], json!("music"));
+    for folder in media["Items"].as_array().unwrap() {
+        assert!(folder.get("Path").is_none() && folder.get("Locations").is_none(), "{folder}");
+    }
+    let movies = app.jf_library(w.movies);
+    let listed = app.jf_json(&format!("/Items?ParentId={movies}&Recursive=true&IncludeItemTypes=Movie"), admin).await;
+    let mut films = jf_names(&listed);
+    films.sort();
+    assert_eq!(films, ["Alpha", "Bravo", "Charlie"]);
+
+    assert_eq!(app.jf_json("/library/mediafolders?isHidden=false", admin).await, media);
+    let hidden = app.jf_json("/Library/MediaFolders?IsHidden=true", admin).await;
+    assert_eq!((&hidden["Items"], &hidden["TotalRecordCount"]), (&json!([]), &json!(0)));
+    let unsigned = app.jf(Method::GET, "/Library/MediaFolders", "", None).await;
+    assert_eq!(unsigned.status, StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
@@ -1216,9 +1265,12 @@ async fn every_part_of_the_api_is_reached_on_pleys_port() {
         assert!(theirs(&reply), "{path}: {} {}", reply.status, reply.text());
     }
     // Paths the web app has too: with a token only.
-    for path in
-        ["/Search/Hints?SearchTerm=x".to_owned(), format!("/Playlists/{x}/Items"), "/Library/VirtualFolders".to_owned()]
-    {
+    for path in [
+        "/Search/Hints?SearchTerm=x".to_owned(),
+        format!("/Playlists/{x}/Items"),
+        "/Library/VirtualFolders".to_owned(),
+        "/Library/MediaFolders".to_owned(),
+    ] {
         let page = app.call(Method::GET, &path, None, None, &[]).await;
         assert!(!theirs(&page), "{path} without a token is the web app's");
         let reply = app.call(Method::GET, &path, None, None, &[("x-emby-token", token.as_str())]).await;
@@ -1297,6 +1349,87 @@ async fn activity_tokens_say_they_administer_and_change_nothing() {
     assert_eq!(edited.status, StatusCode::FORBIDDEN);
     let refreshed = app.jf_raw(Method::POST, &format!("{film}/Refresh"), &headers, None).await;
     assert_eq!(refreshed.status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    // A managed profile, made before bob: Pley's own order puts it last.
+    let kid = app.post("/api/users", admin, json!({"username": "kid", "display_name": "Abby", "managed": true})).await;
+    assert_eq!(kid.status, StatusCode::CREATED, "{:?}", kid.body);
+    let kids = app.jf_ids().of(pley::jellyfin::ids::Kind::User, kid.body["id"].as_i64().unwrap());
+    // An administrator too, whose rights and access aren't the token's to see,
+    // with a display name the list doesn't give.
+    let (bob, bob_id) = app.user(admin, "bob", json!({"is_admin": true, "display_name": "Robert"})).await;
+    sqlx::query("UPDATE users SET audio_language = 'fra' WHERE id = ?")
+        .bind(bob_id)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let (_, carol_id) = app.user(admin, "carol", json!({})).await;
+    let disabled = app.patch(&format!("/api/users/{carol_id}"), admin, json!({"disabled": true})).await;
+    assert_eq!(disabled.status, StatusCode::OK, "{:?}", disabled.body);
+    let (mine, bobs) = (app.jf_user(admin).await, app.jf_user(&bob).await);
+
+    // A monitor's token sees every account but the disabled, as `/accounts`
+    // lists them on the Plex-compatible API.
+    let monitor = app.compatibility_token(admin, "activity").await;
+    let headers = [("x-emby-token", monitor.as_str())];
+    let listed = app.jf_raw(Method::GET, "/Users", &headers, None).await;
+    assert_eq!(listed.status, StatusCode::OK, "{}", listed.text());
+    let users = listed.body.as_array().unwrap();
+    let names: HashSet<&str> = users.iter().map(|u| u["Name"].as_str().unwrap()).collect();
+    assert_eq!(names, HashSet::from(["admin", "bob", "kid"]), "usernames, {}", listed.text());
+    // By id, as made, not by display name with managed profiles last.
+    let ids: Vec<&Value> = users.iter().map(|u| &u["Id"]).collect();
+    assert_eq!(ids, [&json!(mine), &json!(kids), &json!(bobs)]);
+    let plex = app.plex_json("/accounts", &monitor).await;
+    let plex_names: HashSet<&str> =
+        plex["Account"].as_array().unwrap().iter().map(|a| a["name"].as_str().unwrap()).collect();
+    assert_eq!(plex_names, names, "{plex}");
+    let of = |id: &str| users.iter().find(|u| u["Id"] == json!(id)).unwrap().clone();
+
+    // Its own account, as `/Users/Me` says it.
+    let mut own = of(&mine);
+    let mut me = app.jf_raw(Method::GET, "/Users/Me", &headers, None).await.body;
+    assert_eq!(own["Policy"]["IsAdministrator"], json!(true));
+    for dto in [&mut own, &mut me] {
+        let dto = dto.as_object_mut().unwrap();
+        assert!(dto.remove("LastLoginDate").is_some() && dto.remove("LastActivityDate").is_some());
+    }
+    assert_eq!(own, me);
+
+    // Someone else's: who they are, and nothing of their preferences,
+    // rights, password or dates.
+    let theirs = of(&bobs);
+    assert_eq!(theirs["Name"], json!("bob"));
+    assert_eq!(theirs["Policy"]["IsAdministrator"], json!(false));
+    assert_eq!(theirs["Policy"]["IsDisabled"], json!(false));
+    assert_eq!(theirs["Policy"]["EnableAllFolders"], json!(false));
+    assert_eq!(theirs["HasPassword"], json!(false));
+    assert!(theirs["Configuration"].get("AudioLanguagePreference").is_none(), "{theirs}");
+    assert!(theirs.get("LastLoginDate").is_none() && theirs.get("LastActivityDate").is_none(), "{theirs}");
+
+    // `/Users/{id}` answers the same for them, and not for the disabled.
+    let one = app.jf_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
+    assert_eq!((one.status, one.body), (StatusCode::OK, theirs));
+    let carols = app.jf_ids().of(pley::jellyfin::ids::Kind::User, carol_id);
+    let disabled = app.jf_raw(Method::GET, &format!("/Users/{carols}"), &headers, None).await;
+    assert_eq!(disabled.status, StatusCode::NOT_FOUND);
+
+    // Other tokens, and bob's own, list their own account alone.
+    for token in [app.compatibility_token(admin, "play").await, app.compatibility_token(admin, "manage").await] {
+        let headers = [("x-emby-token", token.as_str())];
+        let users = app.jf_raw(Method::GET, "/Users", &headers, None).await.body;
+        assert_eq!(users.as_array().map(Vec::len), Some(1));
+        assert_eq!(users[0]["Id"], json!(mine));
+        let other = app.jf_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
+        assert_eq!(other.status, StatusCode::NOT_FOUND);
+    }
+    let users = app.jf(Method::GET, "/Users", &bob, None).await.body;
+    assert_eq!(users.as_array().map(Vec::len), Some(1));
+    assert_eq!(app.jf(Method::GET, &format!("/Users/{mine}"), &bob, None).await.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]

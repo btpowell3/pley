@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_tab_recommended">Empfohlen</string>
+    <string name="library_tab_library">Mediathek</string>
+    <string name="library_tab_collections">Sammlungen</string>
+    <string name="library_search">Suchen</string>
+    <string name="library_sort_title">Titel</string>
+    <string name="library_sort_year">Jahr</string>
+    <string name="library_sort_added">Hinzugefügt am</string>
+    <string name="library_sort_rating">Bewertung</string>
+    <string name="library_sort_user_rating">Deine Bewertung</string>
+    <string name="library_sort_release">Erscheinungsdatum</string>
+    <string name="library_sort_duration">Dauer</string>
+    <string name="library_sort_last_played">Zuletzt abgespielt</string>
+    <string name="library_sort_bitrate">Bitrate</string>
+    <string name="library_sort_by">Sortieren nach</string>
+    <string name="library_order">Reihenfolge</string>
+    <string name="library_ascending">Aufsteigend</string>
+    <string name="library_descending">Absteigend</string>
+    <string name="library_show">Anzeigen</string>
+    <string name="library_show_all">Alle</string>
+    <string name="library_card_size">Kartengröße</string>
+    <string name="library_density_small">Klein</string>
+    <string name="library_density_medium">Mittel</string>
+    <string name="library_density_large">Groß</string>
+    <string name="library_listing_artists">Künstler</string>
+    <string name="library_listing_albums">Alben</string>
+    <string name="library_unwatched">Nicht gesehen</string>
+    <string name="library_watched">Gesehen</string>
+    <string name="library_genre">Genre</string>
+    <string name="library_all_genres">Alle Genres</string>
+    <string name="library_year">Jahr</string>
+    <string name="library_all_years">Alle Jahre</string>
+    <string name="library_resolution">Auflösung</string>
+    <string name="library_all_resolutions">Alle Auflösungen</string>
+    <string name="library_dynamic_range">Dynamikumfang</string>
+    <string name="library_all_dynamic_ranges">Alle Dynamikumfänge</string>
+    <string name="library_clear_filters">Filter zurücksetzen</string>
+    <string name="library_save_as">Speichern als…</string>
+    <plurals name="library_count_movies">
+        <item quantity="one">%s Film</item>
+        <item quantity="other">%s Filme</item>
+    </plurals>
+    <plurals name="library_count_shows">
+        <item quantity="one">%s Serie</item>
+        <item quantity="other">%s Serien</item>
+    </plurals>
+    <plurals name="library_count_artists">
+        <item quantity="one">%s Künstler</item>
+        <item quantity="other">%s Künstler</item>
+    </plurals>
+    <plurals name="library_count_albums">
+        <item quantity="one">%s Album</item>
+        <item quantity="other">%s Alben</item>
+    </plurals>
+    <plurals name="library_count_of_movies">
+        <item quantity="one">%1$s von %2$s Film</item>
+        <item quantity="other">%1$s von %2$s Filmen</item>
+    </plurals>
+    <plurals name="library_count_of_shows">
+        <item quantity="one">%1$s von %2$s Serie</item>
+        <item quantity="other">%1$s von %2$s Serien</item>
+    </plurals>
+    <plurals name="library_count_of_artists">
+        <item quantity="one">%1$s von %2$s Künstler</item>
+        <item quantity="other">%1$s von %2$s Künstlern</item>
+    </plurals>
+    <plurals name="library_count_collections">
+        <item quantity="one">%s Sammlung</item>
+        <item quantity="other">%s Sammlungen</item>
+    </plurals>
+    <string name="library_failed">Diese Mediathek konnte nicht geladen werden</string>
+    <string name="library_missing_title">Diese Mediathek gibt es hier nicht</string>
+    <string name="library_missing_body">Vielleicht wurde sie entfernt, oder dieses Profil kann sie nicht sehen.</string>
+    <string name="library_empty_title">Diese Mediathek ist leer</string>
+    <string name="library_empty_body">Hier ist noch nichts. Titel erscheinen, sobald der Server sie hinzufügt.</string>
+    <string name="library_no_matches_title">Keine Treffer</string>
+    <string name="library_no_matches_body">Nichts in dieser Mediathek passt zu den aktuellen Filtern.</string>
+    <string name="library_recommended_failed">Empfehlungen konnten nicht geladen werden</string>
+    <string name="library_recommended_empty_title">Noch keine Empfehlungen</string>
+    <string name="library_recommended_empty_body">Empfehlungen erscheinen, sobald die Mediathek ein paar Titel hat.</string>
+    <string name="library_collections_failed">Sammlungen konnten nicht geladen werden</string>
+    <string name="library_collections_empty_title">Noch keine Sammlungen</string>
+    <string name="library_collections_empty_movies">Filme aus derselben TMDB-Sammlung werden hier zusammengefasst, sobald zwei davon in dieser Mediathek sind.</string>
+    <string name="library_collections_empty_shows">In dieser Mediathek gibt es noch keine Sammlungen.</string>
+    <string name="library_collections_category">Kategorie</string>
+    <string name="library_collections_all_categories">Alle Kategorien</string>
+    <string name="collection_label">Sammlung</string>
+    <string name="collection_smart">Intelligent</string>
+    <string name="collection_play">Abspielen</string>
+    <string name="collection_shuffle">Zufällig</string>
+    <string name="collection_more">Mehr</string>
+    <string name="collection_less">Weniger</string>
+    <string name="collection_movies">Filme</string>
+    <string name="collection_shows">Serien</string>
+    <string name="collection_empty_movies">In dieser Sammlung ist noch nichts.</string>
+    <string name="collection_failed">Diese Sammlung konnte nicht geladen werden</string>
+    <string name="collection_nothing_to_play">Nichts zum Abspielen: Diese Serie hat noch keine Folgen</string>
+    <string name="collections_title">Sammlungen</string>
+    <plurals name="library_count_books">
+        <item quantity="one">%s Buch</item>
+        <item quantity="other">%s Bücher</item>
+    </plurals>
+    <plurals name="library_count_of_books">
+        <item quantity="one">%1$s von %2$s Buch</item>
+        <item quantity="other">%1$s von %2$s Büchern</item>
+    </plurals>
+</resources>

@@ -82,7 +82,7 @@ class WindowTest(unittest.TestCase):
         win, page = self.library()
         self.assertFalse(win.made[L.grid_list(L.LIBRARY_GRID, "grid")].visible)
         headings = [win.made[L.slot_header(L.LIBRARY_ROWS, i)].label for i in range(4)]
-        muted = lambda n: "[COLOR %s]%s[/COLOR]" % (L.MUTED, n)  # noqa: E731
+        muted = lambda n: "[COLOR %s]%s[/COLOR]" % (window.themes.color("muted"), n)  # noqa: E731
         self.assertEqual(headings, ["Highlights  " + muted(1), "Other  " + muted(1), "Box sets  " + muted(1), "Autumn  " + muted(1)])
         self.assertFalse(win.made[L.slot(L.LIBRARY_ROWS, 4)].visible)
         row = L.slot_list(L.LIBRARY_ROWS, 3, "poster")
@@ -188,7 +188,7 @@ class WindowTest(unittest.TestCase):
         win, page = self.library()
         with Dialogs(picks=[3]):
             page.click(L.LIBRARY_CATEGORY)
-        self.assertEqual(win.made[L.LIBRARY_CATEGORY_ON].label, window.ICON_ROOM + "Box sets")
+        self.assertEqual(win.made[L.LIBRARY_CATEGORY_ON].label, "Box sets")
         # Box sets deleted: its collection is under Other now.
         moved = dict(SAGA, category=ref(OTHER))
         win.session.get = lambda path, **query: {"collections": [RECENT, moved, MINE, NEWER]} if "libraries" in path else {"categories": [HIGHLIGHTS, OTHER, SEASONAL]}
@@ -260,7 +260,7 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(dialogs.shown[0], ([kodi.text("all_categories"), "Highlights", "Other", "Box sets", "Autumn"], 0))
         grid = win.made[L.grid_list(L.LIBRARY_GRID, "grid")]
         self.assertEqual(([li.label for li in grid.items], grid.visible), (["Recently Added"], True))
-        self.assertEqual(win.made[L.LIBRARY_CATEGORY_ON].label, window.ICON_ROOM + "Highlights")
+        self.assertEqual(win.made[L.LIBRARY_CATEGORY_ON].label, "Highlights")
         self.assertEqual(win.focused, L.LIBRARY_CATEGORY_ON)
         self.assertEqual(win.made[L.LIBRARY_COUNT].label, kodi.count("collections", 1))
         # All again: the rows.

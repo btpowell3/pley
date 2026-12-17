@@ -1,0 +1,62 @@
+{
+  "hubs": {
+    "continueWatching": "Oglądaj dalej",
+    "continueListening": "Słuchaj dalej",
+    "myList": "Moja lista",
+    "recentlyAddedIn": "Ostatnio dodane: {{library}}",
+    "recentlyAdded": "Ostatnio dodane",
+    "recentlyAddedShows": "Ostatnio dodane seriale",
+    "recentlyAddedAlbums": "Ostatnio dodane albumy",
+    "recentlyAddedBooks": "Ostatnio dodane książki",
+    "recentlyReleased": "Ostatnie premiery",
+    "topRated": "Najwyżej oceniane",
+    "topUnwatched": "Najlepsze nieobejrzane"
+  },
+  "collections": {
+    "highlights": "Wyróżnione",
+    "box_sets": "Serie filmowe",
+    "other": "Inne"
+  },
+  "tray": {
+    "open": "&Otwórz Pley",
+    "scan": "&Skanuj wszystkie biblioteki",
+    "logs": "Pokaż &logi",
+    "autostart": "&Uruchamiaj Pley po zalogowaniu",
+    "quit": "&Zakończ Pley",
+    "mac": {
+      "scan": "Skanuj wszystkie biblioteki",
+      "logs": "Pokaż logi",
+      "autostart": "Uruchamiaj Pley po zalogowaniu"
+    },
+    "status": {
+      "idle": "bezczynny",
+      "stopping": "zamykanie",
+      "streams_one": "{{count}} strumień",
+      "streams_few": "{{count}} strumienie",
+      "streams_many": "{{count}} strumieni",
+      "streams_other": "{{count}} strumienia",
+      "transcoding": "{{streams}} ({{count}} z transkodowaniem)",
+      "scanning": "skanowanie biblioteki {{library}}",
+      "scanningLibraries": "skanowanie bibliotek"
+    }
+  },
+  "requests": {
+    "addedByHand": "Dodano ręcznie",
+    "notAnswering": "{{service}} nie odpowiada",
+    "unsaved": "Nie udało się zapisać wyniku wysyłania: {{why}}",
+    "arr": {
+      "unauthorized": "{{service}} nie przyjmuje klucza API",
+      "unreachable": "Nie udało się połączyć z aplikacją {{service}}: {{why}}",
+      "refused": "{{service}} odmawia: {{why}}",
+      "unexpected": "Nieoczekiwana odpowiedź aplikacji {{service}}: {{why}}",
+      "redirected": "to przekierowanie – podaj jej adres razem z bazowym URL, tak jak pokazują jej ustawienia",
+      "tooLarge": "odpowiedź jest większa niż {{size}} MB",
+      "noMovie": "wyszukiwanie nie zwróciło żadnego filmu",
+      "noId": "nie zawiera identyfikatora",
+      "noShow": "nie znaleziono serialu o identyfikatorze TheTVDB {{tvdb}}",
+      "noTvdbId": "TMDB nie zna identyfikatora TheTVDB tego serialu, a Sonarr go wymaga: dodaj serial ręcznie w aplikacji Sonarr",
+      "qualityProfile": "wybierz profil jakości dla aplikacji {{service}} w sekcji Ustawienia → Prośby",
+      "rootFolder": "wybierz folder główny dla aplikacji {{service}} w sekcji Ustawienia → Prośby"
+    }
+  }
+}

@@ -1,9 +1,10 @@
 /**
- * The languages the Samsung app is in: English, French, Spanish and Chinese
- * (Simplified and Traditional, as {@link supportedLanguage} tells them apart).
+ * The languages the Samsung app is in: English, French, Spanish, German,
+ * Polish, Turkish, Chinese (Simplified and Traditional, as
+ * {@link supportedLanguage} tells them apart), Japanese and Korean.
  *
  * Each language's words are in `locales/<language>/<area>.json`, in the
- * web app's format (nested keys, `{{name}}`, `_one`/`_many`/`_other`),
+ * web app's format (nested keys, `{{name}}`, `_one`/`_few`/`_many`/`_other`),
  * all of them in the app's script ({@link catalogs}). A key is its area
  * and its path, "onboarding.servers.title", typed from the English files,
  * so a wrong one fails the type check. English stands in for a word
@@ -21,10 +22,10 @@ import { createElement, Fragment, type ComponentChildren, type VNode } from "pre
 import { signal, type ReadonlySignal } from "@preact/signals";
 import { catalogs, type Catalog } from "./catalogs";
 
-export const LANGUAGES = ["en", "fr", "es", "zh-CN", "zh-TW"] as const;
+export const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-/** The globe's mark for a language: its letters ("FR"), or for Chinese its script ("简", "繁"). */
+/** The globe's mark for a language: its letters ("FR", "KO"), or for Chinese its script ("简", "繁"). */
 export function languageMark(language: Language): string {
   return language === "zh-CN" ? "简" : language === "zh-TW" ? "繁" : language.toUpperCase();
 }
@@ -81,6 +82,11 @@ export function setDeviceLanguages(tags: () => readonly string[]): void {
   deviceTags = tags;
 }
 
+/** The device's languages now, its preferred first. */
+export function deviceTagsNow(): readonly string[] {
+  return deviceTags();
+}
+
 const shown = signal<Language>("en");
 
 /** The language shown, as a signal; {@link setLanguage} changes it. */
@@ -117,22 +123,84 @@ export function currentLocale(): string {
   return lang;
 }
 
-// ---- counting
+/**
+ * `text` with a capital first, as the language shown writes it: Turkish's
+ * "i" is "İ" in capitals, where `toUpperCase` would make it "I".
+ */
+export function capitalFirst(text: string): string {
+  return text.charAt(0).toLocaleUpperCase(shown.value) + text.slice(1);
+}
 
-export type PluralForm = "one" | "many" | "other";
+/** `text` with a small first, as the language shown writes it: Turkish's "I" is "ı" in small letters. */
+export function smallFirst(text: string): string {
+  return text.charAt(0).toLocaleLowerCase(shown.value) + text.slice(1);
+}
 
 /**
- * The plural form of `n` in `language`, as CLDR has it: English "one" is
- * exactly 1; French "one" is 0 to 1.99…; Spanish "one" is 1. French and
- * Spanish say "many" for a whole number of millions (1 000 000, 2 000 000…).
- * Chinese counts nothing: every number takes "other".
+ * `text` ended as a sentence: as it is when it ends in a stop ("." "…" "!"
+ * "?", or Chinese and Japanese's "。" "！" "？"), else with one, "。" after
+ * Chinese or Japanese writing and "." after the rest. The stop follows the
+ * text's own last letter, so a server's English message shown in Japanese
+ * still ends in ".".
+ */
+export function endSentence(text: string): string {
+  if (/[.…!?。！？]$/.test(text)) return text;
+  return /[　-ヿ㐀-鿿＀-￯]$/.test(text) ? `${text}。` : `${text}.`;
+}
+
+/**
+ * Sentences one after another, the empty ones left out: a space between
+ * them, but none after Chinese's or Japanese's "。", "！" or "？", which those
+ * languages write with no space after them.
+ */
+export function joinSentences(...parts: (string | null | undefined | false)[]): string {
+  let out = "";
+  for (const part of parts) {
+    if (!part) continue;
+    out += !out || /[。！？]$/.test(out) ? part : ` ${part}`;
+  }
+  return out;
+}
+
+/**
+ * `text` in small letters with Turkish's dotted and dotless i alike, for
+ * finding words whatever their case and the language they are in:
+ * "İSTANBUL", "Istanbul" and "ıstanbul" are all "istanbul". `toLowerCase`
+ * alone makes "İ" an "i" with a dot above, which a typed "i" doesn't find,
+ * and a keyboard without "ı" or "İ" types "i" or "I". It is as long as
+ * `text`, so where a word is in it is where it is in `text`.
+ */
+export function caseless(text: string): string {
+  return text.replace(/[İı]/g, "i").toLowerCase();
+}
+
+// ---- counting
+
+export type PluralForm = "one" | "few" | "many" | "other";
+
+/**
+ * The plural form of `n` in `language`, as CLDR has it: English, German and
+ * Turkish "one" is exactly 1; French "one" is 0 to 1.99…; Spanish "one" is
+ * 1. French and Spanish say "many" for a whole number of millions
+ * (1 000 000, 2 000 000…).
+ * Chinese, Japanese and Korean count nothing: every number takes "other". Polish "one" is
+ * exactly 1, "few" a whole number ending in 2 to 4 but not 12 to 14 (2, 24,
+ * 102), "many" every other whole number (0, 5, 12, 25), and "other" one
+ * with a fraction (1.5).
  */
 export function pluralForm(lang: Language, n: number): PluralForm {
-  if (lang === "zh-CN" || lang === "zh-TW") return "other";
+  if (lang === "zh-CN" || lang === "zh-TW" || lang === "ja" || lang === "ko") return "other";
   const abs = Math.abs(n);
   const whole = Math.floor(abs);
   const integer = whole === abs;
-  if (lang === "en") return abs === 1 ? "one" : "other";
+  if (lang === "en" || lang === "de" || lang === "tr") return abs === 1 ? "one" : "other";
+  if (lang === "pl") {
+    if (!integer) return "other";
+    if (whole === 1) return "one";
+    const lastDigit = whole % 10;
+    const lastTwo = whole % 100;
+    return lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14) ? "few" : "many";
+  }
   if (lang === "fr" ? whole === 0 || whole === 1 : abs === 1) return "one";
   return integer && whole !== 0 && whole % 1_000_000 === 0 ? "many" : "other";
 }
@@ -169,9 +237,8 @@ export function formatDate(date: Date | number, options: Intl.DateTimeFormatOpti
 
 // ---- words
 
-type Plural = "one" | "many" | "other";
 /** "count_one" → "count". */
-type Base<K extends string> = K extends `${infer B}_${Plural}` ? B : K;
+type Base<K extends string> = K extends `${infer B}_${PluralForm}` ? B : K;
 type Leaves<T, P extends string> = {
   [K in keyof T & string]: T[K] extends string ? `${P}${Base<K>}` : Leaves<T[K], `${P}${K}.`>;
 }[keyof T & string];

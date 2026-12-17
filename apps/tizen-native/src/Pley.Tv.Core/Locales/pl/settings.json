@@ -1,0 +1,169 @@
+{
+  "language": {
+    "label": "Język",
+    "automatic": "Automatycznie ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Format daty",
+    "automatic": "Automatycznie ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Format godziny",
+    "automatic": "Automatycznie ({{example}})",
+    "hours24": "24-godzinny ({{example}})",
+    "hours12": "12-godzinny ({{example}})"
+  },
+  "title": "Ustawienia",
+  "categories": {
+    "profile": "Profil",
+    "playback": "Odtwarzanie",
+    "audio": "Dźwięk",
+    "display": "Napisy i ekran",
+    "appearance": "Wygląd",
+    "server": "Serwer",
+    "diagnostics": "Diagnostyka",
+    "about": "Informacje",
+    "signOut": "Wyloguj się"
+  },
+  "profile": {
+    "roleManaged": "Profil zarządzany",
+    "switchProfile": "Zmień profil",
+    "audioLanguage": "Język dźwięku",
+    "subtitles": "Napisy",
+    "subtitleLanguage": "Język napisów",
+    "fileDefault": "Domyślny z pliku",
+    "sameAsAudio": "Taki sam jak język dźwięku",
+    "changeOnWeb": "zmień w przeglądarce",
+    "readOnly": "Ten serwer nie pozwala aplikacji ich zmieniać: zmień je w przeglądarce",
+    "saved": "Zapisano",
+    "history": "Historia oglądania",
+    "sortLibraries": "Zmień kolejność bibliotek",
+    "sortLibrariesValue": "Twoja kolejność na wszystkich urządzeniach",
+    "alwaysStartAs": "Zawsze uruchamiaj jako",
+    "usedLast": "Ostatnio używany profil",
+    "manageWeb": "Zarządzaj kontem w przeglądarce",
+    "manageWebValue": "Nazwa, zdjęcie, hasło, PIN, logowanie dwuetapowe, urządzenia i aplikacje"
+  },
+  "subtitleModes": {
+    "off": "Wyłączone",
+    "offHint": "Napisy pozostają wyłączone, dopóki ich nie włączysz.",
+    "forced": "Tylko obcojęzyczne dialogi",
+    "forcedHint": "Tylko napisy wymuszone, do tekstów na ekranie i obcojęzycznych dialogów.",
+    "foreign": "Gdy dźwięk jest w innym języku",
+    "foreignHint": "Pełne napisy włączają się, gdy dźwięk nie jest w twoim języku napisów.",
+    "always": "Zawsze",
+    "alwaysHint": "Napisy w twoim języku włączają się zawsze, gdy są dostępne."
+  },
+  "web": {
+    "title": "Zarządzaj kontem w przeglądarce",
+    "body": "Zeskanuj kod telefonem albo otwórz ten adres na telefonie lub komputerze w tej samej sieci:"
+  },
+  "signOut": {
+    "title": "Wylogować się?",
+    "body": "Nastąpi wylogowanie z serwera {{server}}.",
+    "intro": "Wyloguj ten telewizor z serwera {{server}}. Aby zalogować się ponownie, potrzebny będzie nowy kod."
+  },
+  "playback": {
+    "quality": "Jakość",
+    "original": "Oryginał",
+    "originalHint": "Pełna jakość. Przy wolnym połączeniu możliwe buforowanie.",
+    "automatic": "Automatycznie",
+    "automaticHint": "Dostosowuje się do warunków.",
+    "preset": "{{mbps}} Mb/s {{lines}}",
+    "autoplay": "Automatycznie odtwarzaj następny odcinek",
+    "autoplayHint": "Po 10-sekundowym odliczaniu",
+    "details": "Szczegóły odtwarzania",
+    "detailsHint": "Pokazuje na obrazie, jak odtwarzane jest wideo (bezpośrednio, remux lub transkodowanie)"
+  },
+  "audio": {
+    "intro": "Wysyłaj dźwięk przestrzenny do telewizora lub amplitunera albo dekoduj go tutaj.",
+    "dtsHd": "DTS-HD i DTS:X",
+    "auto": "Automatycznie",
+    "autoHint": "Zgodnie z możliwościami telewizora lub amplitunera",
+    "on": "Włączone",
+    "onHint": "Zawsze przekazuj dalej",
+    "off": "Wyłączone",
+    "offHint": "Nigdy: aplikacja Pley go konwertuje"
+  },
+  "display": {
+    "subtitleSize": "Rozmiar napisów",
+    "subtitleBackground": "Tło napisów",
+    "subtitleFont": "Czcionka napisów",
+    "subtitlePosition": "Położenie napisów",
+    "reduceMotion": "Ogranicz ruch",
+    "reduceMotionHint": "Bez powiększania, przesuwania i przenikania: elementy zmieniają się w miejscu",
+    "sizes": {
+      "small": "Mały",
+      "normal": "Normalny",
+      "large": "Duży",
+      "huge": "Bardzo duży"
+    },
+    "backgrounds": {
+      "none": "Brak",
+      "darkBox": "Ciemne pole"
+    },
+    "fonts": {
+      "sans": "Bezszeryfowa",
+      "serif": "Szeryfowa",
+      "monospace": "O stałej szerokości",
+      "casual": "Swobodna"
+    },
+    "positions": {
+      "bottom": "Na dole",
+      "raised": "Nieco wyżej",
+      "higher": "Wyżej",
+      "highest": "Najwyżej"
+    }
+  },
+  "appearance": {
+    "theme": "Motyw",
+    "themeHint": "Jak aplikacja Pley wygląda dla ciebie na tym telewizorze. Każdy profil ma własny motyw.",
+    "accent": "Akcent",
+    "accentHint": "Dotyczy przycisków, linków i innych wyróżnionych elementów.",
+    "own": "Domyślny",
+    "names": {
+      "midnight": "Północ",
+      "midday": "Południe",
+      "starlight": "Blask gwiazd",
+      "twilight": "Zmierzch",
+      "moonlight": "Blask księżyca",
+      "nightshade": "Wilcza jagoda",
+      "greenlight": "Zielone światło",
+      "sunshine": "Słońce",
+      "blacklight": "Czarne światło"
+    },
+    "about": {
+      "midnight": "Światła zgaszone, popcorn gotowy",
+      "midday": "Północ, ale w porze brunchu",
+      "starlight": "Szampan bez kaca",
+      "twilight": "Zachód słońca bez oparzeń",
+      "moonlight": "Tryb smokingowy",
+      "nightshade": "Czai się w paprociach",
+      "greenlight": "Dotknij trawy, nie wychodząc z domu",
+      "sunshine": "Pora na soczek",
+      "blacklight": "Zero kolorów, zero stresu"
+    },
+    "accents": {
+      "sky": "Niebo",
+      "violet": "Fiolet",
+      "miami": "Miami",
+      "gold": "Złoto",
+      "mint": "Mięta",
+      "amber": "Bursztyn"
+    }
+  },
+  "server": {
+    "value": "Serwer używany przez ten telewizor",
+    "unknown": "Brak serwera",
+    "switch": "Zmień serwer"
+  },
+  "diagnostics": {
+    "open": "Otwórz diagnostykę",
+    "openValue": "Co ten telewizor dekoduje i wyświetla oraz dlaczego"
+  },
+  "about": {
+    "version": "Wersja",
+    "licences": "Licencje open source",
+    "credits": "Podziękowania"
+  }
+}

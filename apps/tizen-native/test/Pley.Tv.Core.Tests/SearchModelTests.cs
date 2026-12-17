@@ -75,7 +75,7 @@ public class SearchModelTests
     }
 
     [Fact]
-    public void Results_come_in_the_webs_groups_and_order_with_counts()
+    public void Results_come_in_the_webs_groups_in_the_servers_order_with_counts()
     {
         var model = Model("lights");
         search.Answer("lights").SetResult(new SearchAnswer(
@@ -94,11 +94,12 @@ public class SearchModelTests
             new[] { new PersonSummary { Id = 70, Name = "Lena Okafor", PhotoUrl = "/api/people/70/photo" } }));
         scheduler.Advance(300);
         var groups = Assert.IsType<SearchResultsState.Ready>(model.State.Value.Results).Groups;
+        // Each kind where the server first lists it; people last; extras not shown.
         Assert.Equal(
             new[]
             {
-                SearchGroupKind.Movies, SearchGroupKind.Shows, SearchGroupKind.Seasons, SearchGroupKind.Episodes,
-                SearchGroupKind.Artists, SearchGroupKind.Albums, SearchGroupKind.Tracks, SearchGroupKind.People,
+                SearchGroupKind.Tracks, SearchGroupKind.Episodes, SearchGroupKind.Movies, SearchGroupKind.Albums,
+                SearchGroupKind.Shows, SearchGroupKind.Seasons, SearchGroupKind.Artists, SearchGroupKind.People,
             },
             groups.Select(g => g.Kind));
         var movies = groups.First(g => g.Kind == SearchGroupKind.Movies);
@@ -119,6 +120,34 @@ public class SearchModelTests
         Assert.Equal(new ArtistPage(9), model.Open(SearchGroupKind.Artists, 9));
         Assert.Equal(new PageKey.Item(3), model.Open(SearchGroupKind.Movies, 3));
         Assert.Null(model.Open(SearchGroupKind.Movies, 99));
+    }
+
+    public static IEnumerable<object[]> GroupCases() =>
+        Fixtures.Load("search-groups").GetProperty("cases").EnumerateArray().Select(c => new object[] { c.GetProperty("name").GetString()! });
+
+    /// <summary>The groups' order is the Samsung web app's (packages/tv/test/fixtures/search-groups.json): each kind where the server first lists it.</summary>
+    [Theory]
+    [MemberData(nameof(GroupCases))]
+    public void Groups_come_in_the_order_of_the_shared_fixture(string name)
+    {
+        var c = Fixtures.Load("search-groups").GetProperty("cases").EnumerateArray().Single(x => x.GetProperty("name").GetString() == name);
+        var items = c.GetProperty("items").EnumerateArray().Select((k, i) => Item(i + 1, k.GetString()!)).ToArray();
+        var groups = SearchRules.Groups(new SearchAnswer(items, null), Origin);
+        Assert.Equal(c.GetProperty("groups").EnumerateArray().Select(k => k.GetString()), groups.Select(g => SearchRules.KindOf(g.Kind)));
+        // Each group keeps the server's order.
+        foreach (var g in groups)
+            Assert.Equal(items.Where(i => i.Kind == SearchRules.KindOf(g.Kind)).Select(i => i.Id), g.Ids);
+    }
+
+    [Fact]
+    public void The_show_named_comes_before_the_movies_found_by_their_summary()
+    {
+        var model = Model("doctor who");
+        search.Answer("doctor who").SetResult(Answer(Item(1, "show", "Doctor Who"), Item(2, "movie", "The Day of the Doctor"), Item(3, "show", "Torchwood")));
+        scheduler.Advance(300);
+        var groups = Assert.IsType<SearchResultsState.Ready>(model.State.Value.Results).Groups;
+        Assert.Equal(new[] { SearchGroupKind.Shows, SearchGroupKind.Movies }, groups.Select(g => g.Kind));
+        Assert.Equal(new[] { 1L, 3L }, groups[0].Ids);
     }
 
     [Fact]

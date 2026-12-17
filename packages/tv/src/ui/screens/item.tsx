@@ -24,7 +24,8 @@ import {
   localDecimal,
 } from "../../format/format";
 import { mediaFacts } from "../../format/media-info";
-import { currentLanguage, formatDate, t } from "../../i18n";
+import { currentLanguage, t } from "../../i18n";
+import { writeDate } from "../../i18n/dates";
 import { mayAsk } from "../../requests";
 import { audioStreams, chooseFile, subtitleStreams, withTracks } from "../../player/plan";
 import { useUi } from "../context";
@@ -656,21 +657,18 @@ function ItemInfo(p: { item: ItemDetail; file: MediaFile | null; title: string; 
   );
 }
 
-/** "12 March 2024" ("12 mars 2024" in French). */
+/** "12 March 2024" ("12 mars 2024" in French), as the Date format writes it. */
 function longDate(iso: string): string {
   const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
   if (isNaN(d.getTime())) return iso;
-  // English writes the day first, which Intl's en-US doesn't; French and Spanish as Intl writes them.
-  if (currentLanguage() !== "en") return formatDate(d, { day: "numeric", month: "long", year: "numeric" });
-  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  return writeDate(d, "long");
 }
 
-/** "Mar 5, 2024" ("5 mars 2024" in French). */
+/** "Mar 5, 2024" ("5 mars 2024" in French), as the Date format writes it. */
 export function mediumDate(iso: string): string {
   const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
   if (isNaN(d.getTime())) return iso;
-  return formatDate(d, { month: "short", day: "numeric", year: "numeric" });
+  return writeDate(d, "full");
 }
 
 /** The meta line of each kind (ItemPages): year, edition, runtime; seasons; air date. */

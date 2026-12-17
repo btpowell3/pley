@@ -8,10 +8,10 @@
 //! functions that write them take a [`TvTime`]: the time now, the TV's offset from UTC and its
 //! clock format, never the clock read here.
 
-use pley_i18n::t;
+use pley_i18n::{DateForm, t};
 
 use crate::format::{format_runtime, format_time_of_day};
-use crate::http::{ApiError, sentence};
+use crate::http::{ApiError, join_sentences, sentence};
 use crate::model::{
     Declined, DiscoverDetail, DiscoverList, DiscoverSeason, DiscoverTitle, DownloadState, MediaRequest, RequestAccess,
     RequestAction, RequestCounts, RequestQuery, RequestStage, RequestStatus, RequestSummary, SeasonState, SignInAgain,
@@ -803,7 +803,7 @@ fn stage_words_at(r: &MediaRequest, stage: RequestStage, manage: bool, time: TvT
                 // "Couldn't send: {reason}" in two parts, so a long reason is read whole under a
                 // short pill.
                 let reason = r.reason.as_deref().filter(|r| !r.is_empty()).map(sentence);
-                let note = join([reason.as_deref(), retry.as_deref()], " ");
+                let note = join_sentences([reason.as_deref(), retry.as_deref()]);
                 return StageWords::new(t!("requests.stage.failed"), Tone::Red)
                     .note((!note.is_empty()).then_some(note));
             }
@@ -1201,24 +1201,6 @@ pub fn ask_refusal(p: &RequestsProblem, kind: TitleKind, limits: Option<&Request
 
 // ---- times in words
 
-/// A month's short name: "Jan", "janv.", "ene"…
-fn short_month(month: u32) -> &'static str {
-    match month {
-        1 => t!("requests.months.jan"),
-        2 => t!("requests.months.feb"),
-        3 => t!("requests.months.mar"),
-        4 => t!("requests.months.apr"),
-        5 => t!("requests.months.may"),
-        6 => t!("requests.months.jun"),
-        7 => t!("requests.months.jul"),
-        8 => t!("requests.months.aug"),
-        9 => t!("requests.months.sep"),
-        10 => t!("requests.months.oct"),
-        11 => t!("requests.months.nov"),
-        _ => t!("requests.months.dec"),
-    }
-}
-
 /// Days since 1970-01-01 as (year, month 1–12, day 1–31) (Howard Hinnant's `civil_from_days`).
 fn civil(days: i64) -> (i64, u32, u32) {
     let z = days + 719_468;
@@ -1232,14 +1214,10 @@ fn civil(days: i64) -> (i64, u32, u32) {
     (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
-/// "Nov 4", or "Nov 4, 2027" with the year (in French "4 nov.", "4 nov. 2027").
+/// "Nov 4", or "Nov 4, 2027" with the year (in French "4 nov.", "4 nov. 2027"), as Settings' Date
+/// format writes them.
 fn date_words(year: i64, month: u32, day: u32, with_year: bool) -> String {
-    let month = short_month(month);
-    if with_year {
-        t!("requests.dates.dayYear", month = month, day = day, year = year)
-    } else {
-        t!("requests.dates.day", month = month, day = day)
-    }
+    pley_i18n::date(year, month, day, if with_year { DateForm::Full } else { DateForm::Short })
 }
 
 /// Unix seconds as the TV's day: "Nov 4", with the year when it isn't now's (or with `year`).

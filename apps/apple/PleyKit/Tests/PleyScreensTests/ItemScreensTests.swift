@@ -45,6 +45,11 @@ private let english = Locale(identifier: "en_US")
         #expect(page.primary.label == "Resume")
         #expect(page.fromStart)
         #expect(!page.watched && page.markable)
+        // Watched, then stopped part way through a rewatch: still Resume.
+        var rewatch = arrival
+        rewatch.summary.userState.watched = true
+        let again = ItemPage(PageInput(detail: rewatch, locale: english))
+        #expect(again.primary.kind == .resume && again.fromStart && again.watched)
         #expect(page.myList == false)
         #expect(page.userRating == 9 && page.rateable)
         #expect(page.tagline == "Why are they here?")
@@ -98,9 +103,12 @@ private let english = Locale(identifier: "en_US")
         let onDeck = try PleyJSON.decoder.decode(MaybeItem.self, from: Fixtures.data("items/on_deck.json")).item
         let season = ItemPage.defaultSeason(seasons, onDeck: onDeck)
         #expect(season == 202)
-        let page = ItemPage(PageInput(detail: severance, onDeck: onDeck, onDeckKnown: true, seasons: seasons,
-                                      selectedSeason: season, episodes: try list("items/children_episodes.json"),
-                                      locale: english))
+        // English writes its dates in the region's order: a US device's here.
+        let page = try DateFormats.$device.withValue(.init(region: "US", hours24: false)) {
+            ItemPage(PageInput(detail: severance, onDeck: onDeck, onDeckKnown: true, seasons: seasons,
+                               selectedSeason: season, episodes: try list("items/children_episodes.json"),
+                               locale: english))
+        }
         #expect(page.meta == [.text("2 seasons"), .text("2022-2025"), .contentRating("TV-MA"), .rating("8.4")])
         #expect(page.primary.kind == .resume)
         #expect(page.primary.label == "Resume S1 · E2")
@@ -280,6 +288,36 @@ private let english = Locale(identifier: "en_US")
         #expect(await eventually { model.page?.seasons?.episodes == [] })
         model.selectSeason(999)
         #expect(model.page?.seasons?.selected == 206)
+    }
+
+    @Test func aShowsShufflePlaysItsEpisodesInTheServersRandomOrder() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        // Two episodes of show 201 the test server lists (in order, and "shuffled" backwards).
+        for number in 1...2 {
+            var episode = FixtureServer.Playable(itemId: 2200 + number, fileId: 22000 + number, title: "Episode \(number)")
+            episode.episode = (show: "The Show", season: 1, number: number)
+            episode.showId = 201
+            server.addPlayable(episode)
+        }
+        let app = try await signedIn(server)
+        let model = ItemModel(app: app, itemId: 201)
+        await model.load()
+        #expect(model.canShuffle)
+        let request = try #require(await model.shuffleRequest())
+        #expect(request.itemId == 2202)
+        #expect(request.queue == PlayQueue(kind: .shuffle, id: 201, itemIds: [2202, 2201]))
+        #expect(server.requests("/api/items/201/episodes").contains { $0.query["shuffle"] == "true" })
+        // A server from before shuffling has no Shuffle.
+        server.withoutEpisodes()
+        let old = ItemModel(app: app, itemId: 201)
+        await old.load()
+        #expect(!old.canShuffle)
+        // A movie has none either.
+        let movie = ItemModel(app: app, itemId: 101)
+        await movie.load()
+        let none = await movie.shuffleRequest()
+        #expect(!movie.canShuffle && none == nil)
     }
 
     @Test func extrasAndTracksSendThePageElsewhere() async throws {

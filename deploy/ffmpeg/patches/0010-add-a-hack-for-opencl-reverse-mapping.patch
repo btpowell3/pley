@@ -6,7 +6,10 @@ Mapping back from OpenCL to the encoder's frames (hwmap's reverse=1)
 makes a frame pool of the size the decoder's had, of D3D11 textures
 other devices can open.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers, but
+for the bind flags of the D3D11 frames hwmap makes to map back to,
+which 9.1 sets itself (FFmpeg's c7cf091d673b: decoder and shader
+resource), where this patch set the decoder's alone.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -15,7 +18,7 @@ it changes.
 diff --git a/libavfilter/avfilter.h b/libavfilter/avfilter.h
 --- a/libavfilter/avfilter.h
 +++ b/libavfilter/avfilter.h
-@@ -389,6 +389,8 @@ struct AVFilterLink {
+@@ -395,6 +395,8 @@ struct AVFilterLink {
      enum AVColorSpace colorspace;   ///< agreed upon YUV color space
      enum AVColorRange color_range;  ///< agreed upon YUV color range
  
@@ -27,7 +30,7 @@ diff --git a/libavfilter/avfilter.h b/libavfilter/avfilter.h
 diff --git a/libavfilter/opencl.c b/libavfilter/opencl.c
 --- a/libavfilter/opencl.c
 +++ b/libavfilter/opencl.c
-@@ -78,6 +78,9 @@ int ff_opencl_filter_config_input(AVFilt
+@@ -78,6 +78,9 @@ int ff_opencl_filter_config_input(AVFilterLink *inlink)
      if (!ctx->output_height)
          ctx->output_height = inlink->h;
  
@@ -37,7 +40,7 @@ diff --git a/libavfilter/opencl.c b/libavfilter/opencl.c
      return 0;
  }
  
-@@ -127,6 +130,9 @@ int ff_opencl_filter_config_output(AVFil
+@@ -127,6 +130,9 @@ int ff_opencl_filter_config_output(AVFilterLink *outlink)
      outlink->w = ctx->output_width;
      outlink->h = ctx->output_height;
  
@@ -50,7 +53,7 @@ diff --git a/libavfilter/opencl.c b/libavfilter/opencl.c
 diff --git a/libavfilter/vf_crop.c b/libavfilter/vf_crop.c
 --- a/libavfilter/vf_crop.c
 +++ b/libavfilter/vf_crop.c
-@@ -152,6 +152,8 @@ static int config_input(AVFilterLink *li
+@@ -151,6 +151,8 @@ static int config_crop_area(AVFilterLink *link)
      if (pix_desc->flags & AV_PIX_FMT_FLAG_HWACCEL) {
          s->hsub = 1;
          s->vsub = 1;
@@ -59,7 +62,7 @@ diff --git a/libavfilter/vf_crop.c b/libavfilter/vf_crop.c
      } else {
          s->hsub = pix_desc->log2_chroma_w;
          s->vsub = pix_desc->log2_chroma_h;
-@@ -238,6 +240,9 @@ static int config_output(AVFilterLink *l
+@@ -252,6 +254,9 @@ static int config_output(AVFilterLink *link)
      if (desc->flags & AV_PIX_FMT_FLAG_HWACCEL) {
          // Hardware frames adjust the cropping regions rather than
          // changing the frame size.
@@ -72,18 +75,7 @@ diff --git a/libavfilter/vf_crop.c b/libavfilter/vf_crop.c
 diff --git a/libavfilter/vf_hwmap.c b/libavfilter/vf_hwmap.c
 --- a/libavfilter/vf_hwmap.c
 +++ b/libavfilter/vf_hwmap.c
-@@ -22,6 +22,10 @@
- #include "libavutil/opt.h"
- #include "libavutil/pixdesc.h"
- 
-+#if CONFIG_D3D11VA
-+#include "libavutil/hwcontext_d3d11va.h"
-+#endif
-+
- #include "avfilter.h"
- #include "filters.h"
- #include "formats.h"
-@@ -126,6 +130,12 @@ static int hwmap_config_output(AVFilterL
+@@ -130,6 +130,12 @@ static int hwmap_config_output(AVFilterLink *outlink)
                  goto fail;
              }
  
@@ -96,7 +88,7 @@ diff --git a/libavfilter/vf_hwmap.c b/libavfilter/vf_hwmap.c
          } else if (inlink->format == hwfc->format &&
                     (desc->flags & AV_PIX_FMT_FLAG_HWACCEL) &&
                     ctx->reverse) {
-@@ -148,8 +158,21 @@ static int hwmap_config_output(AVFilterL
+@@ -152,8 +158,14 @@ static int hwmap_config_output(AVFilterLink *outlink)
              frames->width     = hwfc->width;
              frames->height    = hwfc->height;
  
@@ -110,16 +102,9 @@ diff --git a/libavfilter/vf_hwmap.c b/libavfilter/vf_hwmap.c
 +            } else {
 +                frames->initial_pool_size += (avctx->extra_hw_frames > 2 ? avctx->extra_hw_frames : 2);
 +            }
-+
-+#if CONFIG_D3D11VA
-+            if (frames->format == AV_PIX_FMT_D3D11) {
-+                AVD3D11VAFramesContext *frames_d3d11 = frames->hwctx;
-+                frames_d3d11->BindFlags = D3D11_BIND_DECODER;
-+            }
-+#endif
  
-             err = av_hwframe_ctx_init(ctx->hwframes_ref);
-             if (err < 0) {
+ #if CONFIG_D3D11VA
+             if (frames->format == AV_PIX_FMT_D3D11) {
 diff --git a/libavfilter/vf_hwupload.c b/libavfilter/vf_hwupload.c
 --- a/libavfilter/vf_hwupload.c
 +++ b/libavfilter/vf_hwupload.c
@@ -134,7 +119,7 @@ diff --git a/libavfilter/vf_hwupload.c b/libavfilter/vf_hwupload.c
  #include "avfilter.h"
  #include "filters.h"
  #include "formats.h"
-@@ -160,6 +164,15 @@ static int hwupload_config_output(AVFilt
+@@ -160,6 +164,15 @@ static int hwupload_config_output(AVFilterLink *outlink)
      if (avctx->extra_hw_frames >= 0)
          ctx->hwframes->initial_pool_size = 2 + avctx->extra_hw_frames;
  
@@ -153,7 +138,7 @@ diff --git a/libavfilter/vf_hwupload.c b/libavfilter/vf_hwupload.c
 diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
 --- a/libavutil/hwcontext_d3d11va.c
 +++ b/libavutil/hwcontext_d3d11va.c
-@@ -236,7 +236,7 @@ static AVBufferRef *d3d11va_alloc_single
+@@ -236,7 +236,7 @@ static AVBufferRef *d3d11va_alloc_single(AVHWFramesContext *ctx)
          .ArraySize  = 1,
          .Usage      = D3D11_USAGE_DEFAULT,
          .BindFlags  = hwctx->BindFlags,
@@ -162,7 +147,7 @@ diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
      };
  
      hr = ID3D11Device_CreateTexture2D(device_hwctx->device, &texDesc, NULL, &tex);
-@@ -305,7 +305,7 @@ static int d3d11va_frames_init(AVHWFrame
+@@ -308,7 +308,7 @@ static int d3d11va_frames_init(AVHWFramesContext *ctx)
          .ArraySize  = ctx->initial_pool_size,
          .Usage      = D3D11_USAGE_DEFAULT,
          .BindFlags  = hwctx->BindFlags,
@@ -171,7 +156,7 @@ diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
      };
  
      if (hwctx->texture) {
-@@ -322,7 +322,7 @@ static int d3d11va_frames_init(AVHWFrame
+@@ -325,7 +325,7 @@ static int d3d11va_frames_init(AVHWFramesContext *ctx)
          ctx->initial_pool_size = texDesc2.ArraySize;
          hwctx->BindFlags = texDesc2.BindFlags;
          hwctx->MiscFlags = texDesc2.MiscFlags;

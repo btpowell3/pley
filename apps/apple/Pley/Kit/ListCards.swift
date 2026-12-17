@@ -1,5 +1,6 @@
 import PleyModel
 import PleyPlayer
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -62,7 +63,7 @@ struct CollectionTile: View {
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     Text(card.subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .lineLimit(1)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -143,11 +144,13 @@ struct PlaylistMosaic: View {
     }
 }
 
-/// A playlist's tile: its mosaic, its title and "12 items · 3h 12m".
+/// A playlist's tile: its mosaic, its title and "12 items · 3h 12m";
+/// among music, a video playlist is marked Video (`marksVideo`).
 struct PlaylistTile: View {
     let app: AppModel
     let card: PlaylistCard
     let width: CGFloat
+    var marksVideo = false
     let open: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -160,6 +163,9 @@ struct PlaylistTile: View {
                     .overlay(alignment: .topLeading) {
                         if card.smart { ListBadge(text: localized("Smart")).padding(6) }
                     }
+                    .overlay(alignment: .bottomLeading) {
+                        if marksVideo && card.video { ListBadge(text: localized("Video")).padding(6) }
+                    }
                     .overlay {
                         if hovering && reduceMotion {
                             RoundedRectangle(cornerRadius: Metrics.corner).strokeBorder(Color.accentColor, lineWidth: 2)
@@ -171,7 +177,7 @@ struct PlaylistTile: View {
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
                     Text(card.meta)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .lineLimit(1)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -214,6 +220,8 @@ struct PlayShuffleButtons: View {
     var remote: RemoteModel?
     var cast: CastTarget?
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         // One under the other at the accessibility text sizes, so neither word breaks;
@@ -230,9 +238,9 @@ struct PlayShuffleButtons: View {
                     .frame(minWidth: 90)
                     // In a list's row the symbol takes the accent color, the
                     // button's own, and vanishes; it is drawn as the words are.
-                    .foregroundStyle(canPlay ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(canPlay ? AnyShapeStyle(palette[.accentFg]) : AnyShapeStyle(.secondary))
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.themedProminent)
             .disabled(!canPlay)
             .accessibilityIdentifier("\(prefix).play")
             Button(action: shuffle) {

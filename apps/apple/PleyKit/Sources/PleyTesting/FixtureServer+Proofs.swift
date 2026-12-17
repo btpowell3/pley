@@ -82,6 +82,14 @@ extension FixtureServer {
         else { return notFound(request.path) }
         info["id"] = serverId
         if let language = s.account.serverLanguage { info["language"] = language }
+        if let formats = s.account.serverFormats {
+            info["date_format"] = formats.date
+            info["time_format"] = formats.time
+        } else {
+            // The fixture is a Pley with none chosen: as one from before them, it names none.
+            info.removeValue(forKey: "date_format")
+            info.removeValue(forKey: "time_format")
+        }
         let challenge = request.query["challenge"]
         let proofId = request.query["proof_id"]
         if challenge == nil && proofId == nil { return json(200, info) }

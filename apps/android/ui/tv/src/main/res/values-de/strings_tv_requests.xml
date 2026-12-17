@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_requests_loading">„Entdecken“ wird geladen</string>
+    <string name="tv_requests_nothing_title">Gerade ist hier nichts</string>
+    <string name="tv_requests_nothing_body">Auf den Listen von TMDB ist nichts, was dieses Profil anfragen kann. Such stattdessen nach einem Titel.</string>
+    <string name="tv_requests_list_nothing_body">Auf der Liste von TMDB ist nichts, was dieses Profil anfragen kann.</string>
+    <string name="tv_requests_list_failed">Konnte nicht geladen werden</string>
+    <string name="tv_requests_none_yet">Hier ist noch nichts</string>
+    <string name="tv_requests_search_none_yet">Noch nichts für „%1$s“</string>
+    <string name="tv_requests_none_yet_body">Auf den bisher gelesenen Seiten von TMDB ist nichts, was dieses Profil anfragen kann.</string>
+    <string name="tv_requests_show_more">Mehr anzeigen</string>
+    <string name="tv_requests_results_for">Ergebnisse für „%1$s“</string>
+
+    <string name="tv_requests_overview">Beschreibung</string>
+    <string name="tv_requests_back">Zurück</string>
+
+    <string name="tv_requests_sign_in_title">Erneut anmelden?</string>
+    <string name="tv_requests_sign_in_body">Dieser Fernseher zeigt einen Code, um ihn wieder mit %1$s zu verbinden.</string>
+
+    <string name="tv_requests_kind_all">Filme und Serien</string>
+    <string name="tv_requests_asked_by">Angefragt von</string>
+    <string name="tv_requests_find">Etwas zum Anfragen finden</string>
+
+    <string name="tv_requests_close">Schließen</string>
+</resources>

@@ -601,13 +601,14 @@ fn info_height(ui: &Ui, sections: &[FactBlock], width: f32) -> f32 {
     h + 24.0
 }
 
-/// A fact's label, up to two lines: French and Spanish labels can outgrow the column.
+/// A fact's label, wrapped in its column: French and Spanish labels can outgrow it.
 fn label_opts() -> TextOpts {
-    TextOpts::wrap(FACT_LABEL_W - 8.0, 2)
+    TextOpts::wrap(FACT_LABEL_W - 8.0, 0)
 }
 
+/// A fact's value, wrapped whole: the server's reasons run long, and the panel scrolls.
 fn value_opts(width: f32) -> TextOpts {
-    TextOpts::wrap((width - FACT_LABEL_W).max(1.0), 3)
+    TextOpts::wrap((width - FACT_LABEL_W).max(1.0), 0)
 }
 
 fn fact_height(ui: &Ui, f: &Fact, width: f32) -> f32 {
@@ -616,7 +617,7 @@ fn fact_height(ui: &Ui, f: &Fact, width: f32) -> f32 {
     label.max(value).max(theme::CAPTION.line_height)
 }
 
-/// A fact: its label in Muted in a 112 dp column, up to two lines, its value in Fg, up to three.
+/// A fact: its label in Muted in a 112 dp column, its value in Fg, each on as many lines as it takes.
 fn fact_line(ui: &mut Ui, f: &Fact, at: Point, width: f32) -> f32 {
     let label = ui.text(at, &f.label, &theme::CAPTION, &label_opts(), theme::muted());
     let value =

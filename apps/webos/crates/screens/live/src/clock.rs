@@ -234,7 +234,7 @@ mod tests {
         assert_eq!(c.time(t), "20:30");
         assert_eq!(c.day(t), "Today");
         assert_eq!(c.day(t + 86_400), "Tomorrow");
-        assert_eq!(c.day(t + 2 * 86_400), "Sun 1 Nov");
+        assert_eq!(c.day(t + 2 * 86_400), "Sun, Nov 1");
         let twelve = Clock::new(t, 3600, false);
         assert_eq!(twelve.time(t), "8:30 PM");
         // Midnight on the TV is 23:00 UTC.
@@ -259,7 +259,7 @@ mod tests {
         // Midnight on Monday is 05:00 UTC, no longer 04:00.
         assert!(c.midnight(change + 23 * 3600));
         assert!(!c.midnight(change + 22 * 3600));
-        assert_eq!(c.day(change + 23 * 3600), "Mon 2 Nov");
+        assert_eq!(c.day(change + 23 * 3600), "Mon, Nov 2");
         assert_eq!(c.day(change + 23 * 3600 - 1), "Tomorrow");
     }
 

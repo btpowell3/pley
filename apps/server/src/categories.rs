@@ -93,12 +93,26 @@ pub enum Refused {
     NotFound,
 }
 
+/// A name in small letters, the dotted and the dotless i alike, so names
+/// that differ only in their capitals are the same: Turkish "DİĞER" is
+/// "Diğer", where `to_lowercase` would make its İ an i with a dot above.
+fn alike(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    for c in name.chars() {
+        match c {
+            'İ' | 'ı' => out.push('i'),
+            c => out.extend(c.to_lowercase()),
+        }
+    }
+    out
+}
+
 /// Whether `title` is already a category's name, Pley's own included (in
 /// any of the server's languages) so the list never shows two alike.
 async fn taken(db: &Db, title: &str, except: Option<i64>) -> sqlx::Result<bool> {
-    let wanted = title.to_lowercase();
+    let wanted = alike(title);
     for language in i18n::LANGUAGES {
-        if list(db, language).await?.iter().any(|c| Some(c.id) != except && c.title.to_lowercase() == wanted) {
+        if list(db, language).await?.iter().any(|c| Some(c.id) != except && alike(&c.title) == wanted) {
             return Ok(true);
         }
     }
@@ -234,17 +248,15 @@ pub async fn place_by_labels(db: &Db, collection_id: i64) -> sqlx::Result<()> {
 /// keeps the label, else a new one, last. Another request making the same
 /// one meanwhile is found the second time round.
 async fn for_label(db: &Db, label: &str) -> sqlx::Result<i64> {
-    let wanted = label.to_lowercase();
+    let wanted = alike(label);
     let title: String = label.chars().take(MAX_TITLE).collect();
     for _ in 0..2 {
         let categories = list(db, "en").await?;
-        if let Some(made) =
-            categories.iter().find(|c| c.from_label.as_ref().is_some_and(|f| f.to_lowercase() == wanted))
-        {
+        if let Some(made) = categories.iter().find(|c| c.from_label.as_ref().is_some_and(|f| alike(f) == wanted)) {
             return Ok(made.id);
         }
         for language in i18n::LANGUAGES {
-            let named = list(db, language).await?.into_iter().find(|c| c.title.to_lowercase() == title.to_lowercase());
+            let named = list(db, language).await?.into_iter().find(|c| alike(&c.title) == alike(&title));
             if let Some(found) = named {
                 if found.key.is_none() && found.from_label.is_none() {
                     sqlx::query("UPDATE collection_categories SET from_label = ? WHERE id = ? AND from_label IS NULL")
@@ -306,6 +318,8 @@ mod tests {
         assert_eq!(create(&db, "holidays").await.unwrap(), Err(Refused::Taken));
         // Pley's own names, in any of the server's languages, are taken too.
         assert_eq!(create(&db, "Sagas").await.unwrap(), Err(Refused::Taken));
+        // Turkish's dotted capital İ is the same letter as its small i.
+        assert_eq!(create(&db, "DİĞER").await.unwrap(), Err(Refused::Taken));
         let decades = create(&db, "Decades").await.unwrap().unwrap();
         assert_eq!(rename(&db, decades, "HOLIDAYS").await.unwrap(), Err(Refused::Taken));
         rename(&db, decades, "By decade").await.unwrap().unwrap();

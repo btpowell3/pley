@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_title">ライブTV</string>
+    <plurals name="livetv_entry_channels">
+        <item quantity="other">%1$,dチャンネル</item>
+    </plurals>
+    <string name="livetv_show_guide">番組表を表示</string>
+    <string name="livetv_show_channels">チャンネルを表示</string>
+    <string name="livetv_search">チャンネル、グループ、放送中の番組を検索</string>
+    <string name="livetv_search_clear">クリア</string>
+    <string name="livetv_failed">ライブTVを読み込めませんでした</string>
+    <string name="livetv_not_allowed_title">このプロフィールではライブTVを利用できません</string>
+    <string name="livetv_not_allowed_body">管理者がPleyのウェブアプリの「設定 → ライブTV」で利用可能にできます。</string>
+    <string name="livetv_none_title">まだチャンネルがありません</string>
+    <string name="livetv_none_body">管理者がPleyのウェブアプリでIPTVプロバイダーを追加すると、ここにチャンネルが表示されます。</string>
+    <string name="livetv_no_match_title">一致するチャンネルはありません</string>
+    <string name="livetv_no_match_search">名前、番号、放送中の番組に「%1$s」を含むチャンネルはありません。</string>
+    <string name="livetv_no_match_group">このグループにはチャンネルがありません。</string>
+    <string name="livetv_categories">チャンネルグループ</string>
+    <string name="livetv_category_all">すべてのチャンネル</string>
+    <string name="livetv_category_favorites">お気に入り</string>
+    <string name="livetv_category_recent">最近視聴</string>
+    <string name="livetv_groups">グループ</string>
+    <string name="livetv_regions">地域</string>
+    <string name="livetv_more_groups">その他のグループ</string>
+    <string name="livetv_no_group_name">グループなし</string>
+    <string name="livetv_found_groups">グループ</string>
+    <string name="livetv_results_for">「%1$s」の検索結果</string>
+    <string name="livetv_none_favorites_title">まだお気に入りがありません</string>
+    <string name="livetv_none_favorites_body">チャンネルに星を付けると、ここに表示されます。</string>
+    <string name="livetv_none_recent_title">まだ何も視聴していません</string>
+    <string name="livetv_none_recent_body">視聴したチャンネルが新しい順にここに表示されます。</string>
+    <string name="livetv_favorite_failed">お気に入りを保存できませんでした：%1$s</string>
+
+    <string name="livetv_nothing_now">現在、番組表に情報はありません</string>
+    <string name="livetv_no_guide">このチャンネルの番組表はありません</string>
+    <string name="livetv_no_info">この時間の情報はありません</string>
+    <string name="livetv_next">次 %1$s · %2$s</string>
+    <plurals name="livetv_minutes_left">
+        <item quantity="other">残り%1$d分</item>
+    </plurals>
+    <plurals name="livetv_hours_left">
+        <item quantity="other">残り%1$d時間</item>
+    </plurals>
+    <string name="livetv_hours_minutes_left">残り%1$d時間%2$d分</string>
+    <string name="livetv_today">今日</string>
+    <string name="livetv_tomorrow">明日</string>
+    <string name="livetv_yesterday">昨日</string>
+    <string name="livetv_now">現在</string>
+    <string name="livetv_badge_live">ライブ</string>
+    <string name="livetv_badge_new">初回</string>
+    <string name="livetv_on_now">放送中</string>
+    <string name="livetv_watch">%1$sを視聴</string>
+    <string name="livetv_watch_with_now">%1$sを視聴、放送中：%2$s</string>
+
+    <string name="livetv_watch_now">今すぐ視聴</string>
+    <string name="livetv_watch_channel">チャンネルを視聴</string>
+    <string name="livetv_favorite_add">お気に入りに追加</string>
+    <string name="livetv_favorite_remove">お気に入りから削除</string>
+    <string name="livetv_favorite_on">お気に入り</string>
+    <string name="livetv_no_description">番組表にはこれ以上の情報がありません。</string>
+    <string name="livetv_ended">放送は終了しました。</string>
+    <string name="livetv_episode">S%1$d E%2$d</string>
+    <string name="livetv_episode_only">E%1$d</string>
+
+    <string name="live_player_back">戻る</string>
+    <string name="live_player_tuning">選局中…</string>
+    <string name="live_player_channels">チャンネル</string>
+    <string name="live_player_change_group">グループを変更</string>
+    <string name="live_player_search">チャンネルを検索</string>
+    <string name="live_player_channel_up">次のチャンネル</string>
+    <string name="live_player_channel_down">前のチャンネル</string>
+    <string name="live_player_live">ライブ</string>
+    <string name="live_player_radio">音声のみ</string>
+    <string name="live_player_no_channel">チャンネル%1$sはありません</string>
+    <string name="live_player_retry">再試行</string>
+    <string name="live_player_other_channels">他のチャンネル</string>
+    <string name="live_player_back_to_guide">番組表に戻る</string>
+    <string name="live_player_busy">すべての接続が使用中です</string>
+    <plurals name="live_player_connections_watching">
+        <item quantity="other">%1$d件の接続が視聴中です：</item>
+    </plurals>
+    <string name="live_player_held_by_you">あなた（別のデバイス）</string>
+    <plurals name="live_player_held_by_people">
+        <item quantity="other">他%1$d人</item>
+    </plurals>
+    <string name="live_player_take_over">代わりにここで視聴</string>
+    <string name="live_player_none_to_take">すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。</string>
+    <string name="live_player_stopped">ライブTVが停止しました</string>
+    <string name="live_player_watch_again">もう一度視聴</string>
+    <string name="live_player_missing">このチャンネルはもうありません</string>
+    <string name="live_player_not_allowed">このプロフィールではライブTVを利用できません</string>
+    <string name="live_player_unavailable">%1$sは再生されていません</string>
+    <string name="live_player_offline">サーバーに接続できません</string>
+    <string name="live_player_failed">%1$sを開始できませんでした</string>
+</resources>

@@ -1,0 +1,11 @@
+{
+  "title": "İzleme geçmişi",
+  "emptyTitle": "Henüz geçmiş yok",
+  "empty": "Bitirdiğiniz filmler, bölümler ve şarkılar burada görünür.",
+  "failed": "İzleme geçmişiniz yüklenemedi",
+  "more": "Daha fazla göster",
+  "loading": "Yükleniyor…",
+  "plays_one": "{{count}} oynatma",
+  "plays_other": "{{count}} oynatma",
+  "remove": "Geçmişten kaldır: {{title}}"
+}

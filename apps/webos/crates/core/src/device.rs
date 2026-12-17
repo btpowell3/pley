@@ -133,7 +133,8 @@ pub trait Device: Send + Sync {
     fn caps(&self, overrides: &CapsOverrides) -> CapsReport;
     /// The TV's IPv4 address, for "Search this network" and the address entry.
     fn local_ipv4(&self) -> Option<Ipv4Addr>;
-    /// Times of day as `21:05` rather than `9:05 PM`.
+    /// Times of day as `21:05` rather than `9:05 PM`, as the TV is set: what Settings' Time format
+    /// Automatic follows (`AppCx::clock_24h`).
     fn clock_24h(&self) -> bool;
     /// The TV's languages, its menus' first, as tags (`fr-CA`): the app shows the first Pley has
     /// when nothing else says which (docs/LG.md, "Language"). None until the TV has said.

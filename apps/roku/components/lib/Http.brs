@@ -51,8 +51,10 @@ end function
 
 ' text without control characters (line breaks kept with keepLines) and
 ' without the invisible characters that turn or hide text (direction
-' marks and overrides, zero-width ones), at most max characters. Native
-' calls only: it runs for every title of every list.
+' marks and overrides, zero-width ones), at most max characters: longer,
+' it ends at a word with an ellipsis (a long server error is cut at a word,
+' not inside one). Native calls only: it runs for every title of every
+' list.
 function httpClean(text as dynamic, max as integer, keepLines as boolean) as string
     if GetInterface(text, "ifString") = invalid then return ""
     cache = httpCache()
@@ -69,7 +71,17 @@ function httpClean(text as dynamic, max as integer, keepLines as boolean) as str
         out = cache.controls.ReplaceAll(out, " ")
     end if
     out = out.Trim()
-    if Len(out) > max then out = Left(out, max).Trim()
+    if Len(out) > max
+        ' At the last word that ends near the cut; a word longer than that
+        ' (an address) is cut where it is.
+        cut = Left(out, max - 1)
+        after = Mid(out, max, 1)
+        if after <> " " and after <> Chr(10)
+            word = cache.lastWord.Replace(cut, "")
+            if Len(word) >= max - 40 then cut = word
+        end if
+        out = cut.Trim() + "…"
+    end if
     return out
 end function
 
@@ -88,6 +100,7 @@ function httpCache() as object
             nonAscii: CreateObject("roRegex", "[^\x00-\x7F]", ""),
             controls: CreateObject("roRegex", "[\x00-\x1F\x7F]+", ""),
             controlsButLines: CreateObject("roRegex", "[\x00-\x09\x0B-\x1F\x7F]", ""),
+            lastWord: CreateObject("roRegex", "\s+\S*$", ""),
             unreserved: CreateObject("roRegex", "^[A-Za-z0-9._~\-]*$", "")
         }
     end if

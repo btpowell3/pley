@@ -81,36 +81,30 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
         #expect(LibraryParams.sorts(for: .shows).contains(.bitrate))
     }
 
-    @Test func aMusicLibrarysAlbumsAreListAlbumsInTheWebsQuery() {
-        let albums = LibraryParams(listing: .albums, sort: .year)
-        #expect(albums.queryString == "list=albums&sort=year")
-        #expect(LibraryParams.parse(albums.queryString) == albums)
-        #expect(LibraryParams(tab: .recommended, listing: .albums).queryString == "tab=recommended&list=albums")
-        // Artists are the listing as it comes: never named. Anything else is artists too.
-        #expect(LibraryParams(listing: .artists).queryString == "")
-        #expect(LibraryParams.parse("list=artists") == LibraryParams())
-        #expect(LibraryParams.parse("list=tracks") == LibraryParams())
-        // Albums are asked for by their kind, first, as the web asks; artists are the library's own titles.
-        #expect(albums.query == LibraryQuery(kind: .album, sort: "year", order: "desc"))
-        #expect(albums.query.items(offset: 0, limit: 100).first == URLQueryItem(name: "kind", value: "album"))
-        #expect(LibraryParams().query.kind == nil)
-        #expect(!LibraryParams().query.items(offset: 0, limit: 100).contains { $0.name == "kind" })
+    @Test func resolutionAndDynamicRangeGoToTheWebsQueryAndBack() {
+        let params = LibraryParams(sort: .year, resolution: .uhd, dynamicRange: .dolbyVision)
+        #expect(params.queryString == "sort=year&resolution=4k&dynamic_range=dolby_vision")
+        #expect(LibraryParams.parse(params.queryString) == params)
+        #expect(params.filtered && params.badges)
+        #expect(params.query.resolution == "4k" && params.query.dynamicRange == "dolby_vision")
+        #expect(!params.cleared().filtered && !params.cleared().badges)
+        // Sorted by bitrate, posters carry their badges without a filter.
+        #expect(LibraryParams(sort: .bitrate).badges && !LibraryParams(sort: .bitrate).filtered)
+        // Values the server doesn't take are dropped.
+        #expect(LibraryParams.parse("resolution=8k&dynamic_range=hdr12") == LibraryParams())
+        // Music and audiobooks have neither.
+        #expect(params.valid(for: .music) == LibraryParams())
+        #expect(params.valid(for: .shows) == params)
     }
 
-    @Test func albumsHaveTheirOwnSortsAndStartByTitle() {
-        #expect(LibraryParams.sorts(for: .music, listing: .albums) == [.title, .year, .added, .userRating, .lastPlayed])
-        // By year: albums, not artists.
-        let byYear = LibraryParams(listing: .albums, sort: .year, order: .ascending)
-        #expect(byYear.valid(for: .music) == byYear)
-        var artists = byYear
-        artists.listing = .artists
-        #expect(artists.valid(for: .music) == LibraryParams())
-        // Switching lists by title, A to Z: the two sort by different things.
-        #expect(LibraryParams(sort: .lastPlayed, order: .ascending).listed(.albums) == LibraryParams(listing: .albums))
-        #expect(byYear.listed(.artists) == LibraryParams())
-        // Only music lists albums.
-        #expect(byYear.valid(for: .movies) == LibraryParams(sort: .year, order: .ascending))
-        #expect(byYear.valid(for: .shows).query.kind == nil)
+    @Test func anAudiobookLibrarySortsByAuthorAZ() {
+        #expect(LibraryParams.sorts(for: .audiobooks) == [.title, .author, .year, .added])
+        #expect(LibraryParams.sorts(for: .movies).contains(.author) == false)
+        #expect(LibraryParams.defaultOrder(.author) == .ascending)
+        #expect(LibrarySort.author.rawValue == "author")
+        // The author sort stays on an audiobook library and falls back to Title elsewhere.
+        #expect(LibraryParams(sort: .author).valid(for: .audiobooks).sort == .author)
+        #expect(LibraryParams(sort: .author).valid(for: .movies).sort == .title)
     }
 }
 
@@ -276,6 +270,45 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
         #expect(model.alpha == nil)
     }
 
+    @Test func anAudiobookLibraryOffersNoFilterNorSmartPlaylist() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.addLibrary(id: 8, name: "Books", kind: "audiobooks", count: 3)
+        let app = try await signedIn(server)
+        let books = LibraryModel(app: app, libraryId: 8, view: "sort=author&genre=Drama")
+        await books.load()
+        #expect(books.state == .loaded)
+        #expect(!books.filterable && !books.savable)
+        #expect(books.params == LibraryParams(sort: .author))
+        #expect(server.requests("/api/libraries/8/filters").isEmpty)
+
+        let movies = LibraryModel(app: app, libraryId: 8_000)
+        server.addLibrary(id: 8_000, name: "Clips", count: 3)
+        await movies.load()
+        #expect(movies.filterable && movies.savable)
+    }
+
+    @Test func aBookWhosePartsDontLoadSaysSoAndTriesAgain() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.addLibrary(id: 7, name: "Books", kind: "audiobooks", count: 3)
+        server.refuseChildren(status: 500)
+        let app = try await signedIn(server)
+        let model = BookModel(app: app, itemId: 700_001)
+        await model.load()
+        guard case .failed = model.state else {
+            Issue.record("expected a failure, got \(model.state)")
+            return
+        }
+        #expect(model.page == nil)
+
+        // Try again.
+        server.refuseChildren(status: nil)
+        await model.load()
+        #expect(model.state == .loaded)
+        #expect(model.page?.partsLoading == false)
+    }
+
     @Test func theViewIsRememberedAndSeeAllWinsOnce() async throws {
         let server = try await fixture()
         defer { server.stop() }
@@ -315,58 +348,63 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
         #expect(gone.state == .notFound)
     }
 
-    @Test func aMusicLibraryListsItsAlbumsAsWellAsItsArtists() async throws {
+    @Test func aFilterByResolutionOrRangeAsksForItAndShowsTheBadges() async throws {
         let server = try await fixture()
         defer { server.stop() }
-        server.addLibrary(id: 7, name: "Songs", kind: "music", count: 40)
         let app = try await signedIn(server)
-        let model = LibraryModel(app: app, libraryId: 7)
+        let model = LibraryModel(app: app, libraryId: 1)
         await model.load()
-        #expect(model.listing == .artists)
-        #expect(model.sorts == [.title, .added, .userRating, .lastPlayed])
-        let artist = try #require(model.grid?.tile(at: 0))
-        #expect(Screen.page(of: artist.item) == .artist(artist.id))
-        #expect(server.requests("/api/libraries/7/items").allSatisfy { $0.query["kind"] == nil })
-        model.sort(by: .lastPlayed)
+        // The library's choices, in the server's order.
+        #expect(model.resolutions == [.uhd, .fullHD])
+        #expect(model.dynamicRanges == [.hdr10, .dolbyVision, .sdr])
+        #expect(model.grid?.tile(at: 0)?.badges == [])
 
-        // Albums start by title, A to Z, whatever the artists were sorted by.
-        model.list(.albums)
-        #expect(model.params == LibraryParams(listing: .albums))
-        #expect(model.sorts == [.title, .year, .added, .userRating, .lastPlayed])
-        #expect(await eventually { model.grid?.tile(at: 0)?.item.kind == .album })
-        let album = try #require(model.grid?.tile(at: 0))
-        // Each tile is drawn and opens by its own kind.
-        #expect(album.shape == .square && album.subtitle == "A 00001 · 1990")
-        #expect(Screen.page(of: album.item) == .album(album.id))
-        let asked = try #require(server.requests("/api/libraries/7/items").last { $0.query["kind"] == "album" })
-        #expect(asked.query["sort"] == "title" && asked.query["order"] == "asc")
-        // By title, more than 30 albums have their A to Z.
-        #expect(await eventually { model.alpha != nil })
-        // Choosing it again changes nothing.
-        model.list(.albums)
-        #expect(model.alpha != nil)
-        model.sort(by: .year)
-        #expect(await eventually { server.requests("/api/libraries/7/items").last?.query["sort"] == "year" })
-        #expect(server.requests("/api/libraries/7/items").last?.query["kind"] == "album")
+        model.filter(resolution: .uhd)
+        model.filter(dynamicRange: .dolbyVision)
+        #expect(model.filterSummary == "4K · Dolby Vision")
+        #expect(await eventually { model.grid?.total == 1 })
+        // The first listing's A to Z may still be reading: the new one is found by its filter.
+        let asked = try #require(server.requests("/api/libraries/1/items").last { $0.query["dynamic_range"] != nil })
+        #expect(asked.query["resolution"] == "4k" && asked.query["dynamic_range"] == "dolby_vision")
+        let dune = try #require(model.grid?.tile(at: 0))
+        #expect(dune.title == "Dune" && dune.badges == ["4K", "DV"])
+        #expect(dune.spokenLabel.hasSuffix(", 4K, DV"))
 
-        // Opened again: on the albums, as it was left.
-        let again = LibraryModel(app: app, libraryId: 7)
+        // A choice the library has no more stays offered, to be seen and changed.
+        model.filter(resolution: .sd)
+        #expect(model.resolutions == [.uhd, .fullHD, .sd])
+        // Remembered, and cleared with the rest.
+        let again = LibraryModel(app: app, libraryId: 1)
         await again.load()
-        #expect(again.params == LibraryParams(listing: .albums, sort: .year))
-        // And back to the artists, by title.
-        again.list(.artists)
-        #expect(again.params == LibraryParams())
-        #expect(await eventually {
-            let last = server.requests("/api/libraries/7/items").last
-            return last != nil && last?.query["kind"] == nil && last?.query["sort"] == "title"
-        })
+        #expect(again.params.resolution == .sd && again.params.dynamicRange == .dolbyVision)
+        model.clearFilters()
+        #expect(!model.params.filtered)
+    }
 
-        // A movie library lists no albums: a view that asks for them is let go.
-        let movies = LibraryModel(app: app, libraryId: 1, view: "list=albums")
+    @Test func anAlbumIsListedWithItsArtistAndYear() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let app = try await signedIn(server)
+        let model = LibraryModel(app: app, libraryId: 3)
+        await model.load()
+        #expect(model.offersShows && !model.filterable)
+        #expect(model.sorts == [.title, .added, .userRating, .lastPlayed])
+        model.show(.albums)
+        #expect(model.sorts.contains(.year))
+        #expect(await eventually { model.grid?.total == 1 })
+        let asked = try #require(server.requests("/api/libraries/3/items").last { $0.query["kind"] != nil })
+        #expect(asked.query["kind"] == "album" && asked.query["sort"] == "title")
+        let album = try #require(model.grid?.tile(at: 0))
+        #expect(album.title == "All Melody" && album.subtitle == "Nils Frahm · 2018" && album.shape == .square)
+
+        let again = LibraryModel(app: app, libraryId: 3)
+        await again.load()
+        #expect(again.params.shows == .albums)
+        // A movie library has no such choice.
+        let movies = LibraryModel(app: app, libraryId: 1)
         await movies.load()
-        #expect(movies.listing == nil && movies.params == LibraryParams())
-        movies.list(.albums)
-        #expect(movies.params == LibraryParams())
+        movies.show(.albums)
+        #expect(!movies.offersShows && movies.params.shows == .artists)
     }
 
     @Test func librariesMoveAtOnceAndSaveInOrder() async throws {
@@ -494,6 +532,22 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
         #expect(home.info?.title == movie.item.title)
         #expect(home.info?.complete == false)
         #expect(await eventually { home.info?.complete == true })
+    }
+
+    /// Apple TV's Home shows the focused title's backdrop: its own, else
+    /// an episode's show's, else the episode's still.
+    @Test func homeInfoHasTheBackdropBehindHome() {
+        var movie = ItemSummary(id: 1, libraryId: 1, kind: .movie, title: "Arrival")
+        movie.backdropUrl = "/api/items/1/images/backdrop"
+        #expect(HomeInfo(movie, detail: nil).backdrops == ["/api/items/1/images/backdrop"])
+
+        var episode = ItemSummary(id: 12, libraryId: 2, kind: .episode, title: "Glasshouse")
+        episode.grandparentId = 10
+        episode.thumbUrl = "/api/items/12/images/thumb"
+        #expect(HomeInfo(episode, detail: nil).backdrops
+            == ["/api/items/10/images/backdrop", "/api/items/12/images/thumb"])
+
+        #expect(HomeInfo(ItemSummary(id: 3, libraryId: 1, kind: .movie, title: "Bare"), detail: nil).backdrops.isEmpty)
     }
 
     @Test func homeSaysWhyItIsEmpty() async throws {

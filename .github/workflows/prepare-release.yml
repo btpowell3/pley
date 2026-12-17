@@ -59,9 +59,9 @@ jobs:
           UNITS: ${{ inputs.units }}
           BUMP: ${{ inputs.bump }}
         run: |
-          # The web Samsung app too, though its package is signed by hand: the
-          # catalogs that build it from master offer TVs an update only when
-          # its version goes up (docs/TV_PLATFORMS.md, Releases).
+          # The web Samsung app too: catalogs such as Apps2Samsung offer TVs
+          # an update only when its version goes up (docs/TV_PLATFORMS.md,
+          # Releases).
           if [ -z "${UNITS//[ ,]/}" ]; then
             UNITS=$(bun scripts/release.mjs --json | jq -r '.[] | select(.entries > 0) | .unit')
           fi

@@ -1284,7 +1284,7 @@ dependencies = [
 
 [[package]]
 name = "pley-lg"
-version = "0.1.18"
+version = "0.1.25"
 dependencies = [
  "libc",
  "pley-base",
@@ -1442,6 +1442,7 @@ dependencies = [
  "pley-requests",
  "pley-shell",
  "pley-ui",
+ "serde_json",
 ]
 
 [[package]]
@@ -1455,6 +1456,7 @@ dependencies = [
  "pley-host",
  "pley-i18n",
  "pley-kit",
+ "pley-live",
  "pley-player",
  "pley-shell",
  "pley-ui",
@@ -1507,6 +1509,7 @@ dependencies = [
  "memmap2",
  "miniz_oxide 0.8.9",
  "pley-base",
+ "pley-i18n",
  "rustybuzz",
  "unicode-bidi",
  "unicode-linebreak",

@@ -189,6 +189,35 @@ fn errors_are_in_the_language_shown_but_the_servers_words_stay_its_own() {
             "No se puede leer la respuesta del servidor: ¿es Pley y está actualizado?"
         );
     });
+    // Japanese ends its sentences with its own full stop; the server's English keeps a point.
+    with_language(Language::Ja, || {
+        assert_eq!(
+            ApiError::Net(NetError::TimedOut).problem(),
+            "時間内に応答がありません。サーバーの電源が入っていて、このデバイスが同じネットワークにあることを確認してください。"
+        );
+        assert_eq!(ApiError::SignedOut.problem(), "サインアウトされました。もう一度サインインしてください。");
+        let theirs = Response::json(404, &serde_json::json!({"code": "not_found", "message": "item 42 not found"}));
+        assert_eq!(ApiError::from_response(&theirs).problem(), "Item 42 not found.");
+    });
+    // Chinese takes 。 too; Korean, written with spaces, ends with a dot.
+    assert_eq!(sentence("找不到项目"), "找不到项目。");
+    assert_eq!(sentence("항목을 찾을 수 없습니다"), "항목을 찾을 수 없습니다.");
+}
+
+#[test]
+fn sentences_follow_a_chinese_or_japanese_full_stop_with_no_space() {
+    assert_eq!(
+        join_sentences([Some("ディスクがいっぱいです。"), None, Some("2時間後に再試行します")]),
+        "ディスクがいっぱいです。2時間後に再試行します"
+    );
+    assert_eq!(join_sentences([Some("磁盘已满！"), Some(""), Some("稍后再试。")]), "磁盘已满！稍后再试。");
+    assert_eq!(
+        join_sentences([Some("Disk full."), Some("Trying again in 2 hours")]),
+        "Disk full. Trying again in 2 hours"
+    );
+    // A server's English message keeps its space before Japanese words.
+    assert_eq!(join_sentences([Some("Disk full."), Some("2時間後に再試行します")]), "Disk full. 2時間後に再試行します");
+    assert_eq!(join_sentences([None, None]), "");
 }
 
 #[test]

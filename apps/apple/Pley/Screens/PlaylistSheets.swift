@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -42,61 +43,65 @@ private struct AddToPlaylistSheet: View {
 
     var body: some View {
         Form {
-            Section {
-                Text(model.title ?? " ")
-                    .font(.headline)
-                    .redacted(reason: model.title == nil ? .placeholder : [])
-                    .accessibilityIdentifier("addToPlaylist.what")
-            }
-            Section("New Playlist") {
-                HStack {
-                    TextField("Title", text: $title)
-                        .focused($naming)
-                        .submitLabel(.done)
-                        .onSubmit(create)
-                        .accessibilityIdentifier("addToPlaylist.new.title")
-                    Button("Create", action: create)
-                        .disabled(Playlists.check(title) != nil || model.busy)
-                        .accessibilityIdentifier("addToPlaylist.new.create")
+            Group {
+                Section {
+                    Text(model.title ?? " ")
+                        .font(.headline)
+                        .redacted(reason: model.title == nil ? .placeholder : [])
+                        .accessibilityIdentifier("addToPlaylist.what")
                 }
-            }
-            Section("Playlists") {
-                if let playlists = model.playlists {
-                    if playlists.isEmpty {
-                        Text(model.kind == .audio ? localized("No music playlists yet") : localized("No playlists yet"))
-                            .foregroundStyle(.secondary)
+                Section("New Playlist") {
+                    HStack {
+                        TextField("Title", text: $title)
+                            .focused($naming)
+                            .submitLabel(.done)
+                            .onSubmit(create)
+                            .accessibilityIdentifier("addToPlaylist.new.title")
+                        Button("Create", action: create)
+                            .disabled(Playlists.check(title) != nil || model.busy)
+                            .accessibilityIdentifier("addToPlaylist.new.create")
                     }
-                    ForEach(playlists) { card in
-                        Button {
-                            Task { if await model.add(to: card) { app.shell.sheet = nil } }
-                        } label: {
-                            HStack(spacing: 12) {
-                                PlaylistMosaic(app: app, artwork: card.artwork, video: card.video, size: 44)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(card.title).foregroundStyle(.primary)
-                                    Text(card.meta).font(.footnote).foregroundStyle(.secondary)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                            // The whole row takes the tap, not only its words.
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                }
+                Section("Playlists") {
+                    if let playlists = model.playlists {
+                        if playlists.isEmpty {
+                            Text(model.kind == .audio ? localized("No music playlists yet") : localized("No playlists yet"))
+                                .mutedText()
                         }
-                        .buttonStyle(.plain)
-                        .disabled(model.busy)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(card.spokenLabel)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("addToPlaylist.playlist.\(card.id)")
+                        ForEach(playlists) { card in
+                            Button {
+                                Task { if await model.add(to: card) { app.shell.sheet = nil } }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    PlaylistMosaic(app: app, artwork: card.artwork, video: card.video, size: 44)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(card.title).foregroundStyle(.primary)
+                                        Text(card.meta).font(.footnote).mutedText()
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                                // The whole row takes the tap, not only its words.
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(model.busy)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(card.spokenLabel)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("addToPlaylist.playlist.\(card.id)")
+                        }
+                    } else {
+                        ProgressView()
                     }
-                } else {
-                    ProgressView()
-                }
-                if let failure = model.failure {
-                    Text(asSentence(failure)).font(.footnote).foregroundStyle(.red)
+                    if let failure = model.failure {
+                        Text(asSentence(failure)).font(.footnote).dangerText()
+                    }
                 }
             }
+            .themedRows()
         }
+        .themedList()
         #if os(macOS)
         .formStyle(.grouped)
         #endif
@@ -140,32 +145,36 @@ private struct NewPlaylistSheet: View {
 
     var body: some View {
         Form {
-            Section {
-                TextField("Title", text: $title)
-                    .onSubmit(create)
-                    .accessibilityIdentifier("newPlaylist.title")
-                if tried, let problem = Playlists.check(title) {
-                    Text(problem).font(.footnote).foregroundStyle(.red)
+            Group {
+                Section {
+                    TextField("Title", text: $title)
+                        .onSubmit(create)
+                        .accessibilityIdentifier("newPlaylist.title")
+                    if tried, let problem = Playlists.check(title) {
+                        Text(problem).font(.footnote).dangerText()
+                    }
+                } footer: {
+                    if smart {
+                        Text("It plays what these filters find, as the library changes.")
+                    }
                 }
-            } footer: {
+                if model.asksKind {
+                    Picker("Plays", selection: $kind) {
+                        Text("Movies & TV").tag(PlaylistKind.video)
+                        Text("Music").tag(PlaylistKind.audio)
+                    }
+                    .accessibilityIdentifier("newPlaylist.kind")
+                }
                 if smart {
-                    Text("It plays what these filters find, as the library changes.")
+                    Section("Filters") {
+                        Text(model.filters)
+                            .accessibilityIdentifier("newPlaylist.filters")
+                    }
                 }
             }
-            if model.asksKind {
-                Picker("Plays", selection: $kind) {
-                    Text("Movies & TV").tag(PlaylistKind.video)
-                    Text("Music").tag(PlaylistKind.audio)
-                }
-                .accessibilityIdentifier("newPlaylist.kind")
-            }
-            if smart {
-                Section("Filters") {
-                    Text(model.filters)
-                        .accessibilityIdentifier("newPlaylist.filters")
-                }
-            }
+            .themedRows()
         }
+        .themedList()
         #if os(macOS)
         .formStyle(.grouped)
         #endif

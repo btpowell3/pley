@@ -49,6 +49,19 @@ describe("EditDialogs", () => {
     );
   });
 
+  it("splits genres at commas, and at the 、 and ， Chinese and Japanese list with", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({ "PATCH /api/items/5": () => movie() });
+    renderWithProviders(<EditDialogs item={movie()} dialog="details" onClose={() => {}} />);
+    await user.type(screen.getByLabelText("Genres"), "Drama, Thriller、ドラマ，スリラー");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "PATCH")?.body).toEqual({
+        genres: ["Drama", "Thriller", "ドラマ", "スリラー"],
+      }),
+    );
+  });
+
   it("suggests labels profiles' exceptions name before any title carries them", async () => {
     const user = userEvent.setup();
     mockApi({ "GET /api/labels": () => [{ label: "Kids OK", items: 0, rules: 2 }] });

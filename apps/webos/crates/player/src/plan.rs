@@ -28,7 +28,7 @@ pub enum Queue {
 pub struct PlayRequest {
     pub item_id: i64,
     pub file_id: Option<i64>,
-    /// Where to start; none: the resume point (or the start when watched or `from_start`).
+    /// Where to start; none: the resume point (or the start when `from_start`).
     pub start_ms: Option<i64>,
     pub from_start: bool,
     pub audio_index: Option<i64>,
@@ -65,12 +65,13 @@ pub fn choose_file<'a>(
     caps.and_then(|c| best_file(item, c)).or(item.files.first())
 }
 
-/// Where to start: as asked, else from the start when asked or watched, else the resume point.
+/// Where to start: as asked, else from the start when asked, else the resume point, watched or
+/// not (a watched title's place is a rewatch stopped part way).
 pub fn start_ms(item: &ItemDetail, req: &PlayRequest) -> i64 {
     if let Some(ms) = req.start_ms {
         return ms.max(0);
     }
-    if req.from_start || item.user_state.watched {
+    if req.from_start {
         return 0;
     }
     item.user_state.position_ms.max(0)
@@ -307,6 +308,23 @@ pub fn dv_container_mode(
     (!container.is_empty() && !dv_containers.iter().any(|c| c == container)).then_some(PlaybackMode::Remux)
 }
 
+/// `caps` for a session of `file`: a Dolby Vision file's stream asks for
+/// fMP4 segments first where the TV takes them. A remux keeps Dolby Vision
+/// in an fMP4 init's configuration record; in MPEG-TS only the master
+/// playlist names it, which LG's pipeline doesn't read: a webOS 6 set shows
+/// such a stream as HDR10.
+pub fn caps_for(caps: Option<ClientCaps>, file: Option<&MediaFile>) -> Option<ClientCaps> {
+    let mut caps = caps?;
+    let dolby_vision = file.and_then(video_of).is_some_and(|v| range_of(Some(v)) == DynamicRange::DolbyVision)
+        && caps.shows(DynamicRange::DolbyVision);
+    let segments = &mut caps.hls.segments;
+    if dolby_vision && let Some(i) = segments.iter().position(|s| s.eq_ignore_ascii_case("fmp4")) {
+        let fmp4 = segments.remove(i);
+        segments.insert(0, fmp4);
+    }
+    Some(caps)
+}
+
 /// Keyed playback addresses live under `/api/media/` (docs/API.md, "Keyed URLs").
 pub fn is_keyed(url: &str) -> bool {
     let path = match url.find("://") {
@@ -359,6 +377,18 @@ mod tests {
     }
 
     #[test]
+    fn play_resumes_a_rewatch_stopped_part_way() {
+        let mut item = ItemDetail::default();
+        item.summary.user_state.position_ms = 101_679;
+        item.summary.user_state.watched = true;
+        assert_eq!(start_ms(&item, &PlayRequest::item(1)), 101_679);
+        assert_eq!(start_ms(&item, &PlayRequest { from_start: true, ..PlayRequest::item(1) }), 0);
+        assert_eq!(start_ms(&item, &PlayRequest { start_ms: Some(5_000), ..PlayRequest::item(1) }), 5_000);
+        item.summary.user_state.position_ms = 0;
+        assert_eq!(start_ms(&item, &PlayRequest::item(1)), 0);
+    }
+
+    #[test]
     fn keyed_addresses() {
         assert!(is_keyed("/api/media/pley_mk_KEY/file.mkv"));
         assert!(is_keyed("http://nas:7539/api/media/pley_mk_KEY/master.m3u8"));
@@ -379,5 +409,34 @@ mod tests {
     fn widths() {
         assert_eq!(with_width("/api/items/1/images/thumb", 480), "/api/items/1/images/thumb?w=480");
         assert_eq!(with_width("/api/items/1/images/thumb?v=2", 480), "/api/items/1/images/thumb?v=2&w=480");
+    }
+    #[test]
+    fn a_dolby_vision_file_asks_for_fmp4_segments_first() {
+        use pley_core::model::{HlsCaps, MediaStream, StreamKind};
+        let words = |w: &[&str]| w.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let caps = ClientCaps {
+            hdr_types: vec![DynamicRange::Hdr10, DynamicRange::DolbyVision],
+            hls: HlsCaps { master_playlist: true, segments: words(&["ts", "fmp4"]), variants: None },
+            ..ClientCaps::default()
+        };
+        let file = |range: DynamicRange| MediaFile {
+            streams: vec![MediaStream {
+                kind: StreamKind::Video,
+                codec: "hevc".into(),
+                dynamic_range: Some(range),
+                dv_profile: (range == DynamicRange::DolbyVision).then_some(8),
+                ..MediaStream::default()
+            }],
+            ..MediaFile::default()
+        };
+        let segments = |caps: Option<ClientCaps>| caps.unwrap().hls.segments;
+        let dv = file(DynamicRange::DolbyVision);
+        assert_eq!(segments(caps_for(Some(caps.clone()), Some(&dv))), ["fmp4", "ts"]);
+        assert_eq!(segments(caps_for(Some(caps.clone()), Some(&file(DynamicRange::Hdr10)))), ["ts", "fmp4"]);
+        let no_dv = ClientCaps { hdr_types: vec![DynamicRange::Hdr10], ..caps.clone() };
+        assert_eq!(segments(caps_for(Some(no_dv), Some(&dv))), ["ts", "fmp4"], "a screen without Dolby Vision");
+        let webos_4 = ClientCaps { hls: HlsCaps { segments: words(&["ts"]), ..caps.hls.clone() }, ..caps };
+        assert_eq!(segments(caps_for(Some(webos_4), Some(&dv))), ["ts"], "no fMP4 before webOS 5");
+        assert_eq!(caps_for(None, Some(&dv)), None);
     }
 }

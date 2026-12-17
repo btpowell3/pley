@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">外観</string>
+    <string name="appearance_theme">テーマ</string>
+    <string name="appearance_theme_hint">このデバイスでのPleyの見た目です。プロフィールごとに保存されます。</string>
+    <string name="appearance_theme_hint_tv">このテレビでのPleyの見た目です。プロフィールごとに保存されます。</string>
+    <string name="appearance_theme_midnight">ミッドナイト</string>
+    <string name="appearance_theme_midday">ミッドデイ</string>
+    <string name="appearance_theme_twilight">トワイライト</string>
+    <string name="appearance_theme_starlight">スターライト</string>
+    <string name="appearance_theme_moonlight">ムーンライト</string>
+    <string name="appearance_theme_nightshade">ナイトシェード</string>
+    <string name="appearance_theme_greenlight">グリーンライト</string>
+    <string name="appearance_theme_sunshine">サンシャイン</string>
+    <string name="appearance_theme_blacklight">ブラックライト</string>
+    <string name="appearance_about_midnight">照明を消して、ポップコーンを</string>
+    <string name="appearance_about_midday">真夜中、でもブランチ</string>
+    <string name="appearance_about_twilight">夕焼け、日焼けなし</string>
+    <string name="appearance_about_starlight">シャンパン、二日酔いなし</string>
+    <string name="appearance_about_moonlight">タキシードモード</string>
+    <string name="appearance_about_nightshade">シダの陰にひそむ</string>
+    <string name="appearance_about_greenlight">室内で森林浴</string>
+    <string name="appearance_about_sunshine">ジュースパック公認</string>
+    <string name="appearance_about_blacklight">色はゼロ、気負いもゼロ</string>
+    <string name="appearance_accent">アクセント</string>
+    <string name="appearance_accent_hint">ボタン、リンク、その他の目立つ要素に使われます。</string>
+    <string name="appearance_accent_own">既定</string>
+    <string name="appearance_accent_sky">スカイ</string>
+    <string name="appearance_accent_violet">バイオレット</string>
+    <string name="appearance_accent_miami">マイアミ</string>
+    <string name="appearance_accent_gold">ゴールド</string>
+    <string name="appearance_accent_mint">ミント</string>
+    <string name="appearance_accent_amber">アンバー</string>
+</resources>

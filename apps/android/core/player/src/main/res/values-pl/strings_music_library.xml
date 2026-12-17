@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_library_recent">Ostatnie</string>
+    <string name="music_library_recently_played">Ostatnio odtwarzane</string>
+    <string name="music_library_recently_added">Ostatnio dodane</string>
+    <string name="music_library_recently_added_in">Ostatnio dodane: %1$s</string>
+    <string name="music_library_artists">Wykonawcy</string>
+    <string name="music_library_playlists">Playlisty</string>
+    <string name="music_library_albums">Albumy</string>
+    <string name="music_library_songs">Utwory</string>
+    <string name="music_library_shuffle">Odtwarzaj losowo</string>
+    <string name="music_library_shuffle_off">Wyłącz odtwarzanie losowe</string>
+    <string name="music_library_repeat">Powtarzaj</string>
+    <string name="music_library_repeat_one">Powtarzaj ten utwór</string>
+    <string name="music_library_repeat_off">Wyłącz powtarzanie</string>
+    <plurals name="music_library_tracks">
+        <item quantity="one">%1$,d utwór</item>
+        <item quantity="few">%1$,d utwory</item>
+        <item quantity="many">%1$,d utworów</item>
+        <item quantity="other">%1$,d utworu</item>
+    </plurals>
+    <plurals name="music_library_albums_count">
+        <item quantity="one">%1$,d album</item>
+        <item quantity="few">%1$,d albumy</item>
+        <item quantity="many">%1$,d albumów</item>
+        <item quantity="other">%1$,d albumu</item>
+    </plurals>
+    <string name="music_library_disc">Płyta %1$d</string>
+    <string name="music_library_live_tv">TV na żywo</string>
+    <string name="music_library_live_favorites">Ulubione</string>
+    <string name="music_library_live_watched_lately">Ostatnio oglądane</string>
+    <string name="music_library_live_groups">Grupy</string>
+    <string name="music_library_live_all_channels">Wszystkie kanały</string>
+    <string name="music_library_live_channels">Kanały</string>
+    <plurals name="music_library_live_channel_count">
+        <item quantity="one">%1$,d kanał</item>
+        <item quantity="few">%1$,d kanały</item>
+        <item quantity="many">%1$,d kanałów</item>
+        <item quantity="other">%1$,d kanału</item>
+    </plurals>
+    <string name="music_library_books">Audiobooki</string>
+    <string name="music_library_continue_listening">Słuchaj dalej</string>
+    <string name="music_library_all_books">Wszystkie audiobooki</string>
+    <string name="music_library_music">Muzyka</string>
+    <string name="music_library_back">Cofnij o 15 sekund</string>
+    <string name="music_library_forward">Przewiń o 30 sekund</string>
+    <string name="music_library_speed">Szybkość %1$s</string>
+    <string name="music_library_chapter">Rozdział %1$d</string>
+    <string name="music_library_signed_out">Gdy będzie to bezpieczne, otwórz aplikację Pley na telefonie i zaloguj się</string>
+    <string name="music_library_open_pley">Otwórz Pley</string>
+    <string name="music_library_offline">Nie można połączyć się z twoim serwerem Pley</string>
+    <string name="music_library_no_match">Nie znaleziono muzyki dla „%1$s”</string>
+    <string name="music_library_failed">Coś poszło nie tak. Spróbuj ponownie.</string>
+    <string name="music_library_unplayable">Nie można odtworzyć tego utworu</string>
+    <plurals name="music_library_unplayable_next">
+        <item quantity="one">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekundę.</item>
+        <item quantity="few">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekundy.</item>
+        <item quantity="many">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekund.</item>
+        <item quantity="other">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekundy.</item>
+    </plurals>
+    <string name="music_library_stopped">Serwer zatrzymał odtwarzanie</string>
+</resources>

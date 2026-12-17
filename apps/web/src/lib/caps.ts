@@ -1,4 +1,5 @@
 import type { ClientCaps } from "@/api/types";
+import { appShell } from "@/lib/shell";
 
 let videoCache: ClientCaps | null = null;
 let audioCache: ClientCaps | null = null;
@@ -194,4 +195,20 @@ export function audioCaps(): ClientCaps {
 
 export function canPlayNativeHls(el: HTMLMediaElement): boolean {
   return probe(el, "application/vnd.apple.mpegurl");
+}
+
+/**
+ * Why streams play here neither through hls.js nor by the browser itself,
+ * for the player to say what to do about it. The desktop app on Linux
+ * plays in WebKitGTK, which decodes with GStreamer's plugins: without them
+ * its Media Source Extensions take no format. A browser either has no MSE
+ * (turned off, or an old or embedded browser) or has MSE that take none of
+ * the formats hls.js asks about.
+ */
+export type NoStreams = "gstreamer" | "mse" | "formats";
+
+export function whyNoStreams(): NoStreams {
+  if (appShell() === "desktop" && /\bLinux\b/.test(navigator.userAgent)) return "gstreamer";
+  const w = window as unknown as { MediaSource?: unknown; ManagedMediaSource?: unknown };
+  return w.MediaSource || w.ManagedMediaSource ? "formats" : "mse";
 }

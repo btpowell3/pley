@@ -78,6 +78,7 @@ function setup() {
   const app = {
     settings: signal({ playbackDetails: false }),
     platform: { keepAwake: () => undefined, clock24: () => true },
+    clock24: () => true,
   } as unknown as AppState;
   const state = signal<PlayerState>(IN_INTRO);
   const set = (patch: Partial<PlayerState>) => (state.value = { ...state.value, ...patch });

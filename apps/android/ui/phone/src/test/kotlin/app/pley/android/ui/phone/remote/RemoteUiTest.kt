@@ -1,6 +1,5 @@
 package app.pley.android.ui.phone.remote
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
+import app.pley.android.common.DateTimes
 import app.pley.android.data.OtherDevice
 import app.pley.android.data.RemoteRepository
 import app.pley.android.data.RemoteSession
@@ -55,7 +55,7 @@ import app.pley.android.model.SessionTracks
 import app.pley.android.model.TrackOption
 import app.pley.android.network.ApiException
 import app.pley.android.ui.phone.theme.PhoneTheme
-import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -400,12 +400,12 @@ class RemoteUiTest {
         remote.devices.value = listOf(channel(nowStart = start, nowStop = start + 3_600, next = "The Late Show"))
         show()
         open()
-        // The channel over Live TV, its program under it with its times as the device writes them.
+        // The channel over Live TV, its program under it with its times as Settings' Time format writes them.
         compose.onNodeWithText("101 Pley News HD").assertExists()
         compose.onNodeWithText("Live TV").assertExists()
         compose.onNodeWithText("The Evening News").assertExists()
-        val format = DateFormat.getTimeFormat(RuntimeEnvironment.getApplication())
-        val span = format.format(Date(start * 1000)) + " – " + format.format(Date((start + 3_600) * 1000))
+        val dates = DateTimes.writer(Locale.US, context = RuntimeEnvironment.getApplication())
+        val span = dates.time(start) + " – " + dates.time(start + 3_600)
         compose.onNodeWithText(span).assertExists()
         compose.onNodeWithText("Next: The Late Show").assertExists()
         // Its player pauses: Pause shows between the channel buttons.

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_kind">Sesli kitap</string>
+    <string name="book_group">Sesli kitaplar</string>
+    <string name="book_not_found">Kitap bulunamadı</string>
+    <string name="book_failed">Bu kitap yüklenemedi</string>
+    <string name="book_nothing_to_play">Oynatılacak bir şey yok: bu kitabın hiç bölümü yok.</string>
+    <string name="book_play">Oynat</string>
+    <string name="book_by">Yazar: %1$s</string>
+    <string name="book_read_by">Seslendiren: %1$s</string>
+    <string name="book_series_place">%1$s, kitap %2$s</string>
+    <string name="book_and">ve</string>
+    <string name="book_resume">Devam et</string>
+    <string name="book_listen_again">Yeniden dinle</string>
+    <string name="book_pause">Duraklat</string>
+    <string name="book_from_start">Baştan</string>
+    <string name="book_mark_finished">Bitti olarak işaretle</string>
+    <string name="book_mark_unfinished">Bitmedi olarak işaretle</string>
+    <string name="book_parts">Kısımlar</string>
+    <string name="book_chapters">Bölümler</string>
+    <string name="book_chapter">%1$d. Bölüm</string>
+    <string name="book_heard">Bitti</string>
+    <string name="book_up_to">Kalınan yer: %1$s</string>
+    <string name="book_percent_heard">%1$s dinlendi</string>
+    <string name="book_speed">Hız</string>
+    <string name="book_speed_value">Hız %1$s</string>
+    <string name="book_back">15 saniye geri</string>
+    <string name="book_forward">30 saniye ileri</string>
+    <plurals name="book_count_parts">
+        <item quantity="one">%1$,d kısım</item>
+        <item quantity="other">%1$,d kısım</item>
+    </plurals>
+    <plurals name="library_entry_books">
+        <item quantity="one">%1$,d kitap</item>
+        <item quantity="other">%1$,d kitap</item>
+    </plurals>
+</resources>

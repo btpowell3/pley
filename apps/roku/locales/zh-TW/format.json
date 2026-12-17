@@ -3,18 +3,21 @@
     "hours": "{{hours}} 小時",
     "minutes": "{{minutes}} 分鐘",
     "hoursMinutes": "{{hours}} 小時 {{minutes}} 分鐘",
+    "hoursMinutesShort": "{{hours}}小時{{minutes}}分",
     "left": "剩餘 {{time}}"
   },
   "episode": {
     "both": "S{{season}} · E{{episode}}",
     "episode": "E{{episode}}"
   },
-  "resume": "從 {{time}} 繼續播放",
   "counts": {
     "movies_other": "{{count, number}} 部電影",
     "shows_other": "{{count, number}} 部影集",
     "artists_other": "{{count, number}} 位藝人",
-    "titles_other": "{{count, number}} 個標題"
+    "titles_other": "{{count, number}} 個標題",
+    "moviesOf_other": "{{count, number}} 部電影中的 {{shown, number}} 部",
+    "showsOf_other": "{{count, number}} 部影集中的 {{shown, number}} 部",
+    "artistsOf_other": "{{count, number}} 位藝人中的 {{shown, number}} 位"
   },
   "bitrate": {
     "mbps": "{{n}} Mbps",
@@ -58,11 +61,35 @@
       "oct": "10月",
       "nov": "11月",
       "dec": "12月"
-    }
+    },
+    "monthsLong": {
+      "jan": "1月",
+      "feb": "2月",
+      "mar": "3月",
+      "apr": "4月",
+      "may": "5月",
+      "jun": "6月",
+      "jul": "7月",
+      "aug": "8月",
+      "sep": "9月",
+      "oct": "10月",
+      "nov": "11月",
+      "dec": "12月"
+    },
+    "weekdays": {
+      "sun": "週日",
+      "mon": "週一",
+      "tue": "週二",
+      "wed": "週三",
+      "thu": "週四",
+      "fri": "週五",
+      "sat": "週六"
+    },
+    "weekdayDate": "{{date}} {{weekday}}"
   },
   "clock": {
-    "am": "上午 {{time}}",
-    "pm": "下午 {{time}}"
+    "am": "上午{{time}}",
+    "pm": "下午{{time}}"
   },
   "languages": {
     "ara": "阿拉伯語",

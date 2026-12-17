@@ -7,11 +7,11 @@ import PleyNetwork
 /// Search (Android's `SearchViewModel`, the web's SearchPage): what is
 /// typed is asked for once typing has paused 250 ms, and only the latest
 /// query's answer counts. The results already shown stay while the next
-/// ones load. Results come in groups, in order: Movies, Shows, Seasons,
-/// Episodes, Artists, Albums, Tracks, each with its count, then Live TV's
-/// channels (a dozen at most), which open the live player in All
-/// channels, then People: someone searching usually wants a title, as in
-/// every app. A query is kept among the profile's last 10 searches when
+/// ones load. Results come in groups by kind (Movies, Shows, Seasons,
+/// Episodes, Artists, Albums, Tracks, Audiobooks), each with its count, in
+/// the order the server first lists their kind, then Live TV's channels (a
+/// dozen at most), which open the live player in All channels, then
+/// People: someone searching usually wants a title, as in every app. A query is kept among the profile's last 10 searches when
 /// it is submitted or one of its results is opened.
 ///
 /// While asking for movies and shows works, TMDB is searched beside the
@@ -20,9 +20,9 @@ import PleyNetwork
 /// asking starts or stops working.
 @MainActor
 public final class SearchModel: ObservableObject {
-    /// The groups results come in, in the order they show.
+    /// The groups results come in: the titles' kinds, then channels and people.
     public enum GroupKind: String, CaseIterable, Sendable {
-        case movies, shows, seasons, episodes, artists, albums, tracks, channels, people
+        case movies, shows, seasons, episodes, artists, albums, tracks, audiobooks, channels, people
 
         public var title: String {
             switch self {
@@ -34,6 +34,7 @@ public final class SearchModel: ObservableObject {
             case .artists: localized("Artists")
             case .albums: localized("Albums")
             case .tracks: localized("Tracks")
+            case .audiobooks: localized("Audiobooks")
             case .channels: localized("Live TV")
             }
         }
@@ -49,6 +50,7 @@ public final class SearchModel: ObservableObject {
             case .artists: .artist
             case .albums: .album
             case .tracks: .track
+            case .audiobooks: .audiobook
             }
         }
 
@@ -56,7 +58,7 @@ public final class SearchModel: ObservableObject {
         public var shape: RowShape {
             switch self {
             case .episodes, .channels: .landscape
-            case .artists, .albums, .tracks: .square
+            case .artists, .albums, .tracks, .audiobooks: .square
             default: .poster
             }
         }
@@ -234,21 +236,27 @@ public final class SearchModel: ObservableObject {
         return .person(person.id)
     }
 
-    /// `results` in their groups and the groups' order, each keeping the
-    /// server's order of relevance; empty groups and other kinds (extras)
+    /// `results` in their groups, each keeping the server's order of
+    /// relevance, and the titles' groups in the order the server first lists
+    /// their kind: it puts titles whose name was typed before those found by
+    /// their summary, so the group with the title asked for comes first.
+    /// Channels and people follow; empty groups and other kinds (extras) are
     /// left out, as on the web.
     public nonisolated static func groups(_ results: SearchResults) -> [Group] {
-        GroupKind.allCases.compactMap { kind in
-            if kind == .people {
-                return results.people.isEmpty ? nil : Group(kind: kind, tiles: [], people: results.people)
-            }
-            if kind == .channels {
-                let channels = Array(results.channels.prefix(channels))
-                return channels.isEmpty ? nil : Group(kind: kind, tiles: [], people: [], channels: channels)
-            }
-            let tiles = results.items.filter { $0.kind == kind.itemKind }.map { Tile($0, shape: kind.shape) }
-            return tiles.isEmpty ? nil : Group(kind: kind, tiles: tiles, people: [])
+        var kinds: [GroupKind] = []
+        for item in results.items {
+            guard let kind = GroupKind.allCases.first(where: { $0.itemKind == item.kind }),
+                  !kinds.contains(kind) else { continue }
+            kinds.append(kind)
         }
+        var groups = kinds.map { kind in
+            let tiles = results.items.filter { $0.kind == kind.itemKind }.map { Tile($0, shape: kind.shape) }
+            return Group(kind: kind, tiles: tiles, people: [])
+        }
+        let channels = Array(results.channels.prefix(channels))
+        if !channels.isEmpty { groups.append(Group(kind: .channels, tiles: [], people: [], channels: channels)) }
+        if !results.people.isEmpty { groups.append(Group(kind: .people, tiles: [], people: results.people)) }
+        return groups
     }
 
     // MARK: Inside

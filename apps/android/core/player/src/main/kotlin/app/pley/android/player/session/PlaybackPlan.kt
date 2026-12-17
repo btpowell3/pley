@@ -58,10 +58,10 @@ object PlaybackPlan {
         return item.files.firstOrNull { it.id == best } ?: item.files.firstOrNull()
     }
 
-    /** Where to start: as asked, else from the start when asked or watched, else the resume point. */
+    /** Where to start: as asked, else from the start when asked, else the resume point, a rewatch's too. */
     fun startMs(item: ItemDetail, request: PlayRequest): Long = when {
         request.startMs != null -> request.startMs.coerceAtLeast(0)
-        request.fromStart || item.userState.watched -> 0
+        request.fromStart -> 0
         else -> item.userState.positionMs.coerceAtLeast(0)
     }
 

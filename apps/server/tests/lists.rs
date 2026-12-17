@@ -1,7 +1,7 @@
 //! Collections and playlists through pley's API and the Jellyfin-compatible one,
 //! in-process against a temporary data directory like tests/api.rs.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::time::Duration;

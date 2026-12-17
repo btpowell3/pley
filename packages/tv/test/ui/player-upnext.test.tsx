@@ -78,6 +78,7 @@ function setup(secondsLeft: number | null = 10, reducedMotion = false) {
   const app = {
     settings: signal({ playbackDetails: false }),
     platform: { keepAwake: () => undefined, clock24: () => true },
+    clock24: () => true,
   } as unknown as AppState;
   const state = signal<PlayerState>({ ...AT_CREDITS, upNext: { ...AT_CREDITS.upNext!, secondsLeft } });
   const controller = {

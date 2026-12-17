@@ -71,6 +71,7 @@ fn forgetting_a_server_forgets_only_what_is_its() {
         s.remember_server(server, "x", None, 1).unwrap();
         s.set(&keys::tokens(server), "secret").unwrap();
         s.set_last_profile(server, 2).unwrap();
+        s.set_server_formats(server, (pley_i18n::DateFormat::DmyDots, pley_i18n::TimeFormat::Hours24)).unwrap();
         s.set(&keys::library_view(server, 2, 7), &crate::model::LibraryQuery::default()).unwrap();
         s.remember_search(server, 2, "matrix").unwrap();
     }
@@ -91,6 +92,21 @@ fn households_and_profiles_are_kept_per_server() {
     s.set_household(server, std::slice::from_ref(&kid)).unwrap();
     assert_eq!(s.household(server), [kid]);
     assert!(s.household("http://other:7539").is_empty());
+}
+
+#[test]
+fn a_servers_default_formats_are_kept_per_server() {
+    use pley_i18n::{DateFormat, TimeFormat};
+    let s = store("store-formats");
+    let server = "http://nas:7539";
+    assert_eq!(s.server_formats(server), (DateFormat::Auto, TimeFormat::Auto));
+    s.set_server_formats(server, (DateFormat::DmyDots, TimeFormat::Hours24)).unwrap();
+    assert_eq!(s.server_formats(server), (DateFormat::DmyDots, TimeFormat::Hours24));
+    assert_eq!(s.get::<serde_json::Value>(&keys::formats(server)), Some(serde_json::json!(["dmy-dots", "24"])));
+    assert_eq!(s.server_formats("http://other:7539"), (DateFormat::Auto, TimeFormat::Auto));
+    // Ids a later version kept, which this one doesn't know: Automatic.
+    s.set(&keys::formats(server), &("dd.mm.yyyy", "24h")).unwrap();
+    assert_eq!(s.server_formats(server), (DateFormat::Auto, TimeFormat::Auto));
 }
 
 #[test]
@@ -135,7 +151,13 @@ fn automatics_memory_lasts_30_minutes() {
 fn settings_keep_only_what_differs_from_the_defaults() {
     let s = store("store-settings");
     assert_eq!(Settings::load(&s), Settings::default());
-    let mut settings = Settings { quality: "8m".into(), subtitle_size: SubtitleSize::Huge, ..Settings::default() };
+    let mut settings = Settings {
+        quality: "8m".into(),
+        subtitle_size: SubtitleSize::Huge,
+        date_format: pley_i18n::DateFormat::DmyDots,
+        time_format: pley_i18n::TimeFormat::Hours12,
+        ..Settings::default()
+    };
     settings.passthrough.set(PassthroughFormat::TrueHd, PassthroughChoice::On);
     settings.set_always_start_as("http://nas:7539", Some(4));
     settings.save(&s).unwrap();
@@ -146,6 +168,8 @@ fn settings_keep_only_what_differs_from_the_defaults() {
             "quality": "8m",
             "passthrough": {"truehd": "on"},
             "subtitle_size": "huge",
+            "date_format": "dmy-dots",
+            "time_format": "12",
             "always_start_as": {"http://nas:7539": 4}
         })
     );
@@ -161,7 +185,9 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
         "autoplay_next": "yes",
         "subtitle_font": "comic",
         "reduce_motion": true,
-        "passthrough": {"dts": "sometimes", "ac3": "off"}
+        "passthrough": {"dts": "sometimes", "ac3": "off"},
+        "date_format": "dd-mm",
+        "time_format": "24"
     });
     let s = Settings::from_json(&v);
     assert_eq!(s.quality, "auto");
@@ -170,6 +196,8 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
     assert!(s.reduce_motion);
     assert_eq!(s.passthrough.get(PassthroughFormat::Dts), PassthroughChoice::Auto);
     assert_eq!(s.passthrough.get(PassthroughFormat::Ac3), PassthroughChoice::Off);
+    assert_eq!(s.date_format, pley_i18n::DateFormat::Auto);
+    assert_eq!(s.time_format, pley_i18n::TimeFormat::Hours24);
 }
 
 /// Each profile's theme is kept apart, by server and profile, by the ids of the theme and accent.

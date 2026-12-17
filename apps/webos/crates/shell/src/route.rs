@@ -118,7 +118,7 @@ pub enum PlayQueue {
 pub struct PlayRequest {
     pub item_id: i64,
     pub file_id: Option<i64>,
-    /// Where to start, in ms; `None`: the resume point (or the start when watched).
+    /// Where to start, in ms; `None`: the resume point, watched or not.
     pub start_ms: Option<u64>,
     /// Start over, whatever the resume point says.
     pub from_start: bool,

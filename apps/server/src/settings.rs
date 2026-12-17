@@ -51,6 +51,13 @@ pub struct Settings {
     /// the server's own words, and devices in a language Pley doesn't have
     /// (see [`crate::i18n`]). Empty: not chosen, which reads as English.
     pub language: String,
+    /// How every device writes a date while its own Date format is
+    /// Automatic: one of [`DATE_FORMATS`] ("05.12.2026" for `dmy-dots`).
+    /// Empty: not chosen, each device writes its language's and region's.
+    pub date_format: String,
+    /// A 24- or 12-hour clock on every device while its own Time format is
+    /// Automatic: one of [`TIME_FORMATS`]. Empty: each device's own clock.
+    pub time_format: String,
     pub tmdb_api_key: String,
     pub metadata_language: String,
     /// The country whose ratings Pley reads (ISO 3166-1 alpha-2, "NZ"):
@@ -64,6 +71,8 @@ pub struct Settings {
     pub tvdb_pin: String,
     /// Look artists and albums up on MusicBrainz (covers from the Cover Art Archive).
     pub music_metadata: bool,
+    /// fanart.tv personal key, for artists' pictures ([`crate::providers::fanart`]).
+    pub fanart_api_key: String,
     /// Look audiobooks up on Open Library, and Audnexus for those with an ASIN
     /// ([`crate::providers::books`]).
     pub book_metadata: bool,
@@ -107,6 +116,14 @@ pub struct Settings {
     pub watch_libraries: bool,
     /// Find intros and credits (Skip Intro / Skip Credits) in the background.
     pub detect_markers: bool,
+    /// Ask TheIntroDB (<https://theintrodb.org>) for the intros and credits
+    /// Pley's own detection never finds (see [`crate::introdb`]). Off until
+    /// an administrator turns it on, since it sends shows' ids out.
+    pub introdb: bool,
+    /// TheIntroDB's API key: reading needs none, and a key raises what Pley
+    /// may ask from 30 requests in 10 s and 5,000 a day to 120 and 100,000.
+    /// Empty: none.
+    pub introdb_api_key: String,
     /// Make seek-bar preview thumbnails in the background.
     pub seek_previews: bool,
     /// Make them for whole libraries after scans, not only when a title is opened.
@@ -231,6 +248,8 @@ impl Default for Settings {
         Self {
             server_name: if host.is_empty() { "Pley".into() } else { host },
             language: String::new(),
+            date_format: String::new(),
+            time_format: String::new(),
             tmdb_api_key: String::new(),
             metadata_language: "en-US".into(),
             country: String::new(),
@@ -238,6 +257,7 @@ impl Default for Settings {
             tvdb_api_key: String::new(),
             tvdb_pin: String::new(),
             music_metadata: true,
+            fanart_api_key: String::new(),
             book_metadata: true,
             read_nfo: true,
             strm_files: false,
@@ -255,6 +275,8 @@ impl Default for Settings {
             scan_interval_minutes: 360,
             watch_libraries: true,
             detect_markers: true,
+            introdb: false,
+            introdb_api_key: String::new(),
             seek_previews: true,
             previews_in_background: true,
             library_work: LibraryWork::Auto,
@@ -648,11 +670,37 @@ pub fn fit_to_accel(before: &Settings, patch: &mut SettingsPatch) -> Result<(), 
     Ok(())
 }
 
+/// The date formats an administrator can make every device's default, as
+/// the apps name them (packages/tv/test/fixtures/date-format.json, less
+/// `auto`): "5 Dec 2026", "Dec 5, 2026", "05.12.2026", "05/12/2026",
+/// "12/05/2026" and "2026-12-05".
+pub const DATE_FORMATS: [&str; 6] = ["dmy", "mdy", "dmy-dots", "dmy-slashes", "mdy-slashes", "ymd"];
+
+/// The clocks an administrator can make every device's default.
+pub const TIME_FORMATS: [&str; 2] = ["24", "12"];
+
+/// A format from a patch: one of `formats`, or empty for Automatic (which
+/// `auto`, the apps' own word for it, also means).
+fn one_of(name: &str, value: &str, formats: &[&str]) -> Result<String, AppError> {
+    match value.trim() {
+        "" | "auto" => Ok(String::new()),
+        value => formats
+            .iter()
+            .find(|format| **format == value)
+            .map(|format| (*format).to_owned())
+            .ok_or_else(|| AppError::bad_request(format!("{name} is auto or one of {}", formats.join(", ")))),
+    }
+}
+
 #[derive(Debug, Default, Deserialize)]
 pub struct SettingsPatch {
     pub server_name: Option<String>,
     /// Empty: not chosen (English).
     pub language: Option<String>,
+    /// Empty or `auto`: not chosen.
+    pub date_format: Option<String>,
+    /// Empty or `auto`: not chosen.
+    pub time_format: Option<String>,
     pub tmdb_api_key: Option<String>,
     pub metadata_language: Option<String>,
     /// Empty: the metadata language's.
@@ -661,6 +709,7 @@ pub struct SettingsPatch {
     pub tvdb_api_key: Option<String>,
     pub tvdb_pin: Option<String>,
     pub music_metadata: Option<bool>,
+    pub fanart_api_key: Option<String>,
     pub book_metadata: Option<bool>,
     pub read_nfo: Option<bool>,
     pub strm_files: Option<bool>,
@@ -677,6 +726,8 @@ pub struct SettingsPatch {
     pub scan_interval_minutes: Option<u32>,
     pub watch_libraries: Option<bool>,
     pub detect_markers: Option<bool>,
+    pub introdb: Option<bool>,
+    pub introdb_api_key: Option<String>,
     pub seek_previews: Option<bool>,
     pub previews_in_background: Option<bool>,
     pub library_work: Option<LibraryWork>,
@@ -759,6 +810,12 @@ impl SettingsStore {
                     .to_owned(),
             };
         }
+        if let Some(v) = patch.date_format {
+            next.date_format = one_of("date_format", &v, &DATE_FORMATS)?;
+        }
+        if let Some(v) = patch.time_format {
+            next.time_format = one_of("time_format", &v, &TIME_FORMATS)?;
+        }
         if let Some(v) = patch.tmdb_api_key {
             next.tmdb_api_key = v.trim().to_owned();
         }
@@ -787,6 +844,16 @@ impl SettingsStore {
         }
         if let Some(v) = patch.music_metadata {
             next.music_metadata = v;
+        }
+        if let Some(v) = patch.fanart_api_key {
+            // It's sent as a header's value.
+            let v = v.trim().to_owned();
+            if v.len() > 128 || !v.bytes().all(|b| b.is_ascii_graphic()) {
+                return Err(AppError::bad_request(
+                    "the fanart.tv key must be up to 128 ASCII characters, without spaces",
+                ));
+            }
+            next.fanart_api_key = v;
         }
         if let Some(v) = patch.book_metadata {
             next.book_metadata = v;
@@ -855,6 +922,20 @@ impl SettingsStore {
         }
         if let Some(v) = patch.detect_markers {
             next.detect_markers = v;
+        }
+        if let Some(v) = patch.introdb {
+            next.introdb = v;
+        }
+        if let Some(v) = patch.introdb_api_key {
+            // It's sent as a header's value: one that can't be would leave
+            // every request failing, unseen.
+            let v = v.trim().to_owned();
+            if v.len() > 128 || !v.bytes().all(|b| b.is_ascii_graphic()) {
+                return Err(AppError::bad_request(
+                    "TheIntroDB's key must be up to 128 ASCII characters, without spaces",
+                ));
+            }
+            next.introdb_api_key = v;
         }
         if let Some(v) = patch.seek_previews {
             next.seek_previews = v;
@@ -1086,8 +1167,10 @@ mod tests {
         assert!(bad(serde_json::json!({"metadata_language": "en-US-x-twelve"})).await);
         assert!(bad(serde_json::json!({"country": "NZL"})).await);
         assert!(bad(serde_json::json!({"country": "N1"})).await);
-        assert!(bad(serde_json::json!({"language": "de"})).await);
+        assert!(bad(serde_json::json!({"language": "it"})).await);
         assert!(bad(serde_json::json!({"language": "fr-FR"})).await);
+        assert!(bad(serde_json::json!({"date_format": "dd.mm.yyyy"})).await);
+        assert!(bad(serde_json::json!({"time_format": "24h"})).await);
         assert!(bad(serde_json::json!({"max_transcodes": 0})).await);
         assert!(bad(serde_json::json!({"max_transcodes": 65})).await);
         assert!(bad(serde_json::json!({"max_video_transcodes": 0})).await);
@@ -1103,6 +1186,8 @@ mod tests {
                 patch(serde_json::json!({
                     "server_name": "  Den  ",
                     "language": " fr ",
+                    "date_format": " dmy-dots ",
+                    "time_format": "24",
                     "tmdb_api_key": "  abc  ",
                     "metadata_language": " fr-FR ",
                     "country": " nz ",
@@ -1118,6 +1203,7 @@ mod tests {
             .unwrap();
         assert_eq!(s.server_name, "Den");
         assert_eq!(s.language, "fr");
+        assert_eq!((s.date_format.as_str(), s.time_format.as_str()), ("dmy-dots", "24"));
         assert_eq!(s.tmdb_api_key, "abc");
         assert_eq!(s.metadata_language, "fr-FR");
         assert_eq!((s.country.as_str(), crate::ratings::region_in(&s).as_str()), ("NZ", "NZ"));
@@ -1189,6 +1275,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn theintrodbs_key_must_be_sendable() {
+        let (_dir, db, store) = store().await;
+        let set = |json: serde_json::Value| store.update(&db, patch(json));
+        assert_eq!(
+            set(serde_json::json!({"introdb_api_key": " intro-key "})).await.unwrap().introdb_api_key,
+            "intro-key"
+        );
+        for refused in ["two words", "k\u{e9}y", "k\ney", &"k".repeat(129)] {
+            assert!(set(serde_json::json!({ "introdb_api_key": refused })).await.is_err(), "{refused:?}");
+        }
+        assert_eq!(store.get().introdb_api_key, "intro-key");
+        assert_eq!(set(serde_json::json!({"introdb_api_key": ""})).await.unwrap().introdb_api_key, "");
+    }
+
+    #[tokio::test]
+    async fn the_fanart_tv_key_is_off_by_default_and_must_be_sendable() {
+        let (_dir, db, store) = store().await;
+        assert_eq!(store.get().fanart_api_key, "", "artists' pictures are off until a key is set");
+        let set = |json: serde_json::Value| store.update(&db, patch(json));
+        assert_eq!(set(serde_json::json!({"fanart_api_key": " 0123abcd "})).await.unwrap().fanart_api_key, "0123abcd");
+        for refused in ["two words", "k\u{e9}y", "k\ney", &"k".repeat(129)] {
+            assert!(set(serde_json::json!({ "fanart_api_key": refused })).await.is_err(), "{refused:?}");
+        }
+        assert_eq!(store.get().fanart_api_key, "0123abcd");
+        assert_eq!(set(serde_json::json!({"fanart_api_key": ""})).await.unwrap().fanart_api_key, "");
+    }
+
+    #[tokio::test]
     async fn stored_settings_from_older_versions_get_defaults() {
         let (_dir, db, _) = store().await;
         // Saved before the TV sources and previews existed.
@@ -1202,6 +1316,8 @@ mod tests {
         assert_eq!(s.max_video_transcodes, 2, "saved before video had a limit of its own: the one it had");
         assert_eq!(s.tv_metadata, TvMetadata::Auto);
         assert!(s.music_metadata && s.read_nfo && s.seek_previews && s.previews_in_background && s.detect_markers);
+        assert!(!s.introdb, "saved before the setting: TheIntroDB isn't asked until an administrator turns it on");
+        assert!(s.introdb_api_key.is_empty(), "and without a key, as it needs none");
         assert!(!s.strm_files, "saved before the setting: .strm files stay off");
         assert!(!s.strm_probe, "nor does a scan ask what they name");
         assert_eq!((s.library_work, s.library_work_max_cpu), (LibraryWork::Auto, 50));

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_artist">Künstler</string>
+    <string name="music_album">Album</string>
+    <string name="music_albums">Alben</string>
+    <string name="music_play">Abspielen</string>
+    <string name="music_pause">Pause</string>
+    <string name="music_shuffle">Zufällig</string>
+    <string name="music_more">Mehr</string>
+    <string name="music_less">Weniger</string>
+    <string name="music_disc">CD %1$d</string>
+    <string name="music_no_albums">Keine Alben gefunden.</string>
+    <string name="music_no_tracks">Keine Titel gefunden</string>
+    <string name="music_nothing_to_play">Nichts zum Abspielen: Es gibt keine Titel.</string>
+    <string name="music_artist_not_found">Künstler nicht gefunden</string>
+    <string name="music_album_not_found">Album nicht gefunden</string>
+    <string name="music_not_found_body">Vielleicht wurde es entfernt, oder dieses Profil kann es nicht sehen.</string>
+    <string name="music_artist_failed">Dieser Künstler konnte nicht geladen werden</string>
+    <string name="music_album_failed">Dieses Album konnte nicht geladen werden</string>
+    <string name="music_now_playing">Läuft gerade</string>
+    <string name="music_close_now_playing">Wiedergabe schließen</string>
+    <string name="music_queue">Warteschlange</string>
+    <string name="music_next">Nächster Titel</string>
+    <string name="music_previous">Vorheriger Titel</string>
+    <string name="music_shuffle_on">Zufallswiedergabe</string>
+    <string name="music_shuffle_off">Zufallswiedergabe beenden</string>
+    <string name="music_repeat_on">Wiederholen</string>
+    <string name="music_repeat_one">Diesen Titel wiederholen</string>
+    <string name="music_repeat_off">Wiederholen beenden</string>
+    <string name="music_position">Position im Titel</string>
+    <string name="music_loading">Wird geladen…</string>
+    <string name="music_nothing_playing">Gerade läuft nichts</string>
+    <string name="music_nothing_playing_body">Spiel ein Album oder einen Künstler ab, dann erscheint es hier.</string>
+    <string name="music_error_offline">Server nicht erreichbar.</string>
+    <string name="music_error_signed_out">Melde dich erneut an, um abzuspielen.</string>
+    <string name="music_error_stopped">Der Server hat die Wiedergabe gestoppt.</string>
+    <string name="music_error_unplayable">Dieser Titel kann nicht abgespielt werden.</string>
+    <plurals name="music_error_unplayable_next">
+        <item quantity="one">Dieser Titel kann nicht abgespielt werden. Der nächste startet in %1$d Sekunde.</item>
+        <item quantity="other">Dieser Titel kann nicht abgespielt werden. Der nächste startet in %1$d Sekunden.</item>
+    </plurals>
+</resources>

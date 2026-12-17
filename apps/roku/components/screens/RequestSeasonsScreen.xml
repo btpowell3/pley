@@ -25,9 +25,11 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Content.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Requests.brs" />
     <children>
-        <Label id="heading" translation="[96, 56]" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
-        <Label id="subtitle" translation="[96, 132]" width="1000" color="0xA1A9B6FF" font="font:SmallSystemFont" />
-        <QuickList id="seasons" translation="[96, 210]" itemComponentName="SeasonPickRow" itemSize="[1000, 88]" itemSpacing="[0, 10]" numRows="8" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <!-- At the pages' gutter (x 192), as the screens without the rail
+             are: the rows' boxes there, their focus 32 px before. -->
+        <Label id="heading" translation="[192, 56]" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
+        <Label id="subtitle" translation="[192, 132]" width="968" color="0xA1A9B6FF" font="font:SmallSystemFont" />
+        <QuickList id="seasons" translation="[160, 210]" itemComponentName="SeasonPickRow" itemSize="[1000, 88]" itemSpacing="[0, 10]" numRows="8" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
         <LayoutGroup id="side" translation="[1200, 210]" layoutDirection="vert" itemSpacings="[24, 40, 24]">
             <Label id="words" width="624" wrap="true" color="0xE9EBEFFF" font="font:SmallSystemFont" />
             <Label id="allowance" width="624" wrap="true" color="0xA1A9B6FF" font="font:SmallestSystemFont" />

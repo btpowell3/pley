@@ -1,0 +1,151 @@
+{
+  "duration": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "runtime": "{{n}} min",
+    "left": "{{time}} do końca"
+  },
+  "clock": {
+    "am": "AM",
+    "pm": "PM"
+  },
+  "dates": {
+    "full": "{{day}} {{month}} {{year}}",
+    "long": "{{day}} {{month}} {{year}}",
+    "short": "{{day}} {{month}}",
+    "weekday": "{{weekday}}, {{day}} {{month}}",
+    "months": {
+      "short": {
+        "jan": "sty",
+        "feb": "lut",
+        "mar": "mar",
+        "apr": "kwi",
+        "may": "maj",
+        "jun": "cze",
+        "jul": "lip",
+        "aug": "sie",
+        "sep": "wrz",
+        "oct": "paź",
+        "nov": "lis",
+        "dec": "gru"
+      },
+      "long": {
+        "january": "stycznia",
+        "february": "lutego",
+        "march": "marca",
+        "april": "kwietnia",
+        "may": "maja",
+        "june": "czerwca",
+        "july": "lipca",
+        "august": "sierpnia",
+        "september": "września",
+        "october": "października",
+        "november": "listopada",
+        "december": "grudnia"
+      }
+    },
+    "weekdays": {
+      "sun": "niedz.",
+      "mon": "pon.",
+      "tue": "wt.",
+      "wed": "śr.",
+      "thu": "czw.",
+      "fri": "pt.",
+      "sat": "sob."
+    }
+  },
+  "episode": {
+    "both": "S{{season}} · O{{episode}}",
+    "season": "S{{season}}",
+    "episode": "O{{episode}}"
+  },
+  "season": {
+    "specials": "Odcinki specjalne",
+    "numbered": "Sezon {{number}}",
+    "plain": "Sezon"
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_few": "{{count, number}} sezony",
+    "seasons_many": "{{count, number}} sezonów",
+    "seasons_other": "{{count, number}} sezonu",
+    "episodes_one": "{{count, number}} odcinek",
+    "episodes_few": "{{count, number}} odcinki",
+    "episodes_many": "{{count, number}} odcinków",
+    "episodes_other": "{{count, number}} odcinka",
+    "albums_one": "{{count, number}} album",
+    "albums_few": "{{count, number}} albumy",
+    "albums_many": "{{count, number}} albumów",
+    "albums_other": "{{count, number}} albumu"
+  },
+  "channels": {
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "count": "{{n}} kan."
+  },
+  "track": {
+    "unknown": "Nieznany",
+    "forced": "Wymuszone",
+    "external": "Zewnętrzne",
+    "bitDepth": "{{n}} bit",
+    "automatic": "Automatycznie",
+    "automaticLanguage": "Automatycznie ({{language}})",
+    "version": "Wersja {{number}}"
+  },
+  "sizes": {
+    "bytes": "{{n}} B",
+    "kilobytes": "{{n}} KB",
+    "megabytes": "{{n}} MB",
+    "gigabytes": "{{n}} GB",
+    "terabytes": "{{n}} TB"
+  },
+  "rates": {
+    "mbps": "{{n}} Mb/s",
+    "kbps": "{{n}} kb/s",
+    "kilohertz": "{{rate}} kHz",
+    "fps": "{{rate}} kl./s",
+    "fpsInterlaced": "{{rate}} kl./s, z przeplotem"
+  },
+  "media": {
+    "file": "Plik",
+    "video": "Wideo",
+    "audio": "Dźwięk",
+    "subtitles": "Napisy",
+    "numbered": "{{kind}} {{n}}",
+    "name": "Nazwa",
+    "container": "Kontener",
+    "size": "Rozmiar",
+    "duration": "Czas trwania",
+    "overallBitrate": "Całkowita przepływność",
+    "codec": "Kodek",
+    "profile": "Profil",
+    "resolution": "Rozdzielczość",
+    "frameRate": "Liczba klatek",
+    "bitDepth": "Głębia bitowa",
+    "hdr": "HDR",
+    "dolbyVision": "Dolby Vision",
+    "primaries": "Gama barw",
+    "transfer": "Transfer",
+    "matrix": "Macierz",
+    "bitrate": "Przepływność",
+    "title": "Tytuł",
+    "channels": "Kanały",
+    "sampleRate": "Próbkowanie",
+    "language": "Język",
+    "flags": "Flagi",
+    "format": "Format",
+    "default": "Domyślna",
+    "forced": "Wymuszona",
+    "beside": "W osobnym pliku",
+    "picture": "obraz",
+    "text": "tekst",
+    "level": "Poziom {{level}}",
+    "dvProfile": "Profil {{profile}}",
+    "noBaseLayer": "brak zgodnej warstwy bazowej",
+    "baseLayer": "warstwa bazowa zgodna z {{range}}",
+    "fullLayer": "pełna warstwa rozszerzeń",
+    "minimalLayer": "minimalna warstwa rozszerzeń"
+  }
+}

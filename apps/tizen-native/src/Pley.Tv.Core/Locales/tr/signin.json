@@ -1,0 +1,79 @@
+{
+  "language": {
+    "choose": "Bir dil seçin"
+  },
+  "servers": {
+    "title": "Sunucunuzu seçin",
+    "enterAddress": "Bir adres girin",
+    "searchNetwork": "Bu ağda ara",
+    "forgetHint": "Kayıtlı bir sunucuyu unutmak için üzerinde OK tuşunu basılı tutun.",
+    "checkingRange": "{{range}} aralığı kontrol ediliyor…",
+    "checkingNetwork": "Bu ağ kontrol ediliyor…",
+    "looking": "Ağınızda Pley aranıyor…",
+    "noneFound": "Sunucu bulunamadı. Bu TV’nin ve sunucunun aynı ağda olduğundan emin olun.",
+    "forgetTitle": "{{name}} unutulsun mu?",
+    "forgetBody": "Pley bu TV’de oradaki oturumu kapatır ve oradan kaydettiklerini siler.",
+    "forget": "Unut",
+    "notYours": "Kayıtlı sunucunuz değil",
+    "notEncrypted": "Şifrelenmemiş",
+    "onNetwork": "Bu ağda",
+    "connecting": "{{address}} adresine bağlanılıyor…",
+    "unreachable": "Ulaşılamıyor"
+  },
+  "address": {
+    "title": "Sunucunuzun adresini girin",
+    "placeholder": "192.168.1.20 veya pley.example.com",
+    "connect": "Bağlan",
+    "checking": "Kontrol ediliyor…",
+    "port": "Varsayılan olarak {{port}} numaralı bağlantı noktası kullanılır."
+  },
+  "problem": {
+    "badAddress": "nas, 192.168.1.20 veya pley.example.com gibi bir adres girin.",
+    "notPley": "{{address}} adresinde bir şey yanıt veriyor ama bu Pley değil.",
+    "unreachable": "{{address}} adresine ulaşılamadı: {{reason}}",
+    "unencrypted": "{{address}} şifrelenmemiş: izledikleriniz yolda okunabilir. Varsa https adresini kullanın ya da yine de devam etmek için Bağlan düğmesine yeniden basın."
+  },
+  "link": {
+    "title": "Pley’de oturum açın",
+    "changeServer": "Sunucu değiştir",
+    "scan": "Kodu telefonunuzla tarayın",
+    "goTo": "ya da şu adrese gidin",
+    "enterCode": "ve bu kodu girin",
+    "sameWifi": "Telefonunuz bu TV ile aynı Wi-Fi ağında olmalı.",
+    "otherDevice": "Ya da oturum açılmış bir cihazda Pley’i açın → TV bağla",
+    "newCode": "Yeni kod al",
+    "scanCamera": "Telefonunuzun kamerasıyla tarayın",
+    "gettingCode": "Kod alınıyor…",
+    "waiting": "Onay bekleniyor…",
+    "retrying": "Sunucuya ulaşılamıyor. {{seconds}} sn sonra yeniden denenecek",
+    "declined": "İstek reddedildi",
+    "expired": "Kodun süresi doldu: yenisi için OK tuşuna basın",
+    "signedInAs": "Oturum açıldı: {{name}}",
+    "signedIn": "Oturum açıldı",
+    "twoStepRequired": "Bu sunucu iki adımlı oturum açma gerektiriyor: henüz kurmadıysanız telefonunuz kurar."
+  },
+  "approve": {
+    "anyTitle": "Başka bir profille oturum aç",
+    "anyIntro": "Bu kodu Pley’de oturum açmış bir telefonda onaylayın ve profili orada seçin.",
+    "otherProfile": "Başka bir profil kullan",
+    "title": "Telefonunuzda onaylayın",
+    "intro": "{{name}} profili parolasını istiyor: bu kodu Pley’de oturum açmış bir telefonda onaylayın ve orada {{name}} profilini seçin."
+  },
+  "errors": {
+    "notAddress": "bu bir sunucu adresi değil",
+    "unreachable": "sunucuya ulaşılamıyor: adresini ve açık olduğunu kontrol edin",
+    "tooOld": "bu sunucu bu uygulama için çok eski",
+    "noCodes": "bu sunucu henüz kodla oturum açamıyor: sunucuyu güncelleyin ya da parolayla oturum açın",
+    "moved": "bu sunucu başka bir adreste yanıt veriyor: onu o adresle açın",
+    "failed": "sunucu yanıt veremedi (HTTP {{status}})",
+    "callsItself": "bu sunucu kendini {{name}} olarak tanıtıyor: onu o adresle açın ya da önündeki proxy’nin Host başlığını ilettiğini kontrol edin",
+    "signInElsewhere": "bu sunucu uygulamaları oturum açmak için başka bir adrese gönderiyor: Pley bunu yapmaz",
+    "approveElsewhere": "bu sunucu TV’leri onaylamak için kişileri başka bir adrese gönderiyor: Pley bunu yapmaz",
+    "unreadable": "sunucunun yanıtı okunamıyor: tekrar deneyin",
+    "codeSpent": "bu kod artık çalışmıyor: yeni bir kod alın",
+    "signedOut": "oturumunuz kapatıldı: yeniden oturum açın",
+    "widerScope": "sunucu bu uygulamanın istediğinden fazlasına izin verdi: oturum kapatıldı",
+    "unkept": "oturum bu cihazda saklanamadı: yeniden oturum açın",
+    "unencrypted": "bu sunucunun adresi ağınızda değil ve bağlantısı şifrelenmemiş: oturum açmak için onu https adresiyle açın"
+  }
+}

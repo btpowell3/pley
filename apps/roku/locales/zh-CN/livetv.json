@@ -37,7 +37,7 @@
     "noFavourites": "还没有收藏：在频道上按“选项”(*) 键即可收藏。",
     "nothingWatched": "还没有观看记录。",
     "empty": "这里没有频道。",
-    "guideHint": "确定：观看 · 选项(*)：收藏 · 快退和快进：更早和更晚 · 播放：现在 · 重播：搜索",
+    "guideHint": "确定：观看 · 选项(*)：收藏 · 播放：现在 · 重播：搜索",
     "cardsHint": "确定：观看 · 选项(*)：收藏 · 重播：搜索"
   },
   "channelRange": "第 {{from, number}}–{{to, number}} 个，共 {{total, number}} 个频道",
@@ -58,16 +58,7 @@
   "time": {
     "tomorrow": "明天",
     "yesterday": "昨天",
-    "days": {
-      "sunday": "星期日",
-      "monday": "星期一",
-      "tuesday": "星期二",
-      "wednesday": "星期三",
-      "thursday": "星期四",
-      "friday": "星期五",
-      "saturday": "星期六"
-    },
-    "dayAndTime": "{{day}} {{time}}",
+    "dayAndTime": "{{day}} · {{time}}",
     "minutesLeft_other": "剩余 {{count}} 分钟",
     "hoursLeft_other": "剩余 {{count}} 小时",
     "hoursMinutesLeft": "剩余 {{hours}} 小时 {{minutes}} 分钟"

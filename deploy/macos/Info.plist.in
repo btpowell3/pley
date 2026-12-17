@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PleyServer.app's Info.plist, filled in by scripts/build-app.sh: Pley in the
+  menu bar only (no Dock icon, no windows), as apps/server/src/desktop/macos.rs
+  draws it. Its words people read are in Resources/<language>.lproj.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>app.pley.server</string>
+    <key>CFBundleName</key>
+    <string>PleyServer</string>
+    <key>CFBundleDisplayName</key>
+    <string>PleyServer</string>
+    <key>CFBundleExecutable</key>
+    <string>pley</string>
+    <key>CFBundleIconFile</key>
+    <string>pley</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>@VERSION@</string>
+    <key>CFBundleVersion</key>
+    <string>@VERSION@</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>fr</string>
+        <string>es</string>
+        <string>de</string>
+        <string>pl</string>
+        <string>zh-Hans</string>
+        <string>zh-Hant</string>
+        <string>ja</string>
+        <string>ko</string>
+    </array>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.entertainment</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2026 the Pley authors</string>
+    <!-- macOS asks before Pley reaches devices on the local network; the
+         words it shows are in Resources/<language>.lproj/InfoPlist.strings. -->
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Pley finds Google Cast and AirPlay devices on your network, and Pley's apps find this server.</string>
+</dict>
+</plist>

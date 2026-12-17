@@ -1,0 +1,217 @@
+{
+  "controls": {
+    "play": "재생",
+    "pause": "일시정지",
+    "previous": "이전",
+    "next": "다음",
+    "subtitles": "자막",
+    "audio": "오디오",
+    "quality": "화질",
+    "chapters": "챕터",
+    "info": "정보",
+    "speed": "속도"
+  },
+  "status": {
+    "loading": "불러오는 중",
+    "reconnecting": "다시 연결하는 중…"
+  },
+  "markers": {
+    "intro": "오프닝",
+    "credits": "크레딧",
+    "skipIntro": "오프닝 건너뛰기",
+    "skipCredits": "크레딧 건너뛰기"
+  },
+  "upNext": {
+    "title": "다음 재생",
+    "episode": "다음 재생 · {{episode}}",
+    "playNow": "지금 재생",
+    "playNowIn": "지금 재생({{seconds}})",
+    "cancel": "취소",
+    "nextIn": "{{seconds}}초 후 다음 재생",
+    "lastEpisode": "마지막 에피소드입니다",
+    "lastInQueue": "마지막 항목입니다"
+  },
+  "subtitles": {
+    "off": "끄기",
+    "offToast": "자막 끔",
+    "shown": "자막: {{track}}",
+    "failed": "이 자막을 불러오지 못했습니다.",
+    "sync": "싱크",
+    "syncHint": "확인 버튼으로 초기화"
+  },
+  "look": {
+    "size": "자막 크기",
+    "background": "자막 배경",
+    "font": "자막 글꼴",
+    "position": "자막 위치",
+    "sizes": {
+      "small": "작게",
+      "normal": "보통",
+      "large": "크게",
+      "huge": "아주 크게"
+    },
+    "positions": {
+      "bottom": "아래",
+      "raised": "조금 위",
+      "higher": "위",
+      "highest": "맨 위"
+    },
+    "backgrounds": {
+      "none": "없음",
+      "darkBox": "어두운 상자"
+    },
+    "fonts": {
+      "sansSerif": "산세리프",
+      "serif": "세리프",
+      "monospace": "고정폭",
+      "casual": "캐주얼"
+    }
+  },
+  "audio": {
+    "delay": "오디오 지연",
+    "notOffered": "이 TV 플레이어에서 {{chosen}} 트랙을 선택할 수 없어 {{playing}} 트랙으로 재생합니다"
+  },
+  "quality": {
+    "original": "원본",
+    "automatic": "자동",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "automaticHint": "상황에 맞게 자동 조정",
+    "automaticPlaying": "자동 · {{quality}}",
+    "automaticNow": "현재 {{quality}}",
+    "lowered": "화질을 낮췄습니다: {{quality}}",
+    "loweredNetwork": "연결 상태에 맞춰 낮춤",
+    "loweredDevice": "이 기기에 맞춰 낮춤",
+    "playOriginal": "원본 재생",
+    "playOriginalHint": "원본 다시 시도",
+    "transcodeToast": "{{note}} 원본 재생은 화질 메뉴에 있습니다.",
+    "slowServer": "서버가 이 동영상의 속도를 따라가지 못합니다. 더 낮은 화질을 선택해 보세요.",
+    "slowServerToast": "{{note}} 화질 메뉴에서 선택하세요."
+  },
+  "fallback": {
+    "unplayable": "이 기기에서 원본 파일을 재생하지 못했습니다.",
+    "audioUnplayable": "이 기기에서 원본 오디오를 재생하지 못했습니다.",
+    "notSmooth": "이 기기에서 원본이 매끄럽게 재생되지 않았습니다."
+  },
+  "speed": {
+    "passthrough": "소리가 리시버로 그대로 전달되는 동안에는 사용할 수 없습니다. 원래 속도로 재생됩니다"
+  },
+  "method": {
+    "direct": "다이렉트 플레이",
+    "remux": "다이렉트 스트림",
+    "transcode": "트랜스코딩",
+    "remuxAudio": "다이렉트 스트림 · 오디오 트랜스코딩"
+  },
+  "details": {
+    "title": "재생 정보",
+    "waiting": "서버에 묻는 중…",
+    "video": "비디오",
+    "audio": "오디오",
+    "bitrate": "비트레이트",
+    "encoder": "인코더",
+    "shownAs": "표시 방식",
+    "subtitles": "자막",
+    "speed": "속도",
+    "network": "TV 네트워크 속도",
+    "burnedIn": "영상에 입힘",
+    "toneMapped": "SDR(톤 매핑: {{method}})",
+    "realTime": "실시간 대비 {{speed}}×",
+    "realTimeReady": "실시간 대비 {{speed}}× · {{seconds}}초 준비됨",
+    "channels": "{{n}}채널",
+    "pipeline": {
+      "hybrid": "GPU 및 CPU",
+      "copy": "복사"
+    }
+  },
+  "readout": {
+    "howItPlays": "재생 방식",
+    "thisTv": "이 TV",
+    "file": "파일",
+    "video": "비디오",
+    "audio": "오디오",
+    "subtitles": "자막",
+    "playback": "재생",
+    "why": "이유",
+    "quality": "화질",
+    "currentBitrate": "현재 비트레이트",
+    "asInFile": "파일 그대로",
+    "output": "출력",
+    "track": "트랙",
+    "off": "끄기",
+    "shown": "표시 방식",
+    "fromServerText": "서버에서 받은 텍스트",
+    "fromServerPictures": "서버에서 받은 이미지",
+    "burnedInByServer": "서버에서 영상에 입힘",
+    "convertsTo": "변환 형식",
+    "bitrate": "비트레이트",
+    "decoder": "디코더",
+    "videoDecoder": "비디오 디코더",
+    "hardware": "{{decoder}}(하드웨어)",
+    "software": "{{decoder}}(소프트웨어)",
+    "decoded": "디코딩",
+    "bitDepth": "{{n}}비트",
+    "codecString": "코덱 문자열",
+    "dropped": "드롭",
+    "droppedFrames": "누락된 프레임",
+    "droppedOf": "{{frames}}개 중 {{dropped}}개",
+    "buffer": "버퍼",
+    "ahead": "{{seconds}}초 분량",
+    "bufferedAhead": "미리 버퍼링됨",
+    "stalls": "끊김",
+    "firstFrame": "첫 프레임"
+  },
+  "chapters": {
+    "word": "챕터",
+    "numbered": "챕터 {{number}}",
+    "named": "챕터 {{number}} · {{name}}"
+  },
+  "spoken": {
+    "position": "전체 {{duration}} 중 {{elapsed}}",
+    "hours_other": "{{count}}시간",
+    "minutes_other": "{{count}}분",
+    "seconds_other": "{{count}}초"
+  },
+  "units": {
+    "seconds": "{{value}}초",
+    "milliseconds": "{{value}} ms"
+  },
+  "cast": {
+    "nothingToPlay": "재생할 항목이 없습니다",
+    "switchFailed": "리모컨의 프로필로 전환하지 못했습니다",
+    "playingFrom": "{{device}}에서 재생 중",
+    "anotherDevice": "다른 기기"
+  },
+  "remote": {
+    "paused": "일시정지됨",
+    "playing": "재생 중",
+    "jumpedTo": "이동: {{time}}",
+    "audio": "오디오: {{track}}",
+    "quality": "화질: {{quality}}"
+  },
+  "errors": {
+    "title": "이 항목을 재생할 수 없습니다",
+    "stoppedTitle": "재생이 중지되었습니다",
+    "tryAgain": "다시 시도",
+    "back": "뒤로",
+    "unplayable": "이 기기에서는 이 동영상을 재생할 수 없습니다.",
+    "stuck": "이 기기에서는 이 동영상이 재생되지 않습니다. 매번 같은 지점에서 멈춥니다.",
+    "short": "이 동영상은 재생을 시작할 지점보다 먼저 끝납니다.",
+    "stopped": "재생이 멈춘 뒤 다시 시작되지 않았습니다.",
+    "network": "서버가 켜져 있고 이 기기가 같은 네트워크에 있는지 확인하세요.",
+    "failed": "재생하지 못했습니다({{details}}).",
+    "noFile": "이 항목에는 재생할 파일이 없습니다.",
+    "serverTooOld": "이 서버는 너무 오래되어 이 TV에서 재생할 수 없습니다. 서버를 업데이트하세요."
+  },
+  "stopped": {
+    "byAdmin": "서버 관리자가 재생을 중지했습니다.",
+    "elsewhere": "다른 기기에서 재생을 중지했습니다."
+  },
+  "engine": {
+    "cantDecodeSound": "TV가 소리를 디코딩할 수 없습니다",
+    "cantDecodePicture": "TV가 영상을 디코딩할 수 없습니다",
+    "cantOpenFile": "TV가 이 파일을 열 수 없습니다",
+    "protected": "보호된 콘텐츠입니다",
+    "connectionFailed": "연결에 실패했습니다",
+    "nothingAtAddress": "서버의 해당 주소에 아무것도 없습니다",
+    "interrupted": "TV가 플레이어를 다른 용도로 가져갔습니다"
+  }
+}

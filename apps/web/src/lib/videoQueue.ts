@@ -92,7 +92,7 @@ export function useVideoQueue() {
       }
       const queue = saveQueue({ ids: videos.map((v) => v.id), returnTo: opts.returnTo });
       audio?.pause();
-      void navigate(queuePlayUrl(queue, 0, first.id, first.user_state.watched ? 0 : first.user_state.position_ms));
+      void navigate(queuePlayUrl(queue, 0, first.id, first.user_state.position_ms));
       return true;
     },
     [audio, navigate, toast],

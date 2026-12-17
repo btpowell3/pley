@@ -88,6 +88,20 @@ extension PleyAPI {
         try await client.send("PUT", "/api/playlists/\(id)/order", body: EntryIds(entryIds: entryIds),
                               as: PlaylistDetail.self)
     }
+
+    // MARK: Mixes
+
+    /// `GET /api/mixes`: what making a mix offers; `404` from a server without mixes.
+    public func mixInfo() async throws -> MixInfo {
+        try await client.get("/api/mixes", as: MixInfo.self)
+    }
+
+    /// `POST /api/mixes`: a mix of `length` tracks from these artists,
+    /// kept as a playlist; `prompt`, what it is for, goes to the AI service.
+    public func makeMix(artistIds: [Int], length: Int, prompt: String? = nil) async throws -> MadeMix {
+        try await client.send("POST", "/api/mixes", body: NewMix(artistIds: artistIds, length: length, prompt: prompt),
+                              as: MadeMix.self)
+    }
 }
 
 /// A request without a body.
@@ -120,6 +134,21 @@ private struct Rename: Encodable, Sendable {
 
 private struct ItemIds: Encodable, Sendable {
     let itemIds: [Int]
+}
+
+private struct NewMix: Encodable, Sendable {
+    let artistIds: [Int]
+    let length: Int
+    let prompt: String?
+
+    func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(artistIds, forKey: .artistIds)
+        try c.encode(length, forKey: .length)
+        try c.encodeIfPresent(prompt, forKey: .prompt)
+    }
+
+    private enum CodingKeys: String, CodingKey { case artistIds, length, prompt }
 }
 
 private struct EntryIds: Encodable, Sendable {

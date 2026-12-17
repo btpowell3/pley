@@ -21,6 +21,9 @@ public struct ServerMetadata: Sendable, Hashable {
     /// The scopes it offers; `nil` when it doesn't say.
     public let scopesSupported: [String]?
     public let grantTypesSupported: [String]?
+    /// The apps it lets ask to manage it (`server`), by client ID; `nil`
+    /// when it doesn't say, as servers before it did don't.
+    public let serverScopeClients: [String]?
 
     /// Whether this server signs in with a code: the endpoint, and the grant to collect it.
     public var signsInWithCodes: Bool {
@@ -31,11 +34,26 @@ public struct ServerMetadata: Sendable, Hashable {
     /// offers (all of them when it doesn't say), and `requests` and
     /// `approvals` only where it lists them. A server without profiles
     /// doesn't know `profiles` and would refuse the whole sign-in for it.
-    public var scope: String {
+    public var scope: String { scope(managing: false) }
+
+    /// Whether this server lets `client` ask to manage it: it lists
+    /// `server`, and names the app among those that may ask for it. Servers
+    /// before it named them list `server` for Android's phones, yet refuse
+    /// it to iPhones and iPads, and only after the person has signed in.
+    public func letsManage(_ client: AppClient) -> Bool {
+        client.managesServer && scopesSupported?.contains(AppClient.serverScope) == true
+            && serverScopeClients?.contains(client.clientID) == true
+    }
+
+    /// `scope`, and with `managing`, `server` where the server lets
+    /// iPhones and iPads ask for it (`letsManage`): a browser's sign-in of
+    /// an app that manages the server.
+    public func scope(managing: Bool) -> String {
         let wanted = AppClient.scope.split(separator: " ").map(String.init)
         let offered = wanted.filter { scopesSupported == nil || scopesSupported!.contains($0) }
-        let listed = AppClient.listedScope.split(separator: " ").map(String.init)
-            .filter { scopesSupported?.contains($0) == true }
+        var extra = AppClient.listedScope.split(separator: " ").map(String.init)
+        if managing, letsManage(.ios) { extra.append(AppClient.serverScope) }
+        let listed = extra.filter { scopesSupported?.contains($0) == true }
         return ((offered.isEmpty ? ["library"] : offered) + listed).joined(separator: " ")
     }
 
@@ -82,6 +100,7 @@ public struct ServerMetadata: Sendable, Hashable {
             revocationEndpoint: try endpoint(raw.revocationEndpoint),
             deviceAuthorizationEndpoint: device,
             scopesSupported: raw.scopesSupported,
-            grantTypesSupported: raw.grantTypesSupported)
+            grantTypesSupported: raw.grantTypesSupported,
+            serverScopeClients: raw.pleyServerScopeClients)
     }
 }

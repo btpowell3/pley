@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_my_list">Meine Liste</string>
+    <string name="data_track_defaults_on_web">ändere sie in der Web-App von Pley</string>
+    <string name="data_requests_off">Anfragen sind ausgeschaltet</string>
+</resources>

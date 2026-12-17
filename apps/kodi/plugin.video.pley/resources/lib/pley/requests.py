@@ -9,8 +9,7 @@ from __future__ import annotations
 import urllib.parse
 
 from . import api, kodi, words
-from . import layout as L
-from .profiles import sentence
+from .profiles import sentence, sentences
 
 # The summary as the service last read it (news.py), for the plugin: JSON,
 # {"enabled": false} on a server that takes no requests.
@@ -24,12 +23,15 @@ LIVE = "pley.requests.live"
 ASKING = "pley.asking"
 
 # The stage pills' colors (pending amber; on its way blue; ready green;
-# refused red; gone gray), in pley's palette.
+# refused red; gone gray), in Midnight's colors: Kodi's lists are drawn in
+# its skin, not in a profile's theme (Pley's window recolors them, STAGE_TOKENS).
 AMBER = "FFF59E0B"
-BLUE = L.ACCENT
+BLUE = "FF38BDF8"
 GREEN = "FF3FB27F"
-RED = L.DANGER_TEXT
-GRAY = L.MUTED
+RED = "FFFF6B70"
+GRAY = "FFA1A9B6"
+# Each of them as the theme's token, for Pley's window.
+STAGE_TOKENS = {AMBER: "warning", BLUE: "accent", GREEN: "success", RED: "danger", GRAY: "muted"}
 STAGE_COLORS = {
     "pending": AMBER,
     "approved": BLUE,
@@ -231,9 +233,9 @@ def declined_line(detail: dict, text, now: float) -> str:
     follower's)."""
     declined = detail.get("declined") or {}
     reason = (declined.get("reason") or "").strip()
-    line = text("declined_because") % reason if reason else text("declined") + "."
+    line = text("declined_because") % reason if reason else sentence(text("declined"))
     if declined.get("again_at"):
-        line += " " + text("ask_again") % words.relative(declined["again_at"], now)
+        line = sentences(line, text("ask_again") % words.relative(declined["again_at"], now))
     return line
 
 
@@ -523,7 +525,7 @@ def problem(error: api.ApiError, text, manage: bool = False, s=None, kind=None, 
 def problem_text(found: tuple) -> str:
     """problem()'s title and body as one notice."""
     title, body = found[0], found[1]
-    return sentence(title) + " " + body if body else title
+    return sentences(sentence(title), body) if body else title
 
 
 # ----------------------------------------------------------------- notices

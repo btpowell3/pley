@@ -150,7 +150,7 @@
     "signIn": "Vuelve a iniciar sesión para solicitar películas y series",
     "signInApprovals": "Vuelve a iniciar sesión para aprobar y rechazar aquí.",
     "tmdbKey": "TMDB rechazó la clave de este servidor",
-    "tmdbKeyManage": "Corrígela en los ajustes del servidor: Ajustes → Servidor, en la web.",
+    "tmdbKeyManage": "Corrígela en los ajustes del servidor: Ajustes → Metadatos, en la web.",
     "tmdbKeyBody": "Un administrador tiene que revisarla.",
     "tmdbDown": "TMDB no responde",
     "tmdbDownBody": "Su información y sus imágenes volverán cuando vuelva a responder.",

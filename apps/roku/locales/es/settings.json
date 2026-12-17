@@ -26,6 +26,16 @@
     "automatic": "Automático ({{language}})",
     "tooOld": "Actualiza Pley en el servidor para guardar {{language}} en la cuenta."
   },
+  "dateFormat": {
+    "title": "Formato de fecha",
+    "automatic": "Automático ({{example}})"
+  },
+  "timeFormat": {
+    "title": "Formato de hora",
+    "automatic": "Automático ({{example}})",
+    "hours24": "24 horas ({{example}})",
+    "hours12": "12 horas ({{example}})"
+  },
   "quality": "Calidad",
   "autoplay": "Siguiente episodio automático",
   "alwaysStartAs": "Empezar siempre como",

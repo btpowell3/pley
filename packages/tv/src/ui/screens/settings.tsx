@@ -5,6 +5,7 @@ import { errorMessage, isApiError } from "../../api/client";
 import type { HistoryEntry, SubtitleMode } from "../../api/types";
 import { displayAddress } from "../../auth/addresses";
 import { episodeLabel, languageName, relativeTime } from "../../format/format";
+import { DATE_FORMATS, TIME_FORMATS, uses24Hours, writeDate, writeTime, type DateFormat, type TimeFormat } from "../../i18n/dates";
 import { currentLanguage, LANGUAGES as APP_LANGUAGES, pickLanguage, supportedLanguage, t, type Language } from "../../i18n";
 import type { PlayerChoice, Probe } from "../../platform";
 import { AUTO, ORIGINAL, PRESETS, presetById } from "../../player/quality";
@@ -160,6 +161,17 @@ export function SettingsScreen(p: { entry: Entry }) {
     app.chooseLanguage(next).catch((e: unknown) => ui.toast(sentence(errorMessage(e)), true));
   };
 
+  // Date format and Time format, apart from the language and kept on this TV: each choice is today's date or the
+  // time now as it writes them, Automatic with what it writes here (the server's default where it has one).
+  const today = new Date();
+  const dateLabel = (f: DateFormat) => (f === "auto" ? t("settings.dateFormat.automatic", { example: writeDate(today, "full", f) }) : writeDate(today, "full", f));
+  const dateChoices: Choice<DateFormat>[] = DATE_FORMATS.map((f) => ({ value: f, label: dateLabel(f) }));
+  const timeLabel = (f: TimeFormat) => {
+    const example = writeTime(today, uses24Hours(app.deviceClock24(), f));
+    return f === "auto" ? t("settings.timeFormat.automatic", { example }) : f === "24" ? t("settings.timeFormat.hours24", { example }) : t("settings.timeFormat.hours12", { example });
+  };
+  const timeChoices: Choice<TimeFormat>[] = TIME_FORMATS.map((f) => ({ value: f, label: timeLabel(f) }));
+
   const rows: ComponentChildren[] = [];
   switch (shown) {
     case "profile":
@@ -190,6 +202,26 @@ export function SettingsScreen(p: { entry: Entry }) {
           label={t("settings.language.label")}
           value={me ? languageChoices.filter((c) => c.value === shownIn)[0]?.label : undefined}
           onSelect={() => choose("row-language", t("settings.language.label"), languageChoices, shownIn, saveLanguage)}
+        />,
+      );
+      rows.push(
+        <SettingRow
+          key="date-format"
+          fid="row-date-format"
+          icon="calendar"
+          label={t("settings.dateFormat.label")}
+          value={dateLabel(settings.dateFormat)}
+          onSelect={() => choose("row-date-format", t("settings.dateFormat.label"), dateChoices, settings.dateFormat, (v) => setting({ dateFormat: v }))}
+        />,
+      );
+      rows.push(
+        <SettingRow
+          key="time-format"
+          fid="row-time-format"
+          icon="clock"
+          label={t("settings.timeFormat.label")}
+          value={timeLabel(settings.timeFormat)}
+          onSelect={() => choose("row-time-format", t("settings.timeFormat.label"), timeChoices, settings.timeFormat, (v) => setting({ timeFormat: v }))}
         />,
       );
       rows.push(
@@ -393,6 +425,19 @@ export function SettingsScreen(p: { entry: Entry }) {
           onSelect={() => setting({ passthroughDts: !settings.passthroughDts })}
         />,
       );
+      if (app.platform.asksStreamSurround?.()) {
+        rows.push(
+          <SettingRow
+            key="stream-surround"
+            fid="row-stream-surround"
+            icon="audio-lines"
+            label={t("settings.audio.streamSurround")}
+            value={t("settings.audio.streamSurroundHint")}
+            toggle={settings.streamSurround}
+            onSelect={() => setting({ streamSurround: !settings.streamSurround })}
+          />,
+        );
+      }
       break;
     case "display":
       rows.push(

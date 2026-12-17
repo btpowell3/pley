@@ -35,6 +35,10 @@ sub test_content_movie_tiles_show_poster_year_and_progress()
     episode = contentTestEpisode()
     episode.user_state = { position_ms: 300000, watched: false }
     tkEqual(contentTile(episode, contentTestServer(), true).subtitle, "S1 E1 · 50 min left", "an episode keeps its number")
+    episode.user_state = { position_ms: 300000, watched: true }
+    rewatch = contentTile(episode, contentTestServer(), true)
+    tkEqual(rewatch.subtitle, "S1 E1 · 50 min left", "a rewatch stopped part way says what is left")
+    tkTrue(rewatch.progress > 0, "and shows its bar")
     tkEqual(tile.image, "http://nas:7539/api/items/12/images/poster?v=1729600000&w=220")
     tkEqual(tile.itemId, 12)
     tkEqual(tile.kind, "movie")
@@ -188,8 +192,10 @@ sub test_content_details_offer_resume_and_start()
     detail = contentDetail(contentTestDetail(), contentTestServer())
     tkEqual(detail.heading, "Arrival")
     tkEqual(detail.line, "2016 · 1 h 56 min · PG-13")
-    tkEqual(detail.genres, "Drama, Science Fiction, Mystery")
-    tkEqual(detail.buttons, ["Resume from 10:00", "Play from start", "Mark as watched", "Add to My List", "More…"])
+    tkEqual(detail.genres, "Drama · Science Fiction · Mystery", "as Android TV's page and the artists' line")
+    tkEqual(detail.buttons, ["Resume", "Play from start", "Mark as watched", "Add to My List", "More…"], "as Home's hero says it")
+    tkEqual(detail.timeLeft, "1 h 46 min left", "under the line, as on Home and Android TV")
+    tkEqual(detail.context, "", "a movie has no episode's line")
     tkEqual(detail.actions, ["resume", "start", "watched", "listAdd", "more"])
     tkEqual(detail.more, [{ label: "Rate", action: "rate" }, { label: "Media info", action: "info" }, { label: "Add to playlist", action: "playlist" }])
     tkEqual(detail.backdrop, "http://nas:7539/api/items/12/images/backdrop?v=1729600000&w=640", "faint behind text: small")
@@ -201,6 +207,7 @@ sub test_content_details_offer_resume_and_start()
     fresh.in_watchlist = true
     fresh.user_state.rating = 7
     tkEqual(contentDetail(fresh, contentTestServer()).buttons, ["Play", "Mark as unwatched", "Remove from My List", "More…"])
+    tkEqual(contentDetail(fresh, contentTestServer()).timeLeft, "", "nothing to resume")
     tkEqual(contentDetail(fresh, contentTestServer()).more[0].label, "Your rating: 4 stars", "3.5 stars shown as 4, as the other apps do")
 
     long = contentTestDetail()
@@ -219,7 +226,7 @@ sub test_content_details_offer_audio_and_subtitles()
     tkFalse(contentHasTracks(detail), "no streams")
     detail.files[0].streams = [{ index: 1, kind: "audio" }, { index: 2, kind: "audio" }]
     tkTrue(contentHasTracks(detail), "two audio tracks")
-    tkEqual(contentDetail(detail, contentTestServer()).buttons, ["Resume from 10:00", "Play from start", "Mark as watched", "Audio and subtitles", "Add to My List", "More…"])
+    tkEqual(contentDetail(detail, contentTestServer()).buttons, ["Resume", "Play from start", "Mark as watched", "Audio and subtitles", "Add to My List", "More…"])
     tkEqual(contentDetail(detail, contentTestServer()).actions[3], "tracks")
     detail.files[0].streams = [{ index: 1, kind: "audio" }]
     tkFalse(contentHasTracks(detail), "one audio track: nothing to choose")
@@ -235,7 +242,7 @@ sub test_content_details_offer_the_trailer()
     detail = contentTestDetail()
     detail.extras = [{ id: 40, kind: "extra", extra_type: "behind_the_scenes" }, { id: 41, kind: "extra", extra_type: "Trailer" }]
     shown = contentDetail(detail, contentTestServer())
-    tkEqual(shown.buttons, ["Resume from 10:00", "Play from start", "Mark as watched", "Add to My List", "Trailer", "More…"])
+    tkEqual(shown.buttons, ["Resume", "Play from start", "Mark as watched", "Add to My List", "Trailer", "More…"])
     tkEqual(shown.actions[4], "trailer")
     tkEqual(shown.trailerId, 41)
     detail.extras = [{ id: 40, kind: "extra", extra_type: "featurette" }]
@@ -268,7 +275,8 @@ sub test_content_episode_details_name_show_and_episode()
     tkEqual(detail.showId, 99)
     tkEqual(detail.seasonId, 100)
     tkEqual(detail.heading, "Severance")
-    tkEqual(detail.line, "S1 E1 · Good News About Hell · 55 min")
+    tkEqual(detail.context, "S1 E1 · Good News About Hell", "under the show's name, as on Home's hero")
+    tkEqual(detail.line, "55 min")
     tkEqual(contentPlayerTitle(episode), "Severance · S1 E1 · Good News About Hell")
     tkEqual(contentPlayerTitle(contentTestMovie()), "Arrival")
 end sub
@@ -329,8 +337,27 @@ sub test_content_names_subtitles()
     tkEqual(contentSubtitleName({ title: "English (Forced)", forced: true }, "eng"), "English (Forced)", "said once")
     tkEqual(contentSubtitleName({ title: "FORCED", forced: true }, "eng"), "FORCED")
     tkEqual(contentSubtitleName({ title: "Forcedly", forced: true }, "eng"), "Forcedly (Forced)")
+    tkEqual(contentSubtitleName({ title: "日本語（強制）", forced: true }, "jpn"), "日本語（強制）", "Japanese's word, said once")
+    tkEqual(contentSubtitleName({ title: "中文（强制）", forced: true }, "chi"), "中文（强制）", "Simplified Chinese's")
     tkEqual(contentSubtitleName({ title: "" }, "und"), "Unknown")
     tkEqual(contentSubtitleName({ forced: true }, "und"), "Forced")
+end sub
+
+sub test_content_knows_every_languages_word_for_forced()
+    tkTrue(contentSaysForced("日本語（強制）"), "Japanese's")
+    tkTrue(contentSaysForced("中文（强制）"), "Simplified Chinese's")
+    tkTrue(contentSaysForced("繁體中文（強制）"), "Traditional Chinese's")
+    tkTrue(contentSaysForced("한국어(강제)"), "Korean's")
+    tkTrue(contentSaysForced("한국어 강제 자막"), "Korean's, among other words")
+    tkFalse(contentSaysForced("日本語"))
+    tkFalse(contentSaysForced("한국어"))
+    ' A track named in another language than the one shown says it once too.
+    i18nUse("ko")
+    tkEqual(contentSubtitleName({ title: "日本語（強制）", forced: true }, "jpn"), "日本語（強制）")
+    tkEqual(contentSubtitleName({ title: "中文（强制）", forced: true }, "chi"), "中文（强制）")
+    i18nUse("ja")
+    tkEqual(contentSubtitleName({ title: "한국어(강제)", forced: true }, "kor"), "한국어(강제)")
+    i18nUse("en")
 end sub
 
 sub test_content_rebuilds_only_the_home_rows_that_changed()
@@ -391,6 +418,15 @@ sub test_content_credits_name_the_makers_and_the_cast()
     tkEqual(contentCredits({ kind: "movie" }), "")
 end sub
 
+sub test_content_details_leave_the_credits_to_cast_and_crew()
+    detail = contentTestDetail()
+    detail.crew = [{ id: 9, name: "Grace Hopper", role: "director" }]
+    detail.cast = [{ id: 1, name: "Ada Lovelace" }]
+    tkEqual(contentDetail(detail, contentTestServer()).credits, "", "Cast & crew is the row under the buttons, as on Android TV")
+    detail.extras = [{ id: 41, kind: "extra", extra_type: "trailer" }]
+    tkEqual(contentDetail(detail, contentTestServer()).credits, "Directed by Grace Hopper · Starring Ada Lovelace", "Extras come first")
+end sub
+
 sub test_content_about_has_the_whole_summary_and_the_facts()
     now = 1767225600 ' 2026-01-01
     movie = { kind: "movie", title: "Dune", original_title: "Dune: Part One", release_date: "2021-10-22", studio: "Legendary", summary: "Paul goes to Arrakis.", user_state: { play_count: 2 }, crew: [{ id: 1, name: "A", role: "writer" }, { id: 2, name: "B", role: "writer" }, { id: 3, name: "C", role: "writer" }, { id: 4, name: "D", role: "writer" }, { id: 5, name: "E", role: "writer" }, { id: 6, name: "F", role: "director" }] }
@@ -410,7 +446,7 @@ end sub
 sub test_content_titles_in_french()
     i18nUse("fr")
     nbsp = Chr(160)
-    tkEqual(contentDetail(contentTestDetail(), contentTestServer()).buttons, ["Reprendre à 10:00", "Lire depuis le début", "Marquer comme vu", "Ajouter à Ma liste", "Plus…"])
+    tkEqual(contentDetail(contentTestDetail(), contentTestServer()).buttons, ["Reprendre", "Lire depuis le début", "Marquer comme vu", "Ajouter à Ma liste", "Plus…"])
     tkEqual(contentRatingLabel(4), "Votre note" + nbsp + ": 4 étoiles")
     tkEqual(contentStarsLabel(1), "1 étoile")
     tkEqual(contentMediaLine(invalid), "Débit inconnu")
@@ -430,6 +466,73 @@ sub test_content_titles_in_french()
     tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "Anglais (forcés)")
     tkEqual(contentSubtitleName({ title: "Français (forcés)", forced: true }, "fre"), "Français (forcés)", "said once, in French too")
     tkEqual(contentSubtitleName({ title: "" }, "und"), "Inconnu")
+end sub
+
+sub test_content_titles_in_polish()
+    i18nUse("pl")
+    tkEqual(contentDetail(contentTestDetail(), contentTestServer()).buttons, ["Wznów", "Odtwórz od początku", "Oznacz jako obejrzane", "Dodaj do Mojej listy", "Więcej…"])
+    tkEqual(contentRatingLabel(4), "Twoja ocena: 4 gwiazdki")
+    tkEqual(contentStarsLabel(1), "1 gwiazdka")
+    tkEqual(contentStarsLabel(5), "5 gwiazdek")
+    tkEqual(contentMediaLine(invalid), "Nieznana przepływność")
+    tkEqual(contentEpisodes([contentTestEpisode()], contentTestServer())[0].subtitle, "55 min · Obejrzane")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "Odcinki specjalne")
+    tkEqual(seasons[1].title, "Sezon 2")
+    movie = { kind: "movie", title: "Dune", crew: [{ id: 9, name: "Grace Hopper", role: "director" }], cast: [{ id: 1, name: "A" }, { id: 2, name: "B" }] }
+    tkEqual(contentCredits(movie), "Reżyseria: Grace Hopper · Obsada: A, B")
+    writers = []
+    for i = 1 to 5
+        writers.Push({ id: i, name: Chr(64 + i), role: "writer" })
+    end for
+    lines = contentAbout({ kind: "movie", summary: "", crew: writers, user_state: { play_count: 2 } }, 0, 0).Split(Chr(10))
+    tkEqual(lines, ["Scenariusz: A, B, C, D i jeszcze 1 osoba", "Odtworzenia: 2"])
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "Angielski (wymuszone)")
+    tkEqual(contentSubtitleName({ title: "Polski (wymuszone)", forced: true }, "pol"), "Polski (wymuszone)", "said once, in Polish too")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "Nieznane")
+end sub
+
+sub test_content_titles_in_german()
+    i18nUse("de")
+    tkEqual(contentStarsLabel(1), "1 Stern")
+    tkEqual(contentStarsLabel(5), "5 Sterne")
+    tkEqual(contentMediaLine(invalid), "Bitrate unbekannt")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "Specials")
+    tkEqual(seasons[1].title, "Staffel 2")
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "Englisch (erzwungen)")
+    tkEqual(contentSubtitleName({ title: "Deutsch (erzwungen)", forced: true }, "ger"), "Deutsch (erzwungen)", "said once, in German too")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "Unbekannt")
+end sub
+
+sub test_content_titles_in_turkish()
+    i18nUse("tr")
+    tkEqual(contentStarsLabel(1), "1 yıldız")
+    tkEqual(contentStarsLabel(5), "5 yıldız")
+    tkEqual(contentMediaLine(invalid), "Bit hızı bilinmiyor")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "Özel bölümler")
+    tkEqual(seasons[1].title, "2. Sezon")
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "İngilizce (Zorunlu)")
+    tkEqual(contentSubtitleName({ title: "Türkçe (Zorunlu)", forced: true }, "tur"), "Türkçe (Zorunlu)", "said once, in Turkish too")
+    tkEqual(contentSubtitleName({ title: "TÜRKÇE ZORUNLU", forced: true }, "tur"), "TÜRKÇE ZORUNLU", "in capitals too")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "Bilinmiyor")
+    i18nUse("en")
+end sub
+
+sub test_content_titles_in_korean()
+    i18nUse("ko")
+    tkEqual(contentStarsLabel(1), "별 1개")
+    tkEqual(contentStarsLabel(5), "별 5개")
+    tkEqual(contentMediaLine(invalid), "비트레이트 알 수 없음")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "스페셜")
+    tkEqual(seasons[1].title, "시즌 2")
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "영어(강제)")
+    tkEqual(contentSubtitleName({ title: "한국어(강제)", forced: true }, "kor"), "한국어(강제)", "said once, in Korean too")
+    tkEqual(contentSubtitleName({ title: "한국어 강제 자막", forced: true }, "kor"), "한국어 강제 자막")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "알 수 없음")
+    i18nUse("en")
 end sub
 
 sub test_content_titles_in_spanish()
@@ -463,7 +566,7 @@ sub test_content_detail_parts_and_chips()
     movie = { kind: "movie", year: 2021, duration_ms: 9300000, content_rating: "PG-13", rating: 7.9, files: [{ width: 3840, height: 2160, streams: [{ kind: "video", dynamic_range: "hdr10" }] }] }
     tkEqual(contentDetailParts(movie), [{ text: "2021" }, { text: "2 h 35 min" }, { text: "PG-13", boxed: true }, { text: "7.9", star: true }, { text: "4K", boxed: true }, { text: "HDR", boxed: true }])
     episode = { kind: "episode", grandparent_title: "Show", title: "Pilot", parent_index: 1, index: 2, duration_ms: 2700000 }
-    tkEqual(contentDetailParts(episode), [{ text: "S1 E2" }, { text: "Pilot" }, { text: "45 min" }])
+    tkEqual(contentDetailParts(episode), [{ text: "45 min" }], "S1 E2 and its title are the line over it")
     chips = contentDetailChips(["Resume from 1:02", "Play from start", "More…"], ["resume", "start", "more"])
     tkEqual(chips[0], { label: "Resume from 1:02", icon: "play", width: 0 })
     tkEqual(chips[1], { label: "", icon: "rotate-ccw", name: "Play from start", width: 0 })
@@ -473,7 +576,8 @@ end sub
 sub test_content_episode_to_watch()
     tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0.4, watched: false }, { progress: 0, watched: false }]), 1, "the one begun")
     tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0, watched: false }]), 1, "else the first not watched")
-    tkEqual(contentEpisodeToWatch([{ progress: 0.5, watched: true }, { progress: 0, watched: true }]), 0, "all watched: the first")
+    tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0.5, watched: true }]), 1, "a rewatch begun")
+    tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0, watched: true }]), 0, "all watched: the first")
     tkEqual(contentEpisodeToWatch([]), 0)
 end sub
 
@@ -482,5 +586,7 @@ sub test_content_action_chips()
     tkEqual(chips[0], { label: "Play", icon: "play", width: 0 }, "the first a pill")
     tkEqual(chips[1], { label: "", icon: "shuffle", name: "Shuffle", width: 0 }, "the rest round, named")
     tkEqual(chips[2].icon, "user-round")
+    tkEqual(contentActionChips(["Play", "Delete"], ["play", "delete"])[1].icon, "trash-2", "a playlist's Delete a trash can, as on Android TV")
+    tkEqual(contentActionChips(["Play", "Now playing"], ["play", "nowPlaying"])[1].icon, "audio-lines", "the rail's Now Playing icon")
     tkEqual(contentActionChips(["Rename"], ["unknown"])[0].icon, "info")
 end sub

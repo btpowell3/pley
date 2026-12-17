@@ -1,0 +1,293 @@
+{
+  "names": {
+    "requests": "Prośby",
+    "yourRequests": "Twoje prośby"
+  },
+  "kind": {
+    "movie": "Film",
+    "show": "Serial"
+  },
+  "tmdb": {
+    "credit": "Informacje i obrazy z TMDB.",
+    "notice": "Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez TMDB."
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_few": "{{count, number}} sezony",
+    "seasons_many": "{{count, number}} sezonów",
+    "seasons_other": "{{count, number}} sezonu",
+    "episodes_one": "{{count, number}} odcinek",
+    "episodes_few": "{{count, number}} odcinki",
+    "episodes_many": "{{count, number}} odcinków",
+    "episodes_other": "{{count, number}} odcinka"
+  },
+  "quoted": "„{{text}}”",
+  "badge": {
+    "library": "W bibliotece",
+    "partial": "Częściowo",
+    "requested": "Poproszono",
+    "declined": "Odrzucono"
+  },
+  "restricted": "Powyżej limitu wieku tego konta",
+  "notOpen": "To konto nie może wysyłać próśb.",
+  "signInToDecide": "Zaloguj się ponownie, aby tutaj zatwierdzać i odrzucać prośby.",
+  "declined": {
+    "plain": "Odrzucono.",
+    "because": "Odrzucono: „{{reason}}”.",
+    "askAgain": "Możesz poprosić ponownie {{when}}."
+  },
+  "seasons": {
+    "list_one": "Sezon {{list}}",
+    "list_few": "Sezony {{list}}",
+    "list_many": "Sezony {{list}}",
+    "list_other": "Sezony {{list}}",
+    "andSpecials": "{{seasons}} i odcinki specjalne",
+    "specials": "Odcinki specjalne",
+    "season": "Sezon {{number}}"
+  },
+  "season": {
+    "library": "W bibliotece",
+    "partial": "Częściowo w bibliotece",
+    "requested": "Poproszono",
+    "declined": "Odrzucono",
+    "notAired": "Przed emisją",
+    "airs": "Emisja {{day}}"
+  },
+  "picker": {
+    "title": "Które sezony?",
+    "pickOne": "Wybierz sezon.",
+    "request_one": "Poproś o {{count}} sezon",
+    "request_few": "Poproś o {{count}} sezony",
+    "request_many": "Poproś o {{count}} sezonów",
+    "request_other": "Poproś o {{count}} sezonu"
+  },
+  "allowance": {
+    "canAsk": "Możesz poprosić o {{list}}.",
+    "moreMovies_one": "jeszcze {{count, number}} film",
+    "moreMovies_few": "jeszcze {{count, number}} filmy",
+    "moreMovies_many": "jeszcze {{count, number}} filmów",
+    "moreMovies_other": "jeszcze {{count, number}} filmu",
+    "moreSeasons_one": "jeszcze {{count, number}} sezon",
+    "moreSeasons_few": "jeszcze {{count, number}} sezony",
+    "moreSeasons_many": "jeszcze {{count, number}} sezonów",
+    "moreSeasons_other": "jeszcze {{count, number}} sezonu",
+    "moviesUsedUp": "Na razie wykorzystano cały limit filmów.",
+    "moviesUsedUpUntil": "Na razie wykorzystano cały limit filmów: o kolejne możesz poprosić {{when}}.",
+    "seasonsUsedUp": "Na razie wykorzystano cały limit sezonów.",
+    "seasonsUsedUpUntil": "Na razie wykorzystano cały limit sezonów: o kolejne możesz poprosić {{when}}.",
+    "allUsedUp": "Na razie wykorzystano cały limit próśb.",
+    "allUsedUpUntil": "Na razie wykorzystano cały limit próśb: o kolejne filmy możesz poprosić {{movies}}, o sezony {{seasons}}.",
+    "limits": "Limity: {{list}} na 7 dni.",
+    "movies_one": "{{count, number}} film",
+    "movies_few": "{{count, number}} filmy",
+    "movies_many": "{{count, number}} filmów",
+    "movies_other": "{{count, number}} filmu",
+    "and": "{{first}} i {{second}}"
+  },
+  "stage": {
+    "pending": "Czeka na zatwierdzenie",
+    "approved": "Zatwierdzono",
+    "declined": "Odrzucono",
+    "failed": "Nie udało się wysłać",
+    "notSent": "Jeszcze nie wysłano",
+    "notSentLine": "Na razie nie udało się przekazać prośby do pobrania: zajmie się tym administrator.",
+    "retry": "Ponowna próba {{when}}.",
+    "notOut": "Jeszcze przed premierą",
+    "out": "Premiera {{day}}",
+    "airs": "Emisja {{day}}",
+    "searching": "Wyszukiwanie",
+    "importing": "Dodawanie do biblioteki",
+    "partial": "Gotowe: {{seasons}}",
+    "partialSome": "Część sezonów gotowa",
+    "available": "Gotowe do obejrzenia",
+    "outOfReach": "Gotowe, ale w bibliotece, do której nie masz dostępu: zapytaj administratora",
+    "gone": "Nie ma już w bibliotece"
+  },
+  "download": {
+    "downloading": "Pobieranie",
+    "queued": "Czeka na pobranie",
+    "paused": "Pobieranie wstrzymane",
+    "warning": "Problem z pobieraniem",
+    "importing": "Dodawanie do biblioteki",
+    "progress": "Pobieranie {{percent}}%"
+  },
+  "asked": {
+    "byYou": "Twoja prośba",
+    "byName": "Prośba od: {{name}}",
+    "bySomeone": "Prośba innej osoby",
+    "youFollow": "Obserwujesz",
+    "following_one": "{{count}} osoba obserwuje",
+    "following_few": "{{count}} osoby obserwują",
+    "following_many": "{{count}} osób obserwuje",
+    "following_other": "{{count}} osoby obserwuje"
+  },
+  "actions": {
+    "remove": "Usuń",
+    "withdraw": "Wycofaj",
+    "unwatch": "Przestań obserwować",
+    "approve": "Zatwierdź",
+    "retry": "Spróbuj ponownie",
+    "decline": "Odrzuć",
+    "declineReason": "Odrzuć z podaniem powodu…",
+    "handled": "Oznacz jako dodane ręcznie",
+    "delete": "Usuń",
+    "askAgain": "Poproś ponownie"
+  },
+  "confirm": {
+    "remove": "Usunąć „{{title}}” z twoich próśb?",
+    "withdraw": "Wycofać prośbę o „{{title}}”?",
+    "delete": "Usunąć tę prośbę?",
+    "deleteBody": "Radarr i Sonarr zachowają to, co już mają."
+  },
+  "done": {
+    "removed": "Usunięto „{{title}}” z twoich próśb.",
+    "withdrew": "Wycofano prośbę o „{{title}}”.",
+    "unfollowed": "Nie obserwujesz już „{{title}}”.",
+    "approved": "Zatwierdzono „{{title}}”.",
+    "retrying": "Ponowna próba: „{{title}}”.",
+    "declined": "Odrzucono „{{title}}”.",
+    "handled": "Oznaczono „{{title}}” jako dodane ręcznie.",
+    "deleted": "Usunięto prośbę o „{{title}}”."
+  },
+  "asking": {
+    "following": "Dostaniesz powiadomienie, gdy „{{title}}” będzie do obejrzenia.",
+    "failed": "Poproszono o „{{title}}”, ale nie udało się jeszcze przekazać prośby do pobrania.",
+    "pending": "Poproszono o „{{title}}”: decyzję podejmie administrator.",
+    "approved": "Zatwierdzono „{{title}}”: tytuł jest już w drodze."
+  },
+  "news": {
+    "ready": "„{{title}}” można już oglądać.",
+    "seasonsReady_one": "{{seasons}} serialu „{{title}}” można już oglądać.",
+    "seasonsReady_few": "{{seasons}} serialu „{{title}}” można już oglądać.",
+    "seasonsReady_many": "{{seasons}} serialu „{{title}}” można już oglądać.",
+    "seasonsReady_other": "{{seasons}} serialu „{{title}}” można już oglądać.",
+    "specialsReady": "Odcinki specjalne serialu „{{title}}” można już oglądać.",
+    "several_one": "Nowe informacje o twojej prośbie",
+    "several_few": "Nowe informacje o {{count}} twoich prośbach",
+    "several_many": "Nowe informacje o {{count}} twoich prośbach",
+    "several_other": "Nowe informacje o {{count}} twojej prośby"
+  },
+  "problem": {
+    "off": "Prośby są wyłączone",
+    "offText": "Ten serwer nie przyjmuje próśb o filmy i seriale.",
+    "noAccess": "Prośby nie są dostępne dla tego konta",
+    "noAccessText": "Administrator może pozwolić temu kontu prosić o filmy i seriale.",
+    "tmdbDown": "TMDB nie odpowiada",
+    "tmdbDownText": "Spróbuj ponownie za chwilę.",
+    "tmdbKey": "TMDB odrzuca klucz tego serwera",
+    "tmdbKeyManage": "Sprawdź go w przeglądarce, w sekcji Ustawienia → Metadane.",
+    "tmdbKeyText": "Musi go sprawdzić administrator.",
+    "signIn": "Zaloguj się ponownie, aby prosić o filmy i seriale",
+    "declined": "Prośbę odrzucono.",
+    "askMore": "O więcej możesz poprosić {{when}}.",
+    "atMostMovies_one": "Możesz poprosić o najwyżej {{count, number}} film na 7 dni: wybierz mniej.",
+    "atMostMovies_few": "Możesz poprosić o najwyżej {{count, number}} filmy na 7 dni: wybierz mniej.",
+    "atMostMovies_many": "Możesz poprosić o najwyżej {{count, number}} filmów na 7 dni: wybierz mniej.",
+    "atMostMovies_other": "Możesz poprosić o najwyżej {{count, number}} filmu na 7 dni: wybierz mniej.",
+    "atMostSeasons_one": "Możesz poprosić o najwyżej {{count, number}} sezon na 7 dni: wybierz mniej.",
+    "atMostSeasons_few": "Możesz poprosić o najwyżej {{count, number}} sezony na 7 dni: wybierz mniej.",
+    "atMostSeasons_many": "Możesz poprosić o najwyżej {{count, number}} sezonów na 7 dni: wybierz mniej.",
+    "atMostSeasons_other": "Możesz poprosić o najwyżej {{count, number}} sezonu na 7 dni: wybierz mniej.",
+    "tooMany": "To więcej, niż możesz poprosić naraz: wybierz mniej.",
+    "missing": "TMDB nie zna tego tytułu."
+  },
+  "buttons": {
+    "signIn": "Zaloguj się",
+    "open": "Otwórz",
+    "details": "Szczegóły",
+    "request": "Poproś",
+    "requested": "Poproszono",
+    "following": "Obserwujesz",
+    "stopFollowing": "Przestań obserwować",
+    "tellMeToo": "Powiadom też mnie",
+    "requestMoreSeasons": "Poproś o kolejne sezony",
+    "overview": "Opis"
+  },
+  "askedAlready": "Już o to poproszono.",
+  "signInAgain": {
+    "title": "Zalogować się ponownie?",
+    "body": "Ten telewizor wyloguje się z serwera i pokaże kod, aby połączyć go ponownie.",
+    "bodyServer": "Ten telewizor wyloguje się z serwera {{server}} i pokaże kod, aby połączyć go ponownie."
+  },
+  "title": {
+    "notOnTmdb": "Brak w TMDB",
+    "notOnTmdbText": "TMDB nie zna tego tytułu albo nie można go tu pokazać.",
+    "loadFailed": "Nie udało się wczytać tego tytułu",
+    "seasons": "Sezony",
+    "cast": "Obsada"
+  },
+  "discover": {
+    "lists": {
+      "trending": "Popularne w tym tygodniu",
+      "movies": "Popularne filmy",
+      "shows": "Popularne seriale",
+      "upcoming": "Wkrótce w kinach",
+      "anime": "Popularne anime"
+    },
+    "loadFailed": "Nie udało się wczytać sekcji Odkrywaj",
+    "loading": "Wczytywanie sekcji Odkrywaj",
+    "loadingRow": "Wczytywanie: {{title}}",
+    "nothing": "Na razie nic tu nie ma",
+    "nothingText": "Na listach TMDB nie ma nic, o co ten profil może poprosić. Wyszukaj tytuł.",
+    "nothingInList": "Na tej liście TMDB nie ma nic, o co ten profil mógłby poprosić.",
+    "nothingYet": "Nic tu jeszcze nie ma",
+    "nothingSoFar": "Na przejrzanych dotąd stronach TMDB nie ma nic, o co ten profil może poprosić.",
+    "couldNotLoad": "Nie udało się wczytać",
+    "resultsFor": "Wyniki dla „{{query}}”",
+    "searchFailed": "Nie udało się przeszukać TMDB",
+    "nothingFound": "W TMDB nie ma nic dla „{{query}}”",
+    "nothingFoundHint": "Spróbuj innej pisowni albo tytułu w języku oryginału.",
+    "nothingYetFor": "Na razie nic dla „{{query}}”",
+    "rated": "Ocena {{rating}} w TMDB"
+  },
+  "page": {
+    "loadFailed": "Nie udało się wczytać próśb",
+    "all": "Wszystkie",
+    "attention": "Wymagają uwagi",
+    "statuses": {
+      "pending": "Oczekujące",
+      "approved": "Zatwierdzone",
+      "available": "Dostępne",
+      "declined": "Odrzucone",
+      "failed": "Nieudane"
+    },
+    "kinds": {
+      "all": "Filmy i seriale",
+      "movie": "Filmy",
+      "show": "Seriale"
+    },
+    "everyone": "Wszyscy",
+    "askedBy": "Kto prosi",
+    "titleFilter": "Tytuł",
+    "noMatch": "Żadna prośba nie pasuje do tych filtrów.",
+    "findSomething": "Znajdź coś, o co chcesz poprosić",
+    "newest": "Pokazano najnowsze ({{number}}): użyj filtrów, aby znaleźć pozostałe.",
+    "deletedMeanwhile": "Tę prośbę w międzyczasie usunięto.",
+    "new": "Nowość",
+    "empty": {
+      "attention": "Żadna prośba nie wymaga uwagi.",
+      "everyone": {
+        "pending": "Żadna prośba nie czeka na decyzję.",
+        "approved": "Żadna prośba nie jest w drodze.",
+        "available": "Żadna prośba nie jest jeszcze gotowa do obejrzenia.",
+        "declined": "Nie odrzucono żadnej prośby.",
+        "failed": "Żadna prośba nie zakończyła się błędem.",
+        "none": "Nie ma jeszcze żadnych próśb."
+      },
+      "yours": {
+        "pending": "Żadna z twoich próśb nie czeka na decyzję.",
+        "approved": "Żadna z twoich próśb nie jest w drodze.",
+        "available": "Żadna z twoich próśb nie jest jeszcze gotowa do obejrzenia.",
+        "declined": "Nie odrzucono żadnej z twoich próśb.",
+        "failed": "Żadna z twoich próśb nie zakończyła się błędem.",
+        "none": "Nie masz jeszcze żadnych próśb."
+      }
+    }
+  },
+  "decline": {
+    "title": "Odrzucić „{{title}}”?",
+    "nameSees": "{{name}} zobaczy, że prośbę odrzucono, a także twój powód, jeśli go podasz.",
+    "someoneSees": "Osoba, która prosiła, zobaczy, że prośbę odrzucono, oraz twój powód, jeśli go podasz.",
+    "reason": "Powód (opcjonalnie)"
+  }
+}

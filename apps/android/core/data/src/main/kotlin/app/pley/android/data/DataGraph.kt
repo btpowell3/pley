@@ -25,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -69,6 +70,9 @@ interface DataGraph {
 
     /** The account's language, and what decides the one shown (nothing unless the graph has it). */
     val language: LanguageRepository get() = LanguageRepository.None
+
+    /** The server in use and the Date format and Time format it gives its devices (nothing unless the graph has it). */
+    val serverFormats: Flow<ServerFormats> get() = emptyFlow()
 
     /** Managing the server, for an administrator's phone (nothing unless the graph has it, nor on TVs). */
     val admin: ServerAdmin get() = ServerAdmin.None
@@ -224,6 +228,7 @@ class AppDataGraph(private val env: DataEnvironment) : DataGraph {
         ServerRemote(cache, live, env.scope, env.clock, ownReceiver = serversImpl::clientId, hasPin = { sessionImpl.meState.value?.value?.hasPin == true })
     }
     override val language: LanguageRepository by lazy { SessionLanguage(sessionImpl) { if (cacheLazy.isInitialized()) cache else null } }
+    override val serverFormats: Flow<ServerFormats> by lazy { sessionImpl.formatsOfServer() }
     override val admin: ServerAdmin by lazy { if (env.profile.isTv) ServerAdmin.None else SessionServerAdmin(sessionImpl, cache) }
     override val requests: RequestsRepository by lazy {
         ServerRequests(

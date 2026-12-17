@@ -101,7 +101,7 @@ class DownloadsViewModel(private val graph: ScreensGraph) : ViewModel() {
             PlayRequest(
                 itemId = entry.itemId,
                 fileId = entry.fileId,
-                startMs = entry.positionMs.takeIf { it > 0 && !entry.watched },
+                startMs = entry.positionMs.takeIf { it > 0 },
             ),
         )
     }

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remote_starting_on">%1$sで開始しています…</string>
+    <string name="remote_playing_on">%1$sで再生中</string>
+    <string name="remote_paused_on">%1$sで一時停止中</string>
+    <plurals name="remote_button_playing">
+        <item quantity="other">リモコン、%1$d台のデバイスで再生中</item>
+    </plurals>
+    <plurals name="remote_button_ready">
+        <item quantity="other">リモコン、%1$d台のデバイスが再生可能</item>
+    </plurals>
+    <string name="remote_title">あなたのデバイス</string>
+    <string name="remote_unknown_device">不明なデバイス</string>
+    <string name="remote_live_tv">ライブTV</string>
+
+    <string name="remote_ready">再生可能</string>
+    <string name="remote_on_profile">%1$sさんのプロフィールを使用中</string>
+    <string name="remote_open_device">操作パネルを表示</string>
+    <string name="remote_back_to_devices">デバイス一覧に戻る</string>
+
+    <string name="remote_play">%1$sで再生</string>
+    <string name="remote_pause">%1$sで一時停止</string>
+    <string name="remote_previous">%1$sで前へ</string>
+    <string name="remote_next">%1$sで次へ</string>
+    <string name="remote_channel">チャンネル</string>
+    <string name="remote_previous_channel">%1$sで前のチャンネル</string>
+    <string name="remote_next_channel">%1$sで次のチャンネル</string>
+    <string name="remote_back">%1$sで30秒戻る</string>
+    <string name="remote_forward">%1$sで30秒進む</string>
+    <string name="remote_seek">%1$sでシーク</string>
+    <string name="remote_progress">%1$sの再生位置</string>
+    <string name="remote_stop">停止</string>
+    <string name="remote_stop_on">%1$sで停止</string>
+    <string name="remote_stop_confirm">%1$sでの再生を停止しますか？</string>
+    <string name="remote_position">%1$s / %2$s</string>
+    <string name="remote_skip_intro">オープニングをスキップ</string>
+    <string name="remote_skip_credits">クレジットをスキップ</string>
+    <string name="remote_skip_intro_on">%1$sでオープニングをスキップ</string>
+    <string name="remote_skip_credits_on">%1$sでクレジットをスキップ</string>
+
+    <string name="remote_audio">音声</string>
+    <string name="remote_subtitles">字幕</string>
+    <string name="remote_quality">画質</string>
+    <string name="remote_subtitles_off">オフ</string>
+    <string name="remote_audio_on">%1$sの音声</string>
+    <string name="remote_subtitles_on">%1$sの字幕</string>
+    <string name="remote_quality_on">%1$sの画質</string>
+    <string name="remote_volume_on">%1$sの音量</string>
+
+    <string name="remote_live_next">次：%1$s</string>
+
+    <string name="remote_no_answer">%1$sが応答しませんでした。</string>
+    <string name="remote_gone">%1$sはもう再生していません。</string>
+    <string name="remote_cant">%1$sではその操作はできません。</string>
+    <string name="remote_too_many">操作が多すぎます。少し待ってからもう一度お試しください。</string>
+
+    <string name="play_on">他のデバイスで再生…</string>
+    <string name="play_on_live">他のデバイスで視聴…</string>
+    <string name="play_on_shuffle">他のデバイスでシャッフル再生…</string>
+    <string name="play_on_shuffle_switch">シャッフル再生</string>
+    <string name="play_on_gone">%1$sはもう接続されていません。</string>
+    <string name="play_on_cant">%1$sではそれを再生できません。</string>
+    <string name="play_on_pin_title">PINを入力</string>
+    <string name="play_on_pin_body">%1$sが%2$sのプロフィールからあなたのプロフィールに切り替わります。</string>
+    <string name="play_on_back">デバイス一覧に戻る</string>
+    <string name="play_on_wrong_pin">PINが違います。もう一度お試しください。</string>
+    <string name="play_on_pin_locked">誤入力が多すぎたため、PINがロックされています。あなたか管理者がリセットできます。</string>
+
+    <string name="remote_google_cast">Google Cast</string>
+    <string name="remote_airplay">AirPlay</string>
+    <string name="play_on_unreachable">%1$sからこのサーバーに接続できません。</string>
+    <string name="play_on_failed">%1$sで再生できませんでした。</string>
+    <string name="play_on_connections_full">%1$sでチャンネルを再生できません。ライブTVの接続がすべて使用中です。</string>
+    <string name="play_on_pair_title">%1$sとペアリング</string>
+    <string name="play_on_code_title">%1$sに表示されたコードを入力</string>
+    <string name="play_on_code_body">ペアリングすると、家族の誰でもこのデバイスで再生できます。</string>
+    <string name="play_on_show_code_again">コードが表示されていない場合は、もう一度表示</string>
+    <string name="play_on_wrong_code">%1$sに表示されたコードと違います。</string>
+    <string name="play_on_pairing_wait">%1$sはまだ次の試行を受け付けません。少しお待ちください。</string>
+    <string name="play_on_pairing_failed">%1$sとペアリングできませんでした。</string>
+    <string name="play_on_pair_first">%1$sは先にペアリングが必要です。もう一度「他のデバイスで再生…」から選んでください。</string>
+</resources>

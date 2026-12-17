@@ -4,6 +4,12 @@
     "Not enough space on this device" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht genug Speicherplatz auf diesem Gerät"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14,6 +20,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas assez d’espace sur cet appareil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスの空き容量が足りません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에 저장 공간이 부족합니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za mało miejsca na tym urządzeniu"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu cihazda yeterli alan yok"
           }
         },
         "zh-Hans" : {
@@ -33,6 +63,12 @@
     "Sign in to the server again to download this" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich erneut beim Server an, um das herunterzuladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43,6 +79,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnectez-vous au serveur pour télécharger ceci"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これをダウンロードするには、もう一度サーバーにサインインしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드하려면 서버에 다시 로그인하세요"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaloguj się ponownie na serwerze, aby to pobrać"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunu indirmek için sunucuda yeniden oturum açın"
           }
         },
         "zh-Hans" : {
@@ -62,6 +122,12 @@
     "The downloaded file is gone" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die heruntergeladene Datei ist weg"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -72,6 +138,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le fichier téléchargé a disparu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードしたファイルがありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드한 파일이 없어졌습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobrany plik zniknął"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirilen dosya artık yok"
           }
         },
         "zh-Hans" : {
@@ -91,6 +181,12 @@
     "The server can't make it now: try again later" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server kann die Datei gerade nicht erstellen: Versuch es später noch mal"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101,6 +197,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur ne peut pas le préparer maintenant : réessayez plus tard"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在サーバーで作成できません。しばらくしてからもう一度お試しください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 서버에서 만들 수 없습니다. 나중에 다시 시도하세요"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer nie może teraz przygotować pliku: spróbuj ponownie później"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bunu şu an hazırlayamıyor: daha sonra tekrar deneyin"
           }
         },
         "zh-Hans" : {
@@ -120,6 +240,12 @@
     "The server can't make smaller downloads: choose Original in Settings → Downloads" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server kann keine kleineren Downloads erstellen: Wähle Original unter Einstellungen → Downloads"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -130,6 +256,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur ne peut pas préparer de téléchargements plus légers : choisissez Original dans Réglages → Téléchargements"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーは小さいダウンロードを作成できません。設定 → ダウンロードで「オリジナル」を選んでください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 더 작은 다운로드를 만들 수 없습니다. 설정 → 다운로드에서 원본을 선택하세요"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer nie może przygotować mniejszych plików do pobrania: wybierz Oryginał w Ustawieniach → Pobieranie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu daha küçük indirmeler hazırlayamıyor: Ayarlar → İndirilenler bölümünde Orijinal’i seçin"
           }
         },
         "zh-Hans" : {
@@ -149,6 +299,12 @@
     "The server couldn't make it for this device" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server konnte die Datei für dieses Gerät nicht erstellen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -159,6 +315,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’a pas pu le préparer pour cet appareil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーがこのデバイス用に作成できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 이 기기용으로 만들지 못했습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer nie mógł przygotować pliku dla tego urządzenia"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bunu bu cihaz için hazırlayamadı"
           }
         },
         "zh-Hans" : {
@@ -178,6 +358,12 @@
     "The server couldn't send this file (%@)" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server konnte diese Datei nicht senden (%@)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -188,6 +374,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’a pas pu envoyer ce fichier (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーがこのファイルを送信できませんでした（%@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 이 파일을 보내지 못했습니다 (%@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer nie mógł wysłać tego pliku (%@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bu dosyayı gönderemedi (%@)"
           }
         },
         "zh-Hans" : {
@@ -207,6 +417,12 @@
     "The server stopped making it for this device" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat aufgehört, die Datei für dieses Gerät zu erstellen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -217,6 +433,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur a cessé de le préparer pour cet appareil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーがこのデバイス用の作成を停止しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 이 기기용 변환을 중단했습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer przestał przygotowywać plik dla tego urządzenia"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucu bunu bu cihaz için hazırlamayı bıraktı"
           }
         },
         "zh-Hans" : {
@@ -236,6 +476,12 @@
     "The server's address isn't https or on your home network, so the download was stopped" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Serveradresse nutzt kein https und liegt nicht in deinem Heimnetz, deshalb wurde der Download gestoppt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -246,6 +492,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’adresse du serveur n’est ni en https ni sur le réseau de votre domicile, le téléchargement a donc été arrêté"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーのアドレスがhttpsでもホームネットワーク上でもないため、ダウンロードを停止しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 주소가 https가 아니고 홈 네트워크에도 없어 다운로드를 중지했습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adres serwera nie używa https i nie jest w twojej sieci domowej, więc pobieranie zatrzymano"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucunun adresi https değil ve ev ağınızda da değil, bu yüzden indirme durduruldu"
           }
         },
         "zh-Hans" : {
@@ -265,6 +535,12 @@
     "This file is no longer on the server" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei ist nicht mehr auf dem Server"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -275,6 +551,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce fichier n’est plus sur le serveur"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルはもうサーバーにありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일은 더 이상 서버에 없습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tego pliku nie ma już na serwerze"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu dosya artık sunucuda yok"
           }
         },
         "zh-Hans" : {
@@ -294,6 +594,12 @@
     "This title has no file to download" : {
       "comment" : "Why a download failed, under its title in Downloads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Titel hat keine Datei zum Herunterladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -304,6 +610,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce titre n’a aucun fichier à télécharger"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この作品にはダウンロードできるファイルがありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작품에는 다운로드할 파일이 없습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten tytuł nie ma pliku do pobrania"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu içeriğin indirilecek dosyası yok"
           }
         },
         "zh-Hans" : {

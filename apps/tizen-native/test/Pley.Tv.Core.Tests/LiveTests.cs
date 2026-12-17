@@ -115,6 +115,14 @@ public class LiveRulesTests
     }
 
     [Fact]
+    public void A_search_takes_Turkish_dotted_and_dotless_i_as_one_letter()
+    {
+        var groups = new[] { Group("TR| İSTANBUL", "TR", "İSTANBUL", 3), Group("TR| Işıklar", "TR", "Işıklar", 2) };
+        Assert.Equal(new[] { "TR| İSTANBUL" }, LiveRules.FoundGroups(groups, "istanbul").Select(g => g.Name));
+        Assert.Equal(new[] { "TR| Işıklar" }, LiveRules.FoundGroups(groups, "IŞIK").Select(g => g.Name));
+    }
+
+    [Fact]
     public void What_is_on_and_next_follow_the_clock()
     {
         var now = FakeLive.Program(1, 100, 200, "Now");
@@ -144,8 +152,13 @@ public class LiveRulesTests
         Assert.Equal("Today", clock.Day(noon + 3600, noon));
         Assert.Equal("Tomorrow", clock.Day(noon + 86_400, noon));
         Assert.Equal("Yesterday", clock.Day(noon - 86_400, noon));
-        // Android writes other days in the TV's medium date; the guide reaches two days, so the TV app's short "Fri 31 Oct" serves.
-        Assert.Equal("Sat 1 Nov", clock.Day(noon + 2 * 86_400, noon));
+        // Other days with their weekday, as the Date format writes them; English's order is the TV's
+        // region's, and with none the month comes first (DateFormatInUseTests has a region's).
+        Assert.Equal("Sat, Nov 1", clock.Day(noon + 2 * 86_400, noon));
+        // German: a comma after the weekday, a period after the day.
+        var german = new LiveClock(CultureInfo.GetCultureInfo("de-DE"), TimeZoneInfo.Utc);
+        Assert.StartsWith(new DateTime(2025, 11, 1).ToString("ddd", CultureInfo.GetCultureInfo("de-DE")) + ", 1. ", german.Day(noon + 2 * 86_400, noon));
+        Assert.EndsWith(" Nov.", german.Day(noon + 2 * 86_400, noon));
         Assert.Equal("Next 12:00 · The News", clock.Next(FakeLive.Program(1, noon, noon + 1, "The News")));
         Assert.True(clock.Midnight(noon + 12 * 3600));
     }
@@ -574,6 +587,34 @@ public class LivePlayerTests
         engine.HasVideo = false;
         scheduler.Advance(LivePlayback.PictureCheckMs);
         Assert.True(p.State.Value.AudioOnly);
+    }
+
+    [Fact]
+    public void A_player_that_cant_say_whether_a_channel_has_a_picture_shows_it_without_the_radio_card()
+    {
+        var p = Playback();
+        p.Tune(1);
+        var engine = Assert.Single(engines);
+        engine.HasVideo = null;
+        engine.Start();
+        scheduler.Advance(LivePlayback.PictureCheckMs);
+        Assert.True(p.State.Value.Playing);
+        Assert.False(p.State.Value.AudioOnly);
+    }
+
+    [Fact]
+    public void A_video_stream_is_a_picture_whatever_the_player_says_of_its_size()
+    {
+        // Issue 432's channel: H.264 named, its size left out.
+        Assert.True(StreamKinds.HasPicture("h264", 0, 0, hasSound: true));
+        Assert.True(StreamKinds.HasPicture("h264", 1920, 1080, hasSound: true));
+        // A size without a codec's name is a picture too.
+        Assert.True(StreamKinds.HasPicture(null, 1280, 720, hasSound: false));
+        // Radio: sound and no video.
+        Assert.False(StreamKinds.HasPicture(null, 0, 0, hasSound: true));
+        Assert.False(StreamKinds.HasPicture("", 0, 0, hasSound: true));
+        // A player that can't read its streams says neither, and the picture stays.
+        Assert.Null(StreamKinds.HasPicture(null, 0, 0, hasSound: false));
     }
 
     const string Relayed = "http://127.0.0.1:5000/r/stream.ts";

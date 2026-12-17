@@ -62,7 +62,10 @@ fun StarRating(
     } else {
         // "3.5", "3,5": a half star in the way the language shown writes it.
         val text = NumberFormat.getInstance(locale).apply { maximumFractionDigits = 1 }.format(value / 2.0)
-        pluralStringResource(R.plurals.kit_rating_stars, if (value == 2) 1 else 2, text)
+        // Whole stars count as themselves ("5 gwiazdek" in Polish); Android
+        // picks no form for a fraction, which takes 2's: "3.5 stars", and in
+        // Polish, which writes a fraction as it writes 2 to 4, "3,5 gwiazdki".
+        pluralStringResource(R.plurals.kit_rating_stars, if (value % 2 == 0) value / 2 else 2, text)
     }
     fun pick(next: Int) = change(if (next <= 0) null else next.coerceAtMost(MAX))
     Row(

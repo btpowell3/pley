@@ -211,7 +211,7 @@ public class SettingsModelTests
     public void Profile_has_switching_the_track_defaults_and_the_ways_to_the_rest()
     {
         var m = Model();
-        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-language", "row-history", "row-sort-libraries", "row-web" },
+        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-language", "row-date-format", "row-time-format", "row-history", "row-sort-libraries", "row-web" },
             Keys(m.Items(SettingsCategory.Profile)));
         Assert.Equal("row-switch", m.FirstRow(SettingsCategory.Profile));
         Assert.Equal("English", Row(m, SettingsCategory.Profile, "row-audio").Value);
@@ -221,7 +221,7 @@ public class SettingsModelTests
         // Subtitles in a language to read add their language; a household adds Always start as.
         account.Profiles.AddRange(new[] { new HouseholdProfile { Id = 7, Name = "Ann" }, new HouseholdProfile { Id = 8, Name = "Bo" } });
         m = Model(mode: "foreign");
-        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-subtitle-language", "row-language", "row-history", "row-sort-libraries", "row-start-as", "row-web" },
+        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-subtitle-language", "row-language", "row-date-format", "row-time-format", "row-history", "row-sort-libraries", "row-start-as", "row-web" },
             Keys(m.Items(SettingsCategory.Profile)));
         Assert.Equal("Same as the audio language", Row(m, SettingsCategory.Profile, "row-subtitle-language").Value);
         Assert.Equal("Profile used last", Row(m, SettingsCategory.Profile, "row-start-as").Value);
@@ -304,11 +304,11 @@ public class SettingsModelTests
         Assert.Equal(new SettingAction.Pick(new SettingPick.Language()), row.Action);
         // Automatic is the TV's language, in itself, before the server's.
         Assert.Equal("Automatic (English)", row.Value);
-        account.TvLanguages = new[] { "de-DE", "es-MX" };
+        account.TvLanguages = new[] { "it-IT", "es-MX" };
         account.ServerLanguage = "fr";
         Assert.Equal("Automatic (Español)", Row(m, SettingsCategory.Profile, "row-language").Value);
         // A TV in a language Pley doesn't have: the server's.
-        account.TvLanguages = new[] { "de-DE" };
+        account.TvLanguages = new[] { "it-IT" };
         Assert.Equal("Automatic (Français)", Row(m, SettingsCategory.Profile, "row-language").Value);
         // The one picked on this TV with the globe, before the TV's.
         account.DeviceLanguage = "en";
@@ -317,7 +317,7 @@ public class SettingsModelTests
 
         var panel = m.Panel(new SettingPick.Language());
         Assert.Equal("Language", panel.Title);
-        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文" }, panel.Choices.Select(c => c.Label));
+        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어" }, panel.Choices.Select(c => c.Label));
         Assert.Equal(0, panel.Focus);
         Assert.Equal("row-language", panel.Pick.RowKey);
 
@@ -378,7 +378,7 @@ public class SettingsModelTests
         Assert.Equal(new SettingAction.Pick(new SettingPick.Language()), row.Action);
         // Automatic is the TV's own language, not the one picked.
         var panel = m.Panel(new SettingPick.Language());
-        Assert.Equal(new[] { "Automatic (English)", "English", "Français", "Español", "简体中文", "繁體中文" }, panel.Choices.Select(c => c.Label));
+        Assert.Equal(new[] { "Automatic (English)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어" }, panel.Choices.Select(c => c.Label));
         Assert.Equal(3, panel.Focus);
         m.Choose(new SettingPick.Language(), 2);
         Assert.Equal("fr", account.DeviceLanguage);

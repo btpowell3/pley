@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -54,45 +55,49 @@ struct LibrariesView: View {
                                    action: nil))
         case .loaded:
             List {
-                if let notice = model.notice {
-                    Text(asSentence(notice)).font(.footnote).foregroundStyle(.red)
-                }
-                if shell.showsLiveTv {
-                    // Live TV first, where the iPhone has no tab for it.
-                    NavigationLink(value: Screen.liveTv) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "tv").frame(width: 28).accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Live TV")
-                                Text("\(shell.liveTv?.channels ?? 0) channels")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                Group {
+                    if let notice = model.notice {
+                        Text(asSentence(notice)).font(.footnote).dangerText()
+                    }
+                    if shell.showsLiveTv {
+                        // Live TV first, where the iPhone has no tab for it.
+                        NavigationLink(value: Screen.liveTv) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "tv").frame(width: 28).accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Live TV")
+                                    Text("\(shell.liveTv?.channels ?? 0) channels")
+                                        .font(.footnote)
+                                        .mutedText()
+                                }
                             }
                         }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("libraries.liveTv")
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("libraries.liveTv")
-                }
-                ForEach(model.entries) { entry in
-                    NavigationLink(value: Screen.library(entry.id)) {
-                        LibraryRow(entry: entry)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(entry.spoken)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityActions {
-                        if model.entries.first?.id != entry.id {
-                            Button("Move up") { model.move(entry.id, by: -1) }
+                    ForEach(model.entries) { entry in
+                        NavigationLink(value: Screen.library(entry.id)) {
+                            LibraryRow(entry: entry)
                         }
-                        if model.entries.last?.id != entry.id {
-                            Button("Move down") { model.move(entry.id, by: 1) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(entry.spoken)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityActions {
+                            if model.entries.first?.id != entry.id {
+                                Button("Move up") { model.move(entry.id, by: -1) }
+                            }
+                            if model.entries.last?.id != entry.id {
+                                Button("Move down") { model.move(entry.id, by: 1) }
+                            }
                         }
+                        .contextMenu { LibraryMoveButtons(model: model, entry: entry) }
+                        .accessibilityIdentifier("libraries.row.\(entry.id)")
                     }
-                    .contextMenu { LibraryMoveButtons(model: model, entry: entry) }
-                    .accessibilityIdentifier("libraries.row.\(entry.id)")
+                    .onMove(perform: model.reorderable ? { model.move(fromOffsets: $0, toOffset: $1) } : nil)
                 }
-                .onMove(perform: model.reorderable ? { model.move(fromOffsets: $0, toOffset: $1) } : nil)
+                .themedRows()
             }
+            .themedList()
             .refreshable { await model.reload() }
             .accessibilityIdentifier("libraries.list")
         }
@@ -137,7 +142,7 @@ struct LibraryRow: View {
                 Text(entry.name)
                 Text(entry.count)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
             }
             Spacer(minLength: 0)
             if entry.scanning {

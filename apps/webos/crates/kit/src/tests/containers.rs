@@ -142,7 +142,7 @@ fn a_held_key_glides_the_row_from_tile_to_tile_under_one_still_ring() {
     assert!(cell.borrow().state.index >= 18);
     // Meanwhile one ring stays still at the gutter over the tiles at rest, and the pictures wait:
     // nothing is fetched ahead, and the tiles on screen ask behind everything else.
-    let held: Vec<_> = frames.iter().filter(|f| f.time >= 0.25).collect();
+    let held: Vec<_> = frames.iter().filter(|f| f.time >= 0.47).collect();
     assert!(held.len() > 30);
     let ring = rings(&held[0].list);
     assert_eq!(ring.len(), 1);
@@ -151,7 +151,7 @@ fn a_held_key_glides_the_row_from_tile_to_tile_under_one_still_ring() {
         assert_eq!(rings(&f.list), ring, "at {}", f.time);
     }
     assert!(super::scales(&held.last().unwrap().list).is_empty(), "a tile grew under the ring");
-    for (_, frame) in slots.borrow().iter().filter(|(t, _)| *t >= 0.25) {
+    for (_, frame) in slots.borrow().iter().filter(|(t, _)| *t >= 0.47) {
         assert!(frame.iter().all(|&(mode, priority)| mode == SlotMode::Draw && priority == Priority::Prefetch));
     }
     // Let go, the last glide lands with the focused tile at the gutter, grown into its own ring,
@@ -447,11 +447,11 @@ fn a_grid_never_scrolls_past_its_end_and_jumps_to_a_cell() {
     assert_eq!(focused.get().unwrap().1, 136.0);
 }
 
-/// Holds `key` for a second, the TV repeating every 50 ms from 400 ms, then lets it go; the
-/// frames drawn meanwhile.
+/// Holds `key` for 1.4 seconds, the TV repeating every 50 ms from 400 ms, as focus starts moving
+/// by itself; the frames drawn meanwhile.
 fn hold(h: &mut Harness, key: Key, screen: &mut dyn FnMut(&mut Ui)) -> Vec<pley_ui::testing::Frame> {
     let mut frames = h.run(&[Step::Down(key), Step::Wait(0.4)], screen);
-    for _ in 0..12 {
+    for _ in 0..20 {
         frames.extend(h.run(&[Step::Repeat(key), Step::Wait(0.05)], screen));
     }
     frames
@@ -489,7 +489,7 @@ fn a_held_down_glides_the_grid_under_one_still_ring() {
     let frames = hold(&mut h, Key::Down, &mut screen);
     // Once the hold is under way: one ring, still, on the focused line; the rows' pictures wait,
     // and nothing is fetched ahead.
-    let held: Vec<_> = frames.iter().filter(|f| f.time >= 0.25).collect();
+    let held: Vec<_> = frames.iter().filter(|f| f.time >= 0.47).collect();
     assert!(held.len() > 30);
     for f in &held {
         assert_eq!(rings(&f.list).len(), 1, "at {}", f.time);
@@ -497,7 +497,7 @@ fn a_held_down_glides_the_grid_under_one_still_ring() {
     let ring = rings(&held[0].list)[0];
     assert!(close(ring.y, 136.0 - theme::focus::RING_OFFSET), "{ring:?}");
     assert!(held.iter().all(|f| rings(&f.list)[0] == ring));
-    for (_, frame) in slots.borrow().iter().filter(|(t, _)| *t >= 0.25) {
+    for (_, frame) in slots.borrow().iter().filter(|(t, _)| *t >= 0.47) {
         assert!(frame.iter().all(|&(mode, priority)| mode == SlotMode::Draw && priority == Priority::Prefetch));
     }
     // Meanwhile the rows glide: never more than half a row a frame, and on their way between rows.

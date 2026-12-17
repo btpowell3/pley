@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_seconds">%1$d s</string>
+    <string name="format_minutes">%1$d min</string>
+    <string name="format_hours">%1$d h</string>
+    <string name="format_hours_minutes">%1$d h %2$d min</string>
+    <string name="format_days_hours">%1$d d %2$d h</string>
+    <string name="format_runtime_minutes">%1$d min</string>
+    <string name="format_left">%1$s do końca</string>
+
+    <plurals name="format_spoken_seconds">
+        <item quantity="one">%1$d sekunda</item>
+        <item quantity="few">%1$d sekundy</item>
+        <item quantity="many">%1$d sekund</item>
+        <item quantity="other">%1$d sekundy</item>
+    </plurals>
+    <plurals name="format_spoken_minutes">
+        <item quantity="one">%1$d minuta</item>
+        <item quantity="few">%1$d minuty</item>
+        <item quantity="many">%1$d minut</item>
+        <item quantity="other">%1$d minuty</item>
+    </plurals>
+    <plurals name="format_spoken_hours">
+        <item quantity="one">%1$d godzina</item>
+        <item quantity="few">%1$d godziny</item>
+        <item quantity="many">%1$d godzin</item>
+        <item quantity="other">%1$d godziny</item>
+    </plurals>
+    <string name="format_spoken_hours_minutes">%1$s %2$s</string>
+    <string name="format_spoken_left">do końca %1$s</string>
+
+    <string name="format_never">nigdy</string>
+    <string name="format_now">teraz</string>
+    <string name="format_this_minute">w tej minucie</string>
+    <string name="format_this_hour">w tej godzinie</string>
+    <string name="format_today">dziś</string>
+    <string name="format_this_week">w tym tygodniu</string>
+    <string name="format_this_month">w tym miesiącu</string>
+    <string name="format_this_year">w tym roku</string>
+    <string name="format_yesterday">wczoraj</string>
+    <string name="format_last_week">w zeszłym tygodniu</string>
+    <string name="format_last_month">w zeszłym miesiącu</string>
+    <string name="format_last_year">w zeszłym roku</string>
+    <string name="format_tomorrow">jutro</string>
+    <string name="format_next_week">w przyszłym tygodniu</string>
+    <string name="format_next_month">w przyszłym miesiącu</string>
+    <string name="format_next_year">w przyszłym roku</string>
+    <plurals name="format_seconds_ago">
+        <item quantity="one">%1$d sekundę temu</item>
+        <item quantity="few">%1$d sekundy temu</item>
+        <item quantity="many">%1$d sekund temu</item>
+        <item quantity="other">%1$d sekundy temu</item>
+    </plurals>
+    <plurals name="format_minutes_ago">
+        <item quantity="one">%1$d minutę temu</item>
+        <item quantity="few">%1$d minuty temu</item>
+        <item quantity="many">%1$d minut temu</item>
+        <item quantity="other">%1$d minuty temu</item>
+    </plurals>
+    <plurals name="format_hours_ago">
+        <item quantity="one">%1$d godzinę temu</item>
+        <item quantity="few">%1$d godziny temu</item>
+        <item quantity="many">%1$d godzin temu</item>
+        <item quantity="other">%1$d godziny temu</item>
+    </plurals>
+    <plurals name="format_days_ago">
+        <item quantity="one">%1$d dzień temu</item>
+        <item quantity="few">%1$d dni temu</item>
+        <item quantity="many">%1$d dni temu</item>
+        <item quantity="other">%1$d dnia temu</item>
+    </plurals>
+    <plurals name="format_weeks_ago">
+        <item quantity="one">%1$d tydzień temu</item>
+        <item quantity="few">%1$d tygodnie temu</item>
+        <item quantity="many">%1$d tygodni temu</item>
+        <item quantity="other">%1$d tygodnia temu</item>
+    </plurals>
+    <plurals name="format_months_ago">
+        <item quantity="one">%1$d miesiąc temu</item>
+        <item quantity="few">%1$d miesiące temu</item>
+        <item quantity="many">%1$d miesięcy temu</item>
+        <item quantity="other">%1$d miesiąca temu</item>
+    </plurals>
+    <plurals name="format_years_ago">
+        <item quantity="one">%1$d rok temu</item>
+        <item quantity="few">%1$d lata temu</item>
+        <item quantity="many">%1$d lat temu</item>
+        <item quantity="other">%1$d roku temu</item>
+    </plurals>
+    <plurals name="format_in_seconds">
+        <item quantity="one">za %1$d sekundę</item>
+        <item quantity="few">za %1$d sekundy</item>
+        <item quantity="many">za %1$d sekund</item>
+        <item quantity="other">za %1$d sekundy</item>
+    </plurals>
+    <plurals name="format_in_minutes">
+        <item quantity="one">za %1$d minutę</item>
+        <item quantity="few">za %1$d minuty</item>
+        <item quantity="many">za %1$d minut</item>
+        <item quantity="other">za %1$d minuty</item>
+    </plurals>
+    <plurals name="format_in_hours">
+        <item quantity="one">za %1$d godzinę</item>
+        <item quantity="few">za %1$d godziny</item>
+        <item quantity="many">za %1$d godzin</item>
+        <item quantity="other">za %1$d godziny</item>
+    </plurals>
+    <plurals name="format_in_days">
+        <item quantity="one">za %1$d dzień</item>
+        <item quantity="few">za %1$d dni</item>
+        <item quantity="many">za %1$d dni</item>
+        <item quantity="other">za %1$d dnia</item>
+    </plurals>
+    <plurals name="format_in_weeks">
+        <item quantity="one">za %1$d tydzień</item>
+        <item quantity="few">za %1$d tygodnie</item>
+        <item quantity="many">za %1$d tygodni</item>
+        <item quantity="other">za %1$d tygodnia</item>
+    </plurals>
+    <plurals name="format_in_months">
+        <item quantity="one">za %1$d miesiąc</item>
+        <item quantity="few">za %1$d miesiące</item>
+        <item quantity="many">za %1$d miesięcy</item>
+        <item quantity="other">za %1$d miesiąca</item>
+    </plurals>
+    <plurals name="format_in_years">
+        <item quantity="one">za %1$d rok</item>
+        <item quantity="few">za %1$d lata</item>
+        <item quantity="many">za %1$d lat</item>
+        <item quantity="other">za %1$d roku</item>
+    </plurals>
+
+    <string name="format_season_episode">S%1$d · O%2$d</string>
+    <string name="format_season_short">S%1$d</string>
+    <string name="format_episode_short">O%1$d</string>
+    <string name="format_season">Sezon %1$d</string>
+    <string name="format_episode">Odcinek %1$d</string>
+    <string name="format_season_unnumbered">Sezon</string>
+    <string name="format_specials">Odcinki specjalne</string>
+    <plurals name="format_seasons">
+        <item quantity="one">%1$s sezon</item>
+        <item quantity="few">%1$s sezony</item>
+        <item quantity="many">%1$s sezonów</item>
+        <item quantity="other">%1$s sezonu</item>
+    </plurals>
+    <plurals name="format_episodes">
+        <item quantity="one">%1$s odcinek</item>
+        <item quantity="few">%1$s odcinki</item>
+        <item quantity="many">%1$s odcinków</item>
+        <item quantity="other">%1$s odcinka</item>
+    </plurals>
+    <plurals name="format_albums">
+        <item quantity="one">%1$s album</item>
+        <item quantity="few">%1$s albumy</item>
+        <item quantity="many">%1$s albumów</item>
+        <item quantity="other">%1$s albumu</item>
+    </plurals>
+    <string name="format_watched">obejrzane</string>
+    <plurals name="format_unwatched">
+        <item quantity="one">%1$d nieobejrzany</item>
+        <item quantity="few">%1$d nieobejrzane</item>
+        <item quantity="many">%1$d nieobejrzanych</item>
+        <item quantity="other">%1$d nieobejrzanego</item>
+    </plurals>
+    <string name="format_finished">wysłuchane</string>
+
+    <string name="format_unknown">Nieznany</string>
+    <string name="format_stereo">Stereo</string>
+    <string name="format_channels">%1$d kan.</string>
+    <string name="format_forced">Wymuszone</string>
+    <string name="format_external">Zewnętrzne</string>
+    <string name="format_bit_depth">%1$d bit</string>
+    <string name="format_bitrate_unknown">Nieznana przepływność</string>
+    <string name="format_version">Wersja %1$d</string>
+    <string name="format_any_hdr">Dowolny HDR</string>
+    <string name="format_bytes">%1$s B</string>
+    <string name="format_kilobytes">%1$s KB</string>
+    <string name="format_megabytes">%1$s MB</string>
+    <string name="format_gigabytes">%1$s GB</string>
+    <string name="format_terabytes">%1$s TB</string>
+    <string name="format_megabits">%1$s Mb/s</string>
+    <string name="format_kilobits">%1$s kb/s</string>
+
+    <string name="format_video_transcode">Transkodowanie wideo</string>
+    <string name="format_video">Wideo</string>
+    <string name="format_copied">%1$s (kopia)</string>
+    <string name="format_decoded">dekodowanie %1$s</string>
+    <string name="format_burn_in">wypalanie napisów</string>
+
+    <string name="format_level">Poziom %1$s</string>
+    <string name="format_frame_rate">%1$s kl./s</string>
+    <string name="format_dv_profile">Profil %1$s</string>
+    <string name="format_dv_base_layer">warstwa bazowa zgodna z %1$s</string>
+    <string name="format_dv_no_base_layer">brak zgodnej warstwy bazowej</string>
+    <string name="format_dv_full_layer">pełna warstwa rozszerzeń</string>
+    <string name="format_dv_minimal_layer">minimalna warstwa rozszerzeń</string>
+
+    <string name="format_language_und">Nieznany</string>
+    <string name="format_language_mul">Wiele języków</string>
+    <string name="format_language_zxx">Brak treści językowej</string>
+    <string name="format_language_qaa">Oryginalny</string>
+    <string name="format_language_cmn">Mandaryński</string>
+</resources>

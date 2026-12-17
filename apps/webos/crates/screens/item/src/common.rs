@@ -123,7 +123,8 @@ impl TileData {
             subtitle,
             art: requests(cx, &art_paths(item, kind), ui.image_px(width)),
             progress,
-            watched: crate::page::watched(item),
+            // A rewatch stopped part way shows its bar, not the tick.
+            watched: progress.is_none() && crate::page::watched(item),
             unwatched: pley_core::format::unwatched_count(item).clamp(0, u32::MAX as i64) as u32,
             item: Some(item.clone()),
         }

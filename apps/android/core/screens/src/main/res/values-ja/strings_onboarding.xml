@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_cant_reach_server">サーバーに接続できません：%1$s</string>
+    <string name="onboarding_demo_failed">デモサーバーが応答しませんでした</string>
+</resources>

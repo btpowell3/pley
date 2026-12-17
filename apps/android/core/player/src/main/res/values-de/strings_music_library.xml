@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_library_recent">Kürzlich</string>
+    <string name="music_library_recently_played">Zuletzt abgespielt</string>
+    <string name="music_library_recently_added">Zuletzt hinzugefügt</string>
+    <string name="music_library_recently_added_in">Zuletzt hinzugefügt in %1$s</string>
+    <string name="music_library_artists">Künstler</string>
+    <string name="music_library_playlists">Playlists</string>
+    <string name="music_library_albums">Alben</string>
+    <string name="music_library_songs">Titel</string>
+    <string name="music_library_shuffle">Zufallswiedergabe</string>
+    <string name="music_library_shuffle_off">Zufallswiedergabe beenden</string>
+    <string name="music_library_repeat">Wiederholen</string>
+    <string name="music_library_repeat_one">Diesen Titel wiederholen</string>
+    <string name="music_library_repeat_off">Wiederholen beenden</string>
+    <plurals name="music_library_tracks">
+        <item quantity="one">%1$,d Titel</item>
+        <item quantity="other">%1$,d Titel</item>
+    </plurals>
+    <plurals name="music_library_albums_count">
+        <item quantity="one">%1$,d Album</item>
+        <item quantity="other">%1$,d Alben</item>
+    </plurals>
+    <string name="music_library_disc">CD %1$d</string>
+    <string name="music_library_live_tv">Live-TV</string>
+    <string name="music_library_live_favorites">Favoriten</string>
+    <string name="music_library_live_watched_lately">Zuletzt gesehen</string>
+    <string name="music_library_live_groups">Gruppen</string>
+    <string name="music_library_live_all_channels">Alle Sender</string>
+    <string name="music_library_live_channels">Sender</string>
+    <plurals name="music_library_live_channel_count">
+        <item quantity="one">%1$,d Sender</item>
+        <item quantity="other">%1$,d Sender</item>
+    </plurals>
+    <string name="music_library_books">Hörbücher</string>
+    <string name="music_library_continue_listening">Weiterhören</string>
+    <string name="music_library_all_books">Alle Hörbücher</string>
+    <string name="music_library_music">Musik</string>
+    <string name="music_library_back">15 Sekunden zurück</string>
+    <string name="music_library_forward">30 Sekunden vor</string>
+    <string name="music_library_speed">Tempo %1$s</string>
+    <string name="music_library_chapter">Kapitel %1$d</string>
+    <string name="music_library_signed_out">Öffne Pley auf deinem Smartphone und melde dich an, sobald es sicher ist</string>
+    <string name="music_library_open_pley">Pley öffnen</string>
+    <string name="music_library_offline">Dein Pley-Server ist nicht erreichbar</string>
+    <string name="music_library_no_match">Pley hat keine Musik für „%1$s“ gefunden</string>
+    <string name="music_library_failed">Etwas ist schiefgelaufen. Versuch es noch mal.</string>
+    <string name="music_library_unplayable">Dieser Titel kann nicht abgespielt werden</string>
+    <plurals name="music_library_unplayable_next">
+        <item quantity="one">Dieser Titel kann nicht abgespielt werden. Der nächste startet in %1$d Sekunde.</item>
+        <item quantity="other">Dieser Titel kann nicht abgespielt werden. Der nächste startet in %1$d Sekunden.</item>
+    </plurals>
+    <string name="music_library_stopped">Der Server hat die Wiedergabe gestoppt</string>
+</resources>

@@ -118,6 +118,8 @@ jobs:
           retention-days: 14
 
   # ---- Release (called by release.yml) ---------------------------------------
+  # Built beside the checks above: Release publishes nothing until every job
+  # has passed.
 
   # The APK to sideload and the bundle for Google Play, signed with the release
   # key from the repository's secrets (docs/ANDROID.md, Releases). Without the
@@ -125,7 +127,6 @@ jobs:
   release:
     name: Signed APK and bundle
     if: inputs.release
-    needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:

@@ -39,5 +39,11 @@
         <field id="accountHeard" type="boolean" />
         <field id="serverLanguage" type="string" />
         <field id="serverHeard" type="boolean" />
+        <!-- The server's default date and time formats (GET /api/server's
+             date_format and time_format; "auto" or "" for none), which
+             Settings' Automatic writes (Format.brs): the ones it said
+             last until it answers. -->
+        <field id="serverDateFormat" type="string" />
+        <field id="serverTimeFormat" type="string" />
     </interface>
 </component>

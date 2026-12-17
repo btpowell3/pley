@@ -1,0 +1,58 @@
+{
+  "language": {
+    "choose": "Wybierz język"
+  },
+  "servers": {
+    "title": "Wybierz serwer",
+    "enterAddress": "Wpisz adres",
+    "searchNetwork": "Przeszukaj sieć",
+    "forgetHint": "Przytrzymaj OK na zapisanym serwerze, aby go zapomnieć.",
+    "checkingRange": "Sprawdzanie {{subnet}}1-254…",
+    "checkingNetwork": "Sprawdzanie tej sieci…",
+    "looking": "Szukanie serwerów Pley w twojej sieci…",
+    "noneFound": "Nie znaleziono serwerów. Upewnij się, że ten telewizor i serwer są w tej samej sieci.",
+    "forgetTitle": "Zapomnieć serwer {{name}}?",
+    "forgetBody": "Aplikacja Pley wyloguje z niego ten telewizor i usunie zapisane z niego dane.",
+    "forget": "Zapomnij",
+    "notYours": "To nie twój zapisany serwer",
+    "notEncrypted": "Bez szyfrowania",
+    "onNetwork": "W tej sieci",
+    "connecting": "Łączenie z serwerem {{address}}…",
+    "unreachable": "Brak połączenia"
+  },
+  "address": {
+    "title": "Wpisz adres serwera",
+    "placeholder": "192.168.1.20 lub pley.example.com",
+    "connect": "Połącz",
+    "checking": "Sprawdzanie…",
+    "port": "Domyślnie używany jest port {{port}}."
+  },
+  "problem": {
+    "unencrypted": "Połączenie z adresem {{address}} nie jest szyfrowane: to, co oglądasz, może zostać odczytane po drodze. Użyj adresu https, jeśli serwer go ma, albo naciśnij ponownie Połącz, aby mimo to kontynuować."
+  },
+  "link": {
+    "title": "Zaloguj się do Pley",
+    "changeServer": "Zmień serwer",
+    "scan": "Zeskanuj kod telefonem",
+    "goTo": "lub wejdź na",
+    "enterCode": "i wpisz ten kod",
+    "sameWifi": "Telefon musi być w tej samej sieci Wi-Fi co ten telewizor.",
+    "otherDevice": "Lub otwórz Pley na zalogowanym urządzeniu → Połącz telewizor",
+    "newCode": "Pobierz nowy kod",
+    "scanCamera": "Zeskanuj aparatem telefonu",
+    "gettingCode": "Pobieranie kodu…",
+    "waiting": "Oczekiwanie na zatwierdzenie…",
+    "retrying": "Nie można połączyć się z serwerem. Ponowna próba za {{seconds}} s",
+    "declined": "Prośbę odrzucono",
+    "expired": "Kod wygasł: naciśnij OK, aby pobrać nowy",
+    "signedInAs": "Zalogowano jako {{name}}",
+    "signedIn": "Zalogowano",
+    "twoStepRequired": "Ten serwer wymaga logowania dwuetapowego: jeśli jeszcze go nie masz, skonfigurujesz je na telefonie."
+  },
+  "approve": {
+    "title": "Zatwierdź na telefonie",
+    "intro": "Profil {{name}} wymaga hasła: zatwierdź ten kod na telefonie zalogowanym w aplikacji Pley i wybierz tam profil {{name}}.",
+    "anyTitle": "Zaloguj się na inny profil",
+    "anyIntro": "Zatwierdź ten kod na telefonie zalogowanym w aplikacji Pley i wybierz tam profil."
+  }
+}

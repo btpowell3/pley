@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_title">Sunucuyu yönet</string>
+    <string name="admin_me_group">Sunucu</string>
+    <string name="admin_me_value">Kütüphaneler, hesaplar ve pano</string>
+    <string name="admin_me_sign_in">Bu telefondan yönetmek için yeniden oturum açın</string>
+    <string name="admin_section_dashboard">Pano</string>
+    <string name="admin_section_dashboard_value">Neler oynatılıyor, sunucunun yükü ve depolama</string>
+    <string name="admin_section_libraries">Kütüphaneler</string>
+    <string name="admin_section_libraries_value">Klasörler, taramalar ve sıralama</string>
+    <string name="admin_section_users">Kullanıcılar</string>
+    <string name="admin_section_users_value">Hesaplar, profiller ve neleri gördükleri</string>
+    <string name="admin_section_invitations">Davetler</string>
+    <string name="admin_section_invitations_value">Hesap oluşturan bağlantılar</string>
+    <string name="admin_web_only">Sunucunun ayarları, ağ, dönüştürücü, istekler ve Canlı TV, Pley’in web uygulamasında değiştirilir.</string>
+    <string name="admin_sign_in_title">Sunucuyu yönetmek için yeniden oturum açın</string>
+    <string name="admin_sign_in_body">Bu telefonun oturum açarken sunucuyu yönetmesine izin verilmedi. Kodla değil, tarayıcıda yeniden oturum açın ve Sunucuyu yönet seçeneğini işaretleyin.</string>
+    <string name="admin_sign_in_action">Yeniden oturum aç</string>
+    <string name="admin_browser_title">Sunucuyu yönetmek için tarayıcı gerekir</string>
+    <string name="admin_browser_body">Bu telefonun sunucuyu yönetmesine yalnızca bu telefondaki bir tarayıcıyla açılan oturum izin verebilir ve buradaki hiçbir tarayıcı sunucunun sayfasını açmıyor. Bir tarayıcı yükleyin, ardından yeniden oturum açmak için buraya dönün.</string>
+    <string name="admin_not_admin_title">Sunucuyu yalnızca yöneticiler yönetir</string>
+    <string name="admin_not_admin_body">Bu telefondan yönetmek için bir yönetici hesabıyla oturum açın.</string>
+    <string name="admin_load_failed">Bu sayfa yüklenemedi</string>
+    <string name="admin_lost_title">Bu sunucuyu artık yönetemezsiniz</string>
+    <string name="admin_lost_body">Sunucu bu telefonun onu yönetmesine artık izin vermiyor: hesabın yönetici rolü veya bu oturumun izni kaldırıldı ya da başka bir profil oturum açtı.</string>
+    <string name="admin_lost_action">Ben’e dön</string>
+    <string name="admin_loading">Yükleniyor…</string>
+    <string name="admin_save">Kaydet</string>
+    <string name="admin_cancel">İptal</string>
+    <string name="admin_number_range">%1$d ile %2$d arası</string>
+</resources>

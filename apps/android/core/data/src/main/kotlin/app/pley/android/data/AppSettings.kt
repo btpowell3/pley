@@ -1,5 +1,7 @@
 package app.pley.android.data
 
+import app.pley.android.model.format.DateStyle
+import app.pley.android.model.format.TimeStyle
 import kotlinx.coroutines.flow.Flow
 
 /** Matching the TV's display mode to the video. */
@@ -79,6 +81,10 @@ data class Settings(
      * quality (smaller), else the original when it plays here as it is.
      */
     val downloadQuality: String = ORIGINAL,
+    /** How dates are written, apart from the language: Automatic, the language's way (English's in the region's order). */
+    val dateFormat: DateStyle = DateStyle.Auto,
+    /** A 24- or 12-hour clock, apart from the device's: Automatic, the device's. */
+    val timeFormat: TimeStyle = TimeStyle.Auto,
 ) {
     /** The frame-rate matching a phone ([tv] false) or a TV uses: the choice, if it is one of the device's, else its default. */
     fun frameRateMatching(tv: Boolean): FrameRateMatching =

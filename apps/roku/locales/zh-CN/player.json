@@ -75,7 +75,7 @@
     "downloads_other": "{{count, number}} 次下载",
     "adding": "正在添加 {{name}}…",
     "noTrack": "服务器没有返回字幕。",
-    "notSetUp": "此服务器尚未设置字幕搜索。管理员可在网页版 Pley 的“设置 → 服务器”中设置。",
+    "notSetUp": "此服务器尚未设置字幕搜索。管理员可在网页版 Pley 的“设置 → 元数据”中设置。",
     "needsNewer": "查找字幕需要服务器上更新版本的 Pley。",
     "unreachable": "无法连接到服务器。",
     "failed": "出错了。请再试一次。"

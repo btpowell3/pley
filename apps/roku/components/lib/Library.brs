@@ -25,14 +25,17 @@ function libLists(kind as string) as object
     return []
 end function
 
-' The listings as chips before the sort's, the one shown selected:
-' Artists and Albums in a music library, none elsewhere.
+' The listings as chips before the sort's, the one shown selected and led
+' by the accent's check, as a chosen filter is: Artists and Albums in a
+' music library, none elsewhere.
 function libListChips(kind as string, list as string) as object
     chips = []
     for each shown in libLists(kind)
         label = t("browse.library.listing.artists")
         if shown = "albums" then label = t("browse.library.listing.albums")
-        chips.Push({ label: label, selected: shown = list, width: 0 })
+        chip = { label: label, selected: shown = list, width: 0 }
+        if chip.selected then chip.icon = "check"
+        chips.Push(chip)
     end for
     return chips
 end function
@@ -186,21 +189,23 @@ function libKnownTokens(list as dynamic, table as object) as object
     return tokens
 end function
 
-' The Filter panel's rows, in order: [{ title, action }]. Show, Genre and
-' Year; Resolution and Dynamic range when the library's titles differ in
-' them (filters: libFilters, invalid until the server said) or one is
-' chosen, so it can be changed or cleared, never for music; then Clear
-' filters and Save as… once some are set. A row may say a filter isn't
-' set in fewer words than its list ("Résolution : Toutes", the list's
-' "Toutes les résolutions"): the row names the filter before them.
+' The Filter panel's rows, in order: [{ title, action }], a filter's with
+' what it keeps (value) and opens, as Android TV's rows that open a list.
+' Show, Genre and Year; Resolution and Dynamic range when the library's
+' titles differ in them (filters: libFilters, invalid until the server
+' said) or one is chosen, so it can be changed or cleared, never for
+' music; then Clear filters and Save as… once some are set. A row may say
+' a filter isn't set in fewer words than its list ("Toutes" beside
+' "Résolution", the list's "Toutes les résolutions"): the row names the
+' filter before them.
 function libFilterRows(view as object, kind as string, filters as dynamic) as object
-    rows = [{ title: t("browse.library.rows.show", { value: libWatchedLabel(view.watched) }), action: "watched" }]
+    rows = [{ title: t("browse.library.show"), value: libWatchedLabel(view.watched), opens: true, action: "watched" }]
     genre = view.genre
     if genre = "" then genre = t("browse.library.rows.anyGenre")
-    rows.Push({ title: t("browse.library.rows.genre", { value: genre }), action: "genre" })
+    rows.Push({ title: t("browse.library.genre"), value: genre, opens: true, action: "genre" })
     year = t("browse.library.rows.anyYear")
     if view.year > 0 then year = urlValue(view.year)
-    rows.Push({ title: t("browse.library.rows.year", { value: year }), action: "year" })
+    rows.Push({ title: t("browse.library.year"), value: year, opens: true, action: "year" })
     if kind <> "music"
         resolutions = []
         ranges = []
@@ -210,11 +215,11 @@ function libFilterRows(view as object, kind as string, filters as dynamic) as ob
         end if
         if resolutions.Count() > 0 or view.resolution <> ""
             value = libQualityLabel(fmtResolutions(), view.resolution, t("browse.library.rows.anyResolution"))
-            rows.Push({ title: t("browse.library.rows.resolution", { value: value }), action: "resolution" })
+            rows.Push({ title: t("browse.library.resolution"), value: value, opens: true, action: "resolution" })
         end if
         if ranges.Count() > 0 or view.dynamic_range <> ""
             value = libQualityLabel(fmtDynamicRanges(), view.dynamic_range, t("browse.library.rows.anyDynamicRange"))
-            rows.Push({ title: t("browse.library.rows.dynamicRange", { value: value }), action: "dynamic_range" })
+            rows.Push({ title: t("browse.library.dynamicRange"), value: value, opens: true, action: "dynamic_range" })
         end if
     end if
     if libFiltered(view)

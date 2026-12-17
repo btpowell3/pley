@@ -46,11 +46,11 @@ public static class PlaybackPlan
         return best ?? item.Files.FirstOrDefault();
     }
 
-    /// <summary>Where to start: as asked, else from the start when asked or watched, else the resume point.</summary>
+    /// <summary>Where to start: as asked, else from the start when asked, else the resume point (a rewatch's too).</summary>
     public static long StartMs(ItemDetail item, long? startMs, bool fromStart)
     {
         if (startMs is long at) return Math.Max(0, at);
-        if (fromStart || item.UserState.Watched) return 0;
+        if (fromStart) return 0;
         return Math.Max(0, item.UserState.PositionMs);
     }
 

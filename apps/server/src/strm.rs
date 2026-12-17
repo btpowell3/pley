@@ -1,18 +1,21 @@
 //! `.strm` files: a text file in a movie or show library that names the
-//! address (`http://` or `https://`) its media is at, as Kodi, Jellyfin and
-//! Emby read them. Its name places it like any video's (title, year,
-//! episode), and the artwork, subtitles and NFO file beside it are its own.
+//! address (`http://` or `https://`) or local path of its media, as Kodi,
+//! Jellyfin and Emby read them. Its name places it like any video's (title,
+//! year, episode), and the artwork, subtitles and NFO file beside it are
+//! its own.
 //!
 //! * **The file.** The first line that isn't empty and doesn't start with
-//!   `#` is the address ([`parse`]). Kodi's `|User-Agent=…&Referer=…` after
-//!   it gives headers to ask with. Anything but an `http` or `https`
-//!   address is refused: never a path, so a `.strm` file can't name a file
-//!   of this computer.
-//! * **Nobody but the server asks it.** The address often carries a
-//!   password or a token, so it never leaves the server: not to apps, not
-//!   to the transcoder or FFmpeg's command line, not to the log. A player
-//!   that plays the media as it is gets it through Pley ([`serve`]), with
-//!   ranges; the transcoder reads it at an address of the server's own
+//!   `#` is the address or path ([`parse`]). Kodi's `|User-Agent=…&Referer=…`
+//!   after an `http` or `https` address gives headers to ask with. A local
+//!   path must be absolute and name a video or audio file, opened and checked
+//!   like a library link ([`walk::open_of_its_kind`]); anything else
+//!   (relative paths, `file://`, other schemes, or non-media files) is
+//!   refused.
+//! * **Nobody but the server reads it.** The address or path often carries a
+//!   password, token, or host layout, so it never leaves the server: not to
+//!   apps, not to the transcoder or FFmpeg's command line, not to the log. A
+//!   player that plays the media as it is gets it through Pley ([`serve`]),
+//!   with ranges; the transcoder reads it at an address of the server's own
 //!   ([`input`], `/api/strm/{key}/…`), which answers only to it.
 //! * **Asked only when someone wants it.** A scan never asks the address
 //!   (a library of links to a hosting service would ask it thousands of
@@ -46,7 +49,7 @@
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::net::{IpAddr, SocketAddr};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime};
@@ -93,7 +96,7 @@ pub enum Refused {
     TooBig,
     Empty,
     NotAnAddress,
-    NotHttp,
+    Unsupported,
 }
 
 impl Refused {
@@ -104,44 +107,62 @@ impl Refused {
             Refused::TooBig => "is too big to be one",
             Refused::Empty => "names no address",
             Refused::NotAnAddress => "names an address that can't be read",
-            Refused::NotHttp => "names something other than an http or https address",
+            Refused::Unsupported => "names something other than an http or https address or a media path",
         }
     }
 }
 
-/// What a `.strm` file names: the address, and the headers to ask it with.
+/// What a `.strm` file names: an `http`/`https` address (with optional
+/// Kodi headers) or an absolute local path to a media file.
 #[derive(Clone, PartialEq, Eq)]
-pub struct Target {
-    url: Url,
-    headers: Vec<(HeaderName, HeaderValue)>,
+pub enum Target {
+    Url { url: Url, headers: Vec<(HeaderName, HeaderValue)> },
+    Path(PathBuf),
 }
 
-/// The host only: the rest may be a password or a token.
+/// The host only for URLs (the rest may be a password or a token), and no
+/// directory layout for local paths.
 impl std::fmt::Debug for Target {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Target({}://{}/…)", self.url.scheme(), self.url.host_str().unwrap_or_default())
+        match self {
+            Target::Url { url, .. } => {
+                write!(f, "Target({}://{}/…)", url.scheme(), url.host_str().unwrap_or_default())
+            }
+            Target::Path(_) => write!(f, "Target(path)"),
+        }
     }
 }
 
 impl Target {
-    /// Tells this address (and its headers) from any other, without saying
+    /// Tells this target (and its headers) from any other, without saying
     /// what it is: kept with the file's details ([`ready`]).
     pub fn key(&self) -> String {
         let mut hasher = Sha256::new();
-        hasher.update(self.url.as_str().as_bytes());
-        for (name, value) in &self.headers {
-            hasher.update(b"\n");
-            hasher.update(name.as_str().as_bytes());
-            hasher.update(b":");
-            hasher.update(value.as_bytes());
+        match self {
+            Target::Url { url, headers } => {
+                hasher.update(url.as_str().as_bytes());
+                for (name, value) in headers {
+                    hasher.update(b"\n");
+                    hasher.update(name.as_str().as_bytes());
+                    hasher.update(b":");
+                    hasher.update(value.as_bytes());
+                }
+            }
+            Target::Path(path) => {
+                hasher.update(b"path\n");
+                hasher.update(path.to_string_lossy().as_bytes());
+            }
         }
         hex::encode(&hasher.finalize()[..16])
     }
 
-    /// The extension the address's path ends with, when it is a plain word
+    /// The extension the target's path ends with, when it is a plain word
     /// (`mkv`, `webm`): what tells WebM from other Matroska files.
     fn extension(&self) -> Option<String> {
-        let name = self.url.path_segments()?.next_back()?;
+        let name = match self {
+            Target::Url { url, .. } => url.path_segments()?.next_back()?,
+            Target::Path(path) => path.file_name()?.to_str()?,
+        };
         let (_, ext) = name.rsplit_once('.')?;
         (1..=5)
             .contains(&ext.len())
@@ -158,23 +179,43 @@ pub fn parse(bytes: &[u8]) -> Result<Target, Refused> {
     if line.len() > MAX_ADDRESS {
         return Err(Refused::NotAnAddress);
     }
-    let (address, headers) = match line.split_once('|') {
-        Some((address, options)) => match kodi_headers(options) {
-            Some(headers) => (address.trim_end(), headers),
-            // Not Kodi's options: a `|` of the address's own.
+    let prefix = line.get(..8).unwrap_or(line).to_ascii_lowercase();
+    if prefix.starts_with("http://") || prefix.starts_with("https://") {
+        let (address, headers) = match line.split_once('|') {
+            Some((address, options)) => match kodi_headers(options) {
+                Some(headers) => (address.trim_end(), headers),
+                // Not Kodi's options: a `|` of the address's own.
+                None => (line, Vec::new()),
+            },
             None => (line, Vec::new()),
-        },
-        None => (line, Vec::new()),
-    };
-    let lower = address.get(..8).unwrap_or(address).to_ascii_lowercase();
-    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
-        return Err(Refused::NotHttp);
+        };
+        let url = Url::parse(address).map_err(|_| Refused::NotAnAddress)?;
+        if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none_or(str::is_empty) {
+            return Err(Refused::NotAnAddress);
+        }
+        return Ok(Target::Url { url, headers });
     }
-    let url = Url::parse(address).map_err(|_| Refused::NotAnAddress)?;
-    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none_or(str::is_empty) {
-        return Err(Refused::NotAnAddress);
+    let path = Path::new(line);
+    if is_local_media(path) {
+        return Ok(Target::Path(path.to_path_buf()));
     }
-    Ok(Target { url, headers })
+    Err(Refused::Unsupported)
+}
+
+/// Whether `path` is one a `.strm` file may name: absolute, and named as a
+/// video or audio file. On Windows, on a drive (`C:\…`) only: opening a
+/// network path (`\\host\share\…`, `\\?\UNC\…`) signs in to that host as
+/// the account Pley runs as, so a `.strm` file could have the server hand
+/// its credentials to any computer; a device path (`\\.\…`, `\\?\…`) is no
+/// file to play.
+fn is_local_media(path: &Path) -> bool {
+    #[cfg(windows)]
+    if !matches!(path.components().next(), Some(std::path::Component::Prefix(prefix))
+        if matches!(prefix.kind(), std::path::Prefix::Disk(_)))
+    {
+        return false;
+    }
+    path.is_absolute() && walk::is_playable_extension(path)
 }
 
 /// The first line of a `.strm` file that isn't empty or a comment (`#`),
@@ -263,8 +304,12 @@ pub enum Failed {
     Unreachable,
     /// The address answered with this, not with media.
     Answered(StatusCode),
-    /// What the address gave isn't video or audio.
+    /// What the file names isn't video or audio.
     NotMedia,
+    /// The local file the `.strm` file names isn't there.
+    Missing,
+    /// The local file the `.strm` file names can't be read or isn't a file of its kind.
+    TargetUnreadable,
     /// The server has no address the transcoder can read it at.
     NoWayIn,
     /// The administrator turned `.strm` files off.
@@ -292,6 +337,10 @@ impl From<Failed> for AppError {
             }
             Failed::NotMedia => {
                 AppError::NotFound("the address this item's .strm file names gave no video or audio".into())
+            }
+            Failed::Missing => AppError::NotFound("the file this item's .strm file names isn't there".into()),
+            Failed::TargetUnreadable => {
+                AppError::NotFound("the file this item's .strm file names can't be read".into())
             }
             Failed::NoWayIn => AppError::Unavailable(
                 "the transcoder can't reach this server to read a .strm file's media: it needs the server's address"
@@ -347,6 +396,22 @@ impl Link {
 
     fn seen(&self) -> Option<(Arc<MediaInfo>, i64)> {
         self.seen.lock().clone()
+    }
+
+    /// Whether the local file it names is no longer `size` bytes, the size
+    /// its media was found at: replaced since under the same name (a better
+    /// copy, say), so what was found of it is forgotten and it is looked at
+    /// again. Never for an address, nor for a file that can't be told now
+    /// (opening it says why).
+    async fn replaced(&self, size: i64) -> bool {
+        let Target::Path(path) = &self.target else { return false };
+        let named = path.clone();
+        let len = tokio::task::spawn_blocking(move || std::fs::metadata(named).map(|meta| meta.len())).await;
+        let replaced = matches!(len, Ok(Ok(len)) if i64::try_from(len).ok() != Some(size));
+        if replaced {
+            *self.seen.lock() = None;
+        }
+        replaced
     }
 }
 
@@ -712,17 +777,24 @@ impl Relay {
     /// redirects. One of this network is followed here, a hop at a time,
     /// and from its first hop to the internet on with that client: no host
     /// there leads back in, whatever address of this network led to it.
-    async fn ask(&self, link: &Link, url: &Url, range: Option<&HeaderValue>) -> Result<reqwest::Response, Failed> {
+    async fn ask(
+        &self,
+        link: &Link,
+        target_url: &Url,
+        target_headers: &[(HeaderName, HeaderValue)],
+        url: &Url,
+        range: Option<&HeaderValue>,
+    ) -> Result<reqwest::Response, Failed> {
         let public = *link
             .public
-            .get_or_try_init(|| async { Ok::<_, Failed>(!self.of_network(&link.target.url, true).await?) })
+            .get_or_try_init(|| async { Ok::<_, Failed>(!self.of_network(target_url, true).await?) })
             .await?;
         let mut url = url.clone();
         for _ in 0..=REDIRECTS {
             if public || !self.of_network(&url, false).await? {
-                return Self::get(&self.public, link, &url, range).await;
+                return Self::get(&self.public, link, target_url, target_headers, &url, range).await;
             }
-            let response = Self::get(&self.any, link, &url, range).await?;
+            let response = Self::get(&self.any, link, target_url, target_headers, &url, range).await?;
             let to = response.headers().get(header::LOCATION).and_then(|to| to.to_str().ok());
             match to.filter(|_| response.status().is_redirection()).map(|to| url.join(to)) {
                 None => return Ok(response),
@@ -736,12 +808,14 @@ impl Relay {
     async fn get(
         client: &reqwest::Client,
         link: &Link,
+        target_url: &Url,
+        target_headers: &[(HeaderName, HeaderValue)],
         url: &Url,
         range: Option<&HeaderValue>,
     ) -> Result<reqwest::Response, Failed> {
-        let own_host = url.origin() == link.target.url.origin();
+        let own_host = url.origin() == target_url.origin();
         let mut request = client.get(url.clone());
-        for (name, value) in &link.target.headers {
+        for (name, value) in target_headers {
             if own_host || !OWN_HOST_ONLY.contains(name) {
                 request = request.header(name, value);
             }
@@ -759,12 +833,15 @@ impl Relay {
     /// Asks `link`'s address for `range` of its media (all of it without
     /// one): where it last redirected to first, while that still answers.
     async fn fetch(&self, link: &Link, range: Option<&HeaderValue>) -> Result<reqwest::Response, Failed> {
+        let Target::Url { url: target_url, headers: target_headers } = &link.target else {
+            return Err(Failed::NotMedia);
+        };
         let answers = |status: StatusCode| {
             matches!(status, StatusCode::OK | StatusCode::PARTIAL_CONTENT | StatusCode::RANGE_NOT_SATISFIABLE)
         };
         let resolved = link.resolved.lock().clone().filter(|(_, at)| at.elapsed() < RESOLVED_FOR);
         if let Some((url, _)) = resolved {
-            match self.ask(link, &url, range).await {
+            match self.ask(link, target_url, target_headers, &url, range).await {
                 Ok(response) if answers(response.status()) => {
                     note_size(link, &response);
                     return Ok(response);
@@ -772,24 +849,34 @@ impl Relay {
                 _ => *link.resolved.lock() = None,
             }
         }
-        let response = self.ask(link, &link.target.url, range).await?;
+        let response = self.ask(link, target_url, target_headers, target_url, range).await?;
         if !answers(response.status()) {
             tracing::debug!("{}: its address answered {}", link.path, response.status());
             return Err(Failed::Answered(response.status()));
         }
         // Not for an address with a name and password: those are sent to
         // the address itself only, so where it leads would be asked without.
-        let target = &link.target.url;
-        if target.username().is_empty() && target.password().is_none() && response.url() != target {
+        if target_url.username().is_empty() && target_url.password().is_none() && response.url() != target_url {
             *link.resolved.lock() = Some((response.url().clone(), Instant::now()));
         }
         note_size(link, &response);
         Ok(response)
     }
 
+    /// Why FFprobe couldn't read `link`'s media.
+    async fn probe_failure(&self, link: &Link) -> Failed {
+        match &link.target {
+            Target::Url { .. } => {
+                let first_byte = HeaderValue::from_static("bytes=0-0");
+                self.fetch(link, Some(&first_byte)).await.err().unwrap_or(Failed::NotMedia)
+            }
+            Target::Path(path) => open_local(path).await.err().unwrap_or(Failed::NotMedia),
+        }
+    }
+
     /// `link`'s media as the answer to a request with `method` and
     /// `headers` (its `Range`), said to be `content_type`: the bytes as they
-    /// come, never the address's own headers.
+    /// come, never the remote address's own headers.
     pub async fn respond(
         &self,
         link: &Link,
@@ -797,6 +884,20 @@ impl Relay {
         headers: &HeaderMap,
         content_type: &'static str,
     ) -> Result<Response, Failed> {
+        if let Target::Path(path) = &link.target {
+            let (file, meta) = open_local(path).await?;
+            link.len.store(meta.len(), Ordering::Relaxed);
+            return crate::api::playback::serve_open_file(
+                file,
+                meta,
+                content_type,
+                method,
+                headers,
+                Some("private, no-store"),
+            )
+            .await
+            .map_err(|_| Failed::TargetUnreadable);
+        }
         let head = method == Method::HEAD;
         let asked = headers.get(header::RANGE).filter(|range| is_byte_range(range));
         // A HEAD is asked as one byte: not every address answers a HEAD.
@@ -854,6 +955,30 @@ impl Relay {
         *response.body_mut() = Body::from_stream(upstream.bytes_stream());
         Ok(response)
     }
+}
+
+/// Opens the local media file named by a `.strm` path safely
+/// ([`walk::open_of_its_kind`]): a link must lead to a video or audio file.
+async fn open_local(path: &Path) -> Result<(std::fs::File, std::fs::Metadata), Failed> {
+    let named = path.to_path_buf();
+    tokio::task::spawn_blocking(move || {
+        if !is_local_media(&named) {
+            return Err(Failed::Refused(Refused::Unsupported));
+        }
+        if let Some(opened) = walk::open_of_its_kind(&named) {
+            return Ok(opened);
+        }
+        let missing = match std::fs::symlink_metadata(&named) {
+            Err(err) => err.kind() == std::io::ErrorKind::NotFound,
+            Ok(meta) if meta.file_type().is_symlink() => {
+                std::fs::metadata(&named).is_err_and(|err| err.kind() == std::io::ErrorKind::NotFound)
+            }
+            Ok(_) => false,
+        };
+        Err(if missing { Failed::Missing } else { Failed::TargetUnreadable })
+    })
+    .await
+    .map_err(|_| Failed::TargetUnreadable)?
 }
 
 /// Keeps the media's size, when `response` says it: all of it is that
@@ -1075,8 +1200,8 @@ fn remote_inputs(state: &AppState) -> ApiResult<()> {
 pub async fn serve(state: &AppState, file: &FileRow, method: &Method, headers: &HeaderMap) -> ApiResult<Response> {
     let link = link(state, file).await?;
     let info = match link.seen() {
-        Some((info, _)) => info,
-        None => {
+        Some((info, size)) if !link.replaced(size).await => info,
+        _ => {
             find(state, file.clone(), &link, Wanted::Seen, true).await?;
             link.seen().ok_or(Failed::NotMedia)?.0
         }
@@ -1125,16 +1250,21 @@ async fn ready_for(state: &AppState, file: FileRow, urgent: bool) -> ApiResult<F
 /// `file` with what its media is, when that is known without a look: what
 /// is kept, when it is of the address the file names now, or for a file
 /// that names another since its scan, what a look through `link` found.
+/// Neither for a local file replaced since ([`Link::replaced`]).
 async fn known(state: &AppState, file: &FileRow, link: &Link) -> sqlx::Result<Option<FileRow>> {
     let key: Option<Option<String>> = sqlx::query_scalar("SELECT link_key FROM media_files WHERE id = ?")
         .bind(file.id)
         .fetch_optional(&state.db.read)
         .await?;
     let scanned = key.flatten().is_some_and(|key| key == link.target_key());
-    Ok(match link.seen() {
+    let found = match link.seen() {
         _ if scanned => file.media_info.is_some().then(|| file.clone()),
         Some((info, size)) => Some(described(file, &info, size)),
         None => None,
+    };
+    Ok(match found {
+        Some(found) if link.replaced(found.size).await => None,
+        found => found,
     })
 }
 
@@ -1390,17 +1520,15 @@ async fn look(
 ) -> Result<FileRow, Result<Failed, AppError>> {
     remote_inputs(state).map_err(Err)?;
     let address = state.strm.look_address(state, link).await.map_err(Ok)?;
-    let first_byte = HeaderValue::from_static("bytes=0-0");
     let probed = async {
         if urgent { state.transcoder.probe_now(&address).await } else { state.transcoder.probe(&address).await }
     };
     let info = match tokio::time::timeout(LOOK, probed).await {
         Ok(Ok(info)) => info,
-        // FFprobe read it and found no media: what the address answered
-        // says why, when it wasn't media at all.
+        // FFprobe read it and found no media: what the address or file
+        // answered says why, when it wasn't media at all.
         Ok(Err(TranscoderError::Api { code, .. })) if code == "ffmpeg_failed" => {
-            let asked = state.strm.fetch(link, Some(&first_byte)).await;
-            return Err(Ok(asked.err().unwrap_or(Failed::NotMedia)));
+            return Err(Ok(state.strm.probe_failure(link).await));
         }
         // An address too slow to tell what it holds, as one that doesn't answer.
         Err(_) | Ok(Err(TranscoderError::Api { status: 504, .. })) => return Err(Ok(Failed::Unreachable)),
@@ -1514,7 +1642,10 @@ mod tests {
     use super::*;
 
     fn address(text: &str) -> Result<String, Refused> {
-        parse(text.as_bytes()).map(|target| target.url.to_string())
+        parse(text.as_bytes()).map(|target| match target {
+            Target::Url { url, .. } => url.to_string(),
+            Target::Path(path) => path.to_string_lossy().into_owned(),
+        })
     }
 
     #[test]
@@ -1530,11 +1661,18 @@ mod tests {
     }
 
     #[test]
-    fn only_http_and_https_addresses_are_read() {
-        for other in [
-            "/mnt/media/film.mkv",
-            "C:\\Media\\film.mkv",
-            "\\\\nas\\media\\film.mkv",
+    fn only_http_addresses_and_local_media_paths_are_read() {
+        #[cfg(not(windows))]
+        let valid_paths = ["/mnt/media/film.mkv", "/CloudNAS/115/音乐/song.flac"];
+        #[cfg(windows)]
+        let valid_paths = [r"C:\Media\film.mkv", "D:/Cloud/115/film.mkv"];
+        for path in valid_paths {
+            assert_eq!(parse(path.as_bytes()), Ok(Target::Path(PathBuf::from(path))), "{path}");
+        }
+        let mut refused = vec![
+            "/etc/passwd",
+            "/var/lib/pley/pley.db",
+            "/mnt/media/other.strm",
             "file:///etc/passwd",
             "../film.mkv",
             "film.mkv",
@@ -1544,8 +1682,21 @@ mod tests {
             "ftp://host/film.mkv",
             "concat:http://a|http://b",
             "plugin://plugin.video.example/?id=1",
-        ] {
-            assert_eq!(address(other), Err(Refused::NotHttp), "{other}");
+            // A network or device path on Windows; no absolute path elsewhere.
+            r"\\nas\media\film.mkv",
+            r"\\?\UNC\nas\media\film.mkv",
+            r"\\?\C:\Media\film.mkv",
+            r"\\?\GLOBALROOT\Device\film.mkv",
+            r"\\.\pipe\film.mkv",
+            r"C:film.mkv",
+        ];
+        if cfg!(windows) {
+            refused.push("//nas/media/film.mkv");
+        } else {
+            refused.push(r"C:\Media\film.mkv");
+        }
+        for other in refused {
+            assert_eq!(address(other), Err(Refused::Unsupported), "{other}");
         }
         for broken in ["http://", "https://", "http://[::1/film.mkv", "http://host:port/"] {
             assert_eq!(address(broken), Err(Refused::NotAnAddress), "{broken}");
@@ -1553,7 +1704,10 @@ mod tests {
         assert_eq!(parse(&[0xC3, 0x28, b'h']), Err(Refused::NotAnAddress), "not text");
         // Only the address has to be text: a comment in another encoding doesn't matter.
         let latin1 = [b"#EXTINF:-1,Am\xE9lie\r\n".as_slice(), b"http://host/film.mkv\r\n"].concat();
-        assert_eq!(parse(&latin1).unwrap().url.as_str(), "http://host/film.mkv");
+        assert_eq!(
+            parse(&latin1),
+            Ok(Target::Url { url: Url::parse("http://host/film.mkv").unwrap(), headers: Vec::new() })
+        );
         assert_eq!(address(&format!("http://host/{}", "a".repeat(MAX_ADDRESS))), Err(Refused::NotAnAddress));
     }
 
@@ -1565,7 +1719,10 @@ mod tests {
         let mut be = vec![0xFE, 0xFF];
         be.extend(text.encode_utf16().flat_map(u16::to_be_bytes));
         for bytes in [le, be] {
-            assert_eq!(parse(&bytes).unwrap().url.as_str(), "http://host/film.mkv");
+            assert_eq!(
+                parse(&bytes),
+                Ok(Target::Url { url: Url::parse("http://host/film.mkv").unwrap(), headers: Vec::new() })
+            );
         }
     }
 
@@ -1575,14 +1732,20 @@ mod tests {
             b"http://host/film.mkv|User-Agent=VLC%2F3.0&Referer=http://site/&Host=evil&Range=bytes%3D0-&seekable=0",
         )
         .unwrap();
-        assert_eq!(target.url.as_str(), "http://host/film.mkv");
+        let Target::Url { url, headers: parsed_headers } = &target else {
+            panic!("expected URL target");
+        };
+        assert_eq!(url.as_str(), "http://host/film.mkv");
         let headers: Vec<(&str, &str)> =
-            target.headers.iter().map(|(n, v)| (n.as_str(), v.to_str().unwrap())).collect();
+            parsed_headers.iter().map(|(n, v)| (n.as_str(), v.to_str().unwrap())).collect();
         assert_eq!(headers, [("user-agent", "VLC/3.0"), ("referer", "http://site/")]);
         // A `|` that isn't Kodi's is the address's own.
         let plain = parse(b"http://host/a|b.mkv").unwrap();
-        assert!(plain.headers.is_empty());
-        assert_eq!(plain.url.path(), "/a|b.mkv");
+        let Target::Url { url: plain_url, headers: plain_headers } = &plain else {
+            panic!("expected URL target");
+        };
+        assert!(plain_headers.is_empty());
+        assert_eq!(plain_url.path(), "/a|b.mkv");
         // Another address, or other headers: another key.
         assert_ne!(target.key(), parse(b"http://host/film.mkv").unwrap().key());
         assert_ne!(parse(b"http://host/film.mkv").unwrap().key(), parse(b"http://host/film2.mkv").unwrap().key());
@@ -1598,6 +1761,15 @@ mod tests {
         assert_eq!(target.extension().as_deref(), Some("mkv"));
         assert_eq!(parse(b"http://host/stream").unwrap().extension(), None);
         assert_eq!(parse(b"http://host/a.b/c.verylongext").unwrap().extension(), None);
+
+        #[cfg(not(windows))]
+        let local = parse(b"/CloudNAS/secret_dir/film.mkv").unwrap();
+        #[cfg(windows)]
+        let local = parse(br"C:\CloudNAS\secret_dir\film.mkv").unwrap();
+        assert_eq!(format!("{local:?}"), "Target(path)");
+        assert_eq!(local.extension().as_deref(), Some("mkv"));
+        assert_eq!(local.key().len(), 32);
+        assert_ne!(local.key(), parse(b"http://host/film.mkv").unwrap().key());
     }
 
     #[test]

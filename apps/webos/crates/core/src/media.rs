@@ -193,6 +193,12 @@ pub trait PlayerEngine: Send {
     }
     /// What Playback details shows, but the network's speed.
     fn stats(&self) -> EngineStats;
+    /// Whether the source has a picture, as the player lists its streams: false only when it lists
+    /// sound and no video, none while it can't say. A picture's size isn't asked: a player may not
+    /// give it.
+    fn has_video(&self) -> Option<bool> {
+        None
+    }
     /// How fast the TV's whole network receives ([`EngineStats::network_bps`]), for Info and the
     /// readout alone: it may read a file, so what runs all through playback never asks. None
     /// where it can't tell.

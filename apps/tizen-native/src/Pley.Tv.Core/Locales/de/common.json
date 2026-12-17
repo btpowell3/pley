@@ -1,0 +1,24 @@
+{
+  "actions": {
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "retry": "Erneut versuchen"
+  },
+  "network": {
+    "nothingAnswers": "unter dieser Adresse antwortet nichts",
+    "noAnswerInTime": "keine rechtzeitige Antwort",
+    "unknownAddress": "diese Adresse ist in diesem Netzwerk unbekannt",
+    "secureConnection": "die sichere Verbindung ist fehlgeschlagen",
+    "cancelled": "abgebrochen",
+    "anotherDevice": "unter dieser Adresse antwortet ein anderes Gerät",
+    "serverFailed": "der Server konnte nicht antworten",
+    "connectionFailed": "die Verbindung zum Server ist fehlgeschlagen"
+  },
+  "errors": {
+    "notPley": "das ist kein Pley-Server",
+    "unreadable": "die Antwort des Servers ist nicht lesbar: Ist das Pley, und ist es aktuell?",
+    "refused": "der Server hat abgelehnt (HTTP {{status}})",
+    "offlineTitle": "Server nicht erreichbar",
+    "offlineBody": "{{reason}} Prüfe, ob der Server läuft und dieses Gerät in seinem Netzwerk ist."
+  }
+}

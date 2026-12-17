@@ -117,5 +117,7 @@ pub const LIVE_BUSY_CHANNEL: i64 = 25;
 pub const LIVE_CONFLICT_CHANNEL: i64 = 26;
 /// A channel without a guide.
 pub const LIVE_NO_GUIDE_CHANNEL: i64 = 41;
+/// A radio channel, in Music: its plan has sound and no video.
+pub const LIVE_RADIO_CHANNEL: i64 = 37;
 /// How many channels there are.
 pub const LIVE_CHANNELS: i64 = 42;

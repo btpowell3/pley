@@ -22,11 +22,13 @@ class PlayItemTest {
         ItemSummary(id = id, libraryId = 1, kind = kind, title = "Item $id", parentId = parent, userState = UserState(positionMs = position, watched = watched))
 
     @Test
-    fun `movies, episodes and extras resume unless watched or from the start`() = runTest {
+    fun `movies, episodes and extras resume unless from the start`() = runTest {
         val play = signedIn(folder.newFolder()).graph.playItem
         assertEquals(PlayTarget.Video(1, 60_000), play.resolve(item(1, ItemKind.Movie, 60_000), fromStart = false))
         assertEquals(PlayTarget.Video(1, 0), play.resolve(item(1, ItemKind.Movie, 60_000), fromStart = true))
-        assertEquals(PlayTarget.Video(1, 0), play.resolve(item(1, ItemKind.Movie, 60_000, watched = true), fromStart = false))
+        // Stopped part way through a rewatch: watched, and resumed all the same.
+        assertEquals(PlayTarget.Video(1, 60_000), play.resolve(item(1, ItemKind.Movie, 60_000, watched = true), fromStart = false))
+        assertEquals(PlayTarget.Video(1, 0), play.resolve(item(1, ItemKind.Movie, 0, watched = true), fromStart = false))
         assertEquals(PlayTarget.Video(2, 5_000), play.resolve(item(2, ItemKind.Episode, 5_000), fromStart = false))
         assertEquals(PlayTarget.Video(3, 7_000), play.resolve(item(3, ItemKind.Extra, 7_000), fromStart = false))
     }

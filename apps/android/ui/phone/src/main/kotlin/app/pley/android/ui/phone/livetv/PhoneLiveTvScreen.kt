@@ -58,6 +58,7 @@ import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.designsystem.tile.rememberSkeleton
 import app.pley.android.designsystem.tile.skeleton
 import app.pley.android.model.LiveCategory
@@ -316,7 +317,7 @@ private fun Filters(page: LivePage, onQuery: (String) -> Unit, onPick: () -> Uni
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.livetv_found_groups).uppercase(), style = MaterialTheme.typography.labelSmall, color = PleyColors.Subtle)
+                Text(stringResource(R.string.livetv_found_groups).uppercase(shownLocale()), style = MaterialTheme.typography.labelSmall, color = PleyColors.Subtle)
                 for (g in page.found) {
                     PleyChip("${LiveNames.groupName(g, g.name)}  ${formatCount(g.count)}", selected = false, onClick = { onGroup(g) })
                 }

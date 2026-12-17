@@ -48,8 +48,8 @@ pub enum AppEvent {
     SignedOut,
     /// News from the TV: its screen reader, its network.
     Device(DeviceEvent),
-    /// The language shown changed. The shell makes again every page but a player's
-    /// ([`Screen::relabel`]), so it draws in the new language.
+    /// The language shown, or Settings' Date format or Time format, changed. The shell makes again
+    /// every page but a player's ([`Screen::relabel`]), so it draws in the new words.
     Language,
 }
 

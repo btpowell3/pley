@@ -1,0 +1,242 @@
+{
+  "menu": {
+    "search": "Szukaj",
+    "home": "Strona główna",
+    "discover": "Odkrywaj",
+    "liveTv": "TV na żywo",
+    "playlists": "Playlisty",
+    "collections": "Kolekcje",
+    "nowPlaying": "Teraz odtwarzane",
+    "settings": "Ustawienia"
+  },
+  "home": {
+    "fromStart": "Od początku",
+    "info": "Informacje",
+    "noLibraries": "Nie ma jeszcze bibliotek",
+    "noLibrariesHint": "Poproś właściciela serwera o dodanie biblioteki.",
+    "scanning": "Skanowanie bibliotek…",
+    "scanningHint": "Nowe tytuły pojawią się tutaj, gdy tylko zostaną znalezione.",
+    "empty": "Nic tu jeszcze nie ma",
+    "emptyHint": "Twoje biblioteki są puste. Dodaj multimedia do folderów bibliotek i uruchom skanowanie."
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_few": "{{count, number}} sezony",
+    "seasons_many": "{{count, number}} sezonów",
+    "seasons_other": "{{count, number}} sezonu",
+    "episodes_one": "{{count, number}} odcinek",
+    "episodes_few": "{{count, number}} odcinki",
+    "episodes_many": "{{count, number}} odcinków",
+    "episodes_other": "{{count, number}} odcinka",
+    "albums_one": "{{count, number}} album",
+    "albums_few": "{{count, number}} albumy",
+    "albums_many": "{{count, number}} albumów",
+    "albums_other": "{{count, number}} albumu",
+    "collections_one": "{{count, number}} kolekcja",
+    "collections_few": "{{count, number}} kolekcje",
+    "collections_many": "{{count, number}} kolekcji",
+    "collections_other": "{{count, number}} kolekcji",
+    "plays_one": "{{count, number}} odtworzenie",
+    "plays_few": "{{count, number}} odtworzenia",
+    "plays_many": "{{count, number}} odtworzeń",
+    "plays_other": "{{count, number}} odtworzenia"
+  },
+  "title": {
+    "watched": "Obejrzane",
+    "bitrateUnknown": "Nieznana przepływność",
+    "specials": "Odcinki specjalne",
+    "season": "Sezon {{number}}",
+    "playEpisode": "Odtwórz {{episode}}",
+    "resumeEpisode": "Wznów {{episode}}",
+    "playFromStart": "Odtwórz od początku",
+    "episodes": "Odcinki",
+    "cantPlayKind": "Pley na Roku nie odtwarza jeszcze tego rodzaju tytułów.",
+    "noFile": "Ta pozycja nie ma pliku do odtworzenia.",
+    "markWatched": "Oznacz jako obejrzane",
+    "markUnwatched": "Oznacz jako nieobejrzane",
+    "tracks": "Dźwięk i napisy",
+    "addToMyList": "Dodaj do Mojej listy",
+    "removeFromMyList": "Usuń z Mojej listy",
+    "trailer": "Zwiastun",
+    "more": "Więcej…",
+    "rate": "Oceń",
+    "yourRating": "Twoja ocena: {{stars}}",
+    "noRating": "Brak oceny",
+    "stars_one": "{{count}} gwiazdka",
+    "stars_few": "{{count}} gwiazdki",
+    "stars_many": "{{count}} gwiazdek",
+    "stars_other": "{{count}} gwiazdki",
+    "goToShow": "Przejdź do serialu",
+    "goToSeason": "Przejdź do sezonu",
+    "mediaInfo": "Informacje o multimediach",
+    "details": "Szczegóły",
+    "addToPlaylist": "Dodaj do playlisty",
+    "directedBy": "Reżyseria: {{names}}",
+    "createdBy": "Twórcy: {{names}}",
+    "starring": "Obsada: {{names}}"
+  },
+  "about": {
+    "createdBy": "Twórcy: {{names}}",
+    "directors_one": "Reżyseria: {{names}}",
+    "directors_few": "Reżyseria: {{names}}",
+    "directors_many": "Reżyseria: {{names}}",
+    "directors_other": "Reżyseria: {{names}}",
+    "writers_one": "Scenariusz: {{names}}",
+    "writers_few": "Scenariusz: {{names}}",
+    "writers_many": "Scenariusz: {{names}}",
+    "writers_other": "Scenariusz: {{names}}",
+    "andMore_one": "{{names}} i jeszcze {{count}} osoba",
+    "andMore_few": "{{names}} i jeszcze {{count}} osoby",
+    "andMore_many": "{{names}} i jeszcze {{count}} osób",
+    "andMore_other": "{{names}} i jeszcze {{count}} osoby",
+    "originalTitle": "Tytuł oryginalny: {{title}}",
+    "released": "Premiera: {{date}}",
+    "network": "Stacja: {{name}}",
+    "studio": "Studio: {{name}}",
+    "plays": "Odtworzenia: {{n, number}}"
+  },
+  "subtitles": {
+    "forced": "Wymuszone",
+    "unknown": "Nieznane",
+    "namedForced": "{{name}} (wymuszone)"
+  },
+  "library": {
+    "tabs": {
+      "recommended": "Polecane",
+      "library": "Biblioteka",
+      "collections": "Kolekcje"
+    },
+    "listing": {
+      "artists": "Wykonawcy",
+      "albums": "Albumy"
+    },
+    "sorts": {
+      "title": "Tytuł",
+      "year": "Rok",
+      "added": "Data dodania",
+      "rating": "Ocena",
+      "userRating": "Twoja ocena",
+      "release": "Data premiery",
+      "duration": "Czas trwania",
+      "lastPlayed": "Ostatnio odtwarzane",
+      "bitrate": "Przepływność"
+    },
+    "sortBy": "Sortuj według",
+    "filter": "Filtruj",
+    "show": "Pokaż",
+    "genre": "Gatunek",
+    "year": "Rok",
+    "resolution": "Rozdzielczość",
+    "dynamicRange": "Zakres dynamiki",
+    "allTitles": "Wszystkie tytuły",
+    "unwatched": "Nieobejrzane",
+    "watched": "Obejrzane",
+    "allGenres": "Wszystkie gatunki",
+    "allYears": "Wszystkie lata",
+    "allResolutions": "Wszystkie rozdzielczości",
+    "allDynamicRanges": "Wszystkie zakresy dynamiki",
+    "rows": {
+      "anyGenre": "Dowolny",
+      "anyYear": "Dowolny",
+      "anyResolution": "Dowolna",
+      "anyDynamicRange": "Dowolny",
+      "clear": "Wyczyść filtry",
+      "saveAs": "Zapisz jako…"
+    },
+    "smartFilter": {
+      "genre": "Gatunek: {{value}}",
+      "year": "Z {{value}} roku",
+      "sort": {
+        "titleSort": {
+          "asc": "Według tytułu",
+          "desc": "Według tytułu, od Z do A"
+        },
+        "year": {
+          "asc": "Od najstarszych",
+          "desc": "Od najnowszych"
+        },
+        "originallyAvailableAt": {
+          "asc": "Od najwcześniejszej premiery",
+          "desc": "Od najnowszej premiery"
+        },
+        "addedAt": {
+          "asc": "Od najdawniej dodanych",
+          "desc": "Od ostatnio dodanych"
+        },
+        "rating": {
+          "asc": "Od najniżej ocenianych",
+          "desc": "Od najwyżej ocenianych"
+        },
+        "userRating": {
+          "asc": "Od twoich najniższych ocen",
+          "desc": "Od twoich najwyższych ocen"
+        },
+        "lastViewedAt": {
+          "asc": "Od najdawniej odtwarzanych",
+          "desc": "Od ostatnio odtwarzanych"
+        },
+        "duration": {
+          "asc": "Od najkrótszych",
+          "desc": "Od najdłuższych"
+        },
+        "mediaBitrate": {
+          "asc": "Od najniższej przepływności",
+          "desc": "Od najwyższej przepływności"
+        }
+      }
+    },
+    "saveFilters": "Zapisz te filtry",
+    "saveFiltersHint": "{{filters}}. Aktualizuje się sama razem z biblioteką.",
+    "noRecommendations": "Nie ma tu jeszcze nic do polecenia.",
+    "noCollections": "Ta biblioteka nie ma kolekcji.",
+    "empty": "Ta biblioteka jest pusta.",
+    "noMatches": "Żaden tytuł nie pasuje do tych filtrów."
+  },
+  "search": {
+    "placeholder": "Wpisz, aby przeszukać biblioteki.",
+    "recent": "Ostatnie wyszukiwania",
+    "clear": "Wyczyść",
+    "groups": {
+      "movie": "Filmy",
+      "show": "Seriale",
+      "season": "Sezony",
+      "episode": "Odcinki",
+      "artist": "Wykonawcy",
+      "album": "Albumy",
+      "track": "Utwory",
+      "channel": "TV na żywo",
+      "person": "Osoby"
+    },
+    "noneInLibraries": "Nic w twoich bibliotekach nie pasuje.",
+    "noResults": "Brak wyników dla „{{query}}”.",
+    "resultsFor": "Wyniki dla „{{query}}”"
+  },
+  "playlists": {
+    "new": "Nowa playlista",
+    "none": "Nie ma jeszcze playlist. Utwórz playlistę opcją Nowa playlista albo Dodaj do playlisty pod klawiszem Opcje na tytule.",
+    "whatFor": "Do czego ma służyć?",
+    "moviesTv": "Filmy i seriale",
+    "music": "Muzyka",
+    "nameHint": "Nadaj jej nazwę, a potem dodawaj do niej tytuły opcją Dodaj do playlisty pod klawiszem Opcje na tytule.",
+    "create": "Utwórz",
+    "notMade": "Nie udało się utworzyć playlisty"
+  },
+  "history": {
+    "title": "Historia oglądania",
+    "empty": "Historia jest pusta. Pojawią się tu filmy, odcinki i utwory odtworzone do końca.",
+    "remove": "Usuń z historii"
+  },
+  "sortLibraries": {
+    "title": "Kolejność bibliotek",
+    "serverOrder": "Użyj kolejności z serwera",
+    "moving": "{{name}}  (przenoszenie)",
+    "movingHint": "Strzałki przesuwają, OK zostawia tutaj, Wstecz przywraca na miejsce.",
+    "hint": "Wybierz bibliotekę, aby ją przenieść. Twoja kolejność obowiązuje na wszystkich urządzeniach.",
+    "needsNewer": "Zmiana kolejności bibliotek wymaga nowszej wersji Pley na serwerze."
+  },
+  "collections": {
+    "none": "Nie ma jeszcze kolekcji.",
+    "category": "Kategoria",
+    "allCategories": "Wszystkie kategorie"
+  }
+}

@@ -290,6 +290,46 @@ fn latin_extended_letters_come_from_the_second_file() {
 }
 
 #[test]
+fn every_letter_the_latin_catalogs_write_is_in_the_bundled_roboto() {
+    use pley_i18n::{Language, catalog};
+    // Chinese, Japanese and Korean are drawn by the TV's own faces, and so are arrows and shapes (→,
+    // ▲) in every language. Every other character comes from Roboto's Latin and Latin Extended files,
+    // each from the file that has it: Polish's ó and „quotes” from the first, its ą, ę, ł, ś and ż from the
+    // second; German's ä, ö, ü and ß from the first; Turkish's ç, ö and ü from the first, its ğ,
+    // ı, İ and ş from the second.
+    let symbol = |c: char| ('\u{2190}'..='\u{21FF}').contains(&c) || ('\u{25A0}'..='\u{25FF}').contains(&c);
+    let mut letters = std::collections::BTreeSet::new();
+    for language in Language::ALL
+        .into_iter()
+        .filter(|l| !matches!(l, Language::ZhCn | Language::ZhTw | Language::Ja | Language::Ko))
+    {
+        let words = catalog(language).values().flat_map(|text| text.chars());
+        letters.extend(words.filter(|&c| !c.is_whitespace() && !symbol(c)));
+    }
+    // The capitals the app writes from Turkish's words ("DİĞER GRUPLAR") are drawn too.
+    letters.extend(['Ç', 'Ğ', 'I', 'İ', 'Ö', 'Ş', 'Ü']);
+    assert!(['ą', 'ł', 'ż', '„'].iter().all(|c| letters.contains(c)), "the Polish catalogs are read");
+    assert!(['ä', 'ö', 'ü', 'ß', '“'].iter().all(|c| letters.contains(c)), "and the German ones");
+    assert!(['ç', 'ğ', 'ı', 'ş', 'İ'].iter().all(|c| letters.contains(c)), "and the Turkish ones");
+    let fonts = engine().fonts();
+    for weight in [Weight::Regular, Weight::Medium, Weight::Bold] {
+        let style = body().with_weight(weight);
+        let missing: String = letters
+            .iter()
+            .filter(|c| {
+                let layout = engine().layout(&c.to_string(), &style, &unbounded());
+                layout.glyphs.is_empty()
+                    || layout
+                        .glyphs
+                        .iter()
+                        .any(|g| g.id == 0 || fonts.info(g.font).is_none_or(|i| i.family != "Roboto"))
+            })
+            .collect();
+        assert!(missing.is_empty(), "Roboto {weight:?} lacks {missing}");
+    }
+}
+
+#[test]
 fn italic_without_an_italic_face_is_slanted() {
     let style = TextStyle { italic: true, ..TextStyle::new(28.0, 34.0, Weight::Regular) };
     let layout = engine().layout("H", &style, &unbounded());

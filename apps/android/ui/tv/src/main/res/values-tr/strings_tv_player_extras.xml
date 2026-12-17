@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_player_sync">Eşitleme</string>
+    <string name="tv_player_sync_hint">OK sıfırlar</string>
+    <string name="tv_player_audio_delay">Ses gecikmesi</string>
+    <string name="tv_player_speed">Hız</string>
+    <string name="tv_player_find_subtitles">Altyazı bul…</string>
+    <string name="tv_player_searching">Aranıyor…</string>
+    <string name="tv_player_adding">Ekleniyor…</string>
+    <string name="tv_player_stopped_title">Oynatma durduruldu</string>
+</resources>

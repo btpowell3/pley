@@ -13,7 +13,7 @@ import type {
   TitleStatus,
 } from "./api/types";
 import { dayAndTime, formatRuntime, relativeTime, shortDate, timeUntil } from "./format/format";
-import { t } from "./i18n";
+import { capitalFirst, endSentence, joinSentences, t } from "./i18n";
 import type { PageKey } from "./ui/shell/navigator";
 
 /*
@@ -308,7 +308,7 @@ function pick(list: MediaRequest[], id: number | null): MediaRequest | null {
 export function declinedText(declined: DiscoverDetail["declined"], now = Date.now()): string {
   const reason = declined && declined.reason ? declined.reason.trim().replace(/[.\s]+$/, "") : "";
   const lead = reason ? t("requests.declined.because", { reason }) : t("requests.declined.plain");
-  return declined ? `${lead} ${t("requests.declined.askAgain", { when: timeUntil(declined.again_at, now) })}` : lead;
+  return declined ? joinSentences(lead, t("requests.declined.askAgain", { when: timeUntil(declined.again_at, now) })) : lead;
 }
 
 /** The request a title page's stage pill follows: this profile's own, else one it follows, else the newest active one. */
@@ -495,7 +495,7 @@ export function stageWords(r: MediaRequest, opts: { manage: boolean; hours24: bo
     case "failed": {
       const retry = r.retry_at !== null ? t("requests.stage.retry", { when: timeUntil(r.retry_at, now) }) : null;
       // "Couldn't send: {reason}" in two parts, so a long reason is read whole under a short pill.
-      if (opts.manage) return words(t("requests.stage.failed"), "red", null, [r.reason ? tidy(r.reason) : "", retry ?? ""].filter(Boolean).join(" ") || null);
+      if (opts.manage) return words(t("requests.stage.failed"), "red", null, joinSentences(r.reason ? tidy(r.reason) : "", retry) || null);
       return words(t("requests.stage.notSent"), "red", null, retry ?? t("requests.stage.notSentLine"));
     }
     case "approved":
@@ -825,7 +825,7 @@ export function askRefusal(p: RequestsProblem, kind: TitleKind, limits: { movies
       return tidy(errorMessage(p.error));
     default: {
       const words = problemWords(p, false);
-      return words ? `${words.title}.` : "";
+      return words ? endSentence(words.title) : "";
     }
   }
 }
@@ -834,6 +834,6 @@ export function askRefusal(p: RequestsProblem, kind: TitleKind, limits: { movies
 function tidy(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return trimmed;
-  const s = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
-  return /[.…!?]$/.test(s) ? s : `${s}.`;
+  const s = capitalFirst(trimmed);
+  return endSentence(s);
 }

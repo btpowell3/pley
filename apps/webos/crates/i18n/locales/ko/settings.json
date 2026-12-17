@@ -1,0 +1,196 @@
+{
+  "language": {
+    "label": "언어",
+    "automatic": "자동({{language}})"
+  },
+  "dateFormat": {
+    "label": "날짜 형식",
+    "automatic": "자동({{example}})"
+  },
+  "timeFormat": {
+    "label": "시간 형식",
+    "automatic": "자동({{example}})",
+    "hours24": "24시간({{example}})",
+    "hours12": "12시간({{example}})"
+  },
+  "title": "설정",
+  "categories": {
+    "profile": "프로필",
+    "playback": "재생",
+    "audio": "오디오",
+    "display": "자막 및 화면",
+    "appearance": "화면 스타일",
+    "server": "서버",
+    "diagnostics": "진단",
+    "about": "정보",
+    "signOut": "로그아웃"
+  },
+  "saved": "저장됨",
+  "readOnly": "이 서버는 앱에서 이 설정을 바꾸도록 허용하지 않습니다. 웹에서 바꾸세요",
+  "actions": {
+    "cancel": "취소",
+    "close": "닫기",
+    "back": "뒤로"
+  },
+  "profile": {
+    "managed": "관리 프로필",
+    "switchProfile": "프로필 전환",
+    "audioLanguage": "오디오 언어",
+    "subtitles": "자막",
+    "subtitleLanguage": "자막 언어",
+    "fileDefault": "파일 기본값",
+    "sameAsAudio": "오디오 언어와 같음",
+    "onTheWeb": "{{value}} · 웹에서 변경",
+    "history": "시청 기록",
+    "sortLibraries": "라이브러리 정렬",
+    "sortLibrariesValue": "내 모든 기기에 적용되는 나만의 순서",
+    "alwaysStartAs": "항상 이 프로필로 시작",
+    "usedLast": "마지막으로 사용한 프로필",
+    "manageWeb": "웹에서 계정 관리",
+    "manageWebValue": "이름, 사진, 비밀번호, PIN, 2단계 로그인, 기기 및 앱"
+  },
+  "subtitleModes": {
+    "off": "끄기",
+    "offHint": "직접 켜기 전까지 자막이 꺼져 있습니다.",
+    "forced": "외국어 대사만",
+    "forcedHint": "표지판과 외국어 대사를 위한 강제 자막만 표시합니다.",
+    "foreign": "오디오가 다른 언어일 때",
+    "foreignHint": "오디오가 자막 언어가 아니면 전체 자막을 켭니다.",
+    "always": "항상",
+    "alwaysHint": "내 언어의 자막이 있으면 항상 켭니다."
+  },
+  "playback": {
+    "quality": "화질",
+    "autoplay": "다음 에피소드 자동 재생",
+    "autoplayHint": "10초 카운트다운 후",
+    "details": "재생 정보",
+    "detailsHint": "동영상 위에 재생 방식(다이렉트, 리먹스, 트랜스코딩) 표시"
+  },
+  "audio": {
+    "intro": "Dolby Digital, Dolby Digital Plus, Atmos는 항상 그대로 전달됩니다. 리시버가 지원하면 아래 항목을 켜세요. 그렇지 않으면 Pley가 변환합니다.",
+    "trueHd": "Dolby TrueHD 패스스루",
+    "trueHdHint": "TV에서 TrueHD를 받을 수 있는 리시버에서만",
+    "dts": "DTS 패스스루",
+    "dtsHint": "TV에서 DTS를 받을 수 있는 리시버에서만"
+  },
+  "display": {
+    "subtitleSize": "자막 크기",
+    "subtitleBackground": "자막 배경",
+    "subtitleFont": "자막 글꼴",
+    "subtitlePosition": "자막 위치",
+    "reduceMotion": "동작 줄이기",
+    "reduceMotionHint": "확대, 밀기, 페이드 효과 없이 제자리에서 바뀝니다",
+    "sizes": {
+      "small": "작게",
+      "normal": "보통",
+      "large": "크게",
+      "huge": "아주 크게"
+    },
+    "backgrounds": {
+      "none": "없음",
+      "darkBox": "어두운 상자"
+    },
+    "fonts": {
+      "sans": "산세리프",
+      "serif": "세리프",
+      "monospace": "고정폭",
+      "casual": "캐주얼"
+    },
+    "positions": {
+      "bottom": "아래",
+      "raised": "조금 위",
+      "higher": "위",
+      "highest": "맨 위"
+    }
+  },
+  "appearance": {
+    "theme": "테마",
+    "hint": "이 TV에서 보이는 Pley의 모습입니다. 프로필마다 따로 저장됩니다.",
+    "names": {
+      "midnight": "자정",
+      "midday": "정오",
+      "starlight": "별빛",
+      "twilight": "황혼",
+      "moonlight": "달빛",
+      "nightshade": "밤그림자",
+      "greenlight": "초록빛",
+      "sunshine": "햇살",
+      "blacklight": "블랙라이트"
+    },
+    "about": {
+      "midnight": "불은 끄고, 팝콘은 켜고",
+      "midday": "한밤중인데 브런치 타임",
+      "starlight": "숙취 없는 샴페인",
+      "twilight": "햇볕에 타지 않는 노을",
+      "moonlight": "턱시도 모드",
+      "nightshade": "양치식물 사이에 숨어서",
+      "greenlight": "실내에서 즐기는 잔디밭",
+      "sunshine": "주스 팩 인증",
+      "blacklight": "색깔 따윈 신경 안 씀"
+    },
+    "accent": {
+      "title": "강조 색",
+      "hint": "버튼, 링크 등 포커스 항목에 적용됩니다.",
+      "own": "기본",
+      "names": {
+        "sky": "하늘색",
+        "violet": "보라색",
+        "miami": "마이애미",
+        "gold": "금색",
+        "mint": "민트",
+        "amber": "호박색"
+      }
+    }
+  },
+  "server": {
+    "value": "이 TV가 사용하는 서버",
+    "unknown": "서버 없음",
+    "switch": "서버 전환"
+  },
+  "diagnostics": {
+    "open": "진단 열기",
+    "openValue": "이 TV가 디코딩하고 표시하는 것과 그 이유",
+    "thisTv": "이 TV",
+    "app": "앱",
+    "plays": "재생 가능한 형식",
+    "checking": "이 TV가 재생할 수 있는 형식을 확인하는 중…",
+    "failed": "이 TV를 확인하지 못했습니다.",
+    "again": "다시 확인",
+    "network": "네트워크",
+    "address": "주소",
+    "noNetwork": "네트워크 없음",
+    "server": "서버",
+    "none": "없음",
+    "connection": "연결",
+    "noServer": "서버 없음",
+    "unreachable": "서버에 연결할 수 없습니다",
+    "connected": "연결됨",
+    "log": "로그",
+    "readingLog": "로그를 읽는 중…",
+    "noLog": "이 TV는 로그를 남기지 않습니다."
+  },
+  "about": {
+    "version": "버전",
+    "licences": "오픈 소스 라이선스",
+    "credits": "크레딧",
+    "noLicences": "라이선스 텍스트 없음",
+    "noNotices": "이 Pley에는 라이선스와 그 텍스트를 담은 NOTICES.txt가 없습니다."
+  },
+  "signOut": {
+    "intro": "이 TV를 {{server}} 서버에서 로그아웃합니다. 다시 로그인하려면 새 연결 코드가 필요합니다.",
+    "introNoServer": "이 TV를 서버에서 로그아웃합니다. 다시 로그인하려면 새 연결 코드가 필요합니다.",
+    "button": "로그아웃",
+    "title": "로그아웃할까요?",
+    "body": "{{server}} 서버에서 로그아웃됩니다.",
+    "bodyNoServer": "서버에서 로그아웃됩니다.",
+    "deleteData": "모든 로컬 데이터 삭제",
+    "deleteDataValue": "이 TV에 있는 모든 서버, 로그인, 설정, 저장된 이미지",
+    "deleteTitle": "모든 로컬 데이터를 삭제할까요?",
+    "deleteBody": "Pley가 이 TV의 모든 서버, 로그인, 설정, 저장된 이미지를 지워 방금 설치한 상태로 돌아갑니다.",
+    "delete": "삭제"
+  },
+  "web": {
+    "title": "웹에서 계정 관리",
+    "body": "휴대폰으로 코드를 스캔하거나, 같은 네트워크에 있는 휴대폰이나 컴퓨터에서 이 주소로 이동하세요:"
+  }
+}

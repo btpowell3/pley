@@ -782,6 +782,21 @@ impl Shell {
     }
 
     fn apply(&mut self, cmd: NavCommand, state: &mut AppState, ui: &mut UiState, now: f64) {
+        let had_now_playing = self.has_now_playing();
+        self.apply_to_stack(cmd, state, ui, now);
+        // Leaving Now Playing (Back, or another page chosen in the rail) stops the music; a page
+        // opened over it keeps it on the stack, and the music with it.
+        if had_now_playing && !self.has_now_playing() {
+            state.end_playback();
+        }
+    }
+
+    /// Whether Now Playing is on the back stack.
+    fn has_now_playing(&self) -> bool {
+        self.stack.iter().any(|e| e.route == Route::NowPlaying)
+    }
+
+    fn apply_to_stack(&mut self, cmd: NavCommand, state: &mut AppState, ui: &mut UiState, now: f64) {
         match cmd {
             NavCommand::Push(route) => {
                 if let Some(top) = self.stack.last_mut() {

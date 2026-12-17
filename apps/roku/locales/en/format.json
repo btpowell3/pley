@@ -3,13 +3,13 @@
     "hours": "{{hours}} h",
     "minutes": "{{minutes}} min",
     "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "hoursMinutesShort": "{{hours}} h {{minutes}} min",
     "left": "{{time}} left"
   },
   "episode": {
     "both": "S{{season}} E{{episode}}",
     "episode": "E{{episode}}"
   },
-  "resume": "Resume from {{time}}",
   "counts": {
     "movies_one": "{{count, number}} movie",
     "movies_other": "{{count, number}} movies",
@@ -18,7 +18,13 @@
     "artists_one": "{{count, number}} artist",
     "artists_other": "{{count, number}} artists",
     "titles_one": "{{count, number}} title",
-    "titles_other": "{{count, number}} titles"
+    "titles_other": "{{count, number}} titles",
+    "moviesOf_one": "{{shown, number}} of {{count, number}} movie",
+    "moviesOf_other": "{{shown, number}} of {{count, number}} movies",
+    "showsOf_one": "{{shown, number}} of {{count, number}} show",
+    "showsOf_other": "{{shown, number}} of {{count, number}} shows",
+    "artistsOf_one": "{{shown, number}} of {{count, number}} artist",
+    "artistsOf_other": "{{shown, number}} of {{count, number}} artists"
   },
   "bitrate": {
     "mbps": "{{n}} Mbps",
@@ -66,7 +72,31 @@
       "oct": "Oct",
       "nov": "Nov",
       "dec": "Dec"
-    }
+    },
+    "monthsLong": {
+      "jan": "January",
+      "feb": "February",
+      "mar": "March",
+      "apr": "April",
+      "may": "May",
+      "jun": "June",
+      "jul": "July",
+      "aug": "August",
+      "sep": "September",
+      "oct": "October",
+      "nov": "November",
+      "dec": "December"
+    },
+    "weekdays": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "weekdayDate": "{{weekday}}, {{date}}"
   },
   "clock": {
     "am": "{{time}} AM",

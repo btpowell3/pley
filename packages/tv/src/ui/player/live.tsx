@@ -127,7 +127,7 @@ function LivePlayerView(p: { first: LiveChannel; category: LiveCategory; pressed
   const [category, setCategory] = useState<LiveCategory>(p.category);
   const zapPages = useMemo(() => new ChannelPages(ui.api, category, { frozen: true }), [categoryKey(category)]);
   const now = useNow(5_000);
-  const hours24 = app.platform.clock24();
+  const hours24 = app.clock24();
   const [controls, setControls] = useState(false);
   const [list, setList] = useState(false);
   const [details, setDetails] = useState(false);

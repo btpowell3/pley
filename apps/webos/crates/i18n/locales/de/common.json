@@ -1,0 +1,28 @@
+{
+  "actions": {
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "open": "Öffnen",
+    "retry": "Erneut versuchen"
+  },
+  "badges": {
+    "live": "LIVE",
+    "onNow": "JETZT",
+    "new": "NEU"
+  },
+  "keyboard": {
+    "field": "Textfeld",
+    "shift": "Shift",
+    "space": "Leerzeichen",
+    "delete": "Löschen",
+    "clear": "Leeren",
+    "done": "Fertig"
+  },
+  "pad": {
+    "delete": "Löschen",
+    "ok": "OK"
+  },
+  "stepper": {
+    "okResets": "OK setzt zurück"
+  }
+}

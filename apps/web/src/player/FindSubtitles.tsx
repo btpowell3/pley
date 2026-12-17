@@ -107,7 +107,7 @@ export function FindSubtitles({ sources, onDone }: { sources: SubtitleSources; o
       <div className="px-4 py-2 text-sm text-white/80" role="status">
         {outcome.kind === "setup" ? t("find.notSetUp") : t("find.searchNeedsUpdate")}
         {outcome.kind === "setup" && sources.isAdmin ? (
-          <Link to="/settings/server" className="mt-2 block font-semibold text-accent hover:underline" onClick={onDone}>
+          <Link to="/settings/metadata#opensubtitles-key" className="mt-2 block font-semibold text-accent hover:underline" onClick={onDone}>
             {t("find.setUp")}
           </Link>
         ) : null}

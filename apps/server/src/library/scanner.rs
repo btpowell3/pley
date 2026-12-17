@@ -668,11 +668,14 @@ impl Scanner {
         // Sidecar files are indexed once: matching them file by file against
         // the whole library made every scan quadratic in its size.
         phase = Instant::now();
-        let (mut walked, sidecars, scope) = {
+        let (mut walked, sidecars, scope, folder_ids) = {
             let roots = roots.clone();
             let known: Vec<String> =
                 if scope.is_some() { existing.iter().map(|file| file.path.clone()).collect() } else { Vec::new() };
             crate::util::blocking(move || {
+                // Of the library folders that were the same folders before
+                // and after the walk (not mounted or unmounted meanwhile).
+                let before: Vec<_> = roots.iter().map(|root| super::walk::folder_id(root)).collect();
                 let mut scope = scope;
                 let mut walked = match &scope {
                     Some(scope) => walk_part(&roots, kind, scope.parts()),
@@ -687,7 +690,15 @@ impl Scanner {
                     walked = walk(&roots, kind);
                 }
                 let sidecars = Sidecars::new(std::mem::take(&mut walked.sidecars));
-                Ok((walked, Arc::new(sidecars), scope.map(Arc::new)))
+                let folder_ids: HashMap<PathBuf, super::walk::FolderId> = roots
+                    .iter()
+                    .zip(before)
+                    .filter_map(|(root, before)| {
+                        let id = before?;
+                        (super::walk::folder_id(root) == Some(id)).then(|| (root.clone(), id))
+                    })
+                    .collect();
+                Ok((walked, Arc::new(sidecars), scope.map(Arc::new), folder_ids))
             })
             .await?
         };
@@ -734,19 +745,83 @@ impl Scanner {
             }
             seen.insert(key);
         }
-        // A root that suddenly holds no media at all is far more likely an
-        // unmounted drive (the mount point exists but is empty) than a library
-        // whose every file was deleted: keep its items. A scan of part of the
-        // library takes the files it left as they were to be there (a folder
-        // that went may well have held all the media of what was looked at),
-        // and says nothing of a library folder it didn't list.
+        // A root that suddenly holds no media at all may be an unmounted
+        // drive: the mount point, another folder, exists but is empty. Its
+        // items are kept, unless it is the folder in which media was found
+        // before, emptied (where that can't be told, they are kept too). A
+        // scan of part of the library takes the files it left as they were
+        // to be there (a folder that went may well have held all the media
+        // of what was looked at), and says nothing of a library folder it
+        // didn't list.
+        let known_ids: HashMap<String, super::walk::FolderId> = sqlx::query_as::<_, (String, i64, i64, Option<i64>)>(
+            "SELECT path, device, inode, created FROM library_folders WHERE library_id = ?",
+        )
+        .bind(library_id)
+        .fetch_all(&self.db.read)
+        .await?
+        .into_iter()
+        .map(|(path, device, inode, created)| (path, super::walk::FolderId { device, inode, created }))
+        .collect();
         let listed = |root: &PathBuf| scope.is_none() || walked.listed.contains_key(root);
         let empty: Vec<&PathBuf> = roots.iter().filter(|root| !holds_media.contains(root) && listed(root)).collect();
         for root in empty {
             if !walked.offline_roots.contains(root) && existing.iter().any(|f| Path::new(&f.path).starts_with(root)) {
-                tracing::warn!("library folder {} is empty; assuming its drive is not mounted", root.display());
-                walked.offline_roots.push(root.clone());
+                let known = known_ids.get(&path_str(root));
+                if folder_ids.get(root).zip(known).is_some_and(|(id, known)| id.same_folder(known)) {
+                    tracing::info!("library folder {} was emptied; its titles go", root.display());
+                } else {
+                    tracing::warn!("library folder {} is empty; assuming its drive is not mounted", root.display());
+                    walked.offline_roots.push(root.clone());
+                }
             }
+        }
+        // The folders media was found in this time are those to tell apart
+        // next time, if it was all on their own device. Media on another (a
+        // drive mounted in the folder, or one a link leads to) can go while
+        // the folder stays the same: such a folder is never taken for
+        // emptied. Only a scan of the whole library sees all of a folder's
+        // media; any scan forgets a folder found to hold some elsewhere.
+        // Only what changed is written.
+        let mut found_in: HashMap<&PathBuf, bool> = HashMap::new();
+        for file in &walked.media {
+            let own = folder_ids.get(&file.root).is_some_and(|id| file.device == Some(id.device));
+            *found_in.entry(&file.root).or_insert(true) &= own;
+        }
+        let changed: Vec<(String, super::walk::FolderId)> = folder_ids
+            .iter()
+            .filter(|(root, _)| scope.is_none() && found_in.get(root) == Some(&true))
+            .map(|(root, id)| (path_str(root), *id))
+            .filter(|(path, id)| known_ids.get(path) != Some(id))
+            .collect();
+        let paths: HashSet<String> = roots.iter().map(|root| path_str(root)).collect();
+        let elsewhere: HashSet<String> =
+            found_in.iter().filter(|(_, own)| !**own).map(|(root, _)| path_str(root)).collect();
+        let dropped: Vec<&String> =
+            known_ids.keys().filter(|path| !paths.contains(*path) || elsewhere.contains(*path)).collect();
+        if !changed.is_empty() || !dropped.is_empty() {
+            let mut tx = self.db.write.begin().await?;
+            for (path, id) in &changed {
+                sqlx::query(
+                    "INSERT INTO library_folders (library_id, path, device, inode, created) VALUES (?, ?, ?, ?, ?)
+                     ON CONFLICT (library_id, path)
+                     DO UPDATE SET device = excluded.device, inode = excluded.inode, created = excluded.created",
+                )
+                .bind(library_id)
+                .bind(path)
+                .bind(id.device)
+                .bind(id.inode)
+                .bind(id.created)
+                .execute(&mut *tx)
+                .await?;
+            }
+            for path in dropped {
+                sqlx::query("DELETE FROM library_folders WHERE library_id = ? AND path = ?")
+                    .bind(library_id)
+                    .bind(path)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            tx.commit().await?;
         }
         let vanished: Vec<&KnownFile> = existing
             .iter()
@@ -3010,13 +3085,21 @@ fn find_nfo(
 }
 
 /// The entry of an NFO file that describes `row`: the movie, show or season
-/// it holds, or the link to its page (a movie's mustn't name a show); of a
+/// it holds, or the link to its page (a movie's mustn't name a show), else
+/// for a movie the first episode's entry ([`Nfo::as_movie`]); of a
 /// multi-episode file, the episode with the item's season and number.
 fn entry_for(row: &NfoRow, entries: Vec<Nfo>) -> Option<Nfo> {
     let mut entries = entries.into_iter();
     match row.kind.as_str() {
-        "movie" => entries
-            .find(|e| e.kind == NfoKind::Movie || (e.kind == NfoKind::Link && e.links_to != Some(NfoKind::TvShow))),
+        "movie" => {
+            let (movies, others): (Vec<Nfo>, Vec<Nfo>) = entries.partition(|e| {
+                e.kind == NfoKind::Movie || (e.kind == NfoKind::Link && e.links_to != Some(NfoKind::TvShow))
+            });
+            movies
+                .into_iter()
+                .next()
+                .or_else(|| others.into_iter().find(|e| e.kind == NfoKind::Episode).map(Nfo::as_movie))
+        }
         "show" => entries.find(is_show_entry),
         "season" => entries.find(|e| e.kind == NfoKind::Season),
         "episode" => {
@@ -3354,6 +3437,70 @@ mod tests {
         );
         // An episode's ids decide nothing.
         assert_eq!(ids(Some(8077), None, None, None).without_nfo("episode", &gone, ItemIds::default), None);
+    }
+
+    fn nfo_row(kind: &str, season: Option<i64>, idx: Option<i64>) -> NfoRow {
+        NfoRow {
+            id: 1,
+            kind: kind.into(),
+            path: None,
+            idx,
+            parent_id: None,
+            grandparent_id: None,
+            season,
+            title: String::new(),
+            ids: ItemIds::default(),
+            metadata_locked: false,
+            rematched: false,
+            nfo_path: None,
+            nfo_size: None,
+            nfo_mtime: None,
+            nfo_ids: None,
+            nfo_fields: None,
+            nfo_locked: None,
+        }
+    }
+
+    /// Some tools write `<episodedetails>` for every video they keep: beside
+    /// a movie it describes the movie, but its ids, an episode's, aren't
+    /// taken.
+    #[test]
+    fn a_movie_takes_an_episodes_entry_without_its_ids() {
+        let written = nfo::parse(
+            br#"<?xml version="1.0"?>
+<episodedetails>
+  <title>Title my movie</title>
+  <premiered>2026-05-13</premiered>
+  <plot>undefined
+my content
+</plot>
+  <uniqueid type="tmdb">62085</uniqueid>
+  <season>1</season>
+  <episode>2</episode>
+  <lockdata>true</lockdata>
+</episodedetails>"#,
+        );
+        let movie = entry_for(&nfo_row("movie", None, None), written.clone()).unwrap();
+        let f = &movie.fields;
+        assert_eq!(f.title.as_deref(), Some("Title my movie"));
+        assert_eq!((f.year, f.release_date.as_deref()), (Some(2026), Some("2026-05-13")));
+        assert_eq!(f.summary.as_deref(), Some("undefined\nmy content"));
+        assert_eq!((movie.ids, movie.season, movie.episode), (NfoIds::default(), None, None));
+        assert!(movie.locked);
+        // An episode's file is its own, ids and all.
+        let episode = entry_for(&nfo_row("episode", Some(1), Some(2)), written).unwrap();
+        assert_eq!(episode.ids.tmdb, Some(62085));
+
+        // A movie's entry wins, wherever it is; of several episodes', the first.
+        let movie = |xml: &[u8]| entry_for(&nfo_row("movie", None, None), nfo::parse(xml)).and_then(|e| e.fields.title);
+        let both = b"<episodedetails><title>An episode</title></episodedetails><movie><title>A movie</title></movie>";
+        assert_eq!(movie(both).as_deref(), Some("A movie"));
+        let two =
+            b"<episodedetails><title>One</title></episodedetails><episodedetails><title>Two</title></episodedetails>";
+        assert_eq!(movie(two).as_deref(), Some("One"));
+        // A show's or a season's doesn't describe a movie.
+        assert_eq!(movie(b"<tvshow><title>A show</title></tvshow>"), None);
+        assert_eq!(movie(b"<season><title>Season 1</title></season>"), None);
     }
 
     /// An NFO file's ids are applied only to the ids the scan saw; when they

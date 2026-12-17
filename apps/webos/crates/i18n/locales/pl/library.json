@@ -1,0 +1,213 @@
+{
+  "tabs": {
+    "recommended": "Polecane",
+    "library": "Biblioteka",
+    "collections": "Kolekcje"
+  },
+  "listing": {
+    "artists": "Wykonawcy",
+    "albums": "Albumy"
+  },
+  "sorts": {
+    "title": "Tytuł",
+    "year": "Rok",
+    "added": "Data dodania",
+    "rating": "Ocena",
+    "userRating": "Twoja ocena",
+    "release": "Data premiery",
+    "duration": "Czas trwania",
+    "lastPlayed": "Ostatnio odtwarzane",
+    "bitrate": "Przepływność"
+  },
+  "chips": {
+    "filter": "Filtr",
+    "unwatched": "Nieobejrzane",
+    "genre": "Gatunek",
+    "year": "Rok"
+  },
+  "panel": {
+    "sortBy": "Sortuj według",
+    "order": "Kolejność",
+    "ascending": "Rosnąco",
+    "descending": "Malejąco",
+    "filter": "Filtr",
+    "show": "Pokaż",
+    "all": "Wszystkie",
+    "unwatched": "Nieobejrzane",
+    "watched": "Obejrzane",
+    "genre": "Gatunek",
+    "allGenres": "Wszystkie gatunki",
+    "year": "Rok",
+    "allYears": "Wszystkie lata",
+    "resolution": "Rozdzielczość",
+    "allResolutions": "Wszystkie rozdzielczości",
+    "dynamicRange": "Zakres dynamiki",
+    "allDynamicRanges": "Wszystkie zakresy dynamiki",
+    "clearFilters": "Wyczyść filtry",
+    "saveAs": "Zapisz jako…",
+    "unchosen": {
+      "genre": "Wszystkie gatunki",
+      "year": "Wszystkie lata",
+      "resolution": "Wszystkie rozdzielczości",
+      "dynamicRange": "Wszystkie zakresy dynamiki"
+    }
+  },
+  "anyHdr": "Dowolny HDR",
+  "bitrateUnknown": "Nieznana przepływność",
+  "count": {
+    "movies_one": "{{count, number}} film",
+    "movies_few": "{{count, number}} filmy",
+    "movies_many": "{{count, number}} filmów",
+    "movies_other": "{{count, number}} filmu",
+    "shows_one": "{{count, number}} serial",
+    "shows_few": "{{count, number}} seriale",
+    "shows_many": "{{count, number}} seriali",
+    "shows_other": "{{count, number}} serialu",
+    "artists_one": "{{count, number}} wykonawca",
+    "artists_few": "{{count, number}} wykonawców",
+    "artists_many": "{{count, number}} wykonawców",
+    "artists_other": "{{count, number}} wykonawcy",
+    "items_one": "{{count, number}} pozycja",
+    "items_few": "{{count, number}} pozycje",
+    "items_many": "{{count, number}} pozycji",
+    "items_other": "{{count, number}} pozycji",
+    "collections_one": "{{count, number}} kolekcja",
+    "collections_few": "{{count, number}} kolekcje",
+    "collections_many": "{{count, number}} kolekcji",
+    "collections_other": "{{count, number}} kolekcji",
+    "titles_one": "{{count, number}} tytuł",
+    "titles_few": "{{count, number}} tytuły",
+    "titles_many": "{{count, number}} tytułów",
+    "titles_other": "{{count, number}} tytułu",
+    "albums_one": "{{count, number}} album",
+    "albums_few": "{{count, number}} albumy",
+    "albums_many": "{{count, number}} albumów",
+    "albums_other": "{{count, number}} albumu"
+  },
+  "countOf": {
+    "movies_one": "{{shown, number}} z {{count, number}} filmu",
+    "movies_few": "{{shown, number}} z {{count, number}} filmów",
+    "movies_many": "{{shown, number}} z {{count, number}} filmów",
+    "movies_other": "{{shown, number}} z {{count, number}} filmu",
+    "shows_one": "{{shown, number}} z {{count, number}} serialu",
+    "shows_few": "{{shown, number}} z {{count, number}} seriali",
+    "shows_many": "{{shown, number}} z {{count, number}} seriali",
+    "shows_other": "{{shown, number}} z {{count, number}} serialu",
+    "artists_one": "{{shown, number}} z {{count, number}} wykonawcy",
+    "artists_few": "{{shown, number}} z {{count, number}} wykonawców",
+    "artists_many": "{{shown, number}} z {{count, number}} wykonawców",
+    "artists_other": "{{shown, number}} z {{count, number}} wykonawcy"
+  },
+  "messages": {
+    "offline": "Nie można połączyć się z serwerem",
+    "failed": "Nie udało się wczytać tej biblioteki",
+    "missingTitle": "Tej biblioteki tu nie ma",
+    "missingBody": "Mogła zostać usunięta albo ten profil nie ma do niej dostępu.",
+    "emptyTitle": "Ta biblioteka jest pusta",
+    "emptyBody": "Nic tu jeszcze nie ma. Tytuły pojawią się, gdy serwer je doda.",
+    "noMatchesTitle": "Brak wyników",
+    "noMatchesBody": "Nic w tej bibliotece nie pasuje do bieżących filtrów.",
+    "recommendedFailed": "Nie udało się wczytać polecanych",
+    "recommendedEmptyTitle": "Nie ma jeszcze czego polecić",
+    "recommendedEmptyBody": "Polecane pojawią się, gdy w bibliotece będzie kilka pozycji.",
+    "collectionsFailed": "Nie udało się wczytać kolekcji",
+    "collectionsEmptyTitle": "Nie ma jeszcze kolekcji",
+    "collectionsEmptyMovies": "Filmy z tej samej kolekcji TMDB są tu grupowane, gdy co najmniej dwa z nich są w tej bibliotece.",
+    "collectionsEmptyShows": "W tej bibliotece nie ma jeszcze kolekcji."
+  },
+  "retry": "Spróbuj ponownie",
+  "seeAll": "Pokaż wszystko",
+  "libraries": {
+    "title": "Biblioteki",
+    "offline": "Nie można połączyć się z serwerem",
+    "failed": "Nie udało się wczytać bibliotek",
+    "scanning": "Skanowanie…",
+    "sort": "Zmień kolejność bibliotek",
+    "done": "Gotowe",
+    "serverOrder": "Użyj kolejności z serwera",
+    "open": "Otwórz",
+    "move": "Przenieś",
+    "sortingHint": "Wybierz bibliotekę, aby ją przenieść. Twoja kolejność obowiązuje na wszystkich urządzeniach.",
+    "movingHint": "Strzałki przesuwają, OK upuszcza tutaj, Wstecz przywraca na miejsce",
+    "needsNewerServer": "Zmiana kolejności bibliotek wymaga nowszej wersji Pley na serwerze.",
+    "refused": "Ten serwer nie pozwala aplikacji zmieniać kolejności bibliotek: zrób to w przeglądarce",
+    "raced": "W międzyczasie biblioteki się zmieniły: spróbuj ponownie",
+    "noneTitle": "Nie ma jeszcze bibliotek",
+    "noneBody": "Poproś właściciela serwera o dodanie biblioteki.",
+    "retry": "Spróbuj ponownie"
+  },
+  "collections": {
+    "title": "Kolekcje",
+    "label": "Kolekcja",
+    "smart": "Inteligentna",
+    "failed": "Nie udało się wczytać kolekcji",
+    "failedOne": "Nie udało się wczytać tej kolekcji",
+    "noneTitle": "Nie ma jeszcze kolekcji",
+    "noneBody": "Filmy z tej samej kolekcji TMDB są tu grupowane, gdy co najmniej dwa z nich są w bibliotece.",
+    "play": "Odtwórz",
+    "shuffle": "Odtwarzaj losowo",
+    "empty": "W tej kolekcji nie ma jeszcze nic.",
+    "noEpisodes": "Nic do odtworzenia: ten serial nie ma jeszcze odcinków",
+    "byRelease": "Według daty premiery",
+    "byTitle": "Według tytułu",
+    "customOrder": "Własna kolejność",
+    "retry": "Spróbuj ponownie",
+    "category": "Kategoria",
+    "allCategories": "Wszystkie kategorie"
+  },
+  "smartFilter": {
+    "genre": "Gatunek: {{value}}",
+    "label": "Etykieta: {{value}}",
+    "studio": "Studio: {{value}}",
+    "rated": "Kategoria wiekowa: {{value}}",
+    "watched": "Obejrzane",
+    "unwatched": "Nieobejrzane",
+    "inProgress": "W trakcie",
+    "notInProgress": "Nie w trakcie",
+    "from": "Z {{value}} roku",
+    "after": "Po roku {{value}}",
+    "before": "Przed rokiem {{value}}",
+    "decade": "Dekada: {{value}}",
+    "limit": "Maksymalnie {{value}}",
+    "other": "{{name}}: {{value}}",
+    "sortedBy": "Sortowanie: {{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "Według tytułu",
+        "desc": "Według tytułu, od Z do A"
+      },
+      "year": {
+        "asc": "Od najstarszych",
+        "desc": "Od najnowszych"
+      },
+      "originallyAvailableAt": {
+        "asc": "Od najwcześniejszej premiery",
+        "desc": "Od najpóźniejszej premiery"
+      },
+      "addedAt": {
+        "asc": "Od najdawniej dodanych",
+        "desc": "Od ostatnio dodanych"
+      },
+      "rating": {
+        "asc": "Od najniżej ocenianych",
+        "desc": "Od najwyżej ocenianych"
+      },
+      "userRating": {
+        "asc": "Od twoich najniższych ocen",
+        "desc": "Od twoich najwyższych ocen"
+      },
+      "lastViewedAt": {
+        "asc": "Od najdawniej odtwarzanych",
+        "desc": "Od ostatnio odtwarzanych"
+      },
+      "duration": {
+        "asc": "Od najkrótszych",
+        "desc": "Od najdłuższych"
+      },
+      "viewCount": {
+        "asc": "Od najrzadziej odtwarzanych",
+        "desc": "Od najczęściej odtwarzanych"
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "title": "ライブTV",
+  "tabs": {
+    "guide": "番組表",
+    "channels": "チャンネル"
+  },
+  "categories": {
+    "title": "カテゴリー",
+    "all": "すべてのチャンネル",
+    "favourites": "お気に入り",
+    "recent": "最近視聴",
+    "regions": "地域",
+    "groups": "グループ",
+    "moreGroups": "その他のグループ",
+    "noGroup": "グループなし",
+    "region_other": "{{region}}  ·  {{count, number}}グループ",
+    "resultsFor": "「{{search}}」の検索結果"
+  },
+  "search": {
+    "rail": "検索",
+    "railWith": "検索：「{{search}}」",
+    "title": "ライブTVを検索",
+    "prompt": "チャンネル、グループ、放送中の番組",
+    "search": "検索",
+    "clear": "クリア",
+    "channelsTitle": "チャンネルを検索",
+    "channelsPrompt": "チャンネルと放送中の番組"
+  },
+  "page": {
+    "notOpen": "このアカウントはライブTVを利用できません。",
+    "notOpenHint": "管理者がウェブの「設定 → ライブTV」で利用を許可できます。",
+    "noChannels": "チャンネルはまだありません。",
+    "noChannelsHint": "管理者がウェブの「設定 → ライブTV」でIPTVプロバイダーを追加すると、ここにチャンネルが表示されます。",
+    "loadingGuide": "番組表を読み込み中…",
+    "channelCount_other": "{{count, number}}チャンネル",
+    "noMatch": "名前、番号、放送中の番組に「{{search}}」を含むチャンネルはありません。",
+    "noFavourites": "お気に入りはまだありません。チャンネルでオプションボタン（*）を押すと追加できます。",
+    "nothingWatched": "まだ何も視聴していません。",
+    "empty": "ここにはチャンネルがありません。",
+    "guideHint": "OK：視聴   ·   オプション（*）：お気に入り   ·   再生：現在   ·   リプレイ：検索",
+    "cardsHint": "OK：視聴   ·   オプション（*）：お気に入り   ·   リプレイ：検索"
+  },
+  "channelRange": "全{{total, number}}チャンネル中{{from, number}}～{{to, number}}",
+  "unnamedChannel": "チャンネル{{id}}",
+  "nothingNow": "現在、番組表に情報はありません",
+  "noGuide": "番組表なし",
+  "noGuideHere": "このチャンネルの番組表はありません",
+  "guide": {
+    "noInformation": "番組表の情報がありません",
+    "noGuide": "このチャンネルには番組表がありません",
+    "onNow": "放送中"
+  },
+  "program": {
+    "untitled": "無題",
+    "live": "ライブ",
+    "new": "初回"
+  },
+  "time": {
+    "tomorrow": "明日",
+    "yesterday": "昨日",
+    "dayAndTime": "{{day}} · {{time}}",
+    "minutesLeft_other": "残り{{count}}分",
+    "hoursLeft_other": "残り{{count}}時間",
+    "hoursMinutesLeft": "残り{{hours}}時間{{minutes}}分"
+  },
+  "options": {
+    "watch": "{{name}}を視聴"
+  },
+  "favourites": {
+    "add": "お気に入りに追加",
+    "remove": "お気に入りから削除",
+    "added": "{{name}}をお気に入りに追加しました",
+    "removed": "{{name}}をお気に入りから削除しました",
+    "mark": "お気に入り"
+  },
+  "player": {
+    "tuning": "選局中…",
+    "radio": "ラジオ",
+    "next": "次 {{time}} · {{title}}",
+    "bannerHint": "上下：チャンネル   ·   左：{{category}}   ·   オプション（*）：お気に入り   ·   OK：閉じる",
+    "bannerMoreHint": "リプレイ：再生の詳細",
+    "listHint": "OK：視聴   ·   オプション（*）：お気に入り   ·   戻る：閉じる",
+    "listMoreHint": "左：カテゴリー   ·   リプレイ：検索",
+    "categoriesHint": "OK：チャンネル一覧   ·   戻る：チャンネル",
+    "stalled": "停止し、再開できませんでした。",
+    "channelStopped": "{{channel}}が停止しました",
+    "watchAgain": "もう一度視聴",
+    "otherChannels": "他のチャンネル",
+    "watchHere": "代わりにここで視聴",
+    "watchHereFor": "{{channel}}の代わりにこちらで視聴"
+  },
+  "trouble": {
+    "busy": "すべての接続が使用中です",
+    "didntStart": "{{channel}}を開始できませんでした",
+    "notPlaying": "{{channel}}は再生されていません",
+    "gone": "このチャンネルはもうありません",
+    "goneHint": "非表示にされたか、ソースが削除された可能性があります。",
+    "notOpen": "このアカウントはライブTVを利用できません",
+    "notOpenHint": "管理者がウェブの「設定 → ライブTV」で利用を許可できます。",
+    "stopped": "ライブTVが停止しました",
+    "notWatched": "このチャンネルはもう視聴されていません。",
+    "stoppedByAdmin": "サーバーの管理者がライブTVを停止しました。",
+    "stoppedElsewhere": "別のデバイスからライブTVが停止されました。",
+    "you": "あなた（別のデバイス）",
+    "someoneElse": "他のユーザー",
+    "people_other": "{{count, number}}人",
+    "connectionsWatching_other": "{{count, number}}件の接続が視聴中です：",
+    "joinHint": "すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。"
+  }
+}

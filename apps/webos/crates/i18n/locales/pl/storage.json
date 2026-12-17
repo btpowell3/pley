@@ -1,0 +1,18 @@
+{
+  "title": "Dysk USB",
+  "noDrive": {
+    "title": "Brak dysku USB",
+    "body": "Podłącz dysk USB do telewizora, aby odtwarzać tutaj zapisane na nim wideo."
+  },
+  "unreadable": {
+    "title": "Nie można odczytać tego folderu",
+    "body": "Możliwe, że dysk został odłączony."
+  },
+  "empty": {
+    "title": "Nie ma tu nic do odtworzenia",
+    "body": "W tym folderze nie ma plików wideo ani folderów."
+  },
+  "space": "Wolne: {{free}} z {{total}}",
+  "up": "Folder wyżej",
+  "resumesAt": "{{kind}} · Wznowienie od {{time}}"
+}

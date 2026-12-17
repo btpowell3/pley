@@ -189,7 +189,8 @@ public sealed record TileModel(
             subtitle,
             kind.Wide ? Artwork.Thumb(item, origin) : Artwork.Poster(item, origin),
             inProgress ? Format.ProgressFraction(item) : 0f,
-            item.UserState.Watched && unwatched == 0,
+            // A rewatch stopped part way shows its progress, not the tick.
+            item.UserState.Watched && unwatched == 0 && !inProgress,
             unwatched,
             badges ? Format.QualityBadges(item.Media) : Array.Empty<string>(),
             Format.TileDescription(item),

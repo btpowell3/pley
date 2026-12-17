@@ -8,7 +8,7 @@ import xbmcgui
 from .api import path_in
 
 # What plays, and what opens a listing.
-PLAYABLE = ("movie", "episode", "track", "extra")
+PLAYABLE = ("movie", "episode", "track", "extra", "part")
 MEDIA_TYPES = {
     "movie": "movie",
     "show": "tvshow",
@@ -18,8 +18,16 @@ MEDIA_TYPES = {
     "artist": "artist",
     "album": "album",
     "track": "song",
+    # Kodi's music has no books: a book is an album of its parts.
+    "audiobook": "album",
+    "part": "song",
 }
 MUSIC = ("artist", "album", "track")
+# An audiobook, and its parts (its files, in order), which play in Kodi's
+# music player as tracks do.
+BOOKS = ("audiobook", "part")
+# What Kodi's music player plays, and its music info describes.
+AUDIO = MUSIC + BOOKS
 # Kodi's container content for a listing of each kind.
 CONTENT = {
     "movie": "movies",
@@ -30,6 +38,8 @@ CONTENT = {
     "artist": "artists",
     "album": "albums",
     "track": "songs",
+    "audiobook": "albums",
+    "part": "songs",
 }
 
 
@@ -49,7 +59,7 @@ def label(item: dict, with_show: bool = False) -> str:
         return "%s · %s" % (item["grandparent_title"], item["title"])
     if item["kind"] == "episode" and item.get("index") is not None:
         return "%d. %s" % (item["index"], item["title"])
-    if item["kind"] == "track" and item.get("index") is not None:
+    if item["kind"] in ("track", "part") and item.get("index") is not None:
         return "%d. %s" % (item["index"], item["title"])
     return item["title"]
 
@@ -74,7 +84,10 @@ def art(base: str, item: dict, posters: bool = False) -> dict:
         found["tvshow.poster"] = poster
         if posters:
             found["poster"] = poster
-    elif item["kind"] in MUSIC:
+    elif item["kind"] in AUDIO:
+        if not poster and item["kind"] == "part" and item.get("parent_id") is not None:
+            # A part's cover is its book's.
+            poster = image(base, "/api/items/%d/images/poster" % item["parent_id"], 500)
         found["thumb"] = poster
     else:
         found["poster"] = poster
@@ -90,7 +103,7 @@ def list_item(base: str, item: dict, with_show: bool = False, posters: bool = Fa
     li.setArt(art(base, item, posters))
     state = item.get("user_state") or {}
     seconds = (item.get("duration_ms") or 0) // 1000
-    if kind in MUSIC:
+    if kind in AUDIO:
         tag = li.getMusicInfoTag()
         tag.setMediaType(MEDIA_TYPES[kind])
         tag.setTitle(item["title"])
@@ -103,6 +116,17 @@ def list_item(base: str, item: dict, with_show: bool = False, posters: bool = Fa
         elif kind == "album":
             tag.setArtist(item.get("parent_title") or "")
             tag.setAlbum(item["title"])
+        elif kind == "audiobook":
+            # Its writers, as the line under its cover names them.
+            tag.setArtist(", ".join(item.get("authors") or []))
+            tag.setAlbum(item["title"])
+            if item.get("summary"):
+                tag.setComment(item["summary"])
+        elif kind == "part":
+            # Kodi's player shows the book with the part.
+            tag.setAlbum(item.get("parent_title") or "")
+            tag.setTrack(item.get("index") or 0)
+            tag.setDuration(seconds)
         if item.get("year"):
             tag.setYear(item["year"])
         tag.setPlayCount(state.get("play_count") or 0)
@@ -148,7 +172,7 @@ def list_item(base: str, item: dict, with_show: bool = False, posters: bool = Fa
 
 def video_details(li: xbmcgui.ListItem, detail: dict, base: str) -> None:
     """What only an item's details have: genres, studio, rating, cast."""
-    if detail["kind"] in MUSIC:
+    if detail["kind"] in AUDIO:
         return
     tag = li.getVideoInfoTag()
     if detail.get("genres"):

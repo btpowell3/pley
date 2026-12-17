@@ -15,15 +15,28 @@ export type Failure = "unplayable" | "stuck" | "short" | "stopped" | "network" |
 export type EngineError =
   /**
    * It can't decode or open this: `audio` when the audio failed, `container` when the file did.
-   * `audioCodec`: the server's name for the audio that failed, when the engine knows it.
+   * `audioCodec`: the server's name for the audio that failed, when the engine knows it. `vague`: the
+   * player's error names neither what failed nor whether it would again (AVPlay's: a 2019 set fails a
+   * file now and then that plays the next time). `streamed`: the audio failed in a stream's segments, which
+   * says nothing of the same codec in a file.
    */
-  | { kind: "unsupported"; audio: boolean; container: boolean; detail: string; audioCodec?: string | null }
+  | { kind: "unsupported"; audio: boolean; container: boolean; detail: string; audioCodec?: string | null; vague?: boolean; streamed?: boolean }
   | { kind: "http"; status: number; detail: string }
   /** 410: stopped from elsewhere. */
   | { kind: "stopped"; message: string | null }
   | { kind: "playlist"; detail: string }
   | { kind: "network"; detail: string }
   | { kind: "other"; detail: string };
+
+/**
+ * The name the TV's player gives `error` ("PLAYER_ERROR_NOT_SUPPORTED_FILE"), told the server for its
+ * log; `null` when its words are no such name (a message, which may hold an address).
+ */
+export function errorName(error: EngineError): string | null {
+  const words = error.kind === "stopped" ? null : error.detail;
+  const m = /^[A-Z][A-Z0-9_]{2,63}(?![A-Za-z0-9_])/.exec(words ?? "");
+  return m ? m[0] : null;
+}
 
 export type RecoveryAction =
   | { kind: "new_session"; mode: PlaybackMode | null; reason: FallbackReason | null }
@@ -46,14 +59,18 @@ const AAC = "aac";
 /**
  * The Android app's recovery ladder (core/player/session/Recovery.kt):
  *
+ * - A player's error that says nothing of what failed (AVPlay's): the
+ *   first in an item gets a new session as it was, before anything is
+ *   refused or converted (Android gives an audio output's first failure
+ *   the same).
  * - Audio the TV fails to play, in any session: a new session in the same
  *   mode whose capabilities leave that codec out (`refusedAudio`), so the
  *   server plays another track as it is or converts this one, the video
- *   untouched; once per codec, never AAC. A remux or a transcode would only
- *   copy the same audio again: the server copies what the capabilities say
- *   plays. The TV's player doesn't tell its audio output's failures from
- *   its decoders', so every one counts at once (Android first gives an
- *   output that failed a new session as it was).
+ *   untouched; once per codec, never AAC. What failed only as a stream's
+ *   audio (`refusedInStreams`) still plays from a file. A remux or a
+ *   transcode would only copy the same audio again: the server copies what
+ *   the capabilities say plays. The TV's player doesn't tell its audio
+ *   output's failures from its decoders', so each it names counts at once.
  * - Direct play the TV can't decode or open: a remux when the video is
  *   H.264 or HEVC and only the container or the audio failed, else a
  *   transcode; each once.
@@ -74,8 +91,11 @@ export class Recovery {
   struggleSwitched = false;
   /** Audio codecs (the server's names) this TV failed to play in this item: left out of the capabilities sent from then on. */
   refusedAudio: readonly string[] = [];
+  /** Those it failed to play in a stream's segments alone: left out of what streams are asked for with. */
+  refusedInStreams: readonly string[] = [];
   private remuxTried = false;
   private transcodeTried = false;
+  private vagueRetried = false;
   recreate = 0;
   network = 0;
   stuck = 0;
@@ -110,7 +130,8 @@ export class Recovery {
     switch (error.kind) {
       case "unsupported":
         return (
-          this.refuseAudio(error.audio, (audioCodec ?? "").toLowerCase()) ??
+          this.again(error.vague === true) ??
+          this.refuseAudio(error.audio, (audioCodec ?? "").toLowerCase(), error.streamed === true) ??
           this.fallback(method, videoCodec, error.audio || error.container, error.detail)
         );
       case "http":
@@ -126,13 +147,22 @@ export class Recovery {
     }
   }
 
+  /** A vague error's first in this item: a new session as it was; `null` after that, for the ladder. */
+  private again(vague: boolean): RecoveryAction | null {
+    if (!vague || this.vagueRetried) return null;
+    this.vagueRetried = true;
+    return { kind: "new_session", mode: this.fallbackMode, reason: null };
+  }
+
   /**
    * The audio `codec` failed: refused, and a new session in the mode asked for now; `null` when the
    * ladder's next step is what helps instead (a video failure, a codec unknown or refused already, AAC).
    */
-  private refuseAudio(audio: boolean, codec: string): RecoveryAction | null {
-    if (!audio || !codec || codec === AAC || this.refusedAudio.indexOf(codec) >= 0) return null;
-    this.refusedAudio = this.refusedAudio.concat([codec]);
+  private refuseAudio(audio: boolean, codec: string, streamed: boolean): RecoveryAction | null {
+    const refused = streamed ? this.refusedInStreams : this.refusedAudio;
+    if (!audio || !codec || codec === AAC || refused.indexOf(codec) >= 0) return null;
+    if (streamed) this.refusedInStreams = refused.concat([codec]);
+    else this.refusedAudio = refused.concat([codec]);
     this.fallbackReason = "audio_unplayable";
     return { kind: "new_session", mode: this.fallbackMode, reason: "audio_unplayable" };
   }
@@ -246,8 +276,10 @@ export class Recovery {
     this.fallbackReason = null;
     this.struggleSwitched = false;
     this.refusedAudio = [];
+    this.refusedInStreams = [];
     this.remuxTried = false;
     this.transcodeTried = false;
+    this.vagueRetried = false;
   }
 }
 

@@ -120,7 +120,7 @@ afterEach(() => {
 describe("the language the app is in", () => {
   it("on a TV in a language Pley doesn't have, is the one shown last until the server answers, then the server's", async () => {
     const server = later<HttpResponse>();
-    const { store } = setup({ remembered: "es", device: ["de-DE"], server: () => server.promise });
+    const { store } = setup({ remembered: "es", device: ["it-IT"], server: () => server.promise });
     expect(currentLanguage()).toBe("es");
     expect(document.documentElement.lang).toBe("es");
     server.resolve(answer({ name: "Den", version: "1.0.0", language: "fr" }));
@@ -131,7 +131,7 @@ describe("the language the app is in", () => {
 
   it("is the TV's at the first start, and before the server's", async () => {
     const server = later<HttpResponse>();
-    setup({ device: ["de-DE", "es-MX"], server: () => server.promise });
+    setup({ device: ["it-IT", "es-MX"], server: () => server.promise });
     expect(currentLanguage()).toBe("es");
     server.resolve(answer({ name: "Den", version: "1.0.0", language: "fr" }));
     await settle();
@@ -140,7 +140,7 @@ describe("the language the app is in", () => {
 
   it("stays while the server doesn't answer, and follows it once its events come back", async () => {
     let reply: () => Promise<HttpResponse> = () => Promise.reject(new NetworkError("Can't reach the server"));
-    const { app } = setup({ remembered: "fr", device: ["de-DE"], server: () => reply() });
+    const { app } = setup({ remembered: "fr", device: ["it-IT"], server: () => reply() });
     await settle();
     expect(currentLanguage()).toBe("fr");
     reply = () => Promise.resolve(answer({ name: "Den", version: "1.0.0", language: "es" }));
@@ -347,7 +347,7 @@ describe("Settings' Language row", () => {
   });
 
   it("says the server's, in it, on a TV in a language Pley doesn't have", async () => {
-    const { row } = await show("fr", null, ["de-DE"]);
+    const { row } = await show("fr", null, ["it-IT"]);
     expect(row().querySelector(".row-label")!.textContent).toBe("Langue");
     expect(row().querySelector(".row-value")!.textContent).toBe("Automatique (Français)");
   });
@@ -364,7 +364,7 @@ describe("Settings' Language row", () => {
     });
     press("ok");
     const panel = () => Array.from(document.querySelectorAll(".side-panel [data-f]")).map((el) => el.textContent);
-    expect(panel()).toEqual(["Automatic (English)", "English", "Français", "Español", "简体中文", "繁體中文"]);
+    expect(panel()).toEqual(["Automatic (English)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어"]);
     press("down");
     press("down");
     press("down");
@@ -386,7 +386,7 @@ describe("Settings' Language row", () => {
     press("ok");
     const panel = () => Array.from(document.querySelectorAll(".side-panel [data-f]")).map((el) => el.textContent);
     // Automatic names the TV's own language, not the one picked.
-    expect(panel()).toEqual(["Automático (English)", "English", "Français", "Español", "简体中文", "繁體中文"]);
+    expect(panel()).toEqual(["Automático (English)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어"]);
     press("up");
     press("up");
     press("up");

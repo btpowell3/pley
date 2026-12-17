@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_folders_title">Klasör seçin</string>
+    <string name="admin_folders_select">Bu klasörü seç</string>
+    <string name="admin_folders_up">Bir üst düzey</string>
+    <string name="admin_folders_placeholder">Bir yol yazın, ör. D:\\Medya\\Filmler veya /mnt/media</string>
+    <string name="admin_folders_path_label">Klasör yolu</string>
+    <string name="admin_folders_go">Git</string>
+    <string name="admin_folders_back_to_top">En üste dön</string>
+    <string name="admin_folders_empty">Burada alt klasör yok.</string>
+</resources>

@@ -4,7 +4,7 @@
 //! goes all the way round: transcoder → pley's own address → the address
 //! the file names.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -576,20 +576,24 @@ async fn the_address_reaches_nobody() {
 
 #[tokio::test]
 async fn a_file_that_names_nothing_to_play_says_why() {
+    let missing_dir = tempfile::tempdir().unwrap();
+    let missing_mkv = missing_dir.path().join("missing.mkv");
     let w = world_with(|movies, remote| {
         let write = |name: &str, text: String| std::fs::write(movies.join(name), text).unwrap();
         write("Local (2001).strm", "/etc/passwd\n".into());
-        write("Windows (2002).strm", "C:\\Users\\someone\\film.mkv".into());
+        write("FileUri (2002).strm", "file:///etc/passwd\n".into());
+        write("Relative (2007).strm", "../film.mkv\n".into());
         write("Empty (2003).strm", "# nothing here\n".into());
         write("Gone (2004).strm", format!("{remote}/nothing/here.mkv"));
+        write("Missing (2008).strm", missing_mkv.to_string_lossy().into_owned());
         write("Page (2005).strm", format!("{remote}/page"));
         write("Dead (2006).strm", "http://127.0.0.1:9/film.mkv".into());
     })
     .await;
     let why = |reply: common::Reply| (reply.status, reply.body["message"].as_str().unwrap_or_default().to_owned());
-    let not_http = "this item's .strm file names something other than an http or https address";
-    for title in ["Local", "Windows"] {
-        assert_eq!(why(w.play(title, plays_mkv()).await), (StatusCode::NOT_FOUND, not_http.into()), "{title}");
+    let unsupported = "this item's .strm file names something other than an http or https address or a media path";
+    for title in ["Local", "FileUri", "Relative"] {
+        assert_eq!(why(w.play(title, plays_mkv()).await), (StatusCode::NOT_FOUND, unsupported.into()), "{title}");
     }
     assert_eq!(
         why(w.play("Empty", plays_mkv()).await),
@@ -599,6 +603,10 @@ async fn a_file_that_names_nothing_to_play_says_why() {
     assert_eq!(
         why(w.play("Gone", plays_mkv()).await),
         (StatusCode::NOT_FOUND, "the address this item's .strm file names has nothing there any more".into())
+    );
+    assert_eq!(
+        why(w.play("Missing", plays_mkv()).await),
+        (StatusCode::NOT_FOUND, "the file this item's .strm file names isn't there".into())
     );
     assert_eq!(
         why(w.play("Page", plays_mkv()).await),
@@ -1014,4 +1022,95 @@ async fn jellyfins_playback_info_leaves_out_a_version_that_gives_no_media() {
     let sources = info.body["MediaSources"].as_array().unwrap();
     assert_eq!(sources.len(), 1, "{}", info.text());
     assert_eq!(sources[0]["Container"], json!("mkv"));
+}
+
+#[tokio::test]
+async fn a_strm_file_can_name_a_local_media_file_without_giving_the_path_away() {
+    let storage = tempfile::tempdir().unwrap();
+    let media_path = storage.path().join("Mounted (2020).mkv");
+    std::fs::write(&media_path, media()).unwrap();
+    let bad_mkv = storage.path().join("Fake (2021).mkv");
+    std::fs::write(&bad_mkv, b"<html>not a film</html>").unwrap();
+
+    #[cfg(unix)]
+    let bad_link = {
+        let secret = storage.path().join("secret.txt");
+        std::fs::write(&secret, b"top-secret").unwrap();
+        let link = storage.path().join("Sneaky (2022).mkv");
+        std::os::unix::fs::symlink(&secret, &link).unwrap();
+        link
+    };
+
+    let w = world_with(|movies, _remote| {
+        let write = |folder: &str, name: &str, text: &std::path::Path| {
+            std::fs::create_dir_all(movies.join(folder)).unwrap();
+            std::fs::write(movies.join(folder).join(name), format!("{}\n", text.display())).unwrap();
+        };
+        write("Mounted (2020)", "Mounted (2020).strm", &media_path);
+        write("Fake (2021)", "Fake (2021).strm", &bad_mkv);
+        #[cfg(unix)]
+        write("Sneaky (2022)", "Sneaky (2022).strm", &bad_link);
+    })
+    .await;
+
+    let mounted = w.movies["Mounted"];
+    let reply = w.play("Mounted", plays_mkv()).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    assert_eq!(reply.body["method"], json!("direct"));
+    assert_eq!(w.kept("Mounted").await, (Some("mkv".into()), media().len() as i64, Some(60_000)));
+
+    // The local path never leaves the server.
+    let secret_dir = storage.path().to_string_lossy();
+    let item = w.app.get(&format!("/api/items/{mounted}"), &w.admin).await;
+    assert!(!item.mentions(&secret_dir), "{}", item.text());
+    let jf = w.app.jf_item(mounted);
+    let info = w.app.jf(Method::POST, &format!("/Items/{jf}/PlaybackInfo"), &w.admin, Some(json!({}))).await;
+    assert!(!info.mentions(&secret_dir), "{}", info.text());
+    assert_eq!(info.body["MediaSources"][0]["Path"], json!("/Mounted (2020).strm"));
+
+    // Direct play serves bytes with Range support and private, no-store cache headers.
+    let url = reply.body["url"].as_str().unwrap();
+    let part = w.app.call(Method::GET, url, Some(&w.admin), None, &[("range", "bytes=100-149")]).await;
+    assert_eq!(part.status, StatusCode::PARTIAL_CONTENT);
+    assert_eq!(&part.bytes[..], &media()[100..150]);
+    assert_eq!(part.headers[header::CACHE_CONTROL], "private, no-store");
+    assert_eq!(part.headers[header::CONTENT_TYPE], "video/x-matroska");
+
+    // Transcode hands the transcoder Pley's own /api/strm/{key}/... address, never the path.
+    let hls = w.play("Mounted", plays_mp4()).await;
+    assert_eq!(hls.status, StatusCode::OK, "{}", hls.body);
+    assert_eq!((&hls.body["method"], &hls.body["hls"]), (&json!("remux"), &json!(true)));
+    let jobs = w.fake.jobs.lock().clone();
+    assert_eq!(jobs.len(), 1);
+    assert!(jobs[0].input.starts_with("http://") && jobs[0].input.contains("/api/strm/"));
+    assert!(!jobs[0].input.contains(secret_dir.as_ref()));
+
+    // Replaced under the same name, the file is looked at again: what is
+    // kept is the new file's.
+    let probes = w.fake.probes.lock().len();
+    let replaced = [media(), vec![0; 1000]].concat();
+    std::fs::write(&media_path, &replaced).unwrap();
+    let again = w.play("Mounted", plays_mkv()).await;
+    assert_eq!(again.status, StatusCode::OK, "{}", again.body);
+    assert_eq!(w.fake.probes.lock().len(), probes + 1);
+    assert_eq!(w.kept("Mounted").await.1, replaced.len() as i64);
+
+    // A local file that isn't actually video or audio is refused.
+    let fake_reply = w.play("Fake", plays_mkv()).await;
+    assert_eq!(fake_reply.status, StatusCode::NOT_FOUND);
+    let fake_file = w.app.file_of(w.movies["Fake"]).await;
+    let fake_stream = w.app.get(&format!("/api/files/{fake_file}/stream"), &w.admin).await;
+    assert_eq!(fake_stream.status, StatusCode::NOT_FOUND);
+    assert!(!fake_stream.mentions("not a film"));
+
+    // A symlink to a non-media file is refused.
+    #[cfg(unix)]
+    {
+        let sneaky = w.play("Sneaky", plays_mkv()).await;
+        assert_eq!(sneaky.status, StatusCode::NOT_FOUND);
+        let sneaky_file = w.app.file_of(w.movies["Sneaky"]).await;
+        let sneaky_stream = w.app.get(&format!("/api/files/{sneaky_file}/stream"), &w.admin).await;
+        assert_eq!(sneaky_stream.status, StatusCode::NOT_FOUND);
+        assert!(!sneaky_stream.mentions("top-secret"));
+    }
 }

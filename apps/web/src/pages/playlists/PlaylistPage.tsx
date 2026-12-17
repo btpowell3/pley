@@ -123,7 +123,7 @@ function PlaylistView({ playlist: p }: { playlist: PlaylistDetail }) {
               const item = entry.item;
               const { title, subtitle } = defaultCardTitles(item);
               const current = !video && audio.current?.id === item.id;
-              const progress = video && !item.user_state.watched ? progressFraction(item) : 0;
+              const progress = video ? progressFraction(item) : 0;
               const mark = dropMark(i);
               return (
                 <li

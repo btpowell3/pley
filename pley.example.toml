@@ -53,7 +53,8 @@
 # default one in the data folder is used.
 # transcode_dir = "D:/pley-transcode"
 
-# FFmpeg binaries handed to the managed transcoder (default: from PATH).
+# FFmpeg binaries handed to the managed transcoder (default: ffmpeg/bin beside
+# pley, where the Windows archive has them, else from PATH).
 # ffmpeg = "C:/ffmpeg/bin/ffmpeg.exe"
 # ffprobe = "C:/ffmpeg/bin/ffprobe.exe"
 

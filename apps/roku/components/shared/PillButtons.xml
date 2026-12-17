@@ -23,6 +23,9 @@
         <!-- In a player: drawn in the player's colors, a light theme's
              twin's. -->
         <field id="dark" type="boolean" />
+        <!-- A button whose action can't be undone (a dialog's Delete): its
+             words in the danger color until it has the focus (-1: none). -->
+        <field id="dangerButton" type="integer" value="-1" onChange="onLook" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/shared/PillButtons.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />

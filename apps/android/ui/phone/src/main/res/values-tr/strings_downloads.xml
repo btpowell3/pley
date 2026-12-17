@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">İndirilenler</string>
+    <string name="downloads_empty">Henüz indirilen bir şey yok</string>
+    <string name="downloads_empty_body">Çevrimdışı izlemek için bir filmi veya bölümü kendi sayfasından indirin.</string>
+    <string name="downloads_storage">Bu cihazda %1$s · %2$s boş</string>
+    <plurals name="downloads_episodes">
+        <item quantity="one">%1$d bölüm · %2$s</item>
+        <item quantity="other">%1$d bölüm · %2$s</item>
+    </plurals>
+    <string name="downloads_queued">İndirilmeyi bekliyor</string>
+    <string name="downloads_waiting">Wi-Fi bekleniyor</string>
+    <string name="downloads_waiting_server">Sunucunuz bekleniyor</string>
+    <string name="downloads_preparing">Sunucuda hazırlanıyor · %%%1$d</string>
+    <string name="downloads_preparing_item">Hazırlanıyor: %1$s, %%%2$d</string>
+    <string name="downloads_progress">İndiriliyor · %%%1$d (toplam %2$s)</string>
+    <string name="downloads_failed">İndirilemedi: %1$s</string>
+    <string name="downloads_left">%1$s · %2$s kaldı</string>
+    <string name="downloads_watched">%1$s · İzlendi</string>
+    <string name="downloads_play">Oynat</string>
+    <string name="downloads_retry">Tekrar dene</string>
+    <string name="downloads_delete">İndirileni sil</string>
+    <string name="downloads_cancel">İndirmeyi iptal et</string>
+    <string name="downloads_open">Sayfaya git</string>
+    <string name="downloads_download">İndir</string>
+    <string name="downloads_downloaded">İndirildi</string>
+    <string name="downloads_failed_short">İndirilemedi</string>
+    <string name="downloads_queued_short">Sırada</string>
+    <string name="downloads_waiting_short">Bekliyor</string>
+    <string name="downloads_preparing_short">Hazırlanıyor</string>
+    <string name="downloads_percent">%%%1$d</string>
+    <string name="downloads_download_season">Sezonu indir</string>
+    <string name="downloads_download_item">İndir: %1$s</string>
+    <string name="downloads_downloaded_item">İndirildi: %1$s</string>
+    <string name="downloads_downloading_item">İndiriliyor: %1$s, %%%2$d</string>
+    <string name="downloads_status_item">%1$s, %2$s</string>
+    <string name="downloads_failed_toast">İndirilemedi: %1$s</string>
+    <string name="downloads_started">İndiriliyor. Ben sekmesinde, İndirilenler altında.</string>
+    <string name="downloads_started_action">İndirilenler</string>
+    <string name="downloads_offline_action">İndirilenler</string>
+    <string name="downloads_me_value">Sunucunuz olmadan izleyin</string>
+    <plurals name="downloads_me_count">
+        <item quantity="one">%1$d indirme · %2$s</item>
+        <item quantity="other">%1$d indirme · %2$s</item>
+    </plurals>
+    <string name="downloads_settings">İndirilenler</string>
+    <string name="downloads_quality">Kalite</string>
+    <string name="downloads_quality_hint">Orijinal, bu telefon oynatabiliyorsa dosyayı değiştirmeden indirir. Düşük kaliteler daha az yer kaplar; sunucu önce bunları dönüştürür.</string>
+    <string name="downloads_mobile_data">Mobil veriyle indir</string>
+    <string name="downloads_mobile_data_value">Aksi halde indirmeler Wi-Fi bekler</string>
+    <string name="downloads_delete_all">Tüm indirilenleri sil</string>
+    <string name="downloads_delete_all_title">Tüm indirilenler silinsin mi?</string>
+    <string name="downloads_delete_all_body">Bu, bu cihazdaki tüm sunucular ve profiller için her indirileni siler.</string>
+    <string name="downloads_delete_all_confirm">Tümünü sil</string>
+    <string name="downloads_keep">Kalsın</string>
+</resources>

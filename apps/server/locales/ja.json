@@ -1,0 +1,60 @@
+{
+  "hubs": {
+    "continueWatching": "視聴中の作品",
+    "continueListening": "続きを聴く",
+    "myList": "マイリスト",
+    "recentlyAddedIn": "最近追加：{{library}}",
+    "recentlyAdded": "最近追加",
+    "recentlyAddedShows": "最近追加された番組",
+    "recentlyAddedAlbums": "最近追加されたアルバム",
+    "recentlyAddedBooks": "最近追加された本",
+    "recentlyReleased": "最近公開",
+    "topRated": "高評価",
+    "topUnwatched": "未視聴の高評価作品"
+  },
+  "collections": {
+    "highlights": "ハイライト",
+    "box_sets": "ボックスセット",
+    "other": "その他"
+  },
+  "tray": {
+    "open": "Pleyを開く(&O)",
+    "scan": "すべてのライブラリをスキャン(&S)",
+    "logs": "ログを表示(&L)",
+    "autostart": "ログイン時にPleyを起動(&I)",
+    "quit": "Pleyを終了(&Q)",
+    "mac": {
+      "scan": "すべてのライブラリをスキャン",
+      "logs": "ログを表示",
+      "autostart": "ログイン時にPleyを起動"
+    },
+    "status": {
+      "idle": "待機中",
+      "stopping": "終了しています",
+      "streams_one": "{{count}}件のストリーム",
+      "streams_other": "{{count}}件のストリーム",
+      "transcoding": "{{streams}}（{{count}}件トランスコード中）",
+      "scanning": "{{library}}をスキャン中",
+      "scanningLibraries": "ライブラリをスキャン中"
+    }
+  },
+  "requests": {
+    "addedByHand": "手動で追加",
+    "notAnswering": "{{service}}が応答しません",
+    "unsaved": "Pleyは送信結果を保存できませんでした：{{why}}",
+    "arr": {
+      "unauthorized": "{{service}}がAPIキーを拒否しました",
+      "unreachable": "{{service}}に接続できません：{{why}}",
+      "refused": "{{service}}が拒否しました：{{why}}",
+      "unexpected": "{{service}}から予期しない応答がありました：{{why}}",
+      "redirected": "リダイレクトが返されました。そのサービス自身の設定に表示されるベースURLを含めたアドレスを入力してください",
+      "tooLarge": "応答が {{size}} MBを超えています",
+      "noMovie": "検索で映画が見つかりませんでした",
+      "noId": "応答にIDがありません",
+      "noShow": "TheTVDB ID {{tvdb}} の番組が見つかりませんでした",
+      "noTvdbId": "TMDBにはこの番組のTheTVDB IDがありませんが、Sonarrには必要です。Sonarrに手動で追加してください",
+      "qualityProfile": "設定 → リクエストで{{service}}の品質プロファイルを選択してください",
+      "rootFolder": "設定 → リクエストで{{service}}のルートフォルダーを選択してください"
+    }
+  }
+}

@@ -34,10 +34,27 @@ extension PleyAPI {
     /// profile's own on another device (or anyone's, for an administrator),
     /// with `message` (200 characters at most) for whoever watches.
     public func stopSession(_ sessionId: String, message: String? = nil) async throws {
-        let message = message.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)) }
+        let message = message.map(Self.stopText)
         _ = try await client.send("DELETE", "/api/sessions/\(Self.segment(sessionId))",
                                   body: message.map { StopBody(message: $0.isEmpty ? nil : $0) },
                                   as: NoContent.self)
+    }
+
+    /// Most a stop message may say, in Unicode scalars, as the server counts them.
+    public static let stopMessageMax = 200
+
+    /// `message` as the server takes it: trimmed, and cut to
+    /// `stopMessageMax` Unicode scalars. An emoji or an accented letter is
+    /// several scalars, so it is cut between characters, never inside one.
+    public static func stopText(_ message: String) -> String {
+        let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.unicodeScalars.count > stopMessageMax else { return trimmed }
+        var kept = 0
+        let cut = trimmed.prefix { character in
+            kept += character.unicodeScalars.count
+            return kept <= stopMessageMax
+        }
+        return String(cut).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// `GET /api/remote/devices`: the profile's own devices that take

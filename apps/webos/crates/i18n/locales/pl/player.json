@@ -1,0 +1,190 @@
+{
+  "controls": {
+    "chapters": "Rozdziały",
+    "speed": "Szybkość",
+    "previous": "Poprzedni",
+    "play": "Odtwórz",
+    "pause": "Pauza",
+    "next": "Następny",
+    "subtitles": "Napisy",
+    "audio": "Dźwięk",
+    "quality": "Jakość",
+    "info": "Informacje",
+    "intro": "Czołówka",
+    "credits": "Napisy końcowe"
+  },
+  "skip": {
+    "intro": "Pomiń czołówkę",
+    "credits": "Pomiń napisy końcowe"
+  },
+  "seek": {
+    "ahead": "+{{seconds}} s",
+    "back": "−{{seconds}} s"
+  },
+  "toasts": {
+    "subtitlesOff": "Napisy wyłączone",
+    "subtitles": "Napisy: {{track}}",
+    "audio": "Dźwięk: {{track}}",
+    "quality": "Jakość: {{quality}}",
+    "playing": "Odtwarzanie",
+    "paused": "Wstrzymano",
+    "jumpedTo": "Przeskoczono do {{time}}",
+    "playOriginalInQuality": "{{note}} Opcja „Odtwórz oryginał” jest w menu Jakość.",
+    "chooseInQuality": "{{note}} Wybierz ją w menu Jakość.",
+    "subtitlesAdded": "Dodano napisy: {{track}}",
+    "subtitlesNotLoaded": "Nie udało się wczytać tych napisów.",
+    "qualityLowered": "Obniżono jakość do {{quality}}",
+    "lastEpisode": "To ostatni odcinek",
+    "lastInQueue": "To już ostatnia pozycja"
+  },
+  "upNext": {
+    "title": "Następne",
+    "episode": "Następne · {{episode}}",
+    "playNow": "Odtwórz teraz",
+    "playNowIn": "Odtwórz ({{seconds}})",
+    "cancel": "Anuluj",
+    "nextIn": "Następne za {{seconds}} s"
+  },
+  "speed": {
+    "normal": "Normalna",
+    "notOffered": "Niedostępne na tym telewizorze: odtwarza tylko z normalną szybkością."
+  },
+  "quality": {
+    "original": "Oryginał",
+    "automatic": "Automatycznie",
+    "preset": "{{mbps}} Mb/s {{lines}}",
+    "hints": {
+      "original": "Pełna jakość. Przy wolnym połączeniu możliwe buforowanie.",
+      "automatic": "Dostosowuje się do warunków."
+    },
+    "automaticHint": "Dostosowuje się do warunków",
+    "automaticAt": "Automatycznie · {{quality}}",
+    "now": "Teraz {{quality}}",
+    "nowBecause": "Teraz {{quality}} · {{why}}",
+    "playOriginal": "Odtwórz oryginał",
+    "tryOriginal": "Spróbuj ponownie z oryginałem",
+    "lowered": {
+      "network": "Obniżona ze względu na połączenie",
+      "device": "Obniżona ze względu na to urządzenie"
+    }
+  },
+  "subtitles": {
+    "off": "Wyłączone",
+    "added": "Dodane",
+    "burnedIn": "Wypalone",
+    "find": "Znajdź napisy…",
+    "size": "Rozmiar napisów",
+    "background": "Tło napisów",
+    "font": "Czcionka napisów",
+    "position": "Położenie napisów",
+    "sync": "Synchronizacja",
+    "syncHint": "OK resetuje"
+  },
+  "find": {
+    "searching": "Wyszukiwanie…",
+    "adding": "Dodawanie…",
+    "nothing": "Nie znaleziono napisów do tego pliku",
+    "madeForFile": "Dopasowane do tego pliku",
+    "sdh": "Dla niesłyszących",
+    "forced": "Wymuszone",
+    "downloads_one": "{{count, number}} pobranie",
+    "downloads_few": "{{count, number}} pobrania",
+    "downloads_many": "{{count, number}} pobrań",
+    "downloads_other": "{{count, number}} pobrania",
+    "notSetUp": "Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze",
+    "needsUpdate": "Ten serwer nie może wyszukiwać napisów: być może wymaga aktualizacji",
+    "failed": "Nie udało się znaleźć napisów: {{reason}}",
+    "addFailed": "Nie udało się dodać tych napisów. {{problem}}"
+  },
+  "chapters": {
+    "word": "Rozdział",
+    "numbered": "Rozdział {{number}}",
+    "named": "Rozdział {{number}} · {{name}}"
+  },
+  "errors": {
+    "cantPlay": "Nie można odtworzyć tej pozycji",
+    "stopped": "Zatrzymano odtwarzanie",
+    "tryAgain": "Spróbuj ponownie",
+    "back": "Wstecz",
+    "reconnecting": "Ponowne łączenie…",
+    "offline": "Nie można połączyć się z serwerem",
+    "reachHint": "Sprawdź, czy serwer jest włączony i czy to urządzenie jest w jego sieci.",
+    "noFile": "Ta pozycja nie ma pliku do odtworzenia.",
+    "slowServer": "Serwer nie nadąża z tym wideo. Spróbuj niższej jakości.",
+    "serverTooOld": "Ten serwer jest za stary, by odtwarzać na tym telewizorze: zaktualizuj go.",
+    "driveUnreadable": "Nie można odczytać tego filmu. Dysk mógł zostać odłączony.",
+    "driveStuck": "Ten telewizor nie odtwarza tego pliku: obraz się nie pojawił. Bez serwera, który mógłby go przekonwertować, spróbuj innej kopii.",
+    "driveCantConvert": "Ten telewizor nie może odtworzyć tego pliku w obecnej postaci, a pliku z dysku nie przekonwertuje żaden serwer",
+    "noDrive": "Nie można odtworzyć tego filmu: dysk USB został odłączony.",
+    "noServer": "Nie można odtworzyć tej pozycji: nie wybrano serwera.",
+    "unplayable": "Tego wideo nie można odtworzyć na tym urządzeniu.",
+    "sameSpot": "To wideo nie odtwarza się na tym urządzeniu: za każdym razem zatrzymuje się w tym samym miejscu.",
+    "endsEarly": "To wideo kończy się przed miejscem, od którego miało się zacząć.",
+    "stalled": "Odtwarzanie zatrzymało się i nie udało się go wznowić.",
+    "playerGaveUp": "Odtwarzacz telewizora przerwał pracę.",
+    "playerGaveUpWith": "Odtwarzacz telewizora przerwał pracę ({{detail}}).",
+    "originalFailed": "To urządzenie nie mogło odtworzyć oryginalnego pliku.",
+    "originalAudioFailed": "To urządzenie nie mogło odtworzyć oryginalnego dźwięku.",
+    "originalNotSmooth": "Oryginał nie odtwarzał się płynnie na tym urządzeniu.",
+    "stoppedByAdmin": "Odtwarzanie zostało zatrzymane przez administratora serwera.",
+    "stoppedElsewhere": "Odtwarzanie zatrzymano z innego urządzenia."
+  },
+  "method": {
+    "direct": "Odtwarzanie bezpośrednie",
+    "remux": "Strumień bezpośredni",
+    "transcode": "Transkodowanie",
+    "remuxAudio": "Strumień bezpośredni · Transkodowanie dźwięku"
+  },
+  "details": {
+    "title": "Szczegóły odtwarzania",
+    "asking": "Odpytywanie serwera…",
+    "video": "Wideo",
+    "audio": "Dźwięk",
+    "bitrate": "Przepływność",
+    "encoder": "Koder",
+    "shownAs": "Wyświetlane jako",
+    "subtitles": "Napisy",
+    "speed": "Szybkość",
+    "toneMapped": "SDR (mapowanie tonów: {{method}})",
+    "realTime": "{{speed}}× czasu rzeczywistego",
+    "realTimeReady": "{{speed}}× czasu rzeczywistego · gotowe: {{seconds}} s",
+    "channels": "{{n}} kan.",
+    "pipeline": {
+      "hybrid": "GPU i CPU",
+      "copy": "kopia"
+    }
+  },
+  "info": {
+    "howItPlays": "Sposób odtwarzania",
+    "playback": "Odtwarzanie",
+    "why": "Powód",
+    "quality": "Jakość",
+    "network": "Szybkość sieci telewizora",
+    "track": "Ścieżka",
+    "off": "Wyłączone",
+    "shown": "Wyświetlane",
+    "burnedIn": "Wypalone przez serwer",
+    "drawnHere": "Wyświetlane przez ten telewizor",
+    "thisTv": "Ten telewizor",
+    "player": "Odtwarzacz",
+    "decoded": "Dekodowane",
+    "fps": "{{fps}} kl./s",
+    "currentBitrate": "Bieżąca przepływność",
+    "droppedFrames": "Pominięte klatki",
+    "framesOf": "{{dropped}} z {{frames}}",
+    "bufferedAhead": "W buforze",
+    "seconds": "{{seconds}} s",
+    "stalls": "Zacięcia",
+    "firstFrame": "Pierwsza klatka",
+    "milliseconds": "{{ms}} ms",
+    "dropped": "Pominięte",
+    "buffer": "Bufor",
+    "secondsAhead": "{{seconds}} s do przodu"
+  },
+  "music": {
+    "offline": "Nie można połączyć się z serwerem.",
+    "signedOut": "Wylogowano cię: zaloguj się ponownie.",
+    "stopped": "Serwer zatrzymał odtwarzanie.",
+    "unplayable": "Nie można odtworzyć tego utworu."
+  }
+}

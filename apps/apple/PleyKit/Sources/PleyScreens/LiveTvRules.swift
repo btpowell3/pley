@@ -65,9 +65,17 @@ public enum LiveTvRules {
 
     /// The groups a search names, as quick links beside its channels (a dozen at most).
     public static func foundGroups(_ groups: [LiveGroup], query: String) -> [LiveGroup] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = caseless(query.trimmingCharacters(in: .whitespacesAndNewlines))
         guard !q.isEmpty else { return [] }
-        return Array(groups.filter { $0.name.lowercased().contains(q) }.prefix(foundGroups))
+        return Array(groups.filter { caseless($0.name).contains(q) }.prefix(foundGroups))
+    }
+
+    /// `text` in small letters with Turkish's dotted and dotless i alike, for a
+    /// search to find it: "İSTANBUL", "Istanbul" and "ıstanbul" are all
+    /// "istanbul". `lowercased()` alone makes "İ" an "i" with a dot above, which a
+    /// typed "i" doesn't find, and a keyboard without "ı" or "İ" types "i" or "I".
+    static func caseless(_ text: String) -> String {
+        text.replacingOccurrences(of: "İ", with: "i").replacingOccurrences(of: "ı", with: "i").lowercased()
     }
 
     /// A name's region and the rest, when it begins with one the way
@@ -178,13 +186,13 @@ public enum LiveTvRules {
         return calendar.dateComponents([.day], from: a, to: b).day ?? 0
     }
 
-    /// "6:00 PM" in the style of the language shown.
+    /// "6:00 PM" or "18:00", as the Time format writes it.
     public static func time(_ seconds: Int64) -> String {
-        Date(timeIntervalSince1970: TimeInterval(seconds))
-            .formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: ShownLanguage.locale))
+        DateFormats.time(Date(timeIntervalSince1970: TimeInterval(seconds)))
     }
 
-    /// "6:00 – 6:30 PM", with "Tomorrow" or "Yesterday" before a time on another day.
+    /// "6:00 PM – 6:30 PM", with "Tomorrow" or "Yesterday" before a time on
+    /// another day, or the day as the Date format writes it ("Fri 30 Oct").
     public static func span(_ program: LiveProgram, now: Int64) -> String {
         let text = "\(time(program.start)) – \(time(program.stop))"
         switch daysApart(program.start, now: now) {
@@ -192,8 +200,7 @@ public enum LiveTvRules {
         case 1: return localized("Tomorrow, \(text)")
         case -1: return localized("Yesterday, \(text)")
         default:
-            let day = Date(timeIntervalSince1970: TimeInterval(program.start))
-                .formatted(.dateTime.weekday(.wide).locale(ShownLanguage.locale))
+            let day = DateFormats.date(Date(timeIntervalSince1970: TimeInterval(program.start)), .weekday)
             return localized("\(day), \(text)")
         }
     }

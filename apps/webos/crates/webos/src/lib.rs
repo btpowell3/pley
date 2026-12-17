@@ -21,6 +21,7 @@ pub mod log;
 pub mod luna;
 pub mod net;
 pub mod sdl;
+pub mod startup;
 pub mod ums;
 
 pub use caps::webos_caps;

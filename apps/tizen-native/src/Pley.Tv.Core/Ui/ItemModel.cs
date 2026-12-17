@@ -167,7 +167,7 @@ public static class Plays
 {
     /// <summary>
     /// What playing <paramref name="item"/> plays: a movie, episode or extra from where it was
-    /// left unless watched or <paramref name="fromStart"/>; a show or season its next episode.
+    /// left (a rewatch too) unless <paramref name="fromStart"/>; a show or season its next episode.
     /// Null: nothing to play.
     /// </summary>
     public static Task<PlayRequest?> Resolve(IItemSource source, ItemSummary item, bool fromStart)
@@ -177,7 +177,7 @@ public static class Plays
             case "movie":
             case "episode":
             case "extra":
-                return Task.FromResult<PlayRequest?>(new PlayRequest(item.Id, fromStart || item.UserState.Watched ? 0 : item.UserState.PositionMs, fromStart));
+                return Task.FromResult<PlayRequest?>(new PlayRequest(item.Id, fromStart ? 0 : item.UserState.PositionMs, fromStart));
             case "show":
             case "season":
                 return Then(source.OnDeck(item.Id), next => next == null ? null : new PlayRequest(next.Id, fromStart ? 0 : next.UserState.PositionMs, fromStart));

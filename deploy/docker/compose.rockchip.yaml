@@ -3,7 +3,8 @@
 # /dev/mpp_service; by hand, add this file to COMPOSE_FILE in .env and set
 # PLEY_ROCKCHIP_GID. A host with AppArmor also needs
 # compose.rockchip.apparmor.yaml after it, which setup.sh adds on a first
-# run.
+# run. Where RGA's device has a group of its own,
+# compose.rockchip.extra.yaml gives Pley that group too.
 services:
   pley:
     devices:

@@ -1,0 +1,197 @@
+{
+  "watched": "視聴済み",
+  "smart": "スマート",
+  "nothingToPlay": "再生するものがありません",
+  "actions": {
+    "markWatched": "視聴済みにする",
+    "markUnwatched": "未視聴にする",
+    "addToMyList": "マイリストに追加",
+    "removeFromMyList": "マイリストから削除",
+    "addToPlaylist": "プレイリストに追加",
+    "removeFromContinueWatching": "視聴中の作品から削除",
+    "goToShow": "番組へ移動",
+    "goToSeason": "シーズンへ移動",
+    "goToArtist": "アーティストへ移動",
+    "goTo": "{{title}}へ移動",
+    "playEpisode": "{{episode}}を再生",
+    "resumeEpisode": "{{episode}}を続きから再生",
+    "audioAndSubtitles": "音声と字幕",
+    "shuffle": "シャッフル再生",
+    "nowPlaying": "再生中",
+    "rename": "名前を変更",
+    "move": "移動",
+    "removeFromPlaylist": "プレイリストから削除"
+  },
+  "counts": {
+    "seasons_other": "{{count, number}}シーズン",
+    "episodes_other": "{{count, number}}話",
+    "albums_other": "{{count, number}}枚のアルバム",
+    "tracks_other": "{{count, number}}曲"
+  },
+  "seasons": {
+    "noEpisodes": "エピソードが見つかりません。"
+  },
+  "page": {
+    "rows": {
+      "seasons": "シーズン",
+      "castAndCrew": "キャスト・スタッフ",
+      "extras": "特典映像",
+      "moreLikeThis": "似た作品",
+      "collections": "コレクション"
+    },
+    "mediaInfo": "メディア情報",
+    "about": "詳細",
+    "version": "バージョン",
+    "audio": "音声",
+    "subtitles": "字幕",
+    "versionIs": "バージョン：{{value}}",
+    "audioIs": "音声：{{value}}",
+    "subtitlesIs": "字幕：{{value}}",
+    "yourRating": "あなたの評価"
+  },
+  "extras": {
+    "trailer": "予告編",
+    "featurette": "特集映像",
+    "behindTheScenes": "メイキング",
+    "deletedScene": "未公開シーン",
+    "interview": "インタビュー",
+    "scene": "シーン",
+    "short": "短編",
+    "other": "特典映像"
+  },
+  "roles": {
+    "actor": "出演",
+    "creator": "クリエイター",
+    "director": "監督",
+    "writer": "脚本",
+    "producer": "プロデューサー",
+    "crew": "スタッフ",
+    "guestStar": "ゲスト出演",
+    "as": "{{character}}役",
+    "withEpisodes_other": "{{role}}（{{count, number}}話）"
+  },
+  "person": {
+    "rows": {
+      "acting": "出演",
+      "directing": "監督",
+      "creating": "制作",
+      "writing": "脚本",
+      "producing": "プロデュース"
+    },
+    "inLibraries": "ライブラリに{{counts}}",
+    "notFound": "人物が見つかりません。このリンクの人物の作品はライブラリにありません。",
+    "nothing": "ここに表示するものはありません。"
+  },
+  "collection": {
+    "label": "コレクション",
+    "empty": "このコレクションにはまだ何もありません。",
+    "noEpisodes": "この番組にはまだエピソードがありません。",
+    "order": {
+      "release": "公開日順",
+      "title": "タイトル順",
+      "custom": "カスタム順"
+    },
+    "onlyLibrary": "{{library}}のみ"
+  },
+  "smartFilter": {
+    "genre": "ジャンル：{{value}}",
+    "label": "ラベル：{{value}}",
+    "studio": "スタジオ：{{value}}",
+    "rated": "年齢制限：{{value}}",
+    "watched": "視聴済み",
+    "unwatched": "未視聴",
+    "inProgress": "視聴中",
+    "notInProgress": "視聴中以外",
+    "year": "{{value}}年",
+    "after": "{{value}}以降",
+    "before": "{{value}}以前",
+    "decade": "{{value}}年代",
+    "limit": "最大{{value}}件",
+    "other": "{{name}}：{{value}}",
+    "sortedBy": "並べ替え：{{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "タイトル順",
+        "desc": "タイトル順（逆順）"
+      },
+      "year": {
+        "asc": "古い順",
+        "desc": "新しい順"
+      },
+      "originallyAvailableAt": {
+        "asc": "公開日の古い順",
+        "desc": "公開日の新しい順"
+      },
+      "addedAt": {
+        "asc": "追加日の古い順",
+        "desc": "最近追加した順"
+      },
+      "rating": {
+        "asc": "評価の低い順",
+        "desc": "評価の高い順"
+      },
+      "userRating": {
+        "asc": "自分の評価の低い順",
+        "desc": "自分の評価の高い順"
+      },
+      "lastViewedAt": {
+        "asc": "最後に再生した日の古い順",
+        "desc": "最近再生した順"
+      },
+      "duration": {
+        "asc": "短い順",
+        "desc": "長い順"
+      },
+      "viewCount": {
+        "asc": "再生回数の少ない順",
+        "desc": "再生回数の多い順"
+      }
+    }
+  },
+  "music": {
+    "artist": "アーティスト",
+    "albums": "アルバム",
+    "disc": "ディスク{{number}}",
+    "noAlbums": "アルバムが見つかりません。",
+    "noTracks": "このアルバムにはトラックがありません。",
+    "noTracksToPlay": "トラックがありません。"
+  },
+  "playlist": {
+    "new": "新しいプレイリスト",
+    "newMenu": "新しいプレイリスト…",
+    "create": "作成",
+    "added": "追加しました",
+    "addedTo": "{{title}}に追加しました。",
+    "refused": "このサインインではプレイリストを変更できません。変更するには、設定でサインアウトしてもう一度サインインしてください。",
+    "renameTitle": "プレイリストの名前を変更",
+    "deleteTitle": "{{title}}を削除しますか？",
+    "deleteBody": "プレイリストは削除されますが、中の作品はライブラリに残ります。",
+    "notDeleted": "プレイリストを削除できませんでした",
+    "empty": "このプレイリストは空です。作品でオプションボタンを押して追加してください。",
+    "moving": "{{title}}（移動中）",
+    "movingHint": "上下で移動、OKでここに置く、戻るで元に戻します。"
+  },
+  "playback": {
+    "method": {
+      "direct": "ダイレクト再生",
+      "remux": "ダイレクトストリーム",
+      "remuxAudio": "ダイレクトストリーム · 音声をトランスコード",
+      "transcode": "トランスコード中"
+    },
+    "video": "映像",
+    "audio": "音声",
+    "bitrate": "ビットレート",
+    "shownAs": "表示形式",
+    "subtitles": "字幕",
+    "burnedIn": "焼き込み",
+    "encoder": "エンコーダー",
+    "pipeline": {
+      "hybrid": "GPUとCPU"
+    },
+    "speed": "速度",
+    "toneMapped": "SDR（{{method}}でトーンマッピング）",
+    "realTime": "実時間の{{speed}}倍",
+    "realTimeReady": "実時間の{{speed}}倍 · {{seconds, number}}秒分準備済み",
+    "chapter": "チャプター{{number}}"
+  }
+}

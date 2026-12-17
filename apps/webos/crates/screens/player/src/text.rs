@@ -186,11 +186,8 @@ pub fn add_problem(e: &ApiError) -> String {
 fn reason(e: &ApiError) -> String {
     let p = e.problem();
     let p = p.strip_suffix('.').unwrap_or(&p);
-    let mut chars = p.chars();
-    match chars.next() {
-        Some(first) => first.to_lowercase().chain(chars).collect(),
-        None => String::new(),
-    }
+    // As the language writes it: Turkish's "I" is "ı" in small letters.
+    pley_i18n::lower_first(p)
 }
 
 /// The color of how a video plays, for the badge at the top right: a file played as it is in

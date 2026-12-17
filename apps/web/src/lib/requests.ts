@@ -17,7 +17,8 @@ import type {
   TitleKind,
 } from "@/api/requests";
 import type { Id, Timestamp } from "@/api/types";
-import { currentLocale, t } from "@/i18n";
+import { currentLocale, endSentence, joinPhrases, joinSentences, t } from "@/i18n";
+import { writeDate, writeTime } from "@/i18n/dates";
 import { itemUrl, titleUrl } from "./urls";
 
 const nowSeconds = () => Date.now() / 1000;
@@ -78,14 +79,10 @@ export function dayText(ts: Timestamp, now = nowSeconds()): string {
   const date = new Date(ts * 1000);
   const today = new Date(now * 1000);
   if (ts > now && ts - now < 86400) {
-    const time = date.toLocaleTimeString(currentLocale(), { hour: "numeric", minute: "2-digit" });
+    const time = writeTime(date);
     return date.toDateString() === today.toDateString() ? t("requests.todayAt", { time }) : t("requests.tomorrowAt", { time });
   }
-  return date.toLocaleDateString(currentLocale(), {
-    month: "short",
-    day: "numeric",
-    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
-  });
+  return writeDate(date, date.getFullYear() === today.getFullYear() ? "short" : "full");
 }
 
 /** The badge on a title's poster; `null` for none (restricted titles, and those that may be asked for). */
@@ -183,12 +180,12 @@ export function allowanceText(allowance: Allowance, kind?: TitleKind, now = nowS
     const when = used.flatMap((p) =>
       p.next ? [t(p.movies ? "requests.moreMoviesWhen" : "requests.moreSeasonsWhen", { when: untilText(p.next, now) })] : [],
     );
-    sentences.push(when.length ? t("requests.allUsedUpUntil", { when: when.join(", ") }) : t("requests.allUsedUp"));
+    sentences.push(when.length ? t("requests.allUsedUpUntil", { when: joinPhrases(when) }) : t("requests.allUsedUp"));
   }
   const limits = limited.filter((p) => p.limit !== null);
   const counts = limits.map((p) => t(p.movies ? "requests.movies" : "requests.seasons", { count: p.limit ?? 0 }));
   return {
-    text: sentences.join(" "),
+    text: joinSentences(...sentences),
     limits: limits.length ? t("requests.limits", { list: both(counts) }) : null,
   };
 }
@@ -276,7 +273,7 @@ export type MainAction =
 export function declinedText(declined: DiscoverDetail["declined"], now = nowSeconds()): string {
   if (!declined) return t("requests.declined");
   const reason = declined.reason ? t("requests.declinedBecause", { reason: quoted(declined.reason) }) : t("requests.declined");
-  return `${reason} ${t("requests.askAgain", { when: untilText(declined.again_at, now) })}`;
+  return joinSentences(reason, t("requests.askAgain", { when: untilText(declined.again_at, now) }));
 }
 
 export function mainAction(detail: DiscoverDetail, summary: Pick<RequestSummary, "sign_in_again">, now = nowSeconds()): MainAction {
@@ -398,7 +395,7 @@ export function stageWords(request: MediaRequest, manage: boolean, now = nowSeco
       label = manage ? t("requests.stage.failed") : t("requests.stage.notSent");
       line = manage ? reason : t("requests.stage.notSentLine");
       if (request.retry_at) {
-        line = [reason && sentence(reason), t("requests.stage.retry", { when: untilText(request.retry_at, now) })].filter(Boolean).join(" ");
+        line = joinSentences(reason && sentence(reason), t("requests.stage.retry", { when: untilText(request.retry_at, now) }));
       }
       break;
     }
@@ -620,14 +617,15 @@ export function problemWords(
 /** A problem as one line, for a notice. */
 export function problemText(...args: Parameters<typeof problemWords>): string {
   const { title, text } = problemWords(...args);
-  return text ? `${sentence(title)} ${text}` : title;
+  return text ? joinSentences(sentence(title), text) : title;
 }
 
+/** `text` with a capital first, the language shown's: Turkish's "i" is "İ". */
 function capitalize(text: string): string {
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+  return text ? text.charAt(0).toLocaleUpperCase(currentLocale()) + text.slice(1) : text;
 }
 
-/** Words that end as a sentence does, with a full stop if they had none. */
+/** Words that end as a sentence does, with a full stop if they had none ("。" after Chinese or Japanese). */
 function sentence(text: string): string {
-  return /[.!?]$/.test(text) ? text : `${text}.`;
+  return endSentence(text);
 }

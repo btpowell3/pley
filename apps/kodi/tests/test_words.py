@@ -45,8 +45,10 @@ class WordsTest(unittest.TestCase):
         playing = {"kind": "movie", "duration_ms": 100, "user_state": {"position_ms": 25, "watched": False}}
         self.assertTrue(words.in_progress(playing))
         self.assertEqual(words.progress(playing), 0.25)
+        # A rewatch stopped part way is in progress; a part heard to its end isn't.
         watched = {"kind": "movie", "duration_ms": 100, "user_state": {"position_ms": 25, "watched": True}}
-        self.assertFalse(words.in_progress(watched))
+        self.assertTrue(words.in_progress(watched))
+        self.assertFalse(words.in_progress(dict(watched, kind="part")))
         self.assertEqual(words.unwatched({"kind": "show", "leaf_count": 10, "viewed_leaf_count": 4}), 6)
         self.assertEqual(words.unwatched({"kind": "movie", "leaf_count": 10}), 0)
 

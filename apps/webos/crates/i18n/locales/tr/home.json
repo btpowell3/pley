@@ -1,0 +1,23 @@
+{
+  "hero": {
+    "play": "Oynat",
+    "resume": "Devam et",
+    "fromStart": "Baştan",
+    "info": "Bilgi",
+    "markWatched": "İzlendi olarak işaretle",
+    "markUnwatched": "İzlenmedi olarak işaretle"
+  },
+  "seeAll": "Tümünü gör",
+  "nothingToPlay": "Oynatılacak bir şey yok",
+  "states": {
+    "offline": "Sunucunuza ulaşılamıyor",
+    "failed": "Ana sayfanız yüklenemedi",
+    "noLibraries": "Henüz kütüphane yok",
+    "noLibrariesBody": "Sunucunun sahibinden bir kütüphane eklemesini isteyin.",
+    "scanning": "Kütüphaneleriniz taranıyor…",
+    "scanningBody": "Yeni öğeler bulunur bulunmaz burada görünür.",
+    "empty": "Burada henüz bir şey yok",
+    "emptyBody": "Kütüphaneleriniz boş. Kütüphane klasörlerine medya ekleyip bir tarama başlatın.",
+    "retry": "Tekrar dene"
+  }
+}

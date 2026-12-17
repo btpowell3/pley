@@ -31,9 +31,11 @@ public struct WebSignIn: Sendable {
         guard let home = Addresses.origin(origin) else { throw AuthError.notAnAddress }
         if Servers.unencrypted(home) { throw AuthError.unencrypted }
 
+        // `server` only where the server names this app: one that doesn't
+        // refuses the whole sign-in for it, after the password is typed.
+        let scope = metadata.scope(managing: client.managesServer)
         let verifier = PKCE.verifier()
         let state = PKCE.state()
-        let scope = metadata.scope
         let url = try authorizationURL(metadata.authorizationEndpoint, verifier: verifier, state: state, scope: scope)
         let answer = try await authenticator.authenticate(url: url, callbackScheme: AppClient.redirectScheme)
         let code = try Self.code(in: answer, state: state, issuer: metadata.issuer)

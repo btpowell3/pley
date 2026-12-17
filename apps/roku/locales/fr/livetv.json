@@ -41,7 +41,7 @@
     "noFavourites": "Aucun favori pour l’instant : ajoutez une chaîne avec la touche Options (*).",
     "nothingWatched": "Rien de regardé pour l’instant.",
     "empty": "Aucune chaîne ici.",
-    "guideHint": "OK : regarder   ·   Options (*) : favori   ·   Retour/Avance rapide : avant, après   ·   Lecture : direct   ·   Relecture : chercher",
+    "guideHint": "OK : regarder   ·   Options (*) : favori   ·   Lecture : direct   ·   Relecture : chercher",
     "cardsHint": "OK : regarder   ·   Options (*) : favori   ·   Relecture : chercher"
   },
   "channelRange": "Chaînes {{from, number}}–{{to, number}} sur {{total, number}}",
@@ -62,16 +62,7 @@
   "time": {
     "tomorrow": "Demain",
     "yesterday": "Hier",
-    "days": {
-      "sunday": "Dimanche",
-      "monday": "Lundi",
-      "tuesday": "Mardi",
-      "wednesday": "Mercredi",
-      "thursday": "Jeudi",
-      "friday": "Vendredi",
-      "saturday": "Samedi"
-    },
-    "dayAndTime": "{{day}} {{time}}",
+    "dayAndTime": "{{day}} · {{time}}",
     "minutesLeft_one": "Il reste {{count}} min",
     "minutesLeft_many": "Il reste {{count}} min",
     "minutesLeft_other": "Il reste {{count}} min",
@@ -93,7 +84,7 @@
   "player": {
     "tuning": "Chargement de la chaîne…",
     "radio": "Radio",
-    "next": "À suivre   {{time}}   {{title}}",
+    "next": "À suivre {{time}} · {{title}}",
     "bannerHint": "Haut et bas : chaînes   ·   Gauche : {{category}}   ·   Options (*) : favori   ·   OK : fermer",
     "bannerMoreHint": "Relecture : détails de lecture",
     "listHint": "OK : regarder   ·   Options (*) : favori   ·   Retour : fermer",

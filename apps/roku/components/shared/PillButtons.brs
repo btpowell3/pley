@@ -1,5 +1,6 @@
 sub init()
     m.c = uiColors()
+    m.shapes = uiShapes()
     m.top.focusable = true
     m.pills = []
     m.index = 0
@@ -40,11 +41,11 @@ sub onButtons()
         if not row then width = widest
         group = m.top.createChild("Group")
         back = group.createChild("Poster")
-        back.uri = "pkg:/images/ui/r8.9.png"
+        back.uri = m.shapes.r8
         back.width = width
         back.height = height
         edge = group.createChild("Poster")
-        edge.uri = "pkg:/images/ui/edge8.9.png"
+        edge.uri = m.shapes.edge8
         edge.blendColor = m.c.borderStrong
         edge.width = width
         edge.height = height
@@ -81,7 +82,9 @@ sub onFocusButton()
 end sub
 
 ' Focused, the accent fills the pill and its edge goes, its words dark on
-' it; the others are the control's edge around the text color at 12 %.
+' it; the others are the control's edge around the text color at 12 %, a
+' danger button's words in the danger color, as Android TV's dialogs have
+' them.
 sub onLook()
     focused = m.top.hasFocus()
     for i = 0 to m.pills.Count() - 1
@@ -93,6 +96,7 @@ sub onLook()
         else
             pill.back.blendColor = themeAlpha(m.c.fg, "1F")
             pill.label.color = m.c.fg
+            if i = m.top.dangerButton then pill.label.color = m.c.danger
         end if
         pill.edge.visible = not lit
     end for

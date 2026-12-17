@@ -2,7 +2,7 @@
 //! seek preview, the scrubber with its times, chapter gaps and marker label, and the control
 //! row. Everything is on the 960×540 canvas; the screen draws it at the controls' fade.
 
-use pley_base::{Cmd, Color, GradientStop, Icon, ImageRequest, Point, Rect, Size, TextOpts, Weight};
+use pley_base::{Cmd, Color, Icon, ImageRequest, Point, Rect, Size, TextOpts, Weight};
 use pley_core::model::MarkerKind;
 use pley_i18n::t;
 use pley_kit::look::shade;
@@ -57,10 +57,11 @@ pub fn scrim(ui: &mut Ui, fade: f32) {
     if fade <= 0.0 {
         return;
     }
-    let stops = [(0.0, 0.65), (0.22, 0.25), (0.55, 0.25), (0.78, 0.7), (1.0, 0.9)]
+    let points: Vec<(f32, Color)> = [(0.0, 0.65), (0.22, 0.25), (0.55, 0.25), (0.78, 0.7), (1.0, 0.9)]
         .iter()
-        .map(|&(at, a)| GradientStop::new(at, Color::BLACK.alpha(a * fade)))
+        .map(|&(at, a)| (at, Color::BLACK.alpha(a * fade)))
         .collect();
+    let stops = theme::curve_stops(&points);
     ui.gradient(Rect::new(0.0, 0.0, theme::CANVAS_W, theme::CANVAS_H), true, stops);
 }
 
@@ -73,8 +74,7 @@ pub fn banner(ui: &mut Ui, title: &str, line: Option<&str>, fade: f32) {
     if fade <= 0.0 {
         return;
     }
-    let stops =
-        vec![GradientStop::new(0.0, Color::BLACK.alpha(0.65 * fade)), GradientStop::new(1.0, Color::TRANSPARENT)];
+    let stops = theme::curve_stops(&[(0.0, Color::BLACK.alpha(0.65 * fade)), (1.0, Color::TRANSPARENT)]);
     ui.gradient(Rect::new(0.0, 0.0, theme::CANVAS_W, BANNER_H), true, stops);
     let left = theme::SAFE_X;
     let width = theme::CANVAS_W - theme::SAFE_X - 300.0;

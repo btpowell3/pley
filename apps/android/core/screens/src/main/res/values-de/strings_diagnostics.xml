@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_fact_model">Modell</string>
+    <string name="diagnostics_fact_kind">Art</string>
+    <string name="diagnostics_fact_memory">Arbeitsspeicher</string>
+    <string name="diagnostics_fact_tier">Speicherklasse</string>
+    <string name="diagnostics_fact_buffer">Player-Puffer</string>
+
+    <string name="diagnostics_kind_phone">Smartphone</string>
+
+    <string name="diagnostics_memory_gb">%1$.1f GB</string>
+    <string name="diagnostics_memory_low">%1$s (Gerät mit wenig Speicher)</string>
+
+    <string name="diagnostics_buffer_ahead">%1$d–%2$d s voraus</string>
+    <string name="diagnostics_buffer_bytes">%1$d MiB</string>
+    <string name="diagnostics_buffer_behind">%1$d s zurück</string>
+</resources>

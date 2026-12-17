@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_folders_title">Ordner auswählen</string>
+    <string name="admin_folders_select">Diesen Ordner auswählen</string>
+    <string name="admin_folders_up">Eine Ebene höher</string>
+    <string name="admin_folders_placeholder">Pfad eingeben, z. B. D:\\Medien\\Filme oder /mnt/media</string>
+    <string name="admin_folders_path_label">Ordnerpfad</string>
+    <string name="admin_folders_go">Öffnen</string>
+    <string name="admin_folders_back_to_top">Zurück nach oben</string>
+    <string name="admin_folders_empty">Hier gibt es keine Unterordner.</string>
+</resources>

@@ -62,8 +62,8 @@ class NextUp(private val api: PleyApi, private val local: LocalMedia = LocalMedi
             return if (at < 0) null else videos.getOrNull(at + 1)
         }
 
-        /** Where [next] starts: from the start when watched, else its resume point. */
-        fun startOf(next: ItemSummary): Long = if (next.userState.watched) 0 else next.userState.positionMs
+        /** Where [next] starts: its resume point, a rewatch's too (reaching 90 % clears it). */
+        fun startOf(next: ItemSummary): Long = next.userState.positionMs
 
         /** "S1 · E2" for an episode, in [words]; `null` otherwise. */
         fun labelOf(next: ItemSummary, words: FormatWords): String? =

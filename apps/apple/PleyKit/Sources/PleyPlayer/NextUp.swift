@@ -30,9 +30,9 @@ public enum NextUp {
         return try await api.next(itemId)
     }
 
-    /// Where `next` starts: from the start when watched, else its resume point.
+    /// Where `next` starts: its resume point, a rewatch's too, else the start.
     public static func startOf(_ next: ItemSummary) -> Int {
-        next.userState.watched ? 0 : max(next.userState.positionMs, 0)
+        max(next.userState.positionMs, 0)
     }
 
     /// The card's heading: "Up next · S1 E2" for an episode, else "Up next".

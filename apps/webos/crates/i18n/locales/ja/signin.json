@@ -1,0 +1,58 @@
+{
+  "language": {
+    "choose": "言語を選択"
+  },
+  "servers": {
+    "title": "サーバーを選択",
+    "enterAddress": "アドレスを入力",
+    "searchNetwork": "このネットワークを検索",
+    "forgetHint": "保存したサーバーでOKを長押しすると、そのサーバーを削除できます。",
+    "checkingRange": "{{subnet}}1-254を確認中…",
+    "checkingNetwork": "このネットワークを確認中…",
+    "looking": "ネットワーク上のPleyを探しています…",
+    "noneFound": "サーバーが見つかりません。このテレビとサーバーが同じネットワークにあることを確認してください。",
+    "forgetTitle": "「{{name}}」を削除しますか？",
+    "forgetBody": "このテレビをサーバーからサインアウトし、サーバーについて保存したデータを削除します。",
+    "forget": "削除",
+    "notYours": "保存したサーバーではありません",
+    "notEncrypted": "暗号化なし",
+    "onNetwork": "このネットワーク上",
+    "connecting": "{{address}}に接続中…",
+    "unreachable": "接続できません"
+  },
+  "address": {
+    "title": "サーバーのアドレスを入力",
+    "placeholder": "192.168.1.20 または pley.example.com",
+    "connect": "接続",
+    "checking": "確認中…",
+    "port": "既定ではポート{{port}}を使います。"
+  },
+  "problem": {
+    "unencrypted": "{{address}}は暗号化されていないため、視聴内容が途中で読み取られるおそれがあります。httpsのアドレスがあればそちらを使うか、もう一度「接続」を押してこのまま続けてください。"
+  },
+  "link": {
+    "title": "Pleyにサインイン",
+    "changeServer": "サーバーを変更",
+    "scan": "スマートフォンでコードをスキャン",
+    "goTo": "または次のアドレスにアクセスして",
+    "enterCode": "このコードを入力",
+    "sameWifi": "スマートフォンはこのテレビと同じWi-Fiに接続してください。",
+    "otherDevice": "または、サインイン済みのデバイスでPleyを開き「テレビをリンク」へ",
+    "newCode": "新しいコードを取得",
+    "scanCamera": "スマートフォンのカメラでスキャン",
+    "gettingCode": "コードを取得中…",
+    "waiting": "承認を待っています…",
+    "retrying": "サーバーに接続できません。{{seconds}}秒後に再試行します",
+    "declined": "リクエストが拒否されました",
+    "expired": "コードの有効期限が切れました。OKを押すと新しいコードを取得します",
+    "signedInAs": "{{name}}としてサインインしました",
+    "signedIn": "サインインしました",
+    "twoStepRequired": "このサーバーでは2段階サインインが必要です。まだ設定していない場合は、スマートフォンで設定します。"
+  },
+  "approve": {
+    "title": "スマートフォンで承認",
+    "intro": "{{name}}のプロフィールにはパスワードが必要です。Pleyにサインインしているスマートフォンでこのコードを承認し、そこで{{name}}を選んでください。",
+    "anyTitle": "別のプロフィールでサインイン",
+    "anyIntro": "Pleyにサインインしているスマートフォンでこのコードを承認し、そこでプロフィールを選んでください。"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "facts": {
+    "model": "モデル",
+    "system": "システム",
+    "firmware": "ファームウェア",
+    "tier": "性能クラス",
+    "savedData": "保存データ",
+    "lostOnRestart": "テレビの再起動で消去"
+  },
+  "tiers": {
+    "low": "低",
+    "mid": "中",
+    "high": "高"
+  },
+  "lines": {
+    "tv": "テレビ：{{model}}",
+    "tvFirmware": "テレビ：{{model}}（ファームウェア {{firmware}}）",
+    "webosRelease": "webOS {{version}} · リリース {{release}}",
+    "panel": "パネル：{{panel}}",
+    "hdr": "HDR：{{formats}}",
+    "none": "なし",
+    "dolbyVision": "Dolby Vision：プロファイル {{profiles}}、{{containers}}から",
+    "video": "映像：{{decoders}}",
+    "audioDecoded": "デコードできる音声：{{formats}}",
+    "sent": "レシーバーへ送信：{{formats}}",
+    "nothing": "なし",
+    "sound": "サウンド：{{output}}",
+    "digital": "{{output}}（デジタル {{digital}}）",
+    "unknown": "不明",
+    "streams": "ストリーム：HLS {{segments}}",
+    "pipeline": "パイプラインのデコーダー：{{video}}、{{audio}}"
+  }
+}

@@ -22,6 +22,25 @@ import Testing
         #expect(asked.query.isEmpty)
     }
 
+    @Test func everyRequestSaysTheAppShowsAudiobooks() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let http = transport()
+        let api = PleyAPI(client: APIClient(origin: server.origin, tokens: FakeTokens(server: server, transport: http),
+                                            transport: http))
+        _ = try await api.me()
+        _ = try await api.home()
+        // The server gives audiobook libraries only to an app's request that says it shows them.
+        for asked in server.journal where asked.path.hasPrefix("/api/") {
+            #expect(asked.headers["x-pley-features"] == APIClient.features)
+        }
+        #if os(tvOS)
+        #expect(APIClient.features == nil)
+        #else
+        #expect(APIClient.features == "audiobooks")
+        #endif
+    }
+
     @Test func theTypedCallsReadTheFixtures() async throws {
         let server = try await fixture()
         defer { server.stop() }

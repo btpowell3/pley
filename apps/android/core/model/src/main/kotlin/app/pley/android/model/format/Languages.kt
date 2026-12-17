@@ -94,7 +94,7 @@ private fun nameIn(words: FormatWords, base: String, english: String): String {
         if (found.isEmpty() || found.equals(code, ignoreCase = true) || found.equals(base, ignoreCase = true)) {
             english
         } else {
-            // French and Spanish write languages in lower case ("allemand"); a name on its own starts with a capital.
+            // French, Spanish and Polish write languages in lower case ("allemand"); a name on its own starts with a capital.
             found.replaceFirstChar { it.titlecase(locale) }
         }
     }

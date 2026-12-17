@@ -1,0 +1,94 @@
+{
+  "duration": {
+    "seconds": "{{n}} sn",
+    "minutes": "{{n}} dk",
+    "hours": "{{n}} sa",
+    "hoursMinutes": "{{hours}} sa {{minutes}} dk",
+    "runtimeMinutes": "{{n}} dk",
+    "left": "{{time}} kaldı"
+  },
+  "spoken": {
+    "seconds_one": "{{count}} saniye",
+    "seconds_other": "{{count}} saniye",
+    "minutes_one": "{{count}} dakika",
+    "minutes_other": "{{count}} dakika",
+    "hours_one": "{{count}} saat",
+    "hours_other": "{{count}} saat",
+    "hoursMinutes": "{{hours}} {{minutes}}",
+    "left": "{{time}} kaldı"
+  },
+  "count": {
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_other": "{{count, number}} sezon",
+    "episodes_one": "{{count, number}} bölüm",
+    "episodes_other": "{{count, number}} bölüm",
+    "albums_one": "{{count, number}} albüm",
+    "albums_other": "{{count, number}} albüm"
+  },
+  "episode": {
+    "short": "S{{season}} · B{{episode}}",
+    "seasonShort": "S{{season}}",
+    "episodeShort": "B{{episode}}",
+    "season": "{{number}}. Sezon",
+    "episode": "{{number}}. Bölüm",
+    "specials": "Özel bölümler"
+  },
+  "tile": {
+    "watched": "izlendi",
+    "unwatched_one": "{{count}} izlenmemiş",
+    "unwatched_other": "{{count}} izlenmemiş"
+  },
+  "relative": {
+    "never": "hiçbir zaman",
+    "now": "şimdi",
+    "today": "bugün",
+    "yesterday": "dün",
+    "tomorrow": "yarın",
+    "thisMinute": "bu dakika",
+    "thisHour": "bu saat",
+    "thisWeek": "bu hafta",
+    "thisMonth": "bu ay",
+    "thisYear": "bu yıl",
+    "lastWeek": "geçen hafta",
+    "lastMonth": "geçen ay",
+    "lastYear": "geçen yıl",
+    "nextWeek": "gelecek hafta",
+    "nextMonth": "gelecek ay",
+    "nextYear": "gelecek yıl",
+    "secondsAgo_one": "{{count}} saniye önce",
+    "secondsAgo_other": "{{count}} saniye önce",
+    "minutesAgo_one": "{{count}} dakika önce",
+    "minutesAgo_other": "{{count}} dakika önce",
+    "hoursAgo_one": "{{count}} saat önce",
+    "hoursAgo_other": "{{count}} saat önce",
+    "daysAgo_one": "{{count}} gün önce",
+    "daysAgo_other": "{{count}} gün önce",
+    "weeksAgo_one": "{{count}} hafta önce",
+    "weeksAgo_other": "{{count}} hafta önce",
+    "monthsAgo_one": "{{count}} ay önce",
+    "monthsAgo_other": "{{count}} ay önce",
+    "yearsAgo_one": "{{count}} yıl önce",
+    "yearsAgo_other": "{{count}} yıl önce",
+    "inSeconds_one": "{{count}} saniye sonra",
+    "inSeconds_other": "{{count}} saniye sonra",
+    "inMinutes_one": "{{count}} dakika sonra",
+    "inMinutes_other": "{{count}} dakika sonra",
+    "inHours_one": "{{count}} saat sonra",
+    "inHours_other": "{{count}} saat sonra",
+    "inDays_one": "{{count}} gün sonra",
+    "inDays_other": "{{count}} gün sonra",
+    "inWeeks_one": "{{count}} hafta sonra",
+    "inWeeks_other": "{{count}} hafta sonra",
+    "inMonths_one": "{{count}} ay sonra",
+    "inMonths_other": "{{count}} ay sonra",
+    "inYears_one": "{{count}} yıl sonra",
+    "inYears_other": "{{count}} yıl sonra"
+  },
+  "clock": {
+    "am": "{{time}}",
+    "pm": "{{time}}"
+  },
+  "date": {
+    "monthNumber": "{{number}}"
+  }
+}

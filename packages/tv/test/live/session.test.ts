@@ -16,6 +16,8 @@ class FakeEngine implements PlayerEngine {
   calls: string[] = [];
   position = 0;
   width = 1280;
+  /** What the player says of a picture: it has one, has sound alone (false), or can't say (null). */
+  video: boolean | null = true;
   setListener(l: EngineListener) {
     this.listener = l;
   }
@@ -65,6 +67,9 @@ class FakeEngine implements PlayerEngine {
   }
   stats() {
     return this.width ? { width: this.width, height: 720 } : {};
+  }
+  hasVideo() {
+    return this.video;
   }
 }
 
@@ -522,11 +527,91 @@ describe("a live channel that stalls or fails", () => {
   it("knows a channel with sound and no picture", async () => {
     const { c, engine } = setup();
     engine.width = 0;
+    engine.video = false;
     c.tune(channel(1));
     await vi.advanceTimersByTimeAsync(0);
     engine.listener!.firstFrame();
     await vi.advanceTimersByTimeAsync(1_500);
     expect(c.state.value.audioOnly).toBe(true);
+  });
+
+  it("keeps the picture of a channel whose player gives no size, or can't say what it plays", async () => {
+    const { c, engine } = setup();
+    // A 1080p channel whose player lists its video without a size.
+    engine.width = 0;
+    c.tune(channel(1));
+    await vi.advanceTimersByTimeAsync(0);
+    engine.listener!.firstFrame();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(c.state.value.audioOnly).toBe(false);
+    // Nor when it lists nothing at all.
+    engine.video = null;
+    c.tune(channel(2));
+    await vi.advanceTimersByTimeAsync(0);
+    engine.listener!.firstFrame();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(c.state.value.audioOnly).toBe(false);
+  });
+
+  it("keeps the picture of a channel the server says has video, whatever the player says", async () => {
+    const { c, engine, plans } = setup();
+    engine.width = 0;
+    engine.video = false;
+    plans.s1 = plan();
+    c.tune(channel(1));
+    await vi.advanceTimersByTimeAsync(0);
+    engine.listener!.firstFrame();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(c.state.value.audioOnly).toBe(false);
+  });
+
+  it("takes the radio card down when the server, answering late, names the channel's video", async () => {
+    const { c, engine, plans } = setup();
+    engine.width = 0;
+    engine.video = false;
+    c.tune(channel(1));
+    await vi.advanceTimersByTimeAsync(0);
+    engine.listener!.firstFrame();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(c.state.value.audioOnly).toBe(true);
+    // The details ask again, and the server knows the channel by now.
+    plans.s1 = plan();
+    c.setDetailsOpen(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(c.state.value.audioOnly).toBe(false);
+  });
+
+  it("knows a radio channel from the server's plan when the player can't say what it plays", async () => {
+    const { c, engine, plans } = setup();
+    engine.width = 0;
+    engine.video = null;
+    plans.s1 = plan({ video_codec: null, width: null, height: null, frame_rate: null, video: "none" });
+    c.tune(channel(1));
+    await vi.advanceTimersByTimeAsync(0);
+    engine.listener!.firstFrame();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(c.state.value.audioOnly).toBe(true);
+  });
+
+  it("asks the player when the server's plan doesn't say what it makes of the video", async () => {
+    const { c, engine, plans } = setup();
+    engine.width = 0;
+    engine.video = false;
+    // An older server's plan, without `video`.
+    const { video: _, ...older } = plan({ video_codec: null });
+    plans.s1 = older as SessionPlan;
+    c.tune(channel(1));
+    await vi.advanceTimersByTimeAsync(0);
+    engine.listener!.firstFrame();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(c.state.value.audioOnly).toBe(true);
+    engine.video = null;
+    c.tune(channel(2));
+    plans.s2 = older as SessionPlan;
+    await vi.advanceTimersByTimeAsync(0);
+    engine.listener!.firstFrame();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(c.state.value.audioOnly).toBe(false);
   });
 
   it("plays from the live edge and nothing else: no pause, no seek, nothing asked of the server while it plays", async () => {

@@ -140,39 +140,5 @@
     "notFound": "Personne introuvable",
     "notFoundBody": "Ce lien ne mène à personne qui figure dans vos bibliothèques.",
     "failed": "Impossible de charger cette personne"
-  },
-  "dates": {
-    "medium": "{{day}} {{month}} {{year}}",
-    "long": "{{day}} {{month}} {{year}}"
-  },
-  "months": {
-    "short": {
-      "jan": "janv.",
-      "feb": "févr.",
-      "mar": "mars",
-      "apr": "avr.",
-      "may": "mai",
-      "jun": "juin",
-      "jul": "juil.",
-      "aug": "août",
-      "sep": "sept.",
-      "oct": "oct.",
-      "nov": "nov.",
-      "dec": "déc."
-    },
-    "long": {
-      "january": "janvier",
-      "february": "février",
-      "march": "mars",
-      "april": "avril",
-      "may": "mai",
-      "june": "juin",
-      "july": "juillet",
-      "august": "août",
-      "september": "septembre",
-      "october": "octobre",
-      "november": "novembre",
-      "december": "décembre"
-    }
   }
 }

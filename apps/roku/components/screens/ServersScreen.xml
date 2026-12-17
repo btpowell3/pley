@@ -22,12 +22,12 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Nodes.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Servers.brs" />
     <children>
-        <Label id="title" translation="[96, 72]" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
+        <Label id="title" translation="[192, 72]" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
         <Logo id="logo" translation="[1824, 60]" alignRight="true" />
-        <QuickList id="list" translation="[96, 190]" itemComponentName="ServerRow" itemSize="[1000, 104]" itemSpacing="[0, 12]" numRows="6" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
-        <PillButtons id="actions" translation="[1180, 190]" minWidth="640" />
-        <Label id="status" translation="[96, 900]" width="1728" wrap="true" maxLines="2" color="0xA1A9B6FF" font="font:SmallSystemFont" />
-        <Label id="hint" translation="[96, 972]" width="1480" height="40" vertAlign="center" color="0x7E8795FF" visible="false" font="font:SmallestSystemFont" />
+        <QuickList id="list" translation="[192, 190]" itemComponentName="ServerRow" itemSize="[928, 104]" itemSpacing="[0, 12]" numRows="6" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <PillButtons id="actions" translation="[1184, 190]" minWidth="640" />
+        <Label id="status" translation="[192, 900]" width="1632" wrap="true" maxLines="2" color="0xA1A9B6FF" font="font:SmallSystemFont" />
+        <Label id="hint" translation="[192, 972]" width="1384" height="40" vertAlign="center" color="0x7E8795FF" visible="false" font="font:SmallestSystemFont" />
         <!-- Its letters end at the screen's right margin, centered on the
              hint's line. -->
         <LanguageGlobe id="globe" translation="[1838, 968]" />

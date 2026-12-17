@@ -229,7 +229,7 @@ interface User {
   audio_language: string | null;    // ISO 639 code ("eng", "fr"); null = the file's default track
   subtitle_language: string | null; // null = the audio language
   subtitle_mode: "off" | "forced" | "foreign" | "always";
-  language: "en" | "fr" | "es" | "zh-CN" | "zh-TW" | null; // the language Pley is in for the account; null = automatic (see Language)
+  language: "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | "ja" | "ko" | null; // the language Pley is in for the account; null = automatic (see Language)
   has_password: boolean;            // false: a managed profile, or an account without a password
   two_step: boolean;                // two-step sign-in is on
   request_access: "off" | "ask" | "auto"; // Requests: may not ask, asks an administrator, or approved as
@@ -417,7 +417,7 @@ interface MediaStream {
   width?: number;
   height?: number;
   frame_rate?: number;
-  bit_depth?: number;
+  bit_depth?: number;               // the probe's; 10 for HEVC it gave none for that is Main 10, or HDR with no profile
   hdr?: boolean;
   dynamic_range?: "sdr" | "hdr10" | "hdr10plus" | "hlg" | "dolby_vision"; // "hdr10plus": PQ with HDR10+ in its frames
   dv_profile?: number;              // Dolby Vision profile (5, 7, 8, …)
@@ -435,7 +435,7 @@ interface MediaStream {
                                     // first frames, which some tone mappers need (absent: not looked for)
   hdr10_peak?: number;              // Dolby Vision and PQ streams: the brightness HDR10's static metadata gives,
                                     // in cd/m² (MaxCLL, else the mastering display's peak), which tonemapx is
-                                    // told (absent: not said, or not looked for)
+                                    // told; tonemap_lut reads the frames' own (absent: not said, or not looked for)
   // Clients name the dynamic range the same way everywhere: "Dolby Vision P8.1", "Dolby Vision P8.4",
   // "Dolby Vision P5", "Dolby Vision P7 FEL" (or MEL; "P7" when not known, never "P7.6"),
   // "Dolby Vision P8.1 + HDR10+", "HDR10+", "HDR10", "HLG". Badges shorten "Dolby Vision" to "DV".
@@ -444,6 +444,8 @@ interface MediaStream {
   interlaced?: boolean;
   rotation?: number;                // degrees counterclockwise the picture is turned to be shown (phone
                                     // video: 90 or -90); absent when not turned
+  mirrored?: boolean;               // the display matrix that turns it mirrors it too; absent when not
+                                    // turned, and in older probes
   sample_aspect_ratio?: string;     // its pixels' shape: "32:27" on an anamorphic DVD, "1:1" square; absent
                                     // in older probes
   has_b_frames?: boolean;
@@ -553,14 +555,16 @@ information page shows only what lists carry (Kodi).
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/health` | `public` | `{ "status": "ok" }` |
-| GET | `/api/server` | `public` | `{ id, name, language, version, commit, source, setup_required, setup_code_required, two_step_required, proof? }` |
+| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, proof? }` |
 | GET | `/api/oauth/device/qr?code=` | `public` | where to type a TV's code, as a QR code (PNG): see [TVs](#tvs) |
 | POST | `/api/setup` | `public` | `{ username, password, setup_code }` → `{ user: User, token? }`: creates the first (admin) account and signs in |
 | POST | `/api/auth/login` | `public` | `{ username, password, code?, setup_id? }` → `{ user: User, token?, recovery_codes? }` |
 
 - `/api/server`: `id` is the one [discovery](#discovery) answers with.
   `language` is the server [language](#language), for devices in a
-  language Pley doesn't have.
+  language Pley doesn't have. `date_format` and `time_format` are the
+  formats every device writes dates and times in while its own are
+  Automatic (`"auto"` when an administrator chose none).
   With `?challenge=…&proof_id=…` it also answers `proof`, for an app
   making sure this is its server ([Telling servers
   apart](#telling-servers-apart)). `commit` is the build's short hash,
@@ -693,7 +697,7 @@ it of every account with a password (`require_two_step` in the
 |---|---|---|---|
 | PATCH | `/api/me` | `user` | `{ display_name?, avatar_color?, audio_language?, subtitle_language?, subtitle_mode?, language? }` (`null` clears) → `User` |
 | PUT | `/api/me/track-defaults` | `play` | `{ audio_language?, subtitle_language?, subtitle_mode? }` → the profile as [`GET /api/auth/me`](#auth) shows it |
-| PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, `"zh-CN"`, `"zh-TW"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
+| PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, `"de"`, `"pl"`, `"tr"`, `"zh-CN"`, `"zh-TW"`, `"ja"`, `"ko"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
 | PUT | `/api/me/pin` | `user` | `{ pin: string \| null, password }` → `204`. 4–8 digits; `null` removes it; `403` for a wrong password, and for a managed profile (an administrator sets its PIN) |
 | PUT | `/api/me/avatar` | `user` | raw image bytes (JPEG, PNG, WebP, GIF, BMP; ≤ 10 MB) → `User`. Stored as a 256 px square JPEG |
 | DELETE | `/api/me/avatar` | `user` | `204` |
@@ -727,11 +731,11 @@ as forced when flagged so, or when their title says so ("forced", or
 
 ## Language
 
-The server, its web app and the desktop app are in English, French, Spanish
-and Chinese (`en`, `fr`, `es`, `zh-CN`, `zh-TW`). Simplified and Traditional
-Chinese are separate languages: `zh-Hans` or plain `zh` picks `zh-CN`, while
-`zh-Hant`, `zh-TW` or a region that writes traditional characters picks
-`zh-TW`. The language an account sees is, in order:
+The server, its web app and the desktop app are in English, French, Spanish,
+German, Polish, Turkish, Chinese, Japanese and Korean (`en`, `fr`, `es`, `de`, `pl`,
+`tr`, `zh-CN`, `zh-TW`, `ja`, `ko`). Simplified and Traditional Chinese are separate languages: `zh-Hans`
+or plain `zh` picks `zh-CN`, while `zh-Hant`, `zh-TW` or a region that
+writes traditional characters picks `zh-TW`. The language an account sees is, in order:
 
 1. its own, `User.language` (`PATCH /api/me` with `{ "language": "fr" }`,
    or `PUT /api/me/language` from an app; `null`, Automatic, goes back to
@@ -743,7 +747,7 @@ Chinese are separate languages: `zh-Hans` or plain `zh` picks `zh-CN`, while
    Settings → General; English until there is one), which
    `GET /api/server` shows as `language`.
 
-An account's language is one of those five codes; any other is `400`. The server writes its own words in that language:
+An account's language is one of those ten codes; any other is `400`. The server writes its own words in that language:
 Home's and the libraries' hub titles (`Hub.title`), and on requests why one
 couldn't be sent (`MediaRequest.reason` of a failed one, `request_failed`'s
 `reason`, an approval option's `error`) and `MediaRequest.note`. What
@@ -757,6 +761,23 @@ picked with the globe in its window isn't one they see. The tray of a
 server on a desktop is in the server language once an administrator has
 chosen one, else the desktop's; its menu takes a new one when Pley starts
 again (on Linux, the next time it opens).
+
+Under the language, the Account page's Language section has Date format
+(5 Dec 2026, Dec 5, 2026, 05.12.2026, 05/12/2026, 12/05/2026 or 2026-12-05)
+and Time format (24-hour or 12-hour), each choice written as today's date
+or the time now. They are kept in the browser (`pley.dateFormat`,
+`pley.timeFormat`), not with the account, and take effect at once on every
+page that writes a date or a time, in every tab. Automatic takes the
+server's default when an administrator chose one in Settings → General
+(Date format and Time format, under Pley's language), which every app's
+Automatic follows too. Without one, it writes a date as the language
+shown does, except English, whose order is the region of the browser's
+first language: the month first in the United States and the few regions
+that write it so, or with no region, the day first everywhere else. Its
+clock is the language shown's, in the browser's region when the browser is
+in that language (en-GB keeps 24 hours, en-US 12). The rule and its
+fixture are shared with every app
+([TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)).
 
 ## Compatibility tokens
 
@@ -914,7 +935,9 @@ Every other `/.well-known/` path answers `404`.
   "token_endpoint_auth_methods_supported": ["none"],
   "revocation_endpoint_auth_methods_supported": ["none"],
   "code_challenge_methods_supported": ["S256"],
-  "scopes_supported": ["library", "play", "playlists", "profiles", "requests", "approvals", "activity"],
+  "scopes_supported": ["library", "play", "playlists", "profiles", "requests", "approvals", "activity", "server"],
+  "pley_server_scope_clients": ["https://pley-media-server.github.io/pley/oauth/android.json",
+                                "https://pley-media-server.github.io/pley/oauth/ios.json"],
   "authorization_response_iss_parameter_supported": true,
   "client_id_metadata_document_supported": false,
   "service_documentation": "https://github.com/pley-media-server/pley/blob/master/docs/API.md"
@@ -934,6 +957,11 @@ Every other `/.well-known/` path answers `404`.
 - A missing `Host`, or one with a path or a user name: `400`.
 - `client_id_metadata_document_supported` is the
   [apps by other publishers](#apps-by-other-publishers) setting.
+- `pley_server_scope_clients`, a member of Pley's own (RFC 8414 §2), lists
+  the client IDs of Pley's own apps that may ask for `server`. The server
+  refuses `server` to an app it doesn't list, but only after the person
+  has signed in on its page, so an app asks for it only where its client
+  ID is listed. Older servers leave the member out.
 
 ### Telling servers apart
 
@@ -1317,7 +1345,7 @@ everyone, in 10 minutes, no code is looked up (`429`).
 | `requests` | ask for movies and shows the libraries don't have ([Requests](#requests)), and follow the profile's requests |
 | `approvals` | approve and decline what people ask for, where the account is an administrator. Pley's own apps only; only an administrator gives it, with the rest of what the app asks for (it can't be left out: Pley's apps without it ask to sign in again on their requests screens) |
 | `activity` | see what's playing and stop it: the profile's streams, and everyone's where the account is an administrator. Any app may be allowed it, but only Pley's own see and stop everyone's, and of those only Pley for Home Assistant asks for it |
-| `server` | see the server's dashboard and manage its libraries, accounts and invitations, where the account is an administrator: the `admin` routes listed below. Pley's own apps only, and never with a TV's code ([TVs](#tvs)); only an administrator gives it, by ticking its box on the consent page. Of Pley's apps, Android's phones ask for it |
+| `server` | see the server's dashboard and manage its libraries, accounts and invitations, where the account is an administrator: the `admin` routes listed below. Pley's own apps only, and never with a TV's code ([TVs](#tvs)); only an administrator gives it, by ticking its box on the consent page. Of Pley's apps, Android's phones, iPhones and iPads ask for it |
 
 An app's token opens only the routes whose **Who** is `any app` or one of
 its scopes (`HEAD` as `GET`), and with `server` the `admin` routes listed
@@ -1732,11 +1760,13 @@ open only some libraries see those, in that order.
 app's window, which show them) and for an app's request that says it
 shows them with `X-Pley-Features: audiobooks` (comma-separated features,
 `audiobooks` the only one yet; the Android app sends it with every API
-request and on its event stream, not with pictures, which don't depend
-on it). Such a request gets them as Pley's own
-sign-in does, from the libraries the account may open; an app that sends
-it with some requests only keeps their answers apart from the others' (an
-HTTP cache of their own), as they differ. Any other
+request and on its event stream, not with pictures, which don't depend on
+it, Pley for iPhone, iPad and Mac with every request, pictures and event
+stream included, and the Kodi add-on with every request, through its
+proxy too). Such a request gets them as
+Pley's own sign-in does, from the libraries the account may open; an app
+that sends it with some requests only keeps their answers apart from the
+others' (an HTTP cache of their own), as they differ. Any other
 request with an app's token, an administrator's included, gets no
 audiobook library: none in
 `/api/libraries` or among Home's rows, `404` from a library's own routes,
@@ -1753,7 +1783,7 @@ who may see it. The compatibility APIs list none
 | Parameter | Values |
 |---|---|
 | `kind` | the library's top-level kind (default), or `album` in a music library: its albums rather than its artists, each with the artist as `parent_title`; another value: `400`. `GET /api/libraries/{id}/filters` takes it too |
-| `sort` | `title` (default), `year`, `added`, `rating`, `user_rating`, `release`, `duration`, `last_played`, `bitrate`; another value: `400` |
+| `sort` | `title` (default), `year`, `added`, `rating`, `user_rating`, `release`, `duration`, `last_played`, `bitrate`, `author` (audiobooks: the first author, case aside, then the series and the place in it, then the title; a book with no author, Unknown Author included, last either way); another value: `400` |
 | `order` | `asc`, `desc`. Default: `desc` for `added`, `rating`, `user_rating`, `release`, `last_played` and `bitrate`, else `asc` |
 | `watched` | `true`, `false`; `true` matches shows whose every episode is watched |
 | `genre` | a genre name |
@@ -1880,7 +1910,7 @@ user's watch state and their access are unchanged.
   applying and `nfo_fields` is empty, until Fix Match is undone or the
   file names that entry.
 - **Audiobooks' `matches` and `match`** need Open Library and Audnexus on
-  (Settings → Server; else `400`). `matches` searches Open Library by
+  (Settings → Metadata; else `400`). `matches` searches Open Library by
   `title` (the book's own when left out) and `author` (with its own title,
   the book's first writer when `author` is left out; empty asks for no
   writer), with the book's own recording first when it
@@ -1977,7 +2007,7 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 | `404` | a title the user can't see |
 | `409` | the title has 1000 added tracks |
 | `429` | adding a result when the day's OpenSubtitles downloads are used up (with OpenSubtitles' words: when the quota renews) |
-| `503` | search or adding a result. `{ code: "unavailable", message, setup: false }` when the server has no OpenSubtitles API key: clients say "Subtitle search isn't set up on this server" (and point administrators to Settings → Server). `setup: true` when OpenSubtitles rejects the key or account, or can't be reached |
+| `503` | search or adding a result. `{ code: "unavailable", message, setup: false }` when the server has no OpenSubtitles API key: clients say "Subtitle search isn't set up on this server" (and point administrators to Settings → Metadata). `setup: true` when OpenSubtitles rejects the key or account, or can't be reached |
 
 ## Home & search
 
@@ -1985,7 +2015,7 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 |---|---|---|---|
 | GET | `/api/hubs/home` | `library` | `{ hubs: Hub[] }` |
 | DELETE | `/api/continue-watching/{id}` | `play` | `204`: takes a title out of the user's Continue Watching |
-| GET | `/api/search?q=&limit=` | `library` | `{ items: ItemSummary[], people: PersonSummary[], channels: LiveChannel[] }`: `items`, `people` and `channels` each up to `limit` (default 40, 1 to 200): titles, people, and Live TV channels by name, number or what's on, for those Live TV is open to. The apps ask for 200 |
+| GET | `/api/search?q=&limit=` | `library` | `{ items: ItemSummary[], people: PersonSummary[], channels: LiveChannel[] }`: `items`, `people` and `channels` each up to `limit` (default 40, 1 to 200): titles (by their name, or by their tagline and summary), people, and Live TV channels by name, number or what's on, for those Live TV is open to. The apps ask for 200 |
 
 - **Home** hubs, empty ones left out: `continue_watching` (in progress and
   next up), then `continue_listening` (audiobooks part way through; for
@@ -1999,7 +2029,13 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
   and punctuation aside; a title's sort title counts, so "office" is the
   whole of "The Office"), then names that begin with it, then a word of the
   name onwards, then the rest. Items have words in their title or original
-  title starting with each word of `q`; a year ending `q` ("alien 1979")
+  title starting with each word of `q`, written as the full-text indexes
+  keep words: the accents of Latin letters aside ("amelie" finds
+  "Amélie"), but not those of other letters, which the indexes keep
+  ("чёрный", "αθήνα", "ゴジラ"; Korean syllables stay whole), and letters
+  written two ways either way ("coeur" and "cœur", "strasse" and "Straße",
+  "kadin" and "kadın"; œ, æ, ß, ł, ø, đ and ı), as compatibility forms
+  ("spec" finds "ＳＰＥＣ"); a year ending `q` ("alien 1979")
   keeps the titles of that year (or one either side), unless none has the
   other words, when it is a word of the title ("blade runner 2049"). When
   more match than `limit`, the closest are kept, movies, shows, artists and
@@ -2007,6 +2043,38 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
   equals, and they come by kind: movies, shows, seasons, episodes, artists,
   albums, tracks, audiobooks. An audiobook's parts are never found: they
   are its files, and one of a book in one file has the book's title.
+  In the room those leave under `limit`, `items` also has the movies and
+  shows whose tagline, summary and title have each word of `q` between
+  them ("matrix neo"), whole or as its plural or singular ("keeper" finds
+  "keepers") unless that is another word, in far more summaries ("news"
+  doesn't find "new"), never by its beginning: a word no summary has whole
+  is taken as half typed, and finds none ("lighth"). First come those with
+  the words side by side (a common word at either end aside) or in their title
+  with the rest side by side in the summary, then titles found only by
+  reading a word of `q` as another ("heist" read as "hoist": a word whole
+  in a summary was meant as typed), each group by kind. Summaries with the
+  words apart come only when nothing else is found. Among them, those
+  with the most of the words in their title come first, then the best
+  rated; a rating on fewer than 10 votes (TMDB's count) counts as middling,
+  as no rating does, and one from TVmaze or an NFO file as it is. A year
+  ending `q` narrows them when it narrows the titles, and is a word when it
+  is one of the titles'; when no title has the words either way, it
+  narrows them, or else is a word. They are only looked for when `q` has a
+  word that tells summaries apart: of four letters or more (three, once
+  there are 20 summaries), or two in Chinese, Japanese or Korean, not a
+  number, and in no more than one summary in a hundred (or 100, whichever
+  is more), nor in half of them, counted over every library whoever asks.
+  A common word alone ("love", "family") finds none, and common words
+  together are looked for only when as few summaries have them all.
+  Episodes' summaries aren't searched. In Chinese, Japanese and Korean, a
+  word is found where a run of letters begins, as the summaries' index
+  keeps such a run whole, and a word in other letters beside one by its
+  beginning ("CIA" in "CIA는"). A summary written in compatibility forms
+  ("第２次") is found by a search written so. The apps that group `items`
+  by kind put the groups in the order of their first title, so the group
+  with the title typed comes first. The Plex- and Jellyfin-compatible
+  searches find them too, narrowed to the kinds and libraries they ask for
+  before `limit` is applied.
   People have words starting with each word of `q`, the most credited
   first among equals. Channels match by name (its words in any order: "f1
   sports" finds "UK| SPORTS F1"; a quality such as "hd" that no channel
@@ -2033,7 +2101,8 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 ### Continue Watching
 
 Continue Watching holds the movies and episodes the user is part way
-through, plus the *next up* episode of each show they've watched lately.
+through, a rewatch too, plus the *next up* episode of each show they've
+watched lately.
 Next up is also what the show's *Play* starts (`on-deck`) when no episode
 is in progress.
 
@@ -2048,8 +2117,10 @@ that one is unwatched. When it was seen before:
 - **Otherwise** (a gap filled, or one favorite seen again): the first
   unwatched episode after it, where the user had got to.
 
-A seen episode stopped part way stays out of the in-progress rows (apps
-play a seen episode from its start), and can still be next up.
+A place (`user_state.position_ms` above 0) is always an unfinished play:
+reaching 90 % clears it. Apps resume a video there whether or not it is
+watched. A seen episode part way through stands for its show (its Play,
+in place of next up) while it is the show's last play.
 
 **Continue Listening** (`continue_listening` on Home and in an audiobook
 library's hubs) holds the audiobooks the user is part way through, the
@@ -2493,6 +2564,12 @@ one of an audiobook library is refused (`400`).
                                   // the User-Agent ("Firefox on macOS")
   device_kind?: DeviceKind;       // what kind of device it plays on, for remotes that pick TVs out (Remote
                                   // control). Left out, or a value the server doesn't know: told from the app
+  fallback_reason?: "unplayable" | "audio_unplayable" | "not_smooth" | "seek_refused"; // asked for again after
+                                  // the player's last session failed, or refused a seek: why, for the server's log
+                                  // alone. Unknown values are left out
+  player_error?: string;          // the player's name for that failure ("PLAYER_ERROR_NOT_SUPPORTED_FILE"), or
+                                  // how a refused seek failed ("SEEK_NOT_LANDED"), for the log alone: letters,
+                                  // digits and `_`, at most 64; anything else is left out
   caps?: {                        // what the client decodes natively (left out: nothing)
     containers: string[];         // ["mp4","m4v","mov","webm","mp3","m4a","flac","ogg","wav"]
     video_codecs: string[];       // ["h264","hevc","vp9","av1"]
@@ -2516,6 +2593,8 @@ one of an audiobook library is refused (`400`).
                                   // `dolby_vision` in hdr_types, else they say the screen is what lacks it
     dolby_vision_hdr10plus?: boolean; // shows Dolby Vision + HDR10+ streams as Dolby Vision (below)
     audio_decode?: string[];      // decoded on the device
+    audio_decode_channels?: Record<string, number>; // the most channels decoded of a codec in
+                                  // audio_decode, for those that take fewer: {"aac": 2}
     audio_passthrough?: string[]; // sent as they are to a receiver: "ac3", "eac3", "truehd", "dts"
     audio_channels?: number;      // the most channels the output takes: 2, 6, 8
     subtitle_codecs?: string[];   // shown by the player itself, pictures included ("hdmv_pgs_subtitle")
@@ -2864,7 +2943,11 @@ reports still send the version 1 fields: `containers` always counts;
   Dolby Vision + HDR10+ streams change: see
   [Dolby Vision remuxes](#dolby-vision-remuxes).
 - **Audio** plays as it is when its codec is in `audio_decode` or
-  `audio_passthrough`. With `audio_track_switching`, a track other than the
+  `audio_passthrough`. A track with more channels than
+  `audio_decode_channels` gives its codec plays as it is only when the
+  codec is passed through; otherwise it is converted, never copied (a
+  Roku decodes AAC in stereo only, so 5.1 AAC becomes E-AC-3 5.1 or
+  stereo AAC). With `audio_track_switching`, a track other than the
   file's default needs no HLS: the player switches to it itself. A stream
   copies AAC, MP3, AC-3 and E-AC-3 the player lists, whatever the `mode`
   (`transcode` re-encodes only the video). So a player whose decoder fails
@@ -2892,8 +2975,9 @@ reports still send the version 1 fields: `containers` always counts;
   - E-AC-3 5.1 at 640 kbit/s when `audio_channels` is 6 or more, the source
     has more than two channels, and `eac3` is decoded or passed through;
   - else AC-3 5.1 at 640 kbit/s when `ac3` is;
-  - else AAC with as many channels as the output takes, up to 5.1 (stereo
-    for stereo outputs; a stereo source stays stereo).
+  - else AAC with as many channels as the output takes, up to 5.1 and no
+    more than `audio_decode_channels` gives `aac` (stereo for stereo
+    outputs; a stereo source stays stereo).
 - **Segments** are MPEG-TS, or fMP4 for a player that puts `fmp4` first in
   `hls.segments` (see [fMP4 segments](#fmp4-segments)).
 
@@ -3127,11 +3211,11 @@ A `.strm` file in a movie or TV library names the address its media is at
   read once more. A stream is made
   by the transcoder as for a file.
 - Errors: `404` when the file names nothing to play, `.strm` files are
-  turned off (`strm_files`), the address has nothing there (`404`, `410`)
-  or what it gives isn't video or audio; `503` when the address doesn't
-  answer or answers anything else; `501` when the transcoder is too old
-  to read an address (`capabilities.remote_inputs`). The message says
-  which.
+  turned off (`strm_files`), the address or local path has nothing there
+  (`404`, `410`) or can't be read, or what it gives isn't video or audio;
+  `503` when the address doesn't answer or answers anything else; `501`
+  when the transcoder is too old to read an address
+  (`capabilities.remote_inputs`). The message says which.
 - `GET /api/files/{id}/trickplay` answers `404` for good, an item's
   `thumb` isn't grabbed from the video, and `POST /api/items/{id}/prefetch`
   reads nothing.
@@ -3200,7 +3284,7 @@ interface DownloadInfo {
 
 ## Intro and credits detection
 
-Markers come from three sources, best first:
+Markers come from four sources, in the order they are asked:
 
 1. **Chapters** (`source: "chapter"`) titled like an intro or credits
    (*Intro*, *Opening*, *OP*, *Opening Credits*, *Ending*, *ED*, *Credits*,
@@ -3210,15 +3294,41 @@ Markers come from three sources, best first:
    *Credits* chapters shorter than 15 s (a logo at the very end) are
    ignored. Chapters named only for more credits right after the credits
    (*Fan Club Credits*, *Dubbing Credits*) are part of them.
-2. **Audio fingerprints** of episodes (`source: "fingerprint"`), from
-   Chromaprint fingerprints of the first half (at most 10 minutes) and the
-   last 35 % (at most 8 minutes) of each episode. An intro is audio of 12 s
-   to 3 minutes near the start that the nearest episodes of the season
-   share (up to eight are compared; for a season with nothing shared, up to
-   six of the show's other seasons). Credits are shared audio near the end.
-   Fingerprints are cached per file version, so a new episode needs only
-   its own.
-3. **Key frames** (`source: "frames"`), for credits no other episode shares:
+2. **TheIntroDB** (`source: "introdb"`), a community database of intro and
+   credits times (<https://theintrodb.org>), asked by the show's TVDB, TMDB
+   or IMDb id, the episode's numbers and the file's length, which tells a
+   cut apart (`introdb`, off until an administrator turns it on; a show
+   without such an id isn't asked). It finds what the chapters don't name,
+   which a season holding one episode or a show whose intro changes every
+   week needs, and it is asked before any fingerprint work: a season it
+   answers for is never fingerprinted. Its times are the episode's rather
+   than the file's, so a different cut's may be a little off, and a segment
+   outside TheIntroDB's own limits (an intro of 5 s to 5 minutes, credits of
+   5 s or more) or outside the file is dropped. An intro it gives without a
+   start begins the file, and credits without an end run to the end of it.
+   One request a file, and the answer is kept for 30 days
+   (`introdb_lookups`), so analyzing a season again asks nothing; an answer
+   of none is asked again on a scan after that, as the community may have
+   added the episode, and so is an episode whose show is matched again or
+   gets its ids only later; offline, or while TheIntroDB says to wait, the
+   episodes keep what the chapters and the fingerprints find, and are
+   analyzed again after a later scan. Turning `introdb` on looks at every
+   library again, so episodes analyzed without it are asked too. A `429`
+   holds requests back for its `Retry-After` or `X-RateLimit-Reset`, and
+   until `X-UsageLimit-Reset` only once the day's lookups are used up.
+   `introdb_api_key` is optional: reading needs no key, and one raises what
+   may be asked from 30 requests in 10 seconds and 5,000 a day to 120 and
+   100,000, which a large library's first scan needs. A key added while
+   requests wait out a limit starts over at the higher one.
+3. **Audio fingerprints** of episodes (`source: "fingerprint"`), for what
+   neither answered, from Chromaprint fingerprints of the first half (at
+   most 10 minutes) and the last 35 % (at most 8 minutes) of each episode.
+   An intro is audio of 12 s to 3 minutes near the start that the nearest
+   episodes of the season share (up to eight are compared; for a season with
+   nothing shared, up to six of the show's other seasons). Credits are
+   shared audio near the end. Fingerprints are cached per file version, so a
+   new episode needs only its own.
+4. **Key frames** (`source: "frames"`), for credits no other episode shares:
    the last stretch of at least 15 s that is mostly text on black, in the
    last 35 % (at most 8 minutes), ending less than 2 minutes before the end
    of the file.
@@ -3276,7 +3386,8 @@ version analyzes everything again by itself.
 - Nothing is analyzed while something is transcoded (a playback's or a
   download's), not even that season.
 - Skipped when `detect_markers` is off or the transcoder's FFmpeg lacks
-  Chromaprint (chapters are still used).
+  Chromaprint (chapters are still used, and TheIntroDB's times too, which
+  need no fingerprints).
 
 ## Library work
 
@@ -3447,7 +3558,7 @@ An app's token without the route's scope is refused before all of it
 | Status | `code` | When |
 |---|---|---|
 | `503` | `unavailable` (`setup: false`) | requests are off |
-| `503` | `tmdb_key` (`setup: true`, `retry: false`) | TMDB refuses the server's key: an administrator fixes it in Settings → Server, trying again won't help |
+| `503` | `tmdb_key` (`setup: true`, `retry: false`) | TMDB refuses the server's key: an administrator fixes it in Settings → Metadata, trying again won't help |
 | `503` | `tmdb_down` (`setup: true`) | TMDB isn't answering: try again |
 | `403` | `no_access` | the account may not ask |
 | `403` | `forbidden` | a managers' route, for anyone else |
@@ -4305,7 +4416,7 @@ would.
   channel (`channel_id`, below), or a movie or an episode,
   as `item_id`, with `start_ms`, `audio_index` and `subtitle_index` as
   above (without `start_ms` it starts where Play would: the resume
-  point, or the beginning once watched); `profile_id`, if given, is the
+  point, a rewatch's too); `profile_id`, if given, is the
   caller's own. It answers `204` once the device plays. A cast not
   playing within 3 minutes is stopped and answers `cast_failed`, so a
   client (and a reverse proxy before Pley) waits longer than that, 4
@@ -4599,8 +4710,9 @@ interface TranscodeInfo {
   preset: string | null;        // the software encoder's current preset (the automatic one changes)
   decoder: string | null;       // "cuda", "vulkan", "cpu", …
   pipeline: string | null;      // "gpu" (zero-copy), "hybrid", "cpu" or "copy"
-  tonemap: string | null;       // "libplacebo" | "opencl" | "tonemapx" or "zscale" (the CPU's, with or
-                                // without tonemapx) | "vpp_qsv" (Quick Sync's scaler, VAAPI's on Linux)
+  tonemap: string | null;       // "libplacebo" | "opencl" | "tonemap_lut", "tonemapx" or "zscale" (the
+                                // CPU's) | "tonemap_cuda" | "tonemap_videotoolbox" | "vpp_qsv" (Quick
+                                // Sync's scaler, VAAPI's on Linux)
                                 // when HDR/DV is tone-mapped to SDR
   tonemap_quality: string | null; // libplacebo's quality now: "high" | "balanced" | "fast" (it follows the GPU's load)
   dolby_vision: string | null;  // remuxes: "kept" (named in master.m3u8), "converted to 8.1" (profile 7)
@@ -4711,7 +4823,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | DELETE | `/api/live/sources/{id}` | `admin` | `204`, with its channels |
 | POST | `/api/live/sources/{id}/refresh` | `admin` | `202`: reads its channels and guide again now, or after a read under way |
 | GET | `/api/live/lineup` | `admin` | `?source_id=` → `LiveLineupChannel[]`, hidden ones too |
-| PATCH | `/api/live/lineup` | `admin` | `{ ids?: Id[], groups?: string[], filter?: { source_id?, group?, state?, q? }, hidden?, name?, number?, guide_id? }` → `204`: those channels, every one of `groups` and every one `filter` keeps; `""` gives back the source's own value; 20,000 ids and 5,000 groups at most. `guide_id` is a channel of the source's guide, or the `http(s)` address of an XMLTV guide of the channel's own (at most 2,048 characters), read with the source's, once however many channels name it, 500 a source at most: the channel named after `#` (`…/epg-us.xml.gz#DisneyChannel.us`, percent-encoded or not), else its only channel, else the one of the channel's id or name. Channels given the same address are one channel: when they would find different channels of the guide, none gets its programs, and the source's `guide_error` says to name each after `#`. A guide that can't be read, the source's own too, keeps the programs it had and is named in `guide_error`; the others are read all the same |
+| PATCH | `/api/live/lineup` | `admin` | `{ ids?: Id[], groups?: string[], filter?: { source_id?, group?, state?, q? }, hidden?, name?, number?, guide_id? }` → `204`: those channels, every one of `groups` and every one `filter` keeps; `""` gives back the source's own value; 20,000 ids and 5,000 groups at most. `guide_id` is a channel of the source's guide, or the `http(s)` address of an XMLTV guide of the channel's own (at most 2,048 characters), read with the source's, once however many channels name it, 500 a source at most: the channel named after `#` (`…/epg-us.xml.gz#DisneyChannel.us`, percent-encoded or not), else its only channel, else the one of the channel's id or name. Channels given the same address are one channel: when they would find different channels of the guide, none gets its programs, and the source's `guide_error` says to name each after `#`. A guide that can't be read, the source's own too, keeps the programs it had and is named in `guide_error`; the others are read all the same. |
 | GET | `/api/live/lineup/page` | `admin` | `?source_id=&group=&state=all\|shown\|hidden\|no-guide\|offline&q=&offset=&limit=` → `{ total, hidden, offset, channels: LiveLineupChannel[] }`: a page of the lineup, filtered |
 | GET | `/api/live/lineup/groups` | `admin` | `(LiveGroup & { hidden, offline })[]`: every group, hidden and offline channels counted |
 | GET | `/api/live/tuners` | `admin` | `LiveTuner[]`: the channels being pulled and who watches them |
@@ -4754,7 +4866,8 @@ interface LiveSource extends Omit<LiveSourceInput, "password"> {
   account: { status: string;           // Xtream: "Active", "Expired", "Banned", "Disabled"
              expires_at: number | null; max_connections: number | null;
              active_connections: number | null; trial: boolean } | null;
-  channel_count: number; hidden_count: number; guided_count: number;
+  channel_count: number; hidden_count: number; // every channel it lists, hidden ones too, and those hidden
+  guided_count: number;                // its channels not hidden with programs now or ahead
   connections_in_use: number; refreshing: boolean;
 }
 interface LiveSettings {                // defaults in /* */
@@ -4775,7 +4888,7 @@ interface LiveLineupChannel {          // a channel as administrators see it
   guide_id: string;                    // the guide channel it uses
   hidden: boolean; has_guide: boolean;
   source_number: string | null; source_guide_id: string; // as the source has them
-  matched_guide_id: string | null;     // when the guide lacks source_guide_id: the same id written otherwise (case, dots, dashes), else the guide's channel of its name
+  matched_guide_id: string | null;     // when the guide has no programs under source_guide_id: the same id written otherwise (case, dots, dashes), else the guide channel of its name (its region kept, before the name or in brackets such as (UK); a name with its bracketed words, such as BBC One (Scotland) for BBC One Scotland, taken before one without them; quality words such as HD or 1080p, bracketed tags other than a feed such as (East) or (+1), and accents left out; guide channels alike only without their bracketed words, such as ITV (London) and ITV (Granada), are a guess, unless one has none but a quality or a stream's [Backup] or (VIP)), one with programs first
   custom_name: string | null; custom_number: string | null; custom_guide_id: string | null; // as set
   offline: boolean; offline_since: number | null;
 }
@@ -4811,7 +4924,11 @@ interface LiveTuner {                  // a connection in use
 
 - **Watching.** `POST …/watch` tunes the channel when nobody watches it
   yet. A `client_id` ends what that device watched before, so zapping
-  doesn't hold two connections. When every connection of its source is in
+  doesn't hold two connections. The same holds for `stream.ts` read
+  under one `client_id`, but a read of the same channel opened within
+  30 s of another stays with it, each ending with its response: a TV's
+  player opens the stream twice as it starts and keeps either. A read
+  replaced later ends. When every connection of its source is in
   use (and none is idle), it answers `409` with
   `connections: { channel_id, channel_name, watchers: string[], people, yours, can_take_over }[]`
   besides `code` and `message`. `watchers` names who watches, for
@@ -5023,8 +5140,8 @@ on another administrator's account, but for the `GET`s
   `"auto"` and turns `hardware_decoding` on; a combination saved before
   stays.
 - **`settings/test`** makes one request to `service` (`"tmdb"`, `"tvdb"`,
-  `"tvmaze"`, `"musicbrainz"`, `"audiobooks"` (Open Library and Audnexus),
-  `"transcoder"` or `"opensubtitles"`) with the
+  `"tvmaze"`, `"musicbrainz"`, `"fanart"` (fanart.tv), `"audiobooks"`
+  (Open Library and Audnexus), `"transcoder"` or `"opensubtitles"`) with the
   key and PIN given (not saved), else the saved ones. OpenSubtitles: its
   key, or with a `username`, a sign-in of that account (`password` left
   out: the saved one, for the saved username). `message` says what
@@ -5096,9 +5213,14 @@ interface Network {
 
 interface Settings {
   server_name: string;
-  language: "" | "en" | "fr" | "es" | "zh-CN" | "zh-TW"; // the server language (see Language); "" = not chosen, English
+  language: "" | "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | "ja" | "ko"; // the server language (see Language); "" = not chosen, English
+  date_format: "" | "dmy" | "mdy" | "dmy-dots" | "dmy-slashes" | "mdy-slashes" | "ymd"; // every device's while its own
+                                    // is Automatic (GET /api/server's date_format); "" (or "auto") = each device's own
+  time_format: "" | "24" | "12";    // the same for the clock
   tmdb_api_key: string;             // "" = movies only from file names and local artwork
-  metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English)
+  metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English). Episodes TMDB hasn't
+                                    // translated into it take their summary, and their name for TMDB's
+                                    // made-up "Épisode 3", in English
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems
                                     // age limits are chosen from; "" = metadata_language's country ("US" without one)
   tv_metadata: "auto" | "tmdb" | "tvdb" | "tvmaze"; // TV source. "auto" (default): TMDB if it has a key,
@@ -5107,6 +5229,10 @@ interface Settings {
   tvdb_api_key: string;             // TheTVDB v4 key; "" = not set
   tvdb_pin: string;                 // TheTVDB subscriber PIN, for user-supported keys
   music_metadata: boolean;          // MusicBrainz + Cover Art Archive for music libraries (default true)
+  fanart_api_key: string;           // fanart.tv personal key, for artists' pictures; "" = not set (the
+                                    // default: fanart.tv isn't asked). Up to 128 ASCII characters, no
+                                    // spaces. A new key looks up again the artists MusicBrainz knows
+                                    // that miss a picture or background
   book_metadata: boolean;           // Open Library and Audnexus for audiobook libraries (default true)
   read_nfo: boolean;                // read NFO files next to movies, shows, seasons and episodes (default
                                     // true; see CONFIGURATION.md). A change scans every library
@@ -5118,7 +5244,7 @@ interface Settings {
   hwaccel: "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "videotoolbox" | "rkmpp" | "vulkan";
   hardware_decoding: boolean;       // decode on the GPU when possible
   tonemapping: "auto" | "libplacebo" | "opencl" | "zscale" | "none"; // HDR10/HLG/Dolby Vision to SDR;
-                                    // "zscale" is the CPU's (tonemapx, or zimg's)
+                                    // "zscale" is the CPU's (tonemap_lut, tonemapx or zimg's)
   transcode_video: boolean;         // transcode video for players that can't play a file's as it is, or
                                     // that ask for a lower quality (default true). Off: video is only
                                     // copied (see "A server that converts no video")
@@ -5136,6 +5262,9 @@ interface Settings {
   scan_interval_minutes: number;    // 0 disables periodic scans
   watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
   detect_markers: boolean;          // find intros and credits in the background (default true)
+  introdb: boolean;                 // ask TheIntroDB, after chapters and before any fingerprint work (default false)
+  introdb_api_key: string;          // optional: reading needs none, and a key raises the requests from 30 in 10 s and
+                                    // 5,000 a day to 120 and 100,000
   seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true)
   previews_in_background: boolean;  // also for whole libraries after scans (default true)
   library_work: "auto" | "hours" | "idle"; // when those and intro detection run (see Library work; default "auto")
@@ -5242,9 +5371,9 @@ interface SystemInfo {
                                     // null: every one in `tonemapping`
     } };
     tonemapping: string[];          // available tone mappers, by the setting's names: ["libplacebo", "opencl",
-                                    // "zscale"] ("zscale": the CPU's, tonemapx or zimg's)
+                                    // "zscale"] ("zscale": the CPU's, tonemap_lut, tonemapx or zimg's)
     dolby_vision: boolean;          // Dolby Vision profile 5 can be tone-mapped correctly
-    chromaprint: boolean;           // audio fingerprints find intros and credits; without, only chapters
+    chromaprint: boolean;           // audio fingerprints find intros and credits; without, only chapters and TheIntroDB
     throttling: boolean;            // FFmpeg can throttle transcodes (6.1 and newer)
     rockchip_chip_unknown: boolean; // Rockchip's MPP can't read the device tree it tells the chip by (a
                                     // container that hides it): H.264 only, no HEVC, VP9 or AV1

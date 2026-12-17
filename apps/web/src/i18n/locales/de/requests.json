@@ -1,0 +1,198 @@
+{
+  "names": {
+    "requests": "Anfragen",
+    "yourRequests": "Deine Anfragen",
+    "discover": "Entdecken"
+  },
+  "counts": {
+    "episodes_one": "{{count}} Folge",
+    "episodes_other": "{{count}} Folgen",
+    "seasons_one": "{{count}} Staffel",
+    "seasons_other": "{{count}} Staffeln"
+  },
+  "shared": {
+    "loadFailed": "Konnte nicht geladen werden: {{error}}",
+    "couldNotLoad": "Konnte nicht geladen werden",
+    "seeAll": "Alle anzeigen",
+    "progress": "{{title}}: {{stage}}",
+    "tmdbCredit": "Details und Bilder von TMDB.",
+    "tmdbEndorsement": "Dieses Produkt nutzt die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert.",
+    "checkKey": "Schlüssel prüfen",
+    "signIn": "Anmelden",
+    "pickSeason": "Wähle eine Staffel.",
+    "seasons": "Staffeln",
+    "request": "Anfragen",
+    "reason": "Grund",
+    "approve": "Genehmigen",
+    "decline": "Ablehnen"
+  },
+  "off": {
+    "title": "Anfragen sind aus",
+    "text": "Schalte sie ein, damit andere Filme und Serien anfragen können, und schick, was du genehmigst, an Radarr und Sonarr.",
+    "setUp": "Anfragen einrichten"
+  },
+  "discover": {
+    "documentTitle": "Entdecken: {{query}}",
+    "lists": {
+      "trending": "Diese Woche angesagt",
+      "movies": "Beliebte Filme",
+      "shows": "Beliebte Serien",
+      "upcoming": "Bald im Kino",
+      "anime": "Beliebte Anime"
+    },
+    "backToSearch": "Zurück zur Suche",
+    "resultsFor": "Ergebnisse für „{{query}}“",
+    "searchFailed": "Die Suche bei TMDB ist fehlgeschlagen",
+    "nothingFound": "Nichts auf TMDB für „{{query}}“",
+    "nothingFoundHint": "Versuch eine andere Schreibweise oder den Titel in seiner Originalsprache.",
+    "backToDiscover": "Zurück zu „Entdecken“",
+    "emptyList": "Hier ist gerade nichts",
+    "emptyListAgeLimit": "Was TMDB hier auflistet, liegt über der Altersgrenze dieses Profils.",
+    "emptyListToday": "TMDB hat heute nichts in dieser Liste.",
+    "trendingNow": "Gerade angesagt",
+    "moreAboutIt": "Mehr dazu",
+    "waiting_one": "offen",
+    "waiting_other": "offen",
+    "loadFailed": "„Entdecken“ konnte nicht geladen werden",
+    "seeYourRequests": "Deine Anfragen ansehen"
+  },
+  "page": {
+    "manageHint": "Was andere angefragt haben. Wenn du genehmigst, geht ein Titel an Radarr oder Sonarr, sofern sie verbunden sind.",
+    "ownHint": "Was du angefragt hast und verfolgst, und wie es damit steht.",
+    "signInToDecide": "Melde dich erneut an, um hier zu genehmigen und abzulehnen.",
+    "loadFailed": "Die Anfragen konnten nicht geladen werden",
+    "tabs": {
+      "attention": "Zu erledigen",
+      "all": "Alle Anfragen",
+      "mine": "Deine"
+    },
+    "statusGroup": "Status",
+    "kindGroup": "Art",
+    "all": "Alle",
+    "statuses": {
+      "pending": "Offen",
+      "approved": "Genehmigt",
+      "available": "Verfügbar",
+      "declined": "Abgelehnt",
+      "failed": "Fehlgeschlagen"
+    },
+    "movies": "Filme",
+    "shows": "Serien",
+    "whoAsked": "Angefragt von",
+    "everyone": "Alle",
+    "findTitle": "Titel suchen",
+    "searchLabel": "Anfragen für Titel mit",
+    "clearFilters": "Filter zurücksetzen",
+    "attentionHint": "Neue Anfragen und solche, die nicht gesendet werden konnten, erscheinen hier.",
+    "seeAll": "Alle Anfragen anzeigen",
+    "findSomething": "Etwas zum Anfragen finden",
+    "empty": {
+      "match": "Keine passenden Anfragen.",
+      "attention": "Nichts wartet auf dich.",
+      "everyone": {
+        "pending": "Keine Anfrage wartet auf eine Entscheidung.",
+        "approved": "Keine Anfrage ist unterwegs.",
+        "available": "Noch keine Anfrage ist bereit zum Ansehen.",
+        "declined": "Keine Anfrage wurde abgelehnt.",
+        "failed": "Keine Anfrage ist fehlgeschlagen.",
+        "none": "Noch hat niemand etwas angefragt."
+      },
+      "yours": {
+        "pending": "Keine deiner Anfragen wartet auf eine Entscheidung.",
+        "approved": "Keine deiner Anfragen ist unterwegs.",
+        "available": "Noch keine deiner Anfragen ist bereit zum Ansehen.",
+        "declined": "Keine deiner Anfragen wurde abgelehnt.",
+        "failed": "Keine deiner Anfragen ist fehlgeschlagen.",
+        "none": "Du hast noch nichts angefragt."
+      }
+    }
+  },
+  "bulk": {
+    "region": "Ausgewählte Anfragen",
+    "picked_one": "{{count}} Anfrage ausgewählt",
+    "picked_other": "{{count}} Anfragen ausgewählt",
+    "approved_one": "{{count}} Anfrage genehmigt.",
+    "approved_other": "{{count}} Anfragen genehmigt.",
+    "declined_one": "{{count}} Anfrage abgelehnt.",
+    "declined_other": "{{count}} Anfragen abgelehnt.",
+    "approvedSome": "{{done}} von {{total}} genehmigt. „{{title}}“: {{error}}",
+    "declinedSome": "{{done}} von {{total}} abgelehnt. „{{title}}“: {{error}}",
+    "declineTitle_one": "{{count}} Anfrage ablehnen?",
+    "declineTitle_other": "{{count}} Anfragen ablehnen?",
+    "reasonHint": "Optional. Wer angefragt hat, sieht ihn."
+  },
+  "card": {
+    "select": "{{title}} auswählen",
+    "new": "Neu",
+    "watch": "Ansehen",
+    "youAsked": "Du hast <when/> angefragt",
+    "nameAsked": "<name>{{name}}</name> hat <when/> angefragt",
+    "someoneAsked": "Von jemand anderem <when/> angefragt",
+    "youFollow": "Du verfolgst sie",
+    "followers_one": "{{count}} Person verfolgt sie",
+    "followers_other": "{{count}} Personen verfolgen sie",
+    "declined": "Abgelehnt",
+    "declinedBy": "Abgelehnt von {{name}}",
+    "declinedWhen": "<when/> abgelehnt",
+    "declinedByWhen": "Von {{name}} <when/> abgelehnt",
+    "reason": ": „{{reason}}“",
+    "sentTo": "Gesendet an {{where}}",
+    "outOfReach": "Bereit, in einer Mediathek, die du nicht öffnen kannst: Frag einen Administrator"
+  },
+  "actions": {
+    "more": "Mehr zu {{title}}",
+    "markedByHand": "„{{title}}“ ist als von Hand hinzugefügt markiert.",
+    "unfollowed": "Du hörst nichts mehr zu „{{title}}“.",
+    "deleteText": "Die Anfrage verschwindet für alle, die <strong>{{title}}</strong> angefragt haben oder verfolgen. Radarr und Sonarr behalten, was sie haben.",
+    "askAgain": "Der Titel kann erneut angefragt werden.",
+    "noMore": "Der Titel wird nicht mehr angefragt.",
+    "noMoreUnlessFollowed": "Der Titel wird nicht mehr angefragt, außer die Personen, die ihn verfolgen, behalten die Anfrage."
+  },
+  "approve": {
+    "title": "„{{title}}“ genehmigen",
+    "retryTitle": "„{{title}}“ erneut versuchen",
+    "withSettings": "Mit der Auswahl aus den Einstellungen genehmigen",
+    "retryWithSettings": "Mit der Auswahl aus den Einstellungen erneut versuchen",
+    "notConnected": "{{service}} ist nicht verbunden",
+    "notConnectedText": "Die Anfrage bleibt genehmigt, bis die Verbindung steht oder jemand den Titel von Hand hinzufügt.",
+    "lastOptions": "Die Profile und Ordner sind die zuletzt gelieferten.",
+    "optionsFailed": "Profile und Ordner von {{service}} konnten nicht geladen werden",
+    "qualityProfile": "Qualitätsprofil",
+    "folder": "Ordner",
+    "settingsChoice": "Die Auswahl aus den Einstellungen",
+    "goneProfile": "Profil {{id}} (nicht mehr vorhanden)",
+    "goneFolder": "{{folder}} (nicht mehr vorhanden)",
+    "freeSpace": "{{path}} ({{free}} frei)",
+    "seasonsHint": "Nicht ausgewählte Staffeln fallen aus der Anfrage und können erneut angefragt werden."
+  },
+  "decline": {
+    "title": "„{{title}}“ ablehnen?",
+    "nameHears": "{{name}} erfährt, dass sie abgelehnt wurde, mit deinem Grund, falls du einen angibst.",
+    "someoneHears": "Wer angefragt hat, erfährt, dass sie abgelehnt wurde, mit deinem Grund, falls du einen angibst.",
+    "followersHear": "Wer sie verfolgt, erfährt es auch, aber ohne den Grund.",
+    "optional": "Optional.",
+    "placeholder": "Haben wir auf Disc"
+  },
+  "title": {
+    "coming": "Erscheint am {{date}}",
+    "open": "Öffnen",
+    "inLibrary": "In der Mediathek",
+    "requestMoreSeasons": "Weitere Staffeln anfragen",
+    "notOpen": "Anfragen sind für dieses Konto nicht freigegeben.",
+    "signInToAsk": "Melde dich erneut an, um Filme und Serien anzufragen",
+    "requested": "Angefragt",
+    "following": "Du folgst",
+    "stopFollowing": "Nicht mehr folgen",
+    "tellMeToo": "Mich auch benachrichtigen",
+    "askedAlready": "Jemand hat das schon angefragt.",
+    "requests_one": "Anfrage",
+    "requests_other": "Anfragen",
+    "cast": "Besetzung",
+    "loadFailed": "Dieser Titel konnte nicht geladen werden"
+  },
+  "picker": {
+    "title": "Welche Staffeln?",
+    "auto": "Wird beim Anfragen genehmigt und zum Herunterladen weitergeschickt.",
+    "decided": "Ein Administrator entscheidet darüber. Du erfährst es, wenn es bereit zum Ansehen ist."
+  }
+}

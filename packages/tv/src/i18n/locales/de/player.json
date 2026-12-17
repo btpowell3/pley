@@ -1,0 +1,194 @@
+{
+  "controls": {
+    "video": "Video",
+    "chapters": "Kapitel",
+    "speed": "Tempo",
+    "speedAt": "Tempo {{speed}}",
+    "previous": "Vorherige",
+    "pause": "Pause",
+    "next": "Nächste",
+    "subtitles": "Untertitel",
+    "audio": "Audio",
+    "quality": "Qualität",
+    "info": "Info",
+    "seekValue": "{{time}} von {{duration}}",
+    "intro": "Intro",
+    "credits": "Abspann"
+  },
+  "skip": {
+    "intro": "Intro überspringen",
+    "credits": "Abspann überspringen"
+  },
+  "toasts": {
+    "subtitlesOff": "Untertitel aus",
+    "subtitles": "Untertitel: {{track}}",
+    "audio": "Audio: {{track}}",
+    "playing": "Wiedergabe",
+    "paused": "Pausiert",
+    "jumpedTo": "Zu {{time}} gesprungen",
+    "quality": "Qualität: {{quality}}",
+    "playOriginalInQuality": "{{note}} „Original abspielen“ findest du unter Qualität.",
+    "chooseInQuality": "{{note}} Wähle unter Qualität eine aus.",
+    "subtitlesAdded": "Untertitel hinzugefügt: {{track}}",
+    "subtitlesNotLoaded": "Diese Untertitel konnten nicht geladen werden.",
+    "qualityLowered": "Qualität auf {{quality}} gesenkt",
+    "lastEpisode": "Das ist die letzte Folge",
+    "lastInQueue": "Danach kommt nichts mehr"
+  },
+  "upNext": {
+    "title": "Als Nächstes",
+    "episode": "Als Nächstes · {{episode}}",
+    "playNow": "Jetzt abspielen",
+    "playNowIn": "Jetzt abspielen ({{seconds}})",
+    "nextIn": "Weiter in {{seconds}}"
+  },
+  "speed": {
+    "normal": "Normal"
+  },
+  "quality": {
+    "original": "Original",
+    "automatic": "Automatisch",
+    "automaticAt": "Automatisch · {{quality}}",
+    "automaticHint": "Passt sich den Bedingungen an",
+    "now": "Jetzt {{quality}}",
+    "nowBecause": "Jetzt {{quality}} · {{why}}",
+    "playOriginal": "Original abspielen",
+    "tryOriginal": "Original erneut versuchen",
+    "lowered": {
+      "network": "Für deine Verbindung gesenkt",
+      "device": "Für dieses Gerät gesenkt"
+    }
+  },
+  "subtitles": {
+    "off": "Aus",
+    "added": "Hinzugefügt",
+    "find": "Untertitel suchen…",
+    "searchNotSetUp": "Untertitelsuche ist nicht eingerichtet",
+    "sync": "Synchronisierung",
+    "syncAt": "Synchronisierung {{offset}}",
+    "okResets": "OK setzt zurück"
+  },
+  "find": {
+    "title": "Untertitel suchen",
+    "language": "Untertitelsprache",
+    "languageRow": "Sprache",
+    "searching": "Wird gesucht…",
+    "searchFailed": "Untertitel konnten nicht gesucht werden. {{error}}",
+    "noResults": "Keine Untertitel auf {{language}} für dieses Video gefunden.",
+    "notSetUp": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet.",
+    "notSetUpAdmin": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet. Richte sie in Pley im Web ein: Einstellungen → Metadaten → Untertitel.",
+    "needsUpdate": "Dieser Server kann keine Untertitel suchen: Er braucht ein Update.",
+    "addFailed": "Diese Untertitel konnten nicht hinzugefügt werden. {{error}}",
+    "adding": "Wird hinzugefügt…",
+    "madeForFile": "Passend zu dieser Datei",
+    "sdh": "SDH",
+    "forced": "Erzwungen",
+    "downloads_one": "{{count, number}} Download",
+    "downloads_other": "{{count, number}} Downloads"
+  },
+  "chapters": {
+    "numbered": "Kapitel {{number}}",
+    "numberedTitle": "Kapitel {{number}} · {{title}}"
+  },
+  "errors": {
+    "cantPlay": "Abspielen nicht möglich",
+    "stopped": "Wiedergabe gestoppt",
+    "reconnecting": "Verbindung wird wiederhergestellt…",
+    "reachHint": "Prüfe, ob der Server läuft und dieses Gerät in seinem Netzwerk ist.",
+    "noFile": "Für diesen Titel gibt es keine Datei zum Abspielen.",
+    "slowServer": "Der Server kommt bei diesem Video nicht hinterher. Versuch eine niedrigere Qualität.",
+    "serverTooOld": "Dieser Server ist zu alt für diesen Fernseher: Aktualisiere ihn.",
+    "unplayable": "Dieses Video kann auf diesem Gerät nicht abgespielt werden.",
+    "sameSpot": "Dieses Video läuft auf diesem Gerät nicht: Es stoppt jedes Mal an derselben Stelle.",
+    "endsEarly": "Dieses Video endet vor der Stelle, ab der es laufen sollte.",
+    "stalled": "Die Wiedergabe ist stehen geblieben und kam nicht wieder in Gang.",
+    "playerGaveUp": "Der Player des Fernsehers hat aufgegeben.",
+    "playerGaveUpWith": "Der Player des Fernsehers hat aufgegeben ({{detail}}).",
+    "originalFailed": "Dieses Gerät konnte die Originaldatei nicht abspielen.",
+    "originalAudioFailed": "Dieses Gerät konnte das Original-Audio nicht abspielen.",
+    "originalNotSmooth": "Das Original lief auf diesem Gerät nicht flüssig.",
+    "stoppedByAdmin": "Der Administrator des Servers hat die Wiedergabe gestoppt.",
+    "stoppedElsewhere": "Die Wiedergabe wurde auf einem anderen Gerät gestoppt.",
+    "sessionStopped": "Der Administrator des Servers hat die Wiedergabe gestoppt"
+  },
+  "details": {
+    "method": {
+      "direct": "Direkte Wiedergabe",
+      "remux": "Direkter Stream",
+      "transcode": "Transkodierung"
+    },
+    "audioTranscoding": "Audio-Transkodierung",
+    "pipeline": {
+      "hybrid": "GPU und CPU",
+      "copy": "Kopie"
+    },
+    "toneMapped": "SDR (Tone-Mapping mit {{method}})",
+    "video": "Video",
+    "audio": "Audio",
+    "bitrate": "Bitrate",
+    "encoder": "Encoder",
+    "shownAs": "Gezeigt als",
+    "subtitles": "Untertitel",
+    "burnedIn": "Eingebrannt",
+    "speed": "Tempo",
+    "realTime": "{{speed}}× Echtzeit",
+    "realTimeReady": "{{speed}}× Echtzeit · {{seconds}} s bereit"
+  },
+  "info": {
+    "title": "Wiedergabe-Infos",
+    "asking": "Frage den Server…",
+    "playback": "Wiedergabe",
+    "howItPlays": "Art der Wiedergabe",
+    "why": "Grund",
+    "quality": "Qualität",
+    "video": "Video",
+    "audio": "Audio",
+    "subtitles": "Untertitel",
+    "track": "Spur",
+    "off": "Aus",
+    "format": "Format",
+    "formatPicture": "{{codec}}, Bild",
+    "formatText": "{{codec}}, Text",
+    "language": "Sprache",
+    "shown": "Angezeigt",
+    "burnedIn": "Vom Server eingebrannt",
+    "drawnHere": "Von diesem Fernseher gezeichnet",
+    "thisTv": "Dieser Fernseher",
+    "player": "Player",
+    "videoElement": "HTML5-Video",
+    "decoded": "Dekodiert",
+    "decoder": "Videodecoder",
+    "hardware": "{{decoder}} (Hardware)",
+    "software": "{{decoder}} (Software)",
+    "output": "Ausgabe",
+    "currentBitrate": "Aktuelle Bitrate",
+    "droppedFrames": "Verworfene Bilder",
+    "dropped": "Verworfen",
+    "framesOf": "{{dropped}} von {{frames}}",
+    "bufferedAhead": "Im Puffer",
+    "buffer": "Puffer",
+    "secondsAhead": "{{seconds}} s voraus",
+    "stalls": "Hänger",
+    "firstFrame": "Erstes Bild"
+  },
+  "subtitleStyle": {
+    "fonts": {
+      "default": "Standard",
+      "serif": "Mit Serifen",
+      "mono": "Monospace",
+      "casual": "Locker"
+    },
+    "positions": {
+      "bottom": "Unten",
+      "raised": "Etwas höher",
+      "higher": "Höher",
+      "highest": "Ganz oben"
+    }
+  },
+  "cast": {
+    "playingFrom": "Wiedergabe von: {{device}}",
+    "playingFromAnother": "Wiedergabe von einem anderen Gerät",
+    "nothingToPlay": "Nichts zum Abspielen",
+    "switchFailed": "Wechsel zum Profil der Fernbedienung fehlgeschlagen"
+  }
+}

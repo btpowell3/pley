@@ -17,7 +17,9 @@
     <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <children>
-        <Rectangle id="back" color="0x0B0D1000" />
+        <!-- The category shown on a wash of the accent; focused, the accent
+             fills the row, as the panels' and settings' rows. -->
+        <Poster id="back" uri="pkg:/images/ui/r6.9.png" blendColor="0x38BDF8FF" visible="false" />
         <Label id="mark" width="32" horizAlign="center" vertAlign="center" color="0x7E8795FF">
             <Font role="font" uri="pkg:/fonts/roboto-700.ttf" size="26" />
         </Label>

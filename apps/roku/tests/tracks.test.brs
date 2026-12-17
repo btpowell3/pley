@@ -111,7 +111,9 @@ sub test_tracks_languages_are_the_other_apps()
 end sub
 
 ' The languages sort as their names read, accents and all: "Hébreu" before
-' "Hindi" in French, "Árabe" among the A's in Spanish.
+' "Hindi" in French, "Árabe" among the A's in Spanish, "Słowacki" before
+' "Szwedzki" in Polish, "Dänisch" before "Deutsch" in German, "Hırvatça"
+' before "Hintçe" in Turkish, Korean's in the order of its syllables.
 sub test_tracks_languages_sort_in_the_language_shown()
     i18nUse("fr")
     tkEqual(tracksTestNames(fmtLanguages()), ["Allemand", "Anglais", "Arabe", "Bulgare", "Catalan", "Chinois", "Coréen", "Croate",
@@ -123,6 +125,35 @@ sub test_tracks_languages_sort_in_the_language_shown()
         "Danés", "Eslovaco", "Español", "Finés", "Francés", "Griego", "Hebreo", "Hindi", "Húngaro", "Indonesio", "Inglés",
         "Italiano", "Japonés", "Neerlandés", "Noruego", "Persa", "Polaco", "Portugués", "Rumano", "Ruso", "Serbio", "Sueco",
         "Tailandés", "Turco", "Ucraniano", "Vietnamita"])
+    ' Polish letters sort with the letter they are made from: "Słowacki"
+    ' before "Szwedzki", "Węgierski" before "Wietnamski".
+    i18nUse("pl")
+    tkEqual(tracksTestNames(fmtLanguages()), ["Angielski", "Arabski", "Bułgarski", "Chiński", "Chorwacki", "Czeski", "Duński",
+        "Fiński", "Francuski", "Grecki", "Hebrajski", "Hindi", "Hiszpański", "Indonezyjski", "Japoński", "Kataloński", "Koreański",
+        "Niderlandzki", "Niemiecki", "Norweski", "Perski", "Polski", "Portugalski", "Rosyjski", "Rumuński", "Serbski", "Słowacki",
+        "Szwedzki", "Tajski", "Turecki", "Ukraiński", "Węgierski", "Wietnamski", "Włoski"])
+    ' German's umlauts sort with their vowel: "Dänisch" before "Deutsch",
+    ' "Türkisch" after "Tschechisch".
+    i18nUse("de")
+    tkEqual(tracksTestNames(fmtLanguages()), ["Arabisch", "Bulgarisch", "Chinesisch", "Dänisch", "Deutsch", "Englisch", "Finnisch",
+        "Französisch", "Griechisch", "Hebräisch", "Hindi", "Indonesisch", "Italienisch", "Japanisch", "Katalanisch", "Koreanisch",
+        "Kroatisch", "Niederländisch", "Norwegisch", "Persisch", "Polnisch", "Portugiesisch", "Rumänisch", "Russisch", "Schwedisch",
+        "Serbisch", "Slowakisch", "Spanisch", "Thailändisch", "Tschechisch", "Türkisch", "Ukrainisch", "Ungarisch", "Vietnamesisch"])
+    ' Turkish's own letters sort after the one they look like: Ç after
+    ' every C, ı before i ("Hırvatça" before "Hintçe", "Sırpça" before
+    ' "Slovakça"), İ among the i's.
+    i18nUse("tr")
+    tkEqual(tracksTestNames(fmtLanguages()), ["Almanca", "Arapça", "Bulgarca", "Çekçe", "Çince", "Danca", "Endonezce", "Farsça",
+        "Felemenkçe", "Fince", "Fransızca", "Hırvatça", "Hintçe", "İbranice", "İngilizce", "İspanyolca", "İsveççe", "İtalyanca",
+        "Japonca", "Katalanca", "Korece", "Lehçe", "Macarca", "Norveççe", "Portekizce", "Rumence", "Rusça", "Sırpça", "Slovakça",
+        "Tayca", "Türkçe", "Ukraynaca", "Vietnamca", "Yunanca"])
+    ' Korean's syllables are in its own alphabetical order (가나다).
+    i18nUse("ko")
+    tkEqual(tracksTestNames(fmtLanguages()), ["그리스어", "네덜란드어", "노르웨이어", "덴마크어", "독일어", "러시아어", "루마니아어",
+        "베트남어", "불가리아어", "세르비아어", "스웨덴어", "스페인어", "슬로바키아어", "아랍어", "영어", "우크라이나어", "이탈리아어",
+        "인도네시아어", "일본어", "중국어", "체코어", "카탈로니아어", "크로아티아어", "태국어", "튀르키예어", "페르시아어", "포르투갈어",
+        "폴란드어", "프랑스어", "핀란드어", "한국어", "헝가리어", "히브리어", "힌디어"])
+    i18nUse("en")
 end sub
 
 function tracksTestNames(languages as object) as object

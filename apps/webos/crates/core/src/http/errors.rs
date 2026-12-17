@@ -245,15 +245,36 @@ impl fmt::Display for ApiError {
 
 impl std::error::Error for ApiError {}
 
-/// `text` as a sentence: trimmed, its first letter capitalized, a full stop
-/// added unless it ends in `.`, `…`, `!` or `?` (the TV app's `sentence`).
+/// `text` as a sentence: trimmed, its first letter capitalized as the language
+/// shown writes it ("istek" is "İstek" in Turkish), a full stop added unless it
+/// ends in `.`, `…`, `!` or `?` (the TV app's `sentence`). Words ending in Chinese
+/// or Japanese (CJK punctuation such as 」, kana, a CJK character or a full-width
+/// form) take their own full stop, 。, as they end with ！ or ？ too; Korean takes a
+/// dot, as English does.
 pub fn sentence(text: &str) -> String {
-    let t = text.trim();
-    let mut chars = t.chars();
-    let Some(first) = chars.next() else { return String::new() };
-    let mut out: String = first.to_uppercase().chain(chars).collect();
-    if !out.ends_with(['.', '…', '!', '?']) {
-        out.push('.');
+    let mut out = pley_i18n::upper_first(text.trim());
+    if out.is_empty() {
+        return out;
+    }
+    if !out.ends_with(['.', '…', '!', '?', '。', '！', '？']) {
+        let wide = out
+            .chars()
+            .next_back()
+            .is_some_and(|c| matches!(c, '\u{3000}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ff00}'..='\u{ffef}'));
+        out.push(if wide { '。' } else { '.' });
+    }
+    out
+}
+
+/// Sentences one after another, the empty ones left out: a space between them, but none after
+/// Chinese's or Japanese's "。", "！" or "？", which those languages write with no space after them.
+pub fn join_sentences<'a>(parts: impl IntoIterator<Item = Option<&'a str>>) -> String {
+    let mut out = String::new();
+    for part in parts.into_iter().flatten().filter(|p| !p.is_empty()) {
+        if !out.is_empty() && !out.ends_with(['。', '！', '？']) {
+            out.push(' ');
+        }
+        out.push_str(part);
     }
     out
 }

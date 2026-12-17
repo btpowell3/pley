@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -36,18 +37,20 @@ extension RemoteModel.Device {
 }
 
 #if os(iOS)
-/// The profile's other devices, above the tabs: the device and what plays
-/// there (or "Ready to play"), or how many devices and their names, and
-/// Play or Pause when there is one device whose player obeys it. A tap
-/// elsewhere opens the remote. From iOS 26.1 it is the tab bar's bottom
-/// accessory, which draws its own glass; before, and at the foot of the
-/// sidebar layout's page, a card of its own.
+/// The profile's other devices, above the tabs, in two lines: what plays
+/// and "Playing on" (or "Paused on") the device, the device and "Ready to
+/// play", or how many devices and their names; and Play or Pause when there
+/// is one device whose player obeys it. A tap elsewhere opens the remote.
+/// From iOS 26.1 it is the tab bar's bottom accessory, which draws its own
+/// glass; before, and at the foot of the sidebar layout's page, a pill of
+/// its own.
 struct RemoteBar: View {
     @ObservedObject var remote: RemoteModel
     /// In the tab bar's accessory, which draws its own background and has a height of its own.
     var inAccessory = false
     let open: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.palette) private var palette
 
     var body: some View {
         let devices = remote.barDevices
@@ -56,6 +59,8 @@ struct RemoteBar: View {
             let one = devices.count == 1 ? devices[0] : nil
             let device = one.map { names[$0.id] ?? Words.unnamedDevice } ?? localized("\(devices.count) devices")
             let playing = one?.line ?? devices.compactMap { names[$0.id] }.joined(separator: ", ")
+            // What plays comes first, and where under it; a device ready to play, or several, the other way round.
+            let (top, bottom) = Self.lines(one: one, device: device, playing: playing)
             let lines = typeSize.isAccessibilitySize && !inAccessory ? 3 : 1
             HStack(spacing: 4) {
                 Button(action: open) {
@@ -65,12 +70,15 @@ struct RemoteBar: View {
                             .foregroundStyle(Color.accentColor)
                             .frame(minWidth: 32)
                         VStack(alignment: .leading, spacing: inAccessory ? 0 : 2) {
-                            Text(device)
-                                .font(inAccessory ? .caption : .footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(lines)
-                            Text(playing)
+                            // The theme's, not the glass's vibrant primary, which turns
+                            // white over dark posters even where the glass stays light.
+                            Text(top)
                                 .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(palette[.fg])
+                                .lineLimit(lines)
+                            Text(bottom)
+                                .font(inAccessory ? .caption : .footnote)
+                                .mutedText()
                                 .lineLimit(lines)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -94,8 +102,9 @@ struct RemoteBar: View {
             .dynamicTypeSize(...(inAccessory ? DynamicTypeSize.xxxLarge : .accessibility5))
             .background {
                 if !inAccessory {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    Capsule(style: .continuous)
                         .fill(.regularMaterial)
+                        .overlay { Capsule(style: .continuous).strokeBorder(.primary.opacity(0.08)) }
                         .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
                 }
             }
@@ -104,6 +113,15 @@ struct RemoteBar: View {
             .padding(.top, inAccessory ? 0 : 8)
             .padding(.bottom, inAccessory ? 0 : 16)
         }
+    }
+
+    /// The bar's two lines: what plays and "Playing on" or "Paused on" the
+    /// one device playing; else the device or how many, and "Ready to play"
+    /// or their names.
+    static func lines(one: RemoteModel.Device?, device: String, playing: String) -> (String, String) {
+        guard let entry = one?.entry else { return (device, playing) }
+        let on = entry.session.state == .paused ? Words.pausedOn(device) : Words.playingOn(device)
+        return (playing, on)
     }
 
     /// Play or Pause for the one device playing, when its player obeys it:
@@ -122,7 +140,7 @@ struct RemoteBar: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.primary)
+            .foregroundStyle(palette[.fg])
             .opacity(remote.waiting.contains(entry.id) ? 0.5 : 1)
             .accessibilityLabel(play ? Words.remotePlay(device) : Words.remotePause(device))
             .accessibilityIdentifier("remote.bar.toggle")
@@ -256,6 +274,7 @@ struct RemoteToolbarButton: View {
                 .frame(maxHeight: 560)
                 .accessibilityLabel(Words.remoteTitle)
                 .accessibilityIdentifier("remote.panel")
+                .sheetThemed()
             }
         }
     }
@@ -337,7 +356,7 @@ private struct RemoteDeviceRow: View {
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     Text(device.line)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .lineLimit(typeSize.isAccessibilitySize ? 4 : 1)
                     if let entry = device.entry, !entry.live, let duration = entry.session.durationMs, duration > 0 {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -383,16 +402,16 @@ struct RemoteDeviceControls: View {
             VStack(spacing: 8) {
                 Image(systemName: device.kind.symbol)
                     .font(.largeTitle)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .accessibilityHidden(true)
                 Text(name)
                     .font(.headline)
                     .multilineTextAlignment(.center)
                 Text(Words.nothingPlaying)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                 Text(Words.castHint)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -426,6 +445,8 @@ private struct RemotePlayingControls: View {
     /// Stop's confirmation shows.
     @State private var confirmingStop = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
 
     private var session: PlayingSession { entry.session }
     private var waiting: Bool { remote.waiting.contains(entry.id) }
@@ -446,7 +467,7 @@ private struct RemotePlayingControls: View {
             if let error = remote.errors[entry.id] {
                 Text(error)
                     .font(.footnote)
-                    .foregroundStyle(.red)
+                    .dangerText()
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("remote.error.\(entry.id)")
             }
@@ -487,7 +508,7 @@ private struct RemotePlayingControls: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(device)
                         .font(.footnote.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     Text(shown.title)
                         .font(.subheadline.weight(.semibold))
@@ -495,7 +516,7 @@ private struct RemotePlayingControls: View {
                     if let subtitle = shown.subtitle {
                         Text(subtitle)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .mutedText()
                             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     }
                 }
@@ -548,7 +569,7 @@ private struct RemotePlayingControls: View {
         if entry.live, let channel = session.channel {
             ZStack {
                 RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.12))
-                Text(String(channel.name.prefix(1))).font(.headline).foregroundStyle(.secondary)
+                Text(String(channel.name.prefix(1))).font(.headline).mutedText()
                 if channel.logo != nil {
                     ServerImage(app: app, path: channel.logo, width: 56, placeholder: false)
                         .scaledToFit()
@@ -601,7 +622,7 @@ private struct RemotePlayingControls: View {
                 .accessibilityHidden(true)
         }
         .font(.caption.monospacedDigit())
-        .foregroundStyle(.secondary)
+        .mutedText()
     }
 
     private func spoken(_ position: Int, _ duration: Int) -> String {
@@ -625,13 +646,13 @@ private struct RemotePlayingControls: View {
                     }
                     Text(times)
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .accessibilityHidden(true)
                 }
                 if let next {
                     Text(Words.remoteNextProgramme(next))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 }
             }
@@ -689,7 +710,7 @@ private struct RemotePlayingControls: View {
         return HStack(spacing: 8) {
             Image(systemName: symbol)
                 .frame(width: 24)
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .accessibilityHidden(true)
             Slider(value: Binding(get: { level ?? Double(volume) }, set: { level = $0 }), in: 0...100, step: 1) { editing in
                 guard !editing, let to = level else { return }
@@ -719,7 +740,7 @@ private struct RemotePlayingControls: View {
         } label: {
             Image(systemName: toggle == .play ? "play.fill" : "pause.fill")
                 .font(.title3)
-                .foregroundStyle(.white)
+                .foregroundStyle(palette[.accentFg])
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Color.accentColor))
                 .contentShape(Circle())
@@ -738,7 +759,7 @@ private struct RemotePlayingControls: View {
                 .opacity(session.obeys(.previous) ? 1 : 0.35)
             Text(Words.remoteChannelTitle)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .lineLimit(1)
                 .padding(.horizontal, 2)
                 .accessibilityHidden(true)
@@ -909,7 +930,7 @@ private struct RemotePlayingControls: View {
 struct PlayOnMenu: View {
     @ObservedObject var remote: RemoteModel
     let target: CastTarget
-    /// "Shuffle on…" in it too (an album, an artist, a playlist).
+    /// "Shuffle on…" in it too (an album, an artist, a playlist, a show or a season).
     var shuffle = false
     /// Its accessibility identifier: "album" makes "album.playOn".
     var prefix = "item"
@@ -990,48 +1011,52 @@ struct PairingSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField(Words.pairingCodeField, text: $code)
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        .textContentType(.oneTimeCode)
-                        .font(.title2.monospacedDigit())
-                        .focused($focused)
-                        .disabled(remote.pairingBusy)
-                        .onSubmit(submit)
-                        .onValueChange(of: code) { typed in
-                            // Digits alone, no more than the code has.
-                            let digits = String(typed.filter { $0.isASCII && $0.isNumber }.prefix(pairing.most))
-                            if digits != typed {
-                                code = digits
-                            } else if let length = pairing.digits, digits.count == length {
-                                submit()
+                Group {
+                    Section {
+                        TextField(Words.pairingCodeField, text: $code)
+                            #if os(iOS)
+                            .keyboardType(.numberPad)
+                            #endif
+                            .textContentType(.oneTimeCode)
+                            .font(.title2.monospacedDigit())
+                            .focused($focused)
+                            .disabled(remote.pairingBusy)
+                            .onSubmit(submit)
+                            .onValueChange(of: code) { typed in
+                                // Digits alone, no more than the code has.
+                                let digits = String(typed.filter { $0.isASCII && $0.isNumber }.prefix(pairing.most))
+                                if digits != typed {
+                                    code = digits
+                                } else if let length = pairing.digits, digits.count == length {
+                                    submit()
+                                }
                             }
+                            .modifier(Shake(times: pairing.wrong))
+                            .animation(.default, value: pairing.wrong)
+                            .accessibilityIdentifier("pairing.code")
+                    } header: {
+                        Text(Words.pairingCodePrompt(pairing.name))
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if let error = pairing.error {
+                                Text(error)
+                                    .dangerText()
+                                    .accessibilityIdentifier("pairing.error")
+                            } else {
+                                Text(Words.pairingWhy)
+                            }
+                            Button(Words.showCodeAgain) {
+                                code = ""
+                                Task { await remote.showCodeAgain() }
+                            }
+                            .disabled(remote.pairingBusy)
+                            .accessibilityIdentifier("pairing.showAgain")
                         }
-                        .modifier(Shake(times: pairing.wrong))
-                        .animation(.default, value: pairing.wrong)
-                        .accessibilityIdentifier("pairing.code")
-                } header: {
-                    Text(Words.pairingCodePrompt(pairing.name))
-                } footer: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        if let error = pairing.error {
-                            Text(error)
-                                .foregroundStyle(.red)
-                                .accessibilityIdentifier("pairing.error")
-                        } else {
-                            Text(Words.pairingWhy)
-                        }
-                        Button(Words.showCodeAgain) {
-                            code = ""
-                            Task { await remote.showCodeAgain() }
-                        }
-                        .disabled(remote.pairingBusy)
-                        .accessibilityIdentifier("pairing.showAgain")
                     }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(Words.pairWith(pairing.name))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

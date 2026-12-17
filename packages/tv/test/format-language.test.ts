@@ -52,6 +52,17 @@ describe("languages and tracks", () => {
     expect(automaticAudioLabel({ streams: [audio], selected_audio: 1 } as unknown as MediaFile)).toBe("Automática (Español)");
   });
 
+  it("find their name in a Turkish title whatever its capitals", () => {
+    // "İngilizce" written in capitals the Turkish way, or without the dot, is still the language.
+    setLanguage("tr");
+    expect(streamLabel(subtitle({ title: "İngilizce" }))).toBe("İngilizce (SRT)");
+    expect(streamLabel(subtitle({ title: "İNGİLİZCE SDH" }))).toBe("İngilizce – SDH (SRT)");
+    expect(streamLabel(subtitle({ title: "INGILIZCE SDH" }))).toBe("İngilizce – SDH (SRT)");
+    const audio = { index: 1, kind: "audio", codec: "aac", channels: 2, language: "eng", title: null, default: true, forced: false } as MediaStream;
+    expect(streamLabel(audio)).toBe("İngilizce (AAC Stereo)");
+    expect(streamLabel({ ...audio, title: "ingilizce" })).toBe("İngilizce (AAC Stereo)");
+  });
+
   it("keep their two-letter codes, whatever the language shown", () => {
     setLanguage("fr");
     expect(twoLetterCode("fre")).toBe("fr");

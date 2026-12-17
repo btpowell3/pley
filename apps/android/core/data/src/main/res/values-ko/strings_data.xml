@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_my_list">내 목록</string>
+    <string name="data_track_defaults_on_web">Pley 웹 앱에서 변경하세요</string>
+    <string name="data_requests_off">요청이 꺼져 있습니다</string>
+</resources>

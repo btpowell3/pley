@@ -71,6 +71,9 @@ public struct AuthorizationServerMetadata: Codable, Hashable, Sendable {
     public var tokenEndpointAuthMethodsSupported: [String]?
     public var codeChallengeMethodsSupported: [String]?
     public var scopesSupported: [String]?
+    /// The client IDs of Pley's own apps that may ask for `server`
+    /// (`pley_server_scope_clients`); left out by older servers.
+    public var pleyServerScopeClients: [String]?
     public var authorizationResponseIssParameterSupported: Bool?
 
     public init(issuer: String? = nil) {

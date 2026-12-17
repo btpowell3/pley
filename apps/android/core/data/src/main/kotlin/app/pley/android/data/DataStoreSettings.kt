@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.pley.android.model.format.DateStyle
+import app.pley.android.model.format.TimeStyle
 import java.io.IOException
 import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
@@ -72,6 +74,8 @@ internal class DataStoreSettings(
                 allowSoftwareVideo = p[SOFTWARE_VIDEO] ?: defaults.allowSoftwareVideo,
                 downloadOnMobileData = p[DOWNLOAD_ON_MOBILE] ?: defaults.downloadOnMobileData,
                 downloadQuality = p[DOWNLOAD_QUALITY] ?: defaults.downloadQuality,
+                dateFormat = DateStyle.of(p[DATE_FORMAT]),
+                timeFormat = TimeStyle.of(p[TIME_FORMAT]),
             ),
         )
     }
@@ -100,6 +104,8 @@ internal class DataStoreSettings(
         p.keep(SOFTWARE_VIDEO, s.allowSoftwareVideo, d.allowSoftwareVideo)
         p.keep(DOWNLOAD_ON_MOBILE, s.downloadOnMobileData, d.downloadOnMobileData)
         p.keep(DOWNLOAD_QUALITY, s.downloadQuality, d.downloadQuality)
+        p.keep(DATE_FORMAT, s.dateFormat.code, d.dateFormat.code)
+        p.keep(TIME_FORMAT, s.timeFormat.code, d.timeFormat.code)
     }
 
     private fun <T : Any> MutablePreferences.keep(key: Preferences.Key<T>, value: T?, default: T?) {
@@ -128,6 +134,10 @@ internal class DataStoreSettings(
         private val SOFTWARE_VIDEO = booleanPreferencesKey("allow_software_video")
         private val DOWNLOAD_ON_MOBILE = booleanPreferencesKey("download_on_mobile_data")
         private val DOWNLOAD_QUALITY = stringPreferencesKey("download_quality")
+
+        /** Kept as every app keeps them ("dmy-dots", "24"): DateStyle's and TimeStyle's codes. */
+        private val DATE_FORMAT = stringPreferencesKey("date_format")
+        private val TIME_FORMAT = stringPreferencesKey("time_format")
 
         private fun passthroughKey(format: String) = stringPreferencesKey("passthrough:$format")
 

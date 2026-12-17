@@ -197,7 +197,8 @@ public static class LibraryText
     public static string SaveAs => Strings.T("library.panel.saveAs");
 
     // The value beside a Filter panel row while nothing is chosen. English repeats the row's "All
-    // genres"; French and Spanish say "Tous" or "Todas" alone, to fit the value's 120 dp column.
+    // genres"; French, Spanish and Polish say "Tous", "Todas" or "Wszystkie" alone, to fit the
+    // value's 120 dp column.
     public static string NoGenreChosen => Strings.T("library.panel.unchosen.genre");
     public static string NoYearChosen => Strings.T("library.panel.unchosen.year");
     public static string NoResolutionChosen => Strings.T("library.panel.unchosen.resolution");

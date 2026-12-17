@@ -9,6 +9,11 @@ import Testing
     let utc = TimeZone(identifier: "UTC")!
     let us = Locale(identifier: "en_US")
 
+    /// English writes dates in the region's order and times on the device's clock: a US device's here.
+    private func inTheUS<T>(_ words: () -> T) -> T {
+        DateFormats.$device.withValue(.init(region: "US", hours24: false), operation: words)
+    }
+
     @Test func seasonsAreNamedAsTheWebNamesThem() {
         #expect(RequestWords.seasons([2]) == "Season 2")
         #expect(RequestWords.seasons([5, 3, 2, 1]) == "Seasons 1–3, 5")
@@ -28,15 +33,15 @@ import Testing
         #expect(RequestWords.seasonState(DiscoverSeason(number: 1, state: .missing, declined: true)) == "Declined")
         #expect(RequestWords.seasonState(DiscoverSeason(number: 1, episodes: 10, inLibrary: 4, state: .partial))
             == "4 of 10 episodes in library")
-        #expect(RequestWords.seasonState(DiscoverSeason(number: 1, airDate: "2026-11-04", state: .unaired), locale: us)
-            == "Airs Nov 4, 2026")
+        #expect(inTheUS { RequestWords.seasonState(DiscoverSeason(number: 1, airDate: "2026-11-04", state: .unaired),
+                                                   locale: us) } == "Airs Nov 4, 2026")
         #expect(RequestWords.seasonState(DiscoverSeason(number: 1, state: .unaired)) == "Not aired yet")
         #expect(RequestWords.seasonState(DiscoverSeason(number: 1, episodes: 1, state: .missing)) == "1 episode")
         #expect(RequestWords.seasonState(DiscoverSeason(number: 1, episodes: 10, state: .missing)) == "10 episodes")
     }
 
     @Test func pillsSayTheStage() {
-        func pill(_ pill: StagePill) -> String { RequestWords.pill(pill, now: now, zone: utc, locale: us) }
+        func pill(_ pill: StagePill) -> String { inTheUS { RequestWords.pill(pill, now: now, zone: utc, locale: us) } }
         #expect(pill(.pending) == "Waiting for approval")
         #expect(pill(.approved) == "Approved")
         #expect(pill(.downloading(progress: 0.42, eta: now + 20 * 60, state: .downloading)) == "Downloading 42% · in 20 min")
@@ -48,8 +53,7 @@ import Testing
         // A release known by its day comes at 12:00 UTC of that day.
         #expect(pill(.waiting(show: false, at: 1_762_257_600)) == "Out Nov 4")
         #expect(pill(.waiting(show: true, at: 1_762_257_600)) == "Airs Nov 4")
-        #expect(pill(.waiting(show: true, at: now + 9 * 3_600)) == "Airs today, 9:00\u{202F}PM"
-            || pill(.waiting(show: true, at: now + 9 * 3_600)) == "Airs today, 9:00 PM")
+        #expect(pill(.waiting(show: true, at: now + 9 * 3_600)) == "Airs today, 9:00 PM")
         #expect(pill(.waiting(show: false, at: nil)) == "Not out yet")
         #expect(pill(.searching) == "Searching")
         #expect(pill(.importing) == "Adding to the library")
@@ -79,9 +83,14 @@ import Testing
         // Days are counted on the calendar of the zone: 11:00 tomorrow is still tomorrow.
         #expect(RequestWords.until(now + day + 23 * 3_600, now: now, zone: utc) == "in 2 days")
         #expect(RequestWords.ago(now - 3 * day, now: now) == "3 days ago")
-        #expect(RequestWords.day(1_762_257_600, now: now, zone: utc, locale: us) == "Nov 4")
-        #expect(RequestWords.day(now + 400 * day, now: now, zone: utc, locale: us) == "Dec 4, 2026")
-        #expect(RequestWords.day(now + 13 * 3_600, now: now, zone: utc, locale: us).hasPrefix("tomorrow, 1:00"))
+        #expect(inTheUS { RequestWords.day(1_762_257_600, now: now, zone: utc, locale: us) } == "Nov 4")
+        #expect(inTheUS { RequestWords.day(now + 400 * day, now: now, zone: utc, locale: us) } == "Dec 4, 2026")
+        #expect(inTheUS { RequestWords.day(now + 13 * 3_600, now: now, zone: utc, locale: us) } == "tomorrow, 1:00 AM")
+        // Elsewhere, and on a 24-hour clock, as Settings' Date format and Time format say.
+        DateFormats.$device.withValue(.init(region: "DE", hours24: true, language: "en-DE")) {
+            #expect(RequestWords.day(1_762_257_600, now: now, zone: utc, locale: us) == "4 Nov")
+            #expect(RequestWords.day(now + 13 * 3_600, now: now, zone: utc, locale: us) == "tomorrow, 01:00")
+        }
     }
 
     @Test func theAllowanceLine() {

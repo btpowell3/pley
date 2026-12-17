@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_folders_title">Wybierz folder</string>
+    <string name="admin_folders_select">Wybierz ten folder</string>
+    <string name="admin_folders_up">Poziom wyżej</string>
+    <string name="admin_folders_placeholder">Wpisz ścieżkę, np. D:\\Multimedia\\Filmy lub /mnt/media</string>
+    <string name="admin_folders_path_label">Ścieżka folderu</string>
+    <string name="admin_folders_go">Przejdź</string>
+    <string name="admin_folders_back_to_top">Wróć do katalogu głównego</string>
+    <string name="admin_folders_empty">Brak podfolderów.</string>
+</resources>

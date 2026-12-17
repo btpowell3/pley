@@ -8,6 +8,8 @@ public struct LibraryKind: WireValue {
     public static let movies = LibraryKind(rawValue: "movies")
     public static let shows = LibraryKind(rawValue: "shows")
     public static let music = LibraryKind(rawValue: "music")
+    /// Only given to a request that says it shows them (`X-Pley-Features: audiobooks`).
+    public static let audiobooks = LibraryKind(rawValue: "audiobooks")
 }
 
 /// A library (docs/API.md, `Library`), as `GET /api/libraries` lists them
@@ -22,15 +24,22 @@ public struct Library: Codable, Hashable, Sendable, Identifiable {
     public var scannedAt: Int?
     /// A scan is queued or running.
     public var scanning: Bool
+    /// Its folders on the server: empty but for a sign-in that manages
+    /// the server (docs/API.md, "What apps see").
+    public var paths: [String]
+    /// Pley makes its collections from TMDB (a film library's).
+    public var tmdbCollections: Bool
 
     public init(id: Int, name: String, kind: LibraryKind, itemCount: Int = 0, scannedAt: Int? = nil,
-                scanning: Bool = false) {
+                scanning: Bool = false, paths: [String] = [], tmdbCollections: Bool = true) {
         self.id = id
         self.name = name
         self.kind = kind
         self.itemCount = itemCount
         self.scannedAt = scannedAt
         self.scanning = scanning
+        self.paths = paths
+        self.tmdbCollections = tmdbCollections
     }
 
     public init(from decoder: any Decoder) throws {
@@ -41,6 +50,25 @@ public struct Library: Codable, Hashable, Sendable, Identifiable {
         itemCount = try c.value(.itemCount, or: 0)
         scannedAt = try c.decodeIfPresent(Int.self, forKey: .scannedAt)
         scanning = try c.value(.scanning, or: false)
+        paths = try c.value(.paths, or: [])
+        tmdbCollections = try c.value(.tmdbCollections, or: true)
+    }
+
+    /// Without its folders: the libraries' list is saved on the device for
+    /// every screen to browse, and nothing of managing the server is kept.
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(itemCount, forKey: .itemCount)
+        try c.encodeIfPresent(scannedAt, forKey: .scannedAt)
+        try c.encode(scanning, forKey: .scanning)
+        try c.encode(tmdbCollections, forKey: .tmdbCollections)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, kind, itemCount, scannedAt, scanning, paths, tmdbCollections
     }
 }
 
@@ -62,22 +90,84 @@ public struct LibraryItems: Codable, Hashable, Sendable {
     }
 }
 
-/// `{ genres, years }`: what a library's items can be filtered by
-/// (`GET /api/libraries/{id}/filters`).
+/// `{ genres, years, resolutions, dynamic_ranges }`: what a library's items
+/// can be filtered by (`GET /api/libraries/{id}/filters`). Music has no
+/// resolutions or dynamic ranges.
 public struct LibraryFilters: Codable, Hashable, Sendable {
     public var genres: [String]
     /// Newest first.
     public var years: [Int]
+    /// Best first: only those the titles have, and only when there are two or more.
+    public var resolutions: [String]
+    /// Broadest first: each that keeps some of the titles but not all.
+    public var dynamicRanges: [String]
 
-    public init(genres: [String] = [], years: [Int] = []) {
+    public init(genres: [String] = [], years: [Int] = [], resolutions: [String] = [], dynamicRanges: [String] = []) {
         self.genres = genres
         self.years = years
+        self.resolutions = resolutions
+        self.dynamicRanges = dynamicRanges
     }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         genres = try c.value(.genres, or: [])
         years = try c.value(.years, or: [])
+        resolutions = try c.value(.resolutions, or: [])
+        dynamicRanges = try c.value(.dynamicRanges, or: [])
+    }
+
+    /// The resolutions to choose from that this app knows, in the server's order.
+    public var resolutionChoices: [ResolutionFilter] { resolutions.compactMap(ResolutionFilter.init(rawValue:)) }
+
+    /// The dynamic ranges to choose from that this app knows, in the server's order.
+    public var dynamicRangeChoices: [DynamicRangeFilter] {
+        dynamicRanges.compactMap(DynamicRangeFilter.init(rawValue:))
+    }
+}
+
+/// The `resolution` of `GET /api/libraries/{id}/items`: a title's best
+/// file's (a show's best episode's), Android's `ResolutionFilter`.
+public enum ResolutionFilter: String, CaseIterable, Hashable, Sendable {
+    case uhd = "4k"
+    /// Up to 1440p.
+    case fullHD = "1080"
+    case hd = "720"
+    case sd
+
+    /// How every app names it: "4K", "1080p", "720p", "SD".
+    public var label: String {
+        switch self {
+        case .uhd: "4K"
+        case .fullHD: "1080p"
+        case .hd: "720p"
+        case .sd: "SD"
+        }
+    }
+}
+
+/// The `dynamic_range` of `GET /api/libraries/{id}/items`: a title's best
+/// file's (a show's best episode's), Android's `DynamicRangeFilter`.
+/// `hdr` is any but SDR; HDR10 and HDR10+ read as plain "HDR" and "HDR+",
+/// as on the posters.
+public enum DynamicRangeFilter: String, CaseIterable, Hashable, Sendable {
+    case hdr
+    case dolbyVision = "dolby_vision"
+    case hdr10plus
+    case hdr10
+    case hlg
+    case sdr
+
+    /// How every app names it; Any HDR in the language shown.
+    public var label: String {
+        switch self {
+        case .hdr: localized("Any HDR")
+        case .dolbyVision: "Dolby Vision"
+        case .hdr10plus: "HDR+"
+        case .hdr10: "HDR"
+        case .hlg: "HLG"
+        case .sdr: "SDR"
+        }
     }
 }
 

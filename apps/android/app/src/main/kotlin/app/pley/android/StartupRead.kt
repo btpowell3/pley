@@ -3,6 +3,7 @@ package app.pley.android
 import android.content.Context
 import androidx.tracing.trace
 import app.pley.android.common.Addresses
+import app.pley.android.common.DateTimes
 import app.pley.android.common.Servers
 import app.pley.android.common.TraceNames
 import app.pley.android.data.LegacyPreferences
@@ -32,9 +33,10 @@ data class StartupState(
 
 /**
  * The one disk read before a window's first frame, off the main thread:
- * the server in use, whether the app holds tokens for it, and Home's
- * snapshot. Never the network, never the Keystore. The splash screen
- * waits for it (300 ms at most). Made as the process starts, and again for
+ * the server in use, whether the app holds tokens for it, Home's
+ * snapshot, and the Date and Time format picked (DateTimes). Never the
+ * network, never the Keystore. The splash screen waits for it (300 ms at
+ * most). Made as the process starts, and again for
  * each later window (PleyApplication.startupFor).
  */
 object StartupRead {
@@ -55,6 +57,8 @@ object StartupRead {
         val signedIn = server != null &&
             context.getSharedPreferences("sign_in", Context.MODE_PRIVATE).contains("tokens:$server")
         val snapshot = File(context.filesDir, StartupFiles.HOME).takeIf { it.isFile }?.readBytes()
+        // The Date and Time format picked, for the first frame's dates and times: the settings' DataStore comes later.
+        DateTimes.readKept(context)
         return StartupState(server, signedIn, snapshot)
     }
 

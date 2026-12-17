@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_player_sync">Synchronisierung</string>
+    <string name="tv_player_sync_hint">OK setzt zurück</string>
+    <string name="tv_player_audio_delay">Audioverzögerung</string>
+    <string name="tv_player_speed">Tempo</string>
+    <string name="tv_player_find_subtitles">Untertitel suchen…</string>
+    <string name="tv_player_searching">Wird gesucht…</string>
+    <string name="tv_player_adding">Wird hinzugefügt…</string>
+    <string name="tv_player_stopped_title">Wiedergabe gestoppt</string>
+</resources>

@@ -67,6 +67,9 @@ class TilesTest(unittest.TestCase):
         watched = tiles.tile(BASE, MOVIE, "poster")
         self.assertEqual(watched.properties["state"], "watched")
         self.assertNotIn("setResumePoint", watched.video.values)
+        rewatch = tiles.tile(BASE, dict(MOVIE, user_state={"position_ms": 600_000, "watched": True}), "poster")
+        self.assertNotIn("state", rewatch.properties)
+        self.assertIn("setResumePoint", rewatch.video.values)
         show = {"id": 30, "kind": "show", "title": "The Show", "leaf_count": 120, "viewed_leaf_count": 3, "user_state": {"watched": False}}
         counted = tiles.tile(BASE, show, "poster")
         self.assertEqual((counted.properties["count"], counted.properties["countsize"]), ("117", "3"))

@@ -1,0 +1,224 @@
+{
+  "menu": {
+    "search": "Suche",
+    "home": "Startseite",
+    "discover": "Entdecken",
+    "liveTv": "Live-TV",
+    "playlists": "Playlists",
+    "collections": "Sammlungen",
+    "nowPlaying": "Läuft gerade",
+    "settings": "Einstellungen"
+  },
+  "home": {
+    "fromStart": "Von vorn",
+    "info": "Info",
+    "noLibraries": "Noch keine Mediatheken",
+    "noLibrariesHint": "Frag den Besitzer des Servers nach einer Mediathek.",
+    "scanning": "Deine Mediatheken werden gescannt…",
+    "scanningHint": "Neue Titel erscheinen hier, sobald sie gefunden werden.",
+    "empty": "Hier ist noch nichts",
+    "emptyHint": "Deine Mediatheken sind leer. Lege Medien in ihre Ordner und starte einen Scan."
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} Staffel",
+    "seasons_other": "{{count, number}} Staffeln",
+    "episodes_one": "{{count, number}} Folge",
+    "episodes_other": "{{count, number}} Folgen",
+    "albums_one": "{{count, number}} Album",
+    "albums_other": "{{count, number}} Alben",
+    "collections_one": "{{count, number}} Sammlung",
+    "collections_other": "{{count, number}} Sammlungen",
+    "plays_one": "{{count, number}} Wiedergabe",
+    "plays_other": "{{count, number}} Wiedergaben"
+  },
+  "title": {
+    "watched": "Gesehen",
+    "bitrateUnknown": "Bitrate unbekannt",
+    "specials": "Specials",
+    "season": "Staffel {{number}}",
+    "playEpisode": "{{episode}} abspielen",
+    "resumeEpisode": "{{episode}} fortsetzen",
+    "playFromStart": "Von vorn abspielen",
+    "episodes": "Folgen",
+    "cantPlayKind": "Pley für Roku kann diese Art von Titel noch nicht abspielen.",
+    "noFile": "Zu diesem Eintrag gibt es keine Datei zum Abspielen.",
+    "markWatched": "Als gesehen markieren",
+    "markUnwatched": "Als nicht gesehen markieren",
+    "tracks": "Audio und Untertitel",
+    "addToMyList": "Zu „Meine Liste“ hinzufügen",
+    "removeFromMyList": "Aus „Meine Liste“ entfernen",
+    "trailer": "Trailer",
+    "more": "Mehr…",
+    "rate": "Bewerten",
+    "yourRating": "Deine Bewertung: {{stars}}",
+    "noRating": "Keine Bewertung",
+    "stars_one": "{{count}} Stern",
+    "stars_other": "{{count}} Sterne",
+    "goToShow": "Zur Serie",
+    "goToSeason": "Zur Staffel",
+    "mediaInfo": "Medieninfo",
+    "details": "Details",
+    "addToPlaylist": "Zur Playlist hinzufügen",
+    "directedBy": "Regie: {{names}}",
+    "createdBy": "Idee: {{names}}",
+    "starring": "Mit {{names}}"
+  },
+  "about": {
+    "createdBy": "Idee: {{names}}",
+    "directors_one": "Regie: {{names}}",
+    "directors_other": "Regie: {{names}}",
+    "writers_one": "Drehbuch: {{names}}",
+    "writers_other": "Drehbuch: {{names}}",
+    "andMore_one": "{{names}} und eine weitere Person",
+    "andMore_other": "{{names}} und {{count}} weitere",
+    "originalTitle": "Originaltitel: {{title}}",
+    "released": "Erschienen: {{date}}",
+    "network": "Sender: {{name}}",
+    "studio": "Studio: {{name}}",
+    "plays": "Wiedergaben: {{n, number}}"
+  },
+  "subtitles": {
+    "forced": "Erzwungen",
+    "unknown": "Unbekannt",
+    "namedForced": "{{name}} (erzwungen)"
+  },
+  "library": {
+    "tabs": {
+      "recommended": "Empfohlen",
+      "library": "Mediathek",
+      "collections": "Sammlungen"
+    },
+    "listing": {
+      "artists": "Künstler",
+      "albums": "Alben"
+    },
+    "sorts": {
+      "title": "Titel",
+      "year": "Jahr",
+      "added": "Hinzugefügt am",
+      "rating": "Bewertung",
+      "userRating": "Deine Bewertung",
+      "release": "Erscheinungsdatum",
+      "duration": "Dauer",
+      "lastPlayed": "Zuletzt abgespielt",
+      "bitrate": "Bitrate"
+    },
+    "sortBy": "Sortieren nach",
+    "filter": "Filter",
+    "show": "Anzeigen",
+    "genre": "Genre",
+    "year": "Jahr",
+    "resolution": "Auflösung",
+    "dynamicRange": "Dynamikumfang",
+    "allTitles": "Alle Titel",
+    "unwatched": "Nicht gesehen",
+    "watched": "Gesehen",
+    "allGenres": "Alle Genres",
+    "allYears": "Alle Jahre",
+    "allResolutions": "Alle Auflösungen",
+    "allDynamicRanges": "Alle Dynamikumfänge",
+    "rows": {
+      "anyGenre": "Alle",
+      "anyYear": "Alle",
+      "anyResolution": "Alle",
+      "anyDynamicRange": "Alle Dynamikumfänge",
+      "clear": "Filter zurücksetzen",
+      "saveAs": "Speichern als…"
+    },
+    "smartFilter": {
+      "genre": "Genre: {{value}}",
+      "year": "Aus {{value}}",
+      "sort": {
+        "titleSort": {
+          "asc": "Nach Titel",
+          "desc": "Nach Titel, Z bis A"
+        },
+        "year": {
+          "asc": "Älteste zuerst",
+          "desc": "Neueste zuerst"
+        },
+        "originallyAvailableAt": {
+          "asc": "Früheste Veröffentlichung zuerst",
+          "desc": "Neueste Veröffentlichung zuerst"
+        },
+        "addedAt": {
+          "asc": "Älteste Zugänge zuerst",
+          "desc": "Neueste Zugänge zuerst"
+        },
+        "rating": {
+          "asc": "Schlechteste Bewertung zuerst",
+          "desc": "Beste Bewertung zuerst"
+        },
+        "userRating": {
+          "asc": "Deine schlechteste Bewertung zuerst",
+          "desc": "Deine beste Bewertung zuerst"
+        },
+        "lastViewedAt": {
+          "asc": "Am längsten nicht abgespielt zuerst",
+          "desc": "Zuletzt abgespielt zuerst"
+        },
+        "duration": {
+          "asc": "Kürzeste zuerst",
+          "desc": "Längste zuerst"
+        },
+        "mediaBitrate": {
+          "asc": "Niedrigste Bitrate zuerst",
+          "desc": "Höchste Bitrate zuerst"
+        }
+      }
+    },
+    "saveFilters": "Diese Filter speichern",
+    "saveFiltersHint": "{{filters}}. Die Playlist hält sich von selbst auf dem Stand der Mediathek.",
+    "noRecommendations": "Hier gibt es noch nichts zu empfehlen.",
+    "noCollections": "Diese Mediathek hat keine Sammlungen.",
+    "empty": "Diese Mediathek ist leer.",
+    "noMatches": "Kein Titel passt zu diesen Filtern."
+  },
+  "search": {
+    "placeholder": "Tippe, um deine Mediatheken zu durchsuchen.",
+    "recent": "Letzte Suchen",
+    "clear": "Löschen",
+    "groups": {
+      "movie": "Filme",
+      "show": "Serien",
+      "season": "Staffeln",
+      "episode": "Folgen",
+      "artist": "Künstler",
+      "album": "Alben",
+      "track": "Titel",
+      "channel": "Live-TV",
+      "person": "Personen"
+    },
+    "noneInLibraries": "In deinen Mediatheken passt nichts dazu.",
+    "noResults": "Keine Treffer für „{{query}}“.",
+    "resultsFor": "Ergebnisse für „{{query}}“"
+  },
+  "playlists": {
+    "new": "Neue Playlist",
+    "none": "Noch keine Playlists. Erstelle eine mit Neue Playlist oder über Zur Playlist hinzufügen (Optionstaste auf einem Titel).",
+    "whatFor": "Wofür ist sie?",
+    "moviesTv": "Filme und Serien",
+    "music": "Musik",
+    "nameHint": "Gib ihr einen Namen. Titel kommen dann über Zur Playlist hinzufügen dazu (Optionstaste auf einem Titel).",
+    "create": "Erstellen",
+    "notMade": "Die Playlist wurde nicht erstellt"
+  },
+  "history": {
+    "title": "Wiedergabeverlauf",
+    "empty": "Noch kein Verlauf. Filme, Folgen und Songs, die du bis zum Ende abspielst, erscheinen hier.",
+    "remove": "Aus dem Verlauf entfernen"
+  },
+  "sortLibraries": {
+    "title": "Mediatheken sortieren",
+    "serverOrder": "Reihenfolge des Servers verwenden",
+    "moving": "{{name}}  (wird verschoben)",
+    "movingHint": "Hoch und runter verschieben sie, OK legt sie hier ab, Zurück stellt sie zurück.",
+    "hint": "Wähle eine Mediathek, um sie zu verschieben. Deine Reihenfolge gilt auf all deinen Geräten.",
+    "needsNewer": "Zum Sortieren der Mediatheken braucht der Server ein neueres Pley."
+  },
+  "collections": {
+    "none": "Noch keine Sammlungen.",
+    "category": "Kategorie",
+    "allCategories": "Alle Kategorien"
+  }
+}

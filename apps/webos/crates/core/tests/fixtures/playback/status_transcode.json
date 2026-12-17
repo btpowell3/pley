@@ -22,6 +22,8 @@
     "segments_ready": 422,
     "segments_total": 1165,
     "bitrate_out": 15192000,
-    "last_error": null
+    "last_error": null,
+    "rendition": 1,
+    "variants": 3
   }
 }

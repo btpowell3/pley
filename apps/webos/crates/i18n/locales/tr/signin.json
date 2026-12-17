@@ -1,0 +1,58 @@
+{
+  "language": {
+    "choose": "Bir dil seçin"
+  },
+  "servers": {
+    "title": "Sunucunuzu seçin",
+    "enterAddress": "Adres girin",
+    "searchNetwork": "Bu ağda ara",
+    "forgetHint": "Kayıtlı bir sunucuyu unutmak için üzerinde OK’e basılı tutun.",
+    "checkingRange": "{{subnet}}1-254 kontrol ediliyor…",
+    "checkingNetwork": "Bu ağ kontrol ediliyor…",
+    "looking": "Ağınızda Pley aranıyor…",
+    "noneFound": "Sunucu bulunamadı. Bu TV’nin ve sunucunun aynı ağda olduğundan emin olun.",
+    "forgetTitle": "{{name}} unutulsun mu?",
+    "forgetBody": "Pley bu TV’nin oradaki oturumunu kapatır ve oradan kaydettiklerini siler.",
+    "forget": "Unut",
+    "notYours": "Kayıtlı sunucunuz değil",
+    "notEncrypted": "Şifrelenmemiş",
+    "onNetwork": "Bu ağda",
+    "connecting": "Bağlanılıyor: {{address}}…",
+    "unreachable": "Ulaşılamıyor"
+  },
+  "address": {
+    "title": "Sunucunuzun adresini girin",
+    "placeholder": "192.168.1.20 ya da pley.example.com",
+    "connect": "Bağlan",
+    "checking": "Kontrol ediliyor…",
+    "port": "Varsayılan olarak {{port}} numaralı bağlantı noktası kullanılır."
+  },
+  "problem": {
+    "unencrypted": "{{address}} şifrelenmemiş: izledikleriniz yolda okunabilir. Varsa https adresini kullanın ya da yine de devam etmek için Bağlan’a yeniden basın."
+  },
+  "link": {
+    "title": "Pley’de oturum açın",
+    "changeServer": "Sunucu değiştir",
+    "scan": "Kodu telefonunuzla tarayın",
+    "goTo": "ya da şu adrese gidin",
+    "enterCode": "ve bu kodu girin",
+    "sameWifi": "Telefonunuz bu TV ile aynı Wi-Fi ağında olmalı.",
+    "otherDevice": "Ya da oturum açılmış bir cihazda Pley’i açın → TV bağla",
+    "newCode": "Yeni kod al",
+    "scanCamera": "Telefonunuzun kamerasıyla tarayın",
+    "gettingCode": "Kod alınıyor…",
+    "waiting": "Onay bekleniyor…",
+    "retrying": "Sunucuya ulaşılamıyor. {{seconds}} sn sonra yeniden denenecek",
+    "declined": "İstek reddedildi",
+    "expired": "Kodun süresi doldu: yenisi için OK’e basın",
+    "signedInAs": "Oturum açan: {{name}}",
+    "signedIn": "Oturum açıldı",
+    "twoStepRequired": "Bu sunucu iki adımlı oturum açma istiyor: henüz kurmadıysanız telefonunuz kurar."
+  },
+  "approve": {
+    "title": "Telefonunuzda onaylayın",
+    "intro": "{{name}} profili parolasını istiyor: bu kodu Pley’de oturum açmış bir telefonda onaylayın ve orada {{name}} profilini seçin.",
+    "anyTitle": "Başka bir profille oturum açın",
+    "anyIntro": "Bu kodu Pley’de oturum açmış bir telefonda onaylayın ve orada profili seçin."
+  }
+}

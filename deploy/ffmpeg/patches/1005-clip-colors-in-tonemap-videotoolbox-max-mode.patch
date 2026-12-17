@@ -1,0 +1,31 @@
+From: Pley
+Subject: clip out-of-gamut colors in tonemap_videotoolbox's max and rgb modes
+Origin: Pley's own (deploy/ffmpeg/README.md)
+
+tonemap_videotoolbox clips colors to the output's range where it tone
+maps in the source's space (its itp and lum modes), but not where it
+tone maps in the output's space already (max and rgb): there BT.2020's
+saturated colors, outside BT.709, came out above white (luma 255 in
+limited range). They are clipped as tonemap_cuda and tonemapx clip them,
+so that the Mac's GPU and the CPU make the same picture.
+
+Under FFmpeg's licence (LGPL 2.1 or later), as the file it changes.
+---
+diff --git a/libavfilter/metal/vf_tonemap_videotoolbox.metal b/libavfilter/metal/vf_tonemap_videotoolbox.metal
+index 47b6f8d..3d0b8ba 100644
+--- a/libavfilter/metal/vf_tonemap_videotoolbox.metal
++++ b/libavfilter/metal/vf_tonemap_videotoolbox.metal
+@@ -876,6 +876,13 @@ kernel void tonemap(texture2d<float, access::write> dst1 [[texture(0)]],
+         c1 = clamp(c1, 0.0f, 1.0f);
+         c2 = clamp(c2, 0.0f, 1.0f);
+         c3 = clamp(c3, 0.0f, 1.0f);
++    } else {
++        // Mapped in the output's space already (max, rgb): colors outside
++        // its gamut are clipped as well, as tonemapx clips them.
++        c0 = clamp(c0, 0.0f, 1.0f);
++        c1 = clamp(c1, 0.0f, 1.0f);
++        c2 = clamp(c2, 0.0f, 1.0f);
++        c3 = clamp(c3, 0.0f, 1.0f);
+     }
+ 
+     float y0 = lrgb2y(c0);

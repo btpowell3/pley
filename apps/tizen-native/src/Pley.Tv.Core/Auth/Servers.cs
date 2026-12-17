@@ -16,9 +16,15 @@ namespace Pley.Tv.Core.Auth;
 /// </param>
 /// <param name="Language">
 /// The server's language, for accounts without their own, as it names it ("fr"; a later Pley may
-/// name one this app doesn't have, "de"); null from servers before languages, which name none.
+/// name one this app doesn't have, "it"); null from servers before languages, which name none.
 /// </param>
-public sealed record ServerInfo(string Url, string Name, string Version, bool TwoStepRequired = false, string? Language = null);
+/// <param name="DateFormat">
+/// The server's Date format, for the TVs whose own is Automatic: one of <see cref="DateFormats.Dates"/>.
+/// Automatic when the server has none, names one this app doesn't have, or is from before them.
+/// </param>
+/// <param name="TimeFormat">The server's Time format, likewise: one of <see cref="DateFormats.Times"/>.</param>
+public sealed record ServerInfo(string Url, string Name, string Version, bool TwoStepRequired = false, string? Language = null,
+    string DateFormat = DateFormats.Automatic, string TimeFormat = DateFormats.Automatic);
 
 /// <summary>Why an address isn't a server to sign in to.</summary>
 public abstract record ConnectProblem
@@ -107,7 +113,10 @@ public static class Servers
         var twoStep = Json.Bool(body, "two_step_required") == true;
         // As named, not only one this app has: naming any says the server keeps an account's language.
         var language = Json.String(body, "language");
-        return new Answer(new ServerInfo(url, shown.Length > 0 ? shown : Addresses.DisplayAddress(url), version!, twoStep, string.IsNullOrEmpty(language) ? null : language), null);
+        // The formats a TV on Automatic writes dates and times in; one this app doesn't have reads as none.
+        var dateFormat = DateFormats.DateOf(Json.String(body, "date_format"));
+        var timeFormat = DateFormats.TimeOf(Json.String(body, "time_format"));
+        return new Answer(new ServerInfo(url, shown.Length > 0 ? shown : Addresses.DisplayAddress(url), version!, twoStep, string.IsNullOrEmpty(language) ? null : language, dateFormat, timeFormat), null);
     }
 
     /// <summary>A home address gets 3 s to accept a connection, one on the internet 10 s.</summary>

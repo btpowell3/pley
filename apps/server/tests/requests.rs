@@ -2,7 +2,7 @@
 //! picture server), Radarr and Sonarr that answer like them for a handful
 //! of titles and keep what they were sent. Nothing leaves the machine.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -337,6 +337,7 @@ async fn world_with(adjust: impl FnOnce(&mut pley::Config)) -> World {
             tvdb: format!("{base}/tvdb"),
             musicbrainz: format!("{base}/mb"),
             cover_art: format!("{base}/caa"),
+            fanart: format!("{base}/fanart"),
             tmdb: format!("{base}/tmdb"),
             tmdb_images: format!("{base}/tmdb-images"),
             opensubtitles: format!("{base}/opensubtitles"),
@@ -944,10 +945,10 @@ async fn pleys_own_words_on_requests_are_in_each_managers_language() {
     let (eva, _) = w.app.user(&w.admin, "eva", json!({"is_admin": true})).await;
     let chosen = w.app.patch("/api/me", &eva, json!({"language": "es"})).await;
     assert_eq!(chosen.status, StatusCode::OK, "{}", chosen.text());
-    // The first one on a French device, and on a German one: the server
+    // The first one on a French device, and on an Italian one: the server
     // language there, English.
     let mut french = events_in(&w.app, &w.admin, Some("fr-FR,fr;q=0.9")).await;
-    let mut german = events_in(&w.app, &w.admin, Some("de-DE")).await;
+    let mut italian = events_in(&w.app, &w.admin, Some("it-IT")).await;
     let mut spanish = events_in(&w.app, &eva, Some("fr")).await;
 
     *w.services.refusals.lock() = 1;
@@ -959,7 +960,7 @@ async fn pleys_own_words_on_requests_are_in_each_managers_language() {
     w.app.state.events.send(ServerEvent::LibrariesChanged);
     // Each stream hears it once, Pley's words in its language and
     // Radarr's as Radarr said them.
-    for (stream, reason) in [(&mut french, FRENCH), (&mut german, ENGLISH), (&mut spanish, SPANISH)] {
+    for (stream, reason) in [(&mut french, FRENCH), (&mut italian, ENGLISH), (&mut spanish, SPANISH)] {
         let heard = heard(stream).await;
         assert_eq!(heard.matches(r#""type":"request_failed""#).count(), 1, "{heard}");
         assert!(heard.contains(&format!(r#""reason":"{reason}""#)), "{heard}");

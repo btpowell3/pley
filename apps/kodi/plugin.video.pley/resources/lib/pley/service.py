@@ -34,6 +34,12 @@ LEAVE_WAIT = 5
 # Ended this close to the end (or in the credits), a title was watched to
 # its end; ended earlier (a stream that broke off), it was not.
 ENDED_FROM = 0.9
+# An audiobook's part is heard to its end only in its last 30 seconds, or
+# its last tenth when that is shorter, as the server counts it: the last
+# tenth of a book in one file is an hour.
+PART_END_MS = 30_000
+# Kodi playing music this close to where it was asked to start is there.
+START_SLACK_MS = 2000
 # Seconds a tracked playback may seem stopped before it counts as stopped,
 # when Kodi didn't say so.
 LOST_AFTER = 3
@@ -111,6 +117,8 @@ class Reports:
         duration = self.playing.get("duration_ms") or 0
         if self.credits_from is not None and self.position_ms >= self.credits_from:
             return True
+        if self.playing.get("kind") == "part":
+            return bool(duration) and duration - self.position_ms <= min(PART_END_MS, duration / 10.0)
         return bool(duration) and self.position_ms >= ENDED_FROM * duration
 
     def finish(self, ended: bool) -> None:
@@ -504,7 +512,7 @@ class Player(xbmc.Player):
             "duration_ms": playing.get("duration_ms") or None,
             "has_next": queued or following is not None,
         }
-        music = (place is not None and place[0] == "music") or playing.get("kind") in listing.MUSIC
+        music = (place is not None and place[0] == "music") or playing.get("kind") in listing.AUDIO
         if music:
             player["index"] = place[1] if place is not None else 0
         if command.get("command") in remote.TRACKS:
@@ -808,6 +816,14 @@ class Player(xbmc.Player):
             )
             reports.tracks = follower.playing
         watch, notice = self.watching(playing)
+        position = self.position()
+        start = playing.get("start_ms")
+        if isinstance(start, int) and start > 0 and abs(position - start) > START_SLACK_MS:
+            # Kodi's music player starts at the file's beginning: a book's
+            # part goes on where it was left, a cast's track where it was
+            # sent from, and the first report says so.
+            self.seekTime(start / 1000.0)
+            position = start
         with self.lock:
             self.after_end = None
             self.lost_since = None
@@ -816,7 +832,7 @@ class Player(xbmc.Player):
             self.tracks = follower
             self.watch = watch
             self.auto = playing.get("auto") if watch is not None else None
-            reports.at(self.position())
+            reports.at(position)
         if notice:
             kodi.notify(notice)
         if playing.get("kind") == "episode":

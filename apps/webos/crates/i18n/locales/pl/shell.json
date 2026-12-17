@@ -1,0 +1,58 @@
+{
+  "rail": {
+    "search": "Szukaj",
+    "home": "Strona główna",
+    "discover": "Odkrywaj",
+    "liveTv": "TV na żywo",
+    "libraries": "Biblioteki",
+    "playlists": "Playlisty",
+    "collections": "Kolekcje",
+    "nowPlaying": "Teraz odtwarzane",
+    "storage": "Dysk USB",
+    "settings": "Ustawienia",
+    "profiles": "Profile",
+    "switchProfile": "Zmień profil"
+  },
+  "exit": {
+    "title": "Zamknąć aplikację Pley?",
+    "exit": "Zamknij"
+  },
+  "offline": "Pley jest offline",
+  "cast": {
+    "playingFrom": "Odtwarzanie z: {{device}}",
+    "playingFromAnother": "Odtwarzanie z innego urządzenia",
+    "nothingToPlay": "Nic do odtworzenia",
+    "switchFailed": "Nie udało się przełączyć na profil z pilota"
+  },
+  "placeholder": {
+    "notBuilt": "Ta strona jeszcze nie powstała.",
+    "goBack": "Wróć"
+  },
+  "errors": {
+    "noServer": "żaden serwer nie jest używany"
+  },
+  "pages": {
+    "pin": "Wpisz PIN",
+    "library": "Biblioteka {{id}}",
+    "collection": "Kolekcja {{id}}",
+    "mergedCollection": "Kolekcje {{ids}}",
+    "playlist": "Playlista {{id}}",
+    "addToPlaylist": "Dodaj „{{title}}” do playlisty",
+    "newPlaylist": "Nowa playlista",
+    "item": "Pozycja {{id}}",
+    "itemActions": "Działania dla pozycji {{id}}",
+    "person": "Osoba {{id}}",
+    "artist": "Wykonawca {{id}}",
+    "album": "Album {{id}}",
+    "discoverList": "Odkrywaj: {{list}}",
+    "discoverSearch": "W TMDB: {{query}}",
+    "title": "{{kind}} {{id}} w TMDB",
+    "requests": "Prośby",
+    "channel": "Kanał {{id}}",
+    "player": "Odtwarzanie pozycji {{id}}",
+    "settingsSection": "Ustawienia: {{section}}",
+    "history": "Historia oglądania",
+    "diagnostics": "Diagnostyka",
+    "licences": "Licencje open source"
+  }
+}

@@ -40,6 +40,24 @@ fn every_fixture_has_a_test() {
 fn server_and_account() {
     let info: ServerInfo = decode("server/info.json");
     assert_eq!((info.name.as_str(), info.version.as_deref()), ("Living Room", Some("0.42.0")));
+    // A Pley from before the default date and time formats names none: Automatic.
+    assert_eq!((info.date_format.as_deref(), info.time_format.as_deref()), (None, None));
+    let named = |body: &str| {
+        let info: ServerInfo = serde_json::from_str(body).unwrap();
+        (
+            pley_i18n::DateFormat::of_server(info.date_format.as_deref()),
+            pley_i18n::TimeFormat::of_server(info.time_format.as_deref()),
+        )
+    };
+    use pley_i18n::{DateFormat, TimeFormat};
+    assert_eq!(named(r#"{"version": "1", "date_format": "auto", "time_format": "auto"}"#), Default::default());
+    assert_eq!(
+        named(r#"{"version": "1", "date_format": "dmy-dots", "time_format": "24"}"#),
+        (DateFormat::DmyDots, TimeFormat::Hours24)
+    );
+    // One this version doesn't know, however it is written, is Automatic and the server still Pley.
+    assert_eq!(named(r#"{"version": "1", "date_format": "dd.mm.yyyy", "time_format": 24}"#), Default::default());
+    assert_eq!(named(r#"{"version": "1", "date_format": null}"#), Default::default());
     assert_eq!(decode::<Health>("server/health.json").status, "ok");
     let me: Me = decode("me/app_token.json");
     assert!(me.id > 0 && !me.is_admin);
@@ -148,7 +166,8 @@ fn playback() {
     assert_eq!(transcode.method, PlaybackMethod::Transcode);
     assert!(transcode.hls);
     let status: SessionStatus = decode("playback/status_transcode.json");
-    assert!(status.transcode.is_some());
+    let live = status.transcode.expect("a transcode's live numbers");
+    assert_eq!((live.rendition, live.variants), (Some(1), Some(3)), "numbers, as the server sends them");
     let status: SessionStatus = decode("playback/status_direct.json");
     assert!(status.transcode.is_none());
     let progress: ProgressReport = round_trip("playback/progress_request.json");

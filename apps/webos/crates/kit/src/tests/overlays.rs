@@ -42,8 +42,8 @@ fn a_side_panel_slides_in_keeps_focus_and_gives_it_back_when_closed() {
     // OK on Sort opens it; focus starts on the choice in force.
     assert_eq!(press(&mut h, Key::Ok, &mut screen), row(1));
     let f = h.idle(&mut screen);
-    // 360 wide at the right edge (drawn 8 past it so only its left corners round), content 24 in.
-    assert!(fills_of(&f.list, theme::surface2()).contains(&Rect::new(600.0, 0.0, 368.0, 540.0)));
+    // 360 wide at the right edge, square, content 24 in.
+    assert!(fills_of(&f.list, theme::surface2()).contains(&Rect::new(600.0, 0.0, 360.0, 540.0)));
     assert!(fills_of(&f.list, theme::scrim()).contains(&Rect::new(0.0, 0.0, 960.0, 540.0)));
     assert!(fills_of(&f.list, theme::accent()).contains(&Rect::new(624.0, 27.0 + 46.0, 288.0, 44.0)));
     // Focus stays inside.

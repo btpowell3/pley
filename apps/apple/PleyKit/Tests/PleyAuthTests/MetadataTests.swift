@@ -72,6 +72,38 @@ import Testing
                                          origin: "https://PLEY.example.com:443").issuer == "https://pley.example.com")
     }
 
+    @Test func serverIsAskedForOnlyWhereTheServerNamesIPhonesAndIPads() throws {
+        let origin = "http://192.168.1.20:7539"
+        let android = "https://pley-media-server.github.io/pley/oauth/android.json"
+        func parsed(_ clients: [String]?) throws -> ServerMetadata {
+            try ServerMetadata.parse(document(origin) { o in
+                o["scopes_supported"] = ["library", "play", "playlists", "profiles", "server"]
+                if let clients { o["pley_server_scope_clients"] = clients }
+            }, origin: origin)
+        }
+        // A server from before it named them lists `server` for Android's
+        // phones, yet refuses it to iPhones and iPads.
+        let old = try parsed(nil)
+        #expect(old.serverScopeClients == nil)
+        #expect(old.scope(managing: true) == "library play playlists profiles")
+        #expect(!old.letsManage(.ios))
+        let onlyAndroid = try parsed([android])
+        #expect(onlyAndroid.scope(managing: true) == "library play playlists profiles")
+        #expect(!onlyAndroid.letsManage(.ios))
+        let named = try parsed([android, AppClient.ios.clientID])
+        #expect(named.scope(managing: true) == "library play playlists profiles server")
+        #expect(named.scope == "library play playlists profiles")
+        #expect(named.letsManage(.ios))
+        // The Mac and Apple TV never manage it, named or not.
+        let all = try parsed(AppClient.allCases.map(\.clientID))
+        #expect(!all.letsManage(.macos) && !all.letsManage(.tvos))
+        // Named, but `server` not listed.
+        let unlisted = try ServerMetadata.parse(document(origin) { o in
+            o["pley_server_scope_clients"] = [AppClient.ios.clientID]
+        }, origin: origin)
+        #expect(unlisted.scope(managing: true) == "library play playlists")
+    }
+
     @Test func theIssuerMustBeTheAddressUsed() {
         #expect(refused(document("http://192.168.1.21:7539")) == .otherIssuer("http://192.168.1.21:7539"))
         #expect(refused(document("http://192.168.1.21:7539"))?.message.hasPrefix("this server calls itself") == true)

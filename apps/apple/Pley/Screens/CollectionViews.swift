@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -48,7 +49,7 @@ struct CollectionsGrid: View {
                                         .accessibilityAddTraits(.isHeader)
                                     Text(group.cards.count.formatted(.number.locale(ShownLanguage.locale)))
                                         .font(.subheadline.monospacedDigit())
-                                        .foregroundStyle(.secondary)
+                                        .mutedText()
                                         .accessibilityHidden(true)
                                 }
                                 .padding(.horizontal, Metrics.gutter(regular: layout.wide))
@@ -99,7 +100,7 @@ struct CollectionsGrid: View {
             }
             Text(model.countWords)
                 .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .padding(.vertical, 6)
                 .accessibilityIdentifier("collections.count")
         }
@@ -179,7 +180,7 @@ struct CollectionView: View {
                     header
                     if model.tiles.isEmpty {
                         Text("Nothing in this collection yet")
-                            .foregroundStyle(.secondary)
+                            .mutedText()
                             .padding(.horizontal, Metrics.gutter(regular: layout.wide))
                     } else {
                         TileGrid(app: app, shape: .poster, count: model.tiles.count,
@@ -208,7 +209,7 @@ struct CollectionView: View {
                         if let category = model.category {
                             Text(category)
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .mutedText()
                                 .accessibilityLabel("Category: \(category)")
                                 .accessibilityIdentifier("collection.category")
                         }
@@ -222,7 +223,7 @@ struct CollectionView: View {
                     .accessibilityIdentifier("collection.title")
                 Text(([model.count] + model.notes).joined(separator: " · "))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .accessibilityIdentifier("collection.notes")
                 if layout.wide && !stacked { buttons.padding(.top, 4) }
             }
@@ -314,16 +315,16 @@ struct MergedCollectionView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Collection", systemImage: "square.stack")
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
+                .mutedText()
             Text(model.title)
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("collection.title")
             FlowLayout(spacing: 6) {
                 Text(model.count)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                 ForEach(model.sources) { source in
-                    Text(verbatim: "·").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Text(verbatim: "·").mutedText().accessibilityHidden(true)
                     Button(source.library) { app.shell.open(.collection(source.id)) }
                         .buttonStyle(.borderless)
                         .accessibilityHint("Opens this library's collection")

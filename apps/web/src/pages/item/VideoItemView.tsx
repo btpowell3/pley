@@ -107,7 +107,7 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
     );
   };
 
-  const resumable = !item.user_state.watched && item.user_state.position_ms > 0;
+  const resumable = item.user_state.position_ms > 0;
 
   const onPlay = (fromStart: boolean) =>
     void play(item, {

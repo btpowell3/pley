@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="library_entry_movies">
+        <item quantity="other">영화 %1$,d편</item>
+    </plurals>
+    <plurals name="library_entry_shows">
+        <item quantity="other">프로그램 %1$,d개</item>
+    </plurals>
+    <plurals name="library_entry_artists">
+        <item quantity="other">아티스트 %1$,d명</item>
+    </plurals>
+    <plurals name="library_entry_items">
+        <item quantity="other">항목 %1$,d개</item>
+    </plurals>
+    <string name="library_filter_genre">장르: %1$s</string>
+    <string name="library_filter_label">라벨: %1$s</string>
+    <string name="library_filter_studio">스튜디오: %1$s</string>
+    <string name="library_filter_rated">등급: %1$s</string>
+    <string name="library_filter_watched">시청함</string>
+    <string name="library_filter_unwatched">시청 안 함</string>
+    <string name="library_filter_in_progress">시청 중</string>
+    <string name="library_filter_not_in_progress">시청 중 아님</string>
+    <string name="library_filter_from">%1$s년</string>
+    <string name="library_filter_after">%1$s년 이후</string>
+    <string name="library_filter_before">%1$s년 이전</string>
+    <string name="library_filter_decade">%1$s년대</string>
+    <string name="library_filter_at_most">최대 %1$s개</string>
+    <string name="library_filter_other">%1$s: %2$s</string>
+    <string name="library_filter_any_hdr">모든 HDR</string>
+    <string name="library_filter_title_asc">제목순</string>
+    <string name="library_filter_title_desc">제목 역순</string>
+    <string name="library_filter_year_asc">오래된 순</string>
+    <string name="library_filter_year_desc">최신순</string>
+    <string name="library_filter_release_asc">공개일 오래된 순</string>
+    <string name="library_filter_release_desc">공개일 최신순</string>
+    <string name="library_filter_added_asc">추가일 오래된 순</string>
+    <string name="library_filter_added_desc">최근 추가순</string>
+    <string name="library_filter_rating_asc">평점 낮은 순</string>
+    <string name="library_filter_rating_desc">평점 높은 순</string>
+    <string name="library_filter_user_rating_asc">내 평점 낮은 순</string>
+    <string name="library_filter_user_rating_desc">내 평점 높은 순</string>
+    <string name="library_filter_played_asc">재생한 지 오래된 순</string>
+    <string name="library_filter_played_desc">최근 재생순</string>
+    <string name="library_filter_duration_asc">짧은 순</string>
+    <string name="library_filter_duration_desc">긴 순</string>
+    <string name="library_filter_plays_asc">재생 횟수 적은 순</string>
+    <string name="library_filter_plays_desc">재생 횟수 많은 순</string>
+    <string name="library_filter_sorted_by">정렬: %1$s</string>
+    <string name="collection_order_release">공개일순</string>
+    <string name="collection_order_title">제목순</string>
+    <string name="collection_order_custom">사용자 지정 순서</string>
+</resources>

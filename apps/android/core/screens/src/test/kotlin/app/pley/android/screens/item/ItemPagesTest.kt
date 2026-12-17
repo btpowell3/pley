@@ -47,9 +47,18 @@ class ItemPagesTest {
     }
 
     @Test
-    fun `a watched movie plays again rather than resuming`() {
-        val p = page(movie(positionMs = 3_480_000, watched = true))
+    fun `a watched movie plays again`() {
+        val p = page(movie(positionMs = 0, watched = true))
         assertEquals(PrimaryAction.Kind.Play, p.primary.kind)
+        assertTrue(p.watched)
+    }
+
+    @Test
+    fun `a watched movie stopped part way through a rewatch resumes`() {
+        val p = page(movie(positionMs = 3_480_000, durationMs = 9_060_000, watched = true))
+        assertEquals(PrimaryAction.Kind.Resume, p.primary.kind)
+        assertTrue(p.fromStart)
+        assertEquals("1h 33m left", p.primary.timeLeft)
         assertTrue(p.watched)
     }
 

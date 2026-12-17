@@ -91,10 +91,15 @@ fun unwatchedCount(item: ItemSummary): Int {
 /** A video the player plays: a movie, an episode or an extra (not a show, a season or music). */
 fun isPlayableVideo(kind: ItemKind): Boolean = kind == ItemKind.Movie || kind == ItemKind.Episode || kind == ItemKind.Extra
 
-/** An item's resume point is worth showing: started, not finished, not marked watched. */
+/**
+ * An item's resume point is worth showing: started and not finished. A
+ * video stopped part way through a rewatch is too, since reaching 90 %
+ * clears its place; a book heard to its end is not.
+ */
 fun isInProgress(item: ItemSummary): Boolean {
     val duration = item.durationMs ?: return false
-    return !item.userState.watched && item.userState.positionMs > 0 && item.userState.positionMs < duration
+    if (item.userState.watched && !isPlayableVideo(item.kind)) return false
+    return item.userState.positionMs > 0 && item.userState.positionMs < duration
 }
 
 /**

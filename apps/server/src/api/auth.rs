@@ -97,6 +97,9 @@ pub async fn server_status(
         "name": settings.server_name,
         // The server language, for devices in a language Pley doesn't have.
         "language": crate::i18n::server_language(&settings.language),
+        // How devices write dates and times while theirs are Automatic.
+        "date_format": if settings.date_format.is_empty() { "auto" } else { settings.date_format.as_str() },
+        "time_format": if settings.time_format.is_empty() { "auto" } else { settings.time_format.as_str() },
         "version": crate::VERSION,
         "commit": crate::COMMIT,
         "source": crate::SOURCE,

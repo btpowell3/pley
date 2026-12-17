@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_title">サーバーを管理</string>
+    <string name="admin_me_group">サーバー</string>
+    <string name="admin_me_value">ライブラリ、アカウント、ダッシュボード</string>
+    <string name="admin_me_sign_in">このスマートフォンから管理するには、もう一度サインインしてください</string>
+    <string name="admin_section_dashboard">ダッシュボード</string>
+    <string name="admin_section_dashboard_value">再生中のもの、サーバーの負荷とストレージ</string>
+    <string name="admin_section_libraries">ライブラリ</string>
+    <string name="admin_section_libraries_value">フォルダー、スキャン、並び順</string>
+    <string name="admin_section_users">ユーザー</string>
+    <string name="admin_section_users_value">アカウント、プロフィール、表示できるもの</string>
+    <string name="admin_section_invitations">招待</string>
+    <string name="admin_section_invitations_value">アカウントを作成できるリンク</string>
+    <string name="admin_web_only">サーバーの設定、ネットワーク、トランスコーダー、リクエスト、ライブTVはPleyのウェブアプリで変更します。</string>
+    <string name="admin_sign_in_title">サーバーを管理するには、もう一度サインインしてください</string>
+    <string name="admin_sign_in_body">このスマートフォンはサインイン時にサーバーの管理を許可されていません。コードではなくブラウザーでもう一度サインインし、「サーバーの管理」にチェックを入れてください。</string>
+    <string name="admin_sign_in_action">もう一度サインイン</string>
+    <string name="admin_browser_title">サーバーの管理にはブラウザーが必要です</string>
+    <string name="admin_browser_body">サーバーの管理を許可できるのは、このスマートフォンのブラウザーからのサインインだけですが、サーバーのページを開けるブラウザーがありません。ブラウザーをインストールしてから、ここに戻ってもう一度サインインしてください。</string>
+    <string name="admin_not_admin_title">サーバーを管理できるのは管理者だけです</string>
+    <string name="admin_not_admin_body">このスマートフォンから管理するには、管理者のアカウントでサインインしてください。</string>
+    <string name="admin_load_failed">このページを読み込めませんでした</string>
+    <string name="admin_lost_title">このサーバーを管理できなくなりました</string>
+    <string name="admin_lost_body">サーバーがこのスマートフォンからの管理を許可しなくなりました。アカウントの管理者の役割やこのサインインの権限が取り消されたか、別のプロフィールでサインインしています。</string>
+    <string name="admin_lost_action">マイページに戻る</string>
+    <string name="admin_loading">読み込み中…</string>
+    <string name="admin_save">保存</string>
+    <string name="admin_cancel">キャンセル</string>
+    <string name="admin_number_range">%1$d～%2$d</string>
+</resources>

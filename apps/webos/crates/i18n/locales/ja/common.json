@@ -1,0 +1,28 @@
+{
+  "actions": {
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "open": "開く",
+    "retry": "再試行"
+  },
+  "badges": {
+    "live": "ライブ",
+    "onNow": "放送中",
+    "new": "初回"
+  },
+  "keyboard": {
+    "field": "テキスト欄",
+    "shift": "Shift",
+    "space": "スペース",
+    "delete": "削除",
+    "clear": "クリア",
+    "done": "完了"
+  },
+  "pad": {
+    "delete": "削除",
+    "ok": "OK"
+  },
+  "stepper": {
+    "okResets": "OKでリセット"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "hero": {
+    "info": "Info"
+  },
+  "states": {
+    "failed": "Startseite konnte nicht geladen werden",
+    "noLibraries": "Noch keine Mediatheken",
+    "noLibrariesBody": "Bitte den Serverbesitzer, eine Mediathek hinzuzufügen.",
+    "scanning": "Mediatheken werden gescannt…",
+    "scanningBody": "Neue Titel erscheinen hier, sobald sie gefunden werden.",
+    "empty": "Hier ist noch nichts",
+    "emptyBody": "Deine Mediatheken sind leer. Lege Medien in ihre Ordner und starte einen Scan."
+  },
+  "comesNext": "Diese Seite kommt bald in die native App.",
+  "featured": {
+    "newIn": "Neu in {{library}}",
+    "new": "Neu",
+    "onList": "Auf deiner Liste"
+  }
+}

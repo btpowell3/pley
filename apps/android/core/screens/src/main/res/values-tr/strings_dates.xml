@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dates_date_format">Tarih biçimi</string>
+    <string name="dates_time_format">Saat biçimi</string>
+    <string name="dates_automatic">Otomatik (%1$s)</string>
+    <string name="dates_24_hour">24 saat (%1$s)</string>
+    <string name="dates_12_hour">12 saat (%1$s)</string>
+    <string name="dates_hint">Bu cihazın tarih ve saat biçimi.</string>
+</resources>

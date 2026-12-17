@@ -8,13 +8,21 @@ sub init()
     m.column = m.top.findNode("column")
     m.text = m.top.findNode("text")
     m.heading = m.top.findNode("heading")
+    m.context = m.top.findNode("context")
     m.line = m.top.findNode("line")
+    m.left = m.top.findNode("left")
     m.genres = m.top.findNode("genres")
     m.credits = m.top.findNode("credits")
     m.tagline = m.top.findNode("tagline")
     m.summary = m.top.findNode("summary")
     m.note = m.top.findNode("note")
     m.buttons = m.top.findNode("buttons")
+    ' The buttons' height with a round button's name under them, as ChipRow
+    ' draws them: 72, then the name 16 px under, a line of caption type.
+    name = CreateObject("roSGNode", "Label")
+    name.font = uiType("caption")
+    name.text = "Ag"
+    m.buttonsRoom = 72 + 16 + Int(name.boundingRect().height)
     m.rows = m.top.findNode("rows")
     m.message = m.top.findNode("message")
     m.stage = m.top.findNode("stage")
@@ -32,7 +40,7 @@ sub init()
     m.panel.observeField("visible", "onPanel")
     m.message.text = t("common.states.loading")
     ' Pley's type, as Android TV's title page.
-    fonts = { heading: "heroTitle", genres: "label", credits: "label", tagline: "title", summary: "bodyLarge", note: "label", message: "bodyLarge", panelTitle: "section" }
+    fonts = { heading: "heroTitle", context: "title", left: "label", genres: "label", credits: "label", tagline: "title", summary: "bodyLarge", note: "label", message: "bodyLarge", panelTitle: "section" }
     for each id in fonts
         m.top.findNode(id).font = uiType(fonts[id])
     end for
@@ -41,9 +49,11 @@ sub init()
     m.infoTitle = m.top.findNode("infoTitle")
     m.infoLine = m.top.findNode("infoLine")
     m.infoName = m.top.findNode("infoName")
+    m.infoNote = m.top.findNode("infoNote")
     m.infoSummary = m.top.findNode("infoSummary")
     m.infoTitle.font = uiType("heroTitle")
     m.infoName.font = uiType("title")
+    m.infoNote.font = uiType("caption")
     m.infoSummary.font = uiType("bodyLarge")
     ' The episode the info block shows (invalid for the title's own).
     m.infoTile = invalid
@@ -168,14 +178,16 @@ sub showDetail()
     m.detail = contentDetail(m.item, m.global.session.server, m.onDeck)
     m.message.visible = false
     m.heading.text = m.detail.heading
+    m.context.text = m.detail.context
     ' Each answer (the on-deck one, a reload, a rating) draws the line and
     ' lays the words out again only when they changed.
     parts = contentDetailParts(m.item)
     if FormatJson(parts) <> FormatJson(m.line.parts) then m.line.parts = parts
+    m.left.text = m.detail.timeLeft
     m.genres.text = m.detail.genres
     m.credits.text = m.detail.credits
     m.tagline.text = m.detail.tagline
-    ' Three lines of summary, as on Android TV; two under a credits line, so
+    ' Three lines of summary, as on Android TV; two over a credits line, so
     ' a heading of two lines keeps clear of the rows' title. More's Details
     ' has the whole of it.
     m.summary.maxLines = 3
@@ -225,11 +237,12 @@ sub showDetail()
     end if
 end sub
 
-' The labels with text, one under the other.
+' The labels with text, one under the other, as Android TV's hero has
+' them: who made it and who is in it under the summary.
 sub layoutText()
     shown = [m.heading]
     spacings = []
-    for each part in [{ label: m.line, gap: 20 }, { label: m.genres, gap: 12 }, { label: m.credits, gap: 8 }, { label: m.tagline, gap: 28 }, { label: m.summary, gap: 20 }, { label: m.note, gap: 28 }]
+    for each part in [{ label: m.context, gap: 8 }, { label: m.line, gap: 20 }, { label: m.left, gap: 8 }, { label: m.genres, gap: 12 }, { label: m.tagline, gap: 28 }, { label: m.summary, gap: 20 }, { label: m.credits, gap: 16 }, { label: m.note, gap: 28 }]
         shows = false
         if part.label.hasField("parts")
             shows = part.label.parts <> invalid and part.label.parts.Count() > 0
@@ -380,15 +393,15 @@ sub keepRow(key as string, row as object, wide as boolean)
     m.rowNodes[key] = { node: row, wide: wide }
 end sub
 
-' The rows there are, in their order; the focus stays on its row while
-' the person is in them. Rows that come after the others (More Like
-' This, the collections) join the end of the content the list shows, so
-' the rows there keep their tiles; a row that comes above others (the
-' seasons, a season's episodes) makes a new content, as each row's size
-' goes with its place.
+' The rows there are, in Android TV's order (Extras over Cast & crew); the
+' focus stays on its row while the person is in them. Rows that come
+' after the others (More Like This, the collections) join the end of the
+' content the list shows, so the rows there keep their tiles; a row that
+' comes above others (the seasons, a season's episodes) makes a new
+' content, as each row's size goes with its place.
 sub showRows()
     keys = []
-    for each key in ["seasons", "episodes", "credits", "extras", "related", "collections"]
+    for each key in ["seasons", "episodes", "extras", "credits", "related", "collections"]
         if m.rowNodes.DoesExist(key) then keys.Push(key)
     end for
     if keys.Count() = 0 or FormatJson(keys) = FormatJson(m.rowKeys) then return
@@ -448,12 +461,20 @@ end function
 
 ' The rows 64 px under the title's words and buttons, not at a fixed
 ' place: a short summary left a third of the screen empty above them.
-' Between 560 and 940; the page slides by as much to bring them to 360,
-' under the info block.
+' Under the buttons they keep the room of a round button's name, which
+' shows while it has the focus, as Android TV keeps it: measured with
+' the name or without it, as the focus was when a row came, the rows
+' moved. Between 560 and 940; the page slides by as much to bring them
+' to 360, under the info block.
 sub placeRows()
     rect = m.column.boundingRect()
     if rect.height <= 0 then return
-    y = Int(rect.y + rect.height + 64)
+    bottom = rect.y + rect.height
+    if m.buttons.visible
+        text = m.text.boundingRect()
+        bottom = rect.y + text.y + text.height + m.column.itemSpacings[0] + m.buttonsRoom
+    end if
+    y = Int(bottom + 64)
     if y < 560 then y = 560
     if y > 940 then y = 940
     if m.rows.translation[1] <> y then m.rows.translation = [168, y]
@@ -487,15 +508,24 @@ sub focusRows(onRows as boolean)
         else
             m.top.setFocus(true)
         end if
+        ' The rows back at their first (fixedFocus keeps the one Back was
+        ' pressed in at the top, the rows above it cut), as Home's do; out of
+        ' the focus, onRowFocused asks for no season's episodes.
+        if m.rowKeys <> invalid and m.rowKeys.Count() > 0 then m.rows.jumpToItem = 0
     end if
 end sub
 
-' The info block: the title and its line as the page has them, then the
-' episode focus is on (tile), or the title's own summary.
+' The info block: the title and its line as the page has them, an
+' episode's "S1 E2 · Pilot" first on it (the page shows it on a line of its
+' own, which the block takes the place of), as Home's info block does; then
+' the episode focus is on (tile), or the title's own summary.
 sub fillInfo(tile as dynamic)
     if m.detail = invalid then return
     m.infoTitle.text = m.detail.heading
-    m.infoLine.parts = m.line.parts
+    parts = []
+    if m.detail.context <> invalid and m.detail.context <> "" then parts.Push({ text: m.detail.context })
+    parts.Append(m.line.parts)
+    m.infoLine.parts = parts
     m.infoTile = invalid
     infoFor(tile, true)
 end sub
@@ -511,13 +541,28 @@ sub infoFor(tile as dynamic, force as boolean)
     m.infoTile = tile
     if tile = invalid
         m.infoName.visible = false
+        m.infoNote.visible = false
         m.infoSummary.translation = [0, 164]
         m.infoSummary.text = m.detail.summary
         return
     end if
-    name = tile.title
-    if tile.subtitle <> invalid and tile.subtitle <> "" then name = name + " · " + tile.subtitle
-    m.infoName.text = name
+    ' Its name, then its time and whether it was watched in muted words, as
+    ' Android TV's block has them, but on the name's line: under it, the
+    ' summary's two lines would reach the row's title. The name gives way
+    ' to the note when both don't fit.
+    note = ""
+    if tile.subtitle <> invalid then note = tile.subtitle
+    m.infoName.width = 0
+    m.infoName.text = tile.title
+    m.infoNote.width = 0
+    m.infoNote.text = note
+    m.infoNote.visible = note <> ""
+    nameWidth = Int(m.infoName.boundingRect().width) + 2
+    room = 1500
+    if m.infoNote.visible then room = room - 24 - Int(m.infoNote.boundingRect().width) - 2
+    if nameWidth > room then nameWidth = room
+    m.infoName.width = nameWidth
+    m.infoNote.translation = [nameWidth + 24, 170]
     m.infoName.visible = true
     m.infoSummary.translation = [0, 212]
     summary = ""
@@ -760,12 +805,14 @@ end sub
 
 ' The page under the panel is drawn only where the panel leaves it, at
 ' its left: the panel is opaque, and drawing the whole page beneath it
-' too held its scrolling near 40 fps.
+' too held its scrolling near 40 fps. Without the panel, the whole screen:
+' a Roku draws nothing inside a clippingRect of [0, 0, 0, 0] (brs-node
+' draws all), which left the page blank once a panel closed.
 sub onPanel()
     if m.panel.visible
         m.under.clippingRect = [0, 0, 720, 1080]
     else
-        m.under.clippingRect = [0, 0, 0, 0]
+        m.under.clippingRect = [0, 0, 1920, 1080]
     end if
 end sub
 

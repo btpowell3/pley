@@ -505,29 +505,18 @@ public static class ItemFormat
         : index != null ? Strings.T("item.format.seasonNumber", ("number", index))
         : Strings.T("item.format.season");
 
-    /// <summary>"2023-04-01" → "Apr 1, 2023" (en-US) or "1 Apr 2023" (en-GB, "1 avr. 2023" in French); what doesn't parse comes back as it is.</summary>
-    public static string Date(string? date, CultureInfo? culture = null) => DateIn(date, culture, false);
+    /// <summary>"2023-04-01" → "Apr 1, 2023", "1 Apr 2023" ("1 avr. 2023" in French), as the Date format writes it (<see cref="DateFormats"/>); what doesn't parse comes back as it is.</summary>
+    public static string Date(string? date, CultureInfo? culture = null) => DateIn(date, culture, DateForm.Full);
 
-    /// <summary>"2024-03-12" → "March 12, 2024" (en-US) or "12 March 2024" (en-GB, "12 de marzo de 2024" in Spanish): air dates on item pages.</summary>
-    public static string LongDate(string? date, CultureInfo? culture = null) => DateIn(date, culture, true);
+    /// <summary>"2024-03-12" → "March 12, 2024", "12 March 2024" ("12 de marzo de 2024" in Spanish), as the Date format writes it: air dates on item pages.</summary>
+    public static string LongDate(string? date, CultureInfo? culture = null) => DateIn(date, culture, DateForm.Long);
 
-    /// <summary>
-    /// A day in the order <paramref name="culture"/> (else the language shown's) puts the day and
-    /// the month, with its month names, as Java's medium and long styles do for the languages
-    /// people use: .NET has no medium style of its own.
-    /// </summary>
-    static string DateIn(string? date, CultureInfo? culture, bool fullMonth)
+    /// <summary>A day in <paramref name="culture"/>'s words (the language shown's without), as the Date format writes it.</summary>
+    static string DateIn(string? date, CultureInfo? culture, DateForm form)
     {
         if (string.IsNullOrEmpty(date)) return "";
         if (!DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)) return date!;
-        var c = culture ?? Strings.Culture;
-        var month = fullMonth ? "MMMM" : "MMM";
-        var dayFirst = c.DateTimeFormat.MonthDayPattern.TrimStart().StartsWith("d", StringComparison.Ordinal);
-        // Spanish joins the day, a month written out and the year with "de": "12 de marzo de 2024".
-        var pattern = !dayFirst ? $"{month} d, yyyy"
-            : fullMonth && c.TwoLetterISOLanguageName == "es" ? "d 'de' MMMM 'de' yyyy"
-            : $"d {month} yyyy";
-        return day.ToString(pattern, c);
+        return DateFormats.Date(day, form, culture);
     }
 
     /// <summary>The parts that are neither null nor empty, joined.</summary>

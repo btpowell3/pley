@@ -1,28 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { categoryKey, liveQueries, type Channel, type LiveCategory, type Program } from "@/api/livetv";
-import { currentLocale, t } from "@/i18n";
+import { t } from "@/i18n";
+import { writeDate, writeTime } from "@/i18n/dates";
 
 export { ChannelLogo } from "@/components/ChannelLogo";
 export { useNow } from "@/lib/hooks";
 
-let formats: { language: string; time: Intl.DateTimeFormat; day: Intl.DateTimeFormat } | null = null;
-
-/** The guide's time and day formats in the language shown, made once for each language: the guide formats thousands. */
-function guideFormats() {
-  const language = currentLocale();
-  if (formats?.language !== language) {
-    formats = {
-      language,
-      time: new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit" }),
-      day: new Intl.DateTimeFormat(language, { weekday: "short", day: "numeric", month: "short" }),
-    };
-  }
-  return formats;
-}
-
-/** "20:00" (or "8:00 PM"), as the language shown writes times. */
+/** "20:00" (or "8:00 PM"), as the Time format writes times. */
 export function formatTime(ts: number): string {
-  return guideFormats().time.format(new Date(ts * 1000));
+  return writeTime(new Date(ts * 1000));
 }
 
 /** "20:00 – 21:00". */
@@ -41,7 +27,7 @@ export function formatGuideDay(ts: number, now: number): string {
   if (apart === 0) return t("time.today", { ns: "livetv" });
   if (apart === 1) return t("time.tomorrow", { ns: "livetv" });
   if (apart === -1) return t("time.yesterday", { ns: "livetv" });
-  return guideFormats().day.format(new Date(ts * 1000));
+  return writeDate(new Date(ts * 1000), "weekday");
 }
 
 /** Minutes left of a program: "12 min left". */

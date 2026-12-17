@@ -112,6 +112,7 @@ function setup(settings: { playbackDetails: boolean } = { playbackDetails: false
     installId: () => "tizen-tv",
     onEvent: () => () => undefined,
     platform: { createEngine: () => engine, keepAwake: () => undefined, clock24: () => true },
+    clock24: () => true,
   } as unknown as AppState;
   act(() =>
     render(

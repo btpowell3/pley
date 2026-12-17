@@ -108,7 +108,7 @@ function setup(preference: () => PlayerPreference = () => "auto") {
     firstFrame: () => heard.push("firstFrame"),
     error: (e) => heard.push(`error ${e.kind}`),
     tracks: () => heard.push("tracks"),
-    seekFailed: (t) => heard.push(`seekFailed ${t}`),
+    seekFailed: (t, _slow, how) => heard.push(how ? `seekFailed ${t} ${how}` : `seekFailed ${t}`),
     restarted: () => {
       heard.push("restarted");
       log.push("restarted");
@@ -341,7 +341,7 @@ describe("a seek AVPlay refused in a file played as it is", () => {
     engine.switchForSeek(1_200_000);
     heard.length = 0;
     video().listener!.error(unsupported);
-    expect(heard).toEqual(["seekFailed 1200000"]);
+    expect(heard).toEqual(["seekFailed 1200000 VIDEO_NOT_OPENED"]);
     expect(made.avplay.length).toBe(1);
     // And that kind stays on AVPlay: the remux the session starts plays there.
     engine.prepare(uhd(), true);
@@ -355,9 +355,86 @@ describe("a seek AVPlay refused in a file played as it is", () => {
     const b = setup();
     b.engine.prepare(source({ hls: true, mime: null }), true);
     expect(b.engine.switchForSeek(1_200_000)).toBe(false);
+    // Dolby Vision's profile 5 has no base layer a TV shows without it, and H.264 in HDR isn't <video>'s.
     const c = setup();
-    c.engine.prepare(source({}, { range: "hdr10" }), true);
+    c.engine.prepare(source({}, { range: "dolby_vision", dvProfile: 5, bitDepth: 10 }), true);
     expect(c.engine.switchForSeek(1_200_000)).toBe(false);
+    const d = setup();
+    d.engine.prepare(source({}, { codec: "h264", range: "hdr10", bitDepth: 10 }), true);
+    expect(d.engine.switchForSeek(1_200_000)).toBe(false);
+  });
+
+  it("plays a 4K HEVC file in HDR there too, keeping its own audio: HDR10, HDR10+, HLG and Dolby Vision with a base layer", () => {
+    for (const video of [
+      { range: "hdr10", dvProfile: null },
+      { range: "hdr10plus", dvProfile: null },
+      { range: "hlg", dvProfile: null },
+      // The issue's episode: Dolby Vision over HDR10, 3840x1600, with E-AC-3.
+      { range: "dolby_vision", dvProfile: 8 },
+      { range: "dolby_vision", dvProfile: 7 },
+      { range: "sdr", dvProfile: 8 },
+    ] as const) {
+      const { engine, log, made } = setup();
+      engine.prepare(source({}, { width: 3840, height: 1600, bitDepth: 10, ...video }), true);
+      expect(engine.activePlayer()).toBe("avplay");
+      expect(engine.switchForSeek(1_200_000)).toBe(true);
+      expect(log.slice(-2)).toEqual(["video created", "video prepare 1200000 play"]);
+      expect(made.video[0]!.prepared[0]).toMatchObject({ url: "http://nas:7539/api/media/pley_mk_KEY/file.mkv", audioCodec: "eac3" });
+    }
+  });
+
+  it("still starts a file in HDR on AVPlay: <video> is only for the seek AVPlay refused", () => {
+    const { engine } = setup();
+    engine.prepare(source({}, { width: 3840, height: 1600, range: "dolby_vision", dvProfile: 8, bitDepth: 10 }), true);
+    expect(engine.activePlayer()).toBe("avplay");
+    expect(chooseEngine(source({}, { range: "hdr10", bitDepth: 10 }), "auto", true).engine).toBe("video");
+    expect(chooseEngine(source({}, { range: "hdr10", bitDepth: 10 }), "auto").engine).toBe("avplay");
+  });
+
+  it("keeps a 1080p SDR file on <video> after a 4K or HDR file of the same codecs failed there", () => {
+    for (const video of [
+      { width: 3840, height: 1600, range: "dolby_vision", dvProfile: 7, bitDepth: 10 },
+      { width: 3840, height: 2160, range: "hdr10", dvProfile: null, bitDepth: 10 },
+      { width: 3840, height: 2160, range: "sdr", dvProfile: null, bitDepth: 8 },
+    ] as const) {
+      const { engine, video: element } = setup();
+      engine.prepare(source({}, video), true);
+      engine.switchForSeek(1_200_000);
+      element().listener!.error(unsupported);
+      // The same file isn't tried on <video> at its next refused seek; the
+      // next episode, in 1080p SDR, starts on <video> as before.
+      engine.prepare(source({}, video), true);
+      expect(engine.switchForSeek(1_200_000)).toBe(false);
+      engine.prepare(source(), true);
+      expect(engine.activePlayer()).toBe("video");
+    }
+  });
+
+  it("says why <video> didn't take the file, for the server's log, and nothing once it does", () => {
+    const names = (prepare: (engine: ReturnType<typeof setup>["engine"]) => void, preference?: () => "avplay" | "auto") => {
+      const { engine } = setup(preference);
+      prepare(engine);
+      expect(engine.switchForSeek(1_200_000)).toBe(false);
+      return engine.switchRefusal();
+    };
+    expect(names((e) => e.prepare(source({ audioDefault: false }, { width: 3840, height: 2160 }), true))).toBe("NO_VIDEO_TRACK");
+    expect(names((e) => e.prepare(source({}, { width: 7680, height: 4320 }), true))).toBe("NO_VIDEO_SIZE");
+    expect(names((e) => e.prepare(source({}, { range: "dolby_vision", dvProfile: 5, bitDepth: 10 }), true))).toBe("NO_VIDEO_HDR");
+    expect(names((e) => e.prepare(source({ audioCodec: "truehd" }, { width: 3840, height: 2160 }), true))).toBe("NO_VIDEO_AUDIO");
+    expect(names((e) => e.prepare(uhd(), true), () => "avplay")).toBe("NO_VIDEO_SETTING");
+    // <video> couldn't open that kind of file at an earlier seek.
+    const { engine, video } = setup();
+    engine.prepare(uhd(), true);
+    expect(engine.switchForSeek(1_200_000)).toBe(true);
+    expect(engine.switchRefusal()).toBeNull();
+    video().listener!.error(unsupported);
+    engine.prepare(uhd(), true);
+    expect(engine.switchForSeek(1_200_000)).toBe(false);
+    expect(engine.switchRefusal()).toBe("NO_VIDEO_FAILED");
+    // Every name fits after AVPlay's longest in the 64 characters the server keeps.
+    for (const name of ["NO_VIDEO_SETTING", "NO_VIDEO_FAILED", "NO_VIDEO_FORMAT"]) {
+      expect(`SEEK_ERROR_PLAYER_ERROR_INVALID_OPERATION_THEN_${name}`.length).toBeLessThanOrEqual(64);
+    }
   });
 
   it("doesn't when <video> plays already, or failed on that kind of file", () => {

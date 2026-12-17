@@ -673,8 +673,8 @@ done
                 {
                     foreach (var line in File.ReadAllLines("/proc/self/status"))
                     {
-                        if (line.StartsWith("VmRSS:")) rss = line.Substring(6).Trim();
-                        else if (line.StartsWith("VmHWM:")) peak = line.Substring(6).Trim();
+                        if (line.StartsWith("VmRSS:", StringComparison.Ordinal)) rss = line.Substring(6).Trim();
+                        else if (line.StartsWith("VmHWM:", StringComparison.Ordinal)) peak = line.Substring(6).Trim();
                     }
                 }
                 catch (Exception)
@@ -688,9 +688,9 @@ done
                 {
                     foreach (var line in File.ReadAllLines("/proc/meminfo"))
                     {
-                        if (line.StartsWith("MemAvailable:")) available = line.Substring(13).Trim();
-                        else if (line.StartsWith("MemFree:")) free = line.Substring(8).Trim();
-                        else if (line.StartsWith("SwapFree:")) swap = line.Substring(9).Trim();
+                        if (line.StartsWith("MemAvailable:", StringComparison.Ordinal)) available = line.Substring(13).Trim();
+                        else if (line.StartsWith("MemFree:", StringComparison.Ordinal)) free = line.Substring(8).Trim();
+                        else if (line.StartsWith("SwapFree:", StringComparison.Ordinal)) swap = line.Substring(9).Trim();
                     }
                     adj = File.ReadAllText("/proc/self/oom_score_adj").Trim();
                 }

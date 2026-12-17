@@ -1,3 +1,4 @@
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -36,13 +37,13 @@ struct StateView: View {
             VStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.largeTitle)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .accessibilityHidden(true)
                 Text(title).font(.headline)
                 Text(asSentence(why))
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                 Button("Try again", action: retry)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.themedProminent)
                     .accessibilityIdentifier("state.retry")
             }
             .multilineTextAlignment(.center)
@@ -53,10 +54,10 @@ struct StateView: View {
             VStack(spacing: 12) {
                 Image(systemName: symbol)
                     .font(.largeTitle)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .accessibilityHidden(true)
                 Text(text)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                 if let action {
                     Button(action.label, action: action.run)
                 }

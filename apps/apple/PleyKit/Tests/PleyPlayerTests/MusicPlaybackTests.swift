@@ -54,6 +54,11 @@ final class FakeMusicOutput: MusicOutput {
 
     func stop() { calls.append("stop") }
 
+    /// The speeds it was told to play at, in order.
+    private(set) var speeds: [Double] = []
+
+    func setSpeed(_ speed: Double) { speeds.append(speed) }
+
     func release() {
         released = true
         continuation.finish()
@@ -352,7 +357,7 @@ struct MusicPlaybackTests {
         rig.music.obey(.next, for: id)
         try await rig.playing(loads: 4)
         #expect(rig.music.state.track?.id == 305)
-        // Next at the queue's end does nothing.
+        // Next at the queue's end moves nothing.
         id = try #require(rig.music.sessionId)
         rig.music.obey(.next, for: id)
         try await Task.sleep(for: .milliseconds(50))

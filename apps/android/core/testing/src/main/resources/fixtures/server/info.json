@@ -4,5 +4,7 @@
   "setup_required": false,
   "setup_code_required": false,
   "two_step_required": false,
-  "language": null
+  "language": null,
+  "date_format": "auto",
+  "time_format": "auto"
 }

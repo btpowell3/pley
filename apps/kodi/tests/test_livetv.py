@@ -109,12 +109,10 @@ class WhatsOnTest(unittest.TestCase):
         self.assertAlmostEqual(livetv.progress(NEWS["now"], NOW), 0.25)
 
     def test_times_as_kodi_writes_them(self):
-        self.assertEqual(livetv.time_format(), "%H:%M", "no seconds")
-        self.assertEqual(livetv.span(NEWS["now"]), "%s – %s" % (clock(NOW - 900), clock(NOW + 2700)))
+        self.assertEqual(livetv.span(NEWS["now"]), "%s – %s" % (clock(NOW - 900), clock(NOW + 2700)), "no seconds")
         xbmc.region["time"] = "%I:%M:%S %p"
         self.addCleanup(xbmc.region.update, {"time": "%H:%M:%S"})
-        self.assertEqual(livetv.time_format(), "%I:%M %p")
-        self.assertFalse(livetv.clock(NOW).startswith("0"), "8:15 PM, as the web writes it")
+        self.assertEqual(livetv.clock(NOW), time.strftime("%I:%M %p", time.localtime(NOW)).lstrip("0"), "8:15 PM, as the web writes it")
         self.assertEqual(livetv.left(NEWS["now"], NOW), "45 min left")
         self.assertEqual(livetv.episode(NEWS["now"]), "S1 · E7")
         self.assertEqual(livetv.badges(NEWS["now"]), ["Live"])
@@ -144,6 +142,10 @@ class WhatsOnTest(unittest.TestCase):
                     self.assertNotIn(livetv.day(at(days + 2, 0, 1), now), ("Today", "Tomorrow"))
                     self.assertNotIn(livetv.day(at(days - 2, 23, 59), now), ("Today", "Yesterday"))
         later = time.localtime(at(3, 0, 1))
+        # English with no region: month first, as English writes a date with none.
+        self.assertEqual(livetv.day(at(3, 0, 1), NOW), "%s, %s %d" % (time.strftime("%a", later), time.strftime("%b", later), later.tm_mday))
+        xbmc.region["datelong"] = "%A, %d %B %Y"
+        self.addCleanup(xbmc.region.pop, "datelong")
         self.assertEqual(livetv.day(at(3, 0, 1), NOW), "%s %d %s" % (time.strftime("%a", later), later.tm_mday, time.strftime("%b", later)))
 
     def test_what_kodis_info_says(self):

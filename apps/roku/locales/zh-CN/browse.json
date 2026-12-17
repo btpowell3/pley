@@ -109,11 +109,6 @@
     "allResolutions": "所有分辨率",
     "allDynamicRanges": "所有动态范围",
     "rows": {
-      "show": "显示：{{value}}",
-      "genre": "类型：{{value}}",
-      "year": "年份：{{value}}",
-      "resolution": "分辨率：{{value}}",
-      "dynamicRange": "动态范围：{{value}}",
       "anyGenre": "任意",
       "anyYear": "任意",
       "anyResolution": "所有分辨率",

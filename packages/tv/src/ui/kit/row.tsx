@@ -230,7 +230,9 @@ export function SectionPage(p: {
   if (at && at.section.anchor !== null) shift = Math.max(0, at.y - at.section.anchor);
   shift += p.extraShift ?? 0;
   if (hold !== null) shift = hold;
-  const clip = shift > 0 && p.clipAbove !== undefined ? `clip-path:inset(${p.clipAbove}px 0 0 0);-webkit-clip-path:inset(${p.clipAbove}px 0 0 0)` : "";
+  // What scrolls above the clip line is cut off by a box that starts there, as the grid's viewport is:
+  // on a 2019 Samsung set, clip-path left the rows on screen where the grid's box cut them off.
+  const clip = shift > 0 && p.clipAbove !== undefined ? p.clipAbove : 0;
   const near = positions.filter(({ section, y: sy }) => sy + section.height >= shift - SCREEN && sy <= shift + 2 * SCREEN);
   const jump = shown.current !== null && Math.abs(shift - shown.current) > SCREEN;
   // A jump's place is applied now, so the next render, which puts the slide back, doesn't animate it.
@@ -239,24 +241,27 @@ export function SectionPage(p: {
     shown.current = shift;
   });
   return (
-    <div class={p.class} style={`position:absolute;left:0;top:0;right:0;bottom:0;${clip}`}>
-      <G kind="col" class="page-scroll" style={`transform:translateY(${-shift}px)${jump ? ";transition:none" : ""}`} elRef={(el) => (scrollEl.current = el)}>
-        {near.map(({ section, y: sy }) => (
-          <div key={section.key} style={`position:absolute;left:0;right:0;top:${sy}px;height:${section.height}px`}>
-            {section.render(() => {
-              setFocusedKey(section.key);
-              const el = ui.focus.current;
-              const box = scrollEl.current;
-              // A hero (the page's top) brings the page to its top for the pointer too: it is big enough to stay under it.
-              if (ui.focus.byPointer && section.anchor !== null && el && box && box.contains(el)) {
-                const lo = topIn(el, box);
-                setHeld(nudge(shown.current ?? shift, lo, lo + el.offsetHeight, p.clipAbove ?? 0, SCREEN));
-              } else setHeld(null);
-              p.onFocusSection?.(section.key);
-            })}
-          </div>
-        ))}
-      </G>
+    <div class={p.class} style={`position:absolute;left:0;top:${clip}px;right:0;bottom:0${clip ? ";overflow:hidden" : ""}`}>
+      {/* The page's content keeps its place on the screen whichever line the box starts at. */}
+      <div style={`position:absolute;left:0;right:0;top:${-clip}px`}>
+        <G kind="col" class="page-scroll" style={`transform:translateY(${-shift}px)${jump ? ";transition:none" : ""}`} elRef={(el) => (scrollEl.current = el)}>
+          {near.map(({ section, y: sy }) => (
+            <div key={section.key} style={`position:absolute;left:0;right:0;top:${sy}px;height:${section.height}px`}>
+              {section.render(() => {
+                setFocusedKey(section.key);
+                const el = ui.focus.current;
+                const box = scrollEl.current;
+                // A hero (the page's top) brings the page to its top for the pointer too: it is big enough to stay under it.
+                if (ui.focus.byPointer && section.anchor !== null && el && box && box.contains(el)) {
+                  const lo = topIn(el, box);
+                  setHeld(nudge(shown.current ?? shift, lo, lo + el.offsetHeight, p.clipAbove ?? 0, SCREEN));
+                } else setHeld(null);
+                p.onFocusSection?.(section.key);
+              })}
+            </div>
+          ))}
+        </G>
+      </div>
     </div>
   );
 }

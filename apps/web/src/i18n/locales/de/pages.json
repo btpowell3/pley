@@ -1,0 +1,642 @@
+{
+  "auth": {
+    "cantReachServer": "Pley-Server nicht erreichbar",
+    "cantReachHint": "Prüfe, ob der Server läuft und dieses Gerät in seinem Netzwerk ist.",
+    "adminsOnly": "Nur für Admins",
+    "adminsOnlyHint": "Du brauchst ein Administratorkonto, um diesen Server zu verwalten."
+  },
+  "fields": {
+    "username": "Benutzername",
+    "password": "Passwort",
+    "yourPassword": "Dein Passwort",
+    "code": "Code"
+  },
+  "notFound": {
+    "documentTitle": "Nicht gefunden",
+    "title": "Seite nicht gefunden",
+    "description": "Die Seite, die du suchst, gibt es nicht oder sie wurde verschoben.",
+    "goHome": "Zur Startseite",
+    "unexpectedError": "Unerwarteter Fehler",
+    "reload": "Neu laden"
+  },
+  "login": {
+    "signIn": "Anmelden",
+    "toServer": "bei {{server}}",
+    "toServerForApp": "damit eine App {{server}} nutzen kann",
+    "toServerForTv": "damit dein Fernseher {{server}} nutzen kann",
+    "wrongPassword": "Benutzername oder Passwort falsch.",
+    "codesSubtitle": "Die Zwei-Faktor-Anmeldung ist an.",
+    "setupSubtitle": "{{server}} verlangt von allen nach dem Passwort einen Code aus einer Authenticator-App. Das dauert nur eine Minute.",
+    "codeTitle": "Zwei-Faktor-Anmeldung",
+    "codeHint": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+    "recoveryHint": "Gib einen der Wiederherstellungscodes ein, die du beim Einschalten gespeichert hast. Jeder funktioniert einmal.",
+    "recoveryCode": "Wiederherstellungscode",
+    "useApp": "Authenticator-App verwenden",
+    "useRecoveryCode": "Wiederherstellungscode verwenden",
+    "otherServer": "Anderen Server verwenden"
+  },
+  "setup": {
+    "documentTitle": "Willkommen",
+    "title": "Willkommen bei Pley",
+    "subtitle": "Erstelle das Administratorkonto für diesen Server.",
+    "passwordHint": "Mindestens {{min}} Zeichen. Ein paar Wörter, die nicht zusammenpassen, sind leicht zu merken und schwer zu erraten.",
+    "setupCode": "Einrichtungscode",
+    "setupCodeHint": "Öffnest du Pley über sein Symbol im Infobereich, ist er schon eingetragen. Auf einem Server ohne Symbol steht er im Log von Pley (mit Docker: docker logs pley).",
+    "createAccount": "Konto erstellen",
+    "progress": "Fortschritt der Einrichtung"
+  },
+  "setupServer": {
+    "title": "Dein Server",
+    "subtitle": "Pley übernimmt diese Angaben. Ändere, was nicht stimmt; alles findest du später auch in den Einstellungen.",
+    "change": "Ändern",
+    "changeWhat": "Ändern: {{what}}",
+    "name": "Servername",
+    "nameHint": "Unter diesem Namen zeigen Apps und Geräte den Server an.",
+    "languageHint": "Die Vorgabe für alle und für Geräte in einer Sprache, die Pley nicht hat. Jede Person kann ihre eigene wählen.",
+    "movieDetails": "Filmdetails",
+    "noKey": "Kein TMDB-Schlüssel",
+    "keyAdded": "Von TMDB",
+    "addKey": "Schlüssel hinzufügen",
+    "keyNeeded": "Nötig für Filmposter und Inhaltsangaben.",
+    "getKey": "Kostenlosen API-Schlüssel holen",
+    "tmdbHint": "Mit einem Schlüssel kommen auch Serien von TMDB, in der Sprache der Titel und Inhaltsangaben. <a>Kostenlosen API-Schlüssel holen</a>",
+    "keyRefused": "TMDB hat diesen Schlüssel nicht angenommen. Prüfe ihn oder mach ohne ihn weiter.",
+    "withoutKey": "Ohne Schlüssel weiter",
+    "keyUnchecked": "Pley konnte TMDB nicht erreichen, um den Schlüssel zu prüfen. Behalte ihn ungeprüft oder versuch es noch einmal.",
+    "keepUnchecked": "Schlüssel ungeprüft behalten",
+    "appleDevices": "Apple-Geräte",
+    "findIt": "Finden diesen Server von selbst",
+    "needAddress": "Brauchen seine Adresse",
+    "bonjour": "Apple-Geräte finden diesen Server",
+    "bonjourHint": "iPhones, iPads, Macs und Apple TVs in deinem Netzwerk finden ihn von selbst. Sonst brauchen sie seine Adresse."
+  },
+  "setupStart": {
+    "title": "Wie möchtest du starten?",
+    "fromPlex": "Meinen Plex-Server übernehmen",
+    "fromPlexHint": "Mediatheken, Profile, Wiedergabeverlauf, Sammlungen und Playlists.",
+    "fresh": "Neu anfangen",
+    "freshHint": "Füge deine Medienordner hinzu."
+  },
+  "setupLibrary": {
+    "title": "Deine Mediatheken",
+    "subtitle": "Zeig Pley, wo deine Filme, Serien und Musik liegen. Lass weg, was du nicht hast.",
+    "added": "Hinzugefügt",
+    "toAdd": "Neue Mediatheken",
+    "nameOf": "Name dieser Mediathek ({{type}})",
+    "namePlaceholder": {
+      "movies": "Name, etwa Kinderfilme",
+      "shows": "Name, etwa Kinderserien",
+      "music": "Name, etwa Kindermusik",
+      "audiobooks": "Name, etwa Kinderhörbücher"
+    },
+    "folderOf": "Ordner für {{name}}",
+    "where": {
+      "movies": "Wo sind deine Filme?",
+      "shows": "Wo sind deine Serien?",
+      "music": "Wo ist deine Musik?",
+      "audiobooks": "Wo sind deine Hörbücher?"
+    },
+    "browseFor": "Ordner für {{name}} suchen",
+    "addFolder": "Weiteren Ordner hinzufügen",
+    "thisFolder": "diesen Ordner",
+    "remove": "{{name}} entfernen",
+    "addAnother": "Weitere Mediathek hinzufügen:",
+    "problem": {
+      "noFolder": "Wähle einen Ordner für diese Mediathek oder entferne sie.",
+      "noName": "Gib dieser Mediathek einen Namen.",
+      "nameTaken": "Eine andere Mediathek hat schon diesen Namen."
+    },
+    "pickOne": "Wähle einen Ordner für mindestens eine Mediathek oder drücke „Später“.",
+    "later": "Später"
+  },
+  "invite": {
+    "documentTitle": "Einladung",
+    "codesSubtitle": "Dein Konto ist bereit und die Zwei-Faktor-Anmeldung ist an.",
+    "setupSubtitle": "Dein Konto ist erstellt. {{server}} verlangt von allen nach dem Passwort einen Code aus einer Authenticator-App.",
+    "cantBeUsed": "Diese Einladung kann nicht verwendet werden",
+    "cantBeUsedHint": "Der Link ist falsch, abgelaufen oder wurde schon verwendet. Bitte die Person, die ihn geschickt hat, um einen neuen.",
+    "goToSignIn": "Zur Anmeldung",
+    "join": "{{server}} beitreten",
+    "signedInAs": "Du bist als {{name}} angemeldet.",
+    "signOutFirst": "Um mit dieser Einladung ein neues Konto zu erstellen, melde dich zuerst ab.",
+    "signOutAndContinue": "Abmelden und weiter",
+    "staySignedIn": "Angemeldet bleiben",
+    "chooseUsername": "Wähle einen Benutzernamen.",
+    "invited": "Du bist zu {{server}} eingeladen",
+    "createToWatch": "Erstelle dein Konto und schau gleich los.",
+    "createToWatchExpires": "Erstelle dein Konto und schau gleich los. Diese Einladung läuft {{when}} ab.",
+    "usernameHint": "Buchstaben, Ziffern und _ - . @",
+    "yourName": "Dein Name",
+    "yourNameHint": "Optional: So begrüßt dich Pley.",
+    "passwordHint": "Mindestens {{min}} Zeichen.",
+    "haveAccount": "Du hast schon ein Konto?"
+  },
+  "twoStepSetup": {
+    "thisServer": "Dieser Server",
+    "saveYourCodes": "Speichere deine Wiederherstellungscodes",
+    "setUpTitle": "Zwei-Faktor-Anmeldung einrichten",
+    "turnOnAndSignIn": "Einschalten und anmelden",
+    "qrLabel": "QR-Code, der Pley zu einer Authenticator-App hinzufügt",
+    "stepAddOnPhone": "Füge Pley zu einer Authenticator-App auf diesem Handy hinzu.",
+    "stepScan": "Scanne diesen QR-Code mit deiner Authenticator-App.",
+    "stepEnterCode": "Gib den 6-stelligen Code ein, den die App für Pley anzeigt.",
+    "openInApp": "In einer Authenticator-App öffnen",
+    "appsHint": "Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden und die meisten Passwortmanager funktionieren.",
+    "keyOnPhone": "Keine App auf diesem Handy? Scanne den QR-Code unten mit einem anderen Gerät oder gib diesen Schlüssel ein:",
+    "keyInstead": "Scannen klappt nicht? Gib stattdessen diesen Schlüssel in der App ein:",
+    "copyKey": "Schlüssel kopieren",
+    "keyCopied": "Schlüssel kopiert",
+    "keyNotCopied": "Schlüssel konnte nicht kopiert werden",
+    "codeFromApp": "Code aus der App",
+    "codesIntro": "Bewahre diese Wiederherstellungscodes an einem sicheren Ort auf, etwa in einem Passwortmanager. Verlierst du dein Handy, kannst du dich mit jedem davon einmal anmelden, statt mit einem Code aus der App. Sie werden nicht noch einmal angezeigt.",
+    "codesLabel": "Wiederherstellungscodes",
+    "codesCopied": "Wiederherstellungscodes kopiert",
+    "codesNotCopied": "Kopieren fehlgeschlagen",
+    "savedThem": "Ich habe sie gespeichert"
+  },
+  "twoStep": {
+    "title": "Zwei-Faktor-Anmeldung",
+    "intro": "Nach deinem Passwort fragt Pley nach einem Code aus einer Authenticator-App auf deinem Handy. So reicht ein Passwort allein nicht, um sich bei deinem Konto anzumelden.",
+    "setUp": "Einrichten",
+    "onSince": "An seit {{date}}: Zum Anmelden brauchst du dein Passwort und einen Code aus deiner Authenticator-App.",
+    "required": "Dieser Server verlangt sie, deshalb bleibt sie an.",
+    "noCodesLeft": "Keine Wiederherstellungscodes mehr: Erstelle neue, damit dich ein verlorenes Handy nicht aussperrt.",
+    "fewCodesLeft_one": "Nur noch {{count}} Wiederherstellungscode: Erstelle neue, bevor er aufgebraucht ist.",
+    "fewCodesLeft_other": "Nur noch {{count}} Wiederherstellungscodes: Erstelle neue, bevor sie aufgebraucht sind.",
+    "codesLeft_one": "Noch {{count}} Wiederherstellungscode, für den Fall, dass dein Handy nicht zur Hand ist.",
+    "codesLeft_other": "Noch {{count}} Wiederherstellungscodes, für den Fall, dass dein Handy nicht zur Hand ist.",
+    "turnOff": "Ausschalten",
+    "useAnotherApp": "Andere App verwenden",
+    "useAnotherAppHint": "Für ein neues Handy oder eine andere Authenticator-App",
+    "newCodes": "Neue Wiederherstellungscodes",
+    "noteOn": "Bereits angemeldete Geräte bleiben angemeldet. Melde unter „Geräte“ alle ab, die du nicht kennst.",
+    "noteMoved": "Codes aus deiner alten Authenticator-App und deine alten Wiederherstellungscodes funktionieren nicht mehr.",
+    "needApp": "Du brauchst eine Authenticator-App auf deinem Handy, etwa Google Authenticator, Microsoft Authenticator, 1Password oder Bitwarden.",
+    "moveHint": "Für ein neues Handy oder eine andere Authenticator-App. Bis du einen Code aus der neuen eingibst, funktioniert die bisherige weiter.",
+    "newCodesHint": "Neue Wiederherstellungscodes ersetzen deine bisherigen: Die alten funktionieren dann nicht mehr.",
+    "currentCode": "Code aus deiner aktuellen App",
+    "currentCodeHint": "Oder ein Wiederherstellungscode.",
+    "makeNewCodes": "Neue Codes erstellen",
+    "movedToast": "Die Zwei-Faktor-Anmeldung nutzt jetzt deine neue App",
+    "onToast": "Zwei-Faktor-Anmeldung ist an",
+    "useThisApp": "Diese App verwenden",
+    "turnOn": "Einschalten",
+    "turnOffHint": "Zum Ausschalten brauchst du dein Passwort und einen Code aus der App oder einen Wiederherstellungscode.",
+    "offToast": "Zwei-Faktor-Anmeldung ist aus"
+  },
+  "account": {
+    "title": "Konto",
+    "nav": {
+      "profile": "Profil und Sicherheit",
+      "appearance": "Darstellung",
+      "language": "Sprache",
+      "history": "Wiedergabeverlauf"
+    },
+    "profile": {
+      "nameSaved": "Name gespeichert",
+      "notAPicture": "Wähle ein Bild (JPEG, PNG, WebP oder GIF).",
+      "tooBig": "Bilder müssen kleiner als 10 MB sein.",
+      "pictureUpdated": "Bild aktualisiert",
+      "pictureRemoved": "Bild entfernt",
+      "changePicture": "Bild ändern",
+      "change": "Ändern",
+      "addPicture": "Bild hinzufügen",
+      "admin": "Admin",
+      "managed": "Verwaltetes Profil",
+      "user": "Benutzer",
+      "memberSince": "@{{username}} · dabei seit {{date}}",
+      "displayName": "Anzeigename",
+      "color": "Farbe",
+      "colorNamed": "Farbe {{color}}"
+    },
+    "theme": {
+      "title": "Design",
+      "hint": "So sieht Pley für dich auf diesem Gerät aus. Jedes Profil hat sein eigenes.",
+      "names": {
+        "midnight": "Mitternacht",
+        "midday": "Mittag",
+        "starlight": "Sternenlicht",
+        "twilight": "Dämmerung",
+        "moonlight": "Mondlicht",
+        "nightshade": "Nachtschatten",
+        "greenlight": "Grünes Licht",
+        "sunshine": "Sonnenschein",
+        "blacklight": "Schwarzlicht"
+      },
+      "about": {
+        "midnight": "Licht aus, Popcorn an",
+        "midday": "Mitternacht, aber zum Brunch",
+        "starlight": "Champagner ohne Kater",
+        "twilight": "Sonnenuntergang ohne Sonnenbrand",
+        "moonlight": "Smoking-Modus",
+        "nightshade": "Lauert im Farn",
+        "greenlight": "Ab ins Grüne, ohne rauszugehen",
+        "sunshine": "Vom Saftpäckchen abgesegnet",
+        "blacklight": "Null Bock auf Farbe"
+      },
+      "accent": {
+        "title": "Akzentfarbe",
+        "hint": "Gilt für Schaltflächen, Links und andere hervorgehobene Elemente.",
+        "own": "Standard",
+        "names": {
+          "sky": "Himmel",
+          "violet": "Violett",
+          "miami": "Miami",
+          "gold": "Gold",
+          "mint": "Mint",
+          "amber": "Bernstein"
+        }
+      }
+    },
+    "playback": {
+      "title": "Audio und Untertitel",
+      "intro": "Gilt, bis du für einen Titel selbst Spuren wählst. Deine Wahl wird für jeden Titel gemerkt.",
+      "audioLanguage": "Audiosprache",
+      "fileDefault": "Standard der Datei",
+      "subtitles": "Untertitel",
+      "subtitleLanguage": "Untertitelsprache",
+      "subtitleLanguageHint": "Wähle die Sprache, die du liest: Ohne sie erscheinen nur erzwungene Untertitel.",
+      "sameAsAudio": "Wie die Audiosprache",
+      "audioSaved": "Audiosprache gespeichert",
+      "subtitlesSaved": "Untertitel gespeichert",
+      "subtitleLanguageSaved": "Untertitelsprache gespeichert",
+      "modes": {
+        "off": {
+          "label": "Aus",
+          "hint": "Untertitel bleiben aus, bis du sie einschaltest."
+        },
+        "forced": {
+          "label": "Nur bei fremdsprachigen Dialogen",
+          "hint": "Nur erzwungene Untertitel, für Schilder und fremdsprachige Dialoge."
+        },
+        "foreign": {
+          "label": "Wenn der Ton in einer anderen Sprache ist",
+          "hint": "Vollständige Untertitel erscheinen, wenn der Ton nicht in deiner Untertitelsprache ist."
+        },
+        "always": {
+          "label": "Immer",
+          "hint": "Untertitel in deiner Sprache erscheinen, wann immer es welche gibt."
+        }
+      }
+    },
+    "pin": {
+      "title": "Profil-PIN",
+      "managedHasPin": "Dieses Profil ist mit einer PIN geschützt. Bitte einen Administrator, sie zu ändern.",
+      "managedNoPin": "Dieses Profil hat keine PIN. Bitte einen Administrator, das zu ändern.",
+      "badPin": "Die PIN muss 4 bis 8 Ziffern haben.",
+      "needPassword": "Gib zur Bestätigung dein Passwort ein.",
+      "saved": "PIN gespeichert",
+      "removed": "PIN entfernt",
+      "protected": "Dein Profil ist geschützt: Andere in deinem Haushalt brauchen diese PIN, um zu ihm zu wechseln.",
+      "unprotected": "Schütze dein Profil, damit andere in deinem Haushalt nicht ohne PIN zu ihm wechseln können.",
+      "newPin": "Neue PIN",
+      "pin": "PIN",
+      "pinHint": "4 bis 8 Ziffern",
+      "remove": "PIN entfernen",
+      "change": "PIN ändern",
+      "set": "PIN festlegen"
+    },
+    "password": {
+      "noMatch": "Die Passwörter stimmen nicht überein.",
+      "changed": "Passwort geändert",
+      "title": "Passwort ändern",
+      "current": "Aktuelles Passwort",
+      "new": "Neues Passwort",
+      "confirm": "Neues Passwort bestätigen",
+      "update": "Passwort ändern",
+      "noPasswordTitle": "Passwort",
+      "noPassword": "Dieses Konto hat kein Passwort: Ein Administrator kann ihm eines geben."
+    },
+    "history": {
+      "title": "Wiedergabeverlauf",
+      "empty": "Filme, Folgen und Songs, die du zu Ende schaust oder hörst, erscheinen hier."
+    },
+    "devices": {
+      "title": "Geräte",
+      "signedOutOthers": "Auf deinen anderen Geräten abgemeldet",
+      "signOutOthers": "Alle anderen abmelden",
+      "thisDevice": "Dieses Gerät",
+      "activeNow": "gerade aktiv",
+      "lastActive": "zuletzt aktiv {{when}}",
+      "signedIn": "angemeldet {{when}}",
+      "signedOut": "{{name}} abgemeldet"
+    },
+    "apps": {
+      "title": "Apps",
+      "signInOnTv": "Auf einem Fernseher anmelden",
+      "none": "Keine App nutzt dein Konto. Apps fragen auf einer Seite von Pley, bevor sie Zugriff bekommen.",
+      "firstParty": "App von Pley",
+      "callsItself": "nennt sich „{{name}}“",
+      "using": "Nutzt {{name}}",
+      "allowedBy": "Erlaubt von {{name}}",
+      "lastActive": "zuletzt aktiv {{when}}",
+      "allowed": "erlaubt {{when}}",
+      "signOut": "{{name}} abmelden",
+      "signedOut": "{{name}} abgemeldet"
+    },
+    "build": {
+      "withServer": "Pley {{web}} · Server {{server}}",
+      "sourceCode": "Quellcode"
+    }
+  },
+  "tokens": {
+    "title": "Tokens für andere Apps",
+    "subtitle": "Kompatibel mit Plex oder Jellyfin",
+    "new": "Neues Token",
+    "none": "Noch keine Tokens.",
+    "needName": "Gib dem Token einen Namen.",
+    "tooMany": "Höchstens {{max}} Adressen.",
+    "name": "Name",
+    "nameHint": "Die App oder das Tool, für das es ist.",
+    "mayDo": "Was es darf",
+    "onlyFrom": "Nur von",
+    "onlyFromHint": "Adressen oder Netzwerke, etwa 192.168.1.20 oder 10.0.0.0/24. Leer lassen für überall.",
+    "local": "Dieser Computer und das Heimnetz",
+    "make": "Token erstellen",
+    "copyNow": "Kopiere das Token für <bold>{{name}}</bold> jetzt. Es wird nicht noch einmal angezeigt.",
+    "copied": "Token kopiert",
+    "notCopied": "Token konnte nicht kopiert werden",
+    "lastUsed": "zuletzt verwendet {{when}}",
+    "notUsed": "noch nicht verwendet",
+    "made": "erstellt {{when}}",
+    "revoke": "Widerrufen",
+    "revokeNamed": "{{name}} widerrufen",
+    "revoked": "{{name}} widerrufen"
+  },
+  "consent": {
+    "title": "{{app}} möchte dein Pley-Konto nutzen",
+    "onServer": "auf {{server}}",
+    "firstParty": "App von Pley",
+    "callsItself": "Sie nennt sich „{{name}}“ (Pley kann diesen Namen nicht prüfen)",
+    "notOwn": "Diese App ist keine von Pley",
+    "otherProfile": "Anderes Profil verwenden",
+    "notYou": "Nicht du? Abmelden",
+    "willBeAble": "Sie kann dann:",
+    "scopes": {
+      "library": "Die Mediatheken, Playlists und den Wiedergabeverlauf von {{profile}} sehen.",
+      "play": "Titel abspielen und Fortschritt, Bewertungen und Spurwahl von {{profile}} speichern.",
+      "playlists": "Playlists von {{profile}} erstellen, ändern und löschen.",
+      "profiles": "Zu den anderen Profilen im Haushalt wechseln (PINs gelten weiterhin).",
+      "requests": "Filme und Serien anfragen und den Anfragen von {{profile}} folgen.",
+      "approvals": "Anfragen anderer genehmigen und ablehnen.",
+      "activity": "Die Streams von {{profile}} sehen und stoppen.",
+      "activityEveryone": "Sehen und stoppen, was auf dem Server läuft."
+    },
+    "adminAccess": "Administratorzugriff",
+    "optionalLabel": "Optional",
+    "optional": {
+      "server": {
+        "label": "Server verwalten",
+        "hint": "Dashboard, Mediatheken, Benutzer und Einladungen. Einstellungen, Schlüssel, Live-TV und andere Administratoren bleiben in der Web-App."
+      }
+    },
+    "cantChange": "Sie kann dein Passwort, deine Anmeldeeinstellungen und deine Geräte nicht ändern.",
+    "cantChangeAdmin": "Sie kann dein Passwort, deine Anmeldeeinstellungen und deine Geräte nicht ändern. Alles andere bleibt in der Web-App von Pley.",
+    "overTv": "Diese Anfrage ist abgelaufen: Fang auf deinem Fernseher neu an",
+    "overApp": "Diese Anfrage ist abgelaufen: Fang in der App neu an",
+    "deny": "Nicht erlauben",
+    "allow": "Erlauben",
+    "website": "die Website {{address}}",
+    "appOnComputer": "eine App auf diesem Computer",
+    "appOnDevice": "eine App auf diesem Gerät",
+    "goesTo": "Die Antwort geht an:",
+    "deviceShowing": "den Fernseher oder das Gerät, das <code>{{code}}</code> anzeigt",
+    "saysItIs": "Es gibt sich als {{device}} aus.",
+    "saysItIsAt": "Es gibt sich als {{device}} aus, unter {{address}}.",
+    "aDevice": "ein Gerät",
+    "onlyIfOnScreen": "Erlaube das nur, wenn dieser Code gerade auf einem Bildschirm vor dir steht. Verwende nie einen Code, den dir jemand geschickt hat.",
+    "goesBackTo": "Die Antwort geht zurück an:",
+    "onlyIfStarted": "Erlaube das nur, wenn du gerade begonnen hast, dich in der App anzumelden."
+  },
+  "authorize": {
+    "documentTitle": "App erlauben",
+    "cantSignIn": "Diese App kann sich hier nicht anmelden",
+    "cantLoad": "Diese Anfrage konnte nicht geladen werden",
+    "cantAllow": "Diese Anfrage kann nicht erlaubt werden",
+    "fromApp": "von {{app}}",
+    "backGoesTo": "„Zurück zur App“ führt zu:",
+    "back": "Zurück zur App",
+    "overDocumentTitle": "Anfrage abgelaufen",
+    "over": "Diese Anfrage ist abgelaufen",
+    "startAgain": "Fang in der App neu an.",
+    "returning": "Zurück zu {{app}}…",
+    "open": "{{app}} öffnen"
+  },
+  "link": {
+    "title": "Auf deinem Fernseher anmelden",
+    "signingIn": "{{app}} auf deinem Fernseher meldet sich an",
+    "closePage": "Du kannst diese Seite schließen.",
+    "notAllowed": "Nicht erlaubt",
+    "tvWillSay": "Dein Fernseher zeigt es an.",
+    "checkCode": "Prüfe, ob dein Fernseher diesen Code anzeigt, und mach dann weiter.",
+    "enterCode": "Gib den Code ein, den dein Fernseher anzeigt.",
+    "strayLetter": "Codes enthalten kein A, E, I, O, U oder Y: Prüfe den Code auf deinem Fernseher."
+  },
+  "home": {
+    "title": "Startseite",
+    "noLibraries": "Noch keine Mediatheken",
+    "noLibrariesAdmin": "Zeig Pley die Ordner, in denen deine Filme, Serien und Musik liegen. Pley scannt sie und baut deine Mediathek auf.",
+    "noLibrariesUser": "Bitte den Besitzer des Servers, eine Mediathek hinzuzufügen.",
+    "addLibrary": "Mediathek hinzufügen",
+    "cantLoad": "Deine Startseite konnte nicht geladen werden",
+    "scanning": "Deine Mediatheken werden gescannt…",
+    "empty": "Hier ist noch nichts",
+    "scanningHint": "Neues erscheint hier, sobald es gefunden wird.",
+    "emptyHint": "Deine Mediatheken sind leer. Lege Medien in ihre Ordner und starte einen Scan.",
+    "manage": "Mediatheken verwalten",
+    "noRows": "Nichts auf der Startseite",
+    "noRowsHint": "Was du gerade schaust und was auf „Meine Liste“ steht, erscheint hier. Deine Mediatheken findest du im Menü.",
+    "noRowsHintAdmin": "Zeig Sammlungen auf der Startseite über ihr Fenster „Bearbeiten“, etwa „Zuletzt hinzugefügt“ jeder Mediathek.",
+    "firstScan": {
+      "queued": "{{library}}: wartet auf den Start",
+      "walking": "{{library}} wird gescannt: Dateien werden gesucht",
+      "probing": "{{library}} wird gescannt: Dateien werden gelesen",
+      "metadata": "{{library}}: Details werden geladen"
+    },
+    "firstScans": {
+      "title": "Deine Mediatheken werden gescannt, {{at}} von {{count}}: {{library}}",
+      "overall": "Alle deine Mediatheken",
+      "show": "Mediatheken anzeigen",
+      "hide": "Mediatheken ausblenden",
+      "phases": {
+        "walking": "Dateien werden gesucht",
+        "probing": "Dateien werden gelesen",
+        "metadata": "Poster und Details werden geladen"
+      }
+    },
+    "banner": {
+      "label": "Im Fokus",
+      "new": "Neu",
+      "newIn": "Neu in {{library}}",
+      "onMyList": "Auf deiner Liste",
+      "moreInfo": "Mehr Infos",
+      "show": "{{title}} anzeigen"
+    },
+    "arrangeRows": "Startseite anordnen"
+  },
+  "library": {
+    "tabs": {
+      "recommended": "Empfohlen",
+      "library": "Mediathek",
+      "collections": "Sammlungen"
+    },
+    "listing": {
+      "label": "Anzeigen",
+      "artists": "Künstler",
+      "albums": "Alben"
+    },
+    "sorts": {
+      "title": "Titel",
+      "year": "Jahr",
+      "added": "Hinzugefügt am",
+      "rating": "Bewertung",
+      "release": "Erscheinungsdatum",
+      "duration": "Dauer",
+      "last_played": "Zuletzt abgespielt",
+      "user_rating": "Deine Bewertung",
+      "bitrate": "Bitrate"
+    },
+    "count": {
+      "movies_one": "{{count, number}} Film",
+      "movies_other": "{{count, number}} Filme",
+      "shows_one": "{{count, number}} Serie",
+      "shows_other": "{{count, number}} Serien",
+      "music_one": "{{count, number}} Künstler",
+      "music_other": "{{count, number}} Künstler",
+      "audiobooks_one": "{{count, number}} Buch",
+      "audiobooks_other": "{{count, number}} Bücher",
+      "albums_one": "{{count, number}} Album",
+      "albums_other": "{{count, number}} Alben"
+    },
+    "countOf": {
+      "movies_one": "{{shown, number}} von {{count, number}} Film",
+      "movies_other": "{{shown, number}} von {{count, number}} Filmen",
+      "shows_one": "{{shown, number}} von {{count, number}} Serie",
+      "shows_other": "{{shown, number}} von {{count, number}} Serien",
+      "music_one": "{{shown, number}} von {{count, number}} Künstler",
+      "music_other": "{{shown, number}} von {{count, number}} Künstlern",
+      "audiobooks_one": "{{shown, number}} von {{count, number}} Buch",
+      "audiobooks_other": "{{shown, number}} von {{count, number}} Büchern"
+    },
+    "all": {
+      "movies": "Alle Filme",
+      "shows": "Alle Serien",
+      "audiobooks": "Alle Bücher"
+    },
+    "sortBy": "Sortieren nach",
+    "ascending": "Aufsteigend",
+    "descending": "Absteigend",
+    "watchedFilter": "Filter „Gesehen“",
+    "unwatched": "Nicht gesehen",
+    "watched": "Gesehen",
+    "genre": "Genre",
+    "allGenres": "Alle Genres",
+    "year": "Jahr",
+    "allYears": "Alle Jahre",
+    "resolution": "Auflösung",
+    "allResolutions": "Alle Auflösungen",
+    "dynamicRange": "Dynamikumfang",
+    "allDynamicRanges": "Alle Dynamikumfänge",
+    "clearFilters": "Filter zurücksetzen",
+    "saveAs": "Speichern als…",
+    "cardSize": "Kartengröße",
+    "cantLoad": "Diese Mediathek konnte nicht geladen werden",
+    "noMatches": "Keine Treffer",
+    "noMatchesHint": "Nichts in dieser Mediathek passt zu den aktuellen Filtern.",
+    "empty": "Diese Mediathek ist leer",
+    "emptyHint": "Pley hat noch keine Medien gefunden. Prüfe die Ordner der Mediathek und scanne erneut.",
+    "scanStarted": "Scan gestartet",
+    "scan": "Mediathek scannen",
+    "cantLoadRecommendations": "Empfehlungen konnten nicht geladen werden",
+    "nothingToRecommend": "Noch nichts zu empfehlen",
+    "nothingToRecommendHint": "Empfehlungen erscheinen, sobald die Mediathek ein paar Titel hat.",
+    "arrangeRows": "Reihen anordnen"
+  },
+  "person": {
+    "documentTitle": "Besetzung und Team",
+    "roles": {
+      "actor": "Darsteller",
+      "creator": "Idee",
+      "director": "Regie",
+      "writer": "Drehbuch",
+      "producer": "Produktion"
+    },
+    "as": "als {{character}}",
+    "guestStar": "Gaststar",
+    "withEpisodes_one": "{{role}} ({{count, number}} Folge)",
+    "withEpisodes_other": "{{role}} ({{count, number}} Folgen)",
+    "cantLoad": "Diese Person konnte nicht geladen werden",
+    "notFound": "Person nicht gefunden",
+    "inLibraries": "{{counts}} in deinen Mediatheken",
+    "movies": "Filme",
+    "shows": "Serien"
+  },
+  "profiles": {
+    "title": "Wer schaut?",
+    "cantReach": "Server nicht erreichbar",
+    "enterPin": "Gib die PIN des Profils ein",
+    "digitsEntered_one": "{{count}} Ziffer eingegeben",
+    "digitsEntered_other": "{{count}} Ziffern eingegeben",
+    "deleteDigit": "Ziffer löschen",
+    "switch": "Wechseln",
+    "ok": "OK",
+    "backToProfiles": "Zurück zu den Profilen",
+    "mustSetUp": "Dieser Server verlangt die Zwei-Faktor-Anmeldung, die {{name}} noch nicht eingerichtet hat. Gib das Passwort des Profils ein, um sie jetzt einzurichten.",
+    "adminProfile": "Das ist ein Administratorprofil.",
+    "seesMore": "Dieses Profil sieht mehr als deins.",
+    "enterPasswordAndCode": "Gib sein Passwort und den Code aus seiner Authenticator-App ein, um zu wechseln.",
+    "enterPassword": "Gib sein Passwort ein, um zu wechseln.",
+    "codeFromApp": "Code aus der Authenticator-App",
+    "saveCodes": "Speichere die Wiederherstellungscodes",
+    "setUpFor": "Zwei-Faktor-Anmeldung für {{name}} einrichten",
+    "setUpHint": "{{name}} meldet sich ab jetzt nach dem Passwort mit einem Code aus einer Authenticator-App an.",
+    "turnOnAndSwitch": "Einschalten und wechseln",
+    "cantLoad": "Die Profile konnten nicht geladen werden",
+    "locked": "{{name}} sieht mehr als dein Profil: Ein Administrator kann ihm eine PIN geben, damit du zu ihm wechseln kannst.",
+    "continueAs": "Weiter als {{name}}"
+  },
+  "saveFilters": {
+    "title": "Diese Filter speichern",
+    "describe": "{{filters}}. Sie bleibt von selbst auf dem Stand der Mediathek.",
+    "titleField": "Titel",
+    "saveAs": "Speichern als",
+    "targets": {
+      "playlist": {
+        "label": "Intelligente Playlist",
+        "hint": "Nur für dich: spielt ab, was diese Filter finden."
+      },
+      "collection": {
+        "label": "Intelligente Sammlung",
+        "hint": "Für alle: erscheint bei den Sammlungen der Mediathek."
+      }
+    }
+  },
+  "search": {
+    "documentTitle": "Suche",
+    "documentTitleQuery": "Suche: {{q}}",
+    "groups": {
+      "movie": "Filme",
+      "show": "Serien",
+      "season": "Staffeln",
+      "episode": "Folgen",
+      "artist": "Künstler",
+      "album": "Alben",
+      "track": "Titel",
+      "audiobook": "Hörbücher"
+    },
+    "showFewer": "Weniger anzeigen",
+    "showAll": "Alle {{n, number}} anzeigen",
+    "people": "Personen",
+    "liveTv": "Live-TV",
+    "discover": "Entdecken",
+    "cantSearchTmdb": "Suche bei TMDB fehlgeschlagen: {{error}}",
+    "nothingThere": "Auch dort nichts. Versuch eine andere Schreibweise oder einen kürzeren Suchbegriff.",
+    "emptyTitle": "Deine Mediatheken durchsuchen",
+    "emptyHint": "Finde Filme, Serien, Folgen, Personen, Künstler, Alben, Titel, Hörbücher und Live-TV-Sender. Drücke überall /, um ins Suchfeld zu springen.",
+    "cantSearch": "Deine Mediatheken konnten nicht durchsucht werden",
+    "resultsFor": "Ergebnisse für „{{q}}“",
+    "nothingInLibraries": "Nichts in deinen Mediatheken passt.",
+    "noResults": "Keine Ergebnisse für „{{q}}“",
+    "differentSpelling": "Versuch eine andere Schreibweise oder einen kürzeren Suchbegriff."
+  }
+}

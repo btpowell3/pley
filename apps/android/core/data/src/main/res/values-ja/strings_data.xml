@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_my_list">マイリスト</string>
+    <string name="data_track_defaults_on_web">Pleyのウェブアプリで変更してください</string>
+    <string name="data_requests_off">リクエストはオフです</string>
+</resources>

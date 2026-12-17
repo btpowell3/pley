@@ -80,10 +80,18 @@ object LiveTv {
 
     /** The groups a search names, as quick links beside its channels (the web's, a dozen at most). */
     fun foundGroups(groups: List<LiveGroup>, query: String): List<LiveGroup> {
-        val q = query.trim().lowercase()
+        val q = caseless(query.trim())
         if (q.isEmpty()) return emptyList()
-        return groups.filter { it.name.lowercase().contains(q) }.take(FOUND_GROUPS)
+        return groups.filter { caseless(it.name).contains(q) }.take(FOUND_GROUPS)
     }
+
+    /**
+     * [text] in small letters with Turkish's dotted and dotless i alike, for a
+     * search to find it: "İSTANBUL", "Istanbul" and "ıstanbul" are all
+     * "istanbul". `lowercase()` alone makes "İ" an "i" with a dot above, which a
+     * typed "i" doesn't find, and a keyboard without "ı" or "İ" types "i" or "I".
+     */
+    private fun caseless(text: String): String = text.replace('İ', 'i').replace('ı', 'i').lowercase()
 
     /** At most this many groups show for a search. */
     const val FOUND_GROUPS = 12

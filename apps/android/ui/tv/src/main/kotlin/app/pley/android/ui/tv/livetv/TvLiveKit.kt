@@ -1,6 +1,5 @@
 package app.pley.android.ui.tv.livetv
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,7 +17,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -27,27 +25,25 @@ import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.PleyType
 import app.pley.android.designsystem.image.ArtworkImage
+import app.pley.android.designsystem.text.dateTimes
 import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.designsystem.tile.ChannelLogo
 import app.pley.android.model.LiveChannel
 import app.pley.android.model.LiveProgram
+import app.pley.android.model.format.DateForm
 import app.pley.android.screens.livetv.LiveTv
 import app.pley.android.ui.tv.R
-import java.text.SimpleDateFormat
-import java.util.Date
 
 /**
- * "20:00" or "8:00 PM", as the device writes times, in the language shown.
- * Made again when the language changes: the live player takes the change
- * without being made anew.
+ * "20:00" or "8:00 PM", as Settings' Time format writes times (the
+ * device's 12 or 24 hours by default). Made again when the language or the
+ * format changes: the live player takes the change without being made anew.
  */
 @Composable
 internal fun rememberClock(): (Long) -> String {
-    val context = LocalContext.current
-    val locale = shownLocale()
-    return remember(context, locale) {
-        val format = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, if (DateFormat.is24HourFormat(context)) "Hm" else "hm"), locale)
-        val clock: (Long) -> String = { seconds -> format.format(Date(seconds * 1000)) }
+    val dates = dateTimes()
+    return remember(dates) {
+        val clock: (Long) -> String = { seconds -> dates.time(seconds) }
         clock
     }
 }
@@ -86,13 +82,13 @@ internal fun shortened(text: String, chars: Int = DESCRIPTION_CHARS): String {
 /** Three lines' worth of the guide's text over the grid, past which nothing shows. */
 internal const val DESCRIPTION_CHARS = 240
 
-/** "Today", "Tomorrow", "Yesterday", or the date as the language shown writes it. */
+/** "Today", "Tomorrow", "Yesterday", or "Fri 30 Oct" as Settings' Date format writes it. */
 @Composable
 internal fun dayOf(seconds: Long, now: Long): String = when (LiveTv.daysApart(seconds, now)) {
     0L -> stringResource(R.string.tv_livetv_today)
     1L -> stringResource(R.string.tv_livetv_tomorrow)
     -1L -> stringResource(R.string.tv_livetv_yesterday)
-    else -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, shownLocale()).format(Date(seconds * 1000))
+    else -> dateTimes().date(seconds, DateForm.Weekday)
 }
 
 /** "S2 E14", or "E14", when the guide numbers the episode. */
@@ -149,7 +145,7 @@ internal fun ProgramProgress(program: LiveProgram, now: Long, modifier: Modifier
 @Composable
 internal fun ProgramBadge(text: String, live: Boolean, modifier: Modifier = Modifier) {
     BasicText(
-        text.uppercase(),
+        text.uppercase(shownLocale()),
         style = PleyType.Tv.Badge.copy(color = if (live) PleyColors.DangerFg else PleyColors.AccentBright),
         maxLines = 1,
         modifier = modifier

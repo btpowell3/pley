@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_kind">オーディオブック</string>
+    <string name="book_group">オーディオブック</string>
+    <string name="book_not_found">本が見つかりません</string>
+    <string name="book_failed">この本を読み込めませんでした</string>
+    <string name="book_nothing_to_play">再生するものがありません。この本にはパートがありません。</string>
+    <string name="book_play">再生</string>
+    <string name="book_by">著：%1$s</string>
+    <string name="book_read_by">朗読：%1$s</string>
+    <string name="book_series_place">%1$s、第%2$s巻</string>
+    <string name="book_and">と</string>
+    <string name="book_resume">続きから再生</string>
+    <string name="book_listen_again">もう一度聴く</string>
+    <string name="book_pause">一時停止</string>
+    <string name="book_from_start">最初から再生</string>
+    <string name="book_mark_finished">聴き終わりにする</string>
+    <string name="book_mark_unfinished">聴き終わりを取り消す</string>
+    <string name="book_parts">パート</string>
+    <string name="book_chapters">チャプター</string>
+    <string name="book_chapter">チャプター%1$d</string>
+    <string name="book_heard">聴き終わり</string>
+    <string name="book_up_to">%1$sまで</string>
+    <string name="book_percent_heard">%1$s聴取済み</string>
+    <string name="book_speed">速度</string>
+    <string name="book_speed_value">速度 %1$s</string>
+    <string name="book_back">15秒戻る</string>
+    <string name="book_forward">30秒進む</string>
+    <plurals name="book_count_parts">
+        <item quantity="other">%1$,dパート</item>
+    </plurals>
+    <plurals name="library_entry_books">
+        <item quantity="other">%1$,d冊</item>
+    </plurals>
+</resources>

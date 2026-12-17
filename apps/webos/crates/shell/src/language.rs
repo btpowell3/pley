@@ -66,13 +66,13 @@ mod tests {
 
     #[test]
     fn on_a_tv_in_another_language_it_waits_for_the_server() {
-        let german = tv(&["de-DE"]);
-        let k = Known { tv: &german, server_in_use: true, ..Known::default() };
+        let italian = tv(&["it-IT"]);
+        let k = Known { tv: &italian, server_in_use: true, ..Known::default() };
         assert_eq!(wanted(&k), None);
         assert_eq!(wanted(&Known { server: Some(Some("es")), ..k }), Some(Language::Es));
         // A server without a language, or one in a language Pley hasn't: English.
         assert_eq!(wanted(&Known { server: Some(None), ..k }), Some(Language::En));
-        assert_eq!(wanted(&Known { server: Some(Some("de")), ..k }), Some(Language::En));
+        assert_eq!(wanted(&Known { server: Some(Some("it")), ..k }), Some(Language::En));
         // No server chosen yet: nothing to wait for.
         assert_eq!(wanted(&Known { server_in_use: false, ..k }), Some(Language::En));
         // The TV's language needs no server.

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_player_play">재생</string>
+    <string name="tv_player_pause">일시정지</string>
+    <string name="tv_player_previous">이전</string>
+    <string name="tv_player_next">다음</string>
+    <string name="tv_player_subtitles">자막</string>
+    <string name="tv_player_audio">오디오</string>
+    <string name="tv_player_quality">화질</string>
+    <string name="tv_player_chapters">챕터</string>
+    <string name="tv_player_info">정보</string>
+    <string name="tv_player_intro">오프닝</string>
+    <string name="tv_player_credits">크레딧</string>
+    <string name="tv_player_seek_back">−%1$d초</string>
+    <string name="tv_player_seek_forward">+%1$d초</string>
+    <string name="tv_player_position">%1$s / %2$s</string>
+    <string name="tv_player_chapter">챕터 %1$d</string>
+    <string name="tv_player_chapter_named">챕터 %1$d · %2$s</string>
+    <string name="tv_player_chapter_word">챕터</string>
+    <string name="tv_player_chapter_card">%1$s, %2$s부터</string>
+    <plurals name="tv_player_spoken_hours">
+        <item quantity="other">%1$d시간</item>
+    </plurals>
+    <plurals name="tv_player_spoken_minutes">
+        <item quantity="other">%1$d분</item>
+    </plurals>
+    <plurals name="tv_player_spoken_seconds">
+        <item quantity="other">%1$d초</item>
+    </plurals>
+    <string name="tv_player_play_now">지금 재생</string>
+    <string name="tv_player_play_now_in">지금 재생(%1$d)</string>
+    <string name="tv_player_cancel">취소</string>
+    <string name="tv_player_next_in">%1$d초 후 다음 재생</string>
+    <string name="tv_player_subtitles_off_toast">자막 끔</string>
+    <string name="tv_player_subtitles_toast">자막: %1$s</string>
+    <string name="tv_player_play_original">원본 재생</string>
+    <string name="tv_player_play_original_hint">원본을 다시 시도</string>
+    <string name="tv_player_info_title">재생 정보</string>
+    <string name="tv_player_info_how">재생 방식</string>
+    <string name="tv_player_info_device">이 TV</string>
+    <string name="tv_player_info_video_decoder">비디오 디코더</string>
+    <string name="tv_player_info_audio_decoder">오디오 디코더</string>
+    <string name="tv_player_info_picture">화면</string>
+    <string name="tv_player_info_bit_depth">%1$d비트</string>
+    <string name="tv_player_info_display">디스플레이</string>
+    <string name="tv_player_info_display_switched">비디오에 맞게 전환됨</string>
+    <string name="tv_player_info_display_kept">변경 없음</string>
+    <string name="tv_player_info_dropped">누락된 프레임</string>
+    <string name="tv_player_info_dropped_value">%2$d개 중 %1$d개</string>
+    <string name="tv_player_info_buffer">미리 버퍼링됨</string>
+    <string name="tv_player_info_buffer_value">%1$d초</string>
+    <string name="tv_player_info_rebuffers">끊김</string>
+    <string name="tv_player_info_first_frame">첫 프레임</string>
+    <string name="tv_player_info_first_frame_value">%1$d ms</string>
+    <string name="tv_player_info_hardware">하드웨어</string>
+    <string name="tv_player_info_software">소프트웨어</string>
+    <string name="tv_player_info_waiting">서버에 묻는 중…</string>
+    <string name="tv_player_transcode_toast">%1$s 원본 재생은 화질에 있습니다.</string>
+    <string name="tv_player_slow_server_toast">%1$s 화질에서 선택하세요.</string>
+    <string name="tv_player_buffering">불러오는 중</string>
+    <string name="tv_player_reconnecting">다시 연결하는 중…</string>
+    <string name="tv_player_error_title">이 항목을 재생할 수 없습니다</string>
+    <string name="tv_player_offline_title">서버에 연결할 수 없습니다</string>
+    <string name="tv_player_try_again">다시 시도</string>
+    <string name="tv_player_back">뒤로</string>
+</resources>

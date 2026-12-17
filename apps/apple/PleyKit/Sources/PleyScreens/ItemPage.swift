@@ -319,7 +319,7 @@ public struct ItemPage: Hashable, Sendable {
         let video = kind == .movie || kind == .episode || kind == .extra
         let container = kind == .show || kind == .season
         let state = d.userState
-        let resumable = video && !state.watched && state.positionMs > 0
+        let resumable = video && state.positionMs > 0
         if video && d.files.isEmpty {
             primary = PrimaryAction(.unavailable)
         } else if resumable {
@@ -386,7 +386,7 @@ public struct ItemPage: Hashable, Sendable {
             let nothing = d.kind == .season ? ownEpisodes?.isEmpty == true || leaves == 0 : leaves == nil || leaves == 0
             return PrimaryAction(nothing ? .unavailable : .play)
         }
-        let resuming = onDeck.userState.positionMs > 0 && !onDeck.userState.watched
+        let resuming = onDeck.userState.positionMs > 0
         let label = Words.episodeLabel(season: onDeck.parentIndex, episode: onDeck.index)
         return PrimaryAction(resuming ? .resume : .play, episode: label.isEmpty ? nil : label,
                              progress: resuming ? Words.progress(onDeck) : 0,
@@ -616,10 +616,12 @@ public struct ItemPage: Hashable, Sendable {
             longLabel: Words.episodeLongLabel(season: e.parentIndex, episode: e.index),
             summary: e.summary.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 },
             progress: inProgress ? Words.progress(e) : 0,
-            watched: e.userState.watched,
+            // A rewatch shows its progress, not the check.
+            watched: e.userState.watched && !inProgress,
             pictures: Tile.stills(e),
             spokenLabel: [number, e.title].compactMap { $0 }.joined(separator: ", "),
-            spokenValue: [spokenLength, e.userState.watched ? localized("watched") : ""].filter { !$0.isEmpty }
+            spokenValue: [spokenLength, e.userState.watched && !inProgress ? localized("watched") : ""]
+                .filter { !$0.isEmpty }
                 .joined(separator: ", "))
     }
 

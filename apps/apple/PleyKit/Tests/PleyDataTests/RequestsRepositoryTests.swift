@@ -37,7 +37,7 @@ private func settings() -> AppSettings {
 
 /// Waits until `condition` holds, for at most 5 seconds.
 @MainActor
-private func soon(_ condition: @MainActor () -> Bool) async -> Bool {
+func soon(_ condition: @MainActor () -> Bool) async -> Bool {
     for _ in 0..<500 {
         if condition() { return true }
         try? await Task.sleep(for: .milliseconds(10))
@@ -218,8 +218,8 @@ private func soon(_ condition: @MainActor () -> Bool) async -> Bool {
         #expect(heard.last == RequestChange(ids: [50]))
         events.heard(try event("requests_settings_changed"))
         #expect(settings == 1 && heard.last == .everything)
-        try await Task.sleep(for: .milliseconds(80))
         // Gathered: one change for them all.
+        #expect(await soon { !changes.isEmpty })
         #expect(changes.count == 1)
         let change = try #require(changes.first)
         #expect(change.requests.all && change.requests.ids.isSuperset(of: [42, 46, 49, 50, 51]))
@@ -240,7 +240,7 @@ private func soon(_ condition: @MainActor () -> Bool) async -> Bool {
         events.heard(.disconnected)
         #expect(connection == [true, false] && !events.connected)
         events.heard(.connected)
-        try await Task.sleep(for: .milliseconds(80))
+        #expect(await soon { !changes.isEmpty })
         #expect(changes.count == 1 && changes[0].requests == .everything)
     }
 

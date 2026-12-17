@@ -17,8 +17,12 @@ struct PlanTests {
         #expect(PlaybackPlan.startMs(movie, PlayRequest(itemId: 101)) == 2_412_000)
         #expect(PlaybackPlan.startMs(movie, PlayRequest(itemId: 101, fromStart: true)) == 0)
         #expect(PlaybackPlan.startMs(movie, PlayRequest(itemId: 101, startMs: 60_000)) == 60_000)
-        let watched = try fixtureItem("items/episode_detail.json")
+        var watched = try fixtureItem("items/episode_detail.json")
         #expect(PlaybackPlan.startMs(watched, PlayRequest(itemId: 203)) == 0)
+        // A rewatch stopped part way resumes there.
+        watched.summary.userState.positionMs = 600_000
+        #expect(PlaybackPlan.startMs(watched, PlayRequest(itemId: 203)) == 600_000)
+        #expect(PlaybackPlan.startMs(watched, PlayRequest(itemId: 203, fromStart: true)) == 0)
     }
 
     @Test func theFileThatPlaysBestHere() throws {

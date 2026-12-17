@@ -2,7 +2,7 @@
 
 A native SceneGraph app for Roku players and Roku TVs, in `apps/roku`
 (paths below are relative to it). It is not in Roku's channel store: you
-sideload it in developer mode.
+sideload it in developer mode, on Roku OS 15 or newer.
 It talks only to the Pley server, so it works without internet: pictures
 come from the server (Discover's from TMDB through it). Discover needs the
 server to reach TMDB.
@@ -26,7 +26,7 @@ server to reach TMDB.
    screen; installing again replaces it.
 
 `bunx bsc --deploy --host <address> --password <password>` packages and
-installs in one go. The debug console (`telnet <address> 8085`) shows what
+installs in one go. The debug console (`nc <address> 8085`) shows what
 the app prints and its errors.
 
 ## Using it
@@ -40,30 +40,39 @@ when that profile has no PIN. In a household of more than one profile, it
 asks "Who's watching?" at start when that profile has a PIN, where going
 on as it asks the PIN, as on the other TVs; with Always start as, the
 start opens on that profile's PIN pad, and Cancel shows the other
-profiles. A PIN is typed on Roku's own PIN pad: a wrong one, or too many,
-asks again saying why; a PIN locked after too many wrong tries is said on
-the screen, since Roku's pad can't be dimmed. A profile that needs its
-password is signed in to with a code, choosing it in the browser.
+profiles. A PIN, 4 to 8 digits, is typed on Roku's own PIN pad in a
+dialog: a wrong one, or too many, asks again saying why in the danger
+color; a PIN locked after too many wrong tries is said on the screen,
+since Roku's pad can't be dimmed. A profile that needs its password is
+signed in to with a code, choosing it in the browser.
 
 ### Home
 
 The rail, at the left of Home and every page browsed from it, is the
 Android TV app's: the profile's avatar, its picture or its initial on its
 color as every app draws it ([Profile colors](THEMES.md#profile-colors);
-OK switches profiles), then Search, Home, Discover and the requests
-(where the server has them), Live TV, the libraries, Playlists, Collections (every library's collections, a
-row each), Now Playing while music plays, and Settings, each with its icon
-(a library's by its kind). Every entry is in view, Settings at the
-foot: up to eleven 80 px tall, thirteen at 72 and fourteen at 64, past
-which the list scrolls. Collapsed, it shows the icons alone, the
-current page's with an accent mark; Left at a page's edge, or Back on
-Home, opens it over the page, their names beside them, and Right or Back
-closes it, the focus back where it was. An entry chosen there switches
+OK switches profiles), its place kept until the server says who it is,
+then Search, Home, Discover and the requests (where the server has them,
+the number of what waits in them on Discover's icon), Live TV, the
+libraries, Playlists, Collections (every library's collections, a row
+each), Now Playing while music plays, and Settings, each with its icon
+(a library's by its kind). Settings is at the foot, whatever comes above
+it, and every entry is in view: up to eleven 80 px tall, thirteen at 72
+and fourteen at 64, past which those above Settings scroll. Collapsed, it
+shows the icons alone, the current page's with an accent mark; Left at a
+page's edge, or Back on Home, opens it over the page, their names beside
+them (the profile's over Switch profile), as wide as the longest needs
+up to 640 px, and Right or Back closes it, the focus back where it was.
+An entry chosen there switches
 pages, closing the pages opened over Home, as Android TV's rail does; Back
 on Home's rail leaves the app. The pages start at Android TV's gutter,
-right of the collapsed rail, and libraries show seven posters a row, or
-a music library five squares, as its grid does. The players, Now
-Playing, signing in and text pages have the screen to themselves.
+right of the collapsed rail, as do the screens without it (signing in,
+choosing a server, a server out of reach, Which seasons?, a page of
+text), and libraries show seven posters a row, or a music library five
+squares, as its grid does. Now Playing has the rail too, as on Android
+TV. A page's side panel (a row's choices, a title's menus, a library's
+sort and filters) dims the rail with the page under it. The players,
+signing in and text pages have the screen to themselves.
 
 Beside it, as on Android TV and the native Samsung app, a hero shows the
 first of Continue Watching, else the newest title in the rows: its
@@ -74,9 +83,10 @@ Mark as watched as round icons, named while focused. Resume has the focus
 as Home first shows. The backdrop covers the screen, fading to the
 background at the left and the bottom, as on Android TV. Down goes to the
 server's rows: there an info block about the title focus rests on (0.4 s)
-takes the hero's place, and the backdrop follows it. Up from the first row
-goes back to the hero; Back, to the hero, then to the rail; Left, to the
-rail.
+takes the hero's place, and the backdrop follows it; See all has none. Up
+from the first row goes back to the hero; Back, to the hero over the first
+row, as Android TV's rows go back to their top, then to the rail; Left, to
+the rail.
 Tiles are the Android TV app's: their pictures' corners round (Roku OS
 16), focused they grow and take the accent's ring, against the picture.
 The hero's summary, content rating and quality come with its details
@@ -102,28 +112,63 @@ yet, Scanning your libraries…, or Nothing here yet.
 | Replay | The live player | Playback details |
 | Replay | Live TV, the live player's channel list | Search (Roku remotes have no search key for apps) |
 
+### Dialogs
+
+Dialogs are the Android TV app's (its `TvDialog`), drawn by the app
+(`components/shared/DialogCard`) in Pley's type and the theme's colors,
+not Roku's own dialogs, which draw in the Roku's font: a card in
+surface-2, square as the side panels are, at most 1120 wide and centered
+over the screen dimmed as under the side panels; the title, the message
+muted under it, then the buttons at the right of a row, Cancel first and
+the action last, as on Android TV. Where the action can't be undone
+(Sign out, Forget a server, Delete a playlist, Withdraw, Remove or
+Delete a request) its words are in the danger color and Cancel has the
+focus; elsewhere the action has it. What the Options key offers (on a
+title, a playlist entry, a play in the history, a request or a channel),
+and Add to playlist's playlists, is a menu: its buttons in a column,
+which scrolls when it is taller than the screen. Words are typed on
+Roku's keyboard (DynamicKeyboard) and PINs on its PIN pad
+(DynamicPinPad), each with its text box and voice entry, in the card
+between the message and the buttons, the card as wide as the keyboard
+needs: Down from the keyboard's last row goes to the buttons, on the
+action, and Up back. Left and Right go along a row of buttons, Up and
+Down along a column; Back closes the dialog as Cancel does. While one
+shows, the focus stays in it, nothing behind it moves, and it goes back
+to what opened it as the dialog closes. Over a player, and wherever it
+holds the keyboard or the PIN pad, the card is in the player's colors.
+Long text wraps, and a message is cut at a word after six lines; a
+message from the server, which the app keeps to 200 characters, ends at
+a word too, with an ellipsis.
+
 ### A title's page
 
 A movie's, an episode's or a show's page is laid out as Android TV's: the
-backdrop over the screen, the title, a line of facts with the content
-rating and the quality in boxes, then its buttons in a row, Play (or
-Resume) a pill, then round icons named while focused: Play from start,
+backdrop over the screen, the title (an episode's show, its "S1 E2 ·
+Pilot" under it, as on Home), a line of facts with the content rating and
+the quality in boxes, how long is left of a title begun ("40 min left"),
+then its buttons in a row, Play (or Resume) a pill, then round icons
+named while focused: Play from start,
 Mark as watched, Audio and subtitles, My List, Trailer (where its extras
 have one: it plays from its start) and More…. A title without a backdrop
 shows its poster at the right. Audio and subtitles and More
 open a panel at the right; Back closes it, and Down from the buttons goes
-to the rows under them. In the rows, as on Android TV, an info block
-stays at the top over them: the title on one line, its line of facts and
+to the rows under them, which keep the room of a round button's name
+under the buttons, so they stay put as the focus moves. In the rows, as
+on Android TV, the row with the focus comes up under an info block at
+the top: the title on one line, its line of facts and
 two lines of the summary, or, on an episode, its name, its time and two
-lines of its own summary. Over the summary, as on Android TV, a line says
-who made it and who is in it ("Directed by Grace Hopper · Starring Ada
-Lovelace, Alan Turing"; a show's "Created by"). A show's seasons are
+lines of its own summary. Under the summary, as on Android TV, a line
+says who made it and who is in it ("Directed by Grace Hopper · Starring
+Ada Lovelace, Alan Turing"; a show's "Created by"), unless Cast & crew is
+the row under the buttons. A show's seasons are
 followed by the episodes of one, as on Android TV: the next episode's
 season as the page opens, then the season focus rests on (0.3 s), in
 16:9 tiles captioned "5. Glasshouse" and the time left; OK on a season
-goes down into its episodes, on the one to watch. In the rows under it, Cast
-& crew are circles with their names and roles under them, as on Android
-TV, and so are the people Search finds.
+goes down into its episodes, on the one to watch. Then come Extras and
+Cast & crew, in Android TV's order: Cast & crew are circles with their
+names and roles under them, as on Android TV, and so are the people
+Search finds. A show's Episodes opens its seasons at the left, the one
+shown checked, and its episodes at the right.
 
 - **Audio and subtitles** (a movie or an episode with several files, or
   whose file has two audio tracks or more, or subtitles):
@@ -201,15 +246,18 @@ nor their books on Home, in search or in history.
 
 - **Library** is a grid of posters, 70 at a time as the focus comes near
   the next ones; places a jump passes over show empty frames until their
-  titles come.
+  titles come. Under a poster, its year, or how long is left of one begun,
+  the hours' minutes short where the language writes them so ("Reste 1 h
+  30", "Quedan 1 h 30", "剩余 1小时30分"): the whole words are wider than a
+  poster.
 - **Artists and Albums:** a music library's Library tab lists its artists
   or its albums (`kind=album`), as the web's does: two chips before the
-  sort's, the one shown selected. Albums are square, with the artist and
-  the year under the title ("Artist · 1999"), sort by title, year, date
-  added, your rating or last played, and open the album's page; the count
-  says how many albums are listed. Choosing the other listing goes back to
-  its top, by title A to Z; the filters stay, and the Filter panel offers
-  the listing's own genres and years.
+  sort's, the one shown led by the accent's check. Albums are square,
+  with the artist and the year under the title ("Artist · 1999"), sort by
+  title, year, date added, your rating or last played, and open the
+  album's page; the count says how many albums are listed. Choosing the
+  other listing goes back to its top, by title A to Z; the filters stay,
+  and the Filter panel offers the listing's own genres and years.
 - **Pictures:** a title without one, or whose picture fails, shows Pley's
   mark in its frame, as the other apps do on their placeholder; the line
   under it names it. The glyph on the mark's front poster is the title's
@@ -260,7 +308,8 @@ nor their books on Home, in search or in history.
   HDR, which takes in Dolby Vision and HDR+, Dolby Vision, HDR+, HLG,
   SDR). Those two show once the server says the titles differ in them,
   offering the choices it lists, or while one is chosen; a title counts by
-  its best file, a show by its best episode. The chip says what is kept ("Unwatched, 4K, Dolby Vision").
+  its best file, a show by its best episode. The chip says what is kept ("Unwatched, 4K, Dolby Vision"),
+  led by a check, and the count how many of the library's titles it keeps ("3 of 175 movies").
 - **Save as…:** once filters are set, the Filter panel ends with Clear
   filters and Save as…, which saves them and the order as a smart playlist
   (`POST /api/playlists` with `library_id` and `smart_filter`, written as
@@ -269,11 +318,13 @@ nor their books on Home, in search or in history.
 ### Search
 
 Search is typed on the Roku's keyboard and asked once typing rests half a
-second. What the libraries have comes in rows by kind, in the other apps'
-order: Movies, Shows, Seasons, Episodes, Artists, Albums, Tracks, Live TV
-(cards: OK watches the channel, and Up and Down in the player go through
-what was found) and People, the closest matches first in each; then
-Discover for those who may ask (below). Each row holds all that was found
+second. What the libraries have comes in rows by kind, as on the other
+apps: Movies, Shows, Seasons, Episodes, Artists, Albums and Tracks in the
+order the server first lists them, so the row with the title typed comes
+before titles found by their summary; then Live TV (cards: OK watches the
+channel, and Up and Down in the player go through what was found) and
+People, the closest matches first in each; then Discover for those who may
+ask (below). Each row holds all that was found
 of its kind, up to 200 (`limit=200`), and scrolls sideways.
 Right from the keyboard's last column reaches them.
 
@@ -287,24 +338,26 @@ forgets them.
 Music plays on while other screens show, and the rail has Now Playing
 while it does. An album's page lists its tracks under "Disc 1", "Disc 2"
 when they are on several discs (the tracks' `parent_index`), each
-numbered on its disc; the focus passes over the headings. An album or a
+numbered on its disc, the one playing marked in the accent as on Android
+TV; the focus passes over the headings. An album or a
 music playlist plays whole, from the track chosen, so Previous goes back
 past it; its Shuffle starts on any track and plays the others after it in
 a random order. As on the other TVs, an album's page also has Go to
 artist, and Now playing while music plays.
 
 Now Playing shows the track, its cover and how far along it is, Shuffle,
-Previous, Pause, Next and Stop, and Up next: the queue,
-numbered, the track playing in bold, which stays in view unless the
-focus is on the list. OK on one plays it, and the queue goes on from
-there. Up from the buttons goes to the scrubber, where Left and Right move
-10 s, as on Android TV. A long queue is listed 250 tracks at a time, from
-50 before the one playing, the next part as playing nears the end of this
-one: each row is a node the Roku draws, and a playlist holds up to
-5,000. Shuffle plays the other tracks after the one playing in a random
-order; Stop shuffling puts them back in the album's or playlist's order,
-at the same track. Play pauses or goes on; fast forward and rewind go to the next
-track or back.
+Previous, Pause, Next and Stop, and Up next: the queue, numbered, the
+track playing on a wash with its title in the accent and the audio lines
+in place of its number, which stays in view unless the focus is on the
+list; the row with the focus fills with the accent. OK on one plays it,
+and the queue goes on from there. Up from the buttons goes to the
+scrubber, where Left and Right move 10 s, as on Android TV. A long queue
+is listed 250 tracks at a time, from 50 before the one playing, the next
+part as playing nears the end of this one: each row is a node the Roku
+draws, and a playlist holds up to 5,000. Shuffle plays the other tracks
+after the one playing in a random order; Stop shuffling puts them back in
+the album's or playlist's order, at the same track. Play pauses or goes
+on; fast forward and rewind go to the next track or back.
 
 ### The player
 
@@ -412,6 +465,13 @@ say what they do.
   Accessibility → Captions style). The app never sets `captionStyle`,
   which would change them for the whole Roku.
 - Text subtitles go to the Video node as WebVTT.
+- **Multichannel audio** the Roku doesn't decode is converted by the
+  server. The app tells it the most channels each codec decodes
+  (`audio_decode_channels`, from `CanDecodeAudio` asked with `ChCnt`), and
+  AAC in stereo only, as Roku's media spec lists it: a Roku Ultra plays
+  5.1 AAC with no sound and no audio track, or closes the app. 5.1 AAC
+  becomes E-AC-3 5.1 with a receiver that takes it, else stereo AAC, the
+  video copied.
 - **PGS subtitles** are drawn by the app over the video
   (`components/lib/Pictures.brs`), so the file plays as it is and HDR stays
   HDR. The app reports `hdmv_pgs_subtitle` in `subtitle_codecs` with
@@ -428,7 +488,8 @@ say what they do.
   The file says only how its video is stored, so a video of 576 lines or
   fewer is taken to show as 16:9. A picture shows while the video plays,
   under the skip button and the player's controls and panels; paused, it
-  goes. The next picture loads in a second
+  goes. One that Up Next's card would cover rises to end above the card
+  while the card shows. The next picture loads in a second
   frame while one shows, and one that fails to load loads again 3 s later.
   The Video node tells its position every 0.2 s while pictures are drawn,
   else every second.
@@ -504,7 +565,9 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
   that didn't load is asked for again once 10 s have passed, as the list
   moves (in the player, as the list moves or Up or Down is pressed); with
   nothing to show, the screen says why, with Try again.
-- **Categories** run down the left under Search. Rewind and fast forward
+- **Categories** run down the left under Search; Up and Down pass over
+  the headings (Regions, More groups) in one move, as the list's own
+  focus would otherwise not show past them. Rewind and fast forward
   move a screen at a time. The category, the tab and the last channel
   watched are kept per server and profile (registry section `liveViews`):
   the list opens at that channel, back from the player and after a
@@ -512,11 +575,26 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
 - **Search** (the entry over the categories, or Replay) is typed on
   Roku's keyboard; Clear in it, or Back, goes back to the category shown
   before.
-- **Guide:** Roku's TimeGrid, 50 channels by two hours. Rewind and fast
-  forward move two hours, Play goes back to now. OK on what's on watches
-  the channel; on a later program it shows its details, as Options (\*)
-  does on any program (on a card, what's on), with Watch and the
-  favorite.
+- **Guide:** Roku's TimeGrid, 50 channels by two hours at Android TV's
+  scale (7.2 px a minute), each channel's cell Android TV's
+  (`items/GuideChannel`): its logo on a plate, its number (a star for a
+  favorite) over its name, the row with the focus filled. Its time bar
+  is written as Android TV's: the day over the channels, each half hour's
+  time in the app's clock ("11:30 AM", "11:30"), the day as the Date
+  format writes it ("Fri, Oct 30", "Fri 30 Oct") where one begins, and
+  the time now in a pill over the now line. The pill stays
+  whole at the bar's ends (the guide opens with now at its left edge),
+  and a time shows where it fits, clear of the pill and of the bar's
+  end. The TimeGrid's own words there write the Roku's
+  ("11:30 a.m.", its date), so they are clear. Play goes back to now with
+  the focus on what's on. Rewind and fast forward are the TimeGrid's: a
+  Roku pages its channels with them, whatever `ignoreTrickPlayKeys` says,
+  so Android TV's two hours back and on aren't there. A program the focus
+  reaches in the guide's last half hour brings it on, half an hour at a
+  time, and the focus stays on its program as more of the guide loads. OK
+  on what's on watches the channel; on a later program it shows its
+  details, as Options (\*) does on any program (on a card, what's on),
+  with Watch and the favorite.
 - **Channels:** the other tab, as cards with what's on and what's next.
 - **What's on moves on** each 15 s: the program above the guide, the
   cards in view and the player's banner and list show how far along it
@@ -699,6 +777,59 @@ switched, casts play as ever, the new profile's own too. "Who's
 watching?" still takes no casts: the person at the TV is choosing who
 watches.
 
+### Deep links
+
+Pley plays what a Roku deep link names: a `contentId` and a `mediaType`,
+given at launch or, while Pley runs, as an input event (the manifest's
+`supports_input_launch=1`). Roku's deep-link tools and its external
+control protocol send them; Roku's search doesn't, since Pley publishes
+no search feed. `components/lib/DeepLink.brs` has the rules.
+
+- The `contentId` is the title's id on the server the Roku is signed in
+  to, as in `/api/items/{id}`, or a Live TV channel's for a live
+  `mediaType`: a whole number from 1, nine digits at most.
+- `movie`, `episode`, `shortFormVideo` and `tvSpecial` play the title
+  as a cast of it does: a movie or an episode in the player where its
+  Play starts it (at its place, with no Resume or Start over asked), an
+  album or an artist as the music's queue. `series` and `season` play the
+  show's next episode, as the show's Play does. `livefeed` and
+  `sportsevent` tune the channel in the live player.
+- A link waits for the sign-in and "Who's watching?" to be over and for
+  the profile to be known, and plays once Pley is past them, or when Back
+  leaves them; it never skips a profile's PIN. One that comes while a
+  cast switches profiles waits for the switch, then plays in place of the
+  cast, as the later of two casts does; a cast that comes after a link
+  still waiting takes its place. A change of profile while the link's
+  title is still asked for leaves it waiting, to play for the new
+  profile.
+- A link is for the server the Roku was on when it came. After a change
+  of server it is dropped: the other server's titles have other ids. One
+  that launches Pley before a server is chosen plays on the server then
+  signed in to.
+- While the server doesn't answer, the link waits: when its own request
+  goes unanswered, the screen that says so shows, as for any screen's,
+  and the link plays after "Try again", once the server answers. Over a
+  video or a channel playing, it is dropped instead, and what plays goes
+  on.
+- Launched with a link, Pley fires Roku's `AppLaunchComplete` beacon when
+  what the link names starts playing (for music, when Now Playing shows),
+  as Roku asks, not when Home shows under the player. A link that ends
+  without playing (dropped, a title the server doesn't have, the player
+  closed first) leaves the beacon to the first screen, as on any launch.
+  The time spent on Choose your server, the sign-in and "Who's
+  watching?" before it is left out of the launch's, between Roku's
+  `AppDialogInitiate` and `AppDialogComplete`.
+- A link without both, with an id that isn't one or with another
+  `mediaType` leaves Pley where it is; one for a title the server doesn't
+  have says so for 4 s, as a cast does.
+
+To try one on a Roku in developer mode:
+
+```sh
+curl -d '' 'http://<address>:8060/launch/dev?contentId=<id>&mediaType=movie'
+curl -d '' 'http://<address>:8060/input?contentId=<id>&mediaType=movie'
+```
+
 ### Requests and Discover
 
 Where an administrator has turned requests on, people ask for movies and
@@ -796,7 +927,8 @@ on a category goes into its rows, Left or Back comes out again.
 
 - **Profile:** the profile's picture or initial, its name and the
   server's address on top; then Switch profile, the audio and subtitle
-  defaults, Language ([Language](#language)), Watch history, Sort
+  defaults, Language, Date format and Time format
+  ([Language](#language)), Watch history, Sort
   libraries, Always start as, and Manage your account on the web, whose
   address (the server's, and `/account`) OK shows with what is managed
   there.
@@ -816,8 +948,9 @@ Android TV's Audio and Subtitles & display are the Roku's own settings,
 so the Roku has no such categories. Rows are as the Android TV app's: an
 icon, the label and the current value under it, a chevron on a row that
 opens something, the accent filling the focused one, its corners
-slightly round; the category whose rows have the focus keeps a muted fill. A row's
-choices open in a side panel at the right, the current one checked. Each
+slightly round; the category whose rows have the focus keeps a muted
+fill, as it does while the rail is open over Settings. A row's choices
+open in a side panel at the right, the current one checked. Each
 category's rows are a list of their own, filled when what they show
 changes, so moving between categories only shows another list.
 
@@ -867,7 +1000,11 @@ opened from.
   `tests/themes.test.brs` holds every theme under every accent, and the
   players', to the file, and to the contrast the web's `palettes.test.ts`
   asks. The players (the video player and Live TV's) stay dark: in a
-  light theme they draw in its dark twin's colors.
+  light theme they draw in its dark twin's colors. So do the Roku's
+  keyboards and PIN pad, and the dialogs that hold them, as the system
+  keyboard does on Android TV: the Roku draws a black line between their
+  keys, which only dark keys hide. Search's text box keeps the page's
+  colors, as a search field does.
 - **The themes' own colors, broadcast-safe artwork:** the app's screens
   draw each theme's exact colors, as the other apps do, so bslint's
   `color-cert` rule is off (`bslint.json`): it holds every color in the
@@ -888,38 +1025,56 @@ opened from.
   `--glow` drawn at half the screen, and Sunshine's rainbow is over the
   open rail. A title's picture, and the fade from it to the page, cover
   the backdrop where they are, as the Roku can't mask a picture cheaply.
+- **Sunshine is rounder**, as its web page is: the web's radii in Sunshine,
+  doubled as every size here is, take the corners of tiles (their artwork,
+  line and ring), the guide's logo plates, buttons, the player's controls
+  and Skip Intro from 8 px to 12, and those of chips, tabs, the cards here
+  and the player's cards and toasts from 12 to 20. Its pictures are the
+  others drawn rounder, under the same names in `images/ui/sunshine`;
+  `themeShapes` in `components/lib/Themes.brs` picks the theme's, and each
+  component sets them as it is made, the players too. Rows, menus, side
+  panels and the rail keep their corners in every theme, and so do badges
+  (the web's smallest radius, which Sunshine leaves) and the seek
+  preview's frame, whose picture keeps square corners. The type stays
+  Roboto: the web rounds it only where the device has a rounded type,
+  which a Roku hasn't.
 - **The Live TV guide** (Roku's TimeGrid) takes pictures, not colors: its
   boxes, focus and what has aired are drawn in every theme's colors by
   `bun run images` (`images/guide/`), and the tests check that every theme
-  has its own.
+  has its own. Its time bar and its overlay take `clear.9.png`, clear: a
+  Roku draws the bar black and fades the grid's foot to black, which in a
+  light theme left the times unreadable and a dark smudge under the rows.
 
 ### Language
 
-The app is in English, French, Spanish and Simplified and Traditional
-Chinese (`zh-CN`, `zh-TW`) ([API.md](API.md#language)), as the other TVs:
-the account's language, else the one picked on this Roku, else the Roku's
-own (`roDeviceInfo`'s `GetCurrentLocale`, where
-`fr_CA` counts as French), else the server's (`GET /api/server`), else
-English. `packages/tv/test/fixtures/language.json` pins that order, and
-the unit tests run against it.
+The app is in English, French, Spanish, German (`de`), Polish (`pl`),
+Turkish (`tr`), Simplified and Traditional Chinese (`zh-CN`, `zh-TW`),
+Japanese (`ja`) and Korean (`ko`) ([API.md](API.md#language)), as the other TVs: the
+account's language, else the one picked on this Roku, else the Roku's own
+(`roDeviceInfo`'s `GetCurrentLocale`, where `fr_CA` counts as French and
+`ja_JP` as Japanese and `ko_KR` as Korean), else the server's (`GET /api/server`), else
+English.
+`packages/tv/test/fixtures/language.json` pins that order, and the unit
+tests run against it.
 
 - **The globe:** Choose your server has a small globe at the bottom
   right, on the forget hint's line; the sign-in code has it at the top
   right, on the logo's line. It names the language shown by its two
-  letters ("FR"), or 简 or 繁 for Chinese, filled with the accent only
-  while it has the focus. Down reaches it on Choose your server and Up on
-  the sign-in code; Left and Right never do. OK opens a panel: Automatic,
-  with what that is on this Roku (its language, else the server's, else
-  English), then English, Français, Español, 简体中文 and 繁體中文, the
-  choice in force checked. A choice shows at once and is kept on the Roku
-  (registry section `language`);
-  Automatic forgets it. Typing an address is Roku's own keyboard dialog,
-  which has no room for the globe.
+  letters ("FR", "DE", "JA", "KO"), or 简 or 繁 for Chinese, filled with the accent
+  only while it has the focus. Down reaches it on Choose your server and
+  Up on the sign-in code; Left and Right never do. OK opens a panel:
+  Automatic, with what that is on this Roku (its language, else the
+  server's, else English), then English, Français, Español, Deutsch,
+  Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, the choice in force
+  checked, nine in view (the list scrolls to the last two, which would reach
+  past the screen's safe area). A choice shows at once and is kept on the Roku (registry
+  section `language`); Automatic forgets it. Typing an address is a dialog with Roku's
+  keyboard ([Dialogs](#dialogs)), which has no room for the globe.
 - **At a start** the app shows the language it showed last, never another
   while it waits, which would flash. Signed in, it changes once the
   account has been heard (`GET /api/auth/me`); on a Roku in a language
   Pley doesn't have with none picked, once the server has said its own,
-  asked again when the event stream comes up if it didn't answer.
+  asked again each time the event stream comes up.
 - **A change** (another profile, signing out, Settings, the globe) draws
   the sign-in screens, "Who's watching?" and Settings again in place, the
   focus where it was. Any other screen is made again, the one on top at
@@ -929,32 +1084,75 @@ the unit tests run against it.
   show them.
 - **Settings → Language:** Automatic, with what that is on this Roku (the
   one picked with the globe, else its language, else the server's), then
-  English, Français, Español, 简体中文 and 繁體中文, each in itself. A choice
-  is the account's, on all its devices (`PUT /api/me/language`), and shows once
-  the server has it. A Pley from before languages keeps no account's
-  language (its `GET /api/server` names none, and the route answers 404
-  or 405): there the row is this Roku's, as the globe picks it, with
-  Automatic the Roku's own language, and a choice shows at once and is
-  kept on the Roku. A server that answers 404 or 405 though it names a
-  language is taken as one for as long as it is the server in use.
+  English, Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文,
+  日本語 and 한국어, each in itself. A choice is the account's, on all its devices
+  (`PUT /api/me/language`), and shows once the server has it. A Pley from
+  before languages keeps no account's language (its `GET /api/server`
+  names none, and the route answers 404 or 405): there the row is this
+  Roku's, as the globe picks it, with Automatic the Roku's own language,
+  and a choice shows at once and is kept on the Roku. A server that
+  answers 404 or 405 though it names a language is taken as one for as
+  long as it is the server in use.
+- **Settings → Date format and Time format**, right after Language, are
+  this Roku's, kept in its registry (section `dates`). Date format offers
+  Automatic, "5 Dec 2026", "Dec 5, 2026", "05.12.2026", "05/12/2026",
+  "12/05/2026" and "2026-12-05", each choice named by today's date as it
+  writes it; Automatic writes dates as the language shown does, except
+  English, whose order follows the Roku's region (its account's
+  country, else the region of its language): month first in the
+  United States and the few regions that write it so, day first
+  elsewhere. Time format offers Automatic (in English the Roku's clock,
+  Settings → System → Time; 24 hours in the other languages, as most
+  Rokus are set to 12), 24-hour and 12-hour, each with the
+  time now. Automatic takes the server's default first, when an
+  administrator set one in the server's Settings (`GET /api/server`'s
+  `date_format` and `time_format`): the app writes with it, its
+  Automatic choice shows it, and the registry keeps it under the
+  server's address for a start before the server answers. It is asked
+  again each time the event stream comes up, so an administrator's change
+  reaches a Roku that stays on. A server's 24
+  or 12 hours go for every language; a format picked on the Roku goes
+  before the server's. A choice shows at once: every screen under
+  Settings is made again as it shows, and the screen on top when the
+  server's default changes. The rule, and the fixture the unit tests
+  check it against, are in [TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times).
 - **Requests** to the server carry `Accept-Language` with the language
   shown. What the server writes in its own words, such as an error's
   message the app has none for, comes in English.
 - **Dates, times and numbers** are written by the app in the language
   shown (`components/lib/I18n.brs`, `Format.brs`): "12,345", "12 345" or
-  "12.345" ("12,345" in Chinese); "Nov 4" or "4 nov."; a 12-hour clock in
-  English when the Roku uses one, 24 hours in the other languages.
-  Counts take CLDR's plural forms: one and other in English, one, many
-  and other in French and Spanish, only other in Chinese.
+  "12.345" ("12,345" in Chinese, Japanese and Korean; Spanish and Polish
+  group from five digits, "1234", German and Turkish from four, "1.234");
+  "Nov 4", "4 nov.", "4 lis", "4. Nov.", "4 Kas", "11月4日" or "11월 4일",
+  unless another Date format is picked; times as the Time format says,
+  Chinese's, Japanese's and Korean's 12-hour clock with its words before
+  the time ("下午9:05", "午後9:05", "오후 9:05", Japanese's hours counted
+  from 0: "午後0:30"). Turkish puts the percent sign before the number
+  ("%42"). Counts take CLDR's plural forms: one and other in English,
+  German and Turkish, one, many and other in French and Spanish, only
+  other in Chinese, Japanese and Korean, and one, few, many and other in
+  Polish ("1 film", "2 filmy", "5 filmów", "1,5 filmu").
+- **Turkish's i:** its capitals are İ for i and I for ı, which UCase
+  doesn't know: words the app writes in capitals (the Live chip, Live
+  TV's list headings) take `i18nUpper`, which writes them the Turkish way
+  while the app is in Turkish ("DİĞER GRUPLAR"). Languages sort the
+  Turkish way too, Ç, Ğ, I, Ö, Ş and Ü each after the letter it looks
+  like ("Hırvatça" before "Hintçe"), and Live TV's group search finds
+  İ, I, i and ı as one letter ("türkiye" finds "TÜRKİYE"). Identifiers
+  (codecs, containers, ids) are compared with LCase and UCase, which
+  don't change with the language.
 - **The words** are in `locales/<language>/<area>.json` (`en`, `fr`, `es`,
-  `zh-CN`, `zh-TW`), in the other apps' format (i18next's: `{{name}}`,
-  `_one`, `_many`, `_other`; Chinese writes all three forms as `_other`),
-  read with `ParseJson` an area at a time and looked up with the app's own
-  `t()`: Roku's `tr()` follows the device's language only, so it can't
-  show the account's. English stands in for a word missing elsewhere. The
-  tests check that every language has every key, with the same values in
-  it, that every key the code names is there, and that every word is
-  shown somewhere.
+  `de`, `pl`, `tr`, `zh-CN`, `zh-TW`, `ja`, `ko`), in the other apps' format
+  (i18next's: `{{name}}`, `_one`, `_few`, `_many`, `_other`; Chinese,
+  Japanese and Korean write every count as `_other`), read with `ParseJson` an area at a time and looked
+  up with the app's own `t()`: Roku's `tr()` follows the device's
+  language only, so it can't show the account's. English stands in for a
+  word missing elsewhere. The tests check that every language has every
+  key, with the same values in it, that every key the code names is
+  there, that every word is shown somewhere, that Turkish adds no
+  suffix to a value (`{{name}}’de`) and Korean no particle
+  (`{{name}}을`): its suffixes, and Korean's particles, follow the sounds
+  of the word before them, which the words can't know.
 
 ## Building and testing
 
@@ -963,10 +1161,10 @@ the unit tests run against it.
 | Path | What |
 |---|---|
 | `source/main.brs` | Starts the scene |
-| `components/MainScene.*` | The screen stack, the HTTP agent for pictures, sign-in when the server ends it, what the user's remotes cast here, the theme shown |
+| `components/MainScene.*` | The screen stack, the HTTP agent for pictures, sign-in when the server ends it, what the user's remotes cast here, the theme shown, the dialog showing |
 | `components/MusicPlayer.*` | The music queue on the scene's Audio node |
 | `components/screens/` | One component per screen |
-| `components/shared/` | Screen helpers (`Ui.brs`), the theme's colors (`Paint.brs`), title actions (`Titles.brs`), the language's globe and panel, the logo |
+| `components/shared/` | Screen helpers (`Ui.brs`), the theme's colors (`Paint.brs`), title actions (`Titles.brs`), the dialogs (`DialogCard`), the language's globe and panel, the logo |
 | `components/items/` | Tiles, rows, the player's skip button, the ready-to-watch card |
 | `components/tasks/ApiTask` | The only code that talks to the server |
 | `components/tasks/DiscoveryTask` | `pley?` to UDP port 7539 (`apps/server/src/discovery.rs`) |
@@ -974,7 +1172,7 @@ the unit tests run against it.
 | `components/lib/` | Plain BrightScript (no SceneGraph): the logic the unit tests cover |
 | `tests/` | Unit tests of `components/lib` |
 | `scripts/` | Test runner, smoke run, preview, bench, images |
-| `locales/` | The words, in English, French, Spanish and Chinese (`<language>/<area>.json`) |
+| `locales/` | The words, in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean (`<language>/<area>.json`) |
 | `licenses/` | Notices for bundled third-party code (BrighterScript's `bslib.brs`) |
 
 Rules the code keeps:
@@ -994,9 +1192,11 @@ Rules the code keeps:
   takes the token away too until a new proof. A proof that fails is asked
   again every 30 seconds. A refresh, a profile switch with its PIN and
   a sign-out wait for a proof made then. What can't prove itself gets no
-  token, and the app says "Another device answers there." Roku's
-  transfers follow redirects, but a proof made at any other address than
-  the one asked doesn't verify.
+  token, and the app says that another device answers at the address
+  and, for a server set up anew, to forget it under Switch server (* on
+  it) and connect to it again, rather than to check that the server is
+  on. Roku's transfers follow redirects, but a proof made at any other
+  address than the one asked doesn't verify.
 - Videos play from [keyed addresses](API.md#keyed-urls): Roku fetches a
   BIF file of seek previews without its HTTP agent's headers, so the
   previews come from the session's key, beside its media. So do the
@@ -1013,7 +1213,7 @@ Rules the code keeps:
   Roku's sockets have no TLS.
 - Settings and views are kept in registry sections: `playback`,
   `subtitleSync`, `libraryViews`, `liveViews`, `household`, `startAs`,
-  `requests`, `searches`, `language`, `appearance`.
+  `requests`, `searches`, `language`, `appearance`, `dates`.
 - **Colors** are the theme's, never written into a screen as such
   (`components/shared/Paint.brs`). The markup is written in Midnight's
   colors, which stand for their tokens: a screen made in another theme is
@@ -1024,6 +1224,11 @@ Rules the code keeps:
   picture or a video. Pictures are white, tinted (`blendColor`). A theme
   picked makes the pages again rather than recoloring every node in
   place, as a language does.
+- **Shapes:** the rounded boxes Sunshine rounds further (tiles, buttons,
+  chips, cards, the player's controls) are the theme's: a component sets
+  their pictures from `uiShapes()` (`Paint.brs`) once, as it is made,
+  never on a key. Badges, rows, side panels and the rail name their
+  pictures themselves, the same in every theme.
 - Sign-in asks for `library play playlists profiles`, and `requests
   approvals` when the server's metadata lists them in `scopes_supported`
   (an older server refuses scopes it doesn't know). A sign-in from before
@@ -1059,7 +1264,10 @@ Rules the code keeps:
 - **Discover's pictures** come through the server at the size they are
   drawn (`w`), with the scene's HTTP agent like library artwork.
 - Launch beacons: `AppLaunchComplete` once the first screen is usable;
-  `AppDialogInitiate` and `AppDialogComplete` around a sign-in at launch.
+  `AppDialogInitiate` and `AppDialogComplete` around a sign-in at launch,
+  and, on a launch with a deep link, around every screen shown before
+  Pley can be used (Choose your server, the sign-in and "Who's
+  watching?", one dialog through all of them).
 
 ### Commands
 
@@ -1124,24 +1332,65 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   only once it plays, have only unit tests), sockets that connect but send
   nothing (the event stream, and the casts it brings, have only unit
   tests), one fetch at a time, the odd dropped key, and no measure of a
-  Roku's speed.
+  Roku's speed. Its TimeGrid differs from a Roku's: it lays the duration
+  over the width in view (a Roku over the screen's less the channels),
+  draws the time bar under the grid's origin (a Roku above it) and lets
+  rewind and fast forward through, so its pictures of the guide's time bar
+  don't line up; a Roku's do.
 - **Images:** `bun run images` runs `scripts/make_images.py` (Python
   standard library). The pictures of the Android TV look (`images/ui`:
   Lucide's icons from the Android app's set, rounded boxes as nine-patch
-  pictures, the scrubber's parts, the player's scrim, the logo's shapes and
-  the themes' backdrops from the web's `index.css`) come from
+  pictures and Sunshine's rounder ones in `images/ui/sunshine`, the
+  scrubber's parts, the player's scrim, the logo's shapes and the themes'
+  backdrops from the web's `index.css`) come from
   `bun scripts/render-roku-images.mjs` at the repository root, through a
   headless Chrome or Edge, as the Kodi skin's do. The home screen icons and
   splash screens come from `bun scripts/render-icons.mjs` there too,
   within the broadcast-safe range ([Appearance](#appearance)).
 - **Type:** Roboto, the Android app's static files (`fonts/`), in the
-  Android TV app's sizes doubled (`components/shared/Type.brs`); Chinese
-  in Noto Sans SC or TC, which Roboto and the Roku's own font lack, cut to
-  the app's characters by `scripts/subset-roku-cjk.py` (run again when the
-  Chinese words change). A language's name in Chinese, as in the language
-  list, takes Noto in any language. The scene gives every screen it makes
-  Pley's type wherever the screen's markup still names a system font
-  (`uiRestyle`, by size: the Roku doesn't say which are bold).
+  Android TV app's sizes doubled (`components/shared/Type.brs`), which has
+  every German, Polish and Turkish letter too (ğ, ı, İ, ş among them);
+  Chinese in Noto Sans SC or TC, Japanese in Noto Sans JP and Korean in
+  Noto Sans KR, which Roboto and the Roku's own font lack, each in its own
+  region's forms of the characters, cut to the app's characters by
+  `scripts/subset-roku-cjk.py` (run again when the Chinese, Japanese or
+  Korean words change: the tests say when a font lacks a character). Noto
+  Sans TC, JP and KR lack the 简 of 简体中文, which their cuts take from
+  Noto Sans SC. A language's name in Chinese, Japanese or Korean, as in
+  the language list, takes Noto in any language: Noto Sans KR for Hangul,
+  which only it has, Noto Sans SC for Chinese and Japanese. Japanese draws
+  the server's titles, names and channels in Noto Sans JP too, so its cut
+  also has what Japanese text is written with: every kana (half-width
+  katakana among them), the 2,965 kanji of JIS X 0208's first level and
+  its symbols (all but ≒, which Noto Sans JP lacks), CJK punctuation and
+  the full-width forms; a rarer kanji shows as an empty box. It also has
+  what titles hold beyond ASCII and Latin-1, which English draws in
+  Roboto: curly quotes and dashes, the Latin letters of Europe and Vietnam
+  (Ł, ğ, ő, ș), Greek, Cyrillic, and signs such as € ™ №; those Noto Sans
+  JP lacks are Roboto Medium's, scaled to its units. That cut takes about
+  0.7 MB of the package, which Roku holds to 4 MB. Korean draws the
+  server's titles, people, channels and profile names in Noto Sans KR
+  too, so its cut also has every Hangul syllable and letter of KS X 1001
+  (2,350 syllables, 51 letters), the set Korean is written in; a rare
+  syllable outside the set shows as an empty box. It has the same
+  characters beyond ASCII and Latin-1 as Japanese's, those Noto Sans KR
+  lacks Roboto Medium's too, so a title with “”, –, Ł, ğ or Ж shows them
+  in Korean as in English. That cut takes about 0.3 MB of the package. The Chinese cuts have only the app's own words,
+  so a Chinese title, name or channel from the server shows empty boxes
+  for the characters the app doesn't use itself: the whole Chinese sets
+  don't fit in the package. Japanese and Korean have one weight each,
+  Medium (`noto-jp-500.ttf`, `noto-kr-500.ttf`), for their regular, medium
+  and bold text (`i18nFontFile`), and only the features a shaper applies
+  to horizontal text: their titles have no bold, and their sizes still set
+  them apart. The font check (`scripts/font-check.mjs`, run by the tests)
+  asks each Chinese font, in its three weights, and the Japanese and
+  Korean ones for every character of its language's words and the code's,
+  the Japanese one for all of that Japanese text too, the Korean one for KS
+  X 1001's Hangul, and both for every one of those other characters that
+  Roboto draws. The scene
+  gives every screen it makes Pley's type wherever the screen's markup
+  still names a system font (`uiRestyle`, by size: the Roku doesn't say
+  which are bold).
 - **Tiles** (`components/items/Tile`) grow by their size, not a scale:
   scaled, Roku OS 16's Effect draws square corners again. Their items are
   24 px wider and 30 px taller than the picture, room the lists would
@@ -1161,7 +1410,9 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
 The app is the `roku` unit in [RELEASING.md](RELEASING.md); its version is
 the manifest's `major_version`, `minor_version` and `build_version`.
 
-The manifest asks for SceneGraph 1.2, which every Roku OS from 9 runs.
+The manifest asks for SceneGraph 1.3, which Roku OS 15 and newer run and
+Roku's certification asks for; `bsconfig.json` checks the code against
+Roku OS 15 (`minFirmwareVersion`).
 
 ## Known limits
 

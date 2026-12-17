@@ -115,7 +115,7 @@ pub fn primary(d: &ItemDetail, on_deck: Option<&ItemSummary>, own_episodes: Opti
     let video = matches!(d.kind, ItemKind::Movie | ItemKind::Episode | ItemKind::Extra);
     let state = &d.user_state;
     if video {
-        let resumable = !state.watched && state.position_ms > 0;
+        let resumable = state.position_ms > 0;
         let kind = if d.files.is_empty() {
             PrimaryKind::Unavailable
         } else if resumable {
@@ -131,7 +131,7 @@ pub fn primary(d: &ItemDetail, on_deck: Option<&ItemSummary>, own_episodes: Opti
         return Primary { kind, episode: None, time_left, target: Some(d.id) };
     }
     if let Some(next) = on_deck {
-        let resuming = next.user_state.position_ms > 0 && !next.user_state.watched;
+        let resuming = next.user_state.position_ms > 0;
         let label = episode_label(next.parent_index, next.index);
         return Primary {
             kind: if resuming { PrimaryKind::Resume } else { PrimaryKind::Play },
@@ -599,6 +599,9 @@ mod tests {
         let p = primary(&d, None, None);
         assert_eq!(p.label(), "Resume");
         assert_eq!(p.time_left, "1h 39m left");
+        // Watched, then stopped part way through a rewatch: still Resume.
+        d.summary.user_state.watched = true;
+        assert_eq!(primary(&d, None, None).label(), "Resume");
         d.files.clear();
         assert_eq!(primary(&d, None, None).label(), "Unavailable");
     }
@@ -619,6 +622,9 @@ mod tests {
         };
         let p = primary(&show, Some(&next), None);
         assert_eq!((p.label(), p.target), ("Resume S1 · E3".to_string(), Some(20_003)));
+        let rewatch =
+            ItemSummary { user_state: UserState { watched: true, ..next.user_state.clone() }, ..next.clone() };
+        assert_eq!(primary(&show, Some(&rewatch), None).label(), "Resume S1 · E3");
         let fresh = ItemSummary { user_state: UserState::default(), ..next };
         assert_eq!(primary(&show, Some(&fresh), None).label(), "Play S1 · E3");
         // Before the server names the next episode the pill says Play, and plays what it names.

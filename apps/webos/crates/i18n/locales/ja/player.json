@@ -1,0 +1,187 @@
+{
+  "controls": {
+    "chapters": "チャプター",
+    "speed": "速度",
+    "previous": "前へ",
+    "play": "再生",
+    "pause": "一時停止",
+    "next": "次へ",
+    "subtitles": "字幕",
+    "audio": "音声",
+    "quality": "画質",
+    "info": "情報",
+    "intro": "オープニング",
+    "credits": "クレジット"
+  },
+  "skip": {
+    "intro": "オープニングをスキップ",
+    "credits": "クレジットをスキップ"
+  },
+  "seek": {
+    "ahead": "+{{seconds}}秒",
+    "back": "−{{seconds}}秒"
+  },
+  "toasts": {
+    "subtitlesOff": "字幕オフ",
+    "subtitles": "字幕：{{track}}",
+    "audio": "音声：{{track}}",
+    "quality": "画質：{{quality}}",
+    "playing": "再生中",
+    "paused": "一時停止中",
+    "jumpedTo": "{{time}}に移動しました",
+    "playOriginalInQuality": "{{note}}「オリジナルを再生」は「画質」にあります。",
+    "chooseInQuality": "{{note}}「画質」で選択してください。",
+    "subtitlesAdded": "字幕を追加しました：{{track}}",
+    "subtitlesNotLoaded": "この字幕を読み込めませんでした。",
+    "qualityLowered": "画質を{{quality}}に下げました",
+    "lastEpisode": "これが最後のエピソードです",
+    "lastInQueue": "これが最後です"
+  },
+  "upNext": {
+    "title": "次に再生",
+    "episode": "次に再生 · {{episode}}",
+    "playNow": "今すぐ再生",
+    "playNowIn": "今すぐ再生（{{seconds}}）",
+    "cancel": "キャンセル",
+    "nextIn": "{{seconds}}秒後に次へ"
+  },
+  "speed": {
+    "normal": "標準",
+    "notOffered": "このテレビでは使えません。標準速度でのみ再生できます。"
+  },
+  "quality": {
+    "original": "オリジナル",
+    "automatic": "自動",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "hints": {
+      "original": "最高画質。接続が遅いとバッファリングすることがあります。",
+      "automatic": "状況に合わせて自動で調整します。"
+    },
+    "automaticHint": "状況に合わせて自動で調整",
+    "automaticAt": "自動 · {{quality}}",
+    "now": "現在 {{quality}}",
+    "nowBecause": "現在 {{quality}} · {{why}}",
+    "playOriginal": "オリジナルで再生",
+    "tryOriginal": "オリジナルをもう一度試す",
+    "lowered": {
+      "network": "接続に合わせて下げました",
+      "device": "このデバイスに合わせて下げました"
+    }
+  },
+  "subtitles": {
+    "off": "オフ",
+    "added": "追加済み",
+    "burnedIn": "焼き込み",
+    "find": "字幕を検索…",
+    "size": "字幕のサイズ",
+    "background": "字幕の背景",
+    "font": "字幕のフォント",
+    "position": "字幕の位置",
+    "sync": "同期",
+    "syncHint": "OKでリセット"
+  },
+  "find": {
+    "searching": "検索中…",
+    "adding": "追加中…",
+    "nothing": "このファイルの字幕は見つかりませんでした",
+    "madeForFile": "このファイル用",
+    "sdh": "SDH",
+    "forced": "強制",
+    "downloads_other": "{{count, number}}回ダウンロード",
+    "notSetUp": "このサーバーでは字幕検索が設定されていません",
+    "needsUpdate": "このサーバーは字幕を検索できません。更新が必要な可能性があります",
+    "failed": "字幕が見つかりませんでした：{{reason}}",
+    "addFailed": "この字幕を追加できませんでした。{{problem}}"
+  },
+  "chapters": {
+    "word": "チャプター",
+    "numbered": "チャプター{{number}}",
+    "named": "チャプター{{number}} · {{name}}"
+  },
+  "errors": {
+    "cantPlay": "この作品を再生できません",
+    "stopped": "再生が停止しました",
+    "tryAgain": "再試行",
+    "back": "戻る",
+    "reconnecting": "再接続中…",
+    "offline": "サーバーに接続できません",
+    "reachHint": "サーバーの電源が入っていて、このデバイスが同じネットワークにあるか確認してください。",
+    "noFile": "この作品には再生できるファイルがありません。",
+    "slowServer": "サーバーの処理がこの動画に追いつきません。画質を下げてみてください。",
+    "serverTooOld": "このサーバーは古すぎるため、このテレビで再生できません。サーバーを更新してください。",
+    "driveUnreadable": "この動画を読み取れません。ドライブが取り外された可能性があります。",
+    "driveStuck": "このテレビではこのファイルを再生できません。映像が開始されませんでした。変換するサーバーがないため、別のコピーを試してください。",
+    "driveCantConvert": "このテレビではこのファイルをそのまま再生できず、ドライブ上のファイルには変換するサーバーがありません",
+    "noDrive": "この動画を再生できません。USBドライブが取り外されました。",
+    "noServer": "この作品を再生できません。サーバーが選択されていません。",
+    "unplayable": "この動画はこのデバイスで再生できません。",
+    "sameSpot": "この動画はこのデバイスで再生できません。毎回同じ位置で止まります。",
+    "endsEarly": "この動画は再生開始位置より前で終わっています。",
+    "stalled": "再生が止まり、再開できませんでした。",
+    "playerGaveUp": "テレビのプレーヤーが再生を中止しました。",
+    "playerGaveUpWith": "テレビのプレーヤーが再生を中止しました（{{detail}}）。",
+    "originalFailed": "このデバイスではオリジナルのファイルを再生できませんでした。",
+    "originalAudioFailed": "このデバイスではオリジナルの音声を再生できませんでした。",
+    "originalNotSmooth": "このデバイスではオリジナルがスムーズに再生されませんでした。",
+    "stoppedByAdmin": "サーバーの管理者が再生を停止しました。",
+    "stoppedElsewhere": "別のデバイスから再生が停止されました。"
+  },
+  "method": {
+    "direct": "ダイレクト再生",
+    "remux": "ダイレクトストリーム",
+    "transcode": "トランスコード中",
+    "remuxAudio": "ダイレクトストリーム · 音声をトランスコード"
+  },
+  "details": {
+    "title": "再生の詳細",
+    "asking": "サーバーに問い合わせ中…",
+    "video": "映像",
+    "audio": "音声",
+    "bitrate": "ビットレート",
+    "encoder": "エンコーダー",
+    "shownAs": "表示形式",
+    "subtitles": "字幕",
+    "speed": "速度",
+    "toneMapped": "SDR（{{method}}でトーンマッピング）",
+    "realTime": "実時間の{{speed}}倍",
+    "realTimeReady": "実時間の{{speed}}倍 · {{seconds}}秒分準備済み",
+    "channels": "{{n}}ch",
+    "pipeline": {
+      "hybrid": "GPUとCPU",
+      "copy": "コピー"
+    }
+  },
+  "info": {
+    "howItPlays": "再生方法",
+    "playback": "再生",
+    "why": "理由",
+    "quality": "画質",
+    "network": "テレビのネットワーク速度",
+    "track": "トラック",
+    "off": "オフ",
+    "shown": "表示方法",
+    "burnedIn": "サーバーで焼き込み",
+    "drawnHere": "このテレビで描画",
+    "thisTv": "このテレビ",
+    "player": "プレーヤー",
+    "decoded": "デコード",
+    "fps": "{{fps}} fps",
+    "currentBitrate": "現在のビットレート",
+    "droppedFrames": "ドロップフレーム",
+    "framesOf": "{{dropped}} / {{frames}}",
+    "bufferedAhead": "先読み済み",
+    "seconds": "{{seconds}}秒",
+    "stalls": "停止回数",
+    "firstFrame": "最初のフレーム",
+    "milliseconds": "{{ms}} ms",
+    "dropped": "ドロップ",
+    "buffer": "バッファー",
+    "secondsAhead": "{{seconds}}秒先まで"
+  },
+  "music": {
+    "offline": "サーバーに接続できません。",
+    "signedOut": "サインアウトされました。もう一度サインインしてください。",
+    "stopped": "サーバーが再生を停止しました。",
+    "unplayable": "このトラックは再生できません。"
+  }
+}

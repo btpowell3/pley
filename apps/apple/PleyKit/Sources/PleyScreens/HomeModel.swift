@@ -56,12 +56,17 @@ public struct HomeInfo: Hashable, Sendable {
     public let context: String
     /// "2016 · PG-13 · 1h 56m · ★ 7.6 · 4K": the parts known.
     public let meta: [String]
+    /// The same, by kind, for a TV to box the rating and the quality as the other TV apps do.
+    public let parts: [MetaPart]
     /// Up to the screen to clamp (3 lines); empty when the server has none.
     public let summary: String
     /// "26 min left" while in progress.
     public let timeLeft: String
     /// Whether the details (summary, content rating, quality) are in.
     public let complete: Bool
+    /// Server paths of the backdrop behind Home, the best first: its own,
+    /// else its show's, else its still.
+    public let backdrops: [String]
 
     /// What the info block says of `item`, with `detail` once it is in.
     public init(_ item: ItemSummary, detail: ItemDetail?) {
@@ -73,29 +78,65 @@ public struct HomeInfo: Hashable, Sendable {
         context = episode ? [Words.episodeLabel(season: item.parentIndex, episode: item.index), item.title]
             .filter { !$0.isEmpty }.joined(separator: " · ") : ""
         let runtime: String = switch item.kind {
-        case .show, .season, .artist, .album: Words.cardSubtitle(item)
+        case .show, .season, .artist, .album, .audiobook: Words.cardSubtitle(item)
         default: Words.runtime(ms: item.durationMs ?? detail?.durationMs)
         }
         let year = (item.year ?? detail?.year).map(String.init) ?? ""
         var meta = [year]
-        if let rating = detail?.contentRating, !rating.isEmpty { meta.append(rating) }
-        if !(item.kind == .show && runtime == year) { meta.append(runtime) }
+        var parts: [MetaPart] = year.isEmpty ? [] : [.text(year)]
+        if let rating = detail?.contentRating, !rating.isEmpty {
+            meta.append(rating)
+            parts.append(.contentRating(rating))
+        }
+        if !(item.kind == .show && runtime == year) {
+            meta.append(runtime)
+            if !runtime.isEmpty { parts.append(.text(runtime)) }
+        }
         if let critics = item.rating ?? detail?.summary.rating, critics > 0 {
             meta.append("★ " + Words.rating(critics))
+            parts.append(.rating(Words.rating(critics)))
         }
+        var badges: [String] = []
         if let file = detail?.files.first {
             if let resolution = Words.resolution(width: file.width ?? file.video?.width,
                                                  height: file.height ?? file.video?.height) {
-                meta.append(resolution)
+                badges.append(resolution)
             }
-            if let range = Words.dynamicRange(file.video) { meta.append(range) }
-            if Words.isAtmos(Words.startingAudio(file)) { meta.append("Atmos") }
+            if let range = Words.dynamicRange(file.video) { badges.append(range) }
+            if Words.isAtmos(Words.startingAudio(file)) { badges.append("Atmos") }
         }
+        meta += badges
+        if !badges.isEmpty { parts.append(.badges(badges)) }
         self.meta = meta.filter { !$0.isEmpty }
+        self.parts = parts
         summary = (detail?.summary.summary ?? item.summary ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         timeLeft = Words.isInProgress(item)
             ? Words.timeLeft(positionMs: item.userState.positionMs, durationMs: item.durationMs) : ""
         complete = detail != nil
+        backdrops = ItemPage.backdrops(item)
+    }
+}
+
+/// A title in Home's banner, every word made: why
+/// it is there ("New in Movies"), its title and facts, and its backdrop.
+public struct FeaturedTitle: Identifiable, Hashable, Sendable {
+    public let item: ItemSummary
+    /// "New in Movies", "Top rated", "On your list".
+    public let kicker: String
+    /// Its title, and "2016 · 1h 56m · ★ 7.6": the parts known.
+    public let info: HomeInfo
+    /// Server path of its backdrop.
+    public let backdrop: String
+
+    public var id: Int { item.id }
+    /// Started and not finished: Resume rather than Play.
+    public var inProgress: Bool { Words.isInProgress(item) }
+
+    public init(_ item: ItemSummary, kicker: String) {
+        self.item = item
+        self.kicker = kicker
+        info = HomeInfo(item, detail: nil)
+        backdrop = item.backdropUrl ?? ""
     }
 }
 
@@ -130,6 +171,9 @@ public final class HomeModel: ObservableObject {
     @Published public private(set) var state: State = .loading
     /// Apple TV: what the info block says of the tile with the focus.
     @Published public private(set) var info: HomeInfo?
+    /// The banner's titles (`Featured.pick`), in turn;
+    /// empty with none that has a backdrop.
+    @Published public private(set) var featured: [FeaturedTitle] = []
 
     public let app: AppModel
     /// The `homeVersion` the rows shown are for.
@@ -138,6 +182,11 @@ public final class HomeModel: ObservableObject {
     private var listener: AnyCancellable?
     private var focusTask: Task<Void, Never>?
     private var details: [Int: ItemDetail] = [:]
+    /// The movie and show libraries' Top Rated rows, for the banner, as read last.
+    private var topRated: [ItemSummary] = []
+    private var topRatedTask: Task<Void, Never>?
+    /// The day the banner's top rated titles are picked for (the tests set their own).
+    var today: () -> Date = Date.init
 
     public init(app: AppModel) {
         self.app = app
@@ -145,6 +194,10 @@ public final class HomeModel: ObservableObject {
             guard let self, change.home || change.everything else { return }
             Task { await self.reload() }
         }
+    }
+
+    deinit {
+        topRatedTask?.cancel()
     }
 
     /// The rows shown, when there are.
@@ -164,6 +217,11 @@ public final class HomeModel: ObservableObject {
             warmed = false
             details = [:]
             info = nil
+            featured = []
+            topRated = []
+            // The last profile's loop must not go on asking with this one's token.
+            topRatedTask?.cancel()
+            topRatedTask = nil
         }
         if case .failed = state { state = .loading }
         do {
@@ -182,6 +240,7 @@ public final class HomeModel: ObservableObject {
                 state = .loaded(rows)
             }
             warmUp(rows, api: api)
+            feature(rows, libraries: libs)
             // Apple TV's Top Shelf follows Continue Watching.
             if let owner { app.homeRead(found, owner: owner) }
         } catch is CancellationError {
@@ -224,6 +283,37 @@ public final class HomeModel: ObservableObject {
             else { return }
             self.details[id] = detail
             if self.info?.itemId == id { self.info = HomeInfo(tile.item, detail: detail) }
+        }
+    }
+
+    /// The banner's titles from `rows`, then again once the libraries'
+    /// Top Rated rows come. Home never waits for those, and a library
+    /// that doesn't answer adds none.
+    private func feature(_ rows: [HomeRow], libraries: [Library]) {
+        featured = Self.featured(rows, libraries: libraries, topRated: topRated, day: Featured.day(of: today()))
+        let ids = libraries.filter { $0.kind == .movies || $0.kind == .shows }.map(\.id)
+            .prefix(Featured.topRatedLibraries)
+        topRatedTask?.cancel()
+        guard !ids.isEmpty else { return }
+        topRatedTask = Task { [weak self] in
+            var found: [ItemSummary] = []
+            for id in ids {
+                guard let self, !Task.isCancelled else { return }
+                let hubs = try? await self.app.cached(SnapshotKeys.libraryHubs(id)) { try await $0.libraryHubs(id) }
+                found += hubs?.first { $0.key == "top_rated:\(id)" }?.items ?? []
+            }
+            guard let self, !Task.isCancelled, found != self.topRated else { return }
+            self.topRated = found
+            self.featured = Self.featured(self.rows, libraries: libraries, topRated: found,
+                                          day: Featured.day(of: self.today()))
+        }
+    }
+
+    /// `Featured.pick`'s titles with what the banner says of each.
+    static func featured(_ rows: [HomeRow], libraries: [Library], topRated: [ItemSummary],
+                         day: Int64) -> [FeaturedTitle] {
+        Featured.pick(rows, topRated: topRated, day: day).map { pick in
+            FeaturedTitle(pick.item, kicker: Featured.label(pick, libraries: libraries))
         }
     }
 

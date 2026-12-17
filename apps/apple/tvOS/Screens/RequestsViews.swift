@@ -202,7 +202,7 @@ struct RequestsView: View {
                 Text(title)
             }
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(PleyChipStyle(selected: selected))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(identifier)
     }
@@ -360,7 +360,7 @@ struct RequestCardRow: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.card)
+        .buttonStyle(.outlineRow)
         .modifier(RequestFocus(focus: focus, id: card.id))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)

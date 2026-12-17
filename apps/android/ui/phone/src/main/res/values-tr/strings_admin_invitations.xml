@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_invitations_description">Kütüphanelerinizi arkadaşlarınızla paylaşın: her bağlantı, kişilerin kendi hesaplarını oluşturmasını sağlar.</string>
+    <string name="admin_invitations_new">Yeni davet</string>
+    <string name="admin_invitations_empty_title">Henüz davet yok</string>
+    <string name="admin_invitations_empty_description">Bir bağlantı oluşturup birine gönderin. Hangi kütüphaneleri görebileceklerini ve isteğe bağlı bir yaş sınırını siz seçersiniz.</string>
+    <string name="admin_invitations_copy_link">Bağlantıyı kopyala</string>
+    <string name="admin_invitations_copy_link_of">Davet bağlantısını kopyala: %1$s</string>
+    <string name="admin_invitations_copied">Kopyalandı</string>
+    <string name="admin_invitations_status_used">Kullanıldı</string>
+    <string name="admin_invitations_status_expired">Süresi doldu</string>
+    <string name="admin_invitations_status_active">Etkin</string>
+    <plurals name="admin_invitations_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <string name="admin_invitations_never">Hiçbir zaman</string>
+    <plurals name="admin_invitations_sign_ups_left">
+        <item quantity="one">%1$d kayıt hakkı kaldı</item>
+        <item quantity="other">%1$d kayıt hakkı kaldı</item>
+    </plurals>
+    <string name="admin_invitations_expires">son geçerlilik: %1$s</string>
+    <string name="admin_invitations_expired">süresi doldu: %1$s</string>
+    <string name="admin_invitations_never_expires">süresi dolmaz</string>
+    <string name="admin_invitations_created">oluşturuldu: %1$s</string>
+    <string name="admin_invitations_delete">Daveti sil: %1$s</string>
+    <string name="admin_invitations_delete_title">Davet silinsin mi?</string>
+    <string name="admin_invitations_delete_message">Bağlantı çalışmayı bırakır. Onunla önceden oluşturulmuş hesaplar korunur.</string>
+    <string name="admin_invitations_delete_action">Sil</string>
+    <string name="admin_invitations_deleted">Davet silindi</string>
+    <string name="admin_invitations_create_link">Bağlantı oluştur</string>
+    <string name="admin_invitations_intro">Bağlantıya sahip herkes kendi hesabını oluşturabilir. Bu sunucuya, burada seçtiğiniz erişimle arkadaş olarak (ev üyesi olarak değil) katılırlar.</string>
+    <string name="admin_invitations_expires_label">Bağlantının süresi</string>
+    <string name="admin_invitations_uses">Kayıt sayısı</string>
+    <string name="admin_invitations_note">Not</string>
+    <string name="admin_invitations_note_hint">Yalnızca siz görürsünüz; ör. bağlantının kimin için olduğu.</string>
+    <string name="admin_invitations_pick_library">En az bir kütüphane seçin ya da hepsini paylaşın.</string>
+    <string name="admin_invitations_at_least_one">Bağlantı en az bir kayda izin vermelidir.</string>
+    <string name="admin_invitations_ready_title">Davet hazır</string>
+    <string name="admin_invitations_ready_send">Bu bağlantıyı davet ettiğiniz kişiye gönderin:</string>
+    <string name="admin_invitations_ready_link">Davet bağlantısı</string>
+    <string name="admin_invitations_ready_expires">Son geçerlilik: %1$s.</string>
+    <string name="admin_invitations_share">Paylaş</string>
+    <string name="admin_invitations_done">Bitti</string>
+</resources>

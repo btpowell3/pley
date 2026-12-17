@@ -1,0 +1,31 @@
+{
+  "actions": {
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "delete": "Löschen",
+    "done": "Fertig",
+    "ok": "OK",
+    "open": "Öffnen",
+    "play": "Abspielen",
+    "remove": "Entfernen",
+    "resume": "Fortsetzen",
+    "retry": "Erneut versuchen",
+    "save": "Speichern",
+    "seeAll": "Alle anzeigen",
+    "showMore": "Mehr anzeigen",
+    "tryAgain": "Erneut versuchen"
+  },
+  "states": {
+    "loading": "Wird geladen",
+    "saved": "Gespeichert"
+  },
+  "server": {
+    "cantReach": "Server nicht erreichbar",
+    "check": "{{reason}} Prüfe, ob der Server läuft und dieses Gerät in seinem Netzwerk ist.",
+    "nothingAnswers": "Unter dieser Adresse antwortet nichts.",
+    "noAnswerInTime": "Keine rechtzeitige Antwort.",
+    "anotherDevice": "Unter dieser Adresse antwortet ein anderes Gerät.",
+    "refused": "der Server hat abgelehnt (HTTP {{status}})"
+  }
+}

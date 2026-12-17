@@ -13,6 +13,7 @@
 
 pub mod events;
 pub mod keys;
+mod luna;
 pub mod video;
 
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
@@ -98,6 +99,8 @@ pub(crate) fn sdl() -> Option<&'static Sdl> {
                 return None;
             }
         };
+        // SAFETY: once, before SDL_Init: `sdl()` opens SDL before the window is made.
+        unsafe { luna::tap(&lib) };
         // SAFETY: each type is the function's signature in LG's `SDL_webOS.h`.
         let ext = unsafe {
             WebosExt {
@@ -121,6 +124,19 @@ pub fn panel_resolution() -> Option<(u32, u32)> {
 }
 
 static PANEL: Mutex<Option<(u32, u32)>> = Mutex::new(None);
+
+/// Records the panel's resolution, from SDL or from an answer that came after
+/// SDL stopped waiting for it.
+fn panel_known(panel: (u32, u32)) {
+    *PANEL.lock().unwrap_or_else(|e| e.into_inner()) = Some(panel);
+}
+
+/// Opens the firmware's SDL, and says whether the waits it makes as it starts
+/// are bounded ([`luna`]): when they aren't (webOS 4 to 6, or off the TV),
+/// a start that takes long may still end.
+pub fn waits_bounded() -> bool {
+    sdl().is_some() && luna::tapped()
+}
 /// The type of the app's own events, once registered.
 static USER_TYPE: AtomicU32 = AtomicU32::new(0);
 
@@ -192,6 +208,19 @@ pub const PLANE: (u32, u32) = (1920, 1080);
 /// the first (otherwise the TV acts on it itself).
 pub const HINTS: [(&str, &str); 1] = [("SDL_WEBOS_ACCESS_POLICY_KEYS_BACK", "true")];
 
+/// Sets the environment variables LG's SDL reads, the [`HINTS`].
+///
+/// # Safety
+///
+/// Call it first in `main`, before any other thread starts: setting the
+/// environment is only sound while no other thread reads it.
+pub unsafe fn prepare() {
+    for (name, value) in HINTS {
+        // SAFETY: the caller promises no other thread runs yet.
+        unsafe { std::env::set_var(name, value) };
+    }
+}
+
 /// The platform on an LG TV.
 pub struct WebosPlatform {
     sdl: &'static Sdl,
@@ -214,15 +243,11 @@ impl WebosPlatform {
     ///
     /// # Safety
     ///
-    /// Call it first in `main`, before any other thread starts: it sets
-    /// environment variables LG's SDL reads, which is only sound while no other
-    /// thread reads the environment.
+    /// Call [`prepare`] first, and this on the thread that keeps the window.
     pub unsafe fn new() -> Result<WebosPlatform, SdlError> {
         let sdl = sdl().ok_or_else(|| SdlError("the TV's SDL (libSDL2-2.0.so.0) isn't there".into()))?;
         let api = &sdl.api;
         for (name, value) in HINTS {
-            // SAFETY: the caller promises no other thread runs yet.
-            unsafe { std::env::set_var(name, value) };
             let (n, v) = (CString::new(name).expect("a hint name"), CString::new(value).expect("a hint value"));
             // SAFETY: NUL-terminated strings SDL copies.
             unsafe { (api.SDL_SetHintWithPriority)(n.as_ptr(), v.as_ptr(), HINT_OVERRIDE) };
@@ -272,14 +297,13 @@ impl WebosPlatform {
             let gl = glow::Context::from_loader_function_cstr(|name| (api.SDL_GL_GetProcAddress)(name.as_ptr()));
             let size = drawable_size(sdl, window);
 
-            let mut panel = None;
             if let Some(get) = sdl.ext.panel_resolution {
                 let (mut w, mut h) = (0, 0);
                 if get(&mut w, &mut h) != 0 && w > 0 && h > 0 {
-                    panel = Some((w as u32, h as u32));
+                    panel_known((w as u32, h as u32));
                 }
             }
-            *PANEL.lock().unwrap_or_else(|e| e.into_inner()) = panel;
+            luna::started();
 
             let registered = (api.SDL_RegisterEvents)(1);
             let user_type = if registered == u32::MAX { events::kind::USER } else { registered };
@@ -300,7 +324,7 @@ impl WebosPlatform {
                 gl.get_parameter_string(glow::VERSION),
                 gl.get_parameter_string(glow::RENDERER),
                 gl.get_parameter_i32(glow::ALPHA_BITS),
-                panel.map_or("unknown".into(), |(w, h)| format!("{w}×{h}")),
+                panel_resolution().map_or("unknown".into(), |(w, h)| format!("{w}×{h}")),
             ));
             if let Err(why) = clear_opaque_region(sdl, window) {
                 crate::log::line(&format!("sdl: the surface's opaque region stays: {why}"));

@@ -27,10 +27,11 @@ public enum PlaybackPlan {
         return item.files.first
     }
 
-    /// Where to start: as asked, else 0 when asked from the start or watched, else the resume point.
+    /// Where to start: as asked, else 0 when asked from the start, else the
+    /// resume point, a rewatch's too (reaching 90 % clears it).
     public static func startMs(_ item: ItemDetail, _ request: PlayRequest) -> Int {
         if let start = request.startMs { return max(start, 0) }
-        if request.fromStart || item.userState.watched { return 0 }
+        if request.fromStart { return 0 }
         return max(item.userState.positionMs, 0)
     }
 

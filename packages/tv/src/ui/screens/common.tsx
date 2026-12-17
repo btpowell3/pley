@@ -4,7 +4,7 @@ import { errorMessage, unreachable, unreachableReason } from "../../api/client";
 import type { ItemDetail, ItemSummary } from "../../api/types";
 import { SignedOutError } from "../../auth/tokens";
 import { formatRuntime, localDecimal, qualityBadges } from "../../format/format";
-import { t } from "../../i18n";
+import { capitalFirst, endSentence, t } from "../../i18n";
 import { Cancel, NetworkError } from "../../net/transport";
 import type { AppState } from "../../state";
 import { useUi } from "../context";
@@ -22,12 +22,12 @@ export function useApp(): AppState {
   return app;
 }
 
-/** What people read for a problem: trimmed, a capital first, a full stop unless it ends in one (the Android app's `sentence`). */
+/** What people read for a problem: trimmed, a capital first, a full stop unless it ends in one ("。" after Chinese or Japanese; the Android app's `sentence`). */
 export function sentence(text: string): string {
   const t = text.trim();
   if (!t) return t;
-  const s = t.charAt(0).toUpperCase() + t.slice(1);
-  return /[.…!?]$/.test(s) ? s : `${s}.`;
+  const s = capitalFirst(t);
+  return endSentence(s);
 }
 
 /** Why a load failed; when the server answered nothing, what to check (the Android app's failedBody). */

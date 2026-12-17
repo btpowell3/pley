@@ -39,7 +39,7 @@
     "noFavourites": "No favorites yet: the Options key (*) on a channel adds it.",
     "nothingWatched": "Nothing watched yet.",
     "empty": "No channels here.",
-    "guideHint": "OK: watch   ·   Options (*): favorite   ·   Rewind and fast forward: earlier and later   ·   Play: now   ·   Replay: search",
+    "guideHint": "OK: watch   ·   Options (*): favorite   ·   Play: now   ·   Replay: search",
     "cardsHint": "OK: watch   ·   Options (*): favorite   ·   Replay: search"
   },
   "channelRange": "Channels {{from, number}}–{{to, number}} of {{total, number}}",
@@ -60,16 +60,7 @@
   "time": {
     "tomorrow": "Tomorrow",
     "yesterday": "Yesterday",
-    "days": {
-      "sunday": "Sunday",
-      "monday": "Monday",
-      "tuesday": "Tuesday",
-      "wednesday": "Wednesday",
-      "thursday": "Thursday",
-      "friday": "Friday",
-      "saturday": "Saturday"
-    },
-    "dayAndTime": "{{day}} {{time}}",
+    "dayAndTime": "{{day}} · {{time}}",
     "minutesLeft_one": "{{count}} min left",
     "minutesLeft_other": "{{count}} min left",
     "hoursLeft_one": "{{count}} h left",
@@ -89,7 +80,7 @@
   "player": {
     "tuning": "Tuning…",
     "radio": "Radio",
-    "next": "Next   {{time}}   {{title}}",
+    "next": "Next {{time}} · {{title}}",
     "bannerHint": "Up and down: channels   ·   Left: {{category}}   ·   Options (*): favorite   ·   OK: close",
     "bannerMoreHint": "Replay: playback details",
     "listHint": "OK: watch   ·   Options (*): favorite   ·   Back: close",

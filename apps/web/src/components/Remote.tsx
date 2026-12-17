@@ -38,7 +38,7 @@ import {
   type SessionCommand,
 } from "@/api/hooks";
 import type { Control, DeviceKind, Marker } from "@/api/types";
-import { currentLocale } from "@/i18n";
+import { currentLocale, endSentence } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { episodeLabel, formatClock, fullTitle } from "@/lib/format";
 import { useDismiss, useNow } from "@/lib/hooks";
@@ -444,7 +444,7 @@ function PlayingControls({
       {
         onError: (err) => {
           setSent((s) => (s === entry ? null : s));
-          setError(`${sessionCommandError(err, name)}.`);
+          setError(endSentence(sessionCommandError(err, name)));
         },
       },
     );
@@ -518,7 +518,7 @@ function PlayingControls({
     setConfirming(false);
     stop.mutate(
       { sessionId: session.session_id },
-      { onError: (err) => setError(`${sessionCommandError(err, name)}.`) },
+      { onError: (err) => setError(endSentence(sessionCommandError(err, name))) },
     );
   };
 

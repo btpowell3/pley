@@ -98,6 +98,25 @@ public interface IMediaEngine
     bool? HasVideo { get; }
 }
 
+/// <summary>Whether a source has a picture, from what the TV's player says of its streams.</summary>
+public static class StreamKinds
+{
+    /// <summary>
+    /// A video stream is a picture, whatever the player says of its size: Android asks its player's tracks the
+    /// same way, and a TV's player can leave the size out on a channel that has its picture. No picture only
+    /// when the player names sound and no video; null while it says neither.
+    /// </summary>
+    /// <param name="videoCodec">The video stream's codec, null or empty without one.</param>
+    /// <param name="width">The picture's width, 0 when the player doesn't give it.</param>
+    /// <param name="height">The picture's height, 0 when the player doesn't give it.</param>
+    /// <param name="hasSound">The player names a sound stream.</param>
+    public static bool? HasPicture(string? videoCodec, int width, int height, bool hasSound)
+    {
+        if (!string.IsNullOrEmpty(videoCodec) || (width > 0 && height > 0)) return true;
+        return hasSound ? false : null;
+    }
+}
+
 /// <summary>An audio track as the engine knows it, in the file's order.</summary>
 public sealed record EngineTrack(string? Language, string? Codec, int? Channels);
 

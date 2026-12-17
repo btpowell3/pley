@@ -1,0 +1,629 @@
+{
+  "auth": {
+    "cantReachServer": "Pleyサーバーに接続できません",
+    "cantReachHint": "サーバーの電源が入っていて、このデバイスが同じネットワークにあるか確認してください。",
+    "adminsOnly": "管理者専用",
+    "adminsOnlyHint": "このサーバーを管理するには管理者アカウントが必要です。"
+  },
+  "fields": {
+    "username": "ユーザー名",
+    "password": "パスワード",
+    "yourPassword": "あなたのパスワード",
+    "code": "コード"
+  },
+  "notFound": {
+    "documentTitle": "見つかりません",
+    "title": "ページが見つかりません",
+    "description": "お探しのページは存在しないか、移動されました。",
+    "goHome": "ホームへ",
+    "unexpectedError": "予期しないエラー",
+    "reload": "再読み込み"
+  },
+  "login": {
+    "signIn": "サインイン",
+    "toServer": "{{server}}へ",
+    "toServerForApp": "アプリに{{server}}の利用を許可します",
+    "toServerForTv": "テレビに{{server}}の利用を許可します",
+    "wrongPassword": "ユーザー名またはパスワードが違います。",
+    "codesSubtitle": "2段階サインインがオンになりました。",
+    "setupSubtitle": "{{server}}では、全員にパスワードの後で認証アプリのコードの入力を求めています。設定は1分ほどで終わります。",
+    "codeTitle": "2段階サインイン",
+    "codeHint": "認証アプリに表示される6桁のコードを入力してください。",
+    "recoveryHint": "オンにしたときに保存した回復コードのいずれかを入力してください。各コードは1回だけ使えます。",
+    "recoveryCode": "回復コード",
+    "useApp": "認証アプリを使う",
+    "useRecoveryCode": "回復コードを使う",
+    "otherServer": "別のサーバーを使う"
+  },
+  "setup": {
+    "documentTitle": "ようこそ",
+    "title": "Pleyへようこそ",
+    "subtitle": "このサーバーの管理者アカウントを作成します。",
+    "passwordHint": "{{min}}文字以上。関係のない単語をいくつか組み合わせると、覚えやすく推測されにくくなります。",
+    "setupCode": "セットアップコード",
+    "setupCodeHint": "トレイアイコンからPleyを開くと自動で入力されます。トレイアイコンのないサーバーでは、Pleyのログに表示されます（Dockerではdocker logs pleyを実行）。",
+    "createAccount": "アカウントを作成",
+    "progress": "セットアップの進み具合"
+  },
+  "setupServer": {
+    "title": "サーバー",
+    "subtitle": "Pleyは以下を使います。違っているものは変更してください。どれもあとで設定から変更できます。",
+    "change": "変更",
+    "changeWhat": "変更：{{what}}",
+    "name": "サーバー名",
+    "nameHint": "アプリやデバイスにはこの名前で表示されます。",
+    "languageHint": "全員の既定の言語で、Pleyが対応していない言語のデバイスでも使われます。各ユーザーは自分の言語を選べます。",
+    "movieDetails": "映画の詳細",
+    "noKey": "TMDBキーなし",
+    "keyAdded": "TMDBから取得",
+    "addKey": "キーを追加",
+    "keyNeeded": "映画のポスターやあらすじに必要です。",
+    "getKey": "無料のAPIキーを取得",
+    "tmdbHint": "キーがあれば、テレビ番組もTMDBから、タイトルとあらすじの言語で取得します。<a>無料のAPIキーを取得</a>",
+    "keyRefused": "TMDBはこのキーを受け付けませんでした。確認するか、キーなしで続行してください。",
+    "withoutKey": "キーなしで続行",
+    "keyUnchecked": "PleyはTMDBに接続できず、このキーを確認できませんでした。未確認のまま使うか、再試行してください。",
+    "keepUnchecked": "未確認のままキーを使う",
+    "appleDevices": "Appleデバイス",
+    "findIt": "このサーバーを自動で見つける",
+    "needAddress": "アドレスが必要",
+    "bonjour": "Appleデバイスがこのサーバーを見つける",
+    "bonjourHint": "ネットワーク上のiPhone、iPad、Mac、Apple TVが自動でこのサーバーを見つけます。オフにすると、アドレスの入力が必要になります。"
+  },
+  "setupStart": {
+    "title": "どのように始めますか？",
+    "fromPlex": "Plexサーバーから移行する",
+    "fromPlexHint": "ライブラリ、プロフィール、視聴履歴、コレクション、プレイリスト。",
+    "fresh": "新しく始める",
+    "freshHint": "メディアのフォルダーを追加します。"
+  },
+  "setupLibrary": {
+    "title": "ライブラリ",
+    "subtitle": "映画、テレビ番組、音楽の場所をPleyに指定してください。ないものは省略してかまいません。",
+    "added": "追加済み",
+    "toAdd": "追加するライブラリ",
+    "nameOf": "この{{type}}ライブラリの名前",
+    "namePlaceholder": {
+      "movies": "名前（例：子ども向け映画）",
+      "shows": "名前（例：子ども向け番組）",
+      "music": "名前（例：子ども向け音楽）",
+      "audiobooks": "名前（例：子ども向けオーディオブック）"
+    },
+    "folderOf": "{{name}}のフォルダー",
+    "where": {
+      "movies": "映画はどこにありますか？",
+      "shows": "テレビ番組はどこにありますか？",
+      "music": "音楽はどこにありますか？",
+      "audiobooks": "オーディオブックはどこにありますか？"
+    },
+    "browseFor": "{{name}}を参照",
+    "addFolder": "フォルダーを追加",
+    "thisFolder": "このフォルダー",
+    "remove": "{{name}}を削除",
+    "addAnother": "ライブラリを追加：",
+    "problem": {
+      "noFolder": "このライブラリのフォルダーを選ぶか、ライブラリを削除してください。",
+      "noName": "このライブラリに名前を付けてください。",
+      "nameTaken": "この名前は別のライブラリで使われています。"
+    },
+    "pickOne": "少なくとも1つのライブラリのフォルダーを選ぶか、「あとで」を押してください。",
+    "later": "あとで"
+  },
+  "invite": {
+    "documentTitle": "招待",
+    "codesSubtitle": "アカウントの準備ができ、2段階サインインがオンになりました。",
+    "setupSubtitle": "アカウントが作成されました。{{server}}では、全員にパスワードの後で認証アプリのコードの入力を求めています。",
+    "cantBeUsed": "この招待は使えません",
+    "cantBeUsedHint": "リンクが間違っているか、有効期限が切れているか、すでに使われています。送ってくれた人に新しい招待を依頼してください。",
+    "goToSignIn": "サインインへ",
+    "join": "{{server}}に参加",
+    "signedInAs": "{{name}}としてサインインしています。",
+    "signOutFirst": "この招待で新しいアカウントを作成するには、先にサインアウトしてください。",
+    "signOutAndContinue": "サインアウトして続行",
+    "staySignedIn": "サインインしたままにする",
+    "chooseUsername": "ユーザー名を決めてください。",
+    "invited": "{{server}}に招待されています",
+    "createToWatch": "アカウントを作成して視聴を始めましょう。",
+    "createToWatchExpires": "アカウントを作成して視聴を始めましょう。この招待の有効期限は{{when}}です。",
+    "usernameHint": "英字、数字、_ - . @",
+    "yourName": "名前",
+    "yourNameHint": "任意：Pleyがあなたを呼ぶときの名前です。",
+    "passwordHint": "{{min}}文字以上。",
+    "haveAccount": "アカウントをお持ちですか？"
+  },
+  "twoStepSetup": {
+    "thisServer": "このサーバー",
+    "saveYourCodes": "回復コードを保存",
+    "setUpTitle": "2段階サインインを設定",
+    "turnOnAndSignIn": "オンにしてサインイン",
+    "qrLabel": "認証アプリにPleyを追加するQRコード",
+    "stepAddOnPhone": "このスマートフォンの認証アプリにPleyを追加します。",
+    "stepScan": "認証アプリでこのQRコードをスキャンします。",
+    "stepEnterCode": "アプリに表示されるPleyの6桁のコードを入力します。",
+    "openInApp": "認証アプリで開く",
+    "appsHint": "Google Authenticator、Microsoft Authenticator、1Password、Bitwardenなど、ほとんどのパスワードマネージャーが使えます。",
+    "keyOnPhone": "このスマートフォンにアプリがない場合は、下のQRコードを別のデバイスでスキャンするか、次のキーを入力してください：",
+    "keyInstead": "スキャンできない場合は、代わりに次のキーをアプリに入力してください：",
+    "copyKey": "キーをコピー",
+    "keyCopied": "キーをコピーしました",
+    "keyNotCopied": "キーをコピーできませんでした",
+    "codeFromApp": "アプリのコード",
+    "codesIntro": "これらの回復コードは、パスワードマネージャーなど安全な場所に保存してください。スマートフォンをなくしたときは、アプリのコードの代わりに各コードで1回だけサインインできます。コードは再表示されません。",
+    "codesLabel": "回復コード",
+    "codesCopied": "回復コードをコピーしました",
+    "codesNotCopied": "コピーできませんでした",
+    "savedThem": "保存しました"
+  },
+  "twoStep": {
+    "title": "2段階サインイン",
+    "intro": "パスワードの後に、スマートフォンの認証アプリのコードを求めます。パスワードだけではアカウントにサインインできなくなります。",
+    "setUp": "設定する",
+    "onSince": "{{date}}からオン：サインインにはパスワードと認証アプリのコードが必要です。",
+    "required": "このサーバーでは必須のため、オンのままです。",
+    "noCodesLeft": "回復コードが残っていません。スマートフォンをなくしても締め出されないように、新しいコードを作成してください。",
+    "fewCodesLeft_other": "回復コードの残りは{{count}}個だけです。なくなる前に新しいコードを作成してください。",
+    "codesLeft_other": "スマートフォンが手元にないときのための回復コードが{{count}}個残っています。",
+    "turnOff": "オフにする",
+    "useAnotherApp": "別のアプリを使う",
+    "useAnotherAppHint": "新しいスマートフォンや別の認証アプリ用",
+    "newCodes": "新しい回復コード",
+    "noteOn": "すでにサインインしているデバイスはそのままです。知らないデバイスは「デバイス」でサインアウトしてください。",
+    "noteMoved": "以前の認証アプリのコードと以前の回復コードは使えなくなりました。",
+    "needApp": "Google Authenticator、Microsoft Authenticator、1Password、Bitwardenなど、スマートフォンの認証アプリが必要です。",
+    "moveHint": "新しいスマートフォンや別の認証アプリ用です。新しいアプリのコードを入力するまでは、今のアプリが使えます。",
+    "newCodesHint": "新しい回復コードは今のコードと置き換わり、今のコードは使えなくなります。",
+    "currentCode": "今のアプリのコード",
+    "currentCodeHint": "または回復コード。",
+    "makeNewCodes": "新しいコードを作成",
+    "movedToast": "2段階サインインで新しいアプリを使います",
+    "onToast": "2段階サインインをオンにしました",
+    "useThisApp": "このアプリを使う",
+    "turnOn": "オンにする",
+    "turnOffHint": "オフにするには、パスワードとアプリのコード、または回復コードが必要です。",
+    "offToast": "2段階サインインをオフにしました"
+  },
+  "account": {
+    "title": "アカウント",
+    "nav": {
+      "profile": "プロフィールとセキュリティ",
+      "appearance": "外観",
+      "language": "言語",
+      "history": "視聴履歴"
+    },
+    "profile": {
+      "nameSaved": "名前を保存しました",
+      "notAPicture": "画像（JPEG、PNG、WebP、GIF）を選んでください。",
+      "tooBig": "画像は10 MB未満にしてください。",
+      "pictureUpdated": "画像を更新しました",
+      "pictureRemoved": "画像を削除しました",
+      "changePicture": "画像を変更",
+      "change": "変更",
+      "addPicture": "画像を追加",
+      "admin": "管理者",
+      "managed": "管理対象プロフィール",
+      "user": "ユーザー",
+      "memberSince": "@{{username}} · {{date}}から利用",
+      "displayName": "表示名",
+      "color": "色",
+      "colorNamed": "色：{{color}}"
+    },
+    "theme": {
+      "title": "テーマ",
+      "hint": "このデバイスでのPleyの見た目です。プロフィールごとに保存されます。",
+      "names": {
+        "midnight": "ミッドナイト",
+        "midday": "ミッドデイ",
+        "starlight": "スターライト",
+        "twilight": "トワイライト",
+        "moonlight": "ムーンライト",
+        "nightshade": "ナイトシェード",
+        "greenlight": "グリーンライト",
+        "sunshine": "サンシャイン",
+        "blacklight": "ブラックライト"
+      },
+      "about": {
+        "midnight": "照明を消して、ポップコーンを",
+        "midday": "真夜中、でもブランチ",
+        "starlight": "シャンパン、二日酔いなし",
+        "twilight": "夕焼け、日焼けなし",
+        "moonlight": "タキシードモード",
+        "nightshade": "シダの陰にひそむ",
+        "greenlight": "室内で森林浴",
+        "sunshine": "ジュースパック公認",
+        "blacklight": "色はゼロ、気負いもゼロ"
+      },
+      "accent": {
+        "title": "アクセント",
+        "hint": "ボタン、リンク、その他の目立つ要素に使われます。",
+        "own": "既定",
+        "names": {
+          "sky": "スカイ",
+          "violet": "バイオレット",
+          "miami": "マイアミ",
+          "gold": "ゴールド",
+          "mint": "ミント",
+          "amber": "アンバー"
+        }
+      }
+    },
+    "playback": {
+      "title": "音声と字幕",
+      "intro": "作品ごとにトラックを選ぶまでは、この設定が使われます。選んだトラックは作品ごとに記憶されます。",
+      "audioLanguage": "音声の言語",
+      "fileDefault": "ファイルの既定",
+      "subtitles": "字幕",
+      "subtitleLanguage": "字幕の言語",
+      "subtitleLanguageHint": "読める言語を選んでください。選ばない場合は、強制字幕だけが表示されます。",
+      "sameAsAudio": "音声の言語と同じ",
+      "audioSaved": "音声の言語を保存しました",
+      "subtitlesSaved": "字幕の設定を保存しました",
+      "subtitleLanguageSaved": "字幕の言語を保存しました",
+      "modes": {
+        "off": {
+          "label": "オフ",
+          "hint": "オンにするまで字幕は表示されません。"
+        },
+        "forced": {
+          "label": "外国語の会話のみ",
+          "hint": "看板や外国語の会話用の強制字幕だけを表示します。"
+        },
+        "foreign": {
+          "label": "音声が別の言語のとき",
+          "hint": "音声が字幕の言語でないときに、すべての字幕を表示します。"
+        },
+        "always": {
+          "label": "常に表示",
+          "hint": "あなたの言語の字幕があれば、常に表示します。"
+        }
+      }
+    },
+    "pin": {
+      "title": "プロフィールのPIN",
+      "managedHasPin": "このプロフィールはPINで保護されています。変更するには管理者に依頼してください。",
+      "managedNoPin": "このプロフィールにはPINがありません。変更するには管理者に依頼してください。",
+      "badPin": "PINは4～8桁の数字にしてください。",
+      "needPassword": "確認のためパスワードを入力してください。",
+      "saved": "PINを保存しました",
+      "removed": "PINを削除しました",
+      "protected": "プロフィールは保護されています。家族がこのプロフィールに切り替えるにはこのPINが必要です。",
+      "unprotected": "プロフィールを保護すると、家族はPINなしでこのプロフィールに切り替えられなくなります。",
+      "newPin": "新しいPIN",
+      "pin": "PIN",
+      "pinHint": "4～8桁の数字",
+      "remove": "PINを削除",
+      "change": "PINを変更",
+      "set": "PINを設定"
+    },
+    "password": {
+      "noMatch": "パスワードが一致しません。",
+      "changed": "パスワードを変更しました",
+      "title": "パスワードを変更",
+      "current": "現在のパスワード",
+      "new": "新しいパスワード",
+      "confirm": "新しいパスワード（確認）",
+      "update": "パスワードを更新",
+      "noPasswordTitle": "パスワード",
+      "noPassword": "このアカウントにはパスワードがありません。管理者が設定できます。"
+    },
+    "history": {
+      "title": "視聴履歴",
+      "empty": "最後まで観た映画やエピソード、聴いた曲がここに表示されます。"
+    },
+    "devices": {
+      "title": "デバイス",
+      "signedOutOthers": "他のデバイスからサインアウトしました",
+      "signOutOthers": "他のすべてのデバイスからサインアウト",
+      "thisDevice": "このデバイス",
+      "activeNow": "現在アクティブ",
+      "lastActive": "最終アクティブ：{{when}}",
+      "signedIn": "サインイン：{{when}}",
+      "signedOut": "{{name}}からサインアウトしました"
+    },
+    "apps": {
+      "title": "アプリ",
+      "signInOnTv": "テレビでサインイン",
+      "none": "あなたのアカウントを使っているアプリはありません。アプリはアクセスする前にPleyのページで許可を求めます。",
+      "firstParty": "Pley公式アプリ",
+      "callsItself": "自称「{{name}}」",
+      "using": "{{name}}を使用中",
+      "allowedBy": "{{name}}が許可",
+      "lastActive": "最終アクティブ：{{when}}",
+      "allowed": "許可：{{when}}",
+      "signOut": "{{name}}をサインアウト",
+      "signedOut": "{{name}}をサインアウトしました"
+    },
+    "build": {
+      "withServer": "Pley {{web}} · サーバー {{server}}",
+      "sourceCode": "ソースコード"
+    }
+  },
+  "tokens": {
+    "title": "他のアプリ用のトークン",
+    "subtitle": "PlexまたはJellyfin互換",
+    "new": "新しいトークン",
+    "none": "まだトークンがありません。",
+    "needName": "トークンに名前を付けてください。",
+    "tooMany": "アドレスは{{max}}件までです。",
+    "name": "名前",
+    "nameHint": "使うアプリやツール。",
+    "mayDo": "許可する操作",
+    "onlyFrom": "接続元の制限",
+    "onlyFromHint": "192.168.1.20 や 10.0.0.0/24 などのアドレスまたはネットワーク。空欄にするとどこからでも使えます。",
+    "local": "このコンピューターとホームネットワーク",
+    "make": "トークンを作成",
+    "copyNow": "<bold>{{name}}</bold> のトークンを今すぐコピーしてください。再表示されません。",
+    "copied": "トークンをコピーしました",
+    "notCopied": "トークンをコピーできませんでした",
+    "lastUsed": "最終使用：{{when}}",
+    "notUsed": "未使用",
+    "made": "作成：{{when}}",
+    "revoke": "取り消す",
+    "revokeNamed": "{{name}}を取り消す",
+    "revoked": "{{name}}を取り消しました"
+  },
+  "consent": {
+    "title": "{{app}}があなたのPleyアカウントの利用を求めています",
+    "onServer": "{{server}}上",
+    "firstParty": "Pley公式アプリ",
+    "callsItself": "「{{name}}」と名乗っています（Pleyはこの名前を確認できません）",
+    "notOwn": "このアプリはPleyの公式アプリではありません",
+    "otherProfile": "別のプロフィールを使う",
+    "notYou": "別のユーザーの場合はサインアウト",
+    "willBeAble": "このアプリができること：",
+    "scopes": {
+      "library": "{{profile}}のライブラリ、プレイリスト、視聴履歴を見る。",
+      "play": "作品を再生し、{{profile}}の再生位置、評価、トラックの選択を記録する。",
+      "playlists": "{{profile}}のプレイリストを作成、変更、削除する。",
+      "profiles": "家族の他のプロフィールに切り替える（PINは引き続き必要です）。",
+      "requests": "映画や番組をリクエストし、{{profile}}のリクエストをフォローする。",
+      "approvals": "ユーザーのリクエストを承認、拒否する。",
+      "activity": "{{profile}}のストリームを表示、停止する。",
+      "activityEveryone": "サーバーで再生中のものを表示、停止する。"
+    },
+    "adminAccess": "管理者アクセス",
+    "optionalLabel": "任意",
+    "optional": {
+      "server": {
+        "label": "サーバーの管理",
+        "hint": "ダッシュボード、ライブラリ、ユーザー、招待。設定、キー、ライブTV、他の管理者はウェブアプリでのみ管理できます。"
+      }
+    },
+    "cantChange": "パスワード、サインインの設定、デバイスは変更できません。",
+    "cantChangeAdmin": "パスワード、サインインの設定、デバイスは変更できません。それ以外はすべてPleyのウェブアプリで管理します。",
+    "overTv": "このリクエストは終了しました。テレビでもう一度始めてください",
+    "overApp": "このリクエストは終了しました。アプリからもう一度始めてください",
+    "deny": "許可しない",
+    "allow": "許可",
+    "website": "ウェブサイト {{address}}",
+    "appOnComputer": "このコンピューターのアプリ",
+    "appOnDevice": "このデバイスのアプリ",
+    "goesTo": "送信先：",
+    "deviceShowing": "<code>{{code}}</code> を表示しているテレビまたはデバイス",
+    "saysItIs": "{{device}}と名乗っています。",
+    "saysItIsAt": "{{address}}の{{device}}と名乗っています。",
+    "aDevice": "デバイス",
+    "onlyIfOnScreen": "そのコードが今目の前の画面に表示されている場合のみ許可してください。誰かから送られてきたコードは絶対に使わないでください。",
+    "goesBackTo": "戻り先：",
+    "onlyIfStarted": "アプリへのサインインを始めたばかりの場合のみ許可してください。"
+  },
+  "authorize": {
+    "documentTitle": "アプリを許可",
+    "cantSignIn": "このアプリはここでサインインできません",
+    "cantLoad": "このリクエストを読み込めませんでした",
+    "cantAllow": "このリクエストは許可できません",
+    "fromApp": "{{app}}から",
+    "backGoesTo": "「アプリに戻る」の戻り先：",
+    "back": "アプリに戻る",
+    "overDocumentTitle": "リクエスト終了",
+    "over": "このリクエストは終了しました",
+    "startAgain": "アプリからもう一度始めてください。",
+    "returning": "{{app}}に戻っています…",
+    "open": "{{app}}を開く"
+  },
+  "link": {
+    "title": "テレビでサインイン",
+    "signingIn": "テレビの{{app}}がサインインしています",
+    "closePage": "このページは閉じてかまいません。",
+    "notAllowed": "許可されませんでした",
+    "tvWillSay": "テレビにその旨が表示されます。",
+    "checkCode": "テレビにこのコードが表示されていることを確認して、続行してください。",
+    "enterCode": "テレビに表示されているコードを入力してください。",
+    "strayLetter": "コードにはA、E、I、O、U、Yは使われません。テレビのコードを確認してください。"
+  },
+  "home": {
+    "title": "ホーム",
+    "noLibraries": "まだライブラリがありません",
+    "noLibrariesAdmin": "映画、テレビ番組、音楽があるフォルダーをPleyに指定してください。Pleyがスキャンしてライブラリを作成します。",
+    "noLibrariesUser": "サーバーの所有者にライブラリの追加を依頼してください。",
+    "addLibrary": "ライブラリを追加",
+    "cantLoad": "ホーム画面を読み込めませんでした",
+    "scanning": "ライブラリをスキャンしています…",
+    "empty": "まだ何もありません",
+    "scanningHint": "新しい作品は見つかり次第ここに表示されます。",
+    "emptyHint": "ライブラリが空です。ライブラリのフォルダーにメディアを追加して、スキャンしてください。",
+    "manage": "ライブラリを管理",
+    "noRows": "ホームに何もありません",
+    "noRowsHint": "視聴中の作品とマイリストの作品がここに表示されます。ライブラリはメニューにあります。",
+    "noRowsHintAdmin": "各ライブラリの「最近追加」など、コレクションをその編集画面からホームに表示できます。",
+    "firstScan": {
+      "queued": "{{library}}：開始待ち",
+      "walking": "{{library}}をスキャン中：ファイルを検索中",
+      "probing": "{{library}}をスキャン中：ファイルを読み取り中",
+      "metadata": "{{library}}：詳細を取得中"
+    },
+    "firstScans": {
+      "title": "ライブラリをスキャン中（{{count}}件中{{at}}件目）：{{library}}",
+      "overall": "すべてのライブラリ",
+      "show": "ライブラリを表示",
+      "hide": "ライブラリを隠す",
+      "phases": {
+        "walking": "ファイルを検索中",
+        "probing": "ファイルを読み取り中",
+        "metadata": "ポスターと詳細を取得中"
+      }
+    },
+    "banner": {
+      "label": "注目",
+      "new": "新着",
+      "newIn": "{{library}}の新着",
+      "onMyList": "マイリストに追加済み",
+      "moreInfo": "詳細情報",
+      "show": "{{title}}を表示"
+    },
+    "arrangeRows": "ホームを並べ替え"
+  },
+  "library": {
+    "tabs": {
+      "recommended": "おすすめ",
+      "library": "ライブラリ",
+      "collections": "コレクション"
+    },
+    "listing": {
+      "label": "表示",
+      "artists": "アーティスト",
+      "albums": "アルバム"
+    },
+    "sorts": {
+      "title": "タイトル",
+      "year": "年",
+      "added": "追加日",
+      "rating": "評価",
+      "release": "公開日",
+      "duration": "長さ",
+      "last_played": "最終再生日",
+      "user_rating": "あなたの評価",
+      "bitrate": "ビットレート"
+    },
+    "count": {
+      "movies_other": "{{count, number}}本の映画",
+      "shows_other": "{{count, number}}本の番組",
+      "music_other": "{{count, number}}人のアーティスト",
+      "audiobooks_other": "{{count, number}}冊",
+      "albums_other": "{{count, number}}枚のアルバム"
+    },
+    "countOf": {
+      "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
+      "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
+      "music_other": "{{count, number}}人中{{shown, number}}人のアーティスト",
+      "audiobooks_other": "{{count, number}}冊中{{shown, number}}冊"
+    },
+    "all": {
+      "movies": "すべての映画",
+      "shows": "すべての番組",
+      "audiobooks": "すべての本"
+    },
+    "sortBy": "並べ替え",
+    "ascending": "昇順",
+    "descending": "降順",
+    "watchedFilter": "視聴状況で絞り込み",
+    "unwatched": "未視聴",
+    "watched": "視聴済み",
+    "genre": "ジャンル",
+    "allGenres": "すべてのジャンル",
+    "year": "年",
+    "allYears": "すべての年",
+    "resolution": "解像度",
+    "allResolutions": "すべての解像度",
+    "dynamicRange": "ダイナミックレンジ",
+    "allDynamicRanges": "すべてのダイナミックレンジ",
+    "clearFilters": "フィルターをクリア",
+    "saveAs": "名前を付けて保存…",
+    "cardSize": "カードのサイズ",
+    "cantLoad": "このライブラリを読み込めませんでした",
+    "noMatches": "一致するものがありません",
+    "noMatchesHint": "このライブラリには現在のフィルターに一致するものがありません。",
+    "empty": "このライブラリは空です",
+    "emptyHint": "Pleyはまだメディアを見つけていません。ライブラリのフォルダーを確認して、もう一度スキャンしてください。",
+    "scanStarted": "スキャンを開始しました",
+    "scan": "ライブラリをスキャン",
+    "cantLoadRecommendations": "おすすめを読み込めませんでした",
+    "nothingToRecommend": "まだおすすめはありません",
+    "nothingToRecommendHint": "ライブラリに作品が入ると、おすすめが表示されます。",
+    "arrangeRows": "行を並べ替え"
+  },
+  "person": {
+    "documentTitle": "キャスト・スタッフ",
+    "roles": {
+      "actor": "出演",
+      "creator": "クリエイター",
+      "director": "監督",
+      "writer": "脚本",
+      "producer": "プロデューサー"
+    },
+    "as": "{{character}}役",
+    "guestStar": "ゲスト出演",
+    "withEpisodes_other": "{{role}}（{{count, number}}話）",
+    "cantLoad": "この人物を読み込めませんでした",
+    "notFound": "人物が見つかりません",
+    "inLibraries": "ライブラリに{{counts}}",
+    "movies": "映画",
+    "shows": "テレビ番組"
+  },
+  "profiles": {
+    "title": "誰が視聴しますか？",
+    "cantReach": "サーバーに接続できません",
+    "enterPin": "プロフィールのPINを入力",
+    "digitsEntered_other": "{{count}}桁入力済み",
+    "deleteDigit": "1桁削除",
+    "switch": "切り替え",
+    "ok": "OK",
+    "backToProfiles": "プロフィールに戻る",
+    "mustSetUp": "このサーバーでは2段階サインインが必須ですが、{{name}}はまだ設定していません。今すぐ設定するには、プロフィールのパスワードを入力してください。",
+    "adminProfile": "これは管理者のプロフィールです。",
+    "seesMore": "このプロフィールは、あなたのプロフィールより多くのものを見られます。",
+    "enterPasswordAndCode": "切り替えるには、パスワードと認証アプリのコードを入力してください。",
+    "enterPassword": "切り替えるには、パスワードを入力してください。",
+    "codeFromApp": "認証アプリのコード",
+    "saveCodes": "回復コードを保存",
+    "setUpFor": "{{name}}の2段階サインインを設定",
+    "setUpHint": "今後、{{name}}はパスワードの後に認証アプリのコードでサインインします。",
+    "turnOnAndSwitch": "オンにして切り替え",
+    "cantLoad": "プロフィールを読み込めませんでした",
+    "locked": "{{name}}はあなたのプロフィールより多くのものを見られます。切り替えられるようにするには、管理者がPINを設定できます。",
+    "continueAs": "{{name}}として続行"
+  },
+  "saveFilters": {
+    "title": "このフィルターを保存",
+    "describe": "{{filters}}。ライブラリに合わせて自動で更新されます。",
+    "titleField": "タイトル",
+    "saveAs": "保存の種類",
+    "targets": {
+      "playlist": {
+        "label": "スマートプレイリスト",
+        "hint": "あなた専用：このフィルターで見つかったものを再生します。"
+      },
+      "collection": {
+        "label": "スマートコレクション",
+        "hint": "全員用：ライブラリのコレクションと一緒に表示されます。"
+      }
+    }
+  },
+  "search": {
+    "documentTitle": "検索",
+    "documentTitleQuery": "検索：{{q}}",
+    "groups": {
+      "movie": "映画",
+      "show": "テレビ番組",
+      "season": "シーズン",
+      "episode": "エピソード",
+      "artist": "アーティスト",
+      "album": "アルバム",
+      "track": "トラック",
+      "audiobook": "オーディオブック"
+    },
+    "showFewer": "表示を減らす",
+    "showAll": "{{n, number}}件すべて表示",
+    "people": "人物",
+    "liveTv": "ライブTV",
+    "discover": "見つける",
+    "cantSearchTmdb": "TMDBを検索できませんでした：{{error}}",
+    "nothingThere": "こちらにも見つかりません。別の綴りや短いキーワードを試してください。",
+    "emptyTitle": "ライブラリを検索",
+    "emptyHint": "映画、テレビ番組、エピソード、人物、アーティスト、アルバム、トラック、オーディオブック、ライブTVのチャンネルを検索できます。どこでも / を押すと検索ボックスに移動します。",
+    "cantSearch": "ライブラリを検索できませんでした",
+    "resultsFor": "「{{q}}」の検索結果",
+    "nothingInLibraries": "ライブラリに一致するものはありません。",
+    "noResults": "「{{q}}」の検索結果はありません",
+    "differentSpelling": "別の綴りや短いキーワードを試してください。"
+  }
+}

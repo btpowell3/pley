@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_tab_home">ホーム</string>
+    <string name="shell_tab_libraries">ライブラリ</string>
+    <string name="shell_tab_search">検索</string>
+    <string name="shell_tab_playlists">プレイリスト</string>
+    <string name="shell_tab_me">マイページ</string>
+
+    <string name="shell_offline">Pleyはオフラインです</string>
+    <string name="kit_offline_title">サーバーに接続できません</string>
+    <string name="kit_offline_body">%1$sサーバーの電源が入っていて、このデバイスが同じネットワークにあることを確認してください。</string>
+    <string name="shell_scope">Pleyはその操作を許可されていません。許可するにはもう一度サインインしてください</string>
+    <string name="shell_scope_action">サインイン</string>
+    <string name="shell_now_playing">再生画面を開く</string>
+
+    <string name="shell_placeholder_title">%1$sはまだ作成されていません</string>
+    <string name="shell_placeholder_body">これは開発中のネイティブアプリです。現在お使いのアプリは、引き続きホーム画面に「Pley」としてあります。</string>
+    <string name="shell_placeholder_next">別の画面を開く</string>
+    <string name="shell_placeholder_in">ホームに進む</string>
+    <string name="shell_placeholder_kit">スマートフォンのキットを表示</string>
+    <string name="shell_placeholder_item">項目%1$d</string>
+
+    <string name="kit_back">戻る</string>
+    <string name="kit_cancel">キャンセル</string>
+    <string name="kit_retry">再試行</string>
+    <string name="kit_card_more">その他の操作</string>
+    <string name="kit_rating_label">あなたの評価</string>
+    <string name="kit_rating_none">未評価</string>
+    <plurals name="kit_rating_stars">
+        <item quantity="other">星%1$s</item>
+    </plurals>
+</resources>

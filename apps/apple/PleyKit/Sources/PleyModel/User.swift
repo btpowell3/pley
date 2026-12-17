@@ -39,6 +39,10 @@ public struct User: Codable, Hashable, Sendable, Identifiable {
     /// What the app was allowed, separated by spaces (`library play`);
     /// `nil` for a browser's session.
     public var scope: String?
+    /// Whether the account is an administrator who allowed this app (Pley's
+    /// own apps only): false for an app someone else allowed, and after a
+    /// cast switched the device to an administrator's profile.
+    public var accountAdmin: Bool
 
     /// `scope` as a list: `library`, `play`, `playlists`, `profiles`.
     public var scopes: [String] {
@@ -59,6 +63,7 @@ public struct User: Codable, Hashable, Sendable, Identifiable {
         createdAt = 0
         hasPassword = false
         twoStep = false
+        accountAdmin = false
     }
 
     public init(from decoder: any Decoder) throws {
@@ -85,6 +90,7 @@ public struct User: Codable, Hashable, Sendable, Identifiable {
         hasPassword = try c.value(.hasPassword, or: false)
         twoStep = try c.value(.twoStep, or: false)
         scope = try c.decodeIfPresent(String.self, forKey: .scope)
+        accountAdmin = try c.value(.accountAdmin, or: false)
     }
 }
 

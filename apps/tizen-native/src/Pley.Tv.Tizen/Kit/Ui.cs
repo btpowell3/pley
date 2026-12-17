@@ -191,7 +191,8 @@ sealed record TextStyle(float Size, float Line, string Weight, float Tracking = 
 
 /// <summary>
 /// Pley's TV type (PleyType.Tv, design spec §1.2): Roboto, as the Android app has it, which the app
-/// ships (shared/res/fonts, made by scripts/fonts.mjs); weights 400, 500 and 700 only.
+/// ships (shared/res/fonts, made by scripts/fonts.py, Latin and Latin Extended in one file a
+/// weight); weights 400, 500 and 700 only.
 /// </summary>
 static class PleyType
 {
@@ -394,7 +395,11 @@ static class Text
         return value != null && value.Get(out string weight) ? weight : PleyType.Regular;
     }
 
-    /// <summary>The fonts the app ships: Roboto, before any text is drawn.</summary>
+    /// <summary>
+    /// The fonts the app ships: Roboto, before any text is drawn. Each weight is one file with the
+    /// Latin and Latin Extended letters (Polish's ą, ł, ż…), since NUI picks a font by its family
+    /// and weight; Chinese, Japanese and Korean fall back to the TV's own fonts.
+    /// </summary>
     public static void LoadFonts() =>
         FontClient.Instance.AddCustomFontDirectory($"{(global::Tizen.Applications.Application.Current.DirectoryInfo.SharedResource)}fonts");
 

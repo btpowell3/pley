@@ -94,11 +94,11 @@ pub fn theme_glow(ui: &mut Ui) {
         Theme::Twilight => {
             // The sun's last light, from 35 % of the way down, under its glows.
             let top = screen.h * 0.35;
-            let stops = vec![
-                GradientStop::new(0.0, rgba(190, 60, 130, 0.0)),
-                GradientStop::new((0.72 - 0.35) / 0.65, rgba(190, 60, 130, 0.08)),
-                GradientStop::new(1.0, rgba(255, 122, 72, 0.12)),
-            ];
+            let stops = theme::curve_stops(&[
+                (0.0, rgba(190, 60, 130, 0.0)),
+                ((0.72 - 0.35) / 0.65, rgba(190, 60, 130, 0.08)),
+                (1.0, rgba(255, 122, 72, 0.12)),
+            ]);
             ui.gradient(Rect::new(0.0, top, screen.w, screen.h - top), true, stops);
             &TWILIGHT
         }

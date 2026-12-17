@@ -1,0 +1,34 @@
+{
+  "title": "Diagnose",
+  "device": "Dieser Fernseher",
+  "app": "App",
+  "plays": "Was er abspielt",
+  "probing": "Es wird geprüft, was dieser Fernseher abspielt…",
+  "probeFailed": "Die Prüfung dieses Fernsehers ist fehlgeschlagen.",
+  "probeAgain": "Erneut prüfen",
+  "facts": {
+    "model": "Modell",
+    "system": "System",
+    "systemValue": "Tizen {{version}} (Modelle {{year}})",
+    "panel": "Panel",
+    "soundOutput": "Tonausgabe",
+    "tier": "Klasse"
+  },
+  "tiers": {
+    "low": "niedrig",
+    "mid": "mittel",
+    "high": "hoch"
+  },
+  "lines": {
+    "tv": "TV: {{model}}",
+    "panel": "Panel: {{panel}}",
+    "hdr": "HDR: {{formats}} · kein Samsung-Fernseher zeigt Dolby Vision",
+    "none": "keine",
+    "video": "Video: {{decoders}}",
+    "audioDecoded": "Audio dekodiert: {{formats}}",
+    "sent": "An den Receiver: {{formats}}",
+    "sentWithOutput": "An den Receiver: {{formats}} (Tonausgabe {{output}})",
+    "nothing": "nichts",
+    "streams": "Streams: HLS {{segments}}"
+  }
+}

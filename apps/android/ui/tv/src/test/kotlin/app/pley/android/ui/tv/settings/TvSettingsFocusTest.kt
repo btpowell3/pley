@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,6 +26,8 @@ import app.pley.android.common.perf.FrameRate
 import app.pley.android.data.FrameRateMatching
 import app.pley.android.data.Settings
 import app.pley.android.data.TrackDefaultsUnsupported
+import app.pley.android.model.format.DateStyle
+import app.pley.android.model.format.TimeStyle
 import app.pley.android.network.ApiException
 import app.pley.android.screens.PleyKey
 import app.pley.android.ui.tv.kit.KeyRepeatGate
@@ -37,6 +40,7 @@ import app.pley.android.ui.tv.shell.LocalTvNavigator
 import app.pley.android.ui.tv.shell.RailState
 import app.pley.android.ui.tv.shell.TvNavigator
 import app.pley.android.ui.tv.theme.TvTheme
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.After
@@ -177,6 +181,36 @@ class TvSettingsFocusTest {
         compose.press(Key.DirectionCenter)
         compose.waitUntil(5_000) { !graph.settingsFlow.value.autoplayNext }
         assertFalse(graph.settingsFlow.value.autoplayNext)
+    }
+
+    @Test
+    fun theDateAndTimeFormatsArePickedAfterTheLanguageAndWriteTodaysDate() {
+        show()
+        compose.press(Key.DirectionRight)
+        // Down the profile's rows to Date format, after the language.
+        repeat(8) {
+            if (compose.onAllNodes(isFocused() and hasText("Date format")).fetchSemanticsNodes().isEmpty()) compose.press(Key.DirectionDown)
+        }
+        compose.focused().assert(hasText("Date format")).assert(hasText("Automatic", substring = true))
+        compose.press(Key.DirectionCenter)
+        compose.onNodeWithTag(TV_CHOICE_PANEL).assertExists()
+        // Automatic first, then each style as it writes today's date: 5 Dec 2026, Dec 5, 2026, 05.12.2026.
+        compose.focused().assert(hasText("Automatic", substring = true))
+        compose.press(Key.DirectionDown, times = 3)
+        compose.press(Key.DirectionCenter)
+        compose.waitUntil(5_000) { graph.settingsFlow.value.dateFormat == DateStyle.DmyDots }
+        compose.waitForIdle()
+        val today = LocalDate.now()
+        compose.focused().assert(hasText("Date format")).assert(hasText("%02d.%02d.%d".format(today.dayOfMonth, today.monthValue, today.year)))
+
+        compose.press(Key.DirectionDown)
+        compose.focused().assert(hasText("Time format"))
+        compose.press(Key.DirectionCenter)
+        compose.focused().assert(hasText("Automatic", substring = true))
+        compose.press(Key.DirectionDown)
+        compose.focused().assert(hasText("24-hour", substring = true))
+        compose.press(Key.DirectionCenter)
+        compose.waitUntil(5_000) { graph.settingsFlow.value.timeFormat == TimeStyle.Hours24 }
     }
 
     @Test

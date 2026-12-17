@@ -1,0 +1,125 @@
+{
+  "title": "TV na żywo",
+  "tabs": {
+    "guide": "Program TV",
+    "channels": "Kanały"
+  },
+  "page": {
+    "failed": "Nie udało się wczytać TV na żywo",
+    "retry": "Spróbuj ponownie",
+    "notAllowedTitle": "TV na żywo nie jest dostępna dla tego profilu",
+    "notAllowedBody": "Administrator może ją udostępnić w aplikacji internetowej Pley, w sekcji Ustawienia → TV na żywo.",
+    "noneTitle": "Nie ma jeszcze kanałów",
+    "noneBody": "Kanały pojawią się tutaj, gdy administrator doda dostawcę IPTV w aplikacji internetowej Pley.",
+    "noMatch": "Brak kanałów w tej grupie.",
+    "search": "Szukaj",
+    "noMatchTitle": "Brak pasujących kanałów",
+    "noMatchSearch": "Żaden kanał nie ma „{{query}}” w nazwie, numerze ani w nadawanym teraz programie.",
+    "noneFavoritesTitle": "Nie ma jeszcze ulubionych",
+    "noneFavoritesBody": "Przytrzymaj OK na kanale i dodaj go do ulubionych, aby znaleźć go tutaj.",
+    "noneRecentTitle": "Nic jeszcze nie obejrzano",
+    "noneRecentBody": "Tutaj pojawiają się oglądane kanały, od ostatniego."
+  },
+  "categories": {
+    "all": "Wszystkie kanały",
+    "favorites": "Ulubione",
+    "recent": "Ostatnio oglądane",
+    "groups": "Grupy",
+    "regions": "Regiony",
+    "moreGroups": "Więcej grup",
+    "noGroup": "Bez grupy",
+    "found": "Znalezione grupy",
+    "resultsFor": "Wyniki dla „{{query}}”"
+  },
+  "guide": {
+    "nothingNow": "Teraz nic w programie TV",
+    "noGuide": "Brak programu TV dla tego kanału",
+    "noInfo": "Brak informacji o tej porze",
+    "noInfoShort": "Brak informacji",
+    "next": "Następnie {{time}} · {{title}}"
+  },
+  "time": {
+    "today": "Dziś",
+    "tomorrow": "Jutro",
+    "yesterday": "Wczoraj",
+    "minutesLeft_one": "{{count}} min do końca",
+    "minutesLeft_few": "{{count}} min do końca",
+    "minutesLeft_many": "{{count}} min do końca",
+    "minutesLeft_other": "{{count}} min do końca",
+    "hoursLeft_one": "{{count}} h do końca",
+    "hoursLeft_few": "{{count}} h do końca",
+    "hoursLeft_many": "{{count}} h do końca",
+    "hoursLeft_other": "{{count}} h do końca",
+    "hoursMinutesLeft": "{{hours}} h {{minutes}} min do końca"
+  },
+  "program": {
+    "watchNow": "Oglądaj teraz",
+    "watchChannel": "Oglądaj kanał",
+    "noDescription": "Program TV nie podaje nic więcej.",
+    "ended": "Ten program już się skończył."
+  },
+  "favorites": {
+    "add": "Dodaj do ulubionych",
+    "remove": "Usuń z ulubionych",
+    "failed": "Nie udało się zapisać ulubionego kanału: {{error}}",
+    "requestStopped": "Żądanie zostało przerwane."
+  },
+  "player": {
+    "tuning": "Dostrajanie…",
+    "live": "NA ŻYWO",
+    "radio": "Tylko dźwięk",
+    "hint": "▲▼ zmiana kanału · OK: lista kanałów · przytrzymaj OK: więcej",
+    "channels": "Kanały",
+    "channelGroups": "Grupy kanałów",
+    "searchChannels": "Szukaj kanałów",
+    "retry": "Spróbuj ponownie",
+    "watchAgain": "Oglądaj ponownie",
+    "otherChannels": "Inne kanały",
+    "backToGuide": "Wróć do programu TV",
+    "noChannel": "Brak kanału {{number}}",
+    "thisChannel": "Ten kanał",
+    "heldByYou": "Ty, na innym urządzeniu",
+    "someoneElse": "Ktoś inny",
+    "people_one": "{{count}} osoba",
+    "people_few": "{{count}} osoby",
+    "people_many": "{{count}} osób",
+    "people_other": "{{count}} osoby",
+    "connectionsWatching_one": "Jedyne połączenie odtwarza:",
+    "connectionsWatching_few": "{{count}} połączenia odtwarzają:",
+    "connectionsWatching_many": "{{count}} połączeń odtwarza:",
+    "connectionsWatching_other": "{{count}} połączenia odtwarza:",
+    "takeOver": "Oglądaj tutaj",
+    "noneToTake": "Możesz dołączyć do oglądanego już kanału albo spróbować ponownie, gdy któryś zostanie zatrzymany.",
+    "andMore_one": "i jeszcze {{count}}",
+    "andMore_few": "i jeszcze {{count}}",
+    "andMore_many": "i jeszcze {{count}}",
+    "andMore_other": "i jeszcze {{count}}"
+  },
+  "details": {
+    "interlaced": "Obraz z przeplotem jest zamieniany na progresywny.",
+    "videoNotPlayed": "Ten telewizor nie odtwarza obrazu {{codec}}.",
+    "audioNotPlayed": "Ten telewizor nie odtwarza dźwięku {{codec}}."
+  },
+  "trouble": {
+    "busy": "Wszystkie połączenia są zajęte",
+    "stopped": "Zatrzymano TV na żywo",
+    "stoppedBody": "Nikt już nie ogląda tego kanału.",
+    "stoppedByAdmin": "TV na żywo została zatrzymana przez administratora serwera.",
+    "stoppedElsewhere": "TV na żywo zatrzymano z innego urządzenia.",
+    "missing": "Tego kanału już nie ma",
+    "notAllowed": "TV na żywo nie jest dostępna dla tego profilu",
+    "offline": "Nie można połączyć się z serwerem",
+    "unavailable": "Kanał {{channel}} nie nadaje",
+    "didNotStart": "Kanał {{channel}} się nie uruchomił",
+    "channelStopped": "Kanał {{channel}} się zatrzymał",
+    "olderTitle": "TV na żywo wymaga nowszej wersji Pley na serwerze",
+    "olderBody": "Ten serwer nie może wysyłać kanałów na żywo do wbudowanego odtwarzacza telewizora. Zaktualizuj Pley na serwerze i spróbuj ponownie."
+  },
+  "engine": {
+    "said": "Odtwarzacz telewizora zgłosił: {{detail}}",
+    "late": "strumień nie ruszył na czas",
+    "ended": "strumień się zakończył",
+    "directEnded": "jego strumień się zakończył",
+    "stalled": "strumień się zaciął"
+  }
+}

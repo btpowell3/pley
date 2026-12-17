@@ -1,0 +1,21 @@
+{
+  "noDrive": {
+    "title": "USB bellek yok",
+    "body": "Videolarını burada oynatmak için TV’ye bir USB bellek takın."
+  },
+  "unreadable": {
+    "title": "Bu klasör okunamıyor",
+    "body": "Bellek çıkarılmış olabilir."
+  },
+  "empty": {
+    "title": "Burada oynatılacak bir şey yok",
+    "body": "Bu klasörde video ya da klasör yok."
+  },
+  "space": "Boş: {{free}} / {{total}}",
+  "up": "Üst klasör",
+  "resumesAt": "{{kind}} · Devam noktası: {{time}}",
+  "playback": {
+    "stuck": "Bu TV bu dosyayı oynatmıyor: görüntüsü hiç başlamadı. Onu dönüştürecek bir sunucu olmadığından başka bir kopyasını deneyin.",
+    "cantConvert": "Bu TV bu dosyayı olduğu gibi oynatamıyor ve bellekteki bir dosyayı dönüştürecek bir sunucu yok"
+  }
+}

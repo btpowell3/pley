@@ -695,7 +695,7 @@ impl PlayerView {
                 Key::Left | Key::Right => {
                     let dir = if e.key == Key::Left { -1 } else { 1 };
                     if !e.pressed {
-                        // Let go, a scrub waits for OK where it got to, as presses do.
+                        // Let go: a scrub seeks where it got to, a press shortly after.
                         self.seeker.release(now);
                     } else if (holder || on_bar) && !busy {
                         // With the controls hidden, they show on the scrubber, the seek's preview

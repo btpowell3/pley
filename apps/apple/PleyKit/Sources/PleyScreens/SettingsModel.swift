@@ -18,8 +18,9 @@ public struct SettingChoice<Value: Hashable & Sendable>: Hashable, Sendable, Ide
 }
 
 /// Settings: this device's own choices (`AppSettings`), each kept at once.
-/// Playback: the quality (on Wi-Fi and on mobile data where the device has
-/// it), and whether the next episode plays by itself. Subtitles: size,
+/// The Date format and Time format, apart from the language. Playback: the
+/// quality (on Wi-Fi and on mobile data where the device has it), and
+/// whether the next episode plays by itself. Subtitles: size,
 /// background, font and position over the system's caption style.
 /// Browsing: the grid size and the libraries' order. Signing in privately
 /// (iPhone, iPad and Mac) and, on Apple TV, who to always start as.
@@ -71,6 +72,29 @@ public final class SettingsModel: ObservableObject {
                     self.subtitles = self.settings.subtitles
                 }
             }
+    }
+
+    // MARK: Dates and times
+
+    /// The Date format's choices: each is today's date as it writes it,
+    /// Automatic with what it writes here ("Automatic (Dec 5, 2026)").
+    public static var dateFormats: [SettingChoice<DateFormat>] {
+        let today = Date()
+        return DateFormat.allCases.map { SettingChoice($0, DateFormats.label($0, today: today)) }
+    }
+
+    /// The Time format's choices, each with the time now: "24-hour (21:05)".
+    public static var timeFormats: [SettingChoice<TimeFormat>] {
+        let now = Date()
+        return TimeFormat.allCases.map { SettingChoice($0, DateFormats.label($0, now: now)) }
+    }
+
+    public func setDateFormat(_ format: DateFormat) {
+        app.setDateTimeFormats(DateTimeFormats(date: format, time: app.dateTimeFormats.time))
+    }
+
+    public func setTimeFormat(_ format: TimeFormat) {
+        app.setDateTimeFormats(DateTimeFormats(date: app.dateTimeFormats.date, time: format))
     }
 
     // MARK: Playback

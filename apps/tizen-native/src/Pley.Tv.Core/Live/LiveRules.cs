@@ -132,13 +132,20 @@ public static class LiveRules
         return new GroupSections(regions, groups.Where(g => g.Region == null || !gathered.Contains(g.Region)).ToList());
     }
 
-    /// <summary>The groups a search names, as quick links beside its channels: a dozen at most.</summary>
+    /// <summary>
+    /// The groups a search names, as quick links beside its channels: a dozen at most. Turkish's
+    /// dotted and dotless i are one letter here, as on the other apps: "istanbul" finds "İSTANBUL",
+    /// "IŞIK" finds "Işıklar".
+    /// </summary>
     public static IReadOnlyList<LiveGroup> FoundGroups(IReadOnlyList<LiveGroup> groups, string query)
     {
-        var q = query.Trim().ToLowerInvariant();
+        var q = Caseless(query.Trim());
         if (q.Length == 0) return Array.Empty<LiveGroup>();
-        return groups.Where(g => g.Name.ToLowerInvariant().Contains(q)).Take(FoundGroupsMax).ToList();
+        return groups.Where(g => Caseless(g.Name).IndexOf(q, StringComparison.Ordinal) >= 0).Take(FoundGroupsMax).ToList();
     }
+
+    /// <summary><paramref name="text"/> in small letters with İ, I, ı and i alike.</summary>
+    static string Caseless(string text) => text.Replace('İ', 'i').Replace('ı', 'i').ToLowerInvariant();
 
     /// <summary>
     /// A name's region and the rest, when it begins with one the way providers write them ("UK|

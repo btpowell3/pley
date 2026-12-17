@@ -177,6 +177,41 @@ private func movie(_ server: FixtureServer, bytes: Int = 4_500, container: Strin
     @Test func playedPast90PercentIsWatchedFromTheStart() {
         #expect(DownloadPlanner.played(positionMs: 50_000, durationMs: 100_000) == (50_000, false))
         #expect(DownloadPlanner.played(positionMs: 95_000, durationMs: 100_000) == (0, true))
+        // A book's part only in its last 30 s, or last tenth when shorter.
+        let hour = 3_600_000
+        #expect(DownloadPlanner.played(positionMs: hour * 9, durationMs: hour * 10, part: true) == (hour * 9, false))
+        #expect(DownloadPlanner.played(positionMs: hour * 10 - 20_000, durationMs: hour * 10, part: true) == (0, true))
+        #expect(DownloadPlanner.played(positionMs: 95_000, durationMs: 100_000, part: true) == (0, true))
+        #expect(DownloadPlanner.played(positionMs: 85_000, durationMs: 100_000, part: true) == (85_000, false))
+    }
+
+    @Test func aBooksPartDownloadsAsItIsUnderItsBook() {
+        var part = ItemSummary(id: 901, libraryId: 7, kind: .part, title: "Part 02")
+        part.parentId = 900
+        part.parentTitle = "The Book"
+        part.index = 2
+        part.userState.positionMs = 61_000
+        var file = MediaFile(id: 41, path: "02.mp3", container: "mp3", durationMs: 3_600_000)
+        file.size = 50_000_000
+        let record = DownloadPlanner.record(ItemDetail(summary: part, files: [file]), caps: nil, origin: "o",
+                                            profileId: 2, quality: .sd480, now: Date())
+        #expect(record?.kind == .part)
+        #expect(record?.showId == 900 && record?.showTitle == "The Book" && record?.episodeIndex == 2)
+        #expect(record?.positionMs == 61_000)
+        // A video's quality doesn't apply: it downloads as the server sends it.
+        #expect(record?.maxHeight == nil && record?.maxBitrateKbps == nil)
+        let book = ItemDetail(summary: ItemSummary(id: 900, libraryId: 7, kind: .audiobook, title: "The Book"))
+        #expect(DownloadPlanner.record(book, caps: nil, origin: "o", profileId: 2, quality: .original, now: Date()) == nil)
+    }
+
+    @Test func aRewatchDownloadsWithItsPlace() {
+        var movie = ItemSummary(id: 101, libraryId: 1, kind: .movie, title: "Arrival")
+        movie.userState = UserState(positionMs: 600_000, watched: true)
+        var file = MediaFile(id: 41, path: "a.mp4", container: "mp4", durationMs: 6_000_000)
+        file.size = 50_000_000
+        let record = DownloadPlanner.record(ItemDetail(summary: movie, files: [file]), caps: nil, origin: "o",
+                                            profileId: 2, quality: .original, now: Date())
+        #expect(record?.positionMs == 600_000 && record?.watched == true)
     }
 
     @Test func theNextEpisodeIsTheShowsNextDownloadedWhole() {
@@ -222,6 +257,25 @@ private func movie(_ server: FixtureServer, bytes: Int = 4_500, container: Strin
         let end = Date().addingTimeInterval(5)
         while asked() < 2 && Date() < end { try await Task.sleep(for: .milliseconds(10)) }
         #expect(asked() >= 2)
+    }
+
+    @Test func aBooksPartIsItsOriginalFileWithoutAConversion() async throws {
+        let server = try await started()
+        let h = Harness(server: server)
+        defer { h.close() }
+        let data = media(2_500)
+        var part = FixtureServer.Playable(itemId: 901, fileId: 9010, title: "Part 01", container: "mp3",
+                                          durationMs: 60_000, media: data)
+        part.book = (id: 900, title: "The Book", index: 1)
+        server.addPlayable(part)
+        try await h.downloads.download([901])
+        #expect(await h.waitFor(901, .done))
+        let local = try #require(h.downloads.local?.file(9010))
+        #expect(try Data(contentsOf: local.url) == data)
+        #expect(local.url.lastPathComponent == "media.mp3" && !local.converted)
+        // The server converts no part, so none is asked of it.
+        #expect(server.conversionRequests.isEmpty)
+        #expect(h.entry(901)?.showId == 900)
     }
 
     @Test func anotherNetworkStopsThePieceUntilTheServerProvesItself() async throws {

@@ -112,11 +112,11 @@ public sealed class AppServersSource : IServersSource
 
     public Task<ServerInfo> Connect(string text, string? goAheadAt) => Heard(Servers.Connect(app.Http, text, goAheadAt));
 
-    /// <summary>The server's answer, its language heard by the app: a server chosen signs in in it.</summary>
+    /// <summary>The server's answer, its language and formats heard by the app: a server chosen signs in in them.</summary>
     async Task<ServerInfo> Heard(Task<ServerInfo> asked)
     {
         var info = await asked;
-        app.HeardServer(info.Url, info.Language);
+        app.HeardServer(info);
         return info;
     }
 

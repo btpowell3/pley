@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_tab_home">홈</string>
+    <string name="shell_tab_libraries">라이브러리</string>
+    <string name="shell_tab_search">검색</string>
+    <string name="shell_tab_playlists">재생목록</string>
+    <string name="shell_tab_me">내 정보</string>
+    <string name="shell_offline">Pley가 오프라인입니다</string>
+    <string name="kit_offline_title">서버에 연결할 수 없습니다</string>
+    <string name="kit_offline_body">%1$s 서버가 켜져 있고 이 기기가 같은 네트워크에 있는지 확인하세요.</string>
+    <string name="shell_scope">Pley에 그 작업이 허용되지 않았습니다. 허용하려면 다시 로그인하세요</string>
+    <string name="shell_scope_action">로그인</string>
+    <string name="shell_now_playing">지금 재생 중 열기</string>
+    <string name="shell_placeholder_title">%1$s 화면은 아직 만들어지지 않았습니다</string>
+    <string name="shell_placeholder_body">개발 중인 네이티브 앱입니다. 지금 사용하는 앱은 홈 화면에 Pley로 그대로 있습니다.</string>
+    <string name="shell_placeholder_next">다른 화면 열기</string>
+    <string name="shell_placeholder_in">홈으로 계속</string>
+    <string name="shell_placeholder_kit">휴대폰 키트 보기</string>
+    <string name="shell_placeholder_item">항목 %1$d</string>
+    <string name="kit_back">뒤로</string>
+    <string name="kit_cancel">취소</string>
+    <string name="kit_retry">다시 시도</string>
+    <string name="kit_card_more">더 많은 작업</string>
+    <string name="kit_rating_label">내 평점</string>
+    <string name="kit_rating_none">평가 안 함</string>
+    <plurals name="kit_rating_stars">
+        <item quantity="other">별 %1$s개</item>
+    </plurals>
+</resources>

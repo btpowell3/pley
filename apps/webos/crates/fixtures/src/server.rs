@@ -142,6 +142,9 @@ pub(crate) struct State {
     /// The server language `GET /api/server` names (`en` until a test changes it); none, as a
     /// Pley from before languages.
     pub server_language: Option<String>,
+    /// The default date and time formats `GET /api/server` names (`date_format`, `time_format`);
+    /// none, as a Pley from before them.
+    pub server_formats: Option<(String, String)>,
     /// What `PUT /api/me/language` answers instead of changing the language, as a server without
     /// the route: 404, or 405.
     pub language_route_refusal: Option<u16>,

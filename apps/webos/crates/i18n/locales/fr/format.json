@@ -11,6 +11,51 @@
     "am": "AM",
     "pm": "PM"
   },
+  "dates": {
+    "full": "{{day}} {{month}} {{year}}",
+    "long": "{{day}} {{month}} {{year}}",
+    "short": "{{day}} {{month}}",
+    "weekday": "{{weekday}} {{day}} {{month}}",
+    "months": {
+      "short": {
+        "jan": "janv.",
+        "feb": "févr.",
+        "mar": "mars",
+        "apr": "avr.",
+        "may": "mai",
+        "jun": "juin",
+        "jul": "juil.",
+        "aug": "août",
+        "sep": "sept.",
+        "oct": "oct.",
+        "nov": "nov.",
+        "dec": "déc."
+      },
+      "long": {
+        "january": "janvier",
+        "february": "février",
+        "march": "mars",
+        "april": "avril",
+        "may": "mai",
+        "june": "juin",
+        "july": "juillet",
+        "august": "août",
+        "september": "septembre",
+        "october": "octobre",
+        "november": "novembre",
+        "december": "décembre"
+      }
+    },
+    "weekdays": {
+      "sun": "dim.",
+      "mon": "lun.",
+      "tue": "mar.",
+      "wed": "mer.",
+      "thu": "jeu.",
+      "fri": "ven.",
+      "sat": "sam."
+    }
+  },
   "episode": {
     "both": "S{{season}} · É{{episode}}",
     "season": "S{{season}}",

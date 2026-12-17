@@ -104,7 +104,7 @@ sub onServerInfo(event as object)
     m.twoStepShown = true
     m.twoStep.text = note
     if m.intro.visible
-        m.twoStep.translation = [96, m.intro.translation[1] + 36]
+        m.twoStep.translation = [m.intro.translation[0], m.intro.translation[1] + 36]
         for each node in [m.steps, m.status, m.actions]
             node.translation = [node.translation[0], node.translation[1] + 36]
         end for
@@ -162,9 +162,9 @@ sub fitAddress()
     m.url.width = 0
     for each font in ["font:ExtraLargeBoldSystemFont", "font:LargeBoldSystemFont", "font:MediumBoldSystemFont", "font:SmallBoldSystemFont"]
         m.url.font = font
-        if m.url.boundingRect().width <= 1248 then exit for
+        if m.url.boundingRect().width <= 1152 then exit for
     end for
-    m.url.width = 1248
+    m.url.width = 1152
     m.url.wrap = true
 end sub
 
@@ -259,6 +259,16 @@ sub signedIn()
     m.steps.visible = false
     m.intro.visible = false
     m.twoStep.visible = false
+    ' A check over who it is, the globe gone: nothing is left to pick.
+    m.top.findNode("doneBack").blendColor = m.c.success
+    m.top.findNode("doneCheck").blendColor = m.c.bg
+    m.top.findNode("done").visible = true
+    m.title.translation = [192, 348]
+    m.server.translation = [192, 430]
+    m.globe.visible = false
+    ' Approved while the languages were open: their panel and its dim go
+    ' with the globe, off the check.
+    m.languages.visible = false
     m.title.text = t("signin.link.signedIn")
     setStatus("", invalid, false)
     setButtons([])

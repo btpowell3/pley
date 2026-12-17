@@ -79,8 +79,10 @@ sub onFocus()
     held = m.category and not focused and row <> invalid and row.held = true
     m.pill.visible = focused or held
     if m.category then m.chevron.visible = focused or held
+    ' Held, it is filled as the rail's current entry: surface-2 barely
+    ' differs from a light theme's page.
     if held
-        m.pill.blendColor = m.c.surface2
+        m.pill.blendColor = m.c.surface3
     else
         m.pill.blendColor = m.c.accent
     end if

@@ -1,8 +1,7 @@
 sub init()
     m.c = uiColors()
     uiRecolor(m.top, m.c)
-    m.background = m.top.findNode("background")
-    m.bar = m.top.findNode("bar")
+    m.fill = m.top.findNode("fill")
     m.number = m.top.findNode("number")
     m.playing = m.top.findNode("playing")
     m.title = m.top.findNode("title")
@@ -31,27 +30,36 @@ sub onContent()
     onFocus()
 end sub
 
-' The track playing on its ground and in the accent; the focused one on a
-' lighter ground with the bar.
+' As Android TV's: the track playing on a wash of the words' color and in
+' the accent (a light theme's surface, white, would outshine the focused
+' one); focused, the accent fills the row and the words go dark on it.
 sub onFocus()
     focused = m.top.itemHasFocus and m.top.listHasFocus
-    m.bar.visible = focused
-    m.background.visible = focused or m.isCurrent
+    m.fill.visible = focused or m.isCurrent
     if focused
-        m.background.color = m.c.surface3
-        m.title.color = m.c.accentHover
-    else
-        m.background.color = m.c.surface
-        m.title.color = m.c.fg
-        if m.isCurrent then m.title.color = m.c.accent
+        words = m.c.accentFg
+        m.fill.blendColor = m.c.accent
+        m.title.color = words
+        m.subtitle.color = themeAlpha(words, "CC")
+        m.number.color = words
+        m.duration.color = words
+        m.playing.blendColor = words
+        return
     end if
+    m.fill.blendColor = themeAlpha(m.c.fg, "0F")
+    m.title.color = m.c.fg
+    if m.isCurrent then m.title.color = m.c.accent
+    m.subtitle.color = m.c.muted
+    m.number.color = m.c.subtle
+    m.duration.color = m.c.muted
+    m.playing.blendColor = m.c.accent
 end sub
 
 ' As wide as the list's items, the duration at the right, 28 px in.
 sub onWidth()
     w = m.top.width
     if w <= 0 then return
-    m.background.width = w
+    m.fill.width = w
     m.duration.translation = [w - 28 - m.duration.width, 0]
     m.title.width = w - 112 - 28 - m.duration.width - 16
     m.subtitle.width = m.title.width

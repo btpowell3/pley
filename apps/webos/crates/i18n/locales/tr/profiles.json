@@ -1,0 +1,13 @@
+{
+  "title": "Kim izliyor?",
+  "useAnother": "Başka bir profil kullan",
+  "pin": {
+    "title": "{{name}} profilinin PIN kodunu girin",
+    "keysHint": "Kumandanızdaki rakam tuşlarıyla da yazabilirsiniz."
+  },
+  "errors": {
+    "locked": "Bu profil uygulamadan kullanılamaz.",
+    "cantSwitch": "Bu oturum profil değiştiremiyor: izin vermek için yeniden oturum açın.",
+    "notAllowed": "Bu profile geçemezsiniz."
+  }
+}

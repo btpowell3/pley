@@ -49,10 +49,12 @@
         <!-- At rest; out of sight while the rows have the focus. -->
         <Group id="page">
             <!-- The requests' button and TMDB's credit on the heading's
-                 middle line (y 87). -->
+                 middle line (y 87), the credit after the button
+                 (showChips): over the page, not the backdrop at the
+                 right, where a light theme's words don't read. -->
             <Label id="heading" translation="[192, 54]" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
             <ChipRow id="chips" translation="[460, 51]" />
-            <Label id="credit" translation="[1124, 72]" width="700" horizAlign="right" color="0x7E8795FF" font="font:SmallestSystemFont" />
+            <Label id="credit" translation="[460, 72]" color="0x7E8795FF" font="font:SmallestSystemFont" />
             <LayoutGroup id="hero" translation="[192, 196]" layoutDirection="vert" itemSpacings="[16, 20, 40, 20]" visible="false">
                 <Label id="heroName" width="1100" wrap="true" maxLines="2" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
                 <MetaRow id="heroMeta" />

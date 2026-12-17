@@ -49,6 +49,19 @@ public sealed class LiveAndRequestsWordsTests : IDisposable
         Assert.Equal("Cet appareil ne lit pas l’audio DTS.", LiveText.WhyAudio("DTS"));
     }
 
+    [Theory]
+    [InlineData("zh-CN")]
+    [InlineData("zh-TW")]
+    public void Chinese_days_put_the_month_first_as_item_pages_do(string language)
+    {
+        Strings.Use(language);
+        var weekday = new DateTime(2025, 11, 1).ToString("ddd", Strings.Culture);
+        Assert.Equal($"{weekday} 11月 1", new LiveClock(null, TimeZoneInfo.Utc).Day(Now + 2 * Day, Now));
+        Assert.Equal("11月 4", texts.DayOf(1_762_257_600));
+        Assert.Equal("11月 4, 2026", texts.DayOf(1_793_793_600));
+        Assert.Equal("4月 1, 2023", Ui.ItemFormat.Date("2023-04-01"));
+    }
+
     [Fact]
     public void Live_TV_reads_in_Spanish()
     {
@@ -73,7 +86,8 @@ public sealed class LiveAndRequestsWordsTests : IDisposable
         Assert.Equal("Saisons 1–2 et épisodes spéciaux", RequestText.Seasons(new[] { 0, 1, 2 }));
         Assert.Equal("Téléchargement 42 % · dans 20 min", texts.Pill(new StagePill.Downloading(0.42f, Now + 20 * 60, DownloadState.Downloading)));
         Assert.Equal("dans 3 heures", texts.Until(Now + 3 * 3_600));
-        Assert.Equal($"aujourd’hui à {new DateTime(2025, 10, 30, 21, 0, 0).ToString("t", Strings.Culture)}", texts.DayOf(Now + 9 * 3_600));
+        // The TV's clock, here the language's where it doesn't say: 24 hours in French.
+        Assert.Equal("aujourd’hui à 21:00", texts.DayOf(Now + 9 * 3_600));
         // The day before the month, in French words.
         Assert.Equal($"Sortie : {new DateTime(2025, 11, 4).ToString("d MMM", Strings.Culture)}", texts.Pill(new StagePill.Waiting(false, 1_762_257_600)));
         Assert.Equal(new[] { "Vous pouvez encore demander 2 films et 5 saisons.", "Limites : 3 films et 10 saisons sur 7 jours." },
@@ -87,13 +101,93 @@ public sealed class LiveAndRequestsWordsTests : IDisposable
     }
 
     [Fact]
+    public void Requests_read_in_German()
+    {
+        Strings.Use("de");
+        Assert.Equal("Staffeln 1–2 und Specials", RequestText.Seasons(new[] { 0, 1, 2 }));
+        Assert.Equal("in 3 Stunden", texts.Until(Now + 3 * 3_600));
+        Assert.Equal($"heute um {new DateTime(2025, 10, 30, 21, 0, 0).ToString("t", Strings.Culture)}", texts.DayOf(Now + 9 * 3_600));
+        // The day with its period, before the month in German words.
+        Assert.Equal($"Erscheint: {new DateTime(2025, 11, 4).ToString("d. MMM", Strings.Culture)}", texts.Pill(new StagePill.Waiting(false, 1_762_257_600)));
+        Assert.StartsWith("4. ", texts.DayOf(1_762_257_600));
+        Assert.Equal(new DateTime(2026, 1, 2).ToString("d. MMM yyyy", Strings.Culture), texts.DayOf(1_767_355_200));
+        Assert.Equal(new[] { "Du kannst 2 weitere Filme und 5 weitere Staffeln anfragen.", "Limits: 3 Filme und 10 Staffeln pro 7 Tage." },
+            texts.Allowance(new Allowance(2, 5, 3, 10, null, null)));
+        Assert.Equal("Staffel 2 von „Severance“ ist bereit zum Ansehen.",
+            RequestText.Notice(new RequestNotice.Ready(2, 47, "Severance", TitleKind.Show, 201, new[] { 2 }, false)));
+    }
+
+    [Fact]
+    public void Live_TV_and_requests_read_in_Turkish()
+    {
+        Strings.Use("tr");
+        Assert.Equal("Canlı TV", LiveText.Title);
+        Assert.Equal("12 dk kaldı", LiveText.TimeLeft(FakeLive.Program(1, 0, 720, ""), 0));
+        Assert.Equal("1 sa 5 dk kaldı", LiveText.TimeLeft(FakeLive.Program(1, 0, 3900, ""), 0));
+        Assert.Equal("2 bağlantıyı kullananlar:", LiveText.ConnectionsWatching(2));
+        Assert.Equal("TRT 1 oynatılmıyor", LiveText.TroubleTitle(new LiveTrouble(LiveTroubleKind.Unavailable, ""), "TRT 1"));
+        Assert.Equal("9 numaralı kanal yok", LiveText.NoChannel("9"));
+        Assert.Equal("S2 B14", new LiveProgram { Season = 2, Episode = 14 }.EpisodeLabel);
+        // The weekday last, as Turkish writes it.
+        var clock = new LiveClock(CultureInfo.GetCultureInfo("tr-TR"), TimeZoneInfo.Utc);
+        Assert.Equal("Bugün", clock.Day(Now + 3600, Now));
+        Assert.Equal("1 Kas Cmt", clock.Day(Now + 2 * Day, Now));
+
+        Assert.Equal("Sezonlar 1–2 ve özel bölümler", RequestText.Seasons(new[] { 0, 1, 2 }));
+        // The percent sign before the number.
+        Assert.Equal("İndiriliyor %42 · 20 dk sonra", texts.Pill(new StagePill.Downloading(0.42f, Now + 20 * 60, DownloadState.Downloading)));
+        Assert.Equal("3 saat sonra", texts.Until(Now + 3 * 3_600));
+        Assert.Equal("bugün saat 21:00", texts.DayOf(Now + 9 * 3_600));
+        Assert.Equal("Çıkış tarihi: 4 Kas", texts.Pill(new StagePill.Waiting(false, 1_762_257_600)));
+        Assert.Equal("2 Oca 2026", texts.DayOf(1_767_355_200));
+        Assert.Equal(new[] { "2 film daha ve 5 sezon daha isteyebilirsiniz.", "Sınırlar: 7 günde 3 film ve 10 sezon." },
+            texts.Allowance(new Allowance(2, 5, 3, 10, null, null)));
+        Assert.Equal("“Severance”: Sezon 2 izlemeye hazır.",
+            RequestText.Notice(new RequestNotice.Ready(2, 47, "Severance", TitleKind.Show, 201, new[] { 2 }, false)));
+        Assert.Equal("Reddedildi: “Bize göre değil”. 12 gün sonra yeniden isteyebilirsiniz.",
+            texts.Declined(new MainAction.Declined("Bize göre değil", Now + 12 * Day)));
+        Assert.Equal("3 istek işlem bekliyor, 1 tanesi gönderilemedi", RequestText.Count(new RequestsEntry(Requests: true, Manage: true, Badge: 3, Failed: 1)));
+    }
+
+    [Fact]
+    public void Live_TV_and_requests_read_in_Korean()
+    {
+        Strings.Use("ko");
+        Assert.Equal("실시간 TV", LiveText.Title);
+        Assert.Equal("12분 남음", LiveText.TimeLeft(FakeLive.Program(1, 0, 720, ""), 0));
+        Assert.Equal("1시간 5분 남음", LiveText.TimeLeft(FakeLive.Program(1, 0, 3900, ""), 0));
+        Assert.Equal("연결 2개에서 시청 중:", LiveText.ConnectionsWatching(2));
+        Assert.Equal("KBS 1 채널이 재생되지 않습니다", LiveText.TroubleTitle(new LiveTrouble(LiveTroubleKind.Unavailable, ""), "KBS 1"));
+        Assert.Equal("9번 채널이 없습니다", LiveText.NoChannel("9"));
+        Assert.Equal("S2 E14", new LiveProgram { Season = 2, Episode = 14 }.EpisodeLabel);
+        // The weekday after the day, in brackets, as Korean writes it.
+        var clock = new LiveClock(CultureInfo.GetCultureInfo("ko-KR"), TimeZoneInfo.Utc);
+        Assert.Equal("오늘", clock.Day(Now + 3600, Now));
+        Assert.Equal("11월 1일 (토)", clock.Day(Now + 2 * Day, Now));
+
+        Assert.Equal("시즌 1–2 및 스페셜", RequestText.Seasons(new[] { 0, 1, 2 }));
+        Assert.Equal("다운로드 중 42% · 20분 후", texts.Pill(new StagePill.Downloading(0.42f, Now + 20 * 60, DownloadState.Downloading)));
+        Assert.Equal("3시간 후", texts.Until(Now + 3 * 3_600));
+        Assert.Equal("11월 4일 공개", texts.Pill(new StagePill.Waiting(false, 1_762_257_600)));
+        Assert.Equal("2026년 1월 2일", texts.DayOf(1_767_355_200));
+        Assert.Equal(new[] { "영화 2편 및 시즌 5개 더 요청할 수 있습니다.", "한도: 7일마다 영화 3편 및 시즌 10개." },
+            texts.Allowance(new Allowance(2, 5, 3, 10, null, null)));
+        Assert.Equal("“Severance”의 시즌 2 시청 준비가 되었습니다.",
+            RequestText.Notice(new RequestNotice.Ready(2, 47, "Severance", TitleKind.Show, 201, new[] { 2 }, false)));
+        Assert.Equal("거절됨: “우리 취향이 아닙니다”. 12일 후 다시 요청할 수 있습니다.",
+            texts.Declined(new MainAction.Declined("우리 취향이 아닙니다", Now + 12 * Day)));
+        Assert.Equal("확인이 필요한 요청 3개, 1개는 보내지 못함", RequestText.Count(new RequestsEntry(Requests: true, Manage: true, Badge: 3, Failed: 1)));
+    }
+
+    [Fact]
     public void Requests_read_in_Spanish()
     {
         Strings.Use("es");
         Assert.Equal("Temporada 3 y especiales", RequestText.Seasons(new[] { 3, 0 }));
         Assert.Equal("mañana", texts.Until(Now + Day));
         Assert.Equal("en 12 días", texts.Until(Now + 12 * Day));
-        Assert.Equal($"mañana a las {new DateTime(2025, 10, 31, 9, 0, 0).ToString("t", Strings.Culture)}", texts.DayOf(Now + 21 * 3_600));
+        // A 24-hour time has its hours in two digits, as every app writes it ("9:00" is Spanish's own).
+        Assert.Equal("mañana a las 09:00", texts.DayOf(Now + 21 * 3_600));
         Assert.Equal("Rechazado: “No es para nosotros”. Podrás volver a solicitarlo en 12 días.",
             texts.Declined(new MainAction.Declined("No es para nosotros", Now + 12 * Day)));
         var request = new MediaRequest { Id = 60, Kind = TitleKind.Movie, TmdbId = 1, Title = "Arrival", Status = RequestStatus.Pending };

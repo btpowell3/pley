@@ -17,8 +17,11 @@
         <Rectangle id="background" width="1000" height="88" color="0x12151AFF" />
         <Rectangle id="bar" width="6" height="88" color="0x38BDF8FF" visible="false" />
         <Group id="body">
-            <Rectangle id="box" translation="[32, 22]" width="44" height="44" color="0x222731FF" />
-            <Poster id="tick" translation="[34, 24]" width="40" height="40" uri="pkg:/images/watched.png" blendColor="0x38BDF8FF" visible="false" />
+            <!-- The tick box, as Android TV's: an edge, filled with the
+                 accent and checked when the season is ticked. -->
+            <Poster id="box" translation="[34, 24]" width="40" height="40" uri="pkg:/images/ui/edge4.9.png" blendColor="0x7E8795FF" />
+            <Poster id="fill" translation="[34, 24]" width="40" height="40" uri="pkg:/images/ui/r4.9.png" blendColor="0x38BDF8FF" visible="false" />
+            <Poster id="tick" translation="[40, 30]" width="28" height="28" uri="pkg:/images/ui/icon-check-40.png" blendColor="0x03131FFF" visible="false" />
             <Label id="name" translation="[104, 0]" width="500" height="88" vertAlign="center" color="0xE9EBEFFF">
                 <Font role="font" uri="pkg:/fonts/roboto-700.ttf" size="30" />
             </Label>

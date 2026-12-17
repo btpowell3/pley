@@ -103,7 +103,10 @@ public sealed class RequestText
         this.zone = zone ?? TimeZoneInfo.Local;
     }
 
-    /// <summary>What days and times are written in: en-US's in English, as the Android app writes them ("Nov 4", "9:00 PM"), else the language shown's.</summary>
+    /// <summary>
+    /// The culture days and times are written in: en-US's in English, whose clock is the Android
+    /// app's ("9:00 PM") where the TV doesn't say its own, else the language shown's.
+    /// </summary>
     static CultureInfo Culture => Strings.Language == Languages.English ? English : Strings.Culture;
 
     // ---- titles
@@ -476,23 +479,22 @@ public sealed class RequestText
     public string Ago(long ts) => Format.Relative(ts, now());
 
     /// <summary>
-    /// A day, "Nov 4" ("Nov 4, 2027" in another year), with the time within 24 hours: "today, 9:00 PM".
-    /// In French and Spanish the day comes first, "4 nov.", and the time is the culture's, "21:00".
+    /// A day as the Date format writes it, "Nov 4" ("Nov 4, 2027" in another year), with the time
+    /// within 24 hours as the Time format does: "today, 9:00 PM". In French and Spanish the day
+    /// comes first, "4 nov.".
     /// </summary>
     public string DayOf(long ts)
     {
         var at = Local(ts);
         var diff = ts - now();
         var culture = Culture;
-        var english = ReferenceEquals(culture, English);
         if (diff >= 0 && diff < Day)
         {
-            var time = at.ToString(english ? "h:mm tt" : "t", culture);
+            var time = DateFormats.Time(at, culture);
             return at.Date == LocalDate(now()) ? Strings.T("requests.time.todayAt", ("time", time)) : Strings.T("requests.time.tomorrowAt", ("time", time));
         }
         var thisYear = at.Year == LocalDate(now()).Year;
-        if (english) return at.ToString(thisYear ? "MMM d" : "MMM d, yyyy", culture);
-        return at.ToString(thisYear ? "d MMM" : "d MMM yyyy", culture);
+        return DateFormats.Date(at, thisYear ? DateForm.Short : DateForm.Full, culture);
     }
 
     DateTime Local(long ts) => TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(ts), zone).DateTime;

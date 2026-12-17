@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_libraries_title">Mediatheken</string>
+    <string name="admin_libraries_description">Ordner, die Pley nach Filmen, Serien und Musik durchsucht.</string>
+    <string name="admin_libraries_shared_order">Alle sehen sie in dieser Reihenfolge, außer sie sortieren selbst.</string>
+    <plurals name="admin_libraries_items_movies">
+        <item quantity="one">%1$,d Film</item>
+        <item quantity="other">%1$,d Filme</item>
+    </plurals>
+    <plurals name="admin_libraries_items_shows">
+        <item quantity="one">%1$,d Serie</item>
+        <item quantity="other">%1$,d Serien</item>
+    </plurals>
+    <plurals name="admin_libraries_items_music">
+        <item quantity="one">%1$,d Künstler</item>
+        <item quantity="other">%1$,d Künstler</item>
+    </plurals>
+    <string name="admin_libraries_scanned">gescannt %1$s</string>
+    <string name="admin_libraries_never_scanned">nie gescannt</string>
+    <string name="admin_libraries_scanning">Wird gescannt</string>
+    <string name="admin_libraries_move_up">%1$s nach oben</string>
+    <string name="admin_libraries_move_down">%1$s nach unten</string>
+    <string name="admin_libraries_scan">Scannen</string>
+    <string name="admin_libraries_scan_library">%1$s scannen</string>
+    <string name="admin_libraries_force_rescan">Komplett neu scannen</string>
+    <string name="admin_libraries_rescan_started">Kompletter Neuscan von „%1$s“ gestartet</string>
+    <string name="admin_libraries_scan_started">„%1$s“ wird gescannt</string>
+    <string name="admin_libraries_scanning_all">Alle Mediatheken werden gescannt</string>
+    <string name="admin_libraries_scan_all">Alle scannen</string>
+    <string name="admin_libraries_add">Mediathek hinzufügen</string>
+    <string name="admin_libraries_couldnt_load">Mediatheken konnten nicht geladen werden</string>
+    <string name="admin_libraries_empty_title">Füge deine erste Mediathek hinzu</string>
+    <string name="admin_libraries_empty_description">Wähle einen Typ und die Ordner mit deinen Medien. Pley scannt sie und hält sie aktuell.</string>
+    <string name="admin_libraries_delete_title">Mediathek löschen?</string>
+    <string name="admin_libraries_delete_message">%1$s und der zugehörige Verlauf werden aus Pley entfernt. Deine Mediendateien bleiben unberührt.</string>
+    <string name="admin_libraries_deleted">„%1$s“ gelöscht</string>
+    <string name="admin_libraries_kind_movies">Filme</string>
+    <string name="admin_libraries_kind_shows">Serien</string>
+    <string name="admin_libraries_kind_music">Musik</string>
+    <string name="admin_libraries_layout_movies">Filmname (Jahr)/Filmname (Jahr).mkv</string>
+    <string name="admin_libraries_layout_shows">Serienname/Season 01/Serienname - S01E01.mkv</string>
+    <string name="admin_libraries_layout_music">Künstler/Album/01 - Titel.flac</string>
+    <string name="admin_libraries_default_movies">Filme</string>
+    <string name="admin_libraries_default_shows">Serien</string>
+    <string name="admin_libraries_default_music">Musik</string>
+    <string name="admin_libraries_add_title">Mediathek hinzufügen</string>
+    <string name="admin_libraries_edit_title">%1$s bearbeiten</string>
+    <string name="admin_libraries_save_changes">Änderungen speichern</string>
+    <string name="admin_libraries_at_least_one_folder">Füge mindestens einen Ordner hinzu.</string>
+    <string name="admin_libraries_updated">Mediathek aktualisiert</string>
+    <string name="admin_libraries_added">„%1$s“ hinzugefügt – wird jetzt gescannt</string>
+    <string name="admin_libraries_type">Typ</string>
+    <string name="admin_libraries_name">Name</string>
+    <string name="admin_libraries_folders">Ordner</string>
+    <string name="admin_libraries_browse">Durchsuchen…</string>
+    <string name="admin_libraries_remove_path">%1$s entfernen</string>
+    <string name="admin_libraries_type_path">…oder gib einen Ordnerpfad ein</string>
+    <string name="admin_libraries_folder_path">Ordnerpfad</string>
+    <string name="admin_libraries_layout">Empfohlene Struktur: %1$s</string>
+    <string name="admin_libraries_tmdb_collections">Sammlungen aus TMDB erstellen</string>
+    <string name="admin_libraries_tmdb_collections_hint">Fasst Filme zu Sammlungen aus TMDB zusammen. Schalte das aus, wenn du Sammlungen mit einem externen Tool wie Kometa verwaltest.</string>
+    <string name="admin_libraries_tmdb_collections_off_title">Sammlungen aus TMDB entfernen?</string>
+    <string name="admin_libraries_tmdb_collections_off_message">Die Sammlungen aus TMDB in %1$s werden entfernt, samt allen Änderungen, die du daran vorgenommen hast.</string>
+    <string name="admin_libraries_tmdb_collections_off_confirm">Entfernen</string>
+    <string name="admin_libraries_phase_queued">In der Warteschlange</string>
+    <string name="admin_libraries_phase_walking">Dateien werden gesucht</string>
+    <string name="admin_libraries_phase_probing">Medien werden analysiert</string>
+    <string name="admin_libraries_phase_metadata">Metadaten werden abgerufen</string>
+    <string name="admin_libraries_phase_done">Fertig</string>
+    <string name="admin_libraries_delete">Löschen</string>
+    <string name="admin_libraries_add_path">Hinzufügen</string>
+    <string name="admin_libraries_progress">%1$,d / %2$,d</string>
+    <string name="admin_libraries_delete_library">Mediathek löschen</string>
+</resources>

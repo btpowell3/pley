@@ -2,7 +2,7 @@
 //! like TMDB's API for a handful of titles. Nothing leaves the machine: the
 //! answers name no pictures except the one a test stores beforehand.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -58,6 +58,7 @@ fn movie(id: i64) -> Option<Value> {
         "overview": format!("The story of {title}."),
         "tagline": if id == 348 { "In space no one can hear you scream." } else { "" },
         "vote_average": if id == 348 { 8.1 } else { 7.0 },
+        "vote_count": 15_000,
         "release_date": date,
         "runtime": runtime,
         "genres": [{"name": "Horror"}, {"name": "Science Fiction"}],
@@ -114,6 +115,51 @@ fn answer(path: &str, query: &[(String, String)], added: bool) -> Option<Value> 
             }
             json!({"name": "Season 1", "overview": "", "poster_path": null, "air_date": "2019-05-01",
                    "episodes": episodes})
+        }
+        "/search/tv" if param("query") == Some("Quay Street") => json!({"results": [
+            {"id": 9002, "name": "Quay Street", "original_name": "Quay Street", "first_air_date": "2021-03-01",
+             "popularity": 10.0}
+        ]}),
+        "/tv/9002" => json!({
+            "name": "Quay Street", "original_name": "Quay Street", "overview": "Une rue du port.",
+            "tagline": "", "vote_average": 7.0, "first_air_date": "2021-03-01", "genres": [], "networks": [],
+            "poster_path": null, "backdrop_path": null, "external_ids": {"imdb_id": null, "tvdb_id": null},
+            "content_ratings": {"results": []}, "aggregate_credits": {"cast": []}, "created_by": []
+        }),
+        // Season 1 is translated into French; season 2 only in part, so
+        // TMDB answers in French with its own names and no overviews.
+        "/tv/9002/season/1" => {
+            let (name, overview) = match param("language") {
+                Some("fr-FR") => ("Les Quais", "Le port s'éveille."),
+                _ => ("The Docks", "The harbor wakes."),
+            };
+            json!({"name": "Season 1", "overview": "", "poster_path": null, "air_date": "2021-03-01",
+                   "episodes": [{"episode_number": 1, "name": name, "overview": overview, "air_date": "2021-03-01",
+                                 "still_path": null, "vote_average": 7.0, "crew": [], "guest_stars": []}]})
+        }
+        "/tv/9002/season/2" => {
+            let french = param("language") == Some("fr-FR");
+            let episode = |number: i64, name: &str, overview: &str| {
+                json!({"episode_number": number, "name": name, "overview": overview, "air_date": "2022-03-01",
+                       "still_path": null, "vote_average": 7.0, "crew": [], "guest_stars": []})
+            };
+            let episodes = if french {
+                vec![
+                    episode(1, "Marée haute", "La mer monte."),
+                    episode(2, "Épisode 2", ""),
+                    episode(3, "Épisode 3", ""),
+                ]
+            } else {
+                vec![
+                    episode(1, "High Tide", "The sea rises."),
+                    episode(2, "Night Ferry", "The last boat leaves."),
+                    // Not named in English either yet.
+                    episode(3, "Episode 3", ""),
+                ]
+            };
+            json!({"name": if french { "Saison 2" } else { "Season 2" },
+                   "overview": if french { "" } else { "A year later." },
+                   "poster_path": null, "air_date": "2022-03-01", "episodes": episodes})
         }
         "/configuration" => json!({"images": {"secure_base_url": "https://image.tmdb.org/t/p/"}}),
         "/search/movie" => json!({"results": match param("query") {
@@ -232,6 +278,7 @@ async fn world_with_transcoder(transcoder: Option<String>) -> (TestApp, Tmdb, St
             tvdb: format!("{base}/tvdb"),
             musicbrainz: format!("{base}/mb"),
             cover_art: format!("{base}/caa"),
+            fanart: format!("{base}/fanart"),
             tmdb: format!("{base}/tmdb"),
             tmdb_images: format!("{base}/tmdb-images"),
             opensubtitles: format!("{base}/opensubtitles"),
@@ -306,6 +353,12 @@ async fn movies_are_matched_and_described() {
     assert_eq!(alien["summary"], json!("The story of Alien."));
     assert_eq!(alien["tagline"], json!("In space no one can hear you scream."));
     assert_eq!((alien["rating"].clone(), alien["content_rating"].clone()), (json!(8.1), json!("R")));
+    let votes: Option<i64> = sqlx::query_scalar("SELECT rating_votes FROM items WHERE id = ?")
+        .bind(ids["Alien"])
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(votes, Some(15_000), "the votes its rating stands on");
     assert_eq!(alien["genres"], json!(["Horror", "Science Fiction"]));
     assert_eq!(alien["studio"], json!("Brandywine Productions"), "the first company");
     assert_eq!(
@@ -725,6 +778,59 @@ async fn shows_seasons_and_episodes_from_tmdb() {
         app.get(&format!("/api/items/{}", episodes.body["items"][0]["id"]), &kid).await.status,
         StatusCode::NOT_FOUND
     );
+}
+
+/// Episodes TMDB hasn't translated into the metadata language take their
+/// summaries, and their names in place of TMDB's made-up ones, in English;
+/// what TMDB has in French stays, and a translated season isn't asked again.
+#[tokio::test]
+async fn untranslated_episodes_are_described_in_english() {
+    let (app, tmdb, admin, _) = world().await;
+    let reply = app.put("/api/settings", &admin, json!({"metadata_language": "fr-FR"})).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+    use_key(&app, &admin, KEY).await;
+    for file in [
+        "Season 01/Quay Street - S01E01.mkv",
+        "Season 02/Quay Street - S02E01.mkv",
+        "Season 02/Quay Street - S02E02.mkv",
+        "Season 02/Quay Street - S02E03.mkv",
+    ] {
+        app.media_file(&format!("tv/Quay Street (2021)/{file}"), 1024);
+    }
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["Quay Street"];
+    let seasons = app.children(show, &admin).await;
+
+    let episodes = |season: i64| {
+        let app = &app;
+        let admin = &admin;
+        async move {
+            let items = app.get(&format!("/api/items/{season}/children"), admin).await.body["items"].clone();
+            let mut out = Vec::new();
+            for item in items.as_array().unwrap() {
+                let detail = app.get(&format!("/api/items/{}", item["id"]), admin).await.body;
+                out.push((detail["title"].as_str().unwrap().to_owned(), detail["summary"].clone()));
+            }
+            out
+        }
+    };
+    let second = seasons["Saison 2"];
+    assert_eq!(
+        episodes(second).await,
+        [
+            ("Marée haute".to_owned(), json!("La mer monte.")),
+            ("Night Ferry".to_owned(), json!("The last boat leaves.")),
+            ("Épisode 3".to_owned(), Value::Null),
+        ]
+    );
+    let detail = app.get(&format!("/api/items/{second}"), &admin).await.body;
+    assert_eq!(detail["summary"], json!("A year later."));
+    assert_eq!(episodes(seasons["Season 1"]).await, [("Les Quais".to_owned(), json!("Le port s'éveille."))]);
+
+    let in_english = |path: &str| tmdb.requested(path).iter().filter(|r| r.contains("language=en-US")).count();
+    assert_eq!(in_english("/tv/9002/season/2"), 1);
+    assert_eq!(in_english("/tv/9002/season/1"), 0, "a translated season is asked for once");
+    assert!(!tmdb.requested("/tv/9002/season/1").is_empty());
 }
 
 /// An episode whose file name gives no number is numbered by its title, and

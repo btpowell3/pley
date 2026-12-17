@@ -41,9 +41,9 @@ pub fn next_in(items: &[ItemSummary], item_id: i64) -> Option<ItemSummary> {
     videos.get(at + 1).map(|i| (*i).clone())
 }
 
-/// Where `next` starts: from the start when watched, else its resume point.
+/// Where `next` starts: its resume point, watched or not (0 when it has none).
 pub fn start_of(next: &ItemSummary) -> i64 {
-    if next.user_state.watched { 0 } else { next.user_state.position_ms }
+    next.user_state.position_ms.max(0)
 }
 
 /// "S1 · E2" for an episode, none otherwise.
@@ -109,6 +109,15 @@ mod tests {
         assert_eq!(next_in(&items, 1).map(|i| i.id), Some(3));
         assert_eq!(next_in(&items, 3), None);
         assert_eq!(next_in(&items, 9), None);
+    }
+
+    #[test]
+    fn the_next_video_starts_at_its_place_watched_or_not() {
+        let mut next = summary(1, ItemKind::Episode);
+        assert_eq!(start_of(&next), 0);
+        next.user_state.position_ms = 60_000;
+        next.user_state.watched = true;
+        assert_eq!(start_of(&next), 60_000);
     }
 
     #[test]

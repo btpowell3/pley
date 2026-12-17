@@ -9,7 +9,7 @@ use pley_core::store::{
     PassthroughChoice, PassthroughFormat, Settings, SubtitleBackground, SubtitleFont, SubtitlePosition, SubtitleSize,
     ThemePick,
 };
-use pley_i18n::{Language, t};
+use pley_i18n::{DateForm, DateFormat, Language, TimeFormat, t};
 use pley_shell::SettingsSection;
 use pley_ui::theme::{Accent, Theme};
 
@@ -76,11 +76,32 @@ pub fn languages() -> Vec<(&'static str, String)> {
 /// `list` in the order of its names, an accent sorting with its letter: Spanish "Árabe" with the
 /// A's, not after "Vietnamita".
 fn by_name(mut list: Vec<(&'static str, String)>) -> Vec<(&'static str, String)> {
-    list.sort_by_cached_key(|(_, name)| {
-        let key: String = name.chars().map(base_letter).flat_map(char::to_lowercase).collect();
-        (key, name.clone())
-    });
+    let turkish = pley_i18n::language() == Language::Tr;
+    list.sort_by_cached_key(|(_, name)| (sort_key(name, turkish), name.clone()));
     list
+}
+
+/// A name as it sorts: in small letters, without accents. Turkish's ç, ğ, ı, ö, ş and ü are
+/// letters of their own, each right after the one it is written from, as Turkish orders them:
+/// "Hırvatça" before "Hintçe", "Çince" after every C.
+fn sort_key(name: &str, turkish: bool) -> String {
+    let mut key = String::with_capacity(name.len());
+    for c in name.chars() {
+        let after = match c {
+            'Ç' | 'ç' => Some('c'),
+            'Ğ' | 'ğ' => Some('g'),
+            'I' | 'ı' => Some('h'),
+            'Ö' | 'ö' => Some('o'),
+            'Ş' | 'ş' => Some('s'),
+            'Ü' | 'ü' => Some('u'),
+            _ => None,
+        };
+        match after {
+            Some(letter) if turkish => key.extend([letter, char::MAX]),
+            _ => key.extend(base_letter(c).to_lowercase()),
+        }
+    }
+    key
 }
 
 /// A letter without its accent, as names sort.
@@ -89,9 +110,11 @@ fn base_letter(c: char) -> char {
         'À'..='Å' | 'à'..='å' => 'a',
         'Ç' | 'ç' => 'c',
         'È'..='Ë' | 'è'..='ë' => 'e',
-        'Ì'..='Ï' | 'ì'..='ï' => 'i',
+        'Ğ' | 'ğ' => 'g',
+        'Ì'..='Ï' | 'ì'..='ï' | 'İ' | 'ı' => 'i',
         'Ñ' | 'ñ' => 'n',
         'Ò'..='Ö' | 'ò'..='ö' => 'o',
+        'Ş' | 'ş' => 's',
         'Ù'..='Ü' | 'ù'..='ü' => 'u',
         'Ý' | 'ý' | 'ÿ' => 'y',
         _ => c,
@@ -171,6 +194,15 @@ pub struct Facts {
     /// The server keeps no account's language (a Pley from before languages): the Language row is
     /// this TV's, as the globe picks it.
     pub language_on_device: bool,
+    /// The TV's time now, to the minute, as unix seconds in its own zone: the date and time the
+    /// Date format's and Time format's choices write.
+    pub local_now: i64,
+    /// The TV's own clock is set to 24 hours: what the Time format's Automatic writes where the
+    /// server has no default.
+    pub device_24h: bool,
+    /// The server's default date and time formats, which Automatic takes where an administrator
+    /// set one.
+    pub server_formats: (DateFormat, TimeFormat),
 }
 
 /// Who the Profile category's header shows.
@@ -186,6 +218,30 @@ impl Facts {
     /// Whether the defaults can be changed from here; otherwise their rows open the web dialog.
     pub fn defaults_editable(&self) -> bool {
         self.can_play && !self.refused
+    }
+
+    /// Today's date as `format` writes it ("Dec 5, 2026"), Automatic with what it writes on this
+    /// TV (the server's default where it has one): the Date format's row and choices.
+    pub fn date_label(&self, format: DateFormat) -> String {
+        let (y, m, d) = pley_player::live::data::civil_from_days(self.local_now.div_euclid(86_400));
+        let example = pley_i18n::date_in(format.or_servers(self.server_formats.0), y, m, d, DateForm::Full);
+        match format {
+            DateFormat::Auto => t!("settings.dateFormat.automatic", example = example),
+            _ => example,
+        }
+    }
+
+    /// The Time format's row and choices, each with the time now as it writes it: "Automatic
+    /// (21:05)", "24-hour (21:05)", "12-hour (9:05 PM)".
+    pub fn time_label(&self, format: TimeFormat) -> String {
+        let of_day = self.local_now.rem_euclid(86_400);
+        let (h, m) = ((of_day / 3600) as u32, ((of_day % 3600) / 60) as u32);
+        let example = pley_i18n::time_of_day(h, m, format.or_servers(self.server_formats.1).hours24(self.device_24h));
+        match format {
+            TimeFormat::Auto => t!("settings.timeFormat.automatic", example = example),
+            TimeFormat::Hours24 => t!("settings.timeFormat.hours24", example = example),
+            TimeFormat::Hours12 => t!("settings.timeFormat.hours12", example = example),
+        }
     }
 }
 
@@ -485,6 +541,11 @@ fn profile(f: &Facts) -> Vec<Item> {
         let action = if editable { RowAction::Choose(Picking::Language) } else { RowAction::Web };
         row(Row::new(Some(Icon::Languages), t!("settings.language.label"), language_value(f), action));
     }
+    // This TV's, apart from the language: no profile or server needed.
+    let date = f.date_label(f.settings.date_format);
+    row(Row::new(Some(Icon::Calendar), t!("settings.dateFormat.label"), date, RowAction::Choose(Picking::DateFormat)));
+    let time = f.time_label(f.settings.time_format);
+    row(Row::new(Some(Icon::Clock), t!("settings.timeFormat.label"), time, RowAction::Choose(Picking::TimeFormat)));
     let history = t!("settings.profile.history");
     row(Row::new(Some(Icon::History), history, "", RowAction::Open(pley_shell::Route::History)).chevron());
     // The Libraries page sorts them; with three or fewer the rail lists them and has no way there.
@@ -535,6 +596,8 @@ pub enum Picking {
     AlwaysStartAs,
     /// The language Pley is in for the account.
     Language,
+    DateFormat,
+    TimeFormat,
     Quality,
     Size,
     Background,
@@ -552,6 +615,8 @@ pub enum Value {
     Profile(Option<i64>),
     /// The account's language; `None` is Automatic.
     AppLanguage(Option<Language>),
+    DateFormat(DateFormat),
+    TimeFormat(TimeFormat),
     Quality(&'static str),
     Size(SubtitleSize),
     Background(SubtitleBackground),
@@ -629,6 +694,16 @@ pub fn panel(p: Picking, f: &Facts, fonts: &[SubtitleFont]) -> Panel {
             .collect(),
             Value::AppLanguage(f.language),
         ),
+        Picking::DateFormat => (
+            t!("settings.dateFormat.label"),
+            DateFormat::ALL.into_iter().map(|v| Choice::new(f.date_label(v), Value::DateFormat(v))).collect(),
+            Value::DateFormat(s.date_format),
+        ),
+        Picking::TimeFormat => (
+            t!("settings.timeFormat.label"),
+            TimeFormat::ALL.into_iter().map(|v| Choice::new(f.time_label(v), Value::TimeFormat(v))).collect(),
+            Value::TimeFormat(s.time_format),
+        ),
         Picking::Quality => (
             t!("settings.playback.quality"),
             QUALITY_PRESETS
@@ -687,6 +762,8 @@ pub fn apply_setting(s: &mut Settings, value: &Value) -> bool {
         Value::Background(v) => s.subtitle_background = *v,
         Value::Font(v) => s.subtitle_font = *v,
         Value::Position(v) => s.subtitle_position = *v,
+        Value::DateFormat(v) => s.date_format = *v,
+        Value::TimeFormat(v) => s.time_format = *v,
         _ => return false,
     }
     true
@@ -729,6 +806,54 @@ mod tests {
     }
 
     #[test]
+    fn the_date_and_time_formats_show_today_and_now_as_they_write_them() {
+        // Saturday 2026-12-05, 21:05 on the TV, whose clock is set to 24 hours.
+        let f = Facts { local_now: 1_796_504_700, device_24h: true, ..alex() };
+        let shown = items(SettingsSection::Profile, &f);
+        let value = |label: &str| rows(&shown).into_iter().find(|r| r.label == label).map(|r| r.value.clone());
+        assert_eq!(value("Date format").as_deref(), Some("Automatic (Dec 5, 2026)"));
+        assert_eq!(value("Time format").as_deref(), Some("Automatic (21:05)"));
+        let labels =
+            |p: Picking, f: &Facts| -> Vec<String> { panel(p, f, &[]).choices.into_iter().map(|c| c.label).collect() };
+        assert_eq!(
+            labels(Picking::DateFormat, &f),
+            [
+                "Automatic (Dec 5, 2026)",
+                "5 Dec 2026",
+                "Dec 5, 2026",
+                "05.12.2026",
+                "05/12/2026",
+                "12/05/2026",
+                "2026-12-05"
+            ]
+        );
+        assert_eq!(labels(Picking::TimeFormat, &f), ["Automatic (21:05)", "24-hour (21:05)", "12-hour (9:05 PM)"]);
+        // A pick is this TV's setting, and its panel opens on it.
+        let mut picked = f.clone();
+        assert!(apply_setting(&mut picked.settings, &Value::DateFormat(DateFormat::DmyDots)));
+        assert!(apply_setting(&mut picked.settings, &Value::TimeFormat(TimeFormat::Hours12)));
+        assert_eq!(panel(Picking::DateFormat, &picked, &[]).current, 3);
+        assert_eq!(panel(Picking::TimeFormat, &picked, &[]).current, 2);
+        let shown = items(SettingsSection::Profile, &picked);
+        let value = |label: &str| rows(&shown).into_iter().find(|r| r.label == label).map(|r| r.value.clone());
+        assert_eq!(value("Date format").as_deref(), Some("05.12.2026"));
+        assert_eq!(value("Time format").as_deref(), Some("12-hour (9:05 PM)"));
+        pley_i18n::with_language(Language::Pl, || {
+            assert_eq!(labels(Picking::TimeFormat, &f)[0], "Automatycznie (21:05)");
+            assert_eq!(labels(Picking::DateFormat, &f)[1], "5 gru 2026");
+        });
+        // Automatic writes the server's default where an administrator set one; a pick still wins.
+        let served = Facts { server_formats: (DateFormat::DmyDots, TimeFormat::Hours12), ..f.clone() };
+        assert_eq!(labels(Picking::DateFormat, &served)[0], "Automatic (05.12.2026)");
+        assert_eq!(labels(Picking::DateFormat, &served)[2], "Dec 5, 2026");
+        assert_eq!(
+            labels(Picking::TimeFormat, &served),
+            ["Automatic (9:05 PM)", "24-hour (21:05)", "12-hour (9:05 PM)"]
+        );
+        assert_eq!(panel(Picking::DateFormat, &served, &[]).current, 0);
+    }
+
+    #[test]
     fn profile_rows_follow_android() {
         let items = items(SettingsSection::Profile, &alex());
         assert_eq!(items[0], Item::Profile);
@@ -739,6 +864,8 @@ mod tests {
                 "Audio language",
                 "Subtitles",
                 "Language",
+                "Date format",
+                "Time format",
                 "Watch history",
                 "Sort libraries",
                 "Always start as",
@@ -751,10 +878,12 @@ mod tests {
         assert_eq!(r[2].value, "Only for foreign dialogue");
         assert_eq!(r[3].value, "Automatic (English)");
         assert_eq!(r[3].action, RowAction::Choose(Picking::Language));
-        assert_eq!(r[4].action, RowAction::Open(Route::History));
-        assert_eq!(r[5].action, RowAction::Open(Route::Libraries { sort: true }));
-        assert_eq!(r[6].value, "Profile used last");
-        assert_eq!(r[7].value, "Name, picture, password, PIN, two-step, devices and apps");
+        assert_eq!((r[4].icon, &r[4].action), (Some(Icon::Calendar), &RowAction::Choose(Picking::DateFormat)));
+        assert_eq!((r[5].icon, &r[5].action), (Some(Icon::Clock), &RowAction::Choose(Picking::TimeFormat)));
+        assert_eq!(r[6].action, RowAction::Open(Route::History));
+        assert_eq!(r[7].action, RowAction::Open(Route::Libraries { sort: true }));
+        assert_eq!(r[8].value, "Profile used last");
+        assert_eq!(r[9].value, "Name, picture, password, PIN, two-step, devices and apps");
         assert_eq!(first_row(&items), Some(1));
     }
 
@@ -771,7 +900,22 @@ mod tests {
         // Its panel: Automatic, then each language in itself, the account's checked.
         let p = panel(Picking::Language, &own, &[]);
         let labels: Vec<&str> = p.choices.iter().map(|c| c.label.as_str()).collect();
-        assert_eq!(labels, ["Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文"]);
+        assert_eq!(
+            labels,
+            [
+                "Automatic (Français)",
+                "English",
+                "Français",
+                "Español",
+                "Deutsch",
+                "Polski",
+                "Türkçe",
+                "简体中文",
+                "繁體中文",
+                "日本語",
+                "한국어"
+            ]
+        );
         assert_eq!(p.current, 3);
         assert_eq!(panel(Picking::Language, &f, &[]).current, 0);
         // In French, Automatic is too; the languages keep their own names.
@@ -992,6 +1136,24 @@ mod tests {
         let list = vec![("vie", "Vietnamita".to_string()), ("ara", "Árabe".to_string()), ("bul", "Búlgaro".into())];
         let codes: Vec<&str> = by_name(list).into_iter().map(|(code, _)| code).collect();
         assert_eq!(codes, ["ara", "bul", "vie"]);
+    }
+
+    #[test]
+    fn turkish_sorts_its_own_letters_after_the_ones_they_are_written_from() {
+        pley_i18n::with_language(Language::Tr, || {
+            let names: Vec<String> = languages().into_iter().map(|(_, name)| name).collect();
+            let at = |n: &str| names.iter().position(|x| x == n).unwrap_or_else(|| panic!("no {n} in {names:?}"));
+            assert_eq!(names.first().map(String::as_str), Some("Almanca"));
+            assert!(at("Bulgarca") < at("Çekçe") && at("Çekçe") < at("Çince") && at("Çince") < at("Danca"));
+            assert!(at("Hırvatça") < at("Hintçe") && at("Hintçe") < at("İbranice"));
+            assert!(at("İtalyanca") < at("Japonca"));
+            assert!(at("Sırpça") < at("Slovakça"));
+            assert!(at("Tayca") < at("Türkçe") && at("Türkçe") < at("Ukraynaca"));
+        });
+        // Elsewhere the dotted and the dotless i sort as i.
+        let list = vec![("x", "Işık".to_string()), ("y", "İzmir".to_string()), ("z", "Hat".to_string())];
+        let codes: Vec<&str> = by_name(list).into_iter().map(|(code, _)| code).collect();
+        assert_eq!(codes, ["z", "x", "y"]);
     }
 
     #[test]

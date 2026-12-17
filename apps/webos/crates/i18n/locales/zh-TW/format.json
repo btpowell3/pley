@@ -11,6 +11,51 @@
     "am": "上午",
     "pm": "下午"
   },
+  "dates": {
+    "full": "{{year}}年{{month}}{{day}}日",
+    "long": "{{year}}年{{month}}{{day}}日",
+    "short": "{{month}}{{day}}日",
+    "weekday": "{{month}}{{day}}日 {{weekday}}",
+    "months": {
+      "short": {
+        "jan": "1月",
+        "feb": "2月",
+        "mar": "3月",
+        "apr": "4月",
+        "may": "5月",
+        "jun": "6月",
+        "jul": "7月",
+        "aug": "8月",
+        "sep": "9月",
+        "oct": "10月",
+        "nov": "11月",
+        "dec": "12月"
+      },
+      "long": {
+        "january": "1月",
+        "february": "2月",
+        "march": "3月",
+        "april": "4月",
+        "may": "5月",
+        "june": "6月",
+        "july": "7月",
+        "august": "8月",
+        "september": "9月",
+        "october": "10月",
+        "november": "11月",
+        "december": "12月"
+      }
+    },
+    "weekdays": {
+      "sun": "週日",
+      "mon": "週一",
+      "tue": "週二",
+      "wed": "週三",
+      "thu": "週四",
+      "fri": "週五",
+      "sat": "週六"
+    }
+  },
   "episode": {
     "both": "S{{season}} · E{{episode}}",
     "season": "S{{season}}",

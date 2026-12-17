@@ -14,6 +14,7 @@ over the window.
 
 from __future__ import annotations
 
+import datetime
 import json
 import threading
 import time
@@ -23,7 +24,7 @@ from urllib.parse import quote_plus, urlencode
 import xbmc
 import xbmcgui
 
-from . import api, categories, kodi, language, livetv, playback, profiles, requests, tiles, tracks, words
+from . import api, books, categories, kodi, language, livetv, playback, profiles, requests, themes, tiles, tracks, words
 from . import layout as L
 from .asking import AWAY, FOUND_SHOWN
 from .listing import image, list_item
@@ -42,9 +43,14 @@ NUMBERS = tuple(range(58, 68))
 # Focus rests this long on a tile before the backdrop and the info block
 # follow it (TvHome's rememberRested).
 REST = 0.4
+# Home's banner shows each title this long while no key is pressed (the
+# web's banner's, TvHome's TURN_MS); the skin's dash fills over as long.
+TURN = 9.0
+# Kodi's id for no dialog (getCurrentWindowDialogId).
+NO_DIALOG = 9999
+# The setting that puts Home's banner on.
+BANNER = "home_banner"
 UI = kodi.WINDOW_OPEN
-# Room for a pill's icon before its label (pill-*.png keep it unstretched).
-ICON_ROOM = " " * 8
 
 SORTS = ("title", "year", "added", "rating", "user_rating", "release", "duration", "last_played", "bitrate")
 # What each kind of library sorts by, in the web's order (LibraryPage.tsx):
@@ -53,11 +59,16 @@ SORTS = ("title", "year", "added", "rating", "user_rating", "release", "duration
 KIND_SORTS = {
     "shows": tuple(s for s in SORTS if s != "duration"),
     "music": ("title", "added", "user_rating", "last_played"),
+    # Books by title, year or when they came (the web's BookLibrary).
+    "audiobooks": ("title", "year", "added"),
 }
 # What a music library's Library tab lists (the web's MusicListing), and
 # what its albums sort by (ALBUM_SORTS): a year too.
 LISTINGS = ("artists", "albums")
 ALBUM_SORTS = ("title", "year", "added", "user_rating", "last_played")
+# Libraries whose Library tab only sorts, in a grid of squares, and which
+# have no Collections tab.
+SQUARE_KINDS = ("music", "audiobooks")
 SORT_NAMES = {
     "title": "sort_title",
     "added": "sort_added",
@@ -75,7 +86,7 @@ QUALITY_FILTERS = {
     "resolution": ("resolutions", lambda: words.RESOLUTIONS),
     "dynamic_range": ("dynamic_ranges", words.dynamic_ranges),
 }
-LIBRARY_ICONS = {"movies": "icon-clapperboard.png", "shows": "icon-tv.png", "music": "icon-music.png"}
+LIBRARY_ICONS = {"movies": "icon-clapperboard.png", "shows": "icon-tv.png", "music": "icon-music.png", "audiobooks": "icon-book-headphones.png"}
 PAGE = 120
 # What a playlist takes (shows, seasons, artists and albums add their
 # episodes or tracks), and of which kind.
@@ -107,6 +118,8 @@ HERO_BUTTONS = (
     L.ITEM_ADD_TO_PLAYLIST,
     L.ITEM_MORE,
 )
+# Home's hero's buttons.
+HOME_HERO_BUTTONS = (L.HOME_PLAY, L.HOME_FROM_START, L.HOME_INFO, L.HOME_WATCHED, L.HOME_UNWATCHED, L.HOME_ADD_TO_LIST, L.HOME_IN_LIST)
 
 
 def color(text: str, argb: str) -> str:
@@ -188,6 +201,9 @@ def clamp(text: str, size: int, width: int, most: int) -> str:
 POSTED = "pley.posted"
 # The add-on acts as another profile (profiles.SWITCHED).
 SWITCHED = profiles.SWITCHED
+# Appearance was asked for from the add-on's settings while the window is
+# open (plugin.route_appearance).
+APPEARANCE = "pley.appearance"
 
 
 class Monitor(xbmc.Monitor):
@@ -211,8 +227,25 @@ class Monitor(xbmc.Monitor):
             with self.window.lock:
                 if not self.window.closing:
                     self.window.switched()
+        elif method.endswith(APPEARANCE):
+            # Appearance, from the add-on's settings over the window.
+            with self.window.lock:
+                win = self.window
+                if win.closing or win.screen is None or not (win.me or {}).get("id"):
+                    return
+                if isinstance(win.screen, Profiles) and win.screen.gate:
+                    # Over "Who's watching?" as Kodi starts, whose PIN it
+                    # mustn't go past: once it is answered (Profiles.done).
+                    win.first = "appearance"
+                else:
+                    win.appearance()
         elif method.endswith("changed"):
             self.window.changed()
+
+    def onSettingsChanged(self):
+        # Saved in the add-on's settings, which the rail's Settings opens
+        # over the window: Home follows its banner setting.
+        self.window.settings_changed()
 
 
 class Session:
@@ -265,6 +298,11 @@ class Window(xbmcgui.WindowXML):
         self.household = []
         # GET /api/live: whether the rail has Live TV.
         self.live = {}
+        # The libraries' Top Rated that Home's banner draws on, as last heard,
+        # so Home shows the same mix again at once while it asks again.
+        self.top_rated = []
+        # Kodi's id for this window, to tell whether it is on top.
+        self.window_id = None
         self.rest_token = 0
         self.rest_timer = None
         self.toast_timer = None
@@ -278,6 +316,10 @@ class Window(xbmcgui.WindowXML):
         # "listing": open the plugin's listing at self.listing.
         self.after = None
         self.listing = None
+        # The profile's theme and accent on this Kodi (themes.py).
+        self.pick = (themes.MIDNIGHT, "")
+        # A page to open over Home as the window starts ("appearance").
+        self.first = None
 
     # ------------------------------------------------------------ controls
 
@@ -317,7 +359,7 @@ class Window(xbmcgui.WindowXML):
                     self.put(badge, value)
                     self.visible(badge, True)
                 else:
-                    self.put(text, color(value, L.FG) if kind in ("lead", "rating") else value)
+                    self.put(text, color(value, themes.color("fg")) if kind in ("lead", "rating") else value)
                     self.visible(text, True)
                     self.visible(badge, False)
             else:
@@ -331,6 +373,7 @@ class Window(xbmcgui.WindowXML):
 
     def onInit(self) -> None:
         with self.lock:
+            self.window_id = xbmcgui.getCurrentWindowId()
             if self.ready:
                 # Back from playing, or a dialog: what changed shows.
                 if self.screen is not None:
@@ -368,10 +411,14 @@ class Window(xbmcgui.WindowXML):
             # Kodi starts.
             return self.go(Profiles(self, self.household, gate=True))
         self.go(Home(self))
+        if self.first == "appearance":
+            self.open(Appearance(self))
+        self.first = None
 
     def switched(self) -> None:
         """Acting as another profile: the rail and Home are its own."""
         self.session.forget()
+        self.top_rated = []
         try:
             # Live TV may not be open to this profile (an age limit).
             self.me, self.libraries, self.live = api.together(
@@ -386,11 +433,32 @@ class Window(xbmcgui.WindowXML):
         self.go(Home(self))
 
     def heard(self, me: dict) -> None:
-        """The profile as the server says it now: its own language shows,
-        from the pages drawn next."""
+        """The profile as the server says it now: its own language and its
+        theme show, from the pages drawn next."""
         kodi.heard_account(me)
         kodi.follow_language()
         self.language = kodi.language()
+        self.pick = themes.pick_of(*self.profile_key(me))
+
+    def profile_key(self, me=None) -> tuple:
+        """The server and the profile (`me`, else the one signed in) a theme
+        is kept for on this Kodi."""
+        return kodi.setting("server_id") or kodi.setting("server_url"), (me or self.me or {}).get("id") or ""
+
+    def style(self, screen) -> None:
+        """Draws the window in the profile's pick, or in Midnight outside a
+        profile: "Who's watching?", and before the server said who is
+        signed in (a start that couldn't reach it)."""
+        outside = isinstance(screen, Profiles) or not (self.me or {}).get("id")
+        wanted = (themes.MIDNIGHT, "") if outside else self.pick
+        if themes.shown() != wanted:
+            themes.show(*wanted)
+
+    def choose_style(self, theme: str, accent: str) -> None:
+        """A pick on Appearance: kept for the profile on this Kodi, and shown
+        at once."""
+        themes.keep(*self.profile_key(), theme, accent)
+        self.pick = themes.theme_shown(theme), themes.accent_shown(accent)
 
     def relanguage(self) -> None:
         """The language shown changed (the profile's, the add-on's setting):
@@ -437,6 +505,22 @@ class Window(xbmcgui.WindowXML):
                 # Someone in the rail stays there, whatever the page redrew.
                 self.setFocusId(rail)
 
+    def settings_changed(self) -> None:
+        """The add-on's settings were saved: Home shows its banner, or not, as
+        they now say (once it is on top again, when a page covers it)."""
+        with self.lock:
+            if self.closing or not isinstance(self.screen, Home):
+                return
+            try:
+                self.screen.follow_setting()
+            except api.ApiError as e:
+                kodi.log("Home after the settings: %s" % e.message, xbmc.LOGWARNING)
+
+    def in_front(self) -> bool:
+        """Whether this window is on top, with no dialog over it: Home's
+        banner turns only while it is seen."""
+        return xbmcgui.getCurrentWindowId() == self.window_id and xbmcgui.getCurrentWindowDialogId() == NO_DIALOG
+
     # ---------------------------------------------------------- navigation
 
     def go(self, screen) -> None:
@@ -467,6 +551,7 @@ class Window(xbmcgui.WindowXML):
             kodi.set_property(profiles.PICKING, "1")
         else:
             kodi.clear_property(profiles.PICKING)
+        self.style(screen)
         for name, group in L.SCREENS.items():
             if name != screen.name:
                 self.visible(group, False)
@@ -476,8 +561,11 @@ class Window(xbmcgui.WindowXML):
         self.prop("pley.backdrop.on", "1" if screen.backdrop else "")
         if not screen.backdrop:
             self.prop("pley.backdrop", "")
-        filled = self.owner.get(screen.name) is screen
+        # A page drawn in another theme draws again: some of its words carry
+        # their colors ([COLOR]).
+        filled = self.owner.get(screen.name) is screen and screen.drawn_in == themes.shown()
         self.owner[screen.name] = screen
+        screen.drawn_in = themes.shown()
         screen.show(back and filled)
 
     def back(self) -> None:
@@ -515,11 +603,10 @@ class Window(xbmcgui.WindowXML):
         name = self.me.get("name") or self.me.get("username") or ""
         self.prop("pley.avatar.name", name)
         self.prop("pley.avatar.server", kodi.setting("server_name") or "")
-        tint = (self.me.get("avatar_color") or "").lstrip("#")
-        # Text on a light color is dark, as the Android app's avatar draws it.
-        light = len(tint) == 6 and luminance(tint) > 0.45
-        self.c(L.RAIL_COLOR).setColorDiffuse("FF" + tint.upper() if len(tint) == 6 else L.SURFACE3)
-        self.c(L.RAIL_INITIAL).setLabel(name[:1].upper(), textColor=L.ON_ACCENT if light else L.FG)
+        # The profile's own colors, the same in every theme.
+        circle, initial, ink = themes.avatar(name, self.me.get("avatar_color"))
+        self.c(L.RAIL_COLOR).setColorDiffuse(circle)
+        self.c(L.RAIL_INITIAL).setLabel(initial, textColor=ink)
         # None: the initial shows (another profile's picture mustn't stay).
         self.prop("pley.avatar.picture", image(self.session.base, self.me.get("avatar_url"), 128))
         live = livetv.available(self.live)
@@ -615,12 +702,20 @@ class Window(xbmcgui.WindowXML):
         actions.append((T("choose_server"), lambda: self.leave_for("choose_server")))
         actions.append((T("tracks"), self.track_defaults))
         actions.append((T("profile_language"), self.profile_language))
+        actions.append((T("appearance"), self.appearance))
         if len(self.libraries) > 1:
             actions.append((T("sort_libraries"), self.sort_libraries))
         actions.append((T("sign_out"), self.sign_out))
         chosen = xbmcgui.Dialog().contextmenu([name for name, _ in actions])
         if chosen >= 0:
             actions[chosen][1]()
+
+    def appearance(self) -> None:
+        """Appearance, over the page (Settings → Appearance on the other
+        TVs): the profile's theme and accent on this Kodi."""
+        if isinstance(self.screen, Appearance):
+            return self.setFocusId(L.APPEARANCE_THEMES)
+        self.open(Appearance(self))
 
     def switch_profile(self) -> None:
         """"Who's watching?", the household as it is now."""
@@ -814,6 +909,8 @@ class Window(xbmcgui.WindowXML):
             if self.closing:
                 return
             code = action.getId()
+            if self.screen is not None:
+                self.screen.pressed()
             if code in BACK:
                 return self.back()
             focus = self.getFocusId()
@@ -922,9 +1019,12 @@ class Window(xbmcgui.WindowXML):
 
     def play(self, item: dict, from_start: bool = False) -> None:
         """Plays `item` (a show or season: the episode to watch next; an
-        artist or album: its tracks)."""
+        artist or album: its tracks; an audiobook: its parts, from where
+        the profile is in it)."""
         if item.get("kind") in MUSIC_PAGES:
             return self.play_music(item)
+        if item.get("kind") in tiles.BOOKS:
+            return self.play_book(item, from_start)
         try:
             if item.get("kind") in ("show", "season"):
                 found = self.session.get("/api/items/%d/on-deck" % item["id"]).get("item")
@@ -954,6 +1054,22 @@ class Window(xbmcgui.WindowXML):
             return self.toast(T("no_tracks"))
         queue, at = playback.queue(self.session.base, tracks, at, shuffle)
         xbmc.Player().play(queue, startpos=at)
+
+    def play_book(self, item: dict, from_start: bool = False) -> None:
+        """An audiobook in Kodi's music playlist, its parts in order, from
+        where the profile is in it on any device, asked of the server now
+        (playback.book_queue); `from_start`: from its first part's start."""
+        try:
+            parts, at, start = playback.book_queue(self.session, item, from_start)
+        except api.ApiError as e:
+            return self.toast(T("server_error") % e.message, 6)
+        self.play_parts(parts, at, start)
+
+    def play_parts(self, parts: list, at: int, start_ms: int) -> None:
+        """A book's `parts` from part `at`, `start_ms` into it."""
+        if not parts:
+            return self.toast(T("book_nothing_to_play"))
+        playback.play_book(self.session.base, parts, at, start_ms, xbmc.Player())
 
     def set_watched(self, item: dict, watched: bool) -> None:
         self.session.client.post("/api/items/%d/%s" % (item["id"], "watched" if watched else "unwatched"))
@@ -1067,6 +1183,9 @@ class Window(xbmcgui.WindowXML):
             return self.play(item, from_start=True)
         if kind == "track":
             return self.play(item, from_start=True)
+        if kind == "part" and item.get("parent_id"):
+            # A book's part: the book's page.
+            return self.open(Item(self, item["parent_id"]))
         self.open(Item(self, item["id"], item))
 
 
@@ -1128,7 +1247,7 @@ def named_tokens(tokens, names: dict) -> list:
 
 
 # What a library of each kind holds, as kodi.COUNTS names it.
-LIBRARY_NOUNS = {"movies": "movies", "shows": "shows", "music": "artists"}
+LIBRARY_NOUNS = {"movies": "movies", "shows": "shows", "music": "artists", "audiobooks": "books"}
 
 
 def library_noun(library: dict) -> str:
@@ -1140,12 +1259,6 @@ def library_count(library: dict) -> str:
     if library.get("item_count") is None:
         return ""
     return kodi.count(library_noun(library), library["item_count"])
-
-
-def luminance(hex_rgb: str) -> float:
-    r, g, b = (int(hex_rgb[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
-    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
-    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
 
 
 # ----------------------------------------------------------------- rows
@@ -1268,6 +1381,8 @@ class Screen:
         self.win = win
         self.session = win.session
         self.last_focus = None
+        # The theme and accent the page was drawn in (Window.show).
+        self.drawn_in = None
 
     def load(self) -> None:
         """Asks the server for what the page shows (may raise ApiError)."""
@@ -1317,30 +1432,52 @@ class Screen:
     def number(self, digit: int) -> None:
         """A number key."""
 
+    def pressed(self) -> None:
+        """Any key, before the window acts on it."""
 
-def hero_lines(win: Window, ids: dict, info: dict, gaps: dict) -> int:
+
+def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, buttons_at=None) -> int:
     """Places a hero's pieces down its column as the Android app stacks
     them (a missing one closes its gap), and returns the buttons' top.
-    `ids`/`gaps`: by piece; `info`: the texts."""
+    `ids`/`gaps`: by piece; `info`: the texts. `title_top`: the title
+    starts there and grows down, under a label, rather than sitting on the
+    foot of its box; `buttons_at`: the buttons stay there, the summary
+    giving up lines to leave them room."""
     title = info.get("title") or ""
     count = lines(title, 60, L.TEXT_WIDTH, 2, bold=True)
-    # The title sits on the foot of its box, which ends at 248.
-    win.place(ids["title"], L.GUTTER, 248 - max(count, 1) * 82)
+    if title_top is None:
+        # The title sits on the foot of its box, which ends at 248.
+        win.place(ids["title"], L.GUTTER, 248 - max(count, 1) * 82)
+        y = 248
+    else:
+        win.place(ids["title"], L.GUTTER, title_top)
+        y = title_top + max(count, 1) * 82
     win.put(ids["title"], title)
-    y = 248
-    for piece in ("context", "meta", "left", "genres", "summary", "credits"):
+    for piece in ("context", "meta", "left", "bar", "genres", "summary", "credits"):
         if piece not in ids:
             continue
         value = info.get(piece)
+        if piece == "bar":
+            # How much of a book is heard, 0 to 1 (None: no bar).
+            win.visible(ids[piece], value is not None)
+            if value is not None:
+                y += gaps[piece]
+                win.place(ids[piece], L.GUTTER, y)
+                win.c(ids[piece]).setPercent(value * 100.0)
+                y += 8
+            continue
         shown = bool(value)
         if piece == "summary":
             win.visible(ids[piece], shown)
             if shown:
-                count = lines(value, 30, L.TEXT_WIDTH, info.get("summary_lines", 3))
+                most = info.get("summary_lines", 3)
+                if buttons_at is not None:
+                    most = max(1, min(most, (buttons_at - gaps["buttons"] - y - gaps[piece]) // 42))
+                count = lines(value, 30, L.TEXT_WIDTH, most)
                 y += gaps[piece]
                 win.place(ids[piece], L.GUTTER, y)
                 win.c(ids[piece]).setHeight(count * 42)
-                win.text(ids[piece], clamp(value, 30, L.TEXT_WIDTH, info.get("summary_lines", 3)))
+                win.text(ids[piece], clamp(value, 30, L.TEXT_WIDTH, most))
                 y += count * 42
             continue
         if piece == "meta":
@@ -1360,7 +1497,7 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict) -> int:
             win.place(ids[piece], L.GUTTER, y)
             win.put(ids[piece], value)
             y += height
-    return y + gaps["buttons"]
+    return buttons_at if buttons_at is not None else y + gaps["buttons"]
 
 
 def meta_parts(item: dict, detail=None, lead: str = "") -> list:
@@ -1401,10 +1538,37 @@ def about(item: dict, detail=None) -> dict:
     }
 
 
+def featured_label(pick: dict, libraries: list) -> str:
+    """Why the banner features `pick` (tiles.featured_of): "New in Movies" or
+    "Top rated in Movies" with its library's name, "New" or "Top rated"
+    without it, "On your list" for one from My List."""
+    if pick.get("from_list"):
+        return T("featured_on_list")
+    library = next((lib.get("name") for lib in libraries or () if lib.get("id") == pick["item"].get("library_id")), None)
+    if pick.get("top_rated"):
+        return T("featured_top_rated_in") % library if library else T("featured_top_rated")
+    return T("featured_new_in") % library if library else T("featured_new")
+
+
+def today() -> int:
+    """The day it is here, as days since 1970: which top rated titles the
+    banner features changes with it."""
+    return datetime.date.today().toordinal() - EPOCH_DAY
+
+
+EPOCH_DAY = datetime.date(1970, 1, 1).toordinal()
+# The libraries whose Top Rated the banner draws on: the first few movie
+# and show libraries, a request each.
+TOP_RATED_LIBRARIES = 6
+
+
 class Home(Screen):
-    """Home (TvHome): the hero for what to watch next over its backdrop,
-    then the server's rows; in the rows, an info block about the tile focus
-    rests on, and its backdrop."""
+    """Home (TvHome): the server's rows, under an info block about the tile
+    focus rests on, and its backdrop. With Home banner on in the settings,
+    the hero over its backdrop at rest first: the titles the banner features
+    (tiles.featured_of), taking turns every TURN seconds while no key is
+    pressed, with dashes at the top right that show which is on and turn
+    them; with none to feature, what to watch next."""
 
     name = "home"
     rail = "home"
@@ -1417,6 +1581,21 @@ class Home(Screen):
         self.model = []
         self.in_rows = False
         self.about_id = None
+        # The setting as Home was drawn with it.
+        self.banner = False
+        # The banner's titles ({"item", "label"}), and which is on.
+        self.featured = []
+        self.turn = 0
+        # The row focus was last in, without a hero to go back to.
+        self.row_at = 0
+        # The banner's clock: a turn of it, and which of each dash's two
+        # fills draws it (the skin's, pley.dash.clock).
+        self.clock_token = 0
+        self.clock_timer = None
+        self.clock = "a"
+        self.asked_top_rated = False
+
+    # ------------------------------------------------------------- loading
 
     def load(self) -> None:
         hubs = self.session.get("/api/hubs/home", summaries=1).get("hubs", [])
@@ -1432,7 +1611,75 @@ class Home(Screen):
             for hub in hubs
             if hub.get("items")
         ]
-        self.hero = tiles.hero_of(self.model)
+        self.banner = kodi.setting_now(BANNER)
+        self.pick()
+
+    def pick(self) -> None:
+        """The banner's titles from the rows and the libraries' top rated as
+        last heard; the one on stays on, wherever it now is among them.
+        Without the banner, no hero and nothing featured."""
+        if not self.banner:
+            self.featured, self.hero, self.turn = [], None, 0
+            return
+        on = self.hero.get("id") if self.featured and self.hero else None
+        picks = tiles.featured_of(self.model, self.win.top_rated, today())
+        self.featured = [{"item": p["item"], "label": featured_label(p, self.win.libraries)} for p in picks]
+        if self.featured:
+            ids = [f["item"].get("id") for f in self.featured]
+            self.turn = ids.index(on) if on in ids else self.turn % len(ids)
+            self.hero = self.featured[self.turn]["item"]
+        else:
+            self.turn = 0
+            self.hero = tiles.hero_of(self.model)
+
+    def ask_top_rated(self) -> None:
+        """The movie and show libraries' Top Rated, for the banner, away from
+        the window's thread: Home shows the newest at once, and the mix once
+        they come. A library that doesn't answer gives none."""
+        session = self.session
+        ids = [lib["id"] for lib in self.win.libraries if lib.get("kind") in ("movies", "shows")][:TOP_RATED_LIBRARIES]
+        if not ids:
+            return
+
+        def row(library_id):
+            def ask():
+                try:
+                    hubs = session.get("/api/libraries/%d/hubs" % library_id).get("hubs", [])
+                except api.ApiError:
+                    return []
+                return next((hub.get("items") or [] for hub in hubs if hub.get("key") == "top_rated:%d" % library_id), [])
+
+            return ask
+
+        self.win.later(lambda: [item for found in api.together(*[row(i) for i in ids]) for item in found or ()], self.took_top_rated)
+
+    def took_top_rated(self, found: list) -> None:
+        win = self.win
+        if found == win.top_rated:
+            return
+        win.top_rated = found
+        if win.screen is not self or not self.banner:
+            return
+        on, turn = self.hero, self.turn
+        self.pick()
+        self.place_dashes()
+        if self.hero is not on:
+            self.draw_hero()
+            if not self.in_rows:
+                win.prop("pley.backdrop", tiles.backdrop(self.session.base, self.hero))
+        if self.turn != turn or self.clock_timer is None:
+            # Its dash is another, which fills from the start, so its time
+            # starts over; or the banner has titles to turn now.
+            self.wind()
+        self.ask_details()
+
+    def ask_details(self) -> None:
+        """Each featured title's details, ahead, so turning to one shows it
+        whole."""
+        session = self.session
+        wanted = [f["item"]["id"] for f in self.featured if session.cached(f["item"]["id"]) is None]
+        if wanted:
+            self.win.later(lambda: [session.detail(i) for i in wanted], lambda _: None)
 
     def instead(self):
         if self.model:
@@ -1452,36 +1699,103 @@ class Home(Screen):
         scanning = any(lib.get("scanning") for lib in win.libraries)
         return Notice(win, T("scanning") if scanning else T("nothing_yet"), T("nothing_yet_body"), retry=self)
 
+    # ------------------------------------------------------------- drawing
+
     def show(self, filled: bool) -> None:
         win = self.win
+        banner = kodi.setting_now(BANNER)
+        if banner != self.banner:
+            # Turned on or off while a page or the settings covered Home.
+            self.banner = banner
+            self.pick()
+            filled = False
+            self.in_rows = False
         if not filled:
             self.rows.fill(self.model)
             self.draw_hero()
+            if self.banner:
+                self.ask_top_rated()
+                self.ask_details()
+        win.visible(L.HOME_HERO, self.hero is not None)
         if self.in_rows and filled and self.last_focus:
             found = self.rows.find(self.last_focus)
             if found:
                 self.rows_mode(found[0])
                 win.setFocusId(self.last_focus)
                 return
+        if self.hero is None:
+            return self.at_rows()
         self.hero_mode()
 
+    def at_rows(self, take_focus: bool = True) -> None:
+        """Without a hero Home opens on its rows: the first row's header where
+        a focused row's comes, focus on its first tile, and the info block and
+        backdrop telling of it."""
+        if not self.model:
+            return
+        self.rows_mode(0)
+        if take_focus:
+            self.rows.focus(0)
+        self.tell(self.model[0]["items"][0])
+
     def draw_hero(self) -> None:
+        win = self.win
+        self.place_dashes()
         if self.hero is None:
             return
-        win = self.win
         detail = self.session.cached(self.hero["id"])
         info = about(self.hero, detail)
+        label = self.featured[self.turn]["label"] if self.featured else ""
+        win.put(L.HOME_LABEL, kodi.upper(label))
+        win.visible(L.HOME_LABEL, bool(label))
         ids = {"title": L.HOME_TITLE, "context": L.HOME_CONTEXT, "meta": L.HOME_META, "left": L.HOME_LEFT, "summary": L.HOME_SUMMARY}
         gaps = {"context": 20, "meta": 16, "left": 20, "summary": 20, "buttons": 40}
-        top = hero_lines(win, ids, info, gaps)
+        if label:
+            # Under its label, and the buttons stay where they are as it turns.
+            top = hero_lines(win, ids, info, gaps, title_top=L.HOME_FEATURED_TITLE_Y, buttons_at=L.HOME_FEATURED_BUTTONS_Y)
+        else:
+            top = hero_lines(win, ids, info, gaps)
         win.place(L.HOME_BUTTONS_BOX, L.GUTTER, top)
-        win.put(L.HOME_PLAY, ICON_ROOM + (T("resume") if info["progress"] else T("play")))
+        win.put(L.HOME_PLAY, T("resume") if info["progress"] else T("play"))
         win.visible(L.button_box(L.HOME_FROM_START), info["progress"])
-        win.visible(L.button_box(L.HOME_WATCHED), not info["watched"])
-        win.visible(L.button_box(L.HOME_UNWATCHED), info["watched"])
+        # Movies and shows go on My List, the rest is marked watched.
+        listable = self.hero.get("kind") in tiles.LISTABLE
+        listed = bool((detail or {}).get("in_watchlist"))
+        win.visible(L.button_box(L.HOME_WATCHED), not listable and not info["watched"])
+        win.visible(L.button_box(L.HOME_UNWATCHED), not listable and info["watched"])
+        win.visible(L.button_box(L.HOME_ADD_TO_LIST), listable and not listed)
+        win.visible(L.button_box(L.HOME_IN_LIST), listable and listed)
         if detail is None:
             hero = self.hero
             win.later(lambda: self.session.detail(hero["id"]), lambda _: self.hero is hero and self.draw_hero())
+
+    def place_dashes(self) -> None:
+        """A dash for each title the banner features, the one on longer, at the
+        top right of the hero; none for a hero that stays."""
+        win = self.win
+        count = len(self.featured)
+        shown = self.hero is not None and count > 1
+        win.visible(L.HOME_DASHES_BOX, shown)
+        if not shown:
+            return
+        span = L.DASH_LONG + (count - 1) * (L.DASH_SHORT + L.DASH_GAP)
+        start = L.DASHES_END - span
+        x = start
+        for i in range(L.HOME_DASH_SLOTS):
+            win.visible(L.HOME_DASH + i, i < count)
+            if i >= count:
+                continue
+            width = L.DASH_LONG if i == self.turn else L.DASH_SHORT
+            win.place(L.HOME_DASH + i, x, (L.DASHES_BOX[3] - L.DASH_HEIGHT) // 2)
+            for track in (L.HOME_DASH_TRACK + i, L.HOME_DASH_TRACK_LIT + i):
+                win.c(track).setWidth(width)
+            x += width + L.DASH_GAP
+        win.prop("pley.dash.on", str(self.turn))
+        # The dashes take focus from just before the left chevron to the box's end.
+        win.place(L.HOME_CHEVRON_LEFT, start - L.DASH_GAP - L.CHEVRON, (L.DASHES_BOX[3] - L.CHEVRON) // 2)
+        left = start - L.DASH_GAP - 2 * L.CHEVRON
+        win.place(L.HOME_DASHES, left, 0)
+        win.c(L.HOME_DASHES).setWidth(L.DASHES_BOX[2] - left)
 
     def hero_mode(self, take_focus: bool = True) -> None:
         win = self.win
@@ -1494,14 +1808,83 @@ class Home(Screen):
         self.rows.place(None, 768)
         if take_focus:
             win.setFocusId(L.HOME_PLAY)
+        self.wind()
 
     def rows_mode(self, i: int) -> None:
         self.in_rows = True
+        self.row_at = i
+        self.stop_clock()
         self.win.prop("pley.mode", "rows")
         self.win.prop("pley.scrim", "rows")
         self.rows.place(i, 0)
 
+    # --------------------------------------------------------- the turns
+
+    def turning(self) -> bool:
+        return not self.in_rows and len(self.featured) > 1 and self.win.screen is self and not self.win.closing
+
+    def wind(self) -> None:
+        """The title on has TURN seconds again, and its dash fills from the
+        start; then the next one comes on, unless a key comes first."""
+        self.stop_clock()
+        if not self.turning():
+            return
+        self.clock = "b" if self.clock == "a" else "a"
+        self.win.prop("pley.dash.clock", self.clock)
+        token = self.clock_token
+
+        def ring():
+            if token != self.clock_token or self.win.closing:
+                return
+            if not self.win.in_front():
+                # Under the player, a dialog or another window, the title
+                # waits; it turns once Home is seen again.
+                arm()
+                return
+            self.win.post(lambda: token == self.clock_token and self.turn_by(1))
+
+        def arm():
+            timer = threading.Timer(TURN, ring)
+            timer.daemon = True
+            self.clock_timer = timer
+            timer.start()
+
+        arm()
+
+    def stop_clock(self) -> None:
+        self.clock_token += 1
+        if self.clock_timer is not None:
+            self.clock_timer.cancel()
+            self.clock_timer = None
+
+    def turn_by(self, by: int) -> None:
+        """To the title `by` after the one on (before it, below 0), round the
+        ends. Focus on the hero's buttons goes back to Play, whose neighbors
+        may not be there for the next title; on the dashes it stays."""
+        if len(self.featured) < 2 or self.win.screen is not self:
+            return
+        self.turn = (self.turn + by) % len(self.featured)
+        self.hero = self.featured[self.turn]["item"]
+        self.draw_hero()
+        self.win.prop("pley.backdrop", tiles.backdrop(self.session.base, self.hero))
+        if self.win.getFocusId() in HOME_HERO_BUTTONS:
+            self.win.setFocusId(L.HOME_PLAY)
+        self.wind()
+
+    def pressed(self) -> None:
+        # Each key starts the title's time over, and its dash with it.
+        if self.clock_timer is not None and self.turning():
+            self.wind()
+
+    def follow_setting(self) -> None:
+        if kodi.setting_now(BANNER) != self.banner:
+            self.refresh()
+
+    # ------------------------------------------------------------- focus
+
     def first(self) -> int:
+        if self.hero is None and self.model:
+            return L.slot_list(L.HOME_ROWS, 0, self.model[0]["shape"])
         return L.HOME_PLAY
 
     def focused(self, control_id: int) -> None:
@@ -1514,14 +1897,16 @@ class Home(Screen):
                 self.rested(control_id)
             else:
                 self.rested_later(control_id)
-        elif control_id in (L.HOME_PLAY, L.HOME_FROM_START, L.HOME_INFO, L.HOME_WATCHED, L.HOME_UNWATCHED) and self.in_rows:
+        elif control_id in HOME_HERO_BUTTONS and self.in_rows and self.hero is not None:
             self.hero_mode()
 
     def moved(self, control_id: int, action: int) -> None:
+        if control_id == L.HOME_DASHES and action in (LEFT, RIGHT):
+            return self.turn_by(-1 if action == LEFT else 1)
         found = self.rows.find(control_id)
         if found is None:
             return
-        if action == UP and found[0] == 0 and self.win.getFocusId() == control_id:
+        if action == UP and found[0] == 0 and self.win.getFocusId() == control_id and self.hero is not None:
             # Up from the first row: back to the hero (its group was hidden,
             # so Kodi couldn't move there itself).
             self.win.visible(L.HOME_HERO, True)
@@ -1535,7 +1920,10 @@ class Home(Screen):
         found = self.rows.selected(control_id)
         if found is None or self.win.getFocusId() != control_id:
             return
-        _, _, item = found
+        self.tell(found[2])
+
+    def tell(self, item: dict) -> None:
+        """The info block and the backdrop about `item`, the tile focus is on."""
         if item.get("kind") == "seeall":
             return
         self.about_id = item["id"]
@@ -1552,25 +1940,37 @@ class Home(Screen):
         win.meta(L.HOME_INFO_META, meta_parts(item, detail, lead=info["context"]))
         win.text(L.HOME_INFO_SUMMARY, clamp(info["summary"], 27, L.TEXT_WIDTH, 2))
 
+    def leave(self) -> None:
+        super().leave()
+        self.stop_clock()
+
     def back(self) -> bool:
-        if self.in_rows:
-            # Back from the rows: to the hero (TvHome's BackHandler).
+        if self.in_rows and self.hero is not None:
+            # Back from the rows: to the hero (TvHome's BackHandler). Without
+            # one, to the rail, as from any page of rows.
             self.win.visible(L.HOME_HERO, True)
             self.hero_mode()
             return True
         return False
 
+    # ------------------------------------------------------------- actions
+
     def click(self, control_id: int) -> None:
         win = self.win
+        if control_id == L.HOME_DASHES:
+            return self.turn_by(1)
         if control_id == L.HOME_PLAY and self.hero:
             return win.play(self.hero)
         if control_id == L.HOME_FROM_START and self.hero:
             return win.play(self.hero, from_start=True)
         if control_id == L.HOME_INFO and self.hero:
             return win.open_item(self.hero)
-        if control_id in (L.HOME_WATCHED, L.HOME_UNWATCHED) and self.hero:
+        if control_id in (L.HOME_WATCHED, L.HOME_UNWATCHED, L.HOME_ADD_TO_LIST, L.HOME_IN_LIST) and self.hero:
             try:
-                win.set_watched(self.hero, control_id == L.HOME_WATCHED)
+                if control_id in (L.HOME_WATCHED, L.HOME_UNWATCHED):
+                    win.set_watched(self.hero, control_id == L.HOME_WATCHED)
+                else:
+                    win.set_listed(self.hero, control_id == L.HOME_ADD_TO_LIST)
             except api.ApiError as e:
                 win.toast(T("server_error") % e.message, 6)
             return
@@ -1583,12 +1983,33 @@ class Home(Screen):
         if found is not None and found[2].get("kind") != "seeall":
             self.win.tile_menu(found[2], continue_watching=found[1]["key"].startswith("continue"))
 
+    def resume(self) -> None:
+        self.refresh()
+        if self.banner:
+            self.ask_top_rated()
+
     def refresh(self) -> None:
-        focus = self.win.getFocusId()
+        win = self.win
+        focus = win.getFocusId()
         found = self.rows.selected(focus)
+        banner = self.banner
         self.load()
         if not self.model:
             return
+        in_rail = win.focus_in_rail()
+        if self.banner != banner:
+            # Home banner turned on or off: Home as it opens now, focus kept
+            # in the rail when it is there.
+            self.in_rows = False
+            self.rows.fill(self.model)
+            self.draw_hero()
+            win.visible(L.HOME_HERO, self.hero is not None)
+            if self.banner:
+                self.ask_top_rated()
+                self.ask_details()
+            if self.hero is None:
+                return self.at_rows(take_focus=not in_rail)
+            return self.hero_mode(take_focus=not in_rail)
         self.rows.fill(self.model)
         self.draw_hero()
         if self.in_rows and found is not None:
@@ -1596,14 +2017,17 @@ class Home(Screen):
             i, row, item = found
             at = next((n for n, r in enumerate(self.model) if r["key"] == row["key"]), None)
             if at is None:
-                return self.hero_mode()
+                return self.at_rows() if self.hero is None else self.hero_mode()
             ids = [x.get("id") for x in self.model[at]["items"]]
-            position = ids.index(item.get("id")) if item.get("id") in ids else min(self.win.c(focus).getSelectedPosition(), len(ids) - 1)
+            position = ids.index(item.get("id")) if item.get("id") in ids else min(win.c(focus).getSelectedPosition(), len(ids) - 1)
             self.rows_mode(at)
             self.rows.focus(at, max(position, 0))
+        elif self.hero is None:
+            # Focus in the rail, or elsewhere: the rows stay where they were.
+            self.rows_mode(min(self.row_at, len(self.model) - 1))
         elif not self.in_rows:
             # Focus in the rail stays there.
-            self.hero_mode(take_focus=not self.win.focus_in_rail())
+            self.hero_mode(take_focus=not in_rail)
 
 
 class Item(Screen):
@@ -1621,8 +2045,10 @@ class Item(Screen):
         self.summary = summary
         self.rows = Rows(win, L.ITEM_ROWS, L.ITEM_SLOTS, ("poster", "landscape", "episode", "person", "square"))
         self.detail = {}
-        # An artist's albums, an album's tracks.
+        # An artist's albums, an album's tracks, an audiobook's parts.
         self.children = []
+        # The chapters of an audiobook in one file (books.playable_chapters).
+        self.chapters = []
         self.seasons = []
         self.season = None
         self.episodes = []
@@ -1665,6 +2091,10 @@ class Item(Screen):
             calls.append(("episodes", lambda: s.get("/api/items/%d/children" % parent, summaries=1).get("items", [])))
         elif kind in MUSIC_PAGES:
             calls.append(("children", lambda: s.get("/api/items/%d/children" % self.item_id).get("items", [])))
+        elif kind == "audiobook":
+            # Its parts, and the one Play goes on in.
+            calls.append(("children", lambda: playback.book_parts(s, self.item_id)))
+            calls.append(("on_deck", lambda: s.get("/api/items/%d/on-deck" % self.item_id).get("item")))
         if kind in ("movie", "show"):
             calls.append(("related", lambda: s.get("/api/items/%d/related" % self.item_id).get("items", [])))
         answers = dict(zip([name for name, _ in calls], api.together(*[call for _, call in calls]))) if calls else {}
@@ -1674,6 +2104,11 @@ class Item(Screen):
         self.children = answers.get("children") or []
         if kind == "artist":
             self.children = newest_first(self.children)
+        self.chapters = []
+        if kind == "audiobook" and len(self.children) == 1:
+            # A book in one file is gone through by its chapters.
+            files = s.detail(self.children[0]["id"]).get("files") or []
+            self.chapters = books.playable_chapters(files[0] if files else None)
         if kind == "show":
             self.seasons = answers.get("seasons") or []
             wanted = (self.on_deck or {}).get("parent_id")
@@ -1690,6 +2125,12 @@ class Item(Screen):
             rows.append({"key": "albums", "title": T("albums"), "shape": "square", "items": self.children})
         if d["kind"] == "album" and self.children:
             rows.append({"key": "tracks", "title": T("tracks_row"), "shape": "episode", "items": self.children})
+        if d["kind"] == "audiobook" and self.chapters:
+            base = self.session.base
+            chapters = [dict(chapter, at=at) for at, chapter in enumerate(self.chapters)]
+            rows.append({"key": "chapters", "title": T("book_chapters"), "shape": "episode", "items": chapters, "tile": lambda c: chapter_tile(base, d, c)})
+        elif d["kind"] == "audiobook" and self.children:
+            rows.append({"key": "parts", "title": T("book_parts"), "shape": "episode", "items": self.children})
         if self.episodes:
             title = words.season_title((self.season or {}).get("title"), (self.season or {}).get("index"))
             if d["kind"] in ("season", "episode"):
@@ -1723,6 +2164,10 @@ class Item(Screen):
             return (T("resume") if words.in_progress(d) else T("play")), d, words.in_progress(d)
         if d["kind"] in MUSIC_PAGES:
             return (T("play"), d, False) if self.children else (T("unavailable"), None, False)
+        if d["kind"] == "audiobook":
+            if not self.children:
+                return T("unavailable"), None, False
+            return books.play_label(d, self.children), d, books.started(d, self.children)
         target = self.on_deck
         if not target:
             return T("unavailable"), None, False
@@ -1770,6 +2215,7 @@ class Item(Screen):
         elif kind == "album":
             context = d.get("parent_title") or ""
         music = kind in MUSIC_PAGES
+        book = kind == "audiobook"
         label, target, resumes = self.primary()
         genres = list(d.get("genres") or [])
         info = {
@@ -1777,27 +2223,41 @@ class Item(Screen):
             "context": context,
             "meta": self.meta_line(),
             "left": words.time_left(words.state(target).get("position_ms"), target.get("duration_ms")) if resumes and target else "",
+            "bar": None,
             "genres": " · ".join(genres),
             "summary": (d.get("summary") or "").strip(),
             "credits": credits_line(d),
         }
+        if book:
+            # Who wrote it under its title, who reads it at the foot, and
+            # how far the profile is in it, with a bar (BookView's).
+            info.update(context=books.byline(d), left=books.progress(d, self.children, self.on_deck), credits=books.read_by(d))
+            if resumes:
+                info["bar"] = books.fraction(d, self.children)
+            if self.playing_part() is not None:
+                # Kodi plays it: Play pauses it, or plays it on.
+                label = T("resume") if xbmc.getCondVisibility("Player.Paused") else T("pause")
         ids = {
             "title": L.ITEM_TITLE,
             "context": L.ITEM_CONTEXT,
             "meta": L.ITEM_META,
             "left": L.ITEM_LEFT,
+            "bar": L.ITEM_BAR,
             "genres": L.ITEM_GENRES,
             "summary": L.ITEM_SUMMARY,
             "credits": L.ITEM_CREDITS,
         }
-        gaps = {"context": 16, "meta": 24, "left": 16, "genres": 12, "summary": 20, "credits": 16, "buttons": 44}
+        gaps = {"context": 16, "meta": 24, "left": 16, "bar": 12, "genres": 12, "summary": 20, "credits": 16, "buttons": 44}
         top = hero_lines(win, ids, info, gaps)
         win.place(L.ITEM_BUTTONS_BOX, L.GUTTER, top)
         self.first_y = top + L.BUTTON + L.BUTTON_LABEL_ROOM + 16 + L.ROW_GAP
-        win.put(L.ITEM_PLAY, ICON_ROOM + label)
+        win.put(L.ITEM_PLAY, label)
         self.playable = target is not None
         win.c(L.ITEM_PLAY).setEnabled(self.playable)
-        watched = bool(words.state(d).get("watched"))
+        watched = books.finished(self.children) if book else bool(words.state(d).get("watched"))
+        # A book is finished, not watched.
+        win.put(L.button_label(L.ITEM_WATCHED), T("mark_finished") if book else T("mark_watched"))
+        win.put(L.button_label(L.ITEM_UNWATCHED), T("mark_unfinished") if book else T("mark_unwatched"))
         listable = kind in ("movie", "show")
         # Music is played and added to playlists; it isn't marked watched.
         shown = {
@@ -1837,10 +2297,35 @@ class Item(Screen):
             ids_ = [e["id"] for e in self.episodes]
             if current in ids_:
                 win.c(L.slot_list(L.ITEM_ROWS, 0, "episode")).selectItem(ids_.index(current))
+        # A book's parts start on the one Play goes on in, its chapters on
+        # the one it is in.
+        at = self.book_place() if book else 0
+        if at > 0:
+            win.c(L.slot_list(L.ITEM_ROWS, 0, "episode")).selectItem(at)
+
+    def book_place(self) -> int:
+        """The part Play goes on in, or the chapter of a book in one file
+        the profile is in."""
+        if self.chapters:
+            part = self.children[0]
+            return max(books.chapter_at(self.chapters, playback.resume_at(part)), 0)
+        ids_ = [p.get("id") for p in self.children]
+        current = (self.on_deck or {}).get("id")
+        return ids_.index(current) if current in ids_ else 0
+
+    def playing_part(self):
+        """The part of this book Kodi's music player has (None: another
+        book, other music, or none)."""
+        return playback.playing_part(self.children) if self.detail.get("kind") == "audiobook" else None
 
     def meta_line(self) -> list:
         d = self.detail
-        found = words.music_meta(d, self.children) if d["kind"] in MUSIC_PAGES else words.item_meta(d, self.seasons)
+        if d["kind"] == "audiobook":
+            found = books.meta(d, self.children)
+        elif d["kind"] in MUSIC_PAGES:
+            found = words.music_meta(d, self.children)
+        else:
+            found = words.item_meta(d, self.seasons)
         return found[: L.META_PIECES]
 
     def trailer(self):
@@ -1864,7 +2349,9 @@ class Item(Screen):
             # The plugin's picker (null: TMDB's seasons weren't known yet).
             title = d.get("title") or ""
             actions.append((T("request_more_seasons"), lambda: run_plugin(route="more_seasons", id=d["id"], title=title)))
-        actions.append((T("your_rating"), self.rate))
+        if d["kind"] != "audiobook":
+            # Books aren't rated (docs/API.md).
+            actions.append((T("your_rating"), self.rate))
         return actions
 
     def rate(self) -> None:
@@ -2013,7 +2500,10 @@ class Item(Screen):
     def click(self, control_id: int) -> None:
         win, d = self.win, self.detail
         try:
-            if control_id == L.ITEM_PLAY:
+            if control_id == L.ITEM_PLAY and self.playing_part() is not None:
+                # The book plays in Kodi: Play pauses it, or plays it on.
+                self.toggle_pause()
+            elif control_id == L.ITEM_PLAY:
                 _, target, _ = self.primary()
                 if target is not None:
                     win.play(target)
@@ -2047,14 +2537,42 @@ class Item(Screen):
                     elif row["key"] == "tracks":
                         # The album plays on from the track.
                         win.play_music(d, at=self.children.index(item), tracks=self.children)
+                    elif row["key"] == "parts":
+                        self.play_part(item)
+                    elif row["key"] == "chapters":
+                        self.play_chapter(item)
                     else:
                         win.open_item(item)
         except api.ApiError as e:
             win.toast(T("server_error") % e.message, 6)
 
+    def play_part(self, part: dict) -> None:
+        """A part of the book: the part Kodi plays pauses or plays on;
+        another plays the book from it, where it was left in it."""
+        if self.playing_part() is part:
+            return self.toggle_pause()
+        self.win.play_parts(self.children, self.children.index(part), playback.resume_at(part))
+
+    def play_chapter(self, chapter: dict) -> None:
+        """A chapter of a book in one file: from its start, the part Kodi
+        plays moved there."""
+        if self.playing_part() is not None:
+            xbmc.Player().seekTime(chapter["start_ms"] / 1000.0)
+            if xbmc.getCondVisibility("Player.Paused"):
+                self.toggle_pause()
+            return
+        self.win.play_parts(self.children, 0, int(chapter["start_ms"]))
+
+    def toggle_pause(self) -> None:
+        """The book Kodi plays pauses, or plays on, and Play says what it
+        does next."""
+        paused = xbmc.getCondVisibility("Player.Paused")
+        xbmc.Player().pause()
+        self.win.put(L.ITEM_PLAY, T("pause") if paused else T("resume"))
+
     def menu(self, control_id: int) -> None:
         found = self.rows.selected(control_id)
-        if found is not None and found[1]["key"] != "cast":
+        if found is not None and found[1]["key"] not in ("cast", "parts", "chapters"):
             self.win.tile_menu(found[2])
 
     def refresh(self) -> None:
@@ -2093,10 +2611,10 @@ def credits_line(detail: dict) -> str:
     parts = []
     if makers:
         made = T("directed_by") if makers[0].get("role") == "director" else T("created_by")
-        parts.append("%s %s" % (color(made, L.MUTED), ", ".join(c["name"] for c in makers[:2])))
+        parts.append("%s %s" % (color(made, themes.color("muted")), ", ".join(c["name"] for c in makers[:2])))
     if stars:
-        parts.append("%s %s" % (color(T("starring"), L.MUTED), ", ".join(c["name"] for c in stars)))
-    return color(" · ", L.SUBTLE).join(parts)
+        parts.append("%s %s" % (color(T("starring"), themes.color("muted")), ", ".join(c["name"] for c in stars)))
+    return color(" · ", themes.color("subtle")).join(parts)
 
 
 class Library(Screen):
@@ -2148,8 +2666,9 @@ class Library(Screen):
         self.loading = False
 
     def tabs(self) -> tuple:
-        """Recommended, Library and Collections; music has no Collections."""
-        if self.library.get("kind") == "music":
+        """Recommended, Library and Collections; music and audiobooks have
+        no Collections."""
+        if self.library.get("kind") in SQUARE_KINDS:
             return ("recommended", "all")
         return ("recommended", "all", "collections")
 
@@ -2165,7 +2684,7 @@ class Library(Screen):
 
     @property
     def shape(self) -> str:
-        return "square" if self.library.get("kind") == "music" else "grid"
+        return "square" if self.library.get("kind") in SQUARE_KINDS else "grid"
 
     @property
     def albums(self) -> bool:
@@ -2316,7 +2835,7 @@ class Library(Screen):
             for chip, offered, on, text in self.collection_chips():
                 win.visible(chip, offered and not on)
                 win.visible(chip + 100, offered and on)
-                win.put(chip + 100, ICON_ROOM + text)
+                win.put(chip + 100, text)
         for chip in hidden:
             win.visible(chip, False)
             win.visible(chip + 100, False)
@@ -2326,20 +2845,20 @@ class Library(Screen):
             for chip, listing in ((L.LIBRARY_ARTISTS, "artists"), (L.LIBRARY_ALBUMS, "albums")):
                 win.visible(chip, self.listing is not None and self.listing != listing)
                 win.visible(chip + 100, self.listing == listing)
-                win.put(chip + 100, ICON_ROOM + T(listing))
+                win.put(chip + 100, T(listing))
             sort_name = T(SORT_NAMES[self.sort])
             win.visible(L.LIBRARY_SORT, not self.descending)
             win.visible(L.LIBRARY_SORT_DOWN, self.descending)
             for control in (L.LIBRARY_SORT, L.LIBRARY_SORT_DOWN):
-                win.put(control, ICON_ROOM + sort_name)
-            # Music only sorts (TvLibraryScreen's chips); a filter that is on
-            # shows its twin, with a check.
-            music = self.library.get("kind") == "music"
-            win.put(L.LIBRARY_FILTER, ICON_ROOM + T("filter"))
+                win.put(control, sort_name)
+            # Music and audiobooks only sort (TvLibraryScreen's chips); a
+            # filter that is on shows its twin, with a check.
+            music = self.library.get("kind") in SQUARE_KINDS
+            win.put(L.LIBRARY_FILTER, T("filter"))
             for chip, on, text in self.chips():
                 win.visible(chip, not music and not on)
                 win.visible(chip + 100, not music and on)
-                win.put(chip + 100, ICON_ROOM + text)
+                win.put(chip + 100, text)
             noun = "albums" if self.albums else library_noun(self.library)
             # The library's own count is of its artists: albums are only
             # counted as listed.
@@ -2383,7 +2902,7 @@ class Library(Screen):
             [
                 {
                     "key": "category:%s" % categories.key(category),
-                    "title": "%s  %s" % (categories.title(category), color(kodi.number(len(found)), L.MUTED)),
+                    "title": "%s  %s" % (categories.title(category), color(kodi.number(len(found)), themes.color("muted"))),
                     "shape": "poster",
                     "items": found,
                     "tile": lambda c: collection_tile(base, c),
@@ -2720,6 +3239,19 @@ class Library(Screen):
         self.rows.focus(i, max(min(at, last), 0))
 
 
+def chapter_tile(base: str, book: dict, chapter: dict) -> xbmcgui.ListItem:
+    """A chapter of a book in one file: its number and name, where it
+    starts, and the book's cover."""
+    at = chapter["at"]
+    li = xbmcgui.ListItem("%d. %s" % (at + 1, books.chapter_title(chapter, at)), words.clock(chapter["start_ms"]) or "0:00", offscreen=True)
+    found = tiles.picture(base, book, "episode")
+    if found:
+        li.setArt({"tile": found})
+    tiles.placeholder(li, book.get("title") or "", "audiobook")
+    li.setProperty("kind", "chapter")
+    return li
+
+
 def collection_line(collection: dict) -> str:
     """What a collection's page says under its name: its category (none for
     Other), then its summary."""
@@ -2761,7 +3293,7 @@ class Search(Screen):
 
     def show(self, filled: bool) -> None:
         win = self.win
-        win.put(L.SEARCH_FIELD, self.query or color(T("search_hint"), L.MUTED))
+        win.put(L.SEARCH_FIELD, self.query or color(T("search_hint"), themes.color("muted")))
         if not filled:
             self.draw()
         win.setFocusId(self.last_focus if filled and self.last_focus else L.SEARCH_FIELD)
@@ -2786,7 +3318,7 @@ class Search(Screen):
         }
         if self.refused:
             title, _, retry = self.refused
-            row["title"] += " · " + color(title, L.DANGER_TEXT)
+            row["title"] += " · " + color(title, themes.color("danger"))
             if retry:
                 row["see_all_label"] = T("try_again")
         return row
@@ -2858,10 +3390,15 @@ class Search(Screen):
                 (T("shows"), ("show", "season"), "poster"),
                 (T("episodes"), ("episode",), "episode"),
                 (T("music"), ("artist", "album", "track"), "square"),
+                (T("audiobooks"), ("audiobook",), "square"),
             ):
                 found = by_kind(kinds)
                 if found:
                     self.found.append({"key": title, "title": title, "shape": shape, "items": found})
+            # The rows in the order the server first lists their kinds: it puts
+            # the titles whose names were typed before those found by their
+            # summary, so the show named comes before movies about it.
+            self.found.sort(key=lambda row: items.index(row["items"][0]))
             # After the titles, Live TV's channels, by name, number or what's
             # on (a server with Live TV open to this profile), then people,
             # as on the other apps; the closest matches first in each.
@@ -2871,7 +3408,7 @@ class Search(Screen):
             people = answer.get("people") or []
             if people:
                 self.found.append({"key": "people", "title": T("people"), "shape": "person", "items": people})
-        self.win.put(L.SEARCH_FIELD, self.query or color(T("search_hint"), L.MUTED))
+        self.win.put(L.SEARCH_FIELD, self.query or color(T("search_hint"), themes.color("muted")))
         self.draw()
 
     def look_on_tmdb(self) -> None:
@@ -3003,7 +3540,9 @@ class Search(Screen):
 
 def tmdb_caption(title: dict) -> str:
     """Under a TMDB title's poster: its badge, else its year and kind."""
-    badge = requests.colored(*requests.badge(title, T))
+    words_, tint = requests.badge(title, T)
+    # In the theme shown: requests.py's colors are Kodi's lists'.
+    badge = requests.colored(words_, themes.color(requests.STAGE_TOKENS.get(tint, "muted")) if tint else None)
     if badge:
         return badge
     year = str(title["year"]) if title.get("year") else ""
@@ -3856,7 +4395,7 @@ class Libraries(Screen):
         cards = win.c(L.LIBRARIES_LIST)
         cards.reset()
         cards.addItems([library_card(lib) for lib in win.libraries])
-        win.put(L.LIBRARIES_SORT, ICON_ROOM + T("sort_libraries"))
+        win.put(L.LIBRARIES_SORT, T("sort_libraries"))
         win.visible(L.LIBRARIES_SORT, len(win.libraries) > 1)
 
     def refresh(self) -> None:
@@ -4016,6 +4555,10 @@ class Profiles(Screen):
             self.win.switched()
         else:
             self.win.go(Home(self.win))
+        if self.win.first == "appearance" and isinstance(self.win.screen, Home):
+            # Asked for from the add-on's settings as Kodi started.
+            self.win.open(Appearance(self.win))
+        self.win.first = None
 
     def say(self, words_: str) -> None:
         self.win.put(L.PROFILES_NOTE, words_)
@@ -4027,14 +4570,139 @@ def profile_face(base: str, profile: dict, me: dict) -> xbmcgui.ListItem:
     for the one in use)."""
     name = profile.get("name") or ""
     li = xbmcgui.ListItem(name, offscreen=True)
-    li.setProperty("ph", words.placeholder(name))
-    li.setProperty("initial", name.strip()[:1].upper() or "?")
+    circle, initial, ink = themes.avatar(name, profile.get("avatar_color"))
+    li.setProperty("circle", circle)
+    li.setProperty("initial", initial)
+    li.setProperty("ink", ink)
     found = image(base, profile.get("avatar_url"), 256)
     if found:
         li.setArt({"tile": found})
     if profiles.needs_pin(profile, me):
         li.setProperty("locked", "1")
     return li
+
+
+# What a theme's preview is drawn with (skin.theme_preview), from its palette.
+PREVIEW_COLORS = ("bg", "surface", "border", "accent", "fg-15", "fg-80", "muted-50", "surface-3", "fg-10")
+
+
+class Appearance(Screen):
+    """Appearance (TvAppearanceScreen; docs/THEMES.md, "In every app"): the
+    nine themes as small previews of Pley in their colors, each in the
+    accent shown, five to a row with their names and captions, then the
+    accents, Default (the theme's own) first, each a swatch in the color it
+    gives the theme shown. What is in use is marked; focus starts on its
+    theme, and Up and Down between the themes and the accents land on what
+    is in use. A pick shows at once and is kept for the profile on this
+    Kodi."""
+
+    name = "appearance"
+    rail = "profile"
+
+    def __init__(self, win: Window):
+        super().__init__(win)
+        self.at = None  # where focus was, to land on what is in use
+
+    def choices(self) -> list:
+        """The accents' ids, the theme's own ("") first."""
+        return [""] + themes.accent_ids()
+
+    def show(self, filled: bool) -> None:
+        self.draw()
+        self.at = L.APPEARANCE_THEMES
+        self.win.setFocusId(L.APPEARANCE_THEMES)
+
+    def draw(self) -> None:
+        win = self.win
+        theme, accent = win.pick
+        for title, hint, words_ in ((L.APPEARANCE_THEME, L.APPEARANCE_THEME_HINT, "appearance_hint"), (L.APPEARANCE_ACCENT, L.APPEARANCE_ACCENT_HINT, "accent_hint")):
+            # The hint after its section's name, on the same line.
+            name = T("theme") if title == L.APPEARANCE_THEME else T("accent")
+            win.place(hint, L.GUTTER + int(text_width(name, 30)) + 32, win.c(title).getY())
+            win.put(hint, T(words_))
+        cards = win.c(L.APPEARANCE_THEMES)
+        cards.reset()
+        items = []
+        for id_ in themes.theme_ids():
+            li = xbmcgui.ListItem(T("theme_" + id_), T("theme_about_" + id_), offscreen=True)
+            colors = themes.palette(id_, accent)
+            for color_ in PREVIEW_COLORS:
+                li.setProperty("c." + color_, colors[color_])
+            li.setProperty("glow", themes.backdrop(id_))
+            li.setProperty("sidebar", themes.sidebar(id_))
+            li.setProperty("picked", "1" if id_ == theme else "")
+            items.append(li)
+        cards.addItems(items)
+        cards.selectItem(themes.theme_ids().index(theme))
+        on = themes.palette(theme, accent)
+        for i, choice in enumerate(self.choices()):
+            box, name, fill, edge, ring, swatch, swatch_edge, check_ring, check = L.accent_chip(i)
+            text = T("accent_" + choice) if choice else T("accent_own")
+            width = L.accent_chip_width(text_width(text, 30))
+            for control in (box, name, fill, edge):
+                win.c(control).setWidth(width)
+            win.c(ring).setWidth(width + 24)
+            picked = choice == accent
+            # The one in use: filled with the accent, its words on it and a
+            # check for its swatch; the others' swatch is the accent they
+            # would give the theme shown.
+            words_ = on["accent-fg"] if picked else on["fg"]
+            win.c(name).setLabel(text, textColor=words_, focusedColor=words_)
+            win.visible(fill, picked)
+            win.visible(swatch, not picked)
+            win.visible(swatch_edge, not picked)
+            win.visible(check_ring, picked)
+            win.visible(check, picked)
+            win.c(swatch).setColorDiffuse(themes.palette(theme, choice)["accent"])
+            win.c(check_ring).setColorDiffuse(themes.faded(words_, 0.6))
+            win.c(check).setColorDiffuse(words_)
+
+    def chip_of(self, control_id: int):
+        for i in range(L.APPEARANCE_CHIPS):
+            if L.accent_chip(i)[1] == control_id:
+                return i
+        return None
+
+    def first(self) -> int:
+        return L.APPEARANCE_THEMES
+
+    def focused(self, control_id: int) -> None:
+        win = self.win
+        came, self.at = self.at, control_id
+        theme, accent = win.pick
+        if self.chip_of(control_id) is not None and self.chip_of(came) is None:
+            # Down from the themes: to the accent in use.
+            found = L.accent_chip(self.choices().index(accent))[1]
+            if found != control_id:
+                self.at = found
+                win.setFocusId(found)
+        elif control_id == L.APPEARANCE_THEMES and self.chip_of(came) is not None:
+            # Up from the accents: to the theme in use.
+            win.c(L.APPEARANCE_THEMES).selectItem(themes.theme_ids().index(theme))
+
+    def click(self, control_id: int) -> None:
+        win = self.win
+        theme, accent = win.pick
+        if control_id == L.APPEARANCE_THEMES:
+            at = win.c(control_id).getSelectedPosition()
+            ids = themes.theme_ids()
+            if 0 <= at < len(ids) and ids[at] != theme:
+                self.pick(ids[at], accent, control_id, at)
+            return
+        i = self.chip_of(control_id)
+        if i is not None and self.choices()[i] != accent:
+            self.pick(theme, self.choices()[i], control_id)
+
+    def pick(self, theme: str, accent: str, focus: int, at: int = 0) -> None:
+        """Shows a pick everywhere at once, this page too, focus where it was."""
+        win = self.win
+        win.choose_style(theme, accent)
+        self.drawn_in = themes.shown()
+        self.draw()
+        if focus == L.APPEARANCE_THEMES:
+            win.c(focus).selectItem(at)
+        win.setFocusId(focus)
+        self.at = focus
 
 
 class Notice(Screen):
@@ -4055,7 +4723,7 @@ class Notice(Screen):
         win.put(L.NOTICE_TITLE, self.title)
         win.put(L.NOTICE_BODY, self.body)
         first = T("sign_in") if self.sign_in else T("try_again")
-        win.put(L.NOTICE_FIRST, ICON_ROOM + first)
+        win.put(L.NOTICE_FIRST, first)
         win.put(L.NOTICE_SECOND, T("choose_server"))
         win.visible(L.NOTICE_FIRST, self.retry is not None or self.sign_in)
         win.setFocusId(L.NOTICE_FIRST if (self.retry is not None or self.sign_in) else L.NOTICE_SECOND)
@@ -4079,14 +4747,21 @@ class Notice(Screen):
             win.leave_for("choose_server")
 
 
-def run(plugin, base: str) -> None:
+def run(plugin, base: str, screen: str = "") -> None:
     """Opens pley's window until it is closed. Choosing a server and signing
     in, asked from it, happen with it closed, and it opens again after
-    when the add-on is signed in."""
+    when the add-on is signed in. `screen`: "appearance" opens on
+    Appearance (from the add-on's settings) once inside the profile."""
+    first = screen
     while True:
+        # In the theme shown last, so a start straight into a profile is in
+        # its pick from the first frame.
+        themes.show_last()
         window = Window(L.WINDOW, kodi.addon_dir(), "default", "1080i")
         window.session = Session(base)
         window.plugin = plugin
+        window.first = first
+        first = None
         window.doModal()
         after, listing = window.after, window.listing
         del window

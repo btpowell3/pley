@@ -27,10 +27,8 @@ use crate::route::Route;
 /// lists them all.
 pub const MAX_LIBRARIES: usize = 6;
 
-/// The rail's width while closed: 8 + 56 + 8.
+/// The rail's width while closed: its entries over the page's fade.
 pub const CLOSED_WIDTH: f32 = theme::RAIL_COLLAPSED;
-/// The open panel's width: 8 + 256 + 8 (a 64 dp soft edge beyond it).
-pub const OPEN_WIDTH: f32 = theme::RAIL_EXPANDED;
 
 const X: f32 = 8.0;
 const TOP: f32 = 15.0;
@@ -40,13 +38,21 @@ const AVATAR_ENTRY: f32 = 48.0;
 const AVATAR_GAP: f32 = 4.0;
 /// An entry: as high as the library's chips, 4 apart.
 const ENTRY_H: f32 = 40.0;
-const ENTRY_W: f32 = 56.0;
-const ENTRY_W_OPEN: f32 = 256.0;
+/// A closed pill: its icon's middle at x 28, the middle of the dark the pages keep under the rail
+/// before it thins out (`ClosedPillWidth`).
+const ENTRY_W: f32 = 40.0;
+/// What a focused pill grows about: its icon's middle, so the icons stay in their column.
+const PIVOT_X: f32 = ENTRY_W / 2.0;
+/// An open pill at its narrowest and widest ([`open_pill_width`]): a panel of 240 dp and of 320.
+const OPEN_PILL_LEAST: f32 = 224.0;
+const OPEN_PILL_MOST: f32 = 304.0;
 const GAP: f32 = 4.0;
 const PITCH: f32 = ENTRY_H + GAP;
 const ICON: f32 = 20.0;
+/// Open, the label starts 16 dp after the icon and stops 16 short of the pill's end, room for it
+/// to grow with focus.
 const LABEL_X: f32 = 56.0;
-const LABEL_W: f32 = 188.0;
+const LABEL_END: f32 = 16.0;
 const AVATAR: f32 = 32.0;
 const MARK: f32 = 16.0;
 
@@ -310,21 +316,26 @@ impl Rail {
         }
         let t = ui.animate(rail_id().with("open"), if self.open { 1.0 } else { 0.0 }, Motion::OVERLAY);
         let g = ui.animate(rail_id().with("grow"), if self.open { 1.0 } else { 0.0 }, GROW);
+        let pill = if self.open || t > 0.0 { open_pill_width(ui, view) } else { OPEN_PILL_LEAST };
+        let open_width = open_width(pill);
 
         if !self.open {
-            ui.ramp(Rect::new(0.0, 0.0, CLOSED_WIDTH, theme::CANVAS_H), false, &theme::rail_fade());
+            ui.ramp(Rect::new(0.0, 0.0, theme::RAIL_FADE_CLEAR_FROM, theme::CANVAS_H), false, &theme::rail_fade());
         }
         if t > 0.0 {
             // The panel grows out of the closed rail, its soft edge riding on its right (the
             // Samsung app's RailView).
-            let width = panel_width(g);
+            let width = panel_width(g, open_width);
             ui.opacity(t, |ui| {
                 ui.fill(Rect::new(0.0, 0.0, theme::CANVAS_W, theme::CANVAS_H), theme::rail_scrim(), 0.0);
+                let stops = theme::rail_panel_edge().stops(0.0, theme::RAIL_EDGE);
+                ui.gradient(Rect::new(width, 0.0, theme::RAIL_EDGE, theme::CANVAS_H), false, stops);
+            });
+            // At full strength until the last of its way, over which it fades into the closed
+            // rail's dark (`RAIL_FADE` in `TvRail.kt`).
+            ui.opacity((t / PANEL_FADE).min(1.0), |ui| {
                 ui.fill(Rect::new(0.0, 0.0, width, theme::CANVAS_H), theme::rail_panel(), 0.0);
                 pley_kit::sidebar_glow(ui, Rect::new(0.0, 0.0, width, theme::CANVAS_H));
-                let edge = theme::RAIL_EDGE_END - OPEN_WIDTH;
-                let stops = theme::rail_panel_edge().stops(OPEN_WIDTH, edge);
-                ui.gradient(Rect::new(width, 0.0, edge, theme::CANVAS_H), false, stops);
             });
         }
 
@@ -334,7 +345,7 @@ impl Rail {
         if self.open {
             // Clicking the page, or moving out over it after being over the rail, closes it.
             let scrim =
-                ui.clickable(rail_id().with("scrim"), Rect::new(OPEN_WIDTH, 0.0, theme::CANVAS_W, theme::CANVAS_H));
+                ui.clickable(rail_id().with("scrim"), Rect::new(open_width, 0.0, theme::CANVAS_W, theme::CANVAS_H));
             if scrim.clicked || (scrim.hovered && moved && self.pointed_in) {
                 self.close();
             }
@@ -347,7 +358,7 @@ impl Rail {
         let mut chosen = None;
         let mut focus_now = None;
         let mut draw = |ui: &mut Ui| {
-            if let Some(r) = profile_entry(ui, view, open, t, g) {
+            if let Some(r) = profile_entry(ui, view, Opening { open, t, g, pill }) {
                 if r.focused {
                     focus_now = Some(r.id);
                 }
@@ -356,7 +367,8 @@ impl Rail {
                 }
             }
             let mut entry = |ui: &mut Ui, entry: &RailEntry, y: f32| {
-                if let Some(r) = entry_ui(ui, entry, y, view.current == Some(entry.id.as_str()), open, t, g) {
+                let current = view.current == Some(entry.id.as_str());
+                if let Some(r) = entry_ui(ui, entry, y, current, Opening { open, t, g, pill }) {
                     if r.focused {
                         focus_now = Some(r.id);
                     }
@@ -467,9 +479,51 @@ fn scroll_end(count: usize) -> f32 {
 /// more would cross the icon (the Samsung app's `LabelSlide`).
 const LABEL_SLIDE: f32 = 24.0;
 
-/// The panel's width as it grows (`g` from 0, closed, to 1, open).
-fn panel_width(g: f32) -> f32 {
-    CLOSED_WIDTH + (OPEN_WIDTH - CLOSED_WIDTH) * g
+/// The last of the panel's way, as a part of it, over which it fades into the closed rail's dark.
+const PANEL_FADE: f32 = 0.15;
+
+/// The panel's width as it grows (`g` from 0, closed, to 1, open) to `open_width`.
+fn panel_width(g: f32, open_width: f32) -> f32 {
+    CLOSED_WIDTH + (open_width - CLOSED_WIDTH) * g
+}
+
+/// The open panel around an open pill `pill` wide: as far from the panel's edge as from the
+/// screen's.
+fn open_width(pill: f32) -> f32 {
+    X + pill + X
+}
+
+/// An open pill's width (`openPillWidth`): room for the longest of the labels (the entries', the
+/// profile's name, "Switch profile") after the icon, 224 dp at the least and 304 at the most,
+/// where a longer label is cut. So the panel is narrow where the names are short, and widens for
+/// a library's long name.
+fn open_pill_width(ui: &Ui, view: &RailView) -> f32 {
+    let line = TextOpts::line(f32::MAX);
+    let entries = view.entries.top.iter().chain(std::iter::once(&view.entries.settings));
+    let widest = entries
+        .map(|e| ui.measure(&e.label, &theme::LABEL, &line).w)
+        .chain(view.me.map(|m| ui.measure(&m.name, &theme::RAIL_PROFILE, &line).w))
+        .chain(std::iter::once(ui.measure(t!("shell.rail.switchProfile"), &theme::RAIL_SWITCH, &line).w))
+        .fold(0.0, f32::max);
+    (LABEL_X + widest + LABEL_END).clamp(OPEN_PILL_LEAST, OPEN_PILL_MOST)
+}
+
+/// How far the rail is open this frame: whether it is (`open`), its fade (`t`) and growth (`g`),
+/// each 0 to 1, and its open pills' width (`pill`).
+#[derive(Clone, Copy, Debug)]
+struct Opening {
+    open: bool,
+    t: f32,
+    g: f32,
+    pill: f32,
+}
+
+/// A pill's width as drawn `g` of the way open, grown to `scale` about its icon
+/// (`pillWidth`): an open pill is drawn that much narrower, so it ends as near the panel's edge as
+/// it starts from the screen's, and the focused entry's pill is as wide as the current one's.
+fn pill_width(g: f32, scale: f32, pill: f32) -> f32 {
+    let open = PIVOT_X + (pill + PIVOT_X * (scale - 2.0)) / scale;
+    ENTRY_W + (open - ENTRY_W) * g
 }
 
 /// How far right of their place the labels are: sliding in as the rail opens (`t` from 0 to 1),
@@ -532,44 +586,40 @@ fn entry_look(ui: &mut Ui, id: Id, focused: bool, pressed: bool, current: bool, 
 }
 
 /// One entry: focusable while open, an icon (and the current bar) while closed.
-fn entry_ui(
-    ui: &mut Ui,
-    e: &RailEntry,
-    y: f32,
-    current: bool,
-    open: bool,
-    t: f32,
-    g: f32,
-) -> Option<pley_ui::Response> {
+fn entry_ui(ui: &mut Ui, e: &RailEntry, y: f32, current: bool, o: Opening) -> Option<pley_ui::Response> {
+    let Opening { open, t, g, pill: open_pill } = o;
     let id = ui.id(e.id.as_str());
     ui.name(id, || match e.badge {
         Some((n, _)) => format!("{}, {}", e.label, pley_i18n::number(n)),
         None => e.label.clone(),
     });
-    let hit = Rect::new(X, y, ENTRY_W_OPEN, ENTRY_H);
+    let hit = Rect::new(X, y, open_pill, ENTRY_H);
     let r = open.then(|| ui.focusable(id, hit));
     let focused = r.is_some_and(|r| r.focused);
     let pressed = r.is_some_and(|r| r.pressed);
     let (fill, content) = entry_look(ui, id, focused, pressed, current, t);
-    let pill = Rect::new(X, y, ENTRY_W + (ENTRY_W_OPEN - ENTRY_W) * g, ENTRY_H);
     let scale =
         ui.animate(id.with("scale"), if focused { focus::rail_entry().focus_scale } else { 1.0 }, Motion::FOCUS);
-    ui.transform(Point::ZERO, scale, pill.center(), |ui| {
+    let pill = Rect::new(X, y, pill_width(g, scale, open_pill), ENTRY_H);
+    // About its icon, which stays in the rail's column: the pill grows to the right, into the panel.
+    ui.transform(Point::ZERO, scale, Point::new(X + PIVOT_X, pill.center().y), |ui| {
         if fill.a > 0 {
             ui.fill(pill, fill, theme::radius::CONTROL);
         }
         if current && t < 1.0 {
-            let bar = Rect::new(X, y + (ENTRY_H - 20.0) / 2.0, 4.0, 20.0);
+            // Just left of the pill, between it and the screen's edge.
+            let bar = Rect::new(X - 4.0, y + (ENTRY_H - 20.0) / 2.0, 4.0, 20.0);
             ui.fill(bar, theme::alpha(theme::accent(), 1.0 - t), theme::radius::BADGE);
         }
-        let icon = Rect::new(X + 18.0, y + (ENTRY_H - ICON) / 2.0, ICON, ICON);
+        let icon = Rect::new(X + (ENTRY_W - ICON) / 2.0, y + (ENTRY_H - ICON) / 2.0, ICON, ICON);
         ui.icon(icon, e.icon, content);
         if let Some((count, danger)) = e.badge {
             badge(ui, Point::new(icon.x + 11.0, icon.y - 8.0), count, danger, focused);
         }
         if t > 0.0 {
             let at = Point::new(X + LABEL_X + label_slide(open, t), y + (ENTRY_H - theme::LABEL.line_height) / 2.0);
-            ui.opacity(t, |ui| ui.text(at, &e.label, &theme::LABEL, &TextOpts::line(LABEL_W), content));
+            let line = TextOpts::line(open_pill - LABEL_X - LABEL_END);
+            ui.opacity(t, |ui| ui.text(at, &e.label, &theme::LABEL, &line, content));
         }
     });
     r
@@ -596,23 +646,24 @@ fn badge(ui: &mut Ui, at: Point, count: i64, danger: bool, focused: bool) {
 
 /// The avatar entry: the profile's picture or initial, the offline mark, and while open its name
 /// over "Switch profile".
-fn profile_entry(ui: &mut Ui, view: &RailView, open: bool, t: f32, g: f32) -> Option<pley_ui::Response> {
+fn profile_entry(ui: &mut Ui, view: &RailView, o: Opening) -> Option<pley_ui::Response> {
+    let Opening { open, t, g, pill: open_pill } = o;
     let id = ui.id("profile");
     let switch = t!("shell.rail.switchProfile");
     ui.name(id, || match view.me {
         Some(m) => format!("{}, {switch}", m.name),
         None => switch.to_string(),
     });
-    let r = open.then(|| ui.focusable(id, Rect::new(X, TOP, ENTRY_W_OPEN, AVATAR_ENTRY)));
+    let r = open.then(|| ui.focusable(id, Rect::new(X, TOP, open_pill, AVATAR_ENTRY)));
     let focused = r.is_some_and(|r| r.focused);
     let pressed = r.is_some_and(|r| r.pressed);
     let current = view.current == Some("profile");
     let (fill, content) = entry_look(ui, id, focused, pressed, current, t);
-    let pill = Rect::new(X, TOP, ENTRY_W + (ENTRY_W_OPEN - ENTRY_W) * g, AVATAR_ENTRY);
     let scale =
         ui.animate(id.with("scale"), if focused { focus::rail_entry().focus_scale } else { 1.0 }, Motion::FOCUS);
+    let pill = Rect::new(X, TOP, pill_width(g, scale, open_pill), AVATAR_ENTRY);
     let name = view.me.map_or("", |m| m.name.as_str());
-    ui.transform(Point::ZERO, scale, pill.center(), |ui| {
+    ui.transform(Point::ZERO, scale, Point::new(X + PIVOT_X, pill.center().y), |ui| {
         if fill.a > 0 {
             ui.fill(pill, fill, theme::radius::CONTROL);
         }
@@ -629,13 +680,12 @@ fn profile_entry(ui: &mut Ui, view: &RailView, open: bool, t: f32, g: f32) -> Op
         if t > 0.0 {
             ui.opacity(t, |ui| {
                 let x = X + LABEL_X + label_slide(open, t);
+                let line = TextOpts::line(open_pill - LABEL_X - LABEL_END);
                 let block = theme::RAIL_PROFILE.line_height + theme::RAIL_SWITCH.line_height;
                 let y = TOP + (AVATAR_ENTRY - block) / 2.0;
-                ui.text(Point::new(x, y), name, &theme::RAIL_PROFILE, &TextOpts::line(LABEL_W), content);
+                ui.text(Point::new(x, y), name, &theme::RAIL_PROFILE, &line, content);
                 let below = y + theme::RAIL_PROFILE.line_height;
-                ui.opacity(0.8, |ui| {
-                    ui.text(Point::new(x, below), switch, &theme::RAIL_SWITCH, &TextOpts::line(LABEL_W), content)
-                });
+                ui.opacity(0.8, |ui| ui.text(Point::new(x, below), switch, &theme::RAIL_SWITCH, &line, content));
             });
         }
     });
@@ -900,8 +950,11 @@ mod tests {
         assert!(panels.len() > 5);
         assert!(panels.windows(2).all(|w| w[1].0 >= w[0].0));
         assert!(panels.iter().all(|&(w, edge)| w == edge && w > CLOSED_WIDTH));
-        assert!(panels[0].0 < (CLOSED_WIDTH + OPEN_WIDTH) / 2.0, "{panels:?}");
-        assert_eq!(panels.last().unwrap().0, OPEN_WIDTH);
+        // Short labels: the narrowest panel, 240.
+        let open = open_width(OPEN_PILL_LEAST);
+        assert_eq!(open, 240.0);
+        assert!(panels[0].0 < (CLOSED_WIDTH + open) / 2.0, "{panels:?}");
+        assert_eq!(panels.last().unwrap().0, open);
         // The labels slide in 24 dp as they fade in.
         let xs: Vec<f32> = frames.iter().filter_map(|f| label_x(&f.list, "Search")).collect();
         assert!(xs[0] > X + LABEL_X + 4.0 && xs[0] <= X + LABEL_X + LABEL_SLIDE, "{xs:?}");
@@ -924,8 +977,9 @@ mod tests {
         // Whole entries in the view, the last one's gap aside.
         assert_eq!(((VIEW_H + GAP) / PITCH).floor(), 9.0);
         assert_eq!(FITS, 9);
-        assert_eq!(CLOSED_WIDTH, X + ENTRY_W + 8.0);
-        assert_eq!(OPEN_WIDTH, X + ENTRY_W_OPEN + 8.0);
+        // The closed icons' middle is the middle of the page's dark, before it thins out.
+        assert_eq!(X + ENTRY_W / 2.0, 28.0);
+        assert_eq!((open_width(OPEN_PILL_LEAST), open_width(OPEN_PILL_MOST)), (240.0, 320.0));
     }
 
     /// A rail of fourteen entries: Search, Home, Discover, Live TV, six libraries, Libraries,

@@ -128,9 +128,9 @@ public sealed class AppLinkSource : ILinkSource
         if (profile != null) return false;
         try
         {
-            // On the UI thread: the server's language, in the same answer, may change the app's.
+            // On the UI thread: the server's language and formats, in the same answer, may change the app's.
             var info = await Servers.Probe(app.Http, server);
-            if (info != null) app.HeardServer(server, info.Language);
+            if (info != null) app.HeardServer(info);
             return info?.TwoStepRequired == true;
         }
         catch (Exception)

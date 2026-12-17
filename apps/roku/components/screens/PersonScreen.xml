@@ -23,16 +23,19 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Content.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Pages.brs" />
     <children>
-        <MaskGroup translation="[192, 56]" maskUri="pkg:/images/round.png" maskSize="[160, 160]">
+        <!-- As Android TV's: the photo 320 across, the name and the line
+             beside its middle, the rows from 480, the one with the focus
+             there. -->
+        <MaskGroup translation="[192, 116]" maskUri="pkg:/images/round.png" maskSize="[320, 320]">
             <!-- The ground under the initials, a circle itself: the mask
                  cuts pictures, not a Rectangle. -->
-            <Poster width="160" height="160" uri="pkg:/images/round.png" blendColor="0x191D24FF" />
-            <Label id="initials" width="160" height="160" horizAlign="center" vertAlign="center" color="0xE9EBEFCC" font="font:LargeBoldSystemFont" />
-            <Poster id="photo" width="160" height="160" loadWidth="160" loadHeight="160" loadDisplayMode="scaleToZoom" />
+            <Poster width="320" height="320" uri="pkg:/images/round.png" blendColor="0x191D24FF" />
+            <Label id="initials" width="320" height="320" horizAlign="center" vertAlign="center" color="0xE9EBEFCC" font="font:ExtraLargeBoldSystemFont" />
+            <Poster id="photo" width="320" height="320" loadWidth="320" loadHeight="320" loadDisplayMode="scaleToZoom" />
         </MaskGroup>
-        <Label id="name" translation="[384, 78]" width="1440" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
-        <Label id="line" translation="[384, 158]" width="1440" color="0xA1A9B6FF" font="font:SmallSystemFont" />
-        <QuickRowList id="rows" translation="[168, 264]" itemComponentName="Tile" itemSize="[1728, 514]" rowItemSize="[[240, 450]]" numRows="2" itemSpacing="[0, 28]" rowItemSpacing="[[4, 0]]" showRowLabel="[true]" rowLabelOffset="[[24, 12]]" rowLabelColor="0xE9EBEFFF" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="floatingFocus" rowLabelFont="font:MediumBoldSystemFont" visible="false" />
+        <Label id="name" translation="[576, 220]" width="1248" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
+        <Label id="line" translation="[576, 300]" width="1248" color="0xA1A9B6FF" font="font:SmallSystemFont" />
+        <QuickRowList id="rows" translation="[168, 480]" clippingRect="[-48, 0, 1800, 600]" itemComponentName="Tile" itemSize="[1728, 514]" rowItemSize="[[240, 450]]" numRows="2" itemSpacing="[0, 28]" rowItemSpacing="[[4, 0]]" showRowLabel="[true]" rowLabelOffset="[[24, 12]]" rowLabelColor="0xE9EBEFFF" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="fixedFocus" rowLabelFont="font:MediumBoldSystemFont" visible="false" />
         <Label id="message" translation="[192, 480]" width="1632" wrap="true" horizAlign="center" color="0xA1A9B6FF" font="font:MediumSystemFont" />
     </children>
 </component>

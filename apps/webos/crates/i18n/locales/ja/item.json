@@ -1,0 +1,126 @@
+{
+  "hero": {
+    "play": "再生",
+    "resume": "続きから再生",
+    "playEpisode": "{{episode}}を再生",
+    "resumeEpisode": "{{episode}}を続きから再生",
+    "unavailable": "利用不可",
+    "fromStart": "最初から再生",
+    "requestMoreSeasons": "他のシーズンをリクエスト",
+    "markWatched": "視聴済みにする",
+    "markUnwatched": "未視聴にする",
+    "tracks": "音声と字幕",
+    "inMyList": "マイリストに追加済み",
+    "addToMyList": "マイリストに追加",
+    "trailer": "予告編",
+    "addToPlaylist": "プレイリストに追加",
+    "more": "その他"
+  },
+  "credits": {
+    "directedBy": "監督",
+    "createdBy": "クリエイター",
+    "starring": "出演",
+    "partOf": "{{collection}}に収録"
+  },
+  "rows": {
+    "episodes": "エピソード",
+    "noEpisodes": "エピソードが見つかりません。",
+    "extras": "特典映像",
+    "moreLikeThis": "似た作品",
+    "cast": "キャスト",
+    "guestStars": "ゲスト出演",
+    "crew": "スタッフ",
+    "castAndCrew": "キャスト・スタッフ",
+    "guestStarsAndCrew": "ゲスト出演・スタッフ"
+  },
+  "episodes": {
+    "season": "シーズン{{number}}",
+    "episode": "エピソード{{number}}",
+    "aired": "{{date}}放送"
+  },
+  "roles": {
+    "actor": "出演",
+    "creator": "クリエイター",
+    "director": "監督",
+    "writer": "脚本",
+    "producer": "プロデューサー",
+    "crew": "スタッフ",
+    "guestStar": "ゲスト出演",
+    "as": "{{character}}役",
+    "withEpisodes_other": "{{role}}（{{count, number}}話）"
+  },
+  "details": {
+    "title": "詳細",
+    "versions": "バージョン",
+    "version": "バージョン",
+    "versionNumber": "バージョン{{number}}",
+    "mediaInfo": "メディア情報",
+    "mediaInfoHint": "各ファイルの映像、音声、字幕ストリーム",
+    "createdBy": "クリエイター",
+    "directors_other": "監督",
+    "writers_other": "脚本",
+    "andMore_other": "他{{count}}人",
+    "originalTitle": "原題",
+    "released": "公開日",
+    "network": "放送局",
+    "studio": "スタジオ",
+    "plays": "再生回数"
+  },
+  "panels": {
+    "version": "バージョン",
+    "audio": "音声",
+    "subtitles": "字幕",
+    "subtitlesOff": "オフ",
+    "automatic": "自動",
+    "automaticLanguage": "自動（{{language}}）",
+    "yourRating": "あなたの評価",
+    "noRating": "評価なし",
+    "fullSummary": "あらすじ全文",
+    "stars_other": "星{{count}}"
+  },
+  "actions": {
+    "open": "開く",
+    "playFromStart": "最初から再生",
+    "removeFromContinueWatching": "視聴中の作品から削除",
+    "removeFromMyList": "マイリストから削除",
+    "goToShow": "番組へ移動",
+    "goToSeason": "シーズンへ移動"
+  },
+  "states": {
+    "failed": "この作品を読み込めませんでした",
+    "notFound": "作品が見つかりません",
+    "notFoundBody": "削除されたか、このプロフィールでは表示できない可能性があります。",
+    "nothingToPlay": "再生するものがありません。この作品にはメディアファイルがありません。",
+    "back": "戻る",
+    "retry": "再試行",
+    "unreachable": "サーバーに接続できません",
+    "requestStopped": "リクエストが停止しました。"
+  },
+  "extras": {
+    "trailer": "予告編",
+    "behindTheScenes": "メイキング",
+    "deletedScene": "未公開シーン",
+    "featurette": "特集映像",
+    "interview": "インタビュー",
+    "scene": "シーン",
+    "short": "短編",
+    "other": "特典映像"
+  },
+  "counts": {
+    "seasons_other": "{{count, number}}シーズン",
+    "episodes_other": "{{count, number}}話",
+    "movies_other": "{{count, number}}本の映画",
+    "shows_other": "{{count, number}}本の番組"
+  },
+  "person": {
+    "acting": "出演",
+    "directing": "監督",
+    "creating": "制作",
+    "writing": "脚本",
+    "producing": "プロデュース",
+    "inLibraries": "ライブラリに{{counts}}",
+    "notFound": "人物が見つかりません",
+    "notFoundBody": "このリンクの人物の作品はライブラリにありません。",
+    "failed": "この人物を読み込めませんでした"
+  }
+}

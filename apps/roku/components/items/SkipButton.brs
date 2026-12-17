@@ -1,32 +1,31 @@
 sub init()
     m.label = m.top.findNode("label")
     m.fill = m.top.findNode("fill")
-    m.lineTop = m.top.findNode("lineTop")
-    m.lineBottom = m.top.findNode("lineBottom")
-    m.lineLeft = m.top.findNode("lineLeft")
-    ' Pley's type where the markup names Roku's (a list's items are made
-    ' after the scene restyled the screen).
-    uiRestyle(m.top)
+    m.edge = m.top.findNode("edge")
+    m.chevrons = m.top.findNode("chevrons")
+    ' A button's corners in the theme's shapes (Sunshine's rounder).
+    shapes = uiShapes()
+    m.fill.uri = shapes.r8
+    m.edge.uri = shapes.edge8
 end sub
 
-' The words, and the button wide enough for them: 280, or more for longer
-' words ("Passer le générique"), grown to the left so its right edge stays
-' where the player put it.
+' The words in Android TV's label type, then 16 px and the chevrons, with
+' 36 px either side; grown to the left so its right edge stays where the
+' player put it, at x 280.
 sub onText()
+    m.label.font = uiFontFor(m.top.text, "medium", 28)
     m.label.width = 0
     m.label.text = m.top.text
-    width = Int(m.label.boundingRect().width) + 64
-    if width < 280 then width = 280
+    words = Int(m.label.boundingRect().width) + 2
+    width = 36 + words + 16 + 36 + 36
     x = 280 - width
     m.fill.translation = [x, 0]
     m.fill.width = width
-    m.lineTop.translation = [x, 0]
-    m.lineTop.width = width
-    m.lineBottom.translation = [x, 58]
-    m.lineBottom.width = width
-    m.lineLeft.translation = [x, 2]
-    m.label.translation = [x, 0]
-    m.label.width = width
+    m.edge.translation = [x, 0]
+    m.edge.width = width
+    m.label.translation = [x + 36, 0]
+    m.label.width = words
+    m.chevrons.translation = [x + 36 + words + 16, 18]
 end sub
 
 ' Keys this button doesn't take go up to its parent, the Video node, and on

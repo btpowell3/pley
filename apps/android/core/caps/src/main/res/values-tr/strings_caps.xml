@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="caps_device">Cihaz: %1$s (%2$s), Android API %3$d, %4$s, seviye %5$s</string>
+    <string name="caps_form_phone">telefon</string>
+    <string name="caps_form_tablet">tablet</string>
+    <string name="caps_form_tv">TV</string>
+    <string name="caps_policy_tv">Video kod çözücüleri: yalnızca donanım</string>
+    <string name="caps_policy_phone">Video kod çözücüleri: donanım ya da 1080p ve 30 fps’ye kadar yazılım, 8 bit SDR</string>
+    <string name="caps_policy_any">Video kod çözücüleri: her boyutta donanım ve yazılım (hata ayıklama ayarı)</string>
+    <string name="caps_video">%1$s: %2$s, %3$s, en fazla %4$s, %5$d bit, seviye %6$s</string>
+    <string name="caps_video_unlimited">%1$s: bir istisnayla eklendi, sınırları bilinmiyor</string>
+    <string name="caps_hardware">donanım</string>
+    <string name="caps_software">yazılım</string>
+    <string name="caps_size_rate">%1$d×%2$d, %3$s fps</string>
+    <string name="caps_decoder">%2$s için kod çözücü %1$s (%3$s)</string>
+    <string name="caps_no_video">Oynatıcının kullanabileceği video kod çözücüsü yok</string>
+    <string name="caps_screen_hdr">Ekran HDR: %1$s</string>
+    <string name="caps_hdr_played">Doğrudan oynatılan HDR: %1$s</string>
+    <string name="caps_dolby_vision">Dolby Vision profilleri: %1$s</string>
+    <string name="caps_dolby_vision_no_screen">Dolby Vision profilleri: %1$s, kullanılmıyor: ekran Dolby Vision göstermiyor</string>
+    <string name="caps_profile_level">%1$d (seviye %2$s)</string>
+    <string name="caps_screen">Ekran: %1$d×%2$d, %3$s Hz, geçtiği hızlar: %4$s</string>
+    <string name="caps_modes">Ekran modları: %1$s</string>
+    <string name="caps_match_content">İçerik kare hızına uy: %1$s</string>
+    <string name="caps_match_never">hiçbir zaman</string>
+    <string name="caps_match_seamless">yalnızca kesintisizse</string>
+    <string name="caps_match_always">her zaman</string>
+    <string name="caps_match_unknown">belirtilmemiş (Android 11 ya da daha eski)</string>
+    <string name="caps_no_screen">Ekran: bilinmiyor</string>
+    <string name="caps_audio_decode">Ses kod çözücüleri: %1$s</string>
+    <string name="caps_passthrough">Doğrudan aktarım: %1$s; kanallar: %2$d; çıkış: %3$s</string>
+    <string name="caps_quirks">İstisnalar: %1$s</string>
+    <string name="caps_player_flags">Oynatıcı: eşzamansız kuyruk %1$s, tünelleme %2$s, Dolby Vision+HDR10+ %3$s</string>
+    <string name="caps_on">açık</string>
+    <string name="caps_off">kapalı</string>
+    <string name="caps_hybrids_broken">HDR10+ çıkarılmış</string>
+    <string name="caps_hybrids_fine">olduğu gibi</string>
+    <string name="caps_none">yok</string>
+    <string name="caps_unknown">bilinmiyor</string>
+</resources>

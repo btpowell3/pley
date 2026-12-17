@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_not_allowed">Pley가 홈 네트워크에 접근하도록 허용되지 않았습니다. 앱 권한에서 허용하세요</string>
+    <string name="network_unreadable_answer">서버의 응답을 읽을 수 없습니다. Pley 서버이고 최신 버전인가요?</string>
+</resources>

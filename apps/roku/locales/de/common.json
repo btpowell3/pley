@@ -1,0 +1,32 @@
+{
+  "actions": {
+    "ok": "OK",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "back": "Zurück",
+    "tryAgain": "Erneut versuchen",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "done": "Fertig",
+    "open": "Öffnen",
+    "play": "Abspielen",
+    "resume": "Fortsetzen",
+    "remove": "Entfernen",
+    "seeAll": "Alle anzeigen",
+    "more": "Mehr"
+  },
+  "states": {
+    "loading": "Wird geladen…",
+    "saved": "Gespeichert.",
+    "failed": "Das hat nicht geklappt"
+  },
+  "errors": {
+    "unreachable": "Der Server ist nicht erreichbar.",
+    "signedOut": "Du wurdest abgemeldet: Melde dich erneut an.",
+    "forbidden": "Pley für Roku darf das nicht: Nutze die Web-App von Pley.",
+    "gone": "Das ist nicht mehr auf dem Server.",
+    "stopped": "Die Wiedergabe wurde vom Administrator des Servers gestoppt.",
+    "busy": "Der Server ist ausgelastet: Versuch es gleich noch einmal.",
+    "status": "Der Server konnte nicht antworten (HTTP {{status}})."
+  }
+}

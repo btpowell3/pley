@@ -1,4 +1,6 @@
 sub init()
+    ' The screen under it dimmed as under Settings' panels.
+    m.top.findNode("dim").color = themeShade(uiColors(), 0.5)
     m.title = m.top.findNode("title")
     ' A side panel's title as the player's and Settings' (a section's).
     m.title.font = uiType("section")

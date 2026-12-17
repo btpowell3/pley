@@ -17,6 +17,12 @@ SEARCH_LIMIT = 200
 # The language the add-on shows ("fr"), which requests carry as
 # Accept-Language: kodi.language, set by kodi.py.
 LANGUAGE = None
+# What the add-on shows that a server gives only to apps that say so
+# (docs/API.md, Libraries): audiobooks. Every request to the server says
+# it, through the proxy too, so its answers never differ from one to the
+# next; an older server reads nothing of it.
+FEATURES_HEADER = "X-Pley-Features"
+FEATURES = "audiobooks"
 
 
 class ApiError(Exception):
@@ -199,7 +205,7 @@ class Client:
         if query:
             pairs = [(k, v) for k, v in query.items() if v is not None]
             target += ("&" if "?" in target else "?") + urllib.parse.urlencode(pairs)
-        sent = {"User-Agent": self.user_agent, "Accept": "application/json"}
+        sent = {"User-Agent": self.user_agent, "Accept": "application/json", FEATURES_HEADER: FEATURES}
         if LANGUAGE is not None:
             sent["Accept-Language"] = LANGUAGE()
         if self.token:

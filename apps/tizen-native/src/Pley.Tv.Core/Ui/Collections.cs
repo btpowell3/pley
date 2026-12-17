@@ -312,7 +312,7 @@ public sealed class CollectionModel : ICollectionPageModel
             var videos = page.Items.Where(i => Format.IsPlayableVideo(i.Kind)).ToList();
             if (videos.Count == 0) return;
             var start = shuffle ? videos[random.Next(videos.Count)] : videos[0];
-            PlayRequested?.Invoke(new PlayRequest(start.Id, start.UserState.Watched ? 0 : start.UserState.PositionMs, false, Queue: new PlayQueue.Collection(CollectionId)));
+            PlayRequested?.Invoke(new PlayRequest(start.Id, start.UserState.PositionMs, false, Queue: new PlayQueue.Collection(CollectionId)));
             return;
         }
         var pick = shuffle ? page.Items[random.Next(page.Items.Count)] : page.Items[0];
@@ -410,7 +410,7 @@ public sealed class MergedCollectionModel : ICollectionPageModel
         if (movies.Count > 0)
         {
             var start = shuffle ? movies[random.Next(movies.Count)] : movies[0];
-            PlayRequested?.Invoke(new PlayRequest(start.Id, start.UserState.Watched ? 0 : start.UserState.PositionMs, false, Queue: new PlayQueue.MergedCollection(CollectionIds)));
+            PlayRequested?.Invoke(new PlayRequest(start.Id, start.UserState.PositionMs, false, Queue: new PlayQueue.MergedCollection(CollectionIds)));
             return;
         }
         var pick = shuffle ? page.Items[random.Next(page.Items.Count)] : page.Items[0];
@@ -456,7 +456,7 @@ public static class CollectionRules
     /// <summary>What playing <paramref name="item"/> plays, as the item pages' Play does.</summary>
     internal static Task<PlayRequest?> Resolve(ICollectionSource source, ItemSummary item)
     {
-        if (Format.IsPlayableVideo(item.Kind)) return Task.FromResult<PlayRequest?>(new PlayRequest(item.Id, item.UserState.Watched ? 0 : item.UserState.PositionMs, false));
+        if (Format.IsPlayableVideo(item.Kind)) return Task.FromResult<PlayRequest?>(new PlayRequest(item.Id, item.UserState.PositionMs, false));
         if (item.Kind is not ("show" or "season")) return Task.FromResult<PlayRequest?>(null);
         return source.OnDeck(item.Id).ContinueWith(t =>
         {

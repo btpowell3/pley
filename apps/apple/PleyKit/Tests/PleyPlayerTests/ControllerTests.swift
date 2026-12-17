@@ -311,6 +311,72 @@ struct ControllerTests {
         await rig.controller.close()
     }
 
+    @Test func onAirPlayLeavingTheAppPlaysOnAndReports() async throws {
+        let rig = try await rig()
+        defer { rig.cleanUp() }
+        let first = try await playing(rig)
+        rig.engine.playing(at: 3_000)
+        rig.engine.external = true
+        rig.controller.tick()
+        #expect(rig.controller.playsOnAirPlay)
+        await rig.controller.appWillBackground()
+        #expect(!rig.engine.calls.contains("pause"))
+        #expect(rig.controller.state.phase == .playing)
+        // It reports as it plays, in the background too.
+        rig.engine.playing(at: 20_000)
+        rig.clock.advance(ms: 15_000)
+        rig.controller.tick()
+        #expect(await rig.reports().last?.state == .playing)
+        #expect(await rig.reports().last?.positionMs == 20_000)
+        // Back long after, the session is checked all the same; the server kept it.
+        rig.clock.advance(ms: 61_000)
+        await rig.controller.appDidBecomeActive()
+        #expect(!rig.server.requests("/api/playback/\(first.id)").isEmpty)
+        #expect(rig.engine.loads.count == 1)
+        #expect(!rig.engine.calls.contains("pause"))
+        await rig.controller.close()
+    }
+
+    @Test func onAirPlayBackFromALongBackgroundAForgottenSessionStartsAgainPaused() async throws {
+        let rig = try await rig()
+        defer { rig.cleanUp() }
+        let first = try await playing(rig)
+        rig.engine.playing(at: 3_000)
+        rig.engine.external = true
+        rig.controller.tick()
+        await rig.controller.appWillBackground()
+        #expect(!rig.engine.calls.contains("pause"))
+        rig.server.expireSession(first.id)
+        rig.clock.advance(ms: 61_000)
+        await rig.controller.appDidBecomeActive()
+        try await until("a new session") { rig.engine.loads.count == 2 }
+        #expect(rig.engine.loads[1].startMs == 3_000)
+        #expect(!rig.engine.loads[1].play)
+        await rig.controller.close()
+    }
+
+    @Test func pausedOnAirPlayLeavingTheAppPausesAsAnyVideo() async throws {
+        let rig = try await rig()
+        defer { rig.cleanUp() }
+        let first = try await playing(rig)
+        rig.engine.playing(at: 3_000)
+        rig.engine.external = true
+        rig.controller.tick()
+        // Paused with the TV's remote: AVPlayer's rate goes to 0.
+        rig.engine.emit(.pauseRequested)
+        try await until("the pause") { rig.controller.state.phase == .paused }
+        #expect(!rig.controller.playsOnAirPlay)
+        await rig.controller.appWillBackground()
+        #expect(rig.engine.calls.last == "pause")
+        #expect(await rig.reports().last?.state == .paused)
+        rig.server.expireSession(first.id)
+        rig.clock.advance(ms: 61_000)
+        await rig.controller.appDidBecomeActive()
+        try await until("a new session") { rig.engine.loads.count == 2 }
+        #expect(!rig.engine.loads[1].play)
+        await rig.controller.close()
+    }
+
     @Test func anItemThatDoesntExistFailsWithoutTryAgain() async throws {
         let server = FixtureServer()
         try await server.start()
@@ -382,5 +448,22 @@ struct ControllerTests {
         #expect(rig.engine.loads.last?.startMs == 120_000)
         #expect(await rig.requests().last?.startMs == 120_000)
         await rig.controller.close()
+    }
+}
+
+/// The player's failures read as sentences, capitalized in the language shown.
+@Suite
+@MainActor
+struct PlayerSentenceTests {
+    @Test func theCapitalIsTheLanguages() {
+        #expect(PlaybackController.sentence("indirme kaydedilemedi", locale: Locale(identifier: "tr"))
+                == "İndirme kaydedilemedi.")
+        #expect(PlaybackController.sentence("it stopped", locale: Locale(identifier: "en")) == "It stopped.")
+        #expect(PlaybackController.sentence("") == "")
+    }
+
+    @Test func japaneseEndsWithItsOwnFullStop() {
+        #expect(PlaybackController.sentence("ダウンロードを保存できませんでした", locale: Locale(identifier: "ja"))
+                == "ダウンロードを保存できませんでした。")
     }
 }

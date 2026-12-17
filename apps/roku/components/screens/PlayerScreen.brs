@@ -27,6 +27,12 @@ sub init()
     m.c = uiPlayerColors()
     ' The page dimmed behind the panel, in the theme's shade.
     m.top.findNode("menuScrim").color = themeShade(m.c, 0.5)
+    ' Up Next's card, the sync card and the toasts in the theme's shapes
+    ' (Sunshine's rounder).
+    shapes = uiShapes()
+    for each id in ["upNextBack", "syncBack", "toastBack"]
+        m.top.findNode(id).uri = shapes.r12
+    end for
     ' What holds the focus while nothing else does: the player's keys come
     ' to it (onKeyEvent). The screen itself can't take the focus back from
     ' a part of it that has it.
@@ -176,6 +182,7 @@ sub init()
     m.pictureShown = -1
     m.pictureFrames = [m.top.findNode("pictureA"), m.top.findNode("pictureB")]
     m.pictureFront = 0
+    m.pictureLayer = m.top.findNode("pictures")
     for each frame in m.pictureFrames
         frame.setHttpAgent(uiHttpAgent(false))
         frame.observeField("loadStatus", "onPictureLoad")
@@ -1076,6 +1083,8 @@ sub onState(event as object)
         m.againPending = false
         m.played = true
         m.everPlayed = true
+        ' A launch with a deep link is complete once its video plays.
+        uiLaunchPlayed()
         ' Played again, by anyone: the remote's pause is over.
         endQuiet()
         endReconnect()
@@ -1385,7 +1394,7 @@ sub broken()
         text = t("player.errors.unplayable")
         if m.info <> invalid
             reason = httpSentence(m.info.reason)
-            if reason <> "" then text = text + " " + reason
+            text = i18nJoinSentences(text, reason)
         end if
         notice(t("player.errors.cantPlay"), text, ["back"])
         return
@@ -1582,6 +1591,7 @@ sub showUpNext()
     m.nextTitle.text = m.next.title
     m.nextLine.text = m.next.line
     m.upNext.visible = true
+    liftPictures()
     m.nextButtons.focusButton = 0
     m.nextButtons.setFocus(true)
     ' Turned off in Settings, the next episode waits for Play now.
@@ -1595,6 +1605,25 @@ end sub
 sub hideUpNext()
     m.countdownTimer.control = "stop"
     m.upNext.visible = false
+    liftPictures()
+end sub
+
+' A picture subtitle Up Next's card would cover rises to end above it
+' while the card shows, never past the screen's top, and goes back down
+' after: the credits' last lines stay readable.
+sub liftPictures()
+    lift = 0
+    if m.upNext.visible and m.pictureShown >= 0
+        front = m.pictureFrames[m.pictureFront]
+        card = m.upNext.translation
+        top = card[1] - 24
+        bottom = front.translation[1] + front.height
+        if front.translation[0] + front.width > card[0] and bottom > top
+            lift = bottom - top
+            if lift > front.translation[1] then lift = front.translation[1]
+        end if
+    end if
+    m.pictureLayer.translation = [0, -lift]
 end sub
 
 sub onCountdown()
@@ -1948,13 +1977,13 @@ sub onHideTimer()
     hideControls()
 end sub
 
-' Skip's right edge at the safe area's, its bottom at y 978, or over the
-' scrubber while the controls show (Android TV's).
+' Skip's right edge at the safe area's, its bottom at y 978, or at 710 over
+' the scrubber while the controls show (Android TV's).
 sub placeSkip()
     if m.controls.shown
-        m.skip.translation = [1544, 650]
+        m.skip.translation = [1544, 638]
     else
-        m.skip.translation = [1544, 918]
+        m.skip.translation = [1544, 906]
     end if
 end sub
 
@@ -2684,6 +2713,7 @@ sub drawPictures()
             m.pictureFrames[m.pictureFront].opacity = 0
         end if
         m.pictureFrames[1 - m.pictureFront].opacity = 0
+        liftPictures()
     end if
     if plan.preload >= 0 then loadPicture(m.pictureFrames[1 - m.pictureFront], base + m.pictures.cues[plan.preload].image)
 end sub

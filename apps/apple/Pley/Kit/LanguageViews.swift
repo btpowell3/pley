@@ -15,6 +15,7 @@ struct InLanguage<Content: View>: View {
         content()
             .id(app.language)
             .environment(\.locale, app.locale)
+            .themed(app.palette)
     }
 }
 

@@ -1,0 +1,60 @@
+{
+  "hubs": {
+    "continueWatching": "Weiterschauen",
+    "continueListening": "Weiterhören",
+    "myList": "Meine Liste",
+    "recentlyAddedIn": "Zuletzt hinzugefügt in {{library}}",
+    "recentlyAdded": "Zuletzt hinzugefügt",
+    "recentlyAddedShows": "Zuletzt hinzugefügte Serien",
+    "recentlyAddedAlbums": "Zuletzt hinzugefügte Alben",
+    "recentlyAddedBooks": "Zuletzt hinzugefügte Bücher",
+    "recentlyReleased": "Kürzlich erschienen",
+    "topRated": "Am besten bewertet",
+    "topUnwatched": "Am besten bewertet, nicht gesehen"
+  },
+  "collections": {
+    "highlights": "Highlights",
+    "box_sets": "Filmreihen",
+    "other": "Sonstige"
+  },
+  "tray": {
+    "open": "Pley &öffnen",
+    "scan": "Alle Mediatheken &scannen",
+    "logs": "&Protokolle anzeigen",
+    "autostart": "Pley bei der &Anmeldung starten",
+    "quit": "Pley &beenden",
+    "mac": {
+      "scan": "Alle Mediatheken scannen",
+      "logs": "Protokolle anzeigen",
+      "autostart": "Pley bei der Anmeldung starten"
+    },
+    "status": {
+      "idle": "im Leerlauf",
+      "stopping": "wird beendet",
+      "streams_one": "{{count}} Stream",
+      "streams_other": "{{count}} Streams",
+      "transcoding": "{{streams}} ({{count}} transkodiert)",
+      "scanning": "{{library}} wird gescannt",
+      "scanningLibraries": "Mediatheken werden gescannt"
+    }
+  },
+  "requests": {
+    "addedByHand": "Von Hand hinzugefügt",
+    "notAnswering": "{{service}} antwortet nicht",
+    "unsaved": "Pley konnte nicht speichern, wie das Senden gelaufen ist: {{why}}",
+    "arr": {
+      "unauthorized": "{{service}} hat den API-Schlüssel abgelehnt",
+      "unreachable": "{{service}} war nicht erreichbar: {{why}}",
+      "refused": "{{service}} hat abgelehnt: {{why}}",
+      "unexpected": "{{service}} hat etwas Unerwartetes geantwortet: {{why}}",
+      "redirected": "es hat mit einer Weiterleitung geantwortet: Gib seine Adresse mit seiner Basis-URL an, wie seine eigenen Einstellungen sie zeigen",
+      "tooLarge": "seine Antwort ist größer als {{size}} MB",
+      "noMovie": "seine Suche hat keinen Film gefunden",
+      "noId": "keine ID in seiner Antwort",
+      "noShow": "es hat keine Serie mit der TheTVDB-ID {{tvdb}} gefunden",
+      "noTvdbId": "TMDB kennt für diese Serie keine TheTVDB-ID, die Sonarr aber braucht: Füge sie in Sonarr von Hand hinzu",
+      "qualityProfile": "wähle das Qualitätsprofil von {{service}} unter Einstellungen → Anfragen",
+      "rootFolder": "wähle den Stammordner von {{service}} unter Einstellungen → Anfragen"
+    }
+  }
+}

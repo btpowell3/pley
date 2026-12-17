@@ -34,7 +34,7 @@ public final class SystemNowPlaying: NowPlayingSystem {
             MPMediaItemPropertyTitle: info.title,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: Double(info.elapsedMs) / 1000,
             MPNowPlayingInfoPropertyPlaybackRate: info.rate,
-            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: info.defaultRate,
             MPNowPlayingInfoPropertyMediaType: info.kind == .audio
                 ? MPNowPlayingInfoMediaType.audio.rawValue : MPNowPlayingInfoMediaType.video.rawValue,
             MPNowPlayingInfoPropertyIsLiveStream: info.isLive,
@@ -54,6 +54,11 @@ public final class SystemNowPlaying: NowPlayingSystem {
     }
 
     public func handle(_ commands: Set<RemoteCommand>, _ handler: @escaping @MainActor @Sendable (RemoteEvent) -> Void) {
+        handle(commands, skips: .video, handler)
+    }
+
+    public func handle(_ commands: Set<RemoteCommand>, skips: SkipSeconds,
+                       _ handler: @escaping @MainActor @Sendable (RemoteEvent) -> Void) {
         for (command, target) in targets { command.removeTarget(target) }
         targets = []
         let center = MPRemoteCommandCenter.shared()
@@ -61,8 +66,10 @@ public final class SystemNowPlaying: NowPlayingSystem {
             let command = Self.command(kind, in: center)
             command.isEnabled = commands.contains(kind)
             guard commands.contains(kind) else { continue }
-            if kind == .skipForward || kind == .skipBackward {
-                (command as? MPSkipIntervalCommand)?.preferredIntervals = [10]
+            if kind == .skipForward {
+                (command as? MPSkipIntervalCommand)?.preferredIntervals = [NSNumber(value: skips.forward)]
+            } else if kind == .skipBackward {
+                (command as? MPSkipIntervalCommand)?.preferredIntervals = [NSNumber(value: skips.back)]
             }
             let target = command.addTarget { @Sendable event in
                 guard let heard = Self.event(kind, event) else { return .commandFailed }

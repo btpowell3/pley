@@ -330,10 +330,8 @@ pub const CANVAS_H: f32 = 540.0;
 pub const SAFE_X: f32 = 48.0;
 /// The overscan margin at the top and bottom.
 pub const SAFE_Y: f32 = 27.0;
-/// The rail closed (8 + 56 entry + 8) and open (8 + 256 entry + 8).
+/// The rail's strip closed, its entries over the page's fade ([`rail_fade`]).
 pub const RAIL_COLLAPSED: f32 = 72.0;
-/// The rail's width open.
-pub const RAIL_EXPANDED: f32 = 272.0;
 /// Every page's left edge; rows keep their focused tile here.
 pub const GUTTER: f32 = 96.0;
 /// The right edge of text over backdrops (the text column 96–560).
@@ -393,12 +391,12 @@ pub const BUTTON_HEIGHT: f32 = 40.0;
 pub const LIST_ROW_HEIGHT: f32 = 44.0;
 /// Icons in buttons, rows and the rail.
 pub const ICON_SIZE: f32 = 20.0;
-/// The page's fade under the rail: Bg solid to x 56, clear from x 72 ([`RAIL_FADE`]).
-pub const RAIL_FADE_SOLID_UNTIL: f32 = 56.0;
+/// The page's fade under the rail: Bg solid to x 44, clear from x 92 ([`rail_fade`]).
+pub const RAIL_FADE_SOLID_UNTIL: f32 = 44.0;
 /// Where the page's fade under the rail is clear.
-pub const RAIL_FADE_CLEAR_FROM: f32 = 72.0;
-/// The open rail's soft edge: x 272 to 336 ([`RAIL_PANEL_EDGE`]).
-pub const RAIL_EDGE_END: f32 = 336.0;
+pub const RAIL_FADE_CLEAR_FROM: f32 = 92.0;
+/// The open rail's soft edge past the panel ([`rail_panel_edge`]).
+pub const RAIL_EDGE: f32 = 64.0;
 /// Reading text that can't take focus moves on in steps of this much (`TvReadOn.kt`).
 pub const READ_ON_STEP: f32 = 160.0;
 
@@ -513,18 +511,26 @@ pub mod focus {
 }
 
 /// A gradient along one axis as the design gives it: colors at positions in dp along that axis,
-/// piecewise linear between them, the end colors held beyond. It holds up to four.
+/// piecewise linear between them, the end colors held beyond. It holds up to [`Ramp::MAX`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ramp {
-    points: [(f32, Color); 4],
+    points: [(f32, Color); Ramp::MAX],
     len: usize,
 }
 
 impl Ramp {
-    /// A ramp through `points` (the first four), in order along the axis.
+    /// The most points a ramp holds: enough for a curve made of straight pieces ([`Ramp::curve`]).
+    pub const MAX: usize = 24;
+
+    /// A ramp along a smooth curve through `points` ([`curve`]), in [`Ramp::MAX`] straight pieces.
+    pub fn curve(points: &[(f32, Color)]) -> Ramp {
+        Ramp::new(&curve(points, Ramp::MAX))
+    }
+
+    /// A ramp through `points` (the first [`Ramp::MAX`]), in order along the axis.
     pub fn new(points: &[(f32, Color)]) -> Ramp {
-        let mut out = [(0.0, Color::TRANSPARENT); 4];
-        let len = points.len().min(4);
+        let mut out = [(0.0, Color::TRANSPARENT); Ramp::MAX];
+        let len = points.len().min(Ramp::MAX);
         out[..len].copy_from_slice(&points[..len]);
         Ramp { points: out, len }
     }
@@ -570,37 +576,121 @@ impl Ramp {
 }
 
 // Scrims and gradients (`TvSurfaces.kt`, `TvRow.kt`, `TvRail.kt`). They are drawn as vertex
-// gradients, never per-pixel work.
+// gradients, never per-pixel work, each along a smooth curve ([`curve`]): straight lines between
+// a gradient's stops show as lines where it starts, bends and stops.
 
-/// A backdrop's left scrim along x: Bg solid at 0, 92 % at 300, 85 % at 560, clear at 800.
+/// `points` (positions along an axis, in order, and their colors) as `samples` evenly spaced
+/// points on a smooth curve through them: flat at both ends, so no line shows where the gradient
+/// starts or stops, and bending gently through the points between without going past them (a
+/// monotone cubic, Fritsch–Carlson). Two points make an S-shaped smoothstep.
+pub fn curve(points: &[(f32, Color)], samples: usize) -> Vec<(f32, Color)> {
+    if points.len() < 2 || samples < 2 {
+        return points.to_vec();
+    }
+    let xs: Vec<f32> = points.iter().map(|p| p.0).collect();
+    let channel = |f: fn(Color) -> u8| -> (Vec<f32>, Vec<f32>) {
+        let ys: Vec<f32> = points.iter().map(|p| f32::from(f(p.1))).collect();
+        let tangents = monotone_tangents(&xs, &ys);
+        (ys, tangents)
+    };
+    let channels = [channel(|c| c.r), channel(|c| c.g), channel(|c| c.b), channel(|c| c.a)];
+    let (first, last) = (xs[0], xs[xs.len() - 1]);
+    (0..samples)
+        .map(|i| {
+            let x = first + (last - first) * i as f32 / (samples - 1) as f32;
+            let k = xs.windows(2).position(|w| x <= w[1]).unwrap_or(xs.len() - 2);
+            let h = xs[k + 1] - xs[k];
+            let t = if h > 0.0 { ((x - xs[k]) / h).clamp(0.0, 1.0) } else { 1.0 };
+            let at = |(ys, m): &(Vec<f32>, Vec<f32>)| {
+                let (t2, t3) = (t * t, t * t * t);
+                let y = (2.0 * t3 - 3.0 * t2 + 1.0) * ys[k]
+                    + (t3 - 2.0 * t2 + t) * h * m[k]
+                    + (3.0 * t2 - 2.0 * t3) * ys[k + 1]
+                    + (t3 - t2) * h * m[k + 1];
+                y.round().clamp(0.0, 255.0) as u8
+            };
+            let [r, g, b, a] = [at(&channels[0]), at(&channels[1]), at(&channels[2]), at(&channels[3])];
+            (x, Color { r, g, b, a })
+        })
+        .collect()
+}
+
+/// [`curve`] as a display list's stops, along a rectangle from 0 to 1 (`points` in that range).
+pub fn curve_stops(points: &[(f32, Color)]) -> Vec<GradientStop> {
+    curve(points, Ramp::MAX).into_iter().map(|(at, color)| GradientStop::new(at, color)).collect()
+}
+
+/// The slopes a monotone cubic through (`xs`, `ys`) takes at each point: flat at the ends and
+/// where the values turn, and held down where they would carry it past the next point.
+fn monotone_tangents(xs: &[f32], ys: &[f32]) -> Vec<f32> {
+    let n = xs.len();
+    let d: Vec<f32> = (0..n - 1).map(|k| (ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]).max(f32::EPSILON)).collect();
+    let mut m = vec![0.0; n];
+    for k in 1..n - 1 {
+        if d[k - 1] * d[k] > 0.0 {
+            m[k] = (d[k - 1] + d[k]) / 2.0;
+        }
+    }
+    for k in 0..n - 1 {
+        if d[k] == 0.0 {
+            m[k] = 0.0;
+            m[k + 1] = 0.0;
+            continue;
+        }
+        let (a, b) = (m[k] / d[k], m[k + 1] / d[k]);
+        let s = a * a + b * b;
+        if s > 9.0 {
+            let t = 3.0 / s.sqrt();
+            m[k] = t * a * d[k];
+            m[k + 1] = t * b * d[k];
+        }
+    }
+    m
+}
+
+/// A backdrop's left scrim along x (`leftScrim` in `TvSurfaces.kt`): Bg at 0, 90 % at 300, 80 % at
+/// the text's end (520), then a long, gentle fall to a light 20 % at the screen's edge (960), so no
+/// edge shows.
 pub fn backdrop_left_scrim() -> Ramp {
     let bg = bg();
-    Ramp::new(&[(0.0, bg), (300.0, alpha(bg, 0.92)), (560.0, alpha(bg, 0.85)), (800.0, alpha(bg, 0.0))])
+    Ramp::curve(&[
+        (0.0, bg),
+        (300.0, alpha(bg, 0.9)),
+        (520.0, alpha(bg, 0.8)),
+        (620.0, alpha(bg, 0.68)),
+        (720.0, alpha(bg, 0.53)),
+        (820.0, alpha(bg, 0.38)),
+        (960.0, alpha(bg, 0.2)),
+    ])
 }
 /// A backdrop's bottom scrim along y under a hero (clear at 220, Bg from 410 down).
 pub fn bottom_scrim_hero() -> Ramp {
-    Ramp::new(&[(220.0, alpha(bg(), 0.0)), (410.0, bg())])
+    Ramp::curve(&[(220.0, alpha(bg(), 0.0)), (410.0, bg())])
 }
 /// The same under rows (120 → 300).
 pub fn bottom_scrim_rows() -> Ramp {
-    Ramp::new(&[(120.0, alpha(bg(), 0.0)), (300.0, bg())])
+    Ramp::curve(&[(120.0, alpha(bg(), 0.0)), (300.0, bg())])
 }
 /// The same on a title's page (260 → 500).
 pub fn bottom_scrim_item() -> Ramp {
-    Ramp::new(&[(260.0, alpha(bg(), 0.0)), (500.0, bg())])
+    Ramp::curve(&[(260.0, alpha(bg(), 0.0)), (500.0, bg())])
 }
-/// The page's fade under the closed rail, along x, drawn by the page over its content.
+/// The page's fade under the closed rail, along x, drawn by the page over its content
+/// (`railFade` in `TvRow.kt`): Bg to [`RAIL_FADE_SOLID_UNTIL`], then thinning to clear at
+/// [`RAIL_FADE_CLEAR_FROM`], so the dark has no edge where it starts to go nor where the page
+/// shows through whole.
 pub fn rail_fade() -> Ramp {
-    Ramp::new(&[(0.0, bg()), (RAIL_FADE_SOLID_UNTIL, bg()), (RAIL_FADE_CLEAR_FROM, alpha(bg(), 0.0))])
+    let bg = bg();
+    Ramp::curve(&[(0.0, bg), (RAIL_FADE_SOLID_UNTIL, bg), (RAIL_FADE_CLEAR_FROM, alpha(bg, 0.0))])
 }
-/// The open rail's soft edge along x, after its [`rail_panel`] fill.
+/// The open rail's soft edge along x from the panel's edge, after its [`rail_panel`] fill.
 pub fn rail_panel_edge() -> Ramp {
-    Ramp::new(&[(RAIL_EXPANDED, alpha(surface(), 0.85)), (RAIL_EDGE_END, alpha(surface(), 0.0))])
+    Ramp::curve(&[(0.0, alpha(surface(), 0.85)), (RAIL_EDGE, alpha(surface(), 0.0))])
 }
 /// An album page's faint art (drawn at [`FAINT_ART_ALPHA`]) fades into Bg down the screen: clear
 /// at 40 % of the height, Bg at its bottom.
 pub fn faint_art_fade() -> Ramp {
-    Ramp::new(&[(CANVAS_H * 0.4, alpha(bg(), 0.0)), (CANVAS_H, bg())])
+    Ramp::curve(&[(CANVAS_H * 0.4, alpha(bg(), 0.0)), (CANVAS_H, bg())])
 }
 /// The album page's faint art is drawn at this opacity.
 pub const FAINT_ART_ALPHA: f32 = 0.14;
@@ -774,18 +864,37 @@ mod tests {
     }
 
     #[test]
+    fn gradients_are_smooth_curves_flat_at_their_ends() {
+        let c = curve(&[(0.0, Color::BLACK), (100.0, Color::BLACK.alpha(0.0))], 21);
+        let a: Vec<i32> = c.iter().map(|p| i32::from(p.1.a)).collect();
+        // Always falling, never past its ends.
+        assert!(a.windows(2).all(|w| w[1] <= w[0]), "{a:?}");
+        assert_eq!((a[0], a[20], a[10]), (255, 0, 128));
+        // Gentle where it starts and stops, steepest in the middle.
+        let steps: Vec<i32> = a.windows(2).map(|w| w[0] - w[1]).collect();
+        assert!(steps[0] <= 3 && steps[19] <= 3 && steps[9] >= 15, "{steps:?}");
+        // Through several stops it bends without going past any.
+        let c = curve(&[(0.0, Color::BLACK), (50.0, Color::BLACK.alpha(0.9)), (100.0, Color::BLACK.alpha(0.0))], 41);
+        assert!(c.windows(2).all(|w| w[1].1.a <= w[0].1.a));
+    }
+
+    #[test]
     fn ramps_cut_to_the_drawn_span() {
         let s = backdrop_left_scrim().stops(0.0, 960.0);
         assert_eq!(s.first(), Some(&GradientStop::new(0.0, bg())));
-        assert_eq!(s[1], GradientStop::new(300.0 / 960.0, alpha(bg(), 0.92)));
-        assert_eq!(s.last().unwrap().color, alpha(bg(), 0.0));
-        // A span starting inside the ramp begins with the color there.
+        assert_eq!(s.last().unwrap().color, alpha(bg(), 0.2));
+        // Through Android's stops, near enough to see no difference.
+        let near = |x: f32, a: f32| (backdrop_left_scrim().at(x).a as f32 - a * 255.0).abs() <= 3.0;
+        assert!(near(300.0, 0.9) && near(520.0, 0.8) && near(720.0, 0.53), "{:?}", backdrop_left_scrim());
+        // A span starting inside the ramp begins with the color there: halfway, half.
         let s = bottom_scrim_hero().stops(315.0, 225.0);
-        assert_eq!(s[0].color.a, 128);
-        assert_eq!(s[1], GradientStop::new((410.0 - 315.0) / 225.0, bg()));
+        assert!((s[0].color.a as i32 - 128).abs() <= 2, "{:?}", s[0]);
         assert_eq!(s.last().unwrap().color, bg());
+        // The rail's fade: solid, half gone midway, clear, and gentle at both ends.
         assert_eq!(rail_fade().at(40.0), bg());
-        assert_eq!(rail_fade().at(64.0).a, 128);
+        assert!((rail_fade().at(68.0).a as i32 - 128).abs() <= 1);
+        assert_eq!(rail_fade().at(92.0).a, 0);
+        assert!(rail_fade().at(48.0).a > 245 && rail_fade().at(88.0).a < 10);
     }
 
     /// packages/placeholder's examples, which every app's gradient is held to: each title's hue,

@@ -1,6 +1,5 @@
 package app.pley.android.ui.tv.player
 
-import android.text.format.DateFormat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,7 +45,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -82,6 +80,7 @@ import app.pley.android.designsystem.image.ArtworkImage
 import app.pley.android.designsystem.image.ArtworkLoad
 import app.pley.android.designsystem.image.GradientBitmaps
 import app.pley.android.designsystem.image.drawStretched
+import app.pley.android.designsystem.text.dateTimes
 import app.pley.android.designsystem.theme.PleyPalette
 import app.pley.android.model.MarkerKind
 import app.pley.android.model.PlaybackMethod
@@ -158,15 +157,14 @@ internal fun MethodBadge(method: String, way: PlaybackMethod?) {
     )
 }
 
-/** The time of day, as the TV writes it (12 or 24 hours), changing on the minute. */
+/** The time of day, as Settings' Time format writes it (the TV's 12 or 24 hours by default), changing on the minute. */
 @Composable
 private fun rememberClock(now: () -> Long): String {
-    val context = LocalContext.current
-    val format = remember(context) { DateFormat.getTimeFormat(context) }
-    val text by produceState(format.format(now())) {
+    val dates = dateTimes()
+    val text by produceState(dates.timeOfMillis(now()), dates) {
         while (true) {
             val t = now()
-            value = format.format(t)
+            value = dates.timeOfMillis(t)
             kotlinx.coroutines.delay(MINUTE_MS - t % MINUTE_MS + 50)
         }
     }

@@ -1,0 +1,13 @@
+{
+  "title": "Historia oglądania",
+  "emptyTitle": "Nie ma jeszcze historii",
+  "empty": "Tutaj pojawiają się filmy, odcinki i utwory, które dokończysz.",
+  "failed": "Nie udało się wczytać historii oglądania",
+  "more": "Pokaż więcej",
+  "loading": "Wczytywanie…",
+  "plays_one": "{{count}} odtworzenie",
+  "plays_few": "{{count}} odtworzenia",
+  "plays_many": "{{count}} odtworzeń",
+  "plays_other": "{{count}} odtworzenia",
+  "remove": "Usuń „{{title}}” z historii"
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="item_extra_trailer">예고편</string>
+    <string name="item_extra_behind_the_scenes">비하인드 영상</string>
+    <string name="item_extra_deleted_scene">삭제된 장면</string>
+    <string name="item_extra_featurette">특집 영상</string>
+    <string name="item_extra_interview">인터뷰</string>
+    <string name="item_extra_scene">장면</string>
+    <string name="item_extra_short">단편</string>
+    <string name="item_extra_other">부가 영상</string>
+    <plurals name="item_season_count">
+        <item quantity="other">시즌 %1$,d개</item>
+    </plurals>
+    <plurals name="item_episode_count">
+        <item quantity="other">에피소드 %1$,d개</item>
+    </plurals>
+    <string name="item_media_version">버전 %1$d</string>
+    <string name="item_media_fps">%1$s fps</string>
+    <string name="item_media_bit_depth">%1$d비트</string>
+    <string name="item_media_image_based">이미지 기반</string>
+    <string name="item_media_text">텍스트</string>
+    <string name="item_media_external">외부</string>
+    <string name="item_media_forced">강제</string>
+    <string name="item_media_default">기본</string>
+</resources>

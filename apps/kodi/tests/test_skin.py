@@ -105,7 +105,8 @@ class SkinTest(unittest.TestCase):
 
     def test_a_music_librarys_artists_and_albums_come_before_the_sort(self):
         row = next(c for c in parse(L.WINDOW).iter("control") if c.get("id") == str(L.LIBRARY_CONTROLS))
-        chips = [int(c.get("id")) for c in row.findall("control")]
+        # The chips with an icon draw it in a group of their own, with no id.
+        chips = [int(c.get("id")) for c in row.findall("control") if c.get("id")]
         self.assertEqual(chips[:5], [L.LIBRARY_ARTISTS, L.LIBRARY_ARTISTS_ON, L.LIBRARY_ALBUMS, L.LIBRARY_ALBUMS_ON, L.LIBRARY_SORT])
 
     def test_down_from_the_chips_reaches_the_grid_shown(self):

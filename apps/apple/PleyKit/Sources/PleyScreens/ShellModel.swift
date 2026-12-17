@@ -72,6 +72,8 @@ public enum Screen: Hashable, Codable, Sendable {
     /// An album, with the track it was opened from.
     case album(Int, track: Int? = nil)
     case playlist(Int)
+    /// An audiobook's page.
+    case book(Int)
     case history, settings, trackDefaults, diagnostics, about
     /// Me → Downloads, and Settings → Downloads (iPhone, iPad and Mac).
     case downloads, downloadSettings
@@ -86,15 +88,26 @@ public enum Screen: Hashable, Codable, Sendable {
     case discoverList(DiscoverList)
     case discoverTitle(TitleKind, tmdbId: Int, pick: Bool = false)
     case requests
+    /// Managing the server (iPhone and iPad): its page of parts, a part's
+    /// first page, a library's page (`nil`: a new one), an account's, and
+    /// making an account or an invitation.
+    case manageServer
+    case admin(AdminSection)
+    case adminLibrary(Int?)
+    case adminUser(Int)
+    case newUser
+    case newInvitation
 
-    /// The page `item` opens: music has its own pages; a track opens its
-    /// album, an extra its movie's or show's page.
+    /// The page `item` opens: music and audiobooks have their own pages; a
+    /// track opens its album, a book's part its book, an extra its movie's or show's page.
     public static func page(of item: ItemSummary) -> Screen {
         switch item.kind {
         case .artist: .artist(item.id)
         case .album: .album(item.id)
         case .track: item.parentId.map { .album($0, track: item.id) } ?? .item(item.id)
         case .extra: item.parentId.map { .item($0) } ?? .item(item.id)
+        case .audiobook: .book(item.id)
+        case .part: item.parentId.map { .book($0) } ?? .item(item.id)
         default: .item(item.id)
         }
     }
@@ -160,15 +173,20 @@ public final class ShellModel: ObservableObject {
     /// How long a toast shows.
     public static let toastSeconds: Double = 5
 
-    @Published public private(set) var section: ShellSection
+    @Published public private(set) var section: ShellSection {
+        didSet { if Self.underLibraryTab(section, tv: tv), section != .libraries { lastLibrary = section } }
+    }
+    /// The library (or Live TV, on iPhone) shown last under the iPhone's
+    /// Library tab, which takes its name.
+    @Published public private(set) var lastLibrary: ShellSection?
     @Published public private(set) var paths: [ShellSection: [Screen]] = [:]
     @Published public var sheet: Sheet?
     @Published public private(set) var toast: Toast?
     /// The tabs this device shows, in order: the iPhone's tab bar (and the
-    /// iPad's in a narrow window), or Apple TV's tabs across the top.
+    /// iPad's in a narrow window), or Apple TV's rail down the left.
     @Published public private(set) var sections: [ShellSection]
     /// The libraries, in the profile's order: the sidebar's rows, and
-    /// Apple TV's library tabs.
+    /// Apple TV's rail entries.
     @Published public private(set) var libraries: [Library] = []
     /// Live TV on the open server for this profile (`GET /api/live`);
     /// `nil` while not known. It shows when it is `available`.
@@ -183,20 +201,9 @@ public final class ShellModel: ObservableObject {
     /// iPhone and iPad: Now Playing shows, in a sheet over the shell.
     @Published public var nowPlayingOpen = false
 
-    /// Apple TV shows at most this many tabs: past it, tvOS cuts them off.
-    public static let maxTabs = 7
-
-    /// How much of Apple TV's tab bar the tabs may take, counted in
-    /// characters: a tab with words takes its title's and `tabPadding`
-    /// more, one with its symbol alone `tabPadding`. Past it, tvOS scrolls
-    /// the bar and its ends go off the screen.
-    public static let tabRoom = 64
-    static let tabPadding = 4
-
-    /// Apple TV's tabs that show their symbol alone (VoiceOver still reads
-    /// their names): Search, as the system's search tab, Now Playing and
-    /// Settings.
-    public static let symbolTabs: Set<ShellSection> = [.search, .nowPlaying, .settings]
+    /// How many libraries have an entry of their own in Apple TV's rail;
+    /// past them, Libraries lists them all (Android TV's rail).
+    public static let railLibraries = 6
 
     private let settings: AppSettings
     private let tv: Bool
@@ -207,18 +214,20 @@ public final class ShellModel: ObservableObject {
 
     /// The shell on this device, opening on the section shown last: on
     /// iPhone, iPad and Mac, Home, Libraries, Search, Playlists and Me (the
-    /// Android phone's five); on Apple TV, Search, Home, the libraries,
-    /// Playlists and Settings.
+    /// Android phone's five); on Apple TV, the rail's Search, Home, the libraries,
+    /// Listen and Settings.
     public init(settings: AppSettings = AppSettings(), tv: Bool = ShellModel.isTV) {
         self.settings = settings
         self.tv = tv
         sections = Self.sections(tv: tv, libraries: [])
         let last = settings.lastSection.flatMap(ShellSection.init(key:))
-        // A library's section, Live TV's and requests', wait on Home for what decides whether they show.
+        if let last, Self.underLibraryTab(last, tv: tv), last != .libraries { lastLibrary = last }
+        // A library's section, Live TV's and requests', and Apple TV's Libraries (on the rail only
+        // past `railLibraries`), wait on Home for what decides whether they show.
         if case .library = last {
             restoring = last
             section = .home
-        } else if last == .liveTv || last == .requests {
+        } else if last == .liveTv || last == .requests || (tv && last == .libraries) {
             restoring = last
             section = .home
         } else {
@@ -237,46 +246,25 @@ public final class ShellModel: ObservableObject {
 
     /// The tabs of a shell, with `libraries`, Live TV when it shows, the
     /// way into requests (`requests`) and Now Playing while music has a
-    /// queue. On Apple TV, at most `maxTabs` (Android's rail rule), within
-    /// `tabRoom` across the screen: Search, Home, Discover or the requests,
-    /// Live TV, the libraries, Playlists, Now Playing and Settings. While
-    /// they all fit each library has a tab; otherwise the first that fit
-    /// keep theirs and a Libraries tab takes the rest's place. With Live
-    /// TV, Now Playing and the way into requests all showing, nothing
-    /// gives way: Libraries is an eighth tab, and the bar scrolls (as
-    /// Android TV's rail does).
+    /// queue. On Apple TV, the rail's entries, as Android TV's: Search,
+    /// Home, Discover or the requests, Live TV, the first `railLibraries`
+    /// movie and show libraries, Libraries when there are more (it lists
+    /// them all), Listen (the Playlists entry, which has the music
+    /// libraries), Now Playing and Settings, which the rail keeps at its foot.
     public static func sections(tv: Bool, libraries: [Library], liveTv: Bool = false, nowPlaying: Bool = false,
                                 requests: RequestsEntry = .none) -> [ShellSection] {
         guard tv else { return [.home, .libraries, .search, .playlists, .me] }
-        // Search first, where tvOS puts it.
         let start: [ShellSection] = [.search, .home] + (requests.shows ? [.requests] : []) + (liveTv ? [.liveTv] : [])
-        let end: [ShellSection] = [.playlists] + (nowPlaying ? [.nowPlaying] : []) + [.settings]
-        let room = maxTabs - start.count - end.count
-        func width(_ section: ShellSection) -> Int { tabWidth(section, libraries: libraries, requests: requests) }
-        let taken = (start + end).reduce(0) { $0 + width($1) }
-        func fits(_ middle: [ShellSection]) -> Bool {
-            middle.count <= room && taken + middle.reduce(0) { $0 + width($1) } <= tabRoom
-        }
-        let tabs = libraries.map { ShellSection.library($0.id) }
-        if fits(tabs) { return start + tabs + end }
-        var kept = Array(tabs.prefix(max(room - 1, 0)))
-        while !kept.isEmpty && !fits(kept + [.libraries]) { kept.removeLast() }
-        return start + kept + [.libraries] + end
+        let video = libraries.filter { $0.kind != .music }
+        let own = video.prefix(railLibraries).map { ShellSection.library($0.id) }
+        let more: [ShellSection] = video.count > railLibraries ? [.libraries] : []
+        return start + own + more + [.playlists] + (nowPlaying ? [.nowPlaying] : []) + [.settings]
     }
 
-    /// How much of the bar `section`'s tab takes (`tabRoom`).
-    static func tabWidth(_ section: ShellSection, libraries: [Library], requests: RequestsEntry = .none) -> Int {
-        if symbolTabs.contains(section) { return tabPadding }
-        let title = switch section {
-        case .home: localized("Home")
-        case .libraries: localized("Libraries")
-        case .playlists: localized("Playlists")
-        case .liveTv: localized("Live TV")
-        case .requests: requestsTitle(requests)
-        case .library(let id): libraries.first { $0.id == id }?.name ?? localized("Library")
-        default: localized("Settings")
-        }
-        return title.count + tabPadding
+    /// Whether `section` shows under the Library tab: on iPhone the
+    /// picker's places (`LibraryPicker.underTab`); Apple TV has none.
+    static func underLibraryTab(_ section: ShellSection, tv: Bool) -> Bool {
+        !tv && LibraryPicker.underTab(section)
     }
 
     /// Apple TV's tab into requests: "Discover" where the account may ask,
@@ -294,10 +282,19 @@ public final class ShellModel: ObservableObject {
     /// Whether Live TV shows: open to this profile, with channels.
     public var showsLiveTv: Bool { liveTv?.available == true }
 
+    /// Apple TV's rail entry for the section showing: its own, or for a
+    /// library past the first `railLibraries`, which has none, Libraries,
+    /// which lists it.
+    public var railEntry: ShellSection {
+        if case .library = section, !sections.contains(section), sections.contains(.libraries) { return .libraries }
+        return section
+    }
+
     /// Whether `section` is one this device can show now.
     public func shows(_ section: ShellSection) -> Bool {
         if sections.contains(section) { return true }
-        if case .library(let id) = section { return libraries.contains { $0.id == id } }
+        // Apple TV's music libraries are pages under Listen, never a section of the rail.
+        if case .library(let id) = section { return libraries.contains { $0.id == id && (!tv || $0.kind != .music) } }
         // The sidebar's Live TV row: in a tab bar it shows under Libraries, as a library does.
         if section == .liveTv { return showsLiveTv }
         return false
@@ -401,6 +398,24 @@ public final class ShellModel: ObservableObject {
         paths[section, default: []].append(screen)
     }
 
+    /// A library's page title menu: library `id` instead of the one
+    /// showing. A library's own section (the sidebar's rows) goes to that
+    /// library's section; a library page opened in another section is
+    /// replaced, so Back doesn't walk through every library chosen.
+    public func switchLibrary(to id: Int) {
+        if case .library = section, shows(.library(id)) {
+            select(.library(id))
+            return
+        }
+        var path = paths[section, default: []]
+        if case .library = path.last {
+            path[path.count - 1] = .library(id)
+            paths[section] = path
+        } else {
+            open(.library(id))
+        }
+    }
+
     /// The page `item` opens.
     public func open(item: ItemSummary) {
         open(Screen.page(of: item))
@@ -445,6 +460,7 @@ public final class ShellModel: ObservableObject {
     /// or sign-in sees other things.
     public func reset() {
         restoring = nil
+        lastLibrary = nil
         paths = [:]
         libraries = []
         liveTv = nil

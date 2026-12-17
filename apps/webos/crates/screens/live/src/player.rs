@@ -227,6 +227,9 @@ pub struct LivePlayerScreen {
     /// The session's state version last seen, and when it began buffering.
     seen: u64,
     buffering_since: Option<f64>,
+    /// When the wait for a picture began (the channel asked for, or tuning): the tuning ring
+    /// turns from then.
+    tuning_since: Option<f64>,
     /// The trouble whose buttons took focus.
     trouble_focused: Option<u64>,
     focus_picture: bool,
@@ -276,6 +279,7 @@ impl LivePlayerScreen {
             aside: None,
             seen: u64::MAX,
             buffering_since: None,
+            tuning_since: None,
             trouble_focused: None,
             focus_picture: true,
             focus_controls: None,
@@ -692,7 +696,7 @@ impl Screen for LivePlayerScreen {
         if self.overlay == Overlay::Controls && self.focus_controls.is_some() {
             self.poked_at = now;
         }
-        let hours24 = *self.hours24.get_or_insert_with(|| cx.device().clock_24h());
+        let hours24 = *self.hours24.get_or_insert_with(|| cx.clock_24h());
         let clock = Clock::read(hours24);
         self.start(cx);
         if let Some(s) = self.session.as_mut() {
@@ -836,10 +840,18 @@ impl Screen for LivePlayerScreen {
         let visible = playing && (controls || under || (self.overlay == Overlay::None && info));
         let p = ui.animate(bar_id.with("shown"), if visible { 1.0 } else { 0.0 }, Motion::OVERLAY);
 
-        // What shows in place of a picture.
+        // What shows in place of a picture. The ring's turn is counted from when the wait began:
+        // counted from each frame's time, it would stand still.
+        let waiting = phase == Some(LivePhase::Tuning) || (state.is_none() && self.unknown.is_none());
+        let since = if waiting {
+            *self.tuning_since.get_or_insert(now)
+        } else {
+            self.tuning_since = None;
+            now
+        };
         match (&state, &channel) {
             (Some((_, s)), Some(c)) if s.phase == LivePhase::Tuning => {
-                tuning(ui, cx, stage, c, &self.category, clock.now, now);
+                tuning(ui, cx, stage, c, &self.category, clock.now, since);
             }
             (Some((_, s)), Some(c)) if s.audio_only && playing => {
                 // Above the bar while it shows, rather than under its name and what's on.
@@ -849,7 +861,7 @@ impl Screen for LivePlayerScreen {
                 sound_only(ui, cx, room, c, clock.now);
             }
             (None, _) if self.unknown.is_none() => {
-                LoadingRing::tuning().show(ui, stage.center(), now);
+                LoadingRing::tuning().show(ui, stage.center(), since);
             }
             _ => {}
         }
@@ -1020,16 +1032,16 @@ fn numbered_name(c: &LiveChannel, category: &LiveCategory) -> String {
     }
 }
 
-/// While a channel tunes, on black: its logo, the ring, its number and name, and what's on or
-/// "Tuning…" (`Tuning`).
-fn tuning(ui: &mut Ui, cx: &AppCx, stage: Rect, c: &LiveChannel, category: &LiveCategory, seconds: i64, now: f64) {
+/// While a channel tunes, on black: its logo, the ring turning from `since`, its number and name,
+/// and what's on or "Tuning…" (`Tuning`).
+fn tuning(ui: &mut Ui, cx: &AppCx, stage: Rect, c: &LiveChannel, category: &LiveCategory, seconds: i64, since: f64) {
     let height = 112.0 + 22.0 + 36.0 + 18.0 + theme::SECTION.line_height + 6.0 + theme::BODY.line_height;
     let mut y = stage.y + (stage.h - height) / 2.0;
     let cx_ = stage.center().x;
     let well = Well::page().named().styled(theme::TITLE).filled(theme::fg().alpha(0.06), radius::DIALOG);
     channel_tile(ui, cx, Rect::new(cx_ - 100.0, y, 200.0, 112.0), c, well);
     y += 112.0 + 22.0;
-    LoadingRing::tuning().show(ui, Point::new(cx_, y + 18.0), now);
+    LoadingRing::tuning().show(ui, Point::new(cx_, y + 18.0), since);
     y += 36.0 + 18.0;
     centred(ui, &numbered_name(c, category), &theme::SECTION, cx_, y, stage.w - 96.0, theme::fg());
     y += theme::SECTION.line_height + 6.0;
@@ -1109,11 +1121,11 @@ fn info_bar(
     let mut action = None;
     ui.translate(Point::new(0.0, (1.0 - p) * h / 3.0), |ui| {
         ui.opacity(p, |ui| {
-            let stops = vec![
-                pley_base::GradientStop::new(0.0, Color::TRANSPARENT),
-                pley_base::GradientStop::new(0.5, Color::BLACK.alpha(0.75)),
-                pley_base::GradientStop::new(1.0, Color::BLACK.alpha(0.92)),
-            ];
+            let stops = theme::curve_stops(&[
+                (0.0, Color::TRANSPARENT),
+                (0.5, Color::BLACK.alpha(0.75)),
+                (1.0, Color::BLACK.alpha(0.92)),
+            ]);
             ui.gradient(Rect::new(0.0, top, theme::CANVAS_W, h), true, stops);
             let x0 = theme::SAFE_X;
             let right = theme::CANVAS_W - theme::SAFE_X;

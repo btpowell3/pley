@@ -1,0 +1,45 @@
+{
+  "actions": {
+    "play": "Abspielen",
+    "pause": "Pause",
+    "shuffle": "Zufällig",
+    "shuffleOff": "Zufällig aus",
+    "nowPlaying": "Läuft gerade",
+    "next": "Weiter",
+    "previous": "Zurück",
+    "retry": "Erneut versuchen",
+    "back": "Zurück"
+  },
+  "pages": {
+    "artist": "Künstler",
+    "albums": "Alben",
+    "noAlbums": "Keine Alben gefunden.",
+    "noTracks": "Keine Titel gefunden",
+    "nothingToPlay": "Nichts abzuspielen: Hier gibt es keine Titel.",
+    "artistNotFound": "Künstler nicht gefunden",
+    "albumNotFound": "Album nicht gefunden",
+    "notFoundBody": "Vielleicht wurde es entfernt, oder dieses Profil hat keinen Zugriff darauf.",
+    "artistFailed": "Dieser Künstler konnte nicht geladen werden",
+    "albumFailed": "Dieses Album konnte nicht geladen werden",
+    "disc": "CD {{number}}"
+  },
+  "count": {
+    "albums_one": "{{count, number}} Album",
+    "albums_other": "{{count, number}} Alben",
+    "tracks_one": "{{count, number}} Titel",
+    "tracks_other": "{{count, number}} Titel"
+  },
+  "nowPlaying": {
+    "upNext": "Als Nächstes",
+    "position": "Position im Titel",
+    "loading": "Wird geladen…",
+    "nothingTitle": "Gerade läuft nichts",
+    "nothingBody": "Spiel ein Album oder einen Künstler ab, dann erscheint es hier."
+  },
+  "errors": {
+    "offline": "Server nicht erreichbar.",
+    "signedOut": "Melde dich erneut an, um abzuspielen.",
+    "stopped": "Die Wiedergabe wurde vom Server gestoppt.",
+    "unplayable": "Dieser Titel kann nicht abgespielt werden."
+  }
+}

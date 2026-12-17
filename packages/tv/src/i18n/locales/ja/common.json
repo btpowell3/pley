@@ -1,0 +1,31 @@
+{
+  "actions": {
+    "back": "戻る",
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "delete": "削除",
+    "done": "完了",
+    "ok": "OK",
+    "open": "開く",
+    "play": "再生",
+    "remove": "削除",
+    "resume": "続きから再生",
+    "retry": "再試行",
+    "save": "保存",
+    "seeAll": "すべて表示",
+    "showMore": "もっと見る",
+    "tryAgain": "再試行"
+  },
+  "states": {
+    "loading": "読み込み中",
+    "saved": "保存しました"
+  },
+  "server": {
+    "cantReach": "サーバーに接続できません",
+    "check": "{{reason}}サーバーの電源が入っていて、このデバイスが同じネットワークにあることを確認してください。",
+    "nothingAnswers": "応答がありません。",
+    "noAnswerInTime": "時間内に応答がありませんでした。",
+    "anotherDevice": "別のデバイスが応答しています。",
+    "refused": "サーバーに拒否されました（HTTP {{status}}）"
+  }
+}

@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The languages the globe offers, in a panel over the right half as
-     Settings' choices show: Automatic, naming what that is here, then
-     English, Français and Español, the choice in force checked. OK picks
-     one (picked: "auto" or the language); Back or Left closes it
-     (closed). -->
+<!-- The languages the globe offers, in a side panel as Settings' choices
+     show (Android TV's TvChoicePanel): 720 wide from the right edge over
+     the screen dimmed, Automatic, naming what that is here, then English,
+     Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and
+     한국어, the choice in force checked, nine in view: the list scrolls to
+     the last two, which would reach past the screen's safe area. OK picks
+     one (picked: "auto" or the language); Back or Left closes it (closed). -->
 <component name="LanguagePanel" extends="Group">
     <interface>
         <!-- Set before open: what Automatic is here, and the language
@@ -15,12 +17,15 @@
         <field id="closed" type="boolean" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/shared/LanguagePanel.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Colors.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Nodes.brs" />
     <children>
-        <Rectangle translation="[1000, 0]" width="920" height="1080" color="0x12151AFF" />
-        <Label id="title" translation="[1056, 72]" width="808" maxLines="1" color="0xE9EBEFFF" />
-        <QuickList id="choices" translation="[1056, 152]" itemComponentName="PanelRow" itemSize="[808, 88]" itemSpacing="[0, 4]" numRows="6" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <Rectangle id="dim" width="1920" height="1080" />
+        <Poster translation="[1200, 0]" width="720" height="1080" uri="pkg:/images/ui/panel.9.png" blendColor="0x12151AFF" />
+        <Label id="title" translation="[1256, 72]" width="608" maxLines="1" color="0xE9EBEFFF" />
+        <QuickList id="choices" translation="[1256, 152]" itemComponentName="PanelRow" itemSize="[608, 88]" itemSpacing="[0, 4]" numRows="9" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
     </children>
 </component>

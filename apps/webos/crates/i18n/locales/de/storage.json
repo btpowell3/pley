@@ -1,0 +1,18 @@
+{
+  "title": "USB-Laufwerk",
+  "noDrive": {
+    "title": "Kein USB-Laufwerk",
+    "body": "Schließ ein USB-Laufwerk an den Fernseher an, um seine Videos hier abzuspielen."
+  },
+  "unreadable": {
+    "title": "Dieser Ordner kann nicht gelesen werden",
+    "body": "Vielleicht wurde das Laufwerk abgezogen."
+  },
+  "empty": {
+    "title": "Hier gibt es nichts abzuspielen",
+    "body": "Dieser Ordner enthält keine Videos oder Ordner."
+  },
+  "space": "{{free}} von {{total}} frei",
+  "up": "Einen Ordner höher",
+  "resumesAt": "{{kind}} · Fortsetzen bei {{time}}"
+}

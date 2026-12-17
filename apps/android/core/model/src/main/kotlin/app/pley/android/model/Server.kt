@@ -14,7 +14,8 @@ import kotlinx.serialization.json.booleanOrNull
 /**
  * GET /api/server, which answers without signing in: the server's name and
  * version, whether it still has to be set up in the browser, whether it
- * requires two-step sign-in, and its language (apps/server/src/api/auth.rs,
+ * requires two-step sign-in, its language, and the Date format and Time
+ * format it gives its devices (apps/server/src/api/auth.rs,
  * `server_status`).
  */
 @Serializable
@@ -38,6 +39,14 @@ data class ServerInfo(
      * which keeps no account's language.
      */
     val language: String? = null,
+    /**
+     * The Date format an administrator set for every device whose own is
+     * Automatic ("dmy-dots"; "auto" for none), as DateStyle's codes.
+     * Servers before it leave it out.
+     */
+    val dateFormat: String? = null,
+    /** The Time format an administrator set, likewise ("24", "12"; "auto" for none), as TimeStyle's codes. */
+    val timeFormat: String? = null,
 )
 
 /** GET /api/health: `{ "status": "ok" }` while the server runs. */

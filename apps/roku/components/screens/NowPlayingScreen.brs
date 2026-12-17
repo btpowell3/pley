@@ -17,7 +17,8 @@ sub init()
     m.track = m.top.findNode("track")
     m.fill = m.top.findNode("fill")
     m.scrubber = m.top.findNode("scrubber")
-    m.scrubFocus = m.top.findNode("scrubFocus")
+    m.thumb = m.top.findNode("thumb")
+    m.thumbFocus = m.top.findNode("thumbFocus")
     m.elapsed = m.top.findNode("elapsed")
     m.left = m.top.findNode("left")
     m.buttons = m.top.findNode("buttons")
@@ -29,6 +30,10 @@ sub init()
     m.upNextTitle.text = t("player.upNext.title")
     ' A small grey heading, as Android TV's.
     m.upNextTitle.font = uiType("label")
+    ' The scrubber's times as the video player's.
+    m.elapsed.font = uiType("caption")
+    m.queue.font = uiType("caption")
+    m.left.font = uiType("caption")
     m.watching = false
     m.labels = []
     ' The buttons' names, under each round button while it has the focus.
@@ -81,6 +86,7 @@ sub onActive()
     onMusicState()
     showStatus()
     onPosition()
+    showScrubFocus(false)
     m.buttons.setFocus(true)
 end sub
 
@@ -213,10 +219,22 @@ sub onPosition()
     music = m.global.music
     position = music.positionMs
     duration = music.durationMs
-    m.fill.width = Int(m.track.width * fmtProgress(position, duration))
+    x = Int(m.track.width * fmtProgress(position, duration))
+    m.fill.width = x
+    m.thumb.translation = [856 + x - 10, 324]
+    m.thumbFocus.translation = [856 + x - 18, 316]
     m.elapsed.text = fmtClock(position)
     m.left.text = ""
-    if duration > 0 then m.left.text = "-" + fmtClock(duration - position)
+    left = duration - position
+    if left < 0 then left = 0
+    if duration > 0 then m.left.text = t("player.controls.remaining", { time: fmtClock(left) })
+end sub
+
+' Focused, the scrubber's thumb grows and takes its ring, as the video
+' player's.
+sub showScrubFocus(focused as boolean)
+    m.thumbFocus.visible = focused
+    m.thumb.visible = not focused
 end sub
 
 ' The line under the album: what went wrong with a track before.
@@ -260,7 +278,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             return true
         end if
         if key = "down" or key = "back"
-            m.scrubFocus.visible = false
+            showScrubFocus(false)
             m.buttons.setFocus(true)
             return true
         end if
@@ -268,7 +286,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if key = "up" and m.buttons.isInFocusChain() and m.global.music.durationMs > 0
         m.scrubber.setFocus(true)
-        m.scrubFocus.visible = true
+        showScrubFocus(true)
         return true
     end if
     if key = "down" and m.buttons.hasFocus() and m.upNext.visible

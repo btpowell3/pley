@@ -326,7 +326,8 @@ public class CastReceiverTests
         {
             (new PlayRequest(5, 60_000, false), "Playing from Living room phone"),
             (new PlayRequest(5, 600_000, false), "Playing from Living room phone"),
-            (new PlayRequest(6, 0, false), "Playing from another device"),
+            // A rewatch stopped part way resumes too.
+            (new PlayRequest(6, 600_000, false), "Playing from another device"),
         }, target.Videos);
         Assert.Equal(4_000, Casts.BannerMs);
     }

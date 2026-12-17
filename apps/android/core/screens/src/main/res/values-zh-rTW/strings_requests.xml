@@ -253,7 +253,7 @@
     <string name="requests_tmdb_down">TMDB 沒有回應</string>
     <string name="requests_tmdb_down_body">它恢復回應後，詳情和圖片就會回來。</string>
     <string name="requests_tmdb_key">TMDB 拒絕了此伺服器的金鑰</string>
-    <string name="requests_tmdb_key_manage">請在 設定 → 伺服器 中修復（在網頁版中）。</string>
+    <string name="requests_tmdb_key_manage">請在 設定 → 中介資料 中修復（在網頁版中）。</string>
     <string name="requests_tmdb_key_others">需要管理員檢查。</string>
     <string name="requests_sign_in_title">重新登入以請求電影和影集</string>
     <string name="requests_sign_in_approvals">重新登入以在此批准或拒絕請求。</string>

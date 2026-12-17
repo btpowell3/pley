@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="library_entry_movies">
+        <item quantity="one">%1$,d film</item>
+        <item quantity="few">%1$,d filmy</item>
+        <item quantity="many">%1$,d filmów</item>
+        <item quantity="other">%1$,d filmu</item>
+    </plurals>
+    <plurals name="library_entry_shows">
+        <item quantity="one">%1$,d serial</item>
+        <item quantity="few">%1$,d seriale</item>
+        <item quantity="many">%1$,d seriali</item>
+        <item quantity="other">%1$,d serialu</item>
+    </plurals>
+    <plurals name="library_entry_artists">
+        <item quantity="one">%1$,d wykonawca</item>
+        <item quantity="few">%1$,d wykonawców</item>
+        <item quantity="many">%1$,d wykonawców</item>
+        <item quantity="other">%1$,d wykonawcy</item>
+    </plurals>
+    <plurals name="library_entry_items">
+        <item quantity="one">%1$,d pozycja</item>
+        <item quantity="few">%1$,d pozycje</item>
+        <item quantity="many">%1$,d pozycji</item>
+        <item quantity="other">%1$,d pozycji</item>
+    </plurals>
+
+    <string name="library_filter_genre">Gatunek: %1$s</string>
+    <string name="library_filter_label">Etykieta: %1$s</string>
+    <string name="library_filter_studio">Studio: %1$s</string>
+    <string name="library_filter_rated">Kategoria wiekowa: %1$s</string>
+    <string name="library_filter_watched">Obejrzane</string>
+    <string name="library_filter_unwatched">Nieobejrzane</string>
+    <string name="library_filter_in_progress">W trakcie</string>
+    <string name="library_filter_not_in_progress">Nie w trakcie</string>
+    <string name="library_filter_from">Z %1$s roku</string>
+    <string name="library_filter_after">Po roku %1$s</string>
+    <string name="library_filter_before">Przed rokiem %1$s</string>
+    <string name="library_filter_decade">Dekada: %1$s</string>
+    <string name="library_filter_at_most">Maksymalnie %1$s</string>
+    <string name="library_filter_other">%1$s: %2$s</string>
+    <string name="library_filter_any_hdr">Dowolny HDR</string>
+
+    <string name="library_filter_title_asc">Według tytułu</string>
+    <string name="library_filter_title_desc">Według tytułu, od Z do A</string>
+    <string name="library_filter_year_asc">Od najstarszych</string>
+    <string name="library_filter_year_desc">Od najnowszych</string>
+    <string name="library_filter_release_asc">Od najwcześniejszej premiery</string>
+    <string name="library_filter_release_desc">Od najpóźniejszej premiery</string>
+    <string name="library_filter_added_asc">Od najdawniej dodanych</string>
+    <string name="library_filter_added_desc">Od ostatnio dodanych</string>
+    <string name="library_filter_rating_asc">Od najniżej ocenianych</string>
+    <string name="library_filter_rating_desc">Od najwyżej ocenianych</string>
+    <string name="library_filter_user_rating_asc">Od twoich najniższych ocen</string>
+    <string name="library_filter_user_rating_desc">Od twoich najwyższych ocen</string>
+    <string name="library_filter_played_asc">Od najdawniej odtwarzanych</string>
+    <string name="library_filter_played_desc">Od ostatnio odtwarzanych</string>
+    <string name="library_filter_duration_asc">Od najkrótszych</string>
+    <string name="library_filter_duration_desc">Od najdłuższych</string>
+    <string name="library_filter_plays_asc">Od najrzadziej odtwarzanych</string>
+    <string name="library_filter_plays_desc">Od najczęściej odtwarzanych</string>
+    <string name="library_filter_sorted_by">Sortowanie: %1$s</string>
+
+    <string name="collection_order_release">Według daty premiery</string>
+    <string name="collection_order_title">Według tytułu</string>
+    <string name="collection_order_custom">Własna kolejność</string>
+</resources>

@@ -1,0 +1,164 @@
+{
+  "tabs": {
+    "recommended": "Empfohlen",
+    "library": "Mediathek",
+    "collections": "Sammlungen"
+  },
+  "listing": {
+    "artists": "Künstler",
+    "albums": "Alben"
+  },
+  "sorts": {
+    "title": "Titel",
+    "year": "Jahr",
+    "added": "Hinzugefügt am",
+    "rating": "Bewertung",
+    "userRating": "Deine Bewertung",
+    "release": "Erscheinungsdatum",
+    "duration": "Dauer",
+    "lastPlayed": "Zuletzt abgespielt",
+    "bitrate": "Bitrate"
+  },
+  "panel": {
+    "sortBy": "Sortieren nach",
+    "order": "Reihenfolge",
+    "ascending": "Aufsteigend",
+    "descending": "Absteigend",
+    "filter": "Filter",
+    "show": "Anzeigen",
+    "all": "Alle",
+    "unwatched": "Nicht gesehen",
+    "watched": "Gesehen",
+    "genre": "Genre",
+    "allGenres": "Alle Genres",
+    "year": "Jahr",
+    "allYears": "Alle Jahre",
+    "resolution": "Auflösung",
+    "allResolutions": "Alle Auflösungen",
+    "dynamicRange": "Dynamikumfang",
+    "allDynamicRanges": "Alle Dynamikumfänge",
+    "clearFilters": "Filter zurücksetzen",
+    "saveAs": "Speichern als…",
+    "unchosen": {
+      "genre": "Alle",
+      "year": "Alle",
+      "resolution": "Alle",
+      "dynamicRange": "Alle Dynamikumfänge"
+    },
+    "category": "Kategorie",
+    "allCategories": "Alle Kategorien"
+  },
+  "anyHdr": "Beliebiges HDR",
+  "bitrateUnknown": "Bitrate unbekannt",
+  "jump": "Zu einem Buchstaben springen: {{letter}}",
+  "count": {
+    "movies_one": "{{count, number}} Film",
+    "movies_other": "{{count, number}} Filme",
+    "shows_one": "{{count, number}} Serie",
+    "shows_other": "{{count, number}} Serien",
+    "artists_one": "{{count, number}} Künstler",
+    "artists_other": "{{count, number}} Künstler",
+    "albums_one": "{{count, number}} Album",
+    "albums_other": "{{count, number}} Alben",
+    "items_one": "{{count, number}} Titel",
+    "items_other": "{{count, number}} Titel",
+    "collections_one": "{{count, number}} Sammlung",
+    "collections_other": "{{count, number}} Sammlungen"
+  },
+  "countOf": {
+    "movies_one": "{{shown, number}} von {{count, number}} Film",
+    "movies_other": "{{shown, number}} von {{count, number}} Filmen",
+    "shows_one": "{{shown, number}} von {{count, number}} Serie",
+    "shows_other": "{{shown, number}} von {{count, number}} Serien",
+    "artists_one": "{{shown, number}} von {{count, number}} Künstler",
+    "artists_other": "{{shown, number}} von {{count, number}} Künstlern"
+  },
+  "messages": {
+    "failed": "Diese Mediathek konnte nicht geladen werden",
+    "missingTitle": "Diese Mediathek gibt es hier nicht",
+    "missingBody": "Vielleicht wurde sie entfernt, oder dieses Profil hat keinen Zugriff darauf.",
+    "emptyTitle": "Diese Mediathek ist leer",
+    "emptyBody": "Hier ist noch nichts. Titel erscheinen, sobald der Server sie hinzufügt.",
+    "noMatchesTitle": "Keine Treffer",
+    "noMatchesBody": "Nichts in dieser Mediathek passt zu den aktuellen Filtern.",
+    "recommendedFailed": "Empfehlungen konnten nicht geladen werden",
+    "recommendedEmptyTitle": "Noch keine Empfehlungen",
+    "recommendedEmptyBody": "Empfehlungen erscheinen, sobald die Mediathek ein paar Titel hat.",
+    "collectionsFailed": "Sammlungen konnten nicht geladen werden",
+    "collectionsEmptyTitle": "Noch keine Sammlungen",
+    "collectionsEmptyMovies": "Filme derselben TMDB-Sammlung werden hier gruppiert, sobald zwei davon in dieser Mediathek sind.",
+    "collectionsEmptyShows": "In dieser Mediathek gibt es noch keine Sammlungen."
+  },
+  "retry": "Erneut versuchen",
+  "seeAll": "Alle anzeigen",
+  "libraries": {
+    "title": "Mediatheken",
+    "failed": "Deine Mediatheken konnten nicht geladen werden",
+    "scanning": "Wird gescannt…",
+    "sort": "Mediatheken sortieren",
+    "done": "Fertig",
+    "serverOrder": "Reihenfolge des Servers verwenden",
+    "open": "Öffnen",
+    "move": "Verschieben",
+    "sortingHint": "Wähle eine Mediathek, um sie zu verschieben. Deine Reihenfolge gilt auf allen deinen Geräten.",
+    "movingHint": "Pfeile: verschieben, OK: hier ablegen, Zurück: zurücksetzen",
+    "needsNewerServer": "Zum Sortieren der Mediatheken braucht der Server ein neueres Pley.",
+    "noneTitle": "Noch keine Mediatheken",
+    "noneBody": "Bitte den Serverbesitzer, eine Mediathek hinzuzufügen."
+  },
+  "smartFilter": {
+    "genre": "Genre: {{value}}",
+    "label": "Label: {{value}}",
+    "studio": "Studio: {{value}}",
+    "rated": "Freigabe: {{value}}",
+    "watched": "Gesehen",
+    "unwatched": "Nicht gesehen",
+    "inProgress": "Angefangen",
+    "notInProgress": "Nicht angefangen",
+    "from": "Jahr: {{value}}",
+    "after": "Nach {{value}}",
+    "before": "Vor {{value}}",
+    "decade": "{{value}}er-Jahre",
+    "limit": "Höchstens {{value}}",
+    "other": "{{name}}: {{value}}",
+    "sortedBy": "Sortiert nach {{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "Nach Titel",
+        "desc": "Nach Titel, Z bis A"
+      },
+      "year": {
+        "asc": "Älteste zuerst",
+        "desc": "Neueste zuerst"
+      },
+      "originallyAvailableAt": {
+        "asc": "Früheste Veröffentlichung zuerst",
+        "desc": "Neueste Veröffentlichung zuerst"
+      },
+      "addedAt": {
+        "asc": "Älteste Zugänge zuerst",
+        "desc": "Neueste Zugänge zuerst"
+      },
+      "rating": {
+        "asc": "Schlechteste Bewertung zuerst",
+        "desc": "Beste Bewertung zuerst"
+      },
+      "userRating": {
+        "asc": "Deine schlechteste Bewertung zuerst",
+        "desc": "Deine beste Bewertung zuerst"
+      },
+      "lastViewedAt": {
+        "asc": "Am längsten nicht abgespielt zuerst",
+        "desc": "Zuletzt abgespielt zuerst"
+      },
+      "duration": {
+        "asc": "Kürzeste zuerst",
+        "desc": "Längste zuerst"
+      },
+      "viewCount": {
+        "asc": "Am seltensten abgespielt zuerst",
+        "desc": "Am häufigsten abgespielt zuerst"
+      }
+    }
+  }
+}

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   launchd agent for Pley on macOS (runs at login as the current user, so it can
-  read media in your home folder and on mounted volumes). deploy/README.md:
+  read media in your home folder and on mounted volumes), for the release
+  archive's programs; PleyServer.app needs none. deploy/README.md:
     brew install ffmpeg-full
     sudo mkdir -p /usr/local/bin && sudo cp pley pley-transcoder /usr/local/bin/
     cp pley.plist ~/Library/LaunchAgents/pley.server.plist

@@ -12,6 +12,8 @@
         <field id="language" type="string" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/screens/ProfilesScreen.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Colors.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Url.brs" />
@@ -23,7 +25,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Avatar.brs" />
     <children>
         <Label id="title" translation="[0, 200]" width="1920" horizAlign="center" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
-        <QuickGrid id="profiles" translation="[0, 400]" itemComponentName="ProfileTile" numRows="1" numColumns="6" itemSize="[244, 354]" itemSpacing="[24, 0]" drawFocusFeedback="false" />
+        <QuickGrid id="profiles" translation="[0, 400]" itemComponentName="ProfileTile" numRows="1" numColumns="6" itemSize="[292, 354]" itemSpacing="[0, 0]" drawFocusFeedback="false" />
         <Label id="message" translation="[360, 780]" width="1200" wrap="true" maxLines="3" horizAlign="center" color="0xA1A9B6FF" font="font:SmallSystemFont" />
         <PillButtons id="buttons" translation="[660, 900]" minWidth="600" visible="false" />
     </children>

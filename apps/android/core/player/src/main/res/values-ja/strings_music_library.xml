@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_library_recent">最近</string>
+    <string name="music_library_recently_played">最近再生</string>
+    <string name="music_library_recently_added">最近追加</string>
+    <string name="music_library_recently_added_in">最近追加：%1$s</string>
+    <string name="music_library_artists">アーティスト</string>
+    <string name="music_library_playlists">プレイリスト</string>
+    <string name="music_library_albums">アルバム</string>
+    <string name="music_library_songs">トラック</string>
+    <string name="music_library_shuffle">シャッフル再生</string>
+    <string name="music_library_shuffle_off">シャッフルをオフ</string>
+    <string name="music_library_repeat">リピート</string>
+    <string name="music_library_repeat_one">このトラックをリピート</string>
+    <string name="music_library_repeat_off">リピートをオフ</string>
+    <plurals name="music_library_tracks">
+        <item quantity="other">%1$,d曲</item>
+    </plurals>
+    <plurals name="music_library_albums_count">
+        <item quantity="other">アルバム%1$,d枚</item>
+    </plurals>
+    <string name="music_library_disc">ディスク%1$d</string>
+    <string name="music_library_live_tv">ライブTV</string>
+    <string name="music_library_live_favorites">お気に入り</string>
+    <string name="music_library_live_watched_lately">最近視聴</string>
+    <string name="music_library_live_groups">グループ</string>
+    <string name="music_library_live_all_channels">すべてのチャンネル</string>
+    <string name="music_library_live_channels">チャンネル</string>
+    <plurals name="music_library_live_channel_count">
+        <item quantity="other">%1$,dチャンネル</item>
+    </plurals>
+    <string name="music_library_books">本</string>
+    <string name="music_library_continue_listening">続きを聴く</string>
+    <string name="music_library_all_books">すべての本</string>
+    <string name="music_library_music">音楽</string>
+    <string name="music_library_back">15秒戻る</string>
+    <string name="music_library_forward">30秒進む</string>
+    <string name="music_library_speed">速度 %1$s</string>
+    <string name="music_library_chapter">チャプター%1$d</string>
+    <string name="music_library_signed_out">安全な場所で、スマートフォンのPleyを開いてサインインしてください</string>
+    <string name="music_library_open_pley">Pleyを開く</string>
+    <string name="music_library_offline">Pleyサーバーに接続できません</string>
+    <string name="music_library_no_match">Pleyで「%1$s」に一致する音楽が見つかりませんでした</string>
+    <string name="music_library_failed">問題が発生しました。もう一度お試しください。</string>
+    <string name="music_library_unplayable">このトラックは再生できません</string>
+    <plurals name="music_library_unplayable_next">
+        <item quantity="other">このトラックは再生できません。%1$d秒後に次のトラックを再生します。</item>
+    </plurals>
+    <string name="music_library_stopped">サーバーが再生を停止しました</string>
+</resources>

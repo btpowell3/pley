@@ -141,7 +141,7 @@
     "signIn": "Sign in again to ask for movies and shows",
     "signInApprovals": "Sign in again to approve and decline here.",
     "tmdbKey": "TMDB refused this server's key",
-    "tmdbKeyManage": "Fix it in the server's settings: Settings → Server, on the web.",
+    "tmdbKeyManage": "Fix it in the server's settings: Settings → Metadata, on the web.",
     "tmdbKeyBody": "An administrator needs to check it.",
     "tmdbDown": "TMDB isn't answering",
     "tmdbDownBody": "Its details and pictures come back once it answers again.",

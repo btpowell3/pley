@@ -22,29 +22,35 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Nav.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Auth.brs" />
     <children>
-        <Logo id="logo" translation="[96, 60]" />
-        <Label id="title" translation="[96, 180]" width="1500" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
-        <Label id="server" translation="[96, 262]" width="1500" color="0xA1A9B6FF" font="font:SmallerSystemFont" />
-        <Label id="intro" translation="[96, 306]" width="1500" color="0xED6C6DFF" visible="false" font="font:SmallerSystemFont" />
+        <Logo id="logo" translation="[192, 60]" />
+        <Label id="title" translation="[192, 180]" width="1404" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
+        <Label id="server" translation="[192, 262]" width="1404" color="0xA1A9B6FF" font="font:SmallerSystemFont" />
+        <Label id="intro" translation="[192, 306]" width="1404" color="0xED6C6DFF" visible="false" font="font:SmallerSystemFont" />
         <!-- Shown when the server requires two-step sign-in (older servers
              don't say): here, or below the intro when that shows, with the
              steps, the status and the buttons a line lower. -->
-        <Label id="twoStep" translation="[96, 306]" width="1500" color="0xA1A9B6FF" visible="false" font="font:SmallerSystemFont" />
+        <Label id="twoStep" translation="[192, 306]" width="1404" color="0xA1A9B6FF" visible="false" font="font:SmallerSystemFont" />
         <Group id="steps">
-            <Label id="goTo" translation="[96, 380]" width="1248" color="0xE9EBEFFF" font="font:MediumSystemFont" />
-            <Label id="url" translation="[96, 432]" width="1248" maxLines="2" color="0x7DD3FCFF" font="font:ExtraLargeBoldSystemFont" />
-            <Label id="enterCode" translation="[96, 530]" width="1248" color="0xE9EBEFFF" font="font:MediumSystemFont" />
-            <Rectangle id="codeBox" translation="[96, 586]" width="760" height="150" color="0x191D24FF" />
-            <Label id="code" translation="[96, 586]" width="760" height="150" horizAlign="center" vertAlign="center" text="…" color="0xE9EBEFFF" font="font:LargestSystemFont" />
-            <Label id="sameNetwork" translation="[96, 760]" width="1248" color="0x7E8795FF" font="font:SmallestSystemFont" />
+            <Label id="goTo" translation="[192, 380]" width="1152" color="0xE9EBEFFF" font="font:MediumSystemFont" />
+            <Label id="url" translation="[192, 432]" width="1152" maxLines="2" color="0x7DD3FCFF" font="font:ExtraLargeBoldSystemFont" />
+            <Label id="enterCode" translation="[192, 530]" width="1152" color="0xE9EBEFFF" font="font:MediumSystemFont" />
+            <Rectangle id="codeBox" translation="[192, 586]" width="760" height="150" color="0x191D24FF" />
+            <Label id="code" translation="[192, 586]" width="760" height="150" horizAlign="center" vertAlign="center" text="…" color="0xE9EBEFFF" font="font:LargestSystemFont" />
+            <Label id="sameNetwork" translation="[192, 760]" width="1152" color="0x7E8795FF" font="font:SmallestSystemFont" />
             <!-- Shown once it has loaded: older servers don't draw one. -->
             <Group id="qrBox" translation="[1384, 380]" visible="false">
                 <Label id="scan" width="440" horizAlign="center" color="0xE9EBEFFF" font="font:MediumSystemFont" />
                 <Poster id="qr" translation="[0, 52]" width="440" height="440" loadDisplayMode="scaleToFit" />
             </Group>
         </Group>
-        <Label id="status" translation="[96, 812]" width="1248" wrap="true" maxLines="2" color="0xA1A9B6FF" font="font:MediumSystemFont" />
-        <PillButtons id="actions" translation="[96, 900]" layoutDirection="horiz" minWidth="380" />
+        <!-- Signed in: a check on the success color over who it is, as
+             Android TV's, the title and the server under it. -->
+        <Group id="done" translation="[192, 180]" visible="false">
+            <Poster id="doneBack" width="128" height="128" uri="pkg:/images/ui/r12.9.png" />
+            <Poster id="doneCheck" translation="[32, 32]" width="64" height="64" uri="pkg:/images/ui/icon-check-40.png" />
+        </Group>
+        <Label id="status" translation="[192, 812]" width="1152" wrap="true" maxLines="2" color="0xA1A9B6FF" font="font:MediumSystemFont" />
+        <PillButtons id="actions" translation="[192, 900]" layoutDirection="horiz" minWidth="380" />
         <Timer id="leave" duration="1.2" />
         <!-- Its letters end at the screen's right margin, centered on the
              logo's line. -->

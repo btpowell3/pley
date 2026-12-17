@@ -1,0 +1,46 @@
+{
+  "actions": {
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "shuffle": "Karıştır",
+    "shuffleOff": "Karıştırmayı durdur",
+    "nowPlaying": "Şimdi çalıyor",
+    "next": "Sonraki",
+    "previous": "Önceki",
+    "retry": "Tekrar dene",
+    "back": "Geri"
+  },
+  "pages": {
+    "artist": "Sanatçı",
+    "albums": "Albümler",
+    "loading": "Yükleniyor…",
+    "noAlbums": "Albüm bulunamadı.",
+    "noTracks": "Parça bulunamadı",
+    "nothingToPlay": "Oynatılacak bir şey yok: hiç parçası yok.",
+    "artistNotFound": "Sanatçı bulunamadı",
+    "albumNotFound": "Albüm bulunamadı",
+    "notFoundBody": "Kaldırılmış olabilir ya da bu profil onu göremiyor.",
+    "offline": "Sunucunuza ulaşılamıyor",
+    "artistFailed": "Bu sanatçı yüklenemedi",
+    "albumFailed": "Bu albüm yüklenemedi",
+    "disc": "{{number}}. Disk"
+  },
+  "count": {
+    "albums_one": "{{count, number}} albüm",
+    "albums_other": "{{count, number}} albüm",
+    "tracks_one": "{{count, number}} parça",
+    "tracks_other": "{{count, number}} parça"
+  },
+  "nowPlaying": {
+    "upNext": "Sıradaki",
+    "loading": "Yükleniyor…",
+    "nothingTitle": "Hiçbir şey çalmıyor",
+    "nothingBody": "Bir albüm ya da sanatçı çalın, burada görünsün."
+  },
+  "errors": {
+    "offline": "Sunucuya ulaşılamıyor.",
+    "signedOut": "Çalmak için yeniden oturum açın.",
+    "stopped": "Çalma, sunucu tarafından durduruldu.",
+    "unplayable": "Bu parça çalınamıyor."
+  }
+}

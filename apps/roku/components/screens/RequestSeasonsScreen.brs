@@ -62,7 +62,7 @@ sub showSeasons()
     m.words.text = reqAskWords(summary.access)
     words = reqAllowance(m.allowanceShown, now)
     m.allowanceText = words.text
-    m.allowance.text = (words.text + " " + words.limits).Trim()
+    m.allowance.text = i18nJoinSentences(words.text, words.limits)
     m.seasons.content = nodesContent(m.rows)
     ' The first ticked season, else the first that can be asked for.
     first = -1

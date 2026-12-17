@@ -165,9 +165,14 @@ public final class ServerEvents {
         self.window = window
     }
 
-    /// Reads `signals` until `stop`, or until they end.
+    /// Reads `signals` until `stop`, or until they end. Changes gathered
+    /// and not sent yet still go out: the app notes its own as the stream
+    /// opens (back in the foreground), and the stream's first connection
+    /// doesn't fetch everything again.
     public func start(_ signals: AsyncStream<EventSignal>) {
+        let waiting = pending
         stop()
+        if !waiting.isEmpty { gather(waiting) }
         connections = 0
         reading = Task { [weak self] in
             for await signal in signals {

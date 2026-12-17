@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_quality_original">Original</string>
+    <string name="session_quality_automatic">Automatisch</string>
+    <string name="session_quality_automatic_playing">Automatisch · %1$s</string>
+    <string name="session_quality_automatic_hint">Passt sich laufend den Bedingungen an</string>
+    <string name="session_quality_automatic_now">Jetzt %1$s</string>
+    <string name="session_quality_lowered_notice">Qualität auf %1$s gesenkt</string>
+    <string name="session_quality_lowered_network">Für deine Verbindung gesenkt</string>
+    <string name="session_quality_lowered_device">Für dieses Gerät gesenkt</string>
+
+    <string name="session_skip_intro">Intro überspringen</string>
+    <string name="session_skip_credits">Abspann überspringen</string>
+
+    <string name="session_up_next">Als Nächstes</string>
+    <string name="session_up_next_episode">Als Nächstes · %1$s</string>
+    <string name="session_last_episode">Das ist die letzte Folge</string>
+    <string name="session_last_in_queue">Das ist der letzte Eintrag</string>
+
+    <string name="session_subtitles_off">Aus</string>
+    <string name="session_subtitles_failed">Diese Untertitel konnten nicht geladen werden.</string>
+
+    <string name="session_method_direct">Direkte Wiedergabe</string>
+    <string name="session_method_downloaded">Heruntergeladen</string>
+    <string name="session_error_download_needs_server">Dieser Download lässt sich auf diesem Gerät nicht offline abspielen. Verbinde dich mit deinem Server, um ihn abzuspielen.</string>
+    <string name="session_drive_unplayable">Dieser Fernseher kann diese Datei so nicht abspielen, und für eine Datei auf einem Laufwerk gibt es keinen Server, der sie umwandelt.</string>
+    <string name="session_drive_stuck">Dieser Fernseher spielt diese Datei nicht ab: Das Bild ist nie erschienen. Da kein Server sie umwandeln kann, versuch es mit einer anderen Kopie.</string>
+    <string name="session_drive_unreadable">Dieses Video kann nicht gelesen werden. Vielleicht wurde das Laufwerk abgezogen.</string>
+    <string name="session_drive_speed_undecodable">Nicht für diese Datei: Ihr Ton geht unverändert an deinen Receiver, und hier decodiert ihn nichts</string>
+    <string name="session_method_remux">Direkter Stream</string>
+    <string name="session_method_transcode">Transkodierung</string>
+    <string name="session_method_remux_audio">Direkter Stream · Audio-Transkodierung</string>
+    <string name="session_fallback_unplayable">Dieses Gerät konnte die Originaldatei nicht abspielen.</string>
+    <string name="session_fallback_audio_unplayable">Dieses Gerät konnte den Originalton nicht abspielen.</string>
+    <string name="session_fallback_not_smooth">Das Original lief auf diesem Gerät nicht flüssig.</string>
+    <string name="session_slow_server">Der Server kommt bei diesem Video nicht hinterher. Versuch eine niedrigere Qualität.</string>
+
+    <string name="session_row_video">Video</string>
+    <string name="session_row_audio">Audio</string>
+    <string name="session_row_bitrate">Bitrate</string>
+    <string name="session_row_encoder">Encoder</string>
+    <string name="session_row_hdr">Angezeigt als</string>
+    <string name="session_row_subtitles">Untertitel</string>
+    <string name="session_row_speed">Tempo</string>
+    <string name="session_tone_mapped">SDR (Tone-Mapping mit %1$s)</string>
+    <string name="session_burned_in">Eingebrannt</string>
+    <string name="session_speed">%1$s× Echtzeit</string>
+    <string name="session_speed_ready">%1$s× Echtzeit · %2$d s bereit</string>
+    <string name="session_pipeline_hybrid">GPU und CPU</string>
+    <string name="session_pipeline_copy">Kopie</string>
+
+    <string name="session_engine_video">Video: %1$s %2$d×%3$d</string>
+    <string name="session_engine_video_rate">Video: %1$s %2$d×%3$d %4$s fps</string>
+    <string name="session_engine_video_decoder">Videodecoder: %1$s</string>
+    <string name="session_engine_audio">Audio: %1$s %2$d K.</string>
+    <string name="session_engine_audio_decoder">Audiodecoder: %1$s</string>
+    <string name="session_engine_dropped">Verlorene Frames: %1$d von %2$d</string>
+
+    <string name="session_speed_undecodable">Nicht für diesen Download: Sein Ton geht unverändert an deinen Receiver, und hier decodiert ihn nichts</string>
+    <string name="session_speed_unconverted">Gerade nicht: Der Ton geht unverändert an deinen Receiver, hier decodiert ihn nichts, und der Server konnte ihn nicht umwandeln</string>
+
+    <string name="session_search_not_set_up">Die Untertitelsuche ist auf diesem Server nicht eingerichtet</string>
+    <string name="session_search_unsupported">Dieser Server kann nicht nach Untertiteln suchen: Vielleicht braucht er ein Update</string>
+    <string name="session_search_nothing">Keine Untertitel für diese Datei gefunden</string>
+    <string name="session_search_failed">Keine Untertitel gefunden: %1$s</string>
+    <string name="session_search_exact">Passend zu dieser Datei</string>
+    <plurals name="session_search_downloads">
+        <item quantity="one">%1$,d Download</item>
+        <item quantity="other">%1$,d Downloads</item>
+    </plurals>
+    <string name="session_search_added">Untertitel hinzugefügt</string>
+
+    <string name="session_error_unplayable">Dieses Video kann auf diesem Gerät nicht abgespielt werden.</string>
+    <string name="session_error_stuck">Dieses Video läuft auf diesem Gerät nicht: Es bleibt jedes Mal an derselben Stelle stehen.</string>
+    <string name="session_error_short">Dieses Video endet vor der Stelle, ab der es spielen sollte.</string>
+    <string name="session_error_stopped">Die Wiedergabe wurde unterbrochen und kam nicht wieder in Gang.</string>
+    <string name="session_error_network">Prüfe, ob der Server läuft und dieses Gerät in seinem Netzwerk ist.</string>
+    <string name="session_error_unreachable">%1$s Prüfe, ob der Server läuft und dieses Gerät in seinem Netzwerk ist.</string>
+    <string name="session_error_engine">Wiedergabe fehlgeschlagen (%1$s).</string>
+    <string name="session_error_no_file">Zu diesem Eintrag gibt es keine Datei zum Abspielen.</string>
+    <string name="session_sign_in_to_play">Zum Abspielen anmelden</string>
+</resources>

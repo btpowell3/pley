@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_drive_title">USBドライブ</string>
+    <string name="tv_drive_space">空き%1$s / %2$s</string>
+    <string name="tv_drive_up">上のフォルダーへ</string>
+    <string name="tv_drive_resumes">%1$s · %2$sから再開</string>
+    <string name="tv_drive_none_title">USBドライブがありません</string>
+    <string name="tv_drive_none_body">テレビにUSBドライブを接続すると、その動画をここで再生できます。</string>
+    <string name="tv_drive_unreadable_title">このフォルダーを読み取れません</string>
+    <string name="tv_drive_unreadable_body">ドライブが取り外された可能性があります。</string>
+    <string name="tv_drive_empty_title">再生できるものがありません</string>
+    <string name="tv_drive_empty_body">このフォルダーには動画もフォルダーもありません。</string>
+    <string name="tv_drive_refused_title">Pleyにドライブの読み取りを許可してください</string>
+    <string name="tv_drive_refused_body">USBドライブの内容を一覧表示して再生するには、Pleyに動画へのアクセスを許可する必要があります。</string>
+    <string name="tv_drive_open_settings">設定を開く</string>
+</resources>

@@ -509,7 +509,7 @@ public sealed class PlaylistModel : IDisposable
         if (page.Video)
         {
             var item = start.Item;
-            PlayRequested?.Invoke(new PlayRequest(item.Id, item.UserState.Watched ? 0 : item.UserState.PositionMs, false, Queue: new PlayQueue.Playlist(PlaylistId)));
+            PlayRequested?.Invoke(new PlayRequest(item.Id, item.UserState.PositionMs, false, Queue: new PlayQueue.Playlist(PlaylistId)));
         }
         else Told?.Invoke(new PlaylistEvent.Open(SearchRules.Opens(start.Item)));
     }

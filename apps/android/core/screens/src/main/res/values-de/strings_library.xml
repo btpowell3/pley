@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="library_entry_movies">
+        <item quantity="one">%1$,d Film</item>
+        <item quantity="other">%1$,d Filme</item>
+    </plurals>
+    <plurals name="library_entry_shows">
+        <item quantity="one">%1$,d Serie</item>
+        <item quantity="other">%1$,d Serien</item>
+    </plurals>
+    <plurals name="library_entry_artists">
+        <item quantity="one">%1$,d Künstler</item>
+        <item quantity="other">%1$,d Künstler</item>
+    </plurals>
+    <plurals name="library_entry_items">
+        <item quantity="one">%1$,d Eintrag</item>
+        <item quantity="other">%1$,d Einträge</item>
+    </plurals>
+
+    <string name="library_filter_genre">Genre: %1$s</string>
+    <string name="library_filter_label">Label: %1$s</string>
+    <string name="library_filter_studio">Studio: %1$s</string>
+    <string name="library_filter_rated">Freigabe: %1$s</string>
+    <string name="library_filter_watched">Gesehen</string>
+    <string name="library_filter_unwatched">Nicht gesehen</string>
+    <string name="library_filter_in_progress">Angefangen</string>
+    <string name="library_filter_not_in_progress">Nicht angefangen</string>
+    <string name="library_filter_from">Aus %1$s</string>
+    <string name="library_filter_after">Nach %1$s</string>
+    <string name="library_filter_before">Vor %1$s</string>
+    <string name="library_filter_decade">Die %1$ser</string>
+    <string name="library_filter_at_most">Höchstens %1$s</string>
+    <string name="library_filter_other">%1$s: %2$s</string>
+    <string name="library_filter_any_hdr">Beliebiges HDR</string>
+
+    <string name="library_filter_title_asc">Nach Titel</string>
+    <string name="library_filter_title_desc">Nach Titel, Z bis A</string>
+    <string name="library_filter_year_asc">Älteste zuerst</string>
+    <string name="library_filter_year_desc">Neueste zuerst</string>
+    <string name="library_filter_release_asc">Früheste Veröffentlichung zuerst</string>
+    <string name="library_filter_release_desc">Neueste Veröffentlichung zuerst</string>
+    <string name="library_filter_added_asc">Älteste Zugänge zuerst</string>
+    <string name="library_filter_added_desc">Neueste Zugänge zuerst</string>
+    <string name="library_filter_rating_asc">Schlechteste Bewertung zuerst</string>
+    <string name="library_filter_rating_desc">Beste Bewertung zuerst</string>
+    <string name="library_filter_user_rating_asc">Deine schlechteste Bewertung zuerst</string>
+    <string name="library_filter_user_rating_desc">Deine beste Bewertung zuerst</string>
+    <string name="library_filter_played_asc">Am längsten nicht abgespielt zuerst</string>
+    <string name="library_filter_played_desc">Zuletzt abgespielt zuerst</string>
+    <string name="library_filter_duration_asc">Kürzeste zuerst</string>
+    <string name="library_filter_duration_desc">Längste zuerst</string>
+    <string name="library_filter_plays_asc">Am seltensten abgespielt zuerst</string>
+    <string name="library_filter_plays_desc">Am häufigsten abgespielt zuerst</string>
+    <string name="library_filter_sorted_by">Sortiert nach %1$s</string>
+
+    <string name="collection_order_release">Nach Erscheinungsdatum</string>
+    <string name="collection_order_title">Nach Titel</string>
+    <string name="collection_order_custom">Eigene Reihenfolge</string>
+</resources>

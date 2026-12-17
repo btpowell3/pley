@@ -1,5 +1,6 @@
 sub init()
     m.c = uiColors()
+    m.shapes = uiShapes()
     m.top.focusable = true
     m.chipNodes = []
     m.top.observeField("focusedChild", "onLook")
@@ -23,14 +24,15 @@ sub onChips()
     x = 0
     for each chip in m.top.chips
         group = m.top.createChild("Group")
-        ' A page's buttons have corners of 8, chips and tabs of 12.
+        ' A page's buttons have corners of 8, chips and tabs of 12 (the
+        ' theme's: Sunshine's are rounder).
         back = group.createChild("Poster")
-        back.uri = "pkg:/images/ui/r12.9.png"
+        back.uri = m.shapes.r12
         edge = group.createChild("Poster")
-        edge.uri = "pkg:/images/ui/edge.9.png"
+        edge.uri = m.shapes.edge
         if look = "buttons"
-            back.uri = "pkg:/images/ui/r8.9.png"
-            edge.uri = "pkg:/images/ui/edge8.9.png"
+            back.uri = m.shapes.r8
+            edge.uri = m.shapes.edge8
         end if
         edge.blendColor = m.c.borderStrong
         edge.visible = look = "buttons"
@@ -131,6 +133,8 @@ end sub
 ' (danger), as the rail's; else plain, in bold after the words, as a
 ' row of eight tabs has room for.
 function makeNumber(group as object, chip as object) as object
+    ' Its corners as the rail's numbers', in every theme: Sunshine's rounder
+    ' box is taller than the number's 36 px.
     back = group.createChild("Poster")
     back.uri = "pkg:/images/ui/r12.9.png"
     text = group.createChild("Label")
@@ -185,6 +189,9 @@ sub onLook()
         chip.edge.visible = look = "buttons" and not lit
         chip.label.color = words
         if chip.icon <> invalid then chip.icon.blendColor = words
+        ' A chip chosen (a filter kept, a listing shown) leads with the
+        ' accent's check, as Android TV's selected chips: a mark, not a fill.
+        if chip.icon <> invalid and look = "chips" and (i = m.top.current or chip.selected) and not lit then chip.icon.blendColor = m.c.accent
         if chip.number <> invalid then lookNumber(chip.number, lit, words)
         if chip.caption <> invalid then chip.caption.visible = lit
     end for

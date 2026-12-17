@@ -1,5 +1,7 @@
 package app.pley.android.model
 
+import app.pley.android.model.format.DateStyle
+import app.pley.android.model.format.TimeStyle
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -193,6 +195,24 @@ class PleyJsonTest {
             """{"name":"Den","version":"1.0.0","setup_required":false,"setup_code_required":false,"two_step_required":true}""",
             PleyJson.encodeToString(ServerInfo.serializer(), ServerInfo("Den", "1.0.0", twoStepRequired = true)),
         )
+    }
+
+    @Test
+    fun theServerSaysItsDateAndTimeFormats() {
+        fun info(json: String) = PleyJson.decodeFromString(ServerInfo.serializer(), json)
+        val said = info("""{"name":"Den","version":"1.0.0","date_format":"dmy-dots","time_format":"24"}""")
+        assertEquals(DateStyle.DmyDots, DateStyle.of(said.dateFormat))
+        assertEquals(TimeStyle.Hours24, TimeStyle.of(said.timeFormat))
+        // A server from before them says nothing, and one after may name a format this app doesn't have: Automatic.
+        val others = listOf(
+            """{"name":"Den","version":"1.0.0"}""",
+            """{"name":"Den","version":"1.0.0","date_format":null,"time_format":null}""",
+            """{"name":"Den","version":"1.0.0","date_format":"dd.mm.yyyy","time_format":"24h"}""",
+        )
+        for (json in others) {
+            assertEquals(json, DateStyle.Auto, DateStyle.of(info(json).dateFormat))
+            assertEquals(json, TimeStyle.Auto, TimeStyle.of(info(json).timeFormat))
+        }
     }
 
     @Test

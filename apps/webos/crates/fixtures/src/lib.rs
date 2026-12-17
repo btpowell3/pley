@@ -285,6 +285,7 @@ impl FixtureServer {
             subtitle_search: true,
             two_step_required: false,
             server_language: Some("en".into()),
+            server_formats: None,
             language_route_refusal: None,
             subtitle_asks: Default::default(),
             added_subtitles: Default::default(),
@@ -430,6 +431,12 @@ impl FixtureServer {
     /// The server language (`language` in `GET /api/server`).
     pub fn set_server_language(&self, language: &str) {
         lock(&self.shared.state).server_language = Some(language.to_string());
+    }
+
+    /// The default date and time formats an administrator set (`date_format` and `time_format` in
+    /// `GET /api/server`).
+    pub fn set_server_formats(&self, date: &str, time: &str) {
+        lock(&self.shared.state).server_formats = Some((date.to_string(), time.to_string()));
     }
 
     /// A Pley from before languages: `GET /api/server` names none, and `PUT /api/me/language`,

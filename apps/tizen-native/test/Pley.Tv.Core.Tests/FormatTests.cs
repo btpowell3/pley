@@ -110,6 +110,19 @@ public class FormatTests
     }
 
     [Fact]
+    public void A_rewatch_stopped_part_way_shows_its_progress_not_the_tick()
+    {
+        var watched = Item(userState: new UserState { Watched = true }, durationMs: 3_600_000);
+        var rewatch = Item(userState: new UserState { PositionMs = 900_000, Watched = true }, durationMs: 3_600_000);
+        Assert.False(Format.IsInProgress(watched));
+        Assert.True(Format.IsInProgress(rewatch));
+        var tick = TileModel.Of(watched, TileKind.Poster, "https://pley.example.com");
+        Assert.Equal((0f, true), (tick.Progress, tick.Watched));
+        var tile = TileModel.Of(rewatch, TileKind.Poster, "https://pley.example.com");
+        Assert.Equal((0.25f, false), (tile.Progress, tile.Watched));
+    }
+
+    [Fact]
     public void Asks_the_server_for_the_bucket_a_picture_fills()
     {
         Assert.Equal(240, Artwork.Bucket(216));

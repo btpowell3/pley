@@ -1,0 +1,2 @@
+/* Why macOS asks to let Pley reach the local network. */
+"NSLocalNetworkUsageDescription" = "Pley findet Google-Cast- und AirPlay-Geräte in deinem Netzwerk, und die Pley-Apps finden diesen Server.";

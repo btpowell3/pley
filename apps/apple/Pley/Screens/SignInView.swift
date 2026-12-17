@@ -1,6 +1,7 @@
 import PleyAuth
 import PleyCommon
 import PleyNetwork
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -20,7 +21,7 @@ struct SignInView: View {
                     Text(model.entry.name)
                         .font(.title.bold())
                     Text(Servers.displayAddress(model.entry.origin))
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                 }
                 .multilineTextAlignment(.center)
                 if let notice = model.notice {
@@ -56,7 +57,7 @@ struct SignInView: View {
             VStack(spacing: 12) {
                 if case .failed(let why) = model.phase {
                     Text(asSentence(why))
-                        .foregroundStyle(.red)
+                        .dangerText()
                         .multilineTextAlignment(.center)
                 }
                 if model.canUseBrowser {
@@ -65,7 +66,7 @@ struct SignInView: View {
                     } label: {
                         Text("Sign in with your browser").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.themedProminent)
                     .accessibilityIdentifier("signIn.browser")
                     .controlSize(.large)
                 }
@@ -113,10 +114,10 @@ private struct CodeView: View {
                 ProgressView().controlSize(.small)
                 Text("Waiting for you to allow it…")
             }
-            .foregroundStyle(.secondary)
+            .mutedText()
             Text("The code runs out in \(SignInModel.minutes(secondsLeft)).")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .monospacedDigit()
             Button("Cancel", role: .cancel, action: cancel)
                 .buttonStyle(.bordered)

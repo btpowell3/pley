@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_invitations_description">Teile deine Mediatheken mit Freunden: Mit jedem Link können sie sich ein eigenes Konto erstellen.</string>
+    <string name="admin_invitations_new">Neue Einladung</string>
+    <string name="admin_invitations_empty_title">Noch keine Einladungen</string>
+    <string name="admin_invitations_empty_description">Erstelle einen Link und schick ihn jemandem. Du wählst, welche Mediatheken die Person sieht, und auf Wunsch eine Altersgrenze.</string>
+    <string name="admin_invitations_copy_link">Link kopieren</string>
+    <string name="admin_invitations_copy_link_of">Link der Einladung %1$s kopieren</string>
+    <string name="admin_invitations_copied">Kopiert</string>
+    <string name="admin_invitations_status_used">Verwendet</string>
+    <string name="admin_invitations_status_expired">Abgelaufen</string>
+    <string name="admin_invitations_status_active">Aktiv</string>
+    <plurals name="admin_invitations_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <string name="admin_invitations_never">Nie</string>
+    <plurals name="admin_invitations_sign_ups_left">
+        <item quantity="one">noch %1$d Registrierung</item>
+        <item quantity="other">noch %1$d Registrierungen</item>
+    </plurals>
+    <string name="admin_invitations_expires">läuft %1$s ab</string>
+    <string name="admin_invitations_expired">abgelaufen %1$s</string>
+    <string name="admin_invitations_never_expires">läuft nie ab</string>
+    <string name="admin_invitations_created">erstellt %1$s</string>
+    <string name="admin_invitations_delete">Einladung %1$s löschen</string>
+    <string name="admin_invitations_delete_title">Einladung löschen?</string>
+    <string name="admin_invitations_delete_message">Der Link funktioniert dann nicht mehr. Konten, die schon damit erstellt wurden, bleiben bestehen.</string>
+    <string name="admin_invitations_delete_action">Löschen</string>
+    <string name="admin_invitations_deleted">Einladung gelöscht</string>
+    <string name="admin_invitations_create_link">Link erstellen</string>
+    <string name="admin_invitations_intro">Wer den Link hat, kann sich ein eigenes Konto erstellen. Diese Personen kommen als Freunde dieses Servers dazu (nicht als Haushaltsmitglieder), mit dem Zugriff, den du hier wählst.</string>
+    <string name="admin_invitations_expires_label">Link läuft ab</string>
+    <string name="admin_invitations_uses">Anzahl der Registrierungen</string>
+    <string name="admin_invitations_note">Notiz</string>
+    <string name="admin_invitations_note_hint">Nur du siehst sie, z. B. für wen der Link ist.</string>
+    <string name="admin_invitations_pick_library">Wähle mindestens eine Mediathek aus oder teile alle.</string>
+    <string name="admin_invitations_at_least_one">Der Link muss mindestens eine Registrierung erlauben.</string>
+    <string name="admin_invitations_ready_title">Einladung fertig</string>
+    <string name="admin_invitations_ready_send">Schick diesen Link an die Person, die du einlädst:</string>
+    <string name="admin_invitations_ready_link">Einladungslink</string>
+    <string name="admin_invitations_ready_expires">Läuft %1$s ab.</string>
+    <string name="admin_invitations_share">Teilen</string>
+    <string name="admin_invitations_done">Fertig</string>
+</resources>

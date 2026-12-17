@@ -1,0 +1,20 @@
+{
+  "hero": {
+    "info": "Informacje"
+  },
+  "states": {
+    "failed": "Nie udało się wczytać strony głównej",
+    "noLibraries": "Nie ma jeszcze bibliotek",
+    "noLibrariesBody": "Poproś właściciela serwera o dodanie biblioteki.",
+    "scanning": "Skanowanie bibliotek…",
+    "scanningBody": "Nowe pozycje pojawią się tutaj, gdy tylko zostaną znalezione.",
+    "empty": "Nic tu jeszcze nie ma",
+    "emptyBody": "Twoje biblioteki są puste. Dodaj multimedia do folderów bibliotek i uruchom skanowanie."
+  },
+  "comesNext": "Ta strona pojawi się wkrótce w aplikacji natywnej.",
+  "featured": {
+    "newIn": "Nowość w bibliotece {{library}}",
+    "new": "Nowość",
+    "onList": "Na twojej liście"
+  }
+}

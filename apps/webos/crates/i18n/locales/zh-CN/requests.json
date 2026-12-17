@@ -149,7 +149,7 @@
     "tmdbDown": "TMDB 没有响应",
     "tmdbDownText": "请稍后重试。",
     "tmdbKey": "TMDB 拒绝了此服务器的密钥",
-    "tmdbKeyManage": "在网页版的「设置 → 服务器」中查看。",
+    "tmdbKeyManage": "在网页版的「设置 → 元数据」中查看。",
     "tmdbKeyText": "需要管理员进行检查。",
     "signIn": "重新登录以请求电影和剧集",
     "askAgain": "你可以在 {{when}} 再次请求。",
@@ -249,24 +249,6 @@
     "someoneSees": "请求人会看到它被拒绝，如果你填写原因，也会看到原因。",
     "reason": "原因（可选）",
     "done": "完成"
-  },
-  "dates": {
-    "day": "{{month}}{{day}}日",
-    "dayYear": "{{year}}年{{month}}{{day}}日"
-  },
-  "months": {
-    "jan": "1月",
-    "feb": "2月",
-    "mar": "3月",
-    "apr": "4月",
-    "may": "5月",
-    "jun": "6月",
-    "jul": "7月",
-    "aug": "8月",
-    "sep": "9月",
-    "oct": "10月",
-    "nov": "11月",
-    "dec": "12月"
   },
   "time": {
     "justNow": "刚刚",

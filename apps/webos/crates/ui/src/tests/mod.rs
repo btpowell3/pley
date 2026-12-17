@@ -35,3 +35,29 @@ fn t(name: &str, key: usize) -> Id {
 fn press(h: &mut Harness, key: Key, draw: &mut dyn FnMut(&mut Ui)) -> Option<Id> {
     h.step(Step::Press(key), draw).focused
 }
+
+#[test]
+fn audio_guidance_pauses_between_parts_as_their_language_ends_a_sentence() {
+    let cases: [(&[&str], &str); 5] = [
+        // Chinese and Japanese end with 。 and no space; one that has its stop keeps it.
+        (
+            &["ドライブがありません", "USBドライブを接続してください。"],
+            "ドライブがありません。USBドライブを接続してください。",
+        ),
+        (&["読み込めません。", "もう一度お試しください。"], "読み込めません。もう一度お試しください。"),
+        (&["没有驱动器！", "请插入 USB 驱动器。"], "没有驱动器！请插入 USB 驱动器。"),
+        // Korean, written with spaces, pauses with a dot, as English does.
+        (&["드라이브가 없습니다", "USB 드라이브를 연결하세요."], "드라이브가 없습니다. USB 드라이브를 연결하세요."),
+        (&["No drive", "Plug in a USB drive.", "Done!", "Next"], "No drive. Plug in a USB drive. Done! Next"),
+    ];
+    for (parts, heard) in cases {
+        let mut h = Harness::new();
+        h.state.set_speaking(true);
+        h.idle(&mut |ui: &mut Ui| {
+            for part in parts {
+                ui.announce(*part);
+            }
+        });
+        assert_eq!(h.state.take_speech().as_deref(), Some(heard));
+    }
+}

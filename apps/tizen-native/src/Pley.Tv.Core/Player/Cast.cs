@@ -324,8 +324,8 @@ public sealed class CastReceiver
         }
     }
 
-    /// <summary>Where Play starts a title: the start once watched, else where it was left.</summary>
-    static long ResumeOf(ItemSummary item) => item.UserState.Watched ? 0 : Math.Max(0, item.UserState.PositionMs);
+    /// <summary>Where Play starts a title: where it was left, a rewatch too.</summary>
+    static long ResumeOf(ItemSummary item) => Math.Max(0, item.UserState.PositionMs);
 
     /// <summary>An album's tracks, in order.</summary>
     async Task<List<ItemSummary>> Tracks(long albumId) => (await server.Children(albumId)).Where(i => i.Kind == "track").ToList();

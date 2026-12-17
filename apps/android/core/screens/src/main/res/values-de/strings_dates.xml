@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings' Date format and Time format, beside Language, on phones and TVs: kept on the device. -->
+<resources>
+    <string name="dates_date_format">Datumsformat</string>
+    <string name="dates_time_format">Zeitformat</string>
+    <!-- %1$s is today's date, or the time now, as Automatic writes it on this device ("Dec 5, 2026", "21:05"). -->
+    <string name="dates_automatic">Automatisch (%1$s)</string>
+    <!-- %1$s is the time now on that clock ("21:05", "9:05 PM"). -->
+    <string name="dates_24_hour">24 Stunden (%1$s)</string>
+    <string name="dates_12_hour">12 Stunden (%1$s)</string>
+    <!-- Under the two rows on phones. -->
+    <string name="dates_hint">Datums- und Zeitformat für dieses Gerät.</string>
+</resources>

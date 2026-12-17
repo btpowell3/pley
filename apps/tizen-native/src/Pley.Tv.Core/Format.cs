@@ -201,9 +201,10 @@ public static class Format
     /// <summary>A video the player plays: a movie, an episode or an extra.</summary>
     public static bool IsPlayableVideo(string kind) => kind is "movie" or "episode" or "extra";
 
-    /// <summary>An item's resume point is worth showing: started, not finished, not marked watched.</summary>
+    /// <summary>An item's resume point is worth showing: started and not finished, a video's rewatch too (a place is always an unfinished play).</summary>
     public static bool IsInProgress(ItemSummary item) =>
-        item.DurationMs != null && !item.UserState.Watched && item.UserState.PositionMs > 0 && item.UserState.PositionMs < item.DurationMs;
+        item.DurationMs != null && (IsPlayableVideo(item.Kind) || !item.UserState.Watched)
+        && item.UserState.PositionMs > 0 && item.UserState.PositionMs < item.DurationMs;
 
     /// <summary>What a screen reader says for a tile: "Glasshouse, Season 2 Episode 5, 26 minutes left".</summary>
     public static string TileDescription(ItemSummary item)

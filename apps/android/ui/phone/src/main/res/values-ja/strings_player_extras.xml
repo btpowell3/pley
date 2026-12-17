@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_sync">同期</string>
+    <string name="player_sync_earlier">字幕を早く表示</string>
+    <string name="player_sync_later">字幕を遅く表示</string>
+    <string name="player_sync_reset">リセット</string>
+    <string name="player_audio_delay">音声の遅延</string>
+    <string name="player_audio_earlier">音声を早める</string>
+    <string name="player_audio_later">音声を遅らせる</string>
+    <string name="player_speed">速度</string>
+    <string name="player_find_subtitles">字幕を検索…</string>
+    <string name="player_searching">検索中…</string>
+    <string name="player_adding">追加中…</string>
+    <string name="player_stopped_title">再生が停止しました</string>
+</resources>

@@ -82,12 +82,13 @@ jobs:
           retention-days: 14
 
   # ---- Release (called by release.yml) ---------------------------------------
+  # Built beside the checks above: Release publishes nothing until every job
+  # has passed.
 
   # pley-roku-<version>.zip, as a Roku in developer mode installs it.
   package:
     name: Package
     if: inputs.release
-    needs: roku
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:

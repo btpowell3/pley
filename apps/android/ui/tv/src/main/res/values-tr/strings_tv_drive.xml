@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_drive_title">USB bellek</string>
+    <string name="tv_drive_space">%1$s boş, toplam %2$s</string>
+    <string name="tv_drive_up">Bir üst klasör</string>
+    <string name="tv_drive_resumes">%1$s · Devam: %2$s</string>
+    <string name="tv_drive_none_title">USB bellek yok</string>
+    <string name="tv_drive_none_body">Videolarını burada oynatmak için TV’ye bir USB bellek takın.</string>
+    <string name="tv_drive_unreadable_title">Bu klasör okunamıyor</string>
+    <string name="tv_drive_unreadable_body">Bellek çıkarılmış olabilir.</string>
+    <string name="tv_drive_empty_title">Burada oynatılacak bir şey yok</string>
+    <string name="tv_drive_empty_body">Bu klasörde video veya klasör yok.</string>
+    <string name="tv_drive_refused_title">Pley’in belleği okumasına izin verin</string>
+    <string name="tv_drive_refused_body">Pley’in bir USB bellekteki içerikleri listeleyip oynatabilmesi için videolarınıza erişmesi gerekir.</string>
+    <string name="tv_drive_open_settings">Ayarları aç</string>
+</resources>

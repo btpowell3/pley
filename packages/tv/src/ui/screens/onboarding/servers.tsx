@@ -94,7 +94,7 @@ export function ServersScreen() {
       if (app.platform.discover) {
         await app.platform
           // A discovery answer doesn't say: signing in asks the server itself.
-          .discover((s) => found({ url: s.url, name: s.name, version: s.version, twoStepRequired: false, language: null }), () => stopped)
+          .discover((s) => found({ url: s.url, name: s.name, version: s.version, twoStepRequired: false, language: null, dateFormat: null, timeFormat: null }), () => stopped)
           .catch(() => undefined);
       } else if (net && !app.savedServers().length) {
         // No UDP on this TV: a first launch sweeps the network at once.

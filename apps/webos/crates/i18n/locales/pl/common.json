@@ -1,0 +1,28 @@
+{
+  "actions": {
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "open": "Otwórz",
+    "retry": "Spróbuj ponownie"
+  },
+  "badges": {
+    "live": "NA ŻYWO",
+    "onNow": "TERAZ",
+    "new": "PREMIERA"
+  },
+  "keyboard": {
+    "field": "pole tekstowe",
+    "shift": "Shift",
+    "space": "Spacja",
+    "delete": "Usuń",
+    "clear": "Wyczyść",
+    "done": "Gotowe"
+  },
+  "pad": {
+    "delete": "Usuń",
+    "ok": "OK"
+  },
+  "stepper": {
+    "okResets": "OK resetuje"
+  }
+}

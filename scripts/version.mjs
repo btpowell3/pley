@@ -93,10 +93,10 @@ export const UNITS = {
   server: {
     title: "Pley Media Server",
     short: "Media Server",
-    about: "the server, its transcoder and the web app it embeds; the Docker image and the Windows installer are its packages",
+    about: "the server, its transcoder and the web app it embeds; the Docker image, the Windows installer and the Mac app are its packages",
     changelog: "apps/server/CHANGELOG.md",
     // What its changes are drafted from (scripts/release.mjs).
-    paths: ["apps/server", "apps/transcoder", "packages/transcoder-api", "apps/web", "packages/picture-subtitles", "packages/placeholder", "deploy/docker", "deploy/windows", "deploy/systemd", "deploy/launchd"],
+    paths: ["apps/server", "apps/transcoder", "packages/transcoder-api", "apps/web", "packages/picture-subtitles", "packages/placeholder", "deploy/docker", "deploy/windows", "deploy/systemd", "deploy/launchd", "deploy/macos"],
     manifests: [
       cargoPackage("apps/server/Cargo.toml"),
       cargoPackage("apps/transcoder/Cargo.toml"),

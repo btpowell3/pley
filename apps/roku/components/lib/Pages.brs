@@ -463,9 +463,9 @@ function pagePerson(person as object, server as string) as object
     return { name: name, photo: urlImage(server, person.photo_url, pagePhotoWidth()), initials: pageInitials(name), line: line, rows: rows }
 end function
 
-' The size of a person's photo on their page, round.
+' The size of a person's photo on their page, round: Android TV's 160 dp.
 function pagePhotoWidth() as integer
-    return 160
+    return 320
 end function
 
 ' What someone did in a title, as the other apps say it: "as Neo",
@@ -539,7 +539,10 @@ end function
 ' --- Playlists ---
 
 ' "12 titles · 3 h 20 min", "Smart · 40 titles": what a playlist holds.
-function pagePlaylistLine(playlist as object) as string
+' Short under its cover, the hours' minutes without their word where the
+' language writes them so (fmtDuration), as a poster's time left is: the
+' whole words are wider than the cover in Chinese.
+function pagePlaylistLine(playlist as object, short = false as boolean) as string
     parts = []
     if httpString(playlist.smart_filter) <> "" then parts.Push(t("titles.smart"))
     count = Int(httpNumber(playlist.item_count, 0))
@@ -548,7 +551,7 @@ function pagePlaylistLine(playlist as object) as string
     else
         parts.Push(fmtCount(count, ""))
     end if
-    duration = fmtDuration(playlist.duration_ms)
+    duration = fmtDuration(playlist.duration_ms, short)
     if duration <> "" then parts.Push(duration)
     return parts.Join(" · ")
 end function
@@ -558,8 +561,9 @@ end function
 function pagePlaylistTile(playlist as object, server as string) as object
     image = ""
     artwork = httpArray(playlist.artwork)
-    if artwork.Count() > 0 then image = urlImage(server, artwork[0], contentPosterWidth())
-    return { title: httpSentence(playlist.title), subtitle: pagePlaylistLine(playlist), image: image, wide: false, progress: 0.0, watched: false, itemId: httpNumber(playlist.id, 0), kind: "playlist", playlistKind: httpString(playlist.kind) }
+    if artwork.Count() > 0 then image = urlImage(server, artwork[0], contentSquareWidth())
+    ' A square cover, as the other apps draw a playlist.
+    return { title: httpSentence(playlist.title), subtitle: pagePlaylistLine(playlist, true), image: image, wide: false, square: true, progress: 0.0, watched: false, itemId: httpNumber(playlist.id, 0), kind: "playlist", playlistKind: httpString(playlist.kind) }
 end function
 
 function pagePlaylistTiles(playlists as dynamic, server as string) as object
@@ -606,7 +610,7 @@ function pagePlaylistEntries(entries as dynamic, server as string) as object
             else if duration <> ""
                 parts.Push(duration)
             end if
-            if tile.watched then parts.Push(watched)
+            if tile.watched and tile.progress <= 0 then parts.Push(watched)
             tile.subtitle = parts.Join(" · ")
             tile.summary = ""
             tile.entryId = httpNumber(entry.entry_id, 0)

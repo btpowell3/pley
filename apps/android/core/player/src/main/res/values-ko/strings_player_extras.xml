@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_stopped_by_admin">서버 관리자가 재생을 중지했습니다.</string>
+    <string name="session_stopped_elsewhere">다른 기기에서 재생을 중지했습니다.</string>
+    <string name="live_stopped_by_admin">서버 관리자가 실시간 TV를 중지했습니다.</string>
+    <string name="live_stopped_elsewhere">다른 기기에서 실시간 TV를 중지했습니다.</string>
+    <string name="live_server_answered">서버 응답: %1$d.</string>
+    <string name="live_why_interlaced">인터레이스 비디오를 프로그레시브로 바꿉니다.</string>
+    <string name="live_why_video">이 기기는 %1$s 비디오를 재생하지 못합니다.</string>
+    <string name="live_why_audio">이 기기는 %1$s 오디오를 재생하지 못합니다.</string>
+    <string name="live_details_interlaced">인터레이스</string>
+    <string name="cast_playing_from">%1$s에서 재생 중</string>
+    <string name="cast_playing_from_another">다른 기기에서 재생 중</string>
+    <string name="cast_switch_failed">리모컨의 프로필로 전환하지 못했습니다</string>
+    <string name="session_remote_paused">일시정지됨</string>
+    <string name="session_remote_playing">재생 중</string>
+    <string name="session_remote_skipped_forward">+%1$d초</string>
+    <string name="session_remote_skipped_back">−%1$d초</string>
+    <string name="session_remote_jumped">이동: %1$s</string>
+    <string name="session_remote_audio">오디오: %1$s</string>
+    <string name="session_remote_subtitles">자막: %1$s</string>
+    <string name="session_remote_subtitles_off">자막 끔</string>
+    <string name="session_remote_quality">화질: %1$s</string>
+</resources>

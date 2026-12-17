@@ -23,7 +23,8 @@
     <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <children>
-        <Rectangle width="720" height="276" color="0x191D24F5" />
+        <!-- Solid: the tiles under it would show through its words. -->
+        <Rectangle width="720" height="276" color="0x191D24FF" />
         <Rectangle width="720" height="2" color="0x222731FF" />
         <Rectangle id="frame" translation="[32, 32]" width="80" height="120" color="0x222731FF" />
         <Poster id="poster" translation="[32, 32]" width="80" height="120" loadWidth="80" loadHeight="120" loadDisplayMode="scaleToZoom" />

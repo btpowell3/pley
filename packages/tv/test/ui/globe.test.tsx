@@ -131,8 +131,13 @@ describe("the globe on Choose your server", () => {
       "English",
       "Français",
       "Español",
+      "Deutsch",
+      "Polski",
+      "Türkçe",
       "简体中文",
       "繁體中文",
+      "日本語",
+      "한국어",
     ]);
     expect(checked()).toEqual(["Automatic (English)"]);
     expect(focus.current?.textContent).toBe("Automatic (English)");
@@ -158,8 +163,13 @@ describe("the globe on Choose your server", () => {
       "English",
       "Français",
       "Español",
+      "Deutsch",
+      "Polski",
+      "Türkçe",
       "简体中文",
       "繁體中文",
+      "日本語",
+      "한국어",
     ]);
     expect(checked()).toEqual(["Français"]);
     expect(focus.current?.textContent).toBe("Français");
@@ -188,7 +198,7 @@ describe("the globe on Choose your server", () => {
     expect(page.querySelector(".address-entry")).not.toBeNull();
     act(() => void focus.focus(globe()));
     press("ok");
-    expect(rows()).toHaveLength(6);
+    expect(rows()).toHaveLength(11);
     press("back");
     expect(document.querySelector(".side-panel")).toBeNull();
     expect(page.querySelector(".address-entry")).not.toBeNull();
@@ -199,6 +209,74 @@ describe("the globe on Choose your server", () => {
     press("ok");
     expect(currentLanguage()).toBe("es");
     expect(page.querySelector(".address-entry .t-title")!.textContent).toBe("Introduce la dirección de tu servidor");
+  });
+});
+
+describe("the globe in Polish", () => {
+  it("marks it PL, and draws the screen in it", async () => {
+    const { focus, page, press, globe, checked } = await show(<ServersScreen />);
+    act(() => void focus.focus(globe()));
+    press("ok");
+    for (let i = 0; i < 5; i++) press("down");
+    expect(focus.current?.textContent).toBe("Polski");
+    press("ok");
+    expect(currentLanguage()).toBe("pl");
+    expect(globe()!.textContent).toBe("PL");
+    expect(globe()!.getAttribute("aria-label")).toBe("Wybierz język, Polski");
+    expect(page.querySelector(".servers-header .t-page")!.textContent).toBe("Wybierz serwer");
+    press("ok");
+    expect(checked()).toEqual(["Polski"]);
+  });
+});
+
+describe("the globe in Turkish", () => {
+  it("marks it TR, and draws the screen in it", async () => {
+    const { focus, page, press, globe, checked } = await show(<ServersScreen />);
+    act(() => void focus.focus(globe()));
+    press("ok");
+    for (let i = 0; i < 6; i++) press("down");
+    expect(focus.current?.textContent).toBe("Türkçe");
+    press("ok");
+    expect(currentLanguage()).toBe("tr");
+    expect(globe()!.textContent).toBe("TR");
+    expect(globe()!.getAttribute("aria-label")).toBe("Bir dil seçin, Türkçe");
+    expect(page.querySelector(".servers-header .t-page")!.textContent).toBe("Sunucunuzu seçin");
+    press("ok");
+    expect(checked()).toEqual(["Türkçe"]);
+  });
+});
+
+describe("the globe in Japanese", () => {
+  it("marks it JA, after the Chinese, and draws the screen in it", async () => {
+    const { focus, page, press, globe, checked } = await show(<ServersScreen />);
+    act(() => void focus.focus(globe()));
+    press("ok");
+    for (let i = 0; i < 9; i++) press("down");
+    expect(focus.current?.textContent).toBe("日本語");
+    press("ok");
+    expect(currentLanguage()).toBe("ja");
+    expect(globe()!.textContent).toBe("JA");
+    expect(globe()!.getAttribute("aria-label")).toBe("言語を選択, 日本語");
+    expect(page.querySelector(".servers-header .t-page")!.textContent).toBe("サーバーを選択");
+    press("ok");
+    expect(checked()).toEqual(["日本語"]);
+  });
+});
+
+describe("the globe in Korean", () => {
+  it("marks it KO, last in the list, and draws the screen in it", async () => {
+    const { focus, page, press, globe, checked } = await show(<ServersScreen />);
+    act(() => void focus.focus(globe()));
+    press("ok");
+    for (let i = 0; i < 10; i++) press("down");
+    expect(focus.current?.textContent).toBe("한국어");
+    press("ok");
+    expect(currentLanguage()).toBe("ko");
+    expect(globe()!.textContent).toBe("KO");
+    expect(globe()!.getAttribute("aria-label")).toBe("언어 선택, 한국어");
+    expect(page.querySelector(".servers-header .t-page")!.textContent).toBe("서버 선택");
+    press("ok");
+    expect(checked()).toEqual(["한국어"]);
   });
 });
 
@@ -218,7 +296,7 @@ describe("the globe on the sign-in code", () => {
   });
 
   it("says what Automatic is with the server's language, on a TV in a language Pley doesn't have", async () => {
-    const { focus, press, globe, rows } = await show(<LinkScreen server={SERVER} />, { device: ["de-DE"], server: "fr" });
+    const { focus, press, globe, rows } = await show(<LinkScreen server={SERVER} />, { device: ["it-IT"], server: "fr" });
     expect(currentLanguage()).toBe("fr");
     act(() => void focus.focus(globe()));
     press("ok");

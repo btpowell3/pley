@@ -748,7 +748,7 @@ impl Filter {
             }
             "unwatched" | "unwatchedLeaves" => Some(self.boolean(!watched)),
             "watched" => Some(self.boolean(watched)),
-            "inProgress" => Some(self.boolean(row.position_ms > 0 && !row.watched)),
+            "inProgress" => Some(self.boolean(catalog::place_ms(&row.kind, row.watched, row.position_ms) > 0)),
             "addedAt" => Some(self.date(Some(row.added_at), now)),
             "updatedAt" => Some(self.date(Some(row.updated_at), now)),
             "lastViewedAt" => Some(self.date(row.last_played_at, now)),
@@ -1135,9 +1135,12 @@ impl Filter {
                 let (watched, state) = watched_sql(kind);
                 self.boolean_sql(watched).reading_state(state)
             }
-            (Level::Own, "inProgress") => {
-                self.boolean_sql("(COALESCE(s.position_ms, 0) > 0 AND NOT COALESCE(s.watched, 0))").reading_state(true)
-            }
+            (Level::Own, "inProgress") => self
+                .boolean_sql(
+                    "(COALESCE(s.position_ms, 0) > 0 \
+                      AND (i.kind IN ('movie', 'episode', 'extra') OR NOT COALESCE(s.watched, 0)))",
+                )
+                .reading_state(true),
             (Level::Own, "addedAt") => self.date_sql("i.added_at", now),
             (Level::Own, "updatedAt") => self.date_sql("i.updated_at", now),
             (Level::Own, "lastViewedAt") => self.date_sql("s.last_played_at", now).reading_state(true),
@@ -2396,7 +2399,7 @@ mod tests {
             &db,
             "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at, rating)
              VALUES (1, 1, 0, 1, 2, 5000, 0, 8), (1, 2, 0, 1, 0, 6000, 0, NULL), (1, 3, 5000, 0, 0, 7000, 0, NULL),
-                    (1, 5, 0, 0, 3, NULL, 0, 4), (1, 9, 0, 1, 1, NULL, 0, NULL), (1, 7, 0, 0, 0, 999500, 0, 10),
+                    (1, 5, 0, 0, 3, NULL, 0, 4), (1, 9, 4000, 1, 1, NULL, 0, NULL), (1, 7, 0, 0, 0, 999500, 0, 10),
                     (1, 103, 0, 1, 1, 5000, 0, NULL), (1, 104, 0, 1, 1, 5001, 0, NULL), (1, 105, 0, 1, 1, 5002, 0, NULL),
                     (1, 106, 0, 1, 1, 5003, 0, NULL), (1, 112, 0, 1, 1, 5004, 0, NULL), (1, 113, 1000, 0, 0, 5005, 0, NULL),
                     (1, 110, 0, 0, 0, 7777, 0, NULL),

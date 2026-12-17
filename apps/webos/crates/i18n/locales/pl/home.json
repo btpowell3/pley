@@ -1,0 +1,23 @@
+{
+  "hero": {
+    "play": "Odtwórz",
+    "resume": "Wznów",
+    "fromStart": "Od początku",
+    "info": "Informacje",
+    "markWatched": "Oznacz jako obejrzane",
+    "markUnwatched": "Oznacz jako nieobejrzane"
+  },
+  "seeAll": "Pokaż wszystko",
+  "nothingToPlay": "Nic do odtworzenia",
+  "states": {
+    "offline": "Nie można połączyć się z serwerem",
+    "failed": "Nie udało się wczytać strony głównej",
+    "noLibraries": "Nie ma jeszcze bibliotek",
+    "noLibrariesBody": "Poproś właściciela serwera o dodanie biblioteki.",
+    "scanning": "Skanowanie bibliotek…",
+    "scanningBody": "Nowe pozycje pojawią się tutaj, gdy tylko zostaną znalezione.",
+    "empty": "Nic tu jeszcze nie ma",
+    "emptyBody": "Twoje biblioteki są puste. Dodaj multimedia do folderów bibliotek i uruchom skanowanie.",
+    "retry": "Spróbuj ponownie"
+  }
+}

@@ -147,6 +147,10 @@ sub showChips(summary as object)
     if FormatJson(m.chips.chips) <> FormatJson(chips) then m.chips.chips = chips
     m.chips.visible = chips.Count() > 0
     if not m.chips.visible and m.chips.isInFocusChain() then focusRows(false)
+    ' TMDB's credit after the button, as wide as its number makes it.
+    x = 460
+    if m.chips.visible then x = x + m.chips.rowWidth + 48
+    m.credit.translation = [x, 72]
 end sub
 
 ' The rows under the hero, or at the top of the page without one; with

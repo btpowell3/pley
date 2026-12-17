@@ -179,14 +179,15 @@ sub onAction(event as object)
 end sub
 
 sub askAddress()
-    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog = uiDialog("keyboard")
     dialog.title = t("signin.address.title")
     dialog.message = [t("signin.address.hint")]
-    dialog.buttons = [t("signin.address.connect"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("signin.address.connect")]
+    dialog.focusButton = 1
     dialog.text = m.address
     dialog.observeField("buttonSelected", "onAddressButton")
     m.dialog = dialog
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onAddressButton(event as object)
@@ -194,7 +195,7 @@ sub onAddressButton(event as object)
     address = m.dialog.text.Trim()
     m.dialog.close = true
     m.dialog = invalid
-    if event.getData() <> 0 or address = "" then return
+    if event.getData() <> 1 or address = "" then return
     m.address = address
     setStatus("signin.servers.checking", { address: address }, false)
     uiRequest({ op: "checkServer", address: address }, "onChecked")
@@ -212,14 +213,16 @@ sub onChecked(event as object)
 end sub
 
 sub askForget(row as object)
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    ' Cancel has the focus, as on Android TV: forgetting can't be undone.
+    dialog = uiDialog()
     dialog.title = t("signin.servers.forgetTitle", { name: row.name })
     dialog.message = [t("signin.servers.forgetBody")]
     dialog.buttons = [t("common.actions.cancel"), t("signin.servers.forget")]
+    dialog.dangerButton = 1
     dialog.observeField("buttonSelected", "onForgetButton")
     m.forgetting = row
     m.dialog = dialog
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onForgetButton(event as object)

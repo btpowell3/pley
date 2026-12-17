@@ -142,6 +142,11 @@ impl<'a> AppCx<'a> {
         self.state.settings()
     }
 
+    /// Whether times of day are written on a 24-hour clock: Settings' Time format, else the TV's.
+    pub fn clock_24h(&self) -> bool {
+        self.state.clock_24h()
+    }
+
     /// Changes the settings and keeps them.
     pub fn update_settings(&mut self, f: impl FnOnce(&mut Settings)) {
         self.state.update_settings(f);

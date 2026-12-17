@@ -770,8 +770,8 @@ msgid "Not rated"
 msgstr "未評分"
 
 msgctxt "#30244"
-msgid "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Server."
-msgstr "此伺服器未設定字幕搜尋。管理員可在網頁的「設定 → 伺服器」中設定。"
+msgid "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Metadata."
+msgstr "此伺服器未設定字幕搜尋。管理員可在網頁的「設定 → 中介資料」中設定。"
 
 msgctxt "#30245"
 msgid "Finding subtitles needs a newer Pley server."
@@ -1159,11 +1159,11 @@ msgstr "「%s」可以觀看了。"
 
 msgctxt "#30513"
 msgid "%s of “%s” is ready to watch."
-msgstr "「%s」的 %s 可以觀看了。"
+msgstr "%s可以觀看了：「%s」。"
 
 msgctxt "#30514"
 msgid "%s of “%s” are ready to watch."
-msgstr "「%s」的 %s 可以觀看了。"
+msgstr "%s可以觀看了：「%s」。"
 
 msgctxt "#30516"
 msgid "Requests are off"
@@ -1190,8 +1190,8 @@ msgid "TMDB refused this server's key"
 msgstr "TMDB 拒絕了此伺服器的金鑰"
 
 msgctxt "#30522"
-msgid "Check it on the web, in Settings → Server."
-msgstr "在網頁的「設定 → 伺服器」中檢查。"
+msgid "Check it on the web, in Settings → Metadata."
+msgstr "在網頁的「設定 → 中介資料」中檢查。"
 
 msgctxt "#30523"
 msgid "An administrator needs to check it."
@@ -1444,7 +1444,7 @@ msgctxt "#30607"
 msgid "Automatic"
 msgstr "自動"
 
-#. A month's short name
+#. A month as a date writes it: its short name (Mar 5), or Polish's genitive (5 marca)
 msgctxt "#30610"
 msgid "Jan"
 msgstr "1 月"
@@ -1522,7 +1522,7 @@ msgctxt "#30628"
 msgid "Sun"
 msgstr "週日"
 
-#. A date: {month} is a month's short name
+#. A date: {month} is a month as a date writes it
 msgctxt "#30629"
 msgid "{month} {day}, {year}"
 msgstr "{year} 年 {month} {day} 日"
@@ -1693,6 +1693,11 @@ msgctxt "#30665"
 msgid "“%s”"
 msgstr "「%s」"
 
+#. Your rating: half a star, said as a fraction where a language does (Polish: ½ gwiazdki)
+msgctxt "#30666"
+msgid "½ star"
+msgstr "½ 顆星"
+
 #. A track's language
 msgctxt "#30670"
 msgid "Arabic"
@@ -1830,395 +1835,681 @@ msgctxt "#30703"
 msgid "Vietnamese"
 msgstr "越南語"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30710"
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30300"
 msgid "%s season"
 msgstr "%s 季"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30711"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30301"
 msgid "%s seasons"
 msgstr "%s 季"
 
-#. Counted, other
-msgctxt "#30712"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30302"
 msgid "%s seasons"
 msgstr "%s 季"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30713"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30303"
+msgid "%s seasons"
+msgstr "%s 季"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30304"
 msgid "%s episode"
 msgstr "%s 集"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30714"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30305"
 msgid "%s episodes"
 msgstr "%s 集"
 
-#. Counted, other
-msgctxt "#30715"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30306"
 msgid "%s episodes"
 msgstr "%s 集"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30716"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30307"
+msgid "%s episodes"
+msgstr "%s 集"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30308"
 msgid "%s album"
 msgstr "%s 張專輯"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30717"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30309"
 msgid "%s albums"
 msgstr "%s 張專輯"
 
-#. Counted, other
-msgctxt "#30718"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30310"
 msgid "%s albums"
 msgstr "%s 張專輯"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30719"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30311"
+msgid "%s albums"
+msgstr "%s 張專輯"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30312"
 msgid "%s track"
 msgstr "%s 首曲目"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30720"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30313"
 msgid "%s tracks"
 msgstr "%s 首曲目"
 
-#. Counted, other
-msgctxt "#30721"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30314"
 msgid "%s tracks"
 msgstr "%s 首曲目"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30722"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30315"
+msgid "%s tracks"
+msgstr "%s 首曲目"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30316"
 msgid "%s movie"
 msgstr "%s 部電影"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30723"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30317"
 msgid "%s movies"
 msgstr "%s 部電影"
 
-#. Counted, other
-msgctxt "#30724"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30318"
 msgid "%s movies"
 msgstr "%s 部電影"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30725"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30319"
+msgid "%s movies"
+msgstr "%s 部電影"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30320"
 msgid "%s show"
 msgstr "%s 部影集"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30726"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30321"
 msgid "%s shows"
 msgstr "%s 部影集"
 
-#. Counted, other
-msgctxt "#30727"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30322"
 msgid "%s shows"
 msgstr "%s 部影集"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30728"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30323"
+msgid "%s shows"
+msgstr "%s 部影集"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30324"
 msgid "%s artist"
 msgstr "%s 位藝人"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30729"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30325"
 msgid "%s artists"
 msgstr "%s 位藝人"
 
-#. Counted, other
-msgctxt "#30730"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30326"
 msgid "%s artists"
 msgstr "%s 位藝人"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30731"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30327"
+msgid "%s artists"
+msgstr "%s 位藝人"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30328"
 msgid "%s item"
 msgstr "%s 項"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30732"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30329"
 msgid "%s items"
 msgstr "%s 項"
 
-#. Counted, other
-msgctxt "#30733"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30330"
 msgid "%s items"
 msgstr "%s 項"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30734"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30331"
+msgid "%s items"
+msgstr "%s 項"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30332"
 msgid "%s title"
 msgstr "%s 個條目"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30735"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30333"
 msgid "%s titles"
 msgstr "%s 個條目"
 
-#. Counted, other
-msgctxt "#30736"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30334"
 msgid "%s titles"
 msgstr "%s 個條目"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30737"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30335"
+msgid "%s titles"
+msgstr "%s 個條目"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30336"
 msgid "%s channel"
 msgstr "%s 個頻道"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30738"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30337"
 msgid "%s channels"
 msgstr "%s 個頻道"
 
-#. Counted, other
-msgctxt "#30739"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30338"
 msgid "%s channels"
 msgstr "%s 個頻道"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30740"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30339"
+msgid "%s channels"
+msgstr "%s 個頻道"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30340"
 msgid "%s person"
 msgstr "%s 人"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30741"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30341"
 msgid "%s people"
 msgstr "%s 人"
 
-#. Counted, other
-msgctxt "#30742"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30342"
 msgid "%s people"
 msgstr "%s 人"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30743"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30343"
+msgid "%s people"
+msgstr "%s 人"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30344"
 msgid "in %s hour"
 msgstr "%s 小時後"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30744"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30345"
 msgid "in %s hours"
 msgstr "%s 小時後"
 
-#. Counted, other
-msgctxt "#30745"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30346"
 msgid "in %s hours"
 msgstr "%s 小時後"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30746"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30347"
+msgid "in %s hours"
+msgstr "%s 小時後"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30348"
 msgid "%s hour ago"
 msgstr "%s 小時前"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30747"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30349"
 msgid "%s hours ago"
 msgstr "%s 小時前"
 
-#. Counted, other
-msgctxt "#30748"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30350"
 msgid "%s hours ago"
 msgstr "%s 小時前"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30749"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30351"
+msgid "%s hours ago"
+msgstr "%s 小時前"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30352"
 msgid "in %s day"
 msgstr "%s 天後"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30750"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30353"
 msgid "in %s days"
 msgstr "%s 天後"
 
-#. Counted, other
-msgctxt "#30751"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30354"
 msgid "in %s days"
 msgstr "%s 天後"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30752"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30355"
+msgid "in %s days"
+msgstr "%s 天後"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30356"
 msgid "%s day ago"
 msgstr "%s 天前"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30753"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30357"
 msgid "%s days ago"
 msgstr "%s 天前"
 
-#. Counted, other
-msgctxt "#30754"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30358"
 msgid "%s days ago"
 msgstr "%s 天前"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30755"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30359"
+msgid "%s days ago"
+msgstr "%s 天前"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30360"
 msgid "%s more movie"
 msgstr "%s 部電影"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30756"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30361"
 msgid "%s more movies"
 msgstr "%s 部電影"
 
-#. Counted, other
-msgctxt "#30757"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30362"
 msgid "%s more movies"
 msgstr "%s 部電影"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30758"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30363"
+msgid "%s more movies"
+msgstr "%s 部電影"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30364"
 msgid "%s more season"
 msgstr "%s 季"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30759"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30365"
 msgid "%s more seasons"
 msgstr "%s 季"
 
-#. Counted, other
-msgctxt "#30760"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30366"
 msgid "%s more seasons"
 msgstr "%s 季"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30761"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30367"
+msgid "%s more seasons"
+msgstr "%s 季"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30368"
 msgid "%s of %s movie"
 msgstr "%s / %s 部電影"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30762"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30369"
 msgid "%s of %s movies"
 msgstr "%s / %s 部電影"
 
-#. Counted, other
-msgctxt "#30763"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30370"
 msgid "%s of %s movies"
 msgstr "%s / %s 部電影"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30764"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30371"
+msgid "%s of %s movies"
+msgstr "%s / %s 部電影"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30372"
 msgid "%s of %s show"
 msgstr "%s / %s 部影集"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30765"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30373"
 msgid "%s of %s shows"
 msgstr "%s / %s 部影集"
 
-#. Counted, other
-msgctxt "#30766"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30374"
 msgid "%s of %s shows"
 msgstr "%s / %s 部影集"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30767"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30375"
+msgid "%s of %s shows"
+msgstr "%s / %s 部影集"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30376"
 msgid "%s of %s artist"
 msgstr "%s / %s 位藝人"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30768"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30377"
 msgid "%s of %s artists"
 msgstr "%s / %s 位藝人"
 
-#. Counted, other
-msgctxt "#30769"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30378"
 msgid "%s of %s artists"
 msgstr "%s / %s 位藝人"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30770"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30379"
+msgid "%s of %s artists"
+msgstr "%s / %s 位藝人"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30380"
 msgid "%s of %s item"
 msgstr "%s / %s 項"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30771"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30381"
 msgid "%s of %s items"
 msgstr "%s / %s 項"
 
-#. Counted, other
-msgctxt "#30772"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30382"
 msgid "%s of %s items"
 msgstr "%s / %s 項"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30773"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30383"
+msgid "%s of %s items"
+msgstr "%s / %s 項"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30384"
 msgid "Waiting for approval. The code works for %s more minute."
 msgstr "等待核准。驗證碼還剩 %s 分鐘有效。"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30774"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30385"
 msgid "Waiting for approval. The code works for %s more minutes."
 msgstr "等待核准。驗證碼還剩 %s 分鐘有效。"
 
-#. Counted, other
-msgctxt "#30775"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30386"
 msgid "Waiting for approval. The code works for %s more minutes."
 msgstr "等待核准。驗證碼還剩 %s 分鐘有效。"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30776"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30387"
+msgid "Waiting for approval. The code works for %s more minutes."
+msgstr "等待核准。驗證碼還剩 %s 分鐘有效。"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30388"
 msgid "%s of your requests has news"
 msgstr "你的 %s 條請求有新動態"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30777"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30389"
 msgid "%s of your requests have news"
 msgstr "你的 %s 條請求有新動態"
 
-#. Counted, other
-msgctxt "#30778"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30390"
 msgid "%s of your requests have news"
 msgstr "你的 %s 條請求有新動態"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30779"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30391"
+msgid "%s of your requests have news"
+msgstr "你的 %s 條請求有新動態"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30392"
 msgid "%s star"
 msgstr "%s 顆星"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30780"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30393"
 msgid "%s stars"
 msgstr "%s 顆星"
 
-#. Counted, other
-msgctxt "#30781"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30394"
 msgid "%s stars"
 msgstr "%s 顆星"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30782"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30395"
+msgid "%s stars"
+msgstr "%s 顆星"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30396"
 msgid "%s of %s episode in library"
 msgstr "媒體庫中有 %s / %s 集"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30783"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30397"
 msgid "%s of %s episodes in library"
 msgstr "媒體庫中有 %s / %s 集"
 
-#. Counted, other
-msgctxt "#30784"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30398"
 msgid "%s of %s episodes in library"
 msgstr "媒體庫中有 %s / %s 集"
 
-#. Counted, one: 1 in English and Spanish, 0 and 1 in French
-msgctxt "#30785"
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30399"
+msgid "%s of %s episodes in library"
+msgstr "媒體庫中有 %s / %s 集"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30400"
 msgid "%s collection"
 msgstr "%s 個合集"
 
-#. Counted, many: a whole number of millions, in French and Spanish (1 000 000 de films); English writes it as other
-msgctxt "#30786"
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30401"
 msgid "%s collections"
 msgstr "%s 個合集"
 
-#. Counted, other
-msgctxt "#30787"
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30402"
 msgid "%s collections"
 msgstr "%s 個合集"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30403"
+msgid "%s collections"
+msgstr "%s 個合集"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30404"
+msgid "%s part"
+msgstr "%s 個分段"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30405"
+msgid "%s parts"
+msgstr "%s 個分段"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30406"
+msgid "%s parts"
+msgstr "%s 個分段"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30407"
+msgid "%s parts"
+msgstr "%s 個分段"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30408"
+msgid "%s book"
+msgstr "%s 本書"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30409"
+msgid "%s books"
+msgstr "%s 本書"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30410"
+msgid "%s books"
+msgstr "%s 本書"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30411"
+msgid "%s books"
+msgstr "%s 本書"
+
+#. A setting: Home opens on its rows unless it is on
+msgctxt "#30850"
+msgid "Home banner"
+msgstr "首頁橫幅"
+
+#. The Home banner setting's hint
+msgctxt "#30851"
+msgid "Featured titles at the top of Home"
+msgstr "在首頁頂部顯示精選內容"
+
+#. Over a title Home's banner features, in capitals: %s is its library
+msgctxt "#30852"
+msgid "New in %s"
+msgstr "%s 中的新內容"
+
+#. Over a title Home's banner features, in capitals, when its library has no name
+msgctxt "#30853"
+msgid "New"
+msgstr "新上架"
+
+#. Over a title Home's banner features from My List, in capitals
+msgctxt "#30854"
+msgid "On your list"
+msgstr "在你的片單中"
+
+#. Over a top rated title Home's banner features, in capitals: %s is its library
+msgctxt "#30855"
+msgid "Top rated in %s"
+msgstr "%s 中評分最高"
+
+#. Over a top rated title Home's banner features, in capitals, when its library has no name
+msgctxt "#30856"
+msgid "Top rated"
+msgstr "評分最高"
+
+msgctxt "#30870"
+msgid "Audiobook"
+msgstr "有聲書"
+
+msgctxt "#30871"
+msgid "Audiobooks"
+msgstr "有聲書"
+
+#. A book's writers: By A and B
+msgctxt "#30872"
+msgid "By %s"
+msgstr "作者：%s"
+
+#. A book's narrators
+msgctxt "#30873"
+msgid "Read by %s"
+msgstr "朗讀：%s"
+
+#. A book's series, and its place in it
+msgctxt "#30874"
+msgid "%s, book %s"
+msgstr "%s，第 %s 冊"
+
+#. Between the last two names of a list: A, B and C
+msgctxt "#30875"
+msgid "and"
+msgstr "和"
+
+msgctxt "#30876"
+msgid "Listen again"
+msgstr "再聽一次"
+
+msgctxt "#30877"
+msgid "Mark as finished"
+msgstr "標記為已聽完"
+
+msgctxt "#30878"
+msgid "Mark as not finished"
+msgstr "標記為未聽完"
+
+#. A book's files, in order
+msgctxt "#30879"
+msgid "Parts"
+msgstr "分段"
+
+msgctxt "#30880"
+msgid "Chapters"
+msgstr "章節"
+
+msgctxt "#30881"
+msgid "Chapter %d"
+msgstr "第 %d 章"
+
+#. A book's part, heard to its end
+msgctxt "#30882"
+msgid "Finished"
+msgstr "已聽完"
+
+#. The part of a book Play goes on from
+msgctxt "#30883"
+msgid "Up to %s"
+msgstr "聽到 %s"
+
+#. How much of a book is heard: 37% heard
+msgctxt "#30884"
+msgid "%s%% heard"
+msgstr "已聽 %s%%"
+
+msgctxt "#30885"
+msgid "Nothing to play: this book has no parts."
+msgstr "無法播放：這本書沒有任何分段。"
+
+msgctxt "#30886"
+msgid "Pause"
+msgstr "暫停"
+
+#. A book's Play
+msgctxt "#30887"
+msgid "Play"
+msgstr "播放"
 
 #. Named in itself, the same in every language
 msgctxt "#30608"
@@ -2229,3 +2520,174 @@ msgstr "简体中文"
 msgctxt "#30609"
 msgid "繁體中文"
 msgstr "繁體中文"
+
+#. Named in itself, the same in every language
+msgctxt "#30606"
+msgid "Polski"
+msgstr "Polski"
+
+#. Named in itself, the same in every language
+msgctxt "#30667"
+msgid "Deutsch"
+msgstr "Deutsch"
+
+#. Named in itself, the same in every language
+msgctxt "#30668"
+msgid "Türkçe"
+msgstr "Türkçe"
+
+#. Named in itself, the same in every language
+msgctxt "#30888"
+msgid "日本語"
+msgstr "日本語"
+
+#. Named in itself, the same in every language
+msgctxt "#30669"
+msgid "한국어"
+msgstr "한국어"
+
+#. Pley's settings page of themes and accents
+msgctxt "#30800"
+msgid "Appearance"
+msgstr "外觀"
+
+msgctxt "#30801"
+msgid "Theme"
+msgstr "主題"
+
+msgctxt "#30802"
+msgid "How Pley looks for you on this device. Each profile keeps its own."
+msgstr "你在此裝置上看到的 Pley 外觀。每個設定檔各自儲存。"
+
+msgctxt "#30803"
+msgid "Accent"
+msgstr "強調色"
+
+msgctxt "#30804"
+msgid "Affects buttons, links and other focal items."
+msgstr "套用於按鈕、連結和其他焦點元素。"
+
+#. The theme's own accent
+msgctxt "#30805"
+msgid "Default"
+msgstr "預設"
+
+#. A theme's name
+msgctxt "#30806"
+msgid "Midnight"
+msgstr "午夜"
+
+#. A theme's name
+msgctxt "#30807"
+msgid "Midday"
+msgstr "正午"
+
+#. A theme's name
+msgctxt "#30808"
+msgid "Twilight"
+msgstr "暮光"
+
+#. A theme's name
+msgctxt "#30809"
+msgid "Starlight"
+msgstr "星光"
+
+#. A theme's name
+msgctxt "#30810"
+msgid "Moonlight"
+msgstr "月光"
+
+#. A theme's name
+msgctxt "#30811"
+msgid "Nightshade"
+msgstr "夜影"
+
+#. A theme's name
+msgctxt "#30812"
+msgid "Greenlight"
+msgstr "綠光"
+
+#. A theme's name
+msgctxt "#30813"
+msgid "Sunshine"
+msgstr "陽光"
+
+#. A theme's name
+msgctxt "#30814"
+msgid "Blacklight"
+msgstr "黑光"
+
+#. A theme's caption, under its name
+msgctxt "#30815"
+msgid "Lights off, popcorn on"
+msgstr "關燈，爆米花就位"
+
+#. A theme's caption, under its name
+msgctxt "#30816"
+msgid "Midnight, but it's brunch"
+msgstr "午夜，但在吃早午餐"
+
+#. A theme's caption, under its name
+msgctxt "#30817"
+msgid "Sunset, no sunburn"
+msgstr "看日落，不曬傷"
+
+#. A theme's caption, under its name
+msgctxt "#30818"
+msgid "Champagne, no hangover"
+msgstr "香檳，不宿醉"
+
+#. A theme's caption, under its name
+msgctxt "#30819"
+msgid "Tuxedo mode"
+msgstr "燕尾服模式"
+
+#. A theme's caption, under its name
+msgctxt "#30820"
+msgid "Lurking in the ferns"
+msgstr "潛伏在蕨叢裡"
+
+#. A theme's caption, under its name
+msgctxt "#30821"
+msgid "Touch grass, indoors"
+msgstr "足不出戶，摸摸草"
+
+#. A theme's caption, under its name
+msgctxt "#30822"
+msgid "Juice box approved"
+msgstr "果汁盒認證"
+
+#. A theme's caption, under its name
+msgctxt "#30823"
+msgid "Zero colors given"
+msgstr "零色彩，零煩惱"
+
+#. An accent's name
+msgctxt "#30824"
+msgid "Sky"
+msgstr "天藍"
+
+#. An accent's name
+msgctxt "#30825"
+msgid "Violet"
+msgstr "紫羅蘭"
+
+#. An accent's name
+msgctxt "#30826"
+msgid "Miami"
+msgstr "邁阿密"
+
+#. An accent's name
+msgctxt "#30827"
+msgid "Gold"
+msgstr "金色"
+
+#. An accent's name
+msgctxt "#30828"
+msgid "Mint"
+msgstr "薄荷"
+
+#. An accent's name
+msgctxt "#30829"
+msgid "Amber"
+msgstr "琥珀"

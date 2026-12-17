@@ -18,6 +18,9 @@ sub apiRun()
     m.clock = CreateObject("roTimespan")
     m.serversSection = CreateObject("roRegistrySection", "servers")
     m.tokensSection = CreateObject("roRegistrySection", "tokens")
+    ' The servers' default date and time formats, each under its address,
+    ' beside this Roku's own picks (Format.brs).
+    m.datesSection = CreateObject("roRegistrySection", "dates")
     ' Transfers under way by identity, requests waiting for a refresh, and
     ' transfers sent again later ({ at, job }).
     m.transfers = {}
@@ -61,6 +64,9 @@ sub apiRun()
     ' at all (authJobGoes).
     m.switches = 0
     m.profileAsked = 0
+    ' Who the sign-in acts as went unanswered (the server out of reach as
+    ' it was chosen, or at a start): asked again once the server answers.
+    m.profileMissed = false
     ' What the server said of this Roku's network, for each server
     ' (aqNetworkKept): forgotten with each sign-in and profile.
     m.networkKept = {}
@@ -73,13 +79,25 @@ sub apiRun()
     ' (Accept-Language), in the language the scene shows.
     i18nUse(m.global.language)
     m.global.observeField("language", m.port)
+    ' Its dates and times (requests' days, Live TV's next programs) as
+    ' Settings' Date format and Time format write them, read here once and
+    ' as they change: this thread has its own m.
+    apiUseFormats()
+    m.global.observeField("dateFormat", m.port)
+    m.global.observeField("timeFormat", m.port)
     m.top.ready = true
     while true
         msg = wait(apiWaitMs(), m.port)
         kind = type(msg)
         if kind = "roSGNodeEvent"
             if msg.getField() = "request" then apiAccept(msg.getData())
-            if msg.getField() = "language" then i18nUse(msg.getData())
+            if msg.getField() = "language"
+                i18nUse(msg.getData())
+                ' The guide kept was worded in the language before (its
+                ' episodes' codes, New): it is fetched again in this one.
+                m.liveGuide = { key: "", programs: {}, upto: {} }
+            end if
+            if msg.getField() = "dateFormat" or msg.getField() = "timeFormat" then apiUseFormats()
         else if kind = "roUrlEvent"
             apiFinished(msg)
         else if kind = "roDeviceInfoEvent"
@@ -189,7 +207,7 @@ sub apiAccept(request as dynamic)
     else if op = "liveGuide"
         apiLiveGuide(request, spec, spec.channels)
     else if op = "serverInfo"
-        if not m.session.serverHeard then apiAskServerInfo()
+        apiAskServerInfo()
         apiAnswer(request, apiOk(invalid))
     else
         apiCall(request, spec)
@@ -425,6 +443,7 @@ sub apiCallAnswered(job as object, status as integer, body as string, headers as
     answer = httpAnswer(status, body)
     if job.network <> "" then aqNetworkKeep(m.networkKept, job.network, answer, m.clock.TotalMilliseconds())
     if httpTrue(job.me) then apiKnowProfile(job, answer)
+    if m.profileMissed and answer.ok and job.auth and job.server = m.server then apiAskProfile()
     if httpTrue(job.profile) then apiProfileLanguage(job, answer)
     if answer.ok and job.play and apiAbandoned(job.request)
         ' The player left before its session came: the server would go on
@@ -661,10 +680,25 @@ sub apiBuild(job as object, answer as object)
     end if
 end sub
 
-' Whether this Roku shows times on a 12-hour clock.
+' Whether times show on a 12-hour clock: Settings' Time format, else the
+' Roku's clock (Format.brs).
 function apiTwelveHour() as boolean
-    return CreateObject("roDeviceInfo").GetClockFormat() <> "24h"
+    return fmtTwelveHour()
 end function
+
+' This thread's date and time formats: the ones picked on this Roku and,
+' where one is Automatic, the default of the server in use.
+sub apiUseFormats()
+    fmtUse(fmtDateFormatWith(m.global.dateFormat, m.session.serverDateFormat), fmtTimeFormatWith(m.global.timeFormat, m.session.serverTimeFormat))
+end sub
+
+' The server in use's default formats ({ date, time }), for the screens
+' and this thread.
+sub apiSetServerFormats(formats as object)
+    ' Both at once: the scene makes its screen again once for the two.
+    m.session.setFields({ serverDateFormat: formats.date, serverTimeFormat: formats.time })
+    apiUseFormats()
+end sub
 
 ' --- Tokens ---
 
@@ -766,6 +800,8 @@ sub apiFailWaiting(answer as object)
     jobs = m.waiting
     m.waiting = []
     for each job in jobs
+        ' The profile's question has no screen to answer: it is told.
+        if httpTrue(job.me) then apiKnowProfile(job, answer)
         apiAnswer(job.request, answer)
     end for
     if m.switchWaiting <> invalid
@@ -847,6 +883,9 @@ sub apiSelect(url as string, name as string)
     m.session.accountLanguage = ""
     m.session.serverHeard = false
     m.session.serverLanguage = ""
+    ' Its default date and time formats as it said them last, until it
+    ' answers; Automatic's with no server.
+    apiSetServerFormats(fmtServerKept(m.datesSection.Read(url)))
     if url <> m.server
         apiFailWaiting(apiFail("server_changed", t("signin.problems.serverChanged")))
         ' The token in use goes before the address changes: the event
@@ -879,9 +918,9 @@ end sub
 
 ' The server's language (GET /api/server): what a Roku in a language Pley
 ' doesn't have shows, and whether the server keeps an account's (a Pley
-' from before languages names none). Anyone may ask, so it goes without the
-' token; the scene asks again as the event stream comes up when it got no
-' answer.
+' from before languages names none); and its default date and time
+' formats, which Settings' Automatic writes. Anyone may ask, so it goes without the
+' token; the scene asks again each time the event stream comes up.
 sub apiAskServerInfo()
     if m.server = "" then return
     job = apiJob("serverInfo", "GET", m.server + "/api/server")
@@ -895,11 +934,23 @@ sub apiServerInfoAnswered(job as object, status as integer, body as string)
     if status <> 200 or data = invalid or httpString(data.version) = "" then return
     m.session.serverLanguage = httpString(data.language)
     m.session.serverHeard = true
+    ' Its default formats, kept under its address for the next start; a
+    ' server without any keeps nothing.
+    formats = fmtServerFormats(data)
+    kept = fmtServerKeep(formats)
+    if kept = fmtServerKeep(fmtServerKept(invalid))
+        m.datesSection.Delete(m.server)
+    else
+        m.datesSection.Write(m.server, kept)
+    end if
+    m.datesSection.Flush()
+    apiSetServerFormats(formats)
 end sub
 
 ' Who the sign-in acts as (GET /api/auth/me), for the screens: asked as a
 ' server is chosen signed in, and after each sign-in.
 sub apiAskProfile()
+    m.profileMissed = false
     m.networkKept = {}
     m.session.profileId = 0
     m.session.profileName = ""
@@ -919,9 +970,13 @@ sub apiAskProfile()
 end sub
 
 ' The profile, unless another sign-in came meanwhile; whether it has a PIN
-' is kept for the next start.
+' is kept for the next start. Without an answer, the screens would go on
+' without it (the rail's avatar, the requests, the profile's theme): it is
+' asked again as the server answers again (apiCallAnswered).
 sub apiKnowProfile(job as object, answer as object)
-    if not answer.ok or job.asked <> m.profileAsked then return
+    if job.asked <> m.profileAsked then return
+    m.profileMissed = not answer.ok and answer.error = "network"
+    if not answer.ok then return
     data = httpObject(answer.data)
     if data = invalid then return
     m.session.profileId = httpNumber(data.id, 0)
@@ -973,6 +1028,8 @@ sub apiForgetServer(request as object, spec as object)
     m.serversSection.Write("list", serversSerialize(servers))
     if m.serversSection.Read("current") = url then m.serversSection.Delete("current")
     m.serversSection.Flush()
+    m.datesSection.Delete(url)
+    m.datesSection.Flush()
     if m.server = url then apiSelect("", "")
     apiAnswer(request, apiOk({ servers: servers }))
 end sub
@@ -1435,9 +1492,11 @@ sub apiProofAnswered(job as object, status as integer, body as string)
     ' Asked again in a while, or by the next request.
     if job.after = invalid or current then m.proofRetryAt = m.clock.TotalMilliseconds() + 30000
     if verdict = "another"
-        ' Another device answers at the address: it gets no token.
+        ' Another device answers at the address: it gets no token. The
+        ' screens say so, not that nothing answers (reason).
         if current then m.proved = invalid
         failure = apiFail("network", authAnotherDevice())
+        failure.reason = "another"
     else
         failure = httpAnswer(status, body)
     end if

@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "検索",
+    "home": "ホーム",
+    "liveTv": "ライブTV",
+    "libraries": "ライブラリ",
+    "playlists": "プレイリスト",
+    "collections": "コレクション",
+    "nowPlaying": "再生中",
+    "storage": "USBドライブ",
+    "settings": "設定",
+    "switchProfile": "プロフィールを切り替え"
+  },
+  "exit": {
+    "title": "Pleyを終了しますか？",
+    "exit": "終了"
+  },
+  "comesNext": "{{page}}はネイティブアプリに今後追加されます。",
+  "pageComesNext": "このページはネイティブアプリに今後追加されます。"
+}

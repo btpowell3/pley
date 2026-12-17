@@ -1,5 +1,5 @@
 //! The music pages against the fake server: what they open, where focus goes, and the music
-//! playing on behind them.
+//! playing on behind the pages opened over Now Playing.
 
 mod common;
 
@@ -8,7 +8,7 @@ use std::time::Duration;
 use common::TestApp;
 use pley_base::Key;
 use pley_fixtures::{CastBody, ServerEvent, ids};
-use pley_shell::{AppCx, PlayRequest, Requests, Route};
+use pley_shell::{AppCx, NavCommand, PlayRequest, Requests, Route};
 
 /// The first album's tracks: ten of 20 s.
 const FIRST_TRACK: i64 = ids::TRACK;
@@ -72,9 +72,9 @@ fn ok_on_the_track_playing_pauses_and_resumes_it() {
     album(&mut app, None);
     app.press(Key::Ok);
     assert!(playing(&mut app));
-    app.press(Key::Back);
-    assert!(matches!(app.route(), Some(Route::Album { .. })));
-    // Play is focused again; Right past the buttons (Play, Shuffle, Now playing) reaches the
+    // The album again, over Now Playing, which keeps the music.
+    album(&mut app, None);
+    // Play is focused; Right past the buttons (Play, Shuffle, Now playing) reaches the
     // tracks, at the one playing.
     assert!(app.until(|a| a.focused() == Some(a.id(&["left", "buttons", "play"]))));
     for _ in 0..3 {
@@ -114,15 +114,38 @@ fn an_artists_play_gathers_every_album_and_down_reaches_them() {
     assert_eq!(m.list()[0].id, FIRST_TRACK, "in the albums' own order");
     assert_eq!(m.list()[10].id, FIRST_TRACK + 10, "the second album follows the first");
 
-    // Back finds focus where it was, and Now playing beside Shuffle.
-    app.press(Key::Back);
-    assert!(app.until(|a| a.focused() == Some(a.id(&["buttons", "play"]))), "focus didn't come back to Play");
+    // The artist again over Now Playing: Now playing beside Shuffle goes back to it.
+    app.open(Route::Artist { id: ids::ARTIST });
+    assert!(app.until(|a| a.focused() == Some(a.id(&["buttons", "play"]))), "Play wasn't focused");
     assert!(app.shows("Silent Rivers"));
     app.press(Key::Right);
     app.press(Key::Right);
     assert_eq!(app.focused(), Some(app.id(&["buttons", "now"])));
     app.press(Key::Ok);
     assert_eq!(app.route(), Some(&Route::NowPlaying));
+}
+
+#[test]
+fn leaving_now_playing_stops_the_music() {
+    let mut app = TestApp::start();
+    album(&mut app, None);
+    app.press(Key::Ok);
+    assert!(playing(&mut app));
+    // A page opened over Now Playing keeps it, and the music plays on.
+    app.open(Route::Home);
+    assert!(playing(&mut app), "a page over Now Playing stopped the music");
+    app.press(Key::Back);
+    assert_eq!(app.route(), Some(&Route::NowPlaying));
+    // Back out of it stops the music: nothing is left to play.
+    app.press(Key::Back);
+    assert!(matches!(app.route(), Some(Route::Album { .. })));
+    assert!(app.music().is_none(), "the music played on behind the album");
+    // So does another page chosen in the rail.
+    app.press(Key::Ok);
+    assert!(playing(&mut app));
+    app.shell.navigate(NavCommand::Reset(Route::Home), &mut app.state, &mut app.ui);
+    app.frame(Vec::new());
+    assert!(app.music().is_none(), "the music played on behind Home");
 }
 
 #[test]
@@ -171,7 +194,7 @@ fn a_track_that_ends_gives_way_to_the_next_while_people_browse() {
     album(&mut app, None);
     app.press(Key::Ok);
     assert!(playing(&mut app));
-    app.press(Key::Back);
+    album(&mut app, None);
     app.music().unwrap().seek_to(19_700);
     assert!(app.until(|a| a.now_playing() == Some((FIRST_TRACK + 1, true))), "the next track never started on its own");
     assert!(matches!(app.route(), Some(Route::Album { .. })));
@@ -273,7 +296,7 @@ fn the_remotes_media_keys_work_on_the_album_and_the_artist() {
     album(&mut app, None);
     app.press(Key::Ok);
     assert!(playing(&mut app));
-    app.press(Key::Back);
+    album(&mut app, None);
     app.press(Key::PlayPause);
     assert!(app.until(|a| a.now_playing() == Some((FIRST_TRACK, false))), "Play/Pause didn't pause on the album");
     app.press(Key::Next);

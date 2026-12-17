@@ -27,6 +27,9 @@
 //!   at once, with what the provider sends now. A channel on HLS whose tune
 //!   didn't learn its plan asks it once as its picture starts, for the badge
 //!   that says how it plays.
+//! - A channel is radio (sound and no picture) when its plan says it has no
+//!   video, else when the TV's player lists sound and no video stream; a
+//!   picture whose size the player doesn't give is still a picture.
 //! - As a video's, it counts the channel's stalls and times its first
 //!   picture from each tune, for Playback details' This TV.
 //!
@@ -154,6 +157,16 @@ pub fn plays_as_sent(plan: &LivePlan, caps: Option<&ClientCaps>) -> bool {
     let video = as_is(&plan.video) || decodes_video(plan, caps);
     let audio = as_is(&plan.audio) || plays_audio(plan, caps);
     video && audio && !(plan.video == "none" && plan.audio == "none")
+}
+
+/// Whether the channel has a picture, as the server's plan says: the transcoder sends the TV only
+/// the streams it found, so a plan without video is a stream without one. None from a server whose
+/// plan doesn't say what it makes of the video.
+fn plan_has_video(plan: &LivePlan) -> Option<bool> {
+    if plan.video_codec.as_deref().is_some_and(|c| !c.is_empty()) {
+        return Some(true);
+    }
+    (plan.video == "none").then_some(false)
 }
 
 /// Why a channel isn't playing.
@@ -883,9 +896,19 @@ impl LiveSession {
             && let Some(plan) = plan
             && self.plan.as_ref() != Some(&plan)
         {
+            // What it says of a picture is the TV's: a radio card goes up or down with it.
+            if let Some(video) = plan_has_video(&plan) {
+                self.state.audio_only = !video;
+            }
             self.plan = Some(plan);
             self.changed();
         }
+    }
+
+    /// Sound and no picture, as the server's plan says, else as the player lists its streams. Not
+    /// known is a picture, which the radio card would hide: a player may not give a picture's size.
+    fn sound_only(&self) -> bool {
+        self.plan.as_ref().and_then(plan_has_video).or_else(|| self.engine.has_video()) == Some(false)
     }
 
     fn collect(&mut self) {
@@ -924,8 +947,7 @@ impl LiveSession {
         }
         if self.picture_at.is_some_and(|t| now >= t) {
             self.picture_at = None;
-            let stats = self.engine.stats();
-            self.state.audio_only = stats.width.is_none_or(|w| w == 0);
+            self.state.audio_only = self.sound_only();
             self.changed();
         }
         if let Some((at, _)) = &self.retry_at

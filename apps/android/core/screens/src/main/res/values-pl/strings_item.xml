@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="item_extra_trailer">Zwiastun</string>
+    <string name="item_extra_behind_the_scenes">Za kulisami</string>
+    <string name="item_extra_deleted_scene">Usunięta scena</string>
+    <string name="item_extra_featurette">Materiał specjalny</string>
+    <string name="item_extra_interview">Wywiad</string>
+    <string name="item_extra_scene">Scena</string>
+    <string name="item_extra_short">Krótki metraż</string>
+    <string name="item_extra_other">Dodatek</string>
+
+    <plurals name="item_season_count">
+        <item quantity="one">%1$,d sezon</item>
+        <item quantity="few">%1$,d sezony</item>
+        <item quantity="many">%1$,d sezonów</item>
+        <item quantity="other">%1$,d sezonu</item>
+    </plurals>
+    <plurals name="item_episode_count">
+        <item quantity="one">%1$,d odcinek</item>
+        <item quantity="few">%1$,d odcinki</item>
+        <item quantity="many">%1$,d odcinków</item>
+        <item quantity="other">%1$,d odcinka</item>
+    </plurals>
+
+    <string name="item_media_version">Wersja %1$d</string>
+    <string name="item_media_fps">%1$s kl./s</string>
+    <string name="item_media_bit_depth">%1$d bit</string>
+    <string name="item_media_image_based">Graficzne</string>
+    <string name="item_media_text">Tekstowe</string>
+    <string name="item_media_external">Zewnętrzne</string>
+    <string name="item_media_forced">Wymuszone</string>
+    <string name="item_media_default">Domyślnie</string>
+</resources>

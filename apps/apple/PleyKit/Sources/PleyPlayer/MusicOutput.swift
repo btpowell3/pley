@@ -48,6 +48,12 @@ public protocol MusicOutput: AnyObject {
     func stop()
     /// Lets go of the player; the output isn't used again.
     func release()
+    /// Plays at `speed` times (an audiobook's), from now on and for the tracks after; 1 as recorded.
+    func setSpeed(_ speed: Double)
+}
+
+public extension MusicOutput {
+    func setSpeed(_ speed: Double) {}
 }
 
 /// AVPlayer as music uses it: one `AVPlayer` for the output's life, an
@@ -74,6 +80,7 @@ public final class AVMusicOutput: MusicOutput {
     private var lastHTTPStatus: Int?
     private var wantsPlay = false
     private var released = false
+    private var speed: Float = 1
 
     public init() {
         player = AVPlayer()
@@ -119,6 +126,8 @@ public final class AVMusicOutput: MusicOutput {
         detach()
         lastHTTPStatus = nil
         let item = AVPlayerItem(asset: AVURLAsset(url: url))
+        // Speech keeps its pitch, and stays clear, at another speed.
+        item.audioTimePitchAlgorithm = .timeDomain
         self.item = item
         itemWatches = [
             item.observe(\.status, options: [.new]) { @Sendable [weak self] _, _ in
@@ -148,12 +157,26 @@ public final class AVMusicOutput: MusicOutput {
                         toleranceAfter: .zero)
         }
         setWants(play)
-        if play { player.play() } else { player.pause() }
+        if play { start() } else { player.pause() }
     }
 
     public func play() {
         guard !released, item != nil else { return }
         setWants(true)
+        start()
+    }
+
+    public func setSpeed(_ speed: Double) {
+        let rate = Float(min(max(speed, 0.5), 3))
+        guard !released, rate != self.speed else { return }
+        self.speed = rate
+        player.defaultRate = rate
+        if wantsPlay, player.rate > 0 { player.rate = rate }
+    }
+
+    /// Plays at the speed set (`defaultRate` is what `play()` uses, and the system's own Play too).
+    private func start() {
+        player.defaultRate = speed
         player.play()
     }
 

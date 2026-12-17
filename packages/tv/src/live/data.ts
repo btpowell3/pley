@@ -1,6 +1,7 @@
 import type { LiveChannel, LiveGroup, LiveGuide, LiveProgram } from "../api/types";
 import { formatTimeOfDay } from "../format/format";
-import { currentLanguage, formatDate, t } from "../i18n";
+import { caseless, t } from "../i18n";
+import { writeDate } from "../i18n/dates";
 
 /**
  * Live TV's rules that draw nothing (docs/API.md, "Live TV"): what's on,
@@ -62,10 +63,7 @@ export function formatSpan(p: Pick<LiveProgram, "start" | "stop">, hours24: bool
   return `${formatTime(p.start, hours24)} – ${formatTime(p.stop, hours24)}`;
 }
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "Today", "Tomorrow", "Yesterday", or "Fri 30 Oct" ("ven. 30 oct." in French). */
+/** "Today", "Tomorrow", "Yesterday", or "Fri 30 Oct" ("ven. 30 oct." in French), as the Date format writes it. */
 export function formatGuideDay(ts: number, now: number): string {
   // Dates apart, not 24-hour steps: a day is 23 or 25 hours when daylight saving starts or ends.
   const date = (at: number) => {
@@ -76,10 +74,7 @@ export function formatGuideDay(ts: number, now: number): string {
   if (apart === 0) return t("livetv.time.today");
   if (apart === 1) return t("livetv.time.tomorrow");
   if (apart === -1) return t("livetv.time.yesterday");
-  const d = new Date(ts * 1000);
-  // English keeps its one way, whatever the TV's region; French and Spanish are Intl's.
-  if (currentLanguage() !== "en") return formatDate(d, { weekday: "short", day: "numeric", month: "short" });
-  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return writeDate(new Date(ts * 1000), "weekday");
 }
 
 /** "S2 E14", when the guide numbers the episode. */
@@ -161,11 +156,11 @@ export function groupSections(groups: LiveGroup[]): { regions: Region[]; others:
   return { regions, others: groups.filter((g) => !g.region || !gathered[g.region]) };
 }
 
-/** The groups whose names have `q` in them, for a search's quick links. */
+/** The groups whose names have `q` in them, whatever its case, for a search's quick links. */
 export function groupsMatching(groups: LiveGroup[], q: string, max: number): LiveGroup[] {
-  const s = q.trim().toLowerCase();
+  const s = caseless(q.trim());
   if (!s) return [];
-  return groups.filter((g) => g.name.toLowerCase().indexOf(s) >= 0).slice(0, max);
+  return groups.filter((g) => caseless(g.name).indexOf(s) >= 0).slice(0, max);
 }
 
 /** What a category is called: "Favourites", "UK · Sport", "Results for “bbc”". */

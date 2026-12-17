@@ -36,6 +36,23 @@ pub struct ServerInfo {
     /// The server language (`en`, `fr`, `es`): what the app shows on a TV in a language Pley
     /// doesn't have. None from servers before it.
     pub language: Option<String>,
+    /// The date format an administrator set for every device (`dmy-dots`): what a TV whose own
+    /// Date format is Automatic writes. `auto`, or none from servers before it, when none is set;
+    /// read with `pley_i18n::DateFormat::of_server`, which takes one it doesn't know as Automatic.
+    #[serde(default, deserialize_with = "text_or_none")]
+    pub date_format: Option<String>,
+    /// The time format set likewise (`24`, `12`).
+    #[serde(default, deserialize_with = "text_or_none")]
+    pub time_format: Option<String>,
+}
+
+/// A string, and none for anything else: a format written some other way is one the app doesn't
+/// know, not a server out of reach.
+fn text_or_none<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::String(s) => Some(s),
+        _ => None,
+    })
 }
 
 /// `GET /api/health`: `{ "status": "ok" }` while the server runs.

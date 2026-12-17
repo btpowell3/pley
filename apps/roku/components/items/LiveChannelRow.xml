@@ -16,8 +16,9 @@
     <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <children>
-        <Rectangle id="back" color="0x0B0D1000" />
-        <Rectangle id="mark" color="0x38BDF8FF" width="6" visible="false" />
+        <!-- The channel playing on a wash of the accent; focused, the
+             accent fills the row, as the categories' beside it. -->
+        <Poster id="back" uri="pkg:/images/ui/r6.9.png" blendColor="0x38BDF8FF" visible="false" />
         <Label id="number" width="72" horizAlign="right" vertAlign="center" color="0x7E8795FF">
             <Font role="font" uri="pkg:/fonts/roboto-700.ttf" size="26" />
         </Label>

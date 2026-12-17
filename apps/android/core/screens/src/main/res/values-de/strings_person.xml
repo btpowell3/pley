@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="person_count_movies">
+        <item quantity="one">%1$,d Film</item>
+        <item quantity="other">%1$,d Filme</item>
+    </plurals>
+    <plurals name="person_count_shows">
+        <item quantity="one">%1$,d Serie</item>
+        <item quantity="other">%1$,d Serien</item>
+    </plurals>
+
+    <string name="person_role_actor">Schauspiel</string>
+    <string name="person_role_creator">Idee</string>
+    <string name="person_role_director">Regie</string>
+    <string name="person_role_writer">Drehbuch</string>
+    <string name="person_role_producer">Produktion</string>
+    <string name="person_role_crew">Team</string>
+    <string name="person_role_as">als %1$s</string>
+    <string name="person_role_guest_star">Gaststar</string>
+    <plurals name="person_role_episodes">
+        <item quantity="one">%1$s (%2$,d Folge)</item>
+        <item quantity="other">%1$s (%2$,d Folgen)</item>
+    </plurals>
+</resources>

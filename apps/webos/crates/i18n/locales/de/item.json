@@ -1,0 +1,135 @@
+{
+  "hero": {
+    "play": "Abspielen",
+    "resume": "Fortsetzen",
+    "playEpisode": "{{episode}} abspielen",
+    "resumeEpisode": "{{episode}} fortsetzen",
+    "unavailable": "Nicht verfügbar",
+    "fromStart": "Von vorn",
+    "requestMoreSeasons": "Weitere Staffeln anfragen",
+    "markWatched": "Als gesehen markieren",
+    "markUnwatched": "Als nicht gesehen markieren",
+    "tracks": "Audio und Untertitel",
+    "inMyList": "In „Meine Liste“",
+    "addToMyList": "Zu „Meine Liste“ hinzufügen",
+    "trailer": "Trailer",
+    "addToPlaylist": "Zur Playlist hinzufügen",
+    "more": "Mehr"
+  },
+  "credits": {
+    "directedBy": "Regie:",
+    "createdBy": "Idee:",
+    "starring": "Mit",
+    "partOf": "Teil von {{collection}}"
+  },
+  "rows": {
+    "episodes": "Folgen",
+    "noEpisodes": "Keine Folgen gefunden.",
+    "extras": "Extras",
+    "moreLikeThis": "Ähnliche Titel",
+    "cast": "Besetzung",
+    "guestStars": "Gaststars",
+    "crew": "Team",
+    "castAndCrew": "Besetzung und Team",
+    "guestStarsAndCrew": "Gaststars und Team"
+  },
+  "episodes": {
+    "season": "Staffel {{number}}",
+    "episode": "Folge {{number}}",
+    "aired": "Ausgestrahlt am {{date}}"
+  },
+  "roles": {
+    "actor": "Darsteller",
+    "creator": "Idee",
+    "director": "Regie",
+    "writer": "Drehbuch",
+    "producer": "Produktion",
+    "crew": "Team",
+    "guestStar": "Gaststar",
+    "as": "als {{character}}",
+    "withEpisodes_one": "{{role}} ({{count, number}} Folge)",
+    "withEpisodes_other": "{{role}} ({{count, number}} Folgen)"
+  },
+  "details": {
+    "title": "Details",
+    "versions": "Versionen",
+    "version": "Version",
+    "versionNumber": "Version {{number}}",
+    "mediaInfo": "Medieninfo",
+    "mediaInfoHint": "Video-, Audio- und Untertitelspuren jeder Datei",
+    "createdBy": "Idee",
+    "directors_one": "Regie",
+    "directors_other": "Regie",
+    "writers_one": "Drehbuch",
+    "writers_other": "Drehbuch",
+    "andMore_one": "und noch {{count}}",
+    "andMore_other": "und noch {{count}}",
+    "originalTitle": "Originaltitel",
+    "released": "Erschienen",
+    "network": "Sender",
+    "studio": "Studio",
+    "plays": "Wiedergaben"
+  },
+  "panels": {
+    "version": "Version",
+    "audio": "Audio",
+    "subtitles": "Untertitel",
+    "subtitlesOff": "Aus",
+    "automatic": "Automatisch",
+    "automaticLanguage": "Automatisch ({{language}})",
+    "yourRating": "Deine Bewertung",
+    "noRating": "Keine Bewertung",
+    "fullSummary": "Ganze Beschreibung",
+    "stars_one": "{{count}} Stern",
+    "stars_other": "{{count}} Sterne"
+  },
+  "actions": {
+    "open": "Öffnen",
+    "playFromStart": "Von vorn abspielen",
+    "removeFromContinueWatching": "Aus „Weiterschauen“ entfernen",
+    "removeFromMyList": "Aus „Meine Liste“ entfernen",
+    "goToShow": "Zur Serie",
+    "goToSeason": "Zur Staffel"
+  },
+  "states": {
+    "failed": "Dieser Titel konnte nicht geladen werden",
+    "notFound": "Titel nicht gefunden",
+    "notFoundBody": "Vielleicht wurde er entfernt, oder dieses Profil kann ihn nicht sehen.",
+    "nothingToPlay": "Nichts abzuspielen: Dieser Titel hat keine Mediendateien.",
+    "back": "Zurück",
+    "retry": "Erneut versuchen",
+    "unreachable": "Dein Server ist nicht erreichbar",
+    "requestStopped": "Die Anfrage wurde abgebrochen."
+  },
+  "extras": {
+    "trailer": "Trailer",
+    "behindTheScenes": "Hinter den Kulissen",
+    "deletedScene": "Entfallene Szene",
+    "featurette": "Featurette",
+    "interview": "Interview",
+    "scene": "Szene",
+    "short": "Kurzfilm",
+    "other": "Extra"
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} Staffel",
+    "seasons_other": "{{count, number}} Staffeln",
+    "episodes_one": "{{count, number}} Folge",
+    "episodes_other": "{{count, number}} Folgen",
+    "movies_one": "{{count, number}} Film",
+    "movies_other": "{{count, number}} Filme",
+    "shows_one": "{{count, number}} Serie",
+    "shows_other": "{{count, number}} Serien"
+  },
+  "person": {
+    "acting": "Schauspiel",
+    "directing": "Regie",
+    "creating": "Idee",
+    "writing": "Drehbuch",
+    "producing": "Produktion",
+    "inLibraries": "{{counts}} in deinen Mediatheken",
+    "notFound": "Person nicht gefunden",
+    "notFoundBody": "Unter diesem Link hat niemand etwas in deinen Mediatheken.",
+    "failed": "Diese Person konnte nicht geladen werden"
+  }
+}

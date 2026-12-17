@@ -84,6 +84,7 @@ import app.pley.android.designsystem.TvSafeArea
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.asString
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.model.BusyConnection
 import app.pley.android.model.LiveCategory
 import app.pley.android.model.LiveChannel
@@ -493,7 +494,7 @@ private fun LiveBadge() {
     ) {
         Box(Modifier.size(7.dp).background(PleyColors.DangerFg, PleyShape.Circle))
         Spacer(Modifier.width(7.dp))
-        BasicText(stringResource(R.string.tv_live_player_live).uppercase(), style = PleyType.Tv.Badge.copy(color = PleyColors.DangerFg))
+        BasicText(stringResource(R.string.tv_live_player_live).uppercase(shownLocale()), style = PleyType.Tv.Badge.copy(color = PleyColors.DangerFg))
     }
 }
 

@@ -237,19 +237,21 @@ fn a_mark_the_server_took_stays_over_an_answer_asked_before_it() {
 }
 
 #[test]
-fn a_show_goes_down_to_its_next_episode_and_up_to_the_seasons() {
+fn a_show_goes_down_through_its_seasons_to_its_next_episode_and_back_up() {
     let mut app = TestApp::start();
     open_show(&mut app);
     assert!(app.until(|a| a.shows("Season 1") && a.shows("Season 2") && a.shows("2. Episode 2")));
+    app.press(Key::Down);
+    let season1 = app.id(&["tabs"]).with(ids::SHOW_SEASON_1 as u64);
+    assert_eq!(app.focused(), Some(season1), "Down from the buttons didn't land on the season shown");
     app.press(Key::Down);
     let next = app.id(&["episodes"]).with(ids::SHOW_S1E2 as u64);
     assert_eq!(app.focused(), Some(next), "Down didn't land on the next episode");
     // Once focus rests on it, the info block tells of it, and still does over the tabs.
     app.advance(0.5);
-    let told = "Season 1 · Episode 2 · 20s · Aired 10 October 2025";
+    let told = "Season 1 · Episode 2 · 20s · Aired October 10, 2025";
     assert!(app.shows(told));
     app.press(Key::Up);
-    let season1 = app.id(&["tabs"]).with(ids::SHOW_SEASON_1 as u64);
     assert_eq!(app.focused(), Some(season1));
     app.advance(0.5);
     assert!(app.shows(told), "the info block let go of the episode on the tabs");
@@ -265,6 +267,43 @@ fn a_show_goes_down_to_its_next_episode_and_up_to_the_seasons() {
     assert!(app.until(|a| a.focused() == Some(first)), "season 2's episodes never took focus");
     app.press(Key::Ok);
     assert_eq!(app.route(), Some(&Route::Item { id: ids::SHOW_S2E1 }));
+}
+
+#[test]
+fn each_season_comes_back_to_the_episode_focus_was_on_in_it() {
+    let mut app = TestApp::start();
+    open_show(&mut app);
+    assert!(app.until(|a| a.shows("Season 1") && a.shows("Season 2") && a.shows("2. Episode 2")));
+    let tab = |a: &TestApp, id: i64| a.id(&["tabs"]).with(id as u64);
+    let episode = |a: &TestApp, id: i64| a.id(&["episodes"]).with(id as u64);
+    // Season 1 opens on the episode to watch; focus moves on to the third.
+    app.press(Key::Down);
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(episode(&app, ids::SHOW_S1E2)));
+    app.press(Key::Right);
+    let third = app.focused();
+    assert_ne!(third, Some(episode(&app, ids::SHOW_S1E2)));
+    // Season 2, never watched or visited, opens on its first episode.
+    app.press(Key::Up);
+    app.press(Key::Right);
+    app.advance(0.5);
+    assert!(app.until(|a| a.focused() == Some(tab(a, ids::SHOW_SEASON_2))));
+    assert!(app.until(|a| a.list.texts().filter(|t| *t == "20s").count() == 3), "season 2's episodes never came");
+    app.press(Key::Down);
+    assert!(app.until(|a| a.focused() == Some(episode(a, ids::SHOW_S2E1))));
+    // Back in season 1, focus comes back to its third episode. Down waits on the tab while the
+    // season's episodes load, rather than skipping to the cast.
+    app.press(Key::Up);
+    app.press(Key::Left);
+    app.advance(0.5);
+    assert!(app.until(|a| a.focused() == Some(tab(a, ids::SHOW_SEASON_1))));
+    let back = app.until(|a| {
+        if a.focused() == Some(tab(a, ids::SHOW_SEASON_1)) {
+            a.press(Key::Down);
+        }
+        a.focused() != Some(tab(a, ids::SHOW_SEASON_1))
+    });
+    assert!(back && app.focused() == third, "season 1 forgot its episode");
 }
 
 #[test]
@@ -558,4 +597,17 @@ fn down_at_the_end_of_a_panel_leaves_the_page_where_it_was() {
     app.advance(0.5);
     assert!(on_screen(&app, MOVIE_TITLE), "the hero went off screen: {:?}", app.text_y(MOVIE_TITLE));
     assert!(app.text_y("Details").is_none_or(|y| y > 540.0), "the page behind the panel read on");
+}
+
+#[test]
+fn a_shows_episodes_sit_28_under_its_season_tabs_as_on_android() {
+    let mut app = TestApp::start();
+    open_show(&mut app);
+    assert!(app.until(|a| a.shows("Season 1") && a.shows("2. Episode 2")));
+    app.press(Key::Down);
+    app.advance(1.0);
+    // The tabs come to rest at 218 (`TabsTop`), their 40 dp pills' labels at 229; the episode
+    // tiles 28 under the pills (`TabsToTiles`), at 286, their captions 104 + 14 under that.
+    assert_eq!(app.text_y("Season 1"), Some(229.0));
+    assert_eq!(app.text_y("2. Episode 2"), Some(218.0 + 40.0 + 28.0 + 104.0 + 14.0));
 }

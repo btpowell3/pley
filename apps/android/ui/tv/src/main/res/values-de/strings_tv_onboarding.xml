@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_onboarding_servers_title">Wähle deinen Server</string>
+    <string name="tv_onboarding_on_network">In diesem Netzwerk</string>
+    <string name="tv_onboarding_unreachable">Nicht erreichbar</string>
+    <string name="tv_onboarding_lookalike">Nicht dein gespeicherter Server</string>
+    <string name="tv_onboarding_unencrypted">Nicht verschlüsselt</string>
+    <string name="tv_onboarding_searching">Suche nach Pley in deinem Netzwerk…</string>
+    <string name="tv_onboarding_none_found">Keine Server gefunden. Prüfe, ob dieser Fernseher und der Server im selben Netzwerk sind.</string>
+    <string name="tv_onboarding_enter_address">Adresse eingeben</string>
+    <string name="tv_onboarding_search_network">Netzwerk durchsuchen</string>
+    <string name="tv_onboarding_sweeping">%1$s wird geprüft…</string>
+    <string name="tv_onboarding_sweeping_network">Netzwerk wird geprüft…</string>
+    <string name="tv_onboarding_demo">Demo-Server verwenden</string>
+    <string name="tv_onboarding_demo_starting">Demo-Server wird gestartet…</string>
+    <string name="tv_onboarding_connecting">Verbinde mit %1$s…</string>
+    <string name="tv_onboarding_forget_hint">Halte OK auf einem gespeicherten Server gedrückt, um ihn zu vergessen.</string>
+    <string name="tv_onboarding_forget_title">%1$s vergessen?</string>
+    <string name="tv_onboarding_forget_body">Pley meldet diesen Fernseher dort ab und löscht, was es von diesem Server gespeichert hat.</string>
+    <string name="tv_onboarding_forget">Vergessen</string>
+    <string name="tv_onboarding_cancel">Abbrechen</string>
+
+    <string name="tv_onboarding_access_title">Pley im Netzwerk erlauben</string>
+    <string name="tv_onboarding_access_body">Pley sucht in deinem Heimnetzwerk nach Servern. Erlaube der App, Geräte in diesem Netzwerk zu sehen.</string>
+    <string name="tv_onboarding_continue">Weiter</string>
+    <string name="tv_onboarding_access_denied">Pley braucht Zugriff auf Geräte in deinem Netzwerk, um Server bei dir zu Hause zu finden und zu erreichen.</string>
+    <string name="tv_onboarding_open_settings">Einstellungen öffnen</string>
+
+    <string name="tv_onboarding_problem_unreachable">%1$s nicht erreichbar: %2$s</string>
+    <string name="tv_onboarding_problem_not_pley">Unter %1$s antwortet etwas, aber es ist nicht Pley.</string>
+    <string name="tv_onboarding_problem_unencrypted">%1$s ist nicht verschlüsselt: Was du schaust, könnte unterwegs mitgelesen werden. Nutze die https-Adresse, falls es eine gibt, oder drück noch einmal „Verbinden“, um trotzdem fortzufahren.</string>
+    <string name="tv_onboarding_problem_address">Gib eine Adresse ein, etwa nas, 192.168.1.20 oder pley.example.com.</string>
+
+    <string name="tv_onboarding_address_title">Gib die Adresse deines Servers ein</string>
+    <string name="tv_onboarding_address_placeholder">192.168.1.20 oder pley.example.com</string>
+    <string name="tv_onboarding_address_hint">Standardmäßig wird Port 7539 verwendet.</string>
+    <string name="tv_onboarding_connect">Verbinden</string>
+    <string name="tv_onboarding_checking">Wird geprüft…</string>
+
+    <string name="tv_onboarding_link_title">Bei Pley anmelden</string>
+    <string name="tv_onboarding_two_step_required">Dieser Server verlangt die Zwei-Faktor-Anmeldung: Falls du sie noch nicht eingerichtet hast, richtet dein Smartphone sie ein.</string>
+    <string name="tv_onboarding_link_scan_step">Scanne den Code mit deinem Handy</string>
+    <string name="tv_onboarding_link_go_to">oder öffne</string>
+    <string name="tv_onboarding_link_enter_step">und gib diesen Code ein</string>
+    <string name="tv_onboarding_link_same_wifi">Dein Smartphone muss im selben WLAN sein wie dieser Fernseher.</string>
+    <string name="tv_onboarding_link_other_device">Oder öffne Pley auf einem angemeldeten Gerät → Fernseher verbinden</string>
+    <string name="tv_onboarding_link_scan">Mit der Handykamera scannen</string>
+    <string name="tv_onboarding_change_server">Server wechseln</string>
+    <string name="tv_onboarding_waiting">Warte auf Bestätigung…</string>
+    <string name="tv_onboarding_getting_code">Code wird abgerufen…</string>
+    <string name="tv_onboarding_declined">Anfrage abgelehnt</string>
+    <string name="tv_onboarding_expired">Code abgelaufen: Drück OK für einen neuen</string>
+    <string name="tv_onboarding_new_code">Neuen Code holen</string>
+    <string name="tv_onboarding_retrying">Server nicht erreichbar. Neuer Versuch in %1$d s</string>
+    <string name="tv_onboarding_signed_in">Angemeldet als %1$s</string>
+    <string name="tv_onboarding_signed_in_plain">Angemeldet</string>
+    <string name="tv_onboarding_code_label">Der Code: %1$s</string>
+
+    <string name="tv_onboarding_whos_watching">Wer schaut?</string>
+    <string name="tv_onboarding_has_pin">%1$s, mit PIN geschützt</string>
+    <string name="tv_onboarding_enter_pin">PIN von %1$s eingeben</string>
+    <string name="tv_onboarding_pin_hint">Du kannst auch die Zifferntasten deiner Fernbedienung nutzen.</string>
+    <plurals name="tv_onboarding_pin_entered">
+        <item quantity="one">%1$d Ziffer eingegeben</item>
+        <item quantity="other">%1$d Ziffern eingegeben</item>
+    </plurals>
+    <string name="tv_onboarding_digit">Ziffer %1$d</string>
+    <string name="tv_onboarding_delete">Löschen</string>
+    <string name="tv_onboarding_ok">OK</string>
+    <string name="tv_onboarding_use_another">Anderes Profil verwenden</string>
+    <string name="tv_onboarding_approve_title">Auf deinem Handy bestätigen</string>
+    <string name="tv_onboarding_approve_body">Das Profil von %1$s braucht sein Passwort: Bestätige diesen Code auf einem Smartphone, das bei Pley angemeldet ist, und wähle dort %1$s.</string>
+    <string name="tv_onboarding_another_profile">Mit anderem Profil anmelden</string>
+    <string name="tv_onboarding_another_body">Bestätige diesen Code auf einem Smartphone, das bei Pley angemeldet ist, und wähle dort das Profil.</string>
+    <string name="tv_onboarding_retry">Erneut versuchen</string>
+</resources>

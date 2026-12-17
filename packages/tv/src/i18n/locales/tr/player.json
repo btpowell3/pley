@@ -1,0 +1,194 @@
+{
+  "controls": {
+    "video": "Video",
+    "chapters": "Sahneler",
+    "speed": "Hız",
+    "speedAt": "Hız {{speed}}",
+    "previous": "Önceki",
+    "pause": "Duraklat",
+    "next": "Sonraki",
+    "subtitles": "Altyazılar",
+    "audio": "Ses",
+    "quality": "Kalite",
+    "info": "Bilgi",
+    "seekValue": "{{time}} / {{duration}}",
+    "intro": "Giriş",
+    "credits": "Jenerik"
+  },
+  "skip": {
+    "intro": "Girişi atla",
+    "credits": "Jeneriği atla"
+  },
+  "toasts": {
+    "subtitlesOff": "Altyazı kapalı",
+    "subtitles": "Altyazı: {{track}}",
+    "audio": "Ses: {{track}}",
+    "playing": "Oynatılıyor",
+    "paused": "Duraklatıldı",
+    "jumpedTo": "Atlanan konum: {{time}}",
+    "quality": "Kalite: {{quality}}",
+    "playOriginalInQuality": "{{note}} “Orijinali oynat” Kalite menüsünde.",
+    "chooseInQuality": "{{note}} Kalite menüsünden birini seçin.",
+    "subtitlesAdded": "Altyazı eklendi: {{track}}",
+    "subtitlesNotLoaded": "Bu altyazılar yüklenemedi.",
+    "qualityLowered": "Kalite düşürüldü: {{quality}}",
+    "lastEpisode": "Bu son bölüm",
+    "lastInQueue": "Bu sonuncusu"
+  },
+  "upNext": {
+    "title": "Sıradaki",
+    "episode": "Sıradaki · {{episode}}",
+    "playNow": "Şimdi oynat",
+    "playNowIn": "Şimdi oynat ({{seconds}})",
+    "nextIn": "Sıradaki {{seconds}} sn sonra"
+  },
+  "speed": {
+    "normal": "Normal"
+  },
+  "quality": {
+    "original": "Orijinal",
+    "automatic": "Otomatik",
+    "automaticAt": "Otomatik · {{quality}}",
+    "automaticHint": "Koşullara göre dinamik olarak ayarlanır",
+    "now": "Şu an {{quality}}",
+    "nowBecause": "Şu an {{quality}} · {{why}}",
+    "playOriginal": "Orijinali oynat",
+    "tryOriginal": "Orijinali tekrar dene",
+    "lowered": {
+      "network": "Bağlantınız için düşürüldü",
+      "device": "Bu cihaz için düşürüldü"
+    }
+  },
+  "subtitles": {
+    "off": "Kapalı",
+    "added": "Eklendi",
+    "find": "Altyazı bul…",
+    "searchNotSetUp": "Altyazı arama kurulmamış",
+    "sync": "Eşitleme",
+    "syncAt": "Eşitleme {{offset}}",
+    "okResets": "OK sıfırlar"
+  },
+  "find": {
+    "title": "Altyazı bul",
+    "language": "Altyazı dili",
+    "languageRow": "Dil",
+    "searching": "Aranıyor…",
+    "searchFailed": "Altyazı aranamadı. {{error}}",
+    "noResults": "Bu video için {{language}} altyazı bulunamadı.",
+    "notSetUp": "Bu sunucuda altyazı arama kurulmamış.",
+    "notSetUpAdmin": "Bu sunucuda altyazı arama kurulmamış. Web’deki Pley’den kurun: Ayarlar → Meta veriler → Altyazılar.",
+    "needsUpdate": "Bu sunucu altyazı arayamıyor: güncellenmesi gerekiyor.",
+    "addFailed": "Bu altyazılar eklenemedi. {{error}}",
+    "adding": "Ekleniyor…",
+    "madeForFile": "Bu dosya için hazırlanmış",
+    "sdh": "SDH",
+    "forced": "Zorunlu",
+    "downloads_one": "{{count, number}} indirme",
+    "downloads_other": "{{count, number}} indirme"
+  },
+  "chapters": {
+    "numbered": "Sahne {{number}}",
+    "numberedTitle": "Sahne {{number}} · {{title}}"
+  },
+  "errors": {
+    "cantPlay": "Bu öğe oynatılamıyor",
+    "stopped": "Oynatma durdu",
+    "reconnecting": "Yeniden bağlanılıyor…",
+    "reachHint": "Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.",
+    "noFile": "Bu öğenin oynatılacak dosyası yok.",
+    "slowServer": "Sunucu bu videoya yetişemiyor. Daha düşük bir kalite deneyin.",
+    "serverTooOld": "Bu sunucu, bu TV’de oynatmak için çok eski: sunucuyu güncelleyin.",
+    "unplayable": "Bu video bu cihazda oynatılamıyor.",
+    "sameSpot": "Bu video bu cihazda oynatılamıyor: her seferinde aynı noktada duruyor.",
+    "endsEarly": "Bu video, oynatılacağı noktadan önce bitiyor.",
+    "stalled": "Oynatma durdu ve yeniden başlatılamadı.",
+    "playerGaveUp": "TV’nin oynatıcısı pes etti.",
+    "playerGaveUpWith": "TV’nin oynatıcısı pes etti ({{detail}}).",
+    "originalFailed": "Bu cihaz orijinal dosyayı oynatamadı.",
+    "originalAudioFailed": "Bu cihaz orijinal sesi oynatamadı.",
+    "originalNotSmooth": "Orijinal bu cihazda akıcı oynatılamadı.",
+    "stoppedByAdmin": "Oynatma, sunucunun yöneticisi tarafından durduruldu.",
+    "stoppedElsewhere": "Oynatma başka bir cihazdan durduruldu.",
+    "sessionStopped": "Oynatma, sunucunun yöneticisi tarafından durduruldu"
+  },
+  "details": {
+    "method": {
+      "direct": "Doğrudan oynatma",
+      "remux": "Doğrudan akış",
+      "transcode": "Dönüştürme"
+    },
+    "audioTranscoding": "Ses dönüştürme",
+    "pipeline": {
+      "hybrid": "GPU ve CPU",
+      "copy": "kopya"
+    },
+    "toneMapped": "SDR ({{method}} ile ton eşleme)",
+    "video": "Video",
+    "audio": "Ses",
+    "bitrate": "Bit hızı",
+    "encoder": "Kodlayıcı",
+    "shownAs": "Gösterim",
+    "subtitles": "Altyazılar",
+    "burnedIn": "Görüntüye işlenmiş",
+    "speed": "Hız",
+    "realTime": "{{speed}}× gerçek zamanlı",
+    "realTimeReady": "{{speed}}× gerçek zamanlı · {{seconds}} sn hazır"
+  },
+  "info": {
+    "title": "Oynatma bilgisi",
+    "asking": "Sunucuya soruluyor…",
+    "playback": "Oynatma",
+    "howItPlays": "Nasıl oynatılıyor",
+    "why": "Neden",
+    "quality": "Kalite",
+    "video": "Video",
+    "audio": "Ses",
+    "subtitles": "Altyazılar",
+    "track": "Parça",
+    "off": "Kapalı",
+    "format": "Biçim",
+    "formatPicture": "{{codec}}, görüntü",
+    "formatText": "{{codec}}, metin",
+    "language": "Dil",
+    "shown": "Gösterim",
+    "burnedIn": "Sunucu tarafından görüntüye işlenmiş",
+    "drawnHere": "Bu TV tarafından çiziliyor",
+    "thisTv": "Bu TV",
+    "player": "Oynatıcı",
+    "videoElement": "HTML5 video",
+    "decoded": "Kod çözme",
+    "decoder": "Video kod çözücü",
+    "hardware": "{{decoder}} (donanım)",
+    "software": "{{decoder}} (yazılım)",
+    "output": "Çıkış",
+    "currentBitrate": "Geçerli bit hızı",
+    "droppedFrames": "Atlanan kareler",
+    "dropped": "Atlanan",
+    "framesOf": "{{dropped}} / {{frames}}",
+    "bufferedAhead": "İleri arabellek",
+    "buffer": "Arabellek",
+    "secondsAhead": "{{seconds}} sn ileri",
+    "stalls": "Takılmalar",
+    "firstFrame": "İlk kare"
+  },
+  "subtitleStyle": {
+    "fonts": {
+      "default": "Varsayılan",
+      "serif": "Serifli",
+      "mono": "Eş aralıklı",
+      "casual": "Gündelik"
+    },
+    "positions": {
+      "bottom": "Altta",
+      "raised": "Biraz yukarıda",
+      "higher": "Daha yukarıda",
+      "highest": "En yukarıda"
+    }
+  },
+  "cast": {
+    "playingFrom": "Şu cihazdan oynatılıyor: {{device}}",
+    "playingFromAnother": "Başka bir cihazdan oynatılıyor",
+    "nothingToPlay": "Oynatılacak bir şey yok",
+    "switchFailed": "Yayını başlatan cihazın profiline geçilemedi"
+  }
+}

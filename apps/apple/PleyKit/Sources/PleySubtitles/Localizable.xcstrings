@@ -4,6 +4,12 @@
     "%@ s" : {
       "comment" : "The subtitles' offset in seconds: \"+0.5 s\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14,6 +20,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ s"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@秒"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@초"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sn"
           }
         },
         "zh-Hans" : {

@@ -12,18 +12,21 @@
 function uiRequestOptions(target as object) as boolean
     options = reqActions(target, target.libraryId)
     if options.Count() = 0 then return false
+    dialog = uiDialog()
     labels = []
     for each option in options
+        ' Delete in the danger color, as Android TV's panel has it.
+        if option.action = "delete" then dialog.dangerButton = labels.Count()
         labels.Push(option.label)
     end for
     labels.Push(t("common.actions.cancel"))
     m.requestTarget = target
     m.requestOptions = options
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
     dialog.title = target.title
     dialog.buttons = labels
+    dialog.menu = true
     dialog.observeField("buttonSelected", "uiRequestOptionChosen")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
     return true
 end function
 
@@ -51,22 +54,25 @@ sub uiRequestAct(target as object, action as string)
         return
     end if
     if action = "declineReason"
-        dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+        dialog = uiDialog("keyboard")
         dialog.title = t("requests.decline.title", { title: target.title })
         dialog.message = [t("requests.decline.text")]
-        dialog.buttons = [t("requests.actions.decline"), t("common.actions.cancel")]
+        dialog.buttons = [t("common.actions.cancel"), t("requests.actions.decline")]
+        dialog.focusButton = 1
         dialog.observeField("buttonSelected", "uiRequestReasonGiven")
-        m.top.getScene().dialog = dialog
+        uiShowDialog(dialog)
         return
     end if
+    ' Withdraw, Remove and Delete can't be undone: Cancel has the focus.
     confirm = reqConfirm(action, target.title, httpString(target.status))
     if confirm <> invalid
         m.requestConfirmed = action
-        dialog = CreateObject("roSGNode", "StandardMessageDialog")
+        dialog = uiDialog()
         dialog.title = confirm.message
-        dialog.buttons = [confirm.button, t("common.actions.cancel")]
+        dialog.buttons = [t("common.actions.cancel"), confirm.button]
+        dialog.dangerButton = 1
         dialog.observeField("buttonSelected", "uiRequestConfirmed")
-        m.top.getScene().dialog = dialog
+        uiShowDialog(dialog)
         return
     end if
     uiRequestCall(action, "")
@@ -74,15 +80,15 @@ end sub
 
 sub uiRequestConfirmed(event as object)
     uiCloseDialog()
-    if event.getData() = 0 then uiRequestCall(m.requestConfirmed, "")
+    if event.getData() = 1 then uiRequestCall(m.requestConfirmed, "")
 end sub
 
 sub uiRequestReasonGiven(event as object)
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     reason = ""
     if dialog <> invalid then reason = dialog.text
     uiCloseDialog()
-    if event.getData() = 0 then uiRequestCall("declineReason", reason)
+    if event.getData() = 1 then uiRequestCall("declineReason", reason)
 end sub
 
 sub uiRequestCall(action as string, reason as string)

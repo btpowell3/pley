@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_home_resume">続きから再生</string>
+    <string name="tv_home_play">再生</string>
+    <string name="tv_home_from_start">最初から再生</string>
+    <string name="tv_home_info">詳細</string>
+    <string name="tv_home_turns">%2$d件中%1$d件目</string>
+    <string name="tv_home_mark_watched">視聴済みにする</string>
+    <string name="tv_home_mark_unwatched">未視聴にする</string>
+    <string name="tv_home_see_all">すべて表示</string>
+    <string name="tv_home_rating">年齢制限：%1$s</string>
+
+    <string name="tv_home_no_libraries">まだライブラリがありません</string>
+    <string name="tv_home_no_libraries_body">サーバーの所有者にライブラリの追加を依頼してください。</string>
+    <string name="tv_home_empty">まだ何もありません</string>
+    <string name="tv_home_empty_body">ライブラリが空です。ライブラリのフォルダーにメディアを追加して、スキャンしてください。</string>
+    <string name="tv_home_scanning">ライブラリをスキャンしています…</string>
+    <string name="tv_home_scanning_body">新しい作品は見つかり次第ここに表示されます。</string>
+    <string name="tv_home_failed">ホーム画面を読み込めませんでした</string>
+    <string name="tv_home_retry">再試行</string>
+    <string name="tv_home_nothing_to_play">再生するものがありません</string>
+    <string name="tv_home_loading">ホーム画面を読み込み中</string>
+
+    <string name="tv_libraries_title">ライブラリ</string>
+    <string name="tv_libraries_failed">ライブラリを読み込めませんでした</string>
+    <string name="tv_libraries_scanning">スキャン中…</string>
+    <string name="tv_libraries_sort">ライブラリを並べ替え</string>
+    <string name="tv_libraries_sort_done">完了</string>
+    <string name="tv_libraries_server_order">サーバーの並び順を使う</string>
+    <string name="tv_libraries_open">開く</string>
+    <string name="tv_libraries_move">移動</string>
+    <string name="tv_libraries_sorting">移動するライブラリを選んでください。並び順はすべてのデバイスに適用されます。</string>
+    <string name="tv_libraries_sort_needs_newer_server">ライブラリを並べ替えるには、サーバーのPleyを新しくする必要があります。</string>
+    <string name="tv_libraries_moving">矢印キーで移動、OKでここに置く、戻るで元に戻す</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="item_extra_trailer">Fragman</string>
+    <string name="item_extra_behind_the_scenes">Kamera arkası</string>
+    <string name="item_extra_deleted_scene">Silinen sahne</string>
+    <string name="item_extra_featurette">Kısa belgesel</string>
+    <string name="item_extra_interview">Röportaj</string>
+    <string name="item_extra_scene">Sahne</string>
+    <string name="item_extra_short">Kısa film</string>
+    <string name="item_extra_other">Ekstra</string>
+    <plurals name="item_season_count">
+        <item quantity="one">%1$,d sezon</item>
+        <item quantity="other">%1$,d sezon</item>
+    </plurals>
+    <plurals name="item_episode_count">
+        <item quantity="one">%1$,d bölüm</item>
+        <item quantity="other">%1$,d bölüm</item>
+    </plurals>
+    <string name="item_media_version">Sürüm %1$d</string>
+    <string name="item_media_fps">%1$s fps</string>
+    <string name="item_media_bit_depth">%1$d bit</string>
+    <string name="item_media_image_based">Görüntü tabanlı</string>
+    <string name="item_media_text">Metin</string>
+    <string name="item_media_external">Harici</string>
+    <string name="item_media_forced">Zorunlu</string>
+    <string name="item_media_default">Varsayılan</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_my_list">Listem</string>
+    <string name="data_track_defaults_on_web">bunları Pley’in web uygulamasında değiştirin</string>
+    <string name="data_requests_off">İstekler kapalı</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="item_extra_trailer">Trailer</string>
+    <string name="item_extra_behind_the_scenes">Hinter den Kulissen</string>
+    <string name="item_extra_deleted_scene">Entfallene Szene</string>
+    <string name="item_extra_featurette">Featurette</string>
+    <string name="item_extra_interview">Interview</string>
+    <string name="item_extra_scene">Szene</string>
+    <string name="item_extra_short">Kurzfilm</string>
+    <string name="item_extra_other">Extra</string>
+
+    <plurals name="item_season_count">
+        <item quantity="one">%1$,d Staffel</item>
+        <item quantity="other">%1$,d Staffeln</item>
+    </plurals>
+    <plurals name="item_episode_count">
+        <item quantity="one">%1$,d Folge</item>
+        <item quantity="other">%1$,d Folgen</item>
+    </plurals>
+
+    <string name="item_media_version">Version %1$d</string>
+    <string name="item_media_fps">%1$s fps</string>
+    <string name="item_media_bit_depth">%1$d Bit</string>
+    <string name="item_media_image_based">Bildbasiert</string>
+    <string name="item_media_text">Text</string>
+    <string name="item_media_external">Extern</string>
+    <string name="item_media_forced">Erzwungen</string>
+    <string name="item_media_default">Standard</string>
+</resources>

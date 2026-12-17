@@ -88,13 +88,13 @@ struct Args {
     #[arg(long, env = "PLEY_TRANSCODER_WORK_DIR")]
     work_dir: Option<PathBuf>,
 
-    /// ffmpeg binary
-    #[arg(long, env = "PLEY_FFMPEG", default_value = "ffmpeg")]
-    ffmpeg: PathBuf,
+    /// ffmpeg binary (default: the one in ffmpeg/bin beside the transcoder, else ffmpeg on PATH)
+    #[arg(long, env = "PLEY_FFMPEG")]
+    ffmpeg: Option<PathBuf>,
 
-    /// ffprobe binary
-    #[arg(long, env = "PLEY_FFPROBE", default_value = "ffprobe")]
-    ffprobe: PathBuf,
+    /// ffprobe binary (default: the one in ffmpeg/bin beside the transcoder, else ffprobe on PATH)
+    #[arg(long, env = "PLEY_FFPROBE")]
+    ffprobe: Option<PathBuf>,
 
     /// Maximum concurrent ffmpeg transcode processes
     #[arg(long, env = "PLEY_TRANSCODER_MAX_JOBS", default_value_t = 8)]
@@ -199,6 +199,22 @@ fn check_token(token: Option<&str>, listen: SocketAddr) -> anyhow::Result<()> {
         }
         Some(_) => Ok(()),
     }
+}
+
+/// The FFmpeg program `name` (`ffmpeg`, `ffprobe`) the transcoder runs when
+/// none is set: the one in `ffmpeg/bin` beside the transcoder, where the
+/// Windows archive carries pley-ffmpeg, else the one on `PATH`. The server
+/// passes its own.
+fn default_ffmpeg(name: &str) -> PathBuf {
+    let programs = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
+    ffmpeg_beside(programs.as_deref(), name)
+}
+
+fn ffmpeg_beside(programs: Option<&Path>, name: &str) -> PathBuf {
+    programs
+        .map(|dir| dir.join("ffmpeg").join("bin").join(format!("{name}{}", std::env::consts::EXE_SUFFIX)))
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| PathBuf::from(name))
 }
 
 /// The work folder when none is given: in the user's own cache folder, not
@@ -538,7 +554,9 @@ async fn run(args: Args) -> anyhow::Result<()> {
     let jobs_dir = prepare_work_dir(&work_dir, args.work_dir.is_none())?;
 
     let capabilities = work_dir.join("capabilities.json");
-    let ff = Arc::new(ffmpeg::Ffmpeg::detect(&args.ffmpeg, &args.ffprobe, &capabilities, args.redetect).await);
+    let ffmpeg_path = args.ffmpeg.clone().unwrap_or_else(|| default_ffmpeg("ffmpeg"));
+    let ffprobe_path = args.ffprobe.clone().unwrap_or_else(|| default_ffmpeg("ffprobe"));
+    let ff = Arc::new(ffmpeg::Ffmpeg::detect(&ffmpeg_path, &ffprobe_path, &capabilities, args.redetect).await);
     let metrics = Arc::new(metrics::Metrics::default());
     let prober = Arc::new(probe::Prober::new(ff.clone(), metrics.clone(), args.probe_concurrency));
     // Seek previews, fingerprints, keyframe scans and probes wait for starting
@@ -764,6 +782,20 @@ mod tests {
             assert!(check_token(Some("CHANGE-ME"), listen).is_err(), "{listen}");
             assert!(check_token(Some("short"), listen).is_err(), "{listen}");
             assert!(check_token(Some("9f2c5a7e1b3d4c6a8e0f1a2b3c4d5e6f"), listen).is_ok(), "{listen}");
+        }
+    }
+
+    #[test]
+    fn the_ffmpeg_beside_the_transcoder_comes_before_the_one_on_path() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(ffmpeg_beside(Some(dir.path()), "ffmpeg"), Path::new("ffmpeg"));
+        assert_eq!(ffmpeg_beside(None, "ffprobe"), Path::new("ffprobe"));
+        let bin = dir.path().join("ffmpeg").join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        for name in ["ffmpeg", "ffprobe"] {
+            let program = bin.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+            std::fs::write(&program, b"").unwrap();
+            assert_eq!(ffmpeg_beside(Some(dir.path()), name), program);
         }
     }
 

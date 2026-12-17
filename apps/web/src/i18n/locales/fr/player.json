@@ -41,7 +41,6 @@
     "reachHint": "Vérifiez que le serveur est allumé et que cet appareil est sur son réseau.",
     "errorTitle": "Erreur de lecture",
     "errors": {
-      "noHls": "Ce navigateur ne peut pas lire les flux HLS.",
       "failed": "La lecture a échoué ({{details}}).",
       "cantPlay": "Cette vidéo ne peut pas être lue dans votre navigateur.",
       "sameSpot": "Cette vidéo ne se lit pas dans ce navigateur : elle s’arrête chaque fois au même endroit.",
@@ -161,7 +160,7 @@
   "find": {
     "notSetUp": "La recherche de sous-titres n’est pas configurée sur ce serveur.",
     "searchNeedsUpdate": "Ce serveur ne peut pas rechercher de sous-titres : il doit être mis à jour.",
-    "setUp": "Configurez-la dans Paramètres → Serveur",
+    "setUp": "Configurez-la dans Paramètres → Métadonnées",
     "language": "Langue des sous-titres",
     "fileLanguage": "Langue des sous-titres",
     "searching": "Recherche…",
@@ -185,7 +184,6 @@
     "stoppedElsewhere": "La lecture a été arrêtée depuis un autre appareil.",
     "stoppedByAdmin": "La lecture a été arrêtée par l’administrateur du serveur.",
     "failed": "La lecture a échoué",
-    "noHls": "Ce navigateur ne peut pas lire les flux HLS",
     "noSound": "Aucune sortie audio : vérifiez les haut-parleurs ou le casque"
   },
   "book": {
@@ -196,5 +194,10 @@
     "forward_one": "Avancer de {{count}} seconde",
     "forward_many": "Avancer de {{count}} secondes",
     "forward_other": "Avancer de {{count}} secondes"
+  },
+  "noStreams": {
+    "gstreamer": "GStreamer est absent. Installez les plugins GStreamer de votre distribution.",
+    "mse": "Les Media Source Extensions sont désactivées. Dans Firefox, activez media.mediasource.enabled dans about:config.",
+    "formats": "Ce navigateur ne peut pas lire les flux de Pley. Dans Firefox, activez media.mediasource.mp4.enabled dans about:config."
   }
 }

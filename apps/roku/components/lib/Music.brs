@@ -67,11 +67,9 @@ function musicDiscRows(tracks as object) as object
     return out
 end function
 
-' "Artist · 2019 · 12 tracks · 48 min": an album's line.
+' "2019 · 12 tracks · 48 min": an album's line, under its artist's.
 function musicAlbumLine(album as object, tracks as object) as string
     parts = []
-    artist = httpSentence(album.parent_title)
-    if artist <> "" then parts.Push(artist)
     year = httpNumber(album.year, 0)
     if year > 0 then parts.Push(urlValue(year))
     if tracks.Count() > 0 then parts.Push(t("titles.counts.tracks", { count: tracks.Count() }))

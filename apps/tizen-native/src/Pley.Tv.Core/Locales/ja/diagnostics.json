@@ -1,0 +1,34 @@
+{
+  "title": "診断",
+  "device": "このテレビ",
+  "app": "アプリ",
+  "plays": "再生できるもの",
+  "probing": "このテレビで再生できるものを確認中…",
+  "probeFailed": "このテレビの確認に失敗しました。",
+  "probeAgain": "もう一度確認",
+  "facts": {
+    "model": "モデル",
+    "system": "システム",
+    "systemValue": "Tizen {{version}}（{{year}}年モデル）",
+    "panel": "パネル",
+    "soundOutput": "音声出力",
+    "tier": "性能クラス"
+  },
+  "tiers": {
+    "low": "低",
+    "mid": "中",
+    "high": "高"
+  },
+  "lines": {
+    "tv": "テレビ：{{model}}",
+    "panel": "パネル：{{panel}}",
+    "hdr": "HDR：{{formats}} · Dolby Visionを表示できるSamsungテレビはありません",
+    "none": "なし",
+    "video": "映像：{{decoders}}",
+    "audioDecoded": "デコードできる音声：{{formats}}",
+    "sent": "レシーバーへ送信：{{formats}}",
+    "sentWithOutput": "レシーバーへ送信：{{formats}}（音声出力 {{output}}）",
+    "nothing": "なし",
+    "streams": "ストリーム：HLS {{segments}}"
+  }
+}

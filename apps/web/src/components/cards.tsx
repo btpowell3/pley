@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { markGlyph } from "pley-placeholder";
 import type { ItemSummary } from "@/api/types";
 import { cn } from "@/lib/cn";
-import { cardSubtitle, episodeLabel, formatRemaining, mediaBadges, mediaLine, progressFraction, seasonTitle, unwatchedCount } from "@/lib/format";
+import { cardSubtitle, episodeLabel, formatRemaining, mediaBadges, mediaLine, playedFraction, seasonTitle, unwatchedCount } from "@/lib/format";
 import { posterCandidates, thumbCandidates } from "@/lib/images";
 import { prefetchPlay } from "@/lib/prefetchPlay";
 import { usePlayItem } from "@/lib/usePlayItem";
@@ -119,10 +119,11 @@ export const MediaCard = memo(function MediaCard({
   const badges = showBadges ? mediaBadges(item.media) : [];
   const to = href ?? itemUrl(item.id);
   const candidates = aspect === "thumb" ? thumbCandidates(item) : posterCandidates(item);
-  const progress = item.user_state.watched ? 0 : progressFraction(item);
+  const progress = playedFraction(item);
   const isContainer = item.kind === "show" || item.kind === "season";
   const unwatched = isContainer ? unwatchedCount(item) : 0;
-  const watchedLeaf = (item.kind === "movie" || item.kind === "episode") && item.user_state.watched;
+  // A rewatch stopped part way shows its progress, not the check.
+  const watchedLeaf = (item.kind === "movie" || item.kind === "episode") && item.user_state.watched && progress === 0;
   const watchedContainer = isContainer && item.leaf_count != null && item.leaf_count > 0 && unwatched === 0;
   const round = item.kind === "artist";
 

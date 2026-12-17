@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TranscodeInfo } from "@/api/types";
+import { setLanguage } from "@/i18n";
 import { makeItem, makeStream } from "@/test/fixtures";
 import {
   cardSubtitle,
@@ -23,6 +24,7 @@ import {
   isPlayableVideo,
   mediaBadges,
   mediaLine,
+  playedFraction,
   progressFraction,
   resolutionLabel,
   seasonTitle,
@@ -273,6 +275,17 @@ describe("streamLabel", () => {
     expect(sub("Designs")).toBe("English – Designs (SRT)");
   });
 
+  it("finds the language a title names in Turkish capitals", async () => {
+    const sub = (title: string) => streamLabel(makeStream({ kind: "subtitle", codec: "subrip", language: "eng", title }));
+    try {
+      await setLanguage("tr");
+      expect(sub("İNGİLİZCE SDH")).toBe("İngilizce – SDH (SRT)");
+      expect(sub("INGILIZCE SDH")).toBe("İngilizce – SDH (SRT)");
+    } finally {
+      await setLanguage("en");
+    }
+  });
+
   it("describes video by resolution, codec and dynamic range", () => {
     const dv = makeStream({
       codec: "hevc",
@@ -453,6 +466,14 @@ describe("watch progress", () => {
     expect(progressFraction({ user_state: state(200_000), duration_ms: 120_000 })).toBe(1);
     expect(progressFraction({ user_state: state(30_000), duration_ms: null })).toBe(0);
     expect(progressFraction({ user_state: state(0), duration_ms: 120_000 })).toBe(0);
+  });
+
+  it("shows a rewatched video's place, not a finished book's", () => {
+    const watched = { position_ms: 30_000, watched: true, play_count: 1 };
+    expect(playedFraction({ kind: "movie", user_state: watched, duration_ms: 120_000 })).toBe(0.25);
+    expect(playedFraction({ kind: "episode", user_state: watched, duration_ms: 120_000 })).toBe(0.25);
+    expect(playedFraction({ kind: "part", user_state: watched, duration_ms: 120_000 })).toBe(0);
+    expect(playedFraction({ kind: "part", user_state: state(30_000), duration_ms: 120_000 })).toBe(0.25);
   });
 
   it("counts unwatched episodes", () => {

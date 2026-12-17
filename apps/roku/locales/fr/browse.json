@@ -127,11 +127,6 @@
     "allResolutions": "Toutes les résolutions",
     "allDynamicRanges": "Toutes les plages dynamiques",
     "rows": {
-      "show": "Afficher : {{value}}",
-      "genre": "Genre : {{value}}",
-      "year": "Année : {{value}}",
-      "resolution": "Résolution : {{value}}",
-      "dynamicRange": "Plage dynamique : {{value}}",
       "anyGenre": "Tous",
       "anyYear": "Toutes",
       "anyResolution": "Toutes",

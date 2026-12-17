@@ -1,0 +1,145 @@
+{
+  "duration": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} Min.",
+    "hours": "{{n}} Std.",
+    "hoursMinutes": "{{hours}} Std. {{minutes}} Min.",
+    "runtime": "{{n}} Min.",
+    "left": "Noch {{time}}"
+  },
+  "clock": {
+    "am": "AM",
+    "pm": "PM"
+  },
+  "dates": {
+    "full": "{{day}}. {{month}} {{year}}",
+    "long": "{{day}}. {{month}} {{year}}",
+    "short": "{{day}}. {{month}}",
+    "weekday": "{{weekday}}, {{day}}. {{month}}",
+    "months": {
+      "short": {
+        "jan": "Jan.",
+        "feb": "Feb.",
+        "mar": "März",
+        "apr": "Apr.",
+        "may": "Mai",
+        "jun": "Juni",
+        "jul": "Juli",
+        "aug": "Aug.",
+        "sep": "Sept.",
+        "oct": "Okt.",
+        "nov": "Nov.",
+        "dec": "Dez."
+      },
+      "long": {
+        "january": "Januar",
+        "february": "Februar",
+        "march": "März",
+        "april": "April",
+        "may": "Mai",
+        "june": "Juni",
+        "july": "Juli",
+        "august": "August",
+        "september": "September",
+        "october": "Oktober",
+        "november": "November",
+        "december": "Dezember"
+      }
+    },
+    "weekdays": {
+      "sun": "So.",
+      "mon": "Mo.",
+      "tue": "Di.",
+      "wed": "Mi.",
+      "thu": "Do.",
+      "fri": "Fr.",
+      "sat": "Sa."
+    }
+  },
+  "episode": {
+    "both": "S{{season}} · F{{episode}}",
+    "season": "S{{season}}",
+    "episode": "F{{episode}}"
+  },
+  "season": {
+    "specials": "Specials",
+    "numbered": "Staffel {{number}}",
+    "plain": "Staffel"
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} Staffel",
+    "seasons_other": "{{count, number}} Staffeln",
+    "episodes_one": "{{count, number}} Folge",
+    "episodes_other": "{{count, number}} Folgen",
+    "albums_one": "{{count, number}} Album",
+    "albums_other": "{{count, number}} Alben"
+  },
+  "channels": {
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "count": "{{n}} K."
+  },
+  "track": {
+    "unknown": "Unbekannt",
+    "forced": "Erzwungen",
+    "external": "Extern",
+    "bitDepth": "{{n}} Bit",
+    "automatic": "Automatisch",
+    "automaticLanguage": "Automatisch ({{language}})",
+    "version": "Version {{number}}"
+  },
+  "sizes": {
+    "bytes": "{{n}} B",
+    "kilobytes": "{{n}} KB",
+    "megabytes": "{{n}} MB",
+    "gigabytes": "{{n}} GB",
+    "terabytes": "{{n}} TB"
+  },
+  "rates": {
+    "mbps": "{{n}} Mbit/s",
+    "kbps": "{{n}} kbit/s",
+    "kilohertz": "{{rate}} kHz",
+    "fps": "{{rate}} fps",
+    "fpsInterlaced": "{{rate}} fps, Zeilensprung"
+  },
+  "media": {
+    "file": "Datei",
+    "video": "Video",
+    "audio": "Audio",
+    "subtitles": "Untertitel",
+    "numbered": "{{kind}} {{n}}",
+    "name": "Name",
+    "container": "Container",
+    "size": "Größe",
+    "duration": "Dauer",
+    "overallBitrate": "Gesamtbitrate",
+    "codec": "Codec",
+    "profile": "Profil",
+    "resolution": "Auflösung",
+    "frameRate": "Bildrate",
+    "bitDepth": "Farbtiefe",
+    "hdr": "HDR",
+    "dolbyVision": "Dolby Vision",
+    "primaries": "Primärfarben",
+    "transfer": "Transfer",
+    "matrix": "Matrix",
+    "bitrate": "Bitrate",
+    "title": "Titel",
+    "channels": "Kanäle",
+    "sampleRate": "Abtastrate",
+    "language": "Sprache",
+    "flags": "Merkmale",
+    "format": "Format",
+    "default": "Standard",
+    "forced": "Erzwungen",
+    "beside": "In separater Datei",
+    "picture": "Bild",
+    "text": "Text",
+    "level": "Level {{level}}",
+    "dvProfile": "Profil {{profile}}",
+    "noBaseLayer": "keine kompatible Basisschicht",
+    "baseLayer": "{{range}}-kompatible Basisschicht",
+    "fullLayer": "vollständige Erweiterungsschicht",
+    "minimalLayer": "minimale Erweiterungsschicht"
+  }
+}

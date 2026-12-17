@@ -1,0 +1,113 @@
+{
+  "language": {
+    "choose": "Bir dil seçin"
+  },
+  "servers": {
+    "title": "Sunucunuzu seçin",
+    "enterAddress": "Adres girin",
+    "searchNetwork": "Bu ağda ara",
+    "checkingSubnet": "{{subnet}}1-254 kontrol ediliyor…",
+    "checkingNetwork": "Bu ağ kontrol ediliyor…",
+    "looking": "Ağınızda Pley aranıyor…",
+    "noneFound": "Sunucu bulunamadı. Bu TV’nin ve sunucunun aynı ağda olduğundan emin olun.",
+    "forgetHint": "Kayıtlı bir sunucuyu unutmak için üzerinde OK tuşunu basılı tutun.",
+    "forgetTitle": "{{name}} unutulsun mu?",
+    "forgetBody": "Pley, bu TV’de o sunucudaki oturumu kapatır ve ondan kaydettiklerini siler.",
+    "forget": "Unut",
+    "connecting": "Bağlanılıyor: {{address}}…",
+    "cantReach": "Ulaşılamıyor",
+    "lookalike": "Kayıtlı sunucunuz değil",
+    "notEncrypted": "Şifrelenmemiş",
+    "onNetwork": "Bu ağda",
+    "unencrypted": "{{address}} şifrelenmemiş: izledikleriniz yolda okunabilir. Varsa https adresini kullanın ya da yine de devam etmek için Bağlan düğmesine yeniden basın."
+  },
+  "address": {
+    "title": "Sunucunuzun adresini girin",
+    "placeholder": "192.168.1.20 veya pley.example.com",
+    "checking": "Kontrol ediliyor…",
+    "connect": "Bağlan",
+    "defaultPort": "Varsayılan olarak 7539 numaralı bağlantı noktası kullanılır."
+  },
+  "problems": {
+    "badAddress": "nas, 192.168.1.20 veya pley.example.com gibi bir adres girin.",
+    "notPley": "{{address}} adresinde bir şey yanıt veriyor, ama bu Pley değil.",
+    "unreachable": "{{address}} adresine ulaşılamadı: {{reason}}",
+    "noAnswerInTime": "zamanında yanıt gelmedi",
+    "nothingAnswers": "o adreste yanıt veren bir şey yok"
+  },
+  "link": {
+    "title": "Pley’de oturum açın",
+    "twoStepRequired": "Bu sunucu iki adımlı oturum açma gerektiriyor: henüz kurmadıysanız telefonunuz kurar.",
+    "changeServer": "Sunucu değiştir",
+    "approveTitle": "Telefonunuzdan onaylayın",
+    "approveIntro": "Bu profil ({{name}}) parolasını istiyor: Pley’de oturum açılmış bir telefonda bu kodu onaylayın ve orada {{name}} profilini seçin.",
+    "anotherIntro": "Pley’de oturum açılmış bir telefonda bu kodu onaylayın ve profili orada seçin.",
+    "signedInAs": "Oturum açan: {{name}}",
+    "signedIn": "Oturum açıldı",
+    "gettingCode": "Kod alınıyor…",
+    "waiting": "Onay bekleniyor…",
+    "retrying": "Sunucuya ulaşılamıyor. {{seconds}} sn sonra yeniden denenecek",
+    "declined": "İstek reddedildi",
+    "expired": "Kodun süresi doldu: yeni bir kod için OK tuşuna basın",
+    "scan": "Kodu telefonunuzla tarayın",
+    "goTo": "ya da <address>{{address}}</address> adresine gidin",
+    "enterCode": "ve bu kodu girin",
+    "codeLabel": "Kod: {{code}}",
+    "newCode": "Yeni kod al",
+    "sameWifi": "Telefonunuz bu TV ile aynı Wi-Fi ağında olmalı.",
+    "otherDevice": "Ya da oturum açılmış bir cihazda Pley’i açın → Cihaz bağla",
+    "scanHint": "Telefonunuzun kamerasıyla tarayın"
+  },
+  "profiles": {
+    "title": "Kim izliyor?",
+    "signInAnother": "Başka bir profille oturum aç",
+    "useAnother": "Başka bir profil kullan",
+    "protected": "{{name}}, PIN ile korunuyor",
+    "enterPin": "PIN’i girin: {{name}}",
+    "digits_one": "{{count}} rakam girildi",
+    "digits_other": "{{count}} rakam girildi",
+    "numberKeys": "Kumandanızdaki rakam tuşlarıyla da yazabilirsiniz.",
+    "cantReach": "Sunucunuza ulaşılamıyor: {{reason}}",
+    "wrongPin": "Yanlış PIN.",
+    "throttled": "Çok fazla yanlış PIN girildi: birkaç dakika sonra tekrar deneyin.",
+    "pinLocked": "Bu profilin PIN’i çok fazla yanlış denemeden sonra kilitlendi. Profilin sahibi ya da bir yönetici sıfırlayabilir.",
+    "notAllowed": "Bu profile geçemezsiniz.",
+    "serverRefused": "Sunucu reddetti: tekrar deneyin.",
+    "needsPassword": "Bu profil parolasını istiyor: kullanmak için yeniden oturum açın.",
+    "cantSwitch": "Bu oturumla profil değiştirilemez.",
+    "unusable": "Bu profil uygulamadan kullanılamaz."
+  },
+  "pad": {
+    "delete": "Sil",
+    "ok": "Tamam",
+    "digit": "rakam {{digit}}"
+  },
+  "oauth": {
+    "invalidClient": "sunucu bu uygulamayı tanımıyor",
+    "unauthorizedClient": "sunucu bu uygulamanın bu şekilde oturum açmasına izin vermiyor",
+    "invalidGrant": "sunucu bu oturum açmayı reddetti",
+    "accessDenied": "oturum açma reddedildi",
+    "expiredToken": "kodun süresi doldu",
+    "invalidScope": "sunucu bu uygulamanın istediğini reddetti",
+    "invalidRequest": "sunucu isteği anlamadı",
+    "unsupportedGrantType": "sunucu bu tür oturum açmayı kabul etmiyor",
+    "refused": "sunucu reddetti ({{code}})"
+  },
+  "errors": {
+    "notAnAddress": "bu bir sunucu adresi değil",
+    "unencrypted": "bu sunucunun adresi ağınızda değil ve bağlantısı şifrelenmemiş: oturum açmak için sunucuyu https adresiyle açın",
+    "tooOld": "bu sunucu bu uygulama için çok eski",
+    "noCodes": "bu sunucu henüz TV’lerde kodla oturum açamıyor: sunucuyu güncelleyin",
+    "unknownApp": "bu sunucu Pley’in TV uygulamalarını henüz tanımıyor: sunucuyu güncelleyin",
+    "unreachable": "sunucuya ulaşılamıyor: adresini ve açık olduğunu kontrol edin",
+    "status": "sunucu yanıt veremedi (HTTP {{status}})",
+    "callsItself": "bu sunucu kendini {{address}} olarak adlandırıyor: sunucuyu bu adresle açın ya da önündeki proxy’nin Host başlığını ilettiğini kontrol edin",
+    "signInElsewhere": "bu sunucu, uygulamaları oturum açmak için başka bir adrese gönderiyor: Pley bunu yapmaz",
+    "approveElsewhere": "bu sunucu, TV’leri onaylamak için kişileri başka bir adrese gönderiyor: Pley bunu yapmaz",
+    "busy": "şu anda burada çok fazla TV oturum açıyor: bir dakika sonra tekrar deneyin",
+    "codeUsed": "bu kod artık çalışmıyor: yeni bir kod alın",
+    "unreadable": "sunucunun yanıtı okunamıyor: tekrar deneyin",
+    "widerScope": "sunucu, bu uygulamanın istediğinden fazlasına izin verdi: oturum kapatıldı",
+    "signInEnded": "oturum sona erdi: sunucuyu yeniden seçin"
+  }
+}

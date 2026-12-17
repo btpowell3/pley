@@ -17,6 +17,16 @@ public struct NoContent: Decodable, Sendable, Equatable {
 /// request with the token that gets no answer has the tokens doubt the
 /// server: the next one waits until it proves itself again.
 public actor APIClient {
+    /// What the app shows that the server gives only to apps that say so
+    /// (`X-Pley-Features`, docs/API.md "Libraries"): audiobooks, on iPhone,
+    /// iPad and Mac. Sent with every request to the API, the event
+    /// stream's too; Apple TV, which has no audiobook player, sends none.
+    #if os(tvOS)
+    public static let features: String? = nil
+    #else
+    public static let features: String? = "audiobooks"
+    #endif
+
     public nonisolated let origin: String
     private let tokens: (any TokenProvider)?
     private nonisolated let transport: HTTPTransport
@@ -171,6 +181,7 @@ public actor APIClient {
                           read: @escaping @Sendable (Data) -> Bool) async throws -> StreamedResponse {
         guard let url = url(path, query: query) else { throw PleyError.unreachable(PleyError.notOnServer) }
         var request = URLRequest(url: url)
+        if let features = Self.features { request.setValue(features, forHTTPHeaderField: "X-Pley-Features") }
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         let tokens = self.tokens.flatMap { t in
             Addresses.origin(url).map { $0 == Addresses.origin(t.issuer) } == true ? t : nil
@@ -281,6 +292,7 @@ public actor APIClient {
         // A request's own interval goes before the session's.
         if let timeout { request.timeoutInterval = timeout }
         request.setValue(accept, forHTTPHeaderField: "Accept")
+        if let features = Self.features { request.setValue(features, forHTTPHeaderField: "X-Pley-Features") }
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         let check: (HTTPResponse) throws -> Void = { [self] response in
             if notModified && response.status == 304 { return }

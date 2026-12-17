@@ -5,7 +5,9 @@ import { AvplayEngine } from "../src/engine";
 /**
  * A pretend AVPlay: it records the calls that reach it, and the test says
  * how each seek ends (its success or error callback, a throw, or never)
- * and where the player is.
+ * and where the player is. A file's start place, told before it prepares,
+ * is kept apart from the seeks (`told`), and the test says what AVPlay does
+ * with it (`early`).
  */
 function fakeAvplay() {
   const calls: string[] = [];
@@ -15,6 +17,13 @@ function fakeAvplay() {
     /** How the next seek ends: "ok" and "error" wait for the test's `endSeek`. */
     seek: "ok" as "ok" | "error" | "throw",
     pendingSeek: null as null | { ok: () => void; err: (e: unknown) => void },
+    /**
+     * What a start place told before it prepares does: "taken" prepares at
+     * the keyframe a second before it, "ignored" says yes and prepares at the
+     * beginning, "error" and "throw" say no.
+     */
+    early: "ignored" as "taken" | "ignored" | "error" | "throw",
+    told: [] as number[],
     prepared: null as null | (() => void),
     listener: null as null | AvplayListener,
   };
@@ -40,6 +49,8 @@ function fakeAvplay() {
     prepareAsync: (ok: () => void) => {
       player.prepared = () => {
         player.state = "READY";
+        const place = player.told.at(-1);
+        if (player.early === "taken" && place !== undefined) player.time = place - 1_000;
         ok();
       };
     },
@@ -55,12 +66,19 @@ function fakeAvplay() {
     getCurrentTime: () => player.time,
     getDuration: () => 7_200_000,
     seekTo: (ms: number, ok: () => void, err: (e: unknown) => void) => {
+      if (player.state === "IDLE") {
+        player.told.push(ms);
+        if (player.early === "throw") throw Object.assign(new Error("not now"), { name: "InvalidStateError" });
+        if (player.early === "error") err({ name: "PLAYER_ERROR_INVALID_STATE" });
+        else ok();
+        return;
+      }
       calls.push(`seekTo ${ms}`);
       if (player.seek === "throw") throw Object.assign(new Error("not now"), { name: "InvalidStateError" });
       player.pendingSeek = { ok, err };
     },
-    getTotalTrackInfo: () => [],
-    getCurrentStreamInfo: () => [],
+    getTotalTrackInfo: (): AvplayTrack[] => [],
+    getCurrentStreamInfo: (): AvplayTrack[] => [],
   };
   /** Ends the seek in flight as `player.seek` says. */
   const endSeek = () => {
@@ -81,7 +99,26 @@ let heard: string[];
 let failed: number[];
 /** The seeks the session heard of as slow (still loading), not refused. */
 let slow: number[];
+/** How each seek the session heard of failed, as the server's log will say. */
+let hows: (string | undefined)[];
 let engine: AvplayEngine;
+
+/** The engine of a set before 2020 (Tizen 5), whose AVPlay starts streams at their first segment, or of a later one. */
+function makeEngine(before2020: boolean) {
+  engine = new AvplayEngine(document.createElement("div"), false, before2020);
+  const listener: EngineListener = {
+    status: (s) => heard.push(s),
+    firstFrame: () => heard.push("firstFrame"),
+    error: (e) => heard.push(`error ${e.kind}`),
+    tracks: () => undefined,
+    seekFailed: (ms, s, how) => {
+      failed.push(ms);
+      if (s) slow.push(ms);
+      hows.push(how);
+    },
+  };
+  engine.setListener(listener);
+}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -91,19 +128,8 @@ beforeEach(() => {
   heard = [];
   failed = [];
   slow = [];
-  // A set before 2020 (Tizen 5), whose AVPlay starts streams at their first segment.
-  engine = new AvplayEngine(document.createElement("div"), false, true);
-  const listener: EngineListener = {
-    status: (s) => heard.push(s),
-    firstFrame: () => heard.push("firstFrame"),
-    error: (e) => heard.push(`error ${e.kind}`),
-    tracks: () => undefined,
-    seekFailed: (ms, s) => {
-      failed.push(ms);
-      if (s) slow.push(ms);
-    },
-  };
-  engine.setListener(listener);
+  hows = [];
+  makeEngine(true);
 });
 
 afterEach(() => {
@@ -128,6 +154,7 @@ describe("AVPlay's seeks", () => {
     expect(engine.status()).toBe("buffering");
     fake.endSeek();
     expect(failed).toEqual([1_200_000]);
+    expect(hows).toEqual(["SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED"]);
     expect(engine.status()).toBe("ready");
     // Where it really is, not where it was asked to go.
     expect(engine.positionMs()).toBe(60_000);
@@ -145,6 +172,7 @@ describe("AVPlay's seeks", () => {
     fake.player.listener!.onbufferingcomplete!();
     vi.advanceTimersByTime(3_500);
     expect(failed).toEqual([1_200_000]);
+    expect(hows).toEqual(["SEEK_NOT_LANDED"]);
   });
 
   it("says nothing of a seek that landed", () => {
@@ -166,6 +194,7 @@ describe("AVPlay's seeks", () => {
     expect(failed).toEqual([1_200_000]);
     // Still loading: a slow network, not a refusal to remember for the kind of file.
     expect(slow).toEqual([1_200_000]);
+    expect(hows).toEqual(["SEEK_STILL_LOADING"]);
   });
 
   it("tells the session of a seek that played on from where it was as refused, not slow", () => {
@@ -228,6 +257,7 @@ describe("AVPlay's seeks", () => {
     fake.player.seek = "throw";
     engine.seekTo(1_000_000);
     expect(failed).toEqual([1_000_000]);
+    expect(hows).toEqual(["SEEK_ERROR_InvalidStateError"]);
     expect(engine.status()).toBe("ready");
     fake.player.seek = "ok";
     fake.calls.length = 0;
@@ -248,6 +278,18 @@ describe("AVPlay's seeks", () => {
     expect(fake.calls).toContain("pause");
   });
 
+  it("tells the session of a seek AVPlay never answered that left it where it was", () => {
+    playing();
+    fake.player.time = 60_000;
+    engine.seekTo(1_200_000);
+    vi.advanceTimersByTime(10_000);
+    expect(failed).toEqual([]);
+    fake.player.time = 63_000;
+    vi.advanceTimersByTime(3_500);
+    expect(failed).toEqual([1_200_000]);
+    expect(hows).toEqual(["SEEK_UNANSWERED"]);
+  });
+
   it("holds the position it was asked for while the seek is made, not AVPlay's stale time", () => {
     playing();
     fake.player.time = 60_000;
@@ -263,19 +305,83 @@ describe("AVPlay's seeks", () => {
   });
 });
 
+describe("AVPlay while it makes a seek", () => {
+  /** Every call that reaches AVPlay from now on, by name. */
+  function watch(): string[] {
+    const asked: string[] = [];
+    const avplay = fake.avplay as unknown as Record<string, (...a: unknown[]) => unknown>;
+    for (const name of Object.keys(avplay)) {
+      const real = avplay[name]!;
+      avplay[name] = (...a: unknown[]) => {
+        asked.push(name);
+        return real(...a);
+      };
+    }
+    return asked;
+  }
+
+  it("is asked nothing until the seek's callback: Samsung allows no other call meanwhile", () => {
+    playing();
+    fake.player.time = 42_000;
+    expect(engine.durationMs()).toBe(7_200_000);
+    engine.seekTo(1_200_000);
+    const asked = watch();
+    // What the session reads on its clock while the seek runs.
+    expect(engine.positionMs()).toBe(1_200_000);
+    expect(engine.durationMs()).toBe(7_200_000);
+    expect(engine.bufferedMs()).toBe(1_200_000);
+    expect(engine.playing()).toBe(true);
+    expect(engine.stats()).toBeNull();
+    expect(engine.hasVideo()).toBeNull();
+    expect(engine.bandwidthKbps()).toBeNull();
+    expect(engine.audioTracks()).toEqual([]);
+    engine.setArea({ left: 0, top: 0, width: 480, height: 270 });
+    engine.pause();
+    engine.seekTo(1_230_000);
+    expect(asked).toEqual([]);
+    // Answered: the calls that waited reach it, the newer seek among them.
+    fake.endSeek();
+    expect(asked).toContain("setDisplayRect");
+    expect(asked).toContain("pause");
+    expect(asked.filter((name) => name === "seekTo")).toHaveLength(1);
+  });
+
+  it("says where AVPlay is once it refused the seek, not where the seek went", () => {
+    playing();
+    fake.player.time = 42_000;
+    fake.player.seek = "error";
+    engine.seekTo(1_200_000);
+    expect(engine.positionMs()).toBe(1_200_000);
+    fake.endSeek();
+    expect(failed).toEqual([1_200_000]);
+    expect(engine.positionMs()).toBe(42_000);
+  });
+
+  it("is asked nothing while it makes the seek to a file's resume point", () => {
+    engine.prepare(source(600_000), true);
+    fake.player.prepared?.();
+    const asked = watch();
+    expect(engine.positionMs()).toBe(600_000);
+    expect(engine.playing()).toBe(false);
+    expect(engine.durationMs()).toBe(0);
+    expect(asked).toEqual([]);
+    fake.endSeek();
+    expect(asked).toContain("play");
+  });
+});
+
 describe("AVPlay's resume", () => {
-  it("plays from where AVPlay is when it refuses the resume point, and tells the session", () => {
+  it("seeks there once prepared on a set before 2020, and tells the session at once when refused", () => {
     fake.player.seek = "error";
     engine.prepare(source(3_600_000), true);
+    expect(fake.player.told).toEqual([]);
     fake.player.prepared!();
     expect(fake.calls).toEqual(["open", "seekTo 3600000"]);
     fake.endSeek();
     expect(fake.calls).toEqual(["open", "seekTo 3600000", "play"]);
     expect(failed).toEqual([3_600_000]);
+    expect(hows).toEqual(["SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED"]);
     expect(heard).not.toContain("error other");
-    // Its real place, not the resume point it never reached.
-    fake.player.time = 2_000;
-    expect(engine.positionMs()).toBe(2_000);
   });
 
   it("plays when the resume seek throws", () => {
@@ -283,6 +389,7 @@ describe("AVPlay's resume", () => {
     engine.prepare(source(3_600_000), true);
     fake.player.prepared!();
     expect(fake.calls).toEqual(["open", "seekTo 3600000", "play"]);
+    fake.player.listener!.oncurrentplaytime!(1_500);
     expect(failed).toEqual([3_600_000]);
   });
 
@@ -312,6 +419,180 @@ describe("AVPlay's resume", () => {
     fake.player.prepared!();
     expect(fake.calls).toEqual(["open", "play"]);
     expect(failed).toEqual([]);
+  });
+});
+
+describe("AVPlay told a file's resume point before it prepares (2020 and later sets)", () => {
+  beforeEach(() => {
+    engine.release();
+    makeEngine(false);
+  });
+
+  /** AVPlay says its time, as it does twice a second once asked to play. */
+  const tick = (ms: number) => {
+    fake.player.time = ms;
+    fake.player.listener!.oncurrentplaytime!(ms);
+  };
+
+  it("starts there with no seek after, when AVPlay prepares at the place", () => {
+    fake.player.early = "taken";
+    engine.prepare(source(3_600_000), true);
+    expect(fake.player.told).toEqual([3_600_000]);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open", "play"]);
+    // The keyframe before the place, once AVPlay says where it is.
+    expect(engine.positionMs()).toBe(3_599_000);
+    tick(3_599_500);
+    fake.player.time = 3_602_000;
+    vi.advanceTimersByTime(20_000);
+    expect(failed).toEqual([]);
+  });
+
+  it("isn't ready, and shows no picture, while AVPlay still buffers the place it prepared at", () => {
+    fake.player.early = "taken";
+    engine.prepare(source(3_600_000), true);
+    fake.player.prepared!();
+    // Prepared, asked to play, and repeating the time it prepared at: it doesn't play yet.
+    tick(3_599_000);
+    tick(3_599_000);
+    expect(engine.status()).toBe("buffering");
+    expect(heard).not.toContain("firstFrame");
+    tick(3_599_400);
+    expect(engine.status()).toBe("ready");
+    expect(heard.filter((h) => h === "firstFrame")).toEqual(["firstFrame"]);
+  });
+
+  it("is ready once AVPlay says its buffering of the place is over", () => {
+    fake.player.early = "taken";
+    engine.prepare(source(3_600_000), true);
+    fake.player.prepared!();
+    tick(3_599_000);
+    expect(heard).not.toContain("firstFrame");
+    fake.player.listener!.onbufferingcomplete!();
+    expect(engine.status()).toBe("ready");
+    expect(heard.filter((h) => h === "firstFrame")).toEqual(["firstFrame"]);
+    tick(3_599_400);
+    expect(heard.filter((h) => h === "firstFrame")).toEqual(["firstFrame"]);
+  });
+
+  it("is ready at the place when opened paused: nothing more comes until it plays", () => {
+    fake.player.early = "taken";
+    engine.prepare(source(3_600_000), false);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open"]);
+    expect(engine.status()).toBe("ready");
+    expect(heard).toContain("firstFrame");
+    expect(engine.positionMs()).toBe(3_599_000);
+  });
+
+  it("tells the session when AVPlay prepared at the place but plays on from the beginning", () => {
+    fake.player.early = "taken";
+    engine.prepare(source(3_600_000), true);
+    fake.player.prepared!();
+    tick(0);
+    fake.player.time = 3_000;
+    vi.advanceTimersByTime(3_500);
+    expect(failed).toEqual([3_600_000]);
+    expect(hows).toEqual(["SEEK_NOT_LANDED"]);
+  });
+
+  it("seeks there once prepared, when AVPlay prepared at the beginning all the same", () => {
+    engine.prepare(source(3_600_000), true);
+    expect(fake.player.told).toEqual([3_600_000]);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open", "seekTo 3600000"]);
+    fake.endSeek();
+    fake.player.time = 3_600_200;
+    expect(fake.calls).toEqual(["open", "seekTo 3600000", "play"]);
+    vi.advanceTimersByTime(20_000);
+    expect(failed).toEqual([]);
+  });
+
+  it("plays from where AVPlay is when it refuses the resume point, and tells the session", () => {
+    fake.player.seek = "error";
+    engine.prepare(source(3_600_000), true);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open", "seekTo 3600000"]);
+    fake.endSeek();
+    expect(fake.calls).toEqual(["open", "seekTo 3600000", "play"]);
+    // AVPlay took the place before it prepared: where it plays says whether it is there after all.
+    expect(failed).toEqual([]);
+    fake.player.listener!.oncurrentplaytime!(0);
+    expect(failed).toEqual([]);
+    fake.player.time = 2_000;
+    fake.player.listener!.oncurrentplaytime!(2_000);
+    expect(failed).toEqual([3_600_000]);
+    expect(hows).toEqual(["SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED"]);
+    expect(heard).not.toContain("error other");
+    // Its real place, not the resume point it never reached.
+    expect(engine.positionMs()).toBe(2_000);
+  });
+
+  it("says nothing of a seek refused once prepared when it plays from the place after all", () => {
+    fake.player.seek = "error";
+    engine.prepare(source(3_600_000), true);
+    fake.player.prepared!();
+    fake.endSeek();
+    fake.player.listener!.oncurrentplaytime!(0);
+    fake.player.time = 3_599_500;
+    fake.player.listener!.oncurrentplaytime!(3_599_500);
+    fake.player.listener!.oncurrentplaytime!(3_600_500);
+    vi.advanceTimersByTime(20_000);
+    expect(failed).toEqual([]);
+    expect(engine.positionMs()).toBe(3_599_500);
+  });
+
+  for (const early of ["error", "throw"] as const) {
+    it(`tells the session at once of a seek refused once prepared, when AVPlay wouldn't be told the place (${early})`, () => {
+      fake.player.early = early;
+      fake.player.seek = "error";
+      engine.prepare(source(3_600_000), true);
+      fake.player.prepared!();
+      expect(fake.calls).toEqual(["open", "seekTo 3600000"]);
+      fake.endSeek();
+      expect(fake.calls).toEqual(["open", "seekTo 3600000", "play"]);
+      expect(failed).toEqual([3_600_000]);
+      expect(hows).toEqual(["SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED"]);
+    });
+  }
+
+  it("seeks to a place asked for while it opened, though it prepared at the resume point", () => {
+    fake.player.early = "taken";
+    engine.prepare(source(3_600_000), true);
+    engine.seekTo(3_000_000);
+    fake.player.prepared!();
+    // Nearer the resume point than the beginning, but not where it was last asked to start.
+    expect(fake.calls).toEqual(["open", "seekTo 3000000"]);
+    fake.endSeek();
+    expect(fake.calls).toEqual(["open", "seekTo 3000000", "play"]);
+  });
+
+  it("seeks back to the start asked for while it opened: AVPlay is at the resume point", () => {
+    fake.player.early = "taken";
+    engine.prepare(source(3_600_000), true);
+    engine.seekTo(0);
+    fake.player.prepared!();
+    // Not to 0, which AVPlay refuses.
+    expect(fake.calls).toEqual(["open", "seekTo 100"]);
+    fake.endSeek();
+    fake.player.time = 300;
+    vi.advanceTimersByTime(20_000);
+    expect(failed).toEqual([]);
+  });
+
+  it("makes no seek for the start asked for while it opened, when AVPlay is at the beginning", () => {
+    engine.prepare(source(3_600_000), true);
+    engine.seekTo(0);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open", "play"]);
+  });
+
+  it("tells it of no place under a second, and of none in a stream", () => {
+    engine.prepare(source(500), true);
+    fake.player.prepared!();
+    engine.prepare({ ...source(3_600_000), url: "http://nas/master.m3u8", hls: true, mime: null }, true);
+    fake.player.prepared!();
+    expect(fake.player.told).toEqual([]);
   });
 });
 
@@ -673,5 +954,34 @@ describe("AVPlay's seek still being made", () => {
     playing();
     engine.seekTo(1_200_000);
     expect(engine.seekPending()).toBe(false);
+  });
+});
+
+describe("AVPlay's picture", () => {
+  const track = (index: number, type: "VIDEO" | "AUDIO", extra: Record<string, string>) => ({ index, type, extra_info: JSON.stringify(extra) });
+
+  it("says a stream has a picture when AVPlay lists its video without a size", () => {
+    playing();
+    fake.avplay.getCurrentStreamInfo = () => [track(0, "VIDEO", { fourCC: "H264" }), track(1, "AUDIO", { fourCC: "mp4a" })];
+    expect(engine.stats()?.width).toBeUndefined();
+    expect(engine.hasVideo()).toBe(true);
+  });
+
+  it("says so from the whole list when the stream now playing can't be read", () => {
+    playing();
+    fake.avplay.getCurrentStreamInfo = () => {
+      throw new Error("not now");
+    };
+    fake.avplay.getTotalTrackInfo = () => [track(0, "VIDEO", {}), track(1, "AUDIO", {})];
+    expect(engine.stats()).toBeNull();
+    expect(engine.hasVideo()).toBe(true);
+  });
+
+  it("says a stream with sound alone has none, and nothing when AVPlay lists nothing", () => {
+    playing();
+    fake.avplay.getCurrentStreamInfo = () => [track(0, "AUDIO", { fourCC: "mp4a" })];
+    expect(engine.hasVideo()).toBe(false);
+    fake.avplay.getCurrentStreamInfo = () => [];
+    expect(engine.hasVideo()).toBeNull();
   });
 });

@@ -159,8 +159,12 @@ class PlayTest(Clean):
         self.assertEqual(self.play(answers, self.item(5)), casting.PLAYED)
         answers["/api/items/5"] = dict(film, user_state={"position_ms": 1_200_000, "watched": True})
         self.play(answers, self.item(5))
+        answers["/api/items/5"] = dict(film, user_state={"position_ms": 0, "watched": True})
+        self.play(answers, self.item(5))
+        # A rewatch stopped part way resumes too; a watched one without a place starts over.
         self.assertEqual(played(), [
             route(route="play", id=5, kind="movie", start=60000),
+            route(route="play", id=5, kind="movie", start=1_200_000),
             route(route="play", id=5, kind="movie", start=1_200_000),
             route(route="play", id=5, kind="movie", start=0),
         ])
@@ -223,7 +227,7 @@ class PlayTest(Clean):
     def test_a_track_plays_its_album_from_it(self):
         answers = {"/api/items/42": track(42), "/api/items/40/children": {"items": [track(41), track(42), track(43)]}}
         self.play(answers, self.item(42, start_ms=30000))
-        songs = [route(route="play", id=41), route(route="play", id=42, start=30000), route(route="play", id=43)]
+        songs = [route(route="play", id=41), route(route="play", id=42, start=30000, queued=1), route(route="play", id=43)]
         self.assertEqual(played(), [(xbmc.PLAYLIST_MUSIC, songs, 1)])
         # Without an album: on its own.
         del xbmc.played[:]

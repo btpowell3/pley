@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "Suche",
+    "home": "Start",
+    "discover": "Entdecken",
+    "live": "Live-TV",
+    "libraries": "Mediatheken",
+    "playlists": "Playlists",
+    "collections": "Sammlungen",
+    "nowPlaying": "Läuft gerade",
+    "settings": "Einstellungen",
+    "profiles": "Profile",
+    "switchProfile": "Profil wechseln"
+  },
+  "offline": "Pley ist offline",
+  "exit": {
+    "title": "Pley beenden?",
+    "exit": "Beenden"
+  }
+}

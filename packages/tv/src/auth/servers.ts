@@ -14,9 +14,12 @@ export interface ServerInfo {
   twoStepRequired: boolean;
   /**
    * The server's language for accounts without their own, as it names it ("fr"; a later Pley may name one this app
-   * doesn't have, "de"); `null` from servers before languages, which name none.
+   * doesn't have, "it"); `null` from servers before languages, which name none.
    */
   language: string | null;
+  /** How devices write dates and times while theirs are Automatic, as the server names them ("dmy-dots", "24"); `null` from servers before them. */
+  dateFormat: string | null;
+  timeFormat: string | null;
 }
 
 /** Why an address isn't a server to sign in to. */
@@ -69,7 +72,14 @@ function timeoutFor(url: string): number {
 export async function probe(http: Transport, url: string, timeoutMs = timeoutFor(url)): Promise<ServerInfo | null> {
   const res = await http({ method: "GET", url: `${url}/api/server`, headers: { Accept: "application/json" }, responseType: "json", timeoutMs });
   if (res.status !== 200) return null;
-  const body = res.body as { name?: unknown; version?: unknown; two_step_required?: unknown; language?: unknown } | null;
+  const body = res.body as {
+    name?: unknown;
+    version?: unknown;
+    two_step_required?: unknown;
+    language?: unknown;
+    date_format?: unknown;
+    time_format?: unknown;
+  } | null;
   if (!body || typeof body !== "object" || typeof body.version !== "string") return null;
   return {
     url,
@@ -77,6 +87,8 @@ export async function probe(http: Transport, url: string, timeoutMs = timeoutFor
     version: body.version,
     twoStepRequired: body.two_step_required === true,
     language: typeof body.language === "string" && body.language ? body.language : null,
+    dateFormat: typeof body.date_format === "string" ? body.date_format : null,
+    timeFormat: typeof body.time_format === "string" ? body.time_format : null,
   };
 }
 

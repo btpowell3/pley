@@ -1,0 +1,223 @@
+{
+  "reconnecting": "Verbindung wird wiederhergestellt…",
+  "skip": {
+    "intro": "Intro überspringen",
+    "credits": "Abspann überspringen"
+  },
+  "upNext": {
+    "title": "Als Nächstes",
+    "playNow": "Jetzt abspielen",
+    "nextIn": "Weiter in {{seconds}} s"
+  },
+  "sync": {
+    "hint": "Links: früher · Rechts: später",
+    "reset": "Zurücksetzen"
+  },
+  "menu": {
+    "subtitles": "Untertitel",
+    "audio": "Audio",
+    "quality": "Qualität",
+    "qualityNow": "Qualität: {{quality}}",
+    "sync": "Untertitel-Sync",
+    "syncNow": "Untertitel-Sync: {{offset}}",
+    "chapters": "Kapitel",
+    "find": "Untertitel suchen…",
+    "details": "Wiedergabedetails",
+    "backGoesBack": "Mit Zurück geht es zurück."
+  },
+  "details": {
+    "picturesDrawn": "Untertitel: von Pley gezeichnet",
+    "qualityLowered": "Qualität: {{quality}} · Für deine Verbindung gesenkt"
+  },
+  "toasts": {
+    "paused": "Pausiert",
+    "playing": "Wiedergabe",
+    "jumpedTo": "Zu {{time}} gesprungen",
+    "audio": "Audio: {{track}}",
+    "subtitles": "Untertitel: {{track}}",
+    "subtitlesOff": "Untertitel aus",
+    "quality": "Qualität: {{quality}}",
+    "qualityLowered": "Qualität auf {{quality}} gesenkt",
+    "slowServer": "Der Server kommt bei diesem Video nicht hinterher. Versuch eine niedrigere Qualität: Runter, dann die Schaltfläche Qualität.",
+    "notSaved": "Die Auswahl konnte nicht für das nächste Mal gespeichert werden.",
+    "subtitlesAdded": "Untertitel hinzugefügt: {{track}}"
+  },
+  "errors": {
+    "cantPlay": "Kann nicht abgespielt werden",
+    "unplayable": "Dieses Video lässt sich auf diesem Gerät nicht abspielen.",
+    "endsEarly": "Dieses Video endet vor der Stelle, ab der es starten sollte.",
+    "stalled": "Die Wiedergabe ist stehen geblieben und lief nicht wieder an.",
+    "cantReach": "{{server}} nicht erreichbar",
+    "cantReachText": "Pley für Roku erreicht den Server unter {{address}} nicht. Prüfe, ob er läuft und ob dieser Fernseher im selben Netzwerk ist wie der Server.",
+    "stoppedByAdmin": "Die Wiedergabe wurde vom Administrator des Servers gestoppt.",
+    "stoppedElsewhere": "Die Wiedergabe wurde von einem anderen Gerät aus gestoppt."
+  },
+  "quality": {
+    "original": "Original",
+    "automatic": "Automatisch",
+    "automaticAt": "Automatisch · {{quality}}",
+    "preset": "{{mbps}} Mbit/s {{lines}}",
+    "originalHint": "Volle Qualität. Kann bei langsamer Verbindung puffern.",
+    "automaticHint": "Passt sich laufend den Bedingungen an."
+  },
+  "find": {
+    "title": "Untertitel suchen",
+    "language": "Untertitelsprache",
+    "searching": "Suche nach Untertiteln…",
+    "languageEntry": "Sprache: {{language}}",
+    "yourLanguage": "Deine Untertitelsprache",
+    "yourLanguageInSentence": "deine Untertitelsprache",
+    "languageHint": "Die Sprache, in der gesucht wird.",
+    "nothingFound": "Für diese Datei wurden keine Untertitel gefunden (Sprache: {{language}}). Unter Sprache wählst du eine andere.",
+    "subtitles": "Untertitel",
+    "madeForFile": "Passend zu dieser Datei",
+    "hearingImpaired": "Für Hörgeschädigte",
+    "downloads_one": "{{count, number}} Download",
+    "downloads_other": "{{count, number}} Downloads",
+    "adding": "{{name}} wird hinzugefügt…",
+    "noTrack": "Der Server hat die Untertitel nicht zurückgeschickt.",
+    "notSetUp": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet. Ein Administrator richtet sie im Web ein, unter Einstellungen → Metadaten.",
+    "needsNewer": "Für die Untertitelsuche braucht es einen neueren Pley-Server.",
+    "unreachable": "Der Server ist nicht erreichbar.",
+    "failed": "Etwas ist schiefgelaufen. Versuch es erneut."
+  },
+  "tracks": {
+    "off": "Aus",
+    "automatic": "Automatisch",
+    "automaticLanguage": "Automatisch ({{language}})",
+    "unknown": "Unbekannt",
+    "forced": "Erzwungen",
+    "external": "Extern",
+    "version": "Version {{number}}"
+  },
+  "media": {
+    "languages": {
+      "und": "Unbekannt",
+      "mul": "Mehrsprachig",
+      "zxx": "Kein sprachlicher Inhalt"
+    },
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "channelCount": "{{n}} Kanäle",
+    "file": "Datei",
+    "video": "Video",
+    "audio": "Audio",
+    "subtitles": "Untertitel",
+    "numbered": "{{kind}} {{n}}",
+    "name": "Name",
+    "container": "Container",
+    "size": "Größe",
+    "duration": "Dauer",
+    "overallBitrate": "Gesamtbitrate",
+    "codec": "Codec",
+    "profile": "Profil",
+    "resolution": "Auflösung",
+    "frameRate": "Bildrate",
+    "bitDepth": "Farbtiefe",
+    "primaries": "Primärfarben",
+    "transfer": "Transfer",
+    "matrix": "Matrix",
+    "bitrate": "Bitrate",
+    "title": "Titel",
+    "channels": "Kanäle",
+    "sampleRate": "Abtastrate",
+    "language": "Sprache",
+    "flags": "Merkmale",
+    "format": "Format",
+    "formatPicture": "{{codec}}, Bild",
+    "formatText": "{{codec}}, Text",
+    "level": "Level {{level}}",
+    "fps": "{{fps}} fps",
+    "fpsInterlaced": "{{fps}} fps, Zeilensprung",
+    "bits": "{{n}} Bit",
+    "default": "Standard",
+    "beside": "Separate Datei",
+    "dvProfile": "Profil {{profile}}",
+    "noBaseLayer": "keine kompatible Basisschicht",
+    "baseLayer": "{{range}}-kompatible Basisschicht",
+    "fullLayer": "vollständige Erweiterungsschicht",
+    "minimalLayer": "minimale Erweiterungsschicht"
+  },
+  "caps": {
+    "display": "Bildschirm: {{size}}",
+    "displayRate": "Bildschirm: {{size}} mit {{rate}} Hz",
+    "hdr": "HDR: {{list}}",
+    "none": "keins",
+    "dolbyVision": "Dolby Vision: Profile {{list}}",
+    "video": "Video: {{list}}",
+    "audioDecoded": "Audio dekodiert: {{list}}",
+    "sent": "An den Receiver gesendet: {{list}}",
+    "nothing": "nichts",
+    "sound": "Ton: {{sound}}",
+    "surround": "Surround (5.1)",
+    "pictures": "Bilduntertitel: PGS hier gezeichnet, VobSub und DVB eingebrannt",
+    "containers": "Container: {{list}}",
+    "streams": "Streams: HLS, in mehreren Größen"
+  },
+  "nowPlaying": {
+    "position": "Titel {{at, number}} von {{total, number}}",
+    "shuffle": "Zufällig",
+    "stopShuffling": "Zufallswiedergabe aus",
+    "previous": "Vorheriger",
+    "pause": "Pause",
+    "next": "Nächster",
+    "stop": "Stoppen",
+    "cantPlay": "Dieser Titel lässt sich auf diesem Gerät nicht abspielen.",
+    "trackProblem": "{{title}}: {{message}}"
+  },
+  "cast": {
+    "playingFrom": "Wiedergabe von: {{device}}",
+    "playingFromAnother": "Wiedergabe von einem anderen Gerät",
+    "nothingToPlay": "Nichts zum Abspielen",
+    "switchFailed": "Wechsel zum Profil der Fernbedienung fehlgeschlagen"
+  },
+  "settings": {
+    "audioLanguage": "Audiosprache",
+    "subtitles": "Untertitel",
+    "subtitleLanguage": "Untertitelsprache",
+    "fileDefault": "Standard der Datei",
+    "sameAsAudio": "Wie die Audiosprache",
+    "rows": {
+      "fileDefault": "Standard der Datei",
+      "sameAsAudio": "Wie die Audiosprache",
+      "readOnly": "{{row}} · im Web ändern"
+    },
+    "modes": {
+      "off": {
+        "label": "Aus",
+        "row": "Aus",
+        "hint": "Untertitel bleiben aus, bis du sie einschaltest."
+      },
+      "forced": {
+        "label": "Nur bei fremdsprachigen Dialogen",
+        "row": "Nur bei fremdsprachigen Dialogen",
+        "hint": "Nur erzwungene Untertitel, für Schilder und fremdsprachige Dialoge."
+      },
+      "foreign": {
+        "label": "Wenn der Ton in einer anderen Sprache ist",
+        "row": "Wenn der Ton in einer anderen Sprache ist",
+        "hint": "Vollständige Untertitel erscheinen, wenn der Ton nicht in deiner Untertitelsprache ist."
+      },
+      "always": {
+        "label": "Immer",
+        "row": "Immer",
+        "hint": "Untertitel in deiner Sprache erscheinen, wann immer es welche gibt."
+      }
+    }
+  },
+  "controls": {
+    "play": "Abspielen",
+    "pause": "Pause",
+    "previous": "Vorherige",
+    "next": "Nächste",
+    "info": "Info",
+    "remaining": "−{{time}}",
+    "intro": "Intro",
+    "credits": "Abspann",
+    "seekBack": "−{{seconds}} s",
+    "seekForward": "+{{seconds}} s",
+    "chapter": "Kapitel {{number}}",
+    "chapterNamed": "Kapitel {{number}} · {{name}}",
+    "chapterWord": "Kapitel"
+  }
+}

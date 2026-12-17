@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="library_entry_movies">
+        <item quantity="one">%1$,d film</item>
+        <item quantity="other">%1$,d film</item>
+    </plurals>
+    <plurals name="library_entry_shows">
+        <item quantity="one">%1$,d dizi</item>
+        <item quantity="other">%1$,d dizi</item>
+    </plurals>
+    <plurals name="library_entry_artists">
+        <item quantity="one">%1$,d sanatçı</item>
+        <item quantity="other">%1$,d sanatçı</item>
+    </plurals>
+    <plurals name="library_entry_items">
+        <item quantity="one">%1$,d içerik</item>
+        <item quantity="other">%1$,d içerik</item>
+    </plurals>
+    <string name="library_filter_genre">Tür: %1$s</string>
+    <string name="library_filter_label">Etiket: %1$s</string>
+    <string name="library_filter_studio">Stüdyo: %1$s</string>
+    <string name="library_filter_rated">Yaş sınırı: %1$s</string>
+    <string name="library_filter_watched">İzlendi</string>
+    <string name="library_filter_unwatched">İzlenmedi</string>
+    <string name="library_filter_in_progress">Yarım kalan</string>
+    <string name="library_filter_not_in_progress">Yarım kalmayan</string>
+    <string name="library_filter_from">Yıl: %1$s</string>
+    <string name="library_filter_after">%1$s sonrası</string>
+    <string name="library_filter_before">%1$s öncesi</string>
+    <string name="library_filter_decade">%1$s yılları</string>
+    <string name="library_filter_at_most">En fazla %1$s</string>
+    <string name="library_filter_other">%1$s: %2$s</string>
+    <string name="library_filter_any_hdr">Herhangi bir HDR</string>
+    <string name="library_filter_title_asc">Ada göre</string>
+    <string name="library_filter_title_desc">Ada göre, Z’den A’ya</string>
+    <string name="library_filter_year_asc">Önce en eskiler</string>
+    <string name="library_filter_year_desc">Önce en yeniler</string>
+    <string name="library_filter_release_asc">Önce ilk çıkanlar</string>
+    <string name="library_filter_release_desc">Önce son çıkanlar</string>
+    <string name="library_filter_added_asc">Önce ilk eklenenler</string>
+    <string name="library_filter_added_desc">Önce son eklenenler</string>
+    <string name="library_filter_rating_asc">Önce en düşük puanlılar</string>
+    <string name="library_filter_rating_desc">Önce en yüksek puanlılar</string>
+    <string name="library_filter_user_rating_asc">Önce en düşük puan verdikleriniz</string>
+    <string name="library_filter_user_rating_desc">Önce en yüksek puan verdikleriniz</string>
+    <string name="library_filter_played_asc">Önce en uzun süredir oynatılmayanlar</string>
+    <string name="library_filter_played_desc">Önce son oynatılanlar</string>
+    <string name="library_filter_duration_asc">Önce en kısalar</string>
+    <string name="library_filter_duration_desc">Önce en uzunlar</string>
+    <string name="library_filter_plays_asc">Önce en az oynatılanlar</string>
+    <string name="library_filter_plays_desc">Önce en çok oynatılanlar</string>
+    <string name="library_filter_sorted_by">Sıralama: %1$s</string>
+    <string name="collection_order_release">Çıkış tarihine göre</string>
+    <string name="collection_order_title">Ada göre</string>
+    <string name="collection_order_custom">Özel sıra</string>
+</resources>

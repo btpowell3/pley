@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -61,7 +62,7 @@ struct PersonView: View {
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("person.name")
                         if !page.counts.isEmpty {
-                            Text(page.counts).foregroundStyle(.secondary)
+                            Text(page.counts).mutedText()
                         }
                     }
                 }
@@ -69,7 +70,7 @@ struct PersonView: View {
                 .padding(.top, 16)
                 if page.roles.isEmpty {
                     Text("Nothing of theirs is in your libraries.")
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .padding(.horizontal, gutter)
                 }
                 ForEach(page.roles) { row in

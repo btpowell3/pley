@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -11,6 +12,8 @@ struct RequestsView: View {
     let app: AppModel
     @StateObject private var model: RequestsListModel
     private let layout = WideLayout()
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
 
     init(app: AppModel) {
         self.app = app
@@ -46,7 +49,7 @@ struct RequestsView: View {
     private var approvalsBanner: some View {
         HStack(spacing: 12) {
             Image(systemName: "rectangle.portrait.and.arrow.right")
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .accessibilityHidden(true)
             Text(RequestWords.signInApprovals)
                 .font(.subheadline)
@@ -69,7 +72,7 @@ struct RequestsView: View {
         VStack(alignment: .leading, spacing: 8) {
             if model.manage {
                 HStack(spacing: 6) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Image(systemName: "magnifyingglass").mutedText().accessibilityHidden(true)
                     TextField(RequestWords.filterTitle,
                               text: Binding(get: { model.query }, set: { model.setQuery($0) }))
                         .textFieldStyle(.plain)
@@ -148,7 +151,7 @@ struct RequestsView: View {
                 Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
             }
             .font(.subheadline.weight(model.filter?.userId != nil ? .semibold : .regular))
-            .foregroundStyle(model.filter?.userId != nil ? Color.white : Color.primary)
+            .foregroundStyle(model.filter?.userId != nil ? palette[.accentFg] : Color.primary)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(model.filter?.userId != nil ? Color.accentColor : Color.secondary.opacity(0.15),
@@ -174,17 +177,17 @@ struct RequestsView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "list.bullet.rectangle")
                         .font(.largeTitle)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .accessibilityHidden(true)
                     Text(words.title).font(.headline)
-                    Text(words.body).foregroundStyle(.secondary)
+                    Text(words.body).mutedText()
                     if words.discover {
                         Button {
                             app.shell.open(.discover)
                         } label: {
                             Label(RequestWords.discover, systemImage: "safari")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.themedProminent)
                         .accessibilityIdentifier("requests.discover")
                     }
                 }
@@ -252,7 +255,7 @@ struct RequestCardView: View {
                             .font(.headline)
                             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                             .multilineTextAlignment(.leading)
-                        Text(card.line).font(.footnote).foregroundStyle(.secondary)
+                        Text(card.line).font(.footnote).mutedText()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -265,19 +268,19 @@ struct RequestCardView: View {
                 .accessibilityAddTraits(card.opens == nil ? .isStaticText : .isButton)
                 StagePillView(pill: card.pill)
                 if let elsewhere = card.elsewhere {
-                    Text(elsewhere).font(.footnote).foregroundStyle(.secondary)
+                    Text(elsewhere).font(.footnote).mutedText()
                 }
                 if !card.asked.isEmpty {
-                    Text(card.asked).font(.footnote).foregroundStyle(.secondary)
+                    Text(card.asked).font(.footnote).mutedText()
                 }
                 if let reason = card.reason {
-                    Text(reason).font(.subheadline).italic().foregroundStyle(.secondary)
+                    Text(reason).font(.subheadline).italic().mutedText()
                 }
                 if let note = card.note {
-                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                    Text(note).font(.footnote).mutedText()
                 }
                 if let sentTo = card.sentTo {
-                    Text(sentTo).font(.footnote).foregroundStyle(.secondary)
+                    Text(sentTo).font(.footnote).mutedText()
                 }
                 actions
             }
@@ -338,7 +341,7 @@ struct RequestCardView: View {
         }
         .accessibilityIdentifier("request.\(card.id).\(action.rawValue)")
         if action.prominent {
-            button.buttonStyle(.borderedProminent)
+            button.buttonStyle(.themedProminent)
         } else {
             button.buttonStyle(.bordered)
         }
@@ -368,11 +371,11 @@ private struct RequestDialogs: ViewModifier {
                 Button(RequestWords.cancel, role: .cancel) { runner.cancelConfirm() }
             }
             .sheet(item: Binding(get: { runner.declining }, set: { if $0 == nil { runner.cancelDecline() } })) { _ in
-                DeclineSheet(runner: runner)
+                DeclineSheet(runner: runner).sheetThemed()
             }
             .sheet(item: Binding(get: { runner.approving },
                                  set: { if $0 == nil { runner.cancelApprove() } })) { model in
-                ApproveSheet(model: model, runner: runner)
+                ApproveSheet(model: model, runner: runner).sheetThemed()
             }
     }
 }
@@ -386,16 +389,20 @@ private struct DeclineSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField(RequestWords.declineReason,
-                              text: Binding(get: { runner.reason }, set: { runner.setReason($0) }), axis: .vertical)
-                        .lineLimit(3...6)
-                        .focused($focused)
-                        .accessibilityIdentifier("decline.reason")
-                } footer: {
-                    Text(RequestWords.declineReasonHint)
+                Group {
+                    Section {
+                        TextField(RequestWords.declineReason,
+                                  text: Binding(get: { runner.reason }, set: { runner.setReason($0) }), axis: .vertical)
+                            .lineLimit(3...6)
+                            .focused($focused)
+                            .accessibilityIdentifier("decline.reason")
+                    } footer: {
+                        Text(RequestWords.declineReasonHint)
+                    }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(runner.declineTitle)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -431,47 +438,51 @@ private struct ApproveSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if model.loading {
-                    Section {
-                        ProgressView().frame(maxWidth: .infinity)
+                Group {
+                    if model.loading {
+                        Section {
+                            ProgressView().frame(maxWidth: .infinity)
+                        }
                     }
-                }
-                if !model.profiles.isEmpty {
-                    Section(RequestWords.approveProfile) {
-                        ForEach(model.profiles) { profile in
-                            choice(profile.name, selected: model.profile == profile.id,
-                                   identifier: "approve.profile.\(profile.id.map(String.init) ?? "settings")") {
-                                model.profile = profile.id
+                    if !model.profiles.isEmpty {
+                        Section(RequestWords.approveProfile) {
+                            ForEach(model.profiles) { profile in
+                                choice(profile.name, selected: model.profile == profile.id,
+                                       identifier: "approve.profile.\(profile.id.map(String.init) ?? "settings")") {
+                                    model.profile = profile.id
+                                }
                             }
                         }
                     }
-                }
-                if !model.folders.isEmpty {
-                    Section(RequestWords.approveFolder) {
-                        ForEach(Array(model.folders.enumerated()), id: \.element.id) { index, folder in
-                            choice(folder.name, detail: folder.free, selected: model.folder == folder.path,
-                                   identifier: "approve.folder.\(index)") {
-                                model.folder = folder.path
+                    if !model.folders.isEmpty {
+                        Section(RequestWords.approveFolder) {
+                            ForEach(Array(model.folders.enumerated()), id: \.element.id) { index, folder in
+                                choice(folder.name, detail: folder.free, selected: model.folder == folder.path,
+                                       identifier: "approve.folder.\(index)") {
+                                    model.folder = folder.path
+                                }
                             }
                         }
                     }
-                }
-                if model.request.kind == .show && !model.allSeasons.isEmpty {
-                    Section(RequestWords.approveSeasons) {
-                        ForEach(model.allSeasons, id: \.self) { season in
-                            Toggle(RequestWords.seasons([season]),
-                                   isOn: Binding(get: { model.seasons.contains(season) },
-                                                 set: { _ in model.toggle(season: season) }))
-                                .accessibilityIdentifier("approve.season.\(season)")
+                    if model.request.kind == .show && !model.allSeasons.isEmpty {
+                        Section(RequestWords.approveSeasons) {
+                            ForEach(model.allSeasons, id: \.self) { season in
+                                Toggle(RequestWords.seasons([season]),
+                                       isOn: Binding(get: { model.seasons.contains(season) },
+                                                     set: { _ in model.toggle(season: season) }))
+                                    .accessibilityIdentifier("approve.season.\(season)")
+                            }
+                        }
+                    }
+                    if let error = model.error {
+                        Section {
+                            Text(error).dangerText()
                         }
                     }
                 }
-                if let error = model.error {
-                    Section {
-                        Text(error).foregroundStyle(.red)
-                    }
-                }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(model.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -502,7 +513,7 @@ private struct ApproveSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name).foregroundStyle(.primary)
-                    if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+                    if let detail { Text(detail).font(.footnote).mutedText() }
                 }
                 Spacer()
                 if selected {

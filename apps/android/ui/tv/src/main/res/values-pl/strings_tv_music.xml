@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_music_artist">Wykonawca</string>
+    <string name="tv_music_albums">Albumy</string>
+    <string name="tv_music_play">Odtwórz</string>
+    <string name="tv_music_pause">Pauza</string>
+    <string name="tv_music_shuffle">Odtwarzaj losowo</string>
+    <string name="tv_music_shuffle_off">Wyłącz odtwarzanie losowe</string>
+    <string name="tv_music_repeat">Powtarzaj</string>
+    <string name="tv_music_repeat_one">Powtarzaj ten utwór</string>
+    <string name="tv_music_repeat_off">Wyłącz powtarzanie</string>
+    <string name="tv_music_now_playing">Teraz odtwarzane</string>
+    <string name="tv_music_disc">Płyta %1$d</string>
+    <string name="tv_music_no_albums">Nie znaleziono albumów.</string>
+    <string name="tv_music_no_tracks">Nie znaleziono utworów</string>
+    <string name="tv_music_nothing_to_play">Nic do odtworzenia: brak utworów.</string>
+    <string name="tv_music_artist_not_found">Nie znaleziono wykonawcy</string>
+    <string name="tv_music_album_not_found">Nie znaleziono albumu</string>
+    <string name="tv_music_not_found_body">Możliwe, że go usunięto albo ten profil nie ma do niego dostępu.</string>
+    <string name="tv_music_artist_failed">Nie udało się wczytać tego wykonawcy</string>
+    <string name="tv_music_album_failed">Nie udało się wczytać tego albumu</string>
+    <string name="tv_music_retry">Spróbuj ponownie</string>
+    <string name="tv_music_back">Wstecz</string>
+
+    <string name="tv_music_queue">Następne</string>
+    <string name="tv_music_next">Następny</string>
+    <string name="tv_music_previous">Poprzedni</string>
+    <string name="tv_music_position">Pozycja w utworze</string>
+    <string name="tv_music_loading">Wczytywanie…</string>
+    <string name="tv_music_nothing_playing">Nic nie jest odtwarzane</string>
+    <string name="tv_music_nothing_playing_body">Odtwórz album lub wykonawcę, a pojawi się tutaj.</string>
+    <string name="tv_music_error_offline">Nie można połączyć się z serwerem.</string>
+    <string name="tv_music_error_signed_out">Zaloguj się ponownie, aby odtwarzać.</string>
+    <string name="tv_music_error_stopped">Serwer zatrzymał odtwarzanie.</string>
+    <string name="tv_music_error_unplayable">Nie można odtworzyć tego utworu.</string>
+    <plurals name="tv_music_error_unplayable_next">
+        <item quantity="one">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekundę.</item>
+        <item quantity="few">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekundy.</item>
+        <item quantity="many">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekund.</item>
+        <item quantity="other">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekundy.</item>
+    </plurals>
+</resources>

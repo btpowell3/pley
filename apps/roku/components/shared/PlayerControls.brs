@@ -3,6 +3,9 @@
 
 sub init()
     m.c = uiPlayerColors()
+    ' The theme's shapes, which the players share with the pages (their
+    ' colors are their own).
+    m.shapes = uiShapes()
     m.controls = m.top.findNode("controls")
     m.title = m.top.findNode("title")
     m.line = m.top.findNode("line")
@@ -22,12 +25,14 @@ sub init()
     m.previewChapter = m.top.findNode("previewChapter")
     m.row = m.top.findNode("row")
     m.badge = m.top.findNode("badge")
+    m.top.findNode("badgeBack").uri = m.shapes.r12
     m.badgeText = m.top.findNode("badgeText")
     m.buffering = m.top.findNode("buffering")
     m.ring = m.top.findNode("ring")
     m.spin = m.top.findNode("spin")
     m.bufferingNote = m.top.findNode("bufferingNote")
     m.bufferingBack = m.top.findNode("bufferingBack")
+    m.bufferingBack.uri = m.shapes.r12
     m.bufferingLabel = m.top.findNode("bufferingLabel")
     m.fadeIn = m.top.findNode("fadeIn")
     m.fadeOut = m.top.findNode("fadeOut")
@@ -232,7 +237,7 @@ sub placeRow(buttons as object, x as integer, gap as integer)
         group = m.row.createChild("Group")
         group.translation = [x, y]
         fill = group.createChild("Poster")
-        fill.uri = "pkg:/images/ui/r8.9.png"
+        fill.uri = m.shapes.r8
         fill.width = size
         fill.height = size
         fill.blendColor = m.c.accent

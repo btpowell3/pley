@@ -13,6 +13,8 @@ import app.pley.android.data.Passthrough
 import app.pley.android.data.Settings
 import app.pley.android.data.SubtitleBackground
 import app.pley.android.data.SubtitleFont
+import app.pley.android.model.format.DateStyle
+import app.pley.android.model.format.TimeStyle
 import app.pley.android.player.session.Qualities
 import app.pley.android.player.session.QualityPreset
 import app.pley.android.screens.onboarding.FileHouseholdStore
@@ -122,6 +124,10 @@ class SettingsViewModel(
     fun setPlaybackDetails(on: Boolean) = update { it.copy(showPlaybackDetails = on) }
 
     fun setReduceMotion(on: Boolean) = update { it.copy(reduceMotion = on) }
+
+    fun setDateFormat(style: DateStyle) = update { it.copy(dateFormat = style) }
+
+    fun setTimeFormat(style: TimeStyle) = update { it.copy(timeFormat = style) }
 
     fun setHomeBanner(on: Boolean) = update { it.copy(homeBanner = on) }
 

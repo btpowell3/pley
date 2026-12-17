@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Sort libraries (Settings), as on Android TV: OK lifts a library, up and
      down move it, OK puts it there and saves the order, Back puts it back;
-     or the server's order again. -->
+     or the server's order again. Laid out as Watch history, the other page
+     of Settings' Profile, beside the rail: its rows the side panels'. -->
 <component name="SortLibrariesScreen" extends="Group">
     <interface>
         <field id="route" type="string" />
@@ -18,10 +19,12 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Nodes.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/LibraryOrder.brs" />
     <children>
-        <Label id="title" translation="[96, 56]" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
-        <Label id="hint" translation="[96, 160]" width="1600" color="0xA1A9B6FF" font="font:SmallSystemFont" />
-        <LabelList id="list" focusBitmapUri="pkg:/images/ui/r6.9.png" translation="[96, 260]" itemSize="[760, 72]" numRows="9" color="0xE9EBEFFF" focusedColor="0x03131FFF" focusBitmapBlendColor="0x38BDF8FF" vertFocusAnimationStyle="floatingFocus" font="font:MediumSystemFont" focusedFont="font:MediumBoldSystemFont" />
-        <PillButtons id="buttons" translation="[960, 260]" minWidth="520" />
-        <Label id="message" translation="[96, 940]" width="1600" wrap="true" color="0xA1A9B6FF" font="font:SmallSystemFont" />
+        <Label id="title" translation="[192, 56]" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
+        <Label id="hint" translation="[192, 128]" width="1632" color="0xA1A9B6FF" font="font:SmallSystemFont" />
+        <!-- The libraries' names in line with the title (a row's words are
+             32 in from its focus). -->
+        <QuickList id="list" translation="[160, 196]" itemComponentName="PanelRow" itemSize="[760, 88]" itemSpacing="[0, 4]" numRows="8" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <PillButtons id="buttons" translation="[1000, 196]" minWidth="520" />
+        <Label id="message" translation="[192, 940]" width="1632" wrap="true" color="0xA1A9B6FF" font="font:SmallSystemFont" />
     </children>
 </component>

@@ -1,0 +1,23 @@
+{
+  "hero": {
+    "play": "Abspielen",
+    "resume": "Fortsetzen",
+    "fromStart": "Von vorn",
+    "info": "Info",
+    "markWatched": "Als gesehen markieren",
+    "markUnwatched": "Als nicht gesehen markieren"
+  },
+  "seeAll": "Alle anzeigen",
+  "nothingToPlay": "Nichts zum Abspielen",
+  "states": {
+    "offline": "Dein Server ist nicht erreichbar",
+    "failed": "Deine Startseite konnte nicht geladen werden",
+    "noLibraries": "Noch keine Mediatheken",
+    "noLibrariesBody": "Bitte den Besitzer des Servers, eine Mediathek hinzuzufügen.",
+    "scanning": "Deine Mediatheken werden gescannt…",
+    "scanningBody": "Neue Titel erscheinen hier, sobald sie gefunden werden.",
+    "empty": "Hier ist noch nichts",
+    "emptyBody": "Deine Mediatheken sind leer. Füge Medien zu den Mediathek-Ordnern hinzu und starte einen Scan.",
+    "retry": "Erneut versuchen"
+  }
+}

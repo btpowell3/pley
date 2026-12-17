@@ -1,0 +1,68 @@
+{
+  "list": {
+    "title": "Playlists",
+    "new": "Neue Playlist",
+    "failed": "Deine Playlists konnten nicht geladen werden",
+    "noneTitle": "Noch keine Playlists",
+    "noneBody": "Erstelle hier eine oder nutze „Zur Playlist hinzufügen“ bei einem Film, einer Serie, einem Album oder einer Folge (auch mit gedrücktem OK auf einem Poster).",
+    "retry": "Erneut versuchen",
+    "smart": "Intelligent"
+  },
+  "count": {
+    "items_one": "{{count, number}} Titel",
+    "items_other": "{{count, number}} Titel"
+  },
+  "page": {
+    "video": "Video-Playlist",
+    "music": "Musik-Playlist",
+    "smart": "Intelligente Playlist",
+    "play": "Abspielen",
+    "shuffle": "Zufällig",
+    "rename": "Umbenennen",
+    "delete": "Löschen",
+    "failed": "Diese Playlist konnte nicht geladen werden",
+    "notFound": "Playlist nicht gefunden",
+    "notFoundBody": "Sie wurde gelöscht oder gehört zu einem anderen Profil.",
+    "back": "Zurück",
+    "emptySmart": "Noch passt nichts zum Filter dieser Playlist.",
+    "emptyVideo": "Diese Playlist ist leer. Nutze „Zur Playlist hinzufügen“ bei einem Film, einer Serie oder einer Folge, oder halte OK auf einem Poster gedrückt.",
+    "emptyMusic": "Diese Playlist ist leer. Nutze „Zur Playlist hinzufügen“ bei einem Künstler oder Album, oder halte OK auf einem Cover gedrückt.",
+    "more": "Mehr",
+    "playFromHere": "Ab hier abspielen",
+    "goTo": "Zu {{title}}",
+    "move": "Verschieben",
+    "remove": "Aus der Playlist entfernen",
+    "moving": "Hoch und runter: verschieben, OK: hier ablegen, Zurück: zurücksetzen",
+    "removed": "„{{title}}“ entfernt",
+    "deleteTitle": "Playlist löschen?",
+    "deleteBody": "„{{title}}“ wird gelöscht. Was darin ist, bleibt in deinen Mediatheken.",
+    "cancel": "Abbrechen",
+    "renameTitle": "Playlist umbenennen",
+    "save": "Speichern"
+  },
+  "form": {
+    "title": "Titel",
+    "for": "Für",
+    "video": "Filme und Serien",
+    "music": "Musik",
+    "create": "Erstellen",
+    "hint": "Drück OK auf dem Titel, um ihn einzugeben.",
+    "newBody": "Gib ihr einen Namen und füll sie dann mit „Zur Playlist hinzufügen“ bei einem beliebigen Titel.",
+    "smartTitle": "Diese Filter speichern",
+    "smartBody": "Sie bleibt von selbst auf dem Stand der Mediathek.",
+    "smartBodyFilters": "{{filters}}. Sie bleibt von selbst auf dem Stand der Mediathek."
+  },
+  "add": {
+    "title": "Zur Playlist hinzufügen",
+    "newVideo": "Neue Video-Playlist",
+    "newMusic": "Neue Musik-Playlist",
+    "create": "Erstellen",
+    "yours": "Deine Playlists",
+    "noneVideo": "Noch keine Video-Playlists: Gib oben einen Namen ein.",
+    "noneMusic": "Noch keine Musik-Playlists: Gib oben einen Namen ein.",
+    "nothing": "Nichts hinzuzufügen",
+    "addedTo": "Zu {{playlist}} hinzugefügt",
+    "addedItems_one": "{{count}} Titel zu {{playlist}} hinzugefügt",
+    "addedItems_other": "{{count}} Titel zu {{playlist}} hinzugefügt"
+  }
+}

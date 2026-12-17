@@ -117,6 +117,8 @@ pub struct SettingsScreen {
     /// What the panes show, and how many times it has changed.
     facts: Arc<Facts>,
     revision: u64,
+    /// The minute the TV's clock was last read for the Date and Time format choices (`now_seconds() / 60`).
+    clock_minute: i64,
     /// What `facts` was gathered from: the sign-in, who is watching, the household as listed.
     generation: Option<u64>,
     me: Option<Me>,
@@ -155,6 +157,7 @@ impl SettingsScreen {
             fonts: None,
             facts: Arc::new(Facts::default()),
             revision: 0,
+            clock_minute: i64::MIN,
             generation: None,
             me: None,
             profiles: None,
@@ -256,6 +259,17 @@ impl SettingsScreen {
         let automatic = if on_device { state.automatic_language() } else { state.account_automatic_language() };
         stale |= self.facts.automatic_language != automatic || self.facts.language_on_device != on_device;
         stale |= on_device && self.facts.language != state.language_choice();
+        // The Date format's and Time format's choices show the date and time now: the TV's clock and time zone
+        // are read once a minute, not every frame (reading the clock's setting locks the device's facts).
+        let now = pley_player::live::data::now_seconds();
+        let (mut local_now, mut device_24h) = (self.facts.local_now, self.facts.device_24h);
+        if now.div_euclid(60) != self.clock_minute {
+            self.clock_minute = now.div_euclid(60);
+            local_now = (now + pley_live::utc_offset(now)).div_euclid(60) * 60;
+            device_24h = state.device().clock_24h();
+        }
+        stale |= self.facts.local_now != local_now || self.facts.device_24h != device_24h;
+        stale |= self.facts.server_formats != state.server_formats();
         if !stale {
             return;
         }
@@ -291,6 +305,9 @@ impl SettingsScreen {
             },
             automatic_language: automatic,
             language_on_device: on_device,
+            local_now,
+            device_24h,
+            server_formats: state.server_formats(),
         });
         self.revision += 1;
     }

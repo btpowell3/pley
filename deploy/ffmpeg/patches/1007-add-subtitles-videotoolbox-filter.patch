@@ -1,0 +1,727 @@
+From: Pley
+Subject: add subtitles_videotoolbox
+Origin: Pley's own (deploy/ffmpeg/README.md)
+
+subtitles_videotoolbox burns text subtitles (ASS, rendered by libass)
+into VideoToolbox frames, NV12 or P010. On Apple silicon the frames lie
+in memory the CPU and the GPU share, so nothing is uploaded: libass
+renders, and only when its picture changes is it composited into a few
+small regions around what it drew (premultiplied, in the frame's matrix
+and range); each frame with subtitles on screen has the regions blended
+into its CVPixelBuffer in place, locked for the CPU, or into a copy
+where something else holds the frame. A frame without them passes
+through untouched. Where alphasrc, subtitles=sub2video=1, hwupload and
+overlay_videotoolbox draw and upload a whole frame for every frame a
+subtitle is on screen, this touches only the pixels under the text.
+
+Under FFmpeg's licence (LGPL 2.1 or later), as the files it changes.
+---
+diff --git a/configure b/configure
+index a482e8bc..b880bd22 100755
+--- a/configure
++++ b/configure
+@@ -4271,6 +4271,7 @@ stereo3d_filter_deps="gpl"
+ subtitles_filter_deps="avformat avcodec libass"
+ subtitles_cuda_filter_deps="ffnvcodec libass"
+ subtitles_cuda_filter_deps_any="cuda_nvcc cuda_llvm"
++subtitles_videotoolbox_filter_deps="corevideo libass videotoolbox"
+ super2xsai_filter_deps="gpl"
+ pixfmts_super2xsai_test_deps="super2xsai_filter"
+ tinterlace_filter_deps="gpl"
+diff --git a/libavfilter/Makefile b/libavfilter/Makefile
+index 419a3436..5cf54002 100644
+--- a/libavfilter/Makefile
++++ b/libavfilter/Makefile
+@@ -534,6 +534,7 @@ OBJS-$(CONFIG_STREAMSELECT_FILTER)           += f_streamselect.o framesync.o
+ OBJS-$(CONFIG_SUBTITLES_FILTER)              += vf_subtitles.o
+ OBJS-$(CONFIG_SUBTITLES_CUDA_FILTER)         += vf_subtitles_cuda.o vf_subtitles_cuda.ptx.o \
+                                                 cuda/load_helper.o
++OBJS-$(CONFIG_SUBTITLES_VIDEOTOOLBOX_FILTER) += vf_subtitles_videotoolbox.o
+ OBJS-$(CONFIG_SUPER2XSAI_FILTER)             += vf_super2xsai.o
+ OBJS-$(CONFIG_SWAPRECT_FILTER)               += vf_swaprect.o
+ OBJS-$(CONFIG_SWAPUV_FILTER)                 += vf_swapuv.o
+diff --git a/libavfilter/allfilters.c b/libavfilter/allfilters.c
+index a7794c88..6f4edfb1 100644
+--- a/libavfilter/allfilters.c
++++ b/libavfilter/allfilters.c
+@@ -498,6 +498,7 @@ extern const FFFilter ff_vf_stereo3d;
+ extern const FFFilter ff_vf_streamselect;
+ extern const FFFilter ff_vf_subtitles;
+ extern const FFFilter ff_vf_subtitles_cuda;
++extern const FFFilter ff_vf_subtitles_videotoolbox;
+ extern const FFFilter ff_vf_super2xsai;
+ extern const FFFilter ff_vf_swaprect;
+ extern const FFFilter ff_vf_swapuv;
+diff --git a/libavfilter/vf_subtitles_videotoolbox.c b/libavfilter/vf_subtitles_videotoolbox.c
+new file mode 100644
+index 00000000..b58d22d3
+--- /dev/null
++++ b/libavfilter/vf_subtitles_videotoolbox.c
+@@ -0,0 +1,667 @@
++/*
++ * This file is part of FFmpeg.
++ *
++ * FFmpeg is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * FFmpeg is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with FFmpeg; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
++ */
++
++/**
++ * @file
++ * Burns text subtitles (ASS, as libass renders them) into VideoToolbox
++ * frames without copying them.
++ *
++ * libass renders on the CPU, and says whether its picture changed since the
++ * last frame. Only then is it composited into a few small regions around
++ * what it drew. Every frame the subtitles are on screen, those regions are
++ * blended into the frame's own memory, which the CPU shares with the GPU on
++ * Apple silicon: the frame is neither uploaded nor downloaded, and the rest
++ * of it isn't touched. A frame without subtitles passes through as it is.
++ */
++
++#include <ass/ass.h>
++#include <CoreVideo/CoreVideo.h>
++
++#include "libavutil/csp.h"
++#include "libavutil/hwcontext.h"
++#include "libavutil/hwcontext_videotoolbox.h"
++#include "libavutil/imgutils.h"
++#include "libavutil/mem.h"
++#include "libavutil/opt.h"
++#include "libavutil/pixdesc.h"
++
++#include "avfilter.h"
++#include "filters.h"
++#include "video.h"
++
++/* At most this many regions; more are merged into one around them all. */
++#define MAX_REGIONS 8
++/* Images closer than this, in pixels, share a region. */
++#define MERGE_MARGIN 16
++
++typedef struct Region {
++    int x, y, w, h;          /* in luma samples, all even */
++    size_t luma_off;         /* in the composite, bytes */
++    size_t chroma_off;
++} Region;
++
++typedef struct SubtitlesVTContext {
++    const AVClass *class;
++
++    char *filename;
++    char *fontsdir;
++    int original_w, original_h;
++
++    ASS_Library  *library;
++    ASS_Renderer *renderer;
++    ASS_Track    *track;
++
++    enum AVPixelFormat sw_format;
++    int depth;
++
++    /* RGB to the frame's YCbCr, from the track's matrix or the frame's */
++    double kr, kb;
++    int full_range;
++
++    Region regions[MAX_REGIONS];
++    int nb_regions;
++
++    /* composite, at the regions' full size: Y, U, V times alpha, alpha */
++    float  *work;
++    size_t  work_size;
++    uint8_t *host;           /* what is blended, in 16 bits */
++    size_t  host_size;
++} SubtitlesVTContext;
++
++static const enum AVPixelFormat supported_formats[] = {
++    AV_PIX_FMT_NV12,
++    AV_PIX_FMT_P010,
++};
++
++static const int ass_log_level[] = {
++    [0] = AV_LOG_FATAL,
++    [1] = AV_LOG_ERROR,
++    [2] = AV_LOG_WARNING,
++    [3] = AV_LOG_WARNING,
++    [4] = AV_LOG_INFO,
++    [5] = AV_LOG_INFO,
++    [6] = AV_LOG_VERBOSE,
++    [7] = AV_LOG_DEBUG,
++};
++
++static void ass_log(int ass_level, const char *fmt, va_list args, void *ctx)
++{
++    int level = ass_log_level[av_clip(ass_level, 0, FF_ARRAY_ELEMS(ass_log_level) - 1)];
++
++    av_vlog(ctx, level, fmt, args);
++    av_log(ctx, level, "\n");
++}
++
++static av_cold int subtitles_vt_init(AVFilterContext *ctx)
++{
++    SubtitlesVTContext *s = ctx->priv;
++
++    if (!s->filename) {
++        av_log(ctx, AV_LOG_ERROR, "No filename provided.\n");
++        return AVERROR(EINVAL);
++    }
++
++    s->library = ass_library_init();
++    if (!s->library) {
++        av_log(ctx, AV_LOG_ERROR, "Could not initialize libass.\n");
++        return AVERROR(EINVAL);
++    }
++    ass_set_message_cb(s->library, ass_log, ctx);
++    ass_set_fonts_dir(s->library, s->fontsdir);
++    ass_set_extract_fonts(s->library, 1);
++
++    s->renderer = ass_renderer_init(s->library);
++    if (!s->renderer) {
++        av_log(ctx, AV_LOG_ERROR, "Could not initialize the libass renderer.\n");
++        return AVERROR(EINVAL);
++    }
++    ass_set_fonts(s->renderer, NULL, NULL, 1, NULL, 1);
++
++    s->track = ass_read_file(s->library, s->filename, NULL);
++    if (!s->track) {
++        av_log(ctx, AV_LOG_ERROR, "Could not read the subtitles in %s.\n", s->filename);
++        return AVERROR(EINVAL);
++    }
++
++    return 0;
++}
++
++static av_cold void subtitles_vt_uninit(AVFilterContext *ctx)
++{
++    SubtitlesVTContext *s = ctx->priv;
++
++    av_freep(&s->work);
++    av_freep(&s->host);
++
++    if (s->track)
++        ass_free_track(s->track);
++    if (s->renderer)
++        ass_renderer_done(s->renderer);
++    if (s->library)
++        ass_library_done(s->library);
++}
++
++/* The matrix libass's colors are meant for, as vf_subtitles takes it: the
++ * track's own, or the frame's where the track says none. */
++static void pick_matrix(SubtitlesVTContext *s, const AVFilterLink *inlink)
++{
++    enum AVColorSpace space = inlink->colorspace;
++    enum AVColorRange range = inlink->color_range;
++    const AVLumaCoefficients *coeffs;
++
++    switch (s->track->YCbCrMatrix) {
++    case YCBCR_NONE:
++        break;
++    case YCBCR_BT709_TV:     space = AVCOL_SPC_BT709;     range = AVCOL_RANGE_MPEG; break;
++    case YCBCR_BT709_PC:     space = AVCOL_SPC_BT709;     range = AVCOL_RANGE_JPEG; break;
++    case YCBCR_SMPTE240M_TV: space = AVCOL_SPC_SMPTE240M; range = AVCOL_RANGE_MPEG; break;
++    case YCBCR_SMPTE240M_PC: space = AVCOL_SPC_SMPTE240M; range = AVCOL_RANGE_JPEG; break;
++    case YCBCR_FCC_TV:       space = AVCOL_SPC_FCC;       range = AVCOL_RANGE_MPEG; break;
++    case YCBCR_FCC_PC:       space = AVCOL_SPC_FCC;       range = AVCOL_RANGE_JPEG; break;
++    case YCBCR_BT601_PC:     space = AVCOL_SPC_SMPTE170M; range = AVCOL_RANGE_JPEG; break;
++    default:                 space = AVCOL_SPC_SMPTE170M; range = AVCOL_RANGE_MPEG; break;
++    }
++
++    /* A frame that doesn't say goes by its size, as players take it. */
++    if (space == AVCOL_SPC_UNSPECIFIED || space == AVCOL_SPC_RGB)
++        space = inlink->h >= 720 ? AVCOL_SPC_BT709 : AVCOL_SPC_SMPTE170M;
++
++    coeffs = av_csp_luma_coeffs_from_avcsp(space);
++    if (!coeffs)
++        coeffs = av_csp_luma_coeffs_from_avcsp(AVCOL_SPC_BT709);
++    s->kr = av_q2d(coeffs->cr);
++    s->kb = av_q2d(coeffs->cb);
++    s->full_range = range == AVCOL_RANGE_JPEG;
++}
++
++static int subtitles_vt_config_output(AVFilterLink *outlink)
++{
++    AVFilterContext *ctx = outlink->src;
++    SubtitlesVTContext *s = ctx->priv;
++    AVFilterLink *inlink = ctx->inputs[0];
++    FilterLink *inl = ff_filter_link(inlink);
++    FilterLink *outl = ff_filter_link(outlink);
++    AVHWFramesContext *frames_ctx;
++    int i;
++
++    if (!inl->hw_frames_ctx) {
++        av_log(ctx, AV_LOG_ERROR, "subtitles_videotoolbox takes VideoToolbox frames only.\n");
++        return AVERROR(EINVAL);
++    }
++    frames_ctx = (AVHWFramesContext *)inl->hw_frames_ctx->data;
++    s->sw_format = frames_ctx->sw_format;
++
++    for (i = 0; i < FF_ARRAY_ELEMS(supported_formats); i++)
++        if (supported_formats[i] == s->sw_format)
++            break;
++    if (i == FF_ARRAY_ELEMS(supported_formats)) {
++        av_log(ctx, AV_LOG_ERROR, "Frames in %s can't have subtitles burned in.\n",
++               av_get_pix_fmt_name(s->sw_format));
++        return AVERROR(ENOSYS);
++    }
++    s->depth = av_pix_fmt_desc_get(s->sw_format)->comp[0].depth;
++
++    outl->hw_frames_ctx = av_buffer_ref(inl->hw_frames_ctx);
++    if (!outl->hw_frames_ctx)
++        return AVERROR(ENOMEM);
++    outlink->w = inlink->w;
++    outlink->h = inlink->h;
++    outlink->sample_aspect_ratio = inlink->sample_aspect_ratio;
++
++    ass_set_frame_size(s->renderer, inlink->w, inlink->h);
++    if (s->original_w && s->original_h) {
++        /* As the subtitles filter has it, so the two draw the same. */
++        ass_set_pixel_aspect(s->renderer, (double)inlink->w / inlink->h /
++                             ((double)s->original_w / s->original_h));
++        ass_set_storage_size(s->renderer, s->original_w, s->original_h);
++    }
++    else
++        ass_set_storage_size(s->renderer, inlink->w, inlink->h);
++    pick_matrix(s, inlink);
++    return 0;
++}
++
++static int overlaps(const Region *a, const Region *b)
++{
++    return a->x - MERGE_MARGIN < b->x + b->w && b->x - MERGE_MARGIN < a->x + a->w &&
++           a->y - MERGE_MARGIN < b->y + b->h && b->y - MERGE_MARGIN < a->y + a->h;
++}
++
++static void merge_into(Region *a, const Region *b)
++{
++    int x1 = FFMAX(a->x + a->w, b->x + b->w), y1 = FFMAX(a->y + a->h, b->y + b->h);
++
++    a->x = FFMIN(a->x, b->x);
++    a->y = FFMIN(a->y, b->y);
++    a->w = x1 - a->x;
++    a->h = y1 - a->y;
++}
++
++/* The area two regions' bounding box adds to theirs. */
++static int64_t merge_cost(const Region *a, const Region *b)
++{
++    Region u = *a;
++
++    merge_into(&u, b);
++    return (int64_t)u.w * u.h - (int64_t)a->w * a->h - (int64_t)b->w * b->h;
++}
++
++/* Gathers libass's images into few regions: the rectangles around them,
++ * merged where they come close, on even samples for 4:2:0 chroma. */
++static int find_regions(SubtitlesVTContext *s, const ASS_Image *img, int fw, int fh)
++{
++    Region r[MAX_REGIONS + 1];
++    int n = 0, merged;
++
++    for (; img; img = img->next) {
++        Region cur;
++        int x0 = av_clip(img->dst_x, 0, fw), y0 = av_clip(img->dst_y, 0, fh);
++        int x1 = av_clip(img->dst_x + img->w, 0, fw), y1 = av_clip(img->dst_y + img->h, 0, fh);
++
++        if (x1 <= x0 || y1 <= y0 || (img->color & 0xFF) == 0xFF)
++            continue;
++        x0 &= ~1;
++        y0 &= ~1;
++        /* Past an odd edge by one sample, which stays transparent: the
++         * last column and row are drawn too. */
++        x1 = FFALIGN(x1, 2);
++        y1 = FFALIGN(y1, 2);
++        if (x1 <= x0 || y1 <= y0)
++            continue;
++        cur = (Region){ x0, y0, x1 - x0, y1 - y0 };
++
++        for (int i = 0; i < n; i++) {
++            if (overlaps(&r[i], &cur)) {
++                merge_into(&r[i], &cur);
++                goto added;
++            }
++        }
++        r[n++] = cur;
++        /* One too many: the two that waste least together become one, so
++         * signs scattered over the frame don't become the whole frame. */
++        if (n > MAX_REGIONS) {
++            int bi = 0, bj = 1;
++            int64_t best = INT64_MAX;
++
++            for (int i = 0; i < n; i++)
++                for (int j = i + 1; j < n; j++) {
++                    int64_t cost = merge_cost(&r[i], &r[j]);
++                    if (cost < best) {
++                        best = cost;
++                        bi = i;
++                        bj = j;
++                    }
++                }
++            merge_into(&r[bi], &r[bj]);
++            r[bj] = r[--n];
++        }
++added:  ;
++    }
++
++    /* Merging can bring regions together that weren't. */
++    do {
++        merged = 0;
++        for (int i = 0; i < n && !merged; i++) {
++            for (int j = i + 1; j < n; j++) {
++                if (overlaps(&r[i], &r[j])) {
++                    merge_into(&r[i], &r[j]);
++                    r[j] = r[--n];
++                    merged = 1;
++                    break;
++                }
++            }
++        }
++    } while (merged);
++
++    memcpy(s->regions, r, n * sizeof(*r));
++    s->nb_regions = n;
++    return n;
++}
++
++/* RGB from libass to the frame's normalized Y, U and V. */
++static void rgb_to_yuv(const SubtitlesVTContext *s, uint32_t color, float yuv[3])
++{
++    double r = (color >> 24) / 255.0, g = ((color >> 16) & 0xFF) / 255.0, b = ((color >> 8) & 0xFF) / 255.0;
++    double kg = 1.0 - s->kr - s->kb;
++    double y = s->kr * r + kg * g + s->kb * b;
++    double u = (b - y) / (2.0 * (1.0 - s->kb));
++    double v = (r - y) / (2.0 * (1.0 - s->kr));
++
++    if (s->full_range) {
++        /* Chroma centered at 128 (512 in 10 bits), as full range has it. */
++        double max = (1 << s->depth) - 1, mid = 1 << (s->depth - 1);
++        yuv[0] = y;
++        yuv[1] = (mid + max * u) / max;
++        yuv[2] = (mid + max * v) / max;
++    } else {
++        double max = (1 << s->depth) - 1, scale = 1 << (s->depth - 8);
++        yuv[0] = (16 * scale + 219 * scale * y) / max;
++        yuv[1] = (128 * scale + 224 * scale * u) / max;
++        yuv[2] = (128 * scale + 224 * scale * v) / max;
++    }
++}
++
++static inline uint16_t to_u16(float v)
++{
++    return (uint16_t)(av_clipf(v, 0.0f, 1.0f) * 65535.0f + 0.5f);
++}
++
++/* Composites libass's images into the regions, on the CPU, and lays them out
++ * for upload: per region, (Y*a, a) for each luma sample, then
++ * (U*a, V*a, a, 0) for each chroma sample. */
++static int composite(AVFilterContext *ctx, const ASS_Image *images, size_t *upload_size)
++{
++    SubtitlesVTContext *s = ctx->priv;
++    const int fw = ctx->inputs[0]->w, fh = ctx->inputs[0]->h;
++    size_t work = 0, total = 0;
++    int i;
++
++    for (i = 0; i < s->nb_regions; i++) {
++        Region *reg = &s->regions[i];
++        size_t luma = (size_t)reg->w * reg->h;
++
++        work = FFMAX(work, luma * 4);
++        reg->luma_off = total;
++        total += luma * 4;               /* ushort2 */
++        reg->chroma_off = total;
++        total += luma / 4 * 8;           /* ushort4 at half width and height */
++    }
++
++    if (work * sizeof(float) > s->work_size) {
++        av_freep(&s->work);
++        s->work = av_malloc(work * sizeof(float));
++        if (!s->work)
++            return AVERROR(ENOMEM);
++        s->work_size = work * sizeof(float);
++    }
++    if (total > s->host_size) {
++        av_freep(&s->host);
++        s->host = av_malloc(total);
++        if (!s->host)
++            return AVERROR(ENOMEM);
++        s->host_size = total;
++    }
++
++    for (i = 0; i < s->nb_regions; i++) {
++        const Region *reg = &s->regions[i];
++        const int w = reg->w, h = reg->h;
++        float *yp = s->work, *up = yp + (size_t)w * h, *vp = up + (size_t)w * h, *ap = vp + (size_t)w * h;
++        uint16_t *luma = (uint16_t *)(s->host + reg->luma_off);
++        uint16_t *chroma = (uint16_t *)(s->host + reg->chroma_off);
++
++        memset(s->work, 0, (size_t)w * h * 4 * sizeof(float));
++
++        for (const ASS_Image *img = images; img; img = img->next) {
++            float yuv[3], alpha = (255 - (img->color & 0xFF)) / (255.0f * 255.0f);
++            int x0 = FFMAX(img->dst_x, reg->x), y0 = FFMAX(img->dst_y, reg->y);
++            int x1 = FFMIN3(img->dst_x + img->w, reg->x + w, fw);
++            int y1 = FFMIN3(img->dst_y + img->h, reg->y + h, fh);
++
++            if (x1 <= x0 || y1 <= y0 || alpha <= 0.0f)
++                continue;
++            rgb_to_yuv(s, img->color, yuv);
++
++            for (int y = y0; y < y1; y++) {
++                const uint8_t *src = img->bitmap + (y - img->dst_y) * img->stride - img->dst_x;
++                size_t row = (size_t)(y - reg->y) * w - reg->x;
++
++                for (int x = x0; x < x1; x++) {
++                    float a = src[x] * alpha, keep;
++                    size_t p = row + x;
++
++                    if (a <= 0.0f)
++                        continue;
++                    keep = 1.0f - a;
++                    yp[p] = yp[p] * keep + yuv[0] * a;
++                    up[p] = up[p] * keep + yuv[1] * a;
++                    vp[p] = vp[p] * keep + yuv[2] * a;
++                    ap[p] = ap[p] * keep + a;
++                }
++            }
++        }
++
++        for (size_t p = 0; p < (size_t)w * h; p++) {
++            luma[2 * p]     = to_u16(yp[p]);
++            luma[2 * p + 1] = to_u16(ap[p]);
++        }
++        for (int y = 0; y < h / 2; y++) {
++            for (int x = 0; x < w / 2; x++) {
++                size_t p = (size_t)2 * y * w + 2 * x, q = p + w;
++                uint16_t *c = chroma + ((size_t)y * (w / 2) + x) * 4;
++                /* A chroma sample on an odd edge covers the luma samples
++                 * inside the frame alone. */
++                int nx = reg->x + 2 * x + 1 < fw ? 2 : 1, ny = reg->y + 2 * y + 1 < fh ? 2 : 1;
++                float share = 1.0f / (nx * ny);
++
++                c[0] = to_u16((up[p] + up[p + 1] + up[q] + up[q + 1]) * share);
++                c[1] = to_u16((vp[p] + vp[p + 1] + vp[q] + vp[q + 1]) * share);
++                c[2] = to_u16((ap[p] + ap[p + 1] + ap[q] + ap[q + 1]) * share);
++                c[3] = 0;
++            }
++        }
++    }
++
++    *upload_size = total;
++    return 0;
++}
++
++/* One sample, 8 bits or P010's 10 in 16, blended with a composite's
++ * premultiplied value and alpha (16 bits each, normalized). */
++static av_always_inline void blend8(uint8_t *d, unsigned pre, unsigned a)
++{
++    *d = (*d * (65535u - a) + pre * 255u + 32767u) / 65535u;
++}
++
++static av_always_inline void blend10(uint16_t *d, unsigned pre, unsigned a)
++{
++    unsigned v = ((unsigned)(*d >> 6) * (65535u - a) + pre * 1023u + 32767u) / 65535u;
++    *d = v << 6;
++}
++
++/* Blends the regions into the frame's own memory, in place. */
++static int blend(AVFilterContext *ctx, AVFrame *frame)
++{
++    SubtitlesVTContext *s = ctx->priv;
++    CVPixelBufferRef pb = (CVPixelBufferRef)frame->data[3];
++    uint8_t *ybase, *cbase;
++    size_t ystride, cstride;
++
++    if (CVPixelBufferLockBaseAddress(pb, 0) != kCVReturnSuccess) {
++        av_log(ctx, AV_LOG_ERROR, "Could not reach the frame's memory.\n");
++        return AVERROR_EXTERNAL;
++    }
++    ybase = CVPixelBufferGetBaseAddressOfPlane(pb, 0);
++    cbase = CVPixelBufferGetBaseAddressOfPlane(pb, 1);
++    ystride = CVPixelBufferGetBytesPerRowOfPlane(pb, 0);
++    cstride = CVPixelBufferGetBytesPerRowOfPlane(pb, 1);
++
++    for (int i = 0; i < s->nb_regions; i++) {
++        const Region *reg = &s->regions[i];
++        const uint16_t *luma = (const uint16_t *)(s->host + reg->luma_off);
++        const uint16_t *chroma = (const uint16_t *)(s->host + reg->chroma_off);
++        const int w = reg->w, h = reg->h, cw = w / 2;
++
++        for (int y = 0; y < h; y++) {
++            const uint16_t *l = luma + (size_t)y * w * 2;
++            uint8_t *row = ybase + (size_t)(reg->y + y) * ystride;
++            if (s->depth > 8) {
++                uint16_t *d = (uint16_t *)row + reg->x;
++                for (int x = 0; x < w; x++)
++                    if (l[2 * x + 1])
++                        blend10(&d[x], l[2 * x], l[2 * x + 1]);
++            } else {
++                uint8_t *d = row + reg->x;
++                for (int x = 0; x < w; x++)
++                    if (l[2 * x + 1])
++                        blend8(&d[x], l[2 * x], l[2 * x + 1]);
++            }
++        }
++        for (int y = 0; y < h / 2; y++) {
++            const uint16_t *c = chroma + (size_t)y * cw * 4;
++            uint8_t *row = cbase + (size_t)(reg->y / 2 + y) * cstride;
++            if (s->depth > 8) {
++                uint16_t *d = (uint16_t *)row + reg->x;
++                for (int x = 0; x < cw; x++)
++                    if (c[4 * x + 2]) {
++                        blend10(&d[2 * x],     c[4 * x],     c[4 * x + 2]);
++                        blend10(&d[2 * x + 1], c[4 * x + 1], c[4 * x + 2]);
++                    }
++            } else {
++                uint8_t *d = row + reg->x;
++                for (int x = 0; x < cw; x++)
++                    if (c[4 * x + 2]) {
++                        blend8(&d[2 * x],     c[4 * x],     c[4 * x + 2]);
++                        blend8(&d[2 * x + 1], c[4 * x + 1], c[4 * x + 2]);
++                    }
++            }
++        }
++    }
++
++    CVPixelBufferUnlockBaseAddress(pb, 0);
++    return 0;
++}
++
++/* The frame to draw on: the one given if nothing else holds it, otherwise
++ * a copy from the output's pool. A filter's output (scale_vt's, a tone
++ * mapper's) is its own to draw on; VideoToolbox's decoder doesn't say its
++ * pictures may be written (kVTDecodeInfo_ImageBufferModifiable), though
++ * writing them was seen to change nothing, so a scaler goes before this. */
++static int writable_frame(AVFilterContext *ctx, AVFrame **frame)
++{
++    AVFilterLink *outlink = ctx->outputs[0];
++    AVFrame *in = *frame, *out;
++    CVPixelBufferRef src, dst;
++    int ret = 0;
++
++    if (av_frame_is_writable(in))
++        return 0;
++
++    out = ff_get_video_buffer(outlink, outlink->w, outlink->h);
++    if (!out)
++        return AVERROR(ENOMEM);
++    src = (CVPixelBufferRef)in->data[3];
++    dst = (CVPixelBufferRef)out->data[3];
++
++    if (CVPixelBufferLockBaseAddress(src, kCVPixelBufferLock_ReadOnly) != kCVReturnSuccess) {
++        av_frame_free(&out);
++        return AVERROR_EXTERNAL;
++    }
++    if (CVPixelBufferLockBaseAddress(dst, 0) != kCVReturnSuccess) {
++        CVPixelBufferUnlockBaseAddress(src, kCVPixelBufferLock_ReadOnly);
++        av_frame_free(&out);
++        return AVERROR_EXTERNAL;
++    }
++    for (size_t p = 0; p < CVPixelBufferGetPlaneCount(src) && p < CVPixelBufferGetPlaneCount(dst); p++) {
++        size_t sstride = CVPixelBufferGetBytesPerRowOfPlane(src, p);
++        size_t dstride = CVPixelBufferGetBytesPerRowOfPlane(dst, p);
++        size_t rows = FFMIN(CVPixelBufferGetHeightOfPlane(src, p), CVPixelBufferGetHeightOfPlane(dst, p));
++        av_image_copy_plane(CVPixelBufferGetBaseAddressOfPlane(dst, p), dstride,
++                            CVPixelBufferGetBaseAddressOfPlane(src, p), sstride,
++                            FFMIN(sstride, dstride), rows);
++    }
++    CVPixelBufferUnlockBaseAddress(dst, 0);
++    CVPixelBufferUnlockBaseAddress(src, kCVPixelBufferLock_ReadOnly);
++
++    ret = av_frame_copy_props(out, in);
++    if (ret >= 0)
++        ret = av_vt_pixbuf_set_attachments(ctx, dst, out);
++    if (ret < 0) {
++        av_frame_free(&out);
++        return ret;
++    }
++    av_frame_free(frame);
++    *frame = out;
++    return 0;
++}
++
++static int subtitles_vt_filter_frame(AVFilterLink *inlink, AVFrame *frame)
++{
++    AVFilterContext *ctx = inlink->dst;
++    SubtitlesVTContext *s = ctx->priv;
++    AVFilterLink *outlink = ctx->outputs[0];
++    /* In whole milliseconds, cut as the subtitles filter cuts them: a job
++     * that moves between the two draws the same frames. */
++    long long ms = frame->pts * av_q2d(inlink->time_base) * 1000;
++    int changed = 0, ret;
++    ASS_Image *images;
++
++    images = ass_render_frame(s->renderer, s->track, ms, &changed);
++    if (changed) {
++        size_t size;
++
++        find_regions(s, images, inlink->w, inlink->h);
++        if (s->nb_regions && (ret = composite(ctx, images, &size)) < 0) {
++            s->nb_regions = 0;
++            goto fail;
++        }
++    }
++    if (!s->nb_regions)
++        return ff_filter_frame(outlink, frame);
++
++    ret = writable_frame(ctx, &frame);
++    if (ret >= 0)
++        ret = blend(ctx, frame);
++    if (ret < 0)
++        goto fail;
++    return ff_filter_frame(outlink, frame);
++
++fail:
++    av_frame_free(&frame);
++    return ret;
++}
++
++#define OFFSET(x) offsetof(SubtitlesVTContext, x)
++#define FLAGS (AV_OPT_FLAG_FILTERING_PARAM | AV_OPT_FLAG_VIDEO_PARAM)
++static const AVOption subtitles_videotoolbox_options[] = {
++    { "filename",      "the ASS or SSA file to burn in",                         OFFSET(filename),   AV_OPT_TYPE_STRING,     { .str = NULL }, 0, 0, FLAGS },
++    { "f",             "the ASS or SSA file to burn in",                         OFFSET(filename),   AV_OPT_TYPE_STRING,     { .str = NULL }, 0, 0, FLAGS },
++    { "original_size", "the size of the video the subtitles were made for",      OFFSET(original_w), AV_OPT_TYPE_IMAGE_SIZE, { .str = NULL }, 0, 0, FLAGS },
++    { "fontsdir",      "a directory of fonts to use as well as the system's",    OFFSET(fontsdir),   AV_OPT_TYPE_STRING,     { .str = NULL }, 0, 0, FLAGS },
++    { NULL },
++};
++
++AVFILTER_DEFINE_CLASS(subtitles_videotoolbox);
++
++static const AVFilterPad subtitles_vt_inputs[] = {
++    {
++        .name         = "default",
++        .type         = AVMEDIA_TYPE_VIDEO,
++        .filter_frame = subtitles_vt_filter_frame,
++    },
++};
++
++static const AVFilterPad subtitles_vt_outputs[] = {
++    {
++        .name         = "default",
++        .type         = AVMEDIA_TYPE_VIDEO,
++        .config_props = subtitles_vt_config_output,
++    },
++};
++
++const FFFilter ff_vf_subtitles_videotoolbox = {
++    .p.name         = "subtitles_videotoolbox",
++    .p.description  = NULL_IF_CONFIG_SMALL("Burn text subtitles into VideoToolbox frames with libass."),
++    .p.priv_class   = &subtitles_videotoolbox_class,
++    .priv_size      = sizeof(SubtitlesVTContext),
++    .init           = subtitles_vt_init,
++    .uninit         = subtitles_vt_uninit,
++    FILTER_INPUTS(subtitles_vt_inputs),
++    FILTER_OUTPUTS(subtitles_vt_outputs),
++    FILTER_SINGLE_PIXFMT(AV_PIX_FMT_VIDEOTOOLBOX),
++    .flags_internal = FF_FILTER_FLAG_HWFRAME_AWARE,
++};

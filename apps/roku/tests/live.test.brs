@@ -134,6 +134,18 @@ sub test_live_search()
     tkEqual(liveGroupsMatching(groups, "  "), [])
 end sub
 
+' A search finds a group whatever its case, Turkish's dotted and dotless i
+' too: LCase makes İ an i with a dot above, which a typed i wouldn't find.
+sub test_live_group_search_folds_turkish_i()
+    groups = [{ name: "TR| TÜRKİYE ULUSAL" }, { name: "TR| BELGESEL" }, { name: "UK| Sport" }]
+    tkEqual(liveGroupsMatching(groups, "türkiye").Count(), 1)
+    tkEqual(liveGroupsMatching(groups, "ulusal")[0].name, "TR| TÜRKİYE ULUSAL")
+    tkEqual(liveGroupsMatching(groups, "Türkiye Ulusal").Count(), 1)
+    tkEqual(liveGroupsMatching(groups, "belgesel")[0].name, "TR| BELGESEL")
+    tkEqual(liveGroupsMatching(groups, "SPORT")[0].name, "UK| Sport")
+    tkEqual(liveFold("IŞIK İzle ılık"), "işik izle ilik")
+end sub
+
 sub test_live_search_goes_back_to_the_category_before()
     before = liveBeforeSearch("group:UK| Sport", "all")
     tkEqual(before, "group:UK| Sport", "the category shown as the search began")
@@ -154,6 +166,9 @@ sub test_live_rail_items()
     tkEqual(items[5].mark, "−", "the region open")
     tkTrue(items[7].current, "the category shown")
     tkTrue(items[7].inner)
+    tkEqual(liveRailHeadings(rail), [3, 8], "the headings its list passes over: Regions, More groups")
+    tkTrue(items[8].heading, "More groups")
+    tkEqual(liveRailHeadings([]), [], "none")
     tkEqual(liveRailPast(rail, 3, 2), 4, "past a heading, on")
     tkEqual(liveRailPast(rail, 3, 4), 2, "past a heading, back")
     tkEqual(liveRailPast(rail, 2, 1), 2, "a category stays")
@@ -209,7 +224,7 @@ sub test_live_clock_text()
     i18nUse("fr")
     tkEqual(liveClockText(20, 5, fmtTwelveHour()), "20:05", "French writes 24 hours, whatever the Roku's clock")
     i18nUse("es")
-    tkEqual(liveClockText(9, 5, fmtTwelveHour()), "9:05")
+    tkEqual(liveClockText(9, 5, fmtTwelveHour()), "09:05", "zero-padded, as every app writes it")
     tkEqual(liveClockText(21, 5, true), "9:05 p. m.")
 end sub
 
@@ -275,6 +290,9 @@ sub test_live_guide_programmes()
     tkEqual(rows.Count(), 3)
     tkEqual(rows[0].fields.title, "101  Pley News HD")
     tkEqual(rows[0].fields.id, "1")
+    tkEqual([rows[0].fields.number, rows[0].fields.name, rows[0].fields.favorite], ["101", "Pley News HD", false], "the cell's number and name apart")
+    tkEqual(rows[1].fields.favorite, true, "a favorite's star")
+    tkEqual(rows[0].fields.rowFocused, false, "no row marked until the screen marks it")
     tkEqual(rows[0].programs.Count(), 5, "four, then the time the guide says nothing of")
     tkEqual(rows[0].programs[3].playStart, 300)
     tkEqual(rows[0].programs[3].playDuration, 100)

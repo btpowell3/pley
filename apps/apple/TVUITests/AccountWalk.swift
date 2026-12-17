@@ -30,8 +30,8 @@ extension Walk {
 
     /// The Search tab, first of all.
     func openSearch() {
-        let tab = app.tabBars.buttons["Search"]
-        focus(tab, "the Search tab", first: [.up, .left])
+        let tab = railButtons["Search"]
+        focus(tab, "the Search tab", first: [.left, .up])
         remote.press(.select)
     }
 
@@ -117,7 +117,7 @@ extension Walk {
         XCTAssertEqual(element("settings.startAs").value as? String, Admin.adminName, "Always start as is set")
         app.terminate()
         app.launch()
-        wait(app.tabBars.buttons["Settings"], "the tabs at start", timeout: 30)
+        wait(railButtons["Settings"], "the tabs at start", timeout: 30)
         XCTAssertFalse(button("profiles.profile.Kids").exists, "Who's watching? stays away")
         shot("48-start-signed-in")
         openSettings()

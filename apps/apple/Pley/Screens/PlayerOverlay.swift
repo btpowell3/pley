@@ -1,4 +1,5 @@
 import PleyPlayer
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -98,7 +99,7 @@ private struct UpNextCardView: View {
         Button { controller.playNext() } label: {
             Text(card.playLabel).lineLimit(1).frame(maxWidth: compact ? .infinity : nil)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.themedProminent)
     }
 
     private var cancel: some View {

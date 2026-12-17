@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_item_add_to_my_list">Zu „Meine Liste“ hinzufügen</string>
+    <string name="tv_item_in_my_list">In „Meine Liste“</string>
+    <string name="tv_item_remove_from_my_list">Aus „Meine Liste“ entfernen</string>
+    <string name="tv_item_remove_from_continue_watching">Aus „Weiterschauen“ entfernen</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_tab_home">Strona główna</string>
+    <string name="shell_tab_libraries">Biblioteki</string>
+    <string name="shell_tab_search">Szukaj</string>
+    <string name="shell_tab_playlists">Playlisty</string>
+    <string name="shell_tab_me">Ja</string>
+    <string name="shell_offline">Pley jest offline</string>
+    <string name="kit_offline_title">Nie można połączyć się z twoim serwerem</string>
+    <string name="kit_offline_body">%1$s Sprawdź, czy serwer jest włączony i czy to urządzenie jest w jego sieci.</string>
+    <string name="shell_scope">Aplikacja Pley nie ma uprawnień do tej czynności: zaloguj się ponownie, aby je przyznać</string>
+    <string name="shell_scope_action">Zaloguj się</string>
+    <string name="shell_now_playing">Otwórz odtwarzacz</string>
+    <string name="shell_placeholder_title">Ekran „%1$s” jeszcze nie jest gotowy</string>
+    <string name="shell_placeholder_body">To natywna aplikacja, nad którą wciąż trwają prace. Aplikacja, której używasz na co dzień, nadal jest na ekranie głównym jako Pley.</string>
+    <string name="shell_placeholder_next">Otwórz inny ekran</string>
+    <string name="shell_placeholder_in">Przejdź do strony głównej</string>
+    <string name="shell_placeholder_kit">Pokaż zestaw komponentów telefonu</string>
+    <string name="shell_placeholder_item">Pozycja %1$d</string>
+    <string name="kit_back">Wstecz</string>
+    <string name="kit_cancel">Anuluj</string>
+    <string name="kit_retry">Spróbuj ponownie</string>
+    <string name="kit_card_more">Więcej opcji</string>
+    <string name="kit_rating_label">Twoja ocena</string>
+    <string name="kit_rating_none">Brak oceny</string>
+    <plurals name="kit_rating_stars">
+        <item quantity="one">%1$s gwiazdka</item>
+        <item quantity="few">%1$s gwiazdki</item>
+        <item quantity="many">%1$s gwiazdek</item>
+        <item quantity="other">%1$s gwiazdki</item>
+    </plurals>
+</resources>

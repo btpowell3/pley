@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_sync">Synchronisierung</string>
+    <string name="player_sync_earlier">Untertitel früher zeigen</string>
+    <string name="player_sync_later">Untertitel später zeigen</string>
+    <string name="player_sync_reset">Zurücksetzen</string>
+    <string name="player_audio_delay">Audioverzögerung</string>
+    <string name="player_audio_earlier">Ton früher abspielen</string>
+    <string name="player_audio_later">Ton später abspielen</string>
+    <string name="player_speed">Geschwindigkeit</string>
+    <string name="player_find_subtitles">Untertitel suchen…</string>
+    <string name="player_searching">Wird gesucht…</string>
+    <string name="player_adding">Wird hinzugefügt…</string>
+    <string name="player_stopped_title">Wiedergabe gestoppt</string>
+</resources>

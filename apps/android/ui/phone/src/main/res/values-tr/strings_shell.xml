@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_tab_home">Ana sayfa</string>
+    <string name="shell_tab_libraries">Kütüphaneler</string>
+    <string name="shell_tab_search">Ara</string>
+    <string name="shell_tab_playlists">Çalma listeleri</string>
+    <string name="shell_tab_me">Ben</string>
+    <string name="shell_offline">Pley çevrimdışı</string>
+    <string name="kit_offline_title">Sunucunuza ulaşılamıyor</string>
+    <string name="kit_offline_body">%1$s Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.</string>
+    <string name="shell_scope">Pley’in bunu yapmasına izin verilmedi: izin vermek için yeniden oturum açın</string>
+    <string name="shell_scope_action">Oturum aç</string>
+    <string name="shell_now_playing">Şimdi çalıyor ekranını aç</string>
+    <string name="shell_placeholder_title">%1$s henüz hazır değil</string>
+    <string name="shell_placeholder_body">Bu, yolda olan yerel uygulama. Bugün kullandığınız uygulama ana ekranda hâlâ Pley adıyla duruyor.</string>
+    <string name="shell_placeholder_next">Başka bir ekran aç</string>
+    <string name="shell_placeholder_in">Ana sayfaya geç</string>
+    <string name="shell_placeholder_kit">Telefon kitini göster</string>
+    <string name="shell_placeholder_item">İçerik %1$d</string>
+    <string name="kit_back">Geri</string>
+    <string name="kit_cancel">İptal</string>
+    <string name="kit_retry">Tekrar dene</string>
+    <string name="kit_card_more">Diğer işlemler</string>
+    <string name="kit_rating_label">Puanınız</string>
+    <string name="kit_rating_none">Puanlanmadı</string>
+    <plurals name="kit_rating_stars">
+        <item quantity="one">%1$s yıldız</item>
+        <item quantity="other">%1$s yıldız</item>
+    </plurals>
+</resources>

@@ -197,7 +197,7 @@ function readyNoticeDrawn() {
   return false;
 }
 
-// A Settings text page's text (TextScreen.xml, from 96, 180), in the app's
+// A Settings text page's text (TextScreen.xml, from 192, 180), in the app's
 // text color.
 function pageTextDrawn() {
   if (!frame) return false;
@@ -333,14 +333,16 @@ async function openFromMenu(index, pattern, what, then = async () => {}) {
   throw new Error(`couldn't open ${what} from the menu`);
 }
 
-// From Settings: Sign out, and Sign out again in the dialog. Sign out is
-// the last category, and OK on it asks.
+// From Settings: Sign out, and Sign out again in the dialog, right of
+// Cancel, which has the focus. Sign out is the last category, and OK on it
+// asks.
 async function signOut() {
   for (let attempt = 0; attempt < 3; attempt++) {
     const since = mark();
     await press("down", 20);
     await press("select");
     await sleep(800);
+    await press("right");
     await press("select");
     const until = Date.now() + 6000;
     while (Date.now() < until && !seen(/^POST \/api\/oauth\/revoke$/, since)) await sleep(100);
@@ -851,8 +853,8 @@ async function walk() {
   for (const c of "Unwatched") await press(`lit_${c}`);
   shoot("save-as");
   since = mark();
-  await press("down", 6); // past the keyboard, to Cancel
-  await press("up"); // Save
+  await press("down", 6); // past the keyboard's four rows, to the buttons
+  await press("right"); // Save, right of Cancel
   await press("select");
   await waitFor(/^GET \/api\/playlists\/2$/, since, "the smart playlist's page");
   shoot("smart-playlist");
@@ -1151,7 +1153,8 @@ async function walk() {
   for (const letter of "Trip") await press(`lit_${letter}`);
   shoot("new-playlist-name");
   since = mark();
-  await press("down", 4); // past the keyboard's four rows to Create
+  await press("down", 6); // past the keyboard's four rows, to the buttons
+  await press("right"); // Create, right of Cancel
   await press("select");
   await waitFor(/^POST \/api\/playlists$/, since, "a new playlist");
   // Numbered after the smart playlist the library's Save as… made.

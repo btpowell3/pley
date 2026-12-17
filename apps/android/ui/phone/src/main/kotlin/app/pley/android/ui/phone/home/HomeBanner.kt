@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.ui.phone.player.CarGap
 import app.pley.android.ui.phone.player.LocalCarScreen
 import androidx.compose.foundation.layout.Box
@@ -201,7 +202,7 @@ private fun Slide(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                featured.label.asString().uppercase(),
+                featured.label.asString().uppercase(shownLocale()),
                 style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.4.sp, shadow = SoftShadow),
                 color = PleyColors.Fg.copy(alpha = 0.85f),
                 maxLines = 1,

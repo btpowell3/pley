@@ -2,7 +2,8 @@
 // this computer with brs-node, lvcabral's BrightScript engine: no Roku and
 // no SceneGraph. Every `sub test_…()` in tests/*.test.brs is a test; this
 // script writes the Main that runs them all, then reads the results. The
-// catalogs of words are checked first (scripts/locales.mjs).
+// catalogs of words are checked first (scripts/locales.mjs), and the
+// Chinese, Japanese and Korean fonts against them (scripts/font-check.mjs).
 //
 //   node scripts/test.mjs            failures and the count
 //   node scripts/test.mjs --verbose  every test
@@ -13,6 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkLocales } from "./locales.mjs";
 import { checkBroadcastSafe } from "./broadcast-check.mjs";
+import { checkFonts } from "./font-check.mjs";
 
 const require = createRequire(import.meta.url);
 const brs = require("brs-node");
@@ -29,6 +31,12 @@ console.log(`words: ${wordProblems.length === 0 ? "every language has every word
 const safeProblems = checkBroadcastSafe(root);
 for (const problem of safeProblems) console.log(`broadcast-safe: ${problem}`);
 console.log(`broadcast-safe: ${safeProblems.length === 0 ? "the splash and the artwork are within the range" : `${safeProblems.length} problems`}`);
+
+// The Chinese, Japanese and Korean fonts, cut to the app's characters, have every
+// character their language's words and the code write (font-check.mjs).
+const fontProblems = checkFonts(root);
+for (const problem of fontProblems) console.log(`fonts: ${problem}`);
+console.log(`fonts: ${fontProblems.length === 0 ? "each Chinese, Japanese and Korean font has every character its language shows" : `${fontProblems.length} problems`}`);
 
 const brsFiles = (dir) =>
   readdirSync(join(root, dir))
@@ -71,7 +79,7 @@ files.set("source/run.brs", new Blob([main]));
 // The rules every TV app shares (packages/tv/test/fixtures), which the
 // tests read as pkg:/fixtures/<name>.json.
 const fixtures = join(root, "../../packages/tv/test/fixtures");
-for (const name of ["remote.json", "language.json", "avatar.json"]) {
+for (const name of ["remote.json", "language.json", "avatar.json", "date-format.json"]) {
   files.set(`fixtures/${name}`, new Blob([readFileSync(join(fixtures, name))]));
 }
 // Pley's placeholder mark as every app draws it, and the pictures of it
@@ -82,9 +90,13 @@ for (const name of readdirSync(join(root, "images")).filter((n) => n.startsWith(
 }
 // Pley's themes and accents as every app draws them (pkg:/themes/themes.json).
 files.set("themes/themes.json", new Blob([readFileSync(join(root, "../../packages/themes/themes.json"))]));
-// The Live TV guide's pictures in every theme's colors (pkg:/images/guide).
-for (const name of readdirSync(join(root, "images/guide"))) {
-  files.set(`images/guide/${name}`, new Blob([readFileSync(join(root, "images/guide", name))]));
+// The Live TV guide's pictures in every theme's colors (pkg:/images/guide),
+// and the rounded shapes every theme draws (pkg:/images/ui, Sunshine's in
+// pkg:/images/ui/sunshine).
+for (const folder of ["images/guide", "images/ui", "images/ui/sunshine"]) {
+  for (const name of readdirSync(join(root, folder)).filter((n) => n.endsWith(".png"))) {
+    files.set(`${folder}/${name}`, new Blob([readFileSync(join(root, folder, name))]));
+  }
 }
 // The words, as the package has them (pkg:/locales/<language>/<area>.json).
 for (const language of readdirSync(join(root, "locales"))) {
@@ -131,4 +143,4 @@ if (summary === null) {
   process.exit(1);
 }
 console.log(summary);
-process.exit(failed || wordProblems.length > 0 || safeProblems.length > 0 ? 1 : 0);
+process.exit(failed || wordProblems.length > 0 || safeProblems.length > 0 || fontProblems.length > 0 ? 1 : 0);

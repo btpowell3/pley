@@ -1,5 +1,7 @@
 package app.pley.android.data
 
+import app.pley.android.model.format.DateStyle
+import app.pley.android.model.format.TimeStyle
 import app.pley.android.testing.data.TestData
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -51,6 +53,8 @@ class SettingsTest {
             showPlaybackDetails = true,
             gridDensity = GridDensity.Large,
             allowSoftwareVideo = true,
+            dateFormat = DateStyle.DmyDots,
+            timeFormat = TimeStyle.Hours24,
         )
         val first = appRun()
         val before = TestData(this, dir, profile = TestData.FIRE_TV_T0, scope = first)

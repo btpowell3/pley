@@ -51,6 +51,7 @@ import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.ArtworkImage
 import app.pley.android.designsystem.image.MarkGlyph
+import app.pley.android.designsystem.text.dateTimes
 import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.designsystem.tile.ArtworkTileModel
 import app.pley.android.model.DiscoverDetail
@@ -92,12 +93,13 @@ import kotlinx.coroutines.flow.Flow
  * a screen tells once.
  */
 
-/** Requests' words, from this screen's resources; made again when the language shown changes, for what remembers them. */
+/** Requests' words, from this screen's resources; made again when the language shown or the Date or Time format changes, for what remembers them. */
 @Composable
 internal fun rememberRequestTexts(): RequestTexts {
     val resources = LocalResources.current
     val locale = shownLocale()
-    return remember(resources, locale) { RequestTexts(resources) }
+    val dates = dateTimes()
+    return remember(resources, locale, dates) { RequestTexts(resources, writer = dates) }
 }
 
 /** A title's key in rows and grids: a movie and a show may share a TMDB id. */

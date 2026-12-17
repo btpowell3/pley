@@ -42,7 +42,7 @@ struct DiscoverCardView: View {
             } label: {
                 picture
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .focused($hasFocus)
             .modifier(CardFocus(focus: rowFocus, id: card.key))
             .onChange(of: hasFocus) { _, now in if now { focused?() } }
@@ -106,7 +106,7 @@ struct RequestTileView: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .focused($hasFocus)
             .modifier(CardFocus(focus: rowFocus, id: card.id))
             .onChange(of: hasFocus) { _, now in if now { focused?() } }

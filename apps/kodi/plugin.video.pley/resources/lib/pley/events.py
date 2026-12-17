@@ -128,6 +128,8 @@ class Events:
                     "User-Agent": self.user_agent,
                     "Accept": "text/event-stream",
                     "Authorization": "Bearer " + token,
+                    # Scans and changes of audiobook libraries come too.
+                    api.FEATURES_HEADER: api.FEATURES,
                 }
                 conn.request("GET", path, headers=headers)
                 answer = conn.getresponse()

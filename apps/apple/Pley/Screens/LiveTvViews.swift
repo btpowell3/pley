@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -66,12 +67,14 @@ struct LiveTvView: View {
                     }
                 }
                 .presentationDetents([.medium, .large])
+                .sheetThemed()
             }
             .sheet(item: $program) { choice in
                 ProgramSheet(app: app, model: model, channel: choice.channel, program: choice.program) {
                     program = nil
                     watch(choice.channel)
                 }
+                .sheetThemed()
             }
             .task { model.start() }
             .onAppear { model.visible(true) }
@@ -159,35 +162,39 @@ struct LiveCategoriesList: View {
 
     var body: some View {
         List {
-            if !model.foundGroups.isEmpty {
-                Section("Groups") {
-                    ForEach(model.foundGroups) { row(.group($0.name), LiveTvRules.groupName($0, name: $0.name), $0.count) }
+            Group {
+                if !model.foundGroups.isEmpty {
+                    Section("Groups") {
+                        ForEach(model.foundGroups) { row(.group($0.name), LiveTvRules.groupName($0, name: $0.name), $0.count) }
+                    }
                 }
-            }
-            Section {
-                row(.favorites, localized("Favorites"), model.groups.favorites, symbol: "star")
-                row(.recent, localized("Recently watched"), model.groups.recent, symbol: "clock")
-                row(.all, localized("All channels"), model.groups.total, symbol: "tv")
-            }
-            let sections = model.sections
-            if !sections.regions.isEmpty {
-                Section("Regions") {
-                    ForEach(sections.regions) { region in
-                        DisclosureGroup {
-                            ForEach(region.groups) { row(.group($0.name), $0.label, $0.count) }
-                        } label: {
-                            countLabel(region.region, region.count)
+                Section {
+                    row(.favorites, localized("Favorites"), model.groups.favorites, symbol: "star")
+                    row(.recent, localized("Recently watched"), model.groups.recent, symbol: "clock")
+                    row(.all, localized("All channels"), model.groups.total, symbol: "tv")
+                }
+                let sections = model.sections
+                if !sections.regions.isEmpty {
+                    Section("Regions") {
+                        ForEach(sections.regions) { region in
+                            DisclosureGroup {
+                                ForEach(region.groups) { row(.group($0.name), $0.label, $0.count) }
+                            } label: {
+                                countLabel(region.region, region.count)
+                            }
+                            .accessibilityIdentifier("live.region.\(region.region)")
                         }
-                        .accessibilityIdentifier("live.region.\(region.region)")
+                    }
+                }
+                if !sections.others.isEmpty {
+                    Section(sections.regions.isEmpty ? localized("Groups") : localized("More groups")) {
+                        ForEach(sections.others) { row(.group($0.name), LiveTvRules.groupName($0, name: $0.name), $0.count) }
                     }
                 }
             }
-            if !sections.others.isEmpty {
-                Section(sections.regions.isEmpty ? localized("Groups") : localized("More groups")) {
-                    ForEach(sections.others) { row(.group($0.name), LiveTvRules.groupName($0, name: $0.name), $0.count) }
-                }
-            }
+            .themedRows()
         }
+        .themedList()
         .accessibilityIdentifier("live.categoryList")
     }
 
@@ -214,7 +221,7 @@ struct LiveCategoriesList: View {
         HStack {
             Text(title).lineLimit(2)
             Spacer(minLength: 8)
-            Text(count, format: .number).foregroundStyle(.secondary).monospacedDigit()
+            Text(count, format: .number).mutedText().monospacedDigit()
         }
     }
 }
@@ -312,7 +319,7 @@ private struct GuideView: View {
                 ForEach(layout.slots, id: \.self) { slot in
                     Text(LiveTvRules.time(slot))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .padding(.leading, 6)
                         .frame(width: CGFloat(layout.x(slot + LiveTvRules.slot) - layout.x(slot)), alignment: .leading)
                         .id("slot.\(slot)")
@@ -337,7 +344,7 @@ private struct GuideView: View {
                 if programs.isEmpty {
                     (channel.hasGuide ? Text("Nothing in the guide now") : Text("No guide for this channel"))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .padding(.leading, channelWidth + offset + 12)
                         .frame(height: rowHeight)
                 } else {
@@ -367,7 +374,7 @@ private struct GuideView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LiveTvRules.channelName(channel, in: model.category)).font(.subheadline).lineLimit(2)
                     if let number = channel.number {
-                        Text(number).font(.caption).foregroundStyle(.secondary)
+                        Text(number).font(.caption).mutedText()
                     }
                 }
                 Spacer(minLength: 0)
@@ -399,7 +406,7 @@ private struct GuideView: View {
                     .lineLimit(1)
                 Text(LiveTvRules.span(program, now: model.now))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .lineLimit(1)
             }
             .padding(.horizontal, 8)
@@ -440,18 +447,22 @@ private struct ChannelCards: View {
     var body: some View {
         ScrollViewReader { proxy in
             List {
-                ForEach(0..<(paging.pages.total ?? 0), id: \.self) { index in
-                    Group {
-                        if let channel = paging.pages[index] {
-                            card(channel)
-                        } else {
-                            Color.secondary.opacity(0.08).frame(height: 60)
+                Group {
+                    ForEach(0..<(paging.pages.total ?? 0), id: \.self) { index in
+                        Group {
+                            if let channel = paging.pages[index] {
+                                card(channel)
+                            } else {
+                                Color.secondary.opacity(0.08).frame(height: 60)
+                            }
                         }
+                        .id(index)
+                        .onAppear { paging.showingRows(first: index - 15, last: index + 15) }
                     }
-                    .id(index)
-                    .onAppear { paging.showingRows(first: index - 15, last: index + 15) }
                 }
+                .themedRows()
             }
+            .themedList()
             .listStyle(.plain)
             .refreshable { model.reload() }
             .onAppear { land(proxy) }
@@ -476,20 +487,20 @@ private struct ChannelCards: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
                             if let number = channel.number {
-                                Text(number).foregroundStyle(.secondary).monospacedDigit()
+                                Text(number).mutedText().monospacedDigit()
                             }
                             Text(LiveTvRules.channelName(channel, in: model.category))
                         }
                         if let on = channel.on(at: model.now) {
-                            Text(on.title).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                            Text(on.title).font(.subheadline).mutedText().lineLimit(1)
                             ProgressView(value: on.progress(at: model.now)).accessibilityHidden(true)
                         } else {
                             (channel.hasGuide ? Text("Nothing in the guide now") : Text("No guide for this channel"))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.subheadline).mutedText()
                         }
                         if let next = channel.after(at: model.now) {
                             Text("Next \(LiveTvRules.time(next.start)) · \(next.title)")
-                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                .font(.caption).mutedText().lineLimit(1)
                         }
                     }
                     Spacer(minLength: 0)
@@ -535,7 +546,7 @@ struct ChannelLogo: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.12))
-            Text(String(channel.name.prefix(1))).font(.headline).foregroundStyle(.secondary)
+            Text(String(channel.name.prefix(1))).font(.headline).mutedText()
             if channel.logo != nil {
                 ServerImage(app: app, path: channel.logo, width: size, placeholder: false)
                     .scaledToFit()
@@ -571,11 +582,11 @@ private struct ProgramSheet: View {
                     Text(program.title.isEmpty ? localized("No information for this time") : program.title)
                         .font(.title2.bold())
                     if let label = program.episodeLabel {
-                        Text(label).foregroundStyle(.secondary)
+                        Text(label).mutedText()
                     }
                     HStack(spacing: 8) {
                         Text(verbatim: "\(channel.numberedName) · \(LiveTvRules.span(program, now: model.now))")
-                            .foregroundStyle(.secondary)
+                            .mutedText()
                         if program.isLive { badge("Live") }
                         if program.isNew { badge("New") }
                     }
@@ -585,7 +596,7 @@ private struct ProgramSheet: View {
                         Button(action: watch) {
                             Label("Watch now", systemImage: "play.fill").frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.themedProminent)
                         .controlSize(.large)
                         .accessibilityIdentifier("live.program.watch")
                         PlayOnMenu(remote: app.remote, target: .channel(channel.id), prefix: "live.program",
@@ -594,7 +605,7 @@ private struct ProgramSheet: View {
                             .buttonStyle(.bordered)
                             .controlSize(.large)
                     } else if program.stop <= model.now {
-                        Text("It has ended.").foregroundStyle(.secondary)
+                        Text("It has ended.").mutedText()
                     }
                     Text(program.description ?? localized("The guide says nothing more of it."))
                         .foregroundStyle(program.description == nil ? .secondary : .primary)

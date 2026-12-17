@@ -41,13 +41,9 @@ import { Dialog, failedTitle, Message, problem, useAfterFrame, useApp, useLoad }
  * under it, asking, and the pages that say why requests can't be used.
  */
 
-/** Whether the TV tells the time in 24 hours; one that can't say doesn't. */
+/** Whether times are written in 24 hours: Settings' Time format, else the TV's; one that can't say doesn't. */
 export function hours24(app: AppState): boolean {
-  try {
-    return app.platform.clock24();
-  } catch {
-    return false;
-  }
+  return app.clock24();
 }
 
 /** Where a request has got to, in words, for this sign-in (managers read why one failed). */

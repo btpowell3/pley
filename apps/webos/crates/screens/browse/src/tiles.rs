@@ -190,7 +190,8 @@ impl Cell {
         // A library's listing carries each title's media summary whatever the sort, but its badges
         // show only where the grid is about quality.
         let badges = item.media.as_ref().filter(|_| quality.badges).map(summary_badges).unwrap_or_default();
-        let watched = item.user_state.watched && unwatched == 0;
+        // A rewatch stopped part way shows its bar, not the tick.
+        let watched = item.user_state.watched && unwatched == 0 && !in_progress;
         Cell { item, title, subtitle, art, progress, unwatched, watched, badges }
     }
 

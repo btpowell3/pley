@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pley.android.designsystem.PleyColors
+import app.pley.android.designsystem.text.dateTimes
 import app.pley.android.designsystem.text.formatWords
 import app.pley.android.model.admin.DashboardResources
 import app.pley.android.model.admin.ResourceSample
@@ -43,10 +44,6 @@ import app.pley.android.model.format.FormatWords
 import app.pley.android.model.format.formatBytes
 import app.pley.android.screens.admin.dashboard.percentText
 import app.pley.android.ui.phone.R
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.abs
 
 /*
@@ -124,13 +121,13 @@ private fun Chart(title: String, detail: String, data: DashboardResources, words
     } else {
         stringResource(R.string.admin_dashboard_no_readings, title)
     }
-    val timeFormat = remember(words.locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withLocale(words.locale) }
+    val dates = dateTimes()
 
     DashboardCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = PleyColors.Fg, modifier = Modifier.weight(1f))
             Text(
-                if (pointed != null) timeFormat.format(Instant.ofEpochMilli(pointed.at).atZone(ZoneId.systemDefault())) else detail,
+                if (pointed != null) dates.timeOfMillis(pointed.at, seconds = true) else detail,
                 style = MaterialTheme.typography.bodySmall,
                 color = PleyColors.Subtle,
             )

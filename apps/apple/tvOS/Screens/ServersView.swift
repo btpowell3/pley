@@ -122,7 +122,7 @@ struct ServersView: View {
             .padding(.vertical, 28)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.card)
+        .buttonStyle(.outlineRow)
         .disabled(model.opening != nil)
         .accessibilityIdentifier("servers.server.\(entry.name)")
     }

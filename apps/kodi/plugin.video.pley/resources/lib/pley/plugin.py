@@ -18,7 +18,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import api, asking, categories, kodi, listing, livetv, playback, requests
+from . import api, asking, books, categories, kodi, listing, livetv, playback, requests
 
 PAGE = 300
 
@@ -109,9 +109,12 @@ class Plugin(asking.Asking):
 
     def menu(self, item: dict) -> list:
         entries = []
-        if item["kind"] not in listing.MUSIC:
+        if item["kind"] not in listing.AUDIO or item["kind"] == "audiobook":
             watched = (item.get("user_state") or {}).get("watched")
             name, value = ("mark_unwatched", "0") if watched else ("mark_watched", "1")
+            if item["kind"] == "audiobook":
+                # Every part heard, or none: a book is finished, not watched.
+                name = "mark_unfinished" if watched else "mark_finished"
             entries.append((kodi.text(name), "RunPlugin(%s)" % self.url(route="watched", id=item["id"], value=value)))
         if item["kind"] in ("movie", "show"):
             if self.params.get("key") == "my_list":
@@ -181,8 +184,9 @@ class Plugin(asking.Asking):
     def route_retry(self) -> None:
         xbmc.executebuiltin("Container.Refresh")
 
-    def open_window(self) -> None:
-        """pley's window (window.py), once a server is chosen and signed in to."""
+    def open_window(self, screen: str = "") -> None:
+        """pley's window (window.py), once a server is chosen and signed in
+        to; `screen`: a page it opens on (window.run)."""
         try:
             if not server_setting():
                 self.route_choose_server()
@@ -192,7 +196,7 @@ class Plugin(asking.Asking):
                 return
             from . import window
 
-            window.run(self, self.proxy_base or self.proxy())
+            window.run(self, self.proxy_base or self.proxy(), screen)
         except api.ApiError as e:
             # Its list ended already: what went wrong is said, not listed.
             kodi.log("Pley's window: %s %s" % (e.code, e.message), xbmc.LOGWARNING)
@@ -251,7 +255,7 @@ class Plugin(asking.Asking):
         if livetv.available(live):
             # Where it has channels, after Home's rows as in the web's sidebar.
             self.folder(kodi.text("live_tv"), {"route": "live"}, "DefaultPVRChannels.png")
-        icons = {"movies": "DefaultMovies.png", "shows": "DefaultTVShows.png", "music": "DefaultMusicAlbums.png"}
+        icons = {"movies": "DefaultMovies.png", "shows": "DefaultTVShows.png", "music": "DefaultMusicAlbums.png", "audiobooks": "DefaultAudio.png"}
         for library in libraries:
             params = {"route": "library", "id": library["id"], "kind": library["kind"]}
             self.folder(library["name"], params, icons.get(library["kind"], "DefaultFolder.png"))
@@ -301,11 +305,31 @@ class Plugin(asking.Asking):
 
     def route_item(self) -> None:
         children = self.client().get("/api/items/%s/children" % self.params["id"], summaries=1).get("items", [])
+        parts = [c for c in children if c.get("kind") == "part"]
+        if parts:
+            # An audiobook's parts, under what its page's Play does: the
+            # book from where the profile is in it, on any device.
+            label = books.play_label({}, parts)
+            progress = books.progress({}, parts)
+            li = xbmcgui.ListItem(label, progress, offscreen=True)
+            li.setArt({"icon": "DefaultAudio.png", "thumb": listing.art(self.proxy_base, parts[0]).get("thumb") or "DefaultAudio.png"})
+            li.getMusicInfoTag().setComment(progress)
+            li.setProperty("SpecialSort", "top")
+            xbmcplugin.addDirectoryItem(self.handle, self.url(route="play_book", id=self.params["id"]), li, isFolder=False)
         self.items(children, in_season=True)
-        if children and children[0]["kind"] in ("episode", "track"):
+        if children and children[0]["kind"] in ("episode", "track", "part"):
             xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_UNSORTED)
             xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_LABEL)
         self.end()
+
+    def route_play_book(self) -> None:
+        """An audiobook's Play, from Kodi's lists: its parts as Kodi's music
+        queue, from where the profile is in it on any device."""
+        client = self.client()
+        parts, at, start = playback.book_queue(client, {"id": int(self.params["id"]), "kind": "audiobook"})
+        if not parts:
+            return kodi.notify(kodi.text("book_nothing_to_play"))
+        playback.play_book(self.proxy_base, parts, at, start, xbmc.Player())
 
     def route_collections(self) -> None:
         """A library's collections, as its Collections tab has them: a
@@ -469,6 +493,13 @@ class Plugin(asking.Asking):
         item_id = int(self.params["id"])
         listed = self.params.get("pos")
         detail = None
+        if self.params.get("queued"):
+            once = "%s %s" % (self.params.get("id"), self.params.get("start"))
+            if kodi.get_property(playback.START_ONCE) == once:
+                kodi.clear_property(playback.START_ONCE)
+            else:
+                # A queue's entry played again: it starts as any other does.
+                self.params.pop("start", None)
         if (self.params.get("start") or "").isdigit():
             # Where it was asked to start, whatever Kodi was told: a cast's
             # place, or its resume point where the add-on's Play resumes.
@@ -477,6 +508,10 @@ class Plugin(asking.Asking):
             # Not from a listing: the resume point is in the details.
             detail = client.get("/api/items/%d" % item_id)
             start_ms = (detail.get("user_state") or {}).get("position_ms", 0)
+        elif self.params.get("kind") == "part":
+            # A book's part goes on where it was left (Kodi asks no resume
+            # of music); one heard to its end lists none.
+            start_ms = int(listed or 0)
         else:
             start_ms = int(listed or 0) if self.resume else 0
         given = self.given_tracks()
@@ -726,6 +761,15 @@ class Plugin(asking.Asking):
             lambda heading, labels, preselect: dialog.select(heading, labels, preselect=preselect),
             lambda words, error: kodi.notify(words, error=error),
         )
+
+    def route_appearance(self) -> None:
+        """Appearance (from the add-on's settings): a profile's theme and
+        accent on this Kodi, on Pley's own page: over the window when it is
+        open, else in the window, opened on it."""
+        if kodi.get_property(kodi.WINDOW_OPEN):
+            xbmc.executebuiltin("NotifyAll(%s,%s)" % (kodi.ADDON_ID, "pley.appearance"))
+            return
+        self.open_window(screen="appearance")
 
     def route_subtitles(self) -> None:
         """Kodi's subtitle dialog (Subtitles → Download in the player), with
@@ -1020,10 +1064,12 @@ ACTIONS = (
     "settings",
     "tracks",
     "language",
+    "appearance",
     "profiles",
     "rename_playlist",
     "delete_playlist",
     "playlist_remove",
+    "play_book",
     "choose_server",
     "sign_in",
     "sign_out",

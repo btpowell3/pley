@@ -183,7 +183,7 @@
       <top>664</top>
       <width>40</width>
       <height>8</height>
-      <texture colordiffuse="FF8B95A5" border="4">round4.png</texture>
+      <texture colordiffuse="FF7E8795" border="4">round4.png</texture>
     </control>
     <control type="image">
       <left>588</left>
@@ -306,8 +306,8 @@
         <top>0</top>
         <height>80</height>
         <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-        <texturefocus border="14">pill-focus.png</texturefocus>
-        <texturenofocus border="14">pill.png</texturenofocus>
+        <texturefocus border="14" colordiffuse="FF38BDF8">round12.png</texturefocus>
+        <texturenofocus border="14" colordiffuse="FFE9EBEF">pill.png</texturenofocus>
         <font>font27</font>
         <textcolor>FFE9EBEF</textcolor>
         <focusedcolor>FF03131F</focusedcolor>

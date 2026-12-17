@@ -23,9 +23,9 @@ sealed interface PlayTarget {
 
 /**
  * Pressing play, as the web does it (apps/web/src/lib/usePlayItem.ts):
- * movies, episodes and extras resume unless watched; shows and seasons
- * play their next episode; albums, artists and tracks play music; a book
- * goes on where the profile is in it.
+ * movies, episodes and extras resume where they were left, a rewatch
+ * too; shows and seasons play their next episode; albums, artists and
+ * tracks play music; a book goes on where the profile is in it.
  */
 fun interface PlayItem {
     suspend fun resolve(item: ItemSummary, fromStart: Boolean): PlayTarget

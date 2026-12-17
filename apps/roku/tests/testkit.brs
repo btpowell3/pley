@@ -11,9 +11,13 @@ end function
 sub tkRun(name as string, test as function)
     state = tkState()
     state.errors = []
-    ' Each test starts in English, with the package's words.
+    ' Each test starts in English, with the package's words, on a US Roku
+    ' with a 12-hour clock and Automatic's date and time formats.
     i18nUse("en")
     GetGlobalAA().i18nCache = invalid
+    fmtUse("auto", "auto")
+    fmtUseRegion("US")
+    GetGlobalAA().fmtClockFormat = "12h"
     try
         test()
     catch e

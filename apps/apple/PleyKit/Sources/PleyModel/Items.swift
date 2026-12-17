@@ -47,6 +47,8 @@ public struct ItemDetail: Codable, Hashable, Sendable, Identifiable {
     public var crew: [Credit]
     public var tmdbId: Int?
     public var imdbId: String?
+    /// An audiobook's writers, readers and series; `nil` for every other kind.
+    public var book: Book?
 
     public var id: Int { summary.id }
     public var kind: ItemKind { summary.kind }
@@ -68,7 +70,7 @@ public struct ItemDetail: Codable, Hashable, Sendable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case originalTitle, tagline, genres, studio, contentRating, files, markers, extras, inWatchlist, cast, crew,
-             tmdbId, imdbId
+             tmdbId, imdbId, book
     }
 
     public init(from decoder: any Decoder) throws {
@@ -87,6 +89,7 @@ public struct ItemDetail: Codable, Hashable, Sendable, Identifiable {
         crew = try c.value(.crew, or: [])
         tmdbId = try c.decodeIfPresent(Int.self, forKey: .tmdbId)
         imdbId = try c.decodeIfPresent(String.self, forKey: .imdbId)
+        book = try c.decodeIfPresent(Book.self, forKey: .book)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -105,6 +108,34 @@ public struct ItemDetail: Codable, Hashable, Sendable, Identifiable {
         try c.encode(crew, forKey: .crew)
         try c.encodeIfPresent(tmdbId, forKey: .tmdbId)
         try c.encodeIfPresent(imdbId, forKey: .imdbId)
+        try c.encodeIfPresent(book, forKey: .book)
+    }
+}
+
+/// An audiobook's people and series (docs/API.md, `Book`), from its first
+/// part's tags, else its folders.
+public struct Book: Codable, Hashable, Sendable {
+    /// "Unknown Author" when nothing says.
+    public var authors: [String]
+    /// Who reads it; may be empty.
+    public var narrators: [String]
+    public var series: String?
+    /// The book's place in its series: 2, or 2.5 between two books.
+    public var seriesIndex: Double?
+
+    public init(authors: [String] = [], narrators: [String] = [], series: String? = nil, seriesIndex: Double? = nil) {
+        self.authors = authors
+        self.narrators = narrators
+        self.series = series
+        self.seriesIndex = seriesIndex
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        authors = try c.value(.authors, or: [])
+        narrators = try c.value(.narrators, or: [])
+        series = try c.decodeIfPresent(String.self, forKey: .series)
+        seriesIndex = try c.decodeIfPresent(Double.self, forKey: .seriesIndex)
     }
 }
 

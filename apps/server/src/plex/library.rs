@@ -17,7 +17,7 @@ use crate::auth::AuthUser;
 use crate::catalog::{self, ItemRow, ME_CTE, VISIBLE, VISIBLE_ITEMS};
 use crate::db::Db;
 use crate::events::ServerEvent;
-use crate::library::LibraryRow;
+use crate::library::{LibraryKind, LibraryRow};
 use crate::listing::{SectionQuery, parse_sort, people_role, sort_rows, sort_values};
 use crate::people;
 use crate::state::AppState;
@@ -980,12 +980,20 @@ pub async fn recently_added(
     let libraries = visible_libraries(&state, &user).await?;
     let mut rows = Vec::new();
     for lib in &libraries {
-        rows.extend(recent_rows(&state, &user, lib, 50).await?);
+        // Plex lists a TV library's new episodes here by their seasons, among
+        // the movies and albums, each by when the season was added: an
+        // episode added to an older season doesn't bring it back up (the
+        // section's own list has the episode).
+        rows.extend(match lib.kind() {
+            LibraryKind::Shows => newest_of(&state, &user, lib, Some("season")).await?,
+            _ => recent_rows(&state, &user, lib, 50).await?,
+        });
     }
     catalog::sort_newest_added(&state.db, &mut rows).await?;
     let (rows, total) = page.apply(rows);
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    Ok(list_container(None, &info, nodes, total, &page).attr("title1", "Recently Added"))
+    let title = recently_added_title(&state);
+    Ok(list_container(None, &info, nodes, total, &page).attr("title1", title).attr("mixedParents", true))
 }
 
 /// `/hubs/home/recentlyAdded?type=4&sectionID=2`: newest items of one type.
@@ -999,25 +1007,14 @@ pub async fn home_recently_added(
     let libraries = visible_libraries(&state, &user).await?;
     let section = params.parse::<i64>("sectionID");
     let wanted = params.get("type").and_then(kind_for_number);
-    let newest = Params(vec![("sort".into(), "addedAt:desc".into()), ("limit".into(), "50".into())]);
     let mut rows = Vec::new();
     for lib in libraries.iter().filter(|l| section.is_none_or(|s| s == l.id)) {
-        match wanted {
-            // The shows with the newest episodes, as without a type, not the
-            // newest shows.
-            Some("show") if kinds_of(lib).contains(&"show") => rows.extend(recent_rows(&state, &user, lib, 50).await?),
-            Some(kind) if kinds_of(lib).contains(&kind) => {
-                let query = SectionQuery::new(lib.id, kind, &newest)?;
-                rows.extend(query.page(&state.db, user.id, &Page::default()).await?.0);
-            }
-            Some(_) => {}
-            None => rows.extend(recent_rows(&state, &user, lib, 50).await?),
-        }
+        rows.extend(newest_of(&state, &user, lib, wanted).await?);
     }
-    catalog::sort_newest_added(&state.db, &mut rows).await?;
+    sort_dating_shows_by_newest_episode(&state, &mut rows).await?;
     let (rows, total) = page.apply(rows);
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    Ok(list_container(None, &info, nodes, total, &page).attr("title1", "Recently Added"))
+    Ok(list_container(None, &info, nodes, total, &page).attr("title1", recently_added_title(&state)))
 }
 
 pub async fn section_recently_added(
@@ -1029,10 +1026,86 @@ pub async fn section_recently_added(
     page: Page,
 ) -> PlexResult<Node> {
     let (lib, libraries) = library_for(&state, &user, &id).await?;
-    let rows = recent_rows(&state, &user, &lib, 50).await?;
-    let (rows, total) = page.apply(rows);
+    // A TV section's are its newest episodes, as Plex lists them, and tools
+    // that tell of new episodes read them here; `type=2` asks for its shows.
+    let default = match lib.kind() {
+        LibraryKind::Movies => Some("movie"),
+        LibraryKind::Shows => Some("episode"),
+        LibraryKind::Music => Some("album"),
+        LibraryKind::Audiobooks => None,
+    };
+    let wanted = params.get("type").and_then(kind_for_number).or(default);
+    let (rows, total) = match wanted {
+        // Titles of one kind go back as far as their pages ask, as those
+        // tools page back to the last time they looked; a request without
+        // a page gets the newest 50.
+        Some(kind) if kind != "show" && kinds_of(&lib).contains(&kind) => {
+            let page = Page { size: Some(page.size.unwrap_or(50)), ..page };
+            SectionQuery::new(lib.id, kind, &newest_first())?.page(&state.db, user.id, &page).await?
+        }
+        _ => {
+            let mut rows = newest_of(&state, &user, &lib, wanted).await?;
+            sort_dating_shows_by_newest_episode(&state, &mut rows).await?;
+            page.apply(rows)
+        }
+    };
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    Ok(list_container(Some(&lib), &info, nodes, total, &page))
+    let mut mc = list_container(Some(&lib), &info, nodes, total, &page).attr("title2", recently_added_title(&state));
+    if let Some(kind) = wanted {
+        mc = mc.attr("viewGroup", plex_type(kind));
+    }
+    if wanted == Some("episode") {
+        // Episodes of several seasons and shows.
+        mc = mc.attr("mixedParents", true);
+    }
+    Ok(mc)
+}
+
+/// The 50 newest items of `lib` of the kind `wanted`, or its Recently Added
+/// row's without one. Shows are those with the newest episodes, as in the
+/// row, not the newest shows; a kind the library doesn't hold has none.
+async fn newest_of(
+    state: &AppState,
+    user: &AuthUser,
+    lib: &LibraryRow,
+    wanted: Option<&str>,
+) -> PlexResult<Vec<ItemRow>> {
+    match wanted {
+        Some(kind) if !kinds_of(lib).contains(&kind) => Ok(Vec::new()),
+        None | Some("show") => recent_rows(state, user, lib, 50).await,
+        Some(kind) => {
+            let Params(mut newest) = newest_first();
+            newest.push(("limit".into(), "50".into()));
+            let query = SectionQuery::new(lib.id, kind, &Params(newest))?;
+            Ok(query.page(&state.db, user.id, &Page::default()).await?.0)
+        }
+    }
+}
+
+/// "Recently Added" in the server's language, as the Plex-compatible API
+/// gives its words.
+fn recently_added_title(state: &AppState) -> String {
+    crate::i18n::t(crate::i18n::server_language(&state.settings.get().language), "hubs.recentlyAdded")
+}
+
+/// Puts Recently Added's rows newest first, a show dated by its newest
+/// episode, as Plex's hub dates it: tools that keep what was added since
+/// they last looked (Tautulli's newsletter) go by that date, and the list
+/// stays in the order of the dates it gives. Elsewhere a show keeps its own.
+async fn sort_dating_shows_by_newest_episode(state: &AppState, rows: &mut [ItemRow]) -> PlexResult<()> {
+    let newest = catalog::sort_newest_added(&state.db, rows).await?;
+    for row in rows.iter_mut() {
+        if let Some(&at) = newest.get(&row.id) {
+            row.added_at = at;
+        }
+    }
+    Ok(())
+}
+
+/// Newest first; titles added in the same second (a season scanned at once)
+/// newest scanned first, as Recently Added's rows have them.
+fn newest_first() -> Params {
+    Params(vec![("sort".into(), "addedAt:desc,id:desc".into())])
 }
 
 pub(super) fn hub(identifier: String, title: String, hub_type: &str, key: Option<String>, items: Vec<Node>) -> Node {
@@ -1126,11 +1199,10 @@ async fn search_rows(
     query: &str,
     section: Option<i64>,
 ) -> PlexResult<Vec<ItemRow>> {
-    let rows = crate::search::items(&state.db, user.id, query, 200).await?;
-    Ok(rows
-        .into_iter()
-        .filter(|r| libraries.iter().any(|l| l.id == r.library_id) && section.is_none_or(|s| s == r.library_id))
-        .collect())
+    // Narrowed before the limit, so titles found by their summary don't crowd out a section's.
+    let keep =
+        |r: &ItemRow| libraries.iter().any(|l| l.id == r.library_id) && section.is_none_or(|s| s == r.library_id);
+    Ok(crate::search::items_kept(&state.db, user.id, query, 200, &keep).await?)
 }
 
 pub async fn hub_search(State(state): State<AppState>, PlexUser(user): PlexUser, params: Params) -> PlexResult<Node> {

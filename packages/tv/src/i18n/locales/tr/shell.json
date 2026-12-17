@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "Ara",
+    "home": "Ana sayfa",
+    "discover": "Keşfet",
+    "live": "Canlı TV",
+    "libraries": "Kütüphaneler",
+    "playlists": "Çalma listeleri",
+    "collections": "Koleksiyonlar",
+    "nowPlaying": "Şimdi çalıyor",
+    "settings": "Ayarlar",
+    "profiles": "Profiller",
+    "switchProfile": "Profil değiştir"
+  },
+  "offline": "Pley çevrimdışı",
+  "exit": {
+    "title": "Pley’den çıkılsın mı?",
+    "exit": "Çık"
+  }
+}

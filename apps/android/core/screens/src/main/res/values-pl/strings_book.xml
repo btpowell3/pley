@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_kind">Audiobook</string>
+    <string name="book_group">Audiobooki</string>
+    <string name="book_not_found">Nie znaleziono książki</string>
+    <string name="book_failed">Nie udało się wczytać tej książki</string>
+    <string name="book_nothing_to_play">Nic do odtworzenia: ta książka nie ma części.</string>
+    <string name="book_play">Odtwórz</string>
+    <string name="book_by">Autor: %1$s</string>
+    <string name="book_read_by">Czyta: %1$s</string>
+    <string name="book_series_place">%1$s, tom %2$s</string>
+    <string name="book_and">i</string>
+    <string name="book_resume">Wznów</string>
+    <string name="book_listen_again">Posłuchaj ponownie</string>
+    <string name="book_pause">Pauza</string>
+    <string name="book_from_start">Od początku</string>
+    <string name="book_mark_finished">Oznacz jako wysłuchane</string>
+    <string name="book_mark_unfinished">Oznacz jako niewysłuchane</string>
+    <string name="book_parts">Części</string>
+    <string name="book_chapters">Rozdziały</string>
+    <string name="book_chapter">Rozdział %1$d</string>
+    <string name="book_heard">Wysłuchano</string>
+    <string name="book_up_to">Jesteś przy: %1$s</string>
+    <string name="book_percent_heard">Wysłuchano %1$s</string>
+    <string name="book_speed">Szybkość</string>
+    <string name="book_speed_value">Szybkość %1$s</string>
+    <string name="book_back">Cofnij o 15 sekund</string>
+    <string name="book_forward">Przewiń o 30 sekund</string>
+    <plurals name="book_count_parts">
+        <item quantity="one">%1$,d część</item>
+        <item quantity="few">%1$,d części</item>
+        <item quantity="many">%1$,d części</item>
+        <item quantity="other">%1$,d części</item>
+    </plurals>
+    <plurals name="library_entry_books">
+        <item quantity="one">%1$,d książka</item>
+        <item quantity="few">%1$,d książki</item>
+        <item quantity="many">%1$,d książek</item>
+        <item quantity="other">%1$,d książki</item>
+    </plurals>
+</resources>

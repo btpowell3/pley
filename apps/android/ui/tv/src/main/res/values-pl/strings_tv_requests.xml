@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_requests_loading">Wczytywanie sekcji Odkrywaj</string>
+    <string name="tv_requests_nothing_title">Na razie nic tu nie ma</string>
+    <string name="tv_requests_nothing_body">Na listach TMDB nie ma nic, o co ten profil może poprosić. Zamiast tego wyszukaj tytuł.</string>
+    <string name="tv_requests_list_nothing_body">Na tej liście TMDB nie ma nic, o co ten profil może poprosić.</string>
+    <string name="tv_requests_list_failed">Nie udało się jej wczytać</string>
+    <string name="tv_requests_none_yet">Nic tu jeszcze nie ma</string>
+    <string name="tv_requests_search_none_yet">Na razie nic dla „%1$s”</string>
+    <string name="tv_requests_none_yet_body">Na przejrzanych dotąd stronach TMDB nie ma nic, o co ten profil może poprosić.</string>
+    <string name="tv_requests_show_more">Pokaż więcej</string>
+    <string name="tv_requests_results_for">Wyniki dla „%1$s”</string>
+
+    <string name="tv_requests_overview">Opis</string>
+    <string name="tv_requests_back">Wstecz</string>
+
+    <string name="tv_requests_sign_in_title">Zalogować się ponownie?</string>
+    <string name="tv_requests_sign_in_body">Ten telewizor wyświetli kod, aby ponownie połączyć się z serwerem %1$s.</string>
+
+    <string name="tv_requests_kind_all">Filmy i seriale</string>
+    <string name="tv_requests_asked_by">Kto prosi</string>
+    <string name="tv_requests_find">Znajdź coś, o co chcesz poprosić</string>
+
+    <string name="tv_requests_close">Zamknij</string>
+</resources>

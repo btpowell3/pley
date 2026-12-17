@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { formatClock, formatTimeOfDay } from "../../format/format";
 import { storedMemory } from "../../player/autoquality";
-import { storedSeekMemory } from "../../player/seekmemory";
+import { SEEK_MEMORY_KEY, storedSeekMemory } from "../../player/seekmemory";
 import { initMusic } from "../../player/music";
 import { serverNetwork } from "../../player/network";
 import { COUNTDOWN_SECONDS, PlaybackController, type PlayerEnv, type SavedPlayback } from "../../player/controller";
@@ -71,7 +71,7 @@ export function PlayerScreen(p: { request: PlayRequest; pressedAt: number }) {
       quality: { remembered: () => saved?.quality ?? app.settings.value.quality, remember: (id) => app.updateSettings({ quality: id }) },
       autoMemory: storedMemory(app.store, `pley.autoQuality.${ui.api.server}`),
       network: serverNetwork(ui.api, app.installId()),
-      seekMemory: storedSeekMemory(app.store, "pley.seekRefusals"),
+      seekMemory: storedSeekMemory(app.store, SEEK_MEMORY_KEY),
       autoplayNext: () => app.settings.value.autoplayNext,
       events: (l) => app.onEvent(l),
       cachedItem: (id) => app.cachedItem(id),
@@ -507,7 +507,7 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
           <div class="player-clock">
             <div class="player-clock-row">
               {s.method && <MethodBadge method={s.methodKind} text={s.method} />}
-              <TimeOfDay hours24={app.platform.clock24()} />
+              <TimeOfDay hours24={app.clock24()} />
             </div>
           </div>
         </div>

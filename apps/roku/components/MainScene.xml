@@ -6,6 +6,11 @@
     <interface>
         <!-- Roku's AppLaunchComplete went (uiLaunched). -->
         <field id="launched" type="boolean" />
+        <!-- The app was launched with a deep link: AppLaunchComplete waits
+             for what it names to play (launchHeld; Ui.brs's
+             uiLaunchPlayed), the first screen ready or not (launchReady). -->
+        <field id="launchHeld" type="boolean" />
+        <field id="launchReady" type="boolean" />
         <!-- Playbacks so far: Home asks for its rows again after one. -->
         <field id="played" type="integer" />
         <!-- The libraries' order saved so far: Home asks again after one. -->
@@ -66,6 +71,16 @@
              the accent "" for the theme's own; Appearance in Settings): the
              scene keeps them in the registry and shows them. -->
         <field id="themeChoice" type="assocarray" alwaysNotify="true" />
+        <!-- A dialog to show (shared/DialogCard; Ui.brs's uiShowDialog),
+             and the one shown last: the scene shows it over everything,
+             the focus in it, and gives the focus back where it was as it
+             closes. Roku's own dialog field is left alone: its dialogs
+             draw in the Roku's font and colors. -->
+        <field id="dialogCard" type="node" alwaysNotify="true" />
+        <!-- A deep link (source/main.brs): the launch's parameters, or an
+             input event's while the app runs; what it names plays
+             (onDeepLink). -->
+        <field id="deepLink" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
@@ -85,6 +100,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Requests.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Remote.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Cast.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/DeepLink.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Music.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Live.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Pages.brs" />
@@ -100,6 +116,9 @@
              (RequestNotice.xml) come here, made in the theme's colors
              (MainScene.brs's makeRail, makeNotice). -->
         <Group id="over" />
+        <!-- The dialog showing, over the pages, the rail and the players'
+             overlays (onDialogCard). -->
+        <Group id="dialogs" />
         <!-- "Playing from …" as a cast starts, over the screen on top, as
              the players' notices look (castSay places it). -->
         <Group id="castToast" visible="false">

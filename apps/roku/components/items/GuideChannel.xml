@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A channel in the guide's channel column (the TimeGrid's
+     channelInfoComponentName), as Android TV's ChannelCell: its logo on a
+     plate (its number, or its name's first letters, where it has none),
+     then its number, with a star for a favorite, over its name. The row
+     with the focus fills and writes its name in the text color
+     (LiveTvScreen.brs marks it: rowFocused). -->
+<component name="GuideChannel" extends="Group">
+    <interface>
+        <!-- The channel's ContentNode (Live.brs's liveGuideRows). -->
+        <field id="content" type="node" onChange="onContent" />
+        <field id="itemContent" type="node" onChange="onItemContent" />
+        <field id="width" type="float" onChange="onLayout" />
+        <field id="height" type="float" onChange="onLayout" />
+        <field id="hasFocus" type="boolean" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/items/GuideChannel.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Colors.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
+    <children>
+        <Poster id="back" uri="pkg:/images/ui/r6.9.png" visible="false" />
+        <Poster id="plate" width="112" height="68" />
+        <Label id="initials" width="96" height="68" horizAlign="center" vertAlign="center" />
+        <Poster id="logo" loadDisplayMode="scaleToFit" width="80" height="36" loadWidth="80" loadHeight="36" />
+        <Label id="number" height="32" vertAlign="center" />
+        <Label id="star" text="★" width="28" height="32" horizAlign="center" vertAlign="center" visible="false" />
+        <Label id="name" height="36" vertAlign="center" />
+    </children>
+</component>

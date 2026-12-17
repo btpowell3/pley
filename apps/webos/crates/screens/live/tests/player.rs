@@ -56,6 +56,32 @@ fn next_and_previous_change_channel_as_channel_up_and_down_do() {
     assert_eq!(app.watches(2), 1, "Next tuned more than once");
 }
 
+/// The pictures of the 36 dp tuning ring the last frame drew, by their keys (which name the
+/// arc's angle).
+fn rings(app: &TestApp) -> Vec<u64> {
+    let cmds = &app.list.cmds;
+    cmds.iter()
+        .filter_map(|c| match c {
+            Cmd::Raw { rect, key, .. } if rect.w == 36.0 && rect.h == 36.0 => Some(*key),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_ring_turns_while_the_channel_tunes() {
+    let mut app = TestApp::start();
+    // The server made slow, so the channel is still on its way a few frames on.
+    app.server.set_mode(Mode::Slow).unwrap();
+    app.open(Route::LivePlayer { channel_id: ids::LIVE_CHANNEL, category: LiveCategory::All, pressed_at: 0.0 });
+    let first = rings(&app);
+    assert_eq!(first.len(), 1, "no ring while the channel tunes");
+    app.advance(0.3);
+    let later = rings(&app);
+    assert_eq!(later.len(), 1, "the ring went while the channel tunes");
+    assert_ne!(first, later, "the ring stood still");
+}
+
 #[test]
 fn favourites_zap_among_themselves() {
     // Alex's favorites are 1, 3, 9 and 17.
@@ -236,8 +262,8 @@ fn text_top(app: &TestApp, text: &str) -> Option<f32> {
 
 #[test]
 fn sound_only_keeps_clear_of_the_controls() {
-    let mut app = watching(ids::LIVE_CHANNEL, LiveCategory::All);
-    // The simulator's player shows no picture: a channel plays as sound only.
+    // The server's plan says the radio channel has sound and no video.
+    let mut app = watching(ids::LIVE_RADIO_CHANNEL, LiveCategory::All);
     assert!(app.until(|a| a.shows("Sound only")), "the channel isn't sound only");
     let alone = text_top(&app, "Sound only").unwrap();
     app.frame(vec![InputEvent::Key(KeyEvent { key: Key::Ok, pressed: true, repeat: false, code: 0 })]);
@@ -248,7 +274,7 @@ fn sound_only_keeps_clear_of_the_controls() {
     assert!(app.until(|a| a.focused() == Some(channels)), "the controls' Channels hasn't focus");
     // Its caption and what's on rise above the bar's channel name, which they crowded.
     let caption = text_top(&app, "Sound only").unwrap();
-    let name = text_top(&app, "Voyage News").expect("the bar names the channel");
+    let name = text_top(&app, "Engine FM").expect("the bar names the channel");
     assert!(caption < alone, "the block didn't rise: {caption} from {alone}");
     let on = app.list.cmds.iter().filter_map(|c| match c {
         Cmd::Text { origin, layout, .. } if origin.y > caption && origin.y < name => Some(&*layout.text),

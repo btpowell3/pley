@@ -1,8 +1,8 @@
 //! What opens over a page: side panels, dialogs and a title's action sheet.
 //!
 //! A side panel (`TvSidePanel` in `TvSurfaces.kt`; the player's `TvPlayerPanels.kt`) is 360 dp
-//! wide (440 for the player's Info) at the right edge, full height: Surface2 with its
-//! left corners rounded 8 and a 1 dp Surface4 line along its top, over a scrim of Shade at 60 %. It
+//! wide (440 for the player's Info) at the right edge, full height: Surface2, square against the
+//! screen's edges, with a 1 dp Surface4 line along its top, over a scrim of Shade at 60 %. It
 //! slides in from the right in 200 ms while the scrim fades (both in place with Reduce motion),
 //! keeps focus inside until it closes, and closes on Back or a click on the scrim; focus then goes
 //! back to what opened it. Its content sits 24 in from its left, 48 from its right and 27 from its
@@ -98,9 +98,8 @@ impl SidePanel {
             out.closed |= ui.clickable(id.with("kit.scrim"), full).activated;
         }
         let x = theme::CANVAS_W - self.width * p;
-        // Past the right edge by its radius, so only the left corners show rounded.
-        ui.fill(Rect::new(x, 0.0, self.width + radius::DIALOG, theme::CANVAS_H), theme::surface2(), radius::DIALOG);
-        ui.fill(Rect::new(x + radius::DIALOG, 0.0, self.width - radius::DIALOG, 1.0), theme::surface4(), 0.0);
+        ui.fill(Rect::new(x, 0.0, self.width, theme::CANVAS_H), theme::surface2(), 0.0);
+        ui.fill(Rect::new(x, 0.0, self.width, 1.0), theme::surface4(), 0.0);
         let area = self.content_rect(p);
         if live {
             ui.group(id, Group::column().trap(), |ui| content(ui, area));

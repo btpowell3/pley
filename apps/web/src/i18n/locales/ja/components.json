@@ -1,0 +1,302 @@
+{
+  "accessFields": {
+    "libraries": "ライブラリ",
+    "allLibraries": "すべてのライブラリ",
+    "onlySome": "一部のみ",
+    "includesLater": "あとで追加するライブラリも含まれます。",
+    "noLibraries": "まだライブラリがありません。",
+    "ageLimit": "年齢制限",
+    "mode": {
+      "none": "制限なし",
+      "rating": "レーティングで指定",
+      "age": "年齢で指定",
+      "birthday": "誕生日で指定"
+    },
+    "age": "年齢",
+    "ratingSystem": "レーティング制度",
+    "rating": "レーティング",
+    "ratingOption": "{{rating}}（{{age}}歳）",
+    "noLimitHint": "レーティングの有無にかかわらず、すべての映画と番組。",
+    "ratingHint": "{{age}}歳に適した作品：{{rating}}と、それより制限の緩いレーティング（国を問わず）。",
+    "ageHint": "{{age}}歳に適した作品（各国のレーティングから判断）。",
+    "ratingHintAllAges": "{{rating}}など、全年齢向けの作品のみ（国を問わず）。",
+    "ageHintAllAges": "全年齢向けの作品のみ（各国のレーティングから判断）。",
+    "birthMonth": "誕生月",
+    "birthYear": "年",
+    "birthdayHint": "制限は毎年{{month}}1日に引き上げられ、{{end}}に終了します。",
+    "grownUpHint": "制限なし：{{age}}歳以上です。",
+    "exceptions": "例外",
+    "exceptionsHint": "作品の「詳細を編集」で設定するラベルで指定します。",
+    "exceptionsNone": "なし",
+    "exceptionsShown_other": "{{count, number}}件のラベルを常に表示",
+    "exceptionsHidden_other": "{{count, number}}件のラベルを常に非表示",
+    "exceptionsAdd": "追加",
+    "exceptionsChange": "変更",
+    "showLabels": "常に表示",
+    "showLabelsHint": "これらのラベルが付いた作品は、年齢制限を超えていても表示されます。",
+    "hideLabels": "常に非表示",
+    "hideLabelsHint": "これらのラベルが付いた作品は、レーティングにかかわらず表示されません。",
+    "removeLabel": "{{label}}を削除",
+    "inBoth": "ラベルを「常に表示」と「常に非表示」の両方にすることはできません：{{labels}}。",
+    "unrated": {
+      "title": "レーティングのない映画は非表示になります",
+      "text": "TMDBキーがない場合、映画のレーティングはNFOファイルからのみ取得されます。<settings>TMDBキーを追加</settings>"
+    }
+  },
+  "labelPicker": {
+    "placeholder": "ラベルを追加",
+    "titles_other": "{{count, number}}件の作品",
+    "inRules": "例外で使用中",
+    "create": "「{{label}}」を追加",
+    "suggestions": "候補"
+  },
+  "addToCollection": {
+    "title": "コレクションに追加",
+    "placeholder": "新しいコレクション",
+    "nameLabel": "新しいコレクションの名前",
+    "empty": "このライブラリにはまだコレクションがありません。上で名前を入力して作成してください。",
+    "alreadyIn": "追加済み"
+  },
+  "addToPlaylist": {
+    "title": "プレイリストに追加",
+    "nothingToAdd": "追加するものがありません",
+    "addedItems_other": "{{title}}に{{count}}件追加しました",
+    "newMusic": "新しい音楽プレイリスト",
+    "newVideo": "新しい動画プレイリスト",
+    "nameLabel": "新しいプレイリストの名前",
+    "emptyMusic": "まだ音楽プレイリストがありません。上で名前を入力して作成してください。",
+    "emptyVideo": "まだ動画プレイリストがありません。上で名前を入力して作成してください。"
+  },
+  "appDownloads": {
+    "place": "サーバーとダウンロード",
+    "preparing": "サーバーで準備中",
+    "preparingPercent": "サーバーで準備中 · {{percent}}%",
+    "waiting": "サーバーの応答を待っています",
+    "queued": "順番待ち",
+    "progress": "{{received}} / {{size}}",
+    "percent": "{{percent}}%",
+    "saved": "{{name}}をダウンロードフォルダーに保存しました",
+    "failed": "{{name}}をダウンロードできませんでした。{{error}}",
+    "already": "{{name}}はダウンロード済みです",
+    "done": "{{name}}をダウンロードしました",
+    "downloading": "{{name}}をダウンロード中",
+    "downloadingFiles_other": "{{count}}個のファイルをダウンロード中",
+    "panel": "ダウンロード",
+    "hint": "ダウンロードしたものは、サーバーに接続できないときも、アカウントメニューの「{{place}}」から再生できます。",
+    "why": {
+      "notMedia": "Pleyが保存するのは音声ファイルと動画ファイルだけです。",
+      "notSaved": "ファイルを保存できませんでした。",
+      "invalidAddress": "このサーバーのアドレスは無効です。",
+      "noAnswer": "サーバーが応答しませんでした。",
+      "namedOtherwise": "このサーバーはここでは別の名前を名乗っています。前段のプロキシーを確認してください。",
+      "anotherDevice": "このサーバーのアドレスで別のデバイスが応答しています。",
+      "notOnServer": "このファイルはもうサーバーにありません。",
+      "signedOut": "サーバーにもう一度サインインしてから、ダウンロードし直してください。",
+      "diskFull": "ディスクがいっぱいです。",
+      "notWritten": "ファイルを書き込めませんでした：{{detail}}",
+      "cantMake": "サーバーはこのコンピューターのプレーヤー向けのファイルを作成できません。サーバーを更新してください。",
+      "notMade": "サーバーはこのコンピューター向けに作成できませんでした。",
+      "notMadeBecause": "サーバーはこのコンピューター向けに作成できませんでした：{{detail}}",
+      "unreadable": "サーバーの応答を読み取れません。",
+      "busy": "サーバーは今は作成できません。",
+      "noReply": "サーバーが応答できませんでした。",
+      "unreachable": "サーバーに接続できません。",
+      "dropped": "サーバーとの接続が切れました。",
+      "notSent": "サーバーがファイルを送信できませんでした。",
+      "stoppedSending": "サーバーが送信を停止しました。",
+      "downloadGone": "このダウンロードはもうありません。",
+      "notWhole": "このダウンロードは完全ではありません。"
+    }
+  },
+  "cards": {
+    "playTitle": "{{title}}を再生"
+  },
+  "castReceiver": {
+    "playingFrom": "{{device}}から再生中",
+    "anotherDevice": "別のデバイス",
+    "switchFailed": "リモコン側のプロフィールに切り替えられませんでした"
+  },
+  "collectionCard": {
+    "movies_other": "{{count, number}}本の映画",
+    "shows_other": "{{count, number}}本の番組"
+  },
+  "connectionBanner": {
+    "offline": "Pleyはオフラインです",
+    "retrying": "再接続中…",
+    "downloads": "ダウンロード"
+  },
+  "folderPicker": {
+    "title": "フォルダーを選択",
+    "select": "このフォルダーを選択",
+    "up": "1つ上の階層へ",
+    "placeholder": "パスを入力（例：D:\\Media\\Movies、/mnt/media）",
+    "pathLabel": "フォルダーのパス",
+    "go": "移動",
+    "backToTop": "最上位に戻る",
+    "empty": "サブフォルダーはありません。",
+    "hint": "クリックでフォルダーを開き、ダブルクリックでそのまま選択します。"
+  },
+  "historyList": {
+    "remove": "履歴から削除"
+  },
+  "hubRow": {
+    "seeAll": "すべて表示"
+  },
+  "listMenu": {
+    "shuffle": "シャッフル再生",
+    "addToPlaylist": "プレイリストに追加…",
+    "addToCollection": "コレクションに追加…",
+    "addToMyList": "マイリストに追加",
+    "removeFromMyList": "マイリストから削除",
+    "markWatched": "視聴済みにする",
+    "markUnwatched": "未視聴にする",
+    "removeFromContinueWatching": "視聴中の作品から削除"
+  },
+  "lists": {
+    "addedTo": "{{title}}に追加しました",
+    "items_other": "{{count, number}}件"
+  },
+  "metadataNotice": {
+    "dismiss": "閉じる",
+    "tmdbKey": "映画のポスター、あらすじ、キャストはTMDBから取得します。これにはAPIキーが必要です。<settings>設定で無料のキーを追加</settings>すると表示されます。",
+    "missingKey": "まだ詳細がありません。映画の詳細はTMDBから取得しますが、APIキーが必要です。<settings>設定で無料のキーを追加</settings>してください。"
+  },
+  "partOfCollections": {
+    "partOf": "収録コレクション"
+  },
+  "passwordInput": {
+    "show": "パスワードを表示",
+    "hide": "パスワードを隠す"
+  },
+  "playOn": {
+    "label": "他のデバイスで再生…",
+    "playingOn": "{{device}}で再生中",
+    "starting": "{{device}}で開始しています…",
+    "otherProfile": "{{device}}は{{profile}}さんのプロフィールを使用中です。先にあなたのプロフィールに切り替わります。",
+    "enterPin": "PINを入力",
+    "pairWith": "{{device}}とペアリング",
+    "pairWhy": "{{device}}に表示されているコードを入力してください。以後、家族の誰でもこのデバイスで再生できます。",
+    "showCodeAgain": "コードが表示されていない場合は、もう一度表示"
+  },
+  "remote": {
+    "readyToPlay": "再生可能",
+    "onProfile": "{{name}}さんのプロフィールを使用中",
+    "liveTv": "ライブTV",
+    "buttonPlaying_other": "リモコン、{{count, number}}台のデバイスで再生中",
+    "buttonReady_other": "リモコン、{{count, number}}台のデバイスが再生可能",
+    "yourDevices": "あなたのデバイス",
+    "nothingPlaying": "再生中のものはありません",
+    "sendHint": "「他のデバイスで再生」でここに送れます",
+    "noAnswer": "{{device}}が応答しませんでした。",
+    "audioOn": "{{device}}の音声",
+    "subtitlesOn": "{{device}}の字幕",
+    "qualityOn": "{{device}}の画質",
+    "subtitlesOff": "オフ",
+    "seekOn": "{{device}}でシーク",
+    "timeOf": "{{position}} / {{duration}}",
+    "progressOn": "{{device}}の再生位置",
+    "playOnDevice": "{{device}}で再生",
+    "pauseOnDevice": "{{device}}で一時停止",
+    "pause": "一時停止",
+    "previousChannelOn": "{{device}}で前のチャンネル",
+    "nextChannelOn": "{{device}}で次のチャンネル",
+    "channel": "チャンネル",
+    "previousOn": "{{device}}で前へ",
+    "backOn": "{{device}}で30秒戻る",
+    "forwardOn": "{{device}}で30秒進む",
+    "skip": {
+      "intro": "オープニングをスキップ",
+      "credits": "クレジットをスキップ"
+    },
+    "skipOn": {
+      "intro": "{{device}}でオープニングをスキップ",
+      "credits": "{{device}}でクレジットをスキップ"
+    },
+    "nextOn": "{{device}}で次へ",
+    "waitingFor": "{{device}}を待っています",
+    "stopOn": "{{device}}で停止",
+    "stop": "停止",
+    "stopConfirm": "{{device}}での再生を停止しますか？",
+    "programme": "{{title}}、{{start}}～{{end}}",
+    "next": "次：{{title}}",
+    "googleCast": "Google Cast",
+    "volumeOn": "{{device}}の音量",
+    "airPlay": "AirPlay"
+  },
+  "requestNotices": {
+    "open": "開く"
+  },
+  "sidebar": {
+    "main": "メイン",
+    "pleyHome": "Pleyホーム",
+    "menu": "メニュー",
+    "closeMenu": "メニューを閉じる",
+    "home": "ホーム",
+    "liveTv": "ライブTV",
+    "libraries": "ライブラリ",
+    "sortLibraries": "ライブラリを並べ替え",
+    "scanning": "スキャン中",
+    "addLibrary": "ライブラリを追加",
+    "noLibraries": "まだライブラリがありません。",
+    "settings": "設定",
+    "discover": "見つける",
+    "requests": "リクエスト",
+    "yourRequests": "あなたのリクエスト",
+    "waiting": "待機中",
+    "playlists": "プレイリスト",
+    "collapse": "サイドバーを折りたたむ",
+    "expand": "サイドバーを展開"
+  },
+  "sortLibraries": {
+    "title": "ライブラリを並べ替え",
+    "hint": "Pleyを使うすべてのデバイスで、あなたの並び順になります。",
+    "list": "あなたのライブラリ",
+    "useServerOrder": "サーバーの並び順を使う",
+    "backInServerOrder": "ライブラリをサーバーの並び順に戻しました",
+    "moved": "{{name}}を{{total}}件中{{position}}番目に移動しました",
+    "movedBack": "{{name}}を{{total}}件中{{position}}番目に戻しました",
+    "notMoved": "{{name}}は移動されませんでした",
+    "drag": "ドラッグして並べ替え",
+    "moveUp": "{{name}}を上へ移動",
+    "moveDown": "{{name}}を下へ移動"
+  },
+  "starRating": {
+    "label": "あなたの評価",
+    "stars_other": "星{{count, number}}",
+    "notRated": "未評価",
+    "yourRating": "あなたの評価：{{stars}}",
+    "rateIt": "評価する"
+  },
+  "toast": {
+    "dismiss": "閉じる"
+  },
+  "topBar": {
+    "searchLabel": "ライブラリを検索",
+    "clearSearch": "検索をクリア",
+    "phases": {
+      "queued": "待機中",
+      "walking": "ファイルを検索中",
+      "probing": "分析中",
+      "metadata": "メタデータを取得中",
+      "done": "完了"
+    },
+    "scanLine": "{{library}}：{{phase}}",
+    "scanLinePercent": "{{library}}：{{phase}} {{percent}}%",
+    "scanningLine": "{{library}}：スキャン中",
+    "scanning": "{{library}}をスキャン中",
+    "scanningLibraries_other": "{{count}}件のライブラリをスキャン中",
+    "accountMenu": "アカウントメニュー",
+    "administrator": "管理者",
+    "managedProfile": "管理対象プロフィール",
+    "user": "ユーザー",
+    "switchProfile": "プロフィールを切り替え",
+    "account": "アカウント",
+    "settings": "設定",
+    "switchServer": "サーバーを切り替え",
+    "openMenu": "メニューを開く",
+    "openMenuWaiting_other": "メニューを開く、{{count, number}}件のリクエストが待機中"
+  },
+  "ui": {
+    "loading": "読み込み中"
+  }
+}

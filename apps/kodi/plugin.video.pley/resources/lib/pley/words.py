@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import datetime
 
-from . import kodi
+from . import dates, kodi
 
 MINUTE_MS = 60_000
 DAY = 86400
@@ -109,6 +109,11 @@ def card_subtitle(item: dict) -> str:
         return " · ".join(p for p in (item.get("parent_title") or "", year) if p)
     if kind == "track":
         return " · ".join(p for p in (item.get("grandparent_title") or "", item.get("parent_title") or "") if p)
+    # A book is known by its writers, as on the web; its part by its book.
+    if kind == "audiobook":
+        return ", ".join(a for a in item.get("authors") or [] if isinstance(a, str))
+    if kind == "part":
+        return item.get("parent_title") or ""
     return ""
 
 
@@ -116,11 +121,18 @@ def state(item: dict) -> dict:
     return item.get("user_state") or {}
 
 
+# What is heard keeps its own rule: a part heard to its end isn't in progress.
+HEARD = ("track", "audiobook", "part")
+
+
 def in_progress(item: dict) -> bool:
-    """Started, not finished, not marked watched."""
+    """Started, not finished. A watched video with a place is a rewatch
+    stopped part way (the server clears the place at 90 %)."""
     length = item.get("duration_ms")
     position = state(item).get("position_ms") or 0
-    return bool(length) and not state(item).get("watched") and 0 < position < length
+    if item.get("kind") in HEARD and state(item).get("watched"):
+        return False
+    return bool(length) and 0 < position < length
 
 
 def progress(item: dict) -> float:
@@ -292,8 +304,9 @@ def stars(value) -> str:
     """Your rating, 0 to 10 on the server, in stars: 7 → "3½ stars"."""
     whole, half = divmod(int(value), 2)
     if not whole:
-        # Half a star counts as one.
-        return kodi.counted("stars", 1) % "½"
+        # Half a star has words of its own: most languages count it as one
+        # ("½ star"), Polish as a fraction ("½ gwiazdki").
+        return kodi.text("half_star")
     return kodi.counted("stars", whole + 0.5 * half) % ("%d%s" % (whole, "½" if half else ""))
 
 
@@ -319,8 +332,31 @@ def placeholder(seed: str) -> str:
 
 
 def month(number: int) -> str:
-    """A month's short name in the language shown: 3 → "Mar"."""
+    """A month as a date in the language shown writes it: 3 → "Mar",
+    "marca" in Polish."""
     return kodi.text_of(kodi.MONTHS[number - 1])
+
+
+def weekday(number: int) -> str:
+    """A day of the week, short, in the language shown: 0 (Monday) → "Mon"."""
+    return kodi.text_of(kodi.WEEKDAYS[number])
+
+
+# Each form of a date as the language writes it, English aside.
+TEMPLATES = {"full": "date", "short": "day_of_year", "weekday": "day_in_guide"}
+
+
+def written(found: datetime.date, form: str) -> str:
+    """A date in a form: "full" with the year ("Dec 5, 2026", "5 mars
+    2026"), "short" without it ("Dec 5"), "weekday" with the day of the
+    week ("Sat, Dec 5"). English in the order of Kodi's long date format
+    (dates.py), the other languages their own way."""
+    if kodi.language() == "en":
+        order = dates.order_of(kodi.region("datelong"))
+        return dates.write_date(order, found.year, found.month, found.day, found.weekday(), form, month, weekday)
+    return kodi.text(TEMPLATES[form]).format(
+        month=month(found.month), day=found.day, year=found.year, weekday=weekday(found.weekday())
+    )
 
 
 def date(text) -> str:
@@ -328,10 +364,8 @@ def date(text) -> str:
     it isn't a date."""
     try:
         year, number, day = (int(part) for part in (text or "").split("-"))
-        if not 1 <= number <= 12:
-            raise ValueError(text)
-        return kodi.text("date").format(month=month(number), day=day, year=year)
-    except (ValueError, IndexError):
+        return written(datetime.date(year, number, day), "full")
+    except (ValueError, TypeError, OverflowError):
         return text or ""
 
 
@@ -369,16 +403,12 @@ def day(value, now) -> str:
     try:
         if isinstance(value, str):
             year, number, day_ = (int(part) for part in value.split("-"))
+            found = datetime.date(year, number, day_)
         else:
             found = datetime.date.fromtimestamp(value)
-            year, number, day_ = found.year, found.month, found.day
-        if not 1 <= number <= 12:
-            raise ValueError(value)
-        name = month(number)
-    except (ValueError, IndexError, TypeError, OverflowError, OSError):
+    except (ValueError, TypeError, OverflowError, OSError):
         return value if isinstance(value, str) else ""
-    pattern = "day_of_year" if year == datetime.date.fromtimestamp(now).year else "date"
-    return kodi.text(pattern).format(month=name, day=day_, year=year)
+    return written(found, "short" if found.year == datetime.date.fromtimestamp(now).year else "full")
 
 
 def seasons_label(numbers) -> str:

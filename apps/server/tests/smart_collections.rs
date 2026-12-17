@@ -1,7 +1,7 @@
 //! Smart collections: filled by a library filter (Plex's syntax), through
 //! pley's API and the Jellyfin-compatible one, as each user may see them.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};

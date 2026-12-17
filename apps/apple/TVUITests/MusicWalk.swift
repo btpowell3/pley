@@ -53,7 +53,7 @@ extension Walk {
         wait(element("album.title"), "the album's page")
         shot("29-album")
         select(button("album.play"), "the album's Play", first: [.left, .up])
-        XCTAssertTrue(app.tabBars.buttons["Now Playing"].waitForExistence(timeout: 20), "the Now Playing tab")
+        XCTAssertTrue(railButtons["Now Playing"].waitForExistence(timeout: 20), "the Now Playing tab")
         await nowPlaying(says: "First")
         var first = ""
         await eventually("the dashboard shows First playing") {
@@ -83,8 +83,8 @@ extension Walk {
             XCTFail("UI Music has \(entries.count) entries, not 2")
             return
         }
-        openPlaylists(first: [.up, .left])
-        select(button("tile.playlist.\(id)"), "UI Music in Playlists", first: [.down, .right])
+        openPlaylists(first: [.left, .up])
+        select(button("tile.playlist.\(id)"), "UI Music in Listen", first: [.down, .right])
         wait(element("playlist.title"), "UI Music's page")
         select(button("playlist.entry.\(entries[1])"), "UI Music's second entry", first: [.down, .right])
         await nowPlaying(says: "Second")

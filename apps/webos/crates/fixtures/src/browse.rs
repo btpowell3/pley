@@ -40,6 +40,10 @@ pub(crate) fn routes() -> Vec<Route> {
             if let Some(language) = &state.server_language {
                 body["language"] = json!(language);
             }
+            if let Some((date, time)) = &state.server_formats {
+                body["date_format"] = json!(date);
+                body["time_format"] = json!(time);
+            }
             let Some((proof, address)) = proof else { return Ok(json(200, &body)) };
             body["proof"] = json!(proof);
             body["address"] = json!(address);
@@ -502,8 +506,8 @@ fn filters(cx: &Cx<'_>, _: &mut State) -> Answer {
     Ok(json(200, &body))
 }
 
-/// Continue Watching: in progress, and the episode after a show's last
-/// finished one, newest played first, but what was taken out of it.
+/// Continue Watching: in progress (a rewatch too), and the episode after a
+/// show's last finished one, newest played first, but what was taken out of it.
 fn continue_watching<'a>(catalog: &'a Catalog, profile: &Profile, library: Option<i64>) -> Vec<&'a ItemDetail> {
     let mut rows: Vec<(i64, i64)> = Vec::new();
     let mut started_shows = HashSet::new();
@@ -511,7 +515,7 @@ fn continue_watching<'a>(catalog: &'a Catalog, profile: &Profile, library: Optio
     for (&id, s) in &profile.states {
         let Some(item) = catalog.item(id) else { continue };
         let show = (item.kind() == Kind::Episode).then_some(item.base.grandparent_id).flatten();
-        if s.position_ms > 0 && !s.watched {
+        if s.position_ms > 0 {
             rows.push((s.last_played_at.unwrap_or(0), id));
             if let Some(show) = show {
                 started_shows.insert(show);
@@ -689,8 +693,8 @@ fn library_hubs(cx: &Cx<'_>, library: &Library, profile: &Profile) -> Vec<Hub> {
     hubs
 }
 
-/// The episode a show's or season's Play starts: in progress, else the first
-/// unwatched, else the first.
+/// The episode a show's or season's Play starts: in progress (a rewatch too),
+/// else the first unwatched, else the first.
 fn on_deck<'a>(catalog: &'a Catalog, item: &ItemDetail, profile: &Profile) -> Option<&'a ItemDetail> {
     if !matches!(item.kind(), Kind::Show | Kind::Season) {
         return None;
@@ -698,10 +702,7 @@ fn on_deck<'a>(catalog: &'a Catalog, item: &ItemDetail, profile: &Profile) -> Op
     let episodes = catalog.leaves(item.id());
     let chosen = episodes
         .iter()
-        .find(|id| {
-            let s = profile.state(**id);
-            s.position_ms > 0 && !s.watched
-        })
+        .find(|id| profile.state(**id).position_ms > 0)
         .or_else(|| episodes.iter().find(|id| !profile.state(**id).watched))
         .or(episodes.first())?;
     catalog.item(*chosen)

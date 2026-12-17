@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 use pley_core::api::LiveBrowse;
 use pley_core::format::format_time_of_day;
 use pley_core::model::{LiveCategory, LiveChannel, LiveGroup, LiveGuide, LiveProgram};
-use pley_i18n::t;
+use pley_i18n::{DateForm, t};
 
 /// The guide's columns: half an hour each.
 pub const SLOT: i64 = 1800;
@@ -77,39 +77,8 @@ pub fn format_span(p: &LiveProgram, hours24: bool, utc_offset: i64) -> String {
     format!("{} – {}", format_time(p.start, hours24, utc_offset), format_time(p.stop, hours24, utc_offset))
 }
 
-/// A weekday's short name, Sunday first ("Fri", "ven.", "vie.").
-fn weekday_name(weekday: usize) -> &'static str {
-    match weekday {
-        0 => t!("livetv.time.weekdays.sun"),
-        1 => t!("livetv.time.weekdays.mon"),
-        2 => t!("livetv.time.weekdays.tue"),
-        3 => t!("livetv.time.weekdays.wed"),
-        4 => t!("livetv.time.weekdays.thu"),
-        5 => t!("livetv.time.weekdays.fri"),
-        _ => t!("livetv.time.weekdays.sat"),
-    }
-}
-
-/// A month's short name, 1–12 ("Oct", "oct.").
-fn month_name(month: u32) -> &'static str {
-    match month {
-        1 => t!("livetv.time.months.jan"),
-        2 => t!("livetv.time.months.feb"),
-        3 => t!("livetv.time.months.mar"),
-        4 => t!("livetv.time.months.apr"),
-        5 => t!("livetv.time.months.may"),
-        6 => t!("livetv.time.months.jun"),
-        7 => t!("livetv.time.months.jul"),
-        8 => t!("livetv.time.months.aug"),
-        9 => t!("livetv.time.months.sep"),
-        10 => t!("livetv.time.months.oct"),
-        11 => t!("livetv.time.months.nov"),
-        _ => t!("livetv.time.months.dec"),
-    }
-}
-
 /// Days since 1970-01-01 as (year, month 1–12, day 1–31) (Howard Hinnant's `civil_from_days`).
-fn civil_from_days(days: i64) -> (i64, u32, u32) {
+pub fn civil_from_days(days: i64) -> (i64, u32, u32) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);
@@ -121,8 +90,8 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
-/// "Today", "Tomorrow", "Yesterday", or "Fri 30 Oct" ("ven. 30 oct." in French), in the TV's own
-/// days.
+/// "Today", "Tomorrow", "Yesterday", or "Fri, Oct 30" ("ven. 30 oct." in French) as Settings' Date
+/// format writes a day of the week, in the TV's own days.
 pub fn format_guide_day(ts: i64, now: i64, utc_offset: i64) -> String {
     let day = |t: i64| (t + utc_offset).div_euclid(86_400);
     let (d, today) = (day(ts), day(now));
@@ -135,10 +104,8 @@ pub fn format_guide_day(ts: i64, now: i64, utc_offset: i64) -> String {
     if d == today - 1 {
         return t!("livetv.time.yesterday").into();
     }
-    let (_, month, date) = civil_from_days(d);
-    // 1970-01-01 was a Thursday.
-    let weekday = (d + 4).rem_euclid(7) as usize;
-    t!("livetv.time.day", weekday = weekday_name(weekday), date = date, month = month_name(month))
+    let (year, month, date) = civil_from_days(d);
+    pley_i18n::date(year, month, date, DateForm::Weekday)
 }
 
 /// "S2 E14", when the guide numbers the episode.
@@ -252,13 +219,14 @@ pub fn group_sections(groups: &[LiveGroup]) -> (Vec<Region>, Vec<LiveGroup>) {
     (regions, others)
 }
 
-/// The groups whose names have `q` in them, for a search's quick links.
+/// The groups whose names have `q` in them, whatever their capitals, for a search's quick links:
+/// "istanbul" finds "İSTANBUL", which the TV's keyboard can't type.
 pub fn groups_matching(groups: &[LiveGroup], q: &str, max: usize) -> Vec<LiveGroup> {
-    let s = q.trim().to_lowercase();
+    let s = pley_i18n::caseless(q.trim());
     if s.is_empty() {
         return Vec::new();
     }
-    groups.iter().filter(|g| g.name.to_lowercase().contains(&s)).take(max).cloned().collect()
+    groups.iter().filter(|g| pley_i18n::caseless(&g.name).contains(&s)).take(max).cloned().collect()
 }
 
 /// What a category is called: "Favorites", "UK · Sport", "Results for “bbc”".
@@ -473,7 +441,13 @@ mod tests {
         assert_eq!(format_guide_day(t, t, 0), "Today");
         assert_eq!(format_guide_day(t + 86_400, t, 0), "Tomorrow");
         assert_eq!(format_guide_day(t - 86_400, t, 0), "Yesterday");
-        assert_eq!(format_guide_day(t, t + 3 * 86_400, 0), "Fri 30 Oct");
+        assert_eq!(format_guide_day(t, t + 3 * 86_400, 0), "Fri, Oct 30");
+        pley_i18n::with_dates(pley_i18n::DateFormat::Auto, Some("DE"), || {
+            assert_eq!(format_guide_day(t, t + 3 * 86_400, 0), "Fri 30 Oct");
+        });
+        pley_i18n::with_dates(pley_i18n::DateFormat::DmySlashes, None, || {
+            assert_eq!(format_guide_day(t, t + 3 * 86_400, 0), "Fri 30/10");
+        });
         assert_eq!(channel_title(&channel(1, None, None)), "101 Ch 1");
     }
 
@@ -549,6 +523,12 @@ mod tests {
             ["News", "UK| News"]
         );
         assert!(groups_matching(&groups, " ", 5).is_empty());
+        // Turkish capitals: the dotted İ is found by a plain i, and the dotless ı by an I.
+        let turkish =
+            [group("TR| İSTANBUL", Some("TR"), "İSTANBUL", 3), group("TR| Işıklar", Some("TR"), "Işıklar", 2)];
+        let names = |q: &str| groups_matching(&turkish, q, 5).into_iter().map(|g| g.label).collect::<Vec<_>>();
+        assert_eq!(names("istanbul"), ["İSTANBUL"]);
+        assert_eq!(names("IŞIK"), ["Işıklar"]);
         assert_eq!(category_name(&Category::Group("UK| Sport".into()), &groups), "UK · Sport");
         assert_eq!(category_name(&Category::Group("News".into()), &groups), "News");
         assert_eq!(category_name(&Category::Recent, &groups), "Recently watched");

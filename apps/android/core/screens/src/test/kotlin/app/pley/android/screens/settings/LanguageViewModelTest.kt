@@ -81,13 +81,18 @@ class LanguageViewModelTest {
                 Language.English,
                 Language.French,
                 Language.Spanish,
+                Language.German,
+                Language.Polish,
+                Language.Turkish,
                 Language.SimplifiedChinese,
                 Language.TraditionalChinese,
+                Language.Japanese,
+                Language.Korean,
             ),
             state.choices,
         )
         assertEquals(
-            listOf("Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文"),
+            listOf("Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어"),
             state.choices.map { state.label(it).inEnglish() },
         )
         // The account's, on every device.
@@ -96,7 +101,7 @@ class LanguageViewModelTest {
         // No server language either (a Pley from before languages): English.
         account.sources.value = signedIn(server = null)
         assertEquals("Automatic (English)", vm.state.first { it.server == null }.value.inEnglish())
-        account.sources.value = signedIn(account = "es", server = "de")
+        account.sources.value = signedIn(account = "es", server = "it")
         val chosen = vm.state.first { it.chosen != null }
         assertEquals(Language.Spanish, chosen.chosen)
         assertEquals(UiText.res(Language.Spanish.autonym), chosen.value)

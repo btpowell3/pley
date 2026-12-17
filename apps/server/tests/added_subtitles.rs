@@ -3,7 +3,7 @@
 //! `tests/fixtures/opensubtitles`). They are kept in the data folder and
 //! listed as the file's own external tracks, to every client.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -134,6 +134,7 @@ async fn world() -> World {
             tvdb: format!("{base}/tvdb"),
             musicbrainz: format!("{base}/mb"),
             cover_art: format!("{base}/caa"),
+            fanart: format!("{base}/fanart"),
             tmdb: format!("{base}/tmdb"),
             tmdb_images: format!("{base}/tmdb-images"),
             opensubtitles: format!("{base}/os"),

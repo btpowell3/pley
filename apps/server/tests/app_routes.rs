@@ -3,7 +3,7 @@
 //! check the PIN of the profile they act as with the switch-profile grant
 //! (src/api/oauth.rs), for a TV's "Who's watching?" as it starts.
 
-mod common;
+use crate::common;
 
 use axum::http::{StatusCode, header};
 use serde_json::{Value, json};

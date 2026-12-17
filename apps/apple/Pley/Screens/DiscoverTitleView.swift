@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -11,6 +12,9 @@ import SwiftUI
 /// Request on a show opens Which seasons?. On iPad and the Mac, from 700
 /// points wide, the poster and the words sit in two columns.
 struct DiscoverTitleView: View {
+    /// The theme, whose background the backdrop fades into, and whose
+    /// colors the request's lines are in.
+    @Environment(\.palette) private var palette
     let app: AppModel
     @StateObject private var model: DiscoverTitleModel
     @State private var width: CGFloat = 0
@@ -32,7 +36,7 @@ struct DiscoverTitleView: View {
             .reloads(app) { await model.load() }
             .requestDialogs(model.runner)
             .sheet(isPresented: Binding(get: { model.picker != nil }, set: { if !$0 { model.closePicker() } })) {
-                SeasonPickerSheet(model: model)
+                SeasonPickerSheet(model: model).sheetThemed()
             }
     }
 
@@ -109,7 +113,7 @@ struct DiscoverTitleView: View {
             .frame(maxWidth: .infinity)
             .clipped()
             .overlay {
-                LinearGradient(colors: [.clear, Color.pageBackground], startPoint: .center, endPoint: .bottom)
+                LinearGradient(colors: [.clear, palette[.bg]], startPoint: .center, endPoint: .bottom)
             }
             .accessibilityHidden(true)
     }
@@ -131,7 +135,7 @@ struct DiscoverTitleView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("discoverTitle.title")
             if let original = page.originalTitle {
-                Text(original).font(.subheadline).foregroundStyle(.secondary)
+                Text(original).font(.subheadline).mutedText()
             }
             // Each dot goes with the part after it, so a line never ends on one.
             FlowLayout(spacing: 8, lineSpacing: 4) {
@@ -152,11 +156,11 @@ struct DiscoverTitleView: View {
                 }
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .mutedText()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel((page.meta + [page.certification].compactMap { $0 }).joined(separator: ", "))
             if let genres = page.genres {
-                Text(genres).font(.subheadline).foregroundStyle(.secondary)
+                Text(genres).font(.subheadline).mutedText()
             }
         }
     }
@@ -199,7 +203,7 @@ struct DiscoverTitleView: View {
                     ForEach(model.lines, id: \.self) { line in
                         Text(line)
                             .font(.footnote)
-                            .foregroundStyle(model.limitReached ? Color.red : Color.secondary)
+                            .foregroundStyle(model.limitReached ? palette[.danger] : palette[.muted])
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -213,7 +217,7 @@ struct DiscoverTitleView: View {
         switch model.action {
         case .signInAgain:
             Button(RequestWords.signIn, action: model.signInAgain)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themedProminent)
                 .accessibilityIdentifier("discoverTitle.signInAgain")
         case .open(let itemId?):
             openButton(itemId)
@@ -232,7 +236,7 @@ struct DiscoverTitleView: View {
                 .accessibilityIdentifier("discoverTitle.stopFollowing")
         case .tellMeToo(.yes):
             Button(action: model.tellMeToo) { Label(RequestWords.tellMeToo, systemImage: "bookmark") }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themedProminent)
                 .accessibilityIdentifier("discoverTitle.tellMeToo")
         case .partial(let itemId, let more):
             if let itemId { openButton(itemId) }
@@ -244,7 +248,7 @@ struct DiscoverTitleView: View {
             }
         case .request(let ask) where ask != .noAccess:
             Button(action: model.request) { Label(RequestWords.request, systemImage: "plus") }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themedProminent)
                 .disabled(ask != .yes)
                 .accessibilityIdentifier("discoverTitle.request")
         default:
@@ -258,7 +262,7 @@ struct DiscoverTitleView: View {
         } label: {
             Label(RequestWords.open, systemImage: "play.fill")
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.themedProminent)
         .accessibilityIdentifier("discoverTitle.open")
     }
 
@@ -299,7 +303,7 @@ struct DiscoverTitleView: View {
                         } else {
                             Label(season.state, systemImage: season.symbol)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .mutedText()
                         }
                     }
                     Spacer(minLength: 0)
@@ -349,7 +353,7 @@ private struct CastPhoto: View {
             if let character = person.character, !character.isEmpty {
                 Text(character)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
             }
@@ -368,38 +372,44 @@ private struct CastPhoto: View {
 /// Request and shows the allowance in red.
 private struct SeasonPickerSheet: View {
     @ObservedObject var model: DiscoverTitleModel
+    /// The theme, whose colors its words are in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         NavigationStack {
             if let picker = model.picker {
                 Form {
-                    Section {
-                        ForEach(picker.rows) { row in
-                            let picked = picker.picked.contains(row.season.number)
-                            Button {
-                                model.toggle(row.season.number)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: picked ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(row.askable ? Color.accentColor : Color.secondary)
-                                        .font(.title3)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(RequestWords.seasonName(row.season)).foregroundStyle(.primary)
-                                        Text(RequestWords.seasonState(row.season))
-                                            .font(.footnote)
-                                            .foregroundStyle(.secondary)
+                    Group {
+                        Section {
+                            ForEach(picker.rows) { row in
+                                let picked = picker.picked.contains(row.season.number)
+                                Button {
+                                    model.toggle(row.season.number)
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        Image(systemName: picked ? "checkmark.circle.fill" : "circle")
+                                            .foregroundStyle(row.askable ? Color.accentColor : Color.secondary)
+                                            .font(.title3)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(RequestWords.seasonName(row.season)).foregroundStyle(.primary)
+                                            Text(RequestWords.seasonState(row.season))
+                                                .font(.footnote)
+                                                .mutedText()
+                                        }
+                                        Spacer(minLength: 0)
                                     }
-                                    Spacer(minLength: 0)
+                                    .contentShape(Rectangle())
                                 }
-                                .contentShape(Rectangle())
+                                .buttonStyle(.plain)
+                                .disabled(!row.askable)
+                                .accessibilityAddTraits(picked ? .isSelected : [])
+                                .accessibilityIdentifier("picker.season.\(row.season.number)")
                             }
-                            .buttonStyle(.plain)
-                            .disabled(!row.askable)
-                            .accessibilityAddTraits(picked ? .isSelected : [])
-                            .accessibilityIdentifier("picker.season.\(row.season.number)")
                         }
                     }
+                    .themedRows()
                 }
+                .themedList()
                 .navigationTitle(RequestWords.pickerTitle)
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -417,13 +427,13 @@ private struct SeasonPickerSheet: View {
                         ForEach(model.pickerLines, id: \.self) { line in
                             Text(line)
                                 .font(.footnote)
-                                .foregroundStyle(picker.overLimit ? Color.red : Color.secondary)
+                                .foregroundStyle(picker.overLimit ? palette[.danger] : palette[.muted])
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         Button(action: model.askPicked) {
                             Text(picker.button).frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.themedProminent)
                         .controlSize(.large)
                         .disabled(!picker.ready || model.busy)
                         .accessibilityIdentifier("picker.ask")

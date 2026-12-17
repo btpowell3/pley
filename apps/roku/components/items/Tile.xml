@@ -33,6 +33,8 @@
         <Group translation="[24, 30]">
             <Rectangle id="well" color="0x191D24FF" />
             <Label id="fallback" color="0xA1A9B6FF" horizAlign="center" vertAlign="center" wrap="true" maxLines="4" />
+            <!-- See all's arrow, over its words. -->
+            <Poster id="arrow" uri="pkg:/images/ui/icon-arrow-right-40.png" width="64" height="64" blendColor="0xA1A9B6FF" visible="false" />
             <!-- A person's picture is cut round by a mask: OS 16's Effect draws
                  a picture stretched to its Poster, where a mask leaves the
                  picture zoomed and cropped. The mask is off for the others. -->
@@ -45,10 +47,19 @@
                  which brs-node doesn't draw. -->
             <Group id="grow">
                 <Group id="art">
-                    <Poster id="hairline" uri="pkg:/images/ui/hairline.9.png" />
+                    <!-- In the words' color, as Android TV's: a white line
+                         can't edge a light picture on a light page. Its
+                         picture, and the ring's, are the theme's (init,
+                         layoutShape). -->
+                    <Poster id="hairline" blendColor="0xE9EBEFFF" />
                     <Rectangle id="track" color="0x00000099" visible="false" />
                     <Rectangle id="fill" color="0x38BDF8FF" visible="false" />
-                    <Poster id="watched" uri="pkg:/images/ui/tick.png" blendColor="0x38BDF8FF" width="40" height="40" visible="false" />
+                    <!-- The watched tick: the accent's check on the page's
+                         color at 80 %, as the other apps draw it. -->
+                    <Group id="watched" visible="false">
+                        <Poster uri="pkg:/images/ui/r4.9.png" blendColor="0x0B0D10CC" width="40" height="40" />
+                        <Poster uri="pkg:/images/ui/tick.png" blendColor="0x38BDF8FF" width="40" height="40" />
+                    </Group>
                     <Poster id="badgeBack" uri="pkg:/images/ui/r4.9.png" height="36" visible="false" />
                     <Label id="badge" height="36" vertAlign="center" color="0x0B0D10FF" visible="false" />
                     <!-- Two quality badges at most: "4K" and the dynamic range,
@@ -59,7 +70,7 @@
                     <Poster id="qualityBack1" uri="pkg:/images/ui/r4.9.png" blendColor="0x000000CC" height="36" visible="false" />
                     <Label id="quality1" height="36" vertAlign="center" color="0xFFFFFFFF" visible="false" />
                     <!-- The accent's ring, against the well all round. -->
-                    <Poster id="ring" uri="pkg:/images/ui/ring.9.png" blendColor="0x7DD3FCFF" opacity="0" />
+                    <Poster id="ring" blendColor="0x7DD3FCFF" opacity="0" />
                 </Group>
             </Group>
             <Label id="title" color="0xE9EBEFFF" maxLines="1" />

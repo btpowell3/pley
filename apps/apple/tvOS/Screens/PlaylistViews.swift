@@ -180,7 +180,8 @@ struct PlaylistView: View {
                             Label("Rename", systemImage: "pencil")
                         }
                         .accessibilityIdentifier("playlist.rename")
-                        Button(role: .destructive) { deleting = true } label: {
+                        // No destructive role, as Settings' Sign out: the question it opens marks it.
+                        Button { deleting = true } label: {
                             // A key of its own: the PIN pad's Delete erases a digit.
                             Label(localized(keyed: LocalizedStringResource("playlist.delete", defaultValue: "Delete")),
                                   systemImage: "trash")

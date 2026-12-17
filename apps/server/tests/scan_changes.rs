@@ -3,7 +3,7 @@
 //! nothing else; what lies outside stays as it was until the next scan of
 //! the whole library.
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 
@@ -446,10 +446,12 @@ async fn a_library_folder_left_empty_keeps_its_titles() {
     app.media_file("movies/Film One (2001)/Film One (2001).mkv", 1024);
     app.media_file("movies/Film Two (2002)/Film Two (2002).mkv", 1024);
     let lib = library(&app, &admin, "movies", "movies").await;
-    // An unmounted drive: its mount point is there, with nothing in it.
-    for film in ["Film One (2001)", "Film Two (2002)"] {
-        std::fs::remove_dir_all(app.media.path().join("movies").join(film)).unwrap();
-    }
+    // An unmounted drive: its mount point is there, with nothing in it. It
+    // is another folder than the drive's (which stays, so that it can't be
+    // the same): a library folder emptied, the same folder, loses its titles
+    // (`library.rs`).
+    std::fs::rename(app.media.path().join("movies"), app.media.path().join("unmounted")).unwrap();
+    std::fs::create_dir(app.media.path().join("movies")).unwrap();
     changed(&app, lib, &["movies/Film One (2001)"]).await;
     assert_eq!(listed(&app, &admin, lib).await, ["Film One", "Film Two"]);
     // Or with something in it that is no media, as the whole library's scan

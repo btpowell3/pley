@@ -1,0 +1,128 @@
+{
+  "title": "TV na żywo",
+  "tabs": {
+    "guide": "Program TV",
+    "channels": "Kanały"
+  },
+  "categories": {
+    "title": "Kategorie",
+    "all": "Wszystkie kanały",
+    "favourites": "Ulubione",
+    "recent": "Ostatnio oglądane",
+    "regions": "Regiony",
+    "groups": "Grupy",
+    "moreGroups": "Więcej grup",
+    "noGroup": "Bez grupy",
+    "region_one": "{{region}}  ·  {{count, number}} grupa",
+    "region_few": "{{region}}  ·  {{count, number}} grupy",
+    "region_many": "{{region}}  ·  {{count, number}} grup",
+    "region_other": "{{region}}  ·  {{count, number}} grupy",
+    "resultsFor": "Wyniki dla „{{search}}”"
+  },
+  "search": {
+    "rail": "Szukaj",
+    "railWith": "Szukaj: „{{search}}”",
+    "title": "Szukaj w TV na żywo",
+    "prompt": "Kanały, grupy i bieżący program",
+    "search": "Szukaj",
+    "clear": "Wyczyść",
+    "channelsTitle": "Szukaj kanałów",
+    "channelsPrompt": "Kanały i bieżący program"
+  },
+  "page": {
+    "notOpen": "TV na żywo nie jest dostępna dla tego konta.",
+    "notOpenHint": "Administrator może ją udostępnić w przeglądarce, w sekcji Ustawienia → TV na żywo.",
+    "noChannels": "Nie ma jeszcze kanałów.",
+    "noChannelsHint": "Kanały pojawią się tutaj, gdy administrator doda dostawcę IPTV w przeglądarce, w sekcji Ustawienia → TV na żywo.",
+    "loadingGuide": "Wczytywanie programu TV…",
+    "channelCount_one": "{{count, number}} kanał",
+    "channelCount_few": "{{count, number}} kanały",
+    "channelCount_many": "{{count, number}} kanałów",
+    "channelCount_other": "{{count, number}} kanału",
+    "noMatch": "Żaden kanał nie zawiera „{{search}}” w nazwie, numerze ani w nadawanym teraz programie.",
+    "noFavourites": "Nie ma jeszcze ulubionych: kanał dodasz klawiszem Opcje (*).",
+    "nothingWatched": "Nic jeszcze nie oglądano.",
+    "empty": "Brak kanałów.",
+    "guideHint": "OK: oglądaj   ·   Opcje (*): ulubiony   ·   Odtwórz: teraz   ·   Powtórka: szukaj",
+    "cardsHint": "OK: oglądaj   ·   Opcje (*): ulubiony   ·   Powtórka: szukaj"
+  },
+  "channelRange": "Kanały {{from, number}}–{{to, number}} z {{total, number}}",
+  "unnamedChannel": "Kanał {{id}}",
+  "nothingNow": "Teraz nic w programie TV",
+  "noGuide": "Brak programu TV",
+  "noGuideHere": "Brak programu TV dla tego kanału",
+  "guide": {
+    "noInformation": "Brak informacji w programie TV",
+    "noGuide": "Ten kanał nie ma programu TV",
+    "onNow": "Teraz w TV"
+  },
+  "program": {
+    "untitled": "Bez tytułu",
+    "live": "Na żywo",
+    "new": "Premiera"
+  },
+  "time": {
+    "tomorrow": "Jutro",
+    "yesterday": "Wczoraj",
+    "dayAndTime": "{{day}} · {{time}}",
+    "minutesLeft_one": "{{count}} min do końca",
+    "minutesLeft_few": "{{count}} min do końca",
+    "minutesLeft_many": "{{count}} min do końca",
+    "minutesLeft_other": "{{count}} min do końca",
+    "hoursLeft_one": "{{count}} h do końca",
+    "hoursLeft_few": "{{count}} h do końca",
+    "hoursLeft_many": "{{count}} h do końca",
+    "hoursLeft_other": "{{count}} h do końca",
+    "hoursMinutesLeft": "{{hours}} h {{minutes}} min do końca"
+  },
+  "options": {
+    "watch": "Oglądaj kanał {{name}}"
+  },
+  "favourites": {
+    "add": "Dodaj do ulubionych",
+    "remove": "Usuń z ulubionych",
+    "added": "Kanał {{name}} jest w ulubionych",
+    "removed": "Kanał {{name}} usunięto z ulubionych",
+    "mark": "Ulubiony"
+  },
+  "player": {
+    "tuning": "Dostrajanie…",
+    "radio": "Radio",
+    "next": "Potem {{time}} · {{title}}",
+    "bannerHint": "W górę i w dół: kanały   ·   W lewo: {{category}}   ·   Opcje (*): ulubiony   ·   OK: zamknij",
+    "bannerMoreHint": "Powtórka: szczegóły odtwarzania",
+    "listHint": "OK: oglądaj   ·   Opcje (*): ulubiony   ·   Wstecz: zamknij",
+    "listMoreHint": "W lewo: kategorie   ·   Powtórka: szukaj",
+    "categoriesHint": "OK: jej kanały   ·   Wstecz: kanały",
+    "stalled": "Transmisja zatrzymała się i nie udało się jej wznowić.",
+    "channelStopped": "Kanał {{channel}} się zatrzymał",
+    "watchAgain": "Oglądaj ponownie",
+    "otherChannels": "Inne kanały",
+    "watchHere": "Oglądaj tutaj",
+    "watchHereFor": "Oglądaj tutaj zamiast kanału {{channel}}"
+  },
+  "trouble": {
+    "busy": "Wszystkie połączenia są zajęte",
+    "didntStart": "Kanał {{channel}} się nie uruchomił",
+    "notPlaying": "Kanał {{channel}} nie nadaje",
+    "gone": "Tego kanału już nie ma",
+    "goneHint": "Mógł zostać ukryty albo usunięto jego źródło.",
+    "notOpen": "TV na żywo nie jest dostępna dla tego konta",
+    "notOpenHint": "Administrator może ją udostępnić w sekcji Ustawienia → TV na żywo, w przeglądarce.",
+    "stopped": "Zatrzymano TV na żywo",
+    "notWatched": "Nikt już nie ogląda tego kanału.",
+    "stoppedByAdmin": "TV na żywo została zatrzymana przez administratora serwera.",
+    "stoppedElsewhere": "TV na żywo zatrzymano z innego urządzenia.",
+    "you": "Ty, na innym urządzeniu",
+    "someoneElse": "Ktoś inny",
+    "people_one": "{{count, number}} osoba",
+    "people_few": "{{count, number}} osoby",
+    "people_many": "{{count, number}} osób",
+    "people_other": "{{count, number}} osoby",
+    "connectionsWatching_one": "Jedyne połączenie jest zajęte:",
+    "connectionsWatching_few": "Wszystkie {{count, number}} połączenia są zajęte:",
+    "connectionsWatching_many": "Wszystkich {{count, number}} połączeń jest zajętych:",
+    "connectionsWatching_other": "Wszystkie połączenia ({{count, number}}) są zajęte:",
+    "joinHint": "Możesz dołączyć do oglądanego już kanału albo spróbować ponownie, gdy któryś zostanie zatrzymany."
+  }
+}

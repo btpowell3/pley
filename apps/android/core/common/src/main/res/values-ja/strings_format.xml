@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="format_seconds">%1$d秒</string>
+    <string name="format_minutes">%1$d分</string>
+    <string name="format_hours">%1$d時間</string>
+    <string name="format_hours_minutes">%1$d時間%2$d分</string>
+    <string name="format_days_hours">%1$d日%2$d時間</string>
+    <string name="format_runtime_minutes">%1$d分</string>
+    <string name="format_left">残り%1$s</string>
+
+    <plurals name="format_spoken_seconds">
+        <item quantity="other">%1$d秒</item>
+    </plurals>
+    <plurals name="format_spoken_minutes">
+        <item quantity="other">%1$d分</item>
+    </plurals>
+    <plurals name="format_spoken_hours">
+        <item quantity="other">%1$d時間</item>
+    </plurals>
+    <string name="format_spoken_hours_minutes">%1$s%2$s</string>
+    <string name="format_spoken_left">残り%1$s</string>
+
+    <string name="format_never">なし</string>
+    <string name="format_now">たった今</string>
+    <string name="format_this_minute">1分以内</string>
+    <string name="format_this_hour">1時間以内</string>
+    <string name="format_today">今日</string>
+    <string name="format_this_week">今週</string>
+    <string name="format_this_month">今月</string>
+    <string name="format_this_year">今年</string>
+    <string name="format_yesterday">昨日</string>
+    <string name="format_last_week">先週</string>
+    <string name="format_last_month">先月</string>
+    <string name="format_last_year">昨年</string>
+    <string name="format_tomorrow">明日</string>
+    <string name="format_next_week">来週</string>
+    <string name="format_next_month">来月</string>
+    <string name="format_next_year">来年</string>
+    <plurals name="format_seconds_ago">
+        <item quantity="other">%1$d秒前</item>
+    </plurals>
+    <plurals name="format_minutes_ago">
+        <item quantity="other">%1$d分前</item>
+    </plurals>
+    <plurals name="format_hours_ago">
+        <item quantity="other">%1$d時間前</item>
+    </plurals>
+    <plurals name="format_days_ago">
+        <item quantity="other">%1$d日前</item>
+    </plurals>
+    <plurals name="format_weeks_ago">
+        <item quantity="other">%1$d週間前</item>
+    </plurals>
+    <plurals name="format_months_ago">
+        <item quantity="other">%1$dか月前</item>
+    </plurals>
+    <plurals name="format_years_ago">
+        <item quantity="other">%1$d年前</item>
+    </plurals>
+    <plurals name="format_in_seconds">
+        <item quantity="other">%1$d秒後</item>
+    </plurals>
+    <plurals name="format_in_minutes">
+        <item quantity="other">%1$d分後</item>
+    </plurals>
+    <plurals name="format_in_hours">
+        <item quantity="other">%1$d時間後</item>
+    </plurals>
+    <plurals name="format_in_days">
+        <item quantity="other">%1$d日後</item>
+    </plurals>
+    <plurals name="format_in_weeks">
+        <item quantity="other">%1$d週間後</item>
+    </plurals>
+    <plurals name="format_in_months">
+        <item quantity="other">%1$dか月後</item>
+    </plurals>
+    <plurals name="format_in_years">
+        <item quantity="other">%1$d年後</item>
+    </plurals>
+
+    <string name="format_season_episode">S%1$d · E%2$d</string>
+    <string name="format_season_short">S%1$d</string>
+    <string name="format_episode_short">E%1$d</string>
+    <string name="format_season">シーズン%1$d</string>
+    <string name="format_episode">エピソード%1$d</string>
+    <string name="format_season_unnumbered">シーズン</string>
+    <string name="format_specials">特別編</string>
+    <plurals name="format_seasons">
+        <item quantity="other">%1$sシーズン</item>
+    </plurals>
+    <plurals name="format_episodes">
+        <item quantity="other">%1$s話</item>
+    </plurals>
+    <plurals name="format_albums">
+        <item quantity="other">%1$s枚のアルバム</item>
+    </plurals>
+    <string name="format_watched">視聴済み</string>
+    <plurals name="format_unwatched">
+        <item quantity="other">未視聴%1$d話</item>
+    </plurals>
+    <string name="format_finished">聴き終わり</string>
+
+    <string name="format_unknown">不明</string>
+    <string name="format_stereo">ステレオ</string>
+    <string name="format_channels">%1$dch</string>
+    <string name="format_forced">強制</string>
+    <string name="format_external">外部</string>
+    <string name="format_bit_depth">%1$dビット</string>
+    <string name="format_bitrate_unknown">ビットレート不明</string>
+    <string name="format_version">バージョン%1$d</string>
+    <string name="format_any_hdr">すべてのHDR</string>
+    <string name="format_bytes">%1$s B</string>
+    <string name="format_kilobytes">%1$s KB</string>
+    <string name="format_megabytes">%1$s MB</string>
+    <string name="format_gigabytes">%1$s GB</string>
+    <string name="format_terabytes">%1$s TB</string>
+    <string name="format_megabits">%1$s Mbps</string>
+    <string name="format_kilobits">%1$s kbps</string>
+
+    <string name="format_video_transcode">映像のトランスコード</string>
+    <string name="format_video">映像</string>
+    <string name="format_copied">%1$s（コピー）</string>
+    <string name="format_decoded">%1$sデコード</string>
+    <string name="format_burn_in">字幕の焼き込み</string>
+
+    <string name="format_level">レベル%1$s</string>
+    <string name="format_frame_rate">%1$s fps</string>
+    <string name="format_dv_profile">プロファイル%1$s</string>
+    <string name="format_dv_base_layer">%1$s互換のベースレイヤー</string>
+    <string name="format_dv_no_base_layer">互換ベースレイヤーなし</string>
+    <string name="format_dv_full_layer">フルエンハンスメントレイヤー</string>
+    <string name="format_dv_minimal_layer">最小エンハンスメントレイヤー</string>
+
+    <string name="format_language_und">不明</string>
+    <string name="format_language_mul">複数</string>
+    <string name="format_language_zxx">言語なし</string>
+    <string name="format_language_qaa">オリジナル</string>
+    <string name="format_language_cmn">標準中国語</string>
+</resources>

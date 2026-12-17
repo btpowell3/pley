@@ -46,29 +46,6 @@ describe("files this TV's player can't seek in", () => {
   });
 });
 
-describe("kinds of file the TV's <video> seeks in where AVPlay refuses", () => {
-  it("knows a kind once <video> made a seek AVPlay refused there, and forgets it after a while", () => {
-    let now = 0;
-    const memory = storedSeekMemory(store(), "k", () => now);
-    expect(memory.seeksViaElement("mkv/hevc")).toBe(false);
-    memory.seekedViaElement("mkv/hevc", 1);
-    expect(memory.seeksViaElement("mkv/hevc")).toBe(true);
-    expect(memory.seeksViaElement("mp4/hevc")).toBe(false);
-    // Kept apart from the refusals.
-    expect(memory.known("mkv/hevc")).toBe(false);
-    now = SEEK_MEMORY_MS;
-    expect(memory.seeksViaElement("mkv/hevc")).toBe(false);
-  });
-
-  it("survives refusals recorded after it", () => {
-    const memory = storedSeekMemory(store(), "k", () => 0);
-    memory.seekedViaElement("mkv/hevc", 1);
-    memory.refused("mkv/hevc", 2);
-    memory.refused("mkv/hevc", 3);
-    expect(memory.seeksViaElement("mkv/hevc")).toBe(true);
-    expect(memory.known("mkv/hevc")).toBe(true);
-  });
-});
 
 describe("how music reaches a place in each kind of audio file on this TV", () => {
   it("names a file's kind by its address's extension", () => {

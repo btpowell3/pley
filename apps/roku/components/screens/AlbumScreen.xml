@@ -13,6 +13,7 @@
     <script type="text/brightscript" uri="pkg:/components/screens/AlbumScreen.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Ui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Titles.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Url.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Http.brs" />
@@ -25,16 +26,21 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Music.brs" />
     <children>
         <Poster id="backdrop" width="1920" height="1080" loadWidth="320" loadHeight="320" loadDisplayMode="scaleToZoom" opacity="0.12" />
-        <Rectangle translation="[192, 64]" width="420" height="420" color="0x191D24FF" />
-        <Poster id="cover" translation="[192, 64]" width="420" height="420" loadWidth="420" loadHeight="420" loadDisplayMode="scaleToZoom" />
-        <!-- The title, the line under it and the buttons, one under the other
-             whatever the title takes (one line or two). -->
-        <LayoutGroup translation="[192, 508]" layoutDirection="vert" itemSpacings="[12, 40]">
-            <Label id="title" width="460" wrap="true" maxLines="2" color="0xE9EBEFFF" font="font:LargeBoldSystemFont" />
-            <Label id="line" width="460" wrap="true" maxLines="2" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
+        <!-- Android TV's album column, its sizes doubled: the art 440 px in
+             a column 560 wide, room for four buttons in any language, the
+             tracks from x 800. -->
+        <Rectangle translation="[192, 64]" width="440" height="440" color="0x191D24FF" />
+        <Poster id="cover" translation="[192, 64]" width="440" height="440" loadWidth="440" loadHeight="440" loadDisplayMode="scaleToZoom" />
+        <!-- The title, its artist, the line under it and the buttons, one
+             under the other whatever the title takes (one line or two); the
+             artist once the album says whose it is (showLine). -->
+        <LayoutGroup id="column" translation="[192, 528]" layoutDirection="vert" itemSpacings="[12, 40]">
+            <Label id="title" width="560" wrap="true" maxLines="2" color="0xE9EBEFFF" font="font:LargeBoldSystemFont" />
+            <Label id="artist" width="560" color="0xE9EBEFFF" />
+            <Label id="line" width="560" wrap="true" maxLines="2" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
             <ChipRow id="buttons" look="buttons" pad="64" visible="false" />
         </LayoutGroup>
-        <QuickList id="tracks" translation="[700, 64]" itemComponentName="TrackRow" itemSize="[1124, 80]" itemSpacing="[0, 8]" numRows="11" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
-        <Label id="message" translation="[700, 400]" width="1124" wrap="true" horizAlign="center" color="0xA1A9B6FF" font="font:SmallSystemFont" />
+        <QuickList id="tracks" translation="[800, 64]" itemComponentName="TrackRow" itemSize="[1024, 80]" itemSpacing="[0, 8]" numRows="11" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <Label id="message" translation="[800, 400]" width="1024" wrap="true" horizAlign="center" color="0xA1A9B6FF" font="font:SmallSystemFont" />
     </children>
 </component>

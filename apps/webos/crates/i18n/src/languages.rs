@@ -10,13 +10,29 @@ pub enum Language {
     En,
     Fr,
     Es,
+    De,
+    Pl,
+    Tr,
     ZhCn,
     ZhTw,
+    Ja,
+    Ko,
 }
 
 impl Language {
     /// Every language, English first: the fallback.
-    pub const ALL: [Language; 5] = [Language::En, Language::Fr, Language::Es, Language::ZhCn, Language::ZhTw];
+    pub const ALL: [Language; 10] = [
+        Language::En,
+        Language::Fr,
+        Language::Es,
+        Language::De,
+        Language::Pl,
+        Language::Tr,
+        Language::ZhCn,
+        Language::ZhTw,
+        Language::Ja,
+        Language::Ko,
+    ];
 
     /// Its code, as the server and `Accept-Language` write it: "fr", "zh-CN".
     pub const fn code(self) -> &'static str {
@@ -24,30 +40,45 @@ impl Language {
             Language::En => "en",
             Language::Fr => "fr",
             Language::Es => "es",
+            Language::De => "de",
+            Language::Pl => "pl",
+            Language::Tr => "tr",
             Language::ZhCn => "zh-CN",
             Language::ZhTw => "zh-TW",
+            Language::Ja => "ja",
+            Language::Ko => "ko",
         }
     }
 
-    /// Its name in itself, as the language lists show it: "Français", "简体中文".
+    /// Its name in itself, as the language lists show it: "Français", "简体中文", "日本語", "한국어".
     pub const fn name(self) -> &'static str {
         match self {
             Language::En => "English",
             Language::Fr => "Français",
             Language::Es => "Español",
+            Language::De => "Deutsch",
+            Language::Pl => "Polski",
+            Language::Tr => "Türkçe",
             Language::ZhCn => "简体中文",
             Language::ZhTw => "繁體中文",
+            Language::Ja => "日本語",
+            Language::Ko => "한국어",
         }
     }
 
-    /// Its short mark as the globe shows it: "FR", or one character for Chinese ("简").
+    /// Its short mark as the globe shows it: "FR", "JA", or one character for Chinese ("简").
     pub const fn letters(self) -> &'static str {
         match self {
             Language::En => "EN",
             Language::Fr => "FR",
             Language::Es => "ES",
+            Language::De => "DE",
+            Language::Pl => "PL",
+            Language::Tr => "TR",
             Language::ZhCn => "简",
             Language::ZhTw => "繁",
+            Language::Ja => "JA",
+            Language::Ko => "KO",
         }
     }
 
@@ -59,15 +90,20 @@ impl Language {
         match i {
             1 => Language::Fr,
             2 => Language::Es,
-            3 => Language::ZhCn,
-            4 => Language::ZhTw,
+            3 => Language::De,
+            4 => Language::Pl,
+            5 => Language::Tr,
+            6 => Language::ZhCn,
+            7 => Language::ZhTw,
+            8 => Language::Ja,
+            9 => Language::Ko,
             _ => Language::En,
         }
     }
 }
 
 /// The language Pley has for a tag ("fr-CA", "fr_FR", "FR" → French, "zh-Hant" → Traditional
-/// Chinese); none for one it hasn't, or none given.
+/// Chinese, "ja-JP" → Japanese, "ko-KR" → Korean); none for one it hasn't, or none given.
 pub fn supported(tag: Option<&str>) -> Option<Language> {
     let tag = tag?.trim().to_ascii_lowercase();
     let mut parts = tag.split(['-', '_', '.', '@']);

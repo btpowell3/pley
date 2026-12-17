@@ -6,7 +6,7 @@ D3D11VA decoding on an Intel GPU aligns its surfaces as Quick Sync does,
 so they map to Quick Sync without a copy, and VP9, AV1 and the older
 codecs get four more surfaces, for vpp_qsv.
 
-Rebased onto FFmpeg 9.0.2: the same change, at 9.0.2's line numbers.
+Rebased onto FFmpeg 9.1: the same change, at 9.1's line numbers.
 
 From jellyfin-ffmpeg 8.1.3-2, where the patch has no header: its authors
 are in that repository's history. Under FFmpeg's licence, as the files
@@ -15,7 +15,7 @@ it changes.
 diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
 --- a/libavcodec/dxva2.c
 +++ b/libavcodec/dxva2.c
-@@ -616,6 +616,18 @@ int ff_dxva2_common_frame_params(AVCodec
+@@ -646,6 +646,18 @@ int ff_dxva2_common_frame_params(AVCodecContext *avctx,
      else
          surface_alignment = 16;
  
@@ -34,7 +34,7 @@ diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
      /* 1 base work surface */
      num_surfaces = 1;
  
-@@ -623,9 +635,9 @@ int ff_dxva2_common_frame_params(AVCodec
+@@ -653,9 +665,9 @@ int ff_dxva2_common_frame_params(AVCodecContext *avctx,
      if (avctx->codec_id == AV_CODEC_ID_H264 || avctx->codec_id == AV_CODEC_ID_HEVC)
          num_surfaces += 16;
      else if (avctx->codec_id == AV_CODEC_ID_VP9 || avctx->codec_id == AV_CODEC_ID_AV1)
@@ -44,12 +44,12 @@ diff --git a/libavcodec/dxva2.c b/libavcodec/dxva2.c
 -        num_surfaces += 2;
 +        num_surfaces += 2 + 4; /* 4 base work surface in vpp async */
  
-     frames_ctx->sw_format = avctx->sw_pix_fmt == AV_PIX_FMT_YUV420P10 ?
-                             AV_PIX_FMT_P010 : AV_PIX_FMT_NV12;
+     switch (avctx->sw_pix_fmt) {
+     case AV_PIX_FMT_YUV420P10: frames_ctx->sw_format = AV_PIX_FMT_P010; break;
 diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
 --- a/libavutil/hwcontext_d3d11va.c
 +++ b/libavutil/hwcontext_d3d11va.c
-@@ -611,6 +611,35 @@ static int d3d11va_device_find_adapter_b
+@@ -614,6 +614,35 @@ static int d3d11va_device_find_adapter_by_vendor_id(AVHWDeviceContext *ctx, uint
      return -1;
  }
  
@@ -85,7 +85,7 @@ diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
  static int d3d11va_device_create(AVHWDeviceContext *ctx, const char *device,
                                   AVDictionary *opts, int flags)
  {
-@@ -688,6 +717,9 @@ static int d3d11va_device_create(AVHWDev
+@@ -691,6 +720,9 @@ static int d3d11va_device_create(AVHWDeviceContext *ctx, const char *device,
          ID3D10Multithread_Release(pMultithread);
      }
  
@@ -98,7 +98,7 @@ diff --git a/libavutil/hwcontext_d3d11va.c b/libavutil/hwcontext_d3d11va.c
 diff --git a/libavutil/hwcontext_d3d11va.h b/libavutil/hwcontext_d3d11va.h
 --- a/libavutil/hwcontext_d3d11va.h
 +++ b/libavutil/hwcontext_d3d11va.h
-@@ -108,6 +108,16 @@ typedef struct AVD3D11VADeviceContext {
+@@ -112,6 +112,16 @@ typedef struct AVD3D11VADeviceContext {
       * It applies globally to all AVD3D11VAFramesContext allocated from this device context.
       */
      UINT MiscFlags;

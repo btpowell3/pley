@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_fact_model">Model</string>
+    <string name="diagnostics_fact_kind">Rodzaj</string>
+    <string name="diagnostics_fact_memory">Pamięć</string>
+    <string name="diagnostics_fact_tier">Klasa pamięci</string>
+    <string name="diagnostics_fact_buffer">Bufor odtwarzacza</string>
+
+    <string name="diagnostics_kind_phone">Telefon</string>
+
+    <string name="diagnostics_memory_gb">%1$.1f GB</string>
+    <string name="diagnostics_memory_low">%1$s (urządzenie z małą ilością pamięci)</string>
+
+    <string name="diagnostics_buffer_ahead">%1$d–%2$d s do przodu</string>
+    <string name="diagnostics_buffer_bytes">%1$d MiB</string>
+    <string name="diagnostics_buffer_behind">%1$d s wstecz</string>
+</resources>

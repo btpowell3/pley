@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_player_play">Abspielen</string>
+    <string name="tv_player_pause">Pause</string>
+    <string name="tv_player_previous">Zurück</string>
+    <string name="tv_player_next">Weiter</string>
+    <string name="tv_player_subtitles">Untertitel</string>
+    <string name="tv_player_audio">Audio</string>
+    <string name="tv_player_quality">Qualität</string>
+    <string name="tv_player_chapters">Kapitel</string>
+    <string name="tv_player_info">Info</string>
+
+    <string name="tv_player_intro">Intro</string>
+    <string name="tv_player_credits">Abspann</string>
+    <string name="tv_player_seek_back">−%1$d s</string>
+    <string name="tv_player_seek_forward">+%1$d s</string>
+    <string name="tv_player_position">%1$s von %2$s</string>
+    <string name="tv_player_chapter">Kapitel %1$d</string>
+    <string name="tv_player_chapter_named">Kapitel %1$d · %2$s</string>
+    <string name="tv_player_chapter_word">Kapitel</string>
+    <string name="tv_player_chapter_card">%1$s, ab %2$s</string>
+    <plurals name="tv_player_spoken_hours">
+        <item quantity="one">%1$d Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
+    <plurals name="tv_player_spoken_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="tv_player_spoken_seconds">
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
+    </plurals>
+
+    <string name="tv_player_play_now">Jetzt abspielen</string>
+    <string name="tv_player_play_now_in">Jetzt abspielen (%1$d)</string>
+    <string name="tv_player_cancel">Abbrechen</string>
+    <string name="tv_player_next_in">Weiter in %1$d s</string>
+
+    <string name="tv_player_subtitles_off_toast">Untertitel aus</string>
+    <string name="tv_player_subtitles_toast">Untertitel: %1$s</string>
+    <string name="tv_player_play_original">Original abspielen</string>
+    <string name="tv_player_play_original_hint">Original erneut versuchen</string>
+    <string name="tv_player_info_title">Wiedergabedetails</string>
+    <string name="tv_player_info_how">Wiedergabeart</string>
+    <string name="tv_player_info_device">Dieser Fernseher</string>
+    <string name="tv_player_info_video_decoder">Videodecoder</string>
+    <string name="tv_player_info_audio_decoder">Audiodecoder</string>
+    <string name="tv_player_info_picture">Bild</string>
+    <string name="tv_player_info_bit_depth">%1$d Bit</string>
+    <string name="tv_player_info_display">Anzeige</string>
+    <string name="tv_player_info_display_switched">An das Video angepasst</string>
+    <string name="tv_player_info_display_kept">Unverändert</string>
+    <string name="tv_player_info_dropped">Verworfene Bilder</string>
+    <string name="tv_player_info_dropped_value">%1$d von %2$d</string>
+    <string name="tv_player_info_buffer">Im Puffer</string>
+    <string name="tv_player_info_buffer_value">%1$d s</string>
+    <string name="tv_player_info_rebuffers">Hänger</string>
+    <string name="tv_player_info_first_frame">Erstes Bild</string>
+    <string name="tv_player_info_first_frame_value">%1$d ms</string>
+    <string name="tv_player_info_hardware">Hardware</string>
+    <string name="tv_player_info_software">Software</string>
+    <string name="tv_player_info_waiting">Server wird abgefragt…</string>
+
+    <string name="tv_player_transcode_toast">%1$s „Original abspielen“ findest du unter Qualität.</string>
+    <string name="tv_player_slow_server_toast">%1$s Wähle sie unter Qualität.</string>
+    <string name="tv_player_buffering">Wird geladen</string>
+    <string name="tv_player_reconnecting">Verbindung wird wiederhergestellt…</string>
+    <string name="tv_player_error_title">Abspielen nicht möglich</string>
+    <string name="tv_player_offline_title">Server nicht erreichbar</string>
+    <string name="tv_player_try_again">Erneut versuchen</string>
+    <string name="tv_player_back">Zurück</string>
+</resources>

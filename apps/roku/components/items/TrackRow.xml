@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A track in an album's or a playlist's list: its number and title (and
-     artist), and how long it is; or, in an album of several discs, a
-     disc's heading. -->
+<!-- A track in an album's list: its number and title (and artist), and
+     how long it is; or, in an album of several discs, a disc's heading.
+     As Android TV's track lines: on the page at rest, the accent filling
+     the one with the focus. -->
 <component name="TrackRow" extends="Group">
     <interface>
         <field id="itemContent" type="node" onChange="onContent" />
         <field id="itemHasFocus" type="boolean" onChange="onFocus" />
         <field id="listHasFocus" type="boolean" value="true" onChange="onFocus" />
+        <field id="width" type="float" onChange="onWidth" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/items/TrackRow.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
@@ -14,9 +16,10 @@
     <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <children>
-        <Rectangle id="background" width="1124" height="80" color="0x12151AFF" />
-        <Rectangle id="bar" width="6" height="80" color="0x38BDF8FF" visible="false" />
-        <Label id="title" translation="[32, 0]" width="760" height="80" vertAlign="center" color="0xE9EBEFFF" font="font:SmallSystemFont" />
+        <Poster id="fill" width="1124" height="80" uri="pkg:/images/ui/r6.9.png" blendColor="0x38BDF8FF" visible="false" />
+        <!-- The title as wide as the row leaves it, short of the artist's
+             column when there is one. -->
+        <Label id="title" translation="[32, 0]" width="936" height="80" vertAlign="center" color="0xE9EBEFFF" font="font:SmallSystemFont" />
         <Label id="subtitle" translation="[800, 0]" width="180" height="80" vertAlign="center" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
         <Label id="duration" translation="[984, 0]" width="108" height="80" horizAlign="right" vertAlign="center" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
         <!-- "Disc 2", at the foot of its row, over the disc's tracks. -->

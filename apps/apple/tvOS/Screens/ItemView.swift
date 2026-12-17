@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyPlayer
 import PleyScreens
 import SwiftUI
@@ -7,14 +8,16 @@ import SwiftUI
 /// A title's page for the sofa (docs/APPLE.md, Item pages): the backdrop
 /// fills the screen behind the title, where it sits, its facts and summary,
 /// and a row of buttons: Play or Resume, From start, Request more seasons
-/// (a show some of whose seasons may still be asked for), Watched, My
-/// List, the trailer, the profile's rating, the version, audio and
+/// (a show some of whose seasons may still be asked for), Watched,
+/// Shuffle (a show or a season), My List, the trailer, the profile's rating, the version, audio and
 /// subtitles, and More. A movie or show someone asked for has its
 /// request's stage under its facts, with the download's bar while it
 /// comes. Below, rows: a show's seasons and episodes, extras, cast, More
 /// Like This, details and Media info. An item that isn't a title (an
 /// artist, an album, a track, an extra) shows the page it belongs on.
 struct ItemView: View {
+    /// The theme, whose background the backdrop fades into.
+    @Environment(\.palette) private var palette
     @ObservedObject private var app: AppModel
     @StateObject private var model: ItemModel
     /// A player was open: once it closes, the page reads the item again
@@ -83,17 +86,17 @@ struct ItemView: View {
 
     // MARK: Hero
 
-    /// The backdrop behind the whole page, darkened towards the text.
+    /// The backdrop behind the whole page, faded into the theme's background towards the text.
     private func backdrop(_ page: ItemPage) -> some View {
         ServerImage(app: app, paths: page.backdrops, width: 1920, symbol: nil, limit: ImageLoader.deviceBackdropLimit)
-            .frame(width: 1920, height: 1080)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             .overlay {
-                LinearGradient(colors: [.black.opacity(0.85), .black.opacity(0.35), .clear],
+                LinearGradient(colors: [palette[.bg].opacity(0.85), palette[.bg].opacity(0.35), .clear],
                                startPoint: .leading, endPoint: .trailing)
             }
             .overlay {
-                LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom)
+                LinearGradient(colors: [.clear, palette[.bg].opacity(0.9)], startPoint: .center, endPoint: .bottom)
             }
             .ignoresSafeArea()
             .accessibilityHidden(true)
@@ -141,36 +144,13 @@ struct ItemView: View {
         .frame(minHeight: 860, alignment: .bottomLeading)
     }
 
+    /// The facts in a line, the rating and the quality boxed, as the other TV apps write them.
     @ViewBuilder private func meta(_ page: ItemPage) -> some View {
         if !page.meta.isEmpty {
-            HStack(spacing: 16) {
-                ForEach(Array(page.meta.enumerated()), id: \.offset) { index, part in
-                    if index > 0 { Text(verbatim: "·") }
-                    switch part {
-                    case .text(let text):
-                        Text(text)
-                    case .contentRating(let rating):
-                        Text(rating)
-                            .padding(.horizontal, 8)
-                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary, lineWidth: 2))
-                    case .rating(let rating):
-                        Label(rating, systemImage: "star.fill")
-                    case .badges(let badges):
-                        ForEach(badges, id: \.self) { badge in
-                            Text(badge)
-                                .font(.caption.bold())
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 2)
-                                .background(.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 4))
-                        }
-                    }
-                }
-            }
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(page.spokenMeta)
-            .accessibilityIdentifier("item.meta")
+            FactsLine(parts: page.meta)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(page.spokenMeta)
+                .accessibilityIdentifier("item.meta")
         }
     }
 
@@ -187,6 +167,7 @@ struct ItemView: View {
                     } label: {
                         Label(page.primary.label, systemImage: "play.fill")
                     }
+                    .buttonStyle(.pleyPrimary)
                     .focused($playFocused)
                     .accessibilityValue(page.primary.timeLeft)
                     .accessibilityIdentifier("item.play")
@@ -194,8 +175,9 @@ struct ItemView: View {
                         Button {
                             play(model.request(fromStart: true))
                         } label: {
-                            Label("From start", systemImage: "arrow.counterclockwise")
+                            Image(systemName: "arrow.counterclockwise")
                         }
+                        .buttonStyle(.pleyIcon)
                         .accessibilityLabel("Play from start")
                         .accessibilityIdentifier("item.playFromStart")
                     }
@@ -206,6 +188,7 @@ struct ItemView: View {
                     } label: {
                         Label(RequestWords.moreSeasons, systemImage: "plus")
                     }
+                    .buttonStyle(.pleyOutlined)
                     .accessibilityIdentifier("item.requestMore")
                 }
                 if page.markable {
@@ -214,16 +197,30 @@ struct ItemView: View {
                     } label: {
                         Image(systemName: page.watched ? "checkmark.circle.fill" : "checkmark.circle")
                     }
+                    .buttonStyle(.pleyIcon)
                     .accessibilityLabel("Watched")
                     .accessibilityValue(page.watched ? "Watched" : "Not watched")
                     .accessibilityIdentifier("item.watched")
+                }
+                // A show's or a season's episodes in a random order, each once:
+                // after Watched, as on Android TV, a symbol as its neighbors are.
+                if model.canShuffle {
+                    Button {
+                        Task { play(await model.shuffleRequest()) }
+                    } label: {
+                        Image(systemName: "shuffle")
+                    }
+                    .buttonStyle(.pleyIcon)
+                    .accessibilityLabel("Shuffle")
+                    .accessibilityIdentifier("item.shuffle")
                 }
                 if let listed = page.myList {
                     Button {
                         Task { await model.toggleMyList() }
                     } label: {
-                        Image(systemName: listed ? "checkmark" : "plus")
+                        Image(systemName: listed ? "bookmark.fill" : "bookmark")
                     }
+                    .buttonStyle(.pleyIcon)
                     .accessibilityLabel(listed ? "Remove from My List" : "Add to My List")
                     .accessibilityIdentifier("item.myList")
                 }
@@ -233,6 +230,7 @@ struct ItemView: View {
                     } label: {
                         Image(systemName: "film")
                     }
+                    .buttonStyle(.pleyIcon)
                     .accessibilityLabel("Trailer")
                     .accessibilityIdentifier("item.trailer")
                 }
@@ -306,6 +304,8 @@ struct ItemView: View {
             } label: {
                 Image(systemName: "ellipsis")
             }
+            .menuStyle(.button)
+            .buttonStyle(.pleyIcon)
             .accessibilityLabel("More")
             .accessibilityIdentifier("item.more")
         }
@@ -345,9 +345,7 @@ struct ItemView: View {
                     HStack(spacing: 20) {
                         ForEach(section.seasons) { tab in
                             Button(tab.title) { model.selectSeason(tab.id) }
-                                .font(.callout)
-                                .buttonStyle(.bordered)
-                                .tint(tab.id == section.selected ? .white : nil)
+                                .buttonStyle(.pleyTab(selected: tab.id == section.selected))
                                 .accessibilityAddTraits(tab.id == section.selected ? .isSelected : [])
                                 .accessibilityIdentifier("item.season.\(tab.id)")
                         }
@@ -538,6 +536,7 @@ struct ChoiceButton: View {
                 Image(systemName: symbol)
             }
         }
+        .buttonStyle(PleyButtonStyle(kind: text == nil ? .icon : .outlined))
         .accessibilityLabel(title)
         .accessibilityValue(value)
         .confirmationDialog(title, isPresented: $open, titleVisibility: .visible) {
@@ -614,7 +613,7 @@ private struct EpisodeCard: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .accessibilityLabel(episode.spokenLabel)
             .accessibilityValue(episode.spokenValue)
             .accessibilityAction(named: "Play", play)
@@ -647,8 +646,7 @@ private struct CastCard: View {
             Button(action: open) {
                 AvatarView(app: app, name: person.name, path: person.photoUrl, color: nil, size: size)
             }
-            .buttonStyle(.borderless)
-            .clipShape(Circle())
+            .buttonStyle(.outlineCircle)
             .accessibilityLabel([person.name, person.character.map { localized("as \($0)") }].compactMap { $0 }
                 .joined(separator: ", "))
             .accessibilityHint("Opens their page")

@@ -34,6 +34,17 @@ describe("MediaCard", () => {
     expect(screen.getByText("DV")).toBeInTheDocument();
   });
 
+  it("shows how far a rewatch got instead of the watched check", () => {
+    const watched = { position_ms: 0, watched: true, play_count: 1 };
+    const { container, unmount } = renderWithProviders(<MediaCard item={makeItem({ duration_ms: 120_000, user_state: watched })} width={200} />);
+    expect(container.querySelector(".lucide-check")).not.toBeNull();
+    unmount();
+    const rewatch = { ...watched, position_ms: 30_000 };
+    const card = renderWithProviders(<MediaCard item={makeItem({ duration_ms: 120_000, user_state: rewatch })} width={200} />);
+    expect(card.container.querySelector(".lucide-check")).toBeNull();
+    expect(card.container.querySelector('[style*="width: 25%"]')).not.toBeNull();
+  });
+
   it("leaves music alone", async () => {
     const requests = mockApi({});
     renderWithProviders(<MediaCard item={makeItem({ id: 43, kind: "album" })} width={200} />);

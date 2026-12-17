@@ -6,9 +6,24 @@
       "fr": "Français",
       "es": "Español",
       "zh-CN": "简体中文",
-      "zh-TW": "繁體中文"
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "automatic": "自动（{{language}}）"
+  },
+  "dateFormat": {
+    "label": "日期格式",
+    "automatic": "自动（{{example}}）"
+  },
+  "timeFormat": {
+    "label": "时钟格式",
+    "automatic": "自动（{{example}}）",
+    "hours24": "24 小时制（{{example}}）",
+    "hours12": "12 小时制（{{example}}）"
   },
   "title": "设置",
   "categories": {
@@ -76,11 +91,13 @@
     "playerAvplayHint": "所有视频都使用三星 AVPlay，与以前相同"
   },
   "audio": {
-    "intro": "Dolby Digital、Dolby Digital Plus 和 Atmos 始终直通。如果你的功放支持这些格式，请开启以下选项；否则 Pley 会进行转换。",
+    "intro": "Dolby Digital、Dolby Digital Plus 和 Atmos 始终直通。如果你的功放支持 TrueHD 和 DTS，请开启相应选项；否则 Pley 会进行转换。",
     "truehd": "直通 Dolby TrueHD",
     "truehdHint": "仅适用于能从电视接收 TrueHD 的功放",
     "dts": "直通 DTS",
-    "dtsHint": "仅适用于能从电视接收 DTS 的功放"
+    "dtsHint": "仅适用于能从电视接收 DTS 的功放",
+    "streamSurround": "转换的视频使用环绕声",
+    "streamSurroundHint": "如果视频播放时没有声音，请关闭"
   },
   "display": {
     "size": "字幕大小",

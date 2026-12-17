@@ -1,6 +1,8 @@
 //! Start pley when the user logs in: the `Run` registry key on Windows, a
-//! LaunchAgent on macOS and an XDG autostart entry on Linux. The entry runs
-//! the current executable with the arguments pley was started with.
+//! LaunchAgent on macOS and an XDG autostart entry on Linux, each running the
+//! current executable with the arguments pley was started with. PleyServer.app
+//! on macOS 13 and later is a login item of its own instead, which macOS
+//! opens without arguments.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -19,10 +21,20 @@ pub fn set_enabled(enabled: bool) -> anyhow::Result<()> {
     if enabled { platform::enable(&command()?) } else { platform::disable() }
 }
 
+/// Whether start-at-login can be turned on here. Not on macOS for a pley run
+/// from a disk image, or from where macOS keeps a downloaded app until it is
+/// moved (App Translocation): both are read-only, and gone by the next login.
+pub fn available() -> bool {
+    #[cfg(target_os = "macos")]
+    return platform::available();
+    #[allow(unreachable_code)]
+    true
+}
+
 /// The current executable and its arguments.
 fn command() -> anyhow::Result<(PathBuf, Vec<OsString>)> {
     let exe = std::env::current_exe().context("locating the pley executable")?;
-    Ok((exe, std::env::args_os().skip(1).collect()))
+    Ok((exe, crate::config::args().skip(1).collect()))
 }
 
 /// Quote one argument the way `CommandLineToArgvW` and the MSVC runtime
@@ -166,11 +178,98 @@ mod platform {
         Some(dirs::home_dir()?.join("Library/LaunchAgents").join(format!("{}.plist", super::AGENT_LABEL)))
     }
 
-    pub fn is_enabled() -> bool {
-        plist_path().is_some_and(|p| p.exists())
+    /// PleyServer.app's login item, when pley runs as the app.
+    #[cfg(feature = "tray")]
+    fn login_item() -> Option<crate::desktop::login_item::LoginItem> {
+        crate::desktop::login_item::app()
     }
 
-    pub fn enable((exe, args): &(PathBuf, Vec<OsString>)) -> anyhow::Result<()> {
+    /// Without the menu bar (no `tray` feature) there is no app to add.
+    #[cfg(not(feature = "tray"))]
+    enum NoLoginItem {}
+
+    #[cfg(not(feature = "tray"))]
+    impl NoLoginItem {
+        fn is_enabled(&self) -> bool {
+            match *self {}
+        }
+        fn awaits_approval(&self) -> bool {
+            match *self {}
+        }
+        fn enable(&self) -> anyhow::Result<()> {
+            match *self {}
+        }
+        fn disable(&self) -> anyhow::Result<()> {
+            match *self {}
+        }
+    }
+
+    #[cfg(not(feature = "tray"))]
+    fn login_item() -> Option<NoLoginItem> {
+        None
+    }
+
+    pub fn available() -> bool {
+        use std::os::unix::ffi::OsStrExt;
+        let Some(exe) =
+            std::env::current_exe().ok().and_then(|exe| std::ffi::CString::new(exe.as_os_str().as_bytes()).ok())
+        else {
+            return false;
+        };
+        // SAFETY: a zeroed statfs is valid for statfs to fill.
+        let mut fs: libc::statfs = unsafe { std::mem::zeroed() };
+        // SAFETY: a NUL-terminated path and a statfs to fill.
+        if unsafe { libc::statfs(exe.as_ptr(), &mut fs) } != 0 {
+            return true;
+        }
+        fs.f_flags & libc::MNT_RDONLY as u32 == 0
+    }
+
+    pub fn is_enabled() -> bool {
+        match login_item() {
+            // The archive's launch agent, if it's left, is retired on enabling.
+            Some(item) => item.is_enabled(),
+            None => plist_path().is_some_and(|p| p.exists()),
+        }
+    }
+
+    pub fn enable(command: &(PathBuf, Vec<OsString>)) -> anyhow::Result<()> {
+        match login_item() {
+            Some(item) => {
+                let registered = item.enable();
+                // A launch agent of an earlier pley (the archive's) would start
+                // a second one, also once the user approves the login item.
+                if registered.is_ok() || item.awaits_approval() {
+                    retire_agent()?;
+                }
+                registered
+            }
+            None => write_agent(command),
+        }
+    }
+
+    pub fn disable() -> anyhow::Result<()> {
+        let item = login_item().map(|item| item.disable()).transpose();
+        let agent = if login_item().is_some() { retire_agent() } else { remove_agent() };
+        item.and(agent)
+    }
+
+    /// As the app: stops and removes a launch agent of an earlier pley. The
+    /// archive's has KeepAlive, so launchd would go on starting it until the
+    /// user signs out; not this process's own, which launchd names so.
+    fn retire_agent() -> anyhow::Result<()> {
+        if plist_path().is_some_and(|p| p.exists())
+            && std::env::var("XPC_SERVICE_NAME").is_ok_and(|name| name != super::AGENT_LABEL)
+        {
+            // SAFETY: getuid has no preconditions.
+            let uid = unsafe { libc::getuid() };
+            let target = format!("gui/{uid}/{}", super::AGENT_LABEL);
+            let _ = std::process::Command::new("/bin/launchctl").args(["bootout", &target]).output();
+        }
+        remove_agent()
+    }
+
+    fn write_agent((exe, args): &(PathBuf, Vec<OsString>)) -> anyhow::Result<()> {
         let path = plist_path().context("no home folder")?;
         let arguments: String = std::iter::once(exe.as_os_str())
             .chain(args.iter().map(OsString::as_os_str))
@@ -206,7 +305,7 @@ mod platform {
         std::fs::write(&path, plist).with_context(|| format!("writing {}", path.display()))
     }
 
-    pub fn disable() -> anyhow::Result<()> {
+    fn remove_agent() -> anyhow::Result<()> {
         match plist_path().map(std::fs::remove_file) {
             Some(Err(err)) if err.kind() != std::io::ErrorKind::NotFound => Err(err.into()),
             _ => Ok(()),

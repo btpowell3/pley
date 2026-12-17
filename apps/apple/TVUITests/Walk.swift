@@ -120,7 +120,7 @@ struct Walk {
     func startSignedOut() {
         let add = button("servers.add")
         if add.waitForExistence(timeout: 8) { return }
-        if tile.exists || app.tabBars.buttons["Settings"].exists {
+        if tile.exists || railButtons["Settings"].exists {
             openSettings()
             signOut()
         } else if button("profiles.profile.\(Admin.adminName)").exists {
@@ -188,28 +188,30 @@ struct Walk {
         seeHome("the same")
     }
 
-    /// The tab bar, which hides while the focus is down in a page: Up until
-    /// it shows.
+    /// The rail's entries, down the left of every page.
+    var railButtons: XCUIElementQuery { app.otherElements["shell.rail"].buttons }
+
+    /// The rail, which opens once the focus comes to it: Left until it has the focus.
     func showTabs() {
-        for _ in 0..<8 where !app.tabBars.buttons.firstMatch.exists {
-            remote.press(.up)
-            _ = app.tabBars.buttons.firstMatch.waitForExistence(timeout: 1)
+        for _ in 0..<8 where railButtons.matching(NSPredicate(format: "hasFocus == true")).count == 0 {
+            remote.press(.left)
+            _ = railButtons.firstMatch.waitForExistence(timeout: 1)
         }
     }
 
     /// The Settings tab, which holds the profile and Sign out.
     func openSettings() {
         showTabs()
-        let tab = app.tabBars.buttons["Settings"]
-        focus(tab, "the Settings tab", first: [.up, .right])
+        let tab = railButtons["Settings"]
+        focus(tab, "the Settings tab", first: [.left, .down])
         remote.press(.select)
         wait(element("me.name"), "Settings")
     }
 
     func openHome() {
         showTabs()
-        let tab = app.tabBars.buttons["Home"]
-        focus(tab, "the Home tab", first: [.up, .left])
+        let tab = railButtons["Home"]
+        focus(tab, "the Home tab", first: [.left, .up])
         remote.press(.select)
     }
 

@@ -1,0 +1,284 @@
+{
+  "names": {
+    "requests": "Anfragen",
+    "yourRequests": "Deine Anfragen"
+  },
+  "kind": {
+    "movie": "Film",
+    "show": "Serie"
+  },
+  "tmdb": {
+    "credit": "Details und Bilder von TMDB.",
+    "notice": "Dieses Produkt nutzt die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert."
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} Staffel",
+    "seasons_other": "{{count, number}} Staffeln",
+    "episodes_one": "{{count, number}} Folge",
+    "episodes_other": "{{count, number}} Folgen",
+    "movies_one": "{{count, number}} Film",
+    "movies_other": "{{count, number}} Filme"
+  },
+  "quoted": "„{{text}}“",
+  "badge": {
+    "library": "In der Mediathek",
+    "partial": "Teilweise in der Mediathek",
+    "requested": "Angefragt",
+    "declined": "Abgelehnt"
+  },
+  "restricted": "Über der Altersgrenze dieses Kontos",
+  "notOpen": "Anfragen sind für dieses Konto nicht freigegeben.",
+  "signInToDecide": "Melde dich erneut an, um hier zu genehmigen und abzulehnen.",
+  "askedAlready": "Jemand hat das schon angefragt.",
+  "unreachable": "Dein Server ist nicht erreichbar",
+  "declined": {
+    "plain": "Abgelehnt.",
+    "because": "Abgelehnt: „{{reason}}“.",
+    "when": "Abgelehnt. Du kannst {{when}} erneut anfragen.",
+    "becauseWhen": "Abgelehnt: „{{reason}}“. Du kannst {{when}} erneut anfragen."
+  },
+  "seasons": {
+    "list_one": "Staffel {{list}}",
+    "list_other": "Staffeln {{list}}",
+    "andSpecials": "{{seasons}} und Specials",
+    "specials": "Specials",
+    "season": "Staffel {{number}}"
+  },
+  "season": {
+    "library": "In der Mediathek",
+    "partly": "Teilweise in der Mediathek",
+    "requested": "Angefragt",
+    "declined": "Abgelehnt",
+    "episodesInLibrary_one": "{{count}} von {{episodes}} Folgen in der Mediathek",
+    "episodesInLibrary_other": "{{count}} von {{episodes}} Folgen in der Mediathek",
+    "airs": "Ausstrahlung: {{day}}",
+    "notAired": "Noch nicht ausgestrahlt"
+  },
+  "picker": {
+    "title": "Welche Staffeln?",
+    "pickOne": "Wähle eine Staffel.",
+    "request_one": "{{count}} Staffel anfragen",
+    "request_other": "{{count}} Staffeln anfragen"
+  },
+  "allowance": {
+    "canAsk": "Du kannst noch {{list}} anfragen.",
+    "moreMovies_one": "{{count, number}} weiteren Film",
+    "moreMovies_other": "{{count, number}} weitere Filme",
+    "moreSeasons_one": "{{count, number}} weitere Staffel",
+    "moreSeasons_other": "{{count, number}} weitere Staffeln",
+    "moviesUsedUp": "Du hast vorerst alle Filme angefragt, die du kannst.",
+    "moviesUsedUpUntil": "Du hast vorerst alle Filme angefragt, die du kannst. Weitere kannst du {{when}} anfragen.",
+    "seasonsUsedUp": "Du hast vorerst alle Staffeln angefragt, die du kannst.",
+    "seasonsUsedUpUntil": "Du hast vorerst alle Staffeln angefragt, die du kannst. Weitere kannst du {{when}} anfragen.",
+    "allUsedUp": "Du hast vorerst alles angefragt, was du kannst.",
+    "allUsedUpUntil": "Du hast vorerst alles angefragt, was du kannst: weitere Filme {{movies}}, weitere Staffeln {{seasons}}.",
+    "limits": "Limit: {{list}} pro 7 Tage.",
+    "and": "{{first}} und {{second}}"
+  },
+  "stage": {
+    "pending": "Wartet auf Genehmigung",
+    "approved": "Genehmigt",
+    "declined": "Abgelehnt",
+    "failed": "Senden fehlgeschlagen",
+    "notSent": "Noch nicht gesendet",
+    "notSentLine": "Sie konnte noch nicht zum Download gesendet werden: Ein Administrator sieht sie sich an.",
+    "retry": "Neuer Versuch {{when}}.",
+    "notOut": "Noch nicht erschienen",
+    "out": "Erscheint: {{day}}",
+    "airs": "Ausstrahlung: {{day}}",
+    "searching": "Wird gesucht",
+    "importing": "Wird zur Mediathek hinzugefügt",
+    "partial": "{{seasons}} bereit",
+    "partialSome": "Einige Staffeln bereit",
+    "available": "Bereit zum Ansehen",
+    "outOfReach": "Bereit, in einer Mediathek, die du nicht öffnen kannst: Frag einen Administrator",
+    "gone": "Nicht mehr in einer Mediathek"
+  },
+  "download": {
+    "downloading": "Wird heruntergeladen",
+    "queued": "Wartet auf Download",
+    "paused": "Download pausiert",
+    "warning": "Beim Download gibt es ein Problem",
+    "importing": "Wird zur Mediathek hinzugefügt",
+    "progress": "Wird heruntergeladen: {{percent}} %"
+  },
+  "asked": {
+    "byYou": "Von dir angefragt",
+    "byName": "Angefragt von {{name}}",
+    "bySomeone": "Von jemand anderem angefragt",
+    "youFollow": "Du folgst der Anfrage",
+    "following_one": "{{count}} Person folgt",
+    "following_other": "{{count}} Personen folgen"
+  },
+  "actions": {
+    "remove": "Entfernen",
+    "withdraw": "Zurückziehen",
+    "unwatch": "Nicht mehr folgen",
+    "approve": "Genehmigen",
+    "retry": "Erneut versuchen",
+    "decline": "Ablehnen",
+    "declineReason": "Mit Begründung ablehnen…",
+    "handled": "Als manuell hinzugefügt markieren",
+    "delete": "Löschen",
+    "askAgain": "Erneut anfragen"
+  },
+  "confirm": {
+    "remove": "„{{title}}“ aus deinen Anfragen entfernen?",
+    "withdraw": "Deine Anfrage für „{{title}}“ zurückziehen?",
+    "delete": "Diese Anfrage löschen?",
+    "deleteBody": "Radarr und Sonarr behalten, was sie schon haben."
+  },
+  "done": {
+    "removed": "„{{title}}“ aus deinen Anfragen entfernt.",
+    "withdrew": "Deine Anfrage für „{{title}}“ zurückgezogen.",
+    "unfollowed": "Du folgst „{{title}}“ nicht mehr.",
+    "approved": "„{{title}}“ genehmigt.",
+    "retrying": "„{{title}}“ wird erneut versucht.",
+    "declined": "„{{title}}“ abgelehnt.",
+    "handled": "„{{title}}“ als manuell hinzugefügt markiert.",
+    "deleted": "Anfrage für „{{title}}“ gelöscht."
+  },
+  "asking": {
+    "following": "Du erfährst es, wenn „{{title}}“ bereit ist.",
+    "failed": "„{{title}}“ angefragt, aber die Anfrage konnte noch nicht zum Download gesendet werden.",
+    "pending": "„{{title}}“ angefragt: Ein Administrator entscheidet.",
+    "approved": "„{{title}}“ ist genehmigt und unterwegs."
+  },
+  "news": {
+    "ready": "„{{title}}“ ist bereit zum Ansehen.",
+    "seasonsReady_one": "{{seasons}} von „{{title}}“ ist jetzt verfügbar.",
+    "seasonsReady_other": "{{seasons}} von „{{title}}“ sind jetzt verfügbar.",
+    "specialsReady": "Die Specials von „{{title}}“ sind jetzt verfügbar.",
+    "several_one": "{{count}} deiner Anfragen hat Neuigkeiten",
+    "several_other": "{{count}} deiner Anfragen haben Neuigkeiten"
+  },
+  "problem": {
+    "off": "Anfragen sind ausgeschaltet",
+    "offText": "Dieser Server nimmt keine Anfragen für Filme und Serien an.",
+    "noAccess": "Anfragen sind für dieses Konto nicht freigegeben",
+    "noAccessText": "Ein Administrator kann ihm erlauben, Filme und Serien anzufragen.",
+    "tmdbDown": "TMDB antwortet nicht",
+    "tmdbDownText": "Versuche es gleich noch einmal.",
+    "tmdbKey": "TMDB hat den Schlüssel dieses Servers abgelehnt",
+    "tmdbKeyManage": "Prüfe ihn im Web unter Einstellungen → Metadaten.",
+    "tmdbKeyText": "Ein Administrator muss ihn prüfen.",
+    "signIn": "Melde dich erneut an, um Filme und Serien anzufragen",
+    "askAgain": "Du kannst {{when}} erneut anfragen.",
+    "declined": "Sie wurde abgelehnt.",
+    "askMore": "Du kannst {{when}} weitere anfragen.",
+    "atMostMovies_one": "Du kannst höchstens {{count, number}} Film pro 7 Tage anfragen: Wähle weniger aus.",
+    "atMostMovies_other": "Du kannst höchstens {{count, number}} Filme pro 7 Tage anfragen: Wähle weniger aus.",
+    "atMostSeasons_one": "Du kannst höchstens {{count, number}} Staffel pro 7 Tage anfragen: Wähle weniger aus.",
+    "atMostSeasons_other": "Du kannst höchstens {{count, number}} Staffeln pro 7 Tage anfragen: Wähle weniger aus.",
+    "tooMany": "Das ist mehr, als du auf einmal anfragen kannst: Wähle weniger aus.",
+    "missing": "TMDB kennt diesen Titel nicht."
+  },
+  "buttons": {
+    "signIn": "Anmelden",
+    "open": "Öffnen",
+    "details": "Details",
+    "request": "Anfragen",
+    "requested": "Angefragt",
+    "following": "Du folgst",
+    "stopFollowing": "Nicht mehr folgen",
+    "tellMeToo": "Mich auch benachrichtigen",
+    "requestMoreSeasons": "Weitere Staffeln anfragen",
+    "overview": "Übersicht",
+    "retry": "Erneut versuchen",
+    "showMore": "Mehr anzeigen",
+    "seeAll": "Alle anzeigen",
+    "back": "Zurück",
+    "cancel": "Abbrechen"
+  },
+  "signInAgain": {
+    "title": "Erneut anmelden?",
+    "body": "Dieser Fernseher meldet sich vom Server ab und zeigt einen Code, um ihn erneut zu verbinden.",
+    "bodyServer": "Dieser Fernseher meldet sich von {{server}} ab und zeigt einen Code, um ihn erneut zu verbinden."
+  },
+  "title": {
+    "notOnTmdb": "Nicht auf TMDB",
+    "notOnTmdbText": "TMDB kennt diesen Titel nicht, oder er kann hier nicht angezeigt werden.",
+    "loadFailed": "Dieser Titel konnte nicht geladen werden",
+    "seasons": "Staffeln",
+    "cast": "Besetzung"
+  },
+  "discover": {
+    "lists": {
+      "trending": "Diese Woche angesagt",
+      "movies": "Beliebte Filme",
+      "shows": "Beliebte Serien",
+      "upcoming": "Bald im Kino",
+      "anime": "Beliebte Anime"
+    },
+    "loadFailed": "„Entdecken“ konnte nicht geladen werden",
+    "nothing": "Gerade nichts hier",
+    "nothingText": "Die Listen von TMDB haben nichts, was dieses Profil anfragen kann. Suche stattdessen nach einem Titel.",
+    "nothingInList": "Diese Liste von TMDB hat nichts, was dieses Profil anfragen kann.",
+    "nothingYet": "Hier ist noch nichts",
+    "nothingSoFar": "Die bisher gelesenen Seiten von TMDB haben nichts, was dieses Profil anfragen kann.",
+    "couldNotLoad": "Konnte nicht geladen werden",
+    "resultsFor": "Ergebnisse für „{{query}}“",
+    "searchFailed": "TMDB-Suche fehlgeschlagen",
+    "nothingFound": "Nichts auf TMDB passt zu „{{query}}“",
+    "nothingFoundHint": "Versuche eine andere Schreibweise oder den Titel in seiner Originalsprache.",
+    "nothingYetFor": "Noch nichts für „{{query}}“"
+  },
+  "page": {
+    "loadFailed": "Die Anfragen konnten nicht geladen werden",
+    "all": "Alle",
+    "attention": "Zu erledigen",
+    "statuses": {
+      "pending": "Offen",
+      "approved": "Genehmigt",
+      "available": "Verfügbar",
+      "declined": "Abgelehnt",
+      "failed": "Fehlgeschlagen"
+    },
+    "kinds": {
+      "all": "Filme und Serien",
+      "movie": "Filme",
+      "show": "Serien"
+    },
+    "everyone": "Alle",
+    "askedBy": "Angefragt von",
+    "titleFilter": "Titel",
+    "search": "Suchen",
+    "findSomething": "Etwas zum Anfragen finden",
+    "newest": "Hier stehen die neuesten {{number}}: Filtere, um die anderen zu finden.",
+    "deletedMeanwhile": "Diese Anfrage wurde inzwischen gelöscht.",
+    "empty": {
+      "filtered": "Keine passenden Anfragen",
+      "filteredText": "Versuche andere Filter.",
+      "attention": "Nichts zu erledigen",
+      "attentionText": "Anfragen, die auf eine Entscheidung warten oder nicht gesendet werden konnten, erscheinen hier.",
+      "none": "Noch nichts angefragt",
+      "noneText": "Finde Filme und Serien unter Entdecken und frag an, was die Mediatheken nicht haben.",
+      "noneTextOff": "Anfragen, die du gestellt hast oder denen du folgst, erscheinen hier."
+    }
+  },
+  "decline": {
+    "title": "„{{title}}“ ablehnen?",
+    "nameSees": "{{name}} sieht, dass sie abgelehnt wurde, und deine Begründung, falls du eine angibst.",
+    "someoneSees": "Wer angefragt hat, sieht, dass sie abgelehnt wurde, und deine Begründung, falls du eine angibst.",
+    "reason": "Begründung (optional)",
+    "done": "Fertig"
+  },
+  "time": {
+    "justNow": "gerade eben",
+    "minutesAgo": "vor {{minutes}} Min.",
+    "hoursAgo_one": "vor {{count}} Stunde",
+    "hoursAgo_other": "vor {{count}} Stunden",
+    "yesterday": "gestern",
+    "daysAgo_one": "vor {{count}} Tag",
+    "daysAgo_other": "vor {{count}} Tagen",
+    "now": "jetzt",
+    "inMinutes": "in {{minutes}} Min.",
+    "inHours_one": "in {{count}} Stunde",
+    "inHours_other": "in {{count}} Stunden",
+    "tomorrow": "morgen",
+    "inDays_one": "in {{count}} Tag",
+    "inDays_other": "in {{count}} Tagen",
+    "today": "heute",
+    "dayAt": "{{day}} um {{time}}"
+  }
+}

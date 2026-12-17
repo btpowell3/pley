@@ -229,7 +229,7 @@ pub struct TileText {
     pub progress: Option<f32>,
     /// A show's or a season's episodes not watched yet.
     pub unwatched: u32,
-    /// The tick: watched, with nothing unwatched under it.
+    /// The tick: watched, with nothing unwatched under it and no bar.
     pub watched: bool,
 }
 
@@ -272,7 +272,8 @@ pub fn tile_text(item: &ItemSummary, kind: TileKind) -> TileText {
         subtitle,
         progress: in_progress.then(|| progress_fraction(item.user_state.position_ms, item.duration_ms)),
         unwatched: u32::try_from(unwatched).unwrap_or(u32::MAX),
-        watched: item.user_state.watched && unwatched == 0,
+        // A rewatch stopped part way shows its bar, not the tick.
+        watched: item.user_state.watched && unwatched == 0 && !in_progress,
     }
 }
 
@@ -600,6 +601,12 @@ mod tests {
         m.rating = Some(7.94);
         let tile = tile_text(&m, TileKind::Poster);
         assert_eq!((tile.subtitle.as_str(), tile.watched, tile.progress), ("2016", true, None));
+        // A rewatch stopped part way: its bar and time left, not the tick, and Resume.
+        m.user_state.position_ms = 1_740_000;
+        let tile = tile_text(&m, TileKind::Poster);
+        assert_eq!((tile.subtitle.as_str(), tile.watched, tile.progress), ("1h 27m left", false, Some(0.25)));
+        assert!(home_info(&m, None).in_progress);
+        m.user_state.position_ms = 0;
         let info = home_info(&m, None);
         assert_eq!((info.rating.as_str(), info.runtime.as_str(), info.year.as_str()), ("7.9", "1h 56m", "2016"));
         m.rating = Some(0.0);

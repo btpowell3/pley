@@ -30,7 +30,7 @@ class LanguageTest {
     val folder = TemporaryFolder()
 
     private val french = listOf(Locale.CANADA_FRENCH)
-    private val german = listOf(Locale.GERMANY)
+    private val italian = listOf(Locale.ITALY)
 
     /** As the data side says it: a server that answered without a language is from before languages. */
     private fun signedIn(
@@ -45,11 +45,17 @@ class LanguageTest {
     fun theAccountsThenTheDevicesThenTheServersThenEnglish() {
         assertEquals(Language.Spanish, signedIn("es", server = "fr").wanted(french))
         assertEquals(Language.French, signedIn(null, server = "es").wanted(french))
-        assertEquals(Language.French, signedIn(null, server = "fr").wanted(german))
+        assertEquals(Language.French, signedIn(null, server = "fr").wanted(italian))
         assertEquals(Language.French, signedIn(null, server = null).wanted(french))
-        assertEquals(Language.English, signedIn(null, server = null).wanted(german))
+        assertEquals(Language.English, signedIn(null, server = null).wanted(italian))
+        assertEquals(Language.Turkish, signedIn("tr", server = "fr").wanted(french))
+        assertEquals(Language.Turkish, signedIn(null, server = "tr").wanted(italian))
+        assertEquals(Language.Japanese, signedIn("ja", server = "fr").wanted(french))
+        assertEquals(Language.Japanese, signedIn(null, server = "ja").wanted(italian))
+        assertEquals(Language.Korean, signedIn("ko", server = "fr").wanted(french))
+        assertEquals(Language.Korean, signedIn(null, server = "ko").wanted(italian))
         // A code Pley doesn't have counts as none.
-        assertEquals(Language.French, signedIn("de", server = "fr").wanted(german))
+        assertEquals(Language.French, signedIn("it", server = "fr").wanted(italian))
         assertEquals(Language.French, signedIn("pt", server = "xx").wanted(french))
     }
 
@@ -60,12 +66,12 @@ class LanguageTest {
         // Without it, the device's waits for the account; a device in a language Pley doesn't have, for the server too.
         assertNull(signedIn(null, accountKnown = false, server = "fr").wanted(french))
         assertEquals(Language.French, signedIn(null, server = null, serverKnown = false).wanted(french))
-        assertNull(signedIn(null, server = null, serverKnown = false).wanted(german))
-        assertEquals(Language.French, signedIn(null, server = "fr", serverKnown = true).wanted(german))
+        assertNull(signedIn(null, server = null, serverKnown = false).wanted(italian))
+        assertEquals(Language.French, signedIn(null, server = "fr", serverKnown = true).wanted(italian))
         assertNull(LanguageSources.Unknown.wanted(french))
         // No account: the device's.
         assertEquals(Language.French, LanguageSources.NoAccount.wanted(french))
-        assertEquals(Language.English, LanguageSources.NoAccount.wanted(german))
+        assertEquals(Language.English, LanguageSources.NoAccount.wanted(italian))
     }
 
     @Test
@@ -74,14 +80,14 @@ class LanguageTest {
         // Before the system's languages, and before the server's.
         assertEquals(spanish, LanguageSources.NoAccount.wanted(french, picked = spanish))
         assertEquals(spanish, signedIn(null, server = "fr").wanted(french, picked = spanish))
-        assertEquals(spanish, signedIn(null, server = "fr").wanted(german, picked = spanish))
+        assertEquals(spanish, signedIn(null, server = "fr").wanted(italian, picked = spanish))
         // The account's own comes first.
-        assertEquals(Language.French, signedIn("fr", server = "en").wanted(german, picked = spanish))
+        assertEquals(Language.French, signedIn("fr", server = "en").wanted(italian, picked = spanish))
         // It doesn't go before the account's answer, nor while nothing is known.
-        assertNull(signedIn(null, accountKnown = false, server = null, serverKnown = false).wanted(german, picked = spanish))
+        assertNull(signedIn(null, accountKnown = false, server = null, serverKnown = false).wanted(italian, picked = spanish))
         assertNull(LanguageSources.Unknown.wanted(french, picked = spanish))
         // Without it, the server's answer isn't waited for.
-        assertEquals(spanish, signedIn(null, server = null, serverKnown = false).wanted(german, picked = spanish))
+        assertEquals(spanish, signedIn(null, server = null, serverKnown = false).wanted(italian, picked = spanish))
     }
 
     @Test
@@ -90,18 +96,18 @@ class LanguageTest {
         // A Pley from before languages (its GET /api/server named none): the account's answer isn't waited for.
         val older = signedIn(null, accountKnown = false, server = null)
         assertEquals(false, older.keepsLanguage)
-        assertEquals(spanish, older.wanted(german, picked = spanish))
+        assertEquals(spanish, older.wanted(italian, picked = spanish))
         assertEquals(Language.French, older.wanted(french))
-        assertEquals(Language.English, older.wanted(german))
+        assertEquals(Language.English, older.wanted(italian))
         // What an account saved means nothing there: this device's.
-        assertEquals(spanish, signedIn("fr", accountKnown = false, server = null).wanted(german, picked = spanish))
-        assertEquals(Language.English, signedIn("fr", server = null).wanted(german))
+        assertEquals(spanish, signedIn("fr", accountKnown = false, server = null).wanted(italian, picked = spanish))
+        assertEquals(Language.English, signedIn("fr", server = null).wanted(italian))
         // One without the route that names a language: for a device in a language Pley doesn't have, the server's, once it said it.
-        assertEquals(spanish, signedIn(null, accountKnown = false, server = "fr", keepsLanguage = false).wanted(german, picked = spanish))
-        assertEquals(Language.French, signedIn("es", accountKnown = false, server = "fr", keepsLanguage = false).wanted(german))
-        assertNull(signedIn(null, accountKnown = false, server = null, serverKnown = false, keepsLanguage = false).wanted(german))
+        assertEquals(spanish, signedIn(null, accountKnown = false, server = "fr", keepsLanguage = false).wanted(italian, picked = spanish))
+        assertEquals(Language.French, signedIn("es", accountKnown = false, server = "fr", keepsLanguage = false).wanted(italian))
+        assertNull(signedIn(null, accountKnown = false, server = null, serverKnown = false, keepsLanguage = false).wanted(italian))
         // A current server's account is still waited for.
-        assertNull(signedIn(null, accountKnown = false, server = "fr").wanted(german, picked = spanish))
+        assertNull(signedIn(null, accountKnown = false, server = "fr").wanted(italian, picked = spanish))
     }
 
     @Test
@@ -124,7 +130,7 @@ class LanguageTest {
         val sources = collect(data.graph.language.sources)
         testScheduler.runCurrent()
         assertEquals(signedIn(null, server = "fr"), sources.last())
-        assertEquals(Language.French, sources.last().wanted(german))
+        assertEquals(Language.French, sources.last().wanted(italian))
     }
 
     @Test
@@ -205,8 +211,8 @@ class LanguageTest {
         val now = sources.last()
         assertEquals(signedIn("es", accountKnown = false, server = null), now)
         // The language picked on this device shows, and what the account saved means nothing there.
-        assertEquals(Language.French, now.wanted(german, picked = Language.French))
-        assertEquals(Language.English, now.wanted(german))
+        assertEquals(Language.French, now.wanted(italian, picked = Language.French))
+        assertEquals(Language.English, now.wanted(italian))
     }
 
     @Test

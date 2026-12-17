@@ -64,6 +64,8 @@ def executeJSONRPC(request):
 PLAYLIST_MUSIC, PLAYLIST_VIDEO = 0, 1
 # What Player.play was given: (item, listitem, startpos).
 played = []
+# Whether Kodi's music player has something (Player.isPlayingAudio).
+playing_audio = False
 # What else the player was asked to do: ("pause",), ("seekTime", seconds),
 # ("playnext",), ("playprevious",), ("playselected", place, playlist).
 asked = []
@@ -79,6 +81,9 @@ class Player:
         if isinstance(item, PlayList):
             self.playlist = item.kind
         played.append((item, listitem, startpos))
+
+    def isPlayingAudio(self):
+        return playing_audio
 
     def pause(self):
         asked.append(("pause",))

@@ -52,7 +52,7 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 | `--plex-bind` | `web` (Pley's own port) | [Plex-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:32400`), several as with `--bind` |
 | `--jellyfin-bind` | `web` (Pley's own port) | [Jellyfin-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:8096`), several as with `--bind` |
 | `--data-dir` | `%LOCALAPPDATA%\pley`, `~/Library/Application Support/pley`, `~/.local/share/pley` | Database, caches and artwork ([STORAGE.md](STORAGE.md)) |
-| `--ffmpeg`, `--ffprobe` | from `PATH` | Passed to the transcoder |
+| `--ffmpeg`, `--ffprobe` | `ffmpeg\bin` beside `pley`, where the Windows archive has them, else from `PATH` | Passed to the transcoder |
 | `--transcoder-url` | | Use a transcoder running elsewhere instead of starting one |
 | `--web-dir` | | Serve the web app from a folder instead of the embedded copy |
 | `--log` | `info` | Log filter, e.g. `info,pley=debug`; also written to `logs/pley.log` |
@@ -62,7 +62,11 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 
 Everything else is set in the web app:
 
-- **Settings → Server**: the server name, metadata sources and keys, scanning.
+- **Settings → Server**: the server name, language and country, scanning,
+  sign-in and apps.
+- **Settings → Metadata**: where titles' details and subtitles come from,
+  with their keys, in sections for movies and TV shows, music, audiobooks,
+  intros and credits (TheIntroDB), and subtitles.
 - **Settings → Transcoder**: hardware acceleration, tone mapping, whether
   video is transcoded at all, and how many streams run at once (video
   transcodes, and all of them).
@@ -89,7 +93,7 @@ its console window, or signing out.
 |---|---|---|
 | Movies | [TMDB](https://www.themoviedb.org) | Free API key |
 | TV shows | TMDB, [TheTVDB](https://thetvdb.com) or [TVmaze](https://www.tvmaze.com) | TMDB's key; TheTVDB's key (and subscriber PIN for user-supported keys); none for TVmaze |
-| Music | [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org) | None |
+| Music | [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org); artists' pictures from [fanart.tv](https://fanart.tv) | None; fanart.tv's free personal key for artists' pictures |
 | Audiobooks | [Open Library](https://openlibrary.org), and [Audnexus](https://audnex.us) for books with an Audible ASIN | None |
 
 - *Automatic* uses TMDB for TV when it has a key, then TheTVDB, else TVmaze.
@@ -111,6 +115,13 @@ its console window, or signing out.
   in air date order.
 - MusicBrainz only fills in what the tags lack and allows one request a
   second, so the first look-up of a big music library takes a while.
+- MusicBrainz has no pictures of artists. With a fanart.tv personal key
+  (free, from [fanart.tv](https://fanart.tv/get-an-api-key/)), Pley gets
+  an artist's picture and background there once MusicBrainz knows the
+  artist. Without a key, nothing is sent to fanart.tv. Pictures in the
+  artist's folder (`artist.jpg`, `folder.jpg`, `fanart.jpg`) win. Saving a
+  key looks up again the artists MusicBrainz knows that miss a picture or
+  background. When fanart.tv doesn't answer, the next scan asks it again.
 - Audiobooks are looked up on Open Library by their title and writer, for
   a summary, year and cover. Books whose files carry an Audible ASIN tag
   (`asin`, as Libation and OpenAudible write it) are looked up by it on
@@ -128,8 +139,9 @@ data from TVmaze is licensed
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). TV metadata
 from TheTVDB; please consider adding missing information or subscribing.
 Music data from MusicBrainz is public domain (CC0); covers from the Cover Art
-Archive belong to their owners. Open Library's data is public domain (CC0);
-audiobook data and covers from Audnexus belong to their owners.
+Archive and artists' pictures from fanart.tv belong to their owners. Open
+Library's data is public domain (CC0); audiobook data and covers from Audnexus
+belong to their owners.
 
 ## NFO files
 
@@ -143,6 +155,12 @@ TV libraries, at each scan:
 | Show | `tvshow.nfo` in the show's folder |
 | Season | `season.nfo` in the season's folder: its title and summary only |
 | Episode | `<video name>.nfo`; a file of several episodes holds one `<episodedetails>` each |
+
+Some tools write every video's file as an episode's, `<episodedetails>`
+instead of `<movie>`. Beside a movie, Pley reads it as the movie's, as
+Jellyfin, Emby and Kodi up to 21 do: its fields and lock are the movie's.
+Its ids aren't, as they would name an episode, so the movie is searched
+for by name.
 
 - **Ids**: TMDB, IMDb, TheTVDB and TVmaze (`<uniqueid>`, or the older
   `<tmdbid>`, `<imdbid>`, `<tvdbid>`, `<id>`), or a link to the title's page
@@ -188,7 +206,7 @@ the same item, with its watch state and its place in My List.
 Pley never writes NFO files. A file bigger than 1 MiB, or a link to
 anything but an NFO file, is skipped.
 
-Reading NFO files is on by default; Settings → Server's NFO files switch
+Reading NFO files is on by default; Settings → Metadata's NFO files switch
 (the `read_nfo` setting, [API.md](API.md#system-admin)) turns it off.
 Turning it on or off scans every library; turned off, what NFO files set
 goes back as when they are removed.
@@ -217,20 +235,24 @@ Shows/The Expanse/Season 01/The Expanse - S01E01.strm
   episode, edition, `-trailer`. Artwork, subtitle files and an NFO file
   beside it are its own, and several `.strm` files of one movie are its
   versions.
-- **Its first line is the address**: the first that isn't empty and
+- **Its first line is the target**: the first that isn't empty and
   doesn't start with `#`. It must be an `http://` or `https://` address of
-  a media file (MKV, MP4, WebM, MPEG-TS…), with ranges for seeking. A name
-  and password in it (`https://name:password@host/…`) are sent as the
-  address asks.
-- **Kodi's headers** after the address are sent with every request:
+  a media file (MKV, MP4, WebM, MPEG-TS…), with ranges for seeking, or an
+  absolute path to a video or audio file on the server (`/mnt/…`, or on
+  Windows a drive's, `C:\…`). A name and password in an address
+  (`https://name:password@host/…`) are sent as the address asks.
+- **Kodi's headers** after an `http://` or `https://` address are sent with
+  every request:
   `https://host/film.mkv|User-Agent=VLC%2F3.0&Referer=https%3A%2F%2Fhost%2F`.
   Pley takes `User-Agent`, `Referer`, `Origin`, `Cookie`, `Authorization`,
   `Accept` and `Accept-Language`, and leaves Kodi's other options out.
-- **What isn't read**: a path (`/mnt/…`, `C:\…`, `\\nas\…`, `file://`),
-  a relative address, any other protocol (`rtsp`, `rtmp`, `smb`, `ftp`,
-  `plugin://`), a playlist (an `.m3u8` address) and a file over 64 KiB. Such
-  a file is listed, and playing it says what is wrong with it. To have a
-  video elsewhere on the disk in a library, link to it instead.
+- **What isn't read**: a relative path (`../film.mkv`, `film.mkv`), a path
+  to something other than a video or audio file, a Windows network or
+  device path (`\\nas\…`, `\\?\…`; link a folder on a drive to the share
+  instead, `mklink /D`), `file://`, any other
+  protocol (`rtsp`, `rtmp`, `smb`, `ftp`, `plugin://`), a playlist (an
+  `.m3u8` address) and a file over 64 KiB. Such a file is listed, and
+  playing it says what is wrong with it.
 - **The address stays on the server.** No app, no player and no log gets
   it. A player that plays the video as it is reads it through Pley, which
   asks the address; a stream is made by the transcoder from what Pley

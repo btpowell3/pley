@@ -1,0 +1,90 @@
+name: Apple
+
+# Pley for iPhone, iPad, Mac and Apple TV (docs/APPLE.md): the String
+# Catalogs' translations, PleyKit's tests on the Mac, and the three apps
+# built with their UI tests. The UI tests themselves aren't run: they walk
+# the apps on simulators for a long time, and are run on a Mac by hand.
+on:
+  push:
+    branches: [master]
+    paths:
+      - apps/apple/**
+      - .github/workflows/apple.yml
+  pull_request:
+    paths:
+      - apps/apple/**
+      - .github/workflows/apple.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request replaces its running checks; master runs them all.
+  group: apple-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to commits.
+jobs:
+  strings:
+    name: Strings
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 apps/apple/scripts/check-strings.py
+
+  tests:
+    name: PleyKit's tests
+    # Xcode 26: the apps use iOS 26.2's APIs where they're there.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      # Through Xcode: from the command line, `swift test` fails the plural
+      # and language tests. One test at a time: on the runners' few cores,
+      # the tests' deadlines slip when all of them run at once.
+      - name: Tests on the Mac
+        working-directory: apps/apple/PleyKit
+        run: >-
+          xcodebuild test -quiet -scheme PleyKit-Package -destination 'platform=macOS'
+          -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/PleyKit.xcresult"
+          CODE_SIGNING_ALLOWED=NO
+      # -quiet leaves out why a test failed: each failure and its message.
+      - name: What failed
+        if: failure()
+        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/PleyKit.xcresult" --compact
+
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: iPhone and iPad, scheme: Pley, ui-tests: PleyUITests, destination: "generic/platform=iOS Simulator" }
+          - { name: Apple TV, scheme: PleyTV, ui-tests: PleyTVUITests, destination: "generic/platform=tvOS Simulator" }
+          - { name: Mac, scheme: Pley, ui-tests: "", destination: "platform=macOS" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      # Unsigned: these builds are only compiled, never run.
+      - name: The app
+        env:
+          SCHEME: ${{ matrix.scheme }}
+          DESTINATION: ${{ matrix.destination }}
+        run: xcodebuild build -quiet -project apps/apple/Pley.xcodeproj -scheme "$SCHEME" -destination "$DESTINATION" CODE_SIGNING_ALLOWED=NO
+      - name: Its UI tests
+        if: matrix.ui-tests != ''
+        env:
+          SCHEME: ${{ matrix.ui-tests }}
+          DESTINATION: ${{ matrix.destination }}
+        run: xcodebuild build-for-testing -quiet -project apps/apple/Pley.xcodeproj -scheme "$SCHEME" -destination "$DESTINATION" CODE_SIGNING_ALLOWED=NO

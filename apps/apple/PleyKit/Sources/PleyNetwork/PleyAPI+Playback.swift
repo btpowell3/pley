@@ -4,6 +4,11 @@ import PleyModel
 /// A request without a body.
 private struct NoBody: Encodable, Sendable {}
 
+/// `GET /api/items/{id}/episodes`'s answer.
+private struct EpisodeIds: Decodable, Sendable {
+    var ids: [Int]
+}
+
 /// Items and playback (docs/API.md, "Items" and "Playback").
 extension PleyAPI {
     /// `GET /api/items/{id}`.
@@ -20,6 +25,36 @@ extension PleyAPI {
     public func next(_ id: Int) async throws -> ItemSummary? {
         try await client.get("/api/items/\(id)/next", as: MaybeItem.self).item
     }
+
+    /// `GET /api/items/{id}/episodes`: the episodes show or season `id`
+    /// plays, by id, in order, or in a random order with `shuffle` (a
+    /// show's without its Specials). `nil` from a server without the route,
+    /// which can't shuffle.
+    public func episodes(of id: Int, shuffle: Bool = false) async throws -> [Int]? {
+        do {
+            let query = shuffle ? [URLQueryItem(name: "shuffle", value: "true")] : []
+            return try await client.get("/api/items/\(id)/episodes", query: query, as: EpisodeIds.self).ids
+        } catch PleyError.api(status: 404, _, _), PleyError.api(status: 405, _, _) {
+            return nil
+        }
+    }
+
+    /// `GET /api/items?ids=`: the items `ids` names, `itemsPage` at most, in
+    /// that order, those the profile may see (a player's queue, a page at a
+    /// time). `nil` from a server without the route.
+    public func items(_ ids: [Int]) async throws -> [ItemSummary]? {
+        guard !ids.isEmpty else { return [] }
+        let list = ids.prefix(Self.itemsPage).map(String.init).joined(separator: ",")
+        do {
+            return try await client.get("/api/items", query: [URLQueryItem(name: "ids", value: list)],
+                                        as: ItemList.self).items
+        } catch PleyError.api(status: 404, _, _), PleyError.api(status: 405, _, _) {
+            return nil
+        }
+    }
+
+    /// The most items `items(_:)` asks for at once, the server's most.
+    public static let itemsPage = 200
 
     /// `POST /api/playback`: a session, and how the item plays in it.
     public func startPlayback(_ request: PlaybackRequest) async throws -> PlaybackInfo {

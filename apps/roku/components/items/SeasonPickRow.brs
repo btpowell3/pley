@@ -4,6 +4,8 @@ sub init()
     m.background = m.top.findNode("background")
     m.bar = m.top.findNode("bar")
     m.body = m.top.findNode("body")
+    m.box = m.top.findNode("box")
+    m.fill = m.top.findNode("fill")
     m.tick = m.top.findNode("tick")
     m.name = m.top.findNode("name")
     m.state = m.top.findNode("state")
@@ -17,7 +19,10 @@ sub onContent()
     if season = invalid then return
     m.name.text = season.title
     m.state.text = season.line
-    m.tick.visible = season.ticked = true
+    ticked = season.ticked = true
+    m.tick.visible = ticked
+    m.fill.visible = ticked
+    m.box.visible = not ticked
     m.body.opacity = 1.0
     if season.askable <> true then m.body.opacity = 0.45
 end sub

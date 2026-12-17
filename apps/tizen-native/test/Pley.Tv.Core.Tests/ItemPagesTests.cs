@@ -42,11 +42,14 @@ public class ItemPagesTests
     }
 
     [Fact]
-    public void A_watched_movie_plays_again_rather_than_resuming()
+    public void A_watched_movie_plays_again_and_resumes_a_rewatch_stopped_part_way()
     {
-        var p = Page(Movie(positionMs: 3_480_000, watched: true));
-        Assert.Equal(PrimaryKind.Play, p.Primary.Kind);
-        Assert.True(p.Watched);
+        var again = Page(Movie(watched: true));
+        Assert.Equal(PrimaryKind.Play, again.Primary.Kind);
+        Assert.True(again.Watched);
+        var rewatch = Page(Movie(positionMs: 3_480_000, watched: true));
+        Assert.Equal(PrimaryKind.Resume, rewatch.Primary.Kind);
+        Assert.True(rewatch.Watched);
     }
 
     [Fact]
@@ -260,11 +263,14 @@ public class ItemPagesTests
     }
 
     [Fact]
-    public void Dates_follow_the_order_of_the_language()
+    public void Dates_are_written_as_the_Date_format_writes_them()
     {
         Assert.Equal("Apr 1, 2023", ItemFormat.Date("2023-04-01", Us));
         Assert.Equal("March 12, 2024", ItemFormat.LongDate("2024-03-12", Us));
-        Assert.Equal("12 March 2024", ItemFormat.LongDate("2024-03-12", new CultureInfo("en-GB")));
+        // English's order is the TV's region's, not its culture's: with none, the month comes first (DateFormatInUseTests has a region's).
+        Assert.Equal("March 12, 2024", ItemFormat.LongDate("2024-03-12", new CultureInfo("en-GB")));
+        Assert.Equal("12. März 2024", ItemFormat.LongDate("2024-03-12", new CultureInfo("de-DE")));
+        Assert.Equal("1. Apr. 2023", ItemFormat.Date("2023-04-01", new CultureInfo("de-DE")));
         Assert.Equal("soon", ItemFormat.Date("soon", Us));
     }
 

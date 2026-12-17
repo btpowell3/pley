@@ -1,0 +1,79 @@
+{
+  "language": {
+    "choose": "Wybierz język"
+  },
+  "servers": {
+    "title": "Wybierz serwer",
+    "enterAddress": "Wpisz adres",
+    "searchNetwork": "Przeszukaj sieć",
+    "forgetHint": "Przytrzymaj OK na zapisanym serwerze, aby go zapomnieć.",
+    "checkingRange": "Sprawdzanie: {{range}}…",
+    "checkingNetwork": "Sprawdzanie tej sieci…",
+    "looking": "Szukanie serwerów Pley w twojej sieci…",
+    "noneFound": "Nie znaleziono serwerów. Upewnij się, że telewizor i serwer są w tej samej sieci.",
+    "forgetTitle": "Zapomnieć serwer {{name}}?",
+    "forgetBody": "Aplikacja Pley wyloguje z niego ten telewizor i usunie zapisane z niego dane.",
+    "forget": "Zapomnij",
+    "notYours": "Inny niż zapisany",
+    "notEncrypted": "Bez szyfrowania",
+    "onNetwork": "W tej sieci",
+    "connecting": "Łączenie z serwerem {{address}}…",
+    "unreachable": "Brak połączenia"
+  },
+  "address": {
+    "title": "Wpisz adres serwera",
+    "placeholder": "192.168.1.20 lub pley.example.com",
+    "connect": "Połącz",
+    "checking": "Sprawdzanie…",
+    "port": "Domyślnie używany jest port {{port}}."
+  },
+  "problem": {
+    "badAddress": "Wpisz adres, np. nas, 192.168.1.20 lub pley.example.com.",
+    "notPley": "Pod adresem {{address}} coś odpowiada, ale to nie jest Pley.",
+    "unreachable": "Nie udało się połączyć z serwerem {{address}}: {{reason}}",
+    "unencrypted": "Połączenie z serwerem {{address}} nie jest szyfrowane: to, co oglądasz, może zostać odczytane po drodze. Użyj jego adresu https, jeśli go ma, albo naciśnij ponownie Połącz, aby mimo to kontynuować."
+  },
+  "link": {
+    "title": "Zaloguj się do Pley",
+    "changeServer": "Zmień serwer",
+    "scan": "Zeskanuj kod telefonem",
+    "goTo": "lub wejdź na",
+    "enterCode": "i wpisz ten kod",
+    "sameWifi": "Telefon musi być w tej samej sieci Wi-Fi co ten telewizor.",
+    "otherDevice": "Lub otwórz Pley na zalogowanym urządzeniu → Połącz telewizor",
+    "newCode": "Pobierz nowy kod",
+    "scanCamera": "Zeskanuj aparatem telefonu",
+    "gettingCode": "Pobieranie kodu…",
+    "waiting": "Oczekiwanie na zatwierdzenie…",
+    "retrying": "Brak połączenia z serwerem. Ponowna próba za {{seconds}} s",
+    "declined": "Prośbę odrzucono",
+    "expired": "Kod wygasł: naciśnij OK, aby pobrać nowy",
+    "signedInAs": "Zalogowano jako {{name}}",
+    "signedIn": "Zalogowano",
+    "twoStepRequired": "Ten serwer wymaga logowania dwuetapowego: jeśli jeszcze go nie masz, skonfigurujesz je na telefonie."
+  },
+  "approve": {
+    "anyTitle": "Zaloguj się na inny profil",
+    "anyIntro": "Zatwierdź ten kod na telefonie zalogowanym w aplikacji Pley i wybierz tam profil.",
+    "otherProfile": "Użyj innego profilu",
+    "title": "Zatwierdź na telefonie",
+    "intro": "Profil {{name}} wymaga hasła: zatwierdź ten kod na telefonie zalogowanym w aplikacji Pley i wybierz tam profil {{name}}."
+  },
+  "errors": {
+    "notAddress": "to nie jest adres serwera",
+    "unreachable": "nie można połączyć się z serwerem: sprawdź jego adres i czy jest włączony",
+    "tooOld": "ten serwer jest za stary dla tej aplikacji",
+    "noCodes": "ten serwer nie obsługuje jeszcze logowania kodem: zaktualizuj go albo zaloguj się hasłem",
+    "moved": "ten serwer odpowiada pod innym adresem: otwórz go pod tamtym adresem",
+    "failed": "serwer nie mógł odpowiedzieć (HTTP {{status}})",
+    "callsItself": "ten serwer przedstawia się jako {{name}}: otwórz go pod tym adresem albo sprawdź, czy serwer proxy przed nim przekazuje nagłówek Host",
+    "signInElsewhere": "ten serwer kieruje aplikacje do logowania pod inny adres: Pley tego nie obsługuje",
+    "approveElsewhere": "ten serwer każe zatwierdzać telewizory pod innym adresem: Pley tego nie obsługuje",
+    "unreadable": "nie można odczytać odpowiedzi serwera: spróbuj ponownie",
+    "codeSpent": "ten kod już nie działa: pobierz nowy",
+    "signedOut": "wylogowano cię: zaloguj się ponownie",
+    "widerScope": "serwer przyznał więcej uprawnień, niż żąda ta aplikacja: wylogowano",
+    "unkept": "nie udało się zachować logowania na tym urządzeniu: zaloguj się ponownie",
+    "unencrypted": "adres tego serwera jest poza twoją siecią, a połączenie z nim nie jest szyfrowane: aby się zalogować, otwórz go pod adresem https"
+  }
+}

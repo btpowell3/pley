@@ -10,17 +10,19 @@
         <field id="playKey" type="string" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/items/SkipButton.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Colors.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <children>
-        <!-- Quiet over the picture: dark and see-through inside a light
-             outline, which it always has, holding the focus while it shows.
-             280 wide, wider for longer words (onText). -->
-        <Rectangle id="fill" width="280" height="60" color="0x000000A6" />
-        <Rectangle id="lineTop" width="280" height="2" color="0xE9EBEFE6" />
-        <Rectangle id="lineBottom" translation="[0, 58]" width="280" height="2" color="0xE9EBEFE6" />
-        <Rectangle id="lineLeft" translation="[0, 2]" width="2" height="56" color="0xE9EBEFE6" />
-        <Rectangle id="lineRight" translation="[278, 2]" width="2" height="56" color="0xE9EBEFE6" />
-        <Label id="label" width="280" height="60" horizAlign="center" vertAlign="center" color="0xE9EBEFFF" font="font:SmallSystemFont" />
+        <!-- Quiet over the picture, as Android TV's: dark and see-through
+             inside a light outline, which it always has, holding the focus
+             while it shows; a button's height and corners (the theme's:
+             init), its words then Lucide's chevrons. As wide as they need
+             (onText), its right edge at x 280, where the player puts it. -->
+        <Poster id="fill" translation="[0, 0]" width="280" height="72" blendColor="0x000000A6" />
+        <Poster id="edge" translation="[0, 0]" width="280" height="72" blendColor="0xE9EBEFE6" />
+        <Label id="label" height="72" vertAlign="center" color="0xE9EBEFFF" />
+        <Poster id="chevrons" width="36" height="36" uri="pkg:/images/ui/icon-chevrons-right-36.png" blendColor="0xE9EBEFFF" />
     </children>
 </component>

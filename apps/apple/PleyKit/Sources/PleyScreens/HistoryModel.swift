@@ -18,7 +18,7 @@ public struct HistoryRow: Identifiable, Hashable, Sendable {
     public let device: String?
     /// The picture's paths to try in order: its own, its parent's, its grandparent's.
     public let pictures: [String]
-    /// Albums, artists and tracks have square art; the rest posters.
+    /// Albums, artists, tracks and books have square art; the rest posters.
     public let square: Bool
     /// The page the row opens: a track's album, with the track.
     public let opens: Screen
@@ -40,6 +40,10 @@ public struct HistoryRow: Identifiable, Hashable, Sendable {
             title = item.title
             subtitle = [item.grandparentTitle, item.parentTitle].compactMap { $0 }.filter { !$0.isEmpty }
                 .joined(separator: " · ")
+        case .part:
+            // A part heard lists under its book.
+            title = item.parentTitle.flatMap { $0.isEmpty ? nil : $0 } ?? item.title
+            subtitle = item.parentTitle.flatMap { $0.isEmpty ? nil : $0 } == nil ? "" : item.title
         default:
             title = item.title
             subtitle = item.year.map(String.init) ?? ""
@@ -47,7 +51,7 @@ public struct HistoryRow: Identifiable, Hashable, Sendable {
         time = Words.relative(entry.viewedAt, now: now)
         device = entry.device.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
         pictures = Tile.posters(item)
-        square = [.album, .artist, .track].contains(item.kind)
+        square = [.album, .artist, .track, .audiobook, .part].contains(item.kind)
         opens = Screen.page(of: item)
         spoken = [title, subtitle, time, device.map { localized("on \($0)") }].compactMap { $0 }.filter { !$0.isEmpty }
             .joined(separator: ", ")

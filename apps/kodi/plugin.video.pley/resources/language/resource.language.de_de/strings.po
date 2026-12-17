@@ -1,0 +1,2693 @@
+# Pley for Kodi
+# Addon id: plugin.video.pley
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.video.pley\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de_DE\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30000"
+msgid "Choose a server"
+msgstr "Server auswählen"
+
+msgctxt "#30001"
+msgid "Sign in to %s"
+msgstr "Bei %s anmelden"
+
+msgctxt "#30002"
+msgid "Sign out"
+msgstr "Abmelden"
+
+msgctxt "#30003"
+msgid "Search"
+msgstr "Suche"
+
+msgctxt "#30004"
+msgid "Playlists"
+msgstr "Playlists"
+
+msgctxt "#30005"
+msgid "Collections"
+msgstr "Sammlungen"
+
+msgctxt "#30006"
+msgid "Next page"
+msgstr "Nächste Seite"
+
+msgctxt "#30007"
+msgid "Enter an address"
+msgstr "Adresse eingeben"
+
+msgctxt "#30009"
+msgid "Looking for Pley servers on this network"
+msgstr "Suche nach Pley-Servern in diesem Netzwerk"
+
+msgctxt "#30010"
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgctxt "#30012"
+msgid "Signed in as %s"
+msgstr "Angemeldet als %s"
+
+msgctxt "#30013"
+msgid "Signed out of Pley"
+msgstr "Von Pley abgemeldet"
+
+msgctxt "#30014"
+msgid "The code expired. Sign in again for a new one."
+msgstr "Der Code ist abgelaufen. Melde dich erneut an, um einen neuen zu bekommen."
+
+msgctxt "#30015"
+msgid "Signing in was refused on the server's page."
+msgstr "Die Anmeldung wurde auf der Seite des Servers abgelehnt."
+
+msgctxt "#30016"
+msgid "%s doesn't answer. Check the address, and that the server is running."
+msgstr "%s antwortet nicht. Prüfe die Adresse und ob der Server läuft."
+
+msgctxt "#30017"
+msgid "%s isn't a Pley server, or isn't one Kodi can sign in to."
+msgstr "%s ist kein Pley-Server, oder Kodi kann sich dort nicht anmelden."
+
+msgctxt "#30018"
+msgid "Pley's service isn't running: restart Kodi."
+msgstr "Der Pley-Dienst läuft nicht: Starte Kodi neu."
+
+msgctxt "#30019"
+msgid "Mark as watched"
+msgstr "Als gesehen markieren"
+
+msgctxt "#30020"
+msgid "Mark as unwatched"
+msgstr "Als nicht gesehen markieren"
+
+msgctxt "#30021"
+msgid "Add to My List"
+msgstr "Zu „Meine Liste“ hinzufügen"
+
+msgctxt "#30022"
+msgid "Remove from My List"
+msgstr "Aus „Meine Liste“ entfernen"
+
+msgctxt "#30024"
+msgid "The server stopped this stream."
+msgstr "Der Server hat diese Wiedergabe beendet."
+
+msgctxt "#30026"
+msgid "The server answered: %s"
+msgstr "Antwort des Servers: %s"
+
+msgctxt "#30027"
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgctxt "#30030"
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
+msgctxt "#30060"
+msgid "Skip intro"
+msgstr "Intro überspringen"
+
+msgctxt "#30061"
+msgid "Skip credits"
+msgstr "Abspann überspringen"
+
+msgctxt "#30062"
+msgid "Up next: %s"
+msgstr "Als Nächstes: %s"
+
+msgctxt "#30063"
+msgid "Play now (%d)"
+msgstr "Jetzt abspielen (%d)"
+
+msgctxt "#30064"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgctxt "#30065"
+msgid "Can't reach %s"
+msgstr "%s nicht erreichbar"
+
+msgctxt "#30066"
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgctxt "#30067"
+msgid "Check that the server is on and that this device is on its network. Pley doesn't need the internet."
+msgstr "Prüfe, ob der Server eingeschaltet ist und dieses Gerät im selben Netzwerk ist. Pley braucht kein Internet."
+
+msgctxt "#30074"
+msgid "Waiting for approval. The code works for less than a minute more."
+msgstr "Warte auf Bestätigung. Der Code gilt noch knapp eine Minute."
+
+msgctxt "#30076"
+msgid "Signed in"
+msgstr "Angemeldet"
+
+msgctxt "#30077"
+msgid "Can't reach the server: trying again."
+msgstr "Server nicht erreichbar. Neuer Versuch läuft."
+
+msgctxt "#30078"
+msgid "Playback was stopped by the server's administrator."
+msgstr "Die Wiedergabe wurde vom Administrator des Servers beendet."
+
+msgctxt "#30079"
+msgid "Playback was stopped from another of your devices."
+msgstr "Die Wiedergabe wurde von einem deiner anderen Geräte aus beendet."
+
+msgctxt "#30040"
+msgid "Server"
+msgstr "Server"
+
+msgctxt "#30041"
+msgid "Server address"
+msgstr "Serveradresse"
+
+msgctxt "#30042"
+msgid "Server name"
+msgstr "Servername"
+
+msgctxt "#30043"
+msgid "Playback"
+msgstr "Wiedergabe"
+
+msgctxt "#30044"
+msgid "Quality"
+msgstr "Qualität"
+
+msgctxt "#30045"
+msgid "Original"
+msgstr "Original"
+
+msgctxt "#30046"
+msgid "30 Mbps 4K"
+msgstr "30 Mbit/s 4K"
+
+msgctxt "#30047"
+msgid "20 Mbps 1080p"
+msgstr "20 Mbit/s 1080p"
+
+msgctxt "#30048"
+msgid "15 Mbps 4K"
+msgstr "15 Mbit/s 4K"
+
+msgctxt "#30049"
+msgid "12 Mbps 1080p"
+msgstr "12 Mbit/s 1080p"
+
+msgctxt "#30050"
+msgid "8 Mbps 1080p"
+msgstr "8 Mbit/s 1080p"
+
+msgctxt "#30051"
+msgid "4 Mbps 720p"
+msgstr "4 Mbit/s 720p"
+
+msgctxt "#30052"
+msgid "2 Mbps 480p"
+msgstr "2 Mbit/s 480p"
+
+msgctxt "#30100"
+msgid "Home"
+msgstr "Start"
+
+msgctxt "#30101"
+msgid "From start"
+msgstr "Von vorn"
+
+msgctxt "#30102"
+msgid "Info"
+msgstr "Info"
+
+msgctxt "#30103"
+msgid "In My List"
+msgstr "In „Meine Liste“"
+
+msgctxt "#30104"
+msgid "Trailer"
+msgstr "Trailer"
+
+msgctxt "#30105"
+msgid "More"
+msgstr "Mehr"
+
+msgctxt "#30106"
+msgid "Recommended"
+msgstr "Empfohlen"
+
+msgctxt "#30107"
+msgid "Library"
+msgstr "Mediathek"
+
+msgctxt "#30108"
+msgid "Filter"
+msgstr "Filter"
+
+msgctxt "#30109"
+msgid "Unwatched"
+msgstr "Nicht gesehen"
+
+msgctxt "#30110"
+msgid "Genre"
+msgstr "Genre"
+
+msgctxt "#30111"
+msgid "Year"
+msgstr "Jahr"
+
+msgctxt "#30112"
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgctxt "#30113"
+msgid "Play"
+msgstr "Abspielen"
+
+msgctxt "#30114"
+msgid "Resume %s"
+msgstr "%s fortsetzen"
+
+msgctxt "#30115"
+msgid "Play %s"
+msgstr "%s abspielen"
+
+msgctxt "#30116"
+msgid "See all"
+msgstr "Alle anzeigen"
+
+msgctxt "#30117"
+msgid "Unavailable"
+msgstr "Nicht verfügbar"
+
+msgctxt "#30118"
+msgid "Search movies, shows, people…"
+msgstr "Filme, Serien, Personen suchen…"
+
+msgctxt "#30119"
+msgid "Search your libraries"
+msgstr "Deine Mediatheken durchsuchen"
+
+msgctxt "#30120"
+msgid "Find movies, shows, episodes, people, artists, albums and tracks. Press OK on the field to type."
+msgstr "Finde Filme, Serien, Folgen, Personen, Künstler, Alben und Titel. Drück OK auf dem Feld, um zu tippen."
+
+msgctxt "#30121"
+msgid "Nothing found for “%s”"
+msgstr "Keine Treffer für „%s“"
+
+msgctxt "#30122"
+msgid "Movies"
+msgstr "Filme"
+
+msgctxt "#30123"
+msgid "Shows"
+msgstr "Serien"
+
+msgctxt "#30124"
+msgid "Episodes"
+msgstr "Folgen"
+
+msgctxt "#30125"
+msgid "People"
+msgstr "Personen"
+
+msgctxt "#30126"
+msgid "Music"
+msgstr "Musik"
+
+msgctxt "#30127"
+msgid "Cast"
+msgstr "Besetzung"
+
+msgctxt "#30128"
+msgid "Cast & crew"
+msgstr "Besetzung und Team"
+
+msgctxt "#30129"
+msgid "Crew"
+msgstr "Team"
+
+msgctxt "#30130"
+msgid "Guest stars"
+msgstr "Gaststars"
+
+msgctxt "#30131"
+msgid "More like this"
+msgstr "Ähnliche Titel"
+
+msgctxt "#30132"
+msgid "Extras"
+msgstr "Extras"
+
+msgctxt "#30133"
+msgid "Couldn't load your home screen"
+msgstr "Startseite konnte nicht geladen werden"
+
+msgctxt "#30134"
+msgid "Couldn't load this page"
+msgstr "Diese Seite konnte nicht geladen werden"
+
+msgctxt "#30135"
+msgid "No libraries yet"
+msgstr "Noch keine Mediatheken"
+
+msgctxt "#30136"
+msgid "Ask whoever runs this Pley server to share a library with you."
+msgstr "Bitte die Person, die diesen Pley-Server betreut, eine Mediathek für dich freizugeben."
+
+msgctxt "#30137"
+msgid "Nothing here yet"
+msgstr "Hier ist noch nichts"
+
+msgctxt "#30138"
+msgid "Add movies, shows or music to a library on the server, and they show here."
+msgstr "Füge auf dem Server Filme, Serien oder Musik zu einer Mediathek hinzu, dann erscheinen sie hier."
+
+msgctxt "#30139"
+msgid "Scanning your libraries…"
+msgstr "Deine Mediatheken werden gescannt…"
+
+msgctxt "#30140"
+msgid "Directed by"
+msgstr "Regie:"
+
+msgctxt "#30141"
+msgid "Created by"
+msgstr "Idee:"
+
+msgctxt "#30142"
+msgid "Starring"
+msgstr "Mit"
+
+msgctxt "#30143"
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+msgctxt "#30144"
+msgid "Title"
+msgstr "Titel"
+
+msgctxt "#30145"
+msgid "Year"
+msgstr "Jahr"
+
+msgctxt "#30146"
+msgid "Date added"
+msgstr "Hinzugefügt am"
+
+msgctxt "#30147"
+msgid "Rating"
+msgstr "Bewertung"
+
+msgctxt "#30148"
+msgid "Release date"
+msgstr "Erscheinungsdatum"
+
+msgctxt "#30149"
+msgid "Duration"
+msgstr "Dauer"
+
+msgctxt "#30150"
+msgid "Last played"
+msgstr "Zuletzt abgespielt"
+
+msgctxt "#30151"
+msgid "All genres"
+msgstr "Alle Genres"
+
+msgctxt "#30152"
+msgid "All years"
+msgstr "Alle Jahre"
+
+msgctxt "#30153"
+msgid "Clear filters"
+msgstr "Filter zurücksetzen"
+
+msgctxt "#30154"
+msgid "Remove from Continue Watching"
+msgstr "Aus „Weiterschauen“ entfernen"
+
+msgctxt "#30155"
+msgid "Go to show"
+msgstr "Zur Serie"
+
+msgctxt "#30156"
+msgid "Go to season"
+msgstr "Zur Staffel"
+
+msgctxt "#30157"
+msgid "Full summary"
+msgstr "Vollständige Beschreibung"
+
+msgctxt "#30158"
+msgid "No playlists yet. Use “Add to playlist” on a movie, show or episode, or press Menu on a poster."
+msgstr "Noch keine Playlists. Wähle „Zu Playlist hinzufügen“ bei einem Film, einer Serie oder Folge, oder drück Menü auf einem Poster."
+
+msgctxt "#30159"
+msgid "No collections yet."
+msgstr "Noch keine Sammlungen."
+
+msgctxt "#30160"
+msgid "Nothing matches these filters."
+msgstr "Nichts passt zu diesen Filtern."
+
+msgctxt "#30161"
+msgid "Screens"
+msgstr "Oberfläche"
+
+msgctxt "#30162"
+msgid "Pley's look, as on its TV apps"
+msgstr "Pley-Look wie in den TV-Apps"
+
+msgctxt "#30163"
+msgid "Kodi's lists, in this skin's views"
+msgstr "Kodis Listen in den Ansichten dieses Skins"
+
+msgctxt "#30166"
+msgid "This library is empty."
+msgstr "Diese Mediathek ist leer."
+
+msgctxt "#30167"
+msgid "Watched"
+msgstr "Gesehen"
+
+msgctxt "#30168"
+msgid "Known for"
+msgstr "Bekannt aus"
+
+msgctxt "#30171"
+msgid "Sign in to Pley"
+msgstr "Bei Pley anmelden"
+
+msgctxt "#30172"
+msgid "Scan the code with your phone"
+msgstr "Scanne den Code mit deinem Handy"
+
+msgctxt "#30173"
+msgid "or go to [B]%s[/B]"
+msgstr "oder geh auf [B]%s[/B]"
+
+msgctxt "#30174"
+msgid "and enter this code"
+msgstr "und gib diesen Code ein"
+
+msgctxt "#30175"
+msgid "Your phone must be on the same Wi-Fi as this TV."
+msgstr "Dein Handy muss im selben WLAN sein wie dieser Fernseher."
+
+msgctxt "#30176"
+msgid "Or open Pley on a signed-in device: Link a device."
+msgstr "Oder öffne Pley auf einem angemeldeten Gerät: Gerät verbinden."
+
+msgctxt "#30177"
+msgid "Scan with your phone camera"
+msgstr "Mit der Handykamera scannen"
+
+msgctxt "#30178"
+msgid "Change server"
+msgstr "Server wechseln"
+
+msgctxt "#30179"
+msgid "Go to [B]%s[/B]"
+msgstr "Geh auf [B]%s[/B]"
+
+msgctxt "#30180"
+msgid "Add to playlist"
+msgstr "Zur Playlist hinzufügen"
+
+msgctxt "#30181"
+msgid "New video playlist"
+msgstr "Neue Video-Playlist"
+
+msgctxt "#30182"
+msgid "New music playlist"
+msgstr "Neue Musik-Playlist"
+
+msgctxt "#30183"
+msgid "Added to %s"
+msgstr "Zu „%s“ hinzugefügt"
+
+msgctxt "#30184"
+msgid "All"
+msgstr "Alle"
+
+msgctxt "#30185"
+msgid "Save as…"
+msgstr "Speichern als…"
+
+msgctxt "#30186"
+msgid "Save these filters"
+msgstr "Diese Filter speichern"
+
+msgctxt "#30188"
+msgid "Sort libraries"
+msgstr "Mediatheken sortieren"
+
+msgctxt "#30189"
+msgid "Use the server's order"
+msgstr "Reihenfolge des Servers verwenden"
+
+msgctxt "#30190"
+msgid "Move up"
+msgstr "Nach oben"
+
+msgctxt "#30191"
+msgid "Move down"
+msgstr "Nach unten"
+
+msgctxt "#30192"
+msgid "First"
+msgstr "Ganz oben"
+
+msgctxt "#30193"
+msgid "After %s"
+msgstr "Nach %s"
+
+msgctxt "#30194"
+msgid "Sorting libraries needs a newer Pley on the server."
+msgstr "Zum Sortieren der Mediatheken braucht der Server eine neuere Pley-Version."
+
+msgctxt "#30195"
+msgid "Audio and subtitles"
+msgstr "Audio und Untertitel"
+
+msgctxt "#30196"
+msgid "Audio language"
+msgstr "Audiosprache"
+
+msgctxt "#30197"
+msgid "Subtitles"
+msgstr "Untertitel"
+
+msgctxt "#30198"
+msgid "Subtitle language"
+msgstr "Untertitelsprache"
+
+msgctxt "#30199"
+msgid "The file's default"
+msgstr "Standard der Datei"
+
+msgctxt "#30200"
+msgid "Same as the audio language"
+msgstr "Wie die Audiosprache"
+
+msgctxt "#30201"
+msgid "Off"
+msgstr "Aus"
+
+msgctxt "#30202"
+msgid "Only for foreign dialogue"
+msgstr "Nur bei fremdsprachigen Dialogen"
+
+msgctxt "#30203"
+msgid "When the audio is in another language"
+msgstr "Wenn das Audio in einer anderen Sprache ist"
+
+msgctxt "#30204"
+msgid "Always"
+msgstr "Immer"
+
+msgctxt "#30205"
+msgid "This server doesn't let the app change these: change them on the web"
+msgstr "Dieser Server lässt diese Einstellungen in der App nicht zu: Ändere sie im Web"
+
+msgctxt "#30206"
+msgid "Saved"
+msgstr "Gespeichert"
+
+msgctxt "#30207"
+msgid "Libraries"
+msgstr "Mediatheken"
+
+msgctxt "#30208"
+msgid "Open"
+msgstr "Öffnen"
+
+msgctxt "#30209"
+msgid "Scanning…"
+msgstr "Wird gescannt…"
+
+msgctxt "#30210"
+msgid "Sign out?"
+msgstr "Abmelden?"
+
+msgctxt "#30211"
+msgid "You'll be signed out of %s."
+msgstr "Du wirst von %s abgemeldet."
+
+msgctxt "#30212"
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgctxt "#30213"
+msgid "Quality lowered to %s"
+msgstr "Qualität auf %s gesenkt"
+
+msgctxt "#30214"
+msgid "Shuffle"
+msgstr "Zufällig"
+
+msgctxt "#30215"
+msgid "Albums"
+msgstr "Alben"
+
+msgctxt "#30216"
+msgid "Tracks"
+msgstr "Titel"
+
+msgctxt "#30217"
+msgid "Go to artist"
+msgstr "Zum Künstler"
+
+msgctxt "#30218"
+msgid "No tracks found"
+msgstr "Keine Titel gefunden"
+
+msgctxt "#30219"
+msgid "Who's watching?"
+msgstr "Wer schaut?"
+
+msgctxt "#30220"
+msgid "Switch profile"
+msgstr "Profil wechseln"
+
+msgctxt "#30221"
+msgid "Enter %s's PIN"
+msgstr "PIN für %s eingeben"
+
+msgctxt "#30222"
+msgid "Wrong PIN."
+msgstr "Falsche PIN."
+
+msgctxt "#30223"
+msgid "Too many wrong PINs: try again in a few minutes."
+msgstr "Zu oft falsche PIN: Versuch es in ein paar Minuten erneut."
+
+msgctxt "#30224"
+msgid "This profile's PIN is locked after too many wrong tries. Its owner or an administrator can reset it."
+msgstr "Die PIN dieses Profils ist nach zu vielen Fehlversuchen gesperrt. Der Besitzer des Profils oder ein Administrator kann sie zurücksetzen."
+
+msgctxt "#30225"
+msgid "You can't switch to this profile."
+msgstr "Du kannst nicht zu diesem Profil wechseln."
+
+msgctxt "#30226"
+msgid "This profile can't be used from the app."
+msgstr "Dieses Profil kann in der App nicht verwendet werden."
+
+msgctxt "#30227"
+msgid "This sign-in can't switch profiles: sign in again to allow it."
+msgstr "Mit dieser Anmeldung kannst du keine Profile wechseln: Melde dich erneut an, um es zu erlauben."
+
+msgctxt "#30228"
+msgid "%s needs a password. Sign in again with a code and choose %s on your phone or computer."
+msgstr "%s braucht ein Passwort. Melde dich erneut mit einem Code an und wähle %s auf deinem Handy oder Computer."
+
+msgctxt "#30229"
+msgid "A PIN has 4 to 8 digits."
+msgstr "Eine PIN hat 4 bis 8 Ziffern."
+
+msgctxt "#30230"
+msgid "Watching as %s"
+msgstr "Du schaust als %s"
+
+msgctxt "#30231"
+msgid "There's no other profile to switch to."
+msgstr "Es gibt kein anderes Profil zum Wechseln."
+
+msgctxt "#30232"
+msgid "PIN"
+msgstr "PIN"
+
+msgctxt "#30233"
+msgid "Remove from playlist"
+msgstr "Aus der Playlist entfernen"
+
+msgctxt "#30234"
+msgid "Rename playlist"
+msgstr "Playlist umbenennen"
+
+msgctxt "#30235"
+msgid "Delete playlist"
+msgstr "Playlist löschen"
+
+msgctxt "#30236"
+msgid "Delete playlist?"
+msgstr "Playlist löschen?"
+
+msgctxt "#30237"
+msgid "“%s” will be deleted. What's in it stays in your libraries."
+msgstr "„%s“ wird gelöscht. Der Inhalt bleibt in deinen Mediatheken."
+
+msgctxt "#30238"
+msgid "Delete"
+msgstr "Löschen"
+
+msgctxt "#30239"
+msgid "Playlist deleted"
+msgstr "Playlist gelöscht"
+
+msgctxt "#30240"
+msgid "This playlist is empty. Use “Add to playlist” on a title, or press Menu on a poster."
+msgstr "Diese Playlist ist leer. Wähle „Zu Playlist hinzufügen“ bei einem Titel, oder drück Menü auf einem Poster."
+
+msgctxt "#30241"
+msgid "Nothing matches this playlist's filter yet."
+msgstr "Noch passt nichts zum Filter dieser Playlist."
+
+msgctxt "#30242"
+msgid "Your rating"
+msgstr "Deine Bewertung"
+
+msgctxt "#30243"
+msgid "Not rated"
+msgstr "Nicht bewertet"
+
+msgctxt "#30244"
+msgid "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Metadata."
+msgstr "Die Untertitelsuche ist auf diesem Server nicht eingerichtet. Ein Administrator richtet sie im Web ein, unter Einstellungen → Metadaten."
+
+msgctxt "#30245"
+msgid "Finding subtitles needs a newer Pley server."
+msgstr "Für die Untertitelsuche braucht der Server eine neuere Pley-Version."
+
+msgctxt "#30246"
+msgid "%s isn't on your network and its connection isn't encrypted. Open it by its https address."
+msgstr "%s ist nicht in deinem Netzwerk, und die Verbindung ist nicht verschlüsselt. Öffne ihn über seine https-Adresse."
+
+msgctxt "#30247"
+msgid "Live TV"
+msgstr "Live-TV"
+
+msgctxt "#30249"
+msgid "Favorites"
+msgstr "Favoriten"
+
+msgctxt "#30250"
+msgid "Recently watched"
+msgstr "Zuletzt gesehen"
+
+msgctxt "#30253"
+msgid "Add to favorites"
+msgstr "Zu Favoriten hinzufügen"
+
+msgctxt "#30254"
+msgid "Remove from favorites"
+msgstr "Aus Favoriten entfernen"
+
+msgctxt "#30255"
+msgid "Schedule"
+msgstr "Programm"
+
+msgctxt "#30256"
+msgid "Watch"
+msgstr "Ansehen"
+
+msgctxt "#30257"
+msgid "Next"
+msgstr "Danach"
+
+msgctxt "#30258"
+msgid "All connections are in use"
+msgstr "Alle Verbindungen sind belegt"
+
+msgctxt "#30259"
+msgid "No channels yet"
+msgstr "Noch keine Sender"
+
+msgctxt "#30260"
+msgid "Channels appear here once an administrator adds an IPTV provider."
+msgstr "Sender erscheinen hier, sobald ein Administrator einen IPTV-Anbieter hinzufügt."
+
+msgctxt "#30261"
+msgid "Add your IPTV provider's playlist or Xtream Codes account on the web, in Settings → Live TV."
+msgstr "Füge die Playlist deines IPTV-Anbieters oder dein Xtream-Codes-Konto im Web hinzu, unter Einstellungen → Live-TV."
+
+msgctxt "#30262"
+msgid "Today"
+msgstr "Heute"
+
+msgctxt "#30263"
+msgid "Tomorrow"
+msgstr "Morgen"
+
+msgctxt "#30264"
+msgid "Yesterday"
+msgstr "Gestern"
+
+msgctxt "#30265"
+msgid "Nothing in the guide now"
+msgstr "Gerade nichts im Programm"
+
+msgctxt "#30266"
+msgid "No guide"
+msgstr "Kein Programm"
+
+msgctxt "#30267"
+msgid "Later"
+msgstr "Später"
+
+msgctxt "#30268"
+msgid "Live"
+msgstr "Live"
+
+msgctxt "#30269"
+msgid "New"
+msgstr "Neu"
+
+msgctxt "#30270"
+msgid "No channel %s"
+msgstr "Kein Sender %s"
+
+msgctxt "#30271"
+msgid "On now"
+msgstr "Läuft jetzt"
+
+msgctxt "#30272"
+msgid "The guide has nothing more for %s."
+msgstr "Für %s gibt es kein weiteres Programm."
+
+msgctxt "#30273"
+msgid "All channels"
+msgstr "Alle Sender"
+
+msgctxt "#30274"
+msgid "Search channels"
+msgstr "Sender suchen"
+
+msgctxt "#30275"
+msgid "You, on another device"
+msgstr "Du, auf einem anderen Gerät"
+
+msgctxt "#30276"
+msgid "Someone else"
+msgstr "Jemand anderes"
+
+msgctxt "#30278"
+msgid "Watch here instead"
+msgstr "Stattdessen hier ansehen"
+
+msgctxt "#30447"
+msgid "Discover"
+msgstr "Entdecken"
+
+msgctxt "#30448"
+msgid "Your requests"
+msgstr "Deine Anfragen"
+
+msgctxt "#30449"
+msgid "Requests"
+msgstr "Anfragen"
+
+msgctxt "#30450"
+msgid "Trending this week"
+msgstr "Diese Woche angesagt"
+
+msgctxt "#30451"
+msgid "Popular movies"
+msgstr "Beliebte Filme"
+
+msgctxt "#30452"
+msgid "Popular shows"
+msgstr "Beliebte Serien"
+
+msgctxt "#30453"
+msgid "Coming to cinemas"
+msgstr "Bald im Kino"
+
+msgctxt "#30454"
+msgid "Popular anime"
+msgstr "Beliebte Anime"
+
+msgctxt "#30455"
+msgid "Find movies and shows to ask for"
+msgstr "Filme und Serien zum Anfragen finden"
+
+msgctxt "#30456"
+msgid "Nothing on TMDB for “%s”"
+msgstr "Keine TMDB-Treffer für „%s“"
+
+msgctxt "#30457"
+msgid "Details and pictures from TMDB."
+msgstr "Details und Bilder von TMDB."
+
+msgctxt "#30458"
+msgid "In library"
+msgstr "In der Mediathek"
+
+msgctxt "#30459"
+msgid "Partly in library"
+msgstr "Teilweise in der Mediathek"
+
+msgctxt "#30460"
+msgid "Requested"
+msgstr "Angefragt"
+
+msgctxt "#30461"
+msgid "Declined"
+msgstr "Abgelehnt"
+
+msgctxt "#30462"
+msgid "Request"
+msgstr "Anfragen"
+
+msgctxt "#30463"
+msgid "Request more seasons"
+msgstr "Weitere Staffeln anfragen"
+
+msgctxt "#30464"
+msgid "Following"
+msgstr "Du folgst"
+
+msgctxt "#30465"
+msgid "Stop following"
+msgstr "Nicht mehr folgen"
+
+msgctxt "#30466"
+msgid "Tell me too"
+msgstr "Mich auch benachrichtigen"
+
+msgctxt "#30467"
+msgid "Someone asked for it already."
+msgstr "Jemand hat es schon angefragt."
+
+msgctxt "#30468"
+msgid "Declined: “%s”."
+msgstr "Abgelehnt: „%s“."
+
+msgctxt "#30469"
+msgid "You can ask again %s."
+msgstr "Du kannst %s erneut anfragen."
+
+msgctxt "#30470"
+msgid "Waiting for approval"
+msgstr "Wartet auf Genehmigung"
+
+msgctxt "#30471"
+msgid "Approved"
+msgstr "Genehmigt"
+
+msgctxt "#30472"
+msgid "Out %s"
+msgstr "Erscheint: %s"
+
+msgctxt "#30473"
+msgid "Airs %s"
+msgstr "Ausstrahlung: %s"
+
+msgctxt "#30474"
+msgid "Not out yet"
+msgstr "Noch nicht erschienen"
+
+msgctxt "#30475"
+msgid "Searching"
+msgstr "Wird gesucht"
+
+msgctxt "#30476"
+msgid "Downloading"
+msgstr "Wird heruntergeladen"
+
+msgctxt "#30477"
+msgid "Adding to the library"
+msgstr "Wird zur Mediathek hinzugefügt"
+
+msgctxt "#30478"
+msgid "%s ready"
+msgstr "Bereit: %s"
+
+msgctxt "#30479"
+msgid "Ready to watch"
+msgstr "Bereit zum Ansehen"
+
+msgctxt "#30480"
+msgid "No longer in a library"
+msgstr "Nicht mehr in einer Mediathek"
+
+msgctxt "#30481"
+msgid "Couldn't send: %s"
+msgstr "Senden fehlgeschlagen: %s"
+
+msgctxt "#30482"
+msgid "Not sent yet"
+msgstr "Noch nicht gesendet"
+
+msgctxt "#30483"
+msgid "It couldn't be sent to download yet: an administrator will look at it."
+msgstr "Konnte noch nicht zum Download gesendet werden: Ein Administrator kümmert sich darum."
+
+msgctxt "#30484"
+msgid "Trying again %s."
+msgstr "Neuer Versuch %s."
+
+msgctxt "#30485"
+msgid "Waiting to download"
+msgstr "Wartet auf Download"
+
+msgctxt "#30486"
+msgid "Download paused"
+msgstr "Download pausiert"
+
+msgctxt "#30487"
+msgid "The download has a problem"
+msgstr "Problem beim Download"
+
+msgctxt "#30488"
+msgid "Asked for by someone else"
+msgstr "Von jemand anderem angefragt"
+
+msgctxt "#30489"
+msgid "Ready, in a library you can't open: ask an administrator"
+msgstr "Bereit, aber in einer Mediathek, die du nicht öffnen kannst: Frag einen Administrator"
+
+msgctxt "#30490"
+msgid "You can ask for %s."
+msgstr "Du kannst %s anfragen."
+
+msgctxt "#30491"
+msgid "Limits: %s per 7 days."
+msgstr "Limit: %s pro 7 Tage."
+
+msgctxt "#30492"
+msgid "You've asked for all the movies you can for now: you can ask for more %s."
+msgstr "Du hast vorerst alle möglichen Filme angefragt: Weitere kannst du %s anfragen."
+
+msgctxt "#30493"
+msgid "You've asked for all the seasons you can for now: you can ask for more %s."
+msgstr "Du hast vorerst alle möglichen Staffeln angefragt: Weitere kannst du %s anfragen."
+
+msgctxt "#30494"
+msgid "You've asked for all you can for now: more movies %s, more seasons %s."
+msgstr "Du hast vorerst alles angefragt, was geht: weitere Filme %s, weitere Staffeln %s."
+
+msgctxt "#30495"
+msgid "later"
+msgstr "später"
+
+msgctxt "#30496"
+msgid "Asked for “%s”: an administrator decides."
+msgstr "„%s“ angefragt: Ein Administrator entscheidet."
+
+msgctxt "#30497"
+msgid "“%s” is approved and on its way."
+msgstr "„%s“ ist genehmigt und unterwegs."
+
+msgctxt "#30498"
+msgid "Asked for “%s”, but it couldn't be sent to download yet."
+msgstr "„%s“ angefragt, konnte aber noch nicht zum Download gesendet werden."
+
+msgctxt "#30499"
+msgid "You'll hear when “%s” is ready."
+msgstr "Wir sagen dir Bescheid, wenn „%s“ bereit ist."
+
+msgctxt "#30500"
+msgid "Which seasons?"
+msgstr "Welche Staffeln?"
+
+msgctxt "#30501"
+msgid "Pick a season."
+msgstr "Wähle eine Staffel."
+
+msgctxt "#30502"
+msgid "Withdraw"
+msgstr "Zurückziehen"
+
+msgctxt "#30503"
+msgid "Withdraw your request for “%s”?"
+msgstr "Deine Anfrage für „%s“ zurückziehen?"
+
+msgctxt "#30504"
+msgid "Remove"
+msgstr "Entfernen"
+
+msgctxt "#30505"
+msgid "Remove “%s” from your requests?"
+msgstr "„%s“ aus deinen Anfragen entfernen?"
+
+msgctxt "#30506"
+msgid "Approve"
+msgstr "Genehmigen"
+
+msgctxt "#30507"
+msgid "Decline"
+msgstr "Ablehnen"
+
+msgctxt "#30508"
+msgid "Decline with a reason…"
+msgstr "Mit Begründung ablehnen…"
+
+msgctxt "#30509"
+msgid "Mark as added by hand"
+msgstr "Als manuell hinzugefügt markieren"
+
+msgctxt "#30510"
+msgid "Delete this request? Radarr and Sonarr keep what they have."
+msgstr "Diese Anfrage löschen? Radarr und Sonarr behalten, was sie haben."
+
+msgctxt "#30511"
+msgid "Request again"
+msgstr "Erneut anfragen"
+
+msgctxt "#30512"
+msgid "“%s” is ready to watch."
+msgstr "„%s“ ist bereit zum Ansehen."
+
+msgctxt "#30513"
+msgid "%s of “%s” is ready to watch."
+msgstr "%s von „%s“ ist bereit zum Ansehen."
+
+msgctxt "#30514"
+msgid "%s of “%s” are ready to watch."
+msgstr "%s von „%s“ sind bereit zum Ansehen."
+
+msgctxt "#30516"
+msgid "Requests are off"
+msgstr "Anfragen sind aus"
+
+msgctxt "#30517"
+msgid "This server doesn't take requests for movies and shows."
+msgstr "Dieser Server nimmt keine Anfragen für Filme und Serien an."
+
+msgctxt "#30518"
+msgid "Requests aren't open to this account"
+msgstr "Anfragen sind für dieses Konto nicht freigegeben"
+
+msgctxt "#30519"
+msgid "An administrator can let it ask for movies and shows."
+msgstr "Ein Administrator kann ihm Anfragen für Filme und Serien erlauben."
+
+msgctxt "#30520"
+msgid "TMDB isn't answering"
+msgstr "TMDB antwortet nicht"
+
+msgctxt "#30521"
+msgid "TMDB refused this server's key"
+msgstr "TMDB hat den Schlüssel dieses Servers abgelehnt"
+
+msgctxt "#30522"
+msgid "Check it on the web, in Settings → Metadata."
+msgstr "Prüfe ihn im Web, unter Einstellungen → Metadaten."
+
+msgctxt "#30523"
+msgid "An administrator needs to check it."
+msgstr "Ein Administrator muss ihn prüfen."
+
+msgctxt "#30524"
+msgid "You can ask for more %s."
+msgstr "Weitere kannst du %s anfragen."
+
+msgctxt "#30525"
+msgid "You can ask for at most %s per 7 days: pick fewer."
+msgstr "Du kannst höchstens %s pro 7 Tage anfragen: Wähle weniger."
+
+msgctxt "#30526"
+msgid "Sign in again to ask for movies and shows"
+msgstr "Melde dich erneut an, um Filme und Serien anzufragen"
+
+msgctxt "#30528"
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgctxt "#30529"
+msgid "Sign in again to approve and decline here."
+msgstr "Melde dich erneut an, um hier zu genehmigen und abzulehnen."
+
+msgctxt "#30532"
+msgid "Nothing in your libraries matches"
+msgstr "Nichts in deinen Mediatheken passt"
+
+msgctxt "#30533"
+msgid "Needs attention"
+msgstr "Zu erledigen"
+
+msgctxt "#30534"
+msgid "Pending"
+msgstr "Offen"
+
+msgctxt "#30535"
+msgid "Available"
+msgstr "Verfügbar"
+
+msgctxt "#30536"
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgctxt "#30537"
+msgid "Movies and shows"
+msgstr "Filme und Serien"
+
+msgctxt "#30538"
+msgid "Everyone"
+msgstr "Alle"
+
+msgctxt "#30539"
+msgid "You haven't asked for anything yet."
+msgstr "Du hast noch nichts angefragt."
+
+msgctxt "#30540"
+msgid "Nothing needs attention."
+msgstr "Nichts zu prüfen."
+
+msgctxt "#30541"
+msgid "Asked for %s"
+msgstr "Angefragt %s"
+
+msgctxt "#30542"
+msgid "%s asked for it %s"
+msgstr "Angefragt von %s, %s"
+
+msgctxt "#30543"
+msgid "Seasons"
+msgstr "Staffeln"
+
+msgctxt "#30545"
+msgid "There's nothing more of “%s” to ask for."
+msgstr "Von „%s“ gibt es nichts mehr anzufragen."
+
+msgctxt "#30546"
+msgid "Movie"
+msgstr "Film"
+
+msgctxt "#30547"
+msgid "Show"
+msgstr "Serie"
+
+msgctxt "#30548"
+msgid "Yours"
+msgstr "Deine"
+
+msgctxt "#30549"
+msgid "Results for “%s”"
+msgstr "Ergebnisse für „%s“"
+
+msgctxt "#30279"
+msgid "This server requires two-step sign-in: your phone sets it up if you haven't yet."
+msgstr "Dieser Server verlangt die Zwei-Faktor-Anmeldung: Dein Handy richtet sie ein, falls noch nicht geschehen."
+
+msgctxt "#30550"
+msgid "Another device answers at %s's address"
+msgstr "Ein anderes Gerät antwortet unter der Adresse von %s"
+
+msgctxt "#30551"
+msgid "Your rating"
+msgstr "Deine Bewertung"
+
+msgctxt "#30552"
+msgid "Bitrate"
+msgstr "Bitrate"
+
+msgctxt "#30553"
+msgid "Resolution"
+msgstr "Auflösung"
+
+msgctxt "#30554"
+msgid "Dynamic range"
+msgstr "Dynamikumfang"
+
+msgctxt "#30555"
+msgid "All resolutions"
+msgstr "Alle Auflösungen"
+
+msgctxt "#30556"
+msgid "All dynamic ranges"
+msgstr "Alle Dynamikumfänge"
+
+msgctxt "#30557"
+msgid "Live TV stopped"
+msgstr "Live-TV gestoppt"
+
+msgctxt "#30558"
+msgid "This channel isn't being watched any more."
+msgstr "Dieser Sender wird nicht mehr geschaut."
+
+msgctxt "#30559"
+msgid "Watch again"
+msgstr "Erneut ansehen"
+
+msgctxt "#30560"
+msgid "OK"
+msgstr "OK"
+
+msgctxt "#30561"
+msgid "Live TV was stopped from another device."
+msgstr "Live-TV wurde von einem anderen Gerät aus beendet."
+
+msgctxt "#30562"
+msgid "Live TV was stopped by the server's administrator."
+msgstr "Live-TV wurde vom Administrator des Servers beendet."
+
+msgctxt "#30563"
+msgid "Playing from %s"
+msgstr "Wiedergabe von: %s"
+
+msgctxt "#30564"
+msgid "Playing from another device"
+msgstr "Wiedergabe von einem anderen Gerät"
+
+msgctxt "#30565"
+msgid "Nothing to play"
+msgstr "Nichts zum Abspielen"
+
+msgctxt "#30566"
+msgid "Paused"
+msgstr "Pausiert"
+
+msgctxt "#30567"
+msgid "Playing"
+msgstr "Wird abgespielt"
+
+msgctxt "#30568"
+msgid "+%d s"
+msgstr "+%d s"
+
+msgctxt "#30569"
+msgid "−%d s"
+msgstr "−%d s"
+
+msgctxt "#30570"
+msgid "Jumped to %s"
+msgstr "Zu %s gesprungen"
+
+msgctxt "#30571"
+msgid "Audio: %s"
+msgstr "Audio: %s"
+
+msgctxt "#30572"
+msgid "Subtitles: %s"
+msgstr "Untertitel: %s"
+
+msgctxt "#30573"
+msgid "Subtitles off"
+msgstr "Untertitel aus"
+
+msgctxt "#30574"
+msgid "Quality: %s"
+msgstr "Qualität: %s"
+
+msgctxt "#30575"
+msgid "Couldn't switch to the remote's profile"
+msgstr "Wechsel zum Profil der Fernbedienung fehlgeschlagen"
+
+msgctxt "#30577"
+msgid "Category"
+msgstr "Kategorie"
+
+msgctxt "#30582"
+msgid "All categories"
+msgstr "Alle Kategorien"
+
+#. A merged collection's part in one library: In Movies
+msgctxt "#30584"
+msgid "In %s"
+msgstr "In %s"
+
+#. What a music library lists: its artists, or its albums
+msgctxt "#30585"
+msgid "Artists"
+msgstr "Künstler"
+
+msgctxt "#30600"
+msgid "Language"
+msgstr "Sprache"
+
+msgctxt "#30601"
+msgid "Profile language"
+msgstr "Profilsprache"
+
+#. Named in itself, the same in every language
+msgctxt "#30602"
+msgid "English"
+msgstr "English"
+
+#. Named in itself, the same in every language
+msgctxt "#30603"
+msgid "Français"
+msgstr "Français"
+
+#. Named in itself, the same in every language
+msgctxt "#30604"
+msgid "Español"
+msgstr "Español"
+
+#. %s: the language Automatic is here, named in itself
+msgctxt "#30605"
+msgid "Automatic (%s)"
+msgstr "Automatisch (%s)"
+
+#. The language setting's Automatic
+msgctxt "#30607"
+msgid "Automatic"
+msgstr "Automatisch"
+
+#. A month as a date writes it: its short name (Mar 5), or Polish's genitive (5 marca)
+msgctxt "#30610"
+msgid "Jan"
+msgstr "Jan."
+
+msgctxt "#30611"
+msgid "Feb"
+msgstr "Feb."
+
+msgctxt "#30612"
+msgid "Mar"
+msgstr "März"
+
+msgctxt "#30613"
+msgid "Apr"
+msgstr "Apr."
+
+msgctxt "#30614"
+msgid "May"
+msgstr "Mai"
+
+msgctxt "#30615"
+msgid "Jun"
+msgstr "Juni"
+
+msgctxt "#30616"
+msgid "Jul"
+msgstr "Juli"
+
+msgctxt "#30617"
+msgid "Aug"
+msgstr "Aug."
+
+msgctxt "#30618"
+msgid "Sep"
+msgstr "Sept."
+
+msgctxt "#30619"
+msgid "Oct"
+msgstr "Okt."
+
+msgctxt "#30620"
+msgid "Nov"
+msgstr "Nov."
+
+msgctxt "#30621"
+msgid "Dec"
+msgstr "Dez."
+
+#. A day's short name
+msgctxt "#30622"
+msgid "Mon"
+msgstr "Mo."
+
+msgctxt "#30623"
+msgid "Tue"
+msgstr "Di."
+
+msgctxt "#30624"
+msgid "Wed"
+msgstr "Mi."
+
+msgctxt "#30625"
+msgid "Thu"
+msgstr "Do."
+
+msgctxt "#30626"
+msgid "Fri"
+msgstr "Fr."
+
+msgctxt "#30627"
+msgid "Sat"
+msgstr "Sa."
+
+msgctxt "#30628"
+msgid "Sun"
+msgstr "So."
+
+#. A date: {month} is a month as a date writes it
+msgctxt "#30629"
+msgid "{month} {day}, {year}"
+msgstr "{day}. {month} {year}"
+
+#. A date of this year
+msgctxt "#30630"
+msgid "{month} {day}"
+msgstr "{day}. {month}"
+
+#. A day in the Live TV guide
+msgctxt "#30631"
+msgid "{weekday} {day} {month}"
+msgstr "{weekday}, {day}. {month}"
+
+#. A length
+msgctxt "#30632"
+msgid "{hours}h {minutes}m"
+msgstr "{hours} Std. {minutes} Min."
+
+#. Minutes
+msgctxt "#30633"
+msgid "%sm"
+msgstr "%s Min."
+
+#. Hours
+msgctxt "#30634"
+msgid "%sh"
+msgstr "%s Std."
+
+#. Seconds
+msgctxt "#30635"
+msgid "%ss"
+msgstr "%s s"
+
+#. A runtime under an hour
+msgctxt "#30636"
+msgid "%s min"
+msgstr "%s Min."
+
+#. %s: a length
+msgctxt "#30637"
+msgid "%s left"
+msgstr "Noch %s"
+
+#. Within a sentence
+msgctxt "#30638"
+msgid "just now"
+msgstr "gerade eben"
+
+#. Within a sentence
+msgctxt "#30639"
+msgid "in %s min"
+msgstr "in %s Min."
+
+#. Within a sentence
+msgctxt "#30640"
+msgid "%s min ago"
+msgstr "vor %s Min."
+
+#. Within a sentence
+msgctxt "#30641"
+msgid "tomorrow"
+msgstr "morgen"
+
+#. Within a sentence
+msgctxt "#30642"
+msgid "yesterday"
+msgstr "gestern"
+
+msgctxt "#30643"
+msgid "Specials"
+msgstr "Specials"
+
+msgctxt "#30644"
+msgid "Season %s"
+msgstr "Staffel %s"
+
+msgctxt "#30645"
+msgid "Season"
+msgstr "Staffel"
+
+msgctxt "#30646"
+msgid "Episode %s"
+msgstr "Folge %s"
+
+#. A season's number, short
+msgctxt "#30647"
+msgid "S%s"
+msgstr "S%s"
+
+#. An episode's number, short
+msgctxt "#30648"
+msgid "E%s"
+msgstr "F%s"
+
+#. %s: their numbers, 1–3, 5
+msgctxt "#30649"
+msgid "Seasons %s"
+msgstr "Staffeln %s"
+
+#. %s: Seasons 1–3
+msgctxt "#30650"
+msgid "%s and specials"
+msgstr "%s und Specials"
+
+msgctxt "#30651"
+msgid "Bitrate unknown"
+msgstr "Bitrate unbekannt"
+
+#. Bytes
+msgctxt "#30652"
+msgid "B"
+msgstr "B"
+
+msgctxt "#30653"
+msgid "KB"
+msgstr "KB"
+
+msgctxt "#30654"
+msgid "MB"
+msgstr "MB"
+
+msgctxt "#30655"
+msgid "GB"
+msgstr "GB"
+
+msgctxt "#30656"
+msgid "TB"
+msgstr "TB"
+
+msgctxt "#30657"
+msgid "Any HDR"
+msgstr "Beliebiges HDR"
+
+msgctxt "#30658"
+msgid "%s and %s"
+msgstr "%s und %s"
+
+#. %s: a percentage
+msgctxt "#30659"
+msgid "Downloading %s%%"
+msgstr "Download: %s %%"
+
+msgctxt "#30660"
+msgid "Director"
+msgstr "Regie"
+
+msgctxt "#30661"
+msgid "Creator"
+msgstr "Idee"
+
+msgctxt "#30662"
+msgid "Writer"
+msgstr "Drehbuch"
+
+#. A track's language
+msgctxt "#30663"
+msgid "Unknown"
+msgstr "Unbekannt"
+
+#. A label and its value
+msgctxt "#30664"
+msgid "%s: %s"
+msgstr "%s: %s"
+
+#. Words quoted
+msgctxt "#30665"
+msgid "“%s”"
+msgstr "„%s“"
+
+#. Your rating: half a star, said as a fraction where a language does (Polish: ½ gwiazdki)
+msgctxt "#30666"
+msgid "½ star"
+msgstr "½ Stern"
+
+#. A track's language
+msgctxt "#30670"
+msgid "Arabic"
+msgstr "Arabisch"
+
+msgctxt "#30671"
+msgid "Bulgarian"
+msgstr "Bulgarisch"
+
+msgctxt "#30672"
+msgid "Catalan"
+msgstr "Katalanisch"
+
+msgctxt "#30673"
+msgid "Chinese"
+msgstr "Chinesisch"
+
+msgctxt "#30674"
+msgid "Croatian"
+msgstr "Kroatisch"
+
+msgctxt "#30675"
+msgid "Czech"
+msgstr "Tschechisch"
+
+msgctxt "#30676"
+msgid "Danish"
+msgstr "Dänisch"
+
+msgctxt "#30677"
+msgid "Dutch"
+msgstr "Niederländisch"
+
+msgctxt "#30678"
+msgid "English"
+msgstr "Englisch"
+
+msgctxt "#30679"
+msgid "Finnish"
+msgstr "Finnisch"
+
+msgctxt "#30680"
+msgid "French"
+msgstr "Französisch"
+
+msgctxt "#30681"
+msgid "German"
+msgstr "Deutsch"
+
+msgctxt "#30682"
+msgid "Greek"
+msgstr "Griechisch"
+
+msgctxt "#30683"
+msgid "Hebrew"
+msgstr "Hebräisch"
+
+msgctxt "#30684"
+msgid "Hindi"
+msgstr "Hindi"
+
+msgctxt "#30685"
+msgid "Hungarian"
+msgstr "Ungarisch"
+
+msgctxt "#30686"
+msgid "Indonesian"
+msgstr "Indonesisch"
+
+msgctxt "#30687"
+msgid "Italian"
+msgstr "Italienisch"
+
+msgctxt "#30688"
+msgid "Japanese"
+msgstr "Japanisch"
+
+msgctxt "#30689"
+msgid "Korean"
+msgstr "Koreanisch"
+
+msgctxt "#30690"
+msgid "Norwegian"
+msgstr "Norwegisch"
+
+msgctxt "#30691"
+msgid "Persian"
+msgstr "Persisch"
+
+msgctxt "#30692"
+msgid "Polish"
+msgstr "Polnisch"
+
+msgctxt "#30693"
+msgid "Portuguese"
+msgstr "Portugiesisch"
+
+msgctxt "#30694"
+msgid "Romanian"
+msgstr "Rumänisch"
+
+msgctxt "#30695"
+msgid "Russian"
+msgstr "Russisch"
+
+msgctxt "#30696"
+msgid "Serbian"
+msgstr "Serbisch"
+
+msgctxt "#30697"
+msgid "Slovak"
+msgstr "Slowakisch"
+
+msgctxt "#30698"
+msgid "Spanish"
+msgstr "Spanisch"
+
+msgctxt "#30699"
+msgid "Swedish"
+msgstr "Schwedisch"
+
+msgctxt "#30700"
+msgid "Thai"
+msgstr "Thailändisch"
+
+msgctxt "#30701"
+msgid "Turkish"
+msgstr "Türkisch"
+
+msgctxt "#30702"
+msgid "Ukrainian"
+msgstr "Ukrainisch"
+
+msgctxt "#30703"
+msgid "Vietnamese"
+msgstr "Vietnamesisch"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30300"
+msgid "%s season"
+msgstr "%s Staffel"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30301"
+msgid "%s seasons"
+msgstr "%s Staffeln"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30302"
+msgid "%s seasons"
+msgstr "%s Staffeln"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30303"
+msgid "%s seasons"
+msgstr "%s Staffeln"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30304"
+msgid "%s episode"
+msgstr "%s Folge"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30305"
+msgid "%s episodes"
+msgstr "%s Folgen"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30306"
+msgid "%s episodes"
+msgstr "%s Folgen"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30307"
+msgid "%s episodes"
+msgstr "%s Folgen"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30308"
+msgid "%s album"
+msgstr "%s Album"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30309"
+msgid "%s albums"
+msgstr "%s Alben"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30310"
+msgid "%s albums"
+msgstr "%s Alben"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30311"
+msgid "%s albums"
+msgstr "%s Alben"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30312"
+msgid "%s track"
+msgstr "%s Titel"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30313"
+msgid "%s tracks"
+msgstr "%s Titel"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30314"
+msgid "%s tracks"
+msgstr "%s Titel"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30315"
+msgid "%s tracks"
+msgstr "%s Titel"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30316"
+msgid "%s movie"
+msgstr "%s Film"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30317"
+msgid "%s movies"
+msgstr "%s Filme"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30318"
+msgid "%s movies"
+msgstr "%s Filme"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30319"
+msgid "%s movies"
+msgstr "%s Filme"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30320"
+msgid "%s show"
+msgstr "%s Serie"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30321"
+msgid "%s shows"
+msgstr "%s Serien"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30322"
+msgid "%s shows"
+msgstr "%s Serien"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30323"
+msgid "%s shows"
+msgstr "%s Serien"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30324"
+msgid "%s artist"
+msgstr "%s Künstler"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30325"
+msgid "%s artists"
+msgstr "%s Künstler"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30326"
+msgid "%s artists"
+msgstr "%s Künstler"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30327"
+msgid "%s artists"
+msgstr "%s Künstler"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30328"
+msgid "%s item"
+msgstr "%s Element"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30329"
+msgid "%s items"
+msgstr "%s Elemente"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30330"
+msgid "%s items"
+msgstr "%s Elemente"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30331"
+msgid "%s items"
+msgstr "%s Elemente"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30332"
+msgid "%s title"
+msgstr "%s Titel"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30333"
+msgid "%s titles"
+msgstr "%s Titel"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30334"
+msgid "%s titles"
+msgstr "%s Titel"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30335"
+msgid "%s titles"
+msgstr "%s Titel"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30336"
+msgid "%s channel"
+msgstr "%s Sender"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30337"
+msgid "%s channels"
+msgstr "%s Sender"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30338"
+msgid "%s channels"
+msgstr "%s Sender"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30339"
+msgid "%s channels"
+msgstr "%s Sender"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30340"
+msgid "%s person"
+msgstr "%s Person"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30341"
+msgid "%s people"
+msgstr "%s Personen"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30342"
+msgid "%s people"
+msgstr "%s Personen"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30343"
+msgid "%s people"
+msgstr "%s Personen"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30344"
+msgid "in %s hour"
+msgstr "in %s Stunde"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30345"
+msgid "in %s hours"
+msgstr "in %s Stunden"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30346"
+msgid "in %s hours"
+msgstr "in %s Stunden"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30347"
+msgid "in %s hours"
+msgstr "in %s Stunden"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30348"
+msgid "%s hour ago"
+msgstr "vor %s Stunde"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30349"
+msgid "%s hours ago"
+msgstr "vor %s Stunden"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30350"
+msgid "%s hours ago"
+msgstr "vor %s Stunden"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30351"
+msgid "%s hours ago"
+msgstr "vor %s Stunden"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30352"
+msgid "in %s day"
+msgstr "in %s Tag"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30353"
+msgid "in %s days"
+msgstr "in %s Tagen"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30354"
+msgid "in %s days"
+msgstr "in %s Tagen"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30355"
+msgid "in %s days"
+msgstr "in %s Tagen"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30356"
+msgid "%s day ago"
+msgstr "vor %s Tag"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30357"
+msgid "%s days ago"
+msgstr "vor %s Tagen"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30358"
+msgid "%s days ago"
+msgstr "vor %s Tagen"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30359"
+msgid "%s days ago"
+msgstr "vor %s Tagen"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30360"
+msgid "%s more movie"
+msgstr "%s weiteren Film"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30361"
+msgid "%s more movies"
+msgstr "%s weitere Filme"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30362"
+msgid "%s more movies"
+msgstr "%s weitere Filme"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30363"
+msgid "%s more movies"
+msgstr "%s weitere Filme"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30364"
+msgid "%s more season"
+msgstr "%s weitere Staffel"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30365"
+msgid "%s more seasons"
+msgstr "%s weitere Staffeln"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30366"
+msgid "%s more seasons"
+msgstr "%s weitere Staffeln"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30367"
+msgid "%s more seasons"
+msgstr "%s weitere Staffeln"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30368"
+msgid "%s of %s movie"
+msgstr "%s von %s Film"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30369"
+msgid "%s of %s movies"
+msgstr "%s von %s Filmen"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30370"
+msgid "%s of %s movies"
+msgstr "%s von %s Filmen"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30371"
+msgid "%s of %s movies"
+msgstr "%s von %s Filmen"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30372"
+msgid "%s of %s show"
+msgstr "%s von %s Serie"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30373"
+msgid "%s of %s shows"
+msgstr "%s von %s Serien"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30374"
+msgid "%s of %s shows"
+msgstr "%s von %s Serien"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30375"
+msgid "%s of %s shows"
+msgstr "%s von %s Serien"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30376"
+msgid "%s of %s artist"
+msgstr "%s von %s Künstler"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30377"
+msgid "%s of %s artists"
+msgstr "%s von %s Künstlern"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30378"
+msgid "%s of %s artists"
+msgstr "%s von %s Künstlern"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30379"
+msgid "%s of %s artists"
+msgstr "%s von %s Künstlern"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30380"
+msgid "%s of %s item"
+msgstr "%s von %s Element"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30381"
+msgid "%s of %s items"
+msgstr "%s von %s Elementen"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30382"
+msgid "%s of %s items"
+msgstr "%s von %s Elementen"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30383"
+msgid "%s of %s items"
+msgstr "%s von %s Elementen"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30384"
+msgid "Waiting for approval. The code works for %s more minute."
+msgstr "Warte auf Bestätigung. Der Code gilt noch %s Minute."
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30385"
+msgid "Waiting for approval. The code works for %s more minutes."
+msgstr "Warte auf Bestätigung. Der Code gilt noch %s Minuten."
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30386"
+msgid "Waiting for approval. The code works for %s more minutes."
+msgstr "Warte auf Bestätigung. Der Code gilt noch %s Minuten."
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30387"
+msgid "Waiting for approval. The code works for %s more minutes."
+msgstr "Warte auf Bestätigung. Der Code gilt noch %s Minuten."
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30388"
+msgid "%s of your requests has news"
+msgstr "%s deiner Anfragen hat Neuigkeiten"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30389"
+msgid "%s of your requests have news"
+msgstr "%s deiner Anfragen haben Neuigkeiten"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30390"
+msgid "%s of your requests have news"
+msgstr "%s deiner Anfragen haben Neuigkeiten"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30391"
+msgid "%s of your requests have news"
+msgstr "%s deiner Anfragen haben Neuigkeiten"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30392"
+msgid "%s star"
+msgstr "%s Stern"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30393"
+msgid "%s stars"
+msgstr "%s Sterne"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30394"
+msgid "%s stars"
+msgstr "%s Sterne"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30395"
+msgid "%s stars"
+msgstr "%s Sterne"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30396"
+msgid "%s of %s episode in library"
+msgstr "%s von %s Folge in der Mediathek"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30397"
+msgid "%s of %s episodes in library"
+msgstr "%s von %s Folgen in der Mediathek"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30398"
+msgid "%s of %s episodes in library"
+msgstr "%s von %s Folgen in der Mediathek"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30399"
+msgid "%s of %s episodes in library"
+msgstr "%s von %s Folgen in der Mediathek"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30400"
+msgid "%s collection"
+msgstr "%s Sammlung"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30401"
+msgid "%s collections"
+msgstr "%s Sammlungen"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30402"
+msgid "%s collections"
+msgstr "%s Sammlungen"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30403"
+msgid "%s collections"
+msgstr "%s Sammlungen"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30404"
+msgid "%s part"
+msgstr "%s Teil"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30405"
+msgid "%s parts"
+msgstr "%s Teile"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30406"
+msgid "%s parts"
+msgstr "%s Teile"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30407"
+msgid "%s parts"
+msgstr "%s Teile"
+
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30408"
+msgid "%s book"
+msgstr "%s Buch"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30409"
+msgid "%s books"
+msgstr "%s Bücher"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30410"
+msgid "%s books"
+msgstr "%s Bücher"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30411"
+msgid "%s books"
+msgstr "%s Bücher"
+
+#. A setting: Home opens on its rows unless it is on
+msgctxt "#30850"
+msgid "Home banner"
+msgstr "Startseiten-Banner"
+
+#. The Home banner setting's hint
+msgctxt "#30851"
+msgid "Featured titles at the top of Home"
+msgstr "Empfohlene Titel oben auf der Startseite"
+
+#. Over a title Home's banner features, in capitals: %s is its library
+msgctxt "#30852"
+msgid "New in %s"
+msgstr "Neu in %s"
+
+#. Over a title Home's banner features, in capitals, when its library has no name
+msgctxt "#30853"
+msgid "New"
+msgstr "Neu"
+
+#. Over a title Home's banner features from My List, in capitals
+msgctxt "#30854"
+msgid "On your list"
+msgstr "Auf deiner Liste"
+
+#. Over a top rated title Home's banner features, in capitals: %s is its library
+msgctxt "#30855"
+msgid "Top rated in %s"
+msgstr "Bestbewertet in %s"
+
+#. Over a top rated title Home's banner features, in capitals, when its library has no name
+msgctxt "#30856"
+msgid "Top rated"
+msgstr "Bestbewertet"
+
+msgctxt "#30870"
+msgid "Audiobook"
+msgstr "Hörbuch"
+
+msgctxt "#30871"
+msgid "Audiobooks"
+msgstr "Hörbücher"
+
+#. A book's writers: By A and B
+msgctxt "#30872"
+msgid "By %s"
+msgstr "Von %s"
+
+#. A book's narrators
+msgctxt "#30873"
+msgid "Read by %s"
+msgstr "Gelesen von %s"
+
+#. A book's series, and its place in it
+msgctxt "#30874"
+msgid "%s, book %s"
+msgstr "%s, Band %s"
+
+#. Between the last two names of a list: A, B and C
+msgctxt "#30875"
+msgid "and"
+msgstr "und"
+
+msgctxt "#30876"
+msgid "Listen again"
+msgstr "Noch mal hören"
+
+msgctxt "#30877"
+msgid "Mark as finished"
+msgstr "Als gehört markieren"
+
+msgctxt "#30878"
+msgid "Mark as not finished"
+msgstr "Als nicht gehört markieren"
+
+#. A book's files, in order
+msgctxt "#30879"
+msgid "Parts"
+msgstr "Teile"
+
+msgctxt "#30880"
+msgid "Chapters"
+msgstr "Kapitel"
+
+msgctxt "#30881"
+msgid "Chapter %d"
+msgstr "Kapitel %d"
+
+#. A book's part, heard to its end
+msgctxt "#30882"
+msgid "Finished"
+msgstr "Gehört"
+
+#. The part of a book Play goes on from
+msgctxt "#30883"
+msgid "Up to %s"
+msgstr "Weiter bei %s"
+
+#. How much of a book is heard: 37% heard
+msgctxt "#30884"
+msgid "%s%% heard"
+msgstr "%s %% gehört"
+
+msgctxt "#30885"
+msgid "Nothing to play: this book has no parts."
+msgstr "Nichts zum Abspielen: Dieses Buch hat keine Teile."
+
+msgctxt "#30886"
+msgid "Pause"
+msgstr "Pause"
+
+#. A book's Play
+msgctxt "#30887"
+msgid "Play"
+msgstr "Anhören"
+
+#. Named in itself, the same in every language
+msgctxt "#30608"
+msgid "简体中文"
+msgstr "简体中文"
+
+#. Named in itself, the same in every language
+msgctxt "#30609"
+msgid "繁體中文"
+msgstr "繁體中文"
+
+#. Named in itself, the same in every language
+msgctxt "#30606"
+msgid "Polski"
+msgstr "Polski"
+
+#. Named in itself, the same in every language
+msgctxt "#30667"
+msgid "Deutsch"
+msgstr "Deutsch"
+
+#. Named in itself, the same in every language
+msgctxt "#30668"
+msgid "Türkçe"
+msgstr "Türkçe"
+
+#. Named in itself, the same in every language
+msgctxt "#30888"
+msgid "日本語"
+msgstr "日本語"
+
+#. Named in itself, the same in every language
+msgctxt "#30669"
+msgid "한국어"
+msgstr "한국어"
+
+#. Pley's settings page of themes and accents
+msgctxt "#30800"
+msgid "Appearance"
+msgstr "Darstellung"
+
+msgctxt "#30801"
+msgid "Theme"
+msgstr "Design"
+
+msgctxt "#30802"
+msgid "How Pley looks for you on this device. Each profile keeps its own."
+msgstr "So sieht Pley für dich auf diesem Gerät aus. Jedes Profil hat sein eigenes Design."
+
+msgctxt "#30803"
+msgid "Accent"
+msgstr "Akzentfarbe"
+
+msgctxt "#30804"
+msgid "Affects buttons, links and other focal items."
+msgstr "Gilt für Schaltflächen, Links und andere hervorgehobene Elemente."
+
+#. The theme's own accent
+msgctxt "#30805"
+msgid "Default"
+msgstr "Standard"
+
+#. A theme's name
+msgctxt "#30806"
+msgid "Midnight"
+msgstr "Mitternacht"
+
+#. A theme's name
+msgctxt "#30807"
+msgid "Midday"
+msgstr "Mittag"
+
+#. A theme's name
+msgctxt "#30808"
+msgid "Twilight"
+msgstr "Dämmerung"
+
+#. A theme's name
+msgctxt "#30809"
+msgid "Starlight"
+msgstr "Sternenlicht"
+
+#. A theme's name
+msgctxt "#30810"
+msgid "Moonlight"
+msgstr "Mondlicht"
+
+#. A theme's name
+msgctxt "#30811"
+msgid "Nightshade"
+msgstr "Nachtschatten"
+
+#. A theme's name
+msgctxt "#30812"
+msgid "Greenlight"
+msgstr "Grünes Licht"
+
+#. A theme's name
+msgctxt "#30813"
+msgid "Sunshine"
+msgstr "Sonnenschein"
+
+#. A theme's name
+msgctxt "#30814"
+msgid "Blacklight"
+msgstr "Schwarzlicht"
+
+#. A theme's caption, under its name
+msgctxt "#30815"
+msgid "Lights off, popcorn on"
+msgstr "Licht aus, Popcorn an"
+
+#. A theme's caption, under its name
+msgctxt "#30816"
+msgid "Midnight, but it's brunch"
+msgstr "Mitternacht, aber zum Brunch"
+
+#. A theme's caption, under its name
+msgctxt "#30817"
+msgid "Sunset, no sunburn"
+msgstr "Sonnenuntergang ohne Sonnenbrand"
+
+#. A theme's caption, under its name
+msgctxt "#30818"
+msgid "Champagne, no hangover"
+msgstr "Champagner ohne Kater"
+
+#. A theme's caption, under its name
+msgctxt "#30819"
+msgid "Tuxedo mode"
+msgstr "Smoking-Modus"
+
+#. A theme's caption, under its name
+msgctxt "#30820"
+msgid "Lurking in the ferns"
+msgstr "Lauert im Farn"
+
+#. A theme's caption, under its name
+msgctxt "#30821"
+msgid "Touch grass, indoors"
+msgstr "Ab ins Grüne, ohne rauszugehen"
+
+#. A theme's caption, under its name
+msgctxt "#30822"
+msgid "Juice box approved"
+msgstr "Vom Saftpäckchen abgesegnet"
+
+#. A theme's caption, under its name
+msgctxt "#30823"
+msgid "Zero colors given"
+msgstr "Null Bock auf Farbe"
+
+#. An accent's name
+msgctxt "#30824"
+msgid "Sky"
+msgstr "Himmel"
+
+#. An accent's name
+msgctxt "#30825"
+msgid "Violet"
+msgstr "Violett"
+
+#. An accent's name
+msgctxt "#30826"
+msgid "Miami"
+msgstr "Miami"
+
+#. An accent's name
+msgctxt "#30827"
+msgid "Gold"
+msgstr "Gold"
+
+#. An accent's name
+msgctxt "#30828"
+msgid "Mint"
+msgstr "Mint"
+
+#. An accent's name
+msgctxt "#30829"
+msgid "Amber"
+msgstr "Bernstein"

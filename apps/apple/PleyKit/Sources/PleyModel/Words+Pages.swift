@@ -27,31 +27,28 @@ extension Words {
         return hoursMinutes(minutes)
     }
 
-    /// "2016-11-11" → "Nov 11, 2016" in `locale`'s medium style (the
-    /// locale shown by default); what doesn't parse comes back as it is.
+    /// "2016-11-11" → "Nov 11, 2016", as the Date format writes it with
+    /// the year (in the locale shown by default); what doesn't parse comes
+    /// back as it is.
     public static func date(_ date: String?, locale: Locale = ShownLanguage.locale) -> String {
-        formatted(date, style: .medium, locale: locale)
+        formatted(date, form: .full, locale: locale)
     }
 
-    /// "2024-03-12" → "March 12, 2024" (en-US) or "12 March 2024" (en-GB): air dates.
+    /// "2024-03-12" → "March 12, 2024" or "12 March 2024", the month's whole name: air dates.
     public static func longDate(_ date: String?, locale: Locale = ShownLanguage.locale) -> String {
-        formatted(date, style: .long, locale: locale)
+        formatted(date, form: .long, locale: locale)
     }
 
-    private static func formatted(_ date: String?, style: DateFormatter.Style, locale: Locale) -> String {
+    private static func formatted(_ date: String?, form: DateForm, locale: Locale) -> String {
         guard let date, !date.isEmpty else { return "" }
+        // A day, not a moment: read and written in UTC, so no time zone moves it to the day before.
         let utc = TimeZone(identifier: "UTC")!
         let parser = DateFormatter()
         parser.locale = Locale(identifier: "en_US_POSIX")
         parser.timeZone = utc
         parser.dateFormat = "yyyy-MM-dd"
         guard let day = parser.date(from: date) else { return date }
-        let out = DateFormatter()
-        out.locale = locale
-        out.timeZone = utc
-        out.dateStyle = style
-        out.timeStyle = .none
-        return out.string(from: day)
+        return DateFormats.date(day, form, locale: locale, zone: utc)
     }
 
     /// The critics' rating, "7.6" ("7,6" in French).

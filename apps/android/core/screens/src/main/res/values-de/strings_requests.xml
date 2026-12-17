@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requests_discover">Entdecken</string>
+    <string name="requests_yours">Deine Anfragen</string>
+    <string name="requests_manage">Anfragen</string>
+    <string name="requests_attention">Zu erledigen</string>
+    <string name="requests_discover_hint">Finde Filme und Serien, die du anfragen kannst</string>
+    <string name="requests_manage_hint">Anfragen genehmigen, ablehnen und verfolgen</string>
+    <plurals name="requests_count_manage">
+        <item quantity="one">%1$d Anfrage wartet auf dich</item>
+        <item quantity="other">%1$d Anfragen warten auf dich</item>
+    </plurals>
+    <plurals name="requests_count_failed">
+        <item quantity="one">%1$d konnte nicht gesendet werden</item>
+        <item quantity="other">%1$d konnten nicht gesendet werden</item>
+    </plurals>
+    <string name="requests_count_and">%1$s, %2$s</string>
+
+    <string name="requests_row_trending">Diese Woche angesagt</string>
+    <string name="requests_row_movies">Beliebte Filme</string>
+    <string name="requests_row_shows">Beliebte Serien</string>
+    <string name="requests_row_upcoming">Bald im Kino</string>
+    <string name="requests_row_anime">Beliebte Anime</string>
+    <string name="requests_search_none">Nichts auf TMDB passt zu „%1$s“</string>
+    <string name="requests_search_none_body">Versuch eine andere Schreibweise oder den Titel in seiner Originalsprache.</string>
+    <string name="requests_kind_movie">Film</string>
+    <string name="requests_kind_show">Serie</string>
+
+    <string name="requests_badge_library">In der Mediathek</string>
+    <string name="requests_badge_partial">Teilweise in der Mediathek</string>
+    <string name="requests_badge_requested">Angefragt</string>
+    <string name="requests_badge_declined">Abgelehnt</string>
+
+    <string name="requests_open">Öffnen</string>
+    <string name="requests_request">Anfragen</string>
+    <string name="requests_requested">Angefragt</string>
+    <string name="requests_following">Du folgst</string>
+    <string name="requests_stop_following">Nicht mehr folgen</string>
+    <string name="requests_tell_me_too">Mich auch benachrichtigen</string>
+    <string name="requests_asked_already">Jemand hat das schon angefragt.</string>
+    <string name="requests_more_seasons">Weitere Staffeln anfragen</string>
+    <string name="requests_declined_reason">Abgelehnt: „%1$s“. Du kannst %2$s erneut anfragen.</string>
+    <string name="requests_declined_plain">Abgelehnt. Du kannst %1$s erneut anfragen.</string>
+    <string name="requests_declined_reason_only">Abgelehnt: „%1$s“.</string>
+    <string name="requests_declined_only">Abgelehnt.</string>
+    <string name="requests_ready_elsewhere">Bereit, aber in einer Mediathek, die du nicht öffnen kannst: Frag einen Administrator</string>
+    <string name="requests_watch">Ansehen</string>
+    <string name="requests_details">Details</string>
+
+    <string name="requests_stage_pending">Wartet auf Genehmigung</string>
+    <string name="requests_stage_approved">Genehmigt</string>
+    <string name="requests_stage_out">Erscheint: %1$s</string>
+    <string name="requests_stage_airs">Ausstrahlung: %1$s</string>
+    <string name="requests_stage_not_out">Noch nicht erschienen</string>
+    <string name="requests_stage_searching">Wird gesucht</string>
+    <string name="requests_stage_downloading">Download %1$d%%</string>
+    <string name="requests_stage_eta">%1$s · %2$s</string>
+    <string name="requests_stage_importing">Wird zur Mediathek hinzugefügt</string>
+    <string name="requests_stage_partial">%1$s bereit</string>
+    <string name="requests_stage_available">Bereit zum Ansehen</string>
+    <string name="requests_stage_gone">Nicht mehr in einer Mediathek</string>
+    <string name="requests_stage_declined">Abgelehnt</string>
+    <string name="requests_stage_failed">Senden fehlgeschlagen: %1$s</string>
+    <string name="requests_stage_failed_plain">Senden fehlgeschlagen</string>
+    <string name="requests_stage_not_sent">Noch nicht gesendet</string>
+    <string name="requests_not_sent_body">Die Anfrage konnte noch nicht zum Herunterladen gesendet werden: Ein Administrator sieht sie sich an.</string>
+    <string name="requests_trying_again">Neuer Versuch %1$s.</string>
+    <string name="requests_download_queued">Wartet auf Download</string>
+    <string name="requests_download_paused">Download pausiert</string>
+    <string name="requests_download_warning">Beim Download gibt es ein Problem</string>
+    <string name="requests_by_someone">Von jemand anderem angefragt</string>
+    <string name="requests_by_when">%1$s · %2$s</string>
+    <string name="requests_stage_unknown">Angefragt</string>
+
+    <string name="requests_today_at">heute, %1$s</string>
+    <string name="requests_tomorrow_at">morgen, %1$s</string>
+    <string name="requests_tomorrow">morgen</string>
+    <string name="requests_soon">gleich</string>
+    <plurals name="requests_in_minutes">
+        <item quantity="one">in %1$d Min.</item>
+        <item quantity="other">in %1$d Min.</item>
+    </plurals>
+    <plurals name="requests_in_hours">
+        <item quantity="one">in %1$d Stunde</item>
+        <item quantity="other">in %1$d Stunden</item>
+    </plurals>
+    <plurals name="requests_in_days">
+        <item quantity="one">in %1$d Tag</item>
+        <item quantity="other">in %1$d Tagen</item>
+    </plurals>
+
+    <plurals name="requests_more_movies">
+        <item quantity="one">%1$d weiteren Film</item>
+        <item quantity="other">%1$d weitere Filme</item>
+    </plurals>
+    <plurals name="requests_more_seasons_count">
+        <item quantity="one">%1$d weitere Staffel</item>
+        <item quantity="other">%1$d weitere Staffeln</item>
+    </plurals>
+    <plurals name="requests_movies">
+        <item quantity="one">%1$d Film</item>
+        <item quantity="other">%1$d Filme</item>
+    </plurals>
+    <plurals name="requests_seasons">
+        <item quantity="one">%1$d Staffel</item>
+        <item quantity="other">%1$d Staffeln</item>
+    </plurals>
+    <string name="requests_allowance_both">Du kannst noch %1$s und %2$s anfragen.</string>
+    <string name="requests_allowance_one">Du kannst noch %1$s anfragen.</string>
+    <string name="requests_limits_both">Limits: %1$s und %2$s pro 7 Tage.</string>
+    <string name="requests_limits_one">Limit: %1$s pro 7 Tage.</string>
+    <string name="requests_all_movies">Du hast vorerst alle Filme angefragt, die du kannst: Weitere kannst du %1$s anfragen.</string>
+    <string name="requests_all_seasons">Du hast vorerst alle Staffeln angefragt, die du kannst: Weitere kannst du %1$s anfragen.</string>
+    <string name="requests_all_both">Du hast vorerst alles angefragt, was du kannst: weitere Filme %1$s, weitere Staffeln %2$s.</string>
+    <string name="requests_all_for_now">Du hast vorerst alles angefragt, was du kannst.</string>
+
+    <string name="requests_asked_pending">„%1$s“ angefragt: Ein Administrator entscheidet.</string>
+    <string name="requests_asked_approved">„%1$s“ ist genehmigt und unterwegs.</string>
+    <string name="requests_asked_failed">„%1$s“ angefragt, aber die Anfrage konnte noch nicht zum Herunterladen gesendet werden.</string>
+    <string name="requests_asked_following">Du erfährst es, sobald „%1$s“ bereit ist.</string>
+    <string name="requests_picker_title">Welche Staffeln?</string>
+    <plurals name="requests_picker_request">
+        <item quantity="one">%1$d Staffel anfragen</item>
+        <item quantity="other">%1$d Staffeln anfragen</item>
+    </plurals>
+    <string name="requests_picker_none">Wähle eine Staffel.</string>
+    <string name="requests_season_library">In der Mediathek</string>
+    <string name="requests_season_requested">Angefragt</string>
+    <string name="requests_season_declined">Abgelehnt</string>
+    <string name="requests_season_partial">%1$d von %2$d Folgen in der Mediathek</string>
+    <string name="requests_season_unaired">Noch nicht ausgestrahlt</string>
+    <string name="requests_season_airs">Ausstrahlung: %1$s</string>
+    <plurals name="requests_season_episodes">
+        <item quantity="one">%1$d Folge</item>
+        <item quantity="other">%1$d Folgen</item>
+    </plurals>
+    <string name="requests_ask_again_at">Du kannst %1$s erneut anfragen</string>
+    <string name="requests_ask_more_at">Weitere kannst du %1$s anfragen</string>
+    <string name="requests_at_most_seasons">Du kannst höchstens %1$s pro 7 Tage anfragen: Wähle weniger.</string>
+    <string name="requests_at_most_movies">Du kannst höchstens %1$s pro 7 Tage anfragen.</string>
+
+    <string name="requests_withdraw">Zurückziehen</string>
+    <string name="requests_withdraw_confirm">Deine Anfrage für „%1$s“ zurückziehen?</string>
+    <string name="requests_remove">Entfernen</string>
+    <string name="requests_remove_confirm">„%1$s“ aus deinen Anfragen entfernen?</string>
+    <string name="requests_approve">Genehmigen</string>
+    <string name="requests_approve_with">Genehmigen…</string>
+    <string name="requests_try_again">Erneut versuchen</string>
+    <string name="requests_decline">Ablehnen</string>
+    <string name="requests_decline_with_reason">Mit Begründung ablehnen…</string>
+    <string name="requests_handled">Als manuell hinzugefügt markieren</string>
+    <string name="requests_delete">Löschen</string>
+    <string name="requests_delete_confirm">Diese Anfrage löschen? Radarr und Sonarr behalten, was sie haben.</string>
+    <string name="requests_ask_again">Erneut anfragen</string>
+    <string name="requests_cancel">Abbrechen</string>
+
+    <string name="requests_approve_title">„%1$s“ genehmigen</string>
+    <string name="requests_approve_profile">Qualitätsprofil</string>
+    <string name="requests_approve_folder">Ordner</string>
+    <string name="requests_approve_seasons">Staffeln</string>
+    <string name="requests_approve_settings">Mit den Vorgaben der Einstellungen genehmigen</string>
+    <string name="requests_approve_default">Wie in den Einstellungen</string>
+    <string name="requests_folder_free">%1$s frei</string>
+    <string name="requests_decline_title">„%1$s“ ablehnen?</string>
+    <string name="requests_decline_reason">Begründung (optional)</string>
+    <string name="requests_decline_reason_hint">Die Person, die angefragt hat, sieht sie.</string>
+
+    <string name="requests_filter_all">Alle</string>
+    <string name="requests_filter_pending">Offen</string>
+    <string name="requests_filter_approved">Genehmigt</string>
+    <string name="requests_filter_available">Verfügbar</string>
+    <string name="requests_filter_declined">Abgelehnt</string>
+    <string name="requests_filter_failed">Fehlgeschlagen</string>
+    <string name="requests_filter_movies">Filme</string>
+    <string name="requests_filter_shows">Serien</string>
+    <string name="requests_filter_everyone">Alle</string>
+    <string name="requests_filter_mine">Deine</string>
+    <string name="requests_filter_title">Anfragen durchsuchen</string>
+    <string name="requests_filter_count">%1$s · %2$d</string>
+    <string name="requests_none_title">Noch nichts angefragt</string>
+    <string name="requests_none_body">Finde Filme und Serien unter Entdecken und frag an, was in den Mediatheken fehlt.</string>
+    <string name="requests_none_body_off">Hier erscheinen Anfragen, die du gestellt hast oder denen du folgst.</string>
+    <string name="requests_attention_none">Nichts zu erledigen</string>
+    <string name="requests_attention_none_body">Hier erscheinen Anfragen, die auf eine Entscheidung warten, und solche, die nicht gesendet werden konnten.</string>
+    <string name="requests_filtered_none">Keine passenden Anfragen</string>
+    <string name="requests_filtered_none_body">Versuch andere Filter.</string>
+    <string name="requests_reason_quoted">„%1$s“</string>
+    <plurals name="requests_watchers">
+        <item quantity="one">%1$d Person folgt</item>
+        <item quantity="other">%1$d Personen folgen</item>
+    </plurals>
+
+    <string name="requests_notice_ready">„%1$s“ ist bereit zum Ansehen.</string>
+    <string name="requests_notice_season_ready">%1$s von „%2$s“ ist bereit zum Ansehen.</string>
+    <string name="requests_notice_seasons_ready">%1$s von „%2$s“ sind bereit zum Ansehen.</string>
+    <string name="requests_notice_specials_ready">Die Specials von „%1$s“ sind bereit zum Ansehen.</string>
+    <string name="requests_notice_approved">„%1$s“ wurde genehmigt.</string>
+    <string name="requests_notice_declined_reason">„%1$s“ wurde abgelehnt: „%2$s“.</string>
+    <string name="requests_notice_declined">„%1$s“ wurde abgelehnt.</string>
+    <string name="requests_notice_asked_seasons">%1$s hat „%2$s“ angefragt (%3$s).</string>
+    <string name="requests_notice_asked">%1$s hat „%2$s“ angefragt.</string>
+    <string name="requests_notice_someone">Jemand</string>
+    <string name="requests_notice_failed_radarr">„%1$s“ konnte nicht an Radarr gesendet werden: %2$s</string>
+    <string name="requests_notice_failed_sonarr">„%1$s“ konnte nicht an Sonarr gesendet werden: %2$s</string>
+    <string name="requests_notice_failed_radarr_plain">„%1$s“ konnte nicht an Radarr gesendet werden.</string>
+    <string name="requests_notice_failed_sonarr_plain">„%1$s“ konnte nicht an Sonarr gesendet werden.</string>
+    <plurals name="requests_notice_news">
+        <item quantity="one">%1$d deiner Anfragen hat Neuigkeiten</item>
+        <item quantity="other">%1$d deiner Anfragen haben Neuigkeiten</item>
+    </plurals>
+
+    <string name="requests_season">Staffel %1$s</string>
+    <string name="requests_seasons">Staffeln %1$s</string>
+    <string name="requests_season_and_specials">Staffel %1$s und Specials</string>
+    <string name="requests_seasons_and_specials">Staffeln %1$s und Specials</string>
+    <string name="requests_specials">Specials</string>
+
+    <string name="requests_off_title">Anfragen sind ausgeschaltet</string>
+    <string name="requests_off_body">Dieser Server nimmt keine Anfragen für Filme und Serien an.</string>
+    <string name="requests_no_access_title">Anfragen sind für dieses Konto nicht freigegeben</string>
+    <string name="requests_no_access_body">Ein Administrator kann diesem Konto erlauben, Filme und Serien anzufragen.</string>
+    <string name="requests_tmdb_down">TMDB antwortet nicht</string>
+    <string name="requests_tmdb_down_body">Details und Bilder kommen zurück, sobald TMDB wieder antwortet.</string>
+    <string name="requests_tmdb_key">TMDB hat den Schlüssel dieses Servers abgelehnt</string>
+    <string name="requests_tmdb_key_manage">Korrigiere ihn in den Einstellungen des Servers: Einstellungen → Metadaten, im Web.</string>
+    <string name="requests_tmdb_key_others">Ein Administrator muss ihn prüfen.</string>
+    <string name="requests_sign_in_title">Melde dich erneut an, um Filme und Serien anzufragen</string>
+    <string name="requests_sign_in_approvals">Melde dich erneut an, um hier zu genehmigen und abzulehnen.</string>
+    <string name="requests_sign_in">Anmelden</string>
+    <string name="requests_not_found">Dieser Titel ist nicht auf TMDB</string>
+    <string name="requests_not_found_body">Vielleicht wurde er inzwischen entfernt.</string>
+    <string name="requests_retry">Erneut versuchen</string>
+    <string name="requests_no_access_line">Anfragen sind für dieses Konto nicht freigegeben.</string>
+    <string name="requests_discover_failed">„Entdecken“ konnte nicht geladen werden</string>
+    <string name="requests_search_failed">TMDB konnte nicht durchsucht werden</string>
+    <string name="requests_title_failed">Dieser Titel konnte nicht geladen werden</string>
+    <string name="requests_list_failed">Die Anfragen konnten nicht geladen werden</string>
+
+    <string name="requests_seasons_heading">Staffeln</string>
+    <string name="requests_cast">Besetzung</string>
+    <string name="requests_more_actions">Weitere Aktionen</string>
+
+    <string name="requests_search_row">Entdecken</string>
+    <string name="requests_see_all">Alle anzeigen</string>
+    <string name="requests_nothing_in_libraries">Nichts in deinen Mediatheken passt</string>
+
+    <string name="requests_credit">Details und Bilder von TMDB.</string>
+    <string name="requests_credit_about">Dieses Produkt nutzt die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.</string>
+</resources>

@@ -74,7 +74,7 @@ extension Walk {
         focus(element("item.mediaInfo"), "Media info", first: [.down])
         shot("15-movie-rows")
 
-        select(play, "Play", first: [.up, .left])
+        select(play, "Play", first: [.left, .up])
         await eventually("the player covers the page") { !(play.exists && play.isHittable) }
         sleep(2)
         // Menu closes the player; a first press may only hide its controls.

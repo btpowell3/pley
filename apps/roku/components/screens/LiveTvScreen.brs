@@ -28,6 +28,24 @@ sub init()
     m.guide.programBackgroundBitmapUri = themeGuidePicture("cell", colors.surface2)
     m.guide.channelInfoBackgroundBitmapUri = themeGuidePicture("cell", colors.surface2)
     m.guide.pastTimeScreenBitmapUri = themeGuidePicture("past", colors.surface)
+    ' Its time bar clear, the page under it, as Android TV's time row is: a
+    ' Roku draws it black, where the times written over it (showTimes) take
+    ' the theme's colors.
+    m.guide.timeBarBitmapUri = "pkg:/images/guide/clear.9.png"
+    m.guide.overlayBitmapUri = "pkg:/images/guide/clear.9.png"
+    ' Its time bar's words (showGuideDay, showTimes): the day, a label for
+    ' each half hour shown, made as needed, and the time now in its pill.
+    m.times = m.top.findNode("times")
+    m.timesDay = m.top.findNode("timesDay")
+    m.timesDay.font = uiType("caption")
+    m.timesDay.color = colors.fg
+    m.slots = m.top.findNode("slots")
+    m.timeLabels = []
+    m.nowPill = m.top.findNode("nowPill")
+    m.nowTime = m.top.findNode("nowTime")
+    m.nowPill.blendColor = colors.accent
+    m.nowTime.color = colors.accentFg
+    m.nowTime.font = uiType("badge")
     m.cards = m.top.findNode("cards")
     m.message = m.top.findNode("message")
     m.retry = m.top.findNode("retry")
@@ -93,6 +111,11 @@ sub init()
     m.guide.observeField("programFocusedDetails", "onProgramFocused")
     m.guide.observeField("programSelected", "onProgramSelected")
     m.guide.observeField("leftEdgeTargetTime", "onLeftEdge")
+    m.guide.observeField("visible", "onGuideShown")
+    ' The channel cell of the row with the focus fills (items/GuideChannel),
+    ' while the guide has it.
+    m.markedRow = -1
+    m.guide.observeField("focusedChild", "onGuideFocusChain")
     m.cards.observeField("itemSelected", "onCardSelected")
     m.cards.observeField("itemFocused", "onCardFocused")
     m.clock.observeField("fire", "onClock")
@@ -197,6 +220,7 @@ sub buildRail()
         end if
     end for
     m.railFocused = at
+    m.rail.passOver = liveRailHeadings(m.railEntries)
     m.rail.content = nodesContent(liveRailItems(m.railEntries, m.open, m.view.category))
     m.rail.jumpToItem = at
     m.searchRow.content = nodesContent([{ title: liveSearchLabel(m.query), countText: "", mark: "", inner: false, heading: false, current: searching() }])
@@ -213,31 +237,57 @@ sub pageRail(by as integer)
     m.rail.jumpToItem = target
 end sub
 
-' Rewind and fast forward in the guide: two hours earlier or later, within
-' what it spans; Play: back to now.
-sub pageGuide(key as string)
+' Play in the guide: back to now, the focus on what's on now on its
+' channel (the left edge alone left a later program in focus while it was
+' still in view). Rewind and fast forward never come here: a Roku's
+' TimeGrid takes them to page its channels, ignoreTrickPlayKeys or not.
+sub guideToNow()
     if m.guide.content = invalid then return
-    span = Int(m.guide.duration)
-    left = guideLeft()
-    if key = "play"
-        left = nowSeconds()
-    else if key = "rewind"
-        left = left - span
-    else
-        left = left + span
-    end if
-    last = m.guideStart + liveGuideSpan() - span
+    left = nowSeconds()
+    last = m.guideStart + liveGuideSpan() - guideShown()
     if left > last then left = last
     if left < m.guideStart then left = m.guideStart
     m.guide.leftEdgeTargetTime = left
+    m.guide.jumpToTime = left
 end sub
 
-' The time at the guide's left edge.
+' The time at the guide's left edge (the Roku keeps it as the grid scrolls
+' itself too).
 function guideLeft() as integer
     left = m.guide.leftEdgeTargetTime
     if left <= 0 then left = m.guideStart
     return left
 end function
+
+' The time the guide shows from its channels to the pages' margin: two
+' hours at Android TV's scale (3.6 dp a minute, 7.2 px). The TimeGrid lays
+' its duration out as if it began at the screen's left edge, so the
+' stretch past the margin is out of sight; its duration (the markup's)
+' makes what shows this.
+function guideShown() as integer
+    return 7200
+end function
+
+' A program the focus reaches in the last half hour shown, or past it out of
+' sight, brings the guide on, half an hour at a time as the grid goes
+' itself, until it starts at least half an hour before the margin; the
+' grid alone would wait for the focus to pass its own end. jumpToTime
+' moves it with the focus kept on the program, where leftEdgeTargetTime
+' would give the focus to what is at the left edge.
+sub revealProgram()
+    focused = focusedGuide()
+    if focused = invalid or focused.program = invalid then return
+    start = programTimes(focused.program).start
+    left = guideLeft()
+    shown = guideShown()
+    last = m.guideStart + liveGuideSpan() - shown
+    target = left
+    while start >= target + shown - 1800 and target + 1800 <= last
+        target = target + 1800
+    end while
+    if target = left then return
+    m.guide.jumpToTime = start
+end sub
 
 ' Back in the guide away from now (another time shown, or a program not
 ' on now in focus) brings it back to now, before it goes on to the
@@ -253,9 +303,9 @@ function backToNow() as boolean
         from = p.start
         upto = p.ends
     end if
-    if not liveGuideAway(guideLeft(), Int(m.guide.duration), from, upto, nowSeconds()) then return false
+    if not liveGuideAway(guideLeft(), guideShown(), from, upto, nowSeconds()) then return false
     if guidePlace() = m.backedTo then return false
-    pageGuide("play")
+    guideToNow()
     m.backedTo = guidePlace()
     return true
 end function
@@ -274,7 +324,8 @@ function guidePlace() as string
 end function
 
 ' A heading ("Regions", "More groups") is passed over, the way the focus
-' was going.
+' was going, where something lands the focus on one: Up and Down pass
+' them in one jump themselves (the rail's passOver).
 sub onRailFocused(event as object)
     at = event.getData()
     target = liveRailPast(m.railEntries, at, m.railFocused)
@@ -321,26 +372,28 @@ end sub
 ' Roku's keyboard: every channel whose name, number or program on now
 ' has the words in it, and the groups whose names do.
 sub askSearch()
-    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog = uiDialog("keyboard")
     dialog.title = t("livetv.search.title")
-    dialog.message = [t("livetv.search.prompt")]
+    dialog.hint = t("livetv.search.prompt")
     dialog.text = m.query
-    ' What each button does, in their order: Clear only with words.
-    buttons = [t("livetv.search.search")]
-    m.searchActions = ["search"]
+    ' What each button does, in their order: Clear only with words, Search
+    ' last, which Down from the keyboard reaches.
+    buttons = [t("common.actions.cancel")]
+    m.searchActions = ["cancel"]
     if m.query <> ""
         buttons.Push(t("livetv.search.clear"))
         m.searchActions.Push("clear")
     end if
-    buttons.Push(t("common.actions.cancel"))
-    m.searchActions.Push("cancel")
+    buttons.Push(t("livetv.search.search"))
+    m.searchActions.Push("search")
     dialog.buttons = buttons
+    dialog.focusButton = buttons.Count() - 1
     dialog.observeField("buttonSelected", "onSearchAnswered")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onSearchAnswered(event as object)
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     text = ""
     if dialog <> invalid then text = dialog.text.Trim()
     uiCloseDialog()
@@ -544,10 +597,13 @@ sub onGuide(event as object)
     ' half hour, the program then could have ended).
     left = nowSeconds()
     keepRow = -1
+    keepTime = 0
     if m.guide.content <> invalid
         if m.guide.leftEdgeTargetTime > 0 then left = m.guide.leftEdgeTargetTime
         details = m.guide.programFocusedDetails
         if details <> invalid then keepRow = Int(httpNumber(details.focusChannelIndex, 0))
+        focused = focusedGuide()
+        if focused <> invalid and focused.program <> invalid then keepTime = programTimes(focused.program).start
     end if
     if data.channels.Count() = 0
         m.page = invalid
@@ -570,9 +626,15 @@ sub onGuide(event as object)
     m.guide.contentStartTime = m.guideStart
     ' Its logos too.
     m.guide.setHttpAgent(m.top.getScene().getHttpAgent())
+    m.markedRow = -1
     m.guide.content = content
     m.guide.jumpToChannel = row
     m.guide.leftEdgeTargetTime = left
+    ' More of the guide comes as it moves: the program in focus keeps the
+    ' focus, which new content gives to what's on now, while it is in view.
+    if spec.focus = "keep" and keepTime >= left and keepTime < left + guideShown() then m.guide.jumpToTime = keepTime
+    showGuideDay()
+    showTimes()
     m.message.visible = false
     hideRetry()
     m.guide.visible = true
@@ -615,9 +677,11 @@ end sub
 ' Scrolled near what is fetched: the next six hours, for the channels
 ' shown, counted as fetched once they come.
 sub onLeftEdge()
+    showGuideDay()
+    showTimes()
     if m.loading or m.page = invalid or m.guide.content = invalid then return
     if not liveMayAskAgain(m.failedAt, m.span.TotalMilliseconds()) then return
-    missing = liveGuideMissing(m.guideStart, m.loadedTo, m.guide.leftEdgeTargetTime, Int(m.guide.duration))
+    missing = liveGuideMissing(m.guideStart, m.loadedTo, m.guide.leftEdgeTargetTime, guideShown())
     if missing = invalid then return
     m.asked = m.asked + 1
     m.loading = true
@@ -634,6 +698,8 @@ sub onProgramFocused()
         count = m.page.channels.Count()
         wasRow = m.lastRow
         m.lastRow = row
+        markGuideRow()
+        revealProgram()
         if m.jumped
             m.jumped = false
         else if m.page.total > count and count > 2 and not m.loading and liveMayAskAgain(m.failedAt, m.span.TotalMilliseconds())
@@ -651,6 +717,24 @@ sub onProgramFocused()
         end if
     end if
     showProgram()
+end sub
+
+sub onGuideFocusChain()
+    markGuideRow()
+end sub
+
+' Marks the channel of the row with the focus (its node's rowFocused, which
+' its cell watches), none while the focus is out of the guide.
+sub markGuideRow()
+    content = m.guide.content
+    if content = invalid then return
+    row = -1
+    if m.guide.isInFocusChain() then row = m.lastRow
+    if row = m.markedRow then return
+    count = content.getChildCount()
+    if m.markedRow >= 0 and m.markedRow < count then content.getChild(m.markedRow).rowFocused = false
+    if row >= 0 and row < count then content.getChild(row).rowFocused = true
+    m.markedRow = row
 end sub
 
 ' The channel and program in focus: { channel, program } (program
@@ -723,20 +807,126 @@ function daySpan(p as object, now as integer) as string
     return t("livetv.time.dayAndTime", { day: day, time: span })
 end function
 
-' "Tomorrow", "Yesterday", a weekday, or "" for today, in the Roku's
-' time zone.
+' "Tomorrow", "Yesterday", another day with its weekday, or "" for
+' today, in the Roku's time zone.
 function dayLabel(seconds as integer, now as integer) as string
     at = localDay(seconds)
     today = localDay(now)
     if at = today then return ""
     if at = today + 1 then return t("livetv.time.tomorrow")
     if at = today - 1 then return t("livetv.time.yesterday")
+    return weekday(seconds)
+end function
+
+' The day, with its weekday, as the Date format writes it ("Fri 30 Oct",
+' "Fri, Oct 30", "Fri 30.10."), in the language shown.
+function weekday(seconds as integer) as string
     when = CreateObject("roDateTime")
     when.FromSeconds(seconds)
     when.ToLocalTime()
-    ' GetWeekday() names it in English: its number (0 for Sunday) instead.
-    days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
-    return t("livetv.time.days." + days[when.GetDayOfWeek()])
+    return fmtWriteDate(when.GetYear(), when.GetMonth(), when.GetDayOfMonth(), "weekday")
+end function
+
+' Over the channels, the day at the guide's left edge, in the app's
+' language: the TimeGrid's own date there writes the Roku's, and its words
+' are clear (the markup).
+sub showGuideDay()
+    m.timesDay.text = weekday(guideLeft())
+end sub
+
+' The times over the programs show with the guide.
+sub onGuideShown()
+    m.times.visible = m.guide.visible
+    showTimes()
+end sub
+
+' A TimeGrid's scale, in px a second: it lays its duration over the
+' screen's width less its channels and their gap (the markup's).
+function guideScale() as float
+    return (1920 - m.guide.channelInfoWidth - m.guide.infoGridGap) / m.guide.duration
+end function
+
+' The times over the programs, as Android TV's guide writes them: each
+' half hour's at its start in the app's clock (a day's name where a day
+' begins), and the time now in a pill over the now line. All of it stays
+' whole inside the bar, the guide's window at its scale: the pill leans in
+' from an edge rather than lose a digit to it ("2:05 AM" at 12:05, the
+' guide opening at now), and a time shows where it fits, clear of the
+' pill and of the bar's end ("2:00 AN"). (A Roku reads clippingRect back
+' as { x, y, width, height }, brs-node as an array: the bar's width comes
+' from the window instead.) The TimeGrid writes its own in the Roku's
+' words ("11:30 a.m."): the markup leaves them clear. Drawn again as the
+' grid's edge moves and with the clock, not at every key.
+sub showTimes()
+    if not m.guide.visible or m.guide.content = invalid then return
+    left = guideLeft()
+    shown = guideShown()
+    now = nowSeconds()
+    scale = guideScale()
+    colors = uiColors()
+    room = Int(shown * scale)
+    nowShows = now >= left and now < left + shown
+    m.nowPill.visible = nowShows
+    m.nowTime.visible = nowShows
+    ' The pill first: the times keep 12 px clear of it.
+    clearFrom = 0
+    clearTo = -1
+    if nowShows
+        m.nowTime.width = 0
+        m.nowTime.text = liveClock(now, m.twelve)
+        width = Int(m.nowTime.boundingRect().width) + 24
+        x = Int((now - left) * scale) - Int(width / 2)
+        if x > room - width then x = room - width
+        if x < 0 then x = 0
+        m.nowPill.width = width
+        m.nowPill.translation = [x, 7]
+        m.nowTime.width = width
+        m.nowTime.translation = [x, 7]
+        clearFrom = x - 12
+        clearTo = x + width + 12
+    end if
+    ' Whole half hours, by integer division: a float's 24 bits round
+    ' today's seconds over 1800 up near a half hour's end.
+    slot = (left \ 1800) * 1800
+    if slot < left then slot = slot + 1800
+    used = 0
+    while slot < left + shown
+        label = timeLabel(used)
+        if localDay(slot) <> localDay(slot - 1)
+            label.text = weekday(slot)
+            label.color = colors.fg
+        else
+            label.text = liveClock(slot, m.twelve)
+            label.color = colors.muted
+        end if
+        ' Measured shown (nothing draws until this returns).
+        label.visible = true
+        at = Int((slot - left) * scale) + 12
+        ends = at + Int(label.boundingRect().width)
+        if ends <= room and (ends < clearFrom or at > clearTo)
+            label.translation = [at, 0]
+            used = used + 1
+        else
+            label.visible = false
+        end if
+        slot = slot + 1800
+    end while
+    for i = used to m.timeLabels.Count() - 1
+        m.timeLabels[i].visible = false
+    end for
+end sub
+
+' The label for the at-th time shown, made the first time: under the now
+' pill, as the group's first children are drawn first.
+function timeLabel(at as integer) as object
+    if at < m.timeLabels.Count() then return m.timeLabels[at]
+    label = CreateObject("roSGNode", "Label")
+    label.height = 48
+    label.vertAlign = "center"
+    label.font = uiType("caption")
+    m.slots.insertChild(label, 0)
+    m.timeLabels.Push(label)
+    return label
 end function
 
 function localDay(seconds as integer) as integer
@@ -868,7 +1058,10 @@ end function
 ' program listed as on now has ended, those cards asked for again (the
 ' guide's programs are fetched hours ahead).
 sub onClock()
-    if m.guide.visible then showProgram()
+    if m.guide.visible
+        showProgram()
+        showTimes()
+    end if
     if not m.cards.visible or m.cards.content = invalid then return
     now = nowSeconds()
     shown = cardsInView()
@@ -950,7 +1143,7 @@ sub channelOptions(channel as object, p as dynamic)
         buttons.Push(t("livetv.favourites.add"))
     end if
     buttons.Push(t("common.actions.cancel"))
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = liveTitle(channel)
     if p <> invalid
         lines = [p.title, daySpan(p, nowSeconds())]
@@ -958,8 +1151,9 @@ sub channelOptions(channel as object, p as dynamic)
         dialog.message = lines
     end if
     dialog.buttons = buttons
+    dialog.menu = true
     dialog.observeField("buttonSelected", "onOptionChosen")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onOptionChosen(event as object)
@@ -1029,8 +1223,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         pageRail(by)
         return true
     end if
-    if (key = "rewind" or key = "fastforward" or key = "play") and m.guide.isInFocusChain()
-        pageGuide(key)
+    if key = "play" and m.guide.isInFocusChain()
+        guideToNow()
         return true
     end if
     if key = "right" and m.searchRow.isInFocusChain() and contentShown()

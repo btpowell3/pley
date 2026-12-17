@@ -17,7 +17,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Nav.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Caps.brs" />
     <children>
-        <Label id="title" translation="[96, 56]" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
-        <ScrollableText id="text" translation="[96, 180]" width="1600" height="840" color="0xE9EBEFFF" font="font:SmallSystemFont" lineSpacing="6" />
+        <Label id="title" translation="[192, 56]" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
+        <ScrollableText id="text" translation="[192, 180]" width="1632" height="840" color="0xE9EBEFFF" font="font:SmallSystemFont" lineSpacing="6" />
     </children>
 </component>

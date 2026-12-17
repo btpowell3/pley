@@ -357,7 +357,7 @@ function reqAskProblem(answer as object, allowance as object, kind as string, no
         return answer.message
     end if
     problem = reqProblem(answer, false)
-    if problem <> invalid then return problem.title + "."
+    if problem <> invalid then return i18nEndSentence(problem.title)
     return answer.message
 end function
 
@@ -577,7 +577,7 @@ function reqProblemTile(answer as object, manage as boolean, failed as string) a
     problem = reqProblem(answer, manage)
     if problem = invalid then return reqNoticeTile(failed, "retry")
     if problem.retry then return reqNoticeTile(t("requests.tiles.problemRetry", { problem: problem.title }), "retry")
-    return reqNoticeTile(problem.title + ".", "note")
+    return reqNoticeTile(i18nEndSentence(problem.title), "note")
 end function
 
 ' Whether a grid of TMDB's titles (a list's or a search's See all) asks
@@ -772,24 +772,39 @@ end function
 
 ' "2008 · 5 seasons · TV-MA · ★ 8.9", "2010 · 2 h 28 min · PG-13 · ★ 8.4".
 function reqDetailLine(detail as object) as string
+    words = []
+    for each part in reqDetailParts(detail)
+        if part.star = true
+            words.Push("★ " + part.text)
+        else
+            words.Push(part.text)
+        end if
+    end for
+    return words.Join(" · ")
+end function
+
+' The same facts as MetaRow draws them on the title's page, as a library
+' title's page has its own ([{ text, boxed, star }]): the certification
+' boxed, TMDB's rating after a star.
+function reqDetailParts(detail as object) as object
     parts = []
     year = httpNumber(detail.year, 0)
-    if year > 0 then parts.Push(urlValue(year))
+    if year > 0 then parts.Push({ text: urlValue(year) })
     if httpString(detail.kind) = "show"
         count = 0
         for each season in httpArray(detail.seasons)
             if GetInterface(season, "ifAssociativeArray") <> invalid and httpNumber(season.number, 0) > 0 then count = count + 1
         end for
-        if count > 0 then parts.Push(t("requests.counts.seasons", { count: count }))
+        if count > 0 then parts.Push({ text: t("requests.counts.seasons", { count: count }) })
     else
         minutes = httpNumber(detail.runtime_minutes, 0)
-        if minutes > 0 then parts.Push(fmtDuration(minutes * 60000))
+        if minutes > 0 then parts.Push({ text: fmtDuration(minutes * 60000) })
     end if
     certification = httpSentence(detail.certification)
-    if certification <> "" then parts.Push(certification)
+    if certification <> "" then parts.Push({ text: certification, boxed: true })
     rating = httpNumber(detail.rating, 0)
-    if rating > 0 then parts.Push("★ " + fmtOneDecimal(rating))
-    return parts.Join(" · ")
+    if rating > 0 then parts.Push({ text: fmtOneDecimal(rating), star: true })
+    return parts
 end function
 
 ' A declined title's line: "Declined: “Not in 4K”. You can ask again in
@@ -977,7 +992,7 @@ function reqTitlePage(detail as object, summary as object, server as string, now
     note = ""
     if summary.signInAgain = "requests"
         again = reqSignInAgain()
-        note = again.title + "."
+        note = i18nEndSentence(again.title)
         buttons.Push(t("requests.buttons.signIn"))
         actions.Push("signIn")
     else if status = "restricted"
@@ -1049,6 +1064,7 @@ function reqTitlePage(detail as object, summary as object, server as string, now
         tmdbId: httpNumber(detail.tmdb_id, 0),
         title: title,
         line: reqDetailLine(detail),
+        parts: reqDetailParts(detail),
         genres: genres.Join(", "),
         tagline: httpSentence(detail.tagline),
         overview: httpClean(detail.overview, 1200, true),
@@ -1213,7 +1229,7 @@ function reqWaitingText(request as object, now as integer, zone as integer) as s
     if httpString(request.kind) = "movie" then return t("requests.stage.out", { day: fmtDay(at, now, zone) })
     if at > now and at - now < 86400
         clock = fmtTimeOfDay(at, zone)
-        if fmtMonthDay(at, zone, true) = fmtMonthDay(now, zone, true) then return t("requests.stage.airsAt", { time: clock })
+        if fmtDateAt(at, zone, "full") = fmtDateAt(now, zone, "full") then return t("requests.stage.airsAt", { time: clock })
         return t("requests.stage.airsTomorrow", { time: clock })
     end if
     return t("requests.stage.airs", { day: fmtDay(at, now, zone) })

@@ -48,6 +48,14 @@ class App : NUIApplication
     string? drawnIn;
     /// <summary>The theme and accent what shows was drawn in: another pick redraws it (<see cref="Redraw"/>).</summary>
     ThemePick? drawnTheme;
+    /// <summary>
+    /// The Date format and Time format what shows was drawn in, with the server's and the TV's region
+    /// and clock their Automatic follows: another pick, a server with other formats, or the TV set
+    /// otherwise, redraws it (<see cref="Redraw"/>).
+    /// </summary>
+    string? drawnDates;
+    /// <summary>The TV's 12- or 24-hour setting is followed as it changes: on a TV that tells.</summary>
+    bool clockFollowed;
     /// <summary>The screen of its own that shows while the pages don't: the servers, signing in, Who's watching?.</summary>
     PageKey? shown;
     /// <summary>The code signing in is about, for the link screen to be drawn again with it.</summary>
@@ -88,6 +96,33 @@ class App : NUIApplication
         // The language last shown, before the first page; the account's or the server's follows when it is another.
         ApplyLanguage(state.Language.Value);
         ui = new ContextScheduler();
+        // The Date format and Time format picked on this TV (Settings): dates and times from here are
+        // written in them, and what shows is drawn again in them once what changed them has run its course.
+        DateFormats.Use(state.Settings.Value.DateFormat, state.Settings.Value.TimeFormat);
+        state.Settings.Changed += settings =>
+        {
+            if (settings.DateFormat == DateFormats.DateFormat && settings.TimeFormat == DateFormats.TimeFormat) return;
+            DateFormats.Use(settings.DateFormat, settings.TimeFormat);
+            ui.Post(Redraw);
+        };
+        // The server's own formats, which Automatic takes: as last heard until it answers, and
+        // another's when the server in use changes.
+        DateFormats.UseServer(state.ServerDefaults.Value.Date, state.ServerDefaults.Value.Time);
+        state.ServerDefaults.Changed += formats =>
+        {
+            DateFormats.UseServer(formats.Date, formats.Time);
+            ui.Post(Redraw);
+        };
+        // The TV set to 12 or 24 hours while the app shows (its settings can open over it): Automatic follows.
+        try
+        {
+            global::Tizen.System.SystemSettings.LocaleTimeFormat24HourSettingChanged += OnClock24Changed;
+            clockFollowed = true;
+        }
+        catch (Exception)
+        {
+            // A TV that doesn't tell: the app reads its clock again when it comes back to the front.
+        }
         state.Language.Changed += language =>
         {
             ApplyLanguage(language);
@@ -166,6 +201,17 @@ class App : NUIApplication
         state.Visible.Value = true;
         shell.Visible(true);
         state.Listen(true);
+        // The TV's clock or region may have been set while the app was away.
+        DeviceMayHaveChanged();
+    }
+
+    void OnClock24Changed(object? sender, global::Tizen.System.LocaleTimeFormat24HourSettingChangedEventArgs e) => ui.Post(DeviceMayHaveChanged);
+
+    /// <summary>The TV's region and clock read again: what shows is drawn again when Automatic writes dates or times otherwise now.</summary>
+    void DeviceMayHaveChanged()
+    {
+        UseDevice();
+        if (drawnDates != DatesDrawn) ui.Post(Redraw);
     }
 
     /// <summary>The TV was set to another language: the app follows when neither the account nor the server has one.</summary>
@@ -175,6 +221,8 @@ class App : NUIApplication
         state.TvLanguagesChanged(Platform.Languages());
         // Tizen set the thread's cultures to the TV's own: the language shown's again.
         ApplyLanguage(state.Language.Value);
+        // The region English's Automatic dates follow may be the language's.
+        if (drawnDates != DatesDrawn) ui.Post(Redraw);
     }
 
     /// <summary>The TV's region format changed: dates and numbers follow it when it is in the language shown.</summary>
@@ -182,6 +230,8 @@ class App : NUIApplication
     {
         base.OnRegionFormatChanged(e);
         ApplyLanguage(state.Language.Value);
+        // English's Automatic dates are in the region's order.
+        if (drawnDates != DatesDrawn) ui.Post(Redraw);
     }
 
     /// <summary>
@@ -193,7 +243,11 @@ class App : NUIApplication
     {
         Strings.Use(language, Platform.CultureTags());
         UseCulture();
+        UseDevice();
     }
+
+    /// <summary>The TV's region and 12- or 24-hour clock, for the Date format's and Time format's Automatic.</summary>
+    static void UseDevice() => DateFormats.UseDevice(Platform.Region(), Platform.Clock24());
 
     /// <summary>The thread's cultures, and those of threads to come, as the language shown's (<see cref="Strings.Culture"/>).</summary>
     static void UseCulture()
@@ -206,7 +260,7 @@ class App : NUIApplication
     }
 
     /// <summary>
-    /// What shows, again in the language shown, or in the theme picked, and where it was: the pages
+    /// What shows, again in the language shown, or in the theme or date and time formats picked, and where it was: the pages
     /// with their back stack (Settings on its row, Appearance on the pick), the servers (with the
     /// address being typed over them), or the code being
     /// signed in with; after the globe, with the globe focused. A player keeps its
@@ -216,7 +270,7 @@ class App : NUIApplication
     /// </summary>
     void Redraw()
     {
-        if ((drawnIn == Strings.Language && drawnTheme == state.Theme.Value) || player != null) return;
+        if ((drawnIn == Strings.Language && drawnTheme == state.Theme.Value && drawnDates == DatesDrawn) || player != null) return;
         if (pages is { } tv)
         {
             var settings = (tv.Top as SettingsScreen)?.Spot;
@@ -247,12 +301,17 @@ class App : NUIApplication
         }
     }
 
+    /// <summary>The Date format and Time format picked, the server's, and the TV's region and clock, as <see cref="drawnDates"/> keeps them.</summary>
+    static string DatesDrawn =>
+        $"{DateFormats.DateFormat} {DateFormats.TimeFormat} {DateFormats.ServerDateFormat} {DateFormats.ServerTimeFormat} {DateFormats.DeviceRegion} {DateFormats.Device24}";
+
     /// <summary>A screen of its own shows (not the pages), drawn in the language shown now.</summary>
     void Showing(PageKey key)
     {
         shown = key;
         drawnIn = Strings.Language;
         drawnTheme = state.Theme.Value;
+        drawnDates = DatesDrawn;
     }
 
     protected override void OnTerminate()
@@ -262,6 +321,17 @@ class App : NUIApplication
         Profile.End();
         musicKeys?.Dispose();
         drives.Dispose();
+        if (clockFollowed)
+        {
+            try
+            {
+                global::Tizen.System.SystemSettings.LocaleTimeFormat24HourSettingChanged -= OnClock24Changed;
+            }
+            catch (Exception)
+            {
+                // The app is ending: nothing more to follow.
+            }
+        }
         base.OnTerminate();
     }
 
@@ -461,6 +531,7 @@ class App : NUIApplication
         shown = null;
         drawnIn = Strings.Language;
         drawnTheme = state.Theme.Value;
+        drawnDates = DatesDrawn;
         var homeShown = Profile.Start();
         var root = reopen is { Count: > 0 } && reopen[0] is not PageKey.Home ? tv.PageOf?.Invoke(reopen[0]) : null;
         tv.Restart(root ?? Home(tv));
@@ -535,7 +606,7 @@ class App : NUIApplication
         PleyColors.OverVideo(false);
         if (!shell.Covered) Window.Instance.BackgroundColor = PleyColors.Bg;
         // The language changed while it played: the pages under it in the new one.
-        if (drawnIn != Strings.Language || drawnTheme != state.Theme.Value) ui.Post(Redraw);
+        if (drawnIn != Strings.Language || drawnTheme != state.Theme.Value || drawnDates != DatesDrawn) ui.Post(Redraw);
         var then = afterPlayer;
         afterPlayer = null;
         then?.Invoke();

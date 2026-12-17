@@ -1,0 +1,50 @@
+{
+  "actions": {
+    "play": "Odtwórz",
+    "pause": "Pauza",
+    "shuffle": "Odtwarzaj losowo",
+    "shuffleOff": "Wyłącz odtwarzanie losowe",
+    "nowPlaying": "Teraz odtwarzane",
+    "next": "Następny",
+    "previous": "Poprzedni",
+    "retry": "Spróbuj ponownie",
+    "back": "Wstecz"
+  },
+  "pages": {
+    "artist": "Wykonawca",
+    "albums": "Albumy",
+    "loading": "Wczytywanie…",
+    "noAlbums": "Nie znaleziono albumów.",
+    "noTracks": "Nie znaleziono utworów",
+    "nothingToPlay": "Nic do odtworzenia: brak utworów.",
+    "artistNotFound": "Nie znaleziono wykonawcy",
+    "albumNotFound": "Nie znaleziono albumu",
+    "notFoundBody": "Mógł zostać usunięty albo ten profil nie ma do niego dostępu.",
+    "offline": "Nie można połączyć się z serwerem",
+    "artistFailed": "Nie udało się wczytać wykonawcy",
+    "albumFailed": "Nie udało się wczytać albumu",
+    "disc": "Płyta {{number}}"
+  },
+  "count": {
+    "albums_one": "{{count, number}} album",
+    "albums_few": "{{count, number}} albumy",
+    "albums_many": "{{count, number}} albumów",
+    "albums_other": "{{count, number}} albumu",
+    "tracks_one": "{{count, number}} utwór",
+    "tracks_few": "{{count, number}} utwory",
+    "tracks_many": "{{count, number}} utworów",
+    "tracks_other": "{{count, number}} utworu"
+  },
+  "nowPlaying": {
+    "upNext": "Następne",
+    "loading": "Wczytywanie…",
+    "nothingTitle": "Nic nie jest odtwarzane",
+    "nothingBody": "Odtwórz album lub wykonawcę, a pojawi się tutaj."
+  },
+  "errors": {
+    "offline": "Nie można połączyć się z serwerem.",
+    "signedOut": "Zaloguj się ponownie, aby odtwarzać.",
+    "stopped": "Serwer zatrzymał odtwarzanie.",
+    "unplayable": "Nie można odtworzyć tego utworu."
+  }
+}

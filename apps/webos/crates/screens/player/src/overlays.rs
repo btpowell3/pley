@@ -208,24 +208,28 @@ pub fn reconnecting(ui: &mut Ui, ring_bottom: f32) {
 }
 
 /// The compact Playback details over the video (Settings → Playback details): top left in the
-/// safe area, at most 480 wide, Bg 72 % with 6 dp corners, padded 12 × 8, labels in a 96 dp
-/// column (`TvReadout.kt`).
+/// safe area, at most 480 wide, Bg 72 % with square corners, padded 12 × 8, labels in a 96 dp
+/// column (`TvReadout.kt`). Labels wrap to two lines and values to three, so a long reason
+/// from the server shows without covering the picture.
 pub fn readout(ui: &mut Ui, lines: &[(String, String)]) {
     if lines.is_empty() {
         return;
     }
     let label_w = 96.0;
     let max = 480.0 - 24.0 - label_w;
-    let values: Vec<_> = lines.iter().map(|(_, v)| ui.layout(v, &theme::CAPTION, &TextOpts::line(max))).collect();
-    let w = values.iter().map(|v| v.size.w).fold(0.0, f32::max) + label_w + 24.0;
+    let label_opts = TextOpts::wrap(label_w - 8.0, 2);
+    let values: Vec<_> = lines.iter().map(|(_, v)| ui.layout(v, &theme::CAPTION, &TextOpts::wrap(max, 3))).collect();
+    let labels: Vec<_> = lines.iter().map(|(l, _)| ui.layout(l, &theme::CAPTION, &label_opts)).collect();
     let line_h = theme::CAPTION.line_height;
-    let rect = Rect::new(theme::SAFE_X, theme::SAFE_Y, w.min(480.0), lines.len() as f32 * line_h + 16.0);
-    ui.fill(rect, theme::bg().alpha(0.72), radius::CONTROL);
+    let rows: Vec<f32> = labels.iter().zip(&values).map(|(l, v)| l.size.h.max(v.size.h).max(line_h)).collect();
+    let w = values.iter().map(|v| v.size.w).fold(0.0, f32::max) + label_w + 24.0;
+    let rect = Rect::new(theme::SAFE_X, theme::SAFE_Y, w.min(480.0), rows.iter().sum::<f32>() + 16.0);
+    ui.fill(rect, theme::bg().alpha(0.72), 0.0);
     let mut y = rect.y + 8.0;
-    for ((label, _), value) in lines.iter().zip(values) {
-        ui.text(Point::new(rect.x + 12.0, y), label, &theme::CAPTION, &TextOpts::line(label_w - 8.0), theme::muted());
+    for ((label, value), h) in labels.into_iter().zip(values).zip(rows) {
+        ui.draw_text(Point::new(rect.x + 12.0, y), label, theme::muted());
         ui.draw_text(Point::new(rect.x + 12.0 + label_w, y), value, theme::fg());
-        y += line_h;
+        y += h;
     }
 }
 

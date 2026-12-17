@@ -227,7 +227,7 @@ fn controls_up_as_the_remote_pauses_hide_as_they_would_while_it_plays() {
 }
 
 #[test]
-fn left_and_right_wait_for_ok_5_s_at_most_and_ok_plays_on() {
+fn left_and_right_seek_400_ms_after_the_last_is_let_go_and_ok_plays_on() {
     let mut pl = Player::new(Fake::movie());
     pl.press(Key::Right);
     // With the controls hidden, Left and Right show them on the scrubber, and its preview.
@@ -235,14 +235,12 @@ fn left_and_right_wait_for_ok_5_s_at_most_and_ok_plays_on() {
     assert_eq!(pl.focus(), Some(Target::Scrubber));
     pl.press(Key::Right);
     assert!(pl.texts().contains(&"1:20".to_string()), "the scrubber's time isn't the target's");
-    pl.wait(4.0);
-    assert!(pl.p.calls.is_empty(), "the seek went before OK or 5 s");
-    pl.wait(1.0);
+    pl.wait(0.3);
+    assert!(pl.p.calls.is_empty(), "the presses didn't add up into one seek");
+    pl.wait(0.2);
     assert_eq!(pl.p.calls, [Call::Seek(80_000)]);
-    // Made, the seek lets the controls hide; within 2 s of it, OK on the scrubber confirms it: no
-    // pause.
-    assert_eq!(pl.focus(), Some(Target::Video));
-    pl.press(Key::Up);
+    // Made, the seek leaves the controls on the scrubber; within 2 s of it, OK there confirms it:
+    // no pause.
     assert_eq!(pl.focus(), Some(Target::Scrubber));
     pl.press(Key::Ok);
     assert_eq!(pl.p.calls, [Call::Seek(80_000)]);
@@ -255,17 +253,13 @@ fn left_and_right_wait_for_ok_5_s_at_most_and_ok_plays_on() {
 fn the_play_pause_key_leaves_a_coming_seek_on_its_way() {
     let mut pl = Player::new(Fake::movie());
     pl.press(Key::Right);
-    pl.wait(2.0);
     // The key pauses; only OK makes the seek at once.
     pl.press(Key::PlayPause);
     assert_eq!(pl.p.calls, [Call::Pause]);
-    pl.press(Key::PlayPause);
-    assert_eq!(pl.p.calls, [Call::Pause, Call::Play]);
-    // The seek lands by itself 5 s after the last arrow: the Play/Pause presses don't put it off.
-    pl.wait(2.8);
-    assert_eq!(pl.p.calls, [Call::Pause, Call::Play]);
+    // The seek lands by itself 400 ms after the arrow was let go: the Play/Pause press doesn't
+    // put it off.
     pl.wait(0.4);
-    assert_eq!(pl.p.calls, [Call::Pause, Call::Play, Call::Seek(70_000)]);
+    assert_eq!(pl.p.calls, [Call::Pause, Call::Seek(70_000)]);
 }
 
 #[test]

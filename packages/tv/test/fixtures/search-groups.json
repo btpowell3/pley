@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "the show named before the movies found by their summary",
+      "items": ["show", "movie", "movie"],
+      "groups": ["show", "movie"]
+    },
+    {
+      "name": "each kind where it first comes, a later one of the same kind in its group",
+      "items": ["episode", "show", "movie", "show"],
+      "groups": ["episode", "show", "movie"]
+    },
+    {
+      "name": "movies first when the server lists them first",
+      "items": ["movie", "show"],
+      "groups": ["movie", "show"]
+    },
+    {
+      "name": "music in the order the server lists it",
+      "items": ["track", "album", "artist", "track"],
+      "groups": ["track", "album", "artist"]
+    },
+    {
+      "name": "one kind alone",
+      "items": ["season", "season"],
+      "groups": ["season"]
+    },
+    {
+      "name": "extras shown in no group",
+      "items": ["extra", "movie", "extra"],
+      "groups": ["movie"]
+    },
+    {
+      "name": "nothing found",
+      "items": [],
+      "groups": []
+    }
+  ]
+}

@@ -97,10 +97,12 @@ function contentTile(item as object, server as string, wide as boolean) as objec
         watched = httpTrue(state.watched)
     end if
     duration = httpNumber(item.duration_ms, 0)
+    video = kind = "movie" or kind = "episode" or kind = "extra"
+    ' A watched video with a place is a rewatch stopped part way: its bar shows.
     progress = 0.0
-    if not watched then progress = fmtProgress(position, duration)
-    if progress > 0 and progress < 1 and (kind = "movie" or kind = "episode" or kind = "extra")
-        left = fmtLeft(position, duration)
+    if video or not watched then progress = fmtProgress(position, duration)
+    if progress > 0 and progress < 1 and video
+        left = fmtLeft(position, duration, not wide)
         if left <> ""
             subtitle = left
             if kind = "episode" and showTitle <> "" and code <> "" then subtitle = code + " · " + left
@@ -396,7 +398,7 @@ function contentEpisodes(children as dynamic, server as string) as object
             else if duration <> ""
                 parts.Push(duration)
             end if
-            if tile.watched then parts.Push(watchedWord)
+            if tile.watched and tile.progress <= 0 then parts.Push(watchedWord)
             tile.subtitle = parts.Join(" · ")
             tile.summary = httpClean(item.summary, 300, false)
             episodes.Push(tile)
@@ -407,11 +409,12 @@ end function
 
 ' A page's buttons as a ChipRow's, as Android TV's: the first a pill with
 ' its icon, the rest round icons named while focused. actions name the
-' icons (Play's, Shuffle's, a person for Go to artist, a note for Now
-' playing, a pencil for Rename or a reason, a cross for Delete or Decline,
-' a plus to ask for a title, a check to approve one).
+' icons (Play's, Shuffle's, a person for Go to artist, the rail's audio
+' lines for Now playing, a pencil for Rename or a reason, a trash can for
+' Delete, a cross for Decline, a plus to ask for a title, a check to
+' approve one).
 function contentActionChips(labels as object, actions as object) as object
-    icons = { play: "play", shuffle: "shuffle", artist: "user-round", nowPlaying: "music", rename: "pencil", delete: "x", collection: "layers", open: "play", request: "plus", pick: "plus", follow: "bookmark-plus", unfollow: "bookmark-check", approve: "check", decline: "x", declineReason: "pencil", retry: "rotate-ccw", withdraw: "x", cancel: "x", signIn: "user-round", create: "plus" }
+    icons = { play: "play", shuffle: "shuffle", artist: "user-round", nowPlaying: "audio-lines", rename: "pencil", delete: "trash-2", collection: "layers", open: "play", request: "plus", pick: "plus", follow: "bookmark-plus", unfollow: "bookmark-check", approve: "check", decline: "x", declineReason: "pencil", retry: "rotate-ccw", withdraw: "x", cancel: "x", signIn: "user-round", create: "plus" }
     chips = []
     for i = 0 to labels.Count() - 1
         icon = invalid
@@ -437,12 +440,12 @@ sub contentKeepChip(row as object, at as integer, hadFocus as boolean)
 end sub
 
 ' Where a season's episodes ([{ progress, watched }], contentEpisodes')
-' start, as on Android TV: the first one begun and not finished, else the
-' first not watched, else the first.
+' start, as on Android TV: the first one begun and not finished (a rewatch
+' too), else the first not watched, else the first.
 function contentEpisodeToWatch(episodes as object) as integer
     for i = 0 to episodes.Count() - 1
         episode = episodes[i]
-        if episode.progress > 0 and episode.watched <> true then return i
+        if episode.progress > 0 and episode.progress < 1 then return i
     end for
     for i = 0 to episodes.Count() - 1
         if episodes[i].watched <> true then return i
@@ -451,7 +454,10 @@ function contentEpisodeToWatch(episodes as object) as integer
 end function
 
 ' A title's details screen (a movie, an episode, a show or an extra): what
-' it shows and which buttons it has. actions match buttons: "resume",
+' it shows and which buttons it has. An episode's heading is its show's,
+' its context "S1 E2 · Pilot" under it, as on Home's hero and Android TV's
+' page; a title to resume says its time left ("40 min left") under its
+' line. actions match buttons: "resume",
 ' "start", "playNext" (a show's next episode, onDeck), "episodes",
 ' "watched", "unwatched", "tracks" (Audio and subtitles), "listAdd",
 ' "listRemove", "trailer" (trailerId's) and "more". More holds what is
@@ -463,6 +469,7 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
     kind = httpString(detail.kind)
     title = httpSentence(detail.title)
     heading = title
+    context = ""
     line = fmtMeta(detail)
     if kind = "show"
         parts = []
@@ -477,14 +484,14 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
         line = parts.Join(" · ")
     else if kind = "episode"
         showTitle = httpSentence(detail.grandparent_title)
-        code = fmtEpisode(detail.parent_index, detail.index)
-        if showTitle <> "" then heading = showTitle
         parts = []
+        code = fmtEpisode(detail.parent_index, detail.index)
         if code <> "" then parts.Push(code)
-        if showTitle <> "" then parts.Push(title)
-        meta = fmtMeta(detail)
-        if meta <> "" then parts.Push(meta)
-        line = parts.Join(" · ")
+        if showTitle <> ""
+            if title <> "" then parts.Push(title)
+            heading = showTitle
+        end if
+        context = parts.Join(" · ")
     end if
     tagline = httpSentence(detail.tagline)
     state = httpObject(detail.user_state)
@@ -498,6 +505,7 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
     buttons = []
     actions = []
     note = ""
+    timeLeft = ""
     if kind = "show"
         upcoming = httpObject(onDeck)
         if upcoming <> invalid
@@ -517,8 +525,9 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
     else if files.Count() = 0
         note = t("browse.title.noFile")
     else if fmtResumable(position, duration)
-        buttons = [fmtResume(position), t("browse.title.playFromStart")]
+        buttons = [t("common.actions.resume"), t("browse.title.playFromStart")]
         actions = ["resume", "start"]
+        timeLeft = fmtLeft(position, duration)
     else
         buttons = [t("common.actions.play")]
         actions = ["start"]
@@ -574,14 +583,21 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
         name = httpSentence(genre)
         if name <> "" and genres.Count() < 3 then genres.Push(name)
     end for
+    ' Who made it and who is in it, unless Cast & crew is the row right
+    ' under the buttons (a movie's or an episode's without extras), which
+    ' names them, as on Android TV.
+    credits = ""
+    if kind = "show" or httpArray(detail.extras).Count() > 0 then credits = contentCredits(detail)
     return {
         itemId: httpNumber(detail.id, 0),
         kind: kind,
         heading: heading,
+        context: context,
         line: line,
+        timeLeft: timeLeft,
         tagline: tagline,
-        genres: genres.Join(", "),
-        credits: contentCredits(detail),
+        genres: genres.Join(" · "),
+        credits: credits,
         summary: httpClean(detail.summary, 1200, true),
         backdrop: backdrop,
         poster: contentTileImage(detail, server, false, contentDetailPosterWidth()),
@@ -832,10 +848,13 @@ function contentSubtitleName(track as object, language as string) as string
     return name
 end function
 
-' Whether a track's name says it is forced, in English, French or Spanish
-' ("Forced", "English (Forced)", "Français (forcés)", "Forzados").
+' Whether a track's name says it is forced, in English, French, Spanish,
+' German, Polish, Turkish, Chinese, Japanese or Korean ("Forced", "English
+' (Forced)", "Français (forcés)", "Forzados", "Deutsch (erzwungen)", "Polski
+' (wymuszone)", "Türkçe (Zorunlu)", "中文（强制）", "日本語（強制）",
+' "한국어(강제)"), as the catalogs write it.
 function contentSaysForced(name as string) as boolean
-    re = CreateObject("roRegex", "(^|[^a-z0-9])(forced|forcée?s?|forzad[oa]s?)($|[^a-z0-9])", "i")
+    re = CreateObject("roRegex", "(^|[^a-z0-9])(forced|forcée?s?|forzad[oa]s?|wymuszon[aey]|erzwungene?|zorunlu|強制|强制|강제)($|[^a-z0-9])", "i")
     return re.IsMatch(name)
 end function
 
@@ -886,16 +905,11 @@ end function
 
 ' The title page's line as MetaRow draws it, as Android TV's: [{ text,
 ' boxed, star }], the content rating and the quality boxed, the score
-' after a star; an episode's "S1 E2" and title first.
+' after a star. An episode's "S1 E2 · Pilot" is the line over it
+' (contentDetail's context).
 function contentDetailParts(detail as object) as object
     kind = httpString(detail.kind)
     parts = []
-    if kind = "episode"
-        code = fmtEpisode(detail.parent_index, detail.index)
-        if code <> "" then parts.Push({ text: code })
-        title = httpSentence(detail.title)
-        if httpSentence(detail.grandparent_title) <> "" and title <> "" then parts.Push({ text: title })
-    end if
     year = httpNumber(detail.year, 0)
     if year > 0 and kind <> "episode" then parts.Push({ text: urlValue(year) })
     if kind = "show"

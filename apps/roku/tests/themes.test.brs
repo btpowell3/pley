@@ -284,6 +284,31 @@ sub test_themes_the_guide_has_every_themes_pictures()
     tkEqual(themeGuidePicture("cell", "0x191D24FF"), "pkg:/images/guide/cell-191D24.9.png")
 end sub
 
+' Sunshine's shapes are rounder, as its web page is: its own pictures, the
+' same names in images/ui/sunshine, and its tiles' corners 12 px; every
+' other theme draws images/ui's, its tiles' corners 8 px. Each picture is
+' there (scripts/render-roku-images.mjs draws them).
+sub test_themes_sunshine_is_rounder()
+    files = CreateObject("roFileSystem")
+    names = ["r8", "r12", "edge8", "edge", "ring", "ring12", "hairline"]
+    for each theme in themeIds()
+        shapes = themeShapes(theme)
+        folder = "pkg:/images/ui/"
+        tile = 8
+        if theme = "sunshine"
+            folder = "pkg:/images/ui/sunshine/"
+            tile = 12
+        end if
+        tkEqual(shapes.tile, tile, theme + "'s tiles")
+        for each name in names
+            tkEqual(shapes[name], folder + name + ".9.png", theme + "'s " + name)
+            tkTrue(files.Exists(shapes[name]), theme + " " + shapes[name])
+        end for
+    end for
+    ' An id this app doesn't know is Midnight's, and so are its shapes.
+    tkEqual(themeShapes("dusk"), themeShapes("midnight"))
+end sub
+
 ' Each profile keeps its own pick on this Roku; one new to it shows
 ' Midnight in its own accent; switching profiles switches the pick; and
 ' before a profile is known, the pick shown last shows.

@@ -49,7 +49,7 @@ pub struct TvClock {
 
 impl TvClock {
     pub fn time(&mut self, cx: &AppCx) -> TvTime {
-        let hours24 = *self.hours24.get_or_insert_with(|| cx.device().clock_24h());
+        let hours24 = *self.hours24.get_or_insert_with(|| cx.clock_24h());
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
         TvTime::new(now, pley_live::utc_offset(now), hours24)
     }

@@ -135,7 +135,7 @@ sealed class AddressEntry : Sheet
     static string? Typed(string key)
     {
         if (key.Length == 1 && char.IsLetterOrDigit(key[0])) return key.ToLowerInvariant();
-        if (key.StartsWith("KP_") && key.Length == 4 && char.IsDigit(key[3])) return key.Substring(3);
+        if (key.StartsWith("KP_", StringComparison.Ordinal) && key.Length == 4 && char.IsDigit(key[3])) return key.Substring(3);
         return key switch
         {
             "period" or "KP_Decimal" => ".",

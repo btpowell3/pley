@@ -41,7 +41,6 @@
     "reachHint": "Check that the server is on and that this device is on its network.",
     "errorTitle": "Playback error",
     "errors": {
-      "noHls": "This browser can't play HLS streams.",
       "failed": "Playback failed ({{details}}).",
       "cantPlay": "This video can't be played in your browser.",
       "sameSpot": "This video doesn't play in this browser: it stops at the same spot each time.",
@@ -161,7 +160,7 @@
   "find": {
     "notSetUp": "Subtitle search isn't set up on this server.",
     "searchNeedsUpdate": "This server can't search for subtitles: it needs an update.",
-    "setUp": "Set it up in Settings → Server",
+    "setUp": "Set it up in Settings → Metadata",
     "language": "Subtitle language",
     "fileLanguage": "Language of the subtitles",
     "searching": "Searching…",
@@ -184,7 +183,6 @@
     "stoppedElsewhere": "Playback was stopped from another device.",
     "stoppedByAdmin": "Playback was stopped by the server's administrator.",
     "failed": "Playback failed",
-    "noHls": "This browser can't play HLS streams",
     "noSound": "No sound output: check the speakers or headphones"
   },
   "book": {
@@ -193,5 +191,10 @@
     "back_other": "Back {{count}} seconds",
     "forward_one": "Forward {{count}} second",
     "forward_other": "Forward {{count}} seconds"
+  },
+  "noStreams": {
+    "gstreamer": "GStreamer is missing. Please install your distribution's GStreamer plugins.",
+    "mse": "Media Source Extensions are turned off. In Firefox, turn on media.mediasource.enabled in about:config.",
+    "formats": "This browser can't play Pley's streams. In Firefox, turn on media.mediasource.mp4.enabled in about:config."
   }
 }

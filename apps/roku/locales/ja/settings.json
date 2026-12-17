@@ -1,0 +1,101 @@
+{
+  "title": "設定",
+  "categories": {
+    "profile": "プロフィール",
+    "playback": "再生",
+    "appearance": "外観",
+    "server": "サーバー",
+    "diagnostics": "診断",
+    "about": "このアプリについて"
+  },
+  "serverValue": "このRokuが使うサーバー",
+  "thisRoku": "このRoku",
+  "tmdb": "この製品はTMDB APIを使用していますが、TMDBによる承認または認定を受けたものではありません。",
+  "web": "ウェブでアカウントを管理",
+  "webHint": "名前、画像、パスワード、PIN、2段階サインイン、デバイスとアプリを、同じネットワーク上のスマートフォンやパソコンから管理できます。",
+  "unreachable": "現在サーバーに接続できません。",
+  "rows": {
+    "history": "視聴履歴",
+    "switchProfile": "プロフィールを切り替え",
+    "sortLibraries": "ライブラリを並べ替え",
+    "switchServer": "サーバーを切り替え",
+    "signOut": "サインアウト"
+  },
+  "language": {
+    "title": "言語",
+    "automatic": "自動（{{language}}）",
+    "tooOld": "アカウントで{{language}}を使い続けるには、サーバーのPleyを更新してください。"
+  },
+  "dateFormat": {
+    "title": "日付の形式",
+    "automatic": "自動（{{example}}）"
+  },
+  "timeFormat": {
+    "title": "時刻の形式",
+    "automatic": "自動（{{example}}）",
+    "hours24": "24時間制（{{example}}）",
+    "hours12": "12時間制（{{example}}）"
+  },
+  "quality": "画質",
+  "autoplay": "次のエピソードを自動再生",
+  "alwaysStartAs": "起動時のプロフィール",
+  "usedLast": "最後に使ったプロフィール",
+  "signOut": {
+    "title": "サインアウトしますか？",
+    "body": "{{name}}からサインアウトします。",
+    "confirm": "サインアウト"
+  },
+  "loadingProfile": "プロフィールを読み込み中…",
+  "changeOnWeb": "これらはウェブ（{{address}}）で変更できます。",
+  "readOnly": "このサーバーではアプリから変更できません。ウェブ（{{address}}）で変更してください。",
+  "diagnostics": "診断",
+  "openDiagnostics": "診断を開く",
+  "openDiagnosticsValue": "このRokuで再生できるもの",
+  "licences": "オープンソースライセンス",
+  "version": "バージョン",
+  "diagnosticsPage": {
+    "app": "Pley for Roku {{version}}",
+    "plays": "再生できるもの"
+  },
+  "licence": "Pley for Rokuは、GNU Affero General Public License バージョン3（AGPL-3.0-only）のもとで提供されるフリーソフトウェアです。",
+  "appearance": {
+    "title": "外観",
+    "theme": "テーマ",
+    "hint": "このテレビでのPleyの見た目です。プロフィールごとに保存されます。",
+    "names": {
+      "midnight": "ミッドナイト",
+      "midday": "ミッドデイ",
+      "starlight": "スターライト",
+      "twilight": "トワイライト",
+      "moonlight": "ムーンライト",
+      "nightshade": "ナイトシェード",
+      "greenlight": "グリーンライト",
+      "sunshine": "サンシャイン",
+      "blacklight": "ブラックライト"
+    },
+    "about": {
+      "midnight": "照明を消して、ポップコーンを",
+      "midday": "真夜中、でもブランチ",
+      "starlight": "シャンパン、二日酔いなし",
+      "twilight": "夕焼け、日焼けなし",
+      "moonlight": "タキシードモード",
+      "nightshade": "シダの陰にひそむ",
+      "greenlight": "室内で森林浴",
+      "sunshine": "ジュースパック公認",
+      "blacklight": "色はゼロ、気負いもゼロ"
+    },
+    "accent": {
+      "title": "アクセント",
+      "hint": "ボタン、リンク、その他の目立つ要素に使われます。",
+      "own": "既定",
+      "names": {
+        "sky": "スカイ",
+        "violet": "バイオレット",
+        "miami": "マイアミ",
+        "gold": "ゴールド",
+        "mint": "ミント",
+        "amber": "アンバー"
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="item_my_list">Meine Liste</string>
+    <string name="item_in_my_list">In „Meine Liste“</string>
+    <string name="item_not_in_my_list">Nicht in Meiner Liste</string>
+    <string name="item_action_add_to_my_list">Zu „Meine Liste“ hinzufügen</string>
+    <string name="item_action_remove_from_my_list">Aus „Meine Liste“ entfernen</string>
+    <string name="item_action_remove_from_continue_watching">Aus „Weiterschauen“ entfernen</string>
+</resources>

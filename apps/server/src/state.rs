@@ -163,6 +163,9 @@ impl AppState {
         let stopping = CancellationToken::new();
         let resources = crate::resources::Monitor::new();
         let schedule = Scheduler::new(db.clone(), settings.clone(), sessions.clone(), resources.clone(), hold.clone());
+        // Intro and credits from TheIntroDB, where Pley's own detection finds
+        // none (none in tests, which reach nothing).
+        let introdb = crate::introdb::IntroDb::new(config.introdb.clone(), settings.clone());
         let markers = MarkerService::new(
             db.clone(),
             transcoder.clone(),
@@ -170,6 +173,7 @@ impl AppState {
             sessions.clone(),
             schedule.clone(),
             events.clone(),
+            introdb,
             config.cache_dir().join("fingerprints"),
             stopping.clone(),
         );

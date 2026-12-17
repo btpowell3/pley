@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_cant_reach_server">nie można połączyć się z twoim serwerem: %1$s</string>
+    <string name="onboarding_demo_failed">serwer demonstracyjny nie odpowiedział</string>
+</resources>

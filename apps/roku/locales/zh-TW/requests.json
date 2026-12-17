@@ -72,7 +72,7 @@
     "offText": "此伺服器不接收電影和影集請求。",
     "tmdbKey": "TMDB 拒絕了此伺服器的金鑰",
     "tmdbKeyText": "需要管理員檢查。",
-    "tmdbKeyManage": "請在網頁版 Pley 的「設定 → 伺服器」中修復。",
+    "tmdbKeyManage": "請在網頁版 Pley 的「設定 → 中介資料」中修復。",
     "tmdbDown": "TMDB 沒有回應",
     "noAccess": "此帳戶未開放請求功能",
     "noAccessText": "管理員可以允許它請求電影和影集。",

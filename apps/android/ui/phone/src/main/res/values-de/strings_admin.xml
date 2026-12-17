@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_title">Server verwalten</string>
+    <string name="admin_me_group">Server</string>
+    <string name="admin_me_value">Mediatheken, Konten und Dashboard</string>
+    <string name="admin_me_sign_in">Melde dich erneut an, um ihn von diesem Smartphone aus zu verwalten</string>
+    <string name="admin_section_dashboard">Dashboard</string>
+    <string name="admin_section_dashboard_value">Was läuft, Auslastung und Speicher des Servers</string>
+    <string name="admin_section_libraries">Mediatheken</string>
+    <string name="admin_section_libraries_value">Ordner, Scans und Reihenfolge</string>
+    <string name="admin_section_users">Benutzer</string>
+    <string name="admin_section_users_value">Konten, Profile und was sie sehen</string>
+    <string name="admin_section_invitations">Einladungen</string>
+    <string name="admin_section_invitations_value">Links, mit denen man ein Konto erstellt</string>
+    <string name="admin_web_only">Einstellungen, Netzwerk, Transcoder, Anfragen und Live-TV des Servers änderst du in der Web-App von Pley.</string>
+    <string name="admin_sign_in_title">Melde dich erneut an, um den Server zu verwalten</string>
+    <string name="admin_sign_in_body">Dieses Smartphone durfte den Server bei der Anmeldung nicht verwalten. Melde dich erneut im Browser an, nicht mit einem Code, und hake „Server verwalten“ an.</string>
+    <string name="admin_sign_in_action">Erneut anmelden</string>
+    <string name="admin_browser_title">Zum Verwalten des Servers brauchst du einen Browser</string>
+    <string name="admin_browser_body">Nur eine Anmeldung über einen Browser auf diesem Smartphone kann ihm erlauben, den Server zu verwalten, und kein Browser hier öffnet die Seite des Servers. Installiere einen und komm dann hierher zurück, um dich erneut anzumelden.</string>
+    <string name="admin_not_admin_title">Nur Administratoren verwalten den Server</string>
+    <string name="admin_not_admin_body">Melde dich mit einem Administratorkonto an, um ihn von diesem Smartphone aus zu verwalten.</string>
+    <string name="admin_load_failed">Diese Seite konnte nicht geladen werden</string>
+    <string name="admin_lost_title">Du kannst diesen Server nicht mehr verwalten</string>
+    <string name="admin_lost_body">Der Server lässt sich von diesem Smartphone nicht mehr verwalten: Dem Konto wurde die Administratorrolle oder dieser Anmeldung die Berechtigung entzogen, oder ein anderes Profil ist angemeldet.</string>
+    <string name="admin_lost_action">Zurück zu „Ich“</string>
+    <string name="admin_loading">Wird geladen…</string>
+    <string name="admin_save">Speichern</string>
+    <string name="admin_cancel">Abbrechen</string>
+    <string name="admin_number_range">Von %1$d bis %2$d</string>
+</resources>

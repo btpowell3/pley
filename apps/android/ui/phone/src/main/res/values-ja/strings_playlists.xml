@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlists_title">プレイリスト</string>
+    <string name="playlists_new">新しいプレイリスト</string>
+    <string name="playlists_failed">プレイリストを読み込めませんでした</string>
+    <string name="playlists_none_title">まだプレイリストがありません</string>
+    <string name="playlists_none_body">ここで作成するか、映画、番組、アルバム、エピソードの「プレイリストに追加」を使ってください（ポスターの長押しでも使えます）。</string>
+    <string name="playlists_smart">スマート</string>
+
+    <string name="playlist_video">動画プレイリスト</string>
+    <string name="playlist_music">音楽プレイリスト</string>
+    <string name="playlist_play">再生</string>
+    <string name="playlist_shuffle">シャッフル再生</string>
+    <string name="playlist_rename">プレイリストの名前を変更</string>
+    <string name="playlist_delete">プレイリストを削除</string>
+    <string name="playlist_failed">このプレイリストを読み込めませんでした</string>
+    <string name="playlist_not_found">プレイリストが見つかりません</string>
+    <string name="playlist_not_found_body">削除されたか、別のプロフィールのものです。</string>
+    <string name="playlist_empty_smart">このプレイリストのフィルターに一致するものはまだありません。</string>
+    <string name="playlist_empty_video">このプレイリストは空です。映画、番組、エピソードの「プレイリストに追加」を使うか、ポスターを長押ししてください。</string>
+    <string name="playlist_empty_music">このプレイリストは空です。アーティストやアルバムの「プレイリストに追加」を使うか、ジャケットを長押ししてください。</string>
+    <string name="playlist_play_entry">%1$sを再生</string>
+    <string name="playlist_move_up">上へ移動</string>
+    <string name="playlist_move_down">下へ移動</string>
+    <string name="playlist_remove">プレイリストから削除</string>
+    <string name="playlist_removed">「%1$s」を削除しました</string>
+    <string name="playlist_undo">元に戻す</string>
+    <string name="playlist_deleted">プレイリストを削除しました</string>
+    <string name="playlist_delete_title">プレイリストを削除しますか？</string>
+    <string name="playlist_delete_body">「%1$s」を削除します。中の作品はライブラリに残ります。</string>
+    <string name="playlist_delete_confirm">削除</string>
+    <string name="playlist_rename_save">保存</string>
+
+    <string name="playlist_form_title">タイトル</string>
+    <string name="playlist_form_for">対象</string>
+    <string name="playlist_form_video">映画とテレビ番組</string>
+    <string name="playlist_form_music">音楽</string>
+    <string name="playlist_form_create">作成</string>
+    <string name="playlist_form_save">保存</string>
+    <string name="playlist_smart_title">このフィルターを保存</string>
+    <string name="playlist_smart_body">%1$s。ライブラリに合わせて自動で更新されます。</string>
+    <string name="playlist_smart_body_plain">ライブラリに合わせて自動で更新されます。</string>
+
+    <string name="add_to_playlist">プレイリストに追加</string>
+    <string name="add_new_video">新しい動画プレイリスト</string>
+    <string name="add_new_music">新しい音楽プレイリスト</string>
+    <string name="add_create">作成</string>
+    <string name="add_none_video">まだ動画プレイリストがありません。上で名前を入力して作成してください。</string>
+    <string name="add_none_music">まだ音楽プレイリストがありません。上で名前を入力して作成してください。</string>
+    <string name="add_added">%1$sに追加しました</string>
+    <plurals name="add_added_many">
+        <item quantity="other">%2$sに%1$d件追加しました</item>
+    </plurals>
+    <string name="add_nothing">追加するものがありません</string>
+</resources>

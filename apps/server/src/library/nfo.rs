@@ -114,6 +114,20 @@ pub struct Nfo {
     pub links_to: Option<NfoKind>,
 }
 
+impl Nfo {
+    /// An episode's entry as a movie's: some tools write `<episodedetails>`
+    /// for every video they keep (YouTube archivers among them), and
+    /// Jellyfin, Emby and Kodi up to 21 read it beside a movie as the
+    /// movie's. Its fields and lockdata describe the movie. Its ids don't:
+    /// those tools write none of TMDB's, IMDb's or TheTVDB's, and a file
+    /// Kodi exported for an episode holds the episode's, which TMDB numbers
+    /// apart from movies. So the movie is searched for by name, as with a
+    /// file that gives no ids.
+    pub fn as_movie(self) -> Nfo {
+        Nfo { ids: NfoIds::default(), season: None, episode: None, ..self }
+    }
+}
+
 /// Every entry of an NFO file: several for a multi-episode file, none for
 /// one that isn't an NFO Pley reads.
 pub fn parse(bytes: &[u8]) -> Vec<Nfo> {

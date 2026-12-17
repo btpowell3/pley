@@ -1,0 +1,101 @@
+{
+  "title": "Ustawienia",
+  "categories": {
+    "profile": "Profil",
+    "playback": "Odtwarzanie",
+    "appearance": "Wygląd",
+    "server": "Serwer",
+    "diagnostics": "Diagnostyka",
+    "about": "Informacje"
+  },
+  "serverValue": "Serwer używany na tym urządzeniu",
+  "thisRoku": "To urządzenie",
+  "tmdb": "Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez TMDB.",
+  "web": "Zarządzaj kontem w przeglądarce",
+  "webHint": "Nazwa, zdjęcie, hasło, PIN, logowanie dwuetapowe, urządzenia i aplikacje – z telefonu lub komputera w tej samej sieci.",
+  "unreachable": "Nie można teraz połączyć się z serwerem.",
+  "rows": {
+    "history": "Historia oglądania",
+    "switchProfile": "Zmień profil",
+    "sortLibraries": "Kolejność bibliotek",
+    "switchServer": "Zmień serwer",
+    "signOut": "Wyloguj się"
+  },
+  "language": {
+    "title": "Język",
+    "automatic": "Automatycznie ({{language}})",
+    "tooOld": "Zaktualizuj Pley na serwerze, aby zapisać na koncie język {{language}}."
+  },
+  "dateFormat": {
+    "title": "Format daty",
+    "automatic": "Automatycznie ({{example}})"
+  },
+  "timeFormat": {
+    "title": "Format godziny",
+    "automatic": "Automatycznie ({{example}})",
+    "hours24": "24-godzinny ({{example}})",
+    "hours12": "12-godzinny ({{example}})"
+  },
+  "quality": "Jakość",
+  "autoplay": "Automatycznie odtwarzaj następny odcinek",
+  "alwaysStartAs": "Zawsze uruchamiaj jako",
+  "usedLast": "Ostatnio używany profil",
+  "signOut": {
+    "title": "Wylogować się?",
+    "body": "Nastąpi wylogowanie z serwera {{name}}.",
+    "confirm": "Wyloguj się"
+  },
+  "loadingProfile": "Wczytywanie profilu…",
+  "changeOnWeb": "Zmień je w przeglądarce, pod adresem {{address}}.",
+  "readOnly": "Ten serwer nie pozwala aplikacji ich zmieniać: zmień je w przeglądarce, pod adresem {{address}}.",
+  "diagnostics": "Diagnostyka",
+  "openDiagnostics": "Otwórz diagnostykę",
+  "openDiagnosticsValue": "Co odtwarza to urządzenie",
+  "licences": "Licencje open source",
+  "version": "Wersja",
+  "diagnosticsPage": {
+    "app": "Pley na Roku {{version}}",
+    "plays": "Co odtwarza"
+  },
+  "licence": "Pley na Roku to wolne oprogramowanie na licencji GNU Affero General Public License w wersji 3 (AGPL-3.0-only).",
+  "appearance": {
+    "title": "Wygląd",
+    "theme": "Motyw",
+    "hint": "Jak aplikacja Pley wygląda dla ciebie na tym telewizorze. Każdy profil ma własny motyw.",
+    "names": {
+      "midnight": "Północ",
+      "midday": "Południe",
+      "starlight": "Blask gwiazd",
+      "twilight": "Zmierzch",
+      "moonlight": "Blask księżyca",
+      "nightshade": "Wilcza jagoda",
+      "greenlight": "Zielone światło",
+      "sunshine": "Słońce",
+      "blacklight": "Czarne światło"
+    },
+    "about": {
+      "midnight": "Światła zgaszone, popcorn gotowy",
+      "midday": "Północ, ale w porze brunchu",
+      "starlight": "Szampan bez kaca",
+      "twilight": "Zachód słońca bez oparzeń",
+      "moonlight": "Tryb smokingowy",
+      "nightshade": "Czai się w paprociach",
+      "greenlight": "Dotknij trawy, nie wychodząc z domu",
+      "sunshine": "Pora na soczek",
+      "blacklight": "Zero kolorów, zero stresu"
+    },
+    "accent": {
+      "title": "Akcent",
+      "hint": "Dotyczy przycisków, linków i innych wyróżnionych elementów.",
+      "own": "Domyślny",
+      "names": {
+        "sky": "Niebo",
+        "violet": "Fiolet",
+        "miami": "Miami",
+        "gold": "Złoto",
+        "mint": "Mięta",
+        "amber": "Bursztyn"
+      }
+    }
+  }
+}

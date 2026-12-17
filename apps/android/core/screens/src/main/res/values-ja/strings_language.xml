@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language_title">言語</string>
+    <string name="language_automatic">自動（%1$s）</string>
+    <string name="language_hint">サインインするすべてのデバイスで、あなたに表示されるPleyの言語です。「自動」では各デバイスの言語に従います。</string>
+    <string name="language_hint_device">このデバイスでのPleyの言語です。アカウントに保存するには、サーバーのPleyを新しいバージョンにする必要があります。</string>
+    <string name="language_choose">言語を選択</string>
+</resources>

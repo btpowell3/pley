@@ -47,8 +47,26 @@ struct FixtureTests {
 
     @Test func serverInfo() throws {
         let info = try decode(ServerInfo.self, fixture: "server/info.json")
-        #expect(info == ServerInfo(name: "Living Room", version: "0.42.0"))
+        #expect(info == ServerInfo(name: "Living Room", version: "0.42.0", dateFormat: "auto", timeFormat: "auto"))
         #expect(info.commit == nil)
+        // An administrator chose none: Automatic.
+        #expect(info.formats == DateTimeFormats())
+    }
+
+    /// `date_format` and `time_format`: the server's default formats, and
+    /// Automatic for "auto", for one this Pley doesn't know and for anything
+    /// that isn't a name.
+    @Test func serverInfoNamesItsDefaultFormats() throws {
+        func formats(_ fields: String) throws -> DateTimeFormats {
+            let json = #"{"name":"Living Room","version":"0.42.0"\#(fields)}"#
+            return try PleyJSON.decoder.decode(ServerInfo.self, from: Data(json.utf8)).formats
+        }
+        #expect(try formats(#","date_format":"dmy-dots","time_format":"24""#)
+            == DateTimeFormats(date: .dmyDots, time: .hours24))
+        #expect(try formats(#","date_format":"auto","time_format":"12""#) == DateTimeFormats(time: .hours12))
+        #expect(try formats(#","date_format":"dd.mm.yyyy","time_format":"24h""#) == DateTimeFormats())
+        #expect(try formats(#","date_format":null,"time_format":24"#) == DateTimeFormats())
+        #expect(try formats("") == DateTimeFormats())
     }
 
     @Test func appUser() throws {
@@ -159,7 +177,9 @@ struct APIExampleTests {
               "token_endpoint_auth_methods_supported": ["none"],
               "revocation_endpoint_auth_methods_supported": ["none"],
               "code_challenge_methods_supported": ["S256"],
-              "scopes_supported": ["library", "play", "playlists", "profiles", "requests", "approvals"],
+              "scopes_supported": ["library", "play", "playlists", "profiles", "requests", "approvals", "server"],
+              "pley_server_scope_clients": ["https://pley-media-server.github.io/pley/oauth/android.json",
+                                            "https://pley-media-server.github.io/pley/oauth/ios.json"],
               "authorization_response_iss_parameter_supported": true,
               "client_id_metadata_document_supported": false,
               "service_documentation": "https://github.com/pley-media-server/pley/blob/master/docs/API.md"
@@ -173,7 +193,8 @@ struct APIExampleTests {
         #expect(metadata.codeChallengeMethodsSupported == ["S256"])
         #expect(metadata.grantTypesSupported?.contains("urn:ietf:params:oauth:grant-type:device_code") == true)
         #expect(metadata.authorizationResponseIssParameterSupported == true)
-        #expect(metadata.scopesSupported?.suffix(2) == ["requests", "approvals"])
+        #expect(metadata.scopesSupported?.suffix(2) == ["approvals", "server"])
+        #expect(metadata.pleyServerScopeClients?.last == "https://pley-media-server.github.io/pley/oauth/ios.json")
     }
 
     @Test func deviceAnswer() throws {

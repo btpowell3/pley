@@ -1,0 +1,212 @@
+{
+  "watched": "Obejrzane",
+  "smart": "Inteligentna",
+  "nothingToPlay": "Nic do odtworzenia",
+  "actions": {
+    "markWatched": "Oznacz jako obejrzane",
+    "markUnwatched": "Oznacz jako nieobejrzane",
+    "addToMyList": "Dodaj do Mojej listy",
+    "removeFromMyList": "Usuń z Mojej listy",
+    "addToPlaylist": "Dodaj do playlisty",
+    "removeFromContinueWatching": "Usuń z sekcji Oglądaj dalej",
+    "goToShow": "Przejdź do serialu",
+    "goToSeason": "Przejdź do sezonu",
+    "goToArtist": "Przejdź do wykonawcy",
+    "goTo": "Przejdź do: {{title}}",
+    "playEpisode": "Odtwórz {{episode}}",
+    "resumeEpisode": "Wznów {{episode}}",
+    "audioAndSubtitles": "Dźwięk i napisy",
+    "shuffle": "Odtwarzaj losowo",
+    "nowPlaying": "Teraz odtwarzane",
+    "rename": "Zmień nazwę",
+    "move": "Przenieś",
+    "removeFromPlaylist": "Usuń z playlisty"
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_few": "{{count, number}} sezony",
+    "seasons_many": "{{count, number}} sezonów",
+    "seasons_other": "{{count, number}} sezonu",
+    "episodes_one": "{{count, number}} odcinek",
+    "episodes_few": "{{count, number}} odcinki",
+    "episodes_many": "{{count, number}} odcinków",
+    "episodes_other": "{{count, number}} odcinka",
+    "albums_one": "{{count, number}} album",
+    "albums_few": "{{count, number}} albumy",
+    "albums_many": "{{count, number}} albumów",
+    "albums_other": "{{count, number}} albumu",
+    "tracks_one": "{{count, number}} utwór",
+    "tracks_few": "{{count, number}} utwory",
+    "tracks_many": "{{count, number}} utworów",
+    "tracks_other": "{{count, number}} utworu"
+  },
+  "seasons": {
+    "noEpisodes": "Nie znaleziono odcinków."
+  },
+  "page": {
+    "rows": {
+      "seasons": "Sezony",
+      "castAndCrew": "Obsada i ekipa",
+      "extras": "Dodatki",
+      "moreLikeThis": "Podobne tytuły",
+      "collections": "Kolekcje"
+    },
+    "mediaInfo": "Informacje o multimediach",
+    "about": "Szczegóły",
+    "version": "Wersja",
+    "audio": "Dźwięk",
+    "subtitles": "Napisy",
+    "versionIs": "Wersja: {{value}}",
+    "audioIs": "Dźwięk: {{value}}",
+    "subtitlesIs": "Napisy: {{value}}",
+    "yourRating": "Twoja ocena"
+  },
+  "extras": {
+    "trailer": "Zwiastun",
+    "featurette": "Materiał specjalny",
+    "behindTheScenes": "Za kulisami",
+    "deletedScene": "Usunięta scena",
+    "interview": "Wywiad",
+    "scene": "Scena",
+    "short": "Krótki metraż",
+    "other": "Dodatek"
+  },
+  "roles": {
+    "actor": "W obsadzie",
+    "creator": "Pomysł",
+    "director": "Reżyseria",
+    "writer": "Scenariusz",
+    "producer": "Produkcja",
+    "crew": "Ekipa",
+    "guestStar": "Gościnnie",
+    "as": "jako {{character}}",
+    "withEpisodes_one": "{{role}} ({{count, number}} odcinek)",
+    "withEpisodes_few": "{{role}} ({{count, number}} odcinki)",
+    "withEpisodes_many": "{{role}} ({{count, number}} odcinków)",
+    "withEpisodes_other": "{{role}} ({{count, number}} odcinka)"
+  },
+  "person": {
+    "rows": {
+      "acting": "Aktorstwo",
+      "directing": "Reżyseria",
+      "creating": "Pomysł",
+      "writing": "Scenariusz",
+      "producing": "Produkcja"
+    },
+    "inLibraries": "{{counts}} w twoich bibliotekach",
+    "notFound": "Nie znaleziono osoby. Nikt pod tym linkiem nie ma niczego w twoich bibliotekach.",
+    "nothing": "Nie ma tu nic do pokazania."
+  },
+  "collection": {
+    "label": "Kolekcja",
+    "empty": "W tej kolekcji nie ma jeszcze nic.",
+    "noEpisodes": "Ten serial nie ma jeszcze odcinków.",
+    "order": {
+      "release": "Według daty premiery",
+      "title": "Według tytułu",
+      "custom": "Własna kolejność"
+    },
+    "onlyLibrary": "Tylko {{library}}"
+  },
+  "smartFilter": {
+    "genre": "Gatunek: {{value}}",
+    "label": "Etykieta: {{value}}",
+    "studio": "Studio: {{value}}",
+    "rated": "Kategoria wiekowa: {{value}}",
+    "watched": "Obejrzane",
+    "unwatched": "Nieobejrzane",
+    "inProgress": "W trakcie",
+    "notInProgress": "Nie w trakcie",
+    "year": "Z {{value}} roku",
+    "after": "Po roku {{value}}",
+    "before": "Przed rokiem {{value}}",
+    "decade": "Dekada: {{value}}",
+    "limit": "Maksymalnie {{value}}",
+    "other": "{{name}}: {{value}}",
+    "sortedBy": "Sortowanie: {{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "Według tytułu",
+        "desc": "Według tytułu, od Z do A"
+      },
+      "year": {
+        "asc": "Od najstarszych",
+        "desc": "Od najnowszych"
+      },
+      "originallyAvailableAt": {
+        "asc": "Od najwcześniejszej premiery",
+        "desc": "Od najnowszej premiery"
+      },
+      "addedAt": {
+        "asc": "Od najdawniej dodanych",
+        "desc": "Od ostatnio dodanych"
+      },
+      "rating": {
+        "asc": "Od najniżej ocenianych",
+        "desc": "Od najwyżej ocenianych"
+      },
+      "userRating": {
+        "asc": "Od twoich najniższych ocen",
+        "desc": "Od twoich najwyższych ocen"
+      },
+      "lastViewedAt": {
+        "asc": "Od najdawniej odtwarzanych",
+        "desc": "Od ostatnio odtwarzanych"
+      },
+      "duration": {
+        "asc": "Od najkrótszych",
+        "desc": "Od najdłuższych"
+      },
+      "viewCount": {
+        "asc": "Od najrzadziej odtwarzanych",
+        "desc": "Od najczęściej odtwarzanych"
+      }
+    }
+  },
+  "music": {
+    "artist": "Wykonawca",
+    "albums": "Albumy",
+    "disc": "Płyta {{number}}",
+    "noAlbums": "Nie znaleziono albumów.",
+    "noTracks": "Ten album nie ma utworów.",
+    "noTracksToPlay": "Ten wykonawca nie ma utworów."
+  },
+  "playlist": {
+    "new": "Nowa playlista",
+    "newMenu": "Nowa playlista…",
+    "create": "Utwórz",
+    "added": "Dodano",
+    "addedTo": "Dodano do playlisty {{title}}.",
+    "refused": "Przy tym logowaniu nie można zmieniać playlist: wyloguj się w Ustawieniach i zaloguj ponownie, aby na to zezwolić.",
+    "renameTitle": "Zmień nazwę playlisty",
+    "deleteTitle": "Usunąć playlistę {{title}}?",
+    "deleteBody": "Playlista zniknie, a jej tytuły zostaną w twoich bibliotekach.",
+    "notDeleted": "Nie udało się usunąć playlisty",
+    "empty": "Ta playlista jest pusta. Dodawaj do niej tytuły klawiszem Opcje na tytule.",
+    "moving": "{{title}}  (przenoszenie)",
+    "movingHint": "Strzałki przesuwają, OK zostawia tutaj, Wstecz przywraca na miejsce."
+  },
+  "playback": {
+    "method": {
+      "direct": "Odtwarzanie bezpośrednie",
+      "remux": "Strumień bezpośredni",
+      "remuxAudio": "Strumień bezpośredni · Transkodowanie dźwięku",
+      "transcode": "Transkodowanie"
+    },
+    "video": "Wideo",
+    "audio": "Dźwięk",
+    "bitrate": "Przepływność",
+    "shownAs": "Wyświetlane jako",
+    "subtitles": "Napisy",
+    "burnedIn": "Wypalone",
+    "encoder": "Koder",
+    "pipeline": {
+      "hybrid": "GPU i CPU"
+    },
+    "speed": "Szybkość",
+    "toneMapped": "SDR (mapowanie tonów: {{method}})",
+    "realTime": "{{speed}}× czasu rzeczywistego",
+    "realTimeReady": "{{speed}}× czasu rzeczywistego · gotowe: {{seconds, number}} s",
+    "chapter": "Rozdział {{number}}"
+  }
+}

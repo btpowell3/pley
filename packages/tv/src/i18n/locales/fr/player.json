@@ -76,7 +76,7 @@
     "searchFailed": "Impossible de rechercher des sous-titres. {{error}}",
     "noResults": "Aucun sous-titre trouvé pour cette vidéo ({{language}}).",
     "notSetUp": "La recherche de sous-titres n’est pas configurée sur ce serveur.",
-    "notSetUpAdmin": "La recherche de sous-titres n’est pas configurée sur ce serveur. Configurez-la dans Pley sur le web : Paramètres → Serveur → Sous-titres.",
+    "notSetUpAdmin": "La recherche de sous-titres n’est pas configurée sur ce serveur. Configurez-la dans Pley sur le web : Paramètres → Métadonnées → Sous-titres.",
     "needsUpdate": "Ce serveur ne peut pas rechercher de sous-titres : il doit être mis à jour.",
     "addFailed": "Impossible d’ajouter ces sous-titres. {{error}}",
     "adding": "Ajout…",

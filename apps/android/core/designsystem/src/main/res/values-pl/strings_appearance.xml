@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Wygląd</string>
+    <string name="appearance_theme">Motyw</string>
+    <string name="appearance_theme_hint">Jak aplikacja Pley wygląda dla ciebie na tym urządzeniu. Każdy profil ma własny motyw.</string>
+    <string name="appearance_theme_hint_tv">Jak aplikacja Pley wygląda dla ciebie na tym telewizorze. Każdy profil ma własny motyw.</string>
+    <string name="appearance_theme_midnight">Północ</string>
+    <string name="appearance_theme_midday">Południe</string>
+    <string name="appearance_theme_twilight">Zmierzch</string>
+    <string name="appearance_theme_starlight">Blask gwiazd</string>
+    <string name="appearance_theme_moonlight">Blask księżyca</string>
+    <string name="appearance_theme_nightshade">Wilcza jagoda</string>
+    <string name="appearance_theme_greenlight">Zielone światło</string>
+    <string name="appearance_theme_sunshine">Słońce</string>
+    <string name="appearance_theme_blacklight">Czarne światło</string>
+    <string name="appearance_about_midnight">Światła zgaszone, popcorn gotowy</string>
+    <string name="appearance_about_midday">Północ, ale w porze brunchu</string>
+    <string name="appearance_about_twilight">Zachód słońca bez oparzeń</string>
+    <string name="appearance_about_starlight">Szampan bez kaca</string>
+    <string name="appearance_about_moonlight">Tryb smokingowy</string>
+    <string name="appearance_about_nightshade">Czai się w paprociach</string>
+    <string name="appearance_about_greenlight">Dotknij trawy, nie wychodząc z domu</string>
+    <string name="appearance_about_sunshine">Pora na soczek</string>
+    <string name="appearance_about_blacklight">Zero kolorów, zero stresu</string>
+    <string name="appearance_accent">Akcent</string>
+    <string name="appearance_accent_hint">Dotyczy przycisków, linków i innych wyróżnionych elementów.</string>
+    <string name="appearance_accent_own">Domyślny</string>
+    <string name="appearance_accent_sky">Niebo</string>
+    <string name="appearance_accent_violet">Fiolet</string>
+    <string name="appearance_accent_miami">Miami</string>
+    <string name="appearance_accent_gold">Złoto</string>
+    <string name="appearance_accent_mint">Mięta</string>
+    <string name="appearance_accent_amber">Bursztyn</string>
+</resources>

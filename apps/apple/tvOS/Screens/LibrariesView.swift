@@ -2,8 +2,8 @@ import PleyModel
 import PleyScreens
 import SwiftUI
 
-/// The libraries, in the profile's order: the Libraries tab when there
-/// are more than four. A long press on Select opens Move: up and down then
+/// The libraries, in the profile's order, opened from Edit order in a
+/// library's title menu. A long press on Select opens Move: up and down then
 /// move the library, and Select puts it down; the order is saved as it
 /// changes, and the tabs, Home and the profile's other devices follow.
 struct LibrariesView: View {

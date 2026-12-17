@@ -3,7 +3,7 @@
 //! Authorization header, CORS for apps their TVs load from `file://`, and
 //! their built-in clients.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode, header};
 use serde_json::json;

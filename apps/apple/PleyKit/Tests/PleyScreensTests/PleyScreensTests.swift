@@ -45,7 +45,8 @@ func app(_ store: any TokenStore = MemoryTokenStore(), servers: [SavedServer] = 
          downloads: (any DownloadsService)? = nil, snapshots: SnapshotStore? = nil,
          shelf: ((@escaping @Sendable (String, Int) async throws -> Data) -> TopShelfWriter?)? = nil,
          deviceLanguages: @escaping () -> [String] = { ["en-US"] },
-         applyLanguage: @escaping (Language, Locale) -> Void = { _, _ in })
+         applyLanguage: @escaping (Language, Locale) -> Void = { _, _ in },
+         applyFormats: @escaping (DateTimeFormats, DateTimeFormats) -> Void = { _, _ in })
     -> AppModel {
     let transport = HTTPTransport(userAgent: testAgent)
     let repository = ServerRepository(store: MemoryServerListStore(servers))
@@ -60,7 +61,7 @@ func app(_ store: any TokenStore = MemoryTokenStore(), servers: [SavedServer] = 
                                        liveEngines: { QuietLiveEngine() }, musicOutputs: music,
                                        nowPlaying: nowPlaying, deviceName: { "Living room" }),
                     settings: settings, tv: tv, downloads: downloads, snapshots: snapshots, shelf: shelf,
-                    deviceLanguages: deviceLanguages, applyLanguage: applyLanguage)
+                    deviceLanguages: deviceLanguages, applyLanguage: applyLanguage, applyFormats: applyFormats)
 }
 
 /// Settings of their own, gone with the test.
@@ -452,6 +453,30 @@ func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
         }
     }
 
+    @Test func anotherProfilesHomeStopsTheLastOnesTopRatedRows() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let store = MemoryTokenStore()
+        try await keepSignIn(server, in: store)
+        let app = app(store, servers: [SavedServer(origin: server.origin, name: "Living Room", lastUsed: Date())])
+        await app.start()
+        // The banner's loop asks library 1, then 2, for their Top Rated rows:
+        // it waits on library 1 until the next profile's Home has loaded.
+        server.hold(path: "/api/libraries/1/hubs", method: "GET")
+        let home = HomeModel(app: app)
+        await home.reload()
+        // The next profile sees only Music, so its Home asks no library's rows.
+        server.removeLibrary(id: 1)
+        server.removeLibrary(id: 2)
+        let profiles = ProfilesModel(app: app)
+        await profiles.load()
+        await profiles.choose(try #require(profiles.profiles.first { $0.name == "Kids" }))
+        await home.reload()
+        server.release(path: "/api/libraries/1/hubs", method: "GET")
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(server.requests("/api/libraries/2/hubs").isEmpty)
+    }
+
     @Test func homeShowsTheRowsWithPosters() async throws {
         let server = try await fixture()
         defer { server.stop() }
@@ -685,5 +710,20 @@ func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
         #expect(asSentence("  wrong PIN!") == "Wrong PIN!")
         #expect(asSentence("Waiting…") == "Waiting…")
         #expect(asSentence("") == "")
+    }
+
+    /// The capital is the language's: Turkish writes "i" as "İ", English as "I".
+    @Test func aSentenceTakesItsLanguagesCapital() {
+        #expect(asSentence("indirme kaydedilemedi", locale: Locale(identifier: "tr")) == "İndirme kaydedilemedi.")
+        #expect(asSentence("it may need an update", locale: Locale(identifier: "en")) == "It may need an update.")
+        // Korean has no capitals: the sentence only takes its period.
+        #expect(asSentence("다운로드를 저장할 수 없습니다", locale: Locale(identifier: "ko")) == "다운로드를 저장할 수 없습니다.")
+    }
+
+    /// Chinese and Japanese end a sentence with their own full stop, "。".
+    @Test func aSentenceEndsWithItsScriptsFullStop() {
+        #expect(asSentence("Pleyサーバーではありません", locale: Locale(identifier: "ja")) == "Pleyサーバーではありません。")
+        #expect(asSentence("PINが違います。", locale: Locale(identifier: "ja")) == "PINが違います。")
+        #expect(asSentence("这不是 Pley 服务器", locale: Locale(identifier: "zh-Hans")) == "这不是 Pley 服务器。")
     }
 }

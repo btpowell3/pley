@@ -312,7 +312,9 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_network(*kept)
             else:
                 proxy.network.drop(network)
-        headers = {"User-Agent": proxy.user_agent}
+        # Kodi's player and artwork cache say nothing of what the add-on
+        # shows: every request the proxy sends says it, as the add-on's own.
+        headers = {"User-Agent": proxy.user_agent, api.FEATURES_HEADER: api.FEATURES}
         for name in REQUEST_HEADERS:
             if self.headers.get(name):
                 headers[name] = self.headers[name]

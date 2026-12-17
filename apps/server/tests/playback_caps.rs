@@ -603,6 +603,74 @@ fn surround_audio_becomes_e_ac_3_5_1_for_surround_outputs() {
     assert_eq!(converted(caps, &flac).0, AudioCodec::Aac);
 }
 
+/// A Roku Ultra's report (apps/roku, Caps.brs): 1080p H.264, AAC decoded
+/// in stereo only, AC-3 and E-AC-3 decoded too, and passed through to a
+/// 5.1 system with the surround setting.
+fn roku(surround: bool) -> Value {
+    let (channels, passthrough) = if surround { (6, json!(["ac3", "eac3"])) } else { (2, json!([])) };
+    json!({
+        "containers": ["mp4", "m4v", "mov", "mkv"], "video_codecs": ["h264"], "audio_codecs": ["aac", "ac3", "eac3"],
+        "caps_version": 2,
+        "video": [{"codec": "h264", "hardware": true, "profiles": ["Main", "High"], "max_width": 1920,
+                   "max_height": 1080, "max_bit_depth": 8, "max_level": 41}],
+        "audio_decode": ["aac", "mp3", "ac3", "eac3"],
+        "audio_decode_channels": {"aac": 2},
+        "audio_passthrough": passthrough,
+        "audio_channels": channels,
+        "hls": {"master_playlist": true, "segments": ["ts"], "variants": true}
+    })
+}
+
+#[test]
+fn audio_with_more_channels_than_the_player_decodes_is_converted() {
+    let h264 = || {
+        let mut v = video("h264", DynamicRange::Sdr);
+        (v.profile, v.bit_depth, v.level) = (Some("High".into()), Some(8), Some(41));
+        v
+    };
+    let aac = |channels| media(h264(), vec![audio(1, "aac", channels, true)]);
+    // Stereo AAC plays as it is; 5.1 AAC is converted, the video copied.
+    assert_eq!(play(roku(false), &aac(2)).method, Method::Direct);
+    let converted = |caps: Value| {
+        let d = play(caps, &aac(6));
+        assert_eq!(d.reasons, ["6-channel AAC audio not supported."]);
+        assert_eq!(outcome(&d), "R");
+        let a = d.audio.expect("audio");
+        assert_eq!(a.mode, AudioMode::Transcode);
+        (a.codec, a.channels)
+    };
+    assert_eq!(converted(roku(false)), (AudioCodec::Aac, Some(2)));
+    assert_eq!(converted(roku(true)), (AudioCodec::Eac3, Some(6)));
+    // A surround output with nothing but AAC: stereo AAC, what it decodes.
+    let mut caps = roku(true);
+    (caps["audio_decode"], caps["audio_passthrough"]) = (json!(["aac"]), json!([]));
+    assert_eq!(converted(caps), (AudioCodec::Aac, Some(2)));
+    // In a stream it needs anyway, it isn't copied either.
+    let mut req = request(roku(false));
+    req.max_bitrate = Some(2_000);
+    let a = play_with(req, "mkv", &aac(6)).audio.unwrap();
+    assert_eq!((a.mode, a.codec, a.channels), (AudioMode::Transcode, AudioCodec::Aac, Some(2)));
+    // Passed through, a codec's decoded channels don't count.
+    let mut caps = roku(true);
+    caps["audio_decode_channels"] = json!({"aac": 2, "eac3": 2});
+    let eac3 = media(h264(), vec![audio(1, "eac3", 6, true)]);
+    assert_eq!(play(caps.clone(), &eac3).method, Method::Direct);
+    caps["audio_passthrough"] = json!([]);
+    assert_eq!(play(caps, &eac3).reasons, ["6-channel E-AC3 audio not supported."]);
+    // Players that don't say, or say more, play it as before.
+    let mut caps = roku(false);
+    caps.as_object_mut().unwrap().remove("audio_decode_channels");
+    assert_eq!(play(caps, &aac(6)).method, Method::Direct);
+    let mut caps = roku(false);
+    caps["audio_decode_channels"] = json!({"AAC": 6});
+    assert_eq!(play(caps.clone(), &aac(6)).method, Method::Direct);
+    assert_eq!(play(caps, &aac(8)).reasons, ["8-channel AAC audio not supported."]);
+    // Read from version 2 reports only.
+    let mut caps = roku(false);
+    caps.as_object_mut().unwrap().remove("caps_version");
+    assert_eq!(play(caps, &aac(6)).method, Method::Direct);
+}
+
 #[test]
 fn ac_3_family_audio_is_copied_into_hls() {
     // Profile 7 is repackaged; its AC-3 track goes along as it is.

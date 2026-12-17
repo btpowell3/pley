@@ -52,13 +52,26 @@
       "fr": "Français",
       "es": "Español",
       "zh-CN": "简体中文",
-      "zh-TW": "繁體中文"
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "accountHint": "你登录每台设备时 Pley 使用的语言。“自动”跟随每台设备的语言。",
     "serverHint": "服务器自身文案的语言，以及设备语言尚未被 Pley 支持时所用的语言。每个人都可以在自己的“账户”页面选择语言。",
     "automatic": "自动（{{language}}）",
     "serverLabel": "Pley 的语言",
-    "choose": "选择语言"
+    "choose": "选择语言",
+    "dateFormat": "日期格式",
+    "timeFormat": "时钟格式",
+    "formatAutomatic": "自动（{{example}}）",
+    "hours24": "24 小时制（{{example}}）",
+    "hours12": "12 小时制（{{example}}）",
+    "formatsHint": "此设备的日期和时间格式。",
+    "serverFormatsHint": "设置设备的默认日期和时间格式。可在每台设备上单独更改。",
+    "formatEachDevice": "自动（按各设备）"
   },
   "format": {
     "never": "从不",
@@ -108,7 +121,8 @@
       "decode": "{{decoder}} 解码",
       "size": "大小 {{n}} / {{total}}",
       "burnIn": "内嵌字幕"
-    }
+    },
+    "dateTime": "{{date}} {{time}}"
   },
   "languages": {
     "und": "未知",
@@ -189,7 +203,7 @@
     },
     "activity": {
       "label": "查看所有人的活动",
-      "hint": "供 Tautulli 等工具使用。"
+      "hint": "供 Tautulli 等工具使用。它们能看到每个账户和配置文件的名称、头像及观看内容。"
     },
     "manage": {
       "label": "管理媒体库",
@@ -358,7 +372,7 @@
       "off": "请求功能已关闭",
       "offText": "此服务器不接受影视请求。",
       "tmdbKey": "TMDB 拒绝了此服务器的密钥",
-      "tmdbKeyManage": "请在 设置 → 服务器 中检查。",
+      "tmdbKeyManage": "请在 设置 → 元数据 中检查。",
       "tmdbKeyText": "需要管理员检查。",
       "tmdbDown": "TMDB 没有响应",
       "tmdbDownText": "请稍后再试。",

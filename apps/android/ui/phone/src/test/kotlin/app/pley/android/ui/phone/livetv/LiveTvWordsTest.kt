@@ -98,7 +98,7 @@ class LiveTvWordsTest {
         assertEquals("1 min left", words.left)
         assertEquals("S2 E14", words.episode)
         assertEquals("Tomorrow", words.tomorrow)
-        assertEquals("Jun 15, 2026", words.later)
+        assertEquals("Mon, Jun 15", words.later)
     }
 
     @Test
@@ -110,7 +110,7 @@ class LiveTvWordsTest {
         assertEquals("Il reste 1 min", words.left)
         assertEquals("S2 É14", words.episode)
         assertEquals("Demain", words.tomorrow)
-        assertEquals("15 juin 2026", words.later)
+        assertEquals("lun. 15 juin", words.later)
     }
 
     @Test
@@ -120,6 +120,6 @@ class LiveTvWordsTest {
         assertEquals("Queda 1 min", words.left)
         assertEquals("T2 E14", words.episode)
         assertEquals("Mañana", words.tomorrow)
-        assertTrue(words.later, words.later.startsWith("15 jun"))
+        assertTrue(words.later, words.later.startsWith("lun") && "15 jun" in words.later)
     }
 }

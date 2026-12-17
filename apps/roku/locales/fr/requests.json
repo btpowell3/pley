@@ -88,7 +88,7 @@
     "offText": "Ce serveur n’accepte pas de demandes de films et de séries.",
     "tmdbKey": "TMDB a refusé la clé de ce serveur",
     "tmdbKeyText": "Un administrateur doit la vérifier.",
-    "tmdbKeyManage": "Corrigez-la dans l’app web de Pley, dans Paramètres → Serveur.",
+    "tmdbKeyManage": "Corrigez-la dans l’app web de Pley, dans Paramètres → Métadonnées.",
     "tmdbDown": "TMDB ne répond pas",
     "noAccess": "Les demandes ne sont pas ouvertes à ce compte",
     "noAccessText": "Un administrateur peut lui permettre de demander des films et des séries.",

@@ -86,9 +86,10 @@ struct LivePlayerScreen: View {
                 model.tune(channel)
                 show()
             }
+            .sheetThemed()
         }
         .sheet(isPresented: $detailsShown) {
-            LiveDetailsSheet(model: model)
+            LiveDetailsSheet(model: model).sheetThemed()
         }
         .onAppear { show() }
         .accessibilityElement(children: .contain)
@@ -288,7 +289,7 @@ struct TroubleView: View {
                             Spacer()
                             if connection.canTakeOver {
                                 Button("Watch here instead") { model.takeOver(connection.channelId) }
-                                    .buttonStyle(.borderedProminent)
+                                    .buttonStyle(.themedProminent)
                                     .accessibilityIdentifier("live.takeOver")
                             }
                         }
@@ -299,7 +300,7 @@ struct TroubleView: View {
             HStack(spacing: 12) {
                 if trouble.canRetry && trouble.kind != .busy {
                     Button("Try again") { model.retry() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.themedProminent)
                         .accessibilityIdentifier("live.retry")
                 }
                 Button("Close", action: close)
@@ -377,34 +378,38 @@ struct LiveChannelsSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(0..<(paging.pages.total ?? 0), id: \.self) { index in
-                    Group {
-                        if let channel = paging.pages[index] {
-                            Button { tune(channel) } label: {
-                                HStack(spacing: 12) {
-                                    ChannelLogo(app: app, channel: channel, size: 40)
-                                    VStack(alignment: .leading) {
-                                        Text(channel.numberedName)
-                                        if let on = channel.on(at: model.now) {
-                                            Text(on.title).font(.caption).foregroundStyle(.secondary)
+                Group {
+                    ForEach(0..<(paging.pages.total ?? 0), id: \.self) { index in
+                        Group {
+                            if let channel = paging.pages[index] {
+                                Button { tune(channel) } label: {
+                                    HStack(spacing: 12) {
+                                        ChannelLogo(app: app, channel: channel, size: 40)
+                                        VStack(alignment: .leading) {
+                                            Text(channel.numberedName)
+                                            if let on = channel.on(at: model.now) {
+                                                Text(on.title).font(.caption).foregroundStyle(.secondary)
+                                            }
+                                        }
+                                        Spacer()
+                                        if channel.id == model.channelId {
+                                            Image(systemName: "speaker.wave.2.fill").accessibilityLabel("Playing")
                                         }
                                     }
-                                    Spacer()
-                                    if channel.id == model.channelId {
-                                        Image(systemName: "speaker.wave.2.fill").accessibilityLabel("Playing")
-                                    }
+                                    .contentShape(Rectangle())
                                 }
-                                .contentShape(Rectangle())
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("live.list.\(channel.id)")
+                            } else {
+                                Color.secondary.opacity(0.08).frame(height: 44)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("live.list.\(channel.id)")
-                        } else {
-                            Color.secondary.opacity(0.08).frame(height: 44)
                         }
+                        .onAppear { paging.showingRows(first: index - 15, last: index + 15) }
                     }
-                    .onAppear { paging.showingRows(first: index - 15, last: index + 15) }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(LiveTvRules.categoryName(model.category, groups: groups))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_invitations_description">Udostępniaj swoje biblioteki znajomym: każdy link pozwala założyć własne konto.</string>
+    <string name="admin_invitations_new">Nowe zaproszenie</string>
+    <string name="admin_invitations_empty_title">Nie ma jeszcze zaproszeń</string>
+    <string name="admin_invitations_empty_description">Utwórz link i wyślij go komuś. To ty decydujesz, które biblioteki będą widoczne, i możesz ustawić limit wieku.</string>
+    <string name="admin_invitations_copy_link">Kopiuj link</string>
+    <string name="admin_invitations_copy_link_of">Kopiuj link zaproszenia %1$s</string>
+    <string name="admin_invitations_copied">Skopiowano</string>
+    <string name="admin_invitations_status_used">Wykorzystane</string>
+    <string name="admin_invitations_status_expired">Wygasłe</string>
+    <string name="admin_invitations_status_active">Aktywne</string>
+    <plurals name="admin_invitations_days">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dnia</item>
+    </plurals>
+    <string name="admin_invitations_never">Nigdy</string>
+    <plurals name="admin_invitations_sign_ups_left">
+        <item quantity="one">została %1$d rejestracja</item>
+        <item quantity="few">zostały %1$d rejestracje</item>
+        <item quantity="many">zostało %1$d rejestracji</item>
+        <item quantity="other">zostało %1$d rejestracji</item>
+    </plurals>
+    <string name="admin_invitations_expires">wygasa %1$s</string>
+    <string name="admin_invitations_expired">wygasło %1$s</string>
+    <string name="admin_invitations_never_expires">nie wygasa</string>
+    <string name="admin_invitations_created">utworzono %1$s</string>
+    <string name="admin_invitations_delete">Usuń zaproszenie %1$s</string>
+    <string name="admin_invitations_delete_title">Usunąć zaproszenie?</string>
+    <string name="admin_invitations_delete_message">Link przestanie działać. Konta już przez niego utworzone pozostaną.</string>
+    <string name="admin_invitations_delete_action">Usuń</string>
+    <string name="admin_invitations_deleted">Usunięto zaproszenie</string>
+    <string name="admin_invitations_create_link">Utwórz link</string>
+    <string name="admin_invitations_intro">Każdy, kto ma link, może założyć własne konto. Takie osoby dołączają jako znajomi tego serwera (nie domownicy) z dostępem, który tu wybierzesz.</string>
+    <string name="admin_invitations_expires_label">Link wygasa</string>
+    <string name="admin_invitations_uses">Liczba rejestracji</string>
+    <string name="admin_invitations_note">Notatka</string>
+    <string name="admin_invitations_note_hint">Widzisz ją tylko ty, np. dla kogo jest link.</string>
+    <string name="admin_invitations_pick_library">Wybierz co najmniej jedną bibliotekę albo udostępnij wszystkie.</string>
+    <string name="admin_invitations_at_least_one">Link musi pozwalać na co najmniej jedną rejestrację.</string>
+    <string name="admin_invitations_ready_title">Zaproszenie gotowe</string>
+    <string name="admin_invitations_ready_send">Wyślij ten link osobie, którą zapraszasz:</string>
+    <string name="admin_invitations_ready_link">Link z zaproszeniem</string>
+    <string name="admin_invitations_ready_expires">Wygasa %1$s.</string>
+    <string name="admin_invitations_share">Udostępnij</string>
+    <string name="admin_invitations_done">Gotowe</string>
+</resources>

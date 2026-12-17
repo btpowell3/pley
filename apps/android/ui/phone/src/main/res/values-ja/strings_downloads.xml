@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">ダウンロード</string>
+    <string name="downloads_empty">まだダウンロードはありません</string>
+    <string name="downloads_empty_body">映画やエピソードのページからダウンロードすると、オフラインで視聴できます。</string>
+    <string name="downloads_storage">このデバイス上 %1$s · 空き %2$s</string>
+    <plurals name="downloads_episodes">
+        <item quantity="other">%1$d話 · %2$s</item>
+    </plurals>
+    <string name="downloads_queued">ダウンロード待ち</string>
+    <string name="downloads_waiting">Wi-Fiを待っています</string>
+    <string name="downloads_waiting_server">サーバーを待っています</string>
+    <string name="downloads_preparing">サーバーで準備中 · %1$d%%</string>
+    <string name="downloads_preparing_item">%1$sを準備中、%2$d%%</string>
+    <string name="downloads_progress">ダウンロード中 · %2$sの%1$d%%</string>
+    <string name="downloads_failed">ダウンロードできませんでした：%1$s</string>
+    <string name="downloads_left">%1$s · 残り%2$s</string>
+    <string name="downloads_watched">%1$s · 視聴済み</string>
+    <string name="downloads_play">再生</string>
+    <string name="downloads_retry">再試行</string>
+    <string name="downloads_delete">ダウンロードを削除</string>
+    <string name="downloads_cancel">ダウンロードをキャンセル</string>
+    <string name="downloads_open">ページへ移動</string>
+
+    <string name="downloads_download">ダウンロード</string>
+    <string name="downloads_downloaded">ダウンロード済み</string>
+    <string name="downloads_failed_short">ダウンロード失敗</string>
+    <string name="downloads_queued_short">待機中</string>
+    <string name="downloads_waiting_short">待機中</string>
+    <string name="downloads_preparing_short">準備中</string>
+    <string name="downloads_percent">%1$d%%</string>
+    <string name="downloads_download_season">シーズンをダウンロード</string>
+    <string name="downloads_download_item">%1$sをダウンロード</string>
+    <string name="downloads_downloaded_item">%1$sはダウンロード済みです</string>
+    <string name="downloads_downloading_item">%1$sをダウンロード中、%2$d%%</string>
+    <string name="downloads_status_item">%1$s、%2$s</string>
+    <string name="downloads_failed_toast">ダウンロードできませんでした：%1$s</string>
+    <string name="downloads_started">ダウンロード中です。マイページの「ダウンロード」にあります。</string>
+    <string name="downloads_started_action">ダウンロード</string>
+
+    <string name="downloads_offline_action">ダウンロード</string>
+
+    <string name="downloads_me_value">サーバーなしで視聴</string>
+    <plurals name="downloads_me_count">
+        <item quantity="other">%1$d件 · %2$s</item>
+    </plurals>
+    <string name="downloads_settings">ダウンロード</string>
+    <string name="downloads_quality">画質</string>
+    <string name="downloads_quality_hint">「オリジナル」は、このスマートフォンで再生できる場合はファイルをそのままダウンロードします。低い画質は容量が少なく済み、先にサーバーが変換します。</string>
+    <string name="downloads_mobile_data">モバイルデータ通信でダウンロード</string>
+    <string name="downloads_mobile_data_value">オフの場合はWi-Fiを待ちます</string>
+    <string name="downloads_delete_all">すべてのダウンロードを削除</string>
+    <string name="downloads_delete_all_title">すべてのダウンロードを削除しますか？</string>
+    <string name="downloads_delete_all_body">このデバイスにあるすべてのサーバーとプロフィールのダウンロードを削除します。</string>
+    <string name="downloads_delete_all_confirm">すべて削除</string>
+    <string name="downloads_keep">残す</string>
+</resources>

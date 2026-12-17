@@ -402,6 +402,7 @@ TEXT = {
     "unknown": 30663,
     "label_value": 30664,
     "quoted": 30665,
+    "half_star": 30666,
     # The track languages the profile picks its defaults from (tracks.py).
     "language_ara": 30670,
     "language_bul": 30671,
@@ -437,46 +438,116 @@ TEXT = {
     "language_tur": 30701,
     "language_ukr": 30702,
     "language_vie": 30703,
+    # Appearance: the themes and the accents, in themes.json's order.
+    "appearance": 30800,
+    "theme": 30801,
+    "appearance_hint": 30802,
+    "accent": 30803,
+    "accent_hint": 30804,
+    "accent_own": 30805,
+    "theme_midnight": 30806,
+    "theme_midday": 30807,
+    "theme_twilight": 30808,
+    "theme_starlight": 30809,
+    "theme_moonlight": 30810,
+    "theme_nightshade": 30811,
+    "theme_greenlight": 30812,
+    "theme_sunshine": 30813,
+    "theme_blacklight": 30814,
+    "theme_about_midnight": 30815,
+    "theme_about_midday": 30816,
+    "theme_about_twilight": 30817,
+    "theme_about_starlight": 30818,
+    "theme_about_moonlight": 30819,
+    "theme_about_nightshade": 30820,
+    "theme_about_greenlight": 30821,
+    "theme_about_sunshine": 30822,
+    "theme_about_blacklight": 30823,
+    "accent_sky": 30824,
+    "accent_violet": 30825,
+    "accent_miami": 30826,
+    "accent_gold": 30827,
+    "accent_mint": 30828,
+    "accent_amber": 30829,
+    # Why Home's banner features a title (window.featured_label).
+    "featured_new_in": 30852,
+    "featured_new": 30853,
+    "featured_on_list": 30854,
+    "featured_top_rated_in": 30855,
+    "featured_top_rated": 30856,
+    # Audiobooks (books.py).
+    "audiobook": 30870,
+    "audiobooks": 30871,
+    "book_by": 30872,
+    "book_read_by": 30873,
+    "book_series_place": 30874,
+    "book_and": 30875,
+    "listen_again": 30876,
+    "mark_finished": 30877,
+    "mark_unfinished": 30878,
+    "book_parts": 30879,
+    "book_chapters": 30880,
+    "book_chapter": 30881,
+    "book_heard": 30882,
+    "book_up_to": 30883,
+    "book_percent_heard": 30884,
+    "book_nothing_to_play": 30885,
+    "pause": 30886,
+    "listen": 30887,
 }
 
-# Words that count, by name: their first id, the form "one", then "many"
-# and "other" (i18n.py).
+# Words that count, by name: their first id, the form "one", then "few",
+# "many" and "other" (i18n.py).
 COUNTS = {
-    "seasons": 30710,
-    "episodes": 30713,
-    "albums": 30716,
-    "tracks": 30719,
-    "movies": 30722,
-    "shows": 30725,
-    "artists": 30728,
-    "items": 30731,
-    "titles": 30734,
-    "channels": 30737,
-    "people": 30740,
-    "in_hours": 30743,
-    "hours_ago": 30746,
-    "in_days": 30749,
-    "days_ago": 30752,
-    "more_movies": 30755,
-    "more_seasons": 30758,
-    "count_of_movies": 30761,
-    "count_of_shows": 30764,
-    "count_of_artists": 30767,
-    "count_of_items": 30770,
-    "waiting_minutes": 30773,
-    "news": 30776,
-    "stars": 30779,
-    "episodes_in_library": 30782,
-    "collections": 30785,
+    "seasons": 30300,
+    "episodes": 30304,
+    "albums": 30308,
+    "tracks": 30312,
+    "movies": 30316,
+    "shows": 30320,
+    "artists": 30324,
+    "items": 30328,
+    "titles": 30332,
+    "channels": 30336,
+    "people": 30340,
+    "in_hours": 30344,
+    "hours_ago": 30348,
+    "in_days": 30352,
+    "days_ago": 30356,
+    "more_movies": 30360,
+    "more_seasons": 30364,
+    "count_of_movies": 30368,
+    "count_of_shows": 30372,
+    "count_of_artists": 30376,
+    "count_of_items": 30380,
+    "waiting_minutes": 30384,
+    "news": 30388,
+    "stars": 30392,
+    "episodes_in_library": 30396,
+    "collections": 30400,
+    "parts": 30404,
+    "books": 30408,
 }
 
-# The months' and the days' short names, January and Monday first.
+# The months as a date writes them ("Mar", Polish's genitive "marca") and the
+# days' short names, January and Monday first.
 MONTHS = tuple(range(30610, 30622))
 WEEKDAYS = tuple(range(30622, 30629))
 # The byte units: B, KB, MB, GB, TB.
 BYTES = tuple(range(30652, 30657))
 # Each language as it names itself, the same in every language: ids.
-LANGUAGE_NAMES = {"en": 30602, "fr": 30603, "es": 30604, "zh-CN": 30608, "zh-TW": 30609}
+LANGUAGE_NAMES = {
+    "en": 30602,
+    "fr": 30603,
+    "es": 30604,
+    "zh-CN": 30608,
+    "zh-TW": 30609,
+    "pl": 30606,
+    "de": 30667,
+    "tr": 30668,
+    "ja": 30888,
+    "ko": 30669,
+}
 
 # What the add-on keeps of the language (remembered.json): the account's
 # own and the server's, as last heard ("" for none); the device's choice is
@@ -605,6 +676,12 @@ def decimal(value, digits: int = 1) -> str:
     return words().decimal(value, digits)
 
 
+def upper(words_: str) -> str:
+    """Words shown in capitals, as the language shown writes them ("YENİ"
+    in Turkish)."""
+    return i18n.upper(words_, language())
+
+
 def forget_language() -> None:
     """The language is worked out again when next asked, the settings read
     again (another part of the add-on changed it)."""
@@ -705,6 +782,13 @@ def setting(name: str) -> str:
 
 def setting_int(name: str) -> int:
     return addon().getSettingInt(name)
+
+
+def setting_now(name: str) -> bool:
+    """A yes-or-no setting as it is now, for Pley's window, which outlives
+    the Addon it was opened with: that one keeps the settings as they were."""
+    _call.pop("addon", None)
+    return addon().getSettingBool(name)
 
 
 def set_setting(name: str, value: str) -> None:
@@ -849,6 +933,17 @@ def is_coreelec() -> bool:
 def user_agent() -> str:
     version = addon().getAddonInfo("version")
     return "pleyKodi/{} (Kodi {}; {})".format(version, kodi_version(), platform())
+
+
+def region(name: str) -> str:
+    """One of Kodi's Regional formats (getRegion: "dateshort", "datelong",
+    "time", "meridiem"), as strftime writes it; "" when Kodi doesn't say.
+    Asked each time: the person can change them while Kodi runs."""
+    found = getattr(xbmc, "getRegion", None)
+    try:
+        return (found(name) if found else "") or ""
+    except (RuntimeError, TypeError):
+        return ""
 
 
 def setting_value(name: str):

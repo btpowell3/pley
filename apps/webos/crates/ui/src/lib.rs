@@ -12,7 +12,7 @@
 //!   sides; groups remember their last element, traps keep focus until they close, pages keep
 //!   their focus on the back stack ([`PageMemory`]), and something is always focused. Moves are
 //!   resolved against the previous frame, so the frame after a key press draws the new focus.
-//! - **Input**: the repeat gate ([`KeyGate`]: a key held 180 ms moves focus every 45 ms on the
+//! - **Input**: the repeat gate ([`KeyGate`]: a key held 400 ms moves focus every 45 ms on the
 //!   app's own clock, [`Ui::holding`], [`Ui::rested`]), OK and its 500 ms long press, the menu key, and the Magic
 //!   Remote's pointer (hover focuses without re-centering, a click is OK, the wheel steps focus or
 //!   scrolls a group that takes it).

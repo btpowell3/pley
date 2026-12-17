@@ -30,6 +30,7 @@ import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.asString
+import app.pley.android.designsystem.text.dateTimes
 import app.pley.android.designsystem.text.formatWords
 import app.pley.android.model.ScanPhase
 import app.pley.android.model.StreamAction
@@ -44,7 +45,6 @@ import app.pley.android.model.admin.DashboardTranscoderStatus
 import app.pley.android.model.admin.DatabaseHealth
 import app.pley.android.model.admin.StorageUsage
 import app.pley.android.model.format.formatBytes
-import app.pley.android.model.format.formatTimestamp
 import app.pley.android.model.format.formatUptime
 import app.pley.android.screens.admin.AdminLoad
 import app.pley.android.screens.admin.dashboard.oneDecimal
@@ -274,13 +274,13 @@ private fun ScanCard(scan: DashboardScan) {
 /** Why the libraries' intros, credits and previews wait, if they do, as the web says it. */
 @Composable
 private fun waitsText(work: DashboardLibraryWork?): String {
-    val words = formatWords()
+    val dates = dateTimes()
     return when (work?.waiting) {
         "playing" -> stringResource(R.string.admin_dashboard_waits_playing)
         "busy" -> stringResource(R.string.admin_dashboard_waits_busy)
         "hours" -> {
             val auto = work.mode == "auto"
-            val from = work.resumesAt?.let { formatTimestamp(it, words.locale) }
+            val from = work.resumesAt?.let { dates.dateTime(it) }
             when {
                 from != null && auto -> stringResource(R.string.admin_dashboard_waits_auto_from, from)
                 from != null -> stringResource(R.string.admin_dashboard_waits_hours_from, from)

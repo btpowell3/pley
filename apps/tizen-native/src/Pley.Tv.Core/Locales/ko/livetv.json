@@ -1,0 +1,110 @@
+{
+  "title": "실시간 TV",
+  "tabs": {
+    "guide": "편성표",
+    "channels": "채널"
+  },
+  "page": {
+    "failed": "실시간 TV를 불러오지 못했습니다",
+    "retry": "다시 시도",
+    "notAllowedTitle": "이 프로필에서는 실시간 TV를 사용할 수 없습니다",
+    "notAllowedBody": "관리자가 Pley 웹 앱의 설정 → 실시간 TV에서 허용할 수 있습니다.",
+    "noneTitle": "아직 채널이 없습니다",
+    "noneBody": "관리자가 Pley 웹 앱에서 IPTV 제공업체를 추가하면 여기에 채널이 표시됩니다.",
+    "noMatch": "이 그룹에는 채널이 없습니다.",
+    "search": "검색",
+    "noMatchTitle": "일치하는 채널이 없습니다",
+    "noMatchSearch": "이름, 번호, 지금 방송 중인 프로그램에 “{{query}}” 검색어가 포함된 채널이 없습니다.",
+    "noneFavoritesTitle": "아직 즐겨찾기가 없습니다",
+    "noneFavoritesBody": "채널에서 확인 버튼을 길게 눌러 즐겨찾기에 추가하면 여기에 표시됩니다.",
+    "noneRecentTitle": "아직 시청한 채널이 없습니다",
+    "noneRecentBody": "시청한 채널이 최근 순으로 여기에 표시됩니다."
+  },
+  "categories": {
+    "all": "모든 채널",
+    "favorites": "즐겨찾기",
+    "recent": "최근 시청",
+    "groups": "그룹",
+    "regions": "지역",
+    "moreGroups": "그룹 더 보기",
+    "noGroup": "그룹 없음",
+    "found": "찾은 그룹"
+  },
+  "guide": {
+    "nothingNow": "지금 편성표에 방송이 없습니다",
+    "noGuide": "이 채널의 편성표가 없습니다",
+    "noInfo": "이 시간의 정보 없음",
+    "next": "다음 {{time}} · {{title}}"
+  },
+  "time": {
+    "today": "오늘",
+    "tomorrow": "내일",
+    "yesterday": "어제",
+    "minutesLeft_other": "{{count}}분 남음",
+    "hoursLeft_other": "{{count}}시간 남음",
+    "hoursMinutesLeft": "{{hours}}시간 {{minutes}}분 남음"
+  },
+  "program": {
+    "live": "라이브",
+    "new": "신규",
+    "onNow": "지금 방송 중",
+    "watchNow": "지금 시청",
+    "watchChannel": "채널 시청",
+    "noDescription": "편성표에 더 이상의 정보가 없습니다.",
+    "ended": "방송이 끝났습니다.",
+    "episode": "S{{season}} E{{episode}}",
+    "episodeOnly": "E{{episode}}"
+  },
+  "favorites": {
+    "add": "즐겨찾기에 추가",
+    "remove": "즐겨찾기에서 제거",
+    "failed": "즐겨찾기를 저장하지 못했습니다: {{error}}"
+  },
+  "player": {
+    "tuning": "채널 맞추는 중…",
+    "channels": "채널",
+    "channelGroups": "채널 그룹",
+    "changeGroup": "그룹 변경",
+    "searchChannels": "채널 검색",
+    "live": "라이브",
+    "radio": "오디오 전용",
+    "hint": "▲▼ 채널 변경 · 확인: 채널 목록 · 확인 길게: 더 보기",
+    "retry": "다시 시도",
+    "watchAgain": "다시 시청",
+    "otherChannels": "다른 채널",
+    "backToGuide": "편성표로 돌아가기",
+    "noChannel": "{{number}}번 채널이 없습니다",
+    "heldByYou": "나(다른 기기)",
+    "someoneElse": "다른 사람",
+    "people_other": "{{count}}명",
+    "connectionsWatching_other": "연결 {{count}}개에서 시청 중:",
+    "takeOver": "대신 여기서 시청",
+    "noneToTake": "이미 시청 중인 채널에 함께 접속하거나, 하나가 종료된 뒤 다시 시도하세요."
+  },
+  "details": {
+    "whyInterlaced": "인터레이스 비디오를 프로그레시브로 변환합니다.",
+    "whyVideo": "이 기기는 {{codec}} 비디오를 재생하지 못합니다.",
+    "whyAudio": "이 기기는 {{codec}} 오디오를 재생하지 못합니다.",
+    "interlaced": "인터레이스"
+  },
+  "trouble": {
+    "busy": "모든 연결이 사용 중입니다",
+    "stopped": "실시간 TV가 중지되었습니다",
+    "stoppedBody": "이 채널은 더 이상 시청 중이 아닙니다.",
+    "stoppedByAdmin": "서버 관리자가 실시간 TV를 중지했습니다.",
+    "stoppedElsewhere": "다른 기기에서 실시간 TV를 중지했습니다.",
+    "missing": "이 채널은 더 이상 없습니다",
+    "notAllowed": "이 프로필에서는 실시간 TV를 사용할 수 없습니다",
+    "offline": "서버에 연결할 수 없습니다",
+    "unavailable": "{{channel}} 채널이 재생되지 않습니다",
+    "didNotStart": "{{channel}} 채널이 시작되지 않았습니다",
+    "olderTitle": "실시간 TV를 사용하려면 서버에 최신 Pley가 필요합니다",
+    "olderBody": "이 서버는 TV 자체 플레이어로 실시간 채널을 보낼 수 없습니다. 서버의 Pley를 업데이트한 뒤 다시 시도하세요."
+  },
+  "engine": {
+    "said": "TV 플레이어 메시지: {{detail}}",
+    "late": "제시간에 시작되지 않았습니다",
+    "ended": "스트림이 끝났습니다",
+    "stalled": "재생이 멈췄습니다"
+  }
+}

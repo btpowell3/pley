@@ -1,0 +1,32 @@
+{
+  "actions": {
+    "ok": "OK",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "back": "Wstecz",
+    "tryAgain": "Spróbuj ponownie",
+    "save": "Zapisz",
+    "delete": "Usuń",
+    "done": "Gotowe",
+    "open": "Otwórz",
+    "play": "Odtwórz",
+    "resume": "Wznów",
+    "remove": "Usuń",
+    "seeAll": "Pokaż wszystko",
+    "more": "Więcej"
+  },
+  "states": {
+    "loading": "Wczytywanie…",
+    "saved": "Zapisano.",
+    "failed": "Nie udało się"
+  },
+  "errors": {
+    "unreachable": "Nie można połączyć się z serwerem.",
+    "signedOut": "Wylogowano cię: zaloguj się ponownie.",
+    "forbidden": "Pley na Roku nie ma do tego uprawnień: użyj aplikacji webowej Pley.",
+    "gone": "Tego już nie ma na serwerze.",
+    "stopped": "Odtwarzanie zostało zatrzymane przez administratora serwera.",
+    "busy": "Serwer jest zajęty: spróbuj ponownie za chwilę.",
+    "status": "Serwer nie mógł odpowiedzieć (HTTP {{status}})."
+  }
+}

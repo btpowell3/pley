@@ -286,9 +286,11 @@ pub async fn apply(db: &Db, item_ids: &[i64]) -> sqlx::Result<()> {
     let mut changed = BTreeSet::new();
     for (item, column, value) in &changes {
         // `column` is one of COLUMNS, so formatting it into SQL is safe. The
-        // comparison is SQLite's: "7" is the rating 7.0.
+        // comparison is SQLite's: "7" is the rating 7.0. A rating from an
+        // NFO file stands on no known number of votes.
+        let votes = if *column == "rating" { ", rating_votes = NULL" } else { "" };
         let written = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "UPDATE items SET {column} = ? WHERE id = ? AND {column} IS NOT ?"
+            "UPDATE items SET {column} = ?{votes} WHERE id = ? AND {column} IS NOT ?"
         )))
         .bind(value)
         .bind(item)

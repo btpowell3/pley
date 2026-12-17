@@ -65,6 +65,7 @@
   "unreachable": {
     "title": "无法连接到 {{name}}",
     "body": "Pley Roku 版无法连接到 {{address}} 处的服务器。请检查服务器是否已开启，以及这台电视是否与服务器在同一网络。",
+    "another": "{{address}} 处有另一台设备响应。如果你的服务器是重新设置的，请选择“更换服务器”，在它上面按 * 键忘记它，然后重新连接。",
     "switchServer": "更换服务器"
   },
   "language": {

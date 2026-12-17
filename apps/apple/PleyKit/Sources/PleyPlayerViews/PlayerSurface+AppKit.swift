@@ -290,9 +290,11 @@ public final class ActionMenuSource: NSObject, NSMenuDelegate {
 
 /// The Mac's player menus, shared by the action menu and the menu bar's Playback menu.
 public enum PlayerMenus {
-    /// Quality (the one playing checked), Audio (when there is a choice),
-    /// Subtitles and their sync (when the file has some), their style
-    /// (while text subtitles show), Speed, Chapters and Details.
+    /// The episodes (Previous, Next, Shuffle and the list, first as in the
+    /// iPad's Options menu), Quality (the one playing checked), Audio (when
+    /// there is a choice), Subtitles and their sync (when the file has
+    /// some), their style (while text subtitles show), Speed, Chapters and
+    /// Details.
     @MainActor
     public static func actionMenu(_ state: PlayerState, controller: PlaybackController?,
                                   findSubtitles: (@MainActor () -> Void)? = nil) -> NSMenu {
@@ -306,6 +308,7 @@ public enum PlayerMenus {
     static func actionItems(_ state: PlayerState, controller: PlaybackController?,
                             findSubtitles: (@MainActor () -> Void)? = nil) -> [NSMenuItem] {
         let menu = NSMenu()
+        if let episodes = episodesMenu(state, controller: controller) { menu.addItem(episodes) }
         let quality = NSMenuItem(title: localized("Quality"), action: nil, keyEquivalent: "")
         quality.submenu = NSMenu(title: localized("Quality"))
         for choice in state.qualities {
@@ -424,6 +427,44 @@ public enum PlayerMenus {
         })
         item.subtitle = state.speedLabel
         return item
+    }
+
+    /// Previous, Next and Shuffle, then the season's episodes or the queue's
+    /// entries under where it is ("3 of 40"), the one playing checked and
+    /// those a queue played dimmed; `nil` when there is nothing of them.
+    @MainActor
+    static func episodesMenu(_ state: PlayerState, controller: PlaybackController?) -> NSMenuItem? {
+        var moves: [NSMenuItem] = []
+        if state.hasPrevious {
+            moves.append(ClosureMenuItem(title: localized("Previous")) { [weak controller] in controller?.playPrevious() })
+        }
+        if state.hasNext {
+            moves.append(ClosureMenuItem(title: localized("Next")) { [weak controller] in controller?.playNext() })
+        }
+        if state.canShuffle {
+            let shuffle = ClosureMenuItem(title: localized("Shuffle")) { [weak controller] in controller?.toggleShuffle() }
+            shuffle.state = state.shuffling ? .on : .off
+            moves.append(shuffle)
+        }
+        let list = state.episodes
+        let entries: [NSMenuItem] = (list?.entries ?? []).map { entry in
+            // One a queue played has nothing to run, so the menu dims it.
+            let item: NSMenuItem = entry.played
+                ? NSMenuItem(title: entry.title, action: nil, keyEquivalent: "")
+                : ClosureMenuItem(title: entry.title) { [weak controller] in controller?.play(entry) }
+            item.isEnabled = !entry.played
+            item.subtitle = entry.detail.isEmpty ? nil : entry.detail
+            item.state = entry.current ? .on : .off
+            return item
+        }
+        guard !moves.isEmpty || !entries.isEmpty else { return nil }
+        var items = moves
+        if !entries.isEmpty {
+            if !moves.isEmpty { items.append(.separator()) }
+            if let position = list?.position { items.append(.sectionHeader(title: position)) }
+            items += entries
+        }
+        return submenu(list?.title ?? localized("Episodes"), items)
     }
 
     private static func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {

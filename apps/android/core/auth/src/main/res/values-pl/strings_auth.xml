@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_not_an_address">to nie jest adres serwera</string>
+    <string name="auth_unencrypted">adres tego serwera jest spoza twojej sieci, a połączenie z nim nie jest szyfrowane: otwórz go przez adres https, aby się zalogować</string>
+    <string name="auth_too_old">ten serwer jest za stary dla tej aplikacji</string>
+    <string name="auth_redirected">ten serwer odpowiada pod innym adresem: otwórz go pod tamtym adresem</string>
+    <string name="auth_other_issuer">ten serwer przedstawia się jako %1$s: otwórz go przez ten adres albo sprawdź, czy serwer proxy przed nim przekazuje nagłówek Host</string>
+    <string name="auth_other_endpoint">ten serwer kieruje aplikacje do logowania pod inny adres: Pley tego nie obsługuje</string>
+    <string name="auth_not_your_server">pod tym adresem odpowiada inne urządzenie</string>
+    <string name="auth_no_browser">na tym urządzeniu nie ma przeglądarki, w której można się zalogować</string>
+
+    <string name="auth_unreadable">nie można odczytać odpowiedzi serwera: spróbuj ponownie</string>
+    <string name="auth_server_failed">serwer nie mógł odpowiedzieć (HTTP %1$d)</string>
+    <string name="auth_refused">serwer odmówił: spróbuj ponownie</string>
+    <string name="auth_refused_said">serwer odmówił: %1$s</string>
+    <string name="auth_refused_code">serwer odmówił (%1$s)</string>
+    <string name="auth_refused_status">serwer odmówił (HTTP %1$d)</string>
+
+    <string name="auth_other_server">odpowiedź przyszła z innego serwera niż ten, na którym się logujesz: spróbuj ponownie</string>
+    <string name="auth_denied">aplikacja nie dostała zgody</string>
+    <string name="auth_no_code">serwer nie wysłał kodu: spróbuj ponownie</string>
+    <string name="auth_too_long">logowanie trwało zbyt długo: spróbuj ponownie</string>
+    <string name="auth_not_finished">nie udało się dokończyć logowania: spróbuj ponownie</string>
+
+    <string name="auth_no_codes">ten serwer nie obsługuje jeszcze logowania kodem: zaktualizuj go albo zaloguj się hasłem</string>
+    <string name="auth_code_used">ten kod już nie działa: poproś o nowy</string>
+
+    <string name="auth_cant_switch">to logowanie nie pozwala przełączać profili: zaloguj się ponownie, aby na to zezwolić</string>
+    <string name="auth_profile_locked">tego profilu nie można używać w aplikacji</string>
+    <string name="auth_wrong_pin">nieprawidłowy PIN</string>
+    <string name="auth_throttled">zbyt wiele błędnych kodów PIN: spróbuj ponownie za kilka minut</string>
+    <string name="auth_pin_locked">PIN tego profilu jest zablokowany po zbyt wielu błędnych próbach. Może go zresetować właściciel profilu lub administrator</string>
+    <string name="auth_needs_password">ten profil wymaga hasła: zaloguj się ponownie, aby go użyć</string>
+    <string name="auth_not_allowed">nie możesz przełączyć się na ten profil</string>
+
+    <string name="auth_signed_out">wylogowano cię: zaloguj się ponownie</string>
+    <string name="auth_unreadable_here">to urządzenie nie może już odczytać danych logowania: zaloguj się ponownie</string>
+    <string name="auth_not_kept">nie udało się zachować logowania na tym urządzeniu: zaloguj się ponownie</string>
+    <string name="auth_wider_scope">serwer przyznał więcej uprawnień, niż żąda ta aplikacja: wylogowano</string>
+</resources>

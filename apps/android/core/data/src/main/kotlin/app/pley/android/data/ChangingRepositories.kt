@@ -294,7 +294,7 @@ internal class SessionTrackDefaults(
 internal class CachedPlayItem(private val cache: ResourceCache, private val items: CachedItems) : PlayItem {
     override suspend fun resolve(item: ItemSummary, fromStart: Boolean): PlayTarget = when (item.kind) {
         ItemKind.Movie, ItemKind.Episode, ItemKind.Extra ->
-            PlayTarget.Video(item.id, if (fromStart || item.userState.watched) 0 else item.userState.positionMs)
+            PlayTarget.Video(item.id, if (fromStart) 0 else item.userState.positionMs)
         ItemKind.Show, ItemKind.Season -> {
             val episode = freshOr(items.onDeckOf(item.id))?.item
             if (episode == null) PlayTarget.NothingToPlay else PlayTarget.Video(episode.id, if (fromStart) 0 else episode.userState.positionMs)

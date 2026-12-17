@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_featured_new_in">Yeni: %1$s</string>
+    <string name="home_featured_new">Yeni</string>
+    <string name="home_featured_on_list">Listenizde</string>
+    <string name="home_featured_top_rated_in">En beğenilenler: %1$s</string>
+    <string name="home_featured_top_rated">En beğenilenler</string>
+</resources>

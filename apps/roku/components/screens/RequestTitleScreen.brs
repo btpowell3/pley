@@ -151,7 +151,7 @@ sub showDetail()
     m.shown = reqTitlePage(m.detail, reqSummaryOf(m.top.requestSummary), m.global.session.server, CreateObject("roDateTime").AsSeconds(), fmtZoneSeconds())
     m.message.visible = false
     m.heading.text = m.shown.title
-    m.line.text = m.shown.line
+    if FormatJson(m.line.parts) <> FormatJson(m.shown.parts) then m.line.parts = m.shown.parts
     m.genres.text = m.shown.genres
     m.tagline.text = m.shown.tagline
     m.overview.text = m.shown.overview
@@ -190,6 +190,7 @@ sub showDetail()
     m.buttons.visible = hasButtons
     m.column.visible = true
     m.credit.visible = true
+    placeCredit()
     placeRows()
     ' Only while this screen has the focus: a dialog over it keeps it.
     if m.top.isInFocusChain() and not m.rows.isInFocusChain()
@@ -206,7 +207,7 @@ sub layoutText()
     shown = [m.heading]
     spacings = []
     parts = [
-        { node: m.line, gap: 20, filled: m.line.text <> "" },
+        { node: m.line, gap: 20, filled: m.shown.parts.Count() > 0 },
         { node: m.genres, gap: 8, filled: m.genres.text <> "" },
         { node: m.tagline, gap: 28, filled: m.tagline.text <> "" },
         { node: m.overview, gap: 20, filled: m.overview.text <> "" },
@@ -283,29 +284,49 @@ function tileChanged(tile as object, fresh as object) as boolean
     return false
 end function
 
-' The rows 64 px under the words and buttons, and under the poster's
-' credit, their top showing as the page rests (as a title's page has
-' them, DetailsScreen.brs).
+' TMDB's credit under the words and the buttons, past where a focused
+' round button names itself under them (ChipRow), so it never moves with
+' the focus.
+sub placeCredit()
+    y = m.column.translation[1] + Int(m.text.boundingRect().height)
+    if m.buttons.visible then y = y + 40 + 72
+    m.credit.translation = [192, y + 64]
+end sub
+
+' The rows 64 px under the words, the buttons and the credit, their top
+' showing as the page rests (as a title's page has them,
+' DetailsScreen.brs). The first row's captions show whole there, or start
+' under the screen's foot rather than cut at it, as on Android TV.
 sub placeRows()
     y = 560
     for each node in [m.column, m.credit]
         rect = node.boundingRect()
         if rect.height > 0 and Int(rect.y + rect.height + 64) > y then y = Int(rect.y + rect.height + 64)
     end for
+    sizes = m.rows.rowItemSize
+    if sizes <> invalid and sizes.Count() > 0
+        ' The row's header and its gap (48), then its tile, whose two
+        ' lines of caption (68) end it.
+        captions = 48 + sizes[0][1] - 68
+        if y + captions < 1080 and y + captions + 68 > 1080 then y = 1080 - captions
+    end if
     if y > 940 then y = 940
     if m.rows.translation[1] <> y then m.rows.translation = [168, y]
 end sub
 
 ' The page slides up to the rows as they take the focus, the backdrop
-' shaded under them all, and back down.
+' shaded under them all, and back down. What the page has over the rows
+' goes out of sight meanwhile: slid up, it showed cut at the screen's top.
 sub focusRows(onRows as boolean)
     if onRows
         placeRows()
         m.page.translation = [0, -(m.rows.translation[1] - 120)]
+        showAbove(false)
         uiDimBackdrop(m.top, true)
         m.rows.setFocus(true)
     else
         m.page.translation = [0, 0]
+        showAbove(true)
         uiDimBackdrop(m.top, false)
         if m.buttons.visible
             m.buttons.setFocus(true)
@@ -313,6 +334,16 @@ sub focusRows(onRows as boolean)
             m.top.setFocus(true)
         end if
     end if
+end sub
+
+' The words, the buttons, the poster and the credit, shown or not; their
+' own visible fields stay as the page has them.
+sub showAbove(shown as boolean)
+    opacity = 0.0
+    if shown then opacity = 1.0
+    for each node in [m.column, m.poster, m.credit]
+        node.opacity = opacity
+    end for
 end sub
 
 ' A season that can be asked for opens the picker, with it alone ticked;
@@ -367,17 +398,18 @@ end sub
 ' A movie is asked for once the question is answered.
 sub confirmAsk()
     confirm = reqAskConfirm(m.shown.title, m.shown.access, m.shown.allowance, CreateObject("roDateTime").AsSeconds())
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = confirm.title
     dialog.message = confirm.lines
-    dialog.buttons = [t("requests.buttons.request"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("requests.buttons.request")]
+    dialog.focusButton = 1
     dialog.observeField("buttonSelected", "onAskConfirmed")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onAskConfirmed(event as object)
     uiCloseDialog()
-    if event.getData() = 0 then ask(invalid)
+    if event.getData() = 1 then ask(invalid)
 end sub
 
 ' Asks for the title (POST /api/requests): a movie, or Tell me too (a

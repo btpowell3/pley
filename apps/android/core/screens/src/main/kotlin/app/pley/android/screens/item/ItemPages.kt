@@ -1,6 +1,7 @@
 package app.pley.android.screens.item
 
 import app.pley.android.common.AppLanguage
+import app.pley.android.common.DateTimes
 import app.pley.android.common.UiText
 import app.pley.android.data.Loadable
 import app.pley.android.data.valueOrNull
@@ -14,6 +15,8 @@ import app.pley.android.model.ItemSummary
 import app.pley.android.model.MediaFile
 import app.pley.android.model.MediaStream
 import app.pley.android.model.StreamKind
+import app.pley.android.model.format.DateForm
+import app.pley.android.model.format.DateTimeWriter
 import app.pley.android.model.format.FormatWords
 import app.pley.android.model.format.channelsLabel
 import app.pley.android.model.format.codecLabel
@@ -22,9 +25,7 @@ import app.pley.android.model.format.episodeLabel
 import app.pley.android.model.format.episodeLongLabel
 import app.pley.android.model.format.formatBitrate
 import app.pley.android.model.format.formatBytes
-import app.pley.android.model.format.formatDate
 import app.pley.android.model.format.formatDuration
-import app.pley.android.model.format.formatLongDate
 import app.pley.android.model.format.formatRuntime
 import app.pley.android.model.format.formatTimeLeft
 import app.pley.android.model.format.isInProgress
@@ -86,6 +87,8 @@ data class PageInput(
     val locale: Locale = AppLanguage.locale,
     /** The words of its runtimes, episode numbers and tracks: the language shown's. */
     val words: FormatWords = AppLanguage.formatWords(),
+    /** How its dates are written: Settings' Date format, in [locale]. */
+    val dates: DateTimeWriter = DateTimes.writer(locale),
 )
 
 /**
@@ -133,7 +136,7 @@ fun itemPage(input: PageInput): ItemPage {
     val kind = d.kind
     val video = kind == ItemKind.Movie || kind == ItemKind.Episode || kind == ItemKind.Extra
     val container = kind == ItemKind.Show || kind == ItemKind.Season
-    val resumable = video && !d.userState.watched && d.userState.positionMs > 0
+    val resumable = video && d.userState.positionMs > 0
     val primary = when {
         video && d.files.isEmpty() -> PrimaryAction(PrimaryAction.Kind.Unavailable)
         video && resumable -> PrimaryAction(
@@ -157,7 +160,7 @@ fun itemPage(input: PageInput): ItemPage {
         item = d.toSummary(),
         title = if (kind == ItemKind.Season) seasonTitle(d.title, d.index, words) else d.title,
         context = context(d, words),
-        meta = meta(d, playing.file, input.seasons, locale, words),
+        meta = meta(d, playing.file, input.seasons, locale, input.dates, words),
         genres = d.genres,
         partOf = input.partOf.map { CollectionRef(it.id, it.title) },
         primary = primary,
@@ -170,13 +173,13 @@ fun itemPage(input: PageInput): ItemPage {
         summary = d.summary?.takeIf { it.isNotBlank() },
         tracks = trackChoices(d, playing, words),
         trailer = d.extras.firstOrNull { it.extraType == ExtraType.Trailer },
-        details = details(d, playing.file, locale, words),
+        details = details(d, playing.file, input.dates, words),
         mediaInfo = mediaInfo(d.files, locale, words),
         extras = d.extras.distinctBy { it.id },
         castTitle = if (kind == ItemKind.Episode) CastTitle.GuestStars else CastTitle.Cast,
         cast = d.cast.distinctBy { it.id },
         related = if (kind == ItemKind.Movie || kind == ItemKind.Show) input.related.distinctBy { it.id }.filter { it.id != d.id } else emptyList(),
-        seasons = seasons(input, onDeck, locale, words),
+        seasons = seasons(input, onDeck, words),
     )
 }
 
@@ -189,7 +192,7 @@ private fun containerPrimary(d: ItemDetail, onDeck: ItemSummary?, ownEpisodes: L
         }
         return PrimaryAction(if (nothing) PrimaryAction.Kind.Unavailable else PrimaryAction.Kind.Play)
     }
-    val resuming = onDeck.userState.positionMs > 0 && !onDeck.userState.watched
+    val resuming = onDeck.userState.positionMs > 0
     return PrimaryAction(
         kind = if (resuming) PrimaryAction.Kind.Resume else PrimaryAction.Kind.Play,
         episode = episodeLabel(onDeck, words).ifEmpty { null },
@@ -219,7 +222,7 @@ private fun context(d: ItemDetail, words: FormatWords): ItemContext? = when (d.k
 }
 
 /** The metadata line (design spec §2.2, §4.3, §4.4). */
-private fun meta(d: ItemDetail, file: MediaFile?, seasons: List<ItemSummary>?, locale: Locale, words: FormatWords): List<MetaPart> = buildList {
+private fun meta(d: ItemDetail, file: MediaFile?, seasons: List<ItemSummary>?, locale: Locale, dates: DateTimeWriter, words: FormatWords): List<MetaPart> = buildList {
     fun text(value: String?) {
         if (!value.isNullOrBlank()) add(MetaPart.Text(value))
     }
@@ -234,7 +237,7 @@ private fun meta(d: ItemDetail, file: MediaFile?, seasons: List<ItemSummary>?, l
             d.leafCount?.takeIf { it > 0 }?.let { add(MetaPart.Text(UiText.plural(R.plurals.item_episode_count, it))) }
         }
         ItemKind.Episode -> {
-            text(formatDate(d.releaseDate, locale))
+            text(dates.date(d.releaseDate, DateForm.Full))
             text(file?.edition)
             text(formatRuntime(d.durationMs, words))
         }
@@ -288,13 +291,13 @@ private val CREW_ROLES = listOf(CreditRole.Creator, CreditRole.Director, CreditR
 /** At most this many names per crew line, then "and N more" (Credits.tsx). */
 const val CREW_NAMES = 4
 
-private fun details(d: ItemDetail, file: MediaFile?, locale: Locale, words: FormatWords): ItemDetails = ItemDetails(
+private fun details(d: ItemDetail, file: MediaFile?, dates: DateTimeWriter, words: FormatWords): ItemDetails = ItemDetails(
     crew = CREW_ROLES.mapNotNull { role ->
         val people = d.crew.filter { it.role == role }.distinctBy { it.id }
         if (people.isEmpty()) null else CrewLine(role, people.take(CREW_NAMES), (people.size - CREW_NAMES).coerceAtLeast(0))
     },
     originalTitle = d.originalTitle?.takeIf { it.isNotBlank() && it != d.title },
-    released = d.releaseDate?.takeIf { d.kind != ItemKind.Episode && it.isNotBlank() }?.let { formatDate(it, locale) },
+    released = d.releaseDate?.takeIf { d.kind != ItemKind.Episode && it.isNotBlank() }?.let { dates.date(it, DateForm.Full) },
     studio = d.studio?.takeIf { it.isNotBlank() },
     network = d.kind == ItemKind.Episode || d.kind == ItemKind.Show,
     plays = d.userState.playCount.takeIf { it > 0 },
@@ -366,7 +369,7 @@ private fun streamDetails(s: MediaStream, locale: Locale, words: FormatWords): L
 private fun frameRate(fps: Double, locale: Locale): String =
     NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(Math.round(fps * 100) / 100.0)
 
-private fun seasons(input: PageInput, onDeck: ItemSummary?, locale: Locale, words: FormatWords): SeasonsSection? {
+private fun seasons(input: PageInput, onDeck: ItemSummary?, words: FormatWords): SeasonsSection? {
     val d = input.detail
     val tabs = when (d.kind) {
         ItemKind.Show, ItemKind.Season -> input.seasons.orEmpty().map { season ->
@@ -387,7 +390,7 @@ private fun seasons(input: PageInput, onDeck: ItemSummary?, locale: Locale, word
     return SeasonsSection(
         seasons = tabs,
         selected = input.selectedSeason,
-        episodes = input.episodes?.distinctBy { it.id }?.map { episodeLine(it, locale, words) },
+        episodes = input.episodes?.distinctBy { it.id }?.map { episodeLine(it, input.dates, words) },
         focus = focus,
         posters = seasonPosters(input.seasons.orEmpty()),
     )
@@ -402,8 +405,8 @@ private fun seasons(input: PageInput, onDeck: ItemSummary?, locale: Locale, word
 fun seasonPosters(seasons: List<ItemSummary>): Boolean =
     seasons.size > 1 && seasons.mapTo(HashSet()) { it.posterUrl?.takeIf(String::isNotEmpty) }.size > 1
 
-/** An episode's words for lists and rows, its dates in [locale], its runtime and numbers in [words]. */
-fun episodeLine(e: ItemSummary, locale: Locale = AppLanguage.locale, words: FormatWords = AppLanguage.formatWords()): EpisodeLine {
+/** An episode's words for lists and rows, its dates as [dates] writes them, its runtime and numbers in [words]. */
+fun episodeLine(e: ItemSummary, dates: DateTimeWriter = DateTimes.writer(), words: FormatWords = AppLanguage.formatWords()): EpisodeLine {
     val inProgress = isInProgress(e)
     val runtime = formatRuntime(e.durationMs, words)
     val length = if (inProgress) formatTimeLeft(e.userState.positionMs, e.durationMs, words) else runtime
@@ -411,8 +414,8 @@ fun episodeLine(e: ItemSummary, locale: Locale = AppLanguage.locale, words: Form
         item = e,
         title = if (e.index != null) "${e.index}. ${e.title}" else e.title,
         length = length,
-        line = listOf(length, formatDate(e.releaseDate, locale)).filter { it.isNotEmpty() }.joinToString(" · "),
-        aired = formatLongDate(e.releaseDate, locale).ifEmpty { null },
+        line = listOf(length, dates.date(e.releaseDate, DateForm.Full)).filter { it.isNotEmpty() }.joinToString(" · "),
+        aired = dates.date(e.releaseDate, DateForm.Long).ifEmpty { null },
         longLabel = episodeLongLabel(e.parentIndex, e.index, words),
         runtime = runtime,
         summary = e.summary?.takeIf { it.isNotBlank() },

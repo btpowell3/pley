@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "Suche",
+    "home": "Startseite",
+    "liveTv": "Live-TV",
+    "libraries": "Mediatheken",
+    "playlists": "Playlists",
+    "collections": "Sammlungen",
+    "nowPlaying": "Läuft gerade",
+    "storage": "USB-Laufwerk",
+    "settings": "Einstellungen",
+    "switchProfile": "Profil wechseln"
+  },
+  "exit": {
+    "title": "Pley beenden?",
+    "exit": "Beenden"
+  },
+  "comesNext": "{{page}} kommt bald in die native App.",
+  "pageComesNext": "Diese Seite kommt bald in die native App."
+}

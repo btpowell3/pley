@@ -1,0 +1,77 @@
+From: Pley
+Subject: guard BT.2390's knee where the source is no brighter than the target
+Origin: Pley's own (deploy/ffmpeg/README.md)
+
+tonemap_cuda, tonemap_opencl, tonemap_videotoolbox and tonemapx divide by
+1 - ks in BT.2390's curve, which is 0 where the source's peak is the
+target's (HDR10 whose brightest pixel is 203 cd/m², SDR's white in PQ, as
+SDR made HDR10 is), and mix() carries the curve's NaN into the picture
+even where it picks the signal: black specks on the GPUs, a black picture
+from tonemapx. Below that peak, ks is above 1 and the curve, taken for
+the pixels above the peak, came out black in tonemapx too. The curve is
+taken only above a knee below 1, as libplacebo and tonemap_lut take it:
+a source no brighter than the target is left as it is, and a brighter
+one is mapped as before.
+
+Under FFmpeg's licence (LGPL 2.1 or later), as the files it changes.
+---
+diff --git a/libavfilter/cuda/tonemap.cu b/libavfilter/cuda/tonemap.cu
+--- a/libavfilter/cuda/tonemap.cu
++++ b/libavfilter/cuda/tonemap.cu
+@@ -117,7 +117,10 @@ float bt2390_common(float s, float peak, float dst_peak) {
+     float pb = (2.0f * tb3 - 3.0f * tb2 + 1.0f) * ks +
+                (tb3 - 2.0f * tb2 + tb) * (1.0f - ks) +
+                (-2.0f * tb3 + 3.0f * tb2) * max_lum;
+-    float sig = mix(pb, s_pq, s_pq < ks);
++    // The curve only above a knee below 1, as libplacebo takes it: where
++    // the source is no brighter than the target, 1 - ks is 0, and mix()
++    // let the curve's NaN through even where it chose the signal.
++    float sig = ks < 1.0f && s_pq >= ks ? pb : s_pq;
+ 
+     return sig * peak_pq;
+ }
+diff --git a/libavfilter/metal/vf_tonemap_videotoolbox.metal b/libavfilter/metal/vf_tonemap_videotoolbox.metal
+--- a/libavfilter/metal/vf_tonemap_videotoolbox.metal
++++ b/libavfilter/metal/vf_tonemap_videotoolbox.metal
+@@ -517,7 +517,10 @@ float bt2390(float s, float peak_inv_pq, float target_peak_inv_pq) {
+     float pb = (2.0f * tb3 - 3.0f * tb2 + 1.0f) * ks +
+                (tb3 - 2.0f * tb2 + tb) * (1.0f - ks) +
+                (-2.0f * tb3 + 3.0f * tb2) * max_lum;
+-    float sig = mix(pb, s_pq, s_pq < ks);
++    // The curve only above a knee below 1, as libplacebo takes it: where
++    // the source is no brighter than the target, 1 - ks is 0, and mix()
++    // let the curve's NaN through even where it chose the signal.
++    float sig = ks < 1.0f && s_pq >= ks ? pb : s_pq;
+ 
+     return sig * peak_pq;
+ }
+diff --git a/libavfilter/opencl/tonemap.cl b/libavfilter/opencl/tonemap.cl
+--- a/libavfilter/opencl/tonemap.cl
++++ b/libavfilter/opencl/tonemap.cl
+@@ -124,7 +124,10 @@ float bt2390(float s, float peak_inv_pq, float target_peak_inv_pq) {
+     float pb = (2.0f * tb3 - 3.0f * tb2 + 1.0f) * ks +
+                (tb3 - 2.0f * tb2 + tb) * (1.0f - ks) +
+                (-2.0f * tb3 + 3.0f * tb2) * max_lum;
+-    float sig = mix(pb, s_pq, s_pq < ks);
++    // The curve only above a knee below 1, as libplacebo takes it: where
++    // the source is no brighter than the target, 1 - ks is 0, and mix()
++    // let the curve's NaN through even where it chose the signal.
++    float sig = ks < 1.0f && s_pq >= ks ? pb : s_pq;
+ 
+     return sig * peak_pq;
+ }
+diff --git a/libavfilter/vf_tonemapx.c b/libavfilter/vf_tonemapx.c
+--- a/libavfilter/vf_tonemapx.c
++++ b/libavfilter/vf_tonemapx.c
+@@ -486,7 +486,10 @@ static float bt2390(float s, float knee_offset, float peak)
+     float pb = (2.0f * tb3 - 3.0f * tb2 + 1.0f) * ks +
+                (tb3 - 2.0f * tb2 + tb) * (1.0f - ks) +
+                (-2.0f * tb3 + 3.0f * tb2) * max_lum;
+-    float sig = MIX(pb, s_pq, s_pq < ks);
++    // The curve only above a knee below 1, as libplacebo takes it: where
++    // the source is no brighter than the target, 1 - ks is 0, and mix()
++    // let the curve's NaN through even where it chose the signal.
++    float sig = ks < 1.0f && s_pq >= ks ? pb : s_pq;
+ 
+     return ff_eotf_st2084(sig * peak_pq, REFERENCE_WHITE_ALT);
+ }

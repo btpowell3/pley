@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_folders_title">フォルダーを選択</string>
+    <string name="admin_folders_select">このフォルダーを選択</string>
+    <string name="admin_folders_up">1つ上の階層へ</string>
+    <string name="admin_folders_placeholder">パスを入力（例：D:\\Media\\Movies、/mnt/media）</string>
+    <string name="admin_folders_path_label">フォルダーのパス</string>
+    <string name="admin_folders_go">移動</string>
+    <string name="admin_folders_back_to_top">最上位に戻る</string>
+    <string name="admin_folders_empty">サブフォルダーはありません。</string>
+</resources>

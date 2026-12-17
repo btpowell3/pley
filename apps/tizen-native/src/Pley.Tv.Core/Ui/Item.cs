@@ -355,7 +355,7 @@ public static class ItemPages
         var kind = d.Kind;
         var video = Format.IsPlayableVideo(kind);
         var container = kind is "show" or "season";
-        var resumable = video && !d.UserState.Watched && d.UserState.PositionMs > 0;
+        var resumable = video && d.UserState.PositionMs > 0;
         PrimaryAction primary;
         if (video && d.Files.Count == 0) primary = new PrimaryAction(PrimaryKind.Unavailable);
         else if (video && resumable)
@@ -414,7 +414,7 @@ public static class ItemPages
                 : d.LeafCount == null || d.LeafCount == 0;
             return new PrimaryAction(nothing ? PrimaryKind.Unavailable : PrimaryKind.Play);
         }
-        var resuming = onDeck.UserState.PositionMs > 0 && !onDeck.UserState.Watched;
+        var resuming = onDeck.UserState.PositionMs > 0;
         var episode = Format.EpisodeLabel(onDeck);
         return new PrimaryAction(
             resuming ? PrimaryKind.Resume : PrimaryKind.Play,

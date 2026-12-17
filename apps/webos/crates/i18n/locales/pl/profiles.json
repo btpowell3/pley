@@ -1,0 +1,13 @@
+{
+  "title": "Kto ogląda?",
+  "useAnother": "Użyj innego profilu",
+  "pin": {
+    "title": "Wpisz PIN profilu {{name}}",
+    "keysHint": "Możesz też użyć przycisków numerycznych na pilocie."
+  },
+  "errors": {
+    "locked": "Tego profilu nie można używać w aplikacji.",
+    "cantSwitch": "To logowanie nie pozwala zmieniać profili: zaloguj się ponownie, aby to umożliwić.",
+    "notAllowed": "Nie możesz przełączyć się na ten profil."
+  }
+}

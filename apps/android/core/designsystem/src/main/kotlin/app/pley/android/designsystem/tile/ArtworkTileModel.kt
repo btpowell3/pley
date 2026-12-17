@@ -88,7 +88,8 @@ data class ArtworkTileModel(
                 subtitle = subtitle,
                 image = image,
                 progress = if (inProgress) progressFraction(item) else 0f,
-                watched = item.userState.watched && unwatched == 0,
+                // A rewatch part way shows its progress rather than the tick.
+                watched = item.userState.watched && unwatched == 0 && !inProgress,
                 unwatched = unwatched,
                 badges = if (badges) qualityBadges(item.media) else emptyList(),
                 description = tileDescription(item, words, locale),

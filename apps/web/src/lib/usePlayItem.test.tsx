@@ -39,9 +39,13 @@ describe("usePlayItem", () => {
     expect(await play(makeItem({ id: 3, user_state: resumable }))).toBe(`/play/${encodeId(3)}?t=90000`);
   });
 
-  it("starts over when asked or once watched", async () => {
+  it("starts over when asked", async () => {
     expect(await play(makeItem({ id: 3, user_state: resumable }), { fromStart: true })).toBe(`/play/${encodeId(3)}`);
-    expect(await play(makeItem({ id: 3, kind: "episode", user_state: { ...resumable, watched: true } }))).toBe(`/play/${encodeId(3)}`);
+  });
+
+  it("resumes a rewatch stopped part way", async () => {
+    const rewatch = { ...resumable, watched: true };
+    expect(await play(makeItem({ id: 3, kind: "episode", user_state: rewatch }))).toBe(`/play/${encodeId(3)}?t=90000`);
   });
 
   it("passes the chosen file and tracks", async () => {

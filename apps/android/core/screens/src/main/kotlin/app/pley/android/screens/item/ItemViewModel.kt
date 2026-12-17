@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.pley.android.caps.CapsGraph
 import app.pley.android.caps.CapsSnapshot
 import app.pley.android.common.AppLanguage
+import app.pley.android.common.DateTimes
 import app.pley.android.common.TraceNames
 import app.pley.android.data.DataGraph
 import app.pley.android.data.DownloadState
@@ -240,7 +241,9 @@ class ItemViewModel(
             .map { all -> all.filter { it.state == DownloadState.Done }.mapTo(HashSet()) { it.fileId } }
             .distinctUntilChanged()
         val choices = combine(pick, caps.capabilities.snapshot, downloaded) { picked, snapshot, _ -> picked to snapshot }
-        return combine(detail, origin, choices, beside, AppLanguage.shown) { load, server, (picked, snapshot), b, _ ->
+        // The language shown and the Date format: the page's words are written again in a new one.
+        val writing = combine(AppLanguage.shown, DateTimes.formats, ::Pair)
+        return combine(detail, origin, choices, beside, writing) { load, server, (picked, snapshot), b, _ ->
             val d = load.valueOrNull ?: return@combine withoutDetail(load)
             shown = d
             val page = itemPage(

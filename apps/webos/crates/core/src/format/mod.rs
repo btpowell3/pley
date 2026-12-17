@@ -249,16 +249,17 @@ fn without_word(text: &str, word: &str) -> String {
     out
 }
 
-/// Where `needle` is in `hay`, ignoring case: byte offsets of its start and end.
+/// Where `needle` is in `hay`, ignoring case (and the dotted and the dotless i apart, as
+/// [`pley_i18n::caseless`] does): byte offsets of its start and end.
 fn find_ignoring_case(hay: &str, needle: &str) -> Option<(usize, usize)> {
-    let wanted: Vec<char> = needle.chars().flat_map(char::to_lowercase).collect();
+    let wanted: Vec<char> = pley_i18n::caseless(needle).chars().collect();
     if wanted.is_empty() {
         return None;
     }
     for (start, _) in hay.char_indices() {
         let mut have = Vec::new();
         for (i, c) in hay[start..].char_indices() {
-            have.extend(c.to_lowercase());
+            have.extend(pley_i18n::caseless(c.encode_utf8(&mut [0; 4])).chars());
             if have.len() >= wanted.len() {
                 if have == wanted {
                     return Some((start, start + i + c.len_utf8()));
@@ -693,9 +694,9 @@ fn english_language_name(code: Option<&str>) -> Option<String> {
 /// Whether a track's `title` names its language: `shown`, as the language shown names it, or its
 /// English name ("English Commentary" for French's "Anglais").
 fn names_language(title: &str, shown: &str, code: Option<&str>) -> bool {
-    let title = title.to_lowercase();
-    title.contains(&shown.to_lowercase())
-        || english_language_name(code).is_some_and(|english| title.contains(&english.to_lowercase()))
+    let title = pley_i18n::caseless(title);
+    title.contains(&pley_i18n::caseless(shown))
+        || english_language_name(code).is_some_and(|english| title.contains(&pley_i18n::caseless(&english)))
 }
 
 /// "S1 · E3", "E3", or "" with neither number ("S1 · É3" in French, "T1 · E3" in Spanish).
@@ -772,10 +773,12 @@ pub fn progress_fraction(position_ms: i64, duration_ms: Option<i64>) -> f32 {
     }
 }
 
-/// An item's resume point is worth showing: started, not finished, not marked watched.
+/// An item's resume point is worth showing: started, not finished. A watched video with a place
+/// is a rewatch stopped part way (the server clears the place at 90 %).
 pub fn is_in_progress(item: &ItemSummary) -> bool {
     let p = item.user_state.position_ms;
-    item.duration_ms.is_some_and(|d| d > 0 && !item.user_state.watched && p > 0 && p < d)
+    let video = matches!(item.kind, ItemKind::Movie | ItemKind::Episode | ItemKind::Extra);
+    item.duration_ms.is_some_and(|d| d > 0 && (video || !item.user_state.watched) && p > 0 && p < d)
 }
 
 /// Episodes of a show or season not watched yet; 0 for other kinds.
@@ -827,13 +830,10 @@ pub fn format_clock(ms: Option<i64>) -> String {
     if h > 0 { format!("{h}:{m:02}:{sec:02}") } else { format!("{m}:{sec:02}") }
 }
 
-/// A time of day as the TV is set to show it: "21:05" or "9:05 PM" ("9:05 p. m." in Spanish).
+/// A time of day on a 24- or 12-hour clock: "21:05" or "9:05 PM" ("9:05 p. m." in Spanish).
+/// `hours24` is Settings' Time format applied to the TV's own (`AppCx::clock_24h`).
 pub fn format_time_of_day(hours: u32, minutes: u32, hours24: bool) -> String {
-    if hours24 {
-        return format!("{hours:02}:{minutes:02}");
-    }
-    let h12 = if hours.is_multiple_of(12) { 12 } else { hours % 12 };
-    format!("{h12}:{minutes:02} {}", if hours < 12 { t!("format.clock.am") } else { t!("format.clock.pm") })
+    pley_i18n::time_of_day(hours, minutes, hours24)
 }
 
 /// 1536 → "1.5 KB", 150 MiB → "150 MB": three significant digits, in units of 1024 ("1,5 Ko" in

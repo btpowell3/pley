@@ -42,7 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French and Spanish. */
+/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish, German, Polish, Turkish, Japanese and Korean. */
 @RunWith(RobolectricTestRunner::class)
 class FormatWordsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -54,6 +54,11 @@ class FormatWordsTest {
     private val english = wordsIn("en-US")
     private val french = wordsIn("fr")
     private val spanish = wordsIn("es")
+    private val polish = wordsIn("pl")
+    private val german = wordsIn("de")
+    private val turkish = wordsIn("tr")
+    private val japanese = wordsIn("ja")
+    private val korean = wordsIn("ko")
 
     private val counts = listOf(0, 1, 2, 5, 21, 1_000_000)
 
@@ -151,6 +156,168 @@ class FormatWordsTest {
     }
 
     @Test
+    fun polishCountsTakeTheirFourForms() {
+        // One is 1 alone; few ends in 2 to 4, but not in 12 to 14; many is every other whole number, 0 among them.
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), polish)
+        assertEquals("1 sezon", seasons(1))
+        assertEquals("3 sezony", seasons(3))
+        assertEquals("22 sezony", seasons(22))
+        assertEquals("5 sezonów", seasons(5))
+        assertEquals("12 sezonów", seasons(12))
+        assertEquals("21 sezonów", seasons(21))
+        assertEquals("0 odcinków", cardSubtitle(item(ItemKind.Season, leafCount = 0), polish))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 3 sezony, 6 nieobejrzanych", tileDescription(show, polish))
+        assertEquals("Severance, 3 sezony, 2 nieobejrzane", tileDescription(show.copy(viewedLeafCount = 28), polish))
+
+        val now = 1_700_000_000L
+        assertEquals("1 minutę temu", formatRelative(now - 60, now, polish))
+        assertEquals("3 minuty temu", formatRelative(now - 180, now, polish))
+        assertEquals("5 minut temu", formatRelative(now - 300, now, polish))
+        assertEquals("za 2 godziny", formatRelative(now + 7_200, now, polish))
+        assertEquals("za 5 godzin", formatRelative(now + 18_000, now, polish))
+        assertEquals("wczoraj", formatRelative(now - 86_400, now, polish))
+        assertEquals("1 godzina 12 minut", spokenDuration(4_320_000, polish))
+        assertEquals("26 min do końca", formatTimeLeft(1_920_000, 3_480_000, polish))
+        assertEquals("S1 · O3", episodeLabel(1, 3, polish))
+
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, Sezon 2 Odcinek 5, do końca 26 minut", tileDescription(episode, polish))
+    }
+
+    @Test
+    fun polishWritesADecimalComma() {
+        assertEquals(',', polish.decimalSeparator)
+        assertEquals("1,5 KB", formatBytes(1536, polish))
+        assertEquals("8,2 Mb/s", formatBitrate(8_200_000, polish))
+        assertEquals("23,976 kl./s", frameRateLabel(23.976, polish))
+        val audio = MediaStream(index = 1, kind = StreamKind.Audio, codec = "aac", language = "eng", channels = 2)
+        assertEquals("Angielski (AAC Stereo)", streamLabel(audio, polish))
+    }
+
+    @Test
+    fun germanCountsAsEnglishDoesAndWritesADecimalComma() {
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), german)
+        assertEquals("1 Staffel", seasons(1))
+        assertEquals("3 Staffeln", seasons(3))
+        assertEquals("0 Folgen", cardSubtitle(item(ItemKind.Season, leafCount = 0), german))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 3 Staffeln, 6 nicht gesehen", tileDescription(show, german))
+
+        val now = 1_700_000_000L
+        assertEquals("vor 1 Minute", formatRelative(now - 60, now, german))
+        assertEquals("vor 3 Minuten", formatRelative(now - 180, now, german))
+        assertEquals("in 2 Stunden", formatRelative(now + 7_200, now, german))
+        assertEquals("gestern", formatRelative(now - 86_400, now, german))
+        assertEquals("1 Stunde 12 Minuten", spokenDuration(4_320_000, german))
+        assertEquals("noch 26 Min.", formatTimeLeft(1_920_000, 3_480_000, german))
+        assertEquals("S1 · F3", episodeLabel(1, 3, german))
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, Staffel 2 Folge 5, noch 26 Minuten", tileDescription(episode, german))
+
+        assertEquals(',', german.decimalSeparator)
+        assertEquals("1,5 KB", formatBytes(1536, german))
+        assertEquals("8,2 Mbit/s", formatBitrate(8_200_000, german))
+        assertEquals("23,976 fps", frameRateLabel(23.976, german))
+    }
+
+    @Test
+    fun turkishKeepsTheNounSingularAfterANumberAndWritesADecimalComma() {
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), turkish)
+        assertEquals("1 sezon", seasons(1))
+        assertEquals("3 sezon", seasons(3))
+        assertEquals("0 bölüm", cardSubtitle(item(ItemKind.Season, leafCount = 0), turkish))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 3 sezon, 6 izlenmemiş", tileDescription(show, turkish))
+
+        val now = 1_700_000_000L
+        assertEquals("1 dakika önce", formatRelative(now - 60, now, turkish))
+        assertEquals("3 dakika önce", formatRelative(now - 180, now, turkish))
+        assertEquals("2 saat sonra", formatRelative(now + 7_200, now, turkish))
+        assertEquals("dün", formatRelative(now - 86_400, now, turkish))
+        assertEquals("1 saat 12 dakika", spokenDuration(4_320_000, turkish))
+        assertEquals("26 dk kaldı", formatTimeLeft(1_920_000, 3_480_000, turkish))
+        assertEquals("S1 · B3", episodeLabel(1, 3, turkish))
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, 2. Sezon 5. Bölüm, 26 dakika kaldı", tileDescription(episode, turkish))
+
+        assertEquals(',', turkish.decimalSeparator)
+        assertEquals("1,5 KB", formatBytes(1536, turkish))
+        assertEquals("8,2 Mbps", formatBitrate(8_200_000, turkish))
+        assertEquals("23,976 fps", frameRateLabel(23.976, turkish))
+        // A language's name takes its capital as Turkish writes it, with the dotted İ.
+        val audio = MediaStream(index = 1, kind = StreamKind.Audio, codec = "aac", language = "eng", channels = 2)
+        assertEquals("İngilizce (AAC Stereo)", streamLabel(audio, turkish))
+    }
+
+    @Test
+    fun japaneseHasOneFormAndPutsItsCounterRightAfterTheNumber() {
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), japanese)
+        assertEquals("1シーズン", seasons(1))
+        assertEquals("3シーズン", seasons(3))
+        assertEquals("0話", cardSubtitle(item(ItemKind.Season, leafCount = 0), japanese))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 3シーズン, 未視聴6話", tileDescription(show, japanese))
+
+        val now = 1_700_000_000L
+        assertEquals("1分前", formatRelative(now - 60, now, japanese))
+        assertEquals("3分前", formatRelative(now - 180, now, japanese))
+        assertEquals("2時間後", formatRelative(now + 7_200, now, japanese))
+        assertEquals("昨日", formatRelative(now - 86_400, now, japanese))
+        assertEquals("先週", formatRelative(now - 86_400 * 8, now, japanese))
+        assertEquals("1時間12分", spokenDuration(4_320_000, japanese))
+        assertEquals("58分", formatRuntime(3_480_000, japanese))
+        assertEquals("1時間52分", formatRuntime(6_720_000, japanese))
+        assertEquals("残り26分", formatTimeLeft(1_920_000, 3_480_000, japanese))
+        assertEquals("1日1時間", formatUptime(90_000, japanese))
+        assertEquals("S1 · E3", episodeLabel(1, 3, japanese))
+        assertEquals("シーズン2", seasonTitle(null, 2, japanese))
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, シーズン2 エピソード5, 残り26分", tileDescription(episode, japanese))
+
+        // Japanese writes a decimal point, as English does.
+        assertEquals('.', japanese.decimalSeparator)
+        assertEquals("1.5 KB", formatBytes(1536, japanese))
+        assertEquals("8.2 Mbps", formatBitrate(8_200_000, japanese))
+        assertEquals("23.976 fps", frameRateLabel(23.976, japanese))
+        val audio = MediaStream(index = 1, kind = StreamKind.Audio, codec = "aac", language = "eng", channels = 2)
+        assertEquals("英語 (AAC ステレオ)", streamLabel(audio, japanese))
+    }
+
+    @Test
+    fun koreanCountsWithOneFormAndWritesADecimalPoint() {
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), korean)
+        assertEquals("시즌 1개", seasons(1))
+        assertEquals("시즌 3개", seasons(3))
+        assertEquals("에피소드 0개", cardSubtitle(item(ItemKind.Season, leafCount = 0), korean))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 시즌 3개, 안 본 에피소드 6개", tileDescription(show, korean))
+
+        val now = 1_700_000_000L
+        assertEquals("1분 전", formatRelative(now - 60, now, korean))
+        assertEquals("3분 전", formatRelative(now - 180, now, korean))
+        assertEquals("2시간 후", formatRelative(now + 7_200, now, korean))
+        assertEquals("어제", formatRelative(now - 86_400, now, korean))
+        assertEquals("1시간 12분", spokenDuration(4_320_000, korean))
+        assertEquals("26분 남음", formatTimeLeft(1_920_000, 3_480_000, korean))
+        assertEquals("S1 · E3", episodeLabel(1, 3, korean))
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, 시즌 2 에피소드 5, 26분 남음", tileDescription(episode, korean))
+
+        assertEquals('.', korean.decimalSeparator)
+        assertEquals("1.5 KB", formatBytes(1536, korean))
+        assertEquals("8.2 Mbps", formatBitrate(8_200_000, korean))
+        assertEquals("23.976 fps", frameRateLabel(23.976, korean))
+        val audio = MediaStream(index = 1, kind = StreamKind.Audio, codec = "aac", language = "eng", channels = 2)
+        assertEquals("영어 (AAC 스테레오)", streamLabel(audio, korean))
+    }
+
+    @Test
     fun aBookHeardToItsEndIsFinishedInEveryLanguage() {
         val book = item(ItemKind.Audiobook).copy(title = "Harbor Lights", authors = listOf("Ilse Brandt"), userState = UserState(watched = true))
         assertEquals("Harbor Lights, Ilse Brandt, finished", tileDescription(book, english))
@@ -158,6 +325,11 @@ class FormatWordsTest {
         assertEquals("Harbor Lights, Ilse Brandt, terminado", tileDescription(book, spanish))
         assertEquals("Harbor Lights, Ilse Brandt, 已听完", tileDescription(book, wordsIn("zh-CN")))
         assertEquals("Harbor Lights, Ilse Brandt, 已聽完", tileDescription(book, wordsIn("zh-TW")))
+        assertEquals("Harbor Lights, Ilse Brandt, wysłuchane", tileDescription(book, polish))
+        assertEquals("Harbor Lights, Ilse Brandt, zu Ende gehört", tileDescription(book, german))
+        assertEquals("Harbor Lights, Ilse Brandt, dinlendi", tileDescription(book, turkish))
+        assertEquals("Harbor Lights, Ilse Brandt, 聴き終わり", tileDescription(book, japanese))
+        assertEquals("Harbor Lights, Ilse Brandt, 다 들음", tileDescription(book, korean))
         // A video is still watched.
         assertEquals("Harbor Lights, vu", tileDescription(book.copy(kind = ItemKind.Movie, authors = emptyList()), french))
     }

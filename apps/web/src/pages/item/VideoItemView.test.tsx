@@ -122,6 +122,8 @@ describe("the title page's Play on…", () => {
   it("plays it on another device from where Play would resume, and as Play would otherwise", async () => {
     expect(await castFrom({ position_ms: 90_000, watched: false, play_count: 0 })).toEqual({ item_id: 5, start_ms: 90_000 });
     expect(await castFrom({ position_ms: 0, watched: true, play_count: 1 })).toEqual({ item_id: 5 });
+    // A rewatch stopped part way resumes too.
+    expect(await castFrom({ position_ms: 90_000, watched: true, play_count: 1 })).toEqual({ item_id: 5, start_ms: 90_000 });
   });
 
   it("sends the audio picked here, and the subtitles shown here (Off included)", async () => {

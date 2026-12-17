@@ -22,6 +22,7 @@ public struct LibraryEntry: Identifiable, Hashable, Sendable {
         switch kind {
         case .shows: "tv"
         case .music: "music.note"
+        case .audiobooks: "book"
         default: "film"
         }
     }

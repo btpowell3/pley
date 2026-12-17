@@ -294,7 +294,7 @@ describe("UsersSettings", () => {
     expect(note).toHaveTextContent("Unrated movies are hidden");
     const link = within(note).getByRole("link", { name: "Add a TMDB key" });
     expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("href", "/settings/server#tmdb-key");
+    expect(link).toHaveAttribute("href", "/settings/metadata#tmdb-key");
     // Without a limit, nothing is hidden.
     await user.selectOptions(within(dialog).getByLabelText("Age limit"), "No limit");
     expect(within(dialog).queryByRole("note")).not.toBeInTheDocument();

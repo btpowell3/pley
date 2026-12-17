@@ -166,8 +166,8 @@ impl ChannelList {
         }
         self.sync_pages(cx);
         let x = theme::CANVAS_W - WIDTH * p;
-        ui.fill(Rect::new(x, 0.0, WIDTH + radius::DIALOG, theme::CANVAS_H), theme::surface2(), radius::DIALOG);
-        ui.fill(Rect::new(x + radius::DIALOG, 0.0, WIDTH - radius::DIALOG, 1.0), theme::surface4(), 0.0);
+        ui.fill(Rect::new(x, 0.0, WIDTH, theme::CANVAS_H), theme::surface2(), 0.0);
+        ui.fill(Rect::new(x, 0.0, WIDTH, 1.0), theme::surface4(), 0.0);
         let area = Rect::new(
             x + SidePanel::PAD_START,
             theme::SAFE_Y,

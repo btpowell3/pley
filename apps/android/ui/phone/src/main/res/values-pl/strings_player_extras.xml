@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_sync">Synchronizacja</string>
+    <string name="player_sync_earlier">Wyświetlaj napisy wcześniej</string>
+    <string name="player_sync_later">Wyświetlaj napisy później</string>
+    <string name="player_sync_reset">Resetuj</string>
+    <string name="player_audio_delay">Opóźnienie dźwięku</string>
+    <string name="player_audio_earlier">Odtwarzaj dźwięk wcześniej</string>
+    <string name="player_audio_later">Odtwarzaj dźwięk później</string>
+    <string name="player_speed">Szybkość</string>
+    <string name="player_find_subtitles">Znajdź napisy…</string>
+    <string name="player_searching">Wyszukiwanie…</string>
+    <string name="player_adding">Dodawanie…</string>
+    <string name="player_stopped_title">Zatrzymano odtwarzanie</string>
+</resources>

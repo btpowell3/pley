@@ -58,10 +58,10 @@ use crate::nextup::{
     thumbnail_at,
 };
 use crate::plan::{
-    self, Choices, PlayRequest, audio_plays_here, audio_streams, choose_file, dv_container_mode, dv_retry_mode,
-    initial_audio, initial_subtitle, is_keyed, is_picture, mime_type_of, needs_indexes, picture_path, playback_request,
-    playing_audio, starting_audio, subtitle_streams, text_path, video_stream_of, will_stream, with_width,
-    without_audio,
+    self, Choices, PlayRequest, audio_plays_here, audio_streams, caps_for, choose_file, dv_container_mode,
+    dv_retry_mode, initial_audio, initial_subtitle, is_keyed, is_picture, mime_type_of, needs_indexes, picture_path,
+    playback_request, playing_audio, starting_audio, subtitle_streams, text_path, video_stream_of, will_stream,
+    with_width, without_audio,
 };
 use crate::prepare::{PREPARE_LEAD_MS, PREPARE_MAX_MS, warm_stream};
 use crate::quality::{
@@ -623,6 +623,12 @@ pub struct PlaybackController {
     /// When Skip shows on its own.
     skip: SkipWindow,
     presenter: Presenter,
+    /// The subtitles wait for the picture ([`PlaybackController::subtitles_wait`]): none show meanwhile.
+    subtitles_held: bool,
+    /// What shows while they wait.
+    no_subtitles: Shown,
+    /// The target of a seek of the player's own made while playing, until the picture moves on from it.
+    seek_hold: Option<i64>,
 
     last_advance_at: i64,
     last_advance_pos: i64,
@@ -720,6 +726,9 @@ impl PlaybackController {
             credits: CreditsGate::default(),
             skip: SkipWindow::default(),
             presenter,
+            subtitles_held: true,
+            no_subtitles: Shown::default(),
+            seek_hold: None,
             last_advance_at: now,
             last_advance_pos: -1,
             last_struggle_sample: 0,
@@ -767,9 +776,9 @@ impl PlaybackController {
         self.version
     }
 
-    /// The subtitles to draw now.
+    /// The subtitles to draw now: none until the picture shows.
     pub fn subtitles(&self) -> &Shown {
-        self.presenter.shown()
+        if self.subtitles_held { &self.no_subtitles } else { self.presenter.shown() }
     }
 
     /// What the engine says of itself, and the TV's network speed, for Info.
@@ -1165,7 +1174,7 @@ impl PlaybackController {
 
     /// The capabilities the server is told of: the TV's, without the audio it failed to play in this item.
     fn sent_caps(&self) -> Option<ClientCaps> {
-        without_audio(self.caps.as_ref(), &self.recovery.refused_audio)
+        caps_for(without_audio(self.caps.as_ref(), &self.recovery.refused_audio), self.file.as_ref())
     }
 
     /// Asks for a session at `at_ms` and has the engine play it. `alongside`:
@@ -1496,6 +1505,7 @@ impl PlaybackController {
         self.last_position_ms = at_ms;
         self.started_at_ms = at_ms;
         self.media_shown = false;
+        self.seek_hold = None;
         self.ended = false;
         self.struggle.reset();
         self.recovery.on_jump();
@@ -1944,6 +1954,21 @@ impl PlaybackController {
 
     // ---------------------------------------------------------------- the 500 ms check
 
+    /// Skip for the playhead at `pos`: its label, and the marker its time alone counts in.
+    fn skip_at(&mut self, pos: i64) -> Option<Marker> {
+        let marker = if self.in_error() { None } else { active_marker(&self.markers, pos).cloned() };
+        // An error clears the label but isn't a new marker: Skip's time alone goes on.
+        if !self.in_error() {
+            self.skip.at(marker.as_ref());
+        }
+        let label = marker.as_ref().map(|m| skip_label(m).to_string());
+        if label != self.state.skip_label {
+            self.state.skip_label = label;
+            self.changed();
+        }
+        marker
+    }
+
     fn check(&mut self) {
         if self.info.is_none() || self.closed || self.session_ended {
             return;
@@ -1961,7 +1986,6 @@ impl PlaybackController {
             if moving {
                 self.recovery.on_position(pos);
             }
-            let marker = if self.in_error() { None } else { active_marker(&self.markers, pos).cloned() };
             let info_duration = self.info.as_ref().map_or(0, |i| i.duration_ms);
             let engine_duration = self.view.duration_ms.map_or(0, |d| d as i64);
             let clock = PlayerClock {
@@ -1979,16 +2003,7 @@ impl PlaybackController {
                 self.clock = clock;
                 self.changed();
             }
-            // An error clears the label but isn't a new marker: Skip's time alone goes on.
-            if !self.in_error() {
-                self.skip.at(marker.as_ref());
-            }
-            let label = marker.as_ref().map(|m| skip_label(m).to_string());
-            if label != self.state.skip_label {
-                self.state.skip_label = label;
-                self.changed();
-            }
-            if let Some(m) = marker
+            if let Some(m) = self.skip_at(pos)
                 && self.credits.enter(&m, self.file_duration(m.file_id))
             {
                 self.on_credits();
@@ -2352,6 +2367,9 @@ impl PlaybackController {
         }
         self.engine.seek(target as u64);
         self.seeked_at = self.now;
+        // The engine stands at the target as soon as it is asked, but LG's pipeline still shows where
+        // it was, or black, until it lands there and plays on: the target's cues wait for that.
+        self.seek_hold = self.want_play.then_some(target);
         self.last_position_ms = target;
         self.started_at_ms = target;
         self.recovery.on_jump();
@@ -2362,6 +2380,10 @@ impl PlaybackController {
         self.last_advance_at = self.now;
         self.clock.position_ms = target;
         self.changed();
+        // Skip goes (or comes) with the seek, not at the next check.
+        if self.media_shown {
+            self.skip_at(target);
+        }
         self.seek_report_at = Some(self.now + SEEK_REPORT_MS);
     }
 
@@ -3089,10 +3111,28 @@ impl PlaybackController {
                 self.subtitle_fetch = Some((fetch, at));
             }
         }
-        let position = self.live_position().max(0) as u64;
-        if self.presenter.update(position, i64::from(self.offset)) {
+        let held = self.subtitles_wait();
+        if held != self.subtitles_held {
+            self.subtitles_held = held;
             self.changed();
         }
+        let position = self.live_position().max(0) as u64;
+        if self.presenter.update(position, i64::from(self.offset)) && !held {
+            self.changed();
+        }
+    }
+
+    /// Whether the subtitles wait for the picture: a session's first picture hasn't come or the
+    /// ring is still up for it (the screen is black, the start's cues would come first), or a seek
+    /// made while playing hasn't moved on from its target, its pipeline seeking or buffering
+    /// there. Once the picture moves they show, and a later wait keeps the cue it froze on.
+    fn subtitles_wait(&mut self) -> bool {
+        if let Some(target) = self.seek_hold
+            && (!self.want_play || (self.state.phase == Phase::Playing && self.engine.position_ms() as i64 != target))
+        {
+            self.seek_hold = None;
+        }
+        !self.media_shown || self.state.phase == Phase::Preparing || self.seek_hold.is_some()
     }
 
     fn on_subtitle(&mut self, fetch: Fetch, asked: i64, result: Result<crate::server::SubtitleAnswer, ApiError>) {

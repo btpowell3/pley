@@ -257,11 +257,19 @@ final class ScopedLocalMedia: LocalMedia {
 
     func played(_ itemId: Int, positionMs: Int, durationMs: Int?) {
         guard let downloads else { return }
-        let (position, watched) = DownloadPlanner.played(positionMs: positionMs, durationMs: durationMs)
+        let part = downloads.record(itemId, origin: origin, profileId: profileId)?.kind == .part
+        let (position, watched) = DownloadPlanner.played(positionMs: positionMs, durationMs: durationMs, part: part)
         downloads.downloadStore.update(DownloadStore.key(origin: origin, profileId: profileId, itemId: itemId)) {
             $0.positionMs = position
             $0.watched = $0.watched || watched
         }
+    }
+
+    func part(_ itemId: Int) -> LocalPart? {
+        guard let downloads, let r = downloads.record(itemId, origin: origin, profileId: profileId),
+              r.kind == .part, r.state == .done else { return nil }
+        return LocalPart(fileId: r.fileId, file: LocalFile(url: downloads.downloadStore.media(r), converted: r.converted),
+                         durationMs: r.durationMs)
     }
 
     func nextAfter(_ itemId: Int) async -> ItemSummary? {

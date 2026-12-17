@@ -20,6 +20,12 @@ sub init()
     m.summary = m.top.findNode("summary")
     m.note = m.top.findNode("note")
     m.buttons = m.top.findNode("buttons")
+    ' The buttons' height with a round button's name under them, as ChipRow
+    ' draws them: 72, then the name 16 px under, a line of caption type.
+    name = CreateObject("roSGNode", "Label")
+    name.font = uiType("caption")
+    name.text = "Ag"
+    m.buttonsRoom = 72 + 16 + Int(name.boundingRect().height)
     m.grid = m.top.findNode("grid")
     m.message = m.top.findNode("message")
     m.message.text = t("common.states.loading")
@@ -210,7 +216,13 @@ sub showButtons()
     if FormatJson(labels) <> m.labelsShown
         m.labelsShown = FormatJson(labels)
         hadFocus = m.buttons.isInFocusChain()
-        m.buttons.chips = contentActionChips(labels, actions)
+        chips = contentActionChips(labels, actions)
+        ' Each library's own collection says which in words, as Android
+        ' TV's chips do: round buttons of one icon couldn't be told apart.
+        for i = 0 to chips.Count() - 1
+            if actions[i] = "collection" then chips[i] = { label: labels[i], icon: "layers", width: 0 }
+        end for
+        m.buttons.chips = chips
         contentKeepChip(m.buttons, m.buttons.focusIndex, hadFocus)
     end if
     m.actions = actions
@@ -275,12 +287,19 @@ sub onTile(event as object)
 end sub
 
 ' The posters under the words and buttons, as a title page's rows: a short
-' summary left their names below the screen. Between 480 and 720 (their
+' summary left their names below the screen. Under the buttons they keep
+' the room of a round button's name, as a title page's rows do: measured
+' with Shuffle's name showing, they moved. Between 480 and 720 (their
 ' tiles' art starts 30 px down).
 sub placeGrid()
     rect = m.column.boundingRect()
     if rect.height <= 0 then return
-    y = Int(rect.y + rect.height + 66)
+    bottom = rect.y + rect.height
+    if m.buttons.visible
+        text = m.text.boundingRect()
+        bottom = rect.y + text.y + text.height + m.column.itemSpacings[0] + m.buttonsRoom
+    end if
+    y = Int(bottom + 66)
     if y < 400 then y = 400
     if y > 720 then y = 720
     if m.grid.translation[1] <> y then m.grid.translation = [168, y]

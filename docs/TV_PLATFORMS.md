@@ -32,8 +32,9 @@ It isn't in a store: it is installed on a TV in developer mode.
 
 ## Install
 
-There is no store release: build the package ([Commands](#commands)), then
-install it on a TV in developer mode.
+There is no store release: take the package from a Pley release and sign it
+([Installing a release](#installing-a-release-of-the-web-app)), or build it
+([Commands](#commands)), then install it on a TV in developer mode.
 
 1. **Certificate.** TVs from 2023 (Tizen 7.0) in developer mode, and the TV
    emulator, install only packages signed with a Samsung certificate
@@ -44,7 +45,9 @@ install it on a TV in developer mode.
    mode On with your computer's IP address, then restart the TV.
 3. `sdb connect <TV address>`; `sdb devices` names the target.
 4. With a Samsung certificate, run `tizen install-permit -t <target>` once.
-5. `tizen install -n pley.wgt -t <target> -- apps/tizen/out`.
+5. `tizen install -n pley.wgt -t <target> -- apps/tizen/out`, or a
+   release's package once signed
+   ([Installing a release](#installing-a-release-of-the-web-app)).
 
 The native Samsung app installs the same way, as a `.tpk`
 ([Setting up](#setting-up)).
@@ -443,7 +446,11 @@ also what waits for them, in red while some failed.
   TV's keyboard), Mark as added by hand, Delete, Try again, Request
   again. Approve is plain: the settings' profile and folder, the seasons
   asked.
-- **Search:** under the libraries' results, Discover for a profile that
+- **Search:** the libraries' results come in a row per kind (Movies,
+  Shows, Episodes…), in the order the server first lists each, so the row
+  with the title typed leads those found by their summary; then Live TV
+  and People. `packages/tv/test/fixtures/search-groups.json` pins that
+  order for both Samsung apps. Under them, Discover for a profile that
   may ask: up to 20 movies and shows the libraries lack, read from at
   most 3 of TMDB's pages, asked beside the libraries so they never wait
   for it. A title opens its page, where it is requested. See all opens
@@ -463,9 +470,9 @@ also what waits for them, in red while some failed.
 
 ### Language
 
-The app is in English, French, Spanish and Chinese
-([API.md](API.md#language)): the account's language, else the one picked on
-this TV, else the TV's, else the server's, else English. Simplified and
+The app is in English, French, Spanish, German, Polish, Turkish, Chinese,
+Japanese and Korean ([API.md](API.md#language)): the account's language, else the one
+picked on this TV, else the TV's, else the server's, else English. Simplified and
 Traditional Chinese are separate languages: a `zh-Hans` or plain `zh` tag
 picks 简体中文, `zh-Hant` or a `zh-TW`, `zh-HK` or `zh-MO` tag picks 繁體中文.
 `packages/tv/test/fixtures/language.json` pins that order for both Samsung
@@ -476,8 +483,8 @@ apps.
   has it at the top right, on the logo's line. It names the language shown
   by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it, Left and Right don't. OK opens a side panel:
   Automatic, with what that is on this TV (its language, else the
-  server's, else English), then English, Français, Español, 简体中文 and
-  繁體中文, the choice in force checked. A choice shows at once and is kept on the TV
+  server's, else English), then English, Français, Español, Deutsch,
+  Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, the choice in force checked. A choice shows at once and is kept on the TV
   (`pley.deviceLanguage`); Automatic forgets it. Signed in, an account's
   own language comes first, and its Automatic is this choice.
 - **The TV's language:** what Tizen's system information says
@@ -498,7 +505,7 @@ apps.
 - **Settings → Profile → Language:** Automatic, with what that is on
   this TV: the one picked with the globe, else its language, or the
   server's on a TV in a language Pley doesn't have; then English, Français,
-  Español, 简体中文 and 繁體中文, each named in itself. A choice is the profile's on all its
+  Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself. A choice is the profile's on all its
   devices (`PUT /api/me/language`). A Pley from before languages keeps no
   account's language (its `GET /api/server` names none, and the route
   answers 404 or 405): there the row is this TV's, as the globe picks it,
@@ -507,15 +514,74 @@ apps.
 - **Requests** to the server carry `Accept-Language` with the language
   shown.
 - **Dates and numbers** are written with `Intl` in the language shown,
-  with the TV's region when the TV is in that language, so `en-GB` keeps
-  its day before the month. The TVs' engines have no `Intl.PluralRules`:
-  the plural forms of English, French and Spanish are written in the app,
-  as CLDR has them; Chinese has only `other`.
+  with the TV's region when the TV is in that language; English dates take
+  their order from the TV's region, and dates and times follow Settings'
+  Date format and Time format ([Dates and times](#dates-and-times)). The
+  TVs' engines have no `Intl.PluralRules`: the plural forms of English,
+  French, Spanish, German, Polish and Turkish are written in the app, as
+  CLDR has them (Polish has four: `one`, `few`, `many` and `other`; German
+  and Turkish count as English does); Chinese, Japanese and Korean have
+  only `other`. Chinese, Japanese and Korean write a month as its number
+  ("12月", "12월") in the Date formats that name it, as their catalogs'
+  `format.date.monthNumber` says.
+- **Capitals:** the app capitalizes a sentence's first letter, and puts a
+  reason inside a sentence with a small one, by the rules of the language
+  shown: Turkish's i is İ as a capital, and its I is ı as a small letter.
+- **Full stops:** a message the app ends as a sentence (a server's error,
+  a reason) ends in "。" after Chinese or Japanese writing and in "." after
+  the rest, unless it already ends in a stop.
+- **Letters:** the app packages Roboto's Latin and Latin Extended subsets,
+  so Polish's ą, ę, ł, ś and ż and Turkish's ğ, ş and İ are drawn in
+  Roboto like the rest; Chinese, Japanese and Korean are drawn in the TV's
+  own fonts, the page's `lang` telling it which.
 - **The words** are in `packages/tv/src/i18n/locales/<language>/<area>.json`,
-  in the web app's format (`{{name}}`, `_one`, `_many`, `_other`), all
-  five languages in the app's script. A key is typed from the English
+  in the web app's format (`{{name}}`, `_one`, `_few`, `_many`, `_other`),
+  all ten languages in the app's script. A key is typed from the English
   files, so a wrong one fails the type check; English stands in for a word
   missing elsewhere, and the tests check every language has every word.
+
+### Dates and times
+
+Settings → Profile has Date format and Time format right after Language,
+apart from it: an English app on a German TV can write "5 Dec 2026" or
+"05.12.2026" and keep a 24-hour clock. Both are kept on the TV
+(`pley.settings`), not with the account, and every app of Pley offers them
+the same way (the Kodi add-on follows Kodi's own Regional settings
+instead, [KODI.md](KODI.md)).
+
+- **The server's default:** an administrator can choose a Date format
+  and a Time format for every device in the server's Settings → General.
+  The apps read them from `GET /api/server` (`date_format`,
+  `time_format`) with the server language, keep them for the next start,
+  and Automatic writes in them; a format picked on the device still wins.
+  A server before them, or a format an app doesn't know, leaves Automatic
+  as below.
+- **Date format:** Automatic, then 5 Dec 2026, Dec 5, 2026, 05.12.2026,
+  05/12/2026, 12/05/2026 and 2026-12-05, each choice written as today's
+  date. Automatic writes a date as the language shown does, except
+  English, whose order is the region's: the month first in the United
+  States, Canada, the Philippines and the US territories, or when the TV
+  names no region, and the day first everywhere else. The region is the
+  TV's (`tizen.systeminfo`, `LOCALE`'s `country`), else that of its first
+  language.
+- **Time format:** Automatic (the TV's own 12- or 24-hour setting,
+  `tizen.time.getTimeFormat()`), 24-hour ("21:05") or 12-hour
+  ("9:05 PM"). Chinese, Japanese and Korean write the half of the day
+  first, in their own words, as every app does ("下午9:05", "午後9:05",
+  "오후 9:05": each catalog's `format.clock`); Japanese counts its hours
+  from 0, as its clocks do ("午後0:30").
+- **Where they show:** item pages' release dates, requests' days and
+  times, Live TV's guide days and programs' times, and the player's
+  clock. A date has four forms: with the year ("5 Dec 2026"), with the
+  month's whole name ("5 December 2026"), without the year ("5 Dec") and
+  with the weekday ("Sat 5 Dec", "Sat 05.12."). Month and weekday names
+  are the language shown's, as a date says them (Polish "5 grudnia");
+  Chinese and Japanese name a month by its number ("12月"). Japanese's
+  Automatic writes the year first ("2026年12月5日", "12月5日(土)").
+- **One rule for every app:** `packages/tv/test/fixtures/date-format.json`
+  pins the choices, their order, what each writes and when Automatic
+  takes the server's default; the Samsung app's rule is `packages/tv/src/i18n/dates.ts`, and every other app's tests
+  read the same fixture.
 
 ### Appearance
 
@@ -576,6 +642,7 @@ in each package has Bun run the tools (TypeScript, Vitest).
 ```sh
 bun run tv:check                     # type checks and tests: picture-subtitles, placeholder, packages/tv, the Samsung app
 bun run tizen                        # apps/tizen/out/pley.wgt, signed
+bun run tizen --unsigned             # apps/tizen/out/pley-unsigned.wgt, the release's package
 bun run --cwd apps/tizen build       # only the app's dist/; --dev keeps it readable
 ```
 
@@ -610,7 +677,7 @@ its packages into the SDK by hand and it runs on WHPX.
 |---|---|
 | `api/`, `net/`, `auth/` | HTTP API, event stream, server discovery, sign-in with a code, profiles and PINs, the server's proof before a token goes ([Telling servers apart](API.md#telling-servers-apart)) |
 | `state.ts`, `platform.ts` | What the TV keeps (servers, sign-ins, settings, a per-install id, what requests are for the profile, the language shown last); what the app's shell provides |
-| `i18n/` | The words in English, French, Spanish and Chinese, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
+| `i18n/` | The words in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
 | `requests.ts` | Requests' words and rules: badges, a title's one main action, the season picker, stages, what may be done to a request, the server's answers |
 | `ui/focus.ts`, `ui/input.ts`, `ui/keys.ts` | Focus, remote keys, a pointer and its wheel |
 | `ui/themes.ts`, `ui/theme.css` | The themes and accents from `packages/themes/themes.json`, as the app's colors; the styles that draw in them |
@@ -636,7 +703,10 @@ fonts; the first screen drawn from saved data before any network; compiled
 for Chrome 56 with small polyfills; laid out at 960×540 and zoomed to the
 TV's graphics plane. Only `transform` and `opacity` animate, rows and grids
 draw only what is near the screen, and focus resting 400 ms on a title
-prefetches what playing it needs.
+prefetches what playing it needs. What scrolls out of view is cut off by a
+box with `overflow: hidden`, never `clip-path`: on a 2019 set, rows under a
+`clip-path` stayed on screen where the grid's `overflow: hidden` box cut
+them off.
 
 ### What a Samsung TV plays
 
@@ -647,7 +717,7 @@ and field reports:
 | Year | Tizen | Chromium | Beyond H.264 and HEVC Main 10 | Notes |
 |---|---|---|---|---|
 | 2018 | 4.0 | 56 | VP9 Profile 0 and 2 | Dolby audio from files only: silent in MPEG-TS segments |
-| 2019 | 5.0 | 63 | VP9; 8K HEVC on 8K sets | Dolby audio from files only: silent in MPEG-TS segments |
+| 2019 | 5.0 | 63 | VP9; 8K HEVC on 8K sets | E-AC-3 from files only: silent in MPEG-TS segments, where AC-3 is heard |
 | 2020 | 5.5 | 69 | AV1 | fMP4 in HLS |
 | 2021 | 6.0 | 76 | AV1 | Codec queries, HTTP status in player errors; the store's floor |
 | 2022 | 6.5 | 85 | AV1 | |
@@ -680,32 +750,77 @@ Pley's capability report (`apps/tizen/src/caps.ts`,
 [version 2](API.md#version-2)) comes from the model year (from the Tizen
 version), the panel (4K, 8K, HDR), codec queries on Tizen 6.0 and later,
 and the sound output. AC-3 and E-AC-3 are passed through when the TV's
-output is set to Dolby; TrueHD and DTS only when Settings → Playback asks.
+output is set to Dolby; TrueHD and DTS only when Settings → Audio asks.
 Before 2020, AVPlay plays AC-3 and E-AC-3 from a file but is silent on
-them in a stream's MPEG-TS segments (2018 and 2019 sets): the report's
-`hls.audio` and `hls.audio_channels` say what a stream's audio can be (AAC
-or MP3, stereo), and every stream is asked for with only those
-(`streamingCaps`, `packages/tv/src/player/plan.ts`), so the server
-converts the rest. A stream the server chose for a file the app expected to
+E-AC-3 in a stream's MPEG-TS segments, and says nothing of it. AC-3 is
+heard there on a 2019 set and not known to be on a 2018 one: the report's
+`hls.audio` says what a stream's audio can be (AC-3, AAC or MP3 on 2019
+sets, AAC or MP3 on 2018 ones), and every stream is asked for with only
+those (`streamingCaps`, `packages/tv/src/player/plan.ts`), so the server
+converts the rest: on 2019 sets to AC-3 5.1, or AAC where the track has
+two channels at most; on 2018 ones to AAC in stereo
+(`hls.audio_channels`). Should a 2019 set be silent on AC-3 too, the app
+can't tell, so Settings → Audio has "Surround sound in converted videos"
+on these sets (`streamsAc3`): turned off, their streams are asked for as a
+2018 set's are. A stream the server chose for a file the app expected to
 play as it is is asked for again that way. (The native app needs Tizen 9,
 so it never plays on these sets.)
 
-AVPlay rules the engine keeps: one call at a time while a seek runs; no
+AVPlay rules the engine keeps: no call at all while a seek runs, not even
+for its time or its state (Samsung allows none until the seek's callback;
+the session reads what the engine last knew, and the calls wait); no
 seek to 0; stop and close before the next source; the picture placed in
 1920×1080 coordinates; the screen saver off during playback. AVPlay, and
 the native player too, can say one failure twice (its error, and the call
 that failed): the apps act on a session's first only, so the fallbacks go
-one step at a time. When the TV hides the app, the session closes and
-reopens at the same place.
+one step at a time. AVPlay's "not supported" errors don't say what failed,
+and a 2019 set gives one now and then for a file that plays the next time:
+the web app's first in an item gets the session again as it was, before
+any audio is refused or the file converted. A stream that carries AC-3 and
+fails again is then asked for without it (`suspectAc3`), in stereo AAC; a
+file with AC-3 still plays as it is. A session the recovery or a
+refused seek asks for tells the server why (`fallback_reason`,
+`player_error`), which its log shows. For a seek, `player_error` says how
+it failed (`SeekFailure` in `packages/tv/src/player/engine.ts`): AVPlay's
+error for it (`SEEK_ERROR_…`), a seek AVPlay said it made, or never
+answered, that plays on elsewhere (`SEEK_NOT_LANDED`, `SEEK_UNANSWERED`;
+`SEEK_NOT_LANDED_NO_LENGTH` when `<video>` knew no length that held the
+place), one still loading (`SEEK_STILL_LOADING`), `<video>` unable to open the
+file there (`VIDEO_NOT_OPENED`), or no try, as the TV remembers that kind
+of file refusing seeks (`SEEK_REMEMBERED`). When `<video>` fails a seek
+AVPlay refused, both are named, AVPlay's first
+(`SEEK_ERROR_…_THEN_VIDEO_NOT_OPENED`), and so is why `<video>` didn't
+take the file (`…_THEN_NO_VIDEO_TRACK` for another audio track than the
+file's own; `NO_VIDEO_SIZE`, `_HDR`, `_CODEC`, `_FORMAT`, `_AUDIO`,
+`_SETTING`, and `_FAILED` when it couldn't open such a file earlier,
+`NO_VIDEO` in `apps/tizen/src/engine-select.ts`). When the TV hides the app, the
+session closes and reopens at the same place.
 
 AVPlay can say it is ready before it plays, and a seek in a stream can
 leave it paused (Tizen 5): the engine asks it to play before it says ready,
 and again once a seek is made, and the session asks it to play when it
-means to and finds it paused. A file played as it is that AVPlay won't
+means to and finds it paused. A file's resume point is told to AVPlay
+before it prepares (a `seekTo` between `open` and `prepareAsync`, Samsung's
+way to set where a source starts): it then prepares at the keyframe before
+the place, sooner than a seek once prepared gets it there, and what it
+plays is judged as a seek's landing is. AVPlay says it is prepared before
+it has buffered that place, and repeats the time it prepared at until it
+plays: the engine isn't ready, and shows no first picture, until AVPlay
+says its buffering is over or its time moves. Where it prepared at the beginning
+all the same, or wouldn't be told, the seek is made once it is prepared;
+when AVPlay took the place and then refuses that seek, the seek failed
+only if the file plays from the beginning. A stream isn't told a place: it
+seeks to it, as below. Nor is a file on a set before 2020, which seeks once
+prepared: where the TV didn't read the file's size (below), Tizen 5's AVPlay
+takes the place and plays from the beginning, while a seek made once prepared
+is refused, which the app can act on. A file played as it is that AVPlay won't
 seek in is seeked as a remux, a new session at the place; once AVPlay
 refused seeks in a kind of file (container and video codec) on two items,
-seeks in that kind go straight to the remux for 30 days
-(`packages/tv/src/player/seekmemory.ts`). While AVPlay makes a seek in a
+seeks in that kind skip AVPlay for 30 days
+(`packages/tv/src/player/seekmemory.ts`): they go to `<video>` where it
+takes the file, and straight to the remux only once `<video>` failed such
+files at a seek on two items too (remembered apart for files above 1080p).
+While AVPlay makes a seek in a
 stream, the server making the place isn't a stall, for up to 30 s. A seek
 shorter than 30 s failed only when AVPlay plays on from where it was:
 it lands on a keyframe, which in a long-GOP file can be as far behind the
@@ -718,11 +833,24 @@ transcoder's first process makes the segment AVPlay asks for first. The
 seek then restarts it once at the place. Later sets seek to the place
 before they play, as the stream the server started there.
 
+Older sets read a file's size from the first answer to it, and find it
+only in `Content-Length` or `Content-Range` written with those capitals
+(so on Samsung's Tizen 5.0 TV emulator, and reported on Tizen 4.0 and
+6.5). With both in lowercase, the file plays, but every seek in it fails
+on both of the TV's players: AVPlay answers `InvalidStateError`, and
+`<video>` says it made the seek and plays on where it was. `<audio>`
+does the same in a FLAC file. So the server writes header names with
+capitals (`apps/server/src/http.rs`), and a reverse proxy must keep them
+([deploy/README.md](../deploy/README.md#apps-and-reverse-proxies)). What
+a TV learned of seeks, in videos and in music, is forgotten when a
+server answers with another version than the last time
+(`forgetOlderServer`).
+
 The app has two players (`apps/tizen/src/engine-select.ts`). On sets
-before 2020, whose AVPlay refuses seeks in files played as they are, such
-a file goes to `<video>` (`packages/tv/src/player/video-engine.ts`), whose
-pipeline fetches it by HTTP range and seeks in it from there, as
-Jellyfin's player does on these TVs, when it is H.264 or HEVC up to 1080p
+before 2020, a file played as it is goes to `<video>`
+(`packages/tv/src/player/video-engine.ts`), whose pipeline fetches it by
+HTTP range and seeks in it from there, as Jellyfin's player does on these
+TVs, when it is H.264 or HEVC up to 1080p
 in SDR, in MKV, MP4, TS or WebM, with the audio track the file starts with
 in AAC, AC-3, E-AC-3, MP3, FLAC, Opus or PCM. AVPlay plays the rest:
 streams and live channels, 4K and 8K, HDR and Dolby Vision, and another
@@ -732,13 +860,34 @@ open before its first picture goes on with AVPlay at the same place, and
 that kind of file stays on AVPlay while the player is open; the session's
 stall clock starts again with AVPlay. Later sets play such files on
 AVPlay, as before. On any set, a seek AVPlay refuses in a file `<video>`
-takes (and in HEVC up to 4K in SDR, as Jellyfin plays it there) plays the
-same address on `<video>` at the place before a remux; one `<video>`
-can't open goes to the remux. What each player refuses is remembered
-apart. `<video>` takes a seek as made when it lands within 5 s of the
-place, or nearer it than where it was (a keyframe), or, for one shorter
-than 30 s, anywhere but where it was; one still fetching over a slow
-network is left to the session's stall clock.
+takes (and in HEVC up to 4K, in SDR, HDR10, HDR10+, HLG or Dolby Vision
+with a base layer, every profile but 5, as Jellyfin plays it there) plays
+the same address on `<video>` at the place before a remux, with the
+file's own audio, which a remux on a set before 2020 may have to convert.
+No Samsung TV shows Dolby Vision, so both players show such a file's base
+layer.
+One `<video>` can't open goes to the remux. What each player refuses is
+remembered apart; what a TV learned under rules since changed (before
+`<video>` took HDR files, and before a seek was asked again once the file
+plays, both December 2026) is forgotten once, as it would keep such
+files' seeks off a player that may make them now. A file started part-way
+has the place in its address too, as a media fragment (`#t=`), as
+Jellyfin's player gives it: a pipeline that honors it opens the file
+there, and is asked for no seek unless it then plays from elsewhere. A
+start's seek isn't asked for while the element knows no length that holds
+the place (Samsung's web engine cuts a seek to the length it knows, 0
+until the TV's player says it): it is asked once the length does, or once
+the file plays. `<video>` takes
+a seek as made when it lands within 5 s of the place, or nearer it than
+where it was (a keyframe), or, for one shorter than 30 s, anywhere but
+where it was; one still fetching over a slow network is left to the
+session's stall clock. A seek isn't failed when the element says it made
+it (`seeked`) and its time is elsewhere: a set before 2020 can answer a
+seek asked before the file plays without making it, or before its time
+shows the place. It is judged again once it played on for 2 s (a start's
+seek, once the file plays), then asked once more, a start's with the
+picture and the sound held back meanwhile, and only then failed. Each
+asking is judged from where the file plays by then.
 `<video>`'s frame counts aren't used: dropped frames would have the server
 convert a file played as it is. Settings → Playback → Player set to AVPlay
 only plays everything on AVPlay. An audio track picked while `<video>`
@@ -746,36 +895,53 @@ plays starts a new session on AVPlay: `<video>` can't be told which track
 to play.
 
 Music plays a file as it is through `<audio>`, which on Tizen 5 doesn't
-move in a FLAC file: told a new `currentTime`, it pauses and plays on where
-it was, or from 0. A seek in a file therefore goes up to three steps
-(`climb` in `packages/tv/src/player/music.ts`): it moves the element and
-takes the seek as made when it lands within 3 s of the place (or played on
-past it) within 1.5 s; else it loads the file again from the place
-(`#t=`) and waits up to 2.5 s once it can play; else it ends the session
-and the server converts the track's audio from the place, for that session
-only, so the next track and the next seek ask for the file again. No step
+move in a FLAC file whose size it didn't read (above): told a new
+`currentTime`, it pauses and plays on where it was, or from 0. A seek in
+a file therefore goes up to three steps (`climb` in
+`packages/tv/src/player/music.ts`): it moves the element and takes the
+seek as made when it lands within 3 s of the place (or played on past
+it) within 1.5 s; else it loads the file again from the place (`#t=`)
+and waits up to 2.5 s once it can play; else it ends the session and the
+server converts the track's audio from the place, for that session only,
+so the next track and the next seek ask for the file again. No step
 waits more than 3 s, and a newer seek replaces one under way. Which step
 worked is remembered for each kind of audio file (`flac`) for 30 days
-(`storedAudioSeekMemory`), so later seeks in that kind skip the steps that
-failed. A step that ran out of time while the file still loaded (a slow
-network) teaches nothing, and the first seek in a kind since the app
-started tries a plain move again: one that works forgets the kind. A seek
-asked while a track starts, or before the file knows its length, goes
-through the same steps. The console logs each step as `[music] seek
+(`storedAudioSeekMemory`), so later seeks in that kind skip the steps
+that failed. A step that ran out of time while the file still loaded (a
+slow network) teaches nothing, and the first seek in a kind since the
+app started tries a plain move again: one that works forgets the kind. A
+seek asked while a track starts, or before the file knows its length,
+goes through the same steps. The console logs each step as `[music] seek
 ladder`.
 
 ## Releases
 
 The app is the `samsung` unit in [RELEASING.md](RELEASING.md); the native
-app is `samsung-native` ([Installing a release](#installing-a-release)). The
-web app's package is signed with a Samsung certificate, so it is made by hand
-(`bun run tizen`); keep the author certificate, since every store update
-must be signed with it.
+app is `samsung-native` ([Installing a release](#installing-a-release)).
+For a store release, keep the author certificate: every store update must be
+signed with it.
 
 The web app is released with the other units all the same, so its version
-goes up with its changes. Community catalogs such as Apps2Samsung build its
-package from master and offer an installed app an update only when the
-version in its `config.xml` is newer.
+goes up with its changes. Community catalogs such as Apps2Samsung offer an
+installed app an update only when the version in its `config.xml` is newer.
+
+### Installing a release of the web app
+
+Pley's releases have the web app's package, `pley-samsung-web-<version>.wgt`,
+unsigned: TVs from 2023 take a package only when it is signed with a
+certificate that lists the TV, which only its owner can make, and older
+ones with their owner's author certificate ([Install](#install)). Signed
+with yours, it installs as a package built here does:
+
+```sh
+tizen package -t wgt -s <profile> -- pley-samsung-web-<version>.wgt
+tizen install -n pley-samsung-web-<version>.wgt -t <target> -- <its folder>
+```
+
+The release's build is `bun run tizen --unsigned`
+(`apps/tizen/out/pley-unsigned.wgt`): `dist/` zipped, with nothing signed.
+Community installers such as Apps2Samsung sign a package with the user's
+certificate as they install it.
 
 Store requirements (**Samsung Apps TV Seller Office**): a public seller
 launches in the United States only; other countries need a partner
@@ -813,8 +979,9 @@ albums as [Artists and albums](#artists-and-albums) describes, the grid
 with the A to Z jump, Recommended, and Collections grouped by category
 with the Category chip, as [Collections](#collections) describes) and the
 Libraries page;
-search (the field and the TV's keyboard, results in rows, each with all
-the server finds, up to 200, Live TV's channels in a row before People
+search (the field and the TV's keyboard, results in rows in the order
+the server first lists each kind, each with all the server finds, up to
+200, Live TV's channels in a row before People
 that play the one chosen, recent searches); people's pages (the photo, the name and a row per role); the
 rail's Collections, a collection's page with Play and Shuffle, and the
 merged page of a Home row of several libraries' collections; the
@@ -1012,21 +1179,25 @@ and the music's reports share one queue, which the switch waits up to
 
 ### Language
 
-The native app is in English, French, Spanish and Chinese, in the language
+The native app is in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, in the language
 [API.md](API.md#language) describes: the account's, else the one picked on
 this TV, else the TV's own when Pley has it, else the server's, else
 English (`packages/tv/test/fixtures/language.json` pins the order for both
 Samsung apps). Simplified and Traditional Chinese are separate languages:
 `zh-Hans` or plain `zh` picks 简体中文, `zh-Hant` or a `zh-TW`, `zh-HK` or
-`zh-MO` tag picks 繁體中文.
+`zh-MO` tag picks 繁體中文. The app ships Roboto with its Latin and Latin
+Extended letters in one file a weight (`shared/res/fonts`, made by
+`scripts/fonts.py`), so Polish's ą, ę, ł, ś and ż and Turkish's ğ, ı, İ and ş are
+drawn in Roboto like the rest; Chinese, Japanese and Korean are drawn in the TV's own
+fonts.
 
 Choose your server and typing an address have a small globe at the bottom
 right, the sign-in code at the top right on the logo's line, as the web
 Samsung app has it (`ButtonKind.Small`: 32 tall, no fill until focused),
 naming the language shown by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it. OK opens a side
 panel: "Automatic (English)" (the TV's language where Pley has it, else
-the server's, else English), then English, Français, Español, 简体中文 and
-繁體中文, the choice in force checked. A choice shows at once, the screen drawn again in
+the server's, else English), then English, Français, Español, Deutsch,
+Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, the choice in force checked. A choice shows at once, the screen drawn again in
 it with the globe focused and an address being typed kept, and is kept in
 the TV's preferences (`pley.deviceLanguage`); Automatic forgets it. Signed
 in, an account's own language comes first, and its Automatic is this
@@ -1041,7 +1212,7 @@ the next page, which the profile brings its own language to.
 
 Settings → Profile → Language lists "Automatic (Français)" (the one picked
 with the globe, else the TV's language, else the server's), then English,
-Français, Español, 简体中文 and 繁體中文, each in itself. Choosing
+Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each in itself. Choosing
 one sends `PUT /api/me/language`, and the app shows it once the server has
 it. A Pley from before languages keeps no account's language (its
 `GET /api/server` names none, and the route answers 404 or 405): there the
@@ -1049,21 +1220,58 @@ row is this TV's, as the globe picks it, with Automatic the TV's own
 language, and a choice shows at once and is kept in the TV's preferences
 (`pley.deviceLanguage`), as the Android app has it. Requests carry
 `Accept-Language` with the language shown, so what the
-server writes itself (Home's rows) comes in it. Dates and numbers follow
-the language, in the TV's region format when the TV is in that language
-(en-GB keeps its 24-hour clock).
+server writes itself (Home's rows) comes in it. Numbers follow the
+language, in the TV's region format when the TV is in that language.
+Words drawn in capitals (Home's banner label, Live TV's badges and the
+guide's headings) and a message's first letter take the language shown's
+capitals (`Strings.Capitals`), so Turkish's i is İ; codes, codecs,
+addresses and file extensions are cased and compared without a culture,
+as the app runs in the language shown's. A message made a sentence ends in
+"。" after Chinese or Japanese writing and in "." after the rest.
+
+Settings → Profile has Date format and Time format right after Language,
+kept in the TV's preferences (`pley.settings`) rather than with the account.
+Each opens a side panel of its choices, each written as today's date or the
+time now: Automatic, 5 Dec 2026, Dec 5, 2026, 05.12.2026, 05/12/2026,
+12/05/2026 and 2026-12-05; Automatic, 24-hour and 12-hour. Automatic takes
+the server's Date format and Time format when an administrator set them
+(`GET /api/server`'s `date_format` and `time_format`), and its example in the
+panel is written in them; the app keeps them per server in the TV's
+preferences (`pley.serverDateFormat`, `pley.serverTimeFormat`), so a start
+before the server answers writes the same way. Where the server has none,
+Automatic writes a date as the language shown does, except English, whose
+order is the TV's region's (`SystemSettings.LocaleCountry`, else the region
+of its language), and keeps the TV's own 12- or 24-hour clock
+(`SystemSettings.LocaleTimeFormat24HourEnabled`, else the language's).
+Chinese writes the month first in every form ("11月 4", "周六 11月 1"), as
+item pages do; Turkish writes the weekday last ("1 Kas Cmt") and its 12-hour
+mark first ("ÖS 9:05"), and Japanese the year first with its counters
+("2026年11月1日", "11月1日(土)") and its 12-hour mark before the time
+("午後9:05", noon "午後0:00"); Korean writes the year first ("2026년 11월 1일"), the
+weekday after the day ("11월 1일 (토)"), the month as its number in the
+formats that name it ("1 11월 2026") and its 12-hour mark first ("오후 9:05"),
+as Android does. Korean's 오전 and 오후 are its catalog's `format.clock`,
+since ICU gives .NET "AM" and "PM" for Korean on some systems; the other
+languages' catalogs give the time alone, and their marks are .NET's. A
+choice shows at once, the pages drawn again as for another language, and
+so does a change to the server's formats or the TV's region
+or clock. Item pages' release dates, requests' days and times, Live TV's
+guide days and times and the player's clock follow them. The rule is Core's `DateFormats`, and its
+tests read the fixture every app shares
+([Dates and times](#dates-and-times)).
 
 The words are in `src/Pley.Tv.Core/Locales/<language>/<area>.json`, a file
 per area of the app, in the format of the server's and the web app's
-catalogs (i18next's: nested keys, `{{name}}` for values, `_one`, `_many`
-and `_other` for counts), built into the Core library and read with
+catalogs (i18next's: nested keys, `{{name}}` for values, `_one`, `_few`,
+`_many` and `_other` for counts), built into the Core library and read with
 `Strings` (`Strings.T("signin.servers.title")`, `Strings.Count(key, n)`).
 JSON rather than .NET's resx: the same files and format as the rest of
 Pley, so the web app's words carry over as they are, plurals by CLDR's
-rules, which resx has no form for (Chinese has only `other`), and no
-satellite assemblies to package. A word a language lacks shows in English.
-The Core's tests hold every language to English's keys, its own plural
-forms and the same values, French and Spanish to their punctuation.
+rules, which resx has no form for (Chinese, Japanese and Korean have only `other`; Polish has
+`one`, `few`, `many` and `other`), and no satellite assemblies to package.
+A word a language lacks shows in English. The Core's tests hold every
+language to English's keys, its own plural forms and the same values,
+French, Spanish, German, Polish, Turkish, Japanese and Korean to their punctuation.
 
 ### Appearance
 

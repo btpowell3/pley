@@ -8,6 +8,8 @@ import android.os.StrictMode
 import androidx.tracing.trace
 import app.pley.android.common.AppBuild
 import app.pley.android.common.AppLanguage
+import app.pley.android.common.DateTimeFormats
+import app.pley.android.common.DateTimes
 import app.pley.android.common.TraceNames
 import app.pley.android.common.perf.FrameRate
 import app.pley.android.common.perf.StartupSignals
@@ -35,6 +37,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,6 +81,7 @@ class PleyApplication : Application(), PleyGraphOwner, PlayerGraphOwner, Downloa
             super.onCreate()
             AppBuild.commit = BuildConfig.COMMIT
             AppLanguage.started(this)
+            DateTimes.started(this)
             Appearance.attach(this)
             language = LanguageSync(this)
             if (BuildConfig.DEBUG) watchForSlowCalls()
@@ -130,6 +134,17 @@ class PleyApplication : Application(), PleyGraphOwner, PlayerGraphOwner, Downloa
             }
             graph.data
             launch { language.follow(graph.data.language) }
+            // Settings' Date format and Time format, which every date and time drawn is written in.
+            launch {
+                graph.data.settings.settings
+                    .map { DateTimeFormats(it.dateFormat, it.timeFormat) }
+                    .distinctUntilChanged()
+                    .collect { DateTimes.set(it) }
+            }
+            // The server's own Date format and Time format, which a device's Automatic writes with; another server's go with it.
+            launch { graph.data.serverFormats.collect { DateTimes.server(it.server, it.formats) } }
+            // Automatic's clock: Android tells when the device's 12- or 24-hour setting changes.
+            launch { DateTimes.followClock(this@PleyApplication) }
             // The theme kept for the profile signed in on this device, once it is known. Signed in
             // while who is watching isn't known yet, or signed out: Midnight, and no profile to keep
             // a pick for. While the session is still read at start, the first frame's stays.

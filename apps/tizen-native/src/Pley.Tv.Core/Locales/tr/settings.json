@@ -1,0 +1,169 @@
+{
+  "language": {
+    "label": "Dil",
+    "automatic": "Otomatik ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Tarih biçimi",
+    "automatic": "Otomatik ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Saat biçimi",
+    "automatic": "Otomatik ({{example}})",
+    "hours24": "24 saat ({{example}})",
+    "hours12": "12 saat ({{example}})"
+  },
+  "title": "Ayarlar",
+  "categories": {
+    "profile": "Profil",
+    "playback": "Oynatma",
+    "audio": "Ses",
+    "display": "Altyazılar ve görüntü",
+    "appearance": "Görünüm",
+    "server": "Sunucu",
+    "diagnostics": "Tanılama",
+    "about": "Hakkında",
+    "signOut": "Oturumu kapat"
+  },
+  "profile": {
+    "roleManaged": "Yönetilen profil",
+    "switchProfile": "Profil değiştir",
+    "audioLanguage": "Ses dili",
+    "subtitles": "Altyazılar",
+    "subtitleLanguage": "Altyazı dili",
+    "fileDefault": "Dosyanın varsayılanı",
+    "sameAsAudio": "Ses diliyle aynı",
+    "changeOnWeb": "web’de değiştirin",
+    "readOnly": "Bu sunucu uygulamanın bunları değiştirmesine izin vermiyor: web’de değiştirin",
+    "saved": "Kaydedildi",
+    "history": "İzleme geçmişi",
+    "sortLibraries": "Kütüphaneleri sırala",
+    "sortLibrariesValue": "Sizin sıranız, tüm cihazlarınızda",
+    "alwaysStartAs": "Her zaman bu profille başla",
+    "usedLast": "Son kullanılan profil",
+    "manageWeb": "Hesabınızı web’de yönetin",
+    "manageWebValue": "Ad, resim, parola, PIN, iki adımlı doğrulama, cihazlar ve uygulamalar"
+  },
+  "subtitleModes": {
+    "off": "Kapalı",
+    "offHint": "Altyazılar siz açana kadar kapalı kalır.",
+    "forced": "Yalnızca yabancı diyaloglar için",
+    "forcedHint": "Yalnızca zorunlu altyazılar, tabelalar ve yabancı diyaloglar için.",
+    "foreign": "Ses başka bir dildeyken",
+    "foreignHint": "Ses altyazı dilinizde değilse tam altyazılar açılır.",
+    "always": "Her zaman",
+    "alwaysHint": "Dilinizde altyazı varsa her zaman açılır."
+  },
+  "web": {
+    "title": "Hesabınızı web’de yönetin",
+    "body": "Kodu telefonunuzla tarayın ya da aynı ağdaki bir telefon veya bilgisayarda bu adrese gidin:"
+  },
+  "signOut": {
+    "title": "Oturum kapatılsın mı?",
+    "body": "{{server}} sunucusundaki oturumunuz kapatılacak.",
+    "intro": "Bu TV’nin {{server}} sunucusundaki oturumunu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekecek."
+  },
+  "playback": {
+    "quality": "Kalite",
+    "original": "Orijinal",
+    "originalHint": "Tam kalite. Yavaş bir bağlantıda arabelleğe alabilir.",
+    "automatic": "Otomatik",
+    "automaticHint": "Koşullara göre kendini ayarlar.",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "autoplay": "Sonraki bölümü kendiliğinden oynat",
+    "autoplayHint": "10 saniyelik geri sayımdan sonra",
+    "details": "Oynatma ayrıntıları",
+    "detailsHint": "Bir videonun nasıl oynatıldığını (doğrudan, remux veya dönüştürme) üzerinde göster"
+  },
+  "audio": {
+    "intro": "Çevresel sesi TV’nize veya alıcınıza gönderin ya da burada çözün.",
+    "dtsHd": "DTS-HD ve DTS:X",
+    "auto": "Otomatik",
+    "autoHint": "TV’nin veya alıcının oynattığını söylediği gibi",
+    "on": "Açık",
+    "onHint": "Her zaman doğrudan geçir",
+    "off": "Kapalı",
+    "offHint": "Hiçbir zaman: Pley dönüştürür"
+  },
+  "display": {
+    "subtitleSize": "Altyazı boyutu",
+    "subtitleBackground": "Altyazı arka planı",
+    "subtitleFont": "Altyazı yazı tipi",
+    "subtitlePosition": "Altyazı konumu",
+    "reduceMotion": "Hareketi azalt",
+    "reduceMotionHint": "Yakınlaştırma, kaydırma ya da solma yok: her şey yerinde değişir",
+    "sizes": {
+      "small": "Küçük",
+      "normal": "Normal",
+      "large": "Büyük",
+      "huge": "Çok büyük"
+    },
+    "backgrounds": {
+      "none": "Yok",
+      "darkBox": "Koyu kutu"
+    },
+    "fonts": {
+      "sans": "Serifsiz",
+      "serif": "Serifli",
+      "monospace": "Eş aralıklı",
+      "casual": "Gündelik"
+    },
+    "positions": {
+      "bottom": "Altta",
+      "raised": "Yükseltilmiş",
+      "higher": "Daha yukarıda",
+      "highest": "En yukarıda"
+    }
+  },
+  "appearance": {
+    "theme": "Tema",
+    "themeHint": "Pley’in bu TV’de size nasıl göründüğü. Her profil kendi temasını saklar.",
+    "accent": "Vurgu rengi",
+    "accentHint": "Düğmeleri, bağlantıları ve öne çıkan diğer öğeleri etkiler.",
+    "own": "Varsayılan",
+    "names": {
+      "midnight": "Gece yarısı",
+      "midday": "Öğle",
+      "starlight": "Yıldız ışığı",
+      "twilight": "Alacakaranlık",
+      "moonlight": "Ay ışığı",
+      "nightshade": "Gece gölgesi",
+      "greenlight": "Yeşil ışık",
+      "sunshine": "Güneş ışığı",
+      "blacklight": "Kara ışık"
+    },
+    "about": {
+      "midnight": "Işıklar kapalı, patlamış mısır hazır",
+      "midday": "Gece yarısı, ama brunch saatinde",
+      "starlight": "Şampanya var, baş ağrısı yok",
+      "twilight": "Gün batımı var, güneş yanığı yok",
+      "moonlight": "Smokin modu",
+      "nightshade": "Eğreltiotlarının arasında pusuda",
+      "greenlight": "Doğaya çıkın, evden çıkmadan",
+      "sunshine": "Meyve suyu kutusu onaylı",
+      "blacklight": "Renge sıfır ilgi"
+    },
+    "accents": {
+      "sky": "Gökyüzü",
+      "violet": "Menekşe",
+      "miami": "Miami",
+      "gold": "Altın",
+      "mint": "Nane",
+      "amber": "Kehribar"
+    }
+  },
+  "server": {
+    "value": "Bu TV’nin kullandığı sunucu",
+    "unknown": "Sunucu yok",
+    "switch": "Sunucu değiştir"
+  },
+  "diagnostics": {
+    "open": "Tanılamayı aç",
+    "openValue": "Bu TV’nin neleri çözüp gösterdiği ve nedeni"
+  },
+  "about": {
+    "version": "Sürüm",
+    "licences": "Açık kaynak lisansları",
+    "credits": "Emeği geçenler"
+  }
+}

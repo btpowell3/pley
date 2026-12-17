@@ -85,7 +85,7 @@ struct SubtitleSearchTests {
         admin.search()
         #expect(await eventually {
             admin.state == .notSetUp("Subtitle search isn't set up on this server",
-                                     hint: "Set it up in Pley on the web, under Settings → Server.")
+                                     hint: "Set it up in Pley on the web, under Settings → Metadata.")
         })
         // Set up, but failing: the server's words, without Try again.
         server.setSubtitleSearch(unavailable: true)

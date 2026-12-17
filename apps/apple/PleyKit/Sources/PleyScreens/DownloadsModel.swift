@@ -17,19 +17,26 @@ public struct DownloadRow: Identifiable, Hashable, Sendable {
     public let progress: Double?
     /// "Arrival, 1.2 GB": what VoiceOver reads.
     public let accessibilityLabel: String
+    /// An audiobook's row: its parts' downloads, in order (the row's `entry` is them together).
+    public let parts: [DownloadEntry]
 
     public var id: Int { entry.itemId }
     public var canPlay: Bool { entry.state == .done }
     public var failed: Bool { entry.state == .failed }
 
-    public init(_ entry: DownloadEntry) {
+    public init(_ entry: DownloadEntry, parts: [DownloadEntry] = []) {
         self.entry = entry
+        self.parts = parts
         let episode = entry.kind == .episode
         title = episode ? entry.showTitle ?? entry.title : entry.title
-        subtitle = episode
-            ? [Words.episodeLabel(season: entry.seasonIndex, episode: entry.episodeIndex), entry.title]
+        subtitle = if episode {
+            [Words.episodeLabel(season: entry.seasonIndex, episode: entry.episodeIndex), entry.title]
                 .filter { !$0.isEmpty }.joined(separator: " · ")
-            : entry.year.map(String.init) ?? ""
+        } else if entry.kind == .audiobook {
+            parts.count > 1 ? localized("\(parts.count) parts") : ""
+        } else {
+            entry.year.map(String.init) ?? ""
+        }
         status = DownloadWords.status(entry)
         switch entry.state {
         case .downloading, .queued, .waiting:
@@ -38,6 +45,55 @@ public struct DownloadRow: Identifiable, Hashable, Sendable {
             progress = nil
         }
         accessibilityLabel = [title, subtitle, status].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// The rows of `entries`, newest first: a movie or an episode each, and
+    /// an audiobook's parts as one row for the book, where its newest part is.
+    public static func rows(_ entries: [DownloadEntry]) -> [DownloadRow] {
+        var out: [DownloadRow] = []
+        var books: [Int: Int] = [:]
+        var parts: [Int: [DownloadEntry]] = [:]
+        for entry in entries {
+            guard entry.kind == .part, let book = entry.showId else {
+                out.append(DownloadRow(entry))
+                continue
+            }
+            if books[book] == nil {
+                books[book] = out.count
+                out.append(DownloadRow(entry))
+            }
+            parts[book, default: []].append(entry)
+        }
+        for (book, at) in books {
+            let list = (parts[book] ?? []).sorted { ($0.episodeIndex ?? .max, $0.itemId) < ($1.episodeIndex ?? .max, $1.itemId) }
+            out[at] = DownloadRow(bookEntry(book, list), parts: list)
+        }
+        return out
+    }
+
+    /// A book's parts' downloads as one: their sizes added up, and where
+    /// they are together (one failed: failed; all whole: done).
+    static func bookEntry(_ book: Int, _ parts: [DownloadEntry]) -> DownloadEntry {
+        let first = parts[0]
+        let state: DownloadState = if parts.contains(where: { $0.state == .failed }) {
+            .failed
+        } else if parts.allSatisfy({ $0.state == .done }) {
+            .done
+        } else if parts.contains(where: { $0.state == .downloading }) {
+            .downloading
+        } else if parts.contains(where: { $0.state == .waiting }) {
+            .waiting
+        } else {
+            .queued
+        }
+        let size = parts.reduce(Int64(0)) { $0 + $1.sizeBytes }
+        let down = parts.reduce(Int64(0)) { $0 + ($1.state == .done ? $1.sizeBytes : $1.downloadedBytes) }
+        return DownloadEntry(
+            itemId: book, fileId: first.fileId, kind: .audiobook, title: first.showTitle ?? first.title, year: first.year,
+            durationMs: parts.reduce(0) { $0 + ($1.durationMs ?? 0) }, sizeBytes: size, downloadedBytes: down,
+            state: state, image: parts.lazy.compactMap(\.image).first, addedAt: parts.map(\.addedAt).max() ?? first.addedAt,
+            error: parts.first { $0.state == .failed }?.error,
+            serverAway: state == .waiting && parts.contains { $0.serverAway })
     }
 }
 
@@ -128,15 +184,51 @@ public final class DownloadsModel: ObservableObject {
 
     public func play(_ row: DownloadRow) async {
         guard row.canPlay else { return }
+        if row.entry.kind == .audiobook {
+            await playBook(row)
+            return
+        }
         await app.play(PlayRequest(itemId: row.entry.itemId))
     }
 
+    /// A book downloaded plays from where it was left, with or without the
+    /// server: its parts' saved details, in order, and where each was left here.
+    private func playBook(_ row: DownloadRow) async {
+        var parts: [ItemSummary] = []
+        for entry in row.parts {
+            var part = await app.downloads.local?.detail(entry.itemId)?.summary
+                ?? ItemSummary(id: entry.itemId, libraryId: 0, kind: .part, title: entry.title)
+            part.parentId = entry.showId
+            part.parentTitle = entry.showTitle
+            part.durationMs = part.durationMs ?? entry.durationMs
+            part.userState.positionMs = entry.positionMs
+            part.userState.watched = entry.watched
+            parts.append(part)
+        }
+        guard !parts.isEmpty else { return }
+        var book = ItemSummary(id: row.entry.itemId, libraryId: parts[0].libraryId, kind: .audiobook,
+                               title: row.entry.title)
+        book.posterUrl = "/api/items/\(row.entry.itemId)/images/poster"
+        if let saved = try? await app.cached(SnapshotKeys.item(book.id), { try await $0.item(book.id) }) {
+            book = saved.summary
+        }
+        let point = BookPage.resumePoint(parts, onDeck: nil)
+        await app.playBook(book, parts: parts, start: point.index, atMs: point.atMs)
+    }
+
+    /// Opens the row's page: a book's, else the title's.
+    public func open(_ row: DownloadRow) {
+        app.shell.open(row.entry.kind == .audiobook ? .book(row.entry.itemId) : .item(row.entry.itemId))
+    }
+
     public func remove(_ row: DownloadRow) {
-        app.downloads.remove(row.entry.itemId)
+        guard !row.parts.isEmpty else { return app.downloads.remove(row.entry.itemId) }
+        for part in row.parts { app.downloads.remove(part.itemId) }
     }
 
     public func retry(_ row: DownloadRow) {
-        app.downloads.retry(row.entry.itemId)
+        guard !row.parts.isEmpty else { return app.downloads.retry(row.entry.itemId) }
+        for part in row.parts where part.state == .failed { app.downloads.retry(part.itemId) }
     }
 
     /// Settings → Downloads → Delete all downloads: every server's and profile's.
@@ -165,7 +257,7 @@ public final class DownloadsModel: ObservableObject {
     }
 
     private func refresh() {
-        let made = app.downloads.entries.map(DownloadRow.init)
+        let made = DownloadRow.rows(app.downloads.entries)
         if made != rows { rows = made }
         let words = DownloadWords.storage(app.downloads.storage)
         if words != storage { storage = words }

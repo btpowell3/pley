@@ -1,0 +1,20 @@
+{
+  "title": "Kto ogląda?",
+  "signInAnother": "Zaloguj się na inny profil",
+  "pin": {
+    "title": "Wpisz PIN profilu {{name}}",
+    "keysHint": "Możesz też użyć przycisków numerycznych na pilocie.",
+    "otherProfile": "Użyj innego profilu"
+  },
+  "errors": {
+    "wrongPin": "nieprawidłowy PIN",
+    "throttled": "zbyt wiele błędnych kodów PIN: spróbuj ponownie za kilka minut",
+    "pinLocked": "PIN tego profilu jest zablokowany po zbyt wielu błędnych próbach. Może go zresetować właściciel profilu lub administrator",
+    "browser": "ten profil wymaga hasła: zaloguj się ponownie, aby go użyć",
+    "notAllowed": "nie możesz przełączyć się na ten profil",
+    "unauthorizedClient": "to logowanie nie pozwala przełączać profili: zaloguj się ponownie, aby na to zezwolić",
+    "refused": "serwer odmówił: spróbuj ponownie",
+    "locked": "tego profilu nie można używać w aplikacji",
+    "unreachable": "nie można połączyć się z twoim serwerem: {{reason}}"
+  }
+}

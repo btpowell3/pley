@@ -970,7 +970,7 @@ private fun ChannelRocker(session: RemoteSession, device: String, send: (PlayerC
             enabled = session.can(Control.Previous),
         )
         Text(
-            stringResource(R.string.remote_channel).uppercase(),
+            stringResource(R.string.remote_channel).uppercase(shownLocale()),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
             color = PleyColors.Muted,
             modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {},

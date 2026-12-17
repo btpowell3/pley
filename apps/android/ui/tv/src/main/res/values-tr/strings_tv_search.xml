@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_search_field">Film, dizi, kişi ara…</string>
+    <string name="tv_search_recent">Son aramalar</string>
+    <string name="tv_search_recent_clear">Temizle</string>
+    <string name="tv_search_empty_title">Kütüphanelerinizde arayın</string>
+    <string name="tv_search_empty_body">Film, dizi, bölüm, kişi, sanatçı, albüm, parça ve Canlı TV kanalları bulun.</string>
+    <string name="tv_search_none_title">“%1$s” için sonuç yok</string>
+    <string name="tv_search_none_body">Farklı bir yazım ya da daha az kelime deneyin.</string>
+    <string name="tv_search_failed">Arama başarısız oldu</string>
+    <string name="tv_search_retry">Tekrar dene</string>
+    <string name="tv_search_loading">Aranıyor…</string>
+    <string name="tv_search_group_people">Kişiler</string>
+    <string name="tv_search_group_live">Canlı TV</string>
+    <string name="tv_search_group_movies">Filmler</string>
+    <string name="tv_search_group_shows">Diziler</string>
+    <string name="tv_search_group_seasons">Sezonlar</string>
+    <string name="tv_search_group_episodes">Bölümler</string>
+    <string name="tv_search_group_artists">Sanatçılar</string>
+    <string name="tv_search_group_albums">Albümler</string>
+    <string name="tv_search_group_tracks">Parçalar</string>
+</resources>

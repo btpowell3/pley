@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaLibraryInfo
 import androidx.media3.common.util.UnstableApi
 import app.pley.android.auth.Needs
+import app.pley.android.common.DateTimes
 import app.pley.android.common.UiText
 import app.pley.android.common.errorSentence
 import app.pley.android.common.perf.FrameRate
@@ -63,6 +66,7 @@ import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.asString
 import app.pley.android.designsystem.text.formatWords
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.designsystem.theme.Appearance
 import app.pley.android.designsystem.theme.accentNameRes
 import app.pley.android.designsystem.theme.nameRes
@@ -78,6 +82,7 @@ import app.pley.android.screens.account.SUBTITLE_MODES
 import app.pley.android.screens.account.TrackLanguages
 import app.pley.android.screens.diagnostics.DiagnosticsViewModel
 import app.pley.android.screens.onboarding.ProfileTile
+import app.pley.android.screens.settings.DateTimeLabels
 import app.pley.android.screens.settings.LanguageUiState
 import app.pley.android.screens.settings.LanguageViewModel
 import app.pley.android.screens.settings.SettingsUiState
@@ -108,6 +113,8 @@ internal enum class Category(val icon: PleyIcon) {
 /** The choice whose side panel is open. */
 private sealed interface Picking {
     data object Language : Picking
+    data object DateFormat : Picking
+    data object TimeFormat : Picking
     data object AudioLanguage : Picking
     data object SubtitleMode : Picking
     data object SubtitleLanguage : Picking
@@ -144,6 +151,8 @@ internal fun TvSettingsScreen(start: Category = Category.Profile) {
     val memory = rememberFocusMemory()
     var shown by rememberSaveable { mutableStateOf(start) }
     var picking by remember { mutableStateOf<Picking?>(null) }
+    // Made again as a panel opens: its choices write the time it opened.
+    val dates = rememberDateTimeLabels(picking)
     var lastPicking by remember { mutableStateOf<Picking?>(null) }
     var web by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
@@ -251,6 +260,7 @@ internal fun TvSettingsScreen(start: Category = Category.Profile) {
                         settings,
                         settingsModel,
                         language,
+                        dates,
                         memory = memory,
                         requester = ::requester,
                         pick = pick,
@@ -271,7 +281,7 @@ internal fun TvSettingsScreen(start: Category = Category.Profile) {
                 )
             }
         }
-        Panels(picking, lastPicking, meState, settings, me, settingsModel, language, languageModel, onClose = { picking = null }, returnTo = lastPicking?.let { requester(rowKeyOf(it)) })
+        Panels(picking, lastPicking, meState, settings, me, settingsModel, language, languageModel, dates, onClose = { picking = null }, returnTo = lastPicking?.let { requester(rowKeyOf(it)) })
         web?.let { path ->
             val server = meState.profile?.server.orEmpty()
             TvWebDialog(server, path, onDismiss = {
@@ -313,6 +323,8 @@ private fun firstRowOf(c: Category, me: MeUiState): String = when (c) {
 /** The row each panel goes back to. */
 private fun rowKeyOf(p: Picking): String = when (p) {
     Picking.Language -> "row-language"
+    Picking.DateFormat -> "row-date-format"
+    Picking.TimeFormat -> "row-time-format"
     Picking.AudioLanguage -> "row-audio"
     Picking.SubtitleMode -> "row-subtitles"
     Picking.SubtitleLanguage -> "row-subtitle-language"
@@ -333,6 +345,7 @@ private fun LazyListScope.pane(
     ui: SettingsUiState,
     model: SettingsViewModel,
     language: LanguageUiState,
+    dates: DateTimeLabels,
     memory: app.pley.android.ui.tv.kit.FocusMemory,
     requester: (String) -> FocusRequester,
     pick: (Picking) -> Unit,
@@ -402,6 +415,25 @@ private fun LazyListScope.pane(
                         modifier = keyed("row-language"),
                     )
                 }
+            }
+            // How dates and times are written, on this TV alone.
+            item(key = "row-date-format", contentType = SETTING_ROW) {
+                TvSettingRow(
+                    stringResource(ScreensR.string.dates_date_format),
+                    value = dates.date(s.dateFormat),
+                    icon = PleyIcons.CalendarDays,
+                    onClick = { pick(Picking.DateFormat) },
+                    modifier = keyed("row-date-format"),
+                )
+            }
+            item(key = "row-time-format", contentType = SETTING_ROW) {
+                TvSettingRow(
+                    stringResource(ScreensR.string.dates_time_format),
+                    value = dates.time(s.timeFormat),
+                    icon = PleyIcons.Clock,
+                    onClick = { pick(Picking.TimeFormat) },
+                    modifier = keyed("row-time-format"),
+                )
             }
             item(key = "row-history", contentType = SETTING_ROW) {
                 TvSettingRow(stringResource(R.string.tv_account_history), onClick = { onOpen(PleyKey.History) }, icon = PleyIcons.History, chevron = true, modifier = keyed("row-history"))
@@ -701,6 +733,20 @@ private fun DeviceFacts() {
     }
 }
 
+/**
+ * The Date and Time format choices' words, with today's date and the time now; made again as [open], the language
+ * shown, the server's default formats (Automatic's) or the device's clock setting changes.
+ */
+@Composable
+private fun rememberDateTimeLabels(open: Picking?): DateTimeLabels {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val locale = shownLocale()
+    val server by DateTimes.serverFormats.collectAsState()
+    val clock = DateTimes.writing.collectAsState().value.clockChanges
+    return remember(context, resources, locale, open, server, clock) { DateTimeLabels(resources, context, locale, server) }
+}
+
 /** The side panels of the choices; [shown] stays drawn while the panel slides away. */
 @Composable
 private fun Panels(
@@ -712,6 +758,7 @@ private fun Panels(
     settings: SettingsViewModel,
     language: LanguageUiState,
     languageModel: LanguageViewModel,
+    dates: DateTimeLabels,
     onClose: () -> Unit,
     returnTo: FocusRequester?,
 ) {
@@ -727,6 +774,24 @@ private fun Panels(
             language.choices.map { TvChoice(it, language.label(it).asString()) },
             language.chosen,
             languageModel::choose,
+            onClose,
+            returnTo,
+        )
+        Picking.DateFormat -> TvChoicePanel(
+            visible,
+            stringResource(ScreensR.string.dates_date_format),
+            dates.dateStyles.map { TvChoice(it, dates.date(it)) },
+            s.dateFormat,
+            settings::setDateFormat,
+            onClose,
+            returnTo,
+        )
+        Picking.TimeFormat -> TvChoicePanel(
+            visible,
+            stringResource(ScreensR.string.dates_time_format),
+            dates.timeStyles.map { TvChoice(it, dates.time(it)) },
+            s.timeFormat,
+            settings::setTimeFormat,
             onClose,
             returnTo,
         )

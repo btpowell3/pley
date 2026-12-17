@@ -139,7 +139,7 @@ public sealed class SseReader
         {
             var data = string.Join("\n", Line.Split(block)
                 .Where(l => l.StartsWith("data:", StringComparison.Ordinal))
-                .Select(l => l.Substring(5).StartsWith(" ") ? l.Substring(6) : l.Substring(5)));
+                .Select(l => l.Substring(5).StartsWith(" ", StringComparison.Ordinal) ? l.Substring(6) : l.Substring(5)));
             if (data.Length == 0) continue;
             try
             {

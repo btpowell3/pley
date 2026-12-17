@@ -1,0 +1,101 @@
+{
+  "title": "Einstellungen",
+  "categories": {
+    "profile": "Profil",
+    "playback": "Wiedergabe",
+    "appearance": "Darstellung",
+    "server": "Server",
+    "diagnostics": "Diagnose",
+    "about": "Info"
+  },
+  "serverValue": "Der Server, den dieses Gerät nutzt",
+  "thisRoku": "Dieses Gerät",
+  "tmdb": "Dieses Produkt nutzt die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.",
+  "web": "Verwalte dein Konto im Web",
+  "webHint": "Name, Bild, Passwort, PIN, Zwei-Faktor-Anmeldung, Geräte und Apps – von einem Handy oder Computer im selben Netzwerk.",
+  "unreachable": "Der Server ist gerade nicht erreichbar.",
+  "rows": {
+    "history": "Wiedergabeverlauf",
+    "switchProfile": "Profil wechseln",
+    "sortLibraries": "Mediatheken sortieren",
+    "switchServer": "Server wechseln",
+    "signOut": "Abmelden"
+  },
+  "language": {
+    "title": "Sprache",
+    "automatic": "Automatisch ({{language}})",
+    "tooOld": "Aktualisiere Pley auf dem Server, damit das Konto {{language}} behält."
+  },
+  "dateFormat": {
+    "title": "Datumsformat",
+    "automatic": "Automatisch ({{example}})"
+  },
+  "timeFormat": {
+    "title": "Zeitformat",
+    "automatic": "Automatisch ({{example}})",
+    "hours24": "24 Stunden ({{example}})",
+    "hours12": "12 Stunden ({{example}})"
+  },
+  "quality": "Qualität",
+  "autoplay": "Nächste Folge automatisch abspielen",
+  "alwaysStartAs": "Immer starten als",
+  "usedLast": "Zuletzt genutztes Profil",
+  "signOut": {
+    "title": "Abmelden?",
+    "body": "Du wirst von {{name}} abgemeldet.",
+    "confirm": "Abmelden"
+  },
+  "loadingProfile": "Dein Profil wird geladen…",
+  "changeOnWeb": "Ändere sie im Web, unter {{address}}.",
+  "readOnly": "Dieser Server lässt die App sie nicht ändern: Ändere sie im Web, unter {{address}}.",
+  "diagnostics": "Diagnose",
+  "openDiagnostics": "Diagnose öffnen",
+  "openDiagnosticsValue": "Was dieses Gerät abspielt",
+  "licences": "Open-Source-Lizenzen",
+  "version": "Version",
+  "diagnosticsPage": {
+    "app": "Pley für Roku {{version}}",
+    "plays": "Was es abspielt"
+  },
+  "licence": "Pley für Roku ist freie Software unter der GNU Affero General Public License, Version 3 (AGPL-3.0-only).",
+  "appearance": {
+    "title": "Darstellung",
+    "theme": "Design",
+    "hint": "So sieht Pley für dich auf diesem Fernseher aus. Jedes Profil hat sein eigenes Design.",
+    "names": {
+      "midnight": "Mitternacht",
+      "midday": "Mittag",
+      "starlight": "Sternenlicht",
+      "twilight": "Dämmerung",
+      "moonlight": "Mondlicht",
+      "nightshade": "Nachtschatten",
+      "greenlight": "Grünes Licht",
+      "sunshine": "Sonnenschein",
+      "blacklight": "Schwarzlicht"
+    },
+    "about": {
+      "midnight": "Licht aus, Popcorn an",
+      "midday": "Mitternacht, aber zum Brunch",
+      "starlight": "Champagner ohne Kater",
+      "twilight": "Sonnenuntergang ohne Sonnenbrand",
+      "moonlight": "Smoking-Modus",
+      "nightshade": "Lauert im Farn",
+      "greenlight": "Ab ins Grüne, ohne rauszugehen",
+      "sunshine": "Vom Saftpäckchen abgesegnet",
+      "blacklight": "Null Bock auf Farbe"
+    },
+    "accent": {
+      "title": "Akzentfarbe",
+      "hint": "Gilt für Schaltflächen, Links und andere hervorgehobene Elemente.",
+      "own": "Standard",
+      "names": {
+        "sky": "Himmel",
+        "violet": "Violett",
+        "miami": "Miami",
+        "gold": "Gold",
+        "mint": "Mint",
+        "amber": "Bernstein"
+      }
+    }
+  }
+}

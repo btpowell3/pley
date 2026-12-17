@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlists_count_items">
+        <item quantity="one">%1$,d pozycja</item>
+        <item quantity="few">%1$,d pozycje</item>
+        <item quantity="many">%1$,d pozycji</item>
+        <item quantity="other">%1$,d pozycji</item>
+    </plurals>
+</resources>

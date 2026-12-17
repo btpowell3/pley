@@ -145,9 +145,17 @@ fn quoted(language: Language, text: &str) -> String {
     language.say("quoted", &[("title", text)])
 }
 
-/// `text` ending as a sentence does.
+/// `text` ending as a sentence does: "。" after Chinese or Japanese writing (CJK punctuation
+/// such as 」, kana, a CJK character or a full-width form), "." after the rest, Korean among them.
 fn sentence(text: &str) -> String {
-    if text.ends_with(['.', '!', '?']) { text.to_owned() } else { format!("{text}.") }
+    if text.ends_with(['.', '…', '!', '?', '。', '！', '？']) {
+        return text.to_owned();
+    }
+    let wide = text
+        .chars()
+        .next_back()
+        .is_some_and(|c| matches!(c, '\u{3000}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ff00}'..='\u{ffef}'));
+    if wide { format!("{text}。") } else { format!("{text}.") }
 }
 
 /// "“Heat” is ready to watch.", or for a show's first seasons, "Season 2 of
@@ -830,6 +838,16 @@ mod tests {
     }
 
     #[test]
+    fn a_reason_ends_with_the_full_stop_of_its_script() {
+        assert_eq!(sentence("ディスクがいっぱいです"), "ディスクがいっぱいです。");
+        assert_eq!(sentence("磁盘已满"), "磁盘已满。");
+        assert_eq!(sentence("ディスクがいっぱいです。"), "ディスクがいっぱいです。");
+        // Korean ends with a dot, as English does.
+        assert_eq!(sentence("디스크가 가득 찼습니다"), "디스크가 가득 찼습니다.");
+        assert_eq!(sentence("Disk full"), "Disk full.");
+    }
+
+    #[test]
     fn words_show_as_written_where_notification_servers_read_markup() {
         assert_eq!(escape_markup("“R&D” <b>now</b> > later"), "“R&amp;D” &lt;b&gt;now&lt;/b&gt; &gt; later");
         let body = "“Heat” was declined: “<a href=\"x\">Ask Sam & Jo</a>”.";
@@ -1183,7 +1201,7 @@ mod tests {
             me(Some("fr")),
             events(&[heat]),
             whole("200 OK", r#"{"requests":[]}"#),
-            // Automatic, on a computer in German: the server's language.
+            // Automatic, on a computer in Italian: the server's language.
             me(None),
             whole("200 OK", r#"{"id":"x","name":"Den","language":"es","version":"0.1.10","setup_required":false}"#),
             events(&[heat]),
@@ -1195,7 +1213,7 @@ mod tests {
         let client = reqwest::Client::new();
         let mut told = Told::default();
         assert_eq!(listen(&client, &server, &window, "Den", &mut told).await, Ended::Dropped);
-        window.languages = vec!["de-DE".to_owned()];
+        window.languages = vec!["it-IT".to_owned()];
         assert_eq!(listen(&client, &server, &window, "Den", &mut told).await, Ended::Dropped);
         let shown: Vec<String> = window.shown.lock().unwrap().iter().map(|(_, body)| body.clone()).collect();
         assert_eq!(shown, ["«\u{a0}Heat\u{a0}» a été approuvé.", "«Heat» se aprobó."]);

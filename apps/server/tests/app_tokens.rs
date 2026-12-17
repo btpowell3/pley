@@ -4,7 +4,7 @@
 //! unless it is one of pley's own allowed `server`, and the
 //! Jellyfin-compatible API refuses them.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 
@@ -1508,6 +1508,7 @@ async fn no_answer_an_app_reaches_carries_the_servers_secrets() {
         "radarr-secret-5555",
         "sonarr-secret-6666",
         "provider-pass-7777",
+        "fanart-secret-8888",
     ];
     let saved = app
         .put(
@@ -1523,6 +1524,7 @@ async fn no_answer_an_app_reaches_carries_the_servers_secrets() {
                 "radarr_api_key": secrets[4],
                 "sonarr_url": "http://localhost:8989",
                 "sonarr_api_key": secrets[5],
+                "fanart_api_key": secrets[7],
             }),
         )
         .await;

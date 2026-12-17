@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A profile in "Who's watching?": its picture (or its initial on its
-     color), its name, and whether it takes a PIN or its password. -->
+     color), its name, and whether it takes a PIN or its password. As wide
+     as a face and the room between two, so a long name has that room. -->
 <component name="ProfileTile" extends="Group">
     <interface>
         <field id="itemContent" type="node" onChange="onContent" />
@@ -16,13 +17,14 @@
         <!-- A circle, as the rail's profile: focused, the accent's ring
              around it, inside the tile (a grid cuts off what its items
              draw outside them). -->
-        <Poster id="ring" width="244" height="244" uri="pkg:/images/ui/ring-face.png" blendColor="0x7DD3FCFF" visible="false" />
-        <Poster id="face" translation="[12, 12]" width="220" height="220" uri="pkg:/images/ui/face.png" blendColor="0x222731FF" />
-        <Label id="initial" translation="[12, 12]" width="220" height="220" horizAlign="center" vertAlign="center" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
-        <MaskGroup translation="[12, 12]" maskUri="pkg:/images/ui/face.png" maskSize="[220, 220]">
+        <Poster id="ring" translation="[24, 0]" width="244" height="244" uri="pkg:/images/ui/ring-face.png" blendColor="0x7DD3FCFF" visible="false" />
+        <Poster id="face" translation="[36, 12]" width="220" height="220" uri="pkg:/images/ui/face.png" blendColor="0x222731FF" />
+        <Label id="initial" translation="[36, 12]" width="220" height="220" horizAlign="center" vertAlign="center" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
+        <MaskGroup translation="[36, 12]" maskUri="pkg:/images/ui/face.png" maskSize="[220, 220]">
             <Poster id="picture" width="220" height="220" loadWidth="220" loadHeight="220" loadDisplayMode="scaleToZoom" />
         </MaskGroup>
-        <Label id="name" translation="[-8, 252]" width="260" horizAlign="center" color="0xA1A9B6FF" font="font:MediumSystemFont" />
-        <Label id="needs" translation="[-8, 302]" width="260" horizAlign="center" color="0x7E8795FF" font="font:SmallestSystemFont" />
+        <!-- The name in fg, bold while focused, as Android TV's. -->
+        <Label id="name" translation="[4, 256]" width="284" horizAlign="center" maxLines="1" color="0xE9EBEFFF" />
+        <Label id="needs" translation="[4, 302]" width="284" horizAlign="center" maxLines="1" color="0x7E8795FF" font="font:SmallestSystemFont" />
     </children>
 </component>

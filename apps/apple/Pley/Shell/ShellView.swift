@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -25,6 +26,8 @@ struct ShellView: View {
     @ObservedObject private var remote: RemoteModel
     private let layout = WideLayout()
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The Library tab's picker is open.
+    @State private var pickingLibrary = false
 
     init(app: AppModel) {
         self.app = app
@@ -47,19 +50,30 @@ struct ShellView: View {
         .background { KeyboardShortcuts(shell: shell) }
         #endif
         .sheet(item: Binding(get: { shell.sheet }, set: { shell.sheet = $0 })) { sheet in
-            ShellSheet(app: app, sheet: sheet)
+            ShellSheet(app: app, sheet: sheet).sheetThemed()
         }
         #if os(iOS)
+        .sheet(isPresented: $pickingLibrary) {
+            let entries = libraryEntries
+            LibraryPickerSheet(shell: shell, entries: entries) { pickingLibrary = false }
+                .presentationDetents([.height(LibraryPickerSheet.height(entries.count)), .large])
+                .presentationDragIndicator(.visible)
+                .sheetThemed()
+                // Short, the sheet is glass the posters and the remote bar showed through.
+                .opaqueSheet(app.palette[.surface])
+        }
         .sheet(isPresented: Binding(get: { shell.nowPlayingOpen }, set: { shell.nowPlayingOpen = $0 })) {
             NavigationStack {
                 NowPlayingView(app: app) { shell.nowPlayingOpen = false }
             }
+            .presentationDragIndicator(.visible)
+            .sheetThemed()
         }
         // It closes by itself once no other device is on, as the bar counts them (an idle Google Cast or
         // AirPlay device doesn't), and opens closed when one is again.
         .sheet(isPresented: Binding(get: { remote.presented && !remote.devices.isEmpty },
                                     set: { remote.presented = $0 })) {
-            RemoteSheet(app: app, remote: remote) { remote.presented = false }
+            RemoteSheet(app: app, remote: remote) { remote.presented = false }.sheetThemed()
         }
         .onValueChange(of: remote.barDevices.isEmpty) { empty in
             if empty { remote.presented = false }
@@ -67,7 +81,7 @@ struct ShellView: View {
         #endif
         // An AirPlay device's code, the first time something is cast there.
         .sheet(item: Binding(get: { remote.pairing }, set: { if $0 == nil { remote.pairing = nil } })) { pairing in
-            PairingSheet(remote: remote, opened: pairing)
+            PairingSheet(remote: remote, opened: pairing).sheetThemed()
         }
         // The profile's sessions are read again whenever they may have changed.
         .task(id: app.sessionsVersion) { await remote.reload() }
@@ -100,14 +114,15 @@ struct ShellView: View {
 
     @ViewBuilder private var tabs: some View {
         // A library opened from the sidebar shows under Libraries.
-        let view = TabView(selection: Binding(get: { Self.tab(shell.section) }, set: { shell.select($0) })) {
+        let view = TabView(selection: Binding(get: { Self.tab(shell.section) }, set: { choose(tab: $0) })) {
             ForEach(shell.sections, id: \.self) { section in
                 stack(section == Self.tab(shell.section) ? shell.section : section)
                     .safeAreaInset(edge: .bottom, spacing: 0) { foot(inAccessory: accessoryHoldsMiniPlayer) }
-                    .tabItem { Label(Self.title(section), systemImage: Self.symbol(section)) }
+                    .tabItem { tabLabel(section) }
                     .badge(section == .me ? shell.requestsEntry.badgeText.map { Text($0) } : nil)
                     #if os(iOS)
-                    .background { TabBadgeColour(alarm: shell.requestsEntry.alarm) }
+                    .background { TabBadgeColour(alarm: shell.requestsEntry.alarm, accent: UIColor(app.palette[.accent]),
+                                                accentFg: UIColor(app.palette[.accentFg])) }
                     #endif
                     .tag(section)
             }
@@ -130,6 +145,44 @@ struct ShellView: View {
         #else
         view
         #endif
+    }
+
+    /// A tab chosen. The Library tab opens its picker, or goes straight to
+    /// the one place it has to show (`LibraryPicker.direct`); with none, to
+    /// the list of libraries, which says why.
+    private func choose(tab: ShellSection) {
+        #if os(iOS)
+        if tab == .libraries {
+            let entries = libraryEntries
+            if let only = LibraryPicker.direct(entries) {
+                shell.select(only)
+            } else if entries.isEmpty {
+                shell.select(.libraries)
+            } else {
+                pickingLibrary = true
+            }
+            return
+        }
+        #endif
+        shell.select(tab)
+    }
+
+    /// The Library tab's places, as its picker lists them.
+    private var libraryEntries: [LibraryPickerEntry] {
+        LibraryPicker.entries(libraries: shell.libraries, liveTv: shell.liveTv)
+    }
+
+    /// A tab's label: the Library tab takes the name of the library it shows, or showed last;
+    /// Playlists is Listen.
+    private func tabLabel(_ section: ShellSection) -> some View {
+        if section == .playlists {
+            return Label(localized("Listen"), systemImage: "headphones")
+        }
+        if section == .libraries {
+            let label = LibraryPicker.label(showing: shell.section, last: shell.lastLibrary, libraries: shell.libraries)
+            return Label(label.title, systemImage: label.symbol)
+        }
+        return Label(Self.title(section), systemImage: Self.symbol(section))
     }
 
     private static func tab(_ section: ShellSection) -> ShellSection {
@@ -217,10 +270,13 @@ struct ShellView: View {
     private func stack(_ section: ShellSection, footMiniPlayer: Bool = false) -> some View {
         NavigationStack(path: Binding(get: { shell.path(for: section) },
                                       set: { shell.setPath($0, for: section) })) {
+            // Each page on the theme's background, not the stack's own.
             start(section)
+                .themedPage()
                 .safeAreaInset(edge: .bottom, spacing: 0) { if footMiniPlayer { foot(inAccessory: false) } }
                 .navigationDestination(for: Screen.self) { screen in
                     ScreenView(app: app, screen: screen)
+                        .themedPage()
                         .safeAreaInset(edge: .bottom, spacing: 0) { if footMiniPlayer { foot(inAccessory: false) } }
                 }
         }
@@ -230,9 +286,11 @@ struct ShellView: View {
         switch section {
         case .home: HomeView(app: app)
         case .libraries: LibrariesView(app: app)
-        case .library(let id): LibraryView(app: app, libraryId: id)
+        // Another library picked under the same tab is a page of its own, never the last one's.
+        case .library(let id): LibraryView(app: app, libraryId: id).id(id)
         case .search: SearchView(app: app)
-        case .playlists: PlaylistsView(app: app)
+        // The iPhone's Listen holds the playlists, beside the music; the sidebar keeps Playlists.
+        case .playlists: if layout.wide { PlaylistsView(app: app) } else { ListenView(app: app) }
         case .me, .settings, .nowPlaying: MeView(app: app)
         case .liveTv: LiveTvView(app: app)
         // Apple TV's tab only: here requests are under Me.
@@ -297,16 +355,23 @@ private struct KeyboardShortcuts: View {
 /// tab bar's own appearance is set, again whenever the alarm changes.
 private struct TabBadgeColour: UIViewControllerRepresentable {
     let alarm: Bool
+    /// The theme's accent, and the words drawn on it.
+    let accent: UIColor
+    let accentFg: UIColor
 
     func makeUIViewController(context: Context) -> Painter { Painter() }
 
     func updateUIViewController(_ painter: Painter, context: Context) {
         painter.alarm = alarm
+        painter.accent = accent
+        painter.accentFg = accentFg
         painter.paint()
     }
 
     final class Painter: UIViewController {
         var alarm = false
+        var accent = UIColor.systemBlue
+        var accentFg = UIColor.white
 
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
@@ -315,17 +380,22 @@ private struct TabBadgeColour: UIViewControllerRepresentable {
 
         func paint() {
             guard let bar = tabBarController?.tabBar else { return }
-            let colour = alarm ? UIColor.systemRed : UIColor(Color.accentColor)
-            bar.standardAppearance = Self.painted(bar.standardAppearance, colour)
-            if let edge = bar.scrollEdgeAppearance { bar.scrollEdgeAppearance = Self.painted(edge, colour) }
+            // The number in the accent's own words: white on a light accent was all but unreadable.
+            let colour = alarm ? UIColor.systemRed : accent
+            let words = alarm ? UIColor.white : accentFg
+            bar.standardAppearance = Self.painted(bar.standardAppearance, colour, words)
+            if let edge = bar.scrollEdgeAppearance { bar.scrollEdgeAppearance = Self.painted(edge, colour, words) }
         }
 
-        private static func painted(_ appearance: UITabBarAppearance, _ colour: UIColor) -> UITabBarAppearance {
+        private static func painted(_ appearance: UITabBarAppearance, _ colour: UIColor,
+                                    _ words: UIColor) -> UITabBarAppearance {
             let painted = appearance.copy()
             for item in [painted.stackedLayoutAppearance, painted.inlineLayoutAppearance,
                          painted.compactInlineLayoutAppearance] {
                 item.normal.badgeBackgroundColor = colour
                 item.selected.badgeBackgroundColor = colour
+                item.normal.badgeTextAttributes = [.foregroundColor: words]
+                item.selected.badgeTextAttributes = [.foregroundColor: words]
             }
             return painted
         }
@@ -407,6 +477,8 @@ private struct Sidebar: View {
                 .onMove(perform: model.reorderable ? { model.move(fromOffsets: $0, toOffset: $1) } : nil)
             }
         }
+        // The theme's own background, in place of the sidebar's gray.
+        .themedList()
         // A container of its own, so its identifier doesn't replace its rows'.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shell.sidebar")
@@ -439,7 +511,9 @@ struct ScreenView: View {
         case .person(let id):
             PersonView(app: app, personId: id)
         case .library(let id, let view):
+            // A library swapped in from the title's menu is a page of its own, never the last one's.
             LibraryView(app: app, libraryId: id, view: view)
+                .id("\(id) \(view ?? "")")
         case .libraries:
             LibrariesView(app: app)
         case .collection(let id):
@@ -450,6 +524,8 @@ struct ScreenView: View {
             CollectionsPage(app: app, libraryId: library)
         case .playlist(let id):
             PlaylistView(app: app, playlistId: id)
+        case .book(let id):
+            BookView(app: app, itemId: id)
         case .history:
             HistoryView(app: app)
         case .settings:
@@ -481,6 +557,36 @@ struct ScreenView: View {
             DiscoverTitleView(app: app, kind: kind, tmdbId: tmdbId, pick: pick)
         case .requests:
             RequestsView(app: app)
+        case .manageServer:
+            ManageServerView(app: app)
+        case .admin(let section):
+            switch section {
+            case .dashboard: DashboardView(app: app)
+            case .libraries: LibrariesAdminView(app: app)
+            case .users: UsersAdminView(app: app)
+            case .invitations: InvitationsView(app: app)
+            }
+        case .adminLibrary(let id):
+            LibraryAdminView(app: app, libraryId: id)
+        case .adminUser(let id):
+            UserAdminView(app: app, userId: id)
+        case .newUser:
+            NewUserView(app: app)
+        case .newInvitation:
+            NewInvitationView(app: app)
         }
     }
 }
+
+#if os(iOS)
+private extension View {
+    /// A sheet in `color`, not glass, where iOS 16.4 lets it be.
+    @ViewBuilder func opaqueSheet(_ color: Color) -> some View {
+        if #available(iOS 16.4, *) {
+            presentationBackground(color)
+        } else {
+            self
+        }
+    }
+}
+#endif

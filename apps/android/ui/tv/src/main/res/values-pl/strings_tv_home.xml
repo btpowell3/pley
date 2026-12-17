@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_home_resume">Wznów</string>
+    <string name="tv_home_play">Odtwórz</string>
+    <string name="tv_home_from_start">Od początku</string>
+    <string name="tv_home_info">Informacje</string>
+    <string name="tv_home_turns">Tytuł %1$d z %2$d</string>
+    <string name="tv_home_mark_watched">Oznacz jako obejrzane</string>
+    <string name="tv_home_mark_unwatched">Oznacz jako nieobejrzane</string>
+    <string name="tv_home_see_all">Pokaż wszystko</string>
+    <string name="tv_home_rating">Ocena %1$s</string>
+
+    <string name="tv_home_no_libraries">Nie ma jeszcze bibliotek</string>
+    <string name="tv_home_no_libraries_body">Poproś właściciela serwera o dodanie biblioteki.</string>
+    <string name="tv_home_empty">Nic tu jeszcze nie ma</string>
+    <string name="tv_home_empty_body">Twoje biblioteki są puste. Dodaj multimedia do folderów bibliotek i uruchom skanowanie.</string>
+    <string name="tv_home_scanning">Skanowanie bibliotek…</string>
+    <string name="tv_home_scanning_body">Nowe pozycje pojawią się tutaj, gdy tylko zostaną znalezione.</string>
+    <string name="tv_home_failed">Nie udało się wczytać strony głównej</string>
+    <string name="tv_home_retry">Spróbuj ponownie</string>
+    <string name="tv_home_nothing_to_play">Nic do odtworzenia</string>
+    <string name="tv_home_loading">Wczytywanie strony głównej</string>
+
+    <string name="tv_libraries_title">Biblioteki</string>
+    <string name="tv_libraries_failed">Nie udało się wczytać bibliotek</string>
+    <string name="tv_libraries_scanning">Skanowanie…</string>
+    <string name="tv_libraries_sort">Zmień kolejność</string>
+    <string name="tv_libraries_sort_done">Gotowe</string>
+    <string name="tv_libraries_server_order">Użyj kolejności z serwera</string>
+    <string name="tv_libraries_open">Otwórz</string>
+    <string name="tv_libraries_move">Przenieś</string>
+    <string name="tv_libraries_sorting">Wybierz bibliotekę, aby ją przenieść. Twoja kolejność obowiązuje na wszystkich urządzeniach.</string>
+    <string name="tv_libraries_sort_needs_newer_server">Zmiana kolejności bibliotek wymaga nowszej wersji Pley na serwerze.</string>
+    <string name="tv_libraries_moving">Strzałki: przesuń, OK: upuść tutaj, Wstecz: przywróć</string>
+</resources>

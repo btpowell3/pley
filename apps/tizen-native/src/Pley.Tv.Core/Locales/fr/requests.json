@@ -150,7 +150,7 @@
     "signIn": "Reconnectez-vous pour demander des films et des séries",
     "signInApprovals": "Reconnectez-vous pour approuver et refuser ici.",
     "tmdbKey": "TMDB a refusé la clé de ce serveur",
-    "tmdbKeyManage": "Corrigez-la dans les paramètres du serveur : Paramètres → Serveur, sur le web.",
+    "tmdbKeyManage": "Corrigez-la dans les paramètres du serveur : Paramètres → Métadonnées, sur le web.",
     "tmdbKeyBody": "Un administrateur doit la vérifier.",
     "tmdbDown": "TMDB ne répond pas",
     "tmdbDownBody": "Ses informations et ses images reviendront dès qu’il répondra de nouveau.",

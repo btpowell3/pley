@@ -1,0 +1,112 @@
+{
+  "language": {
+    "choose": "言語を選択"
+  },
+  "servers": {
+    "title": "サーバーを選択",
+    "enterAddress": "アドレスを入力",
+    "searchNetwork": "このネットワークを検索",
+    "checkingSubnet": "{{subnet}}1-254を確認中…",
+    "checkingNetwork": "このネットワークを確認中…",
+    "looking": "ネットワーク上のPleyを探しています…",
+    "noneFound": "サーバーが見つかりません。このテレビとサーバーが同じネットワークにあることを確認してください。",
+    "forgetHint": "保存したサーバーでOKを長押しすると、そのサーバーを削除できます。",
+    "forgetTitle": "「{{name}}」を削除しますか？",
+    "forgetBody": "このテレビをサーバーからサインアウトし、サーバーについて保存したデータを削除します。",
+    "forget": "削除",
+    "connecting": "{{address}}に接続中…",
+    "cantReach": "接続できません",
+    "lookalike": "保存したサーバーではありません",
+    "notEncrypted": "暗号化なし",
+    "onNetwork": "このネットワーク上",
+    "unencrypted": "{{address}}は暗号化されていないため、視聴内容が途中で読み取られるおそれがあります。httpsのアドレスがあればそちらを使うか、もう一度「接続」を押してこのまま続けてください。"
+  },
+  "address": {
+    "title": "サーバーのアドレスを入力",
+    "placeholder": "192.168.1.20 または pley.example.com",
+    "checking": "確認中…",
+    "connect": "接続",
+    "defaultPort": "既定ではポート7539を使います。"
+  },
+  "problems": {
+    "badAddress": "nas、192.168.1.20、pley.example.com のようなアドレスを入力してください。",
+    "notPley": "{{address}}で応答がありますが、Pleyではありません。",
+    "unreachable": "{{address}}に接続できませんでした：{{reason}}",
+    "noAnswerInTime": "時間内に応答がありません",
+    "nothingAnswers": "応答がありません"
+  },
+  "link": {
+    "title": "Pleyにサインイン",
+    "twoStepRequired": "このサーバーでは2段階サインインが必要です。まだ設定していない場合は、スマートフォンで設定します。",
+    "changeServer": "サーバーを変更",
+    "approveTitle": "スマートフォンで承認",
+    "approveIntro": "{{name}}のプロフィールにはパスワードが必要です。Pleyにサインインしているスマートフォンでこのコードを承認し、そこで{{name}}を選んでください。",
+    "anotherIntro": "Pleyにサインインしているスマートフォンでこのコードを承認し、そこでプロフィールを選んでください。",
+    "signedInAs": "{{name}}としてサインインしました",
+    "signedIn": "サインインしました",
+    "gettingCode": "コードを取得中…",
+    "waiting": "承認を待っています…",
+    "retrying": "サーバーに接続できません。{{seconds}}秒後に再試行します",
+    "declined": "リクエストが拒否されました",
+    "expired": "コードの有効期限が切れました。OKを押すと新しいコードを取得します",
+    "scan": "スマートフォンでコードをスキャン",
+    "goTo": "または<address>{{address}}</address>にアクセスして",
+    "enterCode": "このコードを入力",
+    "codeLabel": "コード：{{code}}",
+    "newCode": "新しいコードを取得",
+    "sameWifi": "スマートフォンはこのテレビと同じWi-Fiに接続してください。",
+    "otherDevice": "またはサインイン済みのデバイスでPleyを開き、「デバイスをリンク」へ",
+    "scanHint": "スマートフォンのカメラでスキャン"
+  },
+  "profiles": {
+    "title": "誰が視聴しますか？",
+    "signInAnother": "別のプロフィールでサインイン",
+    "useAnother": "別のプロフィールを使う",
+    "protected": "{{name}}、PINで保護",
+    "enterPin": "{{name}}のPINを入力",
+    "digits_other": "{{count}}桁入力済み",
+    "numberKeys": "リモコンの数字キーでも入力できます。",
+    "cantReach": "サーバーに接続できません：{{reason}}",
+    "wrongPin": "PINが違います。",
+    "throttled": "PINの入力ミスが多すぎます。数分後にもう一度お試しください。",
+    "pinLocked": "誤入力が多すぎたため、このプロフィールのPINはロックされています。所有者か管理者がリセットできます。",
+    "notAllowed": "このプロフィールには切り替えられません。",
+    "serverRefused": "サーバーに拒否されました。もう一度お試しください。",
+    "needsPassword": "このプロフィールにはパスワードが必要です。使うにはもう一度サインインしてください。",
+    "cantSwitch": "このサインインではプロフィールを切り替えられません。",
+    "unusable": "このプロフィールはアプリから使えません。"
+  },
+  "pad": {
+    "delete": "削除",
+    "ok": "OK",
+    "digit": "数字{{digit}}"
+  },
+  "oauth": {
+    "invalidClient": "サーバーがこのアプリを認識していません",
+    "unauthorizedClient": "サーバーはこのアプリにこの方法でのサインインを許可していません",
+    "invalidGrant": "サーバーがこのサインインを拒否しました",
+    "accessDenied": "サインインが拒否されました",
+    "expiredToken": "コードの有効期限が切れました",
+    "invalidScope": "サーバーがこのアプリの要求を拒否しました",
+    "invalidRequest": "サーバーがリクエストを理解できませんでした",
+    "unsupportedGrantType": "サーバーはこの種類のサインインに対応していません",
+    "refused": "サーバーに拒否されました（{{code}}）"
+  },
+  "errors": {
+    "notAnAddress": "サーバーのアドレスではありません",
+    "unencrypted": "このサーバーのアドレスはネットワーク外にあり、接続が暗号化されていません。サインインするにはhttpsのアドレスで開いてください",
+    "tooOld": "このサーバーはこのアプリには古すぎます",
+    "noCodes": "このサーバーはまだコードでテレビをサインインできません。サーバーを更新してください",
+    "unknownApp": "このサーバーはまだPleyのテレビアプリに対応していません。サーバーを更新してください",
+    "unreachable": "サーバーに接続できません。アドレスと電源が入っていることを確認してください",
+    "status": "サーバーが応答できませんでした（HTTP {{status}}）",
+    "callsItself": "このサーバーは自身を{{address}}と名乗っています。そのアドレスで開くか、前段のプロキシーがHostを渡しているか確認してください",
+    "signInElsewhere": "このサーバーはアプリを別のアドレスでサインインさせますが、Pleyは対応していません",
+    "approveElsewhere": "このサーバーはテレビの承認に別のアドレスを使いますが、Pleyは対応していません",
+    "busy": "現在、多くのテレビがここでサインインしています。1分後にもう一度お試しください",
+    "codeUsed": "このコードはもう使えません。新しいコードを取得してください",
+    "unreadable": "サーバーの応答を読み取れません。もう一度お試しください",
+    "widerScope": "サーバーがこのアプリの要求以上の権限を許可したため、サインアウトしました",
+    "signInEnded": "サインインが終了しました。もう一度サーバーを選んでください"
+  }
+}

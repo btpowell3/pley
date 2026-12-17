@@ -59,6 +59,18 @@ public struct PlayerState: Equatable, Sendable {
     public var skipAlone = false
     /// What plays next, while its card shows.
     public var upNext: UpNextCard?
+    /// Something can play next (a show's next episode, a queue's next entry): Next shows.
+    public var hasNext = false
+    /// Something played before (the show's episode before this one, a
+    /// queue's entry before it): Previous shows.
+    public var hasPrevious = false
+    /// An episode played by itself or in its show's shuffle, on a server
+    /// that shuffles: Shuffle shows (`shuffling`, whether it is on).
+    public var canShuffle = false
+    public var shuffling = false
+    /// What the player lists to jump to: the season's episodes, or the
+    /// queue's entries around what plays; `nil` until read, or with none.
+    public var episodes: EpisodeList?
     /// The file's chapters, the one playing marked.
     public var chapters: [ChapterChoice] = []
     /// The Audio menu: the file's audio tracks, the one playing selected; ids are stream indexes.
@@ -228,6 +240,44 @@ public struct MenuChoice: Equatable, Hashable, Sendable, Identifiable {
 }
 
 /// The player's words for people.
+/// The player's list of what it plays (the web's Episodes menu): the
+/// season's episodes, or a shuffle's, playlist's or collection's entries.
+public struct EpisodeList: Equatable, Sendable {
+    /// "Episodes", or "Queue".
+    public var title: String
+    /// In a queue, "3 of 40".
+    public var position: String?
+    public var entries: [EpisodeEntry]
+}
+
+/// One of the list's entries.
+public struct EpisodeEntry: Equatable, Sendable, Identifiable {
+    /// Its place in the queue, or the episode's id in a season.
+    public var id: String { queueIndex.map { "q\($0)" } ?? "e\(itemId)" }
+    public var itemId: Int
+    /// Its place in the queue; `nil` for a season's episode.
+    public var queueIndex: Int?
+    public var title: String
+    /// "S1 E3", with the show's name in a queue ("The Office · S1 E3"), or a movie's year.
+    public var detail: String
+    /// It plays now.
+    public var current: Bool
+    /// A queue played it already.
+    public var played: Bool
+
+    public init(_ item: ItemSummary, queueIndex: Int?, current: Bool, played: Bool) {
+        itemId = item.id
+        self.queueIndex = queueIndex
+        title = item.title
+        let label = item.kind == .episode ? Words.episode(season: item.parentIndex, episode: item.index) : ""
+        let show = queueIndex != nil && item.kind == .episode ? item.grandparentTitle ?? "" : ""
+        let year = item.kind == .episode ? "" : item.year.map(String.init) ?? ""
+        detail = [show, label, year].filter { !$0.isEmpty }.joined(separator: " · ")
+        self.current = current
+        self.played = played
+    }
+}
+
 enum PlayerTexts {
     static var stoppedByServer: String { localized("Playback was stopped by the server's administrator.") }
     static var nothingToPlay: String { localized("This item has no file to play.") }
@@ -237,6 +287,14 @@ enum PlayerTexts {
     static var automaticHint: String { localized("Dynamically adjust to conditions") }
     static var lastEpisode: String { localized("This is the last episode") }
     static var nothingNext: String { localized("Nothing plays next") }
+    static var firstEpisode: String { localized("This is the first episode") }
+    static var firstInQueue: String { localized("This is the first one") }
+    static var shuffleOn: String { localized("Shuffle is now on. Episodes will play in a random order.") }
+    static var shuffleOff: String { localized("Shuffle is now off. Episodes will play in order.") }
+    static var nothingToShuffle: String { localized("This show has no other episodes to shuffle.") }
+    static var episodes: String { localized("Episodes") }
+    static var queue: String { localized("Queue") }
+    static func position(_ n: Int, of count: Int) -> String { localized("\(n) of \(count)") }
     /// The Subtitles menu's Off (Spanish "Desactivados": los subtítulos).
     static var subtitlesOff: String {
         localized(keyed: LocalizedStringResource("subtitles.off", defaultValue: "Off",

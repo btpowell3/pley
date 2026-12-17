@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.pley.android.common.errorSentence
+import app.pley.android.common.joinSentences
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.Icon
@@ -67,6 +68,7 @@ import app.pley.android.designsystem.image.Artwork
 import app.pley.android.designsystem.image.ArtworkImage
 import app.pley.android.designsystem.image.MarkGlyph
 import app.pley.android.designsystem.text.asString
+import app.pley.android.designsystem.text.dateTimes
 import app.pley.android.designsystem.text.formatWords
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.ItemKind
@@ -103,10 +105,6 @@ import app.pley.android.ui.phone.kit.TonalButton
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 import app.pley.android.ui.phone.shell.LocalPhoneShell
 import app.pley.android.ui.phone.theme.LocalPhoneMetrics
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
 
 /**
@@ -251,10 +249,8 @@ internal fun StaleSlot(stale: DashboardStale?) {
  */
 @Composable
 internal fun StaleBanner(stale: DashboardStale, modifier: Modifier = Modifier) {
-    val locale = formatWords().locale
-    val time = remember(stale.since, locale) {
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(Instant.ofEpochSecond(stale.since).atZone(ZoneId.systemDefault()))
-    }
+    val dates = dateTimes()
+    val time = remember(stale.since, dates) { dates.time(stale.since) }
     Row(
         modifier
             .adminWidth
@@ -269,7 +265,7 @@ internal fun StaleBanner(stale: DashboardStale, modifier: Modifier = Modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.admin_dashboard_stale_title, time), style = MaterialTheme.typography.bodyMedium, color = PleyColors.Fg)
             Text(
-                errorSentence(stale.error).asString() + " " + stringResource(R.string.admin_dashboard_stale_text),
+                joinSentences(errorSentence(stale.error).asString(), stringResource(R.string.admin_dashboard_stale_text)),
                 style = MaterialTheme.typography.bodySmall,
                 color = PleyColors.Muted,
             )

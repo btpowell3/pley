@@ -31,8 +31,10 @@
     <children>
         <Label id="title" translation="[192, 54]" width="1300" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
         <Label id="count" translation="[1424, 74]" width="400" horizAlign="right" color="0xA1A9B6FF" font="font:SmallerSystemFont" />
-        <ChipRow id="tabs" translation="[192, 132]" />
-        <ChipRow id="view" translation="[1024, 132]" visible="false" />
+        <!-- The tabs as wide as their words, and the sort's and the filters'
+             chips, 24 px either side of their words, as Android TV's. -->
+        <ChipRow id="tabs" translation="[192, 132]" pad="48" />
+        <ChipRow id="view" translation="[1024, 132]" look="chips" pad="48" visible="false" />
         <QuickGrid id="grid" translation="[168, 212]" itemComponentName="Tile" numColumns="7" numRows="2" itemSize="[216, 414]" itemSpacing="[4, 16]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
         <!-- The A to Z, right of the grid's last column. -->
         <LetterColumn id="letters" translation="[1764, 212]" visible="false" />

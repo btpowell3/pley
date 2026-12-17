@@ -36,9 +36,14 @@ public struct ItemKind: WireValue {
     public static let track = ItemKind(rawValue: "track")
     /// Trailers and other bonus material.
     public static let extra = ItemKind(rawValue: "extra")
+    /// A book, whose parts play in order.
+    public static let audiobook = ItemKind(rawValue: "audiobook")
+    /// A book's file (one for an .m4b), what plays.
+    public static let part = ItemKind(rawValue: "part")
 
     /// The kinds this app knows; anything else came from a newer server.
-    public static let known: Set<ItemKind> = [.movie, .show, .season, .episode, .artist, .album, .track, .extra]
+    public static let known: Set<ItemKind> = [.movie, .show, .season, .episode, .artist, .album, .track, .extra,
+                                              .audiobook, .part]
 }
 
 /// What switching to a profile takes (`needs` of `GET /api/oauth/profiles`).

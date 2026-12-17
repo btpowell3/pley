@@ -3,7 +3,7 @@
 //! administrators choose which collections are rows and in what order,
 //! collections of one title are one row on Home, and categories group them.
 
-mod common;
+use crate::common;
 
 use axum::http::StatusCode;
 use serde_json::{Value, json};

@@ -622,8 +622,10 @@ class PlayOnUiTest {
         assertEquals(CastTarget(itemId = 101, video = true), CastTarget.of(movie))
         // Being watched: where Play resumes it.
         assertEquals(CastTarget(itemId = 101, startMs = 600_000, video = true), CastTarget.of(movie.copy(userState = UserState(positionMs = 600_000))))
-        // Watched: from the start, as Play.
-        assertEquals(CastTarget(itemId = 101, video = true), CastTarget.of(movie.copy(userState = UserState(positionMs = 600_000, watched = true))))
+        // Stopped part way through a rewatch: there too, as Play.
+        assertEquals(CastTarget(itemId = 101, startMs = 600_000, video = true), CastTarget.of(movie.copy(userState = UserState(positionMs = 600_000, watched = true))))
+        // Watched to its end: from the start.
+        assertEquals(CastTarget(itemId = 101, video = true), CastTarget.of(movie.copy(userState = UserState(watched = true))))
         // A show plays its next episode there, where that one was left.
         assertEquals(CastTarget(itemId = 201), CastTarget.of(ItemSummary(201, 2, ItemKind.Show, "A Show", userState = UserState(positionMs = 5_000))))
         assertEquals(CastTarget(itemId = 500, shuffles = true), CastTarget.of(ItemSummary(500, 3, ItemKind.Album, "An Album")))

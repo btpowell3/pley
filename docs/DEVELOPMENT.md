@@ -44,15 +44,18 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
   ([LG.md](LG.md#the-tv-build)); its tests and simulator need only Rust.
 - FFmpeg and ffprobe on `PATH` or configured, version 9 recommended (6.1
   or newer throttles transcodes). Prefer pley-ffmpeg, the FFmpeg Pley
-  ships in the Docker image and the Windows installer: FFmpeg 9 with
-  libplacebo, the hardware encoders and patches for Intel GPUs, which
+  ships in the Docker image, on Windows and in the Mac app for Apple
+  silicon: FFmpeg 9 with the hardware encoders and patches for Intel's and
+  NVIDIA's GPUs and Macs, which
   [deploy/ffmpeg](../deploy/ffmpeg/README.md) builds.
   `scripts/pley-ffmpeg.ps1 -Platform windows -Destination <folder>` puts
-  its Windows build in a folder, whose `bin` goes on `PATH`; its Linux build
-  (`-Platform linux`) runs on Debian 13 only. Elsewhere, a build with
-  NVENC, QSV, AMF or VAAPI and libplacebo: jellyfin-ffmpeg or the
-  distribution's on Linux, Homebrew's `ffmpeg-full` on macOS
-  ([deploy/README.md](../deploy/README.md)).
+  its Windows build in a folder, whose `bin` goes on `PATH`, and
+  `-Platform macos` its macOS build (`deploy/ffmpeg/macos/build.sh` builds
+  it on a Mac); its Linux build (`-Platform linux`) runs on Debian 13
+  only. On macOS the transcoder runs the `ffmpeg` beside it first, then
+  Homebrew's `ffmpeg-full`, then the one on `PATH`. Elsewhere, a build
+  with NVENC, QSV, AMF or VAAPI and libplacebo: jellyfin-ffmpeg or the
+  distribution's on Linux ([deploy/README.md](../deploy/README.md)).
 
 ## Running from source
 
@@ -70,20 +73,21 @@ Then follow [First start](CONFIGURATION.md#first-start).
 |---|---|
 | `bun run dev` | The web app with hot reload on `http://localhost:5173`, proxying `/api` to the server on port 7539. Debug builds of the server read `apps/web/dist` from disk, so `bun run build` shows up without recompiling |
 | `bun install --frozen-lockfile` | Installs exactly what `bun.lock` holds, as CI and the Docker build do |
-| `cargo test --workspace` | The Rust tests, including end-to-end tests of both APIs |
-| `cargo test -p pley-server --test providers -- --ignored` | Also checks the real TVmaze and MusicBrainz (and TheTVDB with `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
+| `cargo test --workspace` | The Rust tests, including end-to-end tests of both APIs; [`cargo nextest run --workspace`](https://nexte.st) runs them as CI does, every test program at once |
+| `cargo test -p pley-server --test integration providers:: -- --ignored` | Also checks the real TVmaze and MusicBrainz (and TheTVDB with `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
 | `cargo clippy --workspace --all-targets`, `cargo fmt --all` | Lint and format the Rust code |
 | `scripts/check-licenses.ps1` | Checks that no copyleft-only crate is in the server, the transcoder or the LG app ([LICENSING.md](../LICENSING.md)) |
 | `bun run check` | The web app's and desktop app's type check, ESLint and tests (Vitest) |
-| `bun run desktop` | Runs the desktop app (on Linux needs WebKitGTK: `libwebkit2gtk-4.1-dev`); `bun run --cwd apps/desktop build` makes its installers |
+| `bun run desktop` | Runs the desktop app (on Linux needs WebKitGTK, `libwebkit2gtk-4.1-dev`, and GStreamer's plugins to play: `gstreamer1.0-plugins-good`, `gstreamer1.0-plugins-bad`, `gstreamer1.0-libav`); `bun run --cwd apps/desktop build` makes its installers |
 | `bun run tv:check` | Type-checks and tests the Samsung app; `bun run tizen` packages it ([TV_PLATFORMS.md](TV_PLATFORMS.md)) |
 | `dotnet test apps/tizen-native/test/Pley.Tv.Core.Tests` | Tests the native Samsung app's logic; `bun run tizen-native` packages it ([TV_PLATFORMS.md](TV_PLATFORMS.md#the-native-samsung-app)) |
 | `cargo test --workspace` in `apps/webos` | Tests the LG app; `cargo clippy --workspace --all-targets` and `cargo fmt --all` there lint and format it, `cargo run -- --fixtures` starts its simulator, and `cargo xtask` builds and packs it for the TV ([LG.md](LG.md#building-and-testing)) |
 | `bun install && bun run check` in `apps/roku` | Compiles, lints and tests the Roku app ([ROKU.md](ROKU.md)) |
 | `python -m unittest discover -s tests` in `apps/kodi` | Tests the Kodi add-on ([KODI.md](KODI.md)) |
 | `swift test --package-path apps/apple/PleyKit` | Tests the Apple apps' packages on a Mac; [APPLE.md](APPLE.md#building-and-testing) has the simulator tests and the apps' `xcodebuild` builds |
-| `scripts/build.ps1` (or `build.sh`) | Builds the server's release archive locally |
+| `scripts/build.ps1` (or `build.sh`) | Builds the server's release archive locally; on a Mac, `build.sh --archive` makes PleyServer.app's disk image too |
 | `scripts/build-spk.sh` | Builds the Synology package from the static Linux archive ([deploy/synology](../deploy/synology/README.md)) |
+| `scripts/build-app.sh` | Builds PleyServer.app and its disk image from a macOS release folder, on a Mac ([deploy/README.md](../deploy/README.md#macos)) |
 
 Rust tests that open a database, start a server or run FFmpeg make their
 temporary folders with `testing::tempdir()` (`common::tempdir()` in the
@@ -92,6 +96,16 @@ files are still open when a test's `TempDir` is dropped, so its folder would
 stay behind in the temporary folder; these are removed once the test's
 thread ends. The LG app's tests do the same with
 `pley_core::device::scratch_dir()`, which `FakeDevice::new` uses too.
+
+The server's integration tests are one test program, `integration`
+(`apps/server/tests/main.rs`), with each file of `apps/server/tests` a module
+of it: a program of their own each would link the whole server again, about
+120 MB of disk apiece. A new file goes in `tests/main.rs`'s list, which a
+test checks. `cargo test -p pley-server --test integration live_tv::` runs the
+tests whose names contain `live_tv::`, here one file's (`api::` also matches
+`plex_api::`). `lifecycle.rs`, `logging.rs` and `shutdown.rs` are programs of
+their own, as they change what their whole process shares: the servers that
+`lifecycle.rs` starts keep Ctrl+C and SIGTERM from ending it.
 
 `apps/server/clippy.toml` and `apps/transcoder/clippy.toml` name what the
 server and the transcoder mustn't call themselves, and why: an HTTP client

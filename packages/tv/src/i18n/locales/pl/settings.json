@@ -1,0 +1,239 @@
+{
+  "language": {
+    "label": "Język",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
+    },
+    "automatic": "Automatycznie ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Format daty",
+    "automatic": "Automatycznie ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Format godziny",
+    "automatic": "Automatycznie ({{example}})",
+    "hours24": "24-godzinny ({{example}})",
+    "hours12": "12-godzinny ({{example}})"
+  },
+  "title": "Ustawienia",
+  "categories": {
+    "profile": "Profil",
+    "playback": "Odtwarzanie",
+    "audio": "Dźwięk",
+    "display": "Napisy i ekran",
+    "appearance": "Wygląd",
+    "server": "Serwer",
+    "diagnostics": "Diagnostyka",
+    "about": "Informacje",
+    "signout": "Wyloguj się"
+  },
+  "profile": {
+    "managed": "Profil zarządzany",
+    "switch": "Zmień profil",
+    "audioLanguage": "Język dźwięku",
+    "fileDefault": "Domyślny z pliku",
+    "subtitles": "Napisy",
+    "subtitleLanguage": "Język napisów",
+    "sameAsAudio": "Taki sam jak język dźwięku",
+    "changeOnWeb": "zmień w przeglądarce",
+    "readOnly": "Ten serwer nie pozwala aplikacji ich zmieniać: zmień je w przeglądarce",
+    "history": "Historia oglądania",
+    "sortLibraries": "Zmień kolejność bibliotek",
+    "sortNeedsNewer": "Wymaga nowszej wersji Pley na serwerze",
+    "yourOrder": "Twoja kolejność na wszystkich urządzeniach",
+    "alwaysStartAs": "Zawsze uruchamiaj jako",
+    "usedLast": "Ostatnio używany profil",
+    "web": "Zarządzaj kontem w przeglądarce",
+    "webHint": "Nazwa, zdjęcie, hasło, PIN, logowanie dwuetapowe, urządzenia i aplikacje"
+  },
+  "modes": {
+    "off": {
+      "label": "Wyłączone",
+      "hint": "Napisy pozostają wyłączone, dopóki ich nie włączysz."
+    },
+    "forced": {
+      "label": "Tylko obcojęzyczne dialogi",
+      "hint": "Tylko napisy wymuszone, do tekstów na ekranie i obcojęzycznych dialogów."
+    },
+    "foreign": {
+      "label": "Gdy dźwięk jest w innym języku",
+      "hint": "Pełne napisy włączają się, gdy dźwięk nie jest w twoim języku napisów."
+    },
+    "always": {
+      "label": "Zawsze",
+      "hint": "Napisy w twoim języku włączają się zawsze, gdy są dostępne."
+    }
+  },
+  "playback": {
+    "quality": "Jakość",
+    "automatic": "Automatycznie",
+    "original": "Oryginał",
+    "automaticHint": "Dostosowuje się do warunków",
+    "originalHint": "Pełna jakość. Przy wolnym połączeniu możliwe buforowanie",
+    "autoplay": "Automatycznie odtwarzaj następny odcinek",
+    "autoplayHint": "Po 10-sekundowym odliczaniu",
+    "details": "Szczegóły odtwarzania",
+    "detailsHint": "Pokazuje na obrazie, jak odtwarzane jest wideo (bezpośrednio, remux lub transkodowanie)",
+    "player": "Odtwarzacz",
+    "playerAuto": "Automatycznie",
+    "playerAutoHint": "AVPlay albo odtwarzacz przeglądarki telewizora, gdy AVPlay nie może przewijać pliku",
+    "playerAvplay": "Tylko AVPlay",
+    "playerAvplayHint": "AVPlay Samsunga dla każdego wideo, jak dotąd"
+  },
+  "audio": {
+    "intro": "Dolby Digital, Dolby Digital Plus i Atmos są zawsze przekazywane bez zmian. Włącz TrueHD i DTS, jeśli twój amplituner je obsługuje; w przeciwnym razie Pley je przekonwertuje.",
+    "truehd": "Przekazuj Dolby TrueHD",
+    "truehdHint": "Tylko z amplitunerem, który przyjmuje TrueHD z telewizora",
+    "dts": "Przekazuj DTS",
+    "dtsHint": "Tylko z amplitunerem, który odbiera DTS z telewizora",
+    "streamSurround": "Dźwięk przestrzenny w konwertowanych wideo",
+    "streamSurroundHint": "Wyłącz, jeśli wideo odtwarza się bez dźwięku"
+  },
+  "display": {
+    "size": "Rozmiar napisów",
+    "sizes": {
+      "small": "Małe",
+      "normal": "Średnie",
+      "large": "Duże",
+      "largest": "Największe"
+    },
+    "background": "Tło napisów",
+    "box": "Ciemne pole",
+    "outline": "Brak, z obrysem",
+    "font": "Czcionka napisów",
+    "fonts": {
+      "default": "Domyślna",
+      "serif": "Szeryfowa",
+      "mono": "O stałej szerokości",
+      "casual": "Swobodna"
+    },
+    "position": "Położenie napisów",
+    "positions": {
+      "bottom": "Na dole",
+      "raised": "Nieco wyżej",
+      "higher": "Wyżej",
+      "highest": "Najwyżej"
+    },
+    "motion": "Ogranicz ruch",
+    "motionHint": "Bez powiększania, przesuwania i przenikania: elementy zmieniają się w miejscu"
+  },
+  "server": {
+    "none": "Brak serwera",
+    "thisTv": "Serwer używany przez ten telewizor",
+    "switch": "Zmień serwer"
+  },
+  "diagnostics": {
+    "title": "Diagnostyka",
+    "open": "Otwórz diagnostykę",
+    "openHint": "Co ten telewizor dekoduje i wyświetla, i dlaczego",
+    "app": "Aplikacja",
+    "model": "Model",
+    "system": "System",
+    "firmware": "Oprogramowanie",
+    "engine": "Silnik przeglądarki",
+    "tier": "Klasa",
+    "tiers": {
+      "low": "niska",
+      "mid": "średnia",
+      "high": "wysoka"
+    },
+    "line": "{{label}}: {{value}}",
+    "thisTv": "Ten telewizor",
+    "plays": "Co odtwarza",
+    "checking": "Sprawdzanie, co odtwarza ten telewizor…",
+    "failed": "Nie udało się sprawdzić tego telewizora.",
+    "again": "Sprawdź ponownie",
+    "caps": {
+      "tv": "Telewizor: {{model}}",
+      "tvFirmware": "Telewizor: {{model}} (oprogramowanie {{firmware}})",
+      "tizen": "Tizen {{version}} (modele z {{year}} r.)",
+      "panel": "Ekran: {{panel}}",
+      "hdr": "HDR: {{list}} · żaden telewizor Samsung nie wyświetla Dolby Vision",
+      "none": "brak",
+      "video": "Wideo: {{list}}",
+      "audio": "Dekodowany dźwięk: {{list}}",
+      "receiver": "Wysyłane do amplitunera: {{list}}",
+      "receiverOutput": "Wysyłane do amplitunera: {{list}} (wyjście dźwięku: {{output}})",
+      "nothing": "nic",
+      "streams": "Strumienie: HLS {{list}}"
+    }
+  },
+  "about": {
+    "appName": "Pley dla telewizorów Samsung",
+    "version": "Wersja",
+    "licences": "Licencje open source",
+    "credits": "Podziękowania"
+  },
+  "signOut": {
+    "intro": "Wyloguj ten telewizor z serwera. Aby zalogować się ponownie, potrzebny będzie nowy kod.",
+    "introServer": "Wyloguj ten telewizor z serwera {{server}}. Aby zalogować się ponownie, potrzebny będzie nowy kod.",
+    "button": "Wyloguj się",
+    "title": "Wylogować się?",
+    "body": "Ten telewizor wyloguje się z serwera {{server}}."
+  },
+  "web": {
+    "title": "Zarządzaj kontem w przeglądarce",
+    "body": "Zeskanuj kod telefonem albo wejdź na ten adres na telefonie lub komputerze w tej samej sieci:"
+  },
+  "history": {
+    "title": "Historia oglądania",
+    "loadFailed": "Nie udało się wczytać historii oglądania",
+    "empty": "Nie ma jeszcze historii",
+    "emptyText": "Tutaj pojawiają się filmy, odcinki i utwory, które dokończysz.",
+    "plays_one": "{{count}} odtworzenie",
+    "plays_few": "{{count}} odtworzenia",
+    "plays_many": "{{count}} odtworzeń",
+    "plays_other": "{{count}} odtworzenia",
+    "loadingMore": "Wczytywanie…",
+    "remove": "Usuń „{{title}}” z historii"
+  },
+  "theme": {
+    "title": "Motyw",
+    "hint": "Jak aplikacja Pley wygląda dla ciebie na tym telewizorze. Każdy profil ma własny motyw.",
+    "names": {
+      "midnight": "Północ",
+      "midday": "Południe",
+      "starlight": "Blask gwiazd",
+      "twilight": "Zmierzch",
+      "moonlight": "Blask księżyca",
+      "nightshade": "Wilcza jagoda",
+      "greenlight": "Zielone światło",
+      "sunshine": "Słońce",
+      "blacklight": "Czarne światło"
+    },
+    "about": {
+      "midnight": "Światła zgaszone, popcorn gotowy",
+      "midday": "Północ, ale w porze brunchu",
+      "starlight": "Szampan bez kaca",
+      "twilight": "Zachód słońca bez oparzeń",
+      "moonlight": "Tryb smokingowy",
+      "nightshade": "Czai się w paprociach",
+      "greenlight": "Dotknij trawy, nie wychodząc z domu",
+      "sunshine": "Pora na soczek",
+      "blacklight": "Zero kolorów, zero stresu"
+    },
+    "accent": {
+      "title": "Akcent",
+      "hint": "Dotyczy przycisków, linków i innych wyróżnionych elementów.",
+      "own": "Domyślny",
+      "names": {
+        "sky": "Niebo",
+        "violet": "Fiolet",
+        "miami": "Miami",
+        "gold": "Złoto",
+        "mint": "Mięta",
+        "amber": "Bursztyn"
+      }
+    }
+  }
+}

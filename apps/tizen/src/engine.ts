@@ -1,4 +1,4 @@
-import type { EngineListener, EngineSource, EngineStats, EngineStatus, EngineTrack, PlayerEngine } from "pley-tv/player/engine";
+import { seekError, type EngineListener, type EngineSource, type EngineStats, type EngineStatus, type EngineTrack, type PlayerEngine, type SeekFailure } from "pley-tv/player/engine";
 import type { EngineError } from "pley-tv/player/recovery";
 
 /** AVPlay's error names as the session's recovery reads them. */
@@ -6,8 +6,10 @@ export function avplayError(error: string, source: EngineSource | null, httpStat
   const e = String(error);
   if (httpStatus === 410) return { kind: "stopped", message: null };
   if (httpStatus && httpStatus >= 400) return { kind: "http", status: httpStatus, detail: e };
-  if (/NOT_SUPPORTED_FILE/.test(e)) return { kind: "unsupported", audio: false, container: true, detail: e };
-  if (/NOT_SUPPORTED_FORMAT|NOT_SUPPORTED/.test(e)) return { kind: "unsupported", audio: /audio/i.test(e), container: false, detail: e };
+  // AVPlay says only that it couldn't, whatever failed (vague): a 2019 set fails a file now and then that plays the next time.
+  // Its documented names never mention audio; `audio` is for any that would.
+  if (/NOT_SUPPORTED_FILE/.test(e)) return { kind: "unsupported", audio: false, container: true, detail: e, vague: true };
+  if (/NOT_SUPPORTED_FORMAT|NOT_SUPPORTED/.test(e)) return { kind: "unsupported", audio: /audio/i.test(e), container: false, detail: e, vague: true };
   if (/CONNECTION_FAILED|NETWORK|TIMEOUT/.test(e)) return { kind: "network", detail: e };
   if (/INVALID_URI|NO_SUCH_FILE/.test(e)) return { kind: "http", status: 404, detail: e };
   if (source?.hls && /INVALID|PLAYLIST|MANIFEST/.test(e)) return { kind: "playlist", detail: e };
@@ -44,6 +46,15 @@ export const STAYED_MS = 1_000;
 /** AVPlay's time this near a seek's target is taken as its own, not a stale one. */
 const HOLD_NEAR_MS = 2_000;
 
+/**
+ * Whether AVPlay at `t` is at a file's start place `target` rather than at
+ * its beginning: near it, or nearer it than the beginning (the keyframe
+ * before it).
+ */
+function startedAt(t: number, target: number): boolean {
+  return t > 0 && (Math.abs(t - target) <= LAND_NEAR_MS || Math.abs(t - target) <= t);
+}
+
 /** The name of what AVPlay failed with, for the console. */
 function nameOf(e: unknown): string {
   return String((e as { name?: string } | null)?.name ?? e);
@@ -61,7 +72,14 @@ function info(track: AvplayTrack): Record<string, string> {
  * Samsung's AVPlay: hardware decoders on a video plane under the page,
  * HDR10 and HDR10+ from the stream itself, Dolby audio sent to a receiver
  * as the TV is set. AVPlay takes one call at a time while it seeks, can't
- * seek to 0, and must be stopped and closed before the next source.
+ * seek to 0, and must be stopped and closed before the next source. While
+ * a seek runs it is asked nothing at all, not even its time or its state
+ * (Samsung: "the other API would not be allowed", until the seek's
+ * callback): what the session reads meanwhile is what the engine last knew.
+ * A file's resume point is told to AVPlay before it prepares, Samsung's way
+ * to set where it starts: it then prepares there, sooner than a seek after
+ * would get it there. Where it prepared at the beginning all the same, and
+ * on sets before 2020, the seek is made once it is prepared.
  */
 export class AvplayEngine implements PlayerEngine {
   readonly name = "AVPlay";
@@ -98,8 +116,9 @@ export class AvplayEngine implements PlayerEngine {
    * A seek AVPlay said it made, to be checked once it plays (`LAND_CHECK_MS`)
    * or at `LAND_CAP_MS`: `played` while it played since (`since`: playing
    * now, from then). Paused, it doesn't move, and isn't judged until it plays.
+   * `unanswered`: AVPlay never answered it, and it was taken as made.
    */
-  private landing: { target: number; origin: number; played: number; since: number | null } | null = null;
+  private landing: { target: number; origin: number; played: number; since: number | null; unanswered: boolean } | null = null;
   /** Bumped by each seek asked for, as it is asked: a seek's outcome once a newer one was asked is moot. */
   private requested = 0;
   /** Whether the source playing is prepared: before, a seek moves where it starts. */
@@ -114,8 +133,26 @@ export class AvplayEngine implements PlayerEngine {
    * plays (the native app gives it playlists that begin there instead).
    */
   private startAfterPlay: number | null = null;
+  /** A file's resume point as AVPlay was told it before it prepared; `refused`: it said no, or threw. */
+  private early: { target: number; refused: boolean } | null = null;
+  /**
+   * A resume point AVPlay took before it prepared, prepared at the beginning
+   * for, and refused a seek to (`how`): its first times playing say whether
+   * it starts there after all.
+   */
+  private startCheck: { target: number; how: SeekFailure } | null = null;
+  /**
+   * The time AVPlay prepared at, for a file it was told to start part-way
+   * and then asked to play: it says "prepared" before it has buffered the
+   * place, and repeats that time until it plays. Not ready, and no first
+   * picture, until it says its buffering is over or its time moves.
+   */
+  private settling: number | null = null;
   private landTimer: ReturnType<typeof setTimeout> | null = null;
   private capTimer: ReturnType<typeof setTimeout> | null = null;
+  /** What AVPlay last said of the source, given while a seek runs (it is asked nothing then). */
+  private lastDuration = 0;
+  private lastTracks: AvplayTrack[] = [];
 
   constructor(host: HTMLElement, uhd: boolean, hlsFromFirstSegment = false) {
     this.player = webapis!.avplay;
@@ -181,6 +218,8 @@ export class AvplayEngine implements PlayerEngine {
         if (mine !== this.seekToken) return;
         this.seekToken++;
         this.clearTimer("watchdog");
+        // The seek is over: AVPlay answers again, before the calls that waited for it run.
+        this.seeking = false;
         try {
           fn(...a);
         } finally {
@@ -208,8 +247,9 @@ export class AvplayEngine implements PlayerEngine {
     this.lastTime = t;
   }
 
-  /** AVPlay's time, when it can say. */
+  /** AVPlay's time, when it can say: not while a seek runs. */
   private currentTime(): number | null {
+    if (this.seeking) return null;
     try {
       return this.player.getCurrentTime();
     } catch {
@@ -217,9 +257,9 @@ export class AvplayEngine implements PlayerEngine {
     }
   }
 
-  private expectLanding(target: number, origin: number): void {
+  private expectLanding(target: number, origin: number, unanswered = false): void {
     this.clearLanding();
-    this.landing = { target, origin, played: 0, since: null };
+    this.landing = { target, origin, played: 0, since: null, unanswered };
     this.armCap();
     if (this.state === "ready") this.landingRuns();
   }
@@ -253,6 +293,7 @@ export class AvplayEngine implements PlayerEngine {
 
   private clearLanding(): void {
     this.landing = null;
+    this.startCheck = null;
     this.clearTimer("landTimer");
     this.clearTimer("capTimer");
   }
@@ -294,15 +335,52 @@ export class AvplayEngine implements PlayerEngine {
       if (t > 0) this.lastTime = t;
       return;
     }
-    console.info(slow ? "[avplay] seek still loading" : "[avplay] seek didn't land", l.target, t);
-    this.refused(l.target, t, slow);
+    console.info(slow ? "[avplay] seek still loading" : l.unanswered ? "[avplay] seek unanswered, didn't land" : "[avplay] seek didn't land", l.target, t);
+    this.refused(l.target, t, slow ? "SEEK_STILL_LOADING" : l.unanswered ? "SEEK_UNANSWERED" : "SEEK_NOT_LANDED", slow);
   }
 
-  /** A seek that didn't get to `target`: the position is where AVPlay is, and the session hears of it. */
-  private refused(target: number, at: number | null, slow = false): void {
+  /** A seek that didn't get to `target` (`how`): the position is where AVPlay is, and the session hears of it. */
+  private refused(target: number, at: number | null, how: SeekFailure, slow = false): void {
     this.hold = null;
     this.lastTime = at !== null && at >= 0 ? at : this.lastTime;
-    this.listener?.seekFailed?.(target, slow);
+    this.listener?.seekFailed?.(target, slow, how);
+  }
+
+  /**
+   * Tells AVPlay where a file starts, between opening it and preparing it.
+   * Its answer isn't waited for: the place it prepared at says what it did.
+   */
+  private startAt(target: number): void {
+    const early = { target, refused: false };
+    this.early = early;
+    const no = () => {
+      early.refused = true;
+    };
+    try {
+      this.player.seekTo(target, () => undefined, no);
+    } catch {
+      no();
+    }
+  }
+
+  /** AVPlay's time as it plays, for a resume point still to be judged by it (`startCheck`). */
+  private checkStart(ms: number): void {
+    const c = this.startCheck;
+    if (!c) return;
+    if (startedAt(ms, c.target)) this.startCheck = null;
+    else if (ms >= STAYED_MS) {
+      this.startCheck = null;
+      console.info("[avplay] resume refused, plays from the start", c.target, ms);
+      this.refused(c.target, ms, c.how);
+    }
+  }
+
+  /** It plays, as far as AVPlay says: the session hears of its first picture, once. */
+  private showFirst(): void {
+    if (this.shown || !this.wantPlay) return;
+    this.shown = true;
+    this.set("ready");
+    this.listener?.firstFrame();
   }
 
   private seekDone(): void {
@@ -324,6 +402,8 @@ export class AvplayEngine implements PlayerEngine {
     this.startMs = source.startMs;
     this.startAfterPlay = null;
     this.lastTime = source.startMs;
+    this.lastDuration = 0;
+    this.lastTracks = [];
     this.set("buffering");
     const p = this.player;
     try {
@@ -331,15 +411,20 @@ export class AvplayEngine implements PlayerEngine {
       p.setListener({
         onbufferingstart: () => mine === this.generation && this.set("buffering"),
         // Not ready before it started (prepared, at its resume point, asked to play): the session would take it as paused.
-        onbufferingcomplete: () => mine === this.generation && this.started && this.set(this.state === "ended" ? "ended" : "ready"),
+        onbufferingcomplete: () => {
+          if (mine !== this.generation) return;
+          // A file that buffered the place it was told to start at plays from this moment.
+          const settled = this.settling !== null;
+          this.settling = null;
+          if (this.started) this.set(this.state === "ended" ? "ended" : "ready");
+          if (settled) this.showFirst();
+        },
         oncurrentplaytime: (ms) => {
           if (mine !== this.generation) return;
           this.accept(ms);
-          if (!this.shown && this.wantPlay) {
-            this.shown = true;
-            this.set("ready");
-            this.listener?.firstFrame();
-          }
+          this.checkStart(ms);
+          if (ms !== this.settling) this.settling = null;
+          if (this.settling === null) this.showFirst();
           const resume = this.startAfterPlay;
           if (resume !== null) {
             this.startAfterPlay = null;
@@ -378,44 +463,60 @@ export class AvplayEngine implements PlayerEngine {
       this.listener?.error(avplayError(String((e as Error)?.name ?? e), source, null));
       return;
     }
+    // AVPlay can't seek to 0; the start of a file needs no seek. A stream isn't told a place: it seeks to it, below.
+    // Nor is a file on a set before 2020 (`hlsFromFirstSegment`): AVPlay takes one there, then plays from 0 when it
+    // didn't read the file's size (docs/TV_PLATFORMS.md).
+    if (!source.hls && this.startMs >= 1000 && !this.hlsFromFirstSegment) this.startAt(Math.round(this.startMs));
     p.prepareAsync(
       () => {
         if (mine !== this.generation) return;
         this.opened = true;
+        const early = this.early;
+        this.early = null;
         try {
           // AVPlay draws a file's own subtitles if asked; the app draws them.
           p.setSilentSubtitle(true);
         } catch {
           // Not on this set.
         }
-        const start = () => {
+        const start = (ready = true) => {
           if (mine !== this.generation) return;
           this.started = true;
           // Asked to play before it says ready, so the session finds it playing.
           if (this.wantPlay) this.resume();
-          this.set("ready");
+          if (ready) this.set("ready");
           if (!this.wantPlay && !this.shown) {
             this.shown = true;
             this.listener?.firstFrame();
           }
           this.listener?.tracks();
         };
-        // AVPlay can't seek to 0; the start of a file needs no seek.
+        // Whether AVPlay was told this place before it prepared (not another, asked for while it opened), and took it.
+        const told = early !== null && !early.refused && early.target === Math.round(this.startMs);
+        // A source opens at its start, unless it was told another place.
+        const opened = early ? (this.currentTime() ?? 0) : 0;
         if (this.startMs >= 1000 && source.hls && this.hlsFromFirstSegment) {
           const target = Math.round(this.startMs);
           this.startAfterPlay = target;
           this.hold = { target, origin: 0, until: Date.now() + HLS_SEEK_WATCHDOG_MS };
           this.lastTime = target;
           start();
-        } else if (this.startMs >= 1000) {
-          const target = Math.round(this.startMs);
+        } else if (told && startedAt(opened, early.target)) {
+          // Prepared at the place: no seek to make. Judged once it plays, as a seek is.
+          this.hold = { target: early.target, origin: 0, until: Date.now() + LAND_CAP_MS };
+          // Asked to play, it still buffers the place: ready once it has (`settling`).
+          this.settling = this.wantPlay ? opened : null;
+          start(!this.wantPlay);
+          this.expectLanding(early.target, 0);
+        } else if (this.startMs >= 1000 || opened >= 1000) {
+          // Not to 0, which AVPlay refuses: the start asked for while it opened, of a file prepared at its resume point.
+          const target = Math.max(100, Math.round(this.startMs));
           const asked = this.requested;
-          // A source opens at its start.
-          this.hold = { target, origin: 0, until: Date.now() + LAND_CAP_MS };
-          const made = (judged = true) => {
+          this.hold = { target, origin: opened, until: Date.now() + LAND_CAP_MS };
+          const made = (judged = true, unanswered = false) => {
             if (mine !== this.generation) return;
             start();
-            if (judged && asked === this.requested) this.expectLanding(target, 0);
+            if (judged && asked === this.requested) this.expectLanding(target, opened, unanswered);
           };
           this.seekPlayer(target, () => made(), (name) => {
             if (mine !== this.generation) return;
@@ -423,9 +524,14 @@ export class AvplayEngine implements PlayerEngine {
             // It plays from where it is rather than not at all; the session decides what next.
             start();
             if (asked !== this.requested) return;
+            if (told) {
+              // AVPlay took the place before it prepared: where it plays says whether it starts there after all.
+              this.startCheck = { target, how: seekError(name) };
+              return;
+            }
             const at = this.currentTime();
-            this.refused(target, at !== null && at > 0 ? at : 0);
-          }, () => made(!source.hls));
+            this.refused(target, at !== null && at > 0 ? at : 0, seekError(name));
+          }, () => made(!source.hls, true));
         } else start();
       },
       (e) => mine === this.generation && this.listener?.error(avplayError(String((e as { name?: string })?.name ?? e), source, this.httpStatus)),
@@ -500,12 +606,12 @@ export class AvplayEngine implements PlayerEngine {
       // Making the seek before saying it waits: the session takes the wait for the seek's, not a stall.
       this.seeking = true;
       this.set("buffering");
-      const made = (judged = true) => {
+      const made = (judged = true, unanswered = false) => {
         if (mine !== this.requested) return;
         // Tizen 5's player can be left paused by a seek in a stream: it plays on when meant to.
         if (this.wantPlay) this.resume();
         if (this.state === "buffering") this.set("ready");
-        if (judged) this.expectLanding(target, from);
+        if (judged) this.expectLanding(target, from, unanswered);
       };
       const hls = this.source?.hls === true;
       // A seek AVPlay refuses leaves it playing where it was: it doesn't stay waiting.
@@ -513,8 +619,8 @@ export class AvplayEngine implements PlayerEngine {
         if (mine !== this.requested) return;
         console.info("[avplay] seek refused", target, name);
         if (this.state === "buffering") this.set(before === "buffering" || before === "idle" ? "ready" : before);
-        this.refused(target, this.currentTime());
-      }, () => made(!hls));
+        this.refused(target, this.currentTime(), seekError(name));
+      }, () => made(!hls, true));
     });
   }
 
@@ -524,6 +630,8 @@ export class AvplayEngine implements PlayerEngine {
     this.seekToken++;
     this.hold = null;
     this.startAfterPlay = null;
+    this.early = null;
+    this.settling = null;
     this.clearTimer("watchdog");
     this.clearLanding();
     try {
@@ -551,6 +659,8 @@ export class AvplayEngine implements PlayerEngine {
   }
 
   positionMs(): number {
+    // While a seek runs, the place it goes to.
+    if (this.seeking) return this.lastTime;
     try {
       const t = this.player.getCurrentTime();
       if (t > 0) this.accept(t);
@@ -561,11 +671,13 @@ export class AvplayEngine implements PlayerEngine {
   }
 
   durationMs(): number {
+    if (this.seeking) return this.lastDuration;
     try {
-      return Math.max(0, this.player.getDuration());
+      this.lastDuration = Math.max(0, this.player.getDuration());
     } catch {
       return 0;
     }
+    return this.lastDuration;
   }
 
   /** AVPlay doesn't say how far it has buffered: just the position. */
@@ -579,7 +691,7 @@ export class AvplayEngine implements PlayerEngine {
   /** The plane to the area, in AVPlay's 1920×1080 space (twice the canvas); letterboxed inside it. */
   setArea(area: { left: number; top: number; width: number; height: number } | null): void {
     this.area = area;
-    if (this.source) this.placePlane();
+    if (this.source) this.run(() => this.placePlane());
   }
 
   private placePlane(): void {
@@ -596,6 +708,7 @@ export class AvplayEngine implements PlayerEngine {
 
   /** A stream's bandwidth as AVPlay measures it (bits a second); nothing for a file. */
   bandwidthKbps(): number | null {
+    if (this.seeking) return null;
     try {
       const bps = Number(this.player.getStreamingProperty("CURRENT_BANDWIDTH"));
       return bps > 0 ? bps / 1000 : null;
@@ -615,6 +728,8 @@ export class AvplayEngine implements PlayerEngine {
   }
 
   playing(): boolean {
+    // A seek leaves it as it was meant to be, playing or paused.
+    if (this.seeking) return this.wantPlay && this.started;
     try {
       return this.player.getState() === "PLAYING";
     } catch {
@@ -623,11 +738,14 @@ export class AvplayEngine implements PlayerEngine {
   }
 
   private tracksOf(type: "AUDIO" | "TEXT" | "VIDEO"): AvplayTrack[] {
-    try {
-      return this.player.getTotalTrackInfo().filter((t) => t.type === type);
-    } catch {
-      return [];
+    if (!this.seeking) {
+      try {
+        this.lastTracks = this.player.getTotalTrackInfo();
+      } catch {
+        return [];
+      }
     }
+    return this.lastTracks.filter((t) => t.type === type);
   }
 
   audioTracks(): EngineTrack[] {
@@ -655,7 +773,27 @@ export class AvplayEngine implements PlayerEngine {
     return null;
   }
 
+  /**
+   * A video stream in AVPlay's lists, whatever it says of its size: the
+   * size can be missing from a stream's details, or reading the streams
+   * can fail, on a channel that has its picture.
+   */
+  hasVideo(): boolean | null {
+    if (this.seeking) return null;
+    const listed: AvplayTrack[] = [];
+    for (const read of [() => this.player.getCurrentStreamInfo(), () => this.player.getTotalTrackInfo()]) {
+      try {
+        listed.push(...read());
+      } catch {
+        // The other list may say.
+      }
+    }
+    if (listed.some((s) => s.type === "VIDEO")) return true;
+    return listed.some((s) => s.type === "AUDIO") ? false : null;
+  }
+
   stats(): EngineStats | null {
+    if (this.seeking) return null;
     let streams: AvplayTrack[] = [];
     try {
       streams = this.player.getCurrentStreamInfo();

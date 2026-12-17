@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_search_field">Filme, Serien, Personen suchen…</string>
+    <string name="tv_search_recent">Letzte Suchen</string>
+    <string name="tv_search_recent_clear">Löschen</string>
+    <string name="tv_search_empty_title">Deine Mediatheken durchsuchen</string>
+    <string name="tv_search_empty_body">Finde Filme, Serien, Folgen, Personen, Künstler, Alben, Titel und Live-TV-Sender.</string>
+    <string name="tv_search_none_title">Keine Ergebnisse für „%1$s“</string>
+    <string name="tv_search_none_body">Versuch eine andere Schreibweise oder weniger Wörter.</string>
+    <string name="tv_search_failed">Suche fehlgeschlagen</string>
+    <string name="tv_search_retry">Erneut versuchen</string>
+    <string name="tv_search_loading">Wird gesucht…</string>
+
+    <string name="tv_search_group_people">Personen</string>
+    <string name="tv_search_group_live">Live-TV</string>
+    <string name="tv_search_group_movies">Filme</string>
+    <string name="tv_search_group_shows">Serien</string>
+    <string name="tv_search_group_seasons">Staffeln</string>
+    <string name="tv_search_group_episodes">Folgen</string>
+    <string name="tv_search_group_artists">Künstler</string>
+    <string name="tv_search_group_albums">Alben</string>
+    <string name="tv_search_group_tracks">Titel</string>
+</resources>

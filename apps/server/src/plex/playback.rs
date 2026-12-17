@@ -654,6 +654,8 @@ pub async fn universal_start(
         controls: Controls::new(),
         device_name: client.device_name.clone().or_else(|| client.product.clone()),
         device_kind: None,
+        fallback_reason: None,
+        player_error: None,
         hdr_transcodes: false,
         fmp4_segments: false,
         download: false,

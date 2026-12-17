@@ -1,11 +1,13 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
 /// One tile: its picture in its shape (without one, its title's gradient
 /// with Pley's mark and its library's glyph, the caption naming it), a
 /// caption of one or two lines, and over the picture the progress while in
-/// progress, a check once watched, or a show's unwatched episodes. One
+/// progress, a check once watched, or a show's unwatched episodes, and its
+/// file's quality badges where the listing asks for them ("4K", "DV"). One
 /// element for VoiceOver ("Arrival, 2016", "watched", "Opens its page").
 /// The pointer lifts it on iPad; on the Mac, hovering grows it a little, or
 /// outlines it under Reduce Motion, and shows a play button over a video's
@@ -23,6 +25,8 @@ struct ArtworkTile: View {
     let open: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
     @State private var hovering = false
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
@@ -109,6 +113,7 @@ struct ArtworkTile: View {
                 }
             }
             .overlay(alignment: .topTrailing) { badge }
+            .overlay(alignment: .bottomLeading) { QualityBadges(badges: tile.badges) }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
             .overlay {
                 if hovering && reduceMotion {
@@ -121,7 +126,7 @@ struct ArtworkTile: View {
         if tile.unwatched > 0 {
             Text(verbatim: "\(tile.unwatched)")
                 .font(.caption2.bold().monospacedDigit())
-                .foregroundStyle(.white)
+                .foregroundStyle(palette[.accentFg])
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(Color.accentColor, in: Capsule())
@@ -129,7 +134,7 @@ struct ArtworkTile: View {
         } else if tile.watched {
             Image(systemName: "checkmark.circle.fill")
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, Color.accentColor)
+                .foregroundStyle(palette[.accentFg], Color.accentColor)
                 .font(.body)
                 .padding(6)
         }
@@ -143,11 +148,36 @@ struct ArtworkTile: View {
             if !tile.subtitle.isEmpty {
                 Text(tile.subtitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A file's quality ("4K", "DV") at the foot of its picture: white on
+/// black, as over any picture, whatever the theme.
+private struct QualityBadges: View {
+    let badges: [String]
+
+    var body: some View {
+        if !badges.isEmpty {
+            HStack(spacing: 4) {
+                ForEach(badges, id: \.self) { badge in
+                    Text(verbatim: badge)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 3))
+                }
+            }
+            .padding(.leading, 6)
+            .padding(.bottom, 8)
+            // The tile's label reads them.
+            .accessibilityHidden(true)
+        }
     }
 }
 

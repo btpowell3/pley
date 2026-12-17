@@ -75,17 +75,19 @@ the device; until the TV has heard it for that profile, the start asks
 
 ### Language
 
-Pley is in English, French, Spanish, Simplified Chinese and Traditional
-Chinese. The app shows the language of the account, else this device's
+Pley is in English, French, Spanish, German, Polish, Turkish, Simplified
+Chinese, Traditional Chinese, Japanese and Korean. The app shows the language of the account, else this device's
 (one picked with the globe, below, else the first of the device's
 languages that Pley has), else the server language, else English
 ([API.md](API.md#language)): `language` of `GET /api/auth/me` and of
 `GET /api/server`, which the app asks while signed in. Without an account
 (no server chosen, or signed out of the one chosen), it shows this
 device's. A code Pley doesn't have counts as none, and a region doesn't
-count for the first three (`fr-CA` is French). Chinese is the one pair a
-tag's region or script chooses: `zh-CN`, `zh-Hans` and plain `zh` are
-Simplified, `zh-TW`, `zh-Hant`, `zh-HK` and `zh-MO` Traditional.
+count but in Chinese (`fr-CA` is French, `pl-PL` and `pl_PL` Polish,
+`de-AT` German, `tr-TR` Turkish, `ja-JP` Japanese, `ko-KR` Korean).
+Chinese is the one pair a tag's region or script chooses: `zh-CN`,
+`zh-Hans` and plain `zh` are Simplified, `zh-TW`, `zh-Hant`, `zh-HK` and
+`zh-MO` Traditional.
 
 The screens shown before signing in have a globe, labeled with the
 language shown by its mark ("FR", or "简"/"繁" for the two Chineses) and
@@ -97,8 +99,8 @@ bottom right of "Choose your server", on the forget hint's line, and at
 the top right of the code screen, on the logo's line: Down from the
 buttons, or Up from Change server, reaches it, and Left or Right never
 does. It opens **Automatic (English)** (the device's language where Pley
-has it, else English), then English, Français, Español, 简体中文 and
-繁體中文, each named in itself,
+has it, else English), then English, Français, Español, Deutsch,
+Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself,
 the current choice checked: in a sheet on phones, in a side panel on TVs,
 as Settings' choices open. A pick shows at once and is this device's
 language, kept on the device and read before the first screen; Automatic
@@ -108,8 +110,8 @@ Automatic means this one.
 Settings has a **Language** row, on phones at the top and on TVs under
 Profile: **Automatic**, naming what that is on this device ("Automatic
 (Français)": this device's language, or the server's on a device in a
-language Pley doesn't have), then English, Français, Español, 简体中文
-and 繁體中文, each named in itself. A choice is the account's, on every
+language Pley doesn't have), then English, Français, Español, Deutsch,
+Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself. A choice is the account's, on every
 device it signs in on (`PUT /api/me/language`); it shows at once, and is
 put back, with a word, if the server refuses. A Pley from before languages
 keeps no account's language (its `GET /api/server` names none, and the route
@@ -138,12 +140,31 @@ app keeps it itself, and remakes its screens when it changes. A player open then
 plays on: on Android 13 and later its words change where they are, below
 the next time it opens.
 
-Dates, times and numbers follow the language shown, in the device's
-region when the device is in that language (en-GB keeps its 24-hour
-clock, a zh-TW device its numbers). The app's requests to its server say
-the language shown
-(`Accept-Language`), in which the server writes the titles of Home's and
-the libraries' rows; they are asked for again when it changes.
+Settings has a **Date format** and a **Time format**, beside Language:
+on phones in their own group under it, on TVs under Profile right after
+it. Date format offers Automatic, then 5 Dec 2026, Dec 5, 2026,
+05.12.2026, 05/12/2026, 12/05/2026 and 2026-12-05, each written with
+today's date; Time format offers Automatic, 24-hour and 12-hour, each with
+the time now. Both are kept on the device, not for the account, and a pick
+shows at once wherever a date or a time is written: item pages, Live TV's
+guide and times, requests, the TV player's clock, the remote and the
+dashboard. Automatic writes a date as the language shown does, except
+English, whose order is the device's region's (the country of its first
+language): month first in the United States and the few regions that
+write it so, day first everywhere else. Automatic's clock is the device's
+12- or 24-hour setting, followed as it changes. When an administrator set
+the server's own Date format or Time format (`GET /api/server`'s
+`date_format` and `time_format`), Automatic writes with that instead, and
+its choice shows it; the app keeps the last the server said, for a start
+offline, and another server's are its own. [TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)
+has the rule every app shares, which
+`packages/tv/test/fixtures/date-format.json` holds each app to.
+
+Numbers follow the language shown, in the device's region when the device is
+in that language (a zh-TW device keeps its numbers). The app's requests to
+its server say the language shown (`Accept-Language`), in which the server
+writes the titles of Home's and the libraries' rows; they are asked for
+again when it changes.
 
 An open page follows a change at once: its words, and the runtimes, times
 left, "3 hours ago", episode numbers and track languages it writes. Tiles
@@ -454,13 +475,13 @@ A device's controls, top to bottom:
 - the poster or the channel's logo, and what plays: an episode's show,
   season and number over its title, a track over its artist, a channel's
   number and name over Live TV, a movie over its year;
-- how far it is, estimated each second while it plays from the last
-  report, its age and the time since, by the phone's clock: a slider when
-  its player seeks, a bar otherwise. On Live TV, the program on, a thin
-  bar of how far it is by the phone's clock, from when it started to when
-  it ends (the channel's `now_start` and `now_stop`), its times as the
-  phone writes them ("20:00 – 21:00"), and **Next:** the program after
-  it; no seek bar;
+- how far it is, estimated each second while it plays from the last report,
+  its age and the time since, by the phone's clock: a slider when its player
+  seeks, a bar otherwise. On Live TV, the program on, a thin bar of how far
+  it is by the phone's clock, from when it started to when it ends (the
+  channel's `now_start` and `now_stop`), its times as Settings' Time format
+  writes them ("20:00 – 21:00"), and **Next:** the program after it; no seek
+  bar;
 - **Skip Intro** or **Skip Credits** at the end of the poster's row while
   what plays is in an intro or the credits of its file (the session's
   `markers`), from the start until a second before the end, where its
@@ -815,9 +836,12 @@ With reduced motion they change in place.
 
 Search asks the server for up to 200 titles, 200 people and 200 Live TV
 channels (`GET /api/search?limit=200`), the most it gives, and shows every
-one: a row per group (Movies, Shows, Seasons, Episodes, Artists, Albums,
-Tracks, Live TV, People) on phones and TVs, each scrolling sideways, with
-no See all. TMDB's Discover row comes after them ([Requests](#requests)).
+one: a row per group on phones and TVs, each scrolling sideways, with no
+See all. The groups of titles (Movies, Shows, Seasons, Episodes, Artists,
+Albums, Tracks, Books) come in the order the server first lists each kind,
+which puts the titles whose name was typed before those found by the
+words of their summary; Live TV and People follow them. TMDB's Discover
+row comes after them ([Requests](#requests)).
 
 ### Up Next
 
@@ -1433,7 +1457,7 @@ last half minute of each track.
 
 "Hey Google, play … on Pley" plays the music playlist named so (by the
 name the Assistant heard, or said with a word for a playlist, as in "my
-Night Drive playlist", in English, French and Spanish), else the closest
+Night Drive playlist", in English, French, Spanish, German, Polish, Turkish, Japanese and Korean), else the closest
 artist (shuffled), album, track or book (where the profile is in it).
 Asked for as an artist, an album or a song ("play the album Night Drive
 by …"), as the Assistant tells apps, it plays the closest of that kind,
@@ -1724,11 +1748,18 @@ Rules the build keeps:
 
 Each module keeps the words people read in
 `src/main/res/values/strings_<area>.xml`, with the same file in
-`values-fr/`, `values-es/`, `values-zh-rCN/` and `values-zh-rTW/`; a count
-is a `<plurals>` (English one and other, French and Spanish one, many and
-other, Chinese only `other`). Lint fails on a word, or a
-count's form, missing in one of them (`MissingTranslation`,
-`MissingQuantity`, set in `build-logic`).
+`values-fr/`, `values-es/`, `values-zh-rCN/`, `values-zh-rTW/`,
+`values-pl/`, `values-de/`, `values-tr/`, `values-ja/` and `values-ko/`; a count is a
+`<plurals>` (English, German and Turkish one and other, French and
+Spanish one, many and other, Chinese, Japanese and Korean only `other`, Polish
+one, few, many and other). Lint
+fails on a word, or a count's form, missing in one of them
+(`MissingTranslation`, `MissingQuantity`, set in `build-logic`).
+Capitals the code makes of words (a badge or heading in upper case, an
+error's first letter) follow the language shown, so Turkish writes "i" as
+"İ"; codes, codecs and file extensions are cased without a language.
+A sentence the code ends (an error alone) takes the language's full
+stop: "。" in Japanese and Chinese, "." in the others.
 
 Words made where nothing is drawn (a ViewModel, an error, the player's
 messages) are a `UiText` (`:core:common`): a resource and its arguments,
@@ -1747,6 +1778,13 @@ service's resources, `AppLanguage.formatWords()` where a ViewModel builds
 its state. A ViewModel that keeps what they write combines
 `AppLanguage.shown`, so it builds its state again when the language
 changes.
+
+Dates and times of day are a `DateTimeWriter`'s (`:core:model`'s
+`DateFormats.kt`, the shared rule): `dateTimes()` in Compose,
+`DateTimes.writer()` (`:core:common`) where nothing is drawn. Each date is
+written in one of four forms: `Full` ("5 Dec 2026"), `Long` ("5 December
+2026"), `Short` ("5 Dec") or `Weekday` ("Sat 5 Dec"). A ViewModel that
+keeps dates combines `DateTimes.formats` too.
 
 ### Commands
 

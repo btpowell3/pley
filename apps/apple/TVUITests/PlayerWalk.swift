@@ -33,14 +33,14 @@ extension Walk {
             remote.press(.up)
             _ = menu.waitForExistence(timeout: 2)
         }
-        select(menu, "\(name) in the transport bar", first: [.up, .right], file: file, line: line)
+        select(menu, "\(name) in the transport bar", first: [.left, .down], file: file, line: line)
     }
 
     func playerExtras(movies: Int) async {
         openGrid("Movies")
         select(titled("Direct H264", in: "library.grid"), "Direct H264 in Movies", first: [.down, .right])
         let play = wait(button("item.play"), "Direct H264's Play")
-        select(play, "Play", first: [.up, .left])
+        select(play, "Play", first: [.left, .up])
         await eventually("the player covers the page") { !(play.exists && play.isHittable) }
         sleep(3)
 
@@ -68,7 +68,7 @@ extension Walk {
                 remote.press(.up)
                 _ = pip.waitForExistence(timeout: 2)
             }
-            select(pip, "Picture in Picture in the transport bar", first: [.up, .left])
+            select(pip, "Picture in Picture in the transport bar", first: [.left, .up])
             await eventually("the page shows behind Picture in Picture") { play.exists && play.isHittable }
             shot("82-picture-in-picture")
             await eventually("the playback goes on in Picture in Picture") {

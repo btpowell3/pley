@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { MediaFile, MediaStream, PlaybackInfo, TranscodeInfo } from "../src/api/types";
-import { automaticAudioLabel, dynamicRangeBadges, isForcedSubtitle, qualityBadges, startingAudio, streamLabel, streamRange, summaryBadges } from "../src/format/format";
+import type { ItemDetail, ItemSummary, MediaFile, MediaStream, PlaybackInfo, TranscodeInfo } from "../src/api/types";
+import { automaticAudioLabel, dynamicRangeBadges, isForcedSubtitle, isInProgress, qualityBadges, startingAudio, streamLabel, streamRange, summaryBadges } from "../src/format/format";
 import { dolbyVisionDetails, streamBlock } from "../src/format/media-info";
 import { buildDetails, shownAs, videoLabel } from "../src/player/details";
+import { startMs } from "../src/player/plan";
 
 const video = (s: Partial<MediaStream>): MediaStream =>
   ({ index: 0, kind: "video", codec: "hevc", width: 3840, height: 2160, language: null, title: null, default: true, forced: false, ...s }) as MediaStream;
@@ -113,5 +114,22 @@ describe("the playback details", () => {
       sideload: false,
     });
     expect(details.rows.filter((r) => r.label === "Shown as")[0]?.value).toBe("HDR10 (Dolby Vision base layer)");
+  });
+});
+
+describe("a place to resume", () => {
+  const movie = (position_ms: number, watched: boolean) =>
+    ({ id: 1, kind: "movie", duration_ms: 120_000, user_state: { position_ms, watched, play_count: 1 } }) as ItemSummary;
+
+  it("shows for a rewatch stopped part way, as for a first watch", () => {
+    expect(isInProgress(movie(30_000, false))).toBe(true);
+    expect(isInProgress(movie(30_000, true))).toBe(true);
+    expect(isInProgress(movie(0, true))).toBe(false);
+  });
+
+  it("is where Play starts, unless asked for the start", () => {
+    const rewatch = movie(30_000, true) as ItemDetail;
+    expect(startMs(rewatch, { itemId: 1 })).toBe(30_000);
+    expect(startMs(rewatch, { itemId: 1, fromStart: true })).toBe(0);
   });
 });

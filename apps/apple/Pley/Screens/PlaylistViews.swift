@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -55,7 +56,7 @@ struct PlaylistsView: View {
         case .loaded:
             ScrollView {
                 if let notice = model.notice {
-                    Text(asSentence(notice)).font(.footnote).foregroundStyle(.red).padding(.horizontal)
+                    Text(asSentence(notice)).font(.footnote).dangerText().padding(.horizontal)
                 }
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
                     ForEach(model.cards) { card in
@@ -126,20 +127,24 @@ struct PlaylistView: View {
             StateView(kind: .empty(symbol: "music.note.list", text: PlaylistModel.notFoundTitle, action: nil))
         case .loaded:
             List {
-                Section {
-                    header
-                        .listRowSeparator(.hidden)
-                }
-                Section {
-                    if model.rows.isEmpty {
-                        Text(PlaylistModel.emptyTitle).foregroundStyle(.secondary)
+                Group {
+                    Section {
+                        header
+                            .listRowSeparator(.hidden)
                     }
-                    ForEach(model.rows) { row in
-                        entry(row)
+                    Section {
+                        if model.rows.isEmpty {
+                            Text(PlaylistModel.emptyTitle).mutedText()
+                        }
+                        ForEach(model.rows) { row in
+                            entry(row)
+                        }
+                        .onMove(perform: model.editable ? { model.move(fromOffsets: $0, toOffset: $1) } : nil)
                     }
-                    .onMove(perform: model.editable ? { model.move(fromOffsets: $0, toOffset: $1) } : nil)
                 }
+                .themedRows()
             }
+            .themedList()
             #if os(macOS)
             .listStyle(.inset)
             #else
@@ -187,12 +192,12 @@ struct PlaylistView: View {
                 .accessibilityIdentifier("playlist.title")
             Text(model.meta)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .accessibilityIdentifier("playlist.meta")
             if !model.notes.isEmpty {
                 Text(model.notes.joined(separator: " · "))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
             }
             if layout.wide && !typeSize.isAccessibilitySize { buttons.padding(.top, 4) }
         }
@@ -297,7 +302,7 @@ private struct EntryRow: View {
         HStack(spacing: 12) {
             Text(verbatim: "\(row.number)")
                 .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .frame(minWidth: 22, alignment: .trailing)
             if !typeSize.isAccessibilitySize {
                 let width: CGFloat = video ? 112 : 56
@@ -314,7 +319,7 @@ private struct EntryRow: View {
                 if !row.subtitle.isEmpty {
                     Text(row.subtitle)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 }
             }
@@ -326,7 +331,7 @@ private struct EntryRow: View {
             }
             Text(row.duration)
                 .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .mutedText()
         }
         .contentShape(Rectangle())
     }

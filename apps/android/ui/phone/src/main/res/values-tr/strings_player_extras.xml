@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_sync">Eşitleme</string>
+    <string name="player_sync_earlier">Altyazıları daha erken göster</string>
+    <string name="player_sync_later">Altyazıları daha geç göster</string>
+    <string name="player_sync_reset">Sıfırla</string>
+    <string name="player_audio_delay">Ses gecikmesi</string>
+    <string name="player_audio_earlier">Sesi daha erken oynat</string>
+    <string name="player_audio_later">Sesi daha geç oynat</string>
+    <string name="player_speed">Hız</string>
+    <string name="player_find_subtitles">Altyazı bul…</string>
+    <string name="player_searching">Aranıyor…</string>
+    <string name="player_adding">Ekleniyor…</string>
+    <string name="player_stopped_title">Oynatma durduruldu</string>
+</resources>

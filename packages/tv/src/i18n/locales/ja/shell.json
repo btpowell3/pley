@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "検索",
+    "home": "ホーム",
+    "discover": "見つける",
+    "live": "ライブTV",
+    "libraries": "ライブラリ",
+    "playlists": "プレイリスト",
+    "collections": "コレクション",
+    "nowPlaying": "再生中",
+    "settings": "設定",
+    "profiles": "プロフィール",
+    "switchProfile": "プロフィールを切り替え"
+  },
+  "offline": "Pleyはオフラインです",
+  "exit": {
+    "title": "Pleyを終了しますか？",
+    "exit": "終了"
+  }
+}

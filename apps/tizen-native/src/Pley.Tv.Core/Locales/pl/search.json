@@ -1,0 +1,30 @@
+{
+  "field": "Szukaj filmów, seriali, osób…",
+  "searching": "Wyszukiwanie…",
+  "recent": {
+    "title": "Ostatnie wyszukiwania",
+    "clear": "Wyczyść"
+  },
+  "empty": {
+    "title": "Przeszukaj swoje biblioteki",
+    "body": "Znajdź filmy, seriale, odcinki, osoby, wykonawców, albumy, utwory i kanały TV na żywo. Naciśnij OK na polu, aby pisać, albo użyj mikrofonu na klawiaturze."
+  },
+  "none": {
+    "title": "Brak wyników dla „{{query}}”",
+    "body": "Spróbuj innej pisowni lub mniejszej liczby słów."
+  },
+  "nothingInLibraries": "Nic w twoich bibliotekach nie pasuje",
+  "failed": "Wyszukiwanie nie powiodło się",
+  "retry": "Spróbuj ponownie",
+  "groups": {
+    "people": "Osoby",
+    "liveTv": "TV na żywo",
+    "movies": "Filmy",
+    "shows": "Seriale",
+    "seasons": "Sezony",
+    "episodes": "Odcinki",
+    "artists": "Wykonawcy",
+    "albums": "Albumy",
+    "tracks": "Utwory"
+  }
+}

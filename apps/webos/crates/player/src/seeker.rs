@@ -1,12 +1,15 @@
 //! Seeking with the remote (the Samsung app's `Seeker`, the Android app's
 //! `TvSeeker`): each press steps 10 s (media keys 30 s) from where the last
-//! press left the target, and the seek happens once: Left and Right wait for
-//! OK, going by themselves 5 s after the last key ([`WAIT_MS`]), so a few
-//! presses don't start the server's conversion again for each; the media keys
-//! seek 400 ms after the last press
-//! ([`SETTLE_MS`]). A badge sums the presses. A held key scrubs faster the
-//! longer it is held (from 20×, doubling every 1.5 s, up to a whole video in
-//! 10 s) and, let go, waits for OK as presses do.
+//! press left the target, and the seek happens once, 400 ms after the last
+//! ([`SETTLE_MS`]), so a few presses don't start the server's conversion again
+//! for each. Left and Right count it from when the key is let go, as LG's
+//! remote starts repeating a held key about then, and OK seeks at once. A
+//! badge sums the presses. A held key scrubs faster the longer it is held
+//! (from 20×, doubling every 1.5 s, up to a whole video in 10 s) and seeks
+//! where it got to as soon as it is let go. The scrub moves with every
+//! frame rather than with each of the remote's repeats, which come unevenly,
+//! so the scrubber glides. When the repeats stop and no key-up comes, the
+//! key-up was lost: the scrub seeks where it got to, as though let go.
 //!
 //! Time comes in (`now`, ms of the app's clock); the screen calls
 //! [`Seeker::tick`] each frame and wakes at [`Seeker::next_due`].
@@ -17,14 +20,17 @@ use pley_i18n::t;
 pub const STEP_MS: i64 = 10_000;
 /// A press of fast-forward or rewind.
 pub const MEDIA_STEP_MS: i64 = 30_000;
-/// The media keys' jumps in a row seek once, this long after the last.
+/// Presses in a row seek once, this long after the last (for Left and Right, after it is let go).
 pub const SETTLE_MS: i64 = 400;
-/// A seek with Left and Right waits for OK, and goes by itself this long after the last key.
+/// Left and Right's seek goes this long after a press whose key is never seen let go.
 pub const WAIT_MS: i64 = 5_000;
 /// The badge goes this long after the last press.
 pub const BADGE_MS: i64 = 600;
-/// A held key's repeats count at most this much time each.
-const MAX_REPEAT_GAP_MS: i64 = 200;
+/// A frame counts at most this much time, so a late frame doesn't jump the scrub.
+const MAX_FRAME_GAP_MS: i64 = 100;
+/// A held key scrubs on this long after its last repeat; longer, and it was let go unsaid (its
+/// key-up lost), so the scrub seeks.
+const REPEAT_LAPSE_MS: i64 = 500;
 /// The target stays this far before the end.
 const END_MARGIN_MS: i64 = 1_000;
 
@@ -54,7 +60,11 @@ pub struct Seeker {
     /// A key is held: the target scrubs.
     pub holding: bool,
     hold_start: i64,
+    hold_direction: i64,
     last_repeat: i64,
+    /// Where the scrub got to in time: it runs on from here each frame.
+    scrubbed_to: i64,
+    duration_ms: i64,
     settle_at: Option<i64>,
     badge_until: Option<i64>,
 }
@@ -66,8 +76,8 @@ impl Seeker {
     }
 
     /// A press at `now`: one step (`direction` ±1) from the pending target, else from the playhead;
-    /// the seek goes `wait_ms` after the last press ([`WAIT_MS`] or [`SETTLE_MS`]) unless OK
-    /// takes it sooner.
+    /// the seek goes `wait_ms` after the last press ([`SETTLE_MS`], or [`WAIT_MS`] for a key whose
+    /// [`Seeker::release`] says when) unless OK takes it sooner.
     pub fn press(&mut self, now: i64, direction: i64, step_ms: i64, wait_ms: i64, position_ms: i64, duration_ms: i64) {
         let from = self.target.unwrap_or(position_ms);
         self.target = Some(Self::clamp(from + direction * step_ms, duration_ms));
@@ -76,33 +86,52 @@ impl Seeker {
         self.badge_until = Some(now + BADGE_MS);
     }
 
-    /// A repeat of a held key at `now`: no seek until it is let go.
+    /// A repeat of a held key at `now`: no seek until it is let go. The scrub itself runs on
+    /// with the frames ([`Seeker::tick`]).
     pub fn repeat(&mut self, now: i64, direction: i64, position_ms: i64, duration_ms: i64) {
-        if !self.holding {
+        if !self.holding || self.hold_direction != direction {
             self.holding = true;
             self.hold_start = now;
-            self.last_repeat = now;
+            self.hold_direction = direction;
+            self.scrubbed_to = now;
             self.badge_ms = 0;
             self.badge_until = None;
             self.settle_at = None;
             self.target.get_or_insert(position_ms);
         }
-        let dt = MAX_REPEAT_GAP_MS.min(now - self.last_repeat).max(0);
+        self.duration_ms = duration_ms;
+        self.scrub(now);
         self.last_repeat = now;
-        let advance = hold_rate(now - self.hold_start, duration_ms) * dt as f64;
-        let from = self.target.unwrap_or(position_ms);
-        self.target = Some(Self::clamp(from + (direction as f64 * advance) as i64, duration_ms));
     }
 
-    /// The key let go at `now`: a scrub waits for OK where it got to, as presses do, going by
-    /// itself [`WAIT_MS`] later. Whether a key was held.
-    pub fn release(&mut self, now: i64) -> bool {
-        if !self.holding {
-            return false;
+    /// Moves a held key's target on to `now`, at the rate for how long it has been held, and no
+    /// further than [`REPEAT_LAPSE_MS`] after its last repeat.
+    fn scrub(&mut self, now: i64) {
+        let until = now.min(self.lapse_at());
+        let mut at = self.scrubbed_to;
+        while at < until {
+            let step = (until - at).min(MAX_FRAME_GAP_MS);
+            // The rate at the step's middle: the same distance however the frames fall.
+            let advance = hold_rate(at + step / 2 - self.hold_start, self.duration_ms) * step as f64;
+            let from = self.target.unwrap_or(0);
+            self.target = Some(Self::clamp(from + (self.hold_direction as f64 * advance) as i64, self.duration_ms));
+            at += step;
         }
-        self.holding = false;
-        self.settle_at = self.target.map(|_| now + WAIT_MS);
-        true
+        self.scrubbed_to = self.scrubbed_to.max(until);
+    }
+
+    /// When a held key's repeats have lapsed: its key-up was lost.
+    fn lapse_at(&self) -> i64 {
+        self.last_repeat.max(self.hold_start) + REPEAT_LAPSE_MS
+    }
+
+    /// Left or Right let go at `now`: a scrub seeks where it got to at once, a press
+    /// [`SETTLE_MS`] later unless another comes. Whether a key was held.
+    pub fn release(&mut self, now: i64) -> bool {
+        let held = std::mem::take(&mut self.holding);
+        let wait = if held { 0 } else { SETTLE_MS };
+        self.settle_at = self.target.map(|_| now + wait);
+        held
     }
 
     /// Forgets the pending seek (Up Next or an error came).
@@ -112,6 +141,12 @@ impl Seeker {
 
     /// Runs what is due at `now`: the seek to make, once its presses settled.
     pub fn tick(&mut self, now: i64) -> Option<i64> {
+        if self.holding {
+            self.scrub(now);
+            if now >= self.lapse_at() {
+                self.release(now);
+            }
+        }
         if self.badge_until.is_some_and(|t| now >= t) {
             self.badge_until = None;
             self.badge_ms = 0;
@@ -124,6 +159,10 @@ impl Seeker {
 
     /// When [`Seeker::tick`] has something to do next.
     pub fn next_due(&self) -> Option<i64> {
+        // A held key's scrub runs with every frame until its repeats lapse, and seeks then.
+        if self.holding {
+            return Some((self.scrubbed_to + 16).min(self.lapse_at()));
+        }
         match (self.settle_at, self.badge_until) {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
@@ -164,21 +203,33 @@ mod tests {
     }
 
     #[test]
-    fn presses_add_up_and_wait_for_ok_5_s_at_most() {
+    fn presses_add_up_and_seek_400_ms_after_the_last_is_let_go() {
         let (mut s, mut now, mut seeks) = (Seeker::default(), 0, Vec::new());
         for _ in 0..3 {
             s.press(now, -1, STEP_MS, WAIT_MS, 600_000, 7_200_000);
             advance(&mut s, &mut now, 100, &mut seeks);
+            assert!(!s.release(now), "a press, not a hold");
+            advance(&mut s, &mut now, SETTLE_MS - 100, &mut seeks);
         }
+        assert!(seeks.is_empty(), "presses in a row wait for the last");
         assert_eq!(s.badge_ms, -30_000);
         assert_eq!(badge_text(s.badge_ms), "−30 s");
         assert_eq!(s.target, Some(570_000), "the scrubber shows where it goes");
+        advance(&mut s, &mut now, 110, &mut seeks);
+        assert_eq!(seeks, [570_000]);
         advance(&mut s, &mut now, 600, &mut seeks);
         assert_eq!(s.badge_ms, 0, "the badge goes");
-        advance(&mut s, &mut now, WAIT_MS - 1_000, &mut seeks);
-        assert!(seeks.is_empty(), "it went before OK or the wait");
+    }
+
+    #[test]
+    fn a_press_held_past_400_ms_doesnt_seek_until_let_go() {
+        let (mut s, mut now, mut seeks) = (Seeker::default(), 0, Vec::new());
+        s.press(now, 1, STEP_MS, WAIT_MS, 600_000, 7_200_000);
         advance(&mut s, &mut now, 1_000, &mut seeks);
-        assert_eq!(seeks, [570_000]);
+        assert!(seeks.is_empty(), "the key is still down");
+        // A key-up never seen: it goes by itself in the end.
+        advance(&mut s, &mut now, WAIT_MS - 1_000, &mut seeks);
+        assert_eq!(seeks, [610_000]);
     }
 
     #[test]
@@ -213,12 +264,12 @@ mod tests {
     }
 
     #[test]
-    fn a_held_key_scrubs_twice_as_fast_every_1_5_s_and_waits_when_let_go() {
+    fn a_held_key_scrubs_twice_as_fast_every_1_5_s_and_seeks_when_let_go() {
         let (mut s, mut seeks) = (Seeker::default(), Vec::new());
         s.repeat(0, 1, 60_000, 36_000_000);
         assert!(s.holding);
         s.repeat(50, 1, 60_000, 36_000_000);
-        assert_eq!(s.target, Some(60_000 + (20.0 * 2f64.powf(50.0 / 1_500.0) * 50.0) as i64));
+        assert_eq!(s.target, Some(60_000 + (20.0 * 2f64.powf(25.0 / 1_500.0) * 50.0) as i64));
         // A second held goes about twice as far as the second 1.5 s before it.
         scrubbed(&mut s, 50, 500);
         let early = scrubbed(&mut s, 500, 1_500);
@@ -226,15 +277,16 @@ mod tests {
         let later = scrubbed(&mut s, 2_000, 3_000);
         let ratio = later as f64 / early as f64;
         assert!((1.9..=2.1).contains(&ratio), "{ratio}");
-        // Let go, it waits for OK as presses do: nothing yet, then once the wait is over.
+        // Let go, it seeks where it got to at once.
         let mut now = 3_000;
+        let to = s.target;
         assert!(s.release(now));
         assert!(!s.holding);
+        advance(&mut s, &mut now, 1, &mut seeks);
+        assert_eq!(seeks, [to.unwrap()]);
         assert!(!s.release(now), "nothing held");
-        advance(&mut s, &mut now, WAIT_MS - 10, &mut seeks);
-        assert!(seeks.is_empty());
-        advance(&mut s, &mut now, 20, &mut seeks);
-        assert_eq!(seeks.len(), 1);
+        advance(&mut s, &mut now, 1_000, &mut seeks);
+        assert_eq!(seeks.len(), 1, "nothing left to seek");
     }
 
     #[test]
@@ -249,10 +301,35 @@ mod tests {
     }
 
     #[test]
-    fn a_gap_between_repeats_counts_as_200_ms_at_most() {
+    fn a_held_key_scrubs_on_with_the_frames_and_seeks_when_its_repeats_lapse() {
+        let at =
+            |held: i64| 60_000 + (1..=held / 10).map(|k| (hold_rate(k * 10 - 5, 3_600_000) * 10.0) as i64).sum::<i64>();
         let mut s = Seeker::default();
         s.repeat(0, 1, 60_000, 3_600_000);
-        s.repeat(1_000, 1, 60_000, 3_600_000);
-        assert_eq!(s.target, Some(60_000 + (20.0 * 2f64.powf(1_000.0 / 1_500.0) * 200.0) as i64));
+        assert_eq!(s.target, Some(60_000));
+        // Frames between the remote's repeats move it on, each as far as its time.
+        let mut frames = Vec::new();
+        for now in (10..=200).step_by(10) {
+            s.tick(now);
+            frames.push(s.target.unwrap());
+        }
+        assert_eq!(s.target, Some(at(200)));
+        assert!(frames.windows(2).all(|w| w[1] > w[0]), "it glides: {frames:?}");
+        assert!(s.next_due().is_some(), "it asks for the next frame");
+        // No repeat or key-up for a second: the key-up was lost. It stops half a second after the
+        // last repeat and seeks there, as though let go.
+        let stopped = s.tick(1_000).expect("a scrub whose key-up was lost seeks");
+        let rate_at_500 = hold_rate(500, 3_600_000) as i64;
+        assert!((at(500) - stopped).abs() <= rate_at_500 * 3, "{stopped} near {}", at(500));
+        assert!(!s.holding);
+        assert_eq!(s.tick(1_200), None, "it seeks once");
+        assert_eq!(s.next_due(), None);
+        // The other way: it starts again from there, at the starting rate.
+        s.repeat(1_300, -1, stopped, 3_600_000);
+        for now in (1_310..=1_400).step_by(10) {
+            s.tick(now);
+        }
+        let back = (1..=10).map(|k| (hold_rate(k * 10 - 5, 3_600_000) * 10.0) as i64).sum::<i64>();
+        assert_eq!(s.target, Some(stopped - back));
     }
 }

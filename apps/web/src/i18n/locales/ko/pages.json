@@ -1,0 +1,629 @@
+{
+  "auth": {
+    "cantReachServer": "Pley 서버에 연결할 수 없습니다",
+    "cantReachHint": "서버가 켜져 있는지, 이 기기가 같은 네트워크에 있는지 확인하세요.",
+    "adminsOnly": "관리자 전용",
+    "adminsOnlyHint": "이 서버를 관리하려면 관리자 계정이 필요합니다."
+  },
+  "fields": {
+    "username": "사용자 이름",
+    "password": "비밀번호",
+    "yourPassword": "내 비밀번호",
+    "code": "코드"
+  },
+  "notFound": {
+    "documentTitle": "찾을 수 없음",
+    "title": "페이지를 찾을 수 없습니다",
+    "description": "찾는 페이지가 없거나 다른 곳으로 옮겨졌습니다.",
+    "goHome": "홈으로 이동",
+    "unexpectedError": "예기치 않은 오류",
+    "reload": "새로고침"
+  },
+  "login": {
+    "signIn": "로그인",
+    "toServer": "{{server}}에 연결",
+    "toServerForApp": "앱에서 {{server}}에 접근하도록 허용",
+    "toServerForTv": "TV에서 {{server}}에 접근하도록 허용",
+    "wrongPassword": "사용자 이름 또는 비밀번호가 잘못되었습니다.",
+    "codesSubtitle": "2단계 로그인이 켜졌습니다.",
+    "setupSubtitle": "{{server}}에서는 모든 사용자가 비밀번호 다음에 인증 앱의 코드를 입력해야 합니다. 1분이면 됩니다.",
+    "codeTitle": "2단계 로그인",
+    "codeHint": "인증 앱에 표시된 6자리 코드를 입력하세요.",
+    "recoveryHint": "2단계 로그인을 켤 때 저장한 복구 코드 중 하나를 입력하세요. 각 코드는 한 번만 쓸 수 있습니다.",
+    "recoveryCode": "복구 코드",
+    "useApp": "인증 앱 사용",
+    "useRecoveryCode": "복구 코드 사용",
+    "otherServer": "다른 서버 사용"
+  },
+  "setup": {
+    "documentTitle": "환영합니다",
+    "title": "Pley에 오신 것을 환영합니다",
+    "subtitle": "이 서버의 관리자 계정을 만드세요.",
+    "passwordHint": "{{min}}자 이상. 서로 어울리지 않는 단어 몇 개를 이으면 기억하기 쉽고 추측하기 어렵습니다.",
+    "setupCode": "설정 코드",
+    "setupCodeHint": "트레이 아이콘에서 Pley를 열면 자동으로 채워집니다. 트레이 아이콘이 없는 서버에서는 Pley 로그에 있습니다(Docker에서는 docker logs pley 실행).",
+    "createAccount": "계정 만들기",
+    "progress": "설정 진행 상황"
+  },
+  "setupServer": {
+    "title": "내 서버",
+    "subtitle": "Pley가 다음 설정을 사용합니다. 잘못된 항목은 바꾸세요. 나중에 설정에서 모두 바꿀 수 있습니다.",
+    "change": "변경",
+    "changeWhat": "변경: {{what}}",
+    "name": "서버 이름",
+    "nameHint": "앱과 기기에서 이 이름으로 서버를 표시합니다.",
+    "languageHint": "모든 사용자와, Pley가 지원하지 않는 언어를 쓰는 기기의 기본값입니다. 각 사용자는 자신의 언어를 고를 수 있습니다.",
+    "movieDetails": "영화 세부 정보",
+    "noKey": "TMDB 키 없음",
+    "keyAdded": "TMDB에서 가져옴",
+    "addKey": "키 추가",
+    "keyNeeded": "영화 포스터와 줄거리에 필요합니다.",
+    "getKey": "무료 API 키 받기",
+    "tmdbHint": "키가 있으면 TV 프로그램 정보도 제목 및 줄거리 언어로 TMDB에서 가져옵니다. <a>무료 API 키 받기</a>",
+    "keyRefused": "TMDB에서 이 키를 받아들이지 않았습니다. 키를 확인하거나 키 없이 계속하세요.",
+    "withoutKey": "키 없이 계속",
+    "keyUnchecked": "Pley가 TMDB에 연결하지 못해 이 키를 확인할 수 없습니다. 확인하지 않은 채로 두거나 다시 시도하세요.",
+    "keepUnchecked": "확인하지 않은 키 유지",
+    "appleDevices": "Apple 기기",
+    "findIt": "이 서버를 자동으로 찾음",
+    "needAddress": "주소가 필요함",
+    "bonjour": "Apple 기기가 이 서버를 찾음",
+    "bonjourHint": "네트워크에 있는 iPhone, iPad, Mac, Apple TV가 이 서버를 자동으로 찾습니다. 끄면 주소를 입력해야 합니다."
+  },
+  "setupStart": {
+    "title": "어떻게 시작할까요?",
+    "fromPlex": "내 Plex 서버 가져오기",
+    "fromPlexHint": "라이브러리, 프로필, 시청 기록, 컬렉션, 재생목록을 가져옵니다.",
+    "fresh": "새로 시작",
+    "freshHint": "미디어 폴더를 추가하세요."
+  },
+  "setupLibrary": {
+    "title": "내 라이브러리",
+    "subtitle": "영화, TV 프로그램, 음악이 있는 곳을 Pley에 알려 주세요. 없는 항목은 비워 두세요.",
+    "added": "추가됨",
+    "toAdd": "추가할 라이브러리",
+    "nameOf": "이 {{type}} 라이브러리의 이름",
+    "namePlaceholder": {
+      "movies": "이름(예: 어린이 영화)",
+      "shows": "이름(예: 어린이 TV 프로그램)",
+      "music": "이름(예: 어린이 음악)",
+      "audiobooks": "이름(예: 어린이 오디오북)"
+    },
+    "folderOf": "{{name}} 폴더",
+    "where": {
+      "movies": "영화는 어디에 있나요?",
+      "shows": "TV 프로그램은 어디에 있나요?",
+      "music": "음악은 어디에 있나요?",
+      "audiobooks": "오디오북은 어디에 있나요?"
+    },
+    "browseFor": "{{name}} 찾아보기",
+    "addFolder": "다른 폴더 추가",
+    "thisFolder": "이 폴더",
+    "remove": "{{name}} 제거",
+    "addAnother": "다른 라이브러리 추가:",
+    "problem": {
+      "noFolder": "이 라이브러리의 폴더를 선택하거나 라이브러리를 제거하세요.",
+      "noName": "이 라이브러리의 이름을 입력하세요.",
+      "nameTaken": "이미 같은 이름의 라이브러리가 있습니다."
+    },
+    "pickOne": "라이브러리를 하나 이상 골라 폴더를 선택하거나 나중에를 누르세요.",
+    "later": "나중에"
+  },
+  "invite": {
+    "documentTitle": "초대",
+    "codesSubtitle": "계정이 준비되었고 2단계 로그인이 켜졌습니다.",
+    "setupSubtitle": "계정을 만들었습니다. {{server}}에서는 모든 사용자가 비밀번호 다음에 인증 앱의 코드를 입력해야 합니다.",
+    "cantBeUsed": "이 초대는 사용할 수 없습니다",
+    "cantBeUsedHint": "링크가 잘못되었거나, 만료되었거나, 이미 사용되었습니다. 초대를 보낸 사람에게 새 초대를 요청하세요.",
+    "goToSignIn": "로그인으로 이동",
+    "join": "{{server}} 참여",
+    "signedInAs": "{{name}} 계정으로 로그인되어 있습니다.",
+    "signOutFirst": "이 초대로 새 계정을 만들려면 먼저 로그아웃하세요.",
+    "signOutAndContinue": "로그아웃하고 계속",
+    "staySignedIn": "로그인 유지",
+    "chooseUsername": "사용자 이름을 정하세요.",
+    "invited": "{{server}}에 초대받았습니다",
+    "createToWatch": "계정을 만들고 시청을 시작하세요.",
+    "createToWatchExpires": "계정을 만들고 시청을 시작하세요. 이 초대는 {{when}} 만료됩니다.",
+    "usernameHint": "문자, 숫자 및 _ - . @",
+    "yourName": "이름",
+    "yourNameHint": "선택 사항: Pley가 나를 부를 이름입니다.",
+    "passwordHint": "{{min}}자 이상.",
+    "haveAccount": "이미 계정이 있나요?"
+  },
+  "twoStepSetup": {
+    "thisServer": "이 서버",
+    "saveYourCodes": "복구 코드 저장",
+    "setUpTitle": "2단계 로그인 설정",
+    "turnOnAndSignIn": "켜고 로그인",
+    "qrLabel": "인증 앱에 Pley를 추가하는 QR 코드",
+    "stepAddOnPhone": "이 휴대폰의 인증 앱에 Pley를 추가하세요.",
+    "stepScan": "인증 앱으로 이 QR 코드를 스캔하세요.",
+    "stepEnterCode": "앱에서 Pley에 표시된 6자리 코드를 입력하세요.",
+    "openInApp": "인증 앱에서 열기",
+    "appsHint": "Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden 및 대부분의 비밀번호 관리자를 사용할 수 있습니다.",
+    "keyOnPhone": "이 휴대폰에 앱이 없나요? 다른 기기로 아래 QR 코드를 스캔하거나 이 키를 입력하세요:",
+    "keyInstead": "스캔할 수 없나요? 대신 앱에 이 키를 입력하세요:",
+    "copyKey": "키 복사",
+    "keyCopied": "키를 복사했습니다",
+    "keyNotCopied": "키를 복사하지 못했습니다",
+    "codeFromApp": "앱의 코드",
+    "codesIntro": "이 복구 코드를 비밀번호 관리자처럼 안전한 곳에 저장하세요. 휴대폰을 잃어버리면 앱의 코드 대신 각 코드로 한 번씩 로그인할 수 있습니다. 코드는 다시 표시되지 않습니다.",
+    "codesLabel": "복구 코드",
+    "codesCopied": "복구 코드를 복사했습니다",
+    "codesNotCopied": "복사하지 못했습니다",
+    "savedThem": "저장했습니다"
+  },
+  "twoStep": {
+    "title": "2단계 로그인",
+    "intro": "비밀번호를 입력한 다음 휴대폰의 인증 앱에 표시된 코드를 입력해야 하므로, 비밀번호만으로는 계정에 로그인할 수 없습니다.",
+    "setUp": "설정",
+    "onSince": "{{date}}부터 켜져 있습니다. 로그인할 때 비밀번호와 인증 앱의 코드가 필요합니다.",
+    "required": "이 서버에서 필수이므로 켜진 상태로 유지됩니다.",
+    "noCodesLeft": "남은 복구 코드가 없습니다. 휴대폰을 잃어버려도 로그인할 수 있도록 새 코드를 만드세요.",
+    "fewCodesLeft_other": "복구 코드가 {{count}}개만 남았습니다. 다 쓰기 전에 새 코드를 만드세요.",
+    "codesLeft_other": "휴대폰이 없을 때 쓸 수 있는 복구 코드가 {{count}}개 남았습니다.",
+    "turnOff": "끄기",
+    "useAnotherApp": "다른 앱 사용",
+    "useAnotherAppHint": "새 휴대폰이나 다른 인증 앱용",
+    "newCodes": "새 복구 코드",
+    "noteOn": "이미 로그인한 기기는 로그인 상태로 유지됩니다. 모르는 기기는 기기에서 로그아웃하세요.",
+    "noteMoved": "이전 인증 앱의 코드와 이전 복구 코드는 더 이상 작동하지 않습니다.",
+    "needApp": "휴대폰에 Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden 같은 인증 앱이 필요합니다.",
+    "moveHint": "새 휴대폰이나 다른 인증 앱용입니다. 새 앱의 코드를 입력하기 전까지는 현재 앱이 계속 작동합니다.",
+    "newCodesHint": "새 복구 코드가 기존 코드를 대신하며, 기존 코드는 더 이상 작동하지 않습니다.",
+    "currentCode": "현재 앱의 코드",
+    "currentCodeHint": "또는 복구 코드.",
+    "makeNewCodes": "새 코드 만들기",
+    "movedToast": "2단계 로그인에서 새 앱을 사용합니다",
+    "onToast": "2단계 로그인이 켜졌습니다",
+    "useThisApp": "이 앱 사용",
+    "turnOn": "켜기",
+    "turnOffHint": "끄려면 비밀번호와 앱의 코드 또는 복구 코드가 필요합니다.",
+    "offToast": "2단계 로그인이 꺼졌습니다"
+  },
+  "account": {
+    "title": "계정",
+    "nav": {
+      "profile": "프로필 및 보안",
+      "appearance": "화면 스타일",
+      "language": "언어",
+      "history": "시청 기록"
+    },
+    "profile": {
+      "nameSaved": "이름을 저장했습니다",
+      "notAPicture": "사진(JPEG, PNG, WebP 또는 GIF)을 선택하세요.",
+      "tooBig": "사진은 10MB보다 작아야 합니다.",
+      "pictureUpdated": "사진을 업데이트했습니다",
+      "pictureRemoved": "사진을 제거했습니다",
+      "changePicture": "사진 변경",
+      "change": "변경",
+      "addPicture": "사진 추가",
+      "admin": "관리자",
+      "managed": "관리 프로필",
+      "user": "사용자",
+      "memberSince": "@{{username}} · {{date}}부터 회원",
+      "displayName": "표시 이름",
+      "color": "색상",
+      "colorNamed": "색상 {{color}}"
+    },
+    "theme": {
+      "title": "테마",
+      "hint": "이 기기에서 Pley가 보이는 방식입니다. 프로필마다 따로 저장됩니다.",
+      "names": {
+        "midnight": "자정",
+        "midday": "정오",
+        "starlight": "별빛",
+        "twilight": "황혼",
+        "moonlight": "달빛",
+        "nightshade": "밤그림자",
+        "greenlight": "초록빛",
+        "sunshine": "햇살",
+        "blacklight": "블랙라이트"
+      },
+      "about": {
+        "midnight": "불은 끄고, 팝콘은 켜고",
+        "midday": "한밤중인데 브런치 타임",
+        "starlight": "숙취 없는 샴페인",
+        "twilight": "햇볕에 타지 않는 노을",
+        "moonlight": "턱시도 모드",
+        "nightshade": "양치식물 사이에 숨어서",
+        "greenlight": "실내에서 즐기는 잔디밭",
+        "sunshine": "주스 팩 인증",
+        "blacklight": "색깔 따윈 신경 안 씀"
+      },
+      "accent": {
+        "title": "강조 색",
+        "hint": "버튼, 링크 등 눈에 띄는 요소에 적용됩니다.",
+        "own": "기본",
+        "names": {
+          "sky": "하늘색",
+          "violet": "보라색",
+          "miami": "마이애미",
+          "gold": "금색",
+          "mint": "민트",
+          "amber": "호박색"
+        }
+      }
+    },
+    "playback": {
+      "title": "오디오 및 자막",
+      "intro": "작품의 트랙을 직접 고르기 전까지 사용됩니다. 고른 트랙은 작품마다 기억됩니다.",
+      "audioLanguage": "오디오 언어",
+      "fileDefault": "파일의 기본값",
+      "subtitles": "자막",
+      "subtitleLanguage": "자막 언어",
+      "subtitleLanguageHint": "읽을 수 있는 언어를 고르세요. 고르지 않으면 강제 자막만 켜집니다.",
+      "sameAsAudio": "오디오 언어와 같음",
+      "audioSaved": "오디오 언어를 저장했습니다",
+      "subtitlesSaved": "자막 설정을 저장했습니다",
+      "subtitleLanguageSaved": "자막 언어를 저장했습니다",
+      "modes": {
+        "off": {
+          "label": "끄기",
+          "hint": "직접 켜기 전까지 자막이 꺼져 있습니다."
+        },
+        "forced": {
+          "label": "외국어 대사만",
+          "hint": "표지판과 외국어 대사를 위한 강제 자막만 표시합니다."
+        },
+        "foreign": {
+          "label": "오디오가 다른 언어일 때",
+          "hint": "오디오가 자막 언어가 아닐 때 전체 자막을 켭니다."
+        },
+        "always": {
+          "label": "항상",
+          "hint": "내 언어의 자막이 있으면 항상 켭니다."
+        }
+      }
+    },
+    "pin": {
+      "title": "프로필 PIN",
+      "managedHasPin": "이 프로필은 PIN으로 보호됩니다. 변경하려면 관리자에게 요청하세요.",
+      "managedNoPin": "이 프로필에는 PIN이 없습니다. 변경하려면 관리자에게 요청하세요.",
+      "badPin": "PIN은 4~8자리 숫자여야 합니다.",
+      "needPassword": "확인하려면 비밀번호를 입력하세요.",
+      "saved": "PIN을 저장했습니다",
+      "removed": "PIN을 제거했습니다",
+      "protected": "프로필이 보호되고 있습니다. 집에 있는 다른 사람이 이 프로필로 전환하려면 이 PIN이 필요합니다.",
+      "unprotected": "집에 있는 다른 사람이 PIN 없이 내 프로필로 전환하지 못하도록 프로필을 보호하세요.",
+      "newPin": "새 PIN",
+      "pin": "PIN",
+      "pinHint": "4~8자리 숫자",
+      "remove": "PIN 제거",
+      "change": "PIN 변경",
+      "set": "PIN 설정"
+    },
+    "password": {
+      "noMatch": "비밀번호가 일치하지 않습니다.",
+      "changed": "비밀번호를 변경했습니다",
+      "title": "비밀번호 변경",
+      "current": "현재 비밀번호",
+      "new": "새 비밀번호",
+      "confirm": "새 비밀번호 확인",
+      "update": "비밀번호 업데이트",
+      "noPasswordTitle": "비밀번호",
+      "noPassword": "이 계정에는 비밀번호가 없습니다. 관리자가 비밀번호를 설정할 수 있습니다."
+    },
+    "history": {
+      "title": "시청 기록",
+      "empty": "끝까지 본 영화, 에피소드, 곡이 여기에 표시됩니다."
+    },
+    "devices": {
+      "title": "기기",
+      "signedOutOthers": "다른 기기에서 로그아웃했습니다",
+      "signOutOthers": "다른 기기 모두 로그아웃",
+      "thisDevice": "이 기기",
+      "activeNow": "지금 활동 중",
+      "lastActive": "마지막 활동 {{when}}",
+      "signedIn": "로그인 {{when}}",
+      "signedOut": "{{name}} 로그아웃함"
+    },
+    "apps": {
+      "title": "앱",
+      "signInOnTv": "TV에서 로그인",
+      "none": "내 계정을 사용하는 앱이 없습니다. 앱은 접근 권한을 받기 전에 Pley 페이지에서 허락을 구합니다.",
+      "firstParty": "Pley 공식 앱",
+      "callsItself": "자칭 “{{name}}”",
+      "using": "{{name}} 사용 중",
+      "allowedBy": "{{name}} 님이 허용함",
+      "lastActive": "마지막 활동 {{when}}",
+      "allowed": "{{when}} 허용함",
+      "signOut": "{{name}} 로그아웃",
+      "signedOut": "{{name}} 로그아웃함"
+    },
+    "build": {
+      "withServer": "Pley {{web}} · 서버 {{server}}",
+      "sourceCode": "소스 코드"
+    }
+  },
+  "tokens": {
+    "title": "다른 앱용 토큰",
+    "subtitle": "Plex 또는 Jellyfin 호환",
+    "new": "새 토큰",
+    "none": "아직 토큰이 없습니다.",
+    "needName": "토큰 이름을 입력하세요.",
+    "tooMany": "주소는 최대 {{max}}개입니다.",
+    "name": "이름",
+    "nameHint": "토큰을 사용할 앱이나 도구입니다.",
+    "mayDo": "허용할 작업",
+    "onlyFrom": "허용할 위치",
+    "onlyFromHint": "192.168.1.20이나 10.0.0.0/24 같은 주소 또는 네트워크입니다. 비워 두면 어디서나 허용합니다.",
+    "local": "이 컴퓨터 및 홈 네트워크",
+    "make": "토큰 만들기",
+    "copyNow": "지금 <bold>{{name}}</bold> 토큰을 복사하세요. 다시 표시되지 않습니다.",
+    "copied": "토큰을 복사했습니다",
+    "notCopied": "토큰을 복사하지 못했습니다",
+    "lastUsed": "마지막 사용 {{when}}",
+    "notUsed": "아직 사용 안 함",
+    "made": "{{when}} 만듦",
+    "revoke": "폐기",
+    "revokeNamed": "{{name}} 폐기",
+    "revoked": "{{name}} 토큰을 폐기했습니다"
+  },
+  "consent": {
+    "title": "{{app}}에서 Pley 계정을 사용하려고 합니다",
+    "onServer": "{{server}} 서버",
+    "firstParty": "Pley 공식 앱",
+    "callsItself": "자칭 “{{name}}”입니다(Pley는 이 이름을 확인할 수 없습니다)",
+    "notOwn": "이 앱은 Pley의 공식 앱이 아닙니다",
+    "otherProfile": "다른 프로필 사용",
+    "notYou": "본인이 아닌가요? 로그아웃",
+    "willBeAble": "이 앱이 할 수 있는 작업:",
+    "scopes": {
+      "library": "{{profile}} 님의 라이브러리, 재생목록, 시청 기록 보기.",
+      "play": "작품을 재생하고 {{profile}} 님의 진행 상황, 평점, 트랙 선택 저장.",
+      "playlists": "{{profile}} 님의 재생목록 만들기, 변경, 삭제.",
+      "profiles": "가족의 다른 프로필로 전환(PIN은 계속 적용됨).",
+      "requests": "영화 및 TV 프로그램을 요청하고 {{profile}} 님의 요청 확인.",
+      "approvals": "사용자의 요청 승인 및 거절.",
+      "activity": "{{profile}} 님의 스트림 보기 및 중지.",
+      "activityEveryone": "서버에서 재생 중인 항목 보기 및 중지."
+    },
+    "adminAccess": "관리자 권한",
+    "optionalLabel": "선택 사항",
+    "optional": {
+      "server": {
+        "label": "서버 관리",
+        "hint": "대시보드, 라이브러리, 사용자, 초대. 설정, 키, 실시간 TV, 다른 관리자는 웹 앱에서만 관리합니다."
+      }
+    },
+    "cantChange": "비밀번호, 로그인 설정, 기기는 변경할 수 없습니다.",
+    "cantChangeAdmin": "비밀번호, 로그인 설정, 기기는 변경할 수 없습니다. 그 밖의 항목은 모두 Pley 웹 앱에서만 관리합니다.",
+    "overTv": "이 요청은 끝났습니다. TV에서 다시 시작하세요",
+    "overApp": "이 요청은 끝났습니다. 앱에서 다시 시작하세요",
+    "deny": "허용 안 함",
+    "allow": "허용",
+    "website": "웹사이트 {{address}}",
+    "appOnComputer": "이 컴퓨터의 앱",
+    "appOnDevice": "이 기기의 앱",
+    "goesTo": "연결 대상:",
+    "deviceShowing": "<code>{{code}}</code> 코드를 표시하는 TV 또는 기기",
+    "saysItIs": "자신을 {{device}} 기기라고 밝힙니다.",
+    "saysItIsAt": "자신을 {{address}}에 있는 {{device}} 기기라고 밝힙니다.",
+    "aDevice": "기기",
+    "onlyIfOnScreen": "지금 바로 앞의 화면에 이 코드가 표시된 경우에만 허용하세요. 다른 사람이 보낸 코드는 절대 사용하지 마세요.",
+    "goesBackTo": "돌아갈 곳:",
+    "onlyIfStarted": "방금 직접 앱에 로그인하기 시작한 경우에만 허용하세요."
+  },
+  "authorize": {
+    "documentTitle": "앱 허용",
+    "cantSignIn": "이 앱은 여기서 로그인할 수 없습니다",
+    "cantLoad": "이 요청을 불러올 수 없습니다",
+    "cantAllow": "이 요청은 허용할 수 없습니다",
+    "fromApp": "{{app}}에서",
+    "backGoesTo": "앱으로 돌아가면 이동할 곳:",
+    "back": "앱으로 돌아가기",
+    "overDocumentTitle": "요청 종료",
+    "over": "이 요청은 끝났습니다",
+    "startAgain": "앱에서 다시 시작하세요.",
+    "returning": "{{app}} 앱으로 돌아가는 중…",
+    "open": "{{app}} 열기"
+  },
+  "link": {
+    "title": "TV에서 로그인",
+    "signingIn": "TV의 {{app}}에서 로그인하는 중입니다",
+    "closePage": "이 페이지를 닫아도 됩니다.",
+    "notAllowed": "허용하지 않음",
+    "tvWillSay": "TV에 결과가 표시됩니다.",
+    "checkCode": "TV에 이 코드가 표시되는지 확인한 다음 계속하세요.",
+    "enterCode": "TV에 표시된 코드를 입력하세요.",
+    "strayLetter": "코드에는 A, E, I, O, U, Y가 쓰이지 않습니다. TV에 표시된 코드를 확인하세요."
+  },
+  "home": {
+    "title": "홈",
+    "noLibraries": "아직 라이브러리가 없습니다",
+    "noLibrariesAdmin": "영화, TV 프로그램, 음악이 있는 폴더를 Pley에 지정하세요. Pley가 폴더를 스캔해 라이브러리를 만듭니다.",
+    "noLibrariesUser": "서버 소유자에게 라이브러리를 추가해 달라고 요청하세요.",
+    "addLibrary": "라이브러리 추가",
+    "cantLoad": "홈 화면을 불러올 수 없습니다",
+    "scanning": "라이브러리를 스캔하는 중…",
+    "empty": "아직 아무것도 없습니다",
+    "scanningHint": "새 항목을 찾는 즉시 여기에 표시됩니다.",
+    "emptyHint": "라이브러리가 비어 있습니다. 라이브러리 폴더에 미디어를 추가하고 스캔하세요.",
+    "manage": "라이브러리 관리",
+    "noRows": "홈에 표시할 항목이 없습니다",
+    "noRowsHint": "시청 중인 항목과 내 목록의 항목이 여기에 표시됩니다. 라이브러리는 메뉴에 있습니다.",
+    "noRowsHintAdmin": "각 라이브러리의 최근 추가됨 같은 컬렉션을 편집 창에서 홈에 추가하세요.",
+    "firstScan": {
+      "queued": "{{library}}: 시작 대기 중",
+      "walking": "{{library}} 스캔 중: 파일 찾는 중",
+      "probing": "{{library}} 스캔 중: 파일 읽는 중",
+      "metadata": "{{library}}: 세부 정보 가져오는 중"
+    },
+    "firstScans": {
+      "title": "라이브러리 스캔 중, {{count}}개 중 {{at}}번째: {{library}}",
+      "overall": "모든 라이브러리",
+      "show": "라이브러리 표시",
+      "hide": "라이브러리 숨기기",
+      "phases": {
+        "walking": "파일 찾는 중",
+        "probing": "파일 읽는 중",
+        "metadata": "포스터 및 세부 정보 가져오는 중"
+      }
+    },
+    "banner": {
+      "label": "추천 작품",
+      "new": "신규",
+      "newIn": "{{library}}에 새로 추가됨",
+      "onMyList": "내 목록에 있음",
+      "moreInfo": "상세 정보",
+      "show": "{{title}} 보기"
+    },
+    "arrangeRows": "홈 정리"
+  },
+  "library": {
+    "tabs": {
+      "recommended": "추천",
+      "library": "라이브러리",
+      "collections": "컬렉션"
+    },
+    "listing": {
+      "label": "보기",
+      "artists": "아티스트",
+      "albums": "앨범"
+    },
+    "sorts": {
+      "title": "제목",
+      "year": "연도",
+      "added": "추가한 날짜",
+      "rating": "평점",
+      "release": "공개일",
+      "duration": "길이",
+      "last_played": "마지막 재생",
+      "user_rating": "내 평점",
+      "bitrate": "비트레이트"
+    },
+    "count": {
+      "movies_other": "영화 {{count, number}}편",
+      "shows_other": "프로그램 {{count, number}}개",
+      "music_other": "아티스트 {{count, number}}명",
+      "audiobooks_other": "책 {{count, number}}권",
+      "albums_other": "앨범 {{count, number}}개"
+    },
+    "countOf": {
+      "movies_other": "영화 {{count, number}}편 중 {{shown, number}}편",
+      "shows_other": "프로그램 {{count, number}}개 중 {{shown, number}}개",
+      "music_other": "아티스트 {{count, number}}명 중 {{shown, number}}명",
+      "audiobooks_other": "책 {{count, number}}권 중 {{shown, number}}권"
+    },
+    "all": {
+      "movies": "모든 영화",
+      "shows": "모든 프로그램",
+      "audiobooks": "모든 책"
+    },
+    "sortBy": "정렬 기준",
+    "ascending": "오름차순",
+    "descending": "내림차순",
+    "watchedFilter": "시청 여부 필터",
+    "unwatched": "시청 안 함",
+    "watched": "시청함",
+    "genre": "장르",
+    "allGenres": "모든 장르",
+    "year": "연도",
+    "allYears": "모든 연도",
+    "resolution": "해상도",
+    "allResolutions": "모든 해상도",
+    "dynamicRange": "다이내믹 레인지",
+    "allDynamicRanges": "모든 다이내믹 레인지",
+    "clearFilters": "필터 지우기",
+    "saveAs": "필터 저장…",
+    "cardSize": "카드 크기",
+    "cantLoad": "이 라이브러리를 불러올 수 없습니다",
+    "noMatches": "일치하는 항목 없음",
+    "noMatchesHint": "이 라이브러리에 현재 필터와 일치하는 항목이 없습니다.",
+    "empty": "이 라이브러리는 비어 있습니다",
+    "emptyHint": "Pley가 아직 미디어를 찾지 못했습니다. 라이브러리 폴더를 확인하고 다시 스캔하세요.",
+    "scanStarted": "스캔을 시작했습니다",
+    "scan": "라이브러리 스캔",
+    "cantLoadRecommendations": "추천 항목을 불러올 수 없습니다",
+    "nothingToRecommend": "아직 추천할 항목이 없습니다",
+    "nothingToRecommendHint": "라이브러리에 항목이 생기면 추천 항목이 표시됩니다.",
+    "arrangeRows": "줄 정리"
+  },
+  "person": {
+    "documentTitle": "출연진 및 제작진",
+    "roles": {
+      "actor": "배우",
+      "creator": "제작자",
+      "director": "감독",
+      "writer": "작가",
+      "producer": "프로듀서"
+    },
+    "as": "{{character}} 역",
+    "guestStar": "게스트 출연",
+    "withEpisodes_other": "{{role}}(에피소드 {{count, number}}개)",
+    "cantLoad": "이 인물을 불러올 수 없습니다",
+    "notFound": "인물을 찾을 수 없습니다",
+    "inLibraries": "내 라이브러리에 {{counts}}",
+    "movies": "영화",
+    "shows": "TV 프로그램"
+  },
+  "profiles": {
+    "title": "누가 시청하나요?",
+    "cantReach": "서버에 연결할 수 없습니다",
+    "enterPin": "프로필 PIN 입력",
+    "digitsEntered_other": "숫자 {{count}}개 입력됨",
+    "deleteDigit": "숫자 지우기",
+    "switch": "전환",
+    "ok": "확인",
+    "backToProfiles": "프로필로 돌아가기",
+    "mustSetUp": "이 서버에서는 2단계 로그인이 필수지만 {{name}} 님은 아직 설정하지 않았습니다. 지금 설정하려면 프로필의 비밀번호를 입력하세요.",
+    "adminProfile": "관리자 프로필입니다.",
+    "seesMore": "이 프로필은 내 프로필보다 더 많은 항목을 볼 수 있습니다.",
+    "enterPasswordAndCode": "전환하려면 비밀번호와 인증 앱의 코드를 입력하세요.",
+    "enterPassword": "전환하려면 비밀번호를 입력하세요.",
+    "codeFromApp": "인증 앱의 코드",
+    "saveCodes": "복구 코드 저장",
+    "setUpFor": "{{name}} 님의 2단계 로그인 설정",
+    "setUpHint": "앞으로 {{name}} 님은 비밀번호 다음에 인증 앱의 코드로 로그인합니다.",
+    "turnOnAndSwitch": "켜고 전환",
+    "cantLoad": "프로필을 불러올 수 없습니다",
+    "locked": "{{name}} 님의 프로필은 내 프로필보다 더 많은 항목을 볼 수 있습니다. 이 프로필로 전환하려면 관리자가 PIN을 설정해야 합니다.",
+    "continueAs": "{{name}} 님으로 계속"
+  },
+  "saveFilters": {
+    "title": "이 필터 저장",
+    "describe": "{{filters}}. 라이브러리에 맞춰 자동으로 업데이트됩니다.",
+    "titleField": "제목",
+    "saveAs": "저장 형식",
+    "targets": {
+      "playlist": {
+        "label": "스마트 재생목록",
+        "hint": "나만의 재생목록: 이 필터에 맞는 항목을 재생합니다."
+      },
+      "collection": {
+        "label": "스마트 컬렉션",
+        "hint": "모든 사용자용: 라이브러리의 컬렉션과 함께 표시됩니다."
+      }
+    }
+  },
+  "search": {
+    "documentTitle": "검색",
+    "documentTitleQuery": "검색: {{q}}",
+    "groups": {
+      "movie": "영화",
+      "show": "TV 프로그램",
+      "season": "시즌",
+      "episode": "에피소드",
+      "artist": "아티스트",
+      "album": "앨범",
+      "track": "트랙",
+      "audiobook": "오디오북"
+    },
+    "showFewer": "간단히 보기",
+    "showAll": "{{n, number}}개 모두 보기",
+    "people": "인물",
+    "liveTv": "실시간 TV",
+    "discover": "둘러보기",
+    "cantSearchTmdb": "TMDB를 검색할 수 없습니다: {{error}}",
+    "nothingThere": "여기에도 결과가 없습니다. 철자를 바꾸거나 더 짧게 검색해 보세요.",
+    "emptyTitle": "라이브러리 검색",
+    "emptyHint": "영화, TV 프로그램, 에피소드, 인물, 아티스트, 앨범, 트랙, 오디오북, 실시간 TV 채널을 찾아보세요. 어디서나 /를 누르면 검색창으로 이동합니다.",
+    "cantSearch": "라이브러리를 검색할 수 없습니다",
+    "resultsFor": "“{{q}}” 검색 결과",
+    "nothingInLibraries": "라이브러리에 일치하는 항목이 없습니다.",
+    "noResults": "“{{q}}” 검색 결과 없음",
+    "differentSpelling": "철자를 바꾸거나 더 짧게 검색해 보세요."
+  }
+}

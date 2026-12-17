@@ -789,7 +789,7 @@ pub fn played(row: &ItemRow) -> bool {
 }
 
 pub fn user_data(jellyfin: &Jellyfin, row: &ItemRow, favorite: bool, duration_ms: Option<i64>) -> UserData {
-    let in_progress = row.position_ms > 0 && !row.watched;
+    let in_progress = catalog::place_ms(&row.kind, row.watched, row.position_ms) > 0;
     let id = jellyfin.ids.of(Kind::Item, row.id);
     UserData {
         playback_position_ticks: if in_progress { row.position_ms * TICKS_PER_MS } else { 0 },
@@ -1084,7 +1084,7 @@ pub fn stream(jellyfin: &Jellyfin, row: &ItemRow, source: &str, s: &Probed) -> S
         width: s.width,
         height: s.height,
         bit_rate: s.bitrate,
-        bit_depth: s.bit_depth,
+        bit_depth: s.video_bit_depth(),
         real_frame_rate: s.frame_rate,
         average_frame_rate: s.frame_rate,
         aspect_ratio: None,

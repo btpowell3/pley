@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_nothing_answers">dort antwortet nichts</string>
+    <string name="error_no_answer">keine rechtzeitige Antwort</string>
+    <string name="error_unknown_host">diese Adresse ist in diesem Netzwerk unbekannt</string>
+    <string name="error_secure_connection">die sichere Verbindung ist fehlgeschlagen</string>
+    <string name="error_not_pley">das ist kein Pley-Server</string>
+    <string name="error_connection_failed">die Verbindung zum Server ist fehlgeschlagen</string>
+</resources>

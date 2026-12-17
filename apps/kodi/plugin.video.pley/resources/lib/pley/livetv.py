@@ -28,7 +28,7 @@ from urllib.parse import urlencode
 import xbmc
 import xbmcgui
 
-from . import api, i18n, kodi, remote, words
+from . import api, dates, kodi, remote, words
 from .listing import image
 
 SUMMARY = "/api/live"
@@ -48,10 +48,6 @@ MIME = "video/mp2t"
 PLAY_ROUTE = "live_play"
 # Channels queued either side of the one played.
 QUEUED = 100
-
-# A language's own clock where Kodi is in another: 24 hours in French,
-# Spanish and Chinese, 12 in English.
-CLOCKS = {"en": "%I:%M %p", "fr": "%H:%M", "es": "%H:%M", "zh-CN": "%H:%M", "zh-TW": "%H:%M"}
 
 
 # ------------------------------------------------------------ the server
@@ -178,25 +174,16 @@ def progress(program: dict, now: float) -> float:
     return min(1.0, max(0.0, (now - program["start"]) / length))
 
 
-def time_format() -> str:
-    """Kodi's time format, without seconds ("%H:%M", "%I:%M %p"): its region
-    is the person's, unless Kodi is in another of Pley's languages than the
-    one shown, which then has its own clock. A Kodi in a language Pley
-    doesn't have keeps its region's."""
-    language = kodi.language()
-    kodi_language = i18n.supported(kodi.kodi_language())
-    if kodi_language and kodi_language != language:
-        return CLOCKS[language]
-    region = getattr(xbmc, "getRegion", None)
-    found = region("time") if region else ""
-    return (found or "%H:%M").replace(":%S", "").strip()
-
-
 def clock(ts: float) -> str:
-    """"20:00", or "8:00 PM", as Kodi writes times."""
-    text = time.strftime(time_format(), time.localtime(ts))
-    # Twelve-hour times without the leading zero, as the web writes them.
-    return text[1:] if text.startswith("0") and "%I" in time_format() else text
+    """"20:00", or "8:00 PM": Kodi's Regional settings say which, in every
+    language (dates.py)."""
+    when = time.localtime(ts)
+    return dates.write_time(
+        when.tm_hour,
+        when.tm_min,
+        dates.hours24(kodi.region("time")),
+        dates.meridiem_of(kodi.region("meridiem")),
+    )
 
 
 def span(program: dict) -> str:
@@ -208,14 +195,11 @@ def day(ts: float, now: float) -> str:
     """"Today", "Tomorrow", "Yesterday", or "Fri 30 Oct"."""
     # Dates apart, not 24-hour steps: a day is 23 or 25 hours when daylight
     # saving starts or ends.
-    apart = (datetime.date.fromtimestamp(ts) - datetime.date.fromtimestamp(now)).days
-    name = {0: "today", 1: "tomorrow", -1: "yesterday"}.get(apart)
+    found = datetime.date.fromtimestamp(ts)
+    name = {0: "today", 1: "tomorrow", -1: "yesterday"}.get((found - datetime.date.fromtimestamp(now)).days)
     if name:
         return kodi.text(name)
-    when = time.localtime(ts)
-    return kodi.text("day_in_guide").format(
-        weekday=kodi.text_of(kodi.WEEKDAYS[when.tm_wday]), day=when.tm_mday, month=words.month(when.tm_mon)
-    )
+    return words.written(found, "weekday")
 
 
 def left(program: dict, now: float) -> str:

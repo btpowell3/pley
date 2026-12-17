@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_title">Zarządzanie serwerem</string>
+    <string name="admin_me_group">Serwer</string>
+    <string name="admin_me_value">Biblioteki, konta i pulpit</string>
+    <string name="admin_me_sign_in">Zaloguj się ponownie, aby zarządzać nim z tego telefonu</string>
+    <string name="admin_section_dashboard">Pulpit</string>
+    <string name="admin_section_dashboard_value">Teraz odtwarzane, obciążenie serwera i pamięć</string>
+    <string name="admin_section_libraries">Biblioteki</string>
+    <string name="admin_section_libraries_value">Foldery, skanowanie i kolejność</string>
+    <string name="admin_section_users">Użytkownicy</string>
+    <string name="admin_section_users_value">Konta, profile i to, co widzą</string>
+    <string name="admin_section_invitations">Zaproszenia</string>
+    <string name="admin_section_invitations_value">Linki do zakładania kont</string>
+    <string name="admin_web_only">Ustawienia serwera, sieć, transkoder, prośby i TV na żywo zmienia się w aplikacji internetowej Pley.</string>
+    <string name="admin_sign_in_title">Zaloguj się ponownie, aby zarządzać serwerem</string>
+    <string name="admin_sign_in_body">Przy logowaniu ten telefon nie dostał uprawnień do zarządzania serwerem. Zaloguj się ponownie w przeglądarce, a nie kodem, i zaznacz „Zarządzanie serwerem”.</string>
+    <string name="admin_sign_in_action">Zaloguj się ponownie</string>
+    <string name="admin_browser_title">Do zarządzania serwerem potrzebna jest przeglądarka</string>
+    <string name="admin_browser_body">Uprawnienia do zarządzania serwerem ten telefon może dostać tylko przy logowaniu przez przeglądarkę, a żadna przeglądarka na nim nie otwiera strony serwera. Zainstaluj przeglądarkę i wróć tutaj, aby zalogować się ponownie.</string>
+    <string name="admin_not_admin_title">Serwerem zarządzają tylko administratorzy</string>
+    <string name="admin_not_admin_body">Zaloguj się na konto administratora, aby zarządzać serwerem z tego telefonu.</string>
+    <string name="admin_load_failed">Nie udało się wczytać tej strony</string>
+    <string name="admin_lost_title">Nie możesz już zarządzać tym serwerem</string>
+    <string name="admin_lost_body">Serwer nie pozwala już temu telefonowi nim zarządzać: kontu odebrano rolę administratora albo temu logowaniu uprawnienia, lub zalogowany jest inny profil.</string>
+    <string name="admin_lost_action">Wróć do zakładki Ja</string>
+    <string name="admin_loading">Wczytywanie…</string>
+    <string name="admin_save">Zapisz</string>
+    <string name="admin_cancel">Anuluj</string>
+    <string name="admin_number_range">Od %1$d do %2$d</string>
+</resources>

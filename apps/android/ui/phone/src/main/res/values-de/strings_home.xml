@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_profile">%1$s: „Ich“ öffnen</string>
+    <string name="home_no_libraries">Noch keine Mediatheken</string>
+    <string name="home_no_libraries_body">Bitte den Betreiber des Servers, eine Mediathek hinzuzufügen.</string>
+    <string name="home_empty">Hier ist noch nichts</string>
+    <string name="home_empty_body">Deine Mediatheken sind leer. Lege Medien in die Ordner der Mediatheken und starte einen Scan.</string>
+    <string name="home_scanning">Mediatheken werden gescannt…</string>
+    <string name="home_scanning_body">Neue Titel erscheinen hier, sobald sie gefunden werden.</string>
+    <string name="home_failed">Deine Startseite konnte nicht geladen werden</string>
+    <string name="home_nothing_to_play">Nichts zum Abspielen</string>
+    <string name="home_loading">Startseite wird geladen</string>
+    <string name="home_libraries_title">Mediatheken</string>
+    <string name="home_libraries_failed">Deine Mediatheken konnten nicht geladen werden</string>
+    <string name="home_libraries_scanning">Wird gescannt</string>
+    <string name="home_libraries_loading">Mediatheken werden geladen</string>
+    <string name="home_libraries_sort">Mediatheken sortieren</string>
+    <string name="home_libraries_sort_done">Fertig</string>
+    <string name="home_libraries_sort_hint">Zieh eine Mediathek am Griff, um sie zu verschieben. Deine Reihenfolge gilt auf all deinen Geräten.</string>
+    <string name="home_libraries_server_order">Reihenfolge des Servers verwenden</string>
+    <string name="home_libraries_move_up">Nach oben</string>
+    <string name="home_libraries_move_down">Nach unten</string>
+    <string name="home_libraries_sort_needs_newer_server">Zum Sortieren der Mediatheken braucht der Server ein neueres Pley.</string>
+    <string name="home_banner_label">Empfohlen</string>
+    <string name="home_banner_more_info">Mehr Infos</string>
+    <string name="home_banner_show">„%1$s“ zeigen</string>
+</resources>

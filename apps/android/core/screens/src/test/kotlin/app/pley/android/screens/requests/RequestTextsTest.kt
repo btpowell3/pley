@@ -13,6 +13,8 @@ import app.pley.android.model.RequestStatus
 import app.pley.android.model.RequestSummary
 import app.pley.android.model.SeasonState
 import app.pley.android.model.TitleKind
+import app.pley.android.model.format.DateStyle
+import app.pley.android.model.format.DateTimeWriter
 import java.io.IOException
 import java.time.ZoneOffset
 import java.util.Locale
@@ -68,6 +70,16 @@ class RequestTextsTest {
         assertEquals("Not sent yet", texts.pill(StagePill.NotSentYet(now + 300)))
         assertEquals("Trying again in 5 min.", texts.pillLine(StagePill.NotSentYet(now + 300)))
         assertEquals("It couldn't be sent to download yet: an administrator will look at it.", texts.pillLine(StagePill.NotSentYet(null)))
+    }
+
+    @Test
+    fun daysAndTimesFollowTheDateAndTimeFormats() {
+        val picked = RequestTexts(english.resources, now = { now }, locale = Locale.US, zone = ZoneOffset.UTC, writer = DateTimeWriter(Locale.US, DateStyle.DmyDots, hours24 = true, zone = ZoneOffset.UTC))
+        assertEquals("Out 04.11.", picked.pill(StagePill.Waiting(show = false, at = 1_762_257_600)))
+        assertEquals("04.11.2026", picked.day(1_762_257_600 + 365 * day))
+        assertEquals("today, 21:00", picked.day(now + 9 * 3_600))
+        // Automatic, on a 12-hour clock with no region: the month first.
+        assertEquals("tomorrow, 9:00 AM", texts.day(now + 21 * 3_600))
     }
 
     @Test

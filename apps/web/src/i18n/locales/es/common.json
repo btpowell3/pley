@@ -52,13 +52,26 @@
       "fr": "Français",
       "es": "Español",
       "zh-CN": "简体中文",
-      "zh-TW": "繁體中文"
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "accountHint": "El idioma de Pley para ti, en todos los dispositivos en los que inicies sesión. Automático sigue el idioma de cada dispositivo.",
     "serverHint": "El idioma de los textos del propio servidor, y de los dispositivos en un idioma que Pley aún no tiene. Cada persona puede elegir el suyo en su página Cuenta.",
     "automatic": "Automático ({{language}})",
     "serverLabel": "El idioma de Pley",
-    "choose": "Elegir un idioma"
+    "choose": "Elegir un idioma",
+    "dateFormat": "Formato de fecha",
+    "timeFormat": "Formato de hora",
+    "formatAutomatic": "Automático ({{example}})",
+    "hours24": "24 horas ({{example}})",
+    "hours12": "12 horas ({{example}})",
+    "formatsHint": "Formato de fecha y hora de este dispositivo.",
+    "serverFormatsHint": "Define el formato de fecha y hora predeterminado de los dispositivos. Se puede cambiar en cada dispositivo.",
+    "formatEachDevice": "Automático (el de cada dispositivo)"
   },
   "format": {
     "never": "nunca",
@@ -118,7 +131,8 @@
       "decode": "decodificación {{decoder}}",
       "size": "tamaño {{n}} de {{total}}",
       "burnIn": "subtítulos incrustados"
-    }
+    },
+    "dateTime": "{{date}}, {{time}}"
   },
   "languages": {
     "und": "Idioma desconocido",
@@ -201,7 +215,7 @@
     },
     "activity": {
       "label": "Ver la actividad de todos",
-      "hint": "Para herramientas como Tautulli."
+      "hint": "Para herramientas como Tautulli. Ven cada cuenta y perfil, con su nombre, su imagen y lo que mira."
     },
     "manage": {
       "label": "Gestionar bibliotecas",
@@ -390,7 +404,7 @@
       "off": "Las solicitudes están desactivadas",
       "offText": "Este servidor no acepta solicitudes de películas y series.",
       "tmdbKey": "TMDB rechazó la clave de este servidor",
-      "tmdbKeyManage": "Revísala en Ajustes → Servidor.",
+      "tmdbKeyManage": "Revísala en Ajustes → Metadatos.",
       "tmdbKeyText": "Un administrador tiene que revisarla.",
       "tmdbDown": "TMDB no responde",
       "tmdbDownText": "Vuelve a intentarlo en un momento.",

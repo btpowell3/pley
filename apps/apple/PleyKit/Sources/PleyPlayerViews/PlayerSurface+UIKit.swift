@@ -112,15 +112,19 @@ public struct PlayerSurface: UIViewControllerRepresentable {
         coordinator.details?.rootView = AnyView(PlayerDetailsView(state: state).padding(40))
         let playback = self.controller
         let subtitleMenu = SubtitleMenuKey(state)
+        let episodesMenu = PlayerMenus.EpisodesKey(state)
         if coordinator.qualities != state.qualities || coordinator.audio != state.audio
-            || coordinator.subtitleMenu != subtitleMenu {
+            || coordinator.subtitleMenu != subtitleMenu || coordinator.episodesMenu != episodesMenu {
             coordinator.qualities = state.qualities
             coordinator.audio = state.audio
             coordinator.subtitleMenu = subtitleMenu
+            coordinator.episodesMenu = episodesMenu
             var actions = PlayerMenus.Actions(playback)
             actions.quality = onQuality
             actions.findSubtitles = onFindSubtitles
-            var menus = [PlayerMenus.quality(state.qualities, actions)]
+            // Previous, Next, Shuffle and the episodes first, where the eye starts.
+            var menus = PlayerMenus.episodes(state, actions).map { [$0] } ?? []
+            menus.append(PlayerMenus.quality(state.qualities, actions))
             if state.audio.count > 1 {
                 menus.append(PlayerMenus.audio(state.audio, actions))
             }
@@ -208,6 +212,7 @@ public struct PlayerSurface: UIViewControllerRepresentable {
         var qualities: [MenuChoice] = []
         var audio: [MenuChoice] = []
         var subtitleMenu = SubtitleMenuKey()
+        var episodesMenu = PlayerMenus.EpisodesKey()
         var actions = ""
         /// The state the contextual actions are made from, and whether the transport bar shows.
         var state = PlayerState()

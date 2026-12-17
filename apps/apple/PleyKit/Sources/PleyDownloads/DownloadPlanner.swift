@@ -52,13 +52,24 @@ enum DownloadPlanner {
     private static func height(_ file: MediaFile) -> Int { file.height ?? file.video?.height ?? 0 }
     private static func size(_ file: MediaFile) -> Int64 { file.size > 0 ? Int64(file.size) : .max }
 
-    /// What is kept of `detail` to download it: a movie or an episode
-    /// with a file; `nil` for anything else.
+    /// What is kept of `detail` to download it: a movie, an episode or an
+    /// audiobook's part with a file; `nil` for anything else. A part is
+    /// kept under its book (`showId`, `showTitle`, its number as
+    /// `episodeIndex`), and downloads as the server sends it to play: the
+    /// quality, a video's, doesn't apply.
     static func record(_ detail: ItemDetail, caps: ClientCaps?, origin: String, profileId: Int,
                        quality: DownloadQuality, now: Date) -> DownloadRecord? {
-        guard detail.kind == .movie || detail.kind == .episode,
+        guard detail.kind == .movie || detail.kind == .episode || detail.kind == .part,
               let file = pickFile(detail.files, caps: caps) else { return nil }
         let s = detail.summary
+        if detail.kind == .part {
+            return DownloadRecord(
+                origin: origin, profileId: profileId, itemId: detail.id, fileId: file.id, kind: .part, title: s.title,
+                showId: s.parentId, showTitle: s.parentTitle, episodeIndex: s.index, year: s.year,
+                durationMs: file.durationMs ?? detail.durationMs, container: file.container,
+                sizeBytes: Int64(max(file.size, 0)), addedAt: now,
+                positionMs: detail.userState.watched ? 0 : detail.userState.positionMs, watched: detail.userState.watched)
+        }
         let episode = detail.kind == .episode
         let target = quality.target
         return DownloadRecord(
@@ -67,7 +78,7 @@ enum DownloadPlanner {
             seasonIndex: episode ? s.parentIndex : nil, episodeIndex: episode ? s.index : nil, year: s.year,
             durationMs: file.durationMs ?? detail.durationMs, container: file.container,
             sizeBytes: Int64(max(file.size, 0)), addedAt: now,
-            positionMs: detail.userState.watched ? 0 : detail.userState.positionMs,
+            positionMs: detail.userState.positionMs,
             watched: detail.userState.watched, maxHeight: target?.maxHeight, maxBitrateKbps: target?.maxBitrateKbps)
     }
 
@@ -147,11 +158,20 @@ enum DownloadPlanner {
     }
 
     /// Where `positionMs` of `durationMs` leaves an item played here: the
-    /// position kept, or watched from the start at 90 % or more.
-    static func played(positionMs: Int, durationMs: Int?) -> (positionMs: Int, watched: Bool) {
-        if let durationMs, durationMs > 0, Double(positionMs) >= Double(durationMs) * watchedShare {
-            return (0, true)
+    /// position kept, or watched from the start at 90 % or more. An
+    /// audiobook's part (`part`) only in its last 30 seconds, or its last
+    /// tenth when that is shorter, as on the server: the last tenth of a
+    /// book in one file is an hour.
+    static func played(positionMs: Int, durationMs: Int?, part: Bool = false) -> (positionMs: Int, watched: Bool) {
+        if let durationMs, durationMs > 0 {
+            let left = durationMs - positionMs
+            let heard = part ? left <= min(partEndMs, durationMs / 10)
+                : Double(positionMs) >= Double(durationMs) * watchedShare
+            if heard { return (0, true) }
         }
         return (max(positionMs, 0), false)
     }
+
+    /// The end of a part past which it counts as heard.
+    static let partEndMs = 30_000
 }

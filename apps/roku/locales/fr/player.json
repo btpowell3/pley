@@ -77,7 +77,7 @@
     "downloads_other": "{{count, number}} téléchargements",
     "adding": "Ajout de {{name}}…",
     "noTrack": "Le serveur n’a pas renvoyé les sous-titres.",
-    "notSetUp": "La recherche de sous-titres n’est pas configurée sur ce serveur. Un administrateur la configure sur le web, dans Paramètres → Serveur.",
+    "notSetUp": "La recherche de sous-titres n’est pas configurée sur ce serveur. Un administrateur la configure sur le web, dans Paramètres → Métadonnées.",
     "needsNewer": "Trouver des sous-titres demande un serveur Pley plus récent.",
     "unreachable": "Impossible de joindre le serveur.",
     "failed": "Une erreur s’est produite. Réessayez."

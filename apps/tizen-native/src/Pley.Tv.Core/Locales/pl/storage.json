@@ -1,0 +1,21 @@
+{
+  "noDrive": {
+    "title": "Brak dysku USB",
+    "body": "Podłącz dysk USB do telewizora, aby odtwarzać tutaj zapisane na nim wideo."
+  },
+  "unreadable": {
+    "title": "Nie można odczytać tego folderu",
+    "body": "Możliwe, że dysk został odłączony."
+  },
+  "empty": {
+    "title": "Nie ma tu nic do odtworzenia",
+    "body": "W tym folderze nie ma plików wideo ani folderów."
+  },
+  "space": "Wolne: {{free}} z {{total}}",
+  "up": "Folder wyżej",
+  "resumesAt": "{{kind}} · Wznowienie od {{time}}",
+  "playback": {
+    "stuck": "Ten telewizor nie odtwarza tego pliku: obraz się nie pojawił. Nie ma serwera, który by go przekonwertował, więc spróbuj innej kopii.",
+    "cantConvert": "Ten telewizor nie może odtworzyć tego pliku w obecnej postaci, a dla pliku z dysku nie ma serwera, który by go przekonwertował"
+  }
+}

@@ -76,9 +76,11 @@ describe("useVideoQueue", () => {
     expect(loadQueue(location.searchParams.get("queue"))).toMatchObject({ ids: [3, 2], returnTo: "/collection/9" });
   });
 
-  it("starts watched videos over", () => {
+  it("resumes a rewatch stopped part way", () => {
     start([watchedMovie, started]);
-    expect(screen.getByTestId("location").textContent?.startsWith(`/play/${encodeId(2)}?queue=`)).toBe(true);
+    const location = new URL(screen.getByTestId("location").textContent ?? "", "http://pley.test");
+    expect(location.pathname).toBe(`/play/${encodeId(2)}`);
+    expect(location.searchParams.get("t")).toBe("5000");
   });
 
   it("keeps one queue per tab", () => {

@@ -374,7 +374,7 @@ class AppDownloads internal constructor(
             maxHeight = smaller?.maxHeight,
             maxBitrateKbps = smaller?.maxBitrateKbps,
             addedAt = clock(),
-            positionMs = if (detail.userState.watched) 0 else detail.userState.positionMs,
+            positionMs = detail.userState.positionMs,
             watched = detail.userState.watched,
         )
     }

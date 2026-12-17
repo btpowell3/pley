@@ -52,7 +52,8 @@ export function tileModel(item: ItemSummary, kind: TileKind, opts: { badges?: bo
     subtitle: opts.subtitle ?? subtitle,
     progress: inProgress ? progressFraction(item.user_state.position_ms, item.duration_ms) : 0,
     unwatched,
-    watched: item.user_state.watched && unwatched === 0,
+    // A rewatch stopped part way shows its progress, not the tick.
+    watched: item.user_state.watched && unwatched === 0 && !inProgress,
     badges: opts.badges ? summaryBadges(item.media) : [],
   };
 }

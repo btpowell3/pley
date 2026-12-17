@@ -71,13 +71,14 @@ public class PlaybackPlanTests
     }
 
     [Fact]
-    public void The_start_is_as_asked_from_the_start_or_the_resume_point_unless_watched()
+    public void The_start_is_as_asked_from_the_start_or_the_resume_point_a_rewatchs_too()
     {
         var resumed = Item with { UserState = new UserState { PositionMs = 60_000 } };
         Assert.Equal(60_000, PlaybackPlan.StartMs(resumed, null, false));
         Assert.Equal(0, PlaybackPlan.StartMs(resumed, null, true));
         Assert.Equal(5_000, PlaybackPlan.StartMs(resumed, 5_000, false));
-        Assert.Equal(0, PlaybackPlan.StartMs(resumed with { UserState = new UserState { PositionMs = 60_000, Watched = true } }, null, false));
+        // A rewatch stopped part way resumes too.
+        Assert.Equal(60_000, PlaybackPlan.StartMs(resumed with { UserState = new UserState { PositionMs = 60_000, Watched = true } }, null, false));
     }
 
     [Fact]

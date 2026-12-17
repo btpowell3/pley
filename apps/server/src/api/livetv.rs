@@ -254,7 +254,16 @@ pub(crate) async fn start_watching(
         tunes.push(Tune { channel, source_name, max_connections, user_agent });
     }
     let watching = state.live.tuners.watch(user, &tunes, how).await?;
-    state.live.watched(user.id, id).await;
+    if watching.kind == ViewerKind::Stream {
+        // Nothing waits between a stream reader counted and its response
+        // made, which ends it when dropped: a request dropped while this
+        // waited would leave it counted for good.
+        let live = state.live.clone();
+        let user_id = user.id;
+        tokio::spawn(async move { live.watched(user_id, id).await });
+    } else {
+        state.live.watched(user.id, id).await;
+    }
     Ok((watching, channel))
 }
 

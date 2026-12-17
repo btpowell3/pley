@@ -396,10 +396,10 @@ them.
 
 | Area | Endpoints |
 |---|---|
-| Server | `/`, `/identity`, `/servers`, `/accounts` (listed, never changed), `/myplex/account`, `/system`, `/prefs`, `/:/prefs` (`PUT` answers `403`: no token changes the server's settings), `/media/providers`, `/:/websockets/notifications`; `/clients`, `/devices`, `/activities`, `/butler` and `/updater/status` answer empty containers |
-| Sections | `/library`, `/library/sections` (`allowSync="1"` for a token with `manage`: Kometa takes a section without it for a read-only token), `/library/sections/{id}`, `…/all`, `…/albums`, `…/recentlyAdded`, `…/onDeck`, `…/search`, `…/firstCharacter`, `…/collections`, `…/{genre,year,decade,contentRating,studio,actor,director,writer,producer,label}` (filter choices), `…/prefs` (no settings; `PUT` answers `403`), `…/refresh` and `/library/sections/all/refresh` (`manage`; a section's `?path=` scans only that title's folder, see [Which tools work](#which-tools-work)); `…/emptyTrash` and `…/analyze` are accepted and change nothing |
+| Server | `/`, `/identity`, `/servers`, `/accounts` (listed, never changed; to a token with `activity` every account but disabled ones, to others their own), `/myplex/account`, `/system`, `/prefs`, `/:/prefs` (`PUT` answers `403`: no token changes the server's settings), `/media/providers`, `/:/websockets/notifications`; `/clients`, `/devices`, `/activities`, `/butler` and `/updater/status` answer empty containers |
+| Sections | `/library`, `/library/sections` (`allowSync="1"` for a token with `manage`: Kometa takes a section without it for a read-only token), `/library/sections/{id}`, `…/all`, `…/albums`, `…/recentlyAdded` (newest first, by pages: a TV section's episodes, as Plex lists them, and with `type=2` its shows with the newest episodes, dated by them), `…/onDeck`, `…/search`, `…/firstCharacter`, `…/collections`, `…/{genre,year,decade,contentRating,studio,actor,director,writer,producer,label}` (filter choices), `…/prefs` (no settings; `PUT` answers `403`), `…/refresh` and `/library/sections/all/refresh` (`manage`; a section's `?path=` scans only that title's folder, see [Which tools work](#which-tools-work)); `…/emptyTrash` and `…/analyze` are accepted and change nothing |
 | Items | `/library/metadata/{id}` (up to 5,000 comma-separated ids, more than 500 by pages with `X-Plex-Container-Start` and `-Size`; a collection's or playlist's key answers as `/library/collections/{key}` or `/playlists/{key}` does, and `…/children`, its pictures and `…/refresh` reach it too), `…/extras` (trailers and other bonus material as `clip`s with the API's `extraType` and `subtype`), `…/children`, `…/allLeaves`, `…/grandchildren`, `…/related` ("More Like This" hub), `…/similar` (the same items), `…/thumb[/{version}]`, `…/art[/{version}]`, `…/posters` and `…/arts` (the picture shown, a `Photo` named `upload://…` when it was set by hand and `metadata://…` when it is the metadata agent's), `…/file?url=` (the picture a `Photo` names), `…/themes`, `…/clearLogos` and `…/squareArts` (none), `…/refresh` (`manage`) |
-| Lists | `/library/all`, `/library/onDeck`, `/library/recentlyAdded`, `/hubs`, `/hubs/sections/{id}`, `/hubs/continueWatching/items`, `/hubs/sections/{id}/continueWatching/items`, `/hubs/sections/{id}/manage` (see [Hubs](#hubs)), `/hubs/home/recentlyAdded`, `/hubs/search`, `/search`, `PUT /actions/removeFromContinueWatching?ratingKey=` (the movie, or the episode's show, leaves the user's Continue Watching until it is played again, as `DELETE /api/continue-watching/{id}`) |
+| Lists | `/library/all`, `/library/onDeck`, `/library/recentlyAdded` (newest first: a TV library's new episodes by their seasons, among the other libraries' newest titles, as Plex lists them; a season goes by when it was added, so an episode added to an older season is in its section's list, not here), `/hubs`, `/hubs/sections/{id}`, `/hubs/continueWatching/items`, `/hubs/sections/{id}/continueWatching/items`, `/hubs/sections/{id}/manage` (see [Hubs](#hubs)), `/hubs/home/recentlyAdded` (`type` and `sectionID` pick a kind and a section; a show is there by its newest episode and carries that episode's `addedAt`, as in Plex, so Tautulli's newsletter, which keeps what was added since it last ran, takes in a show with a new episode), `/hubs/search`, `/search`, `PUT /actions/removeFromContinueWatching?ratingKey=` (the movie, or the episode's show, leaves the user's Continue Watching until it is played again, as `DELETE /api/continue-watching/{id}`) |
 | Collections | `/library/sections/{id}/collections` (also `…/all?type=18`), `/library/collections/{id}` (`includePreferences=1`), `…/children`, `…/{thumb,art,composite}[/{version}]`, `PUT …/prefs`, `PUT …/items/{item}/move?after=`, `PUT …/refresh` (changes nothing: a collection has no metadata of its own to fetch); changes under [Editing](#editing). Pley's own four collections in each library (Recently Added and the like) aren't listed: they stand for Plex's built-in rows |
 | Playlists | `GET`/`POST /playlists` (`?type=&title=&uri=…/library/metadata/1,2`, or `smart=1&uri=…/library/sections/{id}/all?…` for a smart playlist of that listing; `?smart=0\|1` filters the list), `GET`/`PUT` (`?title.value=` or `?title=`)/`DELETE /playlists/{id}`, `GET`/`PUT /playlists/{id}/items` (`?uri=`), `DELETE /playlists/{id}/items/{playlistItemID}`, `PUT …/{playlistItemID}/move?after=`, `/playlists/{id}/composite/{version}` |
 | Previews | `/library/parts/{id}/indexes/sd` (BIF), `/library/parts/{id}/indexes/sd/{offset}` (the frame at `offset` ms), `/library/media/{id}/chapterImages/{n}` |
@@ -577,7 +577,10 @@ the rows administrators choose in Pley
 ([API.md](API.md#rows)), after Continue Watching. Collections of one title
 in different sections are rows of their own here, side by side, as Plex
 has them; Plex's apps put them together. A hub holds up to 30 titles
-(`count`, 12 when it isn't given).
+(`count`, 12 when it isn't given). Recently Added opens the section's
+`recentlyAdded`, and in a TV section `/hubs/home/recentlyAdded?type=2`,
+its shows with the newest episodes, as the hub holds them and as Plex's
+TV hubs open.
 
 `/hubs/sections/{id}/manage` is hub management, as Kometa's
 `visible_library`, `visible_home` and `visible_shared` use it. It lists the
@@ -673,7 +676,9 @@ An app signs in with a Pley account's name and password
 (`POST /Users/AuthenticateByName` with `Username` and `Pw`). The answer's
 `AccessToken` is a token for other apps (`pley_ct_…`) that may play, from
 anywhere, named after the app and its device as its `Authorization` header
-gives them ("Findroid on Phone"). No session of Pley's is made.
+gives them ("Findroid on Phone"). No session of Pley's is made. Wherever
+the API gives a user, their `Name` is the account's username, the name it
+signs in with, as Jellyfin's is, not its display name.
 
 Signing in goes through the checks of Pley's own sign-in: attempt limits
 per name and address, and disabled accounts (`403`). An account with
@@ -701,9 +706,12 @@ administrator's ([Activity monitors](#activity-monitors)). Apps' sign-ins
 never have `activity`, so apps don't offer a dashboard that would fail. A
 token with `manage` changes collections and edits metadata, as
 administrators do in Pley, and `Policy.EnableCollectionManagement` says
-so. `/Users` lists the caller alone and `/Users/Public` no one, so no
-names are shown before signing in; a user id in a path
-(`/Users/{id}/Items`) must be the caller's (`404` otherwise).
+so. `/Users` lists the caller alone, or every account but disabled ones to
+a token with `activity`, as `/accounts` does; `/Users/Public` lists no one,
+so no names are shown before signing in. Another account is listed by its
+name, id and picture, and nothing of its preferences, rights, password or
+dates; `/Users/{id}` answers the same for it. Any other user
+id in a path (`/Users/{id}/Items`) must be the caller's (`404` otherwise).
 
 ### Ids, streams and pictures
 
@@ -881,10 +889,16 @@ closes once it ends.
 Jellyfin's grouping of libraries into views isn't offered: apps asking
 which libraries could be grouped (`/UserViews/GroupingOptions`) are given
 the user's movie and TV libraries, as Jellyfin gives them, and Pley's
-views stay as they are. `/Library/VirtualFolders`, the libraries' folders
-on disk, is Jellyfin's for administrators and answers `403` here, as
-Jellyfin answers everyone else. `/Plugins` and `/Packages`, where apps
-look for a plugin of their own (Infuse's library mode does), list none.
+views stay as they are. `/Library/MediaFolders`, which tools such as
+LatestArr ask for to offer a choice of libraries, lists the libraries the
+token's account may open, the same as `/UserViews`, sorted by name.
+Jellyfin lists every library there to its administrators, with keys that
+are server-wide; a token here is one account's. None is hidden, so
+`IsHidden=true` finds none.
+`/Library/VirtualFolders`, the libraries' folders on disk, is Jellyfin's
+for administrators and answers `403` here, as Jellyfin answers everyone
+else. `/Plugins` and `/Packages`, where apps look for a plugin of their
+own (Infuse's library mode does), list none.
 
 ### Playlists and collections
 
@@ -972,8 +986,8 @@ monitor Pley's address and the token as its API key.
   (`Policy.IsAdministrator`), because monitors take only an
   administrator's key. That is all it does: the token still can't change
   anything without `manage`, nor administer anything at all.
-- `/Users` lists the token's own account; monitors add other people when
-  they start playing.
+- `/Users` lists every account but disabled ones, as tools that import
+  users need: the token's own in full, others by name and picture alone.
 - Monitors don't get players' addresses, so they can't show where someone
   watches from. They can't stop a session or send it a message, and see
   no history from before they were connected.
@@ -984,7 +998,7 @@ monitor Pley's address and the token as its API key.
 |---|---|
 | Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
 | Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Public`, `/Users/{id}`, `/Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
-| Browsing | `GET /UserViews`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
+| Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
 | Playlists | `POST /Playlists` (a `CreatePlaylistDto` body, or `Name`, `Ids`, `MediaType` in the query), `GET|POST /Playlists/{id}`, `POST|DELETE /Playlists/{id}/Items` (`ids`, `position`; `entryIds`), `POST /Playlists/{id}/Items/{entry}/Move/{index}`, `GET /Playlists/{id}/Users[/{user}]`, `DELETE /Items/{id}` |
 | Collections | `POST /Collections?name=&ids=&parentId=`, `POST|DELETE /Collections/{id}/Items?ids=`, `DELETE /Items/{id}` (`manage`) |
 | Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |

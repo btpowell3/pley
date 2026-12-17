@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -130,6 +131,8 @@ struct DiscoverView: View {
 /// and Details; its request's stage, the declined line, or, when nothing
 /// more may be asked for, what's left and when. The picture opens its page too.
 private struct DiscoverHeroView: View {
+    /// The theme, whose background the backdrop fades into.
+    @Environment(\.palette) private var palette
     let app: AppModel
     @ObservedObject var model: DiscoverModel
     let hero: DiscoverHero
@@ -160,7 +163,7 @@ private struct DiscoverHeroView: View {
                 StagePillView(pill: pill)
             }
             ForEach(hero.lines, id: \.self) { line in
-                Text(line).font(.footnote).foregroundStyle(.secondary)
+                Text(line).font(.footnote).mutedText()
             }
         }
         .frame(maxWidth: 900, alignment: .leading)
@@ -179,8 +182,8 @@ private struct DiscoverHeroView: View {
                 if !typeSize.isAccessibilitySize {
                     // It ends in the page's own color, so the card's foot has no edge.
                     LinearGradient(stops: [.init(color: .clear, location: 0.3),
-                                           .init(color: Color.pageBackground.opacity(0.85), location: 0.65),
-                                           .init(color: Color.pageBackground, location: 1)],
+                                           .init(color: palette[.bg].opacity(0.85), location: 0.65),
+                                           .init(color: palette[.bg], location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 }
             }
@@ -195,7 +198,7 @@ private struct DiscoverHeroView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text([hero.card.subtitle, hero.card.badge].compactMap { $0 }.joined(separator: " · "))
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .mutedText()
             Text(hero.card.title)
                 .font(.title2.bold())
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
@@ -219,7 +222,7 @@ private struct DiscoverHeroView: View {
             Button(action: model.heroPrimary) {
                 Label(button.title, systemImage: Self.symbol(button))
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.themedProminent)
             .disabled(!enabled || model.asking)
             .accessibilityIdentifier("discover.hero.primary")
         }
@@ -283,10 +286,10 @@ struct DiscoverResultsView: View {
             StateView(kind: .loading)
         case .empty:
             VStack(spacing: 12) {
-                Image(systemName: "magnifyingglass").font(.largeTitle).foregroundStyle(.secondary)
+                Image(systemName: "magnifyingglass").font(.largeTitle).mutedText()
                     .accessibilityHidden(true)
                 Text(model.emptyTitle).font(.headline)
-                Text(model.emptyBody).foregroundStyle(.secondary)
+                Text(model.emptyBody).mutedText()
             }
             .multilineTextAlignment(.center)
             .padding()

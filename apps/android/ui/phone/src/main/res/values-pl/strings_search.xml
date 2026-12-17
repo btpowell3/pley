@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_field">Szukaj filmów, seriali, osób…</string>
+    <string name="search_clear_field">Wyczyść</string>
+    <string name="search_recent">Ostatnie wyszukiwania</string>
+    <string name="search_recent_clear">Wyczyść</string>
+    <string name="search_empty_title">Przeszukaj swoje biblioteki</string>
+    <string name="search_empty_body">Znajdź filmy, seriale, odcinki, osoby, wykonawców, albumy, utwory i kanały TV na żywo.</string>
+    <string name="search_results_for">Wyniki dla „%1$s”</string>
+    <string name="search_loading">Wyszukiwanie…</string>
+    <string name="search_none_title">Brak wyników dla „%1$s”</string>
+    <string name="search_none_body">Spróbuj innej pisowni lub mniejszej liczby słów.</string>
+    <string name="search_failed">Wyszukiwanie nie powiodło się</string>
+    <string name="search_group_people">Osoby</string>
+    <string name="search_group_live">TV na żywo</string>
+    <string name="search_group_movies">Filmy</string>
+    <string name="search_group_shows">Seriale</string>
+    <string name="search_group_seasons">Sezony</string>
+    <string name="search_group_episodes">Odcinki</string>
+    <string name="search_group_artists">Wykonawcy</string>
+    <string name="search_group_albums">Albumy</string>
+    <string name="search_group_tracks">Utwory</string>
+    <plurals name="search_group_count">
+        <item quantity="one">%1$s, %2$s wynik</item>
+        <item quantity="few">%1$s, %2$s wyniki</item>
+        <item quantity="many">%1$s, %2$s wyników</item>
+        <item quantity="other">%1$s, %2$s wyniku</item>
+    </plurals>
+</resources>

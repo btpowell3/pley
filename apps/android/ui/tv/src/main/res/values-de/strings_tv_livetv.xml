@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_livetv_title">Live-TV</string>
+    <string name="tv_livetv_guide">Programm</string>
+    <string name="tv_livetv_channels">Sender</string>
+    <string name="tv_livetv_failed">Live-TV wurde nicht geladen</string>
+    <string name="tv_livetv_retry">Erneut versuchen</string>
+    <string name="tv_livetv_not_allowed_title">Live-TV ist für dieses Profil nicht freigegeben</string>
+    <string name="tv_livetv_not_allowed_body">Ein Administrator kann es in der Web-App von Pley freigeben, unter Einstellungen → Live-TV.</string>
+    <string name="tv_livetv_none_title">Noch keine Sender</string>
+    <string name="tv_livetv_none_body">Sender erscheinen hier, sobald ein Administrator in der Web-App von Pley einen IPTV-Anbieter hinzufügt.</string>
+    <string name="tv_livetv_no_match">Keine Sender in dieser Gruppe.</string>
+    <string name="tv_livetv_category_all">Alle Sender</string>
+    <string name="tv_livetv_category_favorites">Favoriten</string>
+    <string name="tv_livetv_category_recent">Zuletzt gesehen</string>
+    <string name="tv_livetv_groups">Gruppen</string>
+    <string name="tv_livetv_regions">Regionen</string>
+    <string name="tv_livetv_more_groups">Weitere Gruppen</string>
+    <string name="tv_livetv_no_group_name">Keine Gruppe</string>
+    <string name="tv_livetv_found_groups">Gefundene Gruppen</string>
+    <string name="tv_livetv_search">Suchen</string>
+    <string name="tv_livetv_no_match_title">Keine passenden Sender</string>
+    <string name="tv_livetv_no_match_search">Kein Sendername, keine Sendernummer und keine laufende Sendung enthält „%1$s“.</string>
+    <string name="tv_livetv_none_favorites_title">Noch keine Favoriten</string>
+    <string name="tv_livetv_none_favorites_body">Halte OK auf einem Sender gedrückt und füge ihn zu deinen Favoriten hinzu, um ihn hier zu finden.</string>
+    <string name="tv_livetv_none_recent_title">Noch nichts gesehen</string>
+    <string name="tv_livetv_none_recent_body">Hier erscheinen die Sender, die du schaust, der letzte zuerst.</string>
+
+    <string name="tv_livetv_nothing_now">Gerade nichts im Programm</string>
+    <string name="tv_livetv_no_guide">Kein Programm für diesen Sender</string>
+    <string name="tv_livetv_no_info">Keine Infos für diese Zeit</string>
+    <string name="tv_livetv_next">Danach %1$s · %2$s</string>
+    <plurals name="tv_livetv_minutes_left">
+        <item quantity="one">noch %1$d Min.</item>
+        <item quantity="other">noch %1$d Min.</item>
+    </plurals>
+    <plurals name="tv_livetv_hours_left">
+        <item quantity="one">noch %1$d Std.</item>
+        <item quantity="other">noch %1$d Std.</item>
+    </plurals>
+    <string name="tv_livetv_hours_minutes_left">noch %1$d Std. %2$d Min.</string>
+    <string name="tv_livetv_today">Heute</string>
+    <string name="tv_livetv_tomorrow">Morgen</string>
+    <string name="tv_livetv_yesterday">Gestern</string>
+    <string name="tv_livetv_badge_live">Live</string>
+    <string name="tv_livetv_badge_new">Neu</string>
+    <string name="tv_livetv_on_now">Läuft jetzt</string>
+
+    <string name="tv_livetv_watch_now">Jetzt ansehen</string>
+    <string name="tv_livetv_watch_channel">Sender ansehen</string>
+    <string name="tv_livetv_favorite_add">Zu Favoriten hinzufügen</string>
+    <string name="tv_livetv_favorite_remove">Aus Favoriten entfernen</string>
+    <string name="tv_livetv_no_description">Mehr steht nicht im Programm.</string>
+    <string name="tv_livetv_ended">Die Sendung ist vorbei.</string>
+    <string name="tv_livetv_episode">S%1$d F%2$d</string>
+    <string name="tv_livetv_episode_only">F%1$d</string>
+    <string name="tv_livetv_favorite_failed">Der Favorit wurde nicht gespeichert: %1$s</string>
+
+    <string name="tv_live_player_tuning">Sender wird eingestellt…</string>
+    <string name="tv_live_player_channels">Sender</string>
+    <string name="tv_live_player_groups">Sendergruppen</string>
+    <string name="tv_live_player_change_group">Gruppe wechseln</string>
+    <plurals name="tv_live_player_connections_watching">
+        <item quantity="one">Die einzige Verbindung nutzt gerade:</item>
+        <item quantity="other">Die %1$d Verbindungen nutzen gerade:</item>
+    </plurals>
+    <string name="tv_live_player_held_by_you">Du, auf einem anderen Gerät</string>
+    <plurals name="tv_live_player_held_by_people">
+        <item quantity="one">Jemand anderes</item>
+        <item quantity="other">%1$d Personen</item>
+    </plurals>
+    <string name="tv_live_player_take_over">Stattdessen hier ansehen</string>
+    <string name="tv_live_player_none_to_take">Du kannst einem Sender beitreten, der schon läuft, oder es erneut versuchen, sobald einer gestoppt ist.</string>
+    <string name="tv_live_player_search">Sender suchen</string>
+    <string name="tv_live_player_live">Live</string>
+    <string name="tv_live_player_radio">Nur Ton</string>
+    <string name="tv_live_player_no_channel">Kein Sender %1$s</string>
+    <string name="tv_live_player_hint">▲▼ Sender wechseln · OK: Senderliste · OK halten: mehr</string>
+    <string name="tv_live_player_retry">Erneut versuchen</string>
+    <string name="tv_live_player_other_channels">Andere Sender</string>
+    <string name="tv_live_player_back_to_guide">Zurück zum Programm</string>
+    <string name="tv_live_player_busy">Alle Verbindungen sind belegt</string>
+    <string name="tv_live_player_stopped">Live-TV gestoppt</string>
+    <string name="tv_live_player_watch_again">Erneut ansehen</string>
+    <string name="tv_live_player_missing">Diesen Sender gibt es nicht mehr</string>
+    <string name="tv_live_player_not_allowed">Live-TV ist für dieses Profil nicht freigegeben</string>
+    <string name="tv_live_player_unavailable">%1$s sendet gerade nicht</string>
+    <string name="tv_live_player_offline">Server nicht erreichbar</string>
+    <string name="tv_live_player_failed">%1$s ist nicht gestartet</string>
+</resources>

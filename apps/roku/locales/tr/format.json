@@ -1,0 +1,141 @@
+{
+  "duration": {
+    "hours": "{{hours}} sa",
+    "minutes": "{{minutes}} dk",
+    "hoursMinutes": "{{hours}} sa {{minutes}} dk",
+    "hoursMinutesShort": "{{hours}} sa {{minutes}} dk",
+    "left": "{{time}} kaldı"
+  },
+  "episode": {
+    "both": "S{{season}} B{{episode}}",
+    "episode": "B{{episode}}"
+  },
+  "counts": {
+    "movies_one": "{{count, number}} film",
+    "movies_other": "{{count, number}} film",
+    "shows_one": "{{count, number}} dizi",
+    "shows_other": "{{count, number}} dizi",
+    "artists_one": "{{count, number}} sanatçı",
+    "artists_other": "{{count, number}} sanatçı",
+    "titles_one": "{{count, number}} içerik",
+    "titles_other": "{{count, number}} içerik",
+    "moviesOf_one": "{{shown, number}}/{{count, number}} film",
+    "moviesOf_other": "{{shown, number}}/{{count, number}} film",
+    "showsOf_one": "{{shown, number}}/{{count, number}} dizi",
+    "showsOf_other": "{{shown, number}}/{{count, number}} dizi",
+    "artistsOf_one": "{{shown, number}}/{{count, number}} sanatçı",
+    "artistsOf_other": "{{shown, number}}/{{count, number}} sanatçı"
+  },
+  "bitrate": {
+    "mbps": "{{n}} Mbps",
+    "kbps": "{{n}} kbps"
+  },
+  "bytes": {
+    "B": "{{n}} B",
+    "KB": "{{n}} KB",
+    "MB": "{{n}} MB",
+    "GB": "{{n}} GB",
+    "TB": "{{n}} TB"
+  },
+  "ranges": {
+    "anyHdr": "Herhangi bir HDR"
+  },
+  "time": {
+    "now": "şimdi",
+    "minutesAgo": "{{n}} dk önce",
+    "hoursAgo_one": "{{count}} saat önce",
+    "hoursAgo_other": "{{count}} saat önce",
+    "yesterday": "dün",
+    "daysAgo_one": "{{count}} gün önce",
+    "daysAgo_other": "{{count}} gün önce",
+    "inMoment": "birazdan",
+    "inMinutes": "{{n}} dk sonra",
+    "inHours_one": "{{count}} saat sonra",
+    "inHours_other": "{{count}} saat sonra",
+    "tomorrow": "yarın",
+    "inDays_one": "{{count}} gün sonra",
+    "inDays_other": "{{count}} gün sonra"
+  },
+  "date": {
+    "monthDay": "{{day}} {{month}}",
+    "monthDayYear": "{{day}} {{month}} {{year}}",
+    "months": {
+      "jan": "Oca",
+      "feb": "Şub",
+      "mar": "Mar",
+      "apr": "Nis",
+      "may": "May",
+      "jun": "Haz",
+      "jul": "Tem",
+      "aug": "Ağu",
+      "sep": "Eyl",
+      "oct": "Eki",
+      "nov": "Kas",
+      "dec": "Ara"
+    },
+    "monthsLong": {
+      "jan": "Ocak",
+      "feb": "Şubat",
+      "mar": "Mart",
+      "apr": "Nisan",
+      "may": "Mayıs",
+      "jun": "Haziran",
+      "jul": "Temmuz",
+      "aug": "Ağustos",
+      "sep": "Eylül",
+      "oct": "Ekim",
+      "nov": "Kasım",
+      "dec": "Aralık"
+    },
+    "weekdays": {
+      "sun": "Paz",
+      "mon": "Pzt",
+      "tue": "Sal",
+      "wed": "Çar",
+      "thu": "Per",
+      "fri": "Cum",
+      "sat": "Cmt"
+    },
+    "weekdayDate": "{{date}} {{weekday}}"
+  },
+  "clock": {
+    "am": "ÖÖ {{time}}",
+    "pm": "ÖS {{time}}"
+  },
+  "languages": {
+    "ara": "Arapça",
+    "bul": "Bulgarca",
+    "cat": "Katalanca",
+    "chi": "Çince",
+    "hrv": "Hırvatça",
+    "cze": "Çekçe",
+    "dan": "Danca",
+    "dut": "Felemenkçe",
+    "eng": "İngilizce",
+    "fin": "Fince",
+    "fre": "Fransızca",
+    "ger": "Almanca",
+    "gre": "Yunanca",
+    "heb": "İbranice",
+    "hin": "Hintçe",
+    "hun": "Macarca",
+    "ind": "Endonezce",
+    "ita": "İtalyanca",
+    "jpn": "Japonca",
+    "kor": "Korece",
+    "nor": "Norveççe",
+    "per": "Farsça",
+    "pol": "Lehçe",
+    "por": "Portekizce",
+    "rum": "Rumence",
+    "rus": "Rusça",
+    "srp": "Sırpça",
+    "slo": "Slovakça",
+    "spa": "İspanyolca",
+    "swe": "İsveççe",
+    "tha": "Tayca",
+    "tur": "Türkçe",
+    "ukr": "Ukraynaca",
+    "vie": "Vietnamca"
+  }
+}

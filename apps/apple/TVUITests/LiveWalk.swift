@@ -60,8 +60,8 @@ extension Walk {
 
     /// The Live TV tab, after Home.
     func openLiveTv() {
-        let tab = app.tabBars.buttons["Live TV"]
-        focus(tab, "the Live TV tab", first: [.up, .right, .left])
+        let tab = railButtons["Live TV"]
+        focus(tab, "the Live TV tab", first: [.left, .down, .up])
         remote.press(.select)
         wait(element("live.guide"), "the guide", timeout: 30)
     }
@@ -71,7 +71,7 @@ extension Walk {
     func tabsFit(file: StaticString = #filePath, line: UInt = #line) {
         let screen = app.windows.firstMatch.frame
         for name in ["Search", "Settings"] {
-            let tab = app.tabBars.buttons[name]
+            let tab = railButtons[name]
             XCTAssertTrue(tab.exists && screen.contains(tab.frame),
                           "the \(name) tab is off the screen: \(tab.frame) of \(screen)", file: file, line: line)
         }
@@ -84,7 +84,7 @@ extension Walk {
     func chooseCategory(_ key: String) {
         let target = wait(element("live.category.\(key)"), "the category \(key)")
         let focused = app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
-        if app.tabBars.buttons.matching(NSPredicate(format: "hasFocus == true")).count > 0 {
+        if railButtons.matching(NSPredicate(format: "hasFocus == true")).count > 0 {
             remote.press(.down)
         }
         for _ in 0..<4 where !focused.identifier.hasPrefix("live.category.") {

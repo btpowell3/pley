@@ -8,6 +8,8 @@ import { TranscoderSettings } from "./TranscoderSettings";
 const SETTINGS = {
   server_name: "Den",
   language: "",
+  date_format: "",
+  time_format: "",
   tmdb_api_key: "",
   metadata_language: "en-US",
   country: "",
@@ -28,6 +30,8 @@ const SETTINGS = {
   scan_interval_minutes: 360,
   watch_libraries: true,
   detect_markers: true,
+  introdb: false,
+  introdb_api_key: "",
   seek_previews: true,
   previews_in_background: true,
   third_party_apps: false,

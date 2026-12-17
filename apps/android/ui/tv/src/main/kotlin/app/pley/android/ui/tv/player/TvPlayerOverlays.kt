@@ -89,6 +89,7 @@ import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.GradientBitmaps
 import app.pley.android.designsystem.image.drawStretched
 import app.pley.android.designsystem.reducedMotion
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.player.PlayerUiState
 import app.pley.android.player.UpNextUi
 import app.pley.android.ui.tv.R
@@ -486,7 +487,7 @@ internal fun BoxScope.TvPlayerError(
         BasicText(title, style = PleyType.Tv.PageTitle.copy(color = PleyColors.Fg, textAlign = TextAlign.Center))
         Spacer(Modifier.height(12.dp))
         BasicText(
-            asSentence(message),
+            asSentence(message, shownLocale()),
             style = PleyType.Tv.Body.copy(color = PleyColors.Muted, textAlign = TextAlign.Center),
             maxLines = 4,
             overflow = TextOverflow.Ellipsis,

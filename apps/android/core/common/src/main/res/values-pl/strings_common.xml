@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_nothing_answers">pod tym adresem nic nie odpowiada</string>
+    <string name="error_no_answer">brak odpowiedzi na czas</string>
+    <string name="error_unknown_host">ten adres jest nieznany w tej sieci</string>
+    <string name="error_secure_connection">nie udało się nawiązać bezpiecznego połączenia</string>
+    <string name="error_not_pley">to nie jest serwer Pley</string>
+    <string name="error_connection_failed">nie udało się połączyć z serwerem</string>
+</resources>

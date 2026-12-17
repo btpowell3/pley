@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_fact_model">Model</string>
+    <string name="diagnostics_fact_kind">Tür</string>
+    <string name="diagnostics_fact_memory">Bellek</string>
+    <string name="diagnostics_fact_tier">Bellek düzeyi</string>
+    <string name="diagnostics_fact_buffer">Oynatıcı arabelleği</string>
+    <string name="diagnostics_kind_phone">Telefon</string>
+    <string name="diagnostics_memory_gb">%1$.1f GB</string>
+    <string name="diagnostics_memory_low">%1$s (düşük bellekli cihaz)</string>
+    <string name="diagnostics_buffer_ahead">%1$d-%2$d sn ileri</string>
+    <string name="diagnostics_buffer_bytes">%1$d MiB</string>
+    <string name="diagnostics_buffer_behind">%1$d sn geri</string>
+</resources>

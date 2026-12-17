@@ -297,8 +297,59 @@ extension Words {
                 .filter { !$0.isEmpty }.joined(separator: " — ")
         case .track:
             return [item.title, item.grandparentTitle ?? ""].filter { !$0.isEmpty }.joined(separator: " — ")
+        case .part:
+            return [item.parentTitle ?? "", item.title].filter { !$0.isEmpty }.joined(separator: " — ")
         default:
             return item.year.map { "\(item.title) (\($0))" } ?? item.title
         }
+    }
+}
+
+/// What making a mix offers (`GET /api/mixes`, docs/API.md "Mixes"). A
+/// server without mixes answers `404`.
+public struct MixInfo: Codable, Hashable, Sendable {
+    /// Whether an AI service chooses the tracks, reading what the mix is for.
+    public var ai: Bool
+    /// How many artists a mix starts from at most.
+    public var maxArtists: Int
+    /// How many tracks a mix holds at most.
+    public var maxLength: Int
+
+    public init(ai: Bool = false, maxArtists: Int = 5, maxLength: Int = 100) {
+        self.ai = ai
+        self.maxArtists = maxArtists
+        self.maxLength = maxLength
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ai = try c.value(.ai, or: false)
+        maxArtists = max(try c.value(.maxArtists, or: 5), 1)
+        maxLength = max(try c.value(.maxLength, or: 100), 1)
+    }
+}
+
+/// A mix made and kept as one of the profile's playlists (`POST /api/mixes`).
+public struct MadeMix: Codable, Hashable, Sendable {
+    public var playlistId: Int
+    /// "Nils Frahm Mix", in the profile's language.
+    public var title: String
+    public var itemCount: Int
+    /// Whether the AI service chose its tracks.
+    public var byAi: Bool
+
+    public init(playlistId: Int, title: String, itemCount: Int, byAi: Bool = false) {
+        self.playlistId = playlistId
+        self.title = title
+        self.itemCount = itemCount
+        self.byAi = byAi
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        playlistId = try c.decode(Int.self, forKey: .playlistId)
+        title = try c.value(.title, or: "")
+        itemCount = try c.value(.itemCount, or: 0)
+        byAi = try c.value(.byAi, or: false)
     }
 }

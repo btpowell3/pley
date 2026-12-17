@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CATALOGS, deviceLanguage, isSaid, LANGUAGES, say, supportedLanguage } from "./i18n";
+import { CATALOGS, deviceLanguage, isSaid, LANGUAGES, say, supportedLanguage, t } from "./i18n";
 
 type Words = Record<string, string>;
 
@@ -58,17 +58,49 @@ describe("the languages' words", () => {
       expect(english[`${base}_other`], `${base}_other`).toBeDefined();
     }
   });
+
+  it("are counted in Polish with its own forms", () => {
+    const seasons = (count: number, list: string) => t("notices.seasonList", { lng: "pl", count, list });
+    expect(seasons(1, "2")).toBe("Sezon 2");
+    expect(seasons(3, "1–3")).toBe("Sezony 1–3");
+    expect(seasons(12, "1–12")).toBe("Sezony 1–12");
+    expect(seasons(22, "1–22")).toBe("Sezony 1–22");
+  });
+
+  it("are counted in Turkish as in English, the noun staying singular after a number", () => {
+    const news = (count: number) => t("notices.news", { lng: "tr", count });
+    expect(news(1)).toBe("1 isteğinizde yenilik var.");
+    expect(news(3)).toBe("3 isteğinizde yenilik var.");
+    expect(t("notices.seasonList", { lng: "tr", count: 3, list: "1–3" })).toBe("Sezon 1–3");
+  });
+
+  it("are counted in Japanese in one form, with a counter after the number", () => {
+    const news = (count: number) => t("notices.news", { lng: "ja", count });
+    expect(news(1)).toBe("1件のリクエストに新しい動きがあります。");
+    expect(news(3)).toBe("3件のリクエストに新しい動きがあります。");
+    expect(t("notices.seasonList", { lng: "ja", count: 1, list: "2" })).toBe("シーズン2");
+    expect(t("notices.ready", { lng: "ja", title: t("notices.quoted", { lng: "ja", title: "Heat" }) })).toBe(
+      "「Heat」を視聴できるようになりました。",
+    );
+  });
+
+  it("are counted in Korean in one form, the counter after the number", () => {
+    const news = (count: number) => t("notices.news", { lng: "ko", count });
+    expect(news(1)).toBe("요청 1개에 새 소식이 있습니다.");
+    expect(news(3)).toBe("요청 3개에 새 소식이 있습니다.");
+    expect(t("notices.seasonList", { lng: "ko", count: 1, list: "2" })).toBe("시즌 2");
+  });
 });
 
 describe("the desktop's language", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("is the first of its languages that Pley has, else none", () => {
-    vi.stubGlobal("navigator", { language: "de-DE", languages: ["de-DE", "es-MX", "fr-FR"] });
+    vi.stubGlobal("navigator", { language: "it-IT", languages: ["it-IT", "es-MX", "fr-FR"] });
     expect(deviceLanguage()).toBe("es");
     vi.stubGlobal("navigator", { language: "fr-CA", languages: [] });
     expect(deviceLanguage()).toBe("fr");
-    vi.stubGlobal("navigator", { language: "de-DE", languages: ["de-DE"] });
+    vi.stubGlobal("navigator", { language: "it-IT", languages: ["it-IT"] });
     expect(deviceLanguage()).toBeUndefined();
   });
 
@@ -80,7 +112,22 @@ describe("the desktop's language", () => {
     expect(supportedLanguage("zh-Hans")).toBe("zh-CN");
     expect(supportedLanguage("zh_Hant")).toBe("zh-TW");
     expect(supportedLanguage("zh")).toBe("zh-CN");
-    expect(supportedLanguage("de")).toBeUndefined();
+    expect(supportedLanguage("pl")).toBe("pl");
+    expect(supportedLanguage("pl-PL")).toBe("pl");
+    expect(supportedLanguage("pl_PL")).toBe("pl");
+    expect(supportedLanguage("de")).toBe("de");
+    expect(supportedLanguage("de-AT")).toBe("de");
+    expect(supportedLanguage("de_CH")).toBe("de");
+    expect(supportedLanguage("tr")).toBe("tr");
+    expect(supportedLanguage("tr-TR")).toBe("tr");
+    expect(supportedLanguage("TR_cy")).toBe("tr");
+    expect(supportedLanguage("ja")).toBe("ja");
+    expect(supportedLanguage("ja-JP")).toBe("ja");
+    expect(supportedLanguage("JA_jp")).toBe("ja");
+    expect(supportedLanguage("ko")).toBe("ko");
+    expect(supportedLanguage("ko-KR")).toBe("ko");
+    expect(supportedLanguage("KO_kr")).toBe("ko");
+    expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });
 });

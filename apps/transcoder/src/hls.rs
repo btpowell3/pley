@@ -159,7 +159,7 @@ fn video_codecs(v: &VideoOut, src: Option<&MediaStream>) -> (String, Option<Stri
     };
     let base = match src.codec.as_str() {
         "h264" => avc_codec(src.profile.as_deref(), src.level),
-        "hevc" => hevc_codec(src.profile.as_deref(), src.bit_depth.unwrap_or(8), src.level, v.height),
+        "hevc" => hevc_codec(src.profile.as_deref(), src.video_bit_depth().unwrap_or(8), src.level, v.height),
         // fMP4 only.
         "vp9" => vp9_codec(src, v.width, v.height),
         "av1" => av1_codec(src, v.width, v.height),
@@ -265,12 +265,16 @@ fn vp9_codec(src: &MediaStream, width: i64, height: i64) -> String {
         (61, 35_651_584.0, 2_353_004_544.0),
         (62, 35_651_584.0, 4_706_009_088.0),
     ];
-    let profile = numbered_profile(src.profile.as_deref()).filter(|p| (0..=3).contains(p)).unwrap_or(0);
+    // Profiles 0 and 1 are 8 bits alone: deeper video ffprobe named no
+    // profile for is profile 2 (4:2:0) at least.
+    let depth = bit_depth(src);
+    let unnamed = if depth > 8 { 2 } else { 0 };
+    let profile = numbered_profile(src.profile.as_deref()).filter(|p| (0..=3).contains(p)).unwrap_or(unnamed);
     let level = src
         .level
         .filter(|l| LEVELS.iter().any(|(known, _, _)| known == l))
         .unwrap_or_else(|| lowest_level(&LEVELS, width, height, src.frame_rate));
-    format!("vp09.{profile:02}.{level:02}.{:02}", bit_depth(src))
+    format!("vp09.{profile:02}.{level:02}.{depth:02}")
 }
 
 /// `av01.P.LLT.DD`: profile (Main 0, High 1, Professional 2), level
@@ -311,8 +315,18 @@ fn numbered_profile(profile: Option<&str>) -> Option<i64> {
     profile?.strip_prefix("Profile ")?.trim().parse().ok()
 }
 
+/// The depth a VP9 or AV1 codec string names: the probe's, else VP9's
+/// profile's (8 bits for 0 and 1, 10 at least for 2 and 3, whatever the
+/// tags say), else 10 bits for HDR and 8 for SDR. ffprobe gives no depth
+/// for a VP9 stream it decoded no frame of, while its parser still gives
+/// the profile, and the file's tags the range.
 fn bit_depth(src: &MediaStream) -> i64 {
-    src.bit_depth.filter(|b| (8..=16).contains(b)).unwrap_or(8)
+    let deep = match (src.codec.as_str(), numbered_profile(src.profile.as_deref())) {
+        ("vp9", Some(0 | 1)) => false,
+        ("vp9", Some(2 | 3)) => true,
+        _ => src.dynamic_range().is_hdr(),
+    };
+    src.bit_depth.filter(|b| (8..=16).contains(b)).unwrap_or(if deep { 10 } else { 8 })
 }
 
 /// The first of `levels` (each with its largest picture and samples per
@@ -408,9 +422,13 @@ mod tests {
             libplacebo_asked: false,
             qsv_base_layer: false,
             opencl_dovi: false,
-            mali_fallback: None,
+            opencl_hdr10: false,
+            cpu_fallback: None,
             base_layer_only: false,
+            dolby_vision_only: false,
+            lut_metadata: false,
             opencl_bt2390: false,
+            opencl_first: false,
             unknown_peak: false,
             placebo_fallback_peak: false,
             tonemapx: None,
@@ -420,6 +438,7 @@ mod tests {
             hw_decode: None,
             qsv_fallback_decode: None,
             gpu_scale: None,
+            rga_turn: None,
             deinterlace: false,
             preset: String::new(),
             pipeline: Pipeline::Software,
@@ -626,6 +645,11 @@ mod tests {
         // The same streams.
         let codecs = |text: &str| text.split("CODECS=").nth(1).unwrap().to_owned();
         assert_eq!(codecs(&ts), codecs(&fmp4));
+        // Copied HDR10 HEVC whose depth and profile ffprobe didn't give is
+        // Main 10 all the same.
+        let mut unknown = m.clone();
+        (unknown.streams[0].profile, unknown.streams[0].bit_depth) = (None, None);
+        assert_eq!(codecs(&master_playlist(&p, &unknown)), codecs(&fmp4));
         // HEVC encodes are hvc1 (which the transcoder tags them), H.264 avc1.
         let mut video = video_out(false, None);
         video.codec = VideoCodec::Hevc;
@@ -657,6 +681,30 @@ mod tests {
         assert_eq!(av1_codec(&stream("av1", "Main", Some(13), 10), 3840, 2160), "av01.0.13M.10");
         assert_eq!(av1_codec(&stream("av1", "High", None, 8), 3840, 2160), "av01.1.12M.08");
         assert_eq!(av1_codec(&stream("av1", "Professional", Some(-99), 12), 1280, 720), "av01.2.05M.12");
+        // A depth ffprobe didn't give (it decoded no frame of a VP9 stream):
+        // HDR, and VP9's profile 2, are no 8-bit video.
+        let unknown = |codec: &str, profile: &str, range: DynamicRange| MediaStream {
+            bit_depth: None,
+            dynamic_range: Some(range),
+            ..stream(codec, profile, None, 8)
+        };
+        assert_eq!(vp9_codec(&unknown("vp9", "Profile 2", DynamicRange::Hdr10), 3840, 2160), "vp09.02.50.10");
+        assert_eq!(vp9_codec(&unknown("vp9", "Profile 2", DynamicRange::Sdr), 3840, 2160), "vp09.02.50.10");
+        assert_eq!(vp9_codec(&unknown("vp9", "Profile 0", DynamicRange::Sdr), 1920, 1080), "vp09.00.40.08");
+        // Profiles 0 and 1 are 8 bits alone, whatever the tags say; HDR with
+        // no profile is profile 2, the one VP9 has for 10-bit 4:2:0.
+        assert_eq!(vp9_codec(&unknown("vp9", "Profile 0", DynamicRange::Hdr10), 3840, 2160), "vp09.00.50.08");
+        assert_eq!(vp9_codec(&unknown("vp9", "Profile 1", DynamicRange::Hlg), 3840, 2160), "vp09.01.50.08");
+        let bare = |range: DynamicRange, depth: Option<i64>| MediaStream {
+            profile: None,
+            bit_depth: depth,
+            ..unknown("vp9", "", range)
+        };
+        assert_eq!(vp9_codec(&bare(DynamicRange::Hdr10, None), 3840, 2160), "vp09.02.50.10");
+        assert_eq!(vp9_codec(&bare(DynamicRange::Sdr, Some(10)), 3840, 2160), "vp09.02.50.10");
+        assert_eq!(vp9_codec(&bare(DynamicRange::Sdr, None), 1920, 1080), "vp09.00.40.08");
+        assert_eq!(av1_codec(&unknown("av1", "Main", DynamicRange::Hlg), 3840, 2160), "av01.0.12M.10");
+        assert_eq!(av1_codec(&unknown("av1", "Main", DynamicRange::Sdr), 3840, 2160), "av01.0.12M.08");
 
         // In a master playlist, copied.
         let mut m = media(DynamicRange::Sdr, None);

@@ -46,7 +46,7 @@ fn a_held_key_snaps_animations() {
     };
     let mut h = Harness::new();
     h.idle(&mut screen);
-    h.run(&[Step::Down(Key::Right), Step::Wait(0.1), Step::Repeat(Key::Right)], &mut screen);
+    h.run(&[Step::Down(Key::Right), Step::Wait(0.4), Step::Repeat(Key::Right)], &mut screen);
     target.set(1.0);
     let f = h.idle(&mut screen);
     assert_eq!(value.get(), 1.0);
@@ -54,7 +54,7 @@ fn a_held_key_snaps_animations() {
     assert!((f.output.wake_at.unwrap() - (f.time + 0.045)).abs() < 1e-9);
 }
 
-/// Holds Right along a row of 40 for a second, the TV repeating from 400 ms, with a scroll 100 a
+/// Holds Right along a row of 40 for 1.4 seconds, the TV repeating from 400 ms, with a scroll 100 a
 /// tile following focus, on a TV of `tier`; every frame's scroll.
 fn held_scroll(reduced: bool, tier: Tier) -> Vec<f32> {
     let values = RefCell::new(Vec::new());
@@ -70,7 +70,7 @@ fn held_scroll(reduced: bool, tier: Tier) -> Vec<f32> {
     h.idle(&mut screen);
     h.step(Step::Down(Key::Right), &mut screen);
     h.wait(0.4, &mut screen);
-    for _ in 0..12 {
+    for _ in 0..20 {
         h.step(Step::Repeat(Key::Right), &mut screen);
         h.wait(0.05, &mut screen);
     }

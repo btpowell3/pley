@@ -75,7 +75,7 @@
     "downloads_other": "{{count, number}} 次下載",
     "adding": "正在新增 {{name}}…",
     "noTrack": "伺服器沒有回傳字幕。",
-    "notSetUp": "此伺服器尚未設定字幕搜尋。管理員可在網頁版 Pley 的「設定 → 伺服器」中設定。",
+    "notSetUp": "此伺服器尚未設定字幕搜尋。管理員可在網頁版 Pley 的「設定 → 中介資料」中設定。",
     "needsNewer": "搜尋字幕需要伺服器上更新版本的 Pley。",
     "unreachable": "無法連線到伺服器。",
     "failed": "出錯了。請再試一次。"

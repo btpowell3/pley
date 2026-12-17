@@ -1,0 +1,116 @@
+{
+  "title": "Canlı TV",
+  "tabs": {
+    "guide": "Yayın akışı",
+    "channels": "Kanallar"
+  },
+  "categories": {
+    "title": "Kategoriler",
+    "all": "Tüm kanallar",
+    "favourites": "Favoriler",
+    "recent": "Son izlenenler",
+    "regions": "Bölgeler",
+    "groups": "Gruplar",
+    "moreGroups": "Diğer gruplar",
+    "noGroup": "Grupsuz",
+    "region_one": "{{region}}  ·  {{count, number}} grup",
+    "region_other": "{{region}}  ·  {{count, number}} grup",
+    "resultsFor": "“{{search}}” için sonuçlar"
+  },
+  "search": {
+    "rail": "Ara",
+    "railWith": "Ara: “{{search}}”",
+    "title": "Canlı TV’de ara",
+    "prompt": "Kanallar, gruplar ve şu an yayında olanlar",
+    "search": "Ara",
+    "clear": "Temizle",
+    "channelsTitle": "Kanallarda ara",
+    "channelsPrompt": "Kanallar ve şu an yayında olanlar"
+  },
+  "page": {
+    "notOpen": "Canlı TV bu hesaba açık değil.",
+    "notOpenHint": "Bir yönetici bunu web’de, Ayarlar → Canlı TV bölümünden açabilir.",
+    "noChannels": "Henüz kanal yok.",
+    "noChannelsHint": "Bir yönetici web’de, Ayarlar → Canlı TV bölümünden bir IPTV sağlayıcısı eklediğinde kanallar burada görünür.",
+    "loadingGuide": "Yayın akışı yükleniyor…",
+    "channelCount_one": "{{count, number}} kanal",
+    "channelCount_other": "{{count, number}} kanal",
+    "noMatch": "Adında, numarasında ya da şu anki programında “{{search}}” geçen kanal yok.",
+    "noFavourites": "Henüz favori yok: bir kanalda Seçenekler tuşu (*) onu ekler.",
+    "nothingWatched": "Henüz bir şey izlenmedi.",
+    "empty": "Burada kanal yok.",
+    "guideHint": "OK: izle   ·   Seçenekler (*): favori   ·   Oynat: şimdi   ·   Tekrar oynat: ara",
+    "cardsHint": "OK: izle   ·   Seçenekler (*): favori   ·   Tekrar oynat: ara"
+  },
+  "channelRange": "Kanal {{from, number}}–{{to, number}} / {{total, number}}",
+  "unnamedChannel": "Kanal {{id}}",
+  "nothingNow": "Şu an yayın akışında bir şey yok",
+  "noGuide": "Yayın akışı yok",
+  "noGuideHere": "Bu kanalın yayın akışı yok",
+  "guide": {
+    "noInformation": "Yayın akışı bilgisi yok",
+    "noGuide": "Bu kanalın yayın akışı yok",
+    "onNow": "Şu an yayında"
+  },
+  "program": {
+    "untitled": "Adsız",
+    "live": "Canlı",
+    "new": "Yeni"
+  },
+  "time": {
+    "tomorrow": "Yarın",
+    "yesterday": "Dün",
+    "dayAndTime": "{{day}} · {{time}}",
+    "minutesLeft_one": "{{count}} dk kaldı",
+    "minutesLeft_other": "{{count}} dk kaldı",
+    "hoursLeft_one": "{{count}} sa kaldı",
+    "hoursLeft_other": "{{count}} sa kaldı",
+    "hoursMinutesLeft": "{{hours}} sa {{minutes}} dk kaldı"
+  },
+  "options": {
+    "watch": "İzle: {{name}}"
+  },
+  "favourites": {
+    "add": "Favorilere ekle",
+    "remove": "Favorilerden kaldır",
+    "added": "{{name}} favorilerinizde",
+    "removed": "{{name}} favorilerinizden çıkarıldı",
+    "mark": "Favori"
+  },
+  "player": {
+    "tuning": "Kanal açılıyor…",
+    "radio": "Radyo",
+    "next": "Sonraki {{time}} · {{title}}",
+    "bannerHint": "Yukarı ve aşağı: kanallar   ·   Sol: {{category}}   ·   Seçenekler (*): favori   ·   OK: kapat",
+    "bannerMoreHint": "Tekrar oynat: oynatma ayrıntıları",
+    "listHint": "OK: izle   ·   Seçenekler (*): favori   ·   Geri: kapat",
+    "listMoreHint": "Sol: kategoriler   ·   Tekrar oynat: ara",
+    "categoriesHint": "OK: kanalları   ·   Geri: kanallara dön",
+    "stalled": "Durdu ve yeniden başlayamadı.",
+    "channelStopped": "{{channel}} durdu",
+    "watchAgain": "Yeniden izle",
+    "otherChannels": "Diğer kanallar",
+    "watchHere": "Bunun yerine burada izle",
+    "watchHereFor": "{{channel}} yerine burada izle"
+  },
+  "trouble": {
+    "busy": "Tüm bağlantılar kullanımda",
+    "didntStart": "{{channel}} başlamadı",
+    "notPlaying": "{{channel}} oynatılmıyor",
+    "gone": "Bu kanal artık burada değil",
+    "goneHint": "Gizlenmiş ya da kaynağı kaldırılmış olabilir.",
+    "notOpen": "Canlı TV bu hesaba açık değil",
+    "notOpenHint": "Bir yönetici bunu Ayarlar → Canlı TV bölümünden, web’de açabilir.",
+    "stopped": "Canlı TV durdu",
+    "notWatched": "Bu kanal artık izlenmiyor.",
+    "stoppedByAdmin": "Canlı TV, sunucunun yöneticisi tarafından durduruldu.",
+    "stoppedElsewhere": "Canlı TV başka bir cihazdan durduruldu.",
+    "you": "Siz, başka bir cihazda",
+    "someoneElse": "Başka biri",
+    "people_one": "{{count, number}} kişi",
+    "people_other": "{{count, number}} kişi",
+    "connectionsWatching_one": "Tek bağlantısını kullanan:",
+    "connectionsWatching_other": "{{count, number}} bağlantısını kullananlar:",
+    "joinHint": "Zaten izlenen bir kanala katılabilir ya da biri durdurulunca tekrar deneyebilirsiniz."
+  }
+}

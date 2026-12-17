@@ -1,0 +1,79 @@
+{
+  "language": {
+    "choose": "Sprache auswählen"
+  },
+  "servers": {
+    "title": "Wähle deinen Server",
+    "enterAddress": "Adresse eingeben",
+    "searchNetwork": "Netzwerk durchsuchen",
+    "forgetHint": "Halte OK auf einem gespeicherten Server gedrückt, um ihn zu vergessen.",
+    "checkingRange": "{{range}} wird geprüft…",
+    "checkingNetwork": "Dieses Netzwerk wird geprüft…",
+    "looking": "Suche nach Pley in deinem Netzwerk…",
+    "noneFound": "Keine Server gefunden. Achte darauf, dass dieser Fernseher und der Server im selben Netzwerk sind.",
+    "forgetTitle": "{{name}} vergessen?",
+    "forgetBody": "Pley meldet diesen Fernseher dort ab und löscht, was davon gespeichert ist.",
+    "forget": "Vergessen",
+    "notYours": "Nicht dein gespeicherter Server",
+    "notEncrypted": "Nicht verschlüsselt",
+    "onNetwork": "In diesem Netzwerk",
+    "connecting": "Verbindung mit {{address}}…",
+    "unreachable": "Nicht erreichbar"
+  },
+  "address": {
+    "title": "Gib die Adresse deines Servers ein",
+    "placeholder": "192.168.1.20 oder pley.example.com",
+    "connect": "Verbinden",
+    "checking": "Wird geprüft…",
+    "port": "Standardmäßig wird Port {{port}} verwendet."
+  },
+  "problem": {
+    "badAddress": "Gib eine Adresse ein, etwa nas, 192.168.1.20 oder pley.example.com.",
+    "notPley": "Unter {{address}} antwortet etwas, aber es ist nicht Pley.",
+    "unreachable": "{{address}} nicht erreichbar: {{reason}}",
+    "unencrypted": "{{address}} ist nicht verschlüsselt: Was du schaust, könnte unterwegs mitgelesen werden. Nutze die https-Adresse, falls es eine gibt, oder drück erneut auf Verbinden, um trotzdem fortzufahren."
+  },
+  "link": {
+    "title": "Bei Pley anmelden",
+    "changeServer": "Server wechseln",
+    "scan": "Scanne den Code mit deinem Handy",
+    "goTo": "oder öffne",
+    "enterCode": "und gib diesen Code ein",
+    "sameWifi": "Dein Handy muss im selben WLAN sein wie dieser Fernseher.",
+    "otherDevice": "Oder öffne Pley auf einem angemeldeten Gerät → Fernseher verbinden",
+    "newCode": "Neuen Code holen",
+    "scanCamera": "Mit der Handykamera scannen",
+    "gettingCode": "Code wird abgerufen…",
+    "waiting": "Warte auf Bestätigung…",
+    "retrying": "Server nicht erreichbar. Neuer Versuch in {{seconds}} s",
+    "declined": "Anfrage abgelehnt",
+    "expired": "Code abgelaufen: Drück OK für einen neuen",
+    "signedInAs": "Angemeldet als {{name}}",
+    "signedIn": "Angemeldet",
+    "twoStepRequired": "Dieser Server verlangt die Zwei-Faktor-Anmeldung: Dein Handy richtet sie ein, falls du das noch nicht getan hast."
+  },
+  "approve": {
+    "anyTitle": "Mit einem anderen Profil anmelden",
+    "anyIntro": "Bestätige diesen Code auf einem Handy, das bei Pley angemeldet ist, und wähle dort das Profil.",
+    "otherProfile": "Anderes Profil verwenden",
+    "title": "Auf deinem Handy bestätigen",
+    "intro": "Das Profil {{name}} braucht sein Passwort: Bestätige diesen Code auf einem Handy, das bei Pley angemeldet ist, und wähle dort {{name}}."
+  },
+  "errors": {
+    "notAddress": "das ist keine Serveradresse",
+    "unreachable": "der Server ist nicht erreichbar: Prüfe seine Adresse und ob er läuft",
+    "tooOld": "dieser Server ist zu alt für diese App",
+    "noCodes": "dieser Server kann sich noch nicht per Code anmelden: Aktualisiere ihn oder melde dich mit einem Passwort an",
+    "moved": "dieser Server antwortet unter einer anderen Adresse: Öffne ihn über diese",
+    "failed": "der Server konnte nicht antworten (HTTP {{status}})",
+    "callsItself": "dieser Server nennt sich {{name}}: Öffne ihn über diese Adresse oder prüfe, ob der Proxy davor den Host-Header weitergibt",
+    "signInElsewhere": "dieser Server schickt Apps zum Anmelden an eine andere Adresse: Das unterstützt Pley nicht",
+    "approveElsewhere": "dieser Server schickt Leute zum Bestätigen von Fernsehern an eine andere Adresse: Das unterstützt Pley nicht",
+    "unreadable": "die Antwort des Servers ist nicht lesbar: Versuch es erneut",
+    "codeSpent": "dieser Code funktioniert nicht mehr: Hol dir einen neuen",
+    "signedOut": "du wurdest abgemeldet: Melde dich erneut an",
+    "widerScope": "der Server hat mehr erlaubt, als diese App verlangt: abgemeldet",
+    "unkept": "die Anmeldung konnte auf diesem Gerät nicht gespeichert werden: Melde dich erneut an",
+    "unencrypted": "die Adresse dieses Servers ist nicht in deinem Netzwerk und die Verbindung ist nicht verschlüsselt: Öffne ihn über seine https-Adresse, um dich anzumelden"
+  }
+}

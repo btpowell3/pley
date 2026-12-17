@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_empty">Noch nichts heruntergeladen</string>
+    <string name="downloads_empty_body">Lade einen Film oder eine Folge auf der jeweiligen Seite herunter, um sie offline zu schauen.</string>
+    <string name="downloads_storage">%1$s auf diesem Gerät · %2$s frei</string>
+    <plurals name="downloads_episodes">
+        <item quantity="one">%1$d Folge · %2$s</item>
+        <item quantity="other">%1$d Folgen · %2$s</item>
+    </plurals>
+    <string name="downloads_queued">Wartet auf Download</string>
+    <string name="downloads_waiting">Wartet auf WLAN</string>
+    <string name="downloads_waiting_server">Wartet auf deinen Server</string>
+    <string name="downloads_preparing">Wird auf dem Server vorbereitet · %1$d%%</string>
+    <string name="downloads_preparing_item">%1$s wird vorbereitet, %2$d%%</string>
+    <string name="downloads_progress">Wird heruntergeladen · %1$d%% von %2$s</string>
+    <string name="downloads_failed">Nicht heruntergeladen: %1$s</string>
+    <string name="downloads_left">%1$s · noch %2$s</string>
+    <string name="downloads_watched">%1$s · Gesehen</string>
+    <string name="downloads_play">Abspielen</string>
+    <string name="downloads_retry">Erneut versuchen</string>
+    <string name="downloads_delete">Download löschen</string>
+    <string name="downloads_cancel">Download abbrechen</string>
+    <string name="downloads_open">Zur Seite</string>
+    <string name="downloads_download">Herunterladen</string>
+    <string name="downloads_downloaded">Heruntergeladen</string>
+    <string name="downloads_failed_short">Fehlgeschlagen</string>
+    <string name="downloads_queued_short">In Warteschlange</string>
+    <string name="downloads_waiting_short">Wartet</string>
+    <string name="downloads_preparing_short">Wird vorbereitet</string>
+    <string name="downloads_percent">%1$d %%</string>
+    <string name="downloads_download_season">Staffel herunterladen</string>
+    <string name="downloads_download_item">%1$s herunterladen</string>
+    <string name="downloads_downloaded_item">%1$s ist heruntergeladen</string>
+    <string name="downloads_downloading_item">%1$s wird heruntergeladen, %2$d%%</string>
+    <string name="downloads_status_item">%1$s, %2$s</string>
+    <string name="downloads_failed_toast">Download fehlgeschlagen: %1$s</string>
+    <string name="downloads_started">Wird heruntergeladen. Du findest es unter „Ich“ in „Downloads“.</string>
+    <string name="downloads_started_action">Downloads</string>
+    <string name="downloads_offline_action">Downloads</string>
+    <string name="downloads_me_value">Schauen ohne deinen Server</string>
+    <plurals name="downloads_me_count">
+        <item quantity="one">%1$d Download · %2$s</item>
+        <item quantity="other">%1$d Downloads · %2$s</item>
+    </plurals>
+    <string name="downloads_settings">Downloads</string>
+    <string name="downloads_quality">Qualität</string>
+    <string name="downloads_quality_hint">„Original“ lädt die Datei unverändert herunter, wenn dieses Smartphone sie abspielen kann. Niedrigere Qualitäten brauchen weniger Platz; der Server wandelt sie vorher um.</string>
+    <string name="downloads_mobile_data">Über mobile Daten herunterladen</string>
+    <string name="downloads_mobile_data_value">Sonst warten Downloads auf WLAN</string>
+    <string name="downloads_delete_all">Alle Downloads löschen</string>
+    <string name="downloads_delete_all_title">Alle Downloads löschen?</string>
+    <string name="downloads_delete_all_body">Damit werden alle Downloads auf diesem Gerät gelöscht, für alle Server und Profile.</string>
+    <string name="downloads_delete_all_confirm">Alle löschen</string>
+    <string name="downloads_keep">Behalten</string>
+</resources>

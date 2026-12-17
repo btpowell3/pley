@@ -355,6 +355,10 @@ impl PlayerEngine for UmsEngine {
         self.machine.stats()
     }
 
+    fn has_video(&self) -> Option<bool> {
+        self.machine.has_video()
+    }
+
     fn network_bps(&self) -> Option<u64> {
         let at = self.started.elapsed().as_millis() as u64;
         self.network.lock().unwrap_or_else(|e| e.into_inner()).bps(at)

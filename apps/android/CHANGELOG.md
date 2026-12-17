@@ -15,9 +15,79 @@ describes how they are made.
 
 ### Changed
 
-- In the car, a book's Speed button goes from 1× to 1.25× to 1.5× and
-  back to 1×, and shows the speed in a clearer picture. On the phone and
-  TV, 1.25× takes the place of 1.2×.
+- Search puts the group with the title you typed first, before titles found
+  by their summary.
+
+## [0.1.29] - 2026-12-17
+
+### Changed
+
+- An error about TMDB's key points to Settings → Metadata on the web.
+
+## [0.1.28] - 2026-12-12
+
+### Added
+
+- Japanese (日本語).
+- Korean (한국어).
+
+### Fixed
+
+- The month a birthday age limit ends is written as the language writes it,
+  "2030年12月" in Chinese and Japanese, "2030년 12월" in Korean, as on the
+  web.
+- An error shown alone in Chinese, and the phone's notice that it was signed
+  out, end with "。", not ".".
+- In Chinese, the dashboard's note that the server can't be reached and a
+  request's note on the TV follow "。" with no space.
+- In Chinese, an audiobook's writers and readers are listed with "、" ("A、B、C"),
+  not "A, B 和 C".
+- In Chinese, the hint under an age limit set by birthday and the libraries'
+  note on their order follow "。" with no space.
+
+## [0.1.27] - 2026-12-10
+
+### Added
+
+- Turkish (Türkçe).
+
+### Fixed
+
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
+
+## [0.1.26] - 2026-12-09
+
+### Fixed
+
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+
+On phones and tablets:
+
+- In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
+
+## [0.1.25] - 2026-12-06
+
+### Added
+
+- German (Deutsch).
+- A Date format and a Time format in Settings, apart from the language;
+  Automatic follows the server's defaults.
+
+## [0.1.24] - 2026-12-04
+
+### Added
+
+- Choose Polish (Polski) as the app's language, for your account or on
+  this device.
+
+## [0.1.23] - 2026-12-03
+
+### Changed
+
+- In the car, a book's Speed button goes through 1×, 1.25× and 1.5×, with
+  a clearer icon. On the phone and TV, 1.25× replaces 1.2×.
 
 ## [0.1.22] - 2026-12-01
 
@@ -1105,7 +1175,14 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27

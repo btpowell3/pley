@@ -77,7 +77,7 @@ nvidia=
 if docker info --format '{{json .Runtimes}}' | grep -q '"nvidia"'; then nvidia=1; fi
 # Rockchip's video engines, on Rockchip's own kernel, which has MPP's device:
 # compose.rockchip.yaml hands over it, RGA's, the DMA heaps and /dev/dri.
-rockchip='' rockchip_skipped=''
+rockchip='' rockchip_skipped='' mpp_closed="/dev/mpp_service belongs to root's group"
 if [ "$os" = linux ] && [ -c /dev/mpp_service ]; then
     rockchip=1
     for dev in /dev/rga /dev/dma_heap /dev/dri; do
@@ -86,21 +86,124 @@ if [ "$os" = linux ] && [ -c /dev/mpp_service ]; then
     if [ -n "$rootless" ]; then
         rockchip_skipped="rootless Docker can't give Pley the host's video group"
     elif [ "$(stat -c %g /dev/mpp_service)" = 0 ]; then
-        rockchip_skipped="/dev/mpp_service belongs to root's group"
+        rockchip_skipped=$mpp_closed
     fi
 fi
+
+# What else Pley opens there: RGA's device, which Pley sends every frame
+# from MPP's decoder through (without it, the CPU decodes while MPP still
+# encodes). It may have a group of its own, or one only root may open, as a
+# host may have it.
+nl='
+'
+
+# Who besides root may read and write device $1, by its mode and group: "-"
+# anyone, its group's members, or 0 (root alone, as for a device that isn't
+# there).
+device_group() {
+    [ -e "$1" ] || {
+        printf %s 0
+        return
+    }
+    dg_mode=0$(stat -c %a "$1") dg_group=$(stat -c %g "$1")
+    if [ $((dg_mode & 6)) = 6 ]; then
+        printf %s -
+    elif [ "$dg_group" != 0 ] && [ $((dg_mode >> 3 & 6)) = 6 ]; then
+        printf %s "$dg_group"
+    else
+        printf %s 0
+    fi
+}
+
+# RGA's group where it is neither MPP's device's nor Pley's own ($1), which
+# compose.rockchip.extra.yaml gives Pley (PLEY_ROCKCHIP_EXTRA_GID). Empty
+# where none is needed, or where only root may open it.
+rockchip_extra_group() {
+    mpp_gid=$(stat -c %g /dev/mpp_service)
+    extra_gid=$(device_group /dev/rga)
+    case $extra_gid in - | 0 | "$mpp_gid" | "$1") extra_gid='' ;; esac
+}
+
+# The groups Pley runs with: its own, and those Compose adds (group_add) by
+# what it makes of .env and its files, the owner's own included; by .env
+# alone where Compose can't say.
+pley_groups() {
+    printf '%s ' "$(setting PLEY_GID 1000)"
+    pg_config=$(docker compose config 2>/dev/null) || pg_config=''
+    if [ -n "$pg_config" ]; then
+        printf '%s\n' "$pg_config" | awk '
+            /^ *group_add:/ { on = 1; next }
+            on && /^ *- / { sub(/^ *- */, ""); gsub(/"/, ""); printf "%s ", $0; next }
+            { on = 0 }'
+        return
+    fi
+    case $(setting COMPOSE_FILE compose.yaml) in
+        *compose.rockchip.yaml*) printf '%s ' "$(setting PLEY_ROCKCHIP_GID '')" ;;
+    esac
+    case $(setting COMPOSE_FILE compose.yaml) in
+        *compose.rockchip.extra.yaml*) printf '%s ' "$(setting PLEY_ROCKCHIP_EXTRA_GID '')" ;;
+    esac
+    case $(setting COMPOSE_FILE compose.yaml) in
+        *compose.mali.yaml*) printf '%s ' "$(setting PLEY_MALI_GID "$(setting PLEY_GID 1000)")" ;;
+    esac
+}
+
+# Rockchip's devices Pley may not open with the groups it has, what that
+# keeps from the chip, and the fix: a group in .env, or, for a device only
+# root may open, a group on the host (udev rules). While Rockchip's add-on
+# is left off, only the rules are said.
+check_rockchip_devices() {
+    given=" $(pley_groups) "
+    rockchip_extra_group "$(setting PLEY_GID 1000)"
+    group_name=video
+    [ "$mpp_gid" = 0 ] || group_name=$(stat -c %G /dev/mpp_service)
+    rules=''
+    for device in mpp_service rga; do
+        need=$(device_group "/dev/$device")
+        case $need in
+            -) continue ;;
+            0) ;;
+            *) case $given in *" $need "*) continue ;; esac ;;
+        esac
+        [ "$need" = 0 ] || [ -z "$rockchip_skipped" ] || continue
+        if [ "$device" = rga ]; then
+            what="Pley may not open /dev/rga, Rockchip's RGA, so the CPU decodes video while MPP still encodes"
+        else
+            what="Pley may not open /dev/mpp_service, Rockchip's MPP, so nothing is decoded or encoded on the chip"
+        fi
+        if [ "$need" = 0 ]; then
+            say "$what: only root may open it."
+            rules="$rules  KERNEL==\"$device\", GROUP=\"$group_name\", MODE=\"0660\"$nl"
+        elif [ "$device" = mpp_service ]; then
+            say "$what: set PLEY_ROCKCHIP_GID=$need in .env."
+            given="$given$need "
+        else
+            case $(setting COMPOSE_FILE compose.yaml) in
+                *compose.rockchip.extra.yaml*) say "$what: set PLEY_ROCKCHIP_EXTRA_GID=$need in .env." ;;
+                *) say "$what: add compose.rockchip.extra.yaml to COMPOSE_FILE and PLEY_ROCKCHIP_EXTRA_GID=$need to .env." ;;
+            esac
+        fi
+    done
+    if [ -n "$rules" ]; then
+        say "To give Pley Rockchip's devices only root may open, save these lines as /etc/udev/rules.d/99-pley-rockchip.rules:"
+        printf %s "$rules"
+        say "then run 'sudo udevadm control --reload && sudo udevadm trigger' and this script again (README.md, Troubleshooting)."
+    fi
+}
+
 # Rockchip's Mali GPU, on its vendor driver: compose.mali.yaml tone maps HDR
 # on it with this system's Mali driver. Pointed out beside Rockchip's add-on,
 # never turned on: it hands Pley a kernel driver with flaws attackers have
-# used (README.md, Security). Its group, where it isn't MPP's (and isn't
-# root's, unless anyone may open it), and the driver, where it isn't where
-# the add-on looks; neither where .env already sets it.
+# used (README.md, Security). Its group, where it is none of MPP's, RGA's
+# and Pley's own (and isn't root's, unless anyone may open it), and the driver,
+# where it isn't where the add-on looks; neither where .env already sets it.
 mali='' mali_also=''
 if [ -n "$rockchip" ] && [ -z "$rockchip_skipped" ] && [ -c /dev/mali0 ]; then
     mali_gid=$(stat -c %g /dev/mali0)
     if [ "$mali_gid" != 0 ]; then
         mali=1
-        [ "$mali_gid" = "$(stat -c %g /dev/mpp_service)" ] || [ -n "$(setting PLEY_MALI_GID '')" ] ||
+        [ "$mali_gid" = "$(stat -c %g /dev/mpp_service)" ] || [ "$mali_gid" = "$(device_group /dev/rga)" ] ||
+            [ "$mali_gid" = "$(setting PLEY_GID "${SUDO_GID:-$(id -g)}")" ] || [ -n "$(setting PLEY_MALI_GID '')" ] ||
             mali_also=" and PLEY_MALI_GID=$mali_gid to .env"
     elif [ $((0$(stat -c %a /dev/mali0) & 6)) = 6 ]; then
         mali=1
@@ -143,6 +246,12 @@ if [ ! -f .env ]; then
         files="$files${sep}compose.rockchip.yaml"
         set -- "$@" -e "s|^# PLEY_ROCKCHIP_GID=.*|PLEY_ROCKCHIP_GID=$(stat -c %g /dev/mpp_service)|"
         say "Found Rockchip's video engines (/dev/mpp_service): hardware transcoding is on (compose.rockchip.yaml)."
+        rockchip_extra_group "$gid"
+        if [ -n "$extra_gid" ]; then
+            files="$files${sep}compose.rockchip.extra.yaml"
+            set -- "$@" -e "s|^# PLEY_ROCKCHIP_EXTRA_GID=.*|PLEY_ROCKCHIP_EXTRA_GID=$extra_gid|"
+            say "RGA's device has a group of its own here: Pley gets it too (compose.rockchip.extra.yaml)."
+        fi
         if [ -n "$apparmor" ]; then
             files="$files${sep}compose.rockchip.apparmor.yaml"
             say "Docker uses AppArmor here, which keeps Rockchip's MPP from the device tree it tells the chip by: Pley runs without Docker's AppArmor profile (compose.rockchip.apparmor.yaml)."
@@ -191,8 +300,15 @@ else
             ;;
         *)
             [ -z "$rockchip" ] || [ -n "$rockchip_skipped" ] ||
-                say "Pley doesn't use Rockchip's video engines: add compose.rockchip.yaml${apparmor:+ and compose.rockchip.apparmor.yaml} to COMPOSE_FILE and PLEY_ROCKCHIP_GID=$(stat -c %g /dev/mpp_service) to .env."
+                say "Pley doesn't use Rockchip's video engines: add compose.rockchip.yaml${apparmor:+ and compose.rockchip.apparmor.yaml} to COMPOSE_FILE and PLEY_ROCKCHIP_GID=$(stat -c %g /dev/mpp_service) to .env, then run this script again."
             ;;
+    esac
+fi
+# Rockchip's devices Pley may not open with the groups it has: where
+# Rockchip's add-on is on, or left off for MPP's device in root's group.
+if [ -n "$rockchip" ]; then
+    case $rockchip_skipped:$(setting COMPOSE_FILE compose.yaml) in
+        :*compose.rockchip.yaml* | "$mpp_closed":*) check_rockchip_devices ;;
     esac
 fi
 

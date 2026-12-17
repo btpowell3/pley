@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_home_resume">이어서 재생</string>
+    <string name="tv_home_play">재생</string>
+    <string name="tv_home_from_start">처음부터</string>
+    <string name="tv_home_info">정보</string>
+    <string name="tv_home_turns">작품 %1$d / %2$d</string>
+    <string name="tv_home_mark_watched">시청함으로 표시</string>
+    <string name="tv_home_mark_unwatched">시청 안 함으로 표시</string>
+    <string name="tv_home_see_all">모두 보기</string>
+    <string name="tv_home_rating">등급 %1$s</string>
+    <string name="tv_home_no_libraries">아직 라이브러리가 없습니다</string>
+    <string name="tv_home_no_libraries_body">서버 소유자에게 라이브러리를 추가해 달라고 요청하세요.</string>
+    <string name="tv_home_empty">아직 아무것도 없습니다</string>
+    <string name="tv_home_empty_body">라이브러리가 비어 있습니다. 라이브러리 폴더에 미디어를 추가하고 스캔하세요.</string>
+    <string name="tv_home_scanning">라이브러리 스캔 중…</string>
+    <string name="tv_home_scanning_body">새 항목은 찾는 즉시 여기에 표시됩니다.</string>
+    <string name="tv_home_failed">홈 화면을 불러오지 못했습니다</string>
+    <string name="tv_home_retry">다시 시도</string>
+    <string name="tv_home_nothing_to_play">재생할 항목이 없습니다</string>
+    <string name="tv_home_loading">홈 화면 불러오는 중</string>
+    <string name="tv_libraries_title">라이브러리</string>
+    <string name="tv_libraries_failed">라이브러리를 불러오지 못했습니다</string>
+    <string name="tv_libraries_scanning">스캔 중…</string>
+    <string name="tv_libraries_sort">라이브러리 정렬</string>
+    <string name="tv_libraries_sort_done">완료</string>
+    <string name="tv_libraries_server_order">서버 순서 사용</string>
+    <string name="tv_libraries_open">열기</string>
+    <string name="tv_libraries_move">이동</string>
+    <string name="tv_libraries_sorting">옮길 라이브러리를 선택하세요. 내 순서는 모든 기기에 적용됩니다.</string>
+    <string name="tv_libraries_sort_needs_newer_server">라이브러리를 정렬하려면 서버의 Pley를 업데이트해야 합니다.</string>
+    <string name="tv_libraries_moving">방향 버튼으로 옮기고, 확인으로 놓고, 뒤로로 되돌리세요</string>
+</resources>

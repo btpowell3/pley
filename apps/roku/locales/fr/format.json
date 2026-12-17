@@ -3,13 +3,13 @@
     "hours": "{{hours}} h",
     "minutes": "{{minutes}} min",
     "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "hoursMinutesShort": "{{hours}} h {{minutes}}",
     "left": "Reste {{time}}"
   },
   "episode": {
     "both": "S{{season}} É{{episode}}",
     "episode": "É{{episode}}"
   },
-  "resume": "Reprendre à {{time}}",
   "counts": {
     "movies_one": "{{count, number}} film",
     "movies_many": "{{count, number}} de films",
@@ -22,7 +22,16 @@
     "artists_other": "{{count, number}} artistes",
     "titles_one": "{{count, number}} titre",
     "titles_many": "{{count, number}} de titres",
-    "titles_other": "{{count, number}} titres"
+    "titles_other": "{{count, number}} titres",
+    "moviesOf_one": "{{shown, number}} sur {{count, number}} film",
+    "moviesOf_many": "{{shown, number}} sur {{count, number}} de films",
+    "moviesOf_other": "{{shown, number}} sur {{count, number}} films",
+    "showsOf_one": "{{shown, number}} sur {{count, number}} série",
+    "showsOf_many": "{{shown, number}} sur {{count, number}} de séries",
+    "showsOf_other": "{{shown, number}} sur {{count, number}} séries",
+    "artistsOf_one": "{{shown, number}} sur {{count, number}} artiste",
+    "artistsOf_many": "{{shown, number}} sur {{count, number}} d’artistes",
+    "artistsOf_other": "{{shown, number}} sur {{count, number}} artistes"
   },
   "bitrate": {
     "mbps": "{{n}} Mbit/s",
@@ -74,7 +83,31 @@
       "oct": "oct.",
       "nov": "nov.",
       "dec": "déc."
-    }
+    },
+    "monthsLong": {
+      "jan": "janvier",
+      "feb": "février",
+      "mar": "mars",
+      "apr": "avril",
+      "may": "mai",
+      "jun": "juin",
+      "jul": "juillet",
+      "aug": "août",
+      "sep": "septembre",
+      "oct": "octobre",
+      "nov": "novembre",
+      "dec": "décembre"
+    },
+    "weekdays": {
+      "sun": "dim.",
+      "mon": "lun.",
+      "tue": "mar.",
+      "wed": "mer.",
+      "thu": "jeu.",
+      "fri": "ven.",
+      "sat": "sam."
+    },
+    "weekdayDate": "{{weekday}} {{date}}"
   },
   "clock": {
     "am": "{{time}} AM",

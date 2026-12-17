@@ -80,6 +80,28 @@ function themeSidebar(theme as string) as string
     return ""
 end function
 
+' The rounded shapes a theme's pages and players are drawn with, by name:
+' the boxes of buttons and the player's focused controls (r8) and of chips
+' and cards (r12), their edges (edge8, edge), the rings around a tile and
+' a card (ring, ring12) and the line along a tile's edge (hairline), as
+' pictures, and the corners of a tile's artwork in pixels (tile).
+' Sunshine's are rounder, as its web page is (images/ui/sunshine, drawn by
+' scripts/render-roku-images.mjs at the repository's root); the other
+' themes' are images/ui's own. Badges, the rows' focus, side panels and
+' the rail are the same in every theme.
+function themeShapes(theme as string) as object
+    folder = "pkg:/images/ui/"
+    shapes = { tile: 8 }
+    if themeShown(theme) = "sunshine"
+        folder = "pkg:/images/ui/sunshine/"
+        shapes.tile = 12
+    end if
+    for each name in ["r8", "r12", "edge8", "edge", "ring", "ring12", "hairline"]
+        shapes[name] = folder + name + ".9.png"
+    end for
+    return shapes
+end function
+
 ' The colors the screens' markup is written in, Midnight's own, by their
 ' red, green and blue ("0B0D10": "bg"), for themeRecolor. The logo's and
 ' the shade, which the markup doesn't take, are left out, and so is

@@ -371,7 +371,7 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         events.heard(.libraryChanged(libraryId: 2))
         try await Task.sleep(for: .milliseconds(100))
         #expect(changes.isEmpty)
-        try await Task.sleep(for: .milliseconds(400))
+        #expect(await soon { !changes.isEmpty })
         #expect(changes.count == 1)
         let change = try #require(changes.first)
         #expect(change.home)
@@ -381,7 +381,7 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         // A show marked as a whole: everything under it too.
         events.heard(.userStateChanged(itemIds: [201], children: true))
         events.heard(.watchlistChanged)
-        try await Task.sleep(for: .milliseconds(450))
+        #expect(await soon { changes.count >= 2 })
         #expect(changes.count == 2)
         #expect(changes[1].names(999, parent: 201) && changes[1].watchlist)
         #expect(changes[1].serial > changes[0].serial)
@@ -399,7 +399,7 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         #expect(changes.isEmpty)
         events.heard(.scanFinished(libraryId: 1))
         #expect(scans.last?.isEmpty == true)
-        try await Task.sleep(for: .milliseconds(100))
+        #expect(await soon { !changes.isEmpty })
         #expect(changes.count == 1 && changes[0].libraries && changes[0].touches(library: 1))
     }
 
@@ -419,7 +419,7 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         #expect(changes.isEmpty)
         events.heard(.connected)
         events.heard(.event(.sessionsChanged))
-        try await Task.sleep(for: .milliseconds(80))
+        #expect(await soon { !changes.isEmpty })
         #expect(changes.count == 1 && changes[0].everything && changes[0].names(12345))
     }
 
@@ -440,9 +440,25 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         #expect(sessionsChanged == 1)
         events.heard(.connected)
         #expect(sessionsChanged == 2)
-        try await Task.sleep(for: .milliseconds(80))
         // Neither is a change for the screens' rows but the reconnection.
+        #expect(await soon { !changes.isEmpty })
+        try await Task.sleep(for: .milliseconds(50))
         #expect(changes.count == 1 && changes[0].everything)
+    }
+
+    @Test func aChangeNotedBeforeTheStreamOpensStillGoesOut() async throws {
+        let events = ServerEvents(window: 0.05)
+        var changes: [ServerChange] = []
+        events.onChange = { changes.append($0) }
+        events.note(ServerChange(home: true, everything: true))
+        events.start(AsyncStream { $0.yield(.connected) })
+        #expect(await soon { !changes.isEmpty })
+        #expect(changes.count == 1 && changes[0].everything)
+        // Stopped: what was gathered is forgotten.
+        events.note(ServerChange(home: true))
+        events.stop()
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(changes.count == 1)
     }
 }
 
@@ -468,5 +484,44 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         #expect(GridDensity.medium.stepped(by: 1) == .large)
         #expect(GridDensity.large.stepped(by: 1) == nil)
         #expect(GridDensity.small.stepped(by: -1) == nil)
+    }
+}
+
+/// This device's Date format and Time format, kept in `UserDefaults`.
+@Suite struct DateTimeFormatSettingsTests {
+    @Test func theyAreKeptAndAutomaticKeepsNothing() {
+        let name = "pley-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.dateTimeFormats == DateTimeFormats())
+        settings.dateTimeFormats = DateTimeFormats(date: .dmyDots, time: .hours12)
+        #expect(AppSettings(defaults: defaults).dateTimeFormats == DateTimeFormats(date: .dmyDots, time: .hours12))
+        #expect(defaults.string(forKey: "pley.settings.dateFormat") == "dmy-dots")
+        #expect(defaults.string(forKey: "pley.settings.timeFormat") == "12")
+        settings.dateTimeFormats = DateTimeFormats()
+        #expect(defaults.object(forKey: "pley.settings.dateFormat") == nil)
+        #expect(defaults.object(forKey: "pley.settings.timeFormat") == nil)
+        // A value this Pley doesn't know reads as Automatic.
+        defaults.set("dd-mm", forKey: "pley.settings.dateFormat")
+        defaults.set("36", forKey: "pley.settings.timeFormat")
+        #expect(settings.dateTimeFormats == DateTimeFormats())
+    }
+
+    /// A server's default formats are kept with its address, apart from the device's own.
+    @Test func aServersDefaultIsKeptForIt() {
+        let name = "pley-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        let home = "http://nas.local:7539"
+        #expect(settings.serverDateTimeFormats(origin: home) == DateTimeFormats())
+        settings.setServerDateTimeFormats(DateTimeFormats(date: .dmyDots, time: .hours24), origin: home)
+        let again = AppSettings(defaults: defaults)
+        #expect(again.serverDateTimeFormats(origin: home) == DateTimeFormats(date: .dmyDots, time: .hours24))
+        #expect(again.serverDateTimeFormats(origin: "http://other.local:7539") == DateTimeFormats())
+        #expect(again.dateTimeFormats == DateTimeFormats())
+        settings.setServerDateTimeFormats(DateTimeFormats(), origin: home)
+        #expect(settings.serverDateTimeFormats(origin: home) == DateTimeFormats())
     }
 }

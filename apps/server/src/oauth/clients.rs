@@ -16,6 +16,7 @@ use serde::de::{Deserializer, IgnoredAny};
 use url::{Host, Url};
 
 use super::devices::DEVICE_GRANT;
+use crate::auth::scopes::{Scope, Scopes};
 
 /// The longest client ID, and the longest registered return address.
 pub const MAX_ID_LEN: usize = 512;
@@ -491,6 +492,20 @@ pub fn builtin(id: &str) -> Option<&'static Client> {
     BUILTINS.iter().find(|client| client.id == id)
 }
 
+/// The client IDs of pley's own apps whose description lets them ask to
+/// manage the server (`server`), which the metadata lists so that an app
+/// knows before anyone signs in. Read from the same caps the sign-in is
+/// checked by, so the two can't disagree.
+pub fn server_scope_clients() -> Vec<&'static str> {
+    BUILTINS
+        .iter()
+        .filter(|client| {
+            client.scope_cap.as_deref().is_some_and(|cap| Scopes::from_stored(cap).contains(Scope::Server))
+        })
+        .map(|client| client.id.as_str())
+        .collect()
+}
+
 /// The host of pley's own client IDs: no other app may use it, so that the
 /// "pley's own app" mark can't be imitated.
 pub fn is_reserved_host(host: &str) -> bool {
@@ -865,14 +880,29 @@ mod tests {
         // with its own client ID on each, so a Mac with the desktop app too
         // shows two sign-ins people can tell apart. An iPad on a stand or a
         // shared iPhone may sign in with a code; a Mac has a browser.
-        for (id, name, device, json) in [
-            (IOS_ID, "Pley for iPhone and iPad", true, include_str!("builtin/ios.json")),
-            (MACOS_ID, "Pley for Mac", false, include_str!("builtin/macos.json")),
+        // iPhones and iPads manage the server, as Android's phones do (never
+        // with a code, which the server refuses `server` for); the Mac
+        // leaves it to the web app.
+        for (id, name, device, scope, json) in [
+            (
+                IOS_ID,
+                "Pley for iPhone and iPad",
+                true,
+                "library play playlists profiles requests approvals server",
+                include_str!("builtin/ios.json"),
+            ),
+            (
+                MACOS_ID,
+                "Pley for Mac",
+                false,
+                "library play playlists profiles requests approvals",
+                include_str!("builtin/macos.json"),
+            ),
         ] {
             let apple = builtin(id).unwrap();
             assert_eq!(apple.name.as_deref(), Some(name));
             assert_eq!(apple.redirect_uris, ["app.pley.apple:/oauth/callback"]);
-            assert_eq!(apple.scope_cap.as_deref(), Some("library play playlists profiles requests approvals"));
+            assert_eq!(apple.scope_cap.as_deref(), Some(scope), "{name}");
             assert!(apple.first_party && apple.refresh);
             assert_eq!(apple.device, device, "{name}");
             assert_eq!(

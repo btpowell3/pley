@@ -3,6 +3,16 @@
     "label": "語言",
     "automatic": "自動（{{language}}）"
   },
+  "dateFormat": {
+    "label": "日期格式",
+    "automatic": "自動（{{example}}）"
+  },
+  "timeFormat": {
+    "label": "時鐘格式",
+    "automatic": "自動（{{example}}）",
+    "hours24": "24 小時制（{{example}}）",
+    "hours12": "12 小時制（{{example}}）"
+  },
   "title": "設定",
   "categories": {
     "profile": "設定檔",

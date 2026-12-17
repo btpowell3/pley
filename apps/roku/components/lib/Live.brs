@@ -112,7 +112,7 @@ function liveShortName(name as string, group as string, category as string) as s
     return ofName[1]
 end function
 
-' A count as the language shown writes it: "57,176", "57 176".
+' A count as the language shown writes it: "57,176", "57 176", "57.176".
 function liveThousands(n as dynamic) as string
     return i18nNumber(Int(httpNumber(n, 0)))
 end function
@@ -223,15 +223,23 @@ function liveGroupLabel(g as object) as string
     return g.name
 end function
 
-' The groups whose names have query in them, 12 at most.
+' The groups whose names have query in them, 12 at most, whatever their
+' case: "türkiye" finds "TÜRKİYE" (liveFold).
 function liveGroupsMatching(groups as object, query as string) as object
     out = []
-    wanted = LCase(query.Trim())
+    wanted = liveFold(query.Trim())
     if wanted = "" then return out
     for each g in groups
-        if out.Count() < 12 and Instr(1, LCase(g.name), wanted) > 0 then out.Push(g)
+        if out.Count() < 12 and Instr(1, liveFold(g.name), wanted) > 0 then out.Push(g)
     end for
     return out
+end function
+
+' text in lower case for a search to find it, with Turkish's İ, I, i and ı
+' all as i: LCase makes İ an i with a dot above, which a typed i doesn't
+' find, and someone typing on a keyboard without ı types i.
+function liveFold(text as string) as string
+    return LCase(text.Replace("İ", "i")).Replace("ı", "i")
 end function
 
 ' Where rewind (by -1) and fast forward (by 1) take the rail's focus from
@@ -325,6 +333,18 @@ function liveRailItems(entries as object, open as string, shown as string) as ob
         items.Push({ title: entry.label, countText: countText, mark: mark, inner: entry.inner, heading: entry.kind = "heading", current: entry.kind = "category" and entry.key = shown })
     end for
     return items
+end function
+
+' The rail's headings ("Regions", "More groups"), by index: its list
+' (QuickList's passOver) moves its focus past them in one jump. A Roku
+' shows no focus on a row reached by a second jump made as the first
+' lands on a heading.
+function liveRailHeadings(entries as object) as object
+    headings = []
+    for i = 0 to entries.Count() - 1
+        if entries[i].kind = "heading" then headings.Push(i)
+    end for
+    return headings
 end function
 
 ' Where the rail's focus goes as it lands on at, coming from was: past a
@@ -516,8 +536,7 @@ function liveTimeLeft(p as object, now as integer) as string
 end function
 
 ' "8:05 PM" on a 12-hour clock, "20:05" on a 24-hour one: twelve is
-' fmtTwelveHour's, the Roku's clock in English, 24 hours in French and
-' Spanish.
+' fmtTwelveHour's, Settings' Time format, else the Roku's clock.
 function liveClockText(hours as integer, minutes as integer, twelve as boolean) as string
     return fmtClockText(hours, minutes, twelve)
 end function
@@ -685,8 +704,10 @@ function liveGuidePrograms(kept as object, channelId as integer) as object
 end function
 
 ' The TimeGrid's channels for channels: [{ fields, programs }], fields
-' the channel's ContentNode's (its name as the guide writes it when the
-' logo doesn't show, the logo, its id) and programs its children's
+' the channel's ContentNode's (its number and name apart for its cell,
+' items/GuideChannel, and together as its title, its logo, whether it is a
+' favorite, its id, and whether its row has the focus, which the screen
+' sets) and programs its children's
 ' (TITLE, PLAYSTART, PLAYDURATION; the details as the screen above the
 ' grid shows them). Between from and upto (what is fetched), time the
 ' guide says nothing of is a program too (id "gap"), else the TimeGrid
@@ -713,7 +734,8 @@ function liveGuideRows(channels as object, kept as object, from as integer, upto
             if p.ends > at then at = p.ends
         end for
         if upto - at >= 60 then programs.Push(liveGuideGap(at, upto, gapTitle))
-        out.Push({ fields: { id: channel.id.ToStr(), title: liveTitle(channel), hdSmallIconUrl: channel.logo }, programs: programs })
+        fields = { id: channel.id.ToStr(), title: liveTitle(channel), number: channel.number, name: channel.name, hdSmallIconUrl: channel.logo, favorite: httpTrue(channel.favorite), rowFocused: false }
+        out.Push({ fields: fields, programs: programs })
     end for
     return out
 end function

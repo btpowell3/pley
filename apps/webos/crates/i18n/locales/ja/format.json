@@ -1,0 +1,142 @@
+{
+  "duration": {
+    "seconds": "{{n}}秒",
+    "minutes": "{{n}}分",
+    "hours": "{{n}}時間",
+    "hoursMinutes": "{{hours}}時間{{minutes}}分",
+    "runtime": "{{n}}分",
+    "left": "残り{{time}}"
+  },
+  "clock": {
+    "am": "午前",
+    "pm": "午後"
+  },
+  "dates": {
+    "full": "{{year}}年{{month}}{{day}}日",
+    "long": "{{year}}年{{month}}{{day}}日",
+    "short": "{{month}}{{day}}日",
+    "weekday": "{{month}}{{day}}日({{weekday}})",
+    "months": {
+      "short": {
+        "jan": "1月",
+        "feb": "2月",
+        "mar": "3月",
+        "apr": "4月",
+        "may": "5月",
+        "jun": "6月",
+        "jul": "7月",
+        "aug": "8月",
+        "sep": "9月",
+        "oct": "10月",
+        "nov": "11月",
+        "dec": "12月"
+      },
+      "long": {
+        "january": "1月",
+        "february": "2月",
+        "march": "3月",
+        "april": "4月",
+        "may": "5月",
+        "june": "6月",
+        "july": "7月",
+        "august": "8月",
+        "september": "9月",
+        "october": "10月",
+        "november": "11月",
+        "december": "12月"
+      }
+    },
+    "weekdays": {
+      "sun": "日",
+      "mon": "月",
+      "tue": "火",
+      "wed": "水",
+      "thu": "木",
+      "fri": "金",
+      "sat": "土"
+    }
+  },
+  "episode": {
+    "both": "S{{season}} · E{{episode}}",
+    "season": "S{{season}}",
+    "episode": "E{{episode}}"
+  },
+  "season": {
+    "specials": "特別編",
+    "numbered": "シーズン{{number}}",
+    "plain": "シーズン"
+  },
+  "counts": {
+    "seasons_other": "{{count, number}}シーズン",
+    "episodes_other": "{{count, number}}話",
+    "albums_other": "{{count, number}}枚のアルバム"
+  },
+  "channels": {
+    "mono": "モノラル",
+    "stereo": "ステレオ",
+    "count": "{{n}}ch"
+  },
+  "track": {
+    "unknown": "不明",
+    "forced": "強制",
+    "external": "外部",
+    "bitDepth": "{{n}}ビット",
+    "automatic": "自動",
+    "automaticLanguage": "自動（{{language}}）",
+    "version": "バージョン{{number}}"
+  },
+  "sizes": {
+    "bytes": "{{n}} B",
+    "kilobytes": "{{n}} KB",
+    "megabytes": "{{n}} MB",
+    "gigabytes": "{{n}} GB",
+    "terabytes": "{{n}} TB"
+  },
+  "rates": {
+    "mbps": "{{n}} Mbps",
+    "kbps": "{{n}} kbps",
+    "kilohertz": "{{rate}} kHz",
+    "fps": "{{rate}} fps",
+    "fpsInterlaced": "{{rate}} fps、インターレース"
+  },
+  "media": {
+    "file": "ファイル",
+    "video": "映像",
+    "audio": "音声",
+    "subtitles": "字幕",
+    "numbered": "{{kind}} {{n}}",
+    "name": "名前",
+    "container": "コンテナ",
+    "size": "サイズ",
+    "duration": "長さ",
+    "overallBitrate": "全体のビットレート",
+    "codec": "コーデック",
+    "profile": "プロファイル",
+    "resolution": "解像度",
+    "frameRate": "フレームレート",
+    "bitDepth": "ビット深度",
+    "hdr": "HDR",
+    "dolbyVision": "Dolby Vision",
+    "primaries": "色域",
+    "transfer": "伝達特性",
+    "matrix": "マトリックス",
+    "bitrate": "ビットレート",
+    "title": "タイトル",
+    "channels": "チャンネル数",
+    "sampleRate": "サンプリングレート",
+    "language": "言語",
+    "flags": "フラグ",
+    "format": "形式",
+    "default": "既定",
+    "forced": "強制",
+    "beside": "メディアと同じ場所",
+    "picture": "画像",
+    "text": "テキスト",
+    "level": "レベル{{level}}",
+    "dvProfile": "プロファイル{{profile}}",
+    "noBaseLayer": "互換ベースレイヤーなし",
+    "baseLayer": "{{range}}互換のベースレイヤー",
+    "fullLayer": "フルエンハンスメントレイヤー",
+    "minimalLayer": "最小エンハンスメントレイヤー"
+  }
+}

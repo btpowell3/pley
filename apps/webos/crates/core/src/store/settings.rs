@@ -10,8 +10,9 @@
 use std::collections::BTreeMap;
 use std::io;
 
+use pley_i18n::{DateFormat, TimeFormat};
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 
 use super::{Store, keys};
@@ -281,6 +282,12 @@ pub struct Settings {
     pub subtitle_position: SubtitlePosition,
     /// No zooming, sliding or fading: things change in place.
     pub reduce_motion: bool,
+    /// How dates are written, apart from the language: Automatic until one is picked.
+    #[serde(with = "date_format_id")]
+    pub date_format: DateFormat,
+    /// A 24- or 12-hour clock, apart from the TV's: Automatic (the TV's) until one is picked.
+    #[serde(with = "time_format_id")]
+    pub time_format: TimeFormat,
     /// Each profile's theme and accent on this TV (docs/THEMES.md), by server and profile id
     /// (profile ids are a server's own). A profile with none shows Midnight in its own accent, as
     /// the pages outside a profile do. The profile signed in is known from the saved sign-in
@@ -303,9 +310,38 @@ impl Default for Settings {
             subtitle_font: SubtitleFont::Sans,
             subtitle_position: SubtitlePosition::Bottom,
             reduce_motion: false,
+            date_format: DateFormat::Auto,
+            time_format: TimeFormat::Auto,
             themes: BTreeMap::new(),
             always_start_as: BTreeMap::new(),
         }
+    }
+}
+
+/// The date format kept by its id (`dmy-dots`), as every app names it; Automatic for one this
+/// version doesn't know.
+mod date_format_id {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(f: &DateFormat, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(f.id())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<DateFormat, D::Error> {
+        Ok(DateFormat::from_id(&String::deserialize(d)?).unwrap_or_default())
+    }
+}
+
+/// The time format kept by its id (`24`, `12`); Automatic for one this version doesn't know.
+mod time_format_id {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(f: &TimeFormat, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(f.id())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<TimeFormat, D::Error> {
+        Ok(TimeFormat::from_id(&String::deserialize(d)?).unwrap_or_default())
     }
 }
 
@@ -356,6 +392,12 @@ impl Settings {
         field(map, "subtitle_font", &mut s.subtitle_font);
         field(map, "subtitle_position", &mut s.subtitle_position);
         field(map, "reduce_motion", &mut s.reduce_motion);
+        if let Some(f) = map.get("date_format").and_then(Value::as_str).and_then(DateFormat::from_id) {
+            s.date_format = f;
+        }
+        if let Some(f) = map.get("time_format").and_then(Value::as_str).and_then(TimeFormat::from_id) {
+            s.time_format = f;
+        }
         field(map, "themes", &mut s.themes);
         field(map, "always_start_as", &mut s.always_start_as);
         s

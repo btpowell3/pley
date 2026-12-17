@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_stopped_by_admin">サーバーの管理者が再生を停止しました。</string>
+    <string name="session_stopped_elsewhere">別のデバイスから再生が停止されました。</string>
+    <string name="live_stopped_by_admin">サーバーの管理者がライブTVを停止しました。</string>
+    <string name="live_stopped_elsewhere">別のデバイスからライブTVが停止されました。</string>
+    <string name="live_server_answered">サーバーの応答：%1$d。</string>
+    <string name="live_why_interlaced">インターレース映像をプログレッシブに変換しています。</string>
+    <string name="live_why_video">このデバイスは%1$sの映像を再生できません。</string>
+    <string name="live_why_audio">このデバイスは%1$sの音声を再生できません。</string>
+    <string name="live_details_interlaced">インターレース</string>
+    <string name="cast_playing_from">%1$sから再生中</string>
+    <string name="cast_playing_from_another">別のデバイスから再生中</string>
+    <string name="cast_switch_failed">リモコン側のプロフィールに切り替えられませんでした</string>
+    <string name="session_remote_paused">一時停止中</string>
+    <string name="session_remote_playing">再生中</string>
+    <string name="session_remote_skipped_forward">+%1$d秒</string>
+    <string name="session_remote_skipped_back">−%1$d秒</string>
+    <string name="session_remote_jumped">%1$sに移動しました</string>
+    <string name="session_remote_audio">音声：%1$s</string>
+    <string name="session_remote_subtitles">字幕：%1$s</string>
+    <string name="session_remote_subtitles_off">字幕オフ</string>
+    <string name="session_remote_quality">画質：%1$s</string>
+</resources>

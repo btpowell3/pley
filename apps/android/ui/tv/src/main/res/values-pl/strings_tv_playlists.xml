@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_playlists_title">Playlisty</string>
+    <string name="tv_playlists_new">Nowa playlista</string>
+    <string name="tv_playlists_failed">Nie udało się wczytać playlist</string>
+    <string name="tv_playlists_none_title">Nie ma jeszcze playlist</string>
+    <string name="tv_playlists_none_body">Utwórz ją tutaj albo użyj opcji „Dodaj do playlisty” przy filmie, serialu, albumie lub odcinku (także po przytrzymaniu OK na plakacie).</string>
+    <string name="tv_playlists_retry">Spróbuj ponownie</string>
+    <string name="tv_playlists_smart">Inteligentna</string>
+
+    <string name="tv_playlist_video">Playlista wideo</string>
+    <string name="tv_playlist_music">Playlista muzyczna</string>
+    <string name="tv_playlist_smart">Inteligentna playlista</string>
+    <string name="tv_playlist_play">Odtwórz</string>
+    <string name="tv_playlist_shuffle">Odtwarzaj losowo</string>
+    <string name="tv_playlist_rename">Zmień nazwę</string>
+    <string name="tv_playlist_delete">Usuń</string>
+    <string name="tv_playlist_failed">Nie udało się wczytać tej playlisty</string>
+    <string name="tv_playlist_not_found">Nie znaleziono playlisty</string>
+    <string name="tv_playlist_not_found_body">Została usunięta albo należy do innego profilu.</string>
+    <string name="tv_playlist_back">Wstecz</string>
+    <string name="tv_playlist_empty_smart">Nic jeszcze nie pasuje do filtra tej playlisty.</string>
+    <string name="tv_playlist_empty_video">Ta playlista jest pusta. Użyj opcji „Dodaj do playlisty” przy filmie, serialu lub odcinku albo przytrzymaj OK na plakacie.</string>
+    <string name="tv_playlist_empty_music">Ta playlista jest pusta. Użyj opcji „Dodaj do playlisty” przy wykonawcy lub albumie albo przytrzymaj OK na okładce.</string>
+    <string name="tv_playlist_more">Więcej</string>
+    <string name="tv_playlist_play_from_here">Odtwórz od tego miejsca</string>
+    <string name="tv_playlist_go_to">Przejdź do: %1$s</string>
+    <string name="tv_playlist_move">Przenieś</string>
+    <string name="tv_playlist_remove">Usuń z playlisty</string>
+    <string name="tv_playlist_moving">Góra i dół: przesuń, OK: upuść tutaj, Wstecz: przywróć</string>
+    <string name="tv_playlist_removed">Usunięto „%1$s”</string>
+    <string name="tv_playlist_delete_title">Usunąć playlistę?</string>
+    <string name="tv_playlist_delete_body">Playlista „%1$s” zostanie usunięta. Jej zawartość pozostanie w twoich bibliotekach.</string>
+    <string name="tv_playlist_cancel">Anuluj</string>
+    <string name="tv_playlist_rename_title">Zmień nazwę playlisty</string>
+    <string name="tv_playlist_save">Zapisz</string>
+
+    <string name="tv_playlist_form_title">Tytuł</string>
+    <string name="tv_playlist_form_for">Zawartość</string>
+    <string name="tv_playlist_form_video">Filmy i seriale</string>
+    <string name="tv_playlist_form_music">Muzyka</string>
+    <string name="tv_playlist_form_create">Utwórz</string>
+    <string name="tv_playlist_form_hint">Naciśnij OK na polu nazwy, aby ją wpisać.</string>
+    <string name="tv_playlist_new_body">Nadaj jej nazwę, a potem dodawaj do niej pozycje opcją „Dodaj do playlisty” przy dowolnym tytule.</string>
+    <string name="tv_playlist_smart_title">Zapisz te filtry</string>
+    <string name="tv_playlist_smart_body">%1$s. Aktualizuje się sama razem z biblioteką.</string>
+    <string name="tv_playlist_smart_body_plain">Aktualizuje się sama razem z biblioteką.</string>
+
+    <string name="tv_add_to_playlist">Dodaj do playlisty</string>
+    <string name="tv_add_new_video">Nowa playlista wideo</string>
+    <string name="tv_add_new_music">Nowa playlista muzyczna</string>
+    <string name="tv_add_create">Utwórz</string>
+    <string name="tv_add_yours">Twoje playlisty</string>
+    <string name="tv_add_none_video">Nie ma jeszcze playlist wideo: wpisz powyżej nazwę nowej.</string>
+    <string name="tv_add_none_music">Nie ma jeszcze playlist muzycznych: wpisz powyżej nazwę nowej.</string>
+    <string name="tv_add_added">Dodano do playlisty %1$s</string>
+    <string name="tv_add_added_many">Dodano pozycje do playlisty %2$s: %1$s</string>
+    <string name="tv_add_nothing">Nic do dodania</string>
+</resources>

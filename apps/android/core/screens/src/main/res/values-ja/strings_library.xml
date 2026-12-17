@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="library_entry_movies">
+        <item quantity="other">映画%1$,d本</item>
+    </plurals>
+    <plurals name="library_entry_shows">
+        <item quantity="other">番組%1$,d本</item>
+    </plurals>
+    <plurals name="library_entry_artists">
+        <item quantity="other">アーティスト%1$,d人</item>
+    </plurals>
+    <plurals name="library_entry_items">
+        <item quantity="other">%1$,d件</item>
+    </plurals>
+
+    <string name="library_filter_genre">ジャンル：%1$s</string>
+    <string name="library_filter_label">ラベル：%1$s</string>
+    <string name="library_filter_studio">スタジオ：%1$s</string>
+    <string name="library_filter_rated">年齢制限：%1$s</string>
+    <string name="library_filter_watched">視聴済み</string>
+    <string name="library_filter_unwatched">未視聴</string>
+    <string name="library_filter_in_progress">視聴中</string>
+    <string name="library_filter_not_in_progress">視聴中以外</string>
+    <string name="library_filter_from">%1$s年</string>
+    <string name="library_filter_after">%1$s以降</string>
+    <string name="library_filter_before">%1$s以前</string>
+    <string name="library_filter_decade">%1$s年代</string>
+    <string name="library_filter_at_most">最大%1$s件</string>
+    <string name="library_filter_other">%1$s：%2$s</string>
+    <string name="library_filter_any_hdr">すべてのHDR</string>
+
+    <string name="library_filter_title_asc">タイトル順</string>
+    <string name="library_filter_title_desc">タイトル順（逆順）</string>
+    <string name="library_filter_year_asc">古い順</string>
+    <string name="library_filter_year_desc">新しい順</string>
+    <string name="library_filter_release_asc">公開日の古い順</string>
+    <string name="library_filter_release_desc">公開日の新しい順</string>
+    <string name="library_filter_added_asc">追加日の古い順</string>
+    <string name="library_filter_added_desc">最近追加した順</string>
+    <string name="library_filter_rating_asc">評価の低い順</string>
+    <string name="library_filter_rating_desc">評価の高い順</string>
+    <string name="library_filter_user_rating_asc">自分の評価の低い順</string>
+    <string name="library_filter_user_rating_desc">自分の評価の高い順</string>
+    <string name="library_filter_played_asc">最後に再生した日の古い順</string>
+    <string name="library_filter_played_desc">最近再生した順</string>
+    <string name="library_filter_duration_asc">短い順</string>
+    <string name="library_filter_duration_desc">長い順</string>
+    <string name="library_filter_plays_asc">再生回数の少ない順</string>
+    <string name="library_filter_plays_desc">再生回数の多い順</string>
+    <string name="library_filter_sorted_by">並べ替え：%1$s</string>
+
+    <string name="collection_order_release">公開日順</string>
+    <string name="collection_order_title">タイトル順</string>
+    <string name="collection_order_custom">カスタム順</string>
+</resources>

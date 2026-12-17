@@ -390,8 +390,9 @@ pub fn item_node(
             if count > 0 {
                 node = node.attr("viewCount", count);
             }
-            if row.position_ms > 0 && !row.watched {
-                node = node.attr("viewOffset", row.position_ms);
+            let place = crate::catalog::place_ms(&row.kind, row.watched, row.position_ms);
+            if place > 0 {
+                node = node.attr("viewOffset", place);
             }
             if let Some(at) = row.last_played_at {
                 node = node.attr("lastViewedAt", at);
@@ -760,7 +761,7 @@ fn stream_node(file: &FileRow, s: &MediaStream, default_audio: Option<i64>) -> N
             node = node
                 .opt("width", s.width)
                 .opt("height", s.height)
-                .opt("bitDepth", s.bit_depth)
+                .opt("bitDepth", s.video_bit_depth())
                 .opt("frameRate", s.frame_rate.map(|f| (f * 1000.0).round() / 1000.0))
                 .opt("profile", s.profile.as_deref().map(str::to_lowercase))
                 .opt("level", s.level)

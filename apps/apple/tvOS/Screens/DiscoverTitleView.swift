@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -13,6 +14,8 @@ import SwiftUI
 /// one that may be asked for opens Which seasons? at it; the cast; TMDB's
 /// credit. Menu goes back.
 struct DiscoverTitleView: View {
+    /// The theme, whose background the backdrop fades into.
+    @Environment(\.palette) private var palette
     let app: AppModel
     @StateObject private var model: DiscoverTitleModel
     /// The season Which seasons? opens at, when it was opened from one.
@@ -82,18 +85,18 @@ struct DiscoverTitleView: View {
 
     // MARK: Hero
 
-    /// The backdrop behind the whole page, darkened towards the text.
+    /// The backdrop behind the whole page, faded into the theme's background towards the text.
     @ViewBuilder private func backdrop(_ page: DiscoverTitlePage) -> some View {
         if let path = page.backdropPath {
             ServerImage(app: app, paths: [path], width: 1920, symbol: nil, limit: ImageLoader.deviceBackdropLimit)
-                .frame(width: 1920, height: 1080)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
                 .overlay {
-                    LinearGradient(colors: [.black.opacity(0.85), .black.opacity(0.35), .clear],
+                    LinearGradient(colors: [palette[.bg].opacity(0.85), palette[.bg].opacity(0.35), .clear],
                                    startPoint: .leading, endPoint: .trailing)
                 }
                 .overlay {
-                    LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom)
+                    LinearGradient(colors: [.clear, palette[.bg].opacity(0.9)], startPoint: .center, endPoint: .bottom)
                 }
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
@@ -378,7 +381,7 @@ private struct SeasonTile: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .focused(focus, equals: row.id)
             .accessibilityLabel([row.name, badge, pill?.text ?? row.state].compactMap { $0 }.joined(separator: ", "))
             .accessibilityIdentifier("discoverTitle.season.\(row.number)")
@@ -536,8 +539,7 @@ private struct CastPhoto: View {
             Button {} label: {
                 AvatarView(app: app, name: person.name, path: person.photoPath, color: nil, size: size)
             }
-            .buttonStyle(.borderless)
-            .clipShape(Circle())
+            .buttonStyle(.outlineCircle)
             .accessibilityLabel([person.name, person.character.map { localized("as \($0)") }].compactMap { $0 }
                 .joined(separator: ", "))
             .accessibilityIdentifier("discoverTitle.cast.\(person.index)")

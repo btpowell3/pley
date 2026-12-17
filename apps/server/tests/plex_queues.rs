@@ -2,7 +2,7 @@
 //! containers, listings and playlists; continuous play; next, move, remove,
 //! shuffle; and only for the user who made them.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};

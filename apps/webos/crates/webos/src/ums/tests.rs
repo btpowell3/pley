@@ -255,7 +255,7 @@ fn buffering_is_reported_only_while_playing_and_not_seeking() {
     msg(
         &mut m,
         serial,
-        json!({ "bufferRange": { "beginTime": 0, "endTime": 125_000, "remainingTime": 5_000, "percent": 2 } }),
+        json!({ "bufferRange": { "beginTime": 120, "endTime": 125, "remainingTime": 5, "percent": 2 } }),
         t0,
     );
     msg(&mut m, serial, json!({ "bufferingEnd": {} }), t0);
@@ -306,6 +306,106 @@ fn what_the_pipeline_last_said_is_kept_as_it_said_it() {
     assert_eq!(m.reported_ms(), Some(100_900));
     m.unload();
     assert_eq!(m.reported_ms(), None);
+}
+
+#[test]
+fn after_a_seek_reports_from_where_the_pipeline_was_are_left_out_until_it_lands() {
+    let t0 = Instant::now();
+    let at = |ms: u64| t0 + Duration::from_millis(ms);
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = loaded(&mut m, movie(), t0);
+    msg(&mut m, serial, json!({ "playing": {} }), t0);
+    msg(&mut m, serial, json!({ "currentTime": 60_000 }), t0);
+    // Skip Intro: the pipeline goes on saying the intro for a while, after its seekDone too.
+    m.seek(119_250, at(100));
+    msg(&mut m, serial, json!({ "currentTime": 60_400 }), at(400));
+    assert_eq!(m.position_ms(at(500)), 119_250);
+    msg(&mut m, serial, json!({ "seekDone": {} }), at(900));
+    msg(&mut m, serial, json!({ "currentTime": { "currentTime": 62_000 } }), at(2_000));
+    assert_eq!(m.position_ms(at(2_100)), 119_250);
+    assert_eq!(m.reported_ms(), Some(60_000));
+    // It lands, and runs on from there.
+    msg(&mut m, serial, json!({ "currentTime": 119_300 }), at(2_500));
+    assert_eq!(m.position_ms(at(2_700)), 119_500);
+    // Back where it was is a report like any other now.
+    msg(&mut m, serial, json!({ "currentTime": 60_000 }), at(3_000));
+    assert_eq!(m.position_ms(at(3_000)), 60_000);
+}
+
+#[test]
+fn a_seek_that_lands_short_of_its_target_or_not_at_all_is_still_followed() {
+    let t0 = Instant::now();
+    let at = |ms: u64| t0 + Duration::from_millis(ms);
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = loaded(&mut m, movie(), t0);
+    msg(&mut m, serial, json!({ "playing": {} }), t0);
+    msg(&mut m, serial, json!({ "currentTime": 60_000 }), t0);
+    // 10 s on, landing on a keyframe 4 s short of it.
+    m.seek(70_000, t0);
+    msg(&mut m, serial, json!({ "currentTime": 66_000 }), at(500));
+    assert_eq!(m.position_ms(at(500)), 66_000);
+    // 10 s on again, landing on a keyframe a second past where it was: not the old playhead.
+    m.seek(76_000, at(600));
+    msg(&mut m, serial, json!({ "currentTime": 67_000 }), at(1_000));
+    assert_eq!(m.position_ms(at(1_000)), 67_000);
+    // A seek the pipeline never makes: what it says is taken again after a while.
+    m.seek(200_000, at(1_000));
+    msg(&mut m, serial, json!({ "currentTime": 70_000 }), at(5_000));
+    assert_eq!(m.position_ms(at(5_000)), 200_000);
+    msg(&mut m, serial, json!({ "currentTime": 75_000 }), at(1_000) + LANDING_BUDGET);
+    assert_eq!(m.position_ms(at(1_000) + LANDING_BUDGET), 75_000);
+}
+
+#[test]
+fn a_seek_before_the_last_one_landed_leaves_out_where_the_pipeline_was_before_both() {
+    let t0 = Instant::now();
+    let at = |ms: u64| t0 + Duration::from_millis(ms);
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = loaded(&mut m, movie(), t0);
+    msg(&mut m, serial, json!({ "playing": {} }), t0);
+    msg(&mut m, serial, json!({ "currentTime": 60_000 }), t0);
+    m.seek(90_000, at(100));
+    m.seek(120_000, at(300));
+    msg(&mut m, serial, json!({ "currentTime": 60_500 }), at(600));
+    assert_eq!(m.position_ms(at(600)), 120_000);
+    msg(&mut m, serial, json!({ "currentTime": 120_000 }), at(900));
+    assert_eq!(m.reported_ms(), Some(120_000));
+}
+
+#[test]
+fn a_landing_given_up_on_isnt_carried_into_the_next_seek() {
+    let t0 = Instant::now();
+    let at = |ms: u64| t0 + Duration::from_millis(ms);
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = loaded(&mut m, movie(), t0);
+    msg(&mut m, serial, json!({ "currentTime": 60_000 }), t0);
+    m.pause(t0);
+    msg(&mut m, serial, json!({ "paused": {} }), t0);
+    // Paused, the pipeline lands and says nothing.
+    m.seek(600_000, at(100));
+    m.seek(630_000, at(30_000));
+    // What it says of where it was is from 600 s now, not from 60 s.
+    msg(&mut m, serial, json!({ "currentTime": 600_000 }), at(30_200));
+    assert_eq!(m.position_ms(at(30_200)), 630_000);
+    msg(&mut m, serial, json!({ "currentTime": 70_000 }), at(30_400));
+    assert_eq!(m.position_ms(at(30_400)), 70_000);
+}
+
+#[test]
+fn a_seek_asked_while_loading_leaves_out_the_start_position_until_it_lands() {
+    let t0 = Instant::now();
+    let at = |ms: u64| t0 + Duration::from_millis(ms);
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = m.load(movie(), None, t0);
+    m.input(Input::Loaded { serial, answer: Ok("_m1".into()) }, t0);
+    m.seek(300_000, at(100));
+    msg(&mut m, serial, json!({ "loadCompleted": { "mediaId": "_m1" } }), at(200));
+    msg(&mut m, serial, json!({ "playing": {} }), at(300));
+    msg(&mut m, serial, json!({ "currentTime": 60_000 }), at(400));
+    assert_eq!(m.reported_ms(), None);
+    assert_eq!(m.position_ms(at(400)), 300_100, "running on from the target");
+    msg(&mut m, serial, json!({ "currentTime": 300_000 }), at(800));
+    assert_eq!(m.reported_ms(), Some(300_000));
 }
 
 #[test]
@@ -521,6 +621,35 @@ fn a_live_channel_has_no_duration_and_no_start() {
     assert_eq!(m.take_events(), [EngineEvent::Loaded { duration_ms: None }]);
     msg(&mut m, serial, json!({ "sourceInfo": { "programInfo": [{ "duration": 30_000 }] } }), t0);
     assert!(m.take_events().is_empty());
+}
+
+#[test]
+fn a_listed_video_stream_is_a_picture_without_its_size_and_sound_alone_is_none() {
+    let t0 = Instant::now();
+    let live = || LoadRequest::new("http://h/api/live/1/index.m3u8", MediaKind::LiveHls);
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = loaded(&mut m, live(), t0);
+    // Nothing listed yet: not known.
+    assert_eq!(m.has_video(), None);
+    msg(&mut m, serial, json!({ "sourceInfo": { "programInfo": [{ "videoTrackInfo": [{ "codec": "h264" }] }] } }), t0);
+    assert_eq!((m.has_video(), m.stats().width), (Some(true), None));
+
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = loaded(&mut m, live(), t0);
+    msg(&mut m, serial, json!({ "sourceInfo": { "programInfo": [{ "numVideoTracks": 1 }] } }), t0);
+    assert_eq!(m.has_video(), Some(true));
+
+    let mut m = machine(PlaneKind::Exported, false);
+    let serial = loaded(&mut m, live(), t0);
+    let radio = json!({ "sourceInfo": { "programInfo": [{
+        "numVideoTracks": 0,
+        "audioTrackInfo": [{ "codec": "aac", "channels": 2 }]
+    }] } });
+    msg(&mut m, serial, radio, t0);
+    assert_eq!(m.has_video(), Some(false));
+    // A size, when it comes, is a picture.
+    msg(&mut m, serial, json!({ "videoInfo": { "width": 1920, "height": 1080 } }), t0);
+    assert_eq!(m.has_video(), Some(true));
 }
 
 #[test]

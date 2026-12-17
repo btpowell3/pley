@@ -1,10 +1,12 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
 /// Me: the profile signed in and its server, Switch profile, Discover and
 /// Your requests (Requests for managers, with its number) where requests
-/// are open, the profile's audio and subtitle defaults, History, Settings (on the Mac, the
+/// are open, Manage server for administrators (iPhone and iPad), the
+/// profile's audio and subtitle defaults, History, Settings (on the Mac, the
 /// Settings window, ⌘,), Diagnostics and About, Servers and Sign out.
 struct MeView: View {
     @ObservedObject private var app: AppModel
@@ -18,87 +20,92 @@ struct MeView: View {
 
     var body: some View {
         List {
-            Section {
-                HStack(spacing: 14) {
-                    if let user = app.user {
-                        AvatarView(app: app, name: model.name, path: user.avatarUrl, color: user.avatarColor,
-                                   size: 56)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(model.name)
-                            .font(.title3.bold())
-                            .accessibilityIdentifier("me.name")
-                        if let kind = model.kind {
-                            Text(kind).font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                .padding(.vertical, 4)
-                if model.canSwitch {
-                    Button("Switch profile") { model.switchProfile() }
-                        .accessibilityIdentifier("me.switchProfile")
-                }
-            } footer: {
-                Text(MeModel.webNote)
-            }
-            MeRequestsSection(shell: app.shell)
-            TrackDefaultsSection(model: model)
-            if app.downloads.available {
+            Group {
                 Section {
-                    NavigationLink(value: Screen.downloads) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(DownloadWords.meEntry)
-                                Text(DownloadWords.meHint).font(.footnote).foregroundStyle(.secondary)
+                    HStack(spacing: 14) {
+                        if let user = app.user {
+                            AvatarView(app: app, name: model.name, path: user.avatarUrl, color: user.avatarColor,
+                                       size: 56)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(model.name)
+                                .font(.title3.bold())
+                                .accessibilityIdentifier("me.name")
+                            if let kind = model.kind {
+                                Text(kind).font(.footnote).mutedText()
                             }
-                        } icon: {
-                            Image(systemName: "arrow.down.circle")
                         }
                     }
-                    .accessibilityIdentifier("me.downloads")
+                    .accessibilityElement(children: .combine)
+                    .padding(.vertical, 4)
+                    if model.canSwitch {
+                        Button("Switch profile") { model.switchProfile() }
+                            .accessibilityIdentifier("me.switchProfile")
+                    }
+                } footer: {
+                    Text(MeModel.webNote)
+                }
+                MeRequestsSection(shell: app.shell)
+                MeAdminSection(app: app)
+                TrackDefaultsSection(model: model)
+                if app.downloads.available {
+                    Section {
+                        NavigationLink(value: Screen.downloads) {
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(DownloadWords.meEntry)
+                                    Text(DownloadWords.meHint).font(.footnote).mutedText()
+                                }
+                            } icon: {
+                                Image(systemName: "arrow.down.circle")
+                            }
+                        }
+                        .accessibilityIdentifier("me.downloads")
+                    }
+                }
+                Section {
+                    NavigationLink(value: Screen.history) {
+                        Label("History", systemImage: "clock")
+                    }
+                    .accessibilityIdentifier("me.history")
+                    #if os(macOS)
+                    SettingsLink {
+                        Label("Settings…", systemImage: "gearshape")
+                    }
+                    .accessibilityIdentifier("me.settings")
+                    NavigationLink(value: Screen.diagnostics) {
+                        Label("Diagnostics", systemImage: "stethoscope")
+                    }
+                    .accessibilityIdentifier("me.diagnostics")
+                    NavigationLink(value: Screen.about) {
+                        Label("About Pley", systemImage: "info.circle")
+                    }
+                    .accessibilityIdentifier("me.about")
+                    #else
+                    NavigationLink(value: Screen.settings) {
+                        Label("Settings", systemImage: "gearshape")
+                    }
+                    .accessibilityIdentifier("me.settings")
+                    #endif
+                }
+                Section("Server") {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.serverName)
+                        Text(model.serverAddress)
+                            .font(.footnote)
+                            .mutedText()
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("me.server")
+                    Button("Servers") { model.showServers() }
+                        .accessibilityIdentifier("me.servers")
+                    Button("Sign out", role: .destructive) { confirmSignOut = true }
+                        .accessibilityIdentifier("me.signOut")
                 }
             }
-            Section {
-                NavigationLink(value: Screen.history) {
-                    Label("History", systemImage: "clock")
-                }
-                .accessibilityIdentifier("me.history")
-                #if os(macOS)
-                SettingsLink {
-                    Label("Settings…", systemImage: "gearshape")
-                }
-                .accessibilityIdentifier("me.settings")
-                NavigationLink(value: Screen.diagnostics) {
-                    Label("Diagnostics", systemImage: "stethoscope")
-                }
-                .accessibilityIdentifier("me.diagnostics")
-                NavigationLink(value: Screen.about) {
-                    Label("About Pley", systemImage: "info.circle")
-                }
-                .accessibilityIdentifier("me.about")
-                #else
-                NavigationLink(value: Screen.settings) {
-                    Label("Settings", systemImage: "gearshape")
-                }
-                .accessibilityIdentifier("me.settings")
-                #endif
-            }
-            Section("Server") {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(model.serverName)
-                    Text(model.serverAddress)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("me.server")
-                Button("Servers") { model.showServers() }
-                    .accessibilityIdentifier("me.servers")
-                Button("Sign out", role: .destructive) { confirmSignOut = true }
-                    .accessibilityIdentifier("me.signOut")
-            }
+            .themedRows()
         }
+        .themedList()
         #if os(macOS)
         .listStyle(.inset)
         #endif

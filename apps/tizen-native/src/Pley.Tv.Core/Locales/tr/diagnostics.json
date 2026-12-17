@@ -1,0 +1,34 @@
+{
+  "title": "Tanılama",
+  "device": "Bu TV",
+  "app": "Uygulama",
+  "plays": "Neleri oynatıyor",
+  "probing": "Bu TV’nin neleri oynattığı kontrol ediliyor…",
+  "probeFailed": "Bu TV’nin kontrolü başarısız oldu.",
+  "probeAgain": "Yeniden kontrol et",
+  "facts": {
+    "model": "Model",
+    "system": "Sistem",
+    "systemValue": "Tizen {{version}} ({{year}} modelleri)",
+    "panel": "Panel",
+    "soundOutput": "Ses çıkışı",
+    "tier": "Sınıf"
+  },
+  "tiers": {
+    "low": "düşük",
+    "mid": "orta",
+    "high": "yüksek"
+  },
+  "lines": {
+    "tv": "TV: {{model}}",
+    "panel": "Panel: {{panel}}",
+    "hdr": "HDR: {{formats}} · hiçbir Samsung TV Dolby Vision göstermez",
+    "none": "yok",
+    "video": "Video: {{decoders}}",
+    "audioDecoded": "Çözülen ses: {{formats}}",
+    "sent": "Alıcıya gönderilen: {{formats}}",
+    "sentWithOutput": "Alıcıya gönderilen: {{formats}} (ses çıkışı {{output}})",
+    "nothing": "hiçbiri",
+    "streams": "Akışlar: HLS {{segments}}"
+  }
+}

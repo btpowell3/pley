@@ -1,19 +1,24 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
 /// A library's page: Recommended (its rows, the collections administrators put
 /// there), Library (every title, sorted and filtered, in a grid read 100 at a
-/// time) and Collections (not for music). In a music library, Artists and
-/// Albums choose what the grid lists, before Sort. Sort is a menu with the
-/// order beside it; the filters are a sheet on iPhone and a menu on iPad and
-/// Mac; More has Save as Smart Playlist. Sorted by title, a strip of letters
-/// down the side jumps through the grid. The page opens as it was left, or as
-/// See all asks.
+/// time) and Collections (not for music). Its title is a menu of the
+/// profile's other libraries, which shows one instead (`ShellModel.switchLibrary`).
+/// Sort is a menu with the order beside it; the filters (watched, genre,
+/// year, resolution and dynamic range) are a sheet on iPhone and a menu on
+/// iPad and Mac, and Filter has a dot while one is on; More has Save as
+/// Smart Playlist. Sorted by title, a strip of letters down the side jumps
+/// through the grid. The page opens as it was left, or as See all asks.
+/// A music library's Library tab lists Artists or Albums, and Make a Mix
+/// is in its toolbar while the server makes mixes.
 struct LibraryView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: LibraryModel
     @State private var filtering = false
+    @State private var mixing: MixRequest?
     private let layout = WideLayout()
 
     init(app: AppModel, libraryId: Int, view: String? = nil) {
@@ -24,6 +29,11 @@ struct LibraryView: View {
     var body: some View {
         content
             .navigationTitle(model.title)
+            #if os(iOS)
+            // A large title can't open its menu: inline, it has the chevron.
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbarTitleMenu { otherLibraries }
             .toolbar { toolbar }
             .sheet(isPresented: $filtering) {
                 NavigationStack {
@@ -40,7 +50,9 @@ struct LibraryView: View {
                         }
                 }
                 .presentationDetents([.medium, .large])
+                .sheetThemed()
             }
+            .sheet(item: $mixing) { request in MakeMixSheet(app: app, request: request) }
             .task { await model.load() }
             .reloads(app) { await model.reload() }
     }
@@ -71,7 +83,7 @@ struct LibraryView: View {
                 if let notice = model.notice {
                     Text(asSentence(notice))
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .dangerText()
                         .padding(.horizontal)
                 }
                 switch model.params.tab {
@@ -80,9 +92,23 @@ struct LibraryView: View {
                 case .collections:
                     CollectionsGrid(app: app, model: model.collections)
                 case .library:
+                    if model.offersShows {
+                        Picker("Show", selection: Binding(get: { model.params.shows }, set: { model.show($0) })) {
+                            ForEach(MusicShows.allCases, id: \.self) { shows in
+                                Text(shows.title).tag(shows)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(maxWidth: 260)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Metrics.gutter(regular: layout.wide))
+                        .padding(.bottom, 6)
+                        .accessibilityIdentifier("library.shows")
+                    }
                     Text(listing)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, Metrics.gutter(regular: layout.wide))
                         .padding(.bottom, 4)
@@ -123,20 +149,17 @@ struct LibraryView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        if model.state == .loaded, model.params.tab == .library {
-            // A music library's artists or its albums, before Sort: a
-            // segmented choice of its own, as Live TV's views are.
-            if let shown = model.listing {
-                ToolbarItem(placement: .primaryAction) {
-                    Picker("Show", selection: Binding(get: { shown }, set: { model.list($0) })) {
-                        ForEach(MusicListing.allCases, id: \.self) { choice in
-                            Text(choice.title).tag(choice)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("library.list")
+        if model.state == .loaded, let mixes = model.mixes {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    mixing = MixRequest(info: mixes, libraryId: model.libraryId)
+                } label: {
+                    Label("Make a Mix", systemImage: "waveform")
                 }
+                .accessibilityIdentifier("library.mix")
             }
+        }
+        if model.state == .loaded, model.params.tab == .library {
             ToolbarItemGroup(placement: .primaryAction) {
                 Menu {
                     Picker("Sort by", selection: Binding(get: { model.params.sort }, set: { model.sort(by: $0) })) {
@@ -174,15 +197,17 @@ struct LibraryView: View {
                             .accessibilityIdentifier("library.filter")
                     }
                 }
-                Menu {
-                    Button { model.saveAs() } label: {
-                        Label("Save as Smart Playlist…", systemImage: "text.badge.plus")
+                if model.savable {
+                    Menu {
+                        Button { model.saveAs() } label: {
+                            Label("Save as Smart Playlist…", systemImage: "text.badge.plus")
+                        }
+                        .accessibilityIdentifier("library.saveAs")
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
                     }
-                    .accessibilityIdentifier("library.saveAs")
-                } label: {
-                    Label("More", systemImage: "ellipsis.circle")
+                    .accessibilityIdentifier("library.more")
                 }
-                .accessibilityIdentifier("library.more")
                 #if os(macOS)
                 Button {
                     Task { await model.reload() }
@@ -192,6 +217,18 @@ struct LibraryView: View {
                 .accessibilityIdentifier("library.reload")
                 #endif
             }
+        }
+    }
+
+    /// The title's menu: the profile's other libraries, in its order.
+    @ViewBuilder private var otherLibraries: some View {
+        ForEach(app.shell.libraries.filter { $0.id != model.libraryId }) { library in
+            Button {
+                app.shell.switchLibrary(to: library.id)
+            } label: {
+                Label(library.name, systemImage: LibraryEntry.symbol(library.kind))
+            }
+            .accessibilityIdentifier("library.switch.\(library.id)")
         }
     }
 
@@ -207,9 +244,22 @@ struct LibraryView: View {
         [sorting, model.filterSummary].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
+    /// Filter, with a dot while a filter is on.
     private var filterLabel: some View {
-        Label("Filter", systemImage: model.params.filtered
-            ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+        Label {
+            Text("Filter")
+        } icon: {
+            Image(systemName: "line.3.horizontal.decrease")
+                .overlay(alignment: .topTrailing) {
+                    if model.params.filtered {
+                        Circle()
+                            .fill(Color.accentColor)
+                            .frame(width: 8, height: 8)
+                            .offset(x: 4, y: -3)
+                            .accessibilityHidden(true)
+                    }
+                }
+        }
     }
 }
 
@@ -313,35 +363,57 @@ private struct LibraryFiltersForm: View {
 
     var body: some View {
         Form {
-            Section {
-                Picker("Show", selection: Binding(get: { model.params.watched }, set: { model.filter(watched: $0) })) {
-                    Text("All").tag(Bool?.none)
-                    Text("Unwatched").tag(Bool?.some(false))
-                    Text("Watched").tag(Bool?.some(true))
+            Group {
+                Section {
+                    Picker("Show", selection: Binding(get: { model.params.watched }, set: { model.filter(watched: $0) })) {
+                        Text("All").tag(Bool?.none)
+                        Text("Unwatched").tag(Bool?.some(false))
+                        Text("Watched").tag(Bool?.some(true))
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                    .accessibilityIdentifier("library.filter.watched")
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
-                .accessibilityIdentifier("library.filter.watched")
-            }
-            if !model.filters.genres.isEmpty {
-                Picker("Genre", selection: Binding(get: { model.params.genre }, set: { model.filter(genre: $0) })) {
-                    Text("Any").tag(String?.none)
-                    ForEach(model.filters.genres, id: \.self) { Text($0).tag(String?.some($0)) }
+                if !model.filters.genres.isEmpty {
+                    Picker("Genre", selection: Binding(get: { model.params.genre }, set: { model.filter(genre: $0) })) {
+                        Text("Any").tag(String?.none)
+                        ForEach(model.filters.genres, id: \.self) { Text($0).tag(String?.some($0)) }
+                    }
+                    .accessibilityIdentifier("library.filter.genre")
                 }
-                .accessibilityIdentifier("library.filter.genre")
-            }
-            if !model.filters.years.isEmpty {
-                Picker("Year", selection: Binding(get: { model.params.year }, set: { model.filter(year: $0) })) {
-                    Text("Any").tag(Int?.none)
-                    ForEach(model.filters.years, id: \.self) { Text(String($0)).tag(Int?.some($0)) }
+                if !model.filters.years.isEmpty {
+                    Picker("Year", selection: Binding(get: { model.params.year }, set: { model.filter(year: $0) })) {
+                        Text("Any").tag(Int?.none)
+                        ForEach(model.filters.years, id: \.self) { Text(String($0)).tag(Int?.some($0)) }
+                    }
+                    .accessibilityIdentifier("library.filter.year")
                 }
-                .accessibilityIdentifier("library.filter.year")
+                if !model.resolutions.isEmpty {
+                    Picker("Resolution", selection: Binding(get: { model.params.resolution },
+                                                            set: { model.filter(resolution: $0) })) {
+                        Text("Any").tag(ResolutionFilter?.none)
+                        ForEach(model.resolutions, id: \.self) { Text(verbatim: $0.label).tag(ResolutionFilter?.some($0)) }
+                    }
+                    .accessibilityIdentifier("library.filter.resolution")
+                }
+                if !model.dynamicRanges.isEmpty {
+                    Picker("Dynamic range", selection: Binding(get: { model.params.dynamicRange },
+                                                               set: { model.filter(dynamicRange: $0) })) {
+                        Text("Any").tag(DynamicRangeFilter?.none)
+                        ForEach(model.dynamicRanges, id: \.self) {
+                            Text(verbatim: $0.label).tag(DynamicRangeFilter?.some($0))
+                        }
+                    }
+                    .accessibilityIdentifier("library.filter.dynamicRange")
+                }
+                if model.params.filtered {
+                    Button("Clear Filters", role: .destructive) { model.clearFilters() }
+                        .accessibilityIdentifier("library.filter.clear")
+                }
             }
-            if model.params.filtered {
-                Button("Clear Filters", role: .destructive) { model.clearFilters() }
-                    .accessibilityIdentifier("library.filter.clear")
-            }
+            .themedRows()
         }
+        .themedList()
     }
 }
 
@@ -366,6 +438,22 @@ private struct LibraryFiltersMenu: View {
             Picker("Year", selection: Binding(get: { model.params.year }, set: { model.filter(year: $0) })) {
                 Text("Any").tag(Int?.none)
                 ForEach(model.filters.years, id: \.self) { Text(String($0)).tag(Int?.some($0)) }
+            }
+            .pickerStyle(.menu)
+        }
+        if !model.resolutions.isEmpty {
+            Picker("Resolution", selection: Binding(get: { model.params.resolution },
+                                                    set: { model.filter(resolution: $0) })) {
+                Text("Any").tag(ResolutionFilter?.none)
+                ForEach(model.resolutions, id: \.self) { Text(verbatim: $0.label).tag(ResolutionFilter?.some($0)) }
+            }
+            .pickerStyle(.menu)
+        }
+        if !model.dynamicRanges.isEmpty {
+            Picker("Dynamic range", selection: Binding(get: { model.params.dynamicRange },
+                                                       set: { model.filter(dynamicRange: $0) })) {
+                Text("Any").tag(DynamicRangeFilter?.none)
+                ForEach(model.dynamicRanges, id: \.self) { Text(verbatim: $0.label).tag(DynamicRangeFilter?.some($0)) }
             }
             .pickerStyle(.menu)
         }

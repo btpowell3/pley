@@ -22,3 +22,5 @@ log = "0.4.29"
 # The simulator with this crate's screens alone (examples/search_sim.rs), and the fake server.
 pley-host = { path = "../../host" }
 pley-fixtures = { path = "../../fixtures" }
+# packages/tv/test/fixtures/search-groups.json, read by the tests.
+serde_json = "1.0.154"

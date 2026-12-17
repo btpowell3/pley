@@ -147,8 +147,10 @@ import Testing
         #expect(Words.isInProgress(episode))
         #expect(Words.timeLeft(positionMs: episode.userState.positionMs, durationMs: episode.durationMs) == "26 min left")
         #expect(abs(Words.progress(episode) - 0.5517) < 0.001)
+        // A rewatch stopped part way is in progress too.
         episode.userState.watched = true
-        #expect(!Words.isInProgress(episode))
+        #expect(Words.isInProgress(episode))
+        #expect(Words.tileSpoken(episode).value == "26 minutes left")
         #expect(Words.timeLeft(positionMs: 0, durationMs: nil) == "")
         #expect(Words.spokenDuration(ms: 4_320_000) == "1 hour 12 minutes")
         #expect(Words.spokenDuration(ms: 45_000) == "1 minute")

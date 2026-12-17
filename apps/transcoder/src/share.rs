@@ -84,11 +84,13 @@ pub struct Share {
     /// decoder, which reads it: where that one's GPU decoding failed, and
     /// the CPU would decode in its place.
     pub base_layer: bool,
-    /// OpenCL tone maps Dolby Vision by its metadata rather than libplacebo,
-    /// the frames never leaving the GPU ([`crate::plan::qsv_opencl_dovi`]):
-    /// where the GPU falls behind or the CPU has no time to spare, in place
-    /// of Quick Sync's tone mapping of the base layer, which leaves the
-    /// metadata unread, and for profile 5, which has no base layer.
+    /// OpenCL tone maps HDR rather than libplacebo, the frames never
+    /// leaving the GPU ([`crate::plan::qsv_opencl_tonemap`]): HDR10 from the
+    /// start ([`crate::plan::Plan::opencl_first`]), the rest where the GPU
+    /// falls behind or the CPU has no time to spare, in place of Quick
+    /// Sync's tone mapping. Dolby Vision by its metadata, which Quick Sync's
+    /// of the base layer leaves unread (profile 5 has no base layer); HDR10
+    /// and HDR10+ by HDR10's, nearer libplacebo's picture than Quick Sync's.
     pub opencl: bool,
 }
 

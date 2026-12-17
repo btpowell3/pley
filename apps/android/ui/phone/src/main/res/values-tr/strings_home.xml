@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_profile">%1$s: Ben sekmesini aç</string>
+    <string name="home_no_libraries">Henüz kütüphane yok</string>
+    <string name="home_no_libraries_body">Sunucu sahibinden bir kütüphane eklemesini isteyin.</string>
+    <string name="home_empty">Burada henüz bir şey yok</string>
+    <string name="home_empty_body">Kütüphaneleriniz boş. Kütüphane klasörlerine medya ekleyin ve bir tarama başlatın.</string>
+    <string name="home_scanning">Kütüphaneleriniz taranıyor…</string>
+    <string name="home_scanning_body">Yeni içerikler bulunur bulunmaz burada görünecek.</string>
+    <string name="home_failed">Ana sayfanız yüklenemedi</string>
+    <string name="home_nothing_to_play">Oynatılacak bir şey yok</string>
+    <string name="home_loading">Ana sayfanız yükleniyor</string>
+    <string name="home_libraries_title">Kütüphaneler</string>
+    <string name="home_libraries_failed">Kütüphaneleriniz yüklenemedi</string>
+    <string name="home_libraries_scanning">Taranıyor</string>
+    <string name="home_libraries_loading">Kütüphaneleriniz yükleniyor</string>
+    <string name="home_libraries_sort">Kütüphaneleri sırala</string>
+    <string name="home_libraries_sort_done">Bitti</string>
+    <string name="home_libraries_sort_hint">Bir kütüphaneyi taşımak için tutamağından sürükleyin. Sıralamanız tüm cihazlarınızda geçerli olur.</string>
+    <string name="home_libraries_server_order">Sunucunun sırasını kullan</string>
+    <string name="home_libraries_move_up">Yukarı taşı</string>
+    <string name="home_libraries_move_down">Aşağı taşı</string>
+    <string name="home_libraries_sort_needs_newer_server">Kütüphaneleri sıralamak için sunucuda daha yeni bir Pley gerekir.</string>
+    <string name="home_banner_label">Öne çıkanlar</string>
+    <string name="home_banner_more_info">Daha fazla bilgi</string>
+    <string name="home_banner_show">Göster: %1$s</string>
+</resources>

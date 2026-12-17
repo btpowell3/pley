@@ -43,15 +43,22 @@
         <!-- Under the track's lines, however many its title takes (placed
              by placeControls): the scrubber, the buttons, Up next. -->
         <Group id="lower">
-            <!-- The scrubber: Up from the buttons, then Left and Right move
-                 10 s, as on Android TV. -->
-            <Poster id="scrubFocus" translation="[836, 310]" width="1008" height="48" uri="pkg:/images/button-footprint.9.png" blendColor="0x222731FF" visible="false" />
+            <!-- The scrubber, drawn as the video player's, its track's
+                 center at y 334: Up from the buttons, then Left and Right
+                 move 10 s, as on Android TV. -->
             <Group id="scrubber" focusable="true" />
-            <Rectangle id="track" translation="[856, 330]" width="968" height="8" color="0x222731FF" />
-            <Rectangle id="fill" translation="[856, 330]" width="0" height="8" color="0x38BDF8FF" />
-            <Label id="elapsed" translation="[856, 352]" width="240" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
-            <Label id="queue" translation="[1096, 352]" width="488" horizAlign="center" color="0x7E8795FF" font="font:SmallestSystemFont" />
-            <Label id="left" translation="[1584, 352]" width="240" horizAlign="right" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
+            <Poster id="track" translation="[856, 330]" width="968" height="8" uri="pkg:/images/ui/bar.9.png" blendColor="0xE9EBEF40" />
+            <Poster id="fill" translation="[856, 330]" width="0" height="8" uri="pkg:/images/ui/bar.9.png" blendColor="0x38BDF8FF" />
+            <Poster id="thumb" translation="[846, 324]" width="20" height="20" uri="pkg:/images/ui/thumb.png" blendColor="0xE9EBEFFF" />
+            <!-- Focused, the thumb grows to 24 px with an accent-hover ring
+                 4 px out. -->
+            <Group id="thumbFocus" translation="[838, 316]" visible="false">
+                <Poster translation="[6, 6]" width="24" height="24" uri="pkg:/images/ui/thumb.png" blendColor="0xE9EBEFFF" />
+                <Poster width="36" height="36" uri="pkg:/images/ui/thumb-ring.png" blendColor="0x7DD3FCFF" />
+            </Group>
+            <Label id="elapsed" translation="[856, 352]" width="240" color="0xE9EBEFFF" />
+            <Label id="queue" translation="[1096, 352]" width="488" horizAlign="center" color="0x7E8795FF" />
+            <Label id="left" translation="[1584, 352]" width="240" horizAlign="right" color="0xE9EBEFFF" />
             <!-- Shuffle, Previous, Play/Pause, Next and Stop: round icons
                  named while focused, as Android TV's, under the scrubber
                  they go with. -->

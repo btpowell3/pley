@@ -40,7 +40,7 @@ struct PlayerScreen: View {
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .sheet(item: $search) { model in
-            SubtitleSearchView(model: model)
+            SubtitleSearchView(model: model).sheetThemed()
         }
         .onAppear {
             showControls()
@@ -111,7 +111,7 @@ struct PlayerScreen: View {
                 Text(message).multilineTextAlignment(.center)
                 HStack(spacing: 12) {
                     if canRetry {
-                        Button("Try again") { controller.retry() }.buttonStyle(.borderedProminent)
+                        Button("Try again") { controller.retry() }.buttonStyle(.themedProminent)
                     }
                     Button("Close") { Task { await app.closePlayer(controller) } }.buttonStyle(.bordered)
                 }
@@ -222,7 +222,7 @@ private struct PlayerWindowContent: View {
                 VStack(spacing: 16) {
                     Text(message).multilineTextAlignment(.center)
                     if canRetry {
-                        Button("Try again") { controller.retry() }.buttonStyle(.borderedProminent)
+                        Button("Try again") { controller.retry() }.buttonStyle(.themedProminent)
                     }
                 }
                 .padding(24)
@@ -232,7 +232,7 @@ private struct PlayerWindowContent: View {
         }
         .navigationTitle(windowTitle)
         .sheet(item: $search) { model in
-            SubtitleSearchView(model: model)
+            SubtitleSearchView(model: model).sheetThemed()
         }
         .focusedSceneValue(\.findSubtitles, controller.state.canFindSubtitles ? FindSubtitlesAction(run: findSubtitles) : nil)
         // Said as it opened ("Playing from …", a cast): it shows too.
@@ -341,7 +341,22 @@ struct PlaybackCommands: Commands {
             Button(player?.state.skipLabel ?? localized("Skip Intro")) { player?.skip() }
                 .disabled(player?.state.skipLabel == nil)
             Button(localized("Play Next")) { player?.playNext() }
-                .disabled(player?.state.upNext == nil)
+                .disabled(player?.state.upNext == nil && player?.state.hasNext != true)
+            Button(localized("Play Previous")) { player?.playPrevious() }
+                .disabled(player?.state.hasPrevious != true)
+            Toggle(localized("Shuffle"), isOn: Binding(get: { player?.state.shuffling ?? false },
+                                                       set: { _ in player?.toggleShuffle() }))
+                .disabled(player?.state.canShuffle != true)
+            // The season's episodes, or the queue's entries around what plays.
+            Menu(player?.state.episodes?.title ?? localized("Episodes")) {
+                ForEach(player?.state.episodes?.entries ?? []) { entry in
+                    Toggle(isOn: Binding(get: { entry.current }, set: { _ in player?.play(entry) })) {
+                        Text(entry.detail.isEmpty ? entry.title : "\(entry.title) — \(entry.detail)")
+                    }
+                    .disabled(entry.played)
+                }
+            }
+            .disabled(player?.state.episodes == nil)
             Divider()
             Menu(localized("Quality")) {
                 ForEach(player?.state.qualities ?? []) { choice in

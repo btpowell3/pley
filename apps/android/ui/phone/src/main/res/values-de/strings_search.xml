@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_field">Filme, Serien, Personen suchen…</string>
+    <string name="search_clear_field">Löschen</string>
+    <string name="search_recent">Letzte Suchen</string>
+    <string name="search_recent_clear">Löschen</string>
+    <string name="search_empty_title">Durchsuche deine Mediatheken</string>
+    <string name="search_empty_body">Finde Filme, Serien, Folgen, Personen, Künstler, Alben, Titel und Live-TV-Sender.</string>
+    <string name="search_results_for">Ergebnisse für „%1$s“</string>
+    <string name="search_loading">Wird gesucht…</string>
+    <string name="search_none_title">Keine Ergebnisse für „%1$s“</string>
+    <string name="search_none_body">Versuch eine andere Schreibweise oder weniger Wörter.</string>
+    <string name="search_failed">Suche fehlgeschlagen</string>
+    <string name="search_group_people">Personen</string>
+    <string name="search_group_live">Live-TV</string>
+    <string name="search_group_movies">Filme</string>
+    <string name="search_group_shows">Serien</string>
+    <string name="search_group_seasons">Staffeln</string>
+    <string name="search_group_episodes">Folgen</string>
+    <string name="search_group_artists">Künstler</string>
+    <string name="search_group_albums">Alben</string>
+    <string name="search_group_tracks">Titel</string>
+    <plurals name="search_group_count">
+        <item quantity="one">%1$s, %2$s Ergebnis</item>
+        <item quantity="other">%1$s, %2$s Ergebnisse</item>
+    </plurals>
+</resources>

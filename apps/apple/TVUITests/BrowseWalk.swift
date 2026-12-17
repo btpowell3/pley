@@ -85,22 +85,11 @@ extension Walk {
         _ = await Admin.call("DELETE", "/api/watchlist/\(id)")
     }
 
-    /// A library's page: its tab, or, when the tabs ran out, its row under Libraries.
+    /// A library's page: its entry in the rail.
     func openLibraryTab(_ name: String) {
-        let tab = app.tabBars.buttons[name]
-        if tab.waitForExistence(timeout: 5) {
-            focus(tab, "the \(name) tab", first: [.up, .right, .left])
-            remote.press(.select)
-            // A library's tab chosen, the bar still fits: Search hasn't gone off the left.
-            tabsFit()
-        } else {
-            let libraries = app.tabBars.buttons["Libraries"]
-            focus(libraries, "the Libraries tab", first: [.up, .right, .left])
-            remote.press(.select)
-            let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'libraries.row.' AND label BEGINSWITH %@",
-                                                       name)).firstMatch
-            select(row, "\(name) under Libraries", first: [.down])
-        }
+        showTabs()
+        focus(railButtons[name], "the \(name) entry", first: [.down, .up])
+        remote.press(.select)
         wait(element("library.tab.library"), "\(name)'s page")
     }
 

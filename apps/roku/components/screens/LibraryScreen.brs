@@ -131,7 +131,7 @@ sub onActive()
         end if
         chips = []
         for each shownTab in m.tabList
-            chips.Push({ label: libTabLabel(shownTab), width: 270 })
+            chips.Push({ label: libTabLabel(shownTab), width: 0 })
         end for
         m.tabs.chips = chips
         m.letters.letters = libLetters()
@@ -279,7 +279,13 @@ end sub
 
 sub showCount()
     if m.view.tab = "library" and m.total >= 0
-        m.countLabel.text = libListedCount(m.total, m.library.kind, m.view.list)
+        ' Filtered, how many of the library's: "3 of 175 movies". Its own
+        ' count is of its artists, so a music library's albums are only
+        ' counted ("8 albums").
+        text = ""
+        if m.view.list <> "albums" and libFiltered(m.view) and httpNumber(m.library.itemCount, -1) >= m.total then text = fmtCountOf(m.total, m.library.itemCount, m.library.kind)
+        if text = "" then text = libListedCount(m.total, m.library.kind, m.view.list)
+        m.countLabel.text = text
     else if m.view.tab = "collections" and m.collections <> invalid
         m.countLabel.text = t("browse.counts.collections", { count: m.collectionsShown })
     else
@@ -488,11 +494,14 @@ sub showViewChips()
         return
     end if
     ' As wide as their words, the filters' at most 420 pixels, so that many
-    ' filters clear the tabs.
+    ' filters clear the tabs; the filters' led by the sliders, as Android
+    ' TV's Filter chip, or by the accent's check once some are kept.
     filterLabel = libFilterLabel(m.view)
     filterWidth = 0
     if Len(filterLabel) > 20 then filterWidth = 420
-    filterChip = { label: filterLabel, width: filterWidth }
+    filterIcon = "sliders-horizontal"
+    if libFiltered(m.view) then filterIcon = "check"
+    filterChip = { label: filterLabel, icon: filterIcon, width: filterWidth }
     chips = libListChips(m.library.kind, m.view.list)
     chips.Push(libSortChip(m.view.sort, m.view.order))
     chips.Push(filterChip)
@@ -514,19 +523,22 @@ sub showViewChips()
 end sub
 
 sub showCollectionChips()
-    m.viewChips.chips = [chipOf(collectionCategoryLabel())]
+    chosen = m.collectionCategory <> ""
+    m.viewChips.chips = [chipOf(collectionCategoryLabel(), chosen)]
     m.viewChips.current = -1
-    if m.collectionCategory <> "" then m.viewChips.current = 0
+    if chosen then m.viewChips.current = 0
     m.viewChips.focusIndex = 0
     m.viewChips.translation = [1824 - m.viewChips.rowWidth, 132]
 end sub
 
 ' A chip as wide as its words, at most 400 pixels: a long category's name
-' clears the tabs.
-function chipOf(label as string) as object
+' clears the tabs. A category chosen leads with the accent's check.
+function chipOf(label as string, chosen as boolean) as object
     width = 0
     if Len(label) > 22 then width = 400
-    return { label: label, width: width }
+    chip = { label: label, width: width }
+    if chosen then chip.icon = "check"
+    return chip
 end function
 
 ' The category the Collections tab shows, in words.
@@ -762,20 +774,21 @@ end sub
 sub saveAs()
     closePanel()
     m.smartFilter = libSmartFilter(m.view)
-    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog = uiDialog("keyboard")
     dialog.title = t("browse.library.saveFilters")
     dialog.message = [t("browse.library.saveFiltersHint", { filters: libSmartFilterWords(m.view).Join(" · ") })]
-    dialog.buttons = [t("common.actions.save"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("common.actions.save")]
+    dialog.focusButton = 1
     dialog.observeField("buttonSelected", "onSaveNamed")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onSaveNamed(event as object)
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     name = ""
     if dialog <> invalid then name = dialog.text.Trim()
     uiCloseDialog()
-    if event.getData() <> 0 or name = "" then return
+    if event.getData() <> 1 or name = "" then return
     uiRequest({ method: "POST", path: "/api/playlists", json: { title: name, library_id: m.library.id, smart_filter: m.smartFilter } }, "onSaved")
 end sub
 

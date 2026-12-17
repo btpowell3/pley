@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_not_an_address">das ist keine Serveradresse</string>
+    <string name="auth_unencrypted">die Adresse dieses Servers liegt nicht in deinem Netzwerk und die Verbindung ist nicht verschlüsselt: Öffne ihn über seine https-Adresse, um dich anzumelden</string>
+    <string name="auth_too_old">dieser Server ist zu alt für diese App</string>
+    <string name="auth_redirected">dieser Server antwortet unter einer anderen Adresse: Öffne ihn über diese</string>
+    <string name="auth_other_issuer">dieser Server nennt sich %1$s: Öffne ihn über diese Adresse oder prüfe, ob der Proxy davor den Host-Header weitergibt</string>
+    <string name="auth_other_endpoint">dieser Server schickt Apps zum Anmelden an eine andere Adresse: Pley macht das nicht</string>
+    <string name="auth_not_your_server">dort antwortet ein anderes Gerät</string>
+    <string name="auth_no_browser">auf diesem Gerät gibt es keinen Browser zum Anmelden</string>
+
+    <string name="auth_unreadable">die Antwort des Servers ist nicht lesbar: Versuch es noch mal</string>
+    <string name="auth_server_failed">der Server konnte nicht antworten (HTTP %1$d)</string>
+    <string name="auth_refused">der Server hat abgelehnt: Versuch es noch mal</string>
+    <string name="auth_refused_said">der Server hat abgelehnt: %1$s</string>
+    <string name="auth_refused_code">der Server hat abgelehnt (%1$s)</string>
+    <string name="auth_refused_status">der Server hat abgelehnt (HTTP %1$d)</string>
+
+    <string name="auth_other_server">die Antwort kam von einem anderen Server als dem, bei dem du dich anmeldest: Versuch es noch mal</string>
+    <string name="auth_denied">du hast die App nicht zugelassen</string>
+    <string name="auth_no_code">der Server hat keinen Code geschickt: Versuch es noch mal</string>
+    <string name="auth_too_long">die Anmeldung hat zu lange gedauert: Versuch es noch mal</string>
+    <string name="auth_not_finished">die Anmeldung konnte nicht abgeschlossen werden: Versuch es noch mal</string>
+
+    <string name="auth_no_codes">auf diesem Server kann man sich noch nicht mit einem Code anmelden: Aktualisiere ihn oder melde dich mit einem Passwort an</string>
+    <string name="auth_code_used">dieser Code funktioniert nicht mehr: Hol dir einen neuen</string>
+
+    <string name="auth_cant_switch">mit dieser Anmeldung lässt sich das Profil nicht wechseln: Melde dich erneut an, um es zu erlauben</string>
+    <string name="auth_profile_locked">dieses Profil kann in der App nicht verwendet werden</string>
+    <string name="auth_wrong_pin">falsche PIN</string>
+    <string name="auth_throttled">zu oft die falsche PIN: Versuch es in ein paar Minuten noch mal</string>
+    <string name="auth_pin_locked">die PIN dieses Profils ist nach zu vielen Fehlversuchen gesperrt. Der Inhaber des Profils oder ein Administrator kann sie zurücksetzen</string>
+    <string name="auth_needs_password">dieses Profil braucht sein Passwort: Melde dich erneut an, um es zu verwenden</string>
+    <string name="auth_not_allowed">du kannst nicht zu diesem Profil wechseln</string>
+
+    <string name="auth_signed_out">du wurdest abgemeldet: Melde dich erneut an</string>
+    <string name="auth_unreadable_here">dieses Gerät kann seine Anmeldung nicht mehr lesen: Melde dich erneut an</string>
+    <string name="auth_not_kept">die Anmeldung konnte auf diesem Gerät nicht gespeichert werden: Melde dich erneut an</string>
+    <string name="auth_wider_scope">der Server hat mehr erlaubt, als diese App anfragt: abgemeldet</string>
+</resources>

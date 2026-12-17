@@ -42,12 +42,17 @@ fn named<'a>(lib: &LibraryRow, rows: &'a [CollectionRow], identifier: &str) -> P
     rows.iter().find(|row| self::identifier(lib, row) == identifier).ok_or(PlexError::NotFound)
 }
 
-/// Where a row opens: Recently Added the section's own list, as before,
-/// others their collection.
-fn row_key(lib_id: i64, row: &Row) -> Option<String> {
+/// Where a row opens: Recently Added the section's own list, or in a TV
+/// section the shows with the newest episodes, as the row holds them (the
+/// section's list is of episodes); others their collection.
+fn row_key(lib: &LibraryRow, row: &Row) -> Option<String> {
+    let recent = || match lib.kind() {
+        LibraryKind::Shows => format!("/hubs/home/recentlyAdded?type=2&sectionID={}", lib.id),
+        _ => format!("/library/sections/{}/recentlyAdded", lib.id),
+    };
     match row.collection_ids.as_slice() {
-        [] => Some(format!("/library/sections/{lib_id}/recentlyAdded")),
-        _ if row.key.starts_with("recently_added:") => Some(format!("/library/sections/{lib_id}/recentlyAdded")),
+        [] => Some(recent()),
+        _ if row.key.starts_with("recently_added:") => Some(recent()),
         [id] => Some(format!("/library/collections/{}/children", keys::collection(*id))),
         _ => None,
     }
@@ -97,7 +102,7 @@ pub async fn home(State(state): State<AppState>, PlexUser(user): PlexUser, param
         let t = hub_type(&row.items);
         let items = item_nodes(&state, &row.items, &sections, detail).await?;
         let identifier = row_identifier(lib, &row, &collections, true);
-        hubs.push(hub(identifier, row.title.clone(), t, row_key(lib.id, &row), items));
+        hubs.push(hub(identifier, row.title.clone(), t, row_key(lib, &row), items));
     }
     if let Some(identifiers) = params.get("identifier") {
         let wanted: Vec<&str> = identifiers.split(',').collect();
@@ -159,7 +164,7 @@ pub async fn section(
         let t = hub_type(&row.items);
         let items = item_nodes(&state, &row.items, &sections, detail).await?;
         let identifier = row_identifier(&lib, &row, &collections, false);
-        mc.push(hub(identifier, row.title.clone(), t, row_key(lib.id, &row), items));
+        mc.push(hub(identifier, row.title.clone(), t, row_key(&lib, &row), items));
         size += 1;
     }
     mc.set("size", size);

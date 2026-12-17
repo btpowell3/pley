@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { categoryKey, type LiveCategory, type LiveGroup, type LiveGroups } from "@/api/livetv";
 import { Skeleton } from "@/components/ui";
 import { currentLocale, t } from "@/i18n";
+import { caseless } from "@/lib/caseless";
 import { cn } from "@/lib/cn";
 
 export interface Region {
@@ -31,6 +32,13 @@ export function groupSections(groups: LiveGroup[]): { regions: Region[]; others:
   if (regions.length < 2) return { regions: [], others: groups };
   const gathered = new Set(regions.map((r) => r.region));
   return { regions, others: groups.filter((g) => !g.region || !gathered.has(g.region)) };
+}
+
+/** The groups whose names have `query` in them, whatever its case, for a search's quick links (a dozen at most). */
+export function groupsMatching(groups: LiveGroup[], query: string): LiveGroup[] {
+  const q = caseless(query.trim());
+  if (!q) return [];
+  return groups.filter((g) => caseless(g.name).includes(q)).slice(0, 12);
 }
 
 /** What a category is called: "Favourites", "UK · Sport". */

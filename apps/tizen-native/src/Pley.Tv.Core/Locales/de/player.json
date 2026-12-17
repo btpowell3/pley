@@ -1,0 +1,220 @@
+{
+  "controls": {
+    "play": "Abspielen",
+    "pause": "Pause",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "subtitles": "Untertitel",
+    "audio": "Audio",
+    "quality": "Qualität",
+    "chapters": "Kapitel",
+    "info": "Info",
+    "speed": "Tempo"
+  },
+  "status": {
+    "loading": "Wird geladen",
+    "reconnecting": "Verbindung wird wiederhergestellt…"
+  },
+  "markers": {
+    "intro": "Intro",
+    "credits": "Abspann",
+    "skipIntro": "Intro überspringen",
+    "skipCredits": "Abspann überspringen"
+  },
+  "upNext": {
+    "title": "Als Nächstes",
+    "episode": "Als Nächstes · {{episode}}",
+    "playNow": "Jetzt abspielen",
+    "playNowIn": "Jetzt abspielen ({{seconds}})",
+    "cancel": "Abbrechen",
+    "nextIn": "Weiter in {{seconds}} s",
+    "lastEpisode": "Das ist die letzte Folge",
+    "lastInQueue": "Das ist der letzte Titel"
+  },
+  "subtitles": {
+    "off": "Aus",
+    "offToast": "Untertitel aus",
+    "shown": "Untertitel: {{track}}",
+    "failed": "Diese Untertitel konnten nicht geladen werden.",
+    "sync": "Synchronisierung",
+    "syncHint": "OK setzt zurück"
+  },
+  "look": {
+    "size": "Untertitelgröße",
+    "background": "Untertitelhintergrund",
+    "font": "Untertitelschrift",
+    "position": "Untertitelposition",
+    "sizes": {
+      "small": "Klein",
+      "normal": "Normal",
+      "large": "Groß",
+      "huge": "Riesig"
+    },
+    "positions": {
+      "bottom": "Unten",
+      "raised": "Etwas höher",
+      "higher": "Höher",
+      "highest": "Ganz oben"
+    },
+    "backgrounds": {
+      "none": "Keiner",
+      "darkBox": "Dunkler Kasten"
+    },
+    "fonts": {
+      "sansSerif": "Serifenlos",
+      "serif": "Mit Serifen",
+      "monospace": "Monospace",
+      "casual": "Locker"
+    }
+  },
+  "audio": {
+    "delay": "Audioverzögerung",
+    "notOffered": "Der Player dieses Fernsehers bietet {{chosen}} nicht an: {{playing}} läuft stattdessen"
+  },
+  "quality": {
+    "original": "Original",
+    "automatic": "Automatisch",
+    "preset": "{{mbps}} Mbit/s {{lines}}",
+    "automaticHint": "Passt sich den Bedingungen an",
+    "automaticPlaying": "Automatisch · {{quality}}",
+    "automaticNow": "Aktuell {{quality}}",
+    "lowered": "Qualität auf {{quality}} gesenkt",
+    "loweredNetwork": "Für deine Verbindung gesenkt",
+    "loweredDevice": "Für dieses Gerät gesenkt",
+    "playOriginal": "Original abspielen",
+    "playOriginalHint": "Original erneut versuchen",
+    "transcodeToast": "{{note}} „Original abspielen“ findest du unter Qualität.",
+    "slowServer": "Der Server kommt bei diesem Video nicht hinterher. Versuch eine niedrigere Qualität.",
+    "slowServerToast": "{{note}} Wähle eine unter Qualität."
+  },
+  "fallback": {
+    "unplayable": "Dieses Gerät konnte die Originaldatei nicht abspielen.",
+    "audioUnplayable": "Dieses Gerät konnte den Originalton nicht abspielen.",
+    "notSmooth": "Das Original lief auf diesem Gerät nicht flüssig."
+  },
+  "speed": {
+    "passthrough": "Nicht, solange der Ton unverändert an deinen Receiver geht: Er läuft in seinem eigenen Tempo"
+  },
+  "method": {
+    "direct": "Direkte Wiedergabe",
+    "remux": "Direkter Stream",
+    "transcode": "Transkodierung",
+    "remuxAudio": "Direkter Stream · Audio transkodiert"
+  },
+  "details": {
+    "title": "Wiedergabedetails",
+    "waiting": "Server wird gefragt…",
+    "video": "Video",
+    "audio": "Audio",
+    "bitrate": "Bitrate",
+    "encoder": "Encoder",
+    "shownAs": "Angezeigt als",
+    "subtitles": "Untertitel",
+    "speed": "Tempo",
+    "network": "Netzwerktempo des Fernsehers",
+    "burnedIn": "Eingebrannt",
+    "toneMapped": "SDR (Tone-Mapping mit {{method}})",
+    "realTime": "{{speed}}× Echtzeit",
+    "realTimeReady": "{{speed}}× Echtzeit · {{seconds}} s bereit",
+    "channels": "{{n}} K.",
+    "pipeline": {
+      "hybrid": "GPU und CPU",
+      "copy": "Kopie"
+    }
+  },
+  "readout": {
+    "howItPlays": "Wiedergabeart",
+    "thisTv": "Dieser Fernseher",
+    "file": "Datei",
+    "video": "Video",
+    "audio": "Audio",
+    "subtitles": "Untertitel",
+    "playback": "Wiedergabe",
+    "why": "Grund",
+    "quality": "Qualität",
+    "currentBitrate": "Aktuelle Bitrate",
+    "asInFile": "Wie in der Datei",
+    "output": "Ausgabe",
+    "track": "Spur",
+    "off": "Aus",
+    "shown": "Angezeigt",
+    "fromServerText": "Text vom Server",
+    "fromServerPictures": "Bilder vom Server",
+    "burnedInByServer": "Vom Server eingebrannt",
+    "convertsTo": "Umgewandelt in",
+    "bitrate": "Bitrate",
+    "decoder": "Decoder",
+    "videoDecoder": "Videodecoder",
+    "hardware": "{{decoder}} (Hardware)",
+    "software": "{{decoder}} (Software)",
+    "decoded": "Dekodiert",
+    "bitDepth": "{{n}} Bit",
+    "codecString": "Codec-String",
+    "dropped": "Verworfen",
+    "droppedFrames": "Verworfene Bilder",
+    "droppedOf": "{{dropped}} von {{frames}}",
+    "buffer": "Puffer",
+    "ahead": "{{seconds}} s voraus",
+    "bufferedAhead": "Gepuffert",
+    "stalls": "Hänger",
+    "firstFrame": "Erstes Bild"
+  },
+  "chapters": {
+    "word": "Kapitel",
+    "numbered": "Kapitel {{number}}",
+    "named": "Kapitel {{number}} · {{name}}"
+  },
+  "spoken": {
+    "position": "{{elapsed}} von {{duration}}",
+    "hours_one": "{{count}} Stunde",
+    "hours_other": "{{count}} Stunden",
+    "minutes_one": "{{count}} Minute",
+    "minutes_other": "{{count}} Minuten",
+    "seconds_one": "{{count}} Sekunde",
+    "seconds_other": "{{count}} Sekunden"
+  },
+  "units": {
+    "seconds": "{{value}} s",
+    "milliseconds": "{{value}} ms"
+  },
+  "cast": {
+    "nothingToPlay": "Nichts zum Abspielen",
+    "switchFailed": "Wechsel zum Profil der Fernbedienung fehlgeschlagen",
+    "playingFrom": "Wiedergabe von: {{device}}",
+    "anotherDevice": "ein anderes Gerät"
+  },
+  "remote": {
+    "paused": "Pausiert",
+    "playing": "Läuft",
+    "jumpedTo": "Zu {{time}} gesprungen",
+    "audio": "Audio: {{track}}",
+    "quality": "Qualität: {{quality}}"
+  },
+  "errors": {
+    "title": "Kann nicht abgespielt werden",
+    "stoppedTitle": "Wiedergabe gestoppt",
+    "tryAgain": "Erneut versuchen",
+    "back": "Zurück",
+    "unplayable": "Dieses Video kann auf diesem Gerät nicht abgespielt werden.",
+    "stuck": "Dieses Video läuft auf diesem Gerät nicht: Es bleibt jedes Mal an derselben Stelle stehen.",
+    "short": "Dieses Video endet vor der Stelle, an der es starten sollte.",
+    "stopped": "Die Wiedergabe ist stehen geblieben und kam nicht wieder in Gang.",
+    "network": "Prüfe, ob der Server läuft und dieses Gerät in seinem Netzwerk ist.",
+    "failed": "Wiedergabe fehlgeschlagen ({{details}}).",
+    "noFile": "Dieser Titel hat keine Datei zum Abspielen.",
+    "serverTooOld": "Dieser Server ist zu alt für die Wiedergabe auf diesem Fernseher: Aktualisiere ihn."
+  },
+  "stopped": {
+    "byAdmin": "Die Wiedergabe wurde vom Administrator des Servers gestoppt.",
+    "elsewhere": "Die Wiedergabe wurde von einem anderen Gerät aus gestoppt."
+  },
+  "engine": {
+    "cantDecodeSound": "der Fernseher kann den Ton nicht dekodieren",
+    "cantDecodePicture": "der Fernseher kann das Bild nicht dekodieren",
+    "cantOpenFile": "der Fernseher kann diese Datei nicht öffnen",
+    "protected": "die Datei ist geschützt",
+    "connectionFailed": "die Verbindung ist fehlgeschlagen",
+    "nothingAtAddress": "der Server hat unter seiner Adresse nichts",
+    "interrupted": "der Fernseher hat seinen Player für etwas anderes gebraucht"
+  }
+}

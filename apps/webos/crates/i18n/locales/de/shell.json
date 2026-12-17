@@ -1,0 +1,58 @@
+{
+  "rail": {
+    "search": "Suche",
+    "home": "Start",
+    "discover": "Entdecken",
+    "liveTv": "Live-TV",
+    "libraries": "Mediatheken",
+    "playlists": "Playlists",
+    "collections": "Sammlungen",
+    "nowPlaying": "Läuft gerade",
+    "storage": "USB-Laufwerk",
+    "settings": "Einstellungen",
+    "profiles": "Profile",
+    "switchProfile": "Profil wechseln"
+  },
+  "exit": {
+    "title": "Pley beenden?",
+    "exit": "Beenden"
+  },
+  "offline": "Pley ist offline",
+  "cast": {
+    "playingFrom": "Wiedergabe von: {{device}}",
+    "playingFromAnother": "Wiedergabe von einem anderen Gerät",
+    "nothingToPlay": "Nichts zum Abspielen",
+    "switchFailed": "Wechsel zum Profil der Fernbedienung fehlgeschlagen"
+  },
+  "placeholder": {
+    "notBuilt": "Diese Seite gibt es noch nicht.",
+    "goBack": "Zurück"
+  },
+  "errors": {
+    "noServer": "kein Server in Verwendung"
+  },
+  "pages": {
+    "pin": "PIN eingeben",
+    "library": "Mediathek {{id}}",
+    "collection": "Sammlung {{id}}",
+    "mergedCollection": "Sammlungen {{ids}}",
+    "playlist": "Playlist {{id}}",
+    "addToPlaylist": "„{{title}}“ zu einer Playlist hinzufügen",
+    "newPlaylist": "Neue Playlist",
+    "item": "Titel {{id}}",
+    "itemActions": "Aktionen für Titel {{id}}",
+    "person": "Person {{id}}",
+    "artist": "Künstler {{id}}",
+    "album": "Album {{id}}",
+    "discoverList": "Entdecken: {{list}}",
+    "discoverSearch": "Auf TMDB: {{query}}",
+    "title": "{{kind}} {{id}} auf TMDB",
+    "requests": "Anfragen",
+    "channel": "Sender {{id}}",
+    "player": "Wiedergabe von Titel {{id}}",
+    "settingsSection": "Einstellungen: {{section}}",
+    "history": "Wiedergabeverlauf",
+    "diagnostics": "Diagnose",
+    "licences": "Open-Source-Lizenzen"
+  }
+}

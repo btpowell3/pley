@@ -1,0 +1,30 @@
+{
+  "field": "Filme, Serien, Personen suchen…",
+  "searching": "Wird gesucht…",
+  "recent": {
+    "title": "Letzte Suchen",
+    "clear": "Löschen"
+  },
+  "empty": {
+    "title": "Durchsuche deine Mediatheken",
+    "body": "Finde Filme, Serien, Folgen, Personen, Künstler, Alben, Titel und Live-TV-Sender. Drück OK auf dem Feld, um zu tippen, oder nutze das Mikrofon deiner Tastatur."
+  },
+  "none": {
+    "title": "Keine Ergebnisse für „{{query}}“",
+    "body": "Versuch eine andere Schreibweise oder weniger Wörter."
+  },
+  "nothingInLibraries": "Nichts in deinen Mediatheken passt",
+  "failed": "Suche fehlgeschlagen",
+  "retry": "Erneut versuchen",
+  "groups": {
+    "people": "Personen",
+    "liveTv": "Live-TV",
+    "movies": "Filme",
+    "shows": "Serien",
+    "seasons": "Staffeln",
+    "episodes": "Folgen",
+    "artists": "Künstler",
+    "albums": "Alben",
+    "tracks": "Titel"
+  }
+}

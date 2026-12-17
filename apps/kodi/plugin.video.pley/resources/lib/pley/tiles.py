@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import xbmcgui
 
+from . import kodi
 from . import layout as L
 from . import words
 from .listing import image
@@ -18,6 +19,7 @@ BACKDROP_WIDTH = 1280
 
 PLAYABLE = ("movie", "episode", "extra", "track")
 VIDEO = ("movie", "show", "season", "episode")
+BOOKS = ("audiobook", "part")
 
 # The glyph cut out of Pley's mark on a tile's placeholder, by the item's
 # kind (the API's): its library's, else DEFAULT_GLYPH. Every app draws the
@@ -52,6 +54,9 @@ def picture(base: str, item: dict, shape: str):
         else:
             url = item.get("thumb_url") or item.get("backdrop_url")
         url = url or item.get("poster_url")
+        if not url and kind == "part" and item.get("parent_id"):
+            # A book's part shows its book's cover.
+            url = "/api/items/%d/images/poster" % item["parent_id"]
     else:
         url = item.get("poster_url")
         for parent in ("parent_id", "grandparent_id"):
@@ -82,6 +87,12 @@ def captions(item: dict, shape: str) -> tuple:
         # An album's tracks, numbered, with their length (the web's track list).
         numbered = "%d. %s" % (item["index"], title) if item.get("index") is not None else title
         return numbered, words.clock(item.get("duration_ms"))
+    if shape == "episode" and item.get("kind") == "part":
+        # A book's parts, numbered, with their length and how far each is
+        # heard (BookView's part rows).
+        numbered = "%d. %s" % (item["index"], title) if item.get("index") is not None else title
+        heard = kodi.text("book_heard") if words.state(item).get("watched") else left
+        return numbered, " · ".join(p for p in (words.clock(item.get("duration_ms")), heard) if p)
     if shape == "landscape" and item.get("kind") == "episode":
         show = item.get("grandparent_title") or title
         second = left or (title if show != title else "")
@@ -106,7 +117,8 @@ def tile(base: str, item: dict, shape: str, quality: bool = False, bitrate: bool
     if count:
         li.setProperty("count", str(count))
         li.setProperty("countsize", str(min(len(str(count)), 3)))
-    elif words.state(item).get("watched"):
+    elif words.state(item).get("watched") and not words.in_progress(item):
+        # A rewatch stopped part way shows its bar, not the tick.
         li.setProperty("state", "watched")
     if quality:
         for key, _ in badges(item.get("media")):
@@ -172,12 +184,14 @@ def see_all(text: str) -> xbmcgui.ListItem:
 
 def row_shape(hub: dict, library_kind=None) -> str:
     """A row's tiles, as the web's hubAspect: Continue Watching as stills,
-    music as squares, the rest by their first item."""
-    if hub.get("key", "").startswith("continue"):
-        return "landscape"
-    if library_kind == "music":
-        return "square"
+    music and audiobooks (Continue Listening too) as squares, the rest by
+    their first item."""
+    key = hub.get("key", "")
     first = (hub.get("items") or [{}])[0].get("kind")
+    if key.startswith("continue_listening") or library_kind in ("music", "audiobooks") or first in BOOKS:
+        return "square"
+    if key.startswith("continue"):
+        return "landscape"
     if first == "episode":
         return "landscape"
     if first in ("artist", "album", "track"):
@@ -199,11 +213,96 @@ def see_all_of(hub: dict):
     return None
 
 
+# Home's banner (featuredOf in the Android app's HomeState.kt): how many
+# titles it takes turns showing, and one place in this many of them is a
+# library's top rated (the third and the sixth of six).
+FEATURED_COUNT = 6
+TOP_RATED_EVERY = 3
+LISTABLE = ("movie", "show")
+_MASK = (1 << 64) - 1
+
+
+def featured_of(rows: list, top_rated=(), day: int = 0, count: int = FEATURED_COUNT) -> list:
+    """The titles Home's banner features, as the Android app and the web pick
+    them: the newest unwatched movies and shows with a backdrop, taken in
+    turn from each library's Recently Added (so movies and shows alternate),
+    then from My List when that is too few; when everything has been
+    watched, the newest all the same. In every third place comes one of the
+    libraries' top rated not yet watched (`top_rated`) while there are some,
+    in an order that depends on `day` alone: the same titles all day, and a
+    title watched or added moves no other. The first two places are always
+    the newest. Each pick: {"item", "from_list", "top_rated"}."""
+    newest = _pick_featured(rows, count, lambda item: _has_art(item) and not words.state(item).get("watched"))
+    if not newest:
+        newest = _pick_featured(rows, count, _has_art)
+    taken = {pick["item"].get("id") for pick in newest}
+    rated, seen = [], set()
+    for item in top_rated:
+        if _has_art(item) and not words.state(item).get("watched") and item.get("id") not in taken and item.get("id") not in seen:
+            seen.add(item.get("id"))
+            rated.append(item)
+    if not rated:
+        return newest
+    rated.sort(key=lambda item: day_order(item.get("id") or 0, day))
+    picked, fresh, best = [], 0, 0
+    while len(picked) < count and (fresh < len(newest) or best < len(rated)):
+        its_place = len(picked) % TOP_RATED_EVERY == TOP_RATED_EVERY - 1
+        if best < len(rated) and (its_place or fresh >= len(newest)):
+            picked.append({"item": rated[best], "from_list": False, "top_rated": True})
+            best += 1
+        else:
+            picked.append(newest[fresh])
+            fresh += 1
+    return picked
+
+
+def day_order(item_id: int, day: int) -> int:
+    """Where `item_id` comes among the top rated on `day`: an order that
+    looks shuffled, is the same all day, and in which a title's place
+    doesn't hang on which others there are (SplitMix64's mixing, as the
+    Android app's dayOrder, so both feature the same titles)."""
+    x = (item_id * 0x9E3779B97F4A7C15 + day * 0xB4B82F3A5181F3B5) & _MASK
+    x = ((x ^ (x >> 30)) * 0xBF58476D1CE4E5B9) & _MASK
+    x = ((x ^ (x >> 27)) * 0x94D049BB133111EB) & _MASK
+    x ^= x >> 31
+    # Compared as the Android app compares its Long.
+    return x - (1 << 64) if x >> 63 else x
+
+
+def _has_art(item: dict) -> bool:
+    return item.get("kind") in LISTABLE and bool(item.get("backdrop_url"))
+
+
+def _pick_featured(rows: list, count: int, featurable) -> list:
+    sources = [[item for item in row["items"] if featurable(item)] for row in rows if row["key"].startswith("recently_added")]
+    picked, seen = [], set()
+
+    def take(item, from_list):
+        if len(picked) < count and item.get("id") not in seen:
+            seen.add(item.get("id"))
+            picked.append({"item": item, "from_list": from_list, "top_rated": False})
+
+    i = 0
+    while len(picked) < count and any(i < len(source) for source in sources):
+        for source in sources:
+            if i < len(source):
+                take(source[i], False)
+        i += 1
+    for row in rows:
+        if row["key"] == "my_list":
+            for item in row["items"]:
+                if featurable(item):
+                    take(item, True)
+            break
+    return picked
+
+
 def hero_of(rows: list):
     """The item Home's hero shows: the first of Continue Watching, else the
-    newest video in the rows, else the newest item."""
+    newest video in the rows, else the newest item. Continue Listening's
+    books are listened to from their rows, as on the other TV apps."""
     for row in rows:
-        if row["key"].startswith("continue") and row["items"]:
+        if row["key"].startswith("continue") and row["items"] and row["items"][0].get("kind") not in BOOKS:
             return row["items"][0]
     every = [item for row in rows for item in row["items"]]
     videos = [item for item in every if item.get("kind") in VIDEO]

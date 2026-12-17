@@ -1,4 +1,5 @@
 import PleyPlayer
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -14,17 +15,21 @@ struct SubtitleSearchView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Picker("Language", selection: Binding(get: { model.pickedLanguage },
-                                                          set: { model.choose(language: $0) })) {
-                        ForEach(model.languages, id: \.code) { language in
-                            Text(language.name).tag(language.code)
+                Group {
+                    Section {
+                        Picker("Language", selection: Binding(get: { model.pickedLanguage },
+                                                              set: { model.choose(language: $0) })) {
+                            ForEach(model.languages, id: \.code) { language in
+                                Text(language.name).tag(language.code)
+                            }
                         }
+                        .accessibilityIdentifier("subtitleSearch.language")
                     }
-                    .accessibilityIdentifier("subtitleSearch.language")
+                    results
                 }
-                results
+                .themedRows()
             }
+            .themedList()
             .navigationTitle("Find Subtitles")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -52,7 +57,7 @@ struct SubtitleSearchView: View {
             Section {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("Searching…").foregroundStyle(.secondary)
+                    Text("Searching…").mutedText()
                 }
             }
         case .found(let rows):
@@ -66,7 +71,7 @@ struct SubtitleSearchView: View {
             } footer: {
                 if let error = model.addError {
                     Text(error)
-                        .foregroundStyle(.red)
+                        .dangerText()
                         .accessibilityIdentifier("subtitleSearch.addError")
                 }
             }
@@ -76,7 +81,7 @@ struct SubtitleSearchView: View {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     self.message(message)
-                    if let hint { Text(hint).font(.callout).foregroundStyle(.secondary) }
+                    if let hint { Text(hint).font(.callout).mutedText() }
                 }
             }
         case .failed(let text, let canRetry):
@@ -102,11 +107,11 @@ struct SubtitleSearchView: View {
                     .lineLimit(2)
                 Text(row.detail)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                 if let downloads = row.downloads {
                     Text(downloads)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .monospacedDigit()
                 }
             }

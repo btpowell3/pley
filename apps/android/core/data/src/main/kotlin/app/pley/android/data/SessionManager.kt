@@ -4,8 +4,11 @@ package app.pley.android.data
 
 import app.pley.android.auth.AuthEvent
 import app.pley.android.auth.AuthGraph
+import app.pley.android.common.DateTimeFormats
 import app.pley.android.model.Me
 import app.pley.android.model.PleyJson
+import app.pley.android.model.format.DateStyle
+import app.pley.android.model.format.TimeStyle
 import app.pley.android.network.PleyApi
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,6 +35,9 @@ internal data class Fresh<T>(val value: T, val fresh: Boolean)
 
 /** The language of the server at [issuer] (GET /api/server): "fr"; `null`: a Pley from before languages. */
 internal data class ServerLanguage(val issuer: String, val language: String?)
+
+/** The Date format and Time format the server at [issuer] gives its devices (GET /api/server): Automatic for none, or from a Pley before them. */
+internal data class ServerSaidFormats(val issuer: String, val formats: DateTimeFormats)
 
 /**
  * Who is signed in where, from this device first:
@@ -75,6 +81,9 @@ internal class SessionManager(
     /** The server's language, once it said it while signed in, since the app started. */
     val serverLanguage = MutableStateFlow<ServerLanguage?>(null)
 
+    /** The server's default Date format and Time format, once it said them while signed in, since the app started. */
+    val serverFormats = MutableStateFlow<ServerSaidFormats?>(null)
+
     /**
      * The server in use (its issuer) when it answered PUT /api/me/language
      * with 404 or 405: it keeps no account's language, whatever its
@@ -104,6 +113,7 @@ internal class SessionManager(
                     origin = null
                     meState.value = null
                     serverLanguage.value = null
+                    serverFormats.value = null
                     noLanguageRoute.value = null
                     setScope(null)
                     _state.value = SessionState.NoServer
@@ -167,15 +177,23 @@ internal class SessionManager(
         }
     }
 
-    /** The server's language, for the profiles that haven't chosen their own (GET /api/server). */
+    /**
+     * The server's language, for the profiles that haven't chosen their
+     * own, and its default Date format and Time format, for the devices
+     * that haven't picked theirs (GET /api/server).
+     */
     private suspend fun fetchServer(active: String) {
         try {
             val info = meApi(active).server()
-            if (origin == active) serverLanguage.value = ServerLanguage(active, info.language)
+            if (origin == active) {
+                serverLanguage.value = ServerLanguage(active, info.language)
+                // A format this app doesn't know, or none from a Pley before them, reads as Automatic.
+                serverFormats.value = ServerSaidFormats(active, DateTimeFormats(DateStyle.of(info.dateFormat), TimeStyle.of(info.timeFormat)))
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            // Unknown until the next time: the language shown stays.
+            // Unknown until the next time: the language shown stays, and the formats kept from this server.
         }
     }
 

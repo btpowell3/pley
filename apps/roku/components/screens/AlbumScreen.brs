@@ -11,6 +11,9 @@ sub init()
     m.backdrop = m.top.findNode("backdrop")
     m.cover = m.top.findNode("cover")
     m.title = m.top.findNode("title")
+    m.column = m.top.findNode("column")
+    m.artistName = m.top.findNode("artist")
+    m.artistName.font = uiType("label")
     m.line = m.top.findNode("line")
     m.buttons = m.top.findNode("buttons")
     m.tracks = m.top.findNode("tracks")
@@ -31,10 +34,14 @@ sub init()
     m.labelsShown = ""
     m.tracks.observeField("itemSelected", "onTrack")
     m.tracks.observeField("itemFocused", "onTrackFocused")
+    ' The music player is followed while the page shows, for the track
+    ' playing (markPlaying).
+    m.watchingMusic = false
     m.top.observeField("active", "onActive")
 end sub
 
 sub onActive()
+    watchMusic(m.top.active)
     if not m.top.active
         m.lastFocus = m.buttons
         if m.tracks.isInFocusChain() then m.lastFocus = m.tracks
@@ -44,6 +51,7 @@ sub onActive()
     if m.started
         ' Now playing comes and goes with the music.
         showButtons()
+        markPlaying()
         if m.lastFocus.isSameNode(m.tracks)
             focusTracks()
         else if m.buttons.visible
@@ -52,6 +60,9 @@ sub onActive()
         return
     end if
     m.started = true
+    ' Out of the column until the album says whose it is (made, the scene
+    ' has given it the theme's colors).
+    m.column.removeChild(m.artistName)
     m.title.text = httpSentence(m.top.params.title)
     m.top.setFocus(true)
     path = "/api/items/" + urlValue(m.top.params.id)
@@ -75,7 +86,7 @@ sub onAlbum(event as object)
     m.title.text = httpSentence(m.album.title)
     showLine()
     showButtons()
-    image = contentTileImage(m.album, m.global.session.server, false, 420)
+    image = contentTileImage(m.album, m.global.session.server, false, 440)
     agent = m.top.getScene().getHttpAgent()
     m.cover.setHttpAgent(agent)
     m.cover.uri = image
@@ -83,8 +94,22 @@ sub onAlbum(event as object)
     m.backdrop.uri = image
 end sub
 
+' The artist on a line of their own and the year, tracks and length under
+' it, as Android TV's: on one line they ran to two, a length broken across
+' them.
 sub showLine()
-    if m.album <> invalid then m.line.text = musicAlbumLine(m.album, m.queue)
+    if m.album = invalid then return
+    m.line.text = musicAlbumLine(m.album, m.queue)
+    artist = httpSentence(m.album.parent_title)
+    m.artistName.text = artist
+    placed = m.column.getChildCount() = 4
+    if artist <> "" and not placed
+        m.column.insertChild(m.artistName, 1)
+        m.column.itemSpacings = [8, 6, 40]
+    else if artist = "" and placed
+        m.column.removeChild(m.artistName)
+        m.column.itemSpacings = [12, 40]
+    end if
 end sub
 
 sub onTracks(event as object)
@@ -95,6 +120,14 @@ sub onTracks(event as object)
     end if
     m.queue = answer.data.queue
     m.tracks.content = event.getRoSGNode().content
+    ' Up and Down pass the discs' headings in one jump (QuickList's
+    ' passOver): a Roku shows no focus on a track reached by a second jump.
+    headings = []
+    for i = 0 to m.tracks.content.getChildCount() - 1
+        if trackAt(i) < 0 then headings.Push(i)
+    end for
+    m.tracks.passOver = headings
+    markPlaying()
     showLine()
     if m.queue.Count() = 0
         m.message.text = t("titles.music.noTracks")
@@ -117,6 +150,41 @@ sub onTracks(event as object)
     end if
 end sub
 
+sub watchMusic(on as boolean)
+    if on = m.watchingMusic then return
+    music = m.global.music
+    for each field in ["track", "state"]
+        if on
+            music.observeFieldScoped(field, "markPlaying")
+        else
+            music.unobserveFieldScoped(field)
+        end if
+    end for
+    m.watchingMusic = on
+end sub
+
+' The album's track playing marked, as Android TV's: its row on a wash,
+' its title in the accent. A row whose mark changes is a new node, which
+' the list draws again.
+sub markPlaying()
+    content = m.tracks.content
+    if content = invalid then return
+    music = m.global.music
+    playing = -1
+    if music.state <> "stopped" and music.track <> invalid then playing = music.track.itemId
+    for i = 0 to content.getChildCount() - 1
+        row = content.getChild(i)
+        marked = row.hasField("current") and row.current = true
+        current = false
+        if row.kind <> "disc" then current = row.itemId = playing
+        if marked <> current
+            fresh = CreateObject("roSGNode", "ContentNode")
+            nodesFill(fresh, { title: row.title, subtitle: row.subtitle, duration: row.duration, itemId: row.itemId, kind: row.kind, at: row.at, current: current })
+            content.replaceChild(fresh, i)
+        end if
+    end for
+end sub
+
 ' The place among the album's tracks of the list's row; -1 for a disc's
 ' heading.
 function trackAt(row as integer) as integer
@@ -126,7 +194,8 @@ function trackAt(row as integer) as integer
 end function
 
 ' A disc's heading passes the focus on: to the track beyond it, the way
-' the focus was going, or back to the first track from the top.
+' the focus was going, or back to the first track from the top, where
+' something lands the focus on one (Up and Down pass them themselves).
 sub onTrackFocused(event as object)
     row = event.getData()
     if row < 0 or m.tracks.content = invalid then return

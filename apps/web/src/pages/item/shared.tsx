@@ -175,7 +175,7 @@ export function Summary({ text, className }: { text?: string | null; className?:
 }
 
 export function ResumeProgress({ item }: { item: ItemSummary }) {
-  const fraction = item.user_state.watched ? 0 : progressFraction(item);
+  const fraction = progressFraction(item);
   if (fraction <= 0) return null;
   return (
     <div className="flex max-w-sm items-center gap-3">

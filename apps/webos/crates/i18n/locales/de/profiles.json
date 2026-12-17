@@ -1,0 +1,13 @@
+{
+  "title": "Wer schaut?",
+  "useAnother": "Anderes Profil verwenden",
+  "pin": {
+    "title": "PIN von {{name}} eingeben",
+    "keysHint": "Du kannst auch mit den Zifferntasten deiner Fernbedienung tippen."
+  },
+  "errors": {
+    "locked": "Dieses Profil kann in der App nicht verwendet werden.",
+    "cantSwitch": "Diese Anmeldung kann keine Profile wechseln: Melde dich erneut an, um es zu erlauben.",
+    "notAllowed": "Du kannst nicht zu diesem Profil wechseln."
+  }
+}

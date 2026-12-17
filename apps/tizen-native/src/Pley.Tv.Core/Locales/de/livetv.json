@@ -1,0 +1,114 @@
+{
+  "title": "Live-TV",
+  "tabs": {
+    "guide": "Programm",
+    "channels": "Sender"
+  },
+  "page": {
+    "failed": "Live-TV konnte nicht geladen werden",
+    "retry": "Erneut versuchen",
+    "notAllowedTitle": "Live-TV ist für dieses Profil nicht freigegeben",
+    "notAllowedBody": "Ein Administrator kann es in der Web-App von Pley unter Einstellungen → Live-TV freigeben.",
+    "noneTitle": "Noch keine Sender",
+    "noneBody": "Sender erscheinen hier, sobald ein Administrator in der Web-App von Pley einen IPTV-Anbieter hinzufügt.",
+    "noMatch": "Keine Sender in dieser Gruppe.",
+    "search": "Suchen",
+    "noMatchTitle": "Keine passenden Sender",
+    "noMatchSearch": "Kein Sender hat „{{query}}“ im Namen, in der Nummer oder in der laufenden Sendung.",
+    "noneFavoritesTitle": "Noch keine Favoriten",
+    "noneFavoritesBody": "Halte OK auf einem Sender gedrückt und füge ihn zu deinen Favoriten hinzu, um ihn hier zu finden.",
+    "noneRecentTitle": "Noch nichts gesehen",
+    "noneRecentBody": "Sender, die du schaust, erscheinen hier, der zuletzt geschaute zuerst."
+  },
+  "categories": {
+    "all": "Alle Sender",
+    "favorites": "Favoriten",
+    "recent": "Zuletzt gesehen",
+    "groups": "Gruppen",
+    "regions": "Regionen",
+    "moreGroups": "Weitere Gruppen",
+    "noGroup": "Ohne Gruppe",
+    "found": "Gefundene Gruppen"
+  },
+  "guide": {
+    "nothingNow": "Gerade nichts im Programm",
+    "noGuide": "Kein Programm für diesen Sender",
+    "noInfo": "Keine Infos für diese Zeit",
+    "next": "Danach {{time}} · {{title}}"
+  },
+  "time": {
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "yesterday": "Gestern",
+    "minutesLeft_one": "Noch {{count}} Min.",
+    "minutesLeft_other": "Noch {{count}} Min.",
+    "hoursLeft_one": "Noch {{count}} Std.",
+    "hoursLeft_other": "Noch {{count}} Std.",
+    "hoursMinutesLeft": "Noch {{hours}} Std. {{minutes}} Min."
+  },
+  "program": {
+    "live": "Live",
+    "new": "Neu",
+    "onNow": "Läuft jetzt",
+    "watchNow": "Jetzt ansehen",
+    "watchChannel": "Sender ansehen",
+    "noDescription": "Das Programm sagt nichts weiter dazu.",
+    "ended": "Die Sendung ist vorbei.",
+    "episode": "S{{season}} F{{episode}}",
+    "episodeOnly": "F{{episode}}"
+  },
+  "favorites": {
+    "add": "Zu Favoriten hinzufügen",
+    "remove": "Aus Favoriten entfernen",
+    "failed": "Der Favorit wurde nicht gespeichert: {{error}}"
+  },
+  "player": {
+    "tuning": "Sender wird geladen…",
+    "channels": "Sender",
+    "channelGroups": "Sendergruppen",
+    "changeGroup": "Gruppe wechseln",
+    "searchChannels": "Sender suchen",
+    "live": "Live",
+    "radio": "Nur Ton",
+    "hint": "▲▼ Sender wechseln · OK: Senderliste · OK halten: mehr",
+    "retry": "Erneut versuchen",
+    "watchAgain": "Erneut ansehen",
+    "otherChannels": "Andere Sender",
+    "backToGuide": "Zurück zum Programm",
+    "noChannel": "Kein Sender {{number}}",
+    "heldByYou": "Du, auf einem anderen Gerät",
+    "someoneElse": "Jemand anderes",
+    "people_one": "{{count}} Person",
+    "people_other": "{{count}} Personen",
+    "connectionsWatching_one": "Die einzige Verbindung wird gerade genutzt:",
+    "connectionsWatching_other": "Die {{count}} Verbindungen werden gerade genutzt:",
+    "takeOver": "Stattdessen hier ansehen",
+    "noneToTake": "Du kannst einen Sender mitschauen, der schon läuft, oder es erneut versuchen, sobald einer gestoppt wird."
+  },
+  "details": {
+    "whyInterlaced": "Interlaced-Video wird in Vollbilder umgewandelt.",
+    "whyVideo": "Dieses Gerät spielt kein Video im Format {{codec}} ab.",
+    "whyAudio": "Dieses Gerät spielt kein Audio im Format {{codec}} ab.",
+    "interlaced": "interlaced"
+  },
+  "trouble": {
+    "busy": "Alle Verbindungen sind belegt",
+    "stopped": "Live-TV gestoppt",
+    "stoppedBody": "Dieser Sender wird nicht mehr geschaut.",
+    "stoppedByAdmin": "Live-TV wurde vom Administrator des Servers gestoppt.",
+    "stoppedElsewhere": "Live-TV wurde von einem anderen Gerät aus gestoppt.",
+    "missing": "Diesen Sender gibt es nicht mehr",
+    "notAllowed": "Live-TV ist für dieses Profil nicht freigegeben",
+    "offline": "Server nicht erreichbar",
+    "unavailable": "{{channel}} sendet gerade nicht",
+    "didNotStart": "{{channel}} ist nicht gestartet",
+    "olderTitle": "Live-TV braucht ein neueres Pley auf dem Server",
+    "olderBody": "Dieser Server kann keine Live-Sender an den Player des Fernsehers senden. Aktualisiere Pley auf dem Server und versuche es erneut."
+  },
+  "engine": {
+    "said": "Der Player des Fernsehers meldet: {{detail}}",
+    "late": "der Stream ist nicht rechtzeitig gestartet",
+    "ended": "der Stream ist zu Ende",
+    "stalled": "der Stream ist hängen geblieben"
+  }
+}

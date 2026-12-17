@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_item_add_to_my_list">マイリストに追加</string>
+    <string name="tv_item_in_my_list">マイリストに追加済み</string>
+    <string name="tv_item_remove_from_my_list">マイリストから削除</string>
+    <string name="tv_item_remove_from_continue_watching">視聴中の作品から削除</string>
+</resources>

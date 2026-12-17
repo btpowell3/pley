@@ -171,7 +171,7 @@
     "tmdbDown": "TMDB no responde",
     "tmdbDownText": "Vuelve a intentarlo en un momento.",
     "tmdbKey": "TMDB rechazó la clave de este servidor",
-    "tmdbKeyManage": "Revísala en Ajustes → Servidor, en la web.",
+    "tmdbKeyManage": "Revísala en Ajustes → Metadatos, en la web.",
     "tmdbKeyText": "Un administrador tiene que revisarla.",
     "signIn": "Vuelve a iniciar sesión para solicitar películas y series",
     "askAgain": "Podrás volver a solicitarlo {{when}}.",
@@ -275,24 +275,6 @@
     "someoneSees": "Quien lo solicitó verá que se rechazó, con tu motivo si lo indicas.",
     "reason": "Motivo (opcional)",
     "done": "Listo"
-  },
-  "dates": {
-    "day": "{{day}} {{month}}",
-    "dayYear": "{{day}} {{month}} {{year}}"
-  },
-  "months": {
-    "jan": "ene",
-    "feb": "feb",
-    "mar": "mar",
-    "apr": "abr",
-    "may": "may",
-    "jun": "jun",
-    "jul": "jul",
-    "aug": "ago",
-    "sep": "sept",
-    "oct": "oct",
-    "nov": "nov",
-    "dec": "dic"
   },
   "time": {
     "justNow": "ahora",

@@ -14,7 +14,7 @@ sub test_music_tracks_of_an_album_and_a_playlist()
     tkEqual(rows[0].duration, "3:20")
     tkEqual(musicTrackRows([track], false)[0].subtitle, "The Fixtures", "a playlist's: the artist")
     album = { title: "Blue", parent_title: "The Fixtures", year: 2001 }
-    tkEqual(musicAlbumLine(album, [track, track, track]), "The Fixtures · 2001 · 3 tracks · 10 min")
+    tkEqual(musicAlbumLine(album, [track, track, track]), "2001 · 3 tracks · 10 min", "the artist on a line of its own")
 end sub
 
 sub test_music_album_tracks_by_disc()
@@ -53,8 +53,8 @@ sub test_music_in_french_and_spanish()
     second.disc = 2
     album = { title: "Blue", parent_title: "The Fixtures", year: 2001 }
     i18nUse("fr")
-    tkEqual(musicAlbumLine(album, [track, track, track]), "The Fixtures · 2001 · 3 titres · 10 min")
-    tkEqual(musicAlbumLine(album, [track]), "The Fixtures · 2001 · 1 titre · 3 min")
+    tkEqual(musicAlbumLine(album, [track, track, track]), "2001 · 3 titres · 10 min")
+    tkEqual(musicAlbumLine(album, [track]), "2001 · 1 titre · 3 min")
     tkEqual(musicArtistLine({ child_count: 1, leaf_count: 1234 }, 0), "1 album · 1" + Chr(160) + "234 titres")
     tkEqual(musicDiscRows([track, second])[0].title, "Disque 1")
     i18nUse("es")

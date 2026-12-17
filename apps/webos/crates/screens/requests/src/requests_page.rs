@@ -596,14 +596,8 @@ impl Screen for RequestsScreen {
                     let end = list_top + r.content - LIST_PAD_BOTTOM;
                     if end - r.scroll > theme::CANVAS_H {
                         let fade = Rect::new(0.0, theme::CANVAS_H - 40.0, theme::CANVAS_W, 40.0);
-                        ui.gradient(
-                            fade,
-                            true,
-                            vec![
-                                pley_base::GradientStop { at: 0.0, color: theme::bg().alpha(0.0) },
-                                pley_base::GradientStop { at: 1.0, color: theme::bg() },
-                            ],
-                        );
+                        let stops = theme::curve_stops(&[(0.0, theme::bg().alpha(0.0)), (1.0, theme::bg())]);
+                        ui.gradient(fade, true, stops);
                     }
                 }
             }
@@ -1174,11 +1168,8 @@ fn card(
         let x = poster.right() + 16.0;
         let w = (rect.right() - 20.0 - stage_w - 16.0 - x).max(40.0);
         let sub = format!("{} · {}", request_what(r), asked_line(r, manage, time));
-        let note = [stage.note.clone(), if manage { request_note(r) } else { None }]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" ");
+        let managers = if manage { request_note(r) } else { None };
+        let note = pley_core::http::join_sentences([stage.note.as_deref(), managers.as_deref()]);
         let block = theme::TITLE.line_height
             + 3.0
             + theme::CAPTION.line_height

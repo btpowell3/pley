@@ -19,6 +19,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Colors.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Ui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Url.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Http.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Nav.brs" />
@@ -47,18 +48,44 @@
             <Label id="infoMeta" translation="[0, 86]" width="940" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
             <Label id="infoText" translation="[0, 120]" width="1200" wrap="true" maxLines="1" lineSpacing="2" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
         </Group>
-        <!-- Rewind, fast forward and Replay are the screen's (Replay opens
-             Search): it pages the guide through time itself. Cut at the
-             right margin (x 1824), as the pages' content is: a TimeGrid
-             runs to the screen's edge. -->
+        <!-- Play and Replay are the screen's (now, and Search); a Roku's
+             TimeGrid keeps rewind and fast forward to page its channels,
+             ignoreTrickPlayKeys or not (brs-node lets them through). Cut at
+             the right margin (x 1824), as the pages' content is: a TimeGrid
+             lays its duration over the screen's width less its channels
+             (1592 px) as if it began at x 0, so from here it runs 624 px
+             past the screen's edge. 13140 s over 1592 px puts the two
+             hours LiveTvScreen.brs's guideShown names between its channels
+             (x 952) and the margin, 7.2 px a minute as Android TV's
+             guide. Its channels are Android TV's cells
+             (items/GuideChannel), as wide as its column (160 dp). Its own
+             words in the time bar are clear: they write the Roku's
+             ("11:30 a.m.", the date), and the screen writes its own over
+             them. -->
         <Group clippingRect="[0, 0, 1824, 1080]">
-        <TimeGrid id="guide" translation="[624, 376]" numRows="6" duration="7200" maxDays="2" channelInfoWidth="260" infoGridGap="8" ignoreTrickPlayKeys="true"
+        <TimeGrid id="guide" translation="[624, 376]" numRows="6" duration="13140" maxDays="2" channelInfoWidth="320" infoGridGap="8" ignoreTrickPlayKeys="true"
+            channelInfoComponentName="GuideChannel"
             channelInfoTextColor="0xE9EBEFFF" channelInfoFont="font:SmallestBoldSystemFont"
             programTitleColor="0xE9EBEFFF" programTitleFocusedColor="0x03131FFF" programTitleFont="font:SmallestSystemFont"
-            timeLabelColor="0xA1A9B6FF" timeLabelFont="font:SmallestSystemFont" timeBarHeight="48"
+            timeLabelColor="0x00000000" timeLabelFont="font:SmallestSystemFont" timeBarHeight="48"
             nowBarBlendColor="0x38BDF8FF" visible="false" />
+        <!-- The time bar's words as Android TV's guide writes them
+             (LiveTvScreen.brs showTimes): the day over the channels, 20 px
+             in as their cells are, then the times over the programs (x
+             952) to the margin. A Roku draws a TimeGrid's time bar in the
+             48 px above its first row. -->
+        <Group id="times" translation="[624, 328]" visible="false">
+            <Label id="timesDay" translation="[20, 0]" width="288" height="48" vertAlign="center" />
+            <Group id="slots" translation="[328, 0]" clippingRect="[0, 0, 872, 48]">
+                <Poster id="nowPill" height="34" uri="pkg:/images/ui/r4.9.png" visible="false" />
+                <Label id="nowTime" height="34" horizAlign="center" vertAlign="center" visible="false" />
+            </Group>
         </Group>
-        <QuickGrid id="cards" translation="[624, 168]" itemComponentName="LiveCard" numColumns="4" numRows="3" itemSize="[282, 270]" itemSpacing="[24, 32]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
+        </Group>
+        <!-- Three across, Android TV's tiles' size doubled and their gap,
+             from the page's edge to the guide's right edge, and two rows,
+             which end above the hint. -->
+        <QuickGrid id="cards" translation="[624, 168]" itemComponentName="LiveCard" numColumns="3" numRows="2" itemSize="[376, 316]" itemSpacing="[36, 40]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
         <Label id="message" translation="[624, 480]" width="1200" wrap="true" horizAlign="center" color="0xA1A9B6FF" font="font:MediumSystemFont" />
         <!-- Under what failed with nothing to show. -->
         <PillButtons id="retry" translation="[1064, 640]" minWidth="320" visible="false" />

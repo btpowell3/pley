@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language_title">Język</string>
+    <string name="language_automatic">Automatycznie (%1$s)</string>
+    <string name="language_hint">Język aplikacji Pley dla ciebie na każdym urządzeniu, na którym się logujesz. Automatycznie oznacza język danego urządzenia.</string>
+    <string name="language_hint_device">Język aplikacji Pley na tym urządzeniu. Aby zachować go na twoim koncie, serwer potrzebuje nowszej wersji Pley.</string>
+    <string name="language_choose">Wybierz język</string>
+</resources>

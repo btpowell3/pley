@@ -199,7 +199,7 @@ function useCastPlayer() {
         const item = await qc.fetchQuery(queries.item(cast.item_id));
         if (item.kind === "movie" || item.kind === "episode") {
           // Where the remote said, else where its own Play would; with the tracks picked there.
-          const startMs = cast.start_ms ?? (item.user_state.watched ? 0 : item.user_state.position_ms);
+          const startMs = cast.start_ms ?? item.user_state.position_ms;
           audio?.pause();
           const url = playUrl(item.id, { startMs, audio: cast.audio_index ?? null, sub: cast.subtitle_index ?? null });
           void navigate(url, { state: castState() });

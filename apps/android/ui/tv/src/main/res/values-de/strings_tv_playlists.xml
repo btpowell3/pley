@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_playlists_title">Playlists</string>
+    <string name="tv_playlists_new">Neue Playlist</string>
+    <string name="tv_playlists_failed">Deine Playlists konnten nicht geladen werden</string>
+    <string name="tv_playlists_none_title">Noch keine Playlists</string>
+    <string name="tv_playlists_none_body">Erstelle hier eine oder nutze „Zur Playlist hinzufügen“ bei einem Film, einer Serie, einem Album oder einer Folge (auch wenn du OK auf einem Poster gedrückt hältst).</string>
+    <string name="tv_playlists_retry">Erneut versuchen</string>
+    <string name="tv_playlists_smart">Intelligent</string>
+
+    <string name="tv_playlist_video">Video-Playlist</string>
+    <string name="tv_playlist_music">Musik-Playlist</string>
+    <string name="tv_playlist_smart">Intelligente Playlist</string>
+    <string name="tv_playlist_play">Abspielen</string>
+    <string name="tv_playlist_shuffle">Zufällig</string>
+    <string name="tv_playlist_rename">Umbenennen</string>
+    <string name="tv_playlist_delete">Löschen</string>
+    <string name="tv_playlist_failed">Diese Playlist konnte nicht geladen werden</string>
+    <string name="tv_playlist_not_found">Playlist nicht gefunden</string>
+    <string name="tv_playlist_not_found_body">Sie wurde gelöscht oder gehört zu einem anderen Profil.</string>
+    <string name="tv_playlist_back">Zurück</string>
+    <string name="tv_playlist_empty_smart">Noch passt nichts zum Filter dieser Playlist.</string>
+    <string name="tv_playlist_empty_video">Diese Playlist ist leer. Nutze „Zur Playlist hinzufügen“ bei einem Film, einer Serie oder einer Folge, oder halte OK auf einem Poster gedrückt.</string>
+    <string name="tv_playlist_empty_music">Diese Playlist ist leer. Nutze „Zur Playlist hinzufügen“ bei einem Künstler oder Album, oder halte OK auf einem Cover gedrückt.</string>
+    <string name="tv_playlist_more">Mehr</string>
+    <string name="tv_playlist_play_from_here">Ab hier abspielen</string>
+    <string name="tv_playlist_go_to">Zu %1$s</string>
+    <string name="tv_playlist_move">Verschieben</string>
+    <string name="tv_playlist_remove">Aus der Playlist entfernen</string>
+    <string name="tv_playlist_moving">Hoch und runter: verschieben, OK: hier ablegen, Zurück: zurücksetzen</string>
+    <string name="tv_playlist_removed">„%1$s“ entfernt</string>
+    <string name="tv_playlist_delete_title">Playlist löschen?</string>
+    <string name="tv_playlist_delete_body">„%1$s“ wird gelöscht. Der Inhalt bleibt in deinen Mediatheken.</string>
+    <string name="tv_playlist_cancel">Abbrechen</string>
+    <string name="tv_playlist_rename_title">Playlist umbenennen</string>
+    <string name="tv_playlist_save">Speichern</string>
+
+    <string name="tv_playlist_form_title">Titel</string>
+    <string name="tv_playlist_form_for">Für</string>
+    <string name="tv_playlist_form_video">Filme und Serien</string>
+    <string name="tv_playlist_form_music">Musik</string>
+    <string name="tv_playlist_form_create">Erstellen</string>
+    <string name="tv_playlist_form_hint">Drück OK auf dem Titel, um ihn einzugeben.</string>
+    <string name="tv_playlist_new_body">Gib ihr einen Namen und füge dann mit „Zur Playlist hinzufügen“ bei jedem Titel etwas hinzu.</string>
+    <string name="tv_playlist_smart_title">Diese Filter speichern</string>
+    <string name="tv_playlist_smart_body">%1$s. Sie bleibt von selbst auf dem Stand der Mediathek.</string>
+    <string name="tv_playlist_smart_body_plain">Sie bleibt von selbst auf dem Stand der Mediathek.</string>
+
+    <string name="tv_add_to_playlist">Zur Playlist hinzufügen</string>
+    <string name="tv_add_new_video">Neue Video-Playlist</string>
+    <string name="tv_add_new_music">Neue Musik-Playlist</string>
+    <string name="tv_add_create">Erstellen</string>
+    <string name="tv_add_yours">Deine Playlists</string>
+    <string name="tv_add_none_video">Noch keine Video-Playlists: Gib oben einen Namen ein.</string>
+    <string name="tv_add_none_music">Noch keine Musik-Playlists: Gib oben einen Namen ein.</string>
+    <string name="tv_add_added">Zu %1$s hinzugefügt</string>
+    <string name="tv_add_added_many">%1$s Einträge zu %2$s hinzugefügt</string>
+    <string name="tv_add_nothing">Nichts hinzuzufügen</string>
+</resources>

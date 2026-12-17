@@ -2,7 +2,6 @@ sub init()
     m.c = uiPlayerColors()
     uiRecolor(m.top, m.c)
     m.back = m.top.findNode("back")
-    m.mark = m.top.findNode("mark")
     m.number = m.top.findNode("number")
     m.plate = m.top.findNode("plate")
     m.initials = m.top.findNode("initials")
@@ -49,7 +48,6 @@ sub onLayout()
     if w <= 0 or h <= 0 then return
     m.back.width = w
     m.back.height = h
-    m.mark.height = h
     m.number.translation = [0, 0]
     m.number.height = h
     plateY = Int((h - 64) / 2)
@@ -58,7 +56,16 @@ sub onLayout()
     m.logo.translation = [96, plateY + 6]
     textX = 220
     textWidth = w - textX - 52
-    m.title.translation = [textX, Int(h / 2) - 34]
+    ' The name alone in the middle when nothing is on, as Android TV's.
+    if m.line.text = ""
+        m.title.translation = [textX, 0]
+        m.title.height = h
+        m.title.vertAlign = "center"
+    else
+        m.title.translation = [textX, Int(h / 2) - 34]
+        m.title.height = 0
+        m.title.vertAlign = "top"
+    end if
     m.title.width = textWidth
     m.line.translation = [textX, Int(h / 2) + 2]
     m.line.width = textWidth
@@ -72,19 +79,29 @@ sub onLayout()
     m.star.height = h
 end sub
 
+' Focused, the accent fills the row and all on it goes dark, the bar of
+' what's on too; the channel playing on a wash of the accent, its name in
+' the bright accent.
 sub onFocus()
     focused = m.top.itemHasFocus and m.top.listHasFocus
-    m.mark.visible = focused
+    m.back.visible = focused or m.current
     if focused
-        m.back.color = m.c.surface3
-    else if m.current
-        m.back.color = themeAlpha(m.c.accent, "26")
-    else
-        m.back.color = themeAlpha(m.c.bg, "00")
+        words = m.c.accentFg
+        m.back.blendColor = m.c.accent
+        m.title.color = words
+        m.line.color = themeAlpha(words, "CC")
+        m.number.color = words
+        m.star.color = words
+        m.track.color = themeAlpha(words, "40")
+        m.fill.color = words
+        return
     end if
-    if m.current
-        m.title.color = m.c.accentHover
-    else
-        m.title.color = m.c.fg
-    end if
+    m.back.blendColor = themeAlpha(m.c.accent, "26")
+    m.title.color = m.c.fg
+    if m.current then m.title.color = m.c.accentHover
+    m.line.color = m.c.muted
+    m.number.color = m.c.subtle
+    m.star.color = m.c.accent
+    m.track.color = m.c.surface3
+    m.fill.color = m.c.accent
 end sub

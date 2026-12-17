@@ -219,9 +219,9 @@ fn always_start_as_is_kept_for_this_server() {
     let mut app = TestApp::open_on(Route::Settings { section: None });
     assert!(app.until(|a| a.shows("Always start as")));
     app.press(Key::Right);
-    // Switch profile, Audio language, Subtitles, Language, Watch history, Sort libraries, Always
-    // start as.
-    app.press_n(Key::Down, 6);
+    // Switch profile, Audio language, Subtitles, Language, Date format, Time format, Watch history,
+    // Sort libraries, Always start as.
+    app.press_n(Key::Down, 8);
     app.press(Key::Ok);
     app.settle();
     assert!(app.shows("Profile used last"));
@@ -246,8 +246,8 @@ fn a_managed_profile_says_so() {
 fn watch_history_opens_from_profile() {
     let mut app = TestApp::open_on(Route::Settings { section: None });
     app.press(Key::Right);
-    // Switch profile, Audio language, Subtitles, Language, Watch history.
-    app.press_n(Key::Down, 4);
+    // Switch profile, Audio language, Subtitles, Language, Date format, Time format, Watch history.
+    app.press_n(Key::Down, 6);
     app.press(Key::Ok);
     app.settle();
     assert_eq!(app.route(), Some(&Route::History));
@@ -348,12 +348,28 @@ fn a_server_that_answers_a_language_405_keeps_the_choice_on_the_tv() {
 
 #[test]
 fn a_later_pley_in_a_language_the_tv_hasnt_keeps_the_accounts() {
-    // GET /api/server names German: a language at all, so the account keeps its own.
+    // GET /api/server names Italian: a language at all, so the account keeps its own.
     let mut app =
-        TestApp::start_with(ids::ALEX, None, Route::Settings { section: None }, |s| s.set_server_language("de"));
+        TestApp::start_with(ids::ALEX, None, Route::Settings { section: None }, |s| s.set_server_language("it"));
     app.settle();
     assert!(app.state.keeps_language());
     assert!(app.shows("Automatic (English)"));
+}
+
+#[test]
+fn automatic_shows_the_servers_default_date_and_time_formats() {
+    use pley_i18n::{DateForm, DateFormat};
+    let mut app =
+        TestApp::start_with(ids::ALEX, None, Route::Settings { section: None }, |s| s.set_server_formats("ymd", "12"));
+    assert!(app.until(|a| a.state.server_formats().0 == DateFormat::Ymd), "the server's formats never came");
+    app.settle();
+    let now = pley_player::live::data::now_seconds();
+    let today = (now + pley_live::utc_offset(now)).div_euclid(86_400);
+    let (y, m, d) = pley_player::live::data::civil_from_days(today);
+    let date = pley_i18n::date_in(DateFormat::Ymd, y, m, d, DateForm::Full);
+    assert!(app.shows(&format!("Automatic ({date})")));
+    assert!(!app.state.clock_24h());
+    assert_eq!(app.state.settings().date_format, DateFormat::Auto);
 }
 
 #[test]
@@ -411,4 +427,38 @@ fn delete_all_local_data_asks_then_starts_over() {
     assert_eq!(app.route(), Some(&Route::Servers));
     assert_eq!(app.state.server(), None);
     assert!(app.state.saved_servers().is_empty());
+}
+
+#[test]
+fn a_date_and_time_format_picked_show_at_once_and_are_kept_on_the_tv() {
+    use pley_i18n::{DateForm, DateFormat, TimeFormat};
+    let mut app = TestApp::open_on(Route::Settings { section: None });
+    assert!(app.until(|a| a.shows("Date format") && a.shows("Time format")));
+    app.press(Key::Right);
+    // Switch profile, Audio language, Subtitles, Language, Date format.
+    app.press_n(Key::Down, 4);
+    app.press(Key::Ok);
+    app.settle();
+    assert_eq!(app.focused(), Some(SettingsScreen::choice_id(app.page(), 0)));
+    // Automatic, 5 Dec 2026, Dec 5, 2026, 05.12.2026, 05/12/2026, 12/05/2026, 2026-12-05.
+    app.press_n(Key::Down, 6);
+    app.press(Key::Ok);
+    app.settle();
+    assert_eq!(app.state.settings().date_format, DateFormat::Ymd);
+    let now = pley_player::live::data::now_seconds();
+    let today = (now + pley_live::utc_offset(now)).div_euclid(86_400);
+    let (y, m, d) = pley_player::live::data::civil_from_days(today);
+    assert!(app.shows(&pley_i18n::date_in(DateFormat::Ymd, y, m, d, DateForm::Full)));
+    // The row keeps focus; the next one is the Time format: Automatic, 24-hour, 12-hour.
+    assert_eq!(app.focused(), Some(row(&app, SettingsSection::Profile, 5)));
+    app.press(Key::Down);
+    app.press(Key::Ok);
+    app.settle();
+    app.press_n(Key::Up, 3);
+    app.press_n(Key::Down, 2);
+    app.press(Key::Ok);
+    app.settle();
+    assert_eq!(app.state.settings().time_format, TimeFormat::Hours12);
+    assert!(!app.state.clock_24h());
+    assert!(app.shows("Time format"));
 }

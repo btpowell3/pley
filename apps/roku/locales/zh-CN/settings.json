@@ -26,6 +26,16 @@
     "automatic": "自动（{{language}}）",
     "tooOld": "请在服务器上更新 Pley，以便为帐户保存{{language}}。"
   },
+  "dateFormat": {
+    "title": "日期格式",
+    "automatic": "自动（{{example}}）"
+  },
+  "timeFormat": {
+    "title": "时钟格式",
+    "automatic": "自动（{{example}}）",
+    "hours24": "24 小时制（{{example}}）",
+    "hours12": "12 小时制（{{example}}）"
+  },
   "quality": "画质",
   "autoplay": "自动播放下一集",
   "alwaysStartAs": "始终以此身份启动",

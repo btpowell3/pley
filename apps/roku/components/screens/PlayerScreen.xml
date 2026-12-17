@@ -58,7 +58,7 @@
             <!-- In the Video node, as Roku's own controls are: drawn
                  elsewhere, some Rokus put them under the picture. -->
             <PlayerControls id="controls" />
-            <SkipButton id="skip" translation="[1544, 918]" visible="false" />
+            <SkipButton id="skip" translation="[1544, 906]" visible="false" />
         </Video>
         <!-- The title for 4 s as each item begins, where the controls put
              it, over a band of black fading to clear (Android TV's title
@@ -71,9 +71,10 @@
         <!-- Up Next, as the Android TV player's card: 600 wide, its right
              edge at the safe area's and its bottom at y 978, the next one's
              title, then Play now and Cancel. No still: the card stays small
-             over the credits. -->
+             over the credits. Its box, the sync card's and the toasts' are
+             the theme's (init). -->
         <Group id="upNext" translation="[1224, 660]" visible="false">
-            <Poster width="600" height="318" uri="pkg:/images/ui/r12.9.png" blendColor="0x191D24F5" />
+            <Poster id="upNextBack" width="600" height="318" blendColor="0x191D24F5" />
             <Label id="upNextTitle" translation="[32, 32]" width="536" maxLines="1" color="0x38BDF8FF" />
             <Label id="nextTitle" translation="[32, 70]" width="536" maxLines="1" color="0xE9EBEFFF" />
             <Label id="nextLine" translation="[32, 118]" width="536" maxLines="1" color="0xA1A9B6FF" />
@@ -82,7 +83,7 @@
         </Group>
         <!-- At the top, clear of the subtitles it moves. -->
         <Group id="sync" translation="[560, 72]" visible="false">
-            <Poster width="800" height="236" uri="pkg:/images/ui/r12.9.png" blendColor="0x191D24F5" />
+            <Poster id="syncBack" width="800" height="236" blendColor="0x191D24F5" />
             <Label id="syncTitle" translation="[48, 40]" width="380" color="0x38BDF8FF" />
             <Label id="syncValue" translation="[48, 84]" width="340" color="0xE9EBEFFF" />
             <Label id="syncHint" translation="[48, 150]" width="360" wrap="true" maxLines="2" color="0xA1A9B6FF" />
@@ -123,7 +124,7 @@
              user's remote did ("Paused", "+30 s"). Under the clock while the
              controls show. -->
         <Group id="toast" visible="false">
-            <Poster id="toastBack" height="76" uri="pkg:/images/ui/r12.9.png" blendColor="0x222731FF" />
+            <Poster id="toastBack" height="76" blendColor="0x222731FF" />
             <Label id="toastText" translation="[40, 0]" height="76" vertAlign="center" wrap="true" maxLines="3" color="0xE9EBEFFF" />
         </Group>
         <Timer id="countdownTimer" duration="1" repeat="true" />

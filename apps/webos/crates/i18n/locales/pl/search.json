@@ -1,0 +1,39 @@
+{
+  "field": "Szukaj filmów, seriali, osób…",
+  "searching": "Wyszukiwanie…",
+  "recent": {
+    "title": "Ostatnie wyszukiwania",
+    "clear": "Wyczyść"
+  },
+  "empty": {
+    "title": "Przeszukaj swoje biblioteki",
+    "body": "Znajdź filmy, seriale, odcinki, osoby, wykonawców, albumy, utwory i kanały TV na żywo. Naciśnij OK na polu, aby pisać."
+  },
+  "none": {
+    "title": "Brak wyników dla „{{query}}”",
+    "body": "Spróbuj innej pisowni lub mniejszej liczby słów."
+  },
+  "failed": "Wyszukiwanie nie powiodło się",
+  "offline": "Nie można połączyć się z serwerem",
+  "retry": "Spróbuj ponownie",
+  "keyboardAction": "Szukaj",
+  "discover": "Odkrywaj",
+  "seeAll": "Pokaż wszystko",
+  "nothingInLibraries": "Nic w twoich bibliotekach nie pasuje",
+  "tmdbFailed": "Nie udało się przeszukać TMDB",
+  "groups": {
+    "people": "Osoby",
+    "liveTv": "TV na żywo",
+    "movies": "Filmy",
+    "shows": "Seriale",
+    "seasons": "Sezony",
+    "episodes": "Odcinki",
+    "artists": "Wykonawcy",
+    "albums": "Albumy",
+    "tracks": "Utwory"
+  },
+  "channel": {
+    "nothingNow": "Teraz nic w programie TV",
+    "noGuide": "Brak programu TV dla tego kanału"
+  }
+}

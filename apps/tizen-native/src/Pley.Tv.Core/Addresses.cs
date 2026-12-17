@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -54,8 +55,8 @@ public static class Addresses
     /// <summary>An IPv6 host without its brackets ("[::1]" is "::1").</summary>
     static string Unbracket(string host)
     {
-        if (host.StartsWith("[")) host = host.Substring(1);
-        return host.EndsWith("]") ? host.Substring(0, host.Length - 1) : host;
+        if (host.StartsWith("[", StringComparison.Ordinal)) host = host.Substring(1);
+        return host.EndsWith("]", StringComparison.Ordinal) ? host.Substring(0, host.Length - 1) : host;
     }
 
     static string Write(Parsed p)
@@ -126,7 +127,7 @@ public static class Addresses
         var h = Unbracket(p.Host);
         if (h.Length == 0) return false;
         var literal = h.IndexOf(':') >= 0 || h.All(c => (c >= '0' && c <= '9') || c == '.');
-        if (!literal) return h != "localhost" && !h.EndsWith(".ts.net") && IsLocalHost(h);
+        if (!literal) return h != "localhost" && !h.EndsWith(".ts.net", StringComparison.Ordinal) && IsLocalHost(h);
         if (!System.Net.IPAddress.TryParse(h, out var address) || System.Net.IPAddress.IsLoopback(address)) return false;
         var b = address.GetAddressBytes();
         if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)

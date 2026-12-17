@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "chapters": "Sahneler",
+    "speed": "Hız",
+    "previous": "Önceki",
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "next": "Sonraki",
+    "subtitles": "Altyazılar",
+    "audio": "Ses",
+    "quality": "Kalite",
+    "info": "Bilgi",
+    "intro": "Giriş",
+    "credits": "Jenerik"
+  },
+  "skip": {
+    "intro": "Girişi atla",
+    "credits": "Jeneriği atla"
+  },
+  "seek": {
+    "ahead": "+{{seconds}} sn",
+    "back": "−{{seconds}} sn"
+  },
+  "toasts": {
+    "subtitlesOff": "Altyazı kapalı",
+    "subtitles": "Altyazı: {{track}}",
+    "audio": "Ses: {{track}}",
+    "quality": "Kalite: {{quality}}",
+    "playing": "Oynatılıyor",
+    "paused": "Duraklatıldı",
+    "jumpedTo": "Atlanan konum: {{time}}",
+    "playOriginalInQuality": "{{note}} Orijinali oynat seçeneği Kalite menüsünde.",
+    "chooseInQuality": "{{note}} Kalite menüsünden birini seçin.",
+    "subtitlesAdded": "Altyazı eklendi: {{track}}",
+    "subtitlesNotLoaded": "Bu altyazılar yüklenemedi.",
+    "qualityLowered": "Kalite düşürüldü: {{quality}}",
+    "lastEpisode": "Bu son bölüm",
+    "lastInQueue": "Bu sonuncusu"
+  },
+  "upNext": {
+    "title": "Sıradaki",
+    "episode": "Sıradaki · {{episode}}",
+    "playNow": "Şimdi oynat",
+    "playNowIn": "Şimdi oynat ({{seconds}})",
+    "cancel": "İptal",
+    "nextIn": "Sıradaki {{seconds}} sn sonra"
+  },
+  "speed": {
+    "normal": "Normal",
+    "notOffered": "Bu TV’de yok: yalnızca normal hızda oynatır."
+  },
+  "quality": {
+    "original": "Orijinal",
+    "automatic": "Otomatik",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "hints": {
+      "original": "Tam kalite. Yavaş bir bağlantıda arabelleğe alabilir.",
+      "automatic": "Koşullara göre kendini ayarlar."
+    },
+    "automaticHint": "Koşullara göre kendini ayarlar",
+    "automaticAt": "Otomatik · {{quality}}",
+    "now": "Şu an {{quality}}",
+    "nowBecause": "Şu an {{quality}} · {{why}}",
+    "playOriginal": "Orijinali oynat",
+    "tryOriginal": "Orijinali tekrar dene",
+    "lowered": {
+      "network": "Bağlantınız için düşürüldü",
+      "device": "Bu cihaz için düşürüldü"
+    }
+  },
+  "subtitles": {
+    "off": "Kapalı",
+    "added": "Eklendi",
+    "burnedIn": "Görüntüye işlenmiş",
+    "find": "Altyazı bul…",
+    "size": "Altyazı boyutu",
+    "background": "Altyazı arka planı",
+    "font": "Altyazı yazı tipi",
+    "position": "Altyazı konumu",
+    "sync": "Eşitleme",
+    "syncHint": "OK sıfırlar"
+  },
+  "find": {
+    "searching": "Aranıyor…",
+    "adding": "Ekleniyor…",
+    "nothing": "Bu dosya için altyazı bulunamadı",
+    "madeForFile": "Bu dosya için yapılmış",
+    "sdh": "SDH",
+    "forced": "Zorunlu",
+    "downloads_one": "{{count, number}} indirme",
+    "downloads_other": "{{count, number}} indirme",
+    "notSetUp": "Bu sunucuda altyazı arama kurulmamış",
+    "needsUpdate": "Bu sunucu altyazı arayamıyor: güncellenmesi gerekebilir",
+    "failed": "Altyazı bulunamadı: {{reason}}",
+    "addFailed": "Bu altyazılar eklenemedi. {{problem}}"
+  },
+  "chapters": {
+    "word": "Bölüm",
+    "numbered": "Sahne {{number}}",
+    "named": "Sahne {{number}} · {{name}}"
+  },
+  "errors": {
+    "cantPlay": "Bu öğe oynatılamıyor",
+    "stopped": "Oynatma durdu",
+    "tryAgain": "Tekrar dene",
+    "back": "Geri",
+    "reconnecting": "Yeniden bağlanılıyor…",
+    "offline": "Sunucunuza ulaşılamıyor",
+    "reachHint": "Sunucunun açık olduğunu ve bu cihazın sunucuyla aynı ağda olduğunu kontrol edin.",
+    "noFile": "Bu öğenin oynatılacak dosyası yok.",
+    "slowServer": "Sunucu bu videoya yetişemiyor. Daha düşük bir kalite deneyin.",
+    "serverTooOld": "Bu sunucu, bu TV’de oynatmak için çok eski: sunucuyu güncelleyin.",
+    "driveUnreadable": "Bu video okunamıyor. Bellek çıkarılmış olabilir.",
+    "driveStuck": "Bu TV bu dosyayı oynatmıyor: görüntüsü hiç başlamadı. Dönüştürecek bir sunucu olmadığından başka bir kopyasını deneyin.",
+    "driveCantConvert": "Bu TV bu dosyayı olduğu gibi oynatamıyor ve bellekteki bir dosyayı dönüştürecek bir sunucu yok",
+    "noDrive": "Bu video oynatılamıyor: USB belleği çıkarıldı.",
+    "noServer": "Bu öğe oynatılamıyor: seçili sunucu yok.",
+    "unplayable": "Bu video bu cihazda oynatılamıyor.",
+    "sameSpot": "Bu video bu cihazda oynatılmıyor: her seferinde aynı yerde duruyor.",
+    "endsEarly": "Bu video, oynatılacağı noktadan önce bitiyor.",
+    "stalled": "Oynatma durdu ve yeniden başlayamadı.",
+    "playerGaveUp": "TV’nin oynatıcısı pes etti.",
+    "playerGaveUpWith": "TV’nin oynatıcısı pes etti ({{detail}}).",
+    "originalFailed": "Bu cihaz orijinal dosyayı oynatamadı.",
+    "originalAudioFailed": "Bu cihaz orijinal sesi oynatamadı.",
+    "originalNotSmooth": "Orijinal bu cihazda akıcı oynatılamadı.",
+    "stoppedByAdmin": "Oynatma, sunucunun yöneticisi tarafından durduruldu.",
+    "stoppedElsewhere": "Oynatma başka bir cihazdan durduruldu."
+  },
+  "method": {
+    "direct": "Doğrudan oynatma",
+    "remux": "Doğrudan akış",
+    "transcode": "Dönüştürme",
+    "remuxAudio": "Doğrudan akış · Ses dönüştürme"
+  },
+  "details": {
+    "title": "Oynatma ayrıntıları",
+    "asking": "Sunucuya soruluyor…",
+    "video": "Video",
+    "audio": "Ses",
+    "bitrate": "Bit hızı",
+    "encoder": "Kodlayıcı",
+    "shownAs": "Gösterim",
+    "subtitles": "Altyazılar",
+    "speed": "Hız",
+    "toneMapped": "SDR ({{method}} ile ton eşlemeli)",
+    "realTime": "{{speed}}× gerçek zaman",
+    "realTimeReady": "{{speed}}× gerçek zaman · {{seconds}} sn hazır",
+    "channels": "{{n}} kanal",
+    "pipeline": {
+      "hybrid": "GPU ve CPU",
+      "copy": "kopya"
+    }
+  },
+  "info": {
+    "howItPlays": "Nasıl oynatılıyor",
+    "playback": "Oynatma",
+    "why": "Neden",
+    "quality": "Kalite",
+    "network": "TV ağ hızı",
+    "track": "Parça",
+    "off": "Kapalı",
+    "shown": "Gösterilen",
+    "burnedIn": "Sunucu tarafından görüntüye işlenmiş",
+    "drawnHere": "Bu TV tarafından çiziliyor",
+    "thisTv": "Bu TV",
+    "player": "Oynatıcı",
+    "decoded": "Çözülen",
+    "fps": "{{fps}} fps",
+    "currentBitrate": "Geçerli bit hızı",
+    "droppedFrames": "Atlanan kareler",
+    "framesOf": "{{dropped}} / {{frames}}",
+    "bufferedAhead": "İleride arabelleğe alınan",
+    "seconds": "{{seconds}} sn",
+    "stalls": "Takılmalar",
+    "firstFrame": "İlk kare",
+    "milliseconds": "{{ms}} ms",
+    "dropped": "Atlanan",
+    "buffer": "Arabellek",
+    "secondsAhead": "{{seconds}} sn ileride"
+  },
+  "music": {
+    "offline": "Sunucuya ulaşılamıyor.",
+    "signedOut": "Oturumunuz kapatıldı: yeniden oturum açın.",
+    "stopped": "Çalma, sunucu tarafından durduruldu.",
+    "unplayable": "Bu parça çalınamıyor."
+  }
+}

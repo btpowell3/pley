@@ -1,0 +1,31 @@
+{
+  "actions": {
+    "back": "Wstecz",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "delete": "Usuń",
+    "done": "Gotowe",
+    "ok": "OK",
+    "open": "Otwórz",
+    "play": "Odtwórz",
+    "remove": "Usuń",
+    "resume": "Wznów",
+    "retry": "Spróbuj ponownie",
+    "save": "Zapisz",
+    "seeAll": "Pokaż wszystko",
+    "showMore": "Pokaż więcej",
+    "tryAgain": "Spróbuj ponownie"
+  },
+  "states": {
+    "loading": "Wczytywanie",
+    "saved": "Zapisano"
+  },
+  "server": {
+    "cantReach": "Nie można połączyć się z serwerem",
+    "check": "{{reason}} Sprawdź, czy serwer jest włączony i czy to urządzenie jest w jego sieci.",
+    "nothingAnswers": "Pod tym adresem nic nie odpowiada.",
+    "noAnswerInTime": "Nie otrzymano odpowiedzi na czas.",
+    "anotherDevice": "Pod tym adresem odpowiada inne urządzenie.",
+    "refused": "serwer odmówił (HTTP {{status}})"
+  }
+}

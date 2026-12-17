@@ -40,7 +40,7 @@ export function ShowView({ item }: { item: ItemDetail }) {
   const colWidth = gridWidth > 0 ? (gridWidth - 18 * (cols - 1)) / cols : 150;
 
   const ep = onDeck.data;
-  const resuming = ep && ep.user_state.position_ms > 0 && !ep.user_state.watched;
+  const resuming = ep && ep.user_state.position_ms > 0;
   const playLabel = ep
     ? t(resuming ? "resumeEpisode" : "playEpisode", { episode: episodeLabel(ep) })
     : t("common:actions.play");

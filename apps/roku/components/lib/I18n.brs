@@ -1,9 +1,10 @@
-' The languages the app is in: English, French, Spanish and Simplified and
-' Traditional Chinese, and the words of each, looked up with t().
+' The languages the app is in: English, French, Spanish, German, Polish,
+' Turkish, Simplified and Traditional Chinese, Japanese and Korean, and the
+' words of each, looked up with t().
 '
 ' The words are in locales/<language>/<area>.json, in the format of the
 ' other apps' catalogs (i18next's: nested keys, {{name}} for values,
-' _one, _many and _other for counts). A key is its area and its path:
+' _one, _few, _many and _other for counts). A key is its area and its path:
 ' t("signin.servers.title") reads servers.title in locales/<language>/
 ' signin.json. Roku's own tr() follows the device's language only, so it
 ' can't show the account's; these are read with ParseJson, an area at a
@@ -16,11 +17,12 @@
 ' for each request, the tests) reads that instead.
 
 function i18nLanguages() as object
-    return ["en", "fr", "es", "zh-CN", "zh-TW"]
+    return ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"]
 end function
 
 ' The language Pley has for a tag ("fr-CA", "FR_ca", "fr" → "fr",
-' "zh-Hant" → "zh-TW", "zh" → "zh-CN"); "" for none.
+' "pl_PL" → "pl", "de_AT" → "de", "tr_TR" → "tr", "zh-Hant" → "zh-TW",
+' "zh" → "zh-CN", "ja_JP" → "ja", "ko_KR" → "ko"); "" for none.
 function i18nSupported(tag as dynamic) as string
     if GetInterface(tag, "ifString") = invalid then return ""
     parts = LCase(tag.Trim().Replace("_", "-")).Split("-")
@@ -135,11 +137,29 @@ function i18nChoices(automatic as string, current as string) as object
 end function
 
 ' The family of type a language is drawn in (Type.brs): Roboto, or for
-' Chinese Noto Sans SC or TC, which have its characters.
+' Chinese Noto Sans SC or TC, for Japanese Noto Sans JP and for Korean Noto
+' Sans KR, which have their characters, each in its own region's forms.
 function i18nFontFamily(language as dynamic) as string
     if language = "zh-CN" then return "noto-sc"
     if language = "zh-TW" then return "noto-tc"
+    if language = "ja" then return "noto-jp"
+    if language = "ko" then return "noto-kr"
     return "roboto"
+end function
+
+' The file of a family's weight ("regular", "medium" or "bold") in fonts/:
+' "roboto-700". Japanese and Korean have one weight, Medium, for all three:
+' Japanese's cut has every kanji of JIS X 0208's first level and Korean's
+' every Hangul syllable of KS X 1001, for the server's titles and names,
+' and three such cuts would outgrow the package
+' (scripts/subset-roku-cjk.py).
+function i18nFontFile(family as string, weight as string) as string
+    if family = "noto-jp" then return "noto-jp-500"
+    if family = "noto-kr" then return "noto-kr-500"
+    files = { regular: "400", medium: "500", bold: "700" }
+    file = files[weight]
+    if file = invalid then file = "400"
+    return family + "-" + file
 end function
 
 ' Whether text has a Chinese, Japanese or Korean character (U+2E80 on),
@@ -152,11 +172,45 @@ function i18nHasCjk(text as dynamic) as boolean
     return false
 end function
 
+' text with a full stop at its end, unless it ends one already: "。"
+' after Chinese or Japanese writing (CJK punctuation such as 」, kana, a
+' CJK character or a full-width form), "." after the rest, Korean among them.
+function i18nEndSentence(text as string) as string
+    if text = "" then return text
+    last = Right(text, 1)
+    if Instr(1, ".…!?。！？", last) > 0 then return text
+    code = Asc(last)
+    if (code >= &h3000 and code <= &h30FF) or (code >= &h3400 and code <= &h9FFF) or (code >= &hFF00 and code <= &hFFEF) then return text + "。"
+    return text + "."
+end function
+
+' Two sentences one after the other, an empty one left out: a space
+' between them, but none after Chinese's or Japanese's "。", "！" or "？",
+' which those languages write with no space after them.
+function i18nJoinSentences(first as string, second as string) as string
+    if first = "" then return second
+    if second = "" then return first
+    if Instr(1, "。！？", Right(first, 1)) > 0 then return first + second
+    return first + " " + second
+end function
+
+' Whether text has a Korean letter (Hangul, its syllables or its jamo),
+' which only Noto Sans KR of the app's fonts has.
+function i18nHasHangul(text as dynamic) as boolean
+    if GetInterface(text, "ifString") = invalid then return false
+    for i = 1 to Len(text)
+        at = Asc(Mid(text, i, 1))
+        if (at >= &hAC00 and at <= &hD7FF) or (at >= &h1100 and at <= &h11FF) or (at >= &h3130 and at <= &h318F) then return true
+    end for
+    return false
+end function
+
 ' A language's name in itself: "English", "Français", "Español",
-' "简体中文", "繁體中文". The Chinese keys need quotes: a hyphen in a
-' BrightScript name would read as a minus.
+' "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어".
+' The Chinese keys need quotes: a hyphen in a BrightScript name would read
+' as a minus.
 function i18nName(language as string) as string
-    names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文" }
+    names = { en: "English", fr: "Français", es: "Español", "zh-CN": "简体中文", "zh-TW": "繁體中文", pl: "Polski", de: "Deutsch", tr: "Türkçe", ja: "日本語", ko: "한국어" }
     name = names[language]
     if name = invalid then return language
     return name
@@ -183,17 +237,28 @@ end sub
 ' --- Counting ---
 
 ' The plural form of n in language, as CLDR has it: English "one" is
-' exactly 1; French "one" is 0 to 1.99…; Spanish "one" is 1. French and
-' Spanish say "many" for a whole number of millions (1 000 000, 2 000 000…);
-' Chinese has only "other".
+' exactly 1, as are German's and Turkish's; French "one" is 0 to 1.99…;
+' Spanish "one" is 1. French and Spanish say "many" for a whole number of
+' millions (1 000 000, 2 000 000…); Chinese, Japanese and Korean have only
+' "other". Polish counts in four: "one" is 1, "few" a whole number ending
+' in 2 to 4 but not 12 to 14 (2, 3, 24), "many" every other whole number
+' (0, 5, 12, 25), "other" one with a fraction (1,5).
 function i18nPluralForm(language as string, n as dynamic) as string
-    if language = "zh-CN" or language = "zh-TW" then return "other"
+    if language = "zh-CN" or language = "zh-TW" or language = "ja" or language = "ko" then return "other"
     value = i18nNumeric(n)
     if value < 0 then value = -value
     whole = Int(value)
-    if language = "en"
+    if language = "en" or language = "de" or language = "tr"
         if value = 1 then return "one"
         return "other"
+    end if
+    if language = "pl"
+        if whole <> value then return "other"
+        if whole = 1 then return "one"
+        last = whole mod 10
+        lastTwo = whole mod 100
+        if last >= 2 and last <= 4 and (lastTwo < 12 or lastTwo > 14) then return "few"
+        return "many"
     end if
     if language = "fr"
         if whole = 0 or whole = 1 then return "one"
@@ -206,10 +271,12 @@ end function
 
 ' --- Numbers ---
 
-' n as the language shown writes it: "12,345" in English and Chinese,
-' "12 345" in French (a narrow no-break space), "12.345" in Spanish, which
-' groups from five digits ("1234"); decimals, when given, after "." or ","
-' (a "." in Chinese).
+' n as the language shown writes it: "12,345" in English, Chinese, Japanese
+' and Korean, "12 345" in French and Polish (a no-break space), "12.345" in
+' Spanish, German and Turkish; Spanish and Polish group from five digits
+' ("1234"), German and Turkish from four ("1.234"). Decimals, when given,
+' after "." or "," (a "." in Chinese, Japanese and Korean, a "," in German,
+' Polish and Turkish).
 function i18nNumber(n as dynamic, decimals = 0 as integer) as string
     value = i18nNumeric(n)
     language = i18nLanguage()
@@ -234,11 +301,14 @@ function i18nNumber(n as dynamic, decimals = 0 as integer) as string
         ' Roku's system font may not have U+202F.
         group = Chr(160)
         point = ","
-    else if language = "es"
+    else if language = "es" or language = "de" or language = "tr"
         group = "."
         point = ","
+    else if language = "pl"
+        group = Chr(160)
+        point = ","
     end if
-    if Len(digits) > 4 or (Len(digits) = 4 and language <> "es")
+    if Len(digits) > 4 or (Len(digits) = 4 and language <> "es" and language <> "pl")
         out = ""
         while Len(digits) > 3
             out = group + Right(digits, 3) + out
@@ -270,6 +340,21 @@ function i18nDigits(whole as dynamic) as string
     if GetInterface(whole, "ifLongInt") <> invalid or GetInterface(whole, "ifInt") <> invalid then return whole.ToStr()
     if whole < 2147483647 and whole > -2147483647 then return Int(whole).ToStr()
     return Str(whole).Trim()
+end function
+
+' text in capitals, as the language shown writes them: Turkish's i is İ
+' in capitals and its ı is I ("Canlı" → "CANLI", "Diğer gruplar" →
+' "DİĞER GRUPLAR"), where UCase gives every i an I whatever the language.
+' Turkish's own letters are written in capitals here too, as UCase may
+' leave them.
+function i18nUpper(text as string) as string
+    if i18nLanguage() = "tr"
+        capitals = { "i": "İ", "ı": "I", "ç": "Ç", "ğ": "Ğ", "ö": "Ö", "ş": "Ş", "ü": "Ü" }
+        for each letter in capitals
+            text = text.Replace(letter, capitals[letter])
+        end for
+    end if
+    return UCase(text)
 end function
 
 ' --- Words ---

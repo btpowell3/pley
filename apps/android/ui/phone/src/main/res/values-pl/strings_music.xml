@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_artist">Wykonawca</string>
+    <string name="music_album">Album</string>
+    <string name="music_albums">Albumy</string>
+    <string name="music_play">Odtwórz</string>
+    <string name="music_pause">Pauza</string>
+    <string name="music_shuffle">Losowo</string>
+    <string name="music_more">Więcej</string>
+    <string name="music_less">Mniej</string>
+    <string name="music_disc">Płyta %1$d</string>
+    <string name="music_no_albums">Nie znaleziono albumów.</string>
+    <string name="music_no_tracks">Nie znaleziono utworów</string>
+    <string name="music_nothing_to_play">Nic do odtworzenia: brak utworów.</string>
+    <string name="music_artist_not_found">Nie znaleziono wykonawcy</string>
+    <string name="music_album_not_found">Nie znaleziono albumu</string>
+    <string name="music_not_found_body">Ta pozycja mogła zostać usunięta albo ten profil nie ma do niej dostępu.</string>
+    <string name="music_artist_failed">Nie udało się wczytać tego wykonawcy</string>
+    <string name="music_album_failed">Nie udało się wczytać tego albumu</string>
+    <string name="music_now_playing">Teraz odtwarzane</string>
+    <string name="music_close_now_playing">Zamknij odtwarzacz</string>
+    <string name="music_queue">Kolejka</string>
+    <string name="music_next">Następny</string>
+    <string name="music_previous">Poprzedni</string>
+    <string name="music_shuffle_on">Odtwarzaj losowo</string>
+    <string name="music_shuffle_off">Wyłącz odtwarzanie losowe</string>
+    <string name="music_repeat_on">Powtarzaj</string>
+    <string name="music_repeat_one">Powtarzaj ten utwór</string>
+    <string name="music_repeat_off">Wyłącz powtarzanie</string>
+    <string name="music_position">Pozycja w utworze</string>
+    <string name="music_loading">Wczytywanie…</string>
+    <string name="music_nothing_playing">Nic nie jest odtwarzane</string>
+    <string name="music_nothing_playing_body">Odtwórz album lub wykonawcę, a pojawi się tutaj.</string>
+    <string name="music_error_offline">Nie można połączyć się z serwerem.</string>
+    <string name="music_error_signed_out">Zaloguj się ponownie, aby odtwarzać.</string>
+    <string name="music_error_stopped">Serwer zatrzymał odtwarzanie.</string>
+    <string name="music_error_unplayable">Nie można odtworzyć tego utworu.</string>
+    <plurals name="music_error_unplayable_next">
+        <item quantity="one">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekundę.</item>
+        <item quantity="few">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekundy.</item>
+        <item quantity="many">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekund.</item>
+        <item quantity="other">Nie można odtworzyć tego utworu. Następny zacznie się za %1$d sekundy.</item>
+    </plurals>
+</resources>

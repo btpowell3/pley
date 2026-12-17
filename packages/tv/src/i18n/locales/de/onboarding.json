@@ -1,0 +1,113 @@
+{
+  "language": {
+    "choose": "Sprache auswählen"
+  },
+  "servers": {
+    "title": "Wähle deinen Server",
+    "enterAddress": "Adresse eingeben",
+    "searchNetwork": "Netzwerk durchsuchen",
+    "checkingSubnet": "{{subnet}}1-254 wird geprüft…",
+    "checkingNetwork": "Netzwerk wird geprüft…",
+    "looking": "Pley wird in deinem Netzwerk gesucht…",
+    "noneFound": "Keine Server gefunden. Prüfe, ob dieser Fernseher und der Server im selben Netzwerk sind.",
+    "forgetHint": "Halte OK auf einem gespeicherten Server gedrückt, um ihn zu vergessen.",
+    "forgetTitle": "{{name}} vergessen?",
+    "forgetBody": "Pley meldet diesen Fernseher dort ab und löscht, was davon gespeichert ist.",
+    "forget": "Vergessen",
+    "connecting": "Verbinde mit {{address}}…",
+    "cantReach": "Nicht erreichbar",
+    "lookalike": "Nicht dein gespeicherter Server",
+    "notEncrypted": "Nicht verschlüsselt",
+    "onNetwork": "In diesem Netzwerk",
+    "unencrypted": "{{address}} ist nicht verschlüsselt: Was du schaust, könnte unterwegs mitgelesen werden. Nutze seine https-Adresse, falls es eine gibt, oder drücke noch einmal Verbinden, um trotzdem fortzufahren."
+  },
+  "address": {
+    "title": "Gib die Adresse deines Servers ein",
+    "placeholder": "192.168.1.20 oder pley.example.com",
+    "checking": "Wird geprüft…",
+    "connect": "Verbinden",
+    "defaultPort": "Standardmäßig wird Port 7539 verwendet."
+  },
+  "problems": {
+    "badAddress": "Gib eine Adresse ein, etwa nas, 192.168.1.20 oder pley.example.com.",
+    "notPley": "Unter {{address}} antwortet etwas, aber es ist nicht Pley.",
+    "unreachable": "{{address}} ist nicht erreichbar: {{reason}}",
+    "noAnswerInTime": "keine rechtzeitige Antwort",
+    "nothingAnswers": "dort antwortet nichts"
+  },
+  "link": {
+    "title": "Bei Pley anmelden",
+    "twoStepRequired": "Dieser Server verlangt die Zwei-Faktor-Anmeldung: Dein Handy richtet sie ein, falls du das noch nicht getan hast.",
+    "changeServer": "Server wechseln",
+    "approveTitle": "Auf deinem Handy bestätigen",
+    "approveIntro": "Das Profil {{name}} braucht sein Passwort: Bestätige diesen Code auf einem Handy, das bei Pley angemeldet ist, und wähle dort {{name}}.",
+    "anotherIntro": "Bestätige diesen Code auf einem Handy, das bei Pley angemeldet ist, und wähle dort das Profil.",
+    "signedInAs": "Angemeldet als {{name}}",
+    "signedIn": "Angemeldet",
+    "gettingCode": "Code wird abgerufen…",
+    "waiting": "Warte auf Bestätigung…",
+    "retrying": "Server nicht erreichbar. Neuer Versuch in {{seconds}} s",
+    "declined": "Anfrage abgelehnt",
+    "expired": "Code abgelaufen: Drücke OK für einen neuen",
+    "scan": "Scanne den Code mit deinem Handy",
+    "goTo": "oder öffne <address>{{address}}</address>",
+    "enterCode": "und gib diesen Code ein",
+    "codeLabel": "Der Code: {{code}}",
+    "newCode": "Neuen Code holen",
+    "sameWifi": "Dein Handy muss im selben WLAN sein wie dieser Fernseher.",
+    "otherDevice": "Oder öffne Pley auf einem angemeldeten Gerät → Gerät verbinden",
+    "scanHint": "Mit der Handykamera scannen"
+  },
+  "profiles": {
+    "title": "Wer schaut?",
+    "signInAnother": "Mit anderem Profil anmelden",
+    "useAnother": "Anderes Profil verwenden",
+    "protected": "{{name}}, mit PIN geschützt",
+    "enterPin": "PIN von {{name}} eingeben",
+    "digits_one": "{{count}} Ziffer eingegeben",
+    "digits_other": "{{count}} Ziffern eingegeben",
+    "numberKeys": "Du kannst auch mit den Zifferntasten deiner Fernbedienung tippen.",
+    "cantReach": "Server nicht erreichbar: {{reason}}",
+    "wrongPin": "Falsche PIN.",
+    "throttled": "Zu oft die falsche PIN: Versuch es in ein paar Minuten erneut.",
+    "pinLocked": "Die PIN dieses Profils ist nach zu vielen Fehlversuchen gesperrt. Der Besitzer oder ein Administrator kann sie zurücksetzen.",
+    "notAllowed": "Du kannst nicht zu diesem Profil wechseln.",
+    "serverRefused": "Der Server hat abgelehnt: Versuch es erneut.",
+    "needsPassword": "Dieses Profil braucht sein Passwort: Melde dich erneut an, um es zu nutzen.",
+    "cantSwitch": "Mit dieser Anmeldung kannst du keine Profile wechseln.",
+    "unusable": "Dieses Profil kann in der App nicht verwendet werden."
+  },
+  "pad": {
+    "delete": "Löschen",
+    "ok": "OK",
+    "digit": "Ziffer {{digit}}"
+  },
+  "oauth": {
+    "invalidClient": "der Server kennt diese App nicht",
+    "unauthorizedClient": "der Server erlaubt dieser App diese Art der Anmeldung nicht",
+    "invalidGrant": "der Server hat diese Anmeldung abgelehnt",
+    "accessDenied": "die Anmeldung wurde abgelehnt",
+    "expiredToken": "der Code ist abgelaufen",
+    "invalidScope": "der Server hat abgelehnt, was diese App angefragt hat",
+    "invalidRequest": "der Server hat die Anfrage nicht verstanden",
+    "unsupportedGrantType": "der Server unterstützt diese Art der Anmeldung nicht",
+    "refused": "der Server hat abgelehnt ({{code}})"
+  },
+  "errors": {
+    "notAnAddress": "das ist keine Serveradresse",
+    "unencrypted": "die Adresse dieses Servers liegt nicht in deinem Netzwerk und die Verbindung ist unverschlüsselt: Öffne ihn über seine https-Adresse, um dich anzumelden",
+    "tooOld": "dieser Server ist zu alt für diese App",
+    "noCodes": "dieser Server kann Fernseher noch nicht per Code anmelden: Aktualisiere ihn",
+    "unknownApp": "dieser Server kennt die TV-Apps von Pley noch nicht: Aktualisiere ihn",
+    "unreachable": "der Server ist nicht erreichbar: Prüfe seine Adresse und ob er läuft",
+    "status": "der Server konnte nicht antworten (HTTP {{status}})",
+    "callsItself": "dieser Server nennt sich {{address}}: Öffne ihn unter dieser Adresse oder prüfe, ob der Proxy davor den Host-Header weitergibt",
+    "signInElsewhere": "dieser Server schickt Apps zum Anmelden an eine andere Adresse: Das unterstützt Pley nicht",
+    "approveElsewhere": "dieser Server schickt Leute zum Bestätigen von Fernsehern an eine andere Adresse: Das unterstützt Pley nicht",
+    "busy": "gerade melden sich hier zu viele Fernseher an: Versuch es in einer Minute erneut",
+    "codeUsed": "dieser Code funktioniert nicht mehr: Hol dir einen neuen",
+    "unreadable": "die Antwort des Servers ist nicht lesbar: Versuch es erneut",
+    "widerScope": "der Server hat mehr erlaubt, als diese App anfragt: abgemeldet",
+    "signInEnded": "Anmeldung beendet: Wähle den Server erneut"
+  }
+}

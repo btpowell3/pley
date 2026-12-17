@@ -1,0 +1,58 @@
+{
+  "language": {
+    "choose": "Sprache auswählen"
+  },
+  "servers": {
+    "title": "Wähle deinen Server",
+    "enterAddress": "Adresse eingeben",
+    "searchNetwork": "Dieses Netzwerk durchsuchen",
+    "forgetHint": "Halte OK auf einem gespeicherten Server gedrückt, um ihn zu vergessen.",
+    "checkingRange": "Prüfe {{subnet}}1-254…",
+    "checkingNetwork": "Prüfe dieses Netzwerk…",
+    "looking": "Suche Pley in deinem Netzwerk…",
+    "noneFound": "Keine Server gefunden. Achte darauf, dass dieser Fernseher und der Server im selben Netzwerk sind.",
+    "forgetTitle": "{{name}} vergessen?",
+    "forgetBody": "Pley meldet diesen Fernseher dort ab und löscht, was davon gespeichert wurde.",
+    "forget": "Vergessen",
+    "notYours": "Nicht dein gespeicherter Server",
+    "notEncrypted": "Nicht verschlüsselt",
+    "onNetwork": "In diesem Netzwerk",
+    "connecting": "Verbinde mit {{address}}…",
+    "unreachable": "Nicht erreichbar"
+  },
+  "address": {
+    "title": "Gib die Adresse deines Servers ein",
+    "placeholder": "192.168.1.20 oder pley.example.com",
+    "connect": "Verbinden",
+    "checking": "Wird geprüft…",
+    "port": "Standardmäßig wird Port {{port}} verwendet."
+  },
+  "problem": {
+    "unencrypted": "{{address}} ist nicht verschlüsselt: Was du schaust, könnte unterwegs mitgelesen werden. Nutze die https-Adresse, falls es eine gibt, oder drück erneut auf Verbinden, um trotzdem fortzufahren."
+  },
+  "link": {
+    "title": "Bei Pley anmelden",
+    "changeServer": "Server wechseln",
+    "scan": "Scanne den Code mit deinem Handy",
+    "goTo": "oder öffne",
+    "enterCode": "und gib diesen Code ein",
+    "sameWifi": "Dein Handy muss im selben WLAN sein wie dieser Fernseher.",
+    "otherDevice": "Oder öffne Pley auf einem angemeldeten Gerät → Fernseher verbinden",
+    "newCode": "Neuen Code holen",
+    "scanCamera": "Mit der Handykamera scannen",
+    "gettingCode": "Code wird abgerufen…",
+    "waiting": "Warte auf Bestätigung…",
+    "retrying": "Server nicht erreichbar. Neuer Versuch in {{seconds}} s",
+    "declined": "Anfrage abgelehnt",
+    "expired": "Code abgelaufen: Drück OK für einen neuen",
+    "signedInAs": "Angemeldet als {{name}}",
+    "signedIn": "Angemeldet",
+    "twoStepRequired": "Dieser Server verlangt die Zwei-Faktor-Anmeldung: Dein Handy richtet sie ein, falls du das noch nicht getan hast."
+  },
+  "approve": {
+    "title": "Auf deinem Handy bestätigen",
+    "intro": "Das Profil von {{name}} braucht sein Passwort: Genehmige diesen Code auf einem Handy, das bei Pley angemeldet ist, und wähle dort {{name}}.",
+    "anyTitle": "Als anderes Profil anmelden",
+    "anyIntro": "Genehmige diesen Code auf einem Handy, das bei Pley angemeldet ist, und wähle dort das Profil."
+  }
+}

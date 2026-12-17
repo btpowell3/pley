@@ -1,0 +1,21 @@
+{
+  "noDrive": {
+    "title": "Kein USB-Laufwerk",
+    "body": "Schließ ein USB-Laufwerk an den Fernseher an, um seine Videos hier abzuspielen."
+  },
+  "unreadable": {
+    "title": "Dieser Ordner kann nicht gelesen werden",
+    "body": "Vielleicht wurde das Laufwerk abgezogen."
+  },
+  "empty": {
+    "title": "Hier gibt es nichts abzuspielen",
+    "body": "In diesem Ordner sind keine Videos oder Ordner."
+  },
+  "space": "{{free}} von {{total}} frei",
+  "up": "Eine Ebene höher",
+  "resumesAt": "{{kind}} · Weiter bei {{time}}",
+  "playback": {
+    "stuck": "Dieser Fernseher spielt diese Datei nicht ab: Das Bild ist nie gestartet. Da kein Server sie umwandeln kann, versuch eine andere Kopie.",
+    "cantConvert": "Dieser Fernseher kann diese Datei nicht so abspielen, wie sie ist, und für eine Datei auf einem Laufwerk gibt es keinen Server, der sie umwandelt"
+  }
+}

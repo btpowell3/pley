@@ -1,0 +1,10 @@
+# Add-on to compose.rockchip.yaml, where RGA's device has a group other than
+# MPP's device: Pley sends every frame MPP decodes through RGA, so without
+# RGA's device the CPU decodes. setup.sh adds it where it finds one; by hand, add
+# this file after that one to COMPOSE_FILE in .env and set
+# PLEY_ROCKCHIP_EXTRA_GID.
+# A group of its own, since Compose refuses the same group twice in one file.
+services:
+  pley:
+    group_add:
+      - "${PLEY_ROCKCHIP_EXTRA_GID:?set PLEY_ROCKCHIP_EXTRA_GID in .env to the group of RGA's device, from: stat -c %g /dev/rga}"

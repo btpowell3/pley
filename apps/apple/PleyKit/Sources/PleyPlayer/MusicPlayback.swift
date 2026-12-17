@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import PleyCaps
 import PleyCommon
+import PleyData
 import PleyModel
 import PleyNetwork
 
@@ -32,9 +33,19 @@ public enum MusicError: Equatable, Sendable {
 public struct MusicState: Equatable, Sendable {
     /// The track playing; `nil` when nothing does (the queue is empty).
     public var track: ItemSummary?
-    /// The track's artist, else the album's.
-    public var artist: String? { track?.grandparentTitle.flatMap { $0.isEmpty ? nil : $0 } }
-    public var album: String? { track?.parentTitle.flatMap { $0.isEmpty ? nil : $0 } }
+    /// The track's artist, else the album's; a book's authors.
+    public var artist: String? {
+        if let book {
+            let names = Words.names(book.authors ?? [])
+            return names.isEmpty ? nil : names
+        }
+        return track?.grandparentTitle.flatMap { $0.isEmpty ? nil : $0 }
+    }
+    /// The album; a book's title.
+    public var album: String? {
+        if let book { return book.title.isEmpty ? nil : book.title }
+        return track?.parentTitle.flatMap { $0.isEmpty ? nil : $0 }
+    }
     public var albumId: Int? { track?.parentId }
     public var artistId: Int? { track?.grandparentId }
     /// The album art's path on the server: the track's own picture, else its album's poster.
@@ -54,8 +65,37 @@ public struct MusicState: Equatable, Sendable {
     /// The current track's place in `queue`.
     public var index = 0
     public var shuffle = false
+    /// The audiobook whose parts `queue` holds, in order; `nil` for music.
+    public var book: ItemSummary?
+    /// The chapters of the part playing (an .m4b's), by start; empty without.
+    public var chapters: [Chapter] = []
+    /// What it plays at: a book's speed, else 1.
+    public var speed: Double = 1
+    /// The chapter playing, by its place in `chapters`; `nil` without
+    /// chapters. Crossing into the next one changes the state, so the
+    /// system's Now Playing shows it.
+    public var chapter: Int?
 
     public init() {}
+
+    public var isBook: Bool { book != nil }
+
+    /// The chapter at `positionMs` of the part, by its place in `chapters`; `nil` without chapters.
+    public func chapterIndex(at positionMs: Int) -> Int? { Self.chapter(chapters, at: positionMs) }
+
+    /// The chapter of `chapters` at `positionMs`: the last one started by then, else the first.
+    public static func chapter(_ chapters: [Chapter], at positionMs: Int) -> Int? {
+        guard !chapters.isEmpty else { return nil }
+        return chapters.lastIndex { $0.startMs <= positionMs } ?? 0
+    }
+
+    /// Where chapter `index` ends: the next one's start, else its own end, else the part's.
+    public func chapterEnd(_ index: Int) -> Int {
+        guard chapters.indices.contains(index) else { return durationMs }
+        if index + 1 < chapters.count { return chapters[index + 1].startMs }
+        let end = chapters[index].endMs
+        return end > chapters[index].startMs ? (durationMs > 0 ? min(end, durationMs) : end) : durationMs
+    }
 
     /// Whether there is a queue: the mini player and Apple TV's Now Playing tab show.
     public var active: Bool { track != nil }
@@ -75,7 +115,8 @@ public struct MusicState: Equatable, Sendable {
     public static func == (a: MusicState, b: MusicState) -> Bool {
         a.track == b.track && a.durationMs == b.durationMs && a.playing == b.playing && a.loading == b.loading
             && a.ended == b.ended && a.error == b.error && a.queue == b.queue && a.index == b.index
-            && a.shuffle == b.shuffle
+            && a.shuffle == b.shuffle && a.book == b.book && a.chapters == b.chapters && a.speed == b.speed
+            && a.chapter == b.chapter
     }
 }
 
@@ -115,13 +156,26 @@ public struct MusicEnvironment {
     public var random: @Sendable (Int) -> Int
     /// What the profile's remotes call this device; `nil`: the server names it from the User-Agent.
     public var deviceName: String?
+    /// The chapters of a book's part (its file's, `GET /api/items/{id}`, else its download's details).
+    public var chapters: @MainActor (Int) async -> [Chapter]
+    /// The signed-in profile's downloads: a book's part downloaded plays from the device.
+    public var local: @MainActor () -> (any LocalMedia)?
+    /// Told how long a book played, in milliseconds of the clock (not of the
+    /// book: at 2× an hour of it is 30 minutes), for the profile's listening time.
+    public var listened: @MainActor (Int) -> Void
 
     public init(api: @escaping @MainActor () async throws -> PleyAPI, caps: @escaping @MainActor () async -> ClientCaps,
                 clientId: String, reporter: SessionReporter, late: @escaping @MainActor () async -> LateReports? = { nil },
                 clock: any PlayerClock = SystemPlayerClock(),
                 outputs: @escaping @MainActor () -> any MusicOutput = { AVMusicOutput() },
-                random: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) }, deviceName: String? = nil) {
+                random: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) }, deviceName: String? = nil,
+                chapters: @escaping @MainActor (Int) async -> [Chapter] = { _ in [] },
+                local: @escaping @MainActor () -> (any LocalMedia)? = { nil },
+                listened: @escaping @MainActor (Int) -> Void = { _ in }) {
         self.api = api
+        self.listened = listened
+        self.chapters = chapters
+        self.local = local
         self.deviceName = deviceName
         self.caps = caps
         self.clientId = clientId
@@ -152,8 +206,21 @@ public struct MusicEnvironment {
 ///
 /// It lives as long as the app (`AppModel.music`), so it plays on with no
 /// screen open, in the background too.
+///
+/// **Audiobooks** play here too (`play(book:)`), as on Android: the book's
+/// parts are the queue, in order, never shuffled, from where the profile
+/// is in it. A book plays at the books' speed (`setSpeed`; music always
+/// as recorded); next and previous go from chapter to chapter in a part
+/// with chapters (previous back to the chapter's start after its first
+/// 3 s), then from part to part; back 15 s and forward 30 s skip. A part
+/// downloaded plays from the device, reported without a session.
 @MainActor
 public final class MusicPlayback: ObservableObject {
+    /// A book's skips, in seconds.
+    public static let bookBack = 15
+    public static let bookForward = 30
+    /// The speeds a book plays at, as on the web.
+    public static let speeds: [Double] = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
     /// Progress reports while playing, as on the web.
     public static let progressEveryMs: Int64 = 10_000
     /// How often a paused track says so: the server counts a player it
@@ -188,12 +255,24 @@ public final class MusicPlayback: ObservableObject {
     private var fallback: PlaybackMode?
     /// New sessions asked for the current track since it last played.
     private var recreates = 0
-    private var moving = false
+    private var moving = false {
+        didSet { countListening() }
+    }
+    /// Since when a book's sound has moved, not yet told to `env.listened`.
+    private var listeningSince: Int64?
     private var loading = false
     private var ended = false
     private var error: MusicError?
     /// A report answered `404`: the next play starts a new session where it was.
     private var expired = false
+    /// The book playing; `nil` for music.
+    private var book: ItemSummary?
+    /// The books' speed, kept while music plays.
+    public private(set) var bookSpeed: Double = 1
+    private var chapters: [Chapter] = []
+    /// The part `chapters` are of.
+    private var chaptersOf: Int?
+    private var chapterTask: Task<Void, Never>?
 
     public init(environment: MusicEnvironment) {
         env = environment
@@ -202,6 +281,16 @@ public final class MusicPlayback: ObservableObject {
 
     /// Whether anything is queued.
     public var active: Bool { !queue.isEmpty }
+    /// The output's place moved to `ms` (twice a second while it plays):
+    /// the state follows when the media's length is learned, or when the
+    /// place crosses into another chapter.
+    func timeChanged(_ ms: Int, durationMs duration: Int) {
+        guard !ended else { return }
+        progress.positionMs = ms
+        let crossed = book != nil && !chapters.isEmpty && MusicState.chapter(chapters, at: ms) != state.chapter
+        if crossed || (duration > 0 && duration != state.durationMs) { publish() }
+    }
+
     /// The session of the track playing, by id, for the server's events.
     public var sessionId: String? { session?.id }
 
@@ -216,8 +305,38 @@ public final class MusicPlayback: ObservableObject {
     /// Plays `tracks` from `start`; with `shuffle`, in a random order that starts with that track.
     public func play(tracks: [ItemSummary], start: Int = 0, shuffle: Bool = false) {
         guard !tracks.isEmpty else { return }
+        setBook(nil)
         queue.start(tracks, at: start, shuffle: shuffle)
         startTrack(at: 0)
+    }
+
+    /// Plays `book`'s `parts` (in their order) from the one at `start`, `atMs` into it.
+    public func play(book: ItemSummary, parts: [ItemSummary], start: Int = 0, atMs: Int = 0) {
+        guard !parts.isEmpty else { return }
+        setBook(book)
+        queue.start(parts, at: parts.indices.contains(start) ? start : 0, shuffle: false)
+        startTrack(at: max(atMs, 0))
+    }
+
+    /// The books' speed (a device's own, kept by the app), clamped to `speeds`' range.
+    public func setSpeed(_ speed: Double) {
+        let clamped = min(max(speed, Self.speeds.first!), Self.speeds.last!)
+        guard clamped != bookSpeed else { return }
+        bookSpeed = clamped
+        if book != nil { out?.setSpeed(clamped) }
+        publish()
+    }
+
+    /// Forward (positive) or back by `seconds`, within the part.
+    public func skip(seconds: Int) {
+        let end = state.durationMs > 0 ? state.durationMs : Int.max
+        seek(toMs: min(max(positionMs + seconds * 1000, 0), end))
+    }
+
+    /// The start of chapter `index` of the part playing.
+    public func jumpToChapter(_ index: Int) {
+        guard chapters.indices.contains(index) else { return }
+        seek(toMs: chapters[index].startMs)
     }
 
     /// Plays; after the queue's end or a failure, starts the current track again.
@@ -240,12 +359,34 @@ public final class MusicPlayback: ObservableObject {
         if let out, out.playWhenReady, !ended, error == nil { pause() } else { play() }
     }
 
+    /// The next track; in a book, the next chapter, else the next part.
     public func next() {
+        // Before the first chapter starts (an opening the chapters skip), that chapter is next.
+        if seekable, let first = chapters.first, positionMs < first.startMs {
+            jumpToChapter(0)
+            return
+        }
+        if seekable, let at = state.chapterIndex(at: positionMs), at + 1 < chapters.count {
+            jumpToChapter(at + 1)
+            return
+        }
         if queue.next() { startTrack(at: 0) }
     }
 
-    /// Back to the start of the track, or the track before when it has played 3 s or less.
+    /// Back to the start of the track, or the track before when it has played 3 s or less;
+    /// in a book with chapters, by chapter the same way, then to the part before.
     public func previous() {
+        if seekable, let at = state.chapterIndex(at: positionMs) {
+            let into = positionMs - chapters[at].startMs
+            if into > MusicQueue.restartAfterMs {
+                jumpToChapter(at)
+                return
+            }
+            if at > 0 {
+                jumpToChapter(at - 1)
+                return
+            }
+        }
         switch queue.previous(positionMs: out?.positionMs ?? 0) {
         case .moved:
             startTrack(at: 0)
@@ -264,6 +405,8 @@ public final class MusicPlayback: ObservableObject {
         let target = max(positionMs, 0)
         out?.seek(toMs: target)
         progress.positionMs = target
+        // Into another chapter: the state, and the system's Now Playing, follow.
+        if book != nil { publish() }
     }
 
     /// Plays the queue's track at `position`.
@@ -272,6 +415,8 @@ public final class MusicPlayback: ObservableObject {
     }
 
     public func setShuffle(_ shuffle: Bool) {
+        // A book's parts play in their order.
+        guard book == nil else { return }
         queue.setShuffle(shuffle)
         publish()
     }
@@ -291,7 +436,7 @@ public final class MusicPlayback: ObservableObject {
     /// playing now, as this device's own buttons would, then reported at
     /// once, so the remote sees it. A seek stops at the start and the end,
     /// a skip counts from where the track is, and next at the queue's end
-    /// does nothing. A new track tells the server as its session starts.
+    /// moves nothing. A new track tells the server as its session starts.
     public func obey(_ command: PlayerCommand, for sessionId: String) {
         guard let session, session.id == sessionId, !ended, error == nil else { return }
         switch command.command {
@@ -309,12 +454,13 @@ public final class MusicPlayback: ObservableObject {
             let at = min(max(target, 0), end)
             seek(toMs: at)
             session.progress(positionMs: at, state: state.playing ? .playing : .paused)
-        case .next:
-            next()
-        case .previous:
-            previous()
-            // Back to the start of this track: the same session, moved.
-            if self.session === session { session.progress(positionMs: 0, state: state.playing ? .playing : .paused) }
+        case .next, .previous:
+            if command.command == .next { next() } else { previous() }
+            // Still this track (another chapter, its start, or the queue's end):
+            // the same session, reported where it now is.
+            if self.session === session {
+                session.progress(positionMs: progress.positionMs, state: state.playing ? .playing : .paused)
+            }
         default:
             break
         }
@@ -345,6 +491,7 @@ public final class MusicPlayback: ObservableObject {
         out?.release()
         out = nil
         queue.clear()
+        setBook(nil)
         fallback = nil
         recreates = 0
         moving = false
@@ -361,6 +508,7 @@ public final class MusicPlayback: ObservableObject {
     /// the sound moves, and `paused` while paused once `pausedEveryMs` has
     /// gone by since the last.
     func reportProgress() {
+        countListening()
         guard let session, !ended, error == nil else { return }
         if moving {
             session.progress(positionMs: lastPosition, state: .playing)
@@ -376,19 +524,56 @@ public final class MusicPlayback: ObservableObject {
 
     // MARK: Inside
 
+    /// Tells `env.listened` how long the book played since it was last
+    /// told, and starts again from now while a book's sound moves.
+    private func countListening() {
+        let now = env.clock.now()
+        if let since = listeningSince, now > since { env.listened(Int(now - since)) }
+        listeningSince = moving && book != nil ? now : nil
+    }
+
     private var lastPosition: Int { max(out?.positionMs ?? 0, 0) }
+
+    /// A part with chapters that can move now.
+    private var seekable: Bool { book != nil && !chapters.isEmpty && session != nil && !ended && error == nil }
+
+    /// What plays is `book` (`nil`: music): its chapters go, and the output takes its speed.
+    private func setBook(_ book: ItemSummary?) {
+        countListening()
+        self.book = book
+        countListening()
+        chapterTask?.cancel()
+        chapterTask = nil
+        chapters = []
+        chaptersOf = nil
+        out?.setSpeed(book == nil ? 1 : bookSpeed)
+    }
+
+    /// Reads the chapters of `part`, the book's part about to play, unless they are read.
+    private func readChapters(_ part: ItemSummary) {
+        guard book != nil, chaptersOf != part.id else { return }
+        chapterTask?.cancel()
+        chapters = []
+        chaptersOf = part.id
+        let id = part.id
+        let read = env.chapters
+        chapterTask = Task { [weak self] in
+            let found = await read(id)
+            guard let self, !Task.isCancelled, self.chaptersOf == id else { return }
+            self.chapters = found.filter { $0.endMs <= 0 || $0.endMs > $0.startMs }.sorted { $0.startMs < $1.startMs }
+            self.publish()
+        }
+    }
 
     /// The output, made the first time music plays.
     private func output() -> any MusicOutput {
         if let out { return out }
         let made = env.outputs()
         out = made
+        made.setSpeed(book == nil ? 1 : bookSpeed)
         if let avOutput = made as? AVMusicOutput {
             avOutput.onTime = { [weak self] ms in
-                guard let self, !self.ended else { return }
-                self.progress.positionMs = ms
-                let duration = avOutput.durationMs
-                if duration > 0, duration != self.state.durationMs { self.publish() }
+                self?.timeChanged(ms, durationMs: avOutput.durationMs)
             }
         }
         let events = made.events
@@ -422,16 +607,32 @@ public final class MusicPlayback: ObservableObject {
         moving = false
         progress.positionMs = atMs
         progress.durationMs = track.durationMs ?? 0
+        readChapters(track)
         publish()
         let env = env
         let mode = fallback ?? .auto
+        // A book's part downloaded plays from the device, unless it couldn't (then the server converts it).
+        let downloaded = book != nil && fallback == nil ? env.local().flatMap { local in
+            local.part(track.id).map { (local, $0) }
+        } : nil
         loadTask = Task { [weak self] in
             // The session before goes first (stopped, then DELETE): the server's conversions.
             await env.reporter.flush(timeoutMs: Self.flushMs, clock: env.clock)
             do {
                 let api = try await env.api()
-                let caps = await env.caps()
                 let late = await env.late()
+                if let (local, part) = downloaded {
+                    let duration = part.durationMs ?? track.durationMs
+                    let id = track.id
+                    let started = ServerPlaybackSession.local(
+                        api: api, itemId: id, fileId: part.fileId, url: part.file.url, durationMs: duration ?? 0,
+                        reporter: env.reporter, late: late,
+                        played: { [weak local] in local?.played(id, positionMs: $0, durationMs: duration) })
+                    guard let self, asked == self.generation, !Task.isCancelled else { return }
+                    self.loaded(started, url: part.file.url, at: atMs, play: wantPlay)
+                    return
+                }
+                let caps = await env.caps()
                 let request = PlaybackRequest(itemId: track.id, startMs: atMs > 0 ? atMs : nil, mode: mode,
                                               clientId: env.clientId, keyedUrls: true, controls: Self.controls,
                                               deviceName: env.deviceName, caps: caps)
@@ -577,6 +778,10 @@ public final class MusicPlayback: ObservableObject {
         next.queue = queue.tracks
         next.index = queue.index
         next.shuffle = queue.shuffle
+        next.book = book
+        next.chapters = chapters
+        next.speed = book == nil ? 1 : bookSpeed
+        next.chapter = book == nil ? nil : MusicState.chapter(chapters, at: progress.positionMs)
         let media = out?.durationMs ?? 0
         next.durationMs = media > 0 ? media : progress.durationMs > 0 ? progress.durationMs : queue.current?.durationMs ?? 0
         if progress.durationMs != next.durationMs { progress.durationMs = next.durationMs }

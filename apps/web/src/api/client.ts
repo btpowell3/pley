@@ -1,4 +1,4 @@
-import { currentLanguage, t } from "@/i18n";
+import { currentLanguage, currentLocale, t } from "@/i18n";
 
 export type ApiErrorCode =
   | "bad_request"
@@ -41,8 +41,9 @@ export function isApiError(err: unknown, status?: number): err is ApiError {
 
 export function errorMessage(err: unknown): string {
   const message = err instanceof ApiError ? err.message || err.code : err instanceof Error ? err.message : String(err);
-  // Server messages are lowercase phrases ("this account is disabled").
-  return message ? message.charAt(0).toUpperCase() + message.slice(1) : message;
+  // Server messages are lowercase phrases ("this account is disabled"); the
+  // capital is the language shown's (Turkish "istek" starts "İstek").
+  return message ? message.charAt(0).toLocaleUpperCase(currentLocale()) + message.slice(1) : message;
 }
 
 let unauthorizedHandler: (() => void) | null = null;

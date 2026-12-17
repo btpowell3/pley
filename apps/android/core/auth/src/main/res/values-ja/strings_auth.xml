@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_not_an_address">サーバーのアドレスではありません</string>
+    <string name="auth_unencrypted">このサーバーのアドレスはネットワーク外にあり、接続が暗号化されていません。サインインするにはhttpsのアドレスで開いてください</string>
+    <string name="auth_too_old">このサーバーはこのアプリには古すぎます</string>
+    <string name="auth_redirected">このサーバーは別のアドレスで応答しています。そのアドレスで開いてください</string>
+    <string name="auth_other_issuer">このサーバーは自身を%1$sと名乗っています。そのアドレスで開くか、前段のプロキシーがHostを渡しているか確認してください</string>
+    <string name="auth_other_endpoint">このサーバーはアプリを別のアドレスでサインインさせますが、Pleyは対応していません</string>
+    <string name="auth_not_your_server">そのアドレスでは別のデバイスが応答しています</string>
+    <string name="auth_no_browser">このデバイスにはサインインに使えるブラウザーがありません</string>
+
+    <string name="auth_unreadable">サーバーの応答を読み取れません。もう一度お試しください</string>
+    <string name="auth_server_failed">サーバーが応答できませんでした（HTTP %1$d）</string>
+    <string name="auth_refused">サーバーに拒否されました。もう一度お試しください</string>
+    <string name="auth_refused_said">サーバーに拒否されました：%1$s</string>
+    <string name="auth_refused_code">サーバーに拒否されました（%1$s）</string>
+    <string name="auth_refused_status">サーバーに拒否されました（HTTP %1$d）</string>
+
+    <string name="auth_other_server">サインインしたサーバーとは別のサーバーから応答がありました。もう一度お試しください</string>
+    <string name="auth_denied">アプリが許可されませんでした</string>
+    <string name="auth_no_code">サーバーからコードが届きませんでした。もう一度お試しください</string>
+    <string name="auth_too_long">サインインに時間がかかりすぎました。もう一度お試しください</string>
+    <string name="auth_not_finished">サインインを完了できませんでした。もう一度お試しください</string>
+
+    <string name="auth_no_codes">このサーバーはまだコードでサインインできません。サーバーを更新するか、パスワードでサインインしてください</string>
+    <string name="auth_code_used">このコードはもう使えません。新しいコードを取得してください</string>
+
+    <string name="auth_cant_switch">このサインインではプロフィールを切り替えられません。許可するにはもう一度サインインしてください</string>
+    <string name="auth_profile_locked">このプロフィールはアプリから使えません</string>
+    <string name="auth_wrong_pin">PINが違います</string>
+    <string name="auth_throttled">PINの入力ミスが多すぎます。数分後にもう一度お試しください</string>
+    <string name="auth_pin_locked">入力ミスが多すぎたため、このプロフィールのPINはロックされています。所有者か管理者がリセットできます</string>
+    <string name="auth_needs_password">このプロフィールにはパスワードが必要です。使用するにはもう一度サインインしてください</string>
+    <string name="auth_not_allowed">このプロフィールには切り替えられません</string>
+
+    <string name="auth_signed_out">サインアウトされました。もう一度サインインしてください</string>
+    <string name="auth_unreadable_here">このデバイスでサインイン情報を読み取れなくなりました。もう一度サインインしてください</string>
+    <string name="auth_not_kept">このデバイスにサインイン情報を保存できませんでした。もう一度サインインしてください</string>
+    <string name="auth_wider_scope">サーバーがこのアプリの要求以上の権限を許可したため、サインアウトしました</string>
+</resources>

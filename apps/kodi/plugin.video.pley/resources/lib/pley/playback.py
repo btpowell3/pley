@@ -25,6 +25,10 @@ OLD_QUALITY = "quality"
 # Where Automatic keeps the ceiling of a network found slow, for each server.
 CEILING = "auto_ceiling:"
 
+# A Home property: the queue (queue()) whose place to start hasn't been
+# played yet.
+START_ONCE = "pley.start_once"
+
 MIME = {
     "mkv": "video/x-matroska",
     "matroska": "video/x-matroska",
@@ -39,6 +43,9 @@ MIME = {
     "mp3": "audio/mpeg",
     "flac": "audio/flac",
     "m4a": "audio/mp4",
+    # An audiobook's .m4b is the MP4 audio it is (the server sends it so).
+    "m4b": "audio/mp4",
+    "aac": "audio/aac",
     "ogg": "audio/ogg",
     "opus": "audio/ogg",
     "wav": "audio/wav",
@@ -115,7 +122,7 @@ def prepare(
     if detail:
         li = listing.list_item(base, detail)
         listing.video_details(li, detail, base)
-        if detail["kind"] not in listing.MUSIC:
+        if detail["kind"] not in listing.AUDIO:
             # Kodi starts where this says, whatever it was asked: where
             # the server was told to start (none for "from the start").
             li.getVideoInfoTag().setResumePoint(start_ms / 1000.0, duration_ms / 1000.0)
@@ -145,7 +152,12 @@ def prepare(
         "kind": (detail or {}).get("kind") or kind,
         "markers": markers,
     }
-    if (detail or {}).get("kind") not in listing.MUSIC:
+    if playing["kind"] in listing.AUDIO and start_ms > 0:
+        # Kodi's music player starts a file at its beginning: the service
+        # takes it where it was asked to start once it plays (a book's
+        # part where it was left, a cast's place).
+        playing["start_ms"] = int(start_ms)
+    if playing["kind"] not in listing.AUDIO:
         # The account's audio and subtitles, which the service shows in Kodi.
         playing["tracks"] = tracks.layout(info, file)
         # The Quality menu (Kodi's setting) as the file offers it, and its
@@ -170,7 +182,8 @@ def prepare(
 
 def obeys(item_id: int, kind=None, file=None) -> list:
     """What the user's remote may do with this playback (remote.controls):
-    a track's, one in Kodi's music queue or known to be music; a video's
+    a track's, one in Kodi's music queue or known to be music or a book's
+    part; a video's
     otherwise, with next for an episode (the one after it, as Up Next
     plays) or when Kodi's queue has something after it, audio and
     subtitles when `file` (its details) has tracks of them, and the
@@ -178,7 +191,7 @@ def obeys(item_id: int, kind=None, file=None) -> list:
     both tracks: most files have them, and a remote offers only the tracks
     the session lists."""
     place = remote.queue_place(item_id)
-    music = (place is not None and place[0] == "music") or kind in listing.MUSIC
+    music = (place is not None and place[0] == "music") or kind in listing.AUDIO
     if music:
         return remote.controls("music")
     has_next = (place is not None and place[1] + 1 < place[2]) or kind == "episode"
@@ -238,8 +251,13 @@ def queue(base: str, items: list, at: int = 0, shuffle: bool = False, music: boo
     (the web's audio queue)."""
     playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC if music else xbmc.PLAYLIST_VIDEO)
     playlist.clear()
+    # The place to start holds for the queue's first play only: the entry
+    # played again (Previous, Repeat) starts as any other (plugin.route_play).
+    kodi.clear_property(START_ONCE)
     for place, item in enumerate(items):
-        more = {"start": int(start_ms)} if place == at and start_ms > 0 and not shuffle else {}
+        more = {"start": int(start_ms), "queued": 1} if place == at and start_ms > 0 and not shuffle else {}
+        if more:
+            kodi.set_property(START_ONCE, "%s %d" % (item["id"], int(start_ms)))
         playlist.add(play_url(item["id"], **more), listing.list_item(base, item))
     if shuffle:
         playlist.shuffle()
@@ -262,6 +280,81 @@ def music_tracks(client, item: dict) -> list:
     albums = newest_first(children(item["id"]))
     lists = api.together(*[lambda a=a: children(a["id"]) for a in albums]) if albums else []
     return [track for found in lists for track in found or []]
+
+
+# ------------------------------------------------------------- audiobooks
+
+
+def book_parts(client, book_id: int) -> list:
+    """An audiobook's parts, its files in order (one for a book in one
+    file), with how far each is heard."""
+    found = client.get("/api/items/%d/children" % book_id).get("items", [])
+    return [part for part in found if part.get("kind") == "part"]
+
+
+def resume_at(part) -> int:
+    """Where a part goes on: where it was left, unless it was heard to its
+    end (the web's resumeAt)."""
+    state = (part or {}).get("user_state") or {}
+    return 0 if state.get("watched") else max(int(state.get("position_ms") or 0), 0)
+
+
+def book_place(parts: list, deck=None, from_start: bool = False) -> tuple:
+    """(part, position) Play takes a book up at: the server's on-deck part
+    (`deck`, the one part way through, else the next to hear), where it was
+    left in it; the first part from its start with `from_start`, or once
+    the server names none of these parts."""
+    at = next((i for i, part in enumerate(parts) if part.get("id") == (deck or {}).get("id")), None)
+    if from_start or at is None:
+        return 0, 0
+    return at, resume_at(parts[at])
+
+
+def book_queue(client, item: dict, from_start: bool = False, start_ms=None) -> tuple:
+    """(parts, at, start_ms): what plays an audiobook (`item`, or one of its
+    parts), every part in order: a book from where the profile is in it on
+    any device, asked of the server now (`from_start`: the first part from
+    its start); a part from where it was left in it, or `start_ms` (a
+    cast's place, a chapter's start). No parts: nothing to play."""
+    if item.get("kind") == "part":
+        if item.get("parent_id") is None:
+            return [], 0, 0
+        parts = book_parts(client, item["parent_id"])
+        at = next((i for i, part in enumerate(parts) if part.get("id") == item.get("id")), None)
+        if at is None:
+            parts, at = [item], 0
+        return parts, at, resume_at(parts[at]) if start_ms is None else max(int(start_ms), 0)
+    parts, deck = api.together(
+        lambda: book_parts(client, item["id"]),
+        lambda: (client.get("/api/items/%d/on-deck" % item["id"]) or {}).get("item"),
+    )
+    at, start = book_place(parts, deck, from_start)
+    if start_ms is not None and not from_start:
+        start = max(int(start_ms), 0)
+    return parts, at, start
+
+
+def playing_part(parts: list):
+    """The part of `parts` Kodi's music player has now, playing or paused
+    (None: other music, or none): the music queue's current entry."""
+    try:
+        if not xbmc.Player().isPlayingAudio():
+            return None
+        playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
+        at = playlist.getposition()
+    except RuntimeError:
+        return None
+    params = remote.entry_params(playlist, at) if at >= 0 else {}
+    if params.get("route") != "play":
+        return None
+    return next((part for part in parts if str(part.get("id")) == params.get("id")), None)
+
+
+def play_book(base: str, parts: list, at: int, start_ms: int, player) -> None:
+    """The parts as Kodi's music queue, from part `at`, `start_ms` into it
+    (book_queue): Previous and Next go through them."""
+    queue_, at = queue(base, parts, at, start_ms=start_ms)
+    player.play(queue_, startpos=at)
 
 
 def chosen_quality() -> str:

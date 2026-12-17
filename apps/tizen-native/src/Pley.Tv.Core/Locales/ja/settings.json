@@ -1,0 +1,169 @@
+{
+  "language": {
+    "label": "言語",
+    "automatic": "自動（{{language}}）"
+  },
+  "dateFormat": {
+    "label": "日付の形式",
+    "automatic": "自動（{{example}}）"
+  },
+  "timeFormat": {
+    "label": "時刻の形式",
+    "automatic": "自動（{{example}}）",
+    "hours24": "24時間制（{{example}}）",
+    "hours12": "12時間制（{{example}}）"
+  },
+  "title": "設定",
+  "categories": {
+    "profile": "プロフィール",
+    "playback": "再生",
+    "audio": "音声",
+    "display": "字幕と表示",
+    "appearance": "外観",
+    "server": "サーバー",
+    "diagnostics": "診断",
+    "about": "このアプリについて",
+    "signOut": "サインアウト"
+  },
+  "profile": {
+    "roleManaged": "管理対象プロフィール",
+    "switchProfile": "プロフィールを切り替え",
+    "audioLanguage": "音声の言語",
+    "subtitles": "字幕",
+    "subtitleLanguage": "字幕の言語",
+    "fileDefault": "ファイルの既定",
+    "sameAsAudio": "音声の言語と同じ",
+    "changeOnWeb": "ウェブで変更",
+    "readOnly": "このサーバーではアプリから変更できません。ウェブで変更してください",
+    "saved": "保存しました",
+    "history": "視聴履歴",
+    "sortLibraries": "ライブラリを並べ替え",
+    "sortLibrariesValue": "あなたの並び順（すべてのデバイス）",
+    "alwaysStartAs": "起動時のプロフィール",
+    "usedLast": "最後に使ったプロフィール",
+    "manageWeb": "ウェブでアカウントを管理",
+    "manageWebValue": "名前、画像、パスワード、PIN、2段階サインイン、デバイスとアプリ"
+  },
+  "subtitleModes": {
+    "off": "オフ",
+    "offHint": "オンにするまで字幕は表示されません。",
+    "forced": "外国語の会話のみ",
+    "forcedHint": "看板や外国語の会話用の強制字幕だけを表示します。",
+    "foreign": "音声が別の言語のとき",
+    "foreignHint": "音声が字幕の言語でないときに、すべての字幕を表示します。",
+    "always": "常に表示",
+    "alwaysHint": "あなたの言語の字幕があれば、常に表示します。"
+  },
+  "web": {
+    "title": "ウェブでアカウントを管理",
+    "body": "スマートフォンでコードをスキャンするか、同じネットワーク上のスマートフォンやパソコンで次のアドレスにアクセスしてください："
+  },
+  "signOut": {
+    "title": "サインアウトしますか？",
+    "body": "{{server}}からサインアウトします。",
+    "intro": "このテレビを{{server}}からサインアウトします。もう一度サインインするには新しいリンクコードが必要です。"
+  },
+  "playback": {
+    "quality": "画質",
+    "original": "オリジナル",
+    "originalHint": "最高画質。接続が遅いとバッファリングすることがあります。",
+    "automatic": "自動",
+    "automaticHint": "状況に合わせて自動で調整します。",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "autoplay": "次のエピソードを自動再生",
+    "autoplayHint": "10秒のカウントダウン後",
+    "details": "再生の詳細",
+    "detailsHint": "動画の再生方法（ダイレクト、リマックス、トランスコード）を動画の上に表示"
+  },
+  "audio": {
+    "intro": "サラウンド音声をテレビやレシーバーに送るか、ここでデコードします。",
+    "dtsHd": "DTS-HDとDTS:X",
+    "auto": "自動",
+    "autoHint": "テレビやレシーバーの対応に合わせる",
+    "on": "オン",
+    "onHint": "常にパススルー",
+    "off": "オフ",
+    "offHint": "パススルーしない（Pleyが変換）"
+  },
+  "display": {
+    "subtitleSize": "字幕のサイズ",
+    "subtitleBackground": "字幕の背景",
+    "subtitleFont": "字幕のフォント",
+    "subtitlePosition": "字幕の位置",
+    "reduceMotion": "動きを減らす",
+    "reduceMotionHint": "ズーム、スライド、フェードなし。その場で切り替わります",
+    "sizes": {
+      "small": "小",
+      "normal": "標準",
+      "large": "大",
+      "huge": "特大"
+    },
+    "backgrounds": {
+      "none": "なし",
+      "darkBox": "暗いボックス"
+    },
+    "fonts": {
+      "sans": "ゴシック体",
+      "serif": "明朝体",
+      "monospace": "等幅",
+      "casual": "カジュアル"
+    },
+    "positions": {
+      "bottom": "下",
+      "raised": "少し上",
+      "higher": "上",
+      "highest": "最上部"
+    }
+  },
+  "appearance": {
+    "theme": "テーマ",
+    "themeHint": "このテレビでのPleyの見た目です。プロフィールごとに保存されます。",
+    "accent": "アクセント",
+    "accentHint": "ボタン、リンク、その他の目立つ要素に使われます。",
+    "own": "既定",
+    "names": {
+      "midnight": "ミッドナイト",
+      "midday": "ミッドデイ",
+      "starlight": "スターライト",
+      "twilight": "トワイライト",
+      "moonlight": "ムーンライト",
+      "nightshade": "ナイトシェード",
+      "greenlight": "グリーンライト",
+      "sunshine": "サンシャイン",
+      "blacklight": "ブラックライト"
+    },
+    "about": {
+      "midnight": "照明を消して、ポップコーンを",
+      "midday": "真夜中、でもブランチ",
+      "starlight": "シャンパン、二日酔いなし",
+      "twilight": "夕焼け、日焼けなし",
+      "moonlight": "タキシードモード",
+      "nightshade": "シダの陰にひそむ",
+      "greenlight": "室内で森林浴",
+      "sunshine": "ジュースパック公認",
+      "blacklight": "色はゼロ、気負いもゼロ"
+    },
+    "accents": {
+      "sky": "スカイ",
+      "violet": "バイオレット",
+      "miami": "マイアミ",
+      "gold": "ゴールド",
+      "mint": "ミント",
+      "amber": "アンバー"
+    }
+  },
+  "server": {
+    "value": "このテレビが使うサーバー",
+    "unknown": "サーバーなし",
+    "switch": "サーバーを切り替え"
+  },
+  "diagnostics": {
+    "open": "診断を開く",
+    "openValue": "このテレビがデコードして表示できるものとその理由"
+  },
+  "about": {
+    "version": "バージョン",
+    "licences": "オープンソースライセンス",
+    "credits": "クレジット"
+  }
+}

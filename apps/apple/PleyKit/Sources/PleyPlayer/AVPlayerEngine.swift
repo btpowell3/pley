@@ -179,6 +179,10 @@ public final class AVPlayerEngine: PlayerEngine {
         return Self.ms(item.currentTime()) ?? 0
     }
 
+    public func playsExternally() -> Bool {
+        !closed && player.isExternalPlaybackActive
+    }
+
     public func setMaximumResolution(width: Int, height: Int) {
         maximumResolution = CGSize(width: max(width, 0), height: max(height, 0))
         item?.preferredMaximumResolution = maximumResolution

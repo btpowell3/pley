@@ -1,0 +1,202 @@
+{
+  "watched": "Gesehen",
+  "smart": "Intelligent",
+  "nothingToPlay": "Nichts zum Abspielen",
+  "actions": {
+    "markWatched": "Als gesehen markieren",
+    "markUnwatched": "Als nicht gesehen markieren",
+    "addToMyList": "Zu „Meine Liste“ hinzufügen",
+    "removeFromMyList": "Aus „Meine Liste“ entfernen",
+    "addToPlaylist": "Zur Playlist hinzufügen",
+    "removeFromContinueWatching": "Aus „Weiterschauen“ entfernen",
+    "goToShow": "Zur Serie",
+    "goToSeason": "Zur Staffel",
+    "goToArtist": "Zum Künstler",
+    "goTo": "Zu {{title}}",
+    "playEpisode": "{{episode}} abspielen",
+    "resumeEpisode": "{{episode}} fortsetzen",
+    "audioAndSubtitles": "Audio und Untertitel",
+    "shuffle": "Zufallswiedergabe",
+    "nowPlaying": "Läuft gerade",
+    "rename": "Umbenennen",
+    "move": "Verschieben",
+    "removeFromPlaylist": "Aus der Playlist entfernen"
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} Staffel",
+    "seasons_other": "{{count, number}} Staffeln",
+    "episodes_one": "{{count, number}} Folge",
+    "episodes_other": "{{count, number}} Folgen",
+    "albums_one": "{{count, number}} Album",
+    "albums_other": "{{count, number}} Alben",
+    "tracks_one": "{{count, number}} Titel",
+    "tracks_other": "{{count, number}} Titel"
+  },
+  "seasons": {
+    "noEpisodes": "Keine Folgen gefunden."
+  },
+  "page": {
+    "rows": {
+      "seasons": "Staffeln",
+      "castAndCrew": "Besetzung und Team",
+      "extras": "Extras",
+      "moreLikeThis": "Ähnliche Titel",
+      "collections": "Sammlungen"
+    },
+    "mediaInfo": "Medieninfo",
+    "about": "Details",
+    "version": "Version",
+    "audio": "Audio",
+    "subtitles": "Untertitel",
+    "versionIs": "Version: {{value}}",
+    "audioIs": "Audio: {{value}}",
+    "subtitlesIs": "Untertitel: {{value}}",
+    "yourRating": "Deine Bewertung"
+  },
+  "extras": {
+    "trailer": "Trailer",
+    "featurette": "Featurette",
+    "behindTheScenes": "Hinter den Kulissen",
+    "deletedScene": "Entfallene Szene",
+    "interview": "Interview",
+    "scene": "Szene",
+    "short": "Kurzfilm",
+    "other": "Extra"
+  },
+  "roles": {
+    "actor": "Darsteller",
+    "creator": "Idee",
+    "director": "Regie",
+    "writer": "Drehbuch",
+    "producer": "Produktion",
+    "crew": "Team",
+    "guestStar": "Gaststar",
+    "as": "als {{character}}",
+    "withEpisodes_one": "{{role}} ({{count, number}} Folge)",
+    "withEpisodes_other": "{{role}} ({{count, number}} Folgen)"
+  },
+  "person": {
+    "rows": {
+      "acting": "Schauspiel",
+      "directing": "Regie",
+      "creating": "Idee",
+      "writing": "Drehbuch",
+      "producing": "Produktion"
+    },
+    "inLibraries": "{{counts}} in deinen Mediatheken",
+    "notFound": "Person nicht gefunden. Unter diesem Link hat niemand etwas in deinen Mediatheken.",
+    "nothing": "Hier gibt es nichts zu zeigen."
+  },
+  "collection": {
+    "label": "Sammlung",
+    "empty": "Diese Sammlung ist noch leer.",
+    "noEpisodes": "Diese Serie hat noch keine Folgen.",
+    "order": {
+      "release": "Nach Erscheinungsdatum",
+      "title": "Nach Titel",
+      "custom": "Eigene Reihenfolge"
+    },
+    "onlyLibrary": "Nur {{library}}"
+  },
+  "smartFilter": {
+    "genre": "Genre: {{value}}",
+    "label": "Label: {{value}}",
+    "studio": "Studio: {{value}}",
+    "rated": "Freigabe: {{value}}",
+    "watched": "Gesehen",
+    "unwatched": "Nicht gesehen",
+    "inProgress": "Angefangen",
+    "notInProgress": "Nicht angefangen",
+    "year": "Aus {{value}}",
+    "after": "Nach {{value}}",
+    "before": "Vor {{value}}",
+    "decade": "{{value}}er",
+    "limit": "Höchstens {{value}}",
+    "other": "{{name}}: {{value}}",
+    "sortedBy": "Sortiert nach {{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "Nach Titel",
+        "desc": "Nach Titel, Z bis A"
+      },
+      "year": {
+        "asc": "Älteste zuerst",
+        "desc": "Neueste zuerst"
+      },
+      "originallyAvailableAt": {
+        "asc": "Früheste Veröffentlichung zuerst",
+        "desc": "Neueste Veröffentlichung zuerst"
+      },
+      "addedAt": {
+        "asc": "Älteste Zugänge zuerst",
+        "desc": "Neueste Zugänge zuerst"
+      },
+      "rating": {
+        "asc": "Schlechteste Bewertung zuerst",
+        "desc": "Beste Bewertung zuerst"
+      },
+      "userRating": {
+        "asc": "Deine schlechteste Bewertung zuerst",
+        "desc": "Deine beste Bewertung zuerst"
+      },
+      "lastViewedAt": {
+        "asc": "Am längsten nicht abgespielt zuerst",
+        "desc": "Zuletzt abgespielt zuerst"
+      },
+      "duration": {
+        "asc": "Kürzeste zuerst",
+        "desc": "Längste zuerst"
+      },
+      "viewCount": {
+        "asc": "Am seltensten abgespielt zuerst",
+        "desc": "Am häufigsten abgespielt zuerst"
+      }
+    }
+  },
+  "music": {
+    "artist": "Künstler",
+    "albums": "Alben",
+    "disc": "CD {{number}}",
+    "noAlbums": "Keine Alben gefunden.",
+    "noTracks": "Dieses Album hat keine Titel.",
+    "noTracksToPlay": "Hier gibt es keine Titel."
+  },
+  "playlist": {
+    "new": "Neue Playlist",
+    "newMenu": "Neue Playlist…",
+    "create": "Erstellen",
+    "added": "Hinzugefügt",
+    "addedTo": "Zu {{title}} hinzugefügt.",
+    "refused": "Mit dieser Anmeldung lassen sich keine Playlists ändern: Melde dich in den Einstellungen ab und wieder an, um es zu erlauben.",
+    "renameTitle": "Playlist umbenennen",
+    "deleteTitle": "{{title}} löschen?",
+    "deleteBody": "Die Playlist verschwindet, ihre Titel bleiben in deinen Mediatheken.",
+    "notDeleted": "Die Playlist wurde nicht gelöscht",
+    "empty": "Diese Playlist ist leer. Füge Titel über ihre Optionstaste hinzu.",
+    "moving": "{{title}}  (wird verschoben)",
+    "movingHint": "Hoch und runter verschieben ihn, OK legt ihn hier ab, Zurück stellt ihn zurück."
+  },
+  "playback": {
+    "method": {
+      "direct": "Direkte Wiedergabe",
+      "remux": "Direkter Stream",
+      "remuxAudio": "Direkter Stream · Audio-Transkodierung",
+      "transcode": "Transkodierung"
+    },
+    "video": "Video",
+    "audio": "Audio",
+    "bitrate": "Bitrate",
+    "shownAs": "Angezeigt als",
+    "subtitles": "Untertitel",
+    "burnedIn": "Eingebrannt",
+    "encoder": "Encoder",
+    "pipeline": {
+      "hybrid": "GPU und CPU"
+    },
+    "speed": "Geschwindigkeit",
+    "toneMapped": "SDR (Tone-Mapping mit {{method}})",
+    "realTime": "{{speed}}× Echtzeit",
+    "realTimeReady": "{{speed}}× Echtzeit · {{seconds, number}} s bereit",
+    "chapter": "Kapitel {{number}}"
+  }
+}

@@ -8,7 +8,8 @@ param(
     [Parameter(Mandatory)][string]$Release,
     [string]$OutDir,
     # The FFmpeg the installer carries and pley runs: an FFmpeg build's bin
-    # folder (ffmpeg.exe, ffprobe.exe and its DLLs). Default: the one on PATH.
+    # folder (ffmpeg.exe, ffprobe.exe and its DLLs). Default: the release
+    # folder's own, in ffmpeg\bin, else the one on PATH.
     [string]$Ffmpeg,
     # A name for the build in the file name, such as fel.
     [string]$Flavor
@@ -34,6 +35,10 @@ $iscc = @(
 ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if (-not $iscc) { throw "Inno Setup 6.7 or newer isn't installed (winget install JRSoftware.InnoSetup), or set ISCC to its ISCC.exe" }
 
+if (-not $Ffmpeg -and (Test-Path (Join-Path $Release "ffmpeg\bin\ffmpeg.exe"))) {
+    # The release folder's own, which build.ps1 -Ffmpeg put there.
+    $Ffmpeg = Join-Path $Release "ffmpeg\bin"
+}
 if (-not $Ffmpeg) {
     # The FFmpeg on PATH, in the folder its link leads to (WinGet's are links).
     $found = Get-Command ffmpeg.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1

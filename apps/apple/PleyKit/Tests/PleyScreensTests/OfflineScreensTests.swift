@@ -51,6 +51,7 @@ private func snapshotFolder() -> URL {
         let saved = [SavedServer(origin: server.origin, name: "Living Room", lastUsed: Date())]
         let settings = freshSettings()
         let snapshots = SnapshotStore(root: folder)
+        server.setServerFormats(date: "dmy-dots", time: "24")
         let first = app(store, servers: saved, settings: settings, snapshots: snapshots)
         await first.start()
         try #require(first.root == .signedIn && !first.offline)
@@ -72,6 +73,8 @@ private func snapshotFolder() -> URL {
         await again.start()
         #expect(again.root == .signedIn && again.offline)
         #expect(again.user?.name == "Alex" && again.notice == nil)
+        // Automatic keeps the server's default formats, as it last said them.
+        #expect(again.serverFormats == DateTimeFormats(date: .dmyDots, time: .hours24))
         #expect(downloads.scope?.profileId == 2 && downloads.scope?.origin == server.origin)
         let offlineHome = HomeModel(app: again)
         await offlineHome.reload()
@@ -253,6 +256,30 @@ private func snapshotFolder() -> URL {
         #expect(model.downloadButton == .failed("Didn't download: Not enough space on this device"))
         model.removeDownload()
         #expect(downloads.removed == [101])
+    }
+
+    @Test func aBookThatGainedAPartOffersToDownloadIt() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.addLibrary(id: 7, name: "Books", kind: "audiobooks", count: 3)
+        server.setBookParts(2)
+        let downloads = FakeDownloads()
+        let app = try await signedIn(server, downloads: downloads)
+        let model = BookModel(app: app, itemId: 700_001)
+        await model.load()
+        #expect(model.downloadButton == .download)
+        downloads.entries = [7_000_010, 7_000_011].map {
+            DownloadEntry(itemId: $0, fileId: 1, kind: .part, title: "Part", sizeBytes: 1_000,
+                          downloadedBytes: 1_000, state: .done)
+        }
+        #expect(model.downloadButton == .downloaded)
+
+        // The server has a third part now: Download fetches it.
+        server.setBookParts(3)
+        await model.load()
+        #expect(model.downloadButton == .download)
+        await model.download()
+        #expect(downloads.asked == [[7_000_010, 7_000_011, 7_000_012]])
     }
 
     @Test func aShowsPageDownloadsTheSeasonShown() async throws {

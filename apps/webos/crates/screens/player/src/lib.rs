@@ -179,7 +179,7 @@ impl Screen for PlayerScreen {
             }
         }
         let Some(p) = self.playback.as_mut() else { return };
-        let hours24 = cx.device().clock_24h();
+        let hours24 = cx.clock_24h();
         let out = {
             let env = FrameEnv { settings: cx.settings(), hours24, unix_now: clock::unix_now_f64() };
             self.view.frame(ui, p, &env)

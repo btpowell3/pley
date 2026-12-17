@@ -62,6 +62,7 @@ end function
 ' The screen in the theme shown: its words, the cards and the chips.
 sub draw()
     m.c = uiColors()
+    m.shapes = uiShapes()
     m.theme = m.global.theme
     m.accent = m.global.accent
     m.top.findNode("title").update({ text: t("settings.appearance.title"), color: m.c.fg })
@@ -96,22 +97,22 @@ sub drawThemes()
         picked = id = m.theme
         card = m.themes.createChild("Group")
         card.translation = [(i mod 5) * 332, Int(i / 5) * 334]
-        if picked then addPoster(card, "pkg:/images/ui/r12.9.png", 0, 0, 302, 300, themeAlpha(m.c.accent, "14"))
+        if picked then addPoster(card, m.shapes.r12, 0, 0, 302, 300, themeAlpha(m.c.accent, "14"))
         edge = m.c.border
         if picked then edge = m.c.accent
-        edges = [addPoster(card, "pkg:/images/ui/edge.9.png", 0, 0, 302, 300, edge)]
-        if picked then edges.Push(addPoster(card, "pkg:/images/ui/edge.9.png", 1, 1, 300, 298, edge))
+        edges = [addPoster(card, m.shapes.edge, 0, 0, 302, 300, edge)]
+        if picked then edges.Push(addPoster(card, m.shapes.edge, 1, 1, 300, 298, edge))
         preview = card.createChild("Group")
         preview.translation = [12, 12]
         drawPreview(preview, themeColors(id, m.accent), id)
         ' 10 px in from the preview's corner (12 + 278 and 12 + 156).
         if picked then addCheck(card, 240, 118)
-        name = addLabel(card, t("settings.appearance.names." + id), "bodyLarge", m.c.fg, 16, 180, 280)
+        ' Its name, and its caption on up to two lines, as Android TV's.
+        name = addLabel(card, t("settings.appearance.names." + id), "body", m.c.fg, 16, 180, 280)
         name.maxLines = 1
-        ' Its caption on up to two lines, a size under the name's.
-        about = addLabel(card, t("settings.appearance.about." + id), "body", m.c.muted, 16, 218, 280)
-        about.update({ font: uiFont("regular", 26), wrap: true, maxLines: 2, lineSpacing: 2 })
-        ring = addPoster(card, "pkg:/images/ui/ring12.9.png", -6, -6, 314, 312, m.c.accentHover)
+        about = addLabel(card, t("settings.appearance.about." + id), "caption", m.c.muted, 16, 218, 280)
+        about.update({ wrap: true, maxLines: 2, lineSpacing: 2 })
+        ring = addPoster(card, m.shapes.ring12, -6, -6, 314, 312, m.c.accentHover)
         ring.visible = false
         m.cards.Push({ ring: ring, edges: edges })
     end for
@@ -173,19 +174,22 @@ sub drawAccents()
         label.text = words
         width = 80 + Int(label.boundingRect().width) + 2 + 32
         if picked
-            addPoster(chip, "pkg:/images/ui/r12.9.png", 0, 0, width, 80, m.c.accent)
+            addPoster(chip, m.shapes.r12, 0, 0, width, 80, m.c.accent)
             addPoster(chip, "pkg:/images/ui/edge-round.png", 24, 20, 40, 40, themeAlpha(m.c.accentFg, "99"))
             addIcon(chip, "check", 32, 28, 24, m.c.accentFg)
             label.color = m.c.accentFg
         else
-            edges.Push(addPoster(chip, "pkg:/images/ui/edge.9.png", 0, 0, width, 80, m.c.border))
+            edges.Push(addPoster(chip, m.shapes.edge, 0, 0, width, 80, m.c.border))
             addPoster(chip, "pkg:/images/ui/circle.png", 24, 20, 40, 40, colors.accent)
             addPoster(chip, "pkg:/images/ui/edge-round.png", 24, 20, 40, 40, themeAlpha(m.c.fg, "33"))
             label.color = m.c.fg
         end if
         label.update({ translation: [80, 0], height: 80, vertAlign: "center" })
         chip.appendChild(label)
-        ring = addPoster(chip, "pkg:/images/ui/ring12.9.png", -6, -6, width + 12, 92, m.c.accentHover)
+        ' The ring stands 4 px off the chip, as Android's does: flush with
+        ' the picked one's fill it would merge into it, an accent's hover
+        ' being close to the accent in every theme.
+        ring = addPoster(chip, m.shapes.ring12, -10, -10, width + 20, 100, m.c.accentHover)
         ring.visible = false
         m.chips.Push({ ring: ring, edges: edges, x: x, width: width })
         x = x + width + 22
@@ -235,9 +239,11 @@ sub addIcon(parent as object, name as string, x as integer, y as integer, size a
     addPoster(parent, "pkg:/images/ui/icon-" + name + "-40.png", x, y, size, size, color)
 end sub
 
-' The mark of the theme in use: a check on an accent disc.
+' The mark of the theme in use: a check on an accent disc, edged in the
+' surface as Android's, so it stands clear of the preview under it.
 sub addCheck(parent as object, x as integer, y as integer)
-    addPoster(parent, "pkg:/images/ui/circle.png", x, y, 40, 40, m.c.accent)
+    addPoster(parent, "pkg:/images/ui/circle.png", x, y, 40, 40, m.c.surface)
+    addPoster(parent, "pkg:/images/ui/circle.png", x + 3, y + 3, 34, 34, m.c.accent)
     addIcon(parent, "check", x + 8, y + 8, 24, m.c.accentFg)
 end sub
 

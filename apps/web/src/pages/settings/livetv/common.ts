@@ -1,11 +1,12 @@
 import type { LivePlan, XtreamAccount } from "@/api/livetv";
 import { currentLocale, t } from "@/i18n";
+import { writeDate } from "@/i18n/dates";
 
 /** "Active · expires 12 Mar 2027 · 2 connections": the status as the provider writes it. */
 export function accountLine(a: XtreamAccount): string {
   const parts = [a.trial ? t("settings.account.trial", { ns: "livetv", status: a.status }) : a.status];
   if (a.expires_at) {
-    const date = new Date(a.expires_at * 1000).toLocaleDateString(currentLocale(), { day: "numeric", month: "short", year: "numeric" });
+    const date = writeDate(new Date(a.expires_at * 1000), "full");
     parts.push(t(a.expires_at * 1000 < Date.now() ? "settings.account.expired" : "settings.account.expires", { ns: "livetv", date }));
   } else parts.push(t("settings.account.noExpiry", { ns: "livetv" }));
   if (a.max_connections != null) parts.push(t("settings.account.connections", { ns: "livetv", count: a.max_connections }));

@@ -112,7 +112,9 @@ function SourceCard({ source: s, onEdit, onDelete }: { source: LiveSource; onEdi
   const soon = expiresSoon(s.account);
   const busy = s.refreshing || refresh.isPending;
   const visible = s.channel_count - s.hidden_count;
-  const guided = s.channel_count ? Math.round((s.guided_count / s.channel_count) * 100) : 0;
+  // Of the channels people see: hiding the many a provider has with no guide
+  // leaves the rest.
+  const guided = visible ? Math.round((s.guided_count / visible) * 100) : 0;
   const Kind = s.kind === "xtream" ? KeyRound : FileText;
   return (
     <Card className={cn("p-4 transition-opacity sm:p-5", !s.enabled && "opacity-60")}>
@@ -144,7 +146,11 @@ function SourceCard({ source: s, onEdit, onDelete }: { source: LiveSource; onEdi
             <Stat
               label={t("settings.sources.inGuide")}
               value={s.guide_at ? (guided / 100).toLocaleString(currentLocale(), { style: "percent" }) : "—"}
-              note={s.guide_at ? t("settings.sources.guideChannels", { count: s.guided_count }) : t("settings.sources.noGuideYet")}
+              note={
+                s.guide_at
+                  ? t("settings.sources.guideChannelsOf", { guided: s.guided_count, count: visible })
+                  : t("settings.sources.noGuideYet")
+              }
             />
             <Stat
               label={t("settings.sources.connections")}

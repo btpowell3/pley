@@ -1,5 +1,6 @@
 import ImageIO
 import PleyData
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -9,6 +10,8 @@ import SwiftUI
 struct DownloadsView: View {
     let app: AppModel
     @StateObject private var model: DownloadsModel
+    /// The theme, for the swipe action's fill.
+    @Environment(\.palette) private var palette
 
     init(app: AppModel) {
         self.app = app
@@ -22,32 +25,36 @@ struct DownloadsView: View {
                                        + DownloadWords.emptyMessage, action: nil))
             } else {
                 List {
-                    Section {
-                        ForEach(model.rows) { row in
-                            DownloadRowView(row: row) { Task { await model.play(row) } }
-                                .contextMenu { actions(row) }
-                                #if os(iOS)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) { model.remove(row) } label: {
-                                        Label(row.canPlay ? DownloadWords.delete : DownloadWords.cancel,
-                                              systemImage: "trash")
-                                    }
-                                }
-                                .swipeActions(edge: .leading) {
-                                    if row.failed {
-                                        Button { model.retry(row) } label: {
-                                            Label(DownloadWords.tryAgain, systemImage: "arrow.clockwise")
+                    Group {
+                        Section {
+                            ForEach(model.rows) { row in
+                                DownloadRowView(row: row) { Task { await model.play(row) } }
+                                    .contextMenu { actions(row) }
+                                    #if os(iOS)
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                        Button(role: .destructive) { model.remove(row) } label: {
+                                            Label(row.canPlay ? DownloadWords.delete : DownloadWords.cancel,
+                                                  systemImage: "trash")
                                         }
-                                        .tint(.accentColor)
                                     }
-                                }
-                                #endif
+                                    .swipeActions(edge: .leading) {
+                                        if row.failed {
+                                            Button { model.retry(row) } label: {
+                                                Label(DownloadWords.tryAgain, systemImage: "arrow.clockwise")
+                                            }
+                                            .tint(palette.whiteWordsFill)
+                                        }
+                                    }
+                                    #endif
+                            }
+                        } footer: {
+                            Text(model.storage)
+                                .accessibilityIdentifier("downloads.storage")
                         }
-                    } footer: {
-                        Text(model.storage)
-                            .accessibilityIdentifier("downloads.storage")
                     }
+                    .themedRows()
                 }
+                .themedList()
                 #if os(macOS)
                 .listStyle(.inset)
                 #endif
@@ -72,7 +79,7 @@ struct DownloadsView: View {
             }
         }
         if !app.offline {
-            Button { app.shell.open(.item(row.entry.itemId)) } label: {
+            Button { model.open(row) } label: {
                 Label(DownloadWords.goToPage, systemImage: "info.circle")
             }
         }
@@ -88,6 +95,8 @@ struct DownloadsView: View {
 private struct DownloadRowView: View {
     let row: DownloadRow
     let play: () -> Void
+    /// The theme, whose colors its words are in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         Button(action: play) {
@@ -99,11 +108,11 @@ private struct DownloadRowView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(row.title).font(.body.weight(.semibold)).lineLimit(2)
                     if !row.subtitle.isEmpty {
-                        Text(row.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        Text(row.subtitle).font(.subheadline).mutedText().lineLimit(2)
                     }
                     Text(row.status)
                         .font(.footnote)
-                        .foregroundStyle(row.failed ? Color.red : Color.secondary)
+                        .foregroundStyle(row.failed ? palette[.danger] : palette[.muted])
                         .fixedSize(horizontal: false, vertical: true)
                     if let progress = row.progress {
                         ProgressView(value: progress)
@@ -141,7 +150,7 @@ struct LocalPicture: View {
             if let image {
                 Image(decorative: image, scale: 1).resizable().scaledToFill()
             } else {
-                Image(systemName: "film").foregroundStyle(.secondary)
+                Image(systemName: "film").mutedText()
             }
         }
         .task(id: url) {
@@ -177,7 +186,7 @@ struct DownloadSettingsSections: View {
             Toggle(isOn: Binding(get: { model.mobileData }, set: { model.mobileData = $0 })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(DownloadWords.mobileData)
-                    Text(DownloadWords.mobileDataHint).font(.footnote).foregroundStyle(.secondary)
+                    Text(DownloadWords.mobileDataHint).font(.footnote).mutedText()
                 }
             }
             .accessibilityIdentifier("settings.downloads.mobileData")
@@ -213,7 +222,7 @@ struct DownloadSettingsView: View {
     }
 
     var body: some View {
-        Form { DownloadSettingsSections(model: model) }
+        Form { Group { DownloadSettingsSections(model: model) }.themedRows() }.themedList()
             .navigationTitle("Downloads")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

@@ -5,7 +5,8 @@ import PleyModel
 /// Collections and playlists: the fixtures' collections (Dune, a smart one,
 /// Villeneuve Picks), under the categories Highlights, Other, Box sets
 /// and Holidays (Villeneuve Picks under none, which the server sends as
-/// Other), and playlists (Weekend, a smart one, a music one),
+/// Other), playlists (Weekend, a smart one, a music one), and mixes, kept as
+/// music playlists of the fixtures' tracks,
 /// kept as the server keeps them, so a test can make, rename, fill, reorder,
 /// empty and delete playlists and read back what the server has.
 extension FixtureServer {
@@ -50,9 +51,29 @@ extension FixtureServer {
         var orders: [[Int]] = []
         /// Every entry removal, in order.
         var removals: [Int] = []
+        /// Whether mixes ask an AI service; `nil`: a server without mixes (`404`).
+        var mixesAI: Bool? = false
+        /// Every mix asked for, in order.
+        var mixes: [MixAsked] = []
+    }
+
+    /// A mix asked for: its artists, length and what it is for.
+    public struct MixAsked: Hashable, Sendable {
+        public var artistIds: [Int]
+        public var length: Int
+        public var prompt: String?
     }
 
     // MARK: Knobs
+
+    /// Whether mixes are made with an AI service (`true`), without one
+    /// (`false`, at first), or not at all, as a server before them (`nil`).
+    public func setMixes(ai: Bool?) {
+        state.withLock { $0.lists.mixesAI = ai }
+    }
+
+    /// The mixes asked for, in order.
+    public var mixesAsked: [MixAsked] { state.withLock { $0.lists.mixes } }
 
     /// Adds a collection of `itemIds` to library `libraryId`.
     public func addCollection(id: Int, libraryId: Int, title: String, itemIds: [Int], categoryId: Int? = nil) {
@@ -130,6 +151,9 @@ extension FixtureServer {
                     ["id": c.id, "key": c.key ?? NSNull(), "title": c.title, "from_label": NSNull(), "position": n]
                 }])
             }
+        }
+        if parts.count == 2, parts[0] == "api", parts[1] == "mixes" {
+            return mixes(&s, request)
         }
         guard parts.count >= 2, parts[0] == "api", parts[1] == "collections" || parts[1] == "playlists" else {
             return nil
@@ -269,6 +293,42 @@ extension FixtureServer {
             default:
                 return notFound(request.path)
             }
+        }
+    }
+
+    /// `GET /api/mixes` and `POST /api/mixes`: a mix of the fixtures' three
+    /// tracks (as many as asked for), kept as a music playlist named for
+    /// its first artist.
+    private static func mixes(_ s: inout State, _ request: Request) -> Answer? {
+        seed(&s)
+        guard let ai = s.lists.mixesAI else { return notFound(request.path) }
+        switch request.method {
+        case "GET":
+            return withToken(&s, request, scope: "library") { _, _ in
+                json(200, ["ai": ai, "max_artists": 5, "max_length": 100])
+            }
+        case "POST":
+            return withToken(&s, request, scope: "playlists") { s, _ in
+                let body = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any] ?? [:]
+                let ids = body["artist_ids"] as? [Int] ?? []
+                let length = body["length"] as? Int ?? 50
+                guard (1...5).contains(ids.count), (1...100).contains(length) else {
+                    return json(400, ["code": "bad_request", "message": "a mix starts from 1 to 5 artists"])
+                }
+                s.lists.mixes.append(MixAsked(artistIds: ids, length: length, prompt: body["prompt"] as? String))
+                s.lists.nextPlaylist += 1
+                let title = ids.first == 301 ? "Nils Frahm Mix" : "Artist \(ids[0]) Mix"
+                var playlist = FixturePlaylist(id: s.lists.nextPlaylist, title: title, kind: "audio", entries: [])
+                for item in [304, 303, 305].prefix(length) {
+                    s.lists.nextEntry += 1
+                    playlist.entries.append((s.lists.nextEntry, item))
+                }
+                s.lists.playlists?.append(playlist)
+                return json(201, ["playlist_id": playlist.id, "title": title, "item_count": playlist.entries.count,
+                                  "by_ai": ai])
+            }
+        default:
+            return notFound(request.path)
         }
     }
 

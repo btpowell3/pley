@@ -1,0 +1,416 @@
+{
+  "actions": {
+    "add": "Ekle",
+    "apply": "Uygula",
+    "back": "Geri",
+    "cancel": "İptal",
+    "clear": "Temizle",
+    "close": "Kapat",
+    "confirm": "Onayla",
+    "continue": "Devam",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "create": "Oluştur",
+    "delete": "Sil",
+    "done": "Bitti",
+    "download": "İndir",
+    "edit": "Düzenle",
+    "more": "Diğer",
+    "next": "Sonraki",
+    "no": "Hayır",
+    "ok": "Tamam",
+    "play": "Oynat",
+    "previous": "Önceki",
+    "refresh": "Yenile",
+    "remove": "Kaldır",
+    "rename": "Yeniden adlandır",
+    "reset": "Sıfırla",
+    "resume": "Devam et",
+    "retry": "Tekrar dene",
+    "save": "Kaydet",
+    "saving": "Kaydediliyor…",
+    "search": "Ara",
+    "showLess": "Daha az göster",
+    "showMore": "Daha fazla göster",
+    "signOut": "Oturumu kapat",
+    "tryAgain": "Tekrar dene",
+    "upload": "Yükle",
+    "yes": "Evet"
+  },
+  "states": {
+    "loading": "Yükleniyor…",
+    "saved": "Kaydedildi",
+    "none": "Yok",
+    "on": "Açık",
+    "unknown": "Bilinmiyor",
+    "somethingWentWrong": "Bir sorun oluştu"
+  },
+  "language": {
+    "label": "Dil",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
+    },
+    "accountHint": "Oturum açtığınız her cihazda Pley’in sizin için kullandığı dil. Otomatik, her cihazın kendi dilini izler.",
+    "serverHint": "Sunucunun kendi metinlerinin ve dili Pley’de henüz bulunmayan cihazların dili. Herkes kendi dilini Hesap sayfasından seçebilir.",
+    "automatic": "Otomatik ({{language}})",
+    "serverLabel": "Pley’in dili",
+    "choose": "Bir dil seçin",
+    "dateFormat": "Tarih biçimi",
+    "timeFormat": "Saat biçimi",
+    "formatAutomatic": "Otomatik ({{example}})",
+    "hours24": "24 saat ({{example}})",
+    "hours12": "12 saat ({{example}})",
+    "formatsHint": "Bu cihazın tarih ve saat biçimi.",
+    "serverFormatsHint": "Cihazlar için varsayılan tarih ve saat biçimini belirler. Her cihazda ayrıca değiştirilebilir.",
+    "formatEachDevice": "Otomatik (her cihazın kendi biçimi)"
+  },
+  "format": {
+    "never": "hiçbir zaman",
+    "seconds": "{{n}} sn",
+    "minutes": "{{n}} dk",
+    "hours": "{{n}} sa",
+    "hoursMinutes": "{{hours}} sa {{minutes}} dk",
+    "daysHours": "{{days}} g {{hours}} sa",
+    "left": "{{time}} kaldı",
+    "timeLeft": {
+      "underAMinute": "bir dakikadan az kaldı",
+      "minutes_one": "yaklaşık {{count, number}} dakika kaldı",
+      "minutes_other": "yaklaşık {{count, number}} dakika kaldı",
+      "hours_one": "yaklaşık {{count, number}} saat kaldı",
+      "hours_other": "yaklaşık {{count, number}} saat kaldı"
+    },
+    "bitrateUnknown": "Bit hızı bilinmiyor",
+    "specials": "Özel bölümler",
+    "season": "Sezon",
+    "seasonNumber": "{{number}}. Sezon",
+    "episodeShort": "S{{season}} · B{{episode}}",
+    "seasonShort": "S{{season}}",
+    "episodeOnly": "B{{episode}}",
+    "anyHdr": "Herhangi bir HDR",
+    "bytes": {
+      "B": "B",
+      "KB": "KB",
+      "MB": "MB",
+      "GB": "GB",
+      "TB": "TB"
+    },
+    "mbps": "{{n}} Mbit/sn",
+    "kbps": "{{n}} kbit/sn",
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_other": "{{count, number}} sezon",
+    "episodes_one": "{{count, number}} bölüm",
+    "episodes_other": "{{count, number}} bölüm",
+    "albums_one": "{{count, number}} albüm",
+    "albums_other": "{{count, number}} albüm",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "channels": "{{n}} kanal",
+    "forced": "Zorunlu",
+    "external": "Harici",
+    "bitDepth": "{{n}} bit",
+    "automatic": "Otomatik",
+    "automaticLanguage": "Otomatik ({{language}})",
+    "transcode": {
+      "videoTranscode": "Video dönüştürme",
+      "video": "Video",
+      "copy": "{{stream}} (kopya)",
+      "decode": "{{decoder}} ile kod çözme",
+      "size": "boyut {{n}}/{{total}}",
+      "burnIn": "görüntüye işlenmiş altyazı"
+    },
+    "dateTime": "{{date}}, {{time}}"
+  },
+  "languages": {
+    "und": "Bilinmiyor",
+    "mul": "Birden çok",
+    "zxx": "Dil içeriği yok",
+    "qaa": "Orijinal",
+    "cmn": "Mandarin Çincesi"
+  },
+  "access": {
+    "noLimit": "Sınır yok",
+    "ageSystem": "Yaş",
+    "age": "Yaş {{age}}",
+    "upTo": "En fazla {{rating}}",
+    "upToAge": "En fazla {{age}} yaş",
+    "upToByBirthday": "En fazla {{rating}} (doğum gününe göre {{age}} yaş)",
+    "upToAgeByBirthday": "En fazla {{age}} yaş (doğum gününe göre)",
+    "ratingFor": {
+      "film": "{{rating}} (film)",
+      "tv": "{{rating}} (TV)"
+    },
+    "allLibraries": "Tüm kütüphaneler",
+    "noLibraries": "Kütüphane yok",
+    "libraries_one": "{{count, number}} kütüphane",
+    "libraries_other": "{{count, number}} kütüphane"
+  },
+  "passwords": {
+    "tooShort": "Parola en az {{min}} karakter olmalı.",
+    "sameAsUsername": "Parola kullanıcı adıyla aynı olamaz."
+  },
+  "twoStep": {
+    "codesFor": "Pley kurtarma kodları — kullanıcı: {{username}}",
+    "codesForOn": "Pley kurtarma kodları — kullanıcı: {{username}}, sunucu: {{server}}",
+    "codesHint": "Her kod, doğrulama uygulamanızdaki kodun yerine bir kez oturum açar."
+  },
+  "play": {
+    "nothing": "Oynatılacak bir şey yok",
+    "nothingYet": "Henüz oynatılacak bir şey yok",
+    "albumEmpty": "Bu albümde parça yok",
+    "artistEmpty": "Bu sanatçının parçası bulunamadı",
+    "bookEmpty": "Bu sesli kitabın kısmı yok"
+  },
+  "remote": {
+    "unknownDevice": "Bilinmeyen cihaz",
+    "thisDevice": "Bu cihaz",
+    "notPlaying": "{{device}} artık oynatmıyor",
+    "cantDoThat": "{{device}} bunu yapamıyor",
+    "notOn": "{{device}} artık açık değil",
+    "cantPlay": "{{device}} bunu oynatamıyor",
+    "tooMany": "Aynı anda çok fazla istek: biraz sonra tekrar deneyin",
+    "castUnreachable": "{{device}} bu sunucuya ulaşamıyor",
+    "castFailed": "{{device}} oynatmadı",
+    "connectionsFull": "{{device}} kanalı oynatamıyor: tüm Canlı TV bağlantıları kullanımda",
+    "pairingFailed": "{{device}} eşleşmedi",
+    "pairFirst": "{{device}} önce eşleştirilmek istiyor: Şurada oynat… menüsünden yeniden seçin",
+    "wrongDevicePin": "Bu, {{device}} cihazının gösterdiği kod değil",
+    "pairingWait": "{{device}} henüz yeni bir deneme kabul etmiyor: biraz bekleyin"
+  },
+  "errors": {
+    "unreachable": "Sunucuya ulaşılamıyor",
+    "notAnswering": "sunucu şu anda yanıt vermiyor",
+    "failed": "sunucu yanıt veremedi (hata {{status}})"
+  },
+  "apps": {
+    "scopes": {
+      "library": "Kütüphaneler",
+      "play": "Oynatma",
+      "playlists": "Çalma listeleri",
+      "profiles": "Profiller",
+      "requests": "Film ve dizi isteme",
+      "approvals": "İstekleri onaylama",
+      "activity": "Neler oynatılıyor",
+      "server": "Sunucuyu yönetme"
+    }
+  },
+  "tokens": {
+    "play": {
+      "label": "İzle",
+      "hint": "Göz atın ve oynatın."
+    },
+    "activity": {
+      "label": "Herkesin etkinliğini gör",
+      "hint": "Tautulli gibi araçlar için. Her hesabı ve profili adı ve resmiyle, her birinin ne izlediğiyle birlikte görürler."
+    },
+    "manage": {
+      "label": "Kütüphaneleri yönet",
+      "hint": "Kometa gibi araçlar için."
+    },
+    "onlyFrom": "yalnızca şuradan: {{places}}",
+    "homeNetwork": "ev ağı"
+  },
+  "smartFilter": {
+    "sort": {
+      "titleSort": {
+        "asc": "Ada göre",
+        "desc": "Ada göre, Z’den A’ya"
+      },
+      "year": {
+        "asc": "Önce en eskiler",
+        "desc": "Önce en yeniler"
+      },
+      "originallyAvailableAt": {
+        "asc": "Önce ilk çıkanlar",
+        "desc": "Önce son çıkanlar"
+      },
+      "addedAt": {
+        "asc": "Önce ilk eklenenler",
+        "desc": "Önce son eklenenler"
+      },
+      "rating": {
+        "asc": "Önce en düşük puanlılar",
+        "desc": "Önce en yüksek puanlılar"
+      },
+      "userRating": {
+        "asc": "Önce en düşük puan verdikleriniz",
+        "desc": "Önce en yüksek puan verdikleriniz"
+      },
+      "lastViewedAt": {
+        "asc": "Önce en uzun süredir oynatılmayanlar",
+        "desc": "Önce son oynatılanlar"
+      },
+      "duration": {
+        "asc": "Önce en kısalar",
+        "desc": "Önce en uzunlar"
+      },
+      "viewCount": {
+        "asc": "Önce en az oynatılanlar",
+        "desc": "Önce en çok oynatılanlar"
+      }
+    },
+    "sortedBy": "Sıralama: {{name}}",
+    "genre": "Tür: {{value}}",
+    "label": "Etiket: {{value}}",
+    "studio": "Stüdyo: {{value}}",
+    "rated": "Yaş sınırı: {{value}}",
+    "watched": "İzlendi",
+    "unwatched": "İzlenmedi",
+    "inProgress": "Yarım kalan",
+    "notInProgress": "Yarım kalmayan",
+    "year": "Yıl: {{value}}",
+    "after": "{{value}} sonrası",
+    "before": "{{value}} öncesi",
+    "decade": "{{value}} yılları",
+    "resolution": "Çözünürlük: {{value}}",
+    "dynamicRange": "Dinamik aralık: {{value}}",
+    "limit": "En fazla {{value}}"
+  },
+  "requests": {
+    "movie": "Film",
+    "show": "Dizi",
+    "quoted": "“{{title}}”",
+    "seasonList_one": "Sezon {{list}}",
+    "seasonList_other": "Sezon {{list}}",
+    "andSpecials": "{{seasons}} ve özel bölümler",
+    "soon": "yakında",
+    "inMinutes": "{{n}} dk sonra",
+    "inHours_one": "{{count, number}} saat sonra",
+    "inHours_other": "{{count, number}} saat sonra",
+    "inDays_one": "{{count, number}} gün sonra",
+    "inDays_other": "{{count, number}} gün sonra",
+    "todayAt": "bugün saat {{time}}",
+    "tomorrowAt": "yarın saat {{time}}",
+    "badge": {
+      "library": "Kütüphanede",
+      "partial": "Kısmen kütüphanede",
+      "requested": "İstendi",
+      "declined": "Reddedildi"
+    },
+    "canAsk": "İsteyebilecekleriniz: {{list}}.",
+    "moreMovies_one": "{{count, number}} film daha",
+    "moreMovies_other": "{{count, number}} film daha",
+    "moreSeasons_one": "{{count, number}} sezon daha",
+    "moreSeasons_other": "{{count, number}} sezon daha",
+    "moviesUsedUp": "Şimdilik isteyebileceğiniz tüm filmleri istediniz.",
+    "moviesUsedUpUntil": "Şimdilik isteyebileceğiniz tüm filmleri istediniz: daha fazlasını {{when}} isteyebilirsiniz.",
+    "seasonsUsedUp": "Şimdilik isteyebileceğiniz tüm sezonları istediniz.",
+    "seasonsUsedUpUntil": "Şimdilik isteyebileceğiniz tüm sezonları istediniz: daha fazlasını {{when}} isteyebilirsiniz.",
+    "allUsedUp": "Şimdilik isteyebileceğiniz her şeyi istediniz.",
+    "allUsedUpUntil": "Şimdilik isteyebileceğiniz her şeyi istediniz: {{when}} yeniden isteyebilirsiniz.",
+    "moreMoviesWhen": "daha fazla film {{when}}",
+    "moreSeasonsWhen": "daha fazla sezon {{when}}",
+    "limits": "Sınırlar: 7 günde {{list}}.",
+    "movies_one": "{{count, number}} film",
+    "movies_other": "{{count, number}} film",
+    "seasons_one": "{{count, number}} sezon",
+    "seasons_other": "{{count, number}} sezon",
+    "requestSeasons_one": "{{count, number}} sezon iste",
+    "requestSeasons_other": "{{count, number}} sezon iste",
+    "season": {
+      "declined": "Reddedildi",
+      "library": "Kütüphanede",
+      "partial": "Kısmen kütüphanede",
+      "requested": "İstendi",
+      "notAired": "Henüz yayınlanmadı"
+    },
+    "airs": "Yayın: {{day}}",
+    "out": "Çıkış tarihi: {{day}}",
+    "notOut": "Henüz çıkmadı",
+    "declined": "Reddedildi.",
+    "declinedBecause": "Reddedildi: {{reason}}.",
+    "askAgain": "{{when}} yeniden isteyebilirsiniz.",
+    "restricted": "Bu hesabın yaş sınırının üzerinde.",
+    "download": {
+      "downloading": "İndiriliyor",
+      "queued": "İndirilmeyi bekliyor",
+      "paused": "İndirme duraklatıldı",
+      "warning": "İndirmede bir sorun var",
+      "importing": "Kütüphaneye ekleniyor",
+      "progress": "İndiriliyor: %{{percent}}"
+    },
+    "stage": {
+      "pending": "Onay bekliyor",
+      "approved": "Onaylandı",
+      "searching": "Aranıyor",
+      "importing": "Kütüphaneye ekleniyor",
+      "partial": "{{seasons}} hazır",
+      "partialNoSeasons": "Kısmen hazır",
+      "available": "İzlemeye hazır",
+      "gone": "Artık bir kütüphanede değil",
+      "declined": "Reddedildi",
+      "failed": "Gönderilemedi",
+      "notSent": "Henüz gönderilmedi",
+      "notSentLine": "Henüz indirmeye gönderilemedi: bir yönetici inceleyecek.",
+      "retry": "{{when}} yeniden denenecek."
+    },
+    "asked": {
+      "following": "{{title}} hazır olduğunda size haber verilecek.",
+      "pending": "İstendi: {{title}}. Kararı bir yönetici verecek.",
+      "failed": "İstendi: {{title}}. Ancak henüz indirmeye gönderilemedi.",
+      "approved": "{{title}} onaylandı ve yolda."
+    },
+    "action": {
+      "withdraw": "Geri çek",
+      "unwatch": "Takibi bırak",
+      "approve": "Onayla",
+      "decline": "Reddet",
+      "handled": "Elle eklendi olarak işaretle",
+      "askAgain": "Yeniden iste"
+    },
+    "question": {
+      "remove": "{{title}} isteklerinizden kaldırılsın mı?",
+      "withdraw": "{{title}} için isteğiniz geri çekilsin mi?",
+      "delete": "Bu istek silinsin mi?"
+    },
+    "ready": "{{title}} izlemeye hazır.",
+    "seasonsReady_one": "{{title}}: {{seasons}} izlemeye hazır.",
+    "seasonsReady_other": "{{title}}: {{seasons}} izlemeye hazır.",
+    "specialsReady": "{{title}}: özel bölümler izlemeye hazır.",
+    "approved": "{{title}} onaylandı.",
+    "declinedNews": "{{title}} reddedildi.",
+    "declinedNewsBecause": "{{title}} reddedildi: {{reason}}.",
+    "created": "{{name}} bunu istedi: {{title}}.",
+    "createdSeasons": "{{name}} bunu istedi: {{title}} ({{seasons}}).",
+    "notSentTo": "{{title}} gönderilemedi. Hedef: {{service}}.",
+    "notSentToBecause": "{{title}} gönderilemedi. Hedef: {{service}}. Neden: {{reason}}",
+    "news_one": "İsteklerinizden {{count}} tanesinde yenilik var",
+    "news_other": "İsteklerinizden {{count}} tanesinde yenilik var",
+    "problem": {
+      "off": "İstekler kapalı",
+      "offText": "Bu sunucu film ve dizi isteği kabul etmiyor.",
+      "tmdbKey": "TMDB bu sunucunun anahtarını reddetti",
+      "tmdbKeyManage": "Ayarlar → Meta veriler bölümünden kontrol edin.",
+      "tmdbKeyText": "Bir yöneticinin kontrol etmesi gerekiyor.",
+      "tmdbDown": "TMDB yanıt vermiyor",
+      "tmdbDownText": "Biraz sonra tekrar deneyin.",
+      "noAccess": "İstekler bu hesaba açık değil",
+      "noAccessText": "Bir yönetici bu hesabın film ve dizi istemesine izin verebilir.",
+      "signIn": "Film ve dizi istemek için yeniden oturum açın",
+      "declined": "Reddedildi.",
+      "askMore": "Daha fazlasını {{when}} isteyebilirsiniz.",
+      "atMostMovies_one": "7 günde en fazla {{count, number}} film isteyebilirsiniz: daha azını seçin.",
+      "atMostMovies_other": "7 günde en fazla {{count, number}} film isteyebilirsiniz: daha azını seçin.",
+      "atMostSeasons_one": "7 günde en fazla {{count, number}} sezon isteyebilirsiniz: daha azını seçin.",
+      "atMostSeasons_other": "7 günde en fazla {{count, number}} sezon isteyebilirsiniz: daha azını seçin.",
+      "overLimit": "Bu, sınırın izin verdiğinden fazla: daha azını seçin.",
+      "removeWhen": "Bunu {{when}} kaldırabilirsiniz.",
+      "tryAgainWhen": "{{when}} tekrar deneyebilirsiniz."
+    }
+  },
+  "importTitle": {
+    "running": "{{percent}} · Plex’ten içe aktarılıyor",
+    "done": "Plex’ten içe aktarma tamamlandı",
+    "failed": "Plex’ten içe aktarma başarısız oldu",
+    "cancelled": "Plex’ten içe aktarma durduruldu",
+    "interrupted": "Plex’ten içe aktarma yarıda kesildi"
+  }
+}

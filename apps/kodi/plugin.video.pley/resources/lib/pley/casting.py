@@ -17,7 +17,9 @@ saying where it came from. The rule is the one every app follows:
   it plays (its first, as Play plays) has them; a show or a season its
   next episode, as its Play does; an album or an artist its tracks as
   Kodi's music queue, shuffled with `shuffle`; a track its album from it,
-  as the album's page plays it;
+  as the album's page plays it; an audiobook its parts, from where the
+  profile is in it (or `start_ms` into the part it goes on in), and a
+  part the book from it, as the book's page plays them;
   a playlist what it holds, music as Kodi's music queue and titles as its
   video queue; a channel live, the channels around it in Kodi's queue of
   channels, as Live TV plays one;
@@ -122,14 +124,17 @@ def banner(device) -> str:
 def plays(kind) -> str:
     """What a title cast here plays, by its kind, as its page's Play does:
     "video" (a movie, an episode, an extra), "next_episode" (a show, a
-    season), "album", "artist", "track" (its album from it), or "nothing"
-    (a kind a newer server knows)."""
+    season), "album", "artist", "track" (its album from it), "book" (an
+    audiobook, or one of its parts: the book from it), or "nothing" (a kind
+    a newer server knows)."""
     if kind in ("movie", "episode", "extra"):
         return "video"
     if kind in ("show", "season"):
         return "next_episode"
     if kind in ("album", "artist", "track"):
         return kind
+    if kind in listing.BOOKS:
+        return "book"
     return "nothing"
 
 
@@ -195,6 +200,14 @@ def play(client, base: str, cast: dict, player, current=lambda: True) -> str:
             album, at = [detail], 0
         queue, at = playback.queue(base, album, at, start_ms=start or 0)
         player.play(queue, startpos=at)
+        return PLAYED
+    if what == "book":
+        parts, at, start = playback.book_queue(client, detail, start_ms=start)
+        if not current():
+            return DROPPED
+        if not parts:
+            return NOTHING
+        playback.play_book(base, parts, at, start, player)
         return PLAYED
     return NOTHING
 

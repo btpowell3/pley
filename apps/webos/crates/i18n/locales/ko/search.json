@@ -1,0 +1,39 @@
+{
+  "field": "영화, TV 프로그램, 인물 검색…",
+  "searching": "검색하는 중…",
+  "recent": {
+    "title": "최근 검색어",
+    "clear": "지우기"
+  },
+  "empty": {
+    "title": "라이브러리 검색",
+    "body": "영화, TV 프로그램, 에피소드, 인물, 아티스트, 앨범, 트랙, 실시간 TV 채널을 찾을 수 있습니다. 입력란에서 확인을 누르면 입력할 수 있습니다."
+  },
+  "none": {
+    "title": "“{{query}}”에 대한 결과가 없습니다",
+    "body": "다른 철자나 더 적은 단어로 검색해 보세요."
+  },
+  "failed": "검색하지 못했습니다",
+  "offline": "서버에 연결할 수 없습니다",
+  "retry": "다시 시도",
+  "keyboardAction": "검색",
+  "discover": "둘러보기",
+  "seeAll": "모두 보기",
+  "nothingInLibraries": "라이브러리에 일치하는 항목이 없습니다",
+  "tmdbFailed": "TMDB를 검색하지 못했습니다",
+  "groups": {
+    "people": "인물",
+    "liveTv": "실시간 TV",
+    "movies": "영화",
+    "shows": "TV 프로그램",
+    "seasons": "시즌",
+    "episodes": "에피소드",
+    "artists": "아티스트",
+    "albums": "앨범",
+    "tracks": "트랙"
+  },
+  "channel": {
+    "nothingNow": "지금 편성표에 방송이 없습니다",
+    "noGuide": "이 채널의 편성표가 없습니다"
+  }
+}

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_item_play">Abspielen</string>
+    <string name="tv_item_resume">Fortsetzen</string>
+    <string name="tv_item_play_episode">%1$s abspielen</string>
+    <string name="tv_item_resume_episode">%1$s fortsetzen</string>
+    <string name="tv_item_unavailable">Nicht verfügbar</string>
+    <string name="tv_item_from_start">Von vorn</string>
+    <string name="tv_item_mark_watched">Als gesehen markieren</string>
+    <string name="tv_item_mark_unwatched">Als nicht gesehen markieren</string>
+    <string name="tv_item_tracks">Audio und Untertitel</string>
+    <string name="tv_item_add_to_playlist">Zur Playlist hinzufügen</string>
+    <string name="tv_item_trailer">Trailer</string>
+    <string name="tv_item_more">Mehr</string>
+    <string name="tv_item_full_summary">Ganze Beschreibung</string>
+
+    <string name="tv_item_directed_by">Regie:</string>
+    <string name="tv_item_credits_created_by">Idee:</string>
+    <string name="tv_item_starring">Mit</string>
+    <string name="tv_item_aired">Ausgestrahlt am %1$s</string>
+    <string name="tv_item_extras">Extras</string>
+    <string name="tv_item_cast">Besetzung</string>
+    <string name="tv_item_guest_stars">Gaststars</string>
+    <string name="tv_item_cast_and_crew">Besetzung und Team</string>
+    <string name="tv_item_guest_stars_and_crew">Gaststars und Team</string>
+    <string name="tv_item_crew">Team</string>
+    <string name="tv_item_creator">Idee</string>
+    <string name="tv_item_more_like_this">Ähnliche Titel</string>
+    <string name="tv_item_episodes">Folgen</string>
+    <string name="tv_item_details">Details</string>
+    <string name="tv_item_versions">Versionen</string>
+    <string name="tv_item_media_info">Medieninfo</string>
+    <string name="tv_item_media_info_hint">Video-, Audio- und Untertitelspuren jeder Datei</string>
+    <string name="tv_item_media_info_open">Ausgeklappt</string>
+    <string name="tv_item_media_info_closed">Eingeklappt</string>
+    <string name="tv_item_no_episodes">Keine Folgen gefunden.</string>
+    <string name="tv_item_close">Schließen</string>
+    <string name="tv_item_back">Zurück</string>
+    <string name="tv_item_retry">Erneut versuchen</string>
+    <string name="tv_item_part_of">Teil von %1$s</string>
+
+    <string name="tv_item_created_by">Idee</string>
+    <string name="tv_item_director">Regie</string>
+    <string name="tv_item_directors">Regie</string>
+    <string name="tv_item_writer">Drehbuch</string>
+    <string name="tv_item_writers">Drehbuch</string>
+    <plurals name="tv_item_and_more">
+        <item quantity="one">und %1$d weitere</item>
+        <item quantity="other">und %1$d weitere</item>
+    </plurals>
+    <string name="tv_item_original_title">Originaltitel</string>
+    <string name="tv_item_released">Erschienen</string>
+    <string name="tv_item_studio">Studio</string>
+    <string name="tv_item_network">Sender</string>
+    <string name="tv_item_plays">Wiedergaben</string>
+
+    <string name="tv_item_version">Version</string>
+    <string name="tv_item_audio">Audio</string>
+    <string name="tv_item_audio_automatic">Automatisch</string>
+    <string name="tv_item_audio_automatic_language">Automatisch (%1$s)</string>
+    <string name="tv_item_subtitles">Untertitel</string>
+    <string name="tv_item_subtitles_off">Aus</string>
+    <string name="tv_item_your_rating">Deine Bewertung</string>
+    <string name="tv_item_no_rating">Keine Bewertung</string>
+    <plurals name="tv_item_stars">
+        <item quantity="one">%1$s Stern</item>
+        <item quantity="other">%1$s Sterne</item>
+    </plurals>
+    <string name="tv_item_action_play">Abspielen</string>
+    <string name="tv_item_action_resume">Fortsetzen</string>
+    <string name="tv_item_action_from_start">Von vorn abspielen</string>
+    <string name="tv_item_action_go_to_show">Zur Serie</string>
+    <string name="tv_item_action_go_to_season">Zur Staffel</string>
+    <string name="tv_item_action_open">Öffnen</string>
+
+    <string name="tv_item_failed">Dieser Eintrag konnte nicht geladen werden</string>
+    <string name="tv_item_not_found">Eintrag nicht gefunden</string>
+    <string name="tv_item_not_found_body">Vielleicht wurde er entfernt, oder dieses Profil kann ihn nicht sehen.</string>
+    <string name="tv_item_nothing_to_play">Nichts zum Abspielen: Dieser Eintrag hat keine Mediendateien.</string>
+
+    <string name="tv_person_acting">Schauspiel</string>
+    <string name="tv_person_directing">Regie</string>
+    <string name="tv_person_creating">Idee</string>
+    <string name="tv_person_writing">Drehbuch</string>
+    <string name="tv_person_producing">Produktion</string>
+    <string name="tv_person_in_libraries">%1$s in deinen Mediatheken</string>
+    <string name="tv_person_not_found">Person nicht gefunden</string>
+    <string name="tv_person_not_found_body">Unter diesem Link hat niemand etwas in deinen Mediatheken.</string>
+    <string name="tv_person_failed">Diese Person konnte nicht geladen werden</string>
+</resources>

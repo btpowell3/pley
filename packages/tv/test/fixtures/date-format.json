@@ -1,0 +1,675 @@
+{
+  "_about": "Settings' Date format and Time format, apart from the language: every app offers these choices in this order and writes these dates and times (docs/TV_PLATFORMS.md#dates-and-times); while a device's own choice is Automatic it takes the server's (GET /api/server's date_format and time_format), and only where that is Automatic too, or unknown, the rule below. Japanese's Automatic (automaticJapanese) and a 12-hour time in Chinese and Japanese (twelveHourWords: the half of the day first, in the language's words; Japanese counts the hours from 0, as CLDR and its clocks do) are pinned too. A time with no language is English's.",
+  "dateFormats": [
+    "auto",
+    "dmy",
+    "mdy",
+    "dmy-dots",
+    "dmy-slashes",
+    "mdy-slashes",
+    "ymd"
+  ],
+  "timeFormats": [
+    "auto",
+    "24",
+    "12"
+  ],
+  "serverDefault": [
+    {
+      "kind": "date",
+      "device": "auto",
+      "server": "auto",
+      "out": "auto"
+    },
+    {
+      "kind": "date",
+      "device": "auto",
+      "server": "dmy-dots",
+      "out": "dmy-dots"
+    },
+    {
+      "kind": "date",
+      "device": "ymd",
+      "server": "dmy-dots",
+      "out": "ymd"
+    },
+    {
+      "kind": "date",
+      "device": "auto",
+      "server": null,
+      "out": "auto"
+    },
+    {
+      "kind": "date",
+      "device": "auto",
+      "server": "dd.mm.yyyy",
+      "out": "auto"
+    },
+    {
+      "kind": "time",
+      "device": "auto",
+      "server": "24",
+      "out": "24"
+    },
+    {
+      "kind": "time",
+      "device": "12",
+      "server": "24",
+      "out": "12"
+    },
+    {
+      "kind": "time",
+      "device": "auto",
+      "server": "auto",
+      "out": "auto"
+    },
+    {
+      "kind": "time",
+      "device": "auto",
+      "server": "24h",
+      "out": "auto"
+    }
+  ],
+  "regionOf": [
+    {
+      "tag": "de-DE",
+      "out": "DE"
+    },
+    {
+      "tag": "en_GB",
+      "out": "GB"
+    },
+    {
+      "tag": "zh-Hant-TW",
+      "out": "TW"
+    },
+    {
+      "tag": "es-419",
+      "out": "419"
+    },
+    {
+      "tag": "fr_FR.UTF-8",
+      "out": "FR"
+    },
+    {
+      "tag": "en",
+      "out": null
+    },
+    {
+      "tag": "",
+      "out": null
+    },
+    {
+      "tag": null,
+      "out": null
+    }
+  ],
+  "englishOrder": [
+    {
+      "region": "US",
+      "out": "mdy"
+    },
+    {
+      "region": "CA",
+      "out": "mdy"
+    },
+    {
+      "region": "PH",
+      "out": "mdy"
+    },
+    {
+      "region": "PR",
+      "out": "mdy"
+    },
+    {
+      "region": "us",
+      "out": "mdy"
+    },
+    {
+      "region": "GB",
+      "out": "dmy"
+    },
+    {
+      "region": "DE",
+      "out": "dmy"
+    },
+    {
+      "region": "AU",
+      "out": "dmy"
+    },
+    {
+      "region": "IN",
+      "out": "dmy"
+    },
+    {
+      "region": "419",
+      "out": "dmy"
+    },
+    {
+      "region": null,
+      "out": "mdy"
+    }
+  ],
+  "dates": [
+    {
+      "language": "en",
+      "date": "2026-12-05",
+      "format": "dmy",
+      "full": "5 Dec 2026",
+      "long": "5 December 2026",
+      "short": "5 Dec",
+      "weekday": "Sat 5 Dec"
+    },
+    {
+      "language": "en",
+      "date": "2026-12-05",
+      "format": "mdy",
+      "full": "Dec 5, 2026",
+      "long": "December 5, 2026",
+      "short": "Dec 5",
+      "weekday": "Sat, Dec 5"
+    },
+    {
+      "language": "en",
+      "date": "2026-12-05",
+      "format": "dmy-dots",
+      "full": "05.12.2026",
+      "long": "05.12.2026",
+      "short": "05.12.",
+      "weekday": "Sat 05.12."
+    },
+    {
+      "language": "en",
+      "date": "2026-12-05",
+      "format": "dmy-slashes",
+      "full": "05/12/2026",
+      "long": "05/12/2026",
+      "short": "05/12",
+      "weekday": "Sat 05/12"
+    },
+    {
+      "language": "en",
+      "date": "2026-12-05",
+      "format": "mdy-slashes",
+      "full": "12/05/2026",
+      "long": "12/05/2026",
+      "short": "12/05",
+      "weekday": "Sat 12/05"
+    },
+    {
+      "language": "en",
+      "date": "2026-12-05",
+      "format": "ymd",
+      "full": "2026-12-05",
+      "long": "2026-12-05",
+      "short": "12-05",
+      "weekday": "Sat 12-05"
+    },
+    {
+      "language": "en",
+      "date": "2026-03-09",
+      "format": "dmy",
+      "full": "9 Mar 2026",
+      "long": "9 March 2026",
+      "short": "9 Mar",
+      "weekday": "Mon 9 Mar"
+    },
+    {
+      "language": "en",
+      "date": "2026-03-09",
+      "format": "mdy",
+      "full": "Mar 9, 2026",
+      "long": "March 9, 2026",
+      "short": "Mar 9",
+      "weekday": "Mon, Mar 9"
+    },
+    {
+      "language": "en",
+      "date": "2026-03-09",
+      "format": "dmy-dots",
+      "full": "09.03.2026",
+      "long": "09.03.2026",
+      "short": "09.03.",
+      "weekday": "Mon 09.03."
+    },
+    {
+      "language": "en",
+      "date": "2026-03-09",
+      "format": "dmy-slashes",
+      "full": "09/03/2026",
+      "long": "09/03/2026",
+      "short": "09/03",
+      "weekday": "Mon 09/03"
+    },
+    {
+      "language": "en",
+      "date": "2026-03-09",
+      "format": "mdy-slashes",
+      "full": "03/09/2026",
+      "long": "03/09/2026",
+      "short": "03/09",
+      "weekday": "Mon 03/09"
+    },
+    {
+      "language": "en",
+      "date": "2026-03-09",
+      "format": "ymd",
+      "full": "2026-03-09",
+      "long": "2026-03-09",
+      "short": "03-09",
+      "weekday": "Mon 03-09"
+    },
+    {
+      "language": "fr",
+      "date": "2026-12-05",
+      "format": "dmy-dots",
+      "full": "05.12.2026",
+      "long": "05.12.2026",
+      "short": "05.12."
+    },
+    {
+      "language": "fr",
+      "date": "2026-12-05",
+      "format": "dmy-slashes",
+      "full": "05/12/2026",
+      "long": "05/12/2026",
+      "short": "05/12"
+    },
+    {
+      "language": "fr",
+      "date": "2026-12-05",
+      "format": "mdy-slashes",
+      "full": "12/05/2026",
+      "long": "12/05/2026",
+      "short": "12/05"
+    },
+    {
+      "language": "fr",
+      "date": "2026-12-05",
+      "format": "ymd",
+      "full": "2026-12-05",
+      "long": "2026-12-05",
+      "short": "12-05"
+    },
+    {
+      "language": "es",
+      "date": "2026-12-05",
+      "format": "dmy-dots",
+      "full": "05.12.2026",
+      "long": "05.12.2026",
+      "short": "05.12."
+    },
+    {
+      "language": "es",
+      "date": "2026-12-05",
+      "format": "dmy-slashes",
+      "full": "05/12/2026",
+      "long": "05/12/2026",
+      "short": "05/12"
+    },
+    {
+      "language": "es",
+      "date": "2026-12-05",
+      "format": "mdy-slashes",
+      "full": "12/05/2026",
+      "long": "12/05/2026",
+      "short": "12/05"
+    },
+    {
+      "language": "es",
+      "date": "2026-12-05",
+      "format": "ymd",
+      "full": "2026-12-05",
+      "long": "2026-12-05",
+      "short": "12-05"
+    },
+    {
+      "language": "zh-CN",
+      "date": "2026-12-05",
+      "format": "dmy-dots",
+      "full": "05.12.2026",
+      "long": "05.12.2026",
+      "short": "05.12."
+    },
+    {
+      "language": "zh-CN",
+      "date": "2026-12-05",
+      "format": "dmy-slashes",
+      "full": "05/12/2026",
+      "long": "05/12/2026",
+      "short": "05/12"
+    },
+    {
+      "language": "zh-CN",
+      "date": "2026-12-05",
+      "format": "mdy-slashes",
+      "full": "12/05/2026",
+      "long": "12/05/2026",
+      "short": "12/05"
+    },
+    {
+      "language": "zh-CN",
+      "date": "2026-12-05",
+      "format": "ymd",
+      "full": "2026-12-05",
+      "long": "2026-12-05",
+      "short": "12-05"
+    },
+    {
+      "language": "zh-TW",
+      "date": "2026-12-05",
+      "format": "dmy-dots",
+      "full": "05.12.2026",
+      "long": "05.12.2026",
+      "short": "05.12."
+    },
+    {
+      "language": "zh-TW",
+      "date": "2026-12-05",
+      "format": "dmy-slashes",
+      "full": "05/12/2026",
+      "long": "05/12/2026",
+      "short": "05/12"
+    },
+    {
+      "language": "zh-TW",
+      "date": "2026-12-05",
+      "format": "mdy-slashes",
+      "full": "12/05/2026",
+      "long": "12/05/2026",
+      "short": "12/05"
+    },
+    {
+      "language": "zh-TW",
+      "date": "2026-12-05",
+      "format": "ymd",
+      "full": "2026-12-05",
+      "long": "2026-12-05",
+      "short": "12-05"
+    },
+    {
+      "language": "pl",
+      "date": "2026-12-05",
+      "format": "dmy-dots",
+      "full": "05.12.2026",
+      "long": "05.12.2026",
+      "short": "05.12."
+    },
+    {
+      "language": "pl",
+      "date": "2026-12-05",
+      "format": "dmy-slashes",
+      "full": "05/12/2026",
+      "long": "05/12/2026",
+      "short": "05/12"
+    },
+    {
+      "language": "pl",
+      "date": "2026-12-05",
+      "format": "mdy-slashes",
+      "full": "12/05/2026",
+      "long": "12/05/2026",
+      "short": "12/05"
+    },
+    {
+      "language": "pl",
+      "date": "2026-12-05",
+      "format": "ymd",
+      "full": "2026-12-05",
+      "long": "2026-12-05",
+      "short": "12-05"
+    },
+    {
+      "language": "ja",
+      "date": "2026-12-05",
+      "format": "dmy-dots",
+      "full": "05.12.2026",
+      "long": "05.12.2026",
+      "short": "05.12."
+    },
+    {
+      "language": "ja",
+      "date": "2026-12-05",
+      "format": "dmy-slashes",
+      "full": "05/12/2026",
+      "long": "05/12/2026",
+      "short": "05/12"
+    },
+    {
+      "language": "ja",
+      "date": "2026-12-05",
+      "format": "mdy-slashes",
+      "full": "12/05/2026",
+      "long": "12/05/2026",
+      "short": "12/05"
+    },
+    {
+      "language": "ja",
+      "date": "2026-12-05",
+      "format": "ymd",
+      "full": "2026-12-05",
+      "long": "2026-12-05",
+      "short": "12-05"
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "dmy",
+      "full": "5 12월 2026",
+      "long": "5 12월 2026",
+      "short": "5 12월",
+      "weekday": "토 5 12월"
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "mdy",
+      "full": "12월 5, 2026",
+      "long": "12월 5, 2026",
+      "short": "12월 5",
+      "weekday": "토, 12월 5"
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "dmy-dots",
+      "full": "05.12.2026",
+      "long": "05.12.2026",
+      "short": "05.12."
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "dmy-slashes",
+      "full": "05/12/2026",
+      "long": "05/12/2026",
+      "short": "05/12"
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "mdy-slashes",
+      "full": "12/05/2026",
+      "long": "12/05/2026",
+      "short": "12/05"
+    },
+    {
+      "language": "ko",
+      "date": "2026-12-05",
+      "format": "ymd",
+      "full": "2026-12-05",
+      "long": "2026-12-05",
+      "short": "12-05"
+    }
+  ],
+  "automaticEnglish": [
+    {
+      "region": "DE",
+      "date": "2026-12-05",
+      "full": "5 Dec 2026",
+      "long": "5 December 2026",
+      "short": "5 Dec",
+      "weekday": "Sat 5 Dec"
+    },
+    {
+      "region": "GB",
+      "date": "2026-03-09",
+      "full": "9 Mar 2026",
+      "long": "9 March 2026",
+      "short": "9 Mar",
+      "weekday": "Mon 9 Mar"
+    },
+    {
+      "region": "US",
+      "date": "2026-12-05",
+      "full": "Dec 5, 2026",
+      "long": "December 5, 2026",
+      "short": "Dec 5",
+      "weekday": "Sat, Dec 5"
+    },
+    {
+      "region": null,
+      "date": "2026-12-05",
+      "full": "Dec 5, 2026",
+      "long": "December 5, 2026",
+      "short": "Dec 5",
+      "weekday": "Sat, Dec 5"
+    }
+  ],
+  "times": [
+    {
+      "format": "auto",
+      "device24": true,
+      "time": "21:05",
+      "out": "21:05"
+    },
+    {
+      "format": "auto",
+      "device24": false,
+      "time": "21:05",
+      "out": "9:05 PM"
+    },
+    {
+      "format": "24",
+      "device24": false,
+      "time": "21:05",
+      "out": "21:05"
+    },
+    {
+      "format": "24",
+      "device24": true,
+      "time": "09:05",
+      "out": "09:05"
+    },
+    {
+      "format": "12",
+      "device24": true,
+      "time": "21:05",
+      "out": "9:05 PM"
+    },
+    {
+      "format": "12",
+      "device24": false,
+      "time": "00:30",
+      "out": "12:30 AM"
+    },
+    {
+      "format": "12",
+      "device24": true,
+      "time": "12:00",
+      "out": "12:00 PM"
+    },
+    {
+      "format": "24",
+      "device24": false,
+      "time": "00:30",
+      "out": "00:30"
+    },
+    {
+      "language": "ko",
+      "format": "12",
+      "device24": true,
+      "time": "21:05",
+      "out": "오후 9:05"
+    },
+    {
+      "language": "ko",
+      "format": "12",
+      "device24": false,
+      "time": "00:30",
+      "out": "오전 12:30"
+    },
+    {
+      "language": "ko",
+      "format": "12",
+      "device24": true,
+      "time": "12:00",
+      "out": "오후 12:00"
+    },
+    {
+      "language": "ko",
+      "format": "24",
+      "device24": false,
+      "time": "21:05",
+      "out": "21:05"
+    }
+  ],
+  "automaticJapanese": [
+    {
+      "date": "2026-12-05",
+      "full": "2026年12月5日",
+      "long": "2026年12月5日",
+      "short": "12月5日",
+      "weekday": "12月5日(土)"
+    },
+    {
+      "date": "2026-03-09",
+      "full": "2026年3月9日",
+      "long": "2026年3月9日",
+      "short": "3月9日",
+      "weekday": "3月9日(月)"
+    }
+  ],
+  "twelveHourWords": [
+    {
+      "language": "ja",
+      "time": "21:05",
+      "out": "午後9:05"
+    },
+    {
+      "language": "ja",
+      "time": "00:30",
+      "out": "午前0:30"
+    },
+    {
+      "language": "ja",
+      "time": "12:00",
+      "out": "午後0:00"
+    },
+    {
+      "language": "ja",
+      "time": "09:05",
+      "out": "午前9:05"
+    },
+    {
+      "language": "zh-CN",
+      "time": "21:05",
+      "out": "下午9:05"
+    },
+    {
+      "language": "zh-CN",
+      "time": "00:30",
+      "out": "上午12:30"
+    },
+    {
+      "language": "zh-TW",
+      "time": "21:05",
+      "out": "下午9:05"
+    },
+    {
+      "language": "zh-TW",
+      "time": "12:00",
+      "out": "下午12:00"
+    }
+  ]
+}

@@ -61,8 +61,10 @@ pub struct UserDto {
     has_configured_password: bool,
     has_configured_easy_password: bool,
     enable_auto_login: bool,
-    last_login_date: String,
-    last_activity_date: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    last_login_date: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    last_activity_date: Option<String>,
     configuration: UserConfiguration,
     policy: UserPolicy,
 }
@@ -130,28 +132,47 @@ struct UserPolicy {
 /// a player's token is a viewer's, an administrator's account included.
 pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) -> JfResult<UserDto> {
     let account = crate::accounts::user(&state.db, user.id).await?.ok_or(JfError::Unauthorized)?;
-    let seen = iso(crate::util::now());
+    Ok(dto_of(jellyfin, &account, Some(user)))
+}
+
+/// `account` as clients read it: the caller's own (`caller`), with its
+/// preferences and what its token allows, or someone else's, as a token that
+/// may see everyone's activity lists it ([`users`]). Someone else's says
+/// who they are (name, id, picture), and none of their preferences, rights,
+/// password or dates: monitors and tools that import users need no more,
+/// and a token's owner can't sign in as them.
+/// `Name` is the username, the name one signs in with, as Jellyfin's is:
+/// tools that import users take it as the username, not the display name.
+fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Option<&AuthUser>) -> UserDto {
+    let own = caller.is_some();
+    let allows = |scope| caller.is_some_and(|user| user.compatibility_allows(scope));
+    let seen = own.then(|| iso(crate::util::now()));
     let subtitle_mode = match account.subtitle_mode {
+        _ if !own => "Default",
         crate::streams::SubtitleMode::Off => "None",
         crate::streams::SubtitleMode::Forced => "Smart",
         crate::streams::SubtitleMode::Foreign => "Smart",
         crate::streams::SubtitleMode::Always => "Always",
     };
-    Ok(UserDto {
-        name: account.name.clone(),
+    let (audio_language, subtitle_language) = match own {
+        true => (account.audio_language.clone(), account.subtitle_language.clone()),
+        false => (None, None),
+    };
+    UserDto {
+        name: account.username.clone(),
         server_id: jellyfin.server_id.clone(),
-        id: jellyfin.ids.of(Kind::User, user.id),
+        id: jellyfin.ids.of(Kind::User, account.id),
         primary_image_tag: account.avatar_url.as_deref().map(tag_of),
-        has_password: account.has_password,
-        has_configured_password: account.has_password,
+        has_password: own && account.has_password,
+        has_configured_password: own && account.has_password,
         has_configured_easy_password: false,
         enable_auto_login: false,
         last_login_date: seen.clone(),
         last_activity_date: seen,
         configuration: UserConfiguration {
-            audio_language_preference: account.audio_language.clone(),
-            play_default_audio_track: account.audio_language.is_none(),
-            subtitle_language_preference: account.subtitle_language.clone(),
+            play_default_audio_track: audio_language.is_none(),
+            audio_language_preference: audio_language,
+            subtitle_language_preference: subtitle_language,
             display_missing_episodes: false,
             grouped_folders: [],
             subtitle_mode,
@@ -172,14 +193,14 @@ pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) ->
             // It administers nothing here all the same ([`super::JfUser`]),
             // and apps' sign-ins never have it, so they offer no dashboard
             // that fails.
-            is_administrator: user.compatibility_allows(crate::auth::compatibility::Scope::Activity),
+            is_administrator: allows(compatibility::Scope::Activity),
             is_hidden: true,
             // As Pley lets the token: with `manage`, collections change here.
-            enable_collection_management: user.compatibility_allows(crate::auth::compatibility::Scope::Manage),
+            enable_collection_management: allows(compatibility::Scope::Manage),
             enable_subtitle_management: false,
             enable_lyric_management: false,
             is_disabled: account.disabled,
-            enable_user_preference_access: true,
+            enable_user_preference_access: own,
             enable_remote_control_of_other_users: false,
             enable_shared_device_control: false,
             enable_remote_access: true,
@@ -196,7 +217,7 @@ pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) ->
             enable_media_conversion: false,
             enable_all_devices: true,
             enable_all_channels: false,
-            enable_all_folders: account.all_libraries,
+            enable_all_folders: own && account.all_libraries,
             enable_public_sharing: false,
             invalid_login_attempt_count: 0,
             login_attempts_before_lockout: -1,
@@ -206,7 +227,7 @@ pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) ->
             password_reset_provider_id: "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
             sync_play_access: "None",
         },
-    })
+    }
 }
 
 /// An image tag: what changes when the picture does (its URL's version).
@@ -339,13 +360,32 @@ async fn me(
     Ok(Json(user_dto(&state, &jellyfin, &user).await?).into_response())
 }
 
-/// `/Users`: the caller alone. Who else has an account is Pley's to show.
+/// `/Users`: the caller alone, or every account to a token that may see
+/// everyone's activity (`activity`), as `/accounts` lists them on the
+/// Plex-compatible API: activity monitors and tools that import users take
+/// people from it. Others are listed by who they are alone ([`dto_of`]),
+/// and a disabled account not at all: it can't sign in or play, and an
+/// administrator may have disabled it to keep it out of sight. They go by
+/// id, as `/accounts` lists them: Pley's order, managed profiles last and
+/// the rest by display name, would tell which are children's profiles and
+/// hint at names the list doesn't give.
 async fn users(
     State(state): State<AppState>,
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
     JfUser { user, .. }: JfUser,
 ) -> JfResult<Response> {
-    Ok(Json([user_dto(&state, &jellyfin, &user).await?]).into_response())
+    if !user.compatibility_allows(compatibility::Scope::Activity) {
+        return Ok(Json([user_dto(&state, &jellyfin, &user).await?]).into_response());
+    }
+    let mut accounts: Vec<_> =
+        crate::accounts::users(&state.db).await?.into_iter().filter(|account| !account.disabled).collect();
+    accounts.sort_by_key(|account| account.id);
+    if !accounts.iter().any(|account| account.id == user.id) {
+        return Err(JfError::Unauthorized);
+    }
+    let list: Vec<UserDto> =
+        accounts.iter().map(|account| dto_of(&jellyfin, account, (account.id == user.id).then_some(&user))).collect();
+    Ok(Json(list).into_response())
 }
 
 /// `/Users/Public`: no one. Jellyfin can list its users on the sign-in
@@ -360,10 +400,16 @@ async fn user(
     JfUser { user, .. }: JfUser,
     Path(id): Path<String>,
 ) -> JfResult<Response> {
-    if jellyfin.ids.number(Kind::User, &id) != Some(user.id) {
+    let id = jellyfin.ids.number(Kind::User, &id).ok_or(JfError::NotFound)?;
+    if id == user.id {
+        return Ok(Json(user_dto(&state, &jellyfin, &user).await?).into_response());
+    }
+    // Someone else, to a token that may list them ([`users`]).
+    if !user.compatibility_allows(compatibility::Scope::Activity) {
         return Err(JfError::NotFound);
     }
-    Ok(Json(user_dto(&state, &jellyfin, &user).await?).into_response())
+    let account = crate::accounts::user(&state.db, id).await?.filter(|account| !account.disabled);
+    Ok(Json(dto_of(&jellyfin, &account.ok_or(JfError::NotFound)?, None)).into_response())
 }
 
 /// A user's picture, by its id: clients load it without a token, and a

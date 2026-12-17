@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_invitations_description">友達とライブラリを共有します。各リンクから、相手が自分のアカウントを作成できます。</string>
+    <string name="admin_invitations_new">新しい招待</string>
+    <string name="admin_invitations_empty_title">まだ招待がありません</string>
+    <string name="admin_invitations_empty_description">リンクを作成して送ってください。見られるライブラリと、任意で年齢制限を選べます。</string>
+    <string name="admin_invitations_copy_link">リンクをコピー</string>
+    <string name="admin_invitations_copy_link_of">招待%1$sのリンクをコピー</string>
+    <string name="admin_invitations_copied">コピーしました</string>
+    <string name="admin_invitations_status_used">使用済み</string>
+    <string name="admin_invitations_status_expired">期限切れ</string>
+    <string name="admin_invitations_status_active">有効</string>
+    <plurals name="admin_invitations_days">
+        <item quantity="other">%1$d日</item>
+    </plurals>
+    <string name="admin_invitations_never">無期限</string>
+    <plurals name="admin_invitations_sign_ups_left">
+        <item quantity="other">残り%1$d人登録可能</item>
+    </plurals>
+    <string name="admin_invitations_expires">有効期限：%1$s</string>
+    <string name="admin_invitations_expired">期限切れ：%1$s</string>
+    <string name="admin_invitations_never_expires">無期限</string>
+    <string name="admin_invitations_created">作成：%1$s</string>
+    <string name="admin_invitations_delete">招待%1$sを削除</string>
+    <string name="admin_invitations_delete_title">招待を削除しますか？</string>
+    <string name="admin_invitations_delete_message">リンクは使えなくなります。このリンクですでに作成されたアカウントは残ります。</string>
+    <string name="admin_invitations_delete_action">削除</string>
+    <string name="admin_invitations_deleted">招待を削除しました</string>
+    <string name="admin_invitations_create_link">リンクを作成</string>
+    <string name="admin_invitations_intro">リンクを知っている人は誰でも自分のアカウントを作成できます。ここで選んだアクセス権で、このサーバーの友達（家族のメンバーではなく）として参加します。</string>
+    <string name="admin_invitations_expires_label">リンクの有効期限</string>
+    <string name="admin_invitations_uses">登録できる人数</string>
+    <string name="admin_invitations_note">メモ</string>
+    <string name="admin_invitations_note_hint">あなたにだけ表示されます（例：誰に送るリンクか）。</string>
+    <string name="admin_invitations_pick_library">ライブラリを1つ以上選ぶか、すべてを共有してください。</string>
+    <string name="admin_invitations_at_least_one">リンクでは1人以上が登録できるようにしてください。</string>
+    <string name="admin_invitations_ready_title">招待の準備ができました</string>
+    <string name="admin_invitations_ready_send">招待する相手にこのリンクを送ってください：</string>
+    <string name="admin_invitations_ready_link">招待リンク</string>
+    <string name="admin_invitations_ready_expires">有効期限：%1$s。</string>
+    <string name="admin_invitations_share">共有</string>
+    <string name="admin_invitations_done">完了</string>
+</resources>

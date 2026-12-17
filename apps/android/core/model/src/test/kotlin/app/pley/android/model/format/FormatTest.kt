@@ -155,12 +155,13 @@ class FormatTest {
 
     @Test
     fun dates() {
-        assertEquals("Apr 1, 2023", formatDate("2023-04-01", us))
-        assertEquals("sometime", formatDate("sometime", us))
-        assertEquals("", formatDate(null, us))
-        assertEquals("12 March 2024", formatLongDate("2024-03-12", Locale.UK))
-        assertEquals("Oct 24, 2026", formatDay(1_792_800_000, us, ZoneOffset.UTC))
-        assertEquals("", formatDay(null, us))
+        val writer = DateTimeWriter(us, region = "US", zone = ZoneOffset.UTC)
+        assertEquals("Apr 1, 2023", writer.date("2023-04-01", DateForm.Full))
+        assertEquals("sometime", writer.date("sometime", DateForm.Full))
+        assertEquals("", writer.date(null as String?, DateForm.Full))
+        assertEquals("12 March 2024", DateTimeWriter(Locale.UK, region = "GB").date("2024-03-12", DateForm.Long))
+        assertEquals("Oct 24, 2026", writer.date(1_792_800_000, DateForm.Full))
+        assertEquals("Oct 24, 2026, 12:00 AM", writer.dateTime(1_792_800_000))
     }
 
     @Test
@@ -385,6 +386,18 @@ class FormatTest {
         assertTrue(isPlayableVideo(ItemKind.Extra))
         assertFalse(isPlayableVideo(ItemKind.Show))
         assertFalse(isPlayableVideo(ItemKind.Track))
+    }
+
+    @Test
+    fun inProgress() {
+        val movie = item(durationMs = 6_000_000)
+        assertFalse(isInProgress(movie))
+        assertTrue(isInProgress(movie.copy(userState = UserState(positionMs = 600_000))))
+        // A video stopped part way through a rewatch is in progress: reaching 90 % clears the place.
+        assertTrue(isInProgress(movie.copy(userState = UserState(positionMs = 600_000, watched = true))))
+        assertFalse(isInProgress(movie.copy(userState = UserState(watched = true))))
+        // A book's part heard to its end is not, whatever place it keeps.
+        assertFalse(isInProgress(item(ItemKind.Part, durationMs = 6_000_000, userState = UserState(positionMs = 600_000, watched = true))))
     }
 
     @Test

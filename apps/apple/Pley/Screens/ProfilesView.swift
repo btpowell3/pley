@@ -1,5 +1,6 @@
 import PleyAuth
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -34,7 +35,7 @@ struct ProfilesView: View {
                 }
                 if let error = model.error {
                     Text(asSentence(error))
-                        .foregroundStyle(.red)
+                        .dangerText()
                         .multilineTextAlignment(.center)
                 }
             }
@@ -43,7 +44,7 @@ struct ProfilesView: View {
         .navigationTitle("Who's watching?")
         .task { await model.load() }
         .sheet(item: $model.pinFor) { profile in
-            PinSheet(model: model, profile: profile)
+            PinSheet(model: model, profile: profile).sheetThemed()
         }
     }
 
@@ -68,9 +69,9 @@ struct ProfilesView: View {
                 }
             }
             if profile.needs == .password {
-                Text("Needs its password").font(.caption).foregroundStyle(.secondary)
+                Text("Needs its password").font(.caption).mutedText()
             } else if profile.needs == .locked {
-                Text("Locked").font(.caption).foregroundStyle(.secondary)
+                Text("Locked").font(.caption).mutedText()
             }
         }
         .opacity(ProfilesModel.canChoose(profile) ? 1 : 0.5)
@@ -86,22 +87,26 @@ private struct PinSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    SecureField("PIN", text: $model.pin)
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        .textContentType(.password)
-                        .onSubmit { Task { await model.submitPin() } }
-                        .accessibilityIdentifier("profiles.pin")
-                } header: {
-                    Text("\(profile.name)'s PIN")
-                } footer: {
-                    if let error = model.pinError {
-                        Text(asSentence(error)).foregroundStyle(.red)
+                Group {
+                    Section {
+                        SecureField("PIN", text: $model.pin)
+                            #if os(iOS)
+                            .keyboardType(.numberPad)
+                            #endif
+                            .textContentType(.password)
+                            .onSubmit { Task { await model.submitPin() } }
+                            .accessibilityIdentifier("profiles.pin")
+                    } header: {
+                        Text("\(profile.name)'s PIN")
+                    } footer: {
+                        if let error = model.pinError {
+                            Text(asSentence(error)).dangerText()
+                        }
                     }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(profile.name)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

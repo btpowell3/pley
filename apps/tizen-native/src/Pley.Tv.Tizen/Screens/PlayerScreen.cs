@@ -721,7 +721,7 @@ sealed class PlayerScreen : Sheet
         var at = chapterAt ?? seeker.Target ?? position;
         elapsed.Text = PlayerText.Time(at);
         remaining.Text = PlayerText.Remaining(at, duration);
-        var time = DateTime.Now.ToString("t", Strings.Culture);
+        var time = DateFormats.Time(DateTime.Now);
         if (time != clockText)
         {
             clockText = time;

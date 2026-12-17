@@ -911,6 +911,21 @@ fn relative_times_are_written_by_the_app() {
 }
 
 #[test]
+fn dates_follow_the_date_format_picked() {
+    use pley_i18n::{DateFormat, with_dates};
+    let t = now();
+    with_dates(DateFormat::Auto, Some("GB"), || {
+        assert_eq!(short_date(AT + 5 * DAY, t, false), "4 Nov");
+        assert_eq!(short_date(AT + 90 * DAY, t, false), "28 Jan 2027");
+    });
+    with_dates(DateFormat::DmyDots, None, || {
+        assert_eq!(short_date(AT + 5 * DAY, t, false), "04.11.");
+        assert_eq!(relative_time(AT - 40 * DAY, t), "20.09.2026");
+    });
+    with_dates(DateFormat::Ymd, None, || assert_eq!(day_and_time(AT + 2 * DAY, true, t), "11-01"));
+}
+
+#[test]
 fn french_counts_seasons_days_and_dates_its_own_way() {
     use pley_i18n::{Language, with_language};
     with_language(Language::Fr, || {

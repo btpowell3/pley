@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_profile">%1$s: otwórz zakładkę Ja</string>
+    <string name="home_no_libraries">Nie ma jeszcze bibliotek</string>
+    <string name="home_no_libraries_body">Poproś właściciela serwera o dodanie biblioteki.</string>
+    <string name="home_empty">Nic tu jeszcze nie ma</string>
+    <string name="home_empty_body">Twoje biblioteki są puste. Dodaj multimedia do folderów bibliotek i uruchom skanowanie.</string>
+    <string name="home_scanning">Skanowanie bibliotek…</string>
+    <string name="home_scanning_body">Nowe pozycje pojawią się tutaj, gdy tylko zostaną znalezione.</string>
+    <string name="home_failed">Nie udało się wczytać strony głównej</string>
+    <string name="home_nothing_to_play">Nic do odtworzenia</string>
+    <string name="home_loading">Wczytywanie strony głównej</string>
+    <string name="home_libraries_title">Biblioteki</string>
+    <string name="home_libraries_failed">Nie udało się wczytać bibliotek</string>
+    <string name="home_libraries_scanning">Skanowanie</string>
+    <string name="home_libraries_loading">Wczytywanie bibliotek</string>
+    <string name="home_libraries_sort">Zmień kolejność bibliotek</string>
+    <string name="home_libraries_sort_done">Gotowe</string>
+    <string name="home_libraries_sort_hint">Przeciągnij bibliotekę za uchwyt, aby ją przenieść. Twoja kolejność obowiązuje na wszystkich urządzeniach.</string>
+    <string name="home_libraries_server_order">Użyj kolejności z serwera</string>
+    <string name="home_libraries_move_up">Przesuń w górę</string>
+    <string name="home_libraries_move_down">Przesuń w dół</string>
+    <string name="home_libraries_sort_needs_newer_server">Zmiana kolejności bibliotek wymaga nowszej wersji Pley na serwerze.</string>
+    <string name="home_banner_label">Polecane</string>
+    <string name="home_banner_more_info">Więcej informacji</string>
+    <string name="home_banner_show">Pokaż „%1$s”</string>
+</resources>

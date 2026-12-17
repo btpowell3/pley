@@ -94,7 +94,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Files]
 ; Extracted on its own first to stop the pley being updated (PrepareToInstall).
 Source: "{#SourceDir}\pley.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\*"; Excludes: "pley.exe"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Not the FFmpeg a release folder carries in ffmpeg\ (scripts\build.ps1 -Ffmpeg):
+; the one below, which may be another, takes its place.
+Source: "{#SourceDir}\*"; Excludes: "pley.exe,\ffmpeg"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; FFmpeg in a folder of its own, emptied first (CurStepChanged), with its
 ; license, README and source (a patched build's) when the build has them
 ; beside its bin folder.

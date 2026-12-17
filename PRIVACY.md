@@ -77,9 +77,9 @@ address and what it asks, under their own privacy policies.
 - **Metadata**: to recognize and describe what is in its libraries, the
   server sends titles, years and IDs, read from the files' names and
   folders, to the providers it uses: TMDB, TheTVDB, TVmaze, MusicBrainz
-  and the Cover Art Archive, Open Library, Audnexus (Audible's catalog)
-  and OpenSubtitles. Some of them need the administrator's own key or
-  account. None of it says who in the household watches what.
+  and the Cover Art Archive, fanart.tv, Open Library, Audnexus (Audible's
+  catalog) and OpenSubtitles. Some of them need the administrator's own
+  key or account. None of it says who in the household watches what.
 - **Discover**: what someone searches for in Discover goes to TMDB,
   without their name, and its pictures come to the apps through the
   server.

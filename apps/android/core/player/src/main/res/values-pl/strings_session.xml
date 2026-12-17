@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_quality_original">Oryginał</string>
+    <string name="session_quality_automatic">Automatycznie</string>
+    <string name="session_quality_automatic_playing">Automatycznie · %1$s</string>
+    <string name="session_quality_automatic_hint">Dostosowuje się do warunków</string>
+    <string name="session_quality_automatic_now">Teraz %1$s</string>
+    <string name="session_quality_lowered_notice">Obniżono jakość do %1$s</string>
+    <string name="session_quality_lowered_network">Obniżona ze względu na połączenie</string>
+    <string name="session_quality_lowered_device">Obniżona ze względu na to urządzenie</string>
+
+    <string name="session_skip_intro">Pomiń czołówkę</string>
+    <string name="session_skip_credits">Pomiń napisy końcowe</string>
+
+    <string name="session_up_next">Następne</string>
+    <string name="session_up_next_episode">Następne · %1$s</string>
+    <string name="session_last_episode">To ostatni odcinek</string>
+    <string name="session_last_in_queue">To już ostatnia pozycja</string>
+
+    <string name="session_subtitles_off">Wyłączone</string>
+    <string name="session_subtitles_failed">Nie udało się wczytać tych napisów.</string>
+
+    <string name="session_method_direct">Odtwarzanie bezpośrednie</string>
+    <string name="session_method_downloaded">Pobrane</string>
+    <string name="session_error_download_needs_server">Tego pobranego pliku nie można odtworzyć na tym urządzeniu offline. Połącz się z serwerem, aby go odtworzyć.</string>
+    <string name="session_drive_unplayable">Ten telewizor nie może odtworzyć tego pliku w takiej postaci, a pliku z dysku nie przekonwertuje żaden serwer.</string>
+    <string name="session_drive_stuck">Ten telewizor nie odtwarza tego pliku: obraz w ogóle się nie pojawił. Nie ma serwera, który mógłby go przekonwertować, więc spróbuj innej kopii.</string>
+    <string name="session_drive_unreadable">Nie można odczytać tego wideo. Możliwe, że dysk został odłączony.</string>
+    <string name="session_drive_speed_undecodable">Niedostępne dla tego pliku: dźwięk trafia do amplitunera bez zmian i nic tutaj go nie dekoduje</string>
+    <string name="session_method_remux">Strumień bezpośredni</string>
+    <string name="session_method_transcode">Transkodowanie</string>
+    <string name="session_method_remux_audio">Strumień bezpośredni · Transkodowanie dźwięku</string>
+    <string name="session_fallback_unplayable">To urządzenie nie mogło odtworzyć oryginalnego pliku.</string>
+    <string name="session_fallback_audio_unplayable">To urządzenie nie mogło odtworzyć oryginalnego dźwięku.</string>
+    <string name="session_fallback_not_smooth">Oryginał nie odtwarzał się płynnie na tym urządzeniu.</string>
+    <string name="session_slow_server">Serwer nie nadąża z tym wideo. Spróbuj niższej jakości.</string>
+
+    <string name="session_row_video">Wideo</string>
+    <string name="session_row_audio">Dźwięk</string>
+    <string name="session_row_bitrate">Przepływność</string>
+    <string name="session_row_encoder">Koder</string>
+    <string name="session_row_hdr">Wyświetlane jako</string>
+    <string name="session_row_subtitles">Napisy</string>
+    <string name="session_row_speed">Szybkość</string>
+    <string name="session_tone_mapped">SDR (mapowanie tonów: %1$s)</string>
+    <string name="session_burned_in">Wypalone</string>
+    <string name="session_speed">%1$s× czasu rzeczywistego</string>
+    <string name="session_speed_ready">%1$s× czasu rzeczywistego · gotowe: %2$d s</string>
+    <string name="session_pipeline_hybrid">GPU i CPU</string>
+    <string name="session_pipeline_copy">kopia</string>
+
+    <string name="session_engine_video">Wideo: %1$s %2$d×%3$d</string>
+    <string name="session_engine_video_rate">Wideo: %1$s %2$d×%3$d %4$s kl./s</string>
+    <string name="session_engine_video_decoder">Dekoder wideo: %1$s</string>
+    <string name="session_engine_audio">Dźwięk: %1$s %2$d kan.</string>
+    <string name="session_engine_audio_decoder">Dekoder dźwięku: %1$s</string>
+    <string name="session_engine_dropped">Utracone klatki: %1$d z %2$d</string>
+
+    <string name="session_speed_undecodable">Niedostępne dla tego pobranego pliku: dźwięk trafia do amplitunera bez zmian i nic tutaj go nie dekoduje</string>
+    <string name="session_speed_unconverted">Teraz niedostępne: dźwięk trafia do amplitunera bez zmian, nic tutaj go nie dekoduje, a serwer nie mógł go przekonwertować</string>
+
+    <string name="session_search_not_set_up">Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze</string>
+    <string name="session_search_unsupported">Ten serwer nie może wyszukiwać napisów: może wymagać aktualizacji</string>
+    <string name="session_search_nothing">Nie znaleziono napisów do tego pliku</string>
+    <string name="session_search_failed">Nie udało się znaleźć napisów: %1$s</string>
+    <string name="session_search_exact">Dopasowane do tego pliku</string>
+    <plurals name="session_search_downloads">
+        <item quantity="one">%1$,d pobranie</item>
+        <item quantity="few">%1$,d pobrania</item>
+        <item quantity="many">%1$,d pobrań</item>
+        <item quantity="other">%1$,d pobrania</item>
+    </plurals>
+    <string name="session_search_added">Dodano napisy</string>
+
+    <string name="session_error_unplayable">Tego wideo nie można odtworzyć na tym urządzeniu.</string>
+    <string name="session_error_stuck">To wideo nie działa na tym urządzeniu: za każdym razem zatrzymuje się w tym samym miejscu.</string>
+    <string name="session_error_short">To wideo kończy się przed miejscem, od którego miało się zacząć.</string>
+    <string name="session_error_stopped">Odtwarzanie zatrzymało się i nie udało się go wznowić.</string>
+    <string name="session_error_network">Sprawdź, czy serwer jest włączony i czy to urządzenie jest w jego sieci.</string>
+    <string name="session_error_unreachable">%1$s Sprawdź, czy serwer jest włączony i czy to urządzenie jest w jego sieci.</string>
+    <string name="session_error_engine">Odtwarzanie nie powiodło się (%1$s).</string>
+    <string name="session_error_no_file">Ta pozycja nie ma pliku do odtworzenia.</string>
+    <string name="session_sign_in_to_play">Zaloguj się, aby odtwarzać</string>
+</resources>

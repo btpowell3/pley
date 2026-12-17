@@ -499,6 +499,16 @@ class PhoneShellTest {
     }
 
     @Test
+    @Config(qualifiers = "ja")
+    fun signedOutInJapaneseTheToastEndsInJapanesesStopOnce() {
+        val shell = show(PhoneStart(TestGraph.SERVER, signedIn = true))
+        compose.waitUntil(5_000) { "auth" in shell.graph.touched }
+        compose.runOnIdle { shell.graph.fakeAuth.signOut(TestGraph.SERVER, SignOutReason.ENDED) }
+        compose.waitUntil(5_000) { !shell.navigation.inside }
+        compose.onNodeWithText("サインアウトされました。もう一度サインインしてください。").assertExists()
+    }
+
+    @Test
     fun signedOutBeforeTheShellListenedItStillGoesToSigningIn() {
         // The tokens couldn't be read as the app started: the event went before anyone listened.
         val graph = TestGraph()

@@ -35,6 +35,25 @@ public protocol LocalMedia: AnyObject {
     /// The episode after `itemId` downloaded whole (its show's next by
     /// season and number), with the picture saved beside it.
     func nextAfter(_ itemId: Int) async -> ItemSummary?
+    /// The download of `itemId` (an audiobook's part), whole; `nil` when there is none.
+    func part(_ itemId: Int) -> LocalPart?
+}
+
+/// A book's part downloaded whole, as music plays it.
+public struct LocalPart: Hashable, Sendable {
+    public var fileId: Int
+    public var file: LocalFile
+    public var durationMs: Int?
+
+    public init(fileId: Int, file: LocalFile, durationMs: Int?) {
+        self.fileId = fileId
+        self.file = file
+        self.durationMs = durationMs
+    }
+}
+
+public extension LocalMedia {
+    func part(_ itemId: Int) -> LocalPart? { nil }
 }
 
 /// Where a download is (Android's states).

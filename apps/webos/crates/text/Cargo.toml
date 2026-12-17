@@ -17,4 +17,6 @@ unicode-linebreak = "0.1.5"
 unicode-script = "0.5.8"
 
 [dev-dependencies]
+# The catalogs, to check that the bundled faces draw every letter they write.
+pley-i18n = { path = "../i18n" }
 miniz_oxide = "0.8.9"

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_home_resume">Fortsetzen</string>
+    <string name="tv_home_play">Abspielen</string>
+    <string name="tv_home_from_start">Von vorn</string>
+    <string name="tv_home_info">Info</string>
+    <string name="tv_home_turns">Titel %1$d von %2$d</string>
+    <string name="tv_home_mark_watched">Als gesehen markieren</string>
+    <string name="tv_home_mark_unwatched">Als nicht gesehen markieren</string>
+    <string name="tv_home_see_all">Alle anzeigen</string>
+    <string name="tv_home_rating">Bewertung %1$s</string>
+
+    <string name="tv_home_no_libraries">Noch keine Mediatheken</string>
+    <string name="tv_home_no_libraries_body">Bitte den Besitzer des Servers, eine Mediathek hinzuzufügen.</string>
+    <string name="tv_home_empty">Hier ist noch nichts</string>
+    <string name="tv_home_empty_body">Deine Mediatheken sind leer. Füge Medien zu den Mediathek-Ordnern hinzu und starte einen Scan.</string>
+    <string name="tv_home_scanning">Deine Mediatheken werden gescannt…</string>
+    <string name="tv_home_scanning_body">Neue Einträge erscheinen hier, sobald sie gefunden werden.</string>
+    <string name="tv_home_failed">Deine Startseite konnte nicht geladen werden</string>
+    <string name="tv_home_retry">Erneut versuchen</string>
+    <string name="tv_home_nothing_to_play">Nichts zum Abspielen</string>
+    <string name="tv_home_loading">Deine Startseite wird geladen</string>
+
+    <string name="tv_libraries_title">Mediatheken</string>
+    <string name="tv_libraries_failed">Deine Mediatheken konnten nicht geladen werden</string>
+    <string name="tv_libraries_scanning">Wird gescannt…</string>
+    <string name="tv_libraries_sort">Mediatheken sortieren</string>
+    <string name="tv_libraries_sort_done">Fertig</string>
+    <string name="tv_libraries_server_order">Reihenfolge des Servers verwenden</string>
+    <string name="tv_libraries_open">Öffnen</string>
+    <string name="tv_libraries_move">Verschieben</string>
+    <string name="tv_libraries_sorting">Wähle eine Mediathek, um sie zu verschieben. Deine Reihenfolge gilt auf allen deinen Geräten.</string>
+    <string name="tv_libraries_sort_needs_newer_server">Zum Sortieren der Mediatheken braucht der Server eine neuere Pley-Version.</string>
+    <string name="tv_libraries_moving">Pfeile: verschieben, OK: hier ablegen, Zurück: zurücksetzen</string>
+</resources>

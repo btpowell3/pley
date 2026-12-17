@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "Szukaj",
+    "home": "Strona główna",
+    "liveTv": "TV na żywo",
+    "libraries": "Biblioteki",
+    "playlists": "Playlisty",
+    "collections": "Kolekcje",
+    "nowPlaying": "Teraz odtwarzane",
+    "storage": "Dysk USB",
+    "settings": "Ustawienia",
+    "switchProfile": "Zmień profil"
+  },
+  "exit": {
+    "title": "Zamknąć aplikację Pley?",
+    "exit": "Zamknij"
+  },
+  "comesNext": "{{page}} – już wkrótce w aplikacji natywnej.",
+  "pageComesNext": "Ta strona pojawi się wkrótce w aplikacji natywnej."
+}

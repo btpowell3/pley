@@ -1,0 +1,260 @@
+{
+  "names": {
+    "discover": "Entdecken",
+    "yours": "Deine Anfragen",
+    "manage": "Anfragen"
+  },
+  "kind": {
+    "movie": "Film",
+    "show": "Serie"
+  },
+  "quoted": "„{{text}}“",
+  "credit": "Details und Bilder von TMDB.",
+  "following": "Du folgst",
+  "counts": {
+    "movies_one": "{{count, number}} Film",
+    "movies_other": "{{count, number}} Filme",
+    "seasons_one": "{{count, number}} Staffel",
+    "seasons_other": "{{count, number}} Staffeln",
+    "episodes_one": "{{count, number}} Folge",
+    "episodes_other": "{{count, number}} Folgen",
+    "requests_one": "{{count, number}} Anfrage",
+    "requests_other": "{{count, number}} Anfragen"
+  },
+  "badge": {
+    "library": "In der Mediathek",
+    "partial": "Teilweise",
+    "requested": "Angefragt",
+    "declined": "Abgelehnt"
+  },
+  "allowance": {
+    "canAsk": "Du kannst noch {{what}} anfragen.",
+    "canAskBoth": "Du kannst noch {{movies}} und {{seasons}} anfragen.",
+    "canAskMoviesSeasonsLater": "Du kannst noch {{movies}} anfragen, weitere Staffeln {{when}}.",
+    "canAskMoviesNoSeasons": "Du kannst noch {{movies}} anfragen, aber vorerst keine weiteren Staffeln.",
+    "canAskSeasonsMoviesLater": "Du kannst noch {{seasons}} anfragen, weitere Filme {{when}}.",
+    "canAskSeasonsNoMovies": "Du kannst noch {{seasons}} anfragen, aber vorerst keine weiteren Filme.",
+    "moreMovies_one": "{{count, number}} weiteren Film",
+    "moreMovies_other": "{{count, number}} weitere Filme",
+    "moreSeasons_one": "{{count, number}} weitere Staffel",
+    "moreSeasons_other": "{{count, number}} weitere Staffeln",
+    "moviesUsedUp": "Dein Kontingent für Filme ist vorerst aufgebraucht.",
+    "moviesUsedUpUntil": "Dein Kontingent für Filme ist vorerst aufgebraucht: Du kannst {{when}} wieder welche anfragen.",
+    "seasonsUsedUp": "Dein Kontingent für Staffeln ist vorerst aufgebraucht.",
+    "seasonsUsedUpUntil": "Dein Kontingent für Staffeln ist vorerst aufgebraucht: Du kannst {{when}} wieder welche anfragen.",
+    "allUsedUp": "Dein Kontingent ist vorerst aufgebraucht.",
+    "allUsedUpUntil": "Dein Kontingent ist vorerst aufgebraucht: weitere Filme {{movies}}, weitere Staffeln {{seasons}}.",
+    "allUsedUpMoviesUntil": "Dein Kontingent ist vorerst aufgebraucht: weitere Filme {{when}}.",
+    "allUsedUpSeasonsUntil": "Dein Kontingent ist vorerst aufgebraucht: weitere Staffeln {{when}}.",
+    "limit": "Limit: {{what}} pro 7 Tage.",
+    "limits": "Limits: {{movies}} und {{seasons}} pro 7 Tage."
+  },
+  "asking": {
+    "auto": "Wird sofort genehmigt und zum Herunterladen weitergegeben.",
+    "decided": "Ein Administrator entscheidet darüber. Du erfährst es, sobald du es ansehen kannst.",
+    "confirm": "„{{title}}“ anfragen?",
+    "following": "Du erfährst es, sobald „{{title}}“ bereit ist.",
+    "approved": "„{{title}}“ ist genehmigt und unterwegs.",
+    "failed": "„{{title}}“ angefragt, aber noch nicht zum Herunterladen weitergegeben.",
+    "pending": "„{{title}}“ angefragt: Ein Administrator entscheidet."
+  },
+  "seasons": {
+    "list_one": "Staffel {{list}}",
+    "list_other": "Staffeln {{list}}",
+    "andSpecials": "{{seasons}} und Specials",
+    "specials": "Specials",
+    "season": "Staffel {{number}}"
+  },
+  "season": {
+    "library": "In der Mediathek",
+    "requested": "Angefragt",
+    "declined": "Abgelehnt",
+    "notAired": "Noch nicht ausgestrahlt",
+    "airs": "Ausstrahlung: {{day}}",
+    "partial_one": "{{count, number}} von {{episodes, number}} Folgen in der Mediathek",
+    "partial_other": "{{count, number}} von {{episodes, number}} Folgen in der Mediathek",
+    "why": "{{season}}: {{state}}."
+  },
+  "problem": {
+    "off": "Anfragen sind aus",
+    "offText": "Dieser Server nimmt keine Anfragen für Filme und Serien an.",
+    "tmdbKey": "TMDB hat den Schlüssel dieses Servers abgelehnt",
+    "tmdbKeyText": "Ein Administrator muss ihn prüfen.",
+    "tmdbKeyManage": "Korrigiere ihn in der Web-App von Pley, unter Einstellungen → Metadaten.",
+    "tmdbDown": "TMDB antwortet nicht",
+    "noAccess": "Anfragen sind für dieses Konto nicht freigegeben",
+    "noAccessText": "Ein Administrator kann ihm erlauben, Filme und Serien anzufragen.",
+    "signIn": "Melde dich erneut an, um Filme und Serien anzufragen",
+    "askAgain": "Du kannst {{when}} wieder anfragen.",
+    "askMore": "Du kannst {{when}} mehr anfragen.",
+    "atMostMovies_one": "Du kannst höchstens {{count, number}} Film pro 7 Tage anfragen: Wähle weniger aus.",
+    "atMostMovies_other": "Du kannst höchstens {{count, number}} Filme pro 7 Tage anfragen: Wähle weniger aus.",
+    "atMostSeasons_one": "Du kannst höchstens {{count, number}} Staffel pro 7 Tage anfragen: Wähle weniger aus.",
+    "atMostSeasons_other": "Du kannst höchstens {{count, number}} Staffeln pro 7 Tage anfragen: Wähle weniger aus.",
+    "deleted": "Diese Anfrage wurde inzwischen gelöscht.",
+    "removeLater": "Eine abgelehnte Anfrage bleibt 30 Tage: Du kannst sie {{when}} entfernen.",
+    "doLater": "Das kannst du {{when}} tun."
+  },
+  "discover": {
+    "lists": {
+      "trending": "Diese Woche angesagt",
+      "movies": "Beliebte Filme",
+      "shows": "Beliebte Serien",
+      "upcoming": "Bald im Kino",
+      "anime": "Beliebte Anime"
+    },
+    "resultsFor": "Ergebnisse für „{{query}}“",
+    "nothingFound": "Keine Treffer für „{{query}}“.",
+    "nothingHere": "Gerade gibt es hier nichts.",
+    "loadFailed": "Konnte nicht geladen werden"
+  },
+  "tiles": {
+    "theseFailed": "Konnte nicht geladen werden. Zum Wiederholen auswählen.",
+    "moreFailed": "Mehr konnte nicht geladen werden. Zum Wiederholen auswählen.",
+    "problemRetry": "{{problem}}. Zum Wiederholen auswählen.",
+    "further": "Vielleicht kommt noch mehr. Zum Weitersuchen auswählen."
+  },
+  "buttons": {
+    "signIn": "Anmelden",
+    "request": "Anfragen",
+    "requestMoreSeasons": "Weitere Staffeln anfragen",
+    "details": "Details",
+    "tellMeToo": "Mich auch benachrichtigen"
+  },
+  "title": {
+    "requested": "Angefragt",
+    "askedAlready": "Jemand hat es schon angefragt.",
+    "notOpen": "Anfragen sind für dieses Konto nicht freigegeben.",
+    "loadFailed": "Dieser Titel konnte nicht geladen werden",
+    "seasons": "Staffeln",
+    "cast": "Besetzung"
+  },
+  "declined": {
+    "plain": "Abgelehnt.",
+    "because": "Abgelehnt: „{{reason}}“.",
+    "when": "Abgelehnt. Du kannst {{when}} wieder anfragen.",
+    "becauseWhen": "Abgelehnt: „{{reason}}“. Du kannst {{when}} wieder anfragen."
+  },
+  "picker": {
+    "title": "Welche Staffeln?",
+    "pickOne": "Wähle eine Staffel.",
+    "request_one": "{{count, number}} Staffel anfragen",
+    "request_other": "{{count, number}} Staffeln anfragen"
+  },
+  "stage": {
+    "pending": "Wartet auf Genehmigung",
+    "approved": "Genehmigt",
+    "searching": "Wird gesucht",
+    "downloading": "Wird heruntergeladen",
+    "importing": "Wird zur Mediathek hinzugefügt",
+    "partial": "{{seasons}} bereit",
+    "partly": "Teilweise in der Mediathek",
+    "available": "Bereit zum Ansehen",
+    "gone": "Nicht mehr in einer Mediathek",
+    "declined": "Abgelehnt",
+    "failed": "Senden fehlgeschlagen",
+    "failedBecause": "Senden fehlgeschlagen: {{reason}}",
+    "notSent": "Noch nicht gesendet",
+    "notSentLine": "Konnte noch nicht zum Herunterladen weitergegeben werden: Ein Administrator sieht es sich an.",
+    "retry": "Neuer Versuch {{when}}.",
+    "notOut": "Noch nicht erschienen",
+    "out": "Erscheint: {{day}}",
+    "airs": "Ausstrahlung: {{day}}",
+    "airsAt": "Läuft um {{time}}",
+    "airsTomorrow": "Läuft morgen um {{time}}",
+    "outOfReach": "Bereit, aber in einer Mediathek, die du nicht öffnen kannst: Frag einen Administrator"
+  },
+  "download": {
+    "queued": "Wartet auf Download",
+    "paused": "Download pausiert",
+    "warning": "Problem beim Download",
+    "progress": "Download {{percent}} %",
+    "progressUntil": "Download {{percent}} % · {{when}}"
+  },
+  "asked": {
+    "byYou": "Von dir angefragt",
+    "byName": "Angefragt von {{name}}",
+    "bySomeone": "Von jemand anderem angefragt"
+  },
+  "actions": {
+    "watch": "Ansehen",
+    "withdraw": "Zurückziehen",
+    "unwatch": "Nicht mehr folgen",
+    "approve": "Genehmigen",
+    "decline": "Ablehnen",
+    "declineReason": "Mit Begründung ablehnen…",
+    "handled": "Als manuell hinzugefügt markieren",
+    "askAgain": "Erneut anfragen",
+    "none": "Mit dieser Anfrage lässt sich gerade nichts tun."
+  },
+  "confirm": {
+    "remove": "„{{title}}“ aus deinen Anfragen entfernen?",
+    "withdraw": "Deine Anfrage für „{{title}}“ zurückziehen?",
+    "delete": "Diese Anfrage löschen? Radarr und Sonarr behalten, was sie schon haben."
+  },
+  "decline": {
+    "title": "„{{title}}“ ablehnen",
+    "text": "Die Begründung geht an die Person, die angefragt hat."
+  },
+  "page": {
+    "loadFailed": "Die Anfragen konnten nicht geladen werden",
+    "signInToDecide": "Melde dich erneut an, um hier zu genehmigen und abzulehnen.",
+    "hint": "Drück * auf einer Anfrage, um zu sehen, was du damit tun kannst.",
+    "tabs": {
+      "attention": "Zu erledigen",
+      "all": "Alle",
+      "pending": "Offen",
+      "approved": "Genehmigt",
+      "available": "Verfügbar",
+      "declined": "Abgelehnt",
+      "failed": "Fehlgeschlagen",
+      "mine": "Deine"
+    },
+    "empty": {
+      "match": "Nichts passt.",
+      "attention": "Für dich ist nichts zu erledigen.",
+      "everyone": {
+        "pending": "Keine Anfrage wartet auf eine Entscheidung.",
+        "approved": "Keine Anfrage ist unterwegs.",
+        "available": "Noch keine Anfrage ist bereit zum Ansehen.",
+        "declined": "Keine Anfrage wurde abgelehnt.",
+        "failed": "Keine Anfrage ist fehlgeschlagen.",
+        "none": "Noch hat niemand etwas angefragt."
+      },
+      "yours": {
+        "pending": "Keine deiner Anfragen wartet auf eine Entscheidung.",
+        "approved": "Keine deiner Anfragen ist unterwegs.",
+        "available": "Noch keine deiner Anfragen ist bereit zum Ansehen.",
+        "declined": "Keine deiner Anfragen wurde abgelehnt.",
+        "failed": "Keine deiner Anfragen ist fehlgeschlagen.",
+        "none": "Du hast noch nichts angefragt."
+      }
+    }
+  },
+  "filters": {
+    "filter": "Filter",
+    "kinds": {
+      "both": "Filme und Serien",
+      "movie": "Filme",
+      "show": "Serien"
+    },
+    "everyone": "Alle",
+    "anyTitle": "Beliebig",
+    "show": "Anzeigen",
+    "showKind": "Anzeigen: {{kind}}",
+    "askedBy": "Angefragt von",
+    "askedByPerson": "Angefragt von: {{person}}",
+    "title": "Titel",
+    "titleWords": "Titel: {{words}}",
+    "titleText": "Anfragen, deren Titel diese Wörter enthält.",
+    "clear": "Filter zurücksetzen"
+  },
+  "news": {
+    "ready": "„{{title}}“ ist bereit zum Ansehen.",
+    "seasonsReady_one": "{{seasons}} von „{{title}}“ ist bereit zum Ansehen.",
+    "seasonsReady_other": "{{seasons}} von „{{title}}“ sind bereit zum Ansehen.",
+    "specialsReady": "Die Specials von „{{title}}“ sind bereit zum Ansehen.",
+    "several_one": "Eine deiner Anfragen hat Neuigkeiten",
+    "several_other": "{{count, number}} deiner Anfragen haben Neuigkeiten"
+  }
+}

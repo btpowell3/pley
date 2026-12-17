@@ -6,7 +6,7 @@ import PleyTesting
 import Testing
 
 /// Three 60 s movies, played through a collection or playlist: the second
-/// is watched, with a resume point left over from before. Each has
+/// is watched and was stopped half-way through a rewatch. Each has
 /// `credits` (ms) when asked.
 @MainActor
 private func queueRig(position: Int = 0, credits: Range<Int>? = nil) async throws -> Rig {
@@ -66,7 +66,7 @@ struct PlayQueueTests {
 @Suite("Play queues in the controller")
 @MainActor
 struct QueueControllerTests {
-    @Test func theQueuesNextPlaysFromTheStartWhenWatchedThenTheQueueEnds() async throws {
+    @Test func theQueuesNextResumesARewatchThenTheQueueEnds() async throws {
         let rig = try await queueRig()
         defer { rig.cleanUp() }
         try await started(rig)
@@ -86,9 +86,9 @@ struct QueueControllerTests {
         rig.controller.playNext()
         try await started(rig, loads: 2)
         #expect(rig.controller.state.itemId == 52)
-        // Watched: from the start, not its old resume point.
-        #expect(await rig.requests().last?.startMs == 0)
-        #expect(rig.engine.loads.last?.startMs == 0)
+        // A rewatch stopped part way: from where it was left.
+        #expect(await rig.requests().last?.startMs == 30_000)
+        #expect(rig.engine.loads.last?.startMs == 30_000)
 
         // Through the queue still: the third one follows.
         rig.engine.emit(.ended)

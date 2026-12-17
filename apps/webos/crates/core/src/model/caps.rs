@@ -86,7 +86,8 @@ pub struct HlsCaps {
     /// Sessions start at `master.m3u8`, which names Dolby Vision.
     #[serde(default, deserialize_with = "nd")]
     pub master_playlist: bool,
-    /// Ignored by the server (segments are always MPEG-TS).
+    /// The segment formats taken, the one preferred first: fMP4 segments come to a TV that
+    /// puts "fmp4" before "ts".
     #[serde(default, deserialize_with = "nd")]
     pub segments: Vec<String>,
     pub variants: Option<bool>,

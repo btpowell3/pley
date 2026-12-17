@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_channel">Pobieranie</string>
+    <string name="downloads_channel_description">Postęp pobierania</string>
+
+    <string name="downloads_notification_downloading">Pobieranie: %1$s</string>
+    <string name="downloads_notification_progress">%1$s z %2$s</string>
+    <string name="downloads_notification_progress_more">%1$s z %2$s · jeszcze %3$d</string>
+    <string name="downloads_notification_waiting">Pobieranie czeka na Wi-Fi</string>
+    <string name="downloads_notification_waiting_text">Wznowi się przez Wi-Fi albo przez dane komórkowe, jeśli zezwolono na to w Ustawieniach.</string>
+    <string name="downloads_notification_waiting_server">Pobieranie czeka na twój serwer</string>
+    <string name="downloads_notification_waiting_server_text">Ruszy dalej, gdy serwer znów odpowie, na przykład po otwarciu aplikacji w domu.</string>
+    <string name="downloads_notification_starting">Przygotowywanie pobierania</string>
+    <string name="downloads_notification_converting">Przygotowywanie: %1$s</string>
+    <string name="downloads_notification_converting_text">Serwer przygotowuje plik dla tego telefonu · %1$d%%</string>
+
+    <string name="downloads_error_missing">Pobrany plik zniknął</string>
+    <string name="downloads_error_no_space">Za mało miejsca na tym urządzeniu</string>
+    <string name="downloads_error_no_conversions">Serwer nie może tworzyć mniejszych plików do pobrania: wybierz Oryginał w Ustawienia → Pobrane</string>
+    <string name="downloads_error_conversion">Serwer nie mógł przygotować pliku dla tego urządzenia</string>
+    <string name="downloads_error_conversion_said">Serwer nie mógł przygotować pliku dla tego urządzenia: %1$s</string>
+    <string name="downloads_error_sign_in">Zaloguj się ponownie na serwerze, aby to pobrać</string>
+    <string name="downloads_error_gone">Tego pliku nie ma już na serwerze</string>
+    <string name="downloads_error_server">Serwer nie mógł wysłać tego pliku (%1$d)</string>
+</resources>

@@ -13,9 +13,11 @@ colors, named by them: images/guide/cell-<surface-2>.9.png,
 focus-<accent>.9.png and past-<surface>.9.png ("cell-191D24.9.png"), for
 each theme under each accent of packages/themes/themes.json; run this
 again when it changes (tests/themes.test.brs says when a picture is
-missing). The icons and splash screens are pley's logo, rendered with the
-other apps' icons by scripts/render-icons.mjs at the repository's root.
-Standard library only.
+missing). Its time bar takes images/guide/clear.9.png, clear in every
+theme, so the page shows through it and the times the screen writes over
+it read on the page's own color. The icons and splash screens are pley's
+logo, rendered with the other apps' icons by scripts/render-icons.mjs at
+the repository's root. Standard library only.
 
     python scripts/make_images.py
 """
@@ -227,7 +229,7 @@ def guide_pictures(folder, spec):
     colors no theme has any more go."""
     guide = os.path.join(folder, "guide")
     os.makedirs(guide, exist_ok=True)
-    wanted = {}
+    wanted = {"clear.9.png": ((0, 0, 0, 0), 0)}
     for colors in theme_colors(spec):
         wanted["cell-%s.9.png" % colors["surface-2"][1:].upper()] = (rgb(colors["surface-2"]), 6)
         wanted["focus-%s.9.png" % colors["accent"][1:].upper()] = (rgb(colors["accent"]), 0)

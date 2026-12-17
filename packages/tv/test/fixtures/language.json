@@ -15,19 +15,19 @@
     {
       "account": null,
       "server": "es",
-      "device": ["de-DE"],
+      "device": ["it-IT"],
       "out": "es"
     },
     {
       "account": null,
       "server": null,
-      "device": ["de-DE", "es-MX", "fr-FR"],
+      "device": ["it-IT", "es-MX", "fr-FR"],
       "out": "es"
     },
     {
       "account": null,
       "server": null,
-      "device": ["de-DE"],
+      "device": ["it-IT"],
       "out": "en"
     },
     {
@@ -37,15 +37,15 @@
       "out": "en"
     },
     {
-      "account": "de",
+      "account": "it",
       "server": "fr-CA",
       "device": ["en-GB"],
       "out": "en"
     },
     {
-      "account": "de",
+      "account": "it",
       "server": "fr-CA",
-      "device": ["de-DE"],
+      "device": ["it-IT"],
       "out": "fr"
     },
     {
@@ -63,7 +63,7 @@
     {
       "account": null,
       "server": "zh-CN",
-      "device": ["de-DE"],
+      "device": ["it-IT"],
       "out": "zh-CN"
     },
     {
@@ -71,6 +71,126 @@
       "server": "fr",
       "device": ["zh-HK"],
       "out": "zh-TW"
+    },
+    {
+      "account": null,
+      "server": "en",
+      "device": ["pl-PL"],
+      "out": "pl"
+    },
+    {
+      "account": null,
+      "server": "es",
+      "device": ["it-IT", "pl_PL", "fr-FR"],
+      "out": "pl"
+    },
+    {
+      "account": "pl",
+      "server": "fr",
+      "device": ["en-US"],
+      "out": "pl"
+    },
+    {
+      "account": null,
+      "server": "pl",
+      "device": ["it-IT"],
+      "out": "pl"
+    },
+    {
+      "account": null,
+      "server": "en",
+      "device": ["de-DE"],
+      "out": "de"
+    },
+    {
+      "account": null,
+      "server": "fr",
+      "device": ["it-IT", "de_AT", "es-ES"],
+      "out": "de"
+    },
+    {
+      "account": "de",
+      "server": "pl",
+      "device": ["en-US"],
+      "out": "de"
+    },
+    {
+      "account": null,
+      "server": "de",
+      "device": ["it-IT"],
+      "out": "de"
+    },
+    {
+      "account": null,
+      "server": "en",
+      "device": ["tr-TR"],
+      "out": "tr"
+    },
+    {
+      "account": null,
+      "server": "fr",
+      "device": ["it-IT", "TR_tr", "es-ES"],
+      "out": "tr"
+    },
+    {
+      "account": "tr",
+      "server": "de",
+      "device": ["en-US"],
+      "out": "tr"
+    },
+    {
+      "account": null,
+      "server": "tr",
+      "device": ["it-IT"],
+      "out": "tr"
+    },
+    {
+      "account": null,
+      "server": "en",
+      "device": ["ja-JP"],
+      "out": "ja"
+    },
+    {
+      "account": null,
+      "server": "fr",
+      "device": ["it-IT", "JA_jp", "es-ES"],
+      "out": "ja"
+    },
+    {
+      "account": "ja",
+      "server": "de",
+      "device": ["en-US"],
+      "out": "ja"
+    },
+    {
+      "account": null,
+      "server": "ja",
+      "device": ["it-IT"],
+      "out": "ja"
+    },
+    {
+      "account": null,
+      "server": "en",
+      "device": ["ko-KR"],
+      "out": "ko"
+    },
+    {
+      "account": null,
+      "server": "fr",
+      "device": ["it-IT", "KO_kr", "es-ES"],
+      "out": "ko"
+    },
+    {
+      "account": "ko",
+      "server": "de",
+      "device": ["en-US"],
+      "out": "ko"
+    },
+    {
+      "account": null,
+      "server": "ko",
+      "device": ["it-IT"],
+      "out": "ko"
     }
   ],
   "pickLanguageWithChoice": [
@@ -89,7 +209,7 @@
       "out": "es"
     },
     {
-      "account": "de",
+      "account": "it",
       "choice": "es",
       "server": "fr",
       "device": ["fr-FR"],
@@ -104,7 +224,7 @@
     },
     {
       "account": null,
-      "choice": "de",
+      "choice": "it",
       "server": "es",
       "device": ["fr-CA"],
       "out": "fr"
@@ -113,7 +233,7 @@
       "account": null,
       "choice": null,
       "server": "es",
-      "device": ["de-DE"],
+      "device": ["it-IT"],
       "out": "es"
     },
     {
@@ -129,6 +249,76 @@
       "server": "en",
       "device": ["en-US"],
       "out": "zh-TW"
+    },
+    {
+      "account": null,
+      "choice": "pl",
+      "server": "fr",
+      "device": ["en-US"],
+      "out": "pl"
+    },
+    {
+      "account": "pl-PL",
+      "choice": "es",
+      "server": "en",
+      "device": ["fr-FR"],
+      "out": "pl"
+    },
+    {
+      "account": null,
+      "choice": "de",
+      "server": "fr",
+      "device": ["en-US"],
+      "out": "de"
+    },
+    {
+      "account": "de-CH",
+      "choice": "pl",
+      "server": "en",
+      "device": ["fr-FR"],
+      "out": "de"
+    },
+    {
+      "account": null,
+      "choice": "tr",
+      "server": "fr",
+      "device": ["en-US"],
+      "out": "tr"
+    },
+    {
+      "account": "tr-TR",
+      "choice": "de",
+      "server": "en",
+      "device": ["fr-FR"],
+      "out": "tr"
+    },
+    {
+      "account": null,
+      "choice": "ja",
+      "server": "fr",
+      "device": ["en-US"],
+      "out": "ja"
+    },
+    {
+      "account": "ja-JP",
+      "choice": "de",
+      "server": "en",
+      "device": ["fr-FR"],
+      "out": "ja"
+    },
+    {
+      "account": null,
+      "choice": "ko",
+      "server": "fr",
+      "device": ["en-US"],
+      "out": "ko"
+    },
+    {
+      "account": "ko-KR",
+      "choice": "de",
+      "server": "en",
+      "device": ["fr-FR"],
+      "out": "ko"
     }
   ],
   "keepsLanguage": [
@@ -137,7 +327,7 @@
       "out": true
     },
     {
-      "server": { "name": "Home", "version": "2.0.0", "language": "de" },
+      "server": { "name": "Home", "version": "2.0.0", "language": "it" },
       "out": true
     },
     {

@@ -91,6 +91,17 @@ pub fn rockchip_chip_hidden() -> Option<ChipHidden> {
     chip_hidden(Path::new("/dev/mpp_service"), Path::new(DEVICE_TREE_CHIP))
 }
 
+/// Rockchip's devices that are here but that Pley may not open, checked
+/// without opening them: MPP's, without which nothing is decoded or encoded
+/// on the chip, and RGA's, without which nothing is decoded on it (jobs send
+/// every frame from its decoder through RGA) while MPP still encodes.
+pub fn rockchip_devices_closed() -> Vec<&'static str> {
+    if !cfg!(target_os = "linux") {
+        return Vec::new();
+    }
+    ["/dev/mpp_service", "/dev/rga"].into_iter().filter(|device| device_state(device) == "1").collect()
+}
+
 /// [`rockchip_chip_hidden`] with MPP's device at `mpp` and the chip's name
 /// in `tree`. An empty file tells MPP no more than a missing one.
 fn chip_hidden(mpp: &Path, tree: &Path) -> Option<ChipHidden> {
@@ -224,17 +235,44 @@ pub fn stamp() -> String {
         .and_then(|text| text.lines().next().map(str::to_owned))
         .unwrap_or_default();
     let present = |path: &str| if Path::new(path).exists() { "1" } else { "0" };
+    // Rockchip's devices, each of which can have a group of its own
+    // (deploy/docker/README.md): one given to Pley later is tested again.
     format!(
-        "{}|vaapi={}|nvidia={}:{nvidia}|dxg={}|rkmpp={}{}{}{}",
+        "{}|vaapi={}|nvidia={}:{nvidia}|dxg={}|rkmpp={},{}{}{}",
         nodes.join(","),
         vaapi_device(),
         present("/dev/nvidia0"),
         present("/dev/dxg"),
-        present("/dev/mpp_service"),
-        present("/dev/rga"),
+        device_state("/dev/mpp_service"),
+        device_state("/dev/rga"),
         if rockchip_chip_hidden().is_some() { ":chip-hidden" } else { "" },
         opencl_state()
     )
+}
+
+/// A device for the cache's key: "0" missing, "1" there, "rw" there and Pley
+/// may read and write it, checked without opening it, as [`mali_access`]
+/// does.
+fn device_state(path: &str) -> &'static str {
+    if !Path::new(path).exists() {
+        "0"
+    } else if may_open(path) {
+        "rw"
+    } else {
+        "1"
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn may_open(path: &str) -> bool {
+    let Ok(path) = std::ffi::CString::new(path) else { return false };
+    // SAFETY: a NUL-terminated path; nothing is opened (see `mali_access`).
+    unsafe { libc::access(path.as_ptr(), libc::R_OK | libc::W_OK) == 0 }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn may_open(_: &str) -> bool {
+    false
 }
 
 fn pick_render_node(nodes: &[(String, Option<String>)]) -> String {
@@ -333,6 +371,16 @@ mod tests {
         // …not where it is the AMD card VAAPI was pointed at.
         assert_eq!(pick("/dev/dri/renderD128").as_deref(), Some("/dev/dri/renderD129"));
         assert_eq!(pick_qsv_node(&both, None).as_deref(), Some("/dev/dri/renderD129"));
+    }
+
+    #[test]
+    fn a_device_is_known_by_whether_pley_may_open_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let rga = dir.path().join("rga");
+        assert_eq!(device_state(&rga.to_string_lossy()), "0");
+        std::fs::write(&rga, b"").unwrap();
+        // Only Linux checks access (access(2)); elsewhere, there is all it says.
+        assert_eq!(device_state(&rga.to_string_lossy()), if cfg!(target_os = "linux") { "rw" } else { "1" });
     }
 
     #[test]

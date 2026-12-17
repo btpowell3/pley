@@ -13,11 +13,11 @@
     <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
     <children>
-        <Rectangle id="background" width="1000" height="104" color="0x191D24FF" />
-        <Label id="name" translation="[32, 14]" width="620" color="0xE9EBEFFF">
+        <Rectangle id="background" width="928" height="104" color="0x191D24FF" />
+        <Label id="name" translation="[32, 14]" width="548" color="0xE9EBEFFF">
             <Font role="font" uri="pkg:/fonts/roboto-700.ttf" size="36" />
         </Label>
-        <Label id="address" translation="[32, 60]" width="620" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
-        <Label id="tag" translation="[640, 36]" width="328" horizAlign="right" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
+        <Label id="address" translation="[32, 60]" width="548" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
+        <Label id="tag" translation="[568, 36]" width="328" horizAlign="right" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
     </children>
 </component>

@@ -241,7 +241,7 @@ export function LiveTvScreen(p: { entry: Entry }) {
     return !!el && ui.focus.focus(el);
   };
   const name = categoryName(shown, groups.data?.groups);
-  const hours24 = app.platform.clock24();
+  const hours24 = app.clock24();
   return (
     <div class="live-page">
       <div class="library-header">

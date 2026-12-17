@@ -7,7 +7,9 @@ Everything Pley does. The [README](../README.md) has the short version.
 - Movies, TV shows, music and audiobooks, scanned incrementally as files
   change: a change has only the folder of the title it's in scanned
   again, and the periodic scan goes through the whole library. A drive
-  that goes offline isn't treated as deleted.
+  that goes offline isn't treated as deleted, while a library folder
+  whose videos were deleted, all of them, loses their titles (on Windows,
+  outside Docker, a library folder left empty keeps its titles).
 - Files renamed or moved within a library, folders and all, keep what
   people did with their titles: progress, watched, ratings, history, My
   List, playlists, collections and added subtitles. A movie or episode
@@ -34,7 +36,7 @@ Everything Pley does. The [README](../README.md) has the short version.
 
 ### Audiobooks
 
-In the web and desktop apps only, for now.
+In the web and desktop apps, on Android, and on iPhone, iPad and Mac.
 
 - Books are found the way Audiobookshelf finds them: a folder of audio
   files, an `.m4b`, or several `.m4b` files of one book, in
@@ -46,11 +48,14 @@ In the web and desktop apps only, for now.
   ASIN) and choose its cover, as for movies and shows.
 - `.m4b` chapters, resume across parts, and Continue Listening on Home.
 - Skip back 15 s and forward 30 s, and 0.75× to 3× speed.
+- A library sorts by author, each author's books by series (on the server;
+  Pley for iPhone, iPad and Mac offers it).
 
 ## Metadata
 
 - Movies from TMDB (free API key), TV from TMDB, TheTVDB or TVmaze, music
-  from MusicBrainz, audiobooks from Open Library and Audnexus
+  from MusicBrainz with artists' pictures from fanart.tv (free API key),
+  audiobooks from Open Library and Audnexus
   ([Metadata sources](CONFIGURATION.md#metadata-sources)).
 - NFO files from Kodi, Jellyfin, Radarr, Sonarr and others decide the
   match and override online sources
@@ -139,8 +144,9 @@ In the web and desktop apps only, for now.
 - A live dashboard (the processors, memory and network over the last five
   minutes, and who Pley is sending to how fast), a Test button for every
   service, and daily database backups ([STORAGE.md](STORAGE.md)).
-- Manage libraries, users and invites from an Android phone
-  ([ANDROID.md](ANDROID.md)).
+- Manage libraries, users and invites, and see the dashboard, from an
+  Android phone, an iPhone or an iPad ([ANDROID.md](ANDROID.md),
+  [APPLE.md](APPLE.md#managing-the-server)).
 
 ## Compatibility APIs
 

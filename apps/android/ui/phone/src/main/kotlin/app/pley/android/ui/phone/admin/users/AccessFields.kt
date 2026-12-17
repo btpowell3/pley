@@ -1,5 +1,6 @@
 package app.pley.android.ui.phone.admin.users
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.pley.android.common.joinSentences
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.Icon
@@ -96,6 +98,7 @@ import app.pley.android.ui.phone.kit.PrimaryButton
 import app.pley.android.ui.phone.kit.SegmentedControl
 import java.text.Collator
 import java.time.Month
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -384,9 +387,19 @@ private fun limitHint(access: AccessChoice, systems: RatingSystems?, ratingFor: 
     val end = birthMonth?.let(::birthdayLimitEnd)
     if (maxAge == null || born == null || end == null) return limit
     val locale = shownLocale()
-    val ends = DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(end)
-    return limit + " " + stringResource(R.string.admin_users_limit_hint_birthday, monthName(born.monthValue, locale), ends)
+    return joinSentences(
+        limit,
+        stringResource(R.string.admin_users_limit_hint_birthday, monthName(born.monthValue, locale), monthAndYear(end, locale)),
+    )
 }
+
+/**
+ * A month and its year in the order and words [locale] writes them
+ * ("December 2030", "2030년 12월", "2030年12月"): the language's own
+ * pattern, since a fixed one reads "12월 2030" in Korean.
+ */
+internal fun monthAndYear(month: YearMonth, locale: Locale): String =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale).format(month)
 
 /** A month's name in [locale], as the web's month list says it ("March", "mars"). */
 private fun monthName(month: Int, locale: Locale): String = Month.of(month).getDisplayName(TextStyle.FULL_STANDALONE, locale)

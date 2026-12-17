@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_tab_home">Start</string>
+    <string name="shell_tab_libraries">Mediatheken</string>
+    <string name="shell_tab_search">Suche</string>
+    <string name="shell_tab_playlists">Playlists</string>
+    <string name="shell_tab_me">Ich</string>
+    <string name="shell_offline">Pley ist offline</string>
+    <string name="kit_offline_title">Dein Server ist nicht erreichbar</string>
+    <string name="kit_offline_body">%1$s Prüfe, ob der Server läuft und ob dieses Gerät in seinem Netzwerk ist.</string>
+    <string name="shell_scope">Pley darf das nicht: Melde dich erneut an, um es zu erlauben</string>
+    <string name="shell_scope_action">Anmelden</string>
+    <string name="shell_now_playing">Wiedergabe öffnen</string>
+    <string name="shell_placeholder_title">„%1$s“ ist noch nicht fertig</string>
+    <string name="shell_placeholder_body">Das ist die native App, an der noch gearbeitet wird. Die App, die du heute nutzt, findest du weiterhin als Pley auf dem Startbildschirm.</string>
+    <string name="shell_placeholder_next">Anderen Bildschirm öffnen</string>
+    <string name="shell_placeholder_in">Weiter zur Startseite</string>
+    <string name="shell_placeholder_kit">Smartphone-Komponenten zeigen</string>
+    <string name="shell_placeholder_item">Element %1$d</string>
+    <string name="kit_back">Zurück</string>
+    <string name="kit_cancel">Abbrechen</string>
+    <string name="kit_retry">Erneut versuchen</string>
+    <string name="kit_card_more">Weitere Aktionen</string>
+    <string name="kit_rating_label">Deine Bewertung</string>
+    <string name="kit_rating_none">Nicht bewertet</string>
+    <plurals name="kit_rating_stars">
+        <item quantity="one">%1$s Stern</item>
+        <item quantity="other">%1$s Sterne</item>
+    </plurals>
+</resources>

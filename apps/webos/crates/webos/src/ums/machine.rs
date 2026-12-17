@@ -14,7 +14,9 @@
 //! - buffering is reported only while playing and not seeking, since the
 //!   controller counts each wait as a playback issue;
 //! - the position comes from `currentTime` and runs on between reports, at
-//!   most a second ahead of the last one.
+//!   most a second ahead of the last one;
+//! - after a seek, reports from where the pipeline was are left out until it
+//!   lands: it can go on saying the old position for seconds.
 
 use std::time::{Duration, Instant};
 
@@ -33,6 +35,14 @@ pub const LOAD_BUDGET: Duration = Duration::from_secs(20);
 pub const PLANE_CHECK_DELAY: Duration = Duration::from_secs(2);
 /// How far the position runs on past the pipeline's last report.
 pub const MAX_EXTRAPOLATION_MS: u64 = 1000;
+/// How long after a seek reports from where the pipeline was are left out: well under the
+/// controller's stall wait, so a seek the pipeline never makes is still found standing still.
+pub const LANDING_BUDGET: Duration = Duration::from_secs(8);
+/// How far around where the pipeline was a report counts as from there.
+const LANDING_MARGIN_MS: u64 = 1000;
+/// How far short of its target a seek can land, on the keyframe before it: x264's default
+/// keyframe interval, 250 frames, is 10 s at 25 fps.
+const KEYFRAME_GAP_MS: u64 = 10_000;
 /// The pipeline's code for a decoder taken back by the TV.
 pub const POLICY_ACTION: i32 = 600;
 /// The code of an error the engine finds itself (no picture in time, a lost bus).
@@ -198,6 +208,34 @@ pub enum PlaneKind {
     Legacy,
 }
 
+/// A seek the pipeline hasn't landed: until it does, it goes on saying where it was, the old
+/// playhead running on from `from` since `at`. Those reports would put the position back
+/// there (and Skip Intro back on screen).
+#[derive(Clone, Copy, Debug)]
+struct Landing {
+    from: u64,
+    at: Instant,
+    to: u64,
+    /// When reports from where it was are taken again, the seek's landing given up on.
+    until: Instant,
+}
+
+impl Landing {
+    /// Whether `ms`, reported at `now`, is the old playhead's: between where it was and where it
+    /// has run to since, give or take a second. One that could also be the seek's landing, on
+    /// the target or on a keyframe up to [`KEYFRAME_GAP_MS`] short of it, is taken: left out, a
+    /// real landing would hold the position at the target while the picture plays on.
+    fn stale(&self, ms: u64, now: Instant, rate: f32) -> bool {
+        if now >= self.until {
+            return false;
+        }
+        let ran = (now.saturating_duration_since(self.at).as_millis() as f64 * f64::from(rate)) as u64;
+        let old = self.from.saturating_sub(LANDING_MARGIN_MS)..=self.from + ran + LANDING_MARGIN_MS;
+        let landing = self.to.saturating_sub(KEYFRAME_GAP_MS)..=self.to + LANDING_MARGIN_MS;
+        old.contains(&ms) && !landing.contains(&ms)
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Clock {
     ms: u64,
@@ -228,6 +266,7 @@ struct Session {
     want_play: bool,
     waiting: bool,
     seeking: Option<u64>,
+    landing: Option<Landing>,
     pending_seek: Option<u64>,
     pending_audio: Option<usize>,
     clock: Clock,
@@ -237,6 +276,8 @@ struct Session {
     tracks: Vec<AudioTrack>,
     video: Video,
     video_codec: Option<String>,
+    /// `sourceInfo` listed a video stream, whatever it said of its size.
+    video_listed: bool,
     container: Option<String>,
     audio_channels: Option<u32>,
     sample_rate: Option<u32>,
@@ -351,6 +392,7 @@ impl Machine {
             want_play: req.autoplay,
             waiting: false,
             seeking: None,
+            landing: None,
             pending_seek: None,
             pending_audio: self.carry_audio.take(),
             clock: Clock { ms: if req.kind.is_live() { 0 } else { req.start_ms }, at: now, running: false },
@@ -360,6 +402,7 @@ impl Machine {
             tracks: Vec::new(),
             video: Video { par: 1.0, ..Video::default() },
             video_codec: None,
+            video_listed: false,
             container: req.container.clone(),
             audio_channels: None,
             sample_rate: None,
@@ -416,12 +459,16 @@ impl Machine {
 
     /// Moves to `position_ms` (within the duration), once the pipeline has loaded.
     pub fn seek(&mut self, position_ms: u64, now: Instant) {
+        let rate = self.rate;
         let Some(s) = &mut self.session else { return };
         let target = s.duration.map_or(position_ms, |d| position_ms.min(d));
+        // A seek before the last one landed: the pipeline is still where it was before that one.
+        let (from, at) = s.landing.filter(|l| now < l.until).map_or((s.clock.now(now, rate), now), |l| (l.from, l.at));
         s.clock = Clock { ms: target, at: now, running: false };
         match (s.completed, s.media_id.clone()) {
             (true, Some(id)) => {
                 s.seeking = Some(target);
+                s.landing = Some(Landing { from, at, to: target, until: now + LANDING_BUDGET });
                 let serial = s.serial;
                 self.actions.push(Action::Call { serial, method: Method::Seek, payload: payload::seek(&id, target) });
             }
@@ -548,6 +595,17 @@ impl Machine {
             }
             Input::AcbBound { .. } => {}
         }
+    }
+
+    /// Whether the source has a picture, as the pipeline lists its streams: a video stream is one
+    /// whether or not its size came, and none only when it lists sound and no video. None until it
+    /// says.
+    pub fn has_video(&self) -> Option<bool> {
+        let s = self.session.as_ref()?;
+        if s.video_listed || (s.video.width > 0 && s.video.height > 0) {
+            return Some(true);
+        }
+        (!s.tracks.is_empty()).then_some(false)
     }
 
     /// What Playback details shows.
@@ -795,6 +853,8 @@ impl Machine {
         let candidate = s.candidate;
         if let Some(ms) = seek {
             s.seeking = Some(ms);
+            // The pipeline loaded at the start position, and says so until it lands.
+            s.landing = Some(Landing { from: s.req.start_ms, at: now, to: ms, until: now + LANDING_BUDGET });
             self.actions.push(Action::Call { serial, method: Method::Seek, payload: payload::seek(&id, ms) });
         }
         if let Some(index) = audio {
@@ -923,10 +983,16 @@ impl Machine {
     }
 
     fn on_time(&mut self, ms: u64, now: Instant) {
+        let rate = self.rate;
         let Some(s) = &mut self.session else { return };
+        // Where the pipeline was before a seek, said again before it lands: not where it is.
+        if s.landing.is_some_and(|l| l.stale(ms, now, rate)) {
+            return;
+        }
+        s.landing = None;
         let advanced = s.last_report.is_some_and(|last| ms > last);
         s.last_report = Some(ms);
-        // A report after a seek's target means the seek is done.
+        // A report from anywhere but where the pipeline was means the seek is done.
         if s.seeking.is_some() {
             s.seeking = None;
         }
@@ -941,10 +1007,11 @@ impl Machine {
         let rate = self.rate;
         let Some(s) = &mut self.session else { return };
         let position = s.clock.now(now, rate);
-        let end = body.get("endTime").and_then(Value::as_f64).filter(|e| *e >= 0.0).map(|e| e as u64);
-        let ahead = match end {
+        // In seconds, where `currentTime` is in milliseconds.
+        let ms = |key: &str| body.get(key).and_then(Value::as_f64).filter(|v| *v >= 0.0).map(|v| (v * 1000.0) as u64);
+        let ahead = match ms("endTime") {
             Some(end) if end >= position => Some(end - position),
-            _ => body.get("remainingTime").and_then(Value::as_f64).filter(|r| *r >= 0.0).map(|r| r as u64),
+            _ => ms("remainingTime"),
         };
         if let Some(ahead) = ahead
             && s.ahead_ms != Some(ahead)
@@ -979,6 +1046,10 @@ impl Machine {
         }
         if let Some(v) = program.pointer("/videoTrackInfo/0") {
             s.video_codec = v.get("codec").and_then(Value::as_str).map(str::to_string).or(s.video_codec.take());
+            s.video_listed = true;
+        }
+        if program.get("numVideoTracks").and_then(Value::as_u64).is_some_and(|n| n > 0) {
+            s.video_listed = true;
         }
         if s.req.kind.is_live() {
             return;

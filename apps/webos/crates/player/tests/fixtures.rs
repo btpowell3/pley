@@ -139,6 +139,37 @@ fn text_subtitles_that_come_in_part_are_asked_again_and_show_whole() {
 }
 
 #[test]
+fn subtitles_wait_for_the_picture_as_it_starts_and_after_a_seek() {
+    let server = FixtureServer::start();
+    let req = PlayRequest {
+        item_id: ids::SAMPLE_HDR10,
+        start_ms: Some(7_000),
+        subtitle_index: Some(ids::SAMPLE_HDR10_SUBTITLE),
+        ..PlayRequest::default()
+    };
+    let mut run = Run::new(&server, req);
+    let shown = |run: &Run| run.c.subtitles().text.iter().map(|c| c.plain_text()).collect::<Vec<String>>();
+    run.sim.set_load_ms(2_000);
+    run.c.start();
+    run.settle();
+    // The track came, and has a cue where it starts, but the screen is still black.
+    run.advance(1_500);
+    assert_eq!(run.c.state().phase, Phase::Preparing);
+    assert!(shown(&run).is_empty(), "{:?}", shown(&run));
+    run.advance(600);
+    assert_eq!(run.c.state().phase, Phase::Playing);
+    assert!(shown(&run).iter().any(|t| t.contains("Nothing here is a film")), "{:?}", shown(&run));
+    // A seek: the pipeline stands at the target before it shows it and plays on from there.
+    run.sim.stand_still(true);
+    run.c.seek_to(2_000);
+    run.advance(100);
+    assert!(shown(&run).is_empty(), "{:?}", shown(&run));
+    run.sim.stand_still(false);
+    run.advance(100);
+    assert!(shown(&run).iter().any(|t| t.contains("The fixture server plays this.")), "{:?}", shown(&run));
+}
+
+#[test]
 fn the_next_episode_plays_after_the_credits_countdown() {
     let server = FixtureServer::start();
     let req = PlayRequest {

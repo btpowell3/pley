@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_not_allowed">aplikacja Pley nie ma dostępu do twojej sieci domowej: zezwól na niego w uprawnieniach aplikacji</string>
+    <string name="network_unreadable_answer">nie można odczytać odpowiedzi serwera: czy to serwer Pley w aktualnej wersji?</string>
+</resources>

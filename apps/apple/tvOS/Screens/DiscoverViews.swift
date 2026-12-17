@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -71,6 +72,8 @@ private enum HeroFocus: Hashable {
 
 /// Discover with its hero: the backdrop behind it all, the hero, then the rows.
 private struct DiscoverPage: View {
+    /// The theme, whose background the backdrop fades into.
+    @Environment(\.palette) private var palette
     let app: AppModel
     @ObservedObject var model: DiscoverModel
     let hero: DiscoverHero
@@ -141,18 +144,18 @@ private struct DiscoverPage: View {
     }
 
     /// The hero's backdrop (or, in the rows, the focused title's) behind
-    /// the whole page, darkened towards the words and the rows.
+    /// the whole page, faded into the theme's background towards the words and the rows.
     private var backdrop: some View {
         ServerImage(app: app, paths: backdropPaths, width: 1920, symbol: nil, limit: ImageLoader.deviceBackdropLimit)
             .id(backdropPaths)
-            .frame(width: 1920, height: 1080)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             .overlay {
-                LinearGradient(colors: [.black.opacity(0.85), .black.opacity(0.35), .clear],
+                LinearGradient(colors: [palette[.bg].opacity(0.85), palette[.bg].opacity(0.35), .clear],
                                startPoint: .leading, endPoint: .trailing)
             }
             .overlay {
-                LinearGradient(colors: [.clear, .black.opacity(rested == nil ? 0.9 : 0.95)],
+                LinearGradient(colors: [.clear, palette[.bg].opacity(rested == nil ? 0.9 : 0.95)],
                                startPoint: .center, endPoint: .bottom)
             }
             .ignoresSafeArea()

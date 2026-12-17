@@ -1,6 +1,6 @@
-' Pley's colors, shared by screens and items: the theme's (lib/Themes.brs,
-' kept on m.global by the scene) and the markup recolored into them
-' (lib/Colors.brs).
+' Pley's colors and shapes, shared by screens and items: the theme's
+' (lib/Themes.brs, kept on m.global by the scene) and the markup recolored
+' into them (lib/Colors.brs).
 
 ' The colors of the pages in the theme shown, by token (lib/Themes.brs's
 ' themeColors: m.c.bg, m.c.accentFg…), which the scene keeps on m.global
@@ -29,6 +29,14 @@ end function
 ' (PanelRow, LiveRailItem) ask with each content.
 function uiItemColors(content as dynamic) as object
     return uiColorsOf(content <> invalid and content.hasField("dark") and content.dark = true)
+end function
+
+' The rounded shapes of the theme shown, the pages' and the players' alike
+' (lib/Themes.brs's themeShapes: m.global's shapes.r8, shapes.ring…,
+' Sunshine's rounder). A component reads them once, as it is made, and
+' sets its pictures' uri from them: a theme picked makes it again.
+function uiShapes() as object
+    return m.global.shapes
 end function
 
 ' Gives node and everything under it colors' where its markup has
@@ -73,6 +81,22 @@ sub uiRecolorNode(node as object, colors as object, sentinels as object)
     end for
 end sub
 
+' A node Roku draws in the players' colors, recolored in the page's: in a
+' light theme the players' are its dark twin's (Search's text box, which
+' takes the dark keys' colors).
+sub uiRecolorFromPlayers(node as object)
+    page = uiColors()
+    players = uiPlayerColors()
+    if page.key = players.key then return
+    sentinels = {}
+    for each token in players
+        if token <> "key" and token <> "shade" and token <> "dangerFg" and LCase(Left(token, 5)) <> "brand"
+            sentinels[Mid(players[token], 3, 6)] = token
+        end if
+    end for
+    uiRecolorNode(node, page, sentinels)
+end sub
+
 ' The color fields of the other nodes the markup colors (lists, the
 ' guide, the components that pass a color on).
 function uiColorFields() as object
@@ -88,7 +112,10 @@ function uiThemed(color as string, colors as object) as string
     return themed
 end function
 
-' Dialogs and keyboards in the theme's colors: the Scene's palette.
+' Roku's own keyboards and dialogs in a theme's colors: the Scene's palette
+' (Search's keyboard reads it), a DialogCard's keyboard's. A keyboard
+' reads the keys without Dialog, which take the same colors: without them
+' its keys are white.
 function uiPalette(colors as object) as object
     palette = CreateObject("roSGNode", "RSGPalette")
     palette.colors = {
@@ -101,7 +128,14 @@ function uiPalette(colors as object) as object
         DialogSecondaryItemColor: colors.muted,
         DialogInputFieldColor: colors.surface3,
         DialogKeyboardColor: colors.surface2,
-        DialogFootprintColor: colors.surface3
+        DialogFootprintColor: colors.surface3,
+        PrimaryTextColor: colors.fg,
+        SecondaryTextColor: colors.muted,
+        SecondaryItemColor: colors.muted,
+        FocusColor: colors.accent,
+        FocusItemColor: colors.accentFg,
+        InputFieldColor: colors.surface3,
+        KeyboardColor: colors.surface2
     }
     return palette
 end function

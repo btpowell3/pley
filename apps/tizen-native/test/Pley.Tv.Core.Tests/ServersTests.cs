@@ -77,6 +77,20 @@ public class ServersTests
         Assert.Equal(required, (await Servers.Probe(server.Transport, "http://nas:7539"))!.TwoStepRequired);
     }
 
+    [Theory]
+    [InlineData(@"{""name"":""Home"",""version"":""0.1.0"",""date_format"":""dmy-dots"",""time_format"":""24""}", "dmy-dots", "24")]
+    [InlineData(@"{""name"":""Home"",""version"":""0.1.0"",""date_format"":""auto"",""time_format"":""12""}", "auto", "12")]
+    // A server from before them names none; one this app doesn't have, or an odd value, is Automatic too.
+    [InlineData(@"{""name"":""Home"",""version"":""0.1.0""}", "auto", "auto")]
+    [InlineData(@"{""name"":""Home"",""version"":""0.1.0"",""date_format"":""dd.mm.yyyy"",""time_format"":24}", "auto", "auto")]
+    [InlineData(@"{""name"":""Home"",""version"":""0.1.0"",""date_format"":null,""time_format"":""24h""}", "auto", "auto")]
+    public async Task Reads_the_servers_date_and_time_formats(string body, string date, string time)
+    {
+        var server = new FakeServer().On("GET", "http://nas:7539/api/server", 200, body);
+        var info = (await Servers.Probe(server.Transport, "http://nas:7539"))!;
+        Assert.Equal((date, time), (info.DateFormat, info.TimeFormat));
+    }
+
     [Fact]
     public async Task Takes_any_success_and_names_a_server_without_a_name_by_its_address()
     {

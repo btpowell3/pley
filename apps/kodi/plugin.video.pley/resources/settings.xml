@@ -86,6 +86,13 @@
             <heading>30161</heading>
           </control>
         </setting>
+        <!-- Pley's look: Home opens on its rows unless this is on, as on
+             Android TV. -->
+        <setting id="home_banner" type="boolean" label="30850" help="30851">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
       </group>
       <group id="2">
         <!-- This device's language: Automatic is Kodi's where Pley has it,
@@ -99,12 +106,27 @@
               <option label="30602">en</option>
               <option label="30603">fr</option>
               <option label="30604">es</option>
+              <option label="30667">de</option>
+              <option label="30606">pl</option>
+              <option label="30668">tr</option>
               <option label="30608">zh-CN</option>
               <option label="30609">zh-TW</option>
+              <option label="30888">ja</option>
+              <option label="30669">ko</option>
             </options>
           </constraints>
           <control type="list" format="string">
             <heading>30600</heading>
+          </control>
+        </setting>
+      </group>
+      <group id="3">
+        <!-- The profile's theme and accent on this Kodi, on Pley's own page. -->
+        <setting id="appearance" type="action" label="30800">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.pley/?route=appearance)</data>
+          <control type="button" format="action">
+            <close>true</close>
           </control>
         </setting>
       </group>

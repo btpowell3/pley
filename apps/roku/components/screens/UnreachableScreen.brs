@@ -11,7 +11,11 @@ sub onActive()
     if not m.top.active then return
     session = m.global.session
     m.title.text = t("signin.unreachable.title", { name: session.serverName })
-    m.text.text = t("signin.unreachable.body", { address: urlDisplayAddress(session.server) })
+    ' Another device at the address (a server set up anew answers with new
+    ' keys): what to do, rather than to check that the server is on.
+    words = "signin.unreachable.body"
+    if httpString(m.top.params.reason) = "another" then words = "signin.unreachable.another"
+    m.text.text = t(words, { address: urlDisplayAddress(session.server) })
     m.buttons.setFocus(true)
     uiLaunched()
 end sub

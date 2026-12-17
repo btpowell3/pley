@@ -92,11 +92,12 @@ public struct LiveTrouble: Equatable, Sendable {
         }
     }
 
+    /// The capital is the language shown's: Turkish writes "i" as "İ".
+    /// Chinese and Japanese end with "。".
     private static func sentence(_ text: String) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let first = trimmed.first else { return "" }
-        let capital = first.uppercased() + trimmed.dropFirst()
-        return ".…!?".contains(capital.last!) ? capital : capital + "."
+        return Language.fullStop(String(first).uppercased(with: ShownLanguage.locale) + trimmed.dropFirst())
     }
 }
 

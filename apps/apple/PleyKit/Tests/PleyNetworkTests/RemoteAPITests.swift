@@ -267,4 +267,19 @@ import Testing
             try await api.stopSession("gone")
         }
     }
+
+    @Test func aStopMessageIsCutAsTheServerCountsIt() {
+        #expect(PleyAPI.stopText("  Bedtime  ") == "Bedtime")
+        let short = String(repeating: "a", count: 200)
+        #expect(PleyAPI.stopText(short) == short)
+        // An accented letter typed as two scalars counts as two, and is kept whole or left out.
+        let accents = String(repeating: "a", count: 199) + "e\u{301}"
+        #expect(PleyAPI.stopText(accents) == String(repeating: "a", count: 199))
+        // A flag is two scalars: it fits exactly, or not at all.
+        let flag = String(repeating: "b", count: 198) + "🇬🇧" + "c"
+        #expect(PleyAPI.stopText(flag) == String(repeating: "b", count: 198) + "🇬🇧")
+        let late = String(repeating: "b", count: 199) + "🇬🇧"
+        #expect(PleyAPI.stopText(late) == String(repeating: "b", count: 199))
+        #expect(PleyAPI.stopText(String(repeating: "x", count: 300)).unicodeScalars.count == PleyAPI.stopMessageMax)
+    }
 }

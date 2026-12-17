@@ -260,6 +260,7 @@ exports[`Samsung capabilities, per set > 2019 Q90R, Tizen 5.0, Dolby Digital Plu
   ],
   "hls": {
     "audio": [
+      "ac3",
       "aac",
       "mp3",
     ],
@@ -440,6 +441,7 @@ exports[`Samsung capabilities, per set > 2019 Q900R 8K, Tizen 5.0 1`] = `
   ],
   "hls": {
     "audio": [
+      "ac3",
       "aac",
       "mp3",
     ],

@@ -1,0 +1,141 @@
+{
+  "duration": {
+    "hours": "{{hours}} Std.",
+    "minutes": "{{minutes}} Min.",
+    "hoursMinutes": "{{hours}} Std. {{minutes}} Min.",
+    "hoursMinutesShort": "{{hours}} Std. {{minutes}} Min.",
+    "left": "noch {{time}}"
+  },
+  "episode": {
+    "both": "S{{season}} F{{episode}}",
+    "episode": "F{{episode}}"
+  },
+  "counts": {
+    "movies_one": "{{count, number}} Film",
+    "movies_other": "{{count, number}} Filme",
+    "shows_one": "{{count, number}} Serie",
+    "shows_other": "{{count, number}} Serien",
+    "artists_one": "{{count, number}} Künstler",
+    "artists_other": "{{count, number}} Künstler",
+    "titles_one": "{{count, number}} Titel",
+    "titles_other": "{{count, number}} Titel",
+    "moviesOf_one": "{{shown, number}} von {{count, number}} Film",
+    "moviesOf_other": "{{shown, number}} von {{count, number}} Filmen",
+    "showsOf_one": "{{shown, number}} von {{count, number}} Serie",
+    "showsOf_other": "{{shown, number}} von {{count, number}} Serien",
+    "artistsOf_one": "{{shown, number}} von {{count, number}} Künstler",
+    "artistsOf_other": "{{shown, number}} von {{count, number}} Künstlern"
+  },
+  "bitrate": {
+    "mbps": "{{n}} Mbit/s",
+    "kbps": "{{n}} kbit/s"
+  },
+  "bytes": {
+    "B": "{{n}} B",
+    "KB": "{{n}} KB",
+    "MB": "{{n}} MB",
+    "GB": "{{n}} GB",
+    "TB": "{{n}} TB"
+  },
+  "ranges": {
+    "anyHdr": "Beliebiges HDR"
+  },
+  "time": {
+    "now": "jetzt",
+    "minutesAgo": "vor {{n}} Min.",
+    "hoursAgo_one": "vor {{count}} Stunde",
+    "hoursAgo_other": "vor {{count}} Stunden",
+    "yesterday": "gestern",
+    "daysAgo_one": "vor {{count}} Tag",
+    "daysAgo_other": "vor {{count}} Tagen",
+    "inMoment": "gleich",
+    "inMinutes": "in {{n}} Min.",
+    "inHours_one": "in {{count}} Stunde",
+    "inHours_other": "in {{count}} Stunden",
+    "tomorrow": "morgen",
+    "inDays_one": "in {{count}} Tag",
+    "inDays_other": "in {{count}} Tagen"
+  },
+  "date": {
+    "monthDay": "{{day}}. {{month}}",
+    "monthDayYear": "{{day}}. {{month}} {{year}}",
+    "months": {
+      "jan": "Jan.",
+      "feb": "Feb.",
+      "mar": "März",
+      "apr": "Apr.",
+      "may": "Mai",
+      "jun": "Juni",
+      "jul": "Juli",
+      "aug": "Aug.",
+      "sep": "Sept.",
+      "oct": "Okt.",
+      "nov": "Nov.",
+      "dec": "Dez."
+    },
+    "monthsLong": {
+      "jan": "Januar",
+      "feb": "Februar",
+      "mar": "März",
+      "apr": "April",
+      "may": "Mai",
+      "jun": "Juni",
+      "jul": "Juli",
+      "aug": "August",
+      "sep": "September",
+      "oct": "Oktober",
+      "nov": "November",
+      "dec": "Dezember"
+    },
+    "weekdays": {
+      "sun": "So.",
+      "mon": "Mo.",
+      "tue": "Di.",
+      "wed": "Mi.",
+      "thu": "Do.",
+      "fri": "Fr.",
+      "sat": "Sa."
+    },
+    "weekdayDate": "{{weekday}}, {{date}}"
+  },
+  "clock": {
+    "am": "{{time}} AM",
+    "pm": "{{time}} PM"
+  },
+  "languages": {
+    "ara": "Arabisch",
+    "bul": "Bulgarisch",
+    "cat": "Katalanisch",
+    "chi": "Chinesisch",
+    "hrv": "Kroatisch",
+    "cze": "Tschechisch",
+    "dan": "Dänisch",
+    "dut": "Niederländisch",
+    "eng": "Englisch",
+    "fin": "Finnisch",
+    "fre": "Französisch",
+    "ger": "Deutsch",
+    "gre": "Griechisch",
+    "heb": "Hebräisch",
+    "hin": "Hindi",
+    "hun": "Ungarisch",
+    "ind": "Indonesisch",
+    "ita": "Italienisch",
+    "jpn": "Japanisch",
+    "kor": "Koreanisch",
+    "nor": "Norwegisch",
+    "per": "Persisch",
+    "pol": "Polnisch",
+    "por": "Portugiesisch",
+    "rum": "Rumänisch",
+    "rus": "Russisch",
+    "srp": "Serbisch",
+    "slo": "Slowakisch",
+    "spa": "Spanisch",
+    "swe": "Schwedisch",
+    "tha": "Thailändisch",
+    "tur": "Türkisch",
+    "ukr": "Ukrainisch",
+    "vie": "Vietnamesisch"
+  }
+}

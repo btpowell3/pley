@@ -65,6 +65,7 @@
   "unreachable": {
     "title": "No se puede conectar con {{name}}",
     "body": "Pley para Roku no puede conectar con el servidor en {{address}}. Comprueba que esté encendido y que esta TV esté en la misma red que el servidor.",
+    "another": "Otro dispositivo responde en {{address}}. Si tu servidor se instaló de nuevo, elige Cambiar de servidor y pulsa * en él para olvidarlo; luego vuelve a conectarte.",
     "switchServer": "Cambiar de servidor"
   },
   "language": {

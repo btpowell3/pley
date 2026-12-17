@@ -1,0 +1,130 @@
+{
+  "duration": {
+    "hours": "{{hours}}時間",
+    "minutes": "{{minutes}}分",
+    "hoursMinutes": "{{hours}}時間{{minutes}}分",
+    "hoursMinutesShort": "{{hours}}時間{{minutes}}分",
+    "left": "残り{{time}}"
+  },
+  "episode": {
+    "both": "S{{season}} E{{episode}}",
+    "episode": "E{{episode}}"
+  },
+  "counts": {
+    "movies_other": "{{count, number}}本の映画",
+    "shows_other": "{{count, number}}本の番組",
+    "artists_other": "{{count, number}}人のアーティスト",
+    "titles_other": "{{count, number}}件の作品",
+    "moviesOf_other": "{{count, number}}本中{{shown, number}}本の映画",
+    "showsOf_other": "{{count, number}}本中{{shown, number}}本の番組",
+    "artistsOf_other": "{{count, number}}人中{{shown, number}}人のアーティスト"
+  },
+  "bitrate": {
+    "mbps": "{{n}} Mbps",
+    "kbps": "{{n}} kbps"
+  },
+  "bytes": {
+    "B": "{{n}} B",
+    "KB": "{{n}} KB",
+    "MB": "{{n}} MB",
+    "GB": "{{n}} GB",
+    "TB": "{{n}} TB"
+  },
+  "ranges": {
+    "anyHdr": "すべてのHDR"
+  },
+  "time": {
+    "now": "たった今",
+    "minutesAgo": "{{n}}分前",
+    "hoursAgo_other": "{{count}}時間前",
+    "yesterday": "昨日",
+    "daysAgo_other": "{{count}}日前",
+    "inMoment": "まもなく",
+    "inMinutes": "{{n}}分後",
+    "inHours_other": "{{count}}時間後",
+    "tomorrow": "明日",
+    "inDays_other": "{{count}}日後"
+  },
+  "date": {
+    "monthDay": "{{month}}{{day}}日",
+    "monthDayYear": "{{year}}年{{month}}{{day}}日",
+    "months": {
+      "jan": "1月",
+      "feb": "2月",
+      "mar": "3月",
+      "apr": "4月",
+      "may": "5月",
+      "jun": "6月",
+      "jul": "7月",
+      "aug": "8月",
+      "sep": "9月",
+      "oct": "10月",
+      "nov": "11月",
+      "dec": "12月"
+    },
+    "monthsLong": {
+      "jan": "1月",
+      "feb": "2月",
+      "mar": "3月",
+      "apr": "4月",
+      "may": "5月",
+      "jun": "6月",
+      "jul": "7月",
+      "aug": "8月",
+      "sep": "9月",
+      "oct": "10月",
+      "nov": "11月",
+      "dec": "12月"
+    },
+    "weekdays": {
+      "sun": "日",
+      "mon": "月",
+      "tue": "火",
+      "wed": "水",
+      "thu": "木",
+      "fri": "金",
+      "sat": "土"
+    },
+    "weekdayDate": "{{date}}({{weekday}})"
+  },
+  "clock": {
+    "am": "午前{{time}}",
+    "pm": "午後{{time}}"
+  },
+  "languages": {
+    "ara": "アラビア語",
+    "bul": "ブルガリア語",
+    "cat": "カタロニア語",
+    "chi": "中国語",
+    "hrv": "クロアチア語",
+    "cze": "チェコ語",
+    "dan": "デンマーク語",
+    "dut": "オランダ語",
+    "eng": "英語",
+    "fin": "フィンランド語",
+    "fre": "フランス語",
+    "ger": "ドイツ語",
+    "gre": "ギリシャ語",
+    "heb": "ヘブライ語",
+    "hin": "ヒンディー語",
+    "hun": "ハンガリー語",
+    "ind": "インドネシア語",
+    "ita": "イタリア語",
+    "jpn": "日本語",
+    "kor": "韓国語",
+    "nor": "ノルウェー語",
+    "per": "ペルシア語",
+    "pol": "ポーランド語",
+    "por": "ポルトガル語",
+    "rum": "ルーマニア語",
+    "rus": "ロシア語",
+    "srp": "セルビア語",
+    "slo": "スロバキア語",
+    "spa": "スペイン語",
+    "swe": "スウェーデン語",
+    "tha": "タイ語",
+    "tur": "トルコ語",
+    "ukr": "ウクライナ語",
+    "vie": "ベトナム語"
+  }
+}

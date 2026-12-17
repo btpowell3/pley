@@ -1,0 +1,39 @@
+{
+  "field": "Filme, Serien, Personen suchen…",
+  "searching": "Wird gesucht…",
+  "recent": {
+    "title": "Letzte Suchen",
+    "clear": "Löschen"
+  },
+  "empty": {
+    "title": "Deine Mediatheken durchsuchen",
+    "body": "Finde Filme, Serien, Folgen, Personen, Künstler, Alben, Titel und Live-TV-Sender. Drück OK auf dem Feld, um zu tippen."
+  },
+  "none": {
+    "title": "Keine Ergebnisse für „{{query}}“",
+    "body": "Versuche eine andere Schreibweise oder weniger Wörter."
+  },
+  "failed": "Suche fehlgeschlagen",
+  "offline": "Dein Server ist nicht erreichbar",
+  "retry": "Erneut versuchen",
+  "keyboardAction": "Suchen",
+  "discover": "Entdecken",
+  "seeAll": "Alle anzeigen",
+  "nothingInLibraries": "Nichts in deinen Mediatheken passt",
+  "tmdbFailed": "TMDB-Suche fehlgeschlagen",
+  "groups": {
+    "people": "Personen",
+    "liveTv": "Live-TV",
+    "movies": "Filme",
+    "shows": "Serien",
+    "seasons": "Staffeln",
+    "episodes": "Folgen",
+    "artists": "Künstler",
+    "albums": "Alben",
+    "tracks": "Titel"
+  },
+  "channel": {
+    "nothingNow": "Gerade nichts im Programm",
+    "noGuide": "Kein Programm für diesen Sender"
+  }
+}

@@ -1,6 +1,6 @@
 ' Sort libraries: the profile's own order (LibraryOrder.brs), saved at
 ' each drop. The library lifted follows the list's focus, up and down, its
-' title marked; the titles change in place, so focus moves only with keys.
+' title marked; the rows change in place, so focus moves only with keys.
 
 sub init()
     m.list = m.top.findNode("list")
@@ -52,16 +52,18 @@ sub place(libraries as object)
     hint()
 end sub
 
-' Each title as its library is now, the one lifted marked.
+' Each row as its library is now, the one lifted marked: each a new node,
+' which the list draws again (a row draws its node as it comes).
 sub retitle()
     content = m.list.content
     if content = invalid then return
     for i = 0 to m.libraries.Count() - 1
-        node = content.getChild(i)
-        if node <> invalid
+        if i < content.getChildCount()
             title = m.libraries[i].name
             if i = m.moving then title = t("browse.sortLibraries.moving", { name: title })
-            node.title = title
+            fresh = CreateObject("roSGNode", "ContentNode")
+            nodesFill(fresh, { title: title })
+            content.replaceChild(fresh, i)
         end if
     end for
 end sub

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_kind">Hörbuch</string>
+    <string name="book_group">Hörbücher</string>
+    <string name="book_not_found">Buch nicht gefunden</string>
+    <string name="book_failed">Dieses Buch konnte nicht geladen werden</string>
+    <string name="book_nothing_to_play">Nichts zum Abspielen: Dieses Buch hat keine Teile.</string>
+    <string name="book_play">Abspielen</string>
+    <string name="book_by">Von %1$s</string>
+    <string name="book_read_by">Gelesen von %1$s</string>
+    <string name="book_series_place">%1$s, Band %2$s</string>
+    <string name="book_and">und</string>
+    <string name="book_resume">Fortsetzen</string>
+    <string name="book_listen_again">Noch mal hören</string>
+    <string name="book_pause">Pause</string>
+    <string name="book_from_start">Von vorn</string>
+    <string name="book_mark_finished">Als gehört markieren</string>
+    <string name="book_mark_unfinished">Als nicht gehört markieren</string>
+    <string name="book_parts">Teile</string>
+    <string name="book_chapters">Kapitel</string>
+    <string name="book_chapter">Kapitel %1$d</string>
+    <string name="book_heard">Gehört</string>
+    <string name="book_up_to">Bis %1$s</string>
+    <string name="book_percent_heard">%1$s gehört</string>
+    <string name="book_speed">Tempo</string>
+    <string name="book_speed_value">Tempo %1$s</string>
+    <string name="book_back">15 Sekunden zurück</string>
+    <string name="book_forward">30 Sekunden vor</string>
+    <plurals name="book_count_parts">
+        <item quantity="one">%1$,d Teil</item>
+        <item quantity="other">%1$,d Teile</item>
+    </plurals>
+    <plurals name="library_entry_books">
+        <item quantity="one">%1$,d Buch</item>
+        <item quantity="other">%1$,d Bücher</item>
+    </plurals>
+</resources>

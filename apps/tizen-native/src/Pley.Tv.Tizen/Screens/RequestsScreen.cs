@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Pley.Tv.Core.Api;
 using Pley.Tv.Core.Requests;
 using Pley.Tv.Core.Ui;
 using Pley.Tv.Tizen.Kit;
@@ -436,7 +437,7 @@ sealed class RequestsScreen : ShellPage
         }
         var pill = RequestRules.Pill(request, s.Manage);
         var what = request.Kind == TitleKind.Show && request.Seasons is { Count: > 0 } seasons ? RequestText.Seasons(seasons) : RequestText.Kind(request.Kind);
-        var note = string.Join(" ", new[] { RequestKit.Text.PillLine(pill), s.Manage && !string.IsNullOrWhiteSpace(request.Note) ? request.Note : null }.Where(t => t != null));
+        var note = Errors.JoinSentences(RequestKit.Text.PillLine(pill), s.Manage && !string.IsNullOrWhiteSpace(request.Note) ? request.Note : null);
         var textX = 12 + PosterWidth + 16;
         var textWidth = width - textX - StageWidth - 20 - 16;
         var title = Text.Label(request.Year is { } year ? $"{request.Title} · {year}" : request.Title, PleyType.Title, PleyColors.Fg, width: textWidth);

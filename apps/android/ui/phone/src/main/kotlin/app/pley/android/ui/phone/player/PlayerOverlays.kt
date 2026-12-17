@@ -67,6 +67,7 @@ import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.countdownFill
 import app.pley.android.designsystem.reducedMotion
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.player.PlayerPhase
 import app.pley.android.player.PlayerUiState
 import app.pley.android.player.UpNextUi
@@ -472,7 +473,7 @@ internal fun ErrorOverlay(error: PlayerPhase.Error, onRetry: () -> Unit, onBack:
                 modifier = Modifier.padding(top = 16.dp).semantics { heading() },
             )
             Text(
-                asSentence(error.message),
+                asSentence(error.message, shownLocale()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = PleyColors.Muted,
                 textAlign = TextAlign.Center,

@@ -27,6 +27,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Player.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Content.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Pages.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <children>
         <!-- The backdrop over the whole screen, as a title's page has it:
              under the scrim from the left (the text's side) and a fade to

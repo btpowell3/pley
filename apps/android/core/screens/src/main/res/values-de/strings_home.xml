@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_featured_new_in">Neu in %1$s</string>
+    <string name="home_featured_new">Neu</string>
+    <string name="home_featured_on_list">Auf deiner Liste</string>
+    <string name="home_featured_top_rated_in">Top bewertet in %1$s</string>
+    <string name="home_featured_top_rated">Bestbewertet</string>
+</resources>

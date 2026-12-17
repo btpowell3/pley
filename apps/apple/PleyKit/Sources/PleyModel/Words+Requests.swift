@@ -55,7 +55,7 @@ public enum RequestWords {
     public static var tmdbDown: String { localized("TMDB isn't answering") }
     public static var tmdbDownBody: String { localized("Its details and pictures come back once it answers again.") }
     public static var tmdbKey: String { localized("TMDB refused this server's key") }
-    public static var tmdbKeyManage: String { localized("Fix it in the server's settings: Settings → Server, on the web.") }
+    public static var tmdbKeyManage: String { localized("Fix it in the server's settings: Settings → Metadata, on the web.") }
     public static var tmdbKeyOthers: String { localized("An administrator needs to check it.") }
     public static var signInTitle: String { localized("Sign in again to ask for movies and shows") }
     public static var signInApprovals: String { localized("Sign in again to approve and decline here.") }
@@ -527,28 +527,23 @@ public enum RequestWords {
     /// How long ago `ts` was: "3 days ago", "yesterday".
     public static func ago(_ ts: Int, now: Int) -> String { Words.relative(ts, now: now) }
 
-    /// A day, "Nov 4" ("Nov 4, 2027" in another year), with the time
-    /// within 24 hours: "today, 9:00 PM".
+    /// A day, "Nov 4" ("Nov 4, 2027" in another year) as the Date format
+    /// writes it, with the time within 24 hours as the Time format writes
+    /// it: "today, 9:00 PM".
     public static func day(_ ts: Int, now: Int, zone: TimeZone = .current,
                            locale: Locale = ShownLanguage.locale) -> String {
         let at = Date(timeIntervalSince1970: TimeInterval(ts))
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let diff = ts - now
-        let format = DateFormatter()
-        format.locale = locale
-        format.timeZone = zone
         if (0..<86_400).contains(diff) {
-            format.dateStyle = .none
-            format.timeStyle = .short
             let today = calendar.isDate(at, inSameDayAs: Date(timeIntervalSince1970: TimeInterval(now)))
-            let time = format.string(from: at)
+            let time = DateFormats.time(at, locale: locale, zone: zone)
             return today ? localized("today, \(time)") : localized("tomorrow, \(time)")
         }
         let sameYear = calendar.component(.year, from: at)
             == calendar.component(.year, from: Date(timeIntervalSince1970: TimeInterval(now)))
-        format.setLocalizedDateFormatFromTemplate(sameYear ? "MMMd" : "yMMMd")
-        return format.string(from: at)
+        return DateFormats.date(at, sameYear ? .short : .full, locale: locale, zone: zone)
     }
 }
 

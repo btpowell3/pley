@@ -128,6 +128,10 @@ pub async fn metadata(State(state): State<AppState>, headers: HeaderMap) -> ApiR
         "revocation_endpoint_auth_methods_supported": ["none"],
         "code_challenge_methods_supported": ["S256"],
         "scopes_supported": Scope::ALL.map(Scope::name),
+        // pley's own apps that may ask for `server` (RFC 8414 §2 allows
+        // members of one's own): an app not listed is refused it, and
+        // would only learn so once the person had signed in.
+        "pley_server_scope_clients": clients::server_scope_clients(),
         "authorization_response_iss_parameter_supported": true,
         "client_id_metadata_document_supported": state.settings.get().third_party_apps,
         "service_documentation": "https://github.com/pley-media-server/pley/blob/master/docs/API.md",
@@ -1675,6 +1679,23 @@ mod tests {
             assert_eq!(at(&[("host", bad)]), None, "{bad}");
         }
         assert_eq!(at(&[]), None, "no Host");
+    }
+
+    #[test]
+    fn the_apps_the_metadata_lets_manage_the_server_are_those_allowed_server() {
+        // iPhones and iPads, and Android's phones: never Apple TV, the Mac,
+        // the desktop app or the TVs.
+        let listed = clients::server_scope_clients();
+        assert_eq!(listed, [clients::ANDROID_ID, clients::IOS_ID]);
+        for id in clients::BUILTIN_IDS {
+            let client = clients::builtin(id).unwrap();
+            let asked = asked_scopes(Some("library server"), client);
+            if listed.contains(id) {
+                assert!(asked.is_ok_and(|asked| asked.contains(Scope::Server)), "{id}");
+            } else {
+                assert!(asked.is_err_and(|e| e.error == "invalid_scope"), "{id}");
+            }
+        }
     }
 
     #[test]

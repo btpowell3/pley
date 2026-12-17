@@ -1,0 +1,58 @@
+{
+  "rail": {
+    "search": "Ara",
+    "home": "Ana sayfa",
+    "discover": "Keşfet",
+    "liveTv": "Canlı TV",
+    "libraries": "Kütüphaneler",
+    "playlists": "Çalma listeleri",
+    "collections": "Koleksiyonlar",
+    "nowPlaying": "Şimdi çalıyor",
+    "storage": "USB bellek",
+    "settings": "Ayarlar",
+    "profiles": "Profiller",
+    "switchProfile": "Profil değiştir"
+  },
+  "exit": {
+    "title": "Pley’den çıkılsın mı?",
+    "exit": "Çık"
+  },
+  "offline": "Pley çevrimdışı",
+  "cast": {
+    "playingFrom": "Şu cihazdan oynatılıyor: {{device}}",
+    "playingFromAnother": "Başka bir cihazdan oynatılıyor",
+    "nothingToPlay": "Oynatılacak bir şey yok",
+    "switchFailed": "Yayını başlatan cihazın profiline geçilemedi"
+  },
+  "placeholder": {
+    "notBuilt": "Bu sayfa henüz hazır değil.",
+    "goBack": "Geri dön"
+  },
+  "errors": {
+    "noServer": "kullanımda sunucu yok"
+  },
+  "pages": {
+    "pin": "PIN kodunu girin",
+    "library": "Kütüphane {{id}}",
+    "collection": "Koleksiyon {{id}}",
+    "mergedCollection": "Koleksiyonlar {{ids}}",
+    "playlist": "Çalma listesi {{id}}",
+    "addToPlaylist": "“{{title}}” öğesini bir çalma listesine ekle",
+    "newPlaylist": "Yeni çalma listesi",
+    "item": "Öğe {{id}}",
+    "itemActions": "Öğe {{id}} işlemleri",
+    "person": "Kişi {{id}}",
+    "artist": "Sanatçı {{id}}",
+    "album": "Albüm {{id}}",
+    "discoverList": "Keşfet: {{list}}",
+    "discoverSearch": "TMDB’de: {{query}}",
+    "title": "TMDB’de {{kind}} {{id}}",
+    "requests": "İstekler",
+    "channel": "Kanal {{id}}",
+    "player": "Oynatılan öğe {{id}}",
+    "settingsSection": "Ayarlar: {{section}}",
+    "history": "İzleme geçmişi",
+    "diagnostics": "Tanılama",
+    "licences": "Açık kaynak lisansları"
+  }
+}

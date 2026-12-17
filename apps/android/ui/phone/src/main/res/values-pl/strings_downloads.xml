@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Pobrane</string>
+    <string name="downloads_empty">Nic jeszcze nie pobrano</string>
+    <string name="downloads_empty_body">Pobierz film lub odcinek z jego strony, aby oglądać go offline.</string>
+    <string name="downloads_storage">%1$s na tym urządzeniu · %2$s wolnego miejsca</string>
+    <plurals name="downloads_episodes">
+        <item quantity="one">%1$d odcinek · %2$s</item>
+        <item quantity="few">%1$d odcinki · %2$s</item>
+        <item quantity="many">%1$d odcinków · %2$s</item>
+        <item quantity="other">%1$d odcinka · %2$s</item>
+    </plurals>
+    <string name="downloads_queued">Czeka na pobranie</string>
+    <string name="downloads_waiting">Oczekuje na Wi-Fi</string>
+    <string name="downloads_waiting_server">Oczekuje na twój serwer</string>
+    <string name="downloads_preparing">Przygotowywanie na serwerze · %1$d%%</string>
+    <string name="downloads_preparing_item">Przygotowywanie: %1$s, %2$d%%</string>
+    <string name="downloads_progress">Pobieranie · %1$d%% z %2$s</string>
+    <string name="downloads_failed">Nie pobrano: %1$s</string>
+    <string name="downloads_left">%1$s · zostało %2$s</string>
+    <string name="downloads_watched">%1$s · Obejrzane</string>
+    <string name="downloads_play">Odtwórz</string>
+    <string name="downloads_retry">Spróbuj ponownie</string>
+    <string name="downloads_delete">Usuń pobrany plik</string>
+    <string name="downloads_cancel">Anuluj pobieranie</string>
+    <string name="downloads_open">Przejdź do strony</string>
+    <string name="downloads_download">Pobierz</string>
+    <string name="downloads_downloaded">Pobrano</string>
+    <string name="downloads_failed_short">Nie pobrano</string>
+    <string name="downloads_queued_short">W kolejce</string>
+    <string name="downloads_waiting_short">Oczekuje</string>
+    <string name="downloads_preparing_short">Przygotowanie</string>
+    <string name="downloads_percent">%1$d%%</string>
+    <string name="downloads_download_season">Pobierz sezon</string>
+    <string name="downloads_download_item">Pobierz: %1$s</string>
+    <string name="downloads_downloaded_item">Pobrano: %1$s</string>
+    <string name="downloads_downloading_item">Pobieranie: %1$s, %2$d%%</string>
+    <string name="downloads_status_item">%1$s, %2$s</string>
+    <string name="downloads_failed_toast">Nie udało się pobrać: %1$s</string>
+    <string name="downloads_started">Trwa pobieranie. Plik znajdziesz w sekcji Pobrane, w zakładce Ja.</string>
+    <string name="downloads_started_action">Pobrane</string>
+    <string name="downloads_offline_action">Pobrane</string>
+    <string name="downloads_me_value">Oglądaj bez połączenia z serwerem</string>
+    <plurals name="downloads_me_count">
+        <item quantity="one">%1$d pozycja · %2$s</item>
+        <item quantity="few">%1$d pozycje · %2$s</item>
+        <item quantity="many">%1$d pozycji · %2$s</item>
+        <item quantity="other">%1$d pozycji · %2$s</item>
+    </plurals>
+    <string name="downloads_settings">Pobrane</string>
+    <string name="downloads_quality">Jakość</string>
+    <string name="downloads_quality_hint">„Oryginał” pobiera plik bez zmian, gdy ten telefon może go odtworzyć. Niższe jakości zajmują mniej miejsca, ale serwer musi je najpierw przekonwertować.</string>
+    <string name="downloads_mobile_data">Pobieraj przez sieć komórkową</string>
+    <string name="downloads_mobile_data_value">Inaczej pobieranie czeka na Wi-Fi</string>
+    <string name="downloads_delete_all">Usuń wszystkie pobrane</string>
+    <string name="downloads_delete_all_title">Usunąć wszystkie pobrane?</string>
+    <string name="downloads_delete_all_body">Zostaną usunięte wszystkie pobrane pliki na tym urządzeniu, ze wszystkich serwerów i profili.</string>
+    <string name="downloads_delete_all_confirm">Usuń wszystko</string>
+    <string name="downloads_keep">Zachowaj</string>
+</resources>

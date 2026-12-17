@@ -3,6 +3,8 @@ import { ApiError } from "../src/api/client";
 import type { ItemDetail, ServerEvent } from "../src/api/types";
 import type { KeyValue } from "../src/auth/tokens";
 import type { Platform } from "../src/platform";
+import { setServerFormats, writeDate } from "../src/i18n/dates";
+import { AUDIO_SEEKS_KEY, RETIRED_SEEK_MEMORY_KEYS, SEEK_MEMORY_KEY, storedAudioSeekMemory, storedSeekMemory } from "../src/player/seekmemory";
 import { AppState } from "../src/state";
 
 function memoryStore(): KeyValue {
@@ -273,6 +275,47 @@ describe("the player setting", () => {
     open(store).updateSettings({ player: "avplay" });
     expect(open(store).settings.value.player).toBe("avplay");
   });
+
+  it("forgets seek refusals learned under rules since changed, and keeps those learned since", () => {
+    const store = memoryStore();
+    const learned = JSON.stringify({ "mkv/hevc": { items: [1, 2], at: Date.now() } });
+    // Before the other player took HDR files, and before a seek was asked again once the video played.
+    expect(RETIRED_SEEK_MEMORY_KEYS).toEqual(["pley.seekRefusals", "pley.seekRefusals.2"]);
+    for (const key of RETIRED_SEEK_MEMORY_KEYS) store.set(key, learned);
+    store.set(SEEK_MEMORY_KEY, learned);
+    open(store);
+    for (const key of RETIRED_SEEK_MEMORY_KEYS) expect(store.get(key)).toBeNull();
+    expect(storedSeekMemory(store, SEEK_MEMORY_KEY).known("mkv/hevc")).toBe(true);
+  });
+
+  it("forgets what it learned of seeks once a server is another version, which may send files the TV seeks in", async () => {
+    vi.useRealTimers();
+    const store = memoryStore();
+    const known = () => storedSeekMemory(store, SEEK_MEMORY_KEY).known("mkv/hevc");
+    const music = () => storedAudioSeekMemory(store, AUDIO_SEEKS_KEY).step("flac");
+    const learn = () => {
+      store.set(SEEK_MEMORY_KEY, JSON.stringify({ "mkv/hevc": { items: [1, 2], at: Date.now() } }));
+      storedAudioSeekMemory(store, AUDIO_SEEKS_KEY).landed("flac", 3);
+    };
+    /** The app opened on a server of `version`, once it has answered. */
+    const start = async (version: string, address = "http://a.local:7539") => {
+      const http = () => Promise.resolve({ status: 200, body: { name: "Den", version, language: "en" }, headers: {} });
+      const app = new AppState({ name: "tizen", clientId: "test", storage: store } as unknown as Platform, http as never);
+      app.use(address);
+      await vi.waitFor(() => expect(app.serverLanguage.value).toBe("en"));
+    };
+    learn();
+    await start("0.1.27");
+    expect([known(), music()]).toEqual([false, 1]);
+    await start("0.1.26", "http://b.local:7539");
+    learn();
+    // Two servers of different versions, one after the other: neither is another version than it was.
+    await start("0.1.27");
+    await start("0.1.26", "http://b.local:7539");
+    expect([known(), music()]).toEqual([true, 3]);
+    await start("0.1.28");
+    expect([known(), music()]).toEqual([false, 1]);
+  });
 });
 
 describe("Live TV", () => {
@@ -309,5 +352,61 @@ describe("Live TV", () => {
     hear({ type: "live_channels_changed" });
     expect(app.liveChanges.value).toBe(before + 1);
     expect(asked).toBe(1);
+  });
+});
+
+describe("date and time formats", () => {
+  const open = (store: KeyValue, clock24: boolean) =>
+    new AppState({ name: "tizen", clientId: "test", storage: store, clock24: () => clock24 } as unknown as Platform, () => Promise.reject(new Error("no network in tests")));
+
+  it("keeps the TV's own clock apart from the Time format picked", () => {
+    const app = open(memoryStore(), true);
+    expect(app.clock24()).toBe(true);
+    app.updateSettings({ timeFormat: "12" });
+    expect(app.clock24()).toBe(false);
+    // Automatic's choice still says what the TV does.
+    expect(app.deviceClock24()).toBe(true);
+    app.updateSettings({ timeFormat: "auto" });
+  });
+
+  it("keeps the formats picked on the TV, Automatic for anything else", () => {
+    const store = memoryStore();
+    open(store, false).updateSettings({ dateFormat: "dmy-dots", timeFormat: "24" });
+    const again = open(store, false);
+    expect([again.settings.value.dateFormat, again.settings.value.timeFormat]).toEqual(["dmy-dots", "24"]);
+    store.set("pley.settings", JSON.stringify({ dateFormat: "d/m/y", timeFormat: 24 }));
+    const odd = open(store, false);
+    expect([odd.settings.value.dateFormat, odd.settings.value.timeFormat]).toEqual(["auto", "auto"]);
+  });
+
+  it("take the server's defaults while Automatic, kept for the next start with each server", async () => {
+    vi.useRealTimers();
+    const store = memoryStore();
+    const date = new Date(2026, 11, 5, 12);
+    const answer = (formats: Record<string, string>) => () =>
+      Promise.resolve({ status: 200, body: { name: "Den", version: "0.1.22", language: "en", ...formats }, headers: {} });
+    const platform = { name: "tizen", clientId: "test", storage: store, clock24: () => false } as unknown as Platform;
+    try {
+      const app = new AppState(platform, answer({ date_format: "dmy-dots", time_format: "24" }) as never);
+      app.use("http://a.local:7539");
+      await vi.waitFor(() => expect(app.clock24()).toBe(true));
+      expect(writeDate(date, "full")).toBe("05.12.2026");
+      app.updateSettings({ timeFormat: "12" });
+      expect(app.clock24()).toBe(false);
+      app.updateSettings({ timeFormat: "auto" });
+
+      // The next start writes in them before the server answers, and another server doesn't.
+      setServerFormats(null, null);
+      const again = new AppState(platform, () => new Promise(() => undefined));
+      expect(again.clock24()).toBe(true);
+      again.use("http://b.local:7539");
+      expect(again.clock24()).toBe(false);
+      expect(writeDate(date, "full")).toBe("Dec 5, 2026");
+      again.use("http://a.local:7539");
+      expect(again.clock24()).toBe(true);
+      expect(writeDate(date, "full")).toBe("05.12.2026");
+    } finally {
+      setServerFormats(null, null);
+    }
   });
 });

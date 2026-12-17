@@ -65,6 +65,7 @@
   "unreachable": {
     "title": "Can't reach {{name}}",
     "body": "Pley for Roku can't reach the server at {{address}}. Check that it's on, and that this TV is on the same network as the server.",
+    "another": "Another device answers at {{address}}. If your server was set up anew, choose Switch server and press * on it to forget it, then connect to it again.",
     "switchServer": "Switch server"
   },
   "language": {

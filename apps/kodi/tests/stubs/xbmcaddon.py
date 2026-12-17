@@ -11,6 +11,9 @@ class Addon:
     def getSettingInt(self, name):
         return int(settings.get(name, 0))
 
+    def getSettingBool(self, name):
+        return bool(settings.get(name, False))
+
     def setSettingString(self, name, value):
         settings[name] = value
 

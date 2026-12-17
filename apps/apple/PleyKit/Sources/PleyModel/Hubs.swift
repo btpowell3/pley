@@ -143,6 +143,8 @@ public struct ItemSummary: Codable, Hashable, Sendable, Identifiable {
     /// Kind `extra` only: `trailer`, `featurette`…
     public var extraType: String?
     public var media: MediaSummary?
+    /// An audiobook's writers, for the line under its cover.
+    public var authors: [String]?
 
     public init(id: Int, libraryId: Int, kind: ItemKind, title: String) {
         self.id = id
@@ -182,5 +184,6 @@ public struct ItemSummary: Codable, Hashable, Sendable, Identifiable {
         releaseDate = try c.decodeIfPresent(String.self, forKey: .releaseDate)
         extraType = try c.decodeIfPresent(String.self, forKey: .extraType)
         media = try c.decodeIfPresent(MediaSummary.self, forKey: .media)
+        authors = try c.decodeIfPresent([String].self, forKey: .authors)
     }
 }

@@ -1,0 +1,44 @@
+{
+  "actions": {
+    "play": "再生",
+    "pause": "一時停止",
+    "shuffle": "シャッフル再生",
+    "shuffleOff": "シャッフルをオフ",
+    "nowPlaying": "再生中",
+    "next": "次へ",
+    "previous": "前へ",
+    "retry": "再試行",
+    "back": "戻る"
+  },
+  "pages": {
+    "artist": "アーティスト",
+    "albums": "アルバム",
+    "loading": "読み込み中…",
+    "noAlbums": "アルバムが見つかりません。",
+    "noTracks": "トラックが見つかりません",
+    "nothingToPlay": "再生するものがありません。トラックがありません。",
+    "artistNotFound": "アーティストが見つかりません",
+    "albumNotFound": "アルバムが見つかりません",
+    "notFoundBody": "削除されたか、このプロフィールでは表示できない可能性があります。",
+    "offline": "サーバーに接続できません",
+    "artistFailed": "このアーティストを読み込めませんでした",
+    "albumFailed": "このアルバムを読み込めませんでした",
+    "disc": "ディスク{{number}}"
+  },
+  "count": {
+    "albums_other": "{{count, number}}枚のアルバム",
+    "tracks_other": "{{count, number}}曲"
+  },
+  "nowPlaying": {
+    "upNext": "次に再生",
+    "loading": "読み込み中…",
+    "nothingTitle": "再生中のものはありません",
+    "nothingBody": "アルバムやアーティストを再生すると、ここに表示されます。"
+  },
+  "errors": {
+    "offline": "サーバーに接続できません。",
+    "signedOut": "再生するにはもう一度サインインしてください。",
+    "stopped": "サーバーが再生を停止しました。",
+    "unplayable": "このトラックは再生できません。"
+  }
+}

@@ -109,11 +109,6 @@
     "allResolutions": "所有解析度",
     "allDynamicRanges": "所有動態範圍",
     "rows": {
-      "show": "顯示：{{value}}",
-      "genre": "類型：{{value}}",
-      "year": "年份：{{value}}",
-      "resolution": "解析度：{{value}}",
-      "dynamicRange": "動態範圍：{{value}}",
       "anyGenre": "任意",
       "anyYear": "任意",
       "anyResolution": "所有解析度",

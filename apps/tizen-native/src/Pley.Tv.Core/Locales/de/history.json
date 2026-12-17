@@ -1,0 +1,11 @@
+{
+  "title": "Wiedergabeverlauf",
+  "emptyTitle": "Noch kein Verlauf",
+  "empty": "Filme, Folgen und Songs, die du bis zum Ende abspielst, erscheinen hier.",
+  "failed": "Dein Verlauf konnte nicht geladen werden",
+  "more": "Mehr anzeigen",
+  "loading": "Wird geladen…",
+  "plays_one": "{{count}} Wiedergabe",
+  "plays_other": "{{count}} Wiedergaben",
+  "remove": "„{{title}}“ aus dem Verlauf entfernen"
+}

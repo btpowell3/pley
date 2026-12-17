@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dates_date_format">날짜 형식</string>
+    <string name="dates_time_format">시간 형식</string>
+    <string name="dates_automatic">자동(%1$s)</string>
+    <string name="dates_24_hour">24시간(%1$s)</string>
+    <string name="dates_12_hour">12시간(%1$s)</string>
+    <string name="dates_hint">이 기기의 날짜 및 시간 형식입니다.</string>
+</resources>

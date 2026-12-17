@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="caps_device">Urządzenie: %1$s, producent %2$s, Android API %3$d, %4$s, klasa %5$s</string>
+    <string name="caps_form_phone">telefon</string>
+    <string name="caps_form_tablet">tablet</string>
+    <string name="caps_form_tv">telewizor</string>
+    <string name="caps_policy_tv">Dekodery wideo: tylko sprzętowe</string>
+    <string name="caps_policy_phone">Dekodery wideo: sprzętowe albo programowe do 1080p przy 30 kl./s, 8-bitowe SDR</string>
+    <string name="caps_policy_any">Dekodery wideo: sprzętowe i programowe w każdej rozdzielczości (ustawienie debugowania)</string>
+    <string name="caps_video">%1$s: %2$s, %3$s, do %4$s, %5$d bit, poziom %6$s</string>
+    <string name="caps_video_unlimited">%1$s: dodano przez obejście, limity nieznane</string>
+    <string name="caps_hardware">sprzętowy</string>
+    <string name="caps_software">programowy</string>
+    <string name="caps_size_rate">%1$d×%2$d przy %3$s kl./s</string>
+    <string name="caps_decoder">Dekoder %1$s dla %2$s (%3$s)</string>
+    <string name="caps_no_video">Brak dekodera wideo, którego może użyć odtwarzacz</string>
+    <string name="caps_screen_hdr">HDR ekranu: %1$s</string>
+    <string name="caps_hdr_played">HDR odtwarzane bezpośrednio: %1$s</string>
+    <string name="caps_dolby_vision">Profile Dolby Vision: %1$s</string>
+    <string name="caps_dolby_vision_no_screen">Profile Dolby Vision: %1$s, nieużywane: ekran nie wyświetla Dolby Vision</string>
+    <string name="caps_profile_level">%1$d (poziom %2$s)</string>
+    <string name="caps_screen">Ekran: %1$d×%2$d przy %3$s Hz, częstotliwości, na które się przełącza: %4$s</string>
+    <string name="caps_modes">Tryby ekranu: %1$s</string>
+    <string name="caps_match_content">Dopasowanie liczby klatek do treści: %1$s</string>
+    <string name="caps_match_never">nigdy</string>
+    <string name="caps_match_seamless">tylko bez przerwy w obrazie</string>
+    <string name="caps_match_always">zawsze</string>
+    <string name="caps_match_unknown">nie podano (Android 11 lub starszy)</string>
+    <string name="caps_no_screen">Ekran: nieznany</string>
+    <string name="caps_audio_decode">Dekodery dźwięku: %1$s</string>
+    <string name="caps_passthrough">Przekazywanie dźwięku: %1$s; kanały: %2$d; wyjście: %3$s</string>
+    <string name="caps_quirks">Obejścia: %1$s</string>
+    <string name="caps_player_flags">Odtwarzacz: kolejkowanie asynchroniczne %1$s, tunelowanie %2$s, Dolby Vision+HDR10+ %3$s</string>
+    <string name="caps_on">włączone</string>
+    <string name="caps_off">wyłączone</string>
+    <string name="caps_hybrids_broken">bez HDR10+</string>
+    <string name="caps_hybrids_fine">bez zmian</string>
+    <string name="caps_none">brak</string>
+    <string name="caps_unknown">nieznane</string>
+</resources>

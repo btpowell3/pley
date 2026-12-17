@@ -27,8 +27,10 @@ public struct NowPlayingInfo: Equatable, Sendable {
     public var album: String?
     public var durationMs: Int?
     public var elapsedMs: Int
-    /// 1 while it plays, 0 while it doesn't.
+    /// Its speed while it plays (1 but for an audiobook's), 0 while it doesn't.
     public var rate: Double
+    /// Its speed when it plays: an audiobook's, else 1.
+    public var defaultRate: Double = 1
     public var kind: Kind
     public var isLive: Bool
     /// The album cover or the still, made beforehand.
@@ -52,7 +54,7 @@ public struct NowPlayingInfo: Equatable, Sendable {
 
     public static func == (a: NowPlayingInfo, b: NowPlayingInfo) -> Bool {
         a.title == b.title && a.artist == b.artist && a.album == b.album && a.durationMs == b.durationMs
-            && a.elapsedMs == b.elapsedMs && a.rate == b.rate && a.kind == b.kind && a.isLive == b.isLive
+            && a.elapsedMs == b.elapsedMs && a.rate == b.rate && a.defaultRate == b.defaultRate && a.kind == b.kind && a.isLive == b.isLive
             && a.artworkPath == b.artworkPath && (a.artwork == nil) == (b.artwork == nil)
     }
 }
@@ -65,6 +67,29 @@ public protocol NowPlayingSystem: AnyObject {
     func show(_ info: NowPlayingInfo?)
     /// Turns on `commands` alone, each heard by `handler`; the ones before go.
     func handle(_ commands: Set<RemoteCommand>, _ handler: @escaping @MainActor @Sendable (RemoteEvent) -> Void)
+    /// `handle`, with the seconds skip back and forward offer.
+    func handle(_ commands: Set<RemoteCommand>, skips: SkipSeconds,
+                _ handler: @escaping @MainActor @Sendable (RemoteEvent) -> Void)
+}
+
+/// The seconds skip back and forward go: a video's 10, an audiobook's 15 and 30.
+public struct SkipSeconds: Hashable, Sendable {
+    public var back: Int
+    public var forward: Int
+
+    public init(back: Int, forward: Int) {
+        self.back = back
+        self.forward = forward
+    }
+
+    public static let video = SkipSeconds(back: 10, forward: 10)
+}
+
+public extension NowPlayingSystem {
+    func handle(_ commands: Set<RemoteCommand>, skips: SkipSeconds,
+                _ handler: @escaping @MainActor @Sendable (RemoteEvent) -> Void) {
+        handle(commands, handler)
+    }
 }
 
 /// The one owner of the system's Now Playing for music, video and Live TV:
@@ -74,18 +99,26 @@ public protocol NowPlayingSystem: AnyObject {
 ///
 /// - Music: play, pause, toggle, next and previous track, and a place.
 /// - Video: play, pause, toggle, 10 s forward and back, and a place.
+/// - An audiobook: play, pause, toggle, back 15 s and forward 30 s, next
+///   and previous chapter (or part), and a place.
 /// - Live TV: none (watched as it airs, as on Android).
 @MainActor
 public final class NowPlayingCenter {
-    public enum Owner: Hashable, Sendable { case music, video, live }
+    public enum Owner: Hashable, Sendable { case music, book, video, live }
 
     /// The commands each owner offers.
     public static func commands(for owner: Owner) -> Set<RemoteCommand> {
         switch owner {
         case .music: [.play, .pause, .toggle, .nextTrack, .previousTrack, .changePosition]
+        case .book: [.play, .pause, .toggle, .skipForward, .skipBackward, .nextTrack, .previousTrack, .changePosition]
         case .video: [.play, .pause, .toggle, .skipForward, .skipBackward, .changePosition]
         case .live: []
         }
+    }
+
+    /// The seconds each owner's skips go.
+    public static func skips(for owner: Owner) -> SkipSeconds {
+        owner == .book ? SkipSeconds(back: MusicPlayback.bookBack, forward: MusicPlayback.bookForward) : .video
     }
 
     /// Who shows now; `nil`: no one.
@@ -107,7 +140,9 @@ public final class NowPlayingCenter {
         self.owner = owner
         self.handler = handler
         if changed {
-            system.handle(Self.commands(for: owner)) { [weak self] event in self?.heard(event, from: owner) }
+            system.handle(Self.commands(for: owner), skips: Self.skips(for: owner)) { [weak self] event in
+                self?.heard(event, from: owner)
+            }
         }
         show(info)
     }

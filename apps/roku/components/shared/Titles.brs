@@ -19,12 +19,13 @@ sub uiTileOptions(tile as dynamic, continueWatching as boolean)
         labels.Push(option.label)
     end for
     labels.Push(t("common.actions.cancel"))
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = tile.title
     dialog.buttons = labels
+    dialog.menu = true
     dialog.observeField("buttonSelected", "uiTileOptionChosen")
     m.tileOptions = { tile: { itemId: tile.itemId, kind: tile.kind, parentId: tile.parentId, grandparentId: tile.grandparentId }, options: options }
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub uiTileOptionChosen(event as object)
@@ -97,11 +98,12 @@ sub uiPlaylistsListed(event as object)
     end for
     labels.Push(t("titles.playlist.newMenu"))
     labels.Push(t("common.actions.cancel"))
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = t("titles.actions.addToPlaylist")
     dialog.buttons = labels
+    dialog.menu = true
     dialog.observeField("buttonSelected", "uiPlaylistChosen")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub uiPlaylistChosen(event as object)
@@ -112,20 +114,21 @@ sub uiPlaylistChosen(event as object)
         playlist = m.playlistChoices[chosen]
         uiRequest({ method: "POST", path: "/api/playlists/" + urlValue(playlist.id) + "/items", json: { item_ids: [m.playlistTile.itemId] }, playlist: playlist.title }, "uiPlaylistAdded")
     else if chosen = count
-        dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+        dialog = uiDialog("keyboard")
         dialog.title = t("titles.playlist.new")
-        dialog.buttons = [t("titles.playlist.create"), t("common.actions.cancel")]
+        dialog.buttons = [t("common.actions.cancel"), t("titles.playlist.create")]
+        dialog.focusButton = 1
         dialog.observeField("buttonSelected", "uiPlaylistNamed")
-        m.top.getScene().dialog = dialog
+        uiShowDialog(dialog)
     end if
 end sub
 
 sub uiPlaylistNamed(event as object)
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     name = ""
     if dialog <> invalid then name = dialog.text.Trim()
     uiCloseDialog()
-    if event.getData() <> 0 or name = "" then return
+    if event.getData() <> 1 or name = "" then return
     uiRequest({ method: "POST", path: "/api/playlists", json: { title: name, item_ids: [m.playlistTile.itemId] }, playlist: name }, "uiPlaylistAdded")
 end sub
 
@@ -157,7 +160,8 @@ sub uiPatchTiles(content as dynamic, change as object)
             fields.positionMs = 0
             fields.progress = 0.0
             if action = "played"
-                fields.watched = change.watched
+                ' A rewatch stopped part way stays watched, with its place.
+                fields.watched = change.watched or fields.watched = true
                 if not change.watched
                     fields.positionMs = change.positionMs
                     fields.progress = fmtProgress(change.positionMs, change.durationMs)

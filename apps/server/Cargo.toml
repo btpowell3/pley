@@ -1,11 +1,13 @@
 [package]
 name = "pley-server"
-version = "0.1.20"
+version = "0.1.29"
 edition = "2024"
 rust-version = "1.95"
 description = "Pley media server: libraries, metadata, users, playback sessions and the web UI"
 license = "AGPL-3.0-only"
 publish = false
+# The tests are the [[test]] targets below.
+autotests = false
 
 [lib]
 name = "pley"
@@ -14,6 +16,24 @@ path = "src/lib.rs"
 [[bin]]
 name = "pley"
 path = "src/main.rs"
+
+# The integration tests are one binary (tests/main.rs says why), apart from
+# the three that change what their whole process shares.
+[[test]]
+name = "integration"
+path = "tests/main.rs"
+
+[[test]]
+name = "lifecycle"
+path = "tests/lifecycle.rs"
+
+[[test]]
+name = "logging"
+path = "tests/logging.rs"
+
+[[test]]
+name = "shutdown"
+path = "tests/shutdown.rs"
 
 [dependencies]
 # Shared wire types. The server must NOT depend on the transcoder crate
@@ -95,7 +115,9 @@ tray-icon = { version = "0.26", default-features = false, optional = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6", optional = true }
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSRunningApplication"], optional = true }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSThread"], optional = true }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSError", "NSString", "NSThread"], optional = true }
+# Start at login as a login item of PleyServer.app's own (macOS 13 and later).
+objc2-service-management = { version = "0.3", default-features = false, features = ["std", "SMAppService", "objc2", "objc2-foundation"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # StatusNotifierItem over D-Bus in pure Rust: no GTK, so headless builds stay lean.
@@ -146,7 +168,16 @@ embed-resource = "3"
 [features]
 default = ["tray"]
 # Tray icon while running in an interactive desktop session.
-tray = ["dep:open", "dep:sys-locale", "dep:tray-icon", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:ksni"]
+tray = [
+    "dep:open",
+    "dep:sys-locale",
+    "dep:tray-icon",
+    "dep:objc2",
+    "dep:objc2-app-kit",
+    "dep:objc2-foundation",
+    "dep:objc2-service-management",
+    "dep:ksni",
+]
 
 [dev-dependencies]
 # Certificates of a fake Cast device's own making, as real ones have

@@ -24,6 +24,9 @@ extension FixtureServer {
         /// The server language `GET /api/server` says, English as on a Pley
         /// with no other chosen; `nil`: a Pley from before languages, which names none.
         var serverLanguage: String? = "en"
+        /// The default formats `GET /api/server` says (`date_format`,
+        /// `time_format`); `nil`: a Pley from before them, which names none.
+        var serverFormats: (date: String, time: String)?
     }
 
     /// How many plays the fixture's history holds at first.
@@ -34,6 +37,14 @@ extension FixtureServer {
     /// Answers the search for `query` `ms` later.
     public func delaySearch(_ query: String, ms: Int) {
         delay(path: "/api/search?q=\(query)", ms: ms)
+    }
+
+    /// The history holds `count` plays from now on, newest first, as made at first.
+    public func setHistory(count: Int) {
+        state.withLock { s in
+            s.account.history = nil
+            Self.seedHistory(&s, count: count)
+        }
     }
 
     /// `DELETE /api/history/{id}` answers this status from now on (`nil`: normally).
@@ -67,6 +78,13 @@ extension FixtureServer {
         state.withLock { $0.account.serverLanguage = language }
     }
 
+    /// The default Date format and Time format `GET /api/server` says from
+    /// now on; none, as a Pley from before them answers, without both.
+    public func setServerFormats(date: String? = nil, time: String? = nil) {
+        let formats = date == nil && time == nil ? nil : (date ?? "auto", time ?? "auto")
+        state.withLock { $0.account.serverFormats = formats }
+    }
+
     /// The history's entry ids now, newest first.
     public var historyIds: [Int] {
         state.withLock { s in
@@ -88,6 +106,8 @@ extension FixtureServer {
         case ("GET", 2, "search"):
             return withToken(&s, request, scope: "library") { _, _ in search(request.query["q"] ?? "") }
         case ("GET", 2, "history"):
+            // Everyone's plays (`all=1`) are these too. The server answers an
+            // `all=1` it doesn't allow with the caller's own, never a refusal.
             return withToken(&s, request, scope: "library") { s, _ in
                 seedHistory(&s)
                 let all = s.account.history ?? []
@@ -140,7 +160,7 @@ extension FixtureServer {
                     return json(400, ["code": "bad_request", "message": "language is missing"])
                 }
                 let language = body["language"] as? String
-                if let language, !["en", "fr", "es", "zh-CN", "zh-TW"].contains(language) {
+                if let language, !["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"].contains(language) {
                     return json(400, ["code": "bad_request", "message": "an unknown language"])
                 }
                 s.account.languages[access.profile] = language
@@ -177,14 +197,14 @@ extension FixtureServer {
     }
 
     /// The history at first: the fixture's three plays over and over, an hour apart.
-    private static func seedHistory(_ s: inout State) {
+    private static func seedHistory(_ s: inout State, count: Int = historyCount) {
         guard s.account.history == nil else { return }
         let base = object("history/page.json")?["entries"] as? [[String: Any]] ?? []
         guard !base.isEmpty else {
             s.account.history = []
             return
         }
-        s.account.history = (0..<historyCount).map { n in
+        s.account.history = (0..<count).map { n in
             var entry = base[n % base.count]
             entry["id"] = 5_000 - n
             entry["viewed_at"] = 1_761_250_000 - n * 3_600

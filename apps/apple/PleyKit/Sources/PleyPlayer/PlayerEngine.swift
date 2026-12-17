@@ -78,6 +78,10 @@ public protocol PlayerEngine: AnyObject {
     func sample() -> EngineSample
     /// Where the playhead is, in ms: what `sample()` says, read cheaply (the subtitles ask often).
     func positionMs() -> Int
+    /// The video plays on another screen, a TV through AirPlay (AVPlayer's
+    /// `isExternalPlaybackActive`), rather than on this device; read alone,
+    /// since `sample()` counts frames and settles a stall as it reads.
+    func playsExternally() -> Bool
     /// The largest picture the stream should play at, in pixels (AVPlayer's
     /// `preferredMaximumResolution`, for a stream in several sizes); 0×0 for no limit.
     func setMaximumResolution(width: Int, height: Int)
@@ -96,5 +100,6 @@ public protocol PlayerEngine: AnyObject {
 
 extension PlayerEngine {
     public func positionMs() -> Int { sample().positionMs }
+    public func playsExternally() -> Bool { false }
     public func setRate(_ rate: Float) {}
 }

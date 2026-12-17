@@ -209,6 +209,8 @@ sub test_cast_video_starts_where_play_does()
     tkEqual(castVideoStartMs(-1, halfway), 3000000, "Resume")
     nearly = { id: 5, kind: "movie", duration_ms: 6000000, user_state: { position_ms: 5900000, watched: true } }
     tkEqual(castVideoStartMs(-1, nearly), 0, "watched to its end: from the start")
+    rewatch = { id: 5, kind: "movie", duration_ms: 6000000, user_state: { position_ms: 3000000, watched: true } }
+    tkEqual(castVideoStartMs(-1, rewatch), 3000000, "a rewatch stopped part way: Resume")
     tkEqual(castVideoStartMs(-1, { id: 6, kind: "episode", duration_ms: 1800000 }), 0, "never played")
     tkEqual(castVideoStartMs(-1, invalid), 0)
 end sub

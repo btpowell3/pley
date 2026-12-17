@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_player_play">Odtwórz</string>
+    <string name="tv_player_pause">Pauza</string>
+    <string name="tv_player_previous">Poprzedni</string>
+    <string name="tv_player_next">Następny</string>
+    <string name="tv_player_subtitles">Napisy</string>
+    <string name="tv_player_audio">Dźwięk</string>
+    <string name="tv_player_quality">Jakość</string>
+    <string name="tv_player_chapters">Rozdziały</string>
+    <string name="tv_player_info">Informacje</string>
+
+    <string name="tv_player_intro">Czołówka</string>
+    <string name="tv_player_credits">Napisy końcowe</string>
+    <string name="tv_player_seek_back">−%1$d s</string>
+    <string name="tv_player_seek_forward">+%1$d s</string>
+    <string name="tv_player_position">%1$s z %2$s</string>
+    <string name="tv_player_chapter">Rozdział %1$d</string>
+    <string name="tv_player_chapter_named">Rozdział %1$d · %2$s</string>
+    <string name="tv_player_chapter_word">Rozdział</string>
+    <string name="tv_player_chapter_card">%1$s, od %2$s</string>
+    <plurals name="tv_player_spoken_hours">
+        <item quantity="one">%1$d godzina</item>
+        <item quantity="few">%1$d godziny</item>
+        <item quantity="many">%1$d godzin</item>
+        <item quantity="other">%1$d godziny</item>
+    </plurals>
+    <plurals name="tv_player_spoken_minutes">
+        <item quantity="one">%1$d minuta</item>
+        <item quantity="few">%1$d minuty</item>
+        <item quantity="many">%1$d minut</item>
+        <item quantity="other">%1$d minuty</item>
+    </plurals>
+    <plurals name="tv_player_spoken_seconds">
+        <item quantity="one">%1$d sekunda</item>
+        <item quantity="few">%1$d sekundy</item>
+        <item quantity="many">%1$d sekund</item>
+        <item quantity="other">%1$d sekundy</item>
+    </plurals>
+
+    <string name="tv_player_play_now">Odtwórz teraz</string>
+    <string name="tv_player_play_now_in">Odtwórz teraz (%1$d)</string>
+    <string name="tv_player_cancel">Anuluj</string>
+    <string name="tv_player_next_in">Następne za %1$d s</string>
+
+    <string name="tv_player_subtitles_off_toast">Napisy wyłączone</string>
+    <string name="tv_player_subtitles_toast">Napisy: %1$s</string>
+    <string name="tv_player_play_original">Odtwórz oryginał</string>
+    <string name="tv_player_play_original_hint">Spróbuj ponownie z oryginałem</string>
+    <string name="tv_player_info_title">Szczegóły odtwarzania</string>
+    <string name="tv_player_info_how">Sposób odtwarzania</string>
+    <string name="tv_player_info_device">Ten telewizor</string>
+    <string name="tv_player_info_video_decoder">Dekoder wideo</string>
+    <string name="tv_player_info_audio_decoder">Dekoder dźwięku</string>
+    <string name="tv_player_info_picture">Obraz</string>
+    <string name="tv_player_info_bit_depth">%1$d bit</string>
+    <string name="tv_player_info_display">Ekran</string>
+    <string name="tv_player_info_display_switched">Dopasowany do wideo</string>
+    <string name="tv_player_info_display_kept">Bez zmian</string>
+    <string name="tv_player_info_dropped">Pominięte klatki</string>
+    <string name="tv_player_info_dropped_value">%1$d z %2$d</string>
+    <string name="tv_player_info_buffer">W buforze</string>
+    <string name="tv_player_info_buffer_value">%1$d s</string>
+    <string name="tv_player_info_rebuffers">Zacięcia</string>
+    <string name="tv_player_info_first_frame">Pierwsza klatka</string>
+    <string name="tv_player_info_first_frame_value">%1$d ms</string>
+    <string name="tv_player_info_hardware">sprzętowy</string>
+    <string name="tv_player_info_software">programowy</string>
+    <string name="tv_player_info_waiting">Odpytywanie serwera…</string>
+
+    <string name="tv_player_transcode_toast">%1$s Opcja „Odtwórz oryginał” jest w menu Jakość.</string>
+    <string name="tv_player_slow_server_toast">%1$s Wybierz ją w menu Jakość.</string>
+    <string name="tv_player_buffering">Wczytywanie</string>
+    <string name="tv_player_reconnecting">Ponowne łączenie…</string>
+    <string name="tv_player_error_title">Nie można odtworzyć tej pozycji</string>
+    <string name="tv_player_offline_title">Nie można połączyć się z twoim serwerem</string>
+    <string name="tv_player_try_again">Spróbuj ponownie</string>
+    <string name="tv_player_back">Wstecz</string>
+</resources>

@@ -1,0 +1,169 @@
+{
+  "language": {
+    "label": "Sprache",
+    "automatic": "Automatisch ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Datumsformat",
+    "automatic": "Automatisch ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Zeitformat",
+    "automatic": "Automatisch ({{example}})",
+    "hours24": "24 Stunden ({{example}})",
+    "hours12": "12 Stunden ({{example}})"
+  },
+  "title": "Einstellungen",
+  "categories": {
+    "profile": "Profil",
+    "playback": "Wiedergabe",
+    "audio": "Audio",
+    "display": "Untertitel und Anzeige",
+    "appearance": "Darstellung",
+    "server": "Server",
+    "diagnostics": "Diagnose",
+    "about": "Über",
+    "signOut": "Abmelden"
+  },
+  "profile": {
+    "roleManaged": "Verwaltetes Profil",
+    "switchProfile": "Profil wechseln",
+    "audioLanguage": "Audiosprache",
+    "subtitles": "Untertitel",
+    "subtitleLanguage": "Untertitelsprache",
+    "fileDefault": "Standard der Datei",
+    "sameAsAudio": "Wie die Audiosprache",
+    "changeOnWeb": "im Web ändern",
+    "readOnly": "Dieser Server lässt die App das nicht ändern: Ändere es im Web",
+    "saved": "Gespeichert",
+    "history": "Wiedergabeverlauf",
+    "sortLibraries": "Mediatheken sortieren",
+    "sortLibrariesValue": "Deine Reihenfolge, auf allen deinen Geräten",
+    "alwaysStartAs": "Immer starten als",
+    "usedLast": "Zuletzt genutztes Profil",
+    "manageWeb": "Dein Konto im Web verwalten",
+    "manageWebValue": "Name, Bild, Passwort, PIN, Zwei-Faktor, Geräte und Apps"
+  },
+  "subtitleModes": {
+    "off": "Aus",
+    "offHint": "Untertitel bleiben aus, bis du sie einschaltest.",
+    "forced": "Nur bei fremdsprachigen Dialogen",
+    "forcedHint": "Nur erzwungene Untertitel, für Schilder und fremdsprachige Dialoge.",
+    "foreign": "Wenn der Ton in einer anderen Sprache ist",
+    "foreignHint": "Vollständige Untertitel erscheinen, wenn der Ton nicht in deiner Untertitelsprache ist.",
+    "always": "Immer",
+    "alwaysHint": "Untertitel in deiner Sprache erscheinen immer, wenn es welche gibt."
+  },
+  "web": {
+    "title": "Dein Konto im Web verwalten",
+    "body": "Scanne den Code mit deinem Handy oder öffne diese Adresse auf einem Handy oder Computer im selben Netzwerk:"
+  },
+  "signOut": {
+    "title": "Abmelden?",
+    "body": "Du wirst von {{server}} abgemeldet.",
+    "intro": "Melde diesen Fernseher von {{server}} ab. Zum erneuten Anmelden brauchst du einen neuen Code."
+  },
+  "playback": {
+    "quality": "Qualität",
+    "original": "Original",
+    "originalHint": "Volle Qualität. Kann bei langsamer Verbindung puffern.",
+    "automatic": "Automatisch",
+    "automaticHint": "Passt sich den Bedingungen an.",
+    "preset": "{{mbps}} Mbit/s {{lines}}",
+    "autoplay": "Nächste Folge automatisch abspielen",
+    "autoplayHint": "Nach einem Countdown von 10 Sekunden",
+    "details": "Wiedergabedetails",
+    "detailsHint": "Zeigt über dem Video, wie es abgespielt wird (direkt, Remux oder Transkodierung)"
+  },
+  "audio": {
+    "intro": "Sende Surround-Ton an deinen Fernseher oder Receiver, oder dekodiere ihn hier.",
+    "dtsHd": "DTS-HD und DTS:X",
+    "auto": "Auto",
+    "autoHint": "So, wie Fernseher oder Receiver es angeben",
+    "on": "An",
+    "onHint": "Immer unverändert durchreichen",
+    "off": "Aus",
+    "offHint": "Nie: Pley wandelt ihn um"
+  },
+  "display": {
+    "subtitleSize": "Untertitelgröße",
+    "subtitleBackground": "Untertitelhintergrund",
+    "subtitleFont": "Untertitelschrift",
+    "subtitlePosition": "Untertitelposition",
+    "reduceMotion": "Bewegung reduzieren",
+    "reduceMotionHint": "Kein Zoomen, Gleiten oder Überblenden: Alles ändert sich an Ort und Stelle",
+    "sizes": {
+      "small": "Klein",
+      "normal": "Normal",
+      "large": "Groß",
+      "huge": "Riesig"
+    },
+    "backgrounds": {
+      "none": "Keiner",
+      "darkBox": "Dunkler Kasten"
+    },
+    "fonts": {
+      "sans": "Serifenlos",
+      "serif": "Mit Serifen",
+      "monospace": "Monospace",
+      "casual": "Locker"
+    },
+    "positions": {
+      "bottom": "Unten",
+      "raised": "Etwas höher",
+      "higher": "Höher",
+      "highest": "Ganz oben"
+    }
+  },
+  "appearance": {
+    "theme": "Design",
+    "themeHint": "So sieht Pley für dich auf diesem Fernseher aus. Jedes Profil hat sein eigenes.",
+    "accent": "Akzentfarbe",
+    "accentHint": "Gilt für Schaltflächen, Links und andere hervorgehobene Elemente.",
+    "own": "Standard",
+    "names": {
+      "midnight": "Mitternacht",
+      "midday": "Mittag",
+      "starlight": "Sternenlicht",
+      "twilight": "Dämmerung",
+      "moonlight": "Mondlicht",
+      "nightshade": "Nachtschatten",
+      "greenlight": "Grünes Licht",
+      "sunshine": "Sonnenschein",
+      "blacklight": "Schwarzlicht"
+    },
+    "about": {
+      "midnight": "Licht aus, Popcorn an",
+      "midday": "Mitternacht, aber zum Brunch",
+      "starlight": "Champagner ohne Kater",
+      "twilight": "Sonnenuntergang ohne Sonnenbrand",
+      "moonlight": "Smoking-Modus",
+      "nightshade": "Lauert im Farn",
+      "greenlight": "Ab ins Grüne, ohne rauszugehen",
+      "sunshine": "Vom Saftpäckchen abgesegnet",
+      "blacklight": "Null Bock auf Farbe"
+    },
+    "accents": {
+      "sky": "Himmel",
+      "violet": "Violett",
+      "miami": "Miami",
+      "gold": "Gold",
+      "mint": "Mint",
+      "amber": "Bernstein"
+    }
+  },
+  "server": {
+    "value": "Der Server dieses Fernsehers",
+    "unknown": "Kein Server",
+    "switch": "Server wechseln"
+  },
+  "diagnostics": {
+    "open": "Diagnose öffnen",
+    "openValue": "Was dieser Fernseher dekodiert und zeigt, und warum"
+  },
+  "about": {
+    "version": "Version",
+    "licences": "Open-Source-Lizenzen",
+    "credits": "Danksagungen"
+  }
+}

@@ -72,6 +72,11 @@ pub async fn put_settings(
     if before.watch_libraries != after.watch_libraries {
         state.watcher.reload().await;
     }
+    // TheIntroDB turned on: the episodes analyzed without it are looked at
+    // again, without waiting for a scan.
+    if !before.introdb && after.introdb {
+        state.markers.enqueue_all().await;
+    }
     // Apps by other publishers turned off: they are signed out at once.
     if before.third_party_apps && !after.third_party_apps {
         let ended = state.auth.end_grants_except_clients(crate::oauth::clients::BUILTIN_IDS).await?;
@@ -150,6 +155,7 @@ pub enum Service {
     Tvdb,
     Tvmaze,
     Musicbrainz,
+    Fanart,
     /// Audnexus and Open Library.
     Audiobooks,
     Transcoder,
@@ -163,6 +169,7 @@ impl Service {
             Service::Tvdb => "TheTVDB",
             Service::Tvmaze => "TVmaze",
             Service::Musicbrainz => "MusicBrainz",
+            Service::Fanart => "fanart.tv",
             Service::Audiobooks => "Audnexus or Open Library",
             Service::Transcoder => "The transcoder",
             Service::Opensubtitles => "OpenSubtitles",
@@ -213,12 +220,16 @@ pub async fn test_service(
     if req.service == Service::Opensubtitles {
         return Json(test_opensubtitles(&state, &req).await);
     }
-    let saved = if req.service == Service::Tvdb { &settings.tvdb_api_key } else { &settings.tmdb_api_key };
+    let saved = match req.service {
+        Service::Tvdb => &settings.tvdb_api_key,
+        Service::Fanart => &settings.fanart_api_key,
+        _ => &settings.tmdb_api_key,
+    };
     let key = req.api_key.as_deref().unwrap_or(saved).trim().to_owned();
     let pin = req.pin.as_deref().unwrap_or(&settings.tvdb_pin).trim().to_owned();
     let name = req.service.name();
     let fail = |message: String, ms: u64| Json(TestResult { ok: false, message, refused: false, ms });
-    if matches!(req.service, Service::Tmdb | Service::Tvdb) && key.is_empty() {
+    if matches!(req.service, Service::Tmdb | Service::Tvdb | Service::Fanart) && key.is_empty() {
         return fail(format!("Enter a {name} API key first."), 0);
     }
 
@@ -229,6 +240,7 @@ pub async fn test_service(
             Service::Tvdb => state.metadata.check_provider(Check::Tvdb { key: &key, pin: &pin }).await.map(|()| None),
             Service::Tvmaze => state.metadata.check_provider(Check::Tvmaze).await.map(|()| None),
             Service::Musicbrainz => state.metadata.check_provider(Check::MusicBrainz).await.map(|()| None),
+            Service::Fanart => state.metadata.check_provider(Check::Fanart { key: &key }).await.map(|()| None),
             Service::Audiobooks => state.metadata.check_provider(Check::Books).await.map(|()| None),
             Service::Opensubtitles => unreachable!("tested above"),
             Service::Transcoder => match state.transcoder.status().await {
@@ -250,7 +262,7 @@ pub async fn test_service(
             ok: true,
             refused: false,
             message: match (req.service, detail) {
-                (Service::Tmdb, _) => "TMDB accepted the key.".into(),
+                (Service::Tmdb | Service::Fanart, _) => format!("{name} accepted the key."),
                 (Service::Tvdb, _) if !pin.is_empty() => "TheTVDB accepted the key and PIN.".into(),
                 (Service::Tvdb, _) => "TheTVDB accepted the key.".into(),
                 (_, Some(detail)) => format!("{name} answered: {detail}."),
@@ -266,9 +278,11 @@ pub async fn test_service(
                     "TheTVDB rejected this key. A user-supported key also needs your subscriber PIN.".into()
                 }
                 Service::Tvdb => "TheTVDB rejected this key and PIN.".into(),
-                _ => format!(
-                    "{name} rejected this key. Use the API key or the API read access token from themoviedb.org/settings/api."
-                ),
+                Service::Tmdb => {
+                    "TMDB rejected this key. Use the API key or the API read access token from themoviedb.org/settings/api."
+                        .into()
+                }
+                _ => format!("{name} rejected this key."),
             },
             ms,
         }),

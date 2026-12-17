@@ -1,6 +1,7 @@
 package app.pley.android.screens.music
 
 import app.pley.android.common.UiText
+import app.pley.android.common.writtenInCjk
 import app.pley.android.model.Chapter
 import app.pley.android.model.ItemDetail
 import app.pley.android.model.ItemSummary
@@ -85,10 +86,15 @@ sealed interface BookRow {
     }
 }
 
-/** A list of names as people say it: "A", "A and B", "A, B and C". */
-fun joinNames(names: List<String>, and: String): String = when (names.size) {
-    0 -> ""
-    1 -> names[0]
+/**
+ * A list of names as people say it: "A", "A and B", "A, B and C". Chinese and
+ * Japanese, whose "and" (和, と) is in their own writing, list names with "、"
+ * and no spaces: "A、B、C".
+ */
+fun joinNames(names: List<String>, and: String): String = when {
+    names.isEmpty() -> ""
+    names.size == 1 -> names[0]
+    writtenInCjk(and) -> names.joinToString("、")
     else -> "${names.dropLast(1).joinToString(", ")} $and ${names.last()}"
 }
 

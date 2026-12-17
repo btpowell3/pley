@@ -89,6 +89,12 @@ pub mod keys {
         format!("pley.autoQuality.{server}")
     }
 
+    /// The server's default date and time formats as it last named them: `[date, time]`, by
+    /// their ids, so the next start writes in them before the server answers.
+    pub fn formats(server: &str) -> String {
+        format!("pley.formats.{server}")
+    }
+
     /// Whether `key` belongs to `server` (forgotten with it).
     pub fn of_server(key: &str, server: &str) -> bool {
         [
@@ -96,6 +102,7 @@ pub mod keys {
             household(server),
             last_profile(server),
             auto_quality(server),
+            formats(server),
             format!("pley.library.{server}."),
             format!("pley.libraryTab.{server}."),
             format!("pley.searches.{server}."),
@@ -432,6 +439,21 @@ impl Store {
     /// Keeps the household as `server` lists it now.
     pub fn set_household(&self, server: &str, profiles: &[AppProfile]) -> io::Result<()> {
         self.set(&keys::household(server), profiles)
+    }
+
+    /// The default date and time formats `server` last named; Automatic for one that named none.
+    pub fn server_formats(&self, server: &str) -> (pley_i18n::DateFormat, pley_i18n::TimeFormat) {
+        let (date, time): (String, String) = self.get(&keys::formats(server)).unwrap_or_default();
+        (pley_i18n::DateFormat::of_server(Some(&date)), pley_i18n::TimeFormat::of_server(Some(&time)))
+    }
+
+    /// Keeps the default date and time formats `server` names now.
+    pub fn set_server_formats(
+        &self,
+        server: &str,
+        (date, time): (pley_i18n::DateFormat, pley_i18n::TimeFormat),
+    ) -> io::Result<()> {
+        self.set(&keys::formats(server), &(date.id(), time.id()))
     }
 
     /// The profile last used on `server`.

@@ -2,7 +2,7 @@
 //! the plan (libraries paired, Home users' limits), and what the import
 //! brings over, twice.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -1450,6 +1450,7 @@ async fn plex_data_comes_before_metadata_and_titles_found_by_id_after_it() {
             tvdb: format!("{base}/tvdb"),
             musicbrainz: format!("{base}/mb"),
             cover_art: format!("{base}/caa"),
+            fanart: format!("{base}/fanart"),
             tmdb: format!("{base}/tmdb"),
             tmdb_images: format!("{base}/tmdb-images"),
             opensubtitles: format!("{base}/opensubtitles"),

@@ -118,6 +118,13 @@ class ProxyTest(unittest.TestCase):
         self.assertEqual(json.loads(data), {"path": "/api/libraries?x=1", "agent": "pleyKodi/test"})
         self.assertEqual(self.server.requests[-1].headers["authorization"], "Bearer at-1")
 
+    def test_every_request_says_the_add_on_shows_audiobooks(self):
+        # Kodi's player and artwork cache say nothing of it: the proxy does,
+        # so the server's answers never differ from one request to the next.
+        self.ask("GET", "/%s/api/files/7/stream" % SECRET, headers={"Range": "bytes=0-9"})
+        self.ask("GET", "/%s/api/libraries" % SECRET)
+        self.assertEqual([r.headers.get("x-pley-features") for r in self.server.requests], ["audiobooks", "audiobooks"])
+
     def test_a_refused_token_is_renewed_and_the_request_sent_again(self):
         self.valid = {"at-2"}
         response, data = self.ask("GET", "/%s/api/hubs/home" % SECRET)

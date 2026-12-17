@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Darstellung</string>
+    <string name="appearance_theme">Design</string>
+    <string name="appearance_theme_hint">So sieht Pley für dich auf diesem Gerät aus. Jedes Profil hat sein eigenes.</string>
+    <string name="appearance_theme_hint_tv">So sieht Pley für dich auf diesem Fernseher aus. Jedes Profil hat sein eigenes.</string>
+    <string name="appearance_theme_midnight">Mitternacht</string>
+    <string name="appearance_theme_midday">Mittag</string>
+    <string name="appearance_theme_twilight">Dämmerung</string>
+    <string name="appearance_theme_starlight">Sternenlicht</string>
+    <string name="appearance_theme_moonlight">Mondlicht</string>
+    <string name="appearance_theme_nightshade">Nachtschatten</string>
+    <string name="appearance_theme_greenlight">Grünes Licht</string>
+    <string name="appearance_theme_sunshine">Sonnenschein</string>
+    <string name="appearance_theme_blacklight">Schwarzlicht</string>
+    <string name="appearance_about_midnight">Licht aus, Popcorn an</string>
+    <string name="appearance_about_midday">Mitternacht, aber zum Brunch</string>
+    <string name="appearance_about_twilight">Sonnenuntergang ohne Sonnenbrand</string>
+    <string name="appearance_about_starlight">Champagner ohne Kater</string>
+    <string name="appearance_about_moonlight">Smoking-Modus</string>
+    <string name="appearance_about_nightshade">Lauert im Farn</string>
+    <string name="appearance_about_greenlight">Ab ins Grüne, ohne rauszugehen</string>
+    <string name="appearance_about_sunshine">Vom Saftpäckchen abgesegnet</string>
+    <string name="appearance_about_blacklight">Null Bock auf Farbe</string>
+    <string name="appearance_accent">Akzentfarbe</string>
+    <string name="appearance_accent_hint">Gilt für Schaltflächen, Links und andere hervorgehobene Elemente.</string>
+    <string name="appearance_accent_own">Standard</string>
+    <string name="appearance_accent_sky">Himmel</string>
+    <string name="appearance_accent_violet">Violett</string>
+    <string name="appearance_accent_miami">Miami</string>
+    <string name="appearance_accent_gold">Gold</string>
+    <string name="appearance_accent_mint">Mint</string>
+    <string name="appearance_accent_amber">Bernstein</string>
+</resources>

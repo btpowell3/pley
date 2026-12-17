@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The rail at the left of the browsing pages, as the Android TV app's
-     shell has it (TvRail): the profile's initial, Search, Home, Discover,
+     shell has it (TvRail): the profile's avatar, Search, Home, Discover,
      Live TV, the libraries, Playlists, Collections, Now Playing and
      Settings (Home.brs's homeMenu), their icons in a 144 px
-     column over the page's dark, the current page's marked. With the focus
-     it opens over the page, a panel of surface with their names. The scene
-     gives it the focus (Left at a page's edge) and takes it back (Right,
-     Back). -->
+     column over the page's dark, the current page's marked, Settings at
+     the foot. With the focus it opens over the page, a panel of surface
+     with their names. The scene gives it the focus (Left at a page's
+     edge) and takes it back (Right, Back). -->
 <component name="Rail" extends="Group">
     <interface>
         <!-- [{ title, action, icon, initial, library, count, danger }]. -->
@@ -23,25 +23,38 @@
         <!-- The theme's picture over the open rail (Sunshine's rainbow), ""
              for none; the scene sets it as it makes the rail. -->
         <field id="sidebar" type="uri" onChange="onSidebar" />
+        <!-- The page's side panel shows, its dim over the page: the scene
+             dims the rail with it. -->
+        <field id="dimmed" type="boolean" onChange="onDimmed" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/shared/Rail.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Colors.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Type.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Url.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Http.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Nodes.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Nav.brs" />
     <children>
-        <!-- The page's dark under the collapsed icons, clear by the pages'
-             gutter. -->
+        <!-- The page's dark under the collapsed icons, clear by x 160,
+             where the pages' lists and their focus fills start
+             (fade-left.png). -->
         <Poster id="shade" width="184" height="1080" uri="pkg:/images/ui/fade-left.png" blendColor="0x0B0D10FF" />
+        <!-- As wide as the longest name needs (Rail.brs's openWidth). -->
         <Group id="panel" opacity="0">
-            <Rectangle width="520" height="1080" color="0x12151AFF" />
+            <Rectangle id="back" width="520" height="1080" color="0x12151AFF" />
             <Poster id="sidebar" width="520" height="1080" visible="false" />
             <Poster id="shadow" translation="[520, 0]" width="48" height="1080" uri="pkg:/images/ui/shadow.png" />
         </Group>
-        <QuickList id="list" translation="[0, 60]" itemComponentName="RailRow" itemSize="[520, 80]" itemSpacing="[0, 8]" numRows="11" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <QuickList id="list" translation="[0, 60]" itemComponentName="RailRow" itemSize="[520, 80]" itemSpacing="[0, 8]" numRows="10" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <!-- Settings at the foot whatever the entries above it, which
+             scroll when they don't all fit, as Android TV's. -->
+        <RailRow id="settings" translation="[0, 940]" focusable="true" visible="false" />
+        <!-- The page's dim over the shade and the entries while a side
+             panel shows (dimmed), in the shade's own fade: where the shade
+             thins out, the page under it is dimmed already. -->
+        <Poster id="dim" width="184" height="1080" uri="pkg:/images/ui/fade-left.png" visible="false" />
         <Animation id="opening" duration="0.15" easeFunction="outCubic">
             <FloatFieldInterpolator key="[0, 1]" keyValue="[0, 1]" fieldToInterp="panel.opacity" />
         </Animation>

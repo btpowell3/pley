@@ -1,20 +1,24 @@
 """Writes pley's window for Kodi (resources/skins/default/1080i/pley-main.xml)
 from its layout (resources/lib/pley/layout.py), which the add-on's window
-code reads too:
+code reads too, and copies the themes' colors (packages/themes/themes.json)
+into the add-on:
 
-    python apps/kodi/skin.py           # writes it
-    python apps/kodi/skin.py --check   # fails if it isn't what this writes
+    python apps/kodi/skin.py           # writes them
+    python apps/kodi/skin.py --check   # fails if they aren't what this writes
 
 One window holds every screen, each a group the add-on shows alone, under
 one rail and one backdrop, as the Android TV app's shell does: going from a
 screen to another moves no window, and the rail and backdrop stay put.
 Kodi reads nothing of a window but its XML, so the many rows, tiles and
-buttons that repeat are written here from one description of each.
+buttons that repeat are written here from one description of each. Its
+colors are the theme's (layout.color): the sign-in window, which shows
+outside a profile, is written in Midnight's.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -23,9 +27,14 @@ ADDON = os.path.join(HERE, "plugin.video.pley")
 sys.path.insert(0, os.path.join(ADDON, "resources", "lib"))
 
 from pley import layout as L  # noqa: E402
+from pley import themes  # noqa: E402
 
 SKIN = os.path.join(ADDON, "resources", "skins", "default", "1080i")
 OUT = os.path.join(SKIN, L.WINDOW)
+THEMES_SOURCE = os.path.normpath(os.path.join(HERE, "..", "..", "packages", "themes", "themes.json"))
+# The add-on reads its copy (themes.SPEC); this reads the file it copies.
+THEMES_COPY = themes.SPEC
+themes.SPEC = THEMES_SOURCE
 
 FADE = "effect=fade time=200"
 
@@ -180,12 +189,19 @@ def grouplist(id_, left, top, width, height, children, orientation="horizontal",
     # A round button is a group (the button and its label). Kodi moves focus
     # by the focused control's own navigation, which a grouplist gives only
     # its children: the button inside gets its group's, the neighbors by id
-    # (a hidden one passes focus on along the grouplist's chain).
-    ids = [child.get("id") for child in children if child is not None]
+    # (a hidden one passes focus on along the grouplist's chain). A pill's
+    # or chip's cap (iconed) is in the row but takes no focus: the chain
+    # skips it.
+    flat = []
+    for child in children:
+        flat += [c for c in child if c is not None] if isinstance(child, list) else [child] if child is not None else []
+    children = flat
+    focusable = [c for c in children if c.get("id") is not None]
+    ids = [c.get("id") for c in focusable]
     around = navigation or {}
     before, after = ("onleft", "onright") if orientation == "horizontal" else ("onup", "ondown")
     across = ("onup", "ondown") if orientation == "horizontal" else ("onleft", "onright")
-    for i, child in enumerate(c for c in children if c is not None):
+    for i, child in enumerate(focusable):
         inner = child.find("control[@type='button']") if child.get("type") == "group" else None
         if inner is None:
             continue
@@ -240,7 +256,6 @@ SEE_ALL = ("poster", "square")
 # The library grid's posters, which carry quality badges when its sort or
 # filters make them say something (window.Library.badged).
 BADGED = ("grid",)
-ON_ART = "CC0B0D10"  # bg at 80 %, under words on a picture
 
 ZOOM_TILE = "effect=zoom start=100 end=108 time=150 tween=cubic easing=out center=auto"
 ZOOM_PILL = "effect=zoom start=100 end=105 time=150 tween=cubic easing=out center=auto"
@@ -298,14 +313,19 @@ def meta_line(line: int, left: int, top: int) -> ET.Element:
             control("label", dot, width="auto", height=36, font=L.FONT_LABEL, textcolor=L.SUBTLE, aligny="center", label="·"),
             image(None, 4, 28, 28, "icon-star.png", id_=star, color=L.ACCENT),
             control("label", text, width="auto", height=36, font=L.FONT_LABEL, textcolor=L.MUTED, aligny="center", label=""),
-            button(badge, None, 0, None, 36, None, "badge.png", font=L.FONT_BADGE, color=L.MUTED, offset=12, border=6, auto=(36, 400), enable="false"),
+            button(badge, None, 0, None, 36, None, "edge4.png", font=L.FONT_BADGE, color=L.MUTED, offset=12, border=6, auto=(36, 400), enable="false", nofocus_color=L.BORDER_STRONG),
         ]
     return group(line, left, top, 1500, 36, [grouplist(line + 1, 0, 0, 1500, 36, pieces, gap=14)])
 
 
 def round_button(id_, icon: str, text: str, navigation=None) -> ET.Element:
     """A round button (TvRoundButton) and its label, which fades in under it
-    while it has focus."""
+    while it has focus: on bg at 80 % with the control edge and the icon in
+    fg, focused the accent with the icon in on-accent. The edge and the
+    icon, each a picture of its own color, grow with the button."""
+    lit = "Control.HasFocus(%d)" % id_
+    grow = [anim("Conditional", ZOOM_ROUND, lit)]
+    over = 20
     return group(
         L.button_box(id_),
         None,
@@ -319,38 +339,105 @@ def round_button(id_, icon: str, text: str, navigation=None) -> ET.Element:
                 0,
                 L.BUTTON,
                 L.BUTTON,
-                "button-%s-focus.png" % icon,
-                "button-%s.png" % icon,
-                border=0,
+                "round12.png",
+                "round12.png",
                 animations=[anim("Focus", ZOOM_ROUND)],
                 navigation=navigation,
+                nofocus_color=L.ON_ART,
             ),
-            label(-110, L.BUTTON + 12, 300, 34, L.FONT_CAPTION, L.FG, text, id_=L.button_label(id_), align="center", visible="Control.HasFocus(%d)" % id_, animations=fades(150)),
+            group(
+                None,
+                0,
+                0,
+                L.BUTTON,
+                L.BUTTON,
+                [
+                    image(0, 0, L.BUTTON, L.BUTTON, "edge12.png", color=L.CONTROL, border=14, visible="!" + lit),
+                    image(over, over, 40, 40, "icon-%s.png" % icon, color=L.FG, visible="!" + lit),
+                    image(over, over, 40, 40, "icon-%s.png" % icon, color=L.ON_ACCENT, visible=lit),
+                ],
+                animations=grow,
+            ),
+            label(-110, L.BUTTON + 12, 300, 34, L.FONT_CAPTION, L.FG, text, id_=L.button_label(id_), align="center", visible=lit, animations=fades(150)),
         ],
     )
 
 
-def pill(id_, icon: str | None, text="", navigation=None) -> ET.Element:
-    """A pill (TvPillButton): with an icon, its label is pushed past it."""
+# A pill or chip with an icon (iconed): the cap with the icon, 96 wide, and
+# the label's button, whose picture is clear where it sits on the cap.
+CAP = 96
+CAP_UNDER = 40
+
+
+def iconed(id_, icon: str, rest: str, text="", rest_color=L.FG, icon_color=L.FG, navigation=None, auto=(176, 900), gap=L.BUTTON_GAP) -> list:
+    """The two pieces of a pill or chip with an icon (`rest`: "pill" or ""
+    for a chip's solid fill), side by side in a grouplist: the cap, then the
+    label's button (Kodi gives a button one picture, sized to its label).
+    Focused, both are the accent and grow, each from its middle: they
+    overlap a little, the accent on the accent. The cap shows while its
+    button does."""
+    lit = "Control.HasFocus(%d)" % id_
+    cap_rest = "cap-pill.png" if rest == "pill" else "cap.png"
+    body_rest = "body-pill.png" if rest == "pill" else "body.png"
+    cap = group(
+        None,
+        0,
+        0,
+        CAP,
+        L.BUTTON,
+        [
+            image(0, 0, CAP, L.BUTTON, cap_rest, color=rest_color, visible="!" + lit),
+            image(0, 0, CAP, L.BUTTON, "cap.png", color=L.ACCENT, visible=lit),
+            image(40, 20, 40, 40, "icon-%s.png" % icon, color=icon_color, visible="!" + lit),
+            image(40, 20, 40, 40, "icon-%s.png" % icon, color=L.ON_ACCENT, visible=lit),
+        ],
+        visible="Control.IsVisible(%d)" % id_,
+        animations=[anim("Conditional", ZOOM_PILL, lit)],
+    )
+    body = button(
+        id_,
+        # On the cap: back over its last 40 px and the grouplist's `gap`
+        # between them (its children's own left moves them).
+        -CAP_UNDER - gap,
+        0,
+        None,
+        L.BUTTON,
+        "body.png",
+        body_rest,
+        text,
+        offset=40,
+        align="left",
+        border="40,14,14,14",
+        auto=auto,
+        animations=[anim("Focus", ZOOM_PILL)],
+        navigation=navigation,
+        nofocus_color=rest_color,
+    )
+    return [cap, body]
+
+
+def pill(id_, icon: str | None, text="", navigation=None, gap=L.BUTTON_GAP):
+    """A pill (TvPillButton): fg at 12 % with an edge, focused the accent.
+    With an icon, its cap and its label's button (iconed): a list, for a
+    grouplist whose items are `gap` apart."""
     if icon:
-        focus, rest, border = "pill-%s-focus.png" % icon, "pill-%s.png" % icon, "80,0,40,0"
-    else:
-        focus, rest, border = "pill-focus.png", "pill.png", "14"
+        return iconed(id_, icon, "pill", text, navigation=navigation, auto=(256 - CAP + CAP_UNDER, 900), gap=gap)
     return button(
         id_,
         None,
         0,
         None,
         L.BUTTON,
-        focus,
-        rest,
+        "round12.png",
+        "pill.png",
         text,
         offset=40,
         align="left",
-        border=border,
+        border="14",
         auto=(256, 900),
         animations=[anim("Focus", ZOOM_PILL)],
         navigation=navigation,
+        nofocus_color=L.FG,
     )
 
 
@@ -365,7 +452,7 @@ def quality_badges(h: int) -> list:
     def pill(left, key, shown):
         word, width = L.BADGES[key]
         return [
-            image(left, top, width, L.BADGE_HEIGHT, "round4.png", color=ON_ART, border=6, visible=shown),
+            image(left, top, width, L.BADGE_HEIGHT, "round4.png", color=L.ON_ART, border=6, visible=shown),
             label(left, top, width, L.BADGE_HEIGHT, L.FONT_BADGE, L.FG, word, align="center", visible=shown),
         ]
 
@@ -408,8 +495,9 @@ def tile_parts(shape: L.Shape, list_id: int, focused: bool) -> list:
             image(0, 0, w, h, "$INFO[ListItem.Art(tile)]", diffuse=mask, aspect="scale", fade=150, background="true", visible=plain),
         ]
     if not shape.round:
+        watched = "String.IsEqual(ListItem.Property(state),watched)"
         well += [
-            image(0, 0, w, h, "hairline.png", border=10, visible=plain),
+            image(0, 0, w, h, "hairline.png", color=L.FG, border=10, visible=plain),
             control(
                 "progress",
                 left=0,
@@ -421,7 +509,8 @@ def tile_parts(shape: L.Shape, list_id: int, focused: bool) -> list:
                 midtexture=tex("pley-white.png", colordiffuse=L.ACCENT),
                 info="ListItem.PercentPlayed",
             ),
-            image(w - 52, 12, 40, 40, "tick.png", visible="String.IsEqual(ListItem.Property(state),watched)"),
+            image(w - 52, 12, 40, 40, "round4.png", color=L.ON_ART, border=6, visible=watched),
+            image(w - 52, 12, 40, 40, "tick-check.png", color=L.ACCENT, visible=watched),
         ]
     if shape.name in COUNTED:
         # Shows' and seasons' unwatched episodes, as wide as their digits.
@@ -442,7 +531,7 @@ def tile_parts(shape: L.Shape, list_id: int, focused: bool) -> list:
             label(0, h // 2, w, 48, L.FONT_TITLE, L.FG, "$INFO[ListItem.Label]", align="center", visible=see_all),
         ]
     if focused:
-        ring = image(-12, -12, w + 24, h + 24, "ring-circle.png" if shape.round else "ring.png", border=None if shape.round else 24, visible=has_focus)
+        ring = image(-12, -12, w + 24, h + 24, "ring-circle.png" if shape.round else "ring.png", color=L.ACCENT_BRIGHT, border=None if shape.round else 24, visible=has_focus)
         tile = group(None, 0, m, w, h, well + [ring], animations=[anim("Focus", ZOOM_TILE)])
     else:
         tile = group(None, 0, m, w, h, well)
@@ -569,9 +658,12 @@ def rail() -> list:
     ]
     order = [L.RAIL_AVATAR] + [e for e, _, _, _ in entries]
     opened = "ControlGroup(%d).HasFocus" % L.RAIL
+    sidebar = "Window(Home).Property(%s)" % themes.SIDEBAR
     out = [
-        image(0, 0, 544, L.HEIGHT, "pley-white.png", color="F512151A", visible=opened, animations=fades(150)),
-        image(544, 0, 48, L.HEIGHT, "shadow.png", color="FF000000", visible=opened, animations=fades(150)),
+        image(0, 0, 544, L.HEIGHT, "pley-white.png", color=L.RAIL_OPEN, visible=opened, animations=fades(150)),
+        # Sunshine's rainbow over it.
+        image(0, 0, 544, L.HEIGHT, "$INFO[%s]" % sidebar, visible=opened + " + !String.IsEmpty(%s)" % sidebar, animations=fades(150)),
+        image(544, 0, 48, L.HEIGHT, "shadow.png", color=L.SHADE, visible=opened, animations=fades(150)),
     ]
 
     def links(entry):
@@ -640,6 +732,51 @@ def rail() -> list:
     return [group(L.RAIL, 0, 0, 600, L.HEIGHT, out, visible="!" + is_("pley.screen", "profiles"))]
 
 
+def dashes() -> ET.Element:
+    """The banner's dashes (HeroPager), one per title, at the top right: the
+    window places them and sets their tracks' lengths. The one on fills with
+    its time: Kodi draws the fill itself, growing from the left over the 9
+    seconds a title stays, from when it shows. The window starts it again by
+    showing the other of its two fills (pley.dash.clock a or b), as a title
+    comes on or a key is pressed. Focused, they brighten and grow a little,
+    a chevron at each end."""
+    box_left, box_top, box_width, box_height = L.DASHES_BOX
+    focused = "Control.HasFocus(%d)" % L.HOME_DASHES
+    top = (box_height - L.DASH_HEIGHT) // 2
+    fill = "effect=zoom start=%d,100 end=100,100 center=0,%d time=9000 tween=linear" % (
+        round(100 * L.DASH_HEIGHT / L.DASH_LONG),
+        L.DASH_HEIGHT // 2,
+    )
+    children = []
+    for i in range(L.HOME_DASH_SLOTS):
+        parts = [
+            image(0, 0, L.DASH_SHORT, L.DASH_HEIGHT, "round4.png", id_=L.HOME_DASH_TRACK + i, color=L.FG_30, border=3, visible="!" + focused),
+            image(0, 0, L.DASH_SHORT, L.DASH_HEIGHT, "round4.png", id_=L.HOME_DASH_TRACK_LIT + i, color=L.FG_50, border=3, visible=focused),
+        ]
+        for clock in ("a", "b"):
+            on = "%s + %s" % (is_("pley.dash.on", str(i)), is_("pley.dash.clock", clock))
+            for color, lit in ((L.FG_80, "!" + focused), (L.FG, focused)):
+                parts.append(image(0, 0, L.DASH_LONG, L.DASH_HEIGHT, "round4.png", color=color, border=3, visible="%s + %s" % (on, lit), animations=[anim("Visible", fill)]))
+        children.append(group(L.HOME_DASH + i, 0, top, L.DASH_LONG, L.DASH_HEIGHT, parts))
+    chevron_top = (box_height - L.CHEVRON) // 2
+    children += [
+        image(0, chevron_top, L.CHEVRON, L.CHEVRON, "icon-chevron-right.png", id_=L.HOME_CHEVRON_LEFT, color=L.FG, visible=focused, animations=[anim("Conditional", "effect=rotate end=180 center=auto time=0", "true")]),
+        image(box_width - L.CHEVRON, chevron_top, L.CHEVRON, L.CHEVRON, "icon-chevron-right.png", id_=L.HOME_CHEVRON_RIGHT, color=L.FG, visible=focused),
+        # Left and Right turn the titles, Select the next (window.Home): no
+        # neighbors those ways. Down goes back to Play.
+        button(L.HOME_DASHES, 0, 0, box_width, box_height, None, None, navigation=nav(ondown=str(L.HOME_PLAY))),
+    ]
+    return group(
+        L.HOME_DASHES_BOX,
+        box_left,
+        box_top,
+        box_width,
+        box_height,
+        children,
+        animations=[anim("Conditional", "effect=zoom end=105 time=150 tween=cubic easing=out center=auto", focused)],
+    )
+
+
 def home() -> ET.Element:
     hero_buttons = L.HOME_BUTTONS
     to_rows = str(L.slot(L.HOME_ROWS, 0))
@@ -655,9 +792,12 @@ def home() -> ET.Element:
             round_button(L.HOME_INFO, "info", L.word(30102)),
             round_button(L.HOME_WATCHED, "circle-check", L.word(30019)),
             round_button(L.HOME_UNWATCHED, "circle-check", L.word(30020)),
+            round_button(L.HOME_ADD_TO_LIST, "bookmark-plus", L.word(30021)),
+            round_button(L.HOME_IN_LIST, "bookmark-check", L.word(30103)),
         ],
         gap=L.BUTTON_GAP,
-        navigation=nav(ondown=to_rows, onleft=str(L.RAIL)),
+        # Up reaches the banner's dashes, while there are some.
+        navigation=nav(onup=str(L.HOME_DASHES), ondown=to_rows, onleft=str(L.RAIL)),
     )
     hero = group(
         L.HOME_HERO,
@@ -666,6 +806,8 @@ def home() -> ET.Element:
         L.WIDTH,
         L.HEIGHT,
         [
+            dashes(),
+            label(L.GUTTER, L.HOME_LABEL_Y, L.TEXT_WIDTH, 36, L.FONT_LABEL, L.FG_85, id_=L.HOME_LABEL),
             label(L.GUTTER, 104, L.TEXT_WIDTH, 164, L.FONT_HERO, L.FG, id_=L.HOME_TITLE, wrap=True, aligny="top"),
             label(L.GUTTER, 268, L.TEXT_WIDTH, 44, L.FONT_TITLE, L.FG, id_=L.HOME_CONTEXT),
             meta_line(L.HOME_META, L.GUTTER, 330),
@@ -732,6 +874,16 @@ def item() -> ET.Element:
             label(L.GUTTER, 268, L.TEXT_WIDTH, 44, L.FONT_TITLE, L.FG, id_=L.ITEM_CONTEXT),
             meta_line(L.ITEM_META, L.GUTTER, 330),
             label(L.GUTTER, 380, L.TEXT_WIDTH, 34, L.FONT_CAPTION, L.FG, id_=L.ITEM_LEFT),
+            control(
+                "progress",
+                L.ITEM_BAR,
+                L.GUTTER,
+                416,
+                L.ITEM_BAR_WIDTH,
+                8,
+                texturebg=tex("round4.png", colordiffuse=L.FG_20, border=4),
+                midtexture=tex("round4.png", colordiffuse=L.ACCENT, border=4),
+            ),
             label(L.GUTTER, 420, L.TEXT_WIDTH, 34, L.FONT_CAPTION, L.MUTED, id_=L.ITEM_GENRES),
             textbox(L.GUTTER, 470, L.TEXT_WIDTH, 126, L.FONT_BODY_LARGE, L.FG_85, id_=L.ITEM_SUMMARY),
             label(L.GUTTER, 560, L.TEXT_WIDTH, 34, L.FONT_CAPTION, L.FG, id_=L.ITEM_CREDITS),
@@ -818,9 +970,11 @@ def library() -> ET.Element:
             )
 
     def chip(id_, icon, text):
+        """A chip (TvChip): surface3, focused the accent; one that is on
+        leads with a check in the accent."""
         if icon:
-            return button(id_, None, 0, None, 80, "chip-%s-focus.png" % icon, "chip-%s.png" % icon, text, offset=32, align="left", border="80,0,32,0", auto=(160, 700), animations=[anim("Focus", ZOOM_PILL)])
-        return button(id_, None, 0, None, 80, "round12.png", "chip.png", text, offset=32, auto=(80, 700), animations=[anim("Focus", ZOOM_PILL)])
+            return iconed(id_, icon, "", text, rest_color=L.SURFACE3, icon_color=L.ACCENT if icon == "check" else L.FG, auto=(80, 700), gap=20)
+        return button(id_, None, 0, None, 80, "round12.png", "round12.png", text, offset=32, auto=(80, 700), animations=[anim("Focus", ZOOM_PILL)], nofocus_color=L.SURFACE3)
 
     controls = grouplist(
         L.LIBRARY_CONTROLS,
@@ -899,21 +1053,25 @@ def search() -> ET.Element:
         L.WIDTH,
         L.HEIGHT,
         [
+            # The field: surface2, corners 8, the control edge at rest and a
+            # 4 px accent-bright one focused.
+            image(L.GUTTER, 54, 1040, 88, "round8.png", color=L.SURFACE2, border=10),
+            image(L.GUTTER, 54, 1040, 88, "edge8.png", color=L.CONTROL, border=10, visible="!Control.HasFocus(%d)" % field),
+            image(L.GUTTER, 54, 1040, 88, "edge8-4.png", color=L.ACCENT_BRIGHT, border=10, visible="Control.HasFocus(%d)" % field),
             button(
                 field,
                 L.GUTTER,
                 54,
                 1040,
                 88,
-                "field-focus.png",
-                "field.png",
+                None,
+                None,
                 "",
                 font=L.FONT_BODY_LARGE,
                 color=L.FG,
                 focused=L.FG,
                 offset=96,
                 align="left",
-                border=10,
                 navigation=nav(ondown=str(L.slot(L.SEARCH_ROWS, 0)), onleft=str(L.RAIL)),
             ),
             image(L.GUTTER + 32, 78, 40, 40, "icon-search.png", color=L.MUTED, visible="!Control.HasFocus(%d)" % field),
@@ -1002,9 +1160,9 @@ def live_row(focused: bool) -> list:
         info="ListItem.PercentPlayed",
     )
     if focused:
-        out += [bar("33000000", L.ON_ACCENT, "ListItem.IsResumable + " + has_focus), bar("33FFFFFF", L.ACCENT, "ListItem.IsResumable + !" + has_focus)]
+        out += [bar(L.ON_ACCENT_20, L.ON_ACCENT, "ListItem.IsResumable + " + has_focus), bar(L.FG_20, L.ACCENT, "ListItem.IsResumable + !" + has_focus)]
     else:
-        out.append(bar("33FFFFFF", L.ACCENT, "ListItem.IsResumable"))
+        out.append(bar(L.FG_20, L.ACCENT, "ListItem.IsResumable"))
     return out
 
 
@@ -1149,8 +1307,8 @@ def libraries_page() -> ET.Element:
             label(144, 84, width - 180, 36, L.FONT_CAPTION, faint, "$INFO[ListItem.Label2]", visible=shown),
         ]
 
-    rest = card(None, L.SURFACE2, L.FG, "BFE9EBEF", "1FE9EBEF")
-    focused = card("!" + lit, L.SURFACE2, L.FG, "BFE9EBEF", "1FE9EBEF") + card(lit, L.ACCENT, L.ON_ACCENT, "BF03131F", "1F03131F")
+    rest = card(None, L.SURFACE2, L.FG, L.FG_75, L.FG_12)
+    focused = card("!" + lit, L.SURFACE2, L.FG, L.FG_75, L.FG_12) + card(lit, L.ACCENT, L.ON_ACCENT, L.ON_ACCENT_75, L.ON_ACCENT_12)
     cell = (width + L.LIBRARIES_GAP, height + L.LIBRARIES_GAP)
     cards = control(
         "panel",
@@ -1186,7 +1344,7 @@ def libraries_page() -> ET.Element:
                 58,
                 L.WIDTH - L.SAFE_X - 1000,
                 L.BUTTON,
-                [pill(L.LIBRARIES_SORT, "arrow-up-down", navigation=sort)],
+                [pill(L.LIBRARIES_SORT, "arrow-up-down", navigation=sort, gap=0)],
                 align="right",
                 navigation=sort,
             ),
@@ -1211,15 +1369,16 @@ def profiles_page() -> ET.Element:
 
     def face(focused: bool) -> list:
         circle = [
-            image(0, 0, size, size, "$INFO[ListItem.Property(ph)]", diffuse="mask-circle.png"),
-            label(0, 0, size, size, L.FONT_HERO, L.FG, "$INFO[ListItem.Property(initial)]", align="center"),
+            # The profile's own color and its initial's ink (themes.avatar), the same in every theme.
+            image(0, 0, size, size, "circle.png", color="$INFO[ListItem.Property(circle)]"),
+            label(0, 0, size, size, L.FONT_HERO, "$INFO[ListItem.Property(ink)]", "$INFO[ListItem.Property(initial)]", align="center"),
             image(0, 0, size, size, "$INFO[ListItem.Art(tile)]", diffuse="mask-circle.png", aspect="scale", fade=150, background="true"),
             image(144, 144, 56, 56, "circle.png", color=L.SURFACE3, visible=locked),
             image(156, 156, 32, 32, "icon-lock.png", color=L.FG, visible=locked),
         ]
         top = m + size + 24
         if focused:
-            circle.append(image(-12, -12, size + 24, size + 24, "ring-circle.png", visible=lit))
+            circle.append(image(-12, -12, size + 24, size + 24, "ring-circle.png", color=L.ACCENT_BRIGHT, visible=lit))
             return [
                 group(None, m, m, size, size, circle, animations=[anim("Focus", ZOOM_TILE)]),
                 label(m - 40, top, size + 80, 44, L.FONT_CAPTION_BOLD, L.FG, "$INFO[ListItem.Label]", align="center", visible=lit),
@@ -1252,6 +1411,151 @@ def profiles_page() -> ET.Element:
             label(400, 800, L.WIDTH - 800, 100, L.FONT_BODY, L.DANGER_TEXT, id_=L.PROFILES_NOTE, align="center", wrap=True, aligny="top"),
         ],
         visible=is_("pley.screen", "profiles"),
+    )
+
+
+def theme_preview(w: int, h: int) -> list:
+    """A small Pley in a theme's colors (ThemePreview.kt, the web's
+    ThemeCard): its glow, its sidebar with an accent bar and three of text,
+    a heading with its button, a line, and four posters, the first in the
+    accent's ring. The theme card's item gives each color
+    (ListItem.Property(c.<name>)), in the accent shown."""
+    def c(name: str) -> str:
+        return "$INFO[ListItem.Property(c.%s)]" % name
+
+    u = w / 200
+    side = round(w / 4)
+    pad = round(8 * u)
+    inner = side - 2 * pad
+    out = [
+        image(0, 0, w, h, "pley-white.png", diffuse="mask-preview.png", color=c("bg")),
+        image(0, 0, w, h, "$INFO[ListItem.Property(glow)]", diffuse="mask-preview.png", visible="!String.IsEmpty(ListItem.Property(glow))"),
+        image(0, 0, side, h, "pley-white.png", diffuse="mask-preview-side.png", color=c("surface")),
+        image(0, 0, side, h, "$INFO[ListItem.Property(sidebar)]", diffuse="mask-preview-side.png", visible="!String.IsEmpty(ListItem.Property(sidebar))"),
+        image(side - 2, 0, 2, h, "pley-white.png", color=c("border")),
+    ]
+    for i, (share, color) in enumerate(((0.75, "accent"), (1, "fg-15"), (0.67, "fg-15"), (0.83, "fg-15"))):
+        out.append(image(pad, pad + round(i * 12 * u), round(inner * share), round(6 * u), "round4.png", color=c(color), border=4))
+    left = side + pad
+    width = w - left - pad
+    out += [
+        image(left, pad + round(u), width // 2, round(8 * u), "round4.png", color=c("fg-80"), border=4),
+        image(left + round(width * 0.75), pad, width // 4, round(10 * u), "round4.png", color=c("accent"), border=4),
+        image(left, pad + round(16 * u), width // 3, round(6 * u), "round4.png", color=c("muted-50"), border=4),
+    ]
+    gap = round(4 * u)
+    poster = (width - 3 * gap) // 4
+    tall = round(poster * 1.5)
+    top = h - pad - tall
+    for i in range(4):
+        x = left + i * (poster + gap)
+        out.append(image(x, top, poster, tall, "round4.png", color=c("surface-3"), border=4))
+        if i == 0:
+            out.append(image(x, top, poster, tall, "edge4.png", color=c("accent"), border=6))
+    # Its edge: the words' color at 10 %.
+    out.append(image(0, 0, w, h, "edge8.png", color=c("fg-10"), border=10))
+    return out
+
+
+def appearance() -> ET.Element:
+    """Appearance (TvAppearanceScreen): the themes as cards, five to a row,
+    each its preview, name and caption, the one in use outlined in the
+    accent and checked; then the accents as chips, each its swatch in the
+    color it gives the theme shown and its name, the one in use filled.
+    Focus is the ring; the window moves it between the two to what is in
+    use, and sizes each chip to its name."""
+    cw, ch = L.APPEARANCE_CARD
+    pw, ph = L.APPEARANCE_PREVIEW
+    gap = L.APPEARANCE_GAP
+    margin = 16  # room for the ring inside the panel
+    list_id = L.APPEARANCE_THEMES
+    lit = "Control.HasFocus(%d)" % list_id
+    picked = "!String.IsEmpty(ListItem.Property(picked))"
+
+    def card(focused: bool) -> list:
+        ring = lit if focused else "false"
+        parts = [
+            image(0, 0, cw, ch, "round12.png", color=L.ACCENT_6, border=14, visible=picked),
+            image(0, 0, cw, ch, "edge12-4.png", color=L.ACCENT, border=14, visible="%s + !%s" % (picked, ring)),
+            image(0, 0, cw, ch, "edge12.png", color=L.BORDER, border=14, visible="!%s + !%s" % (picked, ring)),
+            group(None, 10, 10, pw, ph, theme_preview(pw, ph)),
+            # The check, at the preview's bottom right.
+            image(10 + pw - 54, 10 + ph - 54, 44, 44, "circle.png", color=L.SURFACE, visible=picked),
+            image(10 + pw - 51, 10 + ph - 51, 38, 38, "circle.png", color=L.ACCENT, visible=picked),
+            image(10 + pw - 44, 10 + ph - 44, 24, 24, "icon-check.png", color=L.ON_ACCENT, visible=picked),
+            label(16, 10 + ph + 12, cw - 32, 36, L.FONT_BODY, L.FG, "$INFO[ListItem.Label]"),
+            label(16, 10 + ph + 48, cw - 32, 64, L.FONT_CAPTION, L.MUTED, "$INFO[ListItem.Label2]", wrap=True, aligny="top"),
+        ]
+        if focused:
+            parts.append(image(-12, -12, cw + 24, ch + 24, "ring.png", color=L.ACCENT_BRIGHT, border=24, visible=lit))
+        return [group(None, margin, margin, cw, ch, parts)]
+
+    cell = (cw + gap, ch + gap)
+    cards = control(
+        "panel",
+        list_id,
+        L.GUTTER - margin,
+        L.APPEARANCE_THEMES_TOP - margin,
+        L.APPEARANCE_PER_ROW * cell[0] + margin,
+        2 * cell[1] + margin,
+        orientation="vertical",
+        scrolltime={"text": "200", "attrs": {"tween": "cubic", "easing": "out"}},
+        itemlayout=el("itemlayout", None, card(False), width=cell[0], height=cell[1]),
+        focusedlayout=el("focusedlayout", None, card(True), width=cell[0], height=cell[1]),
+        **nav(ondown=str(L.APPEARANCE_ACCENTS), onleft=str(L.RAIL)),
+    )
+
+    def chip(i: int) -> ET.Element:
+        box, name, fill, edge_, ring, swatch, swatch_edge, check_ring, check = L.accent_chip(i)
+        h = L.APPEARANCE_CHIP
+        focused = "Control.HasFocus(%d)" % name
+        return group(
+            box,
+            None,
+            0,
+            200,
+            h,
+            [
+                image(0, 0, 200, h, "capsule.png", id_=fill, color=L.ACCENT, border="38,0,38,0"),
+                image(0, 0, 200, h, "capsule-edge.png", id_=edge_, color=L.BORDER, border="38,0,38,0", visible="!" + focused),
+                button(name, 0, 0, 200, h, None, None, "", font=L.FONT_BODY_LARGE, offset=76, align="left", navigation=nav(onup=str(list_id), onleft=None)),
+                image(-12, -12, 224, h + 24, "capsule-ring.png", id_=ring, color=L.ACCENT_BRIGHT, border="50,0,50,0", visible=focused),
+                image(20, 18, 40, 40, "circle.png", id_=swatch),
+                image(20, 18, 40, 40, "edge-circle.png", id_=swatch_edge, color=L.FG_20),
+                image(20, 18, 40, 40, "edge-circle.png", id_=check_ring),
+                image(28, 26, 24, 24, "icon-check.png", id_=check),
+            ],
+        )
+
+    accents = grouplist(
+        L.APPEARANCE_ACCENTS,
+        L.GUTTER,
+        L.APPEARANCE_ACCENTS_TOP,
+        L.WIDTH - L.GUTTER - L.SAFE_X,
+        L.APPEARANCE_CHIP,
+        [chip(i) for i in range(L.APPEARANCE_CHIPS)],
+        gap=20,
+        navigation=nav(onup=str(list_id), onleft=str(L.RAIL)),
+    )
+
+    def line(top, title_id, hint_id, title):
+        return [
+            control("label", title_id, L.GUTTER, top, width="auto", height=48, font=L.FONT_BODY_LARGE, textcolor=L.FG, aligny="center", label=L.word(title)),
+            label(L.GUTTER, top, L.WIDTH - L.GUTTER - L.SAFE_X, 48, L.FONT_BODY, L.MUTED, "", id_=hint_id),
+        ]
+
+    return group(
+        L.SCREENS["appearance"],
+        0,
+        0,
+        L.WIDTH,
+        L.HEIGHT,
+        [label(L.GUTTER, 64, 1500, 68, L.FONT_PAGE, L.FG, L.word(30800), id_=L.APPEARANCE_TITLE)]
+        + line(156, L.APPEARANCE_THEME, L.APPEARANCE_THEME_HINT, 30801)
+        + [cards]
+        + line(L.APPEARANCE_ACCENTS_TOP - 68, L.APPEARANCE_ACCENT, L.APPEARANCE_ACCENT_HINT, 30803)
+        + [accents],
+        visible=is_("pley.screen", "appearance"),
     )
 
 
@@ -1308,9 +1612,12 @@ def window() -> ET.Element:
     w.append(el("defaultcontrol", L.HOME_PLAY, always="false"))
     controls = el("controls")
     controls.append(image(0, 0, L.WIDTH, L.HEIGHT, "pley-white.png", color=L.BG))
+    # The theme's own backdrop (Twilight's sunset, Moonlight's moon…), its bg under its light.
+    theme = "Window(Home).Property(%s)" % themes.BACKDROP
+    controls.append(image(0, 0, L.WIDTH, L.HEIGHT, "$INFO[%s]" % theme, visible="!String.IsEmpty(%s)" % theme))
     for c in backdrop():
         controls.append(c)
-    for screen in (home(), item(), library(), search(), grid_page(), live_page(), libraries_page(), notice(), profiles_page()):
+    for screen in (home(), item(), library(), search(), grid_page(), live_page(), libraries_page(), notice(), profiles_page(), appearance()):
         controls.append(screen)
     # Rows pass under the rail: bg to 112, clear from 144.
     railless = "!%s + !%s" % (is_("pley.screen", "notice"), is_("pley.screen", "profiles"))
@@ -1411,9 +1718,34 @@ def render(w: ET.Element) -> str:
     return head + ET.tostring(w, encoding="unicode") + "\n"
 
 
+THEMED = re.compile(r"\$INFO\[Window\(Home\)\.Property\(pley\.color\.([a-z0-9-]+)\)\]")
+
+
+def in_midnight(e: ET.Element) -> ET.Element:
+    """`e` with its theme's colors written as Midnight's: a window that
+    shows outside a profile, where the profile's pick doesn't hold."""
+    colors = themes.palette(themes.MIDNIGHT)
+    for node in e.iter():
+        if node.text:
+            node.text = THEMED.sub(lambda m: colors[m.group(1)], node.text)
+        for name, value in node.attrib.items():
+            node.attrib[name] = THEMED.sub(lambda m: colors[m.group(1)], value)
+    return e
+
+
+def themes_json() -> str:
+    """packages/themes/themes.json, every app's themes, as the add-on carries it."""
+    with open(THEMES_SOURCE, encoding="utf-8") as f:
+        return f.read()
+
+
 def windows() -> dict:
-    """The skin's files this writes, by path."""
-    return {OUT: render(window()), os.path.join(SKIN, L.SIGNIN_WINDOW): render(signin())}
+    """The files this writes, by path: the skin's, and the themes' colors."""
+    return {
+        THEMES_COPY: themes_json(),
+        OUT: render(window()),
+        os.path.join(SKIN, L.SIGNIN_WINDOW): render(in_midnight(signin())),
+    }
 
 
 def main(argv) -> int:
@@ -1421,9 +1753,12 @@ def main(argv) -> int:
     if "--check" in argv:
         stale = []
         for path, text in written.items():
-            with open(path, encoding="utf-8") as f:
-                if f.read() != text:
-                    stale.append(path)
+            try:
+                with open(path, encoding="utf-8") as f:
+                    if f.read() != text:
+                        stale.append(path)
+            except OSError:
+                stale.append(path)
         for path in stale:
             print("%s is out of date: python apps/kodi/skin.py" % path)
         return 1 if stale else 0

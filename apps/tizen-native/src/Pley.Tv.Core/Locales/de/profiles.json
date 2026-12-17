@@ -1,0 +1,20 @@
+{
+  "title": "Wer schaut?",
+  "signInAnother": "Mit einem anderen Profil anmelden",
+  "pin": {
+    "title": "PIN von {{name}} eingeben",
+    "keysHint": "Du kannst auch die Zifferntasten deiner Fernbedienung nutzen.",
+    "otherProfile": "Anderes Profil verwenden"
+  },
+  "errors": {
+    "wrongPin": "falsche PIN",
+    "throttled": "zu viele falsche PINs: Versuch es in ein paar Minuten erneut",
+    "pinLocked": "die PIN dieses Profils ist nach zu vielen Fehlversuchen gesperrt. Der Besitzer oder ein Administrator kann sie zurücksetzen",
+    "browser": "dieses Profil braucht sein Passwort: Melde dich erneut an, um es zu nutzen",
+    "notAllowed": "du kannst nicht zu diesem Profil wechseln",
+    "unauthorizedClient": "mit dieser Anmeldung kannst du keine Profile wechseln: Melde dich erneut an, um es zu erlauben",
+    "refused": "der Server hat abgelehnt: Versuch es erneut",
+    "locked": "dieses Profil kann in der App nicht verwendet werden",
+    "unreachable": "dein Server ist nicht erreichbar: {{reason}}"
+  }
+}

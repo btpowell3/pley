@@ -7,7 +7,7 @@
      season, Media info, Details (the whole summary and the title's facts),
      Add to playlist. The text is laid out top to
      bottom, leaving out what a title doesn't have. Under it, rows of a
-     show's seasons, cast and crew, extras, More Like This and the
+     show's seasons, extras, cast and crew, More Like This and the
      collections it is part of: Down slides the page up to them. Under the
      poster, how a request for the title stands; a show the person may ask
      more seasons of ends its seasons with Request more seasons. -->
@@ -65,29 +65,38 @@
                 <!-- Only the labels with text stay in it (layoutText). -->
                 <LayoutGroup id="text" layoutDirection="vert">
                     <Label id="heading" width="1300" wrap="true" maxLines="2" color="0xE9EBEFFF" />
+                    <!-- An episode's "S1 E2 · Pilot", under its show's name. -->
+                    <Label id="context" width="1100" maxLines="1" color="0xE9EBEFFF" />
                     <!-- "2025 · 2 h 7 min · [R] · ☆ 7.4 · [4K] [DV]". -->
                     <MetaRow id="line" />
+                    <!-- "40 min left", by Resume. -->
+                    <Label id="left" width="1100" maxLines="1" color="0xE9EBEFFF" />
                     <Label id="genres" width="1100" color="0xA1A9B6FF" />
-                    <!-- "Directed by … · Starring …". -->
-                    <Label id="credits" width="1100" maxLines="1" color="0xA1A9B6FF" />
                     <Label id="tagline" width="1100" maxLines="1" color="0xE9EBEFFF" />
                     <Label id="summary" width="1040" wrap="true" maxLines="3" lineSpacing="6" color="0xE9EBEFFF" />
+                    <!-- "Directed by … · Starring …". -->
+                    <Label id="credits" width="1100" maxLines="1" color="0xA1A9B6FF" />
                     <Label id="note" width="1100" wrap="true" color="0xA1A9B6FF" />
                 </LayoutGroup>
                 <!-- What plays, a pill; the rest round icons (Android TV's). -->
                 <ChipRow id="buttons" look="buttons" pad="64" visible="false" />
             </LayoutGroup>
-            <!-- Its top shows under the buttons; the page slides up to it. -->
-            <QuickRowList id="rows" translation="[168, 940]" itemComponentName="Tile" itemSize="[1728, 470]" numRows="2" itemSpacing="[0, 28]" rowItemSpacing="[[4, 0]]" showRowLabel="[true]" rowLabelOffset="[[24, 12]]" rowLabelColor="0xE9EBEFFF" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="floatingFocus" rowLabelFont="font:MediumBoldSystemFont" visible="false" />
+            <!-- Its top shows under the buttons; the page slides up to it.
+                 The row with the focus stays at its top, under the info
+                 block, as Android TV's: one lower went past the screen's
+                 bottom. -->
+            <QuickRowList id="rows" translation="[168, 940]" clippingRect="[-48, 0, 1800, 1080]" itemComponentName="Tile" itemSize="[1728, 470]" numRows="2" itemSpacing="[0, 28]" rowItemSpacing="[[4, 0]]" showRowLabel="[true]" rowLabelOffset="[[24, 12]]" rowLabelColor="0xE9EBEFFF" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="fixedFocus" rowLabelFont="font:MediumBoldSystemFont" visible="false" />
         </Group>
         <!-- With the focus in the rows, the info block at the top over
              them, as Android TV's: the title on one line, its line of
              facts, and two lines of the summary; on an episode, its name
-             and line, then two lines of its own summary. -->
+             and after it, muted, its time ("55 min · Watched"), then two
+             lines of its own summary. -->
         <Group id="infoBlock" translation="[192, 48]" visible="false">
             <Label id="infoTitle" width="1500" maxLines="1" color="0xE9EBEFFF" />
             <MetaRow id="infoLine" translation="[0, 108]" />
             <Label id="infoName" translation="[0, 164]" width="1100" maxLines="1" color="0xE9EBEFFF" />
+            <Label id="infoNote" translation="[0, 170]" maxLines="1" color="0xA1A9B6FF" />
             <Label id="infoSummary" translation="[0, 164]" width="1040" wrap="true" maxLines="2" lineSpacing="6" color="0xE9EBEFFF" />
         </Group>
         <Label id="message" translation="[192, 480]" width="1100" wrap="true" color="0xA1A9B6FF" />

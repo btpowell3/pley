@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.pley" name="Pley" version="0.1.14" provider-name="the Pley authors">
+<addon id="plugin.video.pley" name="Pley" version="0.1.20" provider-name="the Pley authors">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
   </requires>
@@ -12,21 +12,36 @@
   <extension point="xbmc.addon.metadata">
     <!-- One Python for every call: modules load once, not for each listing. -->
     <reuselanguageinvoker>true</reuselanguageinvoker>
-    <summary lang="en_GB">Your Pley server's movies, shows and music</summary>
+    <summary lang="en_GB">Your Pley server's movies, shows, music and audiobooks</summary>
     <description lang="en_GB">Browse and play what is on your Pley server: Continue Watching, My List, every library, search and playlists, and ask for movies and shows it doesn't have yet. Pley plays files as they are whenever Kodi can, and converts the rest on the server. Sign in with a code shown on screen, typed on your server's link page.[CR][CR]This product uses the TMDB API but is not endorsed or certified by TMDB.</description>
     <disclaimer lang="en_GB">Pley isn't affiliated with Plex Inc. or Team Kodi.</disclaimer>
-    <summary lang="fr_FR">Les films, séries et musique de votre serveur Pley</summary>
+    <summary lang="fr_FR">Les films, séries, musique et livres audio de votre serveur Pley</summary>
     <description lang="fr_FR">Parcourez et lisez ce qui se trouve sur votre serveur Pley : Reprendre la lecture, Ma liste, chaque bibliothèque, la recherche et les playlists, et demandez les films et séries qu’il n’a pas encore. Pley lit les fichiers tels quels chaque fois que Kodi le peut, et convertit les autres sur le serveur. Connectez-vous avec un code affiché à l’écran, saisi sur la page d’association de votre serveur.[CR][CR]Ce produit utilise l’API de TMDB, mais n’est ni approuvé ni certifié par TMDB.</description>
     <disclaimer lang="fr_FR">Pley n’est affilié ni à Plex Inc. ni à la Team Kodi.</disclaimer>
-    <summary lang="es_ES">Las películas, series y música de tu servidor Pley</summary>
+    <summary lang="es_ES">Las películas, series, música y audiolibros de tu servidor Pley</summary>
     <description lang="es_ES">Explora y reproduce lo que hay en tu servidor Pley: Seguir viendo, Mi lista, cada biblioteca, la búsqueda y las listas de reproducción, y solicita las películas y series que aún no tiene. Pley reproduce los archivos tal cual siempre que Kodi puede, y convierte el resto en el servidor. Inicia sesión con un código que aparece en pantalla, introducido en la página de vinculación de tu servidor.[CR][CR]Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</description>
     <disclaimer lang="es_ES">Pley no está afiliado a Plex Inc. ni al Team Kodi.</disclaimer>
-    <summary lang="zh_CN">你的 Pley 服务器上的电影、剧集和音乐</summary>
+    <summary lang="zh_CN">你的 Pley 服务器上的电影、剧集、音乐和有声书</summary>
     <description lang="zh_CN">浏览并播放 Pley 服务器上的内容：继续观看、我的列表、每个媒体库、搜索和播放列表，还可以请求服务器尚未拥有的电影和剧集。只要 Kodi 能直接播放，Pley 就原样播放文件，其余的由服务器转码。在屏幕上显示的代码处登录，并在服务器的链接页面输入。[CR][CR]本产品使用 TMDB API，但未获得 TMDB 的认可或认证。</description>
     <disclaimer lang="zh_CN">Pley 与 Plex Inc. 和 Kodi 团队无关联。</disclaimer>
-    <summary lang="zh_TW">你的 Pley 伺服器上的電影、影集和音樂</summary>
+    <summary lang="zh_TW">你的 Pley 伺服器上的電影、影集、音樂和有聲書</summary>
     <description lang="zh_TW">瀏覽並播放 Pley 伺服器上的內容：繼續觀看、我的清單、每個媒體庫、搜尋和播放清單，還可以請求伺服器尚未擁有的電影和影集。只要 Kodi 能直接播放，Pley 就原樣播放檔案，其餘的由伺服器轉碼。在螢幕上顯示的代碼處登入，並在伺服器的連結頁面輸入。[CR][CR]本產品使用 TMDB API，但未獲得 TMDB 的認可或認證。</description>
     <disclaimer lang="zh_TW">Pley 與 Plex Inc. 和 Kodi 團隊無關聯。</disclaimer>
+    <summary lang="pl_PL">Filmy, seriale, muzyka i audiobooki z twojego serwera Pley</summary>
+    <description lang="pl_PL">Przeglądaj i odtwarzaj to, co jest na twoim serwerze Pley: sekcje Oglądaj dalej i Moja lista, każdą bibliotekę, wyszukiwanie i playlisty, a także proś o filmy i seriale, których serwer jeszcze nie ma. Pley odtwarza pliki bez zmian zawsze, gdy Kodi to potrafi, a resztę konwertuje na serwerze. Zaloguj się kodem wyświetlonym na ekranie, wpisując go na stronie łączenia urządzeń na swoim serwerze.[CR][CR]Ten produkt korzysta z API TMDB, ale nie jest przez TMDB zatwierdzony ani certyfikowany.</description>
+    <disclaimer lang="pl_PL">Projekt Pley nie jest powiązany z firmą Plex Inc. ani z Team Kodi.</disclaimer>
+    <summary lang="de_DE">Filme, Serien, Musik und Hörbücher von deinem Pley-Server</summary>
+    <description lang="de_DE">Stöbere in allem, was auf deinem Pley-Server ist, und spiel es ab: Weiterschauen, Meine Liste, jede Mediathek, Suche und Playlists. Filme und Serien, die er noch nicht hat, kannst du anfragen. Pley spielt Dateien unverändert ab, wann immer Kodi es kann, und wandelt den Rest auf dem Server um. Melde dich mit einem Code an, der auf dem Bildschirm erscheint und den du auf der Verbindungsseite deines Servers eingibst.[CR][CR]Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.</description>
+    <disclaimer lang="de_DE">Pley ist weder mit Plex Inc. noch mit Team Kodi verbunden.</disclaimer>
+    <summary lang="tr_TR">Pley sunucunuzdaki filmler, diziler, müzik ve sesli kitaplar</summary>
+    <description lang="tr_TR">Pley sunucunuzda ne varsa göz atın ve oynatın: İzlemeye devam et, Listem, her kütüphane, arama ve çalma listeleri. Sunucuda henüz olmayan filmleri ve dizileri de isteyebilirsiniz. Pley, Kodi’nin oynatabildiği her dosyayı olduğu gibi oynatır, gerisini sunucuda dönüştürür. Ekranda gösterilen bir kodu sunucunuzun bağlantı sayfasına girerek oturum açın.[CR][CR]Bu ürün TMDB API’sini kullanır, ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.</description>
+    <disclaimer lang="tr_TR">Pley’in Plex Inc. veya Team Kodi ile bir bağlantısı yoktur.</disclaimer>
+    <summary lang="ja_JP">Pleyサーバーの映画、テレビ番組、音楽、オーディオブック</summary>
+    <description lang="ja_JP">Pleyサーバーにあるものを閲覧して再生できます。視聴中の作品、マイリスト、各ライブラリ、検索、プレイリストに加え、サーバーにまだない映画や番組をリクエストすることもできます。Kodiで再生できるファイルはそのまま再生し、それ以外はサーバーで変換します。画面に表示されるコードをサーバーのリンクページで入力して、サインインします。[CR][CR]この製品はTMDB APIを使用していますが、TMDBによる承認や認定を受けたものではありません。</description>
+    <disclaimer lang="ja_JP">PleyはPlex Inc.およびTeam Kodiとは関係ありません。</disclaimer>
+    <summary lang="ko_KR">Pley 서버의 영화, TV 프로그램, 음악, 오디오북</summary>
+    <description lang="ko_KR">Pley 서버에 있는 콘텐츠를 둘러보고 재생하세요. 이어서 보기, 내 목록, 모든 라이브러리, 검색, 재생목록을 사용할 수 있고, 서버에 아직 없는 영화와 TV 프로그램을 요청할 수도 있습니다. Pley는 Kodi가 재생할 수 있는 파일은 그대로 재생하고, 나머지는 서버에서 변환합니다. 화면에 표시되는 코드를 서버의 기기 연결 페이지에 입력해 로그인하세요.[CR][CR]이 제품은 TMDB API를 사용하지만 TMDB의 보증이나 인증을 받지 않았습니다.</description>
+    <disclaimer lang="ko_KR">Pley는 Plex Inc. 또는 Team Kodi와 관련이 없습니다.</disclaimer>
     <platform>all</platform>
     <license>GPL-2.0-or-later AND ISC AND MIT</license>
     <source>https://github.com/pley-media-server/pley</source>
@@ -36,9 +51,9 @@
       <fanart>resources/fanart.jpg</fanart>
     </assets>
     <!-- The version's CHANGELOG entries (scripts/release.mjs writes them). -->
-    <news>0.1.14 (2026-11-28)
+    <news>0.1.20 (2026-12-17)
 Changed:
 
-- Skip Intro and Skip Credits show for 8 seconds from when they appear, instead of 10, and come back when the video enters an intro or credits again, such as after seeking back into one.</news>
+- Errors about TMDB's key or subtitle search point to Settings → Metadata on the web.</news>
   </extension>
 </addon>

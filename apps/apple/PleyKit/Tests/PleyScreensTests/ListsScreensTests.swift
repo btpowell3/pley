@@ -65,7 +65,16 @@ private func item(_ kind: ItemKind, _ title: String, year: Int? = nil, show: Str
         // As python-plexapi writes them.
         #expect(SmartFilter.describe("year%3E%3E=2019&sort=movie.addedAt:desc&includeGuids=1&limit=20")
             == ["After 2019", "Recently added first", "At most 20"])
-        #expect(SmartFilter.describe("resolution=4k") == ["resolution: 4k"])
+        // A resolution and a dynamic range by their names in the filters; one this app doesn't know, as it is.
+        #expect(SmartFilter.describe("resolution=4K&dynamicRange=dolby_vision") == ["4K", "Dolby Vision"])
+        #expect(SmartFilter.describe("resolution=8k&dynamicRange=hdr12") == ["Resolution: 8k", "Dynamic range: hdr12"])
+    }
+
+    @Test func resolutionAndDynamicRangeAreSavedAsTheWebSavesThem() {
+        #expect(SmartFilter.of(LibraryParams(sort: .bitrate, resolution: .uhd, dynamicRange: .hdr))
+            == "resolution=4k&dynamicRange=hdr&sort=mediaBitrate%3Adesc")
+        #expect(SmartFilter.describe(SmartFilter.of(LibraryParams(resolution: .fullHD, dynamicRange: .sdr)))
+            == ["1080p", "SDR", "By title"])
     }
 
     @Test func whatItSavesReadsBackAsTheSameWords() {

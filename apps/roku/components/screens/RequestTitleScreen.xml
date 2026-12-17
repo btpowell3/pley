@@ -37,12 +37,16 @@
         <Poster id="fade" translation="[0, 540]" width="1920" height="540" uri="pkg:/images/ui/fade-down.png" blendColor="0x0B0D10FF" />
         <Group id="page">
             <Poster id="poster" translation="[1504, 120]" width="320" height="480" loadWidth="320" loadHeight="480" loadDisplayMode="scaleToZoom" />
-            <Label id="credit" translation="[1504, 620]" width="320" wrap="true" color="0x7E8795FF" font="font:SmallestSystemFont" visible="false" />
+            <!-- TMDB's credit on the page under the buttons (placeCredit),
+                 never over the backdrop, where a light theme's words
+                 don't read. -->
+            <Label id="credit" translation="[192, 720]" width="1020" color="0x7E8795FF" font="font:SmallestSystemFont" visible="false" />
             <LayoutGroup id="column" translation="[192, 96]" layoutDirection="vert" itemSpacings="[40]" visible="false">
                 <!-- Only the parts with text stay in it (layoutText). -->
                 <LayoutGroup id="text" layoutDirection="vert">
                     <Label id="heading" width="1020" wrap="true" maxLines="2" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
-                    <Label id="line" width="1020" color="0xA1A9B6FF" font="font:SmallSystemFont" />
+                    <!-- Its facts, as a library title's page draws them. -->
+                    <MetaRow id="line" />
                     <Label id="genres" width="1020" color="0x7E8795FF" font="font:SmallestSystemFont" />
                     <Label id="tagline" width="1020" maxLines="1" color="0xE9EBEFFF">
                         <Font role="font" uri="pkg:/fonts/roboto-700.ttf" size="28" />
@@ -54,8 +58,8 @@
                 </LayoutGroup>
                 <ChipRow id="buttons" look="buttons" pad="64" visible="false" />
             </LayoutGroup>
-            <!-- Its top shows under the buttons (placeRows); the page slides
-                 up to it. -->
+            <!-- Its top shows under the buttons and the credit (placeRows);
+                 the page slides up to it, what is over it out of sight. -->
             <QuickRowList id="rows" translation="[168, 940]" itemComponentName="Tile" itemSize="[1728, 470]" numRows="2" itemSpacing="[0, 28]" rowItemSpacing="[[4, 0]]" showRowLabel="[true]" rowLabelOffset="[[24, 12]]" rowLabelColor="0xE9EBEFFF" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="floatingFocus" rowLabelFont="font:MediumBoldSystemFont" visible="false" />
         </Group>
         <Label id="message" translation="[192, 480]" width="1100" wrap="true" color="0xA1A9B6FF" font="font:MediumSystemFont" />

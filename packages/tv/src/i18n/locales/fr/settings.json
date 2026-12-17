@@ -6,9 +6,24 @@
       "fr": "Français",
       "es": "Español",
       "zh-CN": "简体中文",
-      "zh-TW": "繁體中文"
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "automatic": "Automatique ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Format de date",
+    "automatic": "Automatique ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Format de l’heure",
+    "automatic": "Automatique ({{example}})",
+    "hours24": "24 heures ({{example}})",
+    "hours12": "12 heures ({{example}})"
   },
   "title": "Paramètres",
   "categories": {
@@ -76,11 +91,13 @@
     "playerAvplayHint": "AVPlay de Samsung pour toutes les vidéos, comme avant"
   },
   "audio": {
-    "intro": "Le Dolby Digital, le Dolby Digital Plus et l’Atmos sont toujours transmis tels quels. Activez ces options si votre ampli les prend en charge ; sinon, Pley les convertit.",
+    "intro": "Le Dolby Digital, le Dolby Digital Plus et l’Atmos sont toujours transmis tels quels. Activez le TrueHD et le DTS si votre ampli les prend en charge ; sinon, Pley les convertit.",
     "truehd": "Transmettre le Dolby TrueHD",
     "truehdHint": "Seulement avec un ampli qui reçoit le TrueHD de la TV",
     "dts": "Transmettre le DTS",
-    "dtsHint": "Seulement avec un ampli qui reçoit le DTS de la TV"
+    "dtsHint": "Seulement avec un ampli qui reçoit le DTS de la TV",
+    "streamSurround": "Son surround dans les vidéos converties",
+    "streamSurroundHint": "À désactiver si une vidéo est lue sans le son"
   },
   "display": {
     "size": "Taille des sous-titres",

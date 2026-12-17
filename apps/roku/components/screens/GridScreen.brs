@@ -88,34 +88,36 @@ end sub
 ' --- New playlist ---
 
 sub onNew()
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = t("browse.playlists.new")
     dialog.message = [t("browse.playlists.whatFor")]
-    dialog.buttons = [t("browse.playlists.moviesTv"), t("browse.playlists.music"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("browse.playlists.moviesTv"), t("browse.playlists.music")]
+    dialog.focusButton = 1
     dialog.observeField("buttonSelected", "onNewKind")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onNewKind(event as object)
     chosen = event.getData()
     uiCloseDialog()
-    if chosen < 0 or chosen > 1 then return
+    if chosen < 1 or chosen > 2 then return
     m.newKind = "video"
-    if chosen = 1 then m.newKind = "audio"
-    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    if chosen = 2 then m.newKind = "audio"
+    dialog = uiDialog("keyboard")
     dialog.title = t("browse.playlists.new")
     dialog.message = [t("browse.playlists.nameHint")]
-    dialog.buttons = [t("browse.playlists.create"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("browse.playlists.create")]
+    dialog.focusButton = 1
     dialog.observeField("buttonSelected", "onNewName")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onNewName(event as object)
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     name = ""
     if dialog <> invalid then name = dialog.text.Trim()
     uiCloseDialog()
-    if event.getData() <> 0 or name = "" then return
+    if event.getData() <> 1 or name = "" then return
     uiRequest({ method: "POST", path: "/api/playlists", json: { title: name, kind: m.newKind } }, "onMade")
 end sub
 

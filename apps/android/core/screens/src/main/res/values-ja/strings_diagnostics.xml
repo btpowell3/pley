@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_fact_model">モデル</string>
+    <string name="diagnostics_fact_kind">種類</string>
+    <string name="diagnostics_fact_memory">メモリー</string>
+    <string name="diagnostics_fact_tier">メモリーのティア</string>
+    <string name="diagnostics_fact_buffer">プレーヤーのバッファー</string>
+
+    <string name="diagnostics_kind_phone">スマートフォン</string>
+
+    <string name="diagnostics_memory_gb">%1$.1f GB</string>
+    <string name="diagnostics_memory_low">%1$s（低メモリーデバイス）</string>
+
+    <string name="diagnostics_buffer_ahead">%1$d～%2$d秒先まで</string>
+    <string name="diagnostics_buffer_bytes">%1$d MiB</string>
+    <string name="diagnostics_buffer_behind">%1$d秒前まで</string>
+</resources>

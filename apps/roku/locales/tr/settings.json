@@ -1,0 +1,101 @@
+{
+  "title": "Ayarlar",
+  "categories": {
+    "profile": "Profil",
+    "playback": "Oynatma",
+    "appearance": "Görünüm",
+    "server": "Sunucu",
+    "diagnostics": "Tanılama",
+    "about": "Hakkında"
+  },
+  "serverValue": "Bu Roku’nun kullandığı sunucu",
+  "thisRoku": "Bu Roku",
+  "tmdb": "Bu ürün TMDB API’sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.",
+  "web": "Hesabınızı web’de yönetin",
+  "webHint": "Ad, resim, parola, PIN, iki adımlı oturum açma, cihazlar ve uygulamalar; aynı ağdaki bir telefondan ya da bilgisayardan.",
+  "unreachable": "Sunucuya şu anda ulaşılamıyor.",
+  "rows": {
+    "history": "İzleme geçmişi",
+    "switchProfile": "Profil değiştir",
+    "sortLibraries": "Kütüphaneleri sırala",
+    "switchServer": "Sunucu değiştir",
+    "signOut": "Oturumu kapat"
+  },
+  "language": {
+    "title": "Dil",
+    "automatic": "Otomatik ({{language}})",
+    "tooOld": "Hesabın dilini ({{language}}) saklamak için sunucudaki Pley’i güncelleyin."
+  },
+  "dateFormat": {
+    "title": "Tarih biçimi",
+    "automatic": "Otomatik ({{example}})"
+  },
+  "timeFormat": {
+    "title": "Saat biçimi",
+    "automatic": "Otomatik ({{example}})",
+    "hours24": "24 saat ({{example}})",
+    "hours12": "12 saat ({{example}})"
+  },
+  "quality": "Kalite",
+  "autoplay": "Sonraki bölümü kendiliğinden oynat",
+  "alwaysStartAs": "Her zaman şu profille başla",
+  "usedLast": "Son kullanılan profil",
+  "signOut": {
+    "title": "Oturum kapatılsın mı?",
+    "body": "{{name}} sunucusundaki oturumunuz kapatılacak.",
+    "confirm": "Oturumu kapat"
+  },
+  "loadingProfile": "Profiliniz yükleniyor…",
+  "changeOnWeb": "Bunları web’de değiştirin: {{address}}.",
+  "readOnly": "Bu sunucu bunların uygulamadan değiştirilmesine izin vermiyor. Web’de değiştirin: {{address}}.",
+  "diagnostics": "Tanılama",
+  "openDiagnostics": "Tanılamayı aç",
+  "openDiagnosticsValue": "Bu Roku’nun oynatabildikleri",
+  "licences": "Açık kaynak lisansları",
+  "version": "Sürüm",
+  "diagnosticsPage": {
+    "app": "Roku için Pley {{version}}",
+    "plays": "Oynatabildikleri"
+  },
+  "licence": "Roku için Pley, GNU Affero General Public License sürüm 3 (AGPL-3.0-only) kapsamında özgür bir yazılımdır.",
+  "appearance": {
+    "title": "Görünüm",
+    "theme": "Tema",
+    "hint": "Pley’in bu TV’de size nasıl göründüğü. Her profil kendi temasını saklar.",
+    "names": {
+      "midnight": "Gece yarısı",
+      "midday": "Öğle",
+      "starlight": "Yıldız ışığı",
+      "twilight": "Alacakaranlık",
+      "moonlight": "Ay ışığı",
+      "nightshade": "Gece gölgesi",
+      "greenlight": "Yeşil ışık",
+      "sunshine": "Güneş ışığı",
+      "blacklight": "Kara ışık"
+    },
+    "about": {
+      "midnight": "Işıklar kapalı, patlamış mısır hazır",
+      "midday": "Gece yarısı, ama brunch saatinde",
+      "starlight": "Şampanya var, baş ağrısı yok",
+      "twilight": "Gün batımı var, güneş yanığı yok",
+      "moonlight": "Smokin modu",
+      "nightshade": "Eğreltiotlarının arasında pusuda",
+      "greenlight": "Doğaya çıkın, evden çıkmadan",
+      "sunshine": "Meyve suyu kutusu onaylı",
+      "blacklight": "Renge sıfır ilgi"
+    },
+    "accent": {
+      "title": "Vurgu rengi",
+      "hint": "Düğmeleri, bağlantıları ve öne çıkan diğer öğeleri etkiler.",
+      "own": "Varsayılan",
+      "names": {
+        "sky": "Gökyüzü",
+        "violet": "Menekşe",
+        "miami": "Miami",
+        "gold": "Altın",
+        "mint": "Nane",
+        "amber": "Kehribar"
+      }
+    }
+  }
+}

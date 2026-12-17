@@ -26,6 +26,16 @@
     "automatic": "Automatic ({{language}})",
     "tooOld": "Update Pley on the server to keep {{language}} for the account."
   },
+  "dateFormat": {
+    "title": "Date format",
+    "automatic": "Automatic ({{example}})"
+  },
+  "timeFormat": {
+    "title": "Time format",
+    "automatic": "Automatic ({{example}})",
+    "hours24": "24-hour ({{example}})",
+    "hours12": "12-hour ({{example}})"
+  },
   "quality": "Quality",
   "autoplay": "Play the next episode by itself",
   "alwaysStartAs": "Always start as",

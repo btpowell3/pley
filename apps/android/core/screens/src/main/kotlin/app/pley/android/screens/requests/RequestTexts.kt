@@ -1,7 +1,7 @@
 package app.pley.android.screens.requests
 
 import android.content.res.Resources
-import android.text.format.DateFormat
+import app.pley.android.common.DateTimes
 import app.pley.android.common.errorSentence
 import app.pley.android.common.formatWords
 import app.pley.android.common.resolve
@@ -16,14 +16,13 @@ import app.pley.android.model.RequestStatus
 import app.pley.android.model.RequestSummary
 import app.pley.android.model.SeasonState
 import app.pley.android.model.TitleKind
+import app.pley.android.model.format.DateForm
+import app.pley.android.model.format.DateTimeWriter
 import app.pley.android.model.format.FormatWords
-import app.pley.android.model.format.formatDate
 import app.pley.android.model.format.formatRelative
 import app.pley.android.screens.R
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.ceil
@@ -33,15 +32,20 @@ import kotlin.math.roundToInt
  * Requests' words from [res]: what the rules decide, said. Times are
  * relative to [now] (unix seconds) and days are in [zone]: "in 3 days",
  * "tomorrow", "Out Nov 4". Dates and numbers are written in [locale], else
- * in the language [res] is in, read each time: the language shown.
+ * in the language [res] is in, read each time: the language shown. Dates
+ * and times of day are [writer]'s, else Settings' Date format and Time
+ * format as they are when written.
  */
 class RequestTexts(
     private val res: Resources,
     private val now: () -> Long = { System.currentTimeMillis() / 1000 },
     private val locale: Locale? = null,
     private val zone: ZoneId = ZoneId.systemDefault(),
+    private val writer: DateTimeWriter? = null,
 ) {
     private val shown: Locale get() = locale ?: res.configuration.locales[0]
+
+    private val dates: DateTimeWriter get() = writer ?: DateTimes.writer(shown, zone = zone)
 
     /** The format functions' words in the same language: a runtime, a folder's free space. */
     val words: FormatWords get() = formatWords(res)
@@ -108,7 +112,7 @@ class RequestTexts(
         season.state == SeasonState.Requested -> res.getString(R.string.requests_season_requested)
         season.state == SeasonState.Partial -> res.getString(R.string.requests_season_partial, season.inLibrary, maxOf(season.episodes, season.inLibrary))
         season.state == SeasonState.Unaired ->
-            season.airDate?.let { res.getString(R.string.requests_season_airs, formatDate(it, shown)) } ?: res.getString(R.string.requests_season_unaired)
+            season.airDate?.let { res.getString(R.string.requests_season_airs, dates.date(it, DateForm.Full)) } ?: res.getString(R.string.requests_season_unaired)
         else -> res.getQuantityString(R.plurals.requests_season_episodes, season.episodes, season.episodes)
     }
 
@@ -369,20 +373,18 @@ class RequestTexts(
 
     /**
      * A day, "Nov 4" ("Nov 4, 2027" in another year; "4 nov." in French),
-     * with the time within 24 hours: "today, 9:00 PM".
+     * with the time within 24 hours: "today, 9:00 PM". As Settings' Date
+     * format and Time format write them.
      */
     fun day(ts: Long): String {
-        val locale = shown
+        val dates = dates
         val at = Instant.ofEpochSecond(ts).atZone(zone)
         val diff = ts - now()
         if (diff in 0 until DAY) {
-            val time = at.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
             val today = at.toLocalDate() == localDate(now())
-            return res.getString(if (today) R.string.requests_today_at else R.string.requests_tomorrow_at, time)
+            return res.getString(if (today) R.string.requests_today_at else R.string.requests_tomorrow_at, dates.time(ts))
         }
-        // The locale's own order for a month and a day: "MMM d" in English, "d MMM" in French and Spanish.
-        val skeleton = if (at.year == localDate(now()).year) "MMMd" else "yMMMd"
-        return at.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale))
+        return dates.date(ts, if (at.year == localDate(now()).year) DateForm.Short else DateForm.Full)
     }
 
     private fun localDate(ts: Long) = Instant.ofEpochSecond(ts).atZone(zone).toLocalDate()

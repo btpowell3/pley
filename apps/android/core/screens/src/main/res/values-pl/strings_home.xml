@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_featured_new_in">Nowość w bibliotece %1$s</string>
+    <string name="home_featured_new">Nowość</string>
+    <string name="home_featured_on_list">Na twojej liście</string>
+    <string name="home_featured_top_rated_in">Najwyżej oceniane w bibliotece %1$s</string>
+    <string name="home_featured_top_rated">Najwyżej oceniane</string>
+</resources>

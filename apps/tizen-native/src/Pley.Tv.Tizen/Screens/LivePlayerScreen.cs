@@ -685,7 +685,7 @@ sealed class LivePlayerScreen : Sheet
     /// <summary>Live, red with a dot.</summary>
     static View LiveBadge()
     {
-        var label = LiveViews.Fitted(LiveText.Live.ToUpperInvariant(), PleyType.Badge, PleyColors.DangerFg, 80);
+        var label = LiveViews.Fitted(Strings.Capitals(LiveText.Live), PleyType.Badge, PleyColors.DangerFg, 80);
         var width = 12 + 7 + 7 + label.SizeWidth / Ui.Scale + 12;
         var pill = new View
         {

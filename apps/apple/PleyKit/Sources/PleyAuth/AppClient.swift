@@ -21,6 +21,11 @@ public enum AppClient: String, Sendable, CaseIterable {
     /// The Mac signs in in its browser only, and the server refuses it a code.
     public var signsInWithCode: Bool { self != .macos }
 
+    /// Whether this app manages the server for an administrator who allows
+    /// it (`server`): iPhone and iPad, as Android's phones. Never Apple TV,
+    /// which signs in with a code, and the Mac leaves it to the web app.
+    public var managesServer: Bool { self == .ios }
+
     /// The app this build is.
     public static var current: AppClient {
         #if os(tvOS)
@@ -49,6 +54,12 @@ public enum AppClient: String, Sendable, CaseIterable {
     /// and declining. A server from before requests doesn't know them and
     /// would refuse the whole sign-in for one.
     public static let listedScope = "requests approvals"
+
+    /// Managing the server, asked for besides by an app that does
+    /// (`managesServer`), where the server lets that app ask for it
+    /// (`ServerMetadata.letsManage`), and never with a code: the server
+    /// refuses it to one.
+    public static let serverScope = "server"
 
     /// RFC 8628's grant: a TV collects its tokens with its code.
     public static let deviceCodeGrant = "urn:ietf:params:oauth:grant-type:device_code"

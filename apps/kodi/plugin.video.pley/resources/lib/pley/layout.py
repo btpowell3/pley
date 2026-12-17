@@ -21,7 +21,7 @@ WIDTH, HEIGHT = 1920, 1080
 WORDS = (
     30003, 30004, 30005, 30019, 30020, 30021, 30027, 30100, 30101, 30102, 30103, 30104, 30105, 30106, 30107, 30109,
     30110, 30111, 30171, 30172, 30174, 30175, 30176, 30177, 30178, 30180, 30207, 30214, 30215, 30219, 30247, 30257,
-    30577, 30585,
+    30577, 30585, 30800, 30801, 30803,
 )
 
 
@@ -31,20 +31,46 @@ def word(id_: int) -> str:
         raise ValueError("%d isn't one of layout.WORDS" % id_)
     return "$INFO[Window(Home).Property(pley.word.%d)]" % id_
 
-# pley's colors (PleyColors.kt), as Kodi writes them: AARRGGBB.
-BG = "FF0B0D10"
-SURFACE = "FF12151A"
-SURFACE2 = "FF191D24"
-SURFACE3 = "FF222731"
-FG = "FFE9EBEF"
-FG_85 = "D9E9EBEF"
-MUTED = "FFA1A9B6"
-SUBTLE = "FF8B95A5"
-ACCENT = "FF38BDF8"
-ACCENT_BRIGHT = "FF7DD3FC"
-ON_ACCENT = "FF03131F"
-DANGER_TEXT = "FFFF6B70"
-DIM = "990B0D10"
+def color(name: str) -> str:
+    """The color `name` of the theme shown (themes.py: a token of
+    packages/themes/themes.json, or one made of them), as the windows' XML
+    reads it: Kodi reads it again as it draws, so a pick shows at once."""
+    return "$INFO[Window(Home).Property(pley.color.%s)]" % name
+
+
+# pley's colors (PleyColors.kt), in the theme shown.
+BG = color("bg")
+SURFACE = color("surface")
+SURFACE2 = color("surface-2")
+SURFACE3 = color("surface-3")
+BORDER = color("border")
+BORDER_STRONG = color("border-strong")
+FG = color("fg")
+FG_85 = color("fg-85")
+FG_80 = color("fg-80")
+FG_75 = color("fg-75")
+FG_50 = color("fg-50")
+FG_30 = color("fg-30")
+FG_20 = color("fg-20")
+FG_15 = color("fg-15")
+FG_12 = color("fg-12")
+FG_10 = color("fg-10")
+FG_6 = color("fg-6")
+MUTED = color("muted")
+SUBTLE = color("subtle")
+CONTROL = color("control")
+ACCENT = color("accent")
+ACCENT_6 = color("accent-6")
+ACCENT_BRIGHT = color("accent-hover")
+ON_ACCENT = color("accent-fg")
+ON_ACCENT_75 = color("accent-fg-75")
+ON_ACCENT_20 = color("accent-fg-20")
+ON_ACCENT_12 = color("accent-fg-12")
+DANGER_TEXT = color("danger")
+SHADE = color("shade")
+ON_ART = color("on-art")
+DIM = color("dim")
+RAIL_OPEN = color("rail")
 
 # Estuary's fonts (Kodi's own skin, LibreELEC's and CoreELEC's): the
 # nearest to pley's TV type (PleyType.Tv). Other skins without these names
@@ -215,6 +241,7 @@ SCREENS = {
     "libraries": 8000,
     "profiles": 9000,
     "live": 10000,
+    "appearance": 14000,
 }
 
 # A metadata line (TvMetaLine): a group (which the window moves) around a row
@@ -240,6 +267,30 @@ HOME_INFO_BLOCK = 2050
 HOME_INFO_TITLE, HOME_INFO_META, HOME_INFO_SUMMARY = 2051, 2150, 2053
 HOME_ROWS = 2200
 HOME_SLOTS = 10  # Continue Watching, My List and the libraries' rows
+# My List on the hero, for movies and shows, in Watched's place.
+HOME_ADD_TO_LIST, HOME_IN_LIST = 2304, 2305
+# The banner (TvHomeHero with the featured titles): why the title is there
+# over it, and at the top right a dash for each title, the one on longer
+# and filling with its time. The dashes take focus as one button.
+HOME_LABEL = 2306
+HOME_DASHES = 2300
+HOME_DASHES_BOX = 2301
+HOME_CHEVRON_LEFT, HOME_CHEVRON_RIGHT = 2302, 2303
+HOME_DASH = 2310  # dash i's group: HOME_DASH + i
+HOME_DASH_TRACK, HOME_DASH_TRACK_LIT = 2320, 2330  # its track at rest and focused
+HOME_DASH_SLOTS = 6  # as many as the banner features (tiles.FEATURED_COUNT)
+# The banner's lines: its label's middle level with the dashes', the title
+# under it, and the buttons where they stay as it turns.
+HOME_LABEL_Y = 60
+HOME_FEATURED_TITLE_Y = 120
+HOME_FEATURED_BUTTONS_Y = 560
+# The dashes' box at the safe area's top right, and in it a dash's height,
+# lengths (the one on, the rest) and the gap between two, the dashes'
+# right end, and a chevron each side while it has focus.
+DASHES_BOX = (WIDTH - SAFE_X - 320, SAFE_Y, 320, 48)
+DASH_HEIGHT, DASH_LONG, DASH_SHORT, DASH_GAP = 6, 56, 20, 12
+CHEVRON = 24
+DASHES_END = DASHES_BOX[2] - CHEVRON - DASH_GAP
 
 # An item's page (TvItemScreen).
 ITEM_HERO = 3010
@@ -256,6 +307,10 @@ ITEM_INFO_LINE = 3055  # an episode's "Season 1 · Episode 3 · 45 min"
 ITEM_SEASONS = 3060  # the season tabs
 ITEM_ROWS = 3200
 ITEM_SLOTS = 4  # episodes (an artist's albums, an album's tracks), extras, cast, more like this
+# An audiobook's page is an item page: how far the profile is in it, a bar
+# under its line of how much is heard (BookView's).
+ITEM_BAR = 12001
+ITEM_BAR_WIDTH = 480
 
 # A library (TvLibraryScreen): its tabs, its controls, its grid; its
 # Recommended tab's rows.
@@ -289,7 +344,7 @@ LIBRARY_SLOTS = 10
 SEARCH_FIELD = 5011
 SEARCH_EMPTY_TITLE, SEARCH_EMPTY_BODY = 5012, 5013
 SEARCH_ROWS = 5200
-SEARCH_SLOTS = 7  # movies, shows, episodes, people, music, Live TV's channels and Discover
+SEARCH_SLOTS = 8  # movies, shows, episodes, music, audiobooks, Live TV's channels, people and Discover
 
 # A grid page: playlists, a playlist, collections, a collection, a person.
 GRID_TITLE, GRID_SUBTITLE = 6011, 6012
@@ -352,6 +407,37 @@ LIVE_LOGO = (160, 90)
 LIVE_PANEL_X = LIVE_LIST_X + LIVE_LIST_WIDTH + 32
 LIVE_PANEL_WIDTH = WIDTH - SAFE_X - LIVE_PANEL_X
 LIVE_PICTURE_HEIGHT = LIVE_PANEL_WIDTH * 9 // 16
+
+
+# Appearance (TvAppearanceScreen, docs/THEMES.md): the title, Theme and its
+# hint on one line, the themes as cards five to a row, Accent and its hint,
+# and the accents as chips in a row, all on one screen.
+APPEARANCE_TITLE = 14011
+APPEARANCE_THEME, APPEARANCE_THEME_HINT = 14012, 14013
+APPEARANCE_ACCENT, APPEARANCE_ACCENT_HINT = 14014, 14015
+APPEARANCE_THEMES = 14020
+APPEARANCE_ACCENTS = 14030
+APPEARANCE_THEMES_TOP = 224
+APPEARANCE_CARD = (302, 288)
+APPEARANCE_GAP = 30
+APPEARANCE_PER_ROW = 5
+APPEARANCE_PREVIEW = (282, 159)  # 16:9, 10 in from the card's edges
+APPEARANCE_ACCENTS_TOP = 938
+APPEARANCE_CHIP = 76  # an accent chip's height; its width is its name's
+APPEARANCE_CHIPS = 7  # Default, then each accent
+
+
+def accent_chip(i: int) -> tuple:
+    """Accent chip `i`'s group, button (its name), fill, edge, focus ring,
+    swatch, the swatch's edge, and the ring and check of the one in use."""
+    base = 14100 + i * 10
+    return tuple(range(base, base + 9))
+
+
+def accent_chip_width(name_width: float) -> int:
+    """An accent chip as wide as its name: 20 of room, the 40 swatch, 16,
+    the name, then 28."""
+    return int(round(20 + 40 + 16 + name_width + 28))
 
 
 # Signing in (signin.py, TvLinkScreen): the code in two halves, the steps

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_channel">Downloads</string>
+    <string name="downloads_channel_description">Wie weit die Downloads sind</string>
+
+    <string name="downloads_notification_downloading">%1$s wird heruntergeladen</string>
+    <string name="downloads_notification_progress">%1$s von %2$s</string>
+    <string name="downloads_notification_progress_more">%1$s von %2$s · %3$d weitere</string>
+    <string name="downloads_notification_waiting">Downloads warten auf WLAN</string>
+    <string name="downloads_notification_waiting_text">Sie laufen im WLAN weiter oder über mobile Daten, wenn du das in den Einstellungen erlaubst.</string>
+    <string name="downloads_notification_waiting_server">Downloads warten auf deinen Server</string>
+    <string name="downloads_notification_waiting_server_text">Sie laufen weiter, sobald er wieder antwortet, etwa wenn du die App zu Hause öffnest.</string>
+    <string name="downloads_notification_starting">Downloads werden vorbereitet</string>
+    <string name="downloads_notification_converting">%1$s wird vorbereitet</string>
+    <string name="downloads_notification_converting_text">Der Server erstellt die Datei für dieses Smartphone · %1$d%%</string>
+
+    <string name="downloads_error_missing">Die heruntergeladene Datei ist weg</string>
+    <string name="downloads_error_no_space">Nicht genug Speicherplatz auf diesem Gerät</string>
+    <string name="downloads_error_no_conversions">Der Server kann keine kleineren Downloads erstellen: Wähle Original unter Einstellungen → Downloads</string>
+    <string name="downloads_error_conversion">Der Server konnte die Datei für dieses Gerät nicht erstellen</string>
+    <string name="downloads_error_conversion_said">Der Server konnte die Datei für dieses Gerät nicht erstellen: %1$s</string>
+    <string name="downloads_error_sign_in">Melde dich erneut am Server an, um das herunterzuladen</string>
+    <string name="downloads_error_gone">Diese Datei ist nicht mehr auf dem Server</string>
+    <string name="downloads_error_server">Der Server konnte diese Datei nicht senden (%1$d)</string>
+</resources>

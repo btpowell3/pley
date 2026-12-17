@@ -143,8 +143,8 @@ public static class NextUp
         return at < 0 || at + 1 >= videos.Count ? null : videos[at + 1];
     }
 
-    /// <summary>Where <paramref name="next"/> starts: from the start when watched, else its resume point.</summary>
-    public static long StartOf(ItemSummary next) => next.UserState.Watched ? 0 : next.UserState.PositionMs;
+    /// <summary>Where <paramref name="next"/> starts: its resume point, a rewatch's too.</summary>
+    public static long StartOf(ItemSummary next) => next.UserState.PositionMs;
 
     /// <summary>"S1 E2" for an episode, null otherwise.</summary>
     public static string? LabelOf(ItemSummary next) =>

@@ -17,7 +17,8 @@
              chosen, beside a filter set). -->
         <field id="chips" type="array" onChange="onChips" />
         <!-- "tabs" (words alone, the current tab on surface3), "chips"
-             (surface3) or "buttons" (pills inside the control's edge). -->
+             (surface3, the current one's icon in the accent) or "buttons"
+             (pills inside the control's edge). -->
         <field id="look" type="string" value="tabs" />
         <!-- The room either side of a chip's words, both sides together,
              for chips of width 0. -->

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_onboarding_servers_title">サーバーを選択</string>
+    <string name="tv_onboarding_on_network">このネットワーク上</string>
+    <string name="tv_onboarding_unreachable">接続できません</string>
+    <string name="tv_onboarding_lookalike">保存したサーバーではありません</string>
+    <string name="tv_onboarding_unencrypted">暗号化なし</string>
+    <string name="tv_onboarding_searching">ネットワーク上のPleyを探しています…</string>
+    <string name="tv_onboarding_none_found">サーバーが見つかりません。このテレビとサーバーが同じネットワークにあることを確認してください。</string>
+    <string name="tv_onboarding_enter_address">アドレスを入力</string>
+    <string name="tv_onboarding_search_network">このネットワークを検索</string>
+    <string name="tv_onboarding_sweeping">%1$sを確認中…</string>
+    <string name="tv_onboarding_sweeping_network">このネットワークを確認中…</string>
+    <string name="tv_onboarding_demo">デモサーバーを使う</string>
+    <string name="tv_onboarding_demo_starting">デモサーバーを起動中…</string>
+    <string name="tv_onboarding_connecting">%1$sに接続中…</string>
+    <string name="tv_onboarding_forget_hint">保存したサーバーでOKを長押しすると、そのサーバーを削除できます。</string>
+    <string name="tv_onboarding_forget_title">「%1$s」を削除しますか？</string>
+    <string name="tv_onboarding_forget_body">このテレビをサーバーからサインアウトし、サーバーについて保存したデータを削除します。</string>
+    <string name="tv_onboarding_forget">削除</string>
+    <string name="tv_onboarding_cancel">キャンセル</string>
+
+    <string name="tv_onboarding_access_title">ネットワークでPleyを許可</string>
+    <string name="tv_onboarding_access_body">Pleyはホームネットワーク上でサーバーを探します。このネットワーク上のデバイスへのアクセスを許可してください。</string>
+    <string name="tv_onboarding_continue">続行</string>
+    <string name="tv_onboarding_access_denied">自宅のサーバーを見つけて接続するには、Pleyにネットワーク上のデバイスへのアクセスを許可する必要があります。</string>
+    <string name="tv_onboarding_open_settings">設定を開く</string>
+
+    <string name="tv_onboarding_problem_unreachable">%1$sに接続できませんでした：%2$s</string>
+    <string name="tv_onboarding_problem_not_pley">%1$sで応答がありますが、Pleyではありません。</string>
+    <string name="tv_onboarding_problem_unencrypted">%1$sは暗号化されていないため、視聴内容が途中で読み取られるおそれがあります。httpsのアドレスがあればそちらを使うか、もう一度「接続」を押してこのまま続けてください。</string>
+    <string name="tv_onboarding_problem_address">nas、192.168.1.20、pley.example.com のようなアドレスを入力してください。</string>
+
+    <string name="tv_onboarding_address_title">サーバーのアドレスを入力</string>
+    <string name="tv_onboarding_address_placeholder">192.168.1.20 または pley.example.com</string>
+    <string name="tv_onboarding_address_hint">既定ではポート7539を使います。</string>
+    <string name="tv_onboarding_connect">接続</string>
+    <string name="tv_onboarding_checking">確認中…</string>
+
+    <string name="tv_onboarding_link_title">Pleyにサインイン</string>
+    <string name="tv_onboarding_two_step_required">このサーバーでは2段階サインインが必要です。まだ設定していない場合は、スマートフォンで設定します。</string>
+    <string name="tv_onboarding_link_scan_step">スマートフォンでコードをスキャン</string>
+    <string name="tv_onboarding_link_go_to">または次のアドレスにアクセスして</string>
+    <string name="tv_onboarding_link_enter_step">このコードを入力</string>
+    <string name="tv_onboarding_link_same_wifi">スマートフォンはこのテレビと同じWi-Fiに接続してください。</string>
+    <string name="tv_onboarding_link_other_device">または、サインイン済みのデバイスでPleyを開き「テレビをリンク」へ</string>
+    <string name="tv_onboarding_link_scan">スマートフォンのカメラでスキャン</string>
+    <string name="tv_onboarding_change_server">サーバーを変更</string>
+    <string name="tv_onboarding_waiting">承認を待っています…</string>
+    <string name="tv_onboarding_getting_code">コードを取得中…</string>
+    <string name="tv_onboarding_declined">リクエストが拒否されました</string>
+    <string name="tv_onboarding_expired">コードの有効期限が切れました。OKを押すと新しいコードを取得します</string>
+    <string name="tv_onboarding_new_code">新しいコードを取得</string>
+    <string name="tv_onboarding_retrying">サーバーに接続できません。%1$d秒後に再試行します</string>
+    <string name="tv_onboarding_signed_in">%1$sとしてサインインしました</string>
+    <string name="tv_onboarding_signed_in_plain">サインインしました</string>
+    <string name="tv_onboarding_code_label">コード：%1$s</string>
+
+    <string name="tv_onboarding_whos_watching">誰が視聴しますか？</string>
+    <string name="tv_onboarding_has_pin">%1$s、PINで保護</string>
+    <string name="tv_onboarding_enter_pin">%1$sのPINを入力</string>
+    <string name="tv_onboarding_pin_hint">リモコンの数字キーでも入力できます。</string>
+    <plurals name="tv_onboarding_pin_entered">
+        <item quantity="other">%1$d桁入力済み</item>
+    </plurals>
+    <string name="tv_onboarding_digit">数字%1$d</string>
+    <string name="tv_onboarding_delete">削除</string>
+    <string name="tv_onboarding_ok">OK</string>
+    <string name="tv_onboarding_use_another">別のプロフィールを使う</string>
+    <string name="tv_onboarding_approve_title">スマートフォンで承認</string>
+    <string name="tv_onboarding_approve_body">%1$sのプロフィールにはパスワードが必要です。Pleyにサインインしているスマートフォンでこのコードを承認し、そこで%1$sを選んでください。</string>
+    <string name="tv_onboarding_another_profile">別のプロフィールでサインイン</string>
+    <string name="tv_onboarding_another_body">Pleyにサインインしているスマートフォンでこのコードを承認し、そこでプロフィールを選んでください。</string>
+    <string name="tv_onboarding_retry">再試行</string>
+</resources>

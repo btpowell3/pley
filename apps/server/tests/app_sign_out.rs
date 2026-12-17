@@ -5,7 +5,7 @@
 //! exchanged yet end with the sign-ins too, and with the session that got
 //! them.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode, header};
 use pley::auth::grants::{RefreshError, RefreshInput};

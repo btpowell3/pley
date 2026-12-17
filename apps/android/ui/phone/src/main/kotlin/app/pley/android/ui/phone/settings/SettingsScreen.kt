@@ -10,13 +10,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaLibraryInfo
 import androidx.media3.common.util.UnstableApi
+import app.pley.android.common.DateTimes
 import app.pley.android.common.Language
 import app.pley.android.data.FrameRateMatching
 import app.pley.android.data.GridDensity
@@ -33,10 +37,12 @@ import app.pley.android.data.SubtitleFont
 import app.pley.android.designsystem.R as DesignR
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.asString
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.designsystem.theme.Appearance
 import app.pley.android.player.subtitles.CaptionLook
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.downloads.DownloadsViewModel
+import app.pley.android.screens.settings.DateTimeLabels
 import app.pley.android.screens.settings.LanguageUiState
 import app.pley.android.screens.settings.LanguageViewModel
 import app.pley.android.screens.settings.SettingsUiState
@@ -59,8 +65,9 @@ import app.pley.android.screens.R as ScreensR
 
 /**
  * This phone's settings (design spec §4.8; P5-ACCOUNT): the account's
- * language, quality on Wi-Fi and on mobile data, matching the refresh rate
- * (only when seamless, or off), autoplay, the playback details overlay,
+ * language, how dates and times are written (Date format and Time format,
+ * on this phone), quality on Wi-Fi and on mobile data, matching the
+ * refresh rate (only when seamless, or off), autoplay, the playback details overlay,
  * the subtitles' size and background, the theme (Appearance), the grid's density, the private
  * sign-in tab, and About (with TMDB's notice). Every change is saved at
  * once.
@@ -80,6 +87,8 @@ internal fun SettingsScreen() {
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     val list = rememberLazyListState()
     val s = state.settings
+    // Made again as a sheet opens: its choices write the time it opened.
+    val dates = rememberDateTimeLabels(sheet)
     Column(Modifier.fillMaxSize().testTag(SETTINGS_PAGE)) {
         PleyTopAppBar(title = stringResource(R.string.account_settings), onBack = navigator::back, scrolled = { list.canScrollBackward })
         val metrics = LocalPhoneMetrics.current
@@ -101,6 +110,24 @@ internal fun SettingsScreen() {
                             onClick = { sheet = Sheet.Language },
                         )
                     }
+                }
+            }
+            // How dates and times are written, on this phone alone.
+            item(key = "dates") {
+                SettingsGroup(null, Modifier.widthIn(max = MAX_WIDTH), footer = stringResource(ScreensR.string.dates_hint)) {
+                    SettingsRow(
+                        stringResource(ScreensR.string.dates_date_format),
+                        value = dates.date(s.dateFormat),
+                        icon = PleyIcons.CalendarDays,
+                        onClick = { sheet = Sheet.DateFormat },
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        stringResource(ScreensR.string.dates_time_format),
+                        value = dates.time(s.timeFormat),
+                        icon = PleyIcons.Clock,
+                        onClick = { sheet = Sheet.TimeFormat },
+                    )
                 }
             }
             item(key = "playback") {
@@ -276,7 +303,7 @@ internal fun SettingsScreen() {
             }
         }
     }
-    SettingsSheet(sheet, state, model, language, languageModel::choose, onDismiss = { sheet = null })
+    SettingsSheet(sheet, state, model, language, languageModel::choose, dates, onDismiss = { sheet = null })
     if (confirmDeleteAll) {
         ConfirmDialog(
             title = stringResource(R.string.downloads_delete_all_title),
@@ -296,6 +323,8 @@ internal fun SettingsScreen() {
 /** The choice being made, if any. */
 private enum class Sheet {
     Language,
+    DateFormat,
+    TimeFormat,
     QualityHome,
     QualityMobile,
     DownloadQuality,
@@ -315,6 +344,7 @@ private fun SettingsSheet(
     model: SettingsViewModel,
     language: LanguageUiState,
     onLanguage: (Language?) -> Unit,
+    dates: DateTimeLabels,
     onDismiss: () -> Unit,
 ) {
     val s = state.settings
@@ -324,6 +354,20 @@ private fun SettingsSheet(
             choices = language.choices.map { Choice(it, language.label(it).asString()) },
             selected = language.chosen,
             onPick = onLanguage,
+            onDismiss = onDismiss,
+        )
+        Sheet.DateFormat -> ChoiceSheet(
+            title = stringResource(ScreensR.string.dates_date_format),
+            choices = dates.dateStyles.map { Choice(it, dates.date(it)) },
+            selected = s.dateFormat,
+            onPick = model::setDateFormat,
+            onDismiss = onDismiss,
+        )
+        Sheet.TimeFormat -> ChoiceSheet(
+            title = stringResource(ScreensR.string.dates_time_format),
+            choices = dates.timeStyles.map { Choice(it, dates.time(it)) },
+            selected = s.timeFormat,
+            onPick = model::setTimeFormat,
             onDismiss = onDismiss,
         )
         Sheet.QualityHome, Sheet.QualityMobile -> {
@@ -393,6 +437,20 @@ private fun SettingsSheet(
         }
         null -> Unit
     }
+}
+
+/**
+ * The Date and Time format choices' words, with today's date and the time now; made again as [open], the language
+ * shown, the server's default formats (Automatic's) or the device's clock setting changes.
+ */
+@Composable
+private fun rememberDateTimeLabels(open: Sheet?): DateTimeLabels {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val locale = shownLocale()
+    val server by DateTimes.serverFormats.collectAsState()
+    val clock = DateTimes.writing.collectAsState().value.clockChanges
+    return remember(context, resources, locale, open, server, clock) { DateTimeLabels(resources, context, locale, server) }
 }
 
 /** "Original", "Automatic", "8 Mbps 1080p", as the player's menu says them. */

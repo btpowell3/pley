@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlists_count_items">
+        <item quantity="other">항목 %1$,d개</item>
+    </plurals>
+</resources>

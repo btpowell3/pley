@@ -84,6 +84,9 @@ struct Sim {
     ended: bool,
     events: VecDeque<EngineEvent>,
     tracks: Vec<AudioTrack>,
+    /// What it says of a picture ([`PlayerEngine::has_video`]); none: a picture when the source
+    /// has video facts, else not known.
+    has_video: Option<bool>,
     switched: Vec<usize>,
     frames: Option<(u64, u64)>,
     rect: Option<Rect>,
@@ -189,6 +192,7 @@ impl SimEngine {
             ended: false,
             events: VecDeque::new(),
             tracks: Vec::new(),
+            has_video: None,
             switched: Vec::new(),
             frames: None,
             rect: None,
@@ -393,6 +397,14 @@ impl PlayerEngine for SimEngine {
         self.sim().network_asks += 1;
         None
     }
+
+    fn has_video(&self) -> Option<bool> {
+        let s = self.sim();
+        if !s.open {
+            return None;
+        }
+        s.has_video.or_else(|| s.source.as_ref().and_then(|r| r.video.as_ref()).map(|_| true))
+    }
 }
 
 impl SimHandle {
@@ -440,6 +452,12 @@ impl SimHandle {
     /// The audio tracks it lists when a source opens.
     pub fn set_tracks(&self, tracks: Vec<AudioTrack>) {
         self.sim().tracks = tracks;
+    }
+
+    /// What it says of a source's picture once open: `Some(false)` lists sound and no video, none
+    /// goes by the source's video facts.
+    pub fn set_has_video(&self, has_video: Option<bool>) {
+        self.sim().has_video = has_video;
     }
 
     /// Whether it plays at other speeds.

@@ -1,0 +1,65 @@
+{
+  "network": {
+    "cancelled": "abgebrochen",
+    "timedOut": "keine Antwort in der erwarteten Zeit",
+    "refused": "dort antwortet nichts",
+    "unknownHost": "diese Adresse ist in diesem Netzwerk unbekannt",
+    "secureConnection": "die sichere Verbindung ist fehlgeschlagen",
+    "tooBig": "die Antwort des Servers ist zu groß",
+    "connectionFailed": "die Verbindung zum Server ist fehlgeschlagen",
+    "anotherDevice": "dort antwortet ein anderes Gerät",
+    "serverFailed": "der Server konnte nicht antworten"
+  },
+  "server": {
+    "refused": "der Server hat abgelehnt (HTTP {{status}})",
+    "refusedCode": "der Server hat abgelehnt ({{code}})",
+    "couldntAnswer": "der Server konnte nicht antworten (HTTP {{status}})",
+    "stoppedByAdmin": "Die Wiedergabe wurde vom Administrator des Servers gestoppt",
+    "signedOut": "du wurdest abgemeldet: melde dich erneut an",
+    "unreadable": "die Antwort des Servers ist nicht lesbar: läuft dort Pley, und ist es aktuell?",
+    "check": "{{reason}} Prüfe, ob der Server läuft und dieses Gerät in seinem Netzwerk ist."
+  },
+  "signIn": {
+    "tooOld": "dieser Server ist zu alt für diese App",
+    "noCodes": "dieser Server kann Fernseher noch nicht per Code anmelden: aktualisiere ihn",
+    "widerScope": "der Server hat mehr erlaubt, als diese App anfragt: abgemeldet",
+    "unencrypted": "die Adresse dieses Servers ist nicht in deinem Netzwerk und seine Verbindung ist nicht verschlüsselt: öffne ihn zum Anmelden über seine https-Adresse",
+    "notAddress": "das ist keine Serveradresse",
+    "unknownApp": "dieser Server kennt die TV-Apps von Pley noch nicht: aktualisiere ihn",
+    "busy": "gerade melden sich hier zu viele Fernseher an: versuche es in einer Minute erneut",
+    "codeSpent": "dieser Code funktioniert nicht mehr: hol dir einen neuen",
+    "unreadable": "die Antwort des Servers ist nicht lesbar: versuche es erneut",
+    "approveElsewhere": "dieser Server schickt zum Genehmigen von Fernsehern an eine andere Adresse: Pley unterstützt das nicht",
+    "signInElsewhere": "dieser Server schickt Apps zum Anmelden an eine andere Adresse: Pley unterstützt das nicht",
+    "callsItself": "dieser Server nennt sich {{address}}: öffne ihn unter dieser Adresse oder prüfe, ob der Proxy davor den Host-Header weitergibt",
+    "unreachable": "der Server ist nicht erreichbar: prüfe seine Adresse und ob er läuft",
+    "otherServer": "diese Tokens gehören zu einem anderen Server"
+  },
+  "oauth": {
+    "invalidClient": "der Server kennt diese App nicht",
+    "unauthorizedClient": "der Server erlaubt dieser App diese Art der Anmeldung nicht",
+    "invalidGrant": "der Server hat diese Anmeldung abgelehnt",
+    "accessDenied": "die Anmeldung wurde abgelehnt",
+    "expiredToken": "der Code ist abgelaufen",
+    "invalidScope": "der Server hat abgelehnt, was diese App angefragt hat",
+    "invalidRequest": "der Server hat die Anfrage nicht verstanden",
+    "unsupportedGrantType": "der Server unterstützt diese Art der Anmeldung nicht"
+  },
+  "profiles": {
+    "wrongPin": "Falsche PIN.",
+    "throttled": "zu viele falsche PINs: versuche es in ein paar Minuten erneut",
+    "pinLocked": "Die PIN dieses Profils ist nach zu vielen Fehlversuchen gesperrt. Der Inhaber oder ein Administrator kann sie zurücksetzen.",
+    "needsPassword": "Dieses Profil braucht sein Passwort: Melde dich erneut an, um es zu nutzen.",
+    "notAllowed": "Du kannst nicht zu diesem Profil wechseln.",
+    "cantSwitch": "Diese Anmeldung kann keine Profile wechseln: Melde dich erneut an, um es zu erlauben.",
+    "ticketSpent": "Diese Übertragung kann keine Profile mehr wechseln: Streame sie erneut.",
+    "unreachable": "Dein Server ist nicht erreichbar: {{reason}}.",
+    "signedOut": "Du wurdest abgemeldet: Melde dich erneut an.",
+    "refused": "Der Server hat abgelehnt: Versuche es erneut."
+  },
+  "connect": {
+    "badAddress": "Gib eine Adresse ein, etwa nas, 192.168.1.20 oder pley.example.com.",
+    "notPley": "Unter {{address}} antwortet etwas, aber es ist nicht Pley.",
+    "unreachable": "{{address}} ist nicht erreichbar: {{reason}}."
+  }
+}

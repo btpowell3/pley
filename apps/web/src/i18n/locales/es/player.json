@@ -41,7 +41,6 @@
     "reachHint": "Comprueba que el servidor esté encendido y que este dispositivo esté en su red.",
     "errorTitle": "Error de reproducción",
     "errors": {
-      "noHls": "Este navegador no puede reproducir transmisiones HLS.",
       "failed": "La reproducción falló ({{details}}).",
       "cantPlay": "Este video no se puede reproducir en tu navegador.",
       "sameSpot": "Este video no se reproduce en este navegador: se detiene en el mismo punto cada vez.",
@@ -161,7 +160,7 @@
   "find": {
     "notSetUp": "La búsqueda de subtítulos no está configurada en este servidor.",
     "searchNeedsUpdate": "Este servidor no puede buscar subtítulos: necesita una actualización.",
-    "setUp": "Configúrala en Ajustes → Servidor",
+    "setUp": "Configúrala en Ajustes → Metadatos",
     "language": "Idioma de los subtítulos",
     "fileLanguage": "Idioma de los subtítulos",
     "searching": "Buscando…",
@@ -185,7 +184,6 @@
     "stoppedElsewhere": "La reproducción se detuvo desde otro dispositivo.",
     "stoppedByAdmin": "El administrador del servidor detuvo la reproducción.",
     "failed": "La reproducción falló",
-    "noHls": "Este navegador no puede reproducir transmisiones HLS",
     "noSound": "No hay salida de sonido: revisa los altavoces o los auriculares"
   },
   "book": {
@@ -196,5 +194,10 @@
     "forward_one": "Avanzar {{count}} segundo",
     "forward_many": "Avanzar {{count}} segundos",
     "forward_other": "Avanzar {{count}} segundos"
+  },
+  "noStreams": {
+    "gstreamer": "Falta GStreamer. Instala los complementos de GStreamer de tu distribución.",
+    "mse": "Las Media Source Extensions están desactivadas. En Firefox, activa media.mediasource.enabled en about:config.",
+    "formats": "Este navegador no puede reproducir las transmisiones de Pley. En Firefox, activa media.mediasource.mp4.enabled en about:config."
   }
 }

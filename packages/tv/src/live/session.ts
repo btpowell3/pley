@@ -144,6 +144,18 @@ const STALL_GIVE_UP_MS = 20_000;
 const PLAN_MS = 2_500;
 
 /**
+ * Whether the channel the TV plays has a picture, as the server's plan
+ * says: the transcoder sends the TV only the streams it found, so a plan
+ * without video is a stream without one. `null` before it is known, and
+ * from a server whose plan doesn't say what it makes of the video.
+ */
+function planHasVideo(plan: SessionPlan | null): boolean | null {
+  if (!plan) return null;
+  if (plan.video_codec) return true;
+  return plan.video === "none" ? false : null;
+}
+
+/**
  * A live channel playing on the TV's own player (the web's LivePlayerPage
  * without the page): watching it on the server with this TV's id and a
  * keyed playlist address, the engine on that playlist from its live edge,
@@ -392,9 +404,17 @@ export class LiveController {
     this.pictureTimer = setTimeout(() => {
       this.pictureTimer = null;
       if (mine !== this.generation) return;
-      const stats = this.engineRef?.stats() ?? null;
-      this.patch({ audioOnly: !(stats && stats.width) });
+      this.patch({ audioOnly: this.soundOnly() });
     }, PICTURE_CHECK_MS);
+  }
+
+  /**
+   * Sound and no picture, as the server's plan says, else as the player
+   * lists its streams. Not known is a picture, which the radio card would
+   * hide.
+   */
+  private soundOnly(): boolean {
+    return (planHasVideo(this.state.value.plan) ?? this.engineRef?.hasVideo?.() ?? null) === false;
   }
 
   /**
@@ -542,7 +562,11 @@ export class LiveController {
       (plan) => {
         if (this.planCancel !== cancel) return;
         // Not known yet (the server is still looking at the channel): what was known stays.
-        if (plan) this.patch({ plan });
+        if (plan) {
+          // What it says of a picture is the TV's: a radio card goes up or down with it.
+          const video = planHasVideo(plan);
+          this.patch(video === null ? { plan } : { plan, audioOnly: !video });
+        }
         again();
       },
       // The server didn't answer: asked again like any other time, and a session that ended is found by the player's own failure.

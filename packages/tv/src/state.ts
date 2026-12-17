@@ -5,11 +5,13 @@ import type { Hub, HouseholdProfile, ItemDetail, Library, LiveChannel, LiveSumma
 import { origin } from "./auth/addresses";
 import { probe } from "./auth/servers";
 import { SignedOutError, Tokens, type KeyValue } from "./auth/tokens";
+import { dateFormatOf, setDateTimeFormats, setRegion, setServerFormats, timeFormatOf, uses24Hours, type DateFormat, type TimeFormat } from "./i18n/dates";
 import { deviceLanguage, language, navigatorLanguages, pickLanguage, setDeviceLanguages, setLanguage, supportedLanguage, type Language } from "./i18n";
 import { xhrTransport, type Transport } from "./net/transport";
 import type { Platform, PlayerChoice, Probe } from "./platform";
 import { CAST_SWITCH_WAIT_MS, receiverQuery } from "./player/cast";
 import { Reporter } from "./player/reporter";
+import { forgetOlderServer, RETIRED_SEEK_MEMORY_KEYS, SEEK_MEMORY_SERVER_KEY } from "./player/seekmemory";
 import { isSummary, newsKeys, newsText, readyNews, readyText, statusFromRequest, titleKey } from "./requests";
 import type { SubtitleFont, SubtitlePosition } from "./subs/style";
 import { OffsetStore } from "./subs/sync";
@@ -32,8 +34,14 @@ export interface Settings {
   passthroughTrueHd: boolean;
   /** Send DTS to the receiver as it is. */
   passthroughDts: boolean;
+  /** Surround sound in streams, on a TV that asks (`asksStreamSurround`): on until it is turned off. */
+  streamSurround: boolean;
   /** Which of the TV's players plays videos: picked for each (`auto`), or always AVPlay. */
   player: PlayerChoice;
+  /** How dates are written, apart from the language: Automatic until one is picked. */
+  dateFormat: DateFormat;
+  /** A 24- or 12-hour clock, apart from the TV's: Automatic (the TV's) until one is picked. */
+  timeFormat: TimeFormat;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -47,7 +55,10 @@ const DEFAULT_SETTINGS: Settings = {
   quality: "auto",
   passthroughTrueHd: false,
   passthroughDts: false,
+  streamSurround: true,
   player: "auto",
+  dateFormat: "auto",
+  timeFormat: "auto",
 };
 
 const SERVER_KEY = "pley.server";
@@ -89,6 +100,8 @@ const NOTICES_KEPT = 3;
 const LANGUAGE_KEY = "pley.language";
 /** The language picked on this TV with the globe, as the web app keeps its own. */
 const DEVICE_LANGUAGE_KEY = "pley.deviceLanguage";
+/** The server's default date and time formats, as it last said them, with its address: the next start writes in them before it answers. */
+const SERVER_FORMATS_KEY = "pley.serverFormats";
 
 /** News of requests popped up over the pages: on TVs, only what is ready to watch. */
 export interface RequestNotice {
@@ -319,7 +332,11 @@ export class AppState {
     const kept = readJson<Partial<Settings>>(this.store, SETTINGS_KEY) ?? {};
     // Original was the default before Automatic, and was saved along with any other setting: unless picked, it is Automatic now.
     if (kept.quality === "original" && this.store.get(QUALITY_PICKED_KEY) !== "1") delete kept.quality;
-    this.settings.value = { ...DEFAULT_SETTINGS, ...kept };
+    this.settings.value = { ...DEFAULT_SETTINGS, ...kept, dateFormat: dateFormatOf(kept.dateFormat), timeFormat: timeFormatOf(kept.timeFormat) };
+    setRegion(() => this.platform.region?.());
+    setDateTimeFormats(this.settings.value.dateFormat, this.settings.value.timeFormat);
+    // Seek refusals learned under rules since changed: learned again.
+    for (const key of RETIRED_SEEK_MEMORY_KEYS) this.store.remove(key);
     const server = this.store.get(SERVER_KEY);
     if (server) {
       // Kept for the server in use before they were kept per server.
@@ -378,6 +395,9 @@ export class AppState {
     this.api.value = new Api(home, this.tokens, this.http);
     this.signedOut.value = false;
     this.serverLanguage.value = undefined;
+    // This server's default formats as it last said them, until it answers.
+    const formats = readJson<{ date?: unknown; time?: unknown }>(this.store, `${SERVER_FORMATS_KEY}.${home}`);
+    setServerFormats(formats?.date ?? null, formats?.time ?? null);
     this.languageMissing.value = false;
     void this.loadServerLanguage();
   }
@@ -542,6 +562,9 @@ export class AppState {
     this.api.value = null;
     this.tokens = null;
     this.serverLanguage.value = undefined;
+    this.store.remove(`${SERVER_FORMATS_KEY}.${server}`);
+    this.store.remove(`${SEEK_MEMORY_SERVER_KEY}.${server}`);
+    setServerFormats(null, null);
     this.languageMissing.value = false;
   }
 
@@ -625,10 +648,25 @@ export class AppState {
   }
 
   updateSettings(patch: Partial<Settings>): void {
-    if ("passthroughTrueHd" in patch || "passthroughDts" in patch) this.capsPromise = null;
+    if ("passthroughTrueHd" in patch || "passthroughDts" in patch || "streamSurround" in patch) this.capsPromise = null;
     this.settings.value = { ...this.settings.value, ...patch };
     this.store.set(SETTINGS_KEY, JSON.stringify(this.settings.value));
     if ("quality" in patch) this.store.set(QUALITY_PICKED_KEY, "1");
+    if ("dateFormat" in patch || "timeFormat" in patch) setDateTimeFormats(this.settings.value.dateFormat, this.settings.value.timeFormat);
+  }
+
+  /** Whether the TV itself tells the time in 24 hours: what Time format's Automatic follows (a TV that can't say doesn't). */
+  deviceClock24(): boolean {
+    try {
+      return this.platform.clock24();
+    } catch {
+      return false;
+    }
+  }
+
+  /** Whether times are written on a 24-hour clock: the Time format picked, else the TV's. */
+  clock24(): boolean {
+    return uses24Hours(this.deviceClock24(), this.settings.value.timeFormat);
   }
 
   // ---- the language
@@ -638,7 +676,7 @@ export class AppState {
     return this.platform.languages?.() ?? navigatorLanguages();
   }
 
-  /** The server's language, from `GET /api/server`; asked again when its events reconnect if it didn't answer. */
+  /** The server's language and default formats, from `GET /api/server`; asked again whenever its events reconnect. */
   private async loadServerLanguage(): Promise<void> {
     const server = this.server.value;
     if (!server) return;
@@ -649,7 +687,10 @@ export class AppState {
       return;
     }
     if (!info || this.server.value !== server) return;
+    forgetOlderServer(this.store, server, info.version);
     this.serverLanguage.value = info.language;
+    setServerFormats(info.dateFormat, info.timeFormat);
+    this.store.set(`${SERVER_FORMATS_KEY}.${server}`, JSON.stringify({ date: info.dateFormat, time: info.timeFormat }));
     this.followLanguage();
   }
 
@@ -1020,7 +1061,7 @@ export class AppState {
     if (fresh) this.capsPromise = null;
     if (!this.capsPromise) {
       const s = this.settings.value;
-      const asked = this.platform.probe({ truehd: s.passthroughTrueHd, dts: s.passthroughDts }).catch(() => null);
+      const asked = this.platform.probe({ truehd: s.passthroughTrueHd, dts: s.passthroughDts, streamSurround: s.streamSurround }).catch(() => null);
       this.capsPromise = asked;
       void asked.then((probe) => {
         if (this.capsPromise === asked) this.probed.value = probe;
@@ -1081,7 +1122,8 @@ export class AppState {
     // The server may have restarted, newer: one without requests is asked again.
     this.requestsMissing = false;
     void this.loadRequests();
-    if (this.serverLanguage.value === undefined) void this.loadServerLanguage();
+    // An administrator may have changed the server's language or default formats while the TV was on.
+    void this.loadServerLanguage();
     if (down) this.requestsChanged(null);
     if (away || Date.now() - this.lastSync > 30_000) {
       this.lastSync = Date.now();

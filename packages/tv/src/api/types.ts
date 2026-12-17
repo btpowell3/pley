@@ -24,7 +24,7 @@ export interface User {
   audio_language: string | null;
   subtitle_language: string | null;
   subtitle_mode: SubtitleMode;
-  /** The language Pley is in for the account ("en", "fr", "es", "zh-CN", "zh-TW"); `null` for the server's. Absent from servers before it. */
+  /** The language Pley is in for the account ("en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"); `null` for the server's. Absent from servers before it. */
   language?: string | null;
   /** An app's token: what it was allowed ("library play"). */
   scope?: string;
@@ -134,7 +134,7 @@ export interface Marker {
   kind: MarkerKind;
   start_ms: number;
   end_ms: number;
-  source: "chapter" | "fingerprint" | "frames";
+  source: "chapter" | "fingerprint" | "frames" | "introdb";
 }
 
 export interface Chapter {
@@ -405,7 +405,8 @@ export interface ClientCaps {
   /** `variants`: moves between a multivariant playlist's sizes by itself (adaptive bitrate). */
   /**
    * `audio`, `audio_channels`: what the player plays in a stream's segments,
-   * when that is less than from a file. The app's own: a stream is asked for
+   * when that is less than from a file (the channels are AAC's: AC-3 and
+   * E-AC-3 in `audio` are taken in 5.1). The app's own: a stream is asked for
    * with only these (`streamingCaps`, which takes them out); a file played as
    * it is sends them too, and the server ignores them.
    */
@@ -443,6 +444,10 @@ export interface PlaybackRequest {
   controls?: Control[];
   /** Always "tv" from here: remotes tell the TVs among the user's devices by it. */
   device_kind?: DeviceKind;
+  /** Why the player asks again after its last session failed, for the server's log (docs/API.md). */
+  fallback_reason?: "unplayable" | "audio_unplayable" | "not_smooth" | "seek_refused";
+  /** The name the TV's player gave the failure it asks again after ("PLAYER_ERROR_NOT_SUPPORTED_FILE"). */
+  player_error?: string;
   caps: ClientCaps;
 }
 
