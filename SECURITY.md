@@ -398,6 +398,11 @@ other apps (`pley_ct_…`), never with a session's
 - No other site may frame Pley (`frame-ancestors 'none'`,
   `X-Frame-Options: DENY`). Answers carry `nosniff` and
   `Referrer-Policy: same-origin`.
+- Search engines are asked to list nothing: every answer carries
+  `X-Robots-Tag: noindex, nofollow`, the web app's page says the same in
+  a `robots` meta tag, and `/robots.txt` disallows everything. This asks;
+  it doesn't stop a crawler that ignores it, which still gets only what
+  anyone without a sign-in gets.
 - CORS opens the API to Pley's packaged TV apps' origins alone. Keyed
   media addresses answer it to any origin, for players such as a Cast
   receiver's page: they take no cookie or token, so another site's page

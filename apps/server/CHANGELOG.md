@@ -16,6 +16,10 @@ describes how they are made.
   on your network. Its guide comes from SiliconDust unless you give
   another.
 
+### Changed
+
+- Search engines are asked not to list a Pley server's pages.
+
 ## [0.1.31] - 2026-12-20
 
 ### Changed

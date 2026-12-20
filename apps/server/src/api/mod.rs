@@ -269,7 +269,14 @@ pub fn router(state: AppState) -> Router {
         // Before the web app's pages, which would answer any path.
         .route("/.well-known/oauth-authorization-server", get(oauth::metadata))
         .route("/.well-known/{*rest}", any(oauth::no_document))
+        .route("/robots.txt", get(robots))
         .fallback(crate::web::static_handler)
+        // Inside the layers below, so a request that runs out of time
+        // answers its 408 with CORS and the headers every answer carries.
+        .layer(tower_http::timeout::TimeoutLayer::with_status_code(
+            axum::http::StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(60 * 30),
+        ))
         .layer(axum::middleware::from_fn(tv_app_cors))
         .layer(axum::middleware::from_fn_with_state(state.clone(), proxy_port))
         .layer(SetResponseHeaderLayer::if_not_present(
@@ -279,6 +286,7 @@ pub fn router(state: AppState) -> Router {
         .layer(SetResponseHeaderLayer::overriding(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff")))
         .layer(SetResponseHeaderLayer::overriding(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY")))
         .layer(SetResponseHeaderLayer::overriding(header::REFERRER_POLICY, HeaderValue::from_static("same-origin")))
+        .layer(no_index())
         .layer(SetResponseHeaderLayer::overriding(
             HeaderName::from_static("cross-origin-opener-policy"),
             HeaderValue::from_static("same-origin"),
@@ -287,10 +295,6 @@ pub fn router(state: AppState) -> Router {
         .layer(TraceLayer::new_for_http().make_span_with(|req: &axum::http::Request<_>| {
             tracing::debug_span!("http", method = %req.method(), uri = %loggable_uri(req.uri()))
         }))
-        .layer(tower_http::timeout::TimeoutLayer::with_status_code(
-            axum::http::StatusCode::REQUEST_TIMEOUT,
-            Duration::from_secs(60 * 30),
-        ))
         // The compatibility APIs' clients, before anything of pley's: the
         // Jellyfin-compatible API's first, which leaves the requests that
         // name themselves the Plex-compatible API's to it.
@@ -300,6 +304,23 @@ pub fn router(state: AppState) -> Router {
             crate::jellyfin::on_web_port,
         ))
         .with_state(state)
+}
+
+/// Search engines are asked to list nothing of a server reachable from the
+/// internet: neither its pages (sign-in, invites) nor its API's answers and
+/// pictures. The compatibility APIs, on ports of their own too, add it
+/// themselves.
+pub(crate) fn no_index() -> SetResponseHeaderLayer<HeaderValue> {
+    SetResponseHeaderLayer::overriding(
+        HeaderName::from_static("x-robots-tag"),
+        HeaderValue::from_static("noindex, nofollow"),
+    )
+}
+
+/// What crawlers may fetch: nothing. Served by pley rather than the web
+/// app's files, so it answers whether or not the web app is built.
+async fn robots() -> impl axum::response::IntoResponse {
+    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], "User-agent: *\nDisallow: /\n")
 }
 
 /// The largest body of the authorization server's endpoints (forms, and
