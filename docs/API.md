@@ -136,6 +136,10 @@ Each endpoint table has a **Who** column:
   `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`,
   `Cross-Origin-Opener-Policy: same-origin` and a `Content-Security-Policy`
   that loads only Pley's own scripts and styles.
+- Every answer, the compatibility APIs' included, carries
+  `X-Robots-Tag: noindex, nofollow`, and `GET /robots.txt` (`public`)
+  answers `User-agent: *` and `Disallow: /`: search engines are asked to
+  list nothing of a server reachable from the internet.
 - Password checks queue, a few at a time. One that has waited 10 seconds
   answers `503`, as does one the server hasn't the memory for: neither
   counts as a wrong password or PIN.
@@ -559,6 +563,7 @@ information page shows only what lists carry (Kodi).
 | GET | `/api/oauth/device/qr?code=` | `public` | where to type a TV's code, as a QR code (PNG): see [TVs](#tvs) |
 | POST | `/api/setup` | `public` | `{ username, password, setup_code }` → `{ user: User, token? }`: creates the first (admin) account and signs in |
 | POST | `/api/auth/login` | `public` | `{ username, password, code?, setup_id? }` → `{ user: User, token?, recovery_codes? }` |
+| GET | `/robots.txt` | `public` | asks every crawler to fetch nothing ([Headers](#headers)) |
 
 - `/api/server`: `id` is the one [discovery](#discovery) answers with.
   `language` is the server [language](#language), for devices in a

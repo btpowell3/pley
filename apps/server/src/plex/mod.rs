@@ -55,7 +55,7 @@ pub type Service = MapRequest<Router, fn(Request) -> Request>;
 
 pub fn service(state: AppState) -> Service {
     let info = Arc::new(PlexInfo::load(&state.config.data_dir));
-    MapRequestLayer::new(normalize as fn(Request) -> Request).layer(router(state, info))
+    MapRequestLayer::new(normalize as fn(Request) -> Request).layer(router(state, info).layer(crate::api::no_index()))
 }
 
 /// This API on pley's own port, in front of the web app and its API: see
