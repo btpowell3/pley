@@ -271,6 +271,12 @@ pub fn router(state: AppState) -> Router {
         .route("/.well-known/{*rest}", any(oauth::no_document))
         .route("/robots.txt", get(robots))
         .fallback(crate::web::static_handler)
+        // Inside the layers below, so a request that runs out of time
+        // answers its 408 with CORS and the headers every answer carries.
+        .layer(tower_http::timeout::TimeoutLayer::with_status_code(
+            axum::http::StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(60 * 30),
+        ))
         .layer(axum::middleware::from_fn(tv_app_cors))
         .layer(axum::middleware::from_fn_with_state(state.clone(), proxy_port))
         .layer(SetResponseHeaderLayer::if_not_present(
@@ -289,10 +295,6 @@ pub fn router(state: AppState) -> Router {
         .layer(TraceLayer::new_for_http().make_span_with(|req: &axum::http::Request<_>| {
             tracing::debug_span!("http", method = %req.method(), uri = %loggable_uri(req.uri()))
         }))
-        .layer(tower_http::timeout::TimeoutLayer::with_status_code(
-            axum::http::StatusCode::REQUEST_TIMEOUT,
-            Duration::from_secs(60 * 30),
-        ))
         // The compatibility APIs' clients, before anything of pley's: the
         // Jellyfin-compatible API's first, which leaves the requests that
         // name themselves the Plex-compatible API's to it.
