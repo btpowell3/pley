@@ -139,7 +139,15 @@ export interface LiveSettings {
   denied_users: Id[];
 }
 
-export type SourceKind = "m3u" | "xtream";
+export type SourceKind = "m3u" | "xtream" | "hdhomerun";
+
+/** What an HDHomeRun tuner says it is. */
+export interface HdhomerunDevice {
+  id: string;
+  name: string;
+  model: string;
+  tuners: number;
+}
 
 export interface XtreamAccount {
   status: string;
@@ -173,6 +181,7 @@ export interface LiveSource {
   guide_at: Timestamp | null;
   guide_error: string | null;
   account: XtreamAccount | null;
+  device: HdhomerunDevice | null;
   channel_count: number;
   hidden_count: number;
   guided_count: number;
@@ -200,6 +209,7 @@ export interface SourceTest {
   groups: number;
   guide_url: string | null;
   account: XtreamAccount | null;
+  device: HdhomerunDevice | null;
 }
 
 export interface LineupChannel {

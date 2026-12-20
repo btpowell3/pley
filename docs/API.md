@@ -4864,11 +4864,11 @@ interface LiveProgram {
   is_new: boolean; is_live: boolean; rating: string | null;
 }
 interface LiveSourceInput {
-  name: string; kind: "m3u" | "xtream";
-  url: string;                         // the playlist (m3u) or the Xtream server
+  name: string; kind: "m3u" | "xtream" | "hdhomerun";
+  url: string;                         // the playlist (m3u), the Xtream server, or the HDHomeRun's name or IP address on the network (hdhomerun.local, 192.168.1.20: http, no path)
   username?: string; password?: string; // Xtream
-  guide_url?: string;                  // XMLTV: a web address, or a file on this computer (/…, file://…), not a share; empty: the playlist's own (an http(s) address), or Xtream's
-  user_agent?: string; max_connections?: number /* 1 */; enabled?: boolean /* true */;
+  guide_url?: string;                  // XMLTV: a web address, or a file on this computer (/…, file://…), not a share; empty: the playlist's own (an http(s) address), Xtream's, or SiliconDust's for an HDHomeRun
+  user_agent?: string; max_connections?: number /* 1 */; enabled?: boolean /* true */; // an HDHomeRun's: its tuners, whatever is sent
   sort_groups?: boolean /* false */;  // its groups listed A to Z, by every app, not in the provider's order
   failover?: boolean /* false */;     // its channels play on another source with it too, when its connections are all in use (Watching, below)
 }
@@ -4880,6 +4880,7 @@ interface LiveSource extends Omit<LiveSourceInput, "password"> {
   account: { status: string;           // Xtream: "Active", "Expired", "Banned", "Disabled"
              expires_at: number | null; max_connections: number | null;
              active_connections: number | null; trial: boolean } | null;
+  device: { id: string; name: string; model: string; tuners: number } | null; // an HDHomeRun's, as it says
   channel_count: number; hidden_count: number; // every channel it lists, hidden ones too, and those hidden
   guided_count: number;                // its channels not hidden with programs now or ahead
   connections_in_use: number; refreshing: boolean;

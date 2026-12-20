@@ -48,9 +48,9 @@
   "page": {
     "notOpenHint": "Un administrateur peut l’ouvrir dans Paramètres → TV en direct.",
     "setUpTitle": "Regardez la TV sur Pley",
-    "setUpHint": "Ajoutez la playlist de votre fournisseur IPTV ou votre compte Xtream Codes : Pley lit ses chaînes et son guide des programmes, et tout le monde regarde via ce serveur.",
+    "setUpHint": "Ajoutez la playlist de votre fournisseur IPTV, votre compte Xtream Codes ou un tuner HDHomeRun : Pley lit ses chaînes et son guide des programmes, et tout le monde regarde via ce serveur.",
     "noChannelsTitle": "Aucune chaîne pour l’instant",
-    "noChannelsHint": "Les chaînes apparaissent ici dès qu’un administrateur ajoute un fournisseur IPTV.",
+    "noChannelsHint": "Les chaînes apparaissent ici dès qu’un administrateur ajoute un fournisseur IPTV ou un tuner.",
     "setUp": "Configurer la TV en direct",
     "hideCategories": "Masquer les catégories",
     "showCategories": "Afficher les catégories",
@@ -136,7 +136,7 @@
     "noMatch": "Aucune chaîne ne correspond."
   },
   "settings": {
-    "intro": "Vos chaînes IPTV et leur guide des programmes, regardés via ce serveur.",
+    "intro": "Vos chaînes de fournisseurs IPTV et de tuners, et leur guide des programmes, regardées via ce serveur.",
     "openLiveTv": "Ouvrir la TV en direct",
     "editName": "Modifier {{name}}",
     "showName": "Afficher {{name}}",
@@ -197,7 +197,7 @@
       "title": "Sources",
       "hint": "D’où viennent les chaînes. Les chaînes et les guides s’actualisent d’eux-mêmes.",
       "add": "Ajouter une source",
-      "noneTitle": "Aucune source IPTV pour l’instant",
+      "noneTitle": "Aucune source pour l’instant",
       "noneHint": "Ajoutez la playlist M3U ou le compte Xtream Codes de votre fournisseur. Ses chaînes et son guide apparaissent dans la TV en direct, pour tous ceux que vous autorisez à regarder.",
       "addFirst": "Ajouter une source",
       "removeTitle": "Supprimer {{name}} ?",
@@ -242,12 +242,12 @@
     "source": {
       "saved": "Source enregistrée",
       "added": "Source ajoutée : ses chaînes sont en cours de chargement",
-      "addTitle": "Ajouter une source IPTV",
+      "addTitle": "Ajouter une source de TV en direct",
       "test": "Tester",
       "add": "Ajouter la source",
       "kind": "Type de source",
       "m3u": "Playlist M3U",
-      "m3uText": "L’adresse d’une playlist : ce que donnent la plupart des fournisseurs, ainsi que les tuners HDHomeRun.",
+      "m3uText": "L’adresse d’une playlist : ce que donnent la plupart des fournisseurs.",
       "xtreamText": "Un serveur avec un nom d’utilisateur et un mot de passe : les chaînes, les groupes et le guide sont fournis avec.",
       "name": "Nom",
       "nameHint": "Son nom dans les listes. Laissez vide pour utiliser l’adresse du fournisseur.",
@@ -282,7 +282,12 @@
       "foundGroups_many": "{{count, number}} de groupes",
       "foundGroups_other": "{{count, number}} groupes",
       "guideFound": "Guide :",
-      "noGuide": "Pas de guide : ajoutez l’adresse d’un guide pour savoir ce qui passe."
+      "noGuide": "Pas de guide : ajoutez l’adresse d’un guide pour savoir ce qui passe.",
+      "hdhomerunText": "Un tuner TV sur votre réseau : des chaînes par antenne ou câble, avec un guide.",
+      "address": "Adresse",
+      "addressHint": "Son nom ou son adresse IP sur votre réseau, comme hdhomerun.local ou 192.168.1.20.",
+      "guideHintHdhomerun": "Laissez vide pour le guide de SiliconDust : 2 jours à l’avance, ou 14 avec leur abonnement DVR.",
+      "tunersNote": "Pley utilise autant de connexions que l’appareil a de tuners. Tous ceux qui regardent la même chaîne en partagent une."
     },
     "groups": {
       "couldntLoad": "Impossible de charger les groupes",
@@ -401,6 +406,11 @@
       "justNow": "à l’instant",
       "minutes": "depuis {{minutes}} min",
       "hoursMinutes": "depuis {{hours}} h {{minutes}} min"
+    },
+    "device": {
+      "tuners_one": "{{count}} tuner",
+      "tuners_many": "{{count}} de tuners",
+      "tuners_other": "{{count}} tuners"
     }
   }
 }

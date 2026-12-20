@@ -34,6 +34,12 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
 ## Requirements
 
 - Rust 1.95 or newer.
+- Optionally, [mr boxington](https://github.com/jdx/mr-boxington) (`mbx`),
+  a build cache for Rust: worktrees and checkouts share compiled crates,
+  and `target` folders stay within a disk budget. Install it with
+  `cargo install mbx --locked` and `mbx setup`; `mbx adopt --recursive
+  <folder>` takes in the `target` folders already there. CI's Linux x86_64
+  Rust job builds through it.
 - [Bun](https://bun.sh) 1.4 or newer (`package.json` pins 1.4.4) to build the
   web app and the other JavaScript apps. Bun installs packages from
   `bun.lock` and runs their scripts and tools (each package's `bunfig.toml`

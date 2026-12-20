@@ -231,6 +231,64 @@ mod tests {
         sqlx::query_scalar("SELECT version FROM _sqlx_migrations ORDER BY version").fetch_all(&mut conn).await.unwrap()
     }
 
+    /// Live TV's sources are rebuilt to take HDHomeRun tuners (0077): their
+    /// channels, favorites and ids stay as they were.
+    #[tokio::test]
+    async fn live_sources_keep_their_channels_through_the_hdhomerun_upgrade() {
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let older = dir.path().join("older");
+        std::fs::create_dir(&older).unwrap();
+        for entry in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/migrations")).unwrap().flatten() {
+            if entry.file_name().to_string_lossy().as_ref() < "0077" {
+                std::fs::copy(entry.path(), older.join(entry.file_name())).unwrap();
+            }
+        }
+        let options = SqliteConnectOptions::new().filename(&path).create_if_missing(true).foreign_keys(true);
+        let pool = SqlitePool::connect_with(options).await.unwrap();
+        Migrator::new(older.as_path()).await.unwrap().run(&pool).await.unwrap();
+        // Source 3 was deleted: the next one made is 4 still, not 3 again.
+        for (id, uid) in [(2, "aaaaaa"), (3, "bbbbbb")] {
+            sqlx::query("INSERT INTO live_sources (id, name, kind, url, uid, created_at) VALUES (?, 'P', 'm3u', 'http://p.test/l.m3u', ?, 0)")
+                .bind(id)
+                .bind(uid)
+                .execute(&pool)
+                .await
+                .unwrap();
+        }
+        sqlx::query("DELETE FROM live_sources WHERE id = 3").execute(&pool).await.unwrap();
+        sqlx::query(
+            "INSERT INTO live_channels (id, source_id, key, name, stream_url, position) VALUES (7, 2, 'one', 'One', 'http://p.test/1.ts', 0)",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        let channel: (i64, String) =
+            sqlx::query_as("SELECT source_id, name FROM live_channels WHERE id = 7").fetch_one(&db.read).await.unwrap();
+        assert_eq!(channel, (2, "One".to_owned()));
+        let id: i64 = sqlx::query_scalar(
+            "INSERT INTO live_sources (name, kind, url, uid, created_at) VALUES ('T', 'hdhomerun', 'http://t.test/', 'cccccc', 0) RETURNING id",
+        )
+        .fetch_one(&db.write)
+        .await
+        .unwrap();
+        assert_eq!(id, 4, "ids aren't given again");
+        let taken = sqlx::query(
+            "INSERT INTO live_sources (name, kind, url, uid, created_at) VALUES ('U', 'm3u', 'x', 'aaaaaa', 0)",
+        )
+        .execute(&db.write)
+        .await;
+        assert!(taken.is_err(), "uids stay unique");
+        // Deleting a source still takes its channels with it.
+        sqlx::query("DELETE FROM live_sources WHERE id = 2").execute(&db.write).await.unwrap();
+        let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM live_channels").fetch_one(&db.read).await.unwrap();
+        assert_eq!(left, 0);
+        db.close().await;
+    }
+
     #[tokio::test]
     async fn databases_are_backed_up_before_an_upgrade_and_only_then() {
         let dir = crate::testing::tempdir();

@@ -44,9 +44,9 @@
   "page": {
     "notOpenHint": "管理員可以在「設定 → 直播電視」中開通。",
     "setUpTitle": "在 Pley 上看電視",
-    "setUpHint": "新增你的 IPTV 供應商的播放清單或 Xtream Codes 帳戶：Pley 會讀取其頻道和節目指南，所有人都透過這臺伺服器觀看。",
+    "setUpHint": "新增你的 IPTV 供應商的播放清單、Xtream Codes 帳戶或 HDHomeRun 調諧器：Pley 會讀取其頻道和節目指南，所有人都透過這臺伺服器觀看。",
     "noChannelsTitle": "暫無頻道",
-    "noChannelsHint": "管理員新增 IPTV 供應商後，頻道會顯示在這裡。",
+    "noChannelsHint": "管理員新增 IPTV 供應商或調諧器後，頻道會顯示在這裡。",
     "setUp": "設定直播電視",
     "hideCategories": "隱藏頻道分組",
     "showCategories": "顯示頻道分組",
@@ -126,7 +126,7 @@
     "noMatch": "沒有相符的頻道。"
   },
   "settings": {
-    "intro": "你的 IPTV 頻道及其節目指南，透過這臺伺服器觀看。",
+    "intro": "來自 IPTV 供應商和調諧器的頻道及其節目指南，透過這臺伺服器觀看。",
     "openLiveTv": "開通直播電視",
     "editName": "編輯 {{name}}",
     "showName": "顯示 {{name}}",
@@ -183,7 +183,7 @@
       "title": "來源",
       "hint": "頻道的來源。頻道和節目指南會自動重新讀取。",
       "add": "新增來源",
-      "noneTitle": "暫無 IPTV 來源",
+      "noneTitle": "暫無來源",
       "noneHint": "新增供應商的 M3U 播放清單或 Xtream Codes 帳戶。其頻道和節目指南會顯示在直播電視中，供你允許觀看的人使用。",
       "addFirst": "新增來源",
       "removeTitle": "移除 {{name}}？",
@@ -220,12 +220,12 @@
     "source": {
       "saved": "來源已儲存",
       "added": "來源已新增：正在讀取其頻道",
-      "addTitle": "新增 IPTV 來源",
+      "addTitle": "新增直播電視來源",
       "test": "測試",
       "add": "新增來源",
       "kind": "來源類型",
       "m3u": "M3U 播放清單",
-      "m3uText": "播放清單的位址：大多數供應商都會提供，HDHomeRun 調諧器也是如此。",
+      "m3uText": "播放清單的位址：大多數供應商都會提供。",
       "xtreamText": "帶使用者名稱和密碼的伺服器：頻道、分組和節目指南一併包含。",
       "name": "名稱",
       "nameHint": "在清單中顯示的名稱。留空則使用供應商的位址。",
@@ -254,7 +254,12 @@
       "foundChannels_other": "{{count, number}} 個頻道",
       "foundGroups_other": "{{count, number}} 個分組",
       "guideFound": "節目指南：",
-      "noGuide": "無節目指南：新增位址以顯示播出內容。"
+      "noGuide": "無節目指南：新增位址以顯示播出內容。",
+      "hdhomerunText": "你網路中的電視調諧器：接收天線或有線電視的頻道，並附帶節目指南。",
+      "address": "位址",
+      "addressHint": "它在你網路中的名稱或 IP 位址，例如 hdhomerun.local 或 192.168.1.20。",
+      "guideHintHdhomerun": "留空即使用 SiliconDust 的節目指南：提前 2 天；訂閱其 DVR 服務可提前 14 天。",
+      "tunersNote": "裝置有幾個調諧器，Pley 就使用幾個連線。觀看同一頻道的人共用一個連線。"
     },
     "groups": {
       "couldntLoad": "載入分組失敗",
@@ -349,6 +354,9 @@
       "justNow": "剛剛",
       "minutes": "{{minutes}} 分鐘",
       "hoursMinutes": "{{hours}} 小時 {{minutes}} 分鐘"
+    },
+    "device": {
+      "tuners_other": "{{count}} 個調諧器"
     }
   }
 }

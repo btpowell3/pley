@@ -9,6 +9,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Live TV can play an HDHomeRun tuner's antenna or cable channels: in
+  Settings > Live TV, add a source of the HDHomeRun kind with its address
+  on your network. Its guide comes from SiliconDust unless you give
+  another.
+
 ### Changed
 
 - Search engines are asked not to list a Pley server's pages.
