@@ -223,6 +223,10 @@ jobs:
       # publishes it from master) is replaced by the one this recipe names:
       # master's, or on master the commit's before it.
       FFMPEG_FALLBACK: ${{ github.event_name == 'push' && github.event.before || 'master' }}
+      # Linux x86_64 builds through mr boxington's build cache (mbx), which
+      # reuses compiled crates one by one; the others keep rust-cache, which
+      # restores the whole target folder, so the two compare in one workflow.
+      BUILD_TOOL: ${{ matrix.name == 'linux-x86_64' && 'mbx' || 'cargo' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -277,9 +281,17 @@ jobs:
           toolchain: stable
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: env.BUILD_TOOL == 'cargo'
         with:
           # Pull requests reuse master's cache without writing their own.
           save-if: ${{ github.ref == 'refs/heads/master' }}
+      # Saves its cache from pushes to master only, so pull requests reuse
+      # master's too. The transcoder's Debian build in target/debian runs
+      # plain Cargo in its container, and is kept with the rest of target.
+      - uses: jdx/mr-boxington-action@fa2438baea736deb5fc7c78eb80d1d1625f34bed # v1.10.2
+        if: env.BUILD_TOOL == 'mbx'
+        with:
+          version: 2.4.0
       # Runs the tests of every test program at once (.config/nextest.toml),
       # where `cargo test` runs the programs one after another.
       - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
@@ -289,14 +301,14 @@ jobs:
         if: matrix.name == 'linux-x86_64'
         run: cargo fmt --all --check
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: ${{ env.BUILD_TOOL }} clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         if: runner.os == 'macOS'
         run: cargo nextest run --workspace --locked --profile ci
       - name: Test
         if: runner.os == 'Linux'
         run: |
-          cargo nextest run --workspace --locked --profile ci --exclude pley-transcoder
+          $BUILD_TOOL nextest run --workspace --locked --profile ci --exclude pley-transcoder
           # The transcoder's tests, one program, whose tests cargo test runs
           # at once too. The runner's user, with a home of its own: not the
           # temporary folder, which the transcoder keeps its work out of.
@@ -309,7 +321,7 @@ jobs:
       # nextest doesn't run doc tests; they don't depend on the platform.
       - name: Doc tests
         if: matrix.name == 'linux-x86_64'
-        run: cargo test --doc --workspace --locked --exclude pley-transcoder
+        run: $BUILD_TOOL test --doc --workspace --locked --exclude pley-transcoder
       # Tests have frozen on Windows runners only (docs/RELEASING.md, CI).
       - name: Test
         if: runner.os == 'Windows'
