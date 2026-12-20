@@ -255,11 +255,13 @@ interface Library {
                                     // with labels they never see don't see it until a run finishes
   tmdb_collections: boolean;        // Pley makes collections from TMDB in it; only a movie library uses it,
                                     // and the others are always true
-  cover_url?: string;               // its cover, at a version that changes with what the cover shows:
-                                    // an administrator's picture, or one Pley drew from its titles; absent when
-                                    // it has neither
-  cover?: "custom" | "drawn" | "none"; // what the cover is: an uploaded picture, one drawn from its first
-                                    // titles, or neither; absent from servers older than covers
+}
+
+interface LibraryCover {
+  kind: "custom" | "drawn" | "none"; // an administrator's picture, one Pley drew from the library's
+                                    // titles, or neither
+  url?: string;                     // the picture, at a version that changes with what it shows; absent
+                                    // when there is none
 }
 
 type ItemKind = "movie" | "show" | "season" | "episode" | "artist" | "album" | "track"
@@ -1742,24 +1744,34 @@ Invitations have fixed limits only.
 | DELETE | `/api/libraries/{id}` | `admin` | `204` |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
-| GET | `/api/libraries/{id}/cover` | `library` | its cover as a picture (JPEG), resized to `w`; `404` when it has none, or the user may not open the library |
-| POST | `/api/libraries/{id}/cover/upload` | `admin` | a picture (the raw body) as the library's cover → `Library`; `400` when it isn't a picture Pley can read |
-| DELETE | `/api/libraries/{id}/cover` | `admin` | back to the drawn cover → `Library` |
+| GET | `/api/libraries/{id}/cover/info` | `library` | `LibraryCover`: what its cover is, as this user sees it |
+| GET | `/api/libraries/{id}/cover` | `library` | its cover as a picture (JPEG, 16:9), resized to `w`; `404` when it has none, or the user may not open the library |
+| POST | `/api/libraries/{id}/cover/upload` | `admin` | a picture (the raw body, up to 25 MB) as the library's cover → `LibraryCover`; `400` when it isn't a picture Pley can read |
+| DELETE | `/api/libraries/{id}/cover` | `admin` | back to the drawn cover → `LibraryCover` |
 | GET | `/api/libraries/{id}/items` | `library` | `{ total, items: ItemSummary[] }`: top-level items, paged |
 | GET | `/api/libraries/{id}/filters` | `library` | `{ genres: string[], years: number[], resolutions: string[], dynamic_ranges: string[] }`: what the titles the user may see can be filtered by |
 | GET | `/api/libraries/{id}/hubs` | `library` | `{ hubs: Hub[] }`: movie and TV libraries `continue_watching:{id}`, then the collections on its Recommended tab ([Rows](#rows)); music libraries `recently_added:{id}`; audiobook libraries `continue_listening:{id}` and `recently_added:{id}`; empty hubs left out |
 
-**Covers.** A library has a cover, a wide picture (16:9) that the
-compatibility APIs show for it and Jellyfin's apps draw: the picture an
-administrator uploads in Settings → Libraries, or, without one, one Pley draws
-from up to three of its first titles' posters, laid out across it. `cover`
-says which, `cover_url` is the picture itself, with a version that changes
-when what the cover shows does (an upload replaced, a drawn title added,
-removed or changed) and, for a drawn cover, with the profile asking, so a
-cover never shows a title its viewer may not see. A library with nothing to
-draw from and no upload has neither field, and its cover answers `404`. As
-with other artwork, `w` asks for a width. Pley's own web app shows no cover;
-it is set there, for the apps that do.
+**Covers.** A library has a cover, a wide picture (16:9) that Jellyfin's
+apps show for it ([COMPATIBILITY.md](COMPATIBILITY.md#the-jellyfin-compatible-api)):
+the picture an administrator uploads in Settings → Libraries, or, without
+one, one Pley draws. An upload is cut to 16:9 around its middle and made no
+larger than 1920 × 1080, so every app gets what the administrator saw. A
+drawn cover shows the posters of up to four of the library's titles, whole
+and side by side, over a blurred backdrop: the best rated titles the viewer
+may see that have a poster, and the backdrop of the first of them that has
+one (else its poster). A cover never shows a title its viewer may not see,
+and people who see the same titles get the same picture.
+
+`LibraryCover` says which it is and where: `url` carries a version that
+changes when what the cover shows does (another upload, or another title,
+poster or backdrop among those drawn). At that address the picture is kept
+by caches for good; at an older one the cover answers as it is now, for a
+few minutes. A library with no upload and no title with a poster has
+`kind` `none` and no `url`, and its cover answers `404`. As with other
+artwork, `w` asks for a width. The cover isn't part of `Library`: Pley's
+own apps show none, and the web app asks for it where an administrator
+sets it.
 
 **Order.** Libraries have one shared order, chosen by administrators (new
 libraries go last). A user may choose their own (Settings → Libraries).

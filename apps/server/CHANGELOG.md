@@ -15,9 +15,10 @@ describes how they are made.
   Settings > Live TV, add a source of the HDHomeRun kind with its address
   on your network. Its guide comes from SiliconDust unless you give
   another.
-- Each library has a cover, a wide (16:9) picture Jellyfin's apps show for
-  it: one an administrator uploads in Settings › Libraries, or, without one,
-  one Pley draws from the library's first titles' posters.
+- Each library has a cover, the wide picture Jellyfin's apps show for it:
+  one an administrator uploads in Settings › Libraries (a library's menu,
+  Cover), or, without one, one Pley draws from the posters of the library's
+  titles.
 
 ## [0.1.31] - 2026-12-20
 

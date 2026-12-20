@@ -1,7 +1,8 @@
 //! A library's cover: one an administrator uploads wins over the one Pley
-//! draws from its first titles, until it's reset.
+//! draws from its titles, until it's reset. Jellyfin's apps get it as the
+//! library's picture, with or without a token.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode, header};
 use serde_json::{Value, json};
@@ -17,67 +18,108 @@ fn png(width: u32, height: u32, rgb: [u8; 3]) -> Vec<u8> {
     out
 }
 
+const RED: [u8; 3] = [200, 40, 40];
+const GREEN: [u8; 3] = [40, 160, 40];
+
 /// A movie library of two films, each with a poster of its own color.
-async fn films(app: &TestApp, admin: &str) -> (i64, [Vec<u8>; 2]) {
-    let posters = [png(200, 300, [200, 40, 40]), png(200, 300, [40, 160, 40])];
-    for (name, poster) in [("Alien (1979)", &posters[0]), ("Heat (1995)", &posters[1])] {
+async fn films(app: &TestApp, admin: &str) -> i64 {
+    for (name, color) in [("Alien (1979)", RED), ("Heat (1995)", GREEN)] {
         app.media_file(&format!("films/{name}/{name}.mkv"), 1024);
-        std::fs::write(app.media.path().join(format!("films/{name}/poster.png")), poster).unwrap();
+        std::fs::write(app.media.path().join(format!("films/{name}/poster.png")), png(200, 300, color)).unwrap();
     }
-    let library = app.library(admin, "Films", "movies", "films").await;
-    (library, posters)
+    app.library(admin, "Films", "movies", "films").await
 }
 
 async fn upload(app: &TestApp, id: i64, token: &str, body: Vec<u8>) -> common::Reply {
     app.send_body(Method::POST, &format!("/api/libraries/{id}/cover/upload"), token, "image/png", body).await
 }
 
-/// The library as `/api/libraries/{id}` answers it.
-async fn library(app: &TestApp, id: i64, token: &str) -> Value {
-    app.get(&format!("/api/libraries/{id}"), token).await.body
+/// The library's cover as `/api/libraries/{id}/cover/info` answers it.
+async fn cover(app: &TestApp, id: i64, token: &str) -> Value {
+    let reply = app.get(&format!("/api/libraries/{id}/cover/info"), token).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+    reply.body
+}
+
+/// The picture at `url`, decoded.
+async fn picture(app: &TestApp, url: &str, token: &str) -> image::RgbImage {
+    let reply = app.get(url, token).await;
+    assert_eq!(reply.status, StatusCode::OK, "{url}: {:?}", reply.body);
+    assert_eq!(reply.headers[header::CONTENT_TYPE], "image/jpeg");
+    image::load_from_memory(&reply.bytes).unwrap().to_rgb8()
+}
+
+/// Whether a pixel is about `rgb` (a JPEG's colors are never exact).
+fn about(pixel: &image::Rgb<u8>, rgb: [u8; 3]) -> bool {
+    pixel.0.iter().zip(rgb).all(|(a, b)| a.abs_diff(b) < 30)
+}
+
+/// How many of `colors` show among the pixels along the cover's middle row.
+fn shown(cover: &image::RgbImage, colors: &[[u8; 3]]) -> usize {
+    let y = cover.height() / 2;
+    colors.iter().filter(|color| (0..cover.width()).any(|x| about(cover.get_pixel(x, y), **color))).count()
+}
+
+/// The view of library `id` among `/UserViews`.
+async fn view(app: &TestApp, id: i64, token: &str) -> Value {
+    let views = app.jf_json("/UserViews", token).await;
+    views["Items"].as_array().unwrap().iter().find(|v| v["Id"] == json!(app.jf_library(id))).unwrap().clone()
+}
+
+/// The files of drawn covers kept in the cache.
+fn drawn_files(app: &TestApp) -> usize {
+    let dir = app.state.config.cache_dir().join("library-covers");
+    std::fs::read_dir(dir).map(|files| files.count()).unwrap_or(0)
 }
 
 #[tokio::test]
 async fn an_uploaded_cover_wins_until_it_is_reset() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
-    let (id, _) = films(&app, &admin).await;
+    let id = films(&app, &admin).await;
 
-    // Without an upload everyone sees the cover drawn from its films' posters.
-    let drawn = library(&app, id, &admin).await;
-    assert_eq!(drawn["cover"], json!("drawn"));
-    let drawn_url = drawn["cover_url"].as_str().unwrap().to_owned();
-    let cover = app.get(&drawn_url, &admin).await;
-    assert_eq!(cover.status, StatusCode::OK, "{:?}", cover.body);
-    assert_eq!(cover.headers[header::CONTENT_TYPE], "image/jpeg");
-    let shown = image::load_from_memory(&cover.bytes).unwrap().to_rgb8();
-    assert_eq!(shown.dimensions(), (1920, 1080), "16:9, as Jellyfin's apps draw a library");
+    // Without an upload, the cover is drawn from its films' posters: both, whole.
+    let drawn = cover(&app, id, &admin).await;
+    assert_eq!(drawn["kind"], json!("drawn"));
+    let drawn_url = drawn["url"].as_str().unwrap().to_owned();
+    let first = picture(&app, &drawn_url, &admin).await;
+    assert_eq!(first.dimensions(), (1920, 1080), "16:9, as Jellyfin's apps draw a library");
+    assert_eq!(shown(&first, &[RED, GREEN]), 2);
 
-    // Listed with the libraries, the same way.
-    let listed = app.get("/api/libraries", &admin).await.body;
-    let found = listed.as_array().unwrap().iter().find(|l| l["id"] == json!(id)).unwrap();
-    assert_eq!((found["cover"].clone(), found["cover_url"].clone()), (json!("drawn"), json!(drawn_url)));
-
-    let uploaded = upload(&app, id, &admin, png(200, 300, [20, 40, 200])).await;
+    // A tall picture uploaded is cut to a cover's shape, and not blown up.
+    let uploaded = upload(&app, id, &admin, png(400, 900, [20, 40, 200])).await;
     assert_eq!(uploaded.status, StatusCode::OK, "{:?}", uploaded.body);
-    assert_eq!(uploaded.body["cover"], json!("custom"));
-    assert_ne!(uploaded.body["cover_url"], json!(drawn_url), "a new version, past caches");
-    let picture = app.get(uploaded.body["cover_url"].as_str().unwrap(), &admin).await;
-    assert_eq!(picture.status, StatusCode::OK);
-    let shown = image::load_from_memory(&picture.bytes).unwrap().to_rgb8();
-    let [r, g, b] = shown.get_pixel(100, 150).0;
-    assert!(b > 180 && r < 70 && g < 80, "the uploaded picture: {r} {g} {b}");
+    assert_eq!(uploaded.body["kind"], json!("custom"));
+    let uploaded_url = uploaded.body["url"].as_str().unwrap().to_owned();
+    assert_ne!(uploaded_url, drawn_url, "a new version, past caches");
+    let custom = picture(&app, &uploaded_url, &admin).await;
+    assert_eq!(custom.dimensions(), (400, 225));
+    assert!(about(custom.get_pixel(200, 110), [20, 40, 200]), "the uploaded picture");
+    // A huge one comes down to a cover's size.
+    let large = upload(&app, id, &admin, png(4000, 2000, [20, 40, 200])).await;
+    assert_eq!(picture(&app, large.body["url"].as_str().unwrap(), &admin).await.dimensions(), (1920, 1080));
 
     // Everyone sees the same one, whatever they may watch.
     let (bob, _) = app.user(&admin, "bob", json!({"all_libraries": true})).await;
-    assert_eq!(library(&app, id, &bob).await["cover_url"], uploaded.body["cover_url"]);
+    assert_eq!(cover(&app, id, &bob).await, large.body);
 
     let reset = app.delete(&format!("/api/libraries/{id}/cover"), &admin).await;
     assert_eq!(reset.status, StatusCode::OK, "{:?}", reset.body);
-    assert_eq!(reset.body["cover"], json!("drawn"));
-    let after = app.get(reset.body["cover_url"].as_str().unwrap(), &admin).await;
-    assert_eq!(after.status, StatusCode::OK);
-    assert_eq!(after.bytes, cover.bytes, "drawn as before");
+    assert_eq!(reset.body, drawn, "drawn as before");
+}
+
+#[tokio::test]
+async fn a_cover_is_not_listed_with_the_libraries() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let id = films(&app, &admin).await;
+    // Pley's own apps draw no cover: its state is asked for where it's set.
+    let listed = app.get("/api/libraries", &admin).await.body;
+    let one = app.get(&format!("/api/libraries/{id}"), &admin).await.body;
+    for library in [&listed[0], &one] {
+        assert_eq!(library["id"], json!(id));
+        assert!(library.get("cover").is_none() && library.get("cover_url").is_none(), "{library}");
+    }
 }
 
 #[tokio::test]
@@ -87,96 +129,231 @@ async fn a_library_with_nothing_to_draw_from_has_no_cover_until_one_is_uploaded(
     std::fs::create_dir_all(app.media.path().join("empty")).unwrap();
     let id = app.library(&admin, "Empty", "movies", "empty").await;
 
-    let empty = library(&app, id, &admin).await;
-    assert_eq!(empty["cover"], json!("none"));
-    assert!(empty.get("cover_url").is_none(), "{empty}");
+    assert_eq!(cover(&app, id, &admin).await, json!({"kind": "none"}));
     assert_eq!(app.get(&format!("/api/libraries/{id}/cover"), &admin).await.status, StatusCode::NOT_FOUND);
+    // Nor a picture in Jellyfin's apps.
+    let listed = view(&app, id, &admin).await;
+    assert!(listed.get("ImageTags").is_none() || listed["ImageTags"].get("Primary").is_none(), "{listed}");
+    let primary = format!("/Items/{}/Images/Primary", app.jf_library(id));
+    assert_eq!(app.jf(Method::GET, &primary, &admin, None).await.status, StatusCode::NOT_FOUND);
 
     // An uploaded one is enough, without any title.
-    let uploaded = upload(&app, id, &admin, png(200, 300, [200, 40, 40])).await;
+    let uploaded = upload(&app, id, &admin, png(320, 180, RED)).await;
     assert_eq!(uploaded.status, StatusCode::OK, "{:?}", uploaded.body);
-    assert_eq!(uploaded.body["cover"], json!("custom"));
-    assert_eq!(app.get(uploaded.body["cover_url"].as_str().unwrap(), &admin).await.status, StatusCode::OK);
+    assert_eq!(uploaded.body["kind"], json!("custom"));
+    picture(&app, uploaded.body["url"].as_str().unwrap(), &admin).await;
+}
+
+#[tokio::test]
+async fn titles_without_a_poster_draw_nothing_and_nothing_is_kept() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("bare/Solaris (1972)/Solaris (1972).mkv", 1024);
+    let bare = app.library(&admin, "Bare", "movies", "bare").await;
+    assert_eq!(cover(&app, bare, &admin).await, json!({"kind": "none"}));
+
+    // A poster that can't be read since it was found: listed, but no picture,
+    // and no blank one in the cache.
+    let id = films(&app, &admin).await;
+    let listed = cover(&app, id, &admin).await;
+    for name in ["Alien (1979)", "Heat (1995)"] {
+        std::fs::write(app.media.path().join(format!("films/{name}/poster.png")), b"not a picture").unwrap();
+    }
+    assert_eq!(app.get(listed["url"].as_str().unwrap(), &admin).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(drawn_files(&app), 0);
+}
+
+#[tokio::test]
+async fn an_uploaded_cover_whose_file_is_gone_is_the_drawn_one() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let id = films(&app, &admin).await;
+    let drawn = cover(&app, id, &admin).await;
+    assert_eq!(upload(&app, id, &admin, png(320, 180, RED)).await.body["kind"], json!("custom"));
+
+    let blob: String = sqlx::query_scalar("SELECT custom_cover FROM libraries WHERE id = ?")
+        .bind(id)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    std::fs::remove_file(app.state.store.path(&blob).unwrap()).unwrap();
+    assert_eq!(cover(&app, id, &admin).await, drawn, "said as it is served");
 }
 
 #[tokio::test]
 async fn a_cover_is_everyones_to_see_and_administrators_alone_to_change() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
-    let (id, _) = films(&app, &admin).await;
+    let id = films(&app, &admin).await;
     let (bob, _) = app.user(&admin, "bob", json!({"all_libraries": true})).await;
     let (kid, _) = app.user(&admin, "kid", json!({"all_libraries": false, "library_ids": []})).await;
 
-    let covered = library(&app, id, &bob).await;
-    assert_eq!(app.get(covered["cover_url"].as_str().unwrap(), &bob).await.status, StatusCode::OK);
-    assert_eq!(upload(&app, id, &bob, png(200, 300, [200, 40, 40])).await.status, StatusCode::FORBIDDEN);
+    let covered = cover(&app, id, &bob).await;
+    picture(&app, covered["url"].as_str().unwrap(), &bob).await;
+    assert_eq!(upload(&app, id, &bob, png(200, 300, RED)).await.status, StatusCode::FORBIDDEN);
     assert_eq!(app.delete(&format!("/api/libraries/{id}/cover"), &bob).await.status, StatusCode::FORBIDDEN);
 
     // A library they may not open answers 404, cover and all.
     assert_eq!(app.get(&format!("/api/libraries/{id}/cover"), &kid).await.status, StatusCode::NOT_FOUND);
-    assert_eq!(upload(&app, id, &kid, png(200, 300, [200, 40, 40])).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(app.get(&format!("/api/libraries/{id}/cover/info"), &kid).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(upload(&app, id, &kid, png(200, 300, RED)).await.status, StatusCode::FORBIDDEN);
 
     assert_eq!(app.get("/api/libraries/999/cover", &admin).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.get("/api/libraries/999/cover/info", &admin).await.status, StatusCode::NOT_FOUND);
     assert_eq!(upload(&app, 999, &admin, png(10, 10, [0, 0, 0])).await.status, StatusCode::NOT_FOUND);
     let path = format!("/api/libraries/{id}/cover/upload");
     let not_a_picture = app.send_body(Method::POST, &path, &admin, "image/png", b"not a picture".to_vec()).await;
     assert_eq!(not_a_picture.status, StatusCode::BAD_REQUEST);
+    assert_eq!(cover(&app, id, &admin).await, covered, "left as it was");
+}
+
+#[tokio::test]
+async fn people_who_see_the_same_titles_share_one_drawn_cover() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let id = films(&app, &admin).await;
+    app.set_rating("Alien", Some("R")).await;
+    app.set_rating("Heat", Some("PG")).await;
+    let (bob, _) = app.user(&admin, "bob", json!({"all_libraries": true})).await;
+    let (kid, _) = app.user(&admin, "kid", json!({"all_libraries": true, "max_age": 12})).await;
+
+    // The same address and the same file for the two who see both films.
+    let whole = cover(&app, id, &admin).await;
+    assert_eq!(cover(&app, id, &bob).await, whole);
+    let url = whole["url"].as_str().unwrap();
+    assert_eq!(app.get(url, &admin).await.bytes, app.get(url, &bob).await.bytes);
+    assert_eq!(drawn_files(&app), 1);
+
+    // Another for the one who may not see Alien, without it; and the
+    // others' address shows them no more than their own.
+    let theirs = cover(&app, id, &kid).await;
+    assert_ne!(theirs, whole);
+    let fewer = picture(&app, theirs["url"].as_str().unwrap(), &kid).await;
+    assert_eq!((shown(&fewer, &[GREEN]), shown(&fewer, &[RED])), (1, 0));
+    assert_eq!(drawn_files(&app), 2);
+    let asked = app.get(url, &kid).await;
+    assert_eq!(shown(&image::load_from_memory(&asked.bytes).unwrap().to_rgb8(), &[RED]), 0);
+    // An address that isn't its cover's is never kept for long.
+    assert!(!asked.headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable"));
+    let own = app.get(theirs["url"].as_str().unwrap(), &kid).await;
+    assert!(own.headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable"));
 }
 
 #[tokio::test]
 async fn the_cover_changes_when_the_titles_it_is_drawn_from_change() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
-    let (id, _) = films(&app, &admin).await;
-    let before = library(&app, id, &admin).await["cover_url"].as_str().unwrap().to_owned();
+    let id = films(&app, &admin).await;
+    let before = cover(&app, id, &admin).await["url"].as_str().unwrap().to_owned();
+    let tag = view(&app, id, &admin).await["ImageTags"]["Primary"].as_str().unwrap().to_owned();
 
-    // Another film among the first titles: another cover, at another address.
-    for name in ["Blade Runner (1982)", "Arrival (2016)"] {
-        app.media_file(&format!("films/{name}/{name}.mkv"), 1024);
-    }
+    // A film without a poster isn't drawn: the cover stays as it is.
+    app.media_file("films/Arrival (2016)/Arrival (2016).mkv", 1024);
     app.post(&format!("/api/libraries/{id}/scan"), &admin, json!({})).await;
     app.wait_for_scans().await;
-    let after = library(&app, id, &admin).await["cover_url"].as_str().unwrap().to_owned();
+    assert_eq!(cover(&app, id, &admin).await["url"], json!(before));
+
+    // Another film with one: another cover, at another address and tag.
+    let name = "Blade Runner (1982)";
+    app.media_file(&format!("films/{name}/{name}.mkv"), 1024);
+    std::fs::write(app.media.path().join(format!("films/{name}/poster.png")), png(200, 300, [40, 40, 200])).unwrap();
+    app.post(&format!("/api/libraries/{id}/scan"), &admin, json!({})).await;
+    app.wait_for_scans().await;
+    let after = cover(&app, id, &admin).await["url"].as_str().unwrap().to_owned();
     assert_ne!(after, before);
-    assert_eq!(app.get(&before, &admin).await.status, StatusCode::OK, "the old cover is still a picture");
+    assert_ne!(view(&app, id, &admin).await["ImageTags"]["Primary"], json!(tag));
+    assert_eq!(shown(&picture(&app, &after, &admin).await, &[RED, GREEN, [40, 40, 200]]), 3);
+    // The old address still answers, with the new cover, and not for good.
+    let old = app.get(&before, &admin).await;
+    assert_eq!(old.status, StatusCode::OK);
+    assert!(!old.headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable"));
 }
 
 #[tokio::test]
 async fn jellyfins_apps_get_the_cover_as_the_librarys_primary_picture() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
-    let (id, _) = films(&app, &admin).await;
+    let id = films(&app, &admin).await;
+    let primary = format!("/Items/{}/Images/Primary", app.jf_library(id));
 
     // Listed as views, each library carries its cover's tag and a wide shape.
-    let views = app.jf_json("/UserViews", &admin).await;
-    let view = views["Items"].as_array().unwrap().iter().find(|v| v["Id"] == json!(app.jf_library(id))).unwrap();
-    let tag = view["ImageTags"]["Primary"].as_str().unwrap();
-    assert_eq!(view["PrimaryImageAspectRatio"], json!(16.0 / 9.0));
-    // The cover itself, as its Primary picture, is wide.
-    let picture =
-        app.jf(Method::GET, &format!("/Items/{}/Images/Primary?tag={tag}", app.jf_library(id)), &admin, None).await;
-    assert_eq!(picture.status, StatusCode::OK, "{}", picture.text());
-    let shown = image::load_from_memory(&picture.bytes).unwrap().to_rgb8();
-    assert_eq!(shown.dimensions(), (1920, 1080));
+    let listed = view(&app, id, &admin).await;
+    let tag = listed["ImageTags"]["Primary"].as_str().unwrap().to_owned();
+    assert_eq!(listed["PrimaryImageAspectRatio"], json!(16.0 / 9.0));
+    // The same tag wherever the library is listed.
+    let folders = app.jf_json("/Library/MediaFolders", &admin).await;
+    assert_eq!(folders["Items"][0]["ImageTags"]["Primary"], json!(tag));
+    let one = app.jf_json(&format!("/Items/{}", app.jf_library(id)), &admin).await;
+    assert_eq!(one["ImageTags"]["Primary"], json!(tag));
 
-    // An uploaded one is what the apps get, at once.
+    // The cover itself, with the token and, as many players load pictures,
+    // without one: the tag says whose list it was in.
+    for token in [admin.as_str(), ""] {
+        let reply = app.jf(Method::GET, &format!("{primary}?tag={tag}&fillWidth=640"), token, None).await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
+        let cover = image::load_from_memory(&reply.bytes).unwrap().to_rgb8();
+        assert_eq!(cover.width() * 9, cover.height() * 16, "wide");
+        assert_eq!(shown(&cover, &[RED, GREEN]), 2);
+        assert!(reply.headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable"));
+    }
+    // Only its Primary picture.
+    let backdrop = format!("/Items/{}/Images/Backdrop?tag={tag}", app.jf_library(id));
+    assert_eq!(app.jf(Method::GET, &backdrop, &admin, None).await.status, StatusCode::NOT_FOUND);
+
+    // An uploaded one is what the apps get, at once, token or not.
     let uploaded = upload(&app, id, &admin, png(1600, 900, [20, 40, 200])).await;
     assert_eq!(uploaded.status, StatusCode::OK, "{:?}", uploaded.body);
-    let views = app.jf_json("/UserViews", &admin).await;
-    let view = views["Items"].as_array().unwrap().iter().find(|v| v["Id"] == json!(app.jf_library(id))).unwrap();
-    assert_ne!(view["ImageTags"]["Primary"].as_str().unwrap(), tag, "a new picture, past caches");
+    let new_tag = view(&app, id, &admin).await["ImageTags"]["Primary"].as_str().unwrap().to_owned();
+    assert_ne!(new_tag, tag, "a new picture, past caches");
+    let reply = app.jf(Method::GET, &format!("{primary}?tag={new_tag}"), "", None).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
+    assert!(about(image::load_from_memory(&reply.bytes).unwrap().to_rgb8().get_pixel(800, 450), [20, 40, 200]));
+    // The old tag answers with the new cover, and not for good.
+    let old = app.jf(Method::GET, &format!("{primary}?tag={tag}"), "", None).await;
+    assert_eq!(old.bytes, reply.bytes);
+    assert!(!old.headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable"));
 }
 
 #[tokio::test]
-async fn a_library_with_no_cover_has_no_primary_picture_in_jellyfin() {
+async fn a_cover_loaded_without_a_token_is_its_tags_users_alone() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
-    std::fs::create_dir_all(app.media.path().join("empty")).unwrap();
-    let id = app.library(&admin, "Empty", "movies", "empty").await;
+    let id = films(&app, &admin).await;
+    app.set_rating("Alien", Some("R")).await;
+    app.set_rating("Heat", Some("PG")).await;
+    let (kid, _) = app.user(&admin, "kid", json!({"all_libraries": true, "max_age": 12})).await;
+    let (out, _) = app.user(&admin, "out", json!({"all_libraries": false, "library_ids": []})).await;
+    let primary = format!("/Items/{}/Images/Primary", app.jf_library(id));
+    let get = async |uri: String, token: &str| app.jf(Method::GET, &uri, token, None).await;
 
-    let views = app.jf_json("/UserViews", &admin).await;
-    let view = views["Items"].as_array().unwrap().iter().find(|v| v["Id"] == json!(app.jf_library(id))).unwrap();
-    assert!(view.get("ImageTags").is_none() || view["ImageTags"].get("Primary").is_none(), "{view}");
-    let picture = app.jf(Method::GET, &format!("/Items/{}/Images/Primary", app.jf_library(id)), &admin, None).await;
-    assert_eq!(picture.status, StatusCode::NOT_FOUND);
+    let tag = view(&app, id, &admin).await["ImageTags"]["Primary"].as_str().unwrap().to_owned();
+    let version = &tag[..tag.len() - 32];
+    assert_eq!(&tag[version.len()..], app.jf_user(&admin).await);
+
+    // No tag, a tag with no user, and one made up: no picture.
+    assert_eq!(get(primary.clone(), "").await.status, StatusCode::NOT_FOUND);
+    assert_eq!(get(format!("{primary}?tag={version}"), "").await.status, StatusCode::NOT_FOUND);
+    let forged = format!("{version}{}", "0123456789abcdef".repeat(2));
+    assert_eq!(get(format!("{primary}?tag={forged}"), "").await.status, StatusCode::NOT_FOUND);
+    // A user's id is not their number.
+    assert_eq!(get(format!("{primary}?tag={version}{:032x}", 1), "").await.status, StatusCode::NOT_FOUND);
+
+    // The tag of someone who may not open the library opens nothing, even
+    // with the version of the cover others see.
+    let theirs = format!("{version}{}", app.jf_user(&out).await);
+    assert_eq!(get(format!("{primary}?tag={theirs}"), "").await.status, StatusCode::NOT_FOUND);
+    assert_eq!(get(format!("{primary}?tag={tag}"), &out).await.status, StatusCode::NOT_FOUND, "nor does their token");
+
+    // The tag of someone who sees fewer titles shows only those, whatever
+    // version it claims; and a token counts before a tag.
+    let fewer = format!("{version}{}", app.jf_user(&kid).await);
+    for (uri, token) in [(format!("{primary}?tag={fewer}"), ""), (format!("{primary}?tag={tag}"), kid.as_str())] {
+        let reply = get(uri, token).await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
+        let cover = image::load_from_memory(&reply.bytes).unwrap().to_rgb8();
+        assert_eq!((shown(&cover, &[GREEN]), shown(&cover, &[RED])), (1, 0));
+        assert!(!reply.headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable"));
+    }
+    let own = view(&app, id, &kid).await["ImageTags"]["Primary"].as_str().unwrap().to_owned();
+    assert_ne!(&own[..own.len() - 32], version, "their own cover's version");
 }

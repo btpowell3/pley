@@ -483,15 +483,22 @@
     },
     "cover": {
       "action": "Kapak…",
-      "title": "{{name}} kapağı",
+      "title": "Kapak: {{name}}",
+      "loading": "Kapak yükleniyor",
+      "custom": "Yüklediğiniz bir resim",
+      "drawn": "Pley’in bu kitaplıktaki başlıklardan çizdiği kapak",
       "none": "Henüz kapak yok",
-      "hint": "Jellyfin uygulamaları ve uyumluluk API'leri kitaplık için bu resmi 16:9 olarak ve çerçeveyi doldurarak gösterir; ortası korunur.",
-      "drawnHint": "Jellyfin uygulamaları ve uyumluluk API'leri, Pley'in kitaplığın ilk başlıklarından çizdiği geniş kapağı gösterir. Kendi kapağınızı seçmek için bir resim yükleyin.",
+      "noneHint": "Kitaplıkta afişi olan başlıklar olduğunda Pley bir kapak çizer.",
+      "hint": "Jellyfin uygulamaları kitaplık için bu resmi gösterir. En iyisi geniş bir resimdir (16:9): başka biçimdeki bir resim ortası kalacak şekilde kırpılır.",
+      "formats": "JPEG, PNG, WebP veya GIF, en çok 25 MB.",
       "upload": "Resim yükle",
+      "replace": "Resmi değiştir",
       "uploading": "Yükleniyor…",
       "saved": "Kapak kaydedildi",
-      "drawn": "Çizilen kapağı kullan",
-      "resetDone": "{{name}} yeniden çizilen kapağına sahip"
+      "useDrawn": "Çizilen kapağı kullan",
+      "resetDone": "Çizilen kapağa dönüldü",
+      "tooLarge": "Bu resim 25 MB’tan büyük.",
+      "notPicture": "Pley bu dosyayı resim olarak okuyamıyor. JPEG, PNG, WebP veya GIF seçin."
     }
   },
   "users": {

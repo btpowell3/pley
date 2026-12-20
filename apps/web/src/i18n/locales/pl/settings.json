@@ -494,14 +494,21 @@
     "cover": {
       "action": "Okładka…",
       "title": "Okładka biblioteki {{name}}",
+      "loading": "Wczytywanie okładki",
+      "custom": "Przesłany przez ciebie obraz",
+      "drawn": "Narysowana przez Pley z tytułów tej biblioteki",
       "none": "Nie ma jeszcze okładki",
-      "hint": "Aplikacje Jellyfina i interfejsy zgodności pokazują ten obrazek jako bibliotekę, w proporcjach 16:9, wypełniając ramkę; jego środek zostaje.",
-      "drawnHint": "Aplikacje Jellyfina i interfejsy zgodności pokazują szeroką okładkę, którą Pley rysuje z pierwszych tytułów biblioteki. Prześlij obrazek, aby wybrać własny.",
-      "upload": "Prześlij obrazek",
+      "noneHint": "Pley narysuje ją, gdy w bibliotece pojawią się tytuły z plakatami.",
+      "hint": "Aplikacje Jellyfin pokazują ten obraz jako okładkę biblioteki. Najlepiej sprawdza się szeroki obraz (16:9): obraz o innym kształcie zostaje przycięty wokół środka.",
+      "formats": "JPEG, PNG, WebP lub GIF, najwyżej 25 MB.",
+      "upload": "Prześlij obraz",
+      "replace": "Zmień obraz",
       "uploading": "Przesyłanie…",
       "saved": "Okładka zapisana",
-      "drawn": "Użyj rysowanej okładki",
-      "resetDone": "Biblioteka „{{name}}” znów ma rysowaną okładkę"
+      "useDrawn": "Użyj narysowanej okładki",
+      "resetDone": "Przywrócono narysowaną okładkę",
+      "tooLarge": "Ten obraz ma więcej niż 25 MB.",
+      "notPicture": "Pley nie potrafi odczytać tego pliku jako obrazu. Wybierz plik JPEG, PNG, WebP lub GIF."
     }
   },
   "users": {

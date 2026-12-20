@@ -200,12 +200,14 @@ export interface Library {
   labels_pending?: boolean;
   /** Pley makes collections from TMDB in it (a movie library's); missing from servers older than the switch. */
   tmdb_collections?: boolean;
-  /** Its cover, at a version that changes with what it shows: an administrator's picture, or one drawn
-   * from its first titles. Missing when it has none. */
-  cover_url?: string;
-  /** What its cover is: an administrator's picture, one Pley drew from its titles, or neither; missing
-   * from servers older than covers. */
-  cover?: "custom" | "drawn" | "none";
+}
+
+/** A library's cover: the wide picture Jellyfin's apps show for it. */
+export interface LibraryCover {
+  /** An administrator's picture, one Pley drew from the library's titles, or neither. */
+  kind: "custom" | "drawn" | "none";
+  /** The picture, at a version that changes with what it shows; missing when there is none. */
+  url?: string;
 }
 
 export type ItemKind =

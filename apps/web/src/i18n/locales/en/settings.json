@@ -483,15 +483,22 @@
     },
     "cover": {
       "action": "Cover…",
-      "title": "{{name}}'s cover",
+      "title": "Cover for {{name}}",
+      "loading": "Loading the cover",
+      "custom": "A picture you uploaded",
+      "drawn": "Drawn by Pley from this library's titles",
       "none": "No cover yet",
-      "hint": "Jellyfin's apps and the compatibility APIs show this picture for the library, 16:9 and filling the frame. Its middle is kept.",
-      "drawnHint": "Jellyfin's apps and the compatibility APIs show a wide cover Pley draws from the library's first titles. Upload a picture to choose one yourself.",
+      "noneHint": "Pley draws one when the library has titles with posters.",
+      "hint": "Jellyfin apps show this picture for the library. A wide picture (16:9) works best: one of another shape is cropped around its middle.",
+      "formats": "JPEG, PNG, WebP or GIF, up to 25 MB.",
       "upload": "Upload a picture",
+      "replace": "Replace the picture",
       "uploading": "Uploading…",
       "saved": "Cover saved",
-      "drawn": "Use the drawn cover",
-      "resetDone": "“{{name}}” has its drawn cover again"
+      "useDrawn": "Use the drawn cover",
+      "resetDone": "Back to the drawn cover",
+      "tooLarge": "That picture is larger than 25 MB.",
+      "notPicture": "That file isn't a picture Pley can read. Choose a JPEG, PNG, WebP or GIF."
     }
   },
   "users": {

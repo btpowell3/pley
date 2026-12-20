@@ -94,25 +94,35 @@ pub async fn libraries(state: &AppState, user: &AuthUser) -> JfResult<Vec<Librar
     Ok(crate::access::visible_libraries(&state.db, user).await?)
 }
 
-/// A library as a view, with its cover as its `Primary` picture
-/// ([`crate::library_cover`]), as Jellyfin's apps draw one for each library.
-async fn library_item(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, lib: &LibraryRow) -> JfResult<Item> {
-    let cover = crate::library_cover::version_of(&state.db, user, lib).await?;
-    Ok(Item::library(jellyfin, lib, cover.as_deref()))
-}
-
-/// The libraries as views ([`library_item`]), in their order.
+/// The libraries as views, in their order, each with its cover as its
+/// `Primary` picture ([`crate::library_cover`]), as Jellyfin's apps draw one
+/// for each library. The covers are read together, once for the list.
 async fn library_items(
     state: &AppState,
     jellyfin: &Jellyfin,
     user: &AuthUser,
     libs: &[LibraryRow],
 ) -> JfResult<Vec<Item>> {
-    let mut items = Vec::with_capacity(libs.len());
-    for lib in libs {
-        items.push(library_item(state, jellyfin, user, lib).await?);
-    }
-    Ok(items)
+    let covers = crate::library_cover::covers(state, user, libs).await?;
+    let tag = |lib: &LibraryRow| covers.get(&lib.id).map(|cover| cover_tag(jellyfin, &cover.version, user));
+    Ok(libs.iter().map(|lib| Item::library(jellyfin, lib, tag(lib))).collect())
+}
+
+/// A library's picture tag: its cover's version, and whose list it was in.
+/// A drawn cover shows titles the user may see, and clients load it without
+/// a token, so the tag says whose eyes choose, as a collection's does
+/// ([`collection_tag`]).
+fn cover_tag(jellyfin: &Jellyfin, version: &str, user: &AuthUser) -> String {
+    format!("{version}{}", jellyfin.ids.of(Kind::User, user.id))
+}
+
+/// The user a picture's tag says it was listed to ([`collection_tag`],
+/// [`cover_tag`]): the id its last 32 characters are. `None` for a tag that
+/// names no user of this server.
+async fn listed_to(state: &AppState, jellyfin: &Jellyfin, tag: &str) -> JfResult<Option<AuthUser>> {
+    let Some(at) = tag.len().checked_sub(32).filter(|at| tag.is_char_boundary(*at)) else { return Ok(None) };
+    let Some(user) = jellyfin.ids.number(Kind::User, &tag[at..]) else { return Ok(None) };
+    Ok(AuthUser::load(&state.db, user).await?)
 }
 
 /// A user id in a path must be the caller's: tokens see only their own.
@@ -859,7 +869,7 @@ async fn other(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, kind: Kin
         Kind::Library => {
             let libs = libraries(state, user).await?;
             let lib = libs.iter().find(|l| l.id == id).ok_or(JfError::NotFound)?;
-            Ok(library_item(state, jellyfin, user, lib).await?)
+            Ok(library_items(state, jellyfin, user, std::slice::from_ref(lib)).await?.remove(0))
         }
         Kind::Person => {
             let person = crate::people::person(&state.db, user.id, id).await?.ok_or(JfError::NotFound)?;
@@ -1059,7 +1069,7 @@ async fn ancestors(
     let rows = catalog::items_by_ids(&state.db, user.id, &up).await?;
     let mut items = dtos(&state, &jellyfin, &user, &rows, Fields::default()).await?;
     if let Some(lib) = libraries(&state, &user).await?.into_iter().find(|l| l.id == row.library_id) {
-        items.push(library_item(&state, &jellyfin, &user, &lib).await?);
+        items.extend(library_items(&state, &jellyfin, &user, std::slice::from_ref(&lib)).await?);
     }
     Ok(Json(items).into_response())
 }
@@ -1485,34 +1495,28 @@ async fn picture(
             }
             Ok(crate::api::people::photo_of(state, number, image_width(q), versioned, headers).await?)
         }
-        Some((Kind::Library, number)) => {
-            // A library's cover, as its `Primary` picture ([`super::dto`]).
-            if image != "primary" {
-                return Err(JfError::NotFound);
-            }
-            let user = match viewer {
+        Some((Kind::Library, number)) if image == "primary" => {
+            // Its cover ([`super::dto`]), as the user it was listed to sees
+            // it: the token's, else the one its tag names ([`cover_tag`]).
+            let tag = q.get("tag");
+            let viewer = match viewer {
                 Some(user) => user,
-                None => return Err(JfError::NotFound),
+                None => listed_to(state, jellyfin, tag.ok_or(JfError::NotFound)?).await?.ok_or(JfError::NotFound)?,
             };
-            match crate::library_cover::shown(state, &user, number).await? {
-                Some((path, drawn)) => {
-                    let versioned = versioned && !drawn;
-                    Ok(crate::api::collections::serve_file(state, &path, image_width(q), versioned, headers).await?)
-                }
-                None => Err(JfError::NotFound),
-            }
+            let cover = crate::library_cover::cover_of(state, &viewer, number).await?.ok_or(JfError::NotFound)?;
+            let path = crate::library_cover::file(state, &cover).await?.ok_or(JfError::NotFound)?;
+            // Kept for good only under the tag of the cover it is.
+            let versioned =
+                tag.is_some_and(|tag| tag.strip_prefix(cover.version.as_str()).is_some_and(|u| u.len() == 32));
+            Ok(crate::api::collections::serve_file(state, &path, image_width(q), versioned, headers).await?)
         }
         Some((Kind::Collection, number)) => {
             // The user it was listed to, from its tag ([`collection_tag`]).
             let viewer = match viewer {
                 Some(user) => user,
-                None => {
-                    let tag = q.get("tag").ok_or(JfError::NotFound)?;
-                    let at =
-                        tag.len().checked_sub(32).filter(|at| tag.is_char_boundary(*at)).ok_or(JfError::NotFound)?;
-                    let listed_to = jellyfin.ids.number(Kind::User, &tag[at..]).ok_or(JfError::NotFound)?;
-                    AuthUser::load(&state.db, listed_to).await?.ok_or(JfError::NotFound)?
-                }
+                None => listed_to(state, jellyfin, q.get("tag").ok_or(JfError::NotFound)?)
+                    .await?
+                    .ok_or(JfError::NotFound)?,
             };
             let kind = if image == "backdrop" { "backdrop" } else { "poster" };
             match crate::collection_art::shown(state, &viewer, number, kind).await? {

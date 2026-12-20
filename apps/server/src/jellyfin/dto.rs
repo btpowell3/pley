@@ -359,10 +359,10 @@ impl Trickplay {
 }
 
 impl Item {
-    /// A library, as the view clients list it. `cover`: the version of its
+    /// A library, as the view clients list it. `cover`: the tag of its
     /// cover, which is the library's `Primary` picture, as Jellyfin's apps
     /// draw one for each library; without one, it has no picture.
-    pub fn library(jellyfin: &Jellyfin, lib: &LibraryRow, cover: Option<&str>) -> Item {
+    pub fn library(jellyfin: &Jellyfin, lib: &LibraryRow, cover: Option<String>) -> Item {
         let mut item = Item {
             name: lib.name.clone(),
             server_id: jellyfin.server_id.clone(),
@@ -377,8 +377,8 @@ impl Item {
             play_access: Some("Full"),
             ..Default::default()
         };
-        if let Some(version) = cover {
-            item.image_tags.insert("Primary", version.to_owned());
+        if let Some(tag) = cover {
+            item.image_tags.insert("Primary", tag);
             // A cover is wide: the shape apps reserve for it.
             item.primary_image_aspect_ratio = Some(16.0 / 9.0);
         }

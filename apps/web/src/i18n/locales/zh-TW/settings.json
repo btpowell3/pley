@@ -479,14 +479,21 @@
     "cover": {
       "action": "封面…",
       "title": "{{name}} 的封面",
+      "loading": "正在載入封面",
+      "custom": "你上傳的圖片",
+      "drawn": "由 Pley 用此媒體庫中的作品繪製",
       "none": "尚無封面",
-      "hint": "Jellyfin 應用程式和相容 API 會為這個媒體庫顯示這張 16:9 的圖片，填滿畫面並保留中間部分。",
-      "drawnHint": "Jellyfin 應用程式和相容 API 會顯示 Pley 用該媒體庫前幾部作品的封面拼出的寬幅封面。上傳圖片即可自行選擇。",
+      "noneHint": "媒體庫裡有附海報的作品後，Pley 會繪製一張封面。",
+      "hint": "Jellyfin 應用程式會用這張圖片代表此媒體庫。寬幅圖片（16:9）效果最好：其他形狀的圖片會以中間為準裁切。",
+      "formats": "JPEG、PNG、WebP 或 GIF，最大 25 MB。",
       "upload": "上傳圖片",
+      "replace": "更換圖片",
       "uploading": "正在上傳…",
       "saved": "封面已儲存",
-      "drawn": "使用拼出的封面",
-      "resetDone": "{{name}} 已恢復拼出的封面"
+      "useDrawn": "使用繪製的封面",
+      "resetDone": "已恢復繪製的封面",
+      "tooLarge": "這張圖片超過 25 MB。",
+      "notPicture": "Pley 無法將此檔案讀取為圖片。請選擇 JPEG、PNG、WebP 或 GIF 檔案。"
     }
   },
   "users": {

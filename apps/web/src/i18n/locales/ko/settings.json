@@ -478,15 +478,22 @@
     },
     "cover": {
       "action": "표지…",
-      "title": "{{name}} 표지",
+      "title": "표지: {{name}}",
+      "loading": "표지를 불러오는 중",
+      "custom": "직접 올린 사진",
+      "drawn": "Pley가 이 라이브러리의 작품으로 만든 표지",
       "none": "아직 표지가 없습니다",
-      "hint": "Jellyfin 앱과 호환 API는 이 라이브러리의 그림으로 이 16:9 그림을 상자에 꽉 차게 보여 줍니다. 가운데가 남습니다.",
-      "drawnHint": "Jellyfin 앱과 호환 API는 라이브러리의 처음 작품들로 Pley가 만든 가로로 긴 표지를 보여 줍니다. 직접 고르려면 그림을 올리세요.",
-      "upload": "그림 올리기",
+      "noneHint": "라이브러리에 포스터가 있는 작품이 생기면 Pley가 표지를 만듭니다.",
+      "hint": "Jellyfin 앱은 이 사진을 라이브러리의 표지로 보여 줍니다. 가로로 긴 사진(16:9)이 가장 잘 맞습니다. 모양이 다른 사진은 가운데를 기준으로 잘립니다.",
+      "formats": "JPEG, PNG, WebP 또는 GIF, 25MB까지.",
+      "upload": "사진 올리기",
+      "replace": "사진 바꾸기",
       "uploading": "올리는 중…",
       "saved": "표지를 저장했습니다",
-      "drawn": "만들어진 표지 쓰기",
-      "resetDone": "{{name}}에 만들어진 표지가 다시 나옵니다"
+      "useDrawn": "만들어진 표지 쓰기",
+      "resetDone": "만들어진 표지로 돌아갔습니다",
+      "tooLarge": "이 사진은 25MB보다 큽니다.",
+      "notPicture": "Pley가 이 파일을 사진으로 읽을 수 없습니다. JPEG, PNG, WebP 또는 GIF를 고르세요."
     }
   },
   "users": {
