@@ -120,9 +120,21 @@ fn own(jellyfin: &Jellyfin, user: &AuthUser, id: &str) -> JfResult<()> {
     if jellyfin.ids.number(Kind::User, id) == Some(user.id) { Ok(()) } else { Err(JfError::NotFound) }
 }
 
-/// The item of an id, as the user may see it.
+/// The item of an id, as the user may see it. A media source's id listed
+/// to the caller's token names its file's item: in Jellyfin a version is an
+/// item of its own, its source's id the item's, and players such as Moonfin
+/// on Roku use one for the other.
 pub async fn visible_item(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &str) -> JfResult<ItemRow> {
-    let number = jellyfin.ids.number(Kind::Item, id).ok_or(JfError::NotFound)?;
+    let number = match jellyfin.ids.number(Kind::Item, id) {
+        Some(number) => number,
+        None => {
+            let (file, token) = jellyfin.ids.read_source(id).ok_or(JfError::NotFound)?;
+            if user.compatibility.map(|c| c.token_id) != Some(token) {
+                return Err(JfError::NotFound);
+            }
+            catalog::file(&state.db, file).await?.ok_or(JfError::NotFound)?.item_id
+        }
+    };
     let row = catalog::item(&state.db, user.id, number).await?.ok_or(JfError::NotFound)?;
     if !libraries(state, user).await?.iter().any(|l| l.id == row.library_id) {
         return Err(JfError::NotFound);
@@ -409,7 +421,13 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
         return Ok(paged(visible(catalog::items_by_ids(&state.db, user.id, &ids).await?)));
     }
     if let Some(term) = q.get("searchTerm") {
-        let rows = visible(crate::search::items(&state.db, user.id, term, 200).await?);
+        // Narrowed before the limit, so titles found by their summary don't crowd out the kinds asked for.
+        let keep = |r: &ItemRow| {
+            libs.iter().any(|l| l.id == r.library_id)
+                && (wanted.is_empty() || wanted.contains(&r.kind.as_str()))
+                && !excluded.contains(&r.kind.as_str())
+        };
+        let rows = crate::search::items_kept(&state.db, user.id, term, 200, &keep).await?;
         return Ok(paged(rows));
     }
 
@@ -776,7 +794,15 @@ async fn episodes(
         }
         rows.extend(catalog::children(&state.db, user.id, s.id).await?);
     }
-    if let Some(start) = q.get("startItemId").and_then(|i| jellyfin.ids.number(Kind::Item, i))
+    let start = match q.get("startItemId").map(|id| visible_item(&state, &jellyfin, &user, id)) {
+        Some(found) => match found.await {
+            Ok(row) => Some(row.id),
+            Err(JfError::NotFound) => None,
+            Err(err) => return Err(err),
+        },
+        None => None,
+    };
+    if let Some(start) = start
         && let Some(at) = rows.iter().position(|r| r.id == start)
     {
         rows.drain(..at);
@@ -899,7 +925,8 @@ async fn other(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, kind: Kin
 
 async fn details(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &str) -> JfResult<Response> {
     match jellyfin.ids.read(id) {
-        Some((Kind::Item, _)) => {
+        // An item's id, or a media source's (see `visible_item`).
+        Some((Kind::Item, _)) | None => {
             let row = visible_item(state, jellyfin, user, id).await?;
             // Opened, as on Pley's own item page: its seek previews are made.
             if matches!(row.kind.as_str(), "movie" | "episode") {
@@ -907,8 +934,13 @@ async fn details(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &st
                     state.trickplay.request(&file);
                 }
             }
-            let mut items = dtos(state, jellyfin, user, std::slice::from_ref(&row), Fields::all()).await?;
-            let mut item = items.remove(0);
+            let mut batch = Batch::load(state, user, std::slice::from_ref(&row), Fields::all()).await?;
+            // A source's version as the item's own, as Jellyfin answers for a
+            // version.
+            if let Some((file, _)) = jellyfin.ids.read_source(id) {
+                batch.put_first(row.id, file);
+            }
+            let mut item = dto::build(jellyfin, &row, &batch);
             // What an editor sends back: the locks and the labels (to editors
             // only, see `labels::shown_to`).
             let (locked, all, sort) = super::editing::locks(state, row.id).await?;
@@ -922,7 +954,6 @@ async fn details(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &st
             Ok(Json(item).into_response())
         }
         Some((kind, number)) => Ok(Json(other(state, jellyfin, user, kind, number).await?).into_response()),
-        None => Err(JfError::NotFound),
     }
 }
 
@@ -1326,14 +1357,11 @@ async fn search_hints(
     let limit = q.number("limit").unwrap_or(20).clamp(1, 100) as usize;
     let wanted: Vec<&'static str> = q.list("includeItemTypes").iter().filter_map(|t| dto::kind_of_type(t)).collect();
     let libs = libraries(&state, &user).await?;
-    let rows: Vec<ItemRow> = crate::search::items(&state.db, user.id, term, 200)
-        .await?
-        .into_iter()
-        .filter(|r| {
-            libs.iter().any(|l| l.id == r.library_id) && (wanted.is_empty() || wanted.contains(&r.kind.as_str()))
-        })
-        .take(limit)
-        .collect();
+    let keep = |r: &ItemRow| {
+        libs.iter().any(|l| l.id == r.library_id) && (wanted.is_empty() || wanted.contains(&r.kind.as_str()))
+    };
+    let rows: Vec<ItemRow> =
+        crate::search::items_kept(&state.db, user.id, term, 200, &keep).await?.into_iter().take(limit).collect();
     let items = dtos(&state, &jellyfin, &user, &rows, Fields::default()).await?;
     let hints: Vec<SearchHint> = items
         .into_iter()
@@ -1498,8 +1526,35 @@ async fn picture(
                 None => Err(JfError::NotFound),
             }
         }
+        // A media source's id as its item's (see `visible_item`).
+        None => {
+            let user = viewer.ok_or(JfError::NotFound)?;
+            let row = visible_item(state, jellyfin, &user, id).await?;
+            let artwork = artwork_kind(&row.kind, &image).ok_or(JfError::NotFound)?;
+            Ok(crate::api::items::artwork(state, row.id, artwork, image_width(q), versioned, headers).await?)
+        }
         _ => Err(JfError::NotFound),
     }
+}
+
+/// Who a picture is for: the token's user, else the sign-in a media
+/// source's id given as the item's stands for, while it works and from where
+/// its token may be used, as for its stream.
+async fn viewer(
+    state: &AppState,
+    jellyfin: &Jellyfin,
+    id: &str,
+    headers: &HeaderMap,
+    uri: &Uri,
+    from: Option<std::net::IpAddr>,
+) -> JfResult<Option<AuthUser>> {
+    if let Some(user) = super::token_user(state, headers, uri.query(), from).await? {
+        return Ok(Some(user));
+    }
+    Ok(match jellyfin.ids.read_source(id) {
+        Some((_, token)) => state.auth.compatibility_user(token, from).await.map(super::this_apis),
+        None => None,
+    })
 }
 
 async fn image(
@@ -1511,7 +1566,7 @@ async fn image(
     headers: HeaderMap,
     uri: Uri,
 ) -> JfResult<Response> {
-    let viewer = super::token_user(&state, &headers, uri.query(), from).await?;
+    let viewer = viewer(&state, &jellyfin, &id, &headers, &uri, from).await?;
     picture(&state, &jellyfin, &id, &kind, &q, &headers, viewer).await
 }
 
@@ -1528,7 +1583,7 @@ async fn image_at(
     if index != "0" {
         return Err(JfError::NotFound);
     }
-    let viewer = super::token_user(&state, &headers, uri.query(), from).await?;
+    let viewer = viewer(&state, &jellyfin, &id, &headers, &uri, from).await?;
     picture(&state, &jellyfin, &id, &kind, &q, &headers, viewer).await
 }
 

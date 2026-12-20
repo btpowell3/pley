@@ -167,6 +167,7 @@ pub async fn write(db: &Db, store: &Store, show: &ShowRow, meta: &ShowMeta) -> R
     sqlx::query(sqlx::AssertSqlSafe(format!(
         "UPDATE items SET title = ?, sort_title = ?, original_title = COALESCE(?, original_title), year = COALESCE(?, year),
             summary = COALESCE(?, summary), rating = COALESCE(?, rating),
+            rating_votes = CASE WHEN ? IS NULL THEN rating_votes END,
             content_rating = CASE WHEN ? AND NOT {RATING_LOCKED} THEN ? ELSE content_rating END,
             content_rating_country = CASE WHEN ? AND NOT {RATING_LOCKED} THEN ? ELSE content_rating_country END,
             rating_age = CASE WHEN ? AND NOT {RATING_LOCKED} THEN ? ELSE rating_age END,
@@ -180,6 +181,8 @@ pub async fn write(db: &Db, store: &Store, show: &ShowRow, meta: &ShowMeta) -> R
     .bind(meta.original_title.as_deref().filter(|o| *o != title))
     .bind(meta.year)
     .bind(&meta.summary)
+    .bind(meta.rating.filter(|r| *r > 0.0))
+    // TVmaze counts no votes: a rating of its own stands on an unknown number.
     .bind(meta.rating.filter(|r| *r > 0.0))
     .bind(meta.content_rating.is_some())
     .bind(&meta.content_rating)

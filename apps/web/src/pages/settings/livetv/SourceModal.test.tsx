@@ -25,6 +25,7 @@ const source: LiveSource = {
   guide_at: null,
   guide_error: null,
   account: null,
+  device: null,
   channel_count: 40,
   hidden_count: 0,
   guided_count: 0,

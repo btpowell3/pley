@@ -25,7 +25,18 @@ export interface CapsResult {
   readonly lines: string[];
 }
 
-export function tizenCaps(f: TizenFacts, o: CapsOverrides = { truehd: false, dts: false }): CapsResult {
+/**
+ * Whether AC-3 is asked for in streams though the TV's player isn't known
+ * to play all it plays from a file there: a 2019 set. Before 2020, AVPlay
+ * is silent on E-AC-3 in MPEG-TS segments, with no error; AC-3 is heard
+ * there on a 2019 set, and not known to be on a 2018 one. Settings can turn
+ * it off, since a set that was silent on it too wouldn't say so.
+ */
+export function streamsAc3(f: TizenFacts): boolean {
+  return f.year === 2019;
+}
+
+export function tizenCaps(f: TizenFacts, o: CapsOverrides = { truehd: false, dts: false, streamSurround: true }): CapsResult {
   const y = f.year;
   const video: VideoDecoderCaps[] = [];
   const h264 = ["Constrained Baseline", "Baseline", "Main", "High"];
@@ -84,8 +95,11 @@ export function tizenCaps(f: TizenFacts, o: CapsOverrides = { truehd: false, dts
     audio_track_switching: true,
     picture_subtitles_sideload: true,
     // One size per stream (no `variants`): AVPlay may go black moving between sizes, as between streams (docs/QUALITY.md).
-    // Before 2020, AVPlay plays Dolby audio from a file but not from MPEG-TS segments: a stream's audio is AAC stereo.
-    hls: y >= 2020 ? { master_playlist: true, segments: ["ts", "fmp4"] } : { master_playlist: true, segments: ["ts"], audio: ["aac", "mp3"], audio_channels: 2 },
+    // Before 2020, streams have AC-3 at most (`streamsAc3`), else AAC, which the server makes in stereo.
+    hls:
+      y >= 2020
+        ? { master_playlist: true, segments: ["ts", "fmp4"] }
+        : { master_playlist: true, segments: ["ts"], audio: streamsAc3(f) && o.streamSurround ? ["ac3", "aac", "mp3"] : ["aac", "mp3"], audio_channels: 2 },
     display: f.uhd8k ? { width: 7680, height: 4320, refresh_rates: [50, 60] } : f.uhd ? { width: 3840, height: 2160, refresh_rates: [50, 60] } : { width: 1920, height: 1080, refresh_rates: [50, 60] },
     device: { form: "tv", tier: tierOf(f), fire_tv: false, model: f.model },
   };

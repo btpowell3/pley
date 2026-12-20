@@ -213,6 +213,12 @@ pub struct Config {
     /// Where TVmaze, TheTVDB, MusicBrainz and the Cover Art Archive are
     /// reached. `None` (tests) never contacts them.
     pub metadata_endpoints: Option<crate::providers::Endpoints>,
+    /// Where TheIntroDB is reached ([`crate::introdb`]). `None` (tests)
+    /// never asks it.
+    pub introdb: Option<String>,
+    /// Where SiliconDust's guide for HDHomeRuns is read
+    /// ([`crate::livetv::hdhomerun::GUIDE`]). `None` (tests) never asks it.
+    pub silicondust: Option<String>,
     /// Where plex.tv is, for the Plex import (tests give a fake one).
     pub plex_tv: String,
     /// See [`SHUTDOWN_GRACE`] (tests shorten it).
@@ -314,6 +320,8 @@ impl Config {
             transcoder_token: cli.transcoder_token.clone().or(file.transcoder_token),
             transcoder_max_jobs: file.transcoder_max_jobs.unwrap_or(8).max(1),
             metadata_endpoints: Some(crate::providers::Endpoints::default()),
+            introdb: Some(crate::introdb::API.to_owned()),
+            silicondust: Some(crate::livetv::hdhomerun::GUIDE.to_owned()),
             plex_tv: crate::import::plex::PLEX_TV.to_owned(),
             shutdown_grace: SHUTDOWN_GRACE,
             discovery: !cli.no_discovery && file.discovery.unwrap_or(true),
@@ -367,6 +375,8 @@ impl Config {
             transcoder_token: None,
             transcoder_max_jobs: 8,
             metadata_endpoints: None,
+            introdb: None,
+            silicondust: None,
             plex_tv: crate::import::plex::PLEX_TV.to_owned(),
             shutdown_grace: SHUTDOWN_GRACE,
             discovery: false,

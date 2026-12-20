@@ -2,7 +2,7 @@
 //! `GET /api/sessions` lists them, `POST /api/sessions/{id}/command` sends
 //! them `player_command` on the user's event streams.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

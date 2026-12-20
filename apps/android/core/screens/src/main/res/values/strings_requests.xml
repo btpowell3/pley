@@ -266,7 +266,7 @@
     <string name="requests_tmdb_down">TMDB isn\'t answering</string>
     <string name="requests_tmdb_down_body">Its details and pictures come back once it answers again.</string>
     <string name="requests_tmdb_key">TMDB refused this server\'s key</string>
-    <string name="requests_tmdb_key_manage">Fix it in the server\'s settings: Settings → Server, on the web.</string>
+    <string name="requests_tmdb_key_manage">Fix it in the server\'s settings: Settings → Metadata, on the web.</string>
     <string name="requests_tmdb_key_others">An administrator needs to check it.</string>
     <string name="requests_sign_in_title">Sign in again to ask for movies and shows</string>
     <string name="requests_sign_in_approvals">Sign in again to approve and decline here.</string>

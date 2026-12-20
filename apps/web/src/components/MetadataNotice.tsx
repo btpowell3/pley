@@ -9,7 +9,7 @@ import { useLocalStorage } from "@/lib/hooks";
 import { IconButton } from "./ui";
 
 /** Where the TMDB key is entered. */
-export const TMDB_KEY_SETTING = "/settings/server#tmdb-key";
+export const TMDB_KEY_SETTING = "/settings/metadata#tmdb-key";
 
 /**
  * For administrators: whether movie details are missing because no TMDB key

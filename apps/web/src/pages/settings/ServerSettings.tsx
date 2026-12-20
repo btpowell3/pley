@@ -2,7 +2,7 @@ import { Link as RouterLink } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { appKeys } from "@/api/apps";
 import { keys, useSettings, useSystemInfo, useUsers, useWatchingHours } from "@/api/hooks";
-import type { LibraryWork, Settings, TvMetadata } from "@/api/types";
+import type { LibraryWork, Settings } from "@/api/types";
 import { useAuth } from "@/auth";
 import { CountrySelect } from "@/components/CountrySelect";
 import { Select, TextInput, Toggle } from "@/components/ui";
@@ -11,28 +11,18 @@ import { LanguageOptions } from "@/i18n/LanguageOptions";
 import { Trans, useTranslation } from "react-i18next";
 import { regionOf } from "@/lib/access";
 import { formatTimestamp } from "@/lib/format";
-import { metadataLanguageChoices } from "@/lib/metadataLanguages";
 import { useDocumentTitle } from "@/lib/hooks";
-import { Group, Link, Note, Row, SecretInput, SettingsForm, TestButton, useSettingsForm } from "./SettingsForm";
+import { Group, Note, Row, SettingsForm, useSettingsForm } from "./SettingsForm";
 import { knownTranscoder } from "./transcodeChoices";
 import { hourOfDay, WatchingHoursChart } from "./WatchingHoursChart";
 
-/** The settings this page edits (the transcoder's are on their own page). */
+/** The settings this page edits (the transcoder's, and metadata's and subtitles', are on their own pages). */
 const KEYS = [
   "server_name",
   "language",
   "date_format",
   "time_format",
-  "tmdb_api_key",
-  "metadata_language",
   "country",
-  "tv_metadata",
-  "tvdb_api_key",
-  "tvdb_pin",
-  "music_metadata",
-  "fanart_api_key",
-  "book_metadata",
-  "read_nfo",
   "scan_interval_minutes",
   "watch_libraries",
   "strm_files",
@@ -46,19 +36,7 @@ const KEYS = [
   "library_work_max_cpu",
   "third_party_apps",
   "require_two_step",
-  "opensubtitles_api_key",
-  "opensubtitles_username",
-  "opensubtitles_password",
 ] as const satisfies readonly (keyof Settings)[];
-
-const TV_SOURCES: Record<Exclude<TvMetadata, "auto">, string> = { tmdb: "TMDB", tvdb: "TheTVDB", tvmaze: "TVmaze" };
-
-/** The TV source "Automatic" stands for with these keys (the server decides the same way). */
-function automaticTvSource(form: Settings): Exclude<TvMetadata, "auto"> {
-  if (form.tmdb_api_key.trim()) return "tmdb";
-  if (form.tvdb_api_key.trim()) return "tvdb";
-  return "tvmaze";
-}
 
 export function ServerSettings() {
   const { t } = useTranslation(["settings", "common"]);
@@ -68,15 +46,7 @@ export function ServerSettings() {
   const draft = useSettingsForm(KEYS);
   const system = useSystemInfo();
   const qc = useQueryClient();
-  const { set, setForm } = draft;
-  // A source can't stay chosen once its key is gone.
-  const setKey = (key: "tmdb_api_key" | "tvdb_api_key", value: string) =>
-    setForm((f) => {
-      if (!f) return f;
-      const source: TvMetadata = key === "tmdb_api_key" ? "tmdb" : "tvdb";
-      const orphaned = !value.trim() && f.tv_metadata === source;
-      return { ...f, [key]: value, ...(orphaned ? { tv_metadata: "auto" as const } : {}) };
-    });
+  const { set } = draft;
   const onSaved = (changes: Partial<Settings>) => {
     // Turning apps by other publishers off signed them out.
     if (changes.third_party_apps === false) {
@@ -102,8 +72,6 @@ export function ServerSettings() {
   return (
     <SettingsForm draft={draft} title={t("server.title")} onSaved={onSaved}>
       {(form) => {
-        const hasTmdb = form.tmdb_api_key.trim() !== "";
-        const hasTvdb = form.tvdb_api_key.trim() !== "";
         const noChromaprint = knownTranscoder(system.data)?.chromaprint === false;
         return (
           <>
@@ -144,172 +112,35 @@ export function ServerSettings() {
               </Row>
             </Group>
 
-            <Group title={t("server.metadata.title")} description={t("server.metadata.description")}>
-              <Row
-                label={t("server.metadata.tmdbKey")}
-                htmlFor="tmdb-key"
-                hint={<Trans t={t} i18nKey="server.metadata.tmdbKeyHint" components={{ a: <Link href="https://www.themoviedb.org/settings/api" /> }} />}
-              >
-                <SecretInput id="tmdb-key" what="key" value={form.tmdb_api_key} onChange={(v) => setKey("tmdb_api_key", v)} />
-                <TestButton key={form.tmdb_api_key} label={t("server.metadata.testTmdb")} test={{ service: "tmdb", api_key: form.tmdb_api_key }} />
-              </Row>
-              <Row
-                label={t("server.metadata.tvShows")}
-                htmlFor="tv-source"
-                hint={<Trans t={t} i18nKey="server.metadata.tvShowsHint" components={{ a: <Link href="https://www.tvmaze.com" /> }} />}
-              >
-                <Select id="tv-source" value={form.tv_metadata} onChange={(e) => set("tv_metadata", e.target.value as TvMetadata)} className="w-full">
-                  <option value="auto">{t("server.metadata.automatic", { source: TV_SOURCES[automaticTvSource(form)] })}</option>
-                  <option value="tmdb" disabled={!hasTmdb}>
-                    {hasTmdb ? TV_SOURCES.tmdb : t("server.metadata.needsKey", { source: TV_SOURCES.tmdb })}
-                  </option>
-                  <option value="tvdb" disabled={!hasTvdb}>
-                    {hasTvdb ? TV_SOURCES.tvdb : t("server.metadata.needsKey", { source: TV_SOURCES.tvdb })}
-                  </option>
-                  <option value="tvmaze">{t("server.metadata.tvmazeNoKey")}</option>
-                </Select>
-                <TestButton label={t("server.metadata.testTvmaze")} test={{ service: "tvmaze" }} />
-              </Row>
-              <Row
-                label={t("server.metadata.tvdbKey")}
-                htmlFor="tvdb-key"
-                hint={<Trans t={t} i18nKey="server.metadata.tvdbKeyHint" components={{ a: <Link href="https://thetvdb.com/api-information" /> }} />}
-              >
-                <SecretInput id="tvdb-key" what="key" value={form.tvdb_api_key} onChange={(v) => setKey("tvdb_api_key", v)} />
-              </Row>
-              <Row label={t("server.metadata.tvdbPin")} htmlFor="tvdb-pin" hint={t("server.metadata.tvdbPinHint")}>
-                <SecretInput id="tvdb-pin" what="pin" value={form.tvdb_pin} onChange={(v) => set("tvdb_pin", v)} />
-                <TestButton
-                  key={`${form.tvdb_api_key}
-${form.tvdb_pin}`}
-                  label={t("server.metadata.testTvdb")}
-                  test={{ service: "tvdb", api_key: form.tvdb_api_key, pin: form.tvdb_pin }}
-                />
-              </Row>
-              <Row
-                label={t("server.metadata.music")}
-                hint={<Trans t={t} i18nKey="server.metadata.musicHint" components={{ a: <Link href="https://musicbrainz.org" /> }} />}
-              >
-                <Toggle checked={form.music_metadata} onChange={(v) => set("music_metadata", v)} label={t("server.metadata.musicToggle")} />
-                <TestButton label={t("server.metadata.testMusicBrainz")} test={{ service: "musicbrainz" }} />
-              </Row>
-              {form.fanart_api_key !== undefined ? (
-                <Row
-                  label={t("server.metadata.fanartKey")}
-                  htmlFor="fanart-key"
-                  hint={<Trans t={t} i18nKey="server.metadata.fanartKeyHint" components={{ a: <Link href="https://fanart.tv/get-an-api-key/" /> }} />}
-                >
-                  <SecretInput id="fanart-key" what="key" value={form.fanart_api_key} onChange={(v) => set("fanart_api_key", v)} />
-                  <TestButton key={form.fanart_api_key} label={t("server.metadata.testFanart")} test={{ service: "fanart", api_key: form.fanart_api_key }} />
-                </Row>
-              ) : null}
-              {form.book_metadata !== undefined ? (
-                <Row
-                  label={t("server.metadata.books")}
-                  hint={
-                    <Trans
-                      t={t}
-                      i18nKey="server.metadata.booksHint"
-                      components={{ openlibrary: <Link href="https://openlibrary.org" />, audnexus: <Link href="https://audnex.us" /> }}
-                    />
-                  }
-                >
-                  <Toggle checked={form.book_metadata} onChange={(v) => set("book_metadata", v)} label={t("server.metadata.booksToggle")} />
-                  <TestButton label={t("server.metadata.testBooks")} test={{ service: "audiobooks" }} />
-                </Row>
-              ) : null}
-              {form.read_nfo !== undefined ? (
-                <Row label={t("server.metadata.nfo")} hint={t("server.metadata.nfoHint")}>
-                  <Toggle checked={form.read_nfo} onChange={(v) => set("read_nfo", v)} label={t("server.metadata.nfoToggle")} />
-                </Row>
-              ) : null}
-              <Row label={t("server.metadata.language")} htmlFor="meta-lang" hint={t("server.metadata.languageHint")}>
-                <Select id="meta-lang" value={form.metadata_language} onChange={(e) => set("metadata_language", e.target.value)} className="w-full">
-                  {metadataLanguageChoices(form.metadata_language).map((l) => (
-                    <option key={l.value} value={l.value}>
-                      {l.label}
-                    </option>
-                  ))}
-                </Select>
-              </Row>
-              <p className="text-xs text-subtle">
-                <Trans
-                  t={t}
-                  i18nKey="server.metadata.attribution"
-                  components={{ tvdb: <Link href="https://thetvdb.com" />, license: <Link href="https://creativecommons.org/licenses/by-sa/4.0/" /> }}
-                />
-              </p>
-            </Group>
-
-            <Group title={t("server.subtitles.title")} description={t("server.subtitles.description")}>
-              <Row
-                label={t("server.subtitles.key")}
-                htmlFor="opensubtitles-key"
-                hint={<Trans t={t} i18nKey="server.subtitles.keyHint" components={{ a: <Link href="https://www.opensubtitles.com/consumers" /> }} />}
-              >
-                <SecretInput
-                  id="opensubtitles-key"
-                  what="key"
-                  value={form.opensubtitles_api_key ?? ""}
-                  onChange={(v) => set("opensubtitles_api_key", v)}
-                />
-              </Row>
-              <Row label={t("server.subtitles.account")} htmlFor="opensubtitles-username" hint={t("server.subtitles.accountHint")}>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <TextInput
-                    id="opensubtitles-username"
-                    aria-label={t("server.subtitles.username")}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder={t("server.subtitles.usernamePlaceholder")}
-                    value={form.opensubtitles_username ?? ""}
-                    onChange={(e) => {
-                      const username = e.target.value;
-                      // Another account's password isn't this one's (the server forgets it too).
-                      setForm((f) =>
-                        f ? { ...f, opensubtitles_username: username, opensubtitles_password: undefined, opensubtitles_password_set: false } : f,
-                      );
-                    }}
-                  />
-                  <TextInput
-                    id="opensubtitles-password"
-                    aria-label={t("server.subtitles.password")}
-                    type="password"
-                    autoComplete="new-password"
-                    placeholder={form.opensubtitles_password_set ? t("server.subtitles.passwordSaved") : t("server.subtitles.passwordPlaceholder")}
-                    disabled={!form.opensubtitles_username?.trim()}
-                    value={form.opensubtitles_password ?? ""}
-                    // Left empty, the saved password stays.
-                    onChange={(e) => set("opensubtitles_password", e.target.value || undefined)}
-                  />
-                </div>
-                <TestButton
-                  key={`${form.opensubtitles_api_key ?? ""}
-${form.opensubtitles_username ?? ""}
-${form.opensubtitles_password ?? ""}`}
-                  label={t("server.subtitles.test")}
-                  test={{
-                    service: "opensubtitles",
-                    api_key: form.opensubtitles_api_key ?? "",
-                    username: form.opensubtitles_username ?? "",
-                    ...(form.opensubtitles_password ? { password: form.opensubtitles_password } : {}),
-                  }}
-                />
-              </Row>
-            </Group>
-
             <Group title={t("server.scanning.title")}>
               <Row label={t("server.scanning.watch")} hint={t("server.scanning.watchHint")}>
                 <Toggle checked={form.watch_libraries} onChange={(v) => set("watch_libraries", v)} label={t("server.scanning.watchToggle")} />
               </Row>
               <Row label={t("server.scanning.markers")} hint={t("server.scanning.markersHint")}>
+                {/* Without Chromaprint the switch still matters where TheIntroDB can be asked: detection is what asks it. */}
                 <Toggle
                   checked={form.detect_markers}
-                  disabled={noChromaprint}
+                  disabled={noChromaprint && form.introdb === undefined}
                   onChange={(v) => set("detect_markers", v)}
                   label={t("server.scanning.markers")}
                 />
-                {noChromaprint ? <Note>{t("server.scanning.noChromaprint")}</Note> : null}
+                {noChromaprint ? (
+                  <Note>{t(form.introdb ? "server.scanning.noChromaprintIntroDb" : "server.scanning.noChromaprint")}</Note>
+                ) : form.introdb !== undefined && (form.detect_markers || form.introdb) ? (
+                  <Note notice={!form.detect_markers}>
+                    <Trans
+                      t={t}
+                      i18nKey={
+                        !form.detect_markers
+                          ? "server.scanning.introdbIdle"
+                          : form.introdb
+                            ? "server.scanning.introdbOn"
+                            : "server.scanning.introdbOff"
+                      }
+                      components={{ metadata: <RouterLink to="/settings/metadata" className="text-accent hover:underline" /> }}
+                    />
+                  </Note>
+                ) : null}
               </Row>
               <Row label={t("server.scanning.seekPreviews")} hint={t("server.scanning.seekPreviewsHint")}>
                 <Toggle checked={form.seek_previews} onChange={(v) => set("seek_previews", v)} label={t("server.scanning.seekPreviews")} />

@@ -149,7 +149,7 @@
     "tmdbDown": "TMDB 沒有回應",
     "tmdbDownText": "請稍後重試。",
     "tmdbKey": "TMDB 拒絕了此伺服器的金鑰",
-    "tmdbKeyManage": "在網頁版的「設定 → 伺服器」中檢視。",
+    "tmdbKeyManage": "在網頁版的「設定 → 中介資料」中檢視。",
     "tmdbKeyText": "需要管理員進行檢查。",
     "signIn": "重新登入以請求電影和影集",
     "askAgain": "你可以在 {{when}} 再次請求。",

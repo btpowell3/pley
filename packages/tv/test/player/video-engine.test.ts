@@ -50,8 +50,14 @@ function element(host: HTMLElement) {
   // A two-hour file, its length known with the metadata, unless the test says otherwise.
   let duration = 7200;
   Object.defineProperty(video, "duration", { get: () => duration, configurable: true });
+  let paused = true;
+  Object.defineProperty(video, "paused", { get: () => paused, configurable: true });
   return {
     video,
+    /** The element plays on, so the time it plays while a seek waits counts. */
+    plays() {
+      paused = false;
+    },
     /** The length the element knows: NaN before the TV's player said it. */
     long(seconds: number) {
       duration = seconds;
@@ -684,5 +690,77 @@ describe("the element's errors", () => {
     expect(mediaError(4, "", source())).toMatchObject({ kind: "unsupported" });
     expect(mediaError(4, "", source({ hls: true }))).toMatchObject({ kind: "playlist" });
     expect(mediaError(1, "", source())).toMatchObject({ kind: "other" });
+  });
+});
+
+describe("a skip the element says it made while it plays on from where it was (a 2019 Samsung set)", () => {
+  const failures = (heard: string[]) => heard.filter((h) => h.startsWith("seekFailed"));
+
+  /** Playing at `from` s, a skip to `to` answered at once and not made, then asked once more. */
+  function askedAgain(from: number, to: number) {
+    const w = setup();
+    w.el.plays();
+    w.engine.prepare(source(), true);
+    w.el.ready(4);
+    w.el.fire("loadedmetadata");
+    w.el.fire("playing");
+    w.el.at(from);
+    w.engine.seekTo(to * 1000);
+    w.el.at(from + 0.1);
+    w.el.fire("seeked");
+    w.el.at(from + 2.1);
+    vi.advanceTimersByTime(SEEK_SETTLE_MS);
+    expect(w.el.time).toBe(to);
+    return w;
+  }
+
+  for (const [what, from, to] of [
+    ["10 s on", 8, 18],
+    ["10 s back", 100, 90],
+    ["40 s on", 8, 48],
+  ] as const) {
+    it(`failed when it plays on after the second asking too: ${what}`, () => {
+      const { engine, el, heard } = askedAgain(from, to);
+      el.at(from + 2.2);
+      el.fire("seeked");
+      expect(failures(heard)).toEqual([]);
+      el.at(from + 4.2);
+      vi.advanceTimersByTime(SEEK_SETTLE_MS);
+      expect(failures(heard)).toEqual([`seekFailed ${to * 1000}`]);
+      expect(engine.positionMs()).toBe((from + 4.2) * 1000);
+      engine.release();
+    });
+  }
+
+  it("is made when the second asking gets there, or to a keyframe on the way", () => {
+    for (const at of [18, 12.1]) {
+      const { engine, el, heard } = askedAgain(8, 18);
+      el.at(at);
+      el.fire("seeked");
+      vi.advanceTimersByTime(SEEK_SETTLE_MS + SEEK_WATCHDOG_MS * 2);
+      expect(failures(heard)).toEqual([]);
+      engine.release();
+    }
+  });
+
+  it("failed at a resume point under 30 s too", () => {
+    const { engine, el, heard } = setup();
+    el.plays();
+    engine.prepare(source({ startMs: 20_000 }), true);
+    el.ready(1);
+    el.fire("loadedmetadata");
+    el.at(0);
+    el.fire("seeked");
+    el.ready(4);
+    el.at(0.7);
+    el.fire("playing");
+    expect(el.time).toBe(20);
+    el.at(1.2);
+    el.fire("seeked");
+    el.at(3.2);
+    vi.advanceTimersByTime(SEEK_SETTLE_MS);
+    expect(failures(heard)).toEqual(["seekFailed 20000"]);
+    expect(el.video.muted).toBe(false);
+    engine.release();
   });
 });

@@ -222,7 +222,7 @@
     <string name="requests_tmdb_down">TMDB antwortet nicht</string>
     <string name="requests_tmdb_down_body">Details und Bilder kommen zurück, sobald TMDB wieder antwortet.</string>
     <string name="requests_tmdb_key">TMDB hat den Schlüssel dieses Servers abgelehnt</string>
-    <string name="requests_tmdb_key_manage">Korrigiere ihn in den Einstellungen des Servers: Einstellungen → Server, im Web.</string>
+    <string name="requests_tmdb_key_manage">Korrigiere ihn in den Einstellungen des Servers: Einstellungen → Metadaten, im Web.</string>
     <string name="requests_tmdb_key_others">Ein Administrator muss ihn prüfen.</string>
     <string name="requests_sign_in_title">Melde dich erneut an, um Filme und Serien anzufragen</string>
     <string name="requests_sign_in_approvals">Melde dich erneut an, um hier zu genehmigen und abzulehnen.</string>

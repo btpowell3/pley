@@ -145,7 +145,7 @@
     "tmdbDown": "TMDB 没有响应",
     "tmdbDownText": "请稍后重试。",
     "tmdbKey": "TMDB 拒绝了此服务器的密钥",
-    "tmdbKeyManage": "请在网页版的“设置 → 服务器”中检查。",
+    "tmdbKeyManage": "请在网页版的“设置 → 元数据”中检查。",
     "tmdbKeyText": "需要管理员检查。",
     "signIn": "请重新登录后请求电影和剧集",
     "declined": "请求已被拒绝。",

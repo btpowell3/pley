@@ -55,7 +55,7 @@ end sub
 
 sub test_ss_what_is_said_when_it_cant_look()
     notSetUp = { ok: false, status: 503, data: { code: "unavailable", message: "No OpenSubtitles key", setup: false }, error: "unavailable", message: "No OpenSubtitles key" }
-    tkEqual(ssProblem(notSetUp, true), "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Server.")
+    tkEqual(ssProblem(notSetUp, true), "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Metadata.")
     older = { ok: false, status: 404, data: { code: "not_found", message: "nothing at /api/items/1/subtitles/search" }, error: "not_found", message: "Nothing at …" }
     tkEqual(ssProblem(older, true), "Finding subtitles needs a newer Pley server.")
     tkEqual(ssProblem(older, false), "Nothing at …", "a result gone when adding it")

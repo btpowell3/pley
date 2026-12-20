@@ -147,7 +147,7 @@ export class VideoEngine implements PlayerEngine {
     });
     on("durationchange", () => {
       const l = this.landing;
-      if (l?.start && l.tries === 0 && this.covers(l.target)) this.moveTo(l.target, true, 1, l.origin);
+      if (l?.start && l.tries === 0 && this.covers(l.target)) this.moveTo(l.target, true);
     });
     on("loadeddata", () => {
       if (!this.wantPlay && !this.landing?.start) this.firstPicture();
@@ -224,11 +224,13 @@ export class VideoEngine implements PlayerEngine {
   /**
    * Sets the element's time to `target`; the seek is judged once the
    * element says it made it, or in `SEEK_WATCHDOG_MS`. `start`: the
-   * source's start at its resume point. `tries`, `origin`: a seek asked
-   * again, from where it first was.
+   * source's start at its resume point. `tries`: how often it was asked.
+   * Each asking is judged from where the element is then: one asked again
+   * has played on meanwhile, which isn't the seek made.
    */
-  private moveTo(target: number, start = false, tries = 1, origin = (this.video.currentTime || 0) * 1000): void {
+  private moveTo(target: number, start = false, tries = 1): void {
     this.clearLanding();
+    const origin = (this.video.currentTime || 0) * 1000;
     const mine = this.generation;
     const timer = setTimeout(() => {
       const l = this.landing;
@@ -316,7 +318,7 @@ export class VideoEngine implements PlayerEngine {
     if (l.tries < SEEK_TRIES) {
       console.info("[video] seek didn't land, asked again", l.target, at);
       if (l.start) this.veil();
-      this.moveTo(l.target, l.start, l.tries + 1, l.origin);
+      this.moveTo(l.target, l.start, l.tries + 1);
       return;
     }
     console.info("[video] seek didn't land", l.target, at);

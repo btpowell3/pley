@@ -4,7 +4,7 @@
 //! Continue Watching, through pley's API and the Jellyfin-compatible one; never
 //! for the reports that only keep the place.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

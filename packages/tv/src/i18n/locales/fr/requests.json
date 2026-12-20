@@ -165,7 +165,7 @@
     "tmdbDown": "TMDB ne répond pas",
     "tmdbDownText": "Réessayez dans un instant.",
     "tmdbKey": "TMDB a refusé la clé de ce serveur",
-    "tmdbKeyManage": "Vérifiez-la dans Paramètres → Serveur, sur le web.",
+    "tmdbKeyManage": "Vérifiez-la dans Paramètres → Métadonnées, sur le web.",
     "tmdbKeyText": "Un administrateur doit la vérifier.",
     "signIn": "Reconnectez-vous pour demander des films et des séries",
     "declined": "La demande a été refusée.",

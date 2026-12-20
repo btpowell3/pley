@@ -155,7 +155,7 @@
     "tmdbDown": "TMDB antwortet nicht",
     "tmdbDownText": "Versuch es gleich noch einmal.",
     "tmdbKey": "TMDB hat den Schlüssel dieses Servers abgelehnt",
-    "tmdbKeyManage": "Prüfe ihn im Web unter Einstellungen → Server.",
+    "tmdbKeyManage": "Prüfe ihn im Web unter Einstellungen → Metadaten.",
     "tmdbKeyText": "Ein Administrator muss ihn prüfen.",
     "signIn": "Melde dich erneut an, um Filme und Serien anzufragen",
     "declined": "Die Anfrage wurde abgelehnt.",

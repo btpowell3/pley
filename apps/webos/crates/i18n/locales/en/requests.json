@@ -160,7 +160,7 @@
     "tmdbDown": "TMDB isn't answering",
     "tmdbDownText": "Try again in a moment.",
     "tmdbKey": "TMDB refused this server's key",
-    "tmdbKeyManage": "Check it in Settings → Server, on the web.",
+    "tmdbKeyManage": "Check it in Settings → Metadata, on the web.",
     "tmdbKeyText": "An administrator needs to check it.",
     "signIn": "Sign in again to ask for movies and shows",
     "askAgain": "You can ask again {{when}}.",

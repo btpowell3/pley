@@ -3,7 +3,7 @@
 //! revocation endpoints, the apps lists, and the switch for apps by other
 //! publishers. pley's own apps sign in without any document being fetched.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 

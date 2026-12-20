@@ -91,11 +91,13 @@
     "playerAvplayHint": "AVPlay de Samsung para todos los videos, como antes"
   },
   "audio": {
-    "intro": "Dolby Digital, Dolby Digital Plus y Atmos siempre se envían tal cual. Activa estas opciones si tu receptor los admite; si no, Pley los convierte.",
+    "intro": "Dolby Digital, Dolby Digital Plus y Atmos siempre se envían tal cual. Activa TrueHD y DTS si tu receptor los admite; si no, Pley los convierte.",
     "truehd": "Enviar Dolby TrueHD tal cual",
     "truehdHint": "Solo con un receptor que acepte TrueHD desde la TV",
     "dts": "Enviar DTS tal cual",
-    "dtsHint": "Solo con un receptor que acepte DTS desde la TV"
+    "dtsHint": "Solo con un receptor que acepte DTS desde la TV",
+    "streamSurround": "Sonido envolvente en los videos convertidos",
+    "streamSurroundHint": "Desactívalo si un video se reproduce sin sonido"
   },
   "display": {
     "size": "Tamaño de los subtítulos",

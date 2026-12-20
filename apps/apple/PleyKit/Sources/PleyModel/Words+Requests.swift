@@ -55,7 +55,7 @@ public enum RequestWords {
     public static var tmdbDown: String { localized("TMDB isn't answering") }
     public static var tmdbDownBody: String { localized("Its details and pictures come back once it answers again.") }
     public static var tmdbKey: String { localized("TMDB refused this server's key") }
-    public static var tmdbKeyManage: String { localized("Fix it in the server's settings: Settings → Server, on the web.") }
+    public static var tmdbKeyManage: String { localized("Fix it in the server's settings: Settings → Metadata, on the web.") }
     public static var tmdbKeyOthers: String { localized("An administrator needs to check it.") }
     public static var signInTitle: String { localized("Sign in again to ask for movies and shows") }
     public static var signInApprovals: String { localized("Sign in again to approve and decline here.") }

@@ -8,6 +8,35 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.24] - 2026-12-19
+
+### Changed
+
+- Search lists the title you typed first.
+
+## [0.1.23] - 2026-12-17
+
+### Changed
+
+- Errors about TMDB's key or subtitle search point to Settings → Metadata
+  on the web.
+
+## [0.1.22] - 2026-12-16
+
+### Added
+
+- Pley plays the title, or tunes the Live TV channel, that a Roku deep
+  link names.
+
+### Changed
+
+- Needs Roku OS 15 or newer.
+
+### Fixed
+
+- Videos whose only audio is 5.1 AAC play with sound, and their audio track
+  is listed.
+
 ## [0.1.21] - 2026-12-12
 
 ### Added
@@ -870,7 +899,10 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-12...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-19...HEAD
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09

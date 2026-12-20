@@ -56,6 +56,15 @@ are only read, never moved or changed.
 - **On demand**: `POST /api/system/backups`. `GET /api/system/backups` lists
   them, with the result of the database check that runs at every start.
 
+Daily and on-demand backups leave search's indexes empty. Pley makes them
+from the library and its people alone, and they are about an eighth of a
+large library's database. Pley fills them again the first time it opens a
+restored backup, in a few seconds for a large library. While a backup is
+written, `backups/` briefly holds a second copy, with the indexes, beside
+it. A copy made before an upgrade keeps its indexes: it is restored with
+the version Pley had before the upgrade, which may not know how to fill
+them again.
+
 Never copy `pley.db` while Pley runs: recent changes live in `pley.db-wal`,
 so the copy would be stale or inconsistent. Use a backup.
 
@@ -96,6 +105,7 @@ space used.
 | `cache/bif` | seek previews as Roku's player and Plex apps take them (BIF), cut from the previews when asked for | 30 days |
 | `cache/live/pictures` | Live TV channel logos and program pictures | fetched again after 7 days; removed after 30 days unused, or oldest first past 256 MB |
 | `cache/live/downloads` | guide files being read | emptied at every start |
+| `cache/live/silicondust` | each HDHomeRun's guide as last read from SiliconDust, read again until SiliconDust is asked the next day | replaced at each read; removed with its source |
 | `cache/collections` | collections' posters Pley draws from their items' posters | 30 days |
 | `cache/library-covers` | libraries' covers Pley draws from their first titles' posters, 16:9 | 30 days |
 | `cache/discover` | TMDB's pictures for Discover and requests, as `<size>/<file>` (TMDB's size and file name), with no database row | 30 days, or oldest first past 256 MB |

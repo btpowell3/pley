@@ -5,7 +5,7 @@
 //! TVs' through `/link`, keeping it on while moving it to another app, and
 //! what still holds while the server can't use its key.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode, header};
 use serde_json::{Value, json};

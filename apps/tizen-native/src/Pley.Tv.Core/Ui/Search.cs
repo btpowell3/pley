@@ -12,10 +12,10 @@ using Pley.Tv.Core.Live;
 namespace Pley.Tv.Core.Ui;
 
 /// <summary>
-/// The groups results come in, in the order they show (the web's SearchPage; the Android app's
-/// SearchGroupKind): each kind of item, then people. Live TV's channels aren't a group of
-/// tiles: they come beside the groups (<see cref="SearchResultsState.Ready.Channels"/>), in a row
-/// before People.
+/// The groups results come in (the web's SearchPage; the Android app's SearchGroupKind): each
+/// kind of item, in the order the server first lists it (<see cref="SearchRules.Groups"/>), then
+/// people. Live TV's channels aren't a group of tiles: they come beside the groups
+/// (<see cref="SearchResultsState.Ready.Channels"/>), in a row before People.
 /// </summary>
 public enum SearchGroupKind
 {
@@ -162,7 +162,7 @@ public static class SearchRules
     public static LiveWatch Watch(LiveChannel channel) => new LiveWatch(channel.Id, new LiveCategory.All().Key, channel);
 
     /// <summary>The item kind each group holds; people have none.</summary>
-    static string? KindOf(SearchGroupKind group) => group switch
+    public static string? KindOf(SearchGroupKind group) => group switch
     {
         SearchGroupKind.Movies => "movie",
         SearchGroupKind.Shows => "show",
@@ -174,6 +174,14 @@ public static class SearchRules
         _ => null,
     };
 
+    /// <summary>The group that holds items of <paramref name="kind"/>; none for kinds search doesn't show.</summary>
+    static SearchGroupKind? GroupOf(string kind)
+    {
+        foreach (SearchGroupKind group in Enum.GetValues(typeof(SearchGroupKind)))
+            if (KindOf(group) == kind) return group;
+        return null;
+    }
+
     /// <summary>How a group's tiles are drawn on TV: people as circles, episodes as stills, music as squares, the rest posters at their row size.</summary>
     public static TileKind TileKindOf(SearchGroupKind group) => group switch
     {
@@ -184,18 +192,22 @@ public static class SearchRules
     };
 
     /// <summary>
-    /// <paramref name="answer"/> in its groups and the groups' order (movies, shows, seasons,
-    /// episodes, artists, albums, tracks, people), each keeping the server's order of relevance;
-    /// empty groups left out. Items of other kinds (extras) aren't shown, as on the web.
+    /// <paramref name="answer"/> in its groups: each kind's where the server first lists it, then
+    /// people. The server lists its items best first (the titles whose name was typed,
+    /// then those found by the words of their summary), so the group with the title named leads;
+    /// each group keeps the server's order. Empty groups are left out, and items of other kinds
+    /// (extras) aren't shown, as on the web. packages/tv/test/fixtures/search-groups.json pins
+    /// the order for both Samsung apps.
     /// </summary>
     public static IReadOnlyList<SearchGroup> Groups(SearchAnswer answer, string origin)
     {
         var groups = new List<SearchGroup>();
-        foreach (SearchGroupKind group in Enum.GetValues(typeof(SearchGroupKind)))
+        var seen = new HashSet<string>();
+        foreach (var first in answer.Items)
         {
-            if (KindOf(group) is not { } kind) continue;
+            var kind = first.Kind;
+            if (!seen.Add(kind) || GroupOf(kind) is not { } group) continue;
             var items = answer.Items.Where(i => i.Kind == kind).ToList();
-            if (items.Count == 0) continue;
             var tileKind = TileKindOf(group);
             groups.Add(new SearchGroup(group, items.Select(i => TileModel.Of(i, tileKind, origin)).ToList(), items.Select(i => i.Id).ToList()));
         }
@@ -238,9 +250,9 @@ public static class SearchRules
 /// it). What is typed is asked for once typing has paused 250 ms, and only the latest query's
 /// answer counts: a newer one gives up a request still on its way. The results already shown
 /// stay while the next ones load. Results come in groups: Movies, Shows, Seasons, Episodes,
-/// Artists, Albums, Tracks, Live TV, People, the server's closest matches first in each; a
-/// channel found plays at once. A query is kept among the profile's last 10 searches when it is
-/// submitted or one of its results is opened.
+/// Artists, Albums and Tracks in the order the server first lists each, then Live TV and People,
+/// the server's closest matches first in each; a channel found plays at once. A query is kept
+/// among the profile's last 10 searches when it is submitted or one of its results is opened.
 ///
 /// The TV types with the system's keyboard over the field: the screen hands each change of the
 /// field's text to <see cref="Type"/>, and the keyboard's Search key to <see cref="Submit"/>.

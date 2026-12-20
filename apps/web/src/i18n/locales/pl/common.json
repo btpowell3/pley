@@ -420,7 +420,7 @@
       "off": "Prośby są wyłączone",
       "offText": "Ten serwer nie przyjmuje próśb o filmy i seriale.",
       "tmdbKey": "TMDB odrzuca klucz tego serwera",
-      "tmdbKeyManage": "Sprawdź go w Ustawieniach → Serwer.",
+      "tmdbKeyManage": "Sprawdź go w Ustawieniach → Metadane.",
       "tmdbKeyText": "Musi go sprawdzić administrator.",
       "tmdbDown": "TMDB nie odpowiada",
       "tmdbDownText": "Spróbuj ponownie za chwilę.",

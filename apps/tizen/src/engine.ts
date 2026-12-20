@@ -46,6 +46,15 @@ export const STAYED_MS = 1_000;
 /** AVPlay's time this near a seek's target is taken as its own, not a stale one. */
 const HOLD_NEAR_MS = 2_000;
 
+/**
+ * Whether AVPlay at `t` is at a file's start place `target` rather than at
+ * its beginning: near it, or nearer it than the beginning (the keyframe
+ * before it).
+ */
+function startedAt(t: number, target: number): boolean {
+  return t > 0 && (Math.abs(t - target) <= LAND_NEAR_MS || Math.abs(t - target) <= t);
+}
+
 /** The name of what AVPlay failed with, for the console. */
 function nameOf(e: unknown): string {
   return String((e as { name?: string } | null)?.name ?? e);
@@ -67,6 +76,10 @@ function info(track: AvplayTrack): Record<string, string> {
  * a seek runs it is asked nothing at all, not even its time or its state
  * (Samsung: "the other API would not be allowed", until the seek's
  * callback): what the session reads meanwhile is what the engine last knew.
+ * A file's resume point is told to AVPlay before it prepares, Samsung's way
+ * to set where it starts: it then prepares there, sooner than a seek after
+ * would get it there. Where it prepared at the beginning all the same, and
+ * on sets before 2020, the seek is made once it is prepared.
  */
 export class AvplayEngine implements PlayerEngine {
   readonly name = "AVPlay";
@@ -120,6 +133,21 @@ export class AvplayEngine implements PlayerEngine {
    * plays (the native app gives it playlists that begin there instead).
    */
   private startAfterPlay: number | null = null;
+  /** A file's resume point as AVPlay was told it before it prepared; `refused`: it said no, or threw. */
+  private early: { target: number; refused: boolean } | null = null;
+  /**
+   * A resume point AVPlay took before it prepared, prepared at the beginning
+   * for, and refused a seek to (`how`): its first times playing say whether
+   * it starts there after all.
+   */
+  private startCheck: { target: number; how: SeekFailure } | null = null;
+  /**
+   * The time AVPlay prepared at, for a file it was told to start part-way
+   * and then asked to play: it says "prepared" before it has buffered the
+   * place, and repeats that time until it plays. Not ready, and no first
+   * picture, until it says its buffering is over or its time moves.
+   */
+  private settling: number | null = null;
   private landTimer: ReturnType<typeof setTimeout> | null = null;
   private capTimer: ReturnType<typeof setTimeout> | null = null;
   /** What AVPlay last said of the source, given while a seek runs (it is asked nothing then). */
@@ -265,6 +293,7 @@ export class AvplayEngine implements PlayerEngine {
 
   private clearLanding(): void {
     this.landing = null;
+    this.startCheck = null;
     this.clearTimer("landTimer");
     this.clearTimer("capTimer");
   }
@@ -317,6 +346,43 @@ export class AvplayEngine implements PlayerEngine {
     this.listener?.seekFailed?.(target, slow, how);
   }
 
+  /**
+   * Tells AVPlay where a file starts, between opening it and preparing it.
+   * Its answer isn't waited for: the place it prepared at says what it did.
+   */
+  private startAt(target: number): void {
+    const early = { target, refused: false };
+    this.early = early;
+    const no = () => {
+      early.refused = true;
+    };
+    try {
+      this.player.seekTo(target, () => undefined, no);
+    } catch {
+      no();
+    }
+  }
+
+  /** AVPlay's time as it plays, for a resume point still to be judged by it (`startCheck`). */
+  private checkStart(ms: number): void {
+    const c = this.startCheck;
+    if (!c) return;
+    if (startedAt(ms, c.target)) this.startCheck = null;
+    else if (ms >= STAYED_MS) {
+      this.startCheck = null;
+      console.info("[avplay] resume refused, plays from the start", c.target, ms);
+      this.refused(c.target, ms, c.how);
+    }
+  }
+
+  /** It plays, as far as AVPlay says: the session hears of its first picture, once. */
+  private showFirst(): void {
+    if (this.shown || !this.wantPlay) return;
+    this.shown = true;
+    this.set("ready");
+    this.listener?.firstFrame();
+  }
+
   private seekDone(): void {
     this.seeking = false;
     const q = this.queued;
@@ -345,15 +411,20 @@ export class AvplayEngine implements PlayerEngine {
       p.setListener({
         onbufferingstart: () => mine === this.generation && this.set("buffering"),
         // Not ready before it started (prepared, at its resume point, asked to play): the session would take it as paused.
-        onbufferingcomplete: () => mine === this.generation && this.started && this.set(this.state === "ended" ? "ended" : "ready"),
+        onbufferingcomplete: () => {
+          if (mine !== this.generation) return;
+          // A file that buffered the place it was told to start at plays from this moment.
+          const settled = this.settling !== null;
+          this.settling = null;
+          if (this.started) this.set(this.state === "ended" ? "ended" : "ready");
+          if (settled) this.showFirst();
+        },
         oncurrentplaytime: (ms) => {
           if (mine !== this.generation) return;
           this.accept(ms);
-          if (!this.shown && this.wantPlay) {
-            this.shown = true;
-            this.set("ready");
-            this.listener?.firstFrame();
-          }
+          this.checkStart(ms);
+          if (ms !== this.settling) this.settling = null;
+          if (this.settling === null) this.showFirst();
           const resume = this.startAfterPlay;
           if (resume !== null) {
             this.startAfterPlay = null;
@@ -392,44 +463,60 @@ export class AvplayEngine implements PlayerEngine {
       this.listener?.error(avplayError(String((e as Error)?.name ?? e), source, null));
       return;
     }
+    // AVPlay can't seek to 0; the start of a file needs no seek. A stream isn't told a place: it seeks to it, below.
+    // Nor is a file on a set before 2020 (`hlsFromFirstSegment`): AVPlay takes one there, then plays from 0 when it
+    // didn't read the file's size (docs/TV_PLATFORMS.md).
+    if (!source.hls && this.startMs >= 1000 && !this.hlsFromFirstSegment) this.startAt(Math.round(this.startMs));
     p.prepareAsync(
       () => {
         if (mine !== this.generation) return;
         this.opened = true;
+        const early = this.early;
+        this.early = null;
         try {
           // AVPlay draws a file's own subtitles if asked; the app draws them.
           p.setSilentSubtitle(true);
         } catch {
           // Not on this set.
         }
-        const start = () => {
+        const start = (ready = true) => {
           if (mine !== this.generation) return;
           this.started = true;
           // Asked to play before it says ready, so the session finds it playing.
           if (this.wantPlay) this.resume();
-          this.set("ready");
+          if (ready) this.set("ready");
           if (!this.wantPlay && !this.shown) {
             this.shown = true;
             this.listener?.firstFrame();
           }
           this.listener?.tracks();
         };
-        // AVPlay can't seek to 0; the start of a file needs no seek.
+        // Whether AVPlay was told this place before it prepared (not another, asked for while it opened), and took it.
+        const told = early !== null && !early.refused && early.target === Math.round(this.startMs);
+        // A source opens at its start, unless it was told another place.
+        const opened = early ? (this.currentTime() ?? 0) : 0;
         if (this.startMs >= 1000 && source.hls && this.hlsFromFirstSegment) {
           const target = Math.round(this.startMs);
           this.startAfterPlay = target;
           this.hold = { target, origin: 0, until: Date.now() + HLS_SEEK_WATCHDOG_MS };
           this.lastTime = target;
           start();
-        } else if (this.startMs >= 1000) {
-          const target = Math.round(this.startMs);
+        } else if (told && startedAt(opened, early.target)) {
+          // Prepared at the place: no seek to make. Judged once it plays, as a seek is.
+          this.hold = { target: early.target, origin: 0, until: Date.now() + LAND_CAP_MS };
+          // Asked to play, it still buffers the place: ready once it has (`settling`).
+          this.settling = this.wantPlay ? opened : null;
+          start(!this.wantPlay);
+          this.expectLanding(early.target, 0);
+        } else if (this.startMs >= 1000 || opened >= 1000) {
+          // Not to 0, which AVPlay refuses: the start asked for while it opened, of a file prepared at its resume point.
+          const target = Math.max(100, Math.round(this.startMs));
           const asked = this.requested;
-          // A source opens at its start.
-          this.hold = { target, origin: 0, until: Date.now() + LAND_CAP_MS };
+          this.hold = { target, origin: opened, until: Date.now() + LAND_CAP_MS };
           const made = (judged = true, unanswered = false) => {
             if (mine !== this.generation) return;
             start();
-            if (judged && asked === this.requested) this.expectLanding(target, 0, unanswered);
+            if (judged && asked === this.requested) this.expectLanding(target, opened, unanswered);
           };
           this.seekPlayer(target, () => made(), (name) => {
             if (mine !== this.generation) return;
@@ -437,6 +524,11 @@ export class AvplayEngine implements PlayerEngine {
             // It plays from where it is rather than not at all; the session decides what next.
             start();
             if (asked !== this.requested) return;
+            if (told) {
+              // AVPlay took the place before it prepared: where it plays says whether it starts there after all.
+              this.startCheck = { target, how: seekError(name) };
+              return;
+            }
             const at = this.currentTime();
             this.refused(target, at !== null && at > 0 ? at : 0, seekError(name));
           }, () => made(!source.hls, true));
@@ -538,6 +630,8 @@ export class AvplayEngine implements PlayerEngine {
     this.seekToken++;
     this.hold = null;
     this.startAfterPlay = null;
+    this.early = null;
+    this.settling = null;
     this.clearTimer("watchdog");
     this.clearLanding();
     try {

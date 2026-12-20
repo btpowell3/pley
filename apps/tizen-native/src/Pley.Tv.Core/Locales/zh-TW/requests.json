@@ -132,7 +132,7 @@
     "signIn": "重新登入以請求電影和影集",
     "signInApprovals": "重新登入後可在此核准。",
     "tmdbKey": "TMDB 拒絕了此伺服器的金鑰",
-    "tmdbKeyManage": "請在網頁端的「設定 → 伺服器」中修復。",
+    "tmdbKeyManage": "請在網頁端的「設定 → 中介資料」中修復。",
     "tmdbKeyBody": "需要管理員檢查。",
     "tmdbDown": "TMDB 沒有回應",
     "tmdbDownBody": "它恢復回應後，詳細資訊和海報就會回來。",

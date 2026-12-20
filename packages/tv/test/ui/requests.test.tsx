@@ -3,7 +3,7 @@ import { render, type ComponentChildren } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type RequestQuery } from "../../src/api/client";
-import type { DiscoverDetail, DiscoverPage, DiscoverSeason, DiscoverTitle, ItemRequest, MediaRequest, NewRequest, RequestList, RequestSummary, ServerEvent, User } from "../../src/api/types";
+import type { DiscoverDetail, DiscoverPage, DiscoverSeason, DiscoverTitle, ItemRequest, ItemSummary, MediaRequest, NewRequest, RequestList, RequestSummary, ServerEvent, User } from "../../src/api/types";
 import type { KeyValue } from "../../src/auth/tokens";
 import type { Platform } from "../../src/platform";
 import { AppState } from "../../src/state";
@@ -928,6 +928,28 @@ describe("search", () => {
     await t.settle();
     expect(asked).toEqual([]);
     expect(t.text(".search-notice .t-title")).toEqual(["No results for “arr”"]);
+  });
+
+  it("puts the libraries' rows in the order the server first lists each kind, people after them", async () => {
+    const found = (id: number, kind: ItemSummary["kind"], name: string): ItemSummary => ({ id, library_id: 1, kind, title: name, user_state: { position_ms: 0, watched: false, play_count: 0 } }) as ItemSummary;
+    const t = mount(
+      (entry) => <SearchScreen entry={entry} />,
+      {
+        // The show named first, then the movies found by the words of their summary.
+        search: () =>
+          Promise.resolve({
+            items: [found(1, "show", "Doctor Who"), found(2, "movie", "The Day of the Doctor"), found(3, "show", "Torchwood"), found(4, "movie", "Dalek Invasion")],
+            people: [{ id: 9, name: "Verity Lambert" }],
+          }),
+      },
+      summary({ access: "off", own: 2 }),
+      { name: "search" },
+    );
+    t.type(".search-field input", "doctor who");
+    t.advance(250);
+    await t.settle();
+    expect(t.text(".search-rows .row-header")).toEqual(["Shows", "Movies", "People"]);
+    expect(t.text(".search-rows .tile-caption .title").slice(0, 4)).toEqual(["Doctor Who", "Torchwood", "The Day of the Doctor", "Dalek Invasion"]);
   });
 });
 

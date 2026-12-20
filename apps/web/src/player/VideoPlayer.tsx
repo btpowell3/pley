@@ -39,7 +39,7 @@ import { useAuth } from "@/auth";
 import { OfflineMark } from "@/components/Offline";
 import { Slider } from "@/components/Slider";
 import { useToast } from "@/components/Toast";
-import { canPlayNativeHls, videoCaps } from "@/lib/caps";
+import { canPlayNativeHls, videoCaps, whyNoStreams } from "@/lib/caps";
 import { deviceFields } from "@/lib/castReceiver";
 import { cn } from "@/lib/cn";
 import { episodeLabel, fileResolution, formatBitrate, formatClock, streamLabel } from "@/lib/format";
@@ -845,7 +845,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
             const Hls = await loadHls();
             if (cancelled) return;
             if (!Hls.isSupported()) {
-              if (!canPlayNativeHls(video)) throw new Error(t("video.errors.noHls"));
+              if (!canPlayNativeHls(video)) throw new Error(t(`noStreams.${whyNoStreams()}`));
               video.src = pinfo.url;
               seekOnLoad(startSec);
             } else {

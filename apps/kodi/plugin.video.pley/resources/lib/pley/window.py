@@ -3345,6 +3345,10 @@ class Search(Screen):
                 found = by_kind(kinds)
                 if found:
                     self.found.append({"key": title, "title": title, "shape": shape, "items": found})
+            # The rows in the order the server first lists their kinds: it puts
+            # the titles whose names were typed before those found by their
+            # summary, so the show named comes before movies about it.
+            self.found.sort(key=lambda row: items.index(row["items"][0]))
             # After the titles, Live TV's channels, by name, number or what's
             # on (a server with Live TV open to this profile), then people,
             # as on the other apps; the closest matches first in each.

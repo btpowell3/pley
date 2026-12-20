@@ -2,7 +2,7 @@
 //! way python-plexapi (and so Kometa) sends them: fields and their locks,
 //! genres, labels, collections and posters.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};

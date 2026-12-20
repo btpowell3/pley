@@ -372,7 +372,7 @@
       "off": "요청이 꺼져 있습니다",
       "offText": "이 서버는 영화 및 TV 프로그램 요청을 받지 않습니다.",
       "tmdbKey": "TMDB에서 이 서버의 키를 거부했습니다",
-      "tmdbKeyManage": "설정 → 서버에서 확인하세요.",
+      "tmdbKeyManage": "설정 → 메타데이터에서 확인하세요.",
       "tmdbKeyText": "관리자가 확인해야 합니다.",
       "tmdbDown": "TMDB가 응답하지 않습니다",
       "tmdbDownText": "잠시 후 다시 시도하세요.",

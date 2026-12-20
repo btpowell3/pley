@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
-import { Cpu, Inbox, LayoutDashboard, LibraryBig, MailPlus, Network, Server, Tv2, Users } from "lucide-react";
+import { Cpu, Inbox, LayoutDashboard, LibraryBig, MailPlus, Network, Server, Tags, Tv2, Users } from "lucide-react";
 import { RequireAdmin } from "@/auth";
 import { SectionedPage } from "@/components/SideNav";
 import { PageSpinner } from "@/components/ui";
@@ -16,6 +16,7 @@ const NAV = [
   { to: "/settings/invitations", label: "invitations", icon: MailPlus },
   { to: "/settings/requests", label: "requests", icon: Inbox },
   { to: "/settings/server", label: "server", icon: Server },
+  { to: "/settings/metadata", label: "metadata", icon: Tags },
   { to: "/settings/transcoder", label: "transcoder", icon: Cpu },
   { to: "/settings/network", label: "network", icon: Network },
 ] as const;

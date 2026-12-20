@@ -770,8 +770,8 @@ msgid "Not rated"
 msgstr "未評価"
 
 msgctxt "#30244"
-msgid "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Server."
-msgstr "このサーバーでは字幕検索が設定されていません。管理者がウェブの「設定 → サーバー」で設定できます。"
+msgid "Subtitle search isn't set up on this server. An administrator sets it up on the web, in Settings → Metadata."
+msgstr "このサーバーでは字幕検索が設定されていません。管理者がウェブの「設定 → メタデータ」で設定できます。"
 
 msgctxt "#30245"
 msgid "Finding subtitles needs a newer Pley server."
@@ -1190,8 +1190,8 @@ msgid "TMDB refused this server's key"
 msgstr "TMDBがこのサーバーのキーを拒否しました"
 
 msgctxt "#30522"
-msgid "Check it on the web, in Settings → Server."
-msgstr "ウェブの「設定 → サーバー」で確認してください。"
+msgid "Check it on the web, in Settings → Metadata."
+msgstr "ウェブの「設定 → メタデータ」で確認してください。"
 
 msgctxt "#30523"
 msgid "An administrator needs to check it."

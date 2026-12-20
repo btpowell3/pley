@@ -52,6 +52,7 @@ function capsBuild(device as object, drawsPictures = true as boolean) as object
 
     channels = capsChannels(device)
     decode = capsAudioDecode(device)
+    decodeChannels = capsDecodeChannels(device, decode)
     passthrough = []
     ' Sent as they are only when the audio setting is surround: in stereo
     ' the Roku mixes everything down itself.
@@ -78,6 +79,7 @@ function capsBuild(device as object, drawsPictures = true as boolean) as object
         video: video,
         hdr_types: hdrTypes,
         audio_decode: decode,
+        audio_decode_channels: decodeChannels,
         audio_passthrough: passthrough,
         audio_channels: channels,
         ' The Video node moves between a transcode's sizes by itself (adaptive bitrate).
@@ -133,7 +135,18 @@ function capsLines(report as object) as object
         video.Push(text)
     end for
     lines.Push(t("player.caps.video", { list: video.Join(", ") }))
-    lines.Push(t("player.caps.audioDecoded", { list: httpArray(report.audio_decode).Join(", ") }))
+    decoded = []
+    limits = httpObject(report.audio_decode_channels)
+    for each codec in httpArray(report.audio_decode)
+        most = invalid
+        if limits <> invalid then most = limits.Lookup(codec)
+        if most = invalid
+            decoded.Push(codec)
+        else
+            decoded.Push(codec + " " + capsSound(most))
+        end if
+    end for
+    lines.Push(t("player.caps.audioDecoded", { list: decoded.Join(", ") }))
     passthrough = httpArray(report.audio_passthrough)
     sent = t("player.caps.nothing")
     if passthrough.Count() > 0 then sent = passthrough.Join(", ")
@@ -147,6 +160,18 @@ function capsLines(report as object) as object
     lines.Push(t("player.caps.containers", { list: httpArray(report.containers).Join(", ") }))
     lines.Push(t("player.caps.streams"))
     return lines
+end function
+
+' Channels as the player's details name them (Media.brs, mediaChannels):
+' "Stereo", "5.1", "4ch".
+function capsSound(channels as dynamic) as string
+    count = Int(httpNumber(channels, 2))
+    if count = 1 then return t("player.media.mono")
+    if count = 2 then return t("player.media.stereo")
+    names = { "3": "2.1", "6": "5.1", "7": "6.1", "8": "7.1" }
+    name = names[urlValue(count)]
+    if name = invalid then return t("player.media.channelCount", { n: count })
+    return name
 end function
 
 function capsCodecName(codec as dynamic) as string
@@ -322,6 +347,36 @@ function capsAudioDecode(device as object) as object
         end if
     end for
     return decode
+end function
+
+' The most channels the Roku decodes of each codec in decode, for those
+' it decodes with fewer than 8 (POST /api/playback's
+' audio_decode_channels): the server converts a track with more. Asked as
+' Roku asks it (ChCnt); a codec decoded at all decodes stereo. AAC is
+' stereo whatever the Roku says: Roku's media spec lists AAC in 2.0 only,
+' and a Roku Ultra that says it decodes 5.1 AAC plays it with no sound and
+' no audio track, or closes the app.
+function capsDecodeChannels(device as object, decode as object) as object
+    most = {}
+    for each pair in capsAudioNames()
+        if capsListed(decode, pair[1][0])
+            channels = 2
+            if pair[0] <> "aac"
+                for each count in [8, 6]
+                    if capsYes(device.CanDecodeAudio({ codec: pair[0], ChCnt: count }))
+                        channels = count
+                        exit for
+                    end if
+                end for
+            end if
+            if channels < 8
+                for each name in pair[1]
+                    most[name] = channels
+                end for
+            end if
+        end if
+    end for
+    return most
 end function
 
 ' Formats the TV or receiver takes as they are over HDMI. DTS is

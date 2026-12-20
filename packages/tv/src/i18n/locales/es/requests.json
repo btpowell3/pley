@@ -165,7 +165,7 @@
     "tmdbDown": "TMDB no responde",
     "tmdbDownText": "Vuelve a intentarlo en un momento.",
     "tmdbKey": "TMDB rechazó la clave de este servidor",
-    "tmdbKeyManage": "Revísala en Ajustes → Servidor, en la web.",
+    "tmdbKeyManage": "Revísala en Ajustes → Metadatos, en la web.",
     "tmdbKeyText": "Un administrador tiene que revisarla.",
     "signIn": "Vuelve a iniciar sesión para solicitar películas y series",
     "declined": "Se rechazó.",

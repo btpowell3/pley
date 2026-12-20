@@ -76,7 +76,7 @@
     "searchFailed": "Untertitel konnten nicht gesucht werden. {{error}}",
     "noResults": "Keine Untertitel auf {{language}} für dieses Video gefunden.",
     "notSetUp": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet.",
-    "notSetUpAdmin": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet. Richte sie in Pley im Web ein: Einstellungen → Server → Untertitel.",
+    "notSetUpAdmin": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet. Richte sie in Pley im Web ein: Einstellungen → Metadaten → Untertitel.",
     "needsUpdate": "Dieser Server kann keine Untertitel suchen: Er braucht ein Update.",
     "addFailed": "Diese Untertitel konnten nicht hinzugefügt werden. {{error}}",
     "adding": "Wird hinzugefügt…",

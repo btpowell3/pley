@@ -3,7 +3,7 @@
 //! remotes' commands passed on. The device is a fake that speaks Cast over
 //! TLS on this computer.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;

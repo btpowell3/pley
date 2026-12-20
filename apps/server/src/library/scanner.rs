@@ -47,6 +47,11 @@ const PROBE_CONCURRENCY: usize = 6;
 const WRITE_BATCH: usize = 64;
 /// Rows changed per transaction when a scan applies what changed.
 const CHANGE_BATCH: usize = 500;
+/// How often, at most, a scan writing titles has the query planner's
+/// statistics refreshed (see [`crate::db::Db::optimize`]): those of a
+/// library a tenth the size make searches during a first scan take seconds,
+/// long enough to keep the scan itself waiting for the database.
+const STATISTICS_EVERY: Duration = Duration::from_secs(15);
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ScanStatus {
@@ -973,6 +978,7 @@ impl Scanner {
         let mut processed = 0u64;
         let mut last_emit = Instant::now();
         let mut last_flush = Instant::now();
+        let mut last_statistics = Instant::now();
         let transcoder = self.transcoder.clone();
         // Bonus material goes in after the movies and shows it belongs to.
         let (extras, regular): (Vec<FoundFile>, Vec<FoundFile>) =
@@ -1025,6 +1031,10 @@ impl Scanner {
                 if batch.len() >= WRITE_BATCH || last_flush.elapsed() > Duration::from_millis(750) {
                     let flushing = Instant::now();
                     self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
+                    if last_statistics.elapsed() > STATISTICS_EVERY {
+                        self.db.optimize().await;
+                        last_statistics = Instant::now();
+                    }
                     writing += flushing.elapsed();
                     last_flush = Instant::now();
                 }

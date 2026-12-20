@@ -48,9 +48,9 @@
   "page": {
     "notOpenHint": "Un administrador puede abrirla en Ajustes → TV en vivo.",
     "setUpTitle": "Mira la TV en Pley",
-    "setUpHint": "Añade la lista de reproducción o la cuenta Xtream Codes de tu proveedor de IPTV: Pley lee sus canales y su guía, y todos ven la TV a través de este servidor.",
+    "setUpHint": "Añade la lista de reproducción o la cuenta Xtream Codes de tu proveedor de IPTV, o un sintonizador HDHomeRun: Pley lee sus canales y su guía, y todos ven la TV a través de este servidor.",
     "noChannelsTitle": "Aún no hay canales",
-    "noChannelsHint": "Los canales aparecen aquí cuando un administrador añade un proveedor de IPTV.",
+    "noChannelsHint": "Los canales aparecen aquí cuando un administrador añade un proveedor de IPTV o un sintonizador.",
     "setUp": "Configurar TV en vivo",
     "hideCategories": "Ocultar categorías",
     "showCategories": "Mostrar categorías",
@@ -94,7 +94,6 @@
     "stoppedElsewhere": "La TV en vivo se detuvo desde otro dispositivo.",
     "channelStopped": "{{channel}} se detuvo",
     "cantPlay": "Este navegador no puede reproducir TV en vivo",
-    "cantPlayHint": "No reproduce ni HLS ni Media Source Extensions.",
     "tuning": "Sintonizando",
     "tuningNow": "Sintonizando…",
     "noChannel": "No hay canal {{number}}",
@@ -137,7 +136,7 @@
     "noMatch": "Ningún canal coincide."
   },
   "settings": {
-    "intro": "Tus canales de IPTV y su guía, vistos a través de este servidor.",
+    "intro": "Tus canales de proveedores de IPTV y sintonizadores, y su guía, vistos a través de este servidor.",
     "openLiveTv": "Abrir TV en vivo",
     "editName": "Editar {{name}}",
     "showName": "Mostrar {{name}}",
@@ -198,7 +197,7 @@
       "title": "Fuentes",
       "hint": "De dónde vienen los canales. Los canales y las guías se actualizan solos.",
       "add": "Añadir fuente",
-      "noneTitle": "Aún no hay ninguna fuente de IPTV",
+      "noneTitle": "Aún no hay ninguna fuente",
       "noneHint": "Añade la lista M3U o la cuenta Xtream Codes de tu proveedor. Sus canales y su guía aparecen en TV en vivo, para todos a los que dejes ver.",
       "addFirst": "Añadir una fuente",
       "removeTitle": "¿Eliminar {{name}}?",
@@ -243,12 +242,12 @@
     "source": {
       "saved": "Fuente guardada",
       "added": "Fuente añadida: se están cargando sus canales",
-      "addTitle": "Añadir una fuente de IPTV",
+      "addTitle": "Añadir una fuente de TV en directo",
       "test": "Probar",
       "add": "Añadir fuente",
       "kind": "Tipo de fuente",
       "m3u": "Lista de reproducción M3U",
-      "m3uText": "La dirección de una lista: lo que dan la mayoría de los proveedores, y también los sintonizadores HDHomeRun.",
+      "m3uText": "La dirección de una lista: lo que dan la mayoría de los proveedores.",
       "xtreamText": "Un servidor con nombre de usuario y contraseña: los canales, los grupos y la guía vienen incluidos.",
       "name": "Nombre",
       "nameHint": "Cómo se llama en las listas. Déjalo vacío para usar la dirección del proveedor.",
@@ -283,7 +282,12 @@
       "foundGroups_many": "{{count, number}} grupos",
       "foundGroups_other": "{{count, number}} grupos",
       "guideFound": "Guía:",
-      "noGuide": "Sin guía: añade la dirección de una para ver qué hay en emisión."
+      "noGuide": "Sin guía: añade la dirección de una para ver qué hay en emisión.",
+      "hdhomerunText": "Un sintonizador de TV en tu red: canales de antena o cable, con guía.",
+      "address": "Dirección",
+      "addressHint": "Su nombre o dirección IP en tu red, como hdhomerun.local o 192.168.1.20.",
+      "guideHintHdhomerun": "Déjalo vacío para usar la guía de SiliconDust: 2 días por delante, o 14 con su suscripción DVR.",
+      "tunersNote": "Pley usa tantas conexiones como sintonizadores tenga el dispositivo. Todos los que ven el mismo canal comparten una."
     },
     "groups": {
       "couldntLoad": "No se pudieron cargar los grupos",
@@ -402,6 +406,11 @@
       "justNow": "justo ahora",
       "minutes": "desde hace {{minutes}} min",
       "hoursMinutes": "desde hace {{hours}} h {{minutes}} min"
+    },
+    "device": {
+      "tuners_one": "{{count}} sintonizador",
+      "tuners_many": "{{count}} sintonizadores",
+      "tuners_other": "{{count}} sintonizadores"
     }
   }
 }

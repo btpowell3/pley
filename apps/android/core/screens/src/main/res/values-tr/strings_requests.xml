@@ -209,7 +209,7 @@
     <string name="requests_tmdb_down">TMDB yanıt vermiyor</string>
     <string name="requests_tmdb_down_body">Ayrıntılar ve görseller, TMDB yeniden yanıt verdiğinde geri gelir.</string>
     <string name="requests_tmdb_key">TMDB bu sunucunun anahtarını reddetti</string>
-    <string name="requests_tmdb_key_manage">Bunu web’de sunucunun ayarlarından düzeltin: Ayarlar → Sunucu.</string>
+    <string name="requests_tmdb_key_manage">Bunu web’de sunucunun ayarlarından düzeltin: Ayarlar → Meta veriler.</string>
     <string name="requests_tmdb_key_others">Bir yöneticinin bunu kontrol etmesi gerekiyor.</string>
     <string name="requests_sign_in_title">Film ve dizi istemek için yeniden oturum açın</string>
     <string name="requests_sign_in_approvals">Burada onaylamak ve reddetmek için yeniden oturum açın.</string>

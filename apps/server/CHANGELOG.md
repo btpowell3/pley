@@ -11,9 +11,74 @@ describes how they are made.
 
 ### Added
 
+- Live TV can play an HDHomeRun tuner's antenna or cable channels: in
+  Settings > Live TV, add a source of the HDHomeRun kind with its address
+  on your network. Its guide comes from SiliconDust unless you give
+  another.
 - Each library has a cover, a wide (16:9) picture Jellyfin's apps show for
   it: one an administrator uploads in Settings › Libraries, or, without one,
   one Pley draws from the library's first titles' posters.
+
+## [0.1.31] - 2026-12-20
+
+### Changed
+
+- TheTVDB no longer needs a key of your own, and Automatic uses it for TV
+  shows when there's no TMDB key. Those shows are fetched again once, which
+  can change their details and how specials are numbered; choose TVmaze to
+  keep them as they are.
+- Search finds movies and shows by a word in their summary as you type it,
+  from the fourth letter: "mart" finds "Martin".
+
+### Fixed
+
+- Search stays fast during and after a large library's first scan.
+
+## [0.1.30] - 2026-12-19
+
+### Added
+
+- Search also finds movies and shows by their tagline and summary.
+- Search ignores accents and letter forms: "coeur" finds "Cœur", and
+  "strasse" finds "Straße".
+
+### Changed
+
+- Backups are about an eighth smaller.
+- Search lists the title you typed first.
+
+### Fixed
+
+- Moonfin on Roku plays movies and episodes.
+- Search finds Korean, Japanese, Greek and Russian titles, whole or in part.
+
+## [0.1.29] - 2026-12-17
+
+### Added
+
+- Skip Intro and Skip Credits can come from TheIntroDB for episodes Pley
+  can't detect them in itself. Turn it on in Settings → Metadata.
+
+### Changed
+
+- Metadata and subtitle sources have a page of their own, Settings →
+  Metadata.
+
+### Fixed
+
+- Episodes TMDB hasn't translated yet show their English title and
+  summary.
+
+## [0.1.28] - 2026-12-16
+
+### Fixed
+
+- When a browser can't play Pley's streams, the player says why and what to
+  do, such as the Firefox setting to turn on. Live TV and music say the same.
+- Skipping and resuming work in videos and music played as they are on
+  older Samsung TVs, such as 2019 models, so they keep their own sound.
+- Audio with more channels than a player decodes in its codec is converted
+  for it, so 5.1 AAC on a Roku has sound.
 
 ## [0.1.27] - 2026-12-13
 
@@ -1613,7 +1678,11 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-13...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-20...HEAD
+[0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
+[0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10

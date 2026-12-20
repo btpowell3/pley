@@ -91,11 +91,13 @@
     "playerAvplayHint": "所有影片都使用三星 AVPlay，與以前相同"
   },
   "audio": {
-    "intro": "Dolby Digital、Dolby Digital Plus 和 Atmos 始終直通。如果你的擴大機支援這些格式，請開啟以下選項；否則 Pley 會進行轉換。",
+    "intro": "Dolby Digital、Dolby Digital Plus 和 Atmos 始終直通。如果你的擴大機支援 TrueHD 和 DTS，請開啟相應選項；否則 Pley 會進行轉換。",
     "truehd": "直通 Dolby TrueHD",
     "truehdHint": "僅適用於能從電視接收 TrueHD 的擴大機",
     "dts": "直通 DTS",
-    "dtsHint": "僅適用於能從電視接收 DTS 的擴大機"
+    "dtsHint": "僅適用於能從電視接收 DTS 的擴大機",
+    "streamSurround": "轉換的影片使用環繞音效",
+    "streamSurroundHint": "如果影片播放時沒有聲音，請關閉"
   },
   "display": {
     "size": "字幕大小",

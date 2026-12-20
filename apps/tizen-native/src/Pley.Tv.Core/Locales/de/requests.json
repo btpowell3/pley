@@ -141,7 +141,7 @@
     "signIn": "Melde dich erneut an, um Filme und Serien anzufragen",
     "signInApprovals": "Melde dich erneut an, um hier zu genehmigen und abzulehnen.",
     "tmdbKey": "TMDB hat den Schlüssel dieses Servers abgelehnt",
-    "tmdbKeyManage": "Korrigiere ihn in den Servereinstellungen: Einstellungen → Server, im Web.",
+    "tmdbKeyManage": "Korrigiere ihn in den Servereinstellungen: Einstellungen → Metadaten, im Web.",
     "tmdbKeyBody": "Ein Administrator muss ihn prüfen.",
     "tmdbDown": "TMDB antwortet nicht",
     "tmdbDownBody": "Details und Bilder kommen zurück, sobald TMDB wieder antwortet.",

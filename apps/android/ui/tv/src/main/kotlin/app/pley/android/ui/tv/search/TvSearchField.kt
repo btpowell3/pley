@@ -92,13 +92,21 @@ internal fun TvSearchField(
         runCatching { shell.requestFocus() }
     }
 
+    /**
+     * Select: focus goes from the shell straight into the field, in the same
+     * step. Left to the next frame, the shell would stop taking focus first
+     * and leave none, which a list around the field (Live TV's categories)
+     * fills with a row of its own, and the field kept waiting to be typed in.
+     */
+    fun start() {
+        editing = true
+        if (!runCatching { field.requestFocus() }.getOrDefault(false)) editing = false
+    }
+
     BackHandler(enabled = editing) { stop() }
     OverlayShowing(editing)
     LaunchedEffect(editing) {
-        if (editing) {
-            runCatching { field.requestFocus() }
-            keyboard?.show()
-        }
+        if (editing) keyboard?.show()
     }
     // The keyboard's own Back closes it without reaching the app: once it has gone, editing ends too.
     val imeShown = WindowInsets.isImeVisible
@@ -127,7 +135,7 @@ internal fun TvSearchField(
                 val select = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || code == AndroidKeyEvent.KEYCODE_ENTER ||
                     code == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
                 if (select && event.type == KeyEventType.KeyUp && !editing) {
-                    editing = true
+                    start()
                     true
                 } else {
                     select

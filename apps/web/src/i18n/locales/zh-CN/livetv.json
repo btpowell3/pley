@@ -44,9 +44,9 @@
   "page": {
     "notOpenHint": "管理员可以在“设置 → 直播电视”中开通。",
     "setUpTitle": "在 Pley 上看电视",
-    "setUpHint": "添加你的 IPTV 服务商的播放列表或 Xtream Codes 账户：Pley 会读取其频道和节目指南，所有人都通过这台服务器观看。",
+    "setUpHint": "添加你的 IPTV 服务商的播放列表、Xtream Codes 账户或 HDHomeRun 调谐器：Pley 会读取其频道和节目指南，所有人都通过这台服务器观看。",
     "noChannelsTitle": "暂无频道",
-    "noChannelsHint": "管理员添加 IPTV 服务商后，频道会显示在这里。",
+    "noChannelsHint": "管理员添加 IPTV 服务商或调谐器后，频道会显示在这里。",
     "setUp": "设置直播电视",
     "hideCategories": "隐藏频道分组",
     "showCategories": "显示频道分组",
@@ -88,7 +88,6 @@
     "stoppedElsewhere": "直播电视已在另一台设备上被停止。",
     "channelStopped": "{{channel}} 已停止",
     "cantPlay": "此浏览器无法播放直播电视",
-    "cantPlayHint": "它既不支持 HLS，也不支持媒体源扩展。",
     "tuning": "调台",
     "tuningNow": "正在调台…",
     "noChannel": "没有频道 {{number}}",
@@ -127,7 +126,7 @@
     "noMatch": "没有匹配的频道。"
   },
   "settings": {
-    "intro": "你的 IPTV 频道及其节目指南，通过这台服务器观看。",
+    "intro": "来自 IPTV 服务商和调谐器的频道及其节目指南，通过这台服务器观看。",
     "openLiveTv": "开通直播电视",
     "editName": "编辑 {{name}}",
     "showName": "显示 {{name}}",
@@ -184,7 +183,7 @@
       "title": "来源",
       "hint": "频道的来源。频道和节目指南会自动重新读取。",
       "add": "添加来源",
-      "noneTitle": "暂无 IPTV 来源",
+      "noneTitle": "暂无来源",
       "noneHint": "添加服务商的 M3U 播放列表或 Xtream Codes 账户。其频道和节目指南会显示在直播电视中，供你允许观看的人使用。",
       "addFirst": "添加来源",
       "removeTitle": "移除 {{name}}？",
@@ -221,12 +220,12 @@
     "source": {
       "saved": "来源已保存",
       "added": "来源已添加：正在读取其频道",
-      "addTitle": "添加 IPTV 来源",
+      "addTitle": "添加直播电视来源",
       "test": "测试",
       "add": "添加来源",
       "kind": "来源类型",
       "m3u": "M3U 播放列表",
-      "m3uText": "播放列表的地址：大多数服务商都会提供，HDHomeRun 调谐器也是如此。",
+      "m3uText": "播放列表的地址：大多数服务商都会提供。",
       "xtreamText": "带用户名和密码的服务器：频道、分组和节目指南一并包含。",
       "name": "名称",
       "nameHint": "在列表中显示的名称。留空则使用服务商的地址。",
@@ -255,7 +254,12 @@
       "foundChannels_other": "{{count, number}} 个频道",
       "foundGroups_other": "{{count, number}} 个分组",
       "guideFound": "节目指南：",
-      "noGuide": "无节目指南：添加地址以显示播出内容。"
+      "noGuide": "无节目指南：添加地址以显示播出内容。",
+      "hdhomerunText": "你网络中的电视调谐器：接收天线或有线电视的频道，并附带节目指南。",
+      "address": "地址",
+      "addressHint": "它在你网络中的名称或 IP 地址，例如 hdhomerun.local 或 192.168.1.20。",
+      "guideHintHdhomerun": "留空即使用 SiliconDust 的节目指南：提前 2 天；订阅其 DVR 服务可提前 14 天。",
+      "tunersNote": "设备有几个调谐器，Pley 就使用几个连接。观看同一频道的人共享一个连接。"
     },
     "groups": {
       "couldntLoad": "加载分组失败",
@@ -350,6 +354,9 @@
       "justNow": "刚刚",
       "minutes": "{{minutes}} 分钟",
       "hoursMinutes": "{{hours}} 小时 {{minutes}} 分钟"
+    },
+    "device": {
+      "tuners_other": "{{count}} 个调谐器"
     }
   }
 }

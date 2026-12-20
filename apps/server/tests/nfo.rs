@@ -3,7 +3,7 @@
 //! edits and Fix Match win over them. TMDB and TVmaze are a local stand-in
 //! that answers for a handful of titles; nothing leaves the machine.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -46,6 +46,7 @@ fn movie(id: i64) -> Option<Value> {
         "overview": format!("The story of {title}."),
         "tagline": "",
         "vote_average": 7.5,
+        "vote_count": 900,
         "release_date": date,
         "runtime": 120,
         "genres": [{"name": "Science Fiction"}],
@@ -166,6 +167,12 @@ async fn use_key(app: &TestApp, admin: &str) {
     app.wait_for_scans().await;
 }
 
+/// TVmaze as the TV source, which Automatic uses only when chosen.
+async fn use_tvmaze(app: &TestApp, admin: &str) {
+    let reply = app.put("/api/settings", admin, json!({"tv_metadata": "tvmaze"})).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+}
+
 fn write(app: &TestApp, rel: &str, text: &str) {
     let path = app.media_path(rel);
     std::fs::create_dir_all(std::path::Path::new(&path).parent().unwrap()).unwrap();
@@ -239,7 +246,7 @@ async fn an_imdb_id_alone_is_found_through_tmdb() {
 #[tokio::test]
 async fn a_show_is_matched_by_its_nfo_files_thetvdb_id_on_tvmaze() {
     let (app, mock, admin) = world().await;
-    // No key anywhere: shows come from TVmaze.
+    use_tvmaze(&app, &admin).await;
     app.media_file("tv/HL/Season 01/HL - S01E01.mkv", 1024);
     write(&app, "tv/HL/tvshow.nfo", r#"<tvshow><uniqueid type="tvdb" default="true">290001</uniqueid></tvshow>"#);
     write(&app, "tv/HL/Season 01/season.nfo", "<season><title>The Storm</title><plot>Wind.</plot></season>");
@@ -272,6 +279,7 @@ async fn a_show_is_matched_by_its_nfo_files_thetvdb_id_on_tvmaze() {
 #[tokio::test]
 async fn a_show_is_matched_by_the_id_in_its_folders_name() {
     let (app, mock, admin) = world().await;
+    use_tvmaze(&app, &admin).await;
     app.media_file("tv/Harbour {tvdb-290001}/Season 01/Harbour - S01E01.mkv", 1024);
     let lib = app.library(&admin, "TV", "shows", "tv").await;
     let show = only(&app, &admin, lib).await;
@@ -280,6 +288,7 @@ async fn a_show_is_matched_by_the_id_in_its_folders_name() {
     assert!(mock.requested("/tvmaze/search/shows").is_empty(), "found by its id, not its folder's name");
 
     let (app, mock, admin) = world().await;
+    use_tvmaze(&app, &admin).await;
     app.media_file("tv/Harbour [imdbid-tt4000001]/Season 01/Harbour - S01E01.mkv", 1024);
     let lib = app.library(&admin, "TV", "shows", "tv").await;
     let show = only(&app, &admin, lib).await;
@@ -291,6 +300,7 @@ async fn a_show_is_matched_by_the_id_in_its_folders_name() {
 #[tokio::test]
 async fn an_nfo_files_id_overrules_a_match_found_by_name() {
     let (app, mock, admin) = world().await;
+    use_tvmaze(&app, &admin).await;
     app.media_file("tv/Harbour/Season 01/Harbour - S01E01.mkv", 1024);
     let lib = app.library(&admin, "TV", "shows", "tv").await;
     let show = only(&app, &admin, lib).await;
@@ -573,6 +583,7 @@ async fn a_removed_nfo_file_gives_the_online_values_back() {
     let movie = item(&app, &admin, id).await;
     assert_eq!((movie["title"].clone(), movie["summary"].clone()), (json!("Alien: Director's Cut"), json!("Longer.")));
     assert_eq!((movie["rating"].clone(), movie["tmdb_id"].clone()), (json!(9.5), json!(8077)));
+    assert_eq!(votes(&app, id).await, None, "the file's rating stands on no known votes");
     // What it doesn't say is TMDB's, for the film it names.
     assert_eq!(
         (movie["genres"].clone(), movie["release_date"].clone()),
@@ -586,6 +597,16 @@ async fn a_removed_nfo_file_gives_the_online_values_back() {
     assert_eq!((movie["title"].clone(), movie["summary"].clone()), (json!("Alien"), json!("The story of Alien.")));
     assert_eq!((movie["tmdb_id"].clone(), movie["imdb_id"].clone()), (json!(348), json!("tt0078748")));
     assert_eq!((movie["rating"].clone(), movie["nfo_fields"].clone()), (json!(7.5), json!([])));
+    assert_eq!(votes(&app, id).await, Some(900));
+}
+
+/// The votes an item's rating stands on.
+async fn votes(app: &TestApp, id: i64) -> Option<i64> {
+    sqlx::query_scalar("SELECT rating_votes FROM items WHERE id = ?")
+        .bind(id)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap()
 }
 
 #[tokio::test]

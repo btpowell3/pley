@@ -33777,61 +33777,61 @@
         }
       }
     },
-    "Set it up in Pley on the web, under Settings → Server." : {
+    "Set it up in Pley on the web, under Settings → Metadata." : {
       "comment" : "Find Subtitles…, for an administrator: where to set subtitle search up.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Richte sie in Pley im Web ein, unter Einstellungen → Server."
+            "value" : "Richte sie in Pley im Web ein, unter Einstellungen → Metadaten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configúrala en la aplicación web de Pley, en Ajustes → Servidor."
+            "value" : "Configúrala en la aplicación web de Pley, en Ajustes → Metadatos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurez-la dans l’application web de Pley, sous Paramètres → Serveur."
+            "value" : "Configurez-la dans l’application web de Pley, sous Paramètres → Métadonnées."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ウェブ版Pleyの「設定 → サーバー」で設定してください。"
+            "value" : "ウェブ版Pleyの「設定 → メタデータ」で設定してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "웹의 Pley에서 설정 → 서버에서 설정하세요."
+            "value" : "웹의 Pley에서 설정 → 메타데이터에서 설정하세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skonfiguruj je w aplikacji internetowej Pley, w Ustawieniach → Serwer."
+            "value" : "Skonfiguruj je w aplikacji internetowej Pley, w Ustawieniach → Metadane."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bunu web’deki Pley’de Ayarlar → Sunucu bölümünden kurun."
+            "value" : "Bunu web’deki Pley’de Ayarlar → Meta veriler bölümünden kurun."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在网页端 Pley 的“设置 → 服务器”中配置。"
+            "value" : "在网页端 Pley 的“设置 → 元数据”中配置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在網頁端 Pley 的「設定 → 伺服器」中設定。"
+            "value" : "在網頁端 Pley 的「設定 → 中介資料」中設定。"
           }
         }
       }

@@ -404,7 +404,7 @@
       "off": "Las solicitudes están desactivadas",
       "offText": "Este servidor no acepta solicitudes de películas y series.",
       "tmdbKey": "TMDB rechazó la clave de este servidor",
-      "tmdbKeyManage": "Revísala en Ajustes → Servidor.",
+      "tmdbKeyManage": "Revísala en Ajustes → Metadatos.",
       "tmdbKeyText": "Un administrador tiene que revisarla.",
       "tmdbDown": "TMDB no responde",
       "tmdbDownText": "Vuelve a intentarlo en un momento.",

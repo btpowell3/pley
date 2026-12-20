@@ -80,7 +80,7 @@
     "offText": "This server doesn't take requests for movies and shows.",
     "tmdbKey": "TMDB refused this server's key",
     "tmdbKeyText": "An administrator needs to check it.",
-    "tmdbKeyManage": "Fix it in Pley's web app, in Settings → Server.",
+    "tmdbKeyManage": "Fix it in Pley's web app, in Settings → Metadata.",
     "tmdbDown": "TMDB isn't answering",
     "noAccess": "Requests aren't open to this account",
     "noAccessText": "An administrator can let it ask for movies and shows.",

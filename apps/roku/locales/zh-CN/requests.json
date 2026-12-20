@@ -72,7 +72,7 @@
     "offText": "此服务器不接收电影和剧集请求。",
     "tmdbKey": "TMDB 拒绝了此服务器的密钥",
     "tmdbKeyText": "需要管理员检查。",
-    "tmdbKeyManage": "请在网页版 Pley 的“设置 → 服务器”中修复。",
+    "tmdbKeyManage": "请在网页版 Pley 的“设置 → 元数据”中修复。",
     "tmdbDown": "TMDB 没有响应",
     "noAccess": "此账户未开放请求功能",
     "noAccessText": "管理员可以允许它请求电影和剧集。",

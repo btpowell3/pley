@@ -235,7 +235,7 @@
     <string name="requests_tmdb_down">TMDB no responde</string>
     <string name="requests_tmdb_down_body">Su información y sus imágenes volverán cuando vuelva a responder.</string>
     <string name="requests_tmdb_key">TMDB rechazó la clave de este servidor</string>
-    <string name="requests_tmdb_key_manage">Corrígela en los ajustes del servidor: Ajustes → Servidor, en la web.</string>
+    <string name="requests_tmdb_key_manage">Corrígela en los ajustes del servidor: Ajustes → Metadatos, en la web.</string>
     <string name="requests_tmdb_key_others">Un administrador tiene que revisarla.</string>
     <string name="requests_sign_in_title">Vuelve a iniciar sesión para solicitar películas y series</string>
     <string name="requests_sign_in_approvals">Vuelve a iniciar sesión para aprobar y rechazar aquí.</string>

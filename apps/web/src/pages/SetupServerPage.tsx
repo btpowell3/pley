@@ -180,11 +180,11 @@ function ServerForm({
           </Row>
           <Row
             id="setup-server-metadata"
-            label={t("settings:server.metadata.language")}
+            label={t("settings:metadata.language")}
             value={metadataLanguageName(metadataLanguage)}
             open={open.has("metadata")}
             onOpen={() => openRow("metadata")}
-            hint={t("settings:server.metadata.languageHint")}
+            hint={t("settings:metadata.languageHint")}
           >
             <Select id="setup-server-metadata" value={metadataLanguage} autoFocus onChange={(e) => setMetadataLanguage(e.target.value)} className="w-full">
               {metadataLanguageChoices(metadataLanguage).map((l) => (

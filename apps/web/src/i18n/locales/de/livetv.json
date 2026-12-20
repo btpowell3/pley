@@ -46,9 +46,9 @@
   "page": {
     "notOpenHint": "Ein Administrator kann es unter Einstellungen → Live-TV freigeben.",
     "setUpTitle": "Fernsehen mit Pley",
-    "setUpHint": "Füge die Playlist oder das Xtream-Codes-Konto deines IPTV-Anbieters hinzu: Pley liest Sender und TV-Programm ein, und alle schauen über diesen Server.",
+    "setUpHint": "Füge die Playlist oder das Xtream-Codes-Konto deines IPTV-Anbieters oder einen HDHomeRun-Tuner hinzu: Pley liest Sender und TV-Programm ein, und alle schauen über diesen Server.",
     "noChannelsTitle": "Noch keine Sender",
-    "noChannelsHint": "Sender erscheinen hier, sobald ein Administrator einen IPTV-Anbieter hinzufügt.",
+    "noChannelsHint": "Sender erscheinen hier, sobald ein Administrator einen IPTV-Anbieter oder einen Tuner hinzufügt.",
     "setUp": "Live-TV einrichten",
     "hideCategories": "Kategorien ausblenden",
     "showCategories": "Kategorien einblenden",
@@ -91,7 +91,6 @@
     "stoppedElsewhere": "Live-TV wurde von einem anderen Gerät gestoppt.",
     "channelStopped": "{{channel}} gestoppt",
     "cantPlay": "Dieser Browser kann kein Live-TV abspielen",
-    "cantPlayHint": "Er unterstützt weder HLS noch Media Source Extensions.",
     "tuning": "Sender wird geladen",
     "tuningNow": "Sender wird geladen…",
     "noChannel": "Kein Sender {{number}}",
@@ -132,7 +131,7 @@
     "noMatch": "Keine passenden Sender."
   },
   "settings": {
-    "intro": "Deine IPTV-Sender und ihr TV-Programm, angesehen über diesen Server.",
+    "intro": "Deine Sender von IPTV-Anbietern und Tunern und ihr TV-Programm, angesehen über diesen Server.",
     "openLiveTv": "Live-TV öffnen",
     "editName": "{{name}} bearbeiten",
     "showName": "{{name}} einblenden",
@@ -191,7 +190,7 @@
       "title": "Quellen",
       "hint": "Woher die Sender kommen. Sender und TV-Programme werden von selbst neu eingelesen.",
       "add": "Quelle hinzufügen",
-      "noneTitle": "Noch keine IPTV-Quelle",
+      "noneTitle": "Noch keine Quelle",
       "noneHint": "Füge die M3U-Playlist oder das Xtream-Codes-Konto deines Anbieters hinzu. Seine Sender und sein TV-Programm erscheinen in Live-TV, für alle, die du schauen lässt.",
       "addFirst": "Quelle hinzufügen",
       "removeTitle": "{{name}} entfernen?",
@@ -232,12 +231,12 @@
     "source": {
       "saved": "Quelle gespeichert",
       "added": "Quelle hinzugefügt: Die Sender werden eingelesen",
-      "addTitle": "IPTV-Quelle hinzufügen",
+      "addTitle": "Live-TV-Quelle hinzufügen",
       "test": "Testen",
       "add": "Quelle hinzufügen",
       "kind": "Art der Quelle",
       "m3u": "M3U-Playlist",
-      "m3uText": "Die Adresse einer Playlist: Das geben die meisten Anbieter, auch HDHomeRun-Tuner.",
+      "m3uText": "Die Adresse einer Playlist: Das geben die meisten Anbieter.",
       "xtreamText": "Ein Server mit Benutzername und Passwort: Sender, Gruppen und TV-Programm kommen mit.",
       "name": "Name",
       "nameHint": "So heißt sie in den Listen. Leer lassen für die Adresse des Anbieters.",
@@ -269,7 +268,12 @@
       "foundGroups_one": "{{count, number}} Gruppe",
       "foundGroups_other": "{{count, number}} Gruppen",
       "guideFound": "TV-Programm:",
-      "noGuide": "Kein TV-Programm: Füge die Adresse eines Programms hinzu, um zu sehen, was läuft."
+      "noGuide": "Kein TV-Programm: Füge die Adresse eines Programms hinzu, um zu sehen, was läuft.",
+      "hdhomerunText": "Ein TV-Tuner im Netzwerk: Sender über Antenne oder Kabel, mit Programmführer.",
+      "address": "Adresse",
+      "addressHint": "Sein Name oder seine IP-Adresse im Netzwerk, etwa hdhomerun.local oder 192.168.1.20.",
+      "guideHintHdhomerun": "Leer lassen für den Programmführer von SiliconDust: 2 Tage im Voraus, mit dessen DVR-Abo 14.",
+      "tunersNote": "Pley nutzt so viele Verbindungen, wie das Gerät Tuner hat. Alle, die denselben Sender schauen, teilen sich eine."
     },
     "groups": {
       "couldntLoad": "Die Gruppen konnten nicht geladen werden",
@@ -376,6 +380,10 @@
       "justNow": "gerade eben",
       "minutes": "seit {{minutes}} Min.",
       "hoursMinutes": "seit {{hours}} Std. {{minutes}} Min."
+    },
+    "device": {
+      "tuners_one": "{{count}} Tuner",
+      "tuners_other": "{{count}} Tuner"
     }
   }
 }

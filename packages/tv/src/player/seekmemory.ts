@@ -30,8 +30,31 @@ export const SEEK_REFUSALS_TRUSTED = 2;
  */
 export const SEEK_MEMORY_KEY = "pley.seekRefusals.3";
 export const RETIRED_SEEK_MEMORY_KEYS = ["pley.seekRefusals", "pley.seekRefusals.2"];
+/** Where this TV's audio seek steps are kept (`AudioSeekMemory`). */
+export const AUDIO_SEEKS_KEY = "pley.audioSeeks";
+/** The version each server had when it last answered, by its address (`forgetOlderServer`). */
+export const SEEK_MEMORY_SERVER_KEY = "pley.seekRefusals.server";
 /** What it learned is forgotten this long after: a firmware update or files made again may seek after all. */
 export const SEEK_MEMORY_MS = 30 * 24 * 3600_000;
+
+/**
+ * Drops what the TV learned of seeks, in videos and in music, when the
+ * server at `server` answers with another `version` than the last time.
+ * Whether a TV seeks in a file goes by how the server sends it too: older
+ * sets refuse every seek in one whose HTTP header names are in lowercase,
+ * as servers once sent them (docs/TV_PLATFORMS.md).
+ */
+export function forgetOlderServer(
+  store: { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void },
+  server: string,
+  version: string,
+): void {
+  const key = `${SEEK_MEMORY_SERVER_KEY}.${server}`;
+  if (store.get(key) === version) return;
+  store.remove(SEEK_MEMORY_KEY);
+  store.remove(AUDIO_SEEKS_KEY);
+  store.set(key, version);
+}
 
 /** "mkv/hevc": what a refusal is remembered by; `null` when the file doesn't say. */
 export function seekKind(file: MediaFile | null): string | null {

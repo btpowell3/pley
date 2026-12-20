@@ -62,7 +62,11 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 
 Everything else is set in the web app:
 
-- **Settings → Server**: the server name, metadata sources and keys, scanning.
+- **Settings → Server**: the server name, language and country, scanning,
+  sign-in and apps.
+- **Settings → Metadata**: where titles' details and subtitles come from,
+  with their keys, in sections for movies and TV shows, music, audiobooks,
+  intros and credits (TheIntroDB), and subtitles.
 - **Settings → Transcoder**: hardware acceleration, tone mapping, whether
   video is transcoded at all, and how many streams run at once (video
   transcodes, and all of them).
@@ -88,12 +92,14 @@ its console window, or signing out.
 | Library | Source | Key |
 |---|---|---|
 | Movies | [TMDB](https://www.themoviedb.org) | Free API key |
-| TV shows | TMDB, [TheTVDB](https://thetvdb.com) or [TVmaze](https://www.tvmaze.com) | TMDB's key; TheTVDB's key (and subscriber PIN for user-supported keys); none for TVmaze |
+| TV shows | TMDB, [TheTVDB](https://thetvdb.com) or [TVmaze](https://www.tvmaze.com) | TMDB's key; none for TheTVDB, which has Pley's (a subscriber's PIN is optional); none for TVmaze |
 | Music | [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org); artists' pictures from [fanart.tv](https://fanart.tv) | None; fanart.tv's free personal key for artists' pictures |
 | Audiobooks | [Open Library](https://openlibrary.org), and [Audnexus](https://audnex.us) for books with an Audible ASIN | None |
 
-- *Automatic* uses TMDB for TV when it has a key, then TheTVDB, else TVmaze.
-  Changing the source fetches every show again.
+- *Automatic* uses TMDB for TV when it has a key, else TheTVDB. TVmaze is
+  used when chosen. Changing the source fetches every show again. Should
+  TheTVDB refuse Pley's key, choosing TVmaze or adding a TMDB key brings
+  shows' details back.
 - A title a source finds nothing for is looked up again a day later, then
   less and less often, up to once a month: one the source adds later gets
   its details by itself, and Refresh looks it up at once. A source that
@@ -202,7 +208,7 @@ the same item, with its watch state and its place in My List.
 Pley never writes NFO files. A file bigger than 1 MiB, or a link to
 anything but an NFO file, is skipped.
 
-Reading NFO files is on by default; Settings → Server's NFO files switch
+Reading NFO files is on by default; Settings → Metadata's NFO files switch
 (the `read_nfo` setting, [API.md](API.md#system-admin)) turns it off.
 Turning it on or off scans every library; turned off, what NFO files set
 goes back as when they are removed.

@@ -175,7 +175,7 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun resultsComeInTheWebsGroupsAndOrderWithCounts() = runTest(dispatcher) {
+    fun resultsComeInTheWebsGroupsInTheServersOrderWithCounts() = runTest(dispatcher) {
         val vm = viewModel("lights")
         search.answer("lights").complete(
             SearchResults(
@@ -195,10 +195,11 @@ class SearchViewModelTest {
         )
         advanceUntilIdle()
         val groups = (vm.results() as SearchResultsState.Ready).groups
+        // Each kind where the server first lists it; people last; extras not shown.
         assertEquals(
             listOf(
-                SearchGroupKind.Movies, SearchGroupKind.Shows, SearchGroupKind.Seasons, SearchGroupKind.Episodes,
-                SearchGroupKind.Artists, SearchGroupKind.Albums, SearchGroupKind.Tracks, SearchGroupKind.People,
+                SearchGroupKind.Tracks, SearchGroupKind.Episodes, SearchGroupKind.Movies, SearchGroupKind.Albums,
+                SearchGroupKind.Shows, SearchGroupKind.Seasons, SearchGroupKind.Artists, SearchGroupKind.People,
             ),
             groups.map { it.kind },
         )
@@ -215,6 +216,29 @@ class SearchViewModelTest {
         assertEquals(PleyKey.Album(4), vm.open(SearchGroupKind.Albums, 4))
         assertEquals(PleyKey.Artist(9), vm.open(SearchGroupKind.Artists, 9))
         assertEquals(PleyKey.Item(3), vm.open(SearchGroupKind.Movies, 3))
+    }
+
+    @Test
+    fun theGroupOfTheKindTheServerListsFirstComesFirst() = runTest(dispatcher) {
+        val vm = viewModel("doctor who")
+        // An episode and the show whose names were typed, then a movie found by its summary.
+        search.answer("doctor who").complete(
+            SearchResults(
+                items = listOf(
+                    item(1, ItemKind.Episode),
+                    item(2, ItemKind.Show),
+                    item(3, ItemKind.Movie),
+                    item(4, ItemKind.Show),
+                ),
+            ),
+        )
+        advanceUntilIdle()
+        val groups = (vm.results() as SearchResultsState.Ready).groups
+        assertEquals(
+            listOf(SearchGroupKind.Episodes, SearchGroupKind.Shows, SearchGroupKind.Movies),
+            groups.map { it.kind },
+        )
+        assertEquals(listOf(2L, 4L), groups[1].ids)
     }
 
     @Test

@@ -8,6 +8,19 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-19
+
+### Changed
+
+- Search lists the title you typed first.
+
+## [0.1.20] - 2026-12-17
+
+### Changed
+
+- Errors about TMDB's key or subtitle search point to Settings → Metadata
+  on the web.
+
 ## [0.1.19] - 2026-12-12
 
 ### Added
@@ -389,7 +402,9 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-12...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-19...HEAD
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09

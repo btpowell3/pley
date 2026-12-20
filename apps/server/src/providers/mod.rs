@@ -1,8 +1,8 @@
 //! Metadata providers besides TMDB (which lives in [`crate::metadata`]):
 //!
 //! - [`tvmaze`]: TV shows, no key needed (data licensed CC BY-SA).
-//! - [`tvdb`]: TheTVDB v4, TV shows, needs an API key (and for some keys a
-//!   subscriber PIN).
+//! - [`tvdb`]: TheTVDB v4, TV shows, with Pley's key or the administrator's
+//!   own (and for some keys a subscriber PIN).
 //! - [`musicbrainz`]: artists and albums, no key needed, with album covers
 //!   from the Cover Art Archive, and artists' pictures from [`fanart`] once
 //!   its key is set.
@@ -108,17 +108,15 @@ impl TvSource {
 }
 
 /// The TV source the settings ask for: "Automatic" is TMDB when it has a key,
-/// else TheTVDB when it has one, else TVmaze. `None` when the chosen source
-/// lacks the key it needs.
+/// else TheTVDB, which has Pley's key when it has none of its own. TVmaze is
+/// used only when chosen. `None` when TMDB is chosen without its key.
 pub fn tv_source(settings: &Settings) -> Option<TvSource> {
     let tmdb = !settings.tmdb_api_key.trim().is_empty();
-    let tvdb = !settings.tvdb_api_key.trim().is_empty();
     match settings.tv_metadata {
         TvMetadata::Auto if tmdb => Some(TvSource::Tmdb),
-        TvMetadata::Auto if tvdb => Some(TvSource::Tvdb),
-        TvMetadata::Auto | TvMetadata::Tvmaze => Some(TvSource::Tvmaze),
+        TvMetadata::Auto | TvMetadata::Tvdb => Some(TvSource::Tvdb),
+        TvMetadata::Tvmaze => Some(TvSource::Tvmaze),
         TvMetadata::Tmdb => tmdb.then_some(TvSource::Tmdb),
-        TvMetadata::Tvdb => tvdb.then_some(TvSource::Tvdb),
     }
 }
 
@@ -293,7 +291,7 @@ impl Providers {
     fn books(&self) -> anyhow::Result<&books::Books> {
         match &self.books {
             Some(books) if self.settings.get().book_metadata => Ok(books),
-            _ => Err(anyhow!("turn on Open Library and Audnexus in Settings → Server to look audiobooks up")),
+            _ => Err(anyhow!("turn on Open Library and Audnexus in Settings → Metadata to look audiobooks up")),
         }
     }
 
@@ -715,12 +713,13 @@ mod tests {
     }
 
     #[test]
-    fn automatic_tv_source_prefers_keyed_sources() {
-        assert_eq!(tv_source(&settings(TvMetadata::Auto, "", "")), Some(TvSource::Tvmaze));
+    fn automatic_tv_source_is_tmdb_with_its_key_else_thetvdb() {
+        assert_eq!(tv_source(&settings(TvMetadata::Auto, "", "")), Some(TvSource::Tvdb));
         assert_eq!(tv_source(&settings(TvMetadata::Auto, "", "key")), Some(TvSource::Tvdb));
-        assert_eq!(tv_source(&settings(TvMetadata::Auto, "key", "key")), Some(TvSource::Tmdb));
+        assert_eq!(tv_source(&settings(TvMetadata::Auto, "key", "")), Some(TvSource::Tmdb));
         assert_eq!(tv_source(&settings(TvMetadata::Tvmaze, "key", "key")), Some(TvSource::Tvmaze));
-        assert_eq!(tv_source(&settings(TvMetadata::Tvdb, "key", "")), None);
+        // TheTVDB has Pley's key; TMDB has none but the administrator's.
+        assert_eq!(tv_source(&settings(TvMetadata::Tvdb, "key", "")), Some(TvSource::Tvdb));
         assert_eq!(tv_source(&settings(TvMetadata::Tmdb, "", "key")), None);
     }
 

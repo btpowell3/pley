@@ -78,6 +78,13 @@ pub struct Caps {
     /// Audio codecs decoded on the device, by FFmpeg's names.
     #[serde(default)]
     pub audio_decode: Option<Vec<String>>,
+    /// The most channels the device decodes of these codecs, for those it
+    /// decodes with fewer than others: `{"aac": 2}` for a Roku that plays
+    /// AAC in stereo only. A track with more isn't played or copied as it
+    /// is, unless passed through: it is converted. Codecs left out decode
+    /// whatever their channels.
+    #[serde(default)]
+    pub audio_decode_channels: Option<HashMap<String, u32>>,
     /// Audio codecs sent as they are to a receiver or a TV.
     #[serde(default)]
     pub audio_passthrough: Option<Vec<String>>,
@@ -203,13 +210,24 @@ impl Caps {
         self.caps_version.is_some_and(|v| v >= 2)
     }
 
-    /// The player takes this audio codec as it is: decoded, or (version 2)
-    /// passed through to a receiver.
-    fn plays_audio(&self, c: &str) -> bool {
+    /// The player takes audio in this codec with this many channels as it
+    /// is: decoded (version 2: with no more channels than
+    /// [`Caps::audio_decode_channels`] says), or (version 2) passed through
+    /// to a receiver.
+    fn plays_audio(&self, c: &str, channels: i64) -> bool {
         if !self.is_v2() || (self.audio_decode.is_none() && self.audio_passthrough.is_none()) {
             return self.audio(c);
         }
-        [&self.audio_decode, &self.audio_passthrough].into_iter().flatten().any(|list| listed(list, c))
+        let decoded = self.audio_decode.as_deref().is_some_and(|list| listed(list, c))
+            && self.decoded_channels(c).is_none_or(|most| channels <= most);
+        decoded || self.audio_passthrough.as_deref().is_some_and(|list| listed(list, c))
+    }
+
+    /// The most channels a version 2 player decodes of this codec, when it
+    /// says ([`Caps::audio_decode_channels`]).
+    fn decoded_channels(&self, codec: &str) -> Option<i64> {
+        let limits = self.audio_decode_channels.as_ref().filter(|_| self.is_v2())?;
+        limits.iter().filter(|(c, _)| c.eq_ignore_ascii_case(codec)).map(|(_, &most)| i64::from(most)).min()
     }
 
     /// The screen shows this dynamic range (version 2 names).
@@ -277,8 +295,8 @@ impl Caps {
 
 /// What the player does with audio, for choosing among a language's tracks.
 impl crate::streams::AudioOut for Caps {
-    fn plays(&self, codec: &str) -> bool {
-        self.plays_audio(codec)
+    fn plays(&self, s: &MediaStream) -> bool {
+        self.plays_audio(&s.codec, s.channels.unwrap_or(2))
     }
     fn passes_through(&self, codec: &str) -> bool {
         self.is_v2() && self.audio_passthrough.as_deref().is_some_and(|list| listed(list, codec))
@@ -291,9 +309,10 @@ impl crate::streams::AudioOut for Caps {
     }
     /// Version 1 players copy what browsers play from MPEG-TS; version 2
     /// players everything MPEG-TS carries that they play.
-    fn stream_copies(&self, codec: &str) -> bool {
+    fn stream_copies(&self, s: &MediaStream) -> bool {
+        let codec = s.codec.as_str();
         if self.is_v2() {
-            matches!(codec, "aac" | "mp3" | "ac3" | "eac3") && self.plays_audio(codec)
+            matches!(codec, "aac" | "mp3" | "ac3" | "eac3") && self.plays_audio(codec, s.channels.unwrap_or(2))
         } else {
             matches!(codec, "aac" | "mp3") && self.audio(codec)
         }
@@ -1444,22 +1463,23 @@ fn bit_depth(v: &MediaStream) -> i64 {
 /// The codec and channels audio is converted to: E-AC-3 5.1 for a
 /// multichannel output that takes E-AC-3 (decoded or passed through), else
 /// AC-3 5.1, else AAC with as many channels as the output takes (up to
-/// 5.1). Stereo sources, stereo outputs and players that don't say how many
-/// channels they have (the web) get stereo AAC. A track the player asked to
-/// have converted (`asked`, [`PlaybackRequest::convert_audio`]), as it does
-/// once it has failed on it, isn't made again in its own codec: E-AC-3
-/// becomes AC-3 5.1 or AAC.
+/// 5.1, and no more than the player decodes in AAC). Stereo sources, stereo
+/// outputs and players that don't say how many channels they have (the web)
+/// get stereo AAC. A track the player asked to have converted (`asked`,
+/// [`PlaybackRequest::convert_audio`]), as it does once it has failed on
+/// it, isn't made again in its own codec: E-AC-3 becomes AC-3 5.1 or AAC.
 fn converted_audio(caps: &Caps, source: &MediaStream, asked: bool) -> (AudioCodec, u32) {
     let output = caps.audio_channels.unwrap_or(2).max(1);
     let surround = output >= 6 && source.channels.unwrap_or(2) > 2;
-    let takes = |codec: &str| caps.plays_audio(codec) && !(asked && source.codec == codec);
+    let takes = |codec: &str| caps.plays_audio(codec, 6) && !(asked && source.codec == codec);
     if surround && takes("eac3") {
         (AudioCodec::Eac3, 6)
     } else if surround && takes("ac3") {
         (AudioCodec::Ac3, 6)
     } else {
         // The transcoder never makes more channels than the source has.
-        (AudioCodec::Aac, output.clamp(2, 6))
+        let aac = caps.decoded_channels("aac").and_then(|most| u32::try_from(most).ok()).unwrap_or(u32::MAX);
+        (AudioCodec::Aac, output.min(aac).clamp(2, 6))
     }
 }
 
@@ -1642,9 +1662,16 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
             reasons.push("Audio conversion requested.".into());
             false
         }
-        Some(a) if caps.plays_audio(&a.codec) => true,
+        Some(a) if caps.plays_audio(&a.codec, a.channels.unwrap_or(2)) => true,
         Some(a) => {
-            reasons.push(format!("{} audio not supported.", codec_label(&a.codec)));
+            let label = codec_label(&a.codec);
+            reasons.push(match a.channels {
+                // The codec plays, with fewer channels (stereo AAC on a Roku).
+                Some(channels) if caps.plays_audio(&a.codec, 2) => {
+                    format!("{channels}-channel {label} audio not supported.")
+                }
+                _ => format!("{label} audio not supported."),
+            });
             false
         }
     };
@@ -1777,7 +1804,7 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
     });
     let audio_req = audio.map(|a| {
         // As the choice of the track counted on (streams::fit).
-        let copy = !req.convert_audio && crate::streams::AudioOut::stream_copies(caps, &a.codec);
+        let copy = !req.convert_audio && crate::streams::AudioOut::stream_copies(caps, a);
         let (codec, channels) = converted_audio(caps, a, req.convert_audio);
         AudioRequest {
             stream_index: Some(a.index),
@@ -3490,6 +3517,27 @@ mod tests {
         let audio = d.audio.unwrap();
         assert_eq!((d.method, req.audio_index), (Method::Transcode, Some(2)));
         assert_eq!((audio.stream_index, audio.mode), (Some(2), AudioMode::Copy));
+    }
+
+    #[test]
+    fn of_a_languages_tracks_the_one_decoded_with_its_channels_is_chosen() {
+        // AAC 5.1 (the default) and AC-3 5.1 in English, for a player that
+        // decodes AAC in stereo only (a Roku) and switches tracks itself.
+        let mut i = info("h264", &["aac", "ac3"], DynamicRange::Sdr);
+        for s in i.streams.iter_mut().filter(|s| s.kind == StreamKind::Audio) {
+            s.language = Some("eng".into());
+        }
+        let mut caps: Caps = serde_json::from_value(serde_json::json!({
+            "containers": ["mkv"], "caps_version": 2, "video": [{"codec": "h264"}],
+            "audio_decode": ["aac", "ac3"], "audio_decode_channels": {"aac": 2},
+            "audio_channels": 2, "audio_track_switching": true
+        }))
+        .unwrap();
+        let defaults = crate::streams::Defaults::default();
+        let pick = |caps: &Caps| crate::streams::resolve(None, &defaults, &i.streams, Some(caps)).audio;
+        assert_eq!(pick(&caps), Some(2), "the AC-3, as it is");
+        caps.audio_decode_channels = None;
+        assert_eq!(pick(&caps), None, "the default AAC, as it is");
     }
 
     fn dolby_vision(profile: i64, compat: i64) -> MediaInfo {

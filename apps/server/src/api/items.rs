@@ -390,10 +390,10 @@ pub async fn refresh(
     let row = item_or_404(&state, user.id, id).await?;
     if !state.metadata.can_refresh(&row.kind) {
         return Err(AppError::bad_request(match row.kind.as_str() {
-            "movie" => "add a TMDB API key in Settings → Server to fetch metadata",
-            "artist" | "album" | "track" => "turn on MusicBrainz in Settings → Server to fetch metadata",
-            "audiobook" | "part" => "turn on Open Library and Audnexus in Settings → Server to fetch metadata",
-            _ => "choose a TV source in Settings → Server to fetch metadata",
+            "movie" => "add a TMDB API key in Settings → Metadata to fetch metadata",
+            "artist" | "album" | "track" => "turn on MusicBrainz in Settings → Metadata to fetch metadata",
+            "audiobook" | "part" => "turn on Open Library and Audnexus in Settings → Metadata to fetch metadata",
+            _ => "choose a TV source in Settings → Metadata to fetch metadata",
         }));
     }
     let metadata = state.metadata.clone();

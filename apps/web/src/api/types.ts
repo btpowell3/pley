@@ -429,7 +429,7 @@ export interface Marker {
   kind: MarkerKind;
   start_ms: number;
   end_ms: number;
-  source: "chapter" | "fingerprint" | "frames";
+  source: "chapter" | "fingerprint" | "frames" | "introdb";
 }
 
 export interface MediaFile {
@@ -1047,7 +1047,7 @@ export type HwAccel = "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "vid
 /** `auto`: the transcoder picks one from its load and how far ahead of the player it is, and changes it as they change. */
 export type TranscodePreset = "auto" | "ultrafast" | "superfast" | "veryfast" | "faster" | "fast" | "medium";
 export type ToneMapping = "auto" | "libplacebo" | "opencl" | "zscale" | "none";
-/** Where TV show metadata comes from; "auto" is TMDB, else TheTVDB (when they have a key), else TVmaze. */
+/** Where TV show metadata comes from; "auto" is TMDB when it has a key, else TheTVDB. */
 export type TvMetadata = "auto" | "tmdb" | "tvdb" | "tvmaze";
 /**
  * When library work runs: `auto`, what's likely to be watched soon at any
@@ -1069,8 +1069,9 @@ export interface Settings {
   /** Whose ratings are read ("NZ"); `""`: the metadata language's country. */
   country: string;
   tv_metadata: TvMetadata;
+  /** The administrator's own TheTVDB key; `""`: Pley's. */
   tvdb_api_key: string;
-  /** Subscriber PIN, for TheTVDB keys that need one. */
+  /** TheTVDB subscriber PIN, sent with either key. */
   tvdb_pin: string;
   /** Artists and albums from MusicBrainz, covers from the Cover Art Archive. */
   music_metadata: boolean;
@@ -1113,6 +1114,10 @@ export interface Settings {
   scan_interval_minutes: number;
   watch_libraries: boolean;
   detect_markers: boolean;
+  /** Ask TheIntroDB for the intros and credits Pley's own detection leaves an episode without. */
+  introdb?: boolean;
+  /** Its API key: reading needs none, and a key raises the requests Pley may make. */
+  introdb_api_key?: string;
   seek_previews: boolean;
   previews_in_background: boolean;
   /**

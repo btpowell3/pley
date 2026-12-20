@@ -16,7 +16,9 @@
 #    .exe and .pdb beside it, to open in WinDbg;
 #  * ends it: the command then fails, naming the program (cargo test) or the
 #    test (nextest).
-# The exit code is the command's. Windows only.
+# Under cargo test, the server's integration tests run as one program
+# (apps/server/tests/main.rs), for minutes on a slow machine: give -Minutes
+# room for it. The exit code is the command's. Windows only.
 
 [CmdletBinding(PositionalBinding = $false)]
 param(

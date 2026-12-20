@@ -661,7 +661,7 @@ export class PlaybackController {
     // more for the seek. Not with picture subtitles, copied from the place first.
     const fromFirstSegment = (c: Choices) => c.streaming && this.engineRef?.hlsFromFirstSegment === true && !isPicture(c.subtitle);
     const ask = (c: Choices): PlaybackRequest => {
-      const req = playbackRequest(detail.id, fromFirstSegment(c) ? { ...c, startMs: 0 } : c, this.env.clientId, c.streaming && caps ? streamingCaps(caps) : caps, this.env.keyedUrls);
+      const req = playbackRequest(detail.id, fromFirstSegment(c) ? { ...c, startMs: 0 } : c, this.env.clientId, c.streaming && caps ? this.streamCaps(caps) : caps, this.env.keyedUrls);
       req.controls = videoControls(hasNext(detail.kind, this.current.queue), audioStreams(chosen).length, subtitleStreams(chosen).length);
       if (alongside) req.keep_previous = true;
       if (why?.reason) req.fallback_reason = why.reason;
@@ -698,8 +698,8 @@ export class PlaybackController {
     }
     // A stream the server chose for a file expected to play as it is: asked
     // for again as a stream, with the track indexes and the audio the TV's
-    // player plays in a stream's segments (a 2019 Samsung's Dolby, silent there).
-    if (needsIndexes(info, sent, choices) || (info.hls && !choices.streaming && caps !== null && streamingCaps(caps) !== caps)) {
+    // player plays in a stream's segments (a 2019 Samsung's E-AC-3, silent there).
+    if (needsIndexes(info, sent, choices) || (info.hls && !choices.streaming && caps !== null && this.streamCaps(caps) !== caps)) {
       this.discard(info);
       choices = { ...choices, streaming: true };
       sent = ask(choices);
@@ -964,7 +964,29 @@ export class PlaybackController {
 
   private recover(error: EngineError, info: PlaybackInfo): void {
     if (this.info !== info || this.closed || this.stopped) return;
-    this.act(this.recovery.decide(error, info.method, videoStreamOf(this.file)?.codec ?? null, this.failedAudioCodec(error, info)), false, error);
+    const why = this.suspectAc3(error, info);
+    this.act(this.recovery.decide(why, info.method, videoStreamOf(this.file)?.codec ?? null, this.failedAudioCodec(why, info)), false, error);
+  }
+
+  /**
+   * AVPlay's errors never say it was the audio. Where the TV has a list of
+   * its own for a stream's audio (`hls.audio`) with AC-3 in it, a stream
+   * that carries AC-3 and fails without a reason is taken to fail for it:
+   * left out of streams, the server makes AAC, the video untouched. The
+   * server makes AC-3 only of a track with more than two channels, and
+   * stereo AAC of the rest.
+   */
+  private suspectAc3(error: EngineError, info: PlaybackInfo): EngineError {
+    const sent = this.sentCaps;
+    if (error.kind !== "unsupported" || !error.vague || error.audio || !info.hls || !sent?.hls.audio) return error;
+    const track = this.playingTrack(info);
+    const carried = info.audio_converted ? (track?.channels ?? 2) > 2 : track?.codec === "ac3";
+    return carried && audioListed("ac3", this.streamCaps(sent)) ? { ...error, audio: true, audioCodec: "ac3", streamed: true } : error;
+  }
+
+  /** The file's audio track that plays. */
+  private playingTrack(info: PlaybackInfo): MediaStream | null {
+    return audioStreams(this.file).filter((s) => s.index === this.playingTracks.audio)[0] ?? playingAudio(this.file, info);
   }
 
   /**
@@ -975,8 +997,7 @@ export class PlaybackController {
    */
   private failedAudioCodec(error: EngineError, info: PlaybackInfo): string | null {
     if (error.kind !== "unsupported" || !error.audio) return null;
-    const track = audioStreams(this.file).filter((s) => s.index === this.playingTracks.audio)[0] ?? playingAudio(this.file, info);
-    const codec = error.audioCodec ?? (info.audio_converted ? null : track?.codec ?? null);
+    const codec = error.audioCodec ?? (info.audio_converted ? null : this.playingTrack(info)?.codec ?? null);
     const sent = this.sentCaps;
     return codec && sent && audioListed(codec, sent) ? codec : null;
   }
@@ -984,6 +1005,11 @@ export class PlaybackController {
   /** The capabilities the server is told of: the TV's, without the audio it failed to play in this item. */
   private get sentCaps(): ClientCaps | null {
     return withoutAudio(this.caps, this.recovery.refusedAudio);
+  }
+
+  /** `caps` as a stream is asked for with: only the audio the TV plays in one, without what failed in one in this item. */
+  private streamCaps(caps: ClientCaps): ClientCaps {
+    return streamingCaps(withoutAudio(caps, this.recovery.refusedInStreams)!);
   }
 
   /** Does what recovery says; `error`: the TV player's, when that is what it answers. */
@@ -2175,7 +2201,10 @@ export class PlaybackController {
 
   /** Why it doesn't play the original: the player's fallback, or Automatic's step down. */
   private noteText(): string | null {
-    if (this.recovery.fallbackReason) return fallbackText(this.recovery.fallbackReason);
+    const reason = this.recovery.fallbackReason;
+    // Audio that failed in a stream alone plays in the file as it is.
+    const played = reason === "audio_unplayable" && this.info !== null && !this.info.hls && !this.recovery.refusedAudio.length;
+    if (reason && !played) return fallbackText(reason);
     const auto = this.auto;
     return auto && auto.lowered && (auto.playing !== ORIGINAL.id || auto.liveLowered) ? loweredText(auto.lowered) : null;
   }

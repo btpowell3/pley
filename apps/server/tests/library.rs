@@ -4,7 +4,7 @@
 //! endpoints that refuse what makes no sense, metadata edits, hubs and
 //! history filters.
 
-mod common;
+use crate::common;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

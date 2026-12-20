@@ -295,6 +295,14 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: "metadata",
+                ...onDemand(
+                  () => import("@/pages/settings/MetadataSettings"),
+                  (m) => m.MetadataSettings,
+                  (prefetch) => [prefetch(queries.settings())],
+                ),
+              },
+              {
                 path: "transcoder",
                 ...onDemand(
                   () => import("@/pages/settings/TranscoderSettings"),

@@ -41,7 +41,6 @@
     "reachHint": "檢查伺服器是否已開啟，且本裝置是否與其在同一網路中。",
     "errorTitle": "播放錯誤",
     "errors": {
-      "noHls": "此瀏覽器無法播放 HLS 流。",
       "failed": "播放失敗（{{details}}）。",
       "cantPlay": "此影片無法在你的瀏覽器中播放。",
       "sameSpot": "此影片無法在此瀏覽器中播放：每次都在同一位置停止。",
@@ -161,7 +160,7 @@
   "find": {
     "notSetUp": "此伺服器尚未設定字幕搜尋。",
     "searchNeedsUpdate": "此伺服器無法搜尋字幕：需要更新。",
-    "setUp": "在「設定 → 伺服器」中設定",
+    "setUp": "在「設定 → 中介資料」中設定",
     "language": "字幕語言",
     "fileLanguage": "字幕的語言",
     "searching": "正在搜尋…",
@@ -183,12 +182,16 @@
     "stoppedElsewhere": "播放已被另一臺裝置停止。",
     "stoppedByAdmin": "播放已被伺服器管理員停止。",
     "failed": "播放失敗",
-    "noHls": "此瀏覽器無法播放 HLS 流",
     "noSound": "沒有聲音輸出：檢查揚聲器或耳機"
   },
   "book": {
     "speed": "速度：{{rate}}",
     "back_other": "後退 {{count}} 秒",
     "forward_other": "前進 {{count}} 秒"
+  },
+  "noStreams": {
+    "gstreamer": "缺少 GStreamer。請安裝發行版提供的 GStreamer 外掛程式。",
+    "mse": "Media Source Extensions 已關閉。在 Firefox 中，請在 about:config 裡開啟 media.mediasource.enabled。",
+    "formats": "此瀏覽器無法播放 Pley 的串流。在 Firefox 中，請在 about:config 裡開啟 media.mediasource.mp4.enabled。"
   }
 }

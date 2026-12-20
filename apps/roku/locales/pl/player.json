@@ -78,7 +78,7 @@
     "downloads_other": "{{count, number}} pobrania",
     "adding": "Dodawanie: {{name}}…",
     "noTrack": "Serwer nie odesłał napisów.",
-    "notSetUp": "Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze. Administrator może je skonfigurować w przeglądarce, w sekcji Ustawienia → Serwer.",
+    "notSetUp": "Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze. Administrator może je skonfigurować w przeglądarce, w sekcji Ustawienia → Metadane.",
     "needsNewer": "Wyszukiwanie napisów wymaga nowszej wersji serwera Pley.",
     "unreachable": "Nie można połączyć się z serwerem.",
     "failed": "Coś poszło nie tak. Spróbuj ponownie."

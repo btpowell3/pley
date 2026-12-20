@@ -196,7 +196,7 @@
     <string name="requests_tmdb_down">TMDB가 응답하지 않습니다</string>
     <string name="requests_tmdb_down_body">다시 응답하면 상세 정보와 이미지가 다시 표시됩니다.</string>
     <string name="requests_tmdb_key">TMDB가 이 서버의 키를 거부했습니다</string>
-    <string name="requests_tmdb_key_manage">웹의 설정 → 서버에서 서버 설정을 고치세요.</string>
+    <string name="requests_tmdb_key_manage">웹의 설정 → 메타데이터에서 서버 설정을 고치세요.</string>
     <string name="requests_tmdb_key_others">관리자가 확인해야 합니다.</string>
     <string name="requests_sign_in_title">영화와 TV 프로그램을 요청하려면 다시 로그인하세요</string>
     <string name="requests_sign_in_approvals">여기서 승인하고 거절하려면 다시 로그인하세요.</string>

@@ -134,7 +134,7 @@ export interface Marker {
   kind: MarkerKind;
   start_ms: number;
   end_ms: number;
-  source: "chapter" | "fingerprint" | "frames";
+  source: "chapter" | "fingerprint" | "frames" | "introdb";
 }
 
 export interface Chapter {
@@ -405,7 +405,8 @@ export interface ClientCaps {
   /** `variants`: moves between a multivariant playlist's sizes by itself (adaptive bitrate). */
   /**
    * `audio`, `audio_channels`: what the player plays in a stream's segments,
-   * when that is less than from a file. The app's own: a stream is asked for
+   * when that is less than from a file (the channels are AAC's: AC-3 and
+   * E-AC-3 in `audio` are taken in 5.1). The app's own: a stream is asked for
    * with only these (`streamingCaps`, which takes them out); a file played as
    * it is sends them too, and the server ignores them.
    */

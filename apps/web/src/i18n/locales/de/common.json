@@ -388,7 +388,7 @@
       "off": "Anfragen sind aus",
       "offText": "Dieser Server nimmt keine Anfragen für Filme und Serien an.",
       "tmdbKey": "TMDB hat den Schlüssel dieses Servers abgelehnt",
-      "tmdbKeyManage": "Prüfe ihn unter Einstellungen → Server.",
+      "tmdbKeyManage": "Prüfe ihn unter Einstellungen → Metadaten.",
       "tmdbKeyText": "Ein Administrator muss ihn prüfen.",
       "tmdbDown": "TMDB antwortet nicht",
       "tmdbDownText": "Versuch es gleich noch mal.",

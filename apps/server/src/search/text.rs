@@ -22,7 +22,8 @@ fn is_apostrophe(c: char) -> bool {
 
 /// `s` as search compares it: lower case, without accents, apostrophes
 /// left out ("king's" is "kings"), other punctuation a space, compatibility
-/// forms plain ("ᴴᴰ" is "hd"), spaces single.
+/// forms plain ("ᴴᴰ" is "hd"), letters written two ways spelled one way
+/// ("cœur" is "coeur", see [`plain`]), spaces single.
 pub fn fold(s: &str) -> String {
     fold_with(s, true)
 }
@@ -34,7 +35,14 @@ fn fold_with(s: &str, drop_apostrophes: bool) -> String {
         if unicode_normalization::char::is_combining_mark(c) || (drop_apostrophes && is_apostrophe(c)) {
             continue;
         }
-        if c.is_alphanumeric() {
+        if let Some(plain) = plain(c) {
+            out.push_str(plain);
+            space = false;
+        } else if c == 'ς' {
+            // Lower case letter by letter makes "Σ" "σ" even at a word's end, where it's written "ς".
+            out.push('σ');
+            space = false;
+        } else if c.is_alphanumeric() {
             out.extend(c.to_lowercase());
             space = false;
         } else if !space {
@@ -53,6 +61,142 @@ pub fn words(s: &str) -> Vec<String> {
     split(&fold(s))
 }
 
+/// A letter the indexes' tokenizer keeps as it is, which people write
+/// another way too ("cœur" as "coeur", "Straße" as "Strasse", "kadın" as
+/// "kadin"), as search spells it. Folded so in what search compares, and
+/// in the summaries' index (migration 0074); the titles' index keeps such
+/// letters, so its words are read both ways (see
+/// [`super::fuzzy::Words::spelled`]).
+pub fn plain(c: char) -> Option<&'static str> {
+    Some(match c {
+        'œ' | 'Œ' => "oe",
+        'æ' | 'Æ' => "ae",
+        'ß' | 'ẞ' => "ss",
+        'ł' | 'Ł' => "l",
+        'ø' | 'Ø' => "o",
+        'đ' | 'Đ' => "d",
+        'ı' => "i",
+        _ => return None,
+    })
+}
+
+/// The words of `s` as the full-text indexes have them, and a search's
+/// words are: split where their tokenizer splits (unicode61,
+/// `remove_diacritics 2`), at anything but letters and numbers ("o'brien"
+/// is "o" and "brien"), marks too, but for the accents it drops from a
+/// word ("замо́к" is "замок"); and folded as it folds them (see
+/// [`index_fold`]), compatibility forms plain ("ＣＩＡ" is "cia").
+pub fn index_words(s: &str) -> Vec<String> {
+    index_words_of(s.nfkc())
+}
+
+/// [`index_words`] without making compatibility forms plain: the words of
+/// a text written in them ("第２次", "ｶﾀｶﾅ"), as the indexes keep them.
+fn written_words(s: &str) -> Vec<String> {
+    index_words_of(s.nfc())
+}
+
+fn index_words_of(chars: impl Iterator<Item = char>) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word = String::new();
+    for c in chars {
+        if is_dropped_accent(c) {
+            continue;
+        }
+        if is_index_letter(c) {
+            index_fold(c, &mut word);
+        } else if !word.is_empty() {
+            words.push(std::mem::take(&mut word));
+        }
+    }
+    if !word.is_empty() {
+        words.push(word);
+    }
+    words
+}
+
+/// Whether the indexes' tokenizer keeps `c` in a word: a letter or a
+/// number, but for marks (some newer than its tables it keeps), letters in
+/// circles and squares (symbols to it) and a few vowel signs it takes for
+/// punctuation.
+fn is_index_letter(c: char) -> bool {
+    c.is_alphanumeric()
+        && !unicode_normalization::char::is_combining_mark(c)
+        && !matches!(c,
+            '\u{24B6}'..='\u{24E9}' | '\u{1F130}'..='\u{1F189}' | '\u{19B0}'..='\u{19C0}' | '\u{19C8}' | '\u{19C9}'
+            | '\u{1CF2}' | '\u{1CF3}'
+        )
+}
+
+/// Whether the indexes' tokenizer drops `c` from a word rather than
+/// splitting the word there: the accents a letter can have that NFC leaves
+/// apart where no letter has them composed (Yoruba's "ọ̀", a Russian stress
+/// mark).
+fn is_dropped_accent(c: char) -> bool {
+    matches!(c,
+        '\u{0300}'..='\u{0304}' | '\u{0306}'..='\u{030C}' | '\u{030F}' | '\u{0311}' | '\u{031B}'
+        | '\u{0323}'..='\u{0328}' | '\u{032D}' | '\u{032E}' | '\u{0330}' | '\u{0331}'
+    )
+}
+
+/// Adds `c` to `out` as the indexes' tokenizer folds it, then spelled
+/// plain (see [`plain`]): in lower case, as its tables have it, and without
+/// the accents of Latin letters ("É" is "e"), which alone it takes off:
+/// "ё", "ά", "가" and "ガ" stay as they are, unlike in [`fold`].
+fn index_fold(c: char, out: &mut String) {
+    if c.is_ascii() {
+        out.push(c.to_ascii_lowercase());
+        return;
+    }
+    let folded = match c {
+        // Its tables fold these as their letters, and leave these two whole.
+        'µ' => 'μ',
+        'ſ' | 'ẛ' => 's',
+        'ς' => 'σ',
+        'ϐ' => 'β',
+        'ϑ' => 'θ',
+        'ϕ' => 'φ',
+        'ϖ' => 'π',
+        'ϰ' => 'κ',
+        'ϱ' => 'ρ',
+        'ϵ' => 'ε',
+        '\u{1FBE}' => 'ι',
+        'Ǡ' | 'ǡ' => 'ǡ',
+        c if is_uncased(c) => c,
+        c => {
+            let lower: String = c.to_lowercase().collect();
+            let mut parts = lower.nfd();
+            let base = parts.next().unwrap_or(c);
+            if base.is_ascii_alphabetic() && parts.all(unicode_normalization::char::is_combining_mark) {
+                base
+            } else if lower.chars().nth(1).is_some() {
+                // "İ" is "i" and a dot above.
+                out.extend(lower.nfd().filter(|c| !unicode_normalization::char::is_combining_mark(*c)));
+                return;
+            } else {
+                lower.chars().next().unwrap_or(c)
+            }
+        }
+    };
+    match plain(folded) {
+        Some(plain) => out.push_str(plain),
+        None => out.push(folded),
+    }
+}
+
+/// Letters the indexes' tokenizer leaves in the case they're written in:
+/// those its tables are older than (Cherokee, Osage, Adlam…).
+fn is_uncased(c: char) -> bool {
+    matches!(c,
+        '\u{37F}' | '\u{A7DD}'..='\u{A7E2}' | '\u{AB6C}' | '\u{AB6D}' | '\u{1DF40}'..='\u{1DF7E}'
+        | '\u{528}'..='\u{52E}' | '\u{13A0}'..='\u{13F5}' | '\u{1C89}' | '\u{1C90}'..='\u{1CBA}'
+        | '\u{1CBD}'..='\u{1CBF}' | '\u{2C2F}' | '\u{A698}'..='\u{A69A}' | '\u{A796}'..='\u{A79E}'
+        | '\u{A7AB}'..='\u{A7DC}' | '\u{A7F5}' | '\u{104B0}'..='\u{104D3}' | '\u{10570}'..='\u{10595}'
+        | '\u{10C80}'..='\u{10CB2}' | '\u{10D50}'..='\u{10D65}' | '\u{118A0}'..='\u{118BF}'
+        | '\u{16E40}'..='\u{16E5F}' | '\u{16EA0}'..='\u{16EB8}' | '\u{1E900}'..='\u{1E921}'
+    )
+}
+
 fn split(folded: &str) -> Vec<String> {
     folded.split(' ').filter(|w| !w.is_empty()).map(str::to_owned).collect()
 }
@@ -60,22 +204,39 @@ fn split(folded: &str) -> Vec<String> {
 /// A search as typed: its words, and a year it ends with.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Query {
-    /// As the full-text index has them: split at apostrophes too ("o'brien"
-    /// is "o" and "brien"), as its tokenizer splits names.
+    /// As the full-text indexes have them (see [`index_words`]): split at
+    /// apostrophes too ("o'brien" is "o" and "brien"), as their tokenizer
+    /// splits names.
     pub words: Vec<String>,
+    /// Each word as written, where it's written in compatibility forms
+    /// ("ＣＩＡ", "２"), which the indexes keep as they are: found that way
+    /// too. In step with `words`.
+    pub written: Vec<Option<String>>,
     /// "alien 1979": the year narrows the titles found (a year either side
     /// too, as release dates differ), unless no title of those years has
     /// the other words, when it counts as a word.
     pub year: Option<i64>,
     /// The search folded (see [`fold`]), without the year.
     text: String,
+    /// Whether words past [`MAX_WORDS`] were left out: the last kept was
+    /// typed whole, as the search went on past it.
+    pub cut: bool,
 }
 
 impl Query {
     pub fn parse(input: &str) -> Self {
         let input = bounded(input);
-        let mut words = split(&fold_with(input, false));
+        let mut words = index_words(input);
+        // Only when written as as many words, so each pairs with its own: "ﾌﾟ" isn't split as "プ" is.
+        let as_written = written_words(input);
+        let paired = as_written.len() == words.len();
+        let cut = words.len() > MAX_WORDS;
         words.truncate(MAX_WORDS);
+        let mut written: Vec<Option<String>> = if paired {
+            words.iter().zip(as_written).map(|(w, as_written)| (*w != as_written).then_some(as_written)).collect()
+        } else {
+            vec![None; words.len()]
+        };
         let year: Option<i64> = match words.as_slice() {
             [.., _, last] if is_year(last) => last.parse().ok(),
             _ => None,
@@ -83,9 +244,10 @@ impl Query {
         let mut text = fold(input);
         if let Some(year) = year {
             words.pop();
+            written.pop();
             text = text.strip_suffix(&year.to_string()).unwrap_or(&text).trim_end().to_owned();
         }
-        Query { words, year, text }
+        Query { words, written, year, text, cut }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -97,6 +259,13 @@ impl Query {
         let mut words = self.words.clone();
         words.extend(self.year.map(|y| y.to_string()));
         words
+    }
+
+    /// [`Query::written`] for [`Query::all_words`].
+    pub fn all_written(&self) -> Vec<Option<String>> {
+        let mut written = self.written.clone();
+        written.extend(self.year.map(|_| None));
+        written
     }
 
     /// The search folded, as names are compared with it, without the year.
@@ -204,6 +373,7 @@ mod tests {
         assert_eq!(fold("Spider-Man: Far From Home"), "spider man far from home");
         assert_eq!(fold("UK| ARENA SPORTS ᴴᴰ"), "uk arena sports hd");
         assert_eq!(fold("НОВОЕ КИНО"), "новое кино");
+        assert_eq!(fold("ΟΔΥΣΣΕΑΣ"), fold("Οδυσσέας"));
         assert_eq!(words("Unit 4.0"), ["unit", "4", "0"]);
     }
 
@@ -225,6 +395,106 @@ mod tests {
         let q = Query::parse("O'Brien");
         assert_eq!((q.words.as_slice(), q.text()), (&["o".to_owned(), "brien".to_owned()][..], "obrien"));
         assert_eq!(Query::parse("l’été").words, ["l", "ete"]);
+    }
+
+    #[test]
+    fn index_words_are_split_and_folded_as_the_indexes_have_them() {
+        // Latin letters lose their accents; those of other scripts, and Korean syllables, stay.
+        assert_eq!(index_words("가족 ゴジラ Чёрный Amélie Ἀθῆναι"), ["가족", "ゴジラ", "чёрный", "amelie", "ἀθῆναι"]);
+        // Decomposed input comes back composed ("ガ" typed as "カ" and its mark).
+        assert_eq!(index_words("\u{30AB}\u{3099}\u{30F3}\u{30C0}\u{30E0}"), ["ガンダム"]);
+        // Split where the tokenizer splits: apostrophes, punctuation, a mark of its own.
+        assert_eq!(index_words("Ocean's 11, l’été"), ["ocean", "s", "11", "l", "ete"]);
+        assert_eq!(index_words("हिन्दी"), ["ह", "न", "द"]);
+        // The accents it drops from a word stay in it: a stress mark, Yoruba's tones.
+        assert_eq!(index_words("замо\u{301}к o\u{323}\u{300}re\u{323}\u{301}"), ["замок", "ore"]);
+        assert_eq!(index_words("a\u{1F170}b"), ["a", "b"], "a letter in a square is a symbol");
+        assert_eq!(index_words("İstanbul ẞ"), ["istanbul", "ss"]);
+    }
+
+    #[tokio::test]
+    async fn letters_written_two_ways_are_spelled_one_way() {
+        assert_eq!(
+            index_words("Cœur ÆON Straße Miłość Ødegaard Đorđe kadın"),
+            ["coeur", "aeon", "strasse", "milosc", "odegaard", "dorde", "kadin"]
+        );
+        assert_eq!(fold("Cœur Straße kadın"), "coeur strasse kadin");
+        // The summaries' index spells them so too, as its view is now, whichever migration made it.
+        let dir = crate::testing::tempdir();
+        let db = crate::db::Db::open(&dir.path().join("pley.db")).await.unwrap();
+        let view: String = sqlx::query_scalar("SELECT sql FROM sqlite_master WHERE name = 'items_summary_words'")
+            .fetch_one(&db.read)
+            .await
+            .unwrap();
+        for c in "œŒæÆßẞłŁøØđĐı".chars() {
+            let replaced = format!("'{c}', '{}'", plain(c).unwrap());
+            assert_eq!(view.matches(&replaced).count(), 4, "{replaced}");
+        }
+    }
+
+    #[test]
+    fn words_written_in_compatibility_forms_are_kept_as_written_too() {
+        let q = Query::parse("ＣＩＡ 第２次 x");
+        assert_eq!(q.words, ["cia", "第2次", "x"]);
+        assert_eq!(q.written, [Some("ｃｉａ".to_owned()), Some("第２次".to_owned()), None]);
+        assert_eq!(Query::parse("heat").written, [None]);
+        let q = Query::parse("Stormy island １９８４");
+        assert_eq!((q.words.as_slice(), q.year), (&["stormy".to_owned(), "island".to_owned()][..], Some(1984)));
+        assert_eq!(q.all_written(), [None, None, None]);
+        // A mark alone is a word only as written: no word is paired with another's written form.
+        let q = Query::parse("x ﾞ ｙ");
+        assert_eq!(q.words, ["x", "y"]);
+        assert_eq!(q.written, [None, None]);
+    }
+
+    /// Every letter and number folded as the bundled SQLite's tokenizer
+    /// folds it: search looks words up among the index's own, so the two
+    /// must agree. Marks aside: search splits words at those it doesn't drop,
+    /// as it does but for marks newer than its tables.
+    #[tokio::test]
+    async fn index_words_agree_with_the_indexes_tokenizer() {
+        use sqlx::Connection;
+        let mut db = sqlx::SqliteConnection::connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE VIRTUAL TABLE t USING fts5(x, tokenize = 'unicode61 remove_diacritics 2')")
+            .execute(&mut db)
+            .await
+            .unwrap();
+        sqlx::query("CREATE VIRTUAL TABLE v USING fts5vocab(t, 'instance')").execute(&mut db).await.unwrap();
+        let letters: Vec<char> = ('\u{80}'..='\u{3FFFF}')
+            .filter(|&c| c.is_alphanumeric() && !unicode_normalization::char::is_combining_mark(c))
+            .collect();
+        for chunk in letters.chunks(5_000) {
+            let mut tx = db.begin().await.unwrap();
+            for &c in chunk {
+                sqlx::query("INSERT INTO t(rowid, x) VALUES (?, ?)")
+                    .bind(i64::from(u32::from(c)))
+                    .bind(format!("a{c}a"))
+                    .execute(&mut *tx)
+                    .await
+                    .unwrap();
+            }
+            tx.commit().await.unwrap();
+        }
+        let terms: Vec<(i64, String)> =
+            sqlx::query_as("SELECT doc, term FROM v ORDER BY doc, offset").fetch_all(&mut db).await.unwrap();
+        let mut by_letter: std::collections::HashMap<i64, Vec<String>> = std::collections::HashMap::new();
+        for (doc, term) in terms {
+            by_letter.entry(doc).or_default().push(term);
+        }
+        let mut differ = Vec::new();
+        for c in letters {
+            let theirs: Vec<String> = by_letter
+                .remove(&i64::from(u32::from(c)))
+                .unwrap_or_default()
+                .into_iter()
+                .map(|t| t.chars().map(|c| plain(c).map_or(c.to_string(), str::to_owned)).collect())
+                .collect();
+            let ours = index_words_of(format!("a{c}a").chars());
+            if theirs != ours {
+                differ.push(format!("U+{:04X} {c}: {theirs:?} vs {ours:?}", u32::from(c)));
+            }
+        }
+        assert!(differ.is_empty(), "{} letters differ:\n{}", differ.len(), differ.join("\n"));
     }
 
     #[test]

@@ -94,8 +94,10 @@ In the web and desktop apps, on Android, and on iPhone, iPad and Mac.
 
 ## Live TV
 
-- IPTV from M3U playlists and Xtream Codes, with XMLTV guides, on every
-  app. A channel its source's guide lacks can take a guide of its own by
+- IPTV from M3U playlists and Xtream Codes, and HDHomeRun tuners on the
+  home network, with XMLTV guides, on every app. An HDHomeRun's channels
+  come from the device itself, as many at once as it has tuners, and its
+  guide from SiliconDust unless another is given. A channel its source's guide lacks can take a guide of its own by
   its address, such as epg.pw's, or a country's from IPTV-EPG.org with the
   channel named after `#`.
 - One connection per channel however many people watch, within the

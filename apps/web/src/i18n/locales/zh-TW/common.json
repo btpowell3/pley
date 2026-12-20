@@ -372,7 +372,7 @@
       "off": "請求功能已關閉",
       "offText": "此伺服器不接受影視請求。",
       "tmdbKey": "TMDB 拒絕了此伺服器的金鑰",
-      "tmdbKeyManage": "請在 設定 → 伺服器 中檢查。",
+      "tmdbKeyManage": "請在 設定 → 中介資料 中檢查。",
       "tmdbKeyText": "需要管理員檢查。",
       "tmdbDown": "TMDB 沒有回應",
       "tmdbDownText": "請稍後再試。",

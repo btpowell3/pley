@@ -4,7 +4,7 @@ import type { ItemDetail, ServerEvent } from "../src/api/types";
 import type { KeyValue } from "../src/auth/tokens";
 import type { Platform } from "../src/platform";
 import { setServerFormats, writeDate } from "../src/i18n/dates";
-import { RETIRED_SEEK_MEMORY_KEYS, SEEK_MEMORY_KEY, storedSeekMemory } from "../src/player/seekmemory";
+import { AUDIO_SEEKS_KEY, RETIRED_SEEK_MEMORY_KEYS, SEEK_MEMORY_KEY, storedAudioSeekMemory, storedSeekMemory } from "../src/player/seekmemory";
 import { AppState } from "../src/state";
 
 function memoryStore(): KeyValue {
@@ -286,6 +286,35 @@ describe("the player setting", () => {
     open(store);
     for (const key of RETIRED_SEEK_MEMORY_KEYS) expect(store.get(key)).toBeNull();
     expect(storedSeekMemory(store, SEEK_MEMORY_KEY).known("mkv/hevc")).toBe(true);
+  });
+
+  it("forgets what it learned of seeks once a server is another version, which may send files the TV seeks in", async () => {
+    vi.useRealTimers();
+    const store = memoryStore();
+    const known = () => storedSeekMemory(store, SEEK_MEMORY_KEY).known("mkv/hevc");
+    const music = () => storedAudioSeekMemory(store, AUDIO_SEEKS_KEY).step("flac");
+    const learn = () => {
+      store.set(SEEK_MEMORY_KEY, JSON.stringify({ "mkv/hevc": { items: [1, 2], at: Date.now() } }));
+      storedAudioSeekMemory(store, AUDIO_SEEKS_KEY).landed("flac", 3);
+    };
+    /** The app opened on a server of `version`, once it has answered. */
+    const start = async (version: string, address = "http://a.local:7539") => {
+      const http = () => Promise.resolve({ status: 200, body: { name: "Den", version, language: "en" }, headers: {} });
+      const app = new AppState({ name: "tizen", clientId: "test", storage: store } as unknown as Platform, http as never);
+      app.use(address);
+      await vi.waitFor(() => expect(app.serverLanguage.value).toBe("en"));
+    };
+    learn();
+    await start("0.1.27");
+    expect([known(), music()]).toEqual([false, 1]);
+    await start("0.1.26", "http://b.local:7539");
+    learn();
+    // Two servers of different versions, one after the other: neither is another version than it was.
+    await start("0.1.27");
+    await start("0.1.26", "http://b.local:7539");
+    expect([known(), music()]).toEqual([true, 3]);
+    await start("0.1.28");
+    expect([known(), music()]).toEqual([false, 1]);
   });
 });
 

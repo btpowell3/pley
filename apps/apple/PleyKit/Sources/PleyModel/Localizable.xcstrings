@@ -11242,61 +11242,61 @@
         }
       }
     },
-    "Fix it in the server's settings: Settings → Server, on the web." : {
+    "Fix it in the server's settings: Settings → Metadata, on the web." : {
       "comment" : "Requests: Discover, a title page, the lists, the managers' dialogs and notices (RequestWords).",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Korrigiere das in den Servereinstellungen: Einstellungen → Server, im Web."
+            "value" : "Korrigiere das in den Servereinstellungen: Einstellungen → Metadaten, im Web."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Corrígela en los ajustes del servidor: Ajustes → Servidor, en la web."
+            "value" : "Corrígela en los ajustes del servidor: Ajustes → Metadatos, en la web."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Corrigez-la dans les paramètres du serveur : Paramètres → Serveur, sur le web."
+            "value" : "Corrigez-la dans les paramètres du serveur : Paramètres → Métadonnées, sur le web."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ウェブのサーバー設定「設定 → サーバー」で修正してください。"
+            "value" : "ウェブのサーバー設定「設定 → メタデータ」で修正してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "웹에서 서버 설정(설정 → 서버)을 수정하세요."
+            "value" : "웹에서 서버 설정(설정 → 메타데이터)을 수정하세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Popraw go w ustawieniach serwera: Ustawienia → Serwer, w przeglądarce."
+            "value" : "Popraw go w ustawieniach serwera: Ustawienia → Metadane, w przeglądarce."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bunu sunucunun ayarlarından düzeltin: web’de Ayarlar → Sunucu."
+            "value" : "Bunu sunucunun ayarlarından düzeltin: web’de Ayarlar → Meta veriler."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在服务器设置中修正：网页端“设置 → 服务器”。"
+            "value" : "在服务器设置中修正：网页端“设置 → 元数据”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在伺服器設定中修正：網頁端「設定 → 伺服器」。"
+            "value" : "在伺服器設定中修正：網頁端「設定 → 中介資料」。"
           }
         }
       }

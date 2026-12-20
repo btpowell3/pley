@@ -774,6 +774,8 @@ sub onState(event as object)
     if state = "playing"
             if not m.played
             m.played = true
+            ' A launch with a deep link is complete once its channel plays.
+            uiLaunchPlayed()
             m.card.visible = false
             m.tuning.control = "stop"
             ' A channel without pictures (radio) keeps its card.

@@ -425,6 +425,19 @@ export function SettingsScreen(p: { entry: Entry }) {
           onSelect={() => setting({ passthroughDts: !settings.passthroughDts })}
         />,
       );
+      if (app.platform.asksStreamSurround?.()) {
+        rows.push(
+          <SettingRow
+            key="stream-surround"
+            fid="row-stream-surround"
+            icon="audio-lines"
+            label={t("settings.audio.streamSurround")}
+            value={t("settings.audio.streamSurroundHint")}
+            toggle={settings.streamSurround}
+            onSelect={() => setting({ streamSurround: !settings.streamSurround })}
+          />,
+        );
+      }
       break;
     case "display":
       rows.push(

@@ -91,11 +91,13 @@
     "playerAvplayHint": "모든 동영상에 Samsung AVPlay 사용(이전과 같음)"
   },
   "audio": {
-    "intro": "Dolby Digital, Dolby Digital Plus, Atmos는 항상 그대로 전달됩니다. 리시버가 지원하면 아래 항목을 켜세요. 그렇지 않으면 Pley가 변환합니다.",
+    "intro": "Dolby Digital, Dolby Digital Plus, Atmos는 항상 그대로 전달됩니다. 리시버가 TrueHD와 DTS를 지원하면 켜세요. 그렇지 않으면 Pley가 변환합니다.",
     "truehd": "Dolby TrueHD 패스스루",
     "truehdHint": "TV에서 TrueHD를 받을 수 있는 리시버에서만",
     "dts": "DTS 패스스루",
-    "dtsHint": "TV에서 DTS를 받을 수 있는 리시버에서만"
+    "dtsHint": "TV에서 DTS를 받을 수 있는 리시버에서만",
+    "streamSurround": "변환된 동영상의 서라운드 사운드",
+    "streamSurroundHint": "동영상이 소리 없이 재생되면 끄세요"
   },
   "display": {
     "size": "자막 크기",

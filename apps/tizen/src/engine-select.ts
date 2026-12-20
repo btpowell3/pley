@@ -24,7 +24,7 @@ const MAX_HEIGHT = 1080;
  * At a seek AVPlay refused in a file, <video> is tried with HEVC up to 4K,
  * in HDR too (`SEEK_HEVC_RANGES`), before the server remuxes it: Jellyfin's
  * player plays such files on <video> on these TVs, and a remux on a set
- * before 2020 converts the file's Dolby audio to AAC stereo (`caps.ts`).
+ * before 2020 may have to convert the file's audio (`caps.ts`).
  * A file it can't open there goes to the remux.
  */
 const SEEK_HEVC_MAX_WIDTH = 3840;
@@ -114,8 +114,8 @@ type Area = { left: number; top: number; width: number; height: number } | null;
 export interface SelectingOptions {
   /**
    * A file played as it is starts on <video> (`chooseEngine`): sets before
-   * 2020, whose AVPlay refuses seeks in such files. Later sets start it on
-   * AVPlay, and go to <video> at a seek AVPlay refused.
+   * 2020. Later sets start it on AVPlay, and go to <video> at a seek AVPlay
+   * refused.
    */
   videoFirst: boolean;
   /** AVPlay starts a stream at its first segment (`AvplayEngine.hlsFromFirstSegment`). */

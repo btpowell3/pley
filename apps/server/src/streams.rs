@@ -162,8 +162,9 @@ pub fn from_selection(streams: &[MediaStream], audio: Option<i64>, subtitle: Opt
 /// them (an item's details) the file's default and order choose, as the
 /// device isn't known.
 pub trait AudioOut {
-    /// Plays this codec as it is: decoded, or passed through to a receiver.
-    fn plays(&self, codec: &str) -> bool;
+    /// Plays this track as it is: its codec with its channels decoded, or
+    /// passed through to a receiver.
+    fn plays(&self, s: &MediaStream) -> bool;
     /// Sends this codec as it is to a receiver, which keeps its Atmos or DTS:X.
     fn passes_through(&self, codec: &str) -> bool;
     /// Switches a file's audio tracks itself; for any other player, a track
@@ -171,10 +172,10 @@ pub trait AudioOut {
     fn switches_tracks(&self) -> bool;
     /// The most channels its output takes, when it says.
     fn channels(&self) -> Option<i64>;
-    /// Copies this codec as it is into a stream (HLS), for a track it can't
+    /// Copies this track as it is into a stream (HLS), for a track it can't
     /// have with the file as it is; the others are converted.
-    fn stream_copies(&self, codec: &str) -> bool {
-        self.plays(codec)
+    fn stream_copies(&self, s: &MediaStream) -> bool {
+        self.plays(s)
     }
     /// The file streams whatever its audio (its video is converted), so no
     /// track plays with the file as it is.
@@ -189,8 +190,8 @@ pub trait AudioOut {
 pub struct Streamed<'a>(pub &'a dyn AudioOut);
 
 impl AudioOut for Streamed<'_> {
-    fn plays(&self, codec: &str) -> bool {
-        self.0.plays(codec)
+    fn plays(&self, s: &MediaStream) -> bool {
+        self.0.plays(s)
     }
     fn passes_through(&self, codec: &str) -> bool {
         self.0.passes_through(codec)
@@ -201,8 +202,8 @@ impl AudioOut for Streamed<'_> {
     fn channels(&self) -> Option<i64> {
         self.0.channels()
     }
-    fn stream_copies(&self, codec: &str) -> bool {
-        self.0.stream_copies(codec)
+    fn stream_copies(&self, s: &MediaStream) -> bool {
+        self.0.stream_copies(s)
     }
     fn streams(&self) -> bool {
         true
@@ -232,7 +233,7 @@ struct Sound {
 /// copied.
 fn fit(s: &MediaStream, out: &dyn AudioOut, default_audio: Option<&MediaStream>) -> (bool, Sound) {
     let channels = s.channels.unwrap_or(2);
-    if !out.plays(&s.codec) || !(as_is(s, out, default_audio) || out.stream_copies(&s.codec)) {
+    if !out.plays(s) || !(as_is(s, out, default_audio) || out.stream_copies(s)) {
         let most = out.channels().unwrap_or(2).min(6);
         let sound = Sound { channels: channels.min(most), native: channels <= most, ..Sound::default() };
         return (false, sound);
@@ -356,9 +357,7 @@ pub fn resolve(
 /// Whether `out` plays `s` with the file as it is: it plays the codec, and
 /// the track is the file's default or the player switches tracks itself.
 fn as_is(s: &MediaStream, out: &dyn AudioOut, default_audio: Option<&MediaStream>) -> bool {
-    !out.streams()
-        && out.plays(&s.codec)
-        && (out.switches_tracks() || default_audio.is_some_and(|d| d.index == s.index))
+    !out.streams() && out.plays(s) && (out.switches_tracks() || default_audio.is_some_and(|d| d.index == s.index))
 }
 
 /// The audio of a title the user picked none for: the main track in their
@@ -842,8 +841,8 @@ mod tests {
     }
 
     impl AudioOut for Player {
-        fn plays(&self, codec: &str) -> bool {
-            self.decodes.contains(&codec) || self.passes.contains(&codec)
+        fn plays(&self, s: &MediaStream) -> bool {
+            self.decodes.contains(&s.codec.as_str()) || self.passes.contains(&s.codec.as_str())
         }
         fn passes_through(&self, codec: &str) -> bool {
             self.passes.contains(&codec)
@@ -854,9 +853,9 @@ mod tests {
         fn channels(&self) -> Option<i64> {
             self.channels
         }
-        fn stream_copies(&self, codec: &str) -> bool {
+        fn stream_copies(&self, s: &MediaStream) -> bool {
             let copied: &[&str] = if self.v1 { &["aac", "mp3"] } else { &["aac", "mp3", "ac3", "eac3"] };
-            copied.contains(&codec) && self.plays(codec)
+            copied.contains(&s.codec.as_str()) && self.plays(s)
         }
     }
 

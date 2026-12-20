@@ -2,10 +2,9 @@
 ' Android's SearchViewModel): the results in rows by kind, and the recent
 ' searches kept on the Roku.
 
-' The rows results come in, in order: [{ key, title }]; key is a title's
-' kind, "channel" (Live TV) or "person". The libraries' titles come first,
-' then Live TV, then people; the server puts the closest matches first in
-' each.
+' The rows results may come in: [{ key, title }]; key is a title's kind,
+' "channel" (Live TV) or "person". The libraries' titles come first, then
+' Live TV, then people; the server puts the closest matches first in each.
 function searchGroups() as object
     groups = []
     for each key in ["movie", "show", "season", "episode", "artist", "album", "track", "channel", "person"]
@@ -20,10 +19,12 @@ function searchPath(query as string) as string
     return urlWithQuery("/api/search", { q: query, limit: 200 })
 end function
 
-' GET /api/search's answer as a row per kind with results, in
-' searchGroups' order: [{ key, title, wide, square, tiles }]. Episodes are
-' wide, music square, Live TV's channels cards (Live.brs's liveCard; now
-' and twelve say what's on and the clock).
+' GET /api/search's answer as a row per kind with results: [{ key, title,
+' wide, square, tiles }]. The libraries' rows come in the order the server
+' first lists their kinds, since it puts the titles whose names were typed
+' before those found by their summary; then Live TV and people. Episodes
+' are wide, music square, Live TV's channels cards (Live.brs's liveCard;
+' now and twelve say what's on and the clock).
 function searchRows(data as dynamic, server as string, now as integer, twelve as boolean) as object
     answer = httpObject(data)
     if answer = invalid then answer = {}
@@ -38,16 +39,25 @@ function searchRows(data as dynamic, server as string, now as integer, twelve as
     for each channel in liveChannels(answer.channels, server)
         byKind.channel.Push(liveCard(channel, now, twelve))
     end for
+    order = []
     for each item in httpArray(answer.items)
         if GetInterface(item, "ifAssociativeArray") <> invalid
             kind = httpString(item.kind)
-            if contentShown(kind) then byKind[kind].Push(contentTile(item, server, kind = "episode"))
+            if contentShown(kind)
+                if byKind[kind].Count() = 0 then order.Push(kind)
+                byKind[kind].Push(contentTile(item, server, kind = "episode"))
+            end if
         end if
     end for
-    rows = []
+    order.Append(["channel", "person"])
+    titles = {}
     for each group in groups
-        tiles = byKind[group.key]
-        if tiles.Count() > 0 then rows.Push({ key: group.key, title: group.title, wide: group.key = "episode", square: contentMusic(group.key), tiles: tiles })
+        titles[group.key] = group.title
+    end for
+    rows = []
+    for each key in order
+        tiles = byKind[key]
+        if tiles.Count() > 0 then rows.Push({ key: key, title: titles[key], wide: key = "episode", square: contentMusic(key), tiles: tiles })
     end for
     return rows
 end function

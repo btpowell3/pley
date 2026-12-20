@@ -182,7 +182,7 @@
     "tmdbDown": "TMDB nie odpowiada",
     "tmdbDownText": "Spróbuj ponownie za chwilę.",
     "tmdbKey": "TMDB odrzuca klucz tego serwera",
-    "tmdbKeyManage": "Sprawdź go w przeglądarce, w sekcji Ustawienia → Serwer.",
+    "tmdbKeyManage": "Sprawdź go w przeglądarce, w sekcji Ustawienia → Metadane.",
     "tmdbKeyText": "Musi go sprawdzić administrator.",
     "signIn": "Zaloguj się ponownie, aby prosić o filmy i seriale",
     "askAgain": "Możesz poprosić ponownie {{when}}.",

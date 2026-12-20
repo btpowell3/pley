@@ -738,8 +738,13 @@ them), the next episode, and Find subtitles.
   from the app's own relay on the loopback address. The start position
   goes in the load (`option.transmission.playTime.start`), since a seek
   after loading buffers from the beginning first; a live channel gets
-  none and starts at its live edge. An HLS stream declares the most it
-  needs (`adaptiveStreaming`): H.264 (and a transcode) Full HD when it fits
+  none and starts at its live edge. After a seek the pipeline can go on
+  saying where it was (`currentTime`) for seconds, after its `seekDone`
+  too: until it says somewhere else, or for 8 s, the app leaves those
+  reports out, so neither the time nor Skip Intro goes back there. A
+  report that could also be the seek landing on a keyframe up to 10 s
+  short of its target is taken. An HLS stream declares the most it needs
+  (`adaptiveStreaming`): H.264 (and a transcode) Full HD when it fits
   1920×1088 and 4K otherwise, at its frame rate's class (24, 25, 30, 50,
   60); HEVC, VP9 and AV1 4K at 60, or 8K. The TV's codec table caps each,
   because from webOS 25 the pipeline reserves its decoder for what is

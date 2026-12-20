@@ -7,7 +7,7 @@ import { errorMessage } from "@/api/client";
 import { onServerEvent } from "@/api/events";
 import { invalidateWatchState } from "@/api/hooks";
 import { t } from "@/i18n";
-import { audioCaps, canPlayNativeHls } from "@/lib/caps";
+import { audioCaps, canPlayNativeHls, whyNoStreams } from "@/lib/caps";
 import { deviceFields } from "@/lib/castReceiver";
 import { loadHls } from "@/lib/hls";
 import { playingHere } from "@/lib/playingHere";
@@ -286,7 +286,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         if (info.hls && !canPlayNativeHls(audio)) {
           const Hls = await loadHls();
           if (cancelled) return;
-          if (!Hls.isSupported()) throw new Error(t("music.noHls", { ns: "player" }));
+          if (!Hls.isSupported()) throw new Error(t(`noStreams.${whyNoStreams()}`, { ns: "player" }));
           const hls = new Hls({ enableWorker: true, maxBufferLength: 60, startPosition: startMs / 1000 });
           hlsRef.current = hls;
           hls.on(Hls.Events.ERROR, (_e, data: ErrorData) => {

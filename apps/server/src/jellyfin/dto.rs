@@ -462,6 +462,16 @@ impl Batch {
     pub fn files(&self, id: i64) -> &[FileRow] {
         self.files.get(&id).map(Vec::as_slice).unwrap_or(&[])
     }
+
+    /// Lists `file` first among item `id`'s files, as the item's own: its
+    /// runtime, size, streams and chapters, and its media source first.
+    pub fn put_first(&mut self, id: i64, file: i64) {
+        if let Some(files) = self.files.get_mut(&id)
+            && let Some(at) = files.iter().position(|f| f.id == file)
+        {
+            files[..=at].rotate_right(1);
+        }
+    }
 }
 
 /// The seek-bar previews of the videos' files that have them, read from the

@@ -132,7 +132,7 @@
     "signIn": "영화와 TV 프로그램을 요청하려면 다시 로그인하세요",
     "signInApprovals": "여기서 승인하거나 거절하려면 다시 로그인하세요.",
     "tmdbKey": "TMDB가 이 서버의 키를 거부했습니다",
-    "tmdbKeyManage": "웹의 서버 설정(설정 → 서버)에서 수정하세요.",
+    "tmdbKeyManage": "웹의 서버 설정(설정 → 메타데이터)에서 수정하세요.",
     "tmdbKeyBody": "관리자가 확인해야 합니다.",
     "tmdbDown": "TMDB가 응답하지 않습니다",
     "tmdbDownBody": "TMDB가 다시 응답하면 상세 정보와 이미지가 다시 표시됩니다.",

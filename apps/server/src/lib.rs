@@ -38,6 +38,7 @@ pub mod identity;
 pub mod images;
 pub mod import;
 pub mod instance;
+pub mod introdb;
 pub mod jellyfin;
 pub mod labels;
 pub mod languages;

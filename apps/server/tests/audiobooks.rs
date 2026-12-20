@@ -1,7 +1,7 @@
 //! Audiobook libraries: books found in folders and `.m4b` files, their
 //! parts, where Play takes up a book, and Continue Listening.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 use std::time::Duration;

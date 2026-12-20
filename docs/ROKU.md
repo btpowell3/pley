@@ -2,7 +2,7 @@
 
 A native SceneGraph app for Roku players and Roku TVs, in `apps/roku`
 (paths below are relative to it). It is not in Roku's channel store: you
-sideload it in developer mode.
+sideload it in developer mode, on Roku OS 15 or newer.
 It talks only to the Pley server, so it works without internet: pictures
 come from the server (Discover's from TMDB through it). Discover needs the
 server to reach TMDB.
@@ -26,7 +26,7 @@ server to reach TMDB.
    screen; installing again replaces it.
 
 `bunx bsc --deploy --host <address> --password <password>` packages and
-installs in one go. The debug console (`telnet <address> 8085`) shows what
+installs in one go. The debug console (`nc <address> 8085`) shows what
 the app prints and its errors.
 
 ## Using it
@@ -310,11 +310,13 @@ nor their books on Home, in search or in history.
 ### Search
 
 Search is typed on the Roku's keyboard and asked once typing rests half a
-second. What the libraries have comes in rows by kind, in the other apps'
-order: Movies, Shows, Seasons, Episodes, Artists, Albums, Tracks, Live TV
-(cards: OK watches the channel, and Up and Down in the player go through
-what was found) and People, the closest matches first in each; then
-Discover for those who may ask (below). Each row holds all that was found
+second. What the libraries have comes in rows by kind, as on the other
+apps: Movies, Shows, Seasons, Episodes, Artists, Albums and Tracks in the
+order the server first lists them, so the row with the title typed comes
+before titles found by their summary; then Live TV (cards: OK watches the
+channel, and Up and Down in the player go through what was found) and
+People, the closest matches first in each; then Discover for those who may
+ask (below). Each row holds all that was found
 of its kind, up to 200 (`limit=200`), and scrolls sideways.
 Right from the keyboard's last column reaches them.
 
@@ -455,6 +457,13 @@ say what they do.
   Accessibility → Captions style). The app never sets `captionStyle`,
   which would change them for the whole Roku.
 - Text subtitles go to the Video node as WebVTT.
+- **Multichannel audio** the Roku doesn't decode is converted by the
+  server. The app tells it the most channels each codec decodes
+  (`audio_decode_channels`, from `CanDecodeAudio` asked with `ChCnt`), and
+  AAC in stereo only, as Roku's media spec lists it: a Roku Ultra plays
+  5.1 AAC with no sound and no audio track, or closes the app. 5.1 AAC
+  becomes E-AC-3 5.1 with a receiver that takes it, else stereo AAC, the
+  video copied.
 - **PGS subtitles** are drawn by the app over the video
   (`components/lib/Pictures.brs`), so the file plays as it is and HDR stays
   HDR. The app reports `hdmv_pgs_subtitle` in `subtitle_codecs` with
@@ -759,6 +768,59 @@ any other cast that comes while the Roku switches is dropped; once
 switched, casts play as ever, the new profile's own too. "Who's
 watching?" still takes no casts: the person at the TV is choosing who
 watches.
+
+### Deep links
+
+Pley plays what a Roku deep link names: a `contentId` and a `mediaType`,
+given at launch or, while Pley runs, as an input event (the manifest's
+`supports_input_launch=1`). Roku's deep-link tools and its external
+control protocol send them; Roku's search doesn't, since Pley publishes
+no search feed. `components/lib/DeepLink.brs` has the rules.
+
+- The `contentId` is the title's id on the server the Roku is signed in
+  to, as in `/api/items/{id}`, or a Live TV channel's for a live
+  `mediaType`: a whole number from 1, nine digits at most.
+- `movie`, `episode`, `shortFormVideo` and `tvSpecial` play the title
+  as a cast of it does: a movie or an episode in the player where its
+  Play starts it (at its place, with no Resume or Start over asked), an
+  album or an artist as the music's queue. `series` and `season` play the
+  show's next episode, as the show's Play does. `livefeed` and
+  `sportsevent` tune the channel in the live player.
+- A link waits for the sign-in and "Who's watching?" to be over and for
+  the profile to be known, and plays once Pley is past them, or when Back
+  leaves them; it never skips a profile's PIN. One that comes while a
+  cast switches profiles waits for the switch, then plays in place of the
+  cast, as the later of two casts does; a cast that comes after a link
+  still waiting takes its place. A change of profile while the link's
+  title is still asked for leaves it waiting, to play for the new
+  profile.
+- A link is for the server the Roku was on when it came. After a change
+  of server it is dropped: the other server's titles have other ids. One
+  that launches Pley before a server is chosen plays on the server then
+  signed in to.
+- While the server doesn't answer, the link waits: when its own request
+  goes unanswered, the screen that says so shows, as for any screen's,
+  and the link plays after "Try again", once the server answers. Over a
+  video or a channel playing, it is dropped instead, and what plays goes
+  on.
+- Launched with a link, Pley fires Roku's `AppLaunchComplete` beacon when
+  what the link names starts playing (for music, when Now Playing shows),
+  as Roku asks, not when Home shows under the player. A link that ends
+  without playing (dropped, a title the server doesn't have, the player
+  closed first) leaves the beacon to the first screen, as on any launch.
+  The time spent on Choose your server, the sign-in and "Who's
+  watching?" before it is left out of the launch's, between Roku's
+  `AppDialogInitiate` and `AppDialogComplete`.
+- A link without both, with an id that isn't one or with another
+  `mediaType` leaves Pley where it is; one for a title the server doesn't
+  have says so for 4 s, as a cast does.
+
+To try one on a Roku in developer mode:
+
+```sh
+curl -d '' 'http://<address>:8060/launch/dev?contentId=<id>&mediaType=movie'
+curl -d '' 'http://<address>:8060/input?contentId=<id>&mediaType=movie'
+```
 
 ### Requests and Discover
 
@@ -1194,7 +1256,10 @@ Rules the code keeps:
 - **Discover's pictures** come through the server at the size they are
   drawn (`w`), with the scene's HTTP agent like library artwork.
 - Launch beacons: `AppLaunchComplete` once the first screen is usable;
-  `AppDialogInitiate` and `AppDialogComplete` around a sign-in at launch.
+  `AppDialogInitiate` and `AppDialogComplete` around a sign-in at launch,
+  and, on a launch with a deep link, around every screen shown before
+  Pley can be used (Choose your server, the sign-in and "Who's
+  watching?", one dialog through all of them).
 
 ### Commands
 
@@ -1336,7 +1401,9 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
 The app is the `roku` unit in [RELEASING.md](RELEASING.md); its version is
 the manifest's `major_version`, `minor_version` and `build_version`.
 
-The manifest asks for SceneGraph 1.2, which every Roku OS from 9 runs.
+The manifest asks for SceneGraph 1.3, which Roku OS 15 and newer run and
+Roku's certification asks for; `bsconfig.json` checks the code against
+Roku OS 15 (`minFirmwareVersion`).
 
 ## Known limits
 

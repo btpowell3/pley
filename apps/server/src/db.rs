@@ -10,8 +10,8 @@
 
 use std::path::Path;
 use std::str::FromStr;
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use anyhow::Context;
 use sqlx::migrate::Migrator;
@@ -26,6 +26,8 @@ pub struct Db {
     pub write: SqlitePool,
     /// What search keeps in memory of the library (see [`crate::search`]).
     pub search: Arc<crate::search::Index>,
+    /// When the query planner's statistics last changed (see [`Db::optimize`]).
+    analyzed: Arc<Mutex<Instant>>,
 }
 
 impl Db {
@@ -48,25 +50,146 @@ impl Db {
             .connect_with(base.clone())
             .await?;
         backup_before_upgrade(&write, path).await?;
+        let left_out = fill_before_migrations(&write).await?;
         MIGRATOR.run(&write).await?;
+        if let Some(filled) = left_out {
+            fill_after_migrations(&write, filled).await;
+        }
+        // Before any reader opens, for the statistics it reads as it does.
+        analyze(&write).await;
 
+        let analyzed = Arc::new(Mutex::new(Instant::now()));
         let readers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(4, 16) as u32;
         let read = SqlitePoolOptions::new()
             .max_connections(readers)
             .acquire_timeout(Duration::from_secs(30))
+            .before_acquire({
+                let analyzed = analyzed.clone();
+                // A connection reads the planner's statistics once, as it opens: one opened before they last
+                // changed is closed, and another opened in its place. One connecting as they change may read
+                // the old ones and be dated after: it keeps them until the pool retires it, as every reader
+                // did before. Closing those too would close every reader opened for a while after.
+                move |_, opened| {
+                    let current = opened.age < analyzed.lock().unwrap().elapsed();
+                    Box::pin(async move { Ok(current) })
+                }
+            })
             .connect_with(base.read_only(true))
             .await?;
-        Ok(Self { read, write, search: Arc::default() })
+        Ok(Self { read, write, search: Arc::default(), analyzed })
     }
 
-    /// Refresh query planner statistics (cheap; run after large scans).
+    /// Refreshes the query planner's statistics where a table has grown or
+    /// shrunk a lot (run as scans write, and after), and has the readers
+    /// take them up. Without it a library scanned when nearly empty keeps
+    /// the counts of then, and the planner reads every movie to search for
+    /// a word.
     pub async fn optimize(&self) {
-        let _ = sqlx::query("PRAGMA optimize").execute(&self.write).await;
+        let before = statistics(&self.write).await;
+        analyze(&self.write).await;
+        if statistics(&self.write).await != before {
+            *self.analyzed.lock().unwrap() = Instant::now();
+        }
     }
 
     pub async fn close(&self) {
         self.read.close().await;
         self.write.close().await;
+    }
+}
+
+/// Analyzes the tables whose statistics are missing or far off, of every
+/// table: plain `PRAGMA optimize` looks only at those the writer has read
+/// from, and a scan mostly writes. A table is analyzed again only once its
+/// rows have grown or shrunk tenfold, or an index of it has no statistics
+/// (one a migration added), and then all of it is read (a few tenths of a
+/// second for a million rows): seldom, as a library is first scanned.
+/// SQLite's sample of it would be quicker, and may be far off.
+async fn analyze(write: &SqlitePool) {
+    if let Err(e) = sqlx::query("PRAGMA optimize = 0x10002").execute(write).await {
+        tracing::warn!("the query planner's statistics weren't refreshed: {e}");
+    }
+}
+
+/// The planner's statistics, unless there are none yet.
+async fn statistics(write: &SqlitePool) -> Option<Vec<(String, Option<String>, Option<String>)>> {
+    sqlx::query_as("SELECT tbl, idx, stat FROM sqlite_stat1 ORDER BY tbl, idx").fetch_all(write).await.ok()
+}
+
+/// The full-text indexes: made from `items` and `people` alone, so backups
+/// leave them empty (see `backup.rs`).
+pub(crate) const SEARCH_INDEXES: [&str; 3] = ["items_fts", "people_fts", "items_summary_fts"];
+
+/// The `user_version` of a backup that left [`SEARCH_INDEXES`] empty, which
+/// Pley fills when it opens it. Pley's schema goes by its migrations, and
+/// leaves `user_version` at 0 otherwise.
+pub(crate) const INDEXES_LEFT_OUT: i64 = 1;
+
+/// Fills the indexes a restored backup left empty that `items` and `people`
+/// keep up to date with "delete" commands, before migrations run: a
+/// migration that changed or deleted a row would fail on an index without
+/// it ("database disk image is malformed"). Their own `rebuild` fills them
+/// from those tables, whatever their version. `None` when the database
+/// isn't such a backup, else whether both were filled.
+async fn fill_before_migrations(write: &SqlitePool) -> anyhow::Result<Option<bool>> {
+    let version: i64 = sqlx::query_scalar("PRAGMA user_version").fetch_one(write).await?;
+    if version != INDEXES_LEFT_OUT {
+        return Ok(None);
+    }
+    let mut filled = true;
+    for index in ["items_fts", "people_fts"] {
+        filled &= fill(write, index, &[&format!("INSERT INTO {index}({index}) VALUES ('rebuild')")]).await;
+    }
+    Ok(Some(filled))
+}
+
+/// Fills the summaries' index of a restored backup once migrations have
+/// run, as the latest one defines it (0074), and drops the backup's mark
+/// when every index is filled (`filled`: the other two were). One that
+/// can't be filled leaves the mark, so all are filled again at the next
+/// start: Pley runs meanwhile, its search finding less. A few seconds for a
+/// large library, once.
+async fn fill_after_migrations(write: &SqlitePool, filled: bool) {
+    // A migration may have added rows: the index is emptied first.
+    let summaries = fill(
+        write,
+        "items_summary_fts",
+        &[
+            "INSERT INTO items_summary_fts(items_summary_fts) VALUES ('delete-all')",
+            "INSERT INTO items_summary_fts(rowid, title, original_title, tagline, summary)
+                 SELECT id, title, original_title, tagline, summary FROM items_summary_words
+                 WHERE kind IN ('movie', 'show') AND (tagline IS NOT NULL OR summary IS NOT NULL)",
+        ],
+    )
+    .await;
+    if filled
+        && summaries
+        && let Err(e) = sqlx::query("PRAGMA user_version = 0").execute(write).await
+    {
+        tracing::error!("could not mark the search indexes as filled: {e}");
+    }
+}
+
+/// Runs `statements` to fill `index`, in one transaction, and says how it
+/// went in the log. Whether it was filled.
+async fn fill(write: &SqlitePool, index: &str, statements: &[&str]) -> bool {
+    let started = std::time::Instant::now();
+    let filled = async {
+        let mut tx = write.begin().await?;
+        for statement in statements {
+            sqlx::query(sqlx::AssertSqlSafe(statement.to_string())).execute(&mut *tx).await?;
+        }
+        tx.commit().await
+    };
+    match filled.await {
+        Ok(()) => {
+            tracing::info!("search index {index} rebuilt in {} ms", started.elapsed().as_millis());
+            true
+        }
+        Err(e) => {
+            tracing::error!("search index {index} wasn't rebuilt, search finds less: {e}");
+            false
+        }
     }
 }
 
@@ -106,6 +229,64 @@ mod tests {
     async fn versions(path: &Path) -> Vec<i64> {
         let mut conn = SqliteConnectOptions::new().filename(path).read_only(true).connect().await.unwrap();
         sqlx::query_scalar("SELECT version FROM _sqlx_migrations ORDER BY version").fetch_all(&mut conn).await.unwrap()
+    }
+
+    /// Live TV's sources are rebuilt to take HDHomeRun tuners (0077): their
+    /// channels, favorites and ids stay as they were.
+    #[tokio::test]
+    async fn live_sources_keep_their_channels_through_the_hdhomerun_upgrade() {
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let older = dir.path().join("older");
+        std::fs::create_dir(&older).unwrap();
+        for entry in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/migrations")).unwrap().flatten() {
+            if entry.file_name().to_string_lossy().as_ref() < "0077" {
+                std::fs::copy(entry.path(), older.join(entry.file_name())).unwrap();
+            }
+        }
+        let options = SqliteConnectOptions::new().filename(&path).create_if_missing(true).foreign_keys(true);
+        let pool = SqlitePool::connect_with(options).await.unwrap();
+        Migrator::new(older.as_path()).await.unwrap().run(&pool).await.unwrap();
+        // Source 3 was deleted: the next one made is 4 still, not 3 again.
+        for (id, uid) in [(2, "aaaaaa"), (3, "bbbbbb")] {
+            sqlx::query("INSERT INTO live_sources (id, name, kind, url, uid, created_at) VALUES (?, 'P', 'm3u', 'http://p.test/l.m3u', ?, 0)")
+                .bind(id)
+                .bind(uid)
+                .execute(&pool)
+                .await
+                .unwrap();
+        }
+        sqlx::query("DELETE FROM live_sources WHERE id = 3").execute(&pool).await.unwrap();
+        sqlx::query(
+            "INSERT INTO live_channels (id, source_id, key, name, stream_url, position) VALUES (7, 2, 'one', 'One', 'http://p.test/1.ts', 0)",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        let channel: (i64, String) =
+            sqlx::query_as("SELECT source_id, name FROM live_channels WHERE id = 7").fetch_one(&db.read).await.unwrap();
+        assert_eq!(channel, (2, "One".to_owned()));
+        let id: i64 = sqlx::query_scalar(
+            "INSERT INTO live_sources (name, kind, url, uid, created_at) VALUES ('T', 'hdhomerun', 'http://t.test/', 'cccccc', 0) RETURNING id",
+        )
+        .fetch_one(&db.write)
+        .await
+        .unwrap();
+        assert_eq!(id, 4, "ids aren't given again");
+        let taken = sqlx::query(
+            "INSERT INTO live_sources (name, kind, url, uid, created_at) VALUES ('U', 'm3u', 'x', 'aaaaaa', 0)",
+        )
+        .execute(&db.write)
+        .await;
+        assert!(taken.is_err(), "uids stay unique");
+        // Deleting a source still takes its channels with it.
+        sqlx::query("DELETE FROM live_sources WHERE id = 2").execute(&db.write).await.unwrap();
+        let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM live_channels").fetch_one(&db.read).await.unwrap();
+        assert_eq!(left, 0);
+        db.close().await;
     }
 
     #[tokio::test]
@@ -493,5 +674,96 @@ mod tests {
             sqlx::query_scalar("SELECT home_position FROM libraries WHERE id = 3").fetch_one(&db.read).await.unwrap();
         assert_eq!(music, Some(0));
         db.close().await;
+    }
+
+    #[tokio::test]
+    async fn a_restored_backup_takes_migrations_that_change_its_library() {
+        let dir = crate::testing::tempdir();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        for sql in [
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Movies', 'movies', '[]', 0)",
+            "INSERT INTO items (library_id, kind, key, title, sort_title, summary, added_at, updated_at)
+             VALUES (1, 'movie', 'a', 'Harbor', 'harbor', 'A quiet town by the sea.', 1, 1)",
+            "INSERT INTO people (tmdb_id, name, updated_at) VALUES (1, 'Ann Actor', 0)",
+        ] {
+            sqlx::query(sql).execute(&db.write).await.unwrap();
+        }
+        let backup = crate::backup::Backups::new(db.clone(), dir.path()).create().await.unwrap();
+        let restored = |name: &str| {
+            let path = dir.path().join(name);
+            std::fs::copy(&backup.path, &path).unwrap();
+            SqlitePool::connect_with(SqliteConnectOptions::new().filename(path))
+        };
+        // What a later release's migration might do.
+        let migration = ["UPDATE items SET title = 'Haven'", "DELETE FROM people"];
+
+        // Run on the emptied indexes, it fails: why they are filled first.
+        let pool = restored("first.db").await.unwrap();
+        assert!(sqlx::query(migration[0]).execute(&pool).await.is_err());
+        pool.close().await;
+
+        let pool = restored("second.db").await.unwrap();
+        let filled = fill_before_migrations(&pool).await.unwrap();
+        assert_eq!(filled, Some(true));
+        for sql in migration {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        fill_after_migrations(&pool, true).await;
+        let mut found = Vec::new();
+        for sql in [
+            "SELECT count(*) FROM items_fts WHERE items_fts MATCH 'haven'",
+            "SELECT count(*) FROM items_fts WHERE items_fts MATCH 'harbor'",
+            "SELECT count(*) FROM people_fts WHERE people_fts MATCH 'ann'",
+            "SELECT count(*) FROM items_summary_fts WHERE items_summary_fts MATCH 'haven quiet'",
+            "PRAGMA user_version",
+        ] {
+            found.push(sqlx::query_scalar::<_, i64>(sql).fetch_one(&pool).await.unwrap());
+        }
+        assert_eq!(found, [1, 0, 0, 1, 0]);
+        // Opened again, it is a database like any other.
+        assert_eq!(fill_before_migrations(&pool).await.unwrap(), None);
+    }
+
+    /// SQLite reads the planner's statistics as a connection opens: a reader
+    /// opened while the library was nearly empty would plan every search as
+    /// if it still were, reading every movie to find a word. Readers opened
+    /// before the statistics changed are replaced, and only then.
+    #[tokio::test]
+    async fn readers_take_up_the_statistics_a_scan_leaves() {
+        let dir = crate::testing::tempdir();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        // A table of the connection's own marks it.
+        let mut reader = db.read.acquire().await.unwrap();
+        sqlx::query("CREATE TEMP TABLE opened_before (x)").execute(&mut *reader).await.unwrap();
+        drop(reader);
+        let marked = async || {
+            let mut reader = db.read.acquire().await.unwrap();
+            sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM temp.sqlite_master WHERE name = 'opened_before')",
+            )
+            .fetch_one(&mut *reader)
+            .await
+            .unwrap()
+        };
+
+        db.optimize().await;
+        assert!(marked().await, "nothing changed: the reader is kept");
+
+        for statement in [
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Movies', 'movies', '[]', 0)",
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
+             INSERT INTO items (library_id, kind, key, title, sort_title, added_at, updated_at)
+             SELECT 1, 'movie', 'movie:' || i, 'Movie', 'movie', i, i FROM n",
+        ] {
+            sqlx::query(statement).execute(&db.write).await.unwrap();
+        }
+        // As a scan ends.
+        db.optimize().await;
+        let analyzed: String = sqlx::query_scalar("SELECT stat FROM sqlite_stat1 WHERE idx = 'items_kind_added'")
+            .fetch_one(&db.write)
+            .await
+            .expect("the movies are analyzed");
+        assert!(analyzed.starts_with("1000 "), "{analyzed}");
+        assert!(!marked().await, "the reader opened before is replaced");
     }
 }

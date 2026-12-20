@@ -1930,7 +1930,7 @@ user's watch state and their access are unchanged.
   applying and `nfo_fields` is empty, until Fix Match is undone or the
   file names that entry.
 - **Audiobooks' `matches` and `match`** need Open Library and Audnexus on
-  (Settings → Server; else `400`). `matches` searches Open Library by
+  (Settings → Metadata; else `400`). `matches` searches Open Library by
   `title` (the book's own when left out) and `author` (with its own title,
   the book's first writer when `author` is left out; empty asks for no
   writer), with the book's own recording first when it
@@ -2027,7 +2027,7 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 | `404` | a title the user can't see |
 | `409` | the title has 1000 added tracks |
 | `429` | adding a result when the day's OpenSubtitles downloads are used up (with OpenSubtitles' words: when the quota renews) |
-| `503` | search or adding a result. `{ code: "unavailable", message, setup: false }` when the server has no OpenSubtitles API key: clients say "Subtitle search isn't set up on this server" (and point administrators to Settings → Server). `setup: true` when OpenSubtitles rejects the key or account, or can't be reached |
+| `503` | search or adding a result. `{ code: "unavailable", message, setup: false }` when the server has no OpenSubtitles API key: clients say "Subtitle search isn't set up on this server" (and point administrators to Settings → Metadata). `setup: true` when OpenSubtitles rejects the key or account, or can't be reached |
 
 ## Home & search
 
@@ -2035,7 +2035,7 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 |---|---|---|---|
 | GET | `/api/hubs/home` | `library` | `{ hubs: Hub[] }` |
 | DELETE | `/api/continue-watching/{id}` | `play` | `204`: takes a title out of the user's Continue Watching |
-| GET | `/api/search?q=&limit=` | `library` | `{ items: ItemSummary[], people: PersonSummary[], channels: LiveChannel[] }`: `items`, `people` and `channels` each up to `limit` (default 40, 1 to 200): titles, people, and Live TV channels by name, number or what's on, for those Live TV is open to. The apps ask for 200 |
+| GET | `/api/search?q=&limit=` | `library` | `{ items: ItemSummary[], people: PersonSummary[], channels: LiveChannel[] }`: `items`, `people` and `channels` each up to `limit` (default 40, 1 to 200): titles (by their name, or by their tagline and summary), people, and Live TV channels by name, number or what's on, for those Live TV is open to. The apps ask for 200 |
 
 - **Home** hubs, empty ones left out: `continue_watching` (in progress and
   next up), then `continue_listening` (audiobooks part way through; for
@@ -2049,7 +2049,13 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
   and punctuation aside; a title's sort title counts, so "office" is the
   whole of "The Office"), then names that begin with it, then a word of the
   name onwards, then the rest. Items have words in their title or original
-  title starting with each word of `q`; a year ending `q` ("alien 1979")
+  title starting with each word of `q`, written as the full-text indexes
+  keep words: the accents of Latin letters aside ("amelie" finds
+  "Amélie"), but not those of other letters, which the indexes keep
+  ("чёрный", "αθήνα", "ゴジラ"; Korean syllables stay whole), and letters
+  written two ways either way ("coeur" and "cœur", "strasse" and "Straße",
+  "kadin" and "kadın"; œ, æ, ß, ł, ø, đ and ı), as compatibility forms
+  ("spec" finds "ＳＰＥＣ"); a year ending `q` ("alien 1979")
   keeps the titles of that year (or one either side), unless none has the
   other words, when it is a word of the title ("blade runner 2049"). When
   more match than `limit`, the closest are kept, movies, shows, artists and
@@ -2057,6 +2063,47 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
   equals, and they come by kind: movies, shows, seasons, episodes, artists,
   albums, tracks, audiobooks. An audiobook's parts are never found: they
   are its files, and one of a book in one file has the book's title.
+  In the room those leave under `limit`, `items` also has the movies and
+  shows whose tagline, summary and title have each word of `q` between
+  them ("matrix neo"), whole or as its plural or singular ("keeper" finds
+  "keepers") unless that is another word, in far more summaries ("news"
+  doesn't find "new"). A word that isn't last is found whole only. The
+  last, of four letters or more and not a number, may be half typed: when
+  no summary has it whole, or it is ten times rarer than the likeliest
+  word it begins ("mart" in a few summaries, "martin" in hundreds), it
+  also finds the eight words it begins that the most summaries have, of
+  the 32 likeliest those in a summary the profile can see, but for those
+  in too many to tell them apart (see below): "mart" finds "martin" and
+  "martial", while "star" doesn't find "starring". A word no summary has
+  as typed is half typed, and finds its plural too ("keeper" finds
+  "keepers"). In a search cut at eight words, the last kept is whole.
+  First come those with the words side by side (a common word at either
+  end aside) or in their title with the rest side by side in the summary,
+  then titles found only by reading a word of `q` as another ("heist"
+  read as "hoist": a word whole in a summary was meant as typed), then at
+  most 10 found by the last word half typed, each group by kind. Summaries with the words
+  apart come only when nothing else is found. Among them, those
+  with the most of the words in their title come first, then the best
+  rated; a rating on fewer than 10 votes (TMDB's count) counts as middling,
+  as no rating does, and one from TVmaze or an NFO file as it is. A year
+  ending `q` narrows them when it narrows the titles, and is a word when it
+  is one of the titles'; when no title has the words either way, it
+  narrows them, or else is a word. They are only looked for when `q` has a
+  word that tells summaries apart: of four letters or more (three, once
+  there are 20 summaries), or two in Chinese, Japanese or Korean, not a
+  number, and in no more than one summary in a hundred (or 100, whichever
+  is more), nor in half of them, counted over every library whoever asks.
+  A common word alone ("love", "family") finds none, and common words
+  together are looked for only when as few summaries have them all.
+  Episodes' summaries aren't searched. In Chinese, Japanese and Korean, a
+  word is found where a run of letters begins, as the summaries' index
+  keeps such a run whole, and a word in other letters beside one by its
+  beginning ("CIA" in "CIA는"). A summary written in compatibility forms
+  ("第２次") is found by a search written so. The apps that group `items`
+  by kind put the groups in the order of their first title, so the group
+  with the title typed comes first. The Plex- and Jellyfin-compatible
+  searches find them too, narrowed to the kinds and libraries they ask for
+  before `limit` is applied.
   People have words starting with each word of `q`, the most credited
   first among equals. Channels match by name (its words in any order: "f1
   sports" finds "UK| SPORTS F1"; a quality such as "hd" that no channel
@@ -2575,6 +2622,8 @@ one of an audiobook library is refused (`400`).
                                   // `dolby_vision` in hdr_types, else they say the screen is what lacks it
     dolby_vision_hdr10plus?: boolean; // shows Dolby Vision + HDR10+ streams as Dolby Vision (below)
     audio_decode?: string[];      // decoded on the device
+    audio_decode_channels?: Record<string, number>; // the most channels decoded of a codec in
+                                  // audio_decode, for those that take fewer: {"aac": 2}
     audio_passthrough?: string[]; // sent as they are to a receiver: "ac3", "eac3", "truehd", "dts"
     audio_channels?: number;      // the most channels the output takes: 2, 6, 8
     subtitle_codecs?: string[];   // shown by the player itself, pictures included ("hdmv_pgs_subtitle")
@@ -2923,7 +2972,11 @@ reports still send the version 1 fields: `containers` always counts;
   Dolby Vision + HDR10+ streams change: see
   [Dolby Vision remuxes](#dolby-vision-remuxes).
 - **Audio** plays as it is when its codec is in `audio_decode` or
-  `audio_passthrough`. With `audio_track_switching`, a track other than the
+  `audio_passthrough`. A track with more channels than
+  `audio_decode_channels` gives its codec plays as it is only when the
+  codec is passed through; otherwise it is converted, never copied (a
+  Roku decodes AAC in stereo only, so 5.1 AAC becomes E-AC-3 5.1 or
+  stereo AAC). With `audio_track_switching`, a track other than the
   file's default needs no HLS: the player switches to it itself. A stream
   copies AAC, MP3, AC-3 and E-AC-3 the player lists, whatever the `mode`
   (`transcode` re-encodes only the video). So a player whose decoder fails
@@ -2951,8 +3004,9 @@ reports still send the version 1 fields: `containers` always counts;
   - E-AC-3 5.1 at 640 kbit/s when `audio_channels` is 6 or more, the source
     has more than two channels, and `eac3` is decoded or passed through;
   - else AC-3 5.1 at 640 kbit/s when `ac3` is;
-  - else AAC with as many channels as the output takes, up to 5.1 (stereo
-    for stereo outputs; a stereo source stays stereo).
+  - else AAC with as many channels as the output takes, up to 5.1 and no
+    more than `audio_decode_channels` gives `aac` (stereo for stereo
+    outputs; a stereo source stays stereo).
 - **Segments** are MPEG-TS, or fMP4 for a player that puts `fmp4` first in
   `hls.segments` (see [fMP4 segments](#fmp4-segments)).
 
@@ -3259,7 +3313,7 @@ interface DownloadInfo {
 
 ## Intro and credits detection
 
-Markers come from three sources, best first:
+Markers come from four sources, in the order they are asked:
 
 1. **Chapters** (`source: "chapter"`) titled like an intro or credits
    (*Intro*, *Opening*, *OP*, *Opening Credits*, *Ending*, *ED*, *Credits*,
@@ -3269,15 +3323,41 @@ Markers come from three sources, best first:
    *Credits* chapters shorter than 15 s (a logo at the very end) are
    ignored. Chapters named only for more credits right after the credits
    (*Fan Club Credits*, *Dubbing Credits*) are part of them.
-2. **Audio fingerprints** of episodes (`source: "fingerprint"`), from
-   Chromaprint fingerprints of the first half (at most 10 minutes) and the
-   last 35 % (at most 8 minutes) of each episode. An intro is audio of 12 s
-   to 3 minutes near the start that the nearest episodes of the season
-   share (up to eight are compared; for a season with nothing shared, up to
-   six of the show's other seasons). Credits are shared audio near the end.
-   Fingerprints are cached per file version, so a new episode needs only
-   its own.
-3. **Key frames** (`source: "frames"`), for credits no other episode shares:
+2. **TheIntroDB** (`source: "introdb"`), a community database of intro and
+   credits times (<https://theintrodb.org>), asked by the show's TVDB, TMDB
+   or IMDb id, the episode's numbers and the file's length, which tells a
+   cut apart (`introdb`, off until an administrator turns it on; a show
+   without such an id isn't asked). It finds what the chapters don't name,
+   which a season holding one episode or a show whose intro changes every
+   week needs, and it is asked before any fingerprint work: a season it
+   answers for is never fingerprinted. Its times are the episode's rather
+   than the file's, so a different cut's may be a little off, and a segment
+   outside TheIntroDB's own limits (an intro of 5 s to 5 minutes, credits of
+   5 s or more) or outside the file is dropped. An intro it gives without a
+   start begins the file, and credits without an end run to the end of it.
+   One request a file, and the answer is kept for 30 days
+   (`introdb_lookups`), so analyzing a season again asks nothing; an answer
+   of none is asked again on a scan after that, as the community may have
+   added the episode, and so is an episode whose show is matched again or
+   gets its ids only later; offline, or while TheIntroDB says to wait, the
+   episodes keep what the chapters and the fingerprints find, and are
+   analyzed again after a later scan. Turning `introdb` on looks at every
+   library again, so episodes analyzed without it are asked too. A `429`
+   holds requests back for its `Retry-After` or `X-RateLimit-Reset`, and
+   until `X-UsageLimit-Reset` only once the day's lookups are used up.
+   `introdb_api_key` is optional: reading needs no key, and one raises what
+   may be asked from 30 requests in 10 seconds and 5,000 a day to 120 and
+   100,000, which a large library's first scan needs. A key added while
+   requests wait out a limit starts over at the higher one.
+3. **Audio fingerprints** of episodes (`source: "fingerprint"`), for what
+   neither answered, from Chromaprint fingerprints of the first half (at
+   most 10 minutes) and the last 35 % (at most 8 minutes) of each episode.
+   An intro is audio of 12 s to 3 minutes near the start that the nearest
+   episodes of the season share (up to eight are compared; for a season with
+   nothing shared, up to six of the show's other seasons). Credits are
+   shared audio near the end. Fingerprints are cached per file version, so a
+   new episode needs only its own.
+4. **Key frames** (`source: "frames"`), for credits no other episode shares:
    the last stretch of at least 15 s that is mostly text on black, in the
    last 35 % (at most 8 minutes), ending less than 2 minutes before the end
    of the file.
@@ -3335,7 +3415,8 @@ version analyzes everything again by itself.
 - Nothing is analyzed while something is transcoded (a playback's or a
   download's), not even that season.
 - Skipped when `detect_markers` is off or the transcoder's FFmpeg lacks
-  Chromaprint (chapters are still used).
+  Chromaprint (chapters are still used, and TheIntroDB's times too, which
+  need no fingerprints).
 
 ## Library work
 
@@ -3506,7 +3587,7 @@ An app's token without the route's scope is refused before all of it
 | Status | `code` | When |
 |---|---|---|
 | `503` | `unavailable` (`setup: false`) | requests are off |
-| `503` | `tmdb_key` (`setup: true`, `retry: false`) | TMDB refuses the server's key: an administrator fixes it in Settings → Server, trying again won't help |
+| `503` | `tmdb_key` (`setup: true`, `retry: false`) | TMDB refuses the server's key: an administrator fixes it in Settings → Metadata, trying again won't help |
 | `503` | `tmdb_down` (`setup: true`) | TMDB isn't answering: try again |
 | `403` | `no_access` | the account may not ask |
 | `403` | `forbidden` | a managers' route, for anyone else |
@@ -4798,11 +4879,11 @@ interface LiveProgram {
   is_new: boolean; is_live: boolean; rating: string | null;
 }
 interface LiveSourceInput {
-  name: string; kind: "m3u" | "xtream";
-  url: string;                         // the playlist (m3u) or the Xtream server
+  name: string; kind: "m3u" | "xtream" | "hdhomerun";
+  url: string;                         // the playlist (m3u), the Xtream server, or the HDHomeRun's name or IP address on the network (hdhomerun.local, 192.168.1.20: http, no path)
   username?: string; password?: string; // Xtream
-  guide_url?: string;                  // XMLTV: a web address, or a file on this computer (/…, file://…), not a share; empty: the playlist's own (an http(s) address), or Xtream's
-  user_agent?: string; max_connections?: number /* 1 */; enabled?: boolean /* true */;
+  guide_url?: string;                  // XMLTV: a web address, or a file on this computer (/…, file://…), not a share; empty: the playlist's own (an http(s) address), Xtream's, or SiliconDust's for an HDHomeRun
+  user_agent?: string; max_connections?: number /* 1 */; enabled?: boolean /* true */; // an HDHomeRun's: its tuners, whatever is sent
   sort_groups?: boolean /* false */;  // its groups listed A to Z, by every app, not in the provider's order
   failover?: boolean /* false */;     // its channels play on another source with it too, when its connections are all in use (Watching, below)
 }
@@ -4814,6 +4895,7 @@ interface LiveSource extends Omit<LiveSourceInput, "password"> {
   account: { status: string;           // Xtream: "Active", "Expired", "Banned", "Disabled"
              expires_at: number | null; max_connections: number | null;
              active_connections: number | null; trial: boolean } | null;
+  device: { id: string; name: string; model: string; tuners: number } | null; // an HDHomeRun's, as it says
   channel_count: number; hidden_count: number; // every channel it lists, hidden ones too, and those hidden
   guided_count: number;                // its channels not hidden with programs now or ahead
   connections_in_use: number; refreshing: boolean;
@@ -5090,7 +5172,8 @@ on another administrator's account, but for the `GET`s
 - **`settings/test`** makes one request to `service` (`"tmdb"`, `"tvdb"`,
   `"tvmaze"`, `"musicbrainz"`, `"fanart"` (fanart.tv), `"audiobooks"`
   (Open Library and Audnexus), `"transcoder"` or `"opensubtitles"`) with the
-  key and PIN given (not saved), else the saved ones. OpenSubtitles: its
+  key and PIN given (not saved), else the saved ones; TheTVDB without a key
+  is tested with Pley's. OpenSubtitles: its
   key, or with a `username`, a sign-in of that account (`password` left
   out: the saved one, for the saved username). `message` says what
   happened, for people; `refused` is `true` when the service answered and
@@ -5166,14 +5249,16 @@ interface Settings {
                                     // is Automatic (GET /api/server's date_format); "" (or "auto") = each device's own
   time_format: "" | "24" | "12";    // the same for the clock
   tmdb_api_key: string;             // "" = movies only from file names and local artwork
-  metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English)
+  metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English). Episodes TMDB hasn't
+                                    // translated into it take their summary, and their name for TMDB's
+                                    // made-up "Épisode 3", in English
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems
                                     // age limits are chosen from; "" = metadata_language's country ("US" without one)
   tv_metadata: "auto" | "tmdb" | "tvdb" | "tvmaze"; // TV source. "auto" (default): TMDB if it has a key,
-                                    // else TheTVDB if it has one, else TVmaze (no key needed).
-                                    // "tmdb" or "tvdb" without their key: 400. A new source refetches every show
-  tvdb_api_key: string;             // TheTVDB v4 key; "" = not set
-  tvdb_pin: string;                 // TheTVDB subscriber PIN, for user-supported keys
+                                    // else TheTVDB. TVmaze (no key needed) only when chosen.
+                                    // "tmdb" without its key: 400. A new source refetches every show
+  tvdb_api_key: string;             // the administrator's own TheTVDB v4 key; "" = Pley's
+  tvdb_pin: string;                 // TheTVDB subscriber PIN, sent with either key; a user-supported key needs one
   music_metadata: boolean;          // MusicBrainz + Cover Art Archive for music libraries (default true)
   fanart_api_key: string;           // fanart.tv personal key, for artists' pictures; "" = not set (the
                                     // default: fanart.tv isn't asked). Up to 128 ASCII characters, no
@@ -5208,6 +5293,9 @@ interface Settings {
   scan_interval_minutes: number;    // 0 disables periodic scans
   watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
   detect_markers: boolean;          // find intros and credits in the background (default true)
+  introdb: boolean;                 // ask TheIntroDB, after chapters and before any fingerprint work (default false)
+  introdb_api_key: string;          // optional: reading needs none, and a key raises the requests from 30 in 10 s and
+                                    // 5,000 a day to 120 and 100,000
   seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true)
   previews_in_background: boolean;  // also for whole libraries after scans (default true)
   library_work: "auto" | "hours" | "idle"; // when those and intro detection run (see Library work; default "auto")
@@ -5316,7 +5404,7 @@ interface SystemInfo {
     tonemapping: string[];          // available tone mappers, by the setting's names: ["libplacebo", "opencl",
                                     // "zscale"] ("zscale": the CPU's, tonemap_lut, tonemapx or zimg's)
     dolby_vision: boolean;          // Dolby Vision profile 5 can be tone-mapped correctly
-    chromaprint: boolean;           // audio fingerprints find intros and credits; without, only chapters
+    chromaprint: boolean;           // audio fingerprints find intros and credits; without, only chapters and TheIntroDB
     throttling: boolean;            // FFmpeg can throttle transcodes (6.1 and newer)
     rockchip_chip_unknown: boolean; // Rockchip's MPP can't read the device tree it tells the chip by (a
                                     // container that hides it): H.264 only, no HEVC, VP9 or AV1

@@ -338,11 +338,13 @@ behind it.
   0.25 s after the last key (`GET /api/search`: the 40 best titles and up to 12 people), and only
   the latest search's answer shows. The results come in rows by kind, each
   with its count, titles first, as in every app: Movies, Shows, Seasons,
-  Episodes, Artists, Albums and Tracks, in the shape of Home's tiles,
-  then Live TV's channels (up to 12, by name, number or what's on), which
-  open the live player in All channels, then People (round, with their
-  initials when they have no photo). Each row keeps the server's order,
-  closest match first.
+  Episodes, Artists, Albums, Tracks and Audiobooks, in the shape of Home's
+  tiles, in the order the server first lists their kind (it lists titles
+  whose name was typed before those found by their summary, so the row
+  with the title typed comes first), then Live TV's channels (up to 12, by
+  name, number or what's on), which open the live player in All channels,
+  then People (round, with their initials when they have no photo). Each
+  row keeps the server's order, closest match first.
   Choosing a result opens its page. With nothing typed, the profile's
   **recent searches** show, newest first: the last 10 searched or opened,
   kept on the device for each server and profile, each searched again
@@ -2440,7 +2442,7 @@ server's answers:
 
 ```sh
 PLEY_UPDATE_CAPS_FIXTURES=1 swift test --package-path apps/apple/PleyKit --filter RecordedDevicesTests
-cargo test -p pley-server --test playback_apple
+cargo test -p pley-server --test integration playback_apple::
 ```
 
 The recorded probes follow Apple's published specifications; a device's

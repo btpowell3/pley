@@ -2,7 +2,7 @@
 //! stream"): `DELETE /api/sessions/{id}`, which Jellyfin's players hear of
 //! too.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

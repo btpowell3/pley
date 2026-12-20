@@ -1,13 +1,18 @@
 package app.pley.android.ui.tv.search
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -31,6 +36,7 @@ import app.pley.android.ui.tv.kit.focused
 import app.pley.android.ui.tv.kit.press
 import app.pley.android.ui.tv.theme.TvTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -101,6 +107,36 @@ class TvSearchTest {
         compose.press(Key.DirectionLeft)
         compose.press(Key.DirectionUp)
         compose.onNodeWithTag(TV_SEARCH_FIELD).assertIsFocused()
+    }
+
+    @Test
+    fun selectOnTheFieldMovesFocusIntoItsTextWithoutLettingGo() {
+        val field = TextFieldState()
+        var watching = false
+        var letGo = false
+        compose.setContent {
+            TvTheme(Tier.T2, reducedMotion = true) {
+                Box(
+                    Modifier.fillMaxSize().onFocusChanged { if (watching && !it.hasFocus) letGo = true },
+                ) {
+                    TvSearchContent(
+                        state = SearchUiState("", emptyList(), SearchResultsState.Idle),
+                        field = field,
+                        onSearch = {},
+                        onRecent = {},
+                        onClearRecent = {},
+                        onOpen = { _, _ -> },
+                        onActions = {},
+                    )
+                }
+            }
+        }
+        compose.onNodeWithTag(TV_SEARCH_FIELD).assertIsFocused()
+        watching = true
+        compose.press(Key.DirectionCenter)
+        // A moment with no focus is one a list around the field (Live TV's categories) fills itself.
+        assertFalse("Focus left the page between Select and the text", letGo)
+        compose.onNode(hasSetTextAction()).assertIsFocused()
     }
 
     @Test

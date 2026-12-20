@@ -76,7 +76,7 @@
     "downloads_other": "{{count, number}} Downloads",
     "adding": "{{name}} wird hinzugefügt…",
     "noTrack": "Der Server hat die Untertitel nicht zurückgeschickt.",
-    "notSetUp": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet. Ein Administrator richtet sie im Web ein, unter Einstellungen → Server.",
+    "notSetUp": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet. Ein Administrator richtet sie im Web ein, unter Einstellungen → Metadaten.",
     "needsNewer": "Für die Untertitelsuche braucht es einen neueren Pley-Server.",
     "unreachable": "Der Server ist nicht erreichbar.",
     "failed": "Etwas ist schiefgelaufen. Versuch es erneut."

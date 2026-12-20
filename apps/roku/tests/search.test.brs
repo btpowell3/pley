@@ -18,13 +18,13 @@ sub test_search_rows_by_kind_in_order()
     for each row in rows
         keys.Push(row.key)
     end for
-    tkEqual(keys, ["movie", "show", "episode", "album", "channel", "person"], "the other apps' order; extras left out")
-    tkEqual(rows[0].tiles[0].title, "Arrival")
-    tkFalse(rows[0].wide)
-    tkTrue(rows[2].wide, "episodes are wide")
-    tkTrue(rows[2].tiles[0].wide)
-    tkEqual(rows[2].tiles[0].subtitle, "S1 E1 · Good News About Hell")
-    tkTrue(rows[3].square, "music is square")
+    tkEqual(keys, ["episode", "movie", "album", "show", "channel", "person"], "the server's order; extras left out")
+    tkEqual(rows[1].tiles[0].title, "Arrival")
+    tkFalse(rows[1].wide)
+    tkTrue(rows[0].wide, "episodes are wide")
+    tkTrue(rows[0].tiles[0].wide)
+    tkEqual(rows[0].tiles[0].subtitle, "S1 E1 · Good News About Hell")
+    tkTrue(rows[2].square, "music is square")
     tkEqual(rows[4].title, "Live TV")
     tkEqual(rows[4].tiles[0].liveId, 1, "liveId: Roku OS 16's ContentNode has a channelId of its own")
     tkEqual(rows[4].tiles[0].line, "Morning Briefing", "what's on")
@@ -32,6 +32,29 @@ sub test_search_rows_by_kind_in_order()
     tkEqual(rows[5].tiles.Count(), 1)
     tkEqual(rows[5].tiles[0].kind, "person")
     tkEqual(searchRows(invalid, contentTestServer(), 0, true), [])
+end sub
+
+sub test_search_rows_come_in_the_servers_order()
+    data = {
+        items: [
+            { id: 1, kind: "episode", title: "Doctor Who" },
+            { id: 2, kind: "show", title: "Doctor Who" },
+            { id: 3, kind: "movie", title: "Doctor Who" },
+            { id: 4, kind: "show", title: "Doctor Who" }
+        ],
+        people: [{ id: 9, name: "Ada Lovelace" }],
+        channels: []
+    }
+    rows = searchRows(data, contentTestServer(), 0, true)
+    keys = []
+    for each row in rows
+        keys.Push(row.key)
+    end for
+    tkEqual(keys, ["episode", "show", "movie", "person"], "each kind where the server first lists it; people after")
+    tkEqual(rows[1].title, "Shows")
+    tkEqual(rows[1].tiles.Count(), 2)
+    tkEqual(rows[1].tiles[0].itemId, 2, "within a row, the server's order")
+    tkEqual(rows[1].tiles[1].itemId, 4)
 end sub
 
 sub test_search_rows_in_french_and_spanish()

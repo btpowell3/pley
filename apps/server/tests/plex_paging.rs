@@ -3,7 +3,7 @@
 //! listing, `totalSize` counts every match, ties always come out in the same
 //! order, and access rules hold on every page.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 

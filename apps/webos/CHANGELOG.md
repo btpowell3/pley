@@ -8,6 +8,23 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.26] - 2026-12-19
+
+### Changed
+
+- Search lists the title you typed first.
+
+## [0.1.25] - 2026-12-17
+
+### Changed
+
+- An error about TMDB's key points to Settings → Metadata on the web.
+
+### Fixed
+
+- Skip Intro and Skip Credits act as soon as they're pressed, and the time
+  no longer jumps back after a seek.
+
 ## [0.1.24] - 2026-12-12
 
 ### Added
@@ -662,7 +679,9 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-12...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-19...HEAD
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09

@@ -3,7 +3,7 @@
 //! `tests/fixtures/opensubtitles`). They are kept in the data folder and
 //! listed as the file's own external tracks, to every client.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;

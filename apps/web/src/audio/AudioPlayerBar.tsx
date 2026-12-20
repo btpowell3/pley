@@ -136,7 +136,7 @@ export function AudioPlayerBar() {
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{title}</div>
             <div className="truncate text-xs text-muted">{subtitle}</div>
-            {player.error ? <div className="truncate text-xs text-danger">{player.error}</div> : null}
+            {player.error ? <div className="truncate text-xs text-danger" title={player.error}>{player.error}</div> : null}
           </div>
         </Link>
 

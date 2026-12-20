@@ -163,6 +163,9 @@ impl AppState {
         let stopping = CancellationToken::new();
         let resources = crate::resources::Monitor::new();
         let schedule = Scheduler::new(db.clone(), settings.clone(), sessions.clone(), resources.clone(), hold.clone());
+        // Intro and credits from TheIntroDB, where Pley's own detection finds
+        // none (none in tests, which reach nothing).
+        let introdb = crate::introdb::IntroDb::new(config.introdb.clone(), settings.clone());
         let markers = MarkerService::new(
             db.clone(),
             transcoder.clone(),
@@ -170,6 +173,7 @@ impl AppState {
             sessions.clone(),
             schedule.clone(),
             events.clone(),
+            introdb,
             config.cache_dir().join("fingerprints"),
             stopping.clone(),
         );
@@ -188,8 +192,14 @@ impl AppState {
             config.cache_dir(),
             stopping.clone(),
         );
-        let live =
-            crate::livetv::LiveTv::new(db.clone(), events.clone(), transcoder.clone(), config.cache_dir()).await?;
+        let live = crate::livetv::LiveTv::new(
+            db.clone(),
+            events.clone(),
+            transcoder.clone(),
+            config.cache_dir(),
+            config.silicondust.clone(),
+        )
+        .await?;
         let auth = AuthService::new(db.clone());
         let oauth = crate::oauth::AuthorizationServer::new(&config);
         let two_step = crate::two_step::TwoStep::new(db.clone(), &config.data_dir);

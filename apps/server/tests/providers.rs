@@ -5,7 +5,7 @@
 //! answers name are stored beforehand, as if downloaded by an earlier
 //! refresh.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -24,6 +24,7 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use pley::providers::Endpoints;
+use pley::providers::tvdb::PROJECT_KEY;
 use pley::{AppState, Config};
 
 const TVMAZE_SHOW: &str = include_str!("fixtures/providers/tvmaze_show.json");
@@ -38,6 +39,9 @@ const MB_GENRES: &str = include_str!("fixtures/providers/musicbrainz_genres.txt"
 const AUDNEXUS_BOOK: &str = include_str!("fixtures/providers/audnexus_book.json");
 const OL_SEARCH: &str = include_str!("fixtures/providers/openlibrary_search.json");
 const OL_WORK: &str = include_str!("fixtures/providers/openlibrary_work.json");
+
+/// The TheTVDB key an administrator gives the stand-in.
+const TEST_KEY: &str = "test-key";
 
 const DISCOVERY: &str = "48117b90-a16e-34ca-a514-19c702df1158";
 const DAFT_PUNK: &str = "056e4f3e-d505-4dad-8ec1-d04f521cbb56";
@@ -97,7 +101,10 @@ async fn start_mock() -> (Mock, String) {
         .route(
             "/tvdb/login",
             post(|State(mock): State<Mock>, body: axum::Json<Value>| async move {
-                if body["apikey"] != "test-key" || body.get("pin").is_some() {
+                // The administrator's key, which takes no PIN, or Pley's,
+                // which takes one or none.
+                let key = body["apikey"].as_str().unwrap_or_default();
+                if !(key == PROJECT_KEY || key == TEST_KEY && body.get("pin").is_none()) {
                     return StatusCode::UNAUTHORIZED.into_response();
                 }
                 let n = mock.tvdb_logins.fetch_add(1, Ordering::SeqCst) + 1;
@@ -384,7 +391,7 @@ fn titled<'a>(items: &'a [Value], title: &str) -> &'a Value {
 }
 
 #[tokio::test]
-async fn shows_from_tvmaze_then_thetvdb() {
+async fn shows_from_tvmaze_then_thetvdb_by_automatic() {
     let (mock, base) = start_mock().await;
     let app = TestApp::new(&base).await;
     app.seed_pictures(&[TVMAZE_SHOW, TVMAZE_EPISODES, TVDB_SERIES, TVDB_EPISODES]).await;
@@ -393,7 +400,10 @@ async fn shows_from_tvmaze_then_thetvdb() {
     app.media_file("tv/Harbour Lights (2015)/Season 01/Harbour Lights - S01E02.mkv");
     app.media_file("tv/Harbour Lights (2015)/Specials/Harbour Lights - S00E01.mkv");
 
-    // No key anywhere: TVmaze.
+    // TVmaze, chosen.
+    let (status, body) =
+        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"tv_metadata": "tvmaze"}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
     let lib = app.library(&token, "shows", "tv").await;
     let show = app.single_item(&token, lib).await;
     assert_eq!(show["title"], "Harbour Lights");
@@ -438,15 +448,12 @@ async fn shows_from_tvmaze_then_thetvdb() {
         .await;
     assert_eq!(status, StatusCode::OK);
 
-    // TheTVDB needs a key, and becomes the source when chosen.
-    let (status, body) =
-        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"tv_metadata": "tvdb"}))).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
-    // In the UK, with titles in US English: the ratings are the UK's.
-    let settings = json!({"tv_metadata": "tvdb", "tvdb_api_key": "test-key", "country": "GB"});
+    // Automatic without a TMDB key: TheTVDB, with Pley's key. In the UK,
+    // with titles in US English: the ratings are the UK's.
+    let settings = json!({"tv_metadata": "auto", "country": "GB"});
     let (status, body) = app.call(Method::PUT, "/api/settings", Some(&token), Some(settings)).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["tv_metadata"], "tvdb");
+    assert_eq!((body["tv_metadata"].as_str(), body["tvdb_api_key"].as_str()), (Some("auto"), Some("")));
     app.wait_for_scans().await;
 
     let show = app.single_item(&token, lib).await;
@@ -462,6 +469,49 @@ async fn shows_from_tvmaze_then_thetvdb() {
     assert_eq!(mock.requested("GET /tvdb/search"), 0);
     assert_eq!(mock.requested("GET /tvdb/series/290001/extended"), 2);
     assert_eq!(mock.tvdb_logins.load(Ordering::SeqCst), 2);
+}
+
+/// A server whose Automatic took shows from TVmaze, with no key set,
+/// fetches them again from TheTVDB once upgraded; one with a key keeps its
+/// source, and its shows.
+#[tokio::test]
+async fn shows_automatic_took_from_tvmaze_are_fetched_again() {
+    let (_mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    app.seed_pictures(&[TVMAZE_SHOW, TVMAZE_EPISODES]).await;
+    let token = app.setup_admin().await;
+    let (status, body) =
+        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"tv_metadata": "tvmaze"}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    app.media_file("tv/Harbour Lights (2015)/Season 01/Harbour Lights - S01E01.mkv");
+    let lib = app.library(&token, "shows", "tv").await;
+    let id = app.single_item(&token, lib).await["id"].as_i64().unwrap();
+
+    let db = &app.state.db.write;
+    let fetched = || async {
+        sqlx::query_scalar::<_, Option<i64>>("SELECT metadata_at FROM items WHERE id = ?")
+            .bind(id)
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap()
+            .is_some()
+    };
+    let upgrade = |settings: &'static str| async move {
+        sqlx::query("UPDATE settings SET value = ? WHERE key = 'server'").bind(settings).execute(db).await.unwrap();
+        sqlx::query(include_str!("../migrations/0075_automatic_tv_from_thetvdb.sql")).execute(db).await.unwrap();
+    };
+    assert!(fetched().await);
+    upgrade(r#"{"tv_metadata": "auto", "tmdb_api_key": "key"}"#).await;
+    assert!(fetched().await, "Automatic stays TMDB");
+    upgrade(r#"{"tv_metadata": "tvmaze"}"#).await;
+    assert!(fetched().await, "TVmaze, chosen, stays");
+    upgrade(r#"{"tvdb_api_key": "mine"}"#).await;
+    assert!(fetched().await, "Automatic was TheTVDB already");
+    upgrade("not JSON").await;
+    assert!(!fetched().await, "unreadable settings were the defaults: Automatic was TVmaze");
+    sqlx::query("UPDATE items SET metadata_at = 1 WHERE id = ?").bind(id).execute(db).await.unwrap();
+    upgrade(r#"{"server_name": "Attic", "tvdb_api_key": " "}"#).await;
+    assert!(!fetched().await, "Automatic was TVmaze, and is TheTVDB");
 }
 
 #[tokio::test]
@@ -481,18 +531,18 @@ async fn settings_test_keys_and_services() {
 
     // A key typed in the form, not saved: it signs in, and pley's own token
     // (none yet) is left alone.
-    let (ok, message) = test(json!({"service": "tvdb", "api_key": "test-key"})).await;
+    let (ok, message) = test(json!({"service": "tvdb", "api_key": TEST_KEY})).await;
     assert!(ok, "{message}");
     assert_eq!(message, "TheTVDB accepted the key.");
     let (ok, message) = test(json!({"service": "tvdb", "api_key": "wrong"})).await;
     assert!(!ok);
     assert!(message.starts_with("TheTVDB rejected this key."), "{message}");
-    let (ok, message) = test(json!({"service": "tvdb", "api_key": "test-key", "pin": "1234"})).await;
+    let (ok, message) = test(json!({"service": "tvdb", "api_key": TEST_KEY, "pin": "1234"})).await;
     assert_eq!((ok, message.as_str()), (false, "TheTVDB rejected this key and PIN."));
-    // Nothing saved and nothing typed.
-    let (ok, message) = test(json!({"service": "tvdb"})).await;
-    assert_eq!((ok, message.as_str()), (false, "Enter a TheTVDB API key first."));
-    assert_eq!(mock.requested("POST /tvdb/login"), 3);
+    // Nothing saved and nothing typed: Pley's key, with the PIN.
+    let (ok, message) = test(json!({"service": "tvdb", "pin": "1234"})).await;
+    assert_eq!((ok, message.as_str()), (true, "TheTVDB accepted Pley's key."));
+    assert_eq!(mock.requested("POST /tvdb/login"), 4);
 
     let (ok, message) = test(json!({"service": "tvmaze"})).await;
     assert_eq!((ok, message.as_str()), (true, "TVmaze answered."));
@@ -950,15 +1000,19 @@ async fn audiobooks_matched_by_hand() {
 
 // ------------------------------------------------------------------ the real services
 //
-// `cargo test -p pley-server --test providers -- --ignored` checks the
-// providers' real answers (a handful of requests). TheTVDB needs a key:
-// set PLEY_TEST_TVDB_KEY (and PLEY_TEST_TVDB_PIN for keys that need one).
+// `cargo test -p pley-server --test integration providers:: -- --ignored`
+// checks the providers' real answers (a handful of requests). TheTVDB is asked
+// with Pley's key, or PLEY_TEST_TVDB_KEY (and PLEY_TEST_TVDB_PIN for keys that
+// need one).
 
 #[tokio::test]
 #[ignore = "talks to TVmaze, MusicBrainz and the Cover Art Archive"]
 async fn live_tvmaze_and_musicbrainz() {
     let app = TestApp::with_endpoints(Endpoints::default()).await;
     let token = app.setup_admin().await;
+    let (status, body) =
+        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"tv_metadata": "tvmaze"}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
     app.media_file("tv/Breaking Bad (2008)/Season 01/Breaking Bad - S01E01.mkv");
     app.media_file("tv/Breaking Bad (2008)/Specials/Breaking Bad - S00E01.mkv");
     app.media_file("music/Daft Punk/Discovery/01 - One More Time.mp3");
@@ -988,12 +1042,10 @@ async fn live_tvmaze_and_musicbrainz() {
 }
 
 #[tokio::test]
-#[ignore = "needs a TheTVDB key in PLEY_TEST_TVDB_KEY"]
+#[ignore = "talks to TheTVDB"]
 async fn live_thetvdb() {
-    let Ok(key) = std::env::var("PLEY_TEST_TVDB_KEY") else {
-        eprintln!("PLEY_TEST_TVDB_KEY is not set");
-        return;
-    };
+    // Pley's key, unless one is given.
+    let key = std::env::var("PLEY_TEST_TVDB_KEY").unwrap_or_default();
     let pin = std::env::var("PLEY_TEST_TVDB_PIN").unwrap_or_default();
     let app = TestApp::with_endpoints(Endpoints::default()).await;
     let token = app.setup_admin().await;

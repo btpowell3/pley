@@ -388,7 +388,7 @@
       "off": "Requests are off",
       "offText": "This server doesn't take requests for movies and shows.",
       "tmdbKey": "TMDB refused this server's key",
-      "tmdbKeyManage": "Check it in Settings → Server.",
+      "tmdbKeyManage": "Check it in Settings → Metadata.",
       "tmdbKeyText": "An administrator needs to check it.",
       "tmdbDown": "TMDB isn't answering",
       "tmdbDownText": "Try again in a moment.",

@@ -38,7 +38,7 @@ public final class SubtitleSearchModel: ObservableObject, Identifiable {
     }
 
     public static var notSetUp: String { localized("Subtitle search isn't set up on this server") }
-    public static var setUpHint: String { localized("Set it up in Pley on the web, under Settings → Server.") }
+    public static var setUpHint: String { localized("Set it up in Pley on the web, under Settings → Metadata.") }
 
     @Published public private(set) var state: State = .searching
     /// The language asked for (a code of `languages`); `nil`: the profile's.

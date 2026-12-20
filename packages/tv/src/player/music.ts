@@ -6,7 +6,7 @@ import { NetworkError } from "../net/transport";
 import type { AppState } from "../state";
 import { emptyCaps } from "./plan";
 import { MUSIC_CONTROLS, remoteAction, restartsTrack, type PlayerCommand } from "./remote";
-import { audioKind, storedAudioSeekMemory, type AudioSeekMemory, type AudioSeekStep } from "./seekmemory";
+import { AUDIO_SEEKS_KEY, audioKind, storedAudioSeekMemory, type AudioSeekMemory, type AudioSeekStep } from "./seekmemory";
 
 /** What the music player is doing, for the pages that show it. */
 export interface NowPlaying {
@@ -47,8 +47,6 @@ const RELOAD_CHECK_MS = 2_500;
 const STEP_MAX_MS = 3_000;
 /** A place this near the track's start is its start: the file plays from there as it is, with no step to check. */
 const RESTART_MS = 1_000;
-/** Where this TV's audio seek steps are kept (`AudioSeekMemory`). */
-export const AUDIO_SEEKS_KEY = "pley.audioSeeks";
 
 /** A seek's ladder under way in the file: its place, its step, and how to stop waiting on it. */
 interface Ladder {

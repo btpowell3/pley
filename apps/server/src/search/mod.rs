@@ -8,15 +8,17 @@
 //! joined or split ("spiderman"), an apostrophe left out ("captains"), the
 //! query's other words choosing between them ([`fuzzy`]). When that finds
 //! nothing, names alike enough to the whole query are found by their
-//! pieces of three letters ([`trigram`]).
+//! pieces of three letters ([`trigram`]). Movies and shows whose tagline,
+//! summary and title have the words between them, whole or as plurals and
+//! singulars, come after the titles found.
 //!
 //! Titles and people are matched by the database's full-text indexes
-//! (`items_fts`, `people_fts`); the words of those indexes and every title
+//! (`items_fts`, `people_fts`), summaries by `items_summary_fts`, all kept
+//! by the database's triggers. The words of the first two and every title
 //! and name, folded, are kept in memory ([`Index`]), read again after the
 //! library changes, and their pieces are worked out when a search first
-//! needs them. Search writes nothing to the database: its backups
-//! carry no search data, and another way of searching can take this one's
-//! place by replacing this module.
+//! needs them. Search itself writes nothing to the database, and another
+//! way of searching can take this one's place by replacing this module.
 
 pub mod fuzzy;
 mod library;
@@ -24,6 +26,6 @@ pub mod names;
 pub mod text;
 pub mod trigram;
 
-pub use library::{Index, items, people};
+pub use library::{Index, items, items_kept, people};
 pub use names::{Found, Names};
 pub use text::match_rank;

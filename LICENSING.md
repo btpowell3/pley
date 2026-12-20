@@ -183,6 +183,11 @@ only for one, can't be combined with the AGPL at all.
     (`libandroidx.graphics.path.so`) and DataStore's counter
     (`libdatastore_shared_counter.so`). FFmpeg's Media3 extension or mpv
     would bring native code, so neither can slip in under an allowed group.
+- **The distribution's own media libraries for the desktop app on Linux.** It
+  plays through WebKitGTK and GStreamer's plugins, `gstreamer1.0-libav`
+  (FFmpeg's libraries) among them. Its .deb and .rpm packages ship none of
+  them: they name them as dependencies, which the distribution's package
+  manager installs.
 - **The Samsung TV app names every package it bundles.** Its build fails on
   a package that `packages/tv/src/licenses.ts` doesn't name.
 - **Only permissive packages in the native Samsung app.**

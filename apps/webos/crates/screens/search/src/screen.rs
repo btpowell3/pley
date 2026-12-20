@@ -5,10 +5,11 @@
 //! text typed on a keyboard plugged into the TV goes into the field as well); Back, Up from the
 //! keyboard's top row and its Search key close it, Search also keeping the query among the recent
 //! searches. What is typed is asked 250 ms after typing pauses, and the results come as rows whose
-//! headers sit on y 96 (scrolling up under the field, clipped above y 84), in the order of
-//! [`Group::ALL`]. With nothing typed, the profile's recent searches show as chips with Clear, or,
-//! with none, what search finds. Down from the field goes to the first row (at the tile it had
-//! last), the chips or Retry; Up from them comes back; Left goes to the rail and Right stops.
+//! headers sit on y 96 (scrolling up under the field, clipped above y 84): the titles' rows in
+//! the order the server first lists their kind (`Found::new`), then Live TV and People. With
+//! nothing typed, the profile's recent searches show as chips with Clear, or, with none, what
+//! search finds. Down from the field goes to the first row (at the tile it had last), the chips or
+//! Retry; Up from them comes back; Left goes to the rail and Right stops.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 

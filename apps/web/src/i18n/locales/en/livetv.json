@@ -46,9 +46,9 @@
   "page": {
     "notOpenHint": "An administrator can open it in Settings → Live TV.",
     "setUpTitle": "Watch TV on Pley",
-    "setUpHint": "Add your IPTV provider's playlist or Xtream Codes account: Pley reads its channels and guide, and everyone watches through this server.",
+    "setUpHint": "Add your IPTV provider's playlist or Xtream Codes account, or an HDHomeRun tuner: Pley reads its channels and guide, and everyone watches through this server.",
     "noChannelsTitle": "No channels yet",
-    "noChannelsHint": "Channels appear here once an administrator adds an IPTV provider.",
+    "noChannelsHint": "Channels appear here once an administrator adds an IPTV provider or a tuner.",
     "setUp": "Set up Live TV",
     "hideCategories": "Hide categories",
     "showCategories": "Show categories",
@@ -91,7 +91,6 @@
     "stoppedElsewhere": "Live TV was stopped from another device.",
     "channelStopped": "{{channel}} stopped",
     "cantPlay": "This browser can't play live TV",
-    "cantPlayHint": "It plays neither HLS nor Media Source Extensions.",
     "tuning": "Tuning",
     "tuningNow": "Tuning…",
     "noChannel": "No channel {{number}}",
@@ -132,7 +131,7 @@
     "noMatch": "No channels match."
   },
   "settings": {
-    "intro": "Your IPTV channels and their guide, watched through this server.",
+    "intro": "Your channels from IPTV providers and tuners, and their guide, watched through this server.",
     "openLiveTv": "Open Live TV",
     "editName": "Edit {{name}}",
     "showName": "Show {{name}}",
@@ -191,7 +190,7 @@
       "title": "Sources",
       "hint": "Where channels come from. Channels and guides are read again on their own.",
       "add": "Add source",
-      "noneTitle": "No IPTV source yet",
+      "noneTitle": "No source yet",
       "noneHint": "Add your provider's M3U playlist or Xtream Codes account. Its channels and guide show in Live TV, for everyone you let watch.",
       "addFirst": "Add a source",
       "removeTitle": "Remove {{name}}?",
@@ -232,12 +231,12 @@
     "source": {
       "saved": "Source saved",
       "added": "Source added: its channels are being read",
-      "addTitle": "Add an IPTV source",
+      "addTitle": "Add a Live TV source",
       "test": "Test",
       "add": "Add source",
       "kind": "Kind of source",
       "m3u": "M3U playlist",
-      "m3uText": "A playlist's address: what most providers give, and HDHomeRun tuners too.",
+      "m3uText": "A playlist's address: what most providers give.",
       "xtreamText": "A server with a user name and password: channels, groups and guide come with it.",
       "name": "Name",
       "nameHint": "What it is called in the lists. Leave it empty for the provider's address.",
@@ -269,7 +268,12 @@
       "foundGroups_one": "{{count, number}} group",
       "foundGroups_other": "{{count, number}} groups",
       "guideFound": "Guide:",
-      "noGuide": "No guide: add one's address for what's on."
+      "noGuide": "No guide: add one's address for what's on.",
+      "hdhomerunText": "A TV tuner on your network: channels from an antenna or cable, with a guide.",
+      "address": "Address",
+      "addressHint": "Its name or IP address on your network, such as hdhomerun.local or 192.168.1.20.",
+      "guideHintHdhomerun": "Leave it empty for SiliconDust's guide: 2 days ahead, or 14 with their DVR subscription.",
+      "tunersNote": "Pley uses as many connections as the device has tuners. Everyone watching the same channel shares one."
     },
     "groups": {
       "couldntLoad": "Couldn't load the groups",
@@ -376,6 +380,10 @@
       "justNow": "just now",
       "minutes": "for {{minutes}} min",
       "hoursMinutes": "for {{hours}} h {{minutes}} min"
+    },
+    "device": {
+      "tuners_one": "{{count}} tuner",
+      "tuners_other": "{{count}} tuners"
     }
   }
 }

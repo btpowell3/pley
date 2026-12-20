@@ -11,14 +11,14 @@
 <a href="https://ca.unraid.net/apps/pley-0qqukvc0gs8hmc"><img src="https://img.shields.io/badge/unraid-community%20apps-F15A2C?logo=unraid&logoColor=white" alt="Pley in Unraid's Community Apps"></a>
 <br>
 <!-- latest releases: written by scripts/release.mjs when an app is released -->
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13"><img src="https://img.shields.io/badge/Media%20Server-0.1.27-0284C7" alt="Media Server 0.1.27"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12"><img src="https://img.shields.io/badge/Desktop-0.1.16-0284C7" alt="Desktop 0.1.16"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12"><img src="https://img.shields.io/badge/Android-0.1.28-0284C7" alt="Android 0.1.28"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12"><img src="https://img.shields.io/badge/Samsung%20(web)-0.1.23-0284C7" alt="Samsung (web) 0.1.23"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12"><img src="https://img.shields.io/badge/Samsung-0.1.22-0284C7" alt="Samsung 0.1.22"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12"><img src="https://img.shields.io/badge/LG-0.1.24-0284C7" alt="LG 0.1.24"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12"><img src="https://img.shields.io/badge/Kodi-0.1.19-0284C7" alt="Kodi 0.1.19"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12"><img src="https://img.shields.io/badge/Roku-0.1.21-0284C7" alt="Roku 0.1.21"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20"><img src="https://img.shields.io/badge/Media%20Server-0.1.31-0284C7" alt="Media Server 0.1.31"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16"><img src="https://img.shields.io/badge/Desktop-0.1.17-0284C7" alt="Desktop 0.1.17"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20"><img src="https://img.shields.io/badge/Android-0.1.31-0284C7" alt="Android 0.1.31"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19"><img src="https://img.shields.io/badge/Samsung%20(web)-0.1.26-0284C7" alt="Samsung (web) 0.1.26"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19"><img src="https://img.shields.io/badge/Samsung-0.1.24-0284C7" alt="Samsung 0.1.24"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19"><img src="https://img.shields.io/badge/LG-0.1.26-0284C7" alt="LG 0.1.26"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19"><img src="https://img.shields.io/badge/Kodi-0.1.21-0284C7" alt="Kodi 0.1.21"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19"><img src="https://img.shields.io/badge/Roku-0.1.24-0284C7" alt="Roku 0.1.24"></a>
 <!-- /latest releases -->
 </p>
 
@@ -30,8 +30,10 @@
 ## Features
 
 - Support for Movies, TV Shows, Music and Audiobooks
-- IPTV from M3U playlists and Xtream Codes, with XMLTV guides
+- IPTV from M3U playlists and Xtream Codes, and HDHomeRun tuners, with XMLTV guides
 - HW accelerated transcoding with dynamic quality adjustment
+- Hardware accelerated [Rockchip VPU](deploy/docker/README.md#hardware-transcoding)
+  transcoding on RK3588, RK3568 and similar boards
 - HDR10, HLG and Dolby Vision, tone mapping for SDR screens
 - Skip Intro and Skip Credits
 - Customizable Collections (TMDB, hand-picked or smart)

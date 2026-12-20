@@ -1235,6 +1235,19 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(len(win.made[L.slot_list(L.SEARCH_ROWS, 2, "person")].items), 30)
         self.assertEqual(len(win.made[L.slot_list(L.SEARCH_ROWS, 1, "channel")].items), 20)
 
+    def test_search_rows_come_in_the_servers_order(self):
+        win = FakeWindow()
+        requests_off(self)
+        kinds = ("episode", "show", "movie", "show")
+        items = [{"id": n, "kind": kind, "title": "Doctor Who", "user_state": {}} for n, kind in enumerate(kinds, 1)]
+        win.session.get = lambda path, **query: {"items": items, "people": [{"id": 9, "name": "Lena Okafor"}]}
+        page = window.Search(win)
+        win.show(page)
+        page.search("doctor who")
+        # Each kind where the server first lists it, its titles in the server's order; people after.
+        self.assertEqual([row["key"] for row in page.rows.rows], [window.T("episodes"), window.T("shows"), window.T("movies"), "people"])
+        self.assertEqual([item["id"] for item in page.rows.rows[1]["items"]], [2, 4])
+
     def test_search_when_the_libraries_have_nothing(self):
         win = FakeWindow()
         later = []

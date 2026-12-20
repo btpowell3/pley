@@ -3,7 +3,7 @@
 //! `PUT /api/settings` refuses one that can't, while a choice saved before
 //! (another GPU, another FFmpeg) keeps loading.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::time::Duration;

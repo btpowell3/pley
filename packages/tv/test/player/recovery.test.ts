@@ -90,6 +90,17 @@ describe("audio the TV fails to play", () => {
     expect(v.refusedAudio).toEqual([]);
   });
 
+  it("is refused in streams alone when a stream's failed, and forgotten for a new item", () => {
+    const r = new Recovery();
+    const streamed = { ...audio, streamed: true };
+    expect(r.decide(streamed, "remux", "hevc", "ac3")).toEqual({ kind: "new_session", mode: null, reason: "audio_unplayable" });
+    expect([r.refusedInStreams, r.refusedAudio]).toEqual([["ac3"], []]);
+    // Once per codec there too.
+    expect(r.decide(streamed, "remux", "hevc", "ac3")).toEqual({ kind: "new_session", mode: "transcode", reason: "unplayable" });
+    r.newItem();
+    expect(r.refusedInStreams).toEqual([]);
+  });
+
   it("keeps a fallback's mode", () => {
     const r = new Recovery();
     r.decide(container, "direct", "h264");

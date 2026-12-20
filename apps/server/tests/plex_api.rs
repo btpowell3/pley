@@ -3,7 +3,7 @@
 //! reports and what only administrators may do. tests/plex.rs covers the
 //! basics.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};

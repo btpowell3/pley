@@ -109,9 +109,10 @@ interface SearchTiles<T : Any> {
 }
 
 /**
- * The groups results come in, in the order they show (the web's
- * SearchPage): each kind of item, then people (the Live TV channels found
- * go between them). [look] is how its items are drawn; people are circles.
+ * The groups results come in (the web's SearchPage): each kind of item, in
+ * the order the server first lists it, then people (the Live TV channels
+ * found go between them). [look] is how its items are drawn; people are
+ * circles.
  */
 enum class SearchGroupKind(val look: TileLook, internal val kind: ItemKind?) {
     Movies(TileLook.Poster, ItemKind.Movie),
@@ -178,11 +179,12 @@ data class SearchUiState<T : Any>(
  * What is typed is asked for once typing has paused 250 ms, and only the
  * latest query's answer counts: a newer one replaces a request still on
  * its way. The results already shown stay while the next ones load.
- * Results come in groups: Movies, Shows, Seasons, Episodes, Artists,
- * Albums, Tracks, Live TV, People, each with its count, the server's
- * closest matches first in each. A query is kept among the
- * profile's last 10 searches when it is submitted or one of its results
- * is opened.
+ * Results come in groups: a group per kind of title (Movies, Shows,
+ * Seasons, Episodes, Artists, Albums, Tracks, Books), in the order the
+ * server first lists each kind, then Live TV and People, each with its
+ * count, the server's closest matches first in each. A query is kept
+ * among the profile's last 10 searches when it is submitted or one of its
+ * results is opened.
  */
 class SearchViewModel<T : Any>(
     initialQuery: String,
@@ -418,19 +420,23 @@ class SearchViewModel<T : Any>(
         const val TMDB_PAGES = 3
 
         /**
-         * [results] in their groups and the groups' order (movies, shows,
-         * seasons, episodes, artists, albums, tracks, people), each keeping
-         * the server's order of relevance; empty groups left out. Items of
-         * other kinds (extras) aren't shown, as on the web.
+         * [results] in their groups, each kind of item where the server
+         * first lists it (it lists the titles whose name was typed before
+         * those found by their summary), then people; each group keeps the
+         * server's order of relevance, and empty groups are left out. Items
+         * of other kinds (extras) aren't shown, as on the web.
          */
         fun searchGroups(results: SearchResults): List<Pair<SearchGroupKind, List<Any>>> = buildList {
-            val byKind = results.items.groupBy { it.kind }
-            for (kind in SearchGroupKind.entries) {
-                val items = kind.kind?.let(byKind::get).orEmpty()
-                if (items.isNotEmpty()) add(kind to items)
+            // groupBy keeps the kinds in the order they first appear.
+            for ((kind, items) in results.items.groupBy { it.kind }) {
+                val group = GROUP_OF[kind] ?: continue
+                add(group to items)
             }
             if (results.people.isNotEmpty()) add(SearchGroupKind.People to results.people)
         }
+
+        private val GROUP_OF: Map<ItemKind, SearchGroupKind> =
+            SearchGroupKind.entries.mapNotNull { group -> group.kind?.let { it to group } }.toMap()
 
         /** Where a result opens: artists and albums their music pages, a track its album, the rest their item page. */
         fun opens(item: ItemSummary): PleyKey = when (item.kind) {

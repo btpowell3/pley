@@ -41,7 +41,6 @@
     "reachHint": "Prüf, ob der Server läuft und dieses Gerät in seinem Netzwerk ist.",
     "errorTitle": "Wiedergabefehler",
     "errors": {
-      "noHls": "Dieser Browser kann keine HLS-Streams abspielen.",
       "failed": "Wiedergabe fehlgeschlagen ({{details}}).",
       "cantPlay": "Dieses Video kann in deinem Browser nicht abgespielt werden.",
       "sameSpot": "Dieses Video läuft in diesem Browser nicht: Es bleibt jedes Mal an derselben Stelle stehen.",
@@ -161,7 +160,7 @@
   "find": {
     "notSetUp": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet.",
     "searchNeedsUpdate": "Dieser Server kann keine Untertitel suchen: Er braucht ein Update.",
-    "setUp": "Richte sie unter Einstellungen → Server ein",
+    "setUp": "Richte sie unter Einstellungen → Metadaten ein",
     "language": "Untertitelsprache",
     "fileLanguage": "Sprache der Untertitel",
     "searching": "Wird gesucht…",
@@ -184,7 +183,6 @@
     "stoppedElsewhere": "Die Wiedergabe wurde von einem anderen Gerät gestoppt.",
     "stoppedByAdmin": "Die Wiedergabe wurde vom Administrator des Servers gestoppt.",
     "failed": "Wiedergabe fehlgeschlagen",
-    "noHls": "Dieser Browser kann keine HLS-Streams abspielen",
     "noSound": "Keine Tonausgabe: Prüf die Lautsprecher oder Kopfhörer"
   },
   "book": {
@@ -193,5 +191,10 @@
     "back_other": "{{count}} Sekunden zurück",
     "forward_one": "{{count}} Sekunde vor",
     "forward_other": "{{count}} Sekunden vor"
+  },
+  "noStreams": {
+    "gstreamer": "GStreamer fehlt. Installier bitte die GStreamer-Plugins deiner Distribution.",
+    "mse": "Media Source Extensions sind ausgeschaltet. Schalte in Firefox media.mediasource.enabled in about:config ein.",
+    "formats": "Dieser Browser kann Pleys Streams nicht abspielen. Schalte in Firefox media.mediasource.mp4.enabled in about:config ein."
   }
 }

@@ -1,7 +1,7 @@
 //! The language Pley is in: each account's own, the device's, and the
 //! server language (Settings → General) (docs/API.md, "Language").
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};

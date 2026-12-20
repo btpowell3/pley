@@ -827,9 +827,12 @@ With reduced motion they change in place.
 
 Search asks the server for up to 200 titles, 200 people and 200 Live TV
 channels (`GET /api/search?limit=200`), the most it gives, and shows every
-one: a row per group (Movies, Shows, Seasons, Episodes, Artists, Albums,
-Tracks, Live TV, People) on phones and TVs, each scrolling sideways, with
-no See all. TMDB's Discover row comes after them ([Requests](#requests)).
+one: a row per group on phones and TVs, each scrolling sideways, with no
+See all. The groups of titles (Movies, Shows, Seasons, Episodes, Artists,
+Albums, Tracks, Books) come in the order the server first lists each kind,
+which puts the titles whose name was typed before those found by the
+words of their summary; Live TV and People follow them. TMDB's Discover
+row comes after them ([Requests](#requests)).
 
 ### Up Next
 
