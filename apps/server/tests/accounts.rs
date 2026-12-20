@@ -739,15 +739,20 @@ async fn search_engines_are_asked_not_to_index_the_server() {
     assert!(robots.headers[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/plain"));
 
     let tag = |reply: &Reply| reply.headers.get("x-robots-tag").map(|v| v.to_str().unwrap().to_owned());
-    for uri in ["/", "/login", "/robots.txt", "/api/health", "/api/library", "/api/no-such-endpoint"] {
+    // Pages, a public answer, one that needs a sign-in, and one for nothing.
+    for uri in ["/", "/login", "/robots.txt", "/api/health", "/api/libraries", "/api/no-such-endpoint"] {
         let reply = app.call(Method::GET, uri, None, None, &[]).await;
         assert_eq!(tag(&reply).as_deref(), Some("noindex, nofollow"), "{uri}: {}", reply.status);
+        if uri == "/api/libraries" {
+            assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
+        }
     }
     let page = app.call(Method::GET, "/", None, None, &[]).await;
     assert!(page.text().contains("<title>pley</title>"), "the web app's page");
 
     // The compatibility APIs, on pley's port and on their own.
     let plex = app.call(Method::GET, "/identity", None, None, &[]).await;
+    assert!(plex.text().contains("MediaContainer"), "Plex's answer, not the web app's page");
     assert_eq!(tag(&plex).as_deref(), Some("noindex, nofollow"), "Plex on pley's port");
     let plex = app.plex.clone().oneshot(Request::get("/identity").body(Body::empty()).unwrap()).await.unwrap();
     assert_eq!(plex.headers()["x-robots-tag"], "noindex, nofollow", "Plex on its own port");

@@ -290,7 +290,8 @@ Requests are told apart like this:
 
 Responses are never pages: they carry `Content-Security-Policy:
 default-src 'none'` (with `sandbox` on Pley's port), `X-Frame-Options:
-DENY`, `X-Content-Type-Options: nosniff`, `X-Plex-Protocol: 1.0`,
+DENY`, `X-Content-Type-Options: nosniff`, `X-Robots-Tag: noindex,
+nofollow`, `X-Plex-Protocol: 1.0`,
 `Access-Control-Allow-Origin: *` and `Cache-Control: no-cache` unless set
 otherwise. On Pley's port, paths both answer vary with `X-Plex-Token` and
 `X-Plex-Client-Identifier` for caches.
@@ -661,8 +662,9 @@ Requests are told apart like this:
 Paths and query parameters are read in any case (`/Items` and `/items`,
 `ParentId` and `parentId`), and lists repeated or joined by commas. Answers
 are never pages: they carry `Content-Security-Policy: default-src 'none';
-frame-ancestors 'none'; sandbox`, `X-Frame-Options: DENY` and
-`X-Content-Type-Options: nosniff`, and errors are plain text. The API
+frame-ancestors 'none'; sandbox`, `X-Frame-Options: DENY`,
+`X-Content-Type-Options: nosniff` and `X-Robots-Tag: noindex, nofollow`,
+and errors are plain text. The API
 needs the server's `secret.key` ([STORAGE.md](STORAGE.md)), from which its
 ids are made: without one it can use, it answers `503`.
 
