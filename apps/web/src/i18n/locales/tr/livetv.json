@@ -46,9 +46,9 @@
   "page": {
     "notOpenHint": "Bir yönetici bunu Ayarlar → Canlı TV’den açabilir.",
     "setUpTitle": "Pley’de TV izleyin",
-    "setUpHint": "IPTV sağlayıcınızın çalma listesini veya Xtream Codes hesabını ekleyin: Pley kanallarını ve yayın akışını okur, herkes bu sunucu üzerinden izler.",
+    "setUpHint": "IPTV sağlayıcınızın çalma listesini, Xtream Codes hesabını ya da bir HDHomeRun alıcısını ekleyin: Pley kanallarını ve yayın akışını okur, herkes bu sunucu üzerinden izler.",
     "noChannelsTitle": "Henüz kanal yok",
-    "noChannelsHint": "Bir yönetici IPTV sağlayıcısı eklediğinde kanallar burada görünür.",
+    "noChannelsHint": "Bir yönetici IPTV sağlayıcısı ya da alıcı eklediğinde kanallar burada görünür.",
     "setUp": "Canlı TV’yi kur",
     "hideCategories": "Kategorileri gizle",
     "showCategories": "Kategorileri göster",
@@ -131,7 +131,7 @@
     "noMatch": "Eşleşen kanal yok."
   },
   "settings": {
-    "intro": "IPTV kanallarınız ve yayın akışları, bu sunucu üzerinden izlenir.",
+    "intro": "IPTV sağlayıcılarından ve alıcılardan gelen kanallarınız ve yayın akışları, bu sunucu üzerinden izlenir.",
     "openLiveTv": "Canlı TV’yi aç",
     "editName": "Düzenle: {{name}}",
     "showName": "Göster: {{name}}",
@@ -190,7 +190,7 @@
       "title": "Kaynaklar",
       "hint": "Kanalların geldiği yerler. Kanallar ve yayın akışları kendiliğinden yeniden okunur.",
       "add": "Kaynak ekle",
-      "noneTitle": "Henüz IPTV kaynağı yok",
+      "noneTitle": "Henüz kaynak yok",
       "noneHint": "Sağlayıcınızın M3U çalma listesini veya Xtream Codes hesabını ekleyin. Kanalları ve yayın akışı, izlemesine izin verdiğiniz herkes için Canlı TV’de görünür.",
       "addFirst": "Bir kaynak ekle",
       "removeTitle": "{{name}} kaldırılsın mı?",
@@ -231,12 +231,12 @@
     "source": {
       "saved": "Kaynak kaydedildi",
       "added": "Kaynak eklendi: kanalları okunuyor",
-      "addTitle": "IPTV kaynağı ekle",
+      "addTitle": "Canlı TV kaynağı ekle",
       "test": "Dene",
       "add": "Kaynak ekle",
       "kind": "Kaynak türü",
       "m3u": "M3U çalma listesi",
-      "m3uText": "Bir çalma listesinin adresi: çoğu sağlayıcının verdiği budur, HDHomeRun alıcıları da öyle.",
+      "m3uText": "Bir çalma listesinin adresi: çoğu sağlayıcının verdiği budur.",
       "xtreamText": "Kullanıcı adı ve parolası olan bir sunucu: kanallar, gruplar ve yayın akışı onunla birlikte gelir.",
       "name": "Ad",
       "nameHint": "Listelerde görünen adı. Sağlayıcının adresini kullanmak için boş bırakın.",
@@ -268,7 +268,12 @@
       "foundGroups_one": "{{count, number}} grup",
       "foundGroups_other": "{{count, number}} grup",
       "guideFound": "Yayın akışı:",
-      "noGuide": "Yayın akışı yok: yayındakileri görmek için bir yayın akışı adresi ekleyin."
+      "noGuide": "Yayın akışı yok: yayındakileri görmek için bir yayın akışı adresi ekleyin.",
+      "hdhomerunText": "Ağınızdaki bir TV alıcısı: anten ya da kablodan kanallar, yayın akışıyla birlikte.",
+      "address": "Adres",
+      "addressHint": "Ağınızdaki adı ya da IP adresi; örneğin hdhomerun.local veya 192.168.1.20.",
+      "guideHintHdhomerun": "SiliconDust'ın yayın akışı için boş bırakın: 2 gün ileriye, DVR aboneliğiyle 14 gün.",
+      "tunersNote": "Pley, cihazda kaç alıcı varsa o kadar bağlantı kullanır. Aynı kanalı izleyen herkes tek bağlantıyı paylaşır."
     },
     "groups": {
       "couldntLoad": "Gruplar yüklenemedi",
@@ -375,6 +380,10 @@
       "justNow": "az önce",
       "minutes": "{{minutes}} dakikadır",
       "hoursMinutes": "{{hours}} saat {{minutes}} dakikadır"
+    },
+    "device": {
+      "tuners_one": "{{count}} alıcı",
+      "tuners_other": "{{count}} alıcı"
     }
   }
 }

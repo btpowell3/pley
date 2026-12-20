@@ -601,6 +601,17 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   come from wherever the provider's lists say, plain HTTP included, as its
   streams do, up to 1 MB for a logo and 4 MB for a picture, and are kept
   only when they are JPEG, PNG, WebP or GIF.
+- An HDHomeRun is reached only at the address an administrator typed,
+  over plain HTTP as the device serves it, and no redirect is followed:
+  its answers are read up to 64 KiB (`discover.json`) and 8 MiB (its
+  channels), and channels whose address isn't the device's, or that carry
+  DRM, are left out. Its streams must be MPEG-TS, never a playlist sending
+  Pley elsewhere. With no guide of its own, its guide comes from
+  SiliconDust (`api.hdhomerun.com`) over HTTPS, read with the key the
+  device gives at that moment, which is never stored, logged or shown,
+  no more than once a day at a random time, at most hourly when an
+  administrator asks, and an hour after a read that failed. Between reads,
+  the copy last read is read again.
 - A profile picture is decoded only up to 4096 pixels.
 - What the metadata services answer is read up to a limit, whatever its
   headers say, and refused past it: 32 MiB from TMDB, 16 MiB from TheTVDB,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, CircleCheck, FileText, KeyRound, TriangleAlert } from "lucide-react";
+import { Antenna, ChevronDown, CircleCheck, FileText, KeyRound, TriangleAlert } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { useAddSource, useTestSource, useUpdateSource, type LiveSource, type SourceInput, type SourceKind, type SourceTest } from "@/api/livetv";
@@ -7,7 +7,7 @@ import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { Button, Field, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { accountLine } from "./common";
+import { accountLine, deviceLine } from "./common";
 
 function blank(kind: SourceKind): SourceInput {
   return {
@@ -60,6 +60,7 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
     setTestError(null);
   };
   const xtream = form.kind === "xtream";
+  const device = form.kind === "hdhomerun";
   const saving = add.isPending || update.isPending;
   const body = (): SourceInput => {
     const out = { ...form, name: form.name.trim() || defaultName(form) };
@@ -127,7 +128,7 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
         }}
       >
         {!source ? (
-          <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t("settings.source.kind")}>
+          <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label={t("settings.source.kind")}>
             <KindCard
               active={form.kind === "m3u"}
               onClick={() => set("kind", "m3u")}
@@ -141,6 +142,13 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
               icon={<KeyRound className="size-5" />}
               title="Xtream Codes"
               text={t("settings.source.xtreamText")}
+            />
+            <KindCard
+              active={device}
+              onClick={() => set("kind", "hdhomerun")}
+              icon={<Antenna className="size-5" />}
+              title="HDHomeRun"
+              text={t("settings.source.hdhomerunText")}
             />
           </div>
         ) : null}
@@ -187,6 +195,18 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
               </Field>
             </div>
           </>
+        ) : device ? (
+          <Field label={t("settings.source.address")} htmlFor="live-url" hint={t("settings.source.addressHint")}>
+            <TextInput
+              id="live-url"
+              value={form.url}
+              onChange={(e) => set("url", e.target.value)}
+              placeholder="hdhomerun.local"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </Field>
         ) : (
           <Field label={t("settings.source.playlist")} htmlFor="live-url" hint={t("settings.source.playlistHint")}>
             <TextInput
@@ -201,11 +221,17 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
           </Field>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
+        <div className={cn("grid gap-4", !device && "sm:grid-cols-[1fr_9rem]")}>
           <Field
             label={t("settings.source.guide")}
             htmlFor="live-guide"
-            hint={xtream ? t("settings.source.guideHintXtream") : t("settings.source.guideHintM3u")}
+            hint={
+              xtream
+                ? t("settings.source.guideHintXtream")
+                : device
+                  ? t("settings.source.guideHintHdhomerun")
+                  : t("settings.source.guideHintM3u")
+            }
           >
             <TextInput
               id="live-guide"
@@ -217,19 +243,25 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
               spellCheck={false}
             />
           </Field>
-          <Field label={t("settings.source.connections")} htmlFor="live-conn" hint={t("settings.source.connectionsHint")}>
-            <TextInput
-              id="live-conn"
-              type="number"
-              min={0}
-              max={100}
-              value={form.max_connections}
-              onChange={(e) => set("max_connections", Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
-            />
-          </Field>
+          {device ? null : (
+            <Field label={t("settings.source.connections")} htmlFor="live-conn" hint={t("settings.source.connectionsHint")}>
+              <TextInput
+                id="live-conn"
+                type="number"
+                min={0}
+                max={100}
+                value={form.max_connections}
+                onChange={(e) => set("max_connections", Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+              />
+            </Field>
+          )}
         </div>
         <p className="-mt-2 text-xs text-subtle">
-          <Trans t={t} i18nKey="settings.source.connectionsNote" components={{ strong: <strong className="font-medium text-muted" /> }} />
+          {device ? (
+            t("settings.source.tunersNote")
+          ) : (
+            <Trans t={t} i18nKey="settings.source.connectionsNote" components={{ strong: <strong className="font-medium text-muted" /> }} />
+          )}
         </p>
 
         <label htmlFor="live-sort" className="flex items-start gap-3 text-sm">
@@ -260,7 +292,7 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
           </span>
         </label>
 
-        <div>
+        <div hidden={device}>
           <button
             type="button"
             onClick={() => setAdvanced((a) => !a)}
@@ -290,6 +322,7 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
                 })}
               </div>
               {result.account ? <div className="mt-0.5 text-muted">{accountLine(result.account)}</div> : null}
+              {result.device ? <div className="mt-0.5 text-muted">{deviceLine(result.device)}</div> : null}
               <div className="mt-0.5 truncate text-muted">
                 {result.guide_url ? (
                   <>
@@ -314,8 +347,10 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
 }
 
 function defaultName(form: SourceInput): string {
+  const url = form.url.trim();
   try {
-    return new URL(form.url.trim()).hostname;
+    // A tuner's address is typed without its scheme: hdhomerun.local, 192.168.1.20.
+    return new URL(form.kind === "hdhomerun" && !url.includes("://") ? `http://${url}` : url).hostname;
   } catch {
     return "";
   }

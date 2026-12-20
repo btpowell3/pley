@@ -50,9 +50,9 @@
   "page": {
     "notOpenHint": "Administrator może ją udostępnić w sekcji Ustawienia → TV na żywo.",
     "setUpTitle": "Oglądaj telewizję w aplikacji Pley",
-    "setUpHint": "Dodaj playlistę od swojego dostawcy IPTV albo konto Xtream Codes: Pley wczytuje kanały i program TV, a wszyscy oglądają przez ten serwer.",
+    "setUpHint": "Dodaj playlistę od swojego dostawcy IPTV, konto Xtream Codes albo tuner HDHomeRun: Pley wczytuje kanały i program TV, a wszyscy oglądają przez ten serwer.",
     "noChannelsTitle": "Nie ma jeszcze kanałów",
-    "noChannelsHint": "Kanały pojawią się tutaj, gdy administrator doda dostawcę IPTV.",
+    "noChannelsHint": "Kanały pojawią się tutaj, gdy administrator doda dostawcę IPTV lub tuner.",
     "setUp": "Skonfiguruj TV na żywo",
     "hideCategories": "Ukryj kategorie",
     "showCategories": "Pokaż kategorie",
@@ -141,7 +141,7 @@
     "noMatch": "Brak pasujących kanałów."
   },
   "settings": {
-    "intro": "Twoje kanały IPTV i ich program TV, oglądane przez ten serwer.",
+    "intro": "Twoje kanały od dostawców IPTV i z tunerów oraz ich program TV, oglądane przez ten serwer.",
     "openLiveTv": "Otwórz TV na żywo",
     "editName": "Edytuj: {{name}}",
     "showName": "Pokaż: {{name}}",
@@ -204,7 +204,7 @@
       "title": "Źródła",
       "hint": "Skąd pochodzą kanały. Kanały i program TV odświeżają się automatycznie.",
       "add": "Dodaj źródło",
-      "noneTitle": "Nie ma jeszcze źródeł IPTV",
+      "noneTitle": "Nie ma jeszcze źródeł",
       "noneHint": "Dodaj playlistę M3U od swojego dostawcy albo konto Xtream Codes. Kanały i program TV pojawią się w TV na żywo dla wszystkich, którym pozwolisz oglądać.",
       "addFirst": "Dodaj źródło",
       "removeTitle": "Usunąć {{name}}?",
@@ -253,12 +253,12 @@
     "source": {
       "saved": "Zapisano źródło",
       "added": "Dodano źródło: trwa wczytywanie kanałów",
-      "addTitle": "Dodaj źródło IPTV",
+      "addTitle": "Dodaj źródło telewizji na żywo",
       "test": "Sprawdź",
       "add": "Dodaj źródło",
       "kind": "Rodzaj źródła",
       "m3u": "Playlista M3U",
-      "m3uText": "Adres playlisty: to, co daje większość dostawców, a także tunery HDHomeRun.",
+      "m3uText": "Adres playlisty: to, co daje większość dostawców.",
       "xtreamText": "Serwer z nazwą użytkownika i hasłem, który od razu podaje kanały, grupy i program TV.",
       "name": "Nazwa",
       "nameHint": "Tak źródło będzie się nazywać na listach. Zostaw puste, aby użyć adresu dostawcy.",
@@ -296,7 +296,12 @@
       "foundGroups_many": "{{count, number}} grupach",
       "foundGroups_other": "{{count, number}} grupy",
       "guideFound": "Program TV:",
-      "noGuide": "Brak programu TV: dodaj jego adres, aby widzieć, co jest nadawane."
+      "noGuide": "Brak programu TV: dodaj jego adres, aby widzieć, co jest nadawane.",
+      "hdhomerunText": "Tuner TV w Twojej sieci: kanały z anteny lub kablówki, z programem TV.",
+      "address": "Adres",
+      "addressHint": "Jego nazwa lub adres IP w Twojej sieci, np. hdhomerun.local albo 192.168.1.20.",
+      "guideHintHdhomerun": "Zostaw puste, aby użyć programu TV od SiliconDust: 2 dni naprzód albo 14 z ich subskrypcją DVR.",
+      "tunersNote": "Pley używa tylu połączeń, ile tunerów ma urządzenie. Wszyscy oglądający ten sam kanał dzielą jedno."
     },
     "groups": {
       "couldntLoad": "Nie udało się wczytać grup",
@@ -427,6 +432,12 @@
       "justNow": "od chwili",
       "minutes": "od {{minutes}} min",
       "hoursMinutes": "od {{hours}} h {{minutes}} min"
+    },
+    "device": {
+      "tuners_one": "{{count}} tuner",
+      "tuners_few": "{{count}} tunery",
+      "tuners_many": "{{count}} tunerów",
+      "tuners_other": "{{count}} tunera"
     }
   }
 }

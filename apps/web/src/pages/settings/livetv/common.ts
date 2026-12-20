@@ -1,4 +1,4 @@
-import type { LivePlan, XtreamAccount } from "@/api/livetv";
+import type { HdhomerunDevice, LivePlan, XtreamAccount } from "@/api/livetv";
 import { currentLocale, t } from "@/i18n";
 import { writeDate } from "@/i18n/dates";
 
@@ -10,6 +10,14 @@ export function accountLine(a: XtreamAccount): string {
     parts.push(t(a.expires_at * 1000 < Date.now() ? "settings.account.expired" : "settings.account.expires", { ns: "livetv", date }));
   } else parts.push(t("settings.account.noExpiry", { ns: "livetv" }));
   if (a.max_connections != null) parts.push(t("settings.account.connections", { ns: "livetv", count: a.max_connections }));
+  return parts.join(" · ");
+}
+
+/** "HDHomeRun FLEX 4K · HDFX-4K · 4 tuners": what a tuner says it is. */
+export function deviceLine(d: HdhomerunDevice): string {
+  const parts = [d.name];
+  if (d.model && d.model !== d.name) parts.push(d.model);
+  parts.push(t("settings.device.tuners", { ns: "livetv", count: d.tuners }));
   return parts.join(" · ");
 }
 

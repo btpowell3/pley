@@ -101,6 +101,8 @@ pub struct Played {
 
 /// How a provider refusing the account (not the channel) begins.
 const REFUSED: &str = "the provider refused it";
+/// How an HDHomeRun with no tuner free begins: the channel isn't offline.
+const NO_TUNER: &str = "no tuner is free";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -461,6 +463,8 @@ struct Tuner {
     source_name: String,
     url: String,
     user_agent: String,
+    /// An HDHomeRun's channel ([`Tune::device`]).
+    device: bool,
     started_at: i64,
     feed: Mutex<Feed>,
     state: Mutex<TunerState>,
@@ -540,6 +544,8 @@ pub struct Tuners {
     transcoder: Arc<Transcoder>,
     events: EventBus,
     http: reqwest::Client,
+    /// HDHomeRuns' streams: redirects elsewhere aren't followed.
+    device_http: reqwest::Client,
     tuners: Mutex<HashMap<i64, Arc<Tuner>>>,
     viewers: Mutex<HashMap<String, Viewer>>,
     /// Decisions to start a tuner, one at a time (they count connections).
@@ -559,6 +565,9 @@ pub struct Tune<'a> {
     pub source_name: String,
     pub max_connections: i64,
     pub user_agent: String,
+    /// The source is an HDHomeRun ([`super::hdhomerun`]): its streams are
+    /// MPEG-TS from the device itself, and a `503` means no tuner is free.
+    pub device: bool,
 }
 
 impl Tuners {
@@ -566,12 +575,14 @@ impl Tuners {
         transcoder: Arc<Transcoder>,
         events: EventBus,
         http: reqwest::Client,
+        device_http: reqwest::Client,
         played: mpsc::UnboundedSender<Played>,
     ) -> Arc<Self> {
         Arc::new(Self {
             transcoder,
             events,
             http,
+            device_http,
             tuners: Mutex::default(),
             viewers: Mutex::default(),
             starting: tokio::sync::Mutex::new(()),
@@ -905,6 +916,7 @@ impl Tuners {
             source_name: tune.source_name.clone(),
             url: tune.channel.stream_url.clone(),
             user_agent: tune.user_agent.clone(),
+            device: tune.device,
             started_at: now(),
             feed: Mutex::new(Feed::new()),
             state: Mutex::new(TunerState::default()),
@@ -914,7 +926,8 @@ impl Tuners {
         });
         tracing::info!(channel = tuner.channel_id, name = %tuner.channel_name, source = %tuner.source_name, "live channel tuned");
         self.tuners.lock().insert(tuner.channel_id, tuner.clone());
-        let (http, t) = (self.http.clone(), tuner.clone());
+        let http = if tune.device { self.device_http.clone() } else { self.http.clone() };
+        let t = tuner.clone();
         tokio::spawn(async move { pull(t, http).await });
         Ok(tuner)
     }
@@ -1525,13 +1538,16 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
             Err(why) => why,
         };
         refused = why.starts_with(REFUSED);
+        // A device with no tuner free says so: trying again soon won't change it.
+        let no_tuner = why.starts_with(NO_TUNER);
         tracing::info!(channel = tuner.channel_id, attempt = failures, "live channel's connection broke: {why}");
         {
             let mut state = tuner.state.lock();
             state.error = Some(why);
             state.connected = false;
         }
-        if failures >= ATTEMPTS {
+        if failures >= ATTEMPTS || no_tuner {
+            refused |= no_tuner;
             break;
         }
         let wait = Duration::from_millis(500 * (1 << failures.min(4)));
@@ -1542,7 +1558,10 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
     }
     let gave_nothing = tuner.state.lock().bytes_in == 0;
     // Nothing ever came for it, and not for want of a connection: offline.
-    if gave_nothing && !refused && !tuner.stop.is_cancelled() {
+    // Not a tuner's channel: an antenna's signal comes and goes, and with
+    // nothing trying its channels again (a try would take a tuner), it would
+    // stay hidden for good.
+    if gave_nothing && !refused && !tuner.device && !tuner.stop.is_cancelled() {
         let _ = tuner.played.send(Played { channel_id: tuner.channel_id, played: false });
     }
     tuner.state.lock().ended = true;
@@ -1560,6 +1579,12 @@ async fn pull_once(tuner: &Tuner, http: &reqwest::Client) -> Result<(), String> 
         .map_err(|_| "the provider didn't answer".to_owned())?
         .map_err(|e| super::describe(&e))?;
     let status = resp.status();
+    if tuner.device && !status.is_success() {
+        let header = resp.headers().get("x-hdhomerun-error").and_then(|v| v.to_str().ok());
+        if let Some(why) = super::hdhomerun::no_tuner(header) {
+            return Err(format!("{NO_TUNER}: {why}"));
+        }
+    }
     if !status.is_success() {
         return Err(match status.as_u16() {
             401 | 403 | 458 | 509 => {
@@ -1576,7 +1601,12 @@ async fn pull_once(tuner: &Tuner, http: &reqwest::Client) -> Result<(), String> 
         .unwrap_or_default()
         .to_ascii_lowercase();
     let url = resp.url().clone();
-    if content_type.contains("mpegurl") || url.path().to_ascii_lowercase().ends_with(".m3u8") {
+    // A tuner sends MPEG-TS: a playlist would send Pley on to addresses elsewhere.
+    let playlist_path = url.path().to_ascii_lowercase().ends_with(".m3u8");
+    if tuner.device && (content_type.contains("mpegurl") || content_type.contains("text") || playlist_path) {
+        return Err("the HDHomeRun didn't send a video stream".to_owned());
+    }
+    if content_type.contains("mpegurl") || playlist_path {
         let text = read_text(resp).await?;
         return pull_hls(tuner, http, url, text).await;
     }
@@ -1584,7 +1614,7 @@ async fn pull_once(tuner: &Tuner, http: &reqwest::Client) -> Result<(), String> 
         match tokio::time::timeout(STALL, resp.chunk()).await {
             Ok(Ok(Some(chunk))) => {
                 // An HLS playlist served as something else.
-                if tuner.state.lock().bytes_in == 0 && chunk.starts_with(b"#EXTM3U") {
+                if !tuner.device && tuner.state.lock().bytes_in == 0 && chunk.starts_with(b"#EXTM3U") {
                     let mut text = String::from_utf8_lossy(&chunk).into_owned();
                     text.push_str(&read_text(resp).await?);
                     return pull_hls(tuner, http, url, text).await;

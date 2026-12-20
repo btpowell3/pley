@@ -192,8 +192,14 @@ impl AppState {
             config.cache_dir(),
             stopping.clone(),
         );
-        let live =
-            crate::livetv::LiveTv::new(db.clone(), events.clone(), transcoder.clone(), config.cache_dir()).await?;
+        let live = crate::livetv::LiveTv::new(
+            db.clone(),
+            events.clone(),
+            transcoder.clone(),
+            config.cache_dir(),
+            config.silicondust.clone(),
+        )
+        .await?;
         let auth = AuthService::new(db.clone());
         let oauth = crate::oauth::AuthorizationServer::new(&config);
         let two_step = crate::two_step::TwoStep::new(db.clone(), &config.data_dir);

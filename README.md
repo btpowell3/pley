@@ -30,7 +30,7 @@
 ## Features
 
 - Support for Movies, TV Shows, Music and Audiobooks
-- IPTV from M3U playlists and Xtream Codes, with XMLTV guides
+- IPTV from M3U playlists and Xtream Codes, and HDHomeRun tuners, with XMLTV guides
 - HW accelerated transcoding with dynamic quality adjustment
 - Hardware accelerated [Rockchip VPU](deploy/docker/README.md#hardware-transcoding)
   transcoding on RK3588, RK3568 and similar boards

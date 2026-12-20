@@ -44,9 +44,9 @@
   "page": {
     "notOpenHint": "管理者が設定 → ライブTVで利用できるようにできます。",
     "setUpTitle": "Pleyでテレビを視聴",
-    "setUpHint": "IPTVプロバイダーのプレイリストまたはXtream Codesアカウントを追加してください。Pleyがチャンネルと番組表を読み込み、全員がこのサーバー経由で視聴します。",
+    "setUpHint": "IPTVプロバイダーのプレイリスト、Xtream Codesアカウント、またはHDHomeRunチューナーを追加してください。Pleyがチャンネルと番組表を読み込み、全員がこのサーバー経由で視聴します。",
     "noChannelsTitle": "まだチャンネルがありません",
-    "noChannelsHint": "管理者がIPTVプロバイダーを追加すると、ここにチャンネルが表示されます。",
+    "noChannelsHint": "管理者がIPTVプロバイダーまたはチューナーを追加すると、ここにチャンネルが表示されます。",
     "setUp": "ライブTVを設定",
     "hideCategories": "カテゴリーを隠す",
     "showCategories": "カテゴリーを表示",
@@ -126,7 +126,7 @@
     "noMatch": "一致するチャンネルはありません。"
   },
   "settings": {
-    "intro": "IPTVのチャンネルと番組表を、このサーバー経由で視聴できます。",
+    "intro": "IPTVプロバイダーやチューナーのチャンネルと番組表を、このサーバー経由で視聴できます。",
     "openLiveTv": "ライブTVを開く",
     "editName": "{{name}}を編集",
     "showName": "{{name}}を表示",
@@ -183,7 +183,7 @@
       "title": "ソース",
       "hint": "チャンネルの取得元です。チャンネルと番組表は自動的に再読み込みされます。",
       "add": "ソースを追加",
-      "noneTitle": "まだIPTVソースがありません",
+      "noneTitle": "まだソースがありません",
       "noneHint": "プロバイダーのM3UプレイリストまたはXtream Codesアカウントを追加してください。チャンネルと番組表がライブTVに表示され、視聴を許可した全員が見られます。",
       "addFirst": "ソースを追加",
       "removeTitle": "{{name}}を削除しますか？",
@@ -220,12 +220,12 @@
     "source": {
       "saved": "ソースを保存しました",
       "added": "ソースを追加しました。チャンネルを読み込んでいます",
-      "addTitle": "IPTVソースを追加",
+      "addTitle": "ライブTVのソースを追加",
       "test": "テスト",
       "add": "ソースを追加",
       "kind": "ソースの種類",
       "m3u": "M3Uプレイリスト",
-      "m3uText": "プレイリストのアドレス。ほとんどのプロバイダーが提供する形式で、HDHomeRunチューナーにも使えます。",
+      "m3uText": "プレイリストのアドレス。ほとんどのプロバイダーが提供する形式です。",
       "xtreamText": "ユーザー名とパスワードで使うサーバー。チャンネル、グループ、番組表がまとめて取得できます。",
       "name": "名前",
       "nameHint": "一覧での表示名です。空欄にするとプロバイダーのアドレスを使います。",
@@ -254,7 +254,12 @@
       "foundChannels_other": "{{count, number}}チャンネル",
       "foundGroups_other": "{{count, number}}グループ",
       "guideFound": "番組表：",
-      "noGuide": "番組表がありません。放送内容を表示するには番組表のアドレスを追加してください。"
+      "noGuide": "番組表がありません。放送内容を表示するには番組表のアドレスを追加してください。",
+      "hdhomerunText": "ネットワーク上のテレビチューナー。アンテナやケーブルのチャンネルを番組表付きで視聴できます。",
+      "address": "アドレス",
+      "addressHint": "ネットワーク上での名前またはIPアドレス（hdhomerun.local、192.168.1.20など）。",
+      "guideHintHdhomerun": "空欄にするとSiliconDustの番組表を使います。2日先まで、同社のDVRサービスを契約していれば14日先までです。",
+      "tunersNote": "Pleyは機器のチューナー数と同じ数の接続を使います。同じチャンネルを視聴する全員で1件の接続を共有します。"
     },
     "groups": {
       "couldntLoad": "グループを読み込めませんでした",
@@ -349,6 +354,9 @@
       "justNow": "たった今",
       "minutes": "{{minutes}}分間",
       "hoursMinutes": "{{hours}}時間{{minutes}}分間"
+    },
+    "device": {
+      "tuners_other": "チューナー{{count}}基"
     }
   }
 }
