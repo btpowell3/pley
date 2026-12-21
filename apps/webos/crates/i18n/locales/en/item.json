@@ -35,8 +35,7 @@
   },
   "episodes": {
     "season": "Season {{number}}",
-    "episode": "Episode {{number}}",
-    "aired": "Aired {{date}}"
+    "episode": "Episode {{number}}"
   },
   "roles": {
     "actor": "Actor",

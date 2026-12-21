@@ -16,7 +16,6 @@
     <string name="tv_item_directed_by">Yönetmen</string>
     <string name="tv_item_credits_created_by">Yaratıcı</string>
     <string name="tv_item_starring">Başrollerde</string>
-    <string name="tv_item_aired">Yayın tarihi: %1$s</string>
     <string name="tv_item_extras">Ekstralar</string>
     <string name="tv_item_cast">Oyuncular</string>
     <string name="tv_item_guest_stars">Konuk oyuncular</string>

@@ -265,6 +265,21 @@ pub fn meta(d: &ItemDetail, file: Option<&MediaFile>, seasons: &[ItemSummary]) -
     }
 }
 
+/// The metadata line of an episode the info block shows: when it aired, its runtime and its
+/// critics' rating. The page's content rating is drawn with it; the quality badges are left out,
+/// as they are of the version the page plays.
+pub fn episode_meta(e: &ItemSummary) -> Meta {
+    Meta {
+        facts: [medium_date(e.release_date.as_deref()), format_runtime(e.duration_ms)]
+            .into_iter()
+            .filter(|f| !f.trim().is_empty())
+            .collect(),
+        content_rating: None,
+        rating: e.rating.filter(|r| *r > 0.0).map(|r| pley_i18n::decimal(r, 1)),
+        badges: Vec::new(),
+    }
+}
+
 /// A line of who made a title: its role and up to four people (`CrewLine`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CrewLine {
@@ -711,6 +726,24 @@ mod tests {
             ItemSummary { index: Some(2), year: Some(2024), ..ItemSummary::default() },
         ];
         assert_eq!(meta(&show, None, &seasons).facts, vec!["2 seasons".to_string(), "2021-2024".to_string()]);
+    }
+
+    #[test]
+    fn an_episode_in_the_info_block_has_its_own_metadata_line() {
+        let e = ItemSummary {
+            kind: ItemKind::Episode,
+            release_date: Some("2024-03-12".into()),
+            duration_ms: Some(58 * 60_000),
+            rating: Some(8.1),
+            ..ItemSummary::default()
+        };
+        let m = episode_meta(&e);
+        assert_eq!(m.facts, vec!["Mar 12, 2024".to_string(), "58 min".to_string()]);
+        assert_eq!(m.rating.as_deref(), Some("8.1"));
+        assert!(m.content_rating.is_none() && m.badges.is_empty());
+        // Nothing known, nothing said.
+        let bare = episode_meta(&ItemSummary { rating: Some(0.0), ..ItemSummary::default() });
+        assert_eq!(bare, Meta::default());
     }
 
     #[test]

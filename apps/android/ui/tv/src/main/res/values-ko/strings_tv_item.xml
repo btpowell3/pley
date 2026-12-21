@@ -16,7 +16,6 @@
     <string name="tv_item_directed_by">감독</string>
     <string name="tv_item_credits_created_by">제작</string>
     <string name="tv_item_starring">출연</string>
-    <string name="tv_item_aired">%1$s 방영</string>
     <string name="tv_item_extras">부가 영상</string>
     <string name="tv_item_cast">출연진</string>
     <string name="tv_item_guest_stars">게스트 출연</string>

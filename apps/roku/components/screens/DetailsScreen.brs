@@ -522,13 +522,26 @@ end sub
 sub fillInfo(tile as dynamic)
     if m.detail = invalid then return
     m.infoTitle.text = m.detail.heading
-    parts = []
-    if m.detail.context <> invalid and m.detail.context <> "" then parts.Push({ text: m.detail.context })
-    parts.Append(m.line.parts)
-    m.infoLine.parts = parts
     m.infoTile = invalid
     infoFor(tile, true)
 end sub
+
+' The info block's line: the page's, or along the episodes the episode's
+' own (when it aired, the page's content rating, its rating), as Android
+' TV's.
+function infoParts(tile as dynamic) as object
+    parts = []
+    if tile = invalid
+        if m.detail.context <> invalid and m.detail.context <> "" then parts.Push({ text: m.detail.context })
+        parts.Append(m.line.parts)
+        return parts
+    end if
+    if tile.hasField("aired") and tile.aired <> "" then parts.Push({ text: tile.aired })
+    rating = httpSentence(m.item.content_rating)
+    if rating <> "" then parts.Push({ text: rating, boxed: true })
+    if tile.hasField("score") and tile.score <> "" then parts.Push({ text: tile.score, star: true })
+    return parts
+end function
 
 ' What the info block says under the line, as focus moves through the
 ' rows: only when it goes to another episode, or off the episodes.
@@ -539,6 +552,7 @@ sub infoFor(tile as dynamic, force as boolean)
         if tile <> invalid and m.infoTile <> invalid and tile.isSameNode(m.infoTile) then return
     end if
     m.infoTile = tile
+    m.infoLine.parts = infoParts(tile)
     if tile = invalid
         m.infoName.visible = false
         m.infoNote.visible = false

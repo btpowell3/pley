@@ -550,14 +550,14 @@ private fun InfoBlock(page: ItemPage, focus: ItemPageFocus, focusedEpisode: Epis
             modifier = Modifier.widthIn(max = HeroColumn),
         )
         Spacer(Modifier.height(10.dp))
-        TvMetaLine(page.meta)
+        // An episode's own line in place of the page's: its air date, runtime and rating.
+        TvMetaLine(episode?.meta ?: page.meta)
         if (episode != null) {
             Spacer(Modifier.height(14.dp))
             BasicText(episode.item.title, style = PleyType.Tv.Title.copy(color = PleyColors.Fg), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(TextColumn))
             Spacer(Modifier.height(4.dp))
-            val aired = episode.aired?.let { stringResource(R.string.tv_item_aired, it) }
             BasicText(
-                listOfNotNull(episode.longLabel.ifEmpty { null }, episode.runtime.ifEmpty { null }, aired).joinToString(" · "),
+                episode.longLabel,
                 style = PleyType.Tv.Caption.copy(color = PleyColors.Muted),
                 maxLines = 1,
                 modifier = Modifier.width(TextColumn),

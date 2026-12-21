@@ -249,17 +249,15 @@ public sealed record SeasonTab(long Id, string Title, string? Episodes);
 /// <param name="Title">"5. Glasshouse".</param>
 /// <param name="Length">"58 min" or "26 min left".</param>
 /// <param name="Line">"58 min · Mar 5, 2024", "26 min left · Mar 7, 2024".</param>
-/// <param name="Aired">"March 12, 2024", for the TV's "Aired …".</param>
+/// <param name="Meta">Its metadata line in the info block, in place of the page's: when it aired, its runtime, the page's content rating and its own rating.</param>
 /// <param name="LongLabel">"Season 2 · Episode 5".</param>
-/// <param name="Runtime">Its runtime alone, "58 min".</param>
 public sealed record EpisodeLine(
     ItemSummary Item,
     string Title,
     string Length,
     string Line,
-    string? Aired,
+    IReadOnlyList<MetaPart> Meta,
     string LongLabel,
-    string Runtime,
     string? Summary,
     float Progress,
     bool Watched);
@@ -607,25 +605,29 @@ public static class ItemPages
         return new SeasonsSection(
             tabs,
             input.SelectedSeason,
-            input.Episodes == null ? null : Distinct(input.Episodes).Select(e => EpisodeLine(e, input.Culture)).ToList(),
+            input.Episodes == null ? null : Distinct(input.Episodes).Select(e => EpisodeLine(e, input.Culture, d.ContentRating)).ToList(),
             focus);
     }
 
-    /// <summary>An episode's words for rows.</summary>
-    public static EpisodeLine EpisodeLine(ItemSummary e, CultureInfo? culture = null)
+    /// <summary>An episode's words for rows; its metadata line carries <paramref name="contentRating"/>, the page's.</summary>
+    public static EpisodeLine EpisodeLine(ItemSummary e, CultureInfo? culture = null, string? contentRating = null)
     {
         var inProgress = Format.IsInProgress(e);
         var runtime = Format.Runtime(e.DurationMs);
         var length = inProgress ? Format.TimeLeft(e.UserState.PositionMs, e.DurationMs) : runtime;
-        var aired = ItemFormat.LongDate(e.ReleaseDate, culture);
+        var date = ItemFormat.Date(e.ReleaseDate, culture);
+        var meta = new List<MetaPart>();
+        foreach (var text in new[] { date, runtime })
+            if (!string.IsNullOrWhiteSpace(text)) meta.Add(new MetaPart.Text(text));
+        if (!string.IsNullOrWhiteSpace(contentRating)) meta.Add(new MetaPart.ContentRating(contentRating!));
+        if (e.Rating > 0) meta.Add(new MetaPart.Rating(ItemFormat.Quantity(e.Rating.Value.ToString("0.0", CultureInfo.InvariantCulture))));
         return new EpisodeLine(
             e,
             e.Index != null ? $"{e.Index}. {e.Title}" : e.Title,
             length,
-            ItemFormat.Join(" · ", length, ItemFormat.Date(e.ReleaseDate, culture)),
-            aired.Length > 0 ? aired : null,
+            ItemFormat.Join(" · ", length, date),
+            meta,
             Format.EpisodeLongLabel(e.ParentIndex, e.Index),
-            runtime,
             string.IsNullOrWhiteSpace(e.Summary) ? null : e.Summary,
             inProgress ? Format.ProgressFraction(e) : 0f,
             e.UserState.Watched);

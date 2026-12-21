@@ -186,6 +186,13 @@ sub test_content_seasons_and_episodes()
     tkEqual(episodes[0].subtitle, "55 min · Watched")
     tkEqual(episodes[0].summary, "Mark leads a team.")
     tkEqual(episodes[1].subtitle, "40 min left")
+    tkEqual([episodes[0].aired, episodes[0].score], ["", ""], "nothing known, nothing said")
+
+    rated = contentTestEpisode()
+    rated.release_date = "2024-03-12"
+    rated.rating = 8.1
+    tile = contentEpisodes([rated], contentTestServer())[0]
+    tkEqual([tile.aired, tile.score], ["Mar 12, 2024", "8.1"], "the info block's line along the episodes")
 end sub
 
 sub test_content_details_offer_resume_and_start()

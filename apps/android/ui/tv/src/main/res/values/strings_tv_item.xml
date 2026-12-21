@@ -20,7 +20,6 @@
     <string name="tv_item_directed_by">Directed by</string>
     <string name="tv_item_credits_created_by">Created by</string>
     <string name="tv_item_starring">Starring</string>
-    <string name="tv_item_aired">Aired %1$s</string>
     <string name="tv_item_extras">Extras</string>
     <string name="tv_item_cast">Cast</string>
     <string name="tv_item_guest_stars">Guest Stars</string>

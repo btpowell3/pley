@@ -26,15 +26,6 @@ pub fn medium_date(date: Option<&str>) -> String {
     }
 }
 
-/// "March 12, 2024", as the info block says when an episode aired, with the month's whole name;
-/// empty when there is none.
-pub fn long_date(date: Option<&str>) -> String {
-    match date.and_then(ymd) {
-        Some((y, m, d)) => pley_i18n::date(y, m, d, DateForm::Long),
-        None => String::new(),
-    }
-}
-
 /// "Season 2 · Episode 5", "Episode 5", or empty.
 pub fn episode_long_label(season: Option<i64>, episode: Option<i64>) -> String {
     [season.map(|s| t!("item.episodes.season", number = s)), episode.map(|e| t!("item.episodes.episode", number = e))]
@@ -78,17 +69,6 @@ pub fn episode_length(item: &ItemSummary) -> String {
     } else {
         format_runtime(item.duration_ms)
     }
-}
-
-/// The info block's line for an episode focus rests on: "Season 2 · Episode 5 · 58 min · Aired 12
-/// March 2024".
-pub fn episode_info_line(item: &ItemSummary) -> String {
-    let aired = long_date(item.release_date.as_deref());
-    join([
-        episode_long_label(item.parent_index, item.index),
-        format_runtime(item.duration_ms),
-        if aired.is_empty() { aired } else { t!("item.episodes.aired", date = aired) },
-    ])
 }
 
 /// A show's years: "2021-2025" from its seasons, or its own year (`yearRange`).
@@ -239,16 +219,14 @@ mod tests {
     fn dates_read_as_android_writes_them() {
         assert_eq!(medium_date(Some("2023-04-01")), "Apr 1, 2023");
         assert_eq!(medium_date(Some("2024-09-05T00:00:00Z")), "Sep 5, 2024");
-        assert_eq!(long_date(Some("2024-03-12")), "March 12, 2024");
         assert_eq!(medium_date(Some("2024-13-01")), "");
         assert_eq!(medium_date(None), "");
         // As the Date format picked writes them.
         pley_i18n::with_dates(pley_i18n::DateFormat::Auto, Some("GB"), || {
             assert_eq!(medium_date(Some("2023-04-01")), "1 Apr 2023");
-            assert_eq!(long_date(Some("2024-03-12")), "12 March 2024");
         });
         pley_i18n::with_dates(pley_i18n::DateFormat::Ymd, None, || {
-            assert_eq!(long_date(Some("2024-03-12")), "2024-03-12");
+            assert_eq!(medium_date(Some("2024-03-12")), "2024-03-12");
         });
     }
 
@@ -258,7 +236,6 @@ mod tests {
         assert_eq!(episode_long_label(Some(2), Some(5)), "Season 2 · Episode 5");
         assert_eq!(episode_tile_title(&e), "5. Glasshouse");
         assert_eq!(episode_length(&e), "58 min");
-        assert_eq!(episode_info_line(&e), "Season 2 · Episode 5 · 58 min · Aired March 12, 2024");
         assert_eq!(actions_subtitle(&e), "S2 · E5 · Glasshouse");
         assert_eq!(actions_title(&e), "Severance");
         // Without its show's name the episode's title heads the page, and isn't said twice.
@@ -350,7 +327,6 @@ mod tests {
         use pley_i18n::{Language, with_language};
         with_language(Language::Fr, || {
             assert_eq!(medium_date(Some("2023-04-01")), "1 avr. 2023");
-            assert_eq!(long_date(Some("2024-03-12")), "12 mars 2024");
             assert_eq!(episode_long_label(Some(2), Some(5)), "Saison 2 · Épisode 5");
             assert_eq!((stars_label(1), stars_label(4)), ("1 étoile".into(), "4 étoiles".into()));
             assert_eq!(and_more(1), "et 1 autre");
@@ -365,7 +341,6 @@ mod tests {
             assert_eq!(person_counts(&[&a, &b]), "1 film · 1 série");
         });
         with_language(Language::Es, || {
-            assert_eq!(long_date(Some("2024-03-12")), "12 de marzo de 2024");
             assert_eq!(medium_date(Some("2024-09-05")), "5 sept 2024");
             assert_eq!(cast_title(true, true, true), "Estrellas invitadas y equipo");
             let actor = PersonRole { role: CreditRole::Actor, character: Some("Neo".into()), episodes: Some(3) };

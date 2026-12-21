@@ -17,7 +17,6 @@
     <string name="tv_item_directed_by">Dirección:</string>
     <string name="tv_item_credits_created_by">Creación:</string>
     <string name="tv_item_starring">Reparto:</string>
-    <string name="tv_item_aired">Emitido el %1$s</string>
     <string name="tv_item_extras">Extras</string>
     <string name="tv_item_cast">Reparto</string>
     <string name="tv_item_guest_stars">Estrellas invitadas</string>

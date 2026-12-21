@@ -215,13 +215,6 @@ public static class ItemText
     /// <summary>The episode row's heading without tabs: the season's, else the page's own season, else "Episodes".</summary>
     public static string EpisodesHeading(ItemPage page, SeasonsSection seasons) => seasons.SelectedTab?.Title ?? page.Context?.SeasonTitle ?? Episodes;
 
-    /// <summary>"Aired March 12, 2024".</summary>
-    public static string Aired(string date) => Strings.T("item.rows.aired", ("date", date));
-
-    /// <summary>The info block's line for a focused episode: "Season 2 · Episode 5 · 58 min · Aired March 12, 2024".</summary>
-    public static string EpisodeInfo(EpisodeLine episode) =>
-        ItemFormat.Join(" · ", episode.LongLabel, episode.Runtime, episode.Aired == null ? null : Aired(episode.Aired));
-
     /// <summary>The cast row's heading: "Cast", "Guest Stars", "Crew", "Cast &amp; Crew" or "Guest Stars &amp; Crew".</summary>
     public static string CastRowTitle(ItemPage page)
     {

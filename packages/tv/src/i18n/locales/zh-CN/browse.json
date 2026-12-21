@@ -258,7 +258,6 @@
     "extrasTitle": "附加内容",
     "moreLikeThis": "类似推荐",
     "seasonEpisode": "第 {{season}} 季 · 第 {{episode}} 集",
-    "aired": "播出日期 {{date}}",
     "partOf": "属于 {{title}}",
     "requestMore": "请求更多季",
     "audioSubtitles": "音轨和字幕",

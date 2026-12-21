@@ -35,8 +35,7 @@
   },
   "episodes": {
     "season": "{{number}}. Sezon",
-    "episode": "{{number}}. Bölüm",
-    "aired": "Yayın tarihi: {{date}}"
+    "episode": "{{number}}. Bölüm"
   },
   "roles": {
     "actor": "Oyuncu",
