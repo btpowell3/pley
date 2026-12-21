@@ -367,7 +367,9 @@ impl Item {
             name: lib.name.clone(),
             server_id: jellyfin.server_id.clone(),
             id: jellyfin.ids.of(Kind::Library, lib.id),
-            etag: Some(format!("{:x}", lib.id)),
+            // Changes with the cover, so an app that keeps the view by its
+            // etag takes the new picture.
+            etag: Some(format!("{:x}{}", lib.id, cover.as_deref().unwrap_or_default())),
             sort_name: Some(lib.name.to_lowercase()),
             is_folder: true,
             kind: "CollectionFolder",

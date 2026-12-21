@@ -31,14 +31,22 @@ async fn films(app: &TestApp, admin: &str) -> i64 {
 }
 
 async fn upload(app: &TestApp, id: i64, token: &str, body: Vec<u8>) -> common::Reply {
-    app.send_body(Method::POST, &format!("/api/libraries/{id}/cover/upload"), token, "image/png", body).await
+    app.send_body(Method::POST, &format!("/api/libraries/{id}/artwork/cover/upload"), token, "image/png", body).await
 }
 
-/// The library's cover as `/api/libraries/{id}/cover/info` answers it.
+/// The library's cover as `/api/libraries/{id}/artwork/cover` answers an
+/// administrator.
 async fn cover(app: &TestApp, id: i64, token: &str) -> Value {
-    let reply = app.get(&format!("/api/libraries/{id}/cover/info"), token).await;
+    let reply = app.get(&format!("/api/libraries/{id}/artwork/cover"), token).await;
     assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
     reply.body
+}
+
+/// The address of the library's cover as `token`'s user sees it, at its
+/// version: the one their list of views tags it with.
+async fn address(app: &TestApp, id: i64, token: &str) -> String {
+    let tag = view(app, id, token).await["ImageTags"]["Primary"].as_str().unwrap().to_owned();
+    format!("/api/libraries/{id}/images/cover?v={}", &tag[..tag.len() - 32])
 }
 
 /// The picture at `url`, decoded.
@@ -83,7 +91,7 @@ async fn an_uploaded_cover_wins_until_it_is_reset() {
     assert_eq!(drawn["kind"], json!("drawn"));
     let drawn_url = drawn["url"].as_str().unwrap().to_owned();
     let first = picture(&app, &drawn_url, &admin).await;
-    assert_eq!(first.dimensions(), (1920, 1080), "16:9, as Jellyfin's apps draw a library");
+    assert_eq!(first.dimensions(), (1280, 720), "16:9, as Jellyfin's apps draw a library");
     assert_eq!(shown(&first, &[RED, GREEN]), 2);
 
     // A tall picture uploaded is cut to a cover's shape, and not blown up.
@@ -97,13 +105,13 @@ async fn an_uploaded_cover_wins_until_it_is_reset() {
     assert!(about(custom.get_pixel(200, 110), [20, 40, 200]), "the uploaded picture");
     // A huge one comes down to a cover's size.
     let large = upload(&app, id, &admin, png(4000, 2000, [20, 40, 200])).await;
-    assert_eq!(picture(&app, large.body["url"].as_str().unwrap(), &admin).await.dimensions(), (1920, 1080));
+    assert_eq!(picture(&app, large.body["url"].as_str().unwrap(), &admin).await.dimensions(), (1280, 720));
 
     // Everyone sees the same one, whatever they may watch.
     let (bob, _) = app.user(&admin, "bob", json!({"all_libraries": true})).await;
-    assert_eq!(cover(&app, id, &bob).await, large.body);
+    assert_eq!(json!(address(&app, id, &bob).await), large.body["url"]);
 
-    let reset = app.delete(&format!("/api/libraries/{id}/cover"), &admin).await;
+    let reset = app.delete(&format!("/api/libraries/{id}/artwork/cover"), &admin).await;
     assert_eq!(reset.status, StatusCode::OK, "{:?}", reset.body);
     assert_eq!(reset.body, drawn, "drawn as before");
 }
@@ -130,7 +138,7 @@ async fn a_library_with_nothing_to_draw_from_has_no_cover_until_one_is_uploaded(
     let id = app.library(&admin, "Empty", "movies", "empty").await;
 
     assert_eq!(cover(&app, id, &admin).await, json!({"kind": "none"}));
-    assert_eq!(app.get(&format!("/api/libraries/{id}/cover"), &admin).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.get(&format!("/api/libraries/{id}/images/cover"), &admin).await.status, StatusCode::NOT_FOUND);
     // Nor a picture in Jellyfin's apps.
     let listed = view(&app, id, &admin).await;
     assert!(listed.get("ImageTags").is_none() || listed["ImageTags"].get("Primary").is_none(), "{listed}");
@@ -188,20 +196,28 @@ async fn a_cover_is_everyones_to_see_and_administrators_alone_to_change() {
     let (bob, _) = app.user(&admin, "bob", json!({"all_libraries": true})).await;
     let (kid, _) = app.user(&admin, "kid", json!({"all_libraries": false, "library_ids": []})).await;
 
-    let covered = cover(&app, id, &bob).await;
-    picture(&app, covered["url"].as_str().unwrap(), &bob).await;
+    let covered = cover(&app, id, &admin).await;
+    let images = format!("/api/libraries/{id}/images/cover");
+    let artwork = format!("/api/libraries/{id}/artwork/cover");
+    // The picture is anyone's who may open the library; what it is and
+    // changing it are an administrator's, as a title's artwork is.
+    picture(&app, &images, &bob).await;
+    assert_eq!(app.get(&artwork, &bob).await.status, StatusCode::FORBIDDEN);
     assert_eq!(upload(&app, id, &bob, png(200, 300, RED)).await.status, StatusCode::FORBIDDEN);
-    assert_eq!(app.delete(&format!("/api/libraries/{id}/cover"), &bob).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(app.delete(&artwork, &bob).await.status, StatusCode::FORBIDDEN);
 
-    // A library they may not open answers 404, cover and all.
-    assert_eq!(app.get(&format!("/api/libraries/{id}/cover"), &kid).await.status, StatusCode::NOT_FOUND);
-    assert_eq!(app.get(&format!("/api/libraries/{id}/cover/info"), &kid).await.status, StatusCode::NOT_FOUND);
+    // A library they may not open answers 404.
+    assert_eq!(app.get(&images, &kid).await.status, StatusCode::NOT_FOUND);
     assert_eq!(upload(&app, id, &kid, png(200, 300, RED)).await.status, StatusCode::FORBIDDEN);
 
-    assert_eq!(app.get("/api/libraries/999/cover", &admin).await.status, StatusCode::NOT_FOUND);
-    assert_eq!(app.get("/api/libraries/999/cover/info", &admin).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.get("/api/libraries/999/images/cover", &admin).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.get("/api/libraries/999/artwork/cover", &admin).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.delete("/api/libraries/999/artwork/cover", &admin).await.status, StatusCode::NOT_FOUND);
     assert_eq!(upload(&app, 999, &admin, png(10, 10, [0, 0, 0])).await.status, StatusCode::NOT_FOUND);
-    let path = format!("/api/libraries/{id}/cover/upload");
+    // Only its cover: a library has no other picture.
+    let poster = format!("/api/libraries/{id}/images/poster");
+    assert_eq!(app.get(&poster, &admin).await.status, StatusCode::NOT_FOUND);
+    let path = format!("/api/libraries/{id}/artwork/cover/upload");
     let not_a_picture = app.send_body(Method::POST, &path, &admin, "image/png", b"not a picture".to_vec()).await;
     assert_eq!(not_a_picture.status, StatusCode::BAD_REQUEST);
     assert_eq!(cover(&app, id, &admin).await, covered, "left as it was");
@@ -218,24 +234,24 @@ async fn people_who_see_the_same_titles_share_one_drawn_cover() {
     let (kid, _) = app.user(&admin, "kid", json!({"all_libraries": true, "max_age": 12})).await;
 
     // The same address and the same file for the two who see both films.
-    let whole = cover(&app, id, &admin).await;
-    assert_eq!(cover(&app, id, &bob).await, whole);
-    let url = whole["url"].as_str().unwrap();
+    let whole = cover(&app, id, &admin).await["url"].as_str().unwrap().to_owned();
+    assert_eq!(address(&app, id, &bob).await, whole);
+    let url = whole.as_str();
     assert_eq!(app.get(url, &admin).await.bytes, app.get(url, &bob).await.bytes);
     assert_eq!(drawn_files(&app), 1);
 
     // Another for the one who may not see Alien, without it; and the
     // others' address shows them no more than their own.
-    let theirs = cover(&app, id, &kid).await;
+    let theirs = address(&app, id, &kid).await;
     assert_ne!(theirs, whole);
-    let fewer = picture(&app, theirs["url"].as_str().unwrap(), &kid).await;
+    let fewer = picture(&app, &theirs, &kid).await;
     assert_eq!((shown(&fewer, &[GREEN]), shown(&fewer, &[RED])), (1, 0));
     assert_eq!(drawn_files(&app), 2);
     let asked = app.get(url, &kid).await;
     assert_eq!(shown(&image::load_from_memory(&asked.bytes).unwrap().to_rgb8(), &[RED]), 0);
     // An address that isn't its cover's is never kept for long.
     assert!(!asked.headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable"));
-    let own = app.get(theirs["url"].as_str().unwrap(), &kid).await;
+    let own = app.get(&theirs, &kid).await;
     assert!(own.headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable"));
 }
 
@@ -303,8 +319,10 @@ async fn jellyfins_apps_get_the_cover_as_the_librarys_primary_picture() {
     // An uploaded one is what the apps get, at once, token or not.
     let uploaded = upload(&app, id, &admin, png(1600, 900, [20, 40, 200])).await;
     assert_eq!(uploaded.status, StatusCode::OK, "{:?}", uploaded.body);
-    let new_tag = view(&app, id, &admin).await["ImageTags"]["Primary"].as_str().unwrap().to_owned();
+    let relisted = view(&app, id, &admin).await;
+    let new_tag = relisted["ImageTags"]["Primary"].as_str().unwrap().to_owned();
     assert_ne!(new_tag, tag, "a new picture, past caches");
+    assert_ne!(relisted["Etag"], listed["Etag"], "and a view that changed, for apps that keep it");
     let reply = app.jf(Method::GET, &format!("{primary}?tag={new_tag}"), "", None).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
     assert!(about(image::load_from_memory(&reply.bytes).unwrap().to_rgb8().get_pixel(800, 450), [20, 40, 200]));

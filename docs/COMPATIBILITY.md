@@ -756,7 +756,9 @@ Many players open streams, subtitles and pictures without a token:
   whose list the library was in: its `ImageTags` carry the cover's version
   and say whose, so it loads without a token, changes address when the
   cover does, and answers nothing for a tag that names no one who may open
-  the library. Without a cover the library has no picture.
+  the library; asked for with neither a token nor a tag, a library's or a
+  collection's picture answers `404`. Without a cover the library has no
+  picture.
 
 Files are shown by their names alone (`Path: "/Film (2020).mkv"`), never
 where the server keeps them.

@@ -218,8 +218,7 @@ pub const APP_ROUTES: &[(&str, &str, Need)] = &[
     // library
     ("GET", "/api/libraries", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}", Need::Scope(Library)),
-    ("GET", "/api/libraries/{id}/cover", Need::Scope(Library)),
-    ("GET", "/api/libraries/{id}/cover/info", Need::Scope(Library)),
+    ("GET", "/api/libraries/{id}/images/{kind}", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}/items", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}/filters", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}/hubs", Need::Scope(Library)),
@@ -371,8 +370,9 @@ pub const APP_ROUTES: &[(&str, &str, Need)] = &[
     ("PATCH", "/api/libraries/{id}", Need::Scope(Server)),
     ("DELETE", "/api/libraries/{id}", Need::Scope(Server)),
     ("POST", "/api/libraries/{id}/scan", Need::Scope(Server)),
-    ("POST", "/api/libraries/{id}/cover/upload", Need::Scope(Server)),
-    ("DELETE", "/api/libraries/{id}/cover", Need::Scope(Server)),
+    ("GET", "/api/libraries/{id}/artwork/cover", Need::Scope(Server)),
+    ("DELETE", "/api/libraries/{id}/artwork/cover", Need::Scope(Server)),
+    ("POST", "/api/libraries/{id}/artwork/cover/upload", Need::Scope(Server)),
     ("POST", "/api/fs", Need::Scope(Server)),
     // accounts and invitations
     ("GET", "/api/users", Need::Scope(Server)),

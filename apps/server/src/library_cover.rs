@@ -1,10 +1,10 @@
 //! Covers for libraries, as Jellyfin's apps show them: a wide picture
 //! (16:9), the one an administrator uploads, or, without one, one Pley draws:
-//! the posters of a few of the library's titles, whole, in a row over a
-//! blurred backdrop. An uploaded cover is a blob ([`crate::store`]); drawn
-//! ones are kept in `cache/library-covers`, named by what they're drawn from,
-//! so two people who see the same titles share one, and a new title draws a
-//! new one.
+//! the posters of a few of the library's titles, the best rated in front and
+//! the others fanned out behind it, over a blurred backdrop. An uploaded
+//! cover is a blob ([`crate::store`]); drawn ones are kept in
+//! `cache/library-covers`, named by what they're drawn from, so two people
+//! who see the same titles share one, and a new title draws a new one.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -20,27 +20,42 @@ use crate::library::{LibraryRow, get_library};
 use crate::state::AppState;
 
 /// A cover's size: wide, as Jellyfin's apps draw a library (it is the
-/// library's Primary image there).
-pub const WIDTH: u32 = 1920;
-pub const HEIGHT: u32 = 1080;
+/// library's Primary image there), and as large as the largest tile they
+/// show it on: some load it whole whatever the tile's size, so it is no
+/// larger.
+pub const WIDTH: u32 = 1280;
+pub const HEIGHT: u32 = 720;
 
-/// The titles a drawn cover shows at most: their posters side by side.
-pub const TITLES: usize = 4;
+/// The titles a drawn cover shows at most: one in front, two to each side.
+pub const TITLES: usize = 5;
 
 /// A drawn cover's own version: a change to how covers are drawn draws them
 /// again (as [`crate::collection_art`] does for collections).
-const DRAWING: &[u8] = b"library cover 3\0";
+const DRAWING: &[u8] = b"library cover 5\0";
 
-/// The height of the row of posters, when they fit across at that height.
-const ROW_HEIGHT: f32 = 700.0;
-/// The space between two posters, and the least left at the sides.
-const GAP: f32 = 56.0;
-const MARGIN: f32 = 130.0;
+/// The height of the poster in front, when the posters fit across at that
+/// height: most of the cover's, so the posters still read on a small tile.
+const FRONT_HEIGHT: f32 = 534.0;
+/// How much smaller each poster is than the one in front of it, and how much
+/// of its width that one hides.
+const STEP: f32 = 0.86;
+const OVERLAP: f32 = 0.22;
+/// How much darker each poster is than the one in front of it.
+const SHADE: f32 = 0.1;
+/// The space between two posters that share the front (an even number of
+/// them), and the least left at the cover's sides.
+const GAP: f32 = 30.0;
+const MARGIN: f32 = 60.0;
 /// The shapes (width to height) a poster is drawn in: its own, within these,
-/// so a film's poster and an album's square both show whole, and a picture of
-/// an odd shape (a banner taken for a poster) doesn't take the row.
+/// so a film's poster and an album's square both keep their shape, and a
+/// picture of an odd shape (a banner taken for a poster) doesn't take the
+/// row.
 const NARROWEST: f32 = 0.6;
 const WIDEST: f32 = 1.0;
+
+/// The background is worked out at an eighth of the cover's size and scaled
+/// up: the same softness, a fraction of the work.
+const SMALL: (u32, u32) = (WIDTH / 8, HEIGHT / 8);
 
 /// `picture` scaled to cover `width` × `height`, its middle kept. Cut to the
 /// shape first and scaled after, so a picture of an odd shape (a poster 1 px
@@ -58,29 +73,17 @@ fn cover(picture: &DynamicImage, width: u32, height: u32, filter: FilterType) ->
     picture.crop_imm((w - cw) / 2, (h - ch) / 2, cw, ch).resize_exact(width, height, filter).to_rgb8()
 }
 
-/// The cover's background: `picture` filling it, blurred until only its
-/// colors and light are left, and darkened, more towards the edges, so the
-/// posters stand out on it whatever it shows.
-fn background(picture: &DynamicImage) -> RgbImage {
-    // Blurred small and scaled up: the same softness, a fraction of the work.
-    let small = cover(picture, WIDTH / 8, HEIGHT / 8, FilterType::Triangle);
-    let soft = imageops::resize(&imageops::blur(&small, 9.0), WIDTH, HEIGHT, FilterType::CatmullRom);
-    let (cx, cy) = (WIDTH as f32 / 2.0, HEIGHT as f32 / 2.0);
-    RgbImage::from_fn(WIDTH, HEIGHT, |x, y| {
-        let (dx, dy) = ((x as f32 - cx) / cx, (y as f32 - cy) / cy);
-        let light = 0.58 - 0.2 * (dx * dx + dy * dy).min(2.0) / 2.0;
-        Rgb(soft.get_pixel(x, y).0.map(|c| (f32::from(c) * light) as u8))
-    })
-}
-
-/// A rectangle with round corners, in the cover's pixels.
-#[derive(Clone, Copy)]
+/// A rectangle with round corners, in the cover's pixels: where a poster
+/// goes.
+#[derive(Debug, Clone, Copy)]
 struct Frame {
     x: f32,
     y: f32,
     width: f32,
     height: f32,
     radius: f32,
+    /// How many posters stand in front of it: 0 for the front.
+    depth: u8,
 }
 
 impl Frame {
@@ -90,72 +93,177 @@ impl Frame {
         let qy = (py - (self.y + self.height / 2.0)).abs() - (self.height / 2.0 - self.radius);
         qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - self.radius
     }
+
+    fn center(&self) -> f32 {
+        self.x + self.width / 2.0
+    }
 }
 
-/// Where the posters go: side by side at one height, each as wide as its own
-/// shape makes it ([`NARROWEST`] to [`WIDEST`]), the row in the middle;
-/// smaller when they wouldn't fit across.
+/// Where the posters go, each one's frame: the first in the middle and in
+/// front, the next to its right, the next to its left and so on outwards,
+/// each smaller than the one before it ([`STEP`]) and partly behind it
+/// ([`OVERLAP`]). An even number share the front, the first two side by
+/// side. Each is as wide as its own shape makes it ([`NARROWEST`] to
+/// [`WIDEST`]), and all are smaller when they wouldn't fit across.
 fn frames(posters: &[DynamicImage]) -> Vec<Frame> {
     let shapes: Vec<f32> =
         posters.iter().map(|p| (p.width() as f32 / p.height().max(1) as f32).clamp(NARROWEST, WIDEST)).collect();
-    let gaps = GAP * shapes.len().saturating_sub(1) as f32;
-    let room = WIDTH as f32 - 2.0 * MARGIN - gaps;
-    let height = ROW_HEIGHT.min(room / shapes.iter().sum::<f32>().max(NARROWEST)).floor();
-    let widths: Vec<f32> = shapes.iter().map(|shape| (height * shape).round()).collect();
-    let mut x = ((WIDTH as f32 - widths.iter().sum::<f32>() - gaps) / 2.0).round();
-    let y = ((HEIGHT as f32 - height) / 2.0).round();
-    let mut out = Vec::with_capacity(widths.len());
-    for width in widths {
-        out.push(Frame { x, y, width, height, radius: (height * 0.022).round() });
-        x += width + GAP;
+    let count = shapes.len();
+    // The posters from the left: …, the third, the first, the second, ….
+    let mut across = Vec::with_capacity(count);
+    for poster in 0..count {
+        if poster % 2 == 1 { across.push(poster) } else { across.insert(0, poster) }
+    }
+    let middle = count.saturating_sub(1) / 2;
+    let depth = |place: usize| match place.checked_sub(middle) {
+        // Right of the first: an even number's second is in front too.
+        Some(right) if count.is_multiple_of(2) => right.saturating_sub(1),
+        Some(right) => right,
+        None => middle - place,
+    };
+    // Laid out from 0 at the full size, then scaled to fit and centered.
+    let mut laid: Vec<(f32, f32, f32)> = Vec::with_capacity(count);
+    for (place, poster) in across.iter().enumerate() {
+        let height = FRONT_HEIGHT * STEP.powi(depth(place) as i32);
+        let width = height * shapes[*poster];
+        let x = match laid.last() {
+            None => 0.0,
+            Some((x, before, _)) if depth(place) == depth(place - 1) => x + before + GAP,
+            // The one behind is hidden by a part of its own width.
+            Some((x, before, _)) => {
+                x + before - OVERLAP * if depth(place) > depth(place - 1) { width } else { *before }
+            }
+        };
+        laid.push((x, width, height));
+    }
+    let across_all = laid.last().map_or(1.0, |(x, width, _)| x + width);
+    let scale = ((WIDTH as f32 - 2.0 * MARGIN) / across_all).min(1.0);
+    let left = (WIDTH as f32 - across_all * scale) / 2.0;
+    let mut frames = vec![None; count];
+    for (place, (x, width, height)) in laid.into_iter().enumerate() {
+        let (width, height) = ((width * scale).round(), (height * scale).round());
+        frames[across[place]] = Some(Frame {
+            x: (left + x * scale).round(),
+            y: ((HEIGHT as f32 - height) / 2.0).round(),
+            width,
+            height,
+            radius: (height * 0.024).round(),
+            depth: depth(place) as u8,
+        });
+    }
+    frames.into_iter().flatten().collect()
+}
+
+/// What a cover without a backdrop takes its light from: each poster
+/// stretched over the part of the cover it stands in, so that, blurred, each
+/// glows in its own colors behind itself. [`SMALL`] in size.
+fn glow(posters: &[DynamicImage], frames: &[Frame]) -> RgbImage {
+    let (width, height) = SMALL;
+    let scale = width as f32 / WIDTH as f32;
+    let mut across: Vec<(&DynamicImage, f32)> =
+        posters.iter().zip(frames).map(|(p, f)| (p, f.center() * scale)).collect();
+    across.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let mut out = RgbImage::new(width, height);
+    for (place, (poster, center)) in across.iter().enumerate() {
+        // From halfway to the poster before it to halfway to the next.
+        let from = if place == 0 { 0.0 } else { (across[place - 1].1 + center) / 2.0 };
+        let to = across.get(place + 1).map_or(width as f32, |next| (center + next.1) / 2.0);
+        let (from, to) = (from.round() as u32, (to.round() as u32).min(width));
+        if from < to {
+            imageops::replace(&mut out, &cover(poster, to - from, height, FilterType::Triangle), i64::from(from), 0);
+        }
     }
     out
 }
 
-/// Draws `poster` in `frame` on `canvas`: its shadow under it, the poster
-/// with round corners, and a faint light edge that keeps a dark poster apart
+/// A pixel's grain, -1 to 1, the same at every drawing: it keeps the
+/// background's slow gradients from showing as bands.
+fn grain(x: u32, y: u32) -> f32 {
+    let mut hash = x.wrapping_mul(0x9E37_79B1) ^ y.wrapping_mul(0x85EB_CA77);
+    hash ^= hash >> 15;
+    hash = hash.wrapping_mul(0x2C1B_3C6D);
+    hash ^= hash >> 12;
+    let (a, b) = (hash & 0xFF, (hash >> 8) & 0xFF);
+    (a as f32 - b as f32) / 255.0
+}
+
+/// The cover's background, from `light` (a blurred picture, [`SMALL`] in
+/// size): its colors a little stronger, darkened, more towards the edges
+/// and more where it is bright, so the posters stand out on it whatever it
+/// shows, a white backdrop too.
+fn background(light: &RgbImage) -> RgbImage {
+    let soft = imageops::resize(light, WIDTH, HEIGHT, FilterType::CatmullRom);
+    let (cx, cy) = (WIDTH as f32 / 2.0, HEIGHT as f32 / 2.0);
+    RgbImage::from_fn(WIDTH, HEIGHT, |x, y| {
+        let (dx, dy) = ((x as f32 - cx) / cx, (y as f32 - cy) / cy);
+        let color = soft.get_pixel(x, y).0.map(f32::from);
+        let gray = 0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2];
+        let bright = gray / 255.0;
+        let light = (0.6 - 0.3 * (dx * dx + dy * dy).min(2.0) / 2.0) * (1.0 - 0.45 * bright * bright);
+        let grain = grain(x, y);
+        Rgb(color.map(|c| ((gray + (c - gray) * 1.15) * light + grain).round().clamp(0.0, 255.0) as u8))
+    })
+}
+
+/// Draws `poster` in `frame` on `canvas`: its shadow under it (on the
+/// posters behind it too), the poster with round corners, darker the further
+/// back it stands, and a faint light edge that keeps a dark poster apart
 /// from a dark background.
 fn place(canvas: &mut RgbImage, poster: &DynamicImage, frame: Frame) {
-    const SHADOW: f32 = 70.0;
-    const DROP: f32 = 22.0;
+    let (shadow, drop) = (frame.height * 0.11, frame.height * 0.03);
     let (width, height) = (frame.width as u32, frame.height as u32);
     let picture = cover(poster, width, height, FilterType::Lanczos3);
-    let fallen = Frame { y: frame.y + DROP, ..frame };
-    let (left, top) = ((frame.x - SHADOW).max(0.0) as u32, (frame.y - SHADOW).max(0.0) as u32);
-    let right = ((frame.x + frame.width + SHADOW) as u32).min(WIDTH);
-    let bottom = ((frame.y + frame.height + SHADOW + DROP) as u32).min(HEIGHT);
+    let shade = 1.0 - SHADE * f32::from(frame.depth);
+    let fallen = Frame { y: frame.y + drop, ..frame };
+    let (left, top) = ((frame.x - shadow).max(0.0) as u32, (frame.y - shadow).max(0.0) as u32);
+    let right = ((frame.x + frame.width + shadow) as u32).min(WIDTH);
+    let bottom = ((frame.y + frame.height + shadow + drop) as u32).min(HEIGHT);
     for y in top..bottom {
         for x in left..right {
             let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
             let pixel = canvas.get_pixel_mut(x, y);
-            // The shadow: darkest under the poster, gone SHADOW pixels out.
-            let shade = (1.0 - fallen.outside(px, py).max(0.0) / SHADOW).clamp(0.0, 1.0);
-            let mut color = pixel.0.map(|c| f32::from(c) * (1.0 - 0.6 * shade * shade));
+            // The shadow: darkest under the poster, gone `shadow` pixels out.
+            let dark = (1.0 - fallen.outside(px, py).max(0.0) / shadow).clamp(0.0, 1.0);
+            let mut color = pixel.0.map(|c| f32::from(c) * (1.0 - 0.62 * dark * dark));
             let out = frame.outside(px, py);
             // Half a pixel either side of the edge is partly covered.
             let covered = (0.5 - out).clamp(0.0, 1.0);
             if covered > 0.0 {
                 let (ix, iy) = ((px - frame.x) as u32, (py - frame.y) as u32);
-                let mut inside = picture.get_pixel(ix.min(width - 1), iy.min(height - 1)).0.map(f32::from);
-                if out > -2.0 {
-                    inside = inside.map(|c| c + (255.0 - c) * 0.14);
+                let mut inside =
+                    picture.get_pixel(ix.min(width - 1), iy.min(height - 1)).0.map(|c| f32::from(c) * shade);
+                if out > -1.5 {
+                    inside = inside.map(|c| c + (255.0 - c) * 0.16);
                 }
                 color = std::array::from_fn(|i| color[i] + (inside[i] - color[i]) * covered);
             }
-            pixel.0 = color.map(|c| c as u8);
+            pixel.0 = color.map(|c| c.round() as u8);
         }
     }
 }
 
-/// A library's cover: `posters` (its first titles', up to [`TITLES`]), each
-/// whole, side by side ([`frames`]) over `backdrop` blurred and darkened;
-/// without a backdrop, over the first poster treated the same way. `None`
-/// without a poster: there is nothing to draw.
+/// A library's cover: `posters` (its first titles', up to [`TITLES`]), the
+/// first in front and the others behind it to either side ([`frames`]), over
+/// `backdrop` blurred and darkened; without a backdrop, over the posters'
+/// own colors ([`glow`]). `None` without a poster: there is nothing to draw.
 pub fn draw(posters: &[DynamicImage], backdrop: Option<&DynamicImage>) -> Option<RgbImage> {
     let posters = &posters[..posters.len().min(TITLES)];
-    let mut canvas = background(backdrop.unwrap_or(posters.first()?));
-    for (poster, frame) in posters.iter().zip(frames(posters)) {
-        place(&mut canvas, poster, frame);
+    if posters.is_empty() {
+        return None;
+    }
+    let frames = frames(posters);
+    // A backdrop keeps its light and its large shapes; the posters' colors
+    // run into one another.
+    let light = match backdrop {
+        Some(backdrop) => imageops::blur(&cover(backdrop, SMALL.0, SMALL.1, FilterType::Triangle), 4.0),
+        None => imageops::blur(&glow(posters, &frames), 19.0),
+    };
+    let mut canvas = background(&light);
+    // From the back to the front.
+    let mut order: Vec<usize> = (0..posters.len()).collect();
+    order.sort_by_key(|poster| std::cmp::Reverse(frames[*poster].depth));
+    for poster in order {
+        place(&mut canvas, &posters[poster], frames[poster]);
     }
     Some(canvas)
 }
@@ -394,34 +502,66 @@ mod tests {
         a.iter().zip(b).all(|(a, b)| a.abs_diff(b) < 12)
     }
 
-    const COLORS: [[u8; 3]; 5] = [[230, 30, 30], [30, 200, 30], [30, 30, 230], [220, 200, 30], [200, 30, 200]];
+    const COLORS: [[u8; 3]; 6] =
+        [[230, 30, 30], [30, 200, 30], [30, 30, 230], [220, 200, 30], [200, 30, 200], [30, 200, 200]];
 
     #[test]
-    fn a_cover_is_wide_and_shows_each_poster_whole() {
+    fn a_cover_is_wide_with_the_first_poster_whole_in_front_and_the_others_behind_it() {
         for count in 1..=TITLES {
             let posters: Vec<DynamicImage> = COLORS[..count].iter().map(|c| poster(*c)).collect();
             let picture = draw(&posters, None).unwrap();
             assert_eq!(picture.dimensions(), (WIDTH, HEIGHT), "16:9");
             let frames = frames(&posters);
             assert_eq!(frames.len(), count);
-            for (frame, color) in frames.iter().zip(COLORS) {
+            assert_eq!(frames[0].depth, 0, "{count}: the first is in front");
+            for (index, (frame, color)) in frames.iter().zip(COLORS).enumerate() {
                 assert!(frame.x >= MARGIN - 1.0 && frame.x + frame.width <= WIDTH as f32 - MARGIN + 1.0, "{count}");
+                assert!(frame.y >= 0.0 && frame.y + frame.height <= HEIGHT as f32, "{count}");
                 assert!((frame.width / frame.height - 2.0 / 3.0).abs() < 0.01, "a poster keeps its shape");
-                let at = |part: f32| {
-                    picture.get_pixel((frame.x + frame.width / 2.0) as u32, (frame.y + frame.height * part) as u32).0
+                // Each shows where no other covers it: the front ones in their
+                // middle, the others at their outer side.
+                let x = match frame.depth {
+                    0 => frame.center(),
+                    _ if frame.center() < WIDTH as f32 / 2.0 => frame.x + frame.width * 0.2,
+                    _ => frame.x + frame.width * 0.8,
                 };
-                assert!(near(at(0.5), color), "{count}: {:?}", at(0.5));
-                // Its top and its bottom are there: nothing of it is cut off.
-                assert!(near(at(0.03), [255, 255, 255]) && near(at(0.97), [0, 0, 0]), "{count}");
+                let at = |part: f32| picture.get_pixel(x as u32, (frame.y + frame.height * part) as u32).0;
+                let shade = |rgb: [u8; 3]| rgb.map(|c| (f32::from(c) * (1.0 - SHADE * f32::from(frame.depth))) as u8);
+                assert!(near(at(0.5), shade(color)), "{count}, {index}: {:?}", at(0.5));
+                // Its top and its bottom are there: its height isn't cut.
+                let (white, black) = (near(at(0.03), shade([255, 255, 255])), near(at(0.97), [0, 0, 0]));
+                assert!(white && black, "{count}, {index}");
             }
-            // In their order, from the left, and the same on both sides.
-            assert!(frames.windows(2).all(|pair| pair[0].x + pair[0].width < pair[1].x));
-            let (first, last) = (frames[0], frames[count - 1]);
-            assert!((first.x - (WIDTH as f32 - last.x - last.width)).abs() <= 2.0, "{count}: centered");
+            // The front is the largest, and each one further out is smaller.
+            assert!(frames.iter().all(|f| f.height <= frames[0].height));
+            assert!(frames.iter().filter(|f| f.depth > 0).all(|f| f.height < frames[0].height));
+            // The same on both sides.
+            let left = frames.iter().map(|f| f.x).fold(f32::MAX, f32::min);
+            let right = frames.iter().map(|f| f.x + f.width).fold(0.0, f32::max);
+            assert!((left - (WIDTH as f32 - right)).abs() <= 2.0, "{count}: centered");
             // Beside the posters, the background: dark, never a poster's color.
             let corner = picture.get_pixel(20, 20).0;
             assert!(corner.iter().all(|c| *c < 170), "{corner:?}");
         }
+    }
+
+    #[test]
+    fn the_posters_fan_out_from_the_first_to_either_side() {
+        let posters: Vec<DynamicImage> = COLORS[..5].iter().map(|c| poster(*c)).collect();
+        let frames = frames(&posters);
+        // From the left: the fifth, the third, the first, the second, the fourth.
+        let across: Vec<f32> = [4, 2, 0, 1, 3].map(|poster: usize| frames[poster].center()).to_vec();
+        assert!(across.windows(2).all(|pair| pair[0] < pair[1]), "{across:?}");
+        assert_eq!(frames.iter().map(|f| f.depth).collect::<Vec<_>>(), [0, 1, 1, 2, 2]);
+        // Each is partly behind the one before it, never wholly.
+        let (first, second, fourth) = (frames[0], frames[1], frames[3]);
+        assert!(second.x < first.x + first.width && second.x + second.width * 0.5 > first.x + first.width);
+        assert!(fourth.x < second.x + second.width && fourth.x + fourth.width * 0.5 > second.x + second.width);
+        // An even number share the front, side by side.
+        let frames = super::frames(&posters[..4]);
+        assert_eq!(frames.iter().map(|f| f.depth).collect::<Vec<_>>(), [0, 0, 1, 1]);
+        let gap = frames[1].x - (frames[0].x + frames[0].width);
+        assert!((gap - GAP * frames[0].height / FRONT_HEIGHT).abs() <= 1.0, "{gap}");
     }
 
     #[test]
@@ -438,20 +578,37 @@ mod tests {
         let frames = frames(&[album.clone(), banner.clone(), sliver.clone()]);
         assert_eq!(frames[0].width, frames[0].height);
         assert_eq!(frames[1].width, frames[1].height, "no wider than a square");
-        assert_eq!(frames[2].width, (frames[2].height * NARROWEST).round());
+        assert!((frames[2].width / frames[2].height - NARROWEST).abs() < 0.01);
         assert!(draw(&[album, banner, sliver], None).is_some());
+        // Five squares are too wide for their full height: smaller, within the sides.
+        let albums = vec![DynamicImage::ImageRgb8(RgbImage::from_pixel(500, 500, Rgb([30, 200, 30]))); TITLES];
+        let frames = super::frames(&albums);
+        assert!(frames[0].height < FRONT_HEIGHT);
+        assert!(frames.iter().all(|f| f.x >= MARGIN - 1.0 && f.x + f.width <= WIDTH as f32 - MARGIN + 1.0));
     }
 
     #[test]
-    fn the_background_is_the_backdrop_and_without_one_the_first_poster() {
-        let posters = [poster([230, 30, 30])];
-        let backdrop = DynamicImage::ImageRgb8(RgbImage::from_pixel(1280, 720, Rgb([30, 30, 230])));
+    fn the_background_is_the_backdrop_and_without_one_the_posters_own_colors() {
+        let posters = [poster([230, 30, 30]), poster([30, 30, 230])];
+        let backdrop = DynamicImage::ImageRgb8(RgbImage::from_pixel(1280, 720, Rgb([30, 200, 30])));
         let with = draw(&posters, Some(&backdrop)).unwrap();
-        let [r, _, b] = with.get_pixel(60, HEIGHT / 2).0;
-        assert!(b > 60 && r < 40, "the backdrop's color, darkened: {r} {b}");
+        let [r, g, b] = with.get_pixel(60, HEIGHT / 2).0;
+        assert!(g > 60 && r < 40 && b < 40, "the backdrop's color, darkened: {r} {g} {b}");
+        // Each side takes its light from the poster that stands there.
         let without = draw(&posters, None).unwrap();
         let [r, _, b] = without.get_pixel(60, HEIGHT / 2).0;
-        assert!(r > 60 && b < 40, "the poster's color, darkened: {r} {b}");
+        assert!(r > 60 && b < 40, "the first poster's color, darkened: {r} {b}");
+        let [r, _, b] = without.get_pixel(WIDTH - 60, HEIGHT / 2).0;
+        assert!(b > 60 && r < 40, "the second poster's color, darkened: {r} {b}");
+    }
+
+    #[test]
+    fn a_bright_backdrop_is_still_a_dark_ground() {
+        let white = DynamicImage::ImageRgb8(RgbImage::from_pixel(1280, 720, Rgb([255, 255, 255])));
+        let picture = draw(&[poster([230, 30, 30])], Some(&white)).unwrap();
+        for (x, y) in [(60, HEIGHT / 2), (WIDTH / 2, 30), (20, 20)] {
+            assert!(picture.get_pixel(x, y).0.iter().all(|c| *c < 100), "{:?}", picture.get_pixel(x, y));
+        }
     }
 
     #[test]
@@ -484,7 +641,7 @@ mod tests {
     /// some with a `<name>-fanart.jpg` beside them (as
     /// `scripts/store-library/art.mjs` makes them), and the covers of its
     /// first one, two, three… titles go to `PLEY_COVER_OUT`, with and without
-    /// their backdrop.
+    /// their backdrop, each at its full size and as small as a tile shows it.
     #[test]
     #[ignore = "draws the artwork in PLEY_COVER_ART into PLEY_COVER_OUT"]
     fn covers_of_real_artwork() {
@@ -505,6 +662,8 @@ mod tests {
             for (suffix, backdrop) in [("", backdrop.as_ref()), ("-no-backdrop", None)] {
                 let picture = draw(&posters[..count], backdrop).unwrap();
                 picture.save(format!("{out}/cover-{count}{suffix}.jpg")).unwrap();
+                let small = imageops::resize(&picture, 400, 225, FilterType::Lanczos3);
+                small.save(format!("{out}/cover-{count}{suffix}-small.jpg")).unwrap();
             }
         }
     }

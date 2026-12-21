@@ -457,8 +457,8 @@ describe("LibrariesSettings", () => {
 
   describe("a library's cover", () => {
     const idle = { state: "idle", step: null, done: 0, total: 0, error: null, report: null, first_pass_done: false };
-    const drawn: LibraryCover = { kind: "drawn", url: "/api/libraries/1/cover?v=abc123" };
-    const custom: LibraryCover = { kind: "custom", url: "/api/libraries/1/cover?v=def456" };
+    const drawn: LibraryCover = { kind: "drawn", url: "/api/libraries/1/images/cover?v=abc123" };
+    const custom: LibraryCover = { kind: "custom", url: "/api/libraries/1/images/cover?v=def456" };
 
     /** The settings with the cover dialog of Movies open, its cover as `cover` says. */
     async function openCover(cover: LibraryCover, routes: Parameters<typeof mockApi>[0] = {}) {
@@ -468,7 +468,7 @@ describe("LibrariesSettings", () => {
         "GET /api/activity": () => ({ scans: [], sessions: [] }),
         "GET /api/import/plex": () => idle,
         "GET /api/playlists": () => ({ playlists: [] }),
-        "GET /api/libraries/1/cover/info": () => cover,
+        "GET /api/libraries/1/artwork/cover": () => cover,
         ...routes,
       });
       renderWithProviders(<LibrariesSettings />);
@@ -485,7 +485,7 @@ describe("LibrariesSettings", () => {
     async function shownCover(dialog: HTMLElement, version: string) {
       const img = await waitFor(() => {
         const img = dialog.querySelector("img");
-        expect(img).toHaveAttribute("src", expect.stringContaining(`/api/libraries/1/cover?v=${version}&w=`));
+        expect(img).toHaveAttribute("src", expect.stringContaining(`/api/libraries/1/images/cover?v=${version}&w=`));
         return img!;
       });
       fireEvent.load(img);
@@ -495,7 +495,7 @@ describe("LibrariesSettings", () => {
     it("shows the cover Pley drew, asked for when the dialog opens", async () => {
       const { requests, dialog } = await openCover(drawn);
       // Not with the list of libraries: the dialog asks for it.
-      expect(requests.filter((r) => r.path === "/api/libraries/1/cover/info")).toHaveLength(1);
+      expect(requests.filter((r) => r.path === "/api/libraries/1/artwork/cover")).toHaveLength(1);
       expect(within(dialog).getByRole("status", { name: "Loading the cover" })).toBeInTheDocument();
       await shownCover(dialog, "abc123");
       expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
@@ -506,7 +506,7 @@ describe("LibrariesSettings", () => {
     });
 
     it("keeps the dialog open after an upload and shows the new cover", async () => {
-      const { user, requests, dialog, input } = await openCover(drawn, { "POST /api/libraries/1/cover/upload": () => custom });
+      const { user, requests, dialog, input } = await openCover(drawn, { "POST /api/libraries/1/artwork/cover/upload": () => custom });
       await shownCover(dialog, "abc123");
       await user.upload(input, new File(["png"], "cover.png", { type: "image/png" }));
 
@@ -516,7 +516,7 @@ describe("LibrariesSettings", () => {
       expect(within(dialog).getByRole("button", { name: "Replace the picture" })).toBeInTheDocument();
       expect(await screen.findByText("Cover saved")).toBeInTheDocument();
       const sent = requests.find((r) => r.method === "POST");
-      expect(sent?.path).toBe("/api/libraries/1/cover/upload");
+      expect(sent?.path).toBe("/api/libraries/1/artwork/cover/upload");
       expect(sent?.init.body).toBeInstanceOf(File);
 
       // Done closes it: nothing is left to save or cancel.
@@ -540,7 +540,7 @@ describe("LibrariesSettings", () => {
 
     it("shows the server's answer to a picture it can't read, and keeps the cover", async () => {
       const { user, dialog, input } = await openCover(drawn, {
-        "POST /api/libraries/1/cover/upload": () => apiError(400, "bad_request", "that file is not a supported picture"),
+        "POST /api/libraries/1/artwork/cover/upload": () => apiError(400, "bad_request", "that file is not a supported picture"),
       });
       await shownCover(dialog, "abc123");
       await user.upload(input, new File(["png"], "cover.png", { type: "image/png" }));
@@ -549,12 +549,12 @@ describe("LibrariesSettings", () => {
     });
 
     it("goes back to the drawn cover, and stays open to show it", async () => {
-      const { user, requests, dialog } = await openCover(custom, { "DELETE /api/libraries/1/cover": () => drawn });
+      const { user, requests, dialog } = await openCover(custom, { "DELETE /api/libraries/1/artwork/cover": () => drawn });
       await shownCover(dialog, "def456");
       await user.click(within(dialog).getByRole("button", { name: "Use the drawn cover" }));
 
       await shownCover(dialog, "abc123");
-      expect(requests.some((r) => r.method === "DELETE" && r.path === "/api/libraries/1/cover")).toBe(true);
+      expect(requests.some((r) => r.method === "DELETE" && r.path === "/api/libraries/1/artwork/cover")).toBe(true);
       expect(within(dialog).getByText("Drawn by Pley from this library's titles")).toBeInTheDocument();
       expect(within(dialog).queryByRole("button", { name: "Use the drawn cover" })).not.toBeInTheDocument();
       expect(await screen.findByText("Back to the drawn cover")).toBeInTheDocument();

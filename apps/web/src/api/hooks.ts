@@ -564,7 +564,7 @@ export function useDeleteLibrary() {
 
 /** A library's cover, asked for where it is set: lists of libraries don't carry it. */
 export function useLibraryCover(id: Id) {
-  return useQuery({ queryKey: keys.libraryCover(id), queryFn: () => api.get<LibraryCover>(`/api/libraries/${id}/cover/info`) });
+  return useQuery({ queryKey: keys.libraryCover(id), queryFn: () => api.get<LibraryCover>(`/api/libraries/${id}/artwork/cover`) });
 }
 
 /** Uploads a picture as a library's cover, for everyone to see. */
@@ -572,7 +572,7 @@ export function useUploadLibraryCover() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, file }: { id: Id; file: File }) =>
-      request<LibraryCover>(`/api/libraries/${id}/cover/upload`, { method: "POST", rawBody: file }),
+      request<LibraryCover>(`/api/libraries/${id}/artwork/cover/upload`, { method: "POST", rawBody: file }),
     onSuccess: (cover, { id }) => qc.setQueryData(keys.libraryCover(id), cover),
   });
 }
@@ -581,7 +581,7 @@ export function useUploadLibraryCover() {
 export function useResetLibraryCover() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: Id) => api.del<LibraryCover>(`/api/libraries/${id}/cover`),
+    mutationFn: (id: Id) => api.del<LibraryCover>(`/api/libraries/${id}/artwork/cover`),
     onSuccess: (cover, id) => qc.setQueryData(keys.libraryCover(id), cover),
   });
 }
