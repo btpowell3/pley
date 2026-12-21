@@ -489,7 +489,7 @@
       "drawn": "Von Pley aus den Titeln der Bibliothek gezeichnet",
       "none": "Noch kein Cover",
       "noneHint": "Pley zeichnet eines, sobald die Bibliothek Titel mit Poster enthält.",
-      "hint": "Jellyfin-Apps zeigen dieses Bild für die Bibliothek.",
+      "hint": "Apps, die für jede Bibliothek ein Bild zeigen, verwenden dieses.",
       "shape": "Am besten passt ein breites Bild (16:9). Ein Bild in anderer Form wird um seine Mitte zugeschnitten.",
       "formats": "JPEG, PNG, WebP oder GIF, bis 25 MB.",
       "upload": "Bild hochladen",

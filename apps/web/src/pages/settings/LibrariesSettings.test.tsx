@@ -500,7 +500,7 @@ describe("LibrariesSettings", () => {
       await shownCover(dialog, "abc123");
       expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
       expect(within(dialog).getByText("Drawn by Pley from this library's titles")).toBeInTheDocument();
-      expect(within(dialog).getByText(/Jellyfin apps show this picture for the library/)).toBeInTheDocument();
+      expect(within(dialog).getByText(/Apps that show a picture for each library use this one/)).toBeInTheDocument();
       expect(within(dialog).getByRole("button", { name: "Upload a picture" })).toBeInTheDocument();
       expect(within(dialog).queryByRole("button", { name: "Use the drawn cover" })).not.toBeInTheDocument();
     });

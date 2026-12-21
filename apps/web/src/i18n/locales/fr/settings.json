@@ -494,7 +494,7 @@
       "drawn": "Dessinée par Pley à partir des titres de la médiathèque",
       "none": "Pas encore de couverture",
       "noneHint": "Pley en dessine une dès que la médiathèque contient des titres avec une affiche.",
-      "hint": "Les apps Jellyfin affichent cette image pour la médiathèque.",
+      "hint": "Les apps qui affichent une image pour chaque médiathèque utilisent celle-ci.",
       "shape": "Une image large (16:9) convient le mieux. Une image d’une autre forme est recadrée autour de son centre.",
       "formats": "JPEG, PNG, WebP ou GIF, jusqu’à 25 Mo.",
       "upload": "Envoyer une image",

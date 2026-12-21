@@ -494,7 +494,7 @@
       "drawn": "Dibujada por Pley con los títulos de la biblioteca",
       "none": "Aún no hay portada",
       "noneHint": "Pley dibuja una cuando la biblioteca tiene títulos con póster.",
-      "hint": "Las apps de Jellyfin muestran esta imagen para la biblioteca.",
+      "hint": "Las apps que muestran una imagen para cada biblioteca usan esta.",
       "shape": "Lo mejor es una imagen ancha (16:9). Una de otra forma se recorta alrededor de su centro.",
       "formats": "JPEG, PNG, WebP o GIF, de hasta 25 MB.",
       "upload": "Subir una imagen",

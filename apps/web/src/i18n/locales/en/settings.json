@@ -489,7 +489,7 @@
       "drawn": "Drawn by Pley from this library's titles",
       "none": "No cover yet",
       "noneHint": "Pley draws one when the library has titles with posters.",
-      "hint": "Jellyfin apps show this picture for the library.",
+      "hint": "Apps that show a picture for each library use this one.",
       "shape": "A wide picture (16:9) fits best. Another shape is cropped around its middle.",
       "formats": "JPEG, PNG, WebP or GIF, up to 25 MB.",
       "upload": "Upload a picture",
