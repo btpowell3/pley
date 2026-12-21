@@ -484,14 +484,13 @@
       "drawn": "由 Pley 用此媒体库中的作品绘制",
       "none": "暂无封面",
       "noneHint": "媒体库里有带海报的作品后，Pley 会绘制一张封面。",
-      "hint": "Jellyfin 应用会用这张图片代表此媒体库。宽幅图片（16:9）效果最好：其他形状的图片会以中间为准裁剪。",
+      "hint": "Jellyfin 应用会用这张图片代表此媒体库。",
+      "shape": "宽幅图片（16:9）效果最好，其他形状的图片会以中间为准裁剪。",
       "formats": "JPEG、PNG、WebP 或 GIF，最大 25 MB。",
       "upload": "上传图片",
       "replace": "更换图片",
       "uploading": "正在上传…",
-      "saved": "封面已保存",
       "useDrawn": "使用绘制的封面",
-      "resetDone": "已恢复绘制的封面",
       "tooLarge": "这张图片超过 25 MB。",
       "notPicture": "Pley 无法将此文件读取为图片。请选择 JPEG、PNG、WebP 或 GIF 文件。"
     }

@@ -494,14 +494,13 @@
       "drawn": "Dessinée par Pley à partir des titres de la médiathèque",
       "none": "Pas encore de couverture",
       "noneHint": "Pley en dessine une dès que la médiathèque contient des titres avec une affiche.",
-      "hint": "Les apps Jellyfin affichent cette image pour la médiathèque. Une image large (16:9) convient le mieux : une image d’une autre forme est recadrée autour de son centre.",
+      "hint": "Les apps Jellyfin affichent cette image pour la médiathèque.",
+      "shape": "Une image large (16:9) convient le mieux. Une image d’une autre forme est recadrée autour de son centre.",
       "formats": "JPEG, PNG, WebP ou GIF, jusqu’à 25 Mo.",
       "upload": "Envoyer une image",
       "replace": "Remplacer l’image",
       "uploading": "Envoi…",
-      "saved": "Couverture enregistrée",
       "useDrawn": "Revenir à la couverture dessinée",
-      "resetDone": "Couverture dessinée rétablie",
       "tooLarge": "Cette image fait plus de 25 Mo.",
       "notPicture": "Pley ne peut pas lire ce fichier comme une image. Choisissez un fichier JPEG, PNG, WebP ou GIF."
     }

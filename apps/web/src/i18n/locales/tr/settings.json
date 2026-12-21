@@ -489,14 +489,13 @@
       "drawn": "Pley’in bu kitaplıktaki başlıklardan çizdiği kapak",
       "none": "Henüz kapak yok",
       "noneHint": "Kitaplıkta afişi olan başlıklar olduğunda Pley bir kapak çizer.",
-      "hint": "Jellyfin uygulamaları kitaplık için bu resmi gösterir. En iyisi geniş bir resimdir (16:9): başka biçimdeki bir resim ortası kalacak şekilde kırpılır.",
+      "hint": "Jellyfin uygulamaları kitaplık için bu resmi gösterir.",
+      "shape": "En iyisi geniş bir resimdir (16:9). Başka biçimdeki bir resim ortası kalacak şekilde kırpılır.",
       "formats": "JPEG, PNG, WebP veya GIF, en çok 25 MB.",
       "upload": "Resim yükle",
       "replace": "Resmi değiştir",
       "uploading": "Yükleniyor…",
-      "saved": "Kapak kaydedildi",
       "useDrawn": "Çizilen kapağı kullan",
-      "resetDone": "Çizilen kapağa dönüldü",
       "tooLarge": "Bu resim 25 MB’tan büyük.",
       "notPicture": "Pley bu dosyayı resim olarak okuyamıyor. JPEG, PNG, WebP veya GIF seçin."
     }

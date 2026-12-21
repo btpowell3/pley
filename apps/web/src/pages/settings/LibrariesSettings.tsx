@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, EllipsisVertical, FolderPlus, GripVertical, ImageUp, Import, Pencil, Plus, RefreshCw, ScanSearch, Trash2, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronUp, EllipsisVertical, FolderPlus, GripVertical, Image as ImageIcon, Import, Pencil, Plus, RefreshCw, ScanSearch, Trash2, TriangleAlert } from "lucide-react";
 import { errorMessage } from "@/api/client";
 import { keys, useActivity, useDeleteLibrary, useReorderLibraries, useScanAll, useScanLibrary, useSharedLibraries, useUpdateLibrary } from "@/api/hooks";
 import type { Id, Library, ScanStatus } from "@/api/types";
@@ -182,7 +182,7 @@ function LibraryRow({
                   {t("libraries.forceRescan")}
                 </MenuItem>
                 <MenuItem
-                  icon={<ImageUp />}
+                  icon={<ImageIcon />}
                   onClick={() => {
                     close();
                     onCover();

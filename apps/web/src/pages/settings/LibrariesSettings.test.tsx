@@ -514,7 +514,6 @@ describe("LibrariesSettings", () => {
       expect(screen.getByRole("dialog", { name: "Cover for Movies" })).toBeInTheDocument();
       expect(within(dialog).getByText("A picture you uploaded")).toBeInTheDocument();
       expect(within(dialog).getByRole("button", { name: "Replace the picture" })).toBeInTheDocument();
-      expect(await screen.findByText("Cover saved")).toBeInTheDocument();
       const sent = requests.find((r) => r.method === "POST");
       expect(sent?.path).toBe("/api/libraries/1/artwork/cover/upload");
       expect(sent?.init.body).toBeInstanceOf(File);
@@ -557,7 +556,6 @@ describe("LibrariesSettings", () => {
       expect(requests.some((r) => r.method === "DELETE" && r.path === "/api/libraries/1/artwork/cover")).toBe(true);
       expect(within(dialog).getByText("Drawn by Pley from this library's titles")).toBeInTheDocument();
       expect(within(dialog).queryByRole("button", { name: "Use the drawn cover" })).not.toBeInTheDocument();
-      expect(await screen.findByText("Back to the drawn cover")).toBeInTheDocument();
     });
 
     it("says so when a library has no cover, or its cover can't be drawn", async () => {
