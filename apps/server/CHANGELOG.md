@@ -15,6 +15,10 @@ describes how they are made.
   Settings > Live TV, add a source of the HDHomeRun kind with its address
   on your network. Its guide comes from SiliconDust unless you give
   another.
+- Tools that speak Jellyfin's API, such as HolyArrs, and Sonarr and
+  Radarr through their Emby / Jellyfin connection, can have Pley scan the
+  folders they just imported into, or every library, with a token that may
+  manage libraries.
 
 ### Changed
 

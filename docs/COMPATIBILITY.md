@@ -981,6 +981,43 @@ is an administrator, but edits nothing without `manage` too.
 - `POST /Items/{id}/Refresh` fetches a title's metadata again, or scans a
   library.
 
+### Scans after an import
+
+Download managers that tell Jellyfin what they imported (HolyArrs, and
+Sonarr and Radarr through their Emby / Jellyfin connection) have Pley scan
+it. Both requests need a token that may Manage libraries (`manage`;
+others get `403`), where Jellyfin takes `/Library/Media/Updated` from any
+signed-in user.
+
+- `POST /Library/Media/Updated` takes the paths that changed,
+  `{"Updates": [{"Path": "…", "UpdateType": "Created"}]}`, and scans each
+  again in the libraries whose folders hold it, as Pley does when it sees
+  a change itself. A folder deleted is looked at too, so its titles go. A
+  path no library's folders hold (as the tool sees the disk, when Pley sees
+  it at another path) or that goes up a folder with `..` has every library
+  scanned instead, as do paths longer than 16 KB together. Sonarr and Radarr first send the path of the title
+  they find in `/Items`, then their own: the first is none for a show and
+  a file's name alone for a movie (`/Film (2001).mkv`), which is all this
+  API shows of where files are. Those are passed over, unless a library's
+  folders hold that path.
+- `POST /Library/Refresh` scans every library, as tools ask when they
+  can't tell which libraries changed: HolyArrs does, since
+  `/Library/VirtualFolders`, where it would find them, answers `403`.
+
+Both answer `204` at once; the scans go on after the answer, where
+Jellyfin answers `/Library/Refresh` once its scan is done. Both scan
+audiobook libraries too: this API lists none of them, but a scan shows
+the caller nothing.
+
+In Sonarr or Radarr, add a connection of the Emby / Jellyfin kind with
+Pley's address and the token as its API key, and Update Library on. Its
+Test asks `/System/Configuration`, which answers any signed-in token with
+the server's name. Leave Send Notifications off: Pley has no
+notifications to send them to, as Jellyfin hasn't. When Pley sees the
+library's folders at other paths than the tool does, set Map Paths From
+to the tool's folder and To to Pley's: Pley then scans only that folder
+instead of every library.
+
 ### Activity monitors
 
 Tracearr, and other activity monitors that speak Jellyfin's API, connect
@@ -1007,12 +1044,12 @@ monitor Pley's address and the token as its API key.
 
 | Area | Endpoints |
 |---|---|
-| Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
+| Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/System/Configuration` (the server's name), `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
 | Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Public`, `/Users/{id}`, `/Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
 | Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
 | Playlists | `POST /Playlists` (a `CreatePlaylistDto` body, or `Name`, `Ids`, `MediaType` in the query), `GET|POST /Playlists/{id}`, `POST|DELETE /Playlists/{id}/Items` (`ids`, `position`; `entryIds`), `POST /Playlists/{id}/Items/{entry}/Move/{index}`, `GET /Playlists/{id}/Users[/{user}]`, `DELETE /Items/{id}` |
 | Collections | `POST /Collections?name=&ids=&parentId=`, `POST|DELETE /Collections/{id}/Items?ids=`, `DELETE /Items/{id}` (`manage`) |
-| Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |
+| Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `POST /Library/Refresh`, `POST /Library/Media/Updated`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |
 | Pictures | `GET|HEAD /Items/{id}/Images/{type}[/0]` (`Primary`, `Backdrop`, `Thumb`; `maxWidth`, `fillWidth`, `width`, `tag`) |
 | Watch state | `POST|DELETE /UserPlayedItems/{id}`, `/UserFavoriteItems/{id}`, `/UserItems/{id}/Rating`; `GET|POST /UserItems/{id}/UserData`, and the `/Users/{id}/…` forms |
 | Playback | `GET|POST /Items/{id}/PlaybackInfo`, `/Videos/{id}/stream[.{container}]`, `/Audio/{id}/stream`, `/Audio/{id}/universal`, `/Items/{id}/Download`, `/Videos/{id}/master.m3u8`, `/Audio/{id}/master.m3u8`, `/Videos/{id}/{source}/Subtitles/{index}[/{ticks}]/Stream.{vtt|srt}`, `/Videos/{id}/Trickplay/{width}/{n}.jpg`, `/Videos/{id}/Trickplay/{width}/tiles.m3u8`, `DELETE /Videos/ActiveEncodings`, `/MediaSegments/{id}` |

@@ -188,6 +188,10 @@ async fn the_server_says_what_it_is_and_paths_go_in_any_case() {
         .await;
     assert_eq!(behind.body["WebSocketPortNumber"], json!(8920), "the port the app used");
     assert_eq!(app.jf(Method::GET, "/System/Ping", "", None).await.status, StatusCode::OK);
+    // Sonarr's and Radarr's connection test an address and key with it.
+    assert_eq!(app.jf(Method::GET, "/System/Configuration", "", None).await.status, StatusCode::UNAUTHORIZED);
+    let configuration = app.jf_json("/System/Configuration", &admin).await;
+    assert_eq!(configuration["IsStartupWizardCompleted"], json!(true), "{configuration}");
     // Apps time their connection by it, signed in.
     let test = app.jf(Method::GET, "/Playback/BitrateTest?size=300000", &admin, None).await;
     assert_eq!((test.status, test.headers[header::CONTENT_LENGTH].to_str().unwrap()), (StatusCode::OK, "300000"));
