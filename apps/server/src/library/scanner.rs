@@ -3384,6 +3384,7 @@ mod tests {
             walked_at: scanned_at,
             labels_pending: false,
             tmdb_collections: true,
+            custom_cover: None,
         }
     }
 

@@ -149,6 +149,8 @@ public class SignInTests
         // Every wait 5 s, and 5 s more after slow_down, for good.
         Assert.Equal(new long[] { 5000, 5000, 10000 }, clock.Sleeps);
         Assert.IsType<DevicePoll.Waiting>(updates.First());
+        // Said before the tokens are kept, so nobody leaves the screen meanwhile.
+        Assert.IsType<DevicePoll.Keeping>(updates[updates.Count - 2]);
         Assert.IsType<DevicePoll.SignedIn>(updates.Last());
     }
 

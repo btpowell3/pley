@@ -41,8 +41,9 @@ class Sheet
 }
 
 /// <summary>
-/// The screen's sheets: one page, and dialogs over it. Back goes to the top one; a dialog that
-/// doesn't take it closes, and a page that doesn't leaves the app.
+/// The screen's sheets: one page, and what opens over it (dialogs, a player, Switch profile's "Who's
+/// watching?"). Back goes to the top one; one over the page that doesn't take it closes, and a page
+/// that doesn't leaves the app.
 /// </summary>
 sealed class Shell
 {
@@ -81,7 +82,7 @@ sealed class Shell
         Uncovered();
     }
 
-    /// <summary>Puts <paramref name="sheet"/> (a dialog) over what is on screen.</summary>
+    /// <summary>Puts <paramref name="sheet"/> over what is on screen.</summary>
     public void Push(Sheet sheet)
     {
         sheets.Add(sheet);

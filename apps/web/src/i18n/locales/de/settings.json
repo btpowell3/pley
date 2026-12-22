@@ -481,6 +481,24 @@
       "tmdbCollectionsOffTitle": "Sammlungen aus TMDB entfernen?",
       "tmdbCollectionsOffMessage": "Die Sammlungen aus TMDB in <name>{{name}}</name> werden entfernt, auch alle Änderungen, die du daran vorgenommen hast.",
       "nothingMounted": "Pley läuft in einem Container, und es ist noch kein Medienordner darin eingebunden. Binde deinen unter <path>/media</path> ein (mit Docker: <path>-v /your/media:/media:ro</path>) und starte den Container dann neu."
+    },
+    "cover": {
+      "action": "Cover…",
+      "title": "Cover für {{name}}",
+      "loading": "Cover wird geladen",
+      "custom": "Ein Bild, das du hochgeladen hast",
+      "drawn": "Von Pley aus den Titeln der Bibliothek gezeichnet",
+      "none": "Noch kein Cover",
+      "noneHint": "Pley zeichnet eines, sobald die Bibliothek Titel mit Poster enthält.",
+      "hint": "Apps, die für jede Bibliothek ein Bild zeigen, verwenden dieses.",
+      "shape": "Am besten passt ein breites Bild (16:9). Ein Bild in anderer Form wird um seine Mitte zugeschnitten.",
+      "formats": "JPEG, PNG, WebP oder GIF, bis 25 MB.",
+      "upload": "Bild hochladen",
+      "replace": "Bild ersetzen",
+      "uploading": "Wird hochgeladen…",
+      "useDrawn": "Gezeichnetes Cover verwenden",
+      "tooLarge": "Dieses Bild ist größer als 25 MB.",
+      "notPicture": "Pley kann diese Datei nicht als Bild lesen. Wähle ein JPEG, PNG, WebP oder GIF."
     }
   },
   "users": {

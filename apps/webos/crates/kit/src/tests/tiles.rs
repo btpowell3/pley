@@ -305,6 +305,25 @@ fn a_profile_grows_to_1_1_and_says_its_name_under_it() {
     assert_eq!(text_color(&f.list, "A"), Some(pley_ui::avatar::ink(fill)));
 }
 
+/// The lock sits across the ring: its edge cuts it, and both grow with the picture.
+#[test]
+fn the_ring_goes_behind_a_profiles_lock() {
+    let mut screen = |ui: &mut Ui| {
+        let id = ui.id("anna");
+        ProfileTile::new("anna").locked(true).show(ui, id, Point::new(430.0, 200.0));
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    let f = settle(&mut h, &mut screen);
+    let at = |what: fn(&Cmd) -> bool| f.list.cmds.iter().position(what).unwrap();
+    let ring = at(|c| matches!(c, Cmd::Stroke { color, .. } if *color == theme::accent_bright()));
+    let edge = at(|c| matches!(c, Cmd::Fill { rect, color, .. } if *color == theme::bg() && rect.w == 28.0));
+    let lock = at(|c| matches!(c, Cmd::Icon { icon: Icon::Lock, .. }));
+    assert!(ring < edge && edge < lock);
+    let center = Point::new(480.0, 250.0);
+    assert!(scales(&f.list).iter().all(|&(s, pivot)| close(s, 1.1) && pivot == center));
+}
+
 /// A profile's own color, `#rgb` too, under any theme; a blank name shows "?".
 #[test]
 fn a_profile_is_drawn_in_its_own_colors_whatever_the_theme() {

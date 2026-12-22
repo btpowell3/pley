@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 670" width="1000" height="670" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 32 1000 656" width="1000" height="656" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
   <title id="title">Pley's architecture</title>
-  <desc id="desc">Pley's apps, Home Assistant, Jellyfin clients, and tools built on Plex's API such as Kometa and Tautulli talk to the Pley server over HTTP. The server casts to Chromecast and AirPlay devices, starts and talks to the transcoder over HTTP and JSON, and the transcoder runs FFmpeg, on the GPU where there is one. The server reads metadata sources and IPTV providers, sends requests to Radarr and Sonarr, and scans the media folders, which the transcoder reads too.</desc>
+  <desc id="desc">Pley's apps, Home Assistant, Jellyfin clients, and tools built on Plex's API such as Kometa and Tautulli talk to the Pley server over HTTP. The server casts to Chromecast and AirPlay devices, starts and talks to the transcoder over HTTP and JSON, and the transcoder runs FFmpeg, on the GPU where there is one. The server reads metadata sources, IPTV providers and HDHomeRun tuners, sends requests to Radarr and Sonarr, and scans the media folders, which the transcoder reads too.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#38bdf8"/>
@@ -18,7 +18,7 @@
     </style>
   </defs>
 
-  <rect width="1000" height="670" rx="18" fill="#0b1220"/>
+  <rect y="32" width="1000" height="656" rx="18" fill="#0b1220"/>
 
   <!-- Apps -->
   <rect class="panel" x="24" y="56" width="230" height="324" rx="12"/>
@@ -49,7 +49,7 @@
   <text class="t" x="330" y="190">Accounts, profiles, app sign-in</text>
   <text class="t" x="330" y="218">Playback sessions, Automatic quality</text>
   <text class="t" x="330" y="246">Remote control and casting</text>
-  <text class="t" x="330" y="274">Live TV: IPTV channels and guide</text>
+  <text class="t" x="330" y="274">Live TV: IPTV, HDHomeRun and guides</text>
   <text class="t" x="330" y="302">Requests, sent to Radarr and Sonarr</text>
   <text class="t" x="330" y="330">Web app, HTTP API</text>
   <text class="t" x="330" y="358">Plex- and Jellyfin-compatible APIs</text>
@@ -71,26 +71,28 @@
   <rect class="panel" x="684" y="300" width="292" height="80" rx="12"/>
   <text class="h" x="700" y="326">FFmpeg</text>
   <text class="s" x="700" y="347">GPU: NVENC · Quick Sync · VAAPI · AMF ·</text>
-  <text class="s" x="700" y="366">VideoToolbox, or the CPU</text>
+  <text class="s" x="700" y="366">VideoToolbox · Rockchip, or the CPU</text>
 
   <!-- Sources -->
-  <rect class="panel" x="24" y="520" width="230" height="94" rx="12"/>
+  <rect class="panel" x="24" y="520" width="230" height="112" rx="12"/>
   <text class="t" x="40" y="544" font-weight="700">Radarr · Sonarr</text>
   <text class="s" x="40" y="564">Fetch the movies and shows</text>
   <text class="s" x="40" y="582">people ask for</text>
 
-  <rect class="panel" x="314" y="520" width="150" height="94" rx="12"/>
+  <rect class="panel" x="314" y="520" width="150" height="112" rx="12"/>
   <text class="t" x="328" y="544" font-weight="700">Metadata sources</text>
   <text class="s" x="328" y="564">TMDB · TheTVDB</text>
   <text class="s" x="328" y="582">TVmaze · MusicBrainz</text>
-  <text class="s" x="328" y="600">Open Library</text>
+  <text class="s" x="328" y="600">Open Library · fanart.tv</text>
+  <text class="s" x="328" y="618">Audnexus · TheIntroDB</text>
 
-  <rect class="panel" x="474" y="520" width="150" height="94" rx="12"/>
-  <text class="t" x="488" y="544" font-weight="700">IPTV providers</text>
+  <rect class="panel" x="474" y="520" width="150" height="112" rx="12"/>
+  <text class="t" x="488" y="544" font-weight="700">Live TV sources</text>
   <text class="s" x="488" y="564">M3U · Xtream Codes</text>
-  <text class="s" x="488" y="582">XMLTV guides</text>
+  <text class="s" x="488" y="582">HDHomeRun tuners</text>
+  <text class="s" x="488" y="600">XMLTV guides</text>
 
-  <rect class="panel" x="684" y="520" width="292" height="94" rx="12"/>
+  <rect class="panel" x="684" y="520" width="292" height="112" rx="12"/>
   <text class="t" x="700" y="544" font-weight="700">Your media folders</text>
   <text class="s" x="700" y="564">Movies, shows, music and audiobooks</text>
   <text class="s" x="700" y="582">Read-only: Pley never moves</text>
@@ -124,5 +126,5 @@
   <text class="lbl" x="648" y="500" text-anchor="end">scans</text>
 
   <!-- Note -->
-  <text class="s" x="24" y="648">Apps play a file as it is when they can, and the transcoder's HLS when they can't.</text>
+  <text class="s" x="24" y="666">Apps play a file as it is when they can, and the transcoder's HLS when they can't.</text>
 </svg>

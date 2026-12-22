@@ -103,6 +103,21 @@ fn ok_on_a_category_goes_into_its_rows() {
 }
 
 #[test]
+fn switch_profile_opens_over_settings_and_back_comes_back_to_its_row() {
+    let mut app = TestApp::open_on(settings(SettingsSection::Profile));
+    let page = app.page();
+    app.press(Key::Right);
+    let switch = row(&app, SettingsSection::Profile, 1);
+    assert_eq!(app.focused(), Some(switch));
+    app.press(Key::Ok);
+    assert_eq!(app.route(), Some(&Route::Profiles));
+    app.press(Key::Back);
+    assert!(!app.shell.exit_asked());
+    assert_eq!((app.route(), app.page()), (Some(&settings(SettingsSection::Profile)), page));
+    assert_eq!(app.focused(), Some(switch));
+}
+
+#[test]
 fn ok_on_a_switch_flips_it() {
     let mut app = TestApp::open_on(settings(SettingsSection::Playback));
     assert!(app.state.settings().autoplay_next);

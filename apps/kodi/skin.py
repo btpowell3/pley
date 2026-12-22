@@ -1359,12 +1359,17 @@ def profiles_page() -> ET.Element:
             image(0, 0, size, size, "circle.png", color="$INFO[ListItem.Property(circle)]"),
             label(0, 0, size, size, L.FONT_HERO, "$INFO[ListItem.Property(ink)]", "$INFO[ListItem.Property(initial)]", align="center"),
             image(0, 0, size, size, "$INFO[ListItem.Art(tile)]", diffuse="mask-circle.png", aspect="scale", fade=150, background="true"),
-            image(144, 144, 56, 56, "circle.png", color=L.SURFACE3, visible=locked),
+        ]
+        if focused:
+            # Behind the lock, which sits across it.
+            circle.append(image(-12, -12, size + 24, size + 24, "ring-circle.png", color=L.ACCENT_BRIGHT, visible=lit))
+        circle += [
+            image(144, 144, 56, 56, "circle.png", color=L.BG, visible=locked),
+            image(148, 148, 48, 48, "circle.png", color=L.SURFACE3, visible=locked),
             image(156, 156, 32, 32, "icon-lock.png", color=L.FG, visible=locked),
         ]
         top = m + size + 24
         if focused:
-            circle.append(image(-12, -12, size + 24, size + 24, "ring-circle.png", color=L.ACCENT_BRIGHT, visible=lit))
             return [
                 group(None, m, m, size, size, circle, animations=[anim("Focus", ZOOM_TILE)]),
                 label(m - 40, top, size + 80, 44, L.FONT_CAPTION_BOLD, L.FG, "$INFO[ListItem.Label]", align="center", visible=lit),

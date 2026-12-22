@@ -6,10 +6,10 @@ Pick the guide for where Pley will run:
 |---|---|---|
 | A Linux server or NAS, with Docker | `./setup.sh`, then a reverse proxy | [docker/README.md](docker/README.md) |
 | Unraid | A template from Docker → Add Container | [unraid/README.md](unraid/README.md) |
-| Windows | The installer: a service, or in the notification area | [windows/README.md](windows/README.md) |
 | Synology | A package, from Package Center's Manual Install | [synology/README.md](synology/README.md) |
-| Linux without Docker | The release archive and a systemd unit | [below](#linux-systemd) |
-| macOS | PleyServer, an app in the menu bar | [below](#macos) |
+| Windows | The installer: a service, or in the notification area | [windows/README.md](windows/README.md) |
+| macOS | PleyServer, an app in the menu bar, or Homebrew | [macos/README.md](macos/README.md) |
+| Linux without Docker | The release archive and a systemd unit | [linux/README.md](linux/README.md) |
 
 Whichever you pick, Pley prints a link with a one-time setup code when it
 first starts. Open it and create the administrator account; setup then asks
@@ -90,103 +90,13 @@ docker logs pley    # the setup link
   folders under `/media`.
 - `docker exec -it pley pley reset-password <user>` sets a lost password.
 
-## Linux (systemd)
+## Synology
 
-From the extracted archive ([systemd/pley.service](systemd/pley.service)):
-
-```sh
-sudo useradd --system --user-group --home-dir /var/lib/pley --shell /usr/sbin/nologin pley
-sudo install -m755 pley pley-transcoder /usr/local/bin/
-sudo cp pley.service /etc/systemd/system/
-sudo systemctl enable --now pley
-journalctl -u pley    # the setup link, and the log
-```
-
-Give the `pley` user read access to your media.
-
-**FFmpeg.** FFmpeg 9 is recommended. 8 works too; 7.1 (Debian 13's)
-works without a few speed-ups. Pley's own, pley-ffmpeg, comes with the
-Docker image, which needs nothing more. For one not on `PATH`, such as
-[jellyfin-ffmpeg](https://repo.jellyfin.org), set `Environment=PLEY_FFMPEG=…`
-and `PLEY_FFPROBE=…` in the unit.
-
-**Hardware transcoding:**
-
-- **Intel and AMD:** install the VAAPI driver (`intel-media-va-driver-non-free`
-  or `mesa-va-drivers`) and `mesa-vulkan-drivers` (for HDR tone mapping),
-  then uncomment `SupplementaryGroups=render video` in the unit. With several
-  GPUs Pley takes the first Intel or AMD one (Quick Sync the first Intel
-  one); `Environment=PLEY_VAAPI_DEVICE=/dev/dri/renderD129` picks another.
-  Quick Sync also needs Intel's runtime: `libmfx-gen1.2` for 11th-generation
-  Core and later, `libmfx1` (where the distribution still has it) for older.
-- **NVIDIA:** the proprietary driver is enough. If NVENC works by hand but
-  not from the service, load `nvidia-uvm` at boot.
-- **Rockchip:** Rockchip's kernel, and jellyfin-ffmpeg's arm64 package
-  (above) as `PLEY_FFMPEG` and `PLEY_FFPROBE`. Uncomment
-  `SupplementaryGroups=render video`, plus `/dev/mpp_service`'s group if it
-  isn't `video`. HDR is tone mapped on the Mali GPU (OpenCL) where its
-  vendor driver is there (`/dev/mali0`) with Arm's user-space driver,
-  libmali ([where to get it](docker/README.md#hardware-transcoding)), and
-  `ocl-icd-libopencl1`: add `/dev/mali0`'s group to `SupplementaryGroups`
-  if it isn't `video`, and, where libmali lists itself in no file in
-  `/etc/OpenCL/vendors`,
-  `Environment=OCL_ICD_VENDORS=/usr/lib/aarch64-linux-gnu/libmali.so.1`.
-  Its kernel driver has had flaws attackers used, and Rockchip's kernels
-  so far lack Arm's fixes for some ([Security](docker/README.md#security)):
-  use the Mali GPU only with a kernel that has them, and keep it up to
-  date.
-
-## macOS
-
-Pley for the Mac is PleyServer, an app in the menu bar.
-
-1. Download `pley-server-<version>-macos-arm64.dmg`, open it, and drag
-   PleyServer to Applications. It runs on Macs with Apple silicon, and
-   brings its own FFmpeg: pley-ffmpeg's macOS build
-   ([ffmpeg/README.md](ffmpeg/README.md)), which decodes, tone maps HDR and
-   encodes on the Mac's GPU.
-2. Open PleyServer. It isn't signed yet, so macOS refuses it at first:
-   click **Done**, then **Open Anyway** in **System Settings → Privacy &
-   Security** (on macOS 14 and older, Control-click it and choose
-   **Open**). macOS asks again after each update.
-
-The browser opens on setup. The menu bar icon opens Pley, scans the
-libraries, shows the logs and quits, and **Start Pley at login** adds
-PleyServer to **System Settings → General → Login Items**. Allow it when
-macOS asks to find devices on your local network: that's how Pley finds
-Google Cast and AirPlay devices, and Pley's apps find the server.
-
-PleyServer runs as you and keeps its data in
-`~/Library/Application Support/pley`. To update, quit it and drag the new
-one to Applications. To remove it, untick **Start Pley at login**, quit,
-and move it to the Trash (and that folder, to remove your data).
-
-If you ran the archive's `pley` with launchd, stop it before you open
-PleyServer; the data stays:
-
-```sh
-launchctl bootout gui/$(id -u)/pley.server
-rm ~/Library/LaunchAgents/pley.server.plist
-```
-
-### From the archive (launchd)
-
-The `.tar.gz` holds the same programs, for a Mac you set up yourself
-([launchd/pley.plist](launchd/pley.plist)), with pley-ffmpeg's `ffmpeg` and
-`ffprobe` (their license and sources in `pley-ffmpeg`). They go in a folder
-of their own: the transcoder runs the FFmpeg beside it, except in
-`/usr/local/bin` or `/opt/homebrew/bin`, where Homebrew's would be.
-
-```sh
-sudo mkdir -p /usr/local/pley
-sudo cp -R pley pley-transcoder ffmpeg ffprobe pley-ffmpeg /usr/local/pley/
-sed 's|/usr/local/bin/pley|/usr/local/pley/pley|' pley.plist > ~/Library/LaunchAgents/pley.server.plist
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/pley.server.plist
-```
-
-Until releases are signed, downloaded programs may need
-`xattr -d com.apple.quarantine pley pley-transcoder ffmpeg ffprobe`, before
-they are copied.
+`pley-server-<version>-synology-x86_64.spk` installs Pley on a Synology NAS
+with an Intel processor (DSM 7.0 or newer) from Package Center's
+**Manual Install**, running as a user of its own, with FFmpeg from
+SynoCommunity's package and Quick Sync on models that have it:
+[synology/README.md](synology/README.md).
 
 ## Windows
 
@@ -198,13 +108,20 @@ Quick Sync, AMF and Vulkan tone mapping and the Docker image's patches for
 Intel GPUs; the archive's is in `ffmpeg\`, which Pley runs unless
 `--ffmpeg` and `--ffprobe` name another.
 
-## Synology
+## macOS
 
-`pley-server-<version>-synology-x86_64.spk` installs Pley on a Synology NAS
-with an Intel processor (DSM 7.0 or newer) from Package Center's
-**Manual Install**, running as a user of its own, with FFmpeg from
-SynoCommunity's package and Quick Sync on models that have it:
-[synology/README.md](synology/README.md).
+`pley-server-<version>-macos-arm64.dmg` holds PleyServer, an app in the menu
+bar for Macs with Apple silicon, with FFmpeg and hardware transcoding on the
+Mac's GPU. Homebrew installs Pley too, without the menu bar icon, and the
+`.tar.gz` holds the same programs, to run with launchd:
+[macos/README.md](macos/README.md).
+
+## Linux
+
+`pley-server-<version>-linux-<arch>.tar.gz` holds Pley and a systemd unit
+that runs it as a locked-down service, as a user of its own, with the FFmpeg
+you install: [linux/README.md](linux/README.md) has the steps, and what
+Intel, AMD, NVIDIA and Rockchip GPUs need.
 
 ## Checking hardware transcoding
 

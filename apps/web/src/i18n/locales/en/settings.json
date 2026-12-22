@@ -481,6 +481,24 @@
       "tmdbCollectionsOffTitle": "Remove collections from TMDB?",
       "tmdbCollectionsOffMessage": "The collections from TMDB in <name>{{name}}</name> will be removed, including any changes you made to them.",
       "nothingMounted": "Pley runs in a container, and no media folder is mounted into it yet. Mount yours at <path>/media</path> (with Docker, <path>-v /your/media:/media:ro</path>), then restart the container."
+    },
+    "cover": {
+      "action": "Cover…",
+      "title": "Cover for {{name}}",
+      "loading": "Loading the cover",
+      "custom": "A picture you uploaded",
+      "drawn": "Drawn by Pley from this library's titles",
+      "none": "No cover yet",
+      "noneHint": "Pley draws one when the library has titles with posters.",
+      "hint": "Apps that show a picture for each library use this one.",
+      "shape": "A wide picture (16:9) fits best. Another shape is cropped around its middle.",
+      "formats": "JPEG, PNG, WebP or GIF, up to 25 MB.",
+      "upload": "Upload a picture",
+      "replace": "Replace the picture",
+      "uploading": "Uploading…",
+      "useDrawn": "Use the drawn cover",
+      "tooLarge": "That picture is larger than 25 MB.",
+      "notPicture": "That file isn't a picture Pley can read. Choose a JPEG, PNG, WebP or GIF."
     }
   },
   "users": {

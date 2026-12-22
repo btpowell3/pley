@@ -359,13 +359,17 @@ impl Trickplay {
 }
 
 impl Item {
-    /// A library, as the view clients list it.
-    pub fn library(jellyfin: &Jellyfin, lib: &LibraryRow) -> Item {
-        Item {
+    /// A library, as the view clients list it. `cover`: the tag of its
+    /// cover, which is the library's `Primary` picture, as Jellyfin's apps
+    /// draw one for each library; without one, it has no picture.
+    pub fn library(jellyfin: &Jellyfin, lib: &LibraryRow, cover: Option<String>) -> Item {
+        let mut item = Item {
             name: lib.name.clone(),
             server_id: jellyfin.server_id.clone(),
             id: jellyfin.ids.of(Kind::Library, lib.id),
-            etag: Some(format!("{:x}", lib.id)),
+            // Changes with the cover, so an app that keeps the view by its
+            // etag takes the new picture.
+            etag: Some(format!("{:x}{}", lib.id, cover.as_deref().unwrap_or_default())),
             sort_name: Some(lib.name.to_lowercase()),
             is_folder: true,
             kind: "CollectionFolder",
@@ -374,7 +378,13 @@ impl Item {
             location_type: Some("FileSystem"),
             play_access: Some("Full"),
             ..Default::default()
+        };
+        if let Some(tag) = cover {
+            item.image_tags.insert("Primary", tag);
+            // A cover is wide: the shape apps reserve for it.
+            item.primary_image_aspect_ratio = Some(16.0 / 9.0);
         }
+        item
     }
 }
 

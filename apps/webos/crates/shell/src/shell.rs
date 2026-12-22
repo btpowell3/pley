@@ -27,7 +27,7 @@ use crate::cast::{
 use crate::cx::{AppCx, NavCommand, Requests, ToastRequest};
 use crate::notice::Notices;
 use crate::overlay::{self, DIM_AFTER, TOAST_TOP, TOAST_TOP_PLAYER, Toasts};
-use crate::rail::{Rail, RailEntries, RailView, current_entry, rail_entries};
+use crate::rail::{Rail, RailEntries, RailView, current_entry, rail_entries, rail_id};
 use crate::route::{PlayRequest, Route};
 use crate::screen::{AppEvent, Chrome, Overlay, Registry, Screen};
 use crate::state::AppState;
@@ -529,6 +529,10 @@ impl Shell {
                 let same = self.stack.len() == 1 && self.stack[0].route == chosen.route;
                 if same {
                     self.rail.close();
+                } else if chosen.route == Route::Profiles {
+                    // Switching profile opens over the page, so Back keeps the profile and the page.
+                    self.rail.close();
+                    self.requests.nav.push(NavCommand::Push(chosen.route));
                 } else {
                     self.rail.hand_over_later(&chosen.id);
                     self.requests.nav.push(NavCommand::Reset(chosen.route));
@@ -634,6 +638,11 @@ impl Shell {
             }
             self.requests.nav.push(NavCommand::Reset(Route::Home));
             self.carry_out(state, ui, now);
+        } else if let Some(top) = self.stack.pop() {
+            // "Who's watching?" stays, without the pages under it: they are the profile's before.
+            for old in std::mem::replace(&mut self.stack, vec![top]) {
+                self.drop_entry(old, state);
+            }
         }
         match cast {
             Some(cast) if self.takes_casts(state) => self.casts.start(cast, state, now),
@@ -799,6 +808,10 @@ impl Shell {
     fn apply_to_stack(&mut self, cmd: NavCommand, state: &mut AppState, ui: &mut UiState, now: f64) {
         match cmd {
             NavCommand::Push(route) => {
+                // Opened from the rail (Switch profile), which closed: the page keeps its own focus.
+                if !self.rail.is_open() {
+                    ui.leave_trap(rail_id());
+                }
                 if let Some(top) = self.stack.last_mut() {
                     top.memory = ui.export_page();
                 }

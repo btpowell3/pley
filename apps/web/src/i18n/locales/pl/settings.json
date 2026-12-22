@@ -491,6 +491,24 @@
       "tmdbCollectionsOffTitle": "Usunąć kolekcje z TMDB?",
       "tmdbCollectionsOffMessage": "Kolekcje z TMDB w bibliotece <name>{{name}}</name> zostaną usunięte razem ze zmianami, które w nich wprowadzono.",
       "nothingMounted": "Serwer Pley działa w kontenerze, w którym nie zamontowano jeszcze żadnego folderu z multimediami. Zamontuj swój w <path>/media</path> (w Dockerze: <path>-v /twoje/media:/media:ro</path>), a potem uruchom ponownie kontener."
+    },
+    "cover": {
+      "action": "Okładka…",
+      "title": "Okładka biblioteki {{name}}",
+      "loading": "Wczytywanie okładki",
+      "custom": "Przesłany przez ciebie obraz",
+      "drawn": "Narysowana przez Pley z tytułów tej biblioteki",
+      "none": "Nie ma jeszcze okładki",
+      "noneHint": "Pley narysuje ją, gdy w bibliotece pojawią się tytuły z plakatami.",
+      "hint": "Aplikacje, które pokazują obraz dla każdej biblioteki, używają tego.",
+      "shape": "Najlepiej sprawdza się szeroki obraz (16:9). Obraz o innym kształcie zostaje przycięty wokół środka.",
+      "formats": "JPEG, PNG, WebP lub GIF, najwyżej 25 MB.",
+      "upload": "Prześlij obraz",
+      "replace": "Zmień obraz",
+      "uploading": "Przesyłanie…",
+      "useDrawn": "Użyj narysowanej okładki",
+      "tooLarge": "Ten obraz ma więcej niż 25 MB.",
+      "notPicture": "Pley nie potrafi odczytać tego pliku jako obrazu. Wybierz plik JPEG, PNG, WebP lub GIF."
     }
   },
   "users": {

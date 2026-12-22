@@ -72,8 +72,9 @@ profile it was left on when that profile has no PIN (`GET /api/auth/me`,
 with `has_pin`, kept from the last launch). In a household of more than
 one profile, a start never goes on as a profile with a PIN without it: it
 asks "Who's watching?", or opens on that profile's PIN pad with Always
-start as, and asks "Who's watching?" too until the TV knows. What differs
-on LG:
+start as, and asks "Who's watching?" too until the TV knows. Switch profile
+(the rail's avatar, or Settings) opens it over the page: Back keeps the
+profile in use and goes back to the page. What differs on LG:
 
 ### Remote and Magic Remote
 
@@ -1081,7 +1082,7 @@ keep a release's.
   subtitles are searched for and downloaded only.
 - **No audiobooks:** the server gives the app no audiobook library, nor
   their books on Home, in search or in history. They are in the web and
-  desktop apps.
+  desktop apps, on Android and Kodi, and in the Apple apps.
 
 ## References
 

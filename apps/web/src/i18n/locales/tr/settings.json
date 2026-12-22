@@ -481,6 +481,24 @@
       "tmdbCollectionsOffTitle": "TMDB koleksiyonları kaldırılsın mı?",
       "tmdbCollectionsOffMessage": "<name>{{name}}</name> içindeki TMDB koleksiyonları, onlarda yaptığınız değişiklikler dahil kaldırılacak.",
       "nothingMounted": "Pley bir kapsayıcıda çalışıyor ve içine henüz hiçbir medya klasörü bağlanmadı. Klasörünüzü <path>/media</path> konumuna bağlayın (Docker ile <path>-v /your/media:/media:ro</path>), ardından kapsayıcıyı yeniden başlatın."
+    },
+    "cover": {
+      "action": "Kapak…",
+      "title": "Kapak: {{name}}",
+      "loading": "Kapak yükleniyor",
+      "custom": "Yüklediğiniz bir resim",
+      "drawn": "Pley’in bu kitaplıktaki başlıklardan çizdiği kapak",
+      "none": "Henüz kapak yok",
+      "noneHint": "Kitaplıkta afişi olan başlıklar olduğunda Pley bir kapak çizer.",
+      "hint": "Her kitaplık için resim gösteren uygulamalar bunu kullanır.",
+      "shape": "En iyisi geniş bir resimdir (16:9). Başka biçimdeki bir resim ortası kalacak şekilde kırpılır.",
+      "formats": "JPEG, PNG, WebP veya GIF, en çok 25 MB.",
+      "upload": "Resim yükle",
+      "replace": "Resmi değiştir",
+      "uploading": "Yükleniyor…",
+      "useDrawn": "Çizilen kapağı kullan",
+      "tooLarge": "Bu resim 25 MB’tan büyük.",
+      "notPicture": "Pley bu dosyayı resim olarak okuyamıyor. JPEG, PNG, WebP veya GIF seçin."
     }
   },
   "users": {

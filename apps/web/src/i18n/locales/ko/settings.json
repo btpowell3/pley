@@ -476,6 +476,24 @@
       "tmdbCollectionsOffTitle": "TMDB 컬렉션을 제거할까요?",
       "tmdbCollectionsOffMessage": "<name>{{name}}</name>의 TMDB 컬렉션이 직접 바꾼 내용까지 포함해 제거됩니다.",
       "nothingMounted": "Pley가 컨테이너에서 실행 중인데 아직 마운트된 미디어 폴더가 없습니다. 미디어 폴더를 <path>/media</path>에 마운트한 다음(Docker에서는 <path>-v /your/media:/media:ro</path>) 컨테이너를 다시 시작하세요."
+    },
+    "cover": {
+      "action": "표지…",
+      "title": "표지: {{name}}",
+      "loading": "표지를 불러오는 중",
+      "custom": "직접 올린 사진",
+      "drawn": "Pley가 이 라이브러리의 작품으로 만든 표지",
+      "none": "아직 표지가 없습니다",
+      "noneHint": "라이브러리에 포스터가 있는 작품이 생기면 Pley가 표지를 만듭니다.",
+      "hint": "라이브러리마다 사진을 보여 주는 앱에서 이 사진을 사용합니다.",
+      "shape": "가로로 긴 사진(16:9)이 가장 잘 맞습니다. 모양이 다른 사진은 가운데를 기준으로 잘립니다.",
+      "formats": "JPEG, PNG, WebP 또는 GIF, 25MB까지.",
+      "upload": "사진 올리기",
+      "replace": "사진 바꾸기",
+      "uploading": "올리는 중…",
+      "useDrawn": "만들어진 표지 쓰기",
+      "tooLarge": "이 사진은 25MB보다 큽니다.",
+      "notPicture": "Pley가 이 파일을 사진으로 읽을 수 없습니다. JPEG, PNG, WebP 또는 GIF를 고르세요."
     }
   },
   "users": {

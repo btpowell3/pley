@@ -53,13 +53,7 @@ sealed class ProfilesScreen : Sheet
         View.Add(picker);
         Root.Add(rowGroup);
         Root.Add(belowButtons.Group);
-        // Back on the pad goes back to the picker; on the picker it leaves the app.
-        Back = () =>
-        {
-            if (model.State.Value.Step is ProfilesStep.Pick) return false;
-            model.BackToPick();
-            return true;
-        };
+        Back = model.Back;
         // D-pad rule 10: the remote's digit keys type into the PIN pad.
         digits = shell.Input.Push((key, down) => shell.Top == this && pad != null && pad.OnKey(key, down));
         watch = model.State.Watch(Show);

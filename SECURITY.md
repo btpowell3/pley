@@ -364,7 +364,10 @@ other apps (`pley_ct_…`), never with a session's
   stands for the token that started or listed it, and works only while that
   token does, from where it may be used, for what its user may see. A
   Jellyfin picture answers for an id someone was given, and with a token
-  only for what its user may see. Without `activity`, files are shown by
+  only for what its user may see. A collection's picture and a library's
+  cover, which are drawn from titles, answer for the user their tag names
+  (an id keyed the same way), with the titles that user may see. Without
+  `activity`, files are shown by
   their names, never where the server keeps them.
 - A token ends when it is revoked, after 90 days unused, and with the
   account's other sign-ins: a new password, **Sign out everywhere**,

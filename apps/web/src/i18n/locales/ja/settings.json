@@ -476,6 +476,24 @@
       "tmdbCollectionsOffTitle": "TMDBのコレクションを削除しますか？",
       "tmdbCollectionsOffMessage": "<name>{{name}}</name> のTMDBのコレクションが、加えた変更も含めて削除されます。",
       "nothingMounted": "Pleyはコンテナで動いていますが、まだメディアフォルダーがマウントされていません。<path>/media</path> にマウントしてから（Dockerでは <path>-v /your/media:/media:ro</path>）、コンテナを再起動してください。"
+    },
+    "cover": {
+      "action": "カバー…",
+      "title": "{{name}}のカバー",
+      "loading": "カバーを読み込み中",
+      "custom": "アップロードした画像",
+      "drawn": "Pleyがこのライブラリの作品から作成",
+      "none": "カバーはまだありません",
+      "noneHint": "ポスターのある作品がライブラリに入ると、Pleyがカバーを作成します。",
+      "hint": "ライブラリごとに画像を表示するアプリでは、この画像が使われます。",
+      "shape": "横長（16:9）の画像が最適です。ほかの形の画像は中央を残して切り抜かれます。",
+      "formats": "JPEG、PNG、WebP、GIF（25 MBまで）。",
+      "upload": "画像をアップロード",
+      "replace": "画像を置き換え",
+      "uploading": "アップロード中…",
+      "useDrawn": "自動作成のカバーを使う",
+      "tooLarge": "この画像は25 MBを超えています。",
+      "notPicture": "このファイルは画像として読み込めません。JPEG、PNG、WebP、GIFのいずれかを選んでください。"
     }
   },
   "users": {

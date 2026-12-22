@@ -941,7 +941,8 @@ Exit key always exits
 - No subtitle upload or delete.
 - No audiobooks, in this app or the native one: the server gives them no
   audiobook library, nor their books on Home, in search or in history.
-  They are in the web and desktop apps.
+  They are in the web and desktop apps, on Android and Kodi, and in the
+  Apple apps.
 
 ## The native Samsung app
 
@@ -954,7 +955,8 @@ the network, an address typed on the TV's keyboard, forgetting a server),
 its sign-in with a code and a QR code (the server proving itself before
 a token goes, [Telling servers apart](API.md#telling-servers-apart), and
 saying when the server requires two-step sign-in, which the approving
-phone sets up), Who's watching? with PINs, and
+phone sets up), Who's watching? with PINs (opened with Switch profile,
+Back keeps the profile in use and goes back to the page), and
 Home: the hero, the server's rows and the rail, and item pages: the hero
 and its buttons, seasons and episodes, Extras, Cast and More Like This,
 and the side panels; library pages (the chips and panels, the filters by

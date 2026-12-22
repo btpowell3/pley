@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { Library } from "@/api/types";
+import type { Library, LibraryCover } from "@/api/types";
 import { Sidebar } from "@/components/Sidebar";
 import { apiError, mockApi, renderWithProviders, testUser, type FakeRequest } from "@/test/render";
 import { LibrariesSettings } from "./LibrariesSettings";
@@ -453,5 +453,130 @@ describe("LibrariesSettings", () => {
     expect(rowOf("Movies")).not.toHaveAttribute("draggable");
     expect(rowOf("Movies").querySelector("[data-drag-handle]")).toBeNull();
     expect(screen.queryByText("Everyone sees them in this order", { exact: false })).not.toBeInTheDocument();
+  });
+
+  describe("a library's cover", () => {
+    const idle = { state: "idle", step: null, done: 0, total: 0, error: null, report: null, first_pass_done: false };
+    const drawn: LibraryCover = { kind: "drawn", url: "/api/libraries/1/images/cover?v=abc123" };
+    const custom: LibraryCover = { kind: "custom", url: "/api/libraries/1/images/cover?v=def456" };
+
+    /** The settings with the cover dialog of Movies open, its cover as `cover` says. */
+    async function openCover(cover: LibraryCover, routes: Parameters<typeof mockApi>[0] = {}) {
+      const user = userEvent.setup();
+      const requests = mockApi({
+        "GET /api/libraries": () => libraries,
+        "GET /api/activity": () => ({ scans: [], sessions: [] }),
+        "GET /api/import/plex": () => idle,
+        "GET /api/playlists": () => ({ playlists: [] }),
+        "GET /api/libraries/1/artwork/cover": () => cover,
+        ...routes,
+      });
+      renderWithProviders(<LibrariesSettings />);
+      await screen.findByRole("list", { name: "Libraries" });
+      // The web app itself shows no cover: it's set here, for Jellyfin's apps.
+      await user.click(within(rowOf("Movies")).getByRole("button", { name: "More actions" }));
+      await user.click(screen.getByRole("menuitem", { name: "Cover…" }));
+      const dialog = await screen.findByRole("dialog", { name: "Cover for Movies" });
+      const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
+      return { user, requests, dialog, input };
+    }
+
+    /** The dialog's picture, once the browser has loaded it. */
+    async function shownCover(dialog: HTMLElement, version: string) {
+      const img = await waitFor(() => {
+        const img = dialog.querySelector("img");
+        expect(img).toHaveAttribute("src", expect.stringContaining(`/api/libraries/1/images/cover?v=${version}&w=`));
+        return img!;
+      });
+      fireEvent.load(img);
+      return img;
+    }
+
+    it("shows the cover Pley drew, asked for when the dialog opens", async () => {
+      const { requests, dialog } = await openCover(drawn);
+      // Not with the list of libraries: the dialog asks for it.
+      expect(requests.filter((r) => r.path === "/api/libraries/1/artwork/cover")).toHaveLength(1);
+      expect(within(dialog).getByRole("status", { name: "Loading the cover" })).toBeInTheDocument();
+      await shownCover(dialog, "abc123");
+      expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
+      expect(within(dialog).getByText("Drawn by Pley from this library's titles")).toBeInTheDocument();
+      expect(within(dialog).getByText(/Apps that show a picture for each library use this one/)).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Upload a picture" })).toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name: "Use the drawn cover" })).not.toBeInTheDocument();
+    });
+
+    it("takes the keyboard into the dialog while the cover is still on its way", async () => {
+      const { dialog } = await openCover(drawn, { "GET /api/libraries/1/artwork/cover": () => new Promise(() => {}) });
+      expect(within(dialog).queryByText("Drawn by Pley from this library's titles")).not.toBeInTheDocument();
+      await waitFor(() => expect(within(dialog).getByRole("button", { name: "Upload a picture" })).toHaveFocus());
+    });
+
+    it("keeps the dialog open after an upload and shows the new cover", async () => {
+      const { user, requests, dialog, input } = await openCover(drawn, { "POST /api/libraries/1/artwork/cover/upload": () => custom });
+      await shownCover(dialog, "abc123");
+      await user.upload(input, new File(["png"], "cover.png", { type: "image/png" }));
+
+      await shownCover(dialog, "def456");
+      expect(screen.getByRole("dialog", { name: "Cover for Movies" })).toBeInTheDocument();
+      expect(within(dialog).getByText("A picture you uploaded")).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Replace the picture" })).toBeInTheDocument();
+      const sent = requests.find((r) => r.method === "POST");
+      expect(sent?.path).toBe("/api/libraries/1/artwork/cover/upload");
+      expect(sent?.init.body).toBeInstanceOf(File);
+
+      // Done closes it: nothing is left to save or cancel.
+      await user.click(within(dialog).getByRole("button", { name: "Done" }));
+      expect(screen.queryByRole("dialog", { name: "Cover for Movies" })).not.toBeInTheDocument();
+    });
+
+    it("says what is wrong with a file before sending it", async () => {
+      const { requests, dialog, input } = await openCover(drawn);
+      await shownCover(dialog, "abc123");
+      // Past the input's own filter, as a dropped or renamed file gets.
+      fireEvent.change(input, { target: { files: [new File(["%PDF"], "cover.pdf", { type: "application/pdf" })] } });
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("That file isn't a picture Pley can read");
+
+      const large = new File(["png"], "cover.png", { type: "image/png" });
+      Object.defineProperty(large, "size", { value: 25 * 1024 * 1024 + 1 });
+      fireEvent.change(input, { target: { files: [large] } });
+      await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent("That picture is larger than 25 MB."));
+      expect(requests.some((r) => r.method === "POST")).toBe(false);
+    });
+
+    it("shows the server's answer to a picture it can't read, and keeps the cover", async () => {
+      const { user, dialog, input } = await openCover(drawn, {
+        "POST /api/libraries/1/artwork/cover/upload": () => apiError(400, "bad_request", "that file is not a supported picture"),
+      });
+      await shownCover(dialog, "abc123");
+      await user.upload(input, new File(["png"], "cover.png", { type: "image/png" }));
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("That file is not a supported picture");
+      expect(dialog.querySelector("img")).toHaveAttribute("src", expect.stringContaining("v=abc123"));
+    });
+
+    it("goes back to the drawn cover, and stays open to show it", async () => {
+      const { user, requests, dialog } = await openCover(custom, { "DELETE /api/libraries/1/artwork/cover": () => drawn });
+      await shownCover(dialog, "def456");
+      await user.click(within(dialog).getByRole("button", { name: "Use the drawn cover" }));
+
+      await shownCover(dialog, "abc123");
+      expect(requests.some((r) => r.method === "DELETE" && r.path === "/api/libraries/1/artwork/cover")).toBe(true);
+      expect(within(dialog).getByText("Drawn by Pley from this library's titles")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name: "Use the drawn cover" })).not.toBeInTheDocument();
+    });
+
+    it("says so when a library has no cover, or its cover can't be drawn", async () => {
+      const { dialog } = await openCover({ kind: "none" });
+      expect(await within(dialog).findByText("No cover yet")).toBeInTheDocument();
+      expect(within(dialog).getByText("Pley draws one when the library has titles with posters.")).toBeInTheDocument();
+      expect(dialog.querySelector("img")).toBeNull();
+    });
+
+    it("shows no cover when the picture doesn't load", async () => {
+      const { dialog } = await openCover(drawn);
+      const img = await waitFor(() => dialog.querySelector("img")!);
+      fireEvent.error(img);
+      expect(await within(dialog).findByText("No cover yet")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
+    });
   });
 });
