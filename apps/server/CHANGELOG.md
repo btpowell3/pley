@@ -19,8 +19,8 @@ describes how they are made.
 - Files downloaded through the Jellyfin- and Plex-compatible APIs keep
   accented letters and other scripts in their names.
 - A person's page counts and lists only the episodes the profile may see.
-- The server's log no longer holds the ids that open a stream on the
-  Jellyfin- and Plex-compatible APIs.
+- The server's log no longer holds the ids that open a stream, invitation
+  codes, or what people search for.
 - Another site's page can't sign you out of Pley in your browser.
 
 ## [0.1.32] - 2026-12-21

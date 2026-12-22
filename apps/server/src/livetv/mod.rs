@@ -1977,7 +1977,7 @@ impl LiveTv {
             bail!("the provider answered {}", resp.status());
         }
         let mut bytes = Vec::new();
-        while let Some(chunk) = resp.chunk().await? {
+        while let Some(chunk) = resp.chunk().await.map_err(reqwest::Error::without_url)? {
             anyhow::ensure!(bytes.len() + chunk.len() <= max, "the answer is larger than {} MB", max >> 20);
             bytes.extend_from_slice(&chunk);
         }
@@ -2825,7 +2825,8 @@ impl LiveTv {
         let failed = match tokio::time::timeout(Duration::from_secs(20), fetched).await {
             Ok(Ok(path)) => return Ok(path),
             Ok(Err(err)) => {
-                tracing::debug!(url, "live TV picture not downloaded: {err:#}");
+                // Not its address, which may carry the provider's password.
+                tracing::debug!("live TV picture not downloaded: {err:#}");
                 "the picture can't be downloaded"
             }
             Err(_) => "the picture took too long to download",
