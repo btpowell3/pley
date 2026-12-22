@@ -70,7 +70,7 @@ export function LibraryCoverModal({ library, onClose }: { library: Library; onCl
             icon={<ImageUp className="size-4" />}
             loading={upload.isPending}
             onClick={() => fileRef.current?.click()}
-            disabled={busy || cover.isPending}
+            disabled={busy}
             data-autofocus
           >
             {upload.isPending

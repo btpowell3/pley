@@ -505,6 +505,12 @@ describe("LibrariesSettings", () => {
       expect(within(dialog).queryByRole("button", { name: "Use the drawn cover" })).not.toBeInTheDocument();
     });
 
+    it("takes the keyboard into the dialog while the cover is still on its way", async () => {
+      const { dialog } = await openCover(drawn, { "GET /api/libraries/1/artwork/cover": () => new Promise(() => {}) });
+      expect(within(dialog).queryByText("Drawn by Pley from this library's titles")).not.toBeInTheDocument();
+      await waitFor(() => expect(within(dialog).getByRole("button", { name: "Upload a picture" })).toHaveFocus());
+    });
+
     it("keeps the dialog open after an upload and shows the new cover", async () => {
       const { user, requests, dialog, input } = await openCover(drawn, { "POST /api/libraries/1/artwork/cover/upload": () => custom });
       await shownCover(dialog, "abc123");
