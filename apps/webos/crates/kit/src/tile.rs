@@ -578,9 +578,11 @@ impl<'a> ProfileTile<'a> {
         let look = TileLook { progress: p, scale: 1.0 + (TileKind::Avatar.focus_scale() - 1.0) * p };
         let alpha = if self.dimmed { 0.6 } else { 1.0 };
         ui.opacity(alpha, |ui| {
-            ui.transform(Point::ZERO, look.scale, rect.center(), |ui| {
-                self.avatar(ui, rect);
-                if self.locked {
+            ui.transform(Point::ZERO, look.scale, rect.center(), |ui| self.avatar(ui, rect));
+            // Behind the lock, which sits across it.
+            ring(ui, rect, TileKind::Avatar, &look);
+            if self.locked {
+                ui.transform(Point::ZERO, look.scale, rect.center(), |ui| {
                     // A 28 circle centered at 0.86 of the avatar on both axes: a 2 dp Bg ring round
                     // a Surface3 disc with a 14 dp lock.
                     let c = Point::new(rect.x + rect.w * 0.86, rect.y + rect.h * 0.86);
@@ -588,9 +590,8 @@ impl<'a> ProfileTile<'a> {
                     ui.fill(badge, theme::bg(), 14.0);
                     ui.fill(badge.expand(-2.0), theme::surface3(), 12.0);
                     ui.icon(badge.place(Size::new(14.0, 14.0), 0.5, 0.5), Icon::Lock, theme::fg());
-                }
-            });
-            ring(ui, rect, TileKind::Avatar, &look);
+                });
+            }
             let style = if response.focused { theme::LABEL.with_weight(Weight::Bold) } else { theme::LABEL };
             let width = self.size + 40.0;
             let opts = TextOpts::line(width).aligned(pley_base::Align::Center);

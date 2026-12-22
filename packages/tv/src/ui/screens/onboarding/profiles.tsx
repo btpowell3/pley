@@ -341,8 +341,9 @@ function ProfileRow(p: { profiles: HouseholdProfile[]; busy: number | null; init
             onSelect={() => p.onPick(x)}
           >
             <div class="profile-ring-box">
-              <ProfileAvatar name={x.name} color={x.avatar_color} picture={x.avatar_url} size={100} locked={x.needs === "pin"} />
+              {/* Behind the lock, which sits across it. */}
               <div class="profile-ring" />
+              <ProfileAvatar name={x.name} color={x.avatar_color} picture={x.avatar_url} size={100} locked={x.needs === "pin"} />
             </div>
             <div class="profile-name t-label">{x.name}</div>
           </F>
