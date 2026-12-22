@@ -234,6 +234,15 @@ class TvSettingsFocusTest {
     }
 
     @Test
+    fun switchProfileOpensOverSettingsSoBackComesBackToIt() {
+        show()
+        compose.press(Key.DirectionRight)
+        compose.focused().assert(hasText("Switch profile"))
+        compose.press(Key.DirectionCenter)
+        compose.runOnIdle { assertEquals(listOf(PleyKey.Settings, PleyKey.Profiles()), stack.toList()) }
+    }
+
+    @Test
     fun appearanceOpensItsPage() {
         show()
         compose.press(Key.DirectionDown, times = 4)

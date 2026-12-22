@@ -246,6 +246,25 @@ class LinkViewModelTest {
     }
 
     @Test
+    fun anApprovedSignInGoesOnWhileTheScreenIsAway() = runTest {
+        val vm = link()
+        vm.started()
+        runCurrent()
+        assertFalse(vm.state.value.approved)
+        source.polls.send(DevicePoll.SignedIn(server))
+        runCurrent()
+        assertTrue(vm.state.value.approved)
+        // Home pressed before the name is known, and back: the spent code isn't asked about again.
+        vm.stopped()
+        vm.started()
+        runCurrent()
+        assertEquals(1, source.starts)
+        assertEquals(1, source.refreshes)
+        advanceTimeBy(LinkViewModel.NAME_WAIT_MS + LinkViewModel.SIGNED_IN_MS + 1)
+        assertEquals(OnboardingMove.Restart(PleyKey.Home), vm.navigation.first())
+    }
+
+    @Test
     fun withoutTheNameAfterThreeSecondsItSaysSignedIn() = runTest {
         val vm = link()
         vm.started()

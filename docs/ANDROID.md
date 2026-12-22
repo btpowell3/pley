@@ -58,7 +58,8 @@ profile has no PIN. In a household of more than one profile it asks "Who's
 watching?" as it starts when that profile has a PIN, or while the TV
 doesn't know whether it has one. Phones open on the profile used last, and
 a sign-in on the profile picked while approving it. Switch profile opens
-"Who's watching?" at any time. A profile with a PIN shows a lock and asks
+"Who's watching?" at any time. Back from there keeps the profile in use
+and goes back to the page. A profile with a PIN shows a lock and asks
 it on a number pad: a wrong one clears the dots, too many say how long to
 wait, and a PIN locked after 100 wrong ones in a row stops the pad. Going
 on as the profile a TV was left on asks its PIN at a start. A

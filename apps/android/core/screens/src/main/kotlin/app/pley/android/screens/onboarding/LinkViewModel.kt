@@ -74,6 +74,8 @@ data class LinkUiState(
      * code sets it up for whoever hasn't. False until the server says so.
      */
     val twoStepRequired: Boolean = false,
+    /** The code was approved: the app is signed in, and Home follows once it knows as whom. */
+    val approved: Boolean = false,
 )
 
 /** What the code signs in for. */
@@ -133,6 +135,7 @@ class LinkViewModel(
     /** The screen is started: a code is asked about (a new one if the old one ran out). */
     fun started() {
         visible = true
+        if (_state.value.approved) return
         val status = _state.value.status
         if (status is LinkStatus.SignedIn || status is LinkStatus.Failed || status == LinkStatus.Declined || status == LinkStatus.Expired) return
         val code = device
@@ -144,9 +147,10 @@ class LinkViewModel(
         }
     }
 
-    /** The screen is stopped: nothing is asked until it is started again. */
+    /** The screen is stopped: nothing is asked until it is started again. An approved sign-in goes on. */
     fun stopped() {
         visible = false
+        if (_state.value.approved) return
         job?.cancel()
         job = null
     }
@@ -220,6 +224,7 @@ class LinkViewModel(
 
     private suspend fun signedIn() {
         ProfileGate.passed = true
+        _state.update { it.copy(approved = true) }
         val before = source.session.session.value?.me?.id
         // New tokens may replace others for this server (another profile): who the app is follows.
         runCatching { source.session.refresh() }
