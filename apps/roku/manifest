@@ -1,7 +1,7 @@
 title=Pley
 major_version=0
 minor_version=1
-build_version=24
+build_version=25
 mm_icon_focus_fhd=pkg:/images/icon_focus_fhd.png
 mm_icon_focus_hd=pkg:/images/icon_focus_hd.png
 splash_screen_fhd=pkg:/images/splash_fhd.png
