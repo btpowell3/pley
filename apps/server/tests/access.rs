@@ -505,6 +505,30 @@ async fn people_are_listed_only_through_titles_the_user_can_see() {
     assert_eq!(jf_names(&app.jf_json(&credited, &w.admin).await), ["Adult Film"]);
     let photo = format!("/Items/{}/Images/Primary", person(dan));
     assert_eq!(app.jf(Method::GET, &photo, kid, None).await.status, StatusCode::OK);
+
+    // An episode hidden on its own, in a show the kid sees, adds nothing to
+    // the person's credits there; one credited only in it doesn't exist.
+    let shows = app.ids(w.tv, &w.admin).await;
+    let season = app.children(shows["Kids Show"], &w.admin).await["Season 1"];
+    let hello = app.children(season, &w.admin).await["Hello"];
+    let eve = credit(3, "Eve Everywhere", Role::Actor, "dan");
+    people::replace(&app.state.db, shows["Kids Show"], std::slice::from_ref(&eve)).await.unwrap();
+    people::replace(&app.state.db, hello, &[eve, credit(4, "Gus Guest", Role::Actor, "dan")]).await.unwrap();
+    let id = |name: &'static str| async move {
+        sqlx::query_scalar::<_, i64>("SELECT id FROM people WHERE name = ?")
+            .bind(name)
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap()
+    };
+    let (eve, gus) = (id("Eve Everywhere").await, id("Gus Guest").await);
+    let episodes = |body: &serde_json::Value| body["credits"][0]["roles"][0]["episodes"].clone();
+    assert_eq!(episodes(&app.get(&format!("/api/people/{eve}"), kid).await.body), json!(1));
+    app.set_rating("Hello", Some("TV-MA")).await;
+    assert_eq!(episodes(&app.get(&format!("/api/people/{eve}"), kid).await.body), json!(null));
+    assert_eq!(episodes(&app.get(&format!("/api/people/{eve}"), &w.admin).await.body), json!(1));
+    assert_eq!(app.get(&format!("/api/people/{gus}"), kid).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.get(&format!("/api/people/{gus}"), &w.admin).await.status, StatusCode::OK);
 }
 
 #[tokio::test]
