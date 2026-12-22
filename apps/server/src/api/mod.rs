@@ -8,6 +8,7 @@ mod browse;
 mod categories;
 pub(crate) mod collections;
 mod compatibility_tokens;
+mod diagnostics;
 pub(crate) mod editing;
 mod history;
 mod import;
@@ -247,6 +248,12 @@ pub fn router(state: AppState) -> Router {
         .route("/system", get(admin::system))
         .route("/system/resources", get(admin::resources))
         .route("/system/library-work", get(admin::library_work))
+        .route("/system/diagnostics", get(diagnostics::findings).post(diagnostics::find_again))
+        .route("/system/plays", get(diagnostics::plays))
+        .route("/system/logs", get(diagnostics::log))
+        .route("/system/logs/{n}", get(diagnostics::log_file))
+        .route("/system/logs/debug", put(diagnostics::debug_log))
+        .route("/system/report", get(diagnostics::report))
         .route("/system/storage", get(admin::storage))
         .route("/system/backups", get(admin::backups).post(admin::create_backup))
         .route("/system/storage/clean", post(admin::clean_storage))
@@ -474,15 +481,27 @@ pub(crate) fn wants_summaries(query: &HashMap<String, String>) -> bool {
 /// The request URI for logs, with credentials in the query left out:
 /// `token`, `X-Plex-Token` and `api_key`, and what apps and TVs send while
 /// signing in (`code`, `state`, `code_verifier`, `access_token`,
-/// `refresh_token`, `device_code`, `user_code`). Bodies and the
-/// Authorization header are never logged.
+/// `refresh_token`, `device_code`, `user_code`), a stream's session, and
+/// what people search for. Bodies and the Authorization header are never
+/// logged.
 pub(crate) fn loggable_uri(uri: &axum::http::Uri) -> String {
     // A keyed media address carries its session's key in the path, and a
     // remote's command its session's id, which on the compatibility APIs
-    // opens the stream.
-    let keyed = ["/api/media/", "/api/live/media/", "/api/strm/", "/api/sessions/"]
-        .into_iter()
-        .find_map(|prefix| uri.path().strip_prefix(prefix).map(|rest| (prefix, rest)));
+    // opens the stream. An invitation's code makes an account.
+    let keyed = [
+        "/api/media/",
+        "/api/live/media/",
+        "/api/live/sessions/",
+        "/api/strm/",
+        "/api/sessions/",
+        "/api/playback/",
+        "/api/invites/",
+        "/invite/",
+        "/api/oauth/requests/",
+    ]
+    .into_iter()
+    .find_map(|prefix| uri.path().strip_prefix(prefix).map(|rest| (prefix, rest)))
+    .filter(|keyed| !matches!(keyed, ("/api/playback/", "network" | "speedtest")));
     let path = match keyed {
         Some((prefix, rest)) => format!("{prefix}…{}", rest.find('/').map_or("", |at| &rest[at..])),
         // A Jellyfin media source's id stands for its token, and on the
@@ -522,6 +541,11 @@ pub(crate) fn loggable_uri(uri: &axum::http::Uri) -> String {
                         | "refresh_token"
                         | "device_code"
                         | "user_code"
+                        | "playsessionid"
+                        | "session"
+                        | "q"
+                        | "query"
+                        | "searchterm"
                 ) =>
             {
                 format!("{key}=…")
@@ -600,6 +624,28 @@ mod tests {
         assert_eq!(loggable_uri(&"/api/sessions/abc123/command".parse().unwrap()), "/api/sessions/…/command");
         assert_eq!(loggable_uri(&"/api/sessions/abc123".parse().unwrap()), "/api/sessions/…");
         assert_eq!(loggable_uri(&"/api/sessions".parse().unwrap()), "/api/sessions");
+        for (uri, logged) in [
+            ("/api/playback/abc123/00001.ts", "/api/playback/…/00001.ts"),
+            ("/api/playback/network", "/api/playback/network"),
+            ("/api/playback/speedtest?bytes=1", "/api/playback/speedtest?bytes=1"),
+            ("/api/live/sessions/abc123/live.m3u8", "/api/live/sessions/…/live.m3u8"),
+            ("/videos/1/main.m3u8?PlaySessionId=abc123&a=1", "/videos/1/main.m3u8?PlaySessionId=…&a=1"),
+            (
+                "/video/:/transcode/universal/start.m3u8?session=abc123",
+                "/video/:/transcode/universal/start.m3u8?session=…",
+            ),
+            // An invitation makes an account, and is good until it's used.
+            ("/api/invites/abc123", "/api/invites/…"),
+            ("/api/invites/abc123/accept", "/api/invites/…/accept"),
+            ("/invite/abc123", "/invite/…"),
+            ("/api/oauth/requests/abc123/continue", "/api/oauth/requests/…/continue"),
+            // What people look for is theirs.
+            ("/api/search?q=words&limit=5", "/api/search?q=…&limit=5"),
+            ("/hubs/search?query=words", "/hubs/search?query=…"),
+            ("/Items?SearchTerm=words", "/Items?SearchTerm=…"),
+        ] {
+            assert_eq!(loggable_uri(&uri.parse().unwrap()), logged);
+        }
     }
 
     #[test]

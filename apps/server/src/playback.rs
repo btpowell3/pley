@@ -21,6 +21,7 @@ use tokio::sync::Notify;
 
 use crate::catalog::FileRow;
 use crate::events::EventBus;
+use crate::plays::Plays;
 use crate::transcoder::Transcoder;
 use crate::util::{now, now_ms};
 
@@ -534,7 +535,7 @@ pub enum FallbackReason {
 }
 
 impl FallbackReason {
-    fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             FallbackReason::Unplayable => "unplayable",
             FallbackReason::AudioUnplayable => "audio_unplayable",
@@ -2822,7 +2823,7 @@ impl Sessions {
     /// Every [`REAP_EVERY`]: sessions whose player went quiet leave "Now
     /// playing" and their transcodes stop (a closed tab, a phone gone
     /// to sleep, a crashed app); sessions quiet for long are forgotten.
-    pub fn spawn_reaper(self: &Arc<Self>, transcoder: Arc<Transcoder>, events: EventBus) {
+    pub fn spawn_reaper(self: &Arc<Self>, transcoder: Arc<Transcoder>, plays: Arc<Plays>, events: EventBus) {
         let sessions = Arc::downgrade(self);
         tokio::spawn(async move {
             let mut tick = tokio::time::interval(REAP_EVERY);
@@ -2834,7 +2835,7 @@ impl Sessions {
                 let stop =
                     sweep.quieted.iter().chain(sweep.forgotten.iter().filter(|s| !s.quiet.load(Ordering::SeqCst)));
                 for job in stop.filter_map(|s| s.job_id()).collect::<Vec<_>>() {
-                    let _ = transcoder.delete_job(&job).await;
+                    plays.end(&transcoder, &job).await;
                 }
                 events.sessions_changed(sweep.quieted.iter().chain(&sweep.forgotten).map(|s| s.user_id));
             }

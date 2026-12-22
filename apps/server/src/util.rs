@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use unicode_normalization::UnicodeNormalization;
@@ -496,6 +497,22 @@ where
     T: Send + 'static,
 {
     tokio::task::spawn_blocking(f).await.map_err(|e| anyhow::anyhow!("blocking task failed: {e}"))?
+}
+
+/// `work`, which blocks, started off the async workers with one of
+/// `permits` if one is free within `wait` (`None` if not). It keeps its
+/// permit until it ends, so that no more than the permits ever block at
+/// once, however long they wait.
+pub async fn bounded<T: Send + 'static>(
+    permits: Arc<tokio::sync::Semaphore>,
+    wait: Duration,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Option<tokio::task::JoinHandle<T>> {
+    let permit = tokio::time::timeout(wait, permits.acquire_owned()).await.ok()?.ok()?;
+    Some(tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        work()
+    }))
 }
 
 /// The body of another server's answer, refused once it is past `max`

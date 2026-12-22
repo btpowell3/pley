@@ -11,7 +11,8 @@
       "server": "Sunucu",
       "metadata": "Meta veriler",
       "transcoder": "Dönüştürücü",
-      "network": "Ağ"
+      "network": "Ağ",
+      "troubleshooting": "Sorun giderme"
     }
   },
   "form": {
@@ -907,6 +908,176 @@
     "backUpNow": "Şimdi yedekle",
     "backedUp": "Yedeklendi ({{size}})",
     "noBackups": "Henüz yedek yok."
+  },
+  "troubleshooting": {
+    "title": "Sorun giderme",
+    "container": "bir kapsayıcıda",
+    "up": "çalışma süresi: {{time}}",
+    "statuses": {
+      "error": "Sorun",
+      "warning": "Uyarı",
+      "note": "Not",
+      "unknown": "Bilinmiyor"
+    },
+    "titles": {
+      "database": "Veritabanı",
+      "transcoder": "Dönüştürücü",
+      "hardware": "Video dönüştürme",
+      "disk": "Disk alanı",
+      "transcode_folder": "Dönüştürme klasörü",
+      "libraries": "Kütüphaneler",
+      "watching": "İzlenen klasörler",
+      "metadata": "Meta veriler",
+      "live_tv": "Canlı TV",
+      "backups": "Yedekler",
+      "network": "Ağ",
+      "memory": "Bellek",
+      "secret_key": "Gizli anahtar"
+    },
+    "checks": {
+      "unanswered": "Zamanında yanıt vermedi.",
+      "database": {
+        "ok": "Hasar bulunmadı.",
+        "damaged": "Hasarlı. Bir yedeği geri yükleyin.",
+        "checking": "Hâlâ denetleniyor."
+      },
+      "transcoder": {
+        "ok": "Çalışıyor, sürüm {{version}}.",
+        "down": "Yanıt vermiyor; bu yüzden hiçbir şey dönüştürülemez.",
+        "starting": "Hâlâ başlatılıyor.",
+        "no_ffmpeg": "FFmpeg ya da ffprobe eksik.",
+        "other_api": "{{version}} sürümü bu sunucuyla çalışmıyor. İkisini de güncelleyin.",
+        "other_version": "Dönüştürücünün sürümü {{version}}, sunucununki {{server}}. İkisini de güncelleyin."
+      },
+      "hardware": {
+        "ok": "Ekran kartında: {{name}}.",
+        "software": "Seçildiği gibi işlemcide.",
+        "none_found": "Ekran kartı bulunamadı: videoyu işlemci dönüştürüyor.",
+        "none_in_container": "Ekran kartı bulunamadı: videoyu işlemci dönüştürüyor. Bir kapsayıcı, ekran kartını ancak ona verilirse görür.",
+        "unavailable": "{{name}} seçili, ama burada kullanılamıyor.",
+        "video_off": "Kapalı."
+      },
+      "disk": {
+        "data": "Pley verileri için boş alan: {{free}} / {{total}}.",
+        "transcodes": "Dönüştürmeler için boş alan: {{free}} / {{total}}."
+      },
+      "transcode_folder": {
+        "unusable": "{{path}} kullanılamıyor. Pley onun yerine şunu kullanıyor: {{used}}."
+      },
+      "libraries": {
+        "ok": "Son taramalarda sorun çıkmadı.",
+        "looked": "Pley tüm kütüphane klasörlerini açabiliyor.",
+        "unseen": "Pley başladığından beri taranmamış kütüphaneler var. Yeniden denetle, klasörlerine bakar.",
+        "none": "Henüz yok.",
+        "unlisted": "Veritabanından okunamadılar.",
+        "scan_failed": "{{library}}: son tarama başarısız oldu ({{when}}).",
+        "missing": "{{library}}: {{folder}} yok.",
+        "unreadable": "{{library}}: {{folder}} okunamıyor.",
+        "empty": "{{library}}: {{folder}} boş. Diski bağlı mı?",
+        "stuck": "{{library}}: {{folder}} yanıt vermiyor. Diski ya da NAS cihazı açık mı?",
+        "asleep": "{{library}}: {{folder}} henüz yanıt vermedi. Diski uyanıyor olabilir.",
+        "offline": "{{library}}: son tarama şu klasöre ulaşamadı: {{folder}} ({{when}}).",
+        "partly_unreadable": "{{library}}: son tarama şu klasördeki bazı klasörleri okuyamadı: {{folder}} ({{when}})."
+      },
+      "watching": {
+        "ok": "Yeni dosyalar hemen fark edilir.",
+        "off": "Kapalı: yeni dosyaları yalnızca taramalar bulur.",
+        "failed": "Bazı klasörler izlenemiyor: oradaki yeni dosyaları yalnızca taramalar bulur."
+      },
+      "metadata": {
+        "no_tmdb_key": "TMDB anahtarı yok: filmlerin afişleri ve özetleri olmaz.",
+        "key_refused": "{{name}} anahtarı reddetti: oradan yeni bilgi gelmiyor."
+      },
+      "live_tv": {
+        "ok": "Son güncellemelerde sorun çıkmadı.",
+        "channels": "{{source}}: kanallar güncellenemedi.",
+        "guide": "{{source}}: yayın akışı güncellenemedi."
+      },
+      "backups": {
+        "ok": "Son yedek: {{when}}.",
+        "old": "Son yedek: {{when}}. Yenileri alınmıyor.",
+        "none": "Henüz hiç alınmadı."
+      },
+      "network": {
+        "ok": "Seçilen tüm adresler dinleniyor.",
+        "not_listening": "Pley şu adresi dinleyemiyor: {{address}}.",
+        "this_computer_only": "Pley’e yalnızca bu bilgisayar ulaşabilir.",
+        "container_network": "Pley, Docker’ın kendi ağında çalışıyor: ağınızdaki cihazların onu bulmak için adresine ihtiyacı var.",
+        "port_left_out": "Ters proxy, Pley’in adresinden portu çıkarıyor; bu yüzden uygulamalar bu adreste oturum açamaz."
+      },
+      "memory": {
+        "ok": "Kullanımda: {{percent}}.",
+        "full": "Son bir dakikadır kullanımda: {{percent}}."
+      },
+      "secret_key": {
+        "ok": "Kullanılabiliyor.",
+        "unusable": "Pley secret.key dosyasını kullanamıyor; bu yüzden kimlik doğrulama uygulamaları ayarlanamaz ve denetlenemez."
+      }
+    },
+    "health": {
+      "title": "Durum",
+      "again": "Yeniden denetle",
+      "noProblems": "Sorun bulunmadı",
+      "fine": "Sorunsuz ({{n}})",
+      "checked": "Denetlendi: {{when}}.",
+      "foldersHint": "Yeniden denetle, kütüphane klasörlerine de bakar."
+    },
+    "plays": {
+      "title": "Son oynatılanlar",
+      "none": "Pley başladığından beri hiçbir şey oynatılmadı.",
+      "untitled": "Bilinmeyen başlık",
+      "failed": "Başlamadı",
+      "left": "Oynatıcı yanıt alamadan ayrıldı.",
+      "speed": "{{speed}}× hız",
+      "slow": "Dönüştürme, oynatmadan yavaş: duraklamalar olur.",
+      "limit": "sınır: {{bitrate}}",
+      "answered": "yanıt süresi: {{seconds}} sn",
+      "again": "Yeniden istendi: {{why}}",
+      "after": {
+        "unplayable": "oynatıcı bunu oynatamadı",
+        "audio_unplayable": "oynatıcı sesi oynatamadı",
+        "not_smooth": "akıcı oynatılmadı",
+        "seek_refused": "oynatıcı başka bir ana atlayamadı"
+      }
+    },
+    "log": {
+      "title": "Günlük",
+      "level": "Düzey",
+      "filters": {
+        "all": "Tümü",
+        "info": "Bilgi ve üstü",
+        "warn": "Uyarılar ve hatalar",
+        "error": "Hatalar"
+      },
+      "search": "Günlükte ara",
+      "levels": {
+        "error": "Hata",
+        "warn": "Uyarı",
+        "info": "Bilgi",
+        "debug": "Hata ayıklama",
+        "trace": "İzleme"
+      },
+      "older": "Daha eskileri yükle",
+      "shown": "Gösterilen kayıt: {{n, number}}",
+      "noneYet": "Günlüğün en yeni bölümünde bir şey yok. Daha geriye bakmak için daha eskileri yükleyin.",
+      "noMatch": "Günlükte eşleşen bir şey yok.",
+      "empty": "Günlük boş.",
+      "debug": "Hata ayıklama günlüğü",
+      "debugHint": "30 dakika boyunca günlüğe daha fazlasını yazar; herkesin ne açtığı da buna dahildir. Dönüştürücünün bölümü aynı kalır.",
+      "debugUntil": "Açık, bitiş: {{time}}.",
+      "noFile": "Bu sunucu günlük dosyası yazmıyor.",
+      "downloadHint": "Günlüğün tamamında kişiler, başlıklar ve adresler geçer. Yalnızca güvendiğiniz biriyle paylaşın."
+    },
+    "report": {
+      "create": "Rapor oluştur",
+      "title": "Rapor",
+      "happened": "Ne oldu?",
+      "happenedHint": "İsteğe bağlı. Ne yaptınız, ne bekliyordunuz ve ne gördünüz?",
+      "log": "Günlükteki uyarıları ve hataları ekle",
+      "logHint": "En yenileri.",
+      "private": "Pley bildiği anahtarları, adresleri ve hesap adlarını çıkarır. Başlıklar ya da klasör adları kalabilir: paylaşmadan önce okuyun.",
+      "couldntCopy": "Rapor kopyalanamadı"
+    }
   },
   "plexImport": {
     "title": "Plex’ten içe aktar",

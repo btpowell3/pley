@@ -55,7 +55,7 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 | `--ffmpeg`, `--ffprobe` | `ffmpeg\bin` beside `pley`, where the Windows archive has them, else from `PATH` | Passed to the transcoder |
 | `--transcoder-url` | | Use a transcoder running elsewhere instead of starting one |
 | `--web-dir` | | Serve the web app from a folder instead of the embedded copy |
-| `--log` | `info` | Log filter, e.g. `info,pley=debug`; also written to `logs/pley.log` |
+| `--log` | `info` | Log filter, e.g. `info,pley=debug`; also written to `logs/pley.log`, where Settings → Troubleshooting can add debug lines for 30 minutes |
 | `--no-tray` | | Never show the tray icon |
 | `--no-discovery` | | Don't answer apps looking for servers on the local network, nor announce Pley there by Bonjour |
 | `--no-bonjour` | | Keep Bonjour off, whatever Settings → Network says: Apple's apps need the server's address typed in |
@@ -82,6 +82,10 @@ Everything else is set in the web app:
   watch.
 - **Settings → Requests**: Discover and requests, their limits, and Radarr and
   Sonarr ([API.md](API.md#requests)); who may ask is in **Settings → Users**.
+
+**Settings → Troubleshooting** sets nothing but the debug log: it shows what
+is wrong with the server, how the last plays went, and the log, and makes a
+report to share with someone who can help ([API.md](API.md#troubleshooting)).
 
 Pley stops cleanly, giving playback a few seconds to finish, on Ctrl+C,
 `SIGTERM`, the tray's Quit and, on Windows, `taskkill` without `/F`, closing

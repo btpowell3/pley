@@ -11,7 +11,8 @@
       "server": "Server",
       "metadata": "Metadata",
       "transcoder": "Transcoder",
-      "network": "Network"
+      "network": "Network",
+      "troubleshooting": "Troubleshooting"
     }
   },
   "form": {
@@ -907,6 +908,176 @@
     "backUpNow": "Back up now",
     "backedUp": "Backed up ({{size}})",
     "noBackups": "No backups yet."
+  },
+  "troubleshooting": {
+    "title": "Troubleshooting",
+    "container": "in a container",
+    "up": "up {{time}}",
+    "statuses": {
+      "error": "Problem",
+      "warning": "Warning",
+      "note": "Note",
+      "unknown": "Unknown"
+    },
+    "titles": {
+      "database": "Database",
+      "transcoder": "Transcoder",
+      "hardware": "Video conversion",
+      "disk": "Disk space",
+      "transcode_folder": "Transcodes folder",
+      "libraries": "Libraries",
+      "watching": "Watched folders",
+      "metadata": "Metadata",
+      "live_tv": "Live TV",
+      "backups": "Backups",
+      "network": "Network",
+      "memory": "Memory",
+      "secret_key": "Secret key"
+    },
+    "checks": {
+      "unanswered": "It didn't answer in time.",
+      "database": {
+        "ok": "No damage found.",
+        "damaged": "It is damaged. Restore a backup.",
+        "checking": "Still being checked."
+      },
+      "transcoder": {
+        "ok": "Running, version {{version}}.",
+        "down": "It isn't answering, so nothing can be converted.",
+        "starting": "Still starting.",
+        "no_ffmpeg": "FFmpeg or ffprobe is missing.",
+        "other_api": "Version {{version}} doesn't work with this server. Update both.",
+        "other_version": "It is version {{version}}, the server {{server}}. Update both."
+      },
+      "hardware": {
+        "ok": "On the graphics card, with {{name}}.",
+        "software": "On the processor, as chosen.",
+        "none_found": "No graphics card found: the processor converts video.",
+        "none_in_container": "No graphics card found: the processor converts video. A container sees one only when it is given to it.",
+        "unavailable": "{{name}} is chosen, but can't be used here.",
+        "video_off": "Turned off."
+      },
+      "disk": {
+        "data": "{{free}} free of {{total}}, for Pley's data.",
+        "transcodes": "{{free}} free of {{total}}, for transcodes."
+      },
+      "transcode_folder": {
+        "unusable": "{{path}} can't be used. Pley uses {{used}} instead."
+      },
+      "libraries": {
+        "ok": "The last scans had no problem.",
+        "looked": "Pley can open every library folder.",
+        "unseen": "Not every library has been scanned since Pley started. Check again looks into their folders.",
+        "none": "There are none yet.",
+        "unlisted": "They couldn't be read from the database.",
+        "scan_failed": "{{library}}: the last scan failed ({{when}}).",
+        "missing": "{{library}}: {{folder}} doesn't exist.",
+        "unreadable": "{{library}}: {{folder}} can't be read.",
+        "empty": "{{library}}: {{folder}} is empty. Is its drive connected?",
+        "stuck": "{{library}}: {{folder}} doesn't answer. Is its drive or NAS on?",
+        "asleep": "{{library}}: {{folder}} hasn't answered yet. Its drive may be waking up.",
+        "offline": "{{library}}: the last scan couldn't reach {{folder}} ({{when}}).",
+        "partly_unreadable": "{{library}}: the last scan couldn't read some folders in {{folder}} ({{when}})."
+      },
+      "watching": {
+        "ok": "New files are noticed at once.",
+        "off": "Turned off: only scans find new files.",
+        "failed": "Some folders can't be watched: only scans find new files there."
+      },
+      "metadata": {
+        "no_tmdb_key": "No TMDB key: movies get no posters or summaries.",
+        "key_refused": "{{name}} refused the key: no new details come from it."
+      },
+      "live_tv": {
+        "ok": "The last updates had no problem.",
+        "channels": "{{source}}: the channels couldn't be updated.",
+        "guide": "{{source}}: the guide couldn't be updated."
+      },
+      "backups": {
+        "ok": "The last one was made {{when}}.",
+        "old": "The last one was made {{when}}. New ones aren't being made.",
+        "none": "None has been made yet."
+      },
+      "network": {
+        "ok": "Listening on every address chosen.",
+        "not_listening": "Pley can't listen on {{address}}.",
+        "this_computer_only": "Only this computer can reach Pley.",
+        "container_network": "Pley runs on Docker's own network: devices on yours need its address to find it.",
+        "port_left_out": "A reverse proxy leaves the port out of Pley's address, so apps can't sign in at this one."
+      },
+      "memory": {
+        "ok": "{{percent}} in use.",
+        "full": "{{percent}} in use for the last minute."
+      },
+      "secret_key": {
+        "ok": "It can be used.",
+        "unusable": "Pley can't use secret.key, so authenticator apps can't be set up or checked."
+      }
+    },
+    "health": {
+      "title": "Health",
+      "again": "Check again",
+      "noProblems": "No problems found",
+      "fine": "Fine ({{n}})",
+      "checked": "Checked {{when}}.",
+      "foldersHint": "Check again also looks into the library folders."
+    },
+    "plays": {
+      "title": "Recent plays",
+      "none": "Nothing has been played since Pley started.",
+      "untitled": "Unknown title",
+      "failed": "Didn't start",
+      "left": "The player left before it got an answer.",
+      "speed": "{{speed}}× speed",
+      "slow": "It converts more slowly than it plays: expect pauses.",
+      "limit": "limited to {{bitrate}}",
+      "answered": "answered in {{seconds}} s",
+      "again": "Asked for again: {{why}}",
+      "after": {
+        "unplayable": "the player couldn't play it",
+        "audio_unplayable": "the player couldn't play its audio",
+        "not_smooth": "it didn't play smoothly",
+        "seek_refused": "the player couldn't jump to a time"
+      }
+    },
+    "log": {
+      "title": "Log",
+      "level": "Level",
+      "filters": {
+        "all": "Everything",
+        "info": "Info and above",
+        "warn": "Warnings and errors",
+        "error": "Errors"
+      },
+      "search": "Search the log",
+      "levels": {
+        "error": "Error",
+        "warn": "Warning",
+        "info": "Info",
+        "debug": "Debug",
+        "trace": "Trace"
+      },
+      "older": "Load older",
+      "shown": "Entries shown: {{n, number}}",
+      "noneYet": "Nothing in the newest part of the log. Load older to look further back.",
+      "noMatch": "Nothing in the log matches.",
+      "empty": "The log is empty.",
+      "debug": "Debug log",
+      "debugHint": "Writes more to the log for 30 minutes, including what everyone opens. The transcoder's part stays the same.",
+      "debugUntil": "On until {{time}}.",
+      "noFile": "This server writes no log file.",
+      "downloadHint": "The whole log names people, titles and addresses. Share it only with someone you trust."
+    },
+    "report": {
+      "create": "Create report",
+      "title": "Report",
+      "happened": "What happened?",
+      "happenedHint": "Optional. What you did, what you expected and what you saw.",
+      "log": "Include the log's warnings and errors",
+      "logHint": "The latest ones.",
+      "private": "Pley leaves out the keys, addresses and account names it knows. Titles or folder names may remain: read it before you share it.",
+      "couldntCopy": "Couldn't copy the report"
+    }
   },
   "plexImport": {
     "title": "Import from Plex",

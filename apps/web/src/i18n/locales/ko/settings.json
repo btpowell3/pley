@@ -11,7 +11,8 @@
       "server": "서버",
       "metadata": "메타데이터",
       "transcoder": "트랜스코더",
-      "network": "네트워크"
+      "network": "네트워크",
+      "troubleshooting": "문제 해결"
     }
   },
   "form": {
@@ -885,6 +886,176 @@
     "backUpNow": "지금 백업",
     "backedUp": "백업했습니다({{size}})",
     "noBackups": "아직 백업이 없습니다."
+  },
+  "troubleshooting": {
+    "title": "문제 해결",
+    "container": "컨테이너에서 실행",
+    "up": "작동 시간 {{time}}",
+    "statuses": {
+      "error": "문제",
+      "warning": "경고",
+      "note": "참고",
+      "unknown": "알 수 없음"
+    },
+    "titles": {
+      "database": "데이터베이스",
+      "transcoder": "트랜스코더",
+      "hardware": "동영상 변환",
+      "disk": "디스크 공간",
+      "transcode_folder": "트랜스코딩 폴더",
+      "libraries": "라이브러리",
+      "watching": "감시 중인 폴더",
+      "metadata": "메타데이터",
+      "live_tv": "실시간 TV",
+      "backups": "백업",
+      "network": "네트워크",
+      "memory": "메모리",
+      "secret_key": "비밀 키"
+    },
+    "checks": {
+      "unanswered": "제시간에 응답하지 않았습니다.",
+      "database": {
+        "ok": "손상된 곳이 없습니다.",
+        "damaged": "손상되었습니다. 백업을 복원하세요.",
+        "checking": "아직 확인 중입니다."
+      },
+      "transcoder": {
+        "ok": "실행 중, 버전 {{version}}.",
+        "down": "응답하지 않아 아무것도 변환할 수 없습니다.",
+        "starting": "아직 시작 중입니다.",
+        "no_ffmpeg": "FFmpeg 또는 ffprobe가 없습니다.",
+        "other_api": "이 서버와 맞지 않는 버전입니다: {{version}}. 둘 다 업데이트하세요.",
+        "other_version": "트랜스코더 버전: {{version}}, 서버 버전: {{server}}. 둘 다 업데이트하세요."
+      },
+      "hardware": {
+        "ok": "그래픽 카드로 변환합니다: {{name}}.",
+        "software": "선택한 대로 프로세서로 변환합니다.",
+        "none_found": "그래픽 카드를 찾지 못해 프로세서로 변환합니다.",
+        "none_in_container": "그래픽 카드를 찾지 못해 프로세서로 변환합니다. 컨테이너는 할당된 그래픽 카드만 볼 수 있습니다.",
+        "unavailable": "선택했지만 여기서는 사용할 수 없습니다: {{name}}.",
+        "video_off": "꺼져 있습니다."
+      },
+      "disk": {
+        "data": "Pley 데이터용: 전체 {{total}} 중 {{free}} 남음.",
+        "transcodes": "트랜스코딩용: 전체 {{total}} 중 {{free}} 남음."
+      },
+      "transcode_folder": {
+        "unusable": "사용할 수 없는 폴더: {{path}}. 대신 사용하는 폴더: {{used}}."
+      },
+      "libraries": {
+        "ok": "최근 스캔에 문제가 없었습니다.",
+        "looked": "모든 라이브러리 폴더를 열 수 있습니다.",
+        "unseen": "Pley가 시작된 뒤 아직 스캔하지 않은 라이브러리가 있습니다. 다시 확인하면 폴더를 살펴봅니다.",
+        "none": "아직 없습니다.",
+        "unlisted": "데이터베이스에서 읽지 못했습니다.",
+        "scan_failed": "{{library}}: 마지막 스캔에 실패했습니다({{when}}).",
+        "missing": "{{library}}: 폴더가 없습니다: {{folder}}",
+        "unreadable": "{{library}}: 폴더를 읽을 수 없습니다: {{folder}}",
+        "empty": "{{library}}: 폴더가 비어 있습니다: {{folder}}. 드라이브가 연결되어 있나요?",
+        "stuck": "{{library}}: 폴더가 응답하지 않습니다: {{folder}}. 드라이브나 NAS가 켜져 있나요?",
+        "asleep": "{{library}}: 폴더가 아직 응답하지 않았습니다: {{folder}}. 드라이브가 절전에서 깨어나는 중일 수 있습니다.",
+        "offline": "{{library}}: 마지막 스캔에서 접근하지 못한 폴더: {{folder}} ({{when}}).",
+        "partly_unreadable": "{{library}}: 마지막 스캔에서 일부 하위 폴더를 읽지 못했습니다: {{folder}} ({{when}})."
+      },
+      "watching": {
+        "ok": "새 파일을 바로 알아챕니다.",
+        "off": "꺼져 있습니다. 새 파일은 스캔으로만 찾습니다.",
+        "failed": "감시할 수 없는 폴더가 있습니다. 그곳의 새 파일은 스캔으로만 찾습니다."
+      },
+      "metadata": {
+        "no_tmdb_key": "TMDB 키가 없어 영화에 포스터와 줄거리가 없습니다.",
+        "key_refused": "키가 거부되어 새 정보를 가져올 수 없음: {{name}}"
+      },
+      "live_tv": {
+        "ok": "최근 업데이트에 문제가 없었습니다.",
+        "channels": "{{source}}: 채널을 업데이트하지 못했습니다.",
+        "guide": "{{source}}: 편성표를 업데이트하지 못했습니다."
+      },
+      "backups": {
+        "ok": "마지막 백업: {{when}}.",
+        "old": "마지막 백업: {{when}}. 새 백업이 만들어지지 않고 있습니다.",
+        "none": "아직 만들어지지 않았습니다."
+      },
+      "network": {
+        "ok": "선택한 모든 주소에서 연결을 받고 있습니다.",
+        "not_listening": "Pley가 연결을 받을 수 없는 주소: {{address}}.",
+        "this_computer_only": "이 컴퓨터에서만 Pley에 연결할 수 있습니다.",
+        "container_network": "Pley가 Docker 자체 네트워크에서 실행 중입니다. 내 네트워크의 기기가 찾으려면 주소가 필요합니다.",
+        "port_left_out": "리버스 프록시가 Pley 주소에서 포트를 빼기 때문에 앱이 이 주소에서 로그인할 수 없습니다."
+      },
+      "memory": {
+        "ok": "{{percent}} 사용 중.",
+        "full": "최근 1분 동안 {{percent}} 사용 중."
+      },
+      "secret_key": {
+        "ok": "사용할 수 있습니다.",
+        "unusable": "Pley가 secret.key를 사용할 수 없어 인증 앱을 설정하거나 확인할 수 없습니다."
+      }
+    },
+    "health": {
+      "title": "상태",
+      "again": "다시 확인",
+      "noProblems": "문제 없음",
+      "fine": "정상({{n}})",
+      "checked": "확인: {{when}}.",
+      "foldersHint": "다시 확인하면 라이브러리 폴더도 살펴봅니다."
+    },
+    "plays": {
+      "title": "최근 재생",
+      "none": "Pley가 시작된 뒤 재생한 항목이 없습니다.",
+      "untitled": "알 수 없는 제목",
+      "failed": "시작 안 됨",
+      "left": "플레이어가 응답을 받기 전에 종료되었습니다.",
+      "speed": "속도 {{speed}}×",
+      "slow": "변환이 재생보다 느려 중간에 멈출 수 있습니다.",
+      "limit": "최대 {{bitrate}}",
+      "answered": "응답 {{seconds}}초",
+      "again": "다시 요청함: {{why}}",
+      "after": {
+        "unplayable": "플레이어가 재생하지 못했습니다",
+        "audio_unplayable": "플레이어가 오디오를 재생하지 못했습니다",
+        "not_smooth": "매끄럽게 재생되지 않았습니다",
+        "seek_refused": "플레이어가 다른 지점으로 이동하지 못했습니다"
+      }
+    },
+    "log": {
+      "title": "로그",
+      "level": "수준",
+      "filters": {
+        "all": "전체",
+        "info": "정보 이상",
+        "warn": "경고 및 오류",
+        "error": "오류"
+      },
+      "search": "로그 검색",
+      "levels": {
+        "error": "오류",
+        "warn": "경고",
+        "info": "정보",
+        "debug": "디버그",
+        "trace": "추적"
+      },
+      "older": "이전 로그 더 보기",
+      "shown": "표시된 항목: {{n, number}}",
+      "noneYet": "로그의 최신 부분에는 없습니다. 이전 로그를 더 불러와 찾아보세요.",
+      "noMatch": "일치하는 로그가 없습니다.",
+      "empty": "로그가 비어 있습니다.",
+      "debug": "디버그 로그",
+      "debugHint": "30분 동안 누가 무엇을 열었는지를 포함해 로그에 더 자세히 기록합니다. 트랜스코더 부분은 그대로입니다.",
+      "debugUntil": "{{time}}까지 켜짐.",
+      "noFile": "이 서버는 로그 파일을 쓰지 않습니다.",
+      "downloadHint": "전체 로그에는 사람, 제목, 주소가 나옵니다. 믿을 수 있는 사람에게만 공유하세요."
+    },
+    "report": {
+      "create": "보고서 만들기",
+      "title": "보고서",
+      "happened": "무슨 일이 있었나요?",
+      "happenedHint": "선택 사항입니다. 무엇을 했는지, 무엇을 기대했는지, 무엇을 보았는지 적으세요.",
+      "log": "로그의 경고와 오류 포함",
+      "logHint": "최근 항목입니다.",
+      "private": "Pley가 알고 있는 키, 주소, 계정 이름은 빼지만 제목이나 폴더 이름은 남을 수 있습니다. 공유하기 전에 읽어 보세요.",
+      "couldntCopy": "보고서를 복사하지 못했습니다"
+    }
   },
   "plexImport": {
     "title": "Plex에서 가져오기",

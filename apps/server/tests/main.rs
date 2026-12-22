@@ -64,6 +64,7 @@ mod stop_session;
 mod strm;
 mod tmdb;
 mod transcoding;
+mod troubleshooting;
 mod tv_apps;
 mod two_step;
 mod two_step_required;

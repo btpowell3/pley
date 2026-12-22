@@ -2914,7 +2914,7 @@ impl Requests {
                 .await?;
             }
             Err(err) => {
-                tracing::warn!("request {id}: {} wasn't added to {}: {err}", row.title, service.name());
+                tracing::warn!("request {id} wasn't added to {}: {err}", service.name());
                 self.fail(&row, not_answering(service, err)).await?;
             }
         }

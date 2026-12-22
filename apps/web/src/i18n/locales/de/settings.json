@@ -11,7 +11,8 @@
       "server": "Server",
       "metadata": "Metadaten",
       "transcoder": "Transcoder",
-      "network": "Netzwerk"
+      "network": "Netzwerk",
+      "troubleshooting": "Fehlerbehebung"
     }
   },
   "form": {
@@ -907,6 +908,176 @@
     "backUpNow": "Jetzt sichern",
     "backedUp": "Gesichert ({{size}})",
     "noBackups": "Noch keine Backups."
+  },
+  "troubleshooting": {
+    "title": "Fehlerbehebung",
+    "container": "in einem Container",
+    "up": "läuft seit {{time}}",
+    "statuses": {
+      "error": "Problem",
+      "warning": "Warnung",
+      "note": "Hinweis",
+      "unknown": "Unbekannt"
+    },
+    "titles": {
+      "database": "Datenbank",
+      "transcoder": "Transcoder",
+      "hardware": "Videoumwandlung",
+      "disk": "Speicherplatz",
+      "transcode_folder": "Transkodierungsordner",
+      "libraries": "Mediatheken",
+      "watching": "Überwachte Ordner",
+      "metadata": "Metadaten",
+      "live_tv": "Live-TV",
+      "backups": "Backups",
+      "network": "Netzwerk",
+      "memory": "Arbeitsspeicher",
+      "secret_key": "Geheimer Schlüssel"
+    },
+    "checks": {
+      "unanswered": "Keine Antwort in der vorgesehenen Zeit.",
+      "database": {
+        "ok": "Keine Schäden gefunden.",
+        "damaged": "Sie ist beschädigt. Stelle ein Backup wieder her.",
+        "checking": "Wird noch geprüft."
+      },
+      "transcoder": {
+        "ok": "Läuft, Version {{version}}.",
+        "down": "Er antwortet nicht, daher kann nichts umgewandelt werden.",
+        "starting": "Startet noch.",
+        "no_ffmpeg": "FFmpeg oder ffprobe fehlt.",
+        "other_api": "Version {{version}} funktioniert nicht mit diesem Server. Aktualisiere beide.",
+        "other_version": "Er hat Version {{version}}, der Server {{server}}. Aktualisiere beide."
+      },
+      "hardware": {
+        "ok": "Auf der Grafikkarte, mit {{name}}.",
+        "software": "Auf dem Prozessor, wie gewählt.",
+        "none_found": "Keine Grafikkarte gefunden: Der Prozessor wandelt Videos um.",
+        "none_in_container": "Keine Grafikkarte gefunden: Der Prozessor wandelt Videos um. Ein Container sieht nur eine, die ihm übergeben wird.",
+        "unavailable": "{{name}} ist gewählt, kann hier aber nicht genutzt werden.",
+        "video_off": "Ausgeschaltet."
+      },
+      "disk": {
+        "data": "{{free}} von {{total}} frei, für die Daten von Pley.",
+        "transcodes": "{{free}} von {{total}} frei, für Transkodierungen."
+      },
+      "transcode_folder": {
+        "unusable": "{{path}} kann nicht genutzt werden. Pley nutzt stattdessen {{used}}."
+      },
+      "libraries": {
+        "ok": "Die letzten Scans hatten keine Probleme.",
+        "looked": "Pley kann alle Ordner der Mediatheken öffnen.",
+        "unseen": "Seit dem Start von Pley wurden noch nicht alle Mediatheken gescannt. Erneut prüfen sieht in ihren Ordnern nach.",
+        "none": "Es gibt noch keine.",
+        "unlisted": "Sie konnten nicht aus der Datenbank gelesen werden.",
+        "scan_failed": "{{library}}: Der letzte Scan ist fehlgeschlagen ({{when}}).",
+        "missing": "{{library}}: {{folder}} gibt es nicht.",
+        "unreadable": "{{library}}: {{folder}} ist nicht lesbar.",
+        "empty": "{{library}}: {{folder}} ist leer. Ist das Laufwerk angeschlossen?",
+        "stuck": "{{library}}: {{folder}} antwortet nicht. Ist das Laufwerk oder NAS eingeschaltet?",
+        "asleep": "{{library}}: {{folder}} hat noch nicht geantwortet. Vielleicht wacht das Laufwerk gerade auf.",
+        "offline": "{{library}}: Der letzte Scan konnte {{folder}} nicht erreichen ({{when}}).",
+        "partly_unreadable": "{{library}}: Der letzte Scan konnte einige Ordner in {{folder}} nicht lesen ({{when}})."
+      },
+      "watching": {
+        "ok": "Neue Dateien werden sofort erkannt.",
+        "off": "Ausgeschaltet: Nur Scans finden neue Dateien.",
+        "failed": "Einige Ordner können nicht überwacht werden: Dort finden nur Scans neue Dateien."
+      },
+      "metadata": {
+        "no_tmdb_key": "Kein TMDB-Schlüssel: Filme bekommen keine Poster und Beschreibungen.",
+        "key_refused": "{{name}} hat den Schlüssel abgelehnt: Von dort kommen keine neuen Details."
+      },
+      "live_tv": {
+        "ok": "Die letzten Aktualisierungen hatten keine Probleme.",
+        "channels": "{{source}}: Die Sender konnten nicht aktualisiert werden.",
+        "guide": "{{source}}: Der Programmführer konnte nicht aktualisiert werden."
+      },
+      "backups": {
+        "ok": "Das letzte wurde {{when}} erstellt.",
+        "old": "Das letzte wurde {{when}} erstellt. Es entstehen keine neuen.",
+        "none": "Es wurde noch keines erstellt."
+      },
+      "network": {
+        "ok": "Pley lauscht auf allen gewählten Adressen.",
+        "not_listening": "Pley kann nicht auf {{address}} lauschen.",
+        "this_computer_only": "Nur dieser Computer erreicht Pley.",
+        "container_network": "Pley läuft im eigenen Netzwerk von Docker: Geräte in deinem brauchen seine Adresse, um es zu finden.",
+        "port_left_out": "Ein Reverse-Proxy lässt den Port in Pleys Adresse weg, daher können sich Apps unter dieser nicht anmelden."
+      },
+      "memory": {
+        "ok": "{{percent}} belegt.",
+        "full": "{{percent}} belegt, seit einer Minute."
+      },
+      "secret_key": {
+        "ok": "Er kann genutzt werden.",
+        "unusable": "Pley kann secret.key nicht nutzen, daher lassen sich Authenticator-Apps weder einrichten noch prüfen."
+      }
+    },
+    "health": {
+      "title": "Zustand",
+      "again": "Erneut prüfen",
+      "noProblems": "Keine Probleme gefunden",
+      "fine": "In Ordnung ({{n}})",
+      "checked": "Geprüft: {{when}}.",
+      "foldersHint": "Erneut prüfen sieht auch in den Ordnern der Mediatheken nach."
+    },
+    "plays": {
+      "title": "Letzte Wiedergaben",
+      "none": "Seit dem Start von Pley wurde nichts abgespielt.",
+      "untitled": "Unbekannter Titel",
+      "failed": "Nicht gestartet",
+      "left": "Der Player war weg, bevor er eine Antwort bekam.",
+      "speed": "{{speed}}× Tempo",
+      "slow": "Die Umwandlung ist langsamer als die Wiedergabe: Es wird Pausen geben.",
+      "limit": "begrenzt auf {{bitrate}}",
+      "answered": "Antwort nach {{seconds}} s",
+      "again": "Erneut angefragt: {{why}}",
+      "after": {
+        "unplayable": "der Player konnte es nicht abspielen",
+        "audio_unplayable": "der Player konnte den Ton nicht abspielen",
+        "not_smooth": "die Wiedergabe lief nicht flüssig",
+        "seek_refused": "der Player konnte nicht zu einer Stelle springen"
+      }
+    },
+    "log": {
+      "title": "Protokoll",
+      "level": "Stufe",
+      "filters": {
+        "all": "Alles",
+        "info": "Info und höher",
+        "warn": "Warnungen und Fehler",
+        "error": "Fehler"
+      },
+      "search": "Protokoll durchsuchen",
+      "levels": {
+        "error": "Fehler",
+        "warn": "Warnung",
+        "info": "Info",
+        "debug": "Debug",
+        "trace": "Trace"
+      },
+      "older": "Ältere laden",
+      "shown": "Angezeigte Einträge: {{n, number}}",
+      "noneYet": "Nichts im neuesten Teil des Protokolls. Lade ältere, um weiter zurückzusehen.",
+      "noMatch": "Nichts im Protokoll passt dazu.",
+      "empty": "Das Protokoll ist leer.",
+      "debug": "Debug-Protokoll",
+      "debugHint": "Schreibt 30 Minuten lang mehr ins Protokoll, auch was alle öffnen. Der Teil des Transcoders bleibt gleich.",
+      "debugUntil": "An bis {{time}}.",
+      "noFile": "Dieser Server schreibt keine Protokolldatei.",
+      "downloadHint": "Das ganze Protokoll nennt Personen, Titel und Adressen. Teile es nur mit jemandem, dem du vertraust."
+    },
+    "report": {
+      "create": "Bericht erstellen",
+      "title": "Bericht",
+      "happened": "Was ist passiert?",
+      "happenedHint": "Optional. Was du getan hast, was du erwartet hast und was du gesehen hast.",
+      "log": "Warnungen und Fehler aus dem Protokoll einfügen",
+      "logHint": "Die neuesten.",
+      "private": "Pley lässt die Schlüssel, Adressen und Kontonamen weg, die es kennt. Titel oder Ordnernamen können bleiben: Lies ihn, bevor du ihn teilst.",
+      "couldntCopy": "Der Bericht konnte nicht kopiert werden"
+    }
   },
   "plexImport": {
     "title": "Aus Plex importieren",

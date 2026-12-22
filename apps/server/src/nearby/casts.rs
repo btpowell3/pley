@@ -770,10 +770,8 @@ fn too_late(device: &Found) -> AppError {
 fn end_session(state: &AppState, id: &str) {
     if let Some(session) = state.sessions.remove(id) {
         if let Some(job) = session.job_id() {
-            let transcoder = state.transcoder.clone();
-            tokio::spawn(async move {
-                let _ = transcoder.delete_job(&job).await;
-            });
+            let (plays, transcoder) = (state.plays.clone(), state.transcoder.clone());
+            tokio::spawn(async move { plays.end(&transcoder, &job).await });
         }
         state.events.send(ServerEvent::SessionsChanged { user_id: session.user_id });
     }

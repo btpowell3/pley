@@ -156,6 +156,8 @@ pub struct Scanner {
     /// Home ticks them off until the last is done.
     first_done: Mutex<Vec<ScanStatus>>,
     failures: Mutex<ScanFailures>,
+    /// What the last scan of all of each library couldn't reach.
+    unreached: Mutex<HashMap<i64, Unreached>>,
     /// Libraries whose scans leave copies of a movie unmerged
     /// ([`super::merge`]) and show folders in their shows ([`super::shows`]),
     /// while an import holds the ids of their titles (see [`MergesHeld`]).
@@ -226,14 +228,36 @@ fn took(duration: Duration) -> String {
     }
 }
 
+/// What a scan of a whole library couldn't reach, for Settings →
+/// Troubleshooting.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Unreached {
+    /// When it looked, in Unix seconds.
+    pub at: i64,
+    /// Library folders that weren't there, or were empty when they held
+    /// media before (a drive not mounted).
+    pub offline: Vec<PathBuf>,
+    /// Folders within the others that couldn't be read.
+    pub unreadable: Vec<PathBuf>,
+}
+
 /// Libraries whose last scan failed. `walked_at` only moves when a scan
 /// succeeds, so without this a library that cannot be scanned (a full disk, a
 /// read-only or damaged database) would be walked and probed again every
 /// minute.
 #[derive(Debug, Default)]
 pub struct ScanFailures {
-    /// Library → when its last scan failed, and how many failed in a row.
-    failed: HashMap<i64, (i64, u32)>,
+    failed: HashMap<i64, Failed>,
+}
+
+#[derive(Debug, Clone)]
+struct Failed {
+    /// When the last scan failed.
+    at: i64,
+    /// How many failed in a row.
+    times: u32,
+    /// The last one's error.
+    error: String,
 }
 
 impl ScanFailures {
@@ -244,18 +268,27 @@ impl ScanFailures {
         if interval > 0 { delay.min(interval) } else { delay }
     }
 
-    pub fn record(&mut self, library_id: i64, ok: bool, at: i64) {
-        if ok {
-            self.failed.remove(&library_id);
-        } else {
-            let failures = self.failed.get(&library_id).map_or(0, |&(_, n)| n);
-            self.failed.insert(library_id, (at, failures + 1));
+    /// When a library's last scan failed and why, if it did.
+    pub fn last(&self, library_id: i64) -> Option<(i64, String)> {
+        self.failed.get(&library_id).map(|failed| (failed.at, failed.error.clone()))
+    }
+
+    /// A scan ended at `at`: with `error`, or well.
+    pub fn record(&mut self, library_id: i64, error: Option<String>, at: i64) {
+        match error {
+            Some(error) => {
+                let times = self.failed.get(&library_id).map_or(0, |failed| failed.times) + 1;
+                self.failed.insert(library_id, Failed { at, times, error });
+            }
+            None => {
+                self.failed.remove(&library_id);
+            }
         }
     }
 
     /// Whether a library whose last scan failed should not be scanned yet.
     pub fn backing_off(&self, library_id: i64, interval: i64, now: i64) -> bool {
-        self.failed.get(&library_id).is_some_and(|&(at, n)| now - at < Self::retry_delay(n, interval))
+        self.failed.get(&library_id).is_some_and(|failed| now - failed.at < Self::retry_delay(failed.times, interval))
     }
 
     /// Whether the periodic scan of `lib`, every `interval` seconds since it
@@ -263,7 +296,7 @@ impl ScanFailures {
     /// known), is due.
     pub fn due(&self, lib: &LibraryRow, interval: i64, now: i64) -> bool {
         match self.failed.get(&lib.id) {
-            Some(&(at, n)) => now - at >= Self::retry_delay(n, interval),
+            Some(failed) => now - failed.at >= Self::retry_delay(failed.times, interval),
             None => lib.walked_at.or(lib.scanned_at).is_none_or(|t| now - t >= interval),
         }
     }
@@ -292,6 +325,7 @@ impl Scanner {
             status: Mutex::default(),
             first_done: Mutex::default(),
             failures: Mutex::default(),
+            unreached: Mutex::default(),
             merges_held: Mutex::default(),
             show_nfos: Mutex::default(),
         });
@@ -315,6 +349,13 @@ impl Scanner {
     /// Whether a library whose last scan failed should not be scanned yet.
     pub fn backing_off(&self, library_id: i64, interval: i64) -> bool {
         self.failures.lock().backing_off(library_id, interval, now())
+    }
+
+    /// When the last scan of a library failed and why, if it did, and what
+    /// the last one of all of it couldn't reach (`None`: there was none
+    /// since the server started).
+    pub fn trouble(&self, library_id: i64) -> (Option<(i64, String)>, Option<Unreached>) {
+        (self.failures.lock().last(library_id), self.unreached.lock().get(&library_id).cloned())
     }
 
     /// Scans a library: its files, then metadata for what has none.
@@ -453,7 +494,8 @@ impl Scanner {
             // waits on.
             let in_part = matches!(&result, Ok(Some((_, phases))) if phases.changed.is_some());
             if (scanned && !in_part) || result.is_err() {
-                self.failures.lock().record(req.library_id, scanned, now());
+                let error = result.as_ref().err().map(|err| format!("{err:#}"));
+                self.failures.lock().record(req.library_id, error, now());
             }
             match result {
                 Ok(Some((t, p))) => tracing::info!(
@@ -779,6 +821,10 @@ impl Scanner {
                     walked.offline_roots.push(root.clone());
                 }
             }
+        }
+        if scope.is_none() {
+            let (offline, unreadable) = (walked.offline_roots.clone(), walked.unreadable.clone());
+            self.unreached.lock().insert(library_id, Unreached { at: now(), offline, unreadable });
         }
         // The folders media was found in this time are those to tell apart
         // next time, if it was all on their own device. Media on another (a
@@ -3579,18 +3625,20 @@ my content
         let t = 100 * HOUR;
         let lib = library(1, Some(t - 7 * HOUR));
         assert!(failures.due(&lib, interval, t));
-        failures.record(1, false, t);
+        failures.record(1, Some("disk full".into()), t);
+        assert_eq!(failures.last(1), Some((t, "disk full".into())));
         // `scanned_at` is old: it used to be due again a minute later.
         assert!(!failures.due(&lib, interval, t + 60));
         assert!(failures.backing_off(1, interval, t + 60));
         assert!(failures.due(&lib, interval, t + 300));
-        failures.record(1, false, t + 300);
+        failures.record(1, Some("disk full".into()), t + 300);
         assert!(!failures.due(&lib, interval, t + 300 + 599));
         assert!(failures.due(&lib, interval, t + 300 + 600));
         assert!(!failures.backing_off(2, interval, t + 60), "other libraries are not held back");
 
         // A scan that works: the interval counts again.
-        failures.record(1, true, t + 1000);
+        failures.record(1, None, t + 1000);
+        assert_eq!(failures.last(1), None);
         let lib = library(1, Some(t + 1000));
         assert!(!failures.backing_off(1, interval, t + 1001));
         assert!(!failures.due(&lib, interval, t + 1000 + interval - 1));

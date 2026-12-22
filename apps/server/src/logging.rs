@@ -2,13 +2,16 @@ use std::fs::{File, OpenOptions};
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, MutexGuard, Once, PoisonError};
+use std::sync::{Mutex, MutexGuard, Once, OnceLock, PoisonError};
+use std::time::Duration;
 
-use tracing::Metadata;
+use tracing::{Metadata, Subscriber};
 use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::fmt::writer::EitherWriter;
 use tracing_subscriber::prelude::*;
-use tracing_subscriber::{EnvFilter, fmt};
+use tracing_subscriber::{EnvFilter, fmt, reload};
+
+pub mod read;
 
 /// Start a new log file once the current one is larger than this.
 const ROTATE_BYTES: u64 = 10 * 1024 * 1024;
@@ -52,24 +55,135 @@ impl<'a> MakeWriter<'a> for Console {
 /// dependencies at `warn`. With `file`, logs also go to that file (the
 /// server's, so they survive without a console window), rotated by size.
 pub fn init(filter: &str, file: Option<&Path>) {
+    let (subscriber, debug) = subscriber(filter, file);
+    if subscriber.try_init().is_ok()
+        && let Some(debug) = debug
+    {
+        let _ = DEBUG_LOG.set(debug);
+    }
+    install_panic_hook();
+}
+
+/// What [`init`] sets up, and the debug log's switch when there is a file.
+fn subscriber(filter: &str, file: Option<&Path>) -> (impl Subscriber + Send + Sync + use<>, Option<DebugLog>) {
     let filter = if filter.contains('=') || filter.contains(',') {
         filter.to_owned()
     } else {
         format!("{filter},sqlx=warn,hyper=warn,tower_http=warn,reqwest=warn,zbus=warn")
     };
-    let env_filter = EnvFilter::try_new(&filter).unwrap_or_else(|_| EnvFilter::new("info"));
     let stderr = fmt::layer()
         .with_target(false)
         .with_ansi(std::io::stderr().is_terminal())
         .log_internal_errors(false)
         .with_writer(Console)
-        .compact();
+        .compact()
+        .with_filter(parsed(&filter));
+    let mut debug = None;
+    // The file has a filter of its own, for the debug log to change.
     let file = file.map(|path| {
+        let (own, handle) = reload::Layer::new(parsed(&filter));
+        debug = Some(DebugLog {
+            usual: filter.clone(),
+            change: Box::new(move |filter| handle.reload(parsed(filter)).is_ok()),
+            on: Mutex::new(On { until: None, turn: 0 }),
+        });
         let file = LogFile::open(path, ROTATE_BYTES, KEEP);
-        fmt::layer().with_target(false).with_ansi(false).log_internal_errors(false).with_writer(file).compact()
+        fmt::layer()
+            .with_target(false)
+            .with_ansi(false)
+            .log_internal_errors(false)
+            .with_writer(file)
+            .compact()
+            .with_filter(own)
     });
-    let _ = tracing_subscriber::registry().with(env_filter).with(stderr).with(file).try_init();
-    install_panic_hook();
+    (tracing_subscriber::registry().with(stderr).with(file), debug)
+}
+
+fn parsed(filter: &str) -> EnvFilter {
+    EnvFilter::try_new(filter).unwrap_or_else(|_| EnvFilter::new("info"))
+}
+
+/// How long the debug log stays on: long enough to see a problem happen
+/// again, and it goes off by itself.
+pub const DEBUG_FOR: Duration = Duration::from_secs(30 * 60);
+
+/// What the debug log adds: Pley's own debug lines, and how each request
+/// was answered. Libraries' debug lines stay out, which may quote what they
+/// send.
+const DEBUG: &str = "pley=debug,tower_http::trace::on_response=debug";
+
+/// The switch of the running server's debug log (Settings →
+/// Troubleshooting); not set without a log file.
+static DEBUG_LOG: OnceLock<DebugLog> = OnceLock::new();
+
+/// More detail in the log file for a while. The console (Docker's log, the
+/// system's journal) goes on as `--log` says.
+struct DebugLog {
+    /// The filter `--log` gave.
+    usual: String,
+    /// Gives the log file another filter; whether it could.
+    change: Box<dyn Fn(&str) -> bool + Send + Sync>,
+    on: Mutex<On>,
+}
+
+struct On {
+    /// Until when, in Unix seconds; `None` while off.
+    until: Option<i64>,
+    /// Counts the times it was turned on or off, so that the end of one
+    /// time on doesn't end the next.
+    turn: u64,
+}
+
+impl DebugLog {
+    /// Turns it on until `until`, or off; the turn this was. With `during`,
+    /// only if that turn still goes on.
+    fn set(&self, until: Option<i64>, during: Option<u64>) -> Option<u64> {
+        let mut on = self.on.lock().unwrap_or_else(PoisonError::into_inner);
+        if during.is_some_and(|turn| turn != on.turn) {
+            return None;
+        }
+        let filter = match until {
+            // `trace` says more already.
+            Some(_) if !self.usual.contains("trace") => format!("{},{DEBUG}", self.usual),
+            _ => self.usual.clone(),
+        };
+        if !(self.change)(&filter) {
+            return None;
+        }
+        *on = On { until, turn: on.turn + 1 };
+        Some(on.turn)
+    }
+
+    fn until(&self) -> Option<i64> {
+        self.on.lock().unwrap_or_else(PoisonError::into_inner).until
+    }
+}
+
+/// Whether this server's debug log can be turned on: it has a log file.
+pub fn debug_available() -> bool {
+    DEBUG_LOG.get().is_some()
+}
+
+/// Until when the debug log is on, in Unix seconds; `None` while off.
+pub fn debug_until() -> Option<i64> {
+    DEBUG_LOG.get()?.until()
+}
+
+/// Turns the debug log on for [`DEBUG_FOR`] from now, or off. `false` when
+/// there is none.
+pub fn set_debug(on: bool) -> bool {
+    let Some(log) = DEBUG_LOG.get() else { return false };
+    let until = on.then(|| crate::util::now() + DEBUG_FOR.as_secs() as i64);
+    let Some(turn) = log.set(until, None) else { return false };
+    if on {
+        tokio::spawn(async move {
+            tokio::time::sleep(DEBUG_FOR).await;
+            if log.set(None, Some(turn)).is_some() {
+                tracing::info!("the debug log is off again");
+            }
+        });
+    }
+    true
 }
 
 /// Log panics through tracing: the log file gets the message, where it
@@ -112,6 +226,13 @@ struct LogFile {
     current: Mutex<Current>,
 }
 
+/// `pley.log` with `suffix` added, e.g. `pley.log.1`.
+fn sibling(path: &Path, suffix: impl std::fmt::Display) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(format!(".{suffix}"));
+    name.into()
+}
+
 struct Current {
     /// `None` while the file can't be opened; tried again at the next event.
     file: Option<File>,
@@ -135,11 +256,8 @@ impl LogFile {
         self.current.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// `pley.log` with `suffix` added, e.g. `pley.log.1`.
     fn sibling(&self, suffix: impl std::fmt::Display) -> PathBuf {
-        let mut name = self.path.as_os_str().to_owned();
-        name.push(format!(".{suffix}"));
-        name.into()
+        sibling(&self.path, suffix)
     }
 
     /// Open the file (again), appending to it.
@@ -210,6 +328,59 @@ impl Write for LogWriter<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Pley's debug lines and requests' answers reach the file while the
+    /// debug log is on, and only then; what `--log` says stays as it is.
+    #[test]
+    fn the_debug_log_adds_to_the_file_and_goes_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("pley.log");
+        let (subscriber, debug) = subscriber("info", Some(&path));
+        let debug = debug.expect("there is a file");
+        let say = |n: u32| {
+            tracing::info!("info {n}");
+            tracing::debug!("debug {n}");
+            tracing::debug!(target: "tower_http::trace::on_response", "answered {n}");
+            tracing::debug!(target: "sqlx::query", "a library's {n}");
+            tracing::info!(target: "sqlx::query", "a library's info {n}");
+        };
+        tracing::subscriber::with_default(subscriber, || {
+            say(1);
+            assert_eq!(debug.until(), None);
+            let first = debug.set(Some(98), None).unwrap();
+            let second = debug.set(Some(99), None).unwrap();
+            assert_eq!(debug.set(None, Some(first)), None, "the first time's end leaves the second alone");
+            assert_eq!(debug.until(), Some(99));
+            say(2);
+            assert_eq!(debug.set(None, Some(second)), Some(second + 1));
+            say(3);
+        });
+        let log = read(&path);
+        let said: Vec<&str> = log.lines().map(|l| l.split_once(' ').unwrap().1.trim_start()).collect();
+        assert_eq!(said, ["INFO info 1", "INFO info 2", "DEBUG debug 2", "DEBUG answered 2", "INFO info 3"], "{log}");
+    }
+
+    /// `--log` with directives of its own keeps them, and `trace` isn't
+    /// brought down to `debug`.
+    #[test]
+    fn the_debug_log_keeps_what_the_command_line_says() {
+        let dir = tempfile::tempdir().unwrap();
+        for (filter, on) in [("warn,sqlx=error", "warn,sqlx=error,"), ("trace", "trace,")] {
+            let (_, debug) = subscriber(filter, Some(&dir.path().join("pley.log")));
+            let mut debug = debug.unwrap();
+            let asked = std::sync::Arc::new(Mutex::new(String::new()));
+            let told = asked.clone();
+            debug.change = Box::new(move |filter| {
+                *told.lock().unwrap() = filter.to_owned();
+                true
+            });
+            debug.set(Some(1), None);
+            let asked = asked.lock().unwrap().clone();
+            assert!(asked.starts_with(on), "{asked}");
+            assert_eq!(asked.ends_with(DEBUG), filter != "trace", "{asked}");
+        }
+        assert!(subscriber("info", None).1.is_none(), "no file, no debug log");
+    }
 
     fn event(log: &LogFile, line: &str) {
         log.make_writer().write_all(line.as_bytes()).unwrap();

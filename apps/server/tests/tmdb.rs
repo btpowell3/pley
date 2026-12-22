@@ -341,6 +341,26 @@ async fn settings_test_a_tmdb_key_before_saving_it() {
 }
 
 #[tokio::test]
+async fn troubleshooting_says_when_the_key_in_use_is_refused() {
+    let (app, _mock, admin, _) = world().await;
+    let refused = async || {
+        let found = app.post("/api/system/diagnostics", &admin, json!({})).await.body;
+        let checks = found["checks"].as_array().unwrap().clone();
+        let names =
+            checks.iter().filter(|check| check["reason"] == "key_refused").map(|check| &check["values"]["name"]);
+        names.cloned().collect::<Vec<_>>()
+    };
+    assert!(refused().await.is_empty());
+    use_key(&app, &admin, "expired").await;
+    assert_eq!(refused().await, [json!("TMDB")]);
+    // Another key that is only tried says nothing of the one in use.
+    app.post("/api/settings/test", &admin, json!({"service": "tmdb", "api_key": "nope"})).await;
+    assert_eq!(refused().await, [json!("TMDB")]);
+    use_key(&app, &admin, KEY).await;
+    assert!(refused().await.is_empty());
+}
+
+#[tokio::test]
 async fn movies_are_matched_and_described() {
     let (app, tmdb, admin, lib) = world().await;
     assert!(tmdb.requests.lock().is_empty(), "no key, no requests");

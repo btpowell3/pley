@@ -11,7 +11,8 @@
       "server": "Servidor",
       "metadata": "Metadatos",
       "transcoder": "Transcodificador",
-      "network": "Red"
+      "network": "Red",
+      "troubleshooting": "Solución de problemas"
     }
   },
   "form": {
@@ -929,6 +930,176 @@
     "backUpNow": "Hacer copia ahora",
     "backedUp": "Copia de seguridad hecha ({{size}})",
     "noBackups": "Aún no hay copias de seguridad."
+  },
+  "troubleshooting": {
+    "title": "Solución de problemas",
+    "container": "en un contenedor",
+    "up": "en marcha desde hace {{time}}",
+    "statuses": {
+      "error": "Problema",
+      "warning": "Advertencia",
+      "note": "Nota",
+      "unknown": "Desconocido"
+    },
+    "titles": {
+      "database": "Base de datos",
+      "transcoder": "Transcodificador",
+      "hardware": "Conversión de video",
+      "disk": "Espacio en disco",
+      "transcode_folder": "Carpeta de transcodificaciones",
+      "libraries": "Bibliotecas",
+      "watching": "Carpetas vigiladas",
+      "metadata": "Metadatos",
+      "live_tv": "TV en vivo",
+      "backups": "Copias de seguridad",
+      "network": "Red",
+      "memory": "Memoria",
+      "secret_key": "Clave secreta"
+    },
+    "checks": {
+      "unanswered": "No respondió a tiempo.",
+      "database": {
+        "ok": "No se encontraron daños.",
+        "damaged": "Está dañada. Restaura una copia de seguridad.",
+        "checking": "Aún se está comprobando."
+      },
+      "transcoder": {
+        "ok": "En marcha, versión {{version}}.",
+        "down": "No responde, así que no se puede convertir nada.",
+        "starting": "Aún está arrancando.",
+        "no_ffmpeg": "Falta FFmpeg o ffprobe.",
+        "other_api": "La versión {{version}} no funciona con este servidor. Actualiza ambos.",
+        "other_version": "Es la versión {{version}} y el servidor, la {{server}}. Actualiza ambos."
+      },
+      "hardware": {
+        "ok": "En la tarjeta gráfica, con {{name}}.",
+        "software": "En el procesador, como se eligió.",
+        "none_found": "No se encontró tarjeta gráfica: el procesador convierte el video.",
+        "none_in_container": "No se encontró tarjeta gráfica: el procesador convierte el video. Un contenedor solo ve una si se le da acceso.",
+        "unavailable": "Se eligió {{name}}, pero no se puede usar aquí.",
+        "video_off": "Desactivada."
+      },
+      "disk": {
+        "data": "{{free}} libres de {{total}}, para los datos de Pley.",
+        "transcodes": "{{free}} libres de {{total}}, para las transcodificaciones."
+      },
+      "transcode_folder": {
+        "unusable": "{{path}} no se puede usar. Pley usa {{used}} en su lugar."
+      },
+      "libraries": {
+        "ok": "Los últimos análisis no tuvieron problemas.",
+        "looked": "Pley puede abrir todas las carpetas de las bibliotecas.",
+        "unseen": "No se han analizado todas las bibliotecas desde que Pley arrancó. Comprobar de nuevo mira en sus carpetas.",
+        "none": "Aún no hay ninguna.",
+        "unlisted": "No se pudieron leer de la base de datos.",
+        "scan_failed": "{{library}}: el último análisis falló ({{when}}).",
+        "missing": "{{library}}: {{folder}} no existe.",
+        "unreadable": "{{library}}: {{folder}} no se puede leer.",
+        "empty": "{{library}}: {{folder}} está vacía. ¿Está conectado su disco?",
+        "stuck": "{{library}}: {{folder}} no responde. ¿Está encendido su disco o NAS?",
+        "asleep": "{{library}}: {{folder}} aún no ha respondido. Quizá su disco se está activando.",
+        "offline": "{{library}}: el último análisis no pudo acceder a {{folder}} ({{when}}).",
+        "partly_unreadable": "{{library}}: el último análisis no pudo leer algunas carpetas de {{folder}} ({{when}})."
+      },
+      "watching": {
+        "ok": "Los archivos nuevos se detectan al momento.",
+        "off": "Desactivado: solo los análisis encuentran archivos nuevos.",
+        "failed": "Algunas carpetas no se pueden vigilar: allí solo los análisis encuentran archivos nuevos."
+      },
+      "metadata": {
+        "no_tmdb_key": "Sin clave de TMDB: las películas no tienen pósteres ni resúmenes.",
+        "key_refused": "{{name}} rechazó la clave: no llegan datos nuevos de ahí."
+      },
+      "live_tv": {
+        "ok": "Las últimas actualizaciones no tuvieron problemas.",
+        "channels": "{{source}}: no se pudieron actualizar los canales.",
+        "guide": "{{source}}: no se pudo actualizar la guía."
+      },
+      "backups": {
+        "ok": "La última se hizo {{when}}.",
+        "old": "La última se hizo {{when}}. No se están haciendo nuevas.",
+        "none": "Aún no se ha hecho ninguna."
+      },
+      "network": {
+        "ok": "Escuchando en todas las direcciones elegidas.",
+        "not_listening": "Pley no puede escuchar en {{address}}.",
+        "this_computer_only": "Solo este equipo puede acceder a Pley.",
+        "container_network": "Pley funciona en la red propia de Docker: los dispositivos de la tuya necesitan su dirección para encontrarlo.",
+        "port_left_out": "Un proxy inverso omite el puerto de la dirección de Pley, así que las apps no pueden iniciar sesión en esta."
+      },
+      "memory": {
+        "ok": "{{percent}} en uso.",
+        "full": "{{percent}} en uso durante el último minuto."
+      },
+      "secret_key": {
+        "ok": "Se puede usar.",
+        "unusable": "Pley no puede usar secret.key, así que no se pueden configurar ni comprobar apps de autenticación."
+      }
+    },
+    "health": {
+      "title": "Estado",
+      "again": "Comprobar de nuevo",
+      "noProblems": "No se encontraron problemas",
+      "fine": "En orden ({{n}})",
+      "checked": "Comprobado {{when}}.",
+      "foldersHint": "Comprobar de nuevo también mira en las carpetas de las bibliotecas."
+    },
+    "plays": {
+      "title": "Reproducciones recientes",
+      "none": "No se ha reproducido nada desde que Pley arrancó.",
+      "untitled": "Título desconocido",
+      "failed": "No empezó",
+      "left": "El reproductor se fue antes de recibir respuesta.",
+      "speed": "velocidad {{speed}}×",
+      "slow": "La conversión va más lenta que la reproducción: habrá pausas.",
+      "limit": "limitada a {{bitrate}}",
+      "answered": "respuesta en {{seconds}} s",
+      "again": "Pedida de nuevo: {{why}}",
+      "after": {
+        "unplayable": "el reproductor no pudo reproducirla",
+        "audio_unplayable": "el reproductor no pudo reproducir el audio",
+        "not_smooth": "no se reproducía con fluidez",
+        "seek_refused": "el reproductor no pudo saltar a otro momento"
+      }
+    },
+    "log": {
+      "title": "Registro",
+      "level": "Nivel",
+      "filters": {
+        "all": "Todo",
+        "info": "Información y más graves",
+        "warn": "Advertencias y errores",
+        "error": "Errores"
+      },
+      "search": "Buscar en el registro",
+      "levels": {
+        "error": "Error",
+        "warn": "Advertencia",
+        "info": "Información",
+        "debug": "Depuración",
+        "trace": "Traza"
+      },
+      "older": "Cargar anteriores",
+      "shown": "Entradas mostradas: {{n, number}}",
+      "noneYet": "Nada en la parte más reciente del registro. Carga anteriores para mirar más atrás.",
+      "noMatch": "Nada coincide en el registro.",
+      "empty": "El registro está vacío.",
+      "debug": "Registro de depuración",
+      "debugHint": "Escribe más en el registro durante 30 minutos, incluido lo que abre cada persona. La parte del transcodificador no cambia.",
+      "debugUntil": "Activado hasta las {{time}}.",
+      "noFile": "Este servidor no escribe ningún archivo de registro.",
+      "downloadHint": "El registro completo nombra personas, títulos y direcciones. Compártelo solo con alguien de confianza."
+    },
+    "report": {
+      "create": "Crear informe",
+      "title": "Informe",
+      "happened": "¿Qué pasó?",
+      "happenedHint": "Opcional. Qué hiciste, qué esperabas y qué viste.",
+      "log": "Incluir las advertencias y los errores del registro",
+      "logHint": "Los más recientes.",
+      "private": "Pley quita las claves, direcciones y nombres de cuentas que conoce. Pueden quedar títulos o nombres de carpetas: léelo antes de compartirlo.",
+      "couldntCopy": "No se pudo copiar el informe"
+    }
   },
   "plexImport": {
     "title": "Importar de Plex",

@@ -28,6 +28,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::Notify;
+use tracing::Level;
 
 use crate::config::Config;
 use crate::error::AppError;
@@ -1007,18 +1008,30 @@ fn forward_log(line: &str) {
     if trimmed.is_empty() {
         return;
     }
-    let body =
-        trimmed.split_once(" INFO ").or_else(|| trimmed.split_once(" WARN ")).or_else(|| trimmed.split_once(" ERROR "));
-    let message = body.map(|(_, m)| m.trim()).unwrap_or(trimmed);
-    // `Error: …`: why it couldn't start (or went), as `main` reports it.
-    if trimmed.contains(" ERROR ") || trimmed.starts_with("Error:") {
-        tracing::error!("[transcoder] {message}");
-    } else if trimmed.contains(" WARN ") {
-        tracing::warn!("[transcoder] {message}");
-    } else if trimmed.contains(" DEBUG ") || trimmed.contains(" TRACE ") {
-        tracing::debug!("[transcoder] {message}");
-    } else {
-        tracing::info!("[transcoder] {message}");
+    match transcoder_line(trimmed) {
+        (Level::ERROR, message) => tracing::error!("[transcoder] {message}"),
+        (Level::WARN, message) => tracing::warn!("[transcoder] {message}"),
+        (Level::INFO, message) => tracing::info!("[transcoder] {message}"),
+        (_, message) => tracing::debug!("[transcoder] {message}"),
+    }
+}
+
+/// How serious a line of the transcoder's is, and what it says.
+fn transcoder_line(line: &str) -> (Level, &str) {
+    let levels = [
+        (" ERROR ", Level::ERROR),
+        (" WARN ", Level::WARN),
+        (" INFO ", Level::INFO),
+        (" DEBUG ", Level::DEBUG),
+        (" TRACE ", Level::DEBUG),
+    ];
+    // The first in the line: a message may have another's name in it.
+    let level = levels.iter().filter_map(|(name, level)| Some((line.find(name)?, name.len(), *level))).min();
+    match level {
+        Some((at, name, level)) => (level, line[at + name..].trim()),
+        // `Error: …`: why it couldn't start (or went), as `main` reports it.
+        None if line.starts_with("Error:") || line.contains(" panicked at ") => (Level::ERROR, line),
+        None => (Level::INFO, line),
     }
 }
 
@@ -1109,6 +1122,21 @@ mod tests {
         // No report (a crash): its last lines.
         assert_eq!(said(&["one", "two", "three", "four"]), ": two three four");
         assert_eq!(said(&[]), "");
+    }
+
+    #[test]
+    fn the_transcoders_lines_keep_their_level() {
+        for (line, level, message) in [
+            ("2026-12-21T10:00:00.000000Z  INFO listening", Level::INFO, "listening"),
+            ("2026-12-21T10:00:00.000000Z  WARN slow: 0.5x", Level::WARN, "slow: 0.5x"),
+            ("2026-12-21T10:00:00.000000Z ERROR ffmpeg said INFO twice", Level::ERROR, "ffmpeg said INFO twice"),
+            ("2026-12-21T10:00:00.000000Z DEBUG no ERROR here", Level::DEBUG, "no ERROR here"),
+            ("Error: the port is taken", Level::ERROR, "Error: the port is taken"),
+            ("thread 'main' panicked at src/main.rs:1:1:", Level::ERROR, "thread 'main' panicked at src/main.rs:1:1:"),
+            ("anything else", Level::INFO, "anything else"),
+        ] {
+            assert_eq!(transcoder_line(line), (level, message));
+        }
     }
 
     #[test]

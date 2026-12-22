@@ -23,7 +23,7 @@ use pley::trickplay::Pace;
 use pley_transcoder_api::{
     API_VERSION, AudioCodec, AudioMode, AudioPlan, BitrateChanged, BitrateRequest, Capabilities, ConversionState,
     ConversionStatus, DynamicRange, EncoderInfo, ErrorBody, FileContainer, HoldRequest, HwAccel, JobCreated,
-    JobRequest, JobStatus, Limits, Load, MediaInfo, MediaStream, OutputRange, PrefetchRequest, Prefetched,
+    JobRequest, JobState, JobStatus, Limits, Load, MediaInfo, MediaStream, OutputRange, PrefetchRequest, Prefetched,
     ProbeRequest, SUBTITLES_COMPLETE_HEADER, SegmentFormat, StreamKind, SubtitleRequest, TranscoderInfo,
     TranscoderStatus, TrickplayInfo, TrickplayRequest, VideoCodec, VideoMode, VideoPlan,
 };
@@ -113,6 +113,8 @@ struct Fake {
     master_playlists: Arc<AtomicBool>,
     /// It keeps HDR in transcodes (`hdr_transcode`).
     hdr_transcodes: Arc<AtomicBool>,
+    /// Its jobs fail as they play, once the processor took over.
+    jobs_fail: Arc<AtomicBool>,
 }
 
 /// The stand-in's one conversion: running when asked for, done when looked at again.
@@ -285,6 +287,11 @@ fn told_status(fake: &Fake, id: &str, req: &JobRequest, segments: u32) -> JobSta
     let mut status = job_status(id, req, segments);
     if fake.unreadable.load(Ordering::SeqCst) {
         status.last_error = Some(format!("Error opening input file file:{}.", req.input));
+    }
+    if fake.jobs_fail.load(Ordering::SeqCst) {
+        status.state = JobState::Failed;
+        status.last_error = Some("No such file or directory".into());
+        status.video.get_or_insert_default().encoder = Some("libx264".into());
     }
     status
 }
@@ -1280,6 +1287,28 @@ async fn a_lost_job_is_recreated_once_with_the_same_layout() {
     assert!(w.fake.jobs.lock().is_empty(), "the mismatched job is not left running");
     assert_eq!(app.get(&six, admin).await.status, StatusCode::NOT_FOUND);
     assert_eq!(w.fake.created(), 3, "no further attempts");
+}
+
+/// Settings → Troubleshooting still says what went wrong once the player,
+/// whichever it is, has given up.
+#[tokio::test]
+async fn how_a_play_failed_is_kept_when_it_ends() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let started = play(app, admin, json!({"item_id": w.movies["Feature"], "mode": "transcode"})).await;
+    let session = started.body["session_id"].as_str().unwrap().to_owned();
+    let last = async || app.get("/api/system/plays", admin).await.body[0].clone();
+    assert_eq!(last().await["transcode_error"], Value::Null);
+
+    // The transcoder restarts, and the play goes on with a job of its own.
+    w.fake.lose_jobs();
+    assert_eq!(app.get(&format!("/api/playback/{session}/5.ts"), admin).await.text(), "job2:5");
+    w.fake.jobs_fail.store(true, Ordering::SeqCst);
+    assert_eq!(app.delete(&format!("/api/playback/{session}"), admin).await.status, StatusCode::NO_CONTENT);
+    eventually(|| w.fake.deleted.lock().contains(&"job2".to_owned())).await;
+    let ended = last().await;
+    assert_eq!(ended["transcode_error"], "No such file or directory", "{ended}");
+    assert_eq!((&ended["encoder"], &ended["method"]), (&json!("libx264"), &json!("transcode")), "{ended}");
 }
 
 #[tokio::test]

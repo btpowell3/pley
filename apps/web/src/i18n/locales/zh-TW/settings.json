@@ -11,7 +11,8 @@
       "server": "伺服器",
       "metadata": "中介資料",
       "transcoder": "轉碼器",
-      "network": "網路"
+      "network": "網路",
+      "troubleshooting": "疑難排解"
     }
   },
   "form": {
@@ -885,6 +886,176 @@
     "backUpNow": "立即備份",
     "backedUp": "已備份（{{size}}）",
     "noBackups": "尚無備份。"
+  },
+  "troubleshooting": {
+    "title": "疑難排解",
+    "container": "在容器中",
+    "up": "已執行 {{time}}",
+    "statuses": {
+      "error": "問題",
+      "warning": "警告",
+      "note": "提示",
+      "unknown": "未知"
+    },
+    "titles": {
+      "database": "資料庫",
+      "transcoder": "轉碼器",
+      "hardware": "影片轉換",
+      "disk": "磁碟空間",
+      "transcode_folder": "轉碼資料夾",
+      "libraries": "媒體庫",
+      "watching": "監看的資料夾",
+      "metadata": "中介資料",
+      "live_tv": "直播電視",
+      "backups": "備份",
+      "network": "網路",
+      "memory": "記憶體",
+      "secret_key": "金鑰檔案"
+    },
+    "checks": {
+      "unanswered": "未及時回應。",
+      "database": {
+        "ok": "未發現損壞。",
+        "damaged": "資料庫已損壞。請還原備份。",
+        "checking": "仍在檢查。"
+      },
+      "transcoder": {
+        "ok": "正在執行，版本 {{version}}。",
+        "down": "轉碼器沒有回應，因此無法轉換任何內容。",
+        "starting": "仍在啟動。",
+        "no_ffmpeg": "缺少 FFmpeg 或 ffprobe。",
+        "other_api": "版本 {{version}} 無法與此伺服器搭配使用。請將兩者都更新。",
+        "other_version": "轉碼器版本為 {{version}}，伺服器版本為 {{server}}。請將兩者都更新。"
+      },
+      "hardware": {
+        "ok": "由顯示卡轉換，使用 {{name}}。",
+        "software": "依所選設定由處理器轉換。",
+        "none_found": "找不到顯示卡：由處理器轉換影片。",
+        "none_in_container": "找不到顯示卡：由處理器轉換影片。只有把顯示卡分配給容器，容器才能看到它。",
+        "unavailable": "已選擇 {{name}}，但在這裡無法使用。",
+        "video_off": "已關閉。"
+      },
+      "disk": {
+        "data": "Pley 資料：共 {{total}}，剩餘 {{free}}。",
+        "transcodes": "轉碼：共 {{total}}，剩餘 {{free}}。"
+      },
+      "transcode_folder": {
+        "unusable": "{{path}} 無法使用。Pley 改用 {{used}}。"
+      },
+      "libraries": {
+        "ok": "最近的掃描沒有問題。",
+        "looked": "Pley 可以開啟所有媒體庫資料夾。",
+        "unseen": "Pley 啟動後還沒有掃描完所有媒體庫。重新檢查時會查看它們的資料夾。",
+        "none": "還沒有媒體庫。",
+        "unlisted": "無法從資料庫讀取媒體庫。",
+        "scan_failed": "{{library}}：上次掃描失敗（{{when}}）。",
+        "missing": "{{library}}：{{folder}} 不存在。",
+        "unreadable": "{{library}}：無法讀取 {{folder}}。",
+        "empty": "{{library}}：{{folder}} 是空的。它所在的硬碟連接了嗎？",
+        "stuck": "{{library}}：{{folder}} 沒有回應。它所在的硬碟或 NAS 開機了嗎？",
+        "asleep": "{{library}}：{{folder}} 尚未回應。硬碟可能正在喚醒。",
+        "offline": "{{library}}：上次掃描無法存取 {{folder}}（{{when}}）。",
+        "partly_unreadable": "{{library}}：上次掃描無法讀取 {{folder}} 中的部分資料夾（{{when}}）。"
+      },
+      "watching": {
+        "ok": "新檔案會立即被發現。",
+        "off": "已關閉：只有掃描才會發現新檔案。",
+        "failed": "部分資料夾無法監看：其中的新檔案只有掃描才會發現。"
+      },
+      "metadata": {
+        "no_tmdb_key": "沒有 TMDB 金鑰：電影沒有海報和簡介。",
+        "key_refused": "{{name}} 拒絕了金鑰：無法從中取得新的資訊。"
+      },
+      "live_tv": {
+        "ok": "最近的更新沒有問題。",
+        "channels": "{{source}}：無法更新頻道。",
+        "guide": "{{source}}：無法更新節目表。"
+      },
+      "backups": {
+        "ok": "上次備份：{{when}}。",
+        "old": "上次備份：{{when}}。沒有再產生新的備份。",
+        "none": "尚無備份。"
+      },
+      "network": {
+        "ok": "正在所選的全部位址上監聽。",
+        "not_listening": "Pley 無法監聽 {{address}}。",
+        "this_computer_only": "只有此電腦可以存取 Pley。",
+        "container_network": "Pley 執行在 Docker 自身的網路中：你所在網路上的裝置需要其位址才能找到它。",
+        "port_left_out": "反向代理去掉了 Pley 位址中的埠，因此應用無法在此位址登入。"
+      },
+      "memory": {
+        "ok": "已使用 {{percent}}。",
+        "full": "最近一分鐘一直使用 {{percent}}。"
+      },
+      "secret_key": {
+        "ok": "可以使用。",
+        "unusable": "Pley 無法使用 secret.key，因此無法設定或驗證驗證器應用。"
+      }
+    },
+    "health": {
+      "title": "狀態",
+      "again": "重新檢查",
+      "noProblems": "未發現問題",
+      "fine": "正常（{{n}}）",
+      "checked": "檢查時間：{{when}}。",
+      "foldersHint": "重新檢查時還會查看媒體庫資料夾。"
+    },
+    "plays": {
+      "title": "最近播放",
+      "none": "Pley 啟動後還沒有播放過任何內容。",
+      "untitled": "未知標題",
+      "failed": "未能開始",
+      "left": "播放器在收到答覆前已離開。",
+      "speed": "{{speed}}× 速度",
+      "slow": "轉換速度低於播放速度：播放會出現停頓。",
+      "limit": "限制為 {{bitrate}}",
+      "answered": "{{seconds}} 秒內答覆",
+      "again": "再次請求：{{why}}",
+      "after": {
+        "unplayable": "播放器無法播放",
+        "audio_unplayable": "播放器無法播放其音訊",
+        "not_smooth": "播放不流暢",
+        "seek_refused": "播放器無法跳轉"
+      }
+    },
+    "log": {
+      "title": "記錄",
+      "level": "層級",
+      "filters": {
+        "all": "全部",
+        "info": "資訊及以上",
+        "warn": "警告和錯誤",
+        "error": "錯誤"
+      },
+      "search": "搜尋記錄",
+      "levels": {
+        "error": "錯誤",
+        "warn": "警告",
+        "info": "資訊",
+        "debug": "偵錯",
+        "trace": "追蹤"
+      },
+      "older": "載入更早的內容",
+      "shown": "已顯示項目：{{n, number}}",
+      "noneYet": "記錄最新的部分中沒有內容。載入更早的內容以繼續尋找。",
+      "noMatch": "記錄中沒有相符的內容。",
+      "empty": "記錄是空的。",
+      "debug": "偵錯記錄",
+      "debugHint": "在 30 分鐘內向記錄寫入更多內容，包括每個人開啟了什麼。轉碼器的部分不變。",
+      "debugUntil": "開啟至 {{time}}。",
+      "noFile": "此伺服器不寫入記錄檔。",
+      "downloadHint": "完整記錄包含使用者、標題和位址。只與你信任的人分享。"
+    },
+    "report": {
+      "create": "建立報告",
+      "title": "報告",
+      "happened": "發生了什麼？",
+      "happenedHint": "選填。你做了什麼、期望什麼、看到了什麼。",
+      "log": "包含記錄中的警告和錯誤",
+      "logHint": "最近的內容。",
+      "private": "Pley 會去掉它知道的金鑰、位址和帳戶名稱。標題或資料夾名稱可能仍會保留：分享前請先閱讀。",
+      "couldntCopy": "無法複製報告"
+    }
   },
   "plexImport": {
     "title": "從 Plex 匯入",

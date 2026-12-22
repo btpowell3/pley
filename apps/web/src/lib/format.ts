@@ -74,6 +74,12 @@ export function formatBytes(bytes: number | null | undefined): string {
   return `${fixed(v, v >= 100 || i === 0 ? 0 : 1)} ${t(`format.bytes.${BYTE_UNITS[i] ?? "B"}`)}`;
 }
 
+/** A share, from 0 to 100, in the language shown: one decimal below 10%, "12%" above. */
+export function formatPercent(n: number): string {
+  const digits = n === 0 || n >= 10 ? 0 : 1;
+  return new Intl.NumberFormat(currentLocale(), { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n / 100);
+}
+
 /**
  * What sets a title's files apart, for its poster: `["4K", "DV"]`. Only 4K
  * of the resolutions, and no codec: "1080p" or "H.264" on most posters says

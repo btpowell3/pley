@@ -244,6 +244,12 @@ impl Providers {
         Self { db, settings, store, tvmaze, tvdb, musicbrainz, books }
     }
 
+    /// Whether TheTVDB is in use and refused the administrator's key.
+    pub(crate) fn tvdb_key_refused(&self) -> bool {
+        self.tv_source() == Some(TvSource::Tvdb)
+            && self.tvdb.as_ref().is_some_and(|tvdb| tvdb.refused.is(self.settings.get().tvdb_api_key.trim()))
+    }
+
     /// The TV source in use, `None` when it can't be used.
     pub fn tv_source(&self) -> Option<TvSource> {
         match tv_source(&self.settings.get())? {
@@ -431,6 +437,27 @@ impl Throttle {
             };
             tokio::time::sleep(delay).await;
         }
+    }
+}
+
+/// The key a service refused last, until it takes that key or another is
+/// used.
+#[derive(Default)]
+pub(crate) struct RefusedKey(parking_lot::Mutex<Option<String>>);
+
+impl RefusedKey {
+    /// The service answered `key`: it took it, or not.
+    pub(crate) fn answered(&self, key: &str, taken: bool) {
+        let mut refused = self.0.lock();
+        if !taken {
+            *refused = Some(key.to_owned());
+        } else if refused.as_deref() == Some(key) {
+            *refused = None;
+        }
+    }
+
+    pub(crate) fn is(&self, key: &str) -> bool {
+        !key.is_empty() && self.0.lock().as_deref() == Some(key)
     }
 }
 

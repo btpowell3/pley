@@ -41,7 +41,7 @@ use crate::schedule::{Class, Scheduler, Soon};
 use crate::settings::SettingsStore;
 use crate::store::Store;
 use crate::transcoder::{TRANSCODING_LOOK, Transcoder};
-use crate::util::now;
+use crate::util::{bounded, now};
 use lanes::{Narrow, Outcome, RunView, Why};
 
 /// How often a waiting worker looks again.
@@ -303,22 +303,6 @@ struct Rounds {
 /// Where a file whose disk couldn't be asked is read from: it goes alone.
 fn unknown_disk() -> Disk {
     Disk { key: Arc::from("unknown"), width: 0 }
-}
-
-/// `work`, which blocks, started off the async workers with one of
-/// `permits` if one is free within `wait` (`None` if not). It keeps its
-/// permit until it ends, so that no more than the permits ever block at
-/// once, however long they wait.
-async fn bounded<T: Send + 'static>(
-    permits: Arc<tokio::sync::Semaphore>,
-    wait: Duration,
-    work: impl FnOnce() -> T + Send + 'static,
-) -> Option<JoinHandle<T>> {
-    let permit = tokio::time::timeout(wait, permits.acquire_owned()).await.ok()?.ok()?;
-    Some(tokio::task::spawn_blocking(move || {
-        let _permit = permit;
-        work()
-    }))
 }
 
 /// The previews kept in `dir`, if it has them.

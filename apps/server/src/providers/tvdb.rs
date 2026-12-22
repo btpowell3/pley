@@ -16,7 +16,8 @@ use serde::de::DeserializeOwned;
 
 use super::tv::{EpisodeMeta, SeasonMeta, ShowMeta, ShowRow};
 use super::{
-    Api, ProviderError, Throttle, full_date, loose_id, loose_text, nullable, text, title_score, year_of, year_score,
+    Api, ProviderError, RefusedKey, Throttle, full_date, loose_id, loose_text, nullable, text, title_score, year_of,
+    year_score,
 };
 use crate::people::{self, NewCredit, PersonId, Role};
 use crate::settings::Settings;
@@ -41,6 +42,7 @@ pub struct Tvdb {
     api: Api,
     base: String,
     token: tokio::sync::Mutex<Option<Token>>,
+    pub(super) refused: RefusedKey,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -267,6 +269,7 @@ impl Tvdb {
             api: Api::new(http, "TheTVDB", throttle),
             base: base.trim_end_matches('/').to_owned(),
             token: tokio::sync::Mutex::new(None),
+            refused: RefusedKey::default(),
         }
     }
 
@@ -396,7 +399,7 @@ impl Tvdb {
             .data
             .and_then(|d| d.token)
             .filter(|t| !t.is_empty())
-            .map(|_| ())
+            .map(|_| self.refused.answered(&auth.key, true))
             .ok_or(ProviderError::Unauthorized("TheTVDB"))
     }
 
@@ -409,10 +412,15 @@ impl Tvdb {
         if !auth.pin.is_empty() {
             body["pin"] = auth.pin.clone().into();
         }
-        let login: Envelope<Login> =
-            self.api.json(self.api.http.post(format!("{}/login", self.base)).json(&body)).await?;
-        let value =
-            login.data.and_then(|d| d.token).filter(|t| !t.is_empty()).ok_or(ProviderError::Unauthorized("TheTVDB"))?;
+        let login: Result<Envelope<Login>, _> =
+            self.api.json(self.api.http.post(format!("{}/login", self.base)).json(&body)).await;
+        let value = login.and_then(|login| {
+            login.data.and_then(|d| d.token).filter(|t| !t.is_empty()).ok_or(ProviderError::Unauthorized("TheTVDB"))
+        });
+        if matches!(value, Ok(_) | Err(ProviderError::Unauthorized(_))) {
+            self.refused.answered(&auth.key, value.is_ok());
+        }
+        let value = value?;
         *cached = Some(Token { credentials: auth.clone(), value: value.clone() });
         Ok(value)
     }
