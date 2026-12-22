@@ -31,17 +31,21 @@
 
 - Support for Movies, TV Shows, Music and Audiobooks
 - IPTV from M3U playlists and Xtream Codes, and HDHomeRun tuners, with XMLTV guides
-- HW accelerated transcoding with dynamic quality adjustment
-- Hardware accelerated [Rockchip VPU](deploy/docker/README.md#hardware-transcoding)
-  transcoding on RK3588, RK3568 and similar boards
+- Hardware accelerated transcoding with dynamic quality adjustment, also on
+  [Rockchip boards](deploy/docker/README.md#hardware-transcoding) (RK3588,
+  RK3568 and similar)
 - HDR10, HLG and Dolby Vision, tone mapping for SDR screens
 - Skip Intro and Skip Credits
 - Customizable Collections (TMDB, hand-picked or smart)
+- Search by title, person, channel or words from the summary
 - Control playback on your other devices, or cast to Chromecast and AirPlay
 - [Home Assistant integration](https://github.com/pley-media-server/pley-homeassistant)
   to see and control what's playing
 - Works offline on your home network, with downloads for when you're away
 - Profiles, PINs, two-step sign-in and age-based parental controls
+- Nine themes and six accents, picked per profile on each device
+- Ten languages: English, French, Spanish, German, Polish, Turkish,
+  Simplified and Traditional Chinese, Japanese and Korean
 - Requests for movies and shows, sent to Radarr and Sonarr
 - Import from Plex: libraries, users and watch history
 - Plex and Jellyfin compatible APIs for tools like Kometa
@@ -51,7 +55,7 @@
 ## Apps
 
 Web, Windows, macOS, Linux, [Android](docs/ANDROID.md) (phones, tablets,
-Android TV, Google TV and Fire TV), [Kodi](docs/KODI.md),
+Android Auto, Android TV, Google TV and Fire TV), [Kodi](docs/KODI.md),
 [Roku](docs/ROKU.md), [Samsung TV](docs/TV_PLATFORMS.md),
 [LG TV](docs/LG.md). Apps for iPhone, iPad, Mac and Apple TV are
 [in development](docs/APPLE.md). Jellyfin clients, Kometa and Tautulli
@@ -63,29 +67,34 @@ also work, through the [compatibility APIs](docs/COMPATIBILITY.md).
 - [Unraid](deploy/unraid/README.md)
 - [Synology](deploy/synology/README.md)
 - [Windows](deploy/windows/README.md)
-- [Linux and macOS](deploy/README.md)
+- [macOS](deploy/macos/README.md)
+- [Linux](deploy/linux/README.md)
 
 Then [first start](docs/CONFIGURATION.md#first-start), and
 [moving from Plex](docs/MOVING_FROM_PLEX.md) if you're coming from it.
+[Running Pley](deploy/README.md) covers ports, remote access and reverse
+proxies.
 
 ## Architecture
 
-![Pley's architecture: the apps talk to the server, which runs the transcoder, casts to Chromecast and AirPlay devices, reads metadata sources and IPTV providers, sends requests to Radarr and Sonarr, and scans your media folders](docs/images/architecture.svg)
+![Pley's architecture: the apps talk to the server, which runs the transcoder, casts to Chromecast and AirPlay devices, reads metadata sources, IPTV providers and HDHomeRun tuners, sends requests to Radarr and Sonarr, and scans your media folders](docs/images/architecture.svg)
 
 ## Docs
 
-[Features](docs/FEATURES.md) ·
-[Configuration](docs/CONFIGURATION.md) ·
-[Moving from Plex](docs/MOVING_FROM_PLEX.md) ·
-[Quality](docs/QUALITY.md) ·
-[Storage](docs/STORAGE.md) ·
-[API](docs/API.md) ·
-[Compatibility APIs](docs/COMPATIBILITY.md) ·
-[Transcoder](docs/TRANSCODER.md) ·
-[Development](docs/DEVELOPMENT.md) ·
-[Releasing](docs/RELEASING.md) ·
-[Security](SECURITY.md) ·
-[Privacy](PRIVACY.md)
+- [Features](docs/FEATURES.md)
+- [Running Pley](deploy/README.md)
+- [Configuration](docs/CONFIGURATION.md)
+- [Moving from Plex](docs/MOVING_FROM_PLEX.md)
+- [Quality](docs/QUALITY.md)
+- [Storage](docs/STORAGE.md)
+- [API](docs/API.md)
+- [Compatibility APIs](docs/COMPATIBILITY.md)
+- [Transcoder](docs/TRANSCODER.md)
+- [Themes](docs/THEMES.md)
+- [Development](docs/DEVELOPMENT.md)
+- [Releasing](docs/RELEASING.md)
+- [Security](SECURITY.md)
+- [Privacy](PRIVACY.md)
 
 ## License
 

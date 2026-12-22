@@ -171,7 +171,7 @@ Mac whose GPU decodes them (M3 and later for AV1) is found to. Its
 `source` folder holds the libraries' archives and the recipe
 (`recipe.tar.xz`: the Dockerfile, whose FFmpeg it builds, the patches and
 `macos/`). `scripts/build.sh --ffmpeg dist/pley-ffmpeg-macos-arm64` puts
-it in the release folder and the app ([../README.md](../README.md#macos)).
+it in the release folder and the app ([../macos/README.md](../macos/README.md)).
 
 libplacebo is rebuilt there at the image's own version with
 [windows/libplacebo-uploads.patch](windows/libplacebo-uploads.patch):
