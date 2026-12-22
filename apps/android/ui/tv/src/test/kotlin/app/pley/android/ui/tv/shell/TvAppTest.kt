@@ -5,8 +5,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsPropertiesAndroid
 import androidx.compose.ui.test.SemanticsMatcher
@@ -50,6 +55,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -77,6 +83,9 @@ class TvAppTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var exits = 0
+
+    /** What the home screen's Watch Next row had play. */
+    private val played = mutableListOf<Long>()
 
     /** "Who's watching?" counts in the process the tests share: none shows before each. */
     @Before
@@ -131,7 +140,7 @@ class TvAppTest {
         compose.setContent { Shell(facts, placeholder) }
 
     @Composable
-    private fun Shell(facts: StartFacts, placeholder: @Composable (NavKey) -> Unit = { Placeholder(it) }) {
+    private fun Shell(facts: StartFacts, placeholder: @Composable (NavKey) -> Unit = { Placeholder(it) }, opened: Flow<Long?> = emptyFlow()) {
         // Getting in reads a fake server: a household of four, a code to show, nobody on the network.
         CompositionLocalProvider(LocalOnboardingSource provides onboarding) {
             TvApp(
@@ -139,6 +148,8 @@ class TvAppTest {
                 onExit = { exits++ },
                 reducedMotion = true,
                 placeholder = placeholder,
+                opened = opened,
+                onOpened = { played += it },
             )
         }
     }
@@ -222,6 +233,22 @@ class TvAppTest {
         compose.onNodeWithText("Who's watching?").assertExists()
         // The profile in use, so one OK continues.
         compose.onNodeWithTag("pley.profiles.profile.1").assertIsFocused()
+    }
+
+    @Test
+    fun whoIsWatchingKeepsTheProfileInUseFocusedAsTheWindowTakesFocus() {
+        // The third of the household, whose saved list shows before the window has focus.
+        onboarding.profiles = FakeOnboardingSource.household(currentId = 3)
+        onboarding.signIn("http://s", Me(3, "robin", "Robin"))
+        val window = object : WindowInfo {
+            override var isWindowFocused by mutableStateOf(false)
+        }
+        compose.setContent { CompositionLocalProvider(LocalWindowInfo provides window) { Shell(StartFacts("http://s", true, profiles = 2)) } }
+        waitFor("Who's watching?")
+        compose.onNodeWithTag("pley.profiles.profile.3").assertIsFocused()
+        window.isWindowFocused = true
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithTag("pley.profiles.profile.3").assertIsFocused()
     }
 
     @Test
@@ -445,20 +472,116 @@ class TvAppTest {
         compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(hasText("Play") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** The app as [facts] start it, which [comeBack] restores. */
+    private fun restorable(facts: () -> StartFacts, opened: Flow<Long?> = emptyFlow()): StateRestorationTester {
+        ProfileGate.passed = false
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { Shell(facts(), opened = opened) }
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        return restoration
+    }
+
+    /** The window made anew from what it saved: after the system [ended] the app, or in the same run of it. */
+    private fun StateRestorationTester.comeBack(ended: Boolean = true) {
+        if (ended) AppRun.id += "+"
+        emulateSavedInstanceStateRestore()
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private val withPin = StartFacts("http://s", true, profiles = 2, hasPin = true)
+
+    @Test
+    fun aPageRestoredAfterTheAppEndedWaitsForThePin() {
+        var facts = home
+        onboarding.signIn("http://s", Me(1, "anna", "Anna", hasPin = true))
+        val restoration = restorable({ facts })
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionCenter)
+        compose.onNodeWithTag(TV_ITEM_PAGE).assertExists()
+        facts = withPin
+        restoration.comeBack()
+        waitFor("Who's watching?")
+        compose.onNodeWithTag(TV_ITEM_PAGE).assertDoesNotExist()
+        compose.onNode(hasTestTag(TestTags.TV_RAIL)).assertDoesNotExist()
+        compose.onNodeWithTag("pley.profiles.profile.1").assertIsFocused()
+        // Nothing is under it, and going on as Anna asks the PIN.
+        back()
+        assertEquals(1, exits)
+        compose.press(Key.DirectionCenter)
+        waitFor("Enter Anna's PIN")
+        for (digit in listOf(Key.One, Key.Two, Key.Three, Key.Four)) compose.press(digit)
+        compose.press(Key.DirectionCenter)
+        // Home from its top, not where the one restored was.
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(hasText("Play") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf(1L to "1234"), onboarding.pinChecks)
+    }
+
+    @Test
+    fun aPageRestoredGoesToThePadOfTheProfileToStartAs() {
+        var facts = home
+        onboarding.signIn("http://s", Me(1, "anna", "Anna", hasPin = true))
+        val restoration = restorable({ facts })
+        facts = withPin.copy(alwaysStartAs = 1)
+        restoration.comeBack()
+        waitFor("Enter Anna's PIN")
+    }
+
     @Test
     fun whoIsWatchingRestoredAfterTheAppEndedNeverGoesPastThePin() {
-        ProfileGate.passed = false
         var facts = home
-        val restoration = StateRestorationTester(compose)
-        restoration.setContent { Shell(facts) }
-        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        val restoration = restorable({ facts })
         switchProfile()
-        facts = StartFacts("http://s", true, profiles = 2, hasPin = true)
-        restoration.emulateSavedInstanceStateRestore()
+        facts = withPin
+        restoration.comeBack()
         waitFor("Who's watching?")
         back()
         compose.onNodeWithText("Who's watching?").assertExists()
         assertEquals(1, exits)
+    }
+
+    @Test
+    fun withoutAPinThePageRestoredStays() {
+        // In a household of several, and alone.
+        for (facts in listOf(withPin.copy(hasPin = false), withPin.copy(profiles = 1))) assertEquals(PleyKey.Home, startKey(facts))
+        val restoration = restorable({ withPin.copy(hasPin = false) })
+        compose.press(Key.DirectionDown, times = 2)
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        restoration.comeBack()
+        compose.onNodeWithText("Who's watching?").assertDoesNotExist()
+        compose.focused().assertContentDescriptionEquals(DUNE)
+    }
+
+    @Test
+    fun aWindowMadeAnewInTheSameRunNeverAsks() {
+        // A PIN set since the app started, then another language: the page comes back as it was.
+        var facts = home
+        val restoration = restorable({ facts })
+        compose.press(Key.DirectionDown, times = 2)
+        facts = withPin
+        repeat(2) {
+            restoration.comeBack(ended = false)
+            compose.onNodeWithText("Who's watching?").assertDoesNotExist()
+            compose.focused().assertContentDescriptionEquals(DUNE)
+        }
+    }
+
+    @Test
+    fun aWatchNextProgramPlaysOnceThePinIsAnswered() {
+        var facts = home
+        val opened = MutableStateFlow<Long?>(null)
+        onboarding.signIn("http://s", Me(1, "anna", "Anna", hasPin = true))
+        val restoration = restorable({ facts }, opened)
+        facts = withPin
+        restoration.comeBack()
+        opened.value = 7
+        waitFor("Who's watching?")
+        assertEquals(emptyList<Long>(), played.toList())
+        compose.press(Key.DirectionCenter)
+        waitFor("Enter Anna's PIN")
+        for (digit in listOf(Key.One, Key.Two, Key.Three, Key.Four)) compose.press(digit)
+        compose.press(Key.DirectionCenter)
+        compose.waitUntil(STARTS_WITHIN_MS) { played.isNotEmpty() }
+        assertEquals(listOf(7L), played.toList())
     }
 
     @Test

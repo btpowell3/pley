@@ -29,6 +29,8 @@ public class LinkModelTests
         public int Started { get; private set; }
         public int Polled { get; private set; }
         public string? Name { get; set; } = "Anna";
+        /// <summary>What the last Poll reports to, for an answer that comes late.</summary>
+        public Action<DevicePoll>? Report { get; private set; }
 
         public DeviceCode Code(string user = "BCDF-GHJK", long life = 600_000) => new DeviceCode(Server, Server, "device-secret", user,
             Server + "/link", Server + "/link?code=" + user, scheduler.Now + life, 5, Server + "/oauth/token", Server + "/oauth/revoke", "library");
@@ -43,6 +45,7 @@ public class LinkModelTests
         public Task<DevicePoll> Poll(DeviceCode code, Action<DevicePoll> onUpdate, CancellationToken stop)
         {
             Polled++;
+            Report = onUpdate;
             var said = Polls.Count > 0 ? Polls.Dequeue() : new DevicePoll[] { new DevicePoll.Waiting() };
             foreach (var p in said)
             {
@@ -52,7 +55,10 @@ public class LinkModelTests
             return Task.FromResult(said[said.Length - 1]);
         }
 
-        public Task<string?> SignedIn(string server) => Task.FromResult(Name);
+        /// <summary>Who the app is, while a test holds the answer back.</summary>
+        public TaskCompletionSource<string?>? Who { get; set; }
+
+        public Task<string?> SignedIn(string server) => Who?.Task ?? Task.FromResult(Name);
 
         /// <summary>What the server says of two-step sign-in, once the test answers.</summary>
         public TaskCompletionSource<bool> TwoStep { get; } = new TaskCompletionSource<bool>();
@@ -65,11 +71,11 @@ public class LinkModelTests
         }
     }
 
-    static (LinkModel Model, FakeSource Source, FakeScheduler Clock) Link()
+    static (LinkModel Model, FakeSource Source, FakeScheduler Clock) Link(bool switching = false)
     {
         var clock = new FakeScheduler();
         var source = new FakeSource(clock);
-        return (new LinkModel(source, clock, Server), source, clock);
+        return (new LinkModel(source, clock, Server, switching), source, clock);
     }
 
     [Fact]
@@ -149,6 +155,55 @@ public class LinkModelTests
         Assert.False(done);
         clock.Advance(LinkModel.SignedInMs);
         Assert.True(done);
+    }
+
+    [Fact]
+    public void Approved_is_said_before_the_app_knows_who_it_is()
+    {
+        // The way back waits from here: the pages before are another profile's.
+        var (model, source, clock) = Link(switching: true);
+        var done = false;
+        model.Done += () => done = true;
+        source.Who = new TaskCompletionSource<string?>();
+        model.Started();
+        Assert.False(model.Approved);
+        source.Report!(new DevicePoll.Keeping());
+        Assert.True(model.Approved);
+        source.Report!(new DevicePoll.SignedIn(Server));
+        Assert.True(model.Approved);
+        Assert.IsType<LinkStatus.Waiting>(model.State.Value.Status);
+        source.Who.SetResult("Sam");
+        clock.Advance(LinkModel.SignedInMs);
+        Assert.True(done);
+    }
+
+    [Fact]
+    public void An_approval_that_cant_be_kept_lets_go_of_the_way_back()
+    {
+        var (model, source, _) = Link(switching: true);
+        model.Started();
+        source.Report!(new DevicePoll.Keeping());
+        source.Report!(new DevicePoll.Failed("not kept"));
+        Assert.False(model.Approved);
+        Assert.Equal(new LinkStatus.Failed("Not kept."), model.State.Value.Status);
+    }
+
+    [Fact]
+    public void Approved_as_the_screen_went_a_switch_goes_in_all_the_same()
+    {
+        foreach (var switching in new[] { true, false })
+        {
+            var (model, source, clock) = Link(switching);
+            var done = false;
+            model.Done += () => done = true;
+            model.Started();
+            model.Stopped();
+            // The app's tokens are already the approved profile's: the pages before are another's.
+            source.Report!(new DevicePoll.SignedIn(Server));
+            clock.Advance(LinkModel.SignedInMs);
+            // Signing in, the person may have gone to another server meanwhile.
+            Assert.Equal(switching, done);
+        }
     }
 
     [Fact]

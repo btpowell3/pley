@@ -16,6 +16,8 @@ describes how they are made.
 
 - Along a season's episodes, the metadata line at the top follows the
   episode focus is on: its air date, runtime and rating, not the page's.
+- Back from Switch profile goes back to the page you were on, instead of
+  leaving the app.
 - On "Who's watching?", the focus ring no longer crosses a profile's lock.
 
 ## [0.1.26] - 2026-12-19

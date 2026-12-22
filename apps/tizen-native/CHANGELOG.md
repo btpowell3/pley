@@ -12,6 +12,8 @@ describes how they are made.
 
 - Along a season's episodes, the metadata line at the top follows the
   episode focus is on: its air date, runtime and rating, not the page's.
+- Back from Switch profile goes back to the page you were on, instead of
+  leaving the app.
 
 ## [0.1.24] - 2026-12-19
 

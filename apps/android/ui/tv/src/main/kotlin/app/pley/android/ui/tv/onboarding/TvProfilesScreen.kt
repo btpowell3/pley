@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -172,7 +173,7 @@ internal fun TvProfilesContent(
 
 /** The household in one centered row; the title at y = 110, the avatars from y = 204. */
 @Composable
-private fun Picker(state: ProfilesUiState, onPick: (Long) -> Unit, onRetry: () -> Unit, onAnotherProfile: () -> Unit) {
+internal fun Picker(state: ProfilesUiState, onPick: (Long) -> Unit, onRetry: () -> Unit, onAnotherProfile: () -> Unit) {
     Box(Modifier.fillMaxSize().testTag(PROFILES_TAG)) {
         BasicText(
             stringResource(R.string.tv_onboarding_whos_watching),
@@ -250,27 +251,31 @@ private fun ProfileChoice(profile: ProfileTile, busy: Boolean, initial: Boolean,
         Box(
             Modifier
                 .size(AvatarSize)
+                // The layer has room for the ring: dimmed, it shows nothing past its edges.
+                .requiredSize(AvatarSize + PleyFocus.RingReach * 2)
                 .graphicsLayer {
                     val s = 1f + (PleyFocus.AVATAR_SCALE - 1f) * progress.value
                     scaleX = s
                     scaleY = s
                     alpha = if (busy) 0.6f else 1f
                 }
-                .drawWithContent {
-                    drawContent()
-                    val a = progress.value
-                    if (a > 0f) {
-                        val s = 1f + (PleyFocus.AVATAR_SCALE - 1f) * a
-                        val offset = PleyFocus.RingOffset.toPx() / s
-                        drawCircle(
-                            palette.accentHover.copy(alpha = a),
-                            radius = size.minDimension / 2f + offset,
-                            style = Stroke(PleyFocus.RingStroke.toPx() / s),
-                        )
-                    }
-                },
+                .padding(PleyFocus.RingReach),
         ) {
-            ProfileAvatar(profile, AvatarSize)
+            // The ring goes around the avatar, under the lock.
+            val ring = Modifier.drawWithContent {
+                drawContent()
+                val a = progress.value
+                if (a > 0f) {
+                    val s = 1f + (PleyFocus.AVATAR_SCALE - 1f) * a
+                    val offset = PleyFocus.RingOffset.toPx() / s
+                    drawCircle(
+                        palette.accentHover.copy(alpha = a),
+                        radius = size.minDimension / 2f + offset,
+                        style = Stroke(PleyFocus.RingStroke.toPx() / s),
+                    )
+                }
+            }
+            ProfileAvatar(profile, AvatarSize, ring)
             if (profile.locked) {
                 Box(
                     Modifier

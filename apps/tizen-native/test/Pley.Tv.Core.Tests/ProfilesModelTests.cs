@@ -29,6 +29,8 @@ public class ProfilesModelTests
         public List<(long Id, string? Pin)> Switches { get; } = new List<(long, string?)>();
         public List<(long Id, string Pin)> PinChecks { get; } = new List<(long, string)>();
         public Func<long, string?, Exception?> OnSwitch { get; set; } = (_, _) => null;
+        /// <summary>The server's answer to a switch, while a test holds it back.</summary>
+        public TaskCompletionSource<bool>? Answer { get; set; }
         public Func<long, string, Task<PinCheck>> OnPinCheck { get; set; } = (_, _) => Task.FromResult(PinCheck.Confirmed);
 
         public IReadOnlyList<HouseholdProfile> Saved() => SavedList;
@@ -45,6 +47,7 @@ public class ProfilesModelTests
         public Task SwitchTo(long id, string? pin)
         {
             Switches.Add((id, pin));
+            if (Answer != null) return Answer.Task;
             var e = OnSwitch(id, pin);
             return e == null ? Task.CompletedTask : Task.FromException(e);
         }
@@ -188,6 +191,70 @@ public class ProfilesModelTests
     }
 
     [Fact]
+    public async Task Back_goes_to_the_picker_then_to_what_is_under_it()
+    {
+        var (model, _) = await Profiles();
+        await model.Pick(2);
+        await Type(model, "12");
+        Assert.True(model.Back());
+        Assert.IsType<ProfilesStep.Pick>(model.State.Value.Step);
+        // On the picker it isn't taken: the page Switch profile was opened from, or leaving the app.
+        Assert.False(model.Back());
+        await model.Pick(3);
+        Assert.True(model.Back());
+        Assert.False(model.Back());
+    }
+
+    [Fact]
+    public async Task Back_waits_while_a_switch_is_under_way()
+    {
+        var (model, source) = await Profiles();
+        var done = 0;
+        model.Done += () => done++;
+        // From the picker, the pages under it are still the profile's before.
+        source.Answer = new TaskCompletionSource<bool>();
+        source.Household = HouseholdOf(currentId: 2);
+        source.Me = new User { Id = 2, Name = "Sam", HasPin = true };
+        await model.Reload();
+        var switching = model.Pick(1);
+        Assert.True(model.Back());
+        Assert.Equal(1, model.State.Value.Busy);
+        source.Answer.SetResult(true);
+        await switching;
+        Assert.Equal(1, done);
+
+        // From the pad, which stays.
+        (model, source) = await Profiles(setUp: s => s.Answer = new TaskCompletionSource<bool>());
+        await model.Pick(2);
+        await Type(model, "1234");
+        switching = model.Submit();
+        Assert.True(model.Back());
+        Assert.True(Pad(model).Busy);
+        source.Answer!.SetException(Refusal("wrong_pin", "wrong"));
+        await switching;
+        Assert.True(model.Back());
+        Assert.IsType<ProfilesStep.Pick>(model.State.Value.Step);
+    }
+
+    [Fact]
+    public async Task Back_waits_while_the_PIN_of_the_profile_in_use_is_checked()
+    {
+        var answer = new TaskCompletionSource<PinCheck>();
+        var (model, _) = await Profiles(gate: true, setUp: s =>
+        {
+            s.Me = new User { Id = 1, Name = "Anna", HasPin = true };
+            s.OnPinCheck = (_, _) => answer.Task;
+        });
+        await model.Pick(1);
+        await Type(model, "1234");
+        var checking = model.Submit();
+        Assert.True(model.Back());
+        Assert.True(Pad(model).Busy);
+        answer.SetResult(PinCheck.Confirmed);
+        await checking;
+    }
+
+    [Fact]
     public async Task A_password_profile_is_approved_on_a_phone()
     {
         var (model, source) = await Profiles();
@@ -250,6 +317,21 @@ public class ProfilesModelTests
         Assert.Equal("Can't reach your server: no answer in time.", pad.Error);
         Assert.Equal(0, pad.Shakes);
         Assert.False(pad.LockedOut);
+    }
+
+    [Fact]
+    public async Task A_PIN_check_that_goes_wrong_says_so_and_Back_works_again()
+    {
+        var (model, source) = await Profiles(gate: true, setUp: s => s.Me = new User { Id = 1, Name = "Anna", HasPin = true });
+        await model.Pick(1);
+        source.OnPinCheck = (_, _) => Task.FromException<PinCheck>(new AuthException("The server's answer can't be read."));
+        await Type(model, "1234");
+        await model.Submit();
+        var pad = Pad(model);
+        Assert.False(pad.Busy);
+        Assert.Equal("The server's answer can't be read.", pad.Error);
+        Assert.True(model.Back());
+        Assert.IsType<ProfilesStep.Pick>(model.State.Value.Step);
     }
 
     [Fact]

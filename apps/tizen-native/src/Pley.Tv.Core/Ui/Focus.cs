@@ -211,6 +211,23 @@ public sealed class FocusTree
     /// <summary>Focus moved: to this item, or nowhere.</summary>
     public event Action<FocusItem?>? Moved;
 
+    /// <summary>Every item in the tree, in order: a part drawn again has new ones.</summary>
+    public IReadOnlyList<FocusItem> Items()
+    {
+        var items = new List<FocusItem>();
+        Collect(Root);
+        return items;
+
+        void Collect(FocusGroup group)
+        {
+            foreach (var child in group.Children)
+            {
+                if (child is FocusItem item) items.Add(item);
+                else Collect((FocusGroup)child);
+            }
+        }
+    }
+
     /// <summary>Puts focus on <paramref name="item"/>; false when it can't take it.</summary>
     public bool Focus(FocusItem item)
     {

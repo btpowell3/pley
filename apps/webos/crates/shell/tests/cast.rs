@@ -341,6 +341,21 @@ fn a_cast_heard_as_the_tv_switches_for_another_is_dropped() {
     assert_eq!(app.shell.top().map(|e| e.id()), Some(page), "a cast played twice");
 }
 
+#[test]
+fn a_cast_that_switches_the_tv_while_whos_watching_shows_leaves_none_of_the_old_profiles_pages() {
+    let server = fixtures();
+    let (mut app, id) = robins_tv(&server);
+    server.set_mode(Mode::Slow).unwrap();
+    let film = CastBody { profile_id: Some(ids::ROBIN), ..CastBody::item(ids::SAMPLE_1080P) };
+    assert_eq!(server.cast(ids::ALEX, &id, &film, Some(PHONE)), 202);
+    assert!(app.until(|a| a.shell.casting()), "the cast was never heard");
+    // Switch profile, opened over Home while the server still switches.
+    app.navigate(NavCommand::Push(Route::Profiles));
+    assert!(app.until(|a| a.state.profile() == Some(ids::ALEX)), "the TV never switched");
+    app.advance(0.3);
+    assert_eq!(app.shell.routes(), [&Route::Profiles]);
+}
+
 /// The session of the film Robin's TV plays in the tests of what ends before a switch.
 const ROBINS_SESSION: &str = "robins-session";
 

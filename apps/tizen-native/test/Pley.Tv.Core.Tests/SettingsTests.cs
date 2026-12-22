@@ -216,7 +216,7 @@ public class SettingsModelTests
         Assert.Equal("row-switch", m.FirstRow(SettingsCategory.Profile));
         Assert.Equal("English", Row(m, SettingsCategory.Profile, "row-audio").Value);
         Assert.Equal("Only for foreign dialogue", Row(m, SettingsCategory.Profile, "row-subtitles").Value);
-        Assert.Equal(new SettingAction.Restart(new PageKey.Profiles()), Row(m, SettingsCategory.Profile, "row-switch").Action);
+        Assert.Equal(new SettingAction.Open(new PageKey.Profiles()), Row(m, SettingsCategory.Profile, "row-switch").Action);
 
         // Subtitles in a language to read add their language; a household adds Always start as.
         account.Profiles.AddRange(new[] { new HouseholdProfile { Id = 7, Name = "Ann" }, new HouseholdProfile { Id = 8, Name = "Bo" } });

@@ -36,6 +36,8 @@ class App : NUIApplication
     bool musicWasPlaying;
     /// <summary>The rail and the pages, while they show: the app takes casts only then, not while signing in or asking who's watching.</summary>
     TvShell? pages;
+    /// <summary>"Who's watching?" over the pages (Switch profile), which wait hidden as they were: no cast is taken then either.</summary>
+    ProfilesScreen? switching;
     /// <summary>The player showing, a film's or a channel's: a cast takes its place.</summary>
     Sheet? player;
     /// <summary>What a cast plays once the player it takes the place of has let go of the TV's player.</summary>
@@ -263,14 +265,14 @@ class App : NUIApplication
     /// What shows, again in the language shown, or in the theme or date and time formats picked, and where it was: the pages
     /// with their back stack (Settings on its row, Appearance on the pick), the servers (with the
     /// address being typed over them), or the code being
-    /// signed in with; after the globe, with the globe focused. A player keeps its
-    /// words until it closes, and the pages under it are drawn again then. Signing in once the code
-    /// is approved, and Who's watching?, keep theirs for the moment before the next page, which
-    /// the profile chosen brings its own language to.
+    /// signed in with; after the globe, with the globe focused. A player, and Who's watching? over
+    /// the pages, keep their words until they close, and the pages under them are drawn again then.
+    /// Signing in once the code is approved, and Who's watching?, keep theirs for the moment before
+    /// the next page, which the profile chosen brings its own language to.
     /// </summary>
     void Redraw()
     {
-        if ((drawnIn == Strings.Language && drawnTheme == state.Theme.Value && drawnDates == DatesDrawn) || player != null) return;
+        if ((drawnIn == Strings.Language && drawnTheme == state.Theme.Value && drawnDates == DatesDrawn) || player != null || switching != null) return;
         if (pages is { } tv)
         {
             var settings = (tv.Top as SettingsScreen)?.Spot;
@@ -414,13 +416,7 @@ class App : NUIApplication
                 ShowLink(model, signIn);
                 break;
             case PageKey.Profiles who:
-                var profiles = new ProfilesModel(new AppProfilesSource(state), gate: !state.ProfileGatePassed, pin: who.Pin);
-                profiles.Done += () =>
-                {
-                    state.ProfileGatePassed = true;
-                    Go(new PageKey.Home());
-                };
-                profiles.SignedOut += () => Go(new PageKey.Link(state.Server.Value ?? ""));
+                var profiles = Profiles(who.Pin);
                 shell.Show(new ProfilesScreen(shell, profiles, images, Approval));
                 Showing(key);
                 _ = profiles.Load();
@@ -429,6 +425,65 @@ class App : NUIApplication
                 ShowHome();
                 break;
         }
+    }
+
+    /// <summary>The household to choose from: the profile chosen starts on a Home of its own.</summary>
+    ProfilesModel Profiles(bool pin)
+    {
+        var profiles = new ProfilesModel(new AppProfilesSource(state), gate: !state.ProfileGatePassed, pin: pin);
+        profiles.Done += () =>
+        {
+            state.ProfileGatePassed = true;
+            Go(new PageKey.Home());
+        };
+        profiles.SignedOut += () => Go(new PageKey.Link(state.Server.Value ?? ""));
+        return profiles;
+    }
+
+    /// <summary>
+    /// Switch profile: "Who's watching?" over the pages, in Midnight, so Back keeps the profile and
+    /// shows <paramref name="tv"/>'s page as it was, its focus included. Hidden meanwhile, the pages ask
+    /// for nothing: what they draw is in Midnight too, and drawn again on Back. A profile chosen, or the
+    /// sign-in ended, takes everything's place, and they go.
+    /// </summary>
+    void SwitchProfile(TvShell tv)
+    {
+        if (switching != null) return;
+        var profiles = Profiles(pin: false);
+        // Focus off the pages closes the rail, and nothing turns by itself under the picker.
+        tv.Tree.Blur();
+        tv.View.Hide();
+        state.HoldRefresh(true);
+        // What they draw all the same (an answer already on its way, the music's next track) is in Midnight.
+        var items = tv.Tree.Items();
+        var tracks = tv.Pages.Any(p => p is NowPlayingScreen or AlbumScreen or ArtistScreen);
+        var played = false;
+        void Played(NowPlaying? now) => played = true;
+        music.Now.Changed += Played;
+        state.ShowingOutside(true);
+        var screen = switching = new ProfilesScreen(shell, profiles, images, Approval);
+        screen.Gone += () =>
+        {
+            switching = null;
+            music.Now.Changed -= Played;
+            // Back, and not another page in their place.
+            var back = pages == tv;
+            if (back)
+            {
+                state.ShowingOutside(false);
+                // Redraw then draws the pages again, in the profile's theme.
+                var drawn = (played && tracks) || !tv.Tree.Items().SequenceEqual(items);
+                if (drawn && state.Theme.Value != ThemePick.Default) drawnTheme = null;
+            }
+            state.HoldRefresh(false);
+            if (!back) return;
+            tv.View.Show();
+            tv.Top?.Enter();
+            // Another language or format heard meanwhile, or something drawn in Midnight.
+            ui.Post(Redraw);
+        };
+        shell.Push(screen);
+        _ = profiles.Load();
     }
 
     /// <summary>The link screen on <paramref name="model"/>'s code: a new one, or the same code drawn again in another language.</summary>
@@ -459,7 +514,7 @@ class App : NUIApplication
                 else if (tv!.PageOf?.Invoke(item.Key) is { } page) tv.Restart(page);
                 else tv.Toast(Strings.T("shell.comesNext", ("page", item.Label)));
             },
-            () => Go(new PageKey.Profiles()));
+            () => SwitchProfile(tv!));
         tv.PageOf = key => key switch
         {
             PageKey.Item item => new ItemScreen(tv, shell, new ItemModel(new AppItemSource(state, () => PlayerScreen.Caps(state)), item.ItemId, new ContextScheduler()), images, gate, k => Go(tv, k),
@@ -655,7 +710,7 @@ class App : NUIApplication
 
         public string ReceiverId => app.state.InstallId();
 
-        public bool Shown => app.state.Visible.Value && app.state.SignedIn && !app.state.SignedOut.Value && app.pages != null;
+        public bool Shown => app.state.Visible.Value && app.state.SignedIn && !app.state.SignedOut.Value && app.pages != null && app.switching == null;
 
         public long? Profile => app.state.Profile;
 
@@ -713,29 +768,39 @@ class App : NUIApplication
     SettingsModel Settings() =>
         new SettingsModel(new AppSettingsSource(state, DiagnosticsText.DeviceFacts(Platform.Facts())), new MeModel(new AppMeSource(state), new ContextScheduler()));
 
-    /// <summary>Starts over at <paramref name="key"/>: a page of the shell's, or a screen of its own (Who's watching?, the servers).</summary>
+    /// <summary>Starts over at <paramref name="key"/>: a page of the shell's, or a screen of its own (the servers).</summary>
     void Restart(TvShell tv, PageKey key)
     {
         if (tv.PageOf?.Invoke(key) is { } page) tv.Restart(page);
         else Go(key);
     }
 
-    /// <summary>Opens a page from another: an item's, over the one it was opened from; one the app doesn't have yet says so.</summary>
+    /// <summary>
+    /// Opens a page from another: an item's, over the one it was opened from; Who's watching? over
+    /// them all; one the app doesn't have yet says so.
+    /// </summary>
     void Go(TvShell tv, PageKey key)
     {
-        if (!tv.Open(key)) tv.Toast(Strings.T("shell.pageComesNext"));
+        if (key is PageKey.Profiles) SwitchProfile(tv);
+        else if (!tv.Open(key)) tv.Toast(Strings.T("shell.pageComesNext"));
     }
 
     /// <summary>A code for a phone to approve: a profile that needs its password, or (id 0) any profile.</summary>
     LinkScreen Approval(ProfileTile profile)
     {
-        var model = new LinkModel(new AppLinkSource(state, profile.Id), new ContextScheduler(), state.Server.Value ?? "");
+        var model = new LinkModel(new AppLinkSource(state, profile.Id), new ContextScheduler(), state.Server.Value ?? "", switching: true);
         model.Done += () => Go(new PageKey.Home());
         LinkScreen? screen = null;
+        // Once approved, Home comes next: the way back waits.
+        void Leave()
+        {
+            if (!model.Approved) shell.Pop(screen!);
+        }
         screen = profile.Id == 0
-            ? new LinkScreen(model, () => shell.Pop(screen!), Strings.T("signin.approve.anyTitle"), Strings.T("signin.approve.anyIntro"), Strings.T("signin.approve.otherProfile"))
-            : new LinkScreen(model, () => shell.Pop(screen!), Strings.T("signin.approve.title"),
+            ? new LinkScreen(model, Leave, Strings.T("signin.approve.anyTitle"), Strings.T("signin.approve.anyIntro"), Strings.T("signin.approve.otherProfile"))
+            : new LinkScreen(model, Leave, Strings.T("signin.approve.title"),
                 Strings.T("signin.approve.intro", ("name", profile.Name)), Strings.T("signin.approve.otherProfile"));
+        screen.Back = () => model.Approved;
         return screen;
     }
 

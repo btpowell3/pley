@@ -92,14 +92,22 @@ class TvNavigator internal constructor(
      */
     internal fun signedOut(issuer: String) {
         when {
-            switchingProfile -> dropUnderPicker()
+            switchingProfile -> while (backStack.size > 1) backStack.removeAt(0)
             inside -> restart(PleyKey.Link(issuer))
         }
     }
 
-    /** "Who's watching?" over a profile's pages has nothing under it any more: Back leaves the app. */
-    internal fun dropUnderPicker() {
-        if (switchingProfile) while (backStack.size > 1) backStack.removeAt(0)
+    /**
+     * The pages came back after the system ended the app, which starts at
+     * [start]: when that is "Who's watching?", a profile's pages wait
+     * behind it no more than at any start. Without a PIN they stay.
+     */
+    internal fun restored(start: PleyKey) {
+        if (!inside || start !is PleyKey.Profiles) return
+        // The Home of whoever is chosen is a new one, not the one restored.
+        switches.intValue++
+        backStack.clear()
+        backStack.add(start)
     }
 }
 

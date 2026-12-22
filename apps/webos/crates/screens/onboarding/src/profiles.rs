@@ -7,7 +7,9 @@
 //! except at a cold start when it has a PIN: the PIN is confirmed first. Another profile is
 //! switched to with the server's switch-profile grant (with its PIN when it has one); a profile
 //! that needs its password is approved with a new code on a phone signed in to Pley. A switch
-//! once sent always gets its answer, even after Back: the server may have made it already.
+//! once sent always gets its answer, Back doing nothing meanwhile: the server may have made it
+//! already. Back on the row goes back to the page Switch profile was opened from; the row the app
+//! starts on has none.
 
 use std::sync::Arc;
 
@@ -160,8 +162,7 @@ enum Step {
 }
 
 /// A switch on its way. The screen holds it, not the step that sent it: a switch the server made
-/// has ended the old tokens, and only its answer carries the new ones, so Back on the PIN pad
-/// leaves it running (`ProfilesViewModel.backToPick`).
+/// has ended the old tokens, and only its answer carries the new ones, so Back waits for it.
 struct Switch {
     profile: AppProfile,
     /// The current profile's PIN, confirmed at a cold start.
@@ -713,6 +714,10 @@ impl Screen for ProfilesScreen {
     }
 
     fn back(&mut self, _cx: &mut AppCx) -> bool {
+        // The page under this one is still the profile's before.
+        if self.busy.is_some() {
+            return true;
+        }
         match &self.step {
             Step::Pick => false,
             // Approved: the new sign-in is being kept and Home follows within seconds.
@@ -742,6 +747,12 @@ impl Screen for ProfilesScreen {
 
     fn modal(&self) -> bool {
         !matches!(self.step, Step::Pick)
+    }
+
+    /// Every word is drawn as it goes: a switch on its way stays, as only its answer says whose
+    /// the TV is, and so does an approval's code.
+    fn relabel(&mut self, _cx: &mut AppCx) -> bool {
+        true
     }
 }
 
@@ -919,25 +930,39 @@ mod tests {
     }
 
     #[test]
-    fn back_while_a_pin_is_checked_keeps_the_switch() {
+    fn back_waits_while_a_switch_is_under_way() {
         let server = fixtures();
         let mut rig = Rig::signed_in(&server, ALEX);
         let mut s = rig.cx(|cx| ProfilesScreen::new(cx, None));
         assert!(rig.until(&mut s, |rig| rig.says("Robin")));
+        // Nothing asked of the server: Back is the shell's, to the page under the picker.
+        assert!(!rig.cx(|cx| s.back(cx)));
         rig.press(&mut s, Key::Right);
         rig.press(&mut s, Key::Ok);
         rig.advance(&mut s, 0.3);
         digits(&mut rig, &mut s, pley_fixtures::ids::PIN);
-        // The server answers late; Back comes first and shows the row, Sam dimmed.
+        // The server answers late: Back neither leaves nor drops the switch it may have made.
         server.set_mode(pley_fixtures::Mode::Slow).unwrap();
         rig.press(&mut s, Key::Ok);
         assert!(s.busy.is_some(), "the PIN wasn't sent");
         assert!(rig.cx(|cx| s.back(cx)));
         rig.advance(&mut s, 0.3);
-        assert!(!s.modal() && rig.says(TITLE));
-        // The switch the server made still lands.
+        assert!(s.modal() && rig.says("Enter Sam's PIN"));
+        // Nor does another language, heard meanwhile.
+        assert!(rig.cx(|cx| s.relabel(cx)), "the screen would be made again without its switch");
         assert!(rig.until(&mut s, |rig| rig.reset_to(&Route::Home)), "the switch was dropped");
         assert_eq!(rig.state.profile(), Some(SAM));
+
+        // The same on the row, for a profile that needs no PIN.
+        server.set_mode(pley_fixtures::Mode::Normal).unwrap();
+        let mut rig = Rig::signed_in(&server, SAM);
+        let mut s = rig.cx(|cx| ProfilesScreen::new(cx, None));
+        assert!(rig.until(&mut s, |rig| rig.focused() == Some(tile(SAM))));
+        server.set_mode(pley_fixtures::Mode::Slow).unwrap();
+        rig.press(&mut s, Key::Left);
+        rig.press(&mut s, Key::Ok);
+        assert!(s.busy.is_some() && !s.modal(), "Alex wasn't switched to from the row");
+        assert!(rig.cx(|cx| s.back(cx)));
     }
 
     #[test]

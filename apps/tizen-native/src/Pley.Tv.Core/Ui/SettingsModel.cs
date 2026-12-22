@@ -118,10 +118,10 @@ public abstract record SettingAction
     /// <summary>Toggles the switch (<see cref="SettingsModel.Toggle"/>).</summary>
     public sealed record Toggle(SettingSwitch Switch) : SettingAction;
 
-    /// <summary>Opens a page on the back stack: Watch history, Libraries, Diagnostics.</summary>
+    /// <summary>Opens a page over Settings: Watch history, Libraries, Diagnostics, Who's watching? (Switch profile).</summary>
     public sealed record Open(PageKey Key) : SettingAction;
 
-    /// <summary>Starts over at a page: Who's watching? (Switch profile), the servers (Switch server).</summary>
+    /// <summary>Starts over at a page: the servers (Switch server).</summary>
     public sealed record Restart(PageKey Key) : SettingAction;
 
     /// <summary>
@@ -352,7 +352,7 @@ public sealed class SettingsModel : IDisposable
             {
                 items.Add(new SettingsItem.ProfileHeader(me.Profile));
                 if (me.Profile?.CanSwitch == true)
-                    items.Add(new SettingsItem.Row("row-switch", SettingsText.SwitchProfile, new SettingAction.Restart(new PageKey.Profiles()), Icon: "users", Chevron: true));
+                    items.Add(new SettingsItem.Row("row-switch", SettingsText.SwitchProfile, new SettingAction.Open(new PageKey.Profiles()), Icon: "users", Chevron: true));
                 var defaults = me.TrackDefaults;
                 var editable = defaults?.Editable == true;
                 var webOnly = editable ? "" : " · " + SettingsText.ChangeOnWeb;

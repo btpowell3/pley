@@ -438,6 +438,12 @@ impl UiState {
         self.focus.request = Some((id, 1));
     }
 
+    /// The trap `id` closed with the last frame: focus goes back to what opened it now, not with
+    /// the next frame, for a page left at once to keep it.
+    pub fn leave_trap(&mut self, id: Id) {
+        self.focus.leave_trap(id);
+    }
+
     /// The page's focus, to keep on the back stack with it.
     pub fn export_page(&self) -> PageMemory {
         self.focus.export_page()

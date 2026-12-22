@@ -803,6 +803,14 @@ impl Focus {
         self.focused != before
     }
 
+    /// The trap `id` closed since the last frame: focus is back on what opened it.
+    pub fn leave_trap(&mut self, id: Id) {
+        if let Some(at) = self.traps.iter().position(|t| t.id == id) {
+            self.focused = self.traps[at].opener;
+            self.traps.truncate(at);
+        }
+    }
+
     /// The page's focus, to keep on the back stack.
     pub fn export_page(&self) -> PageMemory {
         PageMemory { focused: self.focused, groups: self.memory.iter().map(|(&g, &e)| (g, e)).collect() }

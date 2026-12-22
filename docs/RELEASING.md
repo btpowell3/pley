@@ -57,6 +57,11 @@ pley-media-server/pley`).
   the repository's "Latest" release is the newest with the server. The
   image is tagged once the web app's checks, the Rust jobs and the license
   check have passed.
+- [Pley's Homebrew tap](https://github.com/pley-media-server/homebrew-tap)
+  updates itself. Every hour, its Update workflow looks at the "Latest"
+  release, checks the macOS archive's build provenance, tests it on a Mac
+  and commits the new version. When `scripts/build.sh` changes what is in
+  that archive, check that the tap's formula still fits.
 - Publish tags and publishes nothing until every other job in the run has
   passed: a build that fails, or that GitHub cancels for want of a runner,
   holds back the whole release. **Re-run failed jobs** runs what didn't
