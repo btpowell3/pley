@@ -1044,6 +1044,12 @@
       "checked": "Vérifié {{when}}.",
       "foldersHint": "Revérifier regarde aussi dans les dossiers des bibliothèques."
     },
+    "drive": {
+      "remove": "Retirer les titres",
+      "title": "Retirer les titres de ce disque ?",
+      "message": "Les titres de <folder>{{folder}}</folder> seront retirés de « {{library}} » et des listes de tout le monde. Les fichiers du disque ne sont pas touchés.",
+      "removing": "Retrait des titres de {{folder}}"
+    },
     "plays": {
       "title": "Lectures récentes",
       "none": "Rien n’a été lu depuis le démarrage de Pley.",

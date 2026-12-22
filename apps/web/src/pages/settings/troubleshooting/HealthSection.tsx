@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ArrowRight, CircleCheck, HeartPulse, RefreshCw } from "lucide-react";
 import { api, errorMessage } from "@/api/client";
-import { useCheckAgain, useDiagnostics, type Check, type CheckStatus, type Diagnostics } from "@/api/troubleshooting";
+import { useCheckAgain, useDiagnostics, useForgetDrive, type Check, type CheckStatus, type Diagnostics } from "@/api/troubleshooting";
+import { ConfirmModal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, SectionTitle, Skeleton } from "@/components/ui";
 import { formatAgo } from "@/lib/format";
@@ -29,9 +31,53 @@ function usePortLeftOut(): boolean {
   return !!seen.data && droppedPort(window.location.origin, seen.data.issuer);
 }
 
+/** The way out for a drive that won't come back, whose titles stay as long as it is away. */
+function ForgetDrive({ library, name, folder }: { library: number; name: string; folder: string }) {
+  const { t } = useTranslation(["settings", "common"]);
+  const toast = useToast();
+  const forget = useForgetDrive();
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <Button size="sm" className="mt-1" onClick={() => setAsking(true)}>
+        {t("troubleshooting.drive.remove")}
+      </Button>
+      <ConfirmModal
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={t("troubleshooting.drive.title")}
+        danger
+        confirmLabel={t("common:actions.remove")}
+        loading={forget.isPending}
+        message={
+          <Trans
+            t={t}
+            i18nKey="troubleshooting.drive.message"
+            values={{ folder, library: name }}
+            components={{ folder: <strong className="break-words text-fg" /> }}
+          />
+        }
+        onConfirm={() =>
+          forget.mutate(
+            { library, folder },
+            {
+              onSuccess: () => {
+                toast.success(t("troubleshooting.drive.removing", { folder }));
+                setAsking(false);
+              },
+              onError: (e) => toast.error(errorMessage(e)),
+            },
+          )
+        }
+      />
+    </>
+  );
+}
+
 function CheckRow({ check, found }: { check: Check; found: Diagnostics }) {
   const { t } = useTranslation("settings");
   const page = check.status === "ok" ? undefined : checkPage(check);
+  const { library_id: library, library: name, folder } = check.values;
   return (
     <li className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:gap-4">
       <div className="flex shrink-0 items-start gap-2 sm:w-60 sm:flex-row-reverse sm:justify-end">
@@ -45,6 +91,7 @@ function CheckRow({ check, found }: { check: Check; found: Diagnostics }) {
       <div className="min-w-0 flex-1 space-y-1 text-sm">
         <p className="break-words text-fg/85">{checkWords(check, found)}</p>
         {check.detail ? <p className="font-mono text-xs break-words whitespace-pre-line text-subtle">{check.detail}</p> : null}
+        {library === undefined ? null : <ForgetDrive library={Number(library)} name={String(name)} folder={String(folder)} />}
       </div>
       {page ? (
         <Link to={`/settings/${page}`} className="flex shrink-0 items-center gap-1 self-start text-sm font-medium text-accent hover:underline">

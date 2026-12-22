@@ -1410,7 +1410,8 @@ What apps see:
   settings and their tests (`/api/settings…`), the network and its AirPlay
   pairings, the transcode folder, backups, the library work's schedule, a
   Plex import (`/api/import/plex…`, which holds a Plex token),
-  [troubleshooting](#troubleshooting) (a log can name anything), and Live
+  [troubleshooting](#troubleshooting) (a log can name anything) with the
+  drives it forgets (`/api/libraries/{id}/drives/forget`), and Live
   TV's settings and sources, and with them its lineup and tuners
   (`/api/live/lineup`, `/api/live/tuners`). Nothing it can reach carries
   a key or a password; in `/api/system`, the transcoder's `url` comes
@@ -1751,6 +1752,7 @@ Invitations have fixed limits only.
 | DELETE | `/api/libraries/{id}` | `admin` | `204` |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
+| POST | `/api/libraries/{id}/drives/forget` | `admin` | `{ path }` → `202`: forgets the [drive that is away](#drives-in-a-library-folder) at `path` and queues a scan, which removes its titles; `404` when no such drive is known in the library, `409` when it is there, or when its folder can't be read or doesn't answer |
 | GET | `/api/libraries/{id}/images/cover` | `library` | its cover as a picture (JPEG, 16:9), as this user sees it, resized to `w`; `404` when it has none, or the user may not open the library |
 | GET | `/api/libraries/{id}/artwork/cover` | `admin` | `LibraryCover`: what its cover is, and its address |
 | POST | `/api/libraries/{id}/artwork/cover/upload` | `admin` | a picture (the raw body, up to 25 MB) as the library's cover → `LibraryCover`; `400` when it isn't a picture Pley can read |
@@ -1864,6 +1866,32 @@ Answers to `/items` carry an `ETag` and
 `Cache-Control: private, no-cache`;
 `If-None-Match` with the same tag answers `304` while the library, the
 user's watch state and their access are unchanged.
+
+### Drives in a library folder
+
+A drive mounted below a library folder, or one a link there leads to, can
+go away while the rest of the library folder stays. A scan that finds media
+on another drive than the library folder's records which folder that drive
+begins at. When a later scan finds no media there any more:
+
+- the same folder had its files deleted, and their titles go;
+- another folder (the mount point without its drive), one that can't be
+  read, or none means that the drive is away, and its titles stay. Only a
+  missing copy goes, of a title with a file elsewhere, and the subtitles
+  people added to that copy with it;
+- a link that is gone was deleted, and its titles go.
+
+A drive on another one is told apart from it: one can go while the other
+stays. The titles of a drive that is away stay until it is back, until other media
+is found in its folder, or until an administrator has it forgotten.
+`POST /api/libraries/{id}/drives/forget` takes the path as
+[`diagnostics`](#troubleshooting) gives it, and looks at the folder first.
+A library folder that held nothing else counts as away itself, and its
+titles stay until it is removed from the library.
+
+On Windows, outside Docker, the system doesn't say which folder is which,
+and no drive is recorded. A folder that can't be read keeps its titles
+there too.
 
 ## Items
 
@@ -5514,6 +5542,9 @@ own included, and nothing here runs until it is asked for.
     `"unknown"` `"unseen"` until one of all of them, or a look;
   - a `"disk"` is the data folder's (`values.place` `"data"`), and the
     transcode folder's (`"transcodes"`) when that is another;
+  - a [drive within a library folder](#drives-in-a-library-folder) that the
+    last scan of the whole library found away is listed as a library folder
+    is, with the library's id (`values.library_id`) when it can be forgotten;
   - `server`: `{ version, commit, os, arch, container, uptime_secs, transcoder_managed, transcoder_version, ffmpeg_version }`.
 - **`plays`** are kept in memory only, since Pley started:
   `{ id, at, item_id, title, user, device, device_kind, api, media, method, reasons, encoder, decoder, max_bitrate, answered_ms, failure, after, player_error, speed, transcode_error }`.

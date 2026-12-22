@@ -1022,6 +1022,12 @@
       "checked": "Geprüft: {{when}}.",
       "foldersHint": "Erneut prüfen sieht auch in den Ordnern der Mediatheken nach."
     },
+    "drive": {
+      "remove": "Titel entfernen",
+      "title": "Titel dieses Laufwerks entfernen?",
+      "message": "Die Titel in <folder>{{folder}}</folder> werden aus „{{library}}“ und aus allen Listen entfernt. Die Dateien auf dem Laufwerk bleiben unberührt.",
+      "removing": "Die Titel in {{folder}} werden entfernt"
+    },
     "plays": {
       "title": "Letzte Wiedergaben",
       "none": "Seit dem Start von Pley wurde nichts abgespielt.",

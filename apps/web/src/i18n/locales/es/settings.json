@@ -1044,6 +1044,12 @@
       "checked": "Comprobado {{when}}.",
       "foldersHint": "Comprobar de nuevo también mira en las carpetas de las bibliotecas."
     },
+    "drive": {
+      "remove": "Quitar los títulos",
+      "title": "¿Quitar los títulos de este disco?",
+      "message": "Los títulos de <folder>{{folder}}</folder> se quitarán de «{{library}}» y de las listas de todos. Los archivos del disco no se tocan.",
+      "removing": "Quitando los títulos de {{folder}}"
+    },
     "plays": {
       "title": "Reproducciones recientes",
       "none": "No se ha reproducido nada desde que Pley arrancó.",

@@ -10,6 +10,11 @@ Everything Pley does. The [README](../README.md) has the short version.
   that goes offline isn't treated as deleted, while a library folder
   whose videos were deleted, all of them, loses their titles (on Windows,
   outside Docker, a library folder left empty keeps its titles).
+- The same holds for a drive mounted in a library folder, beside other
+  media, once a scan has found media on it. Settings → Troubleshooting
+  shows the drives that are away, and removes the titles of one that
+  won't come back. A pool of disks (mergerfs, say) that goes on without
+  one of them isn't covered: what disappears from it is taken for deleted.
 - Files renamed or moved within a library, folders and all, keep what
   people did with their titles: progress, watched, ratings, history, My
   List, playlists, collections and added subtitles. A movie or episode

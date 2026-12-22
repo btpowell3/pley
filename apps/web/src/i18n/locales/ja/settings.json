@@ -1000,6 +1000,12 @@
       "checked": "確認：{{when}}。",
       "foldersHint": "再確認ではライブラリのフォルダーも調べます。"
     },
+    "drive": {
+      "remove": "作品を削除",
+      "title": "このドライブの作品を削除しますか？",
+      "message": "<folder>{{folder}}</folder>の作品が「{{library}}」と全員のリストから削除されます。ドライブ上のファイルには影響しません。",
+      "removing": "{{folder}}の作品を削除中"
+    },
     "plays": {
       "title": "最近の再生",
       "none": "Pleyの起動後、まだ何も再生されていません。",

@@ -86,6 +86,8 @@ Everything else is set in the web app:
 **Settings → Troubleshooting** sets nothing but the debug log: it shows what
 is wrong with the server, how the last plays went, and the log, and makes a
 report to share with someone who can help ([API.md](API.md#troubleshooting)).
+It also removes the titles of a drive that won't come back
+([API.md](API.md#drives-in-a-library-folder)).
 
 Pley stops cleanly, giving playback a few seconds to finish, on Ctrl+C,
 `SIGTERM`, the tray's Quit and, on Windows, `taskkill` without `/F`, closing

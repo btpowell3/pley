@@ -1000,6 +1000,12 @@
       "checked": "檢查時間：{{when}}。",
       "foldersHint": "重新檢查時還會查看媒體庫資料夾。"
     },
+    "drive": {
+      "remove": "移除內容",
+      "title": "移除這顆硬碟上的內容？",
+      "message": "<folder>{{folder}}</folder> 中的內容將從「{{library}}」和所有人的清單中移除。硬碟上的檔案不會受到影響。",
+      "removing": "正在移除 {{folder}} 中的內容"
+    },
     "plays": {
       "title": "最近播放",
       "none": "Pley 啟動後還沒有播放過任何內容。",

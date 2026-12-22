@@ -102,6 +102,7 @@ const ADMIN: &[(&str, &str)] = &[
     ("POST", "/api/items/{id}/artwork/{kind}/upload"),
     ("POST", "/api/items/{id}/refresh"),
     ("POST", "/api/items/{id}/analyze"),
+    ("POST", "/api/libraries/{id}/drives/forget"),
     ("GET", "/api/system/library-work"),
     ("GET", "/api/system/diagnostics"),
     ("POST", "/api/system/diagnostics"),

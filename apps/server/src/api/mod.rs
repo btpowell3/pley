@@ -95,6 +95,7 @@ pub fn router(state: AppState) -> Router {
         .route("/libraries/order", put(libraries::reorder))
         .route("/libraries/{id}", get(libraries::get).patch(libraries::update).delete(libraries::remove))
         .route("/libraries/{id}/scan", post(libraries::scan))
+        .route("/libraries/{id}/drives/forget", post(libraries::forget_drive))
         .route("/libraries/{id}/images/{kind}", get(libraries::image))
         .route("/libraries/{id}/artwork/cover", get(libraries::cover).delete(libraries::reset_cover))
         .route(

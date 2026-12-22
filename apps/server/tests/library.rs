@@ -397,7 +397,7 @@ async fn a_folder_emptied_on_purpose_loses_its_titles() {
 /// A folder on another device than the test's media folder, where one can
 /// be made: a drive mounted in a library folder, as far as a scan tells.
 #[cfg(unix)]
-fn folder_on_another_device(app: &TestApp) -> Option<tempfile::TempDir> {
+pub fn folder_on_another_device(app: &TestApp) -> Option<tempfile::TempDir> {
     use std::os::unix::fs::MetadataExt;
     let device = std::fs::metadata(app.media.path()).ok()?.dev();
     ["/dev/shm", "/run/user", "/tmp", "/var/tmp"]

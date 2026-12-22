@@ -17,10 +17,13 @@ use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::i18n;
 use crate::library::scanner::Adding;
-use crate::library::{LibraryKind, LibraryRow, get_library, set_order};
+use crate::library::{LibraryKind, LibraryRow, drives, get_library, set_order};
 use crate::library_cover;
 use crate::state::AppState;
 use crate::util::now;
+
+/// How long the folder of a drive to forget has to answer.
+const DRIVE_ANSWERS: std::time::Duration = std::time::Duration::from_secs(5);
 
 #[derive(Serialize)]
 pub struct LibraryDto {
@@ -437,6 +440,39 @@ pub async fn scan(
 ) -> ApiResult<StatusCode> {
     library_or_404(&state, id).await?;
     state.scanner.enqueue(id, body.map(|b| b.force).unwrap_or(false));
+    Ok(StatusCode::ACCEPTED)
+}
+
+#[derive(Deserialize)]
+pub struct ForgetDriveBody {
+    path: PathBuf,
+}
+
+/// `POST /api/libraries/{id}/drives/forget`: a drive in one of the library's
+/// folders that won't come back goes, with its titles, which stay as long as
+/// it is only away. Never one that is there.
+pub async fn forget_drive(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+    Path(id): Path<i64>,
+    Json(ForgetDriveBody { path }): Json<ForgetDriveBody>,
+) -> ApiResult<StatusCode> {
+    let lib = library_or_404(&state, id).await?;
+    // Only a path Pley recorded itself is looked at.
+    let Some(drive) = drives::recorded(&state.db, &lib).await?.drives.remove(&path) else {
+        return Err(AppError::not_found("the library has no such drive"));
+    };
+    let (folder, kind) = (path.clone(), lib.kind());
+    let look = tokio::task::spawn_blocking(move || drives::is_gone(&folder, &drive, kind));
+    match tokio::time::timeout(DRIVE_ANSWERS, look).await {
+        Ok(Ok(true)) => {}
+        Ok(Ok(false)) => return Err(AppError::conflict("the drive is there, or its folder can't be read")),
+        Ok(Err(err)) => return Err(anyhow::Error::from(err).into()),
+        Err(_) => return Err(AppError::conflict("the drive's folder doesn't answer")),
+    }
+    tracing::info!("library {id}: the drive at {} is forgotten; its titles go", path.display());
+    state.scanner.forget_drive(&lib, &path).await?;
+    state.diagnostics.outdate().await;
     Ok(StatusCode::ACCEPTED)
 }
 

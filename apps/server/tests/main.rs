@@ -35,6 +35,7 @@ mod library_cover;
 mod lists;
 mod live_tv;
 mod markers;
+mod missing_drives;
 mod moved_files;
 mod my_list;
 mod network;

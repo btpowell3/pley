@@ -108,6 +108,37 @@ describe("Troubleshooting's health", () => {
     expect(screen.queryByText(/Check again also looks/)).not.toBeInTheDocument();
   });
 
+  it("removes the titles of a drive that won't come back, once told to", async () => {
+    const user = userEvent.setup();
+    const folder = "/media/films/usb";
+    const away = check("libraries", "error", "offline", { library: "Films", library_id: 3, folder, at: now - 7200 });
+    let checks = [...found.checks, away];
+    let there = true;
+    const requests = serve({
+      "GET /api/system/diagnostics": () => ({ ...found, checks }),
+      "POST /api/libraries/3/drives/forget": () => {
+        if (there) return apiError(409, "conflict", "the drive is there");
+        checks = found.checks;
+        return undefined;
+      },
+    });
+    renderWithProviders(<TroubleshootingSettings />);
+    // A library folder that is away has no such button.
+    await user.click(await screen.findByRole("button", { name: "Remove titles" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(folder).closest("div")).toHaveTextContent(
+      "The titles in /media/films/usb will be removed from Films and from everyone's lists. Files on the drive are not touched.",
+    );
+    expect(requests.some((r) => r.method === "POST")).toBe(false);
+    await user.click(dialog.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("The drive is there")).toBeInTheDocument();
+    there = false;
+    await user.click(dialog.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("Removing the titles in /media/films/usb")).toBeInTheDocument();
+    expect(requests.find((r) => r.method === "POST")?.body).toEqual({ path: folder });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Remove titles" })).not.toBeInTheDocument());
+  });
+
   it("says what it can't tell yet, and what may help", async () => {
     const checks = [
       check("metadata", "warning", "key_refused", { name: "TMDB" }),

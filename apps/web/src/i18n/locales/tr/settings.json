@@ -1022,6 +1022,12 @@
       "checked": "Denetlendi: {{when}}.",
       "foldersHint": "Yeniden denetle, kütüphane klasörlerine de bakar."
     },
+    "drive": {
+      "remove": "İçerikleri kaldır",
+      "title": "Bu diskteki içerikler kaldırılsın mı?",
+      "message": "<folder>{{folder}}</folder> klasöründeki içerikler “{{library}}” kütüphanesinden ve herkesin listelerinden kaldırılacak. Diskteki dosyalara dokunulmaz.",
+      "removing": "İçerikler kaldırılıyor: {{folder}}"
+    },
     "plays": {
       "title": "Son oynatılanlar",
       "none": "Pley başladığından beri hiçbir şey oynatılmadı.",

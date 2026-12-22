@@ -25,6 +25,9 @@ describes how they are made.
   are transcoded on the processor.
 - Failed sign-ins over IPv6 count by network, so changing address within one
   gives no more tries, and no made-up username can use up another account's.
+- When a drive mounted in a library folder is disconnected, its titles stay
+  in the library. Settings > Troubleshooting can remove them if it won't
+  come back.
 
 ## [0.1.33] - 2026-12-22
 

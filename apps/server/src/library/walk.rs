@@ -228,6 +228,12 @@ pub struct Walked {
     /// offline network share behind a symlink, a permission problem, an I/O
     /// error): files below them must not be treated as deleted either.
     pub unreadable: Vec<PathBuf>,
+    /// The drives in the library folders that media was found on, by their
+    /// folders.
+    pub drives: HashMap<PathBuf, Drive>,
+    /// The drives known of that are away, once the scan has told
+    /// ([`super::drives::look`]).
+    pub away: Vec<PathBuf>,
     /// Of each library folder walked in part ([`walk_part`]), every name in
     /// it, read or not: what went from it is told by its absence.
     pub listed: HashMap<PathBuf, HashSet<String>>,
@@ -241,6 +247,46 @@ impl Walked {
     pub fn maybe_unavailable(&self, path: &Path) -> bool {
         self.offline_roots.iter().chain(&self.unreadable).any(|p| path.starts_with(p))
     }
+
+    /// The folders whose files may be there though they weren't found.
+    pub fn unavailable(&self) -> Vec<PathBuf> {
+        self.offline_roots.iter().chain(&self.unreadable).chain(&self.away).cloned().collect()
+    }
+}
+
+/// A folder within a library folder that begins another drive: one is
+/// mounted there, or a link leads to one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Drive {
+    pub id: FolderId,
+    /// The folder is a link.
+    pub link: bool,
+}
+
+/// Which of the folders a file is in, from its library folder down, begin
+/// another drive than the folder they are in, by their `devices`; `file` is
+/// the file's own. None when that is the library folder's. Folders below the
+/// first on the file's device aren't asked about, which a network share
+/// takes a round trip to answer: they'd show only a drive with parts of
+/// another one both above and below it.
+fn begin_drives(file: i64, mut devices: impl Iterator<Item = Option<i64>>) -> Vec<usize> {
+    let mut found = Vec::new();
+    let Some(Some(mut above)) = devices.next() else { return found };
+    if above == file {
+        return found;
+    }
+    for (n, device) in (1..).zip(devices) {
+        // One that can't be read says nothing of those below it either.
+        let Some(device) = device else { break };
+        if device != above {
+            found.push(n);
+        }
+        if device == file {
+            break;
+        }
+        above = device;
+    }
+    found
 }
 
 /// What tells a folder from another put at its path later: its device and
@@ -564,12 +610,26 @@ struct Trail {
     /// Which folder it is on disk, looked up when a link first needs it (the
     /// handle stays open: that is what keeps the answer right).
     id: OnceLock<Option<Handle>>,
+    /// The same by its device and inode, looked up when a file first needs
+    /// it to tell which drive it is on.
+    folder: OnceLock<Option<FolderId>>,
     up: Option<Arc<Trail>>,
 }
 
 impl Trail {
     fn new(path: PathBuf, up: Option<Arc<Trail>>) -> Arc<Self> {
-        Arc::new(Self { path, id: OnceLock::new(), up })
+        Arc::new(Self { path, id: OnceLock::new(), folder: OnceLock::new(), up })
+    }
+
+    /// The folders on this trail, from the library folder down.
+    fn downwards(&self) -> Vec<&Trail> {
+        let mut folders: Vec<&Trail> = std::iter::successors(Some(self), |trail| trail.up.as_deref()).collect();
+        folders.reverse();
+        folders
+    }
+
+    fn folder(&self) -> Option<FolderId> {
+        *self.folder.get_or_init(|| folder_id(&self.path))
     }
 
     /// The folder on this trail that the link `link` (to a folder) leads
@@ -602,6 +662,7 @@ struct Found {
     nfo_files: Vec<(PathBuf, i64, i64)>,
     offline: Vec<usize>,
     unreadable: Vec<PathBuf>,
+    drives: HashMap<PathBuf, Drive>,
     /// Library folders walked in part, and every name in them.
     listed: Vec<(usize, HashSet<String>)>,
     not_utf8_folders: Vec<PathBuf>,
@@ -615,6 +676,22 @@ impl Found {
     fn cannot_read(&mut self, path: PathBuf, err: &std::io::Error) {
         tracing::warn!("cannot read {}: {err}", path.display());
         self.unreadable.push(path);
+    }
+
+    /// Notes the drives that a media file in the folder of `trail` is on,
+    /// itself on `device`.
+    fn note_drives(&mut self, trail: &Trail, device: Option<i64>) {
+        let Some(device) = device else { return };
+        let folders = trail.downwards();
+        for n in begin_drives(device, folders.iter().map(|trail| trail.folder().map(|id| id.device))) {
+            if let Some(id) = folders[n].folder()
+                && !self.drives.contains_key(&folders[n].path)
+            {
+                let path = folders[n].path.clone();
+                let link = std::fs::symlink_metadata(&path).is_ok_and(|meta| meta.file_type().is_symlink());
+                self.drives.insert(path, Drive { id, link });
+            }
+        }
     }
 }
 
@@ -817,6 +894,7 @@ impl<'a> Walker<'a> {
             device: device_of(&meta),
             path,
         };
+        found.note_drives(&folder.trail, file.device);
         found.media.push((folder.root, file));
     }
 
@@ -837,6 +915,7 @@ impl<'a> Walker<'a> {
                 out.listed.insert(self.roots[root].clone(), names);
             }
             out.unreadable.extend(part.unreadable);
+            out.drives.extend(part.drives);
             not_utf8_folders.extend(part.not_utf8_folders);
             not_utf8_files.extend(part.not_utf8_files);
             out.folders += part.folders;
@@ -1102,6 +1181,29 @@ mod tests {
         file(root, "Cover.JPG", 1);
         file(root, "notes.txt", 1);
         std::fs::create_dir_all(root.join("Empty (2005)")).unwrap();
+    }
+
+    #[test]
+    fn drives_begin_where_the_device_changes_on_the_way_to_a_file() {
+        let begin = |file, devices: &[Option<i64>]| begin_drives(file, devices.iter().copied());
+        let none: [usize; 0] = [];
+        let (own, usb, more) = (Some(1), Some(2), Some(3));
+        assert_eq!(begin(1, &[own, own, own]), none);
+        assert_eq!(begin(2, &[own, usb]), [1], "mounted in the library folder");
+        assert_eq!(begin(2, &[own, own, usb, usb]), [2], "and further down, with folders on it");
+        assert_eq!(begin(3, &[own, usb, usb, more, more]), [1, 3], "a drive on another");
+        assert_eq!(begin(2, &[own, own]), none, "the file alone is a link");
+        assert_eq!(begin(3, &[own, usb, usb]), [1], "a link on a drive");
+        assert_eq!(begin(2, &[usb, usb]), none, "the library folder is the drive");
+        // What the system doesn't say.
+        assert_eq!(begin(2, &[None, usb]), none);
+        assert_eq!(begin(3, &[own, usb, None, more]), [1]);
+        assert_eq!(begin(2, &[]), none);
+        // None is asked for that isn't needed.
+        let asked = std::cell::Cell::new(0);
+        let devices = [own, own, own].into_iter().inspect(|_| asked.set(asked.get() + 1));
+        assert_eq!(begin_drives(1, devices), none);
+        assert_eq!(asked.get(), 1);
     }
 
     #[test]

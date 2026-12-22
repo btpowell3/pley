@@ -1022,6 +1022,12 @@
       "checked": "Checked {{when}}.",
       "foldersHint": "Check again also looks into the library folders."
     },
+    "drive": {
+      "remove": "Remove titles",
+      "title": "Remove this drive's titles?",
+      "message": "The titles in <folder>{{folder}}</folder> will be removed from {{library}} and from everyone's lists. Files on the drive are not touched.",
+      "removing": "Removing the titles in {{folder}}"
+    },
     "plays": {
       "title": "Recent plays",
       "none": "Nothing has been played since Pley started.",

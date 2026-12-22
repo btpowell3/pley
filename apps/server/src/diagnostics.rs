@@ -19,7 +19,8 @@ use pley_transcoder_api::{API_VERSION, HwAccel, TranscoderInfo, VideoCodec};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::library::{LibraryRow, list_libraries};
+use crate::library::walk::Drive;
+use crate::library::{LibraryKind, LibraryRow, drives, list_libraries};
 use crate::network::{Kind, Listener};
 use crate::state::AppState;
 use crate::util::now;
@@ -184,6 +185,11 @@ impl Diagnostics {
         found
     }
 
+    /// Has what is wrong found again when it is next asked for.
+    pub async fn outdate(&self) {
+        *self.kept.lock().await = None;
+    }
+
     async fn find(&self, state: &AppState, look: bool) -> Findings {
         let info = state.transcoder.info();
         let deadline = tokio::time::Instant::now() + ANSWER;
@@ -322,8 +328,21 @@ impl Diagnostics {
             return vec![Check::new("libraries", Status::Note, "none")];
         }
         if look {
-            let folders: Vec<PathBuf> = libraries.iter().flat_map(LibraryRow::paths).collect();
-            futures::future::join_all(folders.into_iter().map(|folder| self.look_into(folder, deadline))).await;
+            let mut folders: Vec<_> = libraries.iter().flat_map(LibraryRow::paths).map(|path| (path, None)).collect();
+            for library in &libraries {
+                let away = state.scanner.trouble(library.id).1.map(|unreached| unreached.drives).unwrap_or_default();
+                if away.is_empty() {
+                    continue;
+                }
+                let recorded = tokio::time::timeout_at(deadline, drives::recorded(&state.db, library)).await;
+                let Ok(Ok(recorded)) = recorded else { continue };
+                folders.extend(away.into_iter().filter_map(|path| {
+                    let drive = *recorded.drives.get(&path)?;
+                    Some((path, Some((drive, library.kind()))))
+                }));
+            }
+            let looks = folders.into_iter().map(|(folder, drive)| self.look_into(folder, drive, deadline));
+            futures::future::join_all(looks).await;
         }
         let mut checks = Vec::new();
         let mut unseen = false;
@@ -339,9 +358,17 @@ impl Diagnostics {
             }
             let scanned = unreached.is_some();
             let unreached = unreached.unwrap_or_default();
-            for folder in library.paths() {
+            // Then the drives within them that were away.
+            let drives = unreached.drives.iter().cloned().map(|drive| (drive, true));
+            for (folder, drive) in library.paths().into_iter().map(|folder| (folder, false)).chain(drives) {
                 let name = |check: Check| {
                     check.with("library", &*library.name).with("folder", folder.to_string_lossy().into_owned())
+                };
+                // A drive that isn't there can be forgotten, which its
+                // library's id is for.
+                let gone = |check: Check| match drive {
+                    true => name(check).with("library_id", library.id),
+                    false => name(check),
                 };
                 let question = Question::Folder(folder.clone());
                 if self.asked.lock().contains_key(&question) {
@@ -356,20 +383,23 @@ impl Diagnostics {
                 unseen |= !scanned && looked.is_none();
                 match looked {
                     Some((_, Folder::Missing)) => {
-                        checks.push(name(Check::new("libraries", Status::Error, "missing")));
+                        checks.push(gone(Check::new("libraries", Status::Error, "missing")));
                     }
                     Some((_, Folder::Unreadable(why))) => {
                         checks.push(name(Check::new("libraries", Status::Error, "unreadable")).detail(why));
                     }
                     Some((_, Folder::Empty)) => {
                         if held_media(state, library.id, &folder, deadline).await {
-                            checks.push(name(Check::new("libraries", Status::Error, "empty")));
+                            checks.push(gone(Check::new("libraries", Status::Error, "empty")));
                         }
                     }
-                    None if unreached.offline.contains(&folder) => {
+                    None if drive || unreached.offline.contains(&folder) => {
                         let check = Check::new("libraries", Status::Error, "offline").with("at", unreached.at);
-                        checks.push(name(check));
+                        checks.push(gone(check));
                     }
+                    // Back since. What can't be read on it is counted with
+                    // its library folder's.
+                    Some((_, Folder::Fine)) if drive => {}
                     // A look opens the folder itself, not those within it.
                     None | Some((_, Folder::Fine)) => {
                         let within = unreached.unreadable.iter().filter(|path| path.starts_with(&folder));
@@ -412,13 +442,20 @@ impl Diagnostics {
         checks
     }
 
-    /// Looks into a library folder and keeps what it is like, also when the
-    /// answer comes after `deadline`.
-    async fn look_into(&self, folder: PathBuf, deadline: tokio::time::Instant) {
+    /// Looks into a library folder, or that of a `drive` within one, and
+    /// keeps what it is like, also when the answer comes after `deadline`.
+    async fn look_into(&self, folder: PathBuf, drive: Option<(Drive, LibraryKind)>, deadline: tokio::time::Instant) {
         let folders = self.folders.clone();
         let question = Question::Folder(folder.clone());
         self.ask(question, deadline, move || {
             let found = folder_at(&folder);
+            // Something other than its drive is there (a new disk's
+            // `lost+found`, a marker file): what the scan said still holds.
+            let without = |(drive, kind): &(Drive, LibraryKind)| drives::is_gone(&folder, drive, *kind);
+            if found == Folder::Fine && drive.as_ref().is_some_and(without) {
+                folders.lock().remove(&folder);
+                return;
+            }
             folders.lock().insert(folder, (now(), found));
         })
         .await;

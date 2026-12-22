@@ -265,6 +265,8 @@ pub struct Unreached {
     pub offline: Vec<PathBuf>,
     /// Folders within the others that couldn't be read.
     pub unreadable: Vec<PathBuf>,
+    /// Drives within the others that are away ([`super::drives`]).
+    pub drives: Vec<PathBuf>,
 }
 
 /// Libraries whose last scan failed. `walked_at` only moves when a scan
@@ -432,6 +434,17 @@ impl Scanner {
     /// import brings Plex's matches first, so the fetch finds their ids.
     pub fn enqueue_files(&self, library_id: i64) {
         self.request(ScanRequest::new(library_id, false, true, false, false), false);
+    }
+
+    /// Forgets the drive that was at `path` in a library, with its titles:
+    /// the scan this queues takes them away ([`super::drives::forget`]).
+    pub async fn forget_drive(&self, lib: &LibraryRow, path: &Path) -> sqlx::Result<()> {
+        super::drives::forget(&self.db, lib, path).await?;
+        if let Some(unreached) = self.unreached.lock().get_mut(&lib.id) {
+            unreached.drives.retain(|drive| !drive.starts_with(path));
+        }
+        self.enqueue(lib.id, false);
+        Ok(())
     }
 
     /// Fetches every title's metadata in a library again, without scanning
@@ -777,6 +790,9 @@ impl Scanner {
         .bind(library_id)
         .fetch_all(&self.db.read)
         .await?;
+        // The folders media was found in before, and the drives in them (see
+        // `super::drives`).
+        let super::drives::Recorded { folders: known_ids, drives } = super::drives::recorded(&self.db, lib).await?;
         let reading = phase.elapsed();
 
         // Sidecar files are indexed once: matching them file by file against
@@ -784,8 +800,16 @@ impl Scanner {
         phase = Instant::now();
         let walk = {
             let roots = roots.clone();
-            let known: Vec<String> =
-                if scope.is_some() { existing.iter().map(|file| file.path.clone()).collect() } else { Vec::new() };
+            // Not those on a drive mounted in a library folder: its folder may
+            // go for as long as it is away.
+            let known: Vec<String> = match scope {
+                Some(_) => existing
+                    .iter()
+                    .filter(|file| !super::drives::mounted(&drives, Path::new(&file.path)))
+                    .map(|file| file.path.clone())
+                    .collect(),
+                None => Vec::new(),
+            };
             crate::util::blocking(move || {
                 // Of the library folders that were the same folders before
                 // and after the walk (not mounted or unmounted meanwhile).
@@ -866,15 +890,6 @@ impl Scanner {
         // to be there (a folder that went may well have held all the media
         // of what was looked at), and says nothing of a library folder it
         // didn't list.
-        let known_ids: HashMap<String, super::walk::FolderId> = sqlx::query_as::<_, (String, i64, i64, Option<i64>)>(
-            "SELECT path, device, inode, created FROM library_folders WHERE library_id = ?",
-        )
-        .bind(library_id)
-        .fetch_all(&self.db.read)
-        .await?
-        .into_iter()
-        .map(|(path, device, inode, created)| (path, super::walk::FolderId { device, inode, created }))
-        .collect();
         let listed = |root: &PathBuf| scope.is_none() || walked.listed.contains_key(root);
         let empty: Vec<&PathBuf> = roots.iter().filter(|root| !holds_media.contains(root) && listed(root)).collect();
         for root in empty {
@@ -888,9 +903,14 @@ impl Scanner {
                 }
             }
         }
+        // So may a drive within one.
+        let files = existing.iter().chain(&outside).map(|file| Path::new(&file.path));
+        let away = super::drives::look(&self.db, lib, &drives, &walked, files, &*covers).await?;
+        walked.away = away.drives;
         if scope.is_none() {
             let (offline, unreadable) = (walked.offline_roots.clone(), walked.unreadable.clone());
-            self.unreached.lock().insert(library_id, Unreached { at: now(), offline, unreadable });
+            let unreached = Unreached { at: now(), offline, unreadable, drives: away.named };
+            self.unreached.lock().insert(library_id, unreached);
         }
         // The folders media was found in this time are those to tell apart
         // next time, if it was all on their own device. Media on another (a
@@ -940,10 +960,12 @@ impl Scanner {
             }
             tx.commit().await?;
         }
-        let vanished: Vec<&KnownFile> = existing
+        let missing: Vec<&KnownFile> = existing
             .iter()
             .filter(|f| !seen.contains(&f.path) && !walked.maybe_unavailable(Path::new(&f.path)))
             .collect();
+        let playable = existing.iter().filter(|f| seen.contains(&f.path)).chain(&outside);
+        let (kept, vanished) = kept_for_drives(&missing, &drives, &walked.away, playable);
         let removed: Vec<i64> = vanished.iter().map(|f| f.id).collect();
         // A new file that is a vanished one renamed or moved keeps its row
         // and its title's state (see `Writer::write` and `relink`).
@@ -954,12 +976,12 @@ impl Scanner {
         // both ends are told together once the library is quiet.
         if meanwhile {
             let sizes: HashSet<i64> = outside.iter().map(|file| file.size).collect();
-            if !vanished.is_empty() || new.iter().any(|file| sizes.contains(&file.size)) {
+            if !missing.is_empty() || new.iter().any(|file| sizes.contains(&file.size)) {
                 tracing::info!("library {library_id}: a file may be on its way elsewhere");
                 return Ok(None);
             }
         }
-        let moved = moved_files(&self.db, &vanished, &new).await?;
+        let moved = moved_files(&self.db, &missing, &new).await?;
         // A scan of part of the library may see one end of a move only: a
         // title left without files, whose file came where no change named,
         // or a new file that went from where none did. All of the library
@@ -970,7 +992,7 @@ impl Scanner {
         }
         // Its bytes are the same: what probing found in it stands, unless
         // every file is to be probed again (read as its turn comes).
-        let probed: HashSet<i64> = vanished.iter().filter(|f| f.probed).map(|f| f.id).collect();
+        let probed: HashSet<i64> = missing.iter().filter(|f| f.probed).map(|f| f.id).collect();
         let probed_before: HashMap<String, i64> = if force {
             HashMap::new()
         } else {
@@ -1014,7 +1036,7 @@ impl Scanner {
                     .filter(|(path, _)| tvshow_nfo(path))
                     .map(|(p, v)| (p.clone(), *v))
                     .collect(),
-                unavailable: walked.offline_roots.iter().chain(&walked.unreadable).cloned().collect(),
+                unavailable: walked.unavailable(),
                 held: self.merges_held.lock().contains(&library_id),
                 // The shows with show folders outside a scan of part of the
                 // library (not just files directly in a library folder).
@@ -1173,7 +1195,11 @@ impl Scanner {
         // Vanished files go (not those renamed or moved), and so do the items
         // they leave empty.
         phase = Instant::now();
-        let removed: Vec<i64> = removed.into_iter().filter(|id| !writer.relinked.contains(id)).collect();
+        let kept: Vec<(i64, i64)> =
+            kept.iter().filter(|f| !writer.relinked.contains(&f.id)).map(|f| (f.id, f.item_id)).collect();
+        let replaced = super::drives::replaced(&self.db, &kept, &writer.written).await?;
+        let removed: Vec<i64> =
+            removed.into_iter().filter(|id| !writer.relinked.contains(id)).chain(replaced).collect();
         totals.removed = removed.len() as u64;
         totals.moved = writer.relinked.len() as u64;
         for chunk in removed.chunks(CHANGE_BATCH) {
@@ -1360,7 +1386,7 @@ impl Scanner {
         let context = NfoContext {
             read: self.metadata.read_nfo(),
             roots: lib.paths(),
-            unavailable: walked.offline_roots.iter().chain(&walked.unreadable).cloned().collect(),
+            unavailable: walked.unavailable(),
             listed: std::mem::take(&mut walked.nfo_files),
             region: crate::ratings::region(&self.db).await?,
             covers,
@@ -2257,6 +2283,27 @@ async fn upsert_link(
     .execute(conn)
     .await?;
     Ok(())
+}
+
+/// Of the known files `missing` from the library, those that stay for the
+/// drive they are on, one of `drives` and `away`, and those that went. A copy of a title
+/// that has another file goes, wherever it was: apps would play it first
+/// when it is the better one. `playable` are the known files still there.
+fn kept_for_drives<'a>(
+    missing: &[&'a KnownFile],
+    drives: &HashMap<PathBuf, super::walk::Drive>,
+    away: &[PathBuf],
+    playable: impl Iterator<Item = &'a KnownFile>,
+) -> (Vec<&'a KnownFile>, Vec<&'a KnownFile>) {
+    if away.is_empty() {
+        return (Vec::new(), missing.to_vec());
+    }
+    let playable: HashSet<i64> = playable.map(|file| file.item_id).collect();
+    let away: HashSet<&Path> = away.iter().map(PathBuf::as_path).collect();
+    let on_one_away = |file: &KnownFile| {
+        super::drives::drive_of(drives, Path::new(&file.path)).is_some_and(|drive| away.contains(drive))
+    };
+    missing.iter().partition(|file| !playable.contains(&file.item_id) && on_one_away(file))
 }
 
 /// Whether a scan of part of a library saw one end only of a file renamed

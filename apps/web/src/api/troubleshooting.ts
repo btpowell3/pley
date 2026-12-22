@@ -115,6 +115,17 @@ export function useCheckAgain() {
   });
 }
 
+/** Forgets a drive that is away from a library's folders: a scan then removes its titles. */
+export function useForgetDrive() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ library, folder }: { library: Id; folder: string }) =>
+      api.post(`/api/libraries/${library}/drives/forget`, { path: folder }),
+    // Not waited for: the check asking for this goes once it is answered.
+    onSuccess: () => void qc.invalidateQueries({ queryKey: DIAGNOSTICS }),
+  });
+}
+
 /** The last plays, every 10 s: they come in while a device is tried. */
 export function useLastPlays() {
   return useQuery({

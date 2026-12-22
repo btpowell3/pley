@@ -1066,6 +1066,12 @@
       "checked": "Sprawdzono {{when}}.",
       "foldersHint": "Ponowne sprawdzenie zagląda też do folderów bibliotek."
     },
+    "drive": {
+      "remove": "Usuń tytuły",
+      "title": "Usunąć tytuły z tego dysku?",
+      "message": "Tytuły z folderu <folder>{{folder}}</folder> zostaną usunięte z biblioteki „{{library}}” i z list wszystkich użytkowników. Pliki na dysku pozostaną nienaruszone.",
+      "removing": "Usuwanie tytułów z folderu {{folder}}"
+    },
     "plays": {
       "title": "Ostatnio odtwarzane",
       "none": "Od uruchomienia serwera Pley niczego nie odtwarzano.",
