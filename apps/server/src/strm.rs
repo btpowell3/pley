@@ -1227,6 +1227,28 @@ pub fn download_name(file: &FileRow) -> String {
     }
 }
 
+/// The `Content-Disposition` that saves a download as `name`. A header holds
+/// only ASCII, so a name with other characters goes in `filename*`, UTF-8
+/// and percent-encoded (RFC 6266), behind an ASCII `filename` for players
+/// that read only that one.
+pub fn attachment(name: &str) -> HeaderValue {
+    let plain = |c: char| (c.is_ascii_graphic() && c != '"' && c != '\\') || c == ' ';
+    let ascii: String = name.chars().map(|c| if plain(c) { c } else { '_' }).collect();
+    let mut value = format!("attachment; filename=\"{ascii}\"");
+    if ascii != name {
+        value.push_str("; filename*=UTF-8''");
+        for byte in name.bytes() {
+            // RFC 8187's attr-char: what goes in as it is.
+            if byte.is_ascii_alphanumeric() || b"!#$&+-.^_`|~".contains(&byte) {
+                value.push(char::from(byte));
+            } else {
+                value.push_str(&format!("%{byte:02X}"));
+            }
+        }
+    }
+    HeaderValue::from_str(&value).unwrap_or(HeaderValue::from_static("attachment"))
+}
+
 /// `file` with what its media is: for a `.strm` file that hasn't been
 /// played since it named its address, found now (the transcoder probes it
 /// through the server) and kept. Any other file as it is.
@@ -1640,6 +1662,20 @@ async fn save(state: &AppState, file: &FileRow, link: &Link, info: &MediaInfo, s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_download_keeps_its_name_in_ascii_and_in_utf8() {
+        assert_eq!(attachment("Film (2020).mkv"), "attachment; filename=\"Film (2020).mkv\"");
+        assert_eq!(
+            attachment("Amélie \"2001\".mkv"),
+            "attachment; filename=\"Am_lie _2001_.mkv\"; filename*=UTF-8''Am%C3%A9lie%20%222001%22.mkv"
+        );
+        assert_eq!(
+            attachment("千と千尋.mp4"),
+            "attachment; filename=\"____.mp4\"; filename*=UTF-8''%E5%8D%83%E3%81%A8%E5%8D%83%E5%B0%8B.mp4"
+        );
+        assert_eq!(attachment("a\r\nb"), "attachment; filename=\"a__b\"; filename*=UTF-8''a%0D%0Ab");
+    }
 
     fn address(text: &str) -> Result<String, Refused> {
         parse(text.as_bytes()).map(|target| match target {

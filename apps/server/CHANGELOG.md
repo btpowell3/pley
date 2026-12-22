@@ -9,6 +9,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Security
+
+- Libraries the server and the web app are built with are updated for
+  their security fixes.
+
+### Fixed
+
+- Files downloaded through the Jellyfin- and Plex-compatible APIs keep
+  accented letters and other scripts in their names.
+
 ## [0.1.32] - 2026-12-21
 
 ### Added

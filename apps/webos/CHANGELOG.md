@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Security
+
+- Libraries the app is built with are updated for their security fixes.
+
 ### Fixed
 
 - Along a season's episodes, the metadata line at the top follows the
