@@ -9,6 +9,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Settings > Troubleshooting shows what is wrong with the server and where
+  to set it right, how the last plays went, how busy the server is and its
+  log, and makes a report to share with someone who can help.
+
 ### Security
 
 - Libraries the server and the web app are built with are updated for

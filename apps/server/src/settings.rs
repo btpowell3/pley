@@ -402,7 +402,7 @@ impl Settings {
 }
 
 /// The name Settings shows for a hardware acceleration.
-fn accel_name(accel: HwAccel) -> &'static str {
+pub(crate) fn accel_name(accel: HwAccel) -> &'static str {
     match accel {
         HwAccel::Auto => "Automatic",
         HwAccel::None => "Software encoding",
@@ -519,7 +519,12 @@ pub const ACCELS: [HwAccel; 9] = [
 /// acceleration's, Automatic's first, else the software one. Vulkan's
 /// encoder is no transcoder encoder of its own (only its pipeline uses it),
 /// and HDR is encoded as Automatic encodes it.
-fn picked_encoder(caps: &Capabilities, codec: VideoCodec, hwaccel: HwAccel, main10: bool) -> Option<&EncoderInfo> {
+pub(crate) fn picked_encoder(
+    caps: &Capabilities,
+    codec: VideoCodec,
+    hwaccel: HwAccel,
+    main10: bool,
+) -> Option<&EncoderInfo> {
     let hwaccel = if main10 && hwaccel == HwAccel::Vulkan { HwAccel::Auto } else { hwaccel };
     let fits = |e: &&EncoderInfo| e.codec == codec && (e.main10 || !main10);
     let software = || caps.encoders.iter().filter(fits).find(|e| !e.hardware);

@@ -57,16 +57,32 @@ pub struct LibraryWatcher {
     settings: Arc<SettingsStore>,
     watcher: Mutex<Option<RecommendedWatcher>>,
     roots: Arc<Mutex<Vec<(PathBuf, i64)>>>,
+    /// Why folders aren't watched, though they should be.
+    problems: Mutex<Vec<String>>,
     tx: mpsc::UnboundedSender<Notice>,
 }
 
 impl LibraryWatcher {
     pub fn new(db: Db, scanner: Arc<Scanner>, settings: Arc<SettingsStore>) -> Arc<Self> {
         let (tx, rx) = mpsc::unbounded_channel();
-        let watcher = Arc::new(Self { db, scanner, settings, watcher: Mutex::new(None), roots: Arc::default(), tx });
+        let watcher = Arc::new(Self {
+            db,
+            scanner,
+            settings,
+            watcher: Mutex::new(None),
+            roots: Arc::default(),
+            problems: Mutex::default(),
+            tx,
+        });
         tokio::spawn(watcher.clone().debounce(rx));
         tokio::spawn(watcher.clone().periodic());
         watcher
+    }
+
+    /// Why library folders aren't watched, though they should be: one for
+    /// each folder, or one for them all.
+    pub fn problems(&self) -> Vec<String> {
+        self.problems.lock().clone()
     }
 
     /// Re-read the library list and (re)arm filesystem watches.
@@ -86,6 +102,7 @@ impl LibraryWatcher {
         // as it lives: none without folders to watch.
         if !self.settings.get().watch_libraries || roots.is_empty() {
             *self.watcher.lock() = None;
+            self.problems.lock().clear();
             return;
         }
         let tx = self.tx.clone();
@@ -107,14 +124,18 @@ impl LibraryWatcher {
             Ok(w) => w,
             Err(err) => {
                 tracing::warn!("file watching unavailable: {err}");
+                *self.problems.lock() = vec![err.to_string()];
                 return;
             }
         };
+        let mut problems = Vec::new();
         for (root, _) in &roots {
             if let Err(err) = watcher.watch(root, RecursiveMode::Recursive) {
                 tracing::warn!("cannot watch {}: {err}", root.display());
+                problems.push(format!("{}: {err}", root.display()));
             }
         }
+        *self.problems.lock() = problems;
         *self.watcher.lock() = Some(watcher);
     }
 

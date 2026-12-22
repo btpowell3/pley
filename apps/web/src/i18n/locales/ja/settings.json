@@ -11,7 +11,8 @@
       "server": "サーバー",
       "metadata": "メタデータ",
       "transcoder": "トランスコーダー",
-      "network": "ネットワーク"
+      "network": "ネットワーク",
+      "troubleshooting": "トラブルシューティング"
     }
   },
   "form": {
@@ -867,6 +868,179 @@
     "backUpNow": "今すぐバックアップ",
     "backedUp": "バックアップしました（{{size}}）",
     "noBackups": "まだバックアップはありません。"
+  },
+  "troubleshooting": {
+    "title": "トラブルシューティング",
+    "container": "コンテナ内",
+    "up": "稼働時間 {{time}}",
+    "statuses": {
+      "error": "問題",
+      "warning": "警告",
+      "note": "お知らせ",
+      "unknown": "不明"
+    },
+    "titles": {
+      "database": "データベース",
+      "transcoder": "トランスコーダー",
+      "hardware": "動画の変換",
+      "disk": "ディスクの空き容量",
+      "transcode_folder": "トランスコード用フォルダー",
+      "libraries": "ライブラリ",
+      "watching": "監視中のフォルダー",
+      "metadata": "メタデータ",
+      "live_tv": "ライブTV",
+      "backups": "バックアップ",
+      "network": "ネットワーク",
+      "memory": "メモリ",
+      "secret_key": "秘密鍵"
+    },
+    "checks": {
+      "unanswered": "時間内に応答がありませんでした。",
+      "database": {
+        "ok": "破損は見つかりませんでした。",
+        "damaged": "破損しています。バックアップから復元してください。",
+        "checking": "確認中です。"
+      },
+      "transcoder": {
+        "ok": "動作中、バージョン{{version}}。",
+        "down": "応答がないため、何も変換できません。",
+        "starting": "起動中です。",
+        "no_ffmpeg": "FFmpegまたはffprobeが見つかりません。",
+        "other_api": "バージョン{{version}}はこのサーバーでは動作しません。両方を更新してください。",
+        "other_version": "トランスコーダーはバージョン{{version}}、サーバーは{{server}}です。両方を更新してください。"
+      },
+      "hardware": {
+        "ok": "グラフィックカードで変換します（{{name}}）。",
+        "software": "選択どおり、プロセッサーで変換します。",
+        "none_found": "グラフィックカードが見つからないため、プロセッサーで変換します。",
+        "unavailable": "{{name}}が選択されていますが、ここでは使えません。",
+        "video_off": "オフです。"
+      },
+      "disk": {
+        "data": "Pleyのデータ用：空き{{free}}（全{{total}}）。",
+        "transcodes": "トランスコード用：空き{{free}}（全{{total}}）。"
+      },
+      "transcode_folder": {
+        "unusable": "{{path}}は使えません。代わりに{{used}}を使っています。"
+      },
+      "libraries": {
+        "ok": "最近のスキャンに問題はありませんでした。",
+        "looked": "すべてのフォルダーを読み取れます。",
+        "none": "まだありません。",
+        "unlisted": "データベースから読み取れませんでした。",
+        "scan_failed": "{{library}}：前回のスキャンに失敗しました（{{when}}）。",
+        "missing": "{{library}}：{{folder}}が存在しません。",
+        "unreadable": "{{library}}：{{folder}}を読み取れません。",
+        "empty": "{{library}}：{{folder}}が空です。ドライブは接続されていますか？",
+        "stuck": "{{library}}：{{folder}}が応答しません。ドライブやNASの電源は入っていますか？",
+        "asleep": "{{library}}：{{folder}}がまだ応答していません。ドライブが復帰中かもしれません。",
+        "offline": "{{library}}：前回のスキャンで{{folder}}に接続できませんでした（{{when}}）。",
+        "partly_unreadable": "{{library}}：前回のスキャンで{{folder}}内の一部のフォルダーを読み取れませんでした（{{when}}）。"
+      },
+      "watching": {
+        "ok": "新しいファイルをすぐに検出します。",
+        "off": "オフ：新しいファイルはスキャンでのみ見つかります。",
+        "failed": "監視できないフォルダーがあります。そこの新しいファイルはスキャンでのみ見つかります。"
+      },
+      "metadata": {
+        "no_tmdb_key": "TMDBのキーがないため、映画にポスターとあらすじが付きません。"
+      },
+      "live_tv": {
+        "ok": "最近の更新に問題はありませんでした。",
+        "channels": "{{source}}：チャンネルを更新できませんでした。",
+        "guide": "{{source}}：番組表を更新できませんでした。"
+      },
+      "backups": {
+        "ok": "前回の作成：{{when}}。",
+        "old": "前回の作成：{{when}}。新しいバックアップが作成されていません。",
+        "none": "まだ作成されていません。"
+      },
+      "network": {
+        "ok": "選択したすべてのアドレスで待ち受けています。",
+        "not_listening": "Pleyは{{address}}で待ち受けできません。",
+        "this_computer_only": "このコンピューターだけがPleyに接続できます。",
+        "container_network": "PleyはDocker独自のネットワークで動いています。あなたのネットワーク上のデバイスが見つけるにはアドレスが必要です。",
+        "port_left_out": "リバースプロキシーがPleyのアドレスからポートを省いているため、このアドレスではアプリがサインインできません。"
+      },
+      "memory": {
+        "ok": "{{percent}}を使用中。",
+        "full": "直近1分間、{{percent}}を使用中。"
+      },
+      "secret_key": {
+        "ok": "使えます。",
+        "unusable": "Pleyがsecret.keyを使えないため、認証アプリの設定や確認ができません。"
+      }
+    },
+    "health": {
+      "title": "状態",
+      "again": "再確認",
+      "noProblems": "問題は見つかりませんでした",
+      "fine": "正常（{{n}}）",
+      "checked": "確認：{{when}}。",
+      "foldersHint": "再確認ではライブラリのフォルダーも調べます。"
+    },
+    "plays": {
+      "title": "最近の再生",
+      "none": "Pleyの起動後、まだ何も再生されていません。",
+      "untitled": "不明なタイトル",
+      "failed": "開始できず",
+      "left": "応答を受け取る前にプレーヤーが終了しました。",
+      "speed": "速度{{speed}}×",
+      "slow": "変換が再生より遅いため、途中で止まることがあります。",
+      "limit": "上限{{bitrate}}",
+      "answered": "応答{{seconds}}秒",
+      "again": "再リクエスト：{{why}}",
+      "after": {
+        "unplayable": "プレーヤーで再生できませんでした",
+        "audio_unplayable": "プレーヤーで音声を再生できませんでした",
+        "not_smooth": "スムーズに再生できませんでした",
+        "seek_refused": "プレーヤーが別の位置に移動できませんでした"
+      }
+    },
+    "usage": {
+      "title": "使用状況",
+      "data": "ディスクの空き容量",
+      "transcodes": "トランスコード用の空き容量",
+      "free": "全{{total}}"
+    },
+    "log": {
+      "title": "ログ",
+      "level": "レベル",
+      "filters": {
+        "all": "すべて",
+        "info": "情報以上",
+        "warn": "警告とエラー",
+        "error": "エラー"
+      },
+      "search": "ログを検索",
+      "levels": {
+        "error": "エラー",
+        "warn": "警告",
+        "info": "情報",
+        "debug": "デバッグ",
+        "trace": "トレース"
+      },
+      "older": "さらに古いログを読み込む",
+      "shown": "表示中の項目：{{n, number}}",
+      "noneYet": "ログの最新部分には見つかりません。さらに古いログを読み込んで探してください。",
+      "noMatch": "一致するログはありません。",
+      "empty": "ログは空です。",
+      "debug": "デバッグログ",
+      "debugHint": "30分間、誰が何を開いたかも含めて、ログに詳しく記録します。トランスコーダーの部分は変わりません。",
+      "debugUntil": "{{time}}までオン。",
+      "noFile": "このサーバーはログファイルを書き込みません。",
+      "downloadHint": "ログ全体には、人の名前、タイトル、アドレスが含まれます。信頼できる人にだけ共有してください。"
+    },
+    "report": {
+      "create": "レポートを作成",
+      "title": "レポート",
+      "happened": "何が起きましたか？",
+      "happenedHint": "任意。何をしたか、どうなるはずだったか、何が表示されたか。",
+      "log": "ログの警告とエラーを含める",
+      "logHint": "最近のもの。",
+      "private": "Pleyは、把握しているキー、アドレス、アカウント名を取り除きます。タイトルやフォルダー名が残ることがあります。共有する前に内容を確認してください。",
+      "couldntCopy": "レポートをコピーできませんでした"
+    }
   },
   "plexImport": {
     "title": "Plexからインポート",

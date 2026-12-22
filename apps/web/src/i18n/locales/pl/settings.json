@@ -11,7 +11,8 @@
       "server": "Serwer",
       "metadata": "Metadane",
       "transcoder": "Transkoder",
-      "network": "Sieć"
+      "network": "Sieć",
+      "troubleshooting": "Rozwiązywanie problemów"
     }
   },
   "form": {
@@ -933,6 +934,179 @@
     "backUpNow": "Utwórz kopię teraz",
     "backedUp": "Utworzono kopię ({{size}})",
     "noBackups": "Nie ma jeszcze kopii zapasowych."
+  },
+  "troubleshooting": {
+    "title": "Rozwiązywanie problemów",
+    "container": "w kontenerze",
+    "up": "działa od: {{time}}",
+    "statuses": {
+      "error": "Problem",
+      "warning": "Ostrzeżenie",
+      "note": "Uwaga",
+      "unknown": "Nieznane"
+    },
+    "titles": {
+      "database": "Baza danych",
+      "transcoder": "Transkoder",
+      "hardware": "Konwersja wideo",
+      "disk": "Miejsce na dysku",
+      "transcode_folder": "Folder transkodowania",
+      "libraries": "Biblioteki",
+      "watching": "Obserwowane foldery",
+      "metadata": "Metadane",
+      "live_tv": "TV na żywo",
+      "backups": "Kopie zapasowe",
+      "network": "Sieć",
+      "memory": "Pamięć",
+      "secret_key": "Tajny klucz"
+    },
+    "checks": {
+      "unanswered": "Brak odpowiedzi na czas.",
+      "database": {
+        "ok": "Nie znaleziono uszkodzeń.",
+        "damaged": "Jest uszkodzona. Przywróć kopię zapasową.",
+        "checking": "Trwa sprawdzanie."
+      },
+      "transcoder": {
+        "ok": "Działa, wersja {{version}}.",
+        "down": "Nie odpowiada, więc niczego nie można przekonwertować.",
+        "starting": "Jeszcze się uruchamia.",
+        "no_ffmpeg": "Brakuje FFmpeg lub ffprobe.",
+        "other_api": "Wersja {{version}} nie działa z tym serwerem. Zaktualizuj oba programy.",
+        "other_version": "Ma wersję {{version}}, a serwer {{server}}. Zaktualizuj oba programy."
+      },
+      "hardware": {
+        "ok": "Na karcie graficznej, przez {{name}}.",
+        "software": "Na procesorze, zgodnie z wyborem.",
+        "none_found": "Nie znaleziono karty graficznej: wideo konwertuje procesor.",
+        "unavailable": "Wybrano {{name}}, ale nie można tego tutaj użyć.",
+        "video_off": "Wyłączona."
+      },
+      "disk": {
+        "data": "Wolne: {{free}} z {{total}}, na dane serwera Pley.",
+        "transcodes": "Wolne: {{free}} z {{total}}, na transkodowanie."
+      },
+      "transcode_folder": {
+        "unusable": "Nie można użyć folderu {{path}}. Serwer Pley używa zamiast niego {{used}}."
+      },
+      "libraries": {
+        "ok": "Ostatnie skanowania przebiegły bez problemów.",
+        "looked": "Wszystkie foldery można odczytać.",
+        "none": "Nie ma jeszcze żadnych.",
+        "unlisted": "Nie udało się ich odczytać z bazy danych.",
+        "scan_failed": "{{library}}: ostatnie skanowanie nie powiodło się ({{when}}).",
+        "missing": "{{library}}: folder {{folder}} nie istnieje.",
+        "unreadable": "{{library}}: nie można odczytać folderu {{folder}}.",
+        "empty": "{{library}}: folder {{folder}} jest pusty. Czy jego dysk jest podłączony?",
+        "stuck": "{{library}}: folder {{folder}} nie odpowiada. Czy jego dysk lub NAS jest włączony?",
+        "asleep": "{{library}}: folder {{folder}} jeszcze nie odpowiedział. Być może jego dysk się wybudza.",
+        "offline": "{{library}}: ostatnie skanowanie nie dotarło do folderu {{folder}} ({{when}}).",
+        "partly_unreadable": "{{library}}: ostatnie skanowanie nie odczytało części folderów w {{folder}} ({{when}})."
+      },
+      "watching": {
+        "ok": "Nowe pliki są zauważane od razu.",
+        "off": "Wyłączone: nowe pliki znajduje tylko skanowanie.",
+        "failed": "Niektórych folderów nie można obserwować: nowe pliki znajduje tam tylko skanowanie."
+      },
+      "metadata": {
+        "no_tmdb_key": "Brak klucza TMDB: filmy nie mają plakatów ani opisów."
+      },
+      "live_tv": {
+        "ok": "Ostatnie aktualizacje przebiegły bez problemów.",
+        "channels": "{{source}}: nie udało się zaktualizować kanałów.",
+        "guide": "{{source}}: nie udało się zaktualizować programu TV."
+      },
+      "backups": {
+        "ok": "Ostatnia powstała {{when}}.",
+        "old": "Ostatnia powstała {{when}}. Nowe nie powstają.",
+        "none": "Nie powstała jeszcze żadna."
+      },
+      "network": {
+        "ok": "Serwer Pley nasłuchuje na wszystkich wybranych adresach.",
+        "not_listening": "Serwer Pley nie może nasłuchiwać na {{address}}.",
+        "this_computer_only": "Z serwerem Pley może się połączyć tylko ten komputer.",
+        "container_network": "Serwer Pley działa we własnej sieci Dockera: urządzenia z twojej sieci potrzebują jego adresu, by go znaleźć.",
+        "port_left_out": "Odwrotne proxy pomija port w adresie serwera Pley, więc aplikacje nie mogą się pod nim zalogować."
+      },
+      "memory": {
+        "ok": "Zajęte: {{percent}}.",
+        "full": "Zajęte od minuty: {{percent}}."
+      },
+      "secret_key": {
+        "ok": "Można go użyć.",
+        "unusable": "Serwer Pley nie może użyć pliku secret.key, więc nie można skonfigurować ani sprawdzić aplikacji uwierzytelniających."
+      }
+    },
+    "health": {
+      "title": "Stan",
+      "again": "Sprawdź ponownie",
+      "noProblems": "Nie znaleziono problemów",
+      "fine": "W porządku ({{n}})",
+      "checked": "Sprawdzono {{when}}.",
+      "foldersHint": "Ponowne sprawdzenie zagląda też do folderów bibliotek."
+    },
+    "plays": {
+      "title": "Ostatnio odtwarzane",
+      "none": "Od uruchomienia serwera Pley niczego nie odtwarzano.",
+      "untitled": "Nieznany tytuł",
+      "failed": "Nie rozpoczęto",
+      "left": "Odtwarzacz zniknął, zanim dostał odpowiedź.",
+      "speed": "szybkość {{speed}}×",
+      "slow": "Konwersja jest wolniejsza niż odtwarzanie: będą przerwy.",
+      "limit": "limit {{bitrate}}",
+      "answered": "odpowiedź po {{seconds}} s",
+      "again": "Ponowna prośba: {{why}}",
+      "after": {
+        "unplayable": "odtwarzacz nie mógł tego odtworzyć",
+        "audio_unplayable": "odtwarzacz nie mógł odtworzyć dźwięku",
+        "not_smooth": "odtwarzanie nie było płynne",
+        "seek_refused": "odtwarzacz nie mógł przejść do innego miejsca"
+      }
+    },
+    "usage": {
+      "title": "Użycie",
+      "data": "Wolne miejsce na dysku",
+      "transcodes": "Wolne miejsce na transkodowanie",
+      "free": "z {{total}}"
+    },
+    "log": {
+      "title": "Dziennik",
+      "level": "Poziom",
+      "filters": {
+        "all": "Wszystko",
+        "info": "Informacje i ważniejsze",
+        "warn": "Ostrzeżenia i błędy",
+        "error": "Błędy"
+      },
+      "search": "Szukaj w dzienniku",
+      "levels": {
+        "error": "Błąd",
+        "warn": "Ostrzeżenie",
+        "info": "Informacja",
+        "debug": "Debugowanie",
+        "trace": "Śledzenie"
+      },
+      "older": "Wczytaj starsze",
+      "shown": "Pokazane wpisy: {{n, number}}",
+      "noneYet": "Nic w najnowszej części dziennika. Wczytaj starsze, by spojrzeć dalej wstecz.",
+      "noMatch": "Nic w dzienniku nie pasuje.",
+      "empty": "Dziennik jest pusty.",
+      "debug": "Dziennik debugowania",
+      "debugHint": "Przez 30 minut zapisuje w dzienniku więcej, także to, co kto otwiera. Część transkodera się nie zmienia.",
+      "debugUntil": "Włączony do {{time}}.",
+      "noFile": "Ten serwer nie zapisuje pliku dziennika.",
+      "downloadHint": "Cały dziennik zawiera nazwy użytkowników, tytuły i adresy. Udostępnij go tylko zaufanej osobie."
+    },
+    "report": {
+      "create": "Utwórz raport",
+      "title": "Raport",
+      "happened": "Co się stało?",
+      "happenedHint": "Opcjonalnie. Co zostało zrobione, czego się spodziewasz i co widać.",
+      "log": "Dołącz ostrzeżenia i błędy z dziennika",
+      "logHint": "Najnowsze.",
+      "private": "Serwer Pley usuwa klucze, adresy i nazwy kont, które zna. Mogą zostać tytuły lub nazwy folderów: przeczytaj raport, zanim go udostępnisz.",
+      "couldntCopy": "Nie udało się skopiować raportu"
+    }
   },
   "plexImport": {
     "title": "Import z Plex",

@@ -8,6 +8,7 @@ mod browse;
 mod categories;
 pub(crate) mod collections;
 mod compatibility_tokens;
+mod diagnostics;
 pub(crate) mod editing;
 mod history;
 mod import;
@@ -241,6 +242,12 @@ pub fn router(state: AppState) -> Router {
         .route("/system", get(admin::system))
         .route("/system/resources", get(admin::resources))
         .route("/system/library-work", get(admin::library_work))
+        .route("/system/diagnostics", get(diagnostics::findings).post(diagnostics::find_again))
+        .route("/system/plays", get(diagnostics::plays))
+        .route("/system/logs", get(diagnostics::log))
+        .route("/system/logs/{n}", get(diagnostics::log_file))
+        .route("/system/logs/debug", put(diagnostics::debug_log))
+        .route("/system/report", get(diagnostics::report))
         .route("/system/storage", get(admin::storage))
         .route("/system/backups", get(admin::backups).post(admin::create_backup))
         .route("/system/storage/clean", post(admin::clean_storage))

@@ -156,6 +156,8 @@ pub struct Scanner {
     /// Home ticks them off until the last is done.
     first_done: Mutex<Vec<ScanStatus>>,
     failures: Mutex<ScanFailures>,
+    /// What the last scan of all of each library couldn't reach.
+    unreached: Mutex<HashMap<i64, Unreached>>,
     /// Libraries whose scans leave copies of a movie unmerged
     /// ([`super::merge`]) and show folders in their shows ([`super::shows`]),
     /// while an import holds the ids of their titles (see [`MergesHeld`]).
@@ -226,6 +228,19 @@ fn took(duration: Duration) -> String {
     }
 }
 
+/// What a scan of a whole library couldn't reach, for Settings →
+/// Troubleshooting.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Unreached {
+    /// When it looked, in Unix seconds.
+    pub at: i64,
+    /// Library folders that weren't there, or were empty when they held
+    /// media before (a drive not mounted).
+    pub offline: Vec<PathBuf>,
+    /// Folders within the others that couldn't be read.
+    pub unreadable: Vec<PathBuf>,
+}
+
 /// Libraries whose last scan failed. `walked_at` only moves when a scan
 /// succeeds, so without this a library that cannot be scanned (a full disk, a
 /// read-only or damaged database) would be walked and probed again every
@@ -242,6 +257,11 @@ impl ScanFailures {
     pub fn retry_delay(failures: u32, interval: i64) -> i64 {
         let delay = (300i64 << failures.saturating_sub(1).min(7)).min(6 * 3600);
         if interval > 0 { delay.min(interval) } else { delay }
+    }
+
+    /// When a library's last scan failed, if it did.
+    pub fn failed_at(&self, library_id: i64) -> Option<i64> {
+        self.failed.get(&library_id).map(|&(at, _)| at)
     }
 
     pub fn record(&mut self, library_id: i64, ok: bool, at: i64) {
@@ -292,6 +312,7 @@ impl Scanner {
             status: Mutex::default(),
             first_done: Mutex::default(),
             failures: Mutex::default(),
+            unreached: Mutex::default(),
             merges_held: Mutex::default(),
             show_nfos: Mutex::default(),
         });
@@ -315,6 +336,12 @@ impl Scanner {
     /// Whether a library whose last scan failed should not be scanned yet.
     pub fn backing_off(&self, library_id: i64, interval: i64) -> bool {
         self.failures.lock().backing_off(library_id, interval, now())
+    }
+
+    /// When the last scan of a library failed, if it did, and what the last
+    /// one of all of it couldn't reach since the server started.
+    pub fn trouble(&self, library_id: i64) -> (Option<i64>, Option<Unreached>) {
+        (self.failures.lock().failed_at(library_id), self.unreached.lock().get(&library_id).cloned())
     }
 
     /// Scans a library: its files, then metadata for what has none.
@@ -779,6 +806,10 @@ impl Scanner {
                     walked.offline_roots.push(root.clone());
                 }
             }
+        }
+        if scope.is_none() {
+            let (offline, unreadable) = (walked.offline_roots.clone(), walked.unreadable.clone());
+            self.unreached.lock().insert(library_id, Unreached { at: now(), offline, unreadable });
         }
         // The folders media was found in this time are those to tell apart
         // next time, if it was all on their own device. Media on another (a

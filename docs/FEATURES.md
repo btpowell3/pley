@@ -146,6 +146,9 @@ In the web and desktop apps, on Android, and on iPhone, iPad and Mac.
 - A live dashboard (the processors, memory and network over the last five
   minutes, and who Pley is sending to how fast), a Test button for every
   service, and daily database backups ([STORAGE.md](STORAGE.md)).
+- A troubleshooting page: what is wrong with the server and where to set it
+  right, why the last plays were converted or failed, the log, and a report
+  to share with someone who can help.
 - Manage libraries, users and invites, and see the dashboard, from an
   Android phone, an iPhone or an iPad ([ANDROID.md](ANDROID.md),
   [APPLE.md](APPLE.md#managing-the-server)).

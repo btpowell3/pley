@@ -6,6 +6,7 @@ import { ApiError, setUnauthorizedHandler, signInAgainFrom } from "@/api/client"
 import { queries } from "@/api/hooks";
 import { liveQueries } from "@/api/livetv";
 import { requestQueries } from "@/api/requests";
+import { diagnosticsQuery } from "@/api/troubleshooting";
 import { RequireAuth, Splash } from "@/auth";
 import { AppLayout } from "@/components/AppLayout";
 import { ToastProvider } from "@/components/Toast";
@@ -324,6 +325,14 @@ const router = createBrowserRouter([
                   () => import("@/pages/settings/DashboardSettings"),
                   (m) => m.DashboardSettings,
                   (prefetch) => [prefetch(queries.activity()), prefetch(queries.system())],
+                ),
+              },
+              {
+                path: "troubleshooting",
+                ...onDemand(
+                  () => import("@/pages/settings/TroubleshootingSettings"),
+                  (m) => m.TroubleshootingSettings,
+                  (prefetch) => [prefetch(diagnosticsQuery())],
                 ),
               },
             ],

@@ -534,7 +534,7 @@ pub enum FallbackReason {
 }
 
 impl FallbackReason {
-    fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             FallbackReason::Unplayable => "unplayable",
             FallbackReason::AudioUnplayable => "audio_unplayable",

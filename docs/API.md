@@ -1401,7 +1401,8 @@ What apps see:
   with the web app and answers `403 insufficient_scope`: the server's
   settings and their tests (`/api/settings…`), the network and its AirPlay
   pairings, the transcode folder, backups, the library work's schedule, a
-  Plex import (`/api/import/plex…`, which holds a Plex token), and Live
+  Plex import (`/api/import/plex…`, which holds a Plex token),
+  [troubleshooting](#troubleshooting) (a log can name anything), and Live
   TV's settings and sources, and with them its lineup and tuners
   (`/api/live/lineup`, `/api/live/tuners`). Nothing it can reach carries
   a key or a password; in `/api/system`, the transcoder's `url` comes
@@ -5082,6 +5083,12 @@ on another administrator's account, but for the `GET`s
 | POST | `/api/system/storage/clean` | `admin` | `{ blobs_removed, media_folders_removed, subtitles_removed, bytes_freed, cache_files_removed, cache_bytes_freed }` |
 | GET | `/api/system/backups` | `admin` | `{ health: { ok, problem?, checked_at }, backups: { name, path, bytes, created_at }[] }`, newest first (`ok` and `checked_at` `null` until checked) |
 | POST | `/api/system/backups` | `admin` | the new backup: a checked `VACUUM INTO` copy; the last 3 are kept |
+| GET, POST | `/api/system/diagnostics` | `admin` | `Diagnostics`: what is wrong with the server ([Troubleshooting](#troubleshooting)) |
+| GET | `/api/system/plays` | `admin` | `Play[]`: the last 30 plays asked for, newest first |
+| GET | `/api/system/logs?level=&q=&before=&limit=` | `admin` | `LogPage`: the server's log, newest first |
+| GET | `/api/system/logs/{n}` | `admin` | a log file as it is (`text/plain`): 0 is the one written now, 3 the oldest; `404` for one there isn't |
+| PUT | `/api/system/logs/debug` | `admin` | `{ on }` → `{ available, until }`: the debug log for 30 minutes; `503` when the server writes no log file |
+| GET | `/api/system/report?log=1` | `admin` | `{ text }`: the server in a page of Markdown, for someone who can help |
 | GET | `/api/transcoder` | `admin` | `TranscoderStatus`: the transcoder's live metrics (all jobs, Live TV's channels among them, counters) |
 | GET | `/api/settings` | `admin` | `Settings` (never with `opensubtitles_password`, `radarr_api_key` or `sonarr_api_key`) |
 | PUT | `/api/settings` | `admin` | partial `Settings` → `Settings` |
@@ -5435,6 +5442,59 @@ interface TranscoderStatus {
   }[];
 }
 ```
+
+### Troubleshooting
+
+Settings → Troubleshooting in the web app. None of it goes to apps, Pley's
+own included, and nothing here runs until it is asked for.
+
+- **`diagnostics`** answers
+  `{ checked_at, folders_checked, checks: [{ id, status, reason, values, detail }], disks: [{ place, path, free, total }], server }`:
+  - `status` is `"error"`, `"warning"`, `"note"` (worth knowing, nothing
+    wrong), `"unknown"` (it didn't answer in time, or isn't known yet) or
+    `"ok"`; `checks` has the worst first;
+  - `id` and `reason` say what was found (`"libraries"` `"offline"`), and
+    `values` what it names (`{ library, folder, at }`); `detail` is the
+    error itself, in English;
+  - `GET` answers what was found within the last 30 seconds and touches no
+    library folder, whose drives may sleep: it tells what the last scan
+    couldn't reach. `POST` looks again now, into each library folder too
+    (`folders_checked`), for 5 seconds at most. A folder that hangs isn't
+    asked again until it answers;
+  - `disks`: the disk of the data folder (`place` `"data"`), and the
+    transcode folder's (`"transcodes"`) when it is another;
+  - `server`: `{ version, commit, os, arch, container, uptime_secs, transcoder_managed, transcoder_version, ffmpeg_version }`.
+- **`plays`** are kept in memory only, since Pley started:
+  `{ id, at, item_id, title, user, device, device_kind, api, media, method, reasons, encoder, decoder, max_bitrate, answered_ms, failure, after, player_error, speed, transcode_error }`.
+  `method` is `null` for one that didn't begin, whose `failure` is
+  `{ code, message }` (`"left"`: the player went away before it was
+  answered). `after` and `player_error` are the `fallback_reason` and
+  `player_error` the player asked again with. `speed` (1 is as fast as it
+  plays) and `transcode_error` come while its transcode is there. Music
+  played as it is isn't listed, nor is a file that an app of the
+  compatibility APIs reads by its own address, without asking how to play
+  it.
+- **`logs`** reads the log's files as one:
+  `{ entries: [{ at, level, message }], before, restarted, files: [{ index, name, bytes, modified_at }], debug: { available, until } }`:
+  - `level` (`error`, `warn`, `info`, `debug`, `trace`) keeps entries that
+    serious or more, `q` (200 characters at most) those whose message has
+    this text, in any case; `limit` is 100, 200 at most;
+  - `before` is where the next page goes on; `null` at the log's start. A
+    request reads 10 MB at most, so a page of a rare word can be empty and
+    still have a `before`;
+  - `restarted` is `true` when what `before` named is gone: the page is the
+    newest again;
+  - one request reads at a time, and the next waits for it, for 10 seconds
+    at most (`503`).
+- **`logs/debug`** adds Pley's own debug lines to the log file, not to the
+  console, and not the transcoder's; it goes off by itself after 30 minutes
+  and when Pley restarts.
+- **`report`** has the versions, the checks, the settings that change how
+  Pley plays and scans, the graphics hardware, the libraries' kinds and
+  sizes, the last plays and, with `log=1`, the log's last warnings and
+  errors. It names no title, folder, library, device or account, and takes
+  out the keys, addresses and names the server knows wherever the log has
+  them ([SECURITY.md](../SECURITY.md#the-log-and-reports)).
 
 ## Moving from Plex *(admin)*
 

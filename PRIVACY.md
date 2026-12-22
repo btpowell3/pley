@@ -62,7 +62,10 @@ A Pley server keeps, in its data folder on the computer it runs on
   List, playlists and requests.
 - **The devices and apps signed in**: their names, network addresses and
   when they were last seen, and what plays now, for the dashboard.
-- **Logs** of what the server does, its requests and errors.
+- **Logs** of what the server does, its requests and errors, and, until it
+  restarts, the last 30 plays asked for. Administrators read them in
+  Settings → Troubleshooting, and can make a report from there to give
+  someone who helps them: Pley sends it nowhere itself.
 - **Its libraries**: the files' names and details, their metadata,
   pictures and previews.
 

@@ -76,6 +76,10 @@ pub struct Inner {
     pub network: crate::network::Network,
     /// The processors' and memory's use, for the dashboard.
     pub resources: Arc<crate::resources::Monitor>,
+    /// The last plays asked for (Settings → Troubleshooting).
+    pub plays: Arc<crate::plays::Plays>,
+    /// What is wrong with this server, as last looked at.
+    pub diagnostics: crate::diagnostics::Diagnostics,
     pub started_at: Instant,
     /// Canceled when the server starts shutting down (the tray's Quit
     /// cancels it to ask for that). Responses that never end on their own,
@@ -224,6 +228,8 @@ impl AppState {
             inner: Arc::new(Inner {
                 network: crate::network::Network::new(&config),
                 resources,
+                plays: Default::default(),
+                diagnostics: Default::default(),
                 auth,
                 sessions,
                 plex_session_keys: Default::default(),

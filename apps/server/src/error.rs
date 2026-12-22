@@ -147,6 +147,11 @@ impl AppError {
         }
     }
 
+    /// The code the answer carries.
+    pub fn code(&self) -> &'static str {
+        self.status_and_code().1
+    }
+
     /// `WWW-Authenticate` of the answers to apps' tokens (RFC 6750 §3).
     fn challenge(&self) -> Option<String> {
         match self {
