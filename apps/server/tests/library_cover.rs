@@ -8,6 +8,7 @@ use axum::http::{Method, StatusCode, header};
 use serde_json::{Value, json};
 
 use common::TestApp;
+use pley::events::ServerEvent;
 
 /// A PNG of one color, `width` × `height`.
 fn png(width: u32, height: u32, rgb: [u8; 3]) -> Vec<u8> {
@@ -169,6 +170,99 @@ async fn titles_without_a_poster_draw_nothing_and_nothing_is_kept() {
     }
     assert_eq!(app.get(listed["url"].as_str().unwrap(), &admin).await.status, StatusCode::NOT_FOUND);
     assert_eq!(drawn_files(&app), 0);
+}
+
+#[tokio::test]
+async fn a_music_librarys_cover_is_drawn_from_its_albums() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    // Artists without a picture, as most are. The cover is on the older
+    // album; the newer one has none, and comes after it.
+    for album in ["Record (2001)", "Later (2010)"] {
+        app.media_file(&format!("music/Band/{album}/01 - Song.mp3"), 512);
+    }
+    std::fs::write(app.media.path().join("music/Band/Record (2001)/cover.png"), png(300, 300, RED)).unwrap();
+    let id = app.library(&admin, "Music", "music", "music").await;
+
+    let drawn = cover(&app, id, &admin).await;
+    assert_eq!(drawn["kind"], json!("drawn"));
+    let picture = picture(&app, drawn["url"].as_str().unwrap(), &admin).await;
+    assert_eq!(shown(&picture, &[RED]), 1);
+    // A Jellyfin app's tile for the library has it too.
+    let tag = view(&app, id, &admin).await["ImageTags"]["Primary"].as_str().unwrap().to_owned();
+    let primary = format!("/Items/{}/Images/Primary?tag={tag}", app.jf_library(id));
+    assert_eq!(app.jf(Method::GET, &primary, "", None).await.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_cover_drawn_without_one_of_its_posters_is_not_kept_for_good() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let id = films(&app, &admin).await;
+    let tag = view(&app, id, &admin).await["ImageTags"]["Primary"].as_str().unwrap().to_owned();
+    let addresses = [
+        cover(&app, id, &admin).await["url"].as_str().unwrap().to_owned(),
+        format!("/Items/{}/Images/Primary?tag={tag}", app.jf_library(id)),
+    ];
+    let get = async |address: &str| {
+        let reply = match address.starts_with("/api/") {
+            true => app.get(address, &admin).await,
+            false => app.jf(Method::GET, address, "", None).await,
+        };
+        assert_eq!(reply.status, StatusCode::OK, "{address}");
+        let kept = reply.headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable");
+        (image::load_from_memory(&reply.bytes).unwrap().to_rgb8(), kept)
+    };
+
+    // One film's poster can't be reached just now, as on a drive that is away.
+    let poster = app.media.path().join("films/Heat (1995)/poster.png");
+    let away = app.media.path().join("away.png");
+    std::fs::rename(&poster, &away).unwrap();
+    for address in &addresses {
+        let (cover, kept) = get(address).await;
+        assert_eq!((shown(&cover, &[RED]), shown(&cover, &[GREEN]), kept), (1, 0, false), "{address}");
+    }
+    // It is back: so is the whole cover, at the same address.
+    std::fs::rename(&away, &poster).unwrap();
+    for address in &addresses {
+        let (cover, kept) = get(address).await;
+        assert_eq!((shown(&cover, &[RED, GREEN]), kept), (2, true), "{address}");
+    }
+}
+
+#[tokio::test]
+async fn a_poster_replaced_by_one_of_the_same_name_draws_the_cover_again() {
+    const BLUE: [u8; 3] = [40, 40, 200];
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let id = films(&app, &admin).await;
+    let url = cover(&app, id, &admin).await["url"].as_str().unwrap().to_owned();
+    assert_eq!(shown(&picture(&app, &url, &admin).await, &[RED, GREEN]), 2);
+    // Of another size too: a clock may be too coarse to tell the two apart.
+    std::fs::write(app.media.path().join("films/Heat (1995)/poster.png"), png(400, 600, BLUE)).unwrap();
+    let now = picture(&app, &url, &admin).await;
+    assert_eq!((shown(&now, &[RED, BLUE]), shown(&now, &[GREEN])), (2, 0));
+}
+
+#[tokio::test]
+async fn apps_hear_of_a_cover_that_changes() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let id = films(&app, &admin).await;
+    let mut events = app.state.events.subscribe();
+    let mut told = || {
+        let mut told = 0;
+        while let Ok(event) = events.try_recv() {
+            told += usize::from(matches!(event, ServerEvent::LibraryChanged { library_id } if library_id == id));
+        }
+        told
+    };
+    told();
+    assert_eq!(upload(&app, id, &admin, png(320, 180, RED)).await.status, StatusCode::OK);
+    assert_eq!(told(), 1, "uploaded");
+    let reset = app.delete(&format!("/api/libraries/{id}/artwork/cover"), &admin).await;
+    assert_eq!(reset.status, StatusCode::OK);
+    assert_eq!(told(), 1, "drawn again");
 }
 
 #[tokio::test]

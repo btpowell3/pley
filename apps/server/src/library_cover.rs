@@ -7,7 +7,7 @@
 //! who see the same titles share one, and a new title draws a new one.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use axum::body::Bytes;
 use image::imageops::{self, FilterType};
@@ -16,7 +16,7 @@ use image::{DynamicImage, GenericImageView, Rgb, RgbImage};
 use crate::auth::AuthUser;
 use crate::catalog::{ME_CTE, VISIBLE, VISIBLE_ITEMS};
 use crate::error::{ApiResult, AppError};
-use crate::library::{LibraryRow, get_library};
+use crate::library::{LibraryKind, LibraryRow, get_library};
 use crate::state::AppState;
 
 /// A cover's size: wide, as Jellyfin's apps draw a library (it is the
@@ -56,6 +56,18 @@ const WIDEST: f32 = 1.0;
 /// The background is worked out at an eighth of the cover's size and scaled
 /// up: the same softness, a fraction of the work.
 const SMALL: (u32, u32) = (WIDTH / 8, HEIGHT / 8);
+
+/// The longest side of a picture kept while a cover is drawn: over twice what
+/// a poster is drawn at.
+const LARGEST: u32 = 1280;
+
+/// The picture at `path`, no larger than a cover needs it: a cover holds
+/// several at once, and at their full size they could take hundreds of MB.
+fn picture_at(path: &Path) -> Option<DynamicImage> {
+    let picture = crate::images::decode(&crate::images::read(path)?).ok()?;
+    let large = picture.width().max(picture.height()) > LARGEST;
+    Some(if large { picture.thumbnail(LARGEST, LARGEST) } else { picture })
+}
 
 /// `picture` scaled to cover `width` × `height`, its middle kept. Cut to the
 /// shape first and scaled after, so a picture of an odd shape (a poster 1 px
@@ -334,27 +346,52 @@ fn version(parts: &[&[u8]]) -> String {
     hex::encode(&hash.finalize()[..8])
 }
 
+/// The kind of the titles a library's cover is drawn from: what the library
+/// lists, but a music library's albums, not its artists. An album's cover is
+/// in its files or beside them, while few artists have a picture.
+fn drawn_kind(kind: LibraryKind) -> &'static str {
+    match kind {
+        LibraryKind::Music => "album",
+        kind => kind.top_level_kind(),
+    }
+}
+
 /// The titles the covers of `libraries` are drawn from for user `user_id`:
-/// in each, the best rated of those they may see that have a poster (an
-/// audiobook's is read from its files when first asked for), up to
-/// [`TITLES`]. One query for them all, each library's titles read from the
-/// top of its index by rating.
+/// in each, the best rated of those they may see that have a poster, up to
+/// [`TITLES`]. An album's or an audiobook's may still be in its files, read
+/// when it is first asked for: those come after the ones that have theirs.
 async fn titles(state: &AppState, user_id: i64, libraries: &[&LibraryRow]) -> sqlx::Result<Vec<Title>> {
+    let (audio, video): (Vec<&LibraryRow>, Vec<&LibraryRow>) =
+        libraries.iter().copied().partition(|lib| lib.kind().is_audio());
+    let mut titles = first_titles(state, user_id, &video, "").await?;
+    titles.extend(first_titles(state, user_id, &audio, "i.poster IS NULL, ").await?);
+    Ok(titles)
+}
+
+/// [`titles`] of `libraries`, in one query for them all, ordered by `first`
+/// before their rating. Without it, each library's titles are read from the
+/// top of its index by rating.
+async fn first_titles(
+    state: &AppState,
+    user_id: i64,
+    libraries: &[&LibraryRow],
+    first: &'static str,
+) -> sqlx::Result<Vec<Title>> {
     if libraries.is_empty() {
         return Ok(Vec::new());
     }
     // Ids are numbers and kinds Pley's own words: nothing of a request's.
     let wanted: Vec<String> =
-        libraries.iter().map(|lib| format!("({}, '{}')", lib.id, lib.kind().top_level_kind())).collect();
+        libraries.iter().map(|lib| format!("({}, '{}')", lib.id, drawn_kind(lib.kind()))).collect();
     let sql = format!(
         "{ME_CTE}, wanted(library, kind) AS (VALUES {})
          SELECT t.library_id, t.id, t.updated_at, t.poster, t.backdrop
          FROM wanted w JOIN items t ON t.id IN (
              SELECT i.id FROM {VISIBLE_ITEMS}
              WHERE i.library_id = w.library AND i.kind = w.kind
-               AND (i.poster IS NOT NULL OR i.kind = 'audiobook') AND {VISIBLE}
-             ORDER BY i.rating DESC, i.id DESC LIMIT {TITLES})
-         ORDER BY t.library_id, t.rating DESC, t.id DESC",
+               AND (i.poster IS NOT NULL OR i.kind IN ('album', 'audiobook')) AND {VISIBLE}
+             ORDER BY {first}i.rating DESC, i.id DESC LIMIT {TITLES})
+         ORDER BY t.library_id, t.poster IS NULL, t.rating DESC, t.id DESC",
         wanted.join(", ")
     );
     sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).fetch_all(&state.db.read).await
@@ -399,36 +436,65 @@ pub async fn cover_of(state: &AppState, user: &AuthUser, id: i64) -> ApiResult<O
     Ok(covers(state, user, std::slice::from_ref(&lib)).await?.remove(&id))
 }
 
-/// The cover's picture, a file to serve: the uploaded one, or the drawn one,
-/// drawn now unless it's in the cache. `None` when none of its titles'
-/// posters can be read: nothing is drawn, and nothing kept.
-pub async fn file(state: &AppState, cover: &Cover) -> ApiResult<Option<PathBuf>> {
+/// A cover's picture, to serve.
+pub struct Picture {
+    pub path: PathBuf,
+    /// Whether it shows all its version says. A drawn cover leaves out a
+    /// title whose picture isn't there just now (its drive is away): it is
+    /// never kept for good as the cover of that version.
+    pub whole: bool,
+}
+
+/// What a drawn cover's file in the cache is named by: the pictures it is
+/// drawn from, each as it is now, so a poster replaced by another of the same
+/// name draws a new cover, and so does one that is back.
+fn drawn_name(posters: &[PathBuf], backdrop: Option<&PathBuf>) -> String {
+    let named = |path: &PathBuf| {
+        let meta = std::fs::metadata(path).ok();
+        let modified = meta.as_ref().and_then(|m| m.modified().ok());
+        format!("{}\0{:?}\0{modified:?}\0", path.display(), meta.map(|m| m.len()))
+    };
+    let mut pictures: Vec<String> = posters.iter().map(named).collect();
+    pictures.push(format!("backdrop\0{}", backdrop.map(named).unwrap_or_default()));
+    let mut parts = vec![DRAWING];
+    parts.extend(pictures.iter().map(String::as_bytes));
+    version(&parts)
+}
+
+/// The cover's picture: the uploaded one, or the drawn one, drawn now unless
+/// it's in the cache. `None` when none of its titles' posters can be read:
+/// nothing is drawn, and nothing kept.
+pub async fn picture(state: &AppState, cover: &Cover) -> ApiResult<Option<Picture>> {
     let titles = match &cover.from {
-        From::Uploaded(path) => return Ok(Some(path.clone())),
+        From::Uploaded(path) => return Ok(Some(Picture { path: path.clone(), whole: true })),
         From::Titles(titles) => titles,
     };
-    let dir = state.config.cache_dir().join("library-covers");
-    let path = dir.join(format!("{}.jpg", cover.version));
-    if path.is_file() {
-        return Ok(Some(path));
-    }
+    let mut whole = true;
     let mut posters = Vec::with_capacity(titles.len());
     let mut backdrop = None;
     for title in titles {
-        if let Ok(poster) = crate::api::items::resolve_artwork(state, title.id, "poster").await {
-            posters.push(poster);
+        match crate::api::items::resolve_artwork(state, title.id, "poster").await {
+            Ok(poster) => posters.push(poster),
+            Err(_) => whole = false,
         }
         // The best rated title's that has one.
         if backdrop.is_none() && title.backdrop.is_some() {
             backdrop = crate::api::items::resolve_artwork(state, title.id, "backdrop").await.ok();
+            whole &= backdrop.is_some();
         }
     }
+    let dir = state.config.cache_dir().join("library-covers");
+    let name = drawn_name(&posters, backdrop.as_ref());
+    let path = dir.join(format!("{name}.jpg"));
+    if path.is_file() {
+        return Ok(Some(Picture { path, whole }));
+    }
     let _drawing = crate::images::UPLOAD_DECODES.acquire().await.map_err(|e| AppError::Internal(e.into()))?;
-    let (target, version) = (path.clone(), cover.version.clone());
+    let target = path.clone();
     let drew = tokio::task::spawn_blocking(move || -> anyhow::Result<bool> {
-        let read = |path: &PathBuf| crate::images::decode(&std::fs::read(path).ok()?).ok();
-        let pictures: Vec<DynamicImage> = posters.iter().filter_map(read).collect();
-        let Some(picture) = draw(&pictures, backdrop.as_ref().and_then(read).as_ref()) else { return Ok(false) };
+        let pictures: Vec<DynamicImage> = posters.iter().filter_map(|path| picture_at(path)).collect();
+        let backdrop = backdrop.and_then(|path| picture_at(&path));
+        let Some(picture) = draw(&pictures, backdrop.as_ref()) else { return Ok(false) };
         let mut jpeg = Vec::new();
         image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 88).encode_image(&picture)?;
         std::fs::create_dir_all(&dir)?;
@@ -437,7 +503,7 @@ pub async fn file(state: &AppState, cover: &Cover) -> ApiResult<Option<PathBuf>>
         // requests may draw the same cover at once.
         static DRAWS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let draw = DRAWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let partial = dir.join(format!("{version}.{}.{draw}.part", std::process::id()));
+        let partial = dir.join(format!("{name}.{}.{draw}.part", std::process::id()));
         std::fs::write(&partial, jpeg)?;
         std::fs::rename(&partial, &target)?;
         Ok(true)
@@ -445,7 +511,7 @@ pub async fn file(state: &AppState, cover: &Cover) -> ApiResult<Option<PathBuf>>
     .await
     .map_err(|e| AppError::Internal(e.into()))?
     .map_err(AppError::Internal)?;
-    Ok(drew.then_some(path))
+    Ok(drew.then_some(Picture { path, whole }))
 }
 
 /// Stores an uploaded picture as a cover: cut to the cover's shape around its
@@ -609,6 +675,33 @@ mod tests {
         for (x, y) in [(60, HEIGHT / 2), (WIDTH / 2, 30), (20, 20)] {
             assert!(picture.get_pixel(x, y).0.iter().all(|c| *c < 100), "{:?}", picture.get_pixel(x, y));
         }
+    }
+
+    #[test]
+    fn a_large_picture_is_held_no_larger_than_a_cover_needs_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let save = |name: &str, width: u32, height: u32| {
+            let path = dir.path().join(name);
+            RgbImage::from_pixel(width, height, Rgb([30, 200, 30])).save(&path).unwrap();
+            picture_at(&path).unwrap().dimensions()
+        };
+        assert_eq!(save("large.png", 2000, 3000), (853, 1280), "its shape kept");
+        assert_eq!(save("small.png", 200, 300), (200, 300));
+        assert!(picture_at(&dir.path().join("gone.png")).is_none());
+    }
+
+    #[test]
+    fn a_drawn_covers_file_is_named_by_its_pictures_as_they_are() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a.jpg"), dir.path().join("b.jpg"));
+        std::fs::write(&a, "a").unwrap();
+        std::fs::write(&b, "b").unwrap();
+        let both = drawn_name(&[a.clone(), b.clone()], None);
+        assert_eq!(both, drawn_name(&[a.clone(), b.clone()], None));
+        assert_ne!(both, drawn_name(std::slice::from_ref(&a), None), "one left out");
+        assert_ne!(both, drawn_name(std::slice::from_ref(&a), Some(&b)), "a backdrop is no poster");
+        std::fs::write(&b, "another").unwrap();
+        assert_ne!(both, drawn_name(&[a, b], None), "replaced by one of the same name");
     }
 
     #[test]

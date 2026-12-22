@@ -1769,11 +1769,12 @@ best rated titles the viewer may see that have a poster, the best of them
 whole and in front, in the middle, the others behind it to either side,
 each smaller and partly hidden. They stand over the backdrop of the first
 of them that has one, blurred and darkened; without a backdrop, over the
-posters' own colors. A poster keeps its shape, an album's square too. The
-posters fill most of the cover's height and its middle, so the cover still
-reads on a small tile, and in an app that cuts it to a strip. A cover never
-shows a title its viewer may not see, and people who see the same titles
-get the same picture.
+posters' own colors. A poster keeps its shape. A music library's titles are
+its albums, in their square covers: few artists have a picture. The posters
+fill most of the cover's height and its middle, so the cover still reads on
+a small tile, and in an app that cuts it to a strip. A cover never shows a
+title its viewer may not see, and people who see the same titles get the
+same picture.
 
 The routes are shaped as other artwork's are: the picture under `images`,
 what it is and changing it under `artwork`, which is an administrator's, as
@@ -1782,11 +1783,12 @@ picture's address with `v`, a version that changes when what the cover
 shows does (another upload, or another title, poster or backdrop among
 those drawn). At that address the picture is kept by caches for good; at
 an older one, or without `v`, the cover answers as the one asking sees it
-now, for a few minutes. A library with no upload and no title with a
-poster has `kind` `none` and no `url`, and its picture answers `404`. As
-with other artwork, `w` asks for a width. The cover isn't part of
-`Library`: Pley's own apps show none, and the web app asks for it where an
-administrator sets it.
+now, for a few minutes. So does a cover drawn while a title's picture can't
+be read (its drive is away), without that title. A library with no upload
+and no title with a poster has `kind` `none` and no `url`, and its picture
+answers `404`. As with other artwork, `w` asks for a width. The cover isn't
+part of `Library`: Pley's own apps show none, and the web app asks for it
+where an administrator sets it.
 
 **Order.** Libraries have one shared order, chosen by administrators (new
 libraries go last). A user may choose their own (Settings → Libraries).

@@ -1504,11 +1504,11 @@ async fn picture(
                 None => listed_to(state, jellyfin, tag.ok_or(JfError::NotFound)?).await?.ok_or(JfError::NotFound)?,
             };
             let cover = crate::library_cover::cover_of(state, &viewer, number).await?.ok_or(JfError::NotFound)?;
-            let path = crate::library_cover::file(state, &cover).await?.ok_or(JfError::NotFound)?;
-            // Kept for good only under the tag of the cover it is.
-            let versioned =
-                tag.is_some_and(|tag| tag.strip_prefix(cover.version.as_str()).is_some_and(|u| u.len() == 32));
-            Ok(crate::api::collections::serve_file(state, &path, image_width(q), versioned, headers).await?)
+            let picture = crate::library_cover::picture(state, &cover).await?.ok_or(JfError::NotFound)?;
+            // Kept for good only under the tag of the cover it is, whole.
+            let versioned = picture.whole
+                && tag.is_some_and(|tag| tag.strip_prefix(cover.version.as_str()).is_some_and(|u| u.len() == 32));
+            Ok(crate::api::collections::serve_file(state, &picture.path, image_width(q), versioned, headers).await?)
         }
         Some((Kind::Collection, number)) => {
             // The user it was listed to, from its tag ([`collection_tag`]).

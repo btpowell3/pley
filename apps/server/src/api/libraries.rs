@@ -486,6 +486,7 @@ pub async fn upload_cover(
     library_or_404(&state, id).await?;
     let blob = library_cover::store_upload(&state, body).await?;
     library_cover::set_custom(&state.db, id, Some(&blob)).await?;
+    state.events.send(ServerEvent::LibraryChanged { library_id: id });
     cover_detail(&state, &admin, id).await
 }
 
@@ -498,6 +499,7 @@ pub async fn reset_cover(
 ) -> ApiResult<Json<LibraryCover>> {
     library_or_404(&state, id).await?;
     library_cover::set_custom(&state.db, id, None).await?;
+    state.events.send(ServerEvent::LibraryChanged { library_id: id });
     cover_detail(&state, &admin, id).await
 }
 
@@ -516,11 +518,11 @@ pub async fn image(
     }
     let width = query.get("w").and_then(|w| w.parse::<u32>().ok()).filter(|w| *w > 0);
     let cover = library_cover::cover_of(&state, &user, id).await?.ok_or_else(|| AppError::not_found("no artwork"))?;
-    let path = library_cover::file(&state, &cover).await?.ok_or_else(|| AppError::not_found("no artwork"))?;
-    // Kept for good only at the address of the cover it is: a drawn one
-    // changes with the titles, and an older address answers with today's.
-    let versioned = query.get("v") == Some(&cover.version);
-    super::collections::serve_file(&state, &path, width, versioned, &headers).await
+    let picture = library_cover::picture(&state, &cover).await?.ok_or_else(|| AppError::not_found("no artwork"))?;
+    // Kept for good only at the address of the cover it is, whole: a drawn
+    // one changes with the titles, and an older address answers with today's.
+    let versioned = picture.whole && query.get("v") == Some(&cover.version);
+    super::collections::serve_file(&state, &picture.path, width, versioned, &headers).await
 }
 
 #[derive(Serialize)]
