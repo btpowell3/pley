@@ -63,10 +63,13 @@ also work, through the [compatibility APIs](docs/COMPATIBILITY.md).
 - [Unraid](deploy/unraid/README.md)
 - [Synology](deploy/synology/README.md)
 - [Windows](deploy/windows/README.md)
-- [Linux and macOS](deploy/README.md)
+- [macOS](deploy/macos/README.md)
+- [Linux](deploy/linux/README.md)
 
 Then [first start](docs/CONFIGURATION.md#first-start), and
 [moving from Plex](docs/MOVING_FROM_PLEX.md) if you're coming from it.
+[Running Pley](deploy/README.md) covers ports, remote access and reverse
+proxies.
 
 ## Architecture
 
