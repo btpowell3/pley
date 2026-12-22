@@ -67,6 +67,7 @@ fn movie(id: i64) -> Option<Value> {
         "backdrop_path": null,
         "imdb_id": imdb,
         "release_dates": {"results": [
+            {"iso_3166_1": "IT", "release_dates": [{"certification": ""}, {"certification": " "}]},
             {"iso_3166_1": "GB", "release_dates": [{"certification": ""}, {"certification": "15"}]},
             {"iso_3166_1": "US", "release_dates": [{"certification": "R"}]}
         ]},
@@ -209,7 +210,9 @@ fn answer(path: &str, query: &[(String, String)], added: bool) -> Option<Value> 
             "poster_path": null,
             "backdrop_path": null,
             "external_ids": {"imdb_id": "tt0411008", "tvdb_id": 73739},
-            "content_ratings": {"results": [{"iso_3166_1": "US", "rating": "TV-14"}]},
+            "content_ratings": {"results": [
+                {"iso_3166_1": "IT", "rating": ""}, {"iso_3166_1": "US", "rating": "TV-14"}
+            ]},
             "aggregate_credits": {"cast": [{"id": 1, "name": "Matthew Fox", "profile_path": null,
                                             "roles": [{"character": "Jack Shephard", "episode_count": 2}], "order": 0}]},
             "created_by": [{"id": 2, "name": "J. J. Abrams", "profile_path": null}]
@@ -619,6 +622,26 @@ async fn certifications_follow_the_region_and_edits_survive_refreshes() {
     app.patch(&format!("/api/items/{alien}"), &admin, json!({"title": null})).await;
     let item = refreshed(&app, &admin, alien, |i| i["title"] == "Alien" && i["summary"] == "Mine.").await;
     assert_eq!(item["locked_fields"], json!(["summary"]));
+}
+
+#[tokio::test]
+async fn a_country_with_only_blank_certifications_takes_the_us_ones() {
+    let (app, _tmdb, admin, movies) = world().await;
+    app.put("/api/settings", &admin, json!({"metadata_language": "it-IT"})).await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("tv/Lost (2004)/Season 01/Lost - S01E01.mkv", 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let (alien, lost) = (app.ids(movies, &admin).await["Alien"], app.ids(tv, &admin).await["Lost"]);
+    let (teen, _) = app.user(&admin, "teen", json!({"max_age": 17})).await;
+    for (id, rating) in [(alien, "R"), (lost, "TV-14")] {
+        let item = app.get(&format!("/api/items/{id}"), &teen).await;
+        assert_eq!(item.status, StatusCode::OK, "{rating} is within the limit");
+        assert_eq!(
+            (&item.body["content_rating"], &item.body["content_rating_country"]),
+            (&json!(rating), &json!("US")),
+            "read with the US's ages"
+        );
+    }
 }
 
 #[tokio::test]

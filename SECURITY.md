@@ -53,7 +53,8 @@ protect your server.
   wherever the request seems to come from: Docker, reverse proxies and DNS
   rebinding can make the internet look local.
 - Guesses are limited to 5 every 15 minutes from each address (behind a
-  proxy, each client's), and 1,000 from all of them.
+  proxy, each client's; an IPv6 /64 on the internet counts as one), and
+  1,000 from all of them.
 - A restart makes a new code.
 
 ### Passwords and PINs
@@ -61,8 +62,8 @@ protect your server.
 - Passwords are hashed with Argon2id. They need at least 8 characters, and
   can't be the username or a common password.
 - Sign-ins are limited to 5 failures every 15 minutes per account from each
-  address, and 50 from all addresses, so someone guessing elsewhere doesn't
-  lock the owner out.
+  address (an IPv6 /64 on the internet counts as one), and 50 from all
+  addresses, so someone guessing elsewhere doesn't lock the owner out.
 - PINs, and the current password when changing it, are limited to 5 failures
   every 15 minutes per account.
 - A password or PIN check Pley couldn't run (too busy, or out of memory)
@@ -150,7 +151,8 @@ protect your server.
   list.
 - A session that is signed out, or whose account is disabled or changed,
   stops working at once, even one being checked at that moment. Its event
-  streams end within 30 seconds, when they check it again.
+  streams, and a Live TV channel's stream it is reading, end within 30
+  seconds, when they check it again.
 - Switching from a restricted profile to one that can see more (an
   administrator, a higher age limit, other libraries, fewer labels it
   never sees or more it always sees) takes that profile's PIN, or its

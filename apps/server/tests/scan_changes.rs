@@ -67,6 +67,13 @@ async fn rename(from: &Path, to: &Path) {
     std::fs::rename(from, to).unwrap();
 }
 
+/// Scans where `settled` changed, while the library changes elsewhere.
+async fn settled(app: &TestApp, lib: i64, settled: &[&str]) {
+    let paths: Vec<PathBuf> = settled.iter().map(|rel| app.media.path().join(rel)).collect();
+    app.state.scanner.enqueue_settled(lib, paths);
+    app.wait_for_scans().await;
+}
+
 /// Languages of the sidecar subtitles of an item's first file.
 async fn subtitles(app: &TestApp, admin: &str, item: i64) -> Vec<String> {
     let item = app.get(&format!("/api/items/{item}"), admin).await;
@@ -77,6 +84,84 @@ async fn subtitles(app: &TestApp, admin: &str, item: i64) -> Vec<String> {
         .filter(|s| s["external"] == json!(true))
         .map(|s| s["language"].as_str().unwrap_or("?").to_owned())
         .collect()
+}
+
+#[tokio::test]
+async fn what_settled_is_scanned_without_what_is_still_being_copied() {
+    let (app, admin) = app().await;
+    app.media_file("movies/Film One (2001)/Film One (2001).mkv", 1001);
+    let lib = library(&app, &admin, "movies", "movies").await;
+
+    // Two films still being copied, and one that is there, which was
+    // unpacked under another name.
+    app.media_file("movies/Copying (2003)/Copying (2003).mkv", 512);
+    app.media_file("movies/Copying too (2004).mkv", 513);
+    app.media_file("movies/Film Three (2005)/Film Three (2005).mkv", 1003);
+    settled(&app, lib, &["movies/_UNPACK_Film Three", "movies/Film Three (2005)"]).await;
+    assert_eq!(listed(&app, &admin, lib).await, ["Film One", "Film Three"]);
+
+    // The library folder itself would have all of it looked at.
+    settled(&app, lib, &["movies"]).await;
+    assert_eq!(listed(&app, &admin, lib).await, ["Film One", "Film Three"]);
+    changed(&app, lib, &["movies"]).await;
+    assert_eq!(listed(&app, &admin, lib).await, ["Copying", "Copying too", "Film One", "Film Three"]);
+}
+
+/// What a file was moved to may still be changing: its title isn't taken
+/// for gone, nor for a new one, and stays on My List.
+#[tokio::test]
+async fn a_file_moved_while_the_library_changes_keeps_its_title() {
+    let (app, admin) = app().await;
+    app.media_file("movies/Action/Film One (2001).mkv", 1001);
+    app.media_file("movies/Comedy/Film Two (2002).mkv", 1002);
+    app.media_file("movies/Film Three (2003)/Film Three (2003).mkv", 1003);
+    app.media_file("movies/Film Four (2004)/Film Four (2004).mkv", 1004);
+    let lib = library(&app, &admin, "movies", "movies").await;
+    app.state.store.fingerprint_pending().await;
+    for item in app.ids(lib, &admin).await.values() {
+        let reply = app.put(&format!("/api/watchlist/{item}"), &admin, json!({})).await;
+        assert!(reply.status.is_success(), "{}", reply.text());
+    }
+    let media = app.media.path().join("movies");
+    let all = ["Film Four", "Film One", "Film Three", "Film Two"];
+
+    // To a folder that is still changing, from one where another came.
+    rename(&media.join("Action/Film One (2001).mkv"), &media.join("Comedy/Film One (2001).mkv")).await;
+    app.media_file("movies/Action/Film Five (2005).mkv", 1005);
+    settled(&app, lib, &["movies/Action"]).await;
+    assert_eq!(listed(&app, &admin, lib).await, all);
+    // A folder renamed, both names of it quiet.
+    rename(&media.join("Film Three (2003)"), &media.join("Film Three (2006)")).await;
+    settled(&app, lib, &["movies/Film Three (2003)", "movies/Film Three (2006)"]).await;
+    assert_eq!(listed(&app, &admin, lib).await, all);
+    // Copied first, and deleted later.
+    app.media_file("movies/Film Four (2007)/Film Four (2007).mkv", 1004);
+    settled(&app, lib, &["movies/Film Four (2007)"]).await;
+    assert_eq!(listed(&app, &admin, lib).await, all);
+    for _ in 0..100 {
+        if std::fs::remove_dir_all(media.join("Film Four (2004)")).is_ok() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+
+    changed(
+        &app,
+        lib,
+        &[
+            "movies/Action",
+            "movies/Comedy",
+            "movies/Film Three (2003)",
+            "movies/Film Three (2006)",
+            "movies/Film Four (2004)",
+            "movies/Film Four (2007)",
+        ],
+    )
+    .await;
+    assert_eq!(listed(&app, &admin, lib).await, ["Film Five", "Film Four", "Film One", "Film Three", "Film Two"]);
+    let mut kept = titles(&app.get("/api/watchlist", &admin).await.body["items"]);
+    kept.sort();
+    assert_eq!(kept, all);
 }
 
 #[tokio::test]

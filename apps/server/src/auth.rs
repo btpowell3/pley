@@ -668,8 +668,13 @@ impl AuthService {
     /// The user of a session token. Never of an app's token: those go
     /// through [`AuthService::validate_app`].
     pub async fn validate(&self, token: &str) -> Option<AuthUser> {
+        self.session_user(token).await.ok().flatten()
+    }
+
+    /// [`Self::validate`], or why that isn't known.
+    pub async fn session_user(&self, token: &str) -> sqlx::Result<Option<AuthUser>> {
         if token.starts_with(APP_TOKEN_PREFIX) {
-            return None;
+            return Ok(None);
         }
         let key = hash_token(token);
         let now = now();
@@ -677,7 +682,7 @@ impl AuthService {
             && entry.cached_at.elapsed() < CACHE_TTL
             && entry.expires_at > now
         {
-            return Some(entry.user.clone());
+            return Ok(Some(entry.user.clone()));
         }
         // Read before the database: a sign-out or a forget that lands while
         // the query runs keeps what it read out of the cache.
@@ -692,8 +697,7 @@ impl AuthService {
             )))
             .bind(&key)
             .fetch_optional(&self.db.read)
-            .await
-            .ok()?;
+            .await?;
         #[cfg(test)]
         {
             let gate = self.pauses.after_query.lock().take();
@@ -706,11 +710,11 @@ impl AuthService {
             row
         else {
             self.cache.remove(&key);
-            return None;
+            return Ok(None);
         };
         if expires_at <= now || disabled || (no_two_step && self.two_step_required()) {
             self.cache.remove(&key);
-            return None;
+            return Ok(None);
         }
         let user = AuthUser {
             id,
@@ -739,7 +743,7 @@ impl AuthService {
             CachedSession { user: user.clone(), expires_at, cached_at: Instant::now(), touched_at },
             epoch,
         );
-        Some(user)
+        Ok(Some(user))
     }
 
     /// Caches a session read while the epoch was `epoch`, unless something

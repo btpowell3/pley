@@ -102,6 +102,11 @@ struct ScanRequest {
     /// Nothing but a scan of where paths changed was asked: none is needed
     /// when they changed only where scans never look.
     changes_only: bool,
+    /// The library is still changing elsewhere, and is scanned again with the
+    /// rest once it is quiet. Until then files are half copied, and half
+    /// moved: this scan never looks at all of the library, and writes nothing
+    /// when a file it looks at went or may be another's copy.
+    meanwhile: bool,
     /// Then fetch metadata for the titles that have none.
     metadata: bool,
     /// Fetch every title's metadata again, not only what has none. Apart
@@ -112,7 +117,7 @@ struct ScanRequest {
 
 impl ScanRequest {
     fn new(library_id: i64, force: bool, files: bool, metadata: bool, refetch: bool) -> Self {
-        Self { library_id, force, files, changed: None, changes_only: false, metadata, refetch }
+        Self { library_id, force, files, changed: None, changes_only: false, meanwhile: false, metadata, refetch }
     }
 
     /// Two requests for one library as one: what either asked for. Files
@@ -134,6 +139,11 @@ impl ScanRequest {
             (_, false) => self.changed.take(),
         };
         self.changes_only &= other.changes_only;
+        self.meanwhile = match (self.files, other.files) {
+            (true, true) => self.meanwhile && other.meanwhile,
+            (true, false) => self.meanwhile,
+            (false, _) => other.meanwhile,
+        };
         self.force |= other.force;
         self.files |= other.files;
         self.metadata |= other.metadata;
@@ -400,6 +410,18 @@ impl Scanner {
         self.request(request, false);
     }
 
+    /// Scans where `paths` changed in a library that is still changing
+    /// elsewhere, as [`Self::enqueue_changes`] will with the rest.
+    pub fn enqueue_settled(&self, library_id: i64, paths: Vec<PathBuf>) {
+        let request = ScanRequest {
+            changed: Some(paths),
+            changes_only: true,
+            meanwhile: true,
+            ..ScanRequest::new(library_id, false, true, true, false)
+        };
+        self.request(request, false);
+    }
+
     /// Scans a library just added: a first scan from the moment it's
     /// queued, so Home lists it while it waits behind another.
     pub fn enqueue_new(&self, library_id: i64) {
@@ -622,26 +644,39 @@ impl Scanner {
         // it was never scanned or every file is probed again.
         let scope = match &req.changed {
             Some(paths) if req.files && !force && lib.scanned_at.is_some() => {
-                let (roots, kind, paths) = (lib.paths(), lib.kind(), paths.clone());
-                crate::util::blocking(move || Ok(Scope::of(&roots, kind, &paths))).await?
+                let (roots, kind, mut paths, meanwhile) = (lib.paths(), lib.kind(), paths.clone(), req.meanwhile);
+                crate::util::blocking(move || {
+                    // For what went, the library folder's own files are
+                    // looked at too: that waits for the rest.
+                    if meanwhile {
+                        paths.retain(|path| path.exists());
+                    }
+                    Ok(Scope::of(&roots, kind, &paths))
+                })
+                .await?
             }
             _ => None,
         };
         // Changes only where scans never look (a NAS's thumbnails, a recycle
         // bin) change nothing.
-        if scope.as_ref().is_some_and(Scope::is_empty) && req.changes_only {
+        let idle = scope.as_ref().map_or(req.meanwhile, Scope::is_empty);
+        if idle && req.changes_only {
             return Ok(None);
         }
         self.events.send(ServerEvent::ScanStarted { library_id });
+        let nothing = || (Totals::default(), Phases { changed: Some(0), ..Default::default() }, 0, 0);
         let (totals, mut phases, processed, total) = match scope {
-            Some(scope) if scope.is_empty() => {
-                (Totals::default(), Phases { changed: Some(0), ..Default::default() }, 0, 0)
-            }
+            _ if idle => nothing(),
             // All of the library, where the part that changed isn't enough.
             mut scope if req.files => loop {
-                if let Some(scanned) = self.scan_files(&lib, force, scope.take()).await? {
+                if let Some(scanned) = self.scan_files(&lib, force, scope.take(), req.meanwhile).await? {
                     break scanned;
                 }
+                if req.meanwhile {
+                    tracing::info!("library {library_id}: this waits until it no longer changes");
+                    break nothing();
+                }
+                tracing::info!("library {library_id}: scanning all of it");
             },
             _ => (Totals::default(), Phases::default(), 0, 0),
         };
@@ -712,12 +747,14 @@ impl Scanner {
     /// With a `scope`, only that part of the library. Gives the totals, the
     /// phases' times, and the files probed of those to probe; `None`, with
     /// nothing written, when that part isn't enough: a file may have moved
-    /// to or from the rest of the library ([`half_a_move`]).
+    /// to or from the rest of the library ([`Scope::missed`],
+    /// [`half_a_move`]), or may yet, `meanwhile`.
     async fn scan_files(
         &self,
         lib: &LibraryRow,
         force: bool,
         scope: Option<Scope>,
+        meanwhile: bool,
     ) -> anyhow::Result<Option<(Totals, Phases, u64, u64)>> {
         let library_id = lib.id;
         let kind = lib.kind();
@@ -745,7 +782,7 @@ impl Scanner {
         // Sidecar files are indexed once: matching them file by file against
         // the whole library made every scan quadratic in its size.
         phase = Instant::now();
-        let (mut walked, sidecars, scope, folder_ids) = {
+        let walk = {
             let roots = roots.clone();
             let known: Vec<String> =
                 if scope.is_some() { existing.iter().map(|file| file.path.clone()).collect() } else { Vec::new() };
@@ -753,7 +790,6 @@ impl Scanner {
                 // Of the library folders that were the same folders before
                 // and after the walk (not mounted or unmounted meanwhile).
                 let before: Vec<_> = roots.iter().map(|root| super::walk::folder_id(root)).collect();
-                let mut scope = scope;
                 let mut walked = match &scope {
                     Some(scope) => walk_part(&roots, kind, scope.parts()),
                     None => walk(&roots, kind),
@@ -762,9 +798,8 @@ impl Scanner {
                 // a change naming it may be anywhere in the library under
                 // another name: only all of it tells.
                 if scope.as_ref().is_some_and(|scope| scope.missed(&walked.listed, known.iter().map(String::as_str))) {
-                    tracing::info!("library {library_id}: changes went unnoticed, scanning all of it");
-                    scope = None;
-                    walked = walk(&roots, kind);
+                    tracing::info!("library {library_id}: changes went unnoticed");
+                    return Ok(None);
                 }
                 let sidecars = Sidecars::new(std::mem::take(&mut walked.sidecars));
                 let folder_ids: HashMap<PathBuf, super::walk::FolderId> = roots
@@ -775,10 +810,11 @@ impl Scanner {
                         (super::walk::folder_id(root) == Some(id)).then(|| (root.clone(), id))
                     })
                     .collect();
-                Ok((walked, Arc::new(sidecars), scope.map(Arc::new), folder_ids))
+                Ok(Some((walked, Arc::new(sidecars), scope.map(Arc::new), folder_ids)))
             })
             .await?
         };
+        let Some((mut walked, sidecars, scope, folder_ids)) = walk else { return Ok(None) };
         let mut phases = Phases {
             changed: scope.as_ref().map(|scope| scope.len()),
             folders: walked.folders,
@@ -913,13 +949,23 @@ impl Scanner {
         // and its title's state (see `Writer::write` and `relink`).
         let new: Vec<&FoundFile> =
             to_process.iter().filter(|f| !existing_by_path.contains_key(path_str(&f.path).as_str())).collect();
+        // While the library changes, what went may be on its way elsewhere in
+        // it, and a new file the size of another a copy that takes its place:
+        // both ends are told together once the library is quiet.
+        if meanwhile {
+            let sizes: HashSet<i64> = outside.iter().map(|file| file.size).collect();
+            if !vanished.is_empty() || new.iter().any(|file| sizes.contains(&file.size)) {
+                tracing::info!("library {library_id}: a file may be on its way elsewhere");
+                return Ok(None);
+            }
+        }
         let moved = moved_files(&self.db, &vanished, &new).await?;
         // A scan of part of the library may see one end of a move only: a
         // title left without files, whose file came where no change named,
         // or a new file that went from where none did. All of the library
         // shows both, and the title keeps what was done with it.
         if scope.is_some() && half_a_move(&existing, &outside, &vanished, &new, &moved).await? {
-            tracing::info!("library {library_id}: a file may have moved where no change named, scanning all of it");
+            tracing::info!("library {library_id}: a file may have moved where no change named");
             return Ok(None);
         }
         // Its bytes are the same: what probing found in it stands, unless
@@ -995,9 +1041,7 @@ impl Scanner {
             match super::shows::plan(&self.db, scan, &self.show_nfos).await? {
                 Some(planned) => (placement, moves) = planned,
                 None => {
-                    tracing::info!(
-                        "library {library_id}: a show's folders change where it has others, scanning all of it"
-                    );
+                    tracing::info!("library {library_id}: a show's folders change where it has others");
                     return Ok(None);
                 }
             }
@@ -3460,6 +3504,22 @@ mod tests {
         refresh.merge(changed(&["/m/A"]));
         assert_eq!(refresh.changed, Some(vec![PathBuf::from("/m/A")]));
         assert!(refresh.files && refresh.refetch);
+        // Any other scan of its files makes it one of all that changed.
+        let settled = ScanRequest { meanwhile: true, ..changed(&["/m/A"]) };
+        for (other, meanwhile) in [
+            (settled.clone(), true),
+            (ScanRequest::new(1, false, false, true, true), true),
+            (changed(&["/m/B"]), false),
+            (ScanRequest::new(1, false, true, true, false), false),
+        ] {
+            let (mut one, mut two) = (settled.clone(), other.clone());
+            one.merge(other);
+            two.merge(settled.clone());
+            assert_eq!((one.meanwhile, two.meanwhile), (meanwhile, meanwhile));
+        }
+        let mut metadata = ScanRequest::new(1, false, false, true, false);
+        metadata.merge(ScanRequest::new(1, false, false, true, true));
+        assert!(!metadata.meanwhile, "a scan of no files is of the whole library");
         // A scan of the whole library takes in what changed, either way.
         let mut whole = ScanRequest::new(1, false, true, true, false);
         whole.merge(changed(&["/m/A"]));

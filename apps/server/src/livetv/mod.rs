@@ -797,7 +797,7 @@ impl LiveTv {
         self.settings.read().clone()
     }
 
-    pub async fn save_settings(&self, settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
+    pub async fn save_settings(self: &Arc<Self>, settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
         settings.check()?;
         let json = serde_json::to_string(&settings).map_err(|e| AppError::Internal(e.into()))?;
         sqlx::query(
@@ -811,30 +811,68 @@ impl LiveTv {
         let settings = Arc::new(settings);
         *self.settings.write() = settings.clone();
         self.changed();
+        self.end_revoked().await;
         Ok(settings)
     }
 
-    /// Whether `user` may watch Live TV.
+    /// Ends what the accounts that may no longer watch Live TV are watching:
+    /// who may is asked as they start, and a stream goes on for hours.
+    pub async fn end_revoked(self: &Arc<Self>) {
+        let ending = self.tuners.watchers().into_iter().map(|user_id| self.end_if_revoked(user_id));
+        futures::future::join_all(ending).await;
+    }
+
+    /// Ends what `user_id` is watching if it may no longer watch Live TV. In a
+    /// task of its own: the request that took it may be dropped as this
+    /// waits, and nothing would ask again.
+    pub async fn end_if_revoked(self: &Arc<Self>, user_id: i64) {
+        let this = self.clone();
+        let _ = tokio::spawn(async move { this.end_unless_allowed(user_id).await }).await;
+    }
+
+    async fn end_unless_allowed(&self, user_id: i64) {
+        let may = match AuthUser::load(&self.db, user_id).await {
+            Ok(Some(user)) => self.allowed(&user).await,
+            // Disabled or deleted.
+            Ok(None) => Ok(false),
+            Err(err) => Err(err),
+        };
+        match may {
+            Ok(true) => {}
+            Ok(false) => {
+                if self.tuners.stop_user(user_id) {
+                    tracing::info!(user = user_id, "Live TV was taken from an account watching it: stopped");
+                }
+            }
+            Err(err) => tracing::warn!("whether account {user_id} may still watch Live TV isn't known: {err}"),
+        }
+    }
+
     /// Whether `user` may watch Live TV: administrators always (whatever
     /// signed them in), the people let in or kept out by name as they were,
     /// and the rest as `access` says.
     pub async fn may_watch(&self, user: &AuthUser) -> bool {
+        self.allowed(user).await.unwrap_or(false)
+    }
+
+    /// [`Self::may_watch`], or why that isn't known.
+    pub(crate) async fn allowed(&self, user: &AuthUser) -> sqlx::Result<bool> {
         let settings = self.settings();
         if user.is_admin || self.account_is_admin(user.id).await {
-            return true;
+            return Ok(true);
         }
         if settings.denied_users.contains(&user.id) {
-            return false;
+            return Ok(false);
         }
         if settings.allowed_users.contains(&user.id) {
-            return true;
+            return Ok(true);
         }
         let age = user.max_age.is_none() || settings.age_limited;
-        match settings.access {
+        Ok(match settings.access {
             Access::Admins => false,
-            Access::Home => age && self.in_home(user.id).await,
+            Access::Home => age && self.in_home(user.id).await?,
             Access::Everyone => age,
-        }
+        })
     }
 
     pub async fn check_access(&self, user: &AuthUser) -> Result<(), AppError> {
@@ -868,14 +906,12 @@ impl LiveTv {
     }
 
     /// Whether the account is one of the household's (in Home).
-    async fn in_home(&self, user_id: i64) -> bool {
-        sqlx::query_scalar::<_, bool>("SELECT home FROM users WHERE id = ?")
+    async fn in_home(&self, user_id: i64) -> sqlx::Result<bool> {
+        let home = sqlx::query_scalar::<_, bool>("SELECT home FROM users WHERE id = ?")
             .bind(user_id)
             .fetch_optional(&self.db.read)
-            .await
-            .ok()
-            .flatten()
-            .unwrap_or(false)
+            .await?;
+        Ok(home.unwrap_or(false))
     }
 
     /// Reads sources that are due, every minute, until `stopping`.

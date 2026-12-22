@@ -607,7 +607,7 @@ One input at a time; a second is `400`.
   (often 2 s) when copied. Segments older than `window_seconds` are deleted.
   The first playlist is answered once 2 s of media is made.
 - A transcode takes a transcode slot (`503 busy` when none is free); a copy
-  doesn't.
+  doesn't. With every hardware session in use, x264 makes the transcode.
 - The input ending, saying nothing for 20 s, or `DELETE` ends the channel. A
   channel nobody read anything of for 90 s is stopped.
 - `LiveStatus` gives `state` (`waiting`, `running`, `ended`, `failed`), the

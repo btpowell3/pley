@@ -2179,6 +2179,7 @@ impl Run {
             self.state.auth.forget_user(id);
             self.state.events.send(ServerEvent::OwnLibrariesChanged { user_id: id });
             self.state.events.send(ServerEvent::RequestsSettingsChanged { user_id: Some(id) });
+            self.state.live.end_if_revoked(id).await;
         }
         report.max_age = max_age;
         report.show_labels = limits.show.clone();

@@ -6,6 +6,12 @@
 //! A notification rescans only where it changed ([`super::scope`]); the
 //! periodic scan, and a burst of more changes than notifications are sure to
 //! carry, rescan the whole library.
+//!
+//! A library is rescanned once it goes quiet, so a file still being copied
+//! isn't read half-way. One that keeps changing (a long copy, a download)
+//! has the titles that no longer do rescanned meanwhile
+//! ([`Changes::take_settled`]), which adds and updates titles and takes
+//! none away.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -18,11 +24,15 @@ use tokio::sync::mpsc;
 
 use super::scanner::Scanner;
 use super::scope::MOST_PATHS;
+use super::walk::is_subtitle_folder;
 use super::{LibraryRow, get_library, list_libraries};
 use crate::db::Db;
 use crate::settings::SettingsStore;
 
 const QUIET_PERIOD: Duration = Duration::from_secs(10);
+/// How long changes wait for the whole library to go quiet before the
+/// titles that are quiet are rescanned without the others.
+const LONGEST_WAIT: Duration = Duration::from_secs(5 * 60);
 
 /// What the file system says.
 #[derive(Debug)]
@@ -36,18 +46,72 @@ enum Notice {
 /// What changed in a library since it was last rescanned.
 #[derive(Debug)]
 struct Changes {
+    /// When the wait began, and the last change.
+    since: Instant,
+    last: Instant,
     /// The paths that changed; `None`: anything may have.
     paths: Option<BTreeSet<PathBuf>>,
+    /// What changed directly in the library's folders: titles' folders, and
+    /// files of the library folder's own.
+    entries: HashMap<PathBuf, Entry>,
+}
+
+/// An entry of a library folder, or something in it, that changed.
+#[derive(Debug)]
+struct Entry {
+    last: Instant,
+    /// Something in it changed: it is a folder.
+    folder: bool,
 }
 
 impl Changes {
-    fn add(&mut self, path: PathBuf) {
+    fn new(at: Instant) -> Self {
+        Self { since: at, last: at, paths: Some(BTreeSet::new()), entries: HashMap::new() }
+    }
+
+    /// `path`, in the library folder `root`, changed.
+    fn add(&mut self, root: &Path, path: PathBuf) {
+        let mut names = path.strip_prefix(root).into_iter().flat_map(Path::components);
+        if let Some(name) = names.next() {
+            let entry = self.entries.entry(root.join(name)).or_insert(Entry { last: self.last, folder: false });
+            entry.last = self.last;
+            // Subtitles beside the library folder's own files are theirs.
+            let own = name.as_os_str().to_str().is_some_and(is_subtitle_folder);
+            entry.folder |= names.next().is_some() && !own;
+        }
         if let Some(paths) = &mut self.paths {
             paths.insert(path);
             if paths.len() > MOST_PATHS {
                 self.paths = None;
             }
         }
+    }
+
+    /// What is quiet at `now` of a library whose changes have waited
+    /// [`LONGEST_WAIT`], to be rescanned without the rest: titles' folders
+    /// each on its own, and the files of the library folder's own (with
+    /// folders moved in whole) together, as they are rescanned. Given once,
+    /// unless it changes again; the rescan of the library once it is quiet
+    /// looks at it with the rest.
+    fn take_settled(&mut self, now: Instant) -> Vec<PathBuf> {
+        if now.duration_since(self.since) < LONGEST_WAIT {
+            return Vec::new();
+        }
+        let quiet = |entry: &Entry| now.duration_since(entry.last) >= QUIET_PERIOD;
+        let own_quiet = self.entries.values().filter(|entry| !entry.folder).all(quiet);
+        let settled: Vec<PathBuf> = self
+            .entries
+            .iter()
+            .filter(|(_, entry)| quiet(entry) && (entry.folder || own_quiet))
+            .map(|(path, _)| path.clone())
+            .take(MOST_PATHS)
+            .collect();
+        // None: looked at again in a while, not at every change.
+        self.since = if settled.is_empty() { self.since + QUIET_PERIOD } else { now };
+        for entry in &settled {
+            self.entries.remove(entry);
+        }
+        settled
     }
 }
 
@@ -140,7 +204,7 @@ impl LibraryWatcher {
     }
 
     async fn debounce(self: Arc<Self>, mut rx: mpsc::UnboundedReceiver<Notice>) {
-        let mut pending: HashMap<i64, (Instant, Changes)> = HashMap::new();
+        let mut pending: HashMap<i64, Changes> = HashMap::new();
         loop {
             tokio::select! {
                 notice = rx.recv() => {
@@ -152,19 +216,39 @@ impl LibraryWatcher {
                 // change comes.
                 _ = tokio::time::sleep(Duration::from_secs(1)), if !pending.is_empty() => {}
             }
-            let due: Vec<i64> =
-                pending.iter().filter(|(_, (at, _))| at.elapsed() >= QUIET_PERIOD).map(|(id, _)| *id).collect();
+            let now = Instant::now();
+            let due: Vec<i64> = pending
+                .iter()
+                .filter(|(_, changes)| {
+                    now.duration_since(changes.last) >= QUIET_PERIOD
+                        || now.duration_since(changes.since) >= LONGEST_WAIT
+                })
+                .map(|(id, _)| *id)
+                .collect();
             let interval = self.settings.get().scan_interval_minutes as i64 * 60;
             for id in due {
+                let Some(changes) = pending.get_mut(&id) else { continue };
+                let quiet = now.duration_since(changes.last) >= QUIET_PERIOD;
                 // Try again once the running scan finished, or once a library
                 // whose last scan failed has waited.
                 if self.scanner.is_scanning(id) || self.scanner.backing_off(id, interval) {
-                    if let Some((at, _)) = pending.get_mut(&id) {
-                        *at = Instant::now();
+                    if quiet {
+                        (changes.since, changes.last) = (now, now);
                     }
                     continue;
                 }
-                let Some((_, changes)) = pending.remove(&id) else { continue };
+                if !quiet {
+                    let settled = changes.take_settled(now);
+                    if !settled.is_empty() {
+                        tracing::info!(
+                            "library {id} keeps changing: rescanning the {} places in it that don't",
+                            settled.len()
+                        );
+                        self.scanner.enqueue_settled(id, settled);
+                    }
+                    continue;
+                }
+                let Some(changes) = pending.remove(&id) else { continue };
                 match changes.paths {
                     Some(paths) => {
                         tracing::info!("changes detected in library {id} at {} paths, rescanning there", paths.len());
@@ -214,16 +298,16 @@ impl LibraryWatcher {
 
 /// Notes `notice`, come `at`, in the changes `pending` for the libraries of
 /// `roots`: a change waits for its library to go quiet again.
-fn note(pending: &mut HashMap<i64, (Instant, Changes)>, roots: &[(PathBuf, i64)], notice: Notice, at: Instant) {
-    fn changes(pending: &mut HashMap<i64, (Instant, Changes)>, id: i64, at: Instant) -> &mut Changes {
-        let (noticed, changes) = pending.entry(id).or_insert_with(|| (at, Changes { paths: Some(BTreeSet::new()) }));
-        *noticed = at;
+fn note(pending: &mut HashMap<i64, Changes>, roots: &[(PathBuf, i64)], notice: Notice, at: Instant) {
+    fn changes(pending: &mut HashMap<i64, Changes>, id: i64, at: Instant) -> &mut Changes {
+        let changes = pending.entry(id).or_insert_with(|| Changes::new(at));
+        changes.last = at;
         changes
     }
     match notice {
         Notice::Changed(path) => {
-            if let Some(id) = library_of(roots, &path) {
-                changes(pending, id, at).add(path);
+            if let Some((root, id)) = root_of(roots, &path) {
+                changes(pending, *id, at).add(root, path);
             }
         }
         Notice::Missed(paths) if paths.is_empty() => {
@@ -244,15 +328,19 @@ fn note(pending: &mut HashMap<i64, (Instant, Changes)>, roots: &[(PathBuf, i64)]
     }
 }
 
-/// The library a changed path belongs to. Library folders can be nested:
-/// the deepest folder holding the path wins (then the oldest library),
-/// whatever order the libraries are listed in.
-fn library_of(roots: &[(PathBuf, i64)], path: &Path) -> Option<i64> {
+/// The library folder a changed path is in, and its library. Library folders
+/// can be nested: the deepest folder holding the path wins (then the oldest
+/// library), whatever order the libraries are listed in.
+fn root_of<'a>(roots: &'a [(PathBuf, i64)], path: &Path) -> Option<&'a (PathBuf, i64)> {
     roots
         .iter()
         .filter(|(root, _)| path.starts_with(root))
         .max_by_key(|(root, id)| (root.components().count(), std::cmp::Reverse(*id)))
-        .map(|(_, id)| *id)
+}
+
+/// The library a changed path belongs to ([`root_of`]).
+fn library_of(roots: &[(PathBuf, i64)], path: &Path) -> Option<i64> {
+    root_of(roots, path).map(|(_, id)| *id)
 }
 
 #[cfg(test)]
@@ -309,9 +397,8 @@ mod tests {
         note(&mut pending, &roots, changed("/media/elsewhere/x.mkv"), start);
         let later = start + Duration::from_secs(3);
         note(&mut pending, &roots, changed("/media/tv/Show/Season 1/Show - S01E01.mkv"), later);
-        let paths = |id: i64, pending: &HashMap<i64, (Instant, Changes)>| {
+        let paths = |id: i64, pending: &HashMap<i64, Changes>| {
             pending[&id]
-                .1
                 .paths
                 .as_ref()
                 .map(|paths| paths.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>())
@@ -324,7 +411,7 @@ mod tests {
                 "/media/movies/Film (2001)/Film (2001).mkv".into()
             ])
         );
-        assert_eq!(pending[&2].0, later, "each library goes quiet on its own");
+        assert_eq!((pending[&1].last, pending[&2].last), (start, later), "each library goes quiet on its own");
 
         // A folder of titles at once: the whole library.
         for n in 0..=MOST_PATHS {
@@ -339,5 +426,62 @@ mod tests {
         note(&mut pending, &roots, Notice::Missed(vec![PathBuf::from("/media/tv/Show")]), later);
         assert_eq!(pending.len(), 1);
         assert_eq!(paths(2, &pending), None);
+    }
+
+    #[test]
+    fn what_is_quiet_is_rescanned_without_a_long_copy_beside_it() {
+        let root = PathBuf::from("/media/movies");
+        let roots = [(root.clone(), 1)];
+        let start = Instant::now();
+        let at = |secs: u64| start + Duration::from_secs(secs);
+        let mut pending = HashMap::new();
+        let change = |pending: &mut HashMap<i64, Changes>, path: &str, secs| {
+            note(pending, &roots, Notice::Changed(root.join(path)), at(secs))
+        };
+        let settled = |pending: &mut HashMap<i64, Changes>, secs| {
+            let mut settled = pending.get_mut(&1).unwrap().take_settled(at(secs));
+            settled.sort();
+            settled
+                .iter()
+                .map(|p| p.strip_prefix("/media/movies").unwrap().to_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+
+        // Films copied one after another, one moved in whole, and a last one
+        // that takes a while.
+        change(&mut pending, "One (2001)", 0);
+        change(&mut pending, "One (2001)/One (2001).mkv", 60);
+        change(&mut pending, "Two (2002)/Two (2002).mkv", 120);
+        change(&mut pending, "Moved (2003)", 130);
+        for secs in 130..=600 {
+            change(&mut pending, "Long (2004)/Long (2004).mkv", secs);
+        }
+        assert!(settled(&mut pending, 299).is_empty(), "the library may still go quiet");
+        assert_eq!(settled(&mut pending, 600), ["Moved (2003)", "One (2001)", "Two (2002)"]);
+        // All of it is looked at again once the long one is done.
+        assert_eq!(pending[&1].paths.as_ref().map(BTreeSet::len), Some(5));
+
+        // A film in the library folder itself is read with the others there:
+        // none is while one is being copied.
+        change(&mut pending, "Loose (2005).mkv", 610);
+        change(&mut pending, "Subs/Loose (2005).srt", 610);
+        change(&mut pending, "Three (2006)/Three (2006).mkv", 610);
+        change(&mut pending, "Loose too (2007).mkv", 899);
+        change(&mut pending, "Long (2004)/Long (2004).mkv", 900);
+        assert!(settled(&mut pending, 899).is_empty(), "it waits as long again");
+        assert_eq!(settled(&mut pending, 900), ["Three (2006)"]);
+        change(&mut pending, "Long (2004)/Long (2004).mkv", 1200);
+        assert_eq!(settled(&mut pending, 1200), ["Loose (2005).mkv", "Loose too (2007).mkv", "Subs"]);
+
+        // More folders than notifications are sure to carry: the finished
+        // ones a part at a time, and the whole library once it is quiet.
+        for n in 0..=MOST_PATHS {
+            change(&mut pending, &format!("Film {n}/Film {n}.mkv"), 1210);
+        }
+        change(&mut pending, "Long (2004)/Long (2004).mkv", 1500);
+        assert_eq!(settled(&mut pending, 1500).len(), MOST_PATHS);
+        assert_eq!(pending[&1].paths, None);
+        change(&mut pending, "Long (2004)/Long (2004).mkv", 1800);
+        assert_eq!(settled(&mut pending, 1800).len(), 1);
     }
 }

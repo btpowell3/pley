@@ -12,6 +12,7 @@ use serde::Serialize;
 
 use crate::db::Db;
 use crate::error::AppError;
+use crate::oauth::devices;
 use crate::requests::RequestAccess;
 use crate::streams::SubtitleMode;
 
@@ -490,8 +491,10 @@ impl Throttle {
         source: Option<IpAddr>,
         max_overall: u32,
     ) -> Result<CountedAttempt<'_>, AppError> {
-        let source = source.map(|ip| ip.to_canonical().to_string()).unwrap_or_default();
-        let here = self.begin(&format!("{key}@{source}"))?;
+        // The source comes first: `key` holds a name as it was typed, which
+        // could end like another account's key and address.
+        let source = source.map(|ip| counted_as(ip).to_string()).unwrap_or_default();
+        let here = self.begin(&format!("from {source} {key}"))?;
         let overall = self.begin_with(key, max_overall)?;
         Ok(CountedAttempt { here, overall })
     }
@@ -515,6 +518,14 @@ impl Throttle {
             self.attempts.remove_if(key, |_, a| a.in_flight == 0 && a.failures == 0);
         }
     }
+}
+
+/// What attempts from `address` count against: the address itself, or for
+/// an IPv6 one on the internet its network, all of which one guesser has.
+/// Local and tailnet addresses, whose networks many devices share, count
+/// each on its own.
+fn counted_as(address: IpAddr) -> IpAddr {
+    if crate::setup::is_local_address(address) { address.to_canonical() } else { devices::network(address) }
 }
 
 enum Outcome {
@@ -825,6 +836,41 @@ mod tests {
             t.begin_password("amy", source).expect("allowed").failed();
         }
         assert!(t.begin_password("amy", owner).is_err());
+    }
+
+    #[test]
+    fn an_ipv6_network_counts_as_one_address() {
+        let from = |source: &str| Some(source.parse::<IpAddr>().unwrap());
+        let locked = |failures: [&str; 5], then: &str| {
+            let t = Throttle::default();
+            for source in failures {
+                t.begin_password("amy", from(source)).expect("allowed").failed();
+            }
+            t.begin_password("amy", from(then)).is_err()
+        };
+        let one_network =
+            ["2001:db8:1:2::1", "2001:db8:1:2::2", "2001:db8:1:2:a::3", "2001:db8:1:2:b::4", "2001:db8:1:2:c:d:e:f"];
+        assert!(locked(one_network, "2001:db8:1:2:ffff::6"));
+        assert!(!locked(one_network, "2001:db8:1:3::1"), "the network beside it");
+        // IPv4 addresses, written either way, stay apart.
+        assert!(locked(["::ffff:203.0.113.7"; 5], "203.0.113.7"));
+        assert!(!locked(["::ffff:203.0.113.7"; 5], "::ffff:203.0.113.8"));
+        // So do devices at home and on a tailnet, which share a network.
+        assert!(!locked(["fe80::1"; 5], "fe80::2"));
+        assert!(!locked(["fd7a:115c:a1e0:ab12::1"; 5], "fd7a:115c:a1e0:ab12::2"));
+    }
+
+    #[test]
+    fn a_name_typed_like_an_account_and_its_address_locks_nobody_out() {
+        let t = Throttle::default();
+        let guesser = Some(IpAddr::from([203, 0, 113, 7]));
+        let owner = IpAddr::from([192, 168, 1, 20]);
+        for name in [format!("amy@{owner}"), format!("from {owner} login:amy")] {
+            for _ in 0..MAX_FAILURES {
+                t.begin_password(&name, guesser).expect("allowed").failed();
+            }
+        }
+        assert!(t.begin_password("amy", Some(owner)).is_ok());
     }
 
     #[test]

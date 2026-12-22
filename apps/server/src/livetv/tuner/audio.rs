@@ -188,14 +188,14 @@ impl Rendition {
     }
 
     /// The audio segments that cover `seconds` more of the picture, whose
-    /// segment `sequence` is read alongside, as many as come by `by`. Each
-    /// may take about its own length; one that fails is read again next
-    /// time.
+    /// segment `at` (its number, and how many the picture's playlist has
+    /// after it) is read alongside, as many as come by `by`. Each may take
+    /// about its own length; one that fails is read again next time.
     pub(super) async fn take(
         &mut self,
         tuner: &Tuner,
         http: &reqwest::Client,
-        sequence: u64,
+        at: (u64, u64),
         seconds: f64,
         by: Instant,
     ) -> Vec<Sound> {
@@ -205,8 +205,8 @@ impl Rendition {
         self.ahead -= seconds;
         let mut out = Vec::new();
         let mut bytes = 0;
-        for segment in self.due(sequence) {
-            let Ok(at) = self.url.join(&segment.uri) else {
+        for segment in self.due(at) {
+            let Ok(url) = self.url.join(&segment.uri) else {
                 self.read(&segment);
                 continue;
             };
@@ -214,7 +214,7 @@ impl Rendition {
             else {
                 break;
             };
-            let read = match get_segment(tuner, http, at, wait).await {
+            let read = match get_segment(tuner, http, url, wait).await {
                 Ok(resp) => read_segment(resp, SEGMENT_BYTES).await,
                 Err(why) => Err(why),
             };
@@ -241,17 +241,13 @@ impl Rendition {
 
     /// The segments to read for the audio to catch up with the picture:
     /// from the next one, [`ROUND_SEGMENTS`] at most. At first it starts at
-    /// the picture's segment `sequence` when the two number their segments
-    /// alike, as packagers do; else as far behind its live edge as the
-    /// picture.
-    fn due(&mut self, sequence: u64) -> Vec<Segment> {
+    /// the picture's segment when the two number their segments alike, as
+    /// packagers do (its own may be listed a little later); else as far
+    /// behind its live edge as the picture.
+    fn due(&mut self, (sequence, behind): (u64, u64)) -> Vec<Segment> {
         let Some(playlist) = &self.playlist else { return Vec::new() };
         let next = *self.next.get_or_insert_with(|| {
-            if playlist.segments.iter().any(|s| s.sequence == sequence) {
-                sequence
-            } else {
-                playlist.last_sequence().saturating_sub(2)
-            }
+            if playlist.goes_on_from(sequence) { sequence } else { playlist.last_sequence().saturating_sub(behind) }
         });
         let mut ahead = self.ahead;
         playlist
@@ -775,25 +771,31 @@ mod tests {
     #[test]
     fn audio_is_read_as_far_as_the_picture_goes() {
         let mut r = Rendition::new("http://provider.invalid/a.m3u8".parse().unwrap());
-        assert!(r.due(10).is_empty());
+        assert!(r.due((10, 2)).is_empty());
         let text =
             "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:8\n".to_owned() + &"#EXTINF:2,\na.aac\n".repeat(8);
         r.playlist = Some(segments(&text));
         // It starts where the picture does, when the numbers match.
         r.ahead = -2.0;
-        let due = r.due(10);
+        let due = r.due((10, 2));
         assert_eq!(due.iter().map(|s| s.sequence).collect::<Vec<_>>(), [10]);
         r.read(&due[0]);
         // Caught up: nothing until the picture goes on. Behind: no more than
         // a round's worth.
-        assert!(r.due(11).is_empty());
+        assert!(r.due((11, 2)).is_empty());
         r.ahead = -60.0;
-        assert_eq!(r.due(11).iter().map(|s| s.sequence).collect::<Vec<_>>(), [11, 12, 13, 14]);
+        assert_eq!(r.due((11, 2)).iter().map(|s| s.sequence).collect::<Vec<_>>(), [11, 12, 13, 14]);
         // Numbered otherwise: as far behind the live edge as the picture.
-        let mut r = Rendition::new("http://provider.invalid/a.m3u8".parse().unwrap());
-        r.playlist = Some(segments(&text));
-        r.ahead = -2.0;
-        assert_eq!(r.due(500)[0].sequence, 13);
+        let start = |at| {
+            let mut r = Rendition::new("http://provider.invalid/a.m3u8".parse().unwrap());
+            r.playlist = Some(segments(&text));
+            r.ahead = -2.0;
+            r.due(at).first().map(|s| s.sequence)
+        };
+        assert_eq!(start((500, 2)), Some(13));
+        assert_eq!(start((500, 0)), Some(15), "a connection made again goes on at the edge");
+        // Numbered alike, and not listed yet: it waits for it.
+        assert_eq!(start((16, 0)), None);
     }
 
     #[test]
@@ -809,7 +811,7 @@ mod tests {
         // Picked up at its live edge, not where it stopped: from a playlist
         // read after the pause, and not timed from before it.
         assert_eq!((r.next, r.last, r.ahead), (None, None, 0.0));
-        assert!(r.playlist.is_none() && r.due(5).is_empty());
+        assert!(r.playlist.is_none() && r.due((5, 2)).is_empty());
         r.paused_until = Some(Instant::now() - Duration::from_secs(1));
         assert!(r.active());
     }

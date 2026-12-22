@@ -12,6 +12,19 @@ describes how they are made.
 ### Fixed
 
 - A library added just as the server starts is scanned once, not twice.
+- A title copied into a library in a folder of its own appears minutes
+  later, without waiting for others still being copied.
+- A movie or show with no age rating of your country shows the US one, and
+  profiles with an age limit see it by that. Those already in a library get
+  it when their metadata is refreshed.
+- A Live TV channel whose stream stands still is connected to again, or says
+  it can't play, instead of staying frozen.
+- Taking Live TV away from an account, or signing a device out, stops what
+  it's watching.
+- Live TV no longer goes over the limit on hardware sessions: more channels
+  are transcoded on the processor.
+- Failed sign-ins over IPv6 count by network, so changing address within one
+  gives no more tries, and no made-up username can use up another account's.
 
 ## [0.1.33] - 2026-12-22
 

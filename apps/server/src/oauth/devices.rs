@@ -105,7 +105,7 @@ pub fn shown(code: &str) -> String {
 
 /// What requests from `address` count against: the address itself, or for
 /// IPv6 its /64 network, all of which one host may use.
-fn network(address: IpAddr) -> IpAddr {
+pub(crate) fn network(address: IpAddr) -> IpAddr {
     match address.to_canonical() {
         IpAddr::V6(v6) => IpAddr::V6(Ipv6Addr::from(u128::from(v6) & (u128::MAX << 64))),
         v4 => v4,

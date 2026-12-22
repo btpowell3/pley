@@ -195,7 +195,8 @@ Non-2xx answers carry:
 
 **Attempt limits.** Sign-in, PIN, password and code attempts: 5 failures in
 15 minutes, counting attempts still being checked. Sign-ins count per
-account from each address, and 50 from all addresses together. Then `429`.
+account from each address (an IPv6 /64 on the internet counts as one), and
+50 from all addresses together. Then `429`.
 
 The OAuth token and revocation endpoints answer errors in OAuth's own form
 instead (see [Tokens](#tokens)).
@@ -4852,7 +4853,10 @@ when another channel needs the connection).
 `LiveSettings` says: `access` is `everyone`, `home` (accounts in the
 household) or `admins`; profiles with an age limit only with `age_limited`;
 `allowed_users` and `denied_users` override both. Every route below but
-`GET /api/live` answers `403` to an account Live TV isn't open to.
+`GET /api/live` answers `403` to an account Live TV isn't open to. Taking
+Live TV from an account, disabling it or deleting it
+[stops](#stopping-a-stream) what it is watching. A `stream.ts` ends within
+30 seconds of its reader being signed out.
 
 | Method | Path | Who | What |
 |---|---|---|---|

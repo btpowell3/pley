@@ -266,8 +266,14 @@ pub(crate) async fn start_watching(
         // waited would leave it counted for good.
         let live = state.live.clone();
         let user_id = user.id;
-        tokio::spawn(async move { live.watched(user_id, id).await });
+        tokio::spawn(async move {
+            live.end_if_revoked(user_id).await;
+            live.watched(user_id, id).await;
+        });
     } else {
+        // Taken from the account since it was asked, before this counted as
+        // watching.
+        state.live.end_if_revoked(user.id).await;
         state.live.watched(user.id, id).await;
     }
     Ok((watching, channel))
@@ -333,11 +339,53 @@ pub async fn stream(
     };
     let (watching, _) = start_watching(&state, &user, id, how).await?;
     let body = state.live.tuners.stream(&watching.session_id, &user)?;
+    let body = futures::StreamExt::take_until(body, no_longer_allowed(state, user, token));
     Response::builder()
         .header(header::CONTENT_TYPE, "video/mp2t")
         .header(header::CACHE_CONTROL, "no-store")
         .body(Body::from_stream(body))
         .map_err(|e| AppError::Internal(e.into()))
+}
+
+/// Waits until who reads a channel's stream may no longer: signed out, or
+/// Live TV taken from the account. One answer lasts for hours, where every
+/// playlist and segment is asked for anew. A database that can't say ends
+/// nobody's.
+async fn no_longer_allowed(state: AppState, user: AuthUser, token: Option<String>) {
+    let grant = user.app.as_ref().map(|app| app.grant_id);
+    loop {
+        tokio::time::sleep(state.config.event_recheck).await;
+        let now = match (grant, &token) {
+            // An app's token lasts an hour, its sign-in longer.
+            (Some(_), _) => signed_in(&state, user.id, grant).await,
+            (None, Some(token)) => state.auth.session_user(token).await.map_err(AppError::from),
+            (None, None) => Ok(None),
+        };
+        match now {
+            Ok(Some(user)) if !matches!(state.live.allowed(&user).await, Ok(false)) => {}
+            Ok(_) => return,
+            Err(err) => tracing::warn!("whether account {} may still watch Live TV isn't known: {err}", user.id),
+        }
+    }
+}
+
+/// Account `user_id` as it is now, as the app of `grant` acts for it; `None`
+/// once either is signed out.
+async fn signed_in(state: &AppState, user_id: i64, grant: Option<i64>) -> ApiResult<Option<AuthUser>> {
+    let Some(mut user) = AuthUser::load(&state.db, user_id).await? else { return Ok(None) };
+    if let Some(grant) = grant {
+        // Signed out since: the key goes with the token.
+        let Some(access) = crate::auth::grants::access_of(&state.db, grant).await? else { return Ok(None) };
+        user.is_admin = false;
+        user.app = Some(std::sync::Arc::new(access));
+    }
+    // Signed out since because the server requires two-step sign-in.
+    for id in std::iter::once(user.id).chain(user.app.as_ref().map(|app| app.approved_by)) {
+        if state.auth.lacks_two_step(id).await? {
+            return Ok(None);
+        }
+    }
+    Ok(Some(user))
 }
 
 /// A watching session's live playlist or segment.
@@ -364,21 +412,9 @@ pub async fn keyed_file(
         // Taken over or stopped: why, as the session's own address says.
         return Err(state.live.tuners.ended_by_key(&key).map_or_else(gone, AppError::SessionStopped));
     };
-    let mut user = AuthUser::load(&state.db, user_id).await?.ok_or_else(gone)?;
+    let user = signed_in(&state, user_id, grant).await?.ok_or_else(gone)?;
     if let Some(axum::Extension(slot)) = slot {
         slot.name(&user.username, || device.unwrap_or_default());
-    }
-    if let Some(grant) = grant {
-        // Signed out since: the key goes with the token.
-        let access = crate::auth::grants::access_of(&state.db, grant).await?.ok_or_else(gone)?;
-        user.is_admin = false;
-        user.app = Some(std::sync::Arc::new(access));
-    }
-    // Signed out since because the server requires two-step sign-in.
-    for id in std::iter::once(user.id).chain(user.app.as_ref().map(|app| app.approved_by)) {
-        if state.auth.lacks_two_step(id).await? {
-            return Err(gone());
-        }
     }
     session_media(&state, &user, &session, &file).await
 }

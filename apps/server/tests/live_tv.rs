@@ -974,6 +974,145 @@ async fn live_tv_is_open_to_the_household_or_to_people_by_name() {
     assert!(may_watch(&app, &admin).await, "administrators always");
 }
 
+#[tokio::test]
+async fn losing_live_tv_ends_what_the_account_watches_and_nobody_elses() {
+    let (base, _) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    let (carol, _) = app.user(&admin, "carol", json!({})).await;
+    let url = format!("{base}/list.m3u");
+    app.post("/api/live/sources", &admin, json!({"name": "P", "kind": "m3u", "url": url})).await;
+    wait_until_read(&app, &admin).await;
+    let mut settings = app.get("/api/live/settings", &admin).await.body;
+    settings["access"] = json!("home");
+    app.put("/api/live/settings", &admin, settings.clone()).await;
+    let one = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
+    // On the same connection all along.
+    let (_, hers) = first_bytes(open_stream(&app, &carol, one, "phone").await.1).await;
+    let mut hers = std::pin::pin!(hers);
+
+    let denied = {
+        let mut denied = settings.clone();
+        denied["denied_users"] = json!([bob_id]);
+        denied
+    };
+    let (rules, account) = ("/api/live/settings".to_owned(), format!("/api/users/{bob_id}"));
+    for (method, uri, taken, given) in [
+        (Method::PUT, &rules, denied, settings),
+        (Method::PATCH, &account, json!({"home": false}), json!({"home": true})),
+        (Method::PATCH, &account, json!({"max_age": 12}), json!({"max_age": null})),
+        (Method::PATCH, &account, json!({"disabled": true}), json!({"disabled": false})),
+        (Method::DELETE, &account, Value::Null, Value::Null),
+    ] {
+        let change = |body: Value| app.call(method.clone(), uri, Some(&admin), Some(body), &[]);
+        // An app's session, and the stream it reads.
+        let watching = app.post(&format!("/api/live/channels/{one}/watch"), &bob, json!({"client_id": "tv"})).await;
+        assert_eq!(watching.status, StatusCode::OK, "{:?}", watching.body);
+        let session = watching.body["session_id"].as_str().unwrap().to_owned();
+        let (_, his) = first_bytes(open_stream(&app, &bob, one, "tv-stream").await.1).await;
+        let mut his = std::pin::pin!(his);
+        // Past the check made as a stream starts.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+
+        let mut events = app.state.events.subscribe();
+        let done = change(taken.clone()).await;
+        assert!(done.status.is_success(), "{taken}: {:?}", done.body);
+        let ended = async { while his.next().await.is_some() {} };
+        assert!(tokio::time::timeout(Duration::from_secs(5), ended).await.is_ok(), "{taken}: his stream goes on");
+        let stopped = told(&mut events, "session_stopped");
+        let ended = json!({"type": "session_stopped", "session_id": session, "message": null, "by_admin": true});
+        assert_eq!(stopped, [ended], "{taken}: his session is told, once");
+        assert!(tokio::time::timeout(Duration::from_secs(5), hers.next()).await.unwrap().is_some(), "hers goes on");
+
+        // His session is over, whatever he may watch later.
+        if !given.is_null() {
+            assert!(change(given).await.status.is_success());
+            let gone = app.get(&format!("/api/live/sessions/{session}/index.m3u8"), &bob).await;
+            assert_eq!(gone.status, StatusCode::GONE, "{taken}: {:?}", gone.body);
+        }
+    }
+
+    // The administrator gone before it was told: ended all the same.
+    let (dave, dave_id) = app.user(&admin, "dave", json!({})).await;
+    let (_, his) = first_bytes(open_stream(&app, &dave, one, "phone").await.1).await;
+    let mut his = std::pin::pin!(his);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    sqlx::query("UPDATE users SET disabled = 1 WHERE id = ?").bind(dave_id).execute(&app.state.db.write).await.unwrap();
+    {
+        let mut request = std::pin::pin!(app.state.live.end_if_revoked(dave_id));
+        assert!(futures::poll!(request.as_mut()).is_pending());
+    }
+    let ended = async { while his.next().await.is_some() {} };
+    assert!(tokio::time::timeout(Duration::from_secs(5), ended).await.is_ok(), "his stream goes on");
+
+    // Settings that take it from nobody end nobody.
+    let mut settings = app.get("/api/live/settings", &admin).await.body;
+    settings["access"] = json!("everyone");
+    app.put("/api/live/settings", &admin, settings).await;
+    assert_eq!(stream_readers(&app, &admin, one).await, 1);
+    // Nor does a database that can't say who may watch.
+    app.state.db.read.close().await;
+    app.state.live.end_revoked().await;
+    assert!(tokio::time::timeout(Duration::from_secs(5), hers.next()).await.unwrap().is_some(), "hers goes on");
+}
+
+#[tokio::test]
+async fn a_stream_ends_once_its_reader_is_signed_out() {
+    let (base, _) = provider().await;
+    let app = TestApp::with_config(|config| config.event_recheck = Duration::from_millis(200)).await;
+    let admin = app.setup_admin().await;
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    let phone = app.login("bob", "test-pass-1").await;
+    let (tv, _) = app.app_token(bob_id, "play").await;
+    let (carol, carol_id) = app.user(&admin, "carol", json!({})).await;
+    let url = format!("{base}/list.m3u");
+    app.post("/api/live/sources", &admin, json!({"name": "P", "kind": "m3u", "url": url})).await;
+    wait_until_read(&app, &admin).await;
+    let one = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
+    let mut streams = Vec::new();
+    for (token, client) in [(&bob, "web"), (&phone, "phone"), (&tv, "tv"), (&carol, "carol")] {
+        streams.push(Box::pin(first_bytes(open_stream(&app, token, one, client).await.1).await.1));
+    }
+    let [web, phone_stream, tv_stream, hers] = &mut streams[..] else { unreachable!() };
+    async fn ends(stream: &mut (impl futures::Stream + Unpin), within: Duration) -> bool {
+        tokio::time::timeout(within, async { while stream.next().await.is_some() {} }).await.is_ok()
+    }
+    let (soon, checks) = (Duration::from_secs(5), Duration::from_millis(700));
+
+    // An app's access token runs out every hour: its sign-in goes on.
+    let write = &app.state.db.write;
+    sqlx::query("UPDATE app_tokens SET expires_at = 1 WHERE kind = 'access'").execute(write).await.unwrap();
+    app.state.auth.forget_user(bob_id);
+    assert_eq!(app.get("/api/live/channels", &tv).await.status, StatusCode::UNAUTHORIZED);
+    assert!(!ends(tv_stream, checks).await, "the app's stream goes on past its token");
+
+    // One device signed out ends its own.
+    assert!(app.call(Method::POST, "/api/auth/logout", Some(&phone), None, &[]).await.status.is_success());
+    assert!(ends(phone_stream, soon).await, "the phone's stream goes on");
+    assert!(!ends(web, checks).await, "the browser's goes on");
+    assert!(app.state.auth.revoke_app_token(&tv).await);
+    assert!(ends(tv_stream, soon).await, "the app's stream goes on");
+    assert!(!ends(web, checks).await, "the browser's goes on");
+
+    // A stream left, whose player reads on, counts as nobody's: taking Live
+    // TV from the account ends it too.
+    let sessions = app.get("/api/live/tuners", &admin).await.body[0]["viewers"].clone();
+    let hers_id = sessions.as_array().unwrap().iter().find(|v| v["user_id"] == carol_id).unwrap()["session_id"].clone();
+    let left = format!("/api/live/sessions/{}", hers_id.as_str().unwrap());
+    assert!(app.call(Method::DELETE, &left, Some(&carol), None, &[]).await.status.is_success());
+    assert!(!ends(hers, checks).await, "still read");
+    let mut settings = app.get("/api/live/settings", &admin).await.body;
+    settings["denied_users"] = json!([carol_id]);
+    assert!(app.put("/api/live/settings", &admin, settings).await.status.is_success());
+    assert!(ends(hers, soon).await, "hers goes on");
+
+    // A database that can't say ends nobody's.
+    app.state.auth.forget_user(bob_id);
+    app.state.db.read.close().await;
+    assert!(!ends(web, checks).await, "the browser's goes on");
+}
+
 async fn may_watch(app: &TestApp, token: &str) -> bool {
     app.get("/api/live/channels", token).await.status == StatusCode::OK
 }
@@ -1084,10 +1223,15 @@ async fn the_home_counts_as_the_connection_is_taken_over() {
 
 /// The `live_taken_over` events sent so far, as their streams see them.
 fn taken_over(events: &mut tokio::sync::broadcast::Receiver<pley::events::ServerEvent>) -> Vec<Value> {
+    told(events, "live_taken_over")
+}
+
+/// The events of type `kind` sent so far.
+fn told(events: &mut tokio::sync::broadcast::Receiver<pley::events::ServerEvent>, kind: &str) -> Vec<Value> {
     let mut told = Vec::new();
     while let Ok(event) = events.try_recv() {
         let json = serde_json::to_value(&event).unwrap();
-        if json["type"] == "live_taken_over" {
+        if json["type"] == kind {
             told.push(json);
         }
     }
@@ -1756,6 +1900,8 @@ async fn live_maker() -> (String, LiveMaker) {
                 // Made at most as tall as it was asked (`live<n>`: the n-th made).
                 let n = id.strip_prefix("live").and_then(|n| n.parse::<usize>().ok()).unwrap_or(1);
                 let asked = maker.created.lock().get(n - 1).and_then(|job| job["max_height"].as_i64());
+                // No hardware session is free by the time it is made.
+                let made = maker.playlists.load(Ordering::SeqCst) > 0;
                 Json(LiveStatus {
                     id,
                     state: if busy { LiveState::Failed } else { LiveState::Waiting },
@@ -1768,7 +1914,7 @@ async fn live_maker() -> (String, LiveMaker) {
                         bit_depth: Some(10),
                         audio_codec: Some("eac3".into()),
                         audio_channels: Some(6),
-                        video: "h264_nvenc".into(),
+                        video: if made { "libx264" } else { "h264_nvenc" }.into(),
                         audio: "aac".into(),
                         out_height: Some(asked.map_or(2160, |lines| lines.min(2160))),
                         video_kbps: Some(20000),
@@ -1843,6 +1989,7 @@ async fn a_channel_plays_as_the_provider_sends_it_with_no_transcode_until_hls_is
     // Administrators see what it is, and that nothing transcodes it.
     let tuner = &app.get("/api/live/tuners", &admin).await.body[0];
     assert_eq!((tuner["plan"]["video_codec"].as_str(), tuner["transcoding"].as_bool()), (Some("hevc"), Some(false)));
+    assert_eq!(tuner["plan"]["video"], "h264_nvenc");
 
     // Asked again (a player's details): the plan known, no other job.
     let mut settings = app.get("/api/live/settings", &admin).await.body;
@@ -1858,7 +2005,9 @@ async fn a_channel_plays_as_the_provider_sends_it_with_no_transcode_until_hls_is
     assert_eq!(playlist.status, StatusCode::OK, "{:?}", playlist.body);
     assert_eq!(maker.playlists.load(Ordering::SeqCst), 1);
     assert_eq!(maker.created.lock().len(), 1);
-    assert_eq!(app.get("/api/live/tuners", &admin).await.body[0]["transcoding"], true);
+    let tuner = &app.get("/api/live/tuners", &admin).await.body[0];
+    assert_eq!(tuner["transcoding"], true);
+    assert_eq!(tuner["plan"]["video"], "libx264", "what makes it, now that it is made");
 }
 
 /// A channel whose transcode can't be made (no slot free) tells an HLS

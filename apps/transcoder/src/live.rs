@@ -256,7 +256,7 @@ impl LiveManager {
                 Err(_) => {}
             }
         };
-        let plan = plan(&self.ff, &live.request, &probed)?;
+        let mut plan = plan(&self.ff, &live.request, &probed)?;
         // What the channel is, said before a slot is taken: a caller whose
         // players read the provider's stream themselves needs no slot.
         live.inner.lock().plan = Some(plan.status.clone());
@@ -295,9 +295,18 @@ impl LiveManager {
             head = held.start_held();
         }
         let slot = match plan.encoder {
-            Some(enc) => Some(self.slots.take(enc.hardware).ok_or_else(|| {
-                ApiError::Busy("every transcode slot is taken: no transcode is free for this channel".into())
-            })?),
+            Some(enc) => {
+                let slot = self.slots.take(enc.hardware).ok_or_else(|| {
+                    ApiError::Busy("every transcode slot is taken: no transcode is free for this channel".into())
+                })?;
+                // Every hardware session is in use: x264 makes this one, as a
+                // film's transcode would.
+                if enc.hardware && !slot.hw {
+                    plan = software_plan(&self.ff, &live.request, &probed)?;
+                    live.inner.lock().plan = Some(plan.status.clone());
+                }
+                Some(slot)
+            }
             None => None,
         };
         tracing::info!(
@@ -761,6 +770,16 @@ fn plan<'a>(ff: &'a Ffmpeg, request: &LiveRequest, probed: &Probed) -> ApiResult
     Ok(Plan { video, audio, encoder, deinterlace, height, kbps, rkmpp_sample_aspect, status })
 }
 
+/// [`plan`] for a channel whose hardware encoder has no session free.
+fn software_plan<'a>(ff: &'a Ffmpeg, request: &LiveRequest, probed: &Probed) -> ApiResult<Plan<'a>> {
+    if ff.software_encoder_for(VideoCodec::H264, false).is_none() {
+        return Err(ApiError::Busy(
+            "all hardware encoder sessions are in use and no software encoder is available".into(),
+        ));
+    }
+    plan(ff, &LiveRequest { hwaccel: HwAccel::None, ..request.clone() }, probed)
+}
+
 /// The H.264 encoder a live transcode uses: a hardware one that takes
 /// frames from system memory, else x264. (VAAPI and Vulkan want frames
 /// uploaded to their device, which file jobs' pipelines do.)
@@ -1031,15 +1050,6 @@ mod tests {
 
     #[test]
     fn rockchip_encodes_channels_from_memory_and_says_their_pixel_shape() {
-        let encoder = |name: &str, accel: HwAccel| EncoderInfo {
-            name: name.into(),
-            codec: VideoCodec::H264,
-            hardware: accel != HwAccel::None,
-            accel,
-            main10: false,
-            low_power: false,
-            reorder_frames: None,
-        };
         let ff = Ffmpeg {
             ffmpeg: "ffmpeg".into(),
             ffprobe: "ffprobe".into(),
@@ -1074,23 +1084,32 @@ mod tests {
         assert_eq!(plan(&ff, &software, &probed).unwrap().rkmpp_sample_aspect, None);
     }
 
+    fn encoder(name: &str, accel: HwAccel) -> EncoderInfo {
+        EncoderInfo {
+            name: name.into(),
+            codec: VideoCodec::H264,
+            hardware: accel != HwAccel::None,
+            accel,
+            main10: false,
+            low_power: false,
+            reorder_frames: None,
+        }
+    }
+
     /// Live channels with the real FFmpeg and x264, `max_jobs` transcodes at once.
     fn manager(max_jobs: u32) -> (Arc<LiveManager>, Arc<Slots>, tempfile::TempDir) {
+        manager_with(max_jobs, vec![encoder("libx264", HwAccel::None)])
+    }
+
+    /// [`manager`] with these encoders, and no hardware session.
+    fn manager_with(max_jobs: u32, encoders: Vec<EncoderInfo>) -> (Arc<LiveManager>, Arc<Slots>, tempfile::TempDir) {
         let ff = Ffmpeg {
             ffmpeg: "ffmpeg".into(),
             ffprobe: "ffprobe".into(),
             caps: pley_transcoder_api::Capabilities {
                 ffmpeg_available: true,
                 ffprobe_available: true,
-                encoders: vec![EncoderInfo {
-                    name: "libx264".into(),
-                    codec: VideoCodec::H264,
-                    hardware: false,
-                    accel: HwAccel::None,
-                    main10: false,
-                    low_power: false,
-                    reorder_frames: None,
-                }],
+                encoders,
                 ..Default::default()
             },
             segment_times_relative: true,
@@ -1227,5 +1246,36 @@ mod tests {
             "players that read the provider's stream play it"
         );
         mgr.remove(&id);
+    }
+
+    #[tokio::test]
+    async fn a_channel_with_no_hardware_session_free_is_encoded_in_software() {
+        if !crate::testing::has_encoder("libx264") {
+            return;
+        }
+        // An encoder no computer has: on it, the channel would never start.
+        let gpu = || encoder("h264_in_use", HwAccel::Nvenc);
+        let (mgr, slots, _dir) = manager_with(1, vec![gpu(), encoder("libx264", HwAccel::None)]);
+        let id = mgr.create(LiveRequest::default()).unwrap().id;
+        let live = mgr.get(&id).unwrap();
+        let feeding = {
+            let (mgr, live) = (mgr.clone(), live.clone());
+            tokio::spawn(async move { mgr.feed(&live, airing(20, "mpeg2video", 25)).await })
+        };
+        let LiveFile::Playlist(text) = live.file("index.m3u8").await.unwrap() else { panic!("a playlist") };
+        assert!(text.contains("s0.ts"), "{text}");
+        assert_eq!(live.status().plan.map(|p| p.video), Some("libx264".to_owned()));
+        assert_eq!(slots.counts(), (1, 0));
+        mgr.remove(&id);
+        let _ = tokio::time::timeout(Duration::from_secs(10), feeding).await;
+
+        // With no software encoder to stand in, it's busy, as a film's is.
+        let (mgr, slots, _dir) = manager_with(1, vec![gpu()]);
+        let id = mgr.create(LiveRequest::default()).unwrap().id;
+        let live = mgr.get(&id).unwrap();
+        let fed =
+            tokio::time::timeout(Duration::from_secs(20), mgr.feed(&live, airing(10, "mpeg2video", 25))).await.unwrap();
+        assert!(matches!(fed, Err(ApiError::Busy(_))), "{fed:?}");
+        assert_eq!(slots.counts(), (0, 0));
     }
 }

@@ -24,7 +24,8 @@ pub const JELLYFIN_PORT: u16 = 8096;
 /// enough to leave time for stopping the transcoder and closing the database
 /// before Docker's default stop timeout (10 s) kills the process.
 pub const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
-/// How often an open event stream checks that its token still works.
+/// How often an open event stream, or a Live TV channel's, checks that its
+/// sign-in still works.
 pub const EVENT_RECHECK: Duration = Duration::from_secs(30);
 /// How often an address the server can't listen on yet is tried again
 /// (see [`Config::extra_binds`]).
