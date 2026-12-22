@@ -16,6 +16,7 @@ use crate::catalog::{self, ItemSummary, LibraryQuery, ME_CTE, SortKey, VISIBLE, 
 use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::i18n;
+use crate::library::scanner::Adding;
 use crate::library::{LibraryKind, LibraryRow, get_library, set_order};
 use crate::library_cover;
 use crate::state::AppState;
@@ -205,8 +206,9 @@ pub(crate) async fn add(
     paths: &[String],
     tmdb_collections: bool,
 ) -> ApiResult<i64> {
-    let id = insert(state, name, kind, paths, false, tmdb_collections).await?;
+    let (id, adding) = insert(state, name, kind, paths, false, tmdb_collections).await?;
     state.scanner.enqueue_new(id);
+    drop(adding);
     announce(state).await;
     Ok(id)
 }
@@ -220,8 +222,9 @@ pub(crate) async fn add_files_first(
     kind: LibraryKind,
     paths: &[String],
 ) -> ApiResult<i64> {
-    let id = insert(state, name, kind, paths, true, true).await?;
+    let (id, adding) = insert(state, name, kind, paths, true, true).await?;
     state.scanner.enqueue_files(id);
+    drop(adding);
     announce(state).await;
     Ok(id)
 }
@@ -231,6 +234,8 @@ async fn announce(state: &AppState) {
     state.events.send(ServerEvent::LibrariesChanged);
 }
 
+/// A new library's id, and what keeps the periodic scan off it until its
+/// first scan is queued.
 async fn insert(
     state: &AppState,
     name: &str,
@@ -238,12 +243,13 @@ async fn insert(
     paths: &[String],
     labels_pending: bool,
     tmdb_collections: bool,
-) -> ApiResult<i64> {
+) -> ApiResult<(i64, Adding)> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 100 {
         return Err(AppError::bad_request("library name must be 1-100 characters"));
     }
     let paths = validate_paths(paths)?;
+    let mut tx = state.db.write.begin().await?;
     // Listed last, with an id no library has had (migrations/0021).
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO libraries (id, name, kind, paths, created_at, position, labels_pending, tmdb_collections)
@@ -257,8 +263,11 @@ async fn insert(
     .bind(now())
     .bind(labels_pending)
     .bind(tmdb_collections)
-    .fetch_one(&state.db.write)
+    .fetch_one(&mut *tx)
     .await?;
+    // Before the periodic scan can list it.
+    let adding = state.scanner.adding(id);
+    tx.commit().await?;
     // Its rows: a movie or TV library's collections Pley makes, or a music
     // or audiobook library's Recently Added, last on Home.
     if kind.is_audio() {
@@ -272,7 +281,7 @@ async fn insert(
     } else {
         crate::collections::restore_defaults(&state.db, id).await?;
     }
-    Ok(id)
+    Ok((id, adding))
 }
 
 #[derive(Deserialize)]
@@ -746,4 +755,100 @@ pub async fn hubs(
     };
     hubs.retain(|h| !h.items.is_empty());
     Ok(Json(Hubs { hubs }))
+}
+
+#[cfg(test)]
+mod tests {
+    use sqlx::Sqlite;
+    use sqlx::pool::PoolConnection;
+    use tokio::task::JoinHandle;
+
+    use super::*;
+    use crate::library::list_libraries;
+
+    const INTERVAL: i64 = 3600;
+
+    async fn server(dir: &std::path::Path) -> AppState {
+        let mut config = crate::config::Config::for_data_dir(dir);
+        config.transcoder_path = Some(dir.join("no-transcoder-in-tests"));
+        AppState::init(config).await.unwrap()
+    }
+
+    /// Adds a movie library up to where it can be listed and its first scan
+    /// isn't queued yet: the rest waits for the writer, which is the answer's.
+    async fn half_added(state: &AppState, folder: String) -> (JoinHandle<ApiResult<i64>>, PoolConnection<Sqlite>) {
+        let writer = state.db.write.acquire().await.unwrap();
+        let adding = tokio::spawn({
+            let state = state.clone();
+            async move { add(&state, "Films", LibraryKind::Movies, &[folder], true).await }
+        });
+        tokio::task::yield_now().await;
+        // Next for the writer, after the library is in and before its
+        // collections are.
+        let next = tokio::spawn({
+            let db = state.db.clone();
+            async move { db.write.acquire().await.unwrap() }
+        });
+        tokio::task::yield_now().await;
+        drop(writer);
+        let writer = next.await.unwrap();
+        assert_eq!(list_libraries(&state.db).await.unwrap().len(), 1, "listed");
+        assert!(!adding.is_finished());
+        (adding, writer)
+    }
+
+    async fn scans_done(state: &AppState) {
+        for _ in 0..400 {
+            if state.scanner.statuses().is_empty() {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+        }
+        panic!("scan did not finish");
+    }
+
+    #[tokio::test]
+    async fn a_library_is_scanned_once_whenever_the_periodic_scan_looks_as_it_is_added() {
+        let (data, media) = (crate::testing::tempdir(), crate::testing::tempdir());
+        let state = server(data.path()).await;
+        let mut events = state.events.subscribe();
+        let (adding, writer) = half_added(&state, media.path().to_string_lossy().into_owned()).await;
+
+        // Before its first scan is queued.
+        let listed = list_libraries(&state.db).await.unwrap();
+        assert!(state.scanner.due(&listed[0], INTERVAL), "never scanned");
+        state.watcher.scan_due(listed.clone(), INTERVAL).await;
+        assert!(state.scanner.statuses().is_empty(), "whoever adds it queues its scan");
+        // While it's queued.
+        drop(writer);
+        let id = adding.await.unwrap().unwrap();
+        state.watcher.scan_due(listed.clone(), INTERVAL).await;
+        // Listed before its scan, looked at after.
+        scans_done(&state).await;
+        state.watcher.scan_due(listed, INTERVAL).await;
+        assert!(state.scanner.statuses().is_empty(), "just scanned");
+
+        let mut scans = Vec::new();
+        while let Ok(event) = events.try_recv() {
+            if let ServerEvent::ScanFinished { library_id, .. } = event {
+                scans.push(library_id);
+            }
+        }
+        assert_eq!(scans, [id]);
+    }
+
+    /// As when whoever adds it closes the connection meanwhile.
+    #[tokio::test]
+    async fn a_library_whose_adding_was_cut_short_is_left_to_the_periodic_scan() {
+        let (data, media) = (crate::testing::tempdir(), crate::testing::tempdir());
+        let state = server(data.path()).await;
+        let (adding, writer) = half_added(&state, media.path().to_string_lossy().into_owned()).await;
+        adding.abort();
+        assert!(adding.await.unwrap_err().is_cancelled());
+        drop(writer);
+
+        state.watcher.scan_due(list_libraries(&state.db).await.unwrap(), INTERVAL).await;
+        scans_done(&state).await;
+        assert!(list_libraries(&state.db).await.unwrap()[0].walked_at.is_some());
+    }
 }

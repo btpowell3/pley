@@ -152,6 +152,9 @@ pub struct Scanner {
     hold: Arc<LibraryHold>,
     queue: mpsc::UnboundedSender<ScanRequest>,
     status: Mutex<HashMap<i64, ScanStatus>>,
+    /// Libraries being added, their first scans not queued yet (see
+    /// [`Adding`]).
+    adding: Mutex<HashSet<i64>>,
     /// First scans that finished while other first scans are under way:
     /// Home ticks them off until the last is done.
     first_done: Mutex<Vec<ScanStatus>>,
@@ -165,6 +168,19 @@ pub struct Scanner {
     /// The `tvshow.nfo` files the last scan of each library read
     /// ([`super::shows::NfoCache`]).
     show_nfos: Mutex<HashMap<i64, super::shows::NfoCache>>,
+}
+
+/// Has a library being added count as being scanned until dropped (see
+/// [`Scanner::adding`]).
+pub struct Adding {
+    scanner: Arc<Scanner>,
+    library: i64,
+}
+
+impl Drop for Adding {
+    fn drop(&mut self) {
+        self.scanner.adding.lock().remove(&self.library);
+    }
 }
 
 /// Holds off merging copies of a movie, and moving show folders to other
@@ -323,6 +339,7 @@ impl Scanner {
             hold,
             queue: tx,
             status: Mutex::default(),
+            adding: Mutex::default(),
             first_done: Mutex::default(),
             failures: Mutex::default(),
             unreached: Mutex::default(),
@@ -331,6 +348,15 @@ impl Scanner {
         });
         tokio::spawn(scanner.clone().worker(rx));
         scanner
+    }
+
+    /// Library `library_id` is being added: the periodic scan leaves it to
+    /// whoever adds it, who takes this before the library can be listed and
+    /// drops it once its first scan is queued. If adding it fails before
+    /// that, the periodic scan picks it up.
+    pub fn adding(self: &Arc<Self>, library_id: i64) -> Adding {
+        self.adding.lock().insert(library_id);
+        Adding { scanner: self.clone(), library: library_id }
     }
 
     /// Scans of `libraries` leave copies of a movie unmerged, and show
@@ -441,8 +467,12 @@ impl Scanner {
         self.first_done.lock().iter().filter(|s| !status.contains_key(&s.library_id)).cloned().collect()
     }
 
+    /// Whether a scan of a library is queued or running, or its first is
+    /// about to be queued.
     pub fn is_scanning(&self, library_id: i64) -> bool {
-        self.status.lock().contains_key(&library_id)
+        // In this order: a library being added has a status before it leaves
+        // `adding`.
+        self.adding.lock().contains(&library_id) || self.status.lock().contains_key(&library_id)
     }
 
     /// Where a library's scan is, while it's queued or running.

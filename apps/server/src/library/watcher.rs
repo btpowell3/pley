@@ -16,9 +16,9 @@ use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use parking_lot::Mutex;
 use tokio::sync::mpsc;
 
-use super::list_libraries;
 use super::scanner::Scanner;
 use super::scope::MOST_PATHS;
+use super::{LibraryRow, get_library, list_libraries};
 use crate::db::Db;
 use crate::settings::SettingsStore;
 
@@ -188,12 +188,25 @@ impl LibraryWatcher {
                 continue;
             }
             let Ok(libraries) = list_libraries(&self.db).await else { continue };
-            for lib in libraries {
-                // A failed scan leaves `walked_at` as it was: the scanner
-                // spaces out the next tries.
-                if self.scanner.due(&lib, interval) && !self.scanner.is_scanning(lib.id) {
-                    self.scanner.enqueue(lib.id, false);
-                }
+            self.scan_due(libraries, interval).await;
+        }
+    }
+
+    /// Queues the periodic scans that are due of `libraries`, as they were
+    /// when listed.
+    pub(crate) async fn scan_due(&self, libraries: Vec<LibraryRow>, interval: i64) {
+        for lib in libraries {
+            // A failed scan leaves `walked_at` as it was: the scanner
+            // spaces out the next tries.
+            if !self.scanner.due(&lib, interval) || self.scanner.is_scanning(lib.id) {
+                continue;
+            }
+            // Its scan may have ended since it was listed: with none under
+            // way, the library as it is now says when the last one was.
+            if let Ok(Some(lib)) = get_library(&self.db, lib.id).await
+                && self.scanner.due(&lib, interval)
+            {
+                self.scanner.enqueue(lib.id, false);
             }
         }
     }
@@ -259,6 +272,30 @@ mod tests {
             assert_eq!(library_of(&roots, Path::new("/media/movies-4k/Heat (1995).mkv")), None);
             assert_eq!(library_of(&roots, Path::new("/media/music/Song.mp3")), None);
         }
+    }
+
+    #[tokio::test]
+    async fn a_library_whose_first_scan_a_restart_cut_short_is_scanned_as_the_server_starts() {
+        let dir = crate::testing::tempdir();
+        let mut config = crate::config::Config::for_data_dir(dir.path());
+        config.transcoder_path = Some(dir.path().join("no-transcoder-in-tests"));
+        let db = Db::open(&config.db_path()).await.unwrap();
+        sqlx::query(
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Movies', 'movies', '[]', 0)",
+        )
+        .execute(&db.write)
+        .await
+        .unwrap();
+        db.close().await;
+
+        let state = crate::state::AppState::init(config).await.unwrap();
+        for _ in 0..400 {
+            if get_library(&state.db, 1).await.unwrap().unwrap().walked_at.is_some() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("it wasn't scanned");
     }
 
     #[test]

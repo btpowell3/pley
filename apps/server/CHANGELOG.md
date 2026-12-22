@@ -9,6 +9,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- A library added just as the server starts is scanned once, not twice.
+
 ## [0.1.33] - 2026-12-22
 
 ### Added
