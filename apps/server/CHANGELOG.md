@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley can be installed with Homebrew on Macs with Apple silicon:
+  `brew install pley-media-server/tap/pley`.
+
 ### Security
 
 - Libraries the server and the web app are built with are updated for
