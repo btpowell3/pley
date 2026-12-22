@@ -202,6 +202,14 @@ export interface Library {
   tmdb_collections?: boolean;
 }
 
+/** A library's cover: the wide picture Jellyfin's apps show for it. */
+export interface LibraryCover {
+  /** An administrator's picture, one Pley drew from the library's titles, or neither. */
+  kind: "custom" | "drawn" | "none";
+  /** The picture, at a version that changes with what it shows; missing when there is none. */
+  url?: string;
+}
+
 export type ItemKind =
   | "movie"
   | "show"

@@ -31,6 +31,7 @@ mod introdb;
 mod jellyfin;
 mod language;
 mod library;
+mod library_cover;
 mod lists;
 mod live_tv;
 mod markers;

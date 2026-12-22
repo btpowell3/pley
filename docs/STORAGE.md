@@ -107,4 +107,5 @@ space used.
 | `cache/live/downloads` | guide files being read | emptied at every start |
 | `cache/live/silicondust` | each HDHomeRun's guide as last read from SiliconDust, read again until SiliconDust is asked the next day | replaced at each read; removed with its source |
 | `cache/collections` | collections' posters Pley draws from their items' posters | 30 days |
+| `cache/library-covers` | libraries' covers Pley draws from their titles' posters and backdrops (JPEG, 1280 × 720), one for each set of pictures shown | 30 days |
 | `cache/discover` | TMDB's pictures for Discover and requests, as `<size>/<file>` (TMDB's size and file name), with no database row | 30 days, or oldest first past 256 MB |

@@ -94,6 +94,12 @@ pub fn router(state: AppState) -> Router {
         .route("/libraries/order", put(libraries::reorder))
         .route("/libraries/{id}", get(libraries::get).patch(libraries::update).delete(libraries::remove))
         .route("/libraries/{id}/scan", post(libraries::scan))
+        .route("/libraries/{id}/images/{kind}", get(libraries::image))
+        .route("/libraries/{id}/artwork/cover", get(libraries::cover).delete(libraries::reset_cover))
+        .route(
+            "/libraries/{id}/artwork/cover/upload",
+            post(libraries::upload_cover).layer(DefaultBodyLimit::max(25 * 1024 * 1024)),
+        )
         .route("/libraries/{id}/items", get(libraries::items))
         .route("/libraries/{id}/filters", get(libraries::filters))
         .route("/libraries/{id}/hubs", get(libraries::hubs))

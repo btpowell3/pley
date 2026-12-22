@@ -475,6 +475,24 @@
       "tmdbCollectionsOffTitle": "移除來自 TMDB 的合集？",
       "tmdbCollectionsOffMessage": "<name>{{name}}</name> 中來自 TMDB 的合集將被移除，包括你對它們所做的更改。",
       "nothingMounted": "Pley 執行在容器中，目前尚未掛載任何媒體資料夾。請將你的媒體掛載到 <path>/media</path>（使用 Docker 時為 <path>-v /your/media:/media:ro</path>），然後重新啟動容器。"
+    },
+    "cover": {
+      "action": "封面…",
+      "title": "{{name}} 的封面",
+      "loading": "正在載入封面",
+      "custom": "你上傳的圖片",
+      "drawn": "由 Pley 用此媒體庫中的作品繪製",
+      "none": "尚無封面",
+      "noneHint": "媒體庫裡有附海報的作品後，Pley 會繪製一張封面。",
+      "hint": "為每個媒體庫顯示圖片的應用程式會使用這張圖片。",
+      "shape": "寬幅圖片（16:9）效果最好，其他形狀的圖片會以中間為準裁切。",
+      "formats": "JPEG、PNG、WebP 或 GIF，最大 25 MB。",
+      "upload": "上傳圖片",
+      "replace": "更換圖片",
+      "uploading": "正在上傳…",
+      "useDrawn": "使用繪製的封面",
+      "tooLarge": "這張圖片超過 25 MB。",
+      "notPicture": "Pley 無法將此檔案讀取為圖片。請選擇 JPEG、PNG、WebP 或 GIF 檔案。"
     }
   },
   "users": {

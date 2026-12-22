@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -16,6 +17,7 @@ use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::i18n;
 use crate::library::{LibraryKind, LibraryRow, get_library, set_order};
+use crate::library_cover;
 use crate::state::AppState;
 use crate::util::now;
 
@@ -432,6 +434,95 @@ pub async fn scan(
 pub async fn scan_all(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<StatusCode> {
     state.scanner.enqueue_all(false).await?;
     Ok(StatusCode::ACCEPTED)
+}
+
+/// A library's cover, as `GET /api/libraries/{id}/artwork/cover` and a
+/// change to it answer.
+#[derive(Serialize)]
+pub struct LibraryCover {
+    /// What it is: `custom` for an administrator's picture, `drawn` for one
+    /// Pley drew from the library's titles, `none` for neither.
+    kind: &'static str,
+    /// The picture, at a version that changes with what it shows. Left out
+    /// when there is none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    url: Option<String>,
+}
+
+/// Library `id`'s cover as `admin` sees it.
+async fn cover_detail(state: &AppState, admin: &AuthUser, id: i64) -> ApiResult<Json<LibraryCover>> {
+    let cover = library_cover::cover_of(state, admin, id).await?;
+    Ok(Json(LibraryCover {
+        kind: match &cover {
+            Some(cover) if cover.uploaded() => "custom",
+            Some(_) => "drawn",
+            None => "none",
+        },
+        url: cover.map(|cover| format!("/api/libraries/{id}/images/cover?v={}", cover.version)),
+    }))
+}
+
+/// `GET /api/libraries/{id}/artwork/cover`: what the library's cover is, and
+/// where, for the administrator who sets it. Not part of a library as lists
+/// carry it: Pley's own apps draw none.
+pub async fn cover(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+) -> ApiResult<Json<LibraryCover>> {
+    library_or_404(&state, id).await?;
+    cover_detail(&state, &admin, id).await
+}
+
+/// `POST /api/libraries/{id}/artwork/cover/upload`: a picture (the raw body)
+/// as the library's cover, cut to a cover's shape
+/// ([`library_cover::store_upload`]).
+pub async fn upload_cover(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+    body: Bytes,
+) -> ApiResult<Json<LibraryCover>> {
+    library_or_404(&state, id).await?;
+    let blob = library_cover::store_upload(&state, body).await?;
+    library_cover::set_custom(&state.db, id, Some(&blob)).await?;
+    state.events.send(ServerEvent::LibraryChanged { library_id: id });
+    cover_detail(&state, &admin, id).await
+}
+
+/// `DELETE /api/libraries/{id}/artwork/cover`: back to the drawn cover, from
+/// an uploaded one.
+pub async fn reset_cover(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+) -> ApiResult<Json<LibraryCover>> {
+    library_or_404(&state, id).await?;
+    library_cover::set_custom(&state.db, id, None).await?;
+    state.events.send(ServerEvent::LibraryChanged { library_id: id });
+    cover_detail(&state, &admin, id).await
+}
+
+/// Library artwork: `GET /api/libraries/{id}/images/cover`, its cover
+/// ([`library_cover`]) as the one asking sees it, an administrator's picture
+/// or one Pley drew from the titles they may see, resized to `w` when asked.
+pub async fn image(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path((id, kind)): Path<(i64, String)>,
+    Query(query): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    if kind != "cover" {
+        return Err(AppError::not_found("unknown image kind"));
+    }
+    let width = query.get("w").and_then(|w| w.parse::<u32>().ok()).filter(|w| *w > 0);
+    let cover = library_cover::cover_of(&state, &user, id).await?.ok_or_else(|| AppError::not_found("no artwork"))?;
+    let picture = library_cover::picture(&state, &cover).await?.ok_or_else(|| AppError::not_found("no artwork"))?;
+    // Kept for good only at the address of the cover it is, whole: a drawn
+    // one changes with the titles, and an older address answers with today's.
+    let versioned = picture.whole && query.get("v") == Some(&cover.version);
+    super::collections::serve_file(&state, &picture.path, width, versioned, &headers).await
 }
 
 #[derive(Serialize)]

@@ -485,6 +485,24 @@
       "tmdbCollectionsOffTitle": "Retirer les collections TMDB ?",
       "tmdbCollectionsOffMessage": "Les collections de TMDB dans <name>{{name}}</name> seront supprimées, y compris les modifications que vous y avez apportées.",
       "nothingMounted": "Pley tourne dans un conteneur où aucun dossier de médias n’est encore monté. Montez le vôtre sur <path>/media</path> (avec Docker, <path>-v /vos/medias:/media:ro</path>), puis redémarrez le conteneur."
+    },
+    "cover": {
+      "action": "Couverture…",
+      "title": "Couverture de {{name}}",
+      "loading": "Chargement de la couverture",
+      "custom": "Une image que vous avez envoyée",
+      "drawn": "Dessinée par Pley à partir des titres de la médiathèque",
+      "none": "Pas encore de couverture",
+      "noneHint": "Pley en dessine une dès que la médiathèque contient des titres avec une affiche.",
+      "hint": "Les apps qui affichent une image pour chaque médiathèque utilisent celle-ci.",
+      "shape": "Une image large (16:9) convient le mieux. Une image d’une autre forme est recadrée autour de son centre.",
+      "formats": "JPEG, PNG, WebP ou GIF, jusqu’à 25 Mo.",
+      "upload": "Envoyer une image",
+      "replace": "Remplacer l’image",
+      "uploading": "Envoi…",
+      "useDrawn": "Revenir à la couverture dessinée",
+      "tooLarge": "Cette image fait plus de 25 Mo.",
+      "notPicture": "Pley ne peut pas lire ce fichier comme une image. Choisissez un fichier JPEG, PNG, WebP ou GIF."
     }
   },
   "users": {

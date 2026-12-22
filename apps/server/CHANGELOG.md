@@ -11,6 +11,10 @@ describes how they are made.
 
 ### Added
 
+- Each library has a cover, the wide picture Jellyfin's apps show for it:
+  one an administrator uploads in Settings › Libraries (a library's menu,
+  Cover), or, without one, one Pley draws from the posters of the library's
+  titles.
 - Pley can be installed with Homebrew on Macs with Apple silicon:
   `brew install pley-media-server/tap/pley`.
 

@@ -751,6 +751,16 @@ Many players open streams, subtitles and pictures without a token:
   [API.md](API.md)'s Posters says) is chosen by whose list the collection
   was in: its `ImageTags` say whose, and change with the titles it's
   drawn from, so that a title someone may not see never shows through it.
+  A library's `Primary` picture is its cover, a wide (16:9) picture an
+  administrator uploads in Settings → Libraries or, without one, one Pley
+  draws from the posters of the titles its user may see, as
+  [API.md](API.md)'s Covers says. Like a collection's, it is chosen by
+  whose list the library was in: its `ImageTags` carry the cover's version
+  and say whose, so it loads without a token, changes address when the
+  cover does, and answers nothing for a tag that names no one who may open
+  the library; asked for with neither a token nor a tag, a library's or a
+  collection's picture answers `404`. Without a cover the library has no
+  picture.
 
 Files are shown by their names alone (`Path: "/Film (2020).mkv"`), never
 where the server keeps them.

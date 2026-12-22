@@ -56,6 +56,7 @@ const CACHES: &[(&str, Duration)] = &[
     ("bif", Duration::from_secs(30 * DAY)),          // trickplay.rs: Plex's BIF indexes of seek previews
     ("discover", Duration::from_secs(30 * DAY)),     // discover/pictures.rs: TMDB's pictures
     ("collections", Duration::from_secs(30 * DAY)),  // collection_art.rs: collections' drawn posters
+    ("library-covers", Duration::from_secs(30 * DAY)), // library_cover.rs: libraries' drawn covers
 ];
 
 /// Hosts pictures may be downloaded from: metadata providers' image servers,
@@ -466,6 +467,7 @@ impl Store {
             "SELECT poster FROM collections WHERE poster LIKE 'blob:%'
              UNION SELECT backdrop FROM collections WHERE backdrop LIKE 'blob:%'
              UNION SELECT custom_poster FROM collections WHERE custom_poster LIKE 'blob:%'",
+            "SELECT custom_cover FROM libraries WHERE custom_cover LIKE 'blob:%'",
             // People's photos are only known by URL.
             "SELECT r.blob FROM remote_images r JOIN people p ON r.url = p.photo_url",
         ];

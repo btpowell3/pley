@@ -211,6 +211,17 @@ impl Images {
 /// library named like a picture is read into memory whole only up to this.
 const MAX_PICTURE_BYTES: u64 = 64 << 20;
 
+/// The bytes of the picture at `path`, opened and checked as
+/// [`Images::load`] opens it; `None` when it can't be read, or is larger than
+/// a picture is.
+pub fn read(path: &Path) -> Option<Vec<u8>> {
+    let (file, meta) = crate::library::walk::open_of_its_kind(path)?;
+    if meta.len() > MAX_PICTURE_BYTES {
+        return None;
+    }
+    whole(file).ok()
+}
+
 /// All of `file`, from its start, up to [`MAX_PICTURE_BYTES`].
 fn whole(mut file: std::fs::File) -> std::io::Result<Vec<u8>> {
     file.seek(SeekFrom::Start(0))?;
