@@ -5,7 +5,7 @@ How Pley is built, tested and released.
 ## Architecture
 
 <p align="center">
-  <img src="images/architecture.svg" alt="Pley's architecture: the apps, Jellyfin's, and tools built on Plex's API talk to the pley server over HTTP; the server starts the transcoder and talks to it over HTTP and JSON; the transcoder runs FFmpeg, on the GPU where there is one; the server reads metadata sources and IPTV providers, sends requests to Radarr and Sonarr, and scans your media folders, which the transcoder reads too." width="1000">
+  <img src="images/architecture.svg" alt="Pley's architecture: Pley's apps, Home Assistant, Jellyfin clients, and tools built on Plex's API talk to the Pley server over HTTP; the server casts to Chromecast and AirPlay devices, and starts the transcoder and talks to it over HTTP and JSON; the transcoder runs FFmpeg, on the GPU where there is one; the server reads metadata sources, IPTV providers and HDHomeRun tuners, sends requests to Radarr and Sonarr, and scans your media folders, which the transcoder reads too." width="1000">
 </p>
 
 The transcoder is a separate program, the only one that runs FFmpeg, and the
@@ -27,7 +27,7 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
 | `packages/tv` | The Samsung TV app's screens, player and API client (TypeScript, Preact) |
 | `packages/placeholder` | The placeholder of a picture that hasn't come, as every app draws it: the title's gradient, and Pley's mark with a glyph for each kind of library |
 | `packages/transcoder-api` | Protocol types shared by server and transcoder |
-| `deploy/` | Docker, systemd and launchd setups, the Windows installer, store listings |
+| `deploy/` | Docker, Unraid, Synology, systemd and launchd setups, the Windows installer, the Mac app, pley-ffmpeg, store listings |
 | `docs/` | Documentation |
 | `scripts/` | Versions and releases (`version.mjs`, `release.mjs`), release builds, the license checks, the apps' icons and store pictures (`render-icons.mjs`), the placeholder mark's pictures (`render-placeholder-marks.mjs`), marking a pull request's screenshots and animations (`mark-screenshot.mjs`, `mark-animation.mjs`), recording the Android app's animations (`record-android.mjs`) |
 
@@ -61,7 +61,7 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
   only. On macOS the transcoder runs the `ffmpeg` beside it first, then
   Homebrew's `ffmpeg-full`, then the one on `PATH`. Elsewhere, a build
   with NVENC, QSV, AMF or VAAPI and libplacebo: jellyfin-ffmpeg or the
-  distribution's on Linux ([deploy/README.md](../deploy/README.md)).
+  distribution's on Linux ([deploy/linux](../deploy/linux/README.md#ffmpeg)).
 
 ## Running from source
 
@@ -93,7 +93,7 @@ Then follow [First start](CONFIGURATION.md#first-start).
 | `swift test --package-path apps/apple/PleyKit` | Tests the Apple apps' packages on a Mac; [APPLE.md](APPLE.md#building-and-testing) has the simulator tests and the apps' `xcodebuild` builds |
 | `scripts/build.ps1` (or `build.sh`) | Builds the server's release archive locally; on a Mac, `build.sh --archive` makes PleyServer.app's disk image too |
 | `scripts/build-spk.sh` | Builds the Synology package from the static Linux archive ([deploy/synology](../deploy/synology/README.md)) |
-| `scripts/build-app.sh` | Builds PleyServer.app and its disk image from a macOS release folder, on a Mac ([deploy/README.md](../deploy/README.md#macos)) |
+| `scripts/build-app.sh` | Builds PleyServer.app and its disk image from a macOS release folder, on a Mac ([deploy/macos](../deploy/macos/README.md)) |
 
 Rust tests that open a database, start a server or run FFmpeg make their
 temporary folders with `testing::tempdir()` (`common::tempdir()` in the

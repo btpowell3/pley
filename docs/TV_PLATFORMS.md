@@ -941,7 +941,8 @@ Exit key always exits
 - No subtitle upload or delete.
 - No audiobooks, in this app or the native one: the server gives them no
   audiobook library, nor their books on Home, in search or in history.
-  They are in the web and desktop apps.
+  They are in the web and desktop apps, on Android and Kodi, and in the
+  Apple apps.
 
 ## The native Samsung app
 
