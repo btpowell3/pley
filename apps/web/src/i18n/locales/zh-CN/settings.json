@@ -913,6 +913,7 @@
         "ok": "由显卡转换，使用 {{name}}。",
         "software": "按所选设置由处理器转换。",
         "none_found": "未找到显卡：由处理器转换视频。",
+        "none_in_container": "未找到显卡：由处理器转换视频。只有把显卡分配给容器，容器才能看到它。",
         "unavailable": "已选择 {{name}}，但在这里无法使用。",
         "video_off": "已关闭。"
       },
@@ -925,7 +926,8 @@
       },
       "libraries": {
         "ok": "最近的扫描没有问题。",
-        "looked": "所有文件夹均可读取。",
+        "looked": "Pley 可以打开所有媒体库文件夹。",
+        "unseen": "Pley 启动后还没有扫描完所有媒体库。重新检查时会查看它们的文件夹。",
         "none": "还没有媒体库。",
         "unlisted": "无法从数据库读取媒体库。",
         "scan_failed": "{{library}}：上次扫描失败（{{when}}）。",
@@ -943,7 +945,8 @@
         "failed": "部分文件夹无法监视：其中的新文件只有扫描才会发现。"
       },
       "metadata": {
-        "no_tmdb_key": "没有 TMDB 密钥：电影没有海报和简介。"
+        "no_tmdb_key": "没有 TMDB 密钥：电影没有海报和简介。",
+        "key_refused": "{{name}} 拒绝了密钥：无法从中获取新的信息。"
       },
       "live_tv": {
         "ok": "最近的更新没有问题。",
@@ -996,12 +999,6 @@
         "not_smooth": "播放不流畅",
         "seek_refused": "播放器无法跳转"
       }
-    },
-    "usage": {
-      "title": "使用情况",
-      "data": "可用磁盘空间",
-      "transcodes": "转码可用空间",
-      "free": "共 {{total}}"
     },
     "log": {
       "title": "日志",

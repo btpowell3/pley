@@ -19,6 +19,7 @@ import { markGlyph } from "pley-placeholder";
 import { errorMessage } from "@/api/client";
 import { useActivity, useStopSession, useSystemInfo, useTranscoderStatus } from "@/api/hooks";
 import type {
+  LibraryWorkStatus,
   PlaybackMethod,
   SessionInfo,
   TranscodeJobState,
@@ -31,15 +32,13 @@ import { Artwork } from "@/components/Artwork";
 import { HistoryList } from "@/components/HistoryList";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { libraryWorkWaits } from "./libraryWork";
 import { ResourcesSection } from "./ResourcesSection";
-import { Stat } from "./Stat";
 import { StorageSection } from "./StorageSection";
 import { Badge, Button, Card, EmptyState, Field, ProgressBar, SectionTitle, Skeleton } from "@/components/ui";
-import { currentLocale } from "@/i18n";
+import { currentLocale, t as translate } from "@/i18n";
 import { versionLabel, WEB_COMMIT, WEB_VERSION } from "@/lib/build";
 import { cn } from "@/lib/cn";
-import { formatBytes, formatClock, formatUptime, fullTitle, transcodeSummary } from "@/lib/format";
+import { formatBytes, formatClock, formatTimestamp, formatUptime, fullTitle, transcodeSummary } from "@/lib/format";
 import { thumbCandidates } from "@/lib/images";
 import { useDocumentTitle, useNow } from "@/lib/hooks";
 import { activityPosition } from "@/lib/remote";
@@ -76,6 +75,27 @@ const JOB_TONE: Record<TranscodeJobState, "success" | "info" | "accent" | "dange
   finished: "neutral",
   failed: "danger",
 };
+
+/** Why the libraries' intros, credits and previews wait, if they do. */
+function libraryWorkWaits(work: LibraryWorkStatus | null): string {
+  if (!work) return "";
+  switch (work.waiting) {
+    case "playing":
+      return translate("dashboard.waits.playing", { ns: "settings" });
+    case "busy":
+      return translate("dashboard.waits.busy", { ns: "settings" });
+    case "scanning":
+      return translate("dashboard.waits.scanning", { ns: "settings" });
+    case "hours": {
+      const mode = work.mode === "auto" ? "auto" : "hours";
+      return work.resumes_at
+        ? translate(`dashboard.waits.${mode}From`, { ns: "settings", time: formatTimestamp(work.resumes_at) })
+        : translate(`dashboard.waits.${mode}`, { ns: "settings" });
+    }
+    default:
+      return "";
+  }
+}
 
 /** Most a stop message may say (the server's limit). */
 const STOP_MESSAGE_MAX = 200;
@@ -235,6 +255,16 @@ function SessionCard({ s, receivedAtMs, onStop }: { s: SessionInfo; receivedAtMs
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-border bg-surface px-4 py-3">
+      <div className="text-xs font-medium text-subtle">{label}</div>
+      <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
+      {sub ? <div className="text-xs text-muted">{sub}</div> : null}
     </div>
   );
 }

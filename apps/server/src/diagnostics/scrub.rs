@@ -15,13 +15,28 @@ use regex::{Captures, Regex, RegexBuilder};
 const EXTENSIONS: &str = "mkv|mp4|m4v|mov|avi|wmv|webm|mpe?g|m2ts|mts|ts|vob|iso|flv|strm|mp3|flac|m4a|m4b|aac|ac3|\
      eac3|dts|ogg|opus|wav|wma|srt|ass|ssa|sub|idx|sup|vtt|smi|nfo|jpe?g|png|webp|gif|db|toml|xml|m3u8?";
 
-static URL: LazyLock<Regex> = LazyLock::new(|| regex(r#"\b([a-z][a-z0-9+.-]*)://[^\s"'<>]+"#));
+/// What an address goes on with. An apostrophe can be in one, and one that
+/// ends a quoted address has no letter after it.
+const REST: &str = r#"(?:[^\s"'<>]|'[\w%/~&=+-]|<private>)"#;
+/// An address with its scheme, to its end, also written within another
+/// (`http%3A%2F%2F…`): its path can hold a name and a password that the
+/// server doesn't know.
+static URL: LazyLock<Regex> = LazyLock::new(|| regex(&format!("([a-z][a-z0-9+.-]*)(://|%3A%2F%2F){REST}+")));
+/// One without a scheme, by the host in it that the server knew, with who
+/// signs in there.
+static KNOWN_HOST: LazyLock<Regex> =
+    LazyLock::new(|| regex(&format!(r#"(?:[^\s"'<>]|<private>)+@<private>{REST}*|<private>[:/?#]{REST}+"#)));
+/// A host by itself in quotes or brackets, as errors name the one that
+/// can't be reached or whose certificate is another's.
+static HOST: LazyLock<Regex> =
+    LazyLock::new(|| regex(r#"(["'(\[])(?:\*\.)?(?:[a-z0-9_-]+\.)+[a-z][a-z0-9-]*\.?(:\d{1,5})?(["')\]])"#));
 static EMAIL: LazyLock<Regex> = LazyLock::new(|| regex(r"[\w.+-]+@[\w-]+\.[\w.-]+"));
-/// A path from its drive, its share or the root on. `/api/…` is Pley's own
+/// A path from its drive, its share (its backslashes doubled where it is
+/// quoted) or the root on. `/api/…` is Pley's own
 /// (and logged without its codes), and the folders a system comes with say
 /// nothing of anyone.
 static PATH: LazyLock<Regex> =
-    LazyLock::new(|| regex(r#"(^|[\s"'`(\[{<=,;:|])((?:\\\\\?\\)?[a-z]:[\\/]|\\\\[^\s\\]|/[^\s/])"#));
+    LazyLock::new(|| regex(r#"(^|[\s"'`(\[{<=,;:|])((?:\\{2,4}\?\\{1,2})?[a-z]:[\\/]|\\{2,}[^\s\\]|/[^\s/])"#));
 static PUBLIC_PATH: LazyLock<Regex> = LazyLock::new(|| regex(r"^/(?:api|dev|proc|sys|usr|lib|lib64)(?:/\S*|\b)"));
 static MEDIA_FILE: LazyLock<Regex> = LazyLock::new(|| regex(&format!(r"\.({EXTENSIONS})\b")));
 static FILE_NAME: LazyLock<Regex> = LazyLock::new(|| regex(&format!(r#"[^\s"'`/\\<>]+\.({EXTENSIONS})\b"#)));
@@ -32,6 +47,10 @@ static IPV6: LazyLock<Regex> =
 /// Ids and keys: long, in one piece.
 static TOKEN: LazyLock<Regex> = LazyLock::new(|| regex(r"[A-Za-z0-9_+=-]{24,}"));
 
+/// Hosts named for what runs on them, as containers' are: they tell
+/// nothing of anyone, and the log is full of these words.
+const PLAIN_HOSTS: [&str; 5] = ["localhost", "transcoder", "radarr", "sonarr", "pley"];
+
 fn regex(pattern: &str) -> Regex {
     RegexBuilder::new(pattern).case_insensitive(true).build().expect("a valid pattern")
 }
@@ -39,26 +58,38 @@ fn regex(pattern: &str) -> Regex {
 /// What this server knows to be private.
 #[derive(Default)]
 pub struct Known {
-    /// Keys, passwords, codes and addresses: taken out wherever they are.
+    /// Keys, passwords and codes: taken out wherever they are.
     pub secrets: Vec<String>,
+    /// The hosts of addresses: taken out as whole words, as one may be the
+    /// start of another.
+    pub hosts: Vec<String>,
     /// The names of accounts, of the server, of Live TV's sources: taken
     /// out as whole words, in any case.
     pub names: Vec<String>,
 }
 
 impl Known {
-    /// An address, and its host by itself, which errors name alone.
+    /// The host of an address, which errors name alone, and who signs in
+    /// there. An address goes whole, known or not.
     pub fn address(&mut self, address: &str) {
         if let Ok(url) = url::Url::parse(address) {
-            self.secrets.extend(url.host_str().map(str::to_owned));
+            self.hosts.extend(url.host_str().filter(|host| !PLAIN_HOSTS.contains(host)).map(str::to_owned));
             self.secrets.extend(url.password().map(str::to_owned));
             self.secrets.extend(Some(url.username().to_owned()));
-            self.secrets.extend(url.query_pairs().map(|(_, value)| value.into_owned()).filter(|v| v.len() >= 8));
+            // What a playlist's address asks for by these names isn't private,
+            // and says what kind of stream failed.
+            let asked = url.query_pairs().filter(|(name, value)| {
+                !matches!(&**name, "type" | "output" | "format") && !matches!(&**value, "true" | "false")
+            });
+            self.secrets.extend(asked.map(|(_, value)| value.into_owned()));
         }
-        self.secrets.push(address.to_owned());
+        if !address.contains("://") {
+            self.hosts.push(address.to_owned());
+        }
     }
 }
 
+#[derive(Default)]
 pub struct Scrubber {
     secrets: Option<Regex>,
     names: Option<Regex>,
@@ -67,13 +98,15 @@ pub struct Scrubber {
 }
 
 impl Scrubber {
-    pub fn new(known: &Known) -> Self {
+    /// Takes out what is `known`; fails rather than leave some of it in.
+    pub fn new(known: &Known) -> Result<Self, regex::Error> {
+        // An address of this computer, or two letters, tell nothing.
+        let told = |s: &str| s.chars().count() >= 4 && !matches!(s, "localhost" | "127.0.0.1" | "0.0.0.0");
         let mut forms: Vec<String> = known
             .secrets
             .iter()
             .map(|secret| secret.trim())
-            // An address of this computer, or two letters, tell nothing.
-            .filter(|s| s.chars().count() >= 4 && !matches!(*s, "localhost" | "127.0.0.1" | "0.0.0.0"))
+            .filter(|s| told(s))
             .flat_map(|secret| {
                 let encoded: String = url::form_urlencoded::byte_serialize(secret.as_bytes()).collect();
                 let json = serde_json::to_string(secret).unwrap_or_default();
@@ -85,18 +118,21 @@ impl Scrubber {
         forms.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
         forms.dedup();
         // A short one (a PIN) only by itself, not within a longer number.
+        // `%2F` before it is a sign of its own, not two letters more.
         let form = |s: &String| match s.len() < 8 {
-            true => format!(r"\b{{start-half}}{}\b{{end-half}}", regex::escape(s)),
+            true => format!(r"(?:%[0-9a-f]{{2}}|\b{{start-half}}){}\b{{end-half}}", regex::escape(s)),
             false => regex::escape(s),
         };
         let mut names: Vec<&str> = known.names.iter().map(|n| n.trim()).filter(|n| n.chars().count() >= 2).collect();
         names.sort_by_key(|name| std::cmp::Reverse(name.len()));
+        let mut hosts: Vec<&str> = known.hosts.iter().map(|h| h.trim()).filter(|h| told(h)).collect();
+        hosts.sort_by_key(|host| std::cmp::Reverse(host.len()));
         let whole = |s: &&str| format!(r"\b{{start-half}}{}\b{{end-half}}", regex::escape(s));
-        Self {
-            secrets: any_of(forms.iter().map(form).collect()),
-            names: any_of(names.iter().map(whole).collect()),
+        Ok(Self {
+            secrets: any_of(forms.iter().map(form).chain(hosts.iter().map(whole)).collect())?,
+            names: any_of(names.iter().map(whole).collect())?,
             addresses: HashMap::new(),
-        }
+        })
     }
 
     /// `text`, line by line, without what is private.
@@ -105,14 +141,25 @@ impl Scrubber {
     }
 
     fn line(&mut self, line: &str) -> String {
-        let mut line = line.to_owned();
+        // Addresses first, whole: a known word taken out of one could hide
+        // where the rest of it ends.
+        let mut line = URL
+            .replace_all(line, |found: &Captures| match &found[1] {
+                // A file's can have spaces, as any path.
+                file if file.eq_ignore_ascii_case("file") => {
+                    format!("file:/{}", found[0][file.len() + found[2].len()..].trim_start_matches('/'))
+                }
+                scheme => format!("{scheme}://<address>"),
+            })
+            .into_owned();
         if let Some(secrets) = &self.secrets {
             line = secrets.replace_all(&line, "<private>").into_owned();
         }
-        line = URL.replace_all(&line, "$1://<address>").into_owned();
+        line = KNOWN_HOST.replace_all(&line, "<address>").into_owned();
         line = EMAIL.replace_all(&line, "<email>").into_owned();
         line = without_paths(&line);
         line = FILE_NAME.replace_all(&line, "<file>.$1").into_owned();
+        line = HOST.replace_all(&line, "$1<address>$2$3").into_owned();
         line = IPV4.replace_all(&line, |found: &Captures| self.address(&found[0])).into_owned();
         line = IPV6
             .replace_all(&line, |found: &Captures| {
@@ -149,11 +196,11 @@ impl Scrubber {
     }
 }
 
-fn any_of(patterns: Vec<String>) -> Option<Regex> {
+fn any_of(patterns: Vec<String>) -> Result<Option<Regex>, regex::Error> {
     if patterns.is_empty() {
-        return None;
+        return Ok(None);
     }
-    RegexBuilder::new(&patterns.join("|")).case_insensitive(true).size_limit(64 << 20).build().ok()
+    RegexBuilder::new(&patterns.join("|")).case_insensitive(true).size_limit(64 << 20).build().map(Some)
 }
 
 fn private(address: IpAddr) -> bool {
@@ -198,9 +245,10 @@ mod tests {
         let mut known = Known {
             secrets: vec!["k3y+with/odd \"signs\"".into(), "4711".into(), "abc".into()],
             names: vec!["Zoë".into(), "Living Room".into(), "x".into()],
+            ..Known::default()
         };
         known.address("http://user:hunter22@tv.example.com:8080/get.php?username=user&password=hunter23");
-        Scrubber::new(&known)
+        Scrubber::new(&known).unwrap()
     }
 
     #[test]
@@ -218,6 +266,75 @@ mod tests {
             ("zoë and Zoës in the living room", "<name> and Zoës in the <name>"),
             // Too short to look for.
             ("abc x", "abc x"),
+        ] {
+            assert_eq!(s.clean(text), clean);
+        }
+    }
+
+    /// A provider's address can have a name and a password in its path, which
+    /// the server doesn't know: nothing of an address stays.
+    #[test]
+    fn addresses_of_known_hosts_go_whole() {
+        let mut known = Known::default();
+        known.address("http://tv.example.com:8080");
+        known.address("http://iptv.example.net/get.php?username=ann7&password=pw42&type=m3u_plus&output=mpegts");
+        let mut s = Scrubber::new(&known).unwrap();
+        for (text, clean) in [
+            ("GET http://tv.example.com:8080/live/bob/hunter22/9.ts failed", "GET http://<address> failed"),
+            ("GET http://iptv.example.net:80/live/bob/hunter22/9.ts failed", "GET http://<address> failed"),
+            ("GET http://bob:hunter22@iptv.example.net/9.ts failed", "GET http://<address> failed"),
+            ("iptv.example.net/live/bob/hunter22/9.ts failed", "<address> failed"),
+            ("tcp connect to iptv.example.net:8080: refused", "tcp connect to <address> refused"),
+            ("iptv.example.net: no route", "<private>: no route"),
+            ("ann7 with pw42 isn't let in", "<private> with <private> isn't let in"),
+            ("no stream of mpegts or m3u_plus", "no stream of mpegts or m3u_plus"),
+        ] {
+            assert_eq!(s.clean(text), clean);
+        }
+    }
+
+    /// What the server knows of an address can be the start of another.
+    #[test]
+    fn an_address_goes_to_its_end() {
+        let mut known = Known::default();
+        for address in ["http://tv.example.com:8080/", "http://tv.example.com:80", "http://192.168.1.2", "10.0.0.1"] {
+            known.address(address);
+        }
+        known.address("https://smith.family/list?user=ann7&hd=true");
+        known.address("http://transcoder:7540");
+        let mut s = Scrubber::new(&known).unwrap();
+        for (text, clean) in [
+            ("GET http://tv.example.com:8080/live/bob/secret77/9 failed", "GET http://<address> failed"),
+            ("GET http://192.168.1.25:8080/live/bob/secret77/9 failed", "GET http://<address> failed"),
+            ("192.168.1.25 and 10.0.0.12, not 10.0.0.1", "<private-1> and <private-2>, not <private>"),
+            ("GET http://a.example/live/bob/it's77/9.ts failed", "GET http://<address> failed"),
+            (
+                "'http://a.example/x', 'b' and ('http://a.example/y')",
+                "'http://<address>', 'b' and ('http://<address>')",
+            ),
+            (r#"{"url":"http://[2001:db8::1]:80/bob/x","n":1}"#, r#"{"url":"http://<address>","n":1}"#),
+            ("to=http%3A%2F%2Fa.example%2Flive%2Fbob%2F9 failed", "to=http://<address> failed"),
+            ("john@smith.family wrote", "<address> wrote"),
+            ("as john:secret77@smith.family/x: no", "as <address> no"),
+            ("path %2Fann7%2F9", "path <private>%2F9"),
+            ("file:///mnt/media/Some Film (2001)/x.mkv: gone", "file:<path>.mkv"),
+            ("[transcoder] it is true", "[transcoder] it is true"),
+        ] {
+            assert_eq!(s.clean(text), clean);
+        }
+    }
+
+    /// A redirect's host or a channel's is one the server doesn't know.
+    #[test]
+    fn a_host_in_brackets_or_quotes_goes() {
+        let mut s = Scrubber::default();
+        for (text, clean) in [
+            ("the provider can't be reached (line.my-tv.example)", "the provider can't be reached (<address>)"),
+            (
+                r#"not valid for name "a.example:443", only "*.b.example""#,
+                r#"not valid for name "<address>:443", only "<address>""#,
+            ),
+            ("FFmpeg (7.1.1), (os error 5), [transcoder]", "FFmpeg (7.1.1), (os error 5), [transcoder]"),
         ] {
             assert_eq!(s.clean(text), clean);
         }
@@ -246,6 +363,8 @@ mod tests {
             ("no key frames for /mnt/a b/Some Film (2001).mkv: broken", "no key frames for <path>.mkv"),
             (r"cannot open D:\Films\Some Film.mp4: denied (os error 5)", "cannot open <path>.mp4 (os error 5)"),
             (r"cannot read \\nas\media\x", "cannot read <path>"),
+            (r#"cannot read "\\\\nas\\media\\Some Film""#, r#"cannot read "<path>"#),
+            (r#"cannot read "\\\\?\\D:\\Some Film""#, r#"cannot read "<path>"#),
             (r#"cannot read "\\?\D:\x""#, r#"cannot read "<path>"#),
             ("path=/config/pley.db", "path=<path>.db"),
             ("Some.Film.2001.mkv is broken", "<file>.mkv is broken"),

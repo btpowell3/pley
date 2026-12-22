@@ -17,20 +17,12 @@ export interface Check {
   detail: string | null;
 }
 
-export interface Disk {
-  place: "data" | "transcodes";
-  path: string;
-  free: number;
-  total: number;
-}
-
 export interface Diagnostics {
   checked_at: Timestamp;
   /** Whether the library folders were looked into for this. */
   folders_checked: boolean;
   /** The worst first. */
   checks: Check[];
-  disks: Disk[];
   server: {
     version: string;
     commit: string;
@@ -69,8 +61,9 @@ export interface Play {
   /** The player asks again after its last session failed: why, and its own name for the error. */
   after: "unplayable" | "audio_unplayable" | "not_smooth" | "seek_refused" | null;
   player_error: string | null;
-  /** While its transcode is there: 1 is as fast as it plays. */
+  /** How fast its transcode goes, or went when the play ended: 1 is as fast as it plays. */
   speed: number | null;
+  /** What FFmpeg failed on, when its transcode doesn't go on. */
   transcode_error: string | null;
 }
 

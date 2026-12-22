@@ -587,10 +587,10 @@ fn end_sessions(state: &AppState, sessions: Vec<Arc<Session>>) {
     }
     let jobs: Vec<String> = sessions.iter().filter_map(|s| s.job_id()).collect();
     if !jobs.is_empty() {
-        let transcoder = state.transcoder.clone();
+        let (plays, transcoder) = (state.plays.clone(), state.transcoder.clone());
         tokio::spawn(async move {
             for job in jobs {
-                let _ = transcoder.delete_job(&job).await;
+                plays.end(&transcoder, &job).await;
             }
         });
     }

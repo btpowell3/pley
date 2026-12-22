@@ -979,6 +979,7 @@
         "ok": "Na karcie graficznej, przez {{name}}.",
         "software": "Na procesorze, zgodnie z wyborem.",
         "none_found": "Nie znaleziono karty graficznej: wideo konwertuje procesor.",
+        "none_in_container": "Nie znaleziono karty graficznej: wideo konwertuje procesor. Kontener widzi kartę tylko wtedy, gdy ją dostanie.",
         "unavailable": "Wybrano {{name}}, ale nie można tego tutaj użyć.",
         "video_off": "Wyłączona."
       },
@@ -991,7 +992,8 @@
       },
       "libraries": {
         "ok": "Ostatnie skanowania przebiegły bez problemów.",
-        "looked": "Wszystkie foldery można odczytać.",
+        "looked": "Pley może otworzyć wszystkie foldery bibliotek.",
+        "unseen": "Od uruchomienia serwera Pley nie przeskanowano jeszcze wszystkich bibliotek. Ponowne sprawdzenie zajrzy do ich folderów.",
         "none": "Nie ma jeszcze żadnych.",
         "unlisted": "Nie udało się ich odczytać z bazy danych.",
         "scan_failed": "{{library}}: ostatnie skanowanie nie powiodło się ({{when}}).",
@@ -1009,7 +1011,8 @@
         "failed": "Niektórych folderów nie można obserwować: nowe pliki znajduje tam tylko skanowanie."
       },
       "metadata": {
-        "no_tmdb_key": "Brak klucza TMDB: filmy nie mają plakatów ani opisów."
+        "no_tmdb_key": "Brak klucza TMDB: filmy nie mają plakatów ani opisów.",
+        "key_refused": "{{name}}: klucz odrzucony, więc nowe informacje stamtąd nie przychodzą."
       },
       "live_tv": {
         "ok": "Ostatnie aktualizacje przebiegły bez problemów.",
@@ -1062,12 +1065,6 @@
         "not_smooth": "odtwarzanie nie było płynne",
         "seek_refused": "odtwarzacz nie mógł przejść do innego miejsca"
       }
-    },
-    "usage": {
-      "title": "Użycie",
-      "data": "Wolne miejsce na dysku",
-      "transcodes": "Wolne miejsce na transkodowanie",
-      "free": "z {{total}}"
     },
     "log": {
       "title": "Dziennik",

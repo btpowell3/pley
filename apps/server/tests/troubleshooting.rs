@@ -39,8 +39,9 @@ async fn library_folders_are_looked_into_only_when_asked() {
     assert_eq!(fresh.status, StatusCode::OK, "{:?}", fresh.body);
     assert_eq!(checks(&fresh.body, "libraries"), one("note", "none"));
     assert_eq!(checks(&fresh.body, "secret_key"), one("ok", "ok"));
-    assert_eq!(fresh.body["disks"][0]["place"], "data");
-    assert!(fresh.body["disks"][0]["total"].as_u64().unwrap() > 0);
+    let disk = fresh.body["checks"].as_array().unwrap().iter().find(|check| check["id"] == "disk").unwrap();
+    assert_eq!(disk["values"]["place"], "data");
+    assert!(disk["values"]["total"].as_u64().unwrap() > 0);
     // Kept for a while.
     let again = app.get("/api/system/diagnostics", &admin).await;
     assert_eq!(again.body, fresh.body);
@@ -83,6 +84,51 @@ async fn what_the_last_scan_could_not_reach_is_told() {
     app.wait_for_scans().await;
     let found = app.get("/api/system/diagnostics", &admin).await.body;
     assert_eq!(checks(&found, "libraries"), one("error", "offline"), "{found}");
+}
+
+/// A look opens the library's folder, not those in it: what the scan
+/// couldn't read there is still said.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_look_does_not_clear_what_the_scan_could_not_read() {
+    use std::os::unix::fs::PermissionsExt;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Clip (2001)/Clip (2001).mkv", 10);
+    app.media_file("movies/Locked/Other (2002).mkv", 10);
+    let locked = app.media.path().join("movies/Locked");
+    let mode = |mode| std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(mode)).unwrap();
+    mode(0o000);
+    if std::fs::read_dir(&locked).is_ok() {
+        // Root reads it all the same.
+        return;
+    }
+    app.library(&admin, "Films", "movies", "movies").await;
+    let found = app.get("/api/system/diagnostics", &admin).await.body;
+    let looked = app.post("/api/system/diagnostics", &admin, json!({})).await.body;
+    mode(0o755);
+    assert_eq!(checks(&found, "libraries"), one("warning", "partly_unreadable"), "{found}");
+    assert_eq!(checks(&looked, "libraries"), one("warning", "partly_unreadable"), "{looked}");
+}
+
+/// What scans found is forgotten with a restart: that isn't "fine".
+#[tokio::test]
+async fn nothing_is_known_of_the_libraries_until_a_scan_or_a_look() {
+    let mut app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Clip (2001)/Clip (2001).mkv", 10);
+    let library = app.library(&admin, "Films", "movies", "movies").await;
+    let libraries = async |app: &TestApp| checks(&app.get("/api/system/diagnostics", &admin).await.body, "libraries");
+    assert_eq!(libraries(&app).await, one("ok", "ok"));
+    app.restart().await;
+    assert_eq!(libraries(&app).await, one("unknown", "unseen"));
+    let looked = app.post("/api/system/diagnostics", &admin, json!({})).await.body;
+    assert_eq!(checks(&looked, "libraries"), one("ok", "ok"));
+
+    app.restart().await;
+    app.post(&format!("/api/libraries/{library}/scan"), &admin, json!({})).await;
+    app.wait_for_scans().await;
+    assert_eq!(libraries(&app).await, one("ok", "ok"));
 }
 
 /// A transcoder elsewhere whose FFmpeg found `encoders`.
@@ -293,4 +339,12 @@ async fn the_report_names_no_one() {
         assert!(report.contains(part), "{part} not in:\n{report}");
     }
     assert!(with_log.contains("cannot read <path>"), "{with_log}");
+
+    // What isn't known can't be taken out: the log stays out, and says so.
+    sqlx::query("ALTER TABLE live_sources RENAME TO gone").execute(&app.state.db.write).await.unwrap();
+    let without = app.get("/api/system/report?log=1", &admin).await.body["text"].as_str().unwrap().to_owned();
+    assert!(without.contains("left out: ") && !without.contains("didn't answer"), "{without}");
+    for private in private {
+        assert!(!without.contains(private), "{private} in:\n{without}");
+    }
 }

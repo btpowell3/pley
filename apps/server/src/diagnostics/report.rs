@@ -9,7 +9,7 @@
 
 use std::fmt::Write;
 
-use pley_transcoder_api::{JobState, TranscoderStatus};
+use pley_transcoder_api::TranscoderStatus;
 use serde_json::Value;
 
 use super::scrub::{Known, Scrubber};
@@ -25,9 +25,10 @@ use crate::state::AppState;
 const MAX_REPORT: usize = 60_000;
 /// The most of it log lines take.
 const MAX_LOG: usize = 30_000;
-/// The lines kept of a log entry (a panic's place, not its backtrace), and
+/// The lines kept of a log entry, how many more of an error's causes, and
 /// how much of each.
 const ENTRY_LINES: usize = 3;
+const CAUSE_LINES: usize = 5;
 const ENTRY_LINE: usize = 400;
 
 /// The settings named in the report: none that holds a key, a name, an
@@ -58,6 +59,7 @@ const SETTINGS: [&str; 24] = [
     "cast_devices",
     "requests",
 ];
+const LOG: &str = "Log: warnings and errors";
 /// The values of a check named in the report.
 const VALUES: [&str; 8] = ["place", "free", "total", "percent", "count", "version", "server", "name"];
 
@@ -65,7 +67,13 @@ const VALUES: [&str; 8] = ["place", "free", "total", "percent", "count", "versio
 pub async fn text(state: &AppState, findings: &Findings, log: bool) -> String {
     let settings = state.settings.get();
     let known = known(state, &settings).await;
-    let mut scrubber = Scrubber::new(&known);
+    let scrubber = known.and_then(|known| Ok(Scrubber::new(&known)?));
+    // What can't be told private stays out, with the words it may be in.
+    let all_known = scrubber.is_ok();
+    let mut scrubber = scrubber.unwrap_or_else(|err| {
+        tracing::warn!("a report leaves out what may name someone, as that couldn't be looked up: {err:#}");
+        Scrubber::default()
+    });
     let status = tokio::time::timeout(std::time::Duration::from_secs(3), state.transcoder.status()).await;
     let status = status.ok().and_then(Result::ok);
 
@@ -77,8 +85,18 @@ pub async fn text(state: &AppState, findings: &Findings, log: bool) -> String {
     libraries(&mut out, state).await;
     network(&mut out, state, &settings, &mut scrubber);
     usage(&mut out, state, status.as_ref());
-    plays(&mut out, &state.plays.list(), status.as_ref(), &mut scrubber);
-    if log {
+    let mut last = state.plays.list(status.as_ref().map_or(&[], |status| &status.jobs));
+    if !all_known {
+        for play in &mut last {
+            play.reasons.clear();
+            play.player_error = None;
+        }
+    }
+    plays(&mut out, &last, &mut scrubber);
+    if log && !all_known {
+        heading(&mut out, LOG);
+        out.push_str("left out: the names and passwords to take out of it couldn't be read from the database\n");
+    } else if log {
         let path = state.config.log_file();
         let query = read::Query { level: Some(Level::Warn), limit: read::MAX_ENTRIES, ..Default::default() };
         let page = crate::util::blocking(move || Ok(read::page(&path, &query)?)).await;
@@ -92,7 +110,7 @@ pub async fn text(state: &AppState, findings: &Findings, log: bool) -> String {
 }
 
 /// Everything private this server knows of itself.
-async fn known(state: &AppState, settings: &Settings) -> Known {
+async fn known(state: &AppState, settings: &Settings) -> anyhow::Result<Known> {
     let mut known = Known::default();
     known.secrets.extend(
         [
@@ -117,28 +135,24 @@ async fn known(state: &AppState, settings: &Settings) -> Known {
         known.address(address);
     }
     known.names.push(settings.server_name.clone());
-    // Where the database can't say, the guesses are left.
     let db = &state.db.read;
     let sources: Vec<(String, String, String, String, String)> =
-        sqlx::query_as("SELECT name, url, username, password, guide_url FROM live_sources")
-            .fetch_all(db)
-            .await
-            .unwrap_or_default();
+        sqlx::query_as("SELECT name, url, username, password, guide_url FROM live_sources").fetch_all(db).await?;
     for (name, url, username, password, guide_url) in sources {
         known.names.push(name);
         known.secrets.extend([username, password]);
         known.address(&url);
         known.address(&guide_url);
     }
-    let codes: Vec<String> = sqlx::query_scalar("SELECT code FROM invites").fetch_all(db).await.unwrap_or_default();
+    let codes: Vec<String> = sqlx::query_scalar("SELECT code FROM invites").fetch_all(db).await?;
     known.secrets.extend(codes);
     let accounts: Vec<(String, Option<String>)> =
-        sqlx::query_as("SELECT username, display_name FROM users").fetch_all(db).await.unwrap_or_default();
+        sqlx::query_as("SELECT username, display_name FROM users").fetch_all(db).await?;
     for (username, display_name) in accounts {
         known.names.extend(display_name);
         known.names.push(username);
     }
-    known
+    Ok(known)
 }
 
 fn heading(out: &mut String, title: &str) {
@@ -273,7 +287,7 @@ fn usage(out: &mut String, state: &AppState, status: Option<&TranscoderStatus>) 
     );
 }
 
-fn plays(out: &mut String, plays: &[Play], status: Option<&TranscoderStatus>, scrubber: &mut Scrubber) {
+fn plays(out: &mut String, plays: &[Play], scrubber: &mut Scrubber) {
     if plays.is_empty() {
         return;
     }
@@ -297,11 +311,10 @@ fn plays(out: &mut String, plays: &[Play], status: Option<&TranscoderStatus>, sc
         if let Some(encoder) = &play.encoder {
             let _ = write!(out, " with {encoder}");
         }
-        let job = status.and_then(|s| s.jobs.iter().find(|job| Some(&job.id) == play.job.as_ref()));
-        if let Some(speed) = job.and_then(|job| job.process.as_ref()?.speed) {
+        if let Some(speed) = play.speed {
             let _ = write!(out, " at {speed:.1}×");
         }
-        if job.is_some_and(|job| job.state == JobState::Failed) {
+        if play.transcode_error.is_some() {
             let _ = write!(out, ", which failed");
         }
         if let Some(kbps) = play.max_bitrate {
@@ -318,15 +331,27 @@ fn plays(out: &mut String, plays: &[Play], status: Option<&TranscoderStatus>, sc
     }
 }
 
+/// The lines of an entry that say what happened: where a panic was, not its
+/// backtrace, and an error down to its first cause, the last in the list.
+fn gist(message: &str) -> impl Iterator<Item = &str> {
+    let lines = || message.lines().filter(|line| !line.trim().is_empty());
+    let at = lines().position(|line| line.trim() == "Caused by:");
+    let head = lines().take(at.map_or(ENTRY_LINES, |at| at.min(ENTRY_LINES)));
+    let trace = |line: &&str| !line.trim_start().starts_with("Stack backtrace:");
+    let causes: Vec<&str> = at.map(|at| lines().skip(at + 1).take_while(trace).collect()).unwrap_or_default();
+    let first = causes.len().saturating_sub(CAUSE_LINES);
+    head.chain(at.map(|_| "Caused by:")).chain(causes.into_iter().skip(first))
+}
+
 /// The log's last warnings and errors, `entries` being the newest first:
 /// the oldest are left out where there are too many, and an entry that
 /// comes again and again is there once.
 fn log_lines(out: &mut String, entries: &[Entry], scrubber: &mut Scrubber) {
     let mut lines: Vec<(String, &Entry, usize)> = Vec::new();
     for entry in entries {
-        let kept: Vec<String> =
-            entry.message.lines().take(ENTRY_LINES).map(|l| l.chars().take(ENTRY_LINE).collect()).collect();
-        let text = scrubber.clean(&kept.join("\n"));
+        // Cut once cleaned: half a password isn't known for one.
+        let kept = gist(&entry.message).map(|line| scrubber.clean(line).chars().take(ENTRY_LINE).collect::<String>());
+        let text = kept.collect::<Vec<_>>().join("\n");
         match lines.iter_mut().find(|(seen, first, _)| *seen == text && first.level == entry.level) {
             Some((.., times)) => *times += 1,
             None => lines.push((text, entry, 1)),
@@ -342,7 +367,7 @@ fn log_lines(out: &mut String, entries: &[Entry], scrubber: &mut Scrubber) {
         shown.push(line);
     }
     shown.reverse();
-    heading(out, "Log: warnings and errors");
+    heading(out, LOG);
     if shown.is_empty() {
         out.push_str("none\n");
         return;
@@ -397,8 +422,36 @@ mod tests {
     }
 
     #[test]
+    fn an_error_keeps_its_causes() {
+        let kept = |message: &str| gist(message).map(str::trim).collect::<Vec<_>>().join("|");
+        assert_eq!(
+            kept("internal error error=saving the poster\n\nCaused by:\n    No space left on device (os error 28)"),
+            "internal error error=saving the poster|Caused by:|No space left on device (os error 28)"
+        );
+        assert_eq!(
+            kept("a\nb\nc\nd\n\nCaused by:\n    0: one\n    1: two\n\nStack backtrace:\n   0: main"),
+            "a|b|c|Caused by:|0: one|1: two"
+        );
+        let deep = (0..9).fold("a\n\nCaused by:".to_owned(), |all, n| format!("{all}\n    {n}: why"));
+        assert_eq!(kept(&deep), "a|Caused by:|4: why|5: why|6: why|7: why|8: why");
+        assert_eq!(kept("panicked\nat a\n\nb\nc"), "panicked|at a|b");
+    }
+
+    /// Half a password isn't known for one: a line is cut once it is clean.
+    #[test]
+    fn a_line_is_cut_after_it_is_clean() {
+        let known = Known { secrets: vec!["hunter22abc".into()], ..Known::default() };
+        let mut scrubber = Scrubber::new(&known).unwrap();
+        for before in ENTRY_LINE - 11..ENTRY_LINE {
+            let mut out = String::new();
+            log_lines(&mut out, &[entry(0, &format!("{} hunter22abc", "a ".repeat(before / 2)))], &mut scrubber);
+            assert!(!out.contains("hun"), "{out}");
+        }
+    }
+
+    #[test]
     fn the_log_is_short_and_in_order() {
-        let mut scrubber = Scrubber::new(&Known::default());
+        let mut scrubber = Scrubber::default();
         let mut out = String::new();
         let entries = [
             entry(4, "slow ```` disk"),

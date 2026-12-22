@@ -935,6 +935,7 @@
         "ok": "On the graphics card, with {{name}}.",
         "software": "On the processor, as chosen.",
         "none_found": "No graphics card found: the processor converts video.",
+        "none_in_container": "No graphics card found: the processor converts video. A container sees one only when it is given to it.",
         "unavailable": "{{name}} is chosen, but can't be used here.",
         "video_off": "Turned off."
       },
@@ -947,7 +948,8 @@
       },
       "libraries": {
         "ok": "The last scans had no problem.",
-        "looked": "Every folder can be read.",
+        "looked": "Pley can open every library folder.",
+        "unseen": "Not every library has been scanned since Pley started. Check again looks into their folders.",
         "none": "There are none yet.",
         "unlisted": "They couldn't be read from the database.",
         "scan_failed": "{{library}}: the last scan failed ({{when}}).",
@@ -965,7 +967,8 @@
         "failed": "Some folders can't be watched: only scans find new files there."
       },
       "metadata": {
-        "no_tmdb_key": "No TMDB key: movies get no posters or summaries."
+        "no_tmdb_key": "No TMDB key: movies get no posters or summaries.",
+        "key_refused": "{{name}} refused the key: no new details come from it."
       },
       "live_tv": {
         "ok": "The last updates had no problem.",
@@ -1018,12 +1021,6 @@
         "not_smooth": "it didn't play smoothly",
         "seek_refused": "the player couldn't jump to a time"
       }
-    },
-    "usage": {
-      "title": "Usage",
-      "data": "Free disk space",
-      "transcodes": "Free space for transcodes",
-      "free": "of {{total}}"
     },
     "log": {
       "title": "Log",

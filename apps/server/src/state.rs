@@ -267,7 +267,7 @@ impl AppState {
 
     pub fn start_background_tasks(&self) {
         self.transcoder.start();
-        self.sessions.spawn_reaper(self.transcoder.clone(), self.events.clone());
+        self.sessions.spawn_reaper(self.transcoder.clone(), self.plays.clone(), self.events.clone());
         self.markers.start();
         self.resources.start(self.stopping.clone());
         self.schedule.start(self.stopping.clone());

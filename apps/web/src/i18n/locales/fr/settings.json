@@ -957,6 +957,7 @@
         "ok": "Par la carte graphique, avec {{name}}.",
         "software": "Par le processeur, comme choisi.",
         "none_found": "Aucune carte graphique trouvée : le processeur convertit la vidéo.",
+        "none_in_container": "Aucune carte graphique trouvée : le processeur convertit la vidéo. Un conteneur n’en voit une que si on la lui donne.",
         "unavailable": "{{name}} est choisi, mais ne peut pas servir ici.",
         "video_off": "Désactivée."
       },
@@ -969,7 +970,8 @@
       },
       "libraries": {
         "ok": "Les dernières analyses n’ont eu aucun problème.",
-        "looked": "Tous les dossiers sont lisibles.",
+        "looked": "Pley peut ouvrir tous les dossiers des bibliothèques.",
+        "unseen": "Toutes les bibliothèques n’ont pas encore été analysées depuis le démarrage de Pley. Revérifier regarde dans leurs dossiers.",
         "none": "Il n’y en a pas encore.",
         "unlisted": "Impossible de les lire dans la base de données.",
         "scan_failed": "{{library}} : la dernière analyse a échoué ({{when}}).",
@@ -987,7 +989,8 @@
         "failed": "Certains dossiers ne peuvent pas être surveillés : seules les analyses y trouvent les nouveaux fichiers."
       },
       "metadata": {
-        "no_tmdb_key": "Pas de clé TMDB : les films n’ont ni affiches ni résumés."
+        "no_tmdb_key": "Pas de clé TMDB : les films n’ont ni affiches ni résumés.",
+        "key_refused": "{{name}} a refusé la clé : aucune nouvelle information n’en vient."
       },
       "live_tv": {
         "ok": "Les dernières mises à jour n’ont eu aucun problème.",
@@ -1040,12 +1043,6 @@
         "not_smooth": "la lecture n’était pas fluide",
         "seek_refused": "le lecteur n’a pas pu aller à un autre moment"
       }
-    },
-    "usage": {
-      "title": "Utilisation",
-      "data": "Espace disque libre",
-      "transcodes": "Espace libre pour les transcodages",
-      "free": "sur {{total}}"
     },
     "log": {
       "title": "Journal",

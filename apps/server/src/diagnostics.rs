@@ -88,16 +88,6 @@ impl Check {
     }
 }
 
-/// How full a disk Pley writes to is.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Disk {
-    /// `data`, or `transcodes` when those go to another disk.
-    pub place: &'static str,
-    pub path: String,
-    pub free: u64,
-    pub total: u64,
-}
-
 /// What this server is, for the page's first line and the report.
 #[derive(Debug, Clone, Serialize)]
 pub struct Server {
@@ -120,7 +110,6 @@ pub struct Findings {
     pub folders_checked: bool,
     /// The worst first.
     pub checks: Vec<Check>,
-    pub disks: Vec<Disk>,
     pub server: Server,
 }
 
@@ -198,7 +187,7 @@ impl Diagnostics {
     async fn find(&self, state: &AppState, look: bool) -> Findings {
         let info = state.transcoder.info();
         let deadline = tokio::time::Instant::now() + ANSWER;
-        let (libraries, (disks, mut space), live, backups, network) = tokio::join!(
+        let (libraries, mut space, live, backups, network) = tokio::join!(
             self.libraries(state, look, deadline),
             self.disks(state, deadline),
             live_tv(state, deadline),
@@ -223,7 +212,6 @@ impl Diagnostics {
             checked_at: now(),
             folders_checked: look,
             checks,
-            disks,
             server: Server {
                 version: crate::VERSION,
                 commit: crate::COMMIT,
@@ -271,7 +259,7 @@ impl Diagnostics {
 
     /// How full the disks Pley writes to are. A transcoder elsewhere keeps
     /// its files there.
-    async fn disks(&self, state: &AppState, deadline: tokio::time::Instant) -> (Vec<Disk>, Vec<Check>) {
+    async fn disks(&self, state: &AppState, deadline: tokio::time::Instant) -> Vec<Check> {
         let data = state.config.data_dir.clone();
         let transcodes = state.transcoder.is_managed().then(|| state.config.transcode_dir.clone());
         let ask = |path: PathBuf| self.ask(Question::Space(path.clone()), deadline, move || space(&path));
@@ -281,7 +269,7 @@ impl Diagnostics {
                 None => Some(None),
             }
         });
-        let (mut disks, mut checks) = (Vec::new(), Vec::new());
+        let mut checks = Vec::new();
         let places = [("data", Some(data), data_space), ("transcodes", transcodes, transcodes_space)];
         for (place, path, space) in places {
             let Some(path) = path.map(|path| path.to_string_lossy().into_owned()) else { continue };
@@ -304,11 +292,10 @@ impl Diagnostics {
             checks.push(
                 Check::new("disk", status, reason)
                     .with("place", place)
-                    .with("path", path.clone())
+                    .with("path", path)
                     .with("free", free)
                     .with("total", total),
             );
-            disks.push(Disk { place, path, free, total });
         }
         if let Some((folder, reason)) = &state.config.transcode_dir_problem {
             checks.push(
@@ -318,7 +305,7 @@ impl Diagnostics {
                     .detail(reason),
             );
         }
-        (disks, checks)
+        checks
     }
 
     /// The libraries' folders and scans, whether Pley hears of changes in
@@ -339,15 +326,18 @@ impl Diagnostics {
             futures::future::join_all(folders.into_iter().map(|folder| self.look_into(folder, deadline))).await;
         }
         let mut checks = Vec::new();
+        let mut unseen = false;
         for library in &libraries {
-            let (failed_at, unreached) = state.scanner.trouble(library.id);
-            if let Some(at) = failed_at {
+            let (failed, unreached) = state.scanner.trouble(library.id);
+            if let Some((at, error)) = failed {
                 checks.push(
                     Check::new("libraries", Status::Error, "scan_failed")
                         .with("library", &*library.name)
-                        .with("at", at),
+                        .with("at", at)
+                        .detail(error),
                 );
             }
+            let scanned = unreached.is_some();
             let unreached = unreached.unwrap_or_default();
             for folder in library.paths() {
                 let name = |check: Check| {
@@ -363,8 +353,8 @@ impl Diagnostics {
                 }
                 // Whichever saw it last: the scan, or a look.
                 let looked = self.folders.lock().get(&folder).filter(|(at, _)| *at >= unreached.at).cloned();
+                unseen |= !scanned && looked.is_none();
                 match looked {
-                    Some((_, Folder::Fine)) => {}
                     Some((_, Folder::Missing)) => {
                         checks.push(name(Check::new("libraries", Status::Error, "missing")));
                     }
@@ -380,7 +370,8 @@ impl Diagnostics {
                         let check = Check::new("libraries", Status::Error, "offline").with("at", unreached.at);
                         checks.push(name(check));
                     }
-                    None => {
+                    // A look opens the folder itself, not those within it.
+                    None | Some((_, Folder::Fine)) => {
                         let within = unreached.unreadable.iter().filter(|path| path.starts_with(&folder));
                         let count = within.count();
                         if count > 0 {
@@ -394,8 +385,14 @@ impl Diagnostics {
             }
         }
         if checks.is_empty() {
-            let folders: usize = libraries.iter().map(|library| library.paths().len()).sum();
-            checks.push(Check::new("libraries", Status::Ok, "ok").with("count", folders));
+            // What scans found is forgotten when Pley restarts, the first
+            // thing people try: until the next one, nothing is known.
+            checks.push(if unseen {
+                Check::new("libraries", Status::Unknown, "unseen")
+            } else {
+                let folders: usize = libraries.iter().map(|library| library.paths().len()).sum();
+                Check::new("libraries", Status::Ok, "ok").with("count", folders)
+            });
         }
         let settings = state.settings.get();
         let problems = state.watcher.problems();
@@ -408,6 +405,9 @@ impl Diagnostics {
         });
         if settings.tmdb_api_key.trim().is_empty() && libraries.iter().any(|library| library.kind == "movies") {
             checks.push(Check::new("metadata", Status::Note, "no_tmdb_key"));
+        }
+        for name in state.metadata.refused_keys() {
+            checks.push(Check::new("metadata", Status::Warning, "key_refused").with("name", name));
         }
         checks
     }
@@ -570,6 +570,8 @@ fn hardware(state: &AppState, info: Option<&TranscoderInfo>) -> Option<Check> {
         (_, Some(encoder)) if encoder.hardware => {
             check(Status::Ok, "ok").with("name", crate::settings::accel_name(encoder.accel))
         }
+        // Docker keeps the graphics card from a container it isn't given to.
+        _ if os.is_some() && crate::network::in_container() => check(Status::Note, "none_in_container"),
         _ => check(Status::Note, "none_found"),
     })
 }

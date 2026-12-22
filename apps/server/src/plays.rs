@@ -6,17 +6,26 @@
 use std::collections::VecDeque;
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
+use std::time::Duration;
 
 use parking_lot::Mutex;
+use pley_transcoder_api::{JobState, JobStatus, VideoMode};
 use serde::Serialize;
 
 use crate::error::AppError;
 use crate::playback::{Api, DeviceKind, Method, PlaybackRequest};
+use crate::transcoder::Transcoder;
 
 /// The plays kept, the oldest forgotten first.
 const KEEP: usize = 30;
 /// The longest text kept of a failure, in characters.
 const MAX_TEXT: usize = 500;
+/// How long the transcoder has to say how a play went before its transcode
+/// is deleted.
+const LAST_WORD: Duration = Duration::from_secs(2);
+/// The speed of a play this short, in seconds, says nothing: FFmpeg was
+/// still starting.
+const STARTING: i64 = 10;
 
 /// One play asked for.
 #[derive(Debug, Clone, Default, Serialize)]
@@ -49,9 +58,31 @@ pub struct Play {
     /// own name for the error.
     pub after: Option<&'static str>,
     pub player_error: Option<String>,
+    /// How fast its transcode goes, 1 being as fast as it plays, and what
+    /// FFmpeg failed on: now, or as it was when the play ended.
+    pub speed: Option<f64>,
+    pub transcode_error: Option<String>,
     /// The transcoder's job, to ask how it goes.
     #[serde(skip)]
     pub job: Option<String>,
+}
+
+impl Play {
+    fn is_of(&self, job: &str) -> bool {
+        self.job.as_deref() == Some(job)
+    }
+
+    /// How its transcode goes. The encoder may not be the one it began
+    /// with: the processor takes over when the graphics card fails.
+    fn goes(&mut self, job: &JobStatus) {
+        if let Some(video) = job.video.as_ref().filter(|video| video.mode == VideoMode::Transcode) {
+            self.encoder.clone_from(&video.encoder);
+            self.decoder.clone_from(&video.decoder);
+        }
+        self.speed = job.process.as_ref().and_then(|process| process.speed);
+        // A job that goes on after a failure still names it.
+        self.transcode_error = job.last_error.as_deref().filter(|_| job.state == JobState::Failed).map(cut);
+    }
 }
 
 /// Why a play didn't begin.
@@ -70,9 +101,46 @@ pub struct Plays {
 }
 
 impl Plays {
-    /// Newest first.
-    pub fn list(&self) -> Vec<Play> {
-        self.list.lock().iter().rev().cloned().collect()
+    /// Newest first, with how those among the transcoder's `jobs` go.
+    pub fn list(&self, jobs: &[JobStatus]) -> Vec<Play> {
+        let mut plays: Vec<Play> = self.list.lock().iter().rev().cloned().collect();
+        for play in &mut plays {
+            if let Some(job) = jobs.iter().find(|job| play.is_of(&job.id)) {
+                play.goes(job);
+            }
+        }
+        plays
+    }
+
+    /// Whether any was given to the transcoder.
+    pub fn any_transcoded(&self) -> bool {
+        self.list.lock().iter().any(|play| play.job.is_some())
+    }
+
+    /// Deletes the transcode of a play that ended, and keeps how it went.
+    pub async fn end(&self, transcoder: &Transcoder, job: &str) {
+        let listed = self.list.lock().iter().any(|play| play.is_of(job));
+        if listed && let Ok(Ok(status)) = tokio::time::timeout(LAST_WORD, transcoder.job_status(job)).await {
+            self.went(&status, crate::util::now());
+        }
+        let _ = transcoder.delete_job(job).await;
+    }
+
+    fn went(&self, job: &JobStatus, now: i64) {
+        if let Some(play) = self.list.lock().iter_mut().find(|play| play.is_of(&job.id)) {
+            play.goes(job);
+            let began = play.at + (play.answered_ms / 1000) as i64;
+            if now - began < STARTING {
+                play.speed = None;
+            }
+        }
+    }
+
+    /// The play goes on with another job than the one it had.
+    pub fn job_replaced(&self, before: &str, job: &str) {
+        if let Some(play) = self.list.lock().iter_mut().find(|play| play.is_of(before)) {
+            play.job = Some(job.to_owned());
+        }
     }
 
     /// A play `user` asks for now. It is kept once the answer is dropped,
@@ -172,6 +240,8 @@ fn cut(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use pley_transcoder_api::{ProcessStatus, VideoPlan};
+
     use super::*;
 
     fn request(item_id: i64) -> PlaybackRequest {
@@ -184,7 +254,7 @@ mod tests {
         for id in 1..=KEEP as i64 + 2 {
             plays.begin("ann", &request(id)).plays(Method::Direct);
         }
-        let list = plays.list();
+        let list = plays.list(&[]);
         assert_eq!((list.len(), list[0].item_id, list[KEEP - 1].item_id), (KEEP, KEEP as i64 + 2, 3));
         assert!(list[0].failure.is_none() && list[0].after == Some("unplayable") && list[0].id > list[1].id);
 
@@ -198,13 +268,54 @@ mod tests {
         drop(plays.begin("ann", &request(1)));
         // Not kept.
         plays.begin("ann", &request(1)).forget();
-        let list = plays.list();
+        let list = plays.list(&[]);
         let failures: Vec<_> = list[..3].iter().map(|p| p.failure.clone().unwrap()).collect();
         let failure = |code, message: &str| Failure { code, message: message.into() };
         assert_eq!(
             failures,
             [failure("left", ""), failure("bad_request", "ffmpeg isn't there"), failure("not_found", "no such title")]
         );
+    }
+
+    fn job(id: &str, encoder: &str, state: JobState) -> JobStatus {
+        JobStatus {
+            id: id.into(),
+            state,
+            video: Some(VideoPlan {
+                mode: VideoMode::Transcode,
+                encoder: Some(encoder.into()),
+                ..VideoPlan::default()
+            }),
+            process: Some(ProcessStatus { speed: Some(0.5), ..ProcessStatus::default() }),
+            last_error: Some("the graphics card failed".into()),
+            ..JobStatus::default()
+        }
+    }
+
+    #[test]
+    fn a_play_goes_as_its_transcode_does() {
+        let plays = Arc::new(Plays::default());
+        let mut note = plays.begin("ann", &request(1));
+        note.plays(Method::Transcode);
+        note.encoder = Some("h264_qsv".into());
+        note.job = Some("a".into());
+        drop(note);
+        let shown = |play: &Play| (play.encoder.clone().unwrap(), play.speed, play.transcode_error.clone());
+        let error = || Some("the graphics card failed".to_owned());
+
+        // The processor took over, and it goes on.
+        let took_over = job("a", "libx264", JobState::Running);
+        assert_eq!(shown(&plays.list(&[took_over])[0]), ("libx264".into(), Some(0.5), None));
+        assert_eq!(shown(&plays.list(&[job("b", "x", JobState::Running)])[0]), ("h264_qsv".into(), None, None));
+
+        // Made again by a transcoder that restarted, then it failed: that
+        // is kept, but not the speed of a start.
+        plays.job_replaced("a", "b");
+        let at = plays.list(&[])[0].at;
+        plays.went(&job("b", "libx264", JobState::Failed), at + STARTING - 1);
+        assert_eq!(shown(&plays.list(&[])[0]), ("libx264".into(), None, error()));
+        plays.went(&job("b", "libx264", JobState::Failed), at + STARTING);
+        assert_eq!(shown(&plays.list(&[])[0]), ("libx264".into(), Some(0.5), error()));
     }
 
     #[test]

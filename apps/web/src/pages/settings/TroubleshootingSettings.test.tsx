@@ -24,7 +24,6 @@ const found: Diagnostics = {
     check("transcoder", "ok", "ok", { version: "0.1.32" }),
     check("disk", "ok", "ok", { place: "data", path: "/config", free: 200 * 1024 ** 3, total: 500 * 1024 ** 3 }),
   ],
-  disks: [{ place: "data", path: "/config", free: 200 * 1024 ** 3, total: 500 * 1024 ** 3 }],
   server: {
     version: "0.1.32",
     commit: "1a2b3c4d5",
@@ -105,8 +104,21 @@ describe("Troubleshooting's health", () => {
     expect(requests.some((r) => r.method === "POST")).toBe(false);
     await user.click(screen.getByRole("button", { name: "Check again" }));
     expect(await screen.findByText("No problems found")).toBeInTheDocument();
-    expect(screen.getByText("Every folder can be read.")).toBeInTheDocument();
+    expect(screen.getByText(/^Pley can open every library folder/)).toBeInTheDocument();
     expect(screen.queryByText(/Check again also looks/)).not.toBeInTheDocument();
+  });
+
+  it("says what it can't tell yet, and what may help", async () => {
+    const checks = [
+      check("metadata", "warning", "key_refused", { name: "TMDB" }),
+      check("hardware", "note", "none_in_container"),
+      check("libraries", "unknown", "unseen"),
+    ];
+    serve({ "GET /api/system/diagnostics": () => ({ ...found, checks }) });
+    renderWithProviders(<TroubleshootingSettings />);
+    expect(await screen.findByText("TMDB refused the key: no new details come from it.")).toBeInTheDocument();
+    expect(screen.getByText(/A container sees one only when it is given to it/)).toBeInTheDocument();
+    expect(screen.getByText(/Not every library has been scanned since Pley started/)).toBeInTheDocument();
   });
 
   it("notices a proxy that leaves the port out, which the server can't", async () => {
@@ -156,17 +168,6 @@ describe("Troubleshooting's recent plays", () => {
     expect(ronin.getByText("Didn't start")).toBeInTheDocument();
     expect(ronin.getByText("the transcoder isn't running")).toBeInTheDocument();
     expect((await row("Thief (1981)")).getByText("The player left before it got an answer.")).toBeInTheDocument();
-  });
-});
-
-describe("Troubleshooting's usage", () => {
-  it("shows what it can't know as unknown, never as zero", async () => {
-    serve({ "GET /api/transcoder": () => apiError(403, "forbidden", "no") });
-    renderWithProviders(<TroubleshootingSettings />);
-    const usage = within(section("Usage"));
-    expect(await usage.findByText("of 500 GB")).toBeInTheDocument();
-    expect(usage.getByText("Running jobs").parentElement).toHaveTextContent("—");
-    expect(usage.getByText("CPU").parentElement).toHaveTextContent("—");
   });
 });
 

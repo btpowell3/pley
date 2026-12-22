@@ -10,7 +10,6 @@ import { HealthSection } from "./troubleshooting/HealthSection";
 import { LogSection } from "./troubleshooting/LogSection";
 import { PlaysSection } from "./troubleshooting/PlaysSection";
 import { ReportModal } from "./troubleshooting/ReportModal";
-import { UsageSection } from "./troubleshooting/UsageSection";
 
 /** What the server is, in a line. */
 function ServerLine() {
@@ -30,8 +29,8 @@ function ServerLine() {
 
 /**
  * Settings → Troubleshooting: what is wrong with the server, what was played
- * last, how busy it is, its log, and all of it as a report to give someone
- * who can help. Each part loads and fails on its own.
+ * last, its log, and all of it as a report to give someone who can help.
+ * Each part loads and fails on its own.
  */
 export function TroubleshootingSettings() {
   const { t } = useTranslation("settings");
@@ -47,7 +46,6 @@ export function TroubleshootingSettings() {
       </div>
       <HealthSection />
       <PlaysSection />
-      <UsageSection />
       <LogSection />
       <ReportModal open={reporting} onClose={() => setReporting(false)} />
     </div>

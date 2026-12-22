@@ -549,9 +549,10 @@ other apps (`pley_ct_…`), never with a session's
   folders, titles, devices and accounts. In the log lines an administrator
   adds, Pley replaces the keys, passwords, invitation codes, addresses and
   names it knows, and what looks like an address, an email address, a
-  token or a path. It can't recognize everything, so the page shows the
-  report in full and asks for it to be read before it is shared. Pley
-  sends it nowhere.
+  token or a path. An address goes whole, with any name and password in
+  it, and the log stays out when the database can't tell what to take
+  out. It can't recognize everything, so the page shows the report in full
+  and asks for it to be read before it is shared. Pley sends it nowhere.
 - The debug log, which writes more of what everyone opens, goes off by
   itself after 30 minutes.
 

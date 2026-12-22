@@ -935,6 +935,7 @@
         "ok": "Auf der Grafikkarte, mit {{name}}.",
         "software": "Auf dem Prozessor, wie gewählt.",
         "none_found": "Keine Grafikkarte gefunden: Der Prozessor wandelt Videos um.",
+        "none_in_container": "Keine Grafikkarte gefunden: Der Prozessor wandelt Videos um. Ein Container sieht nur eine, die ihm übergeben wird.",
         "unavailable": "{{name}} ist gewählt, kann hier aber nicht genutzt werden.",
         "video_off": "Ausgeschaltet."
       },
@@ -947,7 +948,8 @@
       },
       "libraries": {
         "ok": "Die letzten Scans hatten keine Probleme.",
-        "looked": "Alle Ordner sind lesbar.",
+        "looked": "Pley kann alle Ordner der Mediatheken öffnen.",
+        "unseen": "Seit dem Start von Pley wurden noch nicht alle Mediatheken gescannt. Erneut prüfen sieht in ihren Ordnern nach.",
         "none": "Es gibt noch keine.",
         "unlisted": "Sie konnten nicht aus der Datenbank gelesen werden.",
         "scan_failed": "{{library}}: Der letzte Scan ist fehlgeschlagen ({{when}}).",
@@ -965,7 +967,8 @@
         "failed": "Einige Ordner können nicht überwacht werden: Dort finden nur Scans neue Dateien."
       },
       "metadata": {
-        "no_tmdb_key": "Kein TMDB-Schlüssel: Filme bekommen keine Poster und Beschreibungen."
+        "no_tmdb_key": "Kein TMDB-Schlüssel: Filme bekommen keine Poster und Beschreibungen.",
+        "key_refused": "{{name}} hat den Schlüssel abgelehnt: Von dort kommen keine neuen Details."
       },
       "live_tv": {
         "ok": "Die letzten Aktualisierungen hatten keine Probleme.",
@@ -1018,12 +1021,6 @@
         "not_smooth": "die Wiedergabe lief nicht flüssig",
         "seek_refused": "der Player konnte nicht zu einer Stelle springen"
       }
-    },
-    "usage": {
-      "title": "Auslastung",
-      "data": "Freier Speicherplatz",
-      "transcodes": "Freier Platz für Transkodierungen",
-      "free": "von {{total}}"
     },
     "log": {
       "title": "Protokoll",

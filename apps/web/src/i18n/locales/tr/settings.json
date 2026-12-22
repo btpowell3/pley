@@ -935,6 +935,7 @@
         "ok": "Ekran kartında: {{name}}.",
         "software": "Seçildiği gibi işlemcide.",
         "none_found": "Ekran kartı bulunamadı: videoyu işlemci dönüştürüyor.",
+        "none_in_container": "Ekran kartı bulunamadı: videoyu işlemci dönüştürüyor. Bir kapsayıcı, ekran kartını ancak ona verilirse görür.",
         "unavailable": "{{name}} seçili, ama burada kullanılamıyor.",
         "video_off": "Kapalı."
       },
@@ -947,7 +948,8 @@
       },
       "libraries": {
         "ok": "Son taramalarda sorun çıkmadı.",
-        "looked": "Tüm klasörler okunabiliyor.",
+        "looked": "Pley tüm kütüphane klasörlerini açabiliyor.",
+        "unseen": "Pley başladığından beri taranmamış kütüphaneler var. Yeniden denetle, klasörlerine bakar.",
         "none": "Henüz yok.",
         "unlisted": "Veritabanından okunamadılar.",
         "scan_failed": "{{library}}: son tarama başarısız oldu ({{when}}).",
@@ -965,7 +967,8 @@
         "failed": "Bazı klasörler izlenemiyor: oradaki yeni dosyaları yalnızca taramalar bulur."
       },
       "metadata": {
-        "no_tmdb_key": "TMDB anahtarı yok: filmlerin afişleri ve özetleri olmaz."
+        "no_tmdb_key": "TMDB anahtarı yok: filmlerin afişleri ve özetleri olmaz.",
+        "key_refused": "{{name}} anahtarı reddetti: oradan yeni bilgi gelmiyor."
       },
       "live_tv": {
         "ok": "Son güncellemelerde sorun çıkmadı.",
@@ -1018,12 +1021,6 @@
         "not_smooth": "akıcı oynatılmadı",
         "seek_refused": "oynatıcı başka bir ana atlayamadı"
       }
-    },
-    "usage": {
-      "title": "Kullanım",
-      "data": "Boş disk alanı",
-      "transcodes": "Dönüştürmeler için boş alan",
-      "free": "toplam {{total}}"
     },
     "log": {
       "title": "Günlük",

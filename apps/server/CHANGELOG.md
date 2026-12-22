@@ -12,8 +12,8 @@ describes how they are made.
 ### Added
 
 - Settings > Troubleshooting shows what is wrong with the server and where
-  to set it right, how the last plays went, how busy the server is and its
-  log, and makes a report to share with someone who can help.
+  to set it right, how the last plays went and the log, and makes a report
+  to share with someone who can help.
 
 ### Security
 

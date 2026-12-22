@@ -51,7 +51,7 @@ macro_rules! undescribed_episode {
 /// source for all of them at once.
 pub(crate) const LOOKED_UP_AGAIN: i64 = 50;
 use crate::people;
-use crate::providers::{Endpoints, ProviderError, Providers, TvSource};
+use crate::providers::{Endpoints, ProviderError, Providers, RefusedKey, TvSource};
 use crate::settings::SettingsStore;
 use crate::store::{self, Store};
 use crate::util::{composed, normalize_key, now, sort_title};
@@ -73,6 +73,8 @@ pub struct MetadataAgent {
     backfill: tokio::sync::Mutex<()>,
     /// TV shows from TVmaze or TheTVDB, music from MusicBrainz.
     providers: Providers,
+    /// TMDB's.
+    refused: RefusedKey,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -409,7 +411,16 @@ impl MetadataAgent {
             .expect("http client");
         let api = endpoints.as_ref().map_or_else(|| API.to_owned(), |e| e.tmdb.clone());
         let providers = Providers::new(db.clone(), settings.clone(), store.clone(), endpoints);
-        Arc::new(Self { db, settings, http, api, store, backfill: tokio::sync::Mutex::new(()), providers })
+        Arc::new(Self {
+            db,
+            settings,
+            http,
+            api,
+            store,
+            backfill: tokio::sync::Mutex::new(()),
+            providers,
+            refused: RefusedKey::default(),
+        })
     }
 
     /// Whether any metadata source is in use (TMDB, a TV source, MusicBrainz
@@ -421,6 +432,16 @@ impl MetadataAgent {
     /// TMDB has a key: movies, collections, "Fix match" and artwork choices.
     pub fn tmdb_enabled(&self) -> bool {
         !self.settings.get().tmdb_api_key.is_empty()
+    }
+
+    /// The services in use that refused the administrator's key when last
+    /// asked.
+    pub fn refused_keys(&self) -> Vec<&'static str> {
+        let tmdb = self.refused.is(self.settings.get().tmdb_api_key.trim());
+        [(tmdb, "TMDB"), (self.providers.tvdb_key_refused(), "TheTVDB")]
+            .into_iter()
+            .filter_map(|(refused, name)| refused.then_some(name))
+            .collect()
     }
 
     /// Whether scans read NFO files (see [`crate::library::nfo`]).
@@ -1039,7 +1060,13 @@ impl MetadataAgent {
                 .send()
                 .await
                 .map_err(|e| TmdbError::Other(e.without_url().into()))?;
-            match resp.status().as_u16() {
+            let status = resp.status().as_u16();
+            // A key tried in Settings before it is saved says nothing of the
+            // one in use.
+            if matches!(status, 200 | 401 | 404) && key == self.settings.get().tmdb_api_key.trim() {
+                self.refused.answered(key, status != 401);
+            }
+            match status {
                 200 => {
                     let body = crate::util::read_body(resp, MAX_ANSWER_BYTES).await.map_err(TmdbError::Other)?;
                     return serde_json::from_slice(&body).map_err(|e| TmdbError::Other(e.into()));

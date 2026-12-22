@@ -913,6 +913,7 @@
         "ok": "由顯示卡轉換，使用 {{name}}。",
         "software": "依所選設定由處理器轉換。",
         "none_found": "找不到顯示卡：由處理器轉換影片。",
+        "none_in_container": "找不到顯示卡：由處理器轉換影片。只有把顯示卡分配給容器，容器才能看到它。",
         "unavailable": "已選擇 {{name}}，但在這裡無法使用。",
         "video_off": "已關閉。"
       },
@@ -925,7 +926,8 @@
       },
       "libraries": {
         "ok": "最近的掃描沒有問題。",
-        "looked": "所有資料夾皆可讀取。",
+        "looked": "Pley 可以開啟所有媒體庫資料夾。",
+        "unseen": "Pley 啟動後還沒有掃描完所有媒體庫。重新檢查時會查看它們的資料夾。",
         "none": "還沒有媒體庫。",
         "unlisted": "無法從資料庫讀取媒體庫。",
         "scan_failed": "{{library}}：上次掃描失敗（{{when}}）。",
@@ -943,7 +945,8 @@
         "failed": "部分資料夾無法監看：其中的新檔案只有掃描才會發現。"
       },
       "metadata": {
-        "no_tmdb_key": "沒有 TMDB 金鑰：電影沒有海報和簡介。"
+        "no_tmdb_key": "沒有 TMDB 金鑰：電影沒有海報和簡介。",
+        "key_refused": "{{name}} 拒絕了金鑰：無法從中取得新的資訊。"
       },
       "live_tv": {
         "ok": "最近的更新沒有問題。",
@@ -996,12 +999,6 @@
         "not_smooth": "播放不流暢",
         "seek_refused": "播放器無法跳轉"
       }
-    },
-    "usage": {
-      "title": "使用情況",
-      "data": "可用磁碟空間",
-      "transcodes": "轉碼可用空間",
-      "free": "共 {{total}}"
     },
     "log": {
       "title": "記錄",

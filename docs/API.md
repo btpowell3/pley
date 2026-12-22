@@ -5449,7 +5449,7 @@ Settings → Troubleshooting in the web app. None of it goes to apps, Pley's
 own included, and nothing here runs until it is asked for.
 
 - **`diagnostics`** answers
-  `{ checked_at, folders_checked, checks: [{ id, status, reason, values, detail }], disks: [{ place, path, free, total }], server }`:
+  `{ checked_at, folders_checked, checks: [{ id, status, reason, values, detail }], server }`:
   - `status` is `"error"`, `"warning"`, `"note"` (worth knowing, nothing
     wrong), `"unknown"` (it didn't answer in time, or isn't known yet) or
     `"ok"`; `checks` has the worst first;
@@ -5460,20 +5460,25 @@ own included, and nothing here runs until it is asked for.
     library folder, whose drives may sleep: it tells what the last scan
     couldn't reach. `POST` looks again now, into each library folder too
     (`folders_checked`), for 5 seconds at most. A folder that hangs isn't
-    asked again until it answers;
-  - `disks`: the disk of the data folder (`place` `"data"`), and the
-    transcode folder's (`"transcodes"`) when it is another;
+    asked again until it answers. A look opens the folder itself: what the
+    last scan couldn't read within it stays until the next one. What scans
+    found is forgotten when Pley restarts, and the libraries are
+    `"unknown"` `"unseen"` until one of all of them, or a look;
+  - a `"disk"` is the data folder's (`values.place` `"data"`), and the
+    transcode folder's (`"transcodes"`) when that is another;
   - `server`: `{ version, commit, os, arch, container, uptime_secs, transcoder_managed, transcoder_version, ffmpeg_version }`.
 - **`plays`** are kept in memory only, since Pley started:
   `{ id, at, item_id, title, user, device, device_kind, api, media, method, reasons, encoder, decoder, max_bitrate, answered_ms, failure, after, player_error, speed, transcode_error }`.
   `method` is `null` for one that didn't begin, whose `failure` is
   `{ code, message }` (`"left"`: the player went away before it was
   answered). `after` and `player_error` are the `fallback_reason` and
-  `player_error` the player asked again with. `speed` (1 is as fast as it
-  plays) and `transcode_error` come while its transcode is there. Music
-  played as it is isn't listed, nor is a file that an app of the
-  compatibility APIs reads by its own address, without asking how to play
-  it.
+  `player_error` the player asked again with. `encoder`, `speed` (1 is as
+  fast as it plays) and `transcode_error` are its transcode's now, or as
+  they were when the play ended; `transcode_error` is `null` for one that
+  went on after a failure, and `speed` for a play that ended within 10
+  seconds. Music played as it is isn't listed, nor is a file that an app
+  of the compatibility APIs reads by its own address, without asking how
+  to play it.
 - **`logs`** reads the log's files as one:
   `{ entries: [{ at, level, message }], before, restarted, files: [{ index, name, bytes, modified_at }], debug: { available, until } }`:
   - `level` (`error`, `warn`, `info`, `debug`, `trace`) keeps entries that
@@ -5492,9 +5497,11 @@ own included, and nothing here runs until it is asked for.
 - **`report`** has the versions, the checks, the settings that change how
   Pley plays and scans, the graphics hardware, the libraries' kinds and
   sizes, the last plays and, with `log=1`, the log's last warnings and
-  errors. It names no title, folder, library, device or account, and takes
-  out the keys, addresses and names the server knows wherever the log has
-  them ([SECURITY.md](../SECURITY.md#the-log-and-reports)).
+  errors. All but the log names no title, folder, library, device or
+  account. Out of the log go the keys and names the server knows, and
+  every address and path; it stays out when the database can't tell what
+  those are, and can still name a title
+  ([SECURITY.md](../SECURITY.md#the-log-and-reports)).
 
 ## Moving from Plex *(admin)*
 

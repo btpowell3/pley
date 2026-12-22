@@ -19,7 +19,6 @@ use crate::auth::AdminUser;
 use crate::diagnostics::{Findings, report};
 use crate::error::{ApiResult, AppError};
 use crate::logging::{self, read};
-use crate::playback::transcode_info;
 use crate::plays::Play;
 use crate::state::AppState;
 
@@ -39,31 +38,15 @@ pub async fn find_again(State(state): State<AppState>, _admin: AdminUser) -> Jso
     Json(state.diagnostics.findings(&state, true).await)
 }
 
-#[derive(Serialize)]
-pub struct PlayDto {
-    #[serde(flatten)]
-    play: Play,
-    /// While its transcode is there: how fast it goes, 1 being as fast as
-    /// it plays, and what FFmpeg failed on.
-    speed: Option<f64>,
-    transcode_error: Option<String>,
-}
-
 /// The last plays asked for, newest first.
-pub async fn plays(State(state): State<AppState>, _admin: AdminUser) -> Json<Vec<PlayDto>> {
-    let plays = state.plays.list();
-    let jobs = if plays.iter().any(|play| play.job.is_some()) && state.transcoder.is_available() {
+pub async fn plays(State(state): State<AppState>, _admin: AdminUser) -> Json<Vec<Play>> {
+    let jobs = if state.plays.any_transcoded() && state.transcoder.is_available() {
         let status = tokio::time::timeout(JOBS_WAIT, state.transcoder.status()).await;
         status.ok().and_then(Result::ok).map(|status| status.jobs).unwrap_or_default()
     } else {
         Vec::new()
     };
-    let list = plays.into_iter().map(|play| {
-        let info = jobs.iter().find(|job| Some(&job.id) == play.job.as_ref()).map(transcode_info);
-        let (speed, transcode_error) = info.map_or((None, None), |info| (info.speed, info.last_error));
-        PlayDto { play, speed, transcode_error }
-    });
-    Json(list.collect())
+    Json(state.plays.list(&jobs))
 }
 
 #[derive(Deserialize)]
