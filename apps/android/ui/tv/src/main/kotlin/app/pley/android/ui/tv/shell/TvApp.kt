@@ -70,7 +70,6 @@ import app.pley.android.designsystem.theme.Appearance
 import app.pley.android.designsystem.theme.ThemedWindow
 import app.pley.android.player.CastFrom
 import app.pley.android.screens.PleyKey
-import app.pley.android.screens.onboarding.ProfileGate
 import app.pley.android.screens.requests.RequestsEntry
 import app.pley.android.ui.tv.R
 import app.pley.android.ui.tv.account.accountEntries
@@ -189,10 +188,12 @@ private fun TvShell(
     val offline = remember { TvOfflineState() }
     val overlays = remember { TvOverlays() }
     val switches = rememberSaveable { mutableIntStateOf(0) }
+    // The run of the app the pages are from: another one's come back after the system ended it.
+    var run by rememberSaveable { mutableStateOf(AppRun.id) }
     val navigator = remember(backStack) {
         TvNavigator(backStack, rail, switches, onExit).also {
-            // Restored after the system ended the app, "Who's watching?" asks the PIN as at a start: Back never goes past it.
-            if (start is PleyKey.Profiles && !ProfileGate.passed) it.dropUnderPicker()
+            if (run != AppRun.id) it.restored(start)
+            run = AppRun.id
         }
     }
     val tileActions = remember(backStack) { TvTileActionsState(content) { backStack.lastOrNull() } }
@@ -346,15 +347,18 @@ private const val RAIL_DIM = 0.5f
  * when that one is gone (Resume that became Play). Left to Compose, it
  * lands in the rail. Not when focus was in the rail already. While
  * requests' news shows, focus goes back to it, and the page's place saved
- * as it came stays saved for when it closes.
+ * as it came stays saved for when it closes. The first time the window has
+ * focus, nothing was left: focus stays where the page put it already.
  */
 @Composable
 private fun ReturnFocus(rail: RailState, content: FocusRequester, pages: RootUnderPages) {
     val window = LocalWindowInfo.current
     LaunchedEffect(window, rail, content, pages) {
         var inRail = false
+        var left = window.isWindowFocused
         snapshotFlow { window.isWindowFocused }.drop(1).collect { focused ->
             if (!focused) {
+                left = true
                 inRail = rail.hasFocus
                 if (!inRail) {
                     pages.saveFocus()
@@ -363,6 +367,7 @@ private fun ReturnFocus(rail: RailState, content: FocusRequester, pages: RootUnd
                 }
             } else if (!inRail) {
                 withFrameNanos { }
+                if (!left && rail.contentFocused) return@collect
                 val notice = rail.notice
                 if (notice == null || !runCatching { notice.requestFocus() }.isSuccess) rail.backToContent()
             }
