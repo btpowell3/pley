@@ -533,3 +533,102 @@ async fn a_refresh_naming_a_folder_scans_that_folder() {
     refresh(app.media_path("movies/../movies/Film Four (2004)")).await;
     assert_eq!(listed(&app, &admin, lib).await, ["Film Four", "Film One", "Film Three", "Film Two"]);
 }
+
+/// A POST to the Jellyfin-compatible API, once the scans it asked for are done.
+async fn jellyfin_post(app: &TestApp, token: &str, uri: &str, body: Option<serde_json::Value>) -> StatusCode {
+    let status = app.jf_raw(Method::POST, uri, &[("x-emby-token", token)], body).await.status;
+    app.wait_for_scans().await;
+    status
+}
+
+/// Tools that speak Jellyfin's API once they import (HolyArrs, Sonarr's and
+/// Radarr's Emby connection) name the folders they changed, scanned alone;
+/// a path no library holds has every library scanned, and `/Library/Refresh`
+/// scans them all. Only tokens that may manage libraries ask.
+#[tokio::test]
+async fn jellyfin_tools_have_what_they_changed_scanned() {
+    let (app, admin) = app().await;
+    app.media_file("movies/Film One (2001)/Film One (2001).mkv", 1024);
+    app.media_file("shows/Show One/Season 01/Show One - S01E01.mkv", 1024);
+    let movies = library(&app, &admin, "movies", "movies").await;
+    let shows = library(&app, &admin, "shows", "shows").await;
+    let books = library(&app, &admin, "audiobooks", "books").await;
+    let manager = app.compatibility_token(&admin, "manage").await;
+    let player = app.jellyfin_token(&admin).await;
+    app.media_file("movies/Film Two (2002)/Film Two (2002).mkv", 1024);
+    app.media_file("movies/Film Three (2003)/Film Three (2003).mkv", 1024);
+    app.media_file("shows/Show Two/Season 01/Show Two - S01E01.mkv", 1024);
+    let updated = |paths: &[String]| {
+        let updates: Vec<_> = paths.iter().map(|path| json!({"Path": path, "UpdateType": "Created"})).collect();
+        Some(json!({"Updates": updates}))
+    };
+
+    let film_two = app.media_path("movies/Film Two (2002)");
+    for (token, refused) in [(player.as_str(), StatusCode::FORBIDDEN), ("", StatusCode::UNAUTHORIZED)] {
+        let status =
+            jellyfin_post(&app, token, "/Library/Media/Updated", updated(std::slice::from_ref(&film_two))).await;
+        assert_eq!(status, refused, "a token that can't manage libraries scans nothing");
+        assert_eq!(jellyfin_post(&app, token, "/Library/Refresh", None).await, refused);
+    }
+    assert_eq!(listed(&app, &admin, movies).await, ["Film One"]);
+
+    // Only the folder named is scanned again, in the library that holds it.
+    let status = jellyfin_post(&app, &manager, "/library/media/updated", updated(&[film_two])).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(listed(&app, &admin, movies).await, ["Film One", "Film Two"]);
+    assert_eq!(listed(&app, &admin, shows).await, ["Show One"]);
+    // What Sonarr and Radarr send for the title they found in `/Items`
+    // scans nothing: no path for a show, a file's name alone for a movie.
+    // Nor does a body that names none.
+    let found = json!({"Updates": [{"Path": null, "UpdateType": "Created"}, {}, {"Path": "/Film Three (2003).mkv"}]});
+    for body in [found, json!({"Updates": []}), json!({})] {
+        let status = jellyfin_post(&app, &manager, "/Library/Media/Updated", Some(body.clone())).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    }
+    let broken = jellyfin_post(&app, &manager, "/Library/Media/Updated", Some(json!({"Updates": "x"}))).await;
+    assert_eq!(broken, StatusCode::BAD_REQUEST);
+    assert_eq!(listed(&app, &admin, movies).await, ["Film One", "Film Two"]);
+
+    // A path as the tool sees the disk, not as Pley does: every library.
+    let elsewhere = updated(&["/elsewhere/Film Three (2003)".to_owned()]);
+    assert_eq!(jellyfin_post(&app, &manager, "/Library/Media/Updated", elsewhere).await, StatusCode::NO_CONTENT);
+    assert_eq!(listed(&app, &admin, movies).await, ["Film One", "Film Three", "Film Two"]);
+    assert_eq!(listed(&app, &admin, shows).await, ["Show One", "Show Two"]);
+
+    // More paths than a tool names at once: every library, the list not kept.
+    app.media_file("shows/Show Five/Season 01/Show Five - S01E01.mkv", 1024);
+    let many: Vec<String> = (0..200).map(|n| app.media_path(&format!("movies/Film One (2001)/{n:0>100}"))).collect();
+    assert_eq!(jellyfin_post(&app, &manager, "/Library/Media/Updated", updated(&many)).await, StatusCode::NO_CONTENT);
+    assert_eq!(listed(&app, &admin, shows).await, ["Show Five", "Show One", "Show Two"]);
+
+    // A folder named by way of `..` is never trusted to be the one named.
+    app.media_file("movies/Film Four (2004)/Film Four (2004).mkv", 1024);
+    app.media_file("shows/Show Three/Season 01/Show Three - S01E01.mkv", 1024);
+    let up = updated(&[app.media_path("movies/../movies/Film Four (2004)")]);
+    assert_eq!(jellyfin_post(&app, &manager, "/Library/Media/Updated", up).await, StatusCode::NO_CONTENT);
+    assert_eq!(listed(&app, &admin, shows).await, ["Show Five", "Show One", "Show Three", "Show Two"]);
+
+    // A folder deleted: its title goes. Once nothing reads its file: on
+    // Windows a folder whose file is open can't be deleted.
+    app.state.store.fingerprint_pending().await;
+    std::fs::remove_dir_all(app.media.path().join("movies/Film Three (2003)")).unwrap();
+    let gone =
+        Some(json!({"Updates": [{"Path": app.media_path("movies/Film Three (2003)"), "UpdateType": "Deleted"}]}));
+    assert_eq!(jellyfin_post(&app, &manager, "/Library/Media/Updated", gone).await, StatusCode::NO_CONTENT);
+    assert_eq!(listed(&app, &admin, movies).await, ["Film Four", "Film One", "Film Two"]);
+
+    // Audiobooks, which this API doesn't list, are scanned all the same.
+    app.media_file("books/Imogen Vale/Small Hours/01.mp3", 2048);
+    let book = updated(&[app.media_path("books/Imogen Vale/Small Hours")]);
+    assert_eq!(jellyfin_post(&app, &manager, "/Library/Media/Updated", book).await, StatusCode::NO_CONTENT);
+    assert_eq!(listed(&app, &admin, books).await, ["Small Hours"]);
+
+    // Every library, as a tool asks when it can't tell which folders changed.
+    app.media_file("movies/Film Five (2005)/Film Five (2005).mkv", 1024);
+    app.media_file("shows/Show Four/Season 01/Show Four - S01E01.mkv", 1024);
+    app.media_file("books/Imogen Vale/Long Days/01.mp3", 2048);
+    assert_eq!(jellyfin_post(&app, &manager, "/Library/Refresh", None).await, StatusCode::NO_CONTENT);
+    assert_eq!(listed(&app, &admin, movies).await, ["Film Five", "Film Four", "Film One", "Film Two"]);
+    assert_eq!(listed(&app, &admin, shows).await, ["Show Five", "Show Four", "Show One", "Show Three", "Show Two"]);
+    assert_eq!(listed(&app, &admin, books).await, ["Long Days", "Small Hours"]);
+}

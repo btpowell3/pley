@@ -631,8 +631,8 @@ sealed class ItemScreen : ShellPage
 
     /// <summary>
     /// The info block once focus has left the hero, from y = 28: the title and metadata line, then
-    /// the focused episode's title, line and two lines of summary in the episode row, or the item's
-    /// own summary by the other rows.
+    /// the focused episode's title, "Season 2 · Episode 5" and two lines of summary in the episode
+    /// row, the metadata line then the episode's, or the item's own summary by the other rows.
     /// </summary>
     void ShowInfoBlock()
     {
@@ -648,11 +648,11 @@ sealed class ItemScreen : ShellPage
         var title = Text.Label(ItemText.HeroTitle(page), PleyType.HeroTitle, PleyColors.Fg, width: TextColumn);
         infoBlock.Add(title);
         y += PleyType.HeroTitle.Line + 10;
-        var meta = MetaLine.Of(page.Meta);
+        var episode = seasons != null && seasons.FocusInside ? restedEpisode : null;
+        var meta = MetaLine.Of(episode?.Meta ?? page.Meta);
         meta.PositionY = Ui.Dp(y);
         infoBlock.Add(meta);
         y += 18;
-        var episode = seasons != null && seasons.FocusInside ? restedEpisode : null;
         if (episode != null)
         {
             y += 14;
@@ -660,7 +660,7 @@ sealed class ItemScreen : ShellPage
             name.PositionY = Ui.Dp(y);
             infoBlock.Add(name);
             y += PleyType.Title.Line + 4;
-            var line = Text.Label(ItemText.EpisodeInfo(episode), PleyType.Caption, PleyColors.Muted, width: TextColumn);
+            var line = Text.Label(episode.LongLabel, PleyType.Caption, PleyColors.Muted, width: TextColumn);
             line.PositionY = Ui.Dp(y);
             infoBlock.Add(line);
             y += PleyType.Caption.Line;

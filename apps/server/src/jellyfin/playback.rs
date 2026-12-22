@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use axum::extract::{Path, Request, State};
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Extension, Json, Router};
@@ -331,12 +331,8 @@ async fn serve_file(state: &AppState, file: &FileRow, request: Request, attachme
         crate::api::playback::serve_library_file(&file.path, request.method(), request.headers()).await?
     };
     if attachment {
-        let name = crate::strm::download_name(file).replace(['"', '\r', '\n'], "");
-        if let Ok(value) =
-            HeaderValue::from_str(&format!("attachment; filename=\"{}\"", name.replace(|c: char| !c.is_ascii(), "_")))
-        {
-            response.headers_mut().insert(header::CONTENT_DISPOSITION, value);
-        }
+        let value = crate::strm::attachment(&crate::strm::download_name(file));
+        response.headers_mut().insert(header::CONTENT_DISPOSITION, value);
     }
     Ok(response)
 }

@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Along a season's episodes, the line at the top of the details follows
+  the episode focus is on: its air date and rating, not the page's.
+
 ## [0.1.24] - 2026-12-19
 
 ### Changed

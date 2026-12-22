@@ -93,4 +93,11 @@ describe("Who's watching? at a start", () => {
       detach?.();
     }
   });
+
+  it("draws the ring behind a profile's lock", () => {
+    show({ hasPin: false });
+    // Anna's ring, then Sam's with his lock over it, as the page draws them.
+    const drawn = [...document.querySelectorAll(".profile-ring, .lock-badge")];
+    expect(drawn.map((x) => x.className)).toEqual(["profile-ring", "profile-ring", "lock-badge"]);
+  });
 });

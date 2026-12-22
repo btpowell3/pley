@@ -11,7 +11,7 @@
 <a href="https://ca.unraid.net/apps/pley-0qqukvc0gs8hmc"><img src="https://img.shields.io/badge/unraid-community%20apps-F15A2C?logo=unraid&logoColor=white" alt="Pley in Unraid's Community Apps"></a>
 <br>
 <!-- latest releases: written by scripts/release.mjs when an app is released -->
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20"><img src="https://img.shields.io/badge/Media%20Server-0.1.31-0284C7" alt="Media Server 0.1.31"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21"><img src="https://img.shields.io/badge/Media%20Server-0.1.32-0284C7" alt="Media Server 0.1.32"></a>
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16"><img src="https://img.shields.io/badge/Desktop-0.1.17-0284C7" alt="Desktop 0.1.17"></a>
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20"><img src="https://img.shields.io/badge/Android-0.1.31-0284C7" alt="Android 0.1.31"></a>
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19"><img src="https://img.shields.io/badge/Samsung%20(web)-0.1.26-0284C7" alt="Samsung (web) 0.1.26"></a>

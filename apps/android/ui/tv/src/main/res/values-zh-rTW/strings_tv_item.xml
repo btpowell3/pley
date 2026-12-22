@@ -20,7 +20,6 @@
     <string name="tv_item_directed_by">導演</string>
     <string name="tv_item_credits_created_by">建立者</string>
     <string name="tv_item_starring">主演</string>
-    <string name="tv_item_aired">首播於 %1$s</string>
     <string name="tv_item_extras">花絮</string>
     <string name="tv_item_cast">演員</string>
     <string name="tv_item_guest_stars">客串演員</string>

@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Security
+
+- Libraries the app is built with are updated for their security fixes.
+
 ## [0.1.17] - 2026-12-16
 
 ### Fixed

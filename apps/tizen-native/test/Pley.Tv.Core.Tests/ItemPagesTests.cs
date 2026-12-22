@@ -192,6 +192,24 @@ public class ItemPagesTests
     }
 
     [Fact]
+    public void Each_episode_has_its_own_metadata_line_for_the_info_block()
+    {
+        var season = new ItemDetail { Id = 30, LibraryId = 2, Kind = "season", Title = "Season 2", Index = 2, Year = 2024, ContentRating = "TV-14", Rating = 7.0 };
+        var episodes = new[]
+        {
+            Summary(21, "episode", index: 5, parentIndex: 2) with { ReleaseDate = "2024-03-12", Rating = 8.1 },
+            Summary(22, "episode", index: 6, parentIndex: 2, durationMs: null),
+        };
+        var lines = Page(season, i => i with { SelectedSeason = 30, Episodes = episodes }).Seasons!.Episodes!;
+        Assert.Equal(
+            new MetaPart[] { new MetaPart.Text("Mar 12, 2024"), new MetaPart.Text("58 min"), new MetaPart.ContentRating("TV-14"), new MetaPart.Rating("8.1") },
+            lines[0].Meta);
+        Assert.Equal("Season 2 · Episode 5", lines[0].LongLabel);
+        // Nothing of its own known: the page's content rating alone, never the season's rating.
+        Assert.Equal(new MetaPart[] { new MetaPart.ContentRating("TV-14") }, lines[1].Meta);
+    }
+
+    [Fact]
     public void Crew_lines_stop_at_four_names_then_say_how_many_more()
     {
         var writers = Enumerable.Range(1, 6).Select(i => new Credit { Id = i, Name = $"Writer {i}", Role = "writer" });

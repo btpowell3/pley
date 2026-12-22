@@ -35,8 +35,7 @@
   },
   "episodes": {
     "season": "シーズン{{number}}",
-    "episode": "エピソード{{number}}",
-    "aired": "{{date}}放送"
+    "episode": "エピソード{{number}}"
   },
   "roles": {
     "actor": "出演",

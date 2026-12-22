@@ -20,7 +20,8 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use rustybuzz::ttf_parser;
+use read_fonts::types::NameId;
+use read_fonts::{FontRef, TableProvider};
 
 /// The design's weights (`pley_base::text::Weight`).
 const WEIGHTS: [u16; 3] = [400, 500, 700];
@@ -86,20 +87,21 @@ fn convert_roboto(files: &Path) -> Result<(), String> {
 fn convert_file(input: &Path, output: &Path) -> Result<(), String> {
     let woff = std::fs::read(input).map_err(|e| format!("{}: {e}", input.display()))?;
     let sfnt = woff_to_sfnt(&woff).map_err(|e| format!("{}: {e}", input.display()))?;
-    let face = ttf_parser::Face::parse(&sfnt, 0)
-        .map_err(|e| format!("{}: not a font after converting: {e}", input.display()))?;
+    let face = FontRef::new(&sfnt).map_err(|e| format!("{}: not a font after converting: {e}", input.display()))?;
     let family = face
-        .names()
-        .into_iter()
-        .find(|n| n.name_id == ttf_parser::name_id::FAMILY && n.is_unicode())
-        .and_then(|n| n.to_string())
+        .name()
+        .ok()
+        .and_then(|name| {
+            let entry = name.name_record().iter().find(|n| n.name_id() == NameId::FAMILY_NAME && n.is_unicode())?;
+            entry.string(name.string_data()).ok().map(|text| text.to_string())
+        })
         .unwrap_or_default();
     std::fs::write(output, &sfnt).map_err(|e| format!("{}: {e}", output.display()))?;
     println!(
         "wrote {} ({family}, weight {}, {} glyphs, {} bytes)",
         output.display(),
-        face.weight().to_number(),
-        face.number_of_glyphs(),
+        face.os2().map_or(400, |os2| os2.us_weight_class()),
+        face.maxp().map_or(0, |maxp| maxp.num_glyphs()),
         sfnt.len()
     );
     Ok(())

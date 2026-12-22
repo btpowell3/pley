@@ -460,17 +460,22 @@ pub async fn person(db: &Db, user_id: i64, person_id: i64) -> sqlx::Result<Optio
         .fetch_optional(&db.read)
         .await?;
     let Some((name, photo)) = found else { return Ok(None) };
-    let rows: Vec<RoleRow> = sqlx::query_as(
-        "SELECT CASE WHEN i.kind = 'episode' THEN i.grandparent_id ELSE i.id END AS target, ip.role, ip.character,
-                SUM(i.kind = 'episode') AS episodes
-         FROM item_people ip JOIN items i ON i.id = ip.item_id
-         WHERE ip.person_id = ? AND i.kind IN ('movie', 'show', 'episode')
-         GROUP BY target, ip.role, ip.character
-         ORDER BY MIN(ip.position)",
-    )
-    .bind(person_id)
-    .fetch_all(&db.read)
-    .await?;
+    // Only credits in items the user may see count: an episode hidden by
+    // its own rating or label adds nothing to its show's count or roles.
+    let sql = format!(
+        "{} SELECT CASE WHEN i.kind = 'episode' THEN i.grandparent_id ELSE i.id END AS target, ip.role, ip.character,
+                   SUM(i.kind = 'episode') AS episodes
+            FROM item_people ip JOIN items i ON i.id = ip.item_id
+            LEFT JOIN items p ON p.id = i.parent_id
+            LEFT JOIN items gp ON gp.id = i.grandparent_id
+            WHERE ip.person_id = ? AND i.kind IN ('movie', 'show', 'episode') AND {}
+            GROUP BY target, ip.role, ip.character
+            ORDER BY MIN(ip.position)",
+        catalog::ME_CTE,
+        catalog::VISIBLE,
+    );
+    let rows: Vec<RoleRow> =
+        sqlx::query_as(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(person_id).fetch_all(&db.read).await?;
     let mut ids: Vec<i64> = Vec::new();
     let mut roles: HashMap<i64, Vec<PersonRole>> = HashMap::new();
     for row in rows {

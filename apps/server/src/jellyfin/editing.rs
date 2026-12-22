@@ -14,9 +14,12 @@
 //!   automatic one (`DELETE /Images/{type}`).
 //! * Identify: TMDB's candidates (`/Items/RemoteSearch/Movie`, `/Series`)
 //!   and Fix Match to one of them (`/Items/RemoteSearch/Apply/{id}`).
-//! * Refreshing a title or a library (`/Items/{id}/Refresh`).
+//! * Refreshing a title or a library (`/Items/{id}/Refresh`), every library
+//!   (`/Library/Refresh`), or the folders a tool changed
+//!   (`/Library/Media/Updated`), as download managers ask once they import.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Component, PathBuf};
 use std::sync::Arc;
 
 use axum::body::Bytes;
@@ -42,6 +45,8 @@ pub fn routes() -> Router<AppState> {
         .route("/items/{id}/metadataeditor", get(metadata_editor))
         .route("/items/{id}/externalidinfos", get(external_ids))
         .route("/items/{id}/refresh", post(refresh))
+        .route("/library/refresh", post(refresh_libraries))
+        .route("/library/media/updated", post(media_updated))
         .route("/items/{id}/remoteimages", get(remote_images))
         .route("/items/{id}/remoteimages/providers", get(image_providers))
         .route("/items/{id}/remoteimages/download", post(download_image))
@@ -450,6 +455,98 @@ async fn refresh(
         _ => return Err(JfError::NotFound),
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// `POST /Library/Refresh`: every library scanned, as Jellyfin scans them
+/// all for its administrators. `204` at once: Jellyfin answers once its scan
+/// is done, and the tools that ask don't wait on it. Only administrators
+/// have `manage`, and a scan shows the caller nothing, so audiobook
+/// libraries, which this API doesn't list, are scanned too.
+async fn refresh_libraries(State(state): State<AppState>, _manager: JfManager) -> JfResult<StatusCode> {
+    for lib in crate::library::list_libraries(&state.db).await? {
+        state.scanner.enqueue(lib.id, false);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// `POST /Library/Media/Updated`: `{"Updates": [{"Path", "UpdateType"}]}`,
+/// where a tool put, changed or deleted files. Each path is scanned again
+/// in the libraries whose folders hold it, as Pley's watcher scans what
+/// changed. A path none holds (as the tool sees the disk, not as Pley does)
+/// or that goes up a folder with `..` has every library scanned, so the
+/// change isn't missed. Sonarr and Radarr first send the path of the title
+/// they found in `/Items`, then their own: the first is none for a show,
+/// and a file's name alone (`/Film (2001).mkv`) for a movie, which is all
+/// this API shows of where files are. Those are passed over, unless a
+/// library's folders hold that path. Every library is looked at, as by
+/// `/Library/Refresh`. Jellyfin takes this from any signed-in user; Pley
+/// scans only for tokens that may manage libraries.
+async fn media_updated(State(state): State<AppState>, _manager: JfManager, body: Body) -> JfResult<StatusCode> {
+    let paths: Vec<&str> = match body.get("updates") {
+        None => Vec::new(),
+        Some(Value::Array(updates)) => updates
+            .iter()
+            .filter_map(|update| super::field(update, "path").and_then(Value::as_str))
+            .filter(|path| !path.is_empty())
+            .collect(),
+        Some(_) => return Err(JfError::BadRequest("Updates is a list".into())),
+    };
+    let libraries = crate::library::list_libraries(&state.db).await?;
+    let paths: Vec<&str> = paths.into_iter().filter(|path| !given_out(&libraries, path)).collect();
+    if paths.is_empty() {
+        return Ok(StatusCode::NO_CONTENT);
+    }
+    match changed_in(&libraries, &paths) {
+        Some(changed) => {
+            for (library_id, paths) in changed {
+                state.scanner.enqueue_changes(library_id, paths);
+            }
+        }
+        None => {
+            for lib in &libraries {
+                state.scanner.enqueue(lib.id, false);
+            }
+        }
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Whether `path` is one this API gave out for a file, its name alone
+/// under the root, rather than a place on disk: no library holds it.
+fn given_out(libraries: &[crate::library::LibraryRow], path: &str) -> bool {
+    let path = std::path::Path::new(path);
+    let mut parts = path.components();
+    matches!((parts.next(), parts.next(), parts.next()), (Some(Component::RootDir), Some(Component::Normal(_)), None))
+        && !libraries.iter().any(|lib| lib.holds(path))
+}
+
+/// The most of paths' length one `/Library/Media/Updated` has scanned alone:
+/// tools name a folder or two at a time. Scans wait their turn with the
+/// paths they name, so a longer list has every library scanned instead,
+/// which keeps no list.
+const MOST_CHANGED_BYTES: usize = 16 * 1024;
+
+/// The paths each library holds, by library: `None` when one of `paths`
+/// is in none of them or isn't a path to scan alone, or when together
+/// they are longer than [`MOST_CHANGED_BYTES`].
+fn changed_in(libraries: &[crate::library::LibraryRow], paths: &[&str]) -> Option<BTreeMap<i64, Vec<PathBuf>>> {
+    if paths.iter().map(|path| path.len()).sum::<usize>() > MOST_CHANGED_BYTES {
+        return None;
+    }
+    let roots: Vec<(i64, Vec<PathBuf>)> = libraries.iter().map(|lib| (lib.id, lib.paths())).collect();
+    let mut changed = BTreeMap::<i64, Vec<PathBuf>>::new();
+    for path in paths {
+        let path = crate::library::named_path(path)?;
+        let mut held = false;
+        for (id, _) in roots.iter().filter(|(_, roots)| roots.iter().any(|root| path.starts_with(root))) {
+            changed.entry(*id).or_default().push(path.clone());
+            held = true;
+        }
+        if !held {
+            return None;
+        }
+    }
+    Some(changed)
 }
 
 /// Pley's picture kind for Jellyfin's image type of an item: a poster is

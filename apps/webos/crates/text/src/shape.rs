@@ -1,11 +1,10 @@
 //! Itemizing a string into runs that one face draws in one direction and
-//! script, and shaping each run with rustybuzz.
+//! script, and shaping each run with harfrust.
 
 use std::ops::Range;
 
+use harfrust::{Buffer, Direction, ShapeOptions, ShaperFont, Tag};
 use pley_base::TextStyle;
-use rustybuzz::ttf_parser::Tag;
-use rustybuzz::{Direction, UnicodeBuffer};
 use unicode_script::{Script, UnicodeScript};
 
 use crate::fonts::{Chain, ChainFace, FontSet, NO_LIGATURES};
@@ -190,26 +189,30 @@ fn is_default_ignorable(c: char) -> bool {
 
 fn shape_item(text: &str, item: &Item, style: &TextStyle, features: u8, out: &mut Vec<ShapedGlyph>) {
     let face = &item.face.face;
-    let mut buffer = UnicodeBuffer::new();
+    let mut buffer = Buffer::new();
     for (i, c) in text[item.range.clone()].char_indices() {
         // The interface has no tab stops: a tab is a space.
-        buffer.add(if c == '\t' { ' ' } else { c }, (item.range.start + i) as u32);
+        buffer.push(u32::from(if c == '\t' { ' ' } else { c }), (item.range.start + i) as u32);
     }
     // The text around the run lets Arabic join across a change of face.
     buffer.set_pre_context(&text[..item.range.start]);
     buffer.set_post_context(&text[item.range.end..]);
     let direction = if item.level % 2 == 1 { Direction::RightToLeft } else { Direction::LeftToRight };
-    let script = item.script.map_or(rustybuzz::script::COMMON, |s| {
-        rustybuzz::Script::from_iso15924_tag(Tag(s.as_iso15924_tag())).unwrap_or(rustybuzz::script::COMMON)
+    let script = item.script.map_or(harfrust::Script::COMMON, |s| {
+        harfrust::Script::from_iso15924_tag(Tag::from_u32(s.as_iso15924_tag())).unwrap_or(harfrust::Script::COMMON)
     });
     buffer.set_direction(direction);
-    buffer.set_script(script);
+    buffer.set_script(Some(script));
     let plan = face.plan(direction, script, features | item.face.features);
-    let shaped = rustybuzz::shape_with_plan(face.shaper(), &plan, buffer);
+    let options = ShapeOptions::new().plan(Some(&plan.plan)).features(&plan.features);
+    // A face the shaper can't read draws nothing rather than taking the layout down.
+    if harfrust::shape(&ShaperFont::new(&face.font), &mut buffer, options).is_err() {
+        return;
+    }
 
     let scale = style.size / face.upem;
     let first = out.len();
-    out.extend(shaped.glyph_infos().iter().zip(shaped.glyph_positions()).map(|(info, pos)| ShapedGlyph {
+    out.extend(buffer.glyph_infos().iter().zip(buffer.glyph_positions()).map(|(info, pos)| ShapedGlyph {
         id: info.glyph_id as u16,
         cluster: info.cluster as usize,
         advance: pos.x_advance as f32 * scale,

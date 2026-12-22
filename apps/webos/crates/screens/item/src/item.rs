@@ -92,6 +92,13 @@ struct Data {
     collections: Option<Resource<ItemCollections>>,
 }
 
+/// What the info block says of an episode focus rests on: its metadata line in place of the page's,
+/// and "Season 2 · Episode 5" under its title.
+struct EpisodeInfo {
+    meta: Meta,
+    label: String,
+}
+
 /// The seasons and episodes part of the page.
 struct Seasons {
     /// The season tabs, with more than one season (shows and seasons only).
@@ -101,9 +108,8 @@ struct Seasons {
     header: String,
     /// `None` while they are asked for.
     episodes: Option<Vec<TileData>>,
-    /// The info block's line for each episode: "Season 2 · Episode 5 · 58 min · Aired 12 March
-    /// 2024".
-    info_lines: Vec<String>,
+    /// What the info block says of each episode.
+    info: Vec<EpisodeInfo>,
     /// The episode the row opens on.
     target: Option<i64>,
 }
@@ -528,7 +534,7 @@ impl ItemScreen {
         let (mut kept_episodes, mut kept_related) = (None, None);
         if let Some(old) = old {
             if old.revisions.episodes == revisions.episodes {
-                kept_episodes = old.seasons.map(|s| (s.selected, s.episodes, s.info_lines));
+                kept_episodes = old.seasons.map(|s| (s.selected, s.episodes, s.info));
             }
             if old.revisions.related == revisions.related {
                 kept_related = Some(old.related);
@@ -571,13 +577,20 @@ impl ItemScreen {
                     .unwrap_or_else(|| t!("item.rows.episodes").into()),
                 _ => t!("item.rows.episodes").into(),
             };
-            let (episodes, info_lines) = match kept_episodes.take() {
+            let (episodes, info) = match kept_episodes.take() {
                 Some((at, tiles, lines)) if at == selected => (tiles, lines),
                 _ => {
                     let mut seen = HashSet::new();
                     let unique: Option<Vec<&ItemSummary>> =
                         episodes.map(|list| list.iter().filter(|e| seen.insert(e.id)).collect());
-                    let lines = unique.iter().flatten().map(|e| words::episode_info_line(e)).collect();
+                    let info = unique
+                        .iter()
+                        .flatten()
+                        .map(|e| EpisodeInfo {
+                            meta: page::episode_meta(e),
+                            label: words::episode_long_label(e.parent_index, e.index),
+                        })
+                        .collect();
                     let tiles = unique.map(|list| {
                         list.into_iter()
                             .map(|e| {
@@ -588,14 +601,14 @@ impl ItemScreen {
                             })
                             .collect()
                     });
-                    (tiles, lines)
+                    (tiles, info)
                 }
             };
             Seasons {
                 tabs: if tabs.len() > 1 { tabs } else { Vec::new() },
                 selected,
                 header,
-                info_lines,
+                info,
                 episodes,
                 target: page::episode_target(d, on_deck, selected),
             }
@@ -1265,11 +1278,16 @@ fn hero_layout(ui: &Ui, m: &Model) -> HeroLayout {
 
 /// The metadata line of `m`.
 fn meta_line(m: &Meta) -> MetaLine<'_> {
+    meta_line_rated(m, m.content_rating.as_deref())
+}
+
+/// The metadata line of `m` with `content_rating` (an episode's line takes the page's).
+fn meta_line_rated<'a>(m: &'a Meta, content_rating: Option<&'a str>) -> MetaLine<'a> {
     let mut line = MetaLine::new().star_size(16.0);
     for f in &m.facts {
         line = line.text(f);
     }
-    if let Some(r) = &m.content_rating {
+    if let Some(r) = content_rating {
         line = line.content_rating(r);
     }
     if let Some(r) = &m.rating {
@@ -1849,21 +1867,28 @@ fn skeleton(ui: &mut Ui) {
 }
 
 /// The info block over the page once focus leaves the hero (`InfoBlock`).
-fn info_block(ui: &mut Ui, id: Id, m: &Model, episode: Option<(&TileData, &str)>, visible: bool) {
+fn info_block(ui: &mut Ui, id: Id, m: &Model, episode: Option<(&TileData, &EpisodeInfo)>, visible: bool) {
     InfoBlock::show(ui, id, visible, |ui| {
         let r = InfoBlock::RECT;
         let mut y = r.y;
         y += ui.text(Point::new(r.x, y), &m.hero_title, &theme::HERO_TITLE, &TextOpts::line(r.w), theme::fg()).h;
         y += 10.0;
-        meta_line(&m.meta).show(ui, Point::new(r.x, y), r.w);
+        let episode = episode.and_then(|(e, info)| Some((e.item.as_ref()?, info)));
+        // An episode's own line in place of the page's: its air date, runtime and rating.
+        let meta = match episode {
+            Some((_, info)) => meta_line_rated(&info.meta, m.meta.content_rating.as_deref()),
+            None => meta_line(&m.meta),
+        };
+        meta.show(ui, Point::new(r.x, y), r.w);
         y += META_HEIGHT;
         let summary_opts = TextOpts::wrap(r.w, 2);
-        match episode.and_then(|(e, line)| Some((e.item.as_ref()?, line))) {
-            Some((e, line)) => {
+        match episode {
+            Some((e, info)) => {
                 y += 14.0;
                 y += ui.text(Point::new(r.x, y), &e.title, &theme::TITLE, &TextOpts::line(r.w), theme::fg()).h;
                 y += 4.0;
-                y += ui.text(Point::new(r.x, y), line, &theme::CAPTION, &TextOpts::line(r.w), theme::muted()).h;
+                let label = &info.label;
+                y += ui.text(Point::new(r.x, y), label, &theme::CAPTION, &TextOpts::line(r.w), theme::muted()).h;
                 if let Some(s) = e.summary.as_deref().filter(|s| !s.trim().is_empty()) {
                     ui.text(Point::new(r.x, y + 6.0), s, &theme::BODY, &summary_opts, theme::summary());
                 }
@@ -2086,7 +2111,7 @@ impl Screen for ItemScreen {
             let episode = match (&m.seasons, area) {
                 (Some(s), EPISODES) => view.info_episode.and_then(|i| {
                     let tile = s.episodes.as_ref()?.get(i)?;
-                    Some((tile, s.info_lines.get(i)?.as_str()))
+                    Some((tile, s.info.get(i)?))
                 }),
                 _ => None,
             };

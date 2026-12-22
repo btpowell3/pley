@@ -103,12 +103,23 @@ internal fun rememberRootPageDecorator(backStack: List<NavKey>, pages: RootUnder
             // else as it leaves would be composed again for its last frames.
             val root = remember { if (entry.contentKey == pages.rootKey) backStack.firstOrNull() else null }
             if (root != null) {
-                RootPage(covered = backStack.lastOrNull() != root, pages) { entry.Content() }
+                // Covered too while it goes for the Home of the profile chosen over it, the same key ([ofSwitch]).
+                RootPage(covered = backStack.lastOrNull() != root || entry.contentKey != pages.rootKey, pages) { entry.Content() }
             } else {
                 entry.Content()
             }
         }
     }
+
+/**
+ * The page of [key] after [generation] switches of profile ([TvNavigator.generation]),
+ * told apart from the same one before them: it starts anew, with none of
+ * that one's state.
+ */
+internal fun ofSwitch(generation: Int, key: NavKey, entry: NavEntry<NavKey>): NavEntry<NavKey> {
+    if (generation == 0) return entry
+    return NavEntry(key, "$generation:${entry.contentKey}", entry.metadata) { entry.Content() }
+}
 
 /**
  * The rail's page while pages show over it ([covered]): neither laid out

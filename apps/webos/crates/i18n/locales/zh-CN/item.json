@@ -35,8 +35,7 @@
   },
   "episodes": {
     "season": "第 {{number}} 季",
-    "episode": "第 {{number}} 集",
-    "aired": "播出日期 {{date}}"
+    "episode": "第 {{number}} 集"
   },
   "roles": {
     "actor": "演员",

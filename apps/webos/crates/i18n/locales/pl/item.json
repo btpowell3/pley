@@ -35,8 +35,7 @@
   },
   "episodes": {
     "season": "Sezon {{number}}",
-    "episode": "Odcinek {{number}}",
-    "aired": "Emisja: {{date}}"
+    "episode": "Odcinek {{number}}"
   },
   "roles": {
     "actor": "W obsadzie",

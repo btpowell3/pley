@@ -223,6 +223,30 @@ async fn setup_login_and_permissions() {
     // A token sent on purpose is no cookie.
     let headers = [("sec-fetch-site", "cross-site")];
     assert_eq!(app.call(Method::POST, "/api/fs", Some(&admin), Some(json!({})), &headers).await.status, StatusCode::OK);
+    // Nor can it sign the browser out, cookie or not: the answer would clear it.
+    let sign_out = |extra: &'static [(&'static str, &'static str)]| {
+        let mut headers = vec![("cookie", cookie_pair.as_str())];
+        headers.extend_from_slice(extra);
+        let app = &app;
+        async move { app.call(Method::POST, "/api/auth/logout", None, None, &headers).await }
+    };
+    for site in [&[("sec-fetch-site", "same-site")][..], &[("origin", "http://nas:8080"), ("host", "nas:7539")]] {
+        let out = sign_out(site).await;
+        assert_eq!(out.status, StatusCode::FORBIDDEN, "{site:?}");
+        assert!(!out.headers.contains_key(header::SET_COOKIE));
+        // A `?token=` any page can write changes nothing.
+        let mut headers = vec![("cookie", cookie_pair.as_str())];
+        headers.extend_from_slice(site);
+        let out = app.call(Method::POST, "/api/auth/logout?token=x", None, None, &headers).await;
+        assert_eq!(out.status, StatusCode::FORBIDDEN, "{site:?}");
+        assert!(!out.headers.contains_key(header::SET_COOKIE));
+    }
+    let headers = [("origin", "http://nas:8080"), ("host", "nas:7539")];
+    assert_eq!(app.call(Method::POST, "/api/auth/logout", None, None, &headers).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(
+        app.call(Method::GET, "/api/auth/me", None, None, &[("cookie", &cookie_pair)]).await.status,
+        StatusCode::OK
+    );
 
     // A regular user cannot use admin endpoints.
     let created =

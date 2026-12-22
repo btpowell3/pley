@@ -19,6 +19,7 @@ pub fn routes() -> Router<AppState> {
         .route("/system/info", get(info))
         .route("/system/ping", get(ping).post(ping))
         .route("/system/endpoint", get(endpoint))
+        .route("/system/configuration", get(configuration))
         .route("/branding/configuration", get(branding))
         .route("/branding/css", get(css))
         .route("/branding/css.css", get(css))
@@ -125,6 +126,28 @@ struct Endpoint {
 /// quality. Pley's own Automatic quality measures that per player instead.
 async fn endpoint(_user: JfUser) -> Json<Endpoint> {
     Json(Endpoint { is_local: false, is_in_network: true })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct Configuration {
+    server_name: String,
+    is_startup_wizard_completed: bool,
+    enable_folder_view: bool,
+    quick_connect_available: bool,
+}
+
+/// `/System/Configuration`: the server's settings, which Jellyfin shows any
+/// signed-in user and Sonarr's and Radarr's Emby / Jellyfin connection
+/// tests an address and key with. Only what holds for Pley: its name, no
+/// folder view and no Quick Connect.
+async fn configuration(State(state): State<AppState>, _user: JfUser) -> Json<Configuration> {
+    Json(Configuration {
+        server_name: state.settings.get().server_name.clone(),
+        is_startup_wizard_completed: true,
+        enable_folder_view: false,
+        quick_connect_available: false,
+    })
 }
 
 #[derive(Serialize)]

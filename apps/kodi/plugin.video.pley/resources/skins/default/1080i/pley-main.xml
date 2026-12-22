@@ -46546,6 +46546,14 @@
               <width>56</width>
               <height>56</height>
               <visible>!String.IsEmpty(ListItem.Property(locked))</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.bg)]">circle.png</texture>
+            </control>
+            <control type="image">
+              <left>148</left>
+              <top>148</top>
+              <width>48</width>
+              <height>48</height>
+              <visible>!String.IsEmpty(ListItem.Property(locked))</visible>
               <texture colordiffuse="$INFO[Window(Home).Property(pley.color.surface-3)]">circle.png</texture>
             </control>
             <control type="image">
@@ -46606,10 +46614,26 @@
               <fadetime>150</fadetime>
             </control>
             <control type="image">
+              <left>-12</left>
+              <top>-12</top>
+              <width>224</width>
+              <height>224</height>
+              <visible>Control.HasFocus(9020)</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]">ring-circle.png</texture>
+            </control>
+            <control type="image">
               <left>144</left>
               <top>144</top>
               <width>56</width>
               <height>56</height>
+              <visible>!String.IsEmpty(ListItem.Property(locked))</visible>
+              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.bg)]">circle.png</texture>
+            </control>
+            <control type="image">
+              <left>148</left>
+              <top>148</top>
+              <width>48</width>
+              <height>48</height>
               <visible>!String.IsEmpty(ListItem.Property(locked))</visible>
               <texture colordiffuse="$INFO[Window(Home).Property(pley.color.surface-3)]">circle.png</texture>
             </control>
@@ -46620,14 +46644,6 @@
               <height>32</height>
               <visible>!String.IsEmpty(ListItem.Property(locked))</visible>
               <texture colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">icon-lock.png</texture>
-            </control>
-            <control type="image">
-              <left>-12</left>
-              <top>-12</top>
-              <width>224</width>
-              <height>224</height>
-              <visible>Control.HasFocus(9020)</visible>
-              <texture colordiffuse="$INFO[Window(Home).Property(pley.color.accent-hover)]">ring-circle.png</texture>
             </control>
           </control>
           <control type="label">

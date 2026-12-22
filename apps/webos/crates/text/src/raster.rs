@@ -1,7 +1,7 @@
 //! Glyph rasterisation: 8-bit coverage at device pixels, for the renderer's
 //! glyph atlas.
 //!
-//! Outlines come from ttf-parser (the parser the shaper already uses, so a
+//! Outlines come from read-fonts (the parser the shaper already uses, so a
 //! face is parsed once) and are filled by `ab_glyph_rasterizer`: exact-area
 //! anti-aliasing in plain `f32` arithmetic, with no tables, SIMD or hinting
 //! interpreter, which keeps it fast and identical on the TV's Cortex-A9/A53
@@ -9,7 +9,8 @@
 //! directly, without flattening beforehand.
 
 use ab_glyph_rasterizer::{Point, Rasterizer, point};
-use rustybuzz::ttf_parser::{GlyphId, OutlineBuilder};
+use harfrust::GlyphId;
+use harfrust::font::glyph::outline::{DrawMemory, DrawOptions, PathSink};
 
 use crate::fonts::Face;
 
@@ -55,7 +56,8 @@ pub(crate) fn rasterize(face: &Face, glyph: u16, size_px: f32, subpixel_x: f32, 
     let shift = (subpixel_x * 4.0).round() / 4.0;
     let scale = size_px / face.upem;
     let mut outline = Outline::new(scale, if italic { ITALIC_SKEW * scale } else { 0.0 }, shift);
-    face.ttf.outline_glyph(GlyphId(glyph), &mut outline)?;
+    let glyph = face.font.outline_glyphs().get(GlyphId::new(u32::from(glyph)))?;
+    glyph.draw(&DrawOptions::new(), DrawMemory::Scratch, &mut outline).ok()?;
     outline.close();
     if outline.segments.is_empty() {
         return None;
@@ -136,7 +138,7 @@ impl Outline {
     }
 }
 
-impl OutlineBuilder for Outline {
+impl PathSink for Outline {
     fn move_to(&mut self, x: f32, y: f32) {
         self.close();
         self.start = self.map(x, y);

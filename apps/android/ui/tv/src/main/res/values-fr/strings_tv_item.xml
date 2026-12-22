@@ -17,7 +17,6 @@
     <string name="tv_item_directed_by">Réalisation :</string>
     <string name="tv_item_credits_created_by">Création :</string>
     <string name="tv_item_starring">Distribution :</string>
-    <string name="tv_item_aired">Diffusé le %1$s</string>
     <string name="tv_item_extras">Bonus</string>
     <string name="tv_item_cast">Distribution</string>
     <string name="tv_item_guest_stars">Invités</string>

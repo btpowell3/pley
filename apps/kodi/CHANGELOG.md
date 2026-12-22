@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- On "Who's watching?", the focus ring no longer crosses a profile's lock.
+
 ## [0.1.21] - 2026-12-19
 
 ### Changed

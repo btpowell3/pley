@@ -35,8 +35,7 @@
   },
   "episodes": {
     "season": "Temporada {{number}}",
-    "episode": "Episodio {{number}}",
-    "aired": "Emitido el {{date}}"
+    "episode": "Episodio {{number}}"
   },
   "roles": {
     "actor": "Interpretación",

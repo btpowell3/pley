@@ -13,10 +13,12 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
+use harfrust::{Direction, Feature, Font, Script, ShapePlan, Tag};
 use memmap2::Mmap;
 use pley_base::{Family, Weight};
-use rustybuzz::ttf_parser::{self, PlatformId, Tag, name_id};
-use rustybuzz::{Direction, Feature, Script, ShapePlan};
+use read_fonts::tables::os2::SelectionFlags;
+use read_fonts::types::NameId;
+use read_fonts::{CollectionRef, FontRef, TableProvider};
 
 use crate::families::{self, Generic};
 
@@ -71,12 +73,11 @@ impl Slot {
     }
 }
 
-/// A face in use: parsed, with the metrics layout needs. Its shaping tables
-/// are read the first time it shapes, and its shaping plans are kept.
+/// A face in use: parsed, with the metrics layout needs. Its shaping plans
+/// are kept.
 pub(crate) struct Face {
-    pub(crate) ttf: ttf_parser::Face<'static>,
-    shaper: OnceLock<rustybuzz::Face<'static>>,
-    plans: Mutex<Vec<(PlanKey, Arc<ShapePlan>)>>,
+    pub(crate) font: Font,
+    plans: Mutex<Vec<(PlanKey, Arc<Plan>)>>,
     /// Font units per em; the metrics below are in font units.
     pub(crate) upem: f32,
     /// Above the baseline and below it (positive), as Android's text engine
@@ -90,56 +91,63 @@ pub(crate) struct Face {
 
 type PlanKey = (Direction, Script, u8);
 
+/// A shaping plan, with the features it was made with: shaping takes them again.
+pub(crate) struct Plan {
+    pub(crate) plan: ShapePlan,
+    pub(crate) features: Vec<Feature>,
+}
+
 impl Face {
     fn load(info: &FaceInfo) -> Option<Face> {
         let data = map_file(&info.path)?;
-        let ttf = ttf_parser::Face::parse(data, info.index).ok()?;
-        Some(Face::new(ttf))
+        Some(Face::new(Font::new(data, info.index)?))
     }
 
-    fn new(ttf: ttf_parser::Face<'static>) -> Face {
-        let upem = f32::from(ttf.units_per_em().max(1));
-        let (mut ascent, mut descent) = (f32::from(ttf.ascender()), -f32::from(ttf.descender()));
+    fn new(font: Font) -> Face {
+        let metrics = font.metrics();
+        let upem = f32::from(font.units_per_em().max(1));
+        // `hhea`'s line, or OS/2's typographic one when the font asks for it
+        // or `hhea` has no ascent, then OS/2's Windows one.
+        let line = metrics
+            .typo_line
+            .filter(|_| metrics.use_typo_metrics)
+            .or(metrics.hhea_line.filter(|line| line.ascender.to_f32() > 0.0))
+            .or(metrics.typo_line.filter(|line| line.ascender.to_f32() > 0.0))
+            .map(|line| line.extents())
+            .or(metrics.win_line);
+        let (mut ascent, mut descent) =
+            line.map_or((0.0, 0.0), |line| (line.ascender.to_f32(), -line.descender.to_f32()));
         if ascent + descent <= 0.0 {
             // A face without line metrics gets Roboto's proportions.
             ascent = upem * 0.928;
             descent = upem * 0.244;
         }
-        let ink_top = |c| ttf.glyph_index(c).and_then(|g| ttf.glyph_bounding_box(g)).map(|b| f32::from(b.y_max));
-        let cap_height =
-            ttf.capital_height().filter(|&h| h > 0).map(f32::from).or_else(|| ink_top('H')).unwrap_or(ascent * 0.75);
-        let x_height =
-            ttf.x_height().filter(|&h| h > 0).map(f32::from).or_else(|| ink_top('x')).unwrap_or(cap_height * 0.7);
-        Face {
-            ttf,
-            shaper: OnceLock::new(),
-            plans: Mutex::new(Vec::new()),
-            upem,
-            ascent,
-            descent,
-            cap_height,
-            x_height,
-        }
+        let ink_top = |c: char| {
+            let glyph = font.charmap().map_unicode(c)?;
+            font.glyph_metrics().extents(glyph).map(|e| e.y_bearing)
+        };
+        let positive = |h: Option<read_fonts::types::F48Dot16>| h.map(|h| h.to_f32()).filter(|&h| h > 0.0);
+        let cap_height = positive(metrics.cap_height).or_else(|| ink_top('H')).unwrap_or(ascent * 0.75);
+        let x_height = positive(metrics.x_height).or_else(|| ink_top('x')).unwrap_or(cap_height * 0.7);
+        Face { font, plans: Mutex::new(Vec::new()), upem, ascent, descent, cap_height, x_height }
     }
 
     /// Whether the face has a glyph for `c`.
     pub(crate) fn covers(&self, c: char) -> bool {
-        self.ttf.glyph_index(c).is_some()
-    }
-
-    pub(crate) fn shaper(&self) -> &rustybuzz::Face<'static> {
-        self.shaper.get_or_init(|| rustybuzz::Face::from_face(self.ttf.clone()))
+        self.font.charmap().map_unicode(c).is_some()
     }
 
     /// The shaping plan for a direction, script and set of features; plans
     /// are made once (making one costs more than shaping a title).
-    pub(crate) fn plan(&self, direction: Direction, script: Script, features: u8) -> Arc<ShapePlan> {
+    pub(crate) fn plan(&self, direction: Direction, script: Script, features: u8) -> Arc<Plan> {
         let key = (direction, script, features);
         let mut plans = lock(&self.plans);
         if let Some((_, plan)) = plans.iter().find(|(k, _)| *k == key) {
             return plan.clone();
         }
-        let plan = Arc::new(ShapePlan::new(self.shaper(), direction, Some(script), None, &feature_list(features)));
+        let features = feature_list(features);
+        let plan =
+            Arc::new(Plan { plan: ShapePlan::new(&self.font, direction, Some(script), None, &features), features });
         plans.push((key, plan.clone()));
         plan
     }
@@ -148,11 +156,11 @@ impl Face {
 fn feature_list(features: u8) -> Vec<Feature> {
     let mut list = Vec::new();
     if features & NO_LIGATURES != 0 {
-        list.push(Feature::new(Tag::from_bytes(b"liga"), 0, ..));
-        list.push(Feature::new(Tag::from_bytes(b"clig"), 0, ..));
+        list.push(Feature::new(Tag::new(b"liga"), 0, ..));
+        list.push(Feature::new(Tag::new(b"clig"), 0, ..));
     }
     if features & TABULAR != 0 {
-        list.push(Feature::new(Tag::from_bytes(b"tnum"), 1, ..));
+        list.push(Feature::new(Tag::new(b"tnum"), 1, ..));
     }
     list
 }
@@ -466,30 +474,36 @@ fn index_families(slots: &[Slot], first: usize) -> (Families, Vec<Group>) {
 
 /// Adds the faces of a font file (every face of a collection) to `out`.
 fn read_slots(path: &Path, data: &[u8], out: &mut Vec<Slot>) {
-    let count = ttf_parser::fonts_in_collection(data).unwrap_or(1).min(MAX_COLLECTION);
+    let count = CollectionRef::new(data).map_or(1, |collection| collection.len()).min(MAX_COLLECTION);
     out.extend((0..count).filter_map(|index| read_slot(data, index, path)));
 }
 
 /// A face's names, weight, slant and kind, from its name, OS/2 and post tables
 /// alone.
 fn read_slot(data: &[u8], index: u32, path: &Path) -> Option<Slot> {
-    let raw = ttf_parser::RawFace::parse(data, index).ok()?;
-    let table = |tag: &[u8; 4]| raw.table(Tag::from_bytes(tag));
-    let os2 = table(b"OS/2").and_then(ttf_parser::os2::Table::parse);
-    let weight = os2.map(|t| t.weight().to_number()).filter(|w| (1..=1000).contains(w)).unwrap_or(400);
-    let italic = os2.is_some_and(|t| t.style() != ttf_parser::Style::Normal);
-    let monospace = table(b"post").and_then(ttf_parser::post::Table::parse).is_some_and(|post| post.is_monospaced);
-    let outlines = [b"glyf", b"CFF ", b"CFF2"].iter().any(|tag| table(tag).is_some());
+    let font = FontRef::from_index(data, index).ok()?;
+    let os2 = font.os2().ok();
+    let weight = os2.as_ref().map(|t| t.us_weight_class()).filter(|w| (1..=1000).contains(w)).unwrap_or(400);
+    // Oblique counts from OS/2's version 4, where its bit was defined.
+    let italic = os2.as_ref().is_some_and(|t| {
+        let style = t.fs_selection();
+        style.contains(SelectionFlags::ITALIC) || (t.version() >= 4 && style.contains(SelectionFlags::OBLIQUE))
+    });
+    let monospace = font.post().is_ok_and(|post| post.is_fixed_pitch() != 0);
+    let outlines = [b"glyf", b"CFF ", b"CFF2"].iter().any(|tag| font.table_data(Tag::new(tag)).is_some());
 
-    let name = ttf_parser::name::Table::parse(table(b"name")?)?;
+    let name = font.name().ok()?;
     let mut names: Vec<String> = Vec::new();
     let mut family: Option<(u8, String)> = None;
     let mut typographic = false;
-    for entry in name.names {
-        if entry.name_id != name_id::TYPOGRAPHIC_FAMILY && entry.name_id != name_id::FAMILY {
+    for entry in name.name_record() {
+        let id = entry.name_id();
+        // Only Unicode names: the old Macintosh encodings are left out.
+        if (id != NameId::TYPOGRAPHIC_FAMILY_NAME && id != NameId::FAMILY_NAME) || !entry.is_unicode() {
             continue;
         }
-        let Some(text) = entry.to_string() else { continue };
+        let Ok(text) = entry.string(name.string_data()) else { continue };
+        let text = text.to_string();
         let text = text.trim();
         if text.is_empty() {
             continue;
@@ -500,10 +514,10 @@ fn read_slot(data: &[u8], index: u32, path: &Path) -> Option<Slot> {
         }
         // The typographic family groups weights the legacy one splits ("Segoe UI
         // Semibold" is "Segoe UI" at 600); English names are the ones people know.
-        typographic |= entry.name_id == name_id::TYPOGRAPHIC_FAMILY;
-        let english =
-            entry.platform_id == PlatformId::Unicode || entry.language() == ttf_parser::Language::English_UnitedStates;
-        let score = u8::from(entry.name_id != name_id::TYPOGRAPHIC_FAMILY) * 2 + u8::from(!english);
+        typographic |= id == NameId::TYPOGRAPHIC_FAMILY_NAME;
+        // Platform 0 is Unicode's, whose names have no language; 0x0409 is Windows' US English.
+        let english = entry.platform_id() == 0 || entry.language_id() == 0x0409;
+        let score = u8::from(id != NameId::TYPOGRAPHIC_FAMILY_NAME) * 2 + u8::from(!english);
         if family.as_ref().is_none_or(|(best, _)| score < *best) {
             family = Some((score, text.to_string()));
         }

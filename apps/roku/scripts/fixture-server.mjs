@@ -163,6 +163,7 @@ const episodes = seasons.flatMap((season) => Array.from({ length: 9 }, (_, i) =>
   id: season.id + i + 1, library_id: 2, kind: "episode", title: `Episode ${i + 1}`, sort_title: `Episode ${i + 1}`,
   index: i + 1, parent_id: season.id, parent_title: season.title, parent_index: season.index,
   grandparent_id: 99, grandparent_title: "Severance", duration_ms: 3300000, added_at: 1700000000,
+  release_date: `${2021 + season.index}-02-${String(i + 10).padStart(2, "0")}`, rating: 7 + i / 10,
   thumb_url: `/api/items/${season.id + i + 1}/images/thumb?v=1`, summary: `What happens in episode ${i + 1}.`,
   user_state: season.index === 1 && i < 2 ? state(0, true) : season.index === 1 && i === 2 ? state(900000) : state(),
 })));

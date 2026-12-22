@@ -263,12 +263,13 @@ data class EpisodeLine(
     val length: String,
     /** "58 min · Mar 5, 2024", "26 min left · Mar 7, 2024". */
     val line: String,
-    /** "12 March 2024", for the TV's "Aired …". */
-    val aired: String?,
+    /**
+     * Its metadata line in the TV's info block, in place of the page's: when
+     * it aired, its runtime, the page's content rating and its own rating.
+     */
+    val meta: List<MetaPart>,
     /** "Season 2 · Episode 5". */
     val longLabel: String,
-    /** Its runtime alone, "58 min". */
-    val runtime: String,
     val summary: String?,
     val progress: Float,
     val watched: Boolean,

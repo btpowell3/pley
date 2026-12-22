@@ -614,7 +614,7 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
 /**
  * The block over the rows once focus leaves the hero: the title and meta
  * line, then the episode where focus rests along the episodes, else the
- * item's summary.
+ * item's summary. Along the episodes the meta line is the episode's own.
  */
 function ItemInfo(p: { item: ItemDetail; file: MediaFile | null; title: string; episodes: boolean; focused: Signal<ItemSummary | null> }) {
   const rested = useRested(p.focused.value);
@@ -623,22 +623,14 @@ function ItemInfo(p: { item: ItemDetail; file: MediaFile | null; title: string; 
   return (
     <div class="item-info in">
       <div class="t-hero c-fg one-line">{p.title}</div>
-      <div style="margin-top:10px">
-        <ItemMeta item={item} file={p.file} />
-      </div>
+      <div style="margin-top:10px">{episode ? <EpisodeMeta episode={episode} item={item} /> : <ItemMeta item={item} file={p.file} />}</div>
       {episode ? (
         <>
           <div class="t-title c-fg one-line" style="margin-top:14px">
             {episode.title}
           </div>
           <div class="t-caption c-muted one-line" style="margin-top:4px">
-            {[
-              t("browse.item.seasonEpisode", { season: episode.parent_index ?? "?", episode: episode.index ?? "?" }),
-              formatRuntime(episode.duration_ms),
-              episode.release_date ? t("browse.item.aired", { date: longDate(episode.release_date) }) : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            {t("browse.item.seasonEpisode", { season: episode.parent_index ?? "?", episode: episode.index ?? "?" })}
           </div>
           {episode.summary && (
             <div class="t-body lines-2 info-summary" style="margin-top:6px">
@@ -655,13 +647,6 @@ function ItemInfo(p: { item: ItemDetail; file: MediaFile | null; title: string; 
       )}
     </div>
   );
-}
-
-/** "12 March 2024" ("12 mars 2024" in French), as the Date format writes it. */
-function longDate(iso: string): string {
-  const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
-  if (isNaN(d.getTime())) return iso;
-  return writeDate(d, "long");
 }
 
 /** "Mar 5, 2024" ("5 mars 2024" in French), as the Date format writes it. */
@@ -685,28 +670,39 @@ function ItemMeta(p: { item: ItemDetail; file: MediaFile | null }) {
   } else {
     lead = [item.release_date ? mediumDate(item.release_date) : "", p.file?.edition ?? "", formatRuntime(item.duration_ms)].filter(Boolean).join(" · ");
   }
-  return <MetaLineOf detail={item} file={p.file} text={lead} />;
+  return <MetaLineOf text={lead} contentRating={item.content_rating} rating={item.rating} file={p.file} />;
 }
 
-/** The meta line: its words, the content rating, the critics' rating with a star, the quality badges. */
-function MetaLineOf(p: { detail: ItemDetail; file: MediaFile | null; text: string | null }) {
+/**
+ * The meta line of an episode in the info block: when it aired, its
+ * runtime, the page's content rating and its own rating; no quality
+ * badges, which are of the version the page plays.
+ */
+function EpisodeMeta(p: { episode: ItemSummary; item: ItemDetail }) {
+  const e = p.episode;
+  const lead = [e.release_date ? mediumDate(e.release_date) : "", formatRuntime(e.duration_ms)].filter(Boolean).join(" · ");
+  return <MetaLineOf text={lead} contentRating={p.item.content_rating} rating={e.rating} file={null} />;
+}
+
+/** The meta line: its words, the content rating, the critics' rating with a star, the quality badges of [file]. */
+function MetaLineOf(p: { text: string | null; contentRating: string | null | undefined; rating: number | null | undefined; file: MediaFile | null }) {
   const badges = qualityBadges(p.file);
   return (
     <div class="meta-line" style="max-width:464px">
       {p.text && <span class="t-label c-muted one-line">{p.text}</span>}
-      {p.detail.content_rating && (
+      {p.contentRating && (
         <>
           {p.text && <span class="t-label c-subtle">·</span>}
-          <PageBadge text={p.detail.content_rating} />
+          <PageBadge text={p.contentRating} />
         </>
       )}
-      {p.detail.rating && p.detail.rating > 0 ? (
+      {p.rating && p.rating > 0 ? (
         <>
           <span class="t-label c-subtle">·</span>
-          <span class="meta-rating" aria-label={t("browse.rated", { rating: localDecimal(p.detail.rating.toFixed(1)) })}>
+          <span class="meta-rating" aria-label={t("browse.rated", { rating: localDecimal(p.rating.toFixed(1)) })}>
             <Icon name="star" size={16} color="var(--accent)" />
             <span class="t-label c-fg" style="margin-left:4px">
-              {localDecimal(p.detail.rating.toFixed(1))}
+              {localDecimal(p.rating.toFixed(1))}
             </span>
           </span>
         </>

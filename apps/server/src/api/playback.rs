@@ -745,6 +745,12 @@ fn end_sessions(state: &AppState, sessions: Vec<Arc<Session>>) {
     state.events.sessions_changed(sessions.iter().map(|s| s.user_id));
 }
 
+/// How a session is named in the log: on the compatibility APIs its id
+/// alone opens its stream.
+fn logged(session_id: &str) -> String {
+    crate::auth::hash_token(session_id)[..12].to_owned()
+}
+
 /// The transcoder forgot the job (restart, expiry): create it again with the
 /// same effective request. The client never reloads its VOD playlist, so the
 /// new job must have the very same segment layout; when it does not (the
@@ -785,7 +791,7 @@ async fn replacement_job(state: &AppState, user: &AuthUser, session: &Session, f
     {
         let _ = state.transcoder.delete_job(&created.id).await;
         *session.job_id.lock() = None;
-        tracing::info!("transcode job for session {} cannot be recreated with the same layout", session.id);
+        tracing::info!("transcode job for session {} cannot be recreated with the same layout", logged(&session.id));
         return Err(AppError::not_found("playback session expired"));
     }
     // Stopped while the job was being created: nothing else will delete it.
@@ -793,13 +799,13 @@ async fn replacement_job(state: &AppState, user: &AuthUser, session: &Session, f
         let _ = state.transcoder.delete_job(&created.id).await;
         return Err(AppError::SessionStopped(stopped.message));
     }
-    tracing::info!("recreated transcode job for session {}", session.id);
+    tracing::info!("recreated transcode job for session {}", logged(&session.id));
     // At the bitrate its player asked for since.
     let bitrate = *session.bitrate.lock();
     if let Some(kbps) = bitrate
         && let Err(err) = state.transcoder.set_bitrate(&created.id, kbps).await
     {
-        tracing::warn!("the recreated job for session {} keeps its own bitrate: {err}", session.id);
+        tracing::warn!("the recreated job for session {} keeps its own bitrate: {err}", logged(&session.id));
     }
     *session.job_id.lock() = Some(created.id.clone());
     Ok(created.id)

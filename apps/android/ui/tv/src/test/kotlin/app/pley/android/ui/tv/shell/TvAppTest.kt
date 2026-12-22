@@ -3,6 +3,7 @@ package app.pley.android.ui.tv.shell
 import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
@@ -17,12 +18,15 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation3.runtime.NavKey
 import androidx.test.core.app.ApplicationProvider
+import app.pley.android.auth.DevicePoll
+import app.pley.android.auth.Needs
 import app.pley.android.common.TestTags
 import app.pley.android.data.Loadable
 import app.pley.android.data.RequestNotice
@@ -34,6 +38,7 @@ import app.pley.android.model.Library
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.Me
 import app.pley.android.model.TitleKind
+import app.pley.android.screens.PleyKey
 import app.pley.android.screens.onboarding.ProfileGate
 import app.pley.android.screens.requests.RequestsEntry
 import app.pley.android.testing.screens.onboarding.FakeOnboardingSource
@@ -41,6 +46,7 @@ import app.pley.android.ui.tv.item.TV_ITEM_PAGE
 import app.pley.android.ui.tv.onboarding.LocalOnboardingSource
 import app.pley.android.ui.tv.kit.focused
 import app.pley.android.ui.tv.kit.press
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,6 +101,8 @@ class TvAppTest {
         override fun dismiss(notice: RequestNotice) = queue.update { it.filterNot { n -> n.notice.key == notice.key } }
 
         override val castRefused = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+
+        override val signedOut = MutableSharedFlow<String>(extraBufferCapacity = 4)
     }
 
     private lateinit var source: FakeSource
@@ -111,7 +119,7 @@ class TvAppTest {
     private val home = StartFacts(server = "http://192.168.1.20:7539", signedIn = true)
     private val threeLibraries = listOf(Library(1, "Movies", LibraryKind.Movies), Library(2, "Shows", LibraryKind.Shows), Library(3, "Music", LibraryKind.Music))
 
-    private fun app(facts: StartFacts = home, placeholder: @androidx.compose.runtime.Composable (NavKey) -> Unit = { Placeholder(it) }) {
+    private fun app(facts: StartFacts = home, placeholder: @Composable (NavKey) -> Unit = { Placeholder(it) }) {
         start(facts, placeholder)
         // Every screen starts with focus (D-pad rule 1): Home once its rows are shaped, off the
         // main thread, which waiting for the main thread to be idle doesn't wait for.
@@ -119,17 +127,19 @@ class TvAppTest {
     }
 
     /** The app, without waiting for its first screen. */
-    private fun start(facts: StartFacts = home, placeholder: @androidx.compose.runtime.Composable (NavKey) -> Unit = { Placeholder(it) }) {
-        compose.setContent {
-            // Getting in reads a fake server: a household of four, a code to show, nobody on the network.
-            CompositionLocalProvider(LocalOnboardingSource provides onboarding) {
-                TvApp(
-                    FakeSource(facts, threeLibraries, requests, notices).also { source = it },
-                    onExit = { exits++ },
-                    reducedMotion = true,
-                    placeholder = placeholder,
-                )
-            }
+    private fun start(facts: StartFacts = home, placeholder: @Composable (NavKey) -> Unit = { Placeholder(it) }) =
+        compose.setContent { Shell(facts, placeholder) }
+
+    @Composable
+    private fun Shell(facts: StartFacts, placeholder: @Composable (NavKey) -> Unit = { Placeholder(it) }) {
+        // Getting in reads a fake server: a household of four, a code to show, nobody on the network.
+        CompositionLocalProvider(LocalOnboardingSource provides onboarding) {
+            TvApp(
+                FakeSource(facts, threeLibraries, requests, notices).also { source = it },
+                onExit = { exits++ },
+                reducedMotion = true,
+                placeholder = placeholder,
+            )
         }
     }
 
@@ -311,6 +321,173 @@ class TvAppTest {
         assertEquals(1, exits)
     }
 
+    /** Left to the rail from the page, up to the profile, and OK: "Who's watching?". */
+    private fun switchProfile() {
+        compose.press(Key.DirectionLeft)
+        repeat(MOST_ROWS_UP) { if (!onSwitchProfile()) compose.press(Key.DirectionUp) }
+        assertTrue(onSwitchProfile())
+        compose.press(Key.DirectionCenter)
+        waitFor("Who's watching?")
+        compose.onNode(hasTestTag(TestTags.TV_RAIL)).assertDoesNotExist()
+        compose.onNodeWithTag("pley.profiles.profile.1").assertIsFocused()
+    }
+
+    private fun onSwitchProfile() = compose.onAllNodes(hasText("Switch profile") and isFocused()).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun backFromSwitchProfileGoesBackToThePageAsItWas() {
+        app()
+        compose.press(Key.DirectionDown, times = 2)
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        switchProfile()
+        back()
+        assertEquals(0, exits)
+        compose.onNodeWithText("Who's watching?").assertDoesNotExist()
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        // And Back goes on from there as before: to the rail, then out.
+        back()
+        railEntry("home").assertIsFocused()
+        assertEquals(0, exits)
+        back()
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun backFromSwitchProfileGoesBackToAPageOpenedFromAnother() {
+        app()
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionCenter)
+        compose.onNodeWithTag(TV_ITEM_PAGE).assertExists()
+        switchProfile()
+        back()
+        compose.onNodeWithTag(TV_ITEM_PAGE).assertExists()
+        back()
+        compose.focused().assertContentDescriptionEquals(HALF_LOOP)
+        assertEquals(0, exits)
+    }
+
+    @Test
+    fun aProfileChosenStartsOnAHomeOfItsOwn() {
+        app()
+        compose.press(Key.DirectionDown, times = 2)
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        switchProfile()
+        compose.press(Key.DirectionCenter)
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(hasText("Play") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        // Nothing of before is left to go back to.
+        back()
+        railEntry("home").assertIsFocused()
+        back()
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun backWaitsForASwitchUnderWay() {
+        val answered = CompletableDeferred<Unit>()
+        onboarding.signIn("http://s", Me(1, "anna", "Anna"))
+        onboarding.profiles = FakeOnboardingSource.household().map { if (it.id == 2L) it.copy(needs = Needs.NONE) else it }
+        onboarding.onSwitch = { _, _ -> answered.await() }
+        app()
+        switchProfile()
+        compose.press(Key.DirectionRight)
+        compose.press(Key.DirectionCenter)
+        // Half switched: neither the page under it, as nobody in particular, nor out of the app.
+        back()
+        compose.onNodeWithText("Who's watching?").assertExists()
+        assertEquals(0, exits)
+        answered.complete(Unit)
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(hasText("Play") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf(2L to null), onboarding.switches)
+    }
+
+    @Test
+    fun backOnThePadWaitsForASwitchUnderWay() {
+        val answered = CompletableDeferred<Unit>()
+        onboarding.signIn("http://s", Me(1, "anna", "Anna"))
+        onboarding.onSwitch = { _, _ -> answered.await() }
+        app()
+        switchProfile()
+        compose.press(Key.DirectionRight)
+        compose.press(Key.DirectionCenter)
+        waitFor("Enter Sam's PIN")
+        for (digit in listOf(Key.One, Key.Two, Key.Three, Key.Four)) compose.press(digit)
+        compose.press(Key.DirectionCenter)
+        compose.waitUntil(STARTS_WITHIN_MS) { onboarding.switches.isNotEmpty() }
+        back()
+        back()
+        compose.onNodeWithText("Enter Sam's PIN").assertExists()
+        assertEquals(0, exits)
+        answered.complete(Unit)
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(hasText("Play") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf(2L to "1234"), onboarding.switches)
+    }
+
+    @Test
+    fun backWaitsForAProfileApprovedOnAPhone() {
+        val known = CompletableDeferred<Unit>()
+        onboarding.signIn("http://s", Me(1, "anna", "Anna"))
+        onboarding.onRefresh = { known.await() }
+        app()
+        switchProfile()
+        compose.press(Key.DirectionRight, times = 2)
+        compose.press(Key.DirectionCenter)
+        waitFor("Use another profile")
+        // Approved, and who it is isn't known yet: the pages under it are Anna's.
+        onboarding.polls.trySend(DevicePoll.SignedIn("http://s"))
+        compose.waitUntil(STARTS_WITHIN_MS) { onboarding.refreshes == 1 }
+        back()
+        back()
+        compose.press(Key.DirectionCenter)
+        compose.onNodeWithText("Use another profile").assertExists()
+        assertEquals(0, exits)
+        onboarding.signIn("http://s", Me(3, "robin", "Robin"))
+        known.complete(Unit)
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(hasText("Play") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun whoIsWatchingRestoredAfterTheAppEndedNeverGoesPastThePin() {
+        ProfileGate.passed = false
+        var facts = home
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { Shell(facts) }
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        switchProfile()
+        facts = StartFacts("http://s", true, profiles = 2, hasPin = true)
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("Who's watching?")
+        back()
+        compose.onNodeWithText("Who's watching?").assertExists()
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun aSecondOkOnSwitchProfileOpensItOnce() {
+        val stack = mutableListOf<NavKey>(PleyKey.Home)
+        val navigator = TvNavigator(stack, RailState()) {}
+        navigator.open(PleyKey.Profiles())
+        navigator.open(PleyKey.Profiles())
+        assertEquals(listOf<NavKey>(PleyKey.Home, PleyKey.Profiles()), stack)
+    }
+
+    @Test
+    fun whoIsWatchingAsTheAppStartsHasNothingToGoBackTo() {
+        app(StartFacts("http://s", true, profiles = 2))
+        back()
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun signedOutWhileSwitchingProfileThereIsNoPageToGoBackTo() {
+        app()
+        switchProfile()
+        source.signedOut.tryEmit("http://s")
+        compose.waitForIdle()
+        compose.onNodeWithText("Who's watching?").assertExists()
+        back()
+        assertEquals(1, exits)
+    }
+
     @Test
     fun aPageLoadingLeavesTheRailClosed() {
         app()
@@ -464,6 +641,9 @@ class TvAppTest {
 
     private companion object {
         const val STARTS_WITHIN_MS = 5_000L
+
+        /** From Home's entry in the rail up to the profile, over Search. */
+        const val MOST_ROWS_UP = 3
 
         /** What the fixtures' tiles say to screen readers. */
         const val HALF_LOOP = "Half Loop, Severance, Season 1 Episode 2, 34 minutes left"

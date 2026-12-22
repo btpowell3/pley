@@ -159,6 +159,9 @@ internal class FakeOnboardingSource(
     /** What a switch does: nothing (it works) by default; throw to refuse. */
     var onSwitch: suspend (Long, String?) -> Unit = { _, _ -> }
 
+    /** What asking who the app is does: answers at once by default. */
+    var onRefresh: suspend () -> Unit = {}
+
     override val session: SessionRepository = object : SessionRepository {
         override val session: StateFlow<Session?> = this@FakeOnboardingSource.sessionFlow
         override val state: StateFlow<SessionState> = MutableStateFlow(SessionState.Starting)
@@ -174,6 +177,7 @@ internal class FakeOnboardingSource(
 
         override suspend fun refresh() {
             refreshes++
+            onRefresh()
         }
     }
 

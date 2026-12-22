@@ -1461,6 +1461,16 @@ async fn authenticate(parts: &Parts, state: &AppState) -> Result<AuthUser, AppEr
     state.auth.validate(&token).await.ok_or(AppError::Unauthorized)
 }
 
+/// Whether another site's page asks to sign the browser out: no token in
+/// a header, which no page can send another site, and the browser says the
+/// page is another site's. A `?token=` is no exception: any page can write
+/// one, and the cookie, which comes first, is what would be signed out.
+/// Checked whether or not a cookie came: a cross-site form doesn't send a
+/// `SameSite=Lax` one, yet the answer's `Set-Cookie` would still clear it.
+pub(crate) fn signs_out_from_another_site(parts: &Parts) -> bool {
+    header_token(parts).is_none() && from_another_site(parts)
+}
+
 /// Whether the browser's cookie signs this request in (no token in a
 /// header, which wins): one that, over plain HTTP, may be another site's
 /// link or picture ([`from_another_sites_page`] can't tell).

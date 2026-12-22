@@ -49,7 +49,10 @@ fn line_text(engine: &TextEngine, layout: &TextLayout, line: usize) -> String {
         .iter()
         .map(|glyph| {
             let face = engine.fonts().face(glyph.font).expect("a face for every glyph");
-            candidates.clone().find(|&c| face.ttf.glyph_index(c).map(|id| id.0) == Some(glyph.id)).unwrap_or('?')
+            candidates
+                .clone()
+                .find(|&c| face.font.charmap().map_unicode(c).map(|id| id.to_u32()) == Some(u32::from(glyph.id)))
+                .unwrap_or('?')
         })
         .collect()
 }

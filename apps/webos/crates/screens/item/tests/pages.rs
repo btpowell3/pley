@@ -237,6 +237,22 @@ fn a_mark_the_server_took_stays_over_an_answer_asked_before_it() {
 }
 
 #[test]
+fn the_info_block_follows_the_episode_focus_rests_on() {
+    let mut app = TestApp::start();
+    open_show(&mut app);
+    assert!(app.until(|a| a.shows("2. Episode 2")));
+    app.press(Key::Down);
+    app.press(Key::Down);
+    app.advance(0.5);
+    assert!(app.shows("Season 1 · Episode 2") && app.shows("Oct 10, 2025"));
+    // Along the row, the metadata line changes with the rest: the episode's air date, not the last.
+    app.press(Key::Right);
+    app.advance(0.5);
+    assert!(app.shows("Season 1 · Episode 3") && app.shows("Dec 12, 2025"));
+    assert!(!app.shows("Oct 10, 2025"), "the metadata line stayed on the episode before");
+}
+
+#[test]
 fn a_show_goes_down_through_its_seasons_to_its_next_episode_and_back_up() {
     let mut app = TestApp::start();
     open_show(&mut app);
@@ -247,10 +263,12 @@ fn a_show_goes_down_through_its_seasons_to_its_next_episode_and_back_up() {
     app.press(Key::Down);
     let next = app.id(&["episodes"]).with(ids::SHOW_S1E2 as u64);
     assert_eq!(app.focused(), Some(next), "Down didn't land on the next episode");
-    // Once focus rests on it, the info block tells of it, and still does over the tabs.
+    // Once focus rests on it, the info block tells of it, its metadata line the episode's own, and
+    // still does over the tabs.
     app.advance(0.5);
-    let told = "Season 1 · Episode 2 · 20s · Aired October 10, 2025";
+    let told = "Season 1 · Episode 2";
     assert!(app.shows(told));
+    assert!(app.shows("Oct 10, 2025"), "the metadata line isn't the episode's");
     app.press(Key::Up);
     assert_eq!(app.focused(), Some(season1));
     app.advance(0.5);

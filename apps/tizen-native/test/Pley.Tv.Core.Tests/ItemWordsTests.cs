@@ -36,7 +36,6 @@ public sealed class ItemWordsTests : IDisposable
         Assert.Equal("et 3 autres", ItemText.AndMore(3));
         Assert.Equal(new[] { "1 étoile", "2 étoiles" }, new[] { ItemText.StarsLabel(1), ItemText.StarsLabel(2) });
         Assert.Equal("Fait partie de Saltwind", ItemText.PartOf("Saltwind"));
-        Assert.Equal("Diffusé le 12 mars 2024", ItemText.Aired(ItemFormat.LongDate("2024-03-12")));
         Assert.Equal("1 avr. 2023", ItemFormat.Date("2023-04-01"));
         Assert.Equal(new[] { "Épisodes spéciaux", "Saison 2" }, new[] { ItemFormat.SeasonTitle(null, 0), ItemFormat.SeasonTitle(null, 2) });
         // Quantities take the language's decimal mark and units; numbers that name things keep their point.
@@ -51,7 +50,6 @@ public sealed class ItemWordsTests : IDisposable
     {
         Strings.Use("es", new[] { "es-ES" });
         Assert.Equal("Reproducir T1 · E3", ItemText.PrimaryLabel(new PrimaryAction(PrimaryKind.Play, "T1 · E3")));
-        Assert.Equal("Emitido el 12 de marzo de 2024", ItemText.Aired(ItemFormat.LongDate("2024-03-12")));
         Assert.Equal("Automática (Inglés)", ItemText.AutomaticAudio(new TrackChoices(
             Array.Empty<TrackChoice>(), Array.Empty<TrackChoice>(), Array.Empty<TrackChoice>(), null, true, ItemFormat.LanguageName("eng"), null, null)));
         Assert.Equal(new[] { "Quitar de Seguir viendo", "Añadir a Mi lista" },

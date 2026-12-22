@@ -35,8 +35,7 @@
   },
   "episodes": {
     "season": "시즌 {{number}}",
-    "episode": "에피소드 {{number}}",
-    "aired": "{{date}} 방영"
+    "episode": "에피소드 {{number}}"
   },
   "roles": {
     "actor": "배우",

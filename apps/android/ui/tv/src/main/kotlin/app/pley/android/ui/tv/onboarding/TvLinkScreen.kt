@@ -1,5 +1,6 @@
 package app.pley.android.ui.tv.onboarding
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,11 +100,14 @@ internal fun TvApproveContent(server: String, profileId: Long, title: String, bo
     LaunchedEffect(vm) { vm.navigation.collect { navigator.go(it) } }
     TvLinkRunner(vm)
     val state by vm.state.collectAsStateWithLifecycle()
+    // Approved, the app is that profile already: leaving would show the pages of the one before it.
+    val leave = { if (!vm.state.value.approved) onBack() }
+    BackHandler(onBack = leave)
     TvLinkContent(
         state = state,
         onNewCode = vm::newCode,
         backLabel = stringResource(R.string.tv_onboarding_use_another),
-        onBack = onBack,
+        onBack = leave,
         title = title,
         intro = body,
     )

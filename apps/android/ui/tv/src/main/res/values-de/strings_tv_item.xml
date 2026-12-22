@@ -17,7 +17,6 @@
     <string name="tv_item_directed_by">Regie:</string>
     <string name="tv_item_credits_created_by">Idee:</string>
     <string name="tv_item_starring">Mit</string>
-    <string name="tv_item_aired">Ausgestrahlt am %1$s</string>
     <string name="tv_item_extras">Extras</string>
     <string name="tv_item_cast">Besetzung</string>
     <string name="tv_item_guest_stars">Gaststars</string>
