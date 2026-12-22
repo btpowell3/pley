@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.pley" name="Pley" version="0.1.21" provider-name="the Pley authors">
+<addon id="plugin.video.pley" name="Pley" version="0.1.22" provider-name="the Pley authors">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
   </requires>
@@ -51,9 +51,9 @@
       <fanart>resources/fanart.jpg</fanart>
     </assets>
     <!-- The version's CHANGELOG entries (scripts/release.mjs writes them). -->
-    <news>0.1.21 (2026-12-19)
-Changed:
+    <news>0.1.22 (2026-12-22)
+Fixed:
 
-- Search puts the row with the title you typed first, before titles found by their summary.</news>
+- On "Who's watching?", the focus ring no longer crosses a profile's lock.</news>
   </extension>
 </addon>
