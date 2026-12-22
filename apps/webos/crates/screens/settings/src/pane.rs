@@ -264,7 +264,7 @@ pub enum RowAction {
     Toggle(Toggle),
     /// Opens a page over Settings.
     Open(pley_shell::Route),
-    /// Starts over from a page (another profile, another server).
+    /// Starts over from a page (another server).
     Restart(pley_shell::Route),
     /// Shows "Manage your account on the web".
     Web,
@@ -510,7 +510,7 @@ fn profile(f: &Facts) -> Vec<Item> {
     let mut row = |r: Row| out.push(Item::Row(r));
     if f.can_switch {
         let label = t!("settings.profile.switchProfile");
-        row(Row::new(Some(Icon::Users), label, "", RowAction::Restart(pley_shell::Route::Profiles)).chevron());
+        row(Row::new(Some(Icon::Users), label, "", RowAction::Open(pley_shell::Route::Profiles)).chevron());
     }
     let pick = |p: Picking| if f.defaults_editable() { RowAction::Choose(p) } else { RowAction::Web };
     let d = f.defaults.as_ref();

@@ -86,6 +86,7 @@ impl Screen for Page {
             self.panel = true;
         }
         ui.focusable(ui.id("next"), Rect::new(240.0, 100.0, 120.0, 40.0));
+        ui.focusable(ui.id("below"), Rect::new(96.0, 160.0, 120.0, 40.0));
         if self.panel {
             let panel = ui.id("panel");
             ui.group(panel, Group::column().trap(), |ui| {

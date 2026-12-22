@@ -38,6 +38,12 @@ public abstract record DevicePoll
 {
     public sealed record Waiting : DevicePoll;
 
+    /// <summary>
+    /// Approved: its tokens are being kept, and the sign-in they replace ended, which can take as
+    /// long as the server does. <see cref="SignedIn"/> or <see cref="Failed"/> follows.
+    /// </summary>
+    public sealed record Keeping : DevicePoll;
+
     /// <summary>Signed in at <paramref name="Issuer"/>, as the profile the approver picked: the tokens are kept already.</summary>
     public sealed record SignedIn(string Issuer) : DevicePoll;
 
@@ -170,7 +176,7 @@ public sealed class DeviceSignIn
                     ("device_code", code.DeviceCodeValue),
                     ("client_id", clientId))).ConfigureAwait(false);
                 failures = 0;
-                outcome = await Keep(code, answer).ConfigureAwait(false);
+                outcome = await Keep(code, answer, onUpdate).ConfigureAwait(false);
             }
             catch (TokenException e)
             {
@@ -222,12 +228,13 @@ public sealed class DeviceSignIn
     }
 
     /// <summary>Keeps the tokens in <paramref name="answer"/>: what to show.</summary>
-    async Task<DevicePoll> Keep(DeviceCode code, JsonElement? answer)
+    async Task<DevicePoll> Keep(DeviceCode code, JsonElement? answer, Action<DevicePoll> onUpdate)
     {
         try
         {
             var parsed = TokenRequests.ParseTokenResponse(answer, code.Scope);
             var fresh = TokenRequests.Stored(parsed, code.Issuer, code.TokenEndpoint, code.RevocationEndpoint, clock());
+            onUpdate(new DevicePoll.Keeping());
             await tokensOf(code.Issuer).Install(fresh, code.Scope).ConfigureAwait(false);
             return new DevicePoll.SignedIn(code.Issuer);
         }

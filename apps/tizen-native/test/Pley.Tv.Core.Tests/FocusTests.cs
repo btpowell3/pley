@@ -164,4 +164,20 @@ public class FocusTests
         s.Tree.Enter(s.Page);
         Assert.Equal("0.0", s.At);
     }
+
+    [Fact]
+    public void A_part_drawn_again_shows_in_the_trees_items()
+    {
+        var s = new Shell(2, 2);
+        var before = s.Tree.Items();
+        Assert.Equal(new[] { "search", "home", "movies", "0.0", "0.1", "1.0", "1.1" }, before.Select(i => i.Name));
+        // Moving focus draws nothing again.
+        s.Tree.Enter(s.Page);
+        Assert.Equal(before, s.Tree.Items());
+        // The same tiles, made again.
+        var row = (FocusGroup)s.Page.Children[0];
+        row.Clear();
+        foreach (var name in new[] { "0.0", "0.1" }) row.Add(new FocusItem(name));
+        Assert.NotEqual(before, s.Tree.Items());
+    }
 }

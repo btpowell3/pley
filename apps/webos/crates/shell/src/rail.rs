@@ -7,7 +7,8 @@
 //! page with nothing to focus), always on the current entry. Up and Down move along it, Left does
 //! nothing, Right goes back to the element the page had. Choosing the page already shown returns
 //! to it; any other entry starts the back stack over with its page, the rail keeping focus until
-//! that page has something to focus.
+//! that page has something to focus. The avatar opens "Who's watching?" over the page, for Back to
+//! go back to it.
 //!
 //! The avatar stays at the top and Settings at the foot; the entries between them scroll when
 //! more than nine are listed, keeping the focused one in view (the current one while closed) with

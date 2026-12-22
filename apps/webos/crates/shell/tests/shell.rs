@@ -329,6 +329,103 @@ fn a_page_that_can_take_focus_at_once_takes_it_from_the_rail() {
     assert_eq!(app.focused(), Some(Rail::entry_focus_id("search")));
 }
 
+/// The rail, up to the avatar at its top, and OK: "Who's watching?" over the page, with focus.
+fn switch_profile(app: &mut TestApp) {
+    app.press(Key::Left);
+    app.press(Key::Up);
+    app.press(Key::Up);
+    assert_eq!(app.focused(), Some(Rail::entry_focus_id("profile")));
+    app.press(Key::Ok);
+    assert_eq!(app.shell.top_route(), Some(&Route::Profiles));
+    assert!(!app.shell.rail_open() && !app.shell.rail_shown(&app.state));
+    assert_eq!(app.focused(), Some(app.button()));
+}
+
+#[test]
+fn back_from_switch_profile_goes_back_to_the_page_as_it_was() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    let home = app.shell.top().unwrap().id();
+    // On an element that isn't the page's first.
+    app.press(Key::Down);
+    let below = app.focused();
+    assert_ne!(below, Some(app.button()));
+    switch_profile(&mut app);
+    app.press(Key::Back);
+    assert!(!app.shell.exit_asked());
+    assert_eq!(app.shell.top().map(|e| e.id()), Some(home), "not the page it was opened from");
+    assert!(!app.shell.rail_open());
+    assert_eq!(app.focused(), below);
+
+    // From a page opened from another: that page, then the one under it.
+    app.press(Key::Up);
+    app.press(Key::Ok);
+    let (item, button) = (app.shell.top().unwrap().id(), app.button());
+    switch_profile(&mut app);
+    app.press(Key::Back);
+    assert_eq!(app.shell.routes(), [&Route::Home, &Route::Item { id: 1 }]);
+    assert_eq!(app.shell.top().map(|e| e.id()), Some(item));
+    assert_eq!(app.focused(), Some(button));
+    app.press(Key::Back);
+    assert_eq!(app.shell.top().map(|e| e.id()), Some(home));
+    // And Back goes on as before: the rail, then out.
+    app.press(Key::Back);
+    assert!(app.shell.rail_open());
+    assert_eq!(app.focused(), Some(Rail::entry_focus_id("home")));
+    app.press(Key::Back);
+    assert!(app.shell.exit_asked());
+}
+
+#[test]
+fn a_quick_second_ok_on_switch_profile_opens_one_picker() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    app.press(Key::Left);
+    app.press(Key::Up);
+    app.press(Key::Up);
+    assert_eq!(app.focused(), Some(Rail::entry_focus_id("profile")));
+    // Both heard before the picker shows: a slow frame's.
+    let ok = |pressed| InputEvent::Key(KeyEvent { key: Key::Ok, pressed, repeat: false, code: 0 });
+    app.frame(vec![ok(true), ok(false), ok(true), ok(false)]);
+    app.press(Key::Ok);
+    assert_eq!(app.shell.routes(), [&Route::Home, &Route::Profiles]);
+}
+
+#[test]
+fn a_profile_chosen_starts_on_a_home_of_its_own() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    let home = app.shell.top().unwrap().id();
+    switch_profile(&mut app);
+    // What the picker asks for once a profile is chosen.
+    app.navigate(NavCommand::Reset(Route::Home));
+    assert_eq!(app.shell.routes(), [&Route::Home]);
+    assert_ne!(app.shell.top().map(|e| e.id()), Some(home), "the Home left under the picker");
+}
+
+#[test]
+fn signed_out_while_switching_profile_there_is_no_page_to_go_back_to() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    switch_profile(&mut app);
+    let now = app.time;
+    app.shell.deliver(pley_shell::AppEvent::SignedOut, &mut app.state, &mut app.ui, now);
+    app.frame(Vec::new());
+    assert_eq!(app.shell.routes(), [&Route::Link { server: server.url().to_string() }]);
+}
+
 #[test]
 fn pages_under_the_top_hear_what_changed_when_they_show_again() {
     let server = fixtures();

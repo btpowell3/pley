@@ -165,6 +165,7 @@ public sealed class LinkModel
 
     readonly ILinkSource source;
     readonly IScheduler scheduler;
+    readonly bool switching;
     DeviceCode? device;
     CancellationTokenSource? job;
     IDisposable? timer;
@@ -172,8 +173,13 @@ public sealed class LinkModel
     int renewals;
     int startFailures;
 
-    public LinkModel(ILinkSource source, IScheduler scheduler, string server)
+    /// <param name="switching">
+    /// Another profile is being approved: approved just as the screen went, the app goes in all the
+    /// same, as its tokens are that profile's by then.
+    /// </param>
+    public LinkModel(ILinkSource source, IScheduler scheduler, string server, bool switching = false)
     {
+        this.switching = switching;
         this.source = source;
         this.scheduler = scheduler;
         State = new Signal<LinkState>(new LinkState(server));
@@ -276,17 +282,21 @@ public sealed class LinkModel
         {
             await source.Poll(code, poll => scheduler.Post(() =>
             {
-                if (!mine.IsCancellationRequested) OnPoll(poll);
+                if (!mine.IsCancellationRequested || (switching && poll is DevicePoll.SignedIn)) OnPoll(poll);
             }), mine.Token);
         }
         catch (Exception e)
         {
-            if (!mine.IsCancellationRequested) Update(s => s with { Status = new LinkStatus.Failed(Errors.Message(e)) });
+            if (mine.IsCancellationRequested) return;
+            Approved = false;
+            Update(s => s with { Status = new LinkStatus.Failed(Errors.Message(e)) });
         }
     }
 
     void OnPoll(DevicePoll poll)
     {
+        // From before the tokens are kept: whoever leaves then would be on the profile before's pages with them.
+        Approved = poll is DevicePoll.Keeping or DevicePoll.SignedIn;
         switch (poll)
         {
             case DevicePoll.Waiting:
@@ -327,7 +337,6 @@ public sealed class LinkModel
 
     async void SignedIn()
     {
-        Approved = true;
         job = null;
         string? name = null;
         try
