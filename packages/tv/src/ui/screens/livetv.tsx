@@ -557,7 +557,8 @@ function ChannelCards(p: {
     const lost = !!current && !current.isConnected && current.classList.contains("live-card");
     if (want === null && !lost) return;
     const index = want ?? row * 2;
-    const el = document.querySelector<HTMLElement>(`.live-cards [data-index="${index}"]`);
+    // The card round the mark: the mark itself takes no focus.
+    const el = document.querySelector(`.live-cards [data-index="${index}"]`)?.closest<HTMLElement>("[data-f]");
     if (!el) return;
     pendingFocus.current = null;
     ui.focus.focus(el);

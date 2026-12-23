@@ -586,6 +586,22 @@ describe("Live TV with channels", () => {
     expect(t.focused()).toBe("tab/guide");
   });
 
+  it("goes to the channel whose number is typed, for OK to watch it", async () => {
+    const store = memoryStore();
+    store.set(VIEW_KEY, "channels");
+    const channels = Array.from({ length: 12 }, (_, i) => ({ ...CHANNELS[0]!, id: i + 1, name: `Ch ${i + 1}`, number: String(i + 1) }));
+    const t = setup({ summary: WITH_CHANNELS, store, channels });
+    t.open();
+    await t.settle();
+    act(() => void t.focus.focus(t.el("card/1")!));
+    t.key("digit7");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(3_000)));
+    await t.settle();
+    expect(t.focused()).toBe("card/7");
+    t.key("ok");
+    expect(t.opened).toMatchObject([{ name: "livePlayer", channelId: 7 }]);
+  });
+
   it("shows Recordings, empty, when none plays yet", async () => {
     const t = setup({ summary: WITH_CHANNELS, recordings: () => Promise.resolve([]) });
     t.open();

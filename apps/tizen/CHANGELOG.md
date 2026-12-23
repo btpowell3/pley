@@ -15,6 +15,8 @@ describes how they are made.
 
 ### Fixed
 
+- In Live TV's Channels, typing a channel's number selects that channel, so
+  OK plays it.
 - After the first sign-in on a TV, the app follows what changes on the server
   at once, not only once it's opened again.
 
