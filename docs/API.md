@@ -2602,8 +2602,9 @@ one of an audiobook library is refused (`400`).
   while anything is transcoded: a playback that starts puts off every file
   being made, and a transcode all but one (which the transcoder pauses);
   they are made again later, in the order they were in, and never count as
-  failed. A file the transcoder couldn't reach (a share not mounted) is
-  asked for again the next time it is opened or scanned. Where the
+  failed. A file the transcoder couldn't reach (a share not mounted) or
+  couldn't read (a share that dropped) is asked for again the next time it
+  is opened or scanned. Where the
   transcoder makes several at once, a title someone opens is made beside
   the libraries' previews rather than after them, unless a library file
   is read from the same disk, which waits for it. Where the transcoder has

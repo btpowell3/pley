@@ -112,6 +112,15 @@ impl Prober {
         }
     }
 
+    /// Forgets what probing the file of this [`file_key`] said, so that the
+    /// next to ask reads the file again.
+    pub fn forget(&self, key: &str) {
+        let mut cache = self.cache.lock();
+        if cache.map.remove(key).is_some() {
+            cache.order.retain(|kept| kept != key);
+        }
+    }
+
     /// Takes `info` for what probing `path` says, as if ffprobe had (tests
     /// run without it).
     #[cfg(test)]

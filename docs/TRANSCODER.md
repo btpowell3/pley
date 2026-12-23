@@ -328,12 +328,25 @@ each sheet holds `columns × rows` of them, left to right, top to bottom.
 - Under a CPU limit below the processors FFmpeg counts (a container's
   `--cpus`), each set's FFmpeg takes that many threads, rounded up;
   otherwise FFmpeg chooses.
-- A file FFprobe couldn't read answers `ffmpeg_failed`. A probe that timed
-  out (a share whose disks sleep) or couldn't start answers `internal`: the
-  file may be fine. A file that isn't there, or whose share doesn't answer
-  within a minute, answers `not_found`. Four files are looked at at once at
-  most, their wait for a turn counted in the minute: a share that never
-  answers holds no more than four threads, however often it is asked.
+- A file FFprobe or FFmpeg fails on answers `ffmpeg_failed`, unless it
+  can't be read: they fail alike on a damaged file and on one whose share
+  dropped, so a little of it is read then, in 16 places from its start to
+  its end. If that fails too, the answer is `internal`, as for a probe that
+  timed out (a share whose disks sleep) or couldn't start: the file may be
+  fine. A file that isn't there, or whose share doesn't answer within a
+  minute, answers `not_found`. Four files are looked at at once at most,
+  their wait for a turn counted in the minute: a share that never answers
+  holds no more than four threads, however often it is asked.
+- A file that can't be read to its end (its share drops, a bad sector, a
+  cloud mount that errors) answers `internal` too, and what was made of it
+  is removed: FFmpeg itself exits as if the set were whole. For 10 minutes
+  a file that couldn't be read isn't read again, however often it is asked
+  for, and it is probed again for the next set, as its length may be wrong
+  too. The third time a set is cut short, it is kept as far as it goes,
+  with a warning in the log, so that a bad sector isn't read again at every
+  scan. The count is forgotten once a set is kept, and when the transcoder
+  restarts. This goes by what FFmpeg 6.1 and later log. A set of a file
+  that ends early (a partial copy) or is damaged is kept the first time.
 - Sheets are JPEGs at FFmpeg's quality 7. `version` says how a set was
   made: it goes up whenever sets are made otherwise (1: quality 7 rather
   than 5), and a server makes the previews it keeps again when they are

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! What the tests share: FFmpeg, which the tests that run it look for first,
-//! and temporary folders for tests whose files stay open after the test (a
-//! transcoder's, its jobs' FFmpeg).
+//! programs that stand in for it, and temporary folders for tests whose files
+//! stay open after the test (a transcoder's, its jobs' FFmpeg).
 //!
 //! A test that runs FFmpeg is skipped where FFmpeg, ffprobe, or an encoder or
 //! filter it needs isn't there, unless `PLEY_TEST_FFMPEG=1` (which CI sets):
@@ -19,7 +19,7 @@
 //! again while the last files close.
 
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
@@ -150,6 +150,23 @@ pub fn tempdir() -> tempfile::TempDir {
     dir.disable_cleanup(true);
     LEFT.with(|left| left.0.borrow_mut().push(dir.path().to_owned()));
     dir
+}
+
+/// A program in `dir` that runs `unix`, a shell script's body, or
+/// `windows`, a `.cmd`'s.
+pub fn program(dir: &Path, unix: &str, windows: &str) -> PathBuf {
+    let (path, script) = if cfg!(windows) {
+        (dir.join("program.cmd"), format!("@echo off\r\n{}\r\n", windows.replace('\n', "\r\n")))
+    } else {
+        (dir.join("program"), format!("#!/bin/sh\n{unix}\n"))
+    };
+    std::fs::write(&path, script).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    path
 }
 
 /// The folders this thread made, removed when it ends.

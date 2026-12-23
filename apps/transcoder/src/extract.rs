@@ -2057,6 +2057,7 @@ impl Drop for Lock<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::program;
 
     #[test]
     fn attached_fonts_are_kept_once_per_file() {
@@ -2247,23 +2248,6 @@ mod tests {
                 if hang { "exec sleep 10" } else { "exit 1" }
             ),
         );
-        std::fs::write(&path, script).unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-        }
-        path
-    }
-
-    /// A program in `dir` that runs `unix`, a shell script's body, or
-    /// `windows`, a `.cmd`'s.
-    fn program(dir: &Path, unix: &str, windows: &str) -> PathBuf {
-        let (path, script) = if cfg!(windows) {
-            (dir.join("program.cmd"), format!("@echo off\r\n{}\r\n", windows.replace('\n', "\r\n")))
-        } else {
-            (dir.join("program"), format!("#!/bin/sh\n{unix}\n"))
-        };
         std::fs::write(&path, script).unwrap();
         #[cfg(unix)]
         {
