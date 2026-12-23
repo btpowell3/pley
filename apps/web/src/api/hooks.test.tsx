@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { RemoteSession } from "@/lib/remote";
 import { makeItem, makeSession } from "@/test/fixtures";
 import { apiError, mockApi, testQueryClient } from "@/test/render";
-import { FIRST_PAGE, keys, sessionCommandError, useLibraryItems, useSessionCommand } from "./hooks";
+import { FIRST_PAGE, invalidateWatchState, keys, sessionCommandError, useLibraryItems, useSessionCommand } from "./hooks";
+import { liveKeys } from "./livetv";
 import type { PlayingSession, SortOrder } from "./types";
 
 const items = Array.from({ length: FIRST_PAGE + 2 }, (_, i) => makeItem({ id: i + 1 }));
@@ -140,5 +141,16 @@ describe("useSessionCommand", () => {
     expect(sessionCommandError(await answer(409, "not_controllable"), null)).toBe("This device can't do that");
     expect(sessionCommandError(await answer(429, "too_many_requests"), "TV")).toBe("Too many at once: try again in a moment");
     expect(sessionCommandError(await answer(400, "bad_request"), "TV")).toBe("The server's words");
+  });
+});
+
+describe("invalidateWatchState", () => {
+  it("has Live TV's recordings asked for again, as when their player closes", () => {
+    const client = testQueryClient();
+    client.setQueryData(liveKeys.recordings, []);
+    client.setQueryData(liveKeys.rules, []);
+    invalidateWatchState(client);
+    expect(client.getQueryState(liveKeys.recordings)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(liveKeys.rules)?.isInvalidated).toBe(false);
   });
 });

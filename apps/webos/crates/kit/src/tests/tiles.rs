@@ -38,6 +38,44 @@ fn a_focused_tile_grows_to_1_08_inside_its_ring() {
 }
 
 #[test]
+fn a_subtitle_too_long_for_its_tile_keeps_the_part_that_tells_it_apart() {
+    // The texts of the subtitle's line and where each starts; a letter is 6.7 wide here, a tile 184.
+    let line = |subtitle: &str, kept: &str| {
+        let mut screen = |ui: &mut Ui| {
+            let id = ui.id("tile");
+            let tile = Tile::new(TileKind::Episode, "News").subtitle(subtitle).kept(kept);
+            tile.show(ui, id, Point::new(0.0, 0.0));
+        };
+        let f = Harness::new().idle(&mut screen);
+        let texts = f.list.cmds.iter().filter_map(|c| match c {
+            Cmd::Text { origin, layout, .. } if &*layout.text != "News" => {
+                let shown: String = layout.glyphs.iter().filter_map(|g| char::from_u32(u32::from(g.id))).collect();
+                Some((origin.x, shown))
+            }
+            _ => None,
+        });
+        let texts: Vec<_> = texts.collect();
+        for pair in texts.windows(2) {
+            let end = pair[0].0 + pair[0].1.chars().count() as f32 * 6.7;
+            assert!(close(pair[1].0, end), "{texts:?}");
+        }
+        texts.into_iter().map(|(_, t)| t).collect::<String>()
+    };
+    let when = " · Today · 1:19 PM";
+    // It fits, or has nothing to keep: as any other.
+    assert_eq!(line("One · Today · 1:19 PM", when), "One · Today · 1:19 PM");
+    assert_eq!(line("A subtitle longer than its tile", when), "A subtitle longer than its…");
+    // What is after it goes first, in part or whole.
+    assert_eq!(line("One · Today · 1:19 PM · 30 min", when), "One · Today · 1:19 PM · 30…");
+    assert_eq!(line("Pley Five · Today · 1:19 PM · 30 min", when), "Pley Five · Today · 1:19 PM");
+    // Not down to its separator ("1:19 PM ·…").
+    assert_eq!(line("Pley 5 · Today · 1:19 PM · 30 min", when), "Pley 5 · Today · 1:19 PM");
+    // Then the end of what is before it.
+    assert_eq!(line("Meridian News 24 · Today · 1:19 PM", when), "Meridian… · Today · 1:19 PM");
+    assert_eq!(line("Meridian News 24 · Today · 1:19 PM · 30 min", when), "Meridian… · Today · 1:19 PM");
+}
+
+#[test]
 fn under_a_held_key_a_tiles_focus_glides_from_tile_to_tile() {
     let mut screen = |ui: &mut Ui| {
         let column = ui.id("column");

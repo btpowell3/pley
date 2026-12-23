@@ -6,9 +6,10 @@ import SwiftUI
 
 /// Live TV: the categories (a sheet on iPhone, a column on iPad and the
 /// Mac), and the category's channels as the guide (channels by time, the
-/// channel column pinned while the times scroll) or as cards. A channel
-/// opens the live player, and its menu has Watch on…; a program opens
-/// its sheet. The list opens on the channel watched last.
+/// channel column pinned while the times scroll) or as cards; or the
+/// recordings, while there are some. A channel opens the live player, and its menu has Watch
+/// on…; a program opens its sheet. The list opens on the channel watched
+/// last. Without channels, Live TV is its recordings alone.
 struct LiveTvView: View {
     @ObservedObject var app: AppModel
     @StateObject private var model: LiveTvModel
@@ -27,10 +28,10 @@ struct LiveTvView: View {
 
     var body: some View {
         content
-            .navigationTitle(model.status == .ready ? model.title : localized("Live TV"))
+            .navigationTitle(model.pageTitle)
             .toolbar {
                 if model.status == .ready {
-                    if !layout.wide {
+                    if !layout.wide && model.tab != .recordings {
                         ToolbarItem(placement: .navigation) {
                             Button {
                                 categoriesShown = true
@@ -40,18 +41,20 @@ struct LiveTvView: View {
                             .accessibilityIdentifier("live.categories")
                         }
                     }
-                    ToolbarItem(placement: .primaryAction) {
-                        Picker("View", selection: Binding(get: { model.view }, set: { model.show($0) })) {
-                            ForEach(LiveViewKind.allCases, id: \.self) { kind in
-                                Text(kind.title).tag(kind)
+                    if model.tabs.count > 1 {
+                        ToolbarItem(placement: .primaryAction) {
+                            Picker("View", selection: Binding(get: { model.tab }, set: { model.show(tab: $0) })) {
+                                ForEach(model.tabs, id: \.self) { tab in
+                                    Text(tab.title).tag(tab)
+                                }
                             }
+                            .pickerStyle(.segmented)
+                            .accessibilityIdentifier("live.view")
                         }
-                        .pickerStyle(.segmented)
-                        .accessibilityIdentifier("live.view")
                     }
                 }
             }
-            .searchable(text: $query, prompt: "Channels and programs")
+            .modifier(ChannelSearch(shown: model.tab != .recordings, query: $query))
             .onValueChange(of: query) { model.search($0) }
             .sheet(isPresented: $categoriesShown) {
                 NavigationStack {
@@ -79,10 +82,11 @@ struct LiveTvView: View {
             .task { model.start() }
             .onAppear { model.visible(true) }
             .onDisappear { model.visible(false) }
-            .reloads(app) { model.reload() }
-            .onValueChange(of: app.change) { change in
-                if change?.live == true || change?.everything == true { model.reload() }
+            .reloads(app) {
+                model.reload()
+                if model.tab == .recordings { model.recordings.reload() }
             }
+            .onValueChange(of: app.change) { model.heard($0) }
     }
 
     @ViewBuilder private var content: some View {
@@ -101,6 +105,8 @@ struct LiveTvView: View {
                 """), action: nil))
         case .failed(let why):
             StateView(kind: .failed(title: localized("Live TV didn't load"), why: why) { model.reload() })
+        case .ready where model.tab == .recordings:
+            RecordingsView(app: app, model: model.recordings)
         case .ready:
             if layout.wide {
                 HStack(spacing: 0) {
@@ -142,6 +148,20 @@ struct LiveTvView: View {
         #else
         Task { await app.watchLive(request, seen: channel) }
         #endif
+    }
+}
+
+/// The search of the channels and programs, which Recordings has none of.
+private struct ChannelSearch: ViewModifier {
+    let shown: Bool
+    @Binding var query: String
+
+    func body(content: Content) -> some View {
+        if shown {
+            content.searchable(text: $query, prompt: "Channels and programs")
+        } else {
+            content
+        }
     }
 }
 

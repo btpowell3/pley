@@ -16,13 +16,16 @@ struct TileRow: View {
     var remove: ((Tile) async -> Void)?
     /// What the identifier starts with: `home.row`, `item.row`.
     var prefix = "home.row"
+    /// What choosing a tile does: a title's page, or Live TV's recordings'.
+    var choice = TileChoice.title
     let open: (Tile) -> Void
     private let layout = WideLayout()
     @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(app: AppModel, key: String, title: String, shape: RowShape, tiles: [Tile], seeAll: (() -> Void)? = nil,
-         remove: ((Tile) async -> Void)? = nil, prefix: String = "home.row", open: @escaping (Tile) -> Void) {
+         remove: ((Tile) async -> Void)? = nil, prefix: String = "home.row", choice: TileChoice = .title,
+         open: @escaping (Tile) -> Void) {
         self.app = app
         self.key = key
         self.title = title
@@ -31,6 +34,7 @@ struct TileRow: View {
         self.seeAll = seeAll
         self.remove = remove
         self.prefix = prefix
+        self.choice = choice
         self.open = open
     }
 
@@ -62,7 +66,7 @@ struct TileRow: View {
                 LazyHStack(alignment: .top, spacing: Metrics.tileSpacing) {
                     ForEach(tiles) { tile in
                         ArtworkTile(app: app, tile: tile, width: width, continueWatching: remove != nil,
-                                    remove: remove.map { remove in { await remove(tile) } }) { open(tile) }
+                                    remove: remove.map { remove in { await remove(tile) } }, choice: choice) { open(tile) }
                     }
                 }
                 .padding(.horizontal, gutter)

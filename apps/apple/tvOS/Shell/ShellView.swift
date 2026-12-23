@@ -277,6 +277,8 @@ struct ScreenView: View {
             RequestsView(app: app)
         case .liveTv:
             LiveTvView(app: app)
+        case .recordingShow(let group):
+            TVRecordingShowView(app: app, group: group)
         }
     }
 }

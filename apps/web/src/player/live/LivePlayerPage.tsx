@@ -7,6 +7,7 @@ import {
   Cast,
   ChevronDown,
   ChevronUp,
+  CircleDot,
   List,
   LoaderCircle,
   Maximize,
@@ -30,16 +31,24 @@ import {
   parseCategory,
   playsAsSent,
   programProgress,
+  recordingError,
+  recordingOf,
   streamUrl,
+  useDeleteRecording,
+  useLiveSummary,
+  useRecord,
+  useRecordings,
   useSessionPlan,
   useSetFavorite,
   watchChannel,
   type Channel,
   type LiveCategory,
+  type Program,
 } from "@/api/livetv";
 import { useOptionalAudioPlayer } from "@/audio/AudioPlayer";
 import { PlayOn } from "@/components/PlayOn";
 import { Slider } from "@/components/Slider";
+import { useToast } from "@/components/Toast";
 import { cn } from "@/lib/cn";
 import { canPlayNativeHls, streamCaps } from "@/lib/caps";
 import { loadHls } from "@/lib/hls";
@@ -292,6 +301,8 @@ function LivePlayer({
   const [banner, setBanner] = useState(false);
   const [digits, setDigits] = useState("");
   const [notFound, setNotFound] = useState<string | null>(null);
+  // Why Record or Stop recording didn't go, in full screen.
+  const [notRecorded, setNotRecorded] = useState<string | null>(null);
   const hideTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => setLastWatched(channel.id), [channel.id]);
@@ -668,7 +679,8 @@ function LivePlayer({
     switch (ev.type) {
       // Someone else took the channel's connection.
       case "live_taken_over":
-        if (ev.channel_id === channel.id) endHere(stopped(ev.message));
+        // A recording's take-over is said in this app's language.
+        if (ev.channel_id === channel.id) endHere(stopped(ev.reason === "recording" ? t("player.takenForRecording") : ev.message));
         break;
       case "session_stopped":
         if (ev.session_id === sessionRef.current?.id) {
@@ -836,6 +848,11 @@ function LivePlayer({
     const id = window.setTimeout(() => setNotFound(null), 2000);
     return () => window.clearTimeout(id);
   }, [notFound]);
+  useEffect(() => {
+    if (!notRecorded) return;
+    const id = window.setTimeout(() => setNotRecorded(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [notRecorded]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -966,6 +983,13 @@ function LivePlayer({
           </div>
         ) : null}
 
+        {/* Below Record, and there when the controls have gone. */}
+        {notRecorded ? (
+          <div role="alert" className="absolute right-3 top-16 z-20 max-w-sm rounded-lg bg-black/85 px-4 py-3 text-sm shadow-2xl animate-pop-in sm:right-6 sm:top-20">
+            {notRecorded}
+          </div>
+        ) : null}
+
         {/* Top bar */}
         <div
           className={cn(
@@ -993,6 +1017,7 @@ function LivePlayer({
           >
             <Star className={cn("size-5", channel.favorite && "fill-accent text-accent")} />
           </button>
+          <RecordOn channel={channel} program={on} className={button} onError={setNotRecorded} />
           {/* The channel moves to the device: this one leaves it, for the remote on the device to show. */}
           <PlayOn
             kind="live"
@@ -1171,4 +1196,59 @@ function keepPicture(video: HTMLVideoElement) {
   } catch {
     // No picture to keep: black while it tunes.
   }
+}
+
+/**
+ * Records what's on now, or stops its recording: for those who may record.
+ * `onError` says why it didn't go in full screen, which shows the player
+ * alone and none of the page's toasts.
+ */
+function RecordOn({
+  channel,
+  program,
+  className,
+  onError,
+}: {
+  channel: Channel;
+  program: Program | null | undefined;
+  className: string;
+  onError: (why: string) => void;
+}) {
+  const { t } = useTranslation("livetv");
+  const toast = useToast();
+  const canRecord = useLiveSummary().data?.can_record ?? false;
+  const recordings = useRecordings(canRecord);
+  const sayError = (err: unknown) => (document.fullscreenElement ? onError : toast.error)(recordingError(err));
+  const record = useRecord(sayError);
+  const cancel = useDeleteRecording(sayError);
+  if (!canRecord || !program) return null;
+  const recording = recordingOf(recordings.data, channel.id, program.start);
+  // One stopped still records for a second or two, as the server finishes it: pressed again meanwhile, Stop would only
+  // be refused.
+  const stopping = cancel.isSuccess && cancel.variables.id === recording?.id;
+  const label = !recording
+    ? t("player.recordThis", { title: program.title })
+    : recording.state === "recording"
+      ? t("recordings.stopRecording")
+      : t("recordings.cancelRecording");
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={recording != null}
+      disabled={record.isPending || cancel.isPending || stopping}
+      onClick={() => {
+        if (recording) cancel.mutate({ id: recording.id, state: recording.state });
+        else {
+          // The same recording may start again.
+          cancel.reset();
+          record.mutate({ channel_id: channel.id, now: true });
+        }
+      }}
+      className={className}
+    >
+      <CircleDot className={cn("size-5", recording && "fill-danger text-danger")} />
+    </button>
+  );
 }

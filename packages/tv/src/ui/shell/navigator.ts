@@ -44,8 +44,10 @@ export type PageKey =
   /** Your requests (for managers Requests, opening on Needs attention). */
   | { name: "requests" }
   | { name: "player"; request: PlayRequest; pressedAt: number }
-  /** Live TV: the guide, or the channels as cards. */
+  /** Live TV: the guide, the channels as cards, or the recordings. */
   | { name: "live" }
+  /** A show's recordings, by the group they share; `title` shows while they load. */
+  | { name: "liveShow"; group: string; title: string }
   /** A live channel playing; channel up and down stay in `category` ("all", "favorites", "recent", "group:<name>"). */
   | { name: "livePlayer"; channelId: number; category: string; pressedAt: number };
 

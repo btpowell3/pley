@@ -1,3 +1,4 @@
+import type { Recording, RecordingRule } from "@/api/livetv";
 import type { Chapter, Credit, HistoryEntry, ItemSummary, Marker, MediaStream, PlayingSession, RemoteDevice } from "@/api/types";
 
 let nextId = 1000;
@@ -72,6 +73,57 @@ export function makeCredit(id: number, name: string, role: Credit["role"], chara
 
 export function makeHistoryEntry(id: number, item: ItemSummary, overrides: Partial<HistoryEntry> = {}): HistoryEntry {
   return { id, viewed_at: 1_700_000_000, user: { id: 1, name: "Admin" }, item, ...overrides };
+}
+
+/** A recording to come that this account asked for, as `GET /api/live/recordings` lists it. */
+export function makeRecording(overrides: Partial<Recording> = {}): Recording {
+  return {
+    id: 1,
+    channel_id: 1,
+    channel_name: "News",
+    title: "Quiz Night",
+    subtitle: null,
+    description: null,
+    categories: [],
+    season: null,
+    episode: null,
+    start: 1_900_000_000,
+    stop: 1_900_001_800,
+    padding_before: 60,
+    padding_after: 180,
+    state: "scheduled",
+    reason: null,
+    conflict: false,
+    waiting: false,
+    bytes: 0,
+    item_id: null,
+    position_ms: 0,
+    watched: false,
+    duration_ms: null,
+    mine: true,
+    series: false,
+    keep: false,
+    expires_at: null,
+    film: false,
+    group: "quiznight",
+    ...overrides,
+  };
+}
+
+/** A series this account records, on any channel, as `GET /api/live/rules` lists it. */
+export function makeRecordingRule(overrides: Partial<RecordingRule> = {}): RecordingRule {
+  return {
+    id: 1,
+    title: "Quiz Night",
+    channel_id: null,
+    channel_name: null,
+    new_only: true,
+    padding_before: 60,
+    padding_after: 180,
+    keep_latest: 0,
+    scheduled: 0,
+    ...overrides,
+  };
 }
 
 /** A box at `left` (jsdom lays nothing out: every box is empty there). */

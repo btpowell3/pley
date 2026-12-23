@@ -2,7 +2,8 @@
   "title": "Live-TV",
   "tabs": {
     "guide": "Programm",
-    "channels": "Sender"
+    "channels": "Sender",
+    "recordings": "Aufnahmen"
   },
   "page": {
     "failed": "Live-TV konnte nicht geladen werden",
@@ -19,6 +20,16 @@
     "noneFavoritesBody": "Halte OK auf einem Sender gedrückt und füge ihn zu deinen Favoriten hinzu, um ihn hier zu finden.",
     "noneRecentTitle": "Noch nichts gesehen",
     "noneRecentBody": "Die Sender, die du schaust, erscheinen hier, der letzte zuerst."
+  },
+  "recordings": {
+    "recent": "Zuletzt aufgenommen",
+    "shows": "Sendungen",
+    "films": "Filme",
+    "emptyTitle": "Noch nichts aufgenommen",
+    "emptyHint": "Sendungen, die im Programm der Web-App von Pley aufgenommen werden, erscheinen hier.",
+    "didntLoad": "Die Aufnahmen wurden nicht geladen",
+    "episodes_one": "{{count}} Folge",
+    "episodes_other": "{{count}} Folgen"
   },
   "categories": {
     "all": "Alle Sender",
@@ -80,6 +91,7 @@
     "people_other": "{{count}} Personen",
     "connectionsWatching_one": "Die einzige Verbindung ist belegt mit:",
     "connectionsWatching_other": "Die {{count}} Verbindungen sind belegt mit:",
+    "recording": "Aufnahme",
     "takeOver": "Stattdessen hier ansehen",
     "noneToTake": "Einen Sender, der schon läuft, kannst du mitschauen, oder versuche es erneut, sobald einer gestoppt ist.",
     "andMore_one": "und noch {{count}}",

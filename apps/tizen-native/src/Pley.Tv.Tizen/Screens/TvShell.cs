@@ -205,6 +205,24 @@ sealed class TvShell : Sheet
         Show(page);
     }
 
+    /// <summary>
+    /// Takes <paramref name="page"/> off the stack: Back on it, or what it showed is gone (a recorded
+    /// show whose last recording was deleted). From the top, the page under it shows, focus going
+    /// back to it unless it's on the rail. The stack's root stays.
+    /// </summary>
+    public void Close(ShellPage page)
+    {
+        var at = stack.IndexOf(page);
+        if (at < 1) return;
+        var top = page == Top;
+        var onRail = Tree.Current?.Parent == Rail.Group;
+        stack.RemoveAt(at);
+        page.View.Unparent();
+        page.Gone();
+        page.View.Dispose();
+        if (top) Show(stack[at - 1], enter: !onRail);
+    }
+
     /// <summary>Starts the stack over at <paramref name="page"/> (the rail's entries).</summary>
     public void Restart(ShellPage page)
     {
@@ -238,29 +256,29 @@ sealed class TvShell : Sheet
         toastTimer.Start();
     }
 
-    void Show(ShellPage page)
+    void Show(ShellPage page, bool enter = true)
     {
         if (page.View.GetParent() == null) pages.Add(page.View);
         page.View.Show();
         slot.Clear();
         slot.Add(page.Group);
-        page.Enter();
+        if (enter) page.Enter();
     }
 
-    /// <summary>The rail's entries for the libraries, with Live TV while it has channels and Now Playing while music has a queue.</summary>
+    /// <summary>The rail's entries for the libraries, with Live TV while it has channels or recordings and Now Playing while music has a queue.</summary>
     void RailItems()
     {
-        railItems = Pley.Tv.Core.Ui.Rail.Items(state.Libraries.Value ?? Array.Empty<Library>(), nowPlaying: nowPlaying, liveTv: liveTv?.Channels.Value > 0, storage: storage,
+        railItems = Pley.Tv.Core.Ui.Rail.Items(state.Libraries.Value ?? Array.Empty<Library>(), nowPlaying: nowPlaying, liveTv: liveTv?.Shown.Value == true, storage: storage,
             requests: Pley.Tv.Core.Ui.Rail.RequestsItem(requests));
         Rail.SetItems(railItems);
         MarkCurrent();
     }
 
-    /// <summary>Live TV shows in the rail while <paramref name="entry"/> says it has channels.</summary>
+    /// <summary>Live TV shows in the rail while <paramref name="entry"/> says it has channels or recordings.</summary>
     public void Follow(LiveTvEntry entry)
     {
         liveTv = entry;
-        watches.Add(entry.Channels.Watch(_ => RailItems()));
+        watches.Add(entry.Shown.Watch(_ => RailItems()));
     }
 
     /// <summary>Now Playing shows in the rail while <paramref name="now"/> has a track; the rail changes only as it comes and goes.</summary>
@@ -307,12 +325,7 @@ sealed class TvShell : Sheet
         if (Top?.Back() == true) return true;
         if (stack.Count > 1)
         {
-            var top = stack[stack.Count - 1];
-            stack.RemoveAt(stack.Count - 1);
-            top.View.Unparent();
-            top.Gone();
-            top.View.Dispose();
-            Show(stack[stack.Count - 1]);
+            Close(Top!);
             return true;
         }
         return FocusRail();

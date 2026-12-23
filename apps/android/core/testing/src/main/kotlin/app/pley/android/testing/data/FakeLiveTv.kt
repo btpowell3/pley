@@ -9,6 +9,7 @@ import app.pley.android.model.LiveChannelPage
 import app.pley.android.model.LiveGroups
 import app.pley.android.model.LiveGuide
 import app.pley.android.model.LivePlan
+import app.pley.android.model.LiveRecording
 import app.pley.android.model.LiveSummary
 import app.pley.android.model.LiveWatching
 import app.pley.android.testing.Fixtures
@@ -24,8 +25,9 @@ import kotlinx.coroutines.flow.map
  * Live TV as the data side keeps it, for tests: a lineup ([lineup]: the
  * fixtures' three channels unless the test sets another), paged as the
  * server pages it ([LiveTvRepository.PAGE]), guide chunks the test sets
- * ([guides]), and what was sent, in order ([sent]: "watch 1 android-1",
- * "leave live-1", "favorite 2 false", "guide 0 [1, 2]", "refresh"…).
+ * ([guides]), recordings ([recordings]), and what was sent, in order
+ * ([sent]: "watch 1 android-1", "leave live-1", "favorite 2 false",
+ * "guide 0 [1, 2]", "groups", "around all 2", "refresh"…).
  * [watchFails] makes watching refuse, [failingPages] pages fail.
  */
 class FakeLiveTv : LiveTvRepository {
@@ -34,6 +36,12 @@ class FakeLiveTv : LiveTvRepository {
     val summary = MutableStateFlow<Loadable<LiveSummary>>(Loadable.Ready(Fixtures.decode("live/summary.json"), fresh = true))
     val groups = MutableStateFlow<Loadable<LiveGroups>>(Loadable.Ready(Fixtures.decode("live/groups.json"), fresh = true))
     val lineup = MutableStateFlow<List<LiveChannel>>(Fixtures.decode("live/channels.json"))
+
+    /** The recordings: the fixtures' unless the test sets others (or a failure). */
+    val recordings = MutableStateFlow<Loadable<List<LiveRecording>>>(Loadable.Ready(Fixtures.decode("live/recordings.json"), fresh = true))
+
+    /** How many times the recordings were collected: a view that shows them, or asked for them again. */
+    var recordingsAsked = 0
 
     /** The channels watched lately, newest first. */
     val recent = MutableStateFlow(listOf(2L, 1L))
@@ -82,7 +90,15 @@ class FakeLiveTv : LiveTvRepository {
 
     override fun summary(): Flow<Loadable<LiveSummary>> = summary
 
-    override fun groups(): Flow<Loadable<LiveGroups>> = groups
+    override fun groups(): Flow<Loadable<LiveGroups>> = flow {
+        sent += "groups"
+        emitAll(groups)
+    }
+
+    override fun recordings(): Flow<Loadable<List<LiveRecording>>> = flow {
+        recordingsAsked++
+        emitAll(recordings)
+    }
 
     override fun page(category: LiveCategory, query: String, page: Int): Flow<Loadable<LiveChannelPage>> = flow {
         pagesAsked += page
@@ -98,11 +114,15 @@ class FakeLiveTv : LiveTvRepository {
         }
     }
 
-    override fun around(category: LiveCategory, channelId: Long): Flow<Loadable<LiveChannelPage>> =
-        list(category, "").map { all ->
-            val start = all.indexOfFirst { it.id == channelId }.coerceAtLeast(0) / pageSize * pageSize
-            Loadable.Ready(LiveChannelPage(all.size, start, all.drop(start).take(pageSize)), fresh = true)
-        }
+    override fun around(category: LiveCategory, channelId: Long): Flow<Loadable<LiveChannelPage>> = flow {
+        sent += "around ${category.key} $channelId"
+        emitAll(
+            list(category, "").map { all ->
+                val start = all.indexOfFirst { it.id == channelId }.coerceAtLeast(0) / pageSize * pageSize
+                Loadable.Ready(LiveChannelPage(all.size, start, all.drop(start).take(pageSize)), fresh = true)
+            },
+        )
+    }
 
     override fun channel(channelId: Long): Flow<Loadable<LiveChannel>> =
         lineup.map { all -> all.firstOrNull { it.id == channelId }?.let { Loadable.Ready(it, fresh = true) } ?: Loadable.Loading }
@@ -116,6 +136,10 @@ class FakeLiveTv : LiveTvRepository {
 
     override fun refresh() {
         sent += "refresh"
+    }
+
+    override fun refreshRecordings() {
+        sent += "refresh recordings"
     }
 
     override suspend fun setFavorite(channelId: Long, favorite: Boolean) {

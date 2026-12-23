@@ -46,6 +46,7 @@ import app.pley.android.model.LibraryKind
 import app.pley.android.model.LiveChannel
 import app.pley.android.model.LiveChannelPage
 import app.pley.android.model.LivePlan
+import app.pley.android.model.LiveRecording
 import app.pley.android.model.LiveGroups
 import app.pley.android.model.LiveGuide
 import app.pley.android.model.LiveSummary
@@ -173,6 +174,7 @@ class FixturesTest {
         "events/cast_switch.json" to ServerEvent.Serializer,
         "events/unknown_type.json" to ServerEvent.Serializer,
         "live/summary.json" to LiveSummary.serializer(),
+        "live/recordings.json" to ListSerializer(LiveRecording.serializer()),
         "live/channels.json" to ListSerializer(LiveChannel.serializer()),
         "live/guide.json" to LiveGuide.serializer(),
         "live/watching.json" to LiveWatching.serializer(),
@@ -217,7 +219,7 @@ class FixturesTest {
         assertTrue("no fixtures found on the classpath", files.isNotEmpty())
         assertEquals("fixtures missing from the table", emptyList<String>(), files - table.keys)
         assertEquals("table entries without a file", emptyList<String>(), (table.keys - files.toSet()).toList())
-        assertEquals(103, files.size)
+        assertEquals(104, files.size)
     }
 
     @Test
@@ -486,5 +488,48 @@ class FixturesTest {
         assertEquals(setOf(1L, 2L), guide.programs.keys)
         assertTrue(guide.programs.getValue(2).single().isLive)
         assertEquals(listOf(2L, 1L), Fixtures.decode<LiveSummary>("live/summary.json").recent)
+    }
+
+    @Test
+    fun theGuideReadsWhateverItSaysOfAProgramsRecording() {
+        // The app doesn't use it: every state, and ones to come, are passed over.
+        for (recording in listOf("null", "\"scheduled\"", "\"recording\"", "\"conflict\"", "\"waiting\"", "\"something_new\"")) {
+            val guide = PleyJson.decodeFromString(
+                LiveGuide.serializer(),
+                """{"from":0,"to":3600,"programs":{"1":[{"channel_id":1,"start":0,"stop":3600,"title":"News","recording":$recording}]}}""",
+            )
+            assertEquals(recording, "News", guide.programs.getValue(1).single().title)
+        }
+    }
+
+    @Test
+    fun liveTvRecordings() {
+        val summary = Fixtures.decode<LiveSummary>("live/summary.json")
+        assertTrue(summary.hasRecordings)
+        // Read leniently: the fields the apps don't use (owners, padding, reason…) are passed over.
+        val recordings = Fixtures.decode<List<LiveRecording>>("live/recordings.json")
+        assertEquals(listOf(9L, 7L, 6L, 5L, 4L), recordings.map { it.id })
+        val final = recordings[1]
+        assertEquals(LiveRecording.DONE, final.state)
+        assertEquals(9002L, final.itemId)
+        assertEquals("The Final Round", final.subtitle)
+        assertEquals(1 to 2, final.season to final.episode)
+        assertEquals("Pley News", final.channelName)
+        assertEquals("quiznight", final.group)
+        assertEquals(600_000L, final.positionMs)
+        assertEquals(1_980_000L, final.durationMs)
+        assertTrue(recordings[2].film)
+        assertNull(recordings[0].itemId)
+    }
+
+    @Test
+    fun liveTvShowsWithChannelsOrRecordings() {
+        // packages/tv/test/fixtures/recordings.json, "live": shown with channels, or with recordings alone.
+        assertTrue(LiveSummary(available = true, hasRecordings = true).shown)
+        assertTrue(LiveSummary(available = true, hasRecordings = false).shown)
+        assertTrue(LiveSummary(available = false, hasRecordings = true).shown)
+        assertFalse(LiveSummary(available = false, hasRecordings = false).shown)
+        // Without the field (an older server), as before: channels alone.
+        assertFalse(PleyJson.decodeFromString(LiveSummary.serializer(), """{"available":false,"allowed":true}""").hasRecordings)
     }
 }

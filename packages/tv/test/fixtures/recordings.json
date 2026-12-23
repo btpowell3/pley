@@ -1,0 +1,758 @@
+{
+  "about": "Live TV's Recordings view, the same in every app: which recordings it shows and in which rows, where each plays from, and when Live TV shows at all. Only recordings done with an item play; Recently recorded is the newest 20 by start, the later id first on the same start; Shows group what isn't a film by its group, newest episode first, the shows ordered by their newest; a show is titled as its newest recording; Films are newest first. A recording plays from where it was stopped unless it was watched. The kept view is never Recordings: \"opens\": \"kept\" means the view kept before (Guide or Channels). Recordings shows only while there are some (`has_recordings`): the apps play them, and recording is off until an administrator turns it on.",
+  "recent_limit": 20,
+  "cases": [
+    {
+      "name": "only what plays: done, with an item; newest first; shows grouped, films apart",
+      "recordings": [
+        {
+          "id": 1,
+          "state": "done",
+          "item_id": 1001,
+          "title": "Quiz Night",
+          "subtitle": "Pilot",
+          "season": 1,
+          "episode": 1,
+          "start": 1000,
+          "film": false,
+          "group": "quiznight",
+          "position_ms": 0,
+          "watched": true,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 2,
+          "state": "done",
+          "item_id": 1002,
+          "title": "Quiz Night",
+          "subtitle": null,
+          "season": 1,
+          "episode": 2,
+          "start": 5000,
+          "film": false,
+          "group": "quiznight",
+          "position_ms": 600000,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 3,
+          "state": "done",
+          "item_id": 1003,
+          "title": "The Long Film",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 3000,
+          "film": true,
+          "group": "thelongfilm",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 4,
+          "state": "done",
+          "item_id": 1004,
+          "title": "Evening News",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 4000,
+          "film": false,
+          "group": "eveningnews",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 5,
+          "state": "recording",
+          "item_id": null,
+          "title": "Quiz Night",
+          "subtitle": null,
+          "season": 1,
+          "episode": 3,
+          "start": 9000,
+          "film": false,
+          "group": "quiznight",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": null
+        },
+        {
+          "id": 6,
+          "state": "failed",
+          "item_id": null,
+          "title": "Old Film",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 2000,
+          "film": true,
+          "group": "oldfilm",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": null
+        },
+        {
+          "id": 7,
+          "state": "scheduled",
+          "item_id": null,
+          "title": "Morning Show",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 6000,
+          "film": false,
+          "group": "morningshow",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": null
+        },
+        {
+          "id": 8,
+          "state": "missing",
+          "item_id": 1008,
+          "title": "Lost Show",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 500,
+          "film": false,
+          "group": "lostshow",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        }
+      ],
+      "out": {
+        "recent": [
+          2,
+          4,
+          3,
+          1
+        ],
+        "shows": [
+          {
+            "group": "quiznight",
+            "title": "Quiz Night",
+            "count": 2,
+            "unwatched": 1,
+            "latest": 2,
+            "episodes": [
+              2,
+              1
+            ]
+          },
+          {
+            "group": "eveningnews",
+            "title": "Evening News",
+            "count": 1,
+            "unwatched": 1,
+            "latest": 4,
+            "episodes": [
+              4
+            ]
+          }
+        ],
+        "films": [
+          3
+        ],
+        "start_ms": {
+          "1": 0,
+          "2": 600000,
+          "3": 0,
+          "4": 0
+        },
+        "empty": false
+      }
+    },
+    {
+      "name": "nothing plays yet: under way, to come and failed recordings leave every row empty",
+      "recordings": [
+        {
+          "id": 5,
+          "state": "recording",
+          "item_id": null,
+          "title": "Quiz Night",
+          "subtitle": null,
+          "season": 1,
+          "episode": 3,
+          "start": 9000,
+          "film": false,
+          "group": "quiznight",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": null
+        },
+        {
+          "id": 6,
+          "state": "failed",
+          "item_id": null,
+          "title": "Old Film",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 2000,
+          "film": true,
+          "group": "oldfilm",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": null
+        },
+        {
+          "id": 7,
+          "state": "scheduled",
+          "item_id": null,
+          "title": "Morning Show",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 6000,
+          "film": false,
+          "group": "morningshow",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": null
+        }
+      ],
+      "out": {
+        "recent": [],
+        "shows": [],
+        "films": [],
+        "start_ms": {},
+        "empty": true
+      }
+    },
+    {
+      "name": "recently recorded shows the newest 20; the show has every episode",
+      "recordings": [
+        {
+          "id": 100,
+          "state": "done",
+          "item_id": 1100,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 10000,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 101,
+          "state": "done",
+          "item_id": 1101,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 10100,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 102,
+          "state": "done",
+          "item_id": 1102,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 10200,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 103,
+          "state": "done",
+          "item_id": 1103,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 10300,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 104,
+          "state": "done",
+          "item_id": 1104,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 10400,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 105,
+          "state": "done",
+          "item_id": 1105,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 10500,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 106,
+          "state": "done",
+          "item_id": 1106,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 10600,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 107,
+          "state": "done",
+          "item_id": 1107,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 10700,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 108,
+          "state": "done",
+          "item_id": 1108,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 10800,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 109,
+          "state": "done",
+          "item_id": 1109,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 10900,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 110,
+          "state": "done",
+          "item_id": 1110,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 11000,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 111,
+          "state": "done",
+          "item_id": 1111,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 11100,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 112,
+          "state": "done",
+          "item_id": 1112,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 11200,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 113,
+          "state": "done",
+          "item_id": 1113,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 11300,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 114,
+          "state": "done",
+          "item_id": 1114,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 11400,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 115,
+          "state": "done",
+          "item_id": 1115,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 11500,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 116,
+          "state": "done",
+          "item_id": 1116,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 11600,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 117,
+          "state": "done",
+          "item_id": 1117,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 11700,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 118,
+          "state": "done",
+          "item_id": 1118,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 11800,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 119,
+          "state": "done",
+          "item_id": 1119,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 11900,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 120,
+          "state": "done",
+          "item_id": 1120,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 12000,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 121,
+          "state": "done",
+          "item_id": 1121,
+          "title": "Daily",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 12100,
+          "film": false,
+          "group": "daily",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        }
+      ],
+      "out": {
+        "recent": [
+          121,
+          120,
+          119,
+          118,
+          117,
+          116,
+          115,
+          114,
+          113,
+          112,
+          111,
+          110,
+          109,
+          108,
+          107,
+          106,
+          105,
+          104,
+          103,
+          102
+        ],
+        "shows": [
+          {
+            "group": "daily",
+            "title": "Daily",
+            "count": 22,
+            "unwatched": 22,
+            "latest": 121,
+            "episodes": [
+              121,
+              120,
+              119,
+              118,
+              117,
+              116,
+              115,
+              114,
+              113,
+              112,
+              111,
+              110,
+              109,
+              108,
+              107,
+              106,
+              105,
+              104,
+              103,
+              102,
+              101,
+              100
+            ]
+          }
+        ],
+        "films": [],
+        "start_ms": {
+          "100": 0,
+          "101": 0,
+          "102": 0,
+          "103": 0,
+          "104": 0,
+          "105": 0,
+          "106": 0,
+          "107": 0,
+          "108": 0,
+          "109": 0,
+          "110": 0,
+          "111": 0,
+          "112": 0,
+          "113": 0,
+          "114": 0,
+          "115": 0,
+          "116": 0,
+          "117": 0,
+          "118": 0,
+          "119": 0,
+          "120": 0,
+          "121": 0
+        },
+        "empty": false
+      }
+    },
+    {
+      "name": "the same start: the later id first; a show takes its newest recording's title",
+      "recordings": [
+        {
+          "id": 31,
+          "state": "done",
+          "item_id": 1031,
+          "title": "news at ten",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 7000,
+          "film": false,
+          "group": "newsatten",
+          "position_ms": 0,
+          "watched": false,
+          "duration_ms": 1800000
+        },
+        {
+          "id": 32,
+          "state": "done",
+          "item_id": 1032,
+          "title": "News at Ten",
+          "subtitle": null,
+          "season": null,
+          "episode": null,
+          "start": 7000,
+          "film": false,
+          "group": "newsatten",
+          "position_ms": 5000,
+          "watched": true,
+          "duration_ms": 1800000
+        }
+      ],
+      "out": {
+        "recent": [
+          32,
+          31
+        ],
+        "shows": [
+          {
+            "group": "newsatten",
+            "title": "News at Ten",
+            "count": 2,
+            "unwatched": 1,
+            "latest": 32,
+            "episodes": [
+              32,
+              31
+            ]
+          }
+        ],
+        "films": [],
+        "start_ms": {
+          "31": 0,
+          "32": 0
+        },
+        "empty": false
+      }
+    }
+  ],
+  "live": [
+    {
+      "name": "channels: Guide, Channels and Recordings",
+      "available": true,
+      "has_recordings": true,
+      "out": {
+        "shown": true,
+        "views": [
+          "guide",
+          "channels",
+          "recordings"
+        ],
+        "opens": "kept"
+      }
+    },
+    {
+      "name": "channels, no recordings (recording off, say): Guide and Channels alone",
+      "available": true,
+      "has_recordings": false,
+      "out": {
+        "shown": true,
+        "views": [
+          "guide",
+          "channels"
+        ],
+        "opens": "kept"
+      }
+    },
+    {
+      "name": "recordings without channels: Live TV opens on them alone",
+      "available": false,
+      "has_recordings": true,
+      "out": {
+        "shown": true,
+        "views": [
+          "recordings"
+        ],
+        "opens": "recordings"
+      }
+    },
+    {
+      "name": "neither: no Live TV",
+      "available": false,
+      "has_recordings": false,
+      "out": {
+        "shown": false,
+        "views": [],
+        "opens": null
+      }
+    }
+  ]
+}

@@ -863,8 +863,8 @@ function liveRetryDelay(tries as integer) as integer
 end function
 
 ' The connections of a 409 ({ connections: [{ channel_id, channel_name,
-' watchers, people, yours, can_take_over }] }): [{ channelId, channelName,
-' holders, canTakeOver }].
+' watchers, people, yours, recording, can_take_over }] }): [{ channelId,
+' channelName, holders, canTakeOver }]. A recording's is never taken over.
 function liveBusyConnections(data as dynamic) as object
     out = []
     body = httpObject(data)
@@ -873,15 +873,24 @@ function liveBusyConnections(data as dynamic) as object
         c = httpObject(raw)
         if c <> invalid
             id = Int(httpNumber(c.channel_id, 0))
-            if id > 0 then out.Push({ channelId: id, channelName: liveText(c.channel_name), holders: liveHolders(c), canTakeOver: httpTrue(c.can_take_over) })
+            if id > 0 then out.Push({ channelId: id, channelName: liveText(c.channel_name), holders: liveHolders(c), canTakeOver: httpTrue(c.can_take_over) and not httpTrue(c.recording) })
         end if
     end for
     return out
 end function
 
-' Who holds a connection: "You, on another device", their names (to
-' administrators), or "Someone else" / "3 people".
+' Who holds a connection: a recording ("Recording", then who watches its
+' channel, when anyone does), else who watches (liveWatching).
 function liveHolders(c as object) as string
+    if not httpTrue(c.recording) then return liveWatching(c)
+    word = t("livetv.trouble.recording")
+    if httpNumber(c.people, 0) < 1 then return word
+    return word + " · " + liveWatching(c)
+end function
+
+' Who watches a connection's channel: "You, on another device", their names
+' (to administrators), or "Someone else" / "3 people".
+function liveWatching(c as object) as string
     if httpTrue(c.yours) then return t("livetv.trouble.you")
     names = []
     for each name in httpArray(c.watchers)

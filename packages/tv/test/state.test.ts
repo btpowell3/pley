@@ -353,6 +353,31 @@ describe("Live TV", () => {
     expect(app.liveChanges.value).toBe(before + 1);
     expect(asked).toBe(1);
   });
+
+  it("asks again when the profile's recordings change, and Recordings with it", () => {
+    const { app, hear } = setup();
+    let asked = 0;
+    (app.api.value as unknown as { liveSummary: () => Promise<unknown> }).liveSummary = () => {
+      asked++;
+      return Promise.resolve({ ...summary, available: false, has_recordings: true });
+    };
+    const before = app.recordingChanges.value;
+    const channels = app.liveChanges.value;
+    hear({ type: "live_recordings_changed" });
+    expect(app.recordingChanges.value).toBe(before + 1);
+    // The channels and guide stay as they are.
+    expect(app.liveChanges.value).toBe(channels);
+    expect(asked).toBe(1);
+  });
+
+  it("keeps whether there are recordings for the next launch", async () => {
+    const store = memoryStore();
+    const app = new AppState(platform(store), () => Promise.reject(new Error("no network in tests")));
+    const recordingsOnly = { ...summary, available: false, channels: 0, has_recordings: true };
+    (app.api as { value: unknown }).value = { liveSummary: () => Promise.resolve(recordingsOnly) };
+    await app.loadLive();
+    expect(new AppState(platform(store), () => Promise.reject(new Error("no network"))).live.value).toEqual(recordingsOnly);
+  });
 });
 
 describe("date and time formats", () => {

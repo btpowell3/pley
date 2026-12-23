@@ -64,6 +64,7 @@
         <item quantity="one">Die einzige Verbindung nutzt gerade:</item>
         <item quantity="other">Die %1$d Verbindungen nutzen gerade:</item>
     </plurals>
+    <string name="tv_live_player_recording">Aufnahme</string>
     <string name="tv_live_player_held_by_you">Du, auf einem anderen Gerät</string>
     <plurals name="tv_live_player_held_by_people">
         <item quantity="one">Jemand anderes</item>
@@ -87,4 +88,11 @@
     <string name="tv_live_player_unavailable">%1$s sendet gerade nicht</string>
     <string name="tv_live_player_offline">Server nicht erreichbar</string>
     <string name="tv_live_player_failed">%1$s ist nicht gestartet</string>
+    <string name="tv_livetv_recordings">Aufnahmen</string>
+    <string name="tv_livetv_recordings_recent">Zuletzt aufgenommen</string>
+    <string name="tv_livetv_recordings_shows">Sendungen</string>
+    <string name="tv_livetv_recordings_films">Filme</string>
+    <string name="tv_livetv_recordings_empty_title">Noch nichts aufgenommen</string>
+    <string name="tv_livetv_recordings_empty_hint">Sendungen, die im Programm der Web-App von Pley aufgenommen werden, erscheinen hier.</string>
+    <string name="tv_livetv_recordings_failed">Die Aufnahmen wurden nicht geladen</string>
 </resources>

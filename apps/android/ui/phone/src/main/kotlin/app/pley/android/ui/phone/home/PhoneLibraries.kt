@@ -208,18 +208,20 @@ private fun LibraryRow(entry: LibraryEntry, onClick: () -> Unit) {
 
 /**
  * How many channels Live TV has, when it shows (the web's sidebar entry:
- * open to this profile and with channels); `null` otherwise, or while
- * unknown. Graphs without Live TV (the shell's tests) have none.
+ * open to this profile, with channels or recordings), 0 for recordings
+ * alone; `null` when it doesn't show, or while unknown. Graphs without
+ * Live TV (the shell's tests) have none.
  */
 @Composable
 private fun liveChannels(): Int? {
     if (LocalContext.current.applicationContext !is PleyGraphOwner) return null
     val vm: LiveTvEntryViewModel = viewModel(factory = LiveTvEntryViewModel.Factory)
     val channels by vm.channels.collectAsStateWithLifecycle()
-    return channels?.takeIf { it > 0 }
+    val shown by vm.shown.collectAsStateWithLifecycle()
+    return channels?.takeIf { shown == true }
 }
 
-/** Live TV, first in the list: the TV icon's tile, then "Live TV" over how many channels it has. */
+/** Live TV, first in the list: the TV icon's tile, then "Live TV" over how many channels it has, or "Recordings" without any. */
 @Composable
 private fun LiveTvRow(channels: Int, onClick: () -> Unit) {
     val metrics = LocalPhoneMetrics.current
@@ -239,7 +241,7 @@ private fun LiveTvRow(channels: Int, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.livetv_title), style = MaterialTheme.typography.titleMedium, color = PleyColors.Fg, maxLines = 1)
             Text(
-                pluralStringResource(R.plurals.livetv_entry_channels, channels, channels),
+                if (channels > 0) pluralStringResource(R.plurals.livetv_entry_channels, channels, channels) else stringResource(R.string.livetv_recordings),
                 style = MaterialTheme.typography.bodyMedium,
                 color = PleyColors.Muted,
                 maxLines = 1,

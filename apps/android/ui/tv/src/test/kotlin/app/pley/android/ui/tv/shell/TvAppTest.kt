@@ -18,6 +18,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -25,9 +26,12 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.requestFocus
+import androidx.lifecycle.Lifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.test.core.app.ApplicationProvider
 import app.pley.android.auth.DevicePoll
@@ -39,8 +43,12 @@ import app.pley.android.data.Settings
 import app.pley.android.designsystem.theme.Appearance
 import app.pley.android.designsystem.theme.PleyPalette
 import app.pley.android.designsystem.theme.PleyTheme
+import app.pley.android.model.ItemDetail
+import app.pley.android.model.ItemKind
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryKind
+import app.pley.android.model.LiveRecording
+import app.pley.android.model.LiveSummary
 import app.pley.android.model.Me
 import app.pley.android.model.TitleKind
 import app.pley.android.screens.PleyKey
@@ -51,6 +59,9 @@ import app.pley.android.ui.tv.item.TV_ITEM_PAGE
 import app.pley.android.ui.tv.onboarding.LocalOnboardingSource
 import app.pley.android.ui.tv.kit.focused
 import app.pley.android.ui.tv.kit.press
+import app.pley.android.ui.tv.livetv.TV_LIVE_RECORDED_SHOW
+import app.pley.android.ui.tv.livetv.TV_LIVE_RECORDINGS
+import app.pley.android.ui.tv.livetv.TV_LIVE_VIEW
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -96,6 +107,7 @@ class TvAppTest {
         libraries: List<Library>,
         override val requests: Flow<RequestsEntry>,
         private val queue: MutableStateFlow<List<TvNotice>>,
+        override val liveTv: Flow<Boolean>,
     ) : TvShellSource {
         override suspend fun startFacts() = facts
 
@@ -120,6 +132,9 @@ class TvAppTest {
     private val requests = MutableStateFlow(RequestsEntry.None)
     private val notices = MutableStateFlow<List<TvNotice>>(emptyList())
 
+    /** The rail has Live TV: not unless a test says. */
+    private val liveTv = MutableStateFlow(false)
+
     private val onboarding = FakeOnboardingSource().apply {
         active.value = "http://s"
         profiles = FakeOnboardingSource.household()
@@ -135,16 +150,21 @@ class TvAppTest {
         compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** The window, which has focus until a test gives it to another one. */
+    private val window = object : WindowInfo {
+        override var isWindowFocused by mutableStateOf(true)
+    }
+
     /** The app, without waiting for its first screen. */
     private fun start(facts: StartFacts = home, placeholder: @Composable (NavKey) -> Unit = { Placeholder(it) }) =
-        compose.setContent { Shell(facts, placeholder) }
+        compose.setContent { CompositionLocalProvider(LocalWindowInfo provides window) { Shell(facts, placeholder) } }
 
     @Composable
     private fun Shell(facts: StartFacts, placeholder: @Composable (NavKey) -> Unit = { Placeholder(it) }, opened: Flow<Long?> = emptyFlow()) {
         // Getting in reads a fake server: a household of four, a code to show, nobody on the network.
         CompositionLocalProvider(LocalOnboardingSource provides onboarding) {
             TvApp(
-                FakeSource(facts, threeLibraries, requests, notices).also { source = it },
+                FakeSource(facts, threeLibraries, requests, notices, liveTv).also { source = it },
                 onExit = { exits++ },
                 reducedMotion = true,
                 placeholder = placeholder,
@@ -240,9 +260,7 @@ class TvAppTest {
         // The third of the household, whose saved list shows before the window has focus.
         onboarding.profiles = FakeOnboardingSource.household(currentId = 3)
         onboarding.signIn("http://s", Me(3, "robin", "Robin"))
-        val window = object : WindowInfo {
-            override var isWindowFocused by mutableStateOf(false)
-        }
+        window.isWindowFocused = false
         compose.setContent { CompositionLocalProvider(LocalWindowInfo provides window) { Shell(StartFacts("http://s", true, profiles = 2)) } }
         waitFor("Who's watching?")
         compose.onNodeWithTag("pley.profiles.profile.3").assertIsFocused()
@@ -694,6 +712,183 @@ class TvAppTest {
         compose.focused().assertContentDescriptionEquals(DUNE)
     }
 
+    /**
+     * The player, a window of its own, takes the window's focus and gives
+     * it back as it ends, stopping this one between; the page keeps its
+     * element focused meanwhile. [meanwhile] happens while it plays.
+     */
+    private fun throughThePlayer(meanwhile: () -> Unit = {}) {
+        window.isWindowFocused = false
+        compose.waitForIdle()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        meanwhile()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        window.isWindowFocused = true
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+    }
+
+    private fun recorded(id: Long, title: String, episode: Int? = null, positionMs: Long = 0) = LiveRecording(
+        id = id, state = LiveRecording.DONE, itemId = 9100 + id, title = title, season = episode?.let { 1 }, episode = episode, film = episode == null,
+        group = title.lowercase(), start = id, positionMs = positionMs, durationMs = 1_800_000,
+    )
+
+    private fun recordings(recordings: List<LiveRecording>) {
+        testGraph.live.recordings.value = Loadable.Ready(recordings, fresh = true)
+    }
+
+    /** Live TV on [recorded] alone, from the rail of the app that [starts]. */
+    private fun onRecordings(recorded: List<LiveRecording>, starts: () -> Unit = { app() }) {
+        recordings(recorded)
+        testGraph.live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
+        liveTv.value = true
+        starts()
+        railEntry("live-tv").performClick()
+        inTheRecordings()
+    }
+
+    /** Waits for the recordings' rows to have focus. */
+    private fun inTheRecordings() = compose.waitUntil(STARTS_WITHIN_MS) {
+        compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag(TV_LIVE_RECORDINGS))).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** Waits for focus on the tile of [title], [saying] that too: the rows are worked out off the main thread. */
+    private fun waitForFocusOn(title: String, saying: String = "") = compose.waitUntil(STARTS_WITHIN_MS) {
+        focusedDescription().let { it.startsWith(title) && saying in it }
+    }
+
+    private val twoShows = listOf(recorded(1, "Morning Show", 1), recorded(2, "Quiz Night", 1), recorded(3, "Quiz Night", 2))
+
+    /** The page of the second of [twoShows], from its tile. */
+    private fun openQuizNight() {
+        compose.press(Key.DirectionDown)
+        assertTrue(focusedDescription(), focusedDescription().startsWith("Quiz Night, 2 episodes"))
+        compose.press(Key.DirectionCenter)
+        waitForFocusOn("S1 E2")
+    }
+
+    @Test
+    fun aRecordedShowWithNothingLeftClosesItsPageBackToTheRecordings() {
+        onRecordings(twoShows)
+        openQuizNight()
+        recordings(twoShows.take(2))
+        waitForFocusOn("S1 E1")
+        recordings(twoShows.take(1))
+        inTheRecordings()
+        compose.onNodeWithTag(TV_LIVE_RECORDED_SHOW).assertDoesNotExist()
+        assertTrue(focusedDescription(), focusedDescription().startsWith("Morning Show"))
+        assertEquals(0, exits)
+    }
+
+    @Test
+    fun aRecordedShowWithNothingLeftLeavesFocusInTheRail() {
+        onRecordings(twoShows)
+        openQuizNight()
+        compose.press(Key.DirectionLeft)
+        railEntry("live-tv").assertIsFocused()
+        recordings(twoShows.take(1))
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodesWithTag(TV_LIVE_RECORDED_SHOW).fetchSemanticsNodes().isEmpty() }
+        compose.mainClock.advanceTimeBy(500)
+        railEntry("live-tv").assertIsFocused()
+        compose.press(Key.DirectionRight)
+        inTheRecordings()
+        assertEquals(0, exits)
+    }
+
+    @Test
+    fun aRecordedShowsPageRestoredAfterItsShowWentCloses() {
+        lateinit var restoration: StateRestorationTester
+        onRecordings(twoShows) { restoration = restorable({ home }) }
+        openQuizNight()
+        recordings(twoShows.take(1))
+        restoration.comeBack()
+        inTheRecordings()
+        compose.onNodeWithTag(TV_LIVE_RECORDED_SHOW).assertDoesNotExist()
+    }
+
+    @Test
+    fun backFromARecordingIsOnTheOnePlayed() {
+        val recordings = listOf(recorded(1, "Quiz Night", 1), recorded(2, "Quiz Night", 2), recorded(3, "Quiz Night", 3), recorded(4, "Paper Kites"), recorded(5, "Copper Line"), recorded(6, "Quiet Harbour"))
+        onRecordings(recordings)
+        // The last of the Films row, the third.
+        compose.press(Key.DirectionDown, times = 2)
+        compose.press(Key.DirectionRight, times = 2)
+        assertTrue(focusedDescription(), focusedDescription().startsWith("Paper Kites"))
+        compose.press(Key.DirectionCenter)
+        assertEquals(listOf(9104L), testGraph.sources.played.map { it.itemId })
+        throughThePlayer()
+        assertTrue(focusedDescription(), focusedDescription().startsWith("Paper Kites"))
+        // Stopped where it was left, its tile is another: focus is still on it.
+        throughThePlayer { testGraph.live.recordings.value = Loadable.Ready(recordings.map { if (it.id == 4L) recorded(4, "Paper Kites", positionMs = 600_000) else it }, fresh = true) }
+        waitForFocusOn("Paper Kites", saying = "left")
+    }
+
+    @Test
+    fun backFromAnEpisodeOnARecordedShowsPageIsOnTheOnePlayed() {
+        val recordings = listOf(recorded(1, "Quiz Night", 1), recorded(2, "Quiz Night", 2), recorded(3, "Quiz Night", 3))
+        onRecordings(recordings)
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionCenter)
+        waitForFocusOn("S1 E3")
+        compose.press(Key.DirectionRight)
+        assertTrue(focusedDescription(), focusedDescription().startsWith("S1 E2"))
+        compose.press(Key.DirectionCenter)
+        assertEquals(listOf(9102L), testGraph.sources.played.map { it.itemId })
+        throughThePlayer { testGraph.live.recordings.value = Loadable.Ready(recordings.map { if (it.id == 2L) recorded(2, "Quiz Night", 2, positionMs = 600_000) else it }, fresh = true) }
+        waitForFocusOn("S1 E2", saying = "left")
+        // Back: the show's own tile.
+        back()
+        assertTrue(focusedDescription(), focusedDescription().startsWith("Quiz Night, 3 episodes"))
+    }
+
+    @Test
+    fun aRecordedShowsPageRestoredGoesBackToTheRecordingsWithChannelsToo() {
+        recordings(twoShows)
+        liveTv.value = true
+        val restoration = restorable({ home })
+        railEntry("live-tv").performClick()
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodesWithTag(TV_LIVE_VIEW + "Recordings").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").requestFocus()
+        compose.press(Key.DirectionCenter)
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(hasContentDescription("Quiz Night, 2 episodes", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.press(Key.DirectionDown)
+        inTheRecordings()
+        openQuizNight()
+        restoration.comeBack()
+        waitForFocusOn("S1 E2")
+        back()
+        inTheRecordings()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsSelected()
+    }
+
+    @Test
+    fun aRecordingsItemPageIsTheRecordingsAndBackIsThePageBefore() {
+        recordings(twoShows)
+        testGraph.sources.detail(104).value =
+            Loadable.Ready(ItemDetail(id = 104, libraryId = 9, kind = ItemKind.Movie, title = "Paper Kites", liveRecording = true), fresh = true)
+        app()
+        compose.press(Key.DirectionDown, times = 2)
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        compose.press(Key.DirectionCenter)
+        inTheRecordings()
+        compose.onNodeWithTag(TV_ITEM_PAGE).assertDoesNotExist()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsSelected()
+        back()
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        assertEquals(0, exits)
+    }
+
+    @Test
+    fun theWindowComingBackIsOnTheTileOfAnyRow() {
+        app()
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionRight)
+        val second = focusedDescription()
+        assertTrue(second, second.isNotEmpty() && second != HALF_LOOP)
+        throughThePlayer()
+        assertEquals(second, focusedDescription())
+    }
+
     @Test
     fun theRailLeadsToDiscoverAfterHomeWithItsNumber() {
         requests.value = RequestsEntry(discover = true, requests = true, badge = 2)
@@ -738,9 +933,9 @@ class TvAppTest {
         waitFor("“Arrival” is ready to watch.")
         compose.onNodeWithText("Open").assertIsFocused()
         // The assistant takes the window over the app, and gives it back.
-        compose.runOnUiThread { compose.activity.window.decorView.dispatchWindowFocusChanged(false) }
+        window.isWindowFocused = false
         compose.waitForIdle()
-        compose.runOnUiThread { compose.activity.window.decorView.dispatchWindowFocusChanged(true) }
+        window.isWindowFocused = true
         compose.waitForIdle()
         compose.onNodeWithText("Open").assertIsFocused()
         back()

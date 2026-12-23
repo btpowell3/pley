@@ -390,7 +390,7 @@ sub test_live_busy_connections()
     tkEqual(busy.connections[1].holders, "anna, ben", "named to administrators")
     tkEqual(busy.connections[2].holders, "3 people")
     tkEqual(liveHolders({ people: 1, watchers: [] }), "Someone else")
-    tkEqual(busy.lines, data.message + Chr(10) + Chr(10) + "Its 3 connections are watching:" + Chr(10) + "•  Pley News HD  —  You, on another device" + Chr(10) + "•  Sport 1080i  —  anna, ben" + Chr(10) + "•  Film Four  —  3 people")
+    tkEqual(busy.lines, data.message + Chr(10) + Chr(10) + "Its 3 connections are in use:" + Chr(10) + "•  Pley News HD  —  You, on another device" + Chr(10) + "•  Sport 1080i  —  anna, ben" + Chr(10) + "•  Film Four  —  3 people")
     buttons = liveTroubleButtons(busy)
     tkEqual(buttons.Count(), 5)
     tkEqual(buttons[0], { label: "Watch here instead of Pley News HD", action: "takeOver", channelId: 1 })
@@ -398,10 +398,53 @@ sub test_live_busy_connections()
     tkEqual(buttons[2].action, "retry")
     one = liveTrouble({ status: 409, message: "", data: { connections: [{ channel_id: 7, channel_name: "Sport 1080i", watchers: [], people: 1, yours: true, can_take_over: true }] } }, "x")
     tkEqual(liveTroubleButtons(one)[0].label, "Watch here instead", "one to take: its channel goes without saying")
-    tkEqual(one.lines, "Its one connection is watching:" + Chr(10) + "•  Sport 1080i  —  You, on another device")
+    tkEqual(one.lines, "Its one connection is in use:" + Chr(10) + "•  Sport 1080i  —  You, on another device")
     none = liveTrouble({ status: 409, message: "", data: { connections: [{ channel_id: 7, channel_name: "Sport 1080i", watchers: [], people: 2, yours: false, can_take_over: false }] } }, "x")
-    tkEqual(none.lines, "Its one connection is watching:" + Chr(10) + "•  Sport 1080i  —  2 people" + Chr(10) + Chr(10) + "A channel already being watched can be joined, or try again once one is stopped.", "none to take over: what can be done instead")
+    tkEqual(none.lines, "Its one connection is in use:" + Chr(10) + "•  Sport 1080i  —  2 people" + Chr(10) + Chr(10) + "A channel already being watched can be joined, or try again once one is stopped.", "none to take over: what can be done instead")
     tkEqual(liveTroubleButtons(none)[0].action, "retry")
+end sub
+
+' A recording holds a connection: said so, with who watches its channel
+' beside it, and never taken over.
+sub test_live_busy_with_recordings()
+    data = { connections: [
+        { channel_id: 1, channel_name: "Pley News HD", watchers: [], people: 0, yours: false, recording: true, can_take_over: false },
+        { channel_id: 2, channel_name: "Sport 1080i", watchers: ["anna", "ben"], people: 2, yours: false, recording: true, can_take_over: false },
+        { channel_id: 3, channel_name: "Film Four", watchers: [], people: 1, yours: true, recording: true, can_take_over: true },
+        { channel_id: 4, channel_name: "Radio Jazz", watchers: [], people: 3, yours: false, recording: true, can_take_over: false }
+    ] }
+    busy = liveTrouble({ status: 409, message: "", data: data }, "x")
+    tkEqual(busy.lines, "Its 4 connections are in use:" + Chr(10) + "•  Pley News HD  —  Recording" + Chr(10) + "•  Sport 1080i  —  Recording · anna, ben" + Chr(10) + "•  Film Four  —  Recording · You, on another device" + Chr(10) + "•  Radio Jazz  —  Recording · 3 people" + Chr(10) + Chr(10) + "A channel already being watched can be joined, or try again once one is stopped.")
+    for each c in busy.connections
+        tkFalse(c.canTakeOver, c.channelName + ": a recording's connection isn't taken over")
+    end for
+    tkEqual(liveTroubleButtons(busy), [{ label: "Try again", action: "retry", channelId: 0 }, { label: "Other channels", action: "list", channelId: 0 }, { label: "Back", action: "back", channelId: 0 }])
+    ' One recorded, one watched: the watched one alone is offered.
+    data.connections = [data.connections[0], { channel_id: 5, channel_name: "Pley Two", watchers: [], people: 1, yours: true, recording: false, can_take_over: true }]
+    mixed = liveTroubleButtons(liveTrouble({ status: 409, message: "", data: data }, "x"))
+    tkEqual(mixed[0], { label: "Watch here instead", action: "takeOver", channelId: 5 })
+    tkEqual(mixed[1].action, "retry")
+    ' Only a real true counts; an older server says nothing.
+    tkEqual(liveHolders({ people: 1, watchers: [], recording: "true" }), "Someone else")
+    tkEqual(liveHolders({ people: 1, watchers: [], recording: 1 }), "Someone else")
+    tkEqual(liveHolders({ people: 2, watchers: [], recording: invalid }), "2 people")
+end sub
+
+sub test_live_recording_word_in_each_language()
+    words = { "en": "Recording", "fr": "Enregistrement", "es": "Grabando", "de": "Aufnahme", "pl": "Nagrywanie", "tr": "Kaydediliyor", "zh-CN": "录制中", "zh-TW": "錄影中", "ja": "録画中", "ko": "녹화 중" }
+    for each language in words
+        i18nUse(language)
+        tkEqual(liveHolders({ people: 0, watchers: [], recording: true }), words[language], language)
+    end for
+end sub
+
+' The guide's programs say whether they are recorded ("scheduled",
+' "recording", "waiting", "conflict" or null): this app shows none of it.
+sub test_live_programs_whatever_they_say_of_recording()
+    plain = FormatJson(liveProgram({ start: 0, stop: 10, title: "News" }))
+    for each said in ["scheduled", "recording", "waiting", "conflict", "something new", invalid, true]
+        tkEqual(FormatJson(liveProgram({ start: 0, stop: 10, title: "News", recording: said })), plain)
+    end for
 end sub
 
 sub test_live_words_in_french()

@@ -33,6 +33,7 @@ mod language;
 mod library;
 mod library_cover;
 mod lists;
+mod live_recordings;
 mod live_tv;
 mod markers;
 mod missing_drives;

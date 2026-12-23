@@ -2,7 +2,8 @@
   "title": "直播電視",
   "tabs": {
     "guide": "節目指南",
-    "channels": "頻道"
+    "channels": "頻道",
+    "recordings": "錄影"
   },
   "page": {
     "failed": "直播電視未能載入",
@@ -19,6 +20,15 @@
     "noneFavoritesBody": "在頻道上長按確定鍵並新增到收藏，即可在這裡找到。",
     "noneRecentTitle": "暫無觀看記錄",
     "noneRecentBody": "你觀看過的頻道會顯示在這裡，最近的在前。"
+  },
+  "recordings": {
+    "recent": "最近錄影",
+    "shows": "節目",
+    "films": "電影",
+    "emptyTitle": "還沒有錄影",
+    "emptyHint": "在 Pley 網頁版的節目指南中錄下的節目會顯示在這裡。",
+    "didntLoad": "錄影未能載入",
+    "episodes_other": "{{count}} 集"
   },
   "categories": {
     "all": "所有頻道",
@@ -75,7 +85,8 @@
     "heldByYou": "你，在另一臺裝置上",
     "someoneElse": "其他人",
     "people_other": "{{count}} 人",
-    "connectionsWatching_other": "其 {{count}} 個連線正在觀看：",
+    "connectionsWatching_other": "其 {{count}} 個連線正在使用：",
+    "recording": "錄影中",
     "takeOver": "改在此處觀看",
     "noneToTake": "可加入正在觀看的頻道，或待其停止後再試。",
     "andMore_other": "還有 {{count}} 個"

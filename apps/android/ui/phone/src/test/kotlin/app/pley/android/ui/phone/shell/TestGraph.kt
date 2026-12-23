@@ -18,6 +18,7 @@ import app.pley.android.data.HubsRepository
 import app.pley.android.data.ItemRepository
 import app.pley.android.data.LibrariesRepository
 import app.pley.android.data.LibraryItemsRepository
+import app.pley.android.data.LiveTvRepository
 import app.pley.android.data.LiveUpdates
 import app.pley.android.data.Loadable
 import app.pley.android.data.PeopleRepository
@@ -81,6 +82,12 @@ class TestGraph(server: String? = SERVER) : ScreensGraph {
     /** How many times something paused the music as for a video ([MusicControl.pauseForVideo]). */
     @Volatile var musicPauses = 0
     val sessionState = MutableStateFlow<SessionState>(SessionState.Starting)
+
+    /** The items' details that have come; the others' are still on their way. */
+    val details = HashMap<Long, ItemDetail>()
+
+    /** Live TV, where a test gives the profile some. */
+    var live: LiveTvRepository? = null
 
     /** The profile's other devices that are on, for the remote's bar. */
     val remoteDevices = MutableStateFlow<List<OtherDevice>>(emptyList())
@@ -205,9 +212,10 @@ class TestGraph(server: String? = SERVER) : ScreensGraph {
             override suspend fun refresh() = Unit
         }
         override val libraryItems: LibraryItemsRepository get() = unused("libraryItems")
-        // An item page opened in a tab: its details are still on their way.
+        override val liveTv: LiveTvRepository get() = live ?: super.liveTv
+        // An item page opened in a tab: its details are still on their way, but for [details].
         override val items = object : ItemRepository {
-            override fun detail(itemId: Long): Flow<Loadable<ItemDetail>> = flowOf(Loadable.Loading)
+            override fun detail(itemId: Long): Flow<Loadable<ItemDetail>> = flowOf(details[itemId]?.let { Loadable.Ready(it, fresh = true) } ?: Loadable.Loading)
             override fun children(itemId: Long): Flow<Loadable<List<ItemSummary>>> = unused("children")
             override fun onDeck(itemId: Long): Flow<Loadable<ItemSummary?>> = unused("onDeck")
             override fun related(itemId: Long): Flow<Loadable<List<ItemSummary>>> = unused("related")

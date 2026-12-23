@@ -426,14 +426,13 @@ public sealed class LivePlayerModel : IDisposable
 
 /// <summary>
 /// Whether Live TV has a way in (the rail's Live TV, after Home): open to this profile and with
-/// channels, as the web's sidebar shows it (the Android app's LiveTvEntryViewModel). Null while
-/// unknown, so nothing pops in and out; a failure with nothing known is 0.
+/// channels or recordings, as the web's sidebar shows it (the Android app's LiveTvEntryViewModel).
+/// Null while unknown, so nothing pops in and out; a failure with nothing known is 0, or not shown.
 /// </summary>
 public sealed class LiveTvEntry
 {
     readonly ILiveSource source;
     readonly IScheduler scheduler;
-    LiveSummary? last;
 
     public LiveTvEntry(ILiveSource source, IScheduler scheduler)
     {
@@ -442,13 +441,24 @@ public sealed class LiveTvEntry
         Refresh();
     }
 
-    /// <summary>The channels there are when Live TV shows; 0 when it doesn't; null while unknown.</summary>
+    /// <summary>The channels there are when Live TV has them; 0 when it hasn't; null while unknown.</summary>
     public Signal<int?> Channels { get; } = new Signal<int?>(null);
 
-    /// <summary>Asks the server again (a sign-in, a profile switch, the lineup changed).</summary>
+    /// <summary>Whether Live TV shows: it has channels, or recordings to play (<see cref="RecordingRules.Shown"/>); null while unknown.</summary>
+    public Signal<bool?> Shown { get; } = new Signal<bool?>(null);
+
+    /// <summary>The server's last answer, for the page to open on without asking first; null before one.</summary>
+    public LiveSummary? Last { get; private set; }
+
+    /// <summary>Asks the server again (a sign-in, a profile switch, the lineup or the recordings changed).</summary>
     public void Refresh() => Plays.When(scheduler, source.Summary, summary =>
     {
-        last = summary;
+        Last = summary;
         Channels.Value = summary.Available ? summary.Channels : 0;
-    }, _ => Channels.Value = last is { Available: true } s ? s.Channels : 0);
+        Shown.Value = RecordingRules.Shown(summary.Available, summary.HasRecordings);
+    }, _ =>
+    {
+        Channels.Value = Last is { Available: true } s ? s.Channels : 0;
+        Shown.Value = Last is { } known && RecordingRules.Shown(known.Available, known.HasRecordings);
+    });
 }

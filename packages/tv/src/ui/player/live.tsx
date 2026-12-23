@@ -595,9 +595,9 @@ function NowCard(p: { channel: LiveChannel; name: string; on: OnNow; next: Retur
 const BUSY_SHOWN = 4;
 
 /**
- * Every connection in use: what each watches, who holds it ("You, on
- * another device", names to administrators, or how many), and "Watch here
- * instead" where it may be taken over.
+ * Every connection in use: what each watches, what holds it (a recording,
+ * "You, on another device", names to administrators, or how many), and
+ * "Watch here instead" where it may be taken over.
  */
 function BusyConnections(p: { connections: LiveBusyConnection[]; onTakeOver: (channelId: number) => void }) {
   const n = p.connections.length;

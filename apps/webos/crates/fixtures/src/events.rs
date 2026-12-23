@@ -86,6 +86,8 @@ pub enum ServerEvent {
     },
     LiveChannelsChanged,
     LiveTunersChanged,
+    /// The recordings changed ([`crate::FixtureServer::set_live_recordings`] sends it).
+    LiveRecordingsChanged,
     /// To each viewer a take-over ended: the channel, and why.
     LiveTakenOver {
         session_id: String,
@@ -155,6 +157,7 @@ impl ServerEvent {
             }
             ServerEvent::LiveChannelsChanged => json!({ "type": "live_channels_changed" }),
             ServerEvent::LiveTunersChanged => json!({ "type": "live_tuners_changed" }),
+            ServerEvent::LiveRecordingsChanged => json!({ "type": "live_recordings_changed" }),
             ServerEvent::LiveTakenOver { session_id, channel_id, message } => json!({
                 "type": "live_taken_over", "session_id": session_id, "channel_id": channel_id, "message": message,
             }),

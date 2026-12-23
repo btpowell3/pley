@@ -1,15 +1,17 @@
 //! Live TV's page (`TvLiveTvScreen.kt`): "Live TV" with the
-//! Guide and Channels tabs, the categories down the left under the search, and beside them the
-//! category's channels in the guide or as cards. A program's details open in the side panel, with
-//! the favorite. The page opens as it was left: the view, the category and the channel watched
-//! last.
+//! Guide and Channels tabs, and Recordings while there are some, the categories down the left under
+//! the search, and beside them the category's channels in the guide or as cards. A program's details
+//! open in the side panel, with the favorite. The page opens as it was left: the view, the category
+//! and the channel watched last; never on the recordings ([`crate::recordings`]), unless Live TV has
+//! recordings and no channels: then it shows them alone, loading no channels and no guide.
 
 use std::collections::HashSet;
 use std::sync::Arc;
 
 use pley_base::{Icon, Point, Rect, TextOpts};
 use pley_core::http::sentence;
-use pley_core::model::{LiveChannel, LiveChannelPage, LiveGroup, LiveGroups, LiveProgram};
+use pley_core::model::{LiveChannel, LiveChannelPage, LiveGroup, LiveGroups, LiveProgram, LiveSummary};
+use pley_core::recordings::LiveOpens;
 use pley_core::store::snapshot_keys;
 use pley_core::{ApiError, Promise};
 use pley_i18n::t;
@@ -28,6 +30,7 @@ use crate::details::{self, DetailsAction};
 use crate::guide::{Guide, GuideAction, GuideData, MARGIN, guide_rows};
 use crate::kept::{self, Kept, View};
 use crate::lineup::{Lineup, first_page};
+use crate::recordings::{RecordingAction, Recordings};
 
 /// The title row: at the safe area's top, as tall as the tabs.
 const HEADER_TOP: f32 = theme::SAFE_Y;
@@ -70,6 +73,8 @@ pub struct LiveTvScreen {
     kept: Option<Promise<Kept>>,
     ready: bool,
     view: View,
+    /// The view kept, the guide or the cards: shown again when the recordings go.
+    kept_view: View,
     category: Category,
     /// The channel watched last, with the category it was played in.
     last: Option<i64>,
@@ -113,6 +118,9 @@ pub struct LiveTvScreen {
     watching: bool,
     /// The TV writes the time in 24 hours: read as the page opens and shows again.
     hours24: Option<bool>,
+    recordings: Recordings,
+    /// Back from the recordings: focus goes to their tab.
+    to_tab: bool,
 }
 
 impl Default for LiveTvScreen {
@@ -130,6 +138,7 @@ impl LiveTvScreen {
             kept: None,
             ready: false,
             view: View::Guide,
+            kept_view: View::Guide,
             category: Category::All,
             last: None,
             query: TextEdit::new(""),
@@ -161,6 +170,8 @@ impl LiveTvScreen {
             ask_live: true,
             watching: false,
             hours24: None,
+            recordings: Recordings::new(),
+            to_tab: false,
         }
     }
 
@@ -223,6 +234,7 @@ impl LiveTvScreen {
             let k = p.take().unwrap_or_default();
             self.kept = None;
             self.view = k.view;
+            self.kept_view = k.view;
             self.category = k.category;
             self.last = cx.state.live_last_watched.as_ref().map(|l| l.0).or(k.last.map(|l| l.0));
             self.ready = true;
@@ -426,6 +438,54 @@ impl LiveTvScreen {
         }
     }
 
+    /// The recordings under the title row, with focus going into them as the page opens; a
+    /// recording plays, a show opens its page.
+    fn show_recordings(&mut self, ui: &mut Ui, cx: &mut AppCx, clock: &Clock, tab: Id) {
+        let id = ui.id("recordings");
+        let out = self.recordings.show(ui, cx, id, CONTENT_TOP, clock);
+        self.settled |= out.settled;
+        if out.retry {
+            self.recordings.reload();
+            cx.state.load_live();
+        }
+        match out.content {
+            Some(content) => {
+                ui.initial_focus(content);
+                if std::mem::take(&mut self.to_content) {
+                    ui.request_focus(content);
+                }
+            }
+            None => {
+                ui.initial_focus(tab);
+                if out.settled {
+                    self.to_content = false;
+                }
+            }
+        }
+        if std::mem::take(&mut self.to_tab) {
+            ui.request_focus(tab);
+        }
+        match out.action {
+            Some(RecordingAction::Play(request)) => cx.play(request),
+            Some(RecordingAction::Show(group)) => cx.push(Route::RecordedShow { group }),
+            None => {}
+        }
+    }
+
+    /// The recordings went while they showed (the last one deleted, say): the view kept takes
+    /// their place. Focus on their tab goes to that view's tab, and focus in them into its
+    /// channels once they show; focus on another tab stays there.
+    fn leave_recordings(&mut self, ui: &mut Ui, tab_id: impl Fn(View) -> Id) {
+        self.view = self.kept_view;
+        self.recordings.focused = false;
+        if std::mem::take(&mut self.to_tab) || ui.is_focused(tab_id(View::Recordings)) {
+            self.to_content = false;
+            ui.request_focus(tab_id(self.view));
+        } else {
+            self.to_content = !ui.is_focused(tab_id(View::Guide)) && !ui.is_focused(tab_id(View::Channels));
+        }
+    }
+
     /// Back from the player: Recently watched has the channel watched first, favorites marked there
     /// show (the pages and the counts are asked for again), and the guide opens on the channel watched.
     fn back_from_player(&mut self, cx: &AppCx) {
@@ -474,14 +534,28 @@ impl Screen for LiveTvScreen {
         if std::mem::take(&mut self.ask_live) && cx.state.live().is_none() {
             cx.state.load_live();
         }
-        if self.groups.update(cx) {
+        let tabs = ui.id("tabs");
+        let tab_id = |v: View| tabs.with(v.key());
+        // Recordings and no channels: the recordings alone, and nothing of the channels is asked
+        // for. While the summary isn't known yet, nothing is.
+        let live = cx.state.live().map(LiveSummary::views);
+        let alone = live.and_then(|l| l.opens()) == Some(LiveOpens::Recordings);
+        // Until the summary is known, the recordings stay where they show.
+        let recorded = live.map_or(cx.state.live_unknown() && self.view == View::Recordings, |l| l.recordings);
+        if alone {
+            self.view = View::Recordings;
+        } else if self.view == View::Recordings && !recorded {
+            self.leave_recordings(ui, tab_id);
+        }
+        let channels = !alone && !cx.state.live_unknown() && self.view != View::Recordings;
+        if channels && self.groups.update(cx) {
             self.groups_rev += 1;
         }
-        if self.ready {
+        if self.ready && channels {
             self.ensure_pages(cx, now);
         }
         // Until the first page says how many there are, it is asked for (again 10 s after a failure).
-        if let Some(p) = self.pages.as_mut().filter(|p| p.total().is_none()) {
+        if let Some(p) = self.pages.as_mut().filter(|p| channels && p.total().is_none()) {
             p.want(0, 0, now_ms());
         }
         self.collect(cx, now);
@@ -495,25 +569,37 @@ impl Screen for LiveTvScreen {
         let title_y = HEADER_TOP + (HEADER_H - theme::PAGE_TITLE.line_height) / 2.0;
         let title = t!("livetv.title");
         ui.text(Point::new(theme::GUTTER, title_y), title, &theme::PAGE_TITLE, &TextOpts::line(400.0), theme::fg());
-        let tabs = ui.id("tabs");
-        let tab_id = |v: View| tabs.with(v.key());
         if allowed {
-            let guide = Button::tab(t!("livetv.tabs.guide"), self.view == View::Guide);
-            let channels = Button::tab(t!("livetv.tabs.channels"), self.view == View::Channels);
-            let (gw, cw) = (guide.size(ui).w, channels.size(ui).w);
-            let right = theme::CANVAS_W - theme::SAFE_X;
+            // The tabs from the right edge, 8 apart: the recordings' only while there are some, and
+            // alone without channels.
+            let buttons: Vec<(View, Button)> = [View::Guide, View::Channels, View::Recordings]
+                .into_iter()
+                .filter(|&v| if v == View::Recordings { recorded } else { !alone })
+                .map(|v| (v, Button::tab(tab_label(v), self.view == v)))
+                .collect();
+            let widths: Vec<f32> = buttons.iter().map(|(_, b)| b.size(ui).w).collect();
+            let mut x = theme::CANVAS_W - theme::SAFE_X - widths.iter().sum::<f32>() - 8.0 * (widths.len() - 1) as f32;
             let mut chosen = None;
-            ui.group(tabs, Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop), |ui| {
-                if guide.show(ui, tab_id(View::Guide), Point::new(right - cw - 8.0 - gw, HEADER_TOP)).activated {
-                    chosen = Some(View::Guide);
-                }
-                if channels.show(ui, tab_id(View::Channels), Point::new(right - cw, HEADER_TOP)).activated {
-                    chosen = Some(View::Channels);
+            // Down goes into the recordings where they show. Back from a lower row leaves them scrolled:
+            // they begin above the tabs, and looking for what is below would pass them over.
+            let down = Edge::To(ui.id("recordings"));
+            let group = Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop).edge(Dir::Down, down);
+            ui.group(tabs, group, |ui| {
+                for ((v, button), w) in buttons.iter().zip(&widths) {
+                    if button.show(ui, tab_id(*v), Point::new(x, HEADER_TOP)).activated {
+                        chosen = Some(*v);
+                    }
+                    x += w + 8.0;
                 }
             });
             if let Some(v) = chosen.filter(|v| *v != self.view) {
                 self.view = v;
                 kept::keep_view(cx, v);
+                if v == View::Recordings {
+                    self.recordings.revalidate(cx.now);
+                } else {
+                    self.kept_view = v;
+                }
             }
             self.closed = false;
         } else {
@@ -525,6 +611,11 @@ impl Screen for LiveTvScreen {
             if !std::mem::replace(&mut self.closed, true) {
                 cx.to_rail();
             }
+            return;
+        }
+
+        if self.view == View::Recordings {
+            self.show_recordings(ui, cx, &clock, tab_id(View::Recordings));
             return;
         }
 
@@ -617,6 +708,8 @@ impl Screen for LiveTvScreen {
                             crate::cards::want(p, out.wanted, now_ms());
                         }
                     }
+                    // Drawn on its own, above.
+                    View::Recordings => {}
                 }
             }
         }
@@ -731,6 +824,11 @@ impl Screen for LiveTvScreen {
         let in_content = match self.view {
             View::Guide => self.guide.focused,
             View::Channels => self.cards.focused,
+            // From the rows, Back goes to the Recordings tab; from there the shell takes it.
+            View::Recordings => {
+                self.to_tab = self.recordings.focused;
+                return self.to_tab;
+            }
         };
         if self.view == View::Guide
             && let (Some(pages), Some(programs)) = (self.pages.as_ref(), self.programs.as_ref())
@@ -754,7 +852,11 @@ impl Screen for LiveTvScreen {
 
     fn event(&mut self, event: &AppEvent, cx: &mut AppCx) {
         match event {
+            AppEvent::RecordingsChanged => self.recordings.reload(),
             AppEvent::LiveChanged | AppEvent::Changed => {
+                if *event == AppEvent::Changed {
+                    self.recordings.reload();
+                }
                 self.groups.invalidate();
                 self.ask_live = true;
                 if let Some(p) = self.pages.as_mut() {
@@ -780,6 +882,8 @@ impl Screen for LiveTvScreen {
                 if std::mem::take(&mut self.watching) {
                     self.back_from_player(cx);
                 }
+                // Back from the player or a show's page: where one was stopped, or the recordings, changed.
+                self.recordings.reload();
             }
             _ => {}
         }
@@ -795,6 +899,15 @@ impl Screen for LiveTvScreen {
 
     fn modal(&self) -> bool {
         self.details.is_some() || self.typing
+    }
+}
+
+/// A view's tab.
+fn tab_label(view: View) -> &'static str {
+    match view {
+        View::Guide => t!("livetv.tabs.guide"),
+        View::Channels => t!("livetv.tabs.channels"),
+        View::Recordings => t!("livetv.tabs.recordings"),
     }
 }
 

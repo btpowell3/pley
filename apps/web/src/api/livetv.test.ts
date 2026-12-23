@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { StreamCaps } from "@/lib/caps";
-import { notAsSent, playsAsSent, type SessionPlan } from "./livetv";
+import { makeRecording, makeRecordingRule } from "@/test/fixtures";
+import { ApiError } from "./client";
+import { foldTitle, notAsSent, pastLatest, playsAsSent, recordingError, recordingOf, ruleOf, type Recording, type RecordingRule, type SessionPlan } from "./livetv";
 
 /** A 1080p HEVC channel with AAC sound, as the server plans it: its video transcoded. */
 const hevc = (plan: Partial<SessionPlan> = {}): SessionPlan => ({
@@ -95,5 +97,97 @@ describe("playsAsSent", () => {
 
   it("doesn't play video the server couldn't name", () => {
     expect(notAsSent(hevc({ video_codec: null }), decodesHevc(10))).toEqual({ why: "video", codec: null });
+  });
+});
+
+describe("recordings", () => {
+  it("knows which recordings a series lets go of when it keeps fewer", () => {
+    const done = (id: number, more: Partial<Recording> = {}) => makeRecording({ id, start: id * 1000, state: "done", series: true, ...more });
+    const ids = (list: Recording[]) => list.map((r) => r.id);
+    const list = [done(1), done(4), done(2), done(3), done(5, { keep: true }), done(6, { mine: false })];
+    const all = makeRecordingRule({ title: "Quiz Night!" });
+    expect(ids(pastLatest(list, all, 2))).toEqual([2, 1]);
+    expect(pastLatest(list, all, 0)).toEqual([]);
+    expect(pastLatest(undefined, all, 1)).toEqual([]);
+    // It kept no more than that already.
+    expect(pastLatest(list, { ...all, keep_latest: 2 }, 3)).toEqual([]);
+    expect(ids(pastLatest(list, { ...all, keep_latest: 3 }, 2))).toEqual([2, 1]);
+    // On its channel alone, by its name once it's gone.
+    const channels = [done(1), done(2, { channel_id: 2, channel_name: "Films" }), done(3, { channel_id: null }), done(4)];
+    expect(ids(pastLatest(channels, { ...all, channel_id: 1, channel_name: "News" }, 1))).toEqual([3, 1]);
+  });
+
+  const rec = (over: Partial<Recording>): Recording => ({
+    id: 1,
+    channel_id: 3,
+    channel_name: "News",
+    title: "Quiz Night",
+    subtitle: null,
+    description: null,
+    categories: [],
+    season: null,
+    episode: null,
+    start: 1000,
+    stop: 2800,
+    padding_before: 60,
+    padding_after: 180,
+    state: "scheduled",
+    reason: null,
+    conflict: false,
+    waiting: false,
+    film: false,
+    group: "quiznight",
+    bytes: 0,
+    item_id: null,
+    position_ms: 0,
+    watched: false,
+    duration_ms: null,
+    mine: true,
+    series: false,
+    keep: false,
+    expires_at: null,
+    ...over,
+  });
+
+  it("folds titles as the server matches series", () => {
+    expect(foldTitle("Law & Order: SVU")).toBe("lawordersvu");
+    expect(foldTitle("Ça, c'est Paris!")).toBe("çacestparis");
+    expect(foldTitle("?!")).toBe("");
+    // As the server folds them: marks of letters kept, each letter lowercase alone.
+    expect(foldTitle("नमस्ते")).toBe("नमस\u0924\u0947");
+    expect(foldTitle("ΟΔΟΣ")).toBe("οδοσ");
+    expect(foldTitle("İstanbul")).toBe("i\u0307stanbul");
+  });
+
+  it("finds this account's recording of a program, and its series", () => {
+    const list = [rec({ id: 1, state: "done" }), rec({ id: 2, mine: false }), rec({ id: 3, start: 1000 })];
+    expect(recordingOf(list, 3, 1000)?.id).toBe(3);
+    expect(recordingOf(list, 4, 1000)).toBeUndefined();
+    const rule = (id: number, title: string, channel_id: number | null): RecordingRule => ({
+      id,
+      title,
+      channel_id,
+      channel_name: null,
+      new_only: true,
+      padding_before: 60,
+      padding_after: 180,
+      keep_latest: 0,
+      scheduled: 0,
+    });
+    const rules = [rule(1, "quiz night", 9), rule(2, "QUIZ NIGHT!", null)];
+    expect(ruleOf(rules, "Quiz Night", 3)?.id).toBe(2);
+    expect(ruleOf(rules, "Quiz Night", 9)?.id).toBe(1);
+    expect(ruleOf(rules, "Other", 9)).toBeUndefined();
+  });
+
+  it("says why recording didn't go in the app's words, and the server's otherwise", () => {
+    expect(recordingError(new ApiError(409, "too_many_series", "an account records at most 500 series"))).toBe(
+      "Your account records as many series as it can: stop one first.",
+    );
+    expect(recordingError(new ApiError(403, "no_recording_access", "recording Live TV isn't open to this account"))).toBe(
+      "Recording isn't open to your account.",
+    );
+    expect(recordingError(new ApiError(409, "state_changed", "the recording is done"))).toBe("Nothing was done: the recording changed meanwhile.");
+    expect(recordingError(new ApiError(404, "not_found", "no such program in the guide"))).toBe("No such program in the guide");
   });
 });

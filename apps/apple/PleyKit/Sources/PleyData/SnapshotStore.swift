@@ -23,6 +23,8 @@ public enum SnapshotKeys {
     public static let live = "live"
     /// `GET /api/live/groups`.
     public static let liveGroups = "live:groups"
+    /// `GET /api/live/recordings`.
+    public static let liveRecordings = "live:recordings"
     /// `GET /api/requests/summary`.
     public static let requests = "requests:summary"
 

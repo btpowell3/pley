@@ -630,6 +630,11 @@ impl Api {
         self.get_query("/api/live/guide", &query)
     }
 
+    /// The recordings the profile sees: those to come first, then the rest newest first.
+    pub fn live_recordings(&self) -> Result<Vec<LiveRecording>, ApiError> {
+        self.get("/api/live/recordings")
+    }
+
     /// Marks a channel a favorite, or not.
     pub fn set_live_favorite(&self, channel: i64, favorite: bool) -> Result<(), ApiError> {
         self.act(

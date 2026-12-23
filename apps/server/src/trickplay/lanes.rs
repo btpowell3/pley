@@ -91,6 +91,8 @@ pub(super) enum Why {
     Transcode,
     /// A title someone opened reads the same disk.
     Opened,
+    /// It is to be deleted.
+    Deleted,
 }
 
 impl Why {
@@ -99,6 +101,7 @@ impl Why {
             Why::Playing => "something plays",
             Why::Transcode => "something is transcoded",
             Why::Opened => "a title someone opened goes first",
+            Why::Deleted => "it is being deleted",
         }
     }
 }

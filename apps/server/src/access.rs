@@ -35,7 +35,7 @@ fn sees_all(user: &AuthUser) -> bool {
 /// The libraries a non-administrator `user_id` may open (`all`: every
 /// library they may), binding `all` then the user id twice.
 const OPEN: &str = "SELECT id FROM libraries
-     WHERE (? OR id IN (SELECT library_id FROM user_libraries WHERE user_id = ?))
+     WHERE kind <> 'recordings' AND (? OR id IN (SELECT library_id FROM user_libraries WHERE user_id = ?))
        AND NOT (labels_pending
                 AND EXISTS (SELECT 1 FROM user_label_rules WHERE user_id = ? AND kind = 'hide'))";
 
@@ -63,7 +63,7 @@ pub async fn library_ids(db: &Db, user: &AuthUser) -> sqlx::Result<Option<Vec<i6
     }
     let open = match open {
         Some(ids) => ids,
-        None => sqlx::query_scalar("SELECT id FROM libraries").fetch_all(&db.read).await?,
+        None => sqlx::query_scalar("SELECT id FROM libraries WHERE kind <> 'recordings'").fetch_all(&db.read).await?,
     };
     Ok(Some(open.into_iter().filter(|id| !withheld.contains(id)).collect()))
 }
@@ -172,7 +172,7 @@ pub async fn set_own_order(db: &Db, user: &AuthUser, ids: &[i64]) -> sqlx::Resul
     // and no access changes, in between.
     let mut tx = db.write.begin().await?;
     let open: Vec<i64> = if sees_all(user) {
-        sqlx::query_scalar("SELECT id FROM libraries").fetch_all(&mut *tx).await?
+        sqlx::query_scalar("SELECT id FROM libraries WHERE kind <> 'recordings'").fetch_all(&mut *tx).await?
     } else {
         sqlx::query_scalar(OPEN).bind(user.all_libraries).bind(user.id).bind(user.id).fetch_all(&mut *tx).await?
     };

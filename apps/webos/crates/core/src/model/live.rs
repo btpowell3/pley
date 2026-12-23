@@ -5,10 +5,12 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Control, DeviceKind, is_false, nd};
+use super::{Control, DeviceKind, is_false, nd, wire_enum};
+use crate::recordings::{LiveViews, live_views};
 
 /// `GET /api/live`: whether to show Live TV. `allowed`: it is open to this
-/// profile; `available`: and it has channels (the rail shows it then).
+/// profile; `available`: and it has channels; `has_recordings`: the profile
+/// sees recordings. The rail shows Live TV with either ([`LiveSummary::shown`]).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct LiveSummary {
     #[serde(default, deserialize_with = "nd")]
@@ -23,6 +25,74 @@ pub struct LiveSummary {
     /// The channels watched last, newest first.
     #[serde(default, deserialize_with = "nd")]
     pub recent: Vec<i64>,
+    /// The profile sees recordings (its own, or those shared with it), recording on or not. A
+    /// server from before recordings leaves it out.
+    #[serde(default, deserialize_with = "nd")]
+    pub has_recordings: bool,
+}
+
+impl LiveSummary {
+    /// Its views ([`live_views`]).
+    pub fn views(&self) -> LiveViews {
+        live_views(self.available, self.has_recordings)
+    }
+
+    /// Whether Live TV shows: it has channels, or recordings to play.
+    pub fn shown(&self) -> bool {
+        self.views().shown
+    }
+}
+
+wire_enum! {
+    /// Where a recording is (`LiveRecording.state`).
+    pub enum RecordingState or Unknown {
+        #[default]
+        Scheduled = "scheduled",
+        Recording = "recording",
+        Done = "done",
+        Failed = "failed",
+        /// Its file is gone.
+        Deleted = "deleted",
+        /// Its file isn't where it was.
+        Missing = "missing",
+        /// A state a newer server added.
+        Unknown = "unknown",
+    }
+}
+
+/// A recording of `GET /api/live/recordings` (docs/API.md, "Recordings"), with the fields the
+/// app's Recordings view uses; the others are left out. Times are unix seconds.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct LiveRecording {
+    pub id: i64,
+    #[serde(default, deserialize_with = "nd")]
+    pub state: RecordingState,
+    /// Its item once done: it plays through `/api/items/{id}` and `/api/playback`, and
+    /// `/api/items/{id}/images/thumb` is its picture.
+    pub item_id: Option<i64>,
+    #[serde(default, deserialize_with = "nd")]
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub season: Option<i64>,
+    pub episode: Option<i64>,
+    /// The program's start, as the guide had it.
+    #[serde(default, deserialize_with = "nd")]
+    pub start: i64,
+    #[serde(default, deserialize_with = "nd")]
+    pub channel_name: String,
+    /// The guide names it a film.
+    #[serde(default, deserialize_with = "nd")]
+    pub film: bool,
+    /// What the recordings of one show share (its title, folded).
+    #[serde(default, deserialize_with = "nd")]
+    pub group: String,
+    /// Where the profile stopped watching it.
+    #[serde(default, deserialize_with = "nd")]
+    pub position_ms: i64,
+    #[serde(default, deserialize_with = "nd")]
+    pub watched: bool,
+    /// How long it plays, once done.
+    pub duration_ms: Option<i64>,
 }
 
 /// A program of the guide. Times are unix seconds.
@@ -302,7 +372,8 @@ impl LivePlan {
 
 /// A connection of a source whose connections are all in use (a `409`'s
 /// `connections`): the channel it watches, who (named to administrators
-/// only), how many, whether only you do, and whether you may take it over.
+/// only), how many, whether only you do, whether a recording holds it (watched
+/// or not), and whether you may take it over: never one a recording holds.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BusyConnection {
     #[serde(default, deserialize_with = "nd")]
@@ -315,6 +386,9 @@ pub struct BusyConnection {
     pub people: i64,
     #[serde(default, deserialize_with = "nd")]
     pub yours: bool,
+    /// A server from before recordings leaves it out.
+    #[serde(default, deserialize_with = "nd")]
+    pub recording: bool,
     #[serde(default, deserialize_with = "nd")]
     pub can_take_over: bool,
 }

@@ -2,7 +2,8 @@
   "title": "直播电视",
   "tabs": {
     "guide": "节目指南",
-    "channels": "频道"
+    "channels": "频道",
+    "recordings": "录制"
   },
   "categories": {
     "title": "分类",
@@ -102,9 +103,19 @@
     "stoppedByAdmin": "直播电视已被服务器管理员停止。",
     "stoppedElsewhere": "直播电视已从另一台设备停止。",
     "you": "你，在另一台设备上",
+    "recording": "录制中",
     "someoneElse": "其他人",
     "people_other": "{{count, number}} 人",
-    "connectionsWatching_other": "它的 {{count, number}} 个连接正在观看：",
+    "connectionsWatching_other": "它的 {{count, number}} 个连接正在使用：",
     "joinHint": "正在被观看的频道可以加入观看，或等其中一个停止后再试。"
+  },
+  "recordings": {
+    "recent": "最近录制",
+    "shows": "节目",
+    "films": "电影",
+    "emptyTitle": "还没有录制内容",
+    "emptyHint": "在 Pley 网页版的节目指南中录制的节目会显示在这里。",
+    "didntLoad": "录制内容未能加载",
+    "episodes_other": "{{count, number}} 集"
   }
 }

@@ -65,11 +65,12 @@
     <string name="tv_live_player_groups">Grupy kanałów</string>
     <string name="tv_live_player_change_group">Zmień grupę</string>
     <plurals name="tv_live_player_connections_watching">
-        <item quantity="one">Kto ogląda na jedynym połączeniu:</item>
-        <item quantity="few">Kto ogląda na %1$d połączeniach:</item>
-        <item quantity="many">Kto ogląda na %1$d połączeniach:</item>
-        <item quantity="other">Kto ogląda na %1$d połączenia:</item>
+        <item quantity="one">Jedyne połączenie jest w użyciu:</item>
+        <item quantity="few">Wszystkie połączenia (%1$d) są w użyciu:</item>
+        <item quantity="many">Wszystkie połączenia (%1$d) są w użyciu:</item>
+        <item quantity="other">Wszystkie połączenia (%1$d) są w użyciu:</item>
     </plurals>
+    <string name="tv_live_player_recording">Nagrywanie</string>
     <string name="tv_live_player_held_by_you">Ty, na innym urządzeniu</string>
     <plurals name="tv_live_player_held_by_people">
         <item quantity="one">Ktoś inny</item>
@@ -95,4 +96,11 @@
     <string name="tv_live_player_unavailable">Kanał %1$s nie nadaje</string>
     <string name="tv_live_player_offline">Nie można połączyć się z twoim serwerem</string>
     <string name="tv_live_player_failed">Nie udało się uruchomić kanału %1$s</string>
+    <string name="tv_livetv_recordings">Nagrania</string>
+    <string name="tv_livetv_recordings_recent">Ostatnio nagrane</string>
+    <string name="tv_livetv_recordings_shows">Programy</string>
+    <string name="tv_livetv_recordings_films">Filmy</string>
+    <string name="tv_livetv_recordings_empty_title">Nic jeszcze nie nagrano</string>
+    <string name="tv_livetv_recordings_empty_hint">Tu pojawiają się programy nagrane z Programu TV w aplikacji internetowej Pley.</string>
+    <string name="tv_livetv_recordings_failed">Nie udało się wczytać nagrań</string>
 </resources>

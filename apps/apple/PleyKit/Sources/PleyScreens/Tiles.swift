@@ -119,3 +119,53 @@ public struct Tile: Identifiable, Hashable, Sendable {
         return out
     }
 }
+
+extension Tile {
+    /// `recording` as a wide tile, which plays it: its title, the line
+    /// `RecordingRules.line` writes, its picture, its progress or its check.
+    public init(recording: LiveRecording) {
+        var item = ItemSummary(id: recording.itemId ?? 0, libraryId: 0, kind: recording.film ? .movie : .episode,
+                               title: recording.title)
+        item.parentIndex = recording.season
+        item.index = recording.episode
+        item.durationMs = recording.durationMs
+        item.userState.positionMs = recording.watched ? 0 : recording.positionMs
+        item.userState.watched = recording.watched
+        self.item = item
+        shape = .landscape
+        title = recording.title
+        subtitle = RecordingRules.line(recording)
+        pictures = recording.itemId.map { [RecordingRules.picture($0)] } ?? []
+        progress = RecordingRules.progress(recording)
+        watched = recording.watched
+        unwatched = 0
+        badges = []
+        spokenLabel = [recording.title, RecordingRules.spokenLine(recording)].filter { !$0.isEmpty }
+            .joined(separator: ", ")
+        // "watched", or the time left.
+        spokenValue = Words.tileSpoken(item).value
+    }
+
+    /// `show` as a wide tile, which opens its page: its newest recording's
+    /// picture, its title, "N episodes", and its unwatched count.
+    public init(show: RecordingShow) {
+        let latest = show.latest
+        var item = ItemSummary(id: latest.itemId ?? 0, libraryId: 0, kind: .show, title: show.title)
+        item.leafCount = show.count
+        item.viewedLeafCount = show.count - show.unwatched
+        item.userState.watched = show.unwatched == 0
+        self.item = item
+        shape = .landscape
+        title = show.title
+        subtitle = RecordingWords.episodes(show.count)
+        pictures = latest.itemId.map { [RecordingRules.picture($0)] } ?? []
+        progress = 0
+        watched = show.unwatched == 0
+        unwatched = show.unwatched
+        badges = []
+        // "Quiz Night, 2 episodes" and "1 unwatched episode", or "watched".
+        let spoken = Words.tileSpoken(item)
+        spokenLabel = spoken.label
+        spokenValue = spoken.value
+    }
+}

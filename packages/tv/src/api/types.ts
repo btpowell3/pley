@@ -525,6 +525,8 @@ export type ServerEvent =
   | { type: "live_tuners_changed" }
   /** Someone took over the connection of live channel `channel_id`: every viewer of it on this account was ended, and `message` says why (docs/API.md, "Live TV"). */
   | { type: "live_taken_over"; session_id: string; channel_id: Id; message: string | null }
+  /** The profile's recordings changed (theirs, and administrators'): Live TV's summary and Recordings ask again. */
+  | { type: "live_recordings_changed" }
   /** Any change of a request (its stage included); all three null when many changed (after Your requests was seen elsewhere). */
   | { type: "requests_changed"; request_id?: Id | null; kind?: TitleKind | null; tmdb_id?: number | null }
   /** Ready to watch, or some seasons of a show are (`complete` false, `seasons` the ones newly ready); `item_id` as this profile can open it. */
@@ -560,6 +562,39 @@ export interface LiveSummary {
   sources: number;
   /** The channels watched last, newest first. */
   recent: Id[];
+  /**
+   * This profile sees recordings (recording on or not): Live TV shows for
+   * them alone without channels. Missing from what a build before
+   * recordings kept: none.
+   */
+  has_recordings?: boolean;
+}
+
+/**
+ * `GET /api/live/recordings`: a recording the profile sees, as far as the
+ * TV uses it (docs/API.md, "Recordings"). Only one `done`, with an item,
+ * plays: through `/api/items/{item_id}` and `/api/playback`, never its
+ * item page.
+ */
+export interface LiveRecording {
+  id: Id;
+  state: "scheduled" | "recording" | "done" | "failed" | "deleted" | "missing";
+  item_id: Id | null;
+  title: string;
+  subtitle: string | null;
+  season: number | null;
+  episode: number | null;
+  /** When the program starts, as the guide had it. */
+  start: Timestamp;
+  channel_name: string;
+  /** The guide names it a film. */
+  film: boolean;
+  /** Shared by the recordings of one show (its title, folded). */
+  group: string;
+  /** Where this profile stopped watching it. */
+  position_ms: number;
+  watched: boolean;
+  duration_ms: number | null;
 }
 
 export interface LiveProgram {
@@ -670,7 +705,9 @@ export interface LiveBusyConnection {
   people: number;
   /** Only you watch it (on another device). */
   yours: boolean;
-  /** You may take it over: it's yours, or you're an administrator and nobody watching it is. */
+  /** A scheduled recording holds it, whoever watches it too: nobody takes it over. */
+  recording: boolean;
+  /** You may take it over: it's yours, or you're an administrator and nobody watching it is, and nothing records it. */
   can_take_over: boolean;
 }
 

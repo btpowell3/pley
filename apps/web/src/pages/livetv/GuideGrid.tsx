@@ -431,6 +431,14 @@ function ProgramCell({
             ) : program.is_new ? (
               <span className="shrink-0 rounded-sm bg-accent/20 px-1 text-[9px] font-bold uppercase leading-[14px] text-accent">{t("new", { ns: "livetv" })}</span>
             ) : null}
+            {program.recording ? (
+              <span
+                role="img"
+                aria-label={t(`recordings.marks.${program.recording}`, { ns: "livetv" })}
+                title={t(`recordings.marks.${program.recording}`, { ns: "livetv" })}
+                className={cn("size-2 shrink-0 rounded-full", program.recording === "conflict" || program.recording === "waiting" ? "bg-warning" : "bg-danger")}
+              />
+            ) : null}
             <span className={cn("truncate text-sm", airing ? "font-semibold" : "font-medium")}>{program.title}</span>
           </div>
           <div className="truncate text-xs tabular-nums text-subtle">

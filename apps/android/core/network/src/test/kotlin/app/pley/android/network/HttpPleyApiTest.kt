@@ -315,6 +315,7 @@ class HttpPleyApiTest {
                 liveGuide(1761742800, 1761764400, listOf(1, 2))
             },
             Golden("liveGroups", json("live/groups.json"), "GET /api/live/groups") { liveGroups() },
+            Golden("liveRecordings", json("live/recordings.json"), "GET /api/live/recordings") { liveRecordings() },
             Golden("liveBrowse (defaults)", json("live/browse.json"), "GET /api/live/browse?category=all&offset=0&limit=100") { liveBrowse(LiveCategory.All) },
             Golden(
                 "liveBrowse (a group, searched)",

@@ -35,7 +35,7 @@ Pley is now at `http://<your server>:7539`. In the apps, type that address
 when they ask for a server.
 
 Pley keeps its data in `/var/lib/pley`, the only folder the unit lets it
-write in. After a change to the unit, run `sudo systemctl daemon-reload` and
+write in ([recordings](#recording-live-tv) can go elsewhere). After a change to the unit, run `sudo systemctl daemon-reload` and
 `sudo systemctl restart pley`.
 
 On a desktop, you can run Pley as yourself instead of as a service: skip
@@ -65,6 +65,24 @@ sudo systemctl disable --now pley
 sudo rm /etc/systemd/system/pley.service /usr/local/bin/pley /usr/local/bin/pley-transcoder
 sudo systemctl daemon-reload
 ```
+
+## Recording Live TV
+
+Recordings go in `recordings` in the data folder, where the unit lets Pley
+write. To put them on another disk, choose the **Recordings folder** in
+**Settings → Live TV → Recording**, give the `pley` user write access to it,
+and let the service write there with a drop-in (`sudo systemctl edit pley`):
+
+```ini
+[Service]
+ReadWritePaths=-/srv/recordings
+```
+
+Then run `sudo systemctl restart pley`. The `-` lets Pley start while that
+disk is away: only recordings fail then, and say why. **Check**, beside the
+folder in Settings, says whether Pley can write there. Recordings take the
+permissions of the folder they're written in, so other apps that can read it
+can read them too.
 
 ## FFmpeg
 

@@ -19,3 +19,5 @@ export const discoverUrl = (q?: string) => `/discover${q?.trim() ? `?q=${encodeU
 /** A movie or show on TMDB, to ask for (TMDB's id). */
 export const titleUrl = (kind: "movie" | "show", tmdbId: number) => `/discover/${kind}/${tmdbId}`;
 export const requestsUrl = "/requests";
+/** Live TV's recordings, whichever of its views was open last. */
+export const recordingsUrl = "/live?view=recordings";

@@ -27,8 +27,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** How a Live TV page shows the channels: the guide (channels by time) or cards. */
-enum class LiveView { Guide, Channels }
+/**
+ * What a Live TV page shows: the guide (channels by time), the channels as
+ * cards, or the recordings. Only the first two are kept for the profile
+ * ([LiveTv.keptView]): coming back, Live TV opens on the one kept.
+ */
+enum class LiveView { Guide, Channels, Recordings }
 
 /** A region ("UK") gathering its groups ("UK| Sport", "UK| News"…), with their channels' [count]. */
 data class GroupRegion(val region: String, val groups: List<LiveGroup>, val count: Int)
@@ -66,6 +70,35 @@ object LiveTv {
 
     /** How far ahead the guide goes from where it starts. */
     const val GUIDE_SPAN_S = 48 * 3600L
+
+    /**
+     * The views Live TV offers (packages/tv/test/fixtures/recordings.json,
+     * `live`): with channels ([available]) the guide and the channels, and
+     * the recordings while there are some ([hasRecordings]); without
+     * channels, the recordings alone. With neither, Live TV has no way in,
+     * and a page still open has the guide and the channels, which say that
+     * there are none.
+     */
+    fun views(available: Boolean, hasRecordings: Boolean): List<LiveView> = when {
+        hasRecordings && !available -> listOf(LiveView.Recordings)
+        hasRecordings -> listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings)
+        else -> listOf(LiveView.Guide, LiveView.Channels)
+    }
+
+    /**
+     * The view Live TV shows: Recordings while there are some, once chosen
+     * ([recordings]) or without channels; else the one [kept], Guide or
+     * Channels.
+     */
+    fun shownView(available: Boolean, hasRecordings: Boolean, kept: LiveView, recordings: Boolean): LiveView =
+        if (hasRecordings && (!available || recordings)) LiveView.Recordings else kept
+
+    /** [name], kept for the profile, as a view to open on: Guide or Channels, never Recordings; `null` for anything else. */
+    fun keptView(name: String?): LiveView? = when (name) {
+        LiveView.Guide.name -> LiveView.Guide
+        LiveView.Channels.name -> LiveView.Channels
+        else -> null
+    }
 
     /** The regions of two or more groups, alphabetically, then the rest in the provider's order; one list with fewer than two regions. */
     fun groupSections(groups: List<LiveGroup>): GroupSections {

@@ -82,6 +82,22 @@ class HttpPleyApiErrorsTest {
         assertEquals(2L, held.channelId)
         assertEquals("Sport 1080i", held.channelName)
         assertTrue(held.yours && held.canTakeOver)
+        // Without the field (an older server): no recording.
+        assertFalse(held.recording)
+    }
+
+    @Test
+    fun aConnectionARecordingHoldsSaysSo() = runTest {
+        server.enqueue(
+            MockPley.json(
+                """{"code":"conflict","message":"In use.","connections":[{"channel_id":2,"channel_name":"Sport 1080i","watchers":[],"people":0,"yours":false,"recording":true,"can_take_over":false}]}""",
+                code = 409,
+            ),
+        )
+        val held = failing<ApiException> { api.watchChannel(1, app.pley.android.model.WatchRequest("android-1")) }.connections.single()
+        assertTrue(held.recording)
+        assertFalse(held.canTakeOver)
+        assertEquals(0, held.people)
     }
 
     @Test

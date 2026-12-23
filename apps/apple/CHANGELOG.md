@@ -189,6 +189,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   offers only Original.
 - On Apple TV:
   - Home shows the backdrop of the title you rest on behind the page.
+- Live TV has Recordings, beside Guide and Channels: recorded shows and films play from there, resuming
+  where you stopped.
 
 ### Changed
 

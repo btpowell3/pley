@@ -90,6 +90,12 @@ public class FocusItem : FocusNode
     }
 }
 
+/// <summary>Where focus was in a group, to come back to on rows drawn again (<see cref="FocusGroup.RememberSpot"/>).</summary>
+/// <param name="Group">The name of the group the item was in: its row's heading.</param>
+/// <param name="Item">The item's own name.</param>
+/// <param name="At">Its place in that group.</param>
+public sealed record FocusSpot(string? Group, string? Item, int At);
+
 /// <summary>
 /// A group of focus nodes laid out along an <see cref="Axis"/>. It remembers the child focused
 /// last, so coming back to it lands there (Android's focusRestorer, D-pad rule 2).
@@ -124,6 +130,47 @@ public class FocusGroup : FocusNode
     public void RememberChild(int index)
     {
         if (index >= 0 && index < children.Count) Last = index;
+    }
+
+    /// <summary>Where coming back to the group lands, in whichever group inside it; null when it remembers nowhere.</summary>
+    public FocusSpot? LastSpot
+    {
+        get
+        {
+            if (Last < 0 || Last >= children.Count) return null;
+            return children[Last] is FocusItem item ? new FocusSpot(Name, item.Name, Last) : ((FocusGroup)children[Last]).LastSpot;
+        }
+    }
+
+    /// <summary>
+    /// Coming back lands on <paramref name="spot"/> again, its rows drawn again meanwhile: on its item,
+    /// or once that is gone (a recording deleted), on the one that took its place in its row, the last
+    /// one at the row's end; false when the row went too.
+    /// </summary>
+    public bool RememberSpot(FocusSpot spot) => (spot.Item != null && RememberItem(spot.Item)) || RememberPlace(spot);
+
+    bool RememberItem(string name)
+    {
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (children[i] is FocusItem item ? item.Name != name : !((FocusGroup)children[i]).RememberItem(name)) continue;
+            Last = i;
+            return true;
+        }
+        return false;
+    }
+
+    bool RememberPlace(FocusSpot spot)
+    {
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (children[i] is not FocusGroup group) continue;
+            if (group.Name == spot.Group && group.children.Count > 0 && group.children[0] is FocusItem) group.Last = Math.Min(spot.At, group.children.Count - 1);
+            else if (!group.RememberPlace(spot)) continue;
+            Last = i;
+            return true;
+        }
+        return false;
     }
 
     public IReadOnlyList<FocusNode> Children => children;

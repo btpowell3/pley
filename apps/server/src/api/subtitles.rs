@@ -16,7 +16,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::api::items::item_or_404;
+use crate::api::items::playable_or_404;
 use crate::auth::AuthUser;
 use crate::catalog::{self, FileRow, ItemRow};
 use crate::error::{ApiResult, AppError};
@@ -31,7 +31,7 @@ const HASH_TIME: Duration = Duration::from_secs(10);
 
 /// A title that plays as video, and the file of it asked for (its first).
 async fn video_file(state: &AppState, user: &AuthUser, id: i64, file_id: Option<i64>) -> ApiResult<(ItemRow, FileRow)> {
-    let row = item_or_404(state, user.id, id).await?;
+    let row = playable_or_404(state, user, id).await?;
     if !matches!(row.kind.as_str(), "movie" | "episode" | "extra") {
         return Err(AppError::bad_request("only movies, episodes and extras have subtitles"));
     }
@@ -248,7 +248,7 @@ pub async fn delete(
     user: AuthUser,
     Path((id, index)): Path<(i64, i64)>,
 ) -> ApiResult<StatusCode> {
-    let row = item_or_404(&state, user.id, id).await?;
+    let row = playable_or_404(&state, &user, id).await?;
     let files = catalog::files_for_item(&state.db, row.id).await?;
     let (file, sub) = subtitles::find(&files, index)
         .ok_or_else(|| AppError::not_found("this title has no added subtitles with that index"))?;

@@ -125,10 +125,40 @@ private func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
         })
         guard case .failed(let trouble) = live.state.phase else { return }
         #expect(trouble.connections.first?.canTakeOver == true)
+        #expect(trouble.connections[0].offersTakeOver && trouble.connections[0].holder == nil)
+        #expect(trouble.joinHint == nil)
         #expect(trouble.title(channel: "News") == "All connections are in use")
         live.retry(takeOver: trouble.connections[0].channelId)
         #expect(await eventually { engine.loads.count == 1 })
         #expect(server.liveSessions.values.sorted() == [1])
+    }
+
+    @Test func aRecordingsConnectionSaysSoAndIsNeverOffered() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.holdLiveConnection(2, recording: true)
+        let live = playback(server, engines: [FakeLiveEngine()])
+        live.tune(1)
+        #expect(await eventually {
+            if case .failed(let trouble) = live.state.phase { return trouble.kind == .busy }
+            return false
+        })
+        guard case .failed(let trouble) = live.state.phase else { return }
+        let connection = try #require(trouble.connections.first)
+        #expect(connection.recording && connection.holder == "Recording" && !connection.offersTakeOver)
+        #expect(trouble.joinHint
+                    == "A channel already being watched can be joined, or try again once one is stopped.")
+        // Whatever the server says, a recording's connection isn't offered; another one still is.
+        let recorded = BusyConnection(channelId: 2, channelName: "Sport", recording: true, canTakeOver: true)
+        let watched = BusyConnection(channelId: 3, channelName: "News", canTakeOver: true)
+        let mixed = LiveTrouble(kind: .busy, message: "", connections: [recorded, watched])
+        #expect(mixed.connections.map(\.offersTakeOver) == [false, true] && mixed.joinHint == nil)
+        // Who watches the channel too, where the server names them.
+        let joined = BusyConnection(channelId: 2, channelName: "Sport", watchers: ["anna", "ben"], people: 2,
+                                    recording: true)
+        #expect(joined.holder == "Recording · anna, ben")
+        #expect(recorded.holder == "Recording" && watched.holder == nil)
+        #expect(LiveTrouble(kind: .stopped, message: "").joinHint == nil)
     }
 
     @Test func troubleHasAndroidsKinds() {

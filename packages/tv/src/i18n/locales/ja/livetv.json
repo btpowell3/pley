@@ -2,6 +2,16 @@
   "title": "ライブTV",
   "guideTab": "番組表",
   "channels": "チャンネル",
+  "recordings": {
+    "tab": "録画",
+    "recent": "最近の録画",
+    "shows": "番組",
+    "films": "映画",
+    "emptyTitle": "まだ録画はありません",
+    "emptyHint": "PleyのWebアプリの番組表で録画した番組がここに表示されます。",
+    "didntLoad": "録画を読み込めませんでした",
+    "episodeCount_other": "{{count, number}}話"
+  },
   "live": "ライブ",
   "marks": {
     "live": "ライブ",
@@ -92,7 +102,7 @@
     "watchAgain": "もう一度視聴",
     "otherChannels": "他のチャンネル",
     "next": "次  {{time}} · {{title}}",
-    "connectionsWatching_other": "{{count}}件の接続が視聴中です：",
+    "connectionsWatching_other": "{{count}}件の接続が使用中です：",
     "watchHere": "代わりにここで視聴",
     "andMore": "他{{count}}件",
     "joinHint": "すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。",
@@ -104,6 +114,7 @@
   },
   "trouble": {
     "you": "あなた（別のデバイス）",
+    "recording": "録画中",
     "someoneElse": "他のユーザー",
     "people_other": "{{count}}人",
     "stopped": "ライブTVが停止しました",

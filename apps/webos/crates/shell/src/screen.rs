@@ -37,6 +37,9 @@ pub enum AppEvent {
     Changed,
     /// Live TV's channels or guide changed: its pages ask again.
     LiveChanged,
+    /// The profile's recordings changed: Live TV's Recordings asks again. The pages under the top
+    /// hear it too: a recorded show's closes under the player with its last recording.
+    RecordingsChanged,
     /// Requests changed (their events, or the summary moving while the events are down): pages
     /// that show requests or Discover's titles ask again, about one title (`kind:tmdb_id`) or any.
     RequestsChanged { title: Option<String> },
@@ -68,6 +71,13 @@ pub trait Screen {
 
     /// Hears what the shell tells pages ([`AppEvent`]).
     fn event(&mut self, _event: &AppEvent, _cx: &mut AppCx) {}
+
+    /// Whether what the page shows is gone (a recorded show whose last recording was deleted): the
+    /// shell closes it, on top or under another page. Asked every frame, under another page too,
+    /// where the page isn't drawn.
+    fn gone(&mut self, _cx: &mut AppCx) -> bool {
+        false
+    }
 
     /// How the page shows.
     fn chrome(&self) -> Chrome;

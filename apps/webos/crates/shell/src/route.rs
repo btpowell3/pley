@@ -228,8 +228,13 @@ pub enum Route {
     },
     /// Music playing now, with its queue.
     NowPlaying,
-    /// Live TV: the guide, or the channels as cards.
+    /// Live TV: the guide, the channels as cards, or the recordings.
     LiveTv,
+    /// A show's recordings, from Live TV's Recordings: its episodes, newest first. `group` is what
+    /// its recordings share (`LiveRecording.group`).
+    RecordedShow {
+        group: String,
+    },
     /// Discover: TMDB's lists and titles, for a profile that may ask for them.
     Discover,
     /// One of Discover's rows, whole.
@@ -313,6 +318,7 @@ impl Route {
             Route::Album { .. } => "album",
             Route::NowPlaying => "now-playing",
             Route::LiveTv => "live",
+            Route::RecordedShow { .. } => "recorded-show",
             Route::Discover => "discover",
             Route::DiscoverList { .. } => "discover-list",
             Route::DiscoverSearch { .. } => "discover-search",
@@ -359,6 +365,7 @@ impl Route {
             Route::Album { id, .. } => t!("shell.pages.album", id = id),
             Route::NowPlaying => t!("shell.rail.nowPlaying").into(),
             Route::LiveTv => t!("shell.rail.liveTv").into(),
+            Route::RecordedShow { group } => group.clone(),
             Route::Discover => t!("shell.rail.discover").into(),
             Route::DiscoverList { list } => t!("shell.pages.discoverList", list = list.as_str()),
             Route::DiscoverSearch { query } => t!("shell.pages.discoverSearch", query = query),
@@ -453,6 +460,10 @@ impl Route {
             "album" => Route::Album { id: id()?, track_id: b.and_then(|v| v.parse().ok()) },
             "now-playing" => Route::NowPlaying,
             "live" => Route::LiveTv,
+            // `recorded-show:<group>`.
+            "recorded-show" => {
+                Route::RecordedShow { group: [Some(a?), b].into_iter().flatten().collect::<Vec<_>>().join(":") }
+            }
             "discover" => Route::Discover,
             "discover-list" => Route::DiscoverList { list: DiscoverList::from_wire(a?) },
             "discover-search" => {
@@ -506,6 +517,7 @@ impl Route {
             Route::Album { id: 41, track_id: None },
             Route::NowPlaying,
             Route::LiveTv,
+            Route::RecordedShow { group: "quiznight".into() },
             Route::Discover,
             Route::DiscoverList { list: DiscoverList::Trending },
             Route::DiscoverSearch { query: "dune".into() },
@@ -534,7 +546,7 @@ mod tests {
         unique.sort_unstable();
         unique.dedup();
         assert_eq!(unique.len(), names.len(), "{names:?}");
-        assert_eq!(names.len(), 36);
+        assert_eq!(names.len(), 37);
     }
 
     #[test]
@@ -552,6 +564,8 @@ mod tests {
             Some(Route::Link { server: "http://10.0.0.2:7539".into() })
         );
         assert_eq!(Route::parse("player:12"), Some(Route::Player(PlayRequest::item(12))));
+        assert_eq!(Route::parse("recorded-show:quiznight"), Some(Route::RecordedShow { group: "quiznight".into() }));
+        assert_eq!(Route::parse("recorded-show"), None);
         assert_eq!(Route::parse("merged-collection:4,9"), Some(Route::MergedCollection { ids: vec![4, 9] }));
         assert_eq!(Route::parse("merged-collection:4,x"), None);
         assert_eq!(

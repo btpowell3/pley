@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Live TV has Recordings, beside Guide and Channels: recorded shows and
+  films play from there, resuming where you stopped.
+
 ## [0.1.27] - 2026-12-22
 
 ### Security

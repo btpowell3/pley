@@ -58,5 +58,11 @@
       "qualityProfile": "wybierz profil jakości dla aplikacji {{service}} w sekcji Ustawienia → Prośby",
       "rootFolder": "wybierz folder główny dla aplikacji {{service}} w sekcji Ustawienia → Prośby"
     }
+  },
+  "live": {
+    "takenForRecording": "Nagranie potrzebowało połączenia tego kanału.",
+    "movedToDevice": "Oglądanie przeniesiono na inne urządzenie: {{channel}}.",
+    "takenInHome": "{{name}} ogląda teraz {{channel}} na połączeniu tego kanału.",
+    "takenOver": "Ktoś inny potrzebował połączenia tego kanału, aby oglądać inny."
   }
 }

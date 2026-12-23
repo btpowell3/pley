@@ -202,6 +202,19 @@ impl AppState {
             transcoder.clone(),
             config.cache_dir(),
             config.silicondust.clone(),
+            crate::livetv::recordings::Recorder::new(
+                transcoder.clone(),
+                trickplay.clone(),
+                store.clone(),
+                (
+                    config.data_dir.clone(),
+                    config.recordings_dir.clone(),
+                    // Never a recordings folder, but for Pley's own in the
+                    // data folder: its data and its transcoder's.
+                    vec![config.data_dir.clone(), config.transcode_dir.clone()],
+                ),
+                sessions.clone(),
+            ),
         )
         .await?;
         let auth = AuthService::new(db.clone());
@@ -362,6 +375,8 @@ impl AppState {
 
     pub async fn shutdown(&self) {
         self.stopping.cancel();
+        // Recordings close their files before the database does.
+        self.live.stop_recordings().await;
         // External transcoders keep running: delete our jobs there. A managed
         // one stops all of its jobs itself when it shuts down.
         if !self.transcoder.is_managed() {

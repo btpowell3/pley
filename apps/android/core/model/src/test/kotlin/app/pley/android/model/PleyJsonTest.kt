@@ -39,6 +39,13 @@ class PleyJsonTest {
     }
 
     @Test
+    fun anItemIsALiveRecordingOnlyWhereTheServerSaysSo() {
+        val detail = """{"id":1,"library_id":2,"kind":"movie","title":"Paper Kites"}"""
+        assertFalse(PleyJson.decodeFromString(ItemDetail.serializer(), detail).liveRecording)
+        assertTrue(PleyJson.decodeFromString(ItemDetail.serializer(), detail.replace("}", ",\"live_recording\":true}")).liveRecording)
+    }
+
+    @Test
     fun explicitNullsReadAsNullOrTheDefault() {
         val text = """
             {"id":1,"library_id":2,"kind":"movie","title":"Arrival","sort_title":null,"year":null,"user_state":null,

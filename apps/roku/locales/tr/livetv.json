@@ -2,7 +2,8 @@
   "title": "Canlı TV",
   "tabs": {
     "guide": "Yayın akışı",
-    "channels": "Kanallar"
+    "channels": "Kanallar",
+    "recordings": "Kayıtlar"
   },
   "categories": {
     "title": "Kategoriler",
@@ -106,11 +107,22 @@
     "stoppedByAdmin": "Canlı TV, sunucunun yöneticisi tarafından durduruldu.",
     "stoppedElsewhere": "Canlı TV başka bir cihazdan durduruldu.",
     "you": "Siz, başka bir cihazda",
+    "recording": "Kaydediliyor",
     "someoneElse": "Başka biri",
     "people_one": "{{count, number}} kişi",
     "people_other": "{{count, number}} kişi",
     "connectionsWatching_one": "Tek bağlantısını kullanan:",
     "connectionsWatching_other": "{{count, number}} bağlantısını kullananlar:",
     "joinHint": "Zaten izlenen bir kanala katılabilir ya da biri durdurulunca tekrar deneyebilirsiniz."
+  },
+  "recordings": {
+    "recent": "Son kaydedilenler",
+    "shows": "Programlar",
+    "films": "Filmler",
+    "emptyTitle": "Henüz kayıt yok",
+    "emptyHint": "Pley web uygulamasının yayın akışından kaydedilen programlar burada görünür.",
+    "didntLoad": "Kayıtlar yüklenemedi",
+    "episodes_one": "{{count, number}} bölüm",
+    "episodes_other": "{{count, number}} bölüm"
   }
 }

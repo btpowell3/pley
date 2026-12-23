@@ -129,11 +129,16 @@ pub fn named_path(path: &str) -> Option<PathBuf> {
         .filter(|path| !path.components().any(|part| part == Component::ParentDir))
 }
 
+/// The kind of Live TV's recordings library: kept apart from every list of
+/// libraries, by-id route and scan (see [`recordings_library`]).
+pub const RECORDINGS: &str = "recordings";
+
+/// A library, unless it's the recordings library, which is Live TV's alone.
 pub async fn get_library(db: &Db, id: i64) -> sqlx::Result<Option<LibraryRow>> {
     sqlx::query_as(
         "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections,
                 custom_cover
-         FROM libraries WHERE id = ?",
+         FROM libraries WHERE id = ? AND kind <> 'recordings'",
     )
     .bind(id)
     .fetch_optional(&db.read)
@@ -148,15 +153,45 @@ pub async fn home_positions(db: &Db) -> sqlx::Result<Vec<(i64, i64)>> {
         .await
 }
 
-/// Every library, in the order administrators chose (see [`set_order`]).
+/// Every library, in the order administrators chose (see [`set_order`]),
+/// less the recordings library.
 pub async fn list_libraries(db: &Db) -> sqlx::Result<Vec<LibraryRow>> {
     sqlx::query_as(
         "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections,
                 custom_cover
-         FROM libraries ORDER BY position, name COLLATE NOCASE, id",
+         FROM libraries WHERE kind <> 'recordings' ORDER BY position, name COLLATE NOCASE, id",
     )
     .fetch_all(&db.read)
     .await
+}
+
+/// The id of the library Live TV's recordings are items of, made the first
+/// time it's asked for: one per server, with no folders (nothing scans it;
+/// the recorder adds each recording as it's done), never listed.
+pub async fn recordings_library(db: &Db) -> sqlx::Result<i64> {
+    if let Some(id) = sqlx::query_scalar("SELECT id FROM libraries WHERE kind = 'recordings' ORDER BY id LIMIT 1")
+        .fetch_optional(&db.read)
+        .await?
+    {
+        return Ok(id);
+    }
+    let mut tx = db.write.begin().await?;
+    // Made under the one writer: two asking at once make one.
+    if let Some(id) = sqlx::query_scalar("SELECT id FROM libraries WHERE kind = 'recordings' ORDER BY id LIMIT 1")
+        .fetch_optional(&mut *tx)
+        .await?
+    {
+        return Ok(id);
+    }
+    let id = sqlx::query_scalar(
+        "INSERT INTO libraries (id, name, kind, paths, created_at, position, tmdb_collections)
+         VALUES ((SELECT last + 1 FROM library_ids), 'Live TV recordings', 'recordings', '[]', ?, 0, 0) RETURNING id",
+    )
+    .bind(crate::util::now())
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(id)
 }
 
 /// Lists the libraries in the order of `ids`, the same for every user.
@@ -166,7 +201,8 @@ pub async fn set_order(db: &Db, ids: &[i64]) -> sqlx::Result<bool> {
     // Checked and written under the one writer: no library comes or goes
     // in between.
     let mut tx = db.write.begin().await?;
-    let mut current: Vec<i64> = sqlx::query_scalar("SELECT id FROM libraries").fetch_all(&mut *tx).await?;
+    let mut current: Vec<i64> =
+        sqlx::query_scalar("SELECT id FROM libraries WHERE kind <> 'recordings'").fetch_all(&mut *tx).await?;
     let mut listed = ids.to_vec();
     current.sort_unstable();
     listed.sort_unstable();

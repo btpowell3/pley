@@ -2,6 +2,17 @@
   "title": "Canlı TV",
   "guideTab": "Yayın akışı",
   "channels": "Kanallar",
+  "recordings": {
+    "tab": "Kayıtlar",
+    "recent": "Son kaydedilenler",
+    "shows": "Programlar",
+    "films": "Filmler",
+    "emptyTitle": "Henüz kayıt yok",
+    "emptyHint": "Pley web uygulamasının yayın akışından kaydedilen programlar burada görünür.",
+    "didntLoad": "Kayıtlar yüklenemedi",
+    "episodeCount_one": "{{count, number}} bölüm",
+    "episodeCount_other": "{{count, number}} bölüm"
+  },
   "live": "Canlı",
   "marks": {
     "live": "CANLI",
@@ -109,6 +120,7 @@
   },
   "trouble": {
     "you": "Siz, başka bir cihazda",
+    "recording": "Kaydediliyor",
     "someoneElse": "Başka biri",
     "people_one": "{{count}} kişi",
     "people_other": "{{count}} kişi",

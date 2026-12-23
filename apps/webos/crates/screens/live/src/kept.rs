@@ -1,4 +1,5 @@
-//! What Live TV remembers (`LiveTvViews.kt`): the view (the guide or the cards), the category and the
+//! What Live TV remembers (`LiveTvViews.kt`): the view (the guide or the cards, never the
+//! recordings), the category and the
 //! channel watched last with the category it was played in, each under keys of their own per server
 //! and profile, so the page opens back as this profile left it on this server, after a restart too.
 //! Without a server and profile nothing is read or kept. Reads and writes go through the task pool:
@@ -24,7 +25,7 @@ pub fn last_watched_key(server: &str, profile: i64) -> String {
     format!("pley.live.lastWatched.{server}.{profile}")
 }
 
-/// How the page shows a category's channels.
+/// What the page shows: a category's channels, in the guide or as cards, or the recordings.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum View {
     /// The program guide.
@@ -32,14 +33,17 @@ pub enum View {
     Guide,
     /// The channels as cards.
     Channels,
+    /// The recordings, never kept: coming back to Live TV opens the guide or the cards.
+    Recordings,
 }
 
 impl View {
-    /// `guide` or `channels`, as kept.
+    /// `guide` or `channels`, as kept; `recordings` names its tab.
     pub fn key(self) -> &'static str {
         match self {
             View::Guide => "guide",
             View::Channels => "channels",
+            View::Recordings => "recordings",
         }
     }
 
@@ -89,9 +93,16 @@ fn keep(
     });
 }
 
-/// Keeps the view.
+/// Keeps the view; the recordings are never kept.
 pub fn keep_view(cx: &AppCx, view: View) {
-    keep(cx, view_key, "Live TV's view", move |store, key| store.set(key, view.key()));
+    if kept_view(view) {
+        keep(cx, view_key, "Live TV's view", move |store, key| store.set(key, view.key()));
+    }
+}
+
+/// Whether `view` is one Live TV keeps: the guide or the cards.
+pub fn kept_view(view: View) -> bool {
+    view != View::Recordings
 }
 
 /// Keeps the category (a search is never kept).
@@ -138,6 +149,9 @@ mod tests {
         assert_eq!(View::parse(Some(View::Channels.key())), View::Channels);
         assert_eq!(View::parse(Some("guide")), View::Guide);
         assert_eq!(View::parse(None), View::Guide);
+        // The recordings are never opened on from what was kept.
+        assert_eq!(View::parse(Some("recordings")), View::Guide);
+        assert!(kept_view(View::Guide) && kept_view(View::Channels) && !kept_view(View::Recordings));
         for c in [Category::All, Category::Favorites, Category::Recent, Category::Group("UK| News".into())] {
             assert_eq!(page_category(&live_category(&c)), c);
         }

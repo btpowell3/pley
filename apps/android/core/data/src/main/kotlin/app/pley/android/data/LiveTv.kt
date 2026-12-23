@@ -8,6 +8,7 @@ import app.pley.android.model.LiveChannelPage
 import app.pley.android.model.LiveGroups
 import app.pley.android.model.LiveGuide
 import app.pley.android.model.LivePlan
+import app.pley.android.model.LiveRecording
 import app.pley.android.model.LiveSummary
 import app.pley.android.model.LiveWatching
 import app.pley.android.model.WatchRequest
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
 
 /**
  * Live TV (docs/API.md, "Live TV"): whether to show it, its groups, the
@@ -32,6 +34,9 @@ interface LiveTvRepository {
 
     /** The groups in the lineup's order, and how many channels are in all, marked and watched lately. */
     fun groups(): Flow<Loadable<LiveGroups>>
+
+    /** The recordings this profile sees, every state (docs/API.md, `LiveRecording`). */
+    fun recordings(): Flow<Loadable<List<LiveRecording>>>
 
     /** Page [page] ([PAGE] channels) of [category]'s channels matching [query]. */
     fun page(category: LiveCategory, query: String, page: Int): Flow<Loadable<LiveChannelPage>>
@@ -50,6 +55,9 @@ interface LiveTvRepository {
 
     /** Asks again for what's on and the groups' counts: a program ended, or the page came back. */
     fun refresh()
+
+    /** Asks again for the recordings: Retry, after they failed. */
+    fun refreshRecordings() {}
 
     /** A favorite channel or not: at once on screen, put back if the server refuses. */
     suspend fun setFavorite(channelId: Long, favorite: Boolean)
@@ -103,6 +111,8 @@ interface LiveTvRepository {
 
             override fun groups(): Flow<Loadable<LiveGroups>> = flowOf(Loadable.Ready(LiveGroups(), fresh = true))
 
+            override fun recordings(): Flow<Loadable<List<LiveRecording>>> = flowOf(Loadable.Ready(emptyList(), fresh = true))
+
             override fun page(category: LiveCategory, query: String, page: Int): Flow<Loadable<LiveChannelPage>> =
                 flowOf(Loadable.Ready(LiveChannelPage(), fresh = true))
 
@@ -148,6 +158,11 @@ internal class CachedLiveTv(private val cache: ResourceCache) : LiveTvRepository
 
     override fun groups(): Flow<Loadable<LiveGroups>> = cache.observe(groups)
 
+    // Kept as a snapshot too: the Recordings view opens at once, then shows what the server says.
+    private val recordings = Resource(SnapshotKeys.LIVE_RECORDINGS, ListSerializer(LiveRecording.serializer())) { api, _ -> api.liveRecordings() }
+
+    override fun recordings(): Flow<Loadable<List<LiveRecording>>> = cache.observe(recordings)
+
     override fun page(category: LiveCategory, query: String, page: Int): Flow<Loadable<LiveChannelPage>> {
         val q = query.trim()
         // A category's first page, unsearched, is what opens: it is kept on disk.
@@ -184,6 +199,8 @@ internal class CachedLiveTv(private val cache: ResourceCache) : LiveTvRepository
         key == SnapshotKeys.LIVE || key == SnapshotKeys.LIVE_GROUPS || key.startsWith("live:page:") ||
             key.startsWith("live:around:") || key.startsWith("live:channel:")
     }
+
+    override fun refreshRecordings() = cache.revalidate { key, _ -> key == SnapshotKeys.LIVE_RECORDINGS }
 
     override suspend fun setFavorite(channelId: Long, favorite: Boolean) {
         fun mark(c: LiveChannel) = if (c.id == channelId && c.favorite != favorite) c.copy(favorite = favorite) else c

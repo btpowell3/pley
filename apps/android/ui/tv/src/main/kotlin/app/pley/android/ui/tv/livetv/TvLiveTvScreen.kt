@@ -113,6 +113,7 @@ import app.pley.android.screens.livetv.ChannelPages
 import app.pley.android.ui.tv.search.TvSearchField
 import app.pley.android.screens.livetv.Landing
 import app.pley.android.screens.livetv.LivePage
+import app.pley.android.screens.livetv.LiveRecordingsViewModel
 import app.pley.android.screens.livetv.LiveTv
 import app.pley.android.screens.livetv.LiveTvEvent
 import app.pley.android.screens.livetv.LiveTvViewModel
@@ -137,9 +138,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Live TV on TV (the web's LiveTvPage, for a remote):
- * "Live TV" with the Guide and Channels tabs; down the left the
- * categories (Favorites, Recently watched, All channels, then the
- * provider's groups, those of a region under it, opened with OK); beside
+ * "Live TV" with the Guide and Channels tabs, and Recordings while there
+ * are some; down the left the categories (Favorites, Recently watched, All
+ * channels, then the provider's groups, those of a region under it, opened
+ * with OK); beside
  * them the chosen category's guide ([TvGuide], the page's first focus) or
  * tiles, a page of channels loaded at a time, opening on the channel last
  * watched. OK on a channel watches it; holding OK (or Menu) opens a side
@@ -148,9 +150,20 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * Back goes up a step at a time (Samsung's page, the web's search): the
  * guide back to now first, a search back to the category before, the
  * guide or the tiles to the categories, then the rail.
+ *
+ * Recordings ([TvRecordings]) takes the whole width under the tabs, with
+ * no categories; without channels it is the only tab, and the page opens
+ * on it. When the last recording goes while the page is open, its tab goes
+ * too: the view kept shows, with focus in it, or on its tab when it has
+ * nothing to focus. When the channels go and recordings stay, Recordings
+ * shows alone, with focus in its rows.
  */
 @Composable
-internal fun TvLiveTvScreen(vm: LiveTvViewModel = viewModel(factory = LiveTvViewModel.Factory)) {
+internal fun TvLiveTvScreen(
+    vm: LiveTvViewModel = viewModel(factory = LiveTvViewModel.Factory),
+    /** The Recordings view's, when it isn't the app's (tests'). */
+    recordings: LiveRecordingsViewModel? = null,
+) {
     val page by vm.state.collectAsStateWithLifecycle()
     val pages by vm.channels.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
@@ -182,9 +195,22 @@ internal fun TvLiveTvScreen(vm: LiveTvViewModel = viewModel(factory = LiveTvView
 
     /** Focus is in the guide or the tiles. */
     var inContent by remember { mutableStateOf(false) }
+
+    /** A view was chosen from the tabs: what it shows leaves focus on its tab. */
+    var viewChosen by remember { mutableStateOf(false) }
+    val recordingsTab = remember { FocusRequester() }
+    val recordingRows = remember { FocusRequester() }
+    val shownTab = remember { FocusRequester() }
+
+    /** Focus is anywhere on the page. */
+    var inPage by remember { mutableStateOf(false) }
+
+    /** The tab focus is on, whichever view shows. */
+    var focusedTab by remember { mutableStateOf<LiveView?>(null) }
+    val channelsShown = page.allowed && page.view != LiveView.Recordings
     // Composed before the guide's own Back (to now), which comes first; the side panel's after.
-    BackHandler(enabled = page.allowed && inContent) { toShownCategory() }
-    BackHandler(enabled = page.allowed && page.searching) { search.clearText() }
+    BackHandler(enabled = channelsShown && inContent) { toShownCategory() }
+    BackHandler(enabled = channelsShown && page.searching) { search.clearText() }
     LaunchedEffect(search) { snapshotFlow { search.text.toString() }.collect(vm::setQuery) }
     LaunchedEffect(vm) {
         vm.events.collect { event ->
@@ -201,7 +227,34 @@ internal fun TvLiveTvScreen(vm: LiveTvViewModel = viewModel(factory = LiveTvView
         },
     )
     val rail = LocalTvRailFocus.current
-    Box(Modifier.fillMaxSize().testTag(TV_LIVE_TV)) {
+    // Recordings gone with focus on its tab or in its rows: the guide or the tiles that take its place take focus as
+    // they are laid out. Where they don't (shown already, or empty), it goes to the tab of the view shown. So it does
+    // when the channels go with focus on one of their tabs, and Recordings shows already.
+    val views = page.views
+    val recordingsOffered = LiveView.Recordings in views
+    val goneTab = remember(views) { focusedTab?.takeIf { it !in views } }
+    var recordingsWereOffered by remember { mutableStateOf(false) }
+    LaunchedEffect(views) {
+        val went = recordingsWereOffered && !recordingsOffered
+        recordingsWereOffered = recordingsOffered
+        if (focusedTab == goneTab) focusedTab = null
+        if (!went && goneTab == null) return@LaunchedEffect
+        repeat(SETTLE_FRAMES) { withFrameNanos { } }
+        // Android may have handed the Recordings tab's focus to the first thing it found: a category, or the search.
+        val lost = !inPage || (goneTab == LiveView.Recordings && !inContent)
+        if (lost && rail?.keepsFocus != true) runCatching { shownTab.requestFocus() }
+    }
+    Box(Modifier.fillMaxSize().onFocusChanged { inPage = it.hasFocus }.testTag(TV_LIVE_TV)) {
+        // Under the title and the tabs, as a library's rows are: they pass beneath them as they scroll.
+        if (page.allowed && page.view == LiveView.Recordings) {
+            // Chosen from its tab, focus stays there. Shown as the channels went, its rows take it: what had it went too.
+            val takeFocus = remember { !viewChosen || views.size == 1 }
+            if (recordings != null) {
+                TvRecordings(takeFocus = takeFocus, tabFocus = recordingsTab, modifier = Modifier.focusRequester(recordingRows), vm = recordings)
+            } else {
+                TvRecordings(takeFocus = takeFocus, tabFocus = recordingsTab, modifier = Modifier.focusRequester(recordingRows))
+            }
+        }
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(start = PleyTv.Gutter, end = TvSafeArea.Horizontal, top = TvSafeArea.Vertical),
@@ -213,9 +266,28 @@ internal fun TvLiveTvScreen(vm: LiveTvViewModel = viewModel(factory = LiveTvView
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 if (page.allowed) {
-                    Row(Modifier.railOnLeftStopOnRight(rail).focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TvTab(stringResource(R.string.tv_livetv_guide), page.view == LiveView.Guide, { vm.setView(LiveView.Guide) })
-                        TvTab(stringResource(R.string.tv_livetv_channels), page.view == LiveView.Channels, { vm.setView(LiveView.Channels) })
+                    Row(Modifier.railOnLeftStopOnRight(rail).focusGroup().testTag(TV_LIVE_VIEWS), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (view in views) {
+                            // Each tab is its view's: it keeps focus as the tabs before it come and go.
+                            key(view) {
+                                TvTab(
+                                    stringResource(viewLabel(view)),
+                                    page.view == view,
+                                    {
+                                        viewChosen = true
+                                        vm.setView(view)
+                                    },
+                                    modifier = (if (view == LiveView.Recordings) Modifier.focusRequester(recordingsTab) else Modifier)
+                                        .then(if (view == page.view) Modifier.focusRequester(shownTab) else Modifier)
+                                        .onFocusChanged {
+                                            if (it.hasFocus) focusedTab = view else if (focusedTab == view) focusedTab = null
+                                        }
+                                        // The rows are drawn under the tabs, where Down alone doesn't find them.
+                                        .then(if (page.view == LiveView.Recordings) Modifier.focusProperties { down = recordingRows } else Modifier)
+                                        .testTag(TV_LIVE_VIEW + view.name),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -223,6 +295,7 @@ internal fun TvLiveTvScreen(vm: LiveTvViewModel = viewModel(factory = LiveTvView
                 TvMessage(stringResource(R.string.tv_livetv_not_allowed_title), stringResource(R.string.tv_livetv_not_allowed_body), top = 40.dp)
                 return@Column
             }
+            if (page.view == LiveView.Recordings) return@Column
             Row(Modifier.fillMaxSize().padding(top = 16.dp)) {
                 Categories(
                     page = page,
@@ -339,6 +412,13 @@ internal fun TvLiveTvScreen(vm: LiveTvViewModel = viewModel(factory = LiveTvView
             )
         }
     }
+}
+
+/** A view's tab. */
+private fun viewLabel(view: LiveView): Int = when (view) {
+    LiveView.Guide -> R.string.tv_livetv_guide
+    LiveView.Channels -> R.string.tv_livetv_channels
+    LiveView.Recordings -> R.string.tv_livetv_recordings
 }
 
 /** A category or search without channels: why, in its own words. */
@@ -830,7 +910,14 @@ private val GROUP_INSET = CATEGORY_INSET + 26.dp
 
 private const val NOTICE_MS = 4_000L
 
+/** Frames the view shown has to take focus, when Recordings went with it, before its tab does. */
+private const val SETTLE_FRAMES = 3
+
 internal const val TV_LIVE_TV = "pley.tv.live"
+internal const val TV_LIVE_VIEWS = "pley.tv.live.views"
+
+/** A view's tab, followed by its name: "pley.tv.live.view.Recordings". */
+internal const val TV_LIVE_VIEW = "pley.tv.live.view."
 internal const val TV_LIVE_CATEGORIES = "pley.tv.live.categories"
 internal const val TV_LIVE_SEARCH = "pley.tv.live.search"
 internal const val TV_LIVE_TILES = "pley.tv.live.tiles"

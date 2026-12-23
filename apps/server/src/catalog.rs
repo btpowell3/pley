@@ -30,11 +30,13 @@ macro_rules! me_cte {
 pub(crate) use me_cte;
 
 /// Whether item `i` (with parent `p` and grandparent `gp`) is visible to the
-/// user in `me`: library access, the profile's labels it never sees (and
+/// user in `me`: not one of Live TV's recordings (which only Live TV opens,
+/// see `LiveTv::may_open_recording`), library access, the profile's labels it never sees (and
 /// the libraries those labels are still on their way to), and its age limit
 /// unless a label it always sees is there, see [`crate::access`].
 /// The labels are only looked for when the profile has rules of that kind.
-pub(crate) const VISIBLE: &str = "((SELECT all_libs FROM me)
+pub(crate) const VISIBLE: &str = "i.library_id NOT IN (SELECT id FROM libraries WHERE kind = 'recordings')
+  AND ((SELECT all_libs FROM me)
        OR i.library_id IN (SELECT library_id FROM user_libraries WHERE user_id = (SELECT uid FROM me)))
   AND (NOT (SELECT hides FROM me)
        OR (i.library_id NOT IN (SELECT id FROM libraries WHERE labels_pending)
@@ -494,6 +496,10 @@ pub struct ItemDetail {
     pub crew: Vec<crate::people::Credit>,
     /// In the user's My List (movies and shows).
     pub in_watchlist: bool,
+    /// A Live TV recording: it plays, and has no page among the libraries'
+    /// titles (Live TV's Recordings lists it).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub live_recording: bool,
     /// Who wrote and reads an audiobook, and its series.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub book: Option<BookDetail>,
@@ -749,6 +755,18 @@ pub async fn is_visible(db: &Db, user_id: i64, item_id: i64) -> sqlx::Result<boo
         me_cte!()
     );
     sqlx::query_scalar(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(item_id).fetch_one(&db.read).await
+}
+
+/// Item `item_id` of Live TV's recordings library, which [`VISIBLE`] keeps
+/// out of everything: for those `LiveTv::may_open_recording` lets play it.
+pub async fn recording_item(db: &Db, user_id: i64, item_id: i64) -> sqlx::Result<Option<ItemRow>> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SUMMARY_SELECT} WHERE i.id = ? AND i.library_id IN (SELECT id FROM libraries WHERE kind = 'recordings')"
+    )))
+    .bind(user_id)
+    .bind(item_id)
+    .fetch_optional(&db.read)
+    .await
 }
 
 pub async fn item(db: &Db, user_id: i64, item_id: i64) -> sqlx::Result<Option<ItemRow>> {
@@ -1240,6 +1258,7 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
         cast,
         crew,
         in_watchlist: false,
+        live_recording: false,
         book,
     })
 }

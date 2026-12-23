@@ -19,6 +19,8 @@ struct TileRow: View {
     var focused: ((Tile) -> Void)?
     /// What the identifier starts with: `home.row`, `item.row`.
     var prefix = "home.row"
+    /// What choosing a tile does: a title's page, or Live TV's recordings'.
+    var choice = TileChoice.title
     let open: (Tile) -> Void
     /// The tile with the focus in this row, and the one that had it last.
     @FocusState private var focusedTile: Int?
@@ -26,7 +28,7 @@ struct TileRow: View {
 
     init(app: AppModel, key: String, title: String, shape: RowShape, tiles: [Tile], seeAll: (() -> Void)? = nil,
          remove: ((Tile) async -> Void)? = nil, focused: ((Tile) -> Void)? = nil, prefix: String = "home.row",
-         open: @escaping (Tile) -> Void) {
+         choice: TileChoice = .title, open: @escaping (Tile) -> Void) {
         self.app = app
         self.key = key
         self.title = title
@@ -36,6 +38,7 @@ struct TileRow: View {
         self.remove = remove
         self.focused = focused
         self.prefix = prefix
+        self.choice = choice
         self.open = open
     }
 
@@ -51,7 +54,7 @@ struct TileRow: View {
                         ArtworkTile(app: app, tile: tile, width: Metrics.tileWidth(shape), continueWatching: remove != nil,
                                     remove: remove.map { remove in { await remove(tile) } },
                                     focused: focused.map { focused in { focused(tile) } },
-                                    rowFocus: $focusedTile) { open(tile) }
+                                    rowFocus: $focusedTile, choice: choice) { open(tile) }
                     }
                     if let seeAll {
                         Button("See all", action: seeAll)

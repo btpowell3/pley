@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -305,6 +308,49 @@ class TvRowFocusTest {
             compose.waitForIdle()
             assertEquals("row ${it + 1}", 210f, focusedTop(), 1f)
         }
+    }
+
+    /** As a recorded show does when a new episode of it comes, first in its row. */
+    @Test
+    fun theRowGoesWithTheFocusedTileAsItMoves() {
+        prefetchAsOnATv()
+        val shown = tiles("A", 8)
+        var now by mutableStateOf(shown)
+        compose.setContent {
+            view = LocalView.current
+            rowA = rememberTvRowState()
+            TvTheme {
+                CompositionLocalProvider(LocalTvRailFocus provides rail, LocalKeyRepeatGate provides gate) {
+                    TvRowColumn(state = rememberTvRowColumnState(), contentPadding = PaddingValues(top = 172.dp), modifier = Modifier.fillMaxSize()) {
+                        item("a") { TvRow("a", "Row A", now, TileKind.Landscape, onOpen = {}, initialFocus = true, state = rowA) }
+                    }
+                }
+            }
+        }
+        showWindow(view)
+        compose.waitForIdle()
+        val home = focusedLeft()
+        compose.press(Key.DirectionRight, times = 6)
+        advance(2_000)
+        compose.focused().assertContentDescriptionEquals("A 7")
+
+        // To the front, from where the row stands at its end.
+        now = listOf(shown[6]) + (shown - shown[6])
+        advance(2_000)
+        compose.focused().assertContentDescriptionEquals("A 7")
+        assertEquals(home, focusedLeft(), 1f)
+        assertEquals(0f, scrolledA(), 0.5f)
+        compose.press(Key.DirectionRight)
+        compose.focused().assertContentDescriptionEquals("A 1")
+        compose.press(Key.DirectionLeft)
+
+        // And to the end again, its last tiles in from the edge.
+        now = shown.filterIndexed { i, _ -> i != 6 } + shown[6]
+        advance(2_000)
+        compose.focused().assertContentDescriptionEquals("A 7")
+        assertTrue("${focusedLeft()}", focusedLeft() > home && focusedLeft() < 960f - 100f)
+        compose.press(Key.DirectionLeft)
+        compose.focused().assertContentDescriptionEquals("A 8")
     }
 
     @Test

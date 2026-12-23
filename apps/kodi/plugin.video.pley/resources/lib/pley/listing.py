@@ -91,7 +91,8 @@ def art(base: str, item: dict, posters: bool = False) -> dict:
         found["thumb"] = poster
     else:
         found["poster"] = poster
-        found["thumb"] = poster
+        # A Live TV recording has its still alone.
+        found["thumb"] = poster or still
     if backdrop:
         found["fanart"] = backdrop
     return {k: v for k, v in found.items() if v}

@@ -93,6 +93,9 @@ pub enum ServerEvent {
     /// Live TV's sources, channels or guide changed.
     LiveChannelsChanged,
     LiveTunersChanged,
+    /// The profile's recordings or series changed (theirs, or an administrator's): Live TV's
+    /// summary and its Recordings are asked for again.
+    LiveRecordingsChanged,
     /// Someone took over the connection of live channel `channel_id`: every viewer of it on this
     /// profile was ended, each with one of these, and `message` says why (docs/API.md, "Live TV").
     LiveTakenOver {
@@ -298,6 +301,7 @@ impl<'de> Deserialize<'de> for ServerEvent {
             },
             "live_channels_changed" => ServerEvent::LiveChannelsChanged,
             "live_tuners_changed" => ServerEvent::LiveTunersChanged,
+            "live_recordings_changed" => ServerEvent::LiveRecordingsChanged,
             "live_taken_over" => ServerEvent::LiveTakenOver {
                 session_id: r.session_id,
                 channel_id: r.channel_id.unwrap_or_default(),
@@ -375,6 +379,7 @@ impl ServerEvent {
             ServerEvent::Cast { .. } => "cast",
             ServerEvent::LiveChannelsChanged => "live_channels_changed",
             ServerEvent::LiveTunersChanged => "live_tuners_changed",
+            ServerEvent::LiveRecordingsChanged => "live_recordings_changed",
             ServerEvent::LiveTakenOver { .. } => "live_taken_over",
             ServerEvent::RequestsChanged { .. } => "requests_changed",
             ServerEvent::RequestAvailable { .. } => "request_available",

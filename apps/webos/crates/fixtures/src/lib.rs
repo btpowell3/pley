@@ -502,6 +502,40 @@ impl FixtureServer {
         lock(&self.shared.state).requests.set_download(id, progress, now);
     }
 
+    /// Off, Live TV has no channels: the summary says `available: false` (with `has_recordings`
+    /// still true while there are recordings).
+    pub fn set_live_channels(&self, on: bool) {
+        lock(&self.shared.state).live.no_channels = !on;
+    }
+
+    /// The recordings `GET /api/live/recordings` lists from now on, as the server writes them;
+    /// every open event stream is told (`live_recordings_changed`).
+    pub fn set_live_recordings(&self, recordings: Vec<serde_json::Value>) {
+        lock(&self.shared.state).live.recordings = recordings;
+        self.shared.events.emit(&ServerEvent::LiveRecordingsChanged);
+    }
+
+    /// A recording of `channel` holds a connection of its source from now on, or none does; with
+    /// `alone`, nobody watches Live TV meanwhile.
+    pub fn record_live_channel(&self, channel: Option<i64>, alone: bool) {
+        let live = &mut lock(&self.shared.state).live;
+        live.recorded = channel;
+        if alone {
+            live.end_everything();
+        }
+    }
+
+    /// On, `GET /api/live/recordings` answers `500`.
+    pub fn fail_live_recordings(&self, on: bool) {
+        lock(&self.shared.state).live.recordings_fail = on;
+    }
+
+    /// The paths of every read of Live TV's lineup and guide so far: its groups, its pages of
+    /// channels, the guide and the channels.
+    pub fn live_reads(&self) -> Vec<String> {
+        lock(&self.shared.state).live.reads.clone()
+    }
+
     /// Sends `event` to every open event stream.
     pub fn emit(&self, event: ServerEvent) {
         self.shared.events.emit(&event);

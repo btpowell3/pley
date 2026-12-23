@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::auth::{AdminUser, AuthUser, CurrentToken};
 use crate::error::{ApiResult, AppError};
+use crate::livetv::recordings::{RecordInput, RecordingOut, RuleInput, RuleOut, RulePatch};
 use crate::livetv::tuner::{SessionPlan, Tune, TunerStatus, ViewerKind, WatchAs, Watching};
 use crate::livetv::{
     AdminChannel, AdminGroup, AdminPage, Category, Channel, ChannelPage, ChannelPatch, Groups, Guide, LineupFilter,
@@ -34,6 +35,16 @@ pub struct Summary {
     sources: usize,
     /// The channels watched last, newest first.
     recent: Vec<i64>,
+    /// Recording is on, and this account may record.
+    can_record: bool,
+    /// This account has recordings to list (anyone's, for administrators),
+    /// whether or not it may record now.
+    has_recordings: bool,
+    /// Why it can't record, when it could be told: `off` (administrators:
+    /// recording is turned off) or `not_allowed` (recording isn't open to
+    /// this account). None while it can, or, for others, while recording is
+    /// off.
+    why_not_record: Option<&'static str>,
 }
 
 pub async fn summary(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Summary>> {
@@ -41,7 +52,27 @@ pub async fn summary(State(state): State<AppState>, user: AuthUser) -> ApiResult
     let channels = if allowed { state.live.channel_count().await? } else { 0 };
     let sources = if user.is_admin { state.live.source_count().await? } else { 0 };
     let recent = if allowed { state.live.recent(&user, 12).await? } else { Vec::new() };
-    Ok(Json(Summary { available: allowed && channels > 0, allowed, channels, sources, recent }))
+    let may_record = state.live.may_record(&user).await;
+    let can_record = allowed && state.live.settings().recording_enabled && may_record;
+    let has_recordings = allowed && state.live.has_recordings(&user).await;
+    let settings = state.live.settings();
+    let why_not_record = if can_record || !allowed || !(settings.recording_enabled || user.is_admin) {
+        None
+    } else if !settings.recording_enabled {
+        Some("off")
+    } else {
+        Some("not_allowed")
+    };
+    Ok(Json(Summary {
+        available: allowed && channels > 0,
+        allowed,
+        channels,
+        sources,
+        recent,
+        can_record,
+        has_recordings,
+        why_not_record,
+    }))
 }
 
 pub async fn channels(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<Channel>>> {
@@ -279,6 +310,11 @@ pub(crate) async fn start_watching(
     Ok((watching, channel))
 }
 
+/// The language `user`'s player is told in, as every answer to it is.
+async fn language_of(state: &AppState, user: &AuthUser, headers: &HeaderMap) -> ApiResult<&'static str> {
+    crate::i18n::for_user(&state.db, user.id, &state.settings.get().language, headers).await
+}
+
 /// Starts watching a channel: its live HLS playlist's address.
 pub async fn watch(
     State(state): State<AppState>,
@@ -300,6 +336,7 @@ pub async fn watch(
         device: super::remote::device_name(body.device_name.as_deref(), &headers),
         device_id: super::remote::device_id_of(&user, token.as_deref()),
         device_kind: super::remote::device_kind_of(body.device_kind, &user, super::remote::user_agent(&headers)),
+        language: language_of(&state, &user, &headers).await?,
     };
     let (watching, channel) = start_watching(&state, &user, id, how).await?;
     Ok(Json(WatchInfo { watching, channel }))
@@ -336,6 +373,7 @@ pub async fn stream(
         device: super::remote::device_name(None, &parts.headers),
         device_id: super::remote::device_id_of(&user, token.as_deref()),
         device_kind: super::remote::device_kind_of(device_kind, &user, super::remote::user_agent(&parts.headers)),
+        language: language_of(&state, &user, &parts.headers).await?,
     };
     let (watching, _) = start_watching(&state, &user, id, how).await?;
     let body = state.live.tuners.stream(&watching.session_id, &user)?;
@@ -483,7 +521,8 @@ pub async fn put_settings(
     _admin: AdminUser,
     Json(settings): Json<LiveSettings>,
 ) -> ApiResult<Json<LiveSettings>> {
-    Ok(Json((*state.live.save_settings(settings).await?).clone()))
+    let saved = state.live.save_settings(settings).await?;
+    Ok(Json((*saved).clone()))
 }
 
 pub async fn sources(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<Source>>> {
@@ -639,8 +678,127 @@ pub async fn tuners(State(state): State<AppState>, _admin: AdminUser) -> Json<Ve
     Json(state.live.tuners.status().await)
 }
 
-/// Stops a channel being pulled, and everyone watching it.
+/// Stops a channel being pulled, everyone watching it, and its recordings
+/// (those waiting to hold it again too).
 pub async fn stop_tuner(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> StatusCode {
+    state.live.stop_recordings_of(Some(id), None);
     state.live.tuners.stop_channel(id).await;
     StatusCode::NO_CONTENT
+}
+
+#[derive(Deserialize)]
+pub struct RecordingsQuery {
+    #[serde(default)]
+    state: Option<String>,
+}
+
+/// The asker's recordings (everyone's for administrators).
+pub async fn recordings(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(query): Query<RecordingsQuery>,
+) -> ApiResult<Json<Vec<RecordingOut>>> {
+    state.live.check_access(&user).await?;
+    Ok(Json(state.live.recordings(&user, query.state.as_deref()).await?))
+}
+
+pub async fn record(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Json(input): Json<RecordInput>,
+) -> ApiResult<(StatusCode, Json<RecordingOut>)> {
+    state.live.check_record(&user).await?;
+    Ok((StatusCode::CREATED, Json(state.live.record_program(&user, input).await?)))
+}
+
+/// `DELETE /api/live/recordings/{id}`: lets go of a recording, only while it
+/// is in the state `?state=` names: one asked to stop that is done meanwhile
+/// isn't deleted.
+pub async fn delete_recording(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Query(query): Query<RecordingsQuery>,
+) -> ApiResult<StatusCode> {
+    state.live.check_access(&user).await?;
+    state.live.delete_recording(&user, id, query.state.as_deref()).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct KeepRecording {
+    keep: bool,
+}
+
+/// `PUT /api/live/recordings/{id}`: keeps a recording, or lets it go.
+pub async fn keep_recording(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Json(body): Json<KeepRecording>,
+) -> ApiResult<Json<crate::livetv::recordings::RecordingOut>> {
+    state.live.check_access(&user).await?;
+    Ok(Json(state.live.keep_recording(&user, id, body.keep).await?))
+}
+
+/// `GET /api/live/recordings/space`: what recordings take and have.
+pub async fn recordings_space(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+) -> ApiResult<Json<crate::livetv::recordings::SpaceOut>> {
+    Ok(Json(state.live.recordings_space().await?))
+}
+
+/// The asker's series.
+pub async fn rules(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<RuleOut>>> {
+    state.live.check_access(&user).await?;
+    Ok(Json(state.live.rules(&user).await?))
+}
+
+pub async fn add_rule(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Json(input): Json<RuleInput>,
+) -> ApiResult<(StatusCode, Json<RuleOut>)> {
+    state.live.check_record(&user).await?;
+    Ok((StatusCode::CREATED, Json(state.live.add_rule(&user, input).await?)))
+}
+
+pub async fn update_rule(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Json(patch): Json<RulePatch>,
+) -> ApiResult<Json<RuleOut>> {
+    state.live.check_record(&user).await?;
+    Ok(Json(state.live.update_rule(&user, id, patch).await?))
+}
+
+pub async fn delete_rule(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+    state.live.check_access(&user).await?;
+    state.live.delete_rule(&user, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct FolderQuery {
+    /// The folder to check; empty: Pley's own recordings folder.
+    #[serde(default)]
+    path: Option<String>,
+}
+
+/// `POST /api/live/settings/recordings/check`: whether recordings can be
+/// written in a folder, and the space there (Pley's own folder when none is
+/// given, its path in the answer). A POST, as `/api/fs` is: it touches the
+/// server's disks.
+pub async fn check_recordings_folder(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+    Json(query): Json<FolderQuery>,
+) -> ApiResult<Json<crate::livetv::folder::FolderCheck>> {
+    let path = query.path.unwrap_or_default();
+    if path.len() > 4096 {
+        return Err(AppError::bad_request("path is too long"));
+    }
+    Ok(Json(state.live.check_folder(&path).await))
 }

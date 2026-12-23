@@ -599,8 +599,9 @@ behind it.
   whether it plays Movies & TV or Music; the playlist made opens.
 - **The player**: the system's player on each device, below.
 - **Live TV** (when an administrator added an IPTV provider and opened
-  it to the profile, `GET /api/live`; read at sign-in, at a profile change,
-  when the lineup changes and when the event stream connects again): the
+  it to the profile, or when the profile has recordings, `GET /api/live`;
+  read at sign-in, at a profile change, when the lineup or the recordings
+  change and when the event stream connects again): the
   last row of the iPhone's Library picker (with its channel count), the
   sidebar's row after Home on iPad and Mac (View → Live TV, ⌘L), and a tab
   after Home on Apple TV. The categories (Favorites, Recently watched, All
@@ -623,6 +624,23 @@ behind it.
   Watch now while it is on. A star shows at once and goes back, with a
   toast saying why, when the server refuses it. A profile without Live
   TV, or a server without channels, says so, as the web app does.
+- **Recordings**: Live TV's third view, beside the guide and the channels
+  (`GET /api/live/recordings`), never the view kept. It shows only while
+  the profile has recordings (`has_recordings`), one to come or under way
+  included, and comes and goes as the server says they changed: when the
+  last one goes while it shows, the kept view takes its place, on Apple TV
+  with the focus among its categories. It lists the
+  recordings that play in rows, as Home draws them: Recently recorded
+  (the newest 20), Shows (a tile per show, with its episode count and
+  how many aren't watched) and Films, each recording with its picture,
+  its episode and subtitle (or its channel, day and time), and its progress
+  or check. A recording plays where it was stopped, unless it was watched,
+  and never opens its item's page; a show opens its page of episodes,
+  newest first, which closes with its last recording. Without channels
+  but with recordings, Live TV is its Recordings alone, with no guide or
+  channels read. The list is read again when the server says the
+  recordings changed, or one was watched.
+  Recording, keeping and deleting are done in the web app.
 - **The live player**: full screen on iPhone and iPad, a window of its own
   on the Mac. It asks the server for the channel with this install's
   client id (which ends what it watched before, so changing channel never
@@ -660,7 +678,11 @@ behind it.
   seconds while they show; until the server knows it they say "Starting…",
   and another channel closes them. When every
   connection of the channel's source is in use, the player says so, lists
-  what they watch, and offers **Watch here instead** on one it may take. A stall shows a spinner after 0.7
+  what they watch, with "Recording" under a channel whose connection a
+  scheduled recording holds (and who else watches it, where the server names
+  them: to administrators), and offers **Watch here instead** on one it may
+  take, never a recording's; when it may take none, it says a channel
+  already watched can be joined, or to try again once one is stopped. A stall shows a spinner after 0.7
   seconds; a channel with no picture shows its logo and "Sound only".
   When AVPlayer fails, the session's plan is asked once: a stop at the
   server says why, anything else tunes again. Stopped from another device
@@ -2728,8 +2750,8 @@ PleyKit's modules, each depending only on those before it:
 | `PleyPlayer` | Playing: the play request's rules, sessions on the server and their reports (in order, on the app's queue), the reports kept for later, the recovery rules, the Quality menu and Automatic (`Qualities`, `AutoQuality`, `StruggleMeter`, `NetworkStart`, the remembered choices and ceilings, `StreamWarmer`), skips, Up Next and the queues of collections and playlists, and the audio tracks (`Markers`, `CreditsGate`, `NextUp`, `PlayQueue`, `TrackChoices`), the subtitles' choice and schedule, the playback controller, the AVPlayer engine behind a protocol the tests replace, the Mac player's keys, Live TV (`LivePlayback`, with the `AVLiveEngine` behind a protocol), music (`MusicPlayback`, `MusicQueue`, the `AVMusicOutput` behind a protocol), the system's Now Playing and remote commands (`NowPlayingCenter`, `SystemNowPlaying`) and the audio session (`AudioSessionController`) |
 | `PleyDownloads` | Downloads (iPhone, iPad and Mac): `Downloads` (the screens' `DownloadsService` and the player's `LocalMedia`), `DownloadStore` (the folders and `index.json`), `DownloadPlanner` (the rules), `DownloadRunner` (one download at a time, conversions, pieces), `PieceTransfer` (the background `URLSession`) and `NetworkGate` (Wi-Fi or mobile data, from `NWPathMonitor`) |
 | `PleyPlayerViews` | The system's player around the controller on each platform (`PlayerSurface`: AVPlayerViewController on iPhone, iPad and Apple TV, AVPlayerView on the Mac), its menus (Episodes, Quality, Audio, Subtitles and their sync, Find Subtitles…, Speed, Chapters, Details), Picture in Picture's keeper (`PictureInPictureKeeper`), Live TV's video (`LiveVideoSurface`, an `AVPlayerLayer`) and its Details (`LiveDetails`), the subtitles drawn over the video in the system's caption style with the app's overrides (`SubtitleLayer`, `CaptionStyle`), Apple TV's contextual actions and chapter markers, and the AirPlay button (`RoutePicker`) |
-| `PleyScreens` | What the screens show and do, shared by both apps without any views: what fills the window (`AppModel.root`), the signed-in sections and their navigation, sheet and toast, and what the Mac's View menu and Reload act on (`ShellModel`), what Play (⌘↩) plays (`PlayTarget`), the servers, signing in (with the QR code, from Core Image), profiles, Home and its tiles (`Tile`, the Android app's rules), a title's actions (`ItemActions`, `ItemActionsModel`), the libraries and their order (`LibrariesModel`), a library's page (`LibraryModel`, `LibraryParams` with the web's query, `LibraryGrid`, `AlphaIndex`), Me, a title's page (`ItemPage`, the Android app's `itemPage`, and `ItemModel`), a person's page (`PersonModel`), music's pages (`ArtistModel`, `AlbumModel`), Now Playing's words (`NowPlayingModel`), Live TV (`LiveTvModel`, `LivePlayerModel`, `ChannelPaging`, and `LiveTvRules` and `GuideLayout`, the Android app's rules), Find Subtitles… (`SubtitleSearchModel`), requests (`DiscoverModel`, `DiscoverResultsModel`, `DiscoverTitleModel`, `RequestsListModel`, the cards' words in `RequestCards`, the actions and Approve… in `RequestActions`, and `RequestRules`, the Android app's), collections (`CollectionsModel`, `CollectionModel`), playlists (`PlaylistsModel`, `PlaylistModel`, `AddToPlaylistModel`, `NewPlaylistModel`), smart filters in words (`SmartFilter`, the Android app's), the remote (`RemoteModel`), managing the server (`AdminModel` and `AdminAccess` in `AdminKit`, `DashboardModel`, `LibrariesAdminModel`, `LibraryAdminModel`, `FolderBrowser`, `UsersAdminModel`, `UserAdminModel`, `NewUserModel`, `InvitationsModel`, `NewInvitationModel`, and who sees what in `AccessRules`, the Android app's), search (`SearchModel`), Me's track defaults (`MeModel`), Downloads (`DownloadsModel`), History (`HistoryModel`), Settings, Diagnostics and About (`SettingsModel`, `DiagnosticsModel`, `AboutModel`), Apple TV's start (`StartGate`) and its Top Shelf row (`TopShelfWriter`), as `ObservableObject`s; `AppModel` also owns the one playback at a time, music, the system's Now Playing, the device's caps, the session reports and the reports kept for later, one set per server and profile |
-| `PleyTesting` | What the tests share: the fixtures, a fixture server (real HTTP on 127.0.0.1, with a household, the sign-in endpoints, tokens and the server's proofs, playback sessions with keyed media, libraries with watch marks, My List and orders that change, collections and playlists, Live TV's lineup and guide, music to play, downloads and conversions, subtitle search, requests and Discover from the Android app's fixtures (`FixtureServer+Requests`), managing the server (`FixtureServer+Admin`), an event stream the tests push to, and a journal of the requests it got), small MP4 files made at test time with AVAssetWriter, and the administrator's side of the end-to-end checks |
+| `PleyScreens` | What the screens show and do, shared by both apps without any views: what fills the window (`AppModel.root`), the signed-in sections and their navigation, sheet and toast, and what the Mac's View menu and Reload act on (`ShellModel`), what Play (⌘↩) plays (`PlayTarget`), the servers, signing in (with the QR code, from Core Image), profiles, Home and its tiles (`Tile`, the Android app's rules), a title's actions (`ItemActions`, `ItemActionsModel`), the libraries and their order (`LibrariesModel`), a library's page (`LibraryModel`, `LibraryParams` with the web's query, `LibraryGrid`, `AlphaIndex`), Me, a title's page (`ItemPage`, the Android app's `itemPage`, and `ItemModel`), a person's page (`PersonModel`), music's pages (`ArtistModel`, `AlbumModel`), Now Playing's words (`NowPlayingModel`), Live TV (`LiveTvModel`, `LivePlayerModel`, `ChannelPaging`, and `LiveTvRules` and `GuideLayout`, the Android app's rules; its Recordings in `RecordingsModel`, and `RecordingRules`, every app's, held to `packages/tv/test/fixtures/recordings.json`), Find Subtitles… (`SubtitleSearchModel`), requests (`DiscoverModel`, `DiscoverResultsModel`, `DiscoverTitleModel`, `RequestsListModel`, the cards' words in `RequestCards`, the actions and Approve… in `RequestActions`, and `RequestRules`, the Android app's), collections (`CollectionsModel`, `CollectionModel`), playlists (`PlaylistsModel`, `PlaylistModel`, `AddToPlaylistModel`, `NewPlaylistModel`), smart filters in words (`SmartFilter`, the Android app's), the remote (`RemoteModel`), managing the server (`AdminModel` and `AdminAccess` in `AdminKit`, `DashboardModel`, `LibrariesAdminModel`, `LibraryAdminModel`, `FolderBrowser`, `UsersAdminModel`, `UserAdminModel`, `NewUserModel`, `InvitationsModel`, `NewInvitationModel`, and who sees what in `AccessRules`, the Android app's), search (`SearchModel`), Me's track defaults (`MeModel`), Downloads (`DownloadsModel`), History (`HistoryModel`), Settings, Diagnostics and About (`SettingsModel`, `DiagnosticsModel`, `AboutModel`), Apple TV's start (`StartGate`) and its Top Shelf row (`TopShelfWriter`), as `ObservableObject`s; `AppModel` also owns the one playback at a time, music, the system's Now Playing, the device's caps, the session reports and the reports kept for later, one set per server and profile |
+| `PleyTesting` | What the tests share: the fixtures, a fixture server (real HTTP on 127.0.0.1, with a household, the sign-in endpoints, tokens and the server's proofs, playback sessions with keyed media, libraries with watch marks, My List and orders that change, collections and playlists, Live TV's lineup, guide and recordings, music to play, downloads and conversions, subtitle search, requests and Discover from the Android app's fixtures (`FixtureServer+Requests`), managing the server (`FixtureServer+Admin`), an event stream the tests push to, and a journal of the requests it got), small MP4 files made at test time with AVAssetWriter, and the administrator's side of the end-to-end checks |
 | `pley-apple-check` | A command-line tool, on the Mac only, that signs in to a real server ([A server to test against](#a-server-to-test-against)), or prints this Mac's caps report (`--print-caps`) |
 | `pley-apple-play` | A command-line tool, on the Mac only, that plays a real server's test media through the player ([A server to test against](#a-server-to-test-against)) |
 | `pley-apple-fixtures` | A command-line tool, on the Mac only, that serves `PleyTesting`'s fixture server for Apple TV's requests walk ([UI tests](#ui-tests)): it prints its origin, then a line per request it gets, without tokens |

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Pley.Tv.Core.Api;
+using Pley.Tv.Core.Ui;
 
 namespace Pley.Tv.Core.Live;
 
@@ -64,6 +65,20 @@ public static class LiveText
     public static string Title => Strings.T("livetv.title");
     public static string Guide => Strings.T("livetv.tabs.guide");
     public static string Channels => Strings.T("livetv.tabs.channels");
+    public static string Recordings => Strings.T("livetv.tabs.recordings");
+    public static string RecentRow => Strings.T("livetv.recordings.recent");
+    public static string ShowsRow => Strings.T("livetv.recordings.shows");
+    public static string FilmsRow => Strings.T("livetv.recordings.films");
+    public static string NoRecordingsTitle => Strings.T("livetv.recordings.emptyTitle");
+    public static string NoRecordingsHint => Strings.T("livetv.recordings.emptyHint");
+    public static string RecordingsFailed => Strings.T("livetv.recordings.didntLoad");
+
+    /// <summary>In place of the recordings (the view's, a show's) when they didn't load: the server out of reach says so, as for the channels.</summary>
+    public static LibraryMessage RecordingsMessage(Exception e) =>
+        new LibraryMessage(LibraryText.FailedTitle(e, RecordingsFailed), LibraryText.FailedBody(e), MessageAction.Retry);
+
+    /// <summary>"12 episodes", a recorded show's.</summary>
+    public static string Episodes(int count) => Strings.Count("livetv.recordings.episodes", count);
     public static string Failed => Strings.T("livetv.page.failed");
     public static string Retry => Strings.T("livetv.page.retry");
     public static string NotAllowedTitle => Strings.T("livetv.page.notAllowedTitle");
@@ -107,6 +122,7 @@ public static class LiveText
     public static string ChannelGroups => Strings.T("livetv.player.channelGroups");
     public static string ChangeGroup => Strings.T("livetv.player.changeGroup");
     public static string HeldByYou => Strings.T("livetv.player.heldByYou");
+    public static string HeldByRecording => Strings.T("livetv.player.recording");
     public static string TakeOver => Strings.T("livetv.player.takeOver");
     public static string NoneToTake => Strings.T("livetv.player.noneToTake");
     public static string SearchChannels => Strings.T("livetv.player.searchChannels");
@@ -180,11 +196,18 @@ public static class LiveText
     /// <summary>"No channel 123".</summary>
     public static string NoChannel(string digits) => Strings.T("livetv.player.noChannel", ("number", digits));
 
-    /// <summary>"Its one connection is watching:", "Its 2 connections are watching:".</summary>
+    /// <summary>"Its one connection is in use:", "Its 2 connections are in use:".</summary>
     public static string ConnectionsWatching(int count) => Strings.Count("livetv.player.connectionsWatching", count);
 
-    /// <summary>Who holds a connection: "You, on another device", their names (to administrators), or how many.</summary>
+    /// <summary>What holds a connection: "Recording", with who watches it too, if anyone; else who watches it.</summary>
     public static string Holders(BusyConnection c)
+    {
+        if (!c.Recording) return Watching(c);
+        return c.People > 0 ? $"{HeldByRecording} · {Watching(c)}" : HeldByRecording;
+    }
+
+    /// <summary>Who watches on a connection: "You, on another device", their names (to administrators), or how many.</summary>
+    static string Watching(BusyConnection c)
     {
         if (c.Yours) return HeldByYou;
         if (c.Watchers.Count > 0) return string.Join(", ", c.Watchers);

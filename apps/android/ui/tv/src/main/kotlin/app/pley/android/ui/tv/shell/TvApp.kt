@@ -343,12 +343,15 @@ private const val RAIL_DIM = 0.5f
 
 /**
  * Another activity (the player) had the window: when it comes back, focus
- * goes back to where it was on the page, or to the page's first element
- * when that one is gone (Resume that became Play). Left to Compose, it
- * lands in the rail. Not when focus was in the rail already. While
- * requests' news shows, focus goes back to it, and the page's place saved
- * as it came stays saved for when it closes. The first time the window has
- * focus, nothing was left: focus stays where the page put it already.
+ * is where it was on the page. A page keeps focus on its element behind
+ * another window, and it stays there: asking for it again would come into
+ * the page anew, on a row's first tile or the row above. When it was lost
+ * meanwhile, its element gone (Resume that became Play), it goes to the
+ * page's first; left to Compose, it lands in the rail. Not when focus was
+ * in the rail already. While requests' news shows, focus goes back to it,
+ * and the page's place saved as it came stays saved for when it closes.
+ * The first time the window has focus, nothing was left: focus stays where
+ * the page put it already.
  */
 @Composable
 private fun ReturnFocus(rail: RailState, content: FocusRequester, pages: RootUnderPages) {
@@ -360,6 +363,7 @@ private fun ReturnFocus(rail: RailState, content: FocusRequester, pages: RootUnd
             if (!focused) {
                 left = true
                 inRail = rail.hasFocus
+                rail.contentKept = rail.contentFocused
                 if (!inRail) {
                     pages.saveFocus()
                     // Not while a notice has focus: closed, it would hand focus back to itself.
@@ -369,7 +373,8 @@ private fun ReturnFocus(rail: RailState, content: FocusRequester, pages: RootUnd
                 withFrameNanos { }
                 if (!left && rail.contentFocused) return@collect
                 val notice = rail.notice
-                if (notice == null || !runCatching { notice.requestFocus() }.isSuccess) rail.backToContent()
+                if (notice != null && runCatching { notice.requestFocus() }.isSuccess) return@collect
+                if (!rail.contentKept) rail.backToContent()
             }
         }
     }

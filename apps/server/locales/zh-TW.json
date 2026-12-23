@@ -56,5 +56,11 @@
       "qualityProfile": "在 設定 → 請求 中選擇 {{service}} 的品質設定",
       "rootFolder": "在 設定 → 請求 中選擇 {{service}} 的根資料夾"
     }
+  },
+  "live": {
+    "takenForRecording": "一個錄影需要此頻道的連線。",
+    "movedToDevice": "已在另一部裝置上改為觀看 {{channel}}。",
+    "takenInHome": "{{name}} 正在使用此頻道的連線觀看 {{channel}}。",
+    "takenOver": "其他人需要此頻道的連線來觀看另一個頻道。"
   }
 }

@@ -165,6 +165,61 @@ public class FocusTests
         Assert.Equal("0.0", s.At);
     }
 
+    /// <summary>The page's rows drawn again: each its name, then its tiles'.</summary>
+    static void Draw(Shell s, params string[][] rows)
+    {
+        s.Page.Clear();
+        foreach (var names in rows)
+        {
+            var row = s.Page.Add(new FocusGroup(Axis.Row, names[0]));
+            foreach (var name in names.Skip(1)) row.Add(new FocusItem(name));
+        }
+    }
+
+    [Fact]
+    public void Rows_drawn_again_while_focus_is_elsewhere_are_come_back_to_at_the_tile_it_left()
+    {
+        var s = new Shell(3, 4);
+        Assert.Null(s.Page.LastSpot);
+        s.Tree.Enter(s.Page);
+        s.Keys(Direction.Right, Direction.Down, Direction.Right, Direction.Right);
+        Assert.Equal("1.2", s.At);
+        s.Tree.Enter(s.Rail);
+        var spot = s.Page.LastSpot!;
+        Assert.Equal(new FocusSpot("row1", "1.2", 2), spot);
+
+        // One row more above, and the tiles in another order.
+        Draw(s, new[] { "new", "n" }, new[] { "row0", "0.0", "0.1" }, new[] { "row1", "1.2", "1.0" });
+        // Cleared, the page would be entered at its first tile.
+        Assert.Null(s.Page.LastSpot);
+        Assert.True(s.Page.RememberSpot(spot));
+        // Focus stays where it is until it comes back.
+        Assert.Equal("search", s.At);
+        s.Tree.Enter(s.Page);
+        Assert.Equal("1.2", s.At);
+    }
+
+    [Fact]
+    public void A_tile_that_went_leaves_focus_to_the_one_in_its_place_and_to_the_pages_first_once_its_row_went()
+    {
+        string? After(string[] row)
+        {
+            var s = new Shell(2, 4);
+            s.Tree.Enter(s.Page);
+            s.Keys(Direction.Down, Direction.Right, Direction.Right);
+            Assert.Equal("1.2", s.At);
+            var spot = s.Page.LastSpot!;
+            Draw(s, new[] { "row0", "0.0", "0.1", "0.2", "0.3" }, row);
+            Assert.Equal(row[0] == "row1", s.Page.RememberSpot(spot));
+            s.Tree.Enter(s.Page);
+            return s.At;
+        }
+        Assert.Equal("1.3", After(new[] { "row1", "1.0", "1.1", "1.3" }));
+        // The last of the row: the one before it.
+        Assert.Equal("1.1", After(new[] { "row1", "1.0", "1.1" }));
+        Assert.Equal("0.0", After(new[] { "row2", "2.0", "2.1", "2.2" }));
+    }
+
     [Fact]
     public void A_part_drawn_again_shows_in_the_trees_items()
     {

@@ -156,7 +156,7 @@ public sealed class LiveAndRequestsWordsTests : IDisposable
         Assert.Equal("실시간 TV", LiveText.Title);
         Assert.Equal("12분 남음", LiveText.TimeLeft(FakeLive.Program(1, 0, 720, ""), 0));
         Assert.Equal("1시간 5분 남음", LiveText.TimeLeft(FakeLive.Program(1, 0, 3900, ""), 0));
-        Assert.Equal("연결 2개에서 시청 중:", LiveText.ConnectionsWatching(2));
+        Assert.Equal("사용 중인 연결 2개:", LiveText.ConnectionsWatching(2));
         Assert.Equal("KBS 1 채널이 재생되지 않습니다", LiveText.TroubleTitle(new LiveTrouble(LiveTroubleKind.Unavailable, ""), "KBS 1"));
         Assert.Equal("9번 채널이 없습니다", LiveText.NoChannel("9"));
         Assert.Equal("S2 E14", new LiveProgram { Season = 2, Episode = 14 }.EpisodeLabel);

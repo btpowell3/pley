@@ -43,6 +43,18 @@ class ListingTest(unittest.TestCase):
         self.assertEqual(li.art["poster"], BASE + "/api/items/30/images/poster?v=9&w=500")
         self.assertEqual(li.art["thumb"], BASE + "/api/items/31/images/thumb?v=9&w=640")
 
+    def test_a_recording_shows_its_still(self):
+        # Its item, as Kodi's player shows it: a movie with no poster.
+        recording = {"id": 60, "library_id": 9, "kind": "movie", "title": "Quiz Night", "sort_title": "Quiz Night", "added_at": 0,
+                     "thumb_url": "/api/items/60/images/thumb?v=3"}
+        art = listing.art(BASE, recording)
+        self.assertEqual(art["thumb"], BASE + "/api/items/60/images/thumb?v=3&w=640")
+        # Not as its poster: skins fall back to the thumb without one.
+        self.assertNotIn("poster", art)
+        # A movie with a poster keeps it, whatever its still.
+        art = listing.art(BASE, dict(recording, poster_url="/api/items/60/images/poster?v=3"))
+        self.assertEqual((art["poster"], art["thumb"]), (BASE + "/api/items/60/images/poster?v=3&w=500",) * 2)
+
     def test_shows_open_and_count_their_episodes(self):
         show = {"id": 30, "library_id": 2, "kind": "show", "title": "The Show", "sort_title": "Show", "added_at": 0,
                 "leaf_count": 10, "viewed_leaf_count": 4, "child_count": 2, "user_state": {"watched": False}}

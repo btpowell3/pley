@@ -2686,3 +2686,43 @@ msgstr "Mint"
 msgctxt "#30829"
 msgid "Amber"
 msgstr "Bernstein"
+
+#. Live TV's Recordings: its page, and the entry atop Live TV's categories
+msgctxt "#30889"
+msgid "Recordings"
+msgstr "Aufnahmen"
+
+#. Live TV's Recordings: the row of the newest recordings
+msgctxt "#30890"
+msgid "Recently recorded"
+msgstr "Zuletzt aufgenommen"
+
+#. Live TV's Recordings: the row of recorded shows (TV programs, not a library's shows)
+msgctxt "#30891"
+msgid "Shows"
+msgstr "Sendungen"
+
+#. Live TV's Recordings: the row of recorded films
+msgctxt "#30892"
+msgid "Films"
+msgstr "Filme"
+
+#. Live TV's Recordings, when nothing plays yet
+msgctxt "#30893"
+msgid "Nothing recorded yet"
+msgstr "Noch nichts aufgenommen"
+
+#. Under Nothing recorded yet
+msgctxt "#30894"
+msgid "Programs recorded from the guide in Pley's web app show here."
+msgstr "Sendungen, die im Programm der Web-App von Pley aufgenommen werden, erscheinen hier."
+
+#. Live TV's Recordings, when the list didn't load
+msgctxt "#30895"
+msgid "The recordings didn't load"
+msgstr "Die Aufnahmen wurden nicht geladen"
+
+#. What holds a connection of Live TV's, in the list of those in use: a recording under way ("Recording · 2 people")
+msgctxt "#30896"
+msgid "Recording"
+msgstr "Aufnahme"

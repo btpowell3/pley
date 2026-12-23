@@ -57,6 +57,10 @@ export function hlsTrouble(response: { code?: number; text?: string } | undefine
 
 /** Who holds a connection: "You, on another device", their names, or how many. */
 function holders(c: BusyConnection): string {
+  if (c.recording) {
+    const watching = c.people ? `${c.yours ? t("player.you", { ns: "livetv" }) : c.watchers.length ? c.watchers.join(", ") : t("player.people", { ns: "livetv", count: c.people })}` : "";
+    return watching ? `${t("player.recording", { ns: "livetv" })} · ${watching}` : t("player.recording", { ns: "livetv" });
+  }
   if (c.yours) return t("player.you", { ns: "livetv" });
   if (c.watchers.length) return c.watchers.join(", ");
   return c.people === 1 ? t("player.someoneElse", { ns: "livetv" }) : t("player.people", { ns: "livetv", count: c.people });

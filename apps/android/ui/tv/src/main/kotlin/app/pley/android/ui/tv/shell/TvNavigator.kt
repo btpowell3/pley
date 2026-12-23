@@ -66,6 +66,13 @@ class TvNavigator internal constructor(
         }
     }
 
+    /** Focus goes to the page under it, or stays in the rail when it is there. */
+    override fun close(key: PleyKey) {
+        if (backStack.size < 2 || backStack.lastOrNull() != key) return
+        backStack.removeAt(backStack.lastIndex)
+        if (!rail.hasFocus) rail.pageChanged()
+    }
+
     /**
      * Shows [key] in place of the page on top, which turned out to be
      * another (an album's track opens the album). Unlike [back] then

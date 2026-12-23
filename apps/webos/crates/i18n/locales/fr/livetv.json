@@ -2,7 +2,8 @@
   "title": "TV en direct",
   "tabs": {
     "guide": "Guide",
-    "channels": "Chaînes"
+    "channels": "Chaînes",
+    "recordings": "Enregistrements"
   },
   "page": {
     "failed": "Impossible de charger la TV en direct",
@@ -19,6 +20,17 @@
     "noneFavoritesBody": "Maintenez OK sur une chaîne et ajoutez-la à vos favoris pour la retrouver ici.",
     "noneRecentTitle": "Vous n’avez encore rien regardé",
     "noneRecentBody": "Les chaînes que vous regardez s’affichent ici, la plus récente en premier."
+  },
+  "recordings": {
+    "recent": "Enregistrés récemment",
+    "shows": "Émissions",
+    "films": "Films",
+    "emptyTitle": "Rien n’est encore enregistré",
+    "emptyHint": "Les programmes enregistrés depuis le guide de l’app web de Pley s’affichent ici.",
+    "didntLoad": "Les enregistrements ne se sont pas chargés",
+    "episodes_one": "{{count}} épisode",
+    "episodes_many": "{{count}} d’épisodes",
+    "episodes_other": "{{count}} épisodes"
   },
   "categories": {
     "all": "Toutes les chaînes",
@@ -84,6 +96,7 @@
     "connectionsWatching_one": "Sa seule connexion diffuse :",
     "connectionsWatching_many": "Ses {{count}} de connexions diffusent :",
     "connectionsWatching_other": "Ses {{count}} connexions diffusent :",
+    "recording": "Enregistrement",
     "takeOver": "Regarder ici à la place",
     "noneToTake": "Vous pouvez rejoindre une chaîne déjà regardée, ou réessayer quand l’une d’elles est arrêtée.",
     "andMore_one": "et {{count}} de plus",

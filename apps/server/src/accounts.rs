@@ -367,7 +367,7 @@ pub async fn set_libraries_within(
     sqlx::query("DELETE FROM user_libraries WHERE user_id = ?").bind(user_id).execute(&mut *conn).await?;
     for id in library_ids {
         sqlx::query(
-            "INSERT OR IGNORE INTO user_libraries (user_id, library_id) SELECT ?, id FROM libraries WHERE id = ?",
+            "INSERT OR IGNORE INTO user_libraries (user_id, library_id) SELECT ?, id FROM libraries WHERE id = ? AND kind <> 'recordings'",
         )
         .bind(user_id)
         .bind(id)

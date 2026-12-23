@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A show's recordings (Live TV's Recordings, its Shows row): its title,
+     how many, and its episodes newest first, as a season's list. OK plays
+     one, where it was stopped. -->
+<component name="RecordingShowScreen" extends="Group">
+    <interface>
+        <field id="route" type="string" />
+        <field id="params" type="assocarray" />
+        <field id="navigate" type="assocarray" alwaysNotify="true" />
+        <field id="active" type="boolean" alwaysNotify="true" />
+        <!-- Set by the scene when the recordings changed. -->
+        <field id="recordingsChanged" type="boolean" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/screens/RecordingShowScreen.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/shared/Ui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Url.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Http.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Nav.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Format.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Recordings.brs" />
+    <children>
+        <Label id="title" translation="[192, 56]" width="1632" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
+        <Label id="count" translation="[192, 128]" width="1632" color="0xA1A9B6FF" font="font:SmallerSystemFont" />
+        <QuickList id="episodes" translation="[192, 196]" itemComponentName="EpisodeRow" itemSize="[1632, 196]" itemSpacing="[0, 16]" numRows="4" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <Label id="message" translation="[192, 400]" width="1632" wrap="true" color="0xA1A9B6FF" font="font:SmallSystemFont" />
+        <!-- Under what failed. -->
+        <PillButtons id="retry" translation="[192, 560]" minWidth="320" visible="false" />
+    </children>
+</component>

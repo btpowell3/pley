@@ -523,3 +523,29 @@ fn an_idle_screen_dims_and_the_key_that_wakes_it_does_nothing_else() {
     app.press(Key::Ok);
     assert_eq!(app.shell.depth(), 2);
 }
+
+#[test]
+fn the_rails_live_tv_shows_for_channels_or_recordings() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    let has = |app: &TestApp| app.shell.rail_entries().top.iter().any(|e| e.id == "live-tv");
+    app.settle();
+    assert!(app.state.live_available() && has(&app));
+    // Recordings and no channels: still there, for the recordings.
+    server.set_live_channels(false);
+    app.state.load_live();
+    app.settle();
+    assert!(!app.state.live_available() && app.state.live_shown());
+    app.advance(0.1);
+    assert!(has(&app), "no Live TV for its recordings");
+    // Neither: gone.
+    server.set_live_recordings(Vec::new());
+    app.state.load_live();
+    app.settle();
+    assert!(!app.state.live_shown());
+    app.advance(0.1);
+    assert!(!has(&app), "Live TV without channels or recordings");
+}

@@ -3,7 +3,12 @@
 What Pley keeps on disk, how to back it up, restore or move it, and how it
 is cleaned up. Everything lives in the data folder (`--data-dir`, see
 [CONFIGURATION.md](CONFIGURATION.md#options)). Your media and the artwork next to it
-are only read, never moved or changed.
+are only read, never moved or changed. Live TV's recordings, once an
+administrator turns recording on, go in `recordings/` in the data folder,
+or in a recordings folder an administrator chooses, and are deleted for
+their age, their series or to make room only as the settings say
+([API.md](API.md#recordings)). They aren't media of a library: they show
+in Live TV alone.
 
 ## The data folder
 
@@ -26,6 +31,7 @@ are only read, never moved or changed.
   backups/              database backups
   cache/                safe to delete; old files are removed (see Clean-up)
   transcode/            the managed transcoder's work folder
+  recordings/           Live TV's recordings (see Recordings)
   logs/pley.log         the server log, then pley.log.1 to .3 (10 MB each);
                         read in Settings → Troubleshooting
 ```
@@ -45,6 +51,36 @@ are only read, never moved or changed.
   ([TRANSCODER.md](TRANSCODER.md#work-folder)). Settings → Transcoder,
   `--transcode-dir` or `transcode_dir` in `pley.toml` move it elsewhere.
 - Pley never writes next to your media.
+
+## Recordings
+
+Live TV's recordings go in `recordings/` in the data folder, Pley's own
+recordings folder, unless an administrator chooses another in
+**Settings → Live TV → Recording**; `recordings_dir` in `pley.toml`,
+`--recordings-dir` or `PLEY_RECORDINGS_DIR` move Pley's own elsewhere.
+
+```
+recordings/
+  .pley-recordings/     recordings under way
+  Show/Season 01/Show - S01E02 - Subtitle.ts
+  Show/Show - 2026-12-20 - Subtitle.ts
+  Films/Title/Title.ts
+```
+
+- An hour of HD takes about 8 GB. Where the data folder is on a small
+  disk (a system disk, Docker's `/config`, Unraid's appdata), choose a
+  recordings folder on a larger one. With the most space set to
+  Automatic, recordings on the data folder's disk take at most half of
+  it, so they never crowd out the database.
+- A recording's path is kept relative to the data folder when it's in
+  it: copying the whole data folder to another computer, or restoring it,
+  keeps its recordings. One in a folder of its own is kept by its full
+  path, and that folder moves with it at the same path.
+- Backups of the database don't take recordings. A backup of the whole
+  data folder does, unless it leaves `recordings/` out.
+- A recordings folder can't be inside or above a library's folder, and a
+  library's can't be inside or above it, so no recording shows in a
+  library too.
 
 ## Backups
 

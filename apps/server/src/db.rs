@@ -417,6 +417,41 @@ mod tests {
         db.close().await;
     }
 
+    /// Live TV's recordings come with a table of libraries made again, too:
+    /// it has every column the old one had, with what was in it, such as an
+    /// uploaded cover.
+    #[tokio::test]
+    async fn libraries_keep_every_column_through_the_recordings_upgrade() {
+        const COLUMNS: &str = "SELECT name FROM pragma_table_info('libraries') ORDER BY name";
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let pool = database_before(82, &path).await;
+        let before: Vec<String> = sqlx::query_scalar(COLUMNS).fetch_all(&pool).await.unwrap();
+        for sql in [
+            "INSERT INTO libraries (id, name, kind, created_at, home_position, tmdb_collections, walked_at, custom_cover)
+             VALUES (5, 'Films', 'movies', 11, 2, 0, 12, 'blob:cover.jpg')",
+            "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
+             VALUES (7, 5, 'movie', 'movie:a film:2001', 'A Film', 'film', 0, 0)",
+        ] {
+            sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&pool).await.unwrap();
+        }
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        let after: Vec<String> = sqlx::query_scalar(COLUMNS).fetch_all(&db.read).await.unwrap();
+        assert_eq!(after, before);
+        let library: (i64, bool, i64, String) = sqlx::query_as(
+            "SELECT home_position, tmdb_collections, walked_at, custom_cover FROM libraries WHERE id = 5",
+        )
+        .fetch_one(&db.read)
+        .await
+        .unwrap();
+        assert_eq!(library, (2, false, 12, "blob:cover.jpg".into()));
+        let held: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM items").fetch_one(&db.read).await.unwrap();
+        assert_eq!(held, 1, "nothing went with the old table");
+        db.close().await;
+    }
+
     /// The audiobooks migration runs outside sqlx's transaction, which
     /// records it only after it ran: a server stopped in between runs it
     /// again as it starts, and starts.

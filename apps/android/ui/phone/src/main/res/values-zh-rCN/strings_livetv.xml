@@ -5,8 +5,6 @@
     <plurals name="livetv_entry_channels">
         <item quantity="other">%1$,d 个频道</item>
     </plurals>
-    <string name="livetv_show_guide">显示节目指南</string>
-    <string name="livetv_show_channels">显示频道</string>
     <string name="livetv_search">搜索频道、分组和节目</string>
     <string name="livetv_search_clear">清除</string>
     <string name="livetv_failed">直播电视加载失败</string>
@@ -83,8 +81,9 @@
     <string name="live_player_back_to_guide">返回节目指南</string>
     <string name="live_player_busy">所有连接都已占用</string>
     <plurals name="live_player_connections_watching">
-        <item quantity="other">有 %1$d 个连接正在观看：</item>
+        <item quantity="other">有 %1$d 个连接正在使用：</item>
     </plurals>
+    <string name="live_player_recording">录制中</string>
     <string name="live_player_held_by_you">你，在另一台设备上</string>
     <plurals name="live_player_held_by_people">
         <item quantity="other">%1$d 人</item>
@@ -98,4 +97,13 @@
     <string name="live_player_unavailable">%1$s 未播放</string>
     <string name="live_player_offline">无法连接服务器</string>
     <string name="live_player_failed">%1$s 未能启动</string>
+    <string name="livetv_guide">节目指南</string>
+    <string name="livetv_channels">频道</string>
+    <string name="livetv_recordings">录制</string>
+    <string name="livetv_recordings_recent">最近录制</string>
+    <string name="livetv_recordings_shows">节目</string>
+    <string name="livetv_recordings_films">电影</string>
+    <string name="livetv_recordings_empty_title">还没有录制内容</string>
+    <string name="livetv_recordings_empty_hint">在 Pley 网页版的节目指南中录制的节目会显示在这里。</string>
+    <string name="livetv_recordings_failed">录制内容未能加载</string>
 </resources>

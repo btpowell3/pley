@@ -296,6 +296,65 @@
         }
       }
     },
+    "A channel already being watched can be joined, or try again once one is stopped." : {
+      "comment" : "Live TV player, every connection in use and none of them may be taken over.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einem Sender, der schon läuft, kannst du dich anschließen, oder du versuchst es erneut, sobald einer gestoppt ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes unirte a un canal que ya se está viendo, o volver a intentarlo cuando se detenga alguno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez rejoindre une chaîne déjà regardée, ou réessayer quand l’une d’elles est arrêtée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 시청 중인 채널에는 함께 접속할 수 있고, 시청 중인 채널이 하나 중지되면 다시 시도할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz dołączyć do oglądanego już kanału albo spróbować ponownie, gdy któryś zostanie zatrzymany."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaten izlenen bir kanala katılabilir ya da biri durdurulduğunda tekrar deneyebilirsiniz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以加入已在观看的频道，或等某个停止后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以加入已在觀看的頻道，或等某個停止後再試。"
+          }
+        }
+      }
+    },
     "All connections are in use" : {
       "comment" : "Live TV player's title: every tuner connection is in use.",
       "localizations" : {
@@ -2357,6 +2416,65 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在重新連線…"
+          }
+        }
+      }
+    },
+    "Recording" : {
+      "comment" : "Live TV player, every connection in use: a scheduled recording holds this one.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録画中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "녹화 중"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nagrywanie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydediliyor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录制中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄影中"
           }
         }
       }

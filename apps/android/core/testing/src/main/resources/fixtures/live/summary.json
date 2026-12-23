@@ -3,5 +3,8 @@
   "allowed": true,
   "channels": 3,
   "sources": 0,
-  "recent": [2, 1]
+  "recent": [2, 1],
+  "can_record": true,
+  "has_recordings": true,
+  "why_not_record": null
 }

@@ -56,5 +56,11 @@
       "qualityProfile": "設定 → リクエストで{{service}}の品質プロファイルを選択してください",
       "rootFolder": "設定 → リクエストで{{service}}のルートフォルダーを選択してください"
     }
+  },
+  "live": {
+    "takenForRecording": "録画のためにこのチャンネルの接続が必要になりました。",
+    "movedToDevice": "別のデバイスでの視聴に切り替わりました：{{channel}}",
+    "takenInHome": "このチャンネルの接続は、{{name}}さんが「{{channel}}」の視聴に使っています。",
+    "takenOver": "ほかの人が別のチャンネルを見るために、このチャンネルの接続が必要になりました。"
   }
 }

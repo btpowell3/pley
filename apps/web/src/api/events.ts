@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQueryClient, type Query, type QueryClient } from "@tanstack/react-query";
 import { connectionLost, eventsLive, serverAnswers, setConnectionLost, setEventsLive } from "@/lib/connection";
 import { isApiError } from "./client";
 import { ACTIVITY_POLL_MS, keys } from "./hooks";
 import { listKeys } from "./lists";
-import { liveKeys } from "./livetv";
+import { invalidateRecordings, liveKeys, type Recording } from "./livetv";
 import { patchBadges, patchTitles, refetchBadges, requestKeys, requestQueries, titleShown, type TitleKind } from "./requests";
 import type { Activity, Id, Library, ServerEvent } from "./types";
 
@@ -53,12 +53,14 @@ interface WatchStateChange {
 }
 
 /**
- * Whether the query under `key` shows the user's watch state of what
- * `change` names: Home, the libraries' rows and grids, My List, search, and
- * the items' own queries (every item's when what is under one changed).
- * What a flush of `libraries` refetches anyway is left to it.
+ * Whether `query` shows the user's watch state of what `change` names:
+ * Home, the libraries' rows and grids, My List, search, the items' own
+ * queries (every item's when what is under one changed), and Live TV's
+ * recordings, when it is one of theirs. What a flush of `libraries`
+ * refetches anyway is left to it.
  */
-function showsWatchState(key: readonly unknown[], change: WatchStateChange, libraries: Id[]): boolean {
+function showsWatchState(query: Query, change: WatchStateChange, libraries: Id[]): boolean {
+  const key = query.queryKey;
   const flushed = libraries.length > 0;
   switch (key[0]) {
     case "hubs":
@@ -70,6 +72,11 @@ function showsWatchState(key: readonly unknown[], change: WatchStateChange, libr
       return true;
     case "item":
       return !flushed && (change.children || change.ids.has(key[1] as Id));
+    case "live": {
+      if (key[1] !== liveKeys.recordings[1]) return false;
+      const recordings = query.state.data as Recording[] | undefined;
+      return recordings?.some((r) => r.item_id !== null && change.ids.has(r.item_id)) ?? false;
+    }
     default:
       return false;
   }
@@ -265,7 +272,7 @@ export function useServerEvents(userId: Id | null) {
         // changed itself is refetched already.
         void qc.invalidateQueries({
           predicate: (q) =>
-            q.state.dataUpdatedAt <= watchState.heardAt && showsWatchState(q.queryKey, watchState, libraries),
+            q.state.dataUpdatedAt <= watchState.heardAt && showsWatchState(q, watchState, libraries),
         });
       }
     };
@@ -409,6 +416,9 @@ export function useServerEvents(userId: Id | null) {
           break;
         case "live_channels_changed":
           void qc.invalidateQueries({ queryKey: liveKeys.all });
+          break;
+        case "live_recordings_changed":
+          void invalidateRecordings(qc);
           break;
         case "live_tuners_changed":
           void qc.invalidateQueries({ queryKey: liveKeys.tuners });

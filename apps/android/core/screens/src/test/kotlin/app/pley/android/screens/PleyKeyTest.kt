@@ -32,6 +32,8 @@ class PleyKeyTest {
         PleyKey.Playlists,
         PleyKey.Playlist(5),
         PleyKey.LiveTv,
+        PleyKey.Recordings,
+        PleyKey.RecordedShow("quiznight", "Quiz Night"),
         PleyKey.Discover,
         PleyKey.DiscoverResults("arrival"),
         PleyKey.DiscoverList(DiscoverList.Upcoming),

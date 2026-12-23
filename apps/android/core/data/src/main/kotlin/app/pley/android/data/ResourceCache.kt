@@ -76,11 +76,49 @@ internal interface CacheNode {
      */
     fun patch(transform: (Any) -> Any?): (() -> Unit)?
 
-    /** Asks the server again now. */
-    fun refresh()
+    /**
+     * Asks the server again now: what it had at [since] (on the cache's
+     * clock) isn't its latest. A request that went out after that will do;
+     * one from before it is followed by another.
+     */
+    fun refresh(since: Long)
 
-    /** Asks the server again the next time it is collected. */
-    fun markStale()
+    /** Asks the server again the next time it is collected, as [refresh] does now. */
+    fun markStale(since: Long)
+}
+
+/**
+ * What a [CacheNode] hears of while its request runs, under the node's
+ * lock. The answer on its way may be from before it, so another request
+ * follows, once, however many changes came: at once, or when the node is
+ * next collected.
+ */
+internal class HeardMeanwhile {
+    enum class Then { Nothing, AskWhenCollected, Ask }
+
+    private var askedAt = ResourceCache.NEVER
+
+    /** What follows the request that runs, as far as is known. */
+    var then = Then.Nothing
+        private set
+
+    /** The node's request goes out at [now]. */
+    fun asked(now: Long) {
+        askedAt = now
+        then = Then.Nothing
+    }
+
+    /** While the request runs: [next] follows it, if it went out by [since]. */
+    fun changed(since: Long, next: Then) {
+        if (askedAt <= since) then = maxOf(then, next)
+    }
+
+    /** The request ended: what follows it, a node that isn't [active] any more waiting for its next collection. */
+    fun ended(active: Boolean): Then {
+        val next = if (then == Then.Ask && !active) Then.AskWhenCollected else then
+        then = Then.Nothing
+        return next
+    }
 }
 
 /**
@@ -92,7 +130,9 @@ internal interface CacheNode {
  *   back as the snapshot (when it changed). A failure keeps what was
  *   shown, as Failed(stale).
  * - One request per answer at a time, however many collect it; requests
- *   run in [app], so leaving a screen doesn't waste them.
+ *   run in [app], so leaving a screen doesn't waste them. What the server
+ *   says changed while one runs is asked for once more after it
+ *   ([HeardMeanwhile]).
  * - An answer collected again asks the server again when it is older than
  *   [REVALIDATE_MS].
  * - Switching profiles ([reset]) drops everything held in memory.
@@ -245,7 +285,8 @@ internal class ResourceCache(
     /**
      * Asks the server again for what [match]es (by key and value) and is
      * older than [olderThanMs]: now for what is collected, at the next
-     * collection for the rest.
+     * collection for the rest. A request that runs already, and went out
+     * no longer ago than that, is the one asked for.
      */
     fun revalidate(olderThanMs: Long = 0, match: (key: String, value: Any?) -> Boolean) {
         val now = clock()
@@ -253,7 +294,7 @@ internal class ResourceCache(
             if (!match(node.key, node.current)) continue
             val age = if (node.fetchedAt == NEVER) Long.MAX_VALUE else now - node.fetchedAt
             if (age < olderThanMs) continue
-            if (node.active) node.refresh() else node.markStale()
+            if (node.active) node.refresh(now - olderThanMs) else node.markStale(now - olderThanMs)
         }
     }
 
@@ -266,7 +307,8 @@ internal class ResourceCache(
 
     /** What [match]es is asked for again the next time it is collected, not now. */
     fun markStale(match: (key: String, value: Any?) -> Boolean) {
-        for (node in nodes()) if (match(node.key, node.current)) node.markStale()
+        val now = clock()
+        for (node in nodes()) if (match(node.key, node.current)) node.markStale(now)
     }
 
     /** What an optimistic change touched, and how to undo it. */
@@ -300,6 +342,7 @@ internal class Entry<T>(
 
     private var snapshotJob: Job? = null
     private var inFlight: Deferred<Result<T>>? = null
+    private val meanwhile = HeardMeanwhile()
 
     /** The snapshot on disk, as a hash of its bytes: an unchanged answer isn't written again. */
     @Volatile
@@ -332,32 +375,51 @@ internal class Entry<T>(
      */
     fun load(): Deferred<Result<T>> = synchronized(this) {
         inFlight?.takeIf { it.isActive }?.let { return it }
+        meanwhile.asked(cache.clock())
         cache.app.async {
             try {
                 val value = resource.fetch(cache.api(profile), state.value.valueOrNull)
-                put(value)
+                // Not the server's latest when it is asked for again at once.
+                put(value, fresh = synchronized(this@Entry) { meanwhile.then } != HeardMeanwhile.Then.Ask)
                 Result.success(value)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 state.update { Loadable.Failed(e, it.valueOrNull) }
                 Result.failure(e)
-            }
+            }.also { ended() }
         }.also { inFlight = it }
     }
 
-    fun put(value: T) {
+    /** The request ended, its answer shown: another one follows, now or later, when the server's data changed meanwhile. */
+    private fun ended() {
+        synchronized(this) {
+            // What changes from here on isn't in the answer: it starts a request of its own.
+            inFlight = null
+            val then = meanwhile.ended(active)
+            if (then == HeardMeanwhile.Then.Nothing) return
+            fetchedAt = ResourceCache.NEVER
+            if (then == HeardMeanwhile.Then.Ask) load()
+        }
+    }
+
+    fun put(value: T, fresh: Boolean = true) {
         fetchedAt = cache.clock()
-        state.value = Loadable.Ready(value, fresh = true)
+        state.value = Loadable.Ready(value, fresh)
         persist(value)
     }
 
-    override fun refresh() {
-        load()
+    override fun refresh(since: Long) {
+        synchronized(this) {
+            if (inFlight?.isActive == true) meanwhile.changed(since, HeardMeanwhile.Then.Ask) else load()
+        }
     }
 
-    override fun markStale() {
-        fetchedAt = ResourceCache.NEVER
+    override fun markStale(since: Long) {
+        synchronized(this) {
+            if (inFlight?.isActive == true) meanwhile.changed(since, HeardMeanwhile.Then.AskWhenCollected)
+            fetchedAt = ResourceCache.NEVER
+        }
     }
 
     override fun patch(transform: (Any) -> Any?): (() -> Unit)? {

@@ -27,23 +27,28 @@ pub struct Clock {
     before: Option<(i64, i64)>,
     /// A change of the offset after now within the guide's reach: when, and the offset from then on.
     after: Option<(i64, i64)>,
+    /// The zone is the TV's own: times out of the guide's reach (a recording's) ask it for theirs.
+    system: bool,
 }
 
 impl Clock {
     /// A clock at `now` in a zone `offset` seconds from UTC, all year.
     pub fn new(now: i64, offset: i64, hours24: bool) -> Clock {
-        Clock { now, offset, hours24, before: None, after: None }
+        Clock { now, offset, hours24, before: None, after: None, system: false }
     }
 
     /// The clock now, in the TV's zone.
     pub fn read(hours24: bool) -> Clock {
         let now = now_seconds();
         let zone = Zone::around(now);
-        Clock { now, offset: utc_offset(now), hours24, before: zone.before, after: zone.after }
+        Clock { now, offset: utc_offset(now), hours24, before: zone.before, after: zone.after, system: true }
     }
 
     /// The TV's offset from UTC at `t`.
     pub fn offset_at(&self, t: i64) -> i64 {
+        if self.system && !(self.now - ZONE_BACK..self.now + ZONE_AHEAD).contains(&t) {
+            return utc_offset(t);
+        }
         match (self.before, self.after) {
             (Some((at, before)), _) if t < at => before,
             (_, Some((at, after))) if t >= at => after,
@@ -274,5 +279,10 @@ mod tests {
         let c = Clock::read(true);
         assert_eq!(c.offset_at(now), utc_offset(now));
         assert_eq!(c.offset_at(now + ZONE_AHEAD - 1), utc_offset(now + ZONE_AHEAD - 1));
+        // Months ago, before a change of summer time: the offset it had then.
+        for months in 1..=12 {
+            let t = now - months * 30 * 86_400;
+            assert_eq!(c.offset_at(t), utc_offset(t), "{months} months ago");
+        }
     }
 }

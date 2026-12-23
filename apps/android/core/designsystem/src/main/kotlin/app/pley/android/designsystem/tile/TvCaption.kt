@@ -209,7 +209,7 @@ private class CaptionPaints private constructor(
 }
 
 /** Sets [paint] to draw [style] in [weight], as Compose's text does. */
-private fun Density.setUp(paint: TextPaint, style: TextStyle, weight: FontWeight, resolver: FontFamily.Resolver) {
+internal fun Density.setUp(paint: TextPaint, style: TextStyle, weight: FontWeight, resolver: FontFamily.Resolver) {
     paint.textSize = style.fontSize.toPx()
     paint.typeface = resolver.resolveAsTypeface(style.fontFamily, weight, FontStyle.Normal, FontSynthesis.All).value
     // The platform takes tracking in ems: tracking in sp is a fraction of the size.

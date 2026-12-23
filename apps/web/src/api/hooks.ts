@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { queryOptions, useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, errorMessage, isApiError, qs, request } from "./client";
 import { reordered } from "./lists";
+import { liveKeys } from "./livetv";
 import { t } from "@/i18n";
 import { received, type RemoteSession } from "@/lib/remote";
 import type {
@@ -753,12 +754,13 @@ export function fetchNext(qc: QueryClient, id: Id) {
     .then((d) => d.item);
 }
 
-/** Invalidate everything that shows watch state. */
+/** Invalidate everything that shows watch state, Live TV's recordings too. */
 export function invalidateWatchState(qc: QueryClient) {
   void qc.invalidateQueries({ queryKey: ["item"] });
   void qc.invalidateQueries({ queryKey: ["library"] });
   void qc.invalidateQueries({ queryKey: ["hubs"] });
   void qc.invalidateQueries({ queryKey: ["search"] });
+  void qc.invalidateQueries({ queryKey: liveKeys.recordings });
 }
 
 export function useSetWatched() {

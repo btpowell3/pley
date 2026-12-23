@@ -2,6 +2,18 @@
   "title": "TV en direct",
   "guideTab": "Guide",
   "channels": "Chaînes",
+  "recordings": {
+    "tab": "Enregistrements",
+    "recent": "Enregistrés récemment",
+    "shows": "Émissions",
+    "films": "Films",
+    "emptyTitle": "Rien n’est encore enregistré",
+    "emptyHint": "Les programmes enregistrés depuis le guide de l’app web de Pley s’affichent ici.",
+    "didntLoad": "Les enregistrements ne se sont pas chargés",
+    "episodeCount_one": "{{count, number}} épisode",
+    "episodeCount_many": "{{count, number}} d’épisodes",
+    "episodeCount_other": "{{count, number}} épisodes"
+  },
   "live": "Direct",
   "marks": {
     "live": "DIRECT",
@@ -114,6 +126,7 @@
   },
   "trouble": {
     "you": "Vous, sur un autre appareil",
+    "recording": "Enregistrement",
     "someoneElse": "Quelqu’un d’autre",
     "people_one": "{{count}} personne",
     "people_many": "{{count}} de personnes",

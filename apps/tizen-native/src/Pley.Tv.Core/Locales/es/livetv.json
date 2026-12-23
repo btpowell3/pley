@@ -2,7 +2,19 @@
   "title": "TV en vivo",
   "tabs": {
     "guide": "Guía",
-    "channels": "Canales"
+    "channels": "Canales",
+    "recordings": "Grabaciones"
+  },
+  "recordings": {
+    "recent": "Grabaciones recientes",
+    "shows": "Programas",
+    "films": "Películas",
+    "emptyTitle": "Aún no hay nada grabado",
+    "emptyHint": "Los programas grabados desde la guía de la app web de Pley aparecen aquí.",
+    "didntLoad": "Las grabaciones no se cargaron",
+    "episodes_one": "{{count}} episodio",
+    "episodes_many": "{{count}} de episodios",
+    "episodes_other": "{{count}} episodios"
   },
   "page": {
     "failed": "No se pudo cargar la TV en vivo",
@@ -79,6 +91,7 @@
     "backToGuide": "Volver a la guía",
     "noChannel": "No hay canal {{number}}",
     "heldByYou": "Tú, en otro dispositivo",
+    "recording": "Grabando",
     "someoneElse": "Otra persona",
     "people_one": "{{count}} persona",
     "people_many": "{{count}} personas",

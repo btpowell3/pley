@@ -245,7 +245,8 @@ describe("CastReceiver", () => {
       await screen.findByText("Signed in as Admin");
       send(cast({ item_id: 5, profile_id: 2, switch_ticket: "t1" }));
 
-      expect(await screen.findByText("Signed in as Sam")).toBeInTheDocument();
+      // Shown for a moment: the player takes its place as soon as the film is fetched.
+      await screen.findByText("Signed in as Sam");
       await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(playUrl(5, { startMs: 90_000 })));
       expect(await screen.findByText("Playing from Phone")).toBeInTheDocument();
       await settle();

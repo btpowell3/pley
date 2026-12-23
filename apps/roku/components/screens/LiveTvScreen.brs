@@ -7,11 +7,17 @@
 ' channels in hundreds of groups: nothing here asks for all of them. The
 ' tab, the category and the channel last watched are kept on the Roku for
 ' each server and profile; the list opens at that channel, back from
-' watching it and after a restart.
+' watching it and after a restart. The Recordings tab lists what was
+' recorded (GET /api/live/recordings) in rows, which play; it shows only
+' while there are recordings (GET /api/live), and is never the tab kept.
+' Without channels, Live TV is the recordings alone: no tabs, and
+' no channels or guide asked for. The channels or the recordings coming or
+' going while it shows change it so (onSummary).
 
 sub init()
     m.tabs = m.top.findNode("tabs")
     m.rail = m.top.findNode("rail")
+    m.railLine = m.top.findNode("railLine")
     m.searchRow = m.top.findNode("searchRow")
     m.categoryLabel = m.top.findNode("category")
     m.count = m.top.findNode("count")
@@ -47,6 +53,7 @@ sub init()
     m.nowTime.color = colors.accentFg
     m.nowTime.font = uiType("badge")
     m.cards = m.top.findNode("cards")
+    m.recordings = m.top.findNode("recordings")
     m.message = m.top.findNode("message")
     m.retry = m.top.findNode("retry")
     m.clock = m.top.findNode("clock")
@@ -101,10 +108,23 @@ sub init()
     m.span = CreateObject("roTimespan")
     ' When what's on in the cards was last asked for again (m.span's ms).
     m.refreshedAt = -1
+    ' The tabs' views in their order (onActive), and whether Recordings
+    ' shows: the tab kept (m.view.tab) stays Guide or Channels meanwhile.
+    m.tabViews = ["guide", "channels"]
+    m.inRecordings = false
+    ' Which asking what Live TV has the answer must be for.
+    m.summaryAsked = 0
+    ' The recordings' rows shown, by key; which asking the answer must be
+    ' for; and whether the focus goes to them as they come.
+    m.recordingKeys = []
+    m.recordingsAsked = 0
+    m.toRecordings = false
     m.retry.buttons = [t("common.actions.tryAgain")]
     m.retry.observeField("buttonSelected", "onRetry")
-    m.tabs.chips = [{ label: t("livetv.tabs.guide"), width: 196 }, { label: t("livetv.tabs.channels"), width: 196 }]
     m.tabs.observeField("chosen", "onTabChosen")
+    m.recordings.observeField("rowItemSelected", "onRecordingSelected")
+    m.top.observeField("recordingsChanged", "onRecordingsChanged")
+    m.top.observeField("channelsChanged", "onChannelsChanged")
     m.rail.observeField("itemSelected", "onRailSelected")
     m.rail.observeField("itemFocused", "onRailFocused")
     m.searchRow.observeField("itemSelected", "askSearch")
@@ -132,6 +152,7 @@ sub onActive()
         if m.guide.isInFocusChain() then m.lastFocus = m.guide
         if m.cards.isInFocusChain() then m.lastFocus = m.cards
         if m.retry.isInFocusChain() then m.lastFocus = m.retry
+        if m.recordings.isInFocusChain() then m.lastFocus = m.recordings
         return
     end if
     scene = m.top.getScene()
@@ -140,21 +161,43 @@ sub onActive()
         session = m.global.session
         m.viewKey = liveViewKey(session.server, session.profileId)
         m.view = liveLoadView(viewSection(), m.viewKey)
+        ' Live TV shows for channels or recordings (Home's menu): without
+        ' channels it opens on the recordings alone, with no tabs, and
+        ' nothing of the channels is asked for.
+        m.tabViews = recViewsNow(scene.liveTv, scene.liveRecordings)
         ' The channel last watched, kept from before the app started: the
         ' list opens at it, as it does back from the player.
         if scene.liveChannel = 0 then scene.liveChannel = m.view.channel
+        if m.tabViews[0] = "recordings"
+            m.tabs.visible = false
+            m.toRecordings = true
+            m.top.setFocus(true)
+            showRecordings()
+            askSummary()
+            return
+        end if
+        placeTabs()
         m.tabs.current = 0
         if m.view.tab = "channels" then m.tabs.current = 1
         m.tabs.focusIndex = m.tabs.current
         m.rail.setFocus(true)
         showMessage(t("common.states.loading"))
         loadGroups(true)
+        askSummary()
         return
     end if
+    askSummary()
     if m.lastFocus <> invalid and m.lastFocus.visible
         m.lastFocus.setFocus(true)
+    else if m.inRecordings
+        focusRecordings()
     else
         m.rail.setFocus(true)
+    end if
+    ' Back from playing a recording: where it stopped moved on.
+    if m.inRecordings
+        loadRecordings()
+        return
     end if
     ' Back from watching: the counts moved on (Recently watched), and the
     ' list opens at the channel watched.
@@ -166,6 +209,86 @@ end sub
 function viewSection() as object
     return CreateObject("roRegistrySection", "liveViews")
 end function
+
+' The tabs in the header's right, as Android TV's, each as wide as its
+' words; the category's name and count end short of them.
+sub placeTabs()
+    words = { guide: t("livetv.tabs.guide"), channels: t("livetv.tabs.channels"), recordings: t("livetv.tabs.recordings") }
+    chips = []
+    for each view in m.tabViews
+        chips.Push({ label: words[view], width: 0 })
+    end for
+    m.tabs.chips = chips
+    m.tabs.translation = [1824 - m.tabs.rowWidth, 48]
+    room = 1824 - m.tabs.rowWidth - 32 - 624
+    m.categoryLabel.width = room
+    m.count.width = room
+end sub
+
+' GET /api/live: whether there are channels and recordings, asked for as
+' the page shows and as they change.
+sub askSummary()
+    m.summaryAsked = m.summaryAsked + 1
+    uiRequest({ method: "GET", path: "/api/live", asked: m.summaryAsked }, "onSummary")
+end sub
+
+sub onChannelsChanged()
+    if m.top.active then askSummary()
+end sub
+
+sub onSummary(event as object)
+    if event.getRoSGNode().spec.asked <> m.summaryAsked then return
+    answer = event.getData()
+    ' Not answered, the views stay as they are.
+    if not answer.ok then return
+    summary = recSummary(answer.data)
+    scene = m.top.getScene()
+    scene.liveTv = summary.available
+    scene.liveRecordings = summary.hasRecordings
+    views = recViewsNow(summary.available, summary.hasRecordings)
+    ' Leaving Recordings asks for the categories itself.
+    asks = m.inRecordings
+    if views.Count() <> m.tabViews.Count() then showViews(views)
+    if asks or m.inRecordings or m.summary = invalid then return
+    ' The channels gone, or back: the categories, asked for again, say there
+    ' are none, or show them.
+    if summary.available <> (m.summary.total > 0) then loadGroups(summary.available)
+end sub
+
+' The views Live TV has now. The Recordings tab comes with the first
+' recording and goes with the last: gone while it shows, the tab kept
+' (Guide or Channels) takes its place, and the categories its focus; in
+' the tabs, the focus stays there. The channels gone, the recordings are
+' alone, with no tabs, and have the focus; the channels back, the tabs are
+' too, and Recordings still shows.
+sub showViews(views as object)
+    m.tabViews = views
+    alone = views[0] = "recordings"
+    m.tabs.visible = not alone
+    if alone
+        inFocus = m.top.isInFocusChain()
+        m.toRecordings = true
+        if not m.inRecordings then showRecordings()
+        if inFocus then focusRecordings()
+        return
+    end if
+    hasRecordings = views.Count() > 2
+    current = 0
+    if m.view.tab = "channels" then current = 1
+    if m.inRecordings and hasRecordings then current = 2
+    m.tabs.current = current
+    if m.tabs.focusIndex >= views.Count() then m.tabs.focusIndex = current
+    placeTabs()
+    if hasRecordings then return
+    if m.inRecordings
+        toRail = m.top.isInFocusChain() and not m.tabs.isInFocusChain()
+        leaveRecordings()
+        if toRail then m.rail.setFocus(true)
+    end if
+    ' Those shown are gone: Recordings starts over when it comes back.
+    m.recordings.content = invalid
+    m.recordingKeys = []
+end sub
 
 function nowSeconds() as integer
     return CreateObject("roDateTime").AsSeconds()
@@ -180,6 +303,8 @@ sub loadGroups(first as boolean)
 end sub
 
 sub onGroups(event as object)
+    ' Recordings shows: the channels are asked for again as they show.
+    if m.inRecordings then return
     answer = event.getData()
     first = event.getRoSGNode().spec.first = true
     if not answer.ok
@@ -194,6 +319,15 @@ sub onGroups(event as object)
     m.summary = liveSummary(answer.data)
     m.groups = liveGroups(answer.data)
     if m.summary.total = 0
+        ' Nothing stays of the channels there were, nor comes of what was
+        ' asked for them.
+        letGo()
+        m.railEntries = []
+        m.rail.content = nodesContent([])
+        m.categoryLabel.text = ""
+        m.count.text = ""
+        m.page = invalid
+        m.guide.content = invalid
         showMessage(t("livetv.page.noChannels") + Chr(10) + t("livetv.page.noChannelsHint"))
         return
     end if
@@ -397,6 +531,8 @@ sub onSearchAnswered(event as object)
     text = ""
     if dialog <> invalid then text = dialog.text.Trim()
     uiCloseDialog()
+    ' The channels went meanwhile: there are only recordings.
+    if m.inRecordings then return
     chosen = event.getData()
     actions = m.searchActions
     if actions = invalid or chosen < 0 or chosen >= actions.Count() then return
@@ -464,8 +600,24 @@ end sub
 ' --- Tabs ---
 
 sub onTabChosen(event as object)
-    wanted = "guide"
-    if event.getData() = 1 then wanted = "channels"
+    at = event.getData()
+    if at < 0 or at >= m.tabViews.Count() then return
+    wanted = m.tabViews[at]
+    if wanted = "recordings"
+        m.tabs.current = at
+        if not m.inRecordings then showRecordings()
+        return
+    end if
+    if m.inRecordings
+        ' The channels again, in the tab chosen, which is kept.
+        m.tabs.current = at
+        if wanted <> m.view.tab
+            m.view.tab = wanted
+            liveSaveView(viewSection(), m.viewKey, m.view)
+        end if
+        leaveRecordings()
+        return
+    end if
     if wanted = m.view.tab then return
     m.view.tab = wanted
     liveSaveView(viewSection(), m.viewKey, m.view)
@@ -501,6 +653,12 @@ end sub
 ' Try again: what failed, asked for again, the focus going to the
 ' channels as they come when Try again had it.
 sub onRetry()
+    if m.inRecordings
+        m.toRecordings = m.retry.isInFocusChain()
+        recordingsMessage(t("common.states.loading"), false)
+        loadRecordings()
+        return
+    end if
     m.toContent = m.retry.isInFocusChain()
     if m.retryWhat = "groups"
         showMessage(t("common.states.loading"))
@@ -646,6 +804,7 @@ sub onGuide(event as object)
 end sub
 
 function emptyText() as string
+    if m.summary.total = 0 then return t("livetv.page.noChannels") + Chr(10) + t("livetv.page.noChannelsHint")
     if searching() then return t("livetv.page.noMatch", { search: m.query })
     if m.view.category = "favorites" then return t("livetv.page.noFavourites")
     if m.view.category = "recent" then return t("livetv.page.nothingWatched")
@@ -1179,6 +1338,8 @@ sub onFavorite(event as object)
         if not uiFailed(answer) then uiMessage(t("common.states.failed"), [answer.message])
         return
     end if
+    ' Recordings was opened meanwhile: leaving it loads the channels again.
+    if m.inRecordings then return
     loadGroups(false)
     id = event.getRoSGNode().spec.channelId
     if m.view.tab = "guide" and m.page <> invalid
@@ -1195,6 +1356,13 @@ end sub
 ' on a program or a card: the channel's options.
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if m.inRecordings then return recordingsKey(key)
+    ' Recordings went while a dialog had its focus, which came back to the
+    ' page: the categories take it.
+    if m.top.hasFocus() and (key = "up" or key = "down" or key = "left" or key = "right")
+        m.rail.setFocus(true)
+        return true
+    end if
     if key = "back" and m.guide.isInFocusChain() and backToNow() then return true
     ' Then a search back to the category before.
     if key = "back" and searching()
@@ -1256,6 +1424,234 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "options" and content
         focused = channelInFocus()
         if focused <> invalid then channelOptions(focused, programInFocus(focused))
+        return true
+    end if
+    return false
+end function
+
+' --- Recordings ---
+
+' What was asked for the channels is let go: its answer shows nothing.
+sub letGo()
+    m.asked = m.asked + 1
+    m.loading = false
+    m.cardsRequest = invalid
+    m.cardsLoading = false
+    m.toContent = false
+end sub
+
+' Recordings in place of the channels: the rows as they were, and asked
+' for again. What was asked for the channels meanwhile is let go.
+sub showRecordings()
+    m.inRecordings = true
+    letGo()
+    showChannels(false)
+    placeMessage(true)
+    if m.recordings.content = invalid
+        recordingsMessage(t("common.states.loading"), false)
+    else
+        m.recordings.visible = true
+    end if
+    loadRecordings()
+end sub
+
+' The channels again, from their categories, as Live TV opens.
+sub leaveRecordings()
+    m.inRecordings = false
+    m.toRecordings = false
+    m.recordings.visible = false
+    m.retry.visible = false
+    placeMessage(false)
+    showChannels(true)
+    showMessage(t("common.states.loading"))
+    loadGroups(true)
+end sub
+
+' The categories, the category's name and its count, shown or not; not
+' shown, nothing of the channels shows.
+sub showChannels(shown as boolean)
+    for each node in [m.rail, m.searchRow, m.railLine, m.categoryLabel, m.count]
+        node.visible = shown
+    end for
+    if shown then return
+    m.guide.visible = false
+    m.info.visible = false
+    m.cards.visible = false
+    m.hint.text = ""
+    m.message.visible = false
+    m.retry.visible = false
+end sub
+
+' The message and Try again in the middle of the page (full: Recordings,
+' which has it all), or of the channels' side.
+sub placeMessage(full as boolean)
+    if full
+        m.message.translation = [192, 440]
+        m.message.width = 1632
+        m.retry.translation = [800, 640]
+    else
+        m.message.translation = [624, 480]
+        m.message.width = 1200
+        m.retry.translation = [1064, 640]
+    end if
+end sub
+
+sub loadRecordings()
+    m.recordingsAsked = m.recordingsAsked + 1
+    uiRequest({ method: "GET", path: "/api/live/recordings", build: "recordings", asked: m.recordingsAsked }, "onRecordings")
+end sub
+
+' The recordings changed elsewhere (the scene's event): asked for again,
+' and whether there are any.
+sub onRecordingsChanged()
+    if not m.top.active then return
+    askSummary()
+    if m.inRecordings then loadRecordings()
+end sub
+
+' The rows (Recently recorded, Shows, Films), or why there are none. A list
+' asked for again that fails leaves the rows as they were.
+sub onRecordings(event as object)
+    request = event.getRoSGNode()
+    if request.spec.asked <> m.recordingsAsked or not m.inRecordings then return
+    answer = event.getData()
+    if not answer.ok
+        if m.recordings.visible or uiFailed(answer) then return
+        said = recRefused(answer)
+        recordingsMessage(said.text, said.retry)
+        return
+    end if
+    keys = answer.data.rows
+    if keys.Count() = 0 or request.content = invalid
+        m.recordingKeys = []
+        m.recordings.content = invalid
+        said = recMessage(false)
+        recordingsMessage(said.text, said.retry)
+        return
+    end if
+    placeRecordings(keys, request.content)
+end sub
+
+' What shows in place of the rows: text, and Try again (retry), which
+' takes the focus where the rows would have.
+sub recordingsMessage(text as string, retry as boolean)
+    hadFocus = m.recordings.isInFocusChain()
+    m.recordings.visible = false
+    m.message.text = text
+    m.message.visible = true
+    m.retry.visible = retry
+    if retry and (hadFocus or m.toRecordings) and m.top.isInFocusChain()
+        m.toRecordings = false
+        m.retry.setFocus(true)
+    else if hadFocus
+        m.top.setFocus(true)
+    end if
+end sub
+
+' The rows, keys naming them in order (the task built them): the focus
+' stays on the same recording or show.
+sub placeRecordings(keys as object, content as object)
+    focus = focusedRecording()
+    ' Wide tiles in each row, as Home's (contentRowSize).
+    sizes = []
+    heights = []
+    for each key in keys
+        sizes.Push([420, 349])
+        heights.Push(413)
+    end for
+    m.recordings.rowItemSize = sizes
+    m.recordings.rowHeights = heights
+    m.recordings.content = content
+    m.recordingKeys = keys
+    refocusRecording(focus)
+    if m.retry.isInFocusChain() then m.toRecordings = true
+    m.message.visible = false
+    m.retry.visible = false
+    m.recordings.visible = true
+    if m.toRecordings and m.top.isInFocusChain() then focusRecordings()
+end sub
+
+sub focusRecordings()
+    if m.recordings.visible
+        m.toRecordings = false
+        m.recordings.setFocus(true)
+    else if m.retry.visible
+        m.toRecordings = false
+        m.retry.setFocus(true)
+    else
+        m.top.setFocus(true)
+    end if
+end sub
+
+' The row and the tile the focus is on: { row, tile, column } (their keys),
+' or invalid.
+function focusedRecording() as dynamic
+    content = m.recordings.content
+    if content = invalid then return invalid
+    position = m.recordings.rowItemFocused
+    if position = invalid or position.Count() < 2 then return invalid
+    if position[0] < 0 or position[0] >= m.recordingKeys.Count() then return invalid
+    row = content.getChild(position[0])
+    if row = invalid then return invalid
+    tile = row.getChild(position[1])
+    if tile = invalid then return invalid
+    return { row: m.recordingKeys[position[0]], tile: tile.key, column: position[1] }
+end function
+
+sub refocusRecording(focus as dynamic)
+    if focus = invalid then return
+    for i = 0 to m.recordingKeys.Count() - 1
+        if m.recordingKeys[i] = focus.row
+            row = m.recordings.content.getChild(i)
+            column = focus.column
+            for j = 0 to row.getChildCount() - 1
+                if row.getChild(j).key = focus.tile then column = j
+            end for
+            if column >= row.getChildCount() then column = row.getChildCount() - 1
+            if column < 0 then column = 0
+            m.recordings.jumpToRowItem = [i, column]
+            return
+        end if
+    end for
+end sub
+
+function recordingAt(position as dynamic) as dynamic
+    content = m.recordings.content
+    if content = invalid or position = invalid or position.Count() < 2 then return invalid
+    row = content.getChild(position[0])
+    if row = invalid then return invalid
+    return row.getChild(position[1])
+end function
+
+' OK on a recording plays it, where it was stopped; on a show, its page.
+sub onRecordingSelected(event as object)
+    nav = recNav(recordingAt(event.getData()))
+    if nav <> invalid then uiNavigate(nav)
+end sub
+
+' In Recordings: Play plays the recording in focus as OK does; Up from the
+' rows (or Try again), and Back, go to the tabs, Down from them to the
+' rows; then Back leaves. Search and the channels' keys do nothing here.
+function recordingsKey(key as string) as boolean
+    inRows = m.recordings.isInFocusChain() or m.retry.isInFocusChain()
+    if key = "play" and m.recordings.isInFocusChain()
+        tile = recordingAt(m.recordings.rowItemFocused)
+        if tile <> invalid and tile.kind = "recording" then uiNavigate(recNav(tile))
+        return true
+    end if
+    if (key = "up" or key = "back") and inRows and m.tabs.visible
+        m.tabs.focusIndex = m.tabs.current
+        m.tabs.setFocus(true)
+        return true
+    end if
+    if key = "down" and m.tabs.isInFocusChain()
+        if m.recordings.visible or m.retry.visible then focusRecordings()
+        return true
+    end if
+    ' The channels went while a dialog had their focus, which came back to
+    ' them: the rows take it.
+    if not inRows and not m.tabs.isInFocusChain() and (m.recordings.visible or m.retry.visible) and (key = "up" or key = "down" or key = "left" or key = "right")
+        focusRecordings()
         return true
     end if
     return false

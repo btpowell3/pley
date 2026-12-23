@@ -65,7 +65,9 @@ Other environment variables:
   with its token in `PLEY_TRANSCODER_TOKEN`. Point the server at it with
   `transcoder_url = "http://host:7540"` and the same `transcoder_token` (or
   `PLEY_TRANSCODER_TOKEN` in the server's environment). Media paths must be
-  identical on both computers, for example through the same network mount.
+  identical on both computers, for example through the same network mount,
+  and so must Live TV's recordings folder for recordings to play
+  ([STORAGE.md](STORAGE.md#recordings)).
 
 ### Work folder
 

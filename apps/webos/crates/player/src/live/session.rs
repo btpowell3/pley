@@ -200,8 +200,17 @@ impl Trouble {
     }
 }
 
-/// Who holds a connection: "You, on another device", their names, or how many.
+/// What holds a connection: who watches it, or "Recording", with who watches it too after it.
 pub fn holders(c: &BusyConnection) -> String {
+    if !c.recording {
+        return watching(c);
+    }
+    let recording = t!("livetv.player.recording");
+    if c.people > 0 { format!("{recording} · {}", watching(c)) } else { recording.into() }
+}
+
+/// Who watches a connection: "You, on another device", their names, or how many.
+fn watching(c: &BusyConnection) -> String {
     if c.yours {
         return t!("livetv.player.heldByYou").into();
     }
@@ -1447,6 +1456,8 @@ mod tests {
             assert_eq!(holders(&held(1)), "Quelqu’un d’autre");
             assert_eq!(holders(&held(3)), "3 personnes");
             assert_eq!(holders(&BusyConnection { yours: true, ..held(1) }), "Vous, sur un autre appareil");
+            assert_eq!(holders(&BusyConnection { recording: true, ..held(0) }), "Enregistrement");
+            assert_eq!(holders(&BusyConnection { recording: true, ..held(3) }), "Enregistrement · 3 personnes");
         });
         with_language(Language::Es, || assert_eq!(holders(&held(2)), "2 personas"));
     }

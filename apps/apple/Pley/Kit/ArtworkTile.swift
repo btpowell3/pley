@@ -13,7 +13,8 @@ import SwiftUI
 /// outlines it under Reduce Motion, and shows a play button over a video's
 /// picture. On the Mac, Return opens the tile with the focus and ⌘↩ plays
 /// it. Its title's actions are its context menu and VoiceOver's actions; a
-/// mark made there shows at once.
+/// mark made there shows at once. A tile of Live TV's recordings has none
+/// of a title's actions: it plays, or opens its show (`TileChoice`).
 struct ArtworkTile: View {
     let app: AppModel
     @ObservedObject private var actions: ItemActionsModel
@@ -22,6 +23,7 @@ struct ArtworkTile: View {
     /// From a Continue Watching row: its actions offer to leave it.
     let continueWatching: Bool
     let remove: (() async -> Void)?
+    let choice: TileChoice
     let open: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,18 +35,19 @@ struct ArtworkTile: View {
     #endif
 
     init(app: AppModel, tile: Tile, width: CGFloat, continueWatching: Bool = false,
-         remove: (() async -> Void)? = nil, open: @escaping () -> Void) {
+         remove: (() async -> Void)? = nil, choice: TileChoice = .title, open: @escaping () -> Void) {
         self.app = app
         _actions = ObservedObject(wrappedValue: app.actions)
         given = tile
         self.width = width
         self.continueWatching = continueWatching
         self.remove = remove
+        self.choice = choice
         self.open = open
     }
 
     /// The tile with the marks made here.
-    private var tile: Tile { actions.shown(given) }
+    private var tile: Tile { choice == .title ? actions.shown(given) : given }
 
     var body: some View {
         Button(action: open) {
@@ -75,14 +78,15 @@ struct ArtworkTile: View {
         #endif
         .accessibilityLabel(tile.spokenLabel)
         .accessibilityValue(tile.spokenValue)
-        .accessibilityHint("Opens its page")
-        .itemActions(app, tile.item, continueWatching: continueWatching, remove: remove)
+        .accessibilityHint(choice == .plays ? Text("Plays it") : Text("Opens its page"))
+        .modifier(TitleActions(app: app, item: tile.item, shown: choice == .title, continueWatching: continueWatching,
+                               remove: remove))
         .accessibilityIdentifier("tile.item.\(tile.id)")
     }
 
     #if os(macOS)
     /// What ⌘↩ and the play button play: videos only (music plays from its album, artist or playlist).
-    private var playTarget: PlayTarget? { PlayTarget.item(tile.item, actions: actions) }
+    private var playTarget: PlayTarget? { choice == .title ? PlayTarget.item(tile.item, actions: actions) : nil }
 
     /// The play button over a video's picture while the pointer is on the tile.
     private func playBadge(_ target: PlayTarget) -> some View {
@@ -153,6 +157,31 @@ struct ArtworkTile: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// What choosing a tile does: a title's opens its page and has its
+/// actions; a recording's plays it, and a recorded show's opens its page,
+/// neither with a title's actions (the server's item actions aren't a
+/// recording's).
+enum TileChoice {
+    case title, plays, opens
+}
+
+/// A title's actions on its tile, when it is a title's.
+private struct TitleActions: ViewModifier {
+    let app: AppModel
+    let item: ItemSummary
+    let shown: Bool
+    let continueWatching: Bool
+    let remove: (() async -> Void)?
+
+    func body(content: Content) -> some View {
+        if shown {
+            content.itemActions(app, item, continueWatching: continueWatching, remove: remove)
+        } else {
+            content
+        }
     }
 }
 

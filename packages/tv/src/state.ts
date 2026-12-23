@@ -197,6 +197,8 @@ export class AppState {
   readonly live = signal<LiveSummary | null>(null);
   /** Bumped when Live TV's channels or guide change on the server: its pages ask again. */
   readonly liveChanges = signal(0);
+  /** Bumped when the profile's recordings change on the server: Recordings asks again. */
+  readonly recordingChanges = signal(0);
   /** The live channel watched last in this launch, and the category it was in: Live TV opens back at it. */
   liveLastWatched: { id: number; category: string } | null = null;
   /** Live channels the pages showed lately, so the player starts with one without asking. */
@@ -1168,6 +1170,11 @@ export class AppState {
       case "live_channels_changed":
         void this.loadLive();
         this.liveChanges.value++;
+        break;
+      case "live_recordings_changed":
+        // The first recording, or the last one gone, shows Live TV or takes it away when there are no channels.
+        void this.loadLive();
+        this.recordingChanges.value++;
         break;
       case "user_state_changed": {
         // The item, its parent and grandparent; with `children`, everything under the first as well.

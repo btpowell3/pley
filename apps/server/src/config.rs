@@ -56,6 +56,11 @@ pub struct Cli {
     #[arg(long, env = "PLEY_TRANSCODE_DIR", global = true)]
     pub transcode_dir: Option<PathBuf>,
 
+    /// Folder Live TV's recordings go in unless Live TV's settings choose another
+    /// (default: `recordings` in the data folder)
+    #[arg(long, env = "PLEY_RECORDINGS_DIR", global = true)]
+    pub recordings_dir: Option<PathBuf>,
+
     /// Address to listen on, e.g. `0.0.0.0:7539` or just a port; several separated by commas,
     /// such as `127.0.0.1:7539,192.168.1.10:7539` (one adapter's address, and this computer)
     #[arg(long, env = "PLEY_BIND", global = true)]
@@ -154,6 +159,7 @@ struct FileConfig {
     jellyfin_bind: Option<String>,
     data_dir: Option<PathBuf>,
     transcode_dir: Option<PathBuf>,
+    recordings_dir: Option<PathBuf>,
     ffmpeg: Option<PathBuf>,
     ffprobe: Option<PathBuf>,
     web_dir: Option<PathBuf>,
@@ -203,6 +209,10 @@ pub struct Config {
     /// The command line or the environment chooses the transcode folder:
     /// the web app can't change it.
     pub transcode_dir_fixed: bool,
+    /// Where Live TV's recordings go unless its settings choose a folder:
+    /// `recordings` in the data folder, or the one `pley.toml`, the command
+    /// line or the environment names.
+    pub recordings_dir: PathBuf,
     /// ffmpeg/ffprobe are only passed through to the managed transcoder.
     pub ffmpeg: PathBuf,
     pub ffprobe: PathBuf,
@@ -302,6 +312,12 @@ impl Config {
             .or(file.transcode_dir)
             .map(|p| absolutize(&p))
             .unwrap_or_else(|| data_dir.join("transcode"));
+        let recordings_dir = cli
+            .recordings_dir
+            .clone()
+            .or(file.recordings_dir)
+            .map(|p| absolutize(&p))
+            .unwrap_or_else(|| data_dir.join("recordings"));
 
         Ok(Self {
             bind: binds[0],
@@ -348,6 +364,7 @@ impl Config {
             transcode_dir,
             transcode_dir_problem: None,
             transcode_dir_fixed: cli.transcode_dir.is_some(),
+            recordings_dir,
         })
     }
 
@@ -368,6 +385,7 @@ impl Config {
             transcode_dir: data_dir.join("transcode"),
             transcode_dir_problem: None,
             transcode_dir_fixed: false,
+            recordings_dir: data_dir.join("recordings"),
             ffmpeg: PathBuf::from("ffmpeg"),
             ffprobe: PathBuf::from("ffprobe"),
             web_dir: None,
@@ -916,6 +934,7 @@ mod tests {
             config: None,
             data_dir: Some(data_dir.to_path_buf()),
             transcode_dir: None,
+            recordings_dir: None,
             bind: None,
             jellyfin_bind: None,
             plex_bind: None,

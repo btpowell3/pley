@@ -15,8 +15,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
+import app.pley.android.model.BusyConnection
 import app.pley.android.model.LiveChannel
 import app.pley.android.model.LivePlan
+import app.pley.android.network.ApiException
 import app.pley.android.player.live.LivePhase
 import app.pley.android.player.live.LivePlayback
 import app.pley.android.screens.livetv.ChannelHandoff
@@ -99,6 +101,30 @@ class TvLivePlayerScreenTest {
     private fun ok() {
         send(AndroidKeyEvent.ACTION_DOWN, AndroidKeyEvent.KEYCODE_DPAD_CENTER)
         send(AndroidKeyEvent.ACTION_UP, AndroidKeyEvent.KEYCODE_DPAD_CENTER)
+    }
+
+    @Test
+    fun `a connection a recording holds says so, with who watches it too, and isn't offered`() {
+        live.watchFails = ApiException(
+            409,
+            "conflict",
+            "In use.",
+            connections = listOf(
+                BusyConnection(channelId = 2, channelName = "Sport 1080i", recording = true),
+                BusyConnection(channelId = 3, channelName = "Pley News", people = 2, recording = true),
+                BusyConnection(channelId = 4, channelName = "Pley Cinema", people = 1, yours = true, recording = true),
+                BusyConnection(channelId = 5, channelName = "Pley Kids", watchers = listOf("Alex", "Sam"), people = 2, recording = true),
+                BusyConnection(channelId = 6, channelName = "Weather", people = 1),
+            ),
+        )
+        show(player())
+        for (held in listOf("Recording", "Recording · 2 people", "Recording · You, on another device", "Recording · Alex, Sam", "Someone else")) {
+            compose.onNodeWithText(held).assertExists()
+        }
+        compose.onNodeWithText(compose.activity.getString(R.string.tv_live_player_take_over)).assertDoesNotExist()
+        // What can be done instead.
+        compose.onNodeWithText(compose.activity.getString(R.string.tv_live_player_none_to_take)).assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.tv_live_player_retry)).assertIsFocused()
     }
 
     @Test

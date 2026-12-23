@@ -79,7 +79,8 @@ import app.pley.android.ui.phone.theme.WidthClass
 /**
  * An item's page on phones and tablets (design spec §4.3, §4.4): a movie,
  * show, season or episode, as the web shows it. Artists, albums and tracks
- * open their music pages instead, and an extra its movie's or show's.
+ * open their music pages instead, an extra its movie's or show's, and a
+ * Live TV recording Live TV's Recordings.
  */
 @Composable
 internal fun ItemScreen(itemId: Long) {

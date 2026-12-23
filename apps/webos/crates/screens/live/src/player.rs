@@ -1279,7 +1279,7 @@ fn digits_box(ui: &mut Ui, text: &str, code: bool) {
     ui.draw_text(Point::new(rect.x + 24.0, rect.y + 12.0), layout, theme::fg());
 }
 
-/// "Its 2 connections are watching:".
+/// "Its 2 connections are in use:".
 pub fn connections_heading(n: usize) -> String {
     t!("livetv.player.connectionsWatching", count = n)
 }
@@ -1531,8 +1531,8 @@ mod tests {
 
     #[test]
     fn the_busy_heading_counts_the_connections() {
-        assert_eq!(connections_heading(1), "Its one connection is watching:");
-        assert_eq!(connections_heading(3), "Its 3 connections are watching:");
+        assert_eq!(connections_heading(1), "Its one connection is in use:");
+        assert_eq!(connections_heading(3), "Its 3 connections are in use:");
     }
 
     #[test]

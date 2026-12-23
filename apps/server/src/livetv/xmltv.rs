@@ -42,6 +42,9 @@ pub struct Program {
     pub is_new: bool,
     pub is_live: bool,
     pub rating: Option<String>,
+    /// The guide's id of the episode or film (`dd_progid`), which its
+    /// repeats share: recordings tell episodes apart by it.
+    pub program_key: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -270,6 +273,9 @@ fn walk<R: BufRead>(
                                 };
                                 p.season = p.season.or(season);
                                 p.episode = p.episode.or(episode);
+                                if episode_system == "dd_progid" && p.program_key.is_none() {
+                                    p.program_key = program_key(&value);
+                                }
                             }
                             _ => {}
                         }
@@ -330,6 +336,15 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
+/// A `dd_progid` (`EP012345670012`, `EP01234567.0012`, a film's
+/// `MV012345670000`) as the key of one episode or film: not a show's alone
+/// (`SH…`, or an episode numbered `0000`), which every episode of it shares.
+fn program_key(text: &str) -> Option<String> {
+    let key: String = text.trim().chars().filter(|c| *c != '.').collect();
+    let generic = key.starts_with("SH") || (key.starts_with("EP") && key.ends_with("0000"));
+    (!generic && (8..=64).contains(&key.len()) && key.chars().all(|c| c.is_ascii_alphanumeric())).then_some(key)
+}
+
 /// `xmltv_ns`: `season.episode.part`, counted from 0, each maybe `n/total`.
 fn xmltv_ns(text: &str) -> (Option<i64>, Option<i64>) {
     let mut parts = text.split('.');
@@ -380,6 +395,7 @@ mod tests {
     <desc><![CDATA[Drama <in> the square.]]></desc>
     <category>Drama</category><category>Soap</category>
     <episode-num system="xmltv_ns">39.6.</episode-num>
+    <episode-num system="dd_progid">EP00123456.0007</episode-num>
     <icon src="https://i/ee.jpg" />
     <rating system="UK"><value>12</value></rating>
     <new />
@@ -509,6 +525,22 @@ line two</desc></programme></tv>"#;
         assert_eq!(parse_time("20261029200000"), Some(1_793_304_000));
         assert_eq!(parse_time("2026"), None);
         assert_eq!(onscreen("1x05"), (Some(1), Some(5)));
+    }
+
+    #[test]
+    fn an_episodes_guide_id_is_its_key_but_a_shows_isnt() {
+        assert_eq!(program_key("EP00123456.0007").as_deref(), Some("EP001234560007"));
+        // A film's is its own, though numbered 0000.
+        assert_eq!(program_key("MV00654321.0000").as_deref(), Some("MV006543210000"));
+        assert_eq!(program_key("EP00123456.0000"), None);
+        assert_eq!(program_key("SH00123456.0000"), None);
+        assert_eq!(program_key("SH001234560012"), None);
+        assert_eq!(program_key("EP0012"), None);
+        assert_eq!(program_key("EP001234<0007"), None);
+        let from = parse_time("20261029000000").unwrap();
+        let guide = read(GUIDE.as_bytes(), from, from + 14 * 86_400, |_| ["bbc1.uk".to_owned()].into());
+        assert_eq!(guide.programs[0].program_key.as_deref(), Some("EP001234560007"));
+        assert_eq!(guide.programs[1].program_key, None);
     }
 
     /// A guide long enough to cut anywhere: channels, then programmes with

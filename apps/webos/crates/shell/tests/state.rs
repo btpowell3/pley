@@ -118,6 +118,25 @@ fn server_events_drive_refreshes_gathered_and_held_while_playing() {
 }
 
 #[test]
+fn a_change_while_live_tvs_summary_is_on_its_way_is_asked_for_after_it() {
+    let server = fixtures();
+    let mut app = signed_in_app(&server, &Rc::new(RefCell::new(Vec::new())));
+    assert!(app.until(|app| app.state.connected()), "the events never connected");
+    app.settle();
+    assert!(app.state.live().is_some_and(|l| l.has_recordings));
+    // An answer made while there were recordings, and still on its way when the last one goes.
+    server.set_mode(Mode::Slow).unwrap();
+    app.state.load_live();
+    std::thread::sleep(Duration::from_millis(300));
+    server.set_mode(Mode::Normal).unwrap();
+    server.set_live_recordings(Vec::new());
+    assert!(
+        app.until(|app| app.state.live().is_some_and(|l| !l.has_recordings)),
+        "the summary from before the change stayed"
+    );
+}
+
+#[test]
 fn the_server_out_of_reach_shows_what_was_saved_and_comes_back() {
     let server = fixtures();
     let heard: Heard = Rc::new(RefCell::new(Vec::new()));

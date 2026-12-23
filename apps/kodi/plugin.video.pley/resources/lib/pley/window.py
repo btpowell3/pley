@@ -24,7 +24,7 @@ from urllib.parse import quote_plus, urlencode
 import xbmc
 import xbmcgui
 
-from . import api, books, categories, kodi, language, livetv, playback, profiles, requests, themes, tiles, tracks, words
+from . import api, books, categories, kodi, language, livetv, playback, profiles, recordings, requests, themes, tiles, tracks, words
 from . import layout as L
 from .asking import AWAY, FOUND_SHOWN
 from .listing import image, list_item
@@ -292,7 +292,7 @@ class Window(xbmcgui.WindowXML):
         self.language = None
         # The household's profiles (None: this sign-in can't switch).
         self.household = []
-        # GET /api/live: whether the rail has Live TV.
+        # GET /api/live: whether the rail has Live TV (livetv.shown).
         self.live = {}
         # The libraries' Top Rated that Home's banner draws on, as last heard,
         # so Home shows the same mix again at once while it asks again.
@@ -494,12 +494,42 @@ class Window(xbmcgui.WindowXML):
                     lambda: livetv.summary(self.session.client),
                 )
                 self.take_libraries(libraries, live)
+                self.follow_live()
                 self.screen.refresh()
             except api.ApiError as e:
                 kodi.log("refreshing %s: %s" % (self.screen.name, e.message), xbmc.LOGWARNING)
             if rail is not None and self.getFocusId() != rail:
                 # Someone in the rail stays there, whatever the page redrew.
                 self.setFocusId(rail)
+
+    def follow_live(self) -> None:
+        """Live TV's pages as its channels or its recordings go. The last
+        recording gone, Recordings, and a show's page over it, give way to
+        the Live TV they were opened from, on the category it was left on;
+        opened without channels, to the notice that there are none. The
+        channels gone while recordings stay, Recordings takes their place."""
+        views = livetv.views(self.live)
+        if "recordings" not in views:
+            gone = (Recordings, RecordedShow)
+        elif views == ["recordings"]:
+            gone = (Live,)
+        else:
+            return
+        pages = self.stack + [self.screen]
+        at = next((i for i, screen in enumerate(pages) if isinstance(screen, gone)), None)
+        if at is None:
+            return
+        pages = [screen for screen in pages if not isinstance(screen, gone)]
+        if not any(isinstance(screen, (Live, Recordings)) for screen in pages):
+            live = Live(self)
+            if views:
+                live.load()
+            pages.insert(at, live.instead())
+        self.stack = pages[:-1]
+        if pages[-1] is not self.screen:
+            self.screen.leave()
+            self.screen = pages[-1]
+            self.show(self.screen, back=True)
 
     def settings_changed(self) -> None:
         """The add-on's settings were saved: Home shows its banner, or not, as
@@ -605,7 +635,7 @@ class Window(xbmcgui.WindowXML):
         self.c(L.RAIL_INITIAL).setLabel(initial, textColor=ink)
         # None: the initial shows (another profile's picture mustn't stay).
         self.prop("pley.avatar.picture", image(self.session.base, self.me.get("avatar_url"), 128))
-        live = livetv.available(self.live)
+        live = livetv.shown(self.live)
         shown = rail_shown(len(self.libraries), live)
         for i, entry in enumerate(L.RAIL_LIBRARIES):
             if i < shown:
@@ -656,7 +686,7 @@ class Window(xbmcgui.WindowXML):
                 "settings": L.RAIL_SETTINGS,
             }.get(key, L.RAIL_HOME)
         # Collections or Libraries as the page's, while the rail shows the other: Home.
-        shown = rail_entries(len(self.libraries), livetv.available(self.live)) + [L.RAIL_AVATAR, L.RAIL_SETTINGS]
+        shown = rail_entries(len(self.libraries), livetv.shown(self.live)) + [L.RAIL_AVATAR, L.RAIL_SETTINGS]
         return entry if entry in shown else L.RAIL_HOME
 
     def rail_click(self, control_id: int) -> None:
@@ -815,7 +845,7 @@ class Window(xbmcgui.WindowXML):
         ids.insert(to, ids.pop(i))
         if self.save_order(ids):
             # Moved past the libraries the rail lists, it is on the Libraries page.
-            shown = rail_shown(len(self.libraries), livetv.available(self.live))
+            shown = rail_shown(len(self.libraries), livetv.shown(self.live))
             self.setFocusId(L.RAIL_LIBRARIES[to] if to < shown else L.RAIL_ALL_LIBRARIES)
 
     def save_order(self, ids: list) -> bool:
@@ -849,11 +879,11 @@ class Window(xbmcgui.WindowXML):
         """The libraries as the server lists them now, and Live TV's summary
         when it was asked for too: the rail redrawn if what it shows of them
         changed (the rest is the Libraries page's)."""
-        was_live = livetv.available(self.live)
+        was_live = livetv.shown(self.live)
         if live is not None:
             self.live = live
         redraw = [rail_view(lib) for lib in libraries] != [rail_view(lib) for lib in self.libraries]
-        if redraw or livetv.available(self.live) != was_live:
+        if redraw or livetv.shown(self.live) != was_live:
             self.place_libraries(libraries)
         else:
             self.libraries = libraries
@@ -865,7 +895,7 @@ class Window(xbmcgui.WindowXML):
         self.setup_rail()
         for screen in self.stack + ([self.screen] if self.screen is not None else []):
             if isinstance(screen, Library) and (screen.rail or "").startswith("lib"):
-                screen.rail = library_rail(libraries, screen.library["id"], livetv.available(self.live))
+                screen.rail = library_rail(libraries, screen.library["id"], livetv.shown(self.live))
         if self.screen is not None:
             self.prop("pley.rail", self.screen.rail or (self.stack[0].rail if self.stack else "home"))
 
@@ -1215,10 +1245,10 @@ def rail_shown(libraries: int, live: bool = False) -> int:
 
 def rail_entries(libraries: int, live: bool = False) -> list:
     """The rail's entries from Search down, Settings apart (RailItems.kt):
-    Live TV after Home where the server has channels (the web's sidebar),
-    the libraries it lists, and with more, Libraries in Collections' place
-    (collections stay on each library's Collections tab); without a
-    library, no Collections."""
+    Live TV after Home where the server has channels or recordings (the
+    web's sidebar), the libraries it lists, and with more, Libraries in
+    Collections' place (collections stay on each library's Collections
+    tab); without a library, no Collections."""
     shown = rail_shown(libraries, live)
     top = [L.RAIL_SEARCH, L.RAIL_HOME] + ([L.RAIL_LIVE] if live else [])
     if libraries > shown:
@@ -1681,13 +1711,16 @@ class Home(Screen):
         if self.model:
             return None
         win = self.win
-        if not win.libraries and livetv.available(win.live):
-            # Live TV alone on this server, or for this profile: it is Home.
+        if not win.libraries and livetv.shown(win.live):
+            # Live TV alone on this server, or for this profile: it is Home
+            # (its recordings, without channels).
             live = Live(win)
             try:
                 live.load()
             except api.ApiError as e:
                 kodi.log("Live TV as Home: %s" % e.message, xbmc.LOGWARNING)
+            if live.alone is not None:
+                return live.alone
             if live.lineup.get("total"):
                 return live
         if not win.libraries:
@@ -2623,7 +2656,7 @@ class Library(Screen):
     def __init__(self, win: Window, library: dict, rail_key):
         super().__init__(win)
         self.library = library
-        self.rail = rail_key or library_rail(win.libraries, library["id"], livetv.available(win.live))
+        self.rail = rail_key or library_rail(win.libraries, library["id"], livetv.shown(win.live))
         # It opens on the tab it was last left on, on this Kodi, for this
         # server and profile (as on Android TV, Samsung and LG); on Library
         # the first time, and when that tab isn't the library's.
@@ -3741,14 +3774,16 @@ class Playlist(Grid):
 
 class Live(Screen):
     """Live TV (livetv.py), as the web lays it out: the
-    categories (Search, Favorites, Recently watched, All channels, then
-    the groups, those of a region gathered under it), the channels of the
-    one focus rests on by number with what's on now, and beside them the
-    focused channel's program now and next. Channels come a page at a
-    time as the list is scrolled: a lineup can have tens of thousands. A
-    channel plays in Kodi's player with its category's channels in the
-    queue, so Next and Previous change channel within it. Menu and Info:
-    its favorite and schedule; number keys go to a channel."""
+    categories (Recordings, while there are some, Search, Favorites,
+    Recently watched, All channels, then the groups, those of a region
+    gathered under it), the channels of the one focus rests on by number
+    with what's on now, and beside them the focused channel's program now and next. Channels come
+    a page at a time as the list is scrolled: a lineup can have tens of
+    thousands. A channel plays in Kodi's player with its category's
+    channels in the queue, so Next and Previous change channel within it.
+    Menu and Info: its favorite and schedule; number keys go to a channel.
+    Recordings opens its own page over this one; without channels, Live TV
+    is that page alone (`alone`), and nothing of the lineup is asked for."""
 
     name = "live"
     rail = "live"
@@ -3781,6 +3816,8 @@ class Live(Screen):
         self.timer = None
         self.typed = ""
         self.typed_timer = None
+        # The recordings, in this page's place, where there are no channels.
+        self.alone = None
 
     def remembered_as(self):
         """Where the category is remembered: the server and the profile, as
@@ -3805,6 +3842,13 @@ class Live(Screen):
         return livetv.browse(self.session.client, kind, value if kind == "group" else None, offset=offset, around=around)
 
     def load(self) -> None:
+        if livetv.opens(self.win.live) == "recordings":
+            alone = Recordings(self.win)
+            alone.load()
+            # Once it loaded, as Home shows it in its place: not when the
+            # server didn't answer.
+            self.alone = alone
+            return
         self.lineup = livetv.groups(self.session.client)
         self.settle()
         self.take(self.page())
@@ -3821,6 +3865,8 @@ class Live(Screen):
             self.category = ("all", None)
 
     def instead(self):
+        if self.alone is not None:
+            return self.alone
         if self.lineup.get("total"):
             return None
         admin = bool(self.win.me.get("is_admin"))
@@ -3835,6 +3881,9 @@ class Live(Screen):
         if not filled:
             self.draw_categories(select=True)
             self.draw()
+        elif self.has_recordings() != self.lists_recordings():
+            # They came or went while another page covered this one.
+            self.draw_categories()
         self.wait()
         if filled and self.last_focus:
             win.setFocusId(self.last_focus)
@@ -3844,14 +3893,23 @@ class Live(Screen):
     def first(self) -> int:
         return L.LIVE_LIST if self.shown else L.LIVE_CATEGORIES
 
+    def has_recordings(self) -> bool:
+        return "recordings" in livetv.views(self.win.live)
+
+    def lists_recordings(self) -> bool:
+        """Whether Recordings is atop the categories drawn."""
+        return bool(self.entries) and self.entries[0]["key"] == ("recordings", None)
+
     def category_entries(self) -> list:
         """The categories as the list shows them: a region's groups after
         it while it is open (and while one of them is shown)."""
         lineup = self.lineup
-        out = [{"key": ("search", None), "label": T("search_channels"), "count": None}]
+        search = {"key": ("search", None), "label": T("search_channels"), "count": None}
+        out = [{"key": ("recordings", None), "label": T("recordings"), "count": None}] if self.has_recordings() else []
+        out.append(search)
         if self.category[0] == "search":
             # What was looked for, marked as the category shown.
-            out[0].update(key=self.category, label=T("quoted") % self.category[1], count=self.total)
+            search.update(key=self.category, label=T("quoted") % self.category[1], count=self.total)
             # The groups whose names match, to go to (the web's).
             for group in livetv.matching_groups(lineup.get("groups") or [], self.category[1]):
                 out.append({"key": ("group", group["name"]), "label": livetv.group_name(group), "count": group.get("count"), "inner": True})
@@ -3883,7 +3941,14 @@ class Live(Screen):
             region = next((g.get("region") for g in self.lineup.get("groups") or [] if g["name"] == self.group), None)
             if region:
                 self.open_regions.add(region)
+        listed = self.lists_recordings()
         self.entries = self.category_entries()
+        if at >= 0 and self.lists_recordings() != listed:
+            # Recordings came atop the categories, or went: the others move
+            # by one, and focus with them.
+            at += -1 if listed else 1
+            # It was on Recordings, gone: on the category shown.
+            select = select or at < 0
         items = []
         for entry in self.entries:
             li = xbmcgui.ListItem(entry["label"], "{:,}".format(entry["count"]) if entry["count"] is not None else "", offscreen=True)
@@ -4104,6 +4169,8 @@ class Live(Screen):
                 return self.draw_categories()
             if kind == "search":
                 return self.search()
+            if kind == "recordings":
+                return self.win.open(Recordings(self.win))
             return self.choose((kind, value), then=lambda: self.shown and self.win.setFocusId(L.LIVE_LIST))
         if control_id == L.LIVE_LIST:
             at = self.win.c(L.LIVE_LIST).getSelectedPosition()
@@ -4229,6 +4296,259 @@ class Live(Screen):
         self.freshen(fetch=False)
 
 
+class Recordings(Screen):
+    """Live TV's Recordings (recordings.py): Recently recorded, Shows and
+    Films, a row each of wide tiles, as every app has them. A recording
+    plays from where it was stopped (never its item page, which isn't one
+    to open); a show opens its episodes, newest first. Nothing recorded, or
+    a list that didn't load, is said on the page, the latter with Try again."""
+
+    name = "recordings"
+    rail = "live"
+
+    def __init__(self, win: Window):
+        super().__init__(win)
+        self.found = []
+        self.model = recordings.rows([])
+        # Why the recordings didn't load, while they didn't.
+        self.error = None
+        self.rows = Rows(win, L.RECORDINGS_ROWS, L.RECORDINGS_SLOTS, ("landscape",))
+
+    def load(self) -> None:
+        try:
+            found = recordings.fetch(self.session.client)
+        except api.ApiError as e:
+            if e.code in ("unreachable", "another_device", "signed_out"):
+                # The window's own notices say these, as for any page.
+                raise
+            kodi.log("recordings: %s %s" % (e.code, e.message), xbmc.LOGWARNING)
+            if self.model["empty"]:
+                # What is listed stays; the next change shows.
+                self.error = e.message or T("recordings_didnt_load")
+            return
+        self.take(found)
+
+    def take(self, found: list) -> None:
+        """The recordings as the server listed them."""
+        self.error = None
+        self.found = found
+        self.model = recordings.rows(found)
+
+    def row_model(self) -> list:
+        """The rows that have something in them, in every app's order."""
+        base = self.session.base
+        now = time.time()
+        made = [
+            ("recent", T("recently_recorded"), self.model["recent"], lambda r: recording_tile(base, r, now)),
+            ("shows", T("recorded_shows"), self.model["shows"], lambda show: show_tile(base, show)),
+            ("films", T("recorded_films"), self.model["films"], lambda r: recording_tile(base, r, now)),
+        ]
+        if self.error:
+            return []
+        return [{"key": key, "title": title, "shape": "landscape", "items": items, "tile": tile, "see_all": None} for key, title, items, tile in made if items]
+
+    def show(self, filled: bool) -> None:
+        self.win.put(L.RECORDINGS_TITLE, T("recordings"))
+        if not filled:
+            self.draw()
+        self.win.setFocusId(self.last_focus if filled and self.last_focus else self.first())
+        if filled:
+            # Back from a show's page: what was watched there plays from
+            # where it was stopped once the server says where, unless the
+            # list was read again meanwhile.
+            before = self.found
+            self.win.later(
+                lambda: recordings.fetch(self.session.client),
+                lambda found: self.win.screen is self and self.found is before and self.read_again(found),
+            )
+
+    def draw(self) -> None:
+        win = self.win
+        self.rows.fill(self.row_model())
+        self.rows.place(None, L.RECORDINGS_TOP)
+        if self.error:
+            title, body = T("recordings_didnt_load"), self.error
+        elif self.model["empty"]:
+            title, body = T("nothing_recorded"), T("nothing_recorded_hint")
+        else:
+            title, body = "", ""
+        win.put(L.RECORDINGS_EMPTY_TITLE, title)
+        win.put(L.RECORDINGS_EMPTY_BODY, body)
+        win.put(L.RECORDINGS_RETRY, T("try_again"))
+        win.visible(L.RECORDINGS_RETRY, bool(self.error))
+
+    def first(self) -> int:
+        if self.rows.rows:
+            return L.slot_list(L.RECORDINGS_ROWS, 0, "landscape")
+        if self.error:
+            return L.RECORDINGS_RETRY
+        return self.win.rail_entry(self.rail)
+
+    def focused(self, control_id: int) -> None:
+        """Rows below the screen's edge come up as focus reaches them."""
+        found = self.rows.find(control_id)
+        if found is not None:
+            self.rows.place(found[0] or None, L.RECORDINGS_TOP, L.RECORDINGS_TOP)
+
+    def refresh(self) -> None:
+        """The recordings as they are now (back from playing, the server's
+        live_recordings_changed)."""
+        self.load()
+        self.redraw()
+
+    def read_again(self, found: list) -> None:
+        self.take(found)
+        self.redraw()
+
+    def redraw(self) -> None:
+        """The rows drawn again, focus staying on its recording or show, or
+        its neighbor when it went."""
+        focus = self.win.getFocusId()
+        found = self.rows.find(focus)
+        key, at, was = None, 0, None
+        if found is not None:
+            key, items = found[1]["key"], found[1]["items"]
+            at = max(min(self.win.c(focus).getSelectedPosition(), len(items) - 1), 0)
+            was = items[at]
+        self.draw()
+        keys = [row["key"] for row in self.rows.rows]
+        if key in keys:
+            i = keys.index(key)
+            field = "group" if key == "shows" else "id"
+            ids = [x.get(field) for x in self.rows.rows[i]["items"]]
+            self.rows.focus(i, ids.index(was.get(field)) if was.get(field) in ids else min(at, len(ids) - 1))
+            self.focused(L.slot_list(L.RECORDINGS_ROWS, i, "landscape"))
+        elif found is not None or focus == L.RECORDINGS_RETRY:
+            # Its row went, or the retry with the failure: the page's first.
+            self.win.setFocusId(self.first())
+
+    def click(self, control_id: int) -> None:
+        if control_id == L.RECORDINGS_RETRY:
+            try:
+                return self.refresh()
+            except api.ApiError as e:
+                return self.win.toast(T("server_error") % e.message, 6)
+        found = self.rows.selected(control_id)
+        if found is None:
+            return
+        _, row, picked = found
+        if row["key"] == "shows":
+            return self.win.open(RecordedShow(self.win, picked))
+        play_recording(self.win, picked)
+
+
+class RecordedShow(Grid):
+    """A recorded show (recordings.py): its episodes, newest first, in wide
+    rows; one chosen plays from where it was stopped. Its last one deleted,
+    it closes, back to Recordings."""
+
+    def __init__(self, win: Window, show: dict):
+        self.group = show["group"]
+        base = win.session.base
+        super().__init__(
+            win,
+            show["title"],
+            (self.fetch, lambda r: episode_tile(base, r)),
+            "wide",
+            rail="live",
+            opener=lambda r: play_recording(win, r),
+            subtitle=recordings.episodes(show["count"]),
+        )
+
+    def fetch(self) -> list:
+        show = recordings.show_of(recordings.fetch(self.session.client), self.group)
+        if show is None:
+            return []
+        self.title, self.subtitle = show["title"], recordings.episodes(show["count"])
+        return show["episodes"]
+
+    def show(self, filled: bool) -> None:
+        if not self.entries:
+            # Deleted as it was opened.
+            return self.win.back()
+        super().show(filled)
+
+    def refresh(self) -> None:
+        grid = L.grid_list(L.GRID_LISTS, self.shape)
+        at = self.win.c(grid).getSelectedPosition() if self.win.getFocusId() == grid else -1
+        was = self.entries[at]["id"] if 0 <= at < len(self.entries) else None
+        self.load()
+        if not self.entries:
+            return self.win.back()
+        self.draw()
+        if at >= 0:
+            # On its episode, wherever a new one before it moved it, or in
+            # its place when it went.
+            ids = [r["id"] for r in self.entries]
+            self.win.setFocusId(grid)
+            self.win.c(grid).selectItem(ids.index(was) if was in ids else min(at, len(ids) - 1))
+        self.win.put(L.GRID_TITLE, self.title)
+        self.win.put(L.GRID_SUBTITLE, self.subtitle)
+
+
+def play_recording(win: Window, recording: dict) -> None:
+    """Plays a recording's item from where it was stopped (recordings.start_ms),
+    in Kodi's player, as a title plays; never through its item page."""
+    start = recordings.start_ms(recording)
+    try:
+        li = playback.prepare(win.session.client, win.session.base, recording["item_id"], start, None, kind=recordings.KIND)
+    except api.ApiError as e:
+        return win.toast(T("server_error") % e.message, 6)
+    if start:
+        li.setProperty("StartOffset", "%.3f" % (start / 1000.0))
+    xbmc.Player().play(li.getPath(), li)
+
+
+def recorded(base: str, li: "xbmcgui.ListItem", recording: dict) -> "xbmcgui.ListItem":
+    """What every recording's tile shows: its picture over the placeholder,
+    how far it was watched, or the watched tick."""
+    found = recordings.picture(base, recording, tiles.WIDTHS["landscape"])
+    if found:
+        li.setArt({"tile": found})
+    tiles.placeholder(li, recording.get("title") or "", "movie" if recording.get("film") else "show")
+    li.setProperty("id", str(recording["id"]))
+    li.setProperty("kind", "recording")
+    if recordings.resumes(recording):
+        # ListItem.IsResumable and .PercentPlayed draw the progress bar.
+        li.getVideoInfoTag().setResumePoint(recordings.start_ms(recording) / 1000.0, recording["duration_ms"] / 1000.0)
+    elif recording.get("watched"):
+        li.setProperty("state", "watched")
+    return li
+
+
+def recording_tile(base: str, recording: dict, now=None) -> "xbmcgui.ListItem":
+    """A recording in Recently recorded or Films: its title, and its
+    episode, its own title, or its channel and day under it."""
+    li = xbmcgui.ListItem(recording.get("title") or "", recordings.line(recording, now), offscreen=True)
+    return recorded(base, li, recording)
+
+
+def show_tile(base: str, show: dict) -> "xbmcgui.ListItem":
+    """A recorded show: its newest recording's picture, its title, how many
+    episodes, and those not watched as the count badge, or the watched tick."""
+    latest = show["latest"]
+    li = xbmcgui.ListItem(show["title"], recordings.episodes(show["count"]), offscreen=True)
+    found = recordings.picture(base, latest, tiles.WIDTHS["landscape"])
+    if found:
+        li.setArt({"tile": found})
+    tiles.placeholder(li, show["title"], "show")
+    li.setProperty("kind", "recorded_show")
+    if show["unwatched"]:
+        li.setProperty("count", str(show["unwatched"]))
+        li.setProperty("countsize", str(min(len(str(show["unwatched"])), 3)))
+    else:
+        li.setProperty("state", "watched")
+    return li
+
+
+def episode_tile(base: str, recording: dict, now=None) -> "xbmcgui.ListItem":
+    """A recorded show's episode: its number and own title (else its title),
+    and its channel and day."""
+    title = recordings.numbered(recording) or recording.get("title") or ""
+    li = xbmcgui.ListItem(title, recordings.aired(recording, now), offscreen=True)
+    return recorded(base, li, recording)
+
+
 def play_channels(base: str, channels: list, at: int, group=None) -> None:
     """Plays channel `at` of `channels`, those around it in Kodi's queue."""
     queue, start = livetv.queue(base, channels, at, time.time(), group)
@@ -4321,7 +4641,7 @@ class Libraries(Screen):
 
     @property
     def rail(self) -> str:
-        return "libraries" if L.RAIL_ALL_LIBRARIES in rail_entries(len(self.win.libraries), livetv.available(self.win.live)) else "home"
+        return "libraries" if L.RAIL_ALL_LIBRARIES in rail_entries(len(self.win.libraries), livetv.shown(self.win.live)) else "home"
 
     def load(self) -> None:
         # How much each holds, and which the server is scanning, as of now.

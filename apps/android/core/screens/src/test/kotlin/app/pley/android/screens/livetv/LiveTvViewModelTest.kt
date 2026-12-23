@@ -12,6 +12,7 @@ import app.pley.android.model.LiveChannel
 import app.pley.android.model.LiveGuide
 import app.pley.android.model.LivePlan
 import app.pley.android.model.LiveProgram
+import app.pley.android.model.LiveSummary
 import app.pley.android.network.ApiException
 import app.pley.android.player.PlayRequest
 import app.pley.android.player.live.LivePlayback
@@ -99,9 +100,9 @@ class LiveTvViewModelTest {
     /** 15:40 UTC, while the fixtures' briefing is on. */
     private var clock = 1_761_752_400_000L
 
-    private fun TestScope.page(saved: SavedStateHandle = SavedStateHandle()): LiveTvViewModel {
+    private fun TestScope.page(saved: SavedStateHandle = SavedStateHandle(), openOnRecordings: Boolean = false): LiveTvViewModel {
         val deps = LiveTvDeps(live, launcher, flowOf("http://nas:7539"), clock = { clock }, compute = main.dispatcher, work = backgroundScope, views = views)
-        val vm = held { LiveTvViewModel(deps, saved) }
+        val vm = held { LiveTvViewModel(deps, saved, openOnRecordings) }
         backgroundScope.launch(main.dispatcher) { vm.state.collect { } }
         backgroundScope.launch(main.dispatcher) { vm.channels.collect { } }
         backgroundScope.launch(main.dispatcher) { vm.guide.collect { } }
@@ -208,6 +209,163 @@ class LiveTvViewModelTest {
         val vm = page(SavedStateHandle(mapOf("live.category" to "recent", "live.view" to "Guide")))
         assertEquals(LiveCategory.Recent, vm.state.value.category)
         assertEquals(LiveView.Guide, vm.state.value.view)
+    }
+
+    @Test
+    fun `Recordings shows until the page is left, and is never the view kept`() = liveTest {
+        val saved = SavedStateHandle()
+        val vm = page(saved)
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings), vm.state.value.views)
+        vm.setView(LiveView.Channels)
+        vm.setView(LiveView.Recordings)
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+        // Kept: the channels, as before Recordings was chosen.
+        assertEquals("Channels", views.kept.view)
+        assertEquals(LiveView.Channels, page().state.value.view)
+        // The page itself, restored after the system ended the app, is as it was.
+        val restored = page(saved)
+        assertEquals(LiveView.Recordings, restored.state.value.view)
+        // Gone since: the view kept, and not Recordings again when there are some.
+        recordings(false)
+        runCurrent()
+        recordings(true)
+        runCurrent()
+        assertEquals(LiveView.Channels, restored.state.value.view)
+        assertEquals(LiveView.Channels, page(saved).state.value.view)
+
+        // Guide and Channels keep themselves as before.
+        vm.setView(LiveView.Guide)
+        runCurrent()
+        assertEquals(LiveView.Guide, vm.state.value.view)
+        assertEquals("Guide", views.kept.view)
+    }
+
+    @Test
+    fun `opened on Recordings, it shows them until another view is chosen, and keeps the view as it was`() = liveTest {
+        views.kept = LiveTvView("all", "Channels", null)
+        val saved = SavedStateHandle()
+        val vm = page(saved, openOnRecordings = true)
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+        assertEquals("Channels", views.kept.view)
+        // Another view chosen, the page restored is on that one.
+        vm.setView(LiveView.Guide)
+        runCurrent()
+        assertEquals(LiveView.Guide, page(saved, openOnRecordings = true).state.value.view)
+
+        // Without recordings, the view kept.
+        recordings(false)
+        assertEquals(LiveView.Guide, page(openOnRecordings = true).state.value.view)
+    }
+
+    private fun recordings(some: Boolean) {
+        live.summary.value = Loadable.Ready(LiveSummary(available = true, allowed = true, channels = 3, hasRecordings = some), fresh = true)
+    }
+
+    @Test
+    fun `with channels and no recordings there is no Recordings, until something is recorded`() = liveTest {
+        recordings(false)
+        val vm = page()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels), vm.state.value.views)
+        assertEquals(LiveView.Guide, vm.state.value.view)
+
+        // Something recorded while the page is open: the tab comes, the view stays.
+        recordings(true)
+        runCurrent()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings), vm.state.value.views)
+        assertEquals(LiveView.Guide, vm.state.value.view)
+    }
+
+    @Test
+    fun `the last recording gone, Recordings gives way to the view kept, and doesn't come back by itself`() = liveTest {
+        val vm = page()
+        vm.setView(LiveView.Channels)
+        vm.setView(LiveView.Recordings)
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+
+        // Asking again that fails keeps what was known: Recordings stays.
+        live.summary.value = Loadable.Failed(ApiException(503, "unavailable", "Busy."), stale = LiveSummary(available = true, allowed = true, hasRecordings = true))
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+
+        recordings(false)
+        runCurrent()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels), vm.state.value.views)
+        assertEquals(LiveView.Channels, vm.state.value.view)
+        assertEquals("Channels", views.kept.view)
+
+        // Some again: offered, not shown until chosen.
+        recordings(true)
+        runCurrent()
+        assertEquals(LiveView.Channels, vm.state.value.view)
+        vm.setView(LiveView.Recordings)
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+    }
+
+    @Test
+    fun `a view kept as Recordings opens on the guide`() = liveTest {
+        views.kept = LiveTvView("favorites", "Recordings", null)
+        assertEquals(LiveView.Guide, page().state.value.view)
+        assertEquals(LiveView.Guide, page(SavedStateHandle(mapOf("live.view" to "Recordings"))).state.value.view)
+    }
+
+    @Test
+    fun `with recordings and no channels, Live TV opens on them alone and asks for nothing of the channels`() = liveTest {
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
+        views.kept = LiveTvView("all", "Channels", 2)
+        val vm = page()
+        vm.showingRows(0, 40)
+        vm.showingTimes(vm.guideStart, vm.guideStart + 3 * 3600)
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+        assertEquals(listOf(LiveView.Recordings), vm.state.value.views)
+        assertFalse(vm.state.value.available)
+        assertEquals(emptyList<Int>(), live.pagesAsked)
+        assertEquals(emptyList<String>(), live.sent.filter { it.startsWith("guide") || it.startsWith("around") || it == "groups" })
+        assertNull(vm.channels.value.total)
+        // Choosing a view of the channels shows Recordings all the same.
+        vm.setView(LiveView.Guide)
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+
+        // Channels come: the guide, the channels and the recordings, on the view kept.
+        live.summary.value = Loadable.Ready(LiveSummary(available = true, allowed = true, channels = 3, hasRecordings = true), fresh = true)
+        runCurrent()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings), vm.state.value.views)
+        assertEquals(203, vm.channels.value.total)
+    }
+
+    @Test
+    fun `opened on recordings alone, Live TV stays on them as channels come`() = liveTest {
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
+        views.kept = LiveTvView("all", "Channels", null)
+        val vm = page()
+        recordings(true)
+        runCurrent()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings), vm.state.value.views)
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+        assertEquals("Channels", views.kept.view)
+        vm.setView(LiveView.Guide)
+        runCurrent()
+        assertEquals(LiveView.Guide, vm.state.value.view)
+    }
+
+    @Test
+    fun `with neither channels nor recordings, a page still open says there are no channels`() = liveTest {
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
+        live.lineup.value = emptyList()
+        views.kept = LiveTvView("all", "Channels", null)
+        val vm = page()
+        assertNull(vm.channels.value.total)
+
+        // The last recording deleted: the view kept, whose channels are asked for, and there are none.
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = false), fresh = true)
+        runCurrent()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels), vm.state.value.views)
+        assertEquals(LiveView.Channels, vm.state.value.view)
+        assertEquals(0, vm.channels.value.total)
     }
 
     @Test

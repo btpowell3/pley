@@ -196,7 +196,28 @@ const trailer = {
 // The movie a ready-to-watch notice opens has a summary as long as its page
 // shows, over six buttons: the page near its fullest.
 movies[11].summary = "A linguist is called in when twelve ships come to rest above the earth, and she must find a way to speak with those inside before the nations watching them lose patience. As she learns their language, her memories start to come loose from time, and what she remembers of her daughter changes what she will choose to do.";
-const items = new Map([...movies, show, ...seasons, ...episodes, artist, album, newerAlbum, ...tracks, trailer].map((item) => [item.id, item]));
+// Live TV's recordings (docs/API.md, "Recordings"): a show's two episodes,
+// the newer stopped ten minutes in and the older watched, a film, the
+// evening news, and one still recording, which doesn't play. Each done is
+// an item of its own, a movie in a library no list shows.
+const RECORDED = Math.floor(Date.now() / 1000);
+const recording = (id, fields) => ({
+  id, state: "done", item_id: 6000 + id, channel_id: 1, channel_name: "Pley News HD", title: "", subtitle: null, description: null,
+  season: null, episode: null, start: RECORDED, stop: RECORDED + 1800, film: false, group: "", position_ms: 0, watched: false,
+  duration_ms: 1800000, owners: [], keep: false, error: null, ...fields,
+});
+const recordings = [
+  recording(1, { title: "Quiz Night", subtitle: "Pilot", season: 1, episode: 1, start: RECORDED - 3 * 86400, group: "quiznight", watched: true }),
+  recording(2, { title: "Quiz Night", season: 1, episode: 2, start: RECORDED - 4 * 3600, group: "quiznight", position_ms: 600000 }),
+  recording(3, { title: "The Long Film", start: RECORDED - 2 * 86400, film: true, group: "thelongfilm", duration_ms: 6000000 }),
+  recording(4, { title: "Evening News", start: RECORDED - 86400, group: "eveningnews" }),
+  recording(5, { state: "recording", item_id: null, title: "Quiz Night", season: 1, episode: 3, start: RECORDED - 600, group: "quiznight", duration_ms: null }),
+];
+const recordingItems = recordings.filter((r) => r.item_id).map((r) => ({
+  id: r.item_id, library_id: 9, kind: "movie", title: r.title, sort_title: r.title, duration_ms: r.duration_ms, added_at: r.start,
+  thumb_url: `/api/items/${r.item_id}/images/thumb?v=1`, user_state: state(r.position_ms, r.watched),
+}));
+const items = new Map([...movies, show, ...seasons, ...episodes, artist, album, newerAlbum, ...tracks, trailer, ...recordingItems].map((item) => [item.id, item]));
 // Collections: TMDB's of five movies, under Box sets; a smart one a
 // filter fills with the show, under Highlights; and one of each library
 // called Fixture Favorites, under Other (the category the server gives
@@ -832,13 +853,25 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
     }
     // Live TV (docs/API.md, "Live TV"): three channels, one with no
     // guide; the source has one connection, which channel 3 never gets.
-    if (path === "/api/live") return json(200, { available: true, allowed: true, channels: liveChannels().length, sources: 0, recent: fixture.liveRecent });
+    // Without channels (liveChannels false), recordings alone: opened so
+    // (liveAlone), nothing of the channels is to be asked for. Without
+    // recordings (liveRecorded false), no Recordings tab; a show's deleted
+    // (liveDeleted, its group), the others stay.
+    if (path === "/api/live") {
+      const available = fixture.liveChannels;
+      return json(200, { available, allowed: true, channels: available ? liveChannels().length : 0, sources: 0, recent: fixture.liveRecent, can_record: false, has_recordings: fixture.liveRecorded, why_not_record: "off" });
+    }
+    if (path === "/api/live/recordings" && req.method === "GET") {
+      fixture.recordingLists += 1;
+      return json(200, fixture.liveRecorded ? recordings.filter((r) => r.group !== fixture.liveDeleted) : []);
+    }
+    if (fixture.liveAlone && /^\/api\/live\/(groups|browse|guide|channels)/.test(path)) problems.push(`${path} asked for, with recordings and no channels`);
     if (path === "/api/live/channels") {
       problems.push("every channel asked for: the app asks a page at a time");
       return json(200, liveChannels());
     }
     if (path === "/api/live/groups") {
-      const channels = liveChannels();
+      const channels = fixture.liveChannels ? liveChannels() : [];
       const groups = [...new Set(channels.map((c) => c.group))].map((name) => {
         const [region, label] = name.includes("| ") ? name.split("| ") : [null, name];
         return { name, region, label, count: channels.filter((c) => c.group === name).length };
@@ -851,7 +884,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
       const limit = Math.min(500, Number(url.searchParams.get("limit") ?? 100));
       const around = Number(url.searchParams.get("around") ?? 0);
       fixture.liveBrowses.push({ category, group, offset: url.searchParams.get("offset"), limit, around });
-      let list = liveChannels();
+      let list = fixture.liveChannels ? liveChannels() : [];
       if (category === "favorites") list = list.filter((c) => c.favorite);
       if (category === "recent") list = fixture.liveRecent.map((id) => list.find((c) => c.id === id)).filter(Boolean);
       if (category === "group") list = list.filter((c) => c.group === group);
@@ -994,7 +1027,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
   const fixture = { issuer: "", down: false, qr: true, proofs: 0, requestScopes: true, requestsOn: true, twoStep: false, scopesAsked: [], playbackDelayMs: 0, refreshes: 0, playbacks: [], libraryOrder: [1, 2, 3], orders: [], trackDefaults: { audio_language: null, subtitle_language: null, subtitle_mode: "forced" }, trackDefaultsSaved: [], serverLanguage: "en", language: null, languagesSaved: [], languageRoute: true, languagesRefused: [], categories: true, streams: [], picks: new Map(), ratings: [], myList: [1003], marks: [], playlistEntries: [[1, 1000], [2, 101], [3, 102]], playlistRemoved: [], playlistOrders: [], playlistsAsked: [], playlistsMade: [], smartPlaylists: [], nextPlaylist: 2,
     household: [{ id: 1, name: "Anna", avatar_url: null, avatar_color: "#38bdf8", current: true, needs: "none" }, { id: 2, name: "Ben", avatar_url: null, avatar_color: "#f472b6", current: false, needs: "none" }],
     switched: [], subtitlesAdded: [], picturesMissing: false, picturesAsked: [], picturesFetched: [], probed: false, networkTold: [], speedTests: [], requestsAsked: [], requestsActed: [], discoverPictures: [], problems, requests, progress, videoReports: 0, closed, close: () => server.close(),
-    liveRecent: [2], liveBrowses: [], liveFavorites: [], liveFavoriteChanges: [], liveGuides: [], liveWatches: [], liveSessions: new Map(), livePlaylists: [], livePlans: [], liveLeft: [] };
+    liveChannels: true, liveAlone: false, liveRecorded: true, liveDeleted: null, recordingLists: 0, liveRecent: [2], liveBrowses: [], liveFavorites: [], liveFavoriteChanges: [], liveGuides: [], liveWatches: [], liveSessions: new Map(), livePlaylists: [], livePlans: [], liveLeft: [] };
   // The channels, each with what's on now and next, by the half hour.
   function liveProgram(channelId, start) {
     const titles = { 1: ["Fixture Morning", "Fixture at One"], 2: ["Match Day", "Tennis Live"] }[channelId];

@@ -5925,7 +5925,7 @@
         }
       }
     },
-    "Its %lld connections are watching:" : {
+    "Its %lld connections are in use:" : {
       "comment" : "Live player, every connection of the IPTV provider in use: above the channels they are watching.",
       "localizations" : {
         "de" : {
@@ -5952,13 +5952,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Its one connection is watching:"
+                  "value" : "Its one connection is in use:"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Its %lld connections are watching:"
+                  "value" : "Its %lld connections are in use:"
                 }
               }
             }
@@ -6018,7 +6018,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld件の接続が視聴中です："
+                  "value" : "%lld件の接続が使用中です："
                 }
               }
             }
@@ -6030,7 +6030,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "연결 %lld개에서 시청 중:"
+                  "value" : "사용 중인 연결 %lld개:"
                 }
               }
             }
@@ -6042,25 +6042,25 @@
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld połączenia odtwarzają:"
+                  "value" : "Wszystkie połączenia (%lld) są w użyciu:"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld połączeń odtwarza:"
+                  "value" : "Wszystkie połączenia (%lld) są w użyciu:"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Jedyne połączenie odtwarza:"
+                  "value" : "Jedyne połączenie jest w użyciu:"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld połączenia odtwarza:"
+                  "value" : "Wszystkie połączenia (%lld) są w użyciu:"
                 }
               }
             }
@@ -6072,13 +6072,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Tek bağlantısında izlenen:"
+                  "value" : "Tek bağlantısını kullanan:"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld bağlantısında izlenenler:"
+                  "value" : "%lld bağlantısını kullananlar:"
                 }
               }
             }
@@ -6090,7 +6090,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "其 %lld 个连接正在观看："
+                  "value" : "其 %lld 个连接正在使用："
                 }
               }
             }
@@ -6102,7 +6102,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "其 %lld 個連線正在觀看："
+                  "value" : "其 %lld 個連線正在使用："
                 }
               }
             }

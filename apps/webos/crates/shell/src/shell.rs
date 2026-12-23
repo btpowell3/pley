@@ -292,6 +292,7 @@ impl Shell {
         for e in state.update(now) {
             self.deliver(e, state, ui, now);
         }
+        self.close_gone(state, ui, now);
         match self.casts.take(state.generation()) {
             Some(CastNews::Switched { profile, cast }) => self.switched_for_cast(profile, cast, state, ui, now),
             Some(CastNews::Refused(e)) => {
@@ -319,6 +320,29 @@ impl Shell {
         }
     }
 
+    /// Closes the pages whose subject is gone ([`Screen::gone`]): the one on top as Back does, focus
+    /// in the open rail staying there; one under another page leaves the stack. The stack's first
+    /// page stays.
+    fn close_gone(&mut self, state: &mut AppState, ui: &mut UiState, now: f64) {
+        for at in (1..self.stack.len()).rev() {
+            let mut cx = AppCx::new(state, &mut self.requests, now);
+            if !self.stack[at].screen.gone(&mut cx) {
+                continue;
+            }
+            log::info!("page {} closes: what it showed is gone", self.stack[at].route.name());
+            if at + 1 == self.stack.len() {
+                let in_rail = ui.focused().filter(|_| self.rail.is_open());
+                self.apply(NavCommand::Pop, state, ui, now);
+                if let Some(entry) = in_rail {
+                    ui.request_focus(entry);
+                }
+            } else {
+                let old = self.stack.remove(at);
+                self.drop_entry(old, state);
+            }
+        }
+    }
+
     /// The app was shown (`true`) or hidden: the state follows, the page hears it, and coming back
     /// never finds the screen dimmed. Hidden, a cast still being found plays nothing.
     pub fn visible(&mut self, visible: bool, state: &mut AppState, ui: &mut UiState, now: f64) {
@@ -338,8 +362,8 @@ impl Shell {
     }
 
     /// Tells the page on top `event` (the pages under it hear [`AppEvent::Changed`] when on top
-    /// again); a sign-in the server ended goes back to its code screen; a cast for this TV starts
-    /// being found.
+    /// again, and [`AppEvent::RecordingsChanged`] at once); a sign-in the server ended goes back to
+    /// its code screen; a cast for this TV starts being found.
     pub fn deliver(&mut self, event: AppEvent, state: &mut AppState, ui: &mut UiState, now: f64) {
         if let AppEvent::Server(e) = &event {
             self.hear_cast(e, state, ui, now);
@@ -352,6 +376,13 @@ impl Shell {
             let n = self.stack.len();
             for e in self.stack.iter_mut().take(n.saturating_sub(1)) {
                 e.missed = true;
+            }
+        }
+        if event == AppEvent::RecordingsChanged {
+            let n = self.stack.len();
+            for e in self.stack.iter_mut().take(n.saturating_sub(1)) {
+                let mut cx = AppCx::new(state, &mut self.requests, now);
+                e.screen.event(&event, &mut cx);
             }
         }
         if let Some(top) = self.stack.last_mut() {
@@ -386,7 +417,7 @@ impl Shell {
             let from = EntriesFrom {
                 libraries: state.libraries().unwrap_or(&[]),
                 queued: state.music.as_ref().is_some_and(|m| m.queued()),
-                live: state.live_available(),
+                live: state.live_shown(),
                 requests: state.request_summary(),
                 // The drive's entry shows only while the app can read it: a drive the jail hides
                 // has nothing to open.

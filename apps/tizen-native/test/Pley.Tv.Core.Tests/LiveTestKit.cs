@@ -12,13 +12,14 @@ namespace Pley.Tv.Core.Tests;
 /// <summary>
 /// A Live TV server in a test (the Android app's FakeLiveTv): a lineup it browses as the server
 /// does (a category, a search by name, number or what's on, pages of 100, the page around a
-/// channel), a guide, favorites and watching, with what it was asked.
+/// channel), a guide, favorites, watching and recordings, with what it was asked.
 /// </summary>
 sealed class FakeLive : ILiveSource, ILiveServer
 {
     public const string Server = "http://192.168.1.20:7539";
 
     readonly List<Action> listeners = new List<Action>();
+    readonly List<Action> recordingListeners = new List<Action>();
 
     public FakeLive()
     {
@@ -59,7 +60,70 @@ sealed class FakeLive : ILiveSource, ILiveServer
 
     public string Url(string path) => Server + path;
 
-    public Task<LiveSummary> Summary() => Task.FromResult(SummaryAnswer);
+    /// <summary>How many times the summary was asked for.</summary>
+    public int Summaries { get; private set; }
+
+    public Task<LiveSummary> Summary()
+    {
+        Summaries++;
+        return Task.FromResult(SummaryAnswer);
+    }
+
+    /// <summary>The recordings the server lists, every state (<see cref="SampleRecordings"/> has some).</summary>
+    public List<LiveRecording> RecordingList { get; set; } = new List<LiveRecording>();
+    public Exception? RecordingsFailure { get; set; }
+
+    public Task<IReadOnlyList<LiveRecording>> Recordings()
+    {
+        Sent.Add("recordings");
+        if (RecordingsFailure != null) return Task.FromException<IReadOnlyList<LiveRecording>>(RecordingsFailure);
+        return Task.FromResult<IReadOnlyList<LiveRecording>>(RecordingList.ToList());
+    }
+
+    public IDisposable OnRecordingsChange(Action changed)
+    {
+        recordingListeners.Add(changed);
+        return new Unlisten(() => recordingListeners.Remove(changed));
+    }
+
+    /// <summary>The server's <c>live_recordings_changed</c>.</summary>
+    public void RecordingsChanged()
+    {
+        foreach (var l in recordingListeners.ToList()) l();
+    }
+
+    /// <summary>
+    /// Recordings as the server lists them: two episodes of a show (the first watched, the second
+    /// stopped 10 minutes in), a film, a news without numbers or subtitle, one under way and one failed.
+    /// </summary>
+    public static List<LiveRecording> SampleRecordings() => new List<LiveRecording>
+    {
+        Recording(1, 1001, "Quiz Night", 1_000, group: "quiznight", season: 1, episode: 1, subtitle: "Pilot", watched: true),
+        Recording(2, 1002, "Quiz Night", 5_000, group: "quiznight", season: 1, episode: 2, positionMs: 600_000),
+        Recording(3, 1003, "The Long Film", 3_000, group: "thelongfilm", film: true),
+        Recording(4, 1004, "Evening News", 4_000, group: "eveningnews"),
+        Recording(5, null, "Quiz Night", 9_000, group: "quiznight", season: 1, episode: 3, state: "recording"),
+        Recording(6, null, "Old Film", 2_000, group: "oldfilm", film: true, state: "failed"),
+    };
+
+    public static LiveRecording Recording(long id, long? itemId, string title, long start, string group = "", int? season = null, int? episode = null,
+        string? subtitle = null, bool film = false, long positionMs = 0, bool watched = false, string state = "done") => new LiveRecording
+    {
+        Id = id,
+        State = state,
+        ItemId = itemId,
+        Title = title,
+        Subtitle = subtitle,
+        Season = season,
+        Episode = episode,
+        Start = start,
+        ChannelName = "Pley News HD",
+        Film = film,
+        Group = group,
+        PositionMs = positionMs,
+        Watched = watched,
+        DurationMs = state == "done" ? (long?)1_800_000 : null,
+    };
 
     public Task<LiveGroups> Groups()
     {

@@ -66,7 +66,7 @@ interface TvShellSource {
     /** Music has a queue, playing or paused: the rail leads to Now Playing. */
     val music: Flow<Boolean> get() = flowOf(false)
 
-    /** Live TV is open to this profile and has channels: the rail leads to it. */
+    /** Live TV is open to this profile, with channels or recordings: the rail leads to it. */
     val liveTv: Flow<Boolean> get() = flowOf(false)
 
     /** A USB drive is plugged in: the rail leads to its videos. */
@@ -190,7 +190,8 @@ private class GraphShellSource(
 
     override val music: Flow<Boolean> = offMain { graph.player.music.nowPlaying }.map { it != null }.distinctUntilChanged()
 
-    override val liveTv: Flow<Boolean> = offMain { graph.data.liveTv.summary() }.map { it.valueOrNull?.available == true }.distinctUntilChanged()
+    // With channels, or with recordings alone.
+    override val liveTv: Flow<Boolean> = offMain { graph.data.liveTv.summary() }.map { it.valueOrNull?.shown == true }.distinctUntilChanged()
 
     override val drive: Flow<Boolean> = offMain { graph.drives.drive }.map { it != null }.distinctUntilChanged()
 

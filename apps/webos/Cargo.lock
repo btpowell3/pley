@@ -1346,6 +1346,7 @@ dependencies = [
  "pley-player-ui",
  "pley-shell",
  "pley-ui",
+ "serde_json",
 ]
 
 [[package]]

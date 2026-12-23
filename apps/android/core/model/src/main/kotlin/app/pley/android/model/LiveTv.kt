@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
  * GET /api/live: whether to show Live TV. [allowed]: it is open to this
  * profile; [available]: and it has channels. [sources] is for
  * administrators (0 for the others); [recent] the channels watched last,
- * newest first.
+ * newest first; [hasRecordings]: this profile sees recordings.
  */
 @Serializable
 data class LiveSummary(
@@ -15,7 +15,47 @@ data class LiveSummary(
     val channels: Int = 0,
     val sources: Int = 0,
     val recent: List<Long> = emptyList(),
-)
+    val hasRecordings: Boolean = false,
+) {
+    /**
+     * Live TV has a way in (the phone's Libraries tab, the TV's rail):
+     * channels to watch, or recordings to play without them
+     * (packages/tv/test/fixtures/recordings.json, `live`).
+     */
+    val shown: Boolean get() = available || hasRecordings
+
+    /** Recordings without channels: Live TV has them alone, and asks for nothing of the channels. */
+    val recordingsOnly: Boolean get() = !available && hasRecordings
+}
+
+/**
+ * A recording (docs/API.md, `LiveRecording`), as the apps read it: what
+ * they play and how they list it. [start] is unix seconds; [itemId] the
+ * item it plays as once [state] is `done`; [group] is shared by the
+ * recordings of one show.
+ */
+@Serializable
+data class LiveRecording(
+    val id: Long,
+    val state: String = "",
+    val itemId: Long? = null,
+    val title: String = "",
+    val subtitle: String? = null,
+    val season: Int? = null,
+    val episode: Int? = null,
+    val start: Long = 0,
+    val channelName: String = "",
+    val film: Boolean = false,
+    val group: String = "",
+    val positionMs: Long = 0,
+    val watched: Boolean = false,
+    val durationMs: Long? = null,
+) {
+    companion object {
+        /** Recorded to its end: with an item, it plays. */
+        const val DONE = "done"
+    }
+}
 
 /**
  * A program of the guide (docs/API.md, `LiveProgram`). Times are unix

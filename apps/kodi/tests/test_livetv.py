@@ -10,7 +10,7 @@ import test_window
 import xbmc
 import xbmcgui
 import xbmcplugin
-from pley import kodi, livetv, plugin, window
+from pley import i18n, kodi, livetv, plugin, window
 from pley import layout as L
 
 BASE = "http://127.0.0.1:5000/s"
@@ -291,6 +291,19 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(xbmcgui.questions, [("Live TV stopped", "Alex is watching Two now, on the connection this channel used.", "OK", "Watch again")])
         self.assertEqual(self.played, [], "OK leaves it stopped")
 
+    def test_a_channel_taken_over_stops_without_waiting_for_kodi(self):
+        del self.player.stop, xbmc.builtins[:], xbmc.asked[:]
+        self.playing = "http://127.0.0.1:5000/s3cret/api/live/channels/1/stream.ts?client_id=kodi-1"
+        with mock.patch.object(self.service, "TAKEN_GRACE", 0.05):
+            self.taken(1)
+            # Its stream ends before Kodi has stopped: the dialog says why, alone.
+            self.player.live_ended("/api/live/channels/1/stream.ts?client_id=kodi-1")
+            self.taken(1)
+            self.wait(lambda: xbmcgui.questions)
+            time.sleep(0.1)
+        self.assertEqual((xbmc.builtins, xbmc.asked), (["PlayerControl(Stop)"], []))
+        self.assertEqual((len(xbmcgui.questions), xbmcgui.notified), (1, []))
+
     def test_watch_again_plays_the_channel_as_any_is_played(self):
         self.playing = "http://127.0.0.1:5000/s3cret/api/live/channels/1/stream.ts?client_id=kodi-1"
         xbmcgui.answers.append(True)
@@ -469,6 +482,7 @@ class RoutesTest(unittest.TestCase):
         self.addCleanup(clock_patch.stop)
         self.busy = False
         self.held = []
+        self.has_recordings = True
         self.server = support.FakeServer(self.handle)
         self.addCleanup(self.server.close)
         kodi.set_property(kodi.PROXY, self.server.url + "/s3cret")
@@ -491,6 +505,8 @@ class RoutesTest(unittest.TestCase):
             return support.answer(200, {"session_id": "w1", "url": "/api/live/sessions/w1/index.m3u8", "kind": "hls", "channel": NEWS})
         if path == "/api/live/channels/2/favorite":
             return 204, {}, b""
+        if path == "/api/live":
+            return support.answer(200, dict(lineup(path, {}, CHANNELS), has_recordings=self.has_recordings))
         if path == "/api/live/channels":
             raise AssertionError("every channel is never asked for")
         if path == "/api/search":
@@ -504,10 +520,17 @@ class RoutesTest(unittest.TestCase):
     def test_live_tv_lists_its_categories(self):
         items = self.run_route("route=live")
         labels = [c[2].label.split("  [COLOR")[0] for c in items]
-        self.assertEqual(labels, ["Favorites", "Recently watched", "All channels", "Search channels", "DE", "UK", "News", "Sport", "Radio", "US · Films"])
-        self.assertIn("(7)", items[2][2].label)
-        self.assertIn("category=favorites", items[0][1])
-        self.assertIn("route=live_region&region=UK", items[5][1])
+        self.assertEqual(labels, ["Recordings", "Favorites", "Recently watched", "All channels", "Search channels", "DE", "UK", "News", "Sport", "Radio", "US · Films"])
+        self.assertEqual(items[0][1], "plugin://plugin.video.pley/?route=live_recordings")
+        self.assertEqual(items[0][2].properties["SpecialSort"], "top")
+        self.assertIn("(7)", items[3][2].label)
+        self.assertIn("category=favorites", items[1][1])
+        self.assertIn("route=live_region&region=UK", items[6][1])
+        # Without recordings (recording is off, say), no folder of them.
+        self.has_recordings = False
+        del xbmcplugin.calls[:]
+        items = self.run_route("route=live")
+        self.assertEqual([c[2].label.split("  [COLOR")[0] for c in items][:2], ["Favorites", "Recently watched"])
         del xbmcplugin.calls[:]
         items = self.run_route("route=live_region&region=UK")
         self.assertEqual([c[2].label.split("  [COLOR")[0] for c in items], ["Sport", "News"])
@@ -611,6 +634,44 @@ class RoutesTest(unittest.TestCase):
         self.assertEqual(livetv.who({"watchers": [], "people": 1}), "Someone else")
         self.assertEqual(livetv.who({"watchers": [], "people": 4}), "4 people")
 
+    def test_a_recording_holds_a_connection(self):
+        recording = {"watchers": [], "people": 0, "yours": False, "recording": True, "can_take_over": False}
+        self.assertEqual(livetv.who(recording), "Recording")
+        self.assertEqual(livetv.who(dict(recording, people=3)), "Recording · 3 people")
+        self.assertEqual(livetv.who(dict(recording, people=1)), "Recording · Someone else")
+        self.assertEqual(livetv.who(dict(recording, people=2, watchers=["ana", "ben"])), "Recording · ana, ben")
+        self.assertEqual(livetv.who(dict(recording, people=1, yours=True)), "Recording · You, on another device")
+        # Only true says so.
+        for said in (False, None, "true", 1):
+            self.assertEqual(livetv.who({"watchers": [], "people": 1, "recording": said}), "Someone else")
+
+    def test_a_recordings_connection_is_never_taken_over(self):
+        # Whatever else the server says of it.
+        recording = {"channel_id": 3, "channel_name": "Film Four", "watchers": [], "people": 0, "yours": False, "recording": True, "can_take_over": True}
+        watched = {"channel_id": 2, "channel_name": "Sport 1080i", "watchers": [], "people": 1, "yours": True, "recording": False, "can_take_over": True}
+        # Alone, nothing is offered: what holds the connection is said.
+        self.assertIsNone(livetv.busy("In use.", [recording]))
+        self.assertEqual(xbmcgui.lists, [])
+        self.assertEqual(xbmcgui.boxes, [("All connections are in use", "In use.\n\nFilm Four  ·  Recording")])
+        # Beside one that may be, choosing it does nothing.
+        xbmcgui.picks.extend([0, 1])
+        self.assertIsNone(livetv.busy("In use.", [recording, watched]))
+        self.assertEqual(livetv.busy("In use.", [recording, watched]), 2)
+        self.assertEqual(xbmcgui.lists[0], ("All connections are in use", [("Film Four", "Recording"), ("Sport 1080i", "You, on another device  ·  Watch here instead")]))
+
+    def test_the_word_for_a_recording_in_each_language(self):
+        said = {"en": "Recording", "fr": "Enregistrement", "es": "Grabando", "de": "Aufnahme", "pl": "Nagrywanie", "tr": "Kaydediliyor", "zh-CN": "录制中", "zh-TW": "錄影中", "ja": "録画中", "ko": "녹화 중"}
+        for language, word in said.items():
+            with self.subTest(language), mock.patch.object(kodi, "words", lambda: i18n.Words(language)):
+                self.assertEqual(livetv.who({"people": 0, "recording": True}), word)
+
+    def test_whatever_a_program_says_of_its_recording_changes_nothing(self):
+        plain = livetv.list_item(BASE, NEWS, NOW)
+        for said in ("scheduled", "recording", "waiting", "conflict", "something new", None):
+            channel = dict(NEWS, now=dict(NEWS["now"], recording=said))
+            made = livetv.list_item(BASE, channel, NOW)
+            self.assertEqual((made.label, made.label2, made.properties, made.video.values), (plain.label, plain.label2, plain.properties, plain.video.values))
+
     def test_search_finds_channels_too(self):
         items = self.run_route("route=search&q=news")
         labels = [c[2].label for c in items]
@@ -644,7 +705,7 @@ class LiveScreenTest(unittest.TestCase):
         del xbmc.played[:]
         self.win = test_window.FakeWindow()
         self.win.me = {"id": 3, "is_admin": False}
-        self.win.live = {"available": True}
+        self.win.live = {"available": True, "has_recordings": True}
         # Work handed to other threads runs at once.
         self.win.later = lambda work, then, failed=None: then(work())
         self.win.post = lambda work: work()
@@ -681,7 +742,7 @@ class LiveScreenTest(unittest.TestCase):
     def test_categories_and_the_channels_with_whats_on(self):
         self.screen.show(False)
         self.assertEqual(self.categories(), [
-            ("Search channels", "", ""), ("Favorites", "1", ""), ("Recently watched", "2", ""), ("All channels", "7", "1"),
+            ("Recordings", "", ""), ("Search channels", "", ""), ("Favorites", "1", ""), ("Recently watched", "2", ""), ("All channels", "7", "1"),
             ("DE", "0", ""), ("UK", "3", ""), ("News", "2", ""), ("Sport", "1", ""), ("Radio", "1", ""), ("US · Films", "0", ""),
         ])
         rows = self.rows()
@@ -710,19 +771,19 @@ class LiveScreenTest(unittest.TestCase):
         window.kodi.setting = lambda name: "srv" if name == "server_id" else ""
         self.addCleanup(lambda: (setattr(window.kodi, "remember", orig[0]), setattr(window.kodi, "setting", orig[1])))
         found = self.win.made[L.LIVE_CATEGORIES]
-        found.selected = 5
+        found.selected = 6
         self.screen.click(L.LIVE_CATEGORIES)
         labels = [c[0] for c in self.categories()]
-        self.assertEqual(labels[5:8], ["UK", "Sport", "News"])
-        self.assertEqual(self.win.made[L.LIVE_CATEGORIES].items[5].properties["region"], "open")
-        self.assertEqual(self.win.made[L.LIVE_CATEGORIES].items[6].properties["inner"], "1")
+        self.assertEqual(labels[6:9], ["UK", "Sport", "News"])
+        self.assertEqual(self.win.made[L.LIVE_CATEGORIES].items[6].properties["region"], "open")
+        self.assertEqual(self.win.made[L.LIVE_CATEGORIES].items[7].properties["inner"], "1")
         # Focus resting on a category shows its channels.
-        found.selected = 6
+        found.selected = 7
         self.win.focused = L.LIVE_CATEGORIES
         self.screen.moved(L.LIVE_CATEGORIES, window.DOWN)
         self.assertEqual([r.label for r in self.rows()], ["201 SKY SPORTS 1", "202 SKY SPORTS 2"])
         self.assertEqual(self.win.made[L.LIVE_HEADING].label, "UK · Sport")
-        self.assertEqual(self.categories()[6][2], "1")
+        self.assertEqual(self.categories()[7][2], "1")
         self.assertEqual(stored, {"live_tab/srv/3": "group:UK| Sport"})
         # Played from it: Next and Previous stay in the group.
         self.screen.click(L.LIVE_LIST)
@@ -730,9 +791,9 @@ class LiveScreenTest(unittest.TestCase):
             "plugin://plugin.video.pley/?route=live_play&id=7&group=UK%7C+Sport", "plugin://plugin.video.pley/?route=live_play&id=8&group=UK%7C+Sport",
         ])
         # Closed again.
-        found.selected = 5
+        found.selected = 6
         self.screen.click(L.LIVE_CATEGORIES)
-        self.assertEqual([c[0] for c in self.categories()][5:7], ["UK", "News"])
+        self.assertEqual([c[0] for c in self.categories()][6:8], ["UK", "News"])
 
     def test_pages_come_as_the_list_is_scrolled(self):
         self.channels = [dict(RADIO, id=i, number=str(1000 + i), name="Channel %d" % i, group="Radio") for i in range(1, 251)]
@@ -768,7 +829,7 @@ class LiveScreenTest(unittest.TestCase):
         self.assertEqual(asked.shown[0][0], ["Watch", "Add to favorites", "Schedule"])
         self.assertEqual(self.favourites, [("PUT", "/api/live/channels/1/favorite")])
         self.assertEqual(self.rows()[0].properties["favorite"], "1")
-        self.assertEqual(self.categories()[1][:2], ("Favorites", "2"))
+        self.assertEqual(self.categories()[2][:2], ("Favorites", "2"))
         # The last favorite removed on Favorites: All channels again, and no Favorites.
         self.screen.choose(("favorites", None))
         for _ in range(2):
@@ -819,16 +880,16 @@ class LiveScreenTest(unittest.TestCase):
         with test_window.Dialogs(typed=["sky"]):
             self.screen.search()
         self.assertEqual([r.label for r in self.rows()], ["201 UK| SKY SPORTS 1", "202 UK| SKY SPORTS 2"])
-        self.assertEqual(self.categories()[0], ("“sky”", "2", "1"))
+        self.assertEqual(self.categories()[1], ("“sky”", "2", "1"))
         self.assertEqual(self.win.made[L.LIVE_HEADING].label, "“sky”")
         # From a group too, every channel; the groups that match follow it.
         self.screen.choose(("group", "Radio"))
         with test_window.Dialogs(typed=["news"]):
             self.screen.search()
         self.assertEqual([r.label for r in self.rows()], ["101 Pley News HD", "301 UK| BBC NEWS"])
-        self.assertEqual([c[0] for c in self.categories()][:3], ["“news”", "News", "UK · News"])
+        self.assertEqual([c[0] for c in self.categories()][:4], ["Recordings", "“news”", "News", "UK · News"])
         found = self.win.made[L.LIVE_CATEGORIES]
-        found.selected = 2
+        found.selected = 3
         self.screen.click(L.LIVE_CATEGORIES)
         self.assertEqual([r.label for r in self.rows()], ["301 BBC NEWS"])
         self.assertEqual(self.win.made[L.LIVE_HEADING].label, "UK · News")

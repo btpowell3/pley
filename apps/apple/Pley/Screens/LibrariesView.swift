@@ -66,9 +66,15 @@ struct LibrariesView: View {
                                 Image(systemName: "tv").frame(width: 28).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Live TV")
-                                    Text("\(shell.liveTv?.channels ?? 0) channels")
-                                        .font(.footnote)
-                                        .mutedText()
+                                    Group {
+                                        if let liveTv = shell.liveTv, !liveTv.available {
+                                            Text(LibraryPicker.detail(liveTv))
+                                        } else {
+                                            Text("\(shell.liveTv?.channels ?? 0) channels")
+                                        }
+                                    }
+                                    .font(.footnote)
+                                    .mutedText()
                                 }
                             }
                         }

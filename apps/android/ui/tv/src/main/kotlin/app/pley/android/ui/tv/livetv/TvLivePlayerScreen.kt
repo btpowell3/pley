@@ -631,9 +631,17 @@ private fun BusyRow(connection: BusyConnection, onTakeOver: (Long) -> Unit, focu
     }
 }
 
-/** Who holds a connection: "You, on another device", their names (to administrators), or how many. */
+/** What holds a connection: a recording ("Recording"), with who watches it too if anyone does, else who watches it. */
 @Composable
-private fun holders(c: BusyConnection): String = when {
+private fun holders(c: BusyConnection): String {
+    if (!c.recording) return watching(c)
+    val recording = stringResource(R.string.tv_live_player_recording)
+    return if (c.people > 0) "$recording · ${watching(c)}" else recording
+}
+
+/** Who watches a connection: "You, on another device", their names (to administrators), or how many. */
+@Composable
+private fun watching(c: BusyConnection): String = when {
     c.yours -> stringResource(R.string.tv_live_player_held_by_you)
     c.watchers.isNotEmpty() -> c.watchers.joinToString(", ")
     else -> pluralStringResource(R.plurals.tv_live_player_held_by_people, c.people.coerceAtLeast(1), c.people.coerceAtLeast(1))

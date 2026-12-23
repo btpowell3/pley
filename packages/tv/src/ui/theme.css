@@ -311,6 +311,10 @@ html:lang(ko) {
 .tile-caption { margin-top: 14px; height: 34px; overflow: hidden; }
 .tile-caption .title { color: var(--fg); }
 .tile-caption .sub { color: var(--muted); }
+/* The line's end stays whole (a recording's day and time): its start alone is cut. */
+.tile-caption .sub-kept { display: flex; overflow: hidden; }
+.tile-caption .sub-kept > .one-line { flex: 0 1 auto; min-width: 0; }
+.tile-caption .sub-kept > .kept { flex: none; white-space: pre; }
 
 [data-focused] > .tile-well,
 .tile[data-focused] .tile-well {

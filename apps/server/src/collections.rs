@@ -119,7 +119,8 @@ pub struct Names {
 
 impl Names {
     pub async fn load(db: &Db, language: &'static str) -> sqlx::Result<Names> {
-        let kinds: Vec<(i64, String)> = sqlx::query_as("SELECT id, kind FROM libraries").fetch_all(&db.read).await?;
+        let kinds: Vec<(i64, String)> =
+            sqlx::query_as("SELECT id, kind FROM libraries WHERE kind <> 'recordings'").fetch_all(&db.read).await?;
         let categories = crate::categories::list(db, language).await?;
         let other = categories
             .iter()

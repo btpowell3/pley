@@ -119,7 +119,7 @@ fn library_icon(kind: LibraryKind) -> Icon {
 }
 
 /// The rail's entries (Android's `RailItems`): Search, Home, Discover (or the requests,
-/// [`requests_entry`]), Live TV where the server has channels for this profile, up to six
+/// [`requests_entry`]), Live TV where the server has channels or recordings for this profile, up to six
 /// libraries, then Libraries when there are more, Playlists, and Collections when there are one to
 /// six libraries; Now Playing while music has a queue; USB drive last while the app can read a
 /// drive plugged into the TV (the Samsung app's `Pages.cs`); Settings at the foot. Nothing makes

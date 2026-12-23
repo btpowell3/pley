@@ -147,6 +147,17 @@ class RailState(private val content: FocusRequester = FocusRequester()) : TvRail
 
     /** Whether focus is on the page, as the shell's content tells it ([enter]). */
     internal var contentFocused = false
+        set(value) {
+            field = value
+            if (!value) contentKept = false
+        }
+
+    /**
+     * Whether focus has stayed on the page since the shell last set this,
+     * as another window took the app's (the player's): the element that
+     * had it then still has it, or the one that took its place.
+     */
+    internal var contentKept = false
 
     /** Set while [focusCurrent] sends focus to an entry: the one way in ([enter]). */
     private var sending = false

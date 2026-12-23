@@ -501,8 +501,8 @@ fn polish_counts_take_their_four_forms() {
         assert_eq!(movies(12_345), "12\u{A0}345 filmów");
         assert_eq!(t!("history.time.agoMinute", count = 1), "1 minutę temu");
         assert_eq!(t!("history.time.inHour", count = 3), "za 3 godziny");
-        assert_eq!(t!("livetv.player.connectionsWatching", count = 2), "2 połączenia odtwarzają:");
-        assert_eq!(t!("livetv.player.connectionsWatching", count = 5), "5 połączeń odtwarza:");
+        assert_eq!(t!("livetv.player.people", count = 2), "2 osoby");
+        assert_eq!(t!("livetv.player.people", count = 5), "5 osób");
     });
 }
 

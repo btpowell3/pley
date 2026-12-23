@@ -252,6 +252,7 @@ impl Listener {
             | ServerEvent::RequestCreated { .. }
             | ServerEvent::RequestFailed { .. }
             | ServerEvent::RequestsSettingsChanged { .. }
+            | ServerEvent::LiveRecordingsChanged { .. }
             | ServerEvent::ImportChanged { .. } => Ok(Vec::new()),
         };
         result.unwrap_or_else(|err| {

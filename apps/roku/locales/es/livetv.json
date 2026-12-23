@@ -2,7 +2,8 @@
   "title": "TV en vivo",
   "tabs": {
     "guide": "Guía",
-    "channels": "Canales"
+    "channels": "Canales",
+    "recordings": "Grabaciones"
   },
   "categories": {
     "title": "Categorías",
@@ -110,6 +111,7 @@
     "stoppedByAdmin": "El administrador del servidor detuvo la TV en vivo.",
     "stoppedElsewhere": "La TV en vivo se detuvo desde otro dispositivo.",
     "you": "Tú, en otro dispositivo",
+    "recording": "Grabando",
     "someoneElse": "Otra persona",
     "people_one": "{{count, number}} persona",
     "people_many": "{{count, number}} de personas",
@@ -118,5 +120,16 @@
     "connectionsWatching_many": "Sus {{count, number}} de conexiones están ocupadas con:",
     "connectionsWatching_other": "Sus {{count, number}} conexiones están ocupadas con:",
     "joinHint": "Puedes unirte a un canal que ya se está viendo, o volver a intentarlo cuando se detenga alguno."
+  },
+  "recordings": {
+    "recent": "Grabaciones recientes",
+    "shows": "Programas",
+    "films": "Películas",
+    "emptyTitle": "Aún no hay nada grabado",
+    "emptyHint": "Los programas grabados desde la guía de la app web de Pley aparecen aquí.",
+    "didntLoad": "Las grabaciones no se cargaron",
+    "episodes_one": "{{count, number}} episodio",
+    "episodes_many": "{{count, number}} episodios",
+    "episodes_other": "{{count, number}} episodios"
   }
 }

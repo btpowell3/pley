@@ -191,10 +191,19 @@ end function
 
 ' Whether an event changes what Home and the libraries' rows show: watch
 ' state, My List, a library's titles, the libraries themselves, or Live
-' TV's channels (the menu has Live TV only while there are some).
+' TV's channels or recordings (the menu has Live TV only while there are
+' some).
 function evChangesHome(event as object) as boolean
     kind = httpString(event.type)
-    return kind = "user_state_changed" or kind = "watchlist_changed" or kind = "library_changed" or kind = "libraries_changed" or kind = "live_channels_changed"
+    return kind = "user_state_changed" or kind = "watchlist_changed" or kind = "library_changed" or kind = "libraries_changed" or kind = "live_channels_changed" or kind = "live_recordings_changed"
+end function
+
+' Whether an event changes Live TV's recordings: their list, showing, is
+' asked for again. One watched, here or on another device, is among the
+' watch states: where it plays from comes with the list.
+function evChangesRecordings(event as object) as boolean
+    kind = httpString(event.type)
+    return kind = "live_recordings_changed" or kind = "user_state_changed"
 end function
 
 ' How long before connecting again after the stream ended or failed: 2 s,

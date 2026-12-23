@@ -81,6 +81,17 @@ public final class LiveTvRepository: ObservableObject {
         try await api().liveGuide(from: from, to: from + Self.guideChunk, ids: ids)
     }
 
+    /// The recordings the profile sees, every state; none from a server without recordings.
+    public func recordings() async throws -> [LiveRecording] {
+        try await load(SnapshotKeys.liveRecordings) { api in
+            do {
+                return try await api.liveRecordings()
+            } catch PleyError.api(status: 404, _, _) {
+                return []
+            }
+        }
+    }
+
     /// The channel numbered `number` exactly, of every channel; `nil` when none is.
     public func numbered(_ number: String) async throws -> LiveChannel? {
         try await api().liveBrowse(.all, query: number, limit: Self.page).channels.first { $0.number == number }

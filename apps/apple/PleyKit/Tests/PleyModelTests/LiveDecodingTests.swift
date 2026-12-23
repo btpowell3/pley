@@ -109,6 +109,28 @@ struct LiveDecodingTests {
         let connection = try #require(body.connections.first)
         #expect(connection.channelId == 2 && connection.channelName == "Sport 1080i")
         #expect(connection.people == 1 && connection.yours && connection.canTakeOver)
+        // An older server doesn't say whether a recording holds it.
+        #expect(!connection.recording)
+    }
+
+    @Test func aRecordingHoldsAConnection() throws {
+        let json = #"""
+            {"code": "conflict", "message": "in use", "connections": [
+              {"channel_id": 2, "channel_name": "Sport", "watchers": [], "people": 0, "yours": false,
+               "recording": true, "can_take_over": false},
+              {"channel_id": 3, "channel_name": "News", "people": 1, "recording": null, "can_take_over": true}]}
+            """#
+        let body = try PleyJSON.decoder.decode(APIErrorBody.self, from: Data(json.utf8))
+        #expect(body.connections.map(\.recording) == [true, false])
+        #expect(body.connections.map(\.canTakeOver) == [false, true])
+    }
+
+    /// The guide says of a program whether it is recorded; the apps don't read it, whatever it is.
+    @Test(arguments: [#""scheduled""#, #""recording""#, #""waiting""#, #""conflict""#, "null", "true"])
+    func aProgramsRecordingNeverBreaksTheGuide(_ recording: String) throws {
+        let json = #"{"channel_id": 1, "start": 100, "stop": 200, "title": "News", "recording": \#(recording)}"#
+        let program = try PleyJSON.decoder.decode(LiveProgram.self, from: Data(json.utf8))
+        #expect(program == LiveProgram(channelId: 1, start: 100, stop: 200, title: "News"))
     }
 
     @Test func theWatchRequestSendsNoCaps() throws {

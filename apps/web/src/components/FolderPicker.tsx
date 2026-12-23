@@ -7,6 +7,15 @@ import { Modal } from "./Modal";
 import { Button, IconButton, Spinner, TextInput } from "./ui";
 import { useOnChange } from "@/lib/hooks";
 
+/** The folder above `path`, as the server's system writes paths; null above a drive, a share or the root. */
+export function folderAbove(path: string): string | null {
+  const above = /^(.*[\\/])[^\\/]+[\\/]*$/.exec(path.trim())?.[1];
+  if (!above || /^[\\/]{2}$/.test(above)) return null;
+  // A drive and the root keep their slash: "D:\", "/".
+  return /^([A-Za-z]:)?[\\/]$/.test(above) ? above : above.replace(/[\\/]+$/, "");
+}
+
+/** Picks a folder of the server's, from `initialPath`, or the nearest folder above it when it isn't there. */
 export function FolderPicker({
   open,
   onClose,
@@ -21,6 +30,8 @@ export function FolderPicker({
   const { t } = useTranslation(["components", "common"]);
   const [path, setPath] = useState<string | null>(initialPath ?? null);
   const [input, setInput] = useState(initialPath ?? "");
+  // Until a folder opens: one asked for later that doesn't says why.
+  const [opening, setOpening] = useState(true);
   const fs = useFs(path, open);
 
   // Opening starts from `initialPath` again.
@@ -28,14 +39,22 @@ export function FolderPicker({
     if (!isOpen) return;
     setPath(initialPath ?? null);
     setInput(initialPath ?? "");
+    setOpening(true);
   });
   // The box shows the folder being browsed.
   useOnChange(fs.data, (data) => {
-    if (data) setInput(data.path ?? "");
+    if (!data) return;
+    setInput(data.path ?? "");
+    setOpening(false);
   });
+  if (opening && fs.isError && path != null) setPath(folderAbove(path));
 
   const atRoots = path == null;
-  const goUp = () => setPath(fs.data ? fs.data.parent : null);
+  const go = (to: string | null) => {
+    setPath(to);
+    setOpening(false);
+  };
+  const goUp = () => go(fs.data ? fs.data.parent : null);
 
   return (
     <Modal
@@ -65,7 +84,7 @@ export function FolderPicker({
         onSubmit={(e) => {
           e.preventDefault();
           const p = input.trim();
-          setPath(p ? p : null);
+          go(p ? p : null);
         }}
       >
         <IconButton label={t("folderPicker.up")} size="md" onClick={goUp} disabled={atRoots} className="rounded-md bg-surface-2">
@@ -89,7 +108,7 @@ export function FolderPicker({
         ) : fs.isError ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm">
             <p className="text-danger">{errorMessage(fs.error)}</p>
-            <Button size="sm" onClick={() => setPath(null)}>
+            <Button size="sm" onClick={() => go(null)}>
               {t("folderPicker.backToTop")}
             </Button>
           </div>
@@ -101,7 +120,7 @@ export function FolderPicker({
               <li key={e.path}>
                 <button
                   type="button"
-                  onClick={() => setPath(e.path)}
+                  onClick={() => go(e.path)}
                   onDoubleClick={() => onSelect(e.path)}
                   className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors hover:bg-fg/5"
                 >

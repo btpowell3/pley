@@ -31,6 +31,8 @@ import androidx.navigation3.scene.OverlayScene
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import app.pley.android.ui.tv.kit.LocalTvRailFocus
+import app.pley.android.ui.tv.kit.TvRailFocus
 
 /**
  * The rail's page under the pages opened on it, as the Samsung app keeps
@@ -128,8 +130,10 @@ internal fun ofSwitch(generation: Int, key: NavKey, entry: NavEntry<NavKey>): Na
  * the page over it would reach otherwise. Covered, it lets focus go, as a
  * page that went would (the page over it takes it), keeping which of its
  * elements had it; shown again, by Back or by its rail entry, it gives
- * focus back to that element, or to its first. Shown for the first time
- * (made under another page), it starts on its own initial focus.
+ * focus back to that element, or to its first; not when the page over it
+ * closed by itself with focus in the rail ([TvRailFocus.keepsFocus]).
+ * Shown for the first time (made under another page), it starts on its
+ * own initial focus.
  */
 @Composable
 private fun RootPage(covered: Boolean, pages: RootUnderPages, content: @Composable () -> Unit) {
@@ -139,6 +143,7 @@ private fun RootPage(covered: Boolean, pages: RootUnderPages, content: @Composab
         onDispose { if (pages.rootFocus === page) pages.rootFocus = null }
     }
     val focusManager = LocalFocusManager.current
+    val rail = LocalTvRailFocus.current
     val hidden by rememberUpdatedState(covered)
     var focused by remember { mutableStateOf(false) }
     var wasCovered by remember { mutableStateOf(covered) }
@@ -170,6 +175,7 @@ private fun RootPage(covered: Boolean, pages: RootUnderPages, content: @Composab
                 if (focused) return@LaunchedEffect
             }
             kept = false
+            if (rail?.keepsFocus == true) return@LaunchedEffect
             runCatching { if (!page.restoreFocusedChild()) page.requestFocus() }
         }
     }

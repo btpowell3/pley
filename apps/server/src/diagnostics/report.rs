@@ -234,7 +234,7 @@ async fn libraries(out: &mut String, state: &AppState) {
     let db = &state.db.read;
     let files: Vec<(String, i64)> = sqlx::query_as(
         "SELECT l.kind, (SELECT COUNT(*) FROM media_files f WHERE f.library_id = l.id) FROM libraries l
-         ORDER BY l.position, l.id",
+         WHERE l.kind <> 'recordings' ORDER BY l.position, l.id",
     )
     .fetch_all(db)
     .await

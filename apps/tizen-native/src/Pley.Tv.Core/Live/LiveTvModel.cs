@@ -18,6 +18,12 @@ public sealed record LivePage
 {
     /// <summary>Live TV is open to this profile (true until the server says).</summary>
     public bool Allowed { get; init; } = true;
+    /// <summary>It has channels (true until the server says).</summary>
+    public bool Available { get; init; } = true;
+    /// <summary>The profile sees recordings.</summary>
+    public bool HasRecordings { get; init; }
+    /// <summary>The Recordings view shows, in place of <see cref="View"/>, which stays the one kept.</summary>
+    public bool Recordings { get; init; }
     /// <summary>The groups and the counts; null while unknown.</summary>
     public LiveGroups? Groups { get; init; }
     public LiveCategory Category { get; init; } = new LiveCategory.All();
@@ -29,6 +35,18 @@ public sealed record LivePage
     public IReadOnlyList<LiveGroup> Found { get; init; } = Array.Empty<LiveGroup>();
 
     public bool Searching => !string.IsNullOrWhiteSpace(Query);
+
+    /// <summary>Recordings without channels: the page has them alone, no guide or channels.</summary>
+    public bool RecordingsOnly => RecordingRules.RecordingsOnly(Available, HasRecordings);
+
+    /// <summary>
+    /// The tabs drawn (<see cref="RecordingRules.Tabs"/>); Guide and Channels with neither channels
+    /// nor recordings too, the page saying there are no channels.
+    /// </summary>
+    public IReadOnlyList<LiveTab> Tabs => RecordingRules.Tabs(!RecordingsOnly, HasRecordings);
+
+    /// <summary>The tab that shows.</summary>
+    public LiveTab Tab => Recordings || RecordingsOnly ? LiveTab.Recordings : View == LiveView.Channels ? LiveTab.Channels : LiveTab.Guide;
 
     /// <summary>What the channels are: the category, or every channel while searching (search looks everywhere, as the web's).</summary>
     public LiveCategory Listed => Searching ? new LiveCategory.All() : Category;
@@ -58,7 +76,10 @@ public sealed record LiveWatch(long ChannelId, string CategoryKey, LiveChannel? 
 /// at the channel last watched (<see cref="Landing"/>).
 ///
 /// The category and the view are kept for the profile on this TV: Live TV opens as it was left,
-/// after a restart too.
+/// after a restart too. The Recordings view (<see cref="Recordings"/>), there while the profile sees
+/// recordings, is never kept: coming back, Live TV opens on the guide or the channels as kept,
+/// unless it has recordings alone, without channels, when it opens on them and asks for no channels
+/// or guide at all.
 /// </summary>
 public sealed class LiveTvModel : IDisposable
 {
@@ -85,8 +106,12 @@ public sealed class LiveTvModel : IDisposable
     long lastRefresh = long.MinValue;
     int landings;
     bool gone;
+    /// <summary>The channels, groups and guide are asked for: there are channels, or it isn't known that there are none.</summary>
+    bool channelsStarted;
+    RecordingsModel? recordings;
 
-    public LiveTvModel(ILiveSource source, IScheduler scheduler)
+    /// <param name="known">The Live TV summary the app already has (the rail's): with recordings alone, the channels aren't asked for.</param>
+    public LiveTvModel(ILiveSource source, IScheduler scheduler, LiveSummary? known = null)
     {
         this.source = source;
         this.scheduler = scheduler;
@@ -106,10 +131,14 @@ public sealed class LiveTvModel : IDisposable
             ComputeGuide();
         }));
         watches.Add(source.OnChange(Refresh));
-        paging.List(State.Value.Listed, State.Value.Query);
-        LoadSummary();
-        LoadGroups();
-        Land();
+        // The recordings changed: whether there are any may have too, and the view asks again itself.
+        watches.Add(source.OnRecordingsChange(() =>
+        {
+            if (!gone) LoadSummary();
+        }));
+        if (known != null) Summarized(known);
+        // Not known, the summary says before the channels are asked for; a failure asks for them, to say why.
+        LoadSummary(failed: StartChannels);
         Tick();
     }
 
@@ -142,8 +171,21 @@ public sealed class LiveTvModel : IDisposable
 
     public void SetView(LiveView view)
     {
-        State.Value = State.Value with { View = view };
+        if (State.Value.RecordingsOnly) return;
+        State.Value = State.Value with { View = view, Recordings = false };
+        if (recordings != null) recordings.Showing = false;
         source.Keep(view: view.ToString());
+    }
+
+    /// <summary>The recordings, asked for the first time the Recordings view shows.</summary>
+    public RecordingsModel Recordings => recordings ??= new RecordingsModel(source, scheduler);
+
+    /// <summary>Shows the Recordings view, while there are recordings; the view kept stays Guide or Channels.</summary>
+    public void ShowRecordings()
+    {
+        if (!State.Value.HasRecordings) return;
+        State.Value = State.Value with { Recordings = true };
+        Recordings.Showing = true;
     }
 
     /// <summary>Shows <paramref name="category"/>'s channels; a search ends, as the web's does.</summary>
@@ -169,7 +211,7 @@ public sealed class LiveTvModel : IDisposable
     public void Returned()
     {
         Refresh();
-        Land();
+        if (channelsStarted) Land();
     }
 
     /// <summary>Rows <paramref name="first"/> to <paramref name="last"/> of the list show: their pages are loaded. Cheap: call it as it scrolls.</summary>
@@ -215,6 +257,7 @@ public sealed class LiveTvModel : IDisposable
     public void Dispose()
     {
         gone = true;
+        recordings?.Dispose();
         ticker?.Dispose();
         paging.Dispose();
         foreach (var w in watches) w.Dispose();
@@ -240,6 +283,7 @@ public sealed class LiveTvModel : IDisposable
         if (gone) return;
         lastRefresh = scheduler.Elapsed;
         LoadSummary();
+        if (!channelsStarted) return;
         LoadGroups();
         paging.Refresh();
         foreach (var key in failedGuides) guides.Remove(key);
@@ -247,13 +291,37 @@ public sealed class LiveTvModel : IDisposable
         ComputeGuide();
     }
 
-    void LoadSummary() => Plays.When(scheduler, source.Summary, summary =>
+    void LoadSummary(Action? failed = null) => Plays.When(scheduler, source.Summary, summary =>
     {
-        if (!gone) State.Value = State.Value with { Allowed = summary.Allowed };
+        if (!gone) Summarized(summary);
     }, _ =>
     {
         // Allowed until the server says otherwise; the channels say why nothing shows.
+        if (!gone) failed?.Invoke();
     });
+
+    /// <summary>What the server said of Live TV: with recordings alone the page shows them; with channels, they're asked for.</summary>
+    void Summarized(LiveSummary summary)
+    {
+        var page = State.Value with { Allowed = summary.Allowed, Available = summary.Available, HasRecordings = summary.HasRecordings };
+        // Opened on recordings alone, the page stays on them should channels come; the last recording
+        // gone, it shows the view kept, and stays there should recordings come back.
+        page = page with { Recordings = page.HasRecordings && (page.Recordings || page.RecordingsOnly) };
+        if (!page.Recordings && recordings != null) recordings.Showing = false;
+        State.Value = page;
+        if (page.RecordingsOnly) Recordings.Showing = true;
+        else StartChannels();
+    }
+
+    /// <summary>The channels, their groups and where the list opens, once.</summary>
+    void StartChannels()
+    {
+        if (channelsStarted || gone) return;
+        channelsStarted = true;
+        paging.List(State.Value.Listed, State.Value.Query);
+        LoadGroups();
+        Land();
+    }
 
     void LoadGroups() => Plays.When(scheduler, source.Groups, groups =>
     {
