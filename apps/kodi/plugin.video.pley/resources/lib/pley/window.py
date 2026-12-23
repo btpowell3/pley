@@ -367,13 +367,16 @@ class Window(xbmcgui.WindowXML):
 
     # ----------------------------------------------------------- lifecycle
 
-    def onInit(self) -> None:
-        # Back from a video, Kodi's main thread is still closing it, and can
-        # be waiting for an answer of the service's proxy. A control's
-        # setVisible waits for that thread with Python's lock held, so the
-        # proxy couldn't answer and Kodi stood still for up to a minute.
-        # This waits for it first, without the lock.
+    def wait_for_kodi(self) -> None:
+        """Waits for Kodi's main thread. Back from a video it is still
+        closing it, and can be waiting for an answer of the service's proxy.
+        A control's setVisible or setPosition waits for that thread with
+        Python's lock held, so the proxy couldn't answer and Kodi stood still
+        for up to a minute. This waits for it first, without the lock."""
         xbmc.getCondVisibility("true")
+
+    def onInit(self) -> None:
+        self.wait_for_kodi()
         with self.lock:
             self.window_id = xbmcgui.getCurrentWindowId()
             if self.ready:
@@ -971,6 +974,9 @@ class Window(xbmcgui.WindowXML):
                 self.screen.click(control_id)
 
     def onFocus(self, control_id: int) -> None:
+        # Back from a video, Kodi says where focus is before onInit, and a
+        # page with rows places them then.
+        self.wait_for_kodi()
         with self.lock:
             previous, self.focus = self.focus, control_id
             if self.closing or self.screen is None:

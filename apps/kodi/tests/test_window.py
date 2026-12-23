@@ -1309,6 +1309,26 @@ class WindowTest(unittest.TestCase):
             win.onInit()
         self.assertEqual(did, ["waited", "control"])
 
+    def test_back_from_a_video_it_waits_for_kodi_before_focus_moves_its_rows(self):
+        # Kodi says where focus is before onInit, and Recordings, Home and
+        # the other pages with rows place them as it does.
+        did = []
+
+        class Page:
+            name = "page"
+
+            def focused(self, control_id):
+                win.place(L.HOME_DASHES, 0, 0)
+
+        win = FakeWindow()
+        win.ready, win.screen = True, Page()
+        placed = Control()
+        placed.setPosition = lambda x, y: did.append("control")
+        win.made[L.HOME_DASHES] = placed
+        with mock.patch.object(window.xbmc, "getCondVisibility", lambda condition: did.append("waited")):
+            win.onFocus(L.slot_list(L.RECORDINGS_ROWS, 0, "landscape"))
+        self.assertEqual(did, ["waited", "control"])
+
     def test_on_tmdb_says_why_tmdb_refused(self):
         win = FakeWindow()
         later = []
