@@ -33,6 +33,8 @@ describes how they are made.
   it when their metadata is refreshed.
 - A Live TV channel whose stream stands still is connected to again, or says
   it can't play, instead of staying frozen.
+- Players paused on a Live TV channel no longer keep the server from
+  answering anyone else.
 - Channels stay in favorites, hidden or renamed when a Live TV source's
   address or password changes.
 - Taking Live TV away from an account, or signing a device out, stops what

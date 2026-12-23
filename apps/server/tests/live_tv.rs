@@ -1113,6 +1113,33 @@ async fn a_stream_ends_once_its_reader_is_signed_out() {
     assert!(!ends(web, checks).await, "the browser's goes on");
 }
 
+/// A player that stands still (paused, its network gone) isn't waited for
+/// by the check of its sign-in: that would keep a database connection.
+#[tokio::test]
+async fn a_stream_nobody_reads_keeps_no_database_connection() {
+    let (base, _) = provider().await;
+    let app = TestApp::with_config(|config| config.event_recheck = Duration::from_millis(50)).await;
+    let admin = app.setup_admin().await;
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let url = format!("{base}/list.m3u");
+    app.post("/api/live/sources", &admin, json!({"name": "P", "kind": "m3u", "url": url})).await;
+    wait_until_read(&app, &admin).await;
+    let one = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
+    let mut stream = Box::pin(first_bytes(open_stream(&app, &bob, one, "phone").await.1).await.1);
+    // Read now and then, until the check is left with the database's answer unread.
+    let read = &app.state.db.read;
+    for _ in 0..10 {
+        let _ = futures::poll!(stream.next());
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        if read.num_idle() < read.size() as usize {
+            break;
+        }
+    }
+    // Waits for every connection to be given back.
+    assert!(tokio::time::timeout(Duration::from_secs(5), read.close()).await.is_ok(), "a connection is kept");
+    drop(stream);
+}
+
 async fn may_watch(app: &TestApp, token: &str) -> bool {
     app.get("/api/live/channels", token).await.status == StatusCode::OK
 }

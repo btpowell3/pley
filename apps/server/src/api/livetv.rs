@@ -10,6 +10,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
+use tokio_util::sync::CancellationToken;
 
 use crate::auth::{AdminUser, AuthUser, CurrentToken};
 use crate::error::{ApiResult, AppError};
@@ -377,7 +378,29 @@ pub async fn stream(
     };
     let (watching, _) = start_watching(&state, &user, id, how).await?;
     let body = state.live.tuners.stream(&watching.session_id, &user)?;
-    let body = futures::StreamExt::take_until(body, no_longer_allowed(state, user, token));
+    // Checked in a task of its own, not by the body: a player that stands
+    // still (paused, its network gone) leaves the body waiting wherever it
+    // is, and a check waiting there keeps a database connection from
+    // everyone for as long.
+    let ended = CancellationToken::new();
+    tokio::spawn({
+        let ended = ended.clone();
+        async move {
+            // However the check ends, the stream does.
+            let _ends = ended.clone().drop_guard();
+            tokio::select! {
+                () = no_longer_allowed(state, user, token) => {}
+                () = ended.cancelled() => {}
+            }
+        }
+    });
+    // Dropped with the body (nobody reads it any more): the check stops.
+    let gone = ended.clone().drop_guard();
+    let body = futures::StreamExt::map(body, move |chunk| {
+        let _reading = &gone;
+        chunk
+    });
+    let body = futures::StreamExt::take_until(body, ended.cancelled_owned());
     Response::builder()
         .header(header::CONTENT_TYPE, "video/mp2t")
         .header(header::CACHE_CONTROL, "no-store")
