@@ -17,6 +17,16 @@ object PlayerWindows {
     /** The windows opened that haven't gone yet, those closing too: [gone] waits for none. */
     private val alive = MutableStateFlow(0)
 
+    /**
+     * A player window is about to open: one in a task of its own, where
+     * picture in picture puts it, closes first. Asked for the same window
+     * again, Android brings that task forward as it is and opens nothing:
+     * the new title would play under the old one's last picture.
+     */
+    fun opening() {
+        open.mapNotNull { it.get() }.filter { !it.isFinishing && it.isTaskRoot }.forEach { it.finishAndRemoveTask() }
+    }
+
     /** [window] opened: the others close. */
     fun opened(window: Activity) {
         alive.value++

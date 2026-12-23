@@ -6,6 +6,7 @@ import app.pley.android.common.DeviceProfile
 import app.pley.android.player.CastFrom
 import app.pley.android.player.PlayRequest
 import app.pley.android.player.PlayerGraph
+import app.pley.android.player.PlayerWindows
 import app.pley.android.screens.PlayerLauncher
 import app.pley.android.ui.phone.livetv.LivePlayerActivity
 import app.pley.android.ui.phone.player.PhonePlayerActivity
@@ -44,6 +45,7 @@ class PlayerLauncherImpl(
     }
 
     private fun open(window: Intent) {
+        PlayerWindows.opening()
         val intent = window.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val options = screen?.launchOptions()
         try {

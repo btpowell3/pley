@@ -28,6 +28,8 @@ On Android TV:
 
 On phones and tablets:
 - A video no longer starts playing when you turn the screen off as it opens.
+- Playing something while another video is in picture in picture opens the new
+  one, instead of the old one's last picture.
 
 ## [0.1.32] - 2026-12-22
 
