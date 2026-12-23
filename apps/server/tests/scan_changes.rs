@@ -12,12 +12,10 @@ use serde_json::json;
 
 use common::{TestApp, titles};
 
-/// A Pley that scans only when told: the tests say what changed.
+/// A Pley and its administrator's token.
 async fn app() -> (TestApp, String) {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
-    let reply = app.put("/api/settings", &admin, json!({"watch_libraries": false})).await;
-    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
     (app, admin)
 }
 

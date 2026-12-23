@@ -113,6 +113,12 @@ tests whose names contain `live_tv::`, here one file's (`api::` also matches
 their own, as they change what their whole process shares: the servers that
 `lifecycle.rs` starts keep Ctrl+C and SIGTERM from ending it.
 
+A server these tests start (`common::start`) doesn't watch its library
+folders. The file system may report files written just before a library was
+added as changed, and Pley would scan it again ten seconds later, in the
+middle of a test that takes as long on a busy machine. A test that needs a
+scan asks for one.
+
 `apps/server/clippy.toml` and `apps/transcoder/clippy.toml` name what the
 server and the transcoder mustn't call themselves, and why: an HTTP client
 with reqwest's defaults, no time limit and redirects followed anywhere

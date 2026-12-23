@@ -73,6 +73,21 @@ pub struct ScanStatus {
 }
 
 impl ScanStatus {
+    /// A scan waiting for its turn from now.
+    fn queued(library_id: i64, library_name: String) -> Self {
+        Self {
+            library_id,
+            library_name,
+            phase: ScanPhase::Queued,
+            processed: 0,
+            total: 0,
+            started_at: now(),
+            first: false,
+            left_secs: None,
+            pace: None,
+        }
+    }
+
     /// The scan is at `processed` of `total` in `phase`, with about how long
     /// that has left.
     fn update(&mut self, phase: ScanPhase, processed: u64, total: u64) {
@@ -330,6 +345,16 @@ impl ScanFailures {
     }
 }
 
+/// Moves the requests in `rx` to `pending`, one for each library.
+fn take_requests(rx: &mut mpsc::UnboundedReceiver<ScanRequest>, pending: &mut Vec<ScanRequest>) {
+    while let Ok(req) = rx.try_recv() {
+        match pending.iter_mut().find(|p| p.library_id == req.library_id) {
+            Some(existing) => existing.merge(req),
+            None => pending.push(req),
+        }
+    }
+}
+
 impl Scanner {
     pub fn new(
         db: Db,
@@ -463,21 +488,17 @@ impl Scanner {
     fn request(&self, req: ScanRequest, first: bool) {
         let library_id = req.library_id;
         let mut status = self.status.lock();
-        let entry = status.entry(library_id).or_insert_with(|| ScanStatus {
-            library_id,
-            library_name: String::new(),
-            phase: ScanPhase::Queued,
-            processed: 0,
-            total: 0,
-            started_at: now(),
-            first: false,
-            left_secs: None,
-            pace: None,
-        });
-        entry.first |= first;
-        drop(status);
+        status.entry(library_id).or_insert_with(|| ScanStatus::queued(library_id, String::new())).first |= first;
+        // Sent before the status is let go of: a scan of the library ending
+        // now leaves the status to this one ([`Scanner::worker`]).
         let _ = self.queue.send(req);
-        self.events.send(ServerEvent::ScanProgress { library_id, phase: ScanPhase::Queued, processed: 0, total: 0 });
+        drop(status);
+        self.tell(library_id, ScanPhase::Queued);
+    }
+
+    /// Tells apps the scan of a library is in `phase`, with nothing counted.
+    fn tell(&self, library_id: i64, phase: ScanPhase) {
+        self.events.send(ServerEvent::ScanProgress { library_id, phase, processed: 0, total: 0 });
     }
 
     pub async fn enqueue_all(&self, force: bool) -> sqlx::Result<()> {
@@ -537,12 +558,7 @@ impl Scanner {
                     None => break,
                 }
             }
-            while let Ok(req) = rx.try_recv() {
-                match pending.iter_mut().find(|p| p.library_id == req.library_id) {
-                    Some(existing) => existing.merge(req),
-                    None => pending.push(req),
-                }
-            }
+            take_requests(&mut rx, &mut pending);
             let req = pending.remove(0);
             if req.files && self.first_scan(req.library_id).await {
                 hold.get_or_insert_with(|| self.hold.take());
@@ -585,26 +601,32 @@ impl Scanner {
                 Ok(None) => {}
                 Err(err) => tracing::error!("scan of library {} failed: {err:#}", req.library_id),
             }
-            if !pending.iter().any(|p| p.library_id == req.library_id) {
+            // Asked for again while it was scanned: its next scan is queued.
+            let again = {
                 let mut status = self.status.lock();
                 let mut first_done = self.first_done.lock();
-                if let Some(done) = status.remove(&req.library_id)
-                    && done.first
-                    && scanned
-                {
-                    first_done.retain(|s| s.library_id != req.library_id);
-                    first_done.push(ScanStatus { phase: ScanPhase::Done, left_secs: None, ..done });
+                take_requests(&mut rx, &mut pending);
+                let again = pending.iter().any(|p| p.library_id == req.library_id);
+                if let Some(done) = status.remove(&req.library_id) {
+                    if again {
+                        let mut next = ScanStatus::queued(req.library_id, done.library_name.clone());
+                        next.first = done.first && !scanned;
+                        status.insert(req.library_id, next);
+                    }
+                    if done.first && scanned {
+                        first_done.retain(|s| s.library_id != req.library_id);
+                        first_done.push(ScanStatus { phase: ScanPhase::Done, left_secs: None, ..done });
+                    }
                 }
                 if !status.values().any(|s| s.first) {
                     first_done.clear();
                 }
+                again
+            };
+            self.tell(req.library_id, ScanPhase::Done);
+            if again {
+                self.tell(req.library_id, ScanPhase::Queued);
             }
-            self.events.send(ServerEvent::ScanProgress {
-                library_id: req.library_id,
-                phase: ScanPhase::Done,
-                processed: 0,
-                total: 0,
-            });
         }
     }
 
@@ -3747,6 +3769,51 @@ my content
         change.save(&mut conn).await.unwrap();
         drop(conn);
         assert_eq!(stored(&db).await, (Some(603), None, 1));
+    }
+
+    #[tokio::test]
+    async fn a_library_asked_for_again_during_its_scan_counts_as_being_scanned_until_it_was() {
+        /// Waits for the end of a scan of library 1.
+        async fn scanned(events: &mut tokio::sync::broadcast::Receiver<ServerEvent>) {
+            let end = async {
+                while !matches!(events.recv().await.unwrap(), ServerEvent::ScanFinished { library_id: 1, .. }) {}
+                let done =
+                    |event| matches!(event, ServerEvent::ScanProgress { library_id: 1, phase: ScanPhase::Done, .. });
+                while !done(events.recv().await.unwrap()) {}
+            };
+            tokio::time::timeout(Duration::from_secs(30), end).await.expect("its scan ends");
+        }
+
+        let dir = crate::testing::tempdir();
+        let mut config = crate::config::Config::for_data_dir(dir.path());
+        config.transcoder_path = Some(dir.path().join("no-transcoder-in-tests"));
+        let state = crate::state::AppState::init(config).await.unwrap();
+        sqlx::query(
+            "INSERT INTO libraries (id, name, kind, paths, created_at)
+             VALUES (1, 'Movies', 'movies', '[]', 0), (2, 'Shows', 'shows', '[]', 0)",
+        )
+        .execute(&state.db.write)
+        .await
+        .unwrap();
+        let scanner = &state.scanner;
+        let mut events = state.events.subscribe();
+
+        // Its first scan, which waits for the writer.
+        let writer = state.db.write.acquire().await.unwrap();
+        scanner.enqueue_new(1);
+        while scanner.status_of(1).unwrap().phase == ScanPhase::Queued {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        // Asked for again meanwhile, behind another library.
+        scanner.enqueue(2, false);
+        scanner.enqueue(1, false);
+        drop(writer);
+
+        scanned(&mut events).await;
+        let status = scanner.status_of(1).expect("its next scan is queued");
+        assert_eq!((status.phase, status.first), (ScanPhase::Queued, false));
+        scanned(&mut events).await;
+        assert!(!scanner.is_scanning(1));
     }
 
     #[test]

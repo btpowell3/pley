@@ -14,6 +14,7 @@ use axum::http::{HeaderMap, Method, Request, StatusCode, header};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
+use pley::settings::SettingsPatch;
 use pley::{AppState, Config};
 
 #[path = "../../src/testing.rs"]
@@ -82,6 +83,17 @@ async fn reply(resp: axum::response::Response) -> Reply {
     Reply { status, headers, body, bytes }
 }
 
+/// Starts a Pley that doesn't watch its library folders. The file system may
+/// report files written just before a library was added as changed, and the
+/// scan that brings, ten seconds later, would come in the middle of a test
+/// that takes as long on a busy machine.
+pub async fn start(config: Config) -> AppState {
+    let state = AppState::init(config).await.unwrap();
+    let unwatched = SettingsPatch { watch_libraries: Some(false), ..Default::default() };
+    state.settings.update(&state.db, unwatched).await.unwrap();
+    state
+}
+
 impl TestApp {
     pub async fn new() -> Self {
         Self::with_config(|_| {}).await
@@ -93,7 +105,7 @@ impl TestApp {
         let mut config = Config::for_data_dir(data.path());
         config.transcoder_path = Some(data.path().join("no-transcoder-in-tests"));
         adjust(&mut config);
-        let state = AppState::init(config).await.unwrap();
+        let state = start(config).await;
         let api = pley::api::router(state.clone());
         let plex = pley::plex::service(state.clone());
         let jellyfin = pley::jellyfin::service(state.clone());

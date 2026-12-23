@@ -28,6 +28,8 @@ describes how they are made.
 - When a drive mounted in a library folder is disconnected, its titles stay
   in the library. Settings > Troubleshooting can remove them if it won't
   come back.
+- A library asked to be scanned again during a scan shows as scanning until
+  the second scan is done.
 
 ## [0.1.33] - 2026-12-22
 

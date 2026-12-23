@@ -258,7 +258,7 @@ impl TestApp {
         let mut config = Config::for_data_dir(data.path());
         config.transcoder_path = Some(data.path().join("no-transcoder-in-tests"));
         config.metadata_endpoints = Some(endpoints);
-        let state = AppState::init(config).await.unwrap();
+        let state = common::start(config).await;
         let router = pley::api::router(state.clone());
         Self { router, state, media: tempfile::tempdir().unwrap(), _data: data }
     }
@@ -849,11 +849,6 @@ async fn audiobooks_matched_by_hand() {
     app.seed_picture(&format!("{base}/olcovers/b/id/7-L.jpg")).await;
     app.seed_picture(&format!("{base}/olcovers/b/id/11-L.jpg")).await;
     let token = app.setup_admin().await;
-    // No scan reads the book's files again behind the test's back: one after
-    // its sources are turned off would take away what they fetched.
-    let (status, _) =
-        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"watch_libraries": false}))).await;
-    assert_eq!(status, StatusCode::OK);
     app.media_file("books/Imogen Vale/Small Hours/01.mp3");
     let lib = app.library(&token, "audiobooks", "books").await;
     let found = app.single_item(&token, lib).await;
