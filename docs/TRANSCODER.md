@@ -706,7 +706,9 @@ A segment that exists is served from disk or memory. Otherwise:
 - **Remux seeks** use `-noaccurate_seek`, so converted audio starts at the
   keyframe like the copied video. They land 140 ms past the boundary
   keyframe (at most halfway to the next) where FFmpeg moves B-frame seeks
-  back by 3/23 s (all containers but MP4 and MOV), 1 ms past elsewhere.
+  back by 3/23 s (all containers but MP4 and MOV), 1 ms past elsewhere. In
+  MPEG-TS and MPEG-PS too, though it moves those back: they have no index,
+  and FFmpeg copies from the first keyframe after where it lands.
 - A process started less than 3 s ago is not replaced while another request
   waits for it.
 
