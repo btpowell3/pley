@@ -67,13 +67,13 @@ profile that can see more and has no PIN takes its password: a phone signs
 in again in the browser, and a TV shows a code to approve on a phone,
 where its owner picks it.
 
-A start never goes past a PIN, nor does a page Android restores after it
-ended the app: whoever is then chosen starts on Home. With Always start
-as, it opens "Who's watching?" on the PIN pad of the profile the TV was
-left on, and Back shows the other profiles. Whether that profile has a PIN
-is its `has_pin` from `GET /api/auth/me`, saved with the session, so the
-start reads it from the device; until the TV has heard it for that profile,
-the start asks "Who's watching?".
+A start never goes past a PIN, nor does what Android restores after it
+ended the app, a page, a video or a channel: whoever is then chosen starts
+on Home. With Always start as, it opens "Who's watching?" on the PIN pad of
+the profile the TV was left on, and Back shows the other profiles. Whether
+that profile has a PIN is its `has_pin` from `GET /api/auth/me`, saved with
+the session, so the start reads it from the device; until the TV has heard
+it for that profile, the start asks "Who's watching?".
 
 ### Language
 
@@ -394,6 +394,10 @@ theme comes in after it.
   it was, as on Samsung TVs, unless it was played or paused from
   elsewhere meanwhile or a Watch Next program brought the app back.
   Music that was paused stays paused.
+- **Videos and channels** end as Home, another app or standby takes the
+  screen. Back from there a video starts again where it was, paused if it
+  was, and a channel is tuned again, also after Android has ended the app,
+  though never past a PIN.
 - **Dolby Vision and HDR** go by the display mode each video plays in: the
   one in use, or the one of its size the TV switches to for the frame rate
   (the device's match-content setting, or Settings → Playback; not for

@@ -44,6 +44,74 @@ class PlayerExtrasTest {
     }
 
     @Test
+    fun `paused with the engine made and nothing in it yet, it opens paused`() {
+        // As on the main thread, where a playback makes its engine before whoever started it can pause it.
+        val c = h.starting(PlayRequest(FixtureIds.SHOW_S1E1, startMs = 0))
+        h.scheduler.runCurrent()
+        c.pause()
+        assertTrue(c.saveState().paused)
+        h.settle()
+        assertFalse(h.engine.prepared.single().playWhenReady)
+        h.engine.ready()
+        assertEquals(PlayerPhase.Paused, c.state.value.phase)
+        c.play()
+        assertEquals(PlayerPhase.Playing, c.state.value.phase)
+    }
+
+    @Test
+    fun `a pause taken back before the stream is ready, it opens playing`() {
+        val c = h.starting(PlayRequest(FixtureIds.SHOW_S1E1, startMs = 0))
+        h.scheduler.runCurrent()
+        c.pause()
+        c.play()
+        assertFalse(c.saveState().paused)
+        h.settle()
+        assertTrue(h.engine.prepared.single().playWhenReady)
+    }
+
+    @Test
+    fun `held while the TV changes its refresh rate, it isn't saved as paused`() {
+        val c = h.starting(PlayRequest(FixtureIds.SHOW_S1E1, startMs = 0))
+        h.settle()
+        h.engine.hold()
+        h.engine.ready()
+        assertEquals(PlayerPhase.Paused, c.state.value.phase)
+        assertFalse(c.saveState().paused)
+    }
+
+    @Test
+    fun `left before the server answers, it is saved where it was to start`() {
+        val c = h.starting(PlayRequest(FixtureIds.SHOW_S1E1, startMs = 61_000))
+        h.scheduler.runCurrent()
+        assertEquals(61_000L, c.saveState().positionMs)
+    }
+
+    @Test
+    fun `saved as paused only when it was paused, not at its end nor stopped by an error`() {
+        val c = playing()
+        assertFalse(c.saveState().paused)
+        c.pause()
+        assertTrue(c.saveState().paused)
+        c.play()
+        assertFalse(c.saveState().paused)
+        // Up Next waits over the last picture, which the screen shows as paused.
+        h.engine.end()
+        h.settle()
+        assertEquals(PlayerPhase.Paused, c.state.value.phase)
+        assertFalse(c.saveState().paused)
+    }
+
+    @Test
+    fun `left on an error, it isn't saved as paused`() {
+        val c = h.play(PlayRequest(itemId = 999_999))
+        assertTrue(c.state.value.phase is PlayerPhase.Error)
+        assertFalse(c.saveState().paused)
+        // A window that leaves pauses whatever it shows: Try again still plays.
+        c.pause()
+        assertFalse(c.saveState().paused)
+    }
+
+    @Test
     fun `the speed is this title's, kept by a new session and gone with the next title`() {
         val c = playing()
         c.setSpeed(1.5f)

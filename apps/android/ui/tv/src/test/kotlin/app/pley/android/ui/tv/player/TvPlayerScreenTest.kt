@@ -149,6 +149,45 @@ class TvPlayerScreenTest {
     }
 
     @Test
+    fun `opened paused, the controls show on the scrubber until it plays`() {
+        // Left paused, and come back to: nothing else would say why the picture stands still.
+        val controller = playing { it.copy(phase = PlayerPhase.Preparing) }
+        show(controller)
+        compose.onNodeWithTag(TAG_SCRUBBER).assertDoesNotExist()
+        controller.update { it.copy(phase = PlayerPhase.Paused) }
+        compose.waitForIdle()
+        focusedOn(TAG_SCRUBBER)
+        compose.mainClock.advanceTimeBy(2 * TvPlayerUi.HIDE_AFTER_MS)
+        compose.waitForIdle()
+        focusedOn(TAG_SCRUBBER)
+        press(Key.DirectionCenter)
+        assertEquals(listOf("play"), controller.calls.map { it.name })
+        controller.update { it.copy(phase = PlayerPhase.Playing) }
+        compose.mainClock.advanceTimeBy(TvPlayerUi.HIDE_AFTER_MS + 100)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TAG_SCRUBBER).assertDoesNotExist()
+    }
+
+    @Test
+    fun `held while the TV changes its refresh rate, a video opens without the controls`() {
+        val controller = playing { it.copy(phase = PlayerPhase.Preparing) }
+        controller.savedPaused = false
+        show(controller)
+        for (phase in listOf(PlayerPhase.Paused, PlayerPhase.Playing)) {
+            controller.update { it.copy(phase = phase) }
+            compose.waitForIdle()
+            compose.onNodeWithTag(TAG_SCRUBBER).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `opened at its end, Up Next has the screen, not the controls`() {
+        show(playing { it.copy(phase = PlayerPhase.Paused, upNextCard = UpNextUi(20_002, "Second", "Up next · S1 E2", 10)) })
+        focusedOn(TAG_PLAY_NOW)
+        compose.onNodeWithTag(TAG_SCRUBBER).assertDoesNotExist()
+    }
+
+    @Test
     fun `Centre with the controls hidden goes to a fast forward on its way, and they stay hidden`() {
         val controller = playing()
         show(controller)

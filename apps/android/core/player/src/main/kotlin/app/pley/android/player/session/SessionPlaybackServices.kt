@@ -11,6 +11,7 @@ import app.pley.android.common.UiText
 import app.pley.android.common.UserFacing
 import app.pley.android.data.DataGraph
 import app.pley.android.data.LocalMedia
+import app.pley.android.data.SessionState
 import app.pley.android.data.drive.Drives
 import app.pley.android.network.HttpPleyApi
 import app.pley.android.network.NetworkGraph
@@ -138,7 +139,8 @@ class SessionPlaybackServices(
                 )
             }
             return SessionPlaybackServices(environment = {
-                val session = data.session.session.value ?: throw NotSignedIn()
+                // Not data.session.session, which follows the state a moment later: a player brought back starts as soon as that is read.
+                val session = (data.session.state.value as? SessionState.SignedIn)?.session ?: throw NotSignedIn()
                 val api = network.api(session.issuer, session.me?.id)
                 PlaybackEnvironment(
                     api = api,

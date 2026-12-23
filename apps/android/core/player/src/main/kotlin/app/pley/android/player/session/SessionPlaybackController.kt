@@ -249,7 +249,7 @@ class SessionPlaybackController(
     private var preparing: Any? = null
 
     /** The playhead as last known: kept while a session (re)starts and the engine sits at 0. */
-    private var lastPositionMs = 0L
+    private var lastPositionMs = request.startMs ?: 0L
 
     /** Where playback last started or was sought to: an end that comes right after it can be media that falls short. */
     private var startedAtMs = 0L
@@ -1551,9 +1551,10 @@ class SessionPlaybackController(
 
     override fun pause() {
         if (closed) return
-        val engineLink = link
-        // Paused before the stream is ready (a car's screen covered as it opens): it opens paused.
-        if (engineLink == null) wantPlay.value = false else engineLink.pause()
+        // Paused before the stream is ready (the screen turned off or a car's covered as it opens, a window that comes
+        // back paused): it opens paused. The engine is there by then, but says nothing of a pause with nothing loaded.
+        if (session == null && ui.value.phase == PlayerPhase.Preparing) wantPlay.value = false
+        link?.pause()
     }
 
     override fun setAway(away: Boolean) {
@@ -1977,6 +1978,7 @@ class SessionPlaybackController(
         quality = picked.id,
         queue = current.queue,
         drivePath = current.drivePath,
+        paused = !wantPlay.value,
     )
 
     override fun retry() {

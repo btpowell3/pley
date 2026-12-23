@@ -107,6 +107,11 @@ class FakeEngineLink(private val clock: () -> Long = { 0L }) : EngineLink {
         listener?.onStatus(EngineStatus.Buffering)
     }
 
+    /** Held while the TV changes its refresh rate: it doesn't play for now, and tells nobody. */
+    fun hold() {
+        playWhenReady = false
+    }
+
     /** The media is loaded: it plays from here when meant to. */
     fun ready() {
         settle(positionMs)

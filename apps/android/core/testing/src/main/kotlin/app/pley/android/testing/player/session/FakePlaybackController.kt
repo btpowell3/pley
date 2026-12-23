@@ -45,6 +45,9 @@ class FakePlaybackController(initial: PlayerUiState = PlayerUiState()) : Playbac
 
     override var engine: PlayerEngine? = null
 
+    /** Whether [saveState] says it is paused; `null`: as the phase does. A video held while the TV changes its refresh rate isn't. */
+    var savedPaused: Boolean? = null
+
     /** What [thumbnail] answers. */
     var thumbnails: (Long) -> Bitmap? = { null }
 
@@ -130,6 +133,7 @@ class FakePlaybackController(initial: PlayerUiState = PlayerUiState()) : Playbac
             subtitleIndex = it.subtitles.firstOrNull { s -> s.selected }?.index,
             quality = it.qualities.firstOrNull { q -> q.selected }?.id ?: QualityPreset.ORIGINAL_ID,
             queue = null,
+            paused = savedPaused ?: (it.phase == PlayerPhase.Paused),
         )
     }
 

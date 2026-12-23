@@ -25,6 +25,8 @@ import app.pley.android.player.subtitles.CaptionLook
 import app.pley.android.player.session.SavedPlaybackState
 import app.pley.android.screens.PleyGraphOwner
 import app.pley.android.screens.ScreensGraph
+import app.pley.android.ui.tv.shell.AppRun
+import app.pley.android.ui.tv.shell.PlayerGate
 import app.pley.android.ui.tv.theme.TvTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -45,13 +47,15 @@ import kotlinx.coroutines.launch
  *   output (Amazon 1.3, Google's TV-NP). Nothing plays behind other apps,
  *   and there is no picture in picture on TV.
  * - **Back to it** (from Home or the screen saver) starts the playback
- *   again where it was, paused if it was.
+ *   again where it was, paused if it was. So does the system bringing it
+ *   back after it ended the app, but never past a PIN ([PlayerGate]).
  *
  * The screen stays on only while it plays (Amazon 3.14, TV-BU/BY). Audio
  * focus, HDMI unplugs and "becoming noisy" are the engine's.
  */
 class TvPlayerActivity : ComponentActivity() {
     private val graph: ScreensGraph by lazy { (application as PleyGraphOwner).screensGraph }
+    private lateinit var gate: PlayerGate
 
     /** The playback shown now; replaced when the screen comes back after onStop. */
     private var controller: PlaybackController? by mutableStateOf(null)
@@ -59,7 +63,9 @@ class TvPlayerActivity : ComponentActivity() {
 
     /** Where it was when the window went (onStop, or the process was killed). */
     private var saved: SavedPlaybackState? = null
-    private var wasPlaying = true
+
+    /** Paused as the person left it ([onPause], [playOn]). */
+    private var paused = false
 
     private var session: VideoMediaSession? = null
     private var attached: PlayerEngine? = null
@@ -76,10 +82,11 @@ class TvPlayerActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // One player at a time, as one thing plays at a time: one left under this one (Live TV's too) goes.
         PlayerWindows.opened(this)
+        gate = PlayerGate(intent, savedInstanceState)
         key = savedInstanceState?.getString(STATE_KEY) ?: intent.getStringExtra(EXTRA_PLAYBACK)
         saved = SavedPlaybackState.fromBundle(savedInstanceState?.getBundle(STATE_SAVED))
-        wasPlaying = savedInstanceState?.getBoolean(STATE_PLAYING, true) ?: true
-        controller = key?.let { graph.player.services.controller(it) }
+        // Another run's playbacks ended with it: a key of its own could find one of this run's.
+        controller = key?.takeIf { gate.open }?.let { graph.player.services.controller(it) }
         if (controller == null && saved == null) {
             finish()
             return
@@ -106,25 +113,20 @@ class TvPlayerActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (controller == null) {
-            val from = saved ?: return finish()
-            val restored = graph.player.services.restore(from)
-            key = restored
-            controller = graph.player.services.controller(restored)
-            if (!wasPlaying) controller?.pause()
-        }
-        saved = null
         window.decorView.display?.displayId?.let(graph.caps.capabilities::setDisplay)
         attachEngine()
+    }
+
+    override fun onPause() {
+        // Not in onStop: what opens next may take the sound first, which pauses it too.
+        controller?.let { paused = it.saveState().paused }
+        super.onPause()
     }
 
     override fun onStop() {
         if (!isChangingConfigurations) {
             val playing = controller
-            if (playing != null) {
-                saved = playing.saveState()
-                wasPlaying = playing.state.value.phase.wantsToPlay()
-            }
+            if (playing != null) saved = playing.saveState().copy(paused = paused)
             session?.stop()
             session = null
             attached?.detachWindow()
@@ -145,9 +147,22 @@ class TvPlayerActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         key?.let { outState.putString(STATE_KEY, it) }
-        val state = controller?.saveState() ?: saved
+        val state = controller?.saveState()?.copy(paused = paused) ?: saved
         state?.let { outState.putBundle(STATE_SAVED, it.toBundle()) }
-        outState.putBoolean(STATE_PLAYING, controller?.state?.value?.phase?.wantsToPlay() ?: wasPlaying)
+        gate.save(outState)
+    }
+
+    /** Starts the playback again where it was when the window went, once it may ([gate]); `null`: it may not. */
+    private suspend fun playOn(): PlaybackController? {
+        val from = saved?.takeIf { gate.pass(this, graph) } ?: return null
+        val restored = graph.player.services.restore(from)
+        key = restored
+        saved = null
+        controller = graph.player.services.controller(restored)
+        // Said here too: left before it was back, onPause had nothing to ask.
+        paused = from.paused
+        if (paused) controller?.pause()
+        return controller
     }
 
     /**
@@ -167,14 +182,15 @@ class TvPlayerActivity : ComponentActivity() {
     }
 
     /**
-     * Keeps the screen on only while playing or about to; goes back to where
-     * playing started when the playback ends with nothing next. Attaches the
-     * engine if it came after the window.
+     * Starts the playback again if it went with the window. Keeps the screen
+     * on only while playing or about to; goes back to where playing started
+     * when the playback ends with nothing next. Attaches the engine if it
+     * came after the window.
      */
     private fun followPlayback() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                val playing = controller ?: return@repeatOnLifecycle
+                val playing = controller ?: playOn() ?: return@repeatOnLifecycle finish()
                 playing.state.map { it.phase }.distinctUntilChanged().collect { phase ->
                     attachEngine()
                     if (phase.wantsToPlay()) {
@@ -220,9 +236,10 @@ class TvPlayerActivity : ComponentActivity() {
 
         private const val STATE_KEY = "pley.player.key"
         private const val STATE_SAVED = "pley.player.saved"
-        private const val STATE_PLAYING = "pley.player.playing"
 
         fun intent(context: Context, playback: String): Intent =
-            Intent(context, TvPlayerActivity::class.java).putExtra(EXTRA_PLAYBACK, playback)
+            Intent(context, TvPlayerActivity::class.java)
+                .putExtra(EXTRA_PLAYBACK, playback)
+                .putExtra(PlayerGate.EXTRA_RUN, AppRun.id)
     }
 }

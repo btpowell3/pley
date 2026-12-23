@@ -36,6 +36,8 @@ import app.pley.android.ui.tv.kit.LocalKeyRepeatGate
 import app.pley.android.ui.tv.kit.TvCastNotice
 import app.pley.android.ui.tv.kit.TvScrolling
 import app.pley.android.ui.tv.kit.keyRepeatGate
+import app.pley.android.ui.tv.shell.AppRun
+import app.pley.android.ui.tv.shell.PlayerGate
 import app.pley.android.ui.tv.theme.TvTheme
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -49,10 +51,14 @@ import kotlinx.coroutines.launch
  * Alexa reach it; onStop lets the provider's connection, the player and
  * its decoders go. Nothing plays behind other apps; the screen stays on
  * only while it plays. One player at a time: opening closes another
- * ([PlayerWindows]). A channel another device sent here says where from
- * as it opens.
+ * ([PlayerWindows]). Brought back by the system after it ended the app, it
+ * never tunes past a PIN ([PlayerGate]). A channel another device sent here
+ * says where from as it opens.
  */
 class TvLivePlayerActivity : ComponentActivity() {
+    private lateinit var playerGate: PlayerGate
+
+    /** Tunes as it is made: not touched before the [playerGate] is open. */
     private val vm: LivePlayerViewModel by viewModels {
         LivePlayerViewModel.factory(intent.getLongExtra(EXTRA_CHANNEL, 0), intent.getStringExtra(EXTRA_CATEGORY) ?: "all")
     }
@@ -67,6 +73,7 @@ class TvLivePlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         PlayerWindows.opened(this)
+        playerGate = PlayerGate(intent, savedInstanceState)
         val graph = (application as PleyGraphOwner).screensGraph
         // Said once, as it opens: not again when the window is made anew.
         val cast = castFrom(intent).takeIf { savedInstanceState == null }?.notice(resources)
@@ -74,15 +81,19 @@ class TvLivePlayerActivity : ComponentActivity() {
         val showDetails = graph.data.settings.settings.map { it.showPlaybackDetails }.distinctUntilChanged()
         setContent {
             TvTheme(tier = graph.device.tier, palette = Appearance.palette.dark) {
-                WindowRules {
-                    val details by showDetails.collectAsStateWithLifecycle(false)
-                    TvLivePlayerScreen(vm = vm, onExit = ::finish, showDetails = details)
-                    TvCastNotice(cast)
+                if (playerGate.open) {
+                    WindowRules {
+                        val details by showDetails.collectAsStateWithLifecycle(false)
+                        TvLivePlayerScreen(vm = vm, onExit = ::finish, showDetails = details)
+                        TvCastNotice(cast)
+                    }
                 }
             }
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                if (!playerGate.pass(this@TvLivePlayerActivity, graph)) return@repeatOnLifecycle finish()
+                vm.resume()
                 combine(vm.engine, vm.state) { engine, state -> engine to state }.collect { (engine, state) ->
                     attach(engine)
                     keepScreenOn(state.phase == LivePhase.Playing || state.phase == LivePhase.Tuning)
@@ -91,9 +102,9 @@ class TvLivePlayerActivity : ComponentActivity() {
         }
     }
 
-    override fun onStart() {
-        super.onStart()
-        vm.resume()
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        playerGate.save(outState)
     }
 
     override fun onDestroy() {
@@ -104,7 +115,7 @@ class TvLivePlayerActivity : ComponentActivity() {
     override fun onStop() {
         detach()
         if (!isChangingConfigurations) {
-            vm.stop()
+            if (playerGate.open) vm.stop()
             keepScreenOn(false)
         }
         super.onStop()
@@ -166,6 +177,7 @@ class TvLivePlayerActivity : ComponentActivity() {
                 .putExtra(EXTRA_CATEGORY, category)
                 .putExtra(EXTRA_CAST, castFrom != null)
                 .putExtra(EXTRA_CAST_FROM, castFrom?.device)
+                .putExtra(PlayerGate.EXTRA_RUN, AppRun.id)
 
         /** Where the channel [intent] opens was sent from; `null` when it wasn't. */
         internal fun castFrom(intent: Intent): CastFrom? =

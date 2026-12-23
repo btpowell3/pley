@@ -83,6 +83,7 @@ class PiecesTest {
         assertEquals(PlayQueue.Collection(2), SavedPlaybackState.fromBundle(saved.copy(queue = PlayQueue.Collection(2)).toBundle())!!.queue)
         val merged = PlayQueue.MergedCollection(listOf(2, 7))
         assertEquals(merged, SavedPlaybackState.fromBundle(saved.copy(queue = merged).toBundle())!!.queue)
+        assertTrue(SavedPlaybackState.fromBundle(saved.copy(paused = true).toBundle())!!.paused)
         assertNull(SavedPlaybackState.fromBundle(null))
         assertNull(SavedPlaybackState.fromBundle(android.os.Bundle()))
     }

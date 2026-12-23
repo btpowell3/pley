@@ -15,6 +15,7 @@ import app.pley.android.data.LibraryItems
 import app.pley.android.data.LibraryItemsRepository
 import app.pley.android.data.LibraryQuery
 import app.pley.android.data.LibraryViews
+import app.pley.android.data.LiveTvRepository
 import app.pley.android.data.LiveUpdates
 import app.pley.android.data.Loadable
 import app.pley.android.data.PeopleRepository
@@ -39,6 +40,7 @@ import app.pley.android.model.PlaylistKind
 import app.pley.android.model.PlaylistDetail
 import app.pley.android.model.PlaylistSummary
 import app.pley.android.model.SearchResults
+import app.pley.android.network.NetworkGraph
 import app.pley.android.player.PlayerGraph
 import app.pley.android.screens.PlayerLauncher
 import app.pley.android.screens.PleyGraphOwner
@@ -79,17 +81,31 @@ class TvTestGraph : ScreensGraph {
     val collectionList = MutableStateFlow<Loadable<List<CollectionSummary>>>(Loadable.Ready(emptyList(), fresh = true))
     val categoryList = MutableStateFlow<Loadable<List<CollectionCategory>>>(Loadable.Ready(emptyList(), fresh = true))
 
+    /** Who is signed in, as [SessionRepository.state] says it: not read yet, unless a test says. */
+    val sessionState = MutableStateFlow<SessionState>(SessionState.Starting)
+
+    /** The sign-in's and the network's parts, for the tests whose server answers. */
+    var authParts: AuthGraph? = null
+    var networkParts: NetworkGraph? = null
+
+    /** What plays, for the tests that play. */
+    var playback: PlayerGraph? = null
+
+    /** Live TV: none, unless a test has it. */
+    var live: LiveTvRepository = LiveTvRepository.None
+
     override val device = DeviceProfile(FormFactor.Tv, fireTv = false, tier = Tier.T2, model = "test", totalRamBytes = 4L shl 30, lowRam = false)
-    override val auth: AuthGraph get() = unused("auth")
+    override val auth: AuthGraph get() = authParts ?: unused("auth")
+    override val network: NetworkGraph get() = networkParts ?: unused("network")
     // A title's page reads what the device plays to choose the version it shows: nothing known here.
     override val caps: CapsGraph = FakeCapsGraph()
-    override val player: PlayerGraph get() = unused("player")
+    override val player: PlayerGraph get() = playback ?: unused("player")
     override val playerLauncher: PlayerLauncher get() = sources.launcher
 
     override val data: DataGraph = object : DataGraph {
         override val session = object : SessionRepository {
             override val session: StateFlow<Session?> = sources.sessionFlow
-            override val state: StateFlow<SessionState> = MutableStateFlow(SessionState.Starting)
+            override val state: StateFlow<SessionState> = sessionState
             override suspend fun signOut() = Unit
         }
         override val libraries = sources.libraries
@@ -145,6 +161,7 @@ class TvTestGraph : ScreensGraph {
             override suspend fun reorder(playlistId: Long, entryIds: List<Long>) = unused("reorder")
         }
         override val history: HistoryRepository get() = unused("history")
+        override val liveTv: LiveTvRepository get() = live
         override val trackDefaults: TrackDefaultsRepository get() = unused("trackDefaults")
         override val watchlist: app.pley.android.data.WatchlistRepository get() = unused("watchlist")
         override val settings = object : AppSettings {
