@@ -59,6 +59,18 @@
       "marker": { "file_id": 7, "kind": "credits", "start_ms": 2580000, "end_ms": 2700000, "source": "chapter" },
       "duration_ms": 0,
       "up_next": false
+    },
+    {
+      "name": "short episode with credits starting 15 s before the end",
+      "marker": { "file_id": 7, "kind": "credits", "start_ms": 405000, "end_ms": 420000, "source": "fingerprint" },
+      "duration_ms": 420000,
+      "up_next": true
+    },
+    {
+      "name": "short episode with credits starting more than 15 s before the end",
+      "marker": { "file_id": 7, "kind": "credits", "start_ms": 390000, "end_ms": 420000, "source": "fingerprint" },
+      "duration_ms": 420000,
+      "up_next": false
     }
   ]
 }

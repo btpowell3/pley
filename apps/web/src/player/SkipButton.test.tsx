@@ -60,6 +60,11 @@ describe("reachesEnd", () => {
     expect(reachesEnd(makeMarker({ kind: "intro", start_ms: 0, end_ms: 60_000 }), 60_000)).toBe(false);
     expect(reachesEnd(credits, 0)).toBe(false);
   });
+
+  it("ignores early credits on short episodes", () => {
+    expect(reachesEnd(makeMarker({ kind: "credits", start_ms: 405_000, end_ms: 420_000 }), 420_000)).toBe(true);
+    expect(reachesEnd(makeMarker({ kind: "credits", start_ms: 390_000, end_ms: 420_000 }), 420_000)).toBe(false);
+  });
 });
 
 describe("useSkipMarkers", () => {

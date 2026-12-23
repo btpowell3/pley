@@ -117,6 +117,15 @@ function playerCreditsTailMs() as integer
     return 15000
 end function
 
+' Short episodes (< 10 min) only treat credits starting within 15 s of the end as running to it.
+function playerShortEpisodeMs() as integer
+    return 600000
+end function
+
+function playerShortCreditsMaxMs() as integer
+    return 15000
+end function
+
 ' The intro and credits of the file being played (the item's first file
 ' when the session doesn't say), as { kind, startMs, endMs, key,
 ' reachesEnd }: markers belong to a file, since versions can be different
@@ -142,7 +151,7 @@ function playerFileMarkers(item as dynamic, fileId as dynamic, durationMs = 0 as
             startMs = Int(httpNumber(marker.start_ms, -1))
             endMs = Int(httpNumber(marker.end_ms, -1))
             if (kind = "intro" or kind = "credits") and startMs >= 0 and endMs > startMs
-                reachesEnd = kind = "credits" and duration > 0 and duration - endMs <= playerCreditsTailMs()
+                reachesEnd = kind = "credits" and duration > 0 and duration - endMs <= playerCreditsTailMs() and (duration >= playerShortEpisodeMs() or duration - startMs <= playerShortCreditsMaxMs())
                 found.Push({ kind: kind, startMs: startMs, endMs: endMs, key: kind + ":" + startMs.ToStr(), reachesEnd: reachesEnd })
             end if
         end if

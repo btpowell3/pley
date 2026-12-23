@@ -10,6 +10,9 @@ const TAIL_MS = 1_000;
 const INTRO_LEAD_MS = 750;
 /** Credits ending this close to the end of their file run to it (the server's `CREDITS_TAIL_MS`). */
 const CREDITS_TAIL_MS = 15_000;
+/** Short episodes (< 10 min) only treat credits starting within 15 s of the end as running to it. */
+const SHORT_EPISODE_MS = 600_000;
+const SHORT_CREDITS_MAX_MS = 15_000;
 
 /** Markers of the file being played (the item's first file when unknown). */
 export function fileMarkers(item: ItemDetail, fileId: number | null | undefined): Marker[] {
@@ -38,7 +41,12 @@ export function skipTarget(marker: Marker): number {
  * last minutes), so they only offer Skip Credits.
  */
 export function reachesEnd(marker: Marker, durationMs: number): boolean {
-  return marker.kind === "credits" && durationMs > 0 && durationMs - marker.end_ms <= CREDITS_TAIL_MS;
+  return (
+    marker.kind === "credits" &&
+    durationMs > 0 &&
+    durationMs - marker.end_ms <= CREDITS_TAIL_MS &&
+    (durationMs >= SHORT_EPISODE_MS || durationMs - marker.start_ms <= SHORT_CREDITS_MAX_MS)
+  );
 }
 
 /**

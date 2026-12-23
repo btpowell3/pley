@@ -13,6 +13,10 @@ public enum Markers {
     /// the server counts them: only a studio's logo, a channel's promo or
     /// black is that short.
     public static let creditsTailMs = 15_000
+    /// Short episodes (< 10 min) only treat credits starting within 15 s of
+    /// the end as running to it.
+    public static let shortEpisodeMs = 600_000
+    public static let shortCreditsMaxMs = 15_000
 
     /// The markers of the file playing (the item's first file when it isn't known yet).
     public static func forFile(_ item: ItemDetail, fileId: Int?) -> [Marker] {
@@ -38,7 +42,10 @@ public enum Markers {
     /// scene, the last minutes of a show whose music every episode shares),
     /// so they only offer Skip Credits and Up Next waits for the end.
     public static func reachesEnd(_ marker: Marker, durationMs: Int) -> Bool {
-        marker.kind == .credits && durationMs > 0 && durationMs - marker.endMs <= creditsTailMs
+        marker.kind == .credits
+            && durationMs > 0
+            && durationMs - marker.endMs <= creditsTailMs
+            && (durationMs >= shortEpisodeMs || durationMs - marker.startMs <= shortCreditsMaxMs)
     }
 
     /// Identifies a segment, to tell entering it again apart from entering another.

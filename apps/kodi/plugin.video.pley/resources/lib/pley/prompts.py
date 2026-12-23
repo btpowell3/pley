@@ -16,6 +16,10 @@ TAIL_MS = 1000
 # server's Marker::reaches_end says: what is left is a studio's logo or
 # black, not a scene.
 CREDITS_TAIL_MS = 15_000
+# Short episodes (< 10 min) only treat credits starting within 15 s of the
+# end as running to it.
+SHORT_EPISODE_MS = 600_000
+SHORT_CREDITS_MAX_MS = 15_000
 # Skip Intro lands this long before the intro ends, so it plays out.
 INTRO_LEAD_MS = 750
 COUNTDOWN = 10
@@ -38,7 +42,12 @@ def reaches_end(marker: dict, duration_ms) -> bool:
     episode: credits that something follows (an after-credits scene, a
     show's last minutes) keep Skip Credits, so the countdown doesn't skip
     what comes after them."""
-    return marker["kind"] == "credits" and (duration_ms or 0) > 0 and duration_ms - marker["end_ms"] <= CREDITS_TAIL_MS
+    return (
+        marker["kind"] == "credits"
+        and (duration_ms or 0) > 0
+        and duration_ms - marker["end_ms"] <= CREDITS_TAIL_MS
+        and (duration_ms >= SHORT_EPISODE_MS or duration_ms - marker["start_ms"] <= SHORT_CREDITS_MAX_MS)
+    )
 
 
 def target_ms(marker: dict) -> float:

@@ -77,6 +77,9 @@ export function skipShows(inMarker: boolean, onItsOwn: boolean, controls: boolea
  * studio's logo or black follows (the server's CREDITS_TAIL_MS).
  */
 export const CREDITS_TAIL_MS = 15_000;
+/** Short episodes (< 10 min) only treat credits starting within 15 s of the end as running to it. */
+export const SHORT_EPISODE_MS = 600_000;
+export const SHORT_CREDITS_MAX_MS = 15_000;
 
 /**
  * Whether `m` is credits that run to the end of its file, `durationMs` long
@@ -86,7 +89,13 @@ export const CREDITS_TAIL_MS = 15_000;
  * test/fixtures/markers.json pins it for both Samsung apps.
  */
 export function reachesEnd(m: Marker, durationMs: number | null): boolean {
-  return m.kind === "credits" && durationMs !== null && durationMs > 0 && durationMs - m.end_ms <= CREDITS_TAIL_MS;
+  return (
+    m.kind === "credits" &&
+    durationMs !== null &&
+    durationMs > 0 &&
+    durationMs - m.end_ms <= CREDITS_TAIL_MS &&
+    (durationMs >= SHORT_EPISODE_MS || durationMs - m.start_ms <= SHORT_CREDITS_MAX_MS)
+  );
 }
 
 /**
