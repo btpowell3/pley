@@ -302,6 +302,65 @@ fn a_page_gets_its_focus_back_unless_a_key_came_first() {
     assert_eq!(h.idle(&mut screen).focused, Some(Id::new("retry")));
 }
 
+/// As when it goes while the page shows, though its page never draws it again.
+#[test]
+fn a_page_back_without_its_element_focuses_what_is_in_its_place() {
+    let keys = RefCell::new((0..6).collect::<Vec<usize>>());
+    let show_b = Cell::new(true);
+    let mut screen = |ui: &mut Ui| {
+        ui.initial_focus(Id::new("play"));
+        ui.focusable(Id::new("play"), Rect::new(96.0, 40.0, 120.0, 40.0));
+        ui.group(Id::new("page"), Group::column(), |ui| {
+            row(ui, "a", 110.0, 0..6, Group::row());
+            if show_b.get() {
+                row(ui, "b", 330.0, keys.borrow().iter().copied(), Group::row());
+            }
+        });
+    };
+    let (a, b) = (|k: usize| Id::new("page").with("a").with(k), |k: usize| Id::new("page").with("b").with(k));
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    h.state.request_focus(b(3));
+    assert_eq!(h.idle(&mut screen).focused, Some(b(3)));
+    let mem = h.state.export_page();
+    let mut back = |h: &mut Harness| {
+        h.state.import_page(PageMemory::default());
+        h.idle(&mut |ui: &mut Ui| row(ui, "other", 210.0, 0..3, Group::row()));
+        h.state.import_page(mem.clone());
+        h.idle(&mut screen).focused
+    };
+    assert_eq!(back(&mut h), Some(b(3)));
+    // The tile now in its place, not the page's initial element.
+    keys.borrow_mut().retain(|&k| k != 3);
+    assert_eq!(back(&mut h), Some(b(4)));
+    // Its row went: the row now nearest, at the tile under where focus was.
+    show_b.set(false);
+    assert_eq!(back(&mut h), Some(a(3)));
+}
+
+#[test]
+fn a_page_left_from_a_panel_that_is_gone_starts_at_its_initial_element() {
+    let open = Cell::new(true);
+    let mut screen = |ui: &mut Ui| {
+        ui.initial_focus(Id::new("play"));
+        ui.focusable(Id::new("play"), Rect::new(96.0, 40.0, 120.0, 40.0));
+        ui.group(Id::new("page"), Group::column(), |ui| {
+            row(ui, "a", 210.0, 0..6, Group::row());
+            if open.get() {
+                row(ui, "panel", 210.0, 0..6, Group::row().trap());
+            }
+        });
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    press(&mut h, Key::Right, &mut screen);
+    assert_eq!(h.state.focused(), Some(Id::new("page").with("panel").with(1usize)));
+    let mem = h.state.export_page();
+    h.state.import_page(mem);
+    open.set(false);
+    assert_eq!(h.idle(&mut screen).focused, Some(Id::new("play")));
+}
+
 #[test]
 fn focus_can_be_asked_for_by_element_or_group() {
     let show_late = Cell::new(false);

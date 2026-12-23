@@ -7,7 +7,7 @@ mod common;
 use common::TestApp;
 use pley_base::Key;
 use pley_core::Store;
-use pley_fixtures::ids;
+use pley_fixtures::{Mode, ids};
 use pley_shell::{PlayRequest, Route};
 use serde_json::Value;
 
@@ -440,6 +440,25 @@ fn a_shows_page_closes_with_its_last_recording() {
         a.route() == Some(&Route::LiveTv)
     });
     assert!(closed, "the show's page stayed");
+    back_on_the_shows(&mut app);
+}
+
+/// The list was asked for before the show's page opened, and its answer came under that page.
+#[test]
+fn a_show_that_went_as_it_was_opened_leaves_focus_in_its_place() {
+    let mut app = recordings();
+    assert!(app.until(|a| a.state.connected()), "no events");
+    focus_recent(&mut app, 4);
+    app.press(Key::Down);
+    app.press(Key::Right);
+    app.server.set_mode(Mode::Slow).unwrap();
+    app.server.set_live_recordings(others());
+    let start = std::time::Instant::now();
+    app.until(|_| start.elapsed().as_millis() > 400);
+    assert!(app.shows("Fixture Quiz"), "the answer isn't late");
+    app.press(Key::Ok);
+    assert_eq!(app.route().map(|r| r.name()), Some("recorded-show"));
+    assert!(app.until(|a| a.route() == Some(&Route::LiveTv)), "the show's page stayed");
     back_on_the_shows(&mut app);
 }
 

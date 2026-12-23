@@ -36,7 +36,7 @@ pub mod testing;
 pub mod theme;
 mod ui;
 
-pub use focus::{Dir, Dirs, Edge, FocusOpts, Group, GroupKind, PageMemory};
+pub use focus::{Dir, Dirs, Edge, FocusOpts, Group, GroupKind, PageMemory, Place};
 pub use id::Id;
 pub use input::{FrameInput, InputEvent, KeyGate, LONG_PRESS, OK_HELD_MAX, POINTER_SHOWN, TWIN, WHEEL_RUN, nudge};
 pub use motion::{Easing, Motion};

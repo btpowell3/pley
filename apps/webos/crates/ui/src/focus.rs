@@ -272,13 +272,54 @@ impl FocusOpts {
     }
 }
 
-/// A page's focus, kept with it on the back stack: the element it had and each group's last
-/// element. Coming back, the element takes focus again as soon as it is drawn, unless a key was
-/// pressed first.
+/// A page's focus, kept with it on the back stack: the element it had, where that was, and each
+/// group's last element. Coming back, the element takes focus again as soon as it is drawn, unless
+/// a key was pressed first; one that went meanwhile leaves focus to what is in its place.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PageMemory {
     pub focused: Option<Id>,
+    pub place: Option<Place>,
     pub groups: Vec<(Id, Id)>,
+}
+
+/// Where an element was: its rectangle, and the groups around it from the inside out, but for the
+/// root.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Place {
+    rect: Rect,
+    groups: Vec<Id>,
+}
+
+impl Place {
+    /// Where `id` is in `tree`, if it was drawn.
+    fn of(tree: &Tree, id: Id) -> Option<Place> {
+        let n = tree.node(tree.get(id)?);
+        let (rect, mut g, mut groups) = (n.rect, n.parent, Vec::new());
+        // The root mixes the shell's elements with the page's: past the page's own groups, focus
+        // goes to the scope's entry point rather than whatever lies nearest.
+        while g != NONE && g != 0 {
+            groups.push(tree.node(g).id);
+            g = tree.node(g).parent;
+        }
+        Some(Place { rect, groups })
+    }
+
+    /// The item nearest it among what is left of its group, then of each group around it inside
+    /// the scope: the tile now in its place, else the row now in its place.
+    fn nearest_left(&self, cur: &Tree, memory: &IdMap<Id>) -> Option<u32> {
+        let scope = cur.scope();
+        for &g in &self.groups {
+            let Some(cg) = cur.get(g).filter(|&c| c != 0 && cur.within(c, scope)) else { continue };
+            let near = nearest(cur, self.rect, &cur.items(cg), None);
+            if let Some(t) = near.and_then(|p| enter(cur, memory, p, None, Some(self.rect))) {
+                return Some(t);
+            }
+            if cg == scope {
+                break;
+            }
+        }
+        None
+    }
 }
 
 pub(crate) const NONE: u32 = u32::MAX;
@@ -725,6 +766,8 @@ pub(crate) struct Focus {
     traps: Vec<Trap>,
     /// A page's remembered element, waiting to be drawn.
     pub wanted: Option<Id>,
+    /// Where that element was, until the page's first frame.
+    place: Option<Place>,
     /// An element or group asked for, with the frames it may still wait to be drawn.
     pub request: Option<(Id, u8)>,
 }
@@ -748,9 +791,10 @@ impl Focus {
 
     /// Settles focus once a frame has drawn `cur` (after `prev`): traps that closed give focus
     /// back to what opened them, new traps take it, a page's remembered element and a requested
-    /// one take it when drawn, and an element that wasn't drawn hands focus to the nearest one
-    /// left in its group, then in the groups around it, then to the scope's entry point (its
-    /// initial element, else its first). Whether focus changed.
+    /// one take it when drawn, and an element that wasn't drawn (the remembered one too, as its
+    /// page shows again) hands focus to the nearest one left in its group, then in the groups
+    /// around it, then to the scope's entry point (its initial element, else its first). Whether
+    /// focus changed.
     pub fn settle(&mut self, prev: &Tree, cur: &Tree) -> bool {
         let before = self.focused;
         let mut restore = None;
@@ -791,11 +835,12 @@ impl Focus {
                 _ => {}
             }
         }
+        let place = self.place.take();
         let target = match self.focused {
             Some(f) if in_scope(f).is_some() => None,
             Some(f) if cur.get(f).is_some_and(|i| cur.is_element(i)) => enter(cur, &self.memory, scope, None, None),
-            Some(f) => refocus(prev, cur, &self.memory, f),
-            None => enter(cur, &self.memory, scope, None, None),
+            Some(f) => refocus(Place::of(prev, f), cur, &self.memory),
+            None => refocus(place, cur, &self.memory),
         };
         if let Some(t) = target {
             self.set(cur, t, false);
@@ -811,9 +856,15 @@ impl Focus {
         }
     }
 
-    /// The page's focus, to keep on the back stack.
-    pub fn export_page(&self) -> PageMemory {
-        PageMemory { focused: self.focused, groups: self.memory.iter().map(|(&g, &e)| (g, e)).collect() }
+    /// The page's focus, to keep on the back stack; `drawn` is its last frame.
+    pub fn export_page(&self, drawn: &Tree) -> PageMemory {
+        // A panel left open: where its button was says nothing of the page under it.
+        let on_page = self.focused.filter(|_| self.traps.is_empty());
+        PageMemory {
+            focused: self.focused,
+            place: on_page.and_then(|f| Place::of(drawn, f)),
+            groups: self.memory.iter().map(|(&g, &e)| (g, e)).collect(),
+        }
     }
 
     /// Starts a page's focus over from `mem`.
@@ -821,6 +872,7 @@ impl Focus {
         self.focused = None;
         self.by_pointer = false;
         self.wanted = mem.focused;
+        self.place = mem.place;
         self.request = None;
         self.traps.clear();
         self.memory.clear();
@@ -828,30 +880,10 @@ impl Focus {
     }
 }
 
-/// Where focus goes when the element `lost` wasn't drawn: the item nearest where it was among
-/// what is left of its group, then of each group around it inside the scope (the tile now in its
-/// place, else the row now in its place), else the scope's entry point.
-fn refocus(prev: &Tree, cur: &Tree, memory: &IdMap<Id>, lost: Id) -> Option<u32> {
-    let scope = cur.scope();
-    if let Some(old) = prev.get(lost) {
-        let was = prev.node(old).rect;
-        let mut g = prev.node(old).parent;
-        // The root mixes the shell's elements with the page's: past the page's own groups, focus
-        // goes to the scope's entry point rather than whatever lies nearest.
-        while g != NONE && g != 0 {
-            if let Some(cg) = cur.get(prev.node(g).id).filter(|&c| c != 0 && cur.within(c, scope)) {
-                let items = cur.items(cg);
-                if let Some(t) = nearest(cur, was, &items, None).and_then(|p| enter(cur, memory, p, None, Some(was))) {
-                    return Some(t);
-                }
-                if cg == scope {
-                    break;
-                }
-            }
-            g = prev.node(g).parent;
-        }
-    }
-    enter(cur, memory, scope, None, None)
+/// Where focus goes when the element that was at `place` isn't drawn: what is nearest there now
+/// ([`Place::nearest_left`]), else the scope's entry point.
+fn refocus(place: Option<Place>, cur: &Tree, memory: &IdMap<Id>) -> Option<u32> {
+    place.and_then(|p| p.nearest_left(cur, memory)).or_else(|| enter(cur, memory, cur.scope(), None, None))
 }
 
 #[cfg(test)]
