@@ -368,6 +368,12 @@ class Window(xbmcgui.WindowXML):
     # ----------------------------------------------------------- lifecycle
 
     def onInit(self) -> None:
+        # Back from a video, Kodi's main thread is still closing it, and can
+        # be waiting for an answer of the service's proxy. A control's
+        # setVisible waits for that thread with Python's lock held, so the
+        # proxy couldn't answer and Kodi stood still for up to a minute.
+        # This waits for it first, without the lock.
+        xbmc.getCondVisibility("true")
         with self.lock:
             self.window_id = xbmcgui.getCurrentWindowId()
             if self.ready:

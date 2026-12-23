@@ -15,8 +15,8 @@ describes how they are made.
 
 ### Fixed
 
-- Kodi no longer freezes for a minute when its Live TV channel is taken
-  over, or the server stops what it plays.
+- Kodi no longer freezes for a minute when you stop a video, when its Live
+  TV channel is taken over, or when the server stops what it plays.
 
 ## [0.1.22] - 2026-12-22
 
