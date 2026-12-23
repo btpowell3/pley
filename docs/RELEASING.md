@@ -237,6 +237,14 @@ module's test task at that limit, well inside the job's hour, so the job
 fails and names the module, though not the test, instead of being canceled
 at its own time limit.
 
+The job runs Gradle under `scripts/gradle-watchdog.sh`, which takes a build
+that prints nothing for 6 minutes to be stuck (one that works is silent for
+4 at most). It prints the stacks of the threads that do the build's work,
+so the log shows which test or part of the build it was and what it waited
+for, keeps every thread's as the `stuck-gradle` artifact, and ends the
+build. A test that waits forever while nothing else runs ends here, before
+its module's limit.
+
 Robolectric's Android runtimes, which those tests run on, are dependencies
 in the app's version catalog: Gradle fetches them, with its retries, and
 the Gradle cache CI keeps holds them from one run to the next. Robolectric

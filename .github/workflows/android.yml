@@ -12,6 +12,7 @@ on:
       - packages/themes/**
       - packages/tv/test/fixtures/avatar.json
       - scripts/check-android.ps1
+      - scripts/gradle-watchdog.sh
       - .github/workflows/android.yml
       - "!**/CHANGELOG.md"
   pull_request:
@@ -21,6 +22,7 @@ on:
       - packages/themes/**
       - packages/tv/test/fixtures/avatar.json
       - scripts/check-android.ps1
+      - scripts/gradle-watchdog.sh
       - .github/workflows/android.yml
       - "!**/CHANGELOG.md"
   workflow_dispatch:
@@ -86,9 +88,20 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
       # Every module's unit tests and lint, the debug app, and the store
-      # release through R8 (minified and shrunk, unsigned).
+      # release through R8 (minified and shrunk, unsigned). A build that gets
+      # stuck is ended, with what it waited for in the log.
       - name: Test, lint and build
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleStoreRelease --no-daemon
+        run: >-
+          ../../scripts/gradle-watchdog.sh -m 6 -d "$RUNNER_TEMP/stuck-gradle" --
+          ./gradlew testDebugUnitTest lintDebug assembleDebug assembleStoreRelease --no-daemon
+      - name: Keep what a stuck build was doing
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stuck-gradle
+          path: ${{ runner.temp }}/stuck-gradle
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pley-android-debug
