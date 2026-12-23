@@ -37,6 +37,11 @@ RUN bun run build
 FROM rust:1-trixie AS build
 ARG PLEY_COMMIT=unknown
 ENV PLEY_COMMIT=$PLEY_COMMIT
+# Cargo reads these over Cargo.toml's release profile when they are given:
+# CI's check of a pull request compiles faster with them.
+ARG CARGO_PROFILE_RELEASE_LTO
+ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS
+ARG CARGO_PROFILE_RELEASE_OPT_LEVEL
 WORKDIR /src
 COPY Cargo.toml Cargo.lock rustfmt.toml ./
 COPY apps/server apps/server

@@ -94,6 +94,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/webos
+          # The action's own key leaves out the workspace's Cargo.toml, whose
+          # profiles decide how the cached crates were compiled.
+          key: ${{ hashFiles('apps/webos/Cargo.toml') }}
           # Pull requests reuse master's cache without writing their own.
           save-if: ${{ github.ref == 'refs/heads/master' }}
       - name: Format
@@ -134,18 +137,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/webos
-          key: armv7
+          key: armv7-${{ hashFiles('apps/webos/Cargo.toml') }}
           save-if: ${{ github.ref == 'refs/heads/master' }}
-      # The toolchain (1.2 GB unpacked) is kept between runs. Installing it
-      # writes its folder into its files (relocate-sdk.sh), so it comes back
-      # to the same folder, and only for this very archive: no restore-keys.
-      - id: sdk
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/webos-sdk
-          key: webos-sdk-${{ runner.os }}-${{ runner.arch }}-${{ env.WEBOS_SDK_SHA256 }}
+      # Not cached: it downloads and unpacks in 10 seconds, about as fast as a
+      # cache of it, which would take 340 MB of the repository's 10 GB for
+      # every pull request.
       - name: Install the webOS toolchain
-        if: steps.sdk.outputs.cache-hit != 'true'
         working-directory: ${{ runner.temp }}
         run: |
           curl -fsSL --retry 3 -o sdk.tar.gz "$WEBOS_SDK_URL"

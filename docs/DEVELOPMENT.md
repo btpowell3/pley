@@ -168,6 +168,28 @@ from) changes. The server's runs on Linux, macOS and Windows, with a build on
 the oldest supported Rust, the license check and the Docker build
 ([RELEASING.md](RELEASING.md#ci)).
 
+### Disk space
+
+Tested, linted, built and edited a few times, the server's `target` folder
+takes about 14 GB, most of it Cargo's state for incremental builds, and each
+rebuild of the tests after an edit writes about 5 GB. Less is needed when:
+
+- A checkout you build once, such as a worktree for a review, is built with
+  `CARGO_INCREMENTAL=0`: it takes half the space, writes a third less and
+  builds as fast. Where you edit, leave incremental builds on: without them a
+  rebuild takes seven times the processor time.
+- Rust is 1.100 or newer. From 1.92 to 1.99 it keeps the incremental state
+  of each crate twice.
+- A worktree's `target` folder goes when the worktree does, also one that
+  `CARGO_TARGET_DIR` puts elsewhere: Cargo never deletes old files from it.
+  Don't share one between worktrees, which would each compile Pley's crates
+  over the other's. `mbx` deletes the folders of worktrees that are gone.
+
+Dependencies are compiled without debug info, so a backtrace names their
+functions but not the lines. To see those, set `debug` to
+`"line-tables-only"` under `[profile.dev.package."*"]` in `Cargo.toml` for
+as long as you need them.
+
 ### Casting to Google Cast without a device
 
 Android's Google TV emulator is a Cast device: its system image (`google-tv`,
