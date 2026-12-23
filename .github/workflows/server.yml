@@ -120,9 +120,9 @@ jobs:
   # code alone, and the packaging checks, around stand-ins for the programs,
   # only for one to what they're made from. GitHub runs few Mac jobs at once,
   # so the Rust job runs on a Mac only for one to code for macOS, a dependency
-  # or the FFmpeg it tests with. The Docker image is built for arm64 too only
-  # for one to what only its build reads, since the Rust jobs build its code on
-  # arm64 already. On master, by hand and in a release, all of them run.
+  # or the script that gets its FFmpeg. The Docker image is built for arm64 too
+  # only for one to what only its build reads, since the Rust jobs build its
+  # code on arm64 already. On master, by hand and in a release, all of them run.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -149,8 +149,9 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
+          # A file that moved counts where it was and where it is.
           files=
-          if [ "$EVENT" = pull_request ]; then files=$(git diff --name-only HEAD^1 HEAD); fi
+          if [ "$EVENT" = pull_request ]; then files=$(git -c core.quotePath=false diff --no-renames --name-only HEAD^1 HEAD); fi
           all() { [ "$EVENT" != pull_request ] || grep -qx '\.github/workflows/server\.yml' <<<"$files"; }
           # A change to one of these, or to anything but these: a new path runs
           # the web app's and the Rust jobs until it is listed as neither's.
@@ -162,11 +163,14 @@ jobs:
           image='deploy/docker/|\.dockerignore$'
           run() { if "${@:2}"; then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_OUTPUT"; }
           web() { beyond "$neither|$rust|$image" || changed 'packages/tv/test/fixtures/avatar\.json$'; }
-          docker() { beyond "$neither|apps/web/src/" || changed 'deploy/unraid/'; }
+          docker() { beyond "$neither" || changed 'deploy/unraid/'; }
+          # Code that only a Mac compiles: for macOS, for what is neither Linux
+          # nor Windows, or with Apple's libraries (objc2), whose files' cfg can
+          # be in the module above.
           mac() {
-            changed '(apps/(server|transcoder)/)?Cargo\.(toml|lock)$|deploy/ffmpeg/macos/|scripts/pley-ffmpeg\.ps1$' ||
-              [ -n "$(grep -E '^(apps/(server|transcoder)|packages/transcoder-api)/src/.*\.rs$' <<<"$files" |
-                xargs -rd '\n' grep -lsF 'target_os = "macos"')" ]
+            changed '(apps/(server|transcoder)/)?Cargo\.(toml|lock)$|apps/server/assets/tray-template\.png$|scripts/pley-ffmpeg\.ps1$' ||
+              [ -n "$(grep -E '^(apps/(server|transcoder)|packages/transcoder-api)/(src|tests)/.*\.rs$' <<<"$files" |
+                xargs -rd '\n' grep -lsE 'target_os = "macos"|not\((any\()?((unix|windows), )?target_os = "linux"|objc2')" ]
           }
           run web web
           run rust beyond "$neither|$web|$image"

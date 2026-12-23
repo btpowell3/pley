@@ -217,10 +217,10 @@ changes the workflow itself runs them all.
 | Jobs | Run for a pull request that changes |
 |---|---|
 | Rust, on Linux and Windows and at its minimum version | Anything but the web app, the image's recipe, the packaging and the docs |
-| Rust on macOS | A file with code for macOS (`target_os = "macos"`), `Cargo.toml`, `Cargo.lock`, the macOS FFmpeg |
+| Rust on macOS | A Rust file with code that only a Mac compiles, `Cargo.toml`, `Cargo.lock`, the script that gets its FFmpeg |
 | The web app's checks and build | Anything but the Rust code, the image's recipe, the packaging and the docs |
 | License boundary | `Cargo.toml`, `Cargo.lock`, `deny.toml`, the license script |
-| Docker image | Anything the image is built from, but not the web app's sources alone, which the web app's build compiles |
+| Docker image | Anything the image is built from |
 | Docker image for arm64 | What only the image's build reads (`deploy/docker`, `deploy/ffmpeg`, `.dockerignore`, `Cargo.lock`): the Rust jobs build its code on arm64 already |
 | Windows installer, Synology package, Mac app, around stand-ins for the programs | What each is made from: its folder in `deploy`, its build script, the server's icons |
 | Windows and macOS FFmpeg | `deploy/ffmpeg` |

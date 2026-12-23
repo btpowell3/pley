@@ -75,7 +75,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           if [ "$EVENT" != pull_request ] ||
-            git diff --name-only HEAD^1 HEAD | grep -E '^(apps/kodi|packages/(placeholder|themes|tv))/|^\.github/workflows/kodi\.yml$' >/dev/null; then
+            git diff --no-renames --name-only HEAD^1 HEAD | grep -E '^(apps/kodi|packages/(placeholder|themes|tv))/|^\.github/workflows/kodi\.yml$' >/dev/null; then
             echo "add-on=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
