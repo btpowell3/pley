@@ -47,7 +47,7 @@
   },
   "speed": {
     "normal": "Normal",
-    "notOffered": "Not on this TV: it plays at normal speed only."
+    "notOffered": "This sound plays at normal speed only."
   },
   "quality": {
     "original": "Original",
@@ -79,6 +79,9 @@
     "position": "Subtitle position",
     "sync": "Sync",
     "syncHint": "OK resets"
+  },
+  "audio": {
+    "delay": "Audio delay"
   },
   "find": {
     "searching": "Searching…",
@@ -177,7 +180,18 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "Dropped",
     "buffer": "Buffer",
-    "secondsAhead": "{{seconds}} s ahead"
+    "secondsAhead": "{{seconds}} s ahead",
+    "display": "Display",
+    "displayMode": "{{width}}×{{height}} at {{hz}} Hz",
+    "displaySwitched": "Switched to match the video",
+    "displayKept": "Unchanged",
+    "hdrOutput": "HDR output",
+    "hdrOn": "On ({{range}})",
+    "hdrSdr": "Off, the video is SDR",
+    "hdrUnsupported": "Off, {{range}} shown as SDR",
+    "audioOutput": "Audio output",
+    "passedThrough": "Passed through as {{codec}}",
+    "decodedHere": "Decoded by this TV"
   },
   "music": {
     "offline": "Can't reach the server.",

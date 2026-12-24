@@ -182,7 +182,7 @@ pub(crate) fn player_env(state: &mut AppState) -> Option<PlayerEnv> {
     let store = state.store().clone();
     let client_id = state.install_id().to_string();
     let caps = caps_probe(state);
-    let autoplay_next = state.settings().autoplay_next;
+    let (autoplay_next, frame_rate) = (state.settings().autoplay_next, state.settings().match_frame_rate);
     let profile = state.profile();
     let players = state.players_mut();
     let mut env = PlayerEnv::new(server.clone(), tasks.clone(), players.reporter.clone(), caps, client_id.clone());
@@ -192,6 +192,7 @@ pub(crate) fn player_env(state: &mut AppState) -> Option<PlayerEnv> {
     env.auto_memory = Some(players.memory(&address, &store, &tasks));
     env.network = Some(Arc::new(ServerNetwork::new(server, client_id)));
     env.autoplay_next = autoplay_next;
+    env.frame_rate = frame_rate;
     Some(env)
 }
 
@@ -210,10 +211,12 @@ fn caps_probe(state: &AppState) -> CapsProbe {
 /// and nothing plays next by itself.
 pub(crate) fn local_player_env(state: &mut AppState, file: PathBuf, root: PathBuf) -> PlayerEnv {
     let caps = caps_probe(state);
-    let server = Arc::new(LocalServer::new(file, root, state.store().clone(), caps.clone()));
+    let files = state.device().drive_files();
+    let server = Arc::new(LocalServer::new(file, root, files, state.store().clone(), caps.clone()));
     let tasks = state.tasks().clone();
     let client_id = state.install_id().to_string();
     let profile = state.profile();
+    let frame_rate = state.settings().match_frame_rate;
     let players = state.players_mut();
     let mut env = PlayerEnv::new(server, tasks, players.reporter.clone(), caps, client_id);
     env.profile = profile;
@@ -221,6 +224,7 @@ pub(crate) fn local_player_env(state: &mut AppState, file: PathBuf, root: PathBu
     env.keyed_urls = false;
     env.quality = Arc::new(HeldQuality::with("original"));
     env.autoplay_next = false;
+    env.frame_rate = frame_rate;
     env
 }
 

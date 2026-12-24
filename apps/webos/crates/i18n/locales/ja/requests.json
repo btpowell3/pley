@@ -18,8 +18,8 @@
   },
   "quoted": "「{{text}}」",
   "badge": {
-    "library": "ライブラリにあり",
-    "partial": "一部がライブラリにあり",
+    "library": "ライブラリ内",
+    "partial": "一部あり",
     "requested": "リクエスト済み",
     "declined": "拒否済み"
   },

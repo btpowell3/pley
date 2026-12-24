@@ -1,9 +1,9 @@
 //! Tiles: focus growth, the ring, the press, overlays, placeholders and pictures.
 
-use pley_base::{Cmd, Color, DisplayList, Icon, ImageId, ImageRequest, Key, MarkGlyph, Point, Rect};
-use pley_ui::testing::{Harness, Step};
+use pley_base::{Cmd, Color, DisplayList, Icon, ImageId, ImageRequest, Key, MarkGlyph, Point, Rect, Weight};
+use pley_ui::testing::{Frame, Harness, Step};
 use pley_ui::theme;
-use pley_ui::{Id, Ui};
+use pley_ui::{Group, Id, Ui};
 
 use super::{close, close_rect, fills_of, scales, settle, strokes, text_at, text_color};
 use crate::tile::{ProfileTile, Tile, TileKind, placeholder};
@@ -35,6 +35,42 @@ fn a_focused_tile_grows_to_1_08_inside_its_ring() {
     });
     assert_eq!(caption, Some(Point::new(96.0, 386.0)));
     assert_eq!(text_at(&f.list, "2016"), Some(Point::new(96.0, 403.0)));
+}
+
+#[test]
+fn the_tile_its_page_is_about_wears_a_thin_ring_until_focus_comes() {
+    let mut screen = |ui: &mut Ui| {
+        let row = ui.id("row");
+        ui.group(row, Group::row(), |ui| {
+            Tile::new(TileKind::Episode, "First").show(ui, row.with(0u64), Point::new(96.0, 210.0));
+            Tile::new(TileKind::Episode, "Second").current(true).show(ui, row.with(1u64), Point::new(298.0, 210.0));
+        });
+    };
+    let bold = |f: &Frame, title: &str| {
+        f.list.cmds.iter().any(|c| match c {
+            Cmd::Text { layout, .. } => {
+                &*layout.text == title && layout.glyphs.iter().all(|g| g.font == Weight::Bold as u16)
+            }
+            _ => false,
+        })
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    let f = settle(&mut h, &mut screen);
+    // Focus is on the first: the second has 2 dp of the text's color along its edge, and a bold title.
+    let quiet = theme::fg().alpha(0.85);
+    let s = strokes(&f.list);
+    let (rect, _, radius, width) = s.iter().copied().find(|s| s.1 == quiet).expect("no ring on the current tile");
+    assert!(close_rect(rect, Rect::new(298.0, 210.0, 184.0, 104.0).expand(1.0)));
+    assert!(close(radius, theme::radius::TILE + 1.0) && close(width, 2.0));
+    assert!(bold(&f, "First") && bold(&f, "Second"));
+    // Focus on it: the focus ring alone.
+    h.step(Step::Press(Key::Right), &mut screen);
+    let f = settle(&mut h, &mut screen);
+    let s = strokes(&f.list);
+    assert!(s.iter().all(|s| s.3 != 2.0), "both rings on the focused tile");
+    assert!(s.iter().any(|s| s.1 == theme::accent_bright()));
+    assert!(!bold(&f, "First") && bold(&f, "Second"));
 }
 
 #[test]

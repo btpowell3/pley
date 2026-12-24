@@ -5,15 +5,21 @@
 
 use std::cmp::Ordering;
 use std::ffi::{OsStr, OsString};
-use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
+use pley_base::{Product, product};
+use pley_core::DriveFiles;
 use pley_core::model::{MediaStream, StreamKind};
 
-/// The containers the TV's player opens (webos/src/caps.rs's, less sound
-/// alone). LG's player lists no WebM.
-const VIDEOS: [&str; 10] = ["mkv", "mp4", "m4v", "mov", "ts", "m2ts", "mts", "avi", "mpg", "mpeg"];
+/// The containers LG's player opens (webos/src/caps.rs's, less sound alone).
+/// It lists no WebM.
+const LG_VIDEOS: [&str; 10] = ["mkv", "mp4", "m4v", "mov", "ts", "m2ts", "mts", "avi", "mpg", "mpeg"];
+/// Those the Xbox app reads itself. The system shows it a drive's files by the
+/// types its package declares, so AppxManifest.xml has these and [`SUBTITLES`].
+const XBOX_VIDEOS: [&str; 11] = ["mkv", "webm", "mp4", "m4v", "mov", "ts", "m2ts", "mts", "avi", "mpg", "mpeg"];
+/// The subtitle files read beside a video, SubRip and WebVTT.
+pub const SUBTITLES: [&str; 2] = ["srt", "vtt"];
 
 /// What Windows and macOS leave on a drive, never shown.
 const SYSTEM: [&str; 6] =
@@ -78,9 +84,18 @@ fn extension(name: &str) -> Option<&str> {
     Path::new(name).extension().and_then(OsStr::to_str)
 }
 
-/// Whether `name` is a video the TV's player opens.
+/// The extensions of the videos a drive's page lists: what this app's player
+/// opens.
+pub fn videos() -> &'static [&'static str] {
+    match product() {
+        Product::Lg => &LG_VIDEOS,
+        Product::Xbox => &XBOX_VIDEOS,
+    }
+}
+
+/// Whether `name` is a video the app's player opens.
 pub fn is_video(name: &str) -> bool {
-    extension(name).is_some_and(|ext| VIDEOS.iter().any(|v| v.eq_ignore_ascii_case(ext)))
+    extension(name).is_some_and(|ext| videos().iter().any(|v| v.eq_ignore_ascii_case(ext)))
 }
 
 /// Hidden ones (a dot, a dollar) and the systems' own aren't shown.
@@ -94,46 +109,33 @@ pub fn shown(name: &str) -> bool {
 /// `dir`'s folders, then its videos, each by name as a person sorts them
 /// ("Part 2" before "Part 10"); other files aren't shown, nor a link that
 /// leads off the drive at `root`. An error when the folder can't be read.
-pub fn list(dir: &Path, root: &Path) -> io::Result<Vec<Entry>> {
-    let root = fs::canonicalize(root)?;
+pub fn list(files: &dyn DriveFiles, dir: &Path, root: &Path) -> io::Result<Vec<Entry>> {
     let mut folders = Vec::new();
     let mut videos = Vec::new();
-    for entry in fs::read_dir(dir)? {
+    for item in files.list(dir)? {
         if folders.len() + videos.len() >= ENTRIES_MOST {
             break;
         }
-        let Ok(entry) = entry else { continue };
-        let name = entry.file_name().to_string_lossy().into_owned();
+        let name = item.name.to_string_lossy().into_owned();
         if !shown(&name) {
             continue;
         }
-        let path = entry.path();
+        let path = dir.join(&item.name);
         // Through a link, as a person browsing the drive sees it, while it stays on the drive.
-        let link = entry.file_type().is_ok_and(|t| t.is_symlink());
-        if link && !fs::canonicalize(&path).is_ok_and(|p| p.starts_with(&root)) {
+        if item.link && !files.within(root, &path) {
             continue;
         }
-        let Ok(meta) = fs::metadata(&path) else { continue };
-        if meta.is_dir() {
+        let Some(facts) = item.facts.or_else(|| files.facts(&path).ok()) else { continue };
+        if facts.folder {
             folders.push(Entry { path, name, folder: true, size: 0 });
-        } else if meta.is_file() && is_video(&name) {
-            videos.push(Entry { path, name, folder: false, size: meta.len() });
+        } else if facts.file && is_video(&name) {
+            videos.push(Entry { path, name, folder: false, size: facts.size });
         }
     }
     folders.sort_by(|a, b| natural(&a.name, &b.name));
     videos.sort_by(|a, b| natural(&a.name, &b.name));
     folders.append(&mut videos);
     Ok(folders)
-}
-
-/// Whether `path` is on the drive at `root` once links and `..` are followed:
-/// a link on a drive may lead anywhere on the TV the app can read. False when
-/// either can't be found.
-pub fn within(root: &Path, path: &Path) -> bool {
-    match (fs::canonicalize(root), fs::canonicalize(path)) {
-        (Ok(root), Ok(path)) => path.starts_with(root),
-        _ => false,
-    }
 }
 
 /// Compares names by their runs of digits as numbers (leading zeros
@@ -225,10 +227,10 @@ pub fn sidecars<N: AsRef<OsStr>>(video: &Path, names: impl IntoIterator<Item = N
 
 /// The subtitle files beside `video`, from its folder; none when the folder
 /// can't be read.
-pub fn sidecars_beside(video: &Path) -> Vec<Sidecar> {
+pub fn sidecars_beside(files: &dyn DriveFiles, video: &Path) -> Vec<Sidecar> {
     let dir = video.parent().unwrap_or(Path::new("."));
-    let Ok(entries) = fs::read_dir(dir) else { return Vec::new() };
-    let names: Vec<OsString> = entries.filter_map(|e| e.ok()).map(|e| e.file_name()).take(ENTRIES_MOST).collect();
+    let Ok(items) = files.list(dir) else { return Vec::new() };
+    let names: Vec<OsString> = items.map(|i| i.name).take(ENTRIES_MOST).collect();
     sidecars(video, names)
 }
 
@@ -279,9 +281,9 @@ fn language_of(p: &str) -> Option<String> {
 
 /// A subtitle file beside a video, as WebVTT: read up to 10 MB (a larger
 /// one is refused), decoded and converted.
-pub fn read_sidecar(path: &Path) -> io::Result<String> {
+pub fn read_sidecar(files: &dyn DriveFiles, path: &Path) -> io::Result<String> {
     let mut bytes = Vec::new();
-    fs::File::open(path)?.take(SIDECAR_MOST + 1).read_to_end(&mut bytes)?;
+    files.open(path)?.take(SIDECAR_MOST + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > SIDECAR_MOST {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "subtitle file too large"));
     }

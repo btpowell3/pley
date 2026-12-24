@@ -4,7 +4,7 @@ use object::Endianness;
 use object::elf::{self, FileHeader32};
 use object::read::elf::{Dyn, FileHeader, ProgramHeader, SectionHeader, Sym};
 
-use crate::Result;
+use xtask::Result;
 
 /// The only libraries the binary may ask the loader for: glibc's and GCC's unwinder (which
 /// Rust's panics use), present under these names on every webOS release. SDL2, EGL and GLES,

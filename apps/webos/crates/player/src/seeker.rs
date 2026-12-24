@@ -1,28 +1,36 @@
 //! Seeking with the remote (the Samsung app's `Seeker`, the Android app's
 //! `TvSeeker`): each press steps 10 s (media keys 30 s) from where the last
-//! press left the target, and the seek happens once, 400 ms after the last
-//! ([`SETTLE_MS`]), so a few presses don't start the server's conversion again
-//! for each. Left and Right count it from when the key is let go, as LG's
-//! remote starts repeating a held key about then, and OK seeks at once. A
-//! badge sums the presses. A held key scrubs faster the longer it is held
-//! (from 20×, doubling every 1.5 s, up to a whole video in 10 s) and seeks
-//! where it got to as soon as it is let go. The scrub moves with every
-//! frame rather than with each of the remote's repeats, which come unevenly,
-//! so the scrubber glides. When the repeats stop and no key-up comes, the
-//! key-up was lost: the scrub seeks where it got to, as though let go.
+//! press left the target, and the seek happens once, when they settle, so a
+//! few presses don't start the server's conversion again for each. A badge
+//! sums the presses. A held key scrubs faster the longer it is held (from
+//! 20×, doubling every 1.5 s, up to a whole video in 10 s). The scrub moves
+//! with every frame rather than with each of the remote's repeats, which come
+//! unevenly, so the scrubber glides. When the repeats stop and no key-up
+//! comes, the key-up was lost: the scrub ends as though let go.
+//!
+//! The media keys' jumps go 400 ms after the last ([`SETTLE_MS`]). When Left
+//! and Right go is each app's own ([`Seeker::release`]); OK seeks at once on
+//! both:
+//! - **Xbox**, as on Android TV: they wait for OK, and go by themselves 5 s
+//!   after the last key, or after a scrub is let go ([`WAIT_MS`]).
+//! - **LG**: 400 ms after the last is let go, a scrub as soon as it is. It is
+//!   counted from there because the TV's remote starts repeating a held key
+//!   about then, and unevenly.
 //!
 //! Time comes in (`now`, ms of the app's clock); the screen calls
 //! [`Seeker::tick`] each frame and wakes at [`Seeker::next_due`].
 
+use pley_base::{Product, product};
 use pley_i18n::t;
 
 /// A press of Left or Right.
 pub const STEP_MS: i64 = 10_000;
 /// A press of fast-forward or rewind.
 pub const MEDIA_STEP_MS: i64 = 30_000;
-/// Presses in a row seek once, this long after the last (for Left and Right, after it is let go).
+/// Presses in a row seek once, this long after the last (LG's Left and Right, after it is let go).
 pub const SETTLE_MS: i64 = 400;
-/// Left and Right's seek goes this long after a press whose key is never seen let go.
+/// Left and Right's seek goes by itself this long after the last press, waiting for OK until then
+/// (on LG, only when the key is never seen let go).
 pub const WAIT_MS: i64 = 5_000;
 /// The badge goes this long after the last press.
 pub const BADGE_MS: i64 = 600;
@@ -57,6 +65,8 @@ pub struct Seeker {
     pub target: Option<i64>,
     /// The presses' sum in a row, for the badge; 0 hides it.
     pub badge_ms: i64,
+    /// How far the presses of the pending seek go: a press after the badge went adds to them.
+    asked_ms: i64,
     /// A key is held: the target scrubs.
     pub holding: bool,
     hold_start: i64,
@@ -79,9 +89,13 @@ impl Seeker {
     /// the seek goes `wait_ms` after the last press ([`SETTLE_MS`], or [`WAIT_MS`] for a key whose
     /// [`Seeker::release`] says when) unless OK takes it sooner.
     pub fn press(&mut self, now: i64, direction: i64, step_ms: i64, wait_ms: i64, position_ms: i64, duration_ms: i64) {
+        if self.target.is_none() && self.badge_until.is_none() {
+            self.asked_ms = 0;
+        }
         let from = self.target.unwrap_or(position_ms);
         self.target = Some(Self::clamp(from + direction * step_ms, duration_ms));
-        self.badge_ms += direction * step_ms;
+        self.asked_ms += direction * step_ms;
+        self.badge_ms = self.asked_ms;
         self.settle_at = Some(now + wait_ms);
         self.badge_until = Some(now + BADGE_MS);
     }
@@ -95,6 +109,7 @@ impl Seeker {
             self.hold_direction = direction;
             self.scrubbed_to = now;
             self.badge_ms = 0;
+            self.asked_ms = 0;
             self.badge_until = None;
             self.settle_at = None;
             self.target.get_or_insert(position_ms);
@@ -125,16 +140,22 @@ impl Seeker {
         self.last_repeat.max(self.hold_start) + REPEAT_LAPSE_MS
     }
 
-    /// Left or Right let go at `now`: a scrub seeks where it got to at once, a press
+    /// Left or Right let go at `now`. On Xbox a scrub waits for OK where it got to, [`WAIT_MS`] from
+    /// now at most, and a press goes on waiting as it did. On LG a scrub seeks at once, and a press
     /// [`SETTLE_MS`] later unless another comes. Whether a key was held.
     pub fn release(&mut self, now: i64) -> bool {
         let held = std::mem::take(&mut self.holding);
-        let wait = if held { 0 } else { SETTLE_MS };
+        let wait = match product() {
+            Product::Xbox if held => WAIT_MS,
+            Product::Xbox => return false,
+            Product::Lg if held => 0,
+            Product::Lg => SETTLE_MS,
+        };
         self.settle_at = self.target.map(|_| now + wait);
         held
     }
 
-    /// Forgets the pending seek (Up Next or an error came).
+    /// Forgets the pending seek (Back let it go, or Up Next or an error came).
     pub fn cancel(&mut self) {
         *self = Seeker::default();
     }
@@ -159,7 +180,7 @@ impl Seeker {
 
     /// When [`Seeker::tick`] has something to do next.
     pub fn next_due(&self) -> Option<i64> {
-        // A held key's scrub runs with every frame until its repeats lapse, and seeks then.
+        // A held key's scrub runs with every frame until its repeats lapse.
         if self.holding {
             return Some((self.scrubbed_to + 16).min(self.lapse_at()));
         }
@@ -189,6 +210,7 @@ pub fn badge_text(ms: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pley_base::product::with_product;
 
     /// Moves `now` by `ms`, running what falls due on the way, as timers would.
     fn advance(s: &mut Seeker, now: &mut i64, ms: i64, seeks: &mut Vec<i64>) {
@@ -230,6 +252,87 @@ mod tests {
         // A key-up never seen: it goes by itself in the end.
         advance(&mut s, &mut now, WAIT_MS - 1_000, &mut seeks);
         assert_eq!(seeks, [610_000]);
+    }
+
+    #[test]
+    fn on_xbox_a_press_waits_5_s_for_ok_whenever_it_is_let_go() {
+        with_product(Product::Xbox, || {
+            let (mut s, mut now, mut seeks) = (Seeker::default(), 0, Vec::new());
+            for _ in 0..3 {
+                s.press(now, 1, STEP_MS, WAIT_MS, 600_000, 7_200_000);
+                advance(&mut s, &mut now, 100, &mut seeks);
+                assert!(!s.release(now), "a press, not a hold");
+                advance(&mut s, &mut now, 3_900, &mut seeks);
+            }
+            assert!(seeks.is_empty(), "each press starts the wait over");
+            assert_eq!(s.target, Some(630_000), "the scrubber shows where it goes");
+            assert!(s.pending());
+            // The badge had gone between them: the next says how far the seek goes, not this press.
+            assert_eq!(s.badge_ms, 0);
+            s.press(now, 1, STEP_MS, WAIT_MS, 600_000, 7_200_000);
+            assert_eq!(s.badge_ms, 40_000);
+            advance(&mut s, &mut now, WAIT_MS - 1, &mut seeks);
+            assert!(seeks.is_empty(), "the wait counts from the press");
+            advance(&mut s, &mut now, 1, &mut seeks);
+            assert_eq!(seeks, [640_000]);
+            assert!(!s.pending());
+            assert_eq!(s.next_due(), None);
+            // The next seek is another: its badge starts anew.
+            s.press(now, -1, STEP_MS, WAIT_MS, 640_000, 7_200_000);
+            assert_eq!(s.badge_ms, -10_000);
+        });
+    }
+
+    #[test]
+    fn on_xbox_a_scrub_let_go_waits_5_s_where_it_got_to() {
+        with_product(Product::Xbox, || {
+            let (mut s, mut now, mut seeks) = (Seeker::default(), 0, Vec::new());
+            s.press(now, 1, STEP_MS, WAIT_MS, 60_000, 36_000_000);
+            for _ in 0..80 {
+                advance(&mut s, &mut now, 100, &mut seeks);
+                s.repeat(now, 1, 60_000, 36_000_000);
+            }
+            assert!(seeks.is_empty(), "nothing seeks while the key is held, however long");
+            assert!(s.release(now));
+            let to = s.target.unwrap();
+            advance(&mut s, &mut now, WAIT_MS - 1, &mut seeks);
+            assert!(seeks.is_empty(), "let go, it waits for OK");
+            assert_eq!(s.target, Some(to), "the scrubber stays where it got to");
+            advance(&mut s, &mut now, 1, &mut seeks);
+            assert_eq!(seeks, [to]);
+        });
+    }
+
+    #[test]
+    fn on_xbox_a_scrub_whose_key_up_was_lost_waits_as_though_let_go() {
+        with_product(Product::Xbox, || {
+            let (mut s, mut now, mut seeks) = (Seeker::default(), 0, Vec::new());
+            s.repeat(now, 1, 60_000, 3_600_000);
+            advance(&mut s, &mut now, REPEAT_LAPSE_MS, &mut seeks);
+            assert!(!s.holding);
+            let to = s.target.unwrap();
+            advance(&mut s, &mut now, WAIT_MS - 1, &mut seeks);
+            assert!(seeks.is_empty());
+            advance(&mut s, &mut now, 1, &mut seeks);
+            assert_eq!(seeks, [to]);
+        });
+    }
+
+    #[test]
+    fn on_xbox_the_media_keys_jumps_still_go_after_400_ms() {
+        with_product(Product::Xbox, || {
+            let (mut s, mut now, mut seeks) = (Seeker::default(), 0, Vec::new());
+            s.press(now, 1, MEDIA_STEP_MS, SETTLE_MS, 600_000, 7_200_000);
+            advance(&mut s, &mut now, SETTLE_MS, &mut seeks);
+            assert_eq!(seeks, [630_000]);
+            // One after Left or Right takes the seek that waits with it.
+            s.press(now, -1, STEP_MS, WAIT_MS, 630_000, 7_200_000);
+            s.release(now);
+            advance(&mut s, &mut now, 1_000, &mut seeks);
+            s.press(now, 1, MEDIA_STEP_MS, SETTLE_MS, 630_000, 7_200_000);
+            advance(&mut s, &mut now, SETTLE_MS, &mut seeks);
+            assert_eq!(seeks, [630_000, 650_000]);
+        });
     }
 
     #[test]

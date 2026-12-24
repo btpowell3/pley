@@ -10,7 +10,7 @@ use pley_shell::AppCx;
 use pley_ui::theme;
 use pley_ui::{Edge, Group, Id, Response, Ui};
 
-use crate::tiles::is_music;
+use crate::tiles::is_audio;
 
 /// Where a page's title sits (`Tv.PageTitle` at x 96, y 27).
 pub const TITLE_AT: Point = Point::new(theme::GUTTER, theme::SAFE_Y);
@@ -109,8 +109,8 @@ impl Rest {
             self.prefetched = Some((id, cx.now));
             self.prefetch = Some(cx.spawn(move |api| api.prefetch(id)));
         }
-        // Music has pages of its own, which ask for their own.
-        if !is_music(item) && cx.state.cached_item(item.id).is_none() {
+        // Music and books have pages of their own, which ask for their own.
+        if !is_audio(item) && cx.state.cached_item(item.id).is_none() {
             let id = item.id;
             self.details = Some(cx.spawn(move |api| api.item(id)));
         }

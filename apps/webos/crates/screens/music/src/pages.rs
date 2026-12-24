@@ -3,7 +3,7 @@
 //! (the Android app's `MusicPages.kt` and `strings_tv_music.xml`, the TV app's `music.tsx`).
 
 use pley_core::format::{format_clock, format_duration};
-use pley_core::model::{ItemDetail, ItemKind, ItemSummary};
+use pley_core::model::{Chapter, ImageKind, ItemDetail, ItemKind, ItemSummary};
 use pley_i18n::t;
 use pley_player::music::{MusicError, NowPlaying};
 use pley_ui::theme;
@@ -104,15 +104,35 @@ pub fn byline(track: &ItemSummary) -> String {
         .join(" · ")
 }
 
+/// The path of a track's picture, or its album's.
+pub fn cover_of(track: &ItemSummary) -> Option<String> {
+    let album = || track.parent_id.map(|id| format!("/api/items/{id}/images/{}", ImageKind::Poster.as_str()));
+    track.poster_url.clone().or_else(album)
+}
+
+/// What plays, in words: the track and "Artist · Album"; in a book's part with chapters, the
+/// `chapter` playing (its own name, else "Chapter 3") and the book (`trackWords` in
+/// `TvNowPlayingScreen.kt`).
+pub fn words(track: &ItemSummary, chapter: Option<(usize, &Chapter)>) -> (String, String) {
+    let Some((at, chapter)) = chapter else { return (track.title.clone(), byline(track)) };
+    let name = chapter.title.as_deref().map(str::trim).filter(|t| !t.is_empty());
+    let name = name.map_or_else(|| t!("book.pages.chapter", number = at + 1), str::to_string);
+    (name, track.parent_title.clone().unwrap_or_else(|| track.title.clone()))
+}
+
 /// A track's length as a list shows it ("3:12"), empty when unknown.
 pub fn track_length(track: &ItemSummary) -> String {
     track.duration_ms.filter(|d| *d > 0).map(|d| format_clock(Some(d))).unwrap_or_default()
 }
 
 /// Now Playing's status line and whether it reports a failure (drawn in DangerText): what went
-/// wrong, else "Loading…" while the track opens, else nothing.
-pub fn status(error: Option<MusicError>, loading: bool) -> (String, bool) {
-    if let Some(e) = error {
+/// wrong, with the seconds until the next track plays when it does by itself, else "Loading…"
+/// while the track opens, else nothing.
+pub fn status(now: &NowPlaying) -> (String, bool) {
+    if let (Some(_), Some(seconds)) = (now.error, now.next_in) {
+        return (t!("music.errors.unplayableNext", count = seconds), true);
+    }
+    if let Some(e) = now.error {
         let text = match e {
             MusicError::Offline => t!("music.errors.offline"),
             MusicError::SignedOut => t!("music.errors.signedOut"),
@@ -121,15 +141,16 @@ pub fn status(error: Option<MusicError>, loading: bool) -> (String, bool) {
         };
         return (text.into(), true);
     }
-    if loading {
+    if now.loading {
         return (t!("music.nowPlaying.loading").into(), false);
     }
     (String::new(), false)
 }
 
-/// Whether Play/Pause shows Pause: playing, or about to (loading without a failure).
+/// Whether Play/Pause shows Pause: playing, or about to (loading without a failure, or counting
+/// down to the next track after one).
 pub fn shows_pause(now: &NowPlaying) -> bool {
-    now.playing || (now.loading && now.error.is_none())
+    now.playing || now.next_in.is_some() || (now.loading && now.error.is_none())
 }
 
 /// A queue line and the gap under it (the TV app's `QUEUE_ROW`: 49 + 2).
@@ -177,6 +198,7 @@ pub fn next_second(position_ms: i64) -> f64 {
 mod tests {
     use super::*;
     use pley_core::model::UserState;
+    use pley_player::music::Repeat;
 
     fn item(id: i64, kind: ItemKind, title: &str) -> ItemSummary {
         ItemSummary { id, kind, title: title.into(), ..ItemSummary::default() }
@@ -267,6 +289,16 @@ mod tests {
         assert_eq!(track_length(&t), "3:12");
     }
 
+    #[test]
+    fn a_book_is_named_by_its_chapter_and_music_by_its_track() {
+        let mut part = item(1, ItemKind::Part, "Part 2");
+        part.parent_title = Some("The Salt Road".into());
+        assert_eq!(words(&part, None), ("Part 2".into(), "The Salt Road".into()));
+        let named = Chapter { title: Some(" The Ferry ".into()), ..Chapter::default() };
+        assert_eq!(words(&part, Some((2, &named))), ("The Ferry".into(), "The Salt Road".into()));
+        assert_eq!(words(&part, Some((2, &Chapter::default()))).0, "Chapter 3");
+    }
+
     fn now(f: impl FnOnce(&mut NowPlaying)) -> NowPlaying {
         let mut n = NowPlaying {
             track: ItemSummary::default(),
@@ -276,7 +308,11 @@ mod tests {
             loading: false,
             ended: false,
             shuffle: false,
+            repeat: Repeat::Off,
+            has_next: false,
+            chapter: None,
             error: None,
+            next_in: None,
         };
         f(&mut n);
         n
@@ -284,15 +320,19 @@ mod tests {
 
     #[test]
     fn the_status_line_says_trouble_first() {
-        assert_eq!(status(None, false), (String::new(), false));
-        assert_eq!(status(None, true), ("Loading…".into(), false));
+        assert_eq!(status(&now(|_| {})), (String::new(), false));
+        assert_eq!(status(&now(|n| n.loading = true)), ("Loading…".into(), false));
         let failed = now(|n| {
             n.loading = true;
             n.error = Some(MusicError::Offline);
         });
-        assert_eq!(status(failed.error, failed.loading), ("Can't reach the server.".into(), true));
-        assert_eq!(status(Some(MusicError::SignedOut), false).0, "Sign in again to play.");
+        assert_eq!(status(&failed), ("Can't reach the server.".into(), true));
+        assert_eq!(status(&now(|n| n.error = Some(MusicError::SignedOut))).0, "Sign in again to play.");
         assert!(!shows_pause(&failed));
+        let next = |seconds| now(|n| (n.error, n.next_in) = (Some(MusicError::Unplayable), Some(seconds)));
+        assert_eq!(status(&next(5)).0, "This track can't be played. The next one plays in 5 seconds.");
+        assert_eq!(status(&next(1)).0, "This track can't be played. The next one plays in 1 second.");
+        assert!(shows_pause(&next(5)), "Pause stops the count");
         assert!(shows_pause(&now(|n| n.loading = true)));
     }
 
@@ -312,8 +352,10 @@ mod tests {
     #[test]
     fn the_status_speaks_the_language_shown() {
         use pley_i18n::{Language, with_language};
-        assert_eq!(with_language(Language::Fr, || status(None, true)), ("Chargement…".into(), false));
-        let offline = with_language(Language::Es, || status(Some(MusicError::Offline), false));
+        let loading = now(|n| n.loading = true);
+        assert_eq!(with_language(Language::Fr, || status(&loading)), ("Chargement…".into(), false));
+        let offline = now(|n| n.error = Some(MusicError::Offline));
+        let offline = with_language(Language::Es, || status(&offline));
         assert_eq!(offline, ("No se puede conectar con el servidor.".into(), true));
     }
 

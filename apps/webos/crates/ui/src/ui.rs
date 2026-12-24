@@ -77,6 +77,8 @@ pub struct FrameOutput {
     pub pointer_visible: bool,
     /// A text field wants typed text: the platform shows the TV's keyboard.
     pub text_input: bool,
+    /// The system's own keyboard was asked for ([`Ui::system_keyboard`]).
+    pub system_keyboard: bool,
     pub focused: Option<Id>,
 }
 
@@ -404,6 +406,11 @@ impl UiState {
         self.focus.focused
     }
 
+    /// Where the last frame drew the element or group `id`, if it did (for tests).
+    pub fn rect(&self, id: Id) -> Option<Rect> {
+        self.prev.get(id).map(|i| self.prev.node(i).rect)
+    }
+
     /// Whether Audio Guidance is on: controls name themselves ([`Ui::name`]) and frames say what
     /// to read ([`UiState::take_speech`]) only then.
     pub fn set_speaking(&mut self, on: bool) {
@@ -502,6 +509,15 @@ impl UiState {
         }
         if let Some(dir) = Dir::from_key(e.key) {
             self.direction(dir, e);
+            return;
+        }
+        if let Some((dir, moves)) = page_of(e.key) {
+            let takes = self.focus.focused.and_then(|f| self.prev.get(f)).is_some_and(|i| self.prev.takes(i, dir));
+            if takes {
+                self.ev.keys.push(e);
+            } else if e.pressed {
+                self.gate.page(dir.key(), moves, self.time);
+            }
             return;
         }
         if e.key == Key::Menu {
@@ -758,6 +774,19 @@ impl UiState {
     }
 }
 
+/// Where a page key goes and in how many moves of focus: about a screen's rows down or up, most of
+/// one's tiles across. An element that takes the direction itself (a guide, a long text) gets the
+/// key, and pages its own way.
+fn page_of(key: Key) -> Option<(Dir, u8)> {
+    Some(match key {
+        Key::PageUp => (Dir::Up, 3),
+        Key::PageDown => (Dir::Down, 3),
+        Key::PageLeft => (Dir::Left, 4),
+        Key::PageRight => (Dir::Right, 4),
+        _ => return None,
+    })
+}
+
 /// Local coordinates to the screen's: scaled by `s`, then moved by `t`.
 #[derive(Clone, Copy, Debug)]
 struct Xf {
@@ -809,6 +838,9 @@ pub struct Ui<'a> {
     wake_at: Option<f64>,
     want_gate: bool,
     text_input: bool,
+    keyboard: bool,
+    takes_typing: bool,
+    system_keyboard: bool,
 }
 
 impl<'a> Ui<'a> {
@@ -839,13 +871,16 @@ impl<'a> Ui<'a> {
             wake_at: None,
             want_gate: false,
             text_input: false,
+            keyboard: false,
+            takes_typing: false,
+            system_keyboard: false,
         }
     }
 
     /// Ends the frame: settles focus against what was drawn, drops animated values nobody asked
     /// for, and says when the next frame is due.
     pub fn finish(self) -> FrameOutput {
-        let Ui { st, wake_now, wake_at, want_gate, text_input, .. } = self;
+        let Ui { st, wake_now, wake_at, want_gate, text_input, system_keyboard, .. } = self;
         st.cur.close();
         let changed = st.focus.settle(&st.prev, &st.cur);
         if changed {
@@ -876,6 +911,7 @@ impl<'a> Ui<'a> {
             redraw: changed,
             pointer_visible: st.pointer_visible,
             text_input,
+            system_keyboard,
             focused: st.focus.focused,
         }
     }
@@ -1214,6 +1250,32 @@ impl<'a> Ui<'a> {
         self.text_input |= on;
     }
 
+    /// Says the interface's own keyboard is drawn this frame: keys type on it.
+    pub fn keyboard_drawn(&mut self) {
+        self.keyboard = true;
+    }
+
+    /// Whether [`Ui::keyboard_drawn`] was called this frame, so far.
+    pub fn has_keyboard(&self) -> bool {
+        self.keyboard
+    }
+
+    /// Says the field with focus takes what a keyboard types while the interface's own is closed:
+    /// Backspace and the space bar are the field's, not Back and Play/Pause.
+    pub fn takes_typing(&mut self) {
+        self.takes_typing = true;
+    }
+
+    /// Whether [`Ui::takes_typing`] was called this frame, so far.
+    pub fn has_typing_field(&self) -> bool {
+        self.takes_typing
+    }
+
+    /// Asks for the system's own keyboard; what it types comes as [`Ui::typed`].
+    pub fn system_keyboard(&mut self) {
+        self.system_keyboard = true;
+    }
+
     /// Whether a direction key is held: animations snap, except that scrolls ([`Ui::scroll`]) and
     /// a tile's focus glide evenly from move to move ([`Motion::GLIDE`]).
     pub fn holding(&mut self) -> bool {
@@ -1222,12 +1284,37 @@ impl<'a> Ui<'a> {
         h
     }
 
-    /// Whether focus has rested (no key held, nothing moved for 400 ms): backdrops and info
-    /// blocks follow focus only then. A frame is drawn when it becomes true.
+    /// Whether focus has rested (no key held, nothing moved for 400 ms): what costs a request
+    /// follows focus only then. A frame is drawn when it becomes true.
     pub fn rested(&mut self) -> bool {
         let r = self.st.gate.rested(self.st.time);
         self.want_gate |= !r;
         r
+    }
+
+    /// Whether focus only passes what it is on: a key is held, or the pointer that takes it along
+    /// hasn't settled. Info blocks and backdrops wait for where it stops, and what they would load
+    /// with them; a press alone shows the tile it goes to at once.
+    pub fn passing(&mut self) -> bool {
+        self.holding() || (self.pointer_mode() && !self.rested())
+    }
+
+    /// Whether focus has rested for `seconds`, less than the 400 ms of [`Ui::rested`], for what
+    /// shows at once when it does: a season whose episodes were asked for ahead. Never while a key
+    /// is held. A frame is drawn when it becomes true.
+    pub fn rested_for(&mut self, seconds: f64) -> bool {
+        match self.st.gate.rests_in(seconds, self.st.time) {
+            Some(left) if left <= 0.0 => true,
+            Some(left) => {
+                self.repaint_after(left);
+                false
+            }
+            // The key-up brings the next frame, or the gate itself should it be lost.
+            None => {
+                self.want_gate = true;
+                false
+            }
+        }
     }
 
     /// Where the pointer is on screen while it shows.

@@ -57,6 +57,8 @@
     "shows_other": "{{count, number}} shows",
     "artists_one": "{{count, number}} artist",
     "artists_other": "{{count, number}} artists",
+    "books_one": "{{count, number}} book",
+    "books_other": "{{count, number}} books",
     "items_one": "{{count, number}} item",
     "items_other": "{{count, number}} items",
     "collections_one": "{{count, number}} collection",
@@ -70,7 +72,9 @@
     "shows_one": "{{shown, number}} of {{count, number}} show",
     "shows_other": "{{shown, number}} of {{count, number}} shows",
     "artists_one": "{{shown, number}} of {{count, number}} artist",
-    "artists_other": "{{shown, number}} of {{count, number}} artists"
+    "artists_other": "{{shown, number}} of {{count, number}} artists",
+    "books_one": "{{shown, number}} of {{count, number}} book",
+    "books_other": "{{shown, number}} of {{count, number}} books"
   },
   "messages": {
     "offline": "Can't reach your server",

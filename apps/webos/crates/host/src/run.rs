@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use pley_base::time;
 use pley_base::{DisplayList, Point, PointerEvent, TextShaper, Tier};
 use pley_core::{Device, Http, Store, Tasks};
-use pley_gfx::{DiskCacheConfig, ImageCache, ImageCacheConfig, Renderer};
+use pley_gfx::{DiskCacheConfig, GfxError, Gpu, ImageCache, ImageCacheConfig, Renderer};
 use pley_platform::{Platform, PlatformEvent};
 use pley_shell::{AppEvent, AppState, NavCommand, Route, Shell};
 use pley_text::{FontSet, TextEngine};
@@ -19,6 +19,7 @@ use pley_ui::{FrameInput, FrameOutput, InputEvent, Ui, UiState};
 
 use crate::App;
 use crate::args::Args;
+use crate::frame_rate::FrameRate;
 use crate::script;
 
 /// The capability probe runs this long after the first frame (`PROBE_AFTER_MS`), so the first
@@ -36,20 +37,20 @@ const EXIT_FLUSH: Duration = Duration::from_secs(1);
 pub fn assets_dir() -> PathBuf {
     let beside = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|d| d.join("assets")));
     match beside {
-        Some(dir) if cfg!(feature = "tv") || dir.join("fonts").is_dir() => dir,
+        Some(dir) if cfg!(feature = "packaged") || dir.join("fonts").is_dir() => dir,
         _ => repository_assets(),
     }
 }
 
 /// The repository's `apps/webos/assets`, for the simulator and the tests.
-#[cfg(not(feature = "tv"))]
+#[cfg(not(feature = "packaged"))]
 fn repository_assets() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets")
 }
 
-/// The TV's build never names this machine's folders (`cargo xtask check` fails on them): its
+/// A packaged build never names this machine's folders (`cargo xtask check` fails on them): its
 /// assets are beside the binary, else in the working folder.
-#[cfg(feature = "tv")]
+#[cfg(feature = "packaged")]
 fn repository_assets() -> PathBuf {
     PathBuf::from("assets")
 }
@@ -63,13 +64,21 @@ fn gpu_budget(tier: Tier) -> usize {
     }
 }
 
+/// What the command line asked to be told: on the terminal, or in the log of a packaged app, which
+/// has none.
+macro_rules! say {
+    ($($what:tt)*) => {
+        if cfg!(feature = "packaged") { log::info!($($what)*) } else { println!($($what)*) }
+    };
+}
+
 /// One frame's costs, for `--stats`.
 #[derive(Clone, Copy, Debug, Default)]
 struct FrameCost {
     /// The display list's builds (one to three) and the time they took, in ms.
     builds: usize,
     build: f64,
-    /// The renderer's quads, then its GL calls, in ms.
+    /// The renderer's quads, then the GPU's calls, in ms.
     batch: f64,
     submit: f64,
     draw_calls: usize,
@@ -105,19 +114,14 @@ impl Stats {
             format!("mean {mean:.2} ms, p95 {:.2} ms, p99 {:.2} ms, max {:.2} ms", at(95), at(99), s[s.len() - 1])
         };
         match self.first_frame {
-            Some(t) => println!("first frame after {:.0} ms", (t - self.started) * 1e3),
-            None => println!("no frame drawn"),
+            Some(t) => say!("first frame after {:.0} ms", (t - self.started) * 1e3),
+            None => say!("no frame drawn"),
         }
-        println!(
-            "{} frames; display list: {}; render: {}",
-            self.frames.len(),
-            ms(|f| f.build),
-            ms(|f| f.batch + f.submit)
-        );
-        println!("  renderer's quads: {}; its GL calls: {}", ms(|f| f.batch), ms(|f| f.submit));
+        say!("{} frames; display list: {}; render: {}", self.frames.len(), ms(|f| f.build), ms(|f| f.batch + f.submit));
+        say!("  renderer's quads: {}; the GPU's calls: {}", ms(|f| f.batch), ms(|f| f.submit));
         let most = |of: fn(&FrameCost) -> usize| self.frames.iter().map(of).max().unwrap_or(0);
         let rebuilt = self.frames.iter().filter(|f| f.builds > 1).count();
-        println!(
+        say!(
             "  built again in {rebuilt} frames; draw calls up to {}, quads up to {}; {} pictures uploaded, \
              {} KiB at most in a frame",
             most(|f| f.draw_calls),
@@ -128,8 +132,8 @@ impl Stats {
         let mut slowest: Vec<(usize, &FrameCost)> = self.frames.iter().enumerate().collect();
         slowest.sort_by(|a, b| b.1.total().total_cmp(&a.1.total()));
         for (i, f) in slowest.into_iter().take(5) {
-            println!(
-                "  frame {i}: {:.2} ms: {} build(s) {:.2} ms, quads {:.2} ms, GL {:.2} ms, {} draws, {} uploads ({} KiB)",
+            say!(
+                "  frame {i}: {:.2} ms: {} build(s) {:.2} ms, quads {:.2} ms, GPU {:.2} ms, {} draws, {} uploads ({} KiB)",
                 f.total(),
                 f.builds,
                 f.build,
@@ -144,7 +148,8 @@ impl Stats {
 }
 
 /// Builds one frame: the shell draws the page and everything around it; the navigation it asked
-/// for is carried out after. Whether the page on top changed.
+/// for is carried out after. The frame-rate counter, when Settings shows it, is drawn over them
+/// all. Whether the page on top changed.
 #[allow(clippy::too_many_arguments)]
 fn build(
     ui_state: &mut UiState,
@@ -155,9 +160,13 @@ fn build(
     input: FrameInput,
     shell: &mut Shell,
     state: &mut AppState,
+    frame_rate: Option<&FrameRate>,
 ) -> (FrameOutput, bool) {
     let mut ui = Ui::new(ui_state, list, shaper, images, scale, &input);
     shell.frame(&mut ui, state);
+    if let Some(rate) = frame_rate {
+        rate.draw(&mut ui);
+    }
     let out = ui.finish();
     let changed = shell.finish(state, ui_state, input.time);
     // Audio Guidance: what gained focus, after a page's name, then what was announced.
@@ -167,29 +176,40 @@ fn build(
     (out, changed)
 }
 
-/// The first page and, for `--route`, the page opened over it.
+/// The first page and the page opened over it: `--route`'s, else the player where it was when the
+/// system ended the app.
 fn first_pages(state: &AppState, asked: Option<&str>) -> Result<(Route, Option<Route>), String> {
     let start = state.start_route();
-    let Some(asked) = asked else { return Ok((start, None)) };
+    let left = state.take_left_playing(&start);
+    let Some(asked) = asked else { return Ok((start, left)) };
     let route = Route::parse(asked).ok_or_else(|| format!("no such page: {asked}"))?;
     // A page of the rail starts the stack; any other opens over the start (Back then works).
     Ok(if route.is_rail_page() || start != Route::Home { (route, None) } else { (start, Some(route)) })
 }
 
-/// Runs `app` on `platform` until it is left or closed. `plug` plugs the drive in or pulls it out
-/// for the script's `drive:in` and `drive:out` (the simulator's drive; nothing on the TV).
-#[allow(clippy::too_many_arguments)]
-pub fn run(
-    app: &App,
-    mut platform: impl Platform,
-    device: Arc<dyn Device>,
-    store: Store,
-    http: Http,
-    args: &Args,
-    started: f64,
-    left: Arc<AtomicBool>,
-    plug: &dyn Fn(bool),
-) -> Result<(), String> {
+/// What the frame loop starts with.
+pub struct Start<'a> {
+    pub device: Arc<dyn Device>,
+    pub store: Store,
+    pub http: Http,
+    pub args: &'a Args,
+    /// When the app started, on its clock.
+    pub started: f64,
+    /// Set once the app is left by itself.
+    pub left: Arc<AtomicBool>,
+    /// Plugs the drive in or pulls it out for the script's `drive:in` and `drive:out` (the
+    /// simulator's drive; nothing elsewhere).
+    pub plug: &'a dyn Fn(bool),
+}
+
+/// Makes what draws on the platform's surface as it is now.
+pub type MakeGpu<'a> = &'a dyn Fn() -> Result<Box<dyn Gpu>, GfxError>;
+
+/// Runs `app` on `platform`, drawing with what `gpu` makes (again, when the platform's surface is
+/// made anew), until it is left or closed.
+pub fn run(app: &App, mut platform: impl Platform, gpu: MakeGpu, start: Start) -> Result<(), String> {
+    let Start { device, store, http, args, started, left, plug } = start;
+    let first_gpu = gpu().map_err(|e| e.to_string())?;
     let waker = platform.waker();
     let tier = args.tier.unwrap_or_else(|| device.tier());
     // This thread draws: the language it shows is the app's, on every thread.
@@ -206,12 +226,14 @@ pub fn run(
     {
         // The TV's other faces are indexed off the main thread, before a title needs one.
         let engine = engine.clone();
-        let _ =
-            std::thread::Builder::new().name("pley-fonts".into()).spawn(move || engine.fonts().index_system_fonts());
+        let _ = std::thread::Builder::new().name("pley-fonts".into()).spawn(move || {
+            let faces = engine.fonts().index_system_fonts();
+            log::info!("the system has {faces} faces for other scripts");
+        });
     }
     let (w, h) = platform.surface_size();
     let mut renderer =
-        Renderer::new(platform.gl(), engine.clone(), (w, h), platform.scale()).map_err(|e| format!("{e:?}"))?;
+        Renderer::new(first_gpu, engine.clone(), (w, h), platform.scale()).map_err(|e| format!("{e:?}"))?;
     let config = ImageCacheConfig {
         gpu_budget: gpu_budget(tier),
         disk: Some(DiskCacheConfig {
@@ -225,6 +247,12 @@ pub fn run(
 
     let (device_tx, device_rx) = mpsc::channel();
     device.subscribe(device_tx);
+    let reporter = state.reporter();
+    platform.before_suspend(Box::new(move |limit| {
+        if !reporter.flush(limit) {
+            log::warn!("a report was still on its way to the server");
+        }
+    }));
 
     let mut shell = Shell::new((app.screens)());
     let (first, over) = first_pages(&state, args.route.as_deref())?;
@@ -238,6 +266,7 @@ pub fn run(
         None => None,
     };
     let mut stats = Stats { started, ..Stats::default() };
+    let mut frame_rate: Option<FrameRate> = None;
     let mut list = DisplayList::default();
     let mut events = Vec::new();
     let mut wake_at: Option<f64> = Some(0.0);
@@ -245,6 +274,8 @@ pub fn run(
     let mut probed = false;
     let mut quiet_since: Option<f64> = None;
     let mut script_done_at: Option<f64> = None;
+    // A file the system asked for that waits to be played.
+    let mut opened: Option<PathBuf> = None;
 
     loop {
         // "Exit Pley?" answered Exit: the app ends here (LG's guide has an app's own exit popup
@@ -255,11 +286,18 @@ pub fn run(
         let now = time::now();
         let probe_due = first_frame.filter(|_| !probed).map(|t| t + PROBE_AFTER);
         let shooting = args.screenshot.is_some().then_some(now + 0.05);
-        let due =
-            [wake_at, state.next_due(), shell.next_due(), script.as_ref().and_then(|s| s.due()), probe_due, shooting]
-                .into_iter()
-                .flatten()
-                .reduce(f64::min);
+        let due = [
+            wake_at,
+            state.next_due(),
+            shell.next_due(),
+            script.as_ref().and_then(|s| s.due()),
+            probe_due,
+            shooting,
+            frame_rate.as_ref().and_then(FrameRate::due),
+        ]
+        .into_iter()
+        .flatten()
+        .reduce(f64::min);
         let timeout = due.map(|d| Duration::from_secs_f64((d - now).clamp(0.0, 3600.0)));
         platform.wait_events(timeout, &mut events);
 
@@ -284,6 +322,13 @@ pub fn run(
                     shell.visible(v, &mut state, &mut ui_state, now);
                 }
                 PlatformEvent::Resized(w, h) => renderer.resize(w, h, platform.scale()),
+                PlatformEvent::Remade => {
+                    if let Err(e) = gpu().and_then(|gpu| renderer.remake(gpu, &mut images)) {
+                        log::error!("nothing draws on the new surface: {e}");
+                        quit = !platform.remake();
+                    }
+                }
+                PlatformEvent::Open(path) => opened = Some(path),
                 PlatformEvent::Quit => quit = true,
             }
         }
@@ -303,6 +348,9 @@ pub fn run(
                 script_done_at = Some(now);
             }
         }
+        if let Some(path) = opened.take() {
+            opened = shell.open_file(path, &mut state, &mut ui_state);
+        }
         shell.filter_input(&mut input, now);
         shell.update(&mut state, &mut ui_state, now);
         if shell.exited() && left.load(Ordering::SeqCst) {
@@ -315,12 +363,30 @@ pub fn run(
             state.probe_caps(false);
         }
 
+        if state.settings().show_frame_rate {
+            let page = shell.top_route().map_or("", Route::name);
+            frame_rate.get_or_insert_default().close(now, page);
+        } else {
+            frame_rate = None;
+        }
+
+        let began = Instant::now();
         let waiting = renderer.prepare(&mut images);
         let t0 = Instant::now();
         let frame_input = FrameInput { time: now, events: input };
-        let (mut out, mut changed) =
-            build(&mut ui_state, &mut list, engine.as_ref(), &mut images, scale, frame_input, &mut shell, &mut state);
+        let (mut out, mut changed) = build(
+            &mut ui_state,
+            &mut list,
+            engine.as_ref(),
+            &mut images,
+            scale,
+            frame_input,
+            &mut shell,
+            &mut state,
+            frame_rate.as_ref(),
+        );
         let mut builds = 1;
+        let mut keyboard = out.system_keyboard;
         // Focus settled after drawing, or a new page came on top: draw again before presenting, so
         // no frame shows without focus or with the page before.
         for _ in 0..2 {
@@ -337,10 +403,16 @@ pub fn run(
                 FrameInput::at(now),
                 &mut shell,
                 &mut state,
+                frame_rate.as_ref(),
             );
+            keyboard |= out.system_keyboard;
+        }
+        if keyboard {
+            platform.show_keyboard();
         }
         let built = t0.elapsed();
         let drawn = renderer.render(&list, &mut images);
+        let work = began.elapsed().as_secs_f64();
         platform.set_pointer_visible(out.pointer_visible);
         if args.stats {
             stats.frames.push(FrameCost {
@@ -372,11 +444,14 @@ pub fn run(
             if ready && due {
                 let frame = platform.read_frame();
                 pley_gfx::screenshot::save_png(path, &frame).map_err(|e| format!("screenshot not written: {e}"))?;
-                println!("wrote {}", path.display());
+                say!("wrote {}", path.display());
                 break;
             }
         }
         platform.present();
+        if let Some(rate) = frame_rate.as_mut() {
+            rate.add(time::now(), work, wake_at.is_some_and(|t| t <= now));
+        }
         if first_frame.is_none() {
             first_frame = Some(time::now());
             stats.first_frame = first_frame;

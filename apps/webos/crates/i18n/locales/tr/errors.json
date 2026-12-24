@@ -1,4 +1,7 @@
 {
+  "start": {
+    "failed": "Pley başlatılamadı. Bu cihazı yeniden başlatın, ardından Pley uygulamasını tekrar açın."
+  },
   "network": {
     "cancelled": "iptal edildi",
     "timedOut": "zamanında yanıt gelmedi",

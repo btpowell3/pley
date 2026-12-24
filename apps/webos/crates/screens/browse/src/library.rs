@@ -240,7 +240,7 @@ impl Screen for LibraryScreen {
             Some(t) => t,
             None => {
                 let kept = kept_tab.as_deref().and_then(LibraryTab::parse);
-                let t = opening_tab(tabs, self.asked_tab, kept);
+                let t = opening_tab(tabs, self.asked_tab, kept, kept_view.is_some());
                 self.tab = Some(t);
                 self.opened = Some(t);
                 t
@@ -385,7 +385,7 @@ enum FilterLine {
 struct GridTab {
     view: LibraryQuery,
     kind: TileKind,
-    music: bool,
+    audio: bool,
     listing: Listing,
     filters: Resource<LibraryFilters>,
     /// The Year panel's labels, worked out when the filters come.
@@ -409,18 +409,18 @@ struct GridTab {
 
 impl GridTab {
     fn new(library: &Library, view: LibraryQuery, low: bool) -> GridTab {
-        let music = library.kind == LibraryKind::Music;
-        let kind = if music { TileKind::Square } else { TileKind::LibraryGrid };
+        let audio = library.kind.audio();
+        let kind = if audio { TileKind::Square } else { TileKind::LibraryGrid };
         let window_above = if low { WINDOW_ABOVE_LOW } else { WINDOW_ABOVE };
         let id = library.id;
         let filters = Resource::new(Some(snapshot_keys::filters(id)), move |api| {
-            if music { Ok(LibraryFilters::default()) } else { api.library_filters(id) }
+            if audio { Ok(LibraryFilters::default()) } else { api.library_filters(id) }
         });
         GridTab {
             listing: Listing::new(id, view.clone(), kind, window_above),
             view,
             kind,
-            music,
+            audio,
             filters,
             years: Vec::new(),
             grid: GridState::default(),
@@ -602,7 +602,7 @@ impl GridTab {
         // Each chip's name, label and button.
         let sort = sort_label(self.view.sort);
         let mut chips: Vec<(&'static str, &str, Button)> = vec![("sort", sort, Button::chip(sort).icon(sort_icon))];
-        if !self.music {
+        if !self.audio {
             let filter = t!("library.chips.filter");
             chips.push(("filter", filter, Button::chip(filter).icon(Icon::SlidersHorizontal)));
             let unwatched = t!("library.chips.unwatched");
@@ -989,7 +989,8 @@ struct RecRow {
     kind: TileKind,
     cells: Vec<Cell>,
     see_all: Option<SeeAll>,
-    continue_watching: bool,
+    /// Its titles can be taken out of it: Continue Watching, and Continue Listening.
+    removes: bool,
     /// Where the row is scrolled and focused, kept when the rows come again.
     state: RowState,
 }
@@ -1060,7 +1061,7 @@ impl RecommendedTab {
     }
 
     fn build_rows(&mut self, ui: &Ui, cx: &AppCx, library: &Library) {
-        let music = library.kind == LibraryKind::Music;
+        let audio = library.kind.audio();
         let hubs: Vec<Hub> = self.hubs.value().map(|h| h.hubs.clone()).unwrap_or_default();
         let mut states: std::collections::HashMap<String, RowState> =
             self.rows.drain(..).map(|r| (r.key, r.state)).collect();
@@ -1068,11 +1069,11 @@ impl RecommendedTab {
             .into_iter()
             .filter(|h| !h.items.is_empty())
             .map(|hub| {
-                let continue_watching = hub.continue_watching();
+                let (continue_watching, continue_listening) = (hub.continue_watching(), hub.continue_listening());
                 let see_all = see_all_of(&hub);
                 let kind = if continue_watching {
                     TileKind::Landscape
-                } else if music {
+                } else if audio {
                     TileKind::Square
                 } else {
                     TileKind::Poster
@@ -1089,7 +1090,7 @@ impl RecommendedTab {
                     title: hub.title,
                     kind,
                     cells,
-                    continue_watching,
+                    removes: continue_watching || continue_listening,
                 }
             })
             .collect();
@@ -1190,7 +1191,7 @@ impl RecommendedTab {
                     };
                 }
                 if let Some(cell) = r.actions.and_then(|k| row.cells.get(k)) {
-                    cx.tile_actions(cell.item.id, row.continue_watching);
+                    cx.tile_actions(cell.item.id, row.removes);
                 }
                 if let Some(k) = r.focused.filter(|k| *k < row.cells.len()) {
                     focused_at = Some((i, k));

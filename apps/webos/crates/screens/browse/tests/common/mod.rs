@@ -32,7 +32,16 @@ pub struct TestApp {
 impl TestApp {
     /// The app signed in to a new fake server as Alex, on Home (or wherever it starts).
     pub fn start() -> TestApp {
-        let server = FixtureServer::start_with(Options { scan_every: None, ..Options::default() }).unwrap();
+        TestApp::start_with(Options::default())
+    }
+
+    /// [`TestApp::start`], on a server with a library of audiobooks.
+    pub fn start_with_books() -> TestApp {
+        TestApp::start_with(Options { audiobooks: true, ..Options::default() })
+    }
+
+    fn start_with(options: Options) -> TestApp {
+        let server = FixtureServer::start_with(Options { scan_every: None, ..options }).unwrap();
         let device =
             Arc::new(FakeDevice::new(|| Box::new(SimEngine::new(SimClock::system()).0) as Box<dyn PlayerEngine>));
         let store = {

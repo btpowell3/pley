@@ -1,3 +1,6 @@
+use pley_base::Product;
+use pley_base::product::with_product;
+
 use super::*;
 use crate::device::scratch_dir;
 use crate::model::ProfileNeeds;
@@ -26,6 +29,23 @@ fn values_survive_reopening_and_leave_no_temporary_files() {
     again.remove("pley.server").unwrap();
     again.remove("pley.server").unwrap();
     assert_eq!(again.get::<String>("pley.server"), None);
+}
+
+#[cfg(windows)]
+#[test]
+fn a_value_another_program_has_open_for_a_moment_is_still_saved() {
+    use std::os::windows::fs::OpenOptionsExt;
+    const SHARE_READ: u32 = 1;
+    let s = store("store-held");
+    s.set("pley.server", "http://nas:7539").unwrap();
+    let scanner = std::fs::OpenOptions::new().read(true).share_mode(SHARE_READ).open(s.path("pley.server")).unwrap();
+    let done = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(80));
+        drop(scanner);
+    });
+    s.set("pley.server", "http://nas:7540").unwrap();
+    done.join().unwrap();
+    assert_eq!(s.get::<String>("pley.server").as_deref(), Some("http://nas:7540"));
 }
 
 #[test]
@@ -156,6 +176,10 @@ fn settings_keep_only_what_differs_from_the_defaults() {
         subtitle_size: SubtitleSize::Huge,
         date_format: pley_i18n::DateFormat::DmyDots,
         time_format: pley_i18n::TimeFormat::Hours12,
+        without_dolby_vision: true,
+        match_frame_rate: FrameRateMatching::Always,
+        home_banner: HomeBanner::Featured,
+        show_frame_rate: true,
         ..Settings::default()
     };
     settings.passthrough.set(PassthroughFormat::TrueHd, PassthroughChoice::On);
@@ -167,7 +191,11 @@ fn settings_keep_only_what_differs_from_the_defaults() {
         serde_json::json!({
             "quality": "8m",
             "passthrough": {"truehd": "on"},
+            "without_dolby_vision": true,
+            "match_frame_rate": "always",
             "subtitle_size": "huge",
+            "home_banner": "featured",
+            "show_frame_rate": true,
             "date_format": "dmy-dots",
             "time_format": "12",
             "always_start_as": {"http://nas:7539": 4}
@@ -187,7 +215,9 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
         "reduce_motion": true,
         "passthrough": {"dts": "sometimes", "ac3": "off"},
         "date_format": "dd-mm",
-        "time_format": "24"
+        "time_format": "24",
+        "match_frame_rate": true,
+        "home_banner": "carousel"
     });
     let s = Settings::from_json(&v);
     assert_eq!(s.quality, "auto");
@@ -198,6 +228,33 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
     assert_eq!(s.passthrough.get(PassthroughFormat::Ac3), PassthroughChoice::Off);
     assert_eq!(s.date_format, pley_i18n::DateFormat::Auto);
     assert_eq!(s.time_format, pley_i18n::TimeFormat::Hours24);
+    assert_eq!(s.match_frame_rate, FrameRateMatching::Auto);
+    assert_eq!(s.home_banner, HomeBanner::Resume);
+}
+
+/// An LG TV keeps the banner it has always had, an Xbox starts without one as Android TV does, and
+/// each keeps only what differs from its own.
+#[test]
+fn the_home_banner_starts_as_each_app_does() {
+    let s = store("settings-banner");
+    assert_eq!(Settings::load(&s).home_banner, HomeBanner::Resume);
+    with_product(Product::Xbox, || {
+        assert_eq!(Settings::load(&s).home_banner, HomeBanner::Off);
+        let kept = |home_banner| Settings { home_banner, ..Settings::default() }.to_json();
+        assert_eq!(kept(HomeBanner::Off), serde_json::json!({}));
+        assert_eq!(kept(HomeBanner::Featured), serde_json::json!({"home_banner": "featured"}));
+    });
+}
+
+/// Auto switches the display for a video of 10 minutes or more, as on Android TV; one whose length
+/// isn't known counts as short.
+#[test]
+fn the_display_follows_long_videos_unless_told_otherwise() {
+    let lengths = [None, Some(0), Some(599_999), Some(600_000), Some(7_200_000)];
+    let follows = |choice: FrameRateMatching| lengths.map(|d| choice.follows(d));
+    assert_eq!(follows(FrameRateMatching::Auto), [false, false, false, true, true]);
+    assert_eq!(follows(FrameRateMatching::Always), [true; 5]);
+    assert_eq!(follows(FrameRateMatching::Off), [false; 5]);
 }
 
 /// Each profile's theme is kept apart, by server and profile, by the ids of the theme and accent.
@@ -304,4 +361,57 @@ fn each_server_keeps_its_last_three_profiles() {
     }
     snaps.put("http://other:7539", 1, "home", &1).unwrap();
     assert_eq!(snaps.get::<i64>(server, 2, "home"), Some(2), "another server's profiles count apart");
+}
+
+/// Turns every byte over; refuses to when told to.
+struct Turned(bool);
+
+impl Seal for Turned {
+    fn seal(&self, bytes: &[u8]) -> Option<Vec<u8>> {
+        (!self.0).then(|| bytes.iter().map(|b| !b).collect())
+    }
+
+    fn open(&self, sealed: &[u8]) -> Option<Vec<u8>> {
+        Some(sealed.iter().map(|b| !b).collect())
+    }
+}
+
+#[test]
+fn a_sign_in_is_sealed_and_nothing_else_is() {
+    let dir = scratch_dir("store-sealed");
+    let (tokens, view) = (keys::tokens("http://nas:7539"), keys::LIVE_VIEW);
+    let on_disk = |s: &Store, key: &str| String::from_utf8_lossy(&fs::read(s.path(key)).unwrap()).into_owned();
+
+    // One kept before there was a seal is still read.
+    Store::open(&dir).unwrap().set(&tokens, "refresh-0").unwrap();
+    let s = Store::open_sealed(&dir, Box::new(Turned(false))).unwrap();
+    assert_eq!(s.get::<String>(&tokens).as_deref(), Some("refresh-0"));
+
+    s.set(&tokens, "refresh-1").unwrap();
+    s.set(view, "guide").unwrap();
+    assert!(!on_disk(&s, &tokens).contains("refresh"));
+    assert_eq!(on_disk(&s, view), "\"guide\"");
+    assert_eq!(s.get::<String>(&tokens).as_deref(), Some("refresh-1"));
+    // Without the seal it is absent, not nonsense.
+    assert_eq!(Store::open(&dir).unwrap().get::<String>(&tokens), None);
+}
+
+#[test]
+fn a_sign_in_that_cant_be_sealed_lasts_while_the_app_runs() {
+    let dir = scratch_dir("store-unsealed");
+    let tokens = keys::tokens("http://nas:7539");
+    let sealed = Store::open_sealed(&dir, Box::new(Turned(false))).unwrap();
+    sealed.set(&tokens, "refresh-1").unwrap();
+
+    let s = Store::open_sealed(&dir, Box::new(Turned(true))).unwrap();
+    s.set(&tokens, "refresh-2").unwrap();
+    assert_eq!(s.get::<String>(&tokens).as_deref(), Some("refresh-2"));
+    assert_eq!(s.keys(), std::slice::from_ref(&tokens));
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 0, "neither the token nor the one before is on the disk");
+    s.remove(&tokens).unwrap();
+    assert_eq!(s.get::<String>(&tokens), None);
+
+    s.set(&tokens, "refresh-3").unwrap();
+    s.clear();
+    assert!(s.get::<String>(&tokens).is_none() && s.keys().is_empty());
 }

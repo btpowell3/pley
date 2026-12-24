@@ -32,9 +32,9 @@ const PREVIEW_H: f32 = PREVIEW_W * 9.0 / 16.0;
 const NAME_GAP: f32 = 8.0;
 const CARD_H: f32 = CARD_PAD + PREVIEW_H + NAME_GAP + 18.0 + 2.0 + 2.0 * 17.0 + CARD_PAD;
 const ROW_GAP: f32 = 14.0;
-/// "Theme" and its hint under the title, then the cards.
+/// "Theme" and its hint under the title, then the cards, clear of them when the first one grows.
 const THEME_TITLE_Y: f32 = theme::SAFE_Y + 40.0;
-const GRID_Y: f32 = THEME_TITLE_Y + 30.0;
+const GRID_Y: f32 = THEME_TITLE_Y + 34.0;
 /// "Accent" and its hint under the cards, then the accents.
 const ACCENT_TITLE_Y: f32 = GRID_Y + 2.0 * CARD_H + ROW_GAP + 16.0;
 const ACCENTS_Y: f32 = ACCENT_TITLE_Y + 30.0;

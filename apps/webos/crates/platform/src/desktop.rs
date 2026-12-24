@@ -21,7 +21,7 @@ use glutin::context::{ContextApi, ContextAttributesBuilder, NotCurrentGlContext,
 use glutin::display::{GetGlDisplay, GlDisplay};
 use glutin::surface::{GlSurface, Surface, SwapInterval, WindowSurface};
 use glutin_winit::{DisplayBuilder, GlWindow};
-use pley_base::{Key, KeyEvent, Point, PointerEvent, Waker};
+use pley_base::{Key, KeyEvent, Point, PointerEvent, RgbaImage, Waker};
 use raw_window_handle::HasWindowHandle;
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
@@ -32,7 +32,7 @@ use winit::platform::pump_events::{EventLoopExtPumpEvents, PumpStatus};
 use winit::platform::scancode::PhysicalKeyExtScancode;
 use winit::window::{Window, WindowAttributes, WindowId};
 
-use crate::{Platform, PlatformEvent, VideoWindow};
+use crate::{Platform, PlatformEvent, VideoWindow, read_pixels};
 
 /// How the simulator's window is opened.
 #[derive(Clone, Debug)]
@@ -165,6 +165,11 @@ impl DesktopPlatform {
         Ok(DesktopPlatform { event_loop, state, gl: Arc::new(gl), waker })
     }
 
+    /// The GL context, current on this thread, with GLES 2.0 semantics.
+    pub fn gl(&self) -> Arc<glow::Context> {
+        self.gl.clone()
+    }
+
     /// The window, for what the trait doesn't cover (its title, focus).
     pub fn window(&self) -> &Window {
         &self.state.window
@@ -193,10 +198,6 @@ fn make_waker(proxy: EventLoopProxy<Wake>, pending: Arc<AtomicBool>) -> Waker {
 impl Platform for DesktopPlatform {
     fn surface_size(&self) -> (u32, u32) {
         self.state.size
-    }
-
-    fn gl(&self) -> Arc<glow::Context> {
-        self.gl.clone()
     }
 
     fn wait_events(&mut self, timeout: Option<Duration>, out: &mut Vec<PlatformEvent>) {
@@ -231,6 +232,10 @@ impl Platform for DesktopPlatform {
     fn quit(&mut self) {
         self.state.quit = true;
         self.state.window.set_visible(false);
+    }
+
+    fn read_frame(&mut self) -> RgbaImage {
+        read_pixels(&self.gl, self.state.size.0, self.state.size.1)
     }
 }
 

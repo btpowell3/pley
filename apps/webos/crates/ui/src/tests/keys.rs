@@ -102,6 +102,34 @@ fn focus_rests_400_ms_after_the_last_move_and_a_frame_comes_then() {
     assert_eq!(frames[0].output.wake_at, None);
 }
 
+#[test]
+fn a_shorter_rest_brings_its_own_frame_and_waits_out_a_held_key() {
+    let rested = RefCell::new(Vec::new());
+    let mut screen = |ui: &mut Ui| {
+        row(ui, "a", 210.0, 0..30, Group::row());
+        rested.borrow_mut().push((ui.time(), ui.rested_for(0.15)));
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    h.run(&[Step::Wait(1.0)], &mut screen);
+    let f = h.step(Step::Press(Key::Right), &mut screen);
+    assert_eq!(rested.borrow().last(), Some(&(1.0, false)));
+    assert!((f.output.wake_at.unwrap() - 1.15).abs() < 1e-9);
+    h.run(&[Step::Wait(1.0)], &mut screen);
+    let (time, ok) = *rested.borrow().last().unwrap();
+    assert!((time - 1.15).abs() < 1e-9 && ok);
+    // Held, focus never rests; it does once the key is let go.
+    h.step(Step::Down(Key::Right), &mut screen);
+    h.run(&[Step::Wait(0.42)], &mut screen);
+    rested.borrow_mut().clear();
+    h.step(Step::Repeat(Key::Right), &mut screen);
+    h.run(&[Step::Wait(0.3)], &mut screen);
+    assert!(rested.borrow().len() > 3 && rested.borrow().iter().all(|&(_, ok)| !ok));
+    h.step(Step::Up(Key::Right), &mut screen);
+    h.run(&[Step::Wait(1.0)], &mut screen);
+    assert_eq!(rested.borrow().last().map(|&(_, ok)| ok), Some(true));
+}
+
 /// A row of plain tiles whose first tile also takes long presses; activations, long presses,
 /// menus and presses are logged as "<what> <key>".
 fn logged(log: &RefCell<Vec<String>>) -> impl FnMut(&mut Ui) + '_ {

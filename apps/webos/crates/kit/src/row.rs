@@ -76,17 +76,33 @@ pub struct Row<'a> {
     x: f32,
     left: Edge,
     right: Edge,
+    up: Edge,
+    down: Edge,
+    enter: Option<u64>,
     long_press: bool,
 }
 
 /// The view a row's pointer nudges keep tiles whole in: right of the closed rail to the screen's
 /// edge (`nudge` in the TV app's `kit/row.tsx`).
-const POINTER_VIEW: (f32, f32) = (theme::RAIL_COLLAPSED, theme::CANVAS_W);
+fn pointer_view() -> (f32, f32) {
+    (theme::rail().collapsed, theme::CANVAS_W)
+}
 
 impl<'a> Row<'a> {
     /// A row of `kind` tiles with its top at `y`.
     pub fn new(kind: TileKind, y: f32) -> Row<'a> {
-        Row { kind, header: None, y, x: theme::GUTTER, left: Edge::Out, right: Edge::Stop, long_press: true }
+        Row {
+            kind,
+            header: None,
+            y,
+            x: theme::GUTTER,
+            left: Edge::Out,
+            right: Edge::Stop,
+            up: Edge::Pass,
+            down: Edge::Pass,
+            enter: None,
+            long_press: true,
+        }
     }
 
     /// With a header line.
@@ -107,6 +123,22 @@ impl<'a> Row<'a> {
     /// What Right past the last tile does (it stops by default).
     pub fn right_edge(self, edge: Edge) -> Row<'a> {
         Row { right: edge, ..self }
+    }
+
+    /// Where Up goes from its tiles (what is above, by default).
+    pub fn up_edge(self, edge: Edge) -> Row<'a> {
+        Row { up: edge, ..self }
+    }
+
+    /// Where Down goes from its tiles (what is below, by default).
+    pub fn down_edge(self, edge: Edge) -> Row<'a> {
+        Row { down: edge, ..self }
+    }
+
+    /// Focus comes into the row on the tile named `key` when it is drawn (the season shown), not on
+    /// the one it left.
+    pub fn enter_at(self, key: Option<u64>) -> Row<'a> {
+        Row { enter: key, ..self }
     }
 
     /// Whether OK held 500 ms is a long press on its tiles (on by default, for their actions).
@@ -195,7 +227,7 @@ impl<'a> Row<'a> {
             state.offset = self.offset_for(state.index, len);
             state.started = true;
         } else if focused_now && ui.pointer_mode() {
-            state.offset = nudge(state.offset, lo, lo + size.w, POINTER_VIEW.0, POINTER_VIEW.1, 0.0, max);
+            state.offset = nudge(state.offset, lo, lo + size.w, pointer_view().0, pointer_view().1, 0.0, max);
         } else if focused_now {
             state.offset = self.offset_for(state.index, len);
         }
@@ -222,7 +254,14 @@ impl<'a> Row<'a> {
 
         let y = self.tiles_y();
         let opts = if self.long_press { FocusOpts::default().long_press() } else { FocusOpts::default() };
-        let group = Group::row().edge(Dir::Left, self.left).edge(Dir::Right, self.right);
+        let mut group = Group::row()
+            .edge(Dir::Left, self.left)
+            .edge(Dir::Right, self.right)
+            .edge(Dir::Up, self.up)
+            .edge(Dir::Down, self.down);
+        if let Some(key) = self.enter {
+            group = group.enter_at(id.with(key));
+        }
         let mut slots: Vec<TileSlot> = Vec::with_capacity(d1 - d0);
         ui.group(id, group, |ui| {
             for i in d0..d1 {

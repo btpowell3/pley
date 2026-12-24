@@ -56,32 +56,32 @@ pub(crate) fn routes() -> Vec<Route> {
         free("GET", "/api/users/*/avatar", Need::AnyApp, avatar),
         locked("GET", "/api/libraries", Need::Scope(LIBRARY), |cx, state| {
             let shared = matches!(cx.query("order"), Some("shared"));
-            Ok(json(200, &libraries(cx.catalog(), state.profile(cx.caller().profile), shared)))
+            Ok(json(200, &libraries(cx, state.profile(cx.caller().profile), shared)))
         }),
         locked("PUT", "/api/me/libraries/order", Need::Scope(PLAY), library_order),
         locked("DELETE", "/api/me/libraries/order", Need::Scope(PLAY), |cx, state| {
             let me = cx.caller().profile;
             state.profile_mut(me).library_order = None;
             cx.shared.events.emit_to(me, &ServerEvent::LibrariesChanged);
-            Ok(json(200, &libraries(cx.catalog(), state.profile(me), false)))
+            Ok(json(200, &libraries(cx, state.profile(me), false)))
         }),
         locked("GET", "/api/libraries/*", Need::Scope(LIBRARY), |cx, _| {
             let id = cx.id(0)?;
-            let library = cx.catalog().library(id).ok_or_else(|| not_found(&format!("library {id} not found")))?;
+            let library = library(cx, id)?;
             Ok(json(200, library))
         }),
         locked("GET", "/api/libraries/*/items", Need::Scope(LIBRARY), listing),
         locked("GET", "/api/libraries/*/filters", Need::Scope(LIBRARY), filters),
         locked("GET", "/api/libraries/*/hubs", Need::Scope(LIBRARY), |cx, state| {
             let id = cx.id(0)?;
-            let library = cx.catalog().library(id).ok_or_else(|| not_found(&format!("library {id} not found")))?;
+            let library = library(cx, id)?;
             let hubs = library_hubs(cx, library, state.profile(cx.caller().profile));
             Ok(json(200, &json!({ "hubs": hubs })))
         }),
         locked("GET", "/api/libraries/*/collections", Need::Scope(LIBRARY), |cx, state| {
             let id = cx.id(0)?;
             let catalog = cx.catalog();
-            catalog.library(id).ok_or_else(|| not_found(&format!("library {id} not found")))?;
+            library(cx, id)?;
             let mut list: Vec<_> = catalog
                 .collections()
                 .iter()
@@ -149,6 +149,13 @@ pub(crate) fn routes() -> Vec<Route> {
         locked("GET", "/api/items/*", Need::Scope(LIBRARY), item),
         locked("GET", "/api/items/*/children", Need::Scope(LIBRARY), |cx, state| {
             let id = cx.id(0)?;
+            if let Some((refused, times)) = &mut state.children_refused
+                && *refused == id
+                && *times > 0
+            {
+                *times -= 1;
+                return Err(error(500, "internal", "the library can't be read"));
+            }
             let catalog = cx.catalog();
             catalog.item(id).ok_or_else(|| item_not_found(id))?;
             let profile = state.profile(cx.caller().profile);
@@ -240,9 +247,19 @@ fn artwork_cache(cx: &Cx<'_>) -> &'static str {
     if cx.query("v").is_some() { "private, max-age=31536000, immutable" } else { "private, max-age=300" }
 }
 
+/// Whether the app is told of what is in library `id`: of books only when it says it shows them.
+fn shown(cx: &Cx<'_>, id: i64) -> bool {
+    id != ids::AUDIOBOOKS || cx.books()
+}
+
+/// The library `id`; 404 for one the app isn't told of.
+fn library<'a>(cx: &'a Cx<'_>, id: i64) -> Result<&'a Library, Response> {
+    cx.catalog().library(id).filter(|_| shown(cx, id)).ok_or_else(|| not_found(&format!("library {id} not found")))
+}
+
 /// The libraries in the profile's order (or the shared one).
-fn libraries<'a>(catalog: &'a Catalog, profile: &Profile, shared: bool) -> Vec<&'a Library> {
-    let mut list: Vec<&Library> = catalog.libraries.iter().collect();
+fn libraries<'a>(cx: &'a Cx<'_>, profile: &Profile, shared: bool) -> Vec<&'a Library> {
+    let mut list: Vec<&Library> = cx.catalog().libraries.iter().filter(|l| shown(cx, l.id)).collect();
     if let (Some(order), false) = (&profile.library_order, shared) {
         list.sort_by_key(|l| order.iter().position(|id| *id == l.id).unwrap_or(usize::MAX));
     }
@@ -262,14 +279,14 @@ fn library_order(cx: &Cx<'_>, state: &mut State) -> Answer {
     if unique.len() != ids.len() {
         return Err(bad_request("a library is in the list twice"));
     }
-    let known: HashSet<i64> = cx.catalog().libraries.iter().map(|l| l.id).collect();
+    let known: HashSet<i64> = libraries(cx, state.profile(cx.caller().profile), true).iter().map(|l| l.id).collect();
     if unique != known {
         return Err(error(409, "conflict", "the list doesn't match the libraries"));
     }
     let me = cx.caller().profile;
     state.profile_mut(me).library_order = Some(ids);
     cx.shared.events.emit_to(me, &ServerEvent::LibrariesChanged);
-    Ok(json(200, &libraries(cx.catalog(), state.profile(me), false)))
+    Ok(json(200, &libraries(cx, state.profile(me), false)))
 }
 
 fn avatar(cx: &Cx<'_>) -> Answer {
@@ -324,7 +341,7 @@ const SORTS: [&str; 9] =
 fn listing(cx: &Cx<'_>, state: &mut State) -> Answer {
     let id = cx.id(0)?;
     let catalog = cx.catalog();
-    catalog.library(id).ok_or_else(|| not_found(&format!("library {id} not found")))?;
+    library(cx, id)?;
     let profile = state.profile(cx.caller().profile);
     let mut hasher = DefaultHasher::new();
     (id, cx.req.raw_query.as_deref().unwrap_or(""), profile.id, profile.version, ids::SERVER_VERSION).hash(&mut hasher);
@@ -467,7 +484,7 @@ fn range_choices(found: &HashSet<&'static str>) -> Vec<&'static str> {
 fn filters(cx: &Cx<'_>, _: &mut State) -> Answer {
     let id = cx.id(0)?;
     let catalog = cx.catalog();
-    let library = catalog.library(id).ok_or_else(|| not_found(&format!("library {id} not found")))?;
+    let library = library(cx, id)?;
     let items = catalog.top(id);
     let mut genres: Vec<&str> = items.iter().flat_map(|i| i.genres.iter().map(String::as_str)).collect();
     genres.sort_by_key(|g| g.to_lowercase());
@@ -476,7 +493,7 @@ fn filters(cx: &Cx<'_>, _: &mut State) -> Answer {
     years.sort_by(|a, b| b.cmp(a));
     years.dedup();
     let (mut resolutions, mut ranges) = (Vec::new(), Vec::new());
-    if library.kind != "music" {
+    if !audio(library) {
         let found: HashSet<&'static str> = items.iter().filter_map(|i| views::title_resolution(catalog, i)).collect();
         resolutions = offered(&found, &views::RESOLUTIONS);
         let found: HashSet<&'static str> = items.iter().filter_map(|i| views::title_range(catalog, i)).collect();
@@ -493,7 +510,8 @@ fn continue_watching<'a>(catalog: &'a Catalog, profile: &Profile, library: Optio
     let mut started_shows = HashSet::new();
     let mut last_per_show: HashMap<i64, (i64, i64)> = HashMap::new();
     for (&id, s) in &profile.states {
-        let Some(item) = catalog.item(id) else { continue };
+        // A book's parts have a row of their own.
+        let Some(item) = catalog.item(id).filter(|i| matches!(i.kind(), Kind::Movie | Kind::Episode)) else { continue };
         let show = (item.kind() == Kind::Episode).then_some(item.base.grandparent_id).flatten();
         if s.position_ms > 0 {
             rows.push((s.last_played_at.unwrap_or(0), id));
@@ -528,7 +546,30 @@ fn continue_watching<'a>(catalog: &'a Catalog, profile: &Profile, library: Optio
         .collect()
 }
 
-/// The newest of a library: movies, shows, or albums.
+/// Continue Listening: the books with a part started, or one finished and another still to hear,
+/// the one heard last first, but those taken out of it.
+fn continue_listening<'a>(catalog: &'a Catalog, profile: &Profile) -> Vec<&'a ItemDetail> {
+    let mut rows: Vec<(i64, &ItemDetail)> = catalog
+        .top(ids::AUDIOBOOKS)
+        .into_iter()
+        .filter(|book| {
+            let parts = catalog.children(book.id());
+            let heard = parts.iter().filter(|id| profile.state(**id).watched).count();
+            parts.iter().any(|id| profile.state(*id).position_ms > 0) || (heard > 0 && heard < parts.len())
+        })
+        .filter(|book| !views::hidden_from_continue(catalog, book, profile))
+        .map(|book| (views::state(catalog, book, profile).last_played_at.unwrap_or(0), book))
+        .collect();
+    rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.id().cmp(&b.1.id())));
+    rows.into_iter().map(|(_, book)| book).take(20).collect()
+}
+
+/// Libraries of what is heard rather than seen.
+fn audio(library: &Library) -> bool {
+    matches!(library.kind, "music" | "audiobooks")
+}
+
+/// The newest of a library: movies, shows, albums or audiobooks.
 fn recent<'a>(catalog: &'a Catalog, library: &Library, limit: usize) -> Vec<&'a ItemDetail> {
     let mut items: Vec<&ItemDetail> = if library.kind == "music" {
         catalog
@@ -563,8 +604,8 @@ fn hub(
     }
 }
 
-/// GET /api/hubs/home: Continue Watching, My List, then each library's
-/// newest, empty rows left out.
+/// GET /api/hubs/home: Continue Watching, Continue Listening, My List, then
+/// each library's newest, empty rows left out.
 fn home_hubs(cx: &Cx<'_>, profile: &mut Profile) -> Vec<Hub> {
     let catalog = cx.catalog();
     let opts = ListOpts { summaries: cx.summaries(), ..ListOpts::default() };
@@ -575,11 +616,16 @@ fn home_hubs(cx: &Cx<'_>, profile: &mut Profile) -> Vec<Hub> {
     if !watching.is_empty() {
         hubs.push(hub(catalog, "continue_watching".into(), "Continue Watching".into(), None, watching, profile, opts));
     }
+    let listening = if cx.books() { continue_listening(catalog, profile) } else { Vec::new() };
+    if !listening.is_empty() {
+        let title = "Continue Listening".into();
+        hubs.push(hub(catalog, "continue_listening".into(), title, None, listening, profile, opts));
+    }
     let mine: Vec<&ItemDetail> = listed.iter().take(20).filter_map(|id| catalog.item(*id)).collect();
     if !mine.is_empty() {
         hubs.push(hub(catalog, "my_list".into(), "My List".into(), None, mine, profile, opts));
     }
-    for library in libraries(catalog, profile, false) {
+    for library in libraries(cx, profile, false) {
         let items = recent(catalog, library, 20);
         if !items.is_empty() {
             let title = format!("Recently Added in {}", library.name);
@@ -613,7 +659,7 @@ fn library_hubs(cx: &Cx<'_>, library: &Library, profile: &Profile) -> Vec<Hub> {
     let catalog = cx.catalog();
     let opts = ListOpts { summaries: cx.summaries(), ..ListOpts::default() };
     let id = library.id;
-    let video = library.kind != "music";
+    let video = !audio(library);
     let top = catalog.top(id);
     let mut hubs = Vec::new();
     if video {
@@ -628,9 +674,14 @@ fn library_hubs(cx: &Cx<'_>, library: &Library, profile: &Profile) -> Vec<Hub> {
             opts,
         ));
     }
+    if library.kind == "audiobooks" {
+        let (key, title) = (format!("continue_listening:{id}"), "Continue Listening".into());
+        hubs.push(hub(catalog, key, title, Some(id), continue_listening(catalog, profile), profile, opts));
+    }
     let added_title = match library.kind {
         "shows" => "Recently Added Shows",
         "music" => "Recently Added Albums",
+        "audiobooks" => "Recently Added Books",
         _ => "Recently Added",
     };
     hubs.push(hub(
@@ -673,10 +724,10 @@ fn library_hubs(cx: &Cx<'_>, library: &Library, profile: &Profile) -> Vec<Hub> {
     hubs
 }
 
-/// The episode a show's or season's Play starts: in progress (a rewatch too),
-/// else the first unwatched, else the first.
+/// The episode a show's or season's Play starts, or the part a book's does:
+/// in progress (a rewatch too), else the first unwatched, else the first.
 fn on_deck<'a>(catalog: &'a Catalog, item: &ItemDetail, profile: &Profile) -> Option<&'a ItemDetail> {
-    if !matches!(item.kind(), Kind::Show | Kind::Season) {
+    if !matches!(item.kind(), Kind::Show | Kind::Season | Kind::Audiobook) {
         return None;
     }
     let episodes = catalog.leaves(item.id());
@@ -689,11 +740,11 @@ fn on_deck<'a>(catalog: &'a Catalog, item: &ItemDetail, profile: &Profile) -> Op
 }
 
 /// The episode after an episode (across seasons), the track after a track
-/// within its album.
+/// within its album, the part after a part of its book.
 fn next<'a>(catalog: &'a Catalog, item: &ItemDetail) -> Option<&'a ItemDetail> {
     let top = match item.kind() {
         Kind::Episode => item.base.grandparent_id?,
-        Kind::Track => item.base.parent_id?,
+        Kind::Track | Kind::Part => item.base.parent_id?,
         _ => return None,
     };
     let leaves = catalog.leaves(top);
@@ -733,12 +784,12 @@ fn item_image(cx: &Cx<'_>) -> Answer {
     let b = &item.base;
     let (owner, shape) = match cx.value(1) {
         "poster" => {
-            let shape =
-                if matches!(kind, Kind::Artist | Kind::Album | Kind::Track) { Shape::Square } else { Shape::Poster };
-            let owner = if matches!(kind, Kind::Episode | Kind::Track) { b.parent_id } else { Some(id) };
+            let square = matches!(kind, Kind::Artist | Kind::Album | Kind::Track | Kind::Audiobook | Kind::Part);
+            let shape = if square { Shape::Square } else { Shape::Poster };
+            let owner = if matches!(kind, Kind::Episode | Kind::Track | Kind::Part) { b.parent_id } else { Some(id) };
             (owner, shape)
         }
-        "backdrop" => {
+        "backdrop" if !matches!(kind, Kind::Audiobook | Kind::Part) => {
             let owner = match kind {
                 Kind::Season | Kind::Album | Kind::Extra => b.parent_id,
                 Kind::Episode | Kind::Track => b.grandparent_id,
@@ -804,7 +855,7 @@ fn person(cx: &Cx<'_>, state: &mut State) -> Answer {
     Ok(json(200, &PersonDetail { id, name: person.name.clone(), photo_url: person.photo_url(), credits }))
 }
 
-/// GET /api/search: titles (movies, shows and artists first), people, and
+/// GET /api/search: titles (movies, shows, artists and audiobooks first), people, and
 /// Live TV channels, up to `limit` of each.
 fn search(cx: &Cx<'_>, state: &mut State) -> Answer {
     let q = cx.query("q").unwrap_or("").trim().to_lowercase();
@@ -821,13 +872,14 @@ fn search(cx: &Cx<'_>, state: &mut State) -> Answer {
     let catalog = cx.catalog();
     let profile = state.profile(cx.caller().profile);
     let group = |kind: Kind| match kind {
-        Kind::Movie | Kind::Show | Kind::Artist => 0,
+        Kind::Movie | Kind::Show | Kind::Artist | Kind::Audiobook => 0,
         Kind::Album | Kind::Season => 1,
         _ => 2,
     };
     let mut found: Vec<(u8, u8, String, &ItemDetail)> = catalog
         .items()
-        .filter(|i| !matches!(i.kind(), Kind::Extra | Kind::Season) && matches(&i.base.title))
+        .filter(|i| !matches!(i.kind(), Kind::Extra | Kind::Season | Kind::Part) && matches(&i.base.title))
+        .filter(|i| shown(cx, i.base.library_id))
         .map(|i| {
             let title = i.base.title.to_lowercase();
             let rank = if title == q {
@@ -876,6 +928,7 @@ fn history(cx: &Cx<'_>, state: &mut State) -> Answer {
         .filter(|r| under.as_ref().is_none_or(|u| u.contains(&r.item_id)))
         .filter(|r| library.is_none_or(|l| catalog.item(r.item_id).is_some_and(|i| i.base.library_id == l)))
         .filter(|r| since.is_none_or(|s| r.viewed_at >= s))
+        .filter(|r| catalog.item(r.item_id).is_none_or(|i| shown(cx, i.base.library_id)))
         .collect();
     records.sort_by(|a, b| b.viewed_at.cmp(&a.viewed_at).then(b.id.cmp(&a.id)));
     let opts = ListOpts { summaries: cx.summaries(), ..ListOpts::default() };

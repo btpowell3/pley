@@ -1,0 +1,37 @@
+{
+  "kind": "Audiobook",
+  "actions": {
+    "play": "Play",
+    "pause": "Pause",
+    "resume": "Resume",
+    "listenAgain": "Listen again",
+    "fromStart": "From the start",
+    "markFinished": "Mark as finished",
+    "markUnfinished": "Mark as not finished"
+  },
+  "pages": {
+    "notFound": "Book not found",
+    "failed": "Couldn't load this book",
+    "nothingToPlay": "Nothing to play: this book has no parts.",
+    "by": "By {{names}}",
+    "readBy": "Read by {{names}}",
+    "and": "and",
+    "inSeries": "{{series}}, book {{place}}",
+    "parts": "Parts",
+    "chapters": "Chapters",
+    "chapter": "Chapter {{number}}",
+    "finished": "Finished",
+    "upTo": "Up to {{part}}",
+    "percentHeard": "{{percent}}% heard"
+  },
+  "player": {
+    "speed": "Speed",
+    "speedValue": "Speed {{speed}}",
+    "back": "Back 15 seconds",
+    "forward": "Forward 30 seconds"
+  },
+  "count": {
+    "parts_one": "{{count, number}} part",
+    "parts_other": "{{count, number}} parts"
+  }
+}

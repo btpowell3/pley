@@ -69,10 +69,17 @@ pub struct LoadRequest {
     pub container: Option<String>,
     pub video: Option<VideoFacts>,
     pub audio: Option<AudioFacts>,
+    /// Which of a file's audio tracks is to play, as `select_audio` takes it: an engine that can
+    /// starts with it. It is asked to switch all the same once it lists them.
+    pub audio_ordinal: Option<usize>,
     /// The item's duration, before the engine knows it.
     pub duration_hint_ms: Option<u64>,
     /// Play as soon as it can; false opens it paused (a seek preview kept, a stream prepared).
     pub autoplay: bool,
+    /// Let the display follow the video's frame rate, where the device can switch it
+    /// ([`crate::Device::matches_frame_rate`]): Settings' choice for a video, never asked of a
+    /// live channel or music.
+    pub match_frame_rate: bool,
 }
 
 impl LoadRequest {
@@ -85,8 +92,10 @@ impl LoadRequest {
             container: None,
             video: None,
             audio: None,
+            audio_ordinal: None,
             duration_hint_ms: None,
             autoplay: true,
+            match_frame_rate: false,
         }
     }
 }
@@ -128,6 +137,12 @@ pub enum EngineEvent {
         ahead_ms: u64,
     },
     Ended,
+    /// What [`PlayerEngine::queue_next`] or [`PlayerEngine::swap`] was given plays now, without a
+    /// gap: positions and events are its own from here on.
+    Next,
+    /// The sound plays at normal speed alone, whatever [`PlayerEngine::set_rate`] was told before
+    /// the engine knew it: it goes to a receiver as it is.
+    KeepsSpeed,
     /// The engine failed. `before_first_picture`: the load itself failed.
     Error {
         code: i32,
@@ -154,10 +169,18 @@ pub struct EngineStats {
     /// Frame counts, when the engine can tell (LG's pipeline can't).
     pub dropped_frames: Option<u64>,
     pub total_frames: Option<u64>,
+    /// The most frames dropped one after another since the source opened, when the engine can tell.
+    pub longest_drop: Option<u64>,
     /// How fast the TV's whole network receives, in bits per second: the fastest second of the
     /// last ten, where the engine doesn't say how fast its own downloads go. None while unknown,
     /// and from [`PlayerEngine::stats`]: [`PlayerEngine::network_bps`] says it.
     pub network_bps: Option<u64>,
+    /// The mode the TV is in and the range it is sent, "3840×2160 at 23.976 Hz · HDR10", when the
+    /// engine can tell (LG's pipeline can't).
+    pub display: Option<String>,
+    /// Who decodes the sound, "Passed through as TrueHD", when the engine can tell (LG's pipeline
+    /// can't).
+    pub audio_output: Option<String>,
     /// Anything else worth a line: label, value.
     pub extra: Vec<(String, String)>,
 }
@@ -174,6 +197,11 @@ pub trait PlayerEngine: Send {
     fn seek(&mut self, position_ms: u64);
     /// Plays at `rate` with sound; false when the engine can't.
     fn set_rate(&mut self, rate: f32) -> bool;
+    /// Whether sound that goes to a receiver as it is plays at other speeds than 1 too. Where it
+    /// doesn't, the server converts that sound for them.
+    fn speeds_passed_sound(&self) -> bool {
+        true
+    }
     /// Switches to the file's `ordinal`-th audio track; false when it can't.
     fn select_audio(&mut self, ordinal: usize) -> bool;
     /// Where the picture goes: none for the full screen, or a rectangle in dp
@@ -181,6 +209,40 @@ pub trait PlayerEngine: Send {
     fn set_video_rect(&mut self, rect: Option<Rect>);
     /// Closes the source; the engine may load again.
     fn unload(&mut self);
+    /// Opens `next` behind what plays, to go on into it without a gap ([`EngineEvent::Next`] says
+    /// when); none takes the last one back, as `load` and `unload` do. False when the engine can't:
+    /// the next source is then loaded once this one ends. Asked with none, it says whether the
+    /// engine can at all.
+    fn queue_next(&mut self, _next: Option<LoadRequest>) -> bool {
+        false
+    }
+    /// Plays the sound `ms` later than the picture (earlier below 0), for this source and the
+    /// next; false when the engine can't.
+    fn set_audio_delay(&mut self, _ms: i32) -> bool {
+        false
+    }
+    /// Whether the last picture stays on screen while [`PlayerEngine::load`] opens the next
+    /// stream, until that stream's own first picture ([`EngineEvent::FirstPicture`]). Automatic
+    /// then moves between qualities both ways (docs/QUALITY.md); on an engine that goes black in
+    /// between, as LG's pipeline does, it leaves a stream that plays well alone.
+    fn keeps_picture(&self) -> bool {
+        false
+    }
+    /// Goes on with `next`, the same video in another stream, once what plays reaches
+    /// `next.start_ms`, a few seconds ahead: what plays plays on until then while `next` opens
+    /// beside it, at the speed and the audio delay set. [`EngineEvent::Next`] says when it plays,
+    /// then its own `Loaded`, `AudioTracks` and `VideoInfo`. One that can't be opened is let go
+    /// without a word, and the player loads it after a while. None takes the last one back, as
+    /// `load`, `seek` and `unload` do. False when the engine can't: `next` is loaded instead.
+    fn swap(&mut self, _next: Option<LoadRequest>) -> bool {
+        false
+    }
+    /// How fast the player's own downloads come in, in kbps, by its last ones; none while it
+    /// can't tell. Asked twice a second while a video plays in Automatic, so it only reads what
+    /// the engine knows already.
+    fn download_kbps(&self) -> Option<f64> {
+        None
+    }
     /// The events since the last call, in order.
     fn events(&mut self) -> Vec<EngineEvent>;
     /// Where playing is, in ms of the file's time.

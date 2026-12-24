@@ -56,6 +56,40 @@ fn next_and_previous_change_channel_as_channel_up_and_down_do() {
     assert_eq!(app.watches(2), 1, "Next tuned more than once");
 }
 
+#[test]
+fn the_system_hears_which_channel_plays() {
+    let mut app = watching(ids::LIVE_CHANNEL, LiveCategory::All);
+    app.advance(0.5);
+    let said = app.device.take_now_playing();
+    let first = said.last().cloned().flatten().expect("nothing was said to play");
+    assert!(!first.music && !first.paused && first.next && first.previous && !first.skips, "{first:?}");
+    assert!(!first.title.is_empty() && app.device.now_at().is_none(), "{first:?}");
+    app.press(Key::Next);
+    assert!(tuned(&mut app, 2));
+    app.advance(0.5);
+    let second = app.device.take_now_playing().last().cloned().flatten().expect("the channel wasn't said");
+    assert_ne!(first.title, second.title);
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    assert_eq!(app.device.take_now_playing(), [None]);
+}
+
+#[test]
+fn a_channel_playing_as_the_tv_hides_the_app_is_kept_until_it_shows_again() {
+    let mut app = watching(ids::LIVE_CHANNEL, LiveCategory::Favorites);
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    app.shell.visible(true, &mut app.state, &mut app.ui, app.time);
+    assert_eq!(app.state.take_left_playing(&Route::Home), None);
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    let left = app.state.take_left_playing(&Route::Home);
+    let category = LiveCategory::Favorites;
+    assert_eq!(left, Some(Route::LivePlayer { channel_id: ids::LIVE_CHANNEL, category, pressed_at: 0.0 }));
+    // Where "Who's watching?" or a PIN comes first, it is forgotten.
+    app.shell.visible(true, &mut app.state, &mut app.ui, app.time);
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    assert_eq!(app.state.take_left_playing(&Route::Profiles), None);
+    assert_eq!(app.state.take_left_playing(&Route::Home), None);
+}
+
 /// The pictures of the 36 dp tuning ring the last frame drew, by their keys (which name the
 /// arc's angle).
 fn rings(app: &TestApp) -> Vec<u64> {

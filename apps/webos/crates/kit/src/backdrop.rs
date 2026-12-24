@@ -4,10 +4,11 @@
 //! least 85 % Bg: one from the left (Bg solid at 0, 92 % at 300, 85 % at 560, clear at 800) and one
 //! up from the bottom whose band depends on the page ([`BackdropScrim`]).
 //!
-//! It follows what the screen wants only once focus has rested (400 ms), and only once the new
-//! picture is in (or none of its addresses loads, or a second has passed): then it cross-fades in
-//! 300 ms, at once on Low-tier TVs and with Reduce motion. Until a picture comes, the title's
-//! placeholder gradient shows. The album page's faint art is [`faint_art`].
+//! It follows what the screen wants once focus has rested (400 ms), or at once where the screen
+//! says so ([`Backdrop::at_once`]), and only once the new picture is in (or none of its addresses
+//! loads, or a second has passed): then it cross-fades in 300 ms, at once on Low-tier TVs and with
+//! Reduce motion. Until a picture comes, the title's placeholder gradient shows. The album page's
+//! faint art is [`faint_art`].
 
 use pley_base::{ImageRequest, ImageState, Priority, Rect};
 use pley_ui::theme::{self, Ramp, TierExt};
@@ -90,12 +91,19 @@ pub const PICTURE_WAIT: f64 = 1.0;
 #[derive(Clone, Copy, Debug)]
 pub struct Backdrop {
     scrim: BackdropScrim,
+    at_once: bool,
 }
 
 impl Backdrop {
     /// A backdrop under `scrim`.
     pub fn new(scrim: BackdropScrim) -> Backdrop {
-        Backdrop { scrim }
+        Backdrop { scrim, at_once: false }
+    }
+
+    /// Follows what the screen wants without waiting for focus to rest: a hero turning to its next
+    /// title, which a key that moves no focus does too.
+    pub fn at_once(self, at_once: bool) -> Backdrop {
+        Backdrop { at_once, ..self }
     }
 
     /// Draws the backdrop full screen, heading for `wanted` (`None`: no picture, the page's Bg).
@@ -109,7 +117,7 @@ impl Backdrop {
         if state.front.is_none() && state.pending.is_none() {
             // The first backdrop shows at once.
             state.front = Some(Slot { art: wanted.cloned(), at: now });
-        } else if goal != heading && ui.rested() {
+        } else if goal != heading && (self.at_once || ui.rested()) {
             state.pending = Some((wanted.cloned(), now));
         }
         if let Some((art, since)) = &state.pending {

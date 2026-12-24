@@ -15,7 +15,7 @@ use pley_core::device::scratch_dir;
 use pley_core::media::{AudioTrack, MediaKind};
 use pley_core::model::PlaybackMode;
 use pley_core::task::Tasks;
-use pley_core::{CapsReport, Store};
+use pley_core::{CapsReport, StdFiles, Store};
 use pley_local::LocalServer;
 use pley_local::server::ITEM_ID;
 use pley_player::Reporter;
@@ -41,6 +41,20 @@ fn a_dolby_vision_profile_7_file_on_a_drive_plays_as_it_is() {
     assert_eq!(w.fake.modes(), [PlaybackMode::Auto]);
     assert_eq!(w.sim.loads().len(), 1);
     assert_eq!(w.c.state().phase, Phase::Playing);
+}
+
+#[test]
+fn sound_a_receiver_decodes_stays_at_normal_speed_with_no_server_to_convert_it() {
+    let mut film = file();
+    film.streams[1].codec = "truehd".into();
+    let mut w = on_drive(film, &[]);
+    w.sim.set_passes(&["truehd"]);
+    w.start();
+    w.open();
+    w.c.set_speed(1.5);
+    w.settle();
+    assert_eq!((w.c.state().speed, w.fake.requests().len(), w.sim.loads().len()), (1.0, 1, 1));
+    assert_eq!(w.notices, ["This sound plays at normal speed only."]);
 }
 
 #[test]
@@ -124,6 +138,17 @@ fn a_drives_picture_track_waiting_to_be_read_again_is_read_at_once_after_a_seek(
 }
 
 #[test]
+fn a_drives_film_that_drops_frames_plays_on() {
+    let mut w = on_drive(file(), &[]);
+    w.start();
+    w.open();
+    w.frames = Some((0, 0));
+    w.drop_frames(4, 0);
+    w.drop_frames(14, 130);
+    assert_eq!((w.fake.modes(), &w.c.state().phase), (vec![PlaybackMode::Auto], &Phase::Playing));
+}
+
+#[test]
 fn an_engine_error_asks_no_server_and_says_nothing_converts_it() {
     let mut w = on_drive(file(), &[]);
     w.start();
@@ -162,21 +187,24 @@ fn a_drives_audio_the_tv_cant_decode_says_nothing_converts_it() {
 
 #[test]
 fn a_drive_pulled_out_mid_play_says_so_not_that_a_server_is_away() {
-    let mut w = on_drive(file(), &[]);
-    w.start();
-    w.open();
-    // The file can't be read any more: the TV's network errors, the file tried again each time.
-    for _ in 0..10 {
-        if matches!(w.c.state().phase, Phase::Error { .. }) {
-            break;
-        }
-        w.sim.fail(2, "connection failed");
-        w.advance(100);
+    // The file can't be read any more: LG's player has a network error for it, the Xbox app's says
+    // that the file is gone. It is tried again each time.
+    for (code, why) in [(2, "connection failed"), (410, "gone")] {
+        let mut w = on_drive(file(), &[]);
+        w.start();
         w.open();
+        for _ in 0..10 {
+            if matches!(w.c.state().phase, Phase::Error { .. }) {
+                break;
+            }
+            w.sim.fail(code, why);
+            w.advance(100);
+            w.open();
+        }
+        let unreadable = Phase::Error { message: drive_unreadable().into(), can_retry: true, title: None };
+        assert_eq!(w.c.state().phase, unreadable, "{why}");
+        assert!(w.fake.questions().is_empty(), "{:?}", w.fake.questions());
     }
-    let unreadable = Phase::Error { message: drive_unreadable().into(), can_retry: true, title: None };
-    assert_eq!(w.c.state().phase, unreadable);
-    assert!(w.fake.questions().is_empty(), "{:?}", w.fake.questions());
 }
 
 #[test]
@@ -289,7 +317,7 @@ fn the_player_offers_a_drive_films_tracks_and_subtitle_files_and_its_hdr() {
     let store = Store::open(scratch_dir("player-drive-store")).unwrap();
     let report = CapsReport { caps: lg(), lines: Vec::new(), dv_containers: vec!["mp4".into(), "ts".into()] };
     let caps: CapsProbe = Arc::new(move || Some(report.clone()));
-    let server = Arc::new(LocalServer::new(film, dir.clone(), store, caps.clone()));
+    let server = Arc::new(LocalServer::new(film, dir.clone(), Arc::new(StdFiles), store, caps.clone()));
     let (engine, sim) = SimEngine::new(SimClock::manual());
     let mut env = PlayerEnv::new(server, Tasks::with_threads(2, Waker::noop()), Reporter::new(), caps, "webos-abc");
     env.keyed_urls = false;

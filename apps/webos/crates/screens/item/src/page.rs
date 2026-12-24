@@ -14,6 +14,7 @@ use pley_core::model::{
 };
 use pley_core::requests::may_ask;
 use pley_i18n::t;
+use pley_ui::theme;
 
 use crate::words::{self, join, medium_date, year_range};
 
@@ -461,14 +462,105 @@ pub fn cast_and_crew(d: &ItemDetail, crew: &[CrewLine]) -> Vec<PersonTile> {
     out
 }
 
-/// The season a show page opens on: the next episode's, else the first that isn't Specials, else
-/// the first (`defaultSeason`).
-pub fn default_season(seasons: &[ItemSummary], on_deck: Option<&ItemSummary>) -> Option<i64> {
+/// The most numbered seasons a show lists first season first ([`season_order`]).
+const MANY_SEASONS: usize = 12;
+
+/// Whether a season is one of a show's numbered ones, not its Specials.
+fn numbered(season: &ItemSummary) -> bool {
+    season.index.unwrap_or(1) > 0
+}
+
+/// The order a show's seasons are listed in (`seasonOrder`): the server's, the first season first.
+/// A show with more than [`MANY_SEASONS`] lists the newest first, so the seasons still coming out
+/// aren't a long way along the row, and Specials, which the server puts first, go last.
+pub fn season_order(seasons: &[ItemSummary]) -> Vec<&ItemSummary> {
+    let (mut listed, specials): (Vec<_>, Vec<_>) = seasons.iter().partition(|s| numbered(s));
+    if listed.len() <= MANY_SEASONS {
+        return seasons.iter().collect();
+    }
+    listed.reverse();
+    listed.extend(specials);
+    listed
+}
+
+/// The most what follows a title's buttons comes nearer them ([`HeroFit::closer`]): the room for a
+/// round button's label and 8 dp stay between them (`CloserMost`).
+const CLOSER_MOST: f32 = theme::ROW_GAP;
+/// A caption of the hero (time left, genres, credits) with the gap over it (`CaptionRoom`).
+pub const CAPTION_ROOM: f32 = 25.0;
+
+/// How the hero makes room for what follows its buttons (`HeroFit`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HeroFit {
+    /// The summary's lines.
+    pub lines: u16,
+    /// Whether the line of who made it and who is in it shows.
+    pub credits: bool,
+    /// How much nearer the buttons what follows comes.
+    pub closer: f32,
+}
+
+/// The fit of a summary of `wanted` lines and the credits line (with `credits`) in `room`, so that
+/// what follows the buttons shows whole above the screen's bottom edge (`fitIn`). Where they don't
+/// fit, the room under the buttons closes up first; then the summary gives up its third line; then
+/// the credits go, before its second; one line stays.
+pub fn hero_fit(room: f32, wanted: u16, credits: bool) -> HeroFit {
+    let needs = |lines: u16, credits: bool| {
+        theme::BODY_LARGE.line_height * f32::from(lines) + if credits { CAPTION_ROOM } else { 0.0 }
+    };
+    let fit = |lines: u16, credits: bool| {
+        let closer = (needs(lines, credits) - room).max(0.0);
+        (closer <= CLOSER_MOST).then_some(HeroFit { lines, credits, closer })
+    };
+    let first = |lines: u16| {
+        // The credits stay while the summary has two lines with them.
+        let with = (credits && (lines > 1 || wanted <= 1)).then(|| fit(lines, true)).flatten();
+        with.or_else(|| if !credits || lines <= 2 { fit(lines, false) } else { None })
+    };
+    let least = wanted.min(1);
+    // Nothing fits (a long title, a request, a time left): what follows is as near as it comes.
+    (least..=wanted).rev().find_map(first).unwrap_or(HeroFit { lines: least, credits: false, closer: CLOSER_MOST })
+}
+
+/// Whether a show's seasons are shown by their posters: some season has one of its own. The server
+/// gives a season without one its show's poster, the same address for each, so the seasons'
+/// addresses all match (or are all missing) only when none has its own (`seasonPosters`).
+pub fn season_posters(seasons: &[ItemSummary]) -> bool {
+    let address = |s: &ItemSummary| s.poster_url.clone().filter(|u| !u.is_empty());
+    seasons.windows(2).any(|pair| address(&pair[0]) != address(&pair[1]))
+}
+
+/// The season a show page opens on, of those it lists ([`season_order`]): the next episode's while
+/// the show is being watched ([`underway`]), else the first listed that isn't Specials (the newest
+/// of a long show), else the first (`defaultSeason`).
+pub fn default_season(seasons: &[&ItemSummary], on_deck: Option<&ItemSummary>) -> Option<i64> {
     on_deck
-        .and_then(|e| e.parent_id)
+        .filter(|next| underway(seasons, next))
+        .and_then(|next| next.parent_id)
         .filter(|id| seasons.iter().any(|s| s.id == *id))
-        .or_else(|| seasons.iter().find(|s| s.index.unwrap_or(1) > 0).map(|s| s.id))
+        .or_else(|| seasons.iter().find(|s| numbered(s)).map(|s| s.id))
         .or_else(|| seasons.first().map(|s| s.id))
+}
+
+/// Whether `next` is an episode the profile has got to: one it started, or the next of a show it
+/// has watched some of and not all. For a show not started, or watched to its end, the server
+/// answers with the first episode, which Play starts but which says nothing of where the seasons
+/// open: a long show's would open on Season 1, at the far end of its row. Seasons that don't say
+/// how many of their episodes are watched leave nothing to tell by, and the server's answer stands.
+fn underway(seasons: &[&ItemSummary], next: &ItemSummary) -> bool {
+    if next.user_state.position_ms > 0 {
+        return true;
+    }
+    let mut counted = seasons.iter().filter(|s| s.leaf_count.is_some()).peekable();
+    if counted.peek().is_none() {
+        return true;
+    }
+    let (mut some_watched, mut some_left) = (false, false);
+    for s in counted {
+        some_watched |= s.viewed_leaf_count.unwrap_or(0) > 0;
+        some_left |= pley_core::format::unwatched_count(s) > 0;
+    }
+    some_watched && some_left
 }
 
 /// The hero's title: an episode's or season's show, else the title itself.
@@ -811,15 +903,132 @@ mod tests {
         assert_eq!(info[0].title.as_deref(), Some("Version 1"));
     }
 
+    /// Season `index` of a show, `id` its number and 30; ten episodes, `seen` of them watched.
+    fn season(index: i64, seen: i64) -> ItemSummary {
+        ItemSummary {
+            id: 30 + index,
+            kind: ItemKind::Season,
+            index: Some(index),
+            leaf_count: Some(10),
+            viewed_leaf_count: Some(seen),
+            ..ItemSummary::default()
+        }
+    }
+
+    /// An episode of season `index`, left at `position_ms`.
+    fn episode_of(index: i64, position_ms: i64) -> ItemSummary {
+        ItemSummary {
+            kind: ItemKind::Episode,
+            parent_id: Some(30 + index),
+            user_state: UserState { position_ms, ..UserState::default() },
+            ..ItemSummary::default()
+        }
+    }
+
+    fn order(seasons: &[ItemSummary]) -> Vec<i64> {
+        season_order(seasons).iter().map(|s| s.index.unwrap()).collect()
+    }
+
     #[test]
-    fn a_show_opens_on_its_next_episodes_season() {
-        let season = |id, index| ItemSummary { id, index: Some(index), ..ItemSummary::default() };
-        let seasons = [season(1, 0), season(2, 1), season(3, 2)];
-        let next = ItemSummary { parent_id: Some(3), ..ItemSummary::default() };
-        assert_eq!(default_season(&seasons, Some(&next)), Some(3));
-        assert_eq!(default_season(&seasons, None), Some(2));
-        assert_eq!(default_season(&seasons[..1], None), Some(1));
-        assert_eq!(default_season(&[], None), None);
+    fn more_than_twelve_seasons_are_listed_newest_first_with_specials_last() {
+        let show = |last| (0..=last).map(|i| season(i, 0)).collect::<Vec<_>>();
+        assert_eq!(order(&show(12)), (0..=12).collect::<Vec<_>>());
+        assert_eq!(order(&show(13)), (1..=13).rev().chain([0]).collect::<Vec<_>>());
+        assert_eq!(order(&show(13)[1..]), (1..=13).rev().collect::<Vec<_>>());
+        assert_eq!(order(&[]), Vec::<i64>::new());
+    }
+
+    fn fit(room: f32, wanted: u16, credits: bool) -> (u16, bool, f32) {
+        let f = hero_fit(room, wanted, credits);
+        (f.lines, f.credits, f.closer)
+    }
+
+    #[test]
+    fn with_room_the_hero_gives_nothing_up() {
+        assert_eq!(CAPTION_ROOM, 8.0 + theme::CAPTION.line_height);
+        assert_eq!(fit(91.0, 3, true), (3, true, 0.0));
+        assert_eq!(fit(66.0, 3, false), (3, false, 0.0));
+    }
+
+    #[test]
+    fn the_room_under_the_buttons_closes_up_before_a_line_goes() {
+        assert_eq!(fit(80.0, 3, true), (3, true, 11.0));
+        assert_eq!(fit(63.0, 3, true), (3, true, 28.0));
+    }
+
+    #[test]
+    fn the_third_line_goes_before_the_credits_and_the_credits_before_the_second() {
+        assert_eq!(fit(60.0, 3, true), (2, true, 9.0));
+        assert_eq!(fit(40.0, 3, true), (2, false, 4.0));
+        assert_eq!(fit(10.0, 3, true), (1, false, 12.0));
+        assert_eq!(fit(30.0, 3, false), (2, false, 14.0));
+    }
+
+    #[test]
+    fn a_short_summary_asks_for_no_more_than_its_lines() {
+        assert_eq!(fit(47.0, 1, true), (1, true, 0.0));
+        assert_eq!(fit(10.0, 1, true), (1, false, 12.0));
+        assert_eq!(fit(20.0, 0, true), (0, true, 5.0));
+        assert_eq!(fit(-10.0, 0, true), (0, false, 10.0));
+    }
+
+    #[test]
+    fn where_nothing_fits_one_line_stays_and_what_follows_is_as_near_as_it_comes() {
+        assert_eq!(fit(-20.0, 3, true), (1, false, 28.0));
+        assert_eq!(fit(-40.0, 0, true), (0, false, 28.0));
+    }
+
+    #[test]
+    fn seasons_show_their_posters_when_one_has_its_own() {
+        let show = |posters: &[Option<&str>]| {
+            let of = |p: &Option<&str>| ItemSummary { poster_url: p.map(Into::into), ..ItemSummary::default() };
+            season_posters(&posters.iter().map(of).collect::<Vec<_>>())
+        };
+        assert!(show(&[Some("/show"), Some("/season")]));
+        assert!(show(&[Some("/show"), Some("/show"), Some("/season")]));
+        assert!(show(&[None, Some("/season")]));
+        // The show's own for each, or none.
+        assert!(!show(&[Some("/show"), Some("/show")]));
+        assert!(!show(&[None, Some(""), None]));
+        // One season has nothing to choose from.
+        assert!(!show(&[Some("/season")]));
+        assert!(!show(&[]));
+    }
+
+    #[test]
+    fn a_show_opens_on_its_next_episodes_season_while_it_is_being_watched() {
+        let show = |seen: &[(i64, i64)]| {
+            let of = |i| seen.iter().find(|s| s.0 == i).map_or(0, |s| s.1);
+            (0..=13).map(|i| season(i, of(i))).collect::<Vec<_>>()
+        };
+        let opens = |seasons: &[ItemSummary], next: Option<&ItemSummary>| {
+            default_season(&season_order(seasons), next).map(|id| id - 30)
+        };
+        // Not started: the server's next episode is only its first. The newest of a long show.
+        assert_eq!(opens(&show(&[]), Some(&episode_of(1, 0))), Some(13));
+        assert_eq!(opens(&show(&[]), None), Some(13));
+        // Its first episode started.
+        assert_eq!(opens(&show(&[]), Some(&episode_of(1, 60_000))), Some(1));
+        // Some watched and some not: the next episode's.
+        assert_eq!(opens(&show(&[(1, 10), (2, 3)]), Some(&episode_of(2, 0))), Some(2));
+        // Watched to its end.
+        let all: Vec<_> = (0..=13).map(|i| (i, 10)).collect();
+        assert_eq!(opens(&show(&all), Some(&episode_of(1, 0))), Some(13));
+        // A next episode of a season the page doesn't list.
+        assert_eq!(opens(&show(&[(1, 10)]), Some(&episode_of(40, 0))), Some(13));
+    }
+
+    #[test]
+    fn a_short_show_not_started_opens_on_its_first_season_not_its_specials() {
+        let seasons = [season(0, 0), season(1, 0), season(2, 0)];
+        let opens = |seasons: &[ItemSummary], next: Option<&ItemSummary>| default_season(&season_order(seasons), next);
+        assert_eq!(opens(&seasons, None), Some(31));
+        assert_eq!(opens(&seasons, Some(&episode_of(0, 0))), Some(31));
+        assert_eq!(opens(&seasons[..1], None), Some(30));
+        assert_eq!(opens(&[], None), None);
+        // Seasons that don't say how much of them is watched: the server's answer stands.
+        let uncounted = seasons.map(|s| ItemSummary { leaf_count: None, viewed_leaf_count: None, ..s });
+        assert_eq!(opens(&uncounted, Some(&episode_of(2, 0))), Some(32));
     }
 
     #[test]

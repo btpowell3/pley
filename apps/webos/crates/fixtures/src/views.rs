@@ -44,8 +44,8 @@ impl FileFilter {
     }
 }
 
-/// An item's state for a profile; shows, seasons, artists and albums from
-/// their episodes or tracks.
+/// An item's state for a profile; shows, seasons, artists, albums and
+/// audiobooks from their episodes, tracks or parts.
 pub(crate) fn state(catalog: &Catalog, item: &ItemDetail, profile: &Profile) -> UserState {
     if item.kind().playable() {
         return profile.state(item.id());
@@ -61,7 +61,7 @@ pub(crate) fn state(catalog: &Catalog, item: &ItemDetail, profile: &Profile) -> 
 }
 
 fn viewed(catalog: &Catalog, item: &ItemDetail, profile: &Profile) -> Option<i64> {
-    matches!(item.kind(), Kind::Show | Kind::Season)
+    matches!(item.kind(), Kind::Show | Kind::Season | Kind::Audiobook)
         .then(|| catalog.leaves(item.id()).iter().filter(|id| profile.state(**id).watched).count() as i64)
 }
 

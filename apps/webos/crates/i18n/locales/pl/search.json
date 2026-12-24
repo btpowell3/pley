@@ -30,7 +30,8 @@
     "episodes": "Odcinki",
     "artists": "Wykonawcy",
     "albums": "Albumy",
-    "tracks": "Utwory"
+    "tracks": "Utwory",
+    "audiobooks": "Audiobooki"
   },
   "channel": {
     "nothingNow": "Teraz nic w programie TV",

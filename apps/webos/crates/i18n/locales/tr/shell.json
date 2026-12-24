@@ -44,6 +44,7 @@
     "person": "Kişi {{id}}",
     "artist": "Sanatçı {{id}}",
     "album": "Albüm {{id}}",
+    "book": "Sesli kitap {{id}}",
     "discoverList": "Keşfet: {{list}}",
     "discoverSearch": "TMDB’de: {{query}}",
     "title": "TMDB’de {{kind}} {{id}}",

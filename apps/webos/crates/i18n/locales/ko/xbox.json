@@ -1,0 +1,140 @@
+{
+  "common": {
+    "keyboard": {
+      "system": "Xbox 키보드"
+    },
+    "stepper": {
+      "okResets": "A를 누르면 초기화"
+    }
+  },
+  "diagnostics": {
+    "facts": {
+      "lostOnRestart": "Xbox를 다시 시작하면 사라짐"
+    },
+    "lines": {
+      "panel": "TV: {{panel}}",
+      "tv": "Xbox: {{model}}"
+    }
+  },
+  "errors": {
+    "signIn": {
+      "unknownApp": "이 서버는 아직 Xbox용 Pley를 모릅니다. 서버를 업데이트하세요"
+    }
+  },
+  "library": {
+    "libraries": {
+      "movingHint": "방향 패드로 이동하고, A를 누르면 여기에 놓고, B를 누르면 되돌립니다"
+    }
+  },
+  "livetv": {
+    "details": {
+      "audioNotPlayed": "이 Xbox는 {{codec}} 오디오를 재생하지 못합니다.",
+      "videoNotPlayed": "이 Xbox는 {{codec}} 비디오를 재생하지 못합니다."
+    },
+    "engine": {
+      "said": "Xbox 플레이어 메시지: {{detail}}"
+    },
+    "page": {
+      "noneFavoritesBody": "채널에서 A를 길게 눌러 즐겨찾기에 추가하면 여기에서 찾을 수 있습니다."
+    },
+    "player": {
+      "hint": "▲▼ 채널 변경 · A: 채널 목록 · A 길게: 더 보기"
+    },
+    "trouble": {
+      "olderBody": "이 서버는 Xbox 자체 플레이어로 실시간 채널을 보낼 수 없습니다. 서버의 Pley를 업데이트한 뒤 다시 시도하세요."
+    }
+  },
+  "player": {
+    "errors": {
+      "driveCantConvert": "이 Xbox는 이 파일을 그대로 재생할 수 없고, 드라이브의 파일은 변환해 줄 서버가 없습니다",
+      "driveStuck": "이 Xbox는 이 파일을 재생하지 못합니다. 화면이 시작되지 않았습니다. 변환해 줄 서버가 없으니 다른 사본을 사용해 보세요.",
+      "playerGaveUp": "Xbox 플레이어가 재생을 포기했습니다.",
+      "playerGaveUpWith": "Xbox 플레이어가 재생을 포기했습니다({{detail}}).",
+      "serverTooOld": "이 서버는 너무 오래되어 이 Xbox에서 재생할 수 없습니다. 서버를 업데이트하세요."
+    },
+    "info": {
+      "decodedHere": "이 Xbox에서 디코딩",
+      "drawnHere": "이 Xbox에서 표시",
+      "network": "Xbox 네트워크 속도",
+      "thisTv": "이 Xbox"
+    },
+    "subtitles": {
+      "syncHint": "A를 누르면 초기화"
+    }
+  },
+  "playlists": {
+    "form": {
+      "hint": "제목에서 A를 누르면 입력할 수 있습니다."
+    },
+    "list": {
+      "noneBody": "여기에서 만들거나, 영화, 프로그램, 앨범, 에피소드에서 “재생목록에 추가”를 사용하세요(포스터에서 A를 길게 눌러도 됩니다)."
+    },
+    "page": {
+      "emptyMusic": "이 재생목록은 비어 있습니다. 아티스트나 앨범에서 “재생목록에 추가”를 사용하거나 커버에서 A를 길게 누르세요.",
+      "emptyVideo": "이 재생목록은 비어 있습니다. 영화, 프로그램, 에피소드에서 “재생목록에 추가”를 사용하거나 포스터에서 A를 길게 누르세요.",
+      "hint": "제목에서 A를 누르면 입력할 수 있습니다.",
+      "moving": "위아래로 이동하고, A를 누르면 여기에 놓고, B를 누르면 되돌립니다"
+    }
+  },
+  "profiles": {
+    "pin": {
+      "keysHint": "키보드로도 입력할 수 있습니다."
+    }
+  },
+  "requests": {
+    "signInAgain": {
+      "body": "이 Xbox가 서버에서 로그아웃되고, 다시 연결할 코드가 표시됩니다.",
+      "bodyServer": "이 Xbox가 {{server}} 서버에서 로그아웃되고, 다시 연결할 코드가 표시됩니다."
+    }
+  },
+  "search": {
+    "empty": {
+      "body": "영화, TV 프로그램, 에피소드, 인물, 아티스트, 앨범, 트랙, 실시간 TV 채널을 찾을 수 있습니다. 입력란에서 A를 누르면 입력할 수 있습니다."
+    }
+  },
+  "settings": {
+    "appearance": {
+      "hint": "이 Xbox에서 보이는 Pley의 모습입니다. 프로필마다 따로 저장됩니다."
+    },
+    "audio": {
+      "dtsHint": "Xbox에서 DTS를 받을 수 있는 리시버에서만",
+      "intro": "Dolby Digital, Dolby Digital Plus, Atmos는 Xbox가 직접 재생합니다. 리시버가 지원하면 아래 항목을 켜세요. 그렇지 않으면 Pley가 변환합니다.",
+      "trueHdHint": "Xbox에서 TrueHD를 받을 수 있는 리시버에서만"
+    },
+    "diagnostics": {
+      "checking": "이 Xbox가 재생할 수 있는 형식을 확인하는 중…",
+      "failed": "이 Xbox를 확인하지 못했습니다.",
+      "noLog": "이 Xbox는 로그를 남기지 않습니다.",
+      "openValue": "이 Xbox가 디코딩하고 표시하는 것과 그 이유",
+      "plays": "재생 가능한 형식",
+      "thisTv": "이 Xbox"
+    },
+    "server": {
+      "value": "이 Xbox가 사용하는 서버"
+    },
+    "signOut": {
+      "body": "{{server}} 서버에서 로그아웃됩니다.",
+      "bodyNoServer": "서버에서 로그아웃됩니다.",
+      "deleteBody": "Pley가 이 Xbox의 모든 서버, 로그인, 설정, 저장된 이미지를 지워 방금 설치한 상태로 돌아갑니다.",
+      "deleteDataValue": "이 Xbox에 있는 모든 서버, 로그인, 설정, 저장된 이미지",
+      "intro": "이 Xbox를 {{server}} 서버에서 로그아웃합니다. 다시 로그인하려면 새 연결 코드가 필요합니다.",
+      "introNoServer": "이 Xbox를 서버에서 로그아웃합니다. 다시 로그인하려면 새 연결 코드가 필요합니다."
+    }
+  },
+  "signin": {
+    "link": {
+      "expired": "코드가 만료되었습니다. A를 누르면 새 코드를 받습니다",
+      "sameWifi": "휴대폰이 이 Xbox와 같은 네트워크에 연결되어 있어야 합니다."
+    },
+    "servers": {
+      "forgetBody": "Pley가 이 Xbox를 해당 서버에서 로그아웃하고 저장한 내용을 삭제합니다.",
+      "forgetHint": "저장된 서버에서 A를 길게 누르면 삭제됩니다.",
+      "noneFound": "서버를 찾지 못했습니다. 이 Xbox와 서버가 같은 네트워크에 있는지 확인하세요."
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "Xbox에 USB 드라이브를 연결하면 여기에서 동영상을 재생할 수 있습니다."
+    }
+  }
+}

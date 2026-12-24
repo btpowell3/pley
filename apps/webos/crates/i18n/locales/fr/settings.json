@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "Qualité",
+    "refresh": {
+      "label": "Adapter la fréquence de rafraîchissement",
+      "auto": "Auto",
+      "autoHint": "Pour les vidéos de 10 minutes ou plus",
+      "always": "Toujours",
+      "alwaysHint": "Pour toutes les vidéos",
+      "off": "Désactivé",
+      "offHint": "La TV garde sa fréquence de rafraîchissement"
+    },
+    "dolbyVisionHint": "Une fois désactivé, il est lu en HDR10",
     "autoplay": "Lire l’épisode suivant automatiquement",
     "autoplayHint": "Après un compte à rebours de 10 secondes",
     "details": "Détails de lecture",
@@ -78,6 +88,16 @@
     "subtitleBackground": "Fond des sous-titres",
     "subtitleFont": "Police des sous-titres",
     "subtitlePosition": "Position des sous-titres",
+    "banner": {
+      "label": "Bannière de l’accueil",
+      "hint": "Des titres à la une en haut de l’accueil",
+      "resume": "À regarder ensuite",
+      "resumeHint": "Le titre à reprendre",
+      "featured": "Titres à la une",
+      "featuredHint": "Les nouveautés, votre liste et les mieux notés, à tour de rôle",
+      "off": "Désactivée",
+      "offHint": "L’accueil s’ouvre sur ses rangées"
+    },
     "reduceMotion": "Réduire les animations",
     "reduceMotionHint": "Ni zoom, ni glissement, ni fondu : tout change sur place",
     "sizes": {
@@ -150,6 +170,8 @@
   "diagnostics": {
     "open": "Ouvrir le diagnostic",
     "openValue": "Ce que cette TV décode et affiche, et pourquoi",
+    "frameRate": "Afficher la fréquence d’images",
+    "frameRateHint": "En haut pendant que quelque chose bouge : images par seconde, l’image la plus longue et les images en retard",
     "thisTv": "Cette TV",
     "app": "Application",
     "plays": "Ce qu’elle lit",

@@ -44,6 +44,7 @@
     "person": "人物 {{id}}",
     "artist": "アーティスト {{id}}",
     "album": "アルバム {{id}}",
+    "book": "オーディオブック {{id}}",
     "discoverList": "見つける：{{list}}",
     "discoverSearch": "TMDBで：{{query}}",
     "title": "TMDBの{{kind}} {{id}}",

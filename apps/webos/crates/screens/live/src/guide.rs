@@ -289,7 +289,7 @@ impl Guide {
         true
     }
 
-    /// ◀◀ and ▶▶, Previous and Next while the guide had focus: two hours back or on, a press at a
+    /// ◀◀ and ▶▶, Previous and Next (a controller's bumpers) while the guide had focus: two hours back or on, a press at a
     /// time (held, they would run through the two days in a second, `TvGuide.kt`). Taken, so the
     /// music doesn't skip a track as well; whether any was.
     pub fn media_keys(&mut self, ui: &mut Ui) -> bool {
@@ -297,9 +297,9 @@ impl Guide {
             return false;
         }
         let mut took = false;
-        for (key, by) in
-            [(Key::Rewind, -JUMP_S), (Key::Previous, -JUMP_S), (Key::FastForward, JUMP_S), (Key::Next, JUMP_S)]
-        {
+        let back = [Key::Rewind, Key::Previous, Key::PageLeft].map(|k| (k, -JUMP_S));
+        let on = [Key::FastForward, Key::Next, Key::PageRight].map(|k| (k, JUMP_S));
+        for (key, by) in back.into_iter().chain(on) {
             if ui.take_key(key) {
                 self.cursor.jump(by, self.start);
                 took = true;
@@ -370,8 +370,8 @@ impl Guide {
                     }
                     Key::Up => self.cursor.row -= 1,
                     Key::Down => self.cursor.row = (self.cursor.row + 1).min(total.saturating_sub(1)),
-                    Key::ChannelUp if !k.repeat => self.cursor.row = self.cursor.row.saturating_sub(PAGE),
-                    Key::ChannelDown if !k.repeat => {
+                    Key::ChannelUp | Key::PageUp if !k.repeat => self.cursor.row = self.cursor.row.saturating_sub(PAGE),
+                    Key::ChannelDown | Key::PageDown if !k.repeat => {
                         self.cursor.row = (self.cursor.row + PAGE).min(total.saturating_sub(1));
                     }
                     _ => continue,

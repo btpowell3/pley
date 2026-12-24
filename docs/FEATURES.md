@@ -41,8 +41,8 @@ Everything Pley does. The [README](../README.md) has the short version.
 
 ### Audiobooks
 
-In the web and desktop apps, on Android and Kodi, and on iPhone, iPad and
-Mac.
+In the web and desktop apps, on Android, LG TV and Kodi, and on iPhone, iPad
+and Mac.
 
 - Books are found the way Audiobookshelf finds them: a folder of audio
   files, an `.m4b`, or several `.m4b` files of one book, in
@@ -54,7 +54,7 @@ Mac.
   ASIN) and choose its cover, as for movies and shows.
 - `.m4b` chapters, resume across parts, and Continue Listening on Home.
 - Skip back 15 s and forward 30 s, and 0.75× to 3× speed (0.8× to 2× on
-  Android). Kodi has its own skip steps and no speed setting.
+  Android and LG TV). Kodi has its own skip steps and no speed setting.
 - A library sorts by author, each author's books by series (on the server;
   Pley for iPhone, iPad and Mac offers it).
 

@@ -54,6 +54,7 @@
     "movies_other": "{{count, number}} 部電影",
     "shows_other": "{{count, number}} 部影集",
     "artists_other": "{{count, number}} 位藝人",
+    "books_other": "{{count, number}} 本書",
     "items_other": "{{count, number}} 個項目",
     "collections_other": "{{count, number}} 個合集",
     "titles_other": "{{count, number}} 個標題"
@@ -61,7 +62,8 @@
   "countOf": {
     "movies_other": "{{shown, number}} / {{count, number}} 部電影",
     "shows_other": "{{shown, number}} / {{count, number}} 部影集",
-    "artists_other": "{{shown, number}} / {{count, number}} 位藝人"
+    "artists_other": "{{shown, number}} / {{count, number}} 位藝人",
+    "books_other": "{{count, number}} 本書中的 {{shown, number}} 本"
   },
   "messages": {
     "offline": "無法存取你的伺服器",

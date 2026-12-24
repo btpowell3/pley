@@ -47,7 +47,7 @@
   },
   "speed": {
     "normal": "Normal",
-    "notOffered": "Nicht auf diesem Fernseher: Er spielt nur mit normalem Tempo ab."
+    "notOffered": "Dieser Ton wird nur mit normalem Tempo abgespielt."
   },
   "quality": {
     "original": "Original",
@@ -79,6 +79,9 @@
     "position": "Untertitelposition",
     "sync": "Synchronisierung",
     "syncHint": "OK setzt zurück"
+  },
+  "audio": {
+    "delay": "Audioverzögerung"
   },
   "find": {
     "searching": "Wird gesucht…",
@@ -177,7 +180,18 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "Verworfen",
     "buffer": "Puffer",
-    "secondsAhead": "{{seconds}} s voraus"
+    "secondsAhead": "{{seconds}} s voraus",
+    "display": "Anzeige",
+    "displayMode": "{{width}}×{{height}} bei {{hz}} Hz",
+    "displaySwitched": "An das Video angepasst",
+    "displayKept": "Unverändert",
+    "hdrOutput": "HDR-Ausgabe",
+    "hdrOn": "An ({{range}})",
+    "hdrSdr": "Aus, das Video ist SDR",
+    "hdrUnsupported": "Aus, {{range}} als SDR angezeigt",
+    "audioOutput": "Audioausgabe",
+    "passedThrough": "Durchgereicht als {{codec}}",
+    "decodedHere": "Vom Fernseher decodiert"
   },
   "music": {
     "offline": "Server nicht erreichbar.",

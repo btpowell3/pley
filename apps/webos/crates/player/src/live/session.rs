@@ -547,12 +547,6 @@ impl LiveSession {
         EngineStats { network_bps: self.engine.network_bps(), ..self.engine.stats() }
     }
 
-    /// What the engine says of itself, for Playback details' readout: it shows no network speed,
-    /// which on LG means reading a file.
-    pub fn readout_stats(&self) -> EngineStats {
-        self.engine.stats()
-    }
-
     /// The picture's place: none for the full screen, or the channel list's 520×540 at the left.
     pub fn set_video_rect(&mut self, rect: Option<Rect>) {
         self.engine.set_video_rect(rect);
@@ -1171,6 +1165,7 @@ impl LiveSession {
                 self.waits();
                 self.watch_stall();
             }
+            EngineEvent::Next | EngineEvent::KeepsSpeed => {}
             // A stream.ts that ends before it plays: its HLS now, not after the wait.
             EngineEvent::Ended if self.direct && !self.state.shown => {
                 self.on_engine_error(EngineError::Other { detail: t!("livetv.engine.directEnded").into() });

@@ -54,6 +54,7 @@
     "movies_other": "영화 {{count, number}}편",
     "shows_other": "프로그램 {{count, number}}개",
     "artists_other": "아티스트 {{count, number}}명",
+    "books_other": "책 {{count, number}}권",
     "items_other": "항목 {{count, number}}개",
     "collections_other": "컬렉션 {{count, number}}개",
     "titles_other": "작품 {{count, number}}개"
@@ -61,7 +62,8 @@
   "countOf": {
     "movies_other": "영화 {{count, number}}편 중 {{shown, number}}편",
     "shows_other": "프로그램 {{count, number}}개 중 {{shown, number}}개",
-    "artists_other": "아티스트 {{count, number}}명 중 {{shown, number}}명"
+    "artists_other": "아티스트 {{count, number}}명 중 {{shown, number}}명",
+    "books_other": "{{count, number}}권 중 {{shown, number}}권"
   },
   "messages": {
     "offline": "서버에 연결할 수 없습니다",

@@ -1,12 +1,12 @@
-//! The window, GL context and input events of the platform Pley for LG TV runs on,
-//! behind one trait, with the desktop backend the simulator uses.
+//! The window and input events of the platform the app runs on, behind one
+//! trait, with the desktop backend the simulator uses.
 //!
-//! The app's main loop talks only to [`Platform`]: it waits for events, draws
-//! with the GL context it is given, and presents. The TV's backend (SDL2 from
-//! the firmware) lives in `pley-webos`; the desktop one (winit and glutin) is
+//! The app's main loop talks only to [`Platform`]: it waits for events, draws,
+//! and presents. The TV's backend (SDL2 from the firmware) lives in
+//! `pley-webos`, Xbox's in `apps/xbox`; the desktop one (winit and glutin) is
 //! [`desktop::DesktopPlatform`], behind the `desktop` feature.
 
-use std::sync::Arc;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use pley_base::{KeyEvent, PointerEvent, Rect, RgbaImage, Waker};
@@ -14,7 +14,7 @@ use pley_base::{KeyEvent, PointerEvent, Rect, RgbaImage, Waker};
 #[cfg(feature = "desktop")]
 pub mod desktop;
 
-/// The GL bindings every crate draws with, re-exported so they agree on one version.
+/// The GL bindings of the platforms that draw with GL, re-exported so they agree on one version.
 pub use glow;
 
 /// Something the platform reports to the main loop.
@@ -32,17 +32,21 @@ pub enum PlatformEvent {
     Visible(bool),
     /// The surface's new size in device pixels.
     Resized(u32, u32),
+    /// The surface was made anew, as after the GPU was reset: nothing drawn with before is left.
+    Remade,
+    /// The system asks the app to play this file: it was opened from outside the app.
+    Open(PathBuf),
     /// The window was closed or the system asked the app to end.
     Quit,
 }
 
-/// The window the app draws in, its GL context and its input.
+/// Waits for something to be done, for the time it is given at most.
+pub type Finish = Box<dyn Fn(Duration) + Send + Sync>;
+
+/// The window the app draws in and its input.
 pub trait Platform {
     /// The drawable's size in device pixels.
     fn surface_size(&self) -> (u32, u32);
-
-    /// The GL context, current on this thread, with GLES 2.0 semantics.
-    fn gl(&self) -> Arc<glow::Context>;
 
     /// Waits until an event arrives, the waker is called or `timeout` passes
     /// (`None`: no limit, `Some(ZERO)`: just collect what is there), and
@@ -62,6 +66,23 @@ pub trait Platform {
     /// one (webOS 5 and later); `None` elsewhere.
     fn video_window(&mut self) -> Option<&mut dyn VideoWindow>;
 
+    /// Shows the system's own keyboard, where there is one ([`PlatformEvent::Text`] brings what it
+    /// types): it writes every language, which the interface's doesn't.
+    fn show_keyboard(&mut self) {}
+
+    /// The surface of a [`PlatformEvent::Remade`] can't be drawn on, the GPU being gone again:
+    /// whether another comes. Without one, the app ends.
+    fn remake(&mut self) -> bool {
+        false
+    }
+
+    /// Has `finish` called, on any thread, before the system freezes a hidden app, with the time
+    /// it may take: what was on its way to the server goes out. A platform that doesn't freeze
+    /// apps never calls it.
+    fn before_suspend(&mut self, finish: Finish) {
+        let _ = finish;
+    }
+
     /// Ends the app the way the platform expects; `wait_events` then reports
     /// [`PlatformEvent::Quit`].
     fn quit(&mut self);
@@ -72,13 +93,10 @@ pub trait Platform {
         canvas_scale(w, h)
     }
 
-    /// The frame just drawn, read back from the GL surface: call it after
+    /// The frame just drawn, read back from the surface: call it after
     /// rendering and before [`Platform::present`] (the simulator's
     /// `--screenshot`, captures on the TV).
-    fn read_frame(&mut self) -> RgbaImage {
-        let (w, h) = self.surface_size();
-        read_pixels(&self.gl(), w, h)
-    }
+    fn read_frame(&mut self) -> RgbaImage;
 }
 
 /// The exported window LG's media pipeline draws video into (webOS 5 and
@@ -104,7 +122,7 @@ pub fn canvas_scale(width: u32, height: u32) -> f32 {
     (width as f32 / pley_base::CANVAS.w).min(height as f32 / pley_base::CANVAS.h).max(f32::MIN_POSITIVE)
 }
 
-/// Reads the bound framebuffer's `width` × `height` pixels as a picture, top
+/// Reads the bound GL framebuffer's `width` × `height` pixels as a picture, top
 /// row first and with straight alpha (the framebuffer holds premultiplied
 /// color).
 pub fn read_pixels(gl: &glow::Context, width: u32, height: u32) -> RgbaImage {
@@ -115,7 +133,7 @@ pub fn read_pixels(gl: &glow::Context, width: u32, height: u32) -> RgbaImage {
         return image;
     }
     let mut raw = vec![0u8; image.pixels.len()];
-    // SAFETY: the context is current on this thread (the Platform contract) and
+    // SAFETY: the context is current on this thread (the caller's contract) and
     // `raw` holds exactly width × height RGBA pixels with a pack alignment of 1.
     unsafe {
         gl.pixel_store_i32(glow::PACK_ALIGNMENT, 1);

@@ -7,6 +7,9 @@
     "nowPlaying": "Teraz odtwarzane",
     "next": "Następny",
     "previous": "Poprzedni",
+    "repeat": "Powtarzaj",
+    "repeatOne": "Powtarzaj ten utwór",
+    "repeatOff": "Wyłącz powtarzanie",
     "retry": "Spróbuj ponownie",
     "back": "Wstecz"
   },
@@ -45,6 +48,10 @@
     "offline": "Nie można połączyć się z serwerem.",
     "signedOut": "Zaloguj się ponownie, aby odtwarzać.",
     "stopped": "Serwer zatrzymał odtwarzanie.",
-    "unplayable": "Nie można odtworzyć tego utworu."
+    "unplayable": "Nie można odtworzyć tego utworu.",
+    "unplayableNext_one": "Nie można odtworzyć tego utworu. Następny zacznie się za {{count}} sekundę.",
+    "unplayableNext_few": "Nie można odtworzyć tego utworu. Następny zacznie się za {{count}} sekundy.",
+    "unplayableNext_many": "Nie można odtworzyć tego utworu. Następny zacznie się za {{count}} sekund.",
+    "unplayableNext_other": "Nie można odtworzyć tego utworu. Następny zacznie się za {{count}} sekundy."
   }
 }

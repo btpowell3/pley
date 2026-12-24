@@ -95,7 +95,8 @@ pub fn bitrate_line(item: &ItemSummary) -> String {
     if parts.is_empty() { pley_i18n::t!("library.bitrateUnknown").to_string() } else { parts.join(" · ") }
 }
 
-/// The page an item opens: an artist's or an album's for music, a track's album, else its own.
+/// The page an item opens: an artist's or an album's for music, a track's album, a book's (a part's
+/// too), else its own.
 pub fn page_of(item: &ItemSummary) -> Route {
     match item.kind {
         ItemKind::Artist => Route::Artist { id: item.id },
@@ -104,13 +105,15 @@ pub fn page_of(item: &ItemSummary) -> Route {
             Some(album) => Route::Album { id: album, track_id: Some(item.id) },
             None => Route::Item { id: item.id },
         },
+        ItemKind::Audiobook => Route::Book { id: item.id },
+        ItemKind::Part => item.parent_id.map_or(Route::Item { id: item.id }, |id| Route::Book { id }),
         _ => Route::Item { id: item.id },
     }
 }
 
-/// Whether an item belongs to music, whose pages fetch their own details.
-pub fn is_music(item: &ItemSummary) -> bool {
-    matches!(item.kind, ItemKind::Artist | ItemKind::Album | ItemKind::Track)
+/// Whether an item belongs to music or is a book, whose pages fetch their own details.
+pub fn is_audio(item: &ItemSummary) -> bool {
+    item.kind.square()
 }
 
 /// What a tile says of the title's files, from a library listing's media summary.
@@ -340,6 +343,6 @@ mod tests {
         let track = ItemSummary { id: 9, kind: ItemKind::Track, parent_id: Some(4), ..ItemSummary::default() };
         assert_eq!(page_of(&track), Route::Album { id: 4, track_id: Some(9) });
         assert_eq!(page_of(&movie()), Route::Item { id: 7 });
-        assert!(is_music(&track) && !is_music(&movie()));
+        assert!(is_audio(&track) && !is_audio(&movie()));
     }
 }

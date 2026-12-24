@@ -7,10 +7,14 @@
 //! titles are made up in bulk with realistic lengths, and their files stream
 //! one of the two sample clips. The items named here play exactly what their
 //! files say: 20 s clips whose durations, streams and chapters are the real
-//! ones.
+//! ones. A fourth library, [`AUDIOBOOKS`], is there when asked for
+//! ([`Options::audiobooks`](crate::Options::audiobooks)).
 
-/// The client id of Pley for LG TV, the only app the fixture server signs in.
+/// The client id of Pley for LG TV.
 pub const CLIENT_ID: &str = "https://pley-media-server.github.io/pley/oauth/webos.json";
+
+/// The client id of Pley for Xbox, the other app the fixture server signs in.
+pub const XBOX_CLIENT_ID: &str = "https://pley-media-server.github.io/pley/oauth/xbox.json";
 
 /// The fixture server's id, as GET /api/server and every token answer give it
 /// (40 hexadecimal characters, like a real server's `server-id`).
@@ -23,6 +27,9 @@ pub const SERVER_VERSION: &str = "0.1.0-fixtures";
 pub const MOVIES: i64 = 1;
 pub const SHOWS: i64 = 2;
 pub const MUSIC: i64 = 3;
+/// The books, when the server has them: only for requests that say the app
+/// shows them (`X-Pley-Features: audiobooks`).
+pub const AUDIOBOOKS: i64 = 4;
 
 /// 1080p24 H.264 and stereo AAC in MP4, played directly by most devices.
 pub const SAMPLE_1080P: i64 = 1;
@@ -57,7 +64,8 @@ pub const PGS_MOVIE_FILE: i64 = 1_000_008;
 pub const PGS_MOVIE_SUBTITLE: i64 = 4;
 
 /// "Fixture Show": two seasons of three 20 s episodes with an intro and
-/// credits each.
+/// credits each. Its seasons have no posters of their own, as the other shows'
+/// have.
 pub const SHOW: i64 = 10_001;
 pub const SHOW_SEASON_1: i64 = 11_001;
 pub const SHOW_SEASON_2: i64 = 11_002;
@@ -65,6 +73,32 @@ pub const SHOW_S1E1: i64 = 20_001;
 pub const SHOW_S1E2: i64 = 20_002;
 pub const SHOW_S1E3: i64 = 20_003;
 pub const SHOW_S2E1: i64 = 20_004;
+
+/// "The Weathervane Years": Specials and [`LONG_SHOW_SEASONS`] seasons of
+/// [`long_show_episodes`] episodes, nothing watched, its numbered seasons with
+/// posters of their own. In no library's list: its page is opened by its id.
+pub const LONG_SHOW: i64 = 15_001;
+/// "The Lighthouse Years": as [`LONG_SHOW`], its seasons without posters of
+/// their own.
+pub const LONG_SHOW_TABS: i64 = 16_001;
+pub const LONG_SHOW_SEASONS: i64 = 14;
+/// The season with more episodes than the screen shows at once.
+pub const LONG_SHOW_LONG_SEASON: i64 = 12;
+
+/// How many episodes season `season` of a long show has.
+pub const fn long_show_episodes(season: i64) -> i64 {
+    if season == LONG_SHOW_LONG_SEASON { 9 } else { 4 }
+}
+
+/// Season `season` of a long show, 0 its Specials.
+pub const fn long_show_season(show: i64, season: i64) -> i64 {
+    show + 100 + season
+}
+
+/// Episode `episode` (from 1) of season `season` of a long show.
+pub const fn long_show_episode(show: i64, season: i64, episode: i64) -> i64 {
+    show * 10 + season * 10 + episode
+}
 
 /// Where the fixture show's episodes' intro starts and ends, in ms.
 pub const INTRO_START_MS: i64 = 2_000;
@@ -76,6 +110,27 @@ pub const ARTIST: i64 = 60_001;
 /// The first album: its tracks are 20 s, as their file.
 pub const ALBUM: i64 = 61_001;
 pub const TRACK: i64 = 62_001;
+
+/// A book of six parts, half heard: Alex is in its third part
+/// ([`BOOK_LEFT_AT_MS`] into it).
+pub const BOOK: i64 = 70_001;
+pub const BOOK_LEFT_AT_MS: i64 = 1_454_000;
+/// The first and the second book of a series: the first heard to its end, in
+/// three parts, the second one file with nine chapters, two without a name.
+pub const BOOK_FINISHED: i64 = 70_002;
+pub const BOOK_CHAPTERS: i64 = 70_003;
+/// A story between two books of the series (2.5), one file without chapters.
+pub const BOOK_BETWEEN: i64 = 70_004;
+/// A book nobody is named on, with a long title and nothing else known.
+pub const BOOK_UNKNOWN: i64 = 70_005;
+/// Three parts that are 20 s, as their files, unheard.
+pub const BOOK_SHORT: i64 = 70_006;
+/// One 20 s file with three chapters, at 0, [`BOOK_SHORT_CHAPTER_2_MS`] and
+/// 13 s, unheard.
+pub const BOOK_SHORT_CHAPTERS: i64 = 70_007;
+pub const BOOK_SHORT_CHAPTER_2_MS: i64 = 6_000;
+/// The first book's first part; the parts are numbered book after book.
+pub const PART: i64 = 71_001;
 
 /// A smart collection of the movies library: its comedies of the 1990s.
 pub const SMART_COLLECTION: i64 = 1;

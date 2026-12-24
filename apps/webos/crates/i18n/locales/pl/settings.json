@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "Jakość",
+    "refresh": {
+      "label": "Dopasuj częstotliwość odświeżania",
+      "auto": "Automatycznie",
+      "autoHint": "Dla wideo od 10 minut",
+      "always": "Zawsze",
+      "alwaysHint": "Dla każdego wideo",
+      "off": "Wyłączone",
+      "offHint": "Telewizor zachowuje swoją częstotliwość odświeżania"
+    },
+    "dolbyVisionHint": "Po wyłączeniu odtwarzane jako HDR10",
     "autoplay": "Automatycznie odtwarzaj następny odcinek",
     "autoplayHint": "Po 10-sekundowym odliczaniu",
     "details": "Szczegóły odtwarzania",
@@ -78,6 +88,16 @@
     "subtitleBackground": "Tło napisów",
     "subtitleFont": "Czcionka napisów",
     "subtitlePosition": "Położenie napisów",
+    "banner": {
+      "label": "Baner na stronie głównej",
+      "hint": "Polecane tytuły u góry strony głównej",
+      "resume": "Co obejrzeć dalej",
+      "resumeHint": "Tytuł, od którego można kontynuować",
+      "featured": "Polecane tytuły",
+      "featuredHint": "Na zmianę nowości, twoja lista i najwyżej oceniane",
+      "off": "Wyłączony",
+      "offHint": "Strona główna otwiera się na rzędach"
+    },
     "reduceMotion": "Ogranicz ruch",
     "reduceMotionHint": "Bez powiększania, przesuwania i przenikania: elementy zmieniają się w miejscu",
     "sizes": {
@@ -150,6 +170,8 @@
   "diagnostics": {
     "open": "Otwórz diagnostykę",
     "openValue": "Co ten telewizor dekoduje i wyświetla, i dlaczego",
+    "frameRate": "Pokazuj liczbę klatek",
+    "frameRateHint": "U góry ekranu, gdy coś się porusza: klatki na sekundę, najdłuższa klatka i spóźnione klatki",
     "thisTv": "Ten telewizor",
     "app": "Aplikacja",
     "plays": "Co odtwarza",

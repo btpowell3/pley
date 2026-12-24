@@ -30,7 +30,8 @@
     "episodes": "エピソード",
     "artists": "アーティスト",
     "albums": "アルバム",
-    "tracks": "トラック"
+    "tracks": "トラック",
+    "audiobooks": "オーディオブック"
   },
   "channel": {
     "nothingNow": "現在、番組表に情報はありません",

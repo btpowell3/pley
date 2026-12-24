@@ -7,6 +7,9 @@
     "nowPlaying": "지금 재생 중",
     "next": "다음",
     "previous": "이전",
+    "repeat": "반복",
+    "repeatOne": "이 트랙 반복",
+    "repeatOff": "반복 끄기",
     "retry": "다시 시도",
     "back": "뒤로"
   },
@@ -39,6 +42,7 @@
     "offline": "서버에 연결할 수 없습니다.",
     "signedOut": "재생하려면 다시 로그인하세요.",
     "stopped": "서버가 재생을 중지했습니다.",
-    "unplayable": "이 트랙을 재생할 수 없습니다."
+    "unplayable": "이 트랙을 재생할 수 없습니다.",
+    "unplayableNext_other": "이 트랙을 재생할 수 없습니다. {{count}}초 후에 다음 트랙을 재생합니다."
   }
 }

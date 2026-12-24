@@ -7,6 +7,14 @@
     "markWatched": "İzlendi olarak işaretle",
     "markUnwatched": "İzlenmedi olarak işaretle"
   },
+  "banner": {
+    "newIn": "Yeni: {{library}}",
+    "new": "Yeni",
+    "onList": "Listenizde",
+    "topRatedIn": "En beğenilenler: {{library}}",
+    "topRated": "En beğenilenler",
+    "turns": "İçerik {{at}} / {{total}}"
+  },
   "seeAll": "Tümünü gör",
   "nothingToPlay": "Oynatılacak bir şey yok",
   "states": {

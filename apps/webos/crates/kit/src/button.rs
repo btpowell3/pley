@@ -270,7 +270,9 @@ impl<'a> Button<'a> {
 /// label (`Tv.Caption`, Fg, one line, as wide as it needs) fades in 6 dp below it while it has focus
 /// (150 ms, kept with Reduce motion); rows of them keep [`theme::BUTTON_LABEL_ROOM`] under themselves
 /// so nothing jumps (`TvButtons.kt` `TvRoundButton`). Without [`RoundButton::show_label`] (a star
-/// that says it all) the label is only read by Audio Guidance.
+/// that says it all) the label is only read by Audio Guidance. One that is on (Shuffle, Repeat) has
+/// its glyph in the accent with a dot under it, seen without the focus: focused, the whole button
+/// is the accent already.
 #[derive(Clone, Copy, Debug)]
 pub struct RoundButton<'a> {
     icon: Icon,
@@ -279,17 +281,31 @@ pub struct RoundButton<'a> {
     enabled: bool,
     long_press: bool,
     show_label: bool,
+    on: bool,
+    label_from: f32,
 }
 
 /// A round button's side.
 pub const ROUND_SIZE: f32 = 40.0;
+/// The dot under the glyph of one that is on, and its top from the button's bottom.
+const ON_DOT: f32 = 4.0;
+const ON_DOT_RISE: f32 = 8.0;
 /// Its label's top, from the button's top: 40 + 6.
 pub const ROUND_LABEL_TOP: f32 = 46.0;
 
 impl<'a> RoundButton<'a> {
     /// A round button over art (Bg at 80 %), the usual place for one.
     pub fn new(icon: Icon, label: &'a str) -> RoundButton<'a> {
-        RoundButton { icon, label, on_art: true, enabled: true, long_press: false, show_label: true }
+        RoundButton {
+            icon,
+            label,
+            on_art: true,
+            enabled: true,
+            long_press: false,
+            show_label: true,
+            on: false,
+            label_from: f32::MIN,
+        }
     }
 
     /// Off art it sits on Surface3 instead.
@@ -312,6 +328,16 @@ impl<'a> RoundButton<'a> {
         RoundButton { show_label, ..self }
     }
 
+    /// Its label starts no further left than `x`, where what is beside the row would be under it.
+    pub fn label_from(self, x: f32) -> RoundButton<'a> {
+        RoundButton { label_from: x, ..self }
+    }
+
+    /// Whether what it turns on is on.
+    pub fn on(self, on: bool) -> RoundButton<'a> {
+        RoundButton { on, ..self }
+    }
+
     /// The square's size (the label hangs below it).
     pub fn size(&self) -> Size {
         Size::new(ROUND_SIZE, ROUND_SIZE)
@@ -322,33 +348,40 @@ impl<'a> RoundButton<'a> {
         let rect = Rect::new(at.x, at.y, ROUND_SIZE, ROUND_SIZE);
         let look = if self.on_art { focus::round_on_art() } else { focus::round() };
         if !self.enabled {
-            ui.opacity(theme::DISABLED_ALPHA, |ui| self.paint(ui, rect, &Shade::rest(&look)));
+            let on = if self.on { 1.0 } else { 0.0 };
+            ui.opacity(theme::DISABLED_ALPHA, |ui| self.paint(ui, rect, &Shade::rest(&look), on));
             return unregistered(id);
         }
         let opts = if self.long_press { FocusOpts::default().long_press() } else { FocusOpts::default() };
         ui.name(id, || self.label.to_string());
         let r = register(ui, id, rect, opts);
         let s = shade(ui, &look, &r);
-        self.paint(ui, rect, &s);
+        let on = ui.animate(id.with("kit.on"), if self.on && !r.focused { 1.0 } else { 0.0 }, Motion::REVEAL);
+        self.paint(ui, rect, &s, on);
         if self.show_label {
             let reveal = ui.animate(id.with("kit.label"), if r.focused { 1.0 } else { 0.0 }, Motion::REVEAL);
             if reveal > 0.0 && !self.label.is_empty() {
                 let layout = ui.layout(self.label, &theme::CAPTION, &free_line());
-                let x = rect.center().x - layout.size.w / 2.0;
+                let x = (rect.center().x - layout.size.w / 2.0).max(self.label_from);
                 ui.opacity(reveal, |ui| ui.draw_text(Point::new(x, at.y + ROUND_LABEL_TOP), layout, theme::fg()));
             }
         }
         r
     }
 
-    fn paint(&self, ui: &mut Ui, rect: Rect, s: &Shade) {
+    /// The button in its look, `on` (0 to 1) marked as on.
+    fn paint(&self, ui: &mut Ui, rect: Rect, s: &Shade, on: f32) {
         ui.transform(Point::ZERO, s.scale, rect.center(), |ui| {
             ui.fill(rect, s.fill, radius::CONTROL);
             if let Some(edge) = s.edge {
                 inner_stroke(ui, rect, edge, radius::CONTROL, focus::REST_EDGE);
             }
             let icon = rect.place(Size::new(theme::ICON_SIZE, theme::ICON_SIZE), 0.5, 0.5);
-            ui.icon(icon, self.icon, s.content);
+            ui.icon(icon, self.icon, mix(s.content, theme::accent(), on));
+            if on > 0.0 {
+                let dot = Rect::new(rect.center().x - ON_DOT / 2.0, rect.bottom() - ON_DOT_RISE, ON_DOT, ON_DOT);
+                ui.fill(dot, mix(Color::TRANSPARENT, theme::accent(), on), ON_DOT / 2.0);
+            }
         });
     }
 }

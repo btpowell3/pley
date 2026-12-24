@@ -79,6 +79,42 @@ fn a_round_buttons_label_shows_under_it_only_while_focused() {
 }
 
 #[test]
+fn a_round_buttons_label_stays_right_of_where_it_may_start() {
+    let at = |label: &'static str| {
+        let mut screen = move |ui: &mut Ui| {
+            let id = ui.id("back");
+            RoundButton::new(Icon::RotateCcw, label).label_from(96.0).show(ui, id, Point::new(96.0, 300.0));
+        };
+        let mut h = Harness::new();
+        h.idle(&mut screen);
+        text_at(&settle(&mut h, &mut screen).list, label).unwrap().x
+    };
+    assert_eq!(at("Back 15 seconds"), 96.0);
+    // One that fits is centered under its button as ever.
+    assert!((at("Off") - (116.0 - 3.0 * 6.7 / 2.0)).abs() < 0.01);
+}
+
+#[test]
+fn a_round_button_that_is_on_has_a_dot_in_the_accent_until_it_is_focused() {
+    let mut screen = |ui: &mut Ui| {
+        let items = [
+            ("play", BarItem::Round(RoundButton::new(Icon::Play, "Play"))),
+            ("shuffle", BarItem::Round(RoundButton::new(Icon::Shuffle, "Shuffle").on(true))),
+        ];
+        button_bar(ui, Id::new("bar"), Point::new(96.0, 300.0), &items);
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    let f = settle(&mut h, &mut screen);
+    // The second button is at 146; its dot 8 above its bottom.
+    let dot = Rect::new(164.0, 332.0, 4.0, 4.0);
+    assert!(fills_of(&f.list, theme::accent()).contains(&dot));
+    press(&mut h, Key::Right, &mut screen);
+    let f = settle(&mut h, &mut screen);
+    assert!(!fills_of(&f.list, theme::accent()).contains(&dot));
+}
+
+#[test]
 fn left_from_a_bars_first_button_leaves_the_page_and_right_stops_at_its_end() {
     let failed = Cell::new(None);
     let mut screen = |ui: &mut Ui| {

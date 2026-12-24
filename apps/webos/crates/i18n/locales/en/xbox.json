@@ -1,0 +1,140 @@
+{
+  "common": {
+    "keyboard": {
+      "system": "Xbox keyboard"
+    },
+    "stepper": {
+      "okResets": "A resets"
+    }
+  },
+  "diagnostics": {
+    "facts": {
+      "lostOnRestart": "Lost when the Xbox restarts"
+    },
+    "lines": {
+      "panel": "TV: {{panel}}",
+      "tv": "Xbox: {{model}}"
+    }
+  },
+  "errors": {
+    "signIn": {
+      "unknownApp": "this server doesn't know Pley for Xbox yet: update it"
+    }
+  },
+  "library": {
+    "libraries": {
+      "movingHint": "D-pad to move it, A to drop it here, B to put it back"
+    }
+  },
+  "livetv": {
+    "details": {
+      "audioNotPlayed": "This Xbox doesn't play {{codec}} audio.",
+      "videoNotPlayed": "This Xbox doesn't play {{codec}} video."
+    },
+    "engine": {
+      "said": "The Xbox's player said: {{detail}}"
+    },
+    "page": {
+      "noneFavoritesBody": "Hold A on a channel and add it to your favorites to find it here."
+    },
+    "player": {
+      "hint": "▲▼ change channel · A for channels · hold A for more"
+    },
+    "trouble": {
+      "olderBody": "This server can't send live channels to the Xbox's own player. Update Pley on the server, then try again."
+    }
+  },
+  "player": {
+    "errors": {
+      "driveCantConvert": "This Xbox can't play this file as it is, and a file on a drive has no server to convert it",
+      "driveStuck": "This Xbox doesn't play this file: its picture never started. With no server to convert it, try another copy.",
+      "playerGaveUp": "The Xbox's player gave up.",
+      "playerGaveUpWith": "The Xbox's player gave up ({{detail}}).",
+      "serverTooOld": "This server is too old to play on this Xbox: update it."
+    },
+    "info": {
+      "decodedHere": "Decoded by this Xbox",
+      "drawnHere": "Drawn by this Xbox",
+      "network": "Xbox network speed",
+      "thisTv": "This Xbox"
+    },
+    "subtitles": {
+      "syncHint": "A resets"
+    }
+  },
+  "playlists": {
+    "form": {
+      "hint": "Press A on the title to type it."
+    },
+    "list": {
+      "noneBody": "Make one here, or use “Add to playlist” on a movie, show, album or episode (also when holding A on a poster)."
+    },
+    "page": {
+      "emptyMusic": "This playlist is empty. Use “Add to playlist” on an artist or album, or hold A on a cover.",
+      "emptyVideo": "This playlist is empty. Use “Add to playlist” on a movie, show or episode, or hold A on a poster.",
+      "hint": "Press A on the title to type it.",
+      "moving": "Up and down to move it, A to drop it here, B to put it back"
+    }
+  },
+  "profiles": {
+    "pin": {
+      "keysHint": "You can also type it on a keyboard."
+    }
+  },
+  "requests": {
+    "signInAgain": {
+      "body": "This Xbox signs out of the server and shows a code to link it again.",
+      "bodyServer": "This Xbox signs out of {{server}} and shows a code to link it again."
+    }
+  },
+  "search": {
+    "empty": {
+      "body": "Find movies, shows, episodes, people, artists, albums, tracks and Live TV channels. Press A on the field to type."
+    }
+  },
+  "settings": {
+    "appearance": {
+      "hint": "How Pley looks for you on this Xbox. Each profile keeps its own."
+    },
+    "audio": {
+      "dtsHint": "Only with a receiver that takes DTS from the Xbox",
+      "intro": "The Xbox plays Dolby Digital, Dolby Digital Plus and Atmos itself. Turn these on if your receiver supports them; otherwise Pley converts them.",
+      "trueHdHint": "Only with a receiver that takes TrueHD from the Xbox"
+    },
+    "diagnostics": {
+      "checking": "Checking what this Xbox plays…",
+      "failed": "The check of this Xbox failed.",
+      "noLog": "This Xbox keeps no log.",
+      "openValue": "What this Xbox decodes and shows, and why",
+      "plays": "What it plays",
+      "thisTv": "This Xbox"
+    },
+    "server": {
+      "value": "The server this Xbox uses"
+    },
+    "signOut": {
+      "body": "You'll be signed out of {{server}}.",
+      "bodyNoServer": "You'll be signed out of the server.",
+      "deleteBody": "Pley forgets every server, sign-in, setting and saved picture on this Xbox, as if it were just installed.",
+      "deleteDataValue": "Every server, sign-in, setting and saved picture on this Xbox",
+      "intro": "Sign this Xbox out of {{server}}. You'll need a new link code to sign in again.",
+      "introNoServer": "Sign this Xbox out of the server. You'll need a new link code to sign in again."
+    }
+  },
+  "signin": {
+    "link": {
+      "expired": "Code expired: press A for a new one",
+      "sameWifi": "Your phone must be on the same network as this Xbox."
+    },
+    "servers": {
+      "forgetBody": "Pley signs this Xbox out of it and deletes what it saved from it.",
+      "forgetHint": "Hold A on a saved server to forget it.",
+      "noneFound": "No servers found. Make sure this Xbox and the server are on the same network."
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "Plug a USB drive into the Xbox to play its videos here."
+    }
+  }
+}

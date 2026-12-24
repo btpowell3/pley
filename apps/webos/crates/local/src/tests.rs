@@ -2,16 +2,22 @@
 //! files and resume points, as the Samsung app's tests have them
 //! (apps/tizen-native/test/Pley.Tv.Core.Tests/LocalTests.cs).
 
-use std::path::Path;
+use std::fs::File;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
+use pley_base::Product;
+use pley_base::product::with_product;
 use pley_core::device::scratch_dir;
+use pley_core::drive::DriveItems;
 use pley_core::format::{is_atmos, stream_range};
 use pley_core::model::{
     DynamicRange, PlaybackInfo, PlaybackMethod, PlaybackMode, PlaybackRequest, ProgressReport, StreamKind,
 };
-use pley_core::{ApiError, Store};
+use pley_core::{ApiError, DriveFiles, DriveItem, FileFacts, StdFiles, Store};
 use pley_player::server::PlayerServer;
 use pley_subs::parse_vtt;
 
@@ -526,7 +532,7 @@ fn a_folder_lists_its_folders_then_its_videos() {
     for f in ["Film.mkv", "Film.en.srt", "notes.txt", ".hidden.mkv", "Clip.MP4", "Trailer.webm"] {
         std::fs::write(dir.join(f), "x").unwrap();
     }
-    let listed = folder::list(&dir, &dir).unwrap();
+    let listed = folder::list(&StdFiles, &dir, &dir).unwrap();
     // Only what plays: subtitle files, notes, hidden files and WebM, which
     // LG's player doesn't list, aren't shown.
     assert_eq!(
@@ -537,8 +543,32 @@ fn a_folder_lists_its_folders_then_its_videos() {
     assert_eq!(listed[3].size, 1);
     assert_eq!(listed[3].path, dir.join("Film.mkv"));
     assert_eq!(folder::title(&listed[3].path), "Film");
-    assert!(folder::list(&dir.join("gone"), &dir).is_err());
+    assert!(folder::list(&StdFiles, &dir.join("gone"), &dir).is_err());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_xbox_lists_what_its_own_demuxer_reads() {
+    let shown = |product| {
+        with_product(product, || {
+            ["a.mkv", "a.webm", "a.MP4", "a.m2ts", "a.avi", "a.mpg"].map(folder::is_video).to_vec()
+        })
+    };
+    assert_eq!(shown(Product::Lg), [true, false, true, true, true, true]);
+    assert_eq!(shown(Product::Xbox), [true; 6]);
+}
+
+#[test]
+fn a_webm_head_gives_its_length_and_tracks() {
+    let info = el(0x1549A966, &[el(0x2AD7B1, &[u(1_000_000)]), el(0x4489, &[f(60_000.0)])]);
+    let size = el(0xE0, &[el(0xB0, &[u(1280)]), el(0xBA, &[u(720)])]);
+    let video = track(1, "V_VP9", None, None, true, size);
+    let audio = track(2, "A_OPUS", Some("eng"), None, true, el(0xE1, &[el(0x9F, &[u(2)])]));
+    let header = el(0x1A45DFA3, &[el(0x4282, &[s("webm")])]);
+    let file = [header, el(0x18538067, &[info, el(0x1654AE6B, &[video, audio])])].concat();
+    let facts = crate::facts(&file).expect("a WebM head");
+    assert_eq!(facts.duration_ms, Some(60_000));
+    assert_eq!(facts.streams.iter().map(|s| s.codec.as_str()).collect::<Vec<_>>(), ["vp9", "opus"]);
 }
 
 #[test]
@@ -629,9 +659,9 @@ fn a_subtitle_file_not_in_utf8_is_read_as_windows_1252() {
     let dir = scratch_dir("local-sidecar");
     let path = dir.join("Film.fr.srt");
     std::fs::write(&path, b"1\n00:00:01,000 --> 00:00:02,000\nCaf\xE9\n").unwrap();
-    let cues = parse_vtt(&folder::read_sidecar(&path).unwrap());
+    let cues = parse_vtt(&folder::read_sidecar(&StdFiles, &path).unwrap());
     assert_eq!(cues[0].plain_text(), "Café");
-    let beside = folder::sidecars_beside(&dir.join("Film.mkv"));
+    let beside = folder::sidecars_beside(&StdFiles, &dir.join("Film.mkv"));
     assert_eq!(beside.iter().map(|s| s.path.clone()).collect::<Vec<_>>(), [path]);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -644,7 +674,7 @@ fn a_file_is_read_a_stretch_at_a_time() {
     let path = dir.join("Film.mkv");
     let file = film(false, true);
     std::fs::write(&path, &file).unwrap();
-    let reader = FileReader::open(&path).unwrap();
+    let reader = FileReader::open(&StdFiles, &path).unwrap();
     assert_eq!(reader.size(), file.len() as u64);
     assert_eq!(reader.read_at(4, 8), file[4..12]);
     assert_eq!(reader.read_at(file.len() as u64 - 3, 100), file[file.len() - 3..]);
@@ -713,7 +743,7 @@ fn lg() -> pley_core::CapsReport {
 fn server_for(dir: &Path, name: &str, bytes: Vec<u8>, store: &Store) -> LocalServer {
     let film = dir.join(name);
     std::fs::write(&film, bytes).unwrap();
-    LocalServer::new(film, dir.to_path_buf(), store.clone(), std::sync::Arc::new(|| Some(lg())))
+    LocalServer::new(film, dir.to_path_buf(), Arc::new(StdFiles), store.clone(), Arc::new(|| Some(lg())))
 }
 
 fn play(server: &LocalServer, mode: PlaybackMode) -> Result<PlaybackInfo, ApiError> {
@@ -772,7 +802,8 @@ fn a_film_on_a_drive_plays_as_it_is_with_its_subtitle_files_and_a_track_the_tv_d
     let report =
         |position_ms| ProgressReport { position_ms, duration_ms: Some(7_380_000), ..ProgressReport::default() };
     server.progress(server::ITEM_ID, &report(600_000)).unwrap();
-    let again = LocalServer::new(dir.join("Mad Max.mkv"), dir.clone(), store.clone(), std::sync::Arc::new(|| None));
+    let again =
+        LocalServer::new(dir.join("Mad Max.mkv"), dir.clone(), Arc::new(StdFiles), store.clone(), Arc::new(|| None));
     assert_eq!(again.item(server::ITEM_ID).unwrap().user_state.position_ms, 600_000);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -785,9 +816,9 @@ fn a_video_reached_off_the_drive_doesnt_play() {
     let store = Store::open(scratch_dir("local-off-drive-store")).unwrap();
     std::fs::write(dir.join("Elsewhere.mkv"), subtitled("S_TEXT/UTF8", None, vec![])).unwrap();
     let off = drive.join("..").join("Elsewhere.mkv");
-    let server = LocalServer::new(off, drive.clone(), store.clone(), std::sync::Arc::new(|| Some(lg())));
+    let server = LocalServer::new(off, drive.clone(), Arc::new(StdFiles), store.clone(), Arc::new(|| Some(lg())));
     assert!(play(&server, PlaybackMode::Auto).is_err());
-    assert!(folder::within(&drive, &drive.join(".")) && !folder::within(&drive, &dir));
+    assert!(StdFiles.within(&drive, &drive.join(".")) && !StdFiles.within(&drive, &dir));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -805,7 +836,7 @@ fn a_link_on_the_drive_leading_off_it_is_neither_listed_nor_read() {
     symlink(&outside, drive.join("Away")).unwrap();
     symlink(drive.join("Season 1"), drive.join("Also")).unwrap();
     symlink(outside.join("secret.srt"), drive.join("Film.en.srt")).unwrap();
-    let names: Vec<_> = folder::list(&drive, &drive).unwrap().into_iter().map(|e| e.name).collect();
+    let names: Vec<_> = folder::list(&StdFiles, &drive, &drive).unwrap().into_iter().map(|e| e.name).collect();
     assert_eq!(names, ["Also", "Season 1"]);
     let store = Store::open(scratch_dir("local-links-store")).unwrap();
     let server = server_for(&drive, "Film.mkv", subtitled("S_TEXT/UTF8", None, vec![]), &store);
@@ -813,6 +844,100 @@ fn a_link_on_the_drive_leading_off_it_is_neither_listed_nor_read() {
     assert!(!info.subtitles.iter().any(|s| s.external), "{:?}", info.subtitles);
     let sidecar = drive.join("Film.en.srt").to_string_lossy().into_owned();
     assert!(server.subtitles(&sidecar, "text/vtt", SECOND).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A drive only its device's own functions read, as on an Xbox: its root is nowhere for the
+/// standard library's.
+struct Behind {
+    root: PathBuf,
+    real: PathBuf,
+}
+
+impl Behind {
+    fn real(&self, path: &Path) -> PathBuf {
+        self.real.join(path.strip_prefix(&self.root).unwrap())
+    }
+}
+
+impl DriveFiles for Behind {
+    /// Says what each name is as it lists it, so nothing more is asked of the disk.
+    fn list(&self, dir: &Path) -> io::Result<DriveItems> {
+        let real = self.real(dir);
+        let items = StdFiles.list(&real)?;
+        Ok(Box::new(items.map(move |item| DriveItem { facts: StdFiles.facts(&real.join(&item.name)).ok(), ..item })))
+    }
+
+    fn facts(&self, path: &Path) -> io::Result<FileFacts> {
+        StdFiles.facts(&self.real(path))
+    }
+
+    fn open(&self, path: &Path) -> io::Result<File> {
+        StdFiles.open(&self.real(path))
+    }
+
+    fn within(&self, root: &Path, path: &Path) -> bool {
+        path.starts_with(root)
+    }
+}
+
+#[test]
+fn a_drive_is_read_through_its_devices_own_functions_alone() {
+    let real = scratch_dir("local-behind");
+    std::fs::write(real.join("Film.mkv"), subtitled("S_TEXT/UTF8", None, vec![])).unwrap();
+    std::fs::write(real.join("Film.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nBeside\n").unwrap();
+    let root = real.join("nowhere").join("E");
+    let files = Behind { root: root.clone(), real: real.clone() };
+    assert!(StdFiles.list(&root).is_err());
+    let listed = folder::list(&files, &root, &root).unwrap();
+    assert_eq!(listed.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["Film.mkv"]);
+    assert_eq!((&listed[0].path, listed[0].size > 100), (&root.join("Film.mkv"), true));
+
+    let store = Store::open(scratch_dir("local-behind-store")).unwrap();
+    let film = listed[0].path.clone();
+    let server = LocalServer::new(film, root.clone(), Arc::new(files), store, Arc::new(|| Some(lg())));
+    let info = play(&server, PlaybackMode::Auto).unwrap();
+    let words = info.subtitles.iter().map(|track| {
+        let answer = server.subtitles(track.url.as_deref().unwrap(), "text/vtt", SECOND).unwrap();
+        parse_vtt(&String::from_utf8_lossy(&answer.body))[0].plain_text()
+    });
+    assert_eq!(words.collect::<Vec<_>>(), ["Hello", "Beside"]);
+    let _ = std::fs::remove_dir_all(&real);
+}
+
+#[test]
+fn a_video_whose_drive_was_out_is_read_whole_once_it_is_back() {
+    let dir = scratch_dir("local-back");
+    let store = Store::open(scratch_dir("local-back-store")).unwrap();
+    std::fs::write(dir.join("Film.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nBeside\n").unwrap();
+    let server = server_for(&dir, "Film.mkv", subtitled("S_TEXT/UTF8", None, vec![]), &store);
+    let out = dir.with_extension("out");
+    std::fs::rename(&dir, &out).unwrap();
+    assert!(server.item(server::ITEM_ID).is_err() && play(&server, PlaybackMode::Auto).is_err());
+    std::fs::rename(&out, &dir).unwrap();
+    let detail = server.item(server::ITEM_ID).unwrap();
+    assert_eq!((detail.files[0].streams_of(StreamKind::Subtitle).count(), detail.files[0].size > 0), (2, true));
+    assert_eq!(play(&server, PlaybackMode::Auto).unwrap().subtitles.len(), 2);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_track_cut_short_by_the_drive_is_read_again_once_it_is_back() {
+    let dir = scratch_dir("local-cut");
+    let store = Store::open(scratch_dir("local-cut-store")).unwrap();
+    let server = server_for(&dir, "Film.mkv", subtitled("S_TEXT/UTF8", None, vec![]), &store);
+    play(&server, PlaybackMode::Auto).unwrap();
+    let out = dir.with_extension("out");
+    std::fs::rename(&dir, &out).unwrap();
+    // Nothing to read: more is to come, as often as it is asked for.
+    for _ in 0..5 {
+        let answer = server.subtitles("embedded:0", "text/vtt", SECOND).unwrap();
+        assert!(!answer.complete && parse_vtt(&String::from_utf8_lossy(&answer.body)).is_empty());
+    }
+    std::fs::rename(&out, &dir).unwrap();
+    let answer = server.subtitles("embedded:0", "text/vtt", SECOND).unwrap();
+    assert!(answer.complete);
+    assert_eq!(parse_vtt(&String::from_utf8_lossy(&answer.body)).len(), 2);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -868,12 +993,13 @@ fn a_tracks_blocks_go_to_the_reader_without_a_copy_kept_while_reading() {
 fn the_simulators_sample_drive_reads_as_its_files_say() {
     let dir = scratch_dir("local-sample-drive");
     pley_fixtures::write_sample_drive(&dir).unwrap();
-    let names: Vec<_> = folder::list(&dir, &dir).unwrap().into_iter().map(|e| e.name).collect();
+    let names: Vec<_> = folder::list(&StdFiles, &dir, &dir).unwrap().into_iter().map(|e| e.name).collect();
     assert_eq!(names, ["Season 1", "Alita HDR10+.mkv", "Dolby Vision P7.mkv", "Mad Max.mkv", "Toy Story.mp4"]);
-    let episodes: Vec<_> = folder::list(&dir.join("Season 1"), &dir).unwrap().into_iter().map(|e| e.name).collect();
+    let episodes: Vec<_> =
+        folder::list(&StdFiles, &dir.join("Season 1"), &dir).unwrap().into_iter().map(|e| e.name).collect();
     assert_eq!(episodes, ["Episode 1.mkv", "Episode 2.mkv", "Episode 10.mkv"]);
 
-    let file = FileReader::open(&dir.join("Mad Max.mkv")).unwrap();
+    let file = FileReader::open(&StdFiles, &dir.join("Mad Max.mkv")).unwrap();
     let facts = crate::facts(&file).expect("Mad Max's head");
     assert_eq!(facts.duration_ms, Some(7_380_000));
     let kinds: Vec<_> = facts.streams.iter().map(|s| (s.kind, s.codec.as_str())).collect();
@@ -893,13 +1019,13 @@ fn the_simulators_sample_drive_reads_as_its_files_say() {
     let blocks = cues::read_all(&file, &facts, text, &AtomicBool::new(false));
     let words: Vec<_> = blocks.iter().map(|b| (b.start_ms, String::from_utf8_lossy(&b.data).into_owned())).collect();
     assert_eq!(words, [(1_500, "Witness me!".to_string()), (601_000, "Oh, what a day!".to_string())]);
-    assert_eq!(folder::sidecars_beside(&dir.join("Mad Max.mkv")).len(), 1);
+    assert_eq!(folder::sidecars_beside(&StdFiles, &dir.join("Mad Max.mkv")).len(), 1);
 
-    let p7 = crate::facts(&FileReader::open(&dir.join("Dolby Vision P7.mkv")).unwrap()).unwrap();
+    let p7 = crate::facts(&FileReader::open(&StdFiles, &dir.join("Dolby Vision P7.mkv")).unwrap()).unwrap();
     assert_eq!((p7.streams[0].dv_profile, p7.streams[0].dv_bl_compat), (Some(7), Some(6)));
-    let alita = crate::facts(&FileReader::open(&dir.join("Alita HDR10+.mkv")).unwrap()).unwrap();
+    let alita = crate::facts(&FileReader::open(&StdFiles, &dir.join("Alita HDR10+.mkv")).unwrap()).unwrap();
     assert_eq!(alita.streams[0].hdr10plus, Some(true));
-    let toy = crate::facts(&FileReader::open(&dir.join("Toy Story.mp4")).unwrap()).unwrap();
+    let toy = crate::facts(&FileReader::open(&StdFiles, &dir.join("Toy Story.mp4")).unwrap()).unwrap();
     assert_eq!((toy.duration_ms, toy.chapters.len()), (Some(4_860_000), 2));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -908,4 +1034,11 @@ fn the_simulators_sample_drive_reads_as_its_files_say() {
 fn a_files_address_names_each_part_encoded() {
     let path = Path::new("/tmp/usb/sda/sda1/Films #1/Amélie (2001).mkv");
     assert_eq!(LocalServer::file_url(path), "file:///tmp/usb/sda/sda1/Films%20%231/Am%C3%A9lie%20(2001).mkv");
+}
+
+#[cfg(windows)]
+#[test]
+fn the_address_of_a_file_on_a_drive_with_a_letter_starts_with_it() {
+    let path = Path::new(r"E:\Films #1\Amélie.mkv");
+    assert_eq!(LocalServer::file_url(path), "file:///E:/Films%20%231/Am%C3%A9lie.mkv");
 }

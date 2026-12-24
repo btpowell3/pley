@@ -94,9 +94,9 @@ pub(crate) struct Catalog {
     items: Vec<ItemDetail>,
     index: HashMap<i64, usize>,
     /// Seasons of a show, episodes of a season, albums of an artist, tracks
-    /// of an album: by index.
+    /// of an album, parts of an audiobook: by index.
     children: HashMap<i64, Vec<i64>>,
-    /// Movies, shows or artists of each library, in the order they were made.
+    /// Movies, shows, artists or audiobooks of each library, in the order they were made.
     top_level: HashMap<i64, Vec<i64>>,
     files: HashMap<i64, FileEntry>,
     people: Vec<Person>,
@@ -132,12 +132,31 @@ impl Catalog {
         catalog.make_shows();
         catalog.make_music();
         catalog.make_collections();
+        catalog.make_long_shows();
         catalog.libraries = vec![
             catalog.make_library(ids::MOVIES, "Movies", "movies"),
             catalog.make_library(ids::SHOWS, "TV Shows", "shows"),
             catalog.make_library(ids::MUSIC, "Music", "music"),
         ];
         catalog
+    }
+
+    /// The catalog with an audiobooks library after the others.
+    pub fn with_audiobooks(mut self) -> Catalog {
+        let mut books = Vec::new();
+        for (book, parts) in crate::books::shelf() {
+            books.push(book.id());
+            self.children.insert(book.id(), parts.iter().map(ItemDetail::id).collect());
+            for part in parts {
+                self.register(part.files[0].id, part.id(), Clip::Sdr1080);
+                self.insert(part);
+            }
+            self.insert(book);
+        }
+        self.top_level.insert(ids::AUDIOBOOKS, books);
+        let library = self.make_library(ids::AUDIOBOOKS, "Audiobooks", "audiobooks");
+        self.libraries.push(library);
+        self
     }
 
     pub fn item(&self, id: i64) -> Option<&ItemDetail> {
@@ -153,7 +172,7 @@ impl Catalog {
         self.libraries.iter().find(|l| l.id == id)
     }
 
-    /// A library's movies, shows or artists.
+    /// A library's movies, shows, artists or audiobooks.
     pub fn top(&self, library: i64) -> Vec<&ItemDetail> {
         self.top_level.get(&library).map(|ids| ids.iter().filter_map(|id| self.item(*id)).collect()).unwrap_or_default()
     }
@@ -433,7 +452,8 @@ impl Catalog {
                 b.index = Some(s as i64);
                 b.parent_id = Some(id);
                 b.parent_title = Some(title.clone());
-                b.poster_url = Some(image(sid, "poster", added));
+                // A season without a poster of its own has its show's, as the server gives it.
+                b.poster_url = Some(image(if fixture { id } else { sid }, "poster", added));
                 b.backdrop_url = Some(image(id, "backdrop", added));
                 b.leaf_count = Some(episodes as i64);
                 b.summary = Some(format!("Season {s} of {title}."));
@@ -464,6 +484,63 @@ impl Catalog {
             shows.push(id);
         }
         self.top_level.insert(ids::SHOWS, shows);
+    }
+
+    /// The shows of many seasons ([`ids::LONG_SHOW`]), made last and listed nowhere: the libraries
+    /// stay the Android fixtures'.
+    fn make_long_shows(&mut self) {
+        let shows =
+            [(ids::LONG_SHOW, "The Weathervane Years", true), (ids::LONG_SHOW_TABS, "The Lighthouse Years", false)];
+        for (id, title, posters) in shows {
+            let (first_year, added) = (2009, BASE_TIME - 30 * DAY);
+            let seed = id as usize;
+            let mut season_ids = Vec::new();
+            for s in 0..=ids::LONG_SHOW_SEASONS {
+                let sid = ids::long_show_season(id, s);
+                season_ids.push(sid);
+                let year = first_year + (s - 1).max(0);
+                let mut episode_ids = Vec::new();
+                for e in 1..=ids::long_show_episodes(s) {
+                    let eid = ids::long_show_episode(id, s, e);
+                    episode_ids.push(eid);
+                    let (s, e) = (s as usize, e as usize);
+                    let place = EpisodePlace { season: sid, show: id, s, e, year: first_year, added, fixture: false };
+                    let mut episode = self.episode(eid, &place, title, seed + s * 7 + e);
+                    episode.base.year = Some(year);
+                    episode.base.release_date = Some(date(year, e));
+                    self.insert(episode);
+                }
+                self.children.insert(sid, episode_ids);
+                let season_title = if s == 0 { "Specials".to_string() } else { format!("Season {s}") };
+                let mut season = ItemDetail::new(sid, ids::SHOWS, Kind::Season, &season_title, &season_title, added);
+                let b = &mut season.base;
+                b.year = Some(year);
+                b.index = Some(s);
+                b.parent_id = Some(id);
+                b.parent_title = Some(title.to_string());
+                b.poster_url = Some(image(if posters && s > 0 { sid } else { id }, "poster", added));
+                b.backdrop_url = Some(image(id, "backdrop", added));
+                b.leaf_count = Some(ids::long_show_episodes(s));
+                self.insert(season);
+            }
+            self.children.insert(id, season_ids);
+            let mut show = ItemDetail::new(id, ids::SHOWS, Kind::Show, title, sort_title(title), added);
+            let b = &mut show.base;
+            b.year = Some(first_year);
+            b.rating = Some(8.4);
+            b.poster_url = Some(image(id, "poster", added));
+            b.backdrop_url = Some(image(id, "backdrop", added));
+            b.leaf_count = Some((0..=ids::LONG_SHOW_SEASONS).map(ids::long_show_episodes).sum());
+            b.child_count = Some(ids::LONG_SHOW_SEASONS + 1);
+            b.summary = Some(summary(title, seed));
+            b.release_date = Some(date(first_year, seed));
+            show.genres = pick(&GENRES, 2, seed);
+            show.studio = Some(STUDIOS[seed % STUDIOS.len()].to_string());
+            show.content_rating = Some(SHOW_RATINGS[seed % 4].to_string());
+            show.cast = self.cast(id, 6, seed);
+            show.crew = self.crew(id, seed, &["creator"]);
+            self.insert(show);
+        }
     }
 
     fn episode(&mut self, id: i64, place: &EpisodePlace, show_title: &str, seed: usize) -> ItemDetail {
@@ -822,7 +899,7 @@ struct EpisodePlace {
     fixture: bool,
 }
 
-fn audio_file(id: i64, name: &str, duration: i64) -> MediaFile {
+pub(crate) fn audio_file(id: i64, name: &str, duration: i64) -> MediaFile {
     MediaFile {
         id,
         path: name.to_string(),
@@ -982,6 +1059,8 @@ fn date(year: i64, seed: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
     fn catalog() -> Catalog {
@@ -1022,6 +1101,25 @@ mod tests {
         let (entry, file) = c.file(ids::SAMPLE_HDR10_FILE).unwrap();
         assert_eq!(entry.clip, Clip::Hdr2160);
         assert_eq!(file.chapters.len(), 3);
+    }
+
+    #[test]
+    fn the_long_shows_open_by_their_ids_and_only_one_has_season_posters() {
+        let c = catalog();
+        let posters = |show| {
+            let of = |id: &i64| c.item(*id).unwrap().base.poster_url.clone().unwrap();
+            c.children(show).iter().map(of).collect::<HashSet<_>>().len()
+        };
+        for show in [ids::LONG_SHOW, ids::LONG_SHOW_TABS] {
+            assert!(!c.top_ids(ids::SHOWS).contains(&show));
+            assert_eq!(c.children(show).len() as i64, ids::LONG_SHOW_SEASONS + 1);
+            assert_eq!(c.children(show)[0], ids::long_show_season(show, 0));
+            assert_eq!(c.item(ids::long_show_season(show, 0)).unwrap().base.title, "Specials");
+            assert_eq!(c.leaves(show)[4], ids::long_show_episode(show, 1, 1));
+        }
+        // Each numbered season its own, Specials the show's.
+        assert_eq!(posters(ids::LONG_SHOW) as i64, ids::LONG_SHOW_SEASONS + 1);
+        assert_eq!((posters(ids::LONG_SHOW_TABS), posters(ids::SHOW)), (1, 1));
     }
 
     #[test]

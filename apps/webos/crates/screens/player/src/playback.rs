@@ -23,10 +23,8 @@ pub trait Playback {
     fn wants_to_play(&self) -> bool;
     /// The seek preview for a target.
     fn seek_preview(&self, target_ms: i64) -> Option<SeekPreview>;
-    /// What the TV's player says of itself, and the network's speed, for Info.
+    /// What the TV's player says of itself, and the network's speed, for Playback details.
     fn engine_stats(&self) -> EngineStats;
-    /// What the TV's player says of itself, for Playback details' readout (no network speed).
-    fn readout_stats(&self) -> EngineStats;
     /// A server event (a session stopped elsewhere).
     fn server_event(&mut self, event: &ServerEvent);
     /// Plays (after the end: again from the start).
@@ -45,6 +43,8 @@ pub trait Playback {
     fn add_found_subtitle(&mut self, result: &SubtitleResult);
     /// Moves the subtitles by `ms` (Sync), kept for the file and profile.
     fn set_subtitle_offset(&mut self, ms: i64);
+    /// Plays the sound `ms` later than the picture (Audio delay), for this title.
+    fn set_audio_delay(&mut self, ms: i64);
     /// Plays at `rate` (1: normal).
     fn set_speed(&mut self, rate: f32);
     /// Plays at the quality of the Quality menu's `id`.
@@ -102,10 +102,6 @@ impl Playback for PlaybackController {
         PlaybackController::engine_stats(self)
     }
 
-    fn readout_stats(&self) -> EngineStats {
-        PlaybackController::readout_stats(self)
-    }
-
     fn server_event(&mut self, event: &ServerEvent) {
         PlaybackController::server_event(self, event)
     }
@@ -140,6 +136,10 @@ impl Playback for PlaybackController {
 
     fn set_subtitle_offset(&mut self, ms: i64) {
         PlaybackController::set_subtitle_offset(self, ms)
+    }
+
+    fn set_audio_delay(&mut self, ms: i64) {
+        PlaybackController::set_audio_delay(self, ms)
     }
 
     fn set_speed(&mut self, rate: f32) {

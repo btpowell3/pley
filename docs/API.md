@@ -1815,9 +1815,9 @@ app's window, which show them) and for an app's request that says it
 shows them with `X-Pley-Features: audiobooks` (comma-separated features,
 `audiobooks` the only one yet; the Android app sends it with every API
 request and on its event stream, not with pictures, which don't depend on
-it, Pley for iPhone, iPad and Mac with every request, pictures and event
-stream included, and the Kodi add-on with every request, through its
-proxy too). Such a request gets them as
+it, as does the LG app, Pley for iPhone, iPad and Mac with every
+request, pictures and event stream included, and the Kodi add-on with
+every request, through its proxy too). Such a request gets them as
 Pley's own sign-in does, from the libraries the account may open; an app
 that sends it with some requests only keeps their answers apart from the
 others' (an HTTP cache of their own), as they differ. Any other

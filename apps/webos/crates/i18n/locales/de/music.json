@@ -7,6 +7,9 @@
     "nowPlaying": "Läuft gerade",
     "next": "Weiter",
     "previous": "Zurück",
+    "repeat": "Wiederholen",
+    "repeatOne": "Titel wiederholen",
+    "repeatOff": "Wiederholen aus",
     "retry": "Erneut versuchen",
     "back": "Zurück"
   },
@@ -41,6 +44,8 @@
     "offline": "Server nicht erreichbar.",
     "signedOut": "Melde dich erneut an, um abzuspielen.",
     "stopped": "Die Wiedergabe wurde vom Server gestoppt.",
-    "unplayable": "Dieser Titel kann nicht abgespielt werden."
+    "unplayable": "Dieser Titel kann nicht abgespielt werden.",
+    "unplayableNext_one": "Dieser Titel kann nicht abgespielt werden. Der nächste startet in {{count}} Sekunde.",
+    "unplayableNext_other": "Dieser Titel kann nicht abgespielt werden. Der nächste startet in {{count}} Sekunden."
   }
 }

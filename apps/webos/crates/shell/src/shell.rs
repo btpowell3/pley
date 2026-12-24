@@ -12,12 +12,17 @@
 //!
 //! [`cast`]: crate::cast
 
-use pley_base::{ImageRequest, Key};
-use pley_core::ApiError;
+use std::path::PathBuf;
+
+use pley_base::{ImageRequest, Key, Product, product};
 use pley_core::model::{Library, LiveCategory, RequestSummary, ServerEvent};
 use pley_core::store::ThemePick;
+use pley_core::{ApiError, DeviceEvent, Promise};
 use pley_i18n::t;
 use pley_kit::{Dialog, DialogButton};
+use pley_local::folder::is_video;
+use pley_local::server::ITEM_ID;
+use pley_player::music::{SavedMusic, saved_music};
 use pley_ui::theme::{self, Accent, Palette, Theme};
 use pley_ui::{Dir, Edge, Group, Id, InputEvent, PageMemory, Ui, UiState};
 
@@ -135,6 +140,10 @@ pub struct Shell {
     curtain: Option<u64>,
     last_input: f64,
     dimmed: bool,
+    /// The interface's own keyboard showed when the last frame drew: keys type on it.
+    typing: bool,
+    /// The last frame's focus was on a field that takes what a keyboard types.
+    on_field: bool,
     music_due: Option<f64>,
     exited: bool,
     /// "Exit Pley?" is open.
@@ -148,6 +157,9 @@ pub struct Shell {
     asked: bool,
     /// What a remote cast, while what it plays is found.
     casts: Casts,
+    /// The sign-in, as [`AppState::generation`] counts them, whose kept music was asked for, and what was kept.
+    music_asked: Option<u64>,
+    kept_music: Option<Promise<Option<SavedMusic>>>,
 }
 
 impl Shell {
@@ -167,6 +179,8 @@ impl Shell {
             curtain: None,
             last_input: pley_base::time::now(),
             dimmed: false,
+            typing: false,
+            on_field: false,
             music_due: None,
             exited: false,
             exit_asked: false,
@@ -175,6 +189,8 @@ impl Shell {
             entries_from: None,
             asked: false,
             casts: Casts::default(),
+            music_asked: None,
+            kept_music: None,
         }
     }
 
@@ -263,9 +279,19 @@ impl Shell {
         root == Some(Chrome::Rail) && self.chrome() == Chrome::Rail && state.api().is_some()
     }
 
+    /// Whether the page on top dims when nothing is pressed. An LG TV never blanks an app that
+    /// shows, so there every page does but a player's. An Xbox dims its screen itself, and Now
+    /// Playing before that, as on Android TV.
+    fn dims(&self) -> bool {
+        match product() {
+            Product::Lg => self.chrome() != Chrome::Video,
+            Product::Xbox => self.top_route() == Some(&Route::NowPlaying),
+        }
+    }
+
     /// When the shell next needs a frame: a toast's end, the dimmer, the music's clock.
     pub fn next_due(&self) -> Option<f64> {
-        let dim = (!self.dimmed && self.chrome() != Chrome::Video).then_some(self.last_input + DIM_AFTER);
+        let dim = (!self.dimmed && self.dims()).then_some(self.last_input + DIM_AFTER);
         [self.toasts.next_due(), dim, self.music_due, self.notices.next_due(self.notice_waiting)]
             .into_iter()
             .flatten()
@@ -274,15 +300,29 @@ impl Shell {
 
     // Each frame.
 
-    /// The frame's input, before the interface sees it: any input wakes the dimmed screen, and the
-    /// key that wakes it does nothing more.
+    /// The frame's input, before the interface sees it: any input wakes the dimmed screen, and on an
+    /// LG TV the key that wakes it does nothing more.
     pub fn filter_input(&mut self, events: &mut Vec<InputEvent>, now: f64) {
         if events.is_empty() {
             return;
         }
         self.last_input = now;
-        if std::mem::take(&mut self.dimmed) {
+        if std::mem::take(&mut self.dimmed) && product() == Product::Lg {
             events.retain(|e| !matches!(e, InputEvent::Key(_)));
+        }
+        let Some(route) = self.stack.last().map(|e| &e.route) else { return };
+        for e in events {
+            if let InputEvent::Key(k) = e {
+                k.key = match k.key {
+                    // Its press is for what it was pressed on; let go of, it is OK's, which does nothing
+                    // that OK didn't start.
+                    Key::Enter if !k.pressed => Key::Ok,
+                    key if self.typing => typing_key(key),
+                    Key::Delete if self.on_field => Key::Delete,
+                    Key::Space if self.on_field => Key::Unknown,
+                    key => player_key(route, key),
+                };
+            }
         }
     }
 
@@ -305,6 +345,7 @@ impl Shell {
             Some(CastNews::Found { from, found }) => self.play_cast(from.as_deref(), found, state, ui, now),
             None => {}
         }
+        self.bring_back_music(state, now);
         if let Some(mut music) = state.music.take() {
             self.music_due = music.tick(now);
             if state.music.is_none() {
@@ -315,8 +356,32 @@ impl Shell {
         } else {
             self.music_due = None;
         }
-        if !self.dimmed && self.chrome() != Chrome::Video && now >= self.last_input + DIM_AFTER {
+        if self.dims() && now >= self.last_input + DIM_AFTER {
             self.dimmed = true;
+        }
+    }
+
+    /// What music played as the app was last ended waits in the music player, paused where it was,
+    /// for the profile that played it: read once a page of the app shows, so never before "Who's
+    /// watching?" or a PIN is answered, and not when other music has started.
+    fn bring_back_music(&mut self, state: &mut AppState, now: f64) {
+        let sign_in = state.generation();
+        if self.music_asked != Some(sign_in) {
+            self.kept_music = None;
+            let entered = self.stack.first().is_some_and(|e| e.route.is_rail_page() && e.route != Route::Profiles);
+            let who = state.server().map(str::to_string).zip(state.profile());
+            let Some((server, profile)) = who.filter(|_| entered && state.signed_in()) else { return };
+            self.music_asked = Some(sign_in);
+            if self.registry.brings_back_music() && state.music.is_none() {
+                let snapshots = state.snapshots().clone();
+                self.kept_music = Some(state.tasks().spawn_store(move || saved_music(&snapshots, &server, profile)));
+            }
+        }
+        let Some(saved) = self.kept_music.as_mut().and_then(Promise::take) else { return };
+        self.kept_music = None;
+        if let Some(saved) = saved.filter(|_| state.music.is_none()) {
+            let mut cx = AppCx::new(state, &mut self.requests, now);
+            self.registry.cue_music(&mut cx, saved);
         }
     }
 
@@ -352,6 +417,8 @@ impl Shell {
             self.dimmed = false;
         } else {
             self.casts.cancel();
+            // Left from the open rail, the app comes back on its page.
+            self.rail.close();
         }
         self.deliver(AppEvent::Visible(visible), state, ui, now);
     }
@@ -367,6 +434,9 @@ impl Shell {
     pub fn deliver(&mut self, event: AppEvent, state: &mut AppState, ui: &mut UiState, now: f64) {
         if let AppEvent::Server(e) = &event {
             self.hear_cast(e, state, ui, now);
+        }
+        if event == AppEvent::Device(DeviceEvent::Display) {
+            state.probe_caps_again();
         }
         if event == AppEvent::Language {
             self.relabel(state, ui, now);
@@ -490,13 +560,30 @@ impl Shell {
             ui.request_repaint();
         }
 
+        // A controller's View opens and closes the rail, and its Y searches from any page.
+        let free = !self.notices.showing() && !asking && !panel_open && !self.stack[top].screen.modal();
+        let mut view_to_rail = false;
+        if ui.take_key(Key::Rail) {
+            if self.rail.is_open() {
+                self.rail.close();
+            } else {
+                view_to_rail = rail_shown && free;
+            }
+        }
+        if ui.take_key(Key::Search) && rail_shown && free && !matches!(self.stack[top].route, Route::Search { .. }) {
+            self.rail.close();
+            self.requests.nav.push(NavCommand::Push(Route::Search { query: String::new() }));
+        }
+
         if !video {
             pley_kit::theme_glow(ui);
         }
+        let covered = panel_open || asking || self.dimmed || self.notices.showing();
         let entry = &mut self.stack[top];
         let group = Group::free().edge(Dir::Left, Edge::Out);
         let modal = {
             let mut cx = AppCx::new(state, &mut self.requests, now);
+            cx.covered = covered;
             ui.group(entry.group_id(), group, |ui| entry.screen.ui(ui, &mut cx));
             entry.screen.modal()
         };
@@ -509,6 +596,8 @@ impl Shell {
             }
         }
         let modal = modal || self.panel_open();
+        self.typing = ui.has_keyboard();
+        self.on_field = ui.has_typing_field();
         if let Some(c) = self.curtain
             && !overlay::curtain(ui, c)
         {
@@ -521,8 +610,8 @@ impl Shell {
         // Back the page didn't take, and what the page asked: the rail, or Back's next steps.
         // Left from a page's first column opens the rail on a press of its own: a held Left stops
         // there, so scrolling back along a row never opens it by itself.
-        let mut to_rail =
-            ui.failed_move() == Some(Dir::Left) && !ui.failed_move_held() && !modal && !self.rail.is_open();
+        let mut to_rail = view_to_rail
+            || (ui.failed_move() == Some(Dir::Left) && !ui.failed_move_held() && !modal && !self.rail.is_open());
         if !self.notices.showing() && !asking && ui.take_key(Key::Back) {
             self.requests.nav.push(NavCommand::Back);
         }
@@ -572,6 +661,7 @@ impl Shell {
         }
 
         self.exit_dialog(ui);
+        state.device().back_leaves(self.rail.is_open() && !self.notices.showing() && !self.exit_asked);
 
         let chrome = self.chrome();
         // Ready-to-watch news: never over a video, a panel or dialog, the open rail or Your
@@ -738,6 +828,28 @@ impl Shell {
         self.carry_out(state, ui, now);
     }
 
+    /// Plays the video at `path`, opened from outside the app. It must be on the drive plugged in:
+    /// the player says so otherwise. Given back while it isn't known who watches; not played
+    /// before the app is signed in, when nothing says whose app it is.
+    pub fn open_file(&mut self, path: PathBuf, state: &mut AppState, ui: &mut UiState) -> Option<PathBuf> {
+        if !path.file_name().is_some_and(|name| is_video(&name.to_string_lossy())) {
+            return None;
+        }
+        let asks_who = |route: &Route| matches!(route, Route::Profiles | Route::Pin { .. });
+        match state.start_route() {
+            start if asks_who(&start) || self.top_route().is_some_and(asks_who) => return Some(path),
+            Route::Home => {}
+            _ => return None,
+        }
+        // The app may just have started: the drive is looked for first.
+        let _ = state.device().drive_at_start();
+        let play =
+            Route::Player(PlayRequest { file: Some(path), pressed_at: state.now(), ..PlayRequest::item(ITEM_ID) });
+        let over = matches!(self.top_route(), Some(Route::Player(_) | Route::LivePlayer { .. }));
+        self.navigate(if over { NavCommand::Replace(play) } else { NavCommand::Push(play) }, state, ui);
+        None
+    }
+
     /// Carries out a navigation from outside a frame (the simulator's `--route`).
     pub fn navigate(&mut self, cmd: NavCommand, state: &mut AppState, ui: &mut UiState) {
         let now = state.now();
@@ -824,10 +936,11 @@ impl Shell {
     fn apply(&mut self, cmd: NavCommand, state: &mut AppState, ui: &mut UiState, now: f64) {
         let had_now_playing = self.has_now_playing();
         self.apply_to_stack(cmd, state, ui, now);
-        // Leaving Now Playing (Back, or another page chosen in the rail) stops the music; a page
-        // opened over it keeps it on the stack, and the music with it.
-        if had_now_playing && !self.has_now_playing() {
-            state.end_playback();
+        // On an LG TV, leaving Now Playing (Back, or another page chosen in the rail) stops the
+        // music; a page opened over it keeps it on the stack, and the music with it. On an Xbox it
+        // plays on, as on Android TV, with Now Playing in the rail to come back to.
+        if had_now_playing && !self.has_now_playing() && pley_base::product() == Product::Lg {
+            state.stop_playback();
         }
     }
 
@@ -940,4 +1053,44 @@ impl Shell {
 /// [`Device::exit`]: pley_core::Device::exit
 fn asks_before_leaving(os_major: u32) -> bool {
     os_major >= 6
+}
+
+/// What a key is while the interface's own keyboard shows: on an Xbox the controller's X deletes
+/// and Y types a space, as on the system's keyboard. A keyboard's space bar types through what
+/// it types ([`InputEvent::Text`]).
+fn typing_key(key: Key) -> Key {
+    match key {
+        Key::Space => Key::Unknown,
+        Key::PlayPause if product() == Product::Xbox => Key::Delete,
+        Key::Search if product() == Product::Xbox => Key::Space,
+        key => key,
+    }
+}
+
+/// What a controller's paging keys and View are in a player on `route`, by what Xbox's own video
+/// apps do: the triggers go back and on through a video, the bumpers to the one before and the
+/// next, or down and up the channels, and View shows the controls or the channels' list. A
+/// keyboard's Backspace is Back, its space bar plays and pauses and its Enter is OK, on every page.
+/// Any other key, and every key elsewhere, is itself.
+fn player_key(route: &Route, key: Key) -> Key {
+    match key {
+        Key::Delete => return Key::Back,
+        Key::Space => return Key::PlayPause,
+        Key::Enter => return Key::Ok,
+        _ => {}
+    }
+    let live = matches!(route, Route::LivePlayer { .. });
+    if !live && !matches!(route, Route::Player(_) | Route::NowPlaying) {
+        return key;
+    }
+    match key {
+        Key::PageUp => Key::Rewind,
+        Key::PageDown => Key::FastForward,
+        Key::PageLeft if live => Key::ChannelDown,
+        Key::PageRight if live => Key::ChannelUp,
+        Key::PageLeft => Key::Previous,
+        Key::PageRight => Key::Next,
+        Key::Rail if *route != Route::NowPlaying => Key::Guide,
+        key => key,
+    }
 }

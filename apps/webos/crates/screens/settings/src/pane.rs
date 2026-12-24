@@ -2,12 +2,12 @@
 //! app's `settings.tsx`), the choices of each side panel, and what a row does. The screen draws
 //! these; the tests read them.
 
-use pley_base::Icon;
+use pley_base::{Icon, Product, product};
 use pley_core::model::{QUALITY_PRESETS, SubtitleMode, TrackDefaults, quality_preset};
 use pley_core::requests::tmdb_notice;
 use pley_core::store::{
-    PassthroughChoice, PassthroughFormat, Settings, SubtitleBackground, SubtitleFont, SubtitlePosition, SubtitleSize,
-    ThemePick,
+    FrameRateMatching, HomeBanner, PassthroughChoice, PassthroughFormat, Settings, SubtitleBackground, SubtitleFont,
+    SubtitlePosition, SubtitleSize, ThemePick,
 };
 use pley_i18n::{DateForm, DateFormat, Language, TimeFormat, t};
 use pley_shell::SettingsSection;
@@ -27,19 +27,41 @@ pub const LANGUAGES: [&str; 34] = [
 pub const SUBTITLE_MODES: [SubtitleMode; 4] =
     [SubtitleMode::Off, SubtitleMode::Forced, SubtitleMode::Foreign, SubtitleMode::Always];
 
-/// The passthrough switches LG offers (the TV app's Audio category): the TV's own pipeline always
-/// passes Dolby Digital, Dolby Digital Plus and Atmos through, so only these two are choices.
-pub const PASSTHROUGH_SWITCHES: [PassthroughFormat; 2] = [PassthroughFormat::TrueHd, PassthroughFormat::Dts];
+/// The passthrough switches: what an LG TV or an Xbox can only pass through. Dolby Digital, Dolby
+/// Digital Plus and Atmos the TV's pipeline always passes on, and the console decodes, so these two
+/// are the choices.
+const PASSTHROUGH_SWITCHES: [PassthroughFormat; 2] = [PassthroughFormat::TrueHd, PassthroughFormat::Dts];
 
 /// A passthrough switch's label and the line under it.
 pub fn passthrough_words(format: PassthroughFormat) -> (&'static str, &'static str) {
     match format {
         PassthroughFormat::TrueHd => (t!("settings.audio.trueHd"), t!("settings.audio.trueHdHint")),
         PassthroughFormat::Dts => (t!("settings.audio.dts"), t!("settings.audio.dtsHint")),
-        // Never a switch here: the TV passes the others through itself.
+        // Never a switch.
         other => (other.label(), ""),
     }
 }
+
+/// When the display follows a video's frame rate, beside the choice's name.
+fn refresh_hint(choice: FrameRateMatching) -> &'static str {
+    match choice {
+        FrameRateMatching::Auto => t!("settings.playback.refresh.autoHint"),
+        FrameRateMatching::Always => t!("settings.playback.refresh.alwaysHint"),
+        FrameRateMatching::Off => t!("settings.playback.refresh.offHint"),
+    }
+}
+
+/// What a Home banner shows, under its label in the panel.
+fn banner_hint(choice: HomeBanner) -> &'static str {
+    match choice {
+        HomeBanner::Resume => t!("settings.display.banner.resumeHint"),
+        HomeBanner::Featured => t!("settings.display.banner.featuredHint"),
+        HomeBanner::Off => t!("settings.display.banner.offHint"),
+    }
+}
+
+/// The format's name, the same in every language.
+const DOLBY_VISION: &str = "Dolby Vision";
 
 /// A category's label and icon (`TvSettingsScreen.kt:83-92`; Lucide's `activity` is drawn as
 /// `gauge`, as the TV app does).
@@ -203,6 +225,10 @@ pub struct Facts {
     /// The server's default date and time formats, which Automatic takes where an administrator
     /// set one.
     pub server_formats: (DateFormat, TimeFormat),
+    /// The display can follow a video's frame rate.
+    pub matches_frame_rate: bool,
+    /// Dolby Vision can be played as HDR10.
+    pub dolby_vision_choice: bool,
 }
 
 /// Who the Profile category's header shows.
@@ -282,7 +308,11 @@ pub enum Toggle {
     AutoplayNext,
     PlaybackDetails,
     Passthrough(PassthroughFormat),
+    DolbyVision,
+    /// The Home banner where it is on or off, as on Android TV.
+    HomeBanner,
     ReduceMotion,
+    ShowFrameRate,
 }
 
 impl Toggle {
@@ -292,7 +322,10 @@ impl Toggle {
             Toggle::AutoplayNext => s.autoplay_next,
             Toggle::PlaybackDetails => s.playback_details,
             Toggle::Passthrough(f) => s.passthrough.get(f) == PassthroughChoice::On,
+            Toggle::DolbyVision => !s.without_dolby_vision,
+            Toggle::HomeBanner => s.home_banner != HomeBanner::Off,
             Toggle::ReduceMotion => s.reduce_motion,
+            Toggle::ShowFrameRate => s.show_frame_rate,
         }
     }
 
@@ -306,7 +339,13 @@ impl Toggle {
                 let on = s.passthrough.get(f) == PassthroughChoice::On;
                 s.passthrough.set(f, if on { PassthroughChoice::Auto } else { PassthroughChoice::On });
             }
+            Toggle::DolbyVision => s.without_dolby_vision = !s.without_dolby_vision,
+            Toggle::HomeBanner => {
+                let on = s.home_banner != HomeBanner::Off;
+                s.home_banner = if on { HomeBanner::Off } else { HomeBanner::Featured };
+            }
             Toggle::ReduceMotion => s.reduce_motion = !s.reduce_motion,
+            Toggle::ShowFrameRate => s.show_frame_rate = !s.show_frame_rate,
         }
     }
 }
@@ -376,6 +415,19 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
             let q = quality_preset(&f.settings.quality).unwrap_or(&QUALITY_PRESETS[1]);
             let quality = t!("settings.playback.quality");
             row(Row::new(Some(Icon::Gauge), quality, q.label(), RowAction::Choose(Picking::Quality)));
+            if f.matches_frame_rate {
+                let choice = f.settings.match_frame_rate;
+                row(Row::new(
+                    Some(Icon::Monitor),
+                    t!("settings.playback.refresh.label"),
+                    format!("{} · {}", choice.label(), refresh_hint(choice)),
+                    RowAction::Choose(Picking::FrameRate),
+                ));
+            }
+            if f.dolby_vision_choice {
+                let hint = t!("settings.playback.dolbyVisionHint");
+                row(switch(Icon::Film, DOLBY_VISION, hint, Toggle::DolbyVision, f));
+            }
             row(switch(
                 Icon::SkipForward,
                 t!("settings.playback.autoplay"),
@@ -424,6 +476,17 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
                 s.subtitle_position.label(),
                 RowAction::Choose(Picking::Position),
             ));
+            let banner = t!("settings.display.banner.label");
+            row(match product() {
+                // An LG TV's banner has always been the title to go on with: one more choice.
+                Product::Lg => {
+                    let choice = RowAction::Choose(Picking::HomeBanner);
+                    Row::new(Some(Icon::Images), banner, s.home_banner.label(), choice)
+                }
+                Product::Xbox => {
+                    switch(Icon::Images, banner, t!("settings.display.banner.hint"), Toggle::HomeBanner, f)
+                }
+            });
             row(switch(
                 Icon::Sparkles,
                 t!("settings.display.reduceMotion"),
@@ -457,6 +520,13 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
                 RowAction::Open(pley_shell::Route::Diagnostics),
             )
             .chevron());
+            row(switch(
+                Icon::Gauge,
+                t!("settings.diagnostics.frameRate"),
+                t!("settings.diagnostics.frameRateHint"),
+                Toggle::ShowFrameRate,
+                f,
+            ));
             out.push(Item::Facts(f.device.clone()));
         }
         SettingsSection::About => {
@@ -599,10 +669,12 @@ pub enum Picking {
     DateFormat,
     TimeFormat,
     Quality,
+    FrameRate,
     Size,
     Background,
     Font,
     Position,
+    HomeBanner,
 }
 
 /// What a choice sets.
@@ -618,10 +690,12 @@ pub enum Value {
     DateFormat(DateFormat),
     TimeFormat(TimeFormat),
     Quality(&'static str),
+    FrameRate(FrameRateMatching),
     Size(SubtitleSize),
     Background(SubtitleBackground),
     Font(SubtitleFont),
     Position(SubtitlePosition),
+    HomeBanner(HomeBanner),
 }
 
 /// One choice of a side panel.
@@ -637,6 +711,10 @@ pub struct Choice {
 impl Choice {
     fn new(label: impl Into<String>, value: Value) -> Choice {
         Choice { label: label.into(), hint: None, value }
+    }
+
+    fn with_hint(self, hint: &'static str) -> Choice {
+        Choice { hint: Some(hint), ..self }
     }
 }
 
@@ -673,7 +751,7 @@ pub fn panel(p: Picking, f: &Facts, fonts: &[SubtitleFont]) -> Panel {
             t!("settings.profile.subtitles"),
             SUBTITLE_MODES
                 .iter()
-                .map(|m| Choice { hint: Some(mode_hint(*m)), ..Choice::new(mode_label(*m), Value::Mode(*m)) })
+                .map(|m| Choice::new(mode_label(*m), Value::Mode(*m)).with_hint(mode_hint(*m)))
                 .collect(),
             Value::Mode(d.subtitle_mode),
         ),
@@ -712,6 +790,14 @@ pub fn panel(p: Picking, f: &Facts, fonts: &[SubtitleFont]) -> Panel {
                 .collect(),
             Value::Quality(quality_preset(&s.quality).map_or("auto", |q| q.id)),
         ),
+        Picking::FrameRate => (
+            t!("settings.playback.refresh.label"),
+            FrameRateMatching::ALL
+                .into_iter()
+                .map(|v| Choice::new(v.label(), Value::FrameRate(v)).with_hint(refresh_hint(v)))
+                .collect(),
+            Value::FrameRate(s.match_frame_rate),
+        ),
         Picking::Size => (
             t!("settings.display.subtitleSize"),
             SubtitleSize::ALL.iter().map(|v| Choice::new(v.label(), Value::Size(*v))).collect(),
@@ -737,6 +823,14 @@ pub fn panel(p: Picking, f: &Facts, fonts: &[SubtitleFont]) -> Panel {
             SubtitlePosition::ALL.iter().map(|v| Choice::new(v.label(), Value::Position(*v))).collect(),
             Value::Position(s.subtitle_position),
         ),
+        Picking::HomeBanner => (
+            t!("settings.display.banner.label"),
+            HomeBanner::ALL
+                .into_iter()
+                .map(|v| Choice::new(v.label(), Value::HomeBanner(v)).with_hint(banner_hint(v)))
+                .collect(),
+            Value::HomeBanner(s.home_banner),
+        ),
     };
     let current = choices.iter().position(|c| c.value == current).unwrap_or(0);
     Panel { title: title.into(), choices, current }
@@ -758,10 +852,12 @@ pub fn defaults_for(picking: Picking, before: &TrackDefaults, value: &Value) -> 
 pub fn apply_setting(s: &mut Settings, value: &Value) -> bool {
     match value {
         Value::Quality(id) => s.quality = (*id).to_string(),
+        Value::FrameRate(v) => s.match_frame_rate = *v,
         Value::Size(v) => s.subtitle_size = *v,
         Value::Background(v) => s.subtitle_background = *v,
         Value::Font(v) => s.subtitle_font = *v,
         Value::Position(v) => s.subtitle_position = *v,
+        Value::HomeBanner(v) => s.home_banner = *v,
         Value::DateFormat(v) => s.date_format = *v,
         Value::TimeFormat(v) => s.time_format = *v,
         _ => return false,
@@ -772,6 +868,7 @@ pub fn apply_setting(s: &mut Settings, value: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pley_base::product::with_product;
     use pley_shell::Route;
 
     /// Alex's facts: may switch and play, a household of three, forced subtitles in English.
@@ -788,6 +885,16 @@ mod tests {
             household: vec![(1, "Alex".into()), (2, "Sam".into()), (3, "Robin".into())],
             server: Some("192.168.1.20:7539".into()),
             ..Facts::default()
+        }
+    }
+
+    /// The same household on a device that sets the display's frame rate and can leave Dolby Vision.
+    fn on_xbox() -> Facts {
+        Facts {
+            matches_frame_rate: true,
+            dolby_vision_choice: true,
+            settings: with_product(Product::Xbox, Settings::default),
+            ..alex()
         }
     }
 
@@ -992,8 +1099,16 @@ mod tests {
         assert_eq!(labels(&audio), ["Pass through Dolby TrueHD", "Pass through DTS"]);
         assert_eq!(first_row(&audio), Some(1));
         let display = items(SettingsSection::SubtitlesAndDisplay, &f);
-        let expected = ["Subtitle size", "Subtitle background", "Subtitle font", "Subtitle position", "Reduce motion"];
+        let expected = [
+            "Subtitle size",
+            "Subtitle background",
+            "Subtitle font",
+            "Subtitle position",
+            "Home banner",
+            "Reduce motion",
+        ];
         assert_eq!(labels(&display), expected);
+        assert_eq!(labels(&items(SettingsSection::Diagnostics, &f)), ["Open diagnostics", "Show frame rate"]);
         assert_eq!(labels(&items(SettingsSection::Server, &f)), ["192.168.1.20:7539", "Switch server"]);
         let sign_out = items(SettingsSection::SignOut, &f);
         let intro = "Sign this TV out of 192.168.1.20:7539. You'll need a new link code to sign in again.";
@@ -1008,7 +1123,8 @@ mod tests {
     fn rows_carry_the_android_apps_icons() {
         let f = alex();
         let icons = |c| rows(&items(c, &f)).iter().map(|r| r.icon).collect::<Vec<_>>();
-        let display = [Icon::Captions, Icon::Square, Icon::Pencil, Icon::ArrowUp, Icon::Sparkles].map(Some);
+        let display =
+            [Icon::Captions, Icon::Square, Icon::Pencil, Icon::ArrowUp, Icon::Images, Icon::Sparkles].map(Some);
         assert_eq!(icons(SettingsSection::SubtitlesAndDisplay), display);
         // Theme and Accent, as on every TV app (docs/THEMES.md).
         assert_eq!(icons(SettingsSection::Appearance), [Some(Icon::Palette), Some(Icon::Droplet)]);
@@ -1062,6 +1178,59 @@ mod tests {
         assert_eq!(s.passthrough.get(PassthroughFormat::TrueHd), PassthroughChoice::Auto);
         Toggle::ReduceMotion.flip(&mut s);
         assert!(s.reduce_motion);
+    }
+
+    #[test]
+    fn playback_asks_about_the_display_where_the_device_can_set_it() {
+        let mut f = on_xbox();
+        let playback = items(SettingsSection::Playback, &f);
+        assert_eq!(
+            labels(&playback),
+            [
+                "Quality",
+                "Match the refresh rate",
+                "Dolby Vision",
+                "Play the next episode by itself",
+                "Playback details"
+            ]
+        );
+        assert_eq!(rows(&playback)[1].value, "Auto · For videos 10 minutes or longer");
+        assert_eq!((rows(&playback)[1].icon, rows(&playback)[2].end), (Some(Icon::Monitor), End::Switch(true)));
+        let rate = panel(Picking::FrameRate, &f, &[]);
+        assert_eq!(rate.choices.iter().map(|c| c.label.as_str()).collect::<Vec<_>>(), ["Auto", "Always", "Off"]);
+        assert!(apply_setting(&mut f.settings, &rate.choices[1].value));
+        assert_eq!(f.settings.match_frame_rate, FrameRateMatching::Always);
+        Toggle::DolbyVision.flip(&mut f.settings);
+        assert!(f.settings.without_dolby_vision);
+        let playback = items(SettingsSection::Playback, &f);
+        assert_eq!(rows(&playback)[1].value, "Always · For every video");
+        assert_eq!(rows(&playback)[2].end, End::Switch(false));
+    }
+
+    #[test]
+    fn the_home_banner_is_a_switch_as_on_android_and_a_choice_of_three_on_an_lg_tv() {
+        let mut f = alex();
+        let banner = |f: &Facts| {
+            let items = items(SettingsSection::SubtitlesAndDisplay, f);
+            rows(&items).into_iter().find(|r| r.label == "Home banner").cloned().unwrap()
+        };
+        // An LG TV's stays what it always was until another is chosen, and can go back to it.
+        assert_eq!(banner(&f).value, "What to watch next");
+        assert_eq!(banner(&f).action, RowAction::Choose(Picking::HomeBanner));
+        let choices = panel(Picking::HomeBanner, &f, &[]);
+        let labels: Vec<&str> = choices.choices.iter().map(|c| c.label.as_str()).collect();
+        assert_eq!((labels, choices.current), (vec!["What to watch next", "Featured titles", "Off"], 0));
+        assert!(apply_setting(&mut f.settings, &choices.choices[1].value));
+        assert_eq!((f.settings.home_banner, banner(&f).value.as_str()), (HomeBanner::Featured, "Featured titles"));
+        with_product(Product::Xbox, || {
+            let mut f = on_xbox();
+            assert_eq!(banner(&f).value, "Featured titles at the top of Home");
+            assert_eq!(banner(&f).end, End::Switch(false));
+            Toggle::HomeBanner.flip(&mut f.settings);
+            assert_eq!((f.settings.home_banner, banner(&f).end), (HomeBanner::Featured, End::Switch(true)));
+            Toggle::HomeBanner.flip(&mut f.settings);
+            assert_eq!(f.settings.home_banner, HomeBanner::Off);
+        });
     }
 
     #[test]

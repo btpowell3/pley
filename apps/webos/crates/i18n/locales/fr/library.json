@@ -60,6 +60,9 @@
     "artists_one": "{{count, number}} artiste",
     "artists_many": "{{count, number}} d’artistes",
     "artists_other": "{{count, number}} artistes",
+    "books_one": "{{count, number}} livre",
+    "books_many": "{{count, number}} de livres",
+    "books_other": "{{count, number}} livres",
     "items_one": "{{count, number}} élément",
     "items_many": "{{count, number}} d’éléments",
     "items_other": "{{count, number}} éléments",
@@ -79,7 +82,10 @@
     "shows_other": "{{shown, number}} sur {{count, number}} séries",
     "artists_one": "{{shown, number}} sur {{count, number}} artiste",
     "artists_many": "{{shown, number}} sur {{count, number}} d’artistes",
-    "artists_other": "{{shown, number}} sur {{count, number}} artistes"
+    "artists_other": "{{shown, number}} sur {{count, number}} artistes",
+    "books_one": "{{shown, number}} sur {{count, number}} livre",
+    "books_many": "{{shown, number}} sur {{count, number}} de livres",
+    "books_other": "{{shown, number}} sur {{count, number}} livres"
   },
   "messages": {
     "offline": "Impossible de joindre votre serveur",

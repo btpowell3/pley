@@ -58,14 +58,14 @@ fn change(cx: &Cx<'_>, state: &mut State, add: bool) -> Answer {
 }
 
 /// Takes a movie, or an episode's whole show, out of Continue Watching until
-/// it is played again.
+/// it is played again; a book, or a part's, out of Continue Listening.
 fn hide(cx: &Cx<'_>, state: &mut State) -> Answer {
     let id = cx.id(0)?;
     let item = cx.catalog().item(id).ok_or_else(|| not_found(&format!("item {id} not found")))?;
     let owner = match item.kind() {
-        Kind::Movie | Kind::Show => id,
+        Kind::Movie | Kind::Show | Kind::Audiobook => id,
         Kind::Episode => item.base.grandparent_id.unwrap_or(id),
-        Kind::Season => item.base.parent_id.unwrap_or(id),
+        Kind::Season | Kind::Part => item.base.parent_id.unwrap_or(id),
         _ => return Err(bad_request("only movies and episodes are in Continue Watching")),
     };
     let me = cx.caller().profile;

@@ -3,7 +3,8 @@
 //! issuer from Host, the device grant (approved at once, or after a delay),
 //! refresh rotation with reuse detection, the switch-profile grant with Sam's
 //! PIN, revocation, the household's profiles, and every route's token check.
-//! Only Pley for LG TV's client id is known ([`ids::CLIENT_ID`]).
+//! Only Pley for LG TV's and Pley for Xbox's client ids are known ([`ids::CLIENT_ID`],
+//! [`ids::XBOX_CLIENT_ID`]).
 
 use std::collections::HashMap;
 
@@ -379,11 +380,16 @@ pub(crate) fn server_proof(request: &Request) -> Result<Option<(String, String)>
     Ok(Some((base64url(hmac::sign(&key, text.as_bytes()).as_ref()), address)))
 }
 
+/// Whether `client` is one of Pley's apps built from these crates.
+fn known_client(client: Option<&String>) -> bool {
+    client.is_some_and(|c| c == ids::CLIENT_ID || c == ids::XBOX_CLIENT_ID)
+}
+
 /// POST /api/oauth/device: a TV starts signing in with a code.
 fn device_authorization(cx: &Cx<'_>, state: &mut State) -> Answer {
     let form = form(cx.req)?;
     let client = form.get("client_id").ok_or_else(|| oauth_error("invalid_request", "client_id is missing", None))?;
-    if client != ids::CLIENT_ID {
+    if !known_client(Some(client)) {
         let mut refusal = oauth_error("invalid_client", "only Pley's own apps can sign in with a code", None);
         refusal.status = 401;
         return Err(refusal);
@@ -447,7 +453,7 @@ fn device_grant(form: &HashMap<String, String>, state: &mut State, now: i64) -> 
     let oauth = &mut state.oauth;
     let (approval, delay) = (oauth.approval, oauth.delay_ms);
     let device = match oauth.devices.get_mut(code) {
-        Some(device) if client == ids::CLIENT_ID => device,
+        Some(device) if known_client(Some(client)) => device,
         _ => return Err(oauth_error("invalid_grant", "unknown device_code", None)),
     };
     if device.expires_ms <= now {
@@ -478,7 +484,7 @@ fn spent() -> Response {
 }
 
 fn refresh_grant(form: &HashMap<String, String>, state: &mut State, now: i64) -> Answer {
-    if form.get("client_id").map(String::as_str) != Some(ids::CLIENT_ID) {
+    if !known_client(form.get("client_id")) {
         return Err(oauth_error("invalid_grant", "unknown refresh token", None));
     }
     let oauth = &mut state.oauth;
@@ -498,7 +504,7 @@ fn refresh_grant(form: &HashMap<String, String>, state: &mut State, now: i64) ->
 /// profile with its PIN, which checks the PIN and rotates the tokens. A
 /// refusal spends nothing but the ticket.
 fn switch_profile(form: &HashMap<String, String>, state: &mut State, now: i64) -> Answer {
-    if form.get("client_id").map(String::as_str) != Some(ids::CLIENT_ID) {
+    if !known_client(form.get("client_id")) {
         return Err(oauth_error("unauthorized_client", "only Pley's own apps switch profiles", None));
     }
     let refresh = form.get("refresh_token").cloned().unwrap_or_default();

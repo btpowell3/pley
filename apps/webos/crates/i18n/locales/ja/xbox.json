@@ -1,0 +1,140 @@
+{
+  "common": {
+    "keyboard": {
+      "system": "Xboxのキーボード"
+    },
+    "stepper": {
+      "okResets": "Aでリセット"
+    }
+  },
+  "diagnostics": {
+    "facts": {
+      "lostOnRestart": "Xboxの再起動で消去"
+    },
+    "lines": {
+      "panel": "テレビ：{{panel}}",
+      "tv": "Xbox：{{model}}"
+    }
+  },
+  "errors": {
+    "signIn": {
+      "unknownApp": "このサーバーはまだXbox版Pleyに対応していません。サーバーを更新してください"
+    }
+  },
+  "library": {
+    "libraries": {
+      "movingHint": "方向パッドで移動、Aでここに置く、Bで元に戻す"
+    }
+  },
+  "livetv": {
+    "details": {
+      "audioNotPlayed": "このXboxは{{codec}}の音声を再生できません。",
+      "videoNotPlayed": "このXboxは{{codec}}の映像を再生できません。"
+    },
+    "engine": {
+      "said": "Xboxのプレーヤーの応答：{{detail}}"
+    },
+    "page": {
+      "noneFavoritesBody": "チャンネルでAを長押ししてお気に入りに追加すると、ここに表示されます。"
+    },
+    "player": {
+      "hint": "▲▼ チャンネル切り替え · Aでチャンネル一覧 · A長押しでその他"
+    },
+    "trouble": {
+      "olderBody": "このサーバーはXboxのプレーヤーにライブチャンネルを送信できません。サーバーのPleyを更新してから、もう一度お試しください。"
+    }
+  },
+  "player": {
+    "errors": {
+      "driveCantConvert": "このXboxではこのファイルをそのまま再生できず、ドライブ上のファイルには変換するサーバーがありません",
+      "driveStuck": "このXboxではこのファイルを再生できません。映像が開始されませんでした。変換するサーバーがないため、別のコピーを試してください。",
+      "playerGaveUp": "Xboxのプレーヤーが再生を中止しました。",
+      "playerGaveUpWith": "Xboxのプレーヤーが再生を中止しました（{{detail}}）。",
+      "serverTooOld": "このサーバーは古すぎるため、このXboxで再生できません。サーバーを更新してください。"
+    },
+    "info": {
+      "decodedHere": "このXboxでデコード",
+      "drawnHere": "このXboxで描画",
+      "network": "Xboxのネットワーク速度",
+      "thisTv": "このXbox"
+    },
+    "subtitles": {
+      "syncHint": "Aでリセット"
+    }
+  },
+  "playlists": {
+    "form": {
+      "hint": "タイトルでAを押すと入力できます。"
+    },
+    "list": {
+      "noneBody": "ここで作成するか、映画、番組、アルバム、エピソードで「プレイリストに追加」を使ってください（ポスターでAを長押ししても使えます）。"
+    },
+    "page": {
+      "emptyMusic": "このプレイリストは空です。アーティストやアルバムで「プレイリストに追加」を使うか、ジャケットでAを長押ししてください。",
+      "emptyVideo": "このプレイリストは空です。映画、番組、エピソードで「プレイリストに追加」を使うか、ポスターでAを長押ししてください。",
+      "hint": "タイトルでAを押すと入力できます。",
+      "moving": "上下キーで移動、Aでここに置く、Bで元に戻す"
+    }
+  },
+  "profiles": {
+    "pin": {
+      "keysHint": "キーボードでも入力できます。"
+    }
+  },
+  "requests": {
+    "signInAgain": {
+      "body": "このXboxをサーバーからサインアウトし、もう一度リンクするためのコードを表示します。",
+      "bodyServer": "このXboxを{{server}}からサインアウトし、もう一度リンクするためのコードを表示します。"
+    }
+  },
+  "search": {
+    "empty": {
+      "body": "映画、番組、エピソード、人物、アーティスト、アルバム、トラック、ライブTVのチャンネルを探せます。入力するには、検索欄でAを押してください。"
+    }
+  },
+  "settings": {
+    "appearance": {
+      "hint": "このXboxでのPleyの見た目です。プロフィールごとに保存されます。"
+    },
+    "audio": {
+      "dtsHint": "XboxからDTSを受け取れるレシーバーの場合のみ",
+      "intro": "Dolby Digital、Dolby Digital Plus、AtmosはXboxが再生します。レシーバーが対応していれば以下をオンにしてください。オフの場合はPleyが変換します。",
+      "trueHdHint": "XboxからTrueHDを受け取れるレシーバーの場合のみ"
+    },
+    "diagnostics": {
+      "checking": "このXboxで再生できるものを確認中…",
+      "failed": "このXboxの確認に失敗しました。",
+      "noLog": "このXboxはログを保存していません。",
+      "openValue": "このXboxがデコードして表示できるものとその理由",
+      "plays": "再生できるもの",
+      "thisTv": "このXbox"
+    },
+    "server": {
+      "value": "このXboxが使うサーバー"
+    },
+    "signOut": {
+      "body": "{{server}}からサインアウトします。",
+      "bodyNoServer": "サーバーからサインアウトします。",
+      "deleteBody": "このXboxのサーバー、サインイン、設定、保存した画像をすべて消去し、インストール直後の状態に戻します。",
+      "deleteDataValue": "このXboxのサーバー、サインイン、設定、保存した画像のすべて",
+      "intro": "このXboxを{{server}}からサインアウトします。もう一度サインインするには新しいリンクコードが必要です。",
+      "introNoServer": "このXboxをサーバーからサインアウトします。もう一度サインインするには新しいリンクコードが必要です。"
+    }
+  },
+  "signin": {
+    "link": {
+      "expired": "コードの有効期限が切れました。Aを押すと新しいコードを取得します",
+      "sameWifi": "スマートフォンはこのXboxと同じネットワークに接続してください。"
+    },
+    "servers": {
+      "forgetBody": "このXboxをサーバーからサインアウトし、サーバーについて保存したデータを削除します。",
+      "forgetHint": "保存したサーバーでAを長押しすると、そのサーバーを削除できます。",
+      "noneFound": "サーバーが見つかりません。このXboxとサーバーが同じネットワークにあることを確認してください。"
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "XboxにUSBドライブを接続すると、その動画をここで再生できます。"
+    }
+  }
+}

@@ -8,7 +8,9 @@
 //! LG's pipeline goes black between streams (`blanks`, docs/QUALITY.md
 //! "Players that go black between streams"): a converted stream's bitrate
 //! changes as it is sent ([`LiveStream`]), and the original moves only once
-//! its picture has stopped.
+//! its picture has stopped. An engine that keeps the last picture between
+//! streams (Xbox's) goes by the Android app's rules: a new stream for each
+//! step, down and back up.
 
 use std::collections::HashSet;
 
@@ -54,6 +56,9 @@ pub const SETTLE_MS: i64 = 10 * 60_000;
 pub const MAX_CALM_MS: i64 = 4 * CALM_MS;
 /// On a player that goes black, frames the original drops move it in this much of a title's playing only.
 pub const FIRST_MINUTE_MS: i64 = 60_000;
+/// On a player that keeps the picture, a title that began lower for a slow network goes as high as
+/// the network carries after this much calm.
+pub const CEILING_START_CALM_MS: i64 = 20_000;
 /// A slow network is remembered this long, per device and server.
 pub const MEMORY_MS: i64 = 30 * 60_000;
 /// Network figures older than this go.
@@ -177,6 +182,14 @@ pub struct AutoQuality {
     on_ceiling: Option<Box<dyn FnMut(Option<f64>) + Send>>,
     blanks: bool,
     begun: bool,
+    /// The stream comes in several sizes, which the player moves between by itself.
+    sizes: bool,
+    /// It began below the original for a slow network, and nothing went wrong since.
+    ceiling_start: bool,
+    /// The device fell behind at the original, or stepped down to this place on the ladder: steps
+    /// back up stop below.
+    original_blocked: bool,
+    device_top: Option<usize>,
 
     last_change: i64,
     last_down: i64,
@@ -231,6 +244,10 @@ impl AutoQuality {
             on_ceiling: o.on_ceiling,
             blanks: o.blanks,
             begun: false,
+            sizes: false,
+            ceiling_start: false,
+            original_blocked: false,
+            device_top: None,
             last_change: NEVER,
             last_down: NEVER,
             last_issue: NEVER,
@@ -290,7 +307,11 @@ impl AutoQuality {
             } else if !self.ladder.is_empty() && self.original_kbps.is_none_or(|o| k.kbps < o) {
                 self.playing = self.highest_at_most(Some(k.kbps), None).expect("the ladder isn't empty").id.clone();
                 self.lowered = Some(Lowered::Network);
-                self.last_down = now - age;
+                if self.blanks {
+                    self.last_down = now - age;
+                } else {
+                    self.ceiling_start = true;
+                }
             }
         }
         self.playing.clone()
@@ -303,9 +324,30 @@ impl AutoQuality {
         self.blanks && self.live.is_none()
     }
 
-    /// On a player that goes black, the original as the file is (direct play or a remux).
+    /// The player goes black between streams.
+    pub fn blanks(&self) -> bool {
+        self.blanks
+    }
+
+    /// The original as the file is (direct play or a remux).
     fn as_the_file(&self) -> bool {
-        self.patient() && self.playing == ORIGINAL_ID && !self.converted
+        self.live.is_none() && self.playing == ORIGINAL_ID && !self.converted
+    }
+
+    /// Short waits and slow delivery don't move what plays: only a stopped picture does.
+    fn holds(&self) -> bool {
+        self.patient() || self.as_the_file()
+    }
+
+    /// The device fell behind at the original ([`AutoQuality::fell_behind_at_original`]).
+    pub fn original_blocked(&self) -> bool {
+        self.original_blocked
+    }
+
+    /// The stream playing comes in several sizes, or not: in one that does the player's own
+    /// choice of size follows the network, and Automatic watches the device and steps back up.
+    pub fn set_sizes(&mut self, sizes: bool) {
+        self.sizes = sizes;
     }
 
     /// The stream playing goes on below its own bitrate.
@@ -445,7 +487,7 @@ impl AutoQuality {
         self.wait_long = false;
         self.wait_unmeasured = false;
         // Short waits don't move a stream that can't change as it plays, on a player that goes black.
-        if long || self.patient() {
+        if long || self.holds() {
             return;
         }
         let mut recent: Vec<i64> =
@@ -492,7 +534,7 @@ impl AutoQuality {
                 }
                 Some(from) if now - from >= DELIVERY_LOW_FOR_MS => {
                     // Nor does slow delivery move a patient stream: the picture hasn't stopped.
-                    if ahead < self.low_ahead && !self.patient() {
+                    if ahead < self.low_ahead && !self.holds() {
                         self.pending = self.pending.or(Some(Lowered::Network));
                     }
                     self.low_from = Some(now);
@@ -550,6 +592,33 @@ impl AutoQuality {
         self.remember(Some(ceiling.max(target)));
     }
 
+    /// The device dropped frames at the original, which plays converted from here on: on a player
+    /// that keeps the picture that is this title's step down, and it never goes back up to the
+    /// original. False on one that goes black, where the player's own fallback says so instead.
+    pub fn fell_behind_at_original(&mut self, now: i64) -> bool {
+        if self.blanks {
+            return false;
+        }
+        self.went_too_far(now, ORIGINAL_ID.into());
+        self.original_blocked = true;
+        self.ceiling_start = false;
+        self.lowered = Some(Lowered::Device);
+        self.last_down = now;
+        self.fell_back(now);
+        true
+    }
+
+    /// The server converts slower than the video plays: a play issue like the network's, on a
+    /// player that keeps the picture. Not at the original as the file is: a remux the server can't
+    /// keep up with reads all a conversion would, and does less.
+    pub fn server_too_slow(&mut self, now: i64) -> Option<AutoStep> {
+        if self.blanks || self.as_the_file() {
+            return None;
+        }
+        self.pending = Some(Lowered::Network);
+        self.check(now)
+    }
+
     /// The player itself turned the original into a conversion (it couldn't play it well): a change, as one of its own.
     pub fn fell_back(&mut self, now: i64) {
         self.last_change = now;
@@ -598,12 +667,23 @@ impl AutoQuality {
         }
         if let Some(issue) = self.pending.take() {
             self.last_issue = now;
+            self.ceiling_start = false;
+            // The player goes to a smaller size by itself.
+            if self.sizes && issue == Lowered::Network {
+                return None;
+            }
             if now - self.last_change < CHANGE_GAP_MS {
                 return None;
             }
-            return if self.live.is_some() { self.live_down(now, issue) } else { self.step_down(now, issue) };
+            // Within the stream first; below what its size keeps, another stream where that isn't black.
+            let eased = if self.live.is_some() { self.live_down(now, issue) } else { None };
+            return if self.live.is_some() && (eased.is_some() || self.blanks) {
+                eased
+            } else {
+                self.step_down(now, issue)
+            };
         }
-        if self.live.is_some() {
+        if self.live.is_some() && (self.blanks || self.live_lowered()) {
             return self.live_up(now);
         }
         // A player that goes black doesn't leave a stream that plays well for another.
@@ -634,12 +714,10 @@ impl AutoQuality {
         if target.id == self.playing {
             return None;
         }
-        // Down again from where it just stepped up to: that was one step too far.
-        if self.last_up.as_ref().is_some_and(|(at, to)| *to == self.playing && now - at < SETTLE_MS) {
-            self.too_high.insert(self.playing.clone());
-            self.calm_ms = MAX_CALM_MS.min(self.calm_ms * 2);
+        if why == Lowered::Device {
+            self.device_top = self.ladder.iter().position(|r| r.id == target.id);
         }
-        self.last_up = None;
+        self.went_too_far(now, self.playing.clone());
         self.playing = target.id.clone();
         self.lowered = Some(why);
         self.last_change = now;
@@ -651,25 +729,48 @@ impl AutoQuality {
         Some(AutoStep { to: target.id, why: Some(why), bitrate: None })
     }
 
+    /// Down from `place`: where it just stepped up to there, that was one step too far. It isn't
+    /// tried again this title, and the calm before any other step up doubles.
+    fn went_too_far(&mut self, now: i64, place: String) {
+        if self.last_up.take().is_some_and(|(at, to)| to == place && now - at < SETTLE_MS) {
+            self.too_high.insert(place);
+            self.calm_ms = MAX_CALM_MS.min(self.calm_ms * 2);
+        }
+    }
+
     fn step_up(&mut self, now: i64) -> Option<AutoStep> {
         if self.playing == ORIGINAL_ID {
             return None;
         }
+        let calm = if self.ceiling_start { CEILING_START_CALM_MS } else { self.calm_ms };
         let calm_from = self.last_issue.max(self.last_change);
-        if now - calm_from < self.calm_ms || now - self.last_down < AFTER_DOWN_MS {
+        if now - calm_from < calm || (!self.ceiling_start && now - self.last_down < AFTER_DOWN_MS) {
             return None;
         }
-        let at = self.index_of(&self.playing);
-        let next = (at > 0).then(|| self.ladder[(at - 1) as usize].clone());
-        // Settled: the step above didn't hold this title.
-        if self.too_high.contains(next.as_ref().map_or(ORIGINAL_ID, |n| n.id.as_str())) {
-            return None;
-        }
-        let need = next.as_ref().map(|n| n.kbps).or(self.original_kbps)?;
         let net = self.network(calm_from)?;
-        if net < HEADROOM * need {
-            return None;
+        let mut at = usize::try_from(self.index_of(&self.playing)).unwrap_or(0);
+        // One quality up; from a start below the original for its network, as high as that carries.
+        let mut found: Option<Option<Rung>> = None;
+        loop {
+            let next = at.checked_sub(1).map(|i| &self.ladder[i]);
+            let fell_behind = match next {
+                None => self.original_blocked || self.device_top.is_some(),
+                Some(_) => self.device_top.is_some_and(|top| at <= top),
+            };
+            // Settled: the step above didn't hold this title.
+            let settled = self.too_high.contains(next.map_or(ORIGINAL_ID, |n| n.id.as_str()));
+            let need = next.map(|n| n.kbps).or(self.original_kbps);
+            if fell_behind || settled || need.is_none_or(|need| net < HEADROOM * need) {
+                break;
+            }
+            found = Some(next.cloned());
+            if !self.ceiling_start || at == 0 {
+                break;
+            }
+            at -= 1;
         }
+        let next = found?;
+        self.ceiling_start = false;
         self.playing = next.as_ref().map_or(ORIGINAL_ID.to_string(), |n| n.id.clone());
         self.last_change = now;
         self.last_up = Some((now, self.playing.clone()));
@@ -697,13 +798,7 @@ impl AutoQuality {
         if to >= kbps {
             return None;
         }
-        // Down again from where it just stepped up to: that was one step too far.
-        let place = self.place(self.live_kbps);
-        if self.last_up.as_ref().is_some_and(|(at, to)| *to == place && now - at < SETTLE_MS) {
-            self.too_high.insert(place);
-            self.calm_ms = MAX_CALM_MS.min(self.calm_ms * 2);
-        }
-        self.last_up = None;
+        self.went_too_far(now, self.place(self.live_kbps));
         self.live_undo = Some((kbps, self.lowered));
         self.live_kbps = Some(to);
         self.lowered = Some(why);

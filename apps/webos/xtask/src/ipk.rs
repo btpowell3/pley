@@ -8,7 +8,7 @@ use flate2::read::GzDecoder;
 use flate2::{Compression, GzBuilder};
 use serde_json::Value;
 
-use crate::Result;
+use xtask::Result;
 
 /// `Maintainer` in the control file. LG's tools want the form `Name <a@b.tld>`; the project's
 /// GitHub address receives no mail.

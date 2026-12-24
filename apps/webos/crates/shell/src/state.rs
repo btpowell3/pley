@@ -171,6 +171,8 @@ pub struct AppState {
     libraries: Option<Vec<Library>>,
     live: Option<LiveSummary>,
     home: Option<Vec<Hub>>,
+    /// Home came before it was known who is watching, whose answer it is saved as.
+    home_unsaved: bool,
     profiles: Option<Vec<AppProfile>>,
     home_error: Option<ApiError>,
     account_error: Option<ApiError>,
@@ -210,6 +212,9 @@ pub struct AppState {
     libraries_kept: u64,
     account_libraries_from: u64,
     home_task: Option<Pending<Result<Hubs, ApiError>>>,
+    /// What Home shows changed while it was on its way: it is asked for again once it lands, as it
+    /// may be from before the change ([`AppState::reload_home`]).
+    home_again: bool,
     live_task: Option<Pending<Result<LiveSummary, ApiError>>>,
     /// The channels or the recordings changed while Live TV's summary was on its way: it is asked
     /// again once it lands, as it may be from before the change ([`AppState::reload_live`]).
@@ -285,6 +290,7 @@ impl AppState {
             libraries: None,
             live: None,
             home: None,
+            home_unsaved: false,
             profiles: None,
             home_error: None,
             account_error: None,
@@ -312,6 +318,7 @@ impl AppState {
             libraries_kept: 0,
             account_libraries_from: 0,
             home_task: None,
+            home_again: false,
             live_task: None,
             live_again: false,
             requests: RequestState::default(),
@@ -423,14 +430,15 @@ impl AppState {
         }
     }
 
-    /// Changes the settings and keeps them. Changing passthrough forgets the capability probe;
-    /// changing the date or time format draws the pages again in it.
+    /// Changes the settings and keeps them. Changing what the capability report depends on
+    /// (passthrough, Dolby Vision) forgets the probe; changing the date or time format draws the
+    /// pages again in it.
     pub fn update_settings(&mut self, f: impl FnOnce(&mut Settings)) {
-        let passthrough = self.settings.passthrough.clone();
+        let overrides = CapsOverrides::from_settings(&self.settings);
         let formats = self.formats();
         f(&mut self.settings);
         self.players.quality.set(&self.settings.quality);
-        if self.settings.passthrough != passthrough {
+        if CapsOverrides::from_settings(&self.settings) != overrides {
             self.caps = None;
             self.caps_task = None;
         }
@@ -446,6 +454,11 @@ impl AppState {
     /// What the players share.
     pub(crate) fn players_mut(&mut self) -> &mut Players {
         &mut self.players
+    }
+
+    /// Where the playback reports go, for a thread that waits for them.
+    pub fn reporter(&self) -> pley_player::Reporter {
+        self.players.reporter()
     }
 
     /// Waits up to `timeout` for the playback reports queued so far to go out: on leaving the
@@ -585,8 +598,12 @@ impl AppState {
     }
 
     /// The sign-in is done: "Who's watching?" isn't asked in this launch, who is watching and the
-    /// libraries are asked for, and the events start.
+    /// libraries are asked for, and the events start. It may be anyone's: nothing of the profile
+    /// before stays.
     pub fn signed_in_now(&mut self) {
+        self.end_playback();
+        self.forget_shown();
+        self.profile = None;
         self.kept = self.tokens.as_ref().is_some_and(|t| t.signed_in());
         self.signed_out = false;
         self.profile_gate_passed = true;
@@ -638,9 +655,13 @@ impl AppState {
     /// The app acts as `profile` now: what plays ends, what was shown for the profile before goes,
     /// that profile's saved answers show, and the server is asked again.
     pub fn switched(&mut self, profile: i64) {
+        self.profile_gate_passed = true;
+        self.acts_as(profile);
+    }
+
+    fn acts_as(&mut self, profile: i64) {
         self.end_playback();
         self.forget_shown();
-        self.profile_gate_passed = true;
         if let Some(server) = self.server.clone() {
             let _ = self.store.set_last_profile(&server, profile);
         }
@@ -657,7 +678,7 @@ impl AppState {
     /// forgotten, and what was saved from the server goes. The shell then shows its code screen.
     pub fn sign_out(&mut self) {
         self.stop_events();
-        self.end_playback();
+        self.stop_playback();
         if let (Some(server), Some(tokens)) = (self.server.clone(), self.tokens.clone()) {
             let _ = self.store.remove(&keys::last_profile(&server));
             let snapshots = self.snapshots.clone();
@@ -782,6 +803,7 @@ impl AppState {
         self.libraries = None;
         self.live = None;
         self.home = None;
+        self.home_unsaved = false;
         self.home_error = None;
         self.account_error = None;
         self.fetched = Fetched::default();
@@ -793,6 +815,7 @@ impl AppState {
         self.account_libraries = None;
         self.account_again = false;
         self.home_task = None;
+        self.home_again = false;
         self.live_task = None;
         self.live_again = false;
         self.requests.reset();
@@ -807,6 +830,14 @@ impl AppState {
         self.music_hidden_playing = false;
         if let Some(mut m) = self.music.take() {
             m.end();
+        }
+    }
+
+    /// Stops what plays in the background for good: it doesn't wait in the app's next start.
+    pub fn stop_playback(&mut self) {
+        self.music_hidden_playing = false;
+        if let Some(mut m) = self.music.take() {
+            m.stop();
         }
     }
 
@@ -920,6 +951,11 @@ impl AppState {
     /// Whether Home's rows came from the server in this launch (not only from what was saved).
     pub fn home_fresh(&self) -> bool {
         self.fetched.home.is_some()
+    }
+
+    /// Whether Home is asked for: the one shown may be from before a change made here.
+    pub fn home_on_its_way(&self) -> bool {
+        self.home_task.is_some()
     }
 
     /// Why the last try at who is watching and the libraries failed (the library pages' Retry).
@@ -1176,6 +1212,16 @@ impl AppState {
         self.home_task = Some(Pending { generation: self.generation, promise: self.spawn(|api| api.home()) });
     }
 
+    /// Asks for Home's rows because what they show changed. With an ask already on its way, which
+    /// may have been answered before the change, they are asked for again once it lands.
+    pub fn reload_home(&mut self) {
+        if self.home_task.is_some() {
+            self.home_again = true;
+            return;
+        }
+        self.load_home();
+    }
+
     /// Asks again for what is older than 30 s or was never asked (a screen showing it).
     pub fn revalidate(&mut self) {
         if !self.signed_in() {
@@ -1193,12 +1239,16 @@ impl AppState {
         }
     }
 
-    /// Home and the pages that list things ask again; while a playback is on top, once it ends.
+    /// Home and the pages that list things ask again, as something changed; while a playback is on
+    /// top, once it ends.
     pub fn refresh(&mut self) {
-        if self.holds > 0 {
-            return;
+        if self.holds == 0 {
+            self.reload_home();
+            self.refresh_the_rest();
         }
-        self.load_home();
+    }
+
+    fn refresh_the_rest(&mut self) {
         // Who is watching and the libraries, when the last try failed or none came yet.
         if self.account_error.is_some() || self.libraries.is_none() {
             self.load_account();
@@ -1221,7 +1271,7 @@ impl AppState {
             return;
         }
         self.items.clear();
-        self.load_home();
+        self.reload_home();
         self.out.push(AppEvent::Changed);
     }
 
@@ -1278,7 +1328,7 @@ impl AppState {
     }
 
     /// Probes what the TV plays (off the main thread): once after the first screen is drawn, again
-    /// when Settings change passthrough or Diagnostics asks anew (`fresh`).
+    /// when Settings change what it depends on or Diagnostics asks anew (`fresh`).
     pub fn probe_caps(&mut self, fresh: bool) {
         if fresh {
             self.caps = None;
@@ -1290,6 +1340,13 @@ impl AppState {
         let device = self.device.clone();
         let overrides = CapsOverrides::from_settings(&self.settings);
         self.caps_task = Some(self.tasks.spawn(move || device.caps(&overrides)));
+    }
+
+    /// Probes again what was probed before, as what it found may no longer hold.
+    pub(crate) fn probe_caps_again(&mut self) {
+        if self.caps.is_some() || self.caps_task.is_some() {
+            self.probe_caps(true);
+        }
     }
 
     // The server out of reach.
@@ -1355,6 +1412,7 @@ impl AppState {
             if !visible {
                 self.music_hidden_playing = m.playing();
                 m.pause();
+                m.settle();
             } else if std::mem::take(&mut self.music_hidden_playing) {
                 m.play_on();
             }
@@ -1445,7 +1503,11 @@ impl AppState {
         if away || self.now - self.last_sync > REVALIDATE {
             self.last_sync = self.now;
             self.items.clear();
-            self.refresh();
+            if self.holds == 0 {
+                // Home on its way since the app started is new enough.
+                self.load_home();
+                self.refresh_the_rest();
+            }
         }
     }
 
@@ -1487,7 +1549,7 @@ impl AppState {
                 // Home asks once more when the last scan ends (Android's `HomeViewModel.kt:286-290`).
                 let last = self.scans.remove(library_id).is_some() && self.scans.is_empty();
                 if last {
-                    self.load_home();
+                    self.reload_home();
                 }
             }
             _ => {}
@@ -1659,12 +1721,11 @@ impl AppState {
         }
         self.out.push(AppEvent::Language);
         // Diagnostics' lines are worded when the TV is probed: probed again, they are in this one.
-        if self.caps.is_some() || self.caps_task.is_some() {
-            self.probe_caps(true);
-        }
+        self.probe_caps_again();
         if self.signed_in() {
             // An answer on its way is in the language before.
             self.home_task = None;
+            self.home_again = false;
             self.load_home();
         }
     }
@@ -1744,6 +1805,8 @@ impl AppState {
             log::info!("the server ended the sign-in");
             self.stop_events();
             self.end_playback();
+            self.forget_shown();
+            self.profile = None;
             self.kept = false;
             self.signed_out = true;
             self.generation += 1;
@@ -1766,18 +1829,24 @@ impl AppState {
             return;
         }
         match (me, libraries) {
+            // Another profile than the one saved answers showed for: a sign-in kept as the app closed.
+            (Ok(me), _) if self.profile.is_some_and(|p| p != me.id) => return self.acts_as(me.id),
             (Ok(me), Ok(libraries)) => {
                 self.account_error = None;
                 self.fetched.account = Some(self.now);
                 if let Some(server) = self.server.clone()
-                    && self.profile != Some(me.id)
+                    && self.profile.is_none()
                 {
-                    // Another profile than the one saved answers showed for (switched elsewhere).
                     let _ = self.store.set_last_profile(&server, me.id);
                     self.profile = Some(me.id);
                 }
                 self.save_snapshot(snapshot_keys::ME, &me);
                 self.me = Some(me);
+                if std::mem::take(&mut self.home_unsaved)
+                    && let Some(hubs) = self.home.clone()
+                {
+                    self.save_snapshot(snapshot_keys::HOME, &Hubs { hubs });
+                }
                 // Libraries kept since this was asked (an order change's answer) are newer: they stay.
                 if self.libraries_kept == self.account_libraries_from {
                     self.keep_libraries(libraries);
@@ -1803,11 +1872,15 @@ impl AppState {
         let Some(answer) = task.take() else {
             if task.promise.failed() {
                 self.home_task = None;
+                if std::mem::take(&mut self.home_again) {
+                    self.load_home();
+                }
             }
             return;
         };
         let generation = task.generation;
         self.home_task = None;
+        let again = std::mem::take(&mut self.home_again);
         if generation != self.generation {
             return;
         }
@@ -1815,7 +1888,11 @@ impl AppState {
             Ok(hubs) => {
                 let failed_before = self.home_error.is_some();
                 self.fetched.home = Some(self.now);
-                self.save_snapshot(snapshot_keys::HOME, &hubs);
+                // Saved once the server says who is watching, which may not be who did last.
+                self.home_unsaved = self.fetched.account.is_none();
+                if !self.home_unsaved {
+                    self.save_snapshot(snapshot_keys::HOME, &hubs);
+                }
                 self.home = Some(hubs.hubs);
                 self.home_error = None;
                 if failed_before {
@@ -1827,6 +1904,9 @@ impl AppState {
                 self.report_failure(&e);
                 self.home_error = Some(e);
             }
+        }
+        if again {
+            self.load_home();
         }
     }
 

@@ -10,11 +10,12 @@ use std::fmt;
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, Weak};
 
+use pley_base::product;
 use pley_i18n::t;
 use serde::{Deserialize, Serialize};
 
 use super::proof::{self, ServerProof};
-use super::{AuthError, CLIENT_ID, SWITCH_PROFILE_GRANT, SignOutReason, post_form};
+use super::{AuthError, SWITCH_PROFILE_GRANT, SignOutReason, post_form};
 use crate::http::{ApiError, Http, NetError, TokenSource, sentence};
 use crate::model::TokenAnswer;
 use crate::store::{Store, keys};
@@ -300,7 +301,7 @@ impl Tokens {
     pub fn with_clock(issuer: &str, store: Store, http: Http, clock: Arc<dyn Clock>) -> Tokens {
         Tokens {
             issuer: issuer.into(),
-            client_id: CLIENT_ID.into(),
+            client_id: product().client_id().into(),
             store,
             http,
             clock,

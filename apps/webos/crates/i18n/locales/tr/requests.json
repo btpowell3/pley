@@ -22,7 +22,7 @@
   "quoted": "“{{text}}”",
   "badge": {
     "library": "Kütüphanede",
-    "partial": "Kısmen kütüphanede",
+    "partial": "Kısmen",
     "requested": "İstendi",
     "declined": "Reddedildi"
   },

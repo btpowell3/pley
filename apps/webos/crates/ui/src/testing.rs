@@ -16,7 +16,8 @@ use crate::ui::{FrameOutput, Ui, UiState};
 
 /// A shaper with predictable results: every character advances half the font size plus the
 /// style's tracking; lines are `line_height` apart; wrapping breaks at spaces (a word longer than
-/// the line at characters); a cut line ends with "…" (one character).
+/// the line at characters); a cut line ends with "…" (one character). A glyph's font is its weight
+/// (`Weight as u16`), so a test can tell a bold title.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct StubShaper;
 
@@ -109,7 +110,7 @@ impl TextShaper for StubShaper {
             let start = glyphs.len() as u32;
             for (k, &ch) in line.iter().enumerate() {
                 glyphs.push(Glyph {
-                    font: 0,
+                    font: style.weight as u16,
                     id: ch as u32 as u16,
                     x: x + k as f32 * adv,
                     y: baseline,
@@ -253,7 +254,13 @@ impl Harness {
     /// for ([`FrameOutput::redraw`]); returns the last.
     pub fn frame(&mut self, events: Vec<InputEvent>, draw: &mut dyn FnMut(&mut Ui)) -> Frame {
         let f = self.one(events, draw);
-        if f.output.redraw { self.one(Vec::new(), draw) } else { f }
+        if !f.output.redraw {
+            return f;
+        }
+        let mut again = self.one(Vec::new(), draw);
+        // Asked for once, in the frame that took the input: kept, as the main loop does.
+        again.output.system_keyboard |= f.output.system_keyboard;
+        again
     }
 
     /// A frame with no input.

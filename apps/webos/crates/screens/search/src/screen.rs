@@ -466,7 +466,13 @@ impl SearchScreen {
             } else {
                 ui.typed().to_owned()
             };
-            if !typed.is_empty() && self.edit.insert(&typed) {
+            let deletes = ui.keys().iter().filter(|k| k.pressed && k.key == Key::Delete).count();
+            ui.takes_typing();
+            let mut changed = !typed.is_empty() && self.edit.insert(&typed);
+            for _ in 0..deletes {
+                changed |= self.edit.backspace();
+            }
+            if changed {
                 self.query.typed(&self.edit.text, now);
                 ui.request_repaint();
             }

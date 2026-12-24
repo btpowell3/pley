@@ -37,6 +37,33 @@ fn every_fixture_has_a_test() {
 }
 
 #[test]
+fn audiobooks() {
+    let library: Library =
+        serde_json::from_str(r#"{ "id": 4, "name": "Books", "kind": "audiobooks", "item_count": 2 }"#).unwrap();
+    assert!(library.kind == LibraryKind::Audiobooks && library.kind.audio());
+    let book: ItemDetail = serde_json::from_str(
+        r#"{ "id": 70, "library_id": 4, "kind": "audiobook", "title": "Low Water", "duration_ms": 9000000,
+             "leaf_count": 3, "viewed_leaf_count": 1, "authors": ["A", "B"], "genres": ["Mystery"], "files": [],
+             "book": { "authors": ["A", "B"], "narrators": null, "series": "Tides", "series_index": 2.5,
+                       "asin": "X" } }"#,
+    )
+    .unwrap();
+    assert_eq!((book.kind, book.authors.len(), book.leaf_count), (ItemKind::Audiobook, 2, Some(3)));
+    let about = book.book.as_ref().unwrap();
+    assert_eq!((about.authors.len(), about.narrators.len()), (2, 0));
+    assert_eq!((about.series.as_deref(), about.series_index), (Some("Tides"), Some(2.5)));
+    // A part has no writers of its own, and what isn't a book has no `book`.
+    let part: ItemSummary =
+        serde_json::from_str(r#"{ "id": 71, "kind": "part", "title": "Part 1", "index": 1, "parent_id": 70 }"#)
+            .unwrap();
+    assert!(part.kind == ItemKind::Part && part.kind.square() && part.authors.is_empty());
+    let film: ItemDetail = serde_json::from_str(r#"{ "id": 1, "kind": "movie", "title": "Film" }"#).unwrap();
+    assert_eq!(film.book, None);
+    let saved = serde_json::to_value(&film).unwrap();
+    assert!(saved.get("book").is_none() && saved.get("authors").is_none());
+}
+
+#[test]
 fn server_and_account() {
     let info: ServerInfo = decode("server/info.json");
     assert_eq!((info.name.as_str(), info.version.as_deref()), ("Living Room", Some("0.42.0")));

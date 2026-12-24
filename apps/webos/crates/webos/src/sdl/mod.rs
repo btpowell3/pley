@@ -22,9 +22,9 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use pley_base::Waker;
+use pley_base::{RgbaImage, Waker};
 use pley_platform::glow::{self, HasContext};
-use pley_platform::{Platform, PlatformEvent, VideoWindow};
+use pley_platform::{Platform, PlatformEvent, VideoWindow, read_pixels};
 
 use crate::dl::{Lib, fn_table};
 use events::{EVENT_BYTES, Effect, SdlEvent, Translator};
@@ -380,13 +380,16 @@ const WAIT_SLICE: Duration = Duration::from_millis(20);
 /// Most sources of GLib's default context dispatched per slice.
 const GLIB_DISPATCHES: usize = 8;
 
+impl WebosPlatform {
+    /// The GL context, current on this thread, with GLES 2.0 semantics.
+    pub fn gl(&self) -> Arc<glow::Context> {
+        self.gl.clone()
+    }
+}
+
 impl Platform for WebosPlatform {
     fn surface_size(&self) -> (u32, u32) {
         self.size
-    }
-
-    fn gl(&self) -> Arc<glow::Context> {
-        self.gl.clone()
     }
 
     fn wait_events(&mut self, timeout: Option<Duration>, out: &mut Vec<PlatformEvent>) {
@@ -452,6 +455,10 @@ impl Platform for WebosPlatform {
 
     fn quit(&mut self) {
         self.quit = true;
+    }
+
+    fn read_frame(&mut self) -> RgbaImage {
+        read_pixels(&self.gl, self.size.0, self.size.1)
     }
 }
 

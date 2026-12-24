@@ -1,4 +1,7 @@
 {
+  "start": {
+    "failed": "Nie udało się uruchomić Pley. Uruchom to urządzenie ponownie, a potem otwórz Pley jeszcze raz."
+  },
   "network": {
     "cancelled": "anulowano",
     "timedOut": "brak odpowiedzi na czas",

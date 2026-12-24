@@ -1,0 +1,36 @@
+{
+  "kind": "有聲書",
+  "actions": {
+    "play": "播放",
+    "pause": "暫停",
+    "resume": "繼續",
+    "listenAgain": "再聽一次",
+    "fromStart": "從頭開始",
+    "markFinished": "標記為已聽完",
+    "markUnfinished": "標記為未聽完"
+  },
+  "pages": {
+    "notFound": "找不到這本書",
+    "failed": "無法載入這本書",
+    "nothingToPlay": "無法播放：這本書沒有任何分段。",
+    "by": "作者：{{names}}",
+    "readBy": "朗讀：{{names}}",
+    "and": "和",
+    "inSeries": "{{series}}，第 {{place}} 冊",
+    "parts": "分段",
+    "chapters": "章節",
+    "chapter": "第 {{number}} 章",
+    "finished": "已聽完",
+    "upTo": "聽到 {{part}}",
+    "percentHeard": "已聽 {{percent}}%"
+  },
+  "player": {
+    "speed": "速度",
+    "speedValue": "速度 {{speed}}",
+    "back": "倒轉 15 秒",
+    "forward": "快轉 30 秒"
+  },
+  "count": {
+    "parts_other": "{{count, number}} 個分段"
+  }
+}

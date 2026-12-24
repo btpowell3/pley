@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "Qualität",
+    "refresh": {
+      "label": "Bildwiederholrate anpassen",
+      "auto": "Auto",
+      "autoHint": "Für Videos ab 10 Minuten",
+      "always": "Immer",
+      "alwaysHint": "Für alle Videos",
+      "off": "Aus",
+      "offHint": "Der Fernseher behält seine Bildwiederholrate"
+    },
+    "dolbyVisionHint": "Wenn aus, wird es als HDR10 abgespielt",
     "autoplay": "Nächste Folge automatisch abspielen",
     "autoplayHint": "Nach einem Countdown von 10 Sekunden",
     "details": "Wiedergabedetails",
@@ -78,6 +88,16 @@
     "subtitleBackground": "Untertitelhintergrund",
     "subtitleFont": "Untertitelschrift",
     "subtitlePosition": "Untertitelposition",
+    "banner": {
+      "label": "Banner auf Start",
+      "hint": "Empfohlene Titel oben auf der Startseite",
+      "resume": "Als Nächstes ansehen",
+      "resumeHint": "Der Titel, mit dem es weitergeht",
+      "featured": "Empfohlene Titel",
+      "featuredHint": "Neue Titel, deine Liste und Bestbewertetes im Wechsel",
+      "off": "Aus",
+      "offHint": "Start öffnet sich mit den Reihen"
+    },
     "reduceMotion": "Bewegung reduzieren",
     "reduceMotionHint": "Kein Zoomen, Gleiten oder Überblenden: Alles ändert sich an Ort und Stelle",
     "sizes": {
@@ -150,6 +170,8 @@
   "diagnostics": {
     "open": "Diagnose öffnen",
     "openValue": "Was dieser Fernseher dekodiert und anzeigt, und warum",
+    "frameRate": "Bildrate anzeigen",
+    "frameRateHint": "Oben, solange sich etwas bewegt: Bilder pro Sekunde, das längste Bild und verspätete Bilder",
     "thisTv": "Dieser Fernseher",
     "app": "App",
     "plays": "Was er abspielt",

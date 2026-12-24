@@ -1,0 +1,140 @@
+{
+  "common": {
+    "keyboard": {
+      "system": "Klawiatura Xbox"
+    },
+    "stepper": {
+      "okResets": "A resetuje"
+    }
+  },
+  "diagnostics": {
+    "facts": {
+      "lostOnRestart": "Tracone po ponownym uruchomieniu konsoli"
+    },
+    "lines": {
+      "panel": "Telewizor: {{panel}}",
+      "tv": "Xbox: {{model}}"
+    }
+  },
+  "errors": {
+    "signIn": {
+      "unknownApp": "ten serwer nie zna jeszcze aplikacji Pley na konsole Xbox: zaktualizuj go"
+    }
+  },
+  "library": {
+    "libraries": {
+      "movingHint": "Krzyżak przesuwa, A upuszcza tutaj, B przywraca na miejsce"
+    }
+  },
+  "livetv": {
+    "details": {
+      "audioNotPlayed": "Ta konsola Xbox nie odtwarza dźwięku {{codec}}.",
+      "videoNotPlayed": "Ta konsola Xbox nie odtwarza obrazu {{codec}}."
+    },
+    "engine": {
+      "said": "Odtwarzacz konsoli Xbox zgłosił: {{detail}}"
+    },
+    "page": {
+      "noneFavoritesBody": "Przytrzymaj A na kanale i dodaj go do ulubionych, aby znaleźć go tutaj."
+    },
+    "player": {
+      "hint": "▲▼ zmiana kanału · A: lista kanałów · przytrzymaj A: więcej"
+    },
+    "trouble": {
+      "olderBody": "Ten serwer nie może wysyłać kanałów na żywo do wbudowanego odtwarzacza konsoli Xbox. Zaktualizuj Pley na serwerze i spróbuj ponownie."
+    }
+  },
+  "player": {
+    "errors": {
+      "driveCantConvert": "Ta konsola Xbox nie może odtworzyć tego pliku w obecnej postaci, a pliku z dysku nie przekonwertuje żaden serwer",
+      "driveStuck": "Ta konsola Xbox nie odtwarza tego pliku: obraz się nie pojawił. Bez serwera, który mógłby go przekonwertować, spróbuj innej kopii.",
+      "playerGaveUp": "Odtwarzacz konsoli Xbox przerwał pracę.",
+      "playerGaveUpWith": "Odtwarzacz konsoli Xbox przerwał pracę ({{detail}}).",
+      "serverTooOld": "Ten serwer jest za stary, by odtwarzać na tej konsoli Xbox: zaktualizuj go."
+    },
+    "info": {
+      "decodedHere": "Dekodowany przez tę konsolę",
+      "drawnHere": "Wyświetlane przez tę konsolę",
+      "network": "Szybkość sieci konsoli Xbox",
+      "thisTv": "Ta konsola Xbox"
+    },
+    "subtitles": {
+      "syncHint": "A resetuje"
+    }
+  },
+  "playlists": {
+    "form": {
+      "hint": "Naciśnij A na tytule, aby go wpisać."
+    },
+    "list": {
+      "noneBody": "Utwórz ją tutaj albo użyj opcji „Dodaj do playlisty” przy filmie, serialu, albumie lub odcinku (także po przytrzymaniu A na plakacie)."
+    },
+    "page": {
+      "emptyMusic": "Ta playlista jest pusta. Użyj opcji „Dodaj do playlisty” przy wykonawcy lub albumie albo przytrzymaj A na okładce.",
+      "emptyVideo": "Ta playlista jest pusta. Użyj opcji „Dodaj do playlisty” przy filmie, serialu lub odcinku albo przytrzymaj A na plakacie.",
+      "hint": "Naciśnij A na tytule, aby go wpisać.",
+      "moving": "Góra i dół: przesuń, A: upuść tutaj, B: przywróć"
+    }
+  },
+  "profiles": {
+    "pin": {
+      "keysHint": "Możesz też wpisać go na klawiaturze."
+    }
+  },
+  "requests": {
+    "signInAgain": {
+      "body": "Ta konsola Xbox wyloguje się z serwera i pokaże kod, aby połączyć ją ponownie.",
+      "bodyServer": "Ta konsola Xbox wyloguje się z serwera {{server}} i pokaże kod, aby połączyć ją ponownie."
+    }
+  },
+  "search": {
+    "empty": {
+      "body": "Znajdź filmy, seriale, odcinki, osoby, wykonawców, albumy, utwory i kanały TV na żywo. Naciśnij A na polu, aby pisać."
+    }
+  },
+  "settings": {
+    "appearance": {
+      "hint": "Jak aplikacja Pley wygląda dla ciebie na tej konsoli Xbox. Każdy profil ma własny motyw."
+    },
+    "audio": {
+      "dtsHint": "Tylko z amplitunerem, który przyjmuje DTS z konsoli Xbox",
+      "intro": "Dolby Digital, Dolby Digital Plus i Atmos konsola Xbox odtwarza sama. Włącz poniższe opcje, jeśli twój amplituner je obsługuje; w przeciwnym razie Pley je konwertuje.",
+      "trueHdHint": "Tylko z amplitunerem, który przyjmuje TrueHD z konsoli Xbox"
+    },
+    "diagnostics": {
+      "checking": "Sprawdzanie, co odtwarza ta konsola Xbox…",
+      "failed": "Nie udało się sprawdzić tej konsoli Xbox.",
+      "noLog": "Ta konsola Xbox nie prowadzi logu.",
+      "openValue": "Co ta konsola Xbox dekoduje i wyświetla, i dlaczego",
+      "plays": "Co odtwarza",
+      "thisTv": "Ta konsola Xbox"
+    },
+    "server": {
+      "value": "Serwer używany przez tę konsolę"
+    },
+    "signOut": {
+      "body": "Nastąpi wylogowanie z serwera {{server}}.",
+      "bodyNoServer": "Nastąpi wylogowanie z serwera.",
+      "deleteBody": "Pley zapomni wszystkie serwery, logowania, ustawienia i zapisane grafiki na tej konsoli Xbox, jak po świeżej instalacji.",
+      "deleteDataValue": "Wszystkie serwery, logowania, ustawienia i zapisane grafiki na tej konsoli Xbox",
+      "intro": "Wyloguj tę konsolę z serwera {{server}}. Aby zalogować się ponownie, potrzebny będzie nowy kod.",
+      "introNoServer": "Wyloguj tę konsolę z serwera. Aby zalogować się ponownie, potrzebny będzie nowy kod."
+    }
+  },
+  "signin": {
+    "link": {
+      "expired": "Kod wygasł: naciśnij A, aby pobrać nowy",
+      "sameWifi": "Telefon musi być w tej samej sieci co ta konsola Xbox."
+    },
+    "servers": {
+      "forgetBody": "Aplikacja Pley wyloguje z niego tę konsolę i usunie zapisane z niego dane.",
+      "forgetHint": "Przytrzymaj A na zapisanym serwerze, aby go zapomnieć.",
+      "noneFound": "Nie znaleziono serwerów. Upewnij się, że ta konsola Xbox i serwer są w tej samej sieci."
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "Podłącz dysk USB do konsoli Xbox, aby odtwarzać tutaj zapisane na nim wideo."
+    }
+  }
+}

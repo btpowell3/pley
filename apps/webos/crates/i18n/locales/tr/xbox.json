@@ -1,0 +1,140 @@
+{
+  "common": {
+    "keyboard": {
+      "system": "Xbox klavyesi"
+    },
+    "stepper": {
+      "okResets": "A sıfırlar"
+    }
+  },
+  "diagnostics": {
+    "facts": {
+      "lostOnRestart": "Xbox yeniden başlayınca silinir"
+    },
+    "lines": {
+      "panel": "TV: {{panel}}",
+      "tv": "Xbox: {{model}}"
+    }
+  },
+  "errors": {
+    "signIn": {
+      "unknownApp": "bu sunucu Xbox için Pley’i henüz tanımıyor: sunucuyu güncelleyin"
+    }
+  },
+  "library": {
+    "libraries": {
+      "movingHint": "Taşımak için yön tuşları, buraya bırakmak için A, geri koymak için B"
+    }
+  },
+  "livetv": {
+    "details": {
+      "audioNotPlayed": "Bu Xbox, {{codec}} biçimindeki sesi oynatmıyor.",
+      "videoNotPlayed": "Bu Xbox, {{codec}} biçimindeki videoyu oynatmıyor."
+    },
+    "engine": {
+      "said": "Xbox’ın oynatıcısı şunu bildirdi: {{detail}}"
+    },
+    "page": {
+      "noneFavoritesBody": "Bir kanalda A’ya basılı tutun ve burada bulmak için favorilerinize ekleyin."
+    },
+    "player": {
+      "hint": "▲▼ kanal değiştir · kanallar için A · daha fazlası için A tuşunu basılı tutun"
+    },
+    "trouble": {
+      "olderBody": "Bu sunucu canlı kanalları Xbox’ın kendi oynatıcısına gönderemiyor. Sunucudaki Pley’i güncelleyip tekrar deneyin."
+    }
+  },
+  "player": {
+    "errors": {
+      "driveCantConvert": "Bu Xbox bu dosyayı olduğu gibi oynatamıyor ve bellekteki bir dosyayı dönüştürecek bir sunucu yok",
+      "driveStuck": "Bu Xbox bu dosyayı oynatmıyor: görüntüsü hiç başlamadı. Dönüştürecek bir sunucu olmadığından başka bir kopyasını deneyin.",
+      "playerGaveUp": "Xbox’ın oynatıcısı pes etti.",
+      "playerGaveUpWith": "Xbox’ın oynatıcısı pes etti ({{detail}}).",
+      "serverTooOld": "Bu sunucu, bu Xbox’ta oynatmak için çok eski: sunucuyu güncelleyin."
+    },
+    "info": {
+      "decodedHere": "Bu Xbox tarafından çözülüyor",
+      "drawnHere": "Bu Xbox tarafından çiziliyor",
+      "network": "Xbox ağ hızı",
+      "thisTv": "Bu Xbox"
+    },
+    "subtitles": {
+      "syncHint": "A sıfırlar"
+    }
+  },
+  "playlists": {
+    "form": {
+      "hint": "Yazmak için ad alanında A’ya basın."
+    },
+    "list": {
+      "noneBody": "Burada bir tane oluşturun ya da bir film, dizi, albüm veya bölümde “Çalma listesine ekle” seçeneğini kullanın (bir afişte A’ya basılı tutarak da)."
+    },
+    "page": {
+      "emptyMusic": "Bu çalma listesi boş. Bir sanatçı ya da albümde “Çalma listesine ekle” seçeneğini kullanın veya bir kapakta A’ya basılı tutun.",
+      "emptyVideo": "Bu çalma listesi boş. Bir film, dizi ya da bölümde “Çalma listesine ekle” seçeneğini kullanın veya bir afişte A’ya basılı tutun.",
+      "hint": "Yazmak için ad alanında A’ya basın.",
+      "moving": "Taşımak için yukarı ve aşağı, buraya bırakmak için A, geri koymak için B"
+    }
+  },
+  "profiles": {
+    "pin": {
+      "keysHint": "Klavyeyle de yazabilirsiniz."
+    }
+  },
+  "requests": {
+    "signInAgain": {
+      "body": "Bu Xbox’ın sunucudaki oturumu kapanır ve yeniden bağlamak için bir kod gösterilir.",
+      "bodyServer": "Bu Xbox’ın {{server}} sunucusundaki oturumu kapanır ve yeniden bağlamak için bir kod gösterilir."
+    }
+  },
+  "search": {
+    "empty": {
+      "body": "Film, dizi, bölüm, kişi, sanatçı, albüm, parça ve Canlı TV kanallarını bulun. Yazmak için alanda A’ya basın."
+    }
+  },
+  "settings": {
+    "appearance": {
+      "hint": "Pley’in bu Xbox’ta size nasıl görüneceği. Her profil kendi temasını korur."
+    },
+    "audio": {
+      "dtsHint": "Yalnızca Xbox’tan DTS alan bir alıcıyla",
+      "intro": "Xbox, Dolby Digital, Dolby Digital Plus ve Atmos’u kendisi oynatır. Alıcınız destekliyorsa bunları açın; aksi halde Pley onları dönüştürür.",
+      "trueHdHint": "Yalnızca Xbox’tan TrueHD alan bir alıcıyla"
+    },
+    "diagnostics": {
+      "checking": "Bu Xbox’ın neleri oynattığı kontrol ediliyor…",
+      "failed": "Bu Xbox’ın kontrolü başarısız oldu.",
+      "noLog": "Bu Xbox günlük tutmuyor.",
+      "openValue": "Bu Xbox’ın neyi çözüp gösterdiği ve nedeni",
+      "plays": "Neleri oynatıyor",
+      "thisTv": "Bu Xbox"
+    },
+    "server": {
+      "value": "Bu Xbox’ın kullandığı sunucu"
+    },
+    "signOut": {
+      "body": "{{server}} sunucusundaki oturumunuz kapatılacak.",
+      "bodyNoServer": "Sunucudaki oturumunuz kapatılacak.",
+      "deleteBody": "Pley bu Xbox’taki her sunucuyu, oturumu, ayarı ve kayıtlı resmi unutur; sanki yeni kurulmuş gibi.",
+      "deleteDataValue": "Bu Xbox’taki her sunucu, oturum, ayar ve kayıtlı resim",
+      "intro": "Bu Xbox’ın {{server}} sunucusundaki oturumunu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekir.",
+      "introNoServer": "Bu Xbox’ın sunucudaki oturumunu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekir."
+    }
+  },
+  "signin": {
+    "link": {
+      "expired": "Kodun süresi doldu: yenisi için A’ya basın",
+      "sameWifi": "Telefonunuz bu Xbox ile aynı ağda olmalı."
+    },
+    "servers": {
+      "forgetBody": "Pley bu Xbox’ın oradaki oturumunu kapatır ve oradan kaydettiklerini siler.",
+      "forgetHint": "Kayıtlı bir sunucuyu unutmak için üzerinde A’ya basılı tutun.",
+      "noneFound": "Sunucu bulunamadı. Bu Xbox’ın ve sunucunun aynı ağda olduğundan emin olun."
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "Videolarını burada oynatmak için Xbox’a bir USB bellek takın."
+    }
+  }
+}

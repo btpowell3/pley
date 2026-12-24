@@ -13,8 +13,9 @@ use pley_core::store::{SubtitleBackground, SubtitleFont, SubtitlePosition, Subti
 use pley_i18n::t;
 use pley_kit::{Heading, List, ListRow, ListState, Stepper, Trailing};
 use pley_player::PlayerState;
+use pley_player::audio_delay::{AUDIO_DELAY_MAX_MS, audio_delay_label};
 use pley_player::controller::SubtitleSearch;
-use pley_player::details::{SubtitleDelivery, burned_in};
+use pley_player::details::{DetailRow, SubtitleDelivery, burned_in};
 use pley_player::live::LiveDetails;
 use pley_subs::{SYNC_MAX_MS, format_offset};
 use pley_ui::theme;
@@ -94,6 +95,8 @@ pub enum Row {
     Note(String),
     /// The subtitle Sync row, with its value.
     Sync(i32),
+    /// The Audio delay row, with its value.
+    AudioDelay(i32),
     Choice {
         pick: Pick,
         label: String,
@@ -129,7 +132,7 @@ impl Row {
 
     /// Whether focus can land on it.
     fn focusable(&self) -> bool {
-        matches!(self, Row::Sync(_) | Row::Choice { enabled: true, .. })
+        matches!(self, Row::Sync(_) | Row::AudioDelay(_) | Row::Choice { enabled: true, .. })
     }
 
     fn checked(&self) -> bool {
@@ -172,6 +175,10 @@ pub fn rows(panel: Panel, i: &PanelInput) -> Vec<Row> {
             }
             if i.can_find {
                 out.push(Row::choice(Pick::Find, t!("player.subtitles.find"), false).icon(Icon::Search));
+            }
+            // The look is text's: not while subtitles are off or are pictures (`subtitleStyled`).
+            if !s.subtitle_styled {
+                return out;
             }
             let set = i.settings;
             out.push(Row::Heading(t!("player.subtitles.size").into()));
@@ -229,6 +236,9 @@ pub fn rows(panel: Panel, i: &PanelInput) -> Vec<Row> {
         }
         Panel::Audio => {
             out.push(Row::Title(t!("player.controls.audio").into()));
+            if let Some(ms) = s.audio_delay_ms {
+                out.push(Row::AudioDelay(ms));
+            }
             for t in &s.audio {
                 if let Some(index) = t.index {
                     out.push(Row::choice(Pick::Audio(index), &t.label, t.selected));
@@ -293,6 +303,9 @@ pub struct PanelAnswer {
     /// Sync's steps, or `Some(0)` to put it back.
     pub sync: Option<i32>,
     pub sync_reset: bool,
+    /// Audio delay's steps, and whether to put it back.
+    pub delay: Option<i32>,
+    pub delay_reset: bool,
 }
 
 fn row_height(ui: &Ui, row: &Row, width: f32) -> f32 {
@@ -300,7 +313,9 @@ fn row_height(ui: &Ui, row: &Row, width: f32) -> f32 {
         Row::Title(t) => Heading::PanelTitle.height(ui, t, width),
         Row::Heading(t) => Heading::Section.height(ui, t, width),
         Row::Note(t) => Heading::Note.height(ui, t, width),
-        Row::Sync(_) => (theme::LABEL.line_height + theme::CAPTION.line_height + 16.0).max(theme::LIST_ROW_HEIGHT),
+        Row::Sync(_) | Row::AudioDelay(_) => {
+            (theme::LABEL.line_height + theme::CAPTION.line_height + 16.0).max(theme::LIST_ROW_HEIGHT)
+        }
         Row::Choice { label, hint, icon, checked, .. } => list_row(label, hint, *icon, *checked).height(ui, width),
     }
 }
@@ -349,6 +364,16 @@ pub fn draw(ui: &mut Ui, list: Id, area: Rect, rows: &[Row], state: &mut ListSta
                     }
                     answer.sync_reset |= r.reset;
                 }
+                Row::AudioDelay(ms) => {
+                    let r = Stepper::new(t!("player.audio.delay"), &audio_delay_label(*ms))
+                        .hint(t!("player.subtitles.syncHint"))
+                        .limits(*ms > -AUDIO_DELAY_MAX_MS, *ms < AUDIO_DELAY_MAX_MS)
+                        .show(ui, slot.id, at, w);
+                    if r.step != 0 {
+                        answer.delay = Some(r.step);
+                    }
+                    answer.delay_reset |= r.reset;
+                }
                 Row::Choice { pick, label, hint, checked, icon, enabled } => {
                     let r = list_row(label, hint, *icon, *checked).enabled(*enabled).show(ui, slot.id, at, w);
                     if r.activated {
@@ -379,9 +404,7 @@ pub fn info_sections(s: &PlayerState, stats: &EngineStats) -> Vec<FactBlock> {
     // How fast the TV's network receives, beside the server's Speed: a server keeping up whose
     // video stalls is a network that can't carry it (the Samsung app's row; Android's Network is
     // ExoPlayer's own estimate).
-    if let Some(bps) = stats.network_bps.filter(|b| *b > 0) {
-        how.push(fact(t!("player.info.network"), format_bitrate(Some(i64::try_from(bps).unwrap_or(i64::MAX)))));
-    }
+    how.extend(network_speed(stats).map(|speed| fact(t!("player.info.network"), speed)));
     how.push(fact(t!("player.info.quality"), s.quality.clone()));
     out.push(FactBlock { title: t!("player.info.howItPlays").into(), facts: how });
     if let Some(file) = &d.file
@@ -430,9 +453,7 @@ pub fn live_info_sections(
         how.push(fact(t!("player.info.why"), why.clone()));
     }
     how.extend(d.rows.iter().map(|r| fact(&r.label, r.value.clone())));
-    if let Some(bps) = stats.network_bps.filter(|b| *b > 0) {
-        how.push(fact(t!("player.info.network"), format_bitrate(Some(i64::try_from(bps).unwrap_or(i64::MAX)))));
-    }
+    how.extend(network_speed(stats).map(|speed| fact(t!("player.info.network"), speed)));
     let mut out = vec![FactBlock { title: t!("player.info.howItPlays").into(), facts: how }];
     out.extend(d.streams.iter().cloned());
     out.push(FactBlock { title: t!("player.info.thisTv").into(), facts: tv_facts(stats, stalls, first_frame_ms) });
@@ -499,7 +520,7 @@ pub fn readout_lines(s: &PlayerState, stats: &EngineStats) -> Vec<(String, Strin
     // The rows' own Bitrate gives way to the one line below, the file's and what arrives now
     // (`TvReadout.compact` has a single Bitrate line).
     let bitrate = t!("player.details.bitrate");
-    out.extend(d.rows.iter().filter(|r| r.label != bitrate).map(|r| (r.label.clone(), r.value.clone())));
+    out.extend(d.rows.iter().filter(|r| r.label != bitrate).map(|r| readout_row(r, stats)));
     let sub = match &d.subtitle {
         Some(t) => {
             let lang = t.language.clone().unwrap_or_default();
@@ -527,23 +548,47 @@ pub fn live_readout_lines(d: &LiveDetails, stats: &EngineStats) -> Vec<(String, 
     let mut out = vec![(t!("player.info.playback").to_string(), d.method.clone())];
     let bitrate = t!("player.details.bitrate");
     let (rates, rows): (Vec<_>, Vec<_>) = d.rows.iter().partition(|r| r.label == bitrate);
-    out.extend(rows.into_iter().chain(rates).map(|r| (r.label.clone(), r.value.clone())));
+    out.extend(rows.into_iter().chain(rates).map(|r| readout_row(r, stats)));
     tv_lines(&mut out, stats);
     out
 }
 
-/// The readout's last lines, from the TV's player: what it decodes, dropped frames and the
-/// buffer.
+/// One of the details' rows in the readout: the sound's says who decodes it too, where the TV's
+/// player knows.
+fn readout_row(row: &DetailRow, stats: &EngineStats) -> (String, String) {
+    let value = match &stats.audio_output {
+        Some(output) if row.label == t!("player.details.audio") => format!("{} · {output}", row.value),
+        _ => row.value.clone(),
+    };
+    (row.label.clone(), value)
+}
+
+/// How fast the TV's network receives, once known.
+fn network_speed(stats: &EngineStats) -> Option<String> {
+    let bps = stats.network_bps.filter(|b| *b > 0)?;
+    Some(format_bitrate(Some(i64::try_from(bps).unwrap_or(i64::MAX))))
+}
+
+/// The readout's last lines, from the TV's player: what it decodes, the display's mode with the
+/// range it is sent, dropped frames, and the buffer with the network's speed (`compactDevice`).
 fn tv_lines(out: &mut Vec<(String, String)>, stats: &EngineStats) {
     if let (Some(w), Some(h)) = (stats.width, stats.height) {
         let range = stats.dynamic_range.as_ref().map(|r| format!(" · {r}")).unwrap_or_default();
         out.push((t!("player.info.decoded").into(), format!("{w}×{h}{range}")));
     }
+    if let Some(display) = &stats.display {
+        out.push((t!("player.info.display").into(), display.clone()));
+    }
     if let (Some(dropped), Some(total)) = (stats.dropped_frames, stats.total_frames.filter(|t| *t > 0)) {
         out.push((t!("player.info.dropped").into(), t!("player.info.framesOf", dropped = dropped, frames = total)));
     }
+    let network = network_speed(stats);
     if let Some(ms) = stats.buffered_ahead_ms {
-        out.push((t!("player.info.buffer").into(), t!("player.info.secondsAhead", seconds = (ms + 500) / 1000)));
+        let ahead = t!("player.info.secondsAhead", seconds = (ms + 500) / 1000);
+        let value = network.map_or(ahead.clone(), |speed| format!("{ahead} · {speed}"));
+        out.push((t!("player.info.buffer").into(), value));
+    } else if let Some(speed) = network {
+        out.push((t!("player.info.network").into(), speed));
     }
 }
 
@@ -643,6 +688,7 @@ mod tests {
     fn subtitles_offer_sync_tracks_search_and_the_look() {
         let mut s = PlayerState {
             subtitle_sync: true,
+            subtitle_styled: true,
             subtitle_offset_ms: 500,
             subtitles: vec![track(None, "Off", false), track(Some(2), "English (SRT)", true)],
             ..PlayerState::default()
@@ -665,11 +711,35 @@ mod tests {
         assert_eq!(labels, ["Sans serif", "Serif", "Monospace"]);
         // Focus starts on the track playing, not on the look's choices.
         assert_eq!(initial(&r), 3);
-        // Without tracks, on Find subtitles….
+        // Off, or pictures: nothing to give a look to. Find subtitles… is the last row.
+        s.subtitle_styled = false;
+        let r = rows(Panel::Subtitles, &input(&s, &settings, &fonts));
+        assert!(matches!(r.last(), Some(Row::Choice { pick: Pick::Find, .. })));
+        assert!(!r.iter().any(|r| matches!(r, Row::Heading(_))));
+        // Without tracks, focus starts on Find subtitles….
         s.subtitles.clear();
         s.subtitle_sync = false;
         let r = rows(Panel::Subtitles, &input(&s, &settings, &fonts));
         assert!(matches!(&r[initial(&r)], Row::Choice { pick: Pick::Find, .. }));
+    }
+
+    #[test]
+    fn audio_offers_its_delay_first_where_the_player_can_move_the_sound() {
+        let mut s = PlayerState {
+            audio: vec![track(Some(1), "English (AAC 2.0)", false), track(Some(2), "French (AC-3 5.1)", true)],
+            ..PlayerState::default()
+        };
+        let settings = Settings::default();
+        let r = rows(Panel::Audio, &input(&s, &settings, &[]));
+        assert!(matches!(&r[1], Row::Choice { pick: Pick::Audio(1), .. }));
+        assert_eq!((r.len(), initial(&r)), (3, 2));
+        s.audio_delay_ms = Some(-150);
+        let r = rows(Panel::Audio, &input(&s, &settings, &[]));
+        assert_eq!(r[1], Row::AudioDelay(-150));
+        // Focus starts on the track playing; on the delay when there is no track to choose.
+        assert_eq!(initial(&r), 3);
+        s.audio.clear();
+        assert_eq!(initial(&rows(Panel::Audio, &input(&s, &settings, &[]))), 1);
     }
 
     #[test]
@@ -739,7 +809,7 @@ mod tests {
 
     #[test]
     fn a_live_channel_s_info_says_how_it_plays_and_what_this_tv_says() {
-        use pley_player::details::{DetailRow, PlaybackDetails};
+        use pley_player::details::PlaybackDetails;
 
         let video = "MPEG-2 1080p → H.264 1080p";
         let sent = FactBlock {
@@ -804,8 +874,36 @@ mod tests {
                 ("Encoder", "x264"),
                 ("Bitrate", "12 Mbps → 8.0 Mbps"),
                 ("Decoded", "1920×1080"),
+                ("Buffer", "2 s ahead · 48 Mbps"),
+            ]
+        );
+        // What an Xbox knows besides: who decodes the sound, and what the TV is sent.
+        let mut sounding = details.clone();
+        sounding.rows.insert(1, DetailRow { label: "Audio".into(), value: "EAC3 5.1".into() });
+        let xbox = EngineStats {
+            display: Some("3840×2160 at 50 Hz · SDR".into()),
+            audio_output: Some("Decoded by this Xbox".into()),
+            dropped_frames: Some(3),
+            total_frames: Some(4_210),
+            network_bps: None,
+            ..decoding.clone()
+        };
+        let lines = live_readout_lines(&sounding, &xbox);
+        assert_eq!(lines[2], ("Audio".into(), "EAC3 5.1 · Decoded by this Xbox".into()));
+        assert_eq!(
+            lines[5..].iter().map(|(l, v)| (l.as_str(), v.as_str())).collect::<Vec<_>>(),
+            [
+                ("Decoded", "1920×1080"),
+                ("Display", "3840×2160 at 50 Hz · SDR"),
+                ("Dropped", "3 of 4210"),
                 ("Buffer", "2 s ahead"),
             ]
+        );
+        // The network's speed has its own line until the buffer is known.
+        let unbuffered = EngineStats { buffered_ahead_ms: None, ..stats.clone() };
+        assert_eq!(
+            live_readout_lines(&details, &unbuffered).last().unwrap(),
+            &("TV network speed".into(), "48 Mbps".into())
         );
 
         // A video's This TV has the same facts.

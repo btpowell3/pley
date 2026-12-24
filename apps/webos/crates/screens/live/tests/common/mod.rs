@@ -27,6 +27,7 @@ pub struct TestApp {
     pub server: FixtureServer,
     /// The players the TV made, the last last.
     pub engines: Arc<Mutex<Vec<SimHandle>>>,
+    pub device: Arc<FakeDevice>,
 }
 
 impl TestApp {
@@ -46,6 +47,7 @@ impl TestApp {
             made.lock().unwrap().push(handle);
             Box::new(engine) as Box<dyn PlayerEngine>
         }));
+        let tv = device.clone();
         let store = Store::open(pley_core::Device::data_dir(device.as_ref()).join("store")).unwrap();
         let http = Http::network("pleyLG/0.1.0 (webOS 22; test)");
         sign_in(&server, profile, &store, &http);
@@ -61,6 +63,7 @@ impl TestApp {
             time: pley_base::time::now(),
             server,
             engines,
+            device: tv,
         };
         let route = app.state.start_route();
         app.shell.start(&mut app.state, &mut app.ui, route);

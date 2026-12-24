@@ -48,6 +48,10 @@ pub mod snapshot_keys {
     /// The ready-to-watch news announced, so none pops up twice.
     pub const REQUEST_NEWS: &str = "requests:news";
 
+    /// What music or book was playing, and the place in it.
+    pub const MUSIC_QUEUE: &str = "music:queue";
+    pub const MUSIC_PLACE: &str = "music:place";
+
     /// The first page of a Live TV category (`LiveCategory::key`).
     pub fn live_page(category: &str) -> String {
         format!("live:page:{category}:0:")

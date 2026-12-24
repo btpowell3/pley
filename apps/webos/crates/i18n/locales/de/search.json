@@ -30,7 +30,8 @@
     "episodes": "Folgen",
     "artists": "Künstler",
     "albums": "Alben",
-    "tracks": "Titel"
+    "tracks": "Titel",
+    "audiobooks": "Hörbücher"
   },
   "channel": {
     "nothingNow": "Gerade nichts im Programm",

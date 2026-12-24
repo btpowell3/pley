@@ -18,8 +18,8 @@
   },
   "quoted": "“{{text}}”",
   "badge": {
-    "library": "라이브러리에 있음",
-    "partial": "라이브러리에 일부 있음",
+    "library": "보유 중",
+    "partial": "일부 보유",
     "requested": "요청됨",
     "declined": "거절됨"
   },

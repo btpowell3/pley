@@ -1,4 +1,7 @@
 {
+  "start": {
+    "failed": "Pley n’a pas pu démarrer. Redémarrez cet appareil, puis rouvrez Pley."
+  },
   "network": {
     "cancelled": "annulé",
     "timedOut": "pas de réponse à temps",

@@ -13,10 +13,13 @@ pley-core = { path = "../../core" }
 pley-ui = { path = "../../ui" }
 pley-kit = { path = "../../kit" }
 pley-shell = { path = "../../shell" }
+# The TV's day, for the banner's top rated titles.
+pley-live = { path = "../live" }
 pley-i18n = { path = "../../i18n" }
 log = "0.4.29"
 
 [dev-dependencies]
+serde_json = "1.0.154"
 # The simulator with this crate's screens alone (examples/home_sim.rs), and the fake server.
 pley-host = { path = "../../host" }
 pley-fixtures = { path = "../../fixtures" }

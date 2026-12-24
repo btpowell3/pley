@@ -37,17 +37,23 @@ impl TestApp {
 
     /// The app signed in to a new fake server as Alex, the server in `mode` from the start.
     pub fn start_with(mode: Mode) -> TestApp {
-        TestApp::start_on(mode, Tasks::new(Waker::noop()))
+        TestApp::start_on(mode, Tasks::new(Waker::noop()), false)
+    }
+
+    /// As [`TestApp::start`], on a server with a library of audiobooks.
+    pub fn start_with_books() -> TestApp {
+        TestApp::start_on(Mode::Normal, Tasks::new(Waker::noop()), true)
     }
 
     /// As [`TestApp::start`], with `threads` for requests: enough that a write isn't held behind
     /// answers the server is slow to give.
     pub fn start_with_threads(threads: usize) -> TestApp {
-        TestApp::start_on(Mode::Normal, Tasks::with_threads(threads, Waker::noop()))
+        TestApp::start_on(Mode::Normal, Tasks::with_threads(threads, Waker::noop()), false)
     }
 
-    fn start_on(mode: Mode, tasks: Tasks) -> TestApp {
-        let options = Options { scan_every: None, slow_latency: Duration::from_millis(1500), ..Options::default() };
+    fn start_on(mode: Mode, tasks: Tasks, audiobooks: bool) -> TestApp {
+        let slow_latency = Duration::from_millis(1500);
+        let options = Options { scan_every: None, slow_latency, audiobooks, ..Options::default() };
         let server = FixtureServer::start_with(options).unwrap();
         let device = Arc::new(FakeDevice::new(|| Box::new(NullEngine::default()) as Box<dyn PlayerEngine>));
         let store = Store::open(device.data_dir().join("store")).unwrap();

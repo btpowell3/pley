@@ -1,4 +1,7 @@
 {
+  "start": {
+    "failed": "Pley konnte nicht starten. Starte dieses Gerät neu und öffne Pley dann erneut."
+  },
   "network": {
     "cancelled": "abgebrochen",
     "timedOut": "keine Antwort in der erwarteten Zeit",

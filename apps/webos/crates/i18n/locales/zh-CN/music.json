@@ -7,6 +7,9 @@
     "nowPlaying": "正在播放",
     "next": "下一个",
     "previous": "上一个",
+    "repeat": "重复播放",
+    "repeatOne": "单曲循环",
+    "repeatOff": "关闭重复播放",
     "retry": "重试",
     "back": "返回"
   },
@@ -39,6 +42,7 @@
     "offline": "无法连接到服务器。",
     "signedOut": "重新登录后再播放。",
     "stopped": "播放已被服务器停止。",
-    "unplayable": "此曲目无法播放。"
+    "unplayable": "此曲目无法播放。",
+    "unplayableNext_other": "此曲目无法播放。{{count}} 秒后播放下一首。"
   }
 }

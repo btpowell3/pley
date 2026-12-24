@@ -42,6 +42,21 @@ fn widths_snap_up_to_the_servers_buckets() {
 }
 
 #[test]
+fn requests_say_the_app_shows_audiobooks() {
+    let (api, fake) = api(|r| {
+        Ok(match r.method {
+            Method::Get => Response::json(200, &json!([])),
+            _ => Response::empty(204),
+        })
+    });
+    api.libraries().unwrap();
+    api.set_watched(70_001, true).unwrap();
+    let said: Vec<Option<String>> =
+        fake.requests().iter().map(|r| r.header_value("X-Pley-Features").map(str::to_string)).collect();
+    assert_eq!(said, [Some("audiobooks".to_string()), Some("audiobooks".to_string())]);
+}
+
+#[test]
 fn picture_addresses_keep_the_version_and_replace_the_width() {
     let (api, _) = api(|_| Ok(Response::empty(200)));
     assert_eq!(
@@ -177,6 +192,20 @@ fn a_busy_source_and_an_ended_session_are_read_from_their_bodies() {
         json!({"client_id": "webos-1", "keyed_urls": true, "controls": ["next", "previous"], "device_kind": "tv"})
     );
     assert_eq!(api.why_live_ended("abc").unwrap().as_deref(), Some("Watching moved to BBC One on another device."));
+}
+
+#[test]
+fn a_device_with_a_name_plays_under_it() {
+    let fake = Arc::new(FakeTransport::new(|_| Ok(Response::empty(404))));
+    let http = Http::new(fake.clone(), "pleyXbox/test").on_device("Xbox Series X");
+    let api = Api::new(http, SERVER, Arc::new(Fixed));
+    let _ = api.play(&PlaybackRequest { item_id: 5, ..PlaybackRequest::default() });
+    let _ = api.watch_channel(2, &WatchRequest::default());
+    for sent in fake.requests() {
+        let body: serde_json::Value = serde_json::from_slice(sent.body.as_ref().unwrap()).unwrap();
+        assert_eq!(body["device_name"], "Xbox Series X", "{}", sent.url);
+    }
+    assert_eq!(fake.requests().len(), 2);
 }
 
 #[test]

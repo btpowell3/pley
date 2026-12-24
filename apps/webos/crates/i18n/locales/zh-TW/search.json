@@ -30,7 +30,8 @@
     "episodes": "集",
     "artists": "藝人",
     "albums": "專輯",
-    "tracks": "曲目"
+    "tracks": "曲目",
+    "audiobooks": "有聲書"
   },
   "channel": {
     "nothingNow": "節目指南中現在沒有內容",

@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 
 use serde::Serialize;
 
@@ -148,6 +148,8 @@ pub(crate) struct State {
     /// What `PUT /api/me/language` answers instead of changing the language, as a server without
     /// the route: 404, or 405.
     pub language_route_refusal: Option<u16>,
+    /// The title whose children can't be read, and how many more times they are asked for.
+    pub children_refused: Option<(i64, usize)>,
     /// How often each text subtitle track was asked for, by (file, index).
     pub subtitle_asks: HashMap<(i64, i64), u32>,
     /// Subtitles added to files, by file.
@@ -183,7 +185,49 @@ pub(crate) struct Shared {
     pub events: Arc<EventHub>,
     pub journal: Mutex<Vec<JournalEntry>>,
     pub slow: AtomicBool,
+    pub hold: Hold,
     pub routes: Vec<Route>,
+}
+
+/// One answer held back once it is made, for a test of what comes after it
+/// ([`FixtureServer::hold_back`](crate::FixtureServer::hold_back)).
+#[derive(Default)]
+pub(crate) struct Hold {
+    state: Mutex<Held>,
+    turned: Condvar,
+}
+
+#[derive(Default)]
+struct Held {
+    /// The path whose next answer is to wait.
+    next: Option<String>,
+    /// An answer waits.
+    waits: bool,
+    /// Which hold this is: an answer waits until the next one.
+    turn: u64,
+}
+
+impl Hold {
+    /// Lets go of the answer held, and holds the next one to a GET of `path`, if any.
+    pub fn turn(&self, path: Option<&str>) {
+        let mut held = lock(&self.state);
+        *held = Held { next: path.map(str::to_string), waits: false, turn: held.turn + 1 };
+        self.turned.notify_all();
+    }
+
+    pub fn waits(&self) -> bool {
+        lock(&self.state).waits
+    }
+
+    fn pass(&self, request: &Request) {
+        let mut held = lock(&self.state);
+        if request.method != "GET" || held.next.as_deref() != Some(&request.path) {
+            return;
+        }
+        (held.next, held.waits) = (None, true);
+        let turn = held.turn;
+        let _let_go = self.turned.wait_while(held, |h| h.turn == turn);
+    }
 }
 
 impl Shared {
@@ -247,6 +291,12 @@ impl Cx<'_> {
         matches!(self.query("summaries"), Some("1" | "true"))
     }
 
+    /// The app says it shows audiobooks (`X-Pley-Features: audiobooks`):
+    /// without it, its lists have none.
+    pub fn books(&self) -> bool {
+        self.req.header("x-pley-features").is_some_and(|f| f.split(',').any(|f| f.trim() == "audiobooks"))
+    }
+
     pub fn now(&self) -> i64 {
         self.shared.now()
     }
@@ -292,6 +342,7 @@ impl App for Shared {
     fn answer(&self, request: &Request) -> Response {
         let mut answer = dispatch(self, request);
         finish(request, &mut answer);
+        self.hold.pass(request);
         answer
     }
 

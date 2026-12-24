@@ -7,6 +7,14 @@
     "markWatched": "Mark as watched",
     "markUnwatched": "Mark as unwatched"
   },
+  "banner": {
+    "newIn": "New in {{library}}",
+    "new": "New",
+    "onList": "On your list",
+    "topRatedIn": "Top rated in {{library}}",
+    "topRated": "Top rated",
+    "turns": "Title {{at}} of {{total}}"
+  },
   "seeAll": "See all",
   "nothingToPlay": "Nothing to play",
   "states": {

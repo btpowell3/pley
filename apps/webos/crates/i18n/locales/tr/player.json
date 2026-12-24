@@ -47,7 +47,7 @@
   },
   "speed": {
     "normal": "Normal",
-    "notOffered": "Bu TV’de yok: yalnızca normal hızda oynatır."
+    "notOffered": "Bu ses yalnızca normal hızda oynatılır."
   },
   "quality": {
     "original": "Orijinal",
@@ -79,6 +79,9 @@
     "position": "Altyazı konumu",
     "sync": "Eşitleme",
     "syncHint": "OK sıfırlar"
+  },
+  "audio": {
+    "delay": "Ses gecikmesi"
   },
   "find": {
     "searching": "Aranıyor…",
@@ -177,7 +180,18 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "Atlanan",
     "buffer": "Arabellek",
-    "secondsAhead": "{{seconds}} sn ileride"
+    "secondsAhead": "{{seconds}} sn ileride",
+    "display": "Ekran",
+    "displayMode": "{{width}}×{{height}}, {{hz}} Hz",
+    "displaySwitched": "Videoya uyacak şekilde değiştirildi",
+    "displayKept": "Değişmedi",
+    "hdrOutput": "HDR çıkışı",
+    "hdrOn": "Açık ({{range}})",
+    "hdrSdr": "Kapalı, video SDR",
+    "hdrUnsupported": "Kapalı, SDR olarak gösterilen: {{range}}",
+    "audioOutput": "Ses çıkışı",
+    "passedThrough": "Doğrudan geçirildi: {{codec}}",
+    "decodedHere": "Bu TV tarafından çözülüyor"
   },
   "music": {
     "offline": "Sunucuya ulaşılamıyor.",

@@ -4,7 +4,8 @@
 mod common;
 
 use common::{Call, Fake, chapter};
-use pley_base::{Cmd, Icon, Key, Point, Rect};
+use pley_base::product::with_product;
+use pley_base::{Cmd, Icon, Key, Point, Product, Rect};
 use pley_core::Settings;
 use pley_core::model::{MediaStream, PlaybackMethod, StreamKind, SubtitleResult};
 use pley_core::store::SubtitleSize;
@@ -297,14 +298,160 @@ fn held_left_scrubs_with_the_controls_and_seeks_on_release() {
     }
     assert!(pl.p.calls.is_empty(), "nothing seeks while the key is held");
     pl.run(&[Step::Up(Key::Left)]);
-    // Let go, it waits for OK where it got to, as presses do.
-    assert!(pl.p.calls.is_empty(), "it seeked on release");
-    pl.wait(5.1);
+    // Let go, it seeks where it got to by the next frame.
+    pl.wait(0.1);
     let Some(Call::Seek(to)) = pl.p.calls.first().cloned() else { panic!("{:?}", pl.p.calls) };
     assert!(to < 50_000, "{to}");
-    // The controls wait while a seek is coming, then hide as usual.
+    // The controls hide as usual then.
     pl.wait(5.5);
     assert!(!pl.view.controls());
+}
+
+#[test]
+fn on_xbox_left_and_right_wait_for_ok_with_the_preview_and_the_controls() {
+    with_product(Product::Xbox, || {
+        let mut pl = Player::new(Fake::movie());
+        pl.press(Key::Right);
+        assert!(pl.view.controls());
+        assert_eq!(pl.focus(), Some(Target::Scrubber));
+        pl.wait(3.0);
+        pl.press(Key::Right);
+        // As long as it waits, the time it goes to stays over the scrubber.
+        for _ in 0..4 {
+            pl.wait(1.2);
+            assert!(pl.p.calls.is_empty(), "it went without OK: {:?}", pl.p.calls);
+            assert!(pl.view.controls(), "the controls hid under a waiting seek");
+            assert!(pl.shows("1:20"), "the preview went before the seek did");
+        }
+        // 5 s after the last key it goes by itself, and the controls with it.
+        pl.wait(0.4);
+        assert_eq!(pl.p.calls, [Call::Seek(80_000)]);
+        pl.wait(0.2);
+        assert!(!pl.view.controls(), "the controls stayed after the seek");
+    });
+}
+
+#[test]
+fn on_xbox_ok_makes_a_waiting_seek_and_the_next_pauses() {
+    with_product(Product::Xbox, || {
+        let mut pl = Player::new(Fake::movie());
+        pl.press(Key::Left);
+        pl.wait(2.0);
+        pl.press(Key::Ok);
+        assert_eq!(pl.p.calls, [Call::Seek(50_000)]);
+        pl.wait(4.0);
+        pl.press(Key::Ok);
+        assert_eq!(pl.p.calls, [Call::Seek(50_000), Call::Pause], "the seek was made twice, or OK didn't pause");
+
+        // One made while paused plays on from there.
+        let mut paused = Player::new(Fake::movie());
+        paused.press(Key::PlayPause);
+        paused.press(Key::Right);
+        paused.wait(1.0);
+        paused.press(Key::Ok);
+        assert_eq!(paused.p.calls, [Call::Pause, Call::Seek(70_000), Call::Play]);
+    });
+}
+
+#[test]
+fn on_xbox_a_scrub_let_go_waits_for_ok_where_it_got_to() {
+    with_product(Product::Xbox, || {
+        let mut pl = Player::new(Fake::movie());
+        let hold = |pl: &mut Player| {
+            pl.run(&[Step::Down(Key::Right)]);
+            for _ in 0..15 {
+                pl.run(&[Step::Wait(0.1), Step::Repeat(Key::Right)]);
+            }
+            pl.run(&[Step::Up(Key::Right)]);
+        };
+        hold(&mut pl);
+        pl.wait(4.8);
+        assert!(pl.p.calls.is_empty(), "it seeked on release: {:?}", pl.p.calls);
+        assert!(pl.view.controls());
+        pl.wait(0.4);
+        let Some(Call::Seek(to)) = pl.p.calls.first().cloned() else { panic!("{:?}", pl.p.calls) };
+        assert!(to > 90_000, "{to}");
+        // OK takes one sooner.
+        pl.p.calls.clear();
+        hold(&mut pl);
+        pl.press(Key::Ok);
+        assert!(matches!(pl.p.calls[..], [Call::Seek(on)] if on > to), "{:?}", pl.p.calls);
+    });
+}
+
+#[test]
+fn on_xbox_back_lets_a_waiting_seek_go_and_the_controls_stay_as_after_any_key() {
+    with_product(Product::Xbox, || {
+        let mut pl = Player::new(Fake::movie());
+        pl.press(Key::Right);
+        pl.wait(4.5);
+        assert!(pl.back());
+        assert!(pl.view.controls(), "the first Back only lets the seek go");
+        assert!(!pl.shows("1:10"), "the preview stayed");
+        pl.wait(4.0);
+        assert!(pl.view.controls(), "the controls went soon after Back");
+        pl.wait(1.5);
+        assert!(!pl.view.controls());
+        assert!(pl.p.calls.is_empty(), "the seek was made: {:?}", pl.p.calls);
+    });
+}
+
+#[test]
+fn on_xbox_up_opens_the_chapters_where_a_waiting_seek_was_going() {
+    with_product(Product::Xbox, || {
+        let mut pl = Player::new(Fake::episode());
+        // From 3:50 to 4:10, past the start of Part 1 at 4:00.
+        pl.p.clock.position_ms = 230_000;
+        pl.press(Key::Right);
+        pl.press(Key::Right);
+        pl.wait(3.0);
+        pl.press(Key::Up);
+        assert_eq!(pl.focus(), Some(Target::Chapters));
+        pl.press(Key::Ok);
+        assert_eq!(pl.p.calls, [Call::Seek(240_000)], "the cards didn't open on the chapter it was going to");
+    });
+}
+
+#[test]
+fn on_xbox_play_pause_leaves_a_waiting_seek_on_its_way() {
+    with_product(Product::Xbox, || {
+        let mut pl = Player::new(Fake::movie());
+        pl.press(Key::Right);
+        pl.press(Key::PlayPause);
+        assert_eq!(pl.p.calls, [Call::Pause]);
+        // The button does as the key.
+        pl.press(Key::Down);
+        assert_eq!(pl.focus(), Some(Target::Button(Btn::PlayPause)));
+        pl.press(Key::Ok);
+        assert_eq!(pl.p.calls, [Call::Pause, Call::Play]);
+        pl.wait(5.0);
+        assert_eq!(pl.p.calls, [Call::Pause, Call::Play, Call::Seek(70_000)]);
+        // Right after a seek it pauses, too.
+        pl.wait(0.3);
+        pl.press(Key::Down);
+        assert_eq!(pl.focus(), Some(Target::Button(Btn::PlayPause)));
+        pl.press(Key::Ok);
+        assert_eq!(pl.p.calls.last(), Some(&Call::Pause));
+    });
+}
+
+#[test]
+fn on_xbox_the_jumps_of_30_s_and_the_bumpers_dont_wait() {
+    with_product(Product::Xbox, || {
+        let mut pl = Player::new(Fake::episode());
+        pl.press(Key::Right);
+        pl.press(Key::FastForward);
+        pl.wait(0.5);
+        assert_eq!(pl.p.calls, [Call::Seek(100_000)], "the jump waited for OK");
+        // Previous takes the waiting seek's place, from where that was going.
+        pl.p.clock.position_ms = 230_000;
+        pl.press(Key::Right);
+        pl.press(Key::Right);
+        pl.press(Key::Previous);
+        assert_eq!(pl.p.calls.last(), Some(&Call::Seek(240_000)));
+        pl.wait(6.0);
+        assert_eq!(pl.p.calls.len(), 2, "the waiting seek went too: {:?}", pl.p.calls);
+    });
 }
 
 #[test]
@@ -647,7 +794,7 @@ fn coming_back_after_the_tv_hid_the_app_starts_clean_with_the_controls() {
     pl.wait(4.5);
     pl.press(Key::Audio);
     assert!(pl.view.panel().is_some());
-    pl.view.reopened();
+    pl.view.reopened(true);
     pl.wait(0.3);
     assert_eq!(pl.view.panel(), None);
     // It comes back paused: the controls show on the scrubber, as a pause shows them.
@@ -658,6 +805,11 @@ fn coming_back_after_the_tv_hid_the_app_starts_clean_with_the_controls() {
     assert!(pl.back());
     pl.wait(0.5);
     assert!(!pl.texts().iter().any(|t| t == "Fixture Show"), "the banner came again");
+    // One that plays on shows the picture alone.
+    pl.p.state.phase = pley_player::Phase::Playing;
+    pl.view.reopened(false);
+    pl.wait(0.3);
+    assert!(!pl.view.controls());
 }
 
 #[test]
@@ -671,6 +823,7 @@ fn the_request_keeps_what_the_page_asked_for() {
         subtitle_index: Some(-1),
         queue: Some(pley_shell::PlayQueue::Playlist(3)),
         file: None,
+        paused: false,
         pressed_at: 1.5,
     };
     let p = pley_player_ui::player_request(&r);
@@ -819,6 +972,32 @@ fn sync_steps_a_tenth_of_a_second_and_ok_puts_it_back() {
     pl.press(Key::Ok);
     assert_eq!(pl.p.calls.last(), Some(&Call::Offset(0)));
     assert_eq!(pl.view.panel(), Some(Panel::Subtitles), "Sync keeps the panel open");
+}
+
+#[test]
+fn audio_delay_steps_50_ms_and_ok_puts_it_back() {
+    let mut f = Fake::episode();
+    f.state.audio.truncate(1);
+    let mut pl = Player::new(f);
+    // One track and a sound the TV can't move: the audio key has nothing to open.
+    pl.press(Key::Audio);
+    assert_eq!(pl.view.panel(), None);
+    pl.p.state.audio_delay_ms = Some(0);
+    pl.press(Key::Audio);
+    pl.wait(0.3);
+    assert_eq!(pl.view.panel(), Some(Panel::Audio));
+    assert!(text_at(&pl.idle(), "Audio delay").is_some());
+    // From the track playing up to the delay.
+    pl.press(Key::Up);
+    pl.press(Key::Right);
+    pl.press(Key::Right);
+    assert_eq!(pl.p.calls.last(), Some(&Call::Delay(100)));
+    assert!(text_at(&pl.idle(), "+0.1 s").is_some());
+    pl.press(Key::Left);
+    assert_eq!(pl.p.calls.last(), Some(&Call::Delay(50)));
+    pl.press(Key::Ok);
+    assert_eq!(pl.p.calls.last(), Some(&Call::Delay(0)));
+    assert_eq!(pl.view.panel(), Some(Panel::Audio), "the delay keeps the panel open");
 }
 
 #[test]
@@ -1176,6 +1355,15 @@ fn the_first_picture_fades_in_from_black_at_once_with_reduce_motion() {
     pl.p.state.first_frame_ms = Some(400);
     assert!(black(&pl.idle()).is_some_and(|a| a > 0));
 
+    // Not where the last stream's picture stays until the next one's: neither black nor a fade.
+    pl.wait(0.3);
+    pl.p.state.first_frame_ms = None;
+    (pl.p.state.switching, pl.p.state.picture_kept) = (true, true);
+    assert_eq!(black(&pl.idle()), None);
+    pl.p.state.first_frame_ms = Some(500);
+    (pl.p.state.switching, pl.p.state.picture_kept) = (false, false);
+    assert_eq!(black(&pl.idle()), None);
+
     let mut reduced = Player::new(Fake::movie());
     reduced.h.state.set_reduced_motion(true);
     reduced.p.state.first_frame_ms = Some(900);
@@ -1213,6 +1401,24 @@ fn up_while_a_seek_waits_opens_the_chapters_as_cards_and_ok_goes_to_one() {
     assert_eq!(pl.p.calls, [Call::Seek(960_000)]);
     assert_eq!(pl.focus(), Some(Target::Scrubber));
     assert!(!pl.texts().contains(&"Part 1".to_string()), "the cards stayed");
+}
+
+#[test]
+fn skip_makes_way_for_the_chapter_cards() {
+    let mut pl = Player::new(Fake::episode());
+    pl.press(Key::Up);
+    pl.offer_skip("Skip Intro", true);
+    pl.wait(0.3);
+    assert!(pl.texts().contains(&"Skip Intro".to_string()));
+    pl.press(Key::Right);
+    pl.press(Key::Up);
+    assert_eq!(pl.focus(), Some(Target::Chapters));
+    pl.wait(0.3);
+    assert!(!pl.texts().contains(&"Skip Intro".to_string()));
+    pl.press(Key::Down);
+    pl.wait(0.3);
+    assert_eq!(pl.focus(), Some(Target::Scrubber));
+    assert!(pl.texts().contains(&"Skip Intro".to_string()));
 }
 
 #[test]

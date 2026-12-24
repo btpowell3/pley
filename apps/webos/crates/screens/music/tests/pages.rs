@@ -6,8 +6,12 @@ mod common;
 use std::time::Duration;
 
 use common::TestApp;
-use pley_base::Key;
-use pley_fixtures::{CastBody, ServerEvent, ids};
+use pley_base::product::with_product;
+use pley_base::{Cmd, Icon, Key, Product};
+use pley_core::model::{BookQueue, ProgressReport, ProgressState, parts_of};
+use pley_fixtures::{CastBody, Mode, ServerEvent, ids};
+use pley_music::{book_now, play_book};
+use pley_player::music::Repeat;
 use pley_shell::{AppCx, NavCommand, PlayRequest, Requests, Route};
 
 /// The first album's tracks: ten of 20 s.
@@ -27,7 +31,8 @@ fn the_factory_draws_the_music_pages_only() {
     let mut app = TestApp::start();
     let mut requests = Requests::default();
     let mut cx = AppCx::new(&mut app.state, &mut requests, 0.0);
-    for route in [Route::Artist { id: 1 }, Route::Album { id: 2, track_id: Some(3) }, Route::NowPlaying] {
+    let album = Route::Album { id: 2, track_id: Some(3) };
+    for route in [Route::Artist { id: 1 }, album, Route::Book { id: 4 }, Route::NowPlaying] {
         assert!(pley_music::screen(&route, &mut cx).is_some(), "{route:?}");
     }
     for route in [Route::Home, Route::Item { id: 1 }, Route::Playlists, Route::Search { query: String::new() }] {
@@ -146,6 +151,28 @@ fn leaving_now_playing_stops_the_music() {
     app.shell.navigate(NavCommand::Reset(Route::Home), &mut app.state, &mut app.ui);
     app.frame(Vec::new());
     assert!(app.music().is_none(), "the music played on behind Home");
+}
+
+/// The middle of `icon` on the screen, down it.
+fn middle(app: &TestApp, icon: Icon) -> f32 {
+    let drawn = app.list.cmds.iter().find_map(|c| match c {
+        Cmd::Icon { rect, icon: i, .. } if *i == icon => Some(rect.center().y),
+        _ => None,
+    });
+    drawn.unwrap_or_else(|| panic!("no {icon:?} on the page"))
+}
+
+#[test]
+fn now_playings_buttons_are_level_with_its_play_button() {
+    let mut app = TestApp::start();
+    album(&mut app, None);
+    app.press(Key::Ok);
+    assert!(playing(&mut app));
+    app.advance(1.0);
+    let play = middle(&app, Icon::Pause);
+    for icon in [Icon::Shuffle, Icon::SkipBack, Icon::SkipForward, Icon::Repeat] {
+        assert_eq!(middle(&app, icon), play, "{icon:?} isn't level with Pause");
+    }
 }
 
 #[test]
@@ -412,4 +439,220 @@ fn the_remotes_pause_while_the_track_starts_opens_it_paused() {
     // The remote's Play then plays it.
     app.server.emit(remote(&session, "play"));
     assert!(playing(&mut app), "the remote's play didn't play");
+}
+
+#[test]
+fn on_an_xbox_the_music_plays_on_as_people_leave_now_playing() {
+    with_product(Product::Xbox, || {
+        let mut app = TestApp::start();
+        album(&mut app, None);
+        app.press(Key::Ok);
+        assert!(playing(&mut app));
+        app.press(Key::Back);
+        assert!(matches!(app.route(), Some(Route::Album { .. })));
+        app.shell.navigate(NavCommand::Reset(Route::Home), &mut app.state, &mut app.ui);
+        app.advance(0.3);
+        assert_eq!(app.now_playing(), Some((FIRST_TRACK, true)), "leaving Now Playing stopped the music");
+        app.press(Key::Next);
+        assert_eq!(app.now_playing().map(|n| n.0), Some(FIRST_TRACK + 1));
+    });
+}
+
+/// Lets go of the app as the system does, 8 s into the album's second track.
+fn ended_in_the_second_track(route: Route) -> TestApp {
+    let mut app = TestApp::start();
+    album(&mut app, None);
+    app.press(Key::Ok);
+    app.press(Key::Next);
+    assert!(app.until(|a| a.now_playing() == Some((FIRST_TRACK + 1, true))));
+    app.player().unwrap().seek_to(8_000);
+    let now = app.time;
+    app.shell.visible(false, &mut app.state, &mut app.ui, now);
+    app.again(route)
+}
+
+#[test]
+fn music_waits_paused_where_it_was_after_the_system_ended_the_app() {
+    let mut app = ended_in_the_second_track(Route::Profiles);
+    // Not while who is watching is asked: it may be another profile, or need its PIN.
+    std::thread::sleep(Duration::from_millis(200));
+    app.advance(0.5);
+    assert!(app.music().is_none(), "it came back before a profile was picked");
+    app.shell.navigate(NavCommand::Reset(Route::Home), &mut app.state, &mut app.ui);
+    assert!(app.until(|a| a.music().is_some()), "the music didn't come back");
+    assert_eq!(app.now_playing(), Some((FIRST_TRACK + 1, false)));
+    let at = app.player().unwrap().position_ms();
+    assert!((8_000..9_000).contains(&at), "{at}");
+    assert_eq!(app.music().unwrap().list().len(), 10);
+    assert!(app.music().unwrap().session_id().is_none(), "a session was asked for");
+    app.press(Key::Play);
+    assert!(playing(&mut app), "Play didn't play it");
+    assert!(app.player().unwrap().position_ms() >= at);
+}
+
+#[test]
+fn music_people_stopped_doesnt_come_back() {
+    let mut app = TestApp::start();
+    album(&mut app, None);
+    app.press(Key::Ok);
+    assert!(playing(&mut app));
+    app.press(Key::Back);
+    assert!(app.music().is_none());
+    // What was asked of the device's storage before is done by the time this is.
+    app.state.tasks().spawn_store(|| ()).wait(Duration::from_secs(5)).unwrap();
+    let mut app = app.again(Route::Home);
+    // What was kept is looked for once the profile is known.
+    assert!(app.until(|a| a.state.profile().is_some()));
+    app.advance(0.1);
+    app.state.tasks().spawn_store(|| ()).wait(Duration::from_secs(5)).unwrap();
+    app.advance(0.5);
+    assert!(app.music().is_none());
+}
+
+#[test]
+fn the_devices_controls_hear_what_plays_and_when_it_stops() {
+    let mut app = TestApp::start();
+    album(&mut app, None);
+    app.press(Key::Ok);
+    assert!(playing(&mut app));
+    let title = app.music().unwrap().now_playing().unwrap().track.title.clone();
+    let told = app.device.take_now_playing();
+    let [Some(now)] = &told[..] else { panic!("told more than once, or nothing: {told:?}") };
+    assert_eq!((&now.title, now.music, now.paused, now.next, now.previous), (&title, true, false, true, true));
+    // With the album's cover, and how far it is.
+    let cover = now.cover.as_ref().expect("no cover");
+    assert!(cover.from.fetch(&cover.url).is_ok_and(|bytes| !bytes.is_empty()), "{}", cover.url);
+    let length = app.music().unwrap().duration_ms();
+    assert!(app.device.now_at().is_some_and(|p| p.of_ms == length && p.at_ms < length), "{:?}", app.device.now_at());
+    // The controls' ▶▶ skips 10 seconds.
+    let from = app.music().unwrap().position_ms();
+    app.press(Key::FastForward);
+    app.advance(0.3);
+    assert!(app.device.now_at().is_some_and(|p| p.at_ms >= from + 10_000), "{:?}", app.device.now_at());
+    app.press(Key::PlayPause);
+    assert!(app.until(|a| a.now_playing() == Some((FIRST_TRACK, false))));
+    assert_eq!(app.device.take_now_playing().last().unwrap().as_ref().map(|n| n.paused), Some(true));
+    // A video takes over: it says what plays from then on.
+    app.open(Route::Player(PlayRequest::item(ids::SAMPLE_1080P)));
+    app.state.music.as_mut().unwrap().pause();
+    app.advance(0.3);
+    assert_eq!(app.device.take_now_playing(), [None]);
+    app.press(Key::Back);
+    app.advance(0.3);
+    assert_eq!(app.device.take_now_playing().last().unwrap().as_ref().map(|n| n.paused), Some(true));
+    app.press(Key::Back);
+    assert_eq!(app.device.take_now_playing(), [None]);
+}
+
+#[test]
+fn repeat_goes_from_the_queue_to_the_track_to_nothing() {
+    let mut app = TestApp::start();
+    album(&mut app, None);
+    app.press(Key::Ok);
+    assert!(playing(&mut app));
+    let repeat = |app: &mut TestApp, key| {
+        app.press(key);
+        app.music().unwrap().now_playing().unwrap().repeat
+    };
+    assert_eq!(repeat(&mut app, Key::Right), Repeat::Off);
+    assert_eq!(repeat(&mut app, Key::Right), Repeat::Off);
+    assert_eq!(app.focused(), Some(app.id(&["controls", "repeat"])));
+    app.advance(0.3);
+    assert!(app.shows("Repeat"));
+    assert_eq!(repeat(&mut app, Key::Ok), Repeat::All);
+    app.advance(0.3);
+    assert!(app.shows("Repeat this track"));
+    assert_eq!(repeat(&mut app, Key::Ok), Repeat::One);
+    assert!(app.shows("Stop repeating"));
+    assert_eq!(repeat(&mut app, Key::Ok), Repeat::Off);
+}
+
+/// Plays the fake server's `book` from `from_ms` into its part `start`, in Now Playing.
+fn book(app: &mut TestApp, book: i64, start: usize, from_ms: i64) {
+    let (details, parts) = {
+        let api = app.state.api().unwrap();
+        (api.item(book).unwrap(), parts_of(&api.children(book).unwrap().items))
+    };
+    let queue = BookQueue::at(&details.summary, parts, start, from_ms).unwrap();
+    assert!(app.with_cx(|cx| play_book(cx, queue)));
+    app.open(Route::NowPlaying);
+}
+
+#[test]
+fn a_book_goes_by_its_chapters_and_its_own_controls() {
+    let mut app = TestApp::start_with_books();
+    book(&mut app, ids::BOOK_SHORT_CHAPTERS, 0, 0);
+    assert!(playing(&mut app));
+    let chapter = |a: &mut TestApp| a.player().unwrap().chapter().map(|(i, _)| i);
+    assert!(app.until(|a| chapter(a) == Some(0)), "its chapters were never read");
+    // Left of Play: Previous, then back 15 seconds.
+    app.press(Key::Left);
+    app.press(Key::Left);
+    assert_eq!(app.focused(), Some(app.id(&["controls", "back"])));
+    app.press(Key::Right);
+    app.press(Key::Right);
+    assert_eq!(app.focused(), Some(app.id(&["controls", "play"])));
+    assert!(app.with_cx(book_now).is_some_and(|n| n.playing));
+    // Next, on the page and on the remote: the next chapter, by its name.
+    app.press(Key::Right);
+    app.press(Key::Ok);
+    assert_eq!(chapter(&mut app), Some(1));
+    let at = app.player().unwrap().position_ms();
+    assert!((ids::BOOK_SHORT_CHAPTER_2_MS..ids::BOOK_SHORT_CHAPTER_2_MS + 1_000).contains(&at), "{at}");
+    let name = app.player().unwrap().chapter().and_then(|(_, c)| c.title.clone()).unwrap();
+    assert!(app.shows(&name), "the title isn't the chapter's");
+    // Forward 30 seconds stays in the part; Previous goes back by chapter.
+    app.press(Key::Right);
+    assert_eq!(app.focused(), Some(app.id(&["controls", "forward"])));
+    app.press(Key::Previous);
+    assert_eq!(chapter(&mut app), Some(0));
+    // Speed: each OK the next one, kept on the device.
+    app.press(Key::Right);
+    app.advance(0.3);
+    assert!(app.shows("Speed 1×"));
+    app.press(Key::Ok);
+    assert!(app.shows("Speed 1.25×"));
+    app.state.tasks().spawn_store(|| ()).wait(Duration::from_secs(5)).unwrap();
+    assert_eq!(app.state.store().get::<f32>("pley.bookSpeed"), Some(1.25));
+}
+
+#[test]
+fn a_book_brought_back_goes_to_where_the_profile_is_in_it() {
+    let mut app = TestApp::start_with_books();
+    // Played before the server has said who is signed in, it is kept once that is known.
+    book(&mut app, ids::BOOK, 3, 60_000);
+    assert!(app.until(|a| a.state.profile().is_some()) && playing(&mut app));
+    let now = app.time;
+    app.shell.visible(false, &mut app.state, &mut app.ui, now);
+    // Heard on another device since, in the part before.
+    let third = {
+        let api = app.state.api().unwrap();
+        let third = parts_of(&api.children(ids::BOOK).unwrap().items)[2].id;
+        let report = ProgressReport { position_ms: 900_000, state: ProgressState::Stopped, ..Default::default() };
+        api.progress(third, &report).unwrap();
+        third
+    };
+    let mut app = app.again(Route::Home);
+    let place = |a: &mut TestApp| {
+        let at = a.player().map(|p| p.position_ms());
+        a.now_playing().zip(at)
+    };
+    assert!(app.until(|a| place(a) == Some(((third, false), 900_000))), "{:?}", place(&mut app));
+}
+
+#[test]
+fn a_book_the_server_cant_place_waits_where_it_was() {
+    let mut app = TestApp::start_with_books();
+    book(&mut app, ids::BOOK, 3, 60_000);
+    assert!(app.until(|a| a.state.profile().is_some()) && playing(&mut app));
+    let part = app.now_playing().unwrap().0;
+    let now = app.time;
+    app.shell.visible(false, &mut app.state, &mut app.ui, now);
+    app.server.set_mode(Mode::Down).unwrap();
+    let mut app = app.again(Route::Home);
+    assert!(app.until(|a| a.music().is_some()), "the book didn't come back");
+    app.advance(0.5);
+    assert_eq!(app.now_playing(), Some((part, false)));
+    let at = app.player().unwrap().position_ms();
+    assert!((60_000..62_000).contains(&at), "{at}");
 }

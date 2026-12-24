@@ -1,0 +1,140 @@
+{
+  "common": {
+    "keyboard": {
+      "system": "Xbox 键盘"
+    },
+    "stepper": {
+      "okResets": "按 A 重置"
+    }
+  },
+  "diagnostics": {
+    "facts": {
+      "lostOnRestart": "Xbox 重启后丢失"
+    },
+    "lines": {
+      "panel": "电视：{{panel}}",
+      "tv": "Xbox：{{model}}"
+    }
+  },
+  "errors": {
+    "signIn": {
+      "unknownApp": "此服务器尚不支持 Pley Xbox 版：请更新服务器"
+    }
+  },
+  "library": {
+    "libraries": {
+      "movingHint": "方向键移动，A 键放此处，B 键放回原处"
+    }
+  },
+  "livetv": {
+    "details": {
+      "audioNotPlayed": "此 Xbox 无法播放 {{codec}} 音频。",
+      "videoNotPlayed": "此 Xbox 无法播放 {{codec}} 视频。"
+    },
+    "engine": {
+      "said": "Xbox 播放器提示：{{detail}}"
+    },
+    "page": {
+      "noneFavoritesBody": "在频道上长按 A 键并添加到收藏，即可在这里找到。"
+    },
+    "player": {
+      "hint": "▲▼ 切换频道 · A 键打开频道列表 · 长按 A 键查看更多"
+    },
+    "trouble": {
+      "olderBody": "此服务器无法向 Xbox 自带播放器传送直播频道。请更新服务器上的 Pley 后重试。"
+    }
+  },
+  "player": {
+    "errors": {
+      "driveCantConvert": "此 Xbox 无法按原样播放此文件，且 U 盘中的文件没有服务器来转码",
+      "driveStuck": "此 Xbox 无法播放此文件：画面始终没有开始。没有服务器转码，请尝试其他副本。",
+      "playerGaveUp": "Xbox 的播放器已放弃。",
+      "playerGaveUpWith": "Xbox 的播放器已放弃（{{detail}}）。",
+      "serverTooOld": "此服务器版本过旧，无法在此 Xbox 上播放：请更新。"
+    },
+    "info": {
+      "decodedHere": "由此 Xbox 解码",
+      "drawnHere": "由此 Xbox 绘制",
+      "network": "Xbox 网速",
+      "thisTv": "此 Xbox"
+    },
+    "subtitles": {
+      "syncHint": "按 A 重置"
+    }
+  },
+  "playlists": {
+    "form": {
+      "hint": "在标题上按 A 即可输入。"
+    },
+    "list": {
+      "noneBody": "在这里创建一个，或在电影、剧集、专辑或单集上使用「添加到播放列表」（在海报上按住 A 也可以）。"
+    },
+    "page": {
+      "emptyMusic": "此播放列表为空。在艺人或专辑上使用「添加到播放列表」，或在封面上按住 A。",
+      "emptyVideo": "此播放列表为空。在电影、剧集或单集上使用「添加到播放列表」，或在海报上按住 A。",
+      "hint": "在标题上按 A 即可输入。",
+      "moving": "用上下键移动，按 A 放在这里，按 B 放回原位"
+    }
+  },
+  "profiles": {
+    "pin": {
+      "keysHint": "你也可以用键盘输入。"
+    }
+  },
+  "requests": {
+    "signInAgain": {
+      "body": "此 Xbox 将从服务器退出登录，并显示一个用于重新关联的验证码。",
+      "bodyServer": "此 Xbox 将从 {{server}} 退出登录，并显示一个用于重新关联的验证码。"
+    }
+  },
+  "search": {
+    "empty": {
+      "body": "查找电影、剧集、集、人物、艺人、专辑、曲目和直播电视频道。在搜索框上按 A 即可输入。"
+    }
+  },
+  "settings": {
+    "appearance": {
+      "hint": "你在此 Xbox 上看到的 Pley 外观。每个配置文件各自保存。"
+    },
+    "audio": {
+      "dtsHint": "仅当功放支持从 Xbox 接收 DTS 时",
+      "intro": "Xbox 自行播放 Dolby Digital、Dolby Digital Plus 和 Atmos。如果你的功放支持，请开启以下选项；否则 Pley 会进行转换。",
+      "trueHdHint": "仅当功放支持从 Xbox 接收 TrueHD 时"
+    },
+    "diagnostics": {
+      "checking": "正在检查此 Xbox 的播放能力…",
+      "failed": "此 Xbox 的检查失败。",
+      "noLog": "此 Xbox 不保存日志。",
+      "openValue": "此 Xbox 能解码和显示什么，以及原因",
+      "plays": "支持播放的内容",
+      "thisTv": "此 Xbox"
+    },
+    "server": {
+      "value": "此 Xbox 使用的服务器"
+    },
+    "signOut": {
+      "body": "你将从 {{server}} 退出登录。",
+      "bodyNoServer": "你将从服务器退出登录。",
+      "deleteBody": "Pley 会忘记此 Xbox 上的所有服务器、登录、设置和已保存的图片，就像刚安装时一样。",
+      "deleteDataValue": "此 Xbox 上的所有服务器、登录、设置和已保存的图片",
+      "intro": "将此 Xbox 从 {{server}} 退出登录。再次登录需要新的关联码。",
+      "introNoServer": "将此 Xbox 从服务器退出登录。再次登录需要新的关联码。"
+    }
+  },
+  "signin": {
+    "link": {
+      "expired": "验证码已过期：按 A 获取新的验证码",
+      "sameWifi": "你的手机必须与此 Xbox 连接同一个网络。"
+    },
+    "servers": {
+      "forgetBody": "Pley 会将此 Xbox 从该服务器退出登录，并删除从它保存的内容。",
+      "forgetHint": "在已保存的服务器上按住 A 即可忘记它。",
+      "noneFound": "未找到服务器。请确保此 Xbox 和服务器在同一网络中。"
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "将 U 盘插入 Xbox，即可在此播放其中的视频。"
+    }
+  }
+}

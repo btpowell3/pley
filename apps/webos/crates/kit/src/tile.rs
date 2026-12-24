@@ -161,6 +161,8 @@ pub struct Tile<'a> {
     pub well: Well<'a>,
     /// Whether the caption is drawn (a See all tile has none).
     pub caption: bool,
+    /// The one of its row the page is about ([`Tile::current`]).
+    pub current: bool,
 }
 
 impl<'a> Tile<'a> {
@@ -181,6 +183,7 @@ impl<'a> Tile<'a> {
             count: None,
             well: Well::Art,
             caption: true,
+            current: false,
         }
     }
 
@@ -245,6 +248,13 @@ impl<'a> Tile<'a> {
         Tile { count: Some(count), ..self }
     }
 
+    /// The tile its page is about: an episode's page in its season's row, the season shown in the
+    /// row of seasons. While focus is elsewhere it wears a thin ring and its title is bold, so it
+    /// can be told from the others.
+    pub fn current(self, current: bool) -> Tile<'a> {
+        Tile { current, ..self }
+    }
+
     /// A well the screen draws.
     pub fn custom(self, draw: &'a dyn Fn(&mut Ui, Rect)) -> Tile<'a> {
         Tile { well: Well::Custom(draw), ..self }
@@ -268,9 +278,12 @@ impl<'a> Tile<'a> {
         let look = tile_look(ui, slot.id, self.kind, &slot.response);
         let rect = slot.rect;
         ui.transform(Point::ZERO, look.scale, rect.center(), |ui| self.draw_well(ui, rect, slot.priority));
+        if self.current {
+            current_ring(ui, rect, self.kind, &look);
+        }
         ring(ui, rect, self.kind, &look);
         if self.caption {
-            self.draw_caption(ui, rect, slot.response.focused);
+            self.draw_caption(ui, rect, slot.response.focused || self.current);
         }
     }
 
@@ -298,9 +311,15 @@ impl<'a> Tile<'a> {
             Well::Art => {
                 let shown = first_art(ui, self.art, priority);
                 // A person's circle is Surface2 (Android's `TvPersonScreen.kt`, the Samsung app's
-                // `TileView.cs`): the gradient is for a title, and a person shows none.
+                // `TileView.cs`): the gradient is for a title. Once no photo will come, it holds
+                // their initials, as on their page and on the web.
                 if shown.is_some_and(|s| s.opaque()) || self.kind.round() {
                     ui.fill(rect, theme::surface2(), r);
+                    if self.kind == TileKind::Person && shown.is_none() {
+                        let layout = ui.layout(&avatar::initials(self.title), &theme::PAGE_TITLE, &TextOpts::default());
+                        let at = rect.place(layout.size, 0.5, 0.5);
+                        ui.draw_text(Point::new(at.x, at.y), layout, theme::fg().alpha(0.8));
+                    }
                 } else {
                     // No title on it: the caption names the tile.
                     placeholder(ui, rect, self.seed, "", self.mark.filter(|_| shown.is_none()), r);
@@ -367,7 +386,7 @@ impl<'a> Tile<'a> {
         }
     }
 
-    fn draw_caption(&self, ui: &mut Ui, rect: Rect, focused: bool) {
+    fn draw_caption(&self, ui: &mut Ui, rect: Rect, bold: bool) {
         let mut y = rect.bottom() + theme::TILES_TO_CAPTION;
         match self.well {
             Well::Skeleton => {
@@ -378,7 +397,7 @@ impl<'a> Tile<'a> {
                 y += theme::CAPTION.line_height;
                 ui.fill(Rect::new(rect.x, y + pad, rect.w * 0.35, h), theme::surface2(), radius::BADGE);
             }
-            _ => caption(ui, Point::new(rect.x, y), rect.w, self.title, self.subtitle, self.kept, focused),
+            _ => caption(ui, Point::new(rect.x, y), rect.w, self.title, self.subtitle, self.kept, bold),
         }
     }
 }
@@ -388,12 +407,15 @@ pub const PROGRESS_HEIGHT: f32 = 4.0;
 /// The watched tick's box and its check.
 const TICK_BOX: f32 = 20.0;
 const TICK_GLYPH: f32 = 12.0;
+/// The ring of the tile its page is about: thinner and quieter than the focus ring.
+const CURRENT_RING_STROKE: f32 = 2.0;
+const CURRENT_RING_ALPHA: f32 = 0.85;
 
-/// A tile's caption from `at`, `width` wide: the title in `Tv.Caption` Fg (bold when focused; the
-/// weight switches, never animates), the subtitle in Muted, one line each with "…", which leaves
+/// A tile's caption from `at`, `width` wide: the title in `Tv.Caption` Fg (`bold` when focused or
+/// current; the weight switches, never animates), the subtitle in Muted, one line each with "…", which leaves
 /// `kept` of the subtitle whole ([`Tile::kept`]).
-pub fn caption(ui: &mut Ui, at: Point, width: f32, title: &str, subtitle: &str, kept: &str, focused: bool) {
-    let style: TextStyle = if focused { theme::CAPTION.with_weight(Weight::Bold) } else { theme::CAPTION };
+pub fn caption(ui: &mut Ui, at: Point, width: f32, title: &str, subtitle: &str, kept: &str, bold: bool) {
+    let style: TextStyle = if bold { theme::CAPTION.with_weight(Weight::Bold) } else { theme::CAPTION };
     if !title.is_empty() {
         ui.text(at, title, &style, &TextOpts::line(width), theme::fg());
     }
@@ -454,6 +476,20 @@ pub fn ring(ui: &mut Ui, rect: Rect, kind: TileKind, look: &TileLook) {
     let r = grown.expand(focus::RING_OFFSET);
     let corner = if kind.round() { r.w / 2.0 } else { radius::TILE * look.scale + focus::RING_OFFSET };
     ui.stroke(r, focus::ring_color().alpha(look.progress), corner, focus::RING_STROKE);
+}
+
+/// The ring of a [`Tile::current`] well at `rect` grown to `look.scale`: 2 dp of Fg along the grown
+/// edge, thinner and quieter than the focus ring, to which it gives way as focus comes
+/// (`drawCurrentRing` in `TvTile.kt`).
+fn current_ring(ui: &mut Ui, rect: Rect, kind: TileKind, look: &TileLook) {
+    let alpha = CURRENT_RING_ALPHA * (1.0 - look.progress);
+    if alpha <= 0.0 {
+        return;
+    }
+    let half = CURRENT_RING_STROKE / 2.0;
+    let r = rect.scale_about(rect.center(), look.scale).expand(half);
+    let corner = if kind.round() { r.w / 2.0 } else { radius::TILE * look.scale + half };
+    ui.stroke(r, theme::fg().alpha(alpha), corner, CURRENT_RING_STROKE);
 }
 
 /// The first of `art` that hasn't failed, as it can show now (asking for it at `priority`); `None`

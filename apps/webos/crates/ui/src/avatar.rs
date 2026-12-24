@@ -63,6 +63,11 @@ pub fn initial(name: &str) -> String {
     name.trim().chars().next().map_or_else(|| "?".to_string(), |c| c.to_uppercase().collect())
 }
 
+/// What stands for someone in the cast without a photo: "Idris Vale" → "IV".
+pub fn initials(name: &str) -> String {
+    name.split_whitespace().take(2).filter_map(|w| w.chars().next()).flat_map(char::to_uppercase).collect()
+}
+
 /// WCAG's relative luminance of `c`.
 fn luminance(c: Color) -> f64 {
     let linear = |v: u8| {
@@ -109,5 +114,13 @@ mod tests {
             assert_eq!(own_color(Some(not)), None, "{not:?}");
         }
         assert_eq!(own_color(None), None);
+    }
+
+    #[test]
+    fn initials_are_of_the_first_two_names() {
+        assert_eq!(initials("Idris Vale"), "IV");
+        assert_eq!(initials("cher"), "C");
+        assert_eq!(initials("  Ana  de la Cruz"), "AD");
+        assert_eq!(initials(""), "");
     }
 }

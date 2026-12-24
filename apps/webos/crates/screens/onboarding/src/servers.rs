@@ -709,7 +709,14 @@ impl ServersScreen {
                             typed.push(char::from(b'0' + d));
                         }
                     }
-                    if !typed.is_empty() && pad.edit.insert(&typed) {
+                    let mut changed = !typed.is_empty() && pad.edit.insert(&typed);
+                    if f.focused {
+                        ui.takes_typing();
+                    }
+                    for _ in ui.keys().iter().filter(|k| k.pressed && k.key == Key::Delete) {
+                        changed |= pad.edit.backspace();
+                    }
+                    if changed {
                         pad.edited();
                     }
                 }

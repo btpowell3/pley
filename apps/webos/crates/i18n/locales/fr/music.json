@@ -7,6 +7,9 @@
     "nowPlaying": "En cours de lecture",
     "next": "Suivant",
     "previous": "Précédent",
+    "repeat": "Répéter",
+    "repeatOne": "Répéter ce titre",
+    "repeatOff": "Ne plus répéter",
     "retry": "Réessayer",
     "back": "Retour"
   },
@@ -43,6 +46,9 @@
     "offline": "Impossible de joindre le serveur.",
     "signedOut": "Reconnectez-vous pour lancer la lecture.",
     "stopped": "La lecture a été arrêtée par le serveur.",
-    "unplayable": "Ce titre ne peut pas être lu."
+    "unplayable": "Ce titre ne peut pas être lu.",
+    "unplayableNext_one": "Impossible de lire ce titre. Le suivant démarre dans {{count}} seconde.",
+    "unplayableNext_many": "Impossible de lire ce titre. Le suivant démarre dans {{count}} secondes.",
+    "unplayableNext_other": "Impossible de lire ce titre. Le suivant démarre dans {{count}} secondes."
   }
 }

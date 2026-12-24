@@ -30,7 +30,8 @@
     "episodes": "Episodios",
     "artists": "Artistas",
     "albums": "Álbumes",
-    "tracks": "Pistas"
+    "tracks": "Pistas",
+    "audiobooks": "Audiolibros"
   },
   "channel": {
     "nothingNow": "Nada en la guía ahora",

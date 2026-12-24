@@ -30,7 +30,7 @@ impl Clip {
         }
     }
 
-    pub fn duration_ms(self) -> i64 {
+    pub const fn duration_ms(self) -> i64 {
         match self {
             Clip::Sdr1080 => 20_000,
             Clip::Hdr2160 => 20_020,

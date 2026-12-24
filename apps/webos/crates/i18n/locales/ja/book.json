@@ -1,0 +1,36 @@
+{
+  "kind": "オーディオブック",
+  "actions": {
+    "play": "再生",
+    "pause": "一時停止",
+    "resume": "続きから再生",
+    "listenAgain": "もう一度聴く",
+    "fromStart": "最初から再生",
+    "markFinished": "聴き終わりにする",
+    "markUnfinished": "聴き終わりを取り消す"
+  },
+  "pages": {
+    "notFound": "本が見つかりません",
+    "failed": "この本を読み込めませんでした",
+    "nothingToPlay": "再生するものがありません。この本にはパートがありません。",
+    "by": "著：{{names}}",
+    "readBy": "朗読：{{names}}",
+    "and": "と",
+    "inSeries": "{{series}}、第{{place}}巻",
+    "parts": "パート",
+    "chapters": "チャプター",
+    "chapter": "チャプター{{number}}",
+    "finished": "聴き終わり",
+    "upTo": "{{part}}まで",
+    "percentHeard": "{{percent}}%聴取済み"
+  },
+  "player": {
+    "speed": "速度",
+    "speedValue": "速度 {{speed}}",
+    "back": "15秒戻る",
+    "forward": "30秒進む"
+  },
+  "count": {
+    "parts_other": "{{count, number}}パート"
+  }
+}

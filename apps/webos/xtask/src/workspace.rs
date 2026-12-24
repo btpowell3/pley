@@ -8,15 +8,27 @@ use serde_json::Value;
 
 use crate::Result;
 
-/// The TV's target: the ARMv7 soft-float ABI of webOS userland.
-pub const TV_TARGET: &str = "armv7-unknown-linux-gnueabi";
-/// The package that builds the app's binary.
-pub const APP_PACKAGE: &str = "pley-lg";
-/// The app's binary, `main` in `appinfo.json`.
-pub const APP_BINARY: &str = "pley";
-/// How the TV's binary is built: the firmware's SDL2, luna-service2 and media pipeline instead
-/// of the simulator's desktop window and fake server (`crates/app/Cargo.toml`).
-pub const TV_FEATURES: [&str; 3] = ["--no-default-features", "--features", "tv"];
+/// An app the tasks build, and how its binary is.
+#[derive(Clone, Copy, Debug)]
+pub struct App {
+    /// As people know it.
+    pub name: &'static str,
+    /// The package that builds the binary.
+    pub package: &'static str,
+    /// The binary, without the system's ending.
+    pub binary: &'static str,
+    /// The target it is built for.
+    pub target: &'static str,
+    /// The feature it is built with instead of the package's default ones, if it has one.
+    pub features: Option<&'static str>,
+}
+
+impl App {
+    /// The options of the cargo commands that build the binary or say what is in it.
+    pub fn build_options(&self) -> Vec<&'static str> {
+        self.features.map_or_else(Vec::new, |f| vec!["--no-default-features", "--features", f])
+    }
+}
 
 /// Which of the binary's dependencies `cargo tree` follows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,25 +40,35 @@ pub enum Graph {
     Build,
 }
 
-/// Where things are: `apps/webos` (the workspace) and the repository.
+/// Where things are: the app's workspace and the repository.
 pub struct Workspace {
-    /// `apps/webos`, the workspace's root, where cargo must run for `.cargo/config.toml` to apply.
+    /// The workspace's root, `apps/webos` or `apps/xbox`, where cargo must run for
+    /// `.cargo/config.toml` to apply.
     pub root: PathBuf,
     /// The repository's root (`LICENSE`, `LICENSING.md`, `deny.toml`).
     pub repo: PathBuf,
+    /// The app the workspace is for.
+    pub app: App,
 }
 
 impl Workspace {
-    /// The workspace this xtask was built in.
-    pub fn locate() -> Workspace {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("xtask sits in the workspace").to_path_buf();
-        // apps/webos → apps → the repository. Not canonicalized: on Windows that adds `\\?\`,
+    /// The workspace of `app` that has the xtask at `manifest_dir`.
+    pub fn of(app: App, manifest_dir: &str) -> Workspace {
+        let root = Path::new(manifest_dir).parent().expect("xtask sits in the workspace").to_path_buf();
+        // apps/<app> → apps → the repository. Not canonicalized: on Windows that adds `\\?\`,
         // which matches none of the paths the compiler records.
-        let repo = root.parent().and_then(Path::parent).expect("apps/webos sits two folders down").to_path_buf();
-        Workspace { root, repo }
+        let repo = root.parent().and_then(Path::parent).expect("the workspace sits two folders down").to_path_buf();
+        Workspace { root, repo, app }
     }
 
-    /// Where the packages go: `apps/webos/out`.
+    /// The workspace of this crate, for its tests.
+    #[cfg(test)]
+    pub(crate) fn own() -> Workspace {
+        let app = App { name: "an app", package: "pley-lg", binary: "pley", target: "armv7", features: None };
+        Workspace::of(app, env!("CARGO_MANIFEST_DIR"))
+    }
+
+    /// Where the packages go: `out` in the workspace.
     pub fn out_dir(&self) -> PathBuf {
         self.root.join("out")
     }
@@ -58,19 +80,22 @@ impl Workspace {
         command
     }
 
-    /// Every package of the workspace's resolved graph, with the TV's features as well as the
-    /// defaults, limited to what `platform` builds when one is given.
+    /// Every package of the workspace's resolved graph, with the binary's features as well as
+    /// the defaults, limited to what `platform` builds when one is given.
     pub fn metadata(&self, platform: Option<&str>) -> Result<Metadata> {
         let mut command = self.cargo();
-        command.args(["metadata", "--format-version", "1", "--features", &format!("{APP_PACKAGE}/tv")]);
+        command.args(["metadata", "--format-version", "1"]);
+        if let Some(feature) = self.app.features {
+            command.args(["--features", &format!("{}/{feature}", self.app.package)]);
+        }
         if let Some(platform) = platform {
             command.args(["--filter-platform", platform]);
         }
         Metadata::parse(&serde_json::from_slice(&output(command)?)?)
     }
 
-    /// The (name, version) of every package the TV's binary reaches for `target`, as `cargo
-    /// build` resolves it with the TV's features. `cargo metadata` can't say this: it resolves
+    /// The (name, version) of every package the app's binary reaches for `target`, as `cargo
+    /// build` resolves it with the binary's features. `cargo metadata` can't say this: it resolves
     /// the whole workspace's features at once.
     pub fn tree(&self, target: &str, graph: Graph) -> Result<BTreeSet<(String, String)>> {
         let mut command = self.cargo();
@@ -78,8 +103,8 @@ impl Workspace {
             Graph::Release => "normal,no-proc-macro",
             Graph::Build => "normal,build",
         };
-        command.args(["tree", "--package", APP_PACKAGE, "--target", target, "--edges", edges]);
-        command.args(["--prefix", "none", "--format", "{p}"]).args(TV_FEATURES);
+        command.args(["tree", "--package", self.app.package, "--target", target, "--edges", edges]);
+        command.args(["--prefix", "none", "--format", "{p}"]).args(self.app.build_options());
         Ok(parse_tree(&String::from_utf8_lossy(&output(command)?)))
     }
 }

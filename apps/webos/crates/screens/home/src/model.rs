@@ -14,19 +14,22 @@ use pley_i18n::t;
 use pley_kit::TileKind;
 use pley_shell::{LibraryTab, PlayRequest, Route};
 
-/// A row's tiles (`rowShape`, `HomeState.kt:137-157`): Continue Watching wide, a music library's
-/// rows square, a row starting with an episode wide, of artists, albums or tracks square, the
-/// rest posters.
-pub fn row_kind(hub: &Hub, music_libraries: &[i64]) -> TileKind {
+/// A row's tiles (`rowShape`, `HomeState.kt:137-157`): Continue Listening square, Continue
+/// Watching wide, a music or audiobook library's rows (`audio_libraries`) square, a row starting
+/// with an episode wide, of artists, albums, tracks or books square, the rest posters.
+pub fn row_kind(hub: &Hub, audio_libraries: &[i64]) -> TileKind {
+    if hub.continue_listening() {
+        return TileKind::Square;
+    }
     if hub.key.starts_with("continue") {
         return TileKind::Landscape;
     }
-    if hub.library_id.is_some_and(|l| music_libraries.contains(&l)) {
+    if hub.library_id.is_some_and(|l| audio_libraries.contains(&l)) {
         return TileKind::Square;
     }
     match hub.items.first().map(|i| i.kind) {
         Some(ItemKind::Episode) => TileKind::Landscape,
-        Some(ItemKind::Artist | ItemKind::Album | ItemKind::Track) => TileKind::Square,
+        Some(kind) if kind.square() => TileKind::Square,
         _ => TileKind::Poster,
     }
 }
@@ -58,9 +61,10 @@ pub fn see_all_of(hub: &Hub) -> Option<Route> {
 
 /// The hero (`heroOf`, `HomeState.kt:178-188`): the first title of Continue Watching, else the
 /// newest video (a movie, a show, a season or an episode) by when it was added, else the newest
-/// item.
+/// item. A book being heard isn't it for being in Continue Listening: it has no picture as wide as
+/// the page.
 pub fn hero_of(hubs: &[Hub]) -> Option<&ItemSummary> {
-    if let Some(first) = hubs.iter().find(|h| h.key.starts_with("continue")).and_then(|h| h.items.first()) {
+    if let Some(first) = hubs.iter().find(|h| h.continue_watching()).and_then(|h| h.items.first()) {
         return Some(first);
     }
     let mut video: Option<&ItemSummary> = None;
@@ -137,6 +141,8 @@ pub struct Facts {
     pub year: Option<i64>,
     pub rating: Option<f64>,
     pub duration_ms: Option<i64>,
+    /// On the profile's My List.
+    pub in_list: bool,
 }
 
 impl Facts {
@@ -149,6 +155,7 @@ impl Facts {
             year: detail.summary.year,
             rating: detail.summary.rating,
             duration_ms: detail.summary.duration_ms,
+            in_list: detail.in_watchlist,
         }
     }
 }
@@ -174,13 +181,17 @@ pub struct HomeInfo {
     pub time_left: String,
     pub in_progress: bool,
     pub watched: bool,
+    /// On the profile's My List, as the details say.
+    pub in_list: bool,
 }
 
 /// What the hero and the info block say of `item`, with its details' `facts` once they came.
 pub fn home_info(item: &ItemSummary, facts: Option<&Facts>) -> HomeInfo {
     let episode = item.kind == ItemKind::Episode;
     let runtime = match item.kind {
-        ItemKind::Show | ItemKind::Season | ItemKind::Artist | ItemKind::Album => card_subtitle(item),
+        ItemKind::Show | ItemKind::Season | ItemKind::Artist | ItemKind::Album | ItemKind::Audiobook => {
+            card_subtitle(item)
+        }
         _ => format_runtime(item.duration_ms.or(facts.and_then(|f| f.duration_ms))),
     };
     // A show with no seasons counted says its year, which the line has already.
@@ -217,6 +228,7 @@ pub fn home_info(item: &ItemSummary, facts: Option<&Facts>) -> HomeInfo {
         },
         in_progress,
         watched: item.user_state.watched,
+        in_list: facts.is_some_and(|f| f.in_list),
     }
 }
 
@@ -339,7 +351,7 @@ pub fn art_paths(item: &ItemSummary, kind: ArtKind) -> Vec<String> {
 }
 
 /// The page an item opens (`pageOf`): an artist's or an album's own, a track's album (showing the
-/// track), else the title's page.
+/// track), a book's (a part's too), else the title's page.
 pub fn page_of(item: &ItemSummary) -> Route {
     match item.kind {
         ItemKind::Artist => Route::Artist { id: item.id },
@@ -348,6 +360,8 @@ pub fn page_of(item: &ItemSummary) -> Route {
             Some(album) => Route::Album { id: album, track_id: Some(item.id) },
             None => Route::Item { id: item.id },
         },
+        ItemKind::Audiobook => Route::Book { id: item.id },
+        ItemKind::Part => item.parent_id.map_or(Route::Item { id: item.id }, |id| Route::Book { id }),
         _ => Route::Item { id: item.id },
     }
 }
@@ -412,13 +426,14 @@ pub fn marked(item: &ItemSummary, watched: bool) -> ItemSummary {
 }
 
 /// A library's line under its name (`libraryCount`, `HomeState.kt:225-233`): "412 movies",
-/// "38 shows · Scanning…", "120 artists", "12 items" of a kind the app doesn't know.
+/// "38 shows · Scanning…", "120 artists", "40 books", "12 items" of a kind the app doesn't know.
 pub fn library_count_line(library: &Library, scanning: bool) -> String {
     let n = library.item_count;
     let base = match library.kind {
         LibraryKind::Movies => t!("library.count.movies", count = n),
         LibraryKind::Shows => t!("library.count.shows", count = n),
         LibraryKind::Music => t!("library.count.artists", count = n),
+        LibraryKind::Audiobooks => t!("library.count.books", count = n),
         LibraryKind::Unknown => t!("library.count.items", count = n),
     };
     if scanning { format!("{base} · {}", t!("library.libraries.scanning")) } else { base }
@@ -430,6 +445,7 @@ pub fn kind_icon(kind: LibraryKind) -> Icon {
         LibraryKind::Movies => Icon::Clapperboard,
         LibraryKind::Shows => Icon::Tv,
         LibraryKind::Music => Icon::Music,
+        LibraryKind::Audiobooks => Icon::BookHeadphones,
         LibraryKind::Unknown => Icon::Film,
     }
 }
@@ -497,6 +513,10 @@ mod tests {
         assert_eq!(row_kind(&hub("my_list", None, vec![album]), &[]), TileKind::Square);
         assert_eq!(row_kind(&hub("recently_added:1", Some(1), vec![movie]), &[3]), TileKind::Poster);
         assert_eq!(row_kind(&hub("my_list", None, vec![]), &[]), TileKind::Poster);
+        // Books' covers are square, in Continue Listening too.
+        let book = item(6, ItemKind::Audiobook, "The Salt Road");
+        assert_eq!(row_kind(&hub("continue_listening", None, vec![book.clone()]), &[]), TileKind::Square);
+        assert_eq!(row_kind(&hub("recently_added:4", Some(4), vec![book]), &[4]), TileKind::Square);
     }
 
     #[test]
@@ -549,6 +569,14 @@ mod tests {
         let mut with_cw = rows.clone();
         with_cw.insert(0, hub("continue_watching", None, vec![old]));
         assert_eq!(hero_of(&with_cw).map(|i| i.id), Some(1));
+        // A book being heard is newer than them all, and no hero while there is a video.
+        let mut book = item(6, ItemKind::Audiobook, "The Salt Road");
+        book.added_at = 60;
+        let mut with_book = rows;
+        with_book.insert(0, hub("continue_listening", None, vec![book.clone()]));
+        assert_eq!(hero_of(&with_book).map(|i| i.id), Some(2));
+        let books = vec![hub("continue_listening", None, vec![book])];
+        assert_eq!(hero_of(&books).map(|i| i.id), Some(6));
         assert_eq!(hero_of(&[]), None);
     }
 
@@ -653,6 +681,14 @@ mod tests {
         }
         assert_eq!(play_of(&item(2, ItemKind::Season, "S"), false), Play::OnDeck(2));
         assert_eq!(play_of(&track, false), Play::Open(Route::Album { id: 61, track_id: Some(62) }));
+        // A book its page, which knows where it goes on; a part its book's.
+        let book = item(6, ItemKind::Audiobook, "The Salt Road");
+        assert_eq!(page_of(&book), Route::Book { id: 6 });
+        assert_eq!(play_of(&book, false), Play::Open(Route::Book { id: 6 }));
+        let mut part = item(7, ItemKind::Part, "Part 1");
+        part.parent_id = Some(6);
+        assert_eq!(page_of(&part), Route::Book { id: 6 });
+        assert!(!reads_ahead(&book));
         assert!(reads_ahead(&item(3, ItemKind::Extra, "E")));
         assert!(!reads_ahead(&item(4, ItemKind::Show, "S")));
     }

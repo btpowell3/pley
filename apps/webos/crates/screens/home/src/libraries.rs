@@ -177,7 +177,7 @@ pub(crate) fn collect_orders(cx: &mut AppCx) -> Vec<(Option<Vec<i64>>, bool)> {
             Ok(libraries) => {
                 // The server's answer lists them so now.
                 cx.state.keep_libraries(libraries);
-                cx.state.load_home();
+                cx.state.reload_home();
                 taken.push((order.ids, true));
             }
             Err(e) => {

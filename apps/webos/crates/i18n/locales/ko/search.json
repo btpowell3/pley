@@ -30,7 +30,8 @@
     "episodes": "에피소드",
     "artists": "아티스트",
     "albums": "앨범",
-    "tracks": "트랙"
+    "tracks": "트랙",
+    "audiobooks": "오디오북"
   },
   "channel": {
     "nothingNow": "지금 편성표에 방송이 없습니다",

@@ -3,16 +3,20 @@ name = "pley-host"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.95"
-description = "Pley for LG TV: the frame loop, the start on the TV and in the simulator, the command line"
+description = "Pley for LG TV and Xbox: the frame loop, the start on the TV and in the simulator, the command line"
 license = "AGPL-3.0-only"
 publish = false
 
 [features]
 default = ["desktop"]
-# The simulator: a desktop window, and the fake server for `--fixtures`.
-desktop = ["pley-platform/desktop", "dep:pley-fixtures"]
+# The simulator: a desktop window, and the fake server.
+desktop = ["pley-platform/desktop", "fixtures"]
+# The fake server for `--fixtures`.
+fixtures = ["dep:pley-fixtures"]
 # The TV: the firmware's SDL2, luna-service2 and media pipeline.
-tv = ["dep:pley-webos"]
+tv = ["dep:pley-webos", "packaged"]
+# The app's own files are beside the binary, and nothing names this machine's folders.
+packaged = []
 
 [dependencies]
 pley-base = { path = "../base" }

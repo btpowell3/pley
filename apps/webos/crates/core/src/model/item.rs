@@ -5,7 +5,7 @@ use std::ops::Deref;
 use pley_base::MarkGlyph;
 use serde::{Deserialize, Serialize};
 
-use super::{nd, wire_enum};
+use super::{Book, nd, wire_enum};
 
 wire_enum! {
     /// What an item is (`kind` in apps/server/src/catalog.rs).
@@ -19,6 +19,10 @@ wire_enum! {
         Track = "track",
         /// Bonus material of a movie or a show; `extra_type` says which.
         Extra = "extra",
+        /// A book of an audiobook library, its files its parts.
+        Audiobook = "audiobook",
+        /// A file of an audiobook, in the order it plays.
+        Part = "part",
         #[default]
         Unknown = "unknown",
     }
@@ -38,6 +42,16 @@ impl ItemKind {
     /// A video the player plays: a movie, an episode or an extra.
     pub fn playable_video(self) -> bool {
         matches!(self, ItemKind::Movie | ItemKind::Episode | ItemKind::Extra)
+    }
+
+    /// An audiobook, or a part of one.
+    pub fn book(self) -> bool {
+        matches!(self, ItemKind::Audiobook | ItemKind::Part)
+    }
+
+    /// Kinds shown by a square cover: music and books.
+    pub fn square(self) -> bool {
+        matches!(self, ItemKind::Artist | ItemKind::Album | ItemKind::Track) || self.book()
     }
 
     /// The glyph of Pley's mark on a placeholder of this kind: its library's, else play.
@@ -137,10 +151,10 @@ pub struct ItemSummary {
     #[serde(default, deserialize_with = "nd")]
     pub sort_title: String,
     pub year: Option<i64>,
-    /// Season number, episode number or track number.
+    /// Season number, episode number, track number or part number.
     pub index: Option<i64>,
     /// The season of an episode, the show of a season, the album of a track,
-    /// the artist of an album, the movie or show of an extra.
+    /// the artist of an album, the movie or show of an extra, the book of a part.
     pub parent_id: Option<i64>,
     pub parent_title: Option<String>,
     /// An episode's season number; a track's disc number.
@@ -160,9 +174,9 @@ pub struct ItemSummary {
     pub thumb_url: Option<String>,
     #[serde(default, deserialize_with = "nd")]
     pub user_state: UserState,
-    /// Shows and seasons: episodes; artists and albums: tracks.
+    /// Shows and seasons: episodes; artists and albums: tracks; audiobooks: parts.
     pub leaf_count: Option<i64>,
-    /// Shows and seasons: watched episodes.
+    /// Shows and seasons: watched episodes; audiobooks: parts heard to the end.
     pub viewed_leaf_count: Option<i64>,
     /// Shows: seasons; artists: albums.
     pub child_count: Option<i64>,
@@ -174,6 +188,9 @@ pub struct ItemSummary {
     pub extra_type: Option<ExtraType>,
     /// Only in library listings sorted by bitrate.
     pub media: Option<MediaSummary>,
+    /// An audiobook's writers.
+    #[serde(default, deserialize_with = "nd", skip_serializing_if = "Vec::is_empty")]
+    pub authors: Vec<String>,
 }
 
 /// `GET /api/items/{id}`: an item with everything the server knows about it
@@ -212,6 +229,9 @@ pub struct ItemDetail {
     pub crew: Vec<Credit>,
     #[serde(default, deserialize_with = "nd")]
     pub in_watchlist: bool,
+    /// Audiobooks only: who wrote and reads it, its series.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub book: Option<Book>,
 }
 
 impl Deref for ItemDetail {
@@ -234,7 +254,7 @@ impl ItemDetail {
     }
 }
 
-/// `{ items }`: an item's children (seasons, episodes, albums, tracks),
+/// `{ items }`: an item's children (seasons, episodes, albums, tracks, parts),
 /// related titles, and My List (`GET /api/watchlist`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ItemList {

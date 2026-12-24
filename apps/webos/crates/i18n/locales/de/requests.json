@@ -21,8 +21,8 @@
   },
   "quoted": "„{{text}}“",
   "badge": {
-    "library": "In der Mediathek",
-    "partial": "Teilweise in der Mediathek",
+    "library": "Vorhanden",
+    "partial": "Teilweise",
     "requested": "Angefragt",
     "declined": "Abgelehnt"
   },

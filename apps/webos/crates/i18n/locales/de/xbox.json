@@ -1,0 +1,140 @@
+{
+  "common": {
+    "keyboard": {
+      "system": "Xbox-Tastatur"
+    },
+    "stepper": {
+      "okResets": "A setzt zurück"
+    }
+  },
+  "diagnostics": {
+    "facts": {
+      "lostOnRestart": "Beim Neustart der Xbox verloren"
+    },
+    "lines": {
+      "panel": "TV: {{panel}}",
+      "tv": "Xbox: {{model}}"
+    }
+  },
+  "errors": {
+    "signIn": {
+      "unknownApp": "dieser Server kennt Pley für Xbox noch nicht: aktualisiere ihn"
+    }
+  },
+  "library": {
+    "libraries": {
+      "movingHint": "Steuerkreuz zum Verschieben, A zum Ablegen, B bricht ab"
+    }
+  },
+  "livetv": {
+    "details": {
+      "audioNotPlayed": "Diese Xbox spielt kein Audio im Format {{codec}} ab.",
+      "videoNotPlayed": "Diese Xbox spielt kein Video im Format {{codec}} ab."
+    },
+    "engine": {
+      "said": "Der Player der Xbox meldet: {{detail}}"
+    },
+    "page": {
+      "noneFavoritesBody": "Halte A auf einem Sender gedrückt und füge ihn zu deinen Favoriten hinzu, um ihn hier zu finden."
+    },
+    "player": {
+      "hint": "▲▼ Sender wechseln · A: Senderliste · A halten: mehr"
+    },
+    "trouble": {
+      "olderBody": "Dieser Server kann Live-Sender nicht an den Player der Xbox senden. Aktualisiere Pley auf dem Server und versuche es dann erneut."
+    }
+  },
+  "player": {
+    "errors": {
+      "driveCantConvert": "Diese Xbox kann diese Datei nicht so abspielen, wie sie ist, und für eine Datei auf einem Laufwerk gibt es keinen Server, der sie umwandelt",
+      "driveStuck": "Diese Xbox spielt diese Datei nicht ab: Das Bild ist nie erschienen. Ohne Server, der sie umwandelt, versuche eine andere Kopie.",
+      "playerGaveUp": "Der Player der Xbox hat aufgegeben.",
+      "playerGaveUpWith": "Der Player der Xbox hat aufgegeben ({{detail}}).",
+      "serverTooOld": "Dieser Server ist zu alt für die Wiedergabe auf dieser Xbox: Aktualisiere ihn."
+    },
+    "info": {
+      "decodedHere": "Von der Xbox decodiert",
+      "drawnHere": "Von der Xbox dargestellt",
+      "network": "Xbox-Netzwerktempo",
+      "thisTv": "Diese Xbox"
+    },
+    "subtitles": {
+      "syncHint": "A setzt zurück"
+    }
+  },
+  "playlists": {
+    "form": {
+      "hint": "Drück A auf dem Titel, um ihn einzugeben."
+    },
+    "list": {
+      "noneBody": "Erstelle hier eine oder nutze „Zur Playlist hinzufügen“ bei einem Film, einer Serie, einem Album oder einer Folge (auch, wenn du A auf einem Poster gedrückt hältst)."
+    },
+    "page": {
+      "emptyMusic": "Diese Playlist ist leer. Nutze „Zur Playlist hinzufügen“ bei einem Künstler oder Album, oder halte A auf einem Cover gedrückt.",
+      "emptyVideo": "Diese Playlist ist leer. Nutze „Zur Playlist hinzufügen“ bei einem Film, einer Serie oder einer Folge, oder halte A auf einem Poster gedrückt.",
+      "hint": "Drück A auf dem Titel, um ihn einzugeben.",
+      "moving": "Hoch und runter zum Verschieben, A zum Ablegen, B bricht ab"
+    }
+  },
+  "profiles": {
+    "pin": {
+      "keysHint": "Du kannst sie auch auf einer Tastatur eingeben."
+    }
+  },
+  "requests": {
+    "signInAgain": {
+      "body": "Diese Xbox meldet sich vom Server ab und zeigt einen Code, um sie erneut zu verbinden.",
+      "bodyServer": "Diese Xbox meldet sich von {{server}} ab und zeigt einen Code, um sie erneut zu verbinden."
+    }
+  },
+  "search": {
+    "empty": {
+      "body": "Finde Filme, Serien, Folgen, Personen, Künstler, Alben, Titel und Live-TV-Sender. Drück A auf dem Feld, um zu tippen."
+    }
+  },
+  "settings": {
+    "appearance": {
+      "hint": "So sieht Pley für dich auf dieser Xbox aus. Jedes Profil behält sein eigenes Design."
+    },
+    "audio": {
+      "dtsHint": "Nur mit einem Receiver, der DTS von der Xbox annimmt",
+      "intro": "Dolby Digital, Dolby Digital Plus und Atmos spielt die Xbox selbst ab. Schalte diese hier ein, wenn dein Receiver sie unterstützt; sonst wandelt Pley sie um.",
+      "trueHdHint": "Nur mit einem Receiver, der TrueHD von der Xbox annimmt"
+    },
+    "diagnostics": {
+      "checking": "Prüfe, was diese Xbox abspielt…",
+      "failed": "Die Prüfung dieser Xbox ist fehlgeschlagen.",
+      "noLog": "Diese Xbox führt kein Protokoll.",
+      "openValue": "Was diese Xbox dekodiert und anzeigt, und warum",
+      "plays": "Was sie abspielt",
+      "thisTv": "Diese Xbox"
+    },
+    "server": {
+      "value": "Der Server, den diese Xbox nutzt"
+    },
+    "signOut": {
+      "body": "Du wirst von {{server}} abgemeldet.",
+      "bodyNoServer": "Du wirst vom Server abgemeldet.",
+      "deleteBody": "Pley vergisst alle Server, Anmeldungen, Einstellungen und gespeicherten Bilder auf dieser Xbox, als wäre es gerade erst installiert worden.",
+      "deleteDataValue": "Alle Server, Anmeldungen, Einstellungen und gespeicherten Bilder auf dieser Xbox",
+      "intro": "Melde diese Xbox von {{server}} ab. Zum erneuten Anmelden brauchst du einen neuen Verbindungscode.",
+      "introNoServer": "Melde diese Xbox vom Server ab. Zum erneuten Anmelden brauchst du einen neuen Verbindungscode."
+    }
+  },
+  "signin": {
+    "link": {
+      "expired": "Code abgelaufen: Drück A für einen neuen",
+      "sameWifi": "Dein Handy muss im selben Netzwerk sein wie diese Xbox."
+    },
+    "servers": {
+      "forgetBody": "Pley meldet diese Xbox dort ab und löscht, was davon gespeichert wurde.",
+      "forgetHint": "Halte A auf einem gespeicherten Server gedrückt, um ihn zu vergessen.",
+      "noneFound": "Keine Server gefunden. Achte darauf, dass diese Xbox und der Server im selben Netzwerk sind."
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "Schließ ein USB-Laufwerk an die Xbox an, um seine Videos hier abzuspielen."
+    }
+  }
+}

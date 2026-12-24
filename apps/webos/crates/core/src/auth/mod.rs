@@ -26,9 +26,6 @@ use pley_i18n::t;
 use crate::http::{ApiError, Http, NetError, Request, Response};
 use crate::model::OAuthError;
 
-/// Pley for LG TV's OAuth client, built into the server
-/// (`apps/server/src/oauth/builtin/webos.json`).
-pub const CLIENT_ID: &str = "https://pley-media-server.github.io/pley/oauth/webos.json";
 /// Everything Pley's own TV apps may ask for.
 pub const SCOPES: [&str; 6] = ["library", "play", "playlists", "profiles", "requests", "approvals"];
 /// Asked for only where the server lists them: one that doesn't know a scope refuses the whole
