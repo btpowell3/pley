@@ -1,0 +1,37 @@
+{
+  "kind": "Hörbuch",
+  "actions": {
+    "play": "Abspielen",
+    "pause": "Pause",
+    "resume": "Fortsetzen",
+    "listenAgain": "Noch mal hören",
+    "fromStart": "Von vorn",
+    "markFinished": "Als gehört markieren",
+    "markUnfinished": "Als nicht gehört markieren"
+  },
+  "pages": {
+    "notFound": "Buch nicht gefunden",
+    "failed": "Dieses Buch konnte nicht geladen werden",
+    "nothingToPlay": "Nichts zum Abspielen: Dieses Buch hat keine Teile.",
+    "by": "Von {{names}}",
+    "readBy": "Gelesen von {{names}}",
+    "and": "und",
+    "inSeries": "{{series}}, Band {{place}}",
+    "parts": "Teile",
+    "chapters": "Kapitel",
+    "chapter": "Kapitel {{number}}",
+    "finished": "Gehört",
+    "upTo": "Bis {{part}}",
+    "percentHeard": "{{percent}} % gehört"
+  },
+  "player": {
+    "speed": "Tempo",
+    "speedValue": "Tempo {{speed}}",
+    "back": "15 Sekunden zurück",
+    "forward": "30 Sekunden vor"
+  },
+  "count": {
+    "parts_one": "{{count, number}} Teil",
+    "parts_other": "{{count, number}} Teile"
+  }
+}

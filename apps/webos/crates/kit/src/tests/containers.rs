@@ -308,6 +308,35 @@ fn rows_come_back_to_their_last_tile() {
 }
 
 #[test]
+fn a_row_can_be_entered_on_a_tile_of_its_own_and_left_to_another() {
+    let state = RefCell::new((RowState::default(), RowState::default()));
+    let shown = Cell::new(3u64);
+    let (top, bottom) = (Id::new("top"), Id::new("bottom"));
+    let mut screen = |ui: &mut Ui| {
+        let (a, b) = &mut *state.borrow_mut();
+        let paint = |ui: &mut Ui, s: &TileSlot| Tile::new(s.kind, "T").paint(ui, s);
+        Row::new(TileKind::Poster, 20.0).enter_at(Some(shown.get())).down_edge(Edge::To(bottom.with(2u64))).show(
+            ui,
+            top,
+            a,
+            6,
+            |k| k as u64,
+            paint,
+        );
+        Row::new(TileKind::Episode, 300.0).up_edge(Edge::To(top)).show(ui, bottom, b, 4, |k| k as u64, paint);
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    let first = press(&mut h, Key::Left, &mut screen);
+    assert_eq!(press(&mut h, Key::Down, &mut screen), Some(bottom.with(2u64)), "from {first:?}");
+    // Up comes to the tile the row is entered on, not the one focus left or the nearest.
+    assert_eq!(press(&mut h, Key::Up, &mut screen), Some(top.with(3u64)));
+    shown.set(1);
+    press(&mut h, Key::Down, &mut screen);
+    assert_eq!(press(&mut h, Key::Up, &mut screen), Some(top.with(1u64)));
+}
+
+#[test]
 fn drawn_inert_nothing_takes_focus() {
     let mut screen = |ui: &mut Ui| {
         crate::look::inert(ui, |ui| {
@@ -614,6 +643,93 @@ fn a_list_keeps_its_focused_row_at_30_percent() {
     let (i, y) = tops.borrow()[0];
     assert_eq!(i, 39);
     assert!(close(y + 44.0, 27.0 + 486.0));
+}
+
+#[test]
+fn a_list_a_little_too_tall_shows_its_last_row_whole() {
+    // Ten rows, 450 tall in all: 6 more than the view.
+    let last = std::cell::Cell::new(Rect::ZERO);
+    let mut state = ListState::default();
+    let view = Rect::new(0.0, 27.0, 300.0, 444.0);
+    let mut screen = |ui: &mut Ui| {
+        List::new(view).gap(0.0).show(
+            ui,
+            Id::new("list"),
+            &mut state,
+            10,
+            |_, _| 45.0,
+            |ui, slot| {
+                ListRow::new("Choice").show(ui, slot.id, slot.rect.origin(), slot.rect.w);
+                if slot.index == 9 {
+                    last.set(slot.rect);
+                }
+            },
+        );
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    for _ in 0..12 {
+        h.step(Step::Press(Key::Down), &mut screen);
+    }
+    settle(&mut h, &mut screen);
+    let bottom = last.get().y + last.get().h;
+    assert!(bottom <= view.y + view.h + 0.01, "the last row ends {} under the view", bottom - view.y - view.h);
+}
+
+#[test]
+fn a_list_never_cuts_a_sliver_off_its_first_row() {
+    // Where the first row is in a list opening at row `index`.
+    let first_row = |index: usize| {
+        let first = std::cell::Cell::new(0.0);
+        let mut state = ListState::at(index);
+        let view = Rect::new(48.0, 94.0, 210.0, 446.0);
+        Harness::new().idle(&mut |ui: &mut Ui| {
+            List::new(view).show(
+                ui,
+                Id::new("list"),
+                &mut state,
+                40,
+                |_, _| 44.0,
+                |_, slot| {
+                    if slot.index == 0 {
+                        first.set(slot.rect.y);
+                    }
+                },
+            );
+        });
+        first.get()
+    };
+    // Rows are 46 apart, and one is kept 133.8 down the view: the fourth is 4 past that, the fifth 50.
+    assert!(close(first_row(3), 94.0));
+    assert!(close(first_row(4), 94.0 - (4.0 * 46.0 - 446.0 * theme::SCROLL_ANCHOR)));
+}
+
+#[test]
+fn a_list_opens_at_its_top_and_focus_comes_in_on_the_row_it_names() {
+    let state = RefCell::new(ListState::default());
+    let view = Rect::new(624.0, 27.0, 288.0, 486.0);
+    let (button, list) = (Id::new("button"), Id::new("list"));
+    let mut screen = |ui: &mut Ui| {
+        ui.initial_focus(button);
+        ui.focusable(button, Rect::new(300.0, 40.0, 100.0, 40.0));
+        let row = |ui: &mut Ui, slot: &crate::list::ListSlot| {
+            ListRow::new("Choice").show(ui, slot.id, slot.rect.origin(), slot.rect.w);
+        };
+        List::new(view).enter_at(20).show(ui, list, &mut state.borrow_mut(), 40, |_, _| 44.0, row);
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    assert_eq!((h.state.focused(), state.borrow().scroll), (Some(button), 0.0));
+    h.step(Step::Press(Key::Right), &mut screen);
+    settle(&mut h, &mut screen);
+    assert_eq!(h.state.focused(), Some(list.with(20u64)));
+    assert!(state.borrow().scroll > 0.0, "the row focus is on came into view");
+    // Out and in again: the row it left.
+    h.step(Step::Press(Key::Down), &mut screen);
+    h.step(Step::Press(Key::Left), &mut screen);
+    assert_eq!(h.state.focused(), Some(button));
+    h.step(Step::Press(Key::Right), &mut screen);
+    assert_eq!(h.state.focused(), Some(list.with(21u64)));
 }
 
 #[test]

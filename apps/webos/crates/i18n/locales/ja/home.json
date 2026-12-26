@@ -7,6 +7,14 @@
     "markWatched": "視聴済みにする",
     "markUnwatched": "未視聴にする"
   },
+  "banner": {
+    "newIn": "{{library}}の新着",
+    "new": "新着",
+    "onList": "マイリストに追加済み",
+    "topRatedIn": "{{library}}の高評価作品",
+    "topRated": "高評価",
+    "turns": "{{total}}件中{{at}}件目"
+  },
   "seeAll": "すべて表示",
   "nothingToPlay": "再生するものがありません",
   "states": {

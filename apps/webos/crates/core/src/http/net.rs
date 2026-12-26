@@ -417,7 +417,7 @@ impl Transport for NetTransport {
                         deadline,
                         read_timeout: req.read_timeout,
                         cancel: req.cancel.clone(),
-                        _guard: guard,
+                        guard,
                     };
                     let mut body = body;
                     // An empty body is finished at once, so its connection goes back to the pool now.
@@ -446,12 +446,14 @@ struct Body {
     deadline: Option<Instant>,
     read_timeout: Option<Duration>,
     cancel: Option<Cancel>,
-    _guard: Option<CancelGuard>,
+    /// Hangs up when the request is canceled, while the connection is still its own.
+    guard: Option<CancelGuard>,
 }
 
 impl Body {
     fn finish(&mut self) {
         self.framing = Framing::Empty;
+        self.guard = None;
         if let Some(conn) = self.conn.take()
             && self.keep_alive
         {
@@ -604,6 +606,24 @@ mod tests {
         let seen = server.join().unwrap();
         assert_eq!(seen.len(), 3, "one connection served all three");
         assert!(seen[0].starts_with("GET /a HTTP/1.1\r\nHost: 127.0.0.1:"));
+    }
+
+    #[test]
+    fn canceling_a_finished_answer_leaves_its_connection_to_the_next() {
+        // Long enough that the end of it is still on its way once the head was read.
+        const LONG: usize = 4 << 20;
+        let mut long = format!("HTTP/1.1 200 OK\r\nContent-Length: {LONG}\r\n\r\n").into_bytes();
+        long.resize(long.len() + LONG, b'x');
+        let short: &'static [u8] = b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello";
+        let (base, server) = serve(vec![short, long.leak()]);
+        let t = NetTransport::new();
+        let cancel = Cancel::new();
+        let mut first = t.open(Request::get(format!("{base}/a")).cancel(Some(cancel.clone()))).unwrap();
+        first.body.read_exact(&mut [0; 5]).unwrap();
+        let second = t.open(Request::get(format!("{base}/b"))).unwrap();
+        cancel.cancel();
+        assert_eq!(second.read_all(LONG as u64).unwrap().body.len(), LONG);
+        assert_eq!(server.join().unwrap().len(), 2, "one connection served both");
     }
 
     #[test]

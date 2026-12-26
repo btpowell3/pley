@@ -16,6 +16,7 @@
 //! - [`seeker::Seeker`]: the remote's seeking, for the player screen.
 //! - [`remote`]: what each player obeys of the user's remote on their other devices.
 
+pub mod audio_delay;
 pub mod autoquality;
 pub mod controller;
 pub mod details;

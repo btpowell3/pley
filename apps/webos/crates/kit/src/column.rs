@@ -9,7 +9,8 @@
 //!
 //! The sections form one column focus group: Up and Down go to the section above or below, which
 //! takes focus back where it last had it (a row its tile), and coming back from the rail restores
-//! the section focus was in. Only the sections on screen and one either side are drawn.
+//! the section focus was in. Only the sections on screen and one either side are drawn, past any that
+//! take no focus ([`Section::bare`]).
 
 use pley_base::Rect;
 use pley_ui::theme;
@@ -26,22 +27,29 @@ pub struct Section {
     pub height: f32,
     /// The y its top sits at while it has focus; `None` puts the page at its top (a hero).
     pub anchor: Option<f32>,
+    /// Whether nothing in it takes focus, which then goes past it.
+    pub bare: bool,
 }
 
 impl Section {
     /// A row whose header goes to the focused-row line (y 172).
     pub fn row(key: u64, height: f32) -> Section {
-        Section { key, height, anchor: Some(theme::FOCUSED_ROW_HEADER_Y) }
+        Section::new(key, height, Some(theme::FOCUSED_ROW_HEADER_Y))
     }
 
     /// A hero: focus in it shows the page from its top.
     pub fn hero(key: u64, height: f32) -> Section {
-        Section { key, height, anchor: None }
+        Section::new(key, height, None)
     }
 
     /// A section whose top goes to `anchor` while focused.
     pub fn new(key: u64, height: f32, anchor: Option<f32>) -> Section {
-        Section { key, height, anchor }
+        Section { key, height, anchor, bare: false }
+    }
+
+    /// A section with nothing that takes focus while `bare`: a season without its episodes.
+    pub fn bare(self, bare: bool) -> Section {
+        Section { bare, ..self }
     }
 }
 
@@ -65,6 +73,12 @@ impl ColumnState {
     /// Where the page shows now (its shift, animated).
     pub fn shown_shift(&self) -> f32 {
         self.shown
+    }
+
+    /// Whether the page is moved up from its top, or about to be. The pointer goes to what shows
+    /// under a hero without moving the page: the hero then still shows.
+    pub fn moved(&self) -> bool {
+        self.shift.max(self.shown) > 0.5
     }
 }
 
@@ -199,9 +213,12 @@ impl RowColumn {
         };
         let first = (0..len).find(|&i| visible(i)).unwrap_or(state.section);
         let past = (first..len).take_while(|&i| visible(i)).last().map_or(first + 1, |i| i + 1);
-        // The focused section and its neighbors are drawn even while the page is still moving.
-        let d0 = first.saturating_sub(1).min(state.section.saturating_sub(1));
-        let d1 = (past + 1).max(state.section + 2).min(len);
+        // The focused section and its neighbors, those focus can go to, are drawn even while the
+        // page is still moving.
+        let above = (0..state.section).rev().find(|&i| !sections[i].bare).unwrap_or(0);
+        let below = (state.section + 1..len).find(|&i| !sections[i].bare).unwrap_or(len - 1);
+        let d0 = first.saturating_sub(1).min(above);
+        let d1 = (past + 1).max(below + 1).min(len);
         state.drawn = (d0, d1);
         out.drawn = (d0, d1);
         out.focused = focused;

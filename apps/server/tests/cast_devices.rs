@@ -527,6 +527,34 @@ async fn a_cast_plays_on_the_device_as_a_session_the_remotes_control() {
     assert_eq!((to.as_str(), close["sessionId"].clone()), ("receiver-0", json!("s-1")));
 }
 
+#[tokio::test]
+async fn a_recording_is_cast_by_those_who_see_it_alone() {
+    let mut w = world().await;
+    w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
+    // The film as Live TV's recording, asked for by the administrator.
+    let db = &w.app.state.db.write;
+    sqlx::query("UPDATE libraries SET kind = 'recordings'").execute(db).await.unwrap();
+    sqlx::query(
+        "INSERT INTO live_recordings (channel_name, title, title_key, start, stop, padding_before, padding_after, \
+         state, item_id, created_at) VALUES ('One', 'Film', 'film', 0, 60, 0, 0, 'done', ?, 0)",
+    )
+    .bind(w.film)
+    .execute(db)
+    .await
+    .unwrap();
+    // A home member who doesn't see it can't cast it.
+    let (member, _) = w.app.user(&w.admin, "member", json!({"home": true})).await;
+    let refused = w.app.post("/api/remote/devices/cast:dev/cast", &member, json!({"item_id": w.film})).await;
+    assert_eq!(refused.status, StatusCode::NOT_FOUND, "{}", refused.text());
+
+    let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, json!({"item_id": w.film})).await;
+    assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
+    assert_eq!(next(&mut w.sent, "LOAD").await.1["media"]["metadata"]["title"], "Film");
+    // The remotes see it, and what it is.
+    let listed = sessions(&w).await;
+    assert_eq!((listed.len(), listed[0]["item"]["title"].as_str()), (1, Some("Film")), "{listed:?}");
+}
+
 /// A stand-in IPTV provider: two News channels and one of Sport, each
 /// sending MPEG-TS packets for as long as it is read.
 async fn provider() -> String {

@@ -112,6 +112,11 @@ class PhoneNavigation internal constructor(
         }
     }
 
+    override fun close(key: PleyKey) {
+        val stack = stack() ?: return
+        if (stack.size > 1 && stack.lastOrNull() == key) stack.removeAt(stack.lastIndex)
+    }
+
     override fun restart(key: PleyKey) {
         Snapshot.withMutableSnapshot {
             if (key.isGettingIn) {

@@ -12,6 +12,7 @@ on:
     paths:
       - apps/tizen/**
       - packages/tv/**
+      - packages/picture-subtitles/**
       - packages/placeholder/**
       - packages/themes/**
       - apps/web/src/index.css
@@ -26,6 +27,7 @@ on:
     paths:
       - apps/tizen/**
       - packages/tv/**
+      - packages/picture-subtitles/**
       - packages/placeholder/**
       - packages/themes/**
       - apps/web/src/index.css
@@ -72,6 +74,7 @@ jobs:
       # Its manifests carry one version, which its CHANGELOG has (scripts/version.mjs).
       - run: bun scripts/version.mjs check samsung
       - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/picture-subtitles check
       - run: bun run --cwd packages/placeholder check
       - run: bun run --cwd packages/tv check
       - run: bun run --cwd apps/tizen check

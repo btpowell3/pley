@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "画質",
+    "refresh": {
+      "label": "リフレッシュレートを合わせる",
+      "auto": "自動",
+      "autoHint": "10分以上の動画に適用",
+      "always": "常に",
+      "alwaysHint": "すべての動画に適用",
+      "off": "オフ",
+      "offHint": "テレビのリフレッシュレートを変えません"
+    },
+    "dolbyVisionHint": "オフにするとHDR10で再生します",
     "autoplay": "次のエピソードを自動再生",
     "autoplayHint": "10秒のカウントダウン後",
     "details": "再生の詳細",
@@ -78,6 +88,16 @@
     "subtitleBackground": "字幕の背景",
     "subtitleFont": "字幕のフォント",
     "subtitlePosition": "字幕の位置",
+    "banner": {
+      "label": "ホームのバナー",
+      "hint": "ホームの上部に注目のタイトルを表示",
+      "resume": "次に見る作品",
+      "resumeHint": "続きから見られる作品",
+      "featured": "注目のタイトル",
+      "featuredHint": "新着、マイリスト、高評価の作品を順番に表示",
+      "off": "オフ",
+      "offHint": "ホームは一覧から始まります"
+    },
     "reduceMotion": "動きを減らす",
     "reduceMotionHint": "ズーム、スライド、フェードなし。その場で切り替わります",
     "sizes": {
@@ -150,6 +170,8 @@
   "diagnostics": {
     "open": "診断を開く",
     "openValue": "このテレビがデコードして表示できるものとその理由",
+    "frameRate": "フレームレートを表示",
+    "frameRateHint": "何かが動いている間、上部に1秒あたりのフレーム数、最長フレーム、遅延フレームを表示します",
     "thisTv": "このテレビ",
     "app": "アプリ",
     "plays": "再生できるもの",

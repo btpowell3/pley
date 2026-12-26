@@ -44,6 +44,7 @@
     "person": "인물 {{id}}",
     "artist": "아티스트 {{id}}",
     "album": "앨범 {{id}}",
+    "book": "오디오북 {{id}}",
     "discoverList": "둘러보기: {{list}}",
     "discoverSearch": "TMDB에서: {{query}}",
     "title": "TMDB의 {{kind}} {{id}}",

@@ -55,9 +55,9 @@ QUEUED = 100
 
 def summary(client) -> dict:
     """GET /api/live: whether to show Live TV ({available, allowed,
-    channels, sources, recent}). {} from a server without Live TV, or one
-    that refuses it: no Live TV then. Out of reach, it raises, as the
-    calls beside it do."""
+    channels, sources, recent, has_recordings}). {} from a server without
+    Live TV, or one that refuses it: no Live TV then. Out of reach, it
+    raises, as the calls beside it do."""
     try:
         found = client.get(SUMMARY)
     except api.ApiError as e:
@@ -68,7 +68,31 @@ def summary(client) -> dict:
 
 
 def available(found: dict) -> bool:
+    """Whether there are channels to watch."""
     return bool((found or {}).get("available"))
+
+
+def shown(found: dict) -> bool:
+    """Whether to show Live TV (the rail's entry, Kodi's lists' folder):
+    channels to watch, or recordings to play without them (`has_recordings`)."""
+    return available(found) or bool((found or {}).get("has_recordings"))
+
+
+def views(found: dict) -> list:
+    """Live TV's views, as every app names them: the guide and the channels
+    (here, the Live page's categories and channels) where there are
+    channels, and Recordings while there are some."""
+    lineup = ["guide", "channels"] if available(found) else []
+    return lineup + (["recordings"] if (found or {}).get("has_recordings") else [])
+
+
+def opens(found: dict):
+    """What Live TV opens on: "kept", the Live page as it was left (the
+    category kept for the profile, never Recordings); "recordings", the
+    recordings alone, without channels; None without Live TV."""
+    if available(found):
+        return "kept"
+    return "recordings" if shown(found) else None
 
 
 def groups(client) -> dict:
@@ -452,9 +476,29 @@ def taken_over(message) -> bool:
     return bool(xbmcgui.Dialog().yesno(kodi.text("live_stopped"), body, nolabel=kodi.text("ok"), yeslabel=kodi.text("watch_again")))
 
 
+def recorded(connection: dict) -> bool:
+    """Whether a recording holds a connection: only true says so, and an
+    older server says nothing."""
+    return connection.get("recording") is True
+
+
+def takeable(connection: dict) -> bool:
+    """Whether a connection may be taken over; a recording's never is."""
+    return bool(connection.get("can_take_over")) and not recorded(connection)
+
+
 def who(connection: dict) -> str:
-    """Who holds a connection: "You, on another device", the names (told
-    to administrators), "Someone else" or "3 people"."""
+    """Who holds a connection: a recording ("Recording", then who watches
+    its channel, when anyone does), else who watches (watching)."""
+    if not recorded(connection):
+        return watching(connection)
+    said = kodi.text("connection_recording")
+    return "%s · %s" % (said, watching(connection)) if connection.get("people") else said
+
+
+def watching(connection: dict) -> str:
+    """Who watches a connection's channel: "You, on another device", the
+    names (told to administrators), "Someone else" or "3 people"."""
     if connection.get("yours"):
         return kodi.text("you_elsewhere")
     if connection.get("watchers"):
@@ -470,8 +514,7 @@ def busy(message: str, connections=()) -> object:
     channel whose connection to take, or None."""
     connections = [c for c in connections or [] if isinstance(c, dict)]
     heading = kodi.text("all_in_use")
-    takeable = [c for c in connections if c.get("can_take_over")]
-    if not takeable:
+    if not any(takeable(c) for c in connections):
         lines = ["%s  ·  %s" % (c.get("channel_name") or "", who(c)) for c in connections]
         xbmcgui.Dialog().ok(heading, "\n".join([message or heading] + ([""] + lines if lines else [])))
         return None
@@ -479,11 +522,11 @@ def busy(message: str, connections=()) -> object:
     for c in connections:
         li = xbmcgui.ListItem(c.get("channel_name") or "", offscreen=True)
         line = who(c)
-        if c.get("can_take_over"):
+        if takeable(c):
             line = "%s  ·  %s" % (line, kodi.text("watch_here"))
         li.setLabel2(line)
         entries.append(li)
     chosen = xbmcgui.Dialog().select(heading, entries, useDetails=True)
-    if chosen < 0 or not connections[chosen].get("can_take_over"):
+    if chosen < 0 or not takeable(connections[chosen]):
         return None
     return connections[chosen].get("channel_id")

@@ -5,6 +5,7 @@ use pley_base::{Point, Rect, TextOpts};
 use pley_core::DeviceEvent;
 use pley_core::model::ServerEvent;
 use pley_i18n::t;
+use pley_player::music::SavedMusic;
 use pley_ui::theme::{self, focus};
 use pley_ui::{Motion, Ui};
 
@@ -37,6 +38,9 @@ pub enum AppEvent {
     Changed,
     /// Live TV's channels or guide changed: its pages ask again.
     LiveChanged,
+    /// The profile's recordings changed: Live TV's Recordings asks again. The pages under the top
+    /// hear it too: a recorded show's closes under the player with its last recording.
+    RecordingsChanged,
     /// Requests changed (their events, or the summary moving while the events are down): pages
     /// that show requests or Discover's titles ask again, about one title (`kind:tmdb_id`) or any.
     RequestsChanged { title: Option<String> },
@@ -68,6 +72,13 @@ pub trait Screen {
 
     /// Hears what the shell tells pages ([`AppEvent`]).
     fn event(&mut self, _event: &AppEvent, _cx: &mut AppCx) {}
+
+    /// Whether what the page shows is gone (a recorded show whose last recording was deleted): the
+    /// shell closes it, on top or under another page. Asked every frame, under another page too,
+    /// where the page isn't drawn.
+    fn gone(&mut self, _cx: &mut AppCx) -> bool {
+        false
+    }
 
     /// How the page shows.
     fn chrome(&self) -> Chrome;
@@ -130,16 +141,21 @@ pub type TileActionsFactory = Box<dyn Fn(i64, bool, &mut AppCx) -> Box<dyn Overl
 /// play.
 pub type CastMusic = Box<dyn Fn(&mut AppCx, CastTracks) -> bool>;
 
+/// Makes the music kept for the profile the queue that waits, paused, in the app's music player.
+pub type BringBackMusic = Box<dyn Fn(&mut AppCx, SavedMusic)>;
+
 /// Every page's screen: the app adds each screen crate's factory (a function
 /// `fn(&Route, &mut AppCx) -> Option<Box<dyn Screen>>`); a route no factory draws gets the
 /// [`PlaceholderScreen`]. A tile's actions open in the side panel the app gives
 /// ([`Registry::tile_actions`]), else as their page ([`Route::ItemActions`]); music a remote casts
-/// plays in the music player the app gives ([`Registry::cast_music`]).
+/// plays in the music player the app gives ([`Registry::cast_music`]), where what played as the
+/// app was last ended waits too ([`Registry::bring_back_music`]).
 #[derive(Default)]
 pub struct Registry {
     factories: Vec<ScreenFactory>,
     tile_actions: Option<TileActionsFactory>,
     music: Option<CastMusic>,
+    kept_music: Option<BringBackMusic>,
 }
 
 impl Registry {
@@ -185,6 +201,24 @@ impl Registry {
     /// Plays `tracks` a remote cast; false when the app has no music player, or it can't play them.
     pub fn play_cast_music(&self, cx: &mut AppCx, tracks: CastTracks) -> bool {
         self.music.as_ref().is_some_and(|play| play(cx, tracks))
+    }
+
+    /// Sets what brings back the music that played as the app was last ended.
+    pub fn bring_back_music(&mut self, cue: impl Fn(&mut AppCx, SavedMusic) + 'static) -> &mut Registry {
+        self.kept_music = Some(Box::new(cue));
+        self
+    }
+
+    /// Whether the app brings back the music that played as it was last ended.
+    pub fn brings_back_music(&self) -> bool {
+        self.kept_music.is_some()
+    }
+
+    /// Makes `saved` wait, paused, in the music player.
+    pub fn cue_music(&self, cx: &mut AppCx, saved: SavedMusic) {
+        if let Some(cue) = &self.kept_music {
+            cue(cx, saved);
+        }
     }
 
     /// Whether a factory draws `route` (rather than the placeholder).

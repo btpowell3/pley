@@ -478,6 +478,14 @@ impl TrickplayService {
         });
     }
 
+    /// Makes no previews of file `id`, about to be deleted: Windows deletes
+    /// no file being read. Asked for again, they are made after all.
+    pub fn leave(&self, id: i64) {
+        let mut queues = self.queues.lock();
+        queues.put_off(id, Why::Deleted);
+        queues.forget(id);
+    }
+
     /// The lookup of where `path` is read from ([`Disks::of`]), off the
     /// async workers and a few files at a time ([`LOOKUPS_AT_ONCE`]), so that
     /// a share that doesn't answer holds up nothing else; `None` when none
@@ -1291,6 +1299,15 @@ mod tests {
         assert!(queues.opened.is_empty());
         assert_eq!((queues.pending.len(), queues.disks.len()), (4, 4));
         assert_eq!(queues.disk(3).width, 0, "a file whose storage isn't known goes alone");
+        // Left while it is being made (it is to be deleted): it stops, and
+        // isn't made again.
+        start(&mut queues, 2, 5);
+        let run = queues.running[&2].cancel.clone();
+        queues.put_off(2, Why::Deleted);
+        queues.forget(2);
+        assert!(run.is_cancelled());
+        queues.running.remove(&2);
+        assert_eq!((ids(&queues.library), queues.pending.contains(&2)), (vec![1, 4, 5], false));
         assert!(queues.could_start(&HashSet::new(), true, 1));
         assert!(!queues.could_start(&HashSet::new(), false, 1), "nothing opened, not the libraries' turn");
     }

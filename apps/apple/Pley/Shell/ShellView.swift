@@ -543,6 +543,8 @@ struct ScreenView: View {
             MeView(app: app)
         case .liveTv:
             LiveTvView(app: app)
+        case .recordingShow(let group):
+            RecordingShowView(app: app, group: group)
         case .downloads:
             DownloadsView(app: app)
         case .downloadSettings:

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "preact/hooks";
 import type { AppState } from "../../state";
 import { errorMessage } from "../../api/client";
 import { networkMayHaveChanged } from "../../auth/tokens";
+import { liveShown } from "../../live/recordings";
 import { currentLanguage, t } from "../../i18n";
 import { CAST_BANNER_MS, CastReceiver } from "../../player/cast";
 import { UiContext, type Ui } from "../context";
@@ -303,7 +304,8 @@ export function App(p: ShellProps) {
   const showRail = !railless(stack[0]?.key) && !isPlayer(top?.key) && !!api;
   const libraries = state.libraries.value;
   const playing = music.now.value !== null;
-  const live = !!state.live.value?.available;
+  // Live TV's entry: its channels, or recordings to play without them.
+  const live = liveShown(state.live.value);
   // Discover for whoever may ask, else their requests; with the one number that waits there.
   const requests = requestsEntry(state.requests.value);
   // The entries' labels are in the language shown: made again when it changes.

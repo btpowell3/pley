@@ -54,6 +54,7 @@
     "movies_other": "{{count, number}}本の映画",
     "shows_other": "{{count, number}}本の番組",
     "artists_other": "{{count, number}}人のアーティスト",
+    "books_other": "{{count, number}}冊",
     "items_other": "{{count, number}}件",
     "collections_other": "{{count, number}}件のコレクション",
     "titles_other": "{{count, number}}件の作品"
@@ -61,7 +62,8 @@
   "countOf": {
     "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
     "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
-    "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト"
+    "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト",
+    "books_other": "{{count, number}}冊中{{shown, number}}冊"
   },
   "messages": {
     "offline": "サーバーに接続できません",

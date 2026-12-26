@@ -196,7 +196,7 @@ sealed class TileView : View
         }
         titleText = model.Title;
         Set(title, Text.Fit(titleText, PleyType.Caption with { Weight = focus.Focused ? PleyType.Bold : PleyType.Caption.Weight }, kind.Width));
-        Set(subtitle, Text.Fit(model.Subtitle, PleyType.Caption, kind.Width));
+        Set(subtitle, Caption.Fit(model.Subtitle, model.Kept, (text, beside) => Text.Fit(text, PleyType.Caption, kind.Width, beside)));
     }
 
     /// <summary>A label's text, set only when it changes: set again, it was laid out again and blinked.</summary>

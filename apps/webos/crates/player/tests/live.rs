@@ -572,6 +572,29 @@ fn lists_what_holds_each_connection_and_takes_one_over_where_it_may() {
 }
 
 #[test]
+fn a_connection_a_recording_holds_says_so_with_who_watches_it_too() {
+    let read = |json: serde_json::Value| holders(&serde_json::from_value(json).unwrap());
+    // Nobody watches it.
+    let base = serde_json::json!({ "channel_id": 7, "channel_name": "Sport", "watchers": [], "people": 0,
+        "yours": false, "recording": true, "can_take_over": false });
+    let with = |people: i64, yours: bool, watchers: &[&str]| {
+        let mut c = base.clone();
+        c["people"] = people.into();
+        c["yours"] = yours.into();
+        c["watchers"] = serde_json::json!(watchers);
+        read(c)
+    };
+    assert_eq!(with(0, false, &[]), "Recording");
+    assert_eq!(with(1, true, &[]), "Recording · You, on another device");
+    assert_eq!(with(2, false, &["ana", "bo"]), "Recording · ana, bo");
+    assert_eq!(with(1, false, &[]), "Recording · Someone else");
+    assert_eq!(with(3, false, &[]), "Recording · 3 people");
+    // A server from before recordings says nothing of them; null is no recording either.
+    assert_eq!(read(serde_json::json!({ "channel_id": 7, "people": 1 })), "Someone else");
+    assert_eq!(read(serde_json::json!({ "channel_id": 7, "people": 1, "recording": null })), "Someone else");
+}
+
+#[test]
 fn asks_a_server_without_keyed_addresses_to_be_updated() {
     let fake = LiveFake::new();
     fake.answer(|id, _| {

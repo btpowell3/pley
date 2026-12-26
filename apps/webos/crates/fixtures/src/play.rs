@@ -1259,13 +1259,14 @@ fn lineage(item: &ItemDetail) -> Vec<i64> {
     [Some(item.id()), item.base.parent_id, item.base.grandparent_id].into_iter().flatten().collect()
 }
 
-/// POST /api/items/{id}/progress: at 90 % the item is watched, its position
-/// cleared and the play recorded; positions under 15 s are kept as 0.
+/// POST /api/items/{id}/progress: at 90 % the item is watched (an
+/// audiobook's part in its last half minute), its position cleared and the
+/// play recorded; positions under 15 s are kept as 0.
 fn progress(cx: &Cx<'_>, state: &mut State) -> Answer {
     let id = cx.id(0)?;
     let item = cx.catalog().item(id).ok_or_else(|| not_found(&format!("item {id} not found")))?;
     if !item.kind().playable() {
-        return Err(bad_request("only movies, episodes, tracks and extras have a position"));
+        return Err(bad_request("only movies, episodes, tracks, audiobook parts and extras have a position"));
     }
     let body = cx.req.json().ok_or_else(|| bad_request("the body isn't a progress report"))?;
     let position = body["position_ms"].as_i64().ok_or_else(|| bad_request("position_ms is needed"))?.max(0);
@@ -1278,7 +1279,8 @@ fn progress(cx: &Cx<'_>, state: &mut State) -> Answer {
     let me = cx.caller().profile;
     let profile = state.profile_mut(me);
     let before = profile.state(id);
-    let done = duration > 0 && position >= duration * 9 / 10;
+    let end = if item.kind() == Kind::Part { crate::books::heard_from(duration) } else { duration * 9 / 10 };
+    let done = duration > 0 && position >= end;
     // A play counts once: reports after the 90 % mark find it watched with no position.
     let counts = done && (before.position_ms > 0 || !before.watched);
     profile.update(id, |s| {
@@ -1323,7 +1325,7 @@ fn progress(cx: &Cx<'_>, state: &mut State) -> Answer {
     Ok(no_content())
 }
 
-/// Watched or unwatched by hand (containers: all their episodes or tracks).
+/// Watched or unwatched by hand (containers: all their episodes, tracks or parts).
 /// Not a play.
 fn mark(cx: &Cx<'_>, state: &mut State, watched: bool) -> Answer {
     let id = cx.id(0)?;
@@ -1343,7 +1345,7 @@ fn mark(cx: &Cx<'_>, state: &mut State, watched: bool) -> Answer {
         });
     }
     if changes {
-        let children = matches!(item.kind(), Kind::Show | Kind::Season | Kind::Album | Kind::Artist);
+        let children = matches!(item.kind(), Kind::Show | Kind::Season | Kind::Album | Kind::Artist | Kind::Audiobook);
         cx.shared.events.emit_to(me, &ServerEvent::UserStateChanged { item_ids: lineage(item), children });
     }
     cx.shared.events.emit(&ServerEvent::LibraryChanged { library_id: item.base.library_id });

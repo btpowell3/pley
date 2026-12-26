@@ -42,6 +42,9 @@ public interface ILiveSource
 
     Task SetFavorite(long channelId, bool favorite);
 
+    /// <summary>The recordings this profile sees, every state (<see cref="RecordingRules.Rows"/> picks those that play).</summary>
+    Task<IReadOnlyList<LiveRecording>> Recordings();
+
     /// <summary>What was kept for the profile: all null when nothing was.</summary>
     LiveTvView Kept();
 
@@ -50,6 +53,9 @@ public interface ILiveSource
 
     /// <summary>Calls <paramref name="changed"/> when the lineup may have changed (the server's events, a reconnection).</summary>
     IDisposable OnChange(Action changed);
+
+    /// <summary>Calls <paramref name="changed"/> when the recordings changed (the server's <c>live_recordings_changed</c>).</summary>
+    IDisposable OnRecordingsChange(Action changed);
 }
 
 /// <summary>What watching a channel needs of the server: the app's API, or a fake in tests.</summary>
@@ -139,6 +145,8 @@ public sealed class AppLiveSource : ILiveSource, ILiveServer
     }
 
     public Task SetFavorite(long channelId, bool favorite) => Api.SetFavoriteChannel(channelId, favorite);
+
+    public async Task<IReadOnlyList<LiveRecording>> Recordings() => await Answered(() => Api.LiveRecordings());
 
     public Task<LiveWatching> Watch(long channelId, long? takeOver, IReadOnlyList<string> controls, CancellationToken cancel) =>
         Api.WatchChannel(channelId, ClientId, takeOver, controls, cancel);
@@ -243,6 +251,11 @@ public sealed class AppLiveSource : ILiveSource, ILiveServer
         });
         return new Both(events, changes);
     }
+
+    public IDisposable OnRecordingsChange(Action changed) => app.OnEvent(e =>
+    {
+        if (e.Type is "live_recordings_changed") changed();
+    });
 
     sealed class Both : IDisposable
     {

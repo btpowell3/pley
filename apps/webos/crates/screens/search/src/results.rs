@@ -27,6 +27,7 @@ pub enum Group {
     Artists,
     Albums,
     Tracks,
+    Audiobooks,
     Live,
     People,
 }
@@ -34,7 +35,7 @@ pub enum Group {
 impl Group {
     /// Every group. The titles' rows show in the order the server first lists their kind, then
     /// Live TV, then People, as in the Samsung, Android TV and web apps.
-    pub const ALL: [Group; 9] = [
+    pub const ALL: [Group; 10] = [
         Group::Movies,
         Group::Shows,
         Group::Seasons,
@@ -42,6 +43,7 @@ impl Group {
         Group::Artists,
         Group::Albums,
         Group::Tracks,
+        Group::Audiobooks,
         Group::Live,
         Group::People,
     ];
@@ -58,18 +60,20 @@ impl Group {
             Group::Artists => t!("search.groups.artists"),
             Group::Albums => t!("search.groups.albums"),
             Group::Tracks => t!("search.groups.tracks"),
+            Group::Audiobooks => t!("search.groups.audiobooks"),
         }
     }
 
     /// How its results are drawn (`tvTileKind`): people as circles, channels as Live TV's tiles,
-    /// movies, shows and seasons as posters at their row size, episodes as stills, music square.
+    /// movies, shows and seasons as posters at their row size, episodes as stills, music and
+    /// books square.
     pub fn tile(self) -> TileKind {
         match self {
             Group::People => TileKind::Person,
             Group::Live => TileKind::Episode,
             Group::Movies | Group::Shows | Group::Seasons => TileKind::Poster,
             Group::Episodes => TileKind::Landscape,
-            Group::Artists | Group::Albums | Group::Tracks => TileKind::Square,
+            Group::Artists | Group::Albums | Group::Tracks | Group::Audiobooks => TileKind::Square,
         }
     }
 
@@ -84,6 +88,7 @@ impl Group {
             Group::Artists => Some(ItemKind::Artist),
             Group::Albums => Some(ItemKind::Album),
             Group::Tracks => Some(ItemKind::Track),
+            Group::Audiobooks => Some(ItemKind::Audiobook),
         }
     }
 
@@ -331,7 +336,7 @@ pub fn thumb_art(item: &ItemSummary) -> Vec<String> {
 }
 
 /// Where Select on a title goes: an artist's or album's music page, a track its album (with the
-/// track picked out), anything else its item page.
+/// track picked out), a book its own page, anything else its item page.
 pub fn opens(item: &ItemSummary) -> Route {
     match item.kind {
         ItemKind::Artist => Route::Artist { id: item.id },
@@ -340,6 +345,8 @@ pub fn opens(item: &ItemSummary) -> Route {
             Some(album) => Route::Album { id: album, track_id: Some(item.id) },
             None => Route::Item { id: item.id },
         },
+        ItemKind::Audiobook => Route::Book { id: item.id },
+        ItemKind::Part => item.parent_id.map_or(Route::Item { id: item.id }, |id| Route::Book { id }),
         _ => Route::Item { id: item.id },
     }
 }

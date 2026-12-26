@@ -11,14 +11,14 @@
 <a href="https://ca.unraid.net/apps/pley-0qqukvc0gs8hmc"><img src="https://img.shields.io/badge/unraid-community%20apps-F15A2C?logo=unraid&logoColor=white" alt="Pley in Unraid's Community Apps"></a>
 <br>
 <!-- latest releases: written by scripts/release.mjs when an app is released -->
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22"><img src="https://img.shields.io/badge/Media%20Server-0.1.33-0284C7" alt="Media Server 0.1.33"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23"><img src="https://img.shields.io/badge/Media%20Server-0.1.34-0284C7" alt="Media Server 0.1.34"></a>
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22"><img src="https://img.shields.io/badge/Desktop-0.1.18-0284C7" alt="Desktop 0.1.18"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22"><img src="https://img.shields.io/badge/Android-0.1.32-0284C7" alt="Android 0.1.32"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22"><img src="https://img.shields.io/badge/Samsung%20(web)-0.1.27-0284C7" alt="Samsung (web) 0.1.27"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22"><img src="https://img.shields.io/badge/Samsung-0.1.25-0284C7" alt="Samsung 0.1.25"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22"><img src="https://img.shields.io/badge/LG-0.1.27-0284C7" alt="LG 0.1.27"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22"><img src="https://img.shields.io/badge/Kodi-0.1.22-0284C7" alt="Kodi 0.1.22"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22"><img src="https://img.shields.io/badge/Roku-0.1.25-0284C7" alt="Roku 0.1.25"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23"><img src="https://img.shields.io/badge/Android-0.1.33-0284C7" alt="Android 0.1.33"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23"><img src="https://img.shields.io/badge/Samsung%20(web)-0.1.28-0284C7" alt="Samsung (web) 0.1.28"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23"><img src="https://img.shields.io/badge/Samsung-0.1.26-0284C7" alt="Samsung 0.1.26"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23"><img src="https://img.shields.io/badge/LG-0.1.28-0284C7" alt="LG 0.1.28"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23"><img src="https://img.shields.io/badge/Kodi-0.1.23-0284C7" alt="Kodi 0.1.23"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23"><img src="https://img.shields.io/badge/Roku-0.1.26-0284C7" alt="Roku 0.1.26"></a>
 <!-- /latest releases -->
 </p>
 

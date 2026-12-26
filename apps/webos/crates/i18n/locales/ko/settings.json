@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "화질",
+    "refresh": {
+      "label": "주사율 맞추기",
+      "auto": "자동",
+      "autoHint": "10분 이상인 비디오에 적용",
+      "always": "항상",
+      "alwaysHint": "모든 비디오에 적용",
+      "off": "끔",
+      "offHint": "TV가 현재 주사율을 유지합니다"
+    },
+    "dolbyVisionHint": "끄면 HDR10으로 재생합니다",
     "autoplay": "다음 에피소드 자동 재생",
     "autoplayHint": "10초 카운트다운 후",
     "details": "재생 정보",
@@ -78,6 +88,16 @@
     "subtitleBackground": "자막 배경",
     "subtitleFont": "자막 글꼴",
     "subtitlePosition": "자막 위치",
+    "banner": {
+      "label": "홈 배너",
+      "hint": "홈 맨 위의 추천 작품",
+      "resume": "다음에 볼 작품",
+      "resumeHint": "이어서 볼 수 있는 작품",
+      "featured": "추천 작품",
+      "featuredHint": "신규 작품, 내 목록, 최고 평점 작품을 번갈아 표시",
+      "off": "끔",
+      "offHint": "홈이 목록부터 열립니다"
+    },
     "reduceMotion": "동작 줄이기",
     "reduceMotionHint": "확대, 밀기, 페이드 효과 없이 제자리에서 바뀝니다",
     "sizes": {
@@ -150,6 +170,8 @@
   "diagnostics": {
     "open": "진단 열기",
     "openValue": "이 TV가 디코딩하고 표시하는 것과 그 이유",
+    "frameRate": "프레임 레이트 표시",
+    "frameRateHint": "움직이는 동안 위쪽에 초당 프레임 수, 가장 긴 프레임, 늦은 프레임을 표시합니다",
     "thisTv": "이 TV",
     "app": "앱",
     "plays": "재생 가능한 형식",

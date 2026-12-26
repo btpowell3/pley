@@ -2,7 +2,18 @@
   "title": "Live TV",
   "tabs": {
     "guide": "Guide",
-    "channels": "Channels"
+    "channels": "Channels",
+    "recordings": "Recordings"
+  },
+  "recordings": {
+    "recent": "Recently recorded",
+    "shows": "Shows",
+    "films": "Films",
+    "emptyTitle": "Nothing recorded yet",
+    "emptyHint": "Programs recorded from the guide in Pley's web app show here.",
+    "didntLoad": "The recordings didn't load",
+    "episodes_one": "{{count}} episode",
+    "episodes_other": "{{count}} episodes"
   },
   "page": {
     "failed": "Live TV didn't load",
@@ -77,11 +88,12 @@
     "backToGuide": "Back to the guide",
     "noChannel": "No channel {{number}}",
     "heldByYou": "You, on another device",
+    "recording": "Recording",
     "someoneElse": "Someone else",
     "people_one": "{{count}} person",
     "people_other": "{{count}} people",
-    "connectionsWatching_one": "Its one connection is watching:",
-    "connectionsWatching_other": "Its {{count}} connections are watching:",
+    "connectionsWatching_one": "Its one connection is in use:",
+    "connectionsWatching_other": "Its {{count}} connections are in use:",
     "takeOver": "Watch here instead",
     "noneToTake": "A channel already being watched can be joined, or try again once one is stopped."
   },

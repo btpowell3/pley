@@ -266,6 +266,11 @@ sub onServerEvent(event as object)
         onRequestEvent(data)
         return
     end if
+    ' Live TV showing asks whether it still has channels.
+    if httpString(data.type) = "live_channels_changed" and m.stack.Count() > 0 and m.stack.Peek().hasField("channelsChanged") then m.stack.Peek().channelsChanged = true
+    ' Live TV's recordings, or a show's, showing are asked for again; Home
+    ' asks whether Live TV still shows, as for any change below.
+    if evChangesRecordings(data) and m.stack.Count() > 0 and m.stack.Peek().hasField("recordingsChanged") then m.stack.Peek().recordingsChanged = true
     if not evChangesHome(data) then return
     m.gather.control = "stop"
     m.gather.control = "start"
@@ -1430,7 +1435,10 @@ end sub
 ' ({ title, lines }) to show over the screen it leads to.
 sub show(nav as object)
     if httpTrue(nav.back)
+        inRail = m.rail.isInFocusChain()
         pop()
+        ' The page closed by itself: someone in the rail stays there.
+        if inRail and m.rail.visible then enterRail()
         if nav.message <> invalid then uiMessage(nav.message.title, nav.message.lines)
         return
     end if
@@ -1558,7 +1566,7 @@ end function
 ' app's browsing pages and Now Playing do; the others (the players,
 ' signing in, a page of text) have the screen to themselves.
 function railRoutes() as object
-    return { home: true, library: true, grid: true, collections: true, collection: true, search: true, discover: true, discoverList: true, requests: true, settings: true, appearance: true, live: true, details: true, show: true, person: true, playlist: true, history: true, sortLibraries: true, album: true, artist: true, requestTitle: true, nowPlaying: true }
+    return { home: true, library: true, grid: true, collections: true, collection: true, search: true, discover: true, discoverList: true, requests: true, settings: true, appearance: true, live: true, recordingShow: true, details: true, show: true, person: true, playlist: true, history: true, sortLibraries: true, album: true, artist: true, requestTitle: true, nowPlaying: true }
 end function
 
 ' The rail's entries, as Home's menu was (Home.brs's homeMenu): the

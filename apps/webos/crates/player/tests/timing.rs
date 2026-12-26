@@ -138,6 +138,20 @@ fn the_file_ending_while_the_credits_countdown_runs_keeps_the_cards_seconds() {
 }
 
 #[test]
+fn the_next_title_plays_in_sync_again() {
+    let mut w = episode();
+    // The player can move the sound from its next session on.
+    w.sim.set_can_delay(true);
+    w.c.select_quality("4m");
+    w.advance(500);
+    w.c.set_audio_delay(300);
+    assert_eq!(w.sim.delay(), Some(300));
+    w.c.play_next();
+    w.advance(500);
+    assert_eq!((w.c.state().audio_delay_ms, w.sim.delay()), (Some(0), Some(0)));
+}
+
+#[test]
 fn credits_that_something_follows_bring_skip_credits_and_up_next_comes_at_the_end() {
     // The credits stop a minute before the end: an after-credits scene, or a show's last minutes.
     let mut w = credits_until(7_140_000, true, |_| ());

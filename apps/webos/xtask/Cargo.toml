@@ -3,7 +3,7 @@ name = "xtask"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.95"
-description = "Pley for LG TV's build tasks: the TV build, the .ipk, notices and release checks"
+description = "Pley for LG TV's build tasks: the TV build, the .ipk, notices and release checks, with what Pley for Xbox's share"
 license = "AGPL-3.0-only"
 publish = false
 

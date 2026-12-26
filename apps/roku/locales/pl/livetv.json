@@ -2,7 +2,8 @@
   "title": "TV na żywo",
   "tabs": {
     "guide": "Program TV",
-    "channels": "Kanały"
+    "channels": "Kanały",
+    "recordings": "Nagrania"
   },
   "categories": {
     "title": "Kategorie",
@@ -114,6 +115,7 @@
     "stoppedByAdmin": "TV na żywo została zatrzymana przez administratora serwera.",
     "stoppedElsewhere": "TV na żywo zatrzymano z innego urządzenia.",
     "you": "Ty, na innym urządzeniu",
+    "recording": "Nagrywanie",
     "someoneElse": "Ktoś inny",
     "people_one": "{{count, number}} osoba",
     "people_few": "{{count, number}} osoby",
@@ -124,5 +126,17 @@
     "connectionsWatching_many": "Wszystkich {{count, number}} połączeń jest zajętych:",
     "connectionsWatching_other": "Wszystkie połączenia ({{count, number}}) są zajęte:",
     "joinHint": "Możesz dołączyć do oglądanego już kanału albo spróbować ponownie, gdy któryś zostanie zatrzymany."
+  },
+  "recordings": {
+    "recent": "Ostatnio nagrane",
+    "shows": "Programy",
+    "films": "Filmy",
+    "emptyTitle": "Nic jeszcze nie nagrano",
+    "emptyHint": "Tu pojawiają się programy nagrane z Programu TV w aplikacji internetowej Pley.",
+    "didntLoad": "Nie udało się wczytać nagrań",
+    "episodes_one": "{{count, number}} odcinek",
+    "episodes_few": "{{count, number}} odcinki",
+    "episodes_many": "{{count, number}} odcinków",
+    "episodes_other": "{{count, number}} odcinka"
   }
 }

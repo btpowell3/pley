@@ -5,7 +5,7 @@
 //! Playback details, Skip and Up Next, the seek badge, the buffering ring, the panels, the error
 //! and the toast.
 
-use pley_base::{Color, Icon, Key, KeyEvent, Point, Rect};
+use pley_base::{Color, Icon, Key, KeyEvent, Point, Product, Rect, product};
 use pley_core::Settings;
 use pley_core::format::FactBlock;
 use pley_core::model::SubtitleResult;
@@ -13,6 +13,7 @@ use pley_core::store::{SubtitleBackground, SubtitleFont, SubtitlePosition, Subti
 use pley_i18n::t;
 use pley_kit::feedback::{BUFFERING_DELAY, HANDOFF_DELAY};
 use pley_kit::{ListState, LoadingRing, Message, MessageStyle, SidePanel, inert};
+use pley_player::audio_delay::AUDIO_DELAY_STEP_MS;
 use pley_player::controller::{SeekPreview, SubtitleSearch, UpNextCard, next_chapter_start, previous_chapter_start};
 use pley_player::seeker::{MEDIA_STEP_MS, SETTLE_MS, STEP_MS, Seeker, WAIT_MS};
 use pley_player::{Phase, PlayerState};
@@ -203,6 +204,8 @@ enum Act {
     Pick(Pick),
     Sync(i32),
     SyncReset,
+    Delay(i32),
+    DelayReset,
     ClosePanel,
     Details(bool),
 }
@@ -223,6 +226,9 @@ pub struct PlayerView {
     /// The banner shows until then (ms of the app's clock).
     banner_until: i64,
     last_input: i64,
+    /// Back did something here since the last frame: a key like any other, for how long the
+    /// controls stay.
+    touched: bool,
     panel: Option<Panel>,
     /// The narrow panel drawn last and its rows, so it slides out as it was.
     last_narrow: Option<Panel>,
@@ -277,6 +283,7 @@ impl PlayerView {
             controls: false,
             remote_pause: false,
             last_input: 0,
+            touched: false,
             panel: None,
             last_narrow: None,
             rows: Vec::new(),
@@ -366,10 +373,10 @@ impl PlayerView {
         self.can_find = can;
     }
 
-    /// The playback was made again, paused (the TV showed the app after hiding it): what was seen
-    /// of the last one goes, nothing is open, and the controls show on the scrubber, as a pause
-    /// shows them. The title banner, shown for this item already, doesn't come again.
-    pub fn reopened(&mut self) {
+    /// The playback was made again (the TV showed the app after hiding it): what was seen of the
+    /// last one goes, and nothing is open. One that waits `paused` shows the controls on the
+    /// scrubber, as a pause does. The title banner, shown for this item already, doesn't come again.
+    pub fn reopened(&mut self, paused: bool) {
         let can_find = self.can_find;
         let previews = std::mem::take(&mut self.previews);
         let banner_for = self.banner_for;
@@ -377,8 +384,8 @@ impl PlayerView {
             can_find,
             previews,
             banner_for,
-            controls: true,
-            ask: Some(Target::Scrubber),
+            controls: paused,
+            ask: paused.then_some(Target::Scrubber),
             ..PlayerView::new()
         };
     }
@@ -416,18 +423,25 @@ impl PlayerView {
             self.close_chapters();
             return true;
         }
-        // A seek waiting for OK: Back lets it go, and it plays on from where it was.
+        // A seek waiting for OK: Back lets it go, and it plays on from where it was. The controls stay
+        // as long as after any key.
         if self.controls && self.seeker.pending() {
             self.seeker.cancel();
+            self.touched = true;
             return true;
         }
         if self.controls {
-            let skip = self.skip_shown_with(s, false);
-            self.controls = false;
-            self.ask = Some(hidden_focus(skip));
+            self.hide(s);
             return true;
         }
         false
+    }
+
+    /// The controls go, and focus with them to what is left.
+    fn hide(&mut self, s: &PlayerState) {
+        let skip = self.skip_shown_with(s, false);
+        self.controls = false;
+        self.ask = Some(hidden_focus(skip));
     }
 
     /// One frame: the playback runs, then the keys, then the layers; what to do comes back.
@@ -461,14 +475,15 @@ impl PlayerView {
     }
 
     /// Whether Skip shows with the controls shown or not: on its own for its first 8 s in a
-    /// marker (`skip_alone`), then only with the controls.
+    /// marker (`skip_alone`), then only with the controls. Never over a seek's preview or the
+    /// chapters' cards.
     fn skip_shown_with(&self, s: &PlayerState, controls: bool) -> bool {
         s.skip_label.is_some()
             && (s.skip_alone || controls)
             && s.up_next.is_none()
             && !matches!(s.phase, Phase::Error { .. })
             && !s.switching
-            && !(controls && self.seeker.pending())
+            && !(controls && (self.seeker.pending() || self.strip.is_some()))
     }
 
     /// Acts on what changed in the playback: its notices become toasts, and what the user's
@@ -624,7 +639,7 @@ impl PlayerView {
             self.touch(now);
         }
         let keys: Vec<KeyEvent> = ui.keys().to_vec();
-        if !keys.is_empty() {
+        if std::mem::take(&mut self.touched) || !keys.is_empty() {
             self.touch(now);
         }
         // A key or the pointer here: a pause the remote made is the person's from now on, which
@@ -695,7 +710,7 @@ impl PlayerView {
                 Key::Left | Key::Right => {
                     let dir = if e.key == Key::Left { -1 } else { 1 };
                     if !e.pressed {
-                        // Let go: a scrub seeks where it got to, a press shortly after.
+                        // Let go: the seeker knows when this app's seek goes.
                         self.seeker.release(now);
                     } else if (holder || on_bar) && !busy {
                         // With the controls hidden, they show on the scrubber, the seek's preview
@@ -714,6 +729,11 @@ impl PlayerView {
                 Key::Down if holder && first => self.show(Target::Button(Btn::PlayPause)),
                 Key::Info | Key::Guide if !self.controls && first => {
                     self.show(if skip { Target::Skip } else { Target::Scrubber });
+                }
+                // A controller's View, which opened them, closes them too.
+                Key::Guide if first && product() == Product::Xbox => {
+                    self.seeker.cancel();
+                    self.hide(p.state());
                 }
                 _ => {}
             }
@@ -756,7 +776,7 @@ impl PlayerView {
         ui.request_repaint();
     }
 
-    /// OK on the video or the scrubber, and the Play/Pause button: after a seek it plays on from
+    /// OK on the video or the scrubber (and LG's Play/Pause button): after a seek it plays on from
     /// there; otherwise it pauses or plays ([`PlayerView::toggle`]).
     fn play_pause(&mut self, p: &mut dyn Playback, now: i64) {
         if self.confirm(p, now) {
@@ -768,10 +788,9 @@ impl PlayerView {
         self.toggle(p);
     }
 
-    /// The Play/Pause key (the Samsung app's `PlayerScreen.PlayPause`): pauses (showing the
-    /// controls on the scrubber) or plays. A seek waiting for OK stays on its way and lands by
-    /// itself. Android's key (`playPause` in `TvPlayerScreen.kt`) confirms the seek first, as OK
-    /// does here ([`PlayerView::play_pause`]).
+    /// The Play/Pause key (`playPause` in `TvPlayerScreen.kt`, the Samsung app's
+    /// `PlayerScreen.PlayPause`): pauses (showing the controls on the scrubber) or plays. A seek
+    /// waiting for OK stays on its way and lands by itself.
     fn toggle(&mut self, p: &mut dyn Playback) {
         if p.wants_to_play() {
             p.pause();
@@ -810,6 +829,7 @@ impl PlayerView {
         } else if let Some(t) = next_chapter_start(&s.chapters, at) {
             self.seeker.cancel();
             p.seek_to(t);
+            self.show_bumper();
         }
     }
 
@@ -820,6 +840,14 @@ impl PlayerView {
         let to = previous_chapter_start(&p.state().chapters, at);
         self.seeker.cancel();
         p.seek_to(to);
+        self.show_bumper();
+    }
+
+    /// A controller's bumpers are easily touched: the controls say where one went.
+    fn show_bumper(&mut self) {
+        if product() == Product::Xbox && !self.controls && self.panel.is_none() {
+            self.show(Target::Scrubber);
+        }
     }
 
     /// The subtitles key (`toggleCaptions`): off, remembering the track; or back on with it,
@@ -845,11 +873,14 @@ impl PlayerView {
         }
     }
 
-    /// The audio key opens the Audio panel over the controls, with two tracks or more; it changes
-    /// nothing by itself (`openAudio`).
+    /// The audio key opens the Audio panel over the controls, with two tracks or more, or where
+    /// the panel can move the sound; it changes nothing by itself (`openAudio`).
     fn open_audio(&mut self, p: &mut dyn Playback) {
         let s = p.state();
-        if s.audio.len() < 2 || matches!(s.phase, Phase::Error { .. }) || s.up_next.is_some() {
+        if (s.audio.len() < 2 && s.audio_delay_ms.is_none())
+            || matches!(s.phase, Phase::Error { .. })
+            || s.up_next.is_some()
+        {
             return;
         }
         if self.panel == Some(Panel::Audio) {
@@ -882,8 +913,10 @@ impl PlayerView {
     /// Black until a stream's first picture, which fades in over 200 ms as the controls do, at
     /// once with Reduce motion (`TvPlayerScreen.kt`'s `VideoSurface` reveal, the Samsung app's
     /// player): the window is transparent where the video shows, so the black is a fill over it.
+    /// None where the engine keeps the last stream's picture until the next one's.
     fn reveal(&mut self, ui: &mut Ui, s: &PlayerState, full: Rect, ids: &Ids) {
-        let pictured = s.first_frame_ms.is_some();
+        let kept = s.picture_kept && !matches!(s.phase, Phase::Error { .. });
+        let pictured = s.first_frame_ms.is_some() || kept;
         if pictured && !self.pictured {
             self.pictures += 1;
         }
@@ -947,7 +980,7 @@ impl PlayerView {
 
         let readout = env.settings.playback_details && !self.controls && self.panel.is_none() && !card && !error;
         if readout {
-            overlays::readout(ui, &panels::readout_lines(s, &p.readout_stats()));
+            overlays::readout(ui, &panels::readout_lines(s, &p.engine_stats()));
             ui.repaint_after(1.0);
         }
         let details = readout || self.panel == Some(Panel::Info);
@@ -1090,7 +1123,7 @@ impl PlayerView {
         let options = RowOptions {
             previous_next: text::shows_previous_next(s.subtitle.as_deref(), s.chapters.len()),
             subtitles: !s.subtitles.is_empty() || (self.can_find && s.kind.is_some()),
-            audio: !s.audio.is_empty(),
+            audio: !s.audio.is_empty() || s.audio_delay_ms.is_some(),
             quality: !s.qualities.is_empty(),
             chapters: s.chapters.len() > 1,
         };
@@ -1221,6 +1254,12 @@ impl PlayerView {
             if a.sync_reset {
                 acts.push(Act::SyncReset);
             }
+            if let Some(step) = a.delay {
+                acts.push(Act::Delay(step));
+            }
+            if a.delay_reset {
+                acts.push(Act::DelayReset);
+            }
         }
 
         let info = self.panel == Some(Panel::Info);
@@ -1296,6 +1335,11 @@ impl PlayerView {
                 p.set_subtitle_offset(offset + i64::from(step) * i64::from(pley_subs::SYNC_STEP_MS));
             }
             Act::SyncReset => p.set_subtitle_offset(0),
+            Act::Delay(step) => {
+                let delay = i64::from(p.state().audio_delay_ms.unwrap_or(0));
+                p.set_audio_delay(delay + i64::from(step) * i64::from(AUDIO_DELAY_STEP_MS));
+            }
+            Act::DelayReset => p.set_audio_delay(0),
             Act::ClosePanel => self.close_panel(),
             Act::Details(open) => p.set_details_open(open),
         }
@@ -1304,6 +1348,9 @@ impl PlayerView {
     fn button(&mut self, p: &mut dyn Playback, now: i64, b: Btn) {
         let c = p.clock();
         match b {
+            // Where a seek waits 5 s for OK on the scrubber, the button leaves it waiting as the key
+            // does, and pauses right after one.
+            Btn::PlayPause if product() == Product::Xbox => self.toggle(p),
             Btn::PlayPause => self.play_pause(p, now),
             Btn::Previous => self.previous(p),
             Btn::Next => self.next(p),
@@ -1356,9 +1403,7 @@ impl PlayerView {
         if self.controls && self.panel.is_none() && self.strip.is_none() && !kept && !self.seeker.pending() {
             let at = self.last_input + HIDE_AFTER_MS;
             if now >= at {
-                let skip = self.skip_shown_with(s, false);
-                self.controls = false;
-                self.ask = Some(hidden_focus(skip));
+                self.hide(s);
                 ui.request_repaint();
             } else {
                 ui.repaint_after(secs(at - now));

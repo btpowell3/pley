@@ -105,6 +105,7 @@ class FakePleyApiTest {
         assertEquals(1761742800L, api.liveGuide(1761742800, 1761764400).from)
         assertEquals(setOf(2L), api.liveGuide(1761742800, 1761764400, listOf(2)).programs.keys)
         assertEquals(5, api.liveGroups().groups.size)
+        assertEquals(listOf(9L, 7L, 6L, 5L, 4L), api.liveRecordings().map { it.id })
         assertEquals(listOf(1L, 5L), api.liveBrowse(app.pley.android.model.LiveCategory.Group("News")).channels.map { it.id })
         assertEquals(2, api.liveBrowse(app.pley.android.model.LiveCategory.All, limit = 2, around = 5).offset)
         assertEquals("Weather Now", api.liveChannel(5).name)

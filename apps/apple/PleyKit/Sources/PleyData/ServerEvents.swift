@@ -64,6 +64,8 @@ public struct ServerChange: Hashable, Sendable {
     public var playlists = false
     /// Live TV's channels (a source added, refreshed or removed, or its access changed).
     public var live = false
+    /// Live TV's recordings.
+    public var recordings = false
     /// Requests, and the titles they ask for.
     public var requests = RequestChange()
     /// Everything: the stream connected again, and what came meanwhile is unknown.
@@ -71,7 +73,8 @@ public struct ServerChange: Hashable, Sendable {
 
     public init(serial: Int = 0, home: Bool = false, libraries: Bool = false, libraryIds: Set<Int> = [],
                 itemIds: Set<Int> = [], parentIds: Set<Int> = [], watchlist: Bool = false, playlists: Bool = false,
-                live: Bool = false, requests: RequestChange = RequestChange(), everything: Bool = false) {
+                live: Bool = false, recordings: Bool = false, requests: RequestChange = RequestChange(),
+                everything: Bool = false) {
         self.serial = serial
         self.home = home
         self.libraries = libraries
@@ -81,13 +84,14 @@ public struct ServerChange: Hashable, Sendable {
         self.watchlist = watchlist
         self.playlists = playlists
         self.live = live
+        self.recordings = recordings
         self.requests = requests
         self.everything = everything
     }
 
     public var isEmpty: Bool {
         !home && !libraries && libraryIds.isEmpty && itemIds.isEmpty && !watchlist && !playlists && !live
-            && requests.isEmpty && !everything
+            && !recordings && requests.isEmpty && !everything
     }
 
     /// Whether a screen showing `itemId` (whose parent is `parentId`, if any) fetches it again.
@@ -108,6 +112,7 @@ public struct ServerChange: Hashable, Sendable {
         watchlist = watchlist || other.watchlist
         playlists = playlists || other.playlists
         live = live || other.live
+        recordings = recordings || other.recordings
         requests.merge(other.requests)
         everything = everything || other.everything
     }
@@ -257,6 +262,8 @@ public final class ServerEvents {
             onSessionsChanged()
         case .liveChannelsChanged:
             gather(ServerChange(live: true))
+        case .liveRecordingsChanged:
+            gather(ServerChange(recordings: true))
         case .requestsChanged(let id, let kind, let tmdbId):
             requests(RequestChange(id: id, kind: kind, tmdbId: tmdbId))
         case .requestAvailable(let id, let title, let kind, let tmdbId, let itemId, let poster, let seasons, let complete):

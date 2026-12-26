@@ -6,7 +6,8 @@ import PleyModel
 /// server keeps them, a guide of half-hour programs made around the time
 /// asked for, and watching: sessions with keyed playlists, a source with
 /// one connection that answers `409` (Android's `live/busy.json`) until a
-/// take over, plans, and leaving.
+/// take over, plans, and leaving; and the recordings a test sets, which
+/// the summary's `has_recordings` follows.
 extension FixtureServer {
     /// A channel of the fixture's lineup.
     struct FixtureChannel: Sendable {
@@ -42,12 +43,18 @@ extension FixtureServer {
         /// The source has one connection: a channel watched by another
         /// holds it, and `watch` answers `409` unless it takes over.
         var heldBy: Int?
+        /// A scheduled recording holds it: nobody takes it over.
+        var heldByRecording = false
         var sessions: [String: LiveSession] = [:]
         var watchBodies: [Data] = []
         var favoriteRefusal: Int?
         var watchRefusal: Int?
         /// The plan is the fixture's own, or `null` (the server not knowing in time).
         var planKnown = true
+        /// `GET /api/live/recordings`'s answer, a JSON list; none by default.
+        var recordings = Data("[]".utf8)
+        var hasRecordings = false
+        var recordingsRefusal: Int?
         var nextSession = 1
     }
 
@@ -89,9 +96,13 @@ extension FixtureServer {
         state.withLock { $0.live.recent = ids }
     }
 
-    /// The source's one connection is held by someone else watching `channelId` (`nil`: free).
-    public func holdLiveConnection(_ channelId: Int?) {
-        state.withLock { $0.live.heldBy = channelId }
+    /// The source's one connection is held by someone else watching
+    /// `channelId` (`nil`: free), or by a scheduled `recording` of it.
+    public func holdLiveConnection(_ channelId: Int?, recording: Bool = false) {
+        state.withLock { s in
+            s.live.heldBy = channelId
+            s.live.heldByRecording = recording
+        }
     }
 
     /// Setting a favorite answers this status from now on (`nil`: normally).
@@ -107,6 +118,27 @@ extension FixtureServer {
     /// The plan answers `null` (the server not knowing in time) when `known` is false.
     public func setLivePlanKnown(_ known: Bool) {
         state.withLock { $0.live.planKnown = known }
+    }
+
+    /// The recordings the profile sees (`LiveRecording`s, as JSON objects):
+    /// `GET /api/live/recordings` lists them, and the summary's
+    /// `has_recordings` is true while there are some.
+    public func setLiveRecordings(_ recordings: [[String: Any]]) {
+        setLiveRecordings(json: (try? JSONSerialization.data(withJSONObject: recordings)) ?? Data("[]".utf8))
+    }
+
+    /// The recordings, as the JSON list the server answers.
+    public func setLiveRecordings(json data: Data) {
+        let some = ((try? JSONSerialization.jsonObject(with: data)) as? [Any])?.isEmpty == false
+        state.withLock { s in
+            s.live.recordings = data
+            s.live.hasRecordings = some
+        }
+    }
+
+    /// `GET /api/live/recordings` answers this status from now on (`nil`: normally).
+    public func refuseLiveRecordings(status: Int?) {
+        state.withLock { $0.live.recordingsRefusal = status }
     }
 
     /// Stops session `id` from elsewhere: its plan and media answer `410` with `message`.
@@ -143,6 +175,14 @@ extension FixtureServer {
         }
         return withToken(&s, request, scope: method == "GET" ? "library" : "play") { s, access in
             if parts.count == 2 && method == "GET" { return summary(s) }
+            // Recordings are listed whether or not Live TV's channels are open to the profile.
+            if parts.count == 3 && parts[2] == "recordings" && method == "GET" {
+                guard access.scope.split(separator: " ").contains("play") else {
+                    return json(403, ["code": "insufficient_scope", "message": "this app wasn't allowed that"])
+                }
+                if let status = s.live.recordingsRefusal { return json(status, ["code": "refused", "message": "not now"]) }
+                return Answer(status: 200, headers: ["Content-Type": "application/json"], body: s.live.recordings)
+            }
             guard s.live.allowed else {
                 return json(403, ["code": "forbidden", "message": "Live TV isn't open to this account"])
             }
@@ -196,7 +236,7 @@ extension FixtureServer {
     private static func summary(_ s: State) -> Answer {
         json(200, ["available": s.live.allowed && !s.live.channels.isEmpty, "allowed": s.live.allowed,
                    "channels": s.live.allowed ? s.live.channels.count : 0, "sources": 0,
-                   "recent": Array(s.live.recent.prefix(12))])
+                   "recent": Array(s.live.recent.prefix(12)), "has_recordings": s.live.hasRecordings])
     }
 
     private static func groups(_ s: State) -> [String: Any] {
@@ -311,9 +351,20 @@ extension FixtureServer {
             }
         }
         if let held = s.live.heldBy, held != channelId {
-            guard let takeOver = request["take_over"] as? Int, takeOver == held else {
-                let busy = (try? Fixtures.data("live/busy.json"))
+            let takesOver = request["take_over"] as? Int == held
+            if takesOver && s.live.heldByRecording {
+                return json(403, ["code": "forbidden", "message": "a recording holds that connection"])
+            }
+            guard takesOver else {
+                var busy = (try? Fixtures.data("live/busy.json"))
                     .flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:]
+                if s.live.heldByRecording, var connections = busy["connections"] as? [[String: Any]] {
+                    for i in connections.indices {
+                        connections[i].merge(["people": 0, "yours": false, "recording": true,
+                                              "can_take_over": false]) { $1 }
+                    }
+                    busy["connections"] = connections
+                }
                 return json(409, busy)
             }
             s.live.heldBy = nil

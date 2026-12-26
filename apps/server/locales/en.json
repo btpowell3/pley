@@ -56,5 +56,11 @@
       "qualityProfile": "choose {{service}}'s quality profile in Settings → Requests",
       "rootFolder": "choose {{service}}'s root folder in Settings → Requests"
     }
+  },
+  "live": {
+    "takenForRecording": "A recording needed this channel's connection.",
+    "movedToDevice": "Watching moved to {{channel}} on another device.",
+    "takenInHome": "{{name}} is watching {{channel}} now, on the connection this channel used.",
+    "takenOver": "Someone else needed this channel's connection to watch another channel."
   }
 }

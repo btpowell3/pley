@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Pley.Tv.Core.Api;
 
@@ -138,12 +139,34 @@ public static class Artwork
     }
 }
 
+/// <summary>A tile's caption, in the width it has.</summary>
+public static class Caption
+{
+    /// <summary>
+    /// <paramref name="text"/> as it fits, <paramref name="kept"/> in it whole: what is after it goes
+    /// first, then the end of what is before it ("Meridian Ne… · Today · 1:19 PM"). Without it in the
+    /// text, cut at its end as any other.
+    /// </summary>
+    /// <param name="fit">A text as it fits on the line beside another: whole, or its start and "…".</param>
+    public static string Fit(string text, string? kept, Func<string, string, string> fit)
+    {
+        var fitted = fit(text, "");
+        var at = string.IsNullOrEmpty(kept) ? -1 : text.IndexOf(kept, StringComparison.Ordinal);
+        if (at < 0 || fitted == text) return fitted;
+        // What is after it goes whole: a length cut ("1:19 PM · 4…") says nothing.
+        var upTo = text.Substring(0, at + kept!.Length);
+        return fit(upTo, "") == upTo ? upTo : fit(text.Substring(0, at), kept) + kept;
+    }
+}
+
 /// <summary>
 /// Everything a tile shows, worked out once when a screen builds its state (the Android app's
 /// ArtworkTileModel): the picture's addresses, the caption, the overlays and what a screen reader says.
 /// <see cref="ItemKind"/> is the item's kind as the API names it ("movie", "episode", "album"),
 /// which picks the glyph of Pley's mark on a placeholder whose picture won't come; people have
-/// none, and no mark.
+/// none, and no mark. <see cref="Key"/> is what a tile is known by when its id may become another
+/// (a recorded show's is its newest recording's); <see cref="Kept"/>, the part of the subtitle a
+/// tile too narrow for it shows whole (<see cref="Caption.Fit"/>).
 /// </summary>
 public sealed record TileModel(
     long Id,
@@ -155,8 +178,13 @@ public sealed record TileModel(
     int Unwatched,
     IReadOnlyList<string> Badges,
     string Description,
-    string? ItemKind = null)
+    string? ItemKind = null,
+    string? Key = null,
+    string? Kept = null)
 {
+    /// <summary>What the tile is known by in its row, for focus to stay on it when the row is made again: <see cref="Key"/>, else its id.</summary>
+    public string Name => Key ?? Id.ToString(CultureInfo.InvariantCulture);
+
     /// <summary>The glyph of Pley's mark on the tile's placeholder (<see cref="Placeholder.Glyph"/>); null for no mark.</summary>
     public string? MarkGlyph => ItemKind is { } kind ? Placeholder.Glyph(kind) : null;
 

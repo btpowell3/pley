@@ -24,6 +24,8 @@ export const TILES: Record<TileKind, { w: number; h: number; gap: number; round:
 export interface TileModel {
   title: string;
   subtitle: string;
+  /** The line's end after the subtitle, whole where the line is cut. */
+  kept?: string;
   progress: number;
   unwatched: number;
   watched: boolean;
@@ -83,15 +85,58 @@ export interface TileProps {
 export const Tile = memo(TileView, ["priority"]);
 
 function TileView(p: TileProps) {
-  const spec = TILES[p.kind];
   const m = tileModel(p.item, p.kind, { badges: p.badges, subtitle: p.subtitle });
+  return (
+    <TileBody
+      model={m}
+      kind={p.kind}
+      candidates={p.candidates ?? artCandidates(p.item, TILES[p.kind].art)}
+      artTitle={p.item.title}
+      mark={markGlyph(p.item.kind)}
+      fid={p.fid}
+      initial={p.initial}
+      onSelect={p.onSelect}
+      onActions={p.onActions}
+      onFocus={p.onFocus}
+      style={p.style}
+      priority={p.priority}
+    />
+  );
+}
+
+export interface ModelTileProps {
+  model: TileModel;
+  kind: TileKind;
+  candidates: string[];
+  /** What the picture's placeholder is made from. */
+  artTitle: string;
+  mark?: MarkGlyph;
+  fid?: string;
+  initial?: boolean;
+  onSelect?: () => void;
+  onActions?: () => void;
+  onFocus?: (el: HTMLElement) => void;
+  style?: string;
+  priority?: number;
+}
+
+/**
+ * A tile for what isn't a library item but shows as one (a recording):
+ * what it shows given as a `TileModel`, drawn as an item's tile is, with
+ * its resume line, unwatched count and watched tick.
+ */
+export const ModelTile = memo(TileBody, ["priority"]);
+
+function TileBody(p: ModelTileProps) {
+  const spec = TILES[p.kind];
+  const m = p.model;
   return (
     <F
       class="tile"
       style={`width:${spec.w}px;${p.style ?? ""}`}
       fid={p.fid}
       initial={p.initial}
-      label={[m.title, m.subtitle].filter(Boolean).join(", ")}
+      label={[m.title, m.subtitle + (m.kept ?? "")].filter(Boolean).join(", ")}
       onSelect={p.onSelect}
       onLongSelect={p.onActions}
       onMenu={p.onActions}
@@ -99,14 +144,7 @@ function TileView(p: TileProps) {
     >
       <div class={`tile-well${spec.round ? " round" : ""}`} style={`width:${spec.w}px;height:${spec.h}px`}>
         <div class="tile-clip">
-          <Art
-            candidates={p.candidates ?? artCandidates(p.item, spec.art)}
-            width={spec.w}
-            title={p.item.title}
-            mark={markGlyph(p.item.kind)}
-            class="tile-clip"
-            priority={p.priority}
-          />
+          <Art candidates={p.candidates} width={spec.w} title={p.artTitle} mark={p.mark} class="tile-clip" priority={p.priority} />
           {!spec.round && <div class="tile-hairline" />}
           {m.progress > 0 && (
             <div class="tile-progress">
@@ -132,16 +170,23 @@ function TileView(p: TileProps) {
         </div>
         <div class="tile-ring" />
       </div>
-      <TileCaption title={m.title} subtitle={m.subtitle} />
+      <TileCaption title={m.title} subtitle={m.subtitle} kept={m.kept} />
     </F>
   );
 }
 
-export function TileCaption(p: { title: string; subtitle: string }) {
+export function TileCaption(p: { title: string; subtitle: string; kept?: string }) {
   return (
     <div class="tile-caption" aria-hidden="true">
       <div class="title t-caption one-line">{p.title}</div>
-      {p.subtitle && <div class="sub t-caption one-line">{p.subtitle}</div>}
+      {p.kept ? (
+        <div class="sub t-caption sub-kept">
+          <div class="one-line">{p.subtitle}</div>
+          <div class="kept">{p.kept}</div>
+        </div>
+      ) : (
+        p.subtitle && <div class="sub t-caption one-line">{p.subtitle}</div>
+      )}
     </div>
   );
 }

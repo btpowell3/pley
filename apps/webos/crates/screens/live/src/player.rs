@@ -2,12 +2,11 @@
 //! channel full screen, tuned through pley-player's [`LiveSession`]. With nothing over the picture, Up
 //! and Down go to the next and previous channel of the category it was opened from (Up the next), as
 //! channel up and down always do; digits tune a number; OK, Menu or Guide opens the channel list beside
-//! the picture, which moves aside; OK held shows what's on with the controls (Samsung's rule, where
-//! Android's OK shows the controls); Info shows what's on for 5 s. The controls' Info opens
-//! Playback details, the video player's panel: how the channel plays, from the session's plan,
-//! asked again every 2.5 s while it shows. The bar says it too, in the video player's badge
-//! beside Live, and with Settings' Playback details on, the video player's readout stays over
-//! the picture while nothing else does.
+//! the picture, which moves aside; OK held shows what's on with the controls; Info shows what's on
+//! for 5 s. The controls' Info opens Playback details, the video player's panel: how the channel
+//! plays, from the session's plan, asked again every 2.5 s while it shows. The bar says it too, in
+//! the video player's badge beside Live, and with Settings' Playback details on, the video player's
+//! readout stays over the picture while nothing else does.
 //! Live TV is watched as it airs: play, pause, rewind and fast forward, Left and Right do nothing. A
 //! channel that doesn't start says why, with Try again, Other channels and Back to the guide; every
 //! connection in use lists what holds each, with Watch here instead where it may be taken over.
@@ -22,7 +21,7 @@ use pley_base::{Align, Color, Icon, Key, Point, Rect, TextOpts};
 use pley_core::format::FactBlock;
 use pley_core::http::sentence;
 use pley_core::model::{BusyConnection, LiveCategory, LiveChannel, LiveChannelPage, ServerEvent};
-use pley_core::{ApiError, Device, Promise};
+use pley_core::{Announced, ApiError, Device, Promise};
 use pley_i18n::t;
 use pley_kit::button::ROUND_SIZE;
 use pley_kit::{Button, LoadingRing, RoundButton, SidePanel, bar_group, inert};
@@ -33,7 +32,7 @@ use pley_player::live::{
 };
 use pley_player::{PlayerServer, now_ms};
 use pley_player_ui::{info_panel, live_info_sections, live_readout_lines, method_badge, readout};
-use pley_shell::{AppCx, AppEvent, Chrome, Screen};
+use pley_shell::{AppCx, AppEvent, Chrome, Route, Screen};
 use pley_ui::theme::{self, radius};
 use pley_ui::{Dirs, FocusOpts, Id, Motion, Ui};
 
@@ -72,7 +71,7 @@ pub enum Overlay {
     /// Nothing: the keys change channel.
     #[default]
     None,
-    /// What's on, with the channel list and favorite buttons (OK).
+    /// What's on, with the channel list and favorite buttons (OK held).
     Controls,
     /// The channel list beside the picture (Menu, Guide, or Channels in the controls).
     Channels,
@@ -245,6 +244,8 @@ pub struct LivePlayerScreen {
     logged: bool,
     /// Whether the screen saver was last held off (none: ask again, the TV let it go while hidden).
     awake: Option<bool>,
+    /// What plays, for the system's media controls.
+    announced: Announced,
     /// The TV hid the app.
     hidden: bool,
     /// The TV writes the time in 24 hours: read as the player opens and shows again.
@@ -288,6 +289,7 @@ impl LivePlayerScreen {
             plan_asked_at: None,
             logged: false,
             awake: None,
+            announced: Announced::default(),
             hidden: false,
             hours24: None,
         }
@@ -516,7 +518,7 @@ impl LivePlayerScreen {
         // gets it here.
         self.ask_plan(ui, now);
         let (Some(d), Some(s)) = (details, self.session.as_ref()) else { return };
-        readout(ui, &live_readout_lines(d, &s.readout_stats()));
+        readout(ui, &live_readout_lines(d, &s.engine_stats()));
         // What the TV says of itself moves on, as in the video player's.
         ui.repaint_after(1.0);
     }
@@ -729,6 +731,14 @@ impl Screen for LivePlayerScreen {
             }
             self.awake = Some(awake);
         }
+        match &channel {
+            Some(c) if awake => {
+                let on = c.on_at(clock.now).map_or("", |p| p.title.as_str());
+                let name = channel_name(c, Some(&page_category(&self.category)));
+                self.announced.channel(cx.device(), &name, on);
+            }
+            _ => self.announced.end(),
+        }
         if let Some((version, s)) = &state {
             if *version != self.seen {
                 self.seen = *version;
@@ -812,7 +822,7 @@ impl Screen for LivePlayerScreen {
             }
             // OK opens the channel list as it is let go, tuning or playing, as Menu does; held, it
             // shows the controls (the list, the favorite) over what's on, as a long press opens
-            // actions elsewhere. Android's OK shows the controls; Samsung's opens the list.
+            // actions elsewhere (`TvLivePlayerScreen.kt`).
             if r.menu || r.activated {
                 self.open_list();
             }
@@ -824,7 +834,7 @@ impl Screen for LivePlayerScreen {
             }
         }
 
-        // What's on at the foot, with the controls after OK: shown or not this frame.
+        // What's on at the foot, with the controls after OK is held: shown or not this frame.
         let info = self.info_until.is_some_and(|t| now < t);
         if let Some(t) = self.info_until {
             if now < t {
@@ -903,7 +913,7 @@ impl Screen for LivePlayerScreen {
             }
         }
 
-        // What's on at the foot, with the controls after OK.
+        // What's on at the foot, with the controls after OK is held.
         if p > 0.0
             && let (Some(c), Some((_, s))) = (&channel, &state)
         {
@@ -973,16 +983,26 @@ impl Screen for LivePlayerScreen {
         match event {
             // The TV hid the app: the connection and the decoders are let go, to tune again when it shows.
             AppEvent::Visible(false) => {
+                if self.phase().is_some_and(|p| p != LivePhase::Error) {
+                    let category = self.category.clone();
+                    cx.state.keep_left_playing(&Route::LivePlayer {
+                        channel_id: self.channel_id,
+                        category,
+                        pressed_at: 0.0,
+                    });
+                }
                 if let Some(s) = self.session.as_mut() {
                     s.suspend();
                 }
                 self.aside = None;
+                self.announced.end();
                 self.hidden = true;
                 // A channel up or down still being found isn't tuned in the background.
                 self.stepping = None;
             }
             AppEvent::Visible(true) => {
-                if let Some(s) = self.session.as_mut() {
+                cx.state.forget_left_playing();
+                if let Some(s) = self.session.as_mut().filter(|_| self.hidden) {
                     s.resume(now_ms());
                 }
                 // The TV let the screen saver go while the app was hidden: it is held off again.
@@ -1279,7 +1299,7 @@ fn digits_box(ui: &mut Ui, text: &str, code: bool) {
     ui.draw_text(Point::new(rect.x + 24.0, rect.y + 12.0), layout, theme::fg());
 }
 
-/// "Its 2 connections are watching:".
+/// "Its 2 connections are in use:".
 pub fn connections_heading(n: usize) -> String {
     t!("livetv.player.connectionsWatching", count = n)
 }
@@ -1531,8 +1551,8 @@ mod tests {
 
     #[test]
     fn the_busy_heading_counts_the_connections() {
-        assert_eq!(connections_heading(1), "Its one connection is watching:");
-        assert_eq!(connections_heading(3), "Its 3 connections are watching:");
+        assert_eq!(connections_heading(1), "Its one connection is in use:");
+        assert_eq!(connections_heading(3), "Its 3 connections are in use:");
     }
 
     #[test]

@@ -22,7 +22,7 @@ public struct LibraryPickerEntry: Identifiable, Hashable, Sendable {
 /// takes the place of Libraries: a tap opens a picker of the profile's
 /// movie and show libraries, in its order, each with what it holds (music
 /// and audiobooks are under Listen, `ListenModel`), then Live TV with
-/// its channels when it shows, then Edit order (the libraries' list,
+/// its channels (or Recordings, without channels) when it shows, then Edit order (the libraries' list,
 /// where they are put in order). Choosing one shows it under the tab,
 /// whose label takes its name; until one is chosen, it is "Library". With
 /// one place to show, a tap goes straight there. The iPad's and the Mac's
@@ -34,11 +34,16 @@ public enum LibraryPicker {
             LibraryPickerEntry(section: .library(library.id), title: library.name, detail: Words.libraryCount(library),
                                symbol: LibraryEntry.symbol(library.kind))
         }
-        if let liveTv, liveTv.available {
+        if let liveTv, RecordingRules.showsLiveTv(liveTv) {
             out.append(LibraryPickerEntry(section: .liveTv, title: localized("Live TV"),
-                                          detail: Words.channelCount(liveTv.channels), symbol: "tv"))
+                                          detail: detail(liveTv), symbol: "tv"))
         }
         return out
+    }
+
+    /// Live TV's line: its channels, or its recordings when it has none.
+    public static func detail(_ liveTv: LiveSummary) -> String {
+        liveTv.available ? Words.channelCount(liveTv.channels) : RecordingWords.tab
     }
 
     /// Where a tap on the tab goes without the picker: the one place there

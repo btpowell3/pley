@@ -21,7 +21,7 @@ use pley_core::model::PlaybackMethod;
 use pley_core::model::{SubtitleResult, TrickplayInfo};
 use pley_core::store::SubtitleBackground;
 use pley_core::{Settings, Tasks};
-use pley_gfx::{ImageCache, ImageCacheConfig, Renderer, screenshot};
+use pley_gfx::{GlGpu, ImageCache, ImageCacheConfig, Renderer, screenshot};
 use pley_i18n::t;
 use pley_platform::Platform;
 use pley_platform::desktop::{DesktopOptions, DesktopPlatform};
@@ -95,7 +95,9 @@ fn states() -> Vec<State> {
         state("subtitles-picture", |p, _| p.shown = picture(), "up wait:400"),
         state("subtitles-panel", |p, _| p.state.subtitle_sync = true, "down right right ok wait:400"),
         state("find", find, "down right right ok wait:300 down down ok wait:400"),
+        state("subtitles-panel-pictures", pictures_on, "down right right ok wait:400"),
         state("audio-panel", |_, _| {}, "audio wait:400"),
+        state("audio-panel-delay", |p, _| p.state.audio_delay_ms = Some(-150), "audio wait:400"),
         state("quality", quality, "down right right right right ok wait:400"),
         state("chapters", |_, _| {}, "down left left left left left left left left ok wait:400"),
         state("speed", |p, _| p.state.speeds = vec![0.5, 0.75, 1.0, 1.25, 1.5, 2.0], "down left left ok wait:400"),
@@ -111,6 +113,14 @@ fn states() -> Vec<State> {
         ),
         state("toast", toast, "wait:400"),
     ]
+}
+
+/// Subtitles that are pictures: their look isn't offered.
+fn pictures_on(p: &mut Fake, _: &mut Settings) {
+    for t in &mut p.state.subtitles {
+        t.selected = t.index == Some(4);
+    }
+    p.state.subtitle_styled = false;
 }
 
 fn preview(p: &mut Fake, _: &mut Settings) {
@@ -460,7 +470,8 @@ fn main() {
     let fonts = pley_host::assets_dir().join("fonts");
     let engine = Arc::new(TextEngine::new(FontSet::load(&fonts, &pley_text::system_font_dirs())));
     let (w, h) = platform.surface_size();
-    let renderer = Renderer::new(platform.gl(), engine.clone(), (w, h), platform.scale()).expect("a renderer");
+    let gpu = GlGpu::new(platform.gl()).expect("start GL");
+    let renderer = Renderer::new(Box::new(gpu), engine.clone(), (w, h), platform.scale()).expect("a renderer");
     let images = ImageCache::new(Arc::new(Pictures), platform.waker(), ImageCacheConfig::default());
     let mut events = Vec::new();
     platform.wait_events(Some(Duration::ZERO), &mut events);

@@ -6,11 +6,14 @@ import app.pley.android.model.ItemSummary
 import app.pley.android.model.ItemsPage
 import app.pley.android.model.LibrarySort
 import app.pley.android.model.ResolutionFilter
+import app.pley.android.model.ServerEvent
 import app.pley.android.model.SortOrder
+import app.pley.android.network.LiveEvent
 import app.pley.android.network.PleyApi
 import app.pley.android.testing.data.TestData
 import app.pley.android.testing.network.FakePleyApi
 import java.util.Collections
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -26,7 +29,9 @@ class LibraryItemsTest {
     val folder = TemporaryFolder()
 
     /** A library of [total] movies, ids 1 to [total], over the fixtures' API for the rest. */
-    private class BigLibrary(val total: Int, base: FakePleyApi = FakePleyApi(TestData.ISSUER)) : PleyApi by base {
+    private class BigLibrary(var total: Int, base: FakePleyApi = FakePleyApi(TestData.ISSUER)) : PleyApi by base {
+        /** Pages asked for wait for it, with what the library had then. */
+        var gate: CompletableDeferred<Unit>? = null
         val pages: MutableList<Pair<Int, Int?>> = Collections.synchronizedList(mutableListOf())
 
         override suspend fun libraryItems(
@@ -43,7 +48,9 @@ class LibraryItemsTest {
         ): ItemsPage {
             pages += offset to limit
             val end = (offset + (limit ?: total)).coerceAtMost(total)
-            return ItemsPage(total, (offset until end).map { movie(it + 1L) })
+            val page = ItemsPage(total, (offset until end).map { movie(it + 1L) })
+            gate?.await()
+            return page
         }
 
         fun movie(id: Long) = ItemSummary(id = id, libraryId = 1, kind = ItemKind.Movie, title = "Movie $id")
@@ -75,6 +82,40 @@ class LibraryItemsTest {
         assertTrue(last.complete)
         assertEquals((1L..3_500L).toList(), last.items.map { it.id })
         assertEquals(LibraryItems(3_500, last.items), last)
+    }
+
+    @Test
+    fun `a library that changes while it is read is read once more after, however often it changed`() = runTest {
+        val (data, big) = library(20)
+        data.graph.liveUpdates.start()
+        val seen = collect(data.graph.libraryItems.items(1, query))
+        testScheduler.runCurrent()
+        assertEquals(1, big.pages.size)
+
+        fun changed() {
+            data.events.send(LiveEvent.Event(ServerEvent.LibraryChanged(1)))
+            testScheduler.advanceTimeBy(2_000)
+            testScheduler.runCurrent()
+        }
+        val gate = CompletableDeferred<Unit>()
+        big.gate = gate
+        changed()
+        assertEquals(2, big.pages.size)
+        big.total = 21
+        repeat(2) { changed() }
+        // Nor does the grid opened meanwhile read it again.
+        collect(data.graph.libraryItems.items(1, query))
+        testScheduler.runCurrent()
+        assertEquals(2, big.pages.size)
+
+        big.gate = null
+        gate.complete(Unit)
+        testScheduler.runCurrent()
+        assertEquals(3, big.pages.size)
+        assertEquals(21, seen.last().valueOrNull!!.items.size)
+        testScheduler.advanceTimeBy(5_000)
+        testScheduler.runCurrent()
+        assertEquals(3, big.pages.size)
     }
 
     @Test

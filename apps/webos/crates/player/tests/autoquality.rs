@@ -216,12 +216,25 @@ fn auto_with(mem: Memory, file: MediaFile, known: Option<Option<Remembered>>, bl
     Auto { a, t, mem, told, pos: 100.0, end: 130.0 }
 }
 
+/// The original as the server converts it, at the file's own bitrate: every signal counts there,
+/// as at any quality. At the file as it is only a stopped picture does ([`as_the_file`]).
+fn converted(file: MediaFile) -> Auto {
+    let mut t = auto_with(Memory::default(), file, None, false);
+    t.a.set_original_kbps(None);
+    t
+}
+
 fn auto() -> Auto {
-    auto_with(Memory::default(), f(3840, 2160, 60.0), None, false)
+    converted(f(3840, 2160, 60.0))
 }
 
 fn hd(mbps: f64) -> Auto {
-    auto_with(Memory::default(), f(1920, 1080, mbps), None, false)
+    converted(f(1920, 1080, mbps))
+}
+
+/// The original as the file is, on a player that keeps the picture between streams.
+fn as_the_file() -> Auto {
+    auto_with(Memory::default(), f(1920, 1080, 20.0), None, false)
 }
 
 impl Auto {
@@ -608,12 +621,25 @@ fn memory_keeps_the_ceiling_of_a_step_down_for_the_device_and_server() {
 }
 
 #[test]
-fn memory_starts_the_next_title_at_most_at_it_and_not_up_again_before_5_minutes_from_then() {
-    let mut t = auto_with(Memory::with(7_500.0, WALL - 60_000), f(1920, 1080, 20.0), None, false);
+fn memory_starts_the_next_title_at_most_at_it_then_as_high_as_the_network_carries_after_20_s() {
+    let start = || auto_with(Memory::with(7_500.0, WALL - 60_000), f(1920, 1080, 20.0), None, false);
+    let mut t = start();
     assert_eq!(t.a.playing, "4m");
     assert_eq!(t.a.lowered, NET);
-    assert_eq!(t.network(200, 50_000.0), None);
-    assert_eq!(to(t.network(44, 50_000.0)).as_deref(), Some("8m"));
+    assert_eq!(t.network(16, 50_000.0), None);
+    // 50 Mbps carry the file 1.6 times.
+    assert_eq!(t.network(4, 50_000.0), step("original", None));
+    assert_eq!((t.a.lowered, t.mem.value()), (None, None));
+    // 20 Mbps carry 12 so, not the file.
+    let mut t = start();
+    assert_eq!(t.network(20, 20_000.0), step("12m", None));
+    // From there, one quality at a time after calm minutes.
+    assert_eq!(t.network(176, 50_000.0), None);
+    assert_eq!(t.network(8, 50_000.0), step("original", None));
+    // After an issue, the usual rules.
+    let mut t = start();
+    t.wait(2_000);
+    assert_eq!(t.network(160, 50_000.0), None);
 }
 
 #[test]
@@ -656,7 +682,8 @@ fn the_servers_ceiling_keeps_its_own_time() {
         false,
     );
     assert_eq!(t.a.playing, "4m");
-    assert_eq!(to(t.network(184, 50_000.0)).as_deref(), Some("8m"));
+    // 8 Mbps so, not 12.
+    assert_eq!(to(t.network(24, 15_000.0)).as_deref(), Some("8m"));
 }
 
 #[test]
@@ -686,6 +713,92 @@ fn the_server_isnt_told_of_a_step_down_for_the_device_nor_of_a_memory_that_ran_o
     t.a.decoding();
     assert_eq!(t.a.check(30_000).and_then(|s| s.why), DEVICE);
     assert!(t.told().is_empty());
+}
+
+// ---- on a player that keeps the picture between streams (Xbox), as on Android
+
+#[test]
+fn the_original_as_the_file_is_holds_through_short_waits_and_slow_delivery_anywhere() {
+    let mut t = as_the_file();
+    assert_eq!(t.wait(800), None);
+    t.play(10, 1.0, Some(12.0));
+    assert_eq!(t.wait(800), None);
+    assert_eq!(t.play(40, 0.9, Some(9.0)), None);
+    // A stopped picture on a network that doesn't carry 1.5 times the file.
+    t.a.bandwidth(t.now(), 24_000.0);
+    assert_eq!(to(t.wait(2_000)).as_deref(), Some("12m"));
+}
+
+#[test]
+fn a_device_that_fell_behind_never_goes_back_above_where_it_went() {
+    let mut t = hd(20.0);
+    t.a.decoding();
+    t.pass(1_000);
+    assert_eq!(t.a.check(t.now()), step("12m", DEVICE));
+    assert_eq!(t.network(700, 200_000.0), None);
+    // Lower for the network, it goes back up to where the device kept up, and stays.
+    assert_eq!(t.wait(2_000), step("8m", NET));
+    assert_eq!(t.network(304, 200_000.0), step("12m", None));
+    assert_eq!(t.network(700, 200_000.0), None);
+}
+
+#[test]
+fn an_original_that_dropped_frames_is_not_gone_back_to() {
+    let mut t = as_the_file();
+    assert!(t.a.fell_behind_at_original(t.now()));
+    t.a.set_original_kbps(Some(12_000.0));
+    assert_eq!(t.a.lowered, DEVICE);
+    t.pass(21_000);
+    assert_eq!(t.wait(2_000), step("8m", NET));
+    // Up to what the device kept up with, and no further.
+    assert_eq!(t.network(304, 200_000.0), step("12m", None));
+    assert_eq!(t.network(1_200, 200_000.0), None);
+    // On a player that goes black it is the player's own fallback, as ever.
+    let mut t = blank_hd();
+    assert!(!t.a.fell_behind_at_original(t.now()));
+    assert_eq!(t.a.lowered, None);
+}
+
+#[test]
+fn a_stream_in_several_sizes_steps_down_for_the_device_alone_and_back_up() {
+    let mut t = hd(20.0);
+    t.play(20, 0.5, Some(9.0));
+    assert_eq!(to(t.wait(2_000)).as_deref(), Some("4m"));
+    t.a.began(None);
+    t.a.set_sizes(true);
+    t.pass(21_000);
+    // The player goes to a smaller size by itself; the wait only starts the calm over.
+    assert_eq!(t.wait(3_000), None);
+    assert_eq!(t.network(280, 50_000.0), step("8m", None));
+    t.a.began(None);
+    t.pass(21_000);
+    t.a.decoding();
+    assert_eq!(t.a.check(t.now()), step("4m", DEVICE));
+}
+
+#[test]
+fn a_server_that_converts_too_slowly_steps_down_but_not_from_the_file_as_it_is() {
+    let mut t = hd(20.0);
+    t.pass(1_000);
+    assert_eq!(t.a.server_too_slow(t.now()), step("12m", NET));
+    assert_eq!(as_the_file().a.server_too_slow(1_000), None);
+    assert_eq!(blank_hd().a.server_too_slow(1_000), None);
+}
+
+#[test]
+fn a_live_bitrate_stream_goes_to_a_smaller_one_below_its_floor_and_a_bigger_one_above_its_top() {
+    let mut t = hd(20.0);
+    t.play(20, 0.5, Some(9.0));
+    assert_eq!(to(t.wait(2_000)).as_deref(), Some("4m"));
+    t.a.began(stream(4_000.0, 3_000.0));
+    t.pass(21_000);
+    assert_eq!(t.wait(2_000), live_step("4m", NET, 3_000.0));
+    t.a.live_at(3_000.0, 3_000.0);
+    t.pass(21_000);
+    assert_eq!(t.wait(2_000), step("2m", NET));
+    // Back up: past its own bitrate, another stream.
+    t.a.began(stream(2_000.0, 1_500.0));
+    assert_eq!(to(t.network(304, 50_000.0)).as_deref(), Some("4m"));
 }
 
 // ---- on a player that goes black between streams (LG)

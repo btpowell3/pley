@@ -7,6 +7,7 @@ import app.pley.android.model.Hubs
 import app.pley.android.model.ItemDetail
 import app.pley.android.model.ItemList
 import app.pley.android.model.Library
+import app.pley.android.model.LiveRecording
 import app.pley.android.model.MaybeItem
 import app.pley.android.model.MergedCollection
 import app.pley.android.model.PlaylistDetail
@@ -62,6 +63,8 @@ import kotlinx.coroutines.launch
  *   for My List, Home and the pages of movies and shows;
  * - `live_channels_changed` (Live TV's sources, channels or guide) asks
  *   again for Live TV's summary, channels and guide;
+ * - `live_recordings_changed` asks again for Live TV's summary and its
+ *   recordings;
  * - `user_state_changed` (something watched, started or taken out of
  *   Continue Watching, here or on another device), gathered for
  *   [STATE_MS], asks again for Home, the libraries' rows and what shows
@@ -299,6 +302,7 @@ internal class ServerLiveUpdates(
                 }
             }
             ServerEvent.LiveChannelsChanged -> refetch { key, _ -> SnapshotKeys.isLive(key) }
+            ServerEvent.LiveRecordingsChanged -> refetch { key, _ -> key == SnapshotKeys.LIVE || key == SnapshotKeys.LIVE_RECORDINGS }
             // Requests, the players and what plays casts follow these themselves (RequestsRepository, the players, the
             // cast receiver), from [events].
             is ServerEvent.RequestsChanged, is ServerEvent.RequestAvailable, is ServerEvent.RequestDecided,
@@ -394,13 +398,16 @@ internal class ServerLiveUpdates(
          * state of [ids] (items, with their seasons and shows) or of what is
          * under [under] (a show or season marked as a whole): Home and the
          * libraries' rows always (Continue Watching), the items' pages,
-         * children and on-deck, and any page or list holding one of them.
+         * children and on-deck, any page or list holding one of them, and
+         * Live TV's recordings when one of them is one's item.
          */
         fun touches(ids: Set<Long>, under: Set<Long>, key: String, value: Any?): Boolean {
             if (key == SnapshotKeys.HOME || key.startsWith("libhubs:")) return true
             val about = key.substringAfter(':', "").toLongOrNull()
             if (about in ids && (key.startsWith("item:") || key.startsWith("children:") || key.startsWith("ondeck:"))) return true
             if (value == null) return false
+            // A recording played: where it resumes, and whether it was watched.
+            if (key == SnapshotKeys.LIVE_RECORDINGS) return (value as? List<*>)?.any { (it as? LiveRecording)?.itemId in ids } == true
             fun changed(id: Long, parentId: Long?, grandparentId: Long?) = id in ids || parentId in under || grandparentId in under
             var found = false
             ItemPatch(

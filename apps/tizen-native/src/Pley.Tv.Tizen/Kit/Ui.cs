@@ -316,10 +316,11 @@ static class Text
 
     /// <summary>
     /// <paramref name="text"/> as it fits on one line <paramref name="widthDp"/> wide: as it is,
-    /// or as much of it as fits with "…" after.
+    /// or as much of it as fits with "…" after; <paramref name="beside"/>, the text after it on the
+    /// line, takes its room from it.
     /// </summary>
-    public static string Fit(string text, TextStyle style, float widthDp) =>
-        Fit(text, Ui.Dp(style.Size), style.Family, style.Weight, Ui.Dp(widthDp));
+    public static string Fit(string text, TextStyle style, float widthDp, string beside = "") =>
+        Fit(text, Ui.Dp(style.Size), style.Family, style.Weight, Ui.Dp(widthDp) - (beside.Length > 0 ? Measure(beside, Ui.Dp(style.Size), style.Family, style.Weight) : 0));
 
     /// <summary>
     /// Puts <paramref name="text"/> in <paramref name="label"/>, cut to fit its width as

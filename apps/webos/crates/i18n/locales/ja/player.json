@@ -47,7 +47,7 @@
   },
   "speed": {
     "normal": "標準",
-    "notOffered": "このテレビでは使えません。標準速度でのみ再生できます。"
+    "notOffered": "この音声は標準速度でのみ再生できます。"
   },
   "quality": {
     "original": "オリジナル",
@@ -79,6 +79,9 @@
     "position": "字幕の位置",
     "sync": "同期",
     "syncHint": "OKでリセット"
+  },
+  "audio": {
+    "delay": "音声の遅延"
   },
   "find": {
     "searching": "検索中…",
@@ -176,7 +179,18 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "ドロップ",
     "buffer": "バッファー",
-    "secondsAhead": "{{seconds}}秒先まで"
+    "secondsAhead": "{{seconds}}秒先まで",
+    "display": "ディスプレイ",
+    "displayMode": "{{width}}×{{height}}、{{hz}} Hz",
+    "displaySwitched": "動画に合わせて切り替え",
+    "displayKept": "変更なし",
+    "hdrOutput": "HDR出力",
+    "hdrOn": "オン（{{range}}）",
+    "hdrSdr": "オフ、映像はSDR",
+    "hdrUnsupported": "オフ、{{range}}をSDRで表示",
+    "audioOutput": "音声出力",
+    "passedThrough": "{{codec}}としてパススルー",
+    "decodedHere": "このテレビでデコード"
   },
   "music": {
     "offline": "サーバーに接続できません。",

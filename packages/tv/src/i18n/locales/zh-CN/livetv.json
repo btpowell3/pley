@@ -2,6 +2,16 @@
   "title": "直播电视",
   "guideTab": "节目指南",
   "channels": "频道",
+  "recordings": {
+    "tab": "录制",
+    "recent": "最近录制",
+    "shows": "节目",
+    "films": "电影",
+    "emptyTitle": "还没有录制内容",
+    "emptyHint": "在 Pley 网页版的节目指南中录制的节目会显示在这里。",
+    "didntLoad": "录制内容未能加载",
+    "episodeCount_other": "{{count, number}} 集"
+  },
   "live": "直播",
   "marks": {
     "live": "直播",
@@ -92,7 +102,7 @@
     "watchAgain": "重新观看",
     "otherChannels": "其他频道",
     "next": "接下来 {{time}} · {{title}}",
-    "connectionsWatching_other": "{{count}} 个连接正在观看：",
+    "connectionsWatching_other": "{{count}} 个连接正在使用：",
     "watchHere": "改为在这里观看",
     "andMore": "还有 {{count}} 个",
     "joinHint": "正在被观看的频道可以加入观看，或等其中一个停止后再试。",
@@ -104,6 +114,7 @@
   },
   "trouble": {
     "you": "你，在另一台设备上",
+    "recording": "录制中",
     "someoneElse": "其他人",
     "people_other": "{{count}} 人",
     "stopped": "直播电视已停止",

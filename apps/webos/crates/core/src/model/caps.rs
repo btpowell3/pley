@@ -172,6 +172,9 @@ pub struct ClientCaps {
     /// Sent as they are to a receiver: `ac3`, `eac3`, `truehd`, `dts`.
     #[serde(default, deserialize_with = "nd")]
     pub audio_passthrough: Vec<String>,
+    /// The codecs sound may be converted to, for a device that may not take a codec as FFmpeg
+    /// makes it: E-AC-3 on an Xbox. None: any it plays.
+    pub audio_convert: Option<Vec<String>>,
     /// The output's channels: 2, 6 or 8.
     #[serde(default, deserialize_with = "nd")]
     pub audio_channels: u32,
@@ -238,6 +241,9 @@ impl Serialize for ClientCaps {
             map.serialize_entry("dolby_vision_profiles", &self.dolby_vision_profiles)?;
             map.serialize_entry("audio_decode", &self.audio_decode)?;
             map.serialize_entry("audio_passthrough", &self.audio_passthrough)?;
+            if let Some(convert) = &self.audio_convert {
+                map.serialize_entry("audio_convert", convert)?;
+            }
             map.serialize_entry("audio_channels", &self.audio_channels)?;
             map.serialize_entry("subtitle_codecs", &self.subtitle_codecs)?;
             map.serialize_entry("audio_track_switching", &self.audio_track_switching)?;

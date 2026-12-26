@@ -11,7 +11,7 @@ import { BookView } from "./BookView";
 import { SeasonView } from "./SeasonView";
 import { ShowView } from "./ShowView";
 import { VideoItemView } from "./VideoItemView";
-import { itemUrl } from "@/lib/urls";
+import { itemUrl, recordingsUrl } from "@/lib/urls";
 import { idParam } from "@/lib/ids";
 import { usePreloadPlayerWhenIdle } from "@/player/preload";
 
@@ -59,6 +59,7 @@ export function ItemPage() {
   }
 
   const data = item.data;
+  if (data.live_recording) return <Navigate to={recordingsUrl} replace />;
   // Key by id so local state (selected audio/subtitle, etc.) resets between items.
   switch (data.kind) {
     case "movie":

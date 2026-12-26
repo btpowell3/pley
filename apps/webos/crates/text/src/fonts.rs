@@ -215,7 +215,7 @@ impl FontSet {
     /// The app's faces from `bundled_dir` (its `assets/fonts`: Roboto 400, 500
     /// and 700 in Latin and Latin Extended files) and the system's from
     /// `fallback_dirs` and their subfolders (the TV's `/usr/share/fonts`; see
-    /// [`system_font_dirs`]). Only the app's own files are opened here.
+    /// [`system_font_dirs`]), any of which may be a font file instead. Only the app's own files are opened here.
     pub fn load(bundled_dir: &Path, fallback_dirs: &[PathBuf]) -> FontSet {
         let mut files: Vec<PathBuf> = fs::read_dir(bundled_dir)
             .into_iter()
@@ -265,9 +265,9 @@ impl FontSet {
 
     /// Reads the system folders' names now rather than when a string first
     /// needs them; for a worker thread at start-up, so the first title in
-    /// another script doesn't hold up a frame.
-    pub fn index_system_fonts(&self) {
-        self.system();
+    /// another script doesn't hold up a frame. How many faces there are.
+    pub fn index_system_fonts(&self) -> usize {
+        self.system().slots.len()
     }
 
     fn system(&self) -> &SystemIndex {
@@ -576,7 +576,11 @@ fn is_font_file(path: &Path) -> bool {
 fn font_files(dirs: &[PathBuf]) -> Vec<PathBuf> {
     let mut files = Vec::new();
     for dir in dirs {
-        walk(dir, 0, &mut files);
+        if is_font_file(dir) && dir.is_file() {
+            files.push(dir.clone());
+        } else {
+            walk(dir, 0, &mut files);
+        }
     }
     files.sort();
     files.dedup();

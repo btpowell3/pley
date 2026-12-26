@@ -49,14 +49,25 @@ export interface Trouble {
   connections?: LiveBusyConnection[];
 }
 
-/** The connections a `409` from watching says are in use. */
+/** The connections a `409` from watching says are in use; one a recording holds is never taken over. */
 export function busyConnections(e: unknown): LiveBusyConnection[] {
   const body = isApiError(e) ? (e.body as { connections?: unknown } | undefined) : undefined;
-  return Array.isArray(body?.connections) ? (body.connections as LiveBusyConnection[]) : [];
+  if (!Array.isArray(body?.connections)) return [];
+  return (body.connections as LiveBusyConnection[]).map((c) => {
+    // A server before recordings doesn't say.
+    const recording = c.recording === true;
+    return { ...c, recording, can_take_over: c.can_take_over && !recording };
+  });
 }
 
-/** Who holds a connection: "You, on another device", their names, or how many. */
+/** What holds a connection: "Recording", with who watches it too, if anyone; else who watches it. */
 export function holders(c: LiveBusyConnection): string {
+  if (!c.recording) return watching(c);
+  return [t("livetv.trouble.recording"), c.people > 0 ? watching(c) : ""].filter(Boolean).join(" · ");
+}
+
+/** Who watches on a connection: "You, on another device", their names, or how many. */
+function watching(c: LiveBusyConnection): string {
   if (c.yours) return t("livetv.trouble.you");
   if (c.watchers.length) return c.watchers.join(", ");
   return c.people === 1 ? t("livetv.trouble.someoneElse") : t("livetv.trouble.people", { count: c.people });

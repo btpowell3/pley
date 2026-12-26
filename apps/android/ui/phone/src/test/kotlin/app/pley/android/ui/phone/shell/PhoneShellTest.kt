@@ -38,6 +38,8 @@ import app.pley.android.designsystem.theme.PleyPalette
 import app.pley.android.designsystem.theme.PleyTheme
 import app.pley.android.model.CastKind
 import app.pley.android.model.DeviceKind
+import app.pley.android.model.ItemDetail
+import app.pley.android.model.ItemKind
 import app.pley.android.model.PlayingChannel
 import app.pley.android.model.PlayingKind
 import app.pley.android.model.PlayingSession
@@ -45,8 +47,11 @@ import app.pley.android.model.RemoteDevice
 import app.pley.android.network.ApiException
 import app.pley.android.player.NowPlaying
 import app.pley.android.screens.PleyKey
+import app.pley.android.testing.data.FakeLiveTv
 import app.pley.android.testing.screens.onboarding.FakeOnboardingSource
 import app.pley.android.ui.phone.item.ITEM_SKELETON
+import app.pley.android.ui.phone.livetv.LIVE_TV_RECORDINGS
+import app.pley.android.ui.phone.livetv.LIVE_TV_VIEW
 import app.pley.android.ui.phone.onboarding.LocalOnboardingSource
 import app.pley.android.ui.phone.player.CarScreenChecks
 import app.pley.android.ui.phone.player.CarSized
@@ -432,6 +437,39 @@ class PhoneShellTest {
         // Choosing the tab shown takes it back to its first screen.
         tab(PhoneTab.Libraries).performClick()
         showsLibraries()
+    }
+
+    @Test
+    fun aPageClosesOnlyWhileItShows() {
+        val shell = show(PhoneStart(TestGraph.SERVER, signedIn = true))
+        val item = PleyKey.Item(101)
+        compose.runOnIdle { shell.navigation.open(item) }
+        itemPage().assertExists()
+        // Not the page shown, or another tab's: nothing closes.
+        compose.runOnIdle { shell.navigation.close(PleyKey.Item(102)) }
+        tab(PhoneTab.Libraries).performClick()
+        compose.runOnIdle { shell.navigation.close(item) }
+        assertEquals(listOf(PleyKey.Home, item), shell.navigation.stack(PhoneTab.Home)?.toList())
+        tab(PhoneTab.Home).performClick()
+        compose.runOnIdle { repeat(2) { shell.navigation.close(item) } }
+        // Never past the tab's first screen.
+        compose.runOnIdle { shell.navigation.close(PleyKey.Home) }
+        assertEquals(listOf(PleyKey.Home), shell.navigation.stack(PhoneTab.Home)?.toList())
+        assertEquals(PhoneTab.Home, shell.navigation.tab)
+    }
+
+    @Test
+    fun aRecordingsItemPageIsTheRecordingsAndBackIsThePageBefore() {
+        val graph = TestGraph()
+        graph.live = FakeLiveTv()
+        graph.details[104] = ItemDetail(id = 104, libraryId = 9, kind = ItemKind.Movie, title = "Paper Kites", liveRecording = true)
+        val shell = show(PhoneStart(TestGraph.SERVER, signedIn = true), graph)
+        compose.runOnIdle { shell.navigation.open(PleyKey.Item(104)) }
+        compose.waitUntil(SHOWN_WITHIN_MS) { compose.onAllNodesWithTag(LIVE_TV_RECORDINGS).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Recordings").assertIsSelected()
+        assertEquals(listOf(PleyKey.Home, PleyKey.Recordings), shell.navigation.stack()?.toList())
+        compose.runOnIdle { shell.navigation.back() }
+        showsHome()
     }
 
     @Test

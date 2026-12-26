@@ -2,6 +2,16 @@
   "title": "실시간 TV",
   "guideTab": "편성표",
   "channels": "채널",
+  "recordings": {
+    "tab": "녹화",
+    "recent": "최근 녹화",
+    "shows": "프로그램",
+    "films": "영화",
+    "emptyTitle": "아직 녹화가 없습니다",
+    "emptyHint": "Pley 웹 앱의 편성표에서 녹화한 프로그램이 여기에 표시됩니다.",
+    "didntLoad": "녹화를 불러오지 못했습니다",
+    "episodeCount_other": "{{count, number}}화"
+  },
   "live": "라이브",
   "marks": {
     "live": "라이브",
@@ -92,7 +102,7 @@
     "watchAgain": "다시 시청",
     "otherChannels": "다른 채널",
     "next": "다음  {{time}} · {{title}}",
-    "connectionsWatching_other": "연결 {{count}}개에서 시청 중:",
+    "connectionsWatching_other": "사용 중인 연결 {{count}}개:",
     "watchHere": "대신 여기서 시청",
     "andMore": "외 {{count}}개",
     "joinHint": "이미 시청 중인 채널에 함께 접속하거나, 하나가 종료된 뒤 다시 시도하세요.",
@@ -104,6 +114,7 @@
   },
   "trouble": {
     "you": "나(다른 기기)",
+    "recording": "녹화 중",
     "someoneElse": "다른 사람",
     "people_other": "{{count}}명",
     "stopped": "실시간 TV가 중지되었습니다",

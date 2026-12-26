@@ -160,6 +160,11 @@ pub fn history_row(entry: &HistoryEntry, now: i64) -> HistoryRow {
                 .collect::<Vec<_>>()
                 .join(" · "),
         ),
+        // A book's part: the book, then the part.
+        ItemKind::Part => match item.parent_title.clone().filter(|t| !t.is_empty()) {
+            Some(book) => (book, item.title.clone()),
+            None => (item.title.clone(), String::new()),
+        },
         _ => (item.title.clone(), item.year.map(|y| y.to_string()).unwrap_or_default()),
     };
     let opens = match item.kind {
@@ -169,6 +174,8 @@ pub fn history_row(entry: &HistoryEntry, now: i64) -> HistoryRow {
         },
         ItemKind::Album => Route::Album { id: item.id, track_id: None },
         ItemKind::Artist => Route::Artist { id: item.id },
+        ItemKind::Audiobook => Route::Book { id: item.id },
+        ItemKind::Part => item.parent_id.map_or(Route::Item { id: item.id }, |id| Route::Book { id }),
         _ => Route::Item { id: item.id },
     };
     let art = [
@@ -193,7 +200,7 @@ pub fn history_row(entry: &HistoryEntry, now: i64) -> HistoryRow {
         time,
         device,
         art,
-        square: matches!(item.kind, ItemKind::Track | ItemKind::Album | ItemKind::Artist),
+        square: item.kind.square(),
         mark: item.kind.mark_glyph(),
         opens,
         line,
@@ -780,6 +787,19 @@ mod tests {
         assert_eq!((row.title.as_str(), row.subtitle.as_str()), ("Song", "Artist · Album"));
         assert_eq!(row.opens, Route::Album { id: 61, track_id: Some(7) });
         assert_eq!(row.line(), "Artist · Album · now");
+        assert!(row.square);
+    }
+
+    #[test]
+    fn a_part_is_listed_under_its_book_and_opens_it() {
+        let e = entry(ItemKind::Part, |i| {
+            i.title = "Part 3".into();
+            i.parent_id = Some(9);
+            i.parent_title = Some("The Salt Road".into());
+        });
+        let row = history_row(&e, 1_000);
+        assert_eq!((row.title.as_str(), row.subtitle.as_str()), ("The Salt Road", "Part 3"));
+        assert_eq!(row.opens, Route::Book { id: 9 });
         assert!(row.square);
     }
 

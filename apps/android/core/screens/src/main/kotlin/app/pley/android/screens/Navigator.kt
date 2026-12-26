@@ -15,6 +15,14 @@ interface Navigator {
     /** Back one step: what the system's Back does. */
     fun back()
 
+    /**
+     * Closes [key]'s page, which has nothing left to show, back to the page
+     * it was opened from. Nothing happens once another page shows, so a
+     * page closes once however often it asks; and unlike [back], it never
+     * leaves the app. Navigators without such pages (tests') do nothing.
+     */
+    fun close(key: PleyKey) = Unit
+
     /** Starts over at [key], forgetting the way there: after signing in or out, or switching profiles. */
     fun restart(key: PleyKey)
 }

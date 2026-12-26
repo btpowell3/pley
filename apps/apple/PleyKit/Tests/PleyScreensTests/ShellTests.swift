@@ -35,6 +35,21 @@ import Testing
         #expect(shell.path(for: .home).isEmpty)
     }
 
+    @Test func aPageWhoseSubjectWentClosesInItsOwnSection() {
+        let shell = ShellModel(settings: freshSettings(), tv: false)
+        shell.open(.liveTv)
+        shell.open(.recordingShow("quiznight"))
+        // Another section showing meanwhile keeps its pages.
+        shell.select(.me)
+        shell.open(.history)
+        shell.close(.recordingShow("quiznight"))
+        #expect(shell.path(for: .home) == [.liveTv])
+        #expect(shell.path(for: .me) == [.history])
+        // Closed already: nothing more goes.
+        shell.close(.recordingShow("quiznight"))
+        #expect(shell.path(for: .home) == [.liveTv])
+    }
+
     @Test func choosingTheSectionShowingGoesBackToItsStart() {
         let shell = ShellModel(settings: freshSettings(), tv: false)
         shell.open(.item(1))

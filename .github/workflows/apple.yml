@@ -10,10 +10,12 @@ on:
     paths:
       - apps/apple/**
       - .github/workflows/apple.yml
+      - "!**/*.md"
   pull_request:
     paths:
       - apps/apple/**
       - .github/workflows/apple.yml
+      - "!**/*.md"
   workflow_dispatch:
 
 permissions:

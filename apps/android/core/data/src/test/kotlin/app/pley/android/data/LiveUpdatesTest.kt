@@ -6,12 +6,16 @@ import app.pley.android.model.ItemList
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryKind
+import app.pley.android.model.LiveRecording
 import app.pley.android.model.LiveSummary
 import app.pley.android.model.ScanPhase
 import app.pley.android.model.ServerEvent
 import app.pley.android.network.EventReceiver
 import app.pley.android.network.LiveEvent
 import app.pley.android.network.OfflineException
+import app.pley.android.testing.data.TestData
+import java.io.IOException
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -302,6 +306,136 @@ class LiveUpdatesTest {
         assertEquals(2, data.api.calls("libraryHubs").size)
         assertEquals(2, data.api.calls("item").size)
         assertEquals(me + 1, data.api.calls("me").size)
+    }
+
+    private val recordingsChanged = LiveEvent.Event(ServerEvent.LiveRecordingsChanged)
+
+    /** The recordings the server has from now on. */
+    private fun TestData.recorded(vararg ids: Long) =
+        api.answer("liveRecordings", ids.map { LiveRecording(id = it, state = LiveRecording.DONE, title = "Quiz Night") })
+
+    private fun shown(load: Loadable<List<LiveRecording>>) = load.valueOrNull?.map { it.id }
+
+    @Test
+    fun `what changes while it is asked for is asked for once more after, however many changes came`() = runTest {
+        val data = signedIn(folder.newFolder()) { recorded(1, 2, 3) }
+        val seen = collect(data.graph.liveTv.recordings())
+        data.graph.liveUpdates.start()
+        testScheduler.runCurrent()
+        assertEquals(1, data.api.calls("liveRecordings").size)
+
+        // One deleted, and two more while the list is on its way.
+        data.api.hold()
+        data.recorded(1, 2)
+        data.events.send(recordingsChanged)
+        testScheduler.runCurrent()
+        data.recorded(1)
+        repeat(2) { data.events.send(recordingsChanged) }
+        testScheduler.runCurrent()
+        assertEquals(2, data.api.calls("liveRecordings").size)
+
+        data.api.release()
+        testScheduler.runCurrent()
+        assertEquals(3, data.api.calls("liveRecordings").size)
+        assertEquals(listOf(listOf(1L, 2L, 3L) to true, listOf(1L, 2L) to false, listOf(1L) to true), seen.filterIsInstance<Loadable.Ready<List<LiveRecording>>>().map { shown(it) to it.fresh })
+
+        // Nothing changed since: nothing more is asked.
+        testScheduler.advanceTimeBy(5_000)
+        testScheduler.runCurrent()
+        assertEquals(3, data.api.calls("liveRecordings").size)
+    }
+
+    @Test
+    fun `a page opened while it is asked for asks no more, and has the newest answer too`() = runTest {
+        val data = signedIn(folder.newFolder()) { recorded(1, 2) }
+        data.graph.liveUpdates.start()
+        testScheduler.runCurrent()
+        data.api.hold()
+        collect(data.graph.liveTv.recordings())
+        testScheduler.runCurrent()
+        val opened = collect(data.graph.liveTv.recordings())
+        testScheduler.runCurrent()
+        data.api.release()
+        testScheduler.runCurrent()
+        assertEquals(1, data.api.calls("liveRecordings").size)
+
+        // With a change meanwhile, the one more it takes, and none for the page.
+        data.api.hold()
+        data.events.send(recordingsChanged)
+        testScheduler.runCurrent()
+        data.recorded(1)
+        data.events.send(recordingsChanged)
+        val late = collect(data.graph.liveTv.recordings())
+        testScheduler.runCurrent()
+        data.api.release()
+        testScheduler.runCurrent()
+        assertEquals(3, data.api.calls("liveRecordings").size)
+        assertEquals(listOf(1L), shown(opened.last()))
+        assertEquals(listOf(1L), shown(late.last()))
+    }
+
+    @Test
+    fun `a change heard while what it touches fails to load is asked for once more`() = runTest {
+        val data = signedIn(folder.newFolder())
+        val seen = collect(data.graph.liveTv.recordings())
+        data.graph.liveUpdates.start()
+        testScheduler.runCurrent()
+        data.api.hold()
+        data.api.fail("liveRecordings", OfflineException(IOException("reset")))
+        data.events.send(recordingsChanged)
+        testScheduler.runCurrent()
+        data.events.send(recordingsChanged)
+        testScheduler.runCurrent()
+        data.api.release()
+        testScheduler.runCurrent()
+        // Once more, and no further while it goes on failing.
+        assertEquals(3, data.api.calls("liveRecordings").size)
+        assertTrue(seen.last() is Loadable.Failed)
+    }
+
+    @Test
+    fun `a change heard in the background while it is asked for, it is asked again when next shown, not before`() = runTest {
+        val data = signedIn(folder.newFolder()) { recorded(1, 2) }
+        val live = data.graph.liveUpdates
+        live.start()
+        // Music plays, so the stream stays open in the background.
+        live.playing(this, true)
+        testScheduler.runCurrent()
+        data.api.hold()
+        val page = appRun()
+        collect(data.graph.liveTv.recordings(), page)
+        testScheduler.runCurrent()
+        data.foreground.value = false
+        testScheduler.runCurrent()
+        data.recorded(1)
+        data.events.send(recordingsChanged)
+        testScheduler.runCurrent()
+        data.api.release()
+        testScheduler.runCurrent()
+        assertEquals(1, data.api.calls("liveRecordings").size)
+        page.cancel()
+
+        val seen = collect(data.graph.liveTv.recordings())
+        testScheduler.runCurrent()
+        assertEquals(2, data.api.calls("liveRecordings").size)
+        assertEquals(listOf(1L), shown(seen.last()))
+        live.playing(this, false)
+    }
+
+    @Test
+    fun `the stream connecting while the first page loads doesn't ask for it twice`() = runTest {
+        val data = signedIn(folder.newFolder())
+        data.api.hold()
+        collect(data.graph.hubs.home())
+        testScheduler.runCurrent()
+        data.graph.liveUpdates.start()
+        time(5_000)
+        assertEquals(1, data.events.connected.value)
+        data.events.send(LiveEvent.Reconnected)
+        testScheduler.runCurrent()
+        data.api.release()
+        testScheduler.runCurrent()
+        assertEquals(1, data.api.calls("homeHubs").size)
     }
 
     @Test

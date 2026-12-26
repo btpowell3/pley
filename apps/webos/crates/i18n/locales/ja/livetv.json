@@ -2,7 +2,8 @@
   "title": "ライブTV",
   "tabs": {
     "guide": "番組表",
-    "channels": "チャンネル"
+    "channels": "チャンネル",
+    "recordings": "録画"
   },
   "page": {
     "failed": "ライブTVを読み込めませんでした",
@@ -19,6 +20,15 @@
     "noneFavoritesBody": "チャンネルでOKを長押ししてお気に入りに追加すると、ここに表示されます。",
     "noneRecentTitle": "まだ何も視聴していません",
     "noneRecentBody": "視聴したチャンネルが新しい順にここに表示されます。"
+  },
+  "recordings": {
+    "recent": "最近の録画",
+    "shows": "番組",
+    "films": "映画",
+    "emptyTitle": "まだ録画はありません",
+    "emptyHint": "PleyのWebアプリの番組表で録画した番組がここに表示されます。",
+    "didntLoad": "録画を読み込めませんでした",
+    "episodes_other": "{{count}}話"
   },
   "categories": {
     "all": "すべてのチャンネル",
@@ -75,7 +85,8 @@
     "heldByYou": "あなた（別のデバイス）",
     "someoneElse": "他のユーザー",
     "people_other": "{{count}}人",
-    "connectionsWatching_other": "{{count}}件の接続が視聴中です：",
+    "connectionsWatching_other": "{{count}}件の接続が使用中です：",
+    "recording": "録画中",
     "takeOver": "代わりにここで視聴",
     "noneToTake": "すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。",
     "andMore_other": "他{{count}}件"

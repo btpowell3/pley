@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ChevronDown, LayoutGrid, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, Settings2, Tv2, X } from "lucide-react";
+import { CalendarDays, ChevronDown, CircleDot, LayoutGrid, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, Settings2, Tv2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import {
@@ -26,8 +26,9 @@ import { ChannelGrid } from "./ChannelGrid";
 import { useNow } from "./common";
 import { GuideGrid } from "./GuideGrid";
 import { ProgramModal } from "./ProgramModal";
+import { Recordings } from "./Recordings";
 
-type View = "guide" | "channels";
+type View = "guide" | "channels" | "recordings";
 
 /** Whether `category` still has channels to show. */
 function stillThere(c: LiveCategory, groups: LiveGroups): boolean {
@@ -50,7 +51,22 @@ export function LiveTvPage() {
   const summary = useLiveSummary();
   const groups = useLiveGroups(summary.data?.available ?? false);
   const now = useNow();
-  const [view, setView] = useLocalStorage<View>("pley.live.view", "guide");
+  const [lastView, setLastView] = useLocalStorage<View>("pley.live.view", "guide");
+  // An address can ask for the recordings (`recordingsUrl`), until a view is chosen here.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("view") === "recordings";
+  const chosenView: View = asked ? "recordings" : lastView;
+  const setView = (v: View) => {
+    setLastView(v);
+    if (asked) setParams({}, { replace: true });
+  };
+  // Recordings for those who may record, and for those who have some, even
+  // with recording off (administrators see everyone's).
+  const records = (summary.data?.can_record ?? false) || (summary.data?.has_recordings ?? false);
+  // Recordings outlast the channels they came from: without any, they are
+  // all Live TV has.
+  const alone = summary.data ? !summary.data.available && summary.data.has_recordings : false;
+  const view: View = alone ? "recordings" : chosenView === "recordings" && !records ? "guide" : chosenView;
   const [stored, setStored] = useLocalStorage("pley.live.category", "all");
   // The categories down the side, put away for a wider guide on large
   // screens; the category is then picked as on small ones.
@@ -92,8 +108,9 @@ export function LiveTvPage() {
       </Page>
     );
   }
-  if (summary.isError || groups.isError) {
-    const failed = summary.isError ? summary : groups;
+  // One asked for again that failed leaves what is shown.
+  if (summary.isLoadingError || groups.isLoadingError) {
+    const failed = summary.isLoadingError ? summary : groups;
     return (
       <Page>
         <EmptyState
@@ -109,7 +126,7 @@ export function LiveTvPage() {
       </Page>
     );
   }
-  if (summary.data && !summary.data.available) {
+  if (summary.data && !summary.data.available && !alone) {
     return (
       <Page>
         <EmptyState
@@ -135,40 +152,45 @@ export function LiveTvPage() {
     <Page
       actions={
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setRailHidden((hidden) => !hidden)}
-            aria-expanded={!railHidden}
-            aria-controls="live-categories"
-            aria-label={railHidden ? t("page.showCategories") : t("page.hideCategories")}
-            title={railHidden ? t("page.showCategories") : t("page.hideCategories")}
-            className={buttonClass("ghost", "sm", "hidden size-9 px-0 lg:inline-flex")}
-          >
-            {railHidden ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-          </button>
-          <div role="tablist" aria-label={t("page.view")} className="flex rounded-lg border border-border bg-surface p-0.5">
-            {(
-              [
-                ["guide", t("page.guide"), CalendarDays],
-                ["channels", t("channels"), LayoutGrid],
-              ] as const
-            ).map(([key, label, Icon]) => (
-              <button
-                key={key}
-                role="tab"
-                aria-selected={view === key}
-                aria-label={label}
-                onClick={() => setView(key)}
-                className={cn(
-                  "flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors",
-                  view === key ? "bg-surface-3 text-fg shadow-sm" : "text-muted hover:text-fg",
-                )}
-              >
-                <Icon className="size-4" />
-                <span className="hidden sm:inline">{label}</span>
-              </button>
-            ))}
-          </div>
+          {view === "recordings" ? null : (
+            <button
+              type="button"
+              onClick={() => setRailHidden((hidden) => !hidden)}
+              aria-expanded={!railHidden}
+              aria-controls="live-categories"
+              aria-label={railHidden ? t("page.showCategories") : t("page.hideCategories")}
+              title={railHidden ? t("page.showCategories") : t("page.hideCategories")}
+              className={buttonClass("ghost", "sm", "hidden size-9 px-0 lg:inline-flex")}
+            >
+              {railHidden ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+            </button>
+          )}
+          {alone ? null : (
+            <div role="tablist" aria-label={t("page.view")} className="flex rounded-lg border border-border bg-surface p-0.5">
+              {(
+                [
+                  ["guide", t("page.guide"), CalendarDays],
+                  ["channels", t("channels"), LayoutGrid],
+                  ...(records ? ([["recordings", t("recordings.tab"), CircleDot]] as const) : []),
+                ] as const
+              ).map(([key, label, Icon]) => (
+                <button
+                  key={key}
+                  role="tab"
+                  aria-selected={view === key}
+                  aria-label={label}
+                  onClick={() => setView(key)}
+                  className={cn(
+                    "flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors",
+                    view === key ? "bg-surface-3 text-fg shadow-sm" : "text-muted hover:text-fg",
+                  )}
+                >
+                  <Icon className="size-4" />
+                  <span className="hidden sm:inline">{label}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {user.is_admin ? (
             <Link to="/settings/livetv" className={buttonClass("ghost", "sm", "size-9 px-0")} aria-label={t("settingsTitle")} title={t("settingsTitle")}>
               <Settings2 className="size-4" />
@@ -177,7 +199,8 @@ export function LiveTvPage() {
         </div>
       }
     >
-      <div className="flex gap-4 lg:gap-5">
+      {view === "recordings" ? <Recordings /> : null}
+      <div className={cn("flex gap-4 lg:gap-5", view === "recordings" && "hidden")}>
         <aside
           id="live-categories"
           className={cn(
@@ -256,7 +279,9 @@ export function LiveTvPage() {
             </div>
           ) : null}
           {/* Search looks among every channel, whatever group is open. */}
-          <Results category={searching ? { kind: "all" } : category} search={search} view={view} now={now} onDetails={onDetails} />
+          {view === "recordings" ? null : (
+            <Results category={searching ? { kind: "all" } : category} search={search} view={view} now={now} onDetails={onDetails} />
+          )}
         </div>
       </div>
 
@@ -278,7 +303,7 @@ function Results({
 }: {
   category: LiveCategory;
   search: string;
-  view: View;
+  view: Exclude<View, "recordings">;
   now: number;
   onDetails: (channel: Channel, program: Program) => void;
 }) {

@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "畫質",
+    "refresh": {
+      "label": "配合更新率",
+      "auto": "自動",
+      "autoHint": "用於 10 分鐘及以上的影片",
+      "always": "始終",
+      "alwaysHint": "用於所有影片",
+      "off": "關",
+      "offHint": "電視保持自己的更新率"
+    },
+    "dolbyVisionHint": "關閉後以 HDR10 播放",
     "autoplay": "自動播放下一集",
     "autoplayHint": "10 秒倒計時後",
     "details": "播放詳情",
@@ -78,6 +88,16 @@
     "subtitleBackground": "字幕背景",
     "subtitleFont": "字幕字型",
     "subtitlePosition": "字幕位置",
+    "banner": {
+      "label": "首頁橫幅",
+      "hint": "在首頁頂部顯示精選內容",
+      "resume": "接下來看什麼",
+      "resumeHint": "可以接著看的內容",
+      "featured": "精選內容",
+      "featuredHint": "輪流顯示新內容、你的片單和評分最高的內容",
+      "off": "關",
+      "offHint": "首頁直接顯示各列內容"
+    },
     "reduceMotion": "減少動態效果",
     "reduceMotionHint": "無縮放、滑動或淡入淡出：內容原地變化",
     "sizes": {
@@ -150,6 +170,8 @@
   "diagnostics": {
     "open": "開啟診斷",
     "openValue": "此電視能解碼和顯示什麼，以及原因",
+    "frameRate": "顯示影格速率",
+    "frameRateHint": "畫面變化時顯示在頂部：每秒影格數、最長影格和延遲影格",
     "thisTv": "此電視",
     "app": "應用",
     "plays": "支援播放的內容",

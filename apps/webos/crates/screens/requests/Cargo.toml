@@ -22,3 +22,4 @@ log = "0.4.29"
 # The simulator with this crate's screens alone (examples/requests_sim.rs), and the fake server.
 pley-host = { path = "../../host" }
 pley-fixtures = { path = "../../fixtures" }
+pley-text = { path = "../../text" }

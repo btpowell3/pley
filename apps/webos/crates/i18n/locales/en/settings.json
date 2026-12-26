@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "Quality",
+    "refresh": {
+      "label": "Match the refresh rate",
+      "auto": "Auto",
+      "autoHint": "For videos 10 minutes or longer",
+      "always": "Always",
+      "alwaysHint": "For every video",
+      "off": "Off",
+      "offHint": "The TV keeps its refresh rate"
+    },
+    "dolbyVisionHint": "When off, it plays as HDR10",
     "autoplay": "Play the next episode by itself",
     "autoplayHint": "After a 10 second countdown",
     "details": "Playback details",
@@ -78,6 +88,16 @@
     "subtitleBackground": "Subtitle background",
     "subtitleFont": "Subtitle font",
     "subtitlePosition": "Subtitle position",
+    "banner": {
+      "label": "Home banner",
+      "hint": "Featured titles at the top of Home",
+      "resume": "What to watch next",
+      "resumeHint": "The title to go on with",
+      "featured": "Featured titles",
+      "featuredHint": "New titles, your list and the top rated, in turn",
+      "off": "Off",
+      "offHint": "Home opens on its rows"
+    },
     "reduceMotion": "Reduce motion",
     "reduceMotionHint": "No zooming, sliding or fading: things change in place",
     "sizes": {
@@ -150,6 +170,8 @@
   "diagnostics": {
     "open": "Open diagnostics",
     "openValue": "What this TV decodes and shows, and why",
+    "frameRate": "Show frame rate",
+    "frameRateHint": "At the top while something moves: frames a second, the longest frame, and late frames",
     "thisTv": "This TV",
     "app": "App",
     "plays": "What it plays",

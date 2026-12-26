@@ -79,8 +79,15 @@ pub trait BackgroundSession: Any {
     fn media_keys(&mut self, _ui: &mut Ui) -> bool {
         false
     }
-    /// Ends the session on the server and stops playing.
+    /// Ends the session on the server and stops playing. What played is kept, to wait paused when
+    /// the app opens again.
     fn end(&mut self);
+    /// The person stopped it: as [`BackgroundSession::end`], and nothing of it is kept.
+    fn stop(&mut self) {
+        self.end();
+    }
+    /// The system may end the app from here on: what is kept is written before this returns.
+    fn settle(&mut self) {}
     /// A server event (a session stopped from elsewhere ends it).
     fn server_event(&mut self, _event: &ServerEvent) {}
     /// Itself, for the music screens to reach their own type.
@@ -94,13 +101,16 @@ pub struct AppCx<'a> {
     pub state: &'a mut AppState,
     /// The frame's time ([`pley_base::time::now`]).
     pub now: f64,
+    /// Something shows over the page (a dialog, a tile's actions, a notice) or the screen is
+    /// dimmed: what moves on the page by itself waits.
+    pub covered: bool,
     requests: &'a mut Requests,
 }
 
 impl<'a> AppCx<'a> {
     /// The context of a frame at `now`.
     pub fn new(state: &'a mut AppState, requests: &'a mut Requests, now: f64) -> AppCx<'a> {
-        AppCx { state, now, requests }
+        AppCx { state, now, covered: false, requests }
     }
 
     /// The current server's API as the current sign-in; `None` before a server is chosen.
@@ -236,8 +246,9 @@ impl<'a> AppCx<'a> {
     }
 
     /// Opens item `id`'s actions over the page in a side panel (OK held, or the menu key, on its
-    /// tile); `continue_watching`: the tile is in Continue Watching. Focus goes back to the tile
-    /// when the panel closes, before what was chosen runs.
+    /// tile); `continue_watching`: the tile is in Continue Watching (a book's, in Continue
+    /// Listening), which it can be taken out of. Focus goes back to the tile when the panel
+    /// closes, before what was chosen runs.
     pub fn tile_actions(&mut self, id: i64, continue_watching: bool) {
         self.requests.nav.push(NavCommand::TileActions { id, continue_watching });
     }

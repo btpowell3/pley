@@ -128,6 +128,7 @@ pub fn webos_caps(f: &WebosFacts, o: &CapsOverrides) -> CapsReport {
         dolby_vision_profiles: dv_profiles,
         audio_decode: decode,
         audio_passthrough: unique(passthrough.into_iter()),
+        audio_convert: None,
         audio_channels: channels,
         subtitle_codecs: strings(&SUBTITLES),
         audio_track_switching: v >= 4,

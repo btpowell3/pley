@@ -18,7 +18,7 @@
 use std::time::Duration;
 
 use pley_core::auth::{AuthError, SwitchRefusal};
-use pley_core::model::{ItemKind, ItemSummary, PlaylistKind, ServerEvent, SwitchTicket};
+use pley_core::model::{BookQueue, ItemKind, ItemSummary, PlaylistKind, ServerEvent, SwitchTicket, parts_of};
 use pley_core::{Api, ApiError, Promise};
 use pley_i18n::t;
 
@@ -161,8 +161,9 @@ pub fn notice(from: Option<&str>) -> String {
 /// file doesn't have leaves the saved choices); a show or a season its next episode (On Deck)
 /// where Play resumes it; a track its album from that track; an album, an artist
 /// (album after album) or an audio playlist its tracks, shuffled from a random one with
-/// `shuffle`; a video playlist its first entry (a random one shuffled), the playlist going on as
-/// its queue; a channel live. `seed` picks the random start. Blocking: it runs on the task pool.
+/// `shuffle`; a book its parts from where the profile is in it, a part its book from that part; a
+/// video playlist its first entry (a random one shuffled), the playlist going on as its queue; a
+/// channel live. `seed` picks the random start. Blocking: it runs on the task pool.
 pub fn resolve(api: &Api, cast: &Cast, seed: f64) -> Result<CastPlay, ApiError> {
     let start_ms = cast.start_ms.map(|ms| ms.max(0));
     if let Some(channel) = cast.channel_id {
@@ -217,8 +218,31 @@ pub fn resolve(api: &Api, cast: &Cast, seed: f64) -> Result<CastPlay, ApiError> 
             }
             queue(tracks, cast.shuffle, seed)
         }
+        ItemKind::Audiobook => {
+            let parts = parts_of(&api.children(id)?.items);
+            book(BookQueue::resumed(&item, parts, api.on_deck(id)?.as_ref()))
+        }
+        ItemKind::Part => {
+            // The book from it, at the place sent, else where it was left; a part without a book
+            // alone.
+            let parts = match item.parent_id {
+                Some(book) => parts_of(&api.children(book)?.items),
+                None => Vec::new(),
+            };
+            let parts = if parts.iter().any(|p| p.id == id) { parts } else { vec![item.summary.clone()] };
+            let queue = BookQueue::resumed(&item, parts, Some(&item));
+            book(queue.map(|q| BookQueue { from_ms: start_ms.unwrap_or(q.from_ms), ..q }))
+        }
         ItemKind::Unknown => CastPlay::Nothing,
     })
+}
+
+/// A book's parts, which play in their order whatever the cast says.
+fn book(queue: Option<BookQueue>) -> CastPlay {
+    match queue {
+        Some(q) => CastPlay::Music(CastTracks { tracks: q.parts, at: q.start, shuffle: false, start_ms: q.from_ms }),
+        None => CastPlay::Nothing,
+    }
 }
 
 fn video(item_id: i64, start_ms: Option<i64>) -> PlayRequest {

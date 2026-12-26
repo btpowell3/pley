@@ -47,6 +47,7 @@ import app.pley.android.screens.PleyGraphOwner
 import app.pley.android.screens.ScreensGraph
 import app.pley.android.testing.Fixtures
 import app.pley.android.testing.caps.FakeCapsGraph
+import app.pley.android.testing.data.FakeLiveTv
 import app.pley.android.ui.tv.home.TestHomeSources
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -91,8 +92,8 @@ class TvTestGraph : ScreensGraph {
     /** What plays, for the tests that play. */
     var playback: PlayerGraph? = null
 
-    /** Live TV: none, unless a test has it. */
-    var live: LiveTvRepository = LiveTvRepository.None
+    /** Live TV: the fixtures' channels and recordings, unless a test sets others. */
+    var live = FakeLiveTv()
 
     override val device = DeviceProfile(FormFactor.Tv, fireTv = false, tier = Tier.T2, model = "test", totalRamBytes = 4L shl 30, lowRam = false)
     override val auth: AuthGraph get() = authParts ?: unused("auth")

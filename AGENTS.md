@@ -285,5 +285,9 @@ no area fits, and say why in the pull request.
   Cargo's arguments. A worktree then takes the crates another one already
   compiled from mbx's store instead of compiling them again. `cargo fmt` stays
   `cargo`; without `mbx`, run the checks' `cargo` commands as they are.
+- Build a checkout that isn't edited, for a review or to check a branch, with
+  `CARGO_INCREMENTAL=0`: it takes half the disk space and builds as fast.
+  Delete a worktree's `target` folder with it
+  ([DEVELOPMENT.md](docs/DEVELOPMENT.md#disk-space)).
 - Debug builds of the server read the web app from `apps/web/dist`, so
   `bun run build` shows up without recompiling the server.

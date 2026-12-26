@@ -30,7 +30,8 @@
     "episodes": "Bölümler",
     "artists": "Sanatçılar",
     "albums": "Albümler",
-    "tracks": "Parçalar"
+    "tracks": "Parçalar",
+    "audiobooks": "Sesli kitaplar"
   },
   "channel": {
     "nothingNow": "Yayın akışında şu an bir şey yok",

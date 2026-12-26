@@ -5,6 +5,7 @@ import time
 import unittest
 
 import support  # noqa: F401
+import xbmc
 from pley import auth, events, kodi
 from pley.events import Events, Refresher, events_of
 from pley.proxy import hard_close
@@ -329,6 +330,21 @@ class HeardTest(unittest.TestCase):
         self.player.heard({"type": "session_stopped", "session_id": "s", "message": None, "by_admin": False})
         self.assertEqual(self.player.stopped, [True])
         self.assertEqual(self.notified, [kodi.text("stopped_elsewhere")])
+
+    def test_it_stops_without_waiting_for_kodi(self):
+        # xbmc.Player's own stop holds Python's lock, which the proxy needs
+        # for Kodi to stop at all.
+        del self.player.stop, xbmc.builtins[:], xbmc.asked[:]
+        self.player.heard({"type": "session_stopped", "session_id": "s", "message": None, "by_admin": True})
+        self.assertEqual((xbmc.builtins, xbmc.asked), (["PlayerControl(Stop)"], []))
+        # Kodi plays on for a moment: what is refused meanwhile, and once it
+        # stopped, asks nothing more and says nothing more.
+        self.player.stopped_by_server("The server stopped this stream.")
+        self.player.file = ""
+        self.player.onPlayBackStopped()
+        self.player.stopped_by_server("The server stopped this stream.")
+        self.assertEqual((xbmc.builtins, len(self.notified)), (["PlayerControl(Stop)"], 1))
+        self.assertIsNone(self.player.reports)
 
     def test_an_administrators_words_are_shown(self):
         self.player.heard({"type": "session_stopped", "session_id": "s", "message": "Maintenance", "by_admin": True})

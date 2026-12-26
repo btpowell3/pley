@@ -667,6 +667,9 @@ public sealed class Api
 
     public Task<LiveGroups> LiveGroups(CancellationToken cancel = default) => Get<LiveGroups>("/api/live/groups", cancel: cancel);
 
+    /// <summary>The recordings this profile sees: those to come first by start, then the rest newest first.</summary>
+    public Task<List<LiveRecording>> LiveRecordings(CancellationToken cancel = default) => Get<List<LiveRecording>>("/api/live/recordings", cancel: cancel);
+
     /// <summary>A page of <paramref name="category"/>'s channels matching <paramref name="q"/>; with <paramref name="around"/>, the page that holds that channel.</summary>
     public Task<LiveChannelPage> LiveBrowse(LiveCategory category, string? q = null, int offset = 0, int limit = 100, long? around = null, CancellationToken cancel = default)
     {

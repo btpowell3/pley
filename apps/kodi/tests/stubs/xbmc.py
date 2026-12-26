@@ -88,6 +88,9 @@ class Player:
     def pause(self):
         asked.append(("pause",))
 
+    def stop(self):
+        asked.append(("stop",))
+
     def seekTime(self, seconds):
         asked.append(("seekTime", seconds))
 

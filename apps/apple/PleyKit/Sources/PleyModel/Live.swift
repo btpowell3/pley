@@ -5,21 +5,24 @@ import Foundation
 /// `GET /api/live`: whether to show Live TV. `allowed`: it is open to this
 /// profile; `available`: and it has channels. `sources` is for
 /// administrators (0 for the others); `recent` the channels watched last,
-/// newest first.
+/// newest first; `hasRecordings`: the profile sees recordings, with
+/// channels or without.
 public struct LiveSummary: Codable, Hashable, Sendable {
     public var available: Bool
     public var allowed: Bool
     public var channels: Int
     public var sources: Int
     public var recent: [Int]
+    public var hasRecordings: Bool
 
     public init(available: Bool = false, allowed: Bool = false, channels: Int = 0, sources: Int = 0,
-                recent: [Int] = []) {
+                recent: [Int] = [], hasRecordings: Bool = false) {
         self.available = available
         self.allowed = allowed
         self.channels = channels
         self.sources = sources
         self.recent = recent
+        self.hasRecordings = hasRecordings
     }
 
     public init(from decoder: any Decoder) throws {
@@ -29,6 +32,69 @@ public struct LiveSummary: Codable, Hashable, Sendable {
         channels = try c.value(.channels, or: 0)
         sources = try c.value(.sources, or: 0)
         recent = try c.value(.recent, or: [])
+        hasRecordings = try c.value(.hasRecordings, or: false)
+    }
+}
+
+/// A recording of Live TV (`LiveRecording`, docs/API.md, "Recordings"):
+/// the fields the apps' Recordings view reads. One `done` with an
+/// `itemId` plays as that item; `start` is the program's, unix seconds;
+/// `group` is shared by the recordings of one show.
+public struct LiveRecording: Codable, Hashable, Sendable, Identifiable {
+    public var id: Int
+    /// `scheduled`, `recording`, `done`, `failed`, `deleted` or `missing`.
+    public var state: String
+    public var itemId: Int?
+    public var title: String
+    public var subtitle: String?
+    public var season: Int?
+    public var episode: Int?
+    public var start: Int64
+    public var channelName: String
+    /// The guide names it a film.
+    public var film: Bool
+    public var group: String
+    /// Where the profile stopped watching it.
+    public var positionMs: Int
+    public var watched: Bool
+    public var durationMs: Int?
+
+    public init(id: Int, state: String = "done", itemId: Int? = nil, title: String = "", subtitle: String? = nil,
+                season: Int? = nil, episode: Int? = nil, start: Int64 = 0, channelName: String = "",
+                film: Bool = false, group: String = "", positionMs: Int = 0, watched: Bool = false,
+                durationMs: Int? = nil) {
+        self.id = id
+        self.state = state
+        self.itemId = itemId
+        self.title = title
+        self.subtitle = subtitle
+        self.season = season
+        self.episode = episode
+        self.start = start
+        self.channelName = channelName
+        self.film = film
+        self.group = group
+        self.positionMs = positionMs
+        self.watched = watched
+        self.durationMs = durationMs
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        state = try c.value(.state, or: "")
+        itemId = try c.decodeIfPresent(Int.self, forKey: .itemId)
+        title = try c.value(.title, or: "")
+        subtitle = try c.decodeIfPresent(String.self, forKey: .subtitle)
+        season = try c.decodeIfPresent(Int.self, forKey: .season)
+        episode = try c.decodeIfPresent(Int.self, forKey: .episode)
+        start = try c.value(.start, or: 0)
+        channelName = try c.value(.channelName, or: "")
+        film = try c.value(.film, or: false)
+        group = try c.value(.group, or: "")
+        positionMs = try c.value(.positionMs, or: 0)
+        watched = try c.value(.watched, or: false)
+        durationMs = try c.decodeIfPresent(Int.self, forKey: .durationMs)
     }
 }
 
@@ -422,24 +488,27 @@ public struct LivePlan: Codable, Hashable, Sendable {
 /// A connection of a `409` (every connection of the channel's source in
 /// use): the channel it pulls, who watches it (`watchers`, named for
 /// administrators only), how many people, whether only the asker does
-/// (`yours`), and whether the asker may take it over.
+/// (`yours`), whether a scheduled recording holds it, and whether the asker
+/// may take it over (never a recording's).
 public struct BusyConnection: Codable, Hashable, Sendable, Identifiable {
     public var channelId: Int
     public var channelName: String
     public var watchers: [String]
     public var people: Int
     public var yours: Bool
+    public var recording: Bool
     public var canTakeOver: Bool
 
     public var id: Int { channelId }
 
     public init(channelId: Int, channelName: String, watchers: [String] = [], people: Int = 0, yours: Bool = false,
-                canTakeOver: Bool = false) {
+                recording: Bool = false, canTakeOver: Bool = false) {
         self.channelId = channelId
         self.channelName = channelName
         self.watchers = watchers
         self.people = people
         self.yours = yours
+        self.recording = recording
         self.canTakeOver = canTakeOver
     }
 
@@ -450,6 +519,7 @@ public struct BusyConnection: Codable, Hashable, Sendable, Identifiable {
         watchers = try c.value(.watchers, or: [])
         people = try c.value(.people, or: 0)
         yours = try c.value(.yours, or: false)
+        recording = try c.value(.recording, or: false)
         canTakeOver = try c.value(.canTakeOver, or: false)
     }
 }

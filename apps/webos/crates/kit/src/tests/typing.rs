@@ -2,13 +2,14 @@
 
 use std::cell::{Cell, RefCell};
 
-use pley_base::{Cmd, Key, Point, Rect};
+use pley_base::product::with_product;
+use pley_base::{Cmd, Key, Point, Product, Rect};
 use pley_ui::testing::{Harness, Step};
 use pley_ui::theme;
 use pley_ui::{Id, Ui};
 
 use super::{fills_of, press, settle, strokes};
-use crate::keyboard::{Keyboard, KeyboardResponse, KeyboardState, TextEdit, TextField};
+use crate::keyboard::{Keyboard, KeyboardResponse, KeyboardState, Special, TextEdit, TextField};
 use crate::pad::{Keypad, PadKey, PadState, PinDots};
 
 #[test]
@@ -81,6 +82,33 @@ fn the_keyboard_types_letters_capitals_digits_and_edits() {
     }
     h.step(Step::Press(Key::Up), &mut screen);
     assert!(last.get().closed);
+}
+
+#[test]
+fn on_an_xbox_the_systems_keyboard_opens_beside_space() {
+    with_product(Product::Xbox, || {
+        let edit = RefCell::new(TextEdit::new("harbo"));
+        let kb = RefCell::new(KeyboardState::default());
+        let mut screen = |ui: &mut Ui| {
+            Keyboard::new().show(ui, Id::new("kb"), &mut kb.borrow_mut(), &mut edit.borrow_mut());
+        };
+        let mut h = Harness::new();
+        h.idle(&mut screen);
+        settle(&mut h, &mut screen);
+        h.step(Step::Press(Key::Delete), &mut screen);
+        h.step(Step::Press(Key::Space), &mut screen);
+        assert_eq!(edit.borrow().text, "harb ");
+        // From "q" down to the bottom row, then along it to the system's keyboard.
+        for key in [Key::Down, Key::Down, Key::Down, Key::Right] {
+            press(&mut h, key, &mut screen);
+        }
+        let system = Some(Id::new("kb").with(("special", Special::System as u8)));
+        assert_eq!(press(&mut h, Key::Right, &mut screen), system);
+        let f = h.step(Step::Press(Key::Ok), &mut screen);
+        assert!(f.output.system_keyboard);
+        // Its Enter submits.
+        assert_eq!(settle(&mut h, &mut screen).focused, Some(Id::new("kb").with(("special", Special::Done as u8))));
+    });
 }
 
 #[test]

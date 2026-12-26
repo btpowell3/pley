@@ -281,18 +281,27 @@ struct TroubleView: View {
             Text(trouble.message).multilineTextAlignment(.center)
             if trouble.kind == .busy {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Its \(trouble.connections.count) connections are watching:")
+                    Text("Its \(trouble.connections.count) connections are in use:")
                         .font(.subheadline)
                     ForEach(trouble.connections, id: \.channelId) { connection in
                         HStack {
-                            Text(connection.channelName)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(connection.channelName)
+                                if let holder = connection.holder {
+                                    Text(holder).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
                             Spacer()
-                            if connection.canTakeOver {
+                            if connection.offersTakeOver {
                                 Button("Watch here instead") { model.takeOver(connection.channelId) }
                                     .buttonStyle(.themedProminent)
                                     .accessibilityIdentifier("live.takeOver")
                             }
                         }
+                    }
+                    if let hint = trouble.joinHint {
+                        Text(hint).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: 420)

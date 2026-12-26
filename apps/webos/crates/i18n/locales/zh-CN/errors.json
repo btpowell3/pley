@@ -1,4 +1,7 @@
 {
+  "start": {
+    "failed": "Pley 无法启动。请重启此设备，然后再打开 Pley。"
+  },
   "network": {
     "cancelled": "已取消",
     "timedOut": "未及时响应",

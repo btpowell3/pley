@@ -1244,8 +1244,10 @@ dependencies = [
  "pley-i18n",
  "pley-item",
  "pley-kit",
+ "pley-live",
  "pley-shell",
  "pley-ui",
+ "serde_json",
 ]
 
 [[package]]
@@ -1271,6 +1273,7 @@ dependencies = [
 name = "pley-i18n"
 version = "0.0.0"
 dependencies = [
+ "pley-base",
  "pley-i18n-macros",
  "serde_json",
 ]
@@ -1311,7 +1314,7 @@ dependencies = [
 
 [[package]]
 name = "pley-lg"
-version = "0.1.27"
+version = "0.1.28"
 dependencies = [
  "libc",
  "pley-base",
@@ -1346,6 +1349,7 @@ dependencies = [
  "pley-player-ui",
  "pley-shell",
  "pley-ui",
+ "serde_json",
 ]
 
 [[package]]
@@ -1353,6 +1357,7 @@ name = "pley-local"
 version = "0.0.0"
 dependencies = [
  "flate2",
+ "pley-base",
  "pley-core",
  "pley-fixtures",
  "pley-i18n",
@@ -1452,6 +1457,7 @@ dependencies = [
  "pley-kit",
  "pley-live",
  "pley-shell",
+ "pley-text",
  "pley-ui",
 ]
 

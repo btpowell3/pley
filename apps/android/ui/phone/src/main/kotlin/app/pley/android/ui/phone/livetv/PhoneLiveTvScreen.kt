@@ -68,12 +68,14 @@ import app.pley.android.model.LiveNames
 import app.pley.android.model.LiveProgram
 import app.pley.android.screens.livetv.ChannelPages
 import app.pley.android.screens.livetv.LivePage
+import app.pley.android.screens.livetv.LiveRecordingsViewModel
 import app.pley.android.screens.livetv.LiveTvEvent
 import app.pley.android.screens.livetv.LiveTvViewModel
 import app.pley.android.screens.livetv.LiveView
 import app.pley.android.ui.phone.R
 import app.pley.android.ui.phone.kit.EmptyState
 import app.pley.android.ui.phone.kit.ErrorState
+import app.pley.android.ui.phone.kit.PageTabs
 import app.pley.android.ui.phone.kit.PleyChip
 import app.pley.android.ui.phone.kit.PleyIconButton
 import app.pley.android.ui.phone.kit.PleyTopAppBar
@@ -85,17 +87,21 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Live TV on phones and tablets (the web's LiveTvPage):
- * "Live TV" with a button that switches between the guide and the
- * channels; the category in a picker (Favorites, Recently watched, All
- * channels, the groups); a search of names, numbers and what's on. The
- * guide is channels down and time across; the channels are cards. Both
- * load a page of channels at a time as they scroll, and open back at the
- * channel last watched. A channel plays at a tap; a program's details
- * open in a sheet, with Watch and the favorite.
+ * "Live TV" over its tabs, Guide, Channels and Recordings; the category in
+ * a picker (Favorites, Recently watched, All channels, the groups); a
+ * search of names, numbers and what's on. The guide is channels down and
+ * time across; the channels are cards. Both load a page of channels at a
+ * time as they scroll, and open back at the channel last watched. A
+ * channel plays at a tap; a program's details open in a sheet, with Watch
+ * and the favorite. Recordings ([PhoneRecordings]) lists what was recorded;
+ * without channels it is the only tab.
  */
 @Composable
-internal fun PhoneLiveTvScreen() {
-    val vm: LiveTvViewModel = viewModel(factory = LiveTvViewModel.Factory)
+internal fun PhoneLiveTvScreen(
+    vm: LiveTvViewModel = viewModel(factory = LiveTvViewModel.Factory),
+    /** The Recordings view's, when it isn't the app's (tests'). */
+    recordings: LiveRecordingsViewModel? = null,
+) {
     val page by vm.state.collectAsStateWithLifecycle()
     val channels by vm.channels.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
@@ -132,18 +138,21 @@ internal fun PhoneLiveTvScreen() {
             title = stringResource(R.string.livetv_title),
             onBack = navigator::back,
             scrolled = { page.view == LiveView.Channels && grid.canScrollBackward },
-            actions = {
-                val guide = page.view == LiveView.Guide
-                PleyIconButton(
-                    if (guide) PleyIcons.LayoutGrid else PleyIcons.CalendarDays,
-                    stringResource(if (guide) R.string.livetv_show_channels else R.string.livetv_show_guide),
-                    onClick = { vm.setView(if (guide) LiveView.Channels else LiveView.Guide) },
-                    modifier = Modifier.testTag(LIVE_TV_VIEW),
-                )
-            },
         )
         if (!page.allowed) {
             Message(stringResource(R.string.livetv_not_allowed_title), stringResource(R.string.livetv_not_allowed_body))
+            return@Column
+        }
+        val views = page.views
+        PageTabs(
+            labels = views.map { stringResource(viewLabel(it)) },
+            selected = views.indexOf(page.view),
+            onSelect = { vm.setView(views[it]) },
+            modifier = Modifier.testTag(LIVE_TV_VIEWS),
+            tabModifier = { Modifier.testTag(LIVE_TV_VIEW + views[it].name) },
+        )
+        if (page.view == LiveView.Recordings) {
+            if (recordings != null) PhoneRecordings(Modifier.weight(1f), recordings) else PhoneRecordings(Modifier.weight(1f))
             return@Column
         }
         Filters(
@@ -212,6 +221,13 @@ private fun Message(title: String, body: String) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         EmptyState(title = title, body = body, icon = PleyIcons.TvMinimal)
     }
+}
+
+/** A view's tab. */
+private fun viewLabel(view: LiveView): Int = when (view) {
+    LiveView.Guide -> R.string.livetv_guide
+    LiveView.Channels -> R.string.livetv_channels
+    LiveView.Recordings -> R.string.livetv_recordings
 }
 
 /** A category or search without channels: why, in its own words. */
@@ -496,7 +512,10 @@ private val CARD_MIN = 320.dp
 private val CARD_HEIGHT = 96.dp
 
 internal const val LIVE_TV_PAGE = "pley.live"
-internal const val LIVE_TV_VIEW = "pley.live.view"
+internal const val LIVE_TV_VIEWS = "pley.live.views"
+
+/** A view's tab, followed by its name: "pley.live.view.Recordings". */
+internal const val LIVE_TV_VIEW = "pley.live.view."
 internal const val LIVE_TV_CATEGORY = "pley.live.category"
 internal const val LIVE_TV_SEARCH = "pley.live.search"
 internal const val LIVE_TV_FOUND_GROUPS = "pley.live.found.groups"

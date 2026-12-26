@@ -49,10 +49,13 @@
         <!-- The server's event stream is up: what changes elsewhere is
              told, so pages showing requests need not ask on their own. -->
         <field id="eventsLive" type="boolean" />
-        <!-- The server has Live TV for the profile signed in (Home's menu
-             has it): the event stream says this Roku takes channels from
-             the user's remotes. -->
+        <!-- The server has Live TV channels for the profile signed in: the
+             event stream says this Roku takes channels from the user's
+             remotes, and Live TV shows its Guide and Channels. -->
         <field id="liveTv" type="boolean" />
+        <!-- The profile signed in sees recordings: Live TV has its
+             Recordings tab. -->
+        <field id="liveRecordings" type="boolean" />
         <!-- A language picked on this Roku ("fr"; "" for Automatic): with
              the globe before signing in, or in Settings on a server that
              keeps no account's language. The scene keeps it in the
@@ -63,8 +66,8 @@
              Language row is this Roku's while it is the one in use, though
              Settings closes. -->
         <field id="languageRefused" type="string" />
-        <!-- Home's libraries and whether the server has Live TV, as it loads
-             them: the rail's entries. -->
+        <!-- Home's libraries and whether Live TV shows (channels or
+             recordings), as it loads them: the rail's entries. -->
         <field id="railLibraries" type="array" />
         <field id="railLive" type="boolean" />
         <!-- A theme and an accent picked on this Roku ({ theme, accent },

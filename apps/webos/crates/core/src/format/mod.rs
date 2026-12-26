@@ -761,6 +761,9 @@ pub fn card_subtitle(item: &ItemSummary) -> String {
             .filter(|t| !t.is_empty())
             .collect::<Vec<_>>()
             .join(" · "),
+        // A book is known by its writers; its part by its book.
+        ItemKind::Audiobook => item.authors.join(", "),
+        ItemKind::Part => item.parent_title.clone().unwrap_or_default(),
         _ => String::new(),
     }
 }

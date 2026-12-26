@@ -105,6 +105,17 @@ class ItemViewModelTest {
     }
 
     @Test
+    fun `a Live TV recording's page is Live TV's Recordings`() = runTest(dispatcher) {
+        for (detail in listOf(movie().copy(liveRecording = true), ItemDetail(id = 2, libraryId = 9, kind = ItemKind.Episode, title = "The Return", parentId = 3, liveRecording = true))) {
+            val model = model(detail.id)
+            data.set(detail)
+            assertEquals(ItemUiState.Elsewhere(PleyKey.Recordings), model.state.value)
+            // Its details held in memory, no title's page shows for a frame first.
+            assertEquals(ItemUiState.Loading, ItemViewModel(data, launcher, capsGraph, detail.id, compute = dispatcher).state.value)
+        }
+    }
+
+    @Test
     fun `Resume plays from where it was left, with the chosen tracks`() = runTest(dispatcher) {
         val model = model(1)
         data.set(movie(positionMs = 60_000))

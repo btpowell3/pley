@@ -2,7 +2,17 @@
   "title": "直播电视",
   "tabs": {
     "guide": "节目指南",
-    "channels": "频道"
+    "channels": "频道",
+    "recordings": "录制"
+  },
+  "recordings": {
+    "recent": "最近录制",
+    "shows": "节目",
+    "films": "电影",
+    "emptyTitle": "还没有录制内容",
+    "emptyHint": "在 Pley 网页版的节目指南中录制的节目会显示在这里。",
+    "didntLoad": "录制内容未能加载",
+    "episodes_other": "{{count}} 集"
   },
   "page": {
     "failed": "直播电视加载失败",
@@ -75,9 +85,10 @@
     "backToGuide": "返回节目指南",
     "noChannel": "没有频道 {{number}}",
     "heldByYou": "你已在另一台设备上观看",
+    "recording": "录制中",
     "someoneElse": "其他人",
     "people_other": "{{count}} 人",
-    "connectionsWatching_other": "它的 {{count}} 个连接正在观看：",
+    "connectionsWatching_other": "它的 {{count}} 个连接正在使用：",
     "takeOver": "改在这里观看",
     "noneToTake": "正在观看的频道可以加入，或等其停止后再试。"
   },

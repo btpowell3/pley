@@ -44,6 +44,7 @@
     "person": "人物 {{id}}",
     "artist": "藝人 {{id}}",
     "album": "專輯 {{id}}",
+    "book": "有聲書 {{id}}",
     "discoverList": "發現：{{list}}",
     "discoverSearch": "在 TMDB 上：{{query}}",
     "title": "TMDB 上的 {{kind}} {{id}}",

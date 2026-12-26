@@ -7,6 +7,14 @@
     "markWatched": "Marquer comme vu",
     "markUnwatched": "Marquer comme non vu"
   },
+  "banner": {
+    "newIn": "Nouveau dans {{library}}",
+    "new": "Nouveau",
+    "onList": "Dans votre liste",
+    "topRatedIn": "Mieux notés dans {{library}}",
+    "topRated": "Mieux notés",
+    "turns": "Titre {{at}} sur {{total}}"
+  },
   "seeAll": "Tout voir",
   "nothingToPlay": "Rien à lire",
   "states": {

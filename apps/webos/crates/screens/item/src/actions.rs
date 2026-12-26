@@ -32,6 +32,7 @@ pub enum ItemAction {
     MarkWatched,
     MarkUnwatched,
     RemoveFromContinueWatching,
+    RemoveFromContinueListening,
     AddToMyList,
     RemoveFromMyList,
     AddToPlaylist,
@@ -50,6 +51,7 @@ impl ItemAction {
             ItemAction::MarkWatched => t!("item.hero.markWatched"),
             ItemAction::MarkUnwatched => t!("item.hero.markUnwatched"),
             ItemAction::RemoveFromContinueWatching => t!("item.actions.removeFromContinueWatching"),
+            ItemAction::RemoveFromContinueListening => t!("item.actions.removeFromContinueListening"),
             ItemAction::AddToMyList => t!("item.hero.addToMyList"),
             ItemAction::RemoveFromMyList => t!("item.actions.removeFromMyList"),
             ItemAction::AddToPlaylist => t!("item.hero.addToPlaylist"),
@@ -66,7 +68,7 @@ impl ItemAction {
             ItemAction::FromStart => Icon::RotateCcw,
             ItemAction::MarkWatched => Icon::CircleCheck,
             ItemAction::MarkUnwatched => Icon::EyeOff,
-            ItemAction::RemoveFromContinueWatching => Icon::X,
+            ItemAction::RemoveFromContinueWatching | ItemAction::RemoveFromContinueListening => Icon::X,
             ItemAction::AddToMyList => Icon::BookmarkPlus,
             ItemAction::RemoveFromMyList => Icon::BookmarkMinus,
             ItemAction::AddToPlaylist => Icon::ListPlus,
@@ -76,10 +78,12 @@ impl ItemAction {
     }
 }
 
-/// A title's actions, in order (`itemActions`, `ItemActions.kt:67-89`): music opens its page; in
-/// progress, Resume and Play from start, else Play; watched or not; out of Continue Watching when
-/// opened from it; My List (movies and shows, when known); a playlist (not extras); its show and
-/// season. `in_panel`: the title's page's panel, which leaves out Continue Watching and My List.
+/// A title's actions, in order (`itemActions`, `ItemActions.kt:67-89`): music and books open their
+/// page; in progress, Resume and Play from start, else Play; watched or not; out of Continue
+/// Watching, or a book out of Continue Listening, when opened from it; My List (movies and shows,
+/// when known); a playlist (not extras, nor books, whose parts the server refuses there); its show
+/// and season. `in_panel`: the title's page's panel, which leaves out Continue Watching and My
+/// List.
 pub fn item_actions(
     item: &ItemSummary,
     in_my_list: Option<bool>,
@@ -88,7 +92,7 @@ pub fn item_actions(
 ) -> Vec<ItemAction> {
     let mut out = Vec::new();
     match item.kind {
-        ItemKind::Artist | ItemKind::Album | ItemKind::Track => out.push(ItemAction::Open),
+        kind if kind.square() => out.push(ItemAction::Open),
         ItemKind::Unknown => {}
         _ if page::in_progress(item) => out.extend([ItemAction::Resume, ItemAction::FromStart]),
         _ => out.push(ItemAction::Play),
@@ -97,7 +101,11 @@ pub fn item_actions(
         out.push(if page::watched(item) { ItemAction::MarkUnwatched } else { ItemAction::MarkWatched });
     }
     if continue_watching && !in_panel {
-        out.push(ItemAction::RemoveFromContinueWatching);
+        out.push(if item.kind.book() {
+            ItemAction::RemoveFromContinueListening
+        } else {
+            ItemAction::RemoveFromContinueWatching
+        });
     }
     if item.kind.listable()
         && !in_panel
@@ -105,7 +113,7 @@ pub fn item_actions(
     {
         out.push(if listed { ItemAction::RemoveFromMyList } else { ItemAction::AddToMyList });
     }
-    if !matches!(item.kind, ItemKind::Extra | ItemKind::Unknown) {
+    if !matches!(item.kind, ItemKind::Extra | ItemKind::Unknown) && !item.kind.book() {
         out.push(ItemAction::AddToPlaylist);
     }
     let show = match item.kind {
@@ -150,7 +158,9 @@ pub fn effect(action: ItemAction, item: &ItemSummary) -> Effect {
         ItemAction::FromStart => play(true),
         ItemAction::MarkWatched => Effect::Change(Change::Watched { id: item.id, watched: true }),
         ItemAction::MarkUnwatched => Effect::Change(Change::Watched { id: item.id, watched: false }),
-        ItemAction::RemoveFromContinueWatching => Effect::Change(Change::HideFromContinueWatching { id: item.id }),
+        ItemAction::RemoveFromContinueWatching | ItemAction::RemoveFromContinueListening => {
+            Effect::Change(Change::HideFromContinueWatching { id: item.id })
+        }
         ItemAction::AddToMyList => Effect::Change(Change::MyList { id: item.id, on: true }),
         ItemAction::RemoveFromMyList => Effect::Change(Change::MyList { id: item.id, on: false }),
         ItemAction::AddToPlaylist => {
@@ -559,6 +569,20 @@ mod tests {
             effect(ItemAction::RemoveFromContinueWatching, &episode),
             Effect::Change(Change::HideFromContinueWatching { id: 5 })
         );
+    }
+
+    #[test]
+    fn a_book_opens_its_page_and_leaves_continue_listening() {
+        let book = item(ItemKind::Audiobook);
+        assert_eq!(item_actions(&book, Some(false), false, false), [ItemAction::Open]);
+        let actions = item_actions(&book, Some(false), true, false);
+        assert_eq!(actions, [ItemAction::Open, ItemAction::RemoveFromContinueListening]);
+        assert_eq!(effect(ItemAction::Open, &book), Effect::Open(Route::Book { id: 5 }));
+        let hidden = Effect::Change(Change::HideFromContinueWatching { id: 5 });
+        assert_eq!(effect(ItemAction::RemoveFromContinueListening, &book), hidden);
+        // A part, from history, opens its book.
+        let part = ItemSummary { parent_id: Some(9), ..item(ItemKind::Part) };
+        assert_eq!(effect(ItemAction::Open, &part), Effect::Open(Route::Book { id: 9 }));
     }
 
     #[test]

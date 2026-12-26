@@ -2,7 +2,8 @@
   "title": "TV en direct",
   "tabs": {
     "guide": "Guide",
-    "channels": "Chaînes"
+    "channels": "Chaînes",
+    "recordings": "Enregistrements"
   },
   "categories": {
     "title": "Catégories",
@@ -110,6 +111,7 @@
     "stoppedByAdmin": "La TV en direct a été arrêtée par l’administrateur du serveur.",
     "stoppedElsewhere": "La TV en direct a été arrêtée depuis un autre appareil.",
     "you": "Vous, sur un autre appareil",
+    "recording": "Enregistrement",
     "someoneElse": "Quelqu’un d’autre",
     "people_one": "{{count, number}} personne",
     "people_many": "{{count, number}} de personnes",
@@ -118,5 +120,16 @@
     "connectionsWatching_many": "Ses {{count, number}} de connexions diffusent :",
     "connectionsWatching_other": "Ses {{count, number}} connexions diffusent :",
     "joinHint": "Vous pouvez rejoindre une chaîne déjà regardée, ou réessayer quand l’une d’elles est arrêtée."
+  },
+  "recordings": {
+    "recent": "Enregistrés récemment",
+    "shows": "Émissions",
+    "films": "Films",
+    "emptyTitle": "Rien n’est encore enregistré",
+    "emptyHint": "Les programmes enregistrés depuis le guide de l’app web de Pley s’affichent ici.",
+    "didntLoad": "Les enregistrements ne se sont pas chargés",
+    "episodes_one": "{{count, number}} épisode",
+    "episodes_many": "{{count, number}} d’épisodes",
+    "episodes_other": "{{count, number}} épisodes"
   }
 }

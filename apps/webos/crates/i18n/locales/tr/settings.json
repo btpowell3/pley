@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "Kalite",
+    "refresh": {
+      "label": "Yenileme hızını eşleştir",
+      "auto": "Otomatik",
+      "autoHint": "10 dakika veya daha uzun videolar için",
+      "always": "Her zaman",
+      "alwaysHint": "Tüm videolar için",
+      "off": "Kapalı",
+      "offHint": "TV kendi yenileme hızını korur"
+    },
+    "dolbyVisionHint": "Kapalıyken HDR10 olarak oynatılır",
     "autoplay": "Sonraki bölümü kendiliğinden oynat",
     "autoplayHint": "10 saniyelik geri sayımdan sonra",
     "details": "Oynatma ayrıntıları",
@@ -78,6 +88,16 @@
     "subtitleBackground": "Altyazı arka planı",
     "subtitleFont": "Altyazı yazı tipi",
     "subtitlePosition": "Altyazı konumu",
+    "banner": {
+      "label": "Ana sayfa bandı",
+      "hint": "Ana sayfanın üstünde öne çıkan içerikler",
+      "resume": "Sırada izlenecek",
+      "resumeHint": "Kaldığınız yerden devam edeceğiniz içerik",
+      "featured": "Öne çıkan içerikler",
+      "featuredHint": "Sırayla yeniler, listeniz ve en beğenilenler",
+      "off": "Kapalı",
+      "offHint": "Ana sayfa satırlarla açılır"
+    },
     "reduceMotion": "Hareketi azalt",
     "reduceMotionHint": "Yakınlaştırma, kaydırma ya da solma yok: her şey yerinde değişir",
     "sizes": {
@@ -150,6 +170,8 @@
   "diagnostics": {
     "open": "Tanılamayı aç",
     "openValue": "Bu TV’nin neyi çözüp gösterdiği ve nedeni",
+    "frameRate": "Kare hızını göster",
+    "frameRateHint": "Bir şey hareket ederken üstte: saniyedeki kare sayısı, en uzun kare ve geciken kareler",
     "thisTv": "Bu TV",
     "app": "Uygulama",
     "plays": "Neleri oynatıyor",

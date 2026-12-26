@@ -8,6 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.26] - 2026-12-23
+
+### Added
+
+- Live TV has Recordings, beside Guide and Channels, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
+
 ## [0.1.25] - 2026-12-22
 
 ### Fixed
@@ -906,7 +913,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17

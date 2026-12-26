@@ -23,6 +23,8 @@
 //!
 //! Budgets start over after 5 s of playback and on Retry.
 
+use std::collections::VecDeque;
+
 use pley_core::model::{PlaybackMethod, PlaybackMode};
 use pley_i18n::t;
 
@@ -339,10 +341,12 @@ pub fn failure_text(failure: Failure, detail: Option<&str>) -> String {
 
 /// Dropped frames, sampled every 2 s while playing (the Android app's
 /// `StruggleMeter`): struggling when more than 1 % of the frames of a 10 s
-/// window were dropped. Counts that go back (a new decoder) restart it.
+/// window were dropped, or 10 in a row. Counts that go back (a new decoder)
+/// restart it.
 #[derive(Clone, Debug, Default)]
 pub struct StruggleMeter {
-    samples: Vec<(i64, u64, u64)>,
+    /// When, the frames dropped, all of them, and the most dropped in a row.
+    samples: VecDeque<(i64, u64, u64, u64)>,
 }
 
 impl StruggleMeter {
@@ -350,35 +354,34 @@ impl StruggleMeter {
     pub const WINDOW_MS: i64 = 10_000;
     /// More than this share of frames dropped is struggling.
     pub const SHARE: f64 = 0.01;
+    /// So are this many in a row.
+    pub const RUN: u64 = 10;
 
-    /// A sample of the decoder's counters at `at` ms; whether it struggles now.
-    pub fn sample(&mut self, at: i64, dropped: u64, total: u64) -> bool {
-        if let Some(&(_, d, t)) = self.samples.last()
-            && (dropped < d || total < t)
-        {
+    /// A sample of the decoder's counters at `at` ms, `longest` the most frames it dropped in a
+    /// row (none when it can't say); whether it struggles now.
+    pub fn sample(&mut self, at: i64, dropped: u64, total: u64, longest: Option<u64>) -> bool {
+        if self.samples.back().is_some_and(|&(_, d, t, _)| dropped < d || total < t) {
             self.samples.clear();
         }
-        self.samples.push((at, dropped, total));
-        while self.samples.len() > 1 && at - self.samples[0].0 > Self::WINDOW_MS {
-            self.samples.remove(0);
+        let run = longest.unwrap_or(0);
+        let before = self.samples.front().map(|s| s.3);
+        self.samples.push_back((at, dropped, total, run));
+        if run >= Self::RUN && before.is_some_and(|b| run > b) {
+            return true;
         }
-        let (first_at, first_dropped, first_total) = self.samples[0];
-        if at - first_at < Self::WINDOW_MS - 2_000 {
+        while self.samples.len() > 2 && self.samples[1].0 <= at - Self::WINDOW_MS {
+            self.samples.pop_front();
+        }
+        let (first_at, first_dropped, first_total, _) = self.samples[0];
+        if at - first_at < Self::WINDOW_MS {
             return false;
         }
         let frames = total.saturating_sub(first_total);
         let drops = dropped.saturating_sub(first_dropped);
-        if frames == 0 {
-            return false;
-        }
-        if drops as f64 / frames as f64 > Self::SHARE {
-            self.samples.clear();
-            return true;
-        }
-        false
+        frames > 0 && drops as f64 / frames as f64 > Self::SHARE
     }
 
-    /// Starts over.
+    /// A new decoder, a seek or a pause: the next window starts afresh.
     pub fn reset(&mut self) {
         self.samples.clear();
     }
@@ -578,13 +581,44 @@ mod tests {
     }
 
     #[test]
-    fn the_struggle_meter_needs_eight_seconds_over_one_percent() {
+    fn over_1_percent_dropped_in_10_s_struggles_and_1_percent_or_less_doesnt() {
         let mut m = StruggleMeter::default();
-        assert!(!m.sample(0, 0, 0));
-        assert!(!m.sample(2_000, 1, 50));
-        assert!(!m.sample(6_000, 3, 150));
-        assert!(m.sample(8_000, 5, 200));
-        // Counters that go back start it over.
-        assert!(!m.sample(10_000, 0, 10));
+        assert!(!m.sample(0, 0, 0, None));
+        assert!(!m.sample(5_000, 2, 120, None));
+        // 240 frames over 10 s, 2 dropped: under 1 %.
+        assert!(!m.sample(10_000, 2, 240, None));
+        // The next 10 s: 240 frames, 5 dropped.
+        assert!(!m.sample(15_000, 4, 360, None));
+        assert!(m.sample(20_000, 7, 480, None));
+    }
+
+    #[test]
+    fn the_struggle_meter_needs_10_s_of_samples() {
+        let mut m = StruggleMeter::default();
+        assert!(!m.sample(0, 0, 0, None));
+        assert!(!m.sample(9_000, 50, 150, None));
+        assert!(m.sample(10_000, 50, 160, None));
+    }
+
+    #[test]
+    fn ten_frames_dropped_in_a_row_struggle_at_once() {
+        let mut m = StruggleMeter::default();
+        assert!(!m.sample(0, 0, 0, Some(3)));
+        assert!(!m.sample(2_000, 9, 60, Some(9)));
+        assert!(m.sample(4_000, 19, 120, Some(10)));
+        // A run from before counting began is no news.
+        m.reset();
+        assert!(!m.sample(6_000, 19, 180, Some(10)));
+        assert!(!m.sample(8_000, 19, 240, Some(10)));
+    }
+
+    #[test]
+    fn counts_that_start_over_with_a_new_decoder_start_the_window_over() {
+        let mut m = StruggleMeter::default();
+        assert!(!m.sample(0, 100, 1_100, None));
+        assert!(!m.sample(10_000, 0, 10, None));
+        assert!(!m.sample(15_000, 0, 120, None));
+        m.reset();
+        assert!(!m.sample(20_000, 50, 290, None));
     }
 }

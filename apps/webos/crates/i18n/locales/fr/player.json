@@ -47,7 +47,7 @@
   },
   "speed": {
     "normal": "Normale",
-    "notOffered": "Indisponible sur cette TV : elle ne lit qu’à vitesse normale."
+    "notOffered": "Ce son n’est lu qu’à vitesse normale."
   },
   "quality": {
     "original": "Original",
@@ -79,6 +79,9 @@
     "position": "Position des sous-titres",
     "sync": "Synchronisation",
     "syncHint": "OK pour réinitialiser"
+  },
+  "audio": {
+    "delay": "Décalage audio"
   },
   "find": {
     "searching": "Recherche…",
@@ -178,7 +181,18 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "Perdues",
     "buffer": "Tampon",
-    "secondsAhead": "{{seconds}} s d’avance"
+    "secondsAhead": "{{seconds}} s d’avance",
+    "display": "Écran",
+    "displayMode": "{{width}}×{{height}} à {{hz}} Hz",
+    "displaySwitched": "Adapté à la vidéo",
+    "displayKept": "Inchangé",
+    "hdrOutput": "Sortie HDR",
+    "hdrOn": "Activée ({{range}})",
+    "hdrSdr": "Désactivée, la vidéo est en SDR",
+    "hdrUnsupported": "Désactivée, {{range}} affiché en SDR",
+    "audioOutput": "Sortie audio",
+    "passedThrough": "Transmis tel quel en {{codec}}",
+    "decodedHere": "Décodé par cette TV"
   },
   "music": {
     "offline": "Impossible de joindre le serveur.",

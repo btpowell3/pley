@@ -9,7 +9,8 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use common::{Heard, TestApp, device, fixtures, http, registry, sign_in, store};
-use pley_core::store::snapshot_keys;
+use pley_core::DeviceEvent;
+use pley_core::store::{PassthroughChoice, PassthroughFormat, Settings, snapshot_keys};
 use pley_fixtures::{Mode, ServerEvent, ids};
 use pley_shell::{AppEvent, Load, OFFLINE_ASK, OFFLINE_NOTICE, Resource, Route};
 
@@ -67,6 +68,30 @@ fn answers_show_saved_first_then_fresh() {
 }
 
 #[test]
+fn home_that_comes_before_who_is_watching_is_saved_once_that_is_known() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, ids::ALEX, &store, &http);
+    let tasks = pley_core::Tasks::new(pley_base::Waker::noop());
+    let mut state = pley_shell::AppState::new(device, store, http, tasks);
+    let start = Instant::now();
+    let until = |state: &mut pley_shell::AppState, done: &dyn Fn(&pley_shell::AppState) -> bool| {
+        while !done(state) {
+            assert!(start.elapsed() < Duration::from_secs(20), "it never came");
+            state.update(start.elapsed().as_secs_f64());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    state.load_home();
+    until(&mut state, &|s| s.home().is_some());
+    assert_eq!(state.profile(), None);
+    state.load_account();
+    let (snapshots, url) = (state.snapshots().clone(), server.url().to_string());
+    until(&mut state, &|_| snapshots.read(&url, ids::ALEX, snapshot_keys::HOME).is_some());
+}
+
+#[test]
 fn server_events_drive_refreshes_gathered_and_held_while_playing() {
     let server = fixtures();
     let heard: Heard = Rc::new(RefCell::new(Vec::new()));
@@ -118,6 +143,25 @@ fn server_events_drive_refreshes_gathered_and_held_while_playing() {
 }
 
 #[test]
+fn a_change_while_live_tvs_summary_is_on_its_way_is_asked_for_after_it() {
+    let server = fixtures();
+    let mut app = signed_in_app(&server, &Rc::new(RefCell::new(Vec::new())));
+    assert!(app.until(|app| app.state.connected()), "the events never connected");
+    app.settle();
+    assert!(app.state.live().is_some_and(|l| l.has_recordings));
+    // An answer made while there were recordings, and still on its way when the last one goes.
+    server.set_mode(Mode::Slow).unwrap();
+    app.state.load_live();
+    std::thread::sleep(Duration::from_millis(300));
+    server.set_mode(Mode::Normal).unwrap();
+    server.set_live_recordings(Vec::new());
+    assert!(
+        app.until(|app| app.state.live().is_some_and(|l| !l.has_recordings)),
+        "the summary from before the change stayed"
+    );
+}
+
+#[test]
 fn the_server_out_of_reach_shows_what_was_saved_and_comes_back() {
     let server = fixtures();
     let heard: Heard = Rc::new(RefCell::new(Vec::new()));
@@ -161,6 +205,40 @@ fn signing_out_forgets_the_sign_in_and_what_was_saved() {
     assert!(app.state.me().is_none() && app.state.home().is_none());
     let url = server.url().to_string();
     assert_eq!(app.state.start_route(), Route::Link { server: url });
+}
+
+#[test]
+fn a_setting_the_capabilities_depend_on_has_them_reported_again() {
+    let server = fixtures();
+    let heard: Heard = Rc::new(RefCell::new(Vec::new()));
+    let mut app = signed_in_app(&server, &heard);
+    let changes: [fn(&mut Settings); 2] =
+        [|s| s.without_dolby_vision = true, |s| s.passthrough.set(PassthroughFormat::Dts, PassthroughChoice::Off)];
+    for change in changes {
+        app.state.probe_caps(false);
+        app.settle();
+        app.state.update_settings(|s| s.reduce_motion = !s.reduce_motion);
+        assert!(app.state.caps().is_some(), "another setting forgot the report");
+        app.state.update_settings(change);
+        assert!(app.state.caps().is_none(), "the report from before the change is still used");
+    }
+}
+
+#[test]
+fn another_tv_has_the_capabilities_reported_again() {
+    let server = fixtures();
+    let heard: Heard = Rc::new(RefCell::new(Vec::new()));
+    let mut app = signed_in_app(&server, &heard);
+    let plugged = |app: &mut TestApp| {
+        app.shell.deliver(AppEvent::Device(DeviceEvent::Display), &mut app.state, &mut app.ui, app.time);
+    };
+    app.state.probe_caps(false);
+    app.settle();
+    assert!(app.state.caps().is_some());
+    plugged(&mut app);
+    assert!(app.state.caps().is_none(), "the report of the TV before is still used");
+    app.settle();
+    assert!(app.state.caps().is_some(), "the new TV isn't reported");
 }
 
 #[test]
@@ -223,6 +301,52 @@ fn a_sign_in_the_server_ended_goes_back_to_its_code_screen() {
     assert!(!app.state.signed_in());
     assert!(!app.state.listening());
     assert!(heard.borrow().iter().any(|(_, e)| *e == AppEvent::SignedOut));
+    // Whoever signs in next is maybe someone else: nothing of the last profile is theirs.
+    let nothing = |s: &pley_shell::AppState| {
+        s.profile().is_none() && s.me().is_none() && s.libraries().is_none() && s.home().is_none()
+    };
+    assert!(nothing(&app.state), "the last profile's still shows");
+    let (store, http) = (app.state.store().clone(), app.state.http().clone());
+    sign_in(&server, ids::SAM, &store, &http);
+    app.state.signed_in_now();
+    assert!(nothing(&app.state));
+    app.settle();
+    assert_eq!(app.state.me().map(|m| m.name.as_str()), Some("Sam"));
+    assert_eq!(app.state.profile(), Some(ids::SAM));
+}
+
+/// The app closed as a sign-in for someone else came: it starts on what it saved for the last
+/// profile, until the server says who it is.
+#[test]
+fn a_start_as_another_profile_than_the_last_keeps_the_two_apart() {
+    let server = fixtures();
+    let heard: Heard = Rc::new(RefCell::new(Vec::new()));
+    let device = device();
+    let (store, http) = (store(&device), http());
+    let start = |profile: i64| {
+        sign_in(&server, profile, &store, &http);
+        TestApp::new(device.clone(), store.clone(), http.clone(), registry(&heard, &[]))
+    };
+    let url = server.url().to_string();
+    let mut app = start(ids::ALEX);
+    app.settle();
+    let snapshots = app.state.snapshots().clone();
+    let kept = |profile: i64| snapshots.read(&url, profile, snapshot_keys::HOME);
+    assert!(app.until(|_| kept(ids::ALEX).is_some()));
+    let alex = kept(ids::ALEX);
+    drop(app);
+
+    // Home comes before who is watching.
+    server.hold_back("/api/libraries");
+    let mut app = start(ids::SAM);
+    assert_eq!(app.state.profile(), Some(ids::ALEX));
+    assert!(app.until(|a| a.state.home_fresh()));
+    server.let_go();
+    assert!(app.until(|a| a.state.profile() == Some(ids::SAM)), "the profile didn't follow");
+    assert!(!app.state.profile_gate_passed(), "who is watching counts as answered");
+    assert!(app.until(|_| kept(ids::SAM).is_some()), "Sam's Home wasn't saved");
+    assert_eq!(app.state.me().map(|m| m.name.as_str()), Some("Sam"));
+    assert_eq!(kept(ids::ALEX), alex, "Sam's Home was saved as Alex's");
 }
 
 /// A registry that counts the pages it makes, by route name.

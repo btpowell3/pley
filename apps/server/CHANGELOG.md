@@ -9,6 +9,22 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.34] - 2026-12-23
+
+### Added
+
+- Live TV records, as a beta you turn on in Settings > Live TV > Recording: a
+  program from the guide, or every new episode of a series. Recordings stay
+  under Live TV, in Pley's data folder or a folder you choose (Settings
+  checks Pley can write there), and play from Live TV's Recordings tab,
+  never in your libraries. Settings also say who may record (administrators
+  by default), who sees others' recordings, the extra time recorded before
+  and after, the free space to keep and the most space recordings take
+  (both Automatic unless you choose a size), how many days they're kept,
+  and whether watched and old ones are deleted to make room. Anyone who
+  records keeps the recordings they want and deletes their own, and a
+  series can keep only its latest few.
+
 ### Fixed
 
 - A library added just as the server starts is scanned once, not twice.
@@ -19,6 +35,10 @@ describes how they are made.
   it when their metadata is refreshed.
 - A Live TV channel whose stream stands still is connected to again, or says
   it can't play, instead of staying frozen.
+- Players paused on a Live TV channel no longer keep the server from
+  answering anyone else.
+- Channels stay in favorites, hidden or renamed when a Live TV source's
+  address or password changes.
 - Taking Live TV away from an account, or signing a device out, stops what
   it's watching.
 - Live TV no longer goes over the limit on hardware sessions: more channels
@@ -30,6 +50,9 @@ describes how they are made.
   come back.
 - A library asked to be scanned again during a scan shows as scanning until
   the second scan is done.
+- A `.ts`, `.m2ts` or `.mpg` file played in a browser without converting its
+  video starts at the right picture after a seek or a resume, not a few
+  seconds later.
 - When a disk or share drops out while a file's seek previews are being
   made, they are made again later.
 
@@ -1737,7 +1760,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20

@@ -1,5 +1,7 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
+use pley_base::Product;
+use pley_base::product::with_product;
 use serde_json::Value;
 
 use crate::numbers::{group, write_decimal};
@@ -211,6 +213,32 @@ fn every_language_has_every_word_with_the_same_values() {
             assert!(english.contains_key(key) || counted.contains(base), "{code} has {key}, which English hasn't");
         }
     }
+}
+
+/// Pley for Xbox's own words are for words the interface has, with the same values.
+#[test]
+fn xbox_has_its_own_words_for_the_interfaces() {
+    // Whether some language says it another way there: "the Xbox" is feminine in German, so a
+    // word English says alike needs one of its own.
+    let mut differs = BTreeMap::<String, bool>::new();
+    for language in Language::ALL {
+        let words = crate::read(language);
+        for (key, text) in words.iter().filter_map(|(k, t)| Some((k.strip_prefix("xbox.")?, t))) {
+            let shared = words.get(key).unwrap_or_else(|| panic!("{} has xbox.{key}, but no {key}", language.code()));
+            assert_eq!(names(text), names(shared), "{} {key}", language.code());
+            *differs.entry(key.to_owned()).or_default() |= text != shared;
+        }
+    }
+    assert!(!differs.is_empty());
+    for (key, differs) in &differs {
+        assert!(differs, "every language says {key} alike everywhere");
+    }
+    assert_eq!(t!("signin.servers.forgetHint"), "Hold OK on a saved server to forget it.");
+    with_product(Product::Xbox, || {
+        assert_eq!(t!("signin.servers.forgetHint"), "Hold A on a saved server to forget it.");
+        assert_eq!(t!("signin.servers.title"), "Choose your server");
+        assert_eq!(crate::lookup("xbox.signin.servers.forgetHint"), None);
+    });
 }
 
 #[test]
@@ -501,8 +529,8 @@ fn polish_counts_take_their_four_forms() {
         assert_eq!(movies(12_345), "12\u{A0}345 filmów");
         assert_eq!(t!("history.time.agoMinute", count = 1), "1 minutę temu");
         assert_eq!(t!("history.time.inHour", count = 3), "za 3 godziny");
-        assert_eq!(t!("livetv.player.connectionsWatching", count = 2), "2 połączenia odtwarzają:");
-        assert_eq!(t!("livetv.player.connectionsWatching", count = 5), "5 połączeń odtwarza:");
+        assert_eq!(t!("livetv.player.people", count = 2), "2 osoby");
+        assert_eq!(t!("livetv.player.people", count = 5), "5 osób");
     });
 }
 

@@ -6,8 +6,6 @@
         <item quantity="many">%1$,d de chaînes</item>
         <item quantity="other">%1$,d chaînes</item>
     </plurals>
-    <string name="livetv_show_guide">Afficher le guide des programmes</string>
-    <string name="livetv_show_channels">Afficher les chaînes</string>
     <string name="livetv_search">Rechercher des chaînes, des groupes et des programmes</string>
     <string name="livetv_search_clear">Effacer</string>
     <string name="livetv_failed">Impossible de charger la TV en direct</string>
@@ -85,6 +83,7 @@
         <item quantity="many">%1$d de connexions en cours :</item>
         <item quantity="other">%1$d connexions en cours :</item>
     </plurals>
+    <string name="live_player_recording">Enregistrement</string>
     <string name="live_player_held_by_you">Vous, sur un autre appareil</string>
     <plurals name="live_player_held_by_people">
         <item quantity="one">%1$d personne</item>
@@ -100,4 +99,13 @@
     <string name="live_player_unavailable">%1$s est indisponible</string>
     <string name="live_player_offline">Impossible de joindre votre serveur</string>
     <string name="live_player_failed">%1$s n’a pas démarré</string>
+    <string name="livetv_guide">Guide</string>
+    <string name="livetv_channels">Chaînes</string>
+    <string name="livetv_recordings">Enregistrements</string>
+    <string name="livetv_recordings_recent">Enregistrés récemment</string>
+    <string name="livetv_recordings_shows">Émissions</string>
+    <string name="livetv_recordings_films">Films</string>
+    <string name="livetv_recordings_empty_title">Rien n’est encore enregistré</string>
+    <string name="livetv_recordings_empty_hint">Les programmes enregistrés depuis le guide de l’app web de Pley s’affichent ici.</string>
+    <string name="livetv_recordings_failed">Les enregistrements ne se sont pas chargés</string>
 </resources>

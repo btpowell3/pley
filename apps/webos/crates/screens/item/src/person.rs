@@ -12,7 +12,7 @@ use pley_i18n::t;
 use pley_kit::{ColumnState, Row, RowColumn, RowState, Section, TileKind};
 use pley_shell::{AppCx, AppEvent, Chrome, Load, Resource, Screen};
 use pley_ui::theme::{self, radius};
-use pley_ui::{Id, ImageOpts, Ui};
+use pley_ui::{Id, ImageOpts, Ui, avatar};
 
 use crate::common::{self, ArtKind, TileData};
 use crate::words;
@@ -134,7 +134,7 @@ impl PersonScreen {
         // the circle alone.
         let shown = self.photo.as_ref().map(|req| ui.image_state(req, pley_base::Priority::Visible));
         if self.photo.is_none() {
-            let initials = words::initials(&page.name);
+            let initials = avatar::initials(&page.name);
             let size = ui.measure(&initials, &theme::PAGE_TITLE, &TextOpts::default());
             let at = Point::new(photo.center().x - size.w / 2.0, photo.center().y - size.h / 2.0);
             ui.text(at, &initials, &theme::PAGE_TITLE, &TextOpts::default(), theme::fg().alpha(0.8));

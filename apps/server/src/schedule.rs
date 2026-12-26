@@ -378,7 +378,9 @@ macro_rules! soon_titles {
                  SELECT 1 FROM items w JOIN user_item_state u ON u.item_id = w.id
                   WHERE w.grandparent_id = e.grandparent_id AND (u.watched = 1 OR u.position_ms > 0))
             UNION
-            SELECT id FROM (SELECT id FROM items WHERE kind = 'movie' AND added_at > ?2 ORDER BY added_at DESC LIMIT 20)
+            SELECT id FROM (SELECT id FROM items WHERE kind = 'movie' AND added_at > ?2
+                             AND library_id NOT IN (SELECT id FROM libraries WHERE kind = 'recordings')
+                            ORDER BY added_at DESC LIMIT 20)
         ) "
     };
 }

@@ -8,6 +8,7 @@ license = "AGPL-3.0-only"
 publish = false
 
 [dependencies]
+pley-base = { path = "../base" }
 pley-core = { path = "../core" }
 pley-player = { path = "../player" }
 pley-subs = { path = "../subs" }

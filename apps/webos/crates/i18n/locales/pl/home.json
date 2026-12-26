@@ -7,6 +7,14 @@
     "markWatched": "Oznacz jako obejrzane",
     "markUnwatched": "Oznacz jako nieobejrzane"
   },
+  "banner": {
+    "newIn": "Nowość w bibliotece {{library}}",
+    "new": "Nowość",
+    "onList": "Na twojej liście",
+    "topRatedIn": "Najwyżej oceniane w bibliotece {{library}}",
+    "topRated": "Najwyżej oceniane",
+    "turns": "Tytuł {{at}} z {{total}}"
+  },
   "seeAll": "Pokaż wszystko",
   "nothingToPlay": "Nic do odtworzenia",
   "states": {

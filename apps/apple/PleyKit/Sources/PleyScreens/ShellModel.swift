@@ -79,6 +79,8 @@ public enum Screen: Hashable, Codable, Sendable {
     case downloads, downloadSettings
     /// Live TV, opened from Libraries on iPhone.
     case liveTv
+    /// A show of Live TV's recordings, by its group.
+    case recordingShow(String)
     /// Requests: Discover's page, TMDB's titles matching a search (See
     /// all), one of Discover's lists whole (a row's See all, on Apple TV),
     /// a title's page (its season picker open with `pick`), and the list of
@@ -189,7 +191,8 @@ public final class ShellModel: ObservableObject {
     /// Apple TV's rail entries.
     @Published public private(set) var libraries: [Library] = []
     /// Live TV on the open server for this profile (`GET /api/live`);
-    /// `nil` while not known. It shows when it is `available`.
+    /// `nil` while not known. It shows when it is `available` or the
+    /// profile has recordings (`RecordingRules.showsLiveTv`).
     @Published public private(set) var liveTv: LiveSummary?
     /// The ways into requests (Discover, and Your requests or Requests with
     /// its number), from the summary; `none` while not known.
@@ -279,8 +282,11 @@ public final class ShellModel: ObservableObject {
         [.home] + (showsLiveTv ? [.liveTv] : []) + [.search, .playlists] + libraries.map { .library($0.id) }
     }
 
-    /// Whether Live TV shows: open to this profile, with channels.
-    public var showsLiveTv: Bool { liveTv?.available == true }
+    /// Whether Live TV shows: open to this profile with channels, or with recordings to play.
+    public var showsLiveTv: Bool { RecordingRules.showsLiveTv(liveTv) }
+
+    /// Whether Live TV has channels: this device takes them from a remote.
+    public var hasChannels: Bool { liveTv?.available == true }
 
     /// Apple TV's rail entry for the section showing: its own, or for a
     /// library past the first `railLibraries`, which has none, Libraries,
@@ -449,6 +455,14 @@ public final class ShellModel: ObservableObject {
         guard var path = paths[section], !path.isEmpty else { return }
         path.removeLast()
         paths[section] = path
+    }
+
+    /// `screen` off the section it is on top of, showing or not: what it
+    /// showed is gone.
+    public func close(_ screen: Screen) {
+        for (section, path) in paths where path.last == screen {
+            paths[section] = Array(path.dropLast())
+        }
     }
 
     /// The section showing, back at its start.

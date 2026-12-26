@@ -134,7 +134,7 @@ class ItemViewModel(
      * The one page made on the calling thread: nothing is waited for.
      */
     private fun heldPage(): ItemUiState {
-        val d = data.items.held(itemId) ?: return ItemUiState.Loading
+        val d = data.items.held(itemId)?.takeIf { !it.liveRecording } ?: return ItemUiState.Loading
         val container = d.kind == ItemKind.Show || d.kind == ItemKind.Season
         if (!container && d.kind != ItemKind.Movie && d.kind != ItemKind.Episode) return ItemUiState.Loading
         val next = if (container) data.items.heldOnDeck(itemId) else null
@@ -166,10 +166,12 @@ class ItemViewModel(
 
     private fun pageStates(): Flow<ItemUiState> {
         val detail = data.items.detail(itemId)
-        val shape = detail.map { load -> load.valueOrNull?.let { Shape(it.kind, it.parentId) } }.distinctUntilChanged()
+        val shape = detail.map { load -> load.valueOrNull?.let { Shape(it.kind, it.parentId, it.liveRecording) } }.distinctUntilChanged()
         return shape.flatMapLatest { s ->
             when {
                 s == null -> detail.map(::withoutDetail)
+                // Whatever led here (the dashboard), what a title's page offers doesn't apply to a recording.
+                s.liveRecording -> flowOf(ItemUiState.Elsewhere(PleyKey.Recordings))
                 s.kind == ItemKind.Artist -> flowOf(ItemUiState.Elsewhere(PleyKey.Artist(itemId)))
                 s.kind == ItemKind.Album -> flowOf(ItemUiState.Elsewhere(PleyKey.Album(itemId)))
                 s.kind == ItemKind.Track -> flowOf(if (s.parentId != null) ItemUiState.Elsewhere(PleyKey.Album(s.parentId)) else ItemUiState.NotFound)
@@ -507,7 +509,7 @@ class ItemViewModel(
         endTrace()
     }
 
-    private data class Shape(val kind: ItemKind, val parentId: Long?)
+    private data class Shape(val kind: ItemKind, val parentId: Long?, val liveRecording: Boolean)
 
     private data class Beside(
         val onDeck: Loadable<ItemSummary?>?,

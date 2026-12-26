@@ -17,7 +17,7 @@ use pley_base::{
     Cmd, Color, DisplayList, Family, Fetch, FetchError, GradientStop, Icon, ImageProvider, ImageRequest, ImageState,
     Point, Priority, Rect, TextOpts, TextShaper, TextStyle, Weight, time,
 };
-use pley_gfx::{ImageCache, ImageCacheConfig, Renderer, icons, screenshot};
+use pley_gfx::{GlGpu, ImageCache, ImageCacheConfig, Renderer, icons, screenshot};
 use pley_platform::desktop::{DesktopOptions, DesktopPlatform};
 use pley_platform::{Platform, PlatformEvent};
 use pley_text::{FontSet, TextEngine};
@@ -313,7 +313,8 @@ fn main() {
     let fonts = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts");
     let engine = Arc::new(TextEngine::new(FontSet::load(&fonts, &pley_text::system_font_dirs())));
     let (w, h) = platform.surface_size();
-    let mut renderer = Renderer::with_atlas(platform.gl(), engine.clone(), (w, h), platform.scale(), args.atlas)
+    let gpu = GlGpu::new(platform.gl()).expect("start GL");
+    let mut renderer = Renderer::with_atlas(Box::new(gpu), engine.clone(), (w, h), platform.scale(), args.atlas)
         .expect("start the renderer");
     let mut images = ImageCache::new(Arc::new(Files), platform.waker(), ImageCacheConfig::default());
 

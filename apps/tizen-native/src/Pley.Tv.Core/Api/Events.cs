@@ -18,7 +18,7 @@ namespace Pley.Tv.Core.Api;
 /// One of the server's events (docs/API.md, "Activity &amp; events"). Types: library_changed,
 /// libraries_changed, sessions_changed, watchlist_changed, user_state_changed, session_stopped,
 /// scan_started, scan_progress, scan_finished, live_channels_changed, live_tuners_changed,
-/// live_taken_over, player_command, cast, and requests' requests_changed, request_available,
+/// live_recordings_changed, live_taken_over, player_command, cast, and requests' requests_changed, request_available,
 /// request_decided, request_created, request_failed and requests_settings_changed.
 /// </summary>
 public sealed record ServerEvent
@@ -164,7 +164,7 @@ public sealed class SseReader
         "session_stopped" or "player_command" => !string.IsNullOrEmpty(e.SessionId),
         "live_taken_over" => e.ChannelId != null,
         "cast" => !string.IsNullOrEmpty(e.ReceiverId),
-        "libraries_changed" or "sessions_changed" or "watchlist_changed" or "user_state_changed" or "live_channels_changed" or "live_tuners_changed" => true,
+        "libraries_changed" or "sessions_changed" or "watchlist_changed" or "user_state_changed" or "live_channels_changed" or "live_tuners_changed" or "live_recordings_changed" => true,
         "requests_changed" or "requests_settings_changed" => true,
         "request_available" or "request_decided" or "request_created" or "request_failed" => e.RequestId != null,
         _ => false,

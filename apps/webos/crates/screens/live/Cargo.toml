@@ -23,3 +23,5 @@ log = "0.4.29"
 # The simulator with this crate's screens alone (examples/live_sim.rs), and the fake server.
 pley-host = { path = "../../host" }
 pley-fixtures = { path = "../../fixtures" }
+# The shared recordings fixture (packages/tv/test/fixtures/recordings.json), served by the fake server.
+serde_json = "1.0.154"

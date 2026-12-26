@@ -36,6 +36,13 @@ url = "2"
 [dev-dependencies]
 tokio = { version = "1", features = ["net", "time", "macros", "rt-multi-thread"] }
 
+[profile.dev]
+debug = "line-tables-only"
+
+# As in the root Cargo.toml: smaller target folders.
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 opt-level = 3
 lto = "thin"

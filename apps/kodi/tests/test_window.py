@@ -3,6 +3,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 import support  # noqa: F401
 from pley import layout as L
@@ -1286,6 +1287,47 @@ class WindowTest(unittest.TestCase):
         page.search("mask")
         self.assertEqual(later, [])
         self.assertEqual(win.made[L.SEARCH_EMPTY_TITLE].label, window.T("nothing_found_for") % "mask")
+
+    def test_back_from_a_video_it_waits_for_kodi_before_its_controls(self):
+        # Kodi shows the window again while it still closes the video, which
+        # can take an answer of the service's proxy: a control set by then
+        # holds Python's lock until Kodi is done, and the proxy can't answer.
+        did = []
+
+        class Page:
+            name = "page"
+
+            def resume(self):
+                win.visible(L.HOME_DASHES, True)
+
+        win = FakeWindow()
+        win.ready, win.screen = True, Page()
+        shown = Control()
+        shown.setVisible = lambda visible: did.append("control")
+        win.made[L.HOME_DASHES] = shown
+        with mock.patch.object(window.xbmc, "getCondVisibility", lambda condition: did.append("waited")):
+            win.onInit()
+        self.assertEqual(did, ["waited", "control"])
+
+    def test_back_from_a_video_it_waits_for_kodi_before_focus_moves_its_rows(self):
+        # Kodi says where focus is before onInit, and Recordings, Home and
+        # the other pages with rows place them as it does.
+        did = []
+
+        class Page:
+            name = "page"
+
+            def focused(self, control_id):
+                win.place(L.HOME_DASHES, 0, 0)
+
+        win = FakeWindow()
+        win.ready, win.screen = True, Page()
+        placed = Control()
+        placed.setPosition = lambda x, y: did.append("control")
+        win.made[L.HOME_DASHES] = placed
+        with mock.patch.object(window.xbmc, "getCondVisibility", lambda condition: did.append("waited")):
+            win.onFocus(L.slot_list(L.RECORDINGS_ROWS, 0, "landscape"))
+        self.assertEqual(did, ["waited", "control"])
 
     def test_on_tmdb_says_why_tmdb_refused(self):
         win = FakeWindow()

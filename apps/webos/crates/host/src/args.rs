@@ -42,6 +42,8 @@ pub struct Args {
     pub tier: Option<Tier>,
     /// `--locale fr-FR`: the language of the TV's menus (`en-US` by default).
     pub locale: Option<String>,
+    /// `--xbox`: act as Pley for Xbox: its words, its rail's place, its name to the server.
+    pub xbox: bool,
     /// `--stats`: print the time to the first frame and the frame times on leaving.
     pub stats: bool,
     /// `--verbose`: log debug lines too.
@@ -60,8 +62,9 @@ pley: Pley for LG TV (the simulator on a computer)
   --size <w>x<h>         the window's size (1280x720)
   --keys \"<script>\"      keys to press once the first page shows: up down left right ok back menu
                          info play pause playpause stop ff rew next prev chup chdown red green
-                         yellow blue 0-9, hold:<key>:<ms>, wait:<ms>, text:<chars>,
-                         point:<x>,<y> (dp), click, drive:out, drive:in
+                         yellow blue 0-9 pageup pagedown pageleft pageright rail search,
+                         hold:<key>:<ms>, wait:<ms>, text:<chars>, point:<x>,<y> (dp), click,
+                         drive:out, drive:in
   --screenshot <file>    after the keys, write the frame as PNG and leave
   --screenshot-after <ms>
                          take it this long after the keys, not once the frames go quiet
@@ -70,6 +73,7 @@ pley: Pley for LG TV (the simulator on a computer)
   --reduced-motion       as Settings' Reduce motion
   --tier low|mid|high    act as a TV of that tier
   --locale <tag>         the language of the TV's menus (en-US): fr-FR, es-MX…
+  --xbox                 act as Pley for Xbox: its words and its room at the screen's edges
   --stats                print the time to the first frame and the frame times on leaving
   --verbose              log debug lines too
 
@@ -102,6 +106,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Option<Args>, Str
             "--reduced-motion" => out.reduced_motion = true,
             "--tier" => out.tier = Some(tier(&value("--tier")?)?),
             "--locale" => out.locale = Some(value("--locale")?),
+            "--xbox" => out.xbox = true,
             "--stats" => out.stats = true,
             "--verbose" | "-v" => out.verbose = true,
             // webOS's launch parameters: a JSON object as the only argument.

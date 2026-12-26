@@ -242,6 +242,7 @@ SCREENS = {
     "profiles": 9000,
     "live": 10000,
     "appearance": 14000,
+    "recordings": 15000,
 }
 
 # A metadata line (TvMetaLine): a group (which the window moves) around a row
@@ -403,6 +404,18 @@ LIVE_LOGO = (160, 90)
 LIVE_PANEL_X = LIVE_LIST_X + LIVE_LIST_WIDTH + 32
 LIVE_PANEL_WIDTH = WIDTH - SAFE_X - LIVE_PANEL_X
 LIVE_PICTURE_HEIGHT = LIVE_PANEL_WIDTH * 9 // 16
+
+# Live TV's Recordings (recordings.py), opened from the top of Live TV's
+# categories, or on its own without channels: its title, a row each for
+# Recently recorded, Shows and Films (wide tiles, as Home's rows), and in
+# their place, when there are none, what the page says, with Try again
+# after a failure.
+RECORDINGS_TITLE = 15011
+RECORDINGS_EMPTY_TITLE, RECORDINGS_EMPTY_BODY = 15012, 15013
+RECORDINGS_BUTTONS, RECORDINGS_RETRY = 15014, 15015
+RECORDINGS_ROWS = 15200
+RECORDINGS_SLOTS = 3
+RECORDINGS_TOP = 200
 
 
 # Appearance (TvAppearanceScreen, docs/THEMES.md): the title, Theme and its

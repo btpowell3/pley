@@ -273,6 +273,13 @@ class Player(xbmc.Player):
         # (the server ends a player's session when it starts another).
         self.call("DELETE", path, timeout=LAST_TIMEOUT, fine=(404, 410))
 
+    def stop(self) -> None:
+        """Stops Kodi's player, without waiting for it: xbmc.Player's own
+        waits with Python's lock held, while Kodi waits for its stream's
+        reader, and that for this service's proxy, which needs the lock.
+        Kodi stood still for over a minute."""
+        xbmc.executebuiltin("PlayerControl(Stop)")
+
     def stopped_by_server(self, message) -> None:
         """A stream the server stopped: said once for each playback, however
         many of its requests are refused (and once in a while for requests

@@ -115,7 +115,7 @@ sealed class RowView : View
     /// <summary>The focus item of the tile at <paramref name="index"/>: what it opens is the tile there when it is chosen.</summary>
     FocusItem ItemFor(int index, TileModel model)
     {
-        var item = new FocusItem($"{title}/{model.Id}") { Selected = () => onOpen(models[index]) };
+        var item = new FocusItem($"{title}/{model.Name}") { Selected = () => onOpen(models[index]) };
         if (onActions != null)
         {
             item.LongSelected = () => onActions(models[index]);

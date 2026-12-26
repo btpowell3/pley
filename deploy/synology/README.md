@@ -34,7 +34,11 @@ doesn't run on DSM, whose C library is older than theirs.
    DSM keeps out of shared folders until you let it in: in **Control Panel →
    Shared Folder**, edit the folder that holds your media, and under
    **Permissions** choose **System internal user**, then give `pley`
-   **Read only**. Do the same for each media folder.
+   **Read only**. Do the same for each media folder. Live TV's recordings
+   go in Pley's own folder unless you choose a shared folder for them in
+   Settings → Live TV → Recording: give `pley` **Read/Write** on that one
+   (**Check**, beside the recordings folder, says whether it can write
+   there). It can't be inside your media's folders.
 6. **Add your libraries.** After the account, setup asks about your
    server, then whether to bring over a Plex server or add your libraries
    ([First start](../../docs/CONFIGURATION.md#first-start); later, open

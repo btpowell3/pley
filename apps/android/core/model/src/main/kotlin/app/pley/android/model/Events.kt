@@ -222,6 +222,12 @@ sealed interface ServerEvent {
         override val type: String get() = TYPE
     }
 
+    /** This profile's recordings changed (one done, kept or deleted): Live TV's summary and Recordings are asked for again. */
+    data object LiveRecordingsChanged : ServerEvent {
+        const val TYPE = "live_recordings_changed"
+        override val type: String get() = TYPE
+    }
+
     /** A live channel was tuned or let go, or its viewers changed: the connections in use changed. */
     data object LiveTunersChanged : ServerEvent {
         const val TYPE = "live_tuners_changed"
@@ -376,6 +382,7 @@ sealed interface ServerEvent {
                 UserStateChanged.TYPE -> json.decodeFromJsonElement(UserStateChanged.serializer(), fields)
                 LiveChannelsChanged.TYPE -> LiveChannelsChanged
                 LiveTunersChanged.TYPE -> LiveTunersChanged
+                LiveRecordingsChanged.TYPE -> LiveRecordingsChanged
                 LiveTakenOver.TYPE -> json.decodeFromJsonElement(LiveTakenOver.serializer(), fields)
                 RequestsChanged.TYPE -> json.decodeFromJsonElement(RequestsChanged.serializer(), fields)
                 RequestAvailable.TYPE -> json.decodeFromJsonElement(RequestAvailable.serializer(), fields)
@@ -405,7 +412,8 @@ sealed interface ServerEvent {
                 is RequestDecided -> json.encodeToJsonElement(RequestDecided.serializer(), value).jsonObject
                 is RequestCreated -> json.encodeToJsonElement(RequestCreated.serializer(), value).jsonObject
                 is RequestFailed -> json.encodeToJsonElement(RequestFailed.serializer(), value).jsonObject
-                LibrariesChanged, SessionsChanged, WatchlistChanged, LiveChannelsChanged, LiveTunersChanged, RequestsSettingsChanged, is Unknown -> emptyMap()
+                LibrariesChanged, SessionsChanged, WatchlistChanged, LiveChannelsChanged, LiveTunersChanged, LiveRecordingsChanged,
+                RequestsSettingsChanged, is Unknown -> emptyMap()
             }
             output.encodeJsonElement(JsonObject(mapOf<String, JsonElement>("type" to JsonPrimitive(value.type)) + fields))
         }

@@ -41,8 +41,8 @@ class TvLiveTvWordsTest {
     fun englishIsAsItWas() {
         assertEquals("1 min left", english.plural(R.plurals.tv_livetv_minutes_left, 1))
         assertEquals("2 h left", english.plural(R.plurals.tv_livetv_hours_left, 2))
-        assertEquals("Its one connection is watching:", english.plural(R.plurals.tv_live_player_connections_watching, 1))
-        assertEquals("Its 3 connections are watching:", english.plural(R.plurals.tv_live_player_connections_watching, 3))
+        assertEquals("Its one connection is in use:", english.plural(R.plurals.tv_live_player_connections_watching, 1))
+        assertEquals("Its 3 connections are in use:", english.plural(R.plurals.tv_live_player_connections_watching, 3))
         assertEquals("Someone else", english.plural(R.plurals.tv_live_player_held_by_people, 1))
         assertEquals("2 people", english.plural(R.plurals.tv_live_player_held_by_people, 2))
         assertEquals("The favorite wasn't saved: No answer in time.", favoriteFailed.resolve(english))

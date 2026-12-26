@@ -56,5 +56,11 @@
       "qualityProfile": "Ayarlar → İstekler bölümünden {{service}} için kalite profilini seçin",
       "rootFolder": "Ayarlar → İstekler bölümünden {{service}} için kök klasörü seçin"
     }
+  },
+  "live": {
+    "takenForRecording": "Bir kaydın bu kanalın bağlantısına ihtiyacı vardı.",
+    "movedToDevice": "İzleme başka bir cihaza geçti: {{channel}}.",
+    "takenInHome": "{{name}} bu kanalın bağlantısıyla şimdi şunu izliyor: {{channel}}.",
+    "takenOver": "Başka birinin başka bir kanalı izlemek için bu kanalın bağlantısına ihtiyacı vardı."
   }
 }

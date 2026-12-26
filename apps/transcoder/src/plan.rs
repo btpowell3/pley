@@ -3803,17 +3803,21 @@ pub fn keyframe_layout(keyframes: &[i64], duration_ms: i64, target_ms: i64) -> (
 /// 3/23 s (130 ms).
 const SEEK_NUDGE_MS: i64 = 140;
 
-/// Whether FFmpeg seeks this file 3/23 s before the point asked for: it does
-/// when a stream has B-frames and the demuxer doesn't seek by presentation
-/// time (all but MP4 and MOV), to be sure to land on a keyframe whose
-/// decoding timestamp comes first. Unknown B-frames (media info from an
-/// older probe) count as B-frames.
+/// Whether a seek has to go past FFmpeg's back-off to land on the keyframe
+/// asked for. FFmpeg seeks 3/23 s before the point when a stream has
+/// B-frames and the demuxer doesn't seek by presentation time (all but MP4
+/// and MOV), to be sure to land on a keyframe whose decoding timestamp comes
+/// first. Unknown B-frames (media info from an older probe) count as
+/// B-frames. Not in MPEG-TS and MPEG-PS: they have no index, so FFmpeg goes
+/// to the last packet before the point, whatever it is, and copies from the
+/// next keyframe on. A little before the keyframe is right there, and past
+/// it is a keyframe late.
 pub fn seeks_back(media: &MediaInfo) -> bool {
-    let seeks_by_pts = match media.format_name.as_deref() {
-        Some(name) => name.split(',').any(|n| n == "mov"),
-        None => matches!(media.container.as_deref(), Some("mp4" | "mov" | "m4v")),
+    let lands_on_it = match media.format_name.as_deref() {
+        Some(name) => name.split(',').any(|n| matches!(n, "mov" | "mpegts" | "mpeg")),
+        None => matches!(media.container.as_deref(), Some("mp4" | "mov" | "m4v" | "ts" | "mpeg")),
     };
-    !seeks_by_pts && media.streams.iter().any(|s| s.kind == StreamKind::Video && s.has_b_frames != Some(false))
+    !lands_on_it && media.streams.iter().any(|s| s.kind == StreamKind::Video && s.has_b_frames != Some(false))
 }
 
 /// Where processes starting at each remux boundary seek. A seek lands on the
@@ -7776,8 +7780,10 @@ mod tests {
         let mut m = media(DynamicRange::Sdr, None);
         assert!(seeks_back(&m), "Matroska, B-frames unknown");
         m.streams[0].has_b_frames = Some(true);
-        m.format_name = Some("mpegts".into());
+        m.format_name = Some("avi".into());
         assert!(seeks_back(&m));
+        m.format_name = Some("mpegts".into());
+        assert!(!seeks_back(&m), "MPEG-TS goes on to the next keyframe");
         m.format_name = Some("mov,mp4,m4a,3gp,3g2,mj2".into());
         assert!(!seeks_back(&m), "MP4 seeks by presentation time");
         m.format_name = None;

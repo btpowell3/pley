@@ -31,6 +31,10 @@ pub fn image_bucket(width_px: u32) -> u32 {
     IMAGE_BUCKETS.iter().copied().find(|b| *b >= width_px).unwrap_or(1920)
 }
 
+/// Said with every API request and on the event stream: this app shows audiobooks. Without it the
+/// server leaves them out of its answers (docs/API.md, "Audiobooks").
+pub(crate) const FEATURES: (&str, &str) = ("X-Pley-Features", "audiobooks");
+
 /// How long a play request may take: the server may start a conversion.
 pub const PLAY_TIMEOUT: Duration = Duration::from_secs(60);
 /// How long tuning a Live TV channel may take: the server waits for the provider.
@@ -70,6 +74,15 @@ impl std::fmt::Debug for Api {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Api").field("server", &self.server()).finish()
     }
+}
+
+/// What asks for something to play, and what the device goes by.
+#[derive(Serialize)]
+struct Named<'a, T> {
+    #[serde(flatten)]
+    req: &'a T,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    device_name: Option<&'a str>,
 }
 
 fn id_path(fmt: &str, id: i64) -> String {
@@ -113,7 +126,7 @@ impl Api {
     }
 
     fn request(&self, method: Method, path: &str) -> Request {
-        Request::new(method, self.url(path)).header("Accept", "application/json")
+        Request::new(method, self.url(path)).header("Accept", "application/json").header(FEATURES.0, FEATURES.1)
     }
 
     fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T, ApiError> {
@@ -449,9 +462,14 @@ impl Api {
 
     // Playback.
 
+    /// `req` with the device's name, where it has one.
+    fn named<'a, T>(&'a self, req: &'a T) -> Named<'a, T> {
+        Named { req, device_name: self.auth.http().device_name() }
+    }
+
     /// How the item plays and from where (60 s: the server may start a conversion).
     pub fn play(&self, req: &PlaybackRequest) -> Result<PlaybackInfo, ApiError> {
-        self.send(self.request(Method::Post, "/api/playback").json(req).timeout(PLAY_TIMEOUT))?.decode()
+        self.send(self.request(Method::Post, "/api/playback").json(&self.named(req)).timeout(PLAY_TIMEOUT))?.decode()
     }
 
     /// How a session plays now (Playback details, recovery).
@@ -630,6 +648,11 @@ impl Api {
         self.get_query("/api/live/guide", &query)
     }
 
+    /// The recordings the profile sees: those to come first, then the rest newest first.
+    pub fn live_recordings(&self) -> Result<Vec<LiveRecording>, ApiError> {
+        self.get("/api/live/recordings")
+    }
+
     /// Marks a channel a favorite, or not.
     pub fn set_live_favorite(&self, channel: i64, favorite: bool) -> Result<(), ApiError> {
         self.act(
@@ -666,7 +689,7 @@ impl Api {
     /// in use answers `409`: [`ApiError::busy`] lists them, and asking again
     /// with `take_over` takes one.
     pub fn watch_channel(&self, channel: i64, req: &WatchRequest) -> Result<LiveWatching, ApiError> {
-        let r = self.request(Method::Post, &id_path("/api/live/channels/{id}/watch", channel)).json(req);
+        let r = self.request(Method::Post, &id_path("/api/live/channels/{id}/watch", channel)).json(&self.named(req));
         self.send(r.timeout(WATCH_TIMEOUT))?.decode()
     }
 

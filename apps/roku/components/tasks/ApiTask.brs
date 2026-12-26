@@ -229,7 +229,7 @@ function apiForm(job as object, params as object) as object
 end function
 
 ' A request of the screens: { method, path, query, json, jsonText, auth,
-' timeoutMs, build, known, manage, badges, bitrate }, to the current
+' timeoutMs, build, known, group, manage, badges, bitrate }, to the current
 ' server, with the token unless auth is false. jsonText is a body made into
 ' JSON on the render thread, for one with nulls (a field's associative
 ' array may not keep invalid). build ("rows", "tiles", "seasons",
@@ -237,7 +237,8 @@ end function
 ' render thread (apiBuild); for "rows", known holds the signatures of the
 ' rows Home shows, which aren't built again (the answer names the hero's
 ' title too), "homeInfo" reduces a title's details to what Home says of it,
-' and for "discoverTiles" the
+' "recordingShow" lists the recordings of a show (group), and for
+' "discoverTiles" the
 ' titles shown already ({ "movie:603": true }); for "tiles", badges and
 ' bitrate say what a library's posters show of their files
 ' (contentTiles). manage: the requests are a manager's, who sees why one
@@ -253,6 +254,7 @@ sub apiCall(request as object, spec as object)
     job.request = request
     job.build = httpString(spec.build)
     job.known = spec.known
+    job.group = httpString(spec.group)
     job.manage = httpTrue(spec.manage)
     job.badges = httpTrue(spec.badges)
     job.bitrate = httpTrue(spec.bitrate)
@@ -618,6 +620,21 @@ sub apiBuild(job as object, answer as object)
         episodes = contentEpisodes(data.items, server)
         job.request.content = nodesContent(episodes)
         answer.data = { size: episodes.Count() }
+    else if job.build = "recordings"
+        ' Live TV's recordings (a list, not an object), in their rows
+        ' (Recordings.brs); the answer names the rows.
+        rows = recTileRows(answer.data, server, apiNow(), fmtZoneSeconds())
+        job.request.content = nodesRows(rows)
+        keys = []
+        for each row in rows
+            keys.Push(row.key)
+        end for
+        answer.data = { rows: keys }
+    else if job.build = "recordingShow"
+        ' A show's recordings, its group's, as rows.
+        page = recShowPage(answer.data, job.group, server, apiNow(), fmtZoneSeconds())
+        job.request.content = nodesContent(page.rows)
+        answer.data = { title: page.title, episodeCount: page.episodeCount, shown: page.rows.Count() }
     else if job.build = "discoverTiles"
         ' A page of TMDB's titles (a list, search), those shown already
         ' left out (each tile's key names it, for the next page), and the

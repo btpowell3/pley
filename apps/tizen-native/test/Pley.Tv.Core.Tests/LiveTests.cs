@@ -170,8 +170,14 @@ public class LiveRulesTests
         Assert.Equal("Ann, Bo", LiveText.Holders(new BusyConnection { Watchers = new[] { "Ann", "Bo" }, People = 2 }));
         Assert.Equal("Someone else", LiveText.Holders(new BusyConnection { People = 0 }));
         Assert.Equal("3 people", LiveText.Holders(new BusyConnection { People = 3 }));
-        Assert.Equal("Its one connection is watching:", LiveText.ConnectionsWatching(1));
-        Assert.Equal("Its 2 connections are watching:", LiveText.ConnectionsWatching(2));
+        // A recording holds it: said first, then who watches the channel too, if anyone.
+        Assert.Equal("Recording", LiveText.Holders(new BusyConnection { Recording = true, People = 0 }));
+        Assert.Equal("Recording · You, on another device", LiveText.Holders(new BusyConnection { Recording = true, Yours = true, People = 1 }));
+        Assert.Equal("Recording · Ann, Bo", LiveText.Holders(new BusyConnection { Recording = true, Watchers = new[] { "Ann", "Bo" }, People = 2 }));
+        Assert.Equal("Recording · Someone else", LiveText.Holders(new BusyConnection { Recording = true, People = 1 }));
+        Assert.Equal("Recording · 3 people", LiveText.Holders(new BusyConnection { Recording = true, People = 3 }));
+        Assert.Equal("Its one connection is in use:", LiveText.ConnectionsWatching(1));
+        Assert.Equal("Its 2 connections are in use:", LiveText.ConnectionsWatching(2));
     }
 
     [Fact]
@@ -189,6 +195,35 @@ public class LiveRulesTests
         Assert.Equal(LiveTroubleKind.Offline, LiveTrouble.Of(new NetworkException(NetworkFailure.NoAnswerInTime)).Kind);
         Assert.Equal("BBC One isn't playing", LiveText.TroubleTitle(new LiveTrouble(LiveTroubleKind.Unavailable, ""), "BBC One"));
         Assert.Equal("BBC One didn't start", LiveText.TroubleTitle(new LiveTrouble(LiveTroubleKind.Other, ""), "BBC One"));
+    }
+
+    [Fact]
+    public void A_connection_a_recording_holds_is_never_taken_over_and_an_older_server_says_none_is()
+    {
+        using var doc = JsonDocument.Parse("""
+            {"connections":[{"channel_id":9,"channel_name":"Sky","watchers":[],"people":0,"yours":false,"recording":true,"can_take_over":false},
+             {"channel_id":3,"channel_name":"BBC","people":1,"yours":true,"recording":true,"can_take_over":true},
+             {"channel_id":4,"channel_name":"ITV","people":1,"yours":true,"recording":null,"can_take_over":true},
+             {"channel_id":5,"channel_name":"Four","people":1,"yours":true,"can_take_over":true}]}
+            """);
+        var busy = BusyConnection.Of(new ApiException(409, "conflict", "every connection is in use", doc.RootElement.Clone()));
+        Assert.Equal(new[] { 9L, 3L, 4L, 5L }, busy.Select(c => c.ChannelId));
+        Assert.Equal(new[] { true, true, false, false }, busy.Select(c => c.Recording));
+        Assert.Equal(new[] { false, false, true, true }, busy.Select(c => c.CanTakeOver));
+    }
+
+    [Theory]
+    [InlineData("\"waiting\"")]
+    [InlineData("\"recording\"")]
+    [InlineData("null")]
+    public void A_program_reads_past_what_its_recording_is(string recording)
+    {
+        var program = "{\"channel_id\":7,\"start\":0,\"stop\":10,\"title\":\"A\",\"recording\":" + recording + ",\"is_new\":true}";
+        var guide = JsonSerializer.Deserialize<LiveGuide>("{\"from\":0,\"to\":10,\"programs\":{\"7\":[" + program + "]}}", ApiJson.Options)!;
+        Assert.Equal("A", guide.Programs[7][0].Title);
+        Assert.True(guide.Programs[7][0].IsNew);
+        var channel = JsonSerializer.Deserialize<LiveChannel>("{\"id\":7,\"name\":\"X\",\"now\":" + program + "}", ApiJson.Options)!;
+        Assert.Equal("A", channel.Now?.Title);
     }
 
     [Fact]

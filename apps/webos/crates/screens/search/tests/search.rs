@@ -4,7 +4,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use pley_base::{DisplayList, Key, KeyEvent, Waker};
+use pley_base::product::with_product;
+use pley_base::{DisplayList, Key, KeyEvent, Product, Waker};
 use pley_core::auth::{StoredTokens, TokenAnswerParsed, Tokens};
 use pley_core::media::NullEngine;
 use pley_core::model::{LiveCategory, TitleKind};
@@ -37,7 +38,11 @@ impl App {
 
     /// The app, after `before` has had the store and the server's address.
     fn with(before: impl FnOnce(&Store, &str)) -> App {
-        let server = FixtureServer::start_with(Options { scan_every: None, ..Options::default() }).unwrap();
+        App::on(Options::default(), before)
+    }
+
+    fn on(options: Options, before: impl FnOnce(&Store, &str)) -> App {
+        let server = FixtureServer::start_with(Options { scan_every: None, ..options }).unwrap();
         let device = Arc::new(FakeDevice::new(|| Box::new(NullEngine::default()) as Box<dyn PlayerEngine>));
         let store = Store::open(device.data_dir().join("store")).unwrap();
         let http = Http::network("pleyLG/0.1.0 (webOS 22; test)");
@@ -259,6 +264,17 @@ fn opening_a_result_keeps_the_query_and_back_returns_to_the_results() {
 }
 
 #[test]
+fn a_book_found_shows_among_the_books_and_opens_its_page() {
+    let mut app = App::on(Options { audiobooks: true, ..Options::default() }, |_, _| {});
+    app.type_text("salt road");
+    app.shows("The Salt Road");
+    assert!(app.says("Audiobooks") && app.says("Mira Voss"));
+    app.press(Key::Down);
+    app.press(Key::Ok);
+    assert_eq!(app.top(), &Route::Book { id: ids::BOOK });
+}
+
+#[test]
 fn holding_ok_on_a_title_opens_its_actions() {
     let mut app = App::new();
     app.type_text("ma");
@@ -379,6 +395,50 @@ fn a_digit_that_brings_its_text_too_types_once() {
     assert!(app.typing());
     app.digit_with_text(2);
     assert!(app.says("4172") && !app.says("41722"));
+}
+
+#[test]
+fn on_an_xbox_x_and_y_type_and_a_keyboards_space_types_once() {
+    with_product(Product::Xbox, || {
+        let mut app = App::new();
+        app.press(Key::Ok);
+        app.type_text("harbo");
+        // The controller's X and Y.
+        app.press(Key::PlayPause);
+        app.press(Key::Search);
+        app.type_text("x");
+        assert!(app.says("harb x"));
+        // A keyboard's Backspace and space bar, which brings its text too.
+        app.press(Key::Delete);
+        app.press(Key::Delete);
+        app.frame(vec![
+            InputEvent::Key(KeyEvent { key: Key::Space, pressed: true, repeat: false, code: 32 }),
+            InputEvent::Text(" ".into()),
+        ]);
+        app.type_text("y");
+        assert!(app.says("harb y"));
+        assert!(app.typing());
+        // Its Enter is done typing, rather than typing the key focus is on.
+        app.press(Key::Enter);
+        assert!(!app.typing(), "Enter didn't close the keyboard");
+        assert!(app.says("harb y"));
+        // On the field, Backspace and the space bar still type; elsewhere, Backspace is Back.
+        app.press(Key::Delete);
+        assert!(app.says("harb") && !app.says("harb y") && !app.shell.rail_open());
+        app.press(Key::Enter);
+        assert!(app.typing(), "Enter on the field didn't open the keyboard");
+        app.press(Key::Enter);
+        for _ in 0.."harb ".len() {
+            app.press(Key::Delete);
+        }
+        app.type_text("ma");
+        app.shows("Movies");
+        app.press(Key::Down);
+        assert_ne!(app.focused(), Some(app.field()));
+        app.press(Key::Delete);
+        assert!(app.shell.rail_open());
+        assert!(app.says("ma"), "Back in the results took a letter away");
+    });
 }
 
 #[test]

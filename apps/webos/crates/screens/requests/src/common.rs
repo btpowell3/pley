@@ -117,10 +117,14 @@ pub fn stage_block(ui: &mut Ui, at: Point, words: &StageWords, max_w: f32, right
     }
 }
 
+/// The room a badge's words have on a poster `width` wide.
+fn badge_room(width: f32) -> f32 {
+    (width - 12.0 - 10.0).max(1.0)
+}
+
 /// A title's badge on its poster (`title-badge`): at its upper left, its words in the tone.
 pub fn title_badge(ui: &mut Ui, well: Rect, text: &str, tone: Tone) {
-    let room = (well.w - 12.0 - 10.0).max(1.0);
-    let layout = ui.layout(text, &theme::BADGE, &TextOpts::line(room));
+    let layout = ui.layout(text, &theme::BADGE, &TextOpts::line(badge_room(well.w)));
     let rect = Rect::new(well.x + 6.0, well.y + 6.0, layout.size.w + 10.0, 18.0);
     tone_fill(ui, rect, tone, radius::BADGE);
     let y = rect.y + (rect.h - layout.size.h) / 2.0;
@@ -523,5 +527,34 @@ pub fn keep_last_words(text: &str) -> String {
     match text.rfind(' ') {
         Some(at) if at > 0 => format!("{}\u{a0}{}", &text[..at], &text[at + 1..]),
         _ => text.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pley_base::TextShaper;
+    use pley_i18n::{Language, catalog};
+    use pley_text::{FontSet, TextEngine};
+
+    /// Cut short, "Partly in library" can read as "In library": every language's words fit whole.
+    #[test]
+    fn a_posters_badge_fits_in_every_language() {
+        let fonts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/fonts");
+        let engine = TextEngine::new(FontSet::load(&fonts, &[]));
+        let room = badge_room(TileKind::Poster.size().w);
+        for language in Language::ALL {
+            // The console's and the TV's own faces draw these: a character is a square.
+            let square = matches!(language, Language::ZhCn | Language::ZhTw | Language::Ja | Language::Ko);
+            for key in ["library", "partial", "requested", "declined"] {
+                let text = &catalog(language)[&format!("requests.badge.{key}")];
+                let width = if square {
+                    text.chars().count() as f32 * (theme::BADGE.size + theme::BADGE.tracking)
+                } else {
+                    engine.layout(text, &theme::BADGE, &TextOpts::default()).size.w
+                };
+                assert!(width <= room, "{language:?}: \"{text}\" takes {width} of {room} dp");
+            }
+        }
     }
 }

@@ -529,6 +529,49 @@ other apps (`pley_ct_…`), never with a session's
   The transcoder opens it by its name, so a link swapped in at that moment
   could still be read, but only as video, audio or subtitles, the only
   formats its FFmpeg opens: never a database or a key.
+- Live TV writes recordings in its recordings folder alone: Pley's own,
+  in its data folder, or one an administrator chooses. Recording is off
+  until an administrator turns it on. A recordings folder is refused,
+  before anything is written there, when it is a system folder, Pley's
+  data or transcoder folder (or inside or above one, told by the file's
+  identity so a link doesn't hide it; Pley's own recordings folder
+  aside), inside or above a library's folder, or, in a container, on no
+  mount; and a library's folder inside or above it is refused too.
+  Checking a folder is for administrators only, through Pley's own apps.
+  Recordings' names come from the guide and are made safe first: no path
+  separators, `..`, control characters or characters a file system
+  refuses, no dot first, Windows' reserved names changed, and bounded in
+  bytes. Their folders are made one at a time below the recordings
+  folder, each checked to be a folder and not a link, and the last to be
+  inside it. A recording is written with `O_NOFOLLOW` on
+  Unix, and never into a file with another hard link (elsewhere its file
+  is checked not to be a link first), then moved to a name made new, so
+  nothing that was there, a link included, is written through or
+  replaced. Its work file is named for it and for a name made as it
+  starts, so a server sharing the folder never moves or deletes another's,
+  and a file of no recording there is left alone. The name it moves to is
+  kept, with its size, before it moves; a file found there after a stop
+  is taken for the recording only at that size, and a move that fails
+  lets the name go. A work file is copied to another disk only when it
+  is opened as no link and of no other hard link. Pley deletes a
+  recording's file only when its last owner lets it go, for an
+  administrator, or for its age, its series or room as the settings say,
+  and only its own: a file below the folder it was written in, of the
+  size it had and with the same checksum of its first and last 64 KiB;
+  never for its age, its series or room one being played or that someone
+  keeps.
+- Recordings are items of a library no list shows, so the one rule that
+  decides which items an account sees (`catalog::VISIBLE`) leaves them
+  out everywhere: lists, search, Home, and the Plex- and
+  Jellyfin-compatible APIs. Only the item and playback routes open one,
+  through a check of their own (`may_open_recording`): the account
+  watches Live TV, and owns the recording or sees it as
+  `recordings_seen_by` shares it; a profile with an age limit sees only
+  its own. Any other account gets `404`, as for an item that isn't there.
+  A recording stops when its disk has less free space, or recordings take
+  more, than the settings let them, holds a tuner only for owners who may
+  still record, and each account has at most 200 recordings to come and
+  500 series.
 - The data folder (database, backups, log, settings) is kept to Pley's
   account: mode 0700 on Unix. On Windows, a folder every account could use
   (one on `D:\`, say) is limited to Pley's account, SYSTEM and the

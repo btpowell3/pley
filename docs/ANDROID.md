@@ -928,11 +928,14 @@ This is how every Pley app shows Live TV; the [Kodi](KODI.md#live-tv),
 [Roku](ROKU.md#live-tv), [Samsung](TV_PLATFORMS.md#live-tv) and
 [LG](LG.md#live-tv) docs list only what differs. It appears only where
 `GET /api/live` says `available` (a source with channels this profile may
-watch), administrators included: in the web app's sidebar, the phone's
-Libraries tab, after Home in the TV's rail. It comes and goes as sources
-are added or removed (`live_channels_changed`). Sources, the lineup and
-connections are set up in the web app's Settings → Live TV
-([API.md](API.md#live-tv)).
+watch) or `has_recordings` (recordings this profile sees), administrators
+included: in the web app's sidebar, the phone's Libraries tab, after Home
+in the TV's rail. It comes and goes as sources are added or removed
+(`live_channels_changed`) and as recordings are made or deleted
+(`live_recordings_changed`). Sources, the lineup and connections are set
+up in the web app's Settings → Live TV ([API.md](API.md#live-tv)). Its
+views are Guide and Channels, and [Recordings](#recordings) while there
+are some.
 
 - **Categories:** Favorites, Recently watched, All channels, then the
   regions in alphabetical order, each opening to its groups ("UK| Sport"),
@@ -1066,6 +1069,46 @@ guide back to now, a search back to the category before, the guide or the tiles 
 categories, then the rail. A held Left stops at the start of the guide or of the
 tiles, and a held Up at the top: a press of its own goes on to the
 categories or the tabs, in the guide not within 0.5 s of Left moving.
+
+#### Recordings
+
+Live TV's Recordings view, beside Guide and Channels while `GET /api/live`
+says `has_recordings`, lists the recordings (`GET /api/live/recordings`)
+and plays them, resuming where you stopped. Recording, keeping and
+deleting are done in the web app ([API.md](API.md#recordings)).
+
+- **The rows:** Recently recorded (the newest 20), Shows and Films, wide
+  tiles as Home's rows are, a row with nothing in it left out. Only
+  recordings that are done play. One with neither an episode number nor a
+  subtitle says its channel, its day and the time it aired, which tells
+  a day's airings of one program apart. A show's tile has its newest
+  recording's picture, how many episodes it has, and the count of those
+  not watched; it opens a page of its episodes, newest first, which
+  closes, back to Recordings, once the show has none left. Each says its
+  channel, its day (with the time, by the same rule) and how long it is,
+  or is left. On TVs a tile too narrow for that shortens the channel's
+  name rather than cut the day or the time. The rules are every app's,
+  pinned by `packages/tv/test/fixtures/recordings.json`
+  (`LiveRecordings` in `:core:screens`).
+- **Playing:** a recording plays in the video player from where it was
+  stopped, or from the start once watched; it never opens the title's
+  page. What would open that page (a recording playing on the
+  administrator's dashboard) opens Live TV on Recordings instead, as the
+  server marks it (`live_recording`), and Back goes to where it was opened.
+- **Recordings without channels:** Live TV opens on Recordings alone, with
+  no Guide or Channels tab, and asks for no channels and no guide. Should
+  channels come while it is open, their tabs do too, and Recordings stays
+  the one shown. Should the channels go, Recordings takes their place, with
+  focus in its rows on TVs.
+- **The view kept** is the guide or the cards: coming back to Live TV
+  opens that one, never Recordings. Only the page Android brings back
+  after ending the app is on Recordings again, when it was.
+- **The last recording gone** while Recordings shows, its tab goes and the
+  view kept takes its place, with focus in it on TVs, or on its tab when
+  it has nothing to focus. Without channels either, it says that there are
+  none.
+- The list is asked for again on `live_recordings_changed`, and when one of
+  its recordings is watched elsewhere (`user_state_changed`).
 
 ### Requests
 

@@ -150,7 +150,7 @@ pub fn problems(packages: &[&Package], allowed: &[String]) -> Vec<String> {
     wrong
 }
 
-/// What the app ships besides crates: (name, what it is, license, the text's file under `apps/webos`).
+/// What the apps ship besides crates: (name, what it is, license, the text's file under `apps/webos`).
 pub const ASSETS: &[(&str, &str, &str, &str)] = &[
     ("Roboto", "the typeface", "OFL-1.1", "assets/fonts/OFL.txt"),
     ("Lucide", "the icons", "ISC", "assets/licenses/lucide.txt"),
@@ -159,15 +159,16 @@ pub const ASSETS: &[(&str, &str, &str, &str)] = &[
 /// NOTICES.txt: the bundled assets' licenses, then each third-party crate compiled into the
 /// binary with its license expression and the license texts its package carries. A text that
 /// another crate already gave word for word is named, not repeated: most of them are the same
-/// Apache-2.0 text. Returns the text and the crates that carry no license text.
-pub fn notices(packages: &[&Package], workspace_root: &Path) -> Result<(String, Vec<String>)> {
+/// Apache-2.0 text. `app` is the app's name, and `webos` is `apps/webos`, which has the assets.
+/// Returns the text and the crates that carry no license text.
+pub fn notices(packages: &[&Package], app: &str, webos: &Path) -> Result<(String, Vec<String>)> {
     let rule = "=".repeat(78);
-    let mut out = String::from(
-        "Pley for LG TV includes the following third-party software, each under its own license.\n\
+    let mut out = format!(
+        "{app} includes the following third-party software, each under its own license.\n\
          Pley itself is under the license in LICENSE.txt (see LICENSING.md).\n",
     );
     for (name, what, license, file) in ASSETS {
-        let text = fs::read_to_string(workspace_root.join(file)).map_err(|e| format!("{file}: {e}"))?;
+        let text = fs::read_to_string(webos.join(file)).map_err(|e| format!("{file}: {e}"))?;
         write!(out, "\n{rule}\n{name} ({what}), {license}\n{rule}\n\n{}\n", normalise(&text))?;
     }
     // Compiled in like a crate, though cargo doesn't list it.
@@ -257,7 +258,7 @@ mod tests {
 
     #[test]
     fn reads_the_repository_allow_list() {
-        let ws = Workspace::locate();
+        let ws = Workspace::own();
         let text = fs::read_to_string(ws.repo.join("deny.toml")).unwrap();
         let allowed = allowed_licenses(&text).unwrap();
         for id in ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "ISC", "Zlib", "Unicode-3.0"] {
@@ -331,7 +332,7 @@ mod tests {
 
     #[test]
     fn notices_carry_the_assets_and_each_crates_texts() {
-        let ws = Workspace::locate();
+        let ws = Workspace::own();
         let dir = std::env::temp_dir().join(format!("pley-xtask-notices-{}", std::process::id()));
         let with = dir.join("with");
         let without = dir.join("without");
@@ -347,7 +348,7 @@ mod tests {
         let b = package("beta", Some("MIT"), without, Some("registry"));
         let c = package("gamma", Some("Apache-2.0"), same, Some("registry"));
         let own = package("pley-lg", Some("AGPL-3.0-only"), dir.clone(), None);
-        let (text, missing) = notices(&[&a, &b, &c, &own], &ws.root).unwrap();
+        let (text, missing) = notices(&[&a, &b, &c, &own], "Pley for LG TV", &ws.root).unwrap();
         fs::remove_dir_all(&dir).unwrap();
         assert!(text.contains("--- LICENSE-APACHE: the same text as alpha 1.0.0's LICENSES/Apache-2.0.txt ---\n"));
         assert_eq!(text.matches("Apache text").count(), 1);

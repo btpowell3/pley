@@ -266,6 +266,13 @@ fn items() {
     let episode =
         ItemSummary { kind: ItemKind::Episode, parent_index: Some(2), index: Some(5), ..ItemSummary::default() };
     assert_eq!(card_subtitle(&episode), "S2 · E5");
+    let mut book = ItemSummary { kind: ItemKind::Audiobook, year: Some(2019), ..ItemSummary::default() };
+    assert_eq!(card_subtitle(&book), "");
+    book.authors = vec!["Mira Voss".into(), "Edwin Hale".into()];
+    assert_eq!(card_subtitle(&book), "Mira Voss, Edwin Hale");
+    let part =
+        ItemSummary { kind: ItemKind::Part, parent_title: Some("The Salt Road".into()), ..ItemSummary::default() };
+    assert_eq!(card_subtitle(&part), "The Salt Road");
     let mut movie = ItemSummary { kind: ItemKind::Movie, duration_ms: Some(6_000_000), ..ItemSummary::default() };
     movie.user_state.position_ms = 1_500_000;
     assert!(is_in_progress(&movie));

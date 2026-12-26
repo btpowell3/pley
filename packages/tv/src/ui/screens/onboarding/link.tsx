@@ -137,6 +137,8 @@ function useLink(server: string, onApproved: () => Promise<string | null>) {
           return;
         }
         app.signedOut.value = false;
+        // A first sign-in changes nothing the app's shell listens for: the events start here.
+        app.listen(app.visible.value);
         app.profileGatePassed = true;
         const name = await onApproved();
         if (!stopped()) set({ kind: "signed_in", name });

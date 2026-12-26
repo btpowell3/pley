@@ -2,7 +2,8 @@
   "title": "실시간 TV",
   "tabs": {
     "guide": "편성표",
-    "channels": "채널"
+    "channels": "채널",
+    "recordings": "녹화"
   },
   "page": {
     "failed": "실시간 TV를 불러오지 못했습니다",
@@ -19,6 +20,15 @@
     "noneFavoritesBody": "채널에서 확인을 길게 눌러 즐겨찾기에 추가하면 여기에서 찾을 수 있습니다.",
     "noneRecentTitle": "아직 시청한 채널이 없습니다",
     "noneRecentBody": "시청한 채널이 최근 순서대로 여기에 표시됩니다."
+  },
+  "recordings": {
+    "recent": "최근 녹화",
+    "shows": "프로그램",
+    "films": "영화",
+    "emptyTitle": "아직 녹화가 없습니다",
+    "emptyHint": "Pley 웹 앱의 편성표에서 녹화한 프로그램이 여기에 표시됩니다.",
+    "didntLoad": "녹화를 불러오지 못했습니다",
+    "episodes_other": "{{count}}화"
   },
   "categories": {
     "all": "모든 채널",
@@ -75,7 +85,8 @@
     "heldByYou": "나(다른 기기)",
     "someoneElse": "다른 사람",
     "people_other": "{{count}}명",
-    "connectionsWatching_other": "연결 {{count}}개에서 시청 중:",
+    "connectionsWatching_other": "사용 중인 연결 {{count}}개:",
+    "recording": "녹화 중",
     "takeOver": "대신 여기서 시청",
     "noneToTake": "이미 시청 중인 채널은 함께 볼 수 있습니다. 또는 시청 중인 채널 하나가 중지된 뒤 다시 시도하세요.",
     "andMore_other": "외 {{count}}개"

@@ -73,6 +73,23 @@ struct Sim {
     base_at: i64,
     rate: f32,
     can_rate: bool,
+    /// The codecs whose sound goes to a receiver as it is, which plays at 1 alone, as on an Xbox.
+    passes: Vec<String>,
+    /// The codec of the sound that plays, where it is known.
+    sound: Option<String>,
+    /// The sound's delay, when it can delay it ([`PlayerEngine::set_audio_delay`]).
+    delay: Option<i32>,
+    /// It keeps the last picture between streams ([`PlayerEngine::keeps_picture`]).
+    keeps_picture: bool,
+    /// It goes from one stream to another as it plays ([`PlayerEngine::swap`]), and to which.
+    can_swap: bool,
+    swap: Option<LoadRequest>,
+    /// How fast it says its downloads come in.
+    download_kbps: Option<f64>,
+    /// It goes on into a source given ahead ([`PlayerEngine::queue_next`]); LG's engine can't.
+    can_queue: bool,
+    /// What plays once the source ends.
+    next: Option<LoadRequest>,
     playing: bool,
     want_play: bool,
     waiting: bool,
@@ -89,12 +106,18 @@ struct Sim {
     has_video: Option<bool>,
     switched: Vec<usize>,
     frames: Option<(u64, u64)>,
+    longest_drop: Option<u64>,
     rect: Option<Rect>,
     /// Times the network's speed was asked for.
     network_asks: usize,
 }
 
 impl Sim {
+    /// Whether the sound that plays goes to a receiver as it is.
+    fn passes_sound(&self) -> bool {
+        self.sound.as_ref().is_some_and(|s| self.passes.contains(s))
+    }
+
     fn position(&self, now: i64) -> f64 {
         if !self.open {
             return self.base_ms;
@@ -119,16 +142,10 @@ impl Sim {
             self.base_at = at;
             let duration = self.duration_ms;
             self.events.push_back(EngineEvent::Loaded { duration_ms: duration });
-            if !self.tracks.is_empty() {
-                self.events.push_back(EngineEvent::AudioTracks(self.tracks.clone()));
-            }
-            if let Some(v) = self.source.as_ref().and_then(|s| s.video.clone()) {
-                self.events.push_back(EngineEvent::VideoInfo {
-                    width: v.width,
-                    height: v.height,
-                    fps: v.frame_rate.map(|f| f as f32),
-                    dynamic_range: v.dynamic_range,
-                });
+            self.describe();
+            if self.rate != 1.0 && self.passes_sound() {
+                self.rate = 1.0;
+                self.events.push_back(EngineEvent::KeepsSpeed);
             }
             self.events.push_back(EngineEvent::FirstPicture);
             self.playing = self.want_play;
@@ -141,14 +158,52 @@ impl Sim {
             self.events.push_back(EngineEvent::Waiting(false));
         }
         if self.open
+            && let Some(at) = self.swap.as_ref().map(|s| s.start_ms)
+            && self.position(now) >= at as f64
+        {
+            self.source = self.swap.take();
+            self.sound = self.source.as_ref().and_then(|s| s.audio.as_ref()).map(|a| a.codec.clone());
+            self.events.push_back(EngineEvent::Next);
+            self.events.push_back(EngineEvent::Loaded { duration_ms: self.duration_ms });
+            self.describe();
+        }
+        if self.open
             && !self.ended
             && let Some(d) = self.duration_ms
             && self.position(now) >= d as f64
         {
-            self.rebase(now);
+            self.finish(now);
+        }
+    }
+
+    /// The source ends: what was given ahead plays on from its start, else nothing does.
+    fn finish(&mut self, now: i64) {
+        self.rebase(now);
+        let Some(next) = self.next.take() else {
             self.ended = true;
             self.playing = false;
             self.events.push_back(EngineEvent::Ended);
+            return;
+        };
+        self.commands.push(format!("next {}", next.url));
+        self.base_ms = next.start_ms as f64;
+        self.duration_ms = next.duration_hint_ms;
+        self.source = Some(next);
+        self.events.push_back(EngineEvent::Next);
+    }
+
+    /// The source's tracks and picture, as it opens.
+    fn describe(&mut self) {
+        if !self.tracks.is_empty() {
+            self.events.push_back(EngineEvent::AudioTracks(self.tracks.clone()));
+        }
+        if let Some(v) = self.source.as_ref().and_then(|s| s.video.clone()) {
+            self.events.push_back(EngineEvent::VideoInfo {
+                width: v.width,
+                height: v.height,
+                fps: v.frame_rate.map(|f| f as f32),
+                dynamic_range: v.dynamic_range,
+            });
         }
     }
 }
@@ -183,6 +238,15 @@ impl SimEngine {
             base_at: 0,
             rate: 1.0,
             can_rate: true,
+            passes: Vec::new(),
+            sound: None,
+            delay: None,
+            keeps_picture: false,
+            can_swap: false,
+            swap: None,
+            download_kbps: None,
+            can_queue: false,
+            next: None,
             playing: false,
             want_play: false,
             waiting: false,
@@ -195,6 +259,7 @@ impl SimEngine {
             has_video: None,
             switched: Vec::new(),
             frames: None,
+            longest_drop: None,
             rect: None,
             network_asks: 0,
         }));
@@ -274,7 +339,10 @@ impl PlayerEngine for SimEngine {
         s.waiting = false;
         s.wait_until = None;
         s.ended = false;
+        s.next = None;
         s.events.clear();
+        s.swap = None;
+        s.sound = req.audio.as_ref().map(|a| a.codec.clone());
         s.source = Some(req.clone());
         drop(s);
         self.read_stream(Some(&req));
@@ -308,6 +376,7 @@ impl PlayerEngine for SimEngine {
         let now = self.clock.now();
         let mut s = self.sim();
         s.commands.push(format!("seek {position_ms}"));
+        s.swap = None;
         s.base_ms = position_ms as f64;
         s.base_at = now;
         if s.ended {
@@ -320,7 +389,8 @@ impl PlayerEngine for SimEngine {
         let now = self.clock.now();
         let mut s = self.sim();
         s.commands.push(format!("rate {rate}"));
-        if !s.can_rate {
+        // What a source's sound is, the engine knows once it is open.
+        if !s.can_rate || (rate != 1.0 && s.open && s.passes_sound()) {
             return false;
         }
         s.rebase(now);
@@ -328,11 +398,19 @@ impl PlayerEngine for SimEngine {
         true
     }
 
+    fn speeds_passed_sound(&self) -> bool {
+        self.sim().passes.is_empty()
+    }
+
     fn select_audio(&mut self, ordinal: usize) -> bool {
         let mut s = self.sim();
         s.commands.push(format!("audio {ordinal}"));
         s.switched.push(ordinal);
-        s.tracks.is_empty() || s.tracks.iter().any(|t| t.ordinal == ordinal)
+        let track = s.tracks.iter().find(|t| t.ordinal == ordinal).cloned();
+        if let Some(codec) = track.as_ref().and_then(|t| t.codec.clone()) {
+            s.sound = Some(codec);
+        }
+        s.tracks.is_empty() || track.is_some()
     }
 
     fn set_video_rect(&mut self, rect: Option<Rect>) {
@@ -347,12 +425,59 @@ impl PlayerEngine for SimEngine {
         s.commands.push("unload".into());
         s.rebase(now);
         s.source = None;
+        s.swap = None;
+        s.next = None;
         s.opens_at = None;
         s.open = false;
         s.playing = false;
         s.events.clear();
         drop(s);
         self.read_stream(None);
+    }
+
+    fn set_audio_delay(&mut self, ms: i32) -> bool {
+        let mut s = self.sim();
+        if s.delay.is_none() {
+            return false;
+        }
+        s.commands.push(format!("delay {ms}"));
+        s.delay = Some(ms);
+        true
+    }
+
+    fn keeps_picture(&self) -> bool {
+        self.sim().keeps_picture
+    }
+
+    fn swap(&mut self, next: Option<LoadRequest>) -> bool {
+        let mut s = self.sim();
+        let passed =
+            |n: &LoadRequest| s.passes_sound() || n.audio.as_ref().is_some_and(|a| s.passes.contains(&a.codec));
+        if !s.can_swap || next.as_ref().is_some_and(passed) {
+            return false;
+        }
+        match &next {
+            Some(n) => s.commands.push(format!("swap {:?} {}", n.kind, n.start_ms)),
+            None => s.commands.push("swap none".into()),
+        }
+        s.swap = next;
+        true
+    }
+
+    fn download_kbps(&self) -> Option<f64> {
+        self.sim().download_kbps
+    }
+
+    fn queue_next(&mut self, next: Option<LoadRequest>) -> bool {
+        let mut s = self.sim();
+        if !s.can_queue {
+            return false;
+        }
+        if next.is_some() || s.next.is_some() {
+            s.commands.push(next.as_ref().map_or("queue none".into(), |n| format!("queue {}", n.url)));
+        }
+        s.next = next;
+        true
     }
 
     fn events(&mut self) -> Vec<EngineEvent> {
@@ -389,6 +514,7 @@ impl PlayerEngine for SimEngine {
                 .map(|r| r.as_str().to_string()),
             dropped_frames: s.frames.map(|f| f.0),
             total_frames: s.frames.map(|f| f.1),
+            longest_drop: s.longest_drop,
             ..EngineStats::default()
         }
     }
@@ -465,9 +591,60 @@ impl SimHandle {
         self.sim().can_rate = can;
     }
 
+    /// The sound of `codecs` goes to a receiver as it is, at normal speed alone.
+    pub fn set_passes(&self, codecs: &[&str]) {
+        self.sim().passes = codecs.iter().map(|c| c.to_string()).collect();
+    }
+
+    /// The sound of what opened turns out to play at normal speed alone.
+    pub fn keeps_speed(&self) {
+        self.sim().events.push_back(EngineEvent::KeepsSpeed);
+    }
+
+    /// Whether it goes on into a source given ahead, as Xbox's engine does and LG's can't.
+    pub fn set_can_queue(&self, can: bool) {
+        self.sim().can_queue = can;
+    }
+
     /// Its dropped and total frames (none: it can't tell, as LG's pipeline).
     pub fn set_frames(&self, frames: Option<(u64, u64)>) {
         self.sim().frames = frames;
+    }
+
+    /// The most frames it dropped in a row (none: it can't tell).
+    pub fn set_longest_drop(&self, frames: Option<u64>) {
+        self.sim().longest_drop = frames;
+    }
+
+    /// Whether it can play the sound later or earlier than the picture (it can't, as LG's
+    /// pipeline).
+    pub fn set_can_delay(&self, can: bool) {
+        self.sim().delay = can.then_some(0);
+    }
+
+    /// The sound's delay, when it can delay it.
+    pub fn delay(&self) -> Option<i32> {
+        self.sim().delay
+    }
+
+    /// Whether it keeps the last picture between streams (it goes black, as LG's pipeline).
+    pub fn set_keeps_picture(&self, keeps: bool) {
+        self.sim().keeps_picture = keeps;
+    }
+
+    /// Whether it goes from one stream to another as it plays (it can't, as LG's pipeline).
+    pub fn set_can_swap(&self, can: bool) {
+        self.sim().can_swap = can;
+    }
+
+    /// The source it plays, by its address.
+    pub fn source(&self) -> Option<String> {
+        self.sim().source.as_ref().map(|s| s.url.clone())
+    }
+
+    /// How fast it says its downloads come in, in kbps.
+    pub fn set_download_kbps(&self, kbps: Option<f64>) {
+        self.sim().download_kbps = kbps;
     }
 
     /// Times the network's speed was asked for (LG's reads a file each time, at most once a second).
@@ -534,9 +711,8 @@ impl SimHandle {
         if let Some(d) = s.duration_ms {
             s.base_ms = d as f64;
         }
-        s.ended = true;
-        s.playing = false;
-        s.events.push_back(EngineEvent::Ended);
+        s.base_at = now;
+        s.finish(now);
     }
 
     /// Jumps to `ms` as if it had played there (tests).
@@ -583,5 +759,35 @@ mod tests {
         clock.advance(1_000);
         assert_eq!(e.events(), [EngineEvent::Ended]);
         assert_eq!(e.position_ms(), 20_000);
+    }
+
+    #[test]
+    fn goes_on_into_what_was_given_ahead_only_where_it_can() {
+        let source = |name: &str| {
+            let mut req = LoadRequest::new(format!("http://x/{name}"), MediaKind::File);
+            req.duration_hint_ms = Some(5_000);
+            req
+        };
+        let clock = SimClock::manual();
+        let (mut e, h) = SimEngine::new(clock.clone());
+        e.load(source("a"));
+        assert!(!e.queue_next(None) && !e.queue_next(Some(source("b"))), "LG's engine can't");
+        h.set_can_queue(true);
+        assert!(e.queue_next(None) && e.queue_next(Some(source("b"))));
+        clock.advance(SIM_LOAD_MS);
+        e.events();
+        clock.advance(5_000);
+        assert_eq!(e.events(), [EngineEvent::Next]);
+        assert_eq!((e.position_ms(), h.playing()), (0, true));
+        clock.advance(1_000);
+        assert_eq!(e.position_ms(), 1_000);
+        // Taken back, the source ends as any does.
+        assert!(e.queue_next(Some(source("c"))) && e.queue_next(None));
+        clock.advance(4_000);
+        assert_eq!(e.events(), [EngineEvent::Ended]);
+        assert_eq!(
+            h.commands(),
+            ["load File 0", "queue http://x/b", "next http://x/b", "queue http://x/c", "queue none"]
+        );
     }
 }

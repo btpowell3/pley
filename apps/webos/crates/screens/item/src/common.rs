@@ -62,7 +62,8 @@ pub fn requests(cx: &AppCx, paths: &[String], width_px: u32) -> Vec<ImageRequest
     paths.iter().filter_map(|p| cx.image(p, width_px)).collect()
 }
 
-/// The page an item opens: its own page, an artist's or album's, a track's album (`pageOf`).
+/// The page an item opens: its own page, an artist's or album's, a track's album, a book's or a
+/// part's book (`pageOf`).
 pub fn page_of(item: &ItemSummary) -> Route {
     match item.kind {
         ItemKind::Artist => Route::Artist { id: item.id },
@@ -71,6 +72,8 @@ pub fn page_of(item: &ItemSummary) -> Route {
             Some(album) => Route::Album { id: album, track_id: Some(item.id) },
             None => Route::Item { id: item.id },
         },
+        ItemKind::Audiobook => Route::Book { id: item.id },
+        ItemKind::Part => item.parent_id.map_or(Route::Item { id: item.id }, |id| Route::Book { id }),
         _ => Route::Item { id: item.id },
     }
 }
@@ -84,13 +87,14 @@ pub enum Elsewhere {
     NotFound,
 }
 
-/// What a title's page gives way to (`ItemViewModel.pageStates`): music has its own pages, an
-/// extra shows its movie's or show's; a track or extra without a parent, or a kind the app doesn't
-/// know, isn't found.
+/// What a title's page gives way to (`ItemViewModel.pageStates`): music and books have their own
+/// pages, an extra shows its movie's or show's; a track, part or extra without a parent, or a kind
+/// the app doesn't know, isn't found.
 pub fn elsewhere(item: &ItemSummary) -> Option<Elsewhere> {
     let route = match item.kind {
-        ItemKind::Artist | ItemKind::Album => Some(page_of(item)),
+        ItemKind::Artist | ItemKind::Album | ItemKind::Audiobook => Some(page_of(item)),
         ItemKind::Track => item.parent_id.map(|album| Route::Album { id: album, track_id: Some(item.id) }),
+        ItemKind::Part => item.parent_id.map(|id| Route::Book { id }),
         ItemKind::Extra => item.parent_id.map(|id| Route::Item { id }),
         ItemKind::Unknown => None,
         _ => return None,
@@ -257,6 +261,8 @@ mod tests {
         let page = |route| Some(Elsewhere::Page(route));
         assert_eq!(elsewhere(&item(ItemKind::Artist, None)), page(Route::Artist { id: 9 }));
         assert_eq!(elsewhere(&item(ItemKind::Track, Some(8))), page(Route::Album { id: 8, track_id: Some(9) }));
+        assert_eq!(elsewhere(&item(ItemKind::Audiobook, None)), page(Route::Book { id: 9 }));
+        assert_eq!(elsewhere(&item(ItemKind::Part, Some(8))), page(Route::Book { id: 8 }));
         assert_eq!(elsewhere(&item(ItemKind::Extra, Some(2))), page(Route::Item { id: 2 }));
         assert_eq!(elsewhere(&item(ItemKind::Movie, None)), None);
         assert_eq!(page_of(&item(ItemKind::Album, None)), Route::Album { id: 9, track_id: None });

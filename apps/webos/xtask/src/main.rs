@@ -14,18 +14,28 @@
 
 mod elf;
 mod ipk;
-mod licenses;
-mod workspace;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use ipk::{AppInfo, File};
-use workspace::{APP_BINARY, APP_PACKAGE, Graph, Metadata, TV_FEATURES, TV_TARGET, Workspace};
+use xtask::Result;
+use xtask::args::{Args, run_command};
+use xtask::folders::{leak_markers, private_folders};
+use xtask::licenses;
+use xtask::workspace::{App, Graph, Metadata, Workspace};
 
-/// The tasks' result: any error, said in a sentence.
-pub type Result<T, E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
+/// The app as the TV has it: for the ARMv7 soft-float ABI of webOS userland, with the
+/// firmware's SDL2, luna-service2 and media pipeline instead of the simulator's desktop window
+/// and fake server (`crates/app/Cargo.toml`). `appinfo.json`'s `main` names the binary.
+const TV: App = App {
+    name: "Pley for LG TV",
+    package: "pley-lg",
+    binary: "pley",
+    target: "armv7-unknown-linux-gnueabi",
+    features: Some("tv"),
+};
 
 const USAGE: &str = "\
 usage: cargo xtask <task>
@@ -64,7 +74,7 @@ fn main() -> ExitCode {
 }
 
 fn run(task: &str, mut args: Args) -> Result<()> {
-    let ws = Workspace::locate();
+    let ws = locate();
     match task {
         "build" => {
             let locked = args.flag("--locked");
@@ -73,13 +83,13 @@ fn run(task: &str, mut args: Args) -> Result<()> {
         }
         "check" => {
             let binary = args.value("--binary")?.map(PathBuf::from);
-            let target = args.value("--target")?.unwrap_or_else(|| TV_TARGET.to_owned());
+            let target = args.value("--target")?.unwrap_or_else(|| TV.target.to_owned());
             let licenses_only = args.flag("--licenses-only");
             args.done()?;
             check(&ws, binary, &target, licenses_only)
         }
         "notices" => {
-            let target = args.value("--target")?.unwrap_or_else(|| TV_TARGET.to_owned());
+            let target = args.value("--target")?.unwrap_or_else(|| TV.target.to_owned());
             let out = args.value("--out")?.map_or_else(|| ws.out_dir().join("NOTICES.txt"), PathBuf::from);
             args.done()?;
             let text = notices(&ws, &ws.metadata(Some(&target))?, &target)?;
@@ -116,83 +126,14 @@ fn run(task: &str, mut args: Args) -> Result<()> {
     }
 }
 
-/// The command line after the task: options are taken out as they are read.
-struct Args(Vec<String>);
-
-impl Args {
-    fn flag(&mut self, name: &str) -> bool {
-        let found = self.0.iter().position(|a| a == name);
-        found.map(|i| self.0.remove(i)).is_some()
-    }
-
-    fn value(&mut self, name: &str) -> Result<Option<String>> {
-        if let Some(i) = self.0.iter().position(|a| a == name) {
-            if i + 1 >= self.0.len() {
-                return Err(format!("{name} needs a value").into());
-            }
-            let value = self.0.remove(i + 1);
-            self.0.remove(i);
-            return Ok(Some(value));
-        }
-        let prefix = format!("{name}=");
-        Ok(self.0.iter().position(|a| a.starts_with(&prefix)).map(|i| self.0.remove(i)[prefix.len()..].to_owned()))
-    }
-
-    /// What is left: the positional arguments, or an error naming an option no task reads.
-    fn done(self) -> Result<Vec<String>> {
-        match self.0.iter().find(|a| a.starts_with('-')) {
-            Some(unknown) => Err(format!("unknown option {unknown}\n\n{USAGE}").into()),
-            None => Ok(self.0),
-        }
-    }
-}
-
-/// Runs a command, failing if it does.
-fn run_command(mut command: Command) -> Result<()> {
-    eprintln!("> {command:?}");
-    let status = command.status().map_err(|e| format!("{:?}: {e}", command.get_program()))?;
-    if !status.success() {
-        return Err(format!("{:?} failed ({status})", command.get_program()).into());
-    }
-    Ok(())
+/// `apps/webos`, the workspace this xtask was built in.
+fn locate() -> Workspace {
+    Workspace::of(TV, env!("CARGO_MANIFEST_DIR"))
 }
 
 /// The release binary `build` makes.
 fn default_binary(target_dir: &Path) -> PathBuf {
-    target_dir.join(TV_TARGET).join("release").join(APP_BINARY)
-}
-
-/// The folders of this machine that paths compiled into the binary can start with, each with
-/// the name it gets instead, broadest first (rustc applies the last prefix that matches): the
-/// home folder, rustup's and cargo's (third-party sources), the repository and cargo's target
-/// folder (generated sources). The binary then names no user and builds the same anywhere.
-fn private_folders(ws: &Workspace, target_dir: &Path) -> Vec<(PathBuf, &'static str)> {
-    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
-    let home = var("HOME").or_else(|| var("USERPROFILE"));
-    let rustup = var("RUSTUP_HOME").or_else(|| home.as_ref().map(|h| h.join(".rustup")));
-    let cargo = var("CARGO_HOME").or_else(|| home.as_ref().map(|h| h.join(".cargo")));
-    [
-        (home, "/home"),
-        (rustup, "/rustup"),
-        (cargo, "/cargo"),
-        (Some(ws.repo.clone()), "/pley"),
-        (Some(target_dir.to_owned()), "/target"),
-    ]
-    .into_iter()
-    .filter_map(|(from, to)| from.map(|from| (from, to)))
-    .collect()
-}
-
-/// What a path that escaped the remapping looks like in the binary: each private folder with a
-/// separator after it. A folder that is its own new name, or too short to tell from other text,
-/// is left out.
-fn leak_markers(ws: &Workspace, target_dir: &Path) -> Vec<String> {
-    private_folders(ws, target_dir)
-        .into_iter()
-        .map(|(from, to)| (from.display().to_string(), to))
-        .filter(|(from, to)| from.len() >= 5 && from != to)
-        .map(|(from, _)| format!("{}{}", from.trim_end_matches(['/', '\\']), std::path::MAIN_SEPARATOR))
-        .collect()
+    target_dir.join(TV.target).join("release").join(TV.binary)
 }
 
 /// `cargo xtask build`.
@@ -213,19 +154,19 @@ fn build(ws: &Workspace, locked: bool) -> Result<()> {
     let mut command = ws.cargo();
     // The C the crates build for the TV (ring's) gets the same names, in its debug information
     // and its __FILE__, through GCC's own flag (the last that matches counts, as with rustc).
-    let c_flags = format!("CFLAGS_{}", TV_TARGET.replace('-', "_"));
+    let c_flags = format!("CFLAGS_{}", TV.target.replace('-', "_"));
     let mut given = std::env::var(&c_flags).unwrap_or_default();
     for (from, to) in &folders {
         given.push_str(&format!(" -ffile-prefix-map={}={to}", from.display()));
     }
     command.env(&c_flags, given.trim_start());
-    command.args(["build", "--release", "--target", TV_TARGET, "--package", APP_PACKAGE, "--bin", APP_BINARY]);
-    command.args(TV_FEATURES);
+    command.args(["build", "--release", "--target", TV.target, "--package", TV.package, "--bin", TV.binary]);
+    command.args(TV.build_options());
     if locked {
         command.arg("--locked");
     }
     // Arrays given with --config add to the config file's: these come after its flags.
-    command.arg("--config").arg(format!("target.{TV_TARGET}.rustflags={}", serde_json::to_string(&remaps)?));
+    command.arg("--config").arg(format!("target.{}.rustflags={}", TV.target, serde_json::to_string(&remaps)?));
     // The symbols stay for `check` and for reading crash reports; `ipk` packs a stripped copy.
     command.args(["--config", "profile.release.strip=false"]);
     run_command(command)?;
@@ -243,7 +184,7 @@ fn check(ws: &Workspace, binary: Option<PathBuf>, target: &str, licenses_only: b
     // as in scripts/check-licenses.ps1 and cargo-deny.
     let graph = meta.select(&ws.tree(target, Graph::Build)?)?;
     let mut wrong = licenses::problems(&graph, &allowed);
-    println!("{APP_PACKAGE} for {target}: {} crates, licenses checked against deny.toml", graph.len());
+    println!("{} for {target}: {} crates, licenses checked against deny.toml", TV.package, graph.len());
 
     if !licenses_only {
         let path = binary.unwrap_or_else(|| default_binary(&meta.target_directory));
@@ -276,7 +217,7 @@ fn check(ws: &Workspace, binary: Option<PathBuf>, target: &str, licenses_only: b
 /// machine) and the bundled assets.
 fn notices(ws: &Workspace, meta: &Metadata, target: &str) -> Result<String> {
     let release = meta.select(&ws.tree(target, Graph::Release)?)?;
-    let (text, without) = licenses::notices(&release, &ws.root)?;
+    let (text, without) = licenses::notices(&release, TV.name, &ws.root)?;
     if !without.is_empty() {
         eprintln!(
             "note: these packages carry no license text, so NOTICES.txt names their license: {}",
@@ -303,17 +244,17 @@ fn ipk(ws: &Workspace, options: IpkOptions) -> Result<PathBuf> {
     }
     let appinfo = fs::read(ws.root.join("appinfo.json"))?;
     let info = AppInfo::parse(&appinfo)?;
-    let meta = ws.metadata(Some(TV_TARGET))?;
-    let app = meta.package(APP_PACKAGE)?;
+    let meta = ws.metadata(Some(TV.target))?;
+    let app = meta.package(TV.package)?;
     if app.version != info.version {
         return Err(format!(
-            "appinfo.json says {} and {APP_PACKAGE} {}: set both with `bun scripts/version.mjs set lg <version>`",
-            info.version, app.version
+            "appinfo.json says {} and {} {}: set both with `bun scripts/version.mjs set lg <version>`",
+            info.version, app.name, app.version
         )
         .into());
     }
-    if info.main != APP_BINARY {
-        return Err(format!("appinfo.json's main is {}, not {APP_BINARY}", info.main).into());
+    if info.main != TV.binary {
+        return Err(format!("appinfo.json's main is {}, not {}", info.main, TV.binary).into());
     }
     let binary = options.binary.unwrap_or_else(|| default_binary(&meta.target_directory));
     let program = match &options.strip {
@@ -327,7 +268,7 @@ fn ipk(ws: &Workspace, options: IpkOptions) -> Result<PathBuf> {
         File::new(format!("{dir}/{}", info.main), program, true),
         File::new(format!("{dir}/LICENSE.txt"), fs::read(ws.repo.join("LICENSE"))?, false),
         File::new(format!("{dir}/LICENSING.md"), fs::read(ws.repo.join("LICENSING.md"))?, false),
-        File::new(format!("{dir}/NOTICES.txt"), notices(ws, &meta, TV_TARGET)?.into_bytes(), false),
+        File::new(format!("{dir}/NOTICES.txt"), notices(ws, &meta, TV.target)?.into_bytes(), false),
     ];
     for (picture, _) in &info.pictures {
         let path = ws.root.join("assets").join(picture);
@@ -408,46 +349,14 @@ fn ipk_verify(ws: &Workspace, file: Option<PathBuf>) -> Result<()> {
 mod tests {
     use super::*;
 
-    fn args(list: &[&str]) -> Args {
-        Args(list.iter().map(|s| s.to_string()).collect())
-    }
-
-    #[test]
-    fn reads_flags_and_values() {
-        let mut a = args(&["--no-build", "--binary", "x/pley", "--out=dist", "file.ipk"]);
-        assert!(a.flag("--no-build"));
-        assert!(!a.flag("--locked"));
-        assert_eq!(a.value("--binary").unwrap().as_deref(), Some("x/pley"));
-        assert_eq!(a.value("--out").unwrap().as_deref(), Some("dist"));
-        assert_eq!(a.value("--strip").unwrap(), None);
-        assert_eq!(a.done().unwrap(), ["file.ipk"]);
-        assert!(args(&["--binary"]).value("--binary").is_err());
-        assert!(args(&["--bogus"]).done().is_err());
-    }
-
-    #[test]
-    fn remaps_the_broadest_folder_first() {
-        let ws = Workspace::locate();
-        let folders = private_folders(&ws, Path::new("/somewhere/target"));
-        let names: Vec<&str> = folders.iter().map(|(_, to)| *to).collect();
-        assert_eq!(&names[names.len() - 2..], ["/pley", "/target"]);
-        assert!(ws.repo.join("deny.toml").is_file(), "{}", ws.repo.display());
-        assert!(ws.root.join("appinfo.json").is_file());
-
-        let markers = leak_markers(&ws, Path::new("/target"));
-        let sep = std::path::MAIN_SEPARATOR;
-        assert!(markers.contains(&format!("{}{sep}", ws.repo.display())), "{markers:?}");
-        assert!(!markers.iter().any(|m| m.starts_with("/target")), "a folder that is its own new name: {markers:?}");
-    }
-
     #[test]
     fn appinfo_matches_the_app_package() {
-        let ws = Workspace::locate();
+        let ws = locate();
         let info = AppInfo::parse(&fs::read(ws.root.join("appinfo.json")).unwrap()).unwrap();
         assert_eq!(info.id, "app.pley.tv");
-        assert_eq!(info.main, APP_BINARY);
+        assert_eq!(info.main, TV.binary);
         let manifest = fs::read_to_string(ws.root.join("crates/app/Cargo.toml")).unwrap();
-        assert!(manifest.contains(&format!("name = \"{APP_PACKAGE}\"\nversion = \"{}\"", info.version)), "{manifest}");
+        assert!(manifest.contains(&format!("name = \"{}\"\nversion = \"{}\"", TV.package, info.version)), "{manifest}");
         for (picture, size) in &info.pictures {
             let data = fs::read(ws.root.join("assets").join(picture)).unwrap();
             let found = (

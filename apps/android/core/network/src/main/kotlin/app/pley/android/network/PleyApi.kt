@@ -43,6 +43,7 @@ import app.pley.android.model.LiveGroups
 import app.pley.android.model.LiveGuide
 import app.pley.android.model.LiveSummary
 import app.pley.android.model.LivePlan
+import app.pley.android.model.LiveRecording
 import app.pley.android.model.LiveWatching
 import app.pley.android.model.ConversionInfo
 import app.pley.android.model.AddSubtitle
@@ -492,6 +493,12 @@ interface PleyApi {
 
     /** DELETE /api/live/sessions/{session} (scope play): stops watching now; a session already gone is fine. */
     suspend fun leaveChannel(sessionId: String)
+
+    /**
+     * GET /api/live/recordings (scope play): the recordings this profile
+     * sees, those to come first, then the rest newest first.
+     */
+    suspend fun liveRecordings(): List<LiveRecording>
 
     // ---------------------------------------------------------------- playlists (scope playlists)
 

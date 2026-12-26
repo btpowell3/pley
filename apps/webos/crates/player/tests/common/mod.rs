@@ -142,6 +142,7 @@ pub fn lg() -> ClientCaps {
         ],
         audio_decode: words(&["aac", "ac3", "eac3"]),
         audio_passthrough: words(&["ac3", "eac3"]),
+        audio_convert: None,
         audio_channels: 8,
         subtitle_codecs: words(&["subrip", "hdmv_pgs_subtitle"]),
         audio_track_switching: true,
@@ -246,11 +247,15 @@ pub struct Fake {
     /// What the speed test reads; none: it fails.
     speed: Mutex<Option<SpeedSample>>,
     speed_tests: AtomicUsize,
+    /// How fast the server converts, as its status says.
+    converting: Mutex<Option<f64>>,
     /// Nothing answers (the Wi-Fi dropped, the server restarts).
     down: AtomicBool,
     /// No transcode free for a session asked for beside another (503).
     busy: AtomicBool,
     restarting: AtomicBool,
+    /// The sessions are gone, as after the server started again (404).
+    gone: AtomicBool,
     refuse_bitrates: AtomicBool,
     fail_heads: AtomicBool,
     hold_heads: AtomicBool,
@@ -292,9 +297,11 @@ impl Fake {
             told: Mutex::default(),
             speed: Mutex::default(),
             speed_tests: AtomicUsize::new(0),
+            converting: Mutex::default(),
             down: AtomicBool::new(false),
             busy: AtomicBool::new(false),
             restarting: AtomicBool::new(false),
+            gone: AtomicBool::new(false),
             refuse_bitrates: AtomicBool::new(false),
             fail_heads: AtomicBool::new(false),
             hold_heads: AtomicBool::new(false),
@@ -351,6 +358,10 @@ impl Fake {
         self.restarting.store(restarting, Ordering::SeqCst);
     }
 
+    pub fn set_gone(&self, gone: bool) {
+        self.gone.store(gone, Ordering::SeqCst);
+    }
+
     pub fn set_busy(&self, busy: bool) {
         self.busy.store(busy, Ordering::SeqCst);
     }
@@ -387,6 +398,11 @@ impl Fake {
     /// The network reports told, in order.
     pub fn told(&self) -> Vec<NetworkReport> {
         self.told.lock().unwrap().clone()
+    }
+
+    /// The server converts at `speed` times the video's own pace.
+    pub fn set_converting(&self, speed: Option<f64>) {
+        *self.converting.lock().unwrap() = speed;
     }
 
     /// Speed tests run.
@@ -504,7 +520,15 @@ impl PlayerServer for Fake {
 
     fn session_status(&self, _session: &str, _timeout: Duration) -> Result<SessionStatus, ApiError> {
         self.question("status");
-        self.answered(|| Ok(SessionStatus { session_id: "s1".into(), method: PlaybackMethod::Direct, transcode: None }))
+        let transcode = self
+            .converting
+            .lock()
+            .unwrap()
+            .map(|s| pley_core::model::TranscodeInfo { speed: Some(s), ..Default::default() });
+        if self.gone.load(Ordering::SeqCst) {
+            return Err(refused(404, "not_found", "no such session"));
+        }
+        self.answered(|| Ok(SessionStatus { session_id: "s1".into(), method: PlaybackMethod::Direct, transcode }))
     }
 
     fn set_bitrate(&self, session: &str, kbps: u32) -> Result<BitrateAnswer, ApiError> {
@@ -887,6 +911,17 @@ pub fn automatic(
     network: Option<Arc<FakeNetwork>>,
     answer: impl Fn(&PlaybackRequest) -> PlaybackInfo + Send + Sync + 'static,
 ) -> World {
+    automatic_on(|_| (), detail, memory, network, answer)
+}
+
+/// [`automatic`], on an engine `set` up before it starts.
+pub fn automatic_on(
+    set: impl FnOnce(&SimHandle),
+    detail: ItemDetail,
+    memory: Memory,
+    network: Option<Arc<FakeNetwork>>,
+    answer: impl Fn(&PlaybackRequest) -> PlaybackInfo + Send + Sync + 'static,
+) -> World {
     let picked = Arc::new(Picked::new("auto"));
     let quality = picked.clone();
     let mut w = World::new(Fake::new(detail, answer), move |env| {
@@ -896,6 +931,7 @@ pub fn automatic(
         env.network = network.map(|n| n as Arc<dyn NetworkMemory>);
     });
     w.picked = Some(picked);
+    set(&w.sim);
     w.start();
     w.open();
     w.buffered_end = w.sim.position() as f64 + 8_000.0;

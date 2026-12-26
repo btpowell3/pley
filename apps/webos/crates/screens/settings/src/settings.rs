@@ -308,6 +308,8 @@ impl SettingsScreen {
             local_now,
             device_24h,
             server_formats: state.server_formats(),
+            matches_frame_rate: state.device().matches_frame_rate(),
+            dolby_vision_choice: state.device().dolby_vision_choice(),
         });
         self.revision += 1;
     }
@@ -839,9 +841,10 @@ pub fn device_facts(info: &pley_core::DeviceInfo, tier: pley_base::Tier) -> Vec<
     let mut out = vec![
         (t!("diagnostics.facts.model").to_string(), or_dash(&info.model)),
         (t!("diagnostics.facts.system").to_string(), or_dash(&info.os)),
-        (t!("diagnostics.facts.firmware").to_string(), info.firmware.clone().unwrap_or_else(|| "—".into())),
-        (t!("diagnostics.facts.tier").to_string(), tier.to_string()),
     ];
+    // An Xbox has none but its system's.
+    out.extend(info.firmware.clone().map(|version| (t!("diagnostics.facts.firmware").to_string(), version)));
+    out.push((t!("diagnostics.facts.tier").to_string(), tier.to_string()));
     if !info.data_durable {
         // The data folder is in /tmp: say so, since the sign-in goes with it.
         out.push((t!("diagnostics.facts.savedData").to_string(), t!("diagnostics.facts.lostOnRestart").to_string()));

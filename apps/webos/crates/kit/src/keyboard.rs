@@ -29,8 +29,11 @@
 //! when focused (150 ms in, 120 out), Surface4 while pressed. Focus starts on "q" and stays in the
 //! keyboard while it shows; Up from the top row, Back and Done close it (Done also submits); the
 //! remote's digit keys type digits.
+//!
+//! On an Xbox the controller's X deletes and Y types a space, as on the system's own keyboard,
+//! which a key of the bottom row opens in place of a part of Space: it writes every language.
 
-use pley_base::{Icon, Key, Point, Rect, Size, TextOpts};
+use pley_base::{Icon, Key, Point, Product, Rect, Size, TextOpts, product};
 use pley_i18n::t;
 use pley_ui::theme::{self, focus, radius};
 use pley_ui::{Dir, Edge, FocusOpts, Group, Id, Response, Ui};
@@ -206,24 +209,49 @@ const SYMBOLS: [[&str; 10]; 3] = [
 
 /// What a key of the bottom row does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Special {
+pub(crate) enum Special {
     Shift,
     Page,
     Space,
     Backspace,
     Clear,
     Done,
+    /// The system's own keyboard.
+    System,
 }
 
 /// The bottom row: each key and how many key widths it spans.
-const BOTTOM: [(Special, f32); 6] = [
-    (Special::Shift, 1.0),
-    (Special::Page, 1.0),
-    (Special::Space, 4.0),
-    (Special::Backspace, 1.0),
-    (Special::Clear, 1.5),
-    (Special::Done, 1.5),
-];
+fn bottom() -> &'static [(Special, f32)] {
+    match product() {
+        Product::Lg => &[
+            (Special::Shift, 1.0),
+            (Special::Page, 1.0),
+            (Special::Space, 4.0),
+            (Special::Backspace, 1.0),
+            (Special::Clear, 1.5),
+            (Special::Done, 1.5),
+        ],
+        Product::Xbox => &[
+            (Special::Shift, 1.0),
+            (Special::Page, 1.0),
+            (Special::System, 1.0),
+            (Special::Space, 3.0),
+            (Special::Backspace, 1.0),
+            (Special::Clear, 1.5),
+            (Special::Done, 1.5),
+        ],
+    }
+}
+
+/// The controller's button that does what a key of the bottom row does, shown on it.
+fn button(special: Special) -> Option<&'static str> {
+    match special {
+        Special::Space => Some("Y"),
+        Special::Backspace => Some("X"),
+        _ => None,
+    }
+    .filter(|_| product() == Product::Xbox)
+}
 
 /// The on-screen keyboard.
 #[derive(Clone, Copy, Debug)]
@@ -300,6 +328,7 @@ impl<'a> Keyboard<'a> {
         ui.fill(Rect::new(0.0, panel.y, panel.w, 1.0), theme::surface4(), 0.0);
         let live = !is_inert();
         if live {
+            ui.keyboard_drawn();
             // The pointer's clicks on the panel between keys go nowhere.
             ui.clickable(id.with("kit.panel"), panel);
             let typed = ui.typed().to_owned();
@@ -316,6 +345,14 @@ impl<'a> Keyboard<'a> {
                 .collect();
             for d in digits {
                 out.changed |= edit.insert(&d.to_string());
+            }
+            for k in ui.keys().iter().filter(|k| k.pressed) {
+                match k.key {
+                    Key::Delete => out.changed |= edit.backspace(),
+                    Key::Space => out.changed |= edit.insert(" "),
+                    Key::Enter if !k.repeat => out.done = true,
+                    _ => {}
+                }
             }
         }
         let group = Group::free()
@@ -351,7 +388,7 @@ impl<'a> Keyboard<'a> {
                 }
             }
             let mut col = 0.0;
-            for (special, span) in BOTTOM {
+            for &(special, span) in bottom() {
                 let kid = ui.id(("special", special as u8));
                 let rect = Keyboard::key_rect(4, col, span);
                 col += span;
@@ -364,9 +401,15 @@ impl<'a> Keyboard<'a> {
                     Special::Backspace => KeyFace::Icon(Icon::Delete),
                     Special::Clear => KeyFace::Text(t!("common.keyboard.clear"), false),
                     Special::Done => KeyFace::Text(self.action, false),
+                    Special::System => KeyFace::Icon(Icon::Globe),
                 };
                 let lit = special == Special::Shift && state.shift;
                 let r = key(ui, kid, rect, face);
+                if let Some(letter) = button(special) {
+                    let spot = Rect::new(rect.right() - 18.0, rect.y + 4.0, 14.0, 14.0);
+                    ui.fill(spot, theme::surface4(), 7.0);
+                    text_centred(ui, spot, letter, &theme::BADGE, theme::fg());
+                }
                 if lit && !r.focused {
                     // Shift on: an Accent line under its label.
                     ui.fill(Rect::new(rect.x + 14.0, rect.bottom() - 6.0, rect.w - 28.0, 2.0), theme::accent(), 1.0);
@@ -387,6 +430,11 @@ impl<'a> Keyboard<'a> {
                     Special::Backspace => out.changed |= edit.backspace(),
                     Special::Clear => out.changed |= edit.clear(),
                     Special::Done => out.done = true,
+                    Special::System => {
+                        ui.system_keyboard();
+                        // Enter on it then submits.
+                        ui.request_focus(ui.id(("special", Special::Done as u8)));
+                    }
                 }
             }
         });
@@ -415,6 +463,7 @@ fn key(ui: &mut Ui, id: Id, rect: Rect, face: KeyFace) -> Response {
         KeyFace::Text(" ", _) => t!("common.keyboard.space").to_string(),
         KeyFace::Text(t, _) => t.to_string(),
         KeyFace::Icon(Icon::Delete) => t!("common.keyboard.delete").to_string(),
+        KeyFace::Icon(Icon::Globe) => t!("common.keyboard.system").to_string(),
         KeyFace::Icon(_) => String::new(),
     });
     let r = register(ui, id, rect, FocusOpts::default());

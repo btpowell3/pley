@@ -1,6 +1,7 @@
 //! Pley for LG TV's Home and its list of libraries.
 //!
-//! - [`HomeScreen`] ([`Route::Home`]): the hero for the first title of Continue Watching, the
+//! - [`HomeScreen`] ([`Route::Home`]): the hero for the first title of Continue Watching, or a
+//!   banner of featured titles that take turns ([`banner`]), or neither, as Settings says; the
 //!   server's rows under it, the info block and backdrop of the tile focus rests on, and Home's
 //!   loading, empty, failed and offline states (Android's `TvHome.kt`).
 //! - [`LibrariesScreen`] ([`Route::Libraries`]): every library as a card, three to a row, and the
@@ -15,6 +16,7 @@
 //! (`cargo run -p pley-home --example home_states -- loading|failed|offline|empty|scanning|no-libraries`).
 
 pub mod ahead;
+pub mod banner;
 pub mod home;
 pub mod libraries;
 pub mod model;

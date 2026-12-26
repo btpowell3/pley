@@ -88,6 +88,9 @@ pub struct Ahead {
     read: HashSet<i64>,
     /// Asked and refused this time: not asked again until the server's state changes.
     refused: HashSet<i64>,
+    /// Titles whose details were on their way as the server's state changed: the answer may be
+    /// from before, so they are asked for again.
+    outdated: HashSet<i64>,
     now: Option<Now>,
     /// The tile focus rests on and the hero, waiting for the request before them.
     rested_next: Option<i64>,
@@ -113,6 +116,19 @@ impl Ahead {
     /// that nothing was saved of it.
     pub fn settled(&self, id: i64) -> bool {
         self.facts.contains_key(&id) || self.read.contains(&id)
+    }
+
+    /// `id` was put on My List or taken off it here: what is known of it says so, before its
+    /// details come too.
+    pub fn set_in_list(&mut self, id: i64, on: bool) {
+        match self.facts.get_mut(&id) {
+            Some(f) if f.facts.in_list == on => {}
+            Some(f) => {
+                f.facts.in_list = on;
+                self.version += 1;
+            }
+            None => self.keep(id, Facts { in_list: on, ..Facts::default() }, Known::Stale),
+        }
     }
 
     /// Wants `id`'s details for `wish`: from the app's cache when it has them, else what was saved
@@ -187,6 +203,10 @@ impl Ahead {
                 self.now = self.ask_server(id, cx).map(|p| Now::Server(id, p));
             }
             Some(Now::Server(id, mut p)) => match answer_of(&mut p) {
+                Some(a) if self.outdated.remove(&id) => {
+                    changed |= self.answered_before(id, a);
+                    self.now = self.ask_server(id, cx).map(|p| Now::Server(id, p));
+                }
                 Some(a) => changed |= self.answered(id, a, cx),
                 None => self.now = Some(Now::Server(id, p)),
             },
@@ -199,6 +219,10 @@ impl Ahead {
                 }
             }
             Some(Next::Details(id, mut p)) => match answer_of(&mut p) {
+                Some(a) if self.outdated.remove(&id) => {
+                    changed |= self.answered_before(id, a);
+                    self.next = self.ask_server(id, cx).map(|p| Next::Details(id, p));
+                }
                 Some(a) => changed |= self.answered(id, a, cx),
                 None => self.next = Some(Next::Details(id, p)),
             },
@@ -209,7 +233,7 @@ impl Ahead {
     }
 
     /// The server's state changed (watch marks, a scan): what is known still shows, but the next
-    /// wish for it asks again.
+    /// wish for it asks again, and so does what is on its way once it lands.
     pub fn forget(&mut self) {
         for f in self.facts.values_mut() {
             if f.known == Known::Fresh {
@@ -217,6 +241,12 @@ impl Ahead {
             }
         }
         self.refused.clear();
+        if let Some(Now::Server(id, _)) = &self.now {
+            self.outdated.insert(*id);
+        }
+        if let Some(Next::Details(id, _)) = &self.next {
+            self.outdated.insert(*id);
+        }
     }
 
     /// Another server, sign-in or profile: nothing known holds.
@@ -245,6 +275,17 @@ impl Ahead {
         self.tick += 1;
         self.facts.insert(id, Fact { facts, known, used: self.tick });
         self.version += 1;
+    }
+
+    /// The answer to what was asked before the server's state changed: shown until the new one
+    /// comes, and saved nowhere. Whether it is on My List stays as known: it may have been put
+    /// there or taken off since.
+    fn answered_before(&mut self, id: i64, answer: Result<ItemDetail, ApiError>) -> bool {
+        let Ok(detail) = answer else { return false };
+        let known = self.facts.get(&id).map(|f| f.facts.in_list);
+        let facts = Facts::of(&detail);
+        self.keep(id, Facts { in_list: known.unwrap_or(facts.in_list), ..facts }, Known::Stale);
+        true
     }
 
     fn answered(&mut self, id: i64, answer: Result<ItemDetail, ApiError>, cx: &mut AppCx) -> bool {

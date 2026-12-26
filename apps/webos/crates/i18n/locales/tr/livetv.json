@@ -2,7 +2,8 @@
   "title": "Canlı TV",
   "tabs": {
     "guide": "Yayın akışı",
-    "channels": "Kanallar"
+    "channels": "Kanallar",
+    "recordings": "Kayıtlar"
   },
   "page": {
     "failed": "Canlı TV yüklenemedi",
@@ -19,6 +20,16 @@
     "noneFavoritesBody": "Bir kanalda OK’e basılı tutun ve burada bulmak için favorilerinize ekleyin.",
     "noneRecentTitle": "Henüz bir şey izlenmedi",
     "noneRecentBody": "İzlediğiniz kanallar burada görünür, en son izlenen başta."
+  },
+  "recordings": {
+    "recent": "Son kaydedilenler",
+    "shows": "Programlar",
+    "films": "Filmler",
+    "emptyTitle": "Henüz kayıt yok",
+    "emptyHint": "Pley web uygulamasının yayın akışından kaydedilen programlar burada görünür.",
+    "didntLoad": "Kayıtlar yüklenemedi",
+    "episodes_one": "{{count}} bölüm",
+    "episodes_other": "{{count}} bölüm"
   },
   "categories": {
     "all": "Tüm kanallar",
@@ -80,6 +91,7 @@
     "people_other": "{{count}} kişi",
     "connectionsWatching_one": "Tek bağlantıyı kullanan:",
     "connectionsWatching_other": "{{count}} bağlantıyı kullananlar:",
+    "recording": "Kaydediliyor",
     "takeOver": "Bunun yerine burada izle",
     "noneToTake": "Zaten izlenen bir kanala katılabilir ya da biri durduğunda tekrar deneyebilirsiniz.",
     "andMore_one": "ve {{count}} tane daha",

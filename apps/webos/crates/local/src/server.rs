@@ -14,7 +14,6 @@
 //! (<https://www.webosbrew.org/pages/native-development.html>).
 
 use std::collections::HashMap;
-use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
@@ -31,7 +30,7 @@ use pley_core::model::{
     ServerInfo, SessionStatus, SpeedSample, StreamChoice, StreamKind, SubtitleResult, SubtitleTrack, TrickplayInfo,
     UserState, WatchRequest,
 };
-use pley_core::{ApiError, CapsReport, Store};
+use pley_core::{ApiError, CapsReport, DriveFiles, Store};
 use pley_player::env::CapsProbe;
 use pley_player::server::{PlayerServer, SubtitleAnswer};
 use pley_subs::{PictureSample, PictureTrack};
@@ -44,6 +43,9 @@ pub const ITEM_ID: i64 = -1;
 /// How long an answer waits for a track being read out of the file before
 /// it gives what it has, marked partial.
 pub const EXTRACT_WAIT: Duration = Duration::from_secs(1);
+/// How many times a track is begun after a read that failed, once the file is there: a drive
+/// comes back, a bad sector doesn't mend.
+const EXTRACT_TRIES: u32 = 3;
 /// What the player's offsets and memories are kept under.
 const SERVER: &str = "local";
 /// The address of a text track of the file's own: `embedded:3`.
@@ -76,10 +78,14 @@ struct Extraction {
     samples: Mutex<Vec<PictureSample>>,
     done: Mutex<bool>,
     finished: Condvar,
+    /// How many times the track was begun, this one included.
+    tries: u32,
+    /// The drive stopped giving the file before the end.
+    cut_short: AtomicBool,
 }
 
 impl Extraction {
-    fn new(track: MatroskaTrack, pictures: bool) -> Extraction {
+    fn new(track: MatroskaTrack, pictures: bool, tries: u32) -> Extraction {
         Extraction {
             track,
             pictures,
@@ -88,7 +94,14 @@ impl Extraction {
             samples: Mutex::default(),
             done: Mutex::new(false),
             finished: Condvar::new(),
+            tries,
+            cut_short: AtomicBool::new(false),
         }
+    }
+
+    /// Whether the rest of the track is still to be had, by reading it once more.
+    fn unfinished(&self) -> bool {
+        self.cut_short.load(Ordering::SeqCst) && self.tries < EXTRACT_TRIES
     }
 
     /// Keeps a block read out of the file: its bytes move here, the one copy held.
@@ -107,11 +120,11 @@ impl Extraction {
         self.finished.notify_all();
     }
 
-    /// Waits up to `wait` for the reading to finish; whether it did.
+    /// Waits up to `wait` for the reading to finish; whether there is no more to come.
     fn wait(&self, wait: Duration) -> bool {
         let done = self.done.lock().unwrap_or_else(|e| e.into_inner());
         let (done, _) = self.finished.wait_timeout_while(done, wait, |d| !*d).unwrap_or_else(|e| e.into_inner());
-        *done
+        *done && !self.unfinished()
     }
 
     /// The text read out so far, as WebVTT: made again only when more has been read.
@@ -135,9 +148,11 @@ impl Extraction {
 pub struct LocalServer {
     file: PathBuf,
     root: PathBuf,
+    files: Arc<dyn DriveFiles>,
     store: Store,
     caps: CapsProbe,
-    described: OnceLock<Described>,
+    /// Once the file could be read.
+    described: Mutex<Option<Arc<Described>>>,
     report: OnceLock<Option<CapsReport>>,
     extractions: Mutex<HashMap<i64, Arc<Extraction>>>,
     /// Stops every track being read when the player is done with the file.
@@ -145,15 +160,23 @@ pub struct LocalServer {
 }
 
 impl LocalServer {
-    /// The server for `file`, on the drive mounted at `drive_root`; where it
-    /// stopped is kept in `store`. Nothing is read before it is asked for.
-    pub fn new(file: PathBuf, drive_root: PathBuf, store: Store, caps: CapsProbe) -> LocalServer {
+    /// The server for `file`, on the drive mounted at `drive_root`, read with
+    /// `files`; where it stopped is kept in `store`. Nothing is read before it
+    /// is asked for.
+    pub fn new(
+        file: PathBuf,
+        drive_root: PathBuf,
+        files: Arc<dyn DriveFiles>,
+        store: Store,
+        caps: CapsProbe,
+    ) -> LocalServer {
         LocalServer {
             file,
             root: drive_root,
+            files,
             store,
             caps,
-            described: OnceLock::new(),
+            described: Mutex::default(),
             report: OnceLock::new(),
             extractions: Mutex::default(),
             cancel: Arc::new(AtomicBool::new(false)),
@@ -186,16 +209,24 @@ impl LocalServer {
         url
     }
 
-    fn described(&self) -> &Described {
-        self.described.get_or_init(|| self.describe())
+    /// What the file says of itself. An error while it isn't there, as with its drive pulled out:
+    /// it is read when it is back.
+    fn described(&self) -> Result<Arc<Described>, ApiError> {
+        let mut described = self.described.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(d) = &*described {
+            return Ok(d.clone());
+        }
+        let read = Arc::new(self.describe().ok_or_else(absent)?);
+        Ok(described.insert(read).clone())
     }
 
-    fn describe(&self) -> Described {
-        let size = fs::metadata(&self.file).map_or(0, |m| m.len());
+    fn describe(&self) -> Option<Described> {
+        let files = &*self.files;
+        let size = files.facts(&self.file).ok()?.size;
         let relative = self.file.strip_prefix(&self.root).unwrap_or(&self.file);
         let id = resume::file_id(relative, size);
         // Matroska's head, else MP4's movie box, whatever the file is called.
-        let facts = FileReader::open(&self.file).ok().and_then(|f| crate::facts(&f));
+        let facts = FileReader::open(files, &self.file).ok().and_then(|f| crate::facts(&f));
         // The file's own subtitles are read out of it through its Cues, which an MP4
         // hasn't: without them, only the files beside it show.
         let mut streams: Vec<_> = facts
@@ -213,11 +244,13 @@ impl LocalServer {
             .unwrap_or_default();
         // Only files on the drive: a subtitle file may be a link to anywhere, or a pipe that a
         // read would wait on for ever.
-        let sidecars: Vec<_> = folder::sidecars_beside(&self.file)
+        let sidecars: Vec<_> = folder::sidecars_beside(files, &self.file)
             .into_iter()
-            .filter(|s| fs::metadata(&s.path).is_ok_and(|m| m.is_file()) && folder::within(&self.root, &s.path))
+            .filter(|s| files.facts(&s.path).is_ok_and(|f| f.file) && files.within(&self.root, &s.path))
             .collect();
         streams.extend(folder::sidecar_streams(&sidecars));
+        // Pulled out meanwhile, what was read may lack anything.
+        files.facts(&self.file).ok()?;
         let video = streams.iter().find(|s| s.kind == StreamKind::Video);
         let audio = streams.iter().find(|s| s.kind == StreamKind::Audio);
         let extension = self.file.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
@@ -249,18 +282,13 @@ impl LocalServer {
             files: vec![file],
             ..ItemDetail::default()
         };
-        Described { detail, facts: facts.map(Arc::new), sidecars }
-    }
-
-    fn file_id(&self) -> i64 {
-        self.described().detail.files.first().map_or(0, |f| f.id)
+        Some(Described { detail, facts: facts.map(Arc::new), sidecars })
     }
 
     /// The subtitle tracks the player draws, with where each is read from: a
     /// file beside the video by its path, a text track of the file's own as
     /// `embedded:N`; pictures have none (the player asks for their `.mks`).
-    fn subtitle_tracks(&self, file: &MediaFile) -> Vec<SubtitleTrack> {
-        let d = self.described();
+    fn subtitle_tracks(d: &Described, file: &MediaFile) -> Vec<SubtitleTrack> {
         file.streams_of(StreamKind::Subtitle)
             .map(|s| {
                 let url = if s.external {
@@ -288,25 +316,32 @@ impl LocalServer {
     }
 
     /// The track `index` read out of the file, started the first time it's
-    /// asked for, on a thread of its own with its own handle to the file.
+    /// asked for, on a thread of its own with its own handle to the file, and
+    /// once more when the drive is back after it was pulled out.
     fn extract(&self, index: i64) -> Option<Arc<Extraction>> {
-        let d = self.described();
+        let d = self.described().ok()?;
         // Only a track it listed: one the file's Cues lead to.
         let listed =
             d.detail.files.first()?.streams_of(StreamKind::Subtitle).find(|s| s.index == index && !s.external)?;
         let pictures = listed.text_based == Some(false);
         let facts = d.facts.clone()?;
         let mut running = self.extractions.lock().unwrap_or_else(|e| e.into_inner());
+        let mut tries = 1;
         if let Some(x) = running.get(&index) {
-            return Some(x.clone());
+            if !x.unfinished() || self.files.facts(&self.file).is_err() {
+                return Some(x.clone());
+            }
+            tries += x.tries;
         }
         let track = facts.tracks.iter().find(|t| t.index == index)?.clone();
-        let x = Arc::new(Extraction::new(track, pictures));
-        let (reading, path, cancel) = (x.clone(), self.file.clone(), self.cancel.clone());
+        let x = Arc::new(Extraction::new(track, pictures, tries));
+        let (reading, files) = (x.clone(), self.files.clone());
+        let (path, cancel) = (self.file.clone(), self.cancel.clone());
         let spawned = thread::Builder::new().name(format!("pley-subtitles-{index}")).spawn(move || {
-            if let Ok(file) = FileReader::open(&path) {
-                cues::read(&file, &facts, &reading.track, |b| reading.found(b), &cancel);
-            }
+            let file = FileReader::open(&*files, &path).inspect(|file| {
+                cues::read(file, &facts, &reading.track, |b| reading.found(b), &cancel);
+            });
+            reading.cut_short.store(file.map_or(true, |f| f.broken()), Ordering::SeqCst);
             reading.finish();
         });
         if spawned.is_err() {
@@ -317,10 +352,11 @@ impl LocalServer {
     }
 
     /// A subtitle file beside the video, by the path this server gave for it.
-    fn sidecar(&self, url: &str) -> Option<&Sidecar> {
-        let found = self.described().sidecars.iter().find(|s| s.path.to_string_lossy() == url)?;
+    fn sidecar(&self, url: &str) -> Option<PathBuf> {
+        let d = self.described().ok()?;
+        let found = d.sidecars.iter().find(|s| s.path.to_string_lossy() == url)?;
         // Read only on the drive: a subtitle file may be a link to anywhere.
-        folder::within(&self.root, &found.path).then_some(found)
+        self.files.within(&self.root, &found.path).then(|| found.path.clone())
     }
 }
 
@@ -374,7 +410,7 @@ impl PlayerServer for LocalServer {
     }
 
     fn item(&self, _id: i64) -> Result<ItemDetail, ApiError> {
-        Ok(self.described().detail.clone())
+        Ok(self.described()?.detail.clone())
     }
 
     fn next(&self, _id: i64) -> Result<Option<ItemSummary>, ApiError> {
@@ -405,10 +441,11 @@ impl PlayerServer for LocalServer {
             });
         }
         // Only a video on the drive, not one a link on it leads to elsewhere on the TV.
-        if !folder::within(&self.root, &self.file) {
+        if !self.files.within(&self.root, &self.file) {
             return Err(absent());
         }
-        let file = self.described().detail.files.first().ok_or_else(absent)?;
+        let described = self.described()?;
+        let file = described.detail.files.first().ok_or_else(absent)?;
         let report = self.report.get_or_init(|| (self.caps)());
         // An empty list says nothing: no container rule then, as the player has it.
         let dv_containers = report.as_ref().map(|r| &r.dv_containers).filter(|c| !c.is_empty());
@@ -423,7 +460,7 @@ impl PlayerServer for LocalServer {
             file_id: file.id,
             duration_ms: file.duration_ms.unwrap_or(0),
             audio_index: req.audio_index.or_else(|| audio_for(file, &req.caps)),
-            subtitles: self.subtitle_tracks(file),
+            subtitles: LocalServer::subtitle_tracks(&described, file),
             video_range,
             ..PlaybackInfo::default()
         })
@@ -431,9 +468,10 @@ impl PlayerServer for LocalServer {
 
     /// Where it stopped, kept on the TV; at 95 % it was watched, and starts over next time.
     fn progress(&self, _item_id: i64, report: &ProgressReport) -> Result<(), ApiError> {
-        let duration = report.duration_ms.or(self.described().detail.files.first().and_then(|f| f.duration_ms));
+        let described = self.described()?;
+        let file = described.detail.files.first().ok_or_else(absent)?;
         // Storage full or blocked: it starts where it did last time.
-        let _ = resume::keep(&self.store, self.file_id(), report.position_ms, duration);
+        let _ = resume::keep(&self.store, file.id, report.position_ms, report.duration_ms.or(file.duration_ms));
         Ok(())
     }
 
@@ -494,7 +532,7 @@ impl PlayerServer for LocalServer {
             return Ok(SubtitleAnswer { status: 200, body: x.webvtt(), complete });
         }
         let sidecar = self.sidecar(url).ok_or_else(absent)?;
-        let text = folder::read_sidecar(&sidecar.path).map_err(|_| absent())?;
+        let text = folder::read_sidecar(&*self.files, &sidecar).map_err(|_| absent())?;
         Ok(SubtitleAnswer { status: 200, body: text.into_bytes(), complete: true })
     }
 

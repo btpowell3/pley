@@ -57,6 +57,7 @@ internal class LibraryListing(
     private val pages = LinkedHashMap<Int, List<ItemSummary>>(KEPT_PAGES * 2, 0.75f, true)
     private val lock = Any()
     private var load: Job? = null
+    private val meanwhile = HeardMeanwhile()
     private var snapshotRead = false
     private var generation = 0
 
@@ -90,18 +91,43 @@ internal class LibraryListing(
         val readSnapshot = synchronized(lock) { !snapshotRead.also { snapshotRead = true } }
         if (readSnapshot) cache.app.launch { readSnapshot() }
         val stale = fetchedAt == ResourceCache.NEVER || cache.clock() - fetchedAt >= ResourceCache.REVALIDATE_MS
-        if (stale) refresh()
+        if (stale) ask()
     }
 
-    override fun refresh() {
+    /** Reads the listing, unless it is being read. */
+    private fun ask() {
         synchronized(lock) {
             if (load?.isActive == true) return
-            load = cache.app.launch { load() }
+            meanwhile.asked(cache.clock())
+            load = cache.app.launch {
+                load()
+                ended()
+            }
         }
     }
 
-    override fun markStale() {
-        fetchedAt = ResourceCache.NEVER
+    /** The listing was read: read again, now or later, when the library changed meanwhile. */
+    private fun ended() {
+        synchronized(lock) {
+            load = null
+            val then = meanwhile.ended(active)
+            if (then == HeardMeanwhile.Then.Nothing) return
+            fetchedAt = ResourceCache.NEVER
+            if (then == HeardMeanwhile.Then.Ask) ask()
+        }
+    }
+
+    override fun refresh(since: Long) {
+        synchronized(lock) {
+            if (load?.isActive == true) meanwhile.changed(since, HeardMeanwhile.Then.Ask) else ask()
+        }
+    }
+
+    override fun markStale(since: Long) {
+        synchronized(lock) {
+            if (load?.isActive == true) meanwhile.changed(since, HeardMeanwhile.Then.AskWhenCollected)
+            fetchedAt = ResourceCache.NEVER
+        }
     }
 
     override fun patch(transform: (Any) -> Any?): (() -> Unit)? {
@@ -122,7 +148,7 @@ internal class LibraryListing(
         }
         state.value = patched
         // The pages read again fix the cached ones, if the change is undone.
-        return { if (state.compareAndSet(patched, before)) markStale() }
+        return { if (state.compareAndSet(patched, before)) markStale(cache.clock()) }
     }
 
     private suspend fun readSnapshot() {

@@ -4,7 +4,8 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import type { StreamCaps } from "@/lib/caps";
 import { deviceFields } from "@/lib/castReceiver";
 import { ending, reportsHeld } from "@/lib/progress";
-import { api, qs } from "./client";
+import { t } from "@/i18n";
+import { api, errorMessage, isApiError, qs } from "./client";
 import type { Control, Id, Timestamp } from "./types";
 
 export interface LiveSummary {
@@ -17,6 +18,12 @@ export interface LiveSummary {
   sources: number;
   /** The channels watched last, newest first. */
   recent: Id[];
+  /** This account may record, and recording is on. */
+  can_record: boolean;
+  /** This account has recordings, even with recording off (administrators: anyone's). */
+  has_recordings: boolean;
+  /** Why it can't record, to say so: recording is off (administrators alone are told), or it isn't open to this account. */
+  why_not_record: "off" | "not_allowed" | null;
 }
 
 export interface Program {
@@ -34,6 +41,10 @@ export interface Program {
   is_new: boolean;
   is_live: boolean;
   rating: string | null;
+  /** This account's recording of it; `waiting`: under way, but with no connection yet. */
+  recording: "scheduled" | "recording" | "waiting" | "conflict" | null;
+  /** One of this account's series records its title on this channel. */
+  series_rule: boolean;
 }
 
 export interface Channel {
@@ -118,9 +129,155 @@ export interface Watching {
   channel: Channel;
 }
 
+// ---------------------------------------------------------------- recordings
+
+/** `deleted`: its file is gone, `reason` says why; `missing`: its file isn't where it was. */
+export type RecordingState = "scheduled" | "recording" | "done" | "failed" | "deleted" | "missing";
+
+export type RecordingReason =
+  | "no_tuner"
+  | "channel_gone"
+  | "disk_full"
+  | "over_limit"
+  | "write_failed"
+  | "no_folder"
+  | "not_moved"
+  | "interrupted"
+  | "stopped"
+  | "recording_off"
+  | "expired"
+  | "made_room"
+  | "removed"
+  | "series_kept";
+
+export interface Recording {
+  id: Id;
+  /** Null once the channel is gone. */
+  channel_id: Id | null;
+  channel_name: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  categories: string[];
+  season: number | null;
+  episode: number | null;
+  start: Timestamp;
+  stop: Timestamp;
+  padding_before: number;
+  padding_after: number;
+  state: RecordingState;
+  /** Why it failed, or was cut short. */
+  reason: RecordingReason | null;
+  /** The connections are taken by recordings before it. */
+  conflict: boolean;
+  /** Under way, but not recording for now: refused a connection, by the server or the provider, or its channel is gone. */
+  waiting: boolean;
+  bytes: number;
+  /** Its item once done, to play it. */
+  item_id: Id | null;
+  /** Where this account stopped watching it, and whether it watched it. */
+  position_ms: number;
+  watched: boolean;
+  /** How long it plays, once done. */
+  duration_ms: number | null;
+  /** This account asked for it, or keeps it (others see it as the settings say, administrators everyone's). */
+  mine: boolean;
+  /** One of this account's series did. */
+  series: boolean;
+  /** This account keeps it: it isn't deleted for its age or for room. */
+  keep: boolean;
+  /** When it is deleted for its age, unless someone keeps it. */
+  expires_at: Timestamp | null;
+  /** The guide names it a film. */
+  film: boolean;
+  /** Recordings of one show share it: its title, folded. */
+  group: string;
+  /** Who asked for it: administrators only. */
+  owners?: { user_id: Id; username: string; series: boolean; keep: boolean }[];
+}
+
+/**
+ * A title as the server matches series by: its letters and digits, each
+ * then lowercase on its own, as Rust's `char::is_alphanumeric` and
+ * `char::to_lowercase` have them (a Hindi vowel sign kept, a Greek final Σ
+ * as σ).
+ */
+export function foldTitle(title: string): string {
+  return Array.from(title.matchAll(/[\p{Alphabetic}\p{N}]/gu), (m) => m[0].toLowerCase()).join("");
+}
+
+/** What recording, its series or deleting its file said when it didn't go, in the language shown. */
+export function recordingError(err: unknown): string {
+  const code = isApiError(err) ? RECORDING_ERRORS.find((known) => known === err.code) : undefined;
+  return code ? t(`recordings.errors.${code}`, { ns: "livetv" }) : errorMessage(err);
+}
+
+/** The codes of the server's answers about recordings that the app says in its own words. */
+const RECORDING_ERRORS = [
+  "no_recording_access",
+  "recording_off",
+  "too_many_recordings",
+  "too_many_scheduled",
+  "too_many_series",
+  "not_deleted",
+  "state_changed",
+  "not_yours",
+  "recordings_folder",
+] as const;
+
+/** Where a recording that isn't over stands: to come, or under way. */
+export type OpenState = Extract<RecordingState, "scheduled" | "recording">;
+
+/** This account's recording of a program, to come or under way. */
+export function recordingOf(recordings: Recording[] | undefined, channelId: Id, start: Timestamp): (Recording & { state: OpenState }) | undefined {
+  return recordings
+    ?.filter((r): r is Recording & { state: OpenState } => r.state === "scheduled" || r.state === "recording")
+    .find((r) => r.mine && r.channel_id === channelId && r.start === start);
+}
+
+/** This account's series that records `title` on channel `channelId`. */
+export function ruleOf(rules: RecordingRule[] | undefined, title: string, channelId: Id): RecordingRule | undefined {
+  const key = foldTitle(title);
+  return rules?.find((r) => foldTitle(r.title) === key && (r.channel_id == null || r.channel_id === channelId));
+}
+
+/**
+ * This account's recordings done that its series `rule` lets go of at once when it keeps only its `latest` (0: all of
+ * them), oldest last: those kept don't count, as on the server. None when it kept no more than that already.
+ */
+export function pastLatest(recordings: Recording[] | undefined, rule: RecordingRule, latest: number): Recording[] {
+  if (!recordings || !latest || (rule.keep_latest && latest >= rule.keep_latest)) return [];
+  const group = foldTitle(rule.title);
+  // Recordings don't name their series: a channel gone since is known by its name.
+  const onItsChannel = (r: Recording) =>
+    rule.channel_id == null || (r.channel_id == null ? r.channel_name === rule.channel_name : r.channel_id === rule.channel_id);
+  return recordings
+    .filter((r) => r.state === "done" && r.mine && r.series && !r.keep && r.group === group && onItsChannel(r))
+    .sort((a, b) => b.start - a.start || b.id - a.id)
+    .slice(latest);
+}
+
+export interface RecordingRule {
+  id: Id;
+  title: string;
+  /** Null: every channel. */
+  channel_id: Id | null;
+  channel_name: string | null;
+  new_only: boolean;
+  padding_before: number;
+  padding_after: number;
+  /** Its latest recordings done that are kept; 0: all of them. */
+  keep_latest: number;
+  /** Its recordings to come. */
+  scheduled: number;
+}
+
 // ---------------------------------------------------------------- admin
 
 export type LiveAccess = "everyone" | "home" | "admins";
+
+/** Who sees the recordings others asked for (administrators see them all, age-limited profiles only their own). */
+export type RecordingsSeenBy = "owners" | "home" | "everyone";
 
 export interface LiveSettings {
   access: LiveAccess;
@@ -137,6 +294,85 @@ export interface LiveSettings {
   /** People who watch Live TV whatever `access` says, and people who don't (administrators always do). */
   allowed_users: Id[];
   denied_users: Id[];
+  /** Who may record, of those who watch (administrators always do). */
+  recording: LiveAccess;
+  /** Who sees the recordings others asked for. */
+  recordings_seen_by: RecordingsSeenBy;
+  /** Seconds recorded before a program and after it, unless whoever records it says otherwise. */
+  recordings_padding_before: number;
+  recordings_padding_after: number;
+  /** What a recording leaves free on its disk is 5% of it, between 10 and 100 GB. */
+  recordings_min_free_auto: boolean;
+  /** Otherwise, a recording doesn't start, and stops, with less free on its disk (GB). */
+  recordings_min_free_gb: number;
+  /** Recording is on (a beta: off until an administrator turns it on). */
+  recording_enabled: boolean;
+  /** The folder recordings go in; null: Pley's own, `recordings` in its data folder. */
+  recordings_folder: string | null;
+  /** The most recordings take, in GB; 0: Automatic, as much as the disks have beyond what they keep free. */
+  recordings_max_gb: number;
+  /** Recordings are deleted this many days after they're recorded, unless kept; 0: never. */
+  recordings_keep_days: number;
+  /** The oldest recordings, not kept, are deleted to make room for new ones. */
+  recordings_make_room: boolean;
+}
+
+/** Whether a folder takes recordings: `POST /api/live/settings/recordings/check`. */
+export interface FolderCheck {
+  path: string;
+  exists: boolean;
+  /** Not there yet: it is made when saved. */
+  will_create: boolean;
+  writable: boolean;
+  free_bytes: number | null;
+  total_bytes: number | null;
+  /** In Pley's data folder: backups of it take recordings too. */
+  in_data_folder: boolean;
+  problem: FolderProblem | null;
+  /** How the server runs, for a problem its setup decides. */
+  hint: "docker" | "unraid" | "systemd" | "synology" | "windows" | null;
+}
+
+export type FolderProblem =
+  | "not_absolute"
+  | "too_long"
+  | "missing"
+  | "not_a_folder"
+  | "system_folder"
+  | "in_data_folder"
+  | "not_mounted"
+  | "library_folder"
+  | "read_only"
+  | "denied"
+  | "no_space"
+  | "write_failed";
+
+/** The space recordings take and have: `GET /api/live/recordings/space`. */
+export interface RecordingsSpace {
+  used_bytes: number;
+  recordings: number;
+  /** The most recordings may take; null: Automatic. */
+  max_bytes: number | null;
+  /** What they could take now, when that's Automatic; null when a disk can't say. */
+  could_take_bytes: number | null;
+  /** Free space is Automatic. */
+  min_free_auto: boolean;
+  /** What a disk of no known size keeps free. */
+  min_free_bytes: number;
+  keep_days: number;
+  make_room: boolean;
+  /**
+   * Where recordings go now, whether it's there (not: a disk away), what its disk keeps free, and whether it's the
+   * data folder's disk (Automatic leaves half of it); free and total null when the disk can't say.
+   */
+  folders: {
+    path: string;
+    free_bytes: number | null;
+    total_bytes: number | null;
+    min_free_bytes: number;
+    found: boolean;
+    on_data_disk: boolean;
+  }[];
 }
 
 export type SourceKind = "m3u" | "xtream" | "hdhomerun";
@@ -313,6 +549,8 @@ export interface TunerStatus {
   bytes_in: number;
   kbps: number;
   viewers: { session_id: string; user_id: Id; username: string; kind: "hls" | "stream"; started_at: Timestamp }[];
+  /** Recordings holding it: stopping it stops them. */
+  recordings?: number;
   idle: boolean;
   plan: LivePlan | null;
   /** An HLS player asked for it: the transcoder makes it now. Until then players read it as the provider sends it. */
@@ -333,6 +571,8 @@ export const liveKeys = {
     ["live", "browse", categoryKey(category), search.trim(), page] as const,
   around: (category: LiveCategory, id: Id) => ["live", "browse", categoryKey(category), "", "around", id] as const,
   guide: (from: Timestamp, to: Timestamp, ids?: string) => ["live", "guide", from, to, ids ?? "all"] as const,
+  recordings: ["live", "recordings"] as const,
+  rules: ["live", "rules"] as const,
   // Administrators'.
   settings: ["live", "admin", "settings"] as const,
   sources: ["live", "admin", "sources"] as const,
@@ -340,6 +580,7 @@ export const liveKeys = {
   lineupGroups: ["live", "admin", "lineup", "groups"] as const,
   lineupPage: (filter: LineupFilter, page: number) => ["live", "admin", "lineup", "page", JSON.stringify(filter), page] as const,
   tuners: ["live", "admin", "tuners"] as const,
+  space: ["live", "admin", "space"] as const,
 };
 
 export const liveQueries = {
@@ -388,6 +629,14 @@ export const liveQueries = {
       queryFn: ({ signal }) => api.get<Guide>(`/api/live/guide${qs({ from, to, ids })}`, { signal }),
       staleTime: 5 * 60_000,
     }),
+  recordings: () =>
+    queryOptions({
+      queryKey: liveKeys.recordings,
+      queryFn: ({ signal }) => api.get<Recording[]>("/api/live/recordings", { signal }),
+      staleTime: 30_000,
+    }),
+  rules: () =>
+    queryOptions({ queryKey: liveKeys.rules, queryFn: ({ signal }) => api.get<RecordingRule[]>("/api/live/rules", { signal }) }),
   settings: () => queryOptions({ queryKey: liveKeys.settings, queryFn: () => api.get<LiveSettings>("/api/live/settings") }),
   sources: () => queryOptions({ queryKey: liveKeys.sources, queryFn: () => api.get<LiveSource[]>("/api/live/sources") }),
   lineupGroups: () =>
@@ -439,6 +688,127 @@ export function useSetFavorite() {
   });
 }
 
+// ---------------------------------------------------------------- recording hooks
+
+export function useRecordings(enabled = true) {
+  return useQuery({ ...liveQueries.recordings(), enabled });
+}
+
+/** The space recordings take and have: administrators only. */
+export function useRecordingsSpace(enabled = true) {
+  return useQuery({
+    queryKey: liveKeys.space,
+    queryFn: () => api.get<RecordingsSpace>("/api/live/recordings/space"),
+    enabled,
+    refetchInterval: 60_000,
+  });
+}
+
+/** Whether recordings can be written in `path`, or in Pley's own folder when it's empty. */
+export function useCheckRecordingsFolder() {
+  return useMutation({
+    mutationFn: (body: { path: string }) => api.post<FolderCheck>("/api/live/settings/recordings/check", body),
+  });
+}
+
+/**
+ * Says why a change to recordings didn't go. The hooks below call it as the server answers: the callbacks of `mutate`
+ * wait for what shows recordings to be fetched again, and never come once the dialog that asked is closed.
+ */
+type SayError = (err: unknown) => void;
+
+/** Keeps a recording, or lets it go. */
+export function useKeepRecording(onError?: SayError) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, keep }: { id: Id; keep: boolean }) => api.put<Recording>(`/api/live/recordings/${id}`, { keep }),
+    onError,
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
+export function useRecordingRules(enabled = true) {
+  return useQuery({ ...liveQueries.rules(), enabled });
+}
+
+/**
+ * Recordings changed: they, the series and the guide's marks are fetched again, and the summary, which says whether
+ * there are any: Live TV's Recordings tab, and Live TV itself without channels, come and go with them.
+ */
+export function invalidateRecordings(qc: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: liveKeys.summary }),
+    qc.invalidateQueries({ queryKey: liveKeys.recordings }),
+    qc.invalidateQueries({ queryKey: liveKeys.rules }),
+    qc.invalidateQueries({ queryKey: ["live", "guide"] }),
+    qc.invalidateQueries({ queryKey: liveKeys.browse }),
+    qc.invalidateQueries({ queryKey: liveKeys.channels }),
+    qc.invalidateQueries({ queryKey: liveKeys.space }),
+  ]);
+}
+
+/** Records a program of the guide (`start`), or what's on now (`now`). */
+export function useRecord(onError?: SayError) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { channel_id: Id; start?: Timestamp; now?: boolean }) => api.post<Recording>("/api/live/recordings", body),
+    onError,
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
+/**
+ * Lets a recording go: one to come is canceled and one under way stopped once nobody wants it; one done is deleted
+ * once everyone who asked for it let go of it. `state`, sent to stop or cancel one, is where the page shows it: the
+ * server does nothing (`409 state_changed`) when it isn't there any more, so Stop never deletes one that just ended.
+ */
+export function useDeleteRecording(onError?: SayError) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, state }: { id: Id; state?: OpenState }) => api.del<void>(`/api/live/recordings/${id}${qs({ state })}`),
+    onError,
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
+export function useAddRule(onError?: SayError) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title: string; channel_id?: Id | null; new_only?: boolean; keep_latest?: number }) =>
+      api.post<RecordingRule>("/api/live/rules", body),
+    onError,
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
+export function useUpdateRule(onError?: SayError) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: Id;
+      new_only?: boolean;
+      padding_before?: number;
+      padding_after?: number;
+      keep_latest?: number;
+    }) =>
+      api.put<RecordingRule>(`/api/live/rules/${id}`, body),
+    onError,
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
+export function useDeleteRule(onError?: SayError) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: Id) => api.del<void>(`/api/live/rules/${id}`),
+    onError,
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
 // ---------------------------------------------------------------- admin hooks
 
 export function useLiveSettings() {
@@ -452,6 +822,7 @@ export function useSaveLiveSettings() {
     onSuccess: (data) => {
       qc.setQueryData(liveKeys.settings, data);
       void qc.invalidateQueries({ queryKey: liveKeys.summary });
+      void qc.invalidateQueries({ queryKey: liveKeys.space });
     },
   });
 }
@@ -543,6 +914,8 @@ export interface BusyConnection {
   yours: boolean;
   /** You may take it over: it's yours, or you're an administrator and nobody watching it is. */
   can_take_over: boolean;
+  /** A recording holds it: nobody takes it over. */
+  recording?: boolean;
 }
 
 /** The connections a `409` from watching says are in use. */

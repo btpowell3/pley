@@ -155,7 +155,7 @@ public static class Rail
     /// <summary>
     /// The entries above Settings: Search, Home, the first 6 libraries in the server's order,
     /// Playlists and Collections. With more libraries a "Libraries" entry, which lists them all,
-    /// takes Collections' place. Live TV, where it has channels, comes after Home; while music has
+    /// takes Collections' place. Live TV, where it has channels or recordings, comes after Home; while music has
     /// a queue, Now Playing comes last; while a drive is plugged in, the drive after it. The way into requests (<paramref name="requests"/>,
     /// <see cref="RequestsItem"/>) comes after Home, before Live TV. Every entry is listed: those that
     /// don't fit scroll.

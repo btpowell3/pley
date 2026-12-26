@@ -7,6 +7,14 @@
     "markWatched": "标记为已看",
     "markUnwatched": "标记为未看"
   },
+  "banner": {
+    "newIn": "{{library}} 中的新内容",
+    "new": "新上架",
+    "onList": "在你的片单中",
+    "topRatedIn": "{{library}} 中评分最高",
+    "topRated": "评分最高",
+    "turns": "第 {{at}} 部，共 {{total}} 部"
+  },
   "seeAll": "查看全部",
   "nothingToPlay": "暂无可播放内容",
   "states": {

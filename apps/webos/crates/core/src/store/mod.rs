@@ -12,17 +12,20 @@
 mod settings;
 mod snapshots;
 
+use std::collections::HashMap;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 
+use pley_base::product;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 pub use settings::{
-    PassthroughChoice, PassthroughChoices, PassthroughFormat, Settings, SubtitleBackground, SubtitleFont,
-    SubtitlePosition, SubtitleSize, ThemePick,
+    FrameRateMatching, HomeBanner, PassthroughChoice, PassthroughChoices, PassthroughFormat, Settings,
+    SubtitleBackground, SubtitleFont, SubtitlePosition, SubtitleSize, ThemePick,
 };
 pub use snapshots::{SNAPSHOT_BUDGET, SNAPSHOT_PROFILES, Snapshots, snapshot_keys};
 
@@ -47,6 +50,10 @@ pub mod keys {
     /// Where videos on a USB drive stopped: `[[file id, position ms, length ms], …]`,
     /// newest first, at most 500 (pley-local's `resume`).
     pub const LOCAL_RESUME: &str = "pley.localResume";
+    /// What played when the TV hid the app, until it shows again (pley-shell's `left`).
+    pub const LEFT_PLAYING: &str = "pley.leftPlaying";
+    /// The speed books play at (`1.25`), for the whole TV.
+    pub const BOOK_SPEED: &str = "pley.bookSpeed";
     /// The language shown last (`en`, `fr`, `es`): the next start shows it before the server
     /// answers.
     pub const LANGUAGE: &str = "pley.language";
@@ -95,6 +102,11 @@ pub mod keys {
         format!("pley.formats.{server}")
     }
 
+    /// Whether `key` keeps a secret: a sign-in's tokens.
+    pub fn secret(key: &str) -> bool {
+        key.starts_with(&tokens(""))
+    }
+
     /// Whether `key` belongs to `server` (forgotten with it).
     pub fn of_server(key: &str, server: &str) -> bool {
         [
@@ -141,9 +153,26 @@ struct AutoQualityMemory {
     at: u64,
 }
 
+/// What makes a sign-in's tokens unreadable off the device, where the system has it (Windows' data
+/// protection on an Xbox). An LG TV has none for apps: there the folder's permissions keep them.
+pub trait Seal: Send + Sync {
+    /// `bytes` as only this device opens them; none when the system can't.
+    fn seal(&self, bytes: &[u8]) -> Option<Vec<u8>>;
+    /// What [`Seal::seal`] was given; none for what this device can't open.
+    fn open(&self, sealed: &[u8]) -> Option<Vec<u8>>;
+}
+
+/// What a sealed value starts with; JSON never does.
+const SEALED: &[u8] = b"\0pley-sealed-1\0";
+
 struct Inner {
     dir: PathBuf,
     durable: bool,
+    /// What the keys of [`keys::secret`] are kept through.
+    seal: Option<Box<dyn Seal>>,
+    /// Secrets the seal failed on, by their key: they last as long as the app runs, and are never
+    /// written as they are.
+    unsealed: Mutex<HashMap<String, Vec<u8>>>,
     writing: Mutex<()>,
 }
 
@@ -246,7 +275,7 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         f.write_all(bytes)?;
         f.sync_all()?;
         drop(f);
-        fs::rename(&tmp, path)
+        put_in_place(&tmp, path)
     })();
     if result.is_err() {
         let _ = fs::remove_file(&tmp);
@@ -254,21 +283,50 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     result
 }
 
+/// How often a refused rename is tried again, each time after another 10 ms more.
+const RENAME_TRIES: u32 = 10;
+
+/// Renames `tmp` over `path`. Windows refuses that while another program has one of them open, as a
+/// virus scanner does with a file just written, so there it is tried again for half a second.
+fn put_in_place(tmp: &Path, path: &Path) -> io::Result<()> {
+    const ACCESS_DENIED: i32 = 5;
+    const SHARING_VIOLATION: i32 = 32;
+    let mut tries = 0;
+    loop {
+        match fs::rename(tmp, path) {
+            Err(e)
+                if cfg!(windows)
+                    && matches!(e.raw_os_error(), Some(ACCESS_DENIED | SHARING_VIOLATION))
+                    && tries < RENAME_TRIES =>
+            {
+                tries += 1;
+                std::thread::sleep(Duration::from_millis(10) * tries);
+            }
+            done => return done,
+        }
+    }
+}
+
 impl Store {
     /// The store in `dir` (made when missing). Its values survive restarts.
     pub fn open(dir: impl Into<PathBuf>) -> io::Result<Store> {
-        Store::open_with(dir.into(), true)
+        Store::open_with(dir.into(), true, None)
     }
 
     /// A store in a folder that a restart may wipe (`/tmp` on a TV whose other
     /// folders refused it): the app then says it can't keep the sign-in.
     pub fn open_volatile(dir: impl Into<PathBuf>) -> io::Result<Store> {
-        Store::open_with(dir.into(), false)
+        Store::open_with(dir.into(), false, None)
     }
 
-    fn open_with(dir: PathBuf, durable: bool) -> io::Result<Store> {
+    /// The store in `dir`, with its secrets kept through `seal`.
+    pub fn open_sealed(dir: impl Into<PathBuf>, seal: Box<dyn Seal>) -> io::Result<Store> {
+        Store::open_with(dir.into(), true, Some(seal))
+    }
+
+    fn open_with(dir: PathBuf, durable: bool, seal: Option<Box<dyn Seal>>) -> io::Result<Store> {
         make_dir(&dir)?;
-        Ok(Store { inner: Arc::new(Inner { dir, durable, writing: Mutex::new(()) }) })
+        Ok(Store { inner: Arc::new(Inner { dir, durable, seal, unsealed: Mutex::default(), writing: Mutex::new(()) }) })
     }
 
     /// The folder the values are in.
@@ -285,9 +343,20 @@ impl Store {
         self.inner.dir.join(format!("{}.json", file_name(key)))
     }
 
-    /// A value's bytes, as written.
+    fn unsealed(&self) -> MutexGuard<'_, HashMap<String, Vec<u8>>> {
+        self.inner.unsealed.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// A value's bytes, as given to [`Store::set_raw`].
     pub fn get_raw(&self, key: &str) -> Option<Vec<u8>> {
-        fs::read(self.path(key)).ok()
+        if let Some(bytes) = self.unsealed().get(key) {
+            return Some(bytes.clone());
+        }
+        let bytes = fs::read(self.path(key)).ok()?;
+        match bytes.strip_prefix(SEALED) {
+            Some(sealed) => self.inner.seal.as_ref()?.open(sealed),
+            None => Some(bytes),
+        }
     }
 
     /// A value read as `T`; none when absent or of another shape.
@@ -303,12 +372,28 @@ impl Store {
 
     /// Keeps `bytes` under `key`, atomically.
     pub fn set_raw(&self, key: &str, bytes: &[u8]) -> io::Result<()> {
+        let Some(seal) = self.inner.seal.as_ref().filter(|_| keys::secret(key)) else {
+            return self.write(key, bytes);
+        };
+        let Some(sealed) = seal.seal(bytes) else {
+            // The one kept before is of no more use.
+            self.remove(key)?;
+            self.unsealed().insert(key.into(), bytes.into());
+            return Ok(());
+        };
+        self.write(key, &[SEALED, &sealed].concat())?;
+        self.unsealed().remove(key);
+        Ok(())
+    }
+
+    fn write(&self, key: &str, bytes: &[u8]) -> io::Result<()> {
         let _one_at_a_time = self.inner.writing.lock().unwrap_or_else(|e| e.into_inner());
         write_atomic(&self.path(key), bytes)
     }
 
     /// Forgets `key`.
     pub fn remove(&self, key: &str) -> io::Result<()> {
+        self.unsealed().remove(key);
         let _one_at_a_time = self.inner.writing.lock().unwrap_or_else(|e| e.into_inner());
         match fs::remove_file(self.path(key)) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
@@ -318,10 +403,11 @@ impl Store {
 
     /// Every key kept.
     pub fn keys(&self) -> Vec<String> {
-        let Ok(entries) = fs::read_dir(&self.inner.dir) else { return Vec::new() };
+        let entries = fs::read_dir(&self.inner.dir).into_iter().flatten();
         let mut keys: Vec<String> = entries
             .filter_map(|e| e.ok())
             .filter_map(|e| e.file_name().to_str().and_then(|n| n.strip_suffix(".json")).and_then(key_of))
+            .chain(self.unsealed().keys().cloned())
             .collect();
         keys.sort();
         keys
@@ -338,6 +424,7 @@ impl Store {
 
     /// Forgets everything ("Delete all local data").
     pub fn clear(&self) {
+        self.unsealed().clear();
         let _one_at_a_time = self.inner.writing.lock().unwrap_or_else(|e| e.into_inner());
         if let Ok(entries) = fs::read_dir(&self.inner.dir) {
             for e in entries.filter_map(|e| e.ok()) {
@@ -346,7 +433,7 @@ impl Store {
         }
     }
 
-    /// This TV's id for playbacks and Live TV (`webos-` and 32 hex digits),
+    /// This TV's id for playbacks and Live TV (`webos-` on LG, and 32 hex digits),
     /// made the first time it is asked for and never changed.
     pub fn install_id(&self) -> String {
         if let Some(id) = self.get::<String>(keys::INSTALL_ID).filter(|id| valid_install_id(id)) {
@@ -358,7 +445,7 @@ impl Store {
             let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
             bytes.copy_from_slice(&t.as_nanos().to_le_bytes());
         }
-        let id = format!("webos-{}", bytes.iter().map(|b| format!("{b:02x}")).collect::<String>());
+        let id = format!("{}{}", product().id_prefix(), bytes.iter().map(|b| format!("{b:02x}")).collect::<String>());
         let _ = self.set(keys::INSTALL_ID, &id);
         id
     }
@@ -529,7 +616,8 @@ impl Store {
 }
 
 fn valid_install_id(id: &str) -> bool {
-    id.strip_prefix("webos-").is_some_and(|hex| hex.len() == 32 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
+    id.strip_prefix(product().id_prefix())
+        .is_some_and(|hex| hex.len() == 32 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 #[cfg(test)]

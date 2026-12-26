@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -117,6 +118,8 @@ import kotlin.math.roundToInt
  * - A focused tile that leaves the row (Remove from Continue Watching)
  *   hands focus to the tile that takes its place; a row that goes with
  *   its last tile hands it to the row that takes its place ([TvRowColumn]).
+ *   One that moves within the row (a show's newest recording) takes the
+ *   row with it.
  *
  * [rowKey] names the row on its page; in a [TvRowColumn] it is also the
  * row's item key. [initialFocus] makes the first tile the page's initial
@@ -183,6 +186,8 @@ fun TvRow(
             runCatching { heirFocus.requestFocus() }
         }
     }
+    // The focused tile moved within the row: the row goes with it.
+    SideEffect { row.movedIn(tiles)?.let(motion::moved) }
     val enter = remember { FocusRequester() }
     // The tile the row is entered on: the one the page remembers focus on when it is one of this
     // row's (the page shown again after Back), else [enterOn]. The remembered tile asks for focus
@@ -263,6 +268,7 @@ fun TvRow(
                             modifier = Modifier.onFocusChanged {
                                 if (it.hasFocus) {
                                     row.focusedIndex = tiles.size
+                                    row.focusedId = null
                                     motion.focused(tiles.size)
                                     column?.follow(rowKey, motion.slots.coordinates(tiles.size))
                                 }
@@ -430,6 +436,16 @@ internal class RowMotion(val state: LazyListState, private val gate: KeyRepeatGa
     fun focused(index: Int) {
         focused = index
         if (sliding == 0) moveTo(restFor(index))
+    }
+
+    /**
+     * The focused tile is now at [index], as the row's tiles changed: the
+     * row is laid out resting on it. Lazy rows keep the first tile on the
+     * screen in its place instead, and the focused one would go out of sight.
+     */
+    fun moved(index: Int) {
+        focused = index
+        if (sliding == 0) state.requestScrollToItem(if (fits()) 0 else index)
     }
 
     /** Select or Menu gone down while the row slid: its key-up, should it come after the landing, opens nothing either. */
@@ -893,6 +909,15 @@ private class RowFocus {
         val gone = focusedId?.takeIf { id -> focused && next.none { it.id == id } } ?: return null
         val at = before.indexOfFirst { it.id == gone }.takeIf { it >= 0 } ?: return null
         return (next.getOrNull(at) ?: next.lastOrNull())?.id
+    }
+
+    /** The focused tile's place in [next], the row's tiles now, when it isn't where it was. */
+    fun movedIn(next: List<ArtworkTileModel>): Int? {
+        val id = focusedId?.takeIf { hasFocus } ?: return null
+        val at = next.indexOfFirst { it.id == id }
+        if (at < 0 || at == focusedIndex) return null
+        focusedIndex = at
+        return at
     }
 }
 

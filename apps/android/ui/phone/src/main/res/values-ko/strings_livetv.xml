@@ -4,8 +4,6 @@
     <plurals name="livetv_entry_channels">
         <item quantity="other">채널 %1$,d개</item>
     </plurals>
-    <string name="livetv_show_guide">편성표 보기</string>
-    <string name="livetv_show_channels">채널 보기</string>
     <string name="livetv_search">채널, 그룹, 방송 중인 프로그램 검색</string>
     <string name="livetv_search_clear">지우기</string>
     <string name="livetv_failed">실시간 TV를 불러오지 못했습니다</string>
@@ -75,8 +73,9 @@
     <string name="live_player_back_to_guide">편성표로 돌아가기</string>
     <string name="live_player_busy">모든 연결이 사용 중입니다</string>
     <plurals name="live_player_connections_watching">
-        <item quantity="other">연결 %1$d개에서 시청 중:</item>
+        <item quantity="other">사용 중인 연결 %1$d개:</item>
     </plurals>
+    <string name="live_player_recording">녹화 중</string>
     <string name="live_player_held_by_you">나(다른 기기)</string>
     <plurals name="live_player_held_by_people">
         <item quantity="other">다른 사용자 %1$d명</item>
@@ -90,4 +89,13 @@
     <string name="live_player_unavailable">%1$s 채널이 재생되지 않습니다</string>
     <string name="live_player_offline">서버에 연결할 수 없습니다</string>
     <string name="live_player_failed">%1$s 시작 안 됨</string>
+    <string name="livetv_guide">편성표</string>
+    <string name="livetv_channels">채널</string>
+    <string name="livetv_recordings">녹화</string>
+    <string name="livetv_recordings_recent">최근 녹화</string>
+    <string name="livetv_recordings_shows">프로그램</string>
+    <string name="livetv_recordings_films">영화</string>
+    <string name="livetv_recordings_empty_title">아직 녹화가 없습니다</string>
+    <string name="livetv_recordings_empty_hint">Pley 웹 앱의 편성표에서 녹화한 프로그램이 여기에 표시됩니다.</string>
+    <string name="livetv_recordings_failed">녹화를 불러오지 못했습니다</string>
 </resources>

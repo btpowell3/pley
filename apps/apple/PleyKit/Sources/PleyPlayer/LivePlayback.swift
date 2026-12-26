@@ -92,12 +92,32 @@ public struct LiveTrouble: Equatable, Sendable {
         }
     }
 
+    /// What the player says under the connections when none of them may be
+    /// taken over, the web app's words; `nil` when one may.
+    public var joinHint: String? {
+        guard kind == .busy, !connections.isEmpty, !connections.contains(where: \.offersTakeOver) else { return nil }
+        return localized("A channel already being watched can be joined, or try again once one is stopped.")
+    }
+
     /// The capital is the language shown's: Turkish writes "i" as "İ".
     /// Chinese and Japanese end with "。".
     private static func sentence(_ text: String) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let first = trimmed.first else { return "" }
         return Language.fullStop(String(first).uppercased(with: ShownLanguage.locale) + trimmed.dropFirst())
+    }
+}
+
+extension BusyConnection {
+    /// Whether the player offers to take it over: never one a recording holds.
+    public var offersTakeOver: Bool { canTakeOver && !recording }
+
+    /// The line under the channel's name: "Recording" while a scheduled recording holds it, then
+    /// who watches that channel too, where the server names them (to administrators).
+    public var holder: String? {
+        guard recording else { return nil }
+        return [localized("Recording"), watchers.joined(separator: ", ")].filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 }
 

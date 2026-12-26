@@ -9,13 +9,18 @@
 //! Logos and program pictures come through the server too: the web app
 //! loads nothing from elsewhere.
 
+pub mod folder;
 pub mod hdhomerun;
 pub mod m3u;
+pub mod paths;
+pub mod plan;
+pub mod recordings;
+mod timeline;
 pub mod tuner;
 pub mod xmltv;
 pub mod xtream;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -100,6 +105,20 @@ pub enum Access {
     Admins,
 }
 
+/// Who sees the recordings others asked for (administrators see them all;
+/// profiles with an age limit only their own).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum SeenBy {
+    /// Only those who asked for them.
+    Owners,
+    /// The household: accounts in Home see one another's.
+    #[default]
+    Home,
+    /// Everyone who watches Live TV.
+    Everyone,
+}
+
 /// Live TV's settings (administrators', in Settings → Live TV).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -126,6 +145,65 @@ pub struct LiveSettings {
     /// don't (administrators always do).
     pub allowed_users: Vec<i64>,
     pub denied_users: Vec<i64>,
+    /// Recording Live TV is on: a feature in beta, off until an
+    /// administrator turns it on.
+    pub recording_enabled: bool,
+    /// Who may record, of those who may watch (administrators always do).
+    pub recording: Access,
+    /// Who sees the recordings others asked for.
+    pub recordings_seen_by: SeenBy,
+    /// The folder recordings go in (an absolute path, in no library's
+    /// folder). `None`: Pley's own, `recordings` in its data folder.
+    pub recordings_folder: Option<String>,
+    /// Seconds recorded before a program starts and after it ends, unless
+    /// whoever records it says otherwise.
+    pub recordings_padding_before: i64,
+    pub recordings_padding_after: i64,
+    /// What a recording leaves free on its disk worked out from the disk:
+    /// [`AUTO_FREE_SHARE`] of it, within [`AUTO_FREE_LEAST`] and
+    /// [`AUTO_FREE_MOST`]. Otherwise `recordings_min_free_gb`.
+    pub recordings_min_free_auto: bool,
+    /// A recording doesn't start, and stops, with less free on its disk, in
+    /// GB, unless that is worked out from the disk.
+    pub recordings_min_free_gb: u32,
+    /// The most space all recordings take, in GB; 0: as much as the disks
+    /// have, leaving what they keep free (Automatic).
+    pub recordings_max_gb: u32,
+    /// Recordings are deleted this many days after they end; 0: kept.
+    pub recordings_keep_days: u32,
+    /// The oldest recordings are deleted when a recording needs their room.
+    pub recordings_make_room: bool,
+}
+
+/// The share of its disk a recording leaves free when that is automatic.
+pub const AUTO_FREE_SHARE: u64 = 20; // 1/20th: 5 %
+/// The least and the most an automatic free space is, in bytes.
+pub const AUTO_FREE_LEAST: u64 = 10 << 30;
+pub const AUTO_FREE_MOST: u64 = 100 << 30;
+
+impl LiveSettings {
+    /// The bytes a recording leaves free on a disk of `total` bytes (none:
+    /// its size unknown).
+    pub fn min_free_bytes(&self, total: Option<u64>) -> u64 {
+        if self.recordings_min_free_auto {
+            total.map_or(AUTO_FREE_LEAST, |total| (total / AUTO_FREE_SHARE).clamp(AUTO_FREE_LEAST, AUTO_FREE_MOST))
+        } else {
+            u64::from(self.recordings_min_free_gb) << 30
+        }
+    }
+
+    /// Settings stored before free space could be automatic: automatic when
+    /// they kept the default, as chosen otherwise.
+    fn from_stored(json: &str) -> Option<Self> {
+        let mut settings: Self = serde_json::from_str(json).ok()?;
+        let has_auto = serde_json::from_str::<serde_json::Value>(json)
+            .ok()
+            .is_some_and(|v| v.get("recordings_min_free_auto").is_some());
+        if !has_auto {
+            settings.recordings_min_free_auto = settings.recordings_min_free_gb == 10;
+        }
+        Some(settings)
+    }
 }
 
 impl Default for LiveSettings {
@@ -141,6 +219,17 @@ impl Default for LiveSettings {
             hide_offline: true,
             allowed_users: Vec::new(),
             denied_users: Vec::new(),
+            recording_enabled: false,
+            recording: Access::Admins,
+            recordings_seen_by: SeenBy::Home,
+            recordings_folder: None,
+            recordings_padding_before: recordings::PADDING_BEFORE,
+            recordings_padding_after: recordings::PADDING_AFTER,
+            recordings_min_free_auto: true,
+            recordings_min_free_gb: 10,
+            recordings_max_gb: 0,
+            recordings_keep_days: 0,
+            recordings_make_room: false,
         }
     }
 }
@@ -158,6 +247,25 @@ impl LiveSettings {
         }
         if self.max_height.is_some_and(|h| !(240..=2160).contains(&h)) {
             return Err(AppError::bad_request("max_height must be between 240 and 2160"));
+        }
+        if self.recordings_min_free_gb > 100_000 {
+            return Err(AppError::bad_request("recordings_min_free_gb must be between 0 and 100,000"));
+        }
+        if self.recordings_max_gb > 1_000_000 {
+            return Err(AppError::bad_request("recordings_max_gb must be between 0 and 1,000,000"));
+        }
+        if self.recordings_keep_days > 3650 {
+            return Err(AppError::bad_request("recordings_keep_days must be between 0 and 3,650"));
+        }
+        for padding in [self.recordings_padding_before, self.recordings_padding_after] {
+            if !(0..=recordings::MAX_PADDING).contains(&padding) {
+                return Err(AppError::bad_request("recordings' padding must be between 0 and 3,600 seconds"));
+            }
+        }
+        if let Some(folder) = &self.recordings_folder
+            && (folder.len() > 1024 || !std::path::Path::new(folder).is_absolute())
+        {
+            return Err(AppError::bad_request("recordings_folder must be an absolute path"));
         }
         Ok(())
     }
@@ -342,6 +450,11 @@ pub struct Program {
     pub is_new: bool,
     pub is_live: bool,
     pub rating: Option<String>,
+    /// The asker's recording of it: `scheduled`, `recording`, `waiting` (under
+    /// way, but with no connection yet) or `conflict`.
+    pub recording: Option<&'static str>,
+    /// One of the asker's series records it.
+    pub series_rule: bool,
 }
 
 /// A channel, as apps get it.
@@ -496,6 +609,8 @@ impl ProgramRow {
             is_new: self.is_new,
             is_live: self.is_live,
             rating: self.rating.clone(),
+            recording: None,
+            series_rule: false,
         }
     }
 }
@@ -563,6 +678,8 @@ pub struct LiveTv {
     /// What's on, as search finds it, read again a minute later or after a
     /// change (see [`LiveTv::airing_titled`]).
     airing: Mutex<Option<Arc<Airing>>>,
+    /// What records, and what is recording ([`recordings`]).
+    recorder: recordings::Recorder,
 }
 
 /// The programs on (and starting within the minute) when read, their
@@ -620,6 +737,22 @@ impl Lineup {
 impl Lineup {
     fn shown(&self) -> impl Iterator<Item = &ChannelRow> {
         self.rows.iter().zip(&self.shown).filter(|(_, shown)| **shown).map(|(c, _)| c)
+    }
+
+    /// The same channel on the other sources ([`LiveTv::twins`]).
+    fn twins(&self, channel: &ChannelRow) -> Vec<&ChannelRow> {
+        let Some(key) = channel.guide_key() else { return Vec::new() };
+        if !self.failover.contains(&channel.source_id) {
+            return Vec::new();
+        }
+        let mut twins: Vec<&ChannelRow> = self
+            .rows
+            .iter()
+            .filter(|c| c.source_id != channel.source_id && self.failover.contains(&c.source_id))
+            .filter(|c| c.offline_since.is_none() && c.guide_key() == Some(key))
+            .collect();
+        twins.sort_by_key(|c| (c.source_id, c.position));
+        twins
     }
 }
 
@@ -726,12 +859,13 @@ impl LiveTv {
         transcoder: Arc<Transcoder>,
         cache_dir: PathBuf,
         silicondust: Option<String>,
+        recorder: recordings::Recorder,
     ) -> anyhow::Result<Arc<Self>> {
         let stored: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = ?")
             .bind(SETTINGS_KEY)
             .fetch_optional(&db.read)
             .await?;
-        let settings: LiveSettings = stored.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        let settings = stored.as_deref().and_then(LiveSettings::from_stored).unwrap_or_default();
         let http = reqwest::Client::builder()
             .user_agent(concat!("pley/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(10))
@@ -772,6 +906,7 @@ impl LiveTv {
             generation: AtomicU64::new(0),
             logos_ahead: Mutex::default(),
             airing: Mutex::default(),
+            recorder,
         });
         // Whether channels played, as the tuners find out (until Live TV goes).
         let weak = Arc::downgrade(&live);
@@ -797,8 +932,25 @@ impl LiveTv {
         self.settings.read().clone()
     }
 
-    pub async fn save_settings(self: &Arc<Self>, settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
+    /// Checks and keeps `settings`.
+    pub async fn save_settings(self: &Arc<Self>, mut settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
+        settings.recordings_folder = settings.recordings_folder.map(|f| f.trim().to_owned()).filter(|f| !f.is_empty());
+        // Pley's own folder named is no folder chosen.
+        if settings.recordings_folder.as_deref().map(std::path::Path::new) == Some(self.own_recordings_dir()) {
+            settings.recordings_folder = None;
+        }
         settings.check()?;
+        let _changing = self.changing_folders().await;
+        // Made before they're kept: nothing is kept that can't be written.
+        self.check_recordings_folder(&settings, &self.settings()).await?;
+        self.store_settings(settings).await
+    }
+
+    /// Keeps `settings`, checked already, and goes by them.
+    pub(crate) async fn store_settings(
+        self: &Arc<Self>,
+        settings: LiveSettings,
+    ) -> Result<Arc<LiveSettings>, AppError> {
         let json = serde_json::to_string(&settings).map_err(|e| AppError::Internal(e.into()))?;
         sqlx::query(
             "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -809,8 +961,10 @@ impl LiveTv {
         .await
         .map_err(|e| AppError::Internal(e.into()))?;
         let settings = Arc::new(settings);
-        *self.settings.write() = settings.clone();
+        let was = std::mem::replace(&mut *self.settings.write(), settings.clone());
         self.changed();
+        self.settings_changed(was.recordings_seen_by).await;
+        self.recordings_changed();
         self.end_revoked().await;
         Ok(settings)
     }
@@ -906,7 +1060,7 @@ impl LiveTv {
     }
 
     /// Whether the account is one of the household's (in Home).
-    async fn in_home(&self, user_id: i64) -> sqlx::Result<bool> {
+    pub(crate) async fn in_home(&self, user_id: i64) -> sqlx::Result<bool> {
         let home = sqlx::query_scalar::<_, bool>("SELECT home FROM users WHERE id = ?")
             .bind(user_id)
             .fetch_optional(&self.db.read)
@@ -917,6 +1071,7 @@ impl LiveTv {
     /// Reads sources that are due, every minute, until `stopping`.
     pub fn start(self: &Arc<Self>, stopping: CancellationToken) {
         self.tuners.start(stopping.clone());
+        self.start_recordings(stopping.clone());
         let this = self.clone();
         tokio::spawn(async move {
             // Leave start-up to the libraries first.
@@ -1298,6 +1453,7 @@ impl LiveTv {
         // Before its tuners stop: a channel asked for meanwhile finds no copy on it.
         self.changed();
         if !input.enabled {
+            self.stop_recordings_of(None, Some(id));
             self.tuners.stop_source(id).await;
         }
         if reread {
@@ -1307,6 +1463,7 @@ impl LiveTv {
     }
 
     pub async fn delete_source(&self, id: i64) -> Result<(), AppError> {
+        self.stop_recordings_of(None, Some(id));
         self.tuners.stop_source(id).await;
         let _ = tokio::fs::remove_file(self.kept_guides.join(format!("{id}.xml"))).await;
         self.silicondust_asked.lock().remove(&id);
@@ -1595,6 +1752,7 @@ impl LiveTv {
         let listed = self.list_channels(&source).await?;
         let at = now();
         let mut tx = self.db.write.begin().await?;
+        keep_moved_channels(&mut tx, id, &listed.entries).await?;
         sqlx::query("UPDATE live_channels SET missing_since = COALESCE(missing_since, ?) WHERE source_id = ?")
             .bind(at)
             .bind(id)
@@ -1875,8 +2033,8 @@ impl LiveTv {
             for p in batch {
                 sqlx::query(
                     "INSERT OR REPLACE INTO live_programs (source_id, guide_id, start, stop, title, subtitle, description, \
-                     categories, image, season, episode, is_new, is_live, rating) \
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     categories, image, season, episode, is_new, is_live, rating, program_key, title_key) \
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 )
                 .bind(id)
                 .bind(&p.channel)
@@ -1892,10 +2050,23 @@ impl LiveTv {
                 .bind(p.is_new)
                 .bind(p.is_live)
                 .bind(&p.rating)
+                .bind(&p.program_key)
+                .bind(plan::fold(&p.title))
                 .execute(&mut *tx)
                 .await?;
             }
             tx.commit().await?;
+        }
+        // Whether it marks anything new: one that marks nothing has a series
+        // of new episodes record each episode once. One read in part only
+        // says it does.
+        let marks_new = programs.iter().any(|p| p.is_new);
+        if marks_new || (main_failed.is_none() && !programs.is_empty()) {
+            sqlx::query("UPDATE live_sources SET guide_marks_new = ? WHERE id = ?")
+                .bind(marks_new)
+                .bind(id)
+                .execute(&self.db.write)
+                .await?;
         }
         // A source's guide that failed is read again soon, as it was before
         // channels had guides of their own: its time stays.
@@ -2181,20 +2352,7 @@ impl LiveTv {
     /// hides the copies to list a channel once), but not offline ones. A
     /// channel without a guide channel has none. From the lineup kept.
     pub(crate) async fn twins(&self, channel: &ChannelRow) -> Result<Vec<ChannelRow>, AppError> {
-        let Some(key) = channel.guide_key() else { return Ok(Vec::new()) };
-        let lineup = self.lineup().await?;
-        if !lineup.failover.contains(&channel.source_id) {
-            return Ok(Vec::new());
-        }
-        let mut twins: Vec<ChannelRow> = lineup
-            .rows
-            .iter()
-            .filter(|c| c.source_id != channel.source_id && lineup.failover.contains(&c.source_id))
-            .filter(|c| c.offline_since.is_none() && c.guide_key() == Some(key))
-            .cloned()
-            .collect();
-        twins.sort_by_key(|c| (c.source_id, c.position));
-        Ok(twins)
+        Ok(self.lineup().await?.twins(channel).into_iter().cloned().collect())
     }
 
     /// The channel's source: its connection limit and user agent.
@@ -2364,7 +2522,8 @@ impl LiveTv {
     /// Channels as apps get them, with what's on now and next.
     async fn channels_out(&self, user: &AuthUser, rows: &[&ChannelRow]) -> Result<Vec<Channel>, AppError> {
         let favorites = self.favorites(user.id).await?;
-        let programs = self.programs_of(rows, now(), now() + 12 * 3600).await?;
+        let mut programs = self.programs_of(rows, now(), now() + 12 * 3600).await?;
+        self.mark_recordings(user.id, &mut programs).await?;
         let uids = self.source_uids().await?;
         Ok(rows
             .iter()
@@ -2611,7 +2770,7 @@ impl LiveTv {
     /// (every channel `user` sees when `None`).
     pub async fn guide(
         &self,
-        _user: &AuthUser,
+        user: &AuthUser,
         from: i64,
         to: i64,
         ids: Option<&HashSet<i64>>,
@@ -2621,7 +2780,8 @@ impl LiveTv {
         }
         let lineup = self.lineup().await?;
         let rows: Vec<&ChannelRow> = lineup.shown().filter(|c| ids.is_none_or(|ids| ids.contains(&c.id))).collect();
-        let programs = self.programs_of(&rows, from, to).await?;
+        let mut programs = self.programs_of(&rows, from, to).await?;
+        self.mark_recordings(user.id, &mut programs).await?;
         Ok(Guide { from, to, programs })
     }
 
@@ -3040,6 +3200,48 @@ fn source_url(input: &SourceInput) -> String {
         SourceKind::Hdhomerun => hdhomerun::base(&input.url).map(String::from).unwrap_or_default(),
         SourceKind::M3u => input.url.trim().to_owned(),
     }
+}
+
+/// Has the channels of source `id` that are listed at another address now
+/// (a playlist names a channel by it: a new password or domain changes them
+/// all) go on as the channels they were, with who likes them, what they are
+/// set to and the recordings scheduled on them: a new one of the same name,
+/// guide id and group as one no longer listed takes its place, in order
+/// where several are alike.
+async fn keep_moved_channels(tx: &mut sqlx::SqliteConnection, id: i64, listed: &[m3u::Entry]) -> sqlx::Result<()> {
+    let known: Vec<(i64, String, String, String, String)> = sqlx::query_as(
+        "SELECT id, key, name, guide_id, group_name FROM live_channels WHERE source_id = ? \
+         ORDER BY missing_since IS NOT NULL, position",
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let still: HashSet<&str> = listed.iter().map(|e| e.key.as_str()).collect();
+    let mut gone: HashMap<(&str, &str, &str), VecDeque<i64>> = HashMap::new();
+    for (channel, key, name, guide_id, group) in &known {
+        if !still.contains(key.as_str()) {
+            gone.entry((name, guide_id, group)).or_default().push_back(*channel);
+        }
+    }
+    if gone.is_empty() {
+        return Ok(());
+    }
+    // One listed twice (an Xtream channel in two groups) is one channel.
+    let mut seen: HashSet<&str> = known.iter().map(|(_, key, ..)| key.as_str()).collect();
+    for e in listed {
+        if !seen.insert(&e.key) {
+            continue;
+        }
+        let alike = gone.get_mut(&(e.name.as_str(), e.guide_id.as_str(), e.group.as_str()));
+        if let Some(channel) = alike.and_then(VecDeque::pop_front) {
+            sqlx::query("UPDATE live_channels SET key = ? WHERE id = ?")
+                .bind(&e.key)
+                .bind(channel)
+                .execute(&mut *tx)
+                .await?;
+        }
+    }
+    Ok(())
 }
 
 /// A short id for a new source: six hex digits, like those given to the
@@ -3712,6 +3914,82 @@ fn beside_in(ids: &[i64], id: i64, forward: bool) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn channels_at_new_addresses_are_the_ones_they_were() {
+        use super::{Db, keep_moved_channels, m3u};
+        let dir = tempfile::tempdir().unwrap();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        let insert =
+            "INSERT INTO live_sources (id, name, kind, url, uid, created_at) VALUES (1, 'P', 'm3u', 'a', 'u', 0)";
+        sqlx::query(insert).execute(&db.write).await.unwrap();
+        // Two alike, one that stays, one gone, and one of the same name missing for longer.
+        for (id, key, name, missing) in [
+            (1, "old/1", "Twin", None),
+            (2, "old/2", "Twin", None),
+            (3, "same/3", "Stays", None),
+            (4, "old/4", "Gone", None),
+            (5, "older/1", "Twin", Some(5)),
+        ] {
+            let insert = "INSERT INTO live_channels (id, source_id, key, name, stream_url, position, missing_since) \
+                          VALUES (?1, 1, ?2, ?3, ?2, ?1, ?4)";
+            sqlx::query(insert).bind(id).bind(key).bind(name).bind(missing).execute(&db.write).await.unwrap();
+        }
+        let entry = |key: &str, name: &str| m3u::Entry { key: key.into(), name: name.into(), ..Default::default() };
+        // An Xtream account may list a channel twice, in two groups.
+        let listed = [
+            entry("new/1", "Twin"),
+            entry("new/1", "Twin"),
+            entry("same/3", "Stays"),
+            entry("new/2", "Twin"),
+            entry("new/9", "Another"),
+        ];
+        let mut tx = db.write.begin().await.unwrap();
+        keep_moved_channels(&mut tx, 1, &listed).await.unwrap();
+        tx.commit().await.unwrap();
+        let keys: Vec<String> =
+            sqlx::query_scalar("SELECT key FROM live_channels ORDER BY id").fetch_all(&db.read).await.unwrap();
+        assert_eq!(keys, ["new/1", "new/2", "same/3", "old/4", "older/1"]);
+    }
+
+    #[test]
+    fn recording_is_off_on_a_new_server_and_an_updated_one() {
+        use super::LiveSettings;
+        assert!(!LiveSettings::default().recording_enabled);
+        // As a server kept them before Live TV recorded.
+        let before = r#"{"access":"everyone","age_limited":false,"deinterlace":true,"max_height":null,
+            "timeshift_minutes":5,"refresh_hours":24,"guide_days":7,"hide_offline":true,
+            "allowed_users":[],"denied_users":[]}"#;
+        let kept = LiveSettings::from_stored(before).expect("the settings kept are read");
+        assert!(!kept.recording_enabled && kept.timeshift_minutes == 5);
+    }
+
+    #[test]
+    fn free_space_is_automatic_unless_chosen() {
+        use super::LiveSettings;
+        const GB: u64 = 1 << 30;
+        let auto = LiveSettings::default();
+        assert!(auto.recordings_min_free_auto);
+        // 5 % of the disk, within 10 and 100 GB; 10 GB on a disk of no known size.
+        assert_eq!(auto.min_free_bytes(Some(1_000 * GB)), 50 * GB);
+        assert_eq!(auto.min_free_bytes(Some(100 * GB)), 10 * GB);
+        assert_eq!(auto.min_free_bytes(Some(16_000 * GB)), 100 * GB);
+        assert_eq!(auto.min_free_bytes(None), 10 * GB);
+        let fixed = LiveSettings { recordings_min_free_auto: false, recordings_min_free_gb: 0, ..auto };
+        assert_eq!(fixed.min_free_bytes(Some(1_000 * GB)), 0);
+        // Stored before it could be automatic: the default kept is
+        // automatic, a value chosen stays.
+        let stored = |gb: u32| {
+            let mut v = serde_json::to_value(LiveSettings::default()).unwrap();
+            v.as_object_mut().unwrap().remove("recordings_min_free_auto");
+            v["recordings_min_free_gb"] = gb.into();
+            LiveSettings::from_stored(&v.to_string()).unwrap()
+        };
+        assert!(stored(10).recordings_min_free_auto);
+        assert!(!stored(20).recordings_min_free_auto);
+        let chosen = LiveSettings { recordings_min_free_auto: false, ..LiveSettings::default() };
+        assert!(!LiveSettings::from_stored(&serde_json::to_string(&chosen).unwrap()).unwrap().recordings_min_free_auto);
+    }
+
     #[test]
     fn guide_addresses_name_their_channel_after_a_hash() {
         use super::split_guide_address as split;

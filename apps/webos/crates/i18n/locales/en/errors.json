@@ -1,4 +1,7 @@
 {
+  "start": {
+    "failed": "Pley couldn't start. Restart this device, then open Pley again."
+  },
   "network": {
     "cancelled": "canceled",
     "timedOut": "no answer in time",

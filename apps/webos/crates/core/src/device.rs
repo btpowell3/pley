@@ -11,8 +11,10 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use pley_base::Fetch;
 use pley_i18n::t;
 
+use crate::drive::{DriveFiles, StdFiles};
 use crate::media::PlayerEngine;
 use crate::model::{ClientCaps, DeviceCaps, DisplayCaps, DolbyVisionDecoder, DynamicRange, HlsCaps, VideoDecoder};
 use crate::store::{PassthroughChoice, PassthroughChoices, PassthroughFormat, Settings};
@@ -59,12 +61,14 @@ pub struct CapsReport {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct CapsOverrides {
     pub passthrough: PassthroughChoices,
+    /// Report no Dolby Vision, so its videos play as HDR10.
+    pub without_dolby_vision: bool,
 }
 
 impl CapsOverrides {
     /// The overrides the device settings make.
     pub fn from_settings(settings: &Settings) -> CapsOverrides {
-        CapsOverrides { passthrough: settings.passthrough.clone() }
+        CapsOverrides { passthrough: settings.passthrough.clone(), without_dolby_vision: settings.without_dolby_vision }
     }
 
     /// The choice for one format.
@@ -115,6 +119,165 @@ pub enum DeviceEvent {
     Network { connected: bool, ipv4: Option<Ipv4Addr> },
     /// A USB drive was plugged in, pulled out or swapped: the one there now.
     Drive(Option<Drive>),
+    /// The TV shows other sizes, rates or ranges than it did: another one, or other settings.
+    Display,
+}
+
+/// What plays, for the system's own media controls: the guide's on Xbox, a media remote's buttons.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NowPlaying {
+    pub music: bool,
+    pub title: String,
+    /// The show and episode, or the artist.
+    pub subtitle: String,
+    pub paused: bool,
+    /// Whether Next and Previous lead anywhere.
+    pub next: bool,
+    pub previous: bool,
+    /// Whether Rewind and Fast forward move in it: not on a channel.
+    pub skips: bool,
+    pub cover: Option<Cover>,
+}
+
+/// A picture of what plays, which a device that shows it fetches.
+#[derive(Clone)]
+pub struct Cover {
+    pub url: String,
+    pub from: Arc<dyn Fetch>,
+}
+
+impl PartialEq for Cover {
+    fn eq(&self, other: &Cover) -> bool {
+        self.url == other.url
+    }
+}
+
+impl Eq for Cover {}
+
+impl std::fmt::Debug for Cover {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.url)
+    }
+}
+
+/// How far what plays is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Place {
+    pub at_ms: i64,
+    pub of_ms: i64,
+}
+
+/// How often a place that only moves on with time is told again.
+const PLACE_EVERY_MS: i64 = 5_000;
+/// A place this far from where time took it is a jump.
+const PLACE_JUMP_MS: i64 = 1_500;
+
+/// What a player has the device show as playing: told only as it changes, and none once the player
+/// lets go or is gone.
+#[derive(Default)]
+pub struct Announced {
+    device: Option<Arc<dyn Device>>,
+    told: Option<NowPlaying>,
+    /// The place told last, when, and whether it stood still.
+    placed: Option<(Place, Instant, bool)>,
+}
+
+impl Announced {
+    /// A video plays, or is paused. Quick enough to ask every frame.
+    pub fn video(
+        &mut self,
+        device: &Arc<dyn Device>,
+        title: &str,
+        subtitle: &str,
+        paused: bool,
+        next: bool,
+        previous: bool,
+    ) {
+        let same = self.told.as_ref().is_some_and(|t| {
+            t.title == title && t.subtitle == subtitle && (t.paused, t.next, t.previous) == (paused, next, previous)
+        });
+        if same {
+            return;
+        }
+        let what = NowPlaying {
+            music: false,
+            title: title.into(),
+            subtitle: subtitle.into(),
+            paused,
+            next,
+            previous,
+            skips: true,
+            cover: None,
+        };
+        self.play(device, what);
+    }
+
+    /// A channel plays `program`, watched as it airs: never paused, and Next and Previous change
+    /// channel. Quick enough to ask every frame.
+    pub fn channel(&mut self, device: &Arc<dyn Device>, name: &str, program: &str) {
+        if self.told.as_ref().is_some_and(|t| t.title == name && t.subtitle == program) {
+            return;
+        }
+        let what = NowPlaying {
+            music: false,
+            title: name.into(),
+            subtitle: program.into(),
+            paused: false,
+            next: true,
+            previous: true,
+            skips: false,
+            cover: None,
+        };
+        self.play(device, what);
+    }
+
+    /// `what` plays, or is paused.
+    pub fn play(&mut self, device: &Arc<dyn Device>, what: NowPlaying) {
+        if self.told.as_ref() == Some(&what) {
+            return;
+        }
+        device.now_playing(Some(&what));
+        self.device.get_or_insert_with(|| device.clone());
+        self.told = Some(what);
+    }
+
+    /// How far what plays is: told every few seconds, and as it jumps, pauses or goes on. Quick
+    /// enough to ask every frame.
+    pub fn at(&mut self, place: Place) {
+        let (Some(device), Some(told)) = (&self.device, &self.told) else { return };
+        if place.of_ms <= 0 {
+            return;
+        }
+        let now = Instant::now();
+        let stands = self.placed.is_some_and(|(was, when, paused)| {
+            let since = now.duration_since(when).as_millis() as i64;
+            let moved = place.at_ms - was.at_ms - if paused { 0 } else { since };
+            was.of_ms == place.of_ms
+                && paused == told.paused
+                && moved.abs() < PLACE_JUMP_MS
+                && (paused || since < PLACE_EVERY_MS)
+        });
+        if !stands {
+            device.now_at(place);
+            self.placed = Some((place, now, told.paused));
+        }
+    }
+
+    /// Nothing plays here any more.
+    pub fn end(&mut self) {
+        self.placed = None;
+        if self.told.take().is_some()
+            && let Some(d) = &self.device
+        {
+            d.now_playing(None);
+        }
+    }
+}
+
+impl Drop for Announced {
+    fn drop(&mut self) {
+        self.end();
+    }
 }
 
 /// The device. Every method is quick; none waits on the network.
@@ -150,14 +313,33 @@ pub trait Device: Send + Sync {
     fn keep_awake(&self, on: bool);
     /// Leaves the app the way the TV expects.
     fn exit(&self);
+    /// Whether Back now leaves the app, said after each frame: where the system answers Back
+    /// itself (Xbox), the device then lets the press through to it.
+    fn back_leaves(&self, _leaves: bool) {}
     /// A new player engine.
     fn engine(&self) -> Box<dyn PlayerEngine>;
+    /// What plays, or none, for the system's media controls, whose buttons come back as keys.
+    fn now_playing(&self, _what: Option<&NowPlaying>) {}
+    /// How far it is, for controls that show it ([`Announced::at`] says how often).
+    fn now_at(&self, _place: Place) {}
+    /// Whether the app can set the display to a video's frame rate: Settings then offers it.
+    fn matches_frame_rate(&self) -> bool {
+        false
+    }
+    /// Whether Settings offers to play Dolby Vision as HDR10.
+    fn dolby_vision_choice(&self) -> bool {
+        false
+    }
     /// Sends the device's news (screen reader, network, drives) to `tx`.
     fn subscribe(&self, tx: Sender<DeviceEvent>);
     /// The USB drive plugged in (the first mounted); none while none is. Quick: the device follows
     /// drives as they come and go.
     fn drive(&self) -> Option<Drive> {
         None
+    }
+    /// The same as the app starts, once the device has looked for one: it may wait a moment.
+    fn drive_at_start(&self) -> Option<Drive> {
+        self.drive()
     }
     /// How full the drive mounted at `root` is; none when the device won't say. It asks the disk,
     /// so it runs off the main thread.
@@ -169,6 +351,10 @@ pub trait Device: Send + Sync {
     /// reads the system's files, so it runs off the main thread.
     fn drive_name(&self, _root: &Path) -> Option<String> {
         None
+    }
+    /// How a drive's folders and files are read.
+    fn drive_files(&self) -> Arc<dyn DriveFiles> {
+        Arc::new(StdFiles)
     }
 }
 
@@ -186,8 +372,12 @@ const DRIVE_FILE_EXTENSIONS: [&str; 17] = [
 /// and the disk and partition (`sda/sda1`, which name devices, not anyone's files) up to the
 /// file's extension, so `/tmp/usb/sda/sda1/Films/Mad%20Max.mkv` logs as
 /// `/tmp/usb/sda/sda1/….mkv`. Without an extension, the rest of the path goes, up to a quote or
-/// the end of the line.
+/// the end of the line. An Xbox's drives have letters: see [`hide_lettered_paths`].
 pub fn hide_drive_paths(text: &str) -> String {
+    hide_lettered_paths(&hide_mounted_paths(text))
+}
+
+fn hide_mounted_paths(text: &str) -> String {
     let marker = format!("{USB_ROOT}/");
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -227,6 +417,38 @@ pub fn hide_drive_paths(text: &str) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// The same for a path that starts with a drive's letter: `E:\Films\Mad Max.mkv` logs as
+/// `E:\….mkv`, and so does its `file:` address. Only one that ends in a drive file's extension:
+/// the app's own folders, which the log may name, start with a letter too.
+fn hide_lettered_paths(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(below) = below_letter(rest) {
+        let (before, after) = rest.split_at(below);
+        out.push_str(before);
+        rest = after;
+        // An apostrophe may be in a name; what can't be on Windows ends the path.
+        let span = after.find(['"', '<', '>', '\n']).unwrap_or(after.len());
+        if let Some(end) = extension_at(&after[..span]).filter(|end| *end > 0) {
+            out.push('…');
+            rest = &after[end..];
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Where a path starts below the first drive letter in `text`: past `E:\` or `E:/`, but not the
+/// `p:/` of `http://`.
+fn below_letter(text: &str) -> Option<usize> {
+    text.match_indices(':').map(|(at, _)| at).find_map(|at| {
+        let mut before = text[..at].chars().rev();
+        let letter = before.next().is_some_and(|c| c.is_ascii_alphabetic())
+            && before.next().is_none_or(|c| !c.is_alphanumeric());
+        (letter && text[at + 1..].starts_with(['\\', '/'])).then_some(at + 2)
+    })
 }
 
 /// A disk or partition as the kernel names it: `sda`, `sdb1`.
@@ -329,13 +551,17 @@ pub struct FakeDevice {
     languages: Mutex<Vec<String>>,
     awake: AtomicBool,
     exited: AtomicBool,
+    back_leaves: AtomicBool,
     os_major: AtomicU32,
     ipv4: Mutex<Option<Ipv4Addr>>,
     subscribers: Mutex<Vec<Sender<DeviceEvent>>>,
     spoken: Mutex<Vec<String>>,
+    now_playing: Mutex<Vec<Option<NowPlaying>>>,
+    now_at: Mutex<Option<Place>>,
     drive: Mutex<Option<Drive>>,
     drive_space: Mutex<Option<DriveSpace>>,
     drive_name: Mutex<Option<String>>,
+    console: AtomicBool,
 }
 
 impl FakeDevice {
@@ -355,19 +581,33 @@ impl FakeDevice {
             languages: Mutex::new(vec!["en-US".into()]),
             awake: AtomicBool::new(false),
             exited: AtomicBool::new(false),
+            back_leaves: AtomicBool::new(false),
             os_major: AtomicU32::new(22),
             ipv4: Mutex::new(Some(Ipv4Addr::new(192, 168, 1, 50))),
             subscribers: Mutex::new(Vec::new()),
             spoken: Mutex::new(Vec::new()),
+            now_playing: Mutex::new(Vec::new()),
+            now_at: Mutex::new(None),
             drive: Mutex::new(None),
             drive_space: Mutex::new(None),
             drive_name: Mutex::new(None),
+            console: AtomicBool::new(false),
         }
     }
 
     /// What Audio Guidance read since the last call, oldest first.
     pub fn take_spoken(&self) -> Vec<String> {
         std::mem::take(&mut *self.spoken.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// What the app said plays since the last call, oldest first.
+    pub fn take_now_playing(&self) -> Vec<Option<NowPlaying>> {
+        std::mem::take(&mut *self.now_playing.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// How far the app last said that is.
+    pub fn now_at(&self) -> Option<Place> {
+        *self.now_at.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Shared, as the app holds its device.
@@ -378,6 +618,11 @@ impl FakeDevice {
     /// Runs as webOS `major` (22 at first).
     pub fn set_os_major(&self, major: u32) {
         self.os_major.store(major, Ordering::SeqCst);
+    }
+
+    /// Leaves the choices an Xbox does: the display's frame rate and Dolby Vision.
+    pub fn set_console(&self, on: bool) {
+        self.console.store(on, Ordering::SeqCst);
     }
 
     /// Turns the stand-in for Audio Guidance on or off, telling subscribers.
@@ -430,6 +675,11 @@ impl FakeDevice {
     /// Whether the app asked to leave.
     pub fn exited(&self) -> bool {
         self.exited.load(Ordering::SeqCst)
+    }
+
+    /// Whether the last frame said Back leaves the app.
+    pub fn left_by_back(&self) -> bool {
+        self.back_leaves.load(Ordering::SeqCst)
     }
 
     /// Whether the app keeps the screen awake now.
@@ -494,6 +744,14 @@ impl Device for FakeDevice {
         self.spoken.lock().unwrap_or_else(|e| e.into_inner()).push(text.to_string());
     }
 
+    fn now_playing(&self, what: Option<&NowPlaying>) {
+        self.now_playing.lock().unwrap_or_else(|e| e.into_inner()).push(what.cloned());
+    }
+
+    fn now_at(&self, place: Place) {
+        *self.now_at.lock().unwrap_or_else(|e| e.into_inner()) = Some(place);
+    }
+
     fn keep_awake(&self, on: bool) {
         self.awake.store(on, Ordering::SeqCst);
     }
@@ -502,8 +760,20 @@ impl Device for FakeDevice {
         self.exited.store(true, Ordering::SeqCst);
     }
 
+    fn back_leaves(&self, leaves: bool) {
+        self.back_leaves.store(leaves, Ordering::SeqCst);
+    }
+
     fn engine(&self) -> Box<dyn PlayerEngine> {
         (self.engine)()
+    }
+
+    fn matches_frame_rate(&self) -> bool {
+        self.console.load(Ordering::SeqCst)
+    }
+
+    fn dolby_vision_choice(&self) -> bool {
+        self.console.load(Ordering::SeqCst)
     }
 
     fn subscribe(&self, tx: Sender<DeviceEvent>) {
@@ -587,6 +857,7 @@ pub fn lg_2022_caps(overrides: &CapsOverrides) -> CapsReport {
         ],
         audio_decode: decode.clone(),
         audio_passthrough: passthrough.clone(),
+        audio_convert: None,
         audio_channels: 2,
         subtitle_codecs: strings(&[
             "subrip",
@@ -752,5 +1023,17 @@ mod tests {
             "/tmp/usb/….mkv and /tmp/usb/sda/sda1/….ts"
         );
         assert_eq!(hide("nothing here"), "nothing here");
+    }
+
+    #[test]
+    fn nor_do_those_of_a_drive_with_a_letter() {
+        let hide = hide_drive_paths;
+        assert_eq!(hide(r"open E:\Films\Ocean's 8.en.mkv: gone"), r"open E:\….mkv: gone");
+        assert_eq!(hide("load file:///E:/Films/Mad%20Max.MKV (direct)"), "load file:///E:/….MKV (direct)");
+        assert_eq!(hide(r#"{"a":"F:\x\y.srt","b":"E:\z.webm"}"#), r#"{"a":"F:\….srt","b":"E:\….webm"}"#);
+        // The app's own folders and a server's address stay.
+        for line in [r"log: C:\Users\tv\LocalState\logs", "GET http://tv.test:7539/api/x", "at 10:/ E:"] {
+            assert_eq!(hide(line), line);
+        }
     }
 }

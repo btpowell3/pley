@@ -7,6 +7,9 @@
     "nowPlaying": "再生中",
     "next": "次へ",
     "previous": "前へ",
+    "repeat": "リピート",
+    "repeatOne": "このトラックをリピート",
+    "repeatOff": "リピートをオフ",
     "retry": "再試行",
     "back": "戻る"
   },
@@ -39,6 +42,7 @@
     "offline": "サーバーに接続できません。",
     "signedOut": "再生するにはもう一度サインインしてください。",
     "stopped": "サーバーが再生を停止しました。",
-    "unplayable": "このトラックは再生できません。"
+    "unplayable": "このトラックは再生できません。",
+    "unplayableNext_other": "このトラックは再生できません。{{count}}秒後に次のトラックを再生します。"
   }
 }

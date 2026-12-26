@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 
 use pley_base::Waker;
 
-use crate::api::Api;
+use crate::api::{Api, FEATURES};
 use crate::http::{ApiError, Request, encode_component, invalid_token};
 use crate::model::{DeviceKind, ServerEvent};
 use crate::task::Cancel;
@@ -119,8 +119,8 @@ pub fn parse_event(data: &str) -> Option<ServerEvent> {
 
 /// What the TV says of itself on its event stream to take casts from the user's remotes
 /// (docs/API.md, "Casting"): its own id for the device, that it is a TV, and what it plays when
-/// cast to. It sends no name: the server names the TV from its `User-Agent`, as it names its
-/// players, webOS giving the app no name of the set's own.
+/// cast to. A TV sends no name: the server names it from its `User-Agent`, as it names its players,
+/// webOS giving the app no name of the set's own. A console sends its model's.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CastReceiver {
     /// The TV's install id, which its plays send as `client_id`.
@@ -130,11 +130,17 @@ pub struct CastReceiver {
 }
 
 impl CastReceiver {
-    /// The stream's address as this receiver: `/api/events?receiver=…&device_kind=tv&casts=item,live,switch`.
-    pub fn events_path(&self) -> String {
+    /// The stream's address as this receiver, on a device called `name`:
+    /// `/api/events?receiver=…&device_kind=tv&casts=item,live,switch`.
+    pub fn events_path(&self, name: Option<&str>) -> String {
         // switch: it switches to the profile of a remote of another profile that casts to it.
         let casts = if self.live { "item,live,switch" } else { "item,switch" };
-        format!("/api/events?receiver={}&device_kind={}&casts={casts}", encode_component(&self.id), DeviceKind::Tv)
+        let name = name.map_or_else(String::new, |n| format!("&device_name={}", encode_component(n)));
+        format!(
+            "/api/events?receiver={}{name}&device_kind={}&casts={casts}",
+            encode_component(&self.id),
+            DeviceKind::Tv
+        )
     }
 }
 
@@ -154,7 +160,7 @@ impl EventStream {
         let cancel = Cancel::new();
         let nudges = std::sync::Arc::new(std::sync::Mutex::new(Cancel::new()));
         let (c, n) = (cancel.clone(), nudges.clone());
-        let path = receiver.map_or_else(|| "/api/events".to_string(), |r| r.events_path());
+        let path = receiver.map_or_else(|| "/api/events".to_string(), |r| r.events_path(api.http().device_name()));
         let thread = thread::Builder::new()
             .name("pley-events".into())
             .spawn(move || run(&api, &path, &tx, &waker, &c, &n))
@@ -295,6 +301,7 @@ fn connect(api: &Api, path: &str, tx: &Sender<StreamNews>, waker: &Waker, cancel
     };
     let req = Request::get(api.url(path))
         .header("Accept", "text/event-stream")
+        .header(FEATURES.0, FEATURES.1)
         .header("Authorization", format!("Bearer {token}"))
         .streaming(READ_TIMEOUT);
     let answer = match api.http().open(req) {
@@ -576,6 +583,8 @@ mod tests {
             ]
         );
         assert!(fake.requests().iter().all(|r| r.header_value("Accept") == Some("text/event-stream")));
+        // An app that shows audiobooks hears of their libraries.
+        assert!(fake.requests().iter().all(|r| r.header_value("X-Pley-Features") == Some("audiobooks")));
     }
 
     /// Every piece of news until the stream stops (or goes quiet for 10 s).
@@ -632,12 +641,16 @@ mod tests {
     fn a_tv_takes_casts_of_titles_and_of_live_tv_where_the_profile_has_it() {
         let tv = |live| CastReceiver { id: "webos-0123456789abcdef".into(), live };
         assert_eq!(
-            tv(true).events_path(),
+            tv(true).events_path(None),
             "/api/events?receiver=webos-0123456789abcdef&device_kind=tv&casts=item,live,switch"
         );
         assert_eq!(
-            tv(false).events_path(),
+            tv(false).events_path(None),
             "/api/events?receiver=webos-0123456789abcdef&device_kind=tv&casts=item,switch"
+        );
+        assert_eq!(
+            tv(false).events_path(Some("Xbox Series X")),
+            "/api/events?receiver=webos-0123456789abcdef&device_name=Xbox%20Series%20X&device_kind=tv&casts=item,switch"
         );
         // The stream asks at that address, every time it connects.
         let fake = Arc::new(FakeTransport::new(|_| Ok(Response::empty(403))));

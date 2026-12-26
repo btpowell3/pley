@@ -6,8 +6,6 @@
         <item quantity="many">%1$,d canales</item>
         <item quantity="other">%1$,d canales</item>
     </plurals>
-    <string name="livetv_show_guide">Mostrar la guía</string>
-    <string name="livetv_show_channels">Mostrar los canales</string>
     <string name="livetv_search">Buscar canales, grupos y programas en emisión</string>
     <string name="livetv_search_clear">Borrar</string>
     <string name="livetv_failed">No se pudo cargar la TV en vivo</string>
@@ -85,6 +83,7 @@
         <item quantity="many">Sus %1$d conexiones están ocupadas con:</item>
         <item quantity="other">Sus %1$d conexiones están ocupadas con:</item>
     </plurals>
+    <string name="live_player_recording">Grabando</string>
     <string name="live_player_held_by_you">Tú, en otro dispositivo</string>
     <plurals name="live_player_held_by_people">
         <item quantity="one">Otra persona</item>
@@ -100,4 +99,13 @@
     <string name="live_player_unavailable">%1$s no está emitiendo</string>
     <string name="live_player_offline">No se puede conectar con tu servidor</string>
     <string name="live_player_failed">%1$s no se inició</string>
+    <string name="livetv_guide">Guía</string>
+    <string name="livetv_channels">Canales</string>
+    <string name="livetv_recordings">Grabaciones</string>
+    <string name="livetv_recordings_recent">Grabaciones recientes</string>
+    <string name="livetv_recordings_shows">Programas</string>
+    <string name="livetv_recordings_films">Películas</string>
+    <string name="livetv_recordings_empty_title">Aún no hay nada grabado</string>
+    <string name="livetv_recordings_empty_hint">Los programas grabados desde la guía de la app web de Pley aparecen aquí.</string>
+    <string name="livetv_recordings_failed">Las grabaciones no se cargaron</string>
 </resources>

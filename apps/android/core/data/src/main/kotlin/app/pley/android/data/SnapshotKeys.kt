@@ -36,6 +36,9 @@ object SnapshotKeys {
     /** GET /api/live/groups. */
     const val LIVE_GROUPS = "live:groups"
 
+    /** GET /api/live/recordings. */
+    const val LIVE_RECORDINGS = "live:recordings"
+
     /** Page [page] of a category's channels matching [query] (GET /api/live/browse). */
     fun livePage(category: String, query: String, page: Int) = "live:page:$category:$page:$query"
 

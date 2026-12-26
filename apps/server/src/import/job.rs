@@ -2049,7 +2049,9 @@ impl Run {
     }
 
     async fn all_paired(&self, paired: &[Paired]) -> ImportResult<bool> {
-        let ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM libraries").fetch_all(&self.state.db.read).await?;
+        let ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM libraries WHERE kind <> 'recordings'")
+            .fetch_all(&self.state.db.read)
+            .await?;
         Ok(ids.iter().all(|id| paired.iter().any(|p| p.library_id == *id)))
     }
 

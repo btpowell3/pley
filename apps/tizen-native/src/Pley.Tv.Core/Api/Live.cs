@@ -12,6 +12,7 @@ namespace Pley.Tv.Core.Api;
 /// <summary>
 /// GET /api/live: whether to show Live TV. <see cref="Allowed"/>: it is open to this profile;
 /// <see cref="Available"/>: and it has channels. <see cref="Recent"/>: the channels watched last, newest first.
+/// <see cref="HasRecordings"/>: this profile sees recordings, recording on or not (false from an older server).
 /// </summary>
 public sealed record LiveSummary
 {
@@ -21,6 +22,31 @@ public sealed record LiveSummary
     /// <summary>For administrators; 0 for the others.</summary>
     public int Sources { get; init; }
     public IReadOnlyList<long> Recent { get; init; } = Array.Empty<long>();
+    public bool HasRecordings { get; init; }
+}
+
+/// <summary>
+/// A recording of GET /api/live/recordings (docs/API.md, "Recordings"), the fields the apps read:
+/// one <see cref="State"/> "done" with an <see cref="ItemId"/> plays as that item.
+/// <see cref="Start"/> is the program's, unix seconds; <see cref="Group"/> is shared by the
+/// recordings of one show.
+/// </summary>
+public sealed record LiveRecording
+{
+    public long Id { get; init; }
+    public string State { get; init; } = "";
+    public long? ItemId { get; init; }
+    public string Title { get; init; } = "";
+    public string? Subtitle { get; init; }
+    public int? Season { get; init; }
+    public int? Episode { get; init; }
+    public long Start { get; init; }
+    public string ChannelName { get; init; } = "";
+    public bool Film { get; init; }
+    public string Group { get; init; } = "";
+    public long PositionMs { get; init; }
+    public bool Watched { get; init; }
+    public long? DurationMs { get; init; }
 }
 
 /// <summary>A program of the guide; <see cref="Image"/> is an address on the server, when the guide has a picture.</summary>
@@ -173,16 +199,24 @@ public sealed record LivePlan
 /// <summary>
 /// A connection of a channel's source in use, as a <c>409</c> from watching lists them:
 /// <see cref="Watchers"/> names who watches (administrators only), <see cref="Yours"/> only the
-/// asker does, and whether it may be taken over.
+/// asker does, <see cref="Recording"/> a scheduled recording holds it (false from an older server),
+/// and whether it may be taken over: never from a recording.
 /// </summary>
 public sealed record BusyConnection
 {
+    readonly bool canTakeOver;
+
     public long ChannelId { get; init; }
     public string ChannelName { get; init; } = "";
     public IReadOnlyList<string> Watchers { get; init; } = Array.Empty<string>();
     public int People { get; init; }
     public bool Yours { get; init; }
-    public bool CanTakeOver { get; init; }
+    public bool Recording { get; init; }
+    public bool CanTakeOver
+    {
+        get => canTakeOver && !Recording;
+        init => canTakeOver = value;
+    }
 
     /// <summary>The connections a refusal lists (a <c>409</c> from watching); none in any other.</summary>
     public static IReadOnlyList<BusyConnection> Of(Exception e)

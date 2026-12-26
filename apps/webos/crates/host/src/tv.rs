@@ -11,7 +11,9 @@ use pley_webos::{WebosDevice, WebosPlatform, startup};
 
 use crate::App;
 use crate::args::Args;
-use crate::{logger, run};
+use crate::gl_gpu;
+use crate::logger;
+use crate::run::{self, Start};
 
 /// Runs the app on the TV until the TV closes it.
 pub fn main(app: &App, args: &Args, started: f64) -> Result<(), String> {
@@ -41,5 +43,7 @@ pub fn main(app: &App, args: &Args, started: f64) -> Result<(), String> {
     let http = Http::network(&info.user_agent);
     // Up to webOS 5 the TV leaves the app itself (Back on the first page shows Home); the loop ends
     // on SDL's quit, or on Exit in "Exit Pley?" from webOS 6.
-    run::run(app, platform, device, store, http, args, started, Arc::new(AtomicBool::new(false)), &|_| {})
+    let gl = platform.gl();
+    let left = Arc::new(AtomicBool::new(false));
+    run::run(app, platform, &|| gl_gpu(&gl), Start { device, store, http, args, started, left, plug: &|_| {} })
 }

@@ -1,23 +1,27 @@
 //! Home (Android's `TvHome.kt` and `TvHomeParts.kt`; the TV app's `home.tsx`): the hero for the
 //! first title of Continue Watching (its backdrop, title, metadata line, summary, Resume and the
-//! round buttons), the server's rows under it, and over the rows the info block of the tile focus
+//! round buttons) or, as Settings says, for featured titles that take turns ([`crate::banner`]),
+//! the server's rows under it, and over the rows the info block of the tile focus
 //! rests on while the backdrop crossfades to its art. It draws at once from what was saved (the
 //! app's state reads the saved Home before any network) and follows the server's answer; until
 //! there is something, it is blank for 300 ms and then a still skeleton.
 //!
 //! Focus: Resume first. Down goes to the first row, Up from it back to the hero, which comes back
 //! on the button it last had. Back in the rows brings the hero back with focus on Resume and opens
-//! the rail, whose Right lands on Resume again. Once focus has rested 400 ms on a tile, the info
-//! block and the backdrop follow it, its details come (and the next two tiles'), and the server
+//! the rail, whose Right lands on Resume again. The info block and the backdrop follow focus at
+//! once: after a press, and where a held key lands, never through each tile the key passes. Once
+//! focus has rested 400 ms on a tile, its details come (and the next two tiles'), and the server
 //! is asked to read ahead what Play would play. A tile its actions took out of its row (Remove
-//! from Continue Watching) leaves focus to its neighbor.
+//! from Continue Watching) leaves focus to its neighbor. With the banner off there is no hero: Home
+//! opens on its rows, focus on the first tile, and Back goes to the rail.
 
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use pley_base::{Color, Icon, ImageRequest, Point, Rect, Size, TextOpts, TextStyle};
 use pley_core::http::sentence;
-use pley_core::model::{Hub, ItemSummary, Library, LibraryKind};
+use pley_core::model::{Hub, ItemSummary, Library};
+use pley_core::store::HomeBanner;
 use pley_core::{ApiError, Promise};
 use pley_i18n::t;
 use pley_kit::{
@@ -30,6 +34,7 @@ use pley_ui::theme::{self, radius};
 use pley_ui::{Id, Motion, Response, Ui};
 
 use crate::ahead::{Ahead, Wish, answer_of};
+use crate::banner::{self, Clock, FEATURED, FEATURED_HEIGHT, Press, TopRated, Turns, dashes_id, featured_of, label_of};
 use crate::libraries::collect_orders;
 use crate::model::{
     ArtKind, HomeInfo, HomeLook, Play, SKELETON_AFTER, TileText, art_paths, hero_of, home_info, look_of, marked,
@@ -48,7 +53,7 @@ const TEXT_COLUMN: f32 = 464.0;
 /// The info block's title sits at the bottom of a box this tall.
 const INFO_TITLE_BOX: f32 = 52.0;
 /// The metadata line's height.
-const META_LINE: f32 = 18.0;
+pub(crate) const META_LINE: f32 = 18.0;
 /// The hero's section among the rows.
 const HERO_SECTION: u64 = 0;
 /// A row's See all tile, among its items' ids.
@@ -78,6 +83,8 @@ struct RowModel {
     title: String,
     kind: TileKind,
     continue_watching: bool,
+    /// Its titles can be taken out of it: Continue Watching, and Continue Listening.
+    removes: bool,
     see_all: Option<Route>,
     tiles: Vec<TileModel>,
 }
@@ -92,6 +99,13 @@ impl RowModel {
     }
 }
 
+/// A title the hero shows.
+struct Hero {
+    tile: TileModel,
+    /// Why it is there ("NEW IN MOVIES"), for a featured one; none for Continue Watching's.
+    label: Option<String>,
+}
+
 /// Home as drawn: the rows and the hero, rebuilt only when what they come from changes.
 #[derive(Default)]
 struct Model {
@@ -100,11 +114,29 @@ struct Model {
     hubs: Vec<Hub>,
     /// The music libraries it was built with (their rows' tiles are square).
     music: Vec<i64>,
+    /// The libraries' names it was built with, which the banner's titles say.
+    names: Vec<(i64, String)>,
     rows: Vec<RowModel>,
     sections: Vec<Section>,
-    hero: Option<TileModel>,
+    /// What the hero shows: the first of Continue Watching alone, or the titles featured, which
+    /// take turns; empty with the banner off.
+    heroes: Vec<Hero>,
+    /// The heroes' items.
+    hero_ids: Vec<i64>,
     /// Changes at every build.
     version: u64,
+}
+
+impl Model {
+    /// Whether the hero's titles are the banner's, rather than Continue Watching's first.
+    fn featured(&self) -> bool {
+        self.heroes.first().is_some_and(|h| h.label.is_some())
+    }
+
+    /// What the page shows before focus is on a tile: the hero's title `at`, else the first tile.
+    fn at_rest(&self, at: usize) -> Option<&TileModel> {
+        self.heroes.get(at).map(|h| &h.tile).or_else(|| self.rows.first()?.tiles.first())
+    }
 }
 
 /// What the model was built from: the answers by address and length (a new answer is a new
@@ -116,6 +148,8 @@ struct Source {
     libraries: Option<(usize, usize)>,
     marks: u64,
     scale: u32,
+    banner: HomeBanner,
+    top_rated: u64,
 }
 
 /// A watched mark set on the hero, shown before the server's rows say so.
@@ -124,6 +158,13 @@ struct Mark {
     watched: bool,
     /// On its way; `None` once the server took it (the mark goes with the next rows).
     request: Option<Promise<Result<(), ApiError>>>,
+}
+
+/// A title put on My List or taken off it in the banner, the answer on its way.
+struct Listing {
+    id: i64,
+    on: bool,
+    request: Promise<Result<(), ApiError>>,
 }
 
 /// A tile, by its row's section and its item.
@@ -154,9 +195,11 @@ enum ToHero {
 /// What a press asked for, carried out once the frame is drawn.
 enum Intent {
     Open(Route),
-    Actions { at: TileAt, continue_watching: bool },
+    Actions { at: TileAt, removes: bool },
     Play { item: ItemSummary, from_start: bool },
     Watched { item: ItemSummary, watched: bool },
+    MyList { id: i64, on: bool },
+    Turn(i32),
 }
 
 /// What the hero or the info block says, worked out again only when its title, the rows or the
@@ -239,6 +282,9 @@ pub struct HomeScreen {
     in_rows: bool,
     /// The tile with focus at the last frame.
     focused: Option<TileAt>,
+    /// The tile the info block and the backdrop are about: the focused one, but for those a held
+    /// key passes.
+    about: Option<TileAt>,
     /// The tile focus last rested on.
     rested: Option<TileAt>,
     leaving: Option<Leaving>,
@@ -246,7 +292,7 @@ pub struct HomeScreen {
     hero_read: bool,
     ahead: Ahead,
     hero_info: InfoCache,
-    rested_info: InfoCache,
+    about_info: InfoCache,
     toast: HomeToast,
     opened: Option<f64>,
     warmed: bool,
@@ -256,6 +302,10 @@ pub struct HomeScreen {
     rail_after: u8,
     marks: Vec<Mark>,
     marks_version: u64,
+    listings: Vec<Listing>,
+    /// Whose turn it is among the banner's titles.
+    turns: Turns,
+    top_rated: TopRated,
     on_deck: Option<OnDeck>,
     /// The look focus was sent to the rail for (a look with nothing to focus).
     rail_for: Option<HomeLook>,
@@ -281,12 +331,13 @@ impl HomeScreen {
             backdrop: BackdropState::default(),
             in_rows: false,
             focused: None,
+            about: None,
             rested: None,
             leaving: None,
             hero_read: false,
             ahead: Ahead::default(),
             hero_info: InfoCache::default(),
-            rested_info: InfoCache::default(),
+            about_info: InfoCache::default(),
             toast: HomeToast::default(),
             opened: None,
             warmed: false,
@@ -294,6 +345,9 @@ impl HomeScreen {
             rail_after: 0,
             marks: Vec::new(),
             marks_version: 0,
+            listings: Vec::new(),
+            turns: Turns::default(),
+            top_rated: TopRated::default(),
             on_deck: None,
             rail_for: None,
             look: HomeLook::Blank,
@@ -325,6 +379,10 @@ impl HomeScreen {
     /// Collects the screen's own answers: details, Play's next episode, marks, library orders.
     fn poll(&mut self, cx: &mut AppCx) {
         self.ahead.poll(cx);
+        for l in &self.listings {
+            // Details asked for before the press don't know of it.
+            self.ahead.set_in_list(l.id, l.on);
+        }
         collect_orders(cx);
         if let Some(deck) = self.on_deck.as_mut()
             && let Some(answer) = answer_of(&mut deck.answer)
@@ -363,6 +421,20 @@ impl HomeScreen {
             self.marks.retain(|m| m.id >= 0);
             self.marks_version += 1;
         }
+        let (ahead, toast) = (&mut self.ahead, &mut self.toast);
+        self.listings.retain_mut(|l| {
+            let Some(answer) = answer_of(&mut l.request) else { return true };
+            match answer {
+                Ok(()) => taken = true,
+                Err(e) => {
+                    ahead.set_in_list(l.id, !l.on);
+                    if !e.cancelled() {
+                        toast.show(sentence(&e.to_string()), true, now);
+                    }
+                }
+            }
+            false
+        });
         if taken {
             // Home and every page listing the title ask again.
             cx.state.refresh();
@@ -379,31 +451,40 @@ impl HomeScreen {
             libraries: libraries.map(|l| (l.as_ptr() as usize, l.len())),
             marks: self.marks_version,
             scale: ui.scale().to_bits(),
+            banner: cx.settings().home_banner,
+            top_rated: self.top_rated.version(),
         };
         if self.source == Some(source) && !std::mem::take(&mut self.recheck) {
             return;
         }
         if self.source.is_none_or(|s| s.hubs != source.hubs || s.generation != source.generation) {
-            // New rows from the server: the marks it took are in them.
+            // New rows from the server: the marks it took are in them, unless others are on their way,
+            // asked for once the marks were taken.
             let before = self.marks.len();
-            self.marks.retain(|m| m.request.is_some());
+            let latest = !cx.state.home_on_its_way();
+            self.marks.retain(|m| m.request.is_some() || !latest);
             if self.marks.len() != before {
                 self.marks_version += 1;
             }
         }
         let source = Source { marks: self.marks_version, ..source };
         let hubs = cx.state.home().unwrap_or(&[]);
-        let music = music_ids(cx.state.libraries().unwrap_or(&[]));
+        let libraries = cx.state.libraries().unwrap_or(&[]);
+        let music = music_ids(libraries);
+        let named = |names: &[(i64, String)]| {
+            names.len() == libraries.len() && names.iter().zip(libraries).all(|(n, l)| n.0 == l.id && n.1 == l.name)
+        };
         // An answer that says what the rows say already (asked again on the way back, a
         // revalidation) leaves them as they are.
-        let same = self
-            .source
-            .is_some_and(|s| s.generation == source.generation && s.marks == source.marks && s.scale == source.scale)
-            && self.model.hubs.as_slice() == hubs
-            && self.model.music == music;
+        let same =
+            self.source.is_some_and(|s| Source { hubs: source.hubs, libraries: source.libraries, ..s } == source)
+                && self.model.hubs.as_slice() == hubs
+                && self.model.music == music
+                && named(&self.model.names);
         self.source = Some(source);
         if !same {
-            self.model = build(hubs, music, &self.marks, ui, cx, self.model.version + 1);
+            self.model = build(hubs, libraries, self.top_rated.items(), &self.marks, ui, cx, self.model.version + 1);
+            self.turns.settle(&self.model.hero_ids);
         }
     }
 
@@ -412,18 +493,23 @@ impl HomeScreen {
         let column_id = rows_id(page);
         let hero_id = hero_id(page);
         let resume_id = hero_id.with("play");
-        if self.model.hero.is_none() {
-            return;
-        }
+        let Some(at_rest) = self.model.at_rest(self.turns.at()) else { return };
+        let banner = !self.model.heroes.is_empty();
+        let featured = self.model.featured();
 
-        // Where focus is, as the last frame left it (on the rail it is neither).
-        let in_hero = ui.focused_in(hero_id).is_some();
+        // Where focus is, as the last frame left it (on the rail it is neither). Without a hero
+        // the page is in its rows from the start.
+        let on_dashes = ui.is_focused(dashes_id(hero_id));
+        let in_hero = ui.focused_in(hero_id).is_some() || on_dashes;
         if in_hero {
             self.in_rows = false;
-        } else if ui.focused_in(column_id).is_some() {
+        } else if !banner || ui.focused_in(column_id).is_some() {
             self.in_rows = true;
         }
-        ui.initial_focus(resume_id);
+        ui.initial_focus(match self.model.rows.first() {
+            Some(row) if !banner => tile_focus(page, (row.section, at_rest.item.id)),
+            _ => resume_id,
+        });
         if self.rail_after > 0 {
             if ui.is_focused(resume_id) {
                 // Back from the rows, step two: the hero shows with Resume focused; the rail opens,
@@ -435,9 +521,24 @@ impl HomeScreen {
             }
         }
         self.settle_leaving(ui, page);
+        // The pointer moving is as a key pressed: the banner's title doesn't go from under it.
+        let pointer = ui.pointer();
+        let pointer_moved = pointer.is_some() && pointer != self.last_pointer;
+        self.last_pointer = pointer;
+        if featured {
+            self.take_turns(ui, cx, pointer_moved, on_dashes, resume_id);
+        }
 
-        // The tile focus rests on: the info block and the backdrop follow it, and what it would
-        // play is asked for ahead.
+        // The tile focus is on: the info block and the backdrop follow it at once, with what its row
+        // says of it. What costs a request, its details and what it would play, waits until focus
+        // rests.
+        if !self.in_rows {
+            self.about = None;
+        } else if !ui.passing()
+            && let Some(at) = self.focused.filter(|at| ui.is_focused(tile_focus(page, *at)))
+        {
+            self.about = Some(at);
+        }
         let rested_now = ui.rested();
         if self.in_rows && rested_now && self.focused != self.rested {
             self.rested = self.focused;
@@ -447,20 +548,34 @@ impl HomeScreen {
             self.hero_read = false;
         } else if rested_now
             && !std::mem::replace(&mut self.hero_read, true)
-            && let Some(hero) = &self.model.hero
+            && let Some(hero) = self.model.heroes.get(self.turns.at())
         {
-            // Focus rests on the hero's buttons: the server gets its title ready to play.
-            self.ahead.read_ahead(&hero.item, cx);
+            // Focus rests on the hero's buttons: the server gets its title ready to play. Not each
+            // one the banner turns to by itself.
+            self.ahead.read_ahead(&hero.tile.item, cx);
         }
 
-        let Some(hero) = self.model.hero.as_ref() else { return };
-        let hero_info = self.hero_info.of(&hero.item, &self.ahead, self.model.version);
-        let rested = if self.in_rows { self.rested.and_then(|at| tile_at(&self.model.rows, at)) } else { None };
-        let shown = rested.map_or(hero, |(row, i)| &row.tiles[i]);
+        let hero = self.model.heroes.get(self.turns.at());
+        let Some(at_rest) = self.model.at_rest(self.turns.at()) else { return };
+        let hero_info = self.hero_info.of(&at_rest.item, &self.ahead, self.model.version);
+        let about = if self.in_rows { self.about.and_then(|at| tile_at(&self.model.rows, at)) } else { None };
+        let shown = about.map_or(at_rest, |(row, i)| &row.tiles[i]);
         let scrim = if self.in_rows { BackdropScrim::Rows } else { BackdropScrim::Hero };
-        Backdrop::new(scrim).show(ui, page.with("backdrop"), &mut self.backdrop, Some(&shown.backdrop));
+        Backdrop::new(scrim).at_once(about.is_some() || (featured && in_hero)).show(
+            ui,
+            page.with("backdrop"),
+            &mut self.backdrop,
+            Some(&shown.backdrop),
+        );
+        if featured && !self.in_rows && !cx.covered {
+            // The titles beside the one on: their backdrops are decoded before their turn.
+            let n = self.model.heroes.len();
+            let art = |i: usize| self.model.heroes[i % n].tile.backdrop.art.as_slice();
+            let before = if on_dashes { art(self.turns.at() + n - 1) } else { &[] };
+            prefetch_backdrops(ui, &[art(self.turns.at() + 1), before]);
+        }
         if self.in_rows
-            && !ui.holding()
+            && !ui.passing()
             && let Some((row, i)) = self.focused.and_then(|at| tile_at(&self.model.rows, at))
         {
             // The focused tile's backdrop and its neighbors' load now: focus may rest on any of
@@ -468,20 +583,18 @@ impl HomeScreen {
             let art = |i: usize| row.tiles.get(i).map_or(&[][..], |t| t.backdrop.art.as_slice());
             prefetch_backdrops(ui, &[art(i), art(i + 1), i.checked_sub(1).map_or(&[][..], art)]);
         }
-        let info = match rested {
-            Some(_) => self.rested_info.of(&shown.item, &self.ahead, self.model.version),
+        let info = match about {
+            Some(_) => self.about_info.of(&shown.item, &self.ahead, self.model.version),
             None => hero_info,
         };
         InfoBlock::show(ui, page.with("info"), self.in_rows, |ui| draw_info(ui, info));
 
         // The pointer moving up into the hero's place, hidden while focus is in the rows, brings it
         // back on the button it last had.
-        let pointer = ui.pointer();
-        let pointer_moved = pointer.is_some() && pointer != self.last_pointer;
-        self.last_pointer = pointer;
-        if self.in_rows {
+        if self.in_rows && banner {
             let line = theme::FOCUSED_ROW_HEADER_Y - theme::ROWS_CLIP_ABOVE;
-            let zone = Rect::new(theme::RAIL_COLLAPSED, 0.0, theme::CANVAS_W - theme::RAIL_COLLAPSED, line);
+            let left = theme::rail().collapsed;
+            let zone = Rect::new(left, 0.0, theme::CANVAS_W - left, line);
             if ui.clickable(page.with("hero-zone"), zone).hovered && pointer_moved {
                 // The rows draw the hero's buttons while the first row has focus; further down,
                 // they are brought back as Back does.
@@ -493,14 +606,17 @@ impl HomeScreen {
             }
         }
 
-        if let Some(to) = self.to_hero.take() {
+        if let Some(to) = self.to_hero.take()
+            && let Some(hero) = hero
+        {
             // Back from the rows, step one: the page goes to its top with the hero (far down, at
             // once). This pass registers the hero's buttons alone, unseen, so they take focus:
             // drawn, the rows would put the page back where focus was.
             self.column.section = 0;
             self.column.shift = 0.0;
             self.in_rows = false;
-            ui.clip(Rect::ZERO, |ui| draw_hero(ui, hero, hero_info, 0.0, 0.0, hero_id, &mut Vec::new()));
+            let turns = &mut self.turns;
+            ui.clip(Rect::ZERO, |ui| show_hero(ui, hero, hero_info, turns, 0.0, 0.0, hero_id, &mut Vec::new()));
             match to {
                 ToHero::Back => {
                     self.rail_after = RAIL_AFTER_FRAMES;
@@ -517,12 +633,17 @@ impl HomeScreen {
         let mut focused = None;
         let model = &self.model;
         let row_states = &mut self.rows;
-        RowColumn::new(0.0).show(ui, column_id, &mut self.column, &model.sections, |ui, i, top| {
-            if i == 0 {
-                draw_hero(ui, hero, hero_info, fade, top, hero_id, &mut intents);
+        let turns = &mut self.turns;
+        // Without a hero the first row is where a focused one goes, under the info block.
+        let top = if banner { 0.0 } else { theme::FOCUSED_ROW_HEADER_Y };
+        RowColumn::new(top).show(ui, column_id, &mut self.column, &model.sections, |ui, i, top| {
+            if let Some(hero) = hero
+                && i == 0
+            {
+                show_hero(ui, hero, hero_info, turns, fade, top, hero_id, &mut intents);
                 return;
             }
-            let Some(row) = model.rows.get(i - 1) else { return };
+            let Some(row) = model.rows.get(i - usize::from(banner)) else { return };
             let state = row_states.entry(row.section).or_default();
             let r = Row::new(row.kind, top).header(&row.title).show(
                 ui,
@@ -545,10 +666,14 @@ impl HomeScreen {
             }
             if let Some(t) = r.actions.and_then(|a| row.tiles.get(a)) {
                 let at = (row.section, t.item.id);
-                intents.push(Intent::Actions { at, continue_watching: row.continue_watching });
+                intents.push(Intent::Actions { at, removes: row.removes });
             }
         });
         if focused.is_some() {
+            if focused != self.focused {
+                // The info block and the backdrop follow in the next frame.
+                ui.request_repaint();
+            }
             self.focused = focused;
         }
 
@@ -560,7 +685,43 @@ impl HomeScreen {
                 }
             }
         }
+        if let Some(by) = intents.iter().find_map(|i| if let Intent::Turn(by) = i { Some(*by) } else { None }) {
+            self.turns.turn(by, &self.model.hero_ids, cx.now);
+            self.hero_read = false;
+            if let Some(hero) = self.model.heroes.get(self.turns.at()) {
+                ui.announce(hero.tile.text.title.clone());
+            }
+            ui.request_repaint();
+        }
         self.carry_out(intents, cx);
+    }
+
+    /// The banner's clock: the next title after 9 s without a key, while the hero is what the
+    /// person looks at.
+    fn take_turns(&mut self, ui: &mut Ui, cx: &AppCx, pointer_moved: bool, on_dashes: bool, resume: Id) {
+        let titles = &self.model.hero_ids;
+        if titles.len() < 2 {
+            // The dashes went with the last title but one: focus that was on them goes to Play.
+            if on_dashes {
+                ui.request_focus(resume);
+            }
+            return;
+        }
+        let clock = if self.in_rows || ui.reduced_motion() {
+            Clock::Stopped
+        } else if cx.covered {
+            Clock::Waits
+        } else if pointer_moved || !ui.keys().is_empty() || !ui.rested() {
+            Clock::Restarts
+        } else {
+            Clock::Runs
+        };
+        let turned = self.turns.tick(titles, clock, ui);
+        // Its buttons may not be the last one's (From start): focus starts again on Play. On the
+        // dashes, it stays.
+        if turned && ui.focused_in(hero_id(ui.scope_id())).is_some() {
+            ui.request_focus(resume);
+        }
     }
 
     /// Focus came to rest on a tile: its details and the next two's, and the server's read-ahead.
@@ -581,6 +742,7 @@ impl HomeScreen {
         if tile_at(&self.model.rows, leaving.tile).is_none() {
             match leaving.stand_in.filter(|s| tile_at(&self.model.rows, *s).is_some()) {
                 Some(at) => ui.request_focus(tile_focus(page, at)),
+                None if self.model.heroes.is_empty() => ui.request_focus(rows_id(page)),
                 None => ui.request_focus(hero_id(page)),
             }
             self.leaving = None;
@@ -597,7 +759,7 @@ impl HomeScreen {
                     self.on_deck = None;
                     cx.push(route);
                 }
-                Intent::Actions { at, continue_watching } => {
+                Intent::Actions { at, removes } => {
                     let ids: Vec<(u64, Vec<i64>)> = self
                         .model
                         .rows
@@ -605,7 +767,7 @@ impl HomeScreen {
                         .map(|r| (r.section, r.tiles.iter().map(|t| t.item.id).collect()))
                         .collect();
                     self.on_deck = None;
-                    cx.tile_actions(at.1, continue_watching);
+                    cx.tile_actions(at.1, removes);
                     self.leaving = Some(Leaving { tile: at, stand_in: stand_in(&ids, at.0, at.1) });
                 }
                 Intent::Play { item, from_start } => match play_of(&item, from_start) {
@@ -625,6 +787,14 @@ impl HomeScreen {
                     self.marks.push(Mark { id, watched, request: Some(request) });
                     self.marks_version += 1;
                 }
+                Intent::MyList { id, on } => {
+                    self.ahead.set_in_list(id, on);
+                    self.listings.retain(|l| l.id != id);
+                    let request = cx.spawn(move |api| api.set_in_my_list(id, on));
+                    self.listings.push(Listing { id, on, request });
+                }
+                // Carried out where it is drawn.
+                Intent::Turn(_) => {}
             }
         }
     }
@@ -687,11 +857,21 @@ fn section_key(key: &str) -> u64 {
 
 /// The music libraries' ids.
 fn music_ids(libraries: &[Library]) -> Vec<i64> {
-    libraries.iter().filter(|l| l.kind == LibraryKind::Music).map(|l| l.id).collect()
+    libraries.iter().filter(|l| l.kind.audio()).map(|l| l.id).collect()
 }
 
-/// Works out the rows and the hero from the server's rows, with the marks set here applied.
-fn build(hubs: &[Hub], music: Vec<i64>, marks: &[Mark], ui: &Ui, cx: &AppCx, version: u64) -> Model {
+/// Works out the rows and the hero from the server's rows and, for the banner, the `libraries`'
+/// `top_rated` titles, with the marks set here applied.
+fn build(
+    hubs: &[Hub],
+    libraries: &[Library],
+    top_rated: &[ItemSummary],
+    marks: &[Mark],
+    ui: &Ui,
+    cx: &AppCx,
+    version: u64,
+) -> Model {
+    let music = music_ids(libraries);
     let item_of = |item: &ItemSummary| match marks.iter().find(|m| m.id == item.id) {
         Some(m) => marked(item, m.watched),
         None => item.clone(),
@@ -719,18 +899,38 @@ fn build(hubs: &[Hub], music: Vec<i64>, marks: &[Mark], ui: &Ui, cx: &AppCx, ver
                 title: hub.title.clone(),
                 kind,
                 continue_watching: hub.continue_watching(),
+                removes: hub.continue_watching() || hub.continue_listening(),
                 see_all: see_all_of(hub),
                 tiles: hub.items.iter().map(|i| tile(item_of(i), kind)).collect(),
             }
         })
         .collect();
-    let hero = hero_of(hubs).map(|item| tile(item_of(item), TileKind::Landscape));
-    let mut sections = Vec::with_capacity(rows.len() + 1);
-    if hero.is_some() {
-        sections.push(Section::hero(HERO_SECTION, HERO_HEIGHT));
-        sections.extend(rows.iter().map(|r| Section::row(r.section, r.kind.row_height(true))));
+    let banner = cx.settings().home_banner;
+    let hero = |item: &ItemSummary, label| Hero { tile: tile(item_of(item), TileKind::Landscape), label };
+    let mut heroes: Vec<Hero> = Vec::new();
+    if banner == HomeBanner::Featured {
+        let picks = featured_of(hubs, top_rated, today(), FEATURED);
+        heroes.extend(picks.iter().map(|p| hero(p.item, Some(label_of(p, libraries)))));
     }
-    Model { hubs: hubs.to_vec(), music, rows, sections, hero, version }
+    // With nothing to feature, the banner shows what is watched next.
+    if banner != HomeBanner::Off && heroes.is_empty() {
+        heroes.extend(hero_of(hubs).map(|item| hero(item, None)));
+    }
+    let mut sections = Vec::with_capacity(rows.len() + 1);
+    if let Some(hero) = heroes.first() {
+        let height = if hero.label.is_some() { FEATURED_HEIGHT } else { HERO_HEIGHT };
+        sections.push(Section::hero(HERO_SECTION, height));
+    }
+    sections.extend(rows.iter().map(|r| Section::row(r.section, r.kind.row_height(true))));
+    let hero_ids = heroes.iter().map(|h| h.tile.item.id).collect();
+    let names = libraries.iter().map(|l| (l.id, l.name.clone())).collect();
+    Model { hubs: hubs.to_vec(), music, names, rows, sections, heroes, hero_ids, version }
+}
+
+/// The TV's day, in days since 1970.
+fn today() -> i64 {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+    (now + pley_live::utc_offset(now)).div_euclid(86_400)
 }
 
 /// Draws a tile of `row` in its slot (or asks for its picture ahead).
@@ -750,7 +950,7 @@ fn paint_tile(ui: &mut Ui, row: &RowModel, slot: &TileSlot) {
 
 /// The metadata line of `info` (`TvMetaLine`): the lead, the year, the content rating, the
 /// runtime, the rating after its star and the quality badges.
-fn meta_line<'a>(info: &'a HomeInfo, lead: &'a str) -> MetaLine<'a> {
+pub(crate) fn meta_line<'a>(info: &'a HomeInfo, lead: &'a str) -> MetaLine<'a> {
     MetaLine::new()
         .lead(lead)
         .text(&info.year)
@@ -778,6 +978,30 @@ fn draw_info(ui: &mut Ui, info: &HomeInfo) {
     }
 }
 
+/// Draws `hero` with its top at `top`, as the banner's or as Continue Watching's.
+#[allow(clippy::too_many_arguments)]
+fn show_hero(
+    ui: &mut Ui,
+    hero: &Hero,
+    info: &HomeInfo,
+    turns: &mut Turns,
+    fade: f32,
+    top: f32,
+    id: Id,
+    out: &mut Vec<Intent>,
+) {
+    let Some(label) = &hero.label else { return draw_hero(ui, &hero.tile, info, fade, top, id, out) };
+    let item = &hero.tile.item;
+    let banner::Asked { press, turn } = turns.show(ui, label, info, fade, top, id);
+    out.extend(press.map(|press| match press {
+        Press::Play => Intent::Play { item: item.clone(), from_start: false },
+        Press::FromStart => Intent::Play { item: item.clone(), from_start: true },
+        Press::Info => Intent::Open(page_of(item)),
+        Press::MyList => Intent::MyList { id: item.id, on: !info.in_list },
+    }));
+    out.extend(turn.map(Intent::Turn));
+}
+
 /// Draws the hero with its top at `top` (`TvHomeHero`): at x 96 from 52 down, the title at the
 /// bottom of a 72 dp box (an episode's show's), the episode's "S2 · E5 · …" 10 below, the
 /// metadata line 8 below, the time left 10 below while in progress, three lines of summary 10
@@ -793,10 +1017,16 @@ fn draw_hero(ui: &mut Ui, hero: &TileModel, info: &HomeInfo, fade: f32, top: f32
         hero_column(ui, info, top + HERO_TOP, false)
     };
     let play = if info.in_progress { t!("home.hero.resume") } else { t!("home.hero.play") };
-    let watched = if info.watched { t!("home.hero.markUnwatched") } else { t!("home.hero.markWatched") };
+    let watched = match (item.kind.book(), info.watched) {
+        (true, true) => t!("book.actions.markUnfinished"),
+        (true, false) => t!("book.actions.markFinished"),
+        (false, true) => t!("home.hero.markUnwatched"),
+        (false, false) => t!("home.hero.markWatched"),
+    };
     let mut items: Vec<(&str, BarItem)> = Vec::with_capacity(4);
     items.push(("play", BarItem::Button(Button::pill(play).icon(Icon::Play))));
-    if info.in_progress {
+    // A book's Play opens its page, which has From the start.
+    if info.in_progress && !item.kind.book() {
         items.push(("start", BarItem::Round(RoundButton::new(Icon::RotateCcw, t!("home.hero.fromStart")))));
     }
     items.push(("info", BarItem::Round(RoundButton::new(Icon::Info, t!("home.hero.info")))));
@@ -875,9 +1105,20 @@ impl Screen for HomeScreen {
         let now = ui.time();
         let opened = *self.opened.get_or_insert(now);
         self.poll(cx);
+        if cx.settings().home_banner == HomeBanner::Featured && self.look == HomeLook::Rows {
+            self.top_rated.keep_up(cx);
+        }
         self.sync(ui, cx);
-        if let Some(hero) = &self.model.hero {
-            self.ahead.want(hero.item.id, Wish::Hero, cx);
+        let at = self.turns.at();
+        if let Some(tile) = self.model.at_rest(at) {
+            self.ahead.want(tile.item.id, Wish::Hero, cx);
+        }
+        if self.model.featured() && !self.in_rows {
+            // The others' too, from the next one on: each says all it has as its turn comes.
+            let n = self.model.hero_ids.len();
+            for i in 1..n {
+                self.ahead.want(self.model.hero_ids[(at + i) % n], Wish::Ahead, cx);
+            }
         }
         let scanning = !cx.state.scans().is_empty();
         let failed = cx.state.home_error().is_some();
@@ -885,7 +1126,7 @@ impl Screen for HomeScreen {
         let mut look = look_of(cx.state.home(), rows, cx.state.libraries(), failed, scanning, now - opened);
         if look == HomeLook::Rows
             && now - opened < SKELETON_AFTER
-            && self.model.hero.as_ref().is_some_and(|h| !self.ahead.settled(h.item.id))
+            && self.model.at_rest(at).is_some_and(|t| !self.ahead.settled(t.item.id))
         {
             // The page is blank a few ms more while the hero's saved details are read, so its
             // buttons don't move down when its summary comes.
@@ -913,7 +1154,7 @@ impl Screen for HomeScreen {
     fn back(&mut self, _cx: &mut AppCx) -> bool {
         // Back from the rows: the hero again with Resume focused, then the rail (`TvHome.kt`'s
         // BackHandler).
-        if self.look == HomeLook::Rows && self.in_rows && self.model.hero.is_some() {
+        if self.look == HomeLook::Rows && self.in_rows && !self.model.heroes.is_empty() {
             self.to_hero = Some(ToHero::Back);
             return true;
         }
@@ -924,6 +1165,7 @@ impl Screen for HomeScreen {
         match event {
             AppEvent::Changed => {
                 self.ahead.forget();
+                self.top_rated.forget();
                 self.recheck = true;
             }
             AppEvent::Shown => {

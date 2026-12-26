@@ -7,7 +7,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use pley_base::{Cmd, DisplayList, Key, KeyEvent, Waker};
+use pley_base::{Cmd, DisplayList, Key, KeyEvent, Rect, Waker};
 use pley_core::auth::{StoredTokens, TokenAnswerParsed, Tokens};
 use pley_core::{FakeDevice, Http, PlayerEngine, Store, Tasks};
 use pley_fixtures::{FixtureServer, JournalEntry, Options, ids};
@@ -87,7 +87,8 @@ impl TestApp {
         }
     }
 
-    fn key(&mut self, key: Key, pressed: bool) {
+    /// `key` goes down, or comes up.
+    pub fn key(&mut self, key: Key, pressed: bool) {
         self.frame(vec![InputEvent::Key(KeyEvent { key, pressed, repeat: false, code: 0 })]);
     }
 
@@ -99,12 +100,28 @@ impl TestApp {
         self.advance(0.15);
     }
 
+    /// Presses and releases `key`, without time for focus to rest after it.
+    pub fn tap(&mut self, key: Key) {
+        self.key(key, true);
+        self.time += 0.02;
+        self.key(key, false);
+    }
+
     /// Holds `key` down for `secs`, then lets it go.
     pub fn hold(&mut self, key: Key, secs: f64) {
         self.key(key, true);
-        self.advance(secs);
+        self.repeat(key, secs);
         self.key(key, false);
         self.advance(0.15);
+    }
+
+    /// Lets `secs` pass with `key` down, repeating every 50 ms as a remote does.
+    pub fn repeat(&mut self, key: Key, secs: f64) {
+        let end = self.time + secs;
+        while self.time < end {
+            self.advance(0.05);
+            self.frame(vec![InputEvent::Key(KeyEvent { key, pressed: true, repeat: true, code: 0 })]);
+        }
     }
 
     /// Lets `secs` pass on the app's clock, drawing frames as it goes.
@@ -152,6 +169,11 @@ impl TestApp {
         path.iter().fold(self.shell.top().unwrap().group_id(), |id, key| id.with(key))
     }
 
+    /// Where the last frame drew `id`, which can take focus, on the screen.
+    pub fn rect(&self, id: Id) -> Option<Rect> {
+        self.ui.rect(id)
+    }
+
     /// The focused element.
     pub fn focused(&self) -> Option<Id> {
         self.ui.focused()
@@ -163,6 +185,12 @@ impl TestApp {
             Cmd::Text { origin, layout, .. } if &*layout.text == text => Some(origin.y),
             _ => None,
         })
+    }
+
+    /// Whether the answer saved under `key` (`pley_core::store::snapshot_keys`) came.
+    pub fn kept(&self, key: &str) -> bool {
+        let (Some(server), Some(profile)) = (self.state.server(), self.state.profile()) else { return false };
+        self.state.snapshots().read(server, profile, key).is_some()
     }
 
     /// The toast showing.

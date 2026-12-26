@@ -44,6 +44,7 @@
     "person": "Person {{id}}",
     "artist": "Künstler {{id}}",
     "album": "Album {{id}}",
+    "book": "Hörbuch {{id}}",
     "discoverList": "Entdecken: {{list}}",
     "discoverSearch": "Auf TMDB: {{query}}",
     "title": "{{kind}} {{id}} auf TMDB",

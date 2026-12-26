@@ -21,6 +21,7 @@ pub enum Call {
     Find,
     Add(String),
     Offset(i64),
+    Delay(i64),
     Speed(f32),
     Quality(String),
     Skip,
@@ -82,6 +83,7 @@ impl Fake {
             track(Some(3), "English (SRT)", true),
             track(Some(4), "French (PGS)", false),
         ];
+        f.state.subtitle_styled = true;
         f.state.chapters = vec![
             chapter(0, 240_000, Some("Intro")),
             chapter(240_000, 960_000, Some("Part 1")),
@@ -163,10 +165,6 @@ impl Playback for Fake {
         self.stats.clone()
     }
 
-    fn readout_stats(&self) -> EngineStats {
-        self.stats.clone()
-    }
-
     fn server_event(&mut self, _event: &ServerEvent) {}
 
     fn play(&mut self) {
@@ -221,6 +219,11 @@ impl Playback for Fake {
     fn set_subtitle_offset(&mut self, ms: i64) {
         self.state.subtitle_offset_ms = ms as i32;
         self.record(Call::Offset(ms));
+    }
+
+    fn set_audio_delay(&mut self, ms: i64) {
+        self.state.audio_delay_ms = Some(ms as i32);
+        self.record(Call::Delay(ms));
     }
 
     fn set_speed(&mut self, rate: f32) {

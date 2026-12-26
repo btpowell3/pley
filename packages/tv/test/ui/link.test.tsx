@@ -1,6 +1,6 @@
 import { render } from "preact";
 import { act } from "preact/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { KeyValue } from "../../src/auth/tokens";
 import type { HttpRequest, HttpResponse, Transport } from "../../src/net/transport";
 import { NetworkError } from "../../src/net/transport";
@@ -29,8 +29,8 @@ function answer(body: unknown, status = 200): HttpResponse {
   return { status, header: (name) => (name.toLowerCase() === "content-type" ? "application/json" : null), body };
 }
 
-/** A server whose status says `status`; the code it gives waits for approval. */
-function server(status: object | "down"): Transport {
+/** A server whose status says `status`; the code it gives waits for approval, or has it (`approved`). */
+function server(status: object | "down", approved = false): Transport {
   return async (req: HttpRequest) => {
     const path = req.url.slice(SERVER.length);
     if (path === "/api/server") {
@@ -56,8 +56,11 @@ function server(status: object | "down"): Transport {
         verification_uri: `${SERVER}/link`,
         verification_uri_complete: `${SERVER}/link?code=BCDFGHJK`,
         expires_in: 600,
-        interval: 5,
+        interval: approved ? 0.01 : 5,
       });
+    }
+    if (path === "/api/oauth/token" && approved) {
+      return answer({ access_token: "a", refresh_token: "r", token_type: "Bearer", expires_in: 3600, scope: "library play playlists profiles" });
     }
     if (path === "/api/oauth/token") return answer({ error: "authorization_pending" }, 400);
     throw new NetworkError("Can't reach the server");
@@ -67,7 +70,7 @@ function server(status: object | "down"): Transport {
 let root: HTMLElement | null = null;
 let detach: (() => void) | null = null;
 
-async function show(status: object | "down") {
+async function show(status: object | "down", approved = false) {
   document.body.innerHTML = "";
   root = document.createElement("div");
   document.body.appendChild(root);
@@ -77,7 +80,7 @@ async function show(status: object | "down") {
   detach = input.attach(document);
   const ui = { focus, input, claim: () => {}, nav: { restart: () => {} }, reducedMotion: true } as unknown as Ui;
   const platform = { name: "tizen", clientId: "test", storage: memoryStore(), keepAwake: () => {} } as unknown as Platform;
-  const app = new AppState(platform, server(status));
+  const app = new AppState(platform, server(status, approved));
   act(() =>
     render(
       <AppContext.Provider value={app}>
@@ -98,6 +101,7 @@ afterEach(() => {
   detach = null;
   if (root) act(() => render(null, root!));
   root = null;
+  vi.unstubAllGlobals();
 });
 
 describe("signing in with a code", () => {
@@ -105,6 +109,21 @@ describe("signing in with a code", () => {
     const page = await show({ name: "Den", version: "1.0.0", two_step_required: true });
     expect(page.querySelector(".link-left .t-body")?.textContent).toBe("This server requires two-step sign-in: your phone sets it up if you haven't yet.");
     expect(page.textContent).toContain("BCDF");
+  });
+
+  it("opens the server's stream of events once signed in, the first time too", async () => {
+    const opened: string[] = [];
+    class FakeXhr {
+      open(_method: string, url: string): void {
+        opened.push(url.slice(0, url.indexOf("?")));
+      }
+      setRequestHeader(): void {}
+      send(): void {}
+      abort(): void {}
+    }
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    await show({ name: "Den", version: "1.0.0" }, true);
+    await vi.waitFor(() => expect(opened).toEqual([`${SERVER}/api/events`]));
   });
 
   it("says nothing of it otherwise, or when the server doesn't say", async () => {

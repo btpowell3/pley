@@ -186,11 +186,6 @@ pub fn role_heading(role: CreditRole) -> &'static str {
     }
 }
 
-/// "Idris Vale" → "IV".
-pub fn initials(name: &str) -> String {
-    name.split_whitespace().take(2).filter_map(|w| w.chars().next()).flat_map(char::to_uppercase).collect()
-}
-
 /// The parts that say something, joined with " · ".
 pub fn join<const N: usize>(parts: [String; N]) -> String {
     parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ")
@@ -306,13 +301,11 @@ mod tests {
     }
 
     #[test]
-    fn a_person_is_counted_and_named_by_initials() {
+    fn a_persons_titles_are_counted() {
         let credit = |kind| PersonCredit { item: ItemSummary { kind, ..ItemSummary::default() }, roles: Vec::new() };
         let (a, b, c) = (credit(ItemKind::Movie), credit(ItemKind::Movie), credit(ItemKind::Show));
         assert_eq!(person_counts(&[&a, &b, &c]), "2 movies · 1 show");
         assert_eq!(person_counts(&[]), "");
-        assert_eq!(initials("Idris Vale"), "IV");
-        assert_eq!(initials("cher"), "C");
     }
 
     #[test]

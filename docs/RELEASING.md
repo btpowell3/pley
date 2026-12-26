@@ -171,15 +171,15 @@ workflow's `on.paths` has the exact list.
 
 | Workflow | Runs for changes in |
 |---|---|
-| Server | `apps/server`, `apps/transcoder`, `packages/transcoder-api`, `apps/web`, `deploy/{docker,ffmpeg,windows,systemd,launchd,macos}` (not their Markdown), `Cargo.*`, `.config/nextest.toml`, the root `package.json`, `docs/TRANSCODER.md`, the build, installer, license, test watchdog, pley-ffmpeg and source scripts |
+| Server | `apps/server`, `apps/transcoder`, `packages/transcoder-api`, `apps/web` and the packages it is built with, `deploy/{docker,ffmpeg,windows,systemd,launchd,macos}` (not their Markdown), `Cargo.*`, `.config/nextest.toml`, the root `package.json`, the build, installer, license, test watchdog, pley-ffmpeg and source scripts |
 | Desktop | `apps/desktop`, the root `package.json` |
 | Android | `apps/android`, `scripts/check-android.ps1` |
-| Samsung TV | `apps/tizen`, `packages/tv`, the root `package.json` and `bun.lock`, `scripts/commit.mjs` |
+| Samsung TV | `apps/tizen`, `packages/tv` and the packages they are built with, the root `package.json` and `bun.lock`, `scripts/commit.mjs` |
 | Samsung TV (native) | `apps/tizen-native`, `packages/tv/test/fixtures`, `scripts/check-nuget-licenses.mjs`, `scripts/commit.mjs` |
 | LG TV | `apps/webos`, `deny.toml`, `rustfmt.toml`, the license and version scripts |
-| Kodi | `apps/kodi`, and the server's Rust code: its end-to-end test runs against a server built from the same commit |
+| Kodi | `apps/kodi`, and the server's Rust code: its end-to-end test runs against a server built from the same commit (a pull request that changes the server alone runs only that test) |
 | Roku | `apps/roku`, the root `package.json` (Bun's version) |
-| Apple | `apps/apple` |
+| Apple | `apps/apple` (not its Markdown) |
 | FFmpeg | `deploy/ffmpeg` on master: publishes the Docker image's FFmpeg, and the Windows and macOS builds ([deploy/ffmpeg](../deploy/ffmpeg/README.md)) |
 | Repository | `.github/workflows/`, the version and release scripts, any `CHANGELOG.md`, `README.md`, a unit's version (the first file in its "Version in") |
 | Release | A unit's version on master (the first file in its "Version in") |
@@ -193,14 +193,12 @@ entries under Unreleased, passes.
 
 Server's Rust jobs test the transcoder with pley-ffmpeg, the FFmpeg Pley
 ships, where it has one: on Windows the build the archive and the installer
-carry, and on Linux the Docker image's, which runs on Debian 13 only, so the
-transcoder's tests run there in a Debian 13 container, as the image runs
-them; the rest of the tests run on the runner itself. `scripts/pley-ffmpeg.ps1` takes the
-build the branch's recipe names; while that isn't published yet, master's,
-or on master the one before.
-macOS has Homebrew's `ffmpeg-full`, which the transcoder falls back to
-there; the macOS FFmpeg job builds and checks pley-ffmpeg's macOS build,
-which the arm64 app and archive carry. The jobs set
+carry, on macOS the one the arm64 app and archive carry, and on Linux the
+Docker image's, which runs on Debian 13 only, so the transcoder's tests run
+there in a Debian 13 container, as the image runs them; the rest of the
+tests run on the runner itself. `scripts/pley-ffmpeg.ps1` takes the build
+the branch's recipe names; while that isn't published yet, master's, or on
+master the one before. The jobs set
 `PLEY_TEST_FFMPEG=1`, so the transcoder's tests that run FFmpeg fail rather
 than skip when it, or an encoder or filter they need, is missing
 ([DEVELOPMENT.md](DEVELOPMENT.md#building-and-testing)).
@@ -212,16 +210,37 @@ another. A test still running after 10 minutes fails. Two kinds run with
 `cargo test` instead: on Linux the transcoder's, in their Debian 13
 container, and the doc tests, which nextest doesn't run, on Linux x86_64.
 
-Server builds the Docker image for amd64 and arm64 on master. A pull request
-builds it for arm64 too only when it changes what only the image's build
-reads (`deploy/docker`, `deploy/ffmpeg`, `.dockerignore`, `Cargo.lock`, the
-workflow): the Rust jobs build its code on arm64 already. Likewise the
-checks of the Windows installer, the Synology package and the Mac app,
-around stand-ins for the programs, and the Windows FFmpeg job run for a pull
-request only when it changes what those are made from (`deploy/windows`,
-`deploy/synology`, `deploy/macos`, `deploy/ffmpeg`, their build scripts, the
-server's icons, the workflow). The web app is built beside its checks, so
-that the Rust jobs start sooner.
+On master, and in a release, Server runs all of its jobs. For a pull request
+its first job, What changed, picks the ones the changed files need; one that
+changes the workflow itself runs them all.
+
+| Jobs | Run for a pull request that changes |
+|---|---|
+| Rust, on Linux and Windows and at its minimum version | Anything but the web app, the image's recipe, the packaging and the docs |
+| Rust on macOS | A Rust file with code that only a Mac compiles, `Cargo.toml`, `Cargo.lock`, the script that gets its FFmpeg |
+| The web app's checks and build | Anything but the Rust code, the image's recipe, the packaging and the docs |
+| License boundary | `Cargo.toml`, `Cargo.lock`, `deny.toml`, the license script |
+| Docker image | Anything the image is built from |
+| Docker image for arm64 | What only the image's build reads (`deploy/docker`, `deploy/ffmpeg`, `.dockerignore`, `Cargo.lock`): the Rust jobs build its code on arm64 already |
+| Windows installer, Synology package, Mac app, around stand-ins for the programs | What each is made from: its folder in `deploy`, its build script, the server's icons |
+| Windows and macOS FFmpeg | `deploy/ffmpeg` |
+
+GitHub runs few Mac jobs at once, so the Rust job on macOS is the longest to
+wait for, and hardly ever the only one to fail: other pull requests leave it
+to master, where a failure shows after the merge. Run the workflow by hand on
+the branch to have it sooner.
+
+A file that What changed doesn't know runs the web app's, the Rust and the
+image's jobs: a new folder that one of them doesn't read goes in its list.
+A pull request's image is compiled with fewer optimizations, which takes less
+time; master's and a release's are built as they ship.
+
+GitHub keeps 10 GB of caches for the repository, and drops the ones used
+longest ago when they grow past it; a job whose cache is gone compiles every
+dependency again. So only master writes the Rust caches, which pull requests
+read, and what downloads about as fast as its cache would isn't cached. A
+Rust cache's key has the workspace's `Cargo.toml` in it: a change to its
+profiles compiles every dependency anew, once.
 
 Server's Windows job runs its tests under `scripts/test-watchdog.ps1`. A
 test that runs over 5 minutes is stuck: the watchdog prints its program's
@@ -257,7 +276,7 @@ A CHANGELOG change alone runs only Repository. Prepare release and Audit
 LG TV runs two jobs. One formats, lints and tests `apps/webos` on Linux
 (clippy also with the TV's code, the `tv` feature) and checks its
 licenses. The other builds the TV binary with the webOS toolchain, pinned
-by address and SHA-256 and cached, then runs `cargo xtask check`, packs
+by address and SHA-256, then runs `cargo xtask check`, packs
 the .ipk and reads it back; it keeps the package (`lg-ipk`) and the binary
 before stripping (`lg-symbols`) as artifacts. A release adds the package
 as `pley-lg-<version>.ipk` ([LG.md](LG.md#releases)).

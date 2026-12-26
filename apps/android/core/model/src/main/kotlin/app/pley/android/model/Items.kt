@@ -219,6 +219,8 @@ data class ItemDetail(
     val crew: List<Credit> = emptyList(),
     /** In the profile's My List (movies and shows). */
     val inWatchlist: Boolean = false,
+    /** A Live TV recording: it plays, but is in no library, and its place is Live TV's Recordings. */
+    val liveRecording: Boolean = false,
     /** Audiobooks only: who wrote and reads it, its series. */
     val book: Book? = null,
 ) {

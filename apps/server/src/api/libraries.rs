@@ -164,6 +164,21 @@ fn check_tmdb_collections(kind: LibraryKind, on: Option<bool>) -> ApiResult<()> 
     Ok(())
 }
 
+/// Refuses a library's folders that hold Live TV's recordings folder, or
+/// are in it: the library would show the recordings, which only Live TV
+/// shows, to those who see them.
+async fn refuse_recordings_folder(state: &AppState, paths: &[String]) -> ApiResult<()> {
+    for path in paths {
+        if state.live.holds_recordings(std::path::Path::new(path)).await {
+            return Err(AppError::ConflictAs(
+                "recordings_folder",
+                format!("{path} holds Live TV's recordings, or is in their folder"),
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn validate_paths(paths: &[String]) -> ApiResult<Vec<String>> {
     let mut out = Vec::new();
     for raw in paths {
@@ -252,6 +267,8 @@ async fn insert(
         return Err(AppError::bad_request("library name must be 1-100 characters"));
     }
     let paths = validate_paths(paths)?;
+    let _changing = state.live.changing_folders().await;
+    refuse_recordings_folder(state, &paths).await?;
     let mut tx = state.db.write.begin().await?;
     // Listed last, with an id no library has had (migrations/0021).
     let id: i64 = sqlx::query_scalar(
@@ -311,6 +328,11 @@ pub async fn update(
     }
     if let Some(paths) = &body.paths {
         let paths = validate_paths(paths)?;
+        let _changing = state.live.changing_folders().await;
+        // Those it has already were taken when they were added.
+        let before = lib.paths();
+        let added: Vec<String> = paths.iter().filter(|p| !before.contains(&PathBuf::from(p))).cloned().collect();
+        refuse_recordings_folder(&state, &added).await?;
         let json = serde_json::to_string(&paths).map_err(|e| AppError::Internal(e.into()))?;
         if json != lib.paths {
             sqlx::query("UPDATE libraries SET paths = ? WHERE id = ?")
@@ -417,7 +439,12 @@ pub async fn forget_my_order(State(state): State<AppState>, user: AuthUser) -> A
 }
 
 pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
-    let result = sqlx::query("DELETE FROM libraries WHERE id = ?").bind(id).execute(&state.db.write).await?;
+    // Live TV's recordings are deleted one by one, not with the library
+    // nothing lists that holds their items.
+    let result = sqlx::query("DELETE FROM libraries WHERE id = ? AND kind <> 'recordings'")
+        .bind(id)
+        .execute(&state.db.write)
+        .await?;
     if result.rows_affected() == 0 {
         return Err(AppError::not_found(format!("library {id} not found")));
     }
@@ -813,24 +840,30 @@ mod tests {
     /// Adds a movie library up to where it can be listed and its first scan
     /// isn't queued yet: the rest waits for the writer, which is the answer's.
     async fn half_added(state: &AppState, folder: String) -> (JoinHandle<ApiResult<i64>>, PoolConnection<Sqlite>) {
-        let writer = state.db.write.acquire().await.unwrap();
+        let mut writer = state.db.write.acquire().await.unwrap();
         let adding = tokio::spawn({
             let state = state.clone();
             async move { add(&state, "Films", LibraryKind::Movies, &[folder], true).await }
         });
-        tokio::task::yield_now().await;
-        // Next for the writer, after the library is in and before its
-        // collections are.
-        let next = tokio::spawn({
-            let db = state.db.clone();
-            async move { db.write.acquire().await.unwrap() }
-        });
-        tokio::task::yield_now().await;
-        drop(writer);
-        let writer = next.await.unwrap();
-        assert_eq!(list_libraries(&state.db).await.unwrap().len(), 1, "listed");
-        assert!(!adding.is_finished());
-        (adding, writer)
+        // Its folder is looked at before it asks for the writer: until it
+        // has, the writer comes back with nothing listed.
+        for _ in 0..1000 {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            // Next for the writer, after the library is in and before its
+            // collections are.
+            let next = tokio::spawn({
+                let db = state.db.clone();
+                async move { db.write.acquire().await.unwrap() }
+            });
+            tokio::task::yield_now().await;
+            drop(writer);
+            writer = next.await.unwrap();
+            if !list_libraries(&state.db).await.unwrap().is_empty() {
+                assert!(!adding.is_finished());
+                return (adding, writer);
+            }
+        }
+        panic!("the library wasn't added");
     }
 
     async fn scans_done(state: &AppState) {

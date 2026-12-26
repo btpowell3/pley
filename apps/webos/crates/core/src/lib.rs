@@ -14,18 +14,24 @@ pub mod auth;
 pub mod caps;
 pub mod device;
 pub mod discovery;
+pub mod drive;
 pub mod events;
 pub mod format;
 pub mod http;
 pub mod media;
 pub mod model;
+pub mod recordings;
 pub mod requests;
 pub mod store;
 pub mod task;
 
 pub use api::{Api, image_bucket};
 pub use auth::{AuthError, DeviceSignIn, Tokens};
-pub use device::{CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Drive, DriveSpace, FakeDevice, Tier};
+pub use device::{
+    Announced, CapsOverrides, CapsReport, Cover, Device, DeviceEvent, DeviceInfo, Drive, DriveSpace, FakeDevice,
+    NowPlaying, Place, Tier,
+};
+pub use drive::{DriveFiles, DriveItem, FileFacts, StdFiles};
 pub use events::{CastReceiver, EventStream, StreamNews};
 pub use http::{ApiError, Http, NetError, TokenSource};
 pub use media::{AudioTrack, EngineEvent, EngineStats, LoadRequest, MediaKind, PlayerEngine};

@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier, Mutex};
 use std::time::Duration;
 
+use pley_base::product;
 use serde_json::json;
 
 use super::*;
@@ -148,7 +149,7 @@ fn a_code_is_asked_for_with_pleys_client_and_scopes_and_shown_as_the_server_says
     assert_eq!(code.qr_address(), "http://192.168.1.20:7539/link?code=BCDFGHJK");
     assert_eq!(code.interval, Duration::from_secs(5));
     let device = fake.requests().into_iter().find(|r| path_of(r) == "/api/oauth/device").unwrap();
-    assert_eq!(field(&device, "client_id").as_deref(), Some(CLIENT_ID));
+    assert_eq!(field(&device, "client_id").as_deref(), Some(product().client_id()));
     assert_eq!(field(&device, "scope").as_deref(), Some("library play playlists profiles"));
     assert_eq!(device.header_value("Content-Type"), Some("application/x-www-form-urlencoded"));
 }
@@ -354,7 +355,7 @@ fn a_token_with_time_left_is_used_as_it_is_and_one_ending_soon_is_refreshed() {
     let req = &server.fake.requests()[0];
     assert_eq!(field(req, "grant_type").as_deref(), Some("refresh_token"));
     assert_eq!(field(req, "refresh_token").as_deref(), Some("pley_rt_0"));
-    assert_eq!(field(req, "client_id").as_deref(), Some(CLIENT_ID));
+    assert_eq!(field(req, "client_id").as_deref(), Some(product().client_id()));
     // The new pair was kept before it was handed out.
     let kept: StoredTokens = store.get(&crate::store::keys::tokens(SERVER)).unwrap();
     assert_eq!((kept.access_token.as_str(), kept.refresh_token.as_deref()), ("pley_at_1", Some("pley_rt_1")));

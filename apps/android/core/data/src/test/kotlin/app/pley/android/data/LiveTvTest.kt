@@ -160,4 +160,40 @@ class LiveTvTest {
         testScheduler.runCurrent()
         assertEquals(2, data.api.calls("liveBrowse").size)
     }
+
+    @Test
+    fun `the recordings are asked for once, and again when the server's change or one is watched elsewhere`() = runTest {
+        val data = signedIn(folder.newFolder())
+        val recordings = collect(data.graph.liveTv.recordings())
+        collect(data.graph.liveTv.summary())
+        collect(data.graph.liveTv.page(LiveCategory.All, "", 0))
+        data.graph.liveUpdates.start()
+        testScheduler.runCurrent()
+        assertEquals(listOf(9L, 7L, 6L, 5L, 4L), recordings.last().valueOrNull!!.map { it.id })
+        assertEquals(1, data.api.calls("liveRecordings").size)
+
+        // Recorded, kept or deleted: the recordings and whether there are any, not the channels.
+        data.events.send(LiveEvent.Event(ServerEvent.LiveRecordingsChanged))
+        testScheduler.runCurrent()
+        assertEquals(2, data.api.calls("liveRecordings").size)
+        assertEquals(2, data.api.calls("liveSummary").size)
+        assertEquals(1, data.api.calls("liveBrowse").size)
+
+        // A recording's item watched on another device: where it resumes changed.
+        data.events.send(LiveEvent.Event(ServerEvent.UserStateChanged(listOf(9002))))
+        testScheduler.advanceTimeBy(1_000)
+        testScheduler.runCurrent()
+        assertEquals(3, data.api.calls("liveRecordings").size)
+
+        // Another item: not theirs.
+        data.events.send(LiveEvent.Event(ServerEvent.UserStateChanged(listOf(123))))
+        testScheduler.advanceTimeBy(1_000)
+        testScheduler.runCurrent()
+        assertEquals(3, data.api.calls("liveRecordings").size)
+
+        // Asked again after a failure.
+        data.graph.liveTv.refreshRecordings()
+        testScheduler.runCurrent()
+        assertEquals(4, data.api.calls("liveRecordings").size)
+    }
 }

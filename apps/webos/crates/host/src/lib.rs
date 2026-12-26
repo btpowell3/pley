@@ -1,14 +1,18 @@
 //! What runs Pley for LG TV: the frame loop, the start on the TV and in the simulator, and the
 //! simulator's command line. The `pley` binary (pley-lg) runs it with every screen; each screen
-//! crate's `sim` example runs it with that crate's screens alone.
+//! crate's `sim` example runs it with that crate's screens alone. Pley for Xbox (`apps/xbox`) has a
+//! start of its own and runs the same frame loop ([`run::run`]).
 //!
 //! On a computer (the default `desktop` feature) it opens a window and plays the TV's part with a
 //! fake device; `--fixtures` starts the fake Pley server and signs in to it. On the TV (the `tv`
 //! feature) the window, the device and the media pipeline are `pley-webos`'s.
 
-mod args;
-mod logger;
-mod run;
+pub mod args;
+#[cfg(feature = "fixtures")]
+pub mod fake;
+mod frame_rate;
+pub mod logger;
+pub mod run;
 mod script;
 #[cfg(feature = "desktop")]
 mod sim;
@@ -56,6 +60,15 @@ pub fn main(app: App) {
     }
 }
 
+/// What draws with `gl`.
+#[cfg(any(feature = "tv", feature = "desktop"))]
+fn gl_gpu(gl: &std::sync::Arc<pley_platform::glow::Context>) -> Result<Box<dyn pley_gfx::Gpu>, pley_gfx::GfxError> {
+    match pley_gfx::GlGpu::new(gl.clone()) {
+        Ok(gpu) => Ok(Box::new(gpu)),
+        Err(e) => Err(pley_gfx::GfxError(format!("no GL: {e}"))),
+    }
+}
+
 #[cfg(all(feature = "desktop", not(feature = "tv")))]
 mod desktop {
     use std::path::PathBuf;
@@ -68,11 +81,17 @@ mod desktop {
 
     use crate::App;
     use crate::args::{Args, DriveArg};
-    use crate::sim::{SimDevice, sign_in_to_fixtures};
-    use crate::{logger, run};
+    use crate::fake::{sample_drive, sign_in_to_fixtures};
+    use crate::gl_gpu;
+    use crate::logger;
+    use crate::run::{self, Start};
+    use crate::sim::SimDevice;
 
     /// The simulator: a window, a fake TV keeping its data under `--data`, and the server asked for.
     pub fn main(app: &App, args: &Args, started: f64) -> Result<(), String> {
+        if args.xbox {
+            pley_base::Product::Xbox.start();
+        }
         // With the fake server, a fresh folder each time: its address changes from run to run.
         let root = match (&args.data, args.fixtures) {
             (Some(dir), _) => dir.clone(),
@@ -84,14 +103,11 @@ mod desktop {
         let drive = match &args.drive {
             Some(DriveArg::Folder(dir)) if dir.is_dir() => Some(dir.clone()),
             Some(DriveArg::Folder(dir)) => return Err(format!("--drive: {} isn't a folder", dir.display())),
-            Some(DriveArg::Fixtures) => {
-                let dir = root.join("drive");
-                pley_fixtures::write_sample_drive(&dir).map_err(|e| format!("the sample drive wasn't made: {e}"))?;
-                Some(dir)
-            }
+            Some(DriveArg::Fixtures) => Some(sample_drive(&root)?),
             None => None,
         };
         let device = Arc::new(SimDevice::new(root, args.tier, app.version));
+        device.set_console(args.xbox);
         if let Some(locale) = &args.locale {
             device.set_languages(&[locale.as_str()]);
         }
@@ -102,7 +118,7 @@ mod desktop {
         let info = device.info();
         let store = open_store(device.data_dir().join("store"), info.data_durable)?;
         let http = Http::network(&info.user_agent);
-        let _fixtures = if args.fixtures { Some(sign_in_to_fixtures(&store, &http)?) } else { None };
+        let _fixtures = if args.fixtures { Some(sign_in_to_fixtures(&store, &http, None)?) } else { None };
         if let Some(url) = &args.server {
             let server = origin(url).ok_or_else(|| format!("not a server address: {url}"))?;
             store.set_active_server(Some(&server)).map_err(|e| e.to_string())?;
@@ -114,7 +130,9 @@ mod desktop {
         device.set_waker(platform.waker());
         let left = device.left();
         let plugged = device.clone();
-        run::run(app, platform, device, store, http, args, started, left, &move |on| plugged.plug(on))
+        let gl = platform.gl();
+        let plug = move |on| plugged.plug(on);
+        run::run(app, platform, &|| gl_gpu(&gl), Start { device, store, http, args, started, left, plug: &plug })
     }
 
     fn open_store(dir: PathBuf, durable: bool) -> Result<Store, String> {

@@ -11,13 +11,11 @@ use std::sync::mpsc::Sender;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use pley_base::Waker;
+use pley_base::{Waker, product};
 use pley_i18n::t;
 
 use super::tokens::{StoredTokens, parse_token_answer};
-use super::{
-    AuthError, CLIENT_ID, DEVICE_CODE_GRANT, LISTED_ONLY, SCOPES, ServerMetadata, fetch_metadata, no_codes, post_form,
-};
+use super::{AuthError, DEVICE_CODE_GRANT, LISTED_ONLY, SCOPES, ServerMetadata, fetch_metadata, no_codes, post_form};
 use crate::addresses::{Url, origin, unencrypted, unencrypted_refusal};
 use crate::http::{Http, NetError};
 use crate::model::DeviceAuthorization;
@@ -181,7 +179,7 @@ impl DeviceSignIn {
 
     /// With `clock` deciding time and waits (tests).
     pub fn with_clock(http: Http, clock: Arc<dyn Clock>) -> DeviceSignIn {
-        DeviceSignIn { http, client_id: CLIENT_ID.into(), clock }
+        DeviceSignIn { http, client_id: product().client_id().into(), clock }
     }
 
     /// A new code from `server`.

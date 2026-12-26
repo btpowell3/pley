@@ -152,6 +152,8 @@ class App : NUIApplication
         requests = new AppRequests(state, new ContextScheduler());
         // The lineup changed (the server's events, a reconnection): whether Live TV has channels may have too.
         live.OnChange(() => liveEntry?.Refresh());
+        // The recordings changed: whether Live TV has any to play may have too.
+        live.OnRecordingsChange(() => liveEntry?.Refresh());
         drives = new Drives();
         music = AppMusicServer.Player(state, () => new TizenMediaEngine(video: false), () => Platform.Facts(), new ContextScheduler());
         // The remote's media keys drive the music wherever the app is, as Android's media session has
@@ -541,7 +543,9 @@ class App : NUIApplication
             // What the TV reports when it asks to play, Settings' passthrough choices with it.
             DiagnosticsPage => new DiagnosticsScreen(tv, new DiagnosticsModel(Platform.Version(), () => Task.FromResult(Platform.Facts()), new ContextScheduler(),
                 facts => TizenCaps.Of(facts, state.Settings.Value.Passthrough))),
-            PageKey.LiveTv => new LiveTvScreen(tv, shell, new LiveTvModel(live, new ContextScheduler()), images, gate, WatchLive),
+            // Opened from the rail, the summary is known: with recordings alone, no channels are asked for.
+            PageKey.LiveTv => new LiveTvScreen(tv, shell, new LiveTvModel(live, new ContextScheduler(), liveEntry?.Last), images, gate, WatchLive, k => Go(tv, k)),
+            RecordedShowPage recorded => new RecordedShowScreen(tv, new RecordingsModel(live, new ContextScheduler()), recorded, images, gate),
             ArtistPage artist => new ArtistScreen(tv, new ArtistModel(new AppItemSource(state), music, new ContextScheduler(), artist.ArtistId), images, gate, k => Go(tv, k)),
             AlbumPage album => new AlbumScreen(tv, new AlbumModel(new AppItemSource(state), music, new ContextScheduler(), album.AlbumId, album.TrackId), images, gate, k => Go(tv, k)),
             PageKey.NowPlaying => new NowPlayingScreen(tv, shell, new NowPlayingModel(music, state.Server.Value ?? ""), images, gate),

@@ -1,6 +1,5 @@
-//! The simulator's TV and the fake server: a [`Device`] over pley-core's fake TV that leaves the
-//! window when the app leaves, with a folder for a USB drive (`--drive`), and `--fixtures`'
-//! sign-in through the device code, as a TV does.
+//! The simulator's TV: a [`Device`] over pley-core's fake TV that leaves the
+//! window when the app leaves, with a folder for a USB drive (`--drive`).
 
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
@@ -9,12 +8,9 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 use pley_base::{Tier, Waker};
-use pley_core::auth::{DeviceSignIn, LinkEnd, LinkState, Tokens};
 use pley_core::{
-    Api, Cancel, CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Drive, DriveSpace, FakeDevice, Http,
+    CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Drive, DriveSpace, FakeDevice, PlayerEngine,
 };
-use pley_core::{PlayerEngine, Store};
-use pley_fixtures::{FixtureServer, Options};
 use pley_player::{SimClock, SimEngine};
 
 /// The simulator's TV: a 2022 LG OLED's facts and capabilities, its folders under the data
@@ -67,6 +63,11 @@ impl SimDevice {
         if let Some(w) = self.waker.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
             w.wake();
         }
+    }
+
+    /// Leaves the choices an Xbox does (`--xbox`).
+    pub fn set_console(&self, on: bool) {
+        self.inner.set_console(on);
     }
 
     /// The language of the TV's menus (`--locale`).
@@ -136,6 +137,14 @@ impl Device for SimDevice {
         self.inner.engine()
     }
 
+    fn matches_frame_rate(&self) -> bool {
+        self.inner.matches_frame_rate()
+    }
+
+    fn dolby_vision_choice(&self) -> bool {
+        self.inner.dolby_vision_choice()
+    }
+
     fn subscribe(&self, tx: Sender<DeviceEvent>) {
         self.inner.subscribe(tx)
     }
@@ -176,42 +185,4 @@ fn space(dir: &Path) -> Option<DriveSpace> {
 #[cfg(not(unix))]
 fn space(_dir: &Path) -> Option<DriveSpace> {
     None
-}
-
-/// Starts the fake server and signs in to it as a TV does: a device code, approved at once by the
-/// fake household, polled for the tokens, which are kept in `store`; the server becomes the one in
-/// use. The server must live as long as the app.
-pub fn sign_in_to_fixtures(store: &Store, http: &Http) -> Result<FixtureServer, String> {
-    // Tokens kept from an earlier run sign in again; the device grant asks for polls a second apart.
-    let options = Options { adopt_unknown_tokens: true, device_interval_secs: 1, ..Options::default() };
-    let server = FixtureServer::start_with(options).map_err(|e| format!("the fake server didn't start: {e}"))?;
-    let url = server.url().to_string();
-    log::info!("the fake server listens at {url}");
-
-    let mut scope = String::new();
-    let end = DeviceSignIn::new(http.clone()).run(
-        &url,
-        None,
-        &mut |state| {
-            if let LinkState::Code(code) = &state {
-                scope = code.scope.clone();
-            }
-        },
-        &Cancel::new(),
-    );
-    let tokens = match end {
-        LinkEnd::SignedIn(tokens) => tokens,
-        other => return Err(format!("the fake server's sign-in ended: {other:?}")),
-    };
-    let issuer = tokens.issuer.clone();
-    Tokens::shared(&issuer, store, http).install(tokens, &scope).map_err(|e| format!("tokens not kept: {e}"))?;
-    let name = Api::new(http.clone(), &issuer, Tokens::shared(&issuer, store, http))
-        .reachable(std::time::Duration::from_secs(5))
-        .map(|info| info.name)
-        .unwrap_or_else(|_| "Pley".into());
-    store.set_active_server(Some(&issuer)).map_err(|e| e.to_string())?;
-    let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
-    store.remember_server(&issuer, &name, None, now_ms).map_err(|e| e.to_string())?;
-    log::info!("signed in to the fake server");
-    Ok(server)
 }

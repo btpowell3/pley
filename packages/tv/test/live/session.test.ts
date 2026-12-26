@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, SessionStoppedError } from "../../src/api/client";
 import type { Control, LiveChannel, LiveWatching, ServerEvent, SessionPlan } from "../../src/api/types";
-import { holders, LiveController, troubleOf, type LiveServer } from "../../src/live/session";
+import { busyConnections, holders, LiveController, troubleOf, type LiveServer } from "../../src/live/session";
 import type { EngineListener, EngineSource, PlayerEngine } from "../../src/player/engine";
 
 function channel(id: number): LiveChannel {
@@ -240,8 +240,8 @@ describe("a live channel on the TV's player", () => {
 
   it("lists what holds each connection, and takes one over where it may", async () => {
     const connections = [
-      { channel_id: 7, channel_name: "Sport", watchers: [], people: 1, yours: true, can_take_over: true },
-      { channel_id: 8, channel_name: "Films", watchers: ["ana", "bo"], people: 2, yours: false, can_take_over: false },
+      { channel_id: 7, channel_name: "Sport", watchers: [], people: 1, yours: true, recording: false, can_take_over: true },
+      { channel_id: 8, channel_name: "Films", watchers: ["ana", "bo"], people: 2, yours: false, recording: false, can_take_over: false },
     ];
     const { c, asked } = setup((id, n) =>
       n === 1
@@ -256,6 +256,32 @@ describe("a live channel on the TV's player", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(asked.filter((a) => a.indexOf("watch") === 0)).toEqual(["watch 1 tizen-tv", "watch 1 tizen-tv taking 7"]);
     expect(c.state.value.phase).toBe("tuning");
+  });
+
+  it("says a recording holds a connection, with who watches it too, and never offers to take it over", () => {
+    const base = { channel_id: 7, channel_name: "Sport", watchers: [] as string[], people: 0, yours: false, can_take_over: false };
+    const sent: unknown[] = [
+      { ...base, recording: true },
+      { ...base, recording: true, people: 1, yours: true, can_take_over: true },
+      { ...base, recording: true, people: 2, watchers: ["ana", "bo"] },
+      { ...base, recording: true, people: 1 },
+      { ...base, recording: true, people: 3 },
+      // A server before recordings, or one that says something else: someone watches.
+      { ...base, people: 1, yours: true, can_take_over: true },
+      { ...base, recording: null, people: 1 },
+    ];
+    const read = busyConnections(new ApiError(409, "conflict", "All in use.", { connections: sent }));
+    expect(read.map(holders)).toEqual([
+      "Recording",
+      "Recording · You, on another device",
+      "Recording · ana, bo",
+      "Recording · Someone else",
+      "Recording · 3 people",
+      "You, on another device",
+      "Someone else",
+    ]);
+    expect(read.map((c) => c.recording)).toEqual([true, true, true, true, true, false, false]);
+    expect(read.map((c) => c.can_take_over)).toEqual([false, false, false, false, false, true, false]);
   });
 
   it("asks a server without keyed addresses to be updated, rather than failing in the player", async () => {

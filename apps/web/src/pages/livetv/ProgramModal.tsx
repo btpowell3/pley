@@ -1,12 +1,30 @@
 import { useNavigate } from "react-router";
-import { Play, Radio, Star } from "lucide-react";
+import { CircleDot, Play, Radio, Repeat, Star, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { programProgress, useSetFavorite, type Channel, type LiveCategory, type Program } from "@/api/livetv";
+import {
+  programProgress,
+  recordingError,
+  recordingOf,
+  ruleOf,
+  useAddRule,
+  useDeleteRecording,
+  useLiveSummary,
+  useRecord,
+  useRecordingRules,
+  useRecordings,
+  useSetFavorite,
+  type Channel,
+  type LiveCategory,
+  type Program,
+} from "@/api/livetv";
 import { Modal } from "@/components/Modal";
 import { PlayOn } from "@/components/PlayOn";
+import { useToast } from "@/components/Toast";
 import { Badge, Button, ProgressBar } from "@/components/ui";
 import { sizedImage } from "@/lib/images";
 import { ChannelLogo, formatGuideDay, formatSpan, liveUrl, timeLeft, useNow } from "./common";
+import { StopSeries } from "./StopSeries";
+import { WhyNotRecord } from "./WhyNotRecord";
 
 /** A program's details, with what can be done with its channel. */
 export function ProgramModal({
@@ -118,9 +136,80 @@ export function ProgramModal({
               ))}
             </div>
           ) : null}
-          {ended ? <p className="mt-4 text-xs text-subtle">{t("program.ended")}</p> : null}
+          {ended ? <p className="mt-4 text-xs text-subtle">{t("program.ended")}</p> : <RecordButtons channel={channel} program={program} />}
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** Recording the program, or its series, for those who may record; why not, for those who can't. */
+function RecordButtons({ channel, program }: { channel: Channel; program: Program }) {
+  const { t } = useTranslation("livetv");
+  const toast = useToast();
+  const summary = useLiveSummary().data;
+  const canRecord = summary?.can_record ?? false;
+  const recordings = useRecordings(canRecord);
+  const rules = useRecordingRules(canRecord);
+  const sayError = (err: unknown) => toast.error(recordingError(err));
+  const record = useRecord(sayError);
+  const cancel = useDeleteRecording(sayError);
+  const addRule = useAddRule(sayError);
+  if (!canRecord) return <WhyNotRecord why={summary?.why_not_record ?? null} className="mt-5 text-xs text-subtle" />;
+  const recording = recordingOf(recordings.data, channel.id, program.start);
+  const rule = ruleOf(rules.data, program.title, channel.id);
+  const state = recording
+    ? recording.state === "recording"
+      ? recording.waiting
+        ? "waiting"
+        : "recording"
+      : recording.conflict
+        ? "conflict"
+        : "scheduled"
+    : // As the guide had it when the dialog opened: only until the recordings are here.
+      recordings.data
+      ? null
+      : program.recording;
+  const held = state === "conflict" || state === "waiting";
+  return (
+    <div className="mt-5 space-y-2">
+      {state ? (
+        <p className="flex items-center gap-1.5 text-sm">
+          {held ? <TriangleAlert className="size-4 text-warning" /> : <CircleDot className="size-4 text-danger" />}
+          <span className={held ? "text-warning" : "text-fg"}>{t(`recordings.marks.${state}`)}</span>
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {recording ? (
+          <Button variant="outline" size="sm" icon={<CircleDot className="size-4" />} loading={cancel.isPending} onClick={() => cancel.mutate({ id: recording.id, state: recording.state })}>
+            {recording.state === "recording" ? t("recordings.stopRecording") : t("recordings.cancelRecording")}
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            icon={<CircleDot className="size-4 text-danger" />}
+            loading={record.isPending}
+            onClick={() => record.mutate({ channel_id: channel.id, start: program.start })}
+          >
+            {t("recordings.record")}
+          </Button>
+        )}
+        {rule ? (
+          <StopSeries rule={rule} variant="outline" icon={<Repeat className="size-4" />} />
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            icon={<Repeat className="size-4" />}
+            loading={addRule.isPending}
+            onClick={() => addRule.mutate({ title: program.title, channel_id: channel.id })}
+          >
+            {t("recordings.recordSeries")}
+          </Button>
+        )}
+      </div>
+      {rule ? <p className="text-xs text-subtle">{rule.new_only ? t("recordings.seriesNewOnly") : t("recordings.seriesAll")}</p> : null}
+    </div>
   );
 }

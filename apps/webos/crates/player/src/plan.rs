@@ -172,6 +172,20 @@ pub fn without_audio(caps: Option<&ClientCaps>, codecs: &[String]) -> Option<Cli
     Some(caps)
 }
 
+/// `caps` with the audio the TV decodes itself alone, none sent on to a receiver.
+pub fn without_passthrough(mut caps: ClientCaps) -> ClientCaps {
+    caps.audio_passthrough.clear();
+    caps.audio_codecs.retain(|c| caps.audio_decode.iter().any(|d| d.eq_ignore_ascii_case(c)));
+    caps
+}
+
+/// Whether `stream`'s audio plays here only as a receiver decodes it.
+pub fn only_passed_through(stream: Option<&MediaStream>, caps: Option<&ClientCaps>) -> bool {
+    let (Some(stream), Some(caps)) = (stream, caps) else { return false };
+    let has = |list: &[String]| list.iter().any(|c| c.eq_ignore_ascii_case(&stream.codec));
+    has(&caps.audio_passthrough) && !has(&caps.audio_decode)
+}
+
 /// Whether this TV opens `file`'s container as it is.
 pub fn container_plays_here(file: Option<&MediaFile>, caps: Option<&ClientCaps>) -> bool {
     let container = file.and_then(|f| f.container.as_deref()).unwrap_or("").to_ascii_lowercase();
@@ -232,6 +246,7 @@ pub fn playback_request(
         mode: c.mode,
         client_id: Some(client_id.to_string()),
         keep_previous: false,
+        ahead: false,
         keyed_urls: keyed,
         // What it obeys is the controller's to say; that it plays on a TV, always.
         controls: Vec::new(),
@@ -374,6 +389,24 @@ mod tests {
         assert!(!refused.plays_audio("ac3"));
         assert_eq!(without_audio(Some(&caps), &[]), Some(caps));
         assert_eq!(without_audio(None, &words(&["ac3"])), None);
+    }
+
+    #[test]
+    fn sound_only_a_receiver_decodes_is_left_out_of_the_caps_for_another_speed() {
+        let words = |w: &[&str]| w.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let caps = ClientCaps {
+            audio_codecs: words(&["aac", "ac3", "truehd", "dts"]),
+            audio_decode: words(&["aac", "AC3"]),
+            audio_passthrough: words(&["ac3", "truehd", "dts"]),
+            ..ClientCaps::default()
+        };
+        let track = |codec: &str| MediaStream { codec: codec.into(), ..MediaStream::default() };
+        let passed = |codec: &str| only_passed_through(Some(&track(codec)), Some(&caps));
+        assert_eq!(["truehd", "DTS", "ac3", "aac", "flac"].map(passed), [true, true, false, false, false]);
+        assert!(!only_passed_through(None, Some(&caps)) && !only_passed_through(Some(&track("dts")), None));
+        let decoded = without_passthrough(caps.clone());
+        assert_eq!(decoded.audio_codecs, ["aac", "ac3"]);
+        assert_eq!((decoded.audio_decode, decoded.audio_passthrough), (caps.audio_decode, vec![]));
     }
 
     #[test]

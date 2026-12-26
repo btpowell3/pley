@@ -181,6 +181,9 @@ impl Household {
             next_history: 1,
         };
         household.seed(catalog);
+        if catalog.library(ids::AUDIOBOOKS).is_some() {
+            household.seed_books(catalog);
+        }
         household
     }
 
@@ -233,6 +236,28 @@ impl Household {
         if let Some(p) = self.profiles.get_mut(&profile) {
             p.history.insert(0, HistoryRecord { id, item_id: item, viewed_at: at, device });
         }
+    }
+
+    /// Alex's books: one half heard, one heard to its end.
+    fn seed_books(&mut self, catalog: &Catalog) {
+        let half = catalog.children(ids::BOOK);
+        let heard = half[..2].iter().map(|id| (*id, BASE_TIME - DAY));
+        let finished = catalog.children(ids::BOOK_FINISHED).iter().map(|id| (*id, BASE_TIME - 9 * DAY));
+        for (n, (id, day)) in heard.chain(finished).enumerate() {
+            let at = day + n as i64 * 3_600;
+            let state = UserState { watched: true, play_count: 1, last_played_at: Some(at), ..UserState::default() };
+            let alex = self.profiles.get_mut(&ids::ALEX).expect("Alex is in the household");
+            alex.states.insert(id, state);
+            self.add_history(ids::ALEX, id, at, Some("LG TV".into()));
+        }
+        let alex = self.profiles.get_mut(&ids::ALEX).expect("Alex is in the household");
+        let left = UserState {
+            position_ms: ids::BOOK_LEFT_AT_MS,
+            last_played_at: Some(BASE_TIME - 1_200),
+            ..UserState::default()
+        };
+        alex.states.insert(half[2], left);
+        alex.history.sort_by_key(|r| std::cmp::Reverse(r.viewed_at));
     }
 
     fn seed(&mut self, catalog: &Catalog) {

@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 
-use super::items::item_or_404;
+use super::items::{may_play, playable_or_404};
 use crate::auth::{AuthUser, CurrentToken, SourceIp};
 use crate::bandwidth::{self, Answer, Report, valid_kbps};
 use crate::catalog::{self, ItemRow};
@@ -197,7 +197,7 @@ async fn start_noted(
     note: &mut Noted,
 ) -> ApiResult<PlaybackInfo> {
     let began = Instant::now();
-    let row = item_or_404(state, user.id, req.item_id).await?;
+    let row = playable_or_404(state, &user, req.item_id).await?;
     note.title = Some(label(&row));
     let device = super::remote::device_name(req.device_name.as_deref(), &headers);
     let device_kind = super::remote::device_kind_of(req.device_kind, &user, super::remote::user_agent(&headers));
@@ -932,7 +932,7 @@ pub async fn convert(
     user: AuthUser,
     Json(mut req): Json<PlaybackRequest>,
 ) -> ApiResult<Json<DownloadInfo>> {
-    let row = item_or_404(&state, user.id, req.item_id).await?;
+    let row = playable_or_404(&state, &user, req.item_id).await?;
     if !matches!(row.kind.as_str(), "movie" | "episode" | "extra") {
         return Err(AppError::bad_request("only movies, episodes and extras are downloaded"));
     }
@@ -1089,7 +1089,7 @@ async fn session_hls(state: &AppState, user: &AuthUser, session: &Arc<Session>, 
     }
     // A library taken away or an age limit lowered since it started ends it
     // too, as it does direct play.
-    if !catalog::is_visible(&state.db, user.id, session.item_id).await? {
+    if !may_play(state, user, session.item_id).await? {
         return Err(AppError::not_found("playback session expired"));
     }
     let job = session.job_id().ok_or_else(|| AppError::not_found("playback session expired"))?;
@@ -1609,7 +1609,7 @@ fn container_extension(container: Option<&str>) -> String {
 /// A media file of an item the user may see.
 pub(crate) async fn visible_file(state: &AppState, user: &AuthUser, id: i64) -> ApiResult<catalog::FileRow> {
     let file = catalog::file(&state.db, id).await?.ok_or_else(|| AppError::not_found("file not found"))?;
-    if !catalog::is_visible(&state.db, user.id, file.item_id).await? {
+    if !may_play(state, user, file.item_id).await? {
         return Err(AppError::not_found("file not found"));
     }
     // A link swapped in since the scan leads nowhere else, for whatever the

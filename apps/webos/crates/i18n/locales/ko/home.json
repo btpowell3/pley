@@ -7,6 +7,14 @@
     "markWatched": "시청함으로 표시",
     "markUnwatched": "시청 안 함으로 표시"
   },
+  "banner": {
+    "newIn": "{{library}}에 새로 추가됨",
+    "new": "신규",
+    "onList": "내 목록에 있음",
+    "topRatedIn": "{{library}} 최고 평점",
+    "topRated": "최고 평점",
+    "turns": "작품 {{at}} / {{total}}"
+  },
   "seeAll": "모두 보기",
   "nothingToPlay": "재생할 항목이 없습니다",
   "states": {

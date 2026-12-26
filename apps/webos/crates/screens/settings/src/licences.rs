@@ -144,8 +144,8 @@ impl LicencesScreen {
                 match k.key {
                     Key::Up if k.pressed => self.scroll -= STEP,
                     Key::Down if k.pressed => self.scroll += STEP,
-                    Key::ChannelUp if k.pressed => self.scroll -= view.h - STEP,
-                    Key::ChannelDown if k.pressed => self.scroll += view.h - STEP,
+                    Key::ChannelUp | Key::PageUp if k.pressed => self.scroll -= view.h - STEP,
+                    Key::ChannelDown | Key::PageDown if k.pressed => self.scroll += view.h - STEP,
                     _ => {}
                 }
             }

@@ -8,6 +8,8 @@ license = "AGPL-3.0-only"
 publish = false
 
 [dependencies]
+# Which app runs: Pley for Xbox has words of its own for some of these.
+pley-base = { path = "../base" }
 # t!: the key checked against the English words as the code builds.
 pley-i18n-macros = { path = "macros" }
 # The catalogs are read when a language first shows: already here for pley-core.

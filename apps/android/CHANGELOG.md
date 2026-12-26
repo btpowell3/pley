@@ -8,9 +8,20 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.33] - 2026-12-23
+
+### Added
+
+- Live TV has Recordings, beside Guide and Channels, once something is
+  recorded: shows and films play from there, resuming where you stopped.
+
 ### Fixed
 
+- Lists no longer stay out of date when several things change at once, such
+  as recordings deleted together.
+
 On Android TV:
+- Focus stays in sight when the title it is on moves along its row.
 - A profile with a PIN asks for it when you come back to a video or a
   channel after the system closed the app.
 - A video left open plays on from where it was after the system closed the
@@ -19,6 +30,8 @@ On Android TV:
 
 On phones and tablets:
 - A video no longer starts playing when you turn the screen off as it opens.
+- Playing something while another video is in picture in picture opens the new
+  one, instead of the old one's last picture.
 
 ## [0.1.32] - 2026-12-22
 
@@ -1208,7 +1221,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
 [0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19

@@ -3,7 +3,8 @@
 //! with live HLS (the sample stream's segments over and over, in a sliding
 //! window), a channel's `stream.ts` (the same segments one after another, in
 //! real time, for as long as it is read), keyed addresses, plans, leaving,
-//! favorites and the channels watched last. The second source allows one connection at once, and
+//! favorites, the channels watched last, and recordings (some done, one under way, one to come and
+//! one failed) that play the catalog's items. The second source allows one connection at once, and
 //! another of Alex's devices holds it at start ([`ids::LIVE_BUSY_CHANNEL`]),
 //! so watching another of its channels answers `409` until that one is
 //! taken over. Live TV isn't open to Sam.
@@ -23,8 +24,8 @@ use crate::pictures::{Shape, picture};
 use crate::play::controls_of;
 use crate::random::{hex_id, token};
 use crate::server::{
-    Answer, Cx, LIBRARY, Need, PLAY, Route, State, bad_request, forbidden, free, json, locked, no_content, not_found,
-    session_stopped,
+    Answer, Cx, LIBRARY, Need, PLAY, Route, State, bad_request, error, forbidden, free, json, locked, no_content,
+    not_found, session_stopped,
 };
 use crate::words::{ADJECTIVES, GENRES, NOUNS};
 use crate::{ServerEvent, ids};
@@ -164,6 +165,17 @@ pub(crate) struct Live {
     /// Sessions that ended for a reason the viewer is told (`410`).
     ended: HashMap<String, (i64, Option<String>)>,
     keys: HashMap<String, String>,
+    /// The recordings every profile with Live TV sees, as `GET /api/live/recordings` lists them.
+    pub(crate) recordings: Vec<Value>,
+    /// The lineup is gone: the summary says Live TV has no channels (`available: false`).
+    pub(crate) no_channels: bool,
+    /// `GET /api/live/recordings` answers `500`.
+    pub(crate) recordings_fail: bool,
+    /// The channel a recording holds a connection for, watched or not.
+    pub(crate) recorded: Option<i64>,
+    /// The paths of the lineup's and the guide's reads (groups, browse, the guide, the channels),
+    /// for tests that check what wasn't asked for.
+    pub(crate) reads: Vec<String>,
 }
 
 /// A number from two, the same every run.
@@ -200,7 +212,17 @@ impl Live {
                 id += 1;
             }
         }
-        let mut live = Live { channels, sessions: HashMap::new(), ended: HashMap::new(), keys: HashMap::new() };
+        let mut live = Live {
+            channels,
+            sessions: HashMap::new(),
+            ended: HashMap::new(),
+            keys: HashMap::new(),
+            recordings: recordings(now_ms.div_euclid(1_000)),
+            no_channels: false,
+            recordings_fail: false,
+            recorded: None,
+            reads: Vec::new(),
+        };
         live.sessions.insert(
             hex_id(),
             Viewer {
@@ -261,12 +283,20 @@ impl Live {
         let mut tuned: Vec<i64> = self
             .sessions
             .values()
-            .filter(|v| self.channel(v.channel).is_some_and(|c| c.group().source == source))
             .map(|v| v.channel)
+            .chain(self.recorded)
+            .filter(|&id| self.channel(id).is_some_and(|c| c.group().source == source))
             .collect();
         tuned.sort_unstable();
         tuned.dedup();
         tuned
+    }
+
+    /// Nobody watches any more.
+    pub(crate) fn end_everything(&mut self) {
+        for id in self.sessions.keys().cloned().collect::<Vec<_>>() {
+            self.remove(&id);
+        }
     }
 
     /// Takes a session away, ending its stream.ts if it has one.
@@ -323,6 +353,49 @@ impl Live {
             self.ended.insert(id.to_string(), (viewer.profile, message));
         }
     }
+}
+
+/// The recordings at start, `now` in unix seconds: a show of three episodes (the first watched, the
+/// second stopped part way), the news, a film, one under way, one to come and one that failed. Those
+/// done play the fixture show's 20 s episodes and the 1080p sample.
+fn recordings(now: i64) -> Vec<Value> {
+    const DAY: i64 = 86_400;
+    let done = |id: i64, item: i64, title: &str, numbers: Option<(i64, i64)>, start: i64, film: bool| {
+        json!({
+            "id": id, "channel_id": ids::LIVE_CHANNEL, "channel_name": "Pley One", "title": title,
+            "subtitle": null, "description": null, "categories": [], "season": numbers.map(|n| n.0),
+            "episode": numbers.map(|n| n.1), "start": start, "stop": start + 1_800, "padding_before": 0,
+            "padding_after": 0, "state": "done", "reason": null, "conflict": false, "waiting": false,
+            "bytes": 1_000_000, "item_id": item, "position_ms": 0, "watched": false, "duration_ms": 20_000,
+            "mine": true, "series": false, "keep": false, "expires_at": null, "film": film,
+            "group": title.to_lowercase().replace(' ', ""),
+        })
+    };
+    let mut pilot = done(1, ids::SHOW_S1E1, "Fixture Quiz", Some((1, 1)), now - 5 * DAY, false);
+    pilot["subtitle"] = json!("Pilot");
+    pilot["watched"] = json!(true);
+    let mut second = done(2, ids::SHOW_S1E2, "Fixture Quiz", Some((1, 2)), now - 3 * DAY, false);
+    second["position_ms"] = json!(8_000);
+    let third = done(3, ids::SHOW_S1E3, "Fixture Quiz", Some((1, 3)), now - DAY, false);
+    let news = done(4, ids::SHOW_S2E1, "Evening News", None, now - 2 * 3_600, false);
+    let film = done(5, ids::SAMPLE_1080P, "The Long Film", None, now - 4 * DAY, true);
+    let other = |id: i64, state: &str, title: &str, start: i64| {
+        let mut r = done(id, 0, title, None, start, false);
+        r["state"] = json!(state);
+        r["item_id"] = Value::Null;
+        r["duration_ms"] = Value::Null;
+        r
+    };
+    vec![
+        other(8, "scheduled", "Morning Show", now + DAY),
+        other(7, "recording", "Fixture Quiz", now - 600),
+        news,
+        third,
+        second,
+        film,
+        pilot,
+        other(6, "failed", "Old Film", now - 6 * DAY),
+    ]
 }
 
 /// Whether a channel answers a search: its name, its number's start, or
@@ -418,18 +491,28 @@ pub(crate) fn routes() -> Vec<Route> {
         locked("GET", "/api/live", library, |cx, state| {
             let profile = state.profile(cx.caller().profile);
             let open = profile.live;
+            let channels = open && !state.live.no_channels;
             let recent: Vec<i64> =
-                if open { profile.live_recent.iter().take(12).copied().collect() } else { Vec::new() };
+                if channels { profile.live_recent.iter().take(12).copied().collect() } else { Vec::new() };
             Ok(json(
                 200,
                 &json!({
-                    "available": open, "allowed": open,
-                    "channels": if open { state.live.channels.len() } else { 0 },
-                    "sources": 0, "recent": recent,
+                    "available": channels, "allowed": open,
+                    "channels": if channels { state.live.channels.len() } else { 0 },
+                    "sources": 0, "recent": recent, "can_record": open, "why_not_record": null,
+                    "has_recordings": open && !state.live.recordings.is_empty(),
                 }),
             ))
         }),
+        locked("GET", "/api/live/recordings", play, |cx, state| {
+            open(cx, state)?;
+            if state.live.recordings_fail {
+                return Err(error(500, "internal", "the recordings didn't load"));
+            }
+            Ok(json(200, &state.live.recordings))
+        }),
         locked("GET", "/api/live/channels", library, |cx, state| {
+            state.live.reads.push(cx.req.path.clone());
             let profile = open(cx, state)?;
             let now = cx.now();
             let list: Vec<ChannelJson> = state.live.channels.iter().map(|c| state.live.json(c, profile, now)).collect();
@@ -554,6 +637,7 @@ fn own_viewer<'a>(state: &'a mut State, id: &str, me: i64) -> Result<&'a Viewer,
 }
 
 fn groups(cx: &Cx<'_>, state: &mut State) -> Answer {
+    state.live.reads.push(cx.req.path.clone());
     let profile = open(cx, state)?;
     let list: Vec<Value> = GROUPS
         .iter()
@@ -572,6 +656,7 @@ fn groups(cx: &Cx<'_>, state: &mut State) -> Answer {
 
 /// GET /api/live/browse: a page of a category's channels.
 fn browse(cx: &Cx<'_>, state: &mut State) -> Answer {
+    state.live.reads.push(cx.req.path.clone());
     let profile = open(cx, state)?;
     let live = &state.live;
     let now = cx.now();
@@ -607,6 +692,7 @@ fn browse(cx: &Cx<'_>, state: &mut State) -> Answer {
 /// GET /api/live/guide?from=&to=&ids=: programs by channel, from half an
 /// hour ago for six hours unless asked otherwise, two days at most.
 fn guide(cx: &Cx<'_>, state: &mut State) -> Answer {
+    state.live.reads.push(cx.req.path.clone());
     open(cx, state)?;
     let number = |name: &str| -> Result<Option<i64>, Response> {
         cx.query(name)
@@ -770,6 +856,9 @@ fn start_watching(
         };
         match take {
             Some(taken) => {
+                if live.recorded == Some(taken) {
+                    return Err(forbidden("that channel is being recorded"));
+                }
                 let viewers = viewers_of(live, taken);
                 if viewers.iter().any(|(_, p)| *p != me) {
                     return Err(forbidden(
@@ -801,7 +890,8 @@ fn start_watching(
                             "watchers": [],
                             "people": people.len(),
                             "yours": yours,
-                            "can_take_over": yours,
+                            "recording": live.recorded == Some(*channel),
+                            "can_take_over": yours && live.recorded != Some(*channel),
                         })
                     })
                     .collect();

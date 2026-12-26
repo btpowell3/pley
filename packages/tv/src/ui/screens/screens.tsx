@@ -21,6 +21,7 @@ import { RequestsScreen } from "./requests-page";
 import { PlayerScreen } from "../player/player";
 import { LivePlayerScreen } from "../player/live";
 import { LiveTvScreen } from "./livetv";
+import { RecordedShowScreen } from "./live-recordings";
 
 /** One page of the back stack, by its key (the Android app's TvEntries). */
 export function Screen(p: { entry: Entry; state: AppState }) {
@@ -119,6 +120,9 @@ export function Screen(p: { entry: Entry; state: AppState }) {
       break;
     case "live":
       page = <LiveTvScreen entry={p.entry} />;
+      break;
+    case "liveShow":
+      page = <RecordedShowScreen entry={p.entry} group={key.group} title={key.title} />;
       break;
     case "livePlayer":
       page = <LivePlayerScreen channelId={key.channelId} category={key.category} pressedAt={key.pressedAt} />;

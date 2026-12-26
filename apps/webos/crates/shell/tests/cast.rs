@@ -28,7 +28,8 @@ const PHONE: &str = "pleyAndroid/0.1.5 (Android 14; phone)";
 
 /// The fake server, writing to its streams often, so it hears soon of one the app closed.
 fn fixtures() -> FixtureServer {
-    let options = Options { scan_every: None, keep_alive: Duration::from_millis(200), ..Options::default() };
+    let keep_alive = Duration::from_millis(200);
+    let options = Options { scan_every: None, keep_alive, audiobooks: true, ..Options::default() };
     FixtureServer::start_with(options).unwrap()
 }
 
@@ -198,6 +199,29 @@ fn cast_music_plays_in_the_music_player_and_now_playing_shows_it() {
     cast(&mut app, &server, CastBody::playlist(ids::PLAYLIST_VIDEO), |a| player(a).is_some());
     assert_eq!(player(&app).unwrap().queue, Some(PlayQueue::Playlist(ids::PLAYLIST_VIDEO)));
     assert_eq!(app.shell.routes()[1], &Route::NowPlaying);
+}
+
+#[test]
+fn a_cast_book_goes_on_where_it_was_left_and_a_part_plays_its_book_from_it() {
+    let server = fixtures();
+    let (mut app, played) = receiving(&server);
+    let given = |n: usize| {
+        let played = played.clone();
+        move |_: &mut TestApp| played.borrow().len() == n
+    };
+    // The book, in its order whatever the remote says.
+    cast(&mut app, &server, CastBody { shuffle: true, ..CastBody::item(ids::BOOK) }, given(1));
+    app.advance(0.1);
+    assert_eq!(app.shell.top_route(), Some(&Route::NowPlaying));
+    let book = played.borrow().last().cloned().unwrap();
+    assert_eq!((book.tracks.len(), book.at, book.shuffle), (6, 2, false));
+    assert_eq!((book.tracks[2].id, book.start_ms), (ids::PART + 2, ids::BOOK_LEFT_AT_MS));
+
+    // A part, where the remote said.
+    cast(&mut app, &server, CastBody { start_ms: Some(12_000), ..CastBody::item(ids::PART + 4) }, given(2));
+    let part = played.borrow().last().cloned().unwrap();
+    assert_eq!((part.tracks.len(), part.at, part.start_ms), (6, 4, 12_000));
+    assert_eq!(app.shell.depth(), 2, "Now Playing opened twice");
 }
 
 #[test]

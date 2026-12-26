@@ -28,7 +28,7 @@ sub init()
     ' GET /api/libraries' answer, for why Home is empty; invalid until it
     ' comes.
     m.librariesAnswer = invalid
-    ' Whether the server has Live TV for this profile (GET /api/live).
+    ' Whether Live TV is in the menu for this profile (GET /api/live).
     m.live = false
     ' What the rail was told, to tell it again only when it changes.
     m.librariesShown = ""
@@ -143,14 +143,17 @@ sub onHousehold(event as object)
 end sub
 
 ' Live TV in the menu while the server has channels this profile may
-' watch; an older server (404) has none. The scene says so to the user's
-' remotes, which then cast channels here.
+' watch, or recordings it sees (Recordings.brs); an older server (404) has
+' neither. The scene tells the user's remotes whether there are channels,
+' which they then cast here.
 sub onLive(event as object)
     answer = event.getData()
-    live = false
-    if answer.ok and httpObject(answer.data) <> invalid then live = httpTrue(answer.data.available)
     if not answer.ok and answer.status <> 404 and answer.status <> 403 then return
-    m.top.getScene().liveTv = live
+    summary = recSummary(invalid)
+    if answer.ok then summary = recSummary(answer.data)
+    m.top.getScene().liveTv = summary.available
+    m.top.getScene().liveRecordings = summary.hasRecordings
+    live = recLiveViews(summary.available, summary.hasRecordings).shown
     if live = m.live then return
     m.live = live
     m.top.getScene().railLive = live

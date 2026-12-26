@@ -7,6 +7,9 @@
     "nowPlaying": "Reproduciendo ahora",
     "next": "Siguiente",
     "previous": "Anterior",
+    "repeat": "Repetir",
+    "repeatOne": "Repetir esta pista",
+    "repeatOff": "Dejar de repetir",
     "retry": "Reintentar",
     "back": "Atrás"
   },
@@ -43,6 +46,9 @@
     "offline": "No se puede conectar con el servidor.",
     "signedOut": "Vuelve a iniciar sesión para reproducir.",
     "stopped": "El servidor detuvo la reproducción.",
-    "unplayable": "Esta pista no se puede reproducir."
+    "unplayable": "Esta pista no se puede reproducir.",
+    "unplayableNext_one": "Esta pista no se puede reproducir. La siguiente empieza en {{count}} segundo.",
+    "unplayableNext_many": "Esta pista no se puede reproducir. La siguiente empieza en {{count}} segundos.",
+    "unplayableNext_other": "Esta pista no se puede reproducir. La siguiente empieza en {{count}} segundos."
   }
 }

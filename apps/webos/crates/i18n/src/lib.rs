@@ -10,6 +10,10 @@
 //! `t!("signin.servers.forgetTitle", name = row.name)`, `t!("library.movies", count = n)`. A
 //! word a language lacks is English's.
 //!
+//! The words are Pley for LG TV's. `xbox.json` has Pley for Xbox's own for those that name the
+//! device or its buttons, by the same keys under `xbox`: `xbox.signin.servers.noneFound` is what
+//! `t!("signin.servers.noneFound")` says there.
+//!
 //! The language shown is the app's ([`set_language`] on the interface's thread, which
 //! [`share_from_this_thread`] names), read from any thread. A thread that sets one without being
 //! the interface's, such as a test's, shows it on that thread alone. Dates are written in the
@@ -31,6 +35,8 @@ use std::fmt::Display;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::thread::ThreadId;
+
+use pley_base::{Product, product};
 
 pub use case::{caseless, lower_first, upper, upper_first};
 pub use dates::{
@@ -79,14 +85,29 @@ fn on_ui_thread() -> bool {
     UI_THREAD.get() == Some(&std::thread::current().id())
 }
 
-/// `language`'s words by their whole key, read from its catalogs the first time.
+/// The area with Pley for Xbox's own words, whose keys are other areas' whole keys.
+const XBOX: &str = "xbox";
+
+/// `language`'s words by their whole key, the running app's, read from its catalogs the first time.
 fn words(language: Language) -> &'static HashMap<String, String> {
-    static WORDS: [OnceLock<HashMap<String, String>>; Language::ALL.len()] =
-        [const { OnceLock::new() }; Language::ALL.len()];
-    WORDS[usize::from(language.index())].get_or_init(|| read(language))
+    type Words = OnceLock<HashMap<String, String>>;
+    static WORDS: [[Words; Language::ALL.len()]; Product::ALL.len()] =
+        [const { [const { OnceLock::new() }; Language::ALL.len()] }; Product::ALL.len()];
+    let product = product();
+    WORDS[product as usize][usize::from(language.index())].get_or_init(|| {
+        let mut words = read(language);
+        let prefix = format!("{XBOX}.");
+        let own: Vec<(String, String)> =
+            words.extract_if(|key, _| key.starts_with(&prefix)).map(|(k, v)| (k[prefix.len()..].into(), v)).collect();
+        if product == Product::Xbox {
+            words.extend(own);
+        }
+        words
+    })
 }
 
-fn read(language: Language) -> HashMap<String, String> {
+/// Every word of `language`'s catalogs, by its area and key.
+pub(crate) fn read(language: Language) -> HashMap<String, String> {
     let mut words = HashMap::new();
     for (code, area, json) in CATALOGS {
         if *code != language.code() {

@@ -108,7 +108,13 @@ pub async fn activity(State(state): State<AppState>, user: AuthUser) -> ApiResul
     let mut out = Vec::new();
     let now_ms = crate::util::now_ms();
     for session in sessions {
-        let Some(row) = catalog::item(&state.db, session.user_id, session.item_id).await? else { continue };
+        // A recording is in no list, but its session began only once the
+        // playback routes let its viewer open it.
+        let row = match catalog::item(&state.db, session.user_id, session.item_id).await? {
+            Some(row) => Some(row),
+            None => catalog::recording_item(&state.db, session.user_id, session.item_id).await?,
+        };
+        let Some(row) = row else { continue };
         let play = session.play.lock().clone();
         out.push(SessionInfo {
             session_id: session.id.clone(),

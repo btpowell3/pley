@@ -43,6 +43,10 @@ const FILTER_DEBOUNCE: f64 = 0.4;
 const LIST_TOP: f32 = 128.0;
 const LIST_TOP_LOW: f32 = 178.0;
 const TABS_Y: f32 = 76.0;
+/// Between the tabs, and beside each one's words: less of it, down to the second, in a language
+/// whose words would run past the page's right edge.
+const TAB_GAP: f32 = 8.0;
+const TAB_PAD: (f32, f32) = (12.0, 6.0);
 const FILTERS_Y: f32 = 124.0;
 /// A card, and the gap under it.
 const CARD_H: f32 = 88.0;
@@ -638,8 +642,7 @@ impl Screen for RequestsScreen {
         let empty = list.is_some() && shown.is_empty() && !find_some;
         let mut draw_top = |this: &mut RequestsScreen, ui: &mut Ui| {
             ui.group(tabs_id, Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop), |ui| {
-                let mut x = theme::GUTTER;
-                for (t, label) in requests_tabs(manage) {
+                let tabs = requests_tabs(manage).into_iter().map(|(t, label)| {
                     // Filtered, Needs attention counts what its list holds (the summary's number is
                     // everyone's): known while it shows.
                     let n = if t == RequestsTab::Attention && filtered {
@@ -653,8 +656,17 @@ impl Screen for RequestsScreen {
                         label,
                         count: n.filter(|n| *n > 0).map(|n| count_text(n, 999)),
                         danger: false,
-                        padding: 12.0,
+                        padding: TAB_PAD.0,
                     };
+                    (t, control)
+                });
+                let mut tabs: Vec<(RequestsTab, Counted)> = tabs.collect();
+                let wide: f32 = tabs.iter().map(|(_, c)| c.size(ui).w + TAB_GAP).sum::<f32>() - TAB_GAP;
+                let padding = tab_padding(wide - CARD_W, tabs.len());
+                let mut x = theme::GUTTER;
+                for (t, control) in &mut tabs {
+                    let t = *t;
+                    control.padding = padding;
                     let id = RequestsScreen::tab_id(page, t);
                     if t == tab && empty {
                         ui.initial_focus(id);
@@ -663,7 +675,7 @@ impl Screen for RequestsScreen {
                     if control.show(ui, id, Point::new(x, TABS_Y)).activated {
                         chosen = Some(t);
                     }
-                    x += w + 8.0;
+                    x += w + TAB_GAP;
                 }
             });
             if manage {
@@ -1194,5 +1206,26 @@ fn card(
         let grown = rect.scale_about(rect.center(), scale);
         let ring = grown.expand(5.56);
         ui.stroke(ring, focus::ring_color().alpha(p), 13.56, 2.78);
+    }
+}
+
+/// What is beside each tab's words when the `tabs` run `over` past the page's right edge
+/// ([`TAB_PAD`]).
+fn tab_padding(over: f32, tabs: usize) -> f32 {
+    (TAB_PAD.0 - over.max(0.0) / (2 * tabs.max(1)) as f32).max(TAB_PAD.1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tabs_too_wide_for_the_page_come_closer_until_they_fit() {
+        assert_eq!(tab_padding(-40.0, 7), TAB_PAD.0);
+        assert_eq!(tab_padding(0.0, 7), TAB_PAD.0);
+        let over = 21.0;
+        let less = 7.0 * 2.0 * (TAB_PAD.0 - tab_padding(over, 7));
+        assert!((less - over).abs() < 0.01, "{less} narrower, not {over}");
+        assert_eq!(tab_padding(1_000.0, 7), TAB_PAD.1);
     }
 }

@@ -116,6 +116,23 @@ fn a_drives_video_plays_from_its_file_with_no_server() {
 }
 
 #[test]
+fn a_video_that_was_never_hidden_plays_on_when_the_app_is_said_to_show() {
+    let (drive, film) = film_on_a_drive();
+    let mut app = TestApp::new(Some(drive));
+    app.shell.start(&mut app.state, &mut app.ui, play(film));
+    assert_eq!(app.until_loads(1).len(), 1);
+
+    // An Xbox says so once the window is there, after the first page.
+    app.shell.visible(true, &mut app.state, &mut app.ui, app.time);
+    for _ in 0..3 {
+        app.frame();
+    }
+    let told: Vec<String> = app.engines.lock().unwrap().iter().flat_map(|h| h.commands()).collect();
+    assert!(!told.iter().any(|c| c == "pause"), "{told:?}");
+    assert_eq!(app.loads().len(), 1);
+}
+
+#[test]
 fn a_drives_video_whose_drive_is_gone_says_so_and_leaves() {
     let (_, film) = film_on_a_drive();
     let mut app = TestApp::new(None);

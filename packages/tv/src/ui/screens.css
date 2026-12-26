@@ -1576,3 +1576,18 @@ html.avplay .engine-host { background: transparent; }
 .live-list-row[data-focused] .live-progress { background: rgba(var(--on-accent-rgb), 0.2); }
 .live-list-row[data-focused] .live-progress > div { background: var(--on-accent); }
 .live-list-row[data-pressed] { background: var(--accent-bright); }
+
+/* Live TV's Recordings: rows of wide tiles under its title and tabs, as a library's Recommended. */
+.live-recordings { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* A show's recordings: its title and count, then its episodes as a playlist lists its entries. */
+.live-show-page { position: absolute; left: 0; top: 0; width: 960px; height: 540px; overflow: hidden; background: var(--bg); }
+.live-show-header { position: absolute; left: 96px; right: 48px; top: 27px; z-index: 3; }
+.live-show-count { margin-top: 4px; }
+.live-episodes { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
+.live-episodes-list { position: relative; will-change: transform; transition: transform 240ms cubic-bezier(0.2, 0, 0, 1); }
+.reduced .live-episodes-list { transition: none; }
+.live-episode { right: 0; }
+/* With no number before it, the still lines up with the title above, on the page's gutter. */
+.live-episode .entry-still { margin-left: 0; }
+/* The resume line is in the accent, as the row in focus is: a hairline keeps it on the picture. */
+.live-episode[data-focused] .entry-still { box-shadow: 0 0 0 1px var(--on-accent); }

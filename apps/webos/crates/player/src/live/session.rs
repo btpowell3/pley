@@ -200,8 +200,17 @@ impl Trouble {
     }
 }
 
-/// Who holds a connection: "You, on another device", their names, or how many.
+/// What holds a connection: who watches it, or "Recording", with who watches it too after it.
 pub fn holders(c: &BusyConnection) -> String {
+    if !c.recording {
+        return watching(c);
+    }
+    let recording = t!("livetv.player.recording");
+    if c.people > 0 { format!("{recording} · {}", watching(c)) } else { recording.into() }
+}
+
+/// Who watches a connection: "You, on another device", their names, or how many.
+fn watching(c: &BusyConnection) -> String {
     if c.yours {
         return t!("livetv.player.heldByYou").into();
     }
@@ -536,12 +545,6 @@ impl LiveSession {
     /// What the engine says of itself, and the TV's network speed, for Playback details.
     pub fn engine_stats(&self) -> EngineStats {
         EngineStats { network_bps: self.engine.network_bps(), ..self.engine.stats() }
-    }
-
-    /// What the engine says of itself, for Playback details' readout: it shows no network speed,
-    /// which on LG means reading a file.
-    pub fn readout_stats(&self) -> EngineStats {
-        self.engine.stats()
     }
 
     /// The picture's place: none for the full screen, or the channel list's 520×540 at the left.
@@ -1162,6 +1165,7 @@ impl LiveSession {
                 self.waits();
                 self.watch_stall();
             }
+            EngineEvent::Next | EngineEvent::KeepsSpeed => {}
             // A stream.ts that ends before it plays: its HLS now, not after the wait.
             EngineEvent::Ended if self.direct && !self.state.shown => {
                 self.on_engine_error(EngineError::Other { detail: t!("livetv.engine.directEnded").into() });
@@ -1447,6 +1451,8 @@ mod tests {
             assert_eq!(holders(&held(1)), "Quelqu’un d’autre");
             assert_eq!(holders(&held(3)), "3 personnes");
             assert_eq!(holders(&BusyConnection { yours: true, ..held(1) }), "Vous, sur un autre appareil");
+            assert_eq!(holders(&BusyConnection { recording: true, ..held(0) }), "Enregistrement");
+            assert_eq!(holders(&BusyConnection { recording: true, ..held(3) }), "Enregistrement · 3 personnes");
         });
         with_language(Language::Es, || assert_eq!(holders(&held(2)), "2 personas"));
     }

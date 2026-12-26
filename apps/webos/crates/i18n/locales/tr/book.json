@@ -1,0 +1,37 @@
+{
+  "kind": "Sesli kitap",
+  "actions": {
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "resume": "Devam et",
+    "listenAgain": "Yeniden dinle",
+    "fromStart": "Baştan",
+    "markFinished": "Bitti olarak işaretle",
+    "markUnfinished": "Bitmedi olarak işaretle"
+  },
+  "pages": {
+    "notFound": "Kitap bulunamadı",
+    "failed": "Bu kitap yüklenemedi",
+    "nothingToPlay": "Oynatılacak bir şey yok: bu kitabın hiç kısmı yok.",
+    "by": "Yazar: {{names}}",
+    "readBy": "Seslendiren: {{names}}",
+    "and": "ve",
+    "inSeries": "{{series}}, kitap {{place}}",
+    "parts": "Kısımlar",
+    "chapters": "Bölümler",
+    "chapter": "{{number}}. Bölüm",
+    "finished": "Bitti",
+    "upTo": "Kalınan yer: {{part}}",
+    "percentHeard": "%{{percent}} dinlendi"
+  },
+  "player": {
+    "speed": "Hız",
+    "speedValue": "Hız {{speed}}",
+    "back": "15 saniye geri",
+    "forward": "30 saniye ileri"
+  },
+  "count": {
+    "parts_one": "{{count, number}} kısım",
+    "parts_other": "{{count, number}} kısım"
+  }
+}

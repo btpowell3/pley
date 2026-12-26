@@ -56,6 +56,40 @@ fn next_and_previous_change_channel_as_channel_up_and_down_do() {
     assert_eq!(app.watches(2), 1, "Next tuned more than once");
 }
 
+#[test]
+fn the_system_hears_which_channel_plays() {
+    let mut app = watching(ids::LIVE_CHANNEL, LiveCategory::All);
+    app.advance(0.5);
+    let said = app.device.take_now_playing();
+    let first = said.last().cloned().flatten().expect("nothing was said to play");
+    assert!(!first.music && !first.paused && first.next && first.previous && !first.skips, "{first:?}");
+    assert!(!first.title.is_empty() && app.device.now_at().is_none(), "{first:?}");
+    app.press(Key::Next);
+    assert!(tuned(&mut app, 2));
+    app.advance(0.5);
+    let second = app.device.take_now_playing().last().cloned().flatten().expect("the channel wasn't said");
+    assert_ne!(first.title, second.title);
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    assert_eq!(app.device.take_now_playing(), [None]);
+}
+
+#[test]
+fn a_channel_playing_as_the_tv_hides_the_app_is_kept_until_it_shows_again() {
+    let mut app = watching(ids::LIVE_CHANNEL, LiveCategory::Favorites);
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    app.shell.visible(true, &mut app.state, &mut app.ui, app.time);
+    assert_eq!(app.state.take_left_playing(&Route::Home), None);
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    let left = app.state.take_left_playing(&Route::Home);
+    let category = LiveCategory::Favorites;
+    assert_eq!(left, Some(Route::LivePlayer { channel_id: ids::LIVE_CHANNEL, category, pressed_at: 0.0 }));
+    // Where "Who's watching?" or a PIN comes first, it is forgotten.
+    app.shell.visible(true, &mut app.state, &mut app.ui, app.time);
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    assert_eq!(app.state.take_left_playing(&Route::Profiles), None);
+    assert_eq!(app.state.take_left_playing(&Route::Home), None);
+}
+
 /// The pictures of the 36 dp tuning ring the last frame drew, by their keys (which name the
 /// arc's angle).
 fn rings(app: &TestApp) -> Vec<u64> {
@@ -405,7 +439,7 @@ fn every_connection_in_use_offers_to_watch_here_instead() {
         pressed_at: 0.0,
     });
     assert!(app.until(|a| a.shows("All connections are in use")), "no busy card");
-    assert!(app.shows("Its one connection is watching:"));
+    assert!(app.shows("Its one connection is in use:"));
     assert!(app.shows("You, on another device"));
     assert!(app.shows("Try again") && app.shows("Other channels") && app.shows("Back to the guide"));
     let take = app.id(&["trouble"]).with(("take", 0_u64));
@@ -420,6 +454,29 @@ fn every_connection_in_use_offers_to_watch_here_instead() {
     };
     assert!(app.until(took), "no watch taking the connection over");
     assert!(app.until(|a| !a.shows("All connections are in use")), "the card stayed");
+}
+
+#[test]
+fn a_connection_a_recording_holds_is_never_offered() {
+    for (alone, holds) in [(true, "Recording"), (false, "Recording · You, on another device")] {
+        let mut app = TestApp::start();
+        app.server.record_live_channel(Some(ids::LIVE_BUSY_CHANNEL), alone);
+        app.open(Route::LivePlayer {
+            channel_id: ids::LIVE_CONFLICT_CHANNEL,
+            category: LiveCategory::All,
+            pressed_at: 0.0,
+        });
+        assert!(app.until(|a| a.shows("All connections are in use")), "no busy card");
+        assert!(app.shows(holds), "{:?}", app.list.texts().collect::<Vec<_>>());
+        assert!(!app.shows("Watch here instead"), "the recording's connection is offered");
+        assert!(app.shows_start("A channel already being watched can be joined"));
+        // Try again has focus, and plays once the recording is over.
+        let retry = app.id(&["trouble", "retry"]);
+        assert!(app.until(|a| a.focused() == Some(retry)), "Try again hasn't focus");
+        app.server.record_live_channel(None, true);
+        app.press(Key::Ok);
+        assert!(app.until(|a| !a.shows("All connections are in use")), "the card stayed");
+    }
 }
 
 /// The live session the player watches as, once the server lists it with what its player obeys,

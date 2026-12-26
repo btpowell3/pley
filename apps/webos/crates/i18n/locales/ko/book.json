@@ -1,0 +1,36 @@
+{
+  "kind": "오디오북",
+  "actions": {
+    "play": "재생",
+    "pause": "일시정지",
+    "resume": "이어서 듣기",
+    "listenAgain": "다시 듣기",
+    "fromStart": "처음부터 재생",
+    "markFinished": "다 들음으로 표시",
+    "markUnfinished": "다 듣지 않음으로 표시"
+  },
+  "pages": {
+    "notFound": "책을 찾을 수 없습니다",
+    "failed": "이 책을 불러오지 못했습니다",
+    "nothingToPlay": "재생할 항목이 없습니다. 이 책에는 파트가 없습니다.",
+    "by": "{{names}} 지음",
+    "readBy": "낭독: {{names}}",
+    "and": "및",
+    "inSeries": "{{series}} {{place}}권",
+    "parts": "파트",
+    "chapters": "챕터",
+    "chapter": "챕터 {{number}}",
+    "finished": "다 들음",
+    "upTo": "{{part}}까지",
+    "percentHeard": "{{percent}}% 들음"
+  },
+  "player": {
+    "speed": "속도",
+    "speedValue": "속도 {{speed}}",
+    "back": "15초 뒤로",
+    "forward": "30초 앞으로"
+  },
+  "count": {
+    "parts_other": "파트 {{count, number}}개"
+  }
+}

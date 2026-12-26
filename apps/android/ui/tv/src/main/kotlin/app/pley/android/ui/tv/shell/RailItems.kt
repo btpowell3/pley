@@ -52,8 +52,8 @@ data class RailItem(
  * Search, Home, the first [MAX_LIBRARIES] libraries in the server's order,
  * Playlists and Collections. With more libraries, a "Libraries" entry,
  * which lists them all, takes Collections' place (collections stay on
- * each library's Collections tab). Live TV, where it has channels
- * ([liveTv], as the web's sidebar shows it), comes after Home, and the way
+ * each library's Collections tab). Live TV, where it has channels or
+ * recordings ([liveTv], as the web's sidebar shows it), comes after Home, and the way
  * into requests ([requests], [requestsItem]) before it; while music has a
  * queue ([nowPlaying]), Now Playing comes last, and while a USB drive is
  * plugged into the TV ([drive]), USB drive after it, as on the Samsung

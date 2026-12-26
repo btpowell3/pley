@@ -4,14 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,11 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import app.pley.android.designsystem.PleyColors
-import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.tile.ArtworkTileModel
 import app.pley.android.designsystem.tile.rememberSkeleton
@@ -38,11 +27,11 @@ import app.pley.android.screens.screensGraph
 import app.pley.android.ui.phone.R
 import app.pley.android.ui.phone.kit.EmptyState
 import app.pley.android.ui.phone.kit.ErrorState
+import app.pley.android.ui.phone.kit.PageTabs
 import app.pley.android.ui.phone.kit.PleyIconButton
 import app.pley.android.ui.phone.kit.PleyTopAppBar
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 import app.pley.android.ui.phone.shell.ReportLoad
-import app.pley.android.ui.phone.theme.LocalPhoneMetrics
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -117,43 +106,14 @@ private fun LibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryView
     }
 }
 
-/**
- * The tabs (design spec §4.2): Material's primary tabs from the page's
- * margin, the current one in [fg][PleyColors.Fg] over a 3 dp accent
- * indicator, the rest [muted][PleyColors.Muted], over a hairline.
- */
+/** The library's tabs ([PageTabs]). */
 @Composable
 private fun LibraryTabs(tabs: List<LibraryTab>, selected: LibraryTab, onSelect: (LibraryTab) -> Unit) {
-    val metrics = LocalPhoneMetrics.current
-    val index = tabs.indexOf(selected).coerceAtLeast(0)
-    PrimaryScrollableTabRow(
-        selectedTabIndex = index,
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = PleyColors.Bg,
-        contentColor = PleyColors.Fg,
-        edgePadding = (metrics.marginStart - 16.dp).coerceAtLeast(0.dp),
-        minTabWidth = 0.dp,
-        indicator = {
-            TabRowDefaults.PrimaryIndicator(
-                modifier = Modifier.tabIndicatorOffset(index, matchContentSize = true),
-                width = androidx.compose.ui.unit.Dp.Unspecified,
-                height = 3.dp,
-                color = PleyColors.Accent,
-                shape = PleyShape.Control,
-            )
-        },
-        divider = { HorizontalDivider(Modifier.padding(start = metrics.marginStart, end = metrics.marginEnd), thickness = 1.dp, color = PleyColors.Surface4) },
-    ) {
-        tabs.forEach { tab ->
-            Tab(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                selectedContentColor = PleyColors.Fg,
-                unselectedContentColor = PleyColors.Muted,
-                text = { Text(stringResource(tabLabel(tab)), style = MaterialTheme.typography.titleMedium, maxLines = 1) },
-            )
-        }
-    }
+    PageTabs(
+        labels = tabs.map { stringResource(tabLabel(it)) },
+        selected = tabs.indexOf(selected).coerceAtLeast(0),
+        onSelect = { onSelect(tabs[it]) },
+    )
 }
 
 internal fun tabLabel(tab: LibraryTab): Int = when (tab) {

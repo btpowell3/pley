@@ -915,3 +915,76 @@ fn aac_from_mpeg_ts_is_copied_into_fmp4() {
         assert!(decoded.status.success() && decoded.stderr.is_empty(), "{}", String::from_utf8_lossy(&decoded.stderr));
     }
 }
+
+/// ffprobe's `time,flags` line of each video packet of `file`.
+fn video_packets(file: &Path) -> Vec<String> {
+    let out = Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0"])
+        .arg(file)
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&out.stdout).lines().map(str::to_owned).collect()
+}
+
+/// When a segment's pictures are shown: the first, and how many there are.
+fn pictures(segment: &Path) -> (Option<i64>, usize) {
+    let packets = video_packets(segment);
+    let shown = packets.iter().filter_map(|l| l.split_once(',')?.0.parse::<f64>().ok());
+    (shown.map(|t| (t * 1000.0).round() as i64).min(), packets.len())
+}
+
+/// A remux begun at any segment, as a seek or a resume begins it, starts
+/// with that segment's own pictures, the last segment too: MPEG-TS is
+/// searched by its packets' timestamps, where the others go by an index.
+#[test]
+fn a_remux_begun_part_way_has_its_segments_pictures() {
+    if !has_encoder("libx264") {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let picture = ["-f", "lavfi", "-i", "testsrc2=s=320x240:r=25:d=12", "-f", "lavfi", "-i", "sine=r=48000:d=12"];
+    let coded = ["-c:v", "libx264", "-preset", "ultrafast", "-g", "50", "-sc_threshold", "0", "-c:a", "aac"];
+    for (name, more) in [
+        ("b-frames.ts", &["-bf", "2"][..]),
+        ("no-b-frames.ts", &["-bf", "0"]),
+        ("open-gop.ts", &["-bf", "3", "-x264-params", "open-gop=1"]),
+        ("late-start.ts", &["-bf", "2", "-output_ts_offset", "5000"]),
+        ("disc.m2ts", &["-bf", "2", "-f", "mpegts", "-mpegts_m2ts_mode", "1"]),
+        ("program-stream.mpg", &["-bf", "2", "-c:a", "mp2", "-f", "vob"]),
+        ("b-frames.mkv", &["-bf", "2"]),
+        ("b-frames.mp4", &["-bf", "2"]),
+    ] {
+        assert!(ffmpeg(dir.path(), &[&picture[..], &coded, more, &[name]].concat()));
+        let input = dir.path().join(name);
+        let media = probe(&input);
+        let req = JobRequest {
+            input: input.to_string_lossy().into_owned(),
+            video: Some(VideoRequest { mode: VideoMode::Copy, ..Default::default() }),
+            audio: Some(AudioRequest { mode: AudioMode::Copy, ..Default::default() }),
+            segment_seconds: Some(2.0),
+            options: TranscodeOptions { throttle: false, ..Default::default() },
+            ..Default::default()
+        };
+        let keyframes: Vec<i64> =
+            video_packets(&input).iter().filter_map(|l| crate::keyframes::parse_packet_line(l)).collect();
+        let plan = Plan::build(&req, &media, &ff(), Some(&keyframes)).unwrap();
+        assert!(plan.video.as_ref().unwrap().copy && plan.segment_count() >= 5, "{name}: {:?}", plan.boundaries);
+        let ctx =
+            ArgsContext { input: &input, encoder: None, relative_split_times: true, preset: None, shader_cache: None };
+        let begun_at = |from: u32| {
+            let out = dir.path().join(format!("{name}-{from}"));
+            std::fs::create_dir(&out).unwrap();
+            let args = plan.ffmpeg_args(&ctx, from, plan.segment_count());
+            let ran = Command::new("ffmpeg").arg("-hide_banner").args(&args).current_dir(&out).output().unwrap();
+            assert!(ran.status.success(), "{name} from {from}: {}", String::from_utf8_lossy(&ran.stderr));
+            out
+        };
+        let whole = begun_at(0);
+        for from in 1..plan.segment_count() {
+            let segment = format!("{from}.ts");
+            let own = pictures(&whole.join(&segment));
+            assert!(own.0.is_some(), "{name} segment {from}");
+            assert_eq!(pictures(&begun_at(from).join(&segment)), own, "{name} begun at segment {from}");
+        }
+    }
+}

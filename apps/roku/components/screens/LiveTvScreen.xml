@@ -6,13 +6,19 @@
      the program in focus described above it) or Channels (cards with
      what's on now and next). OK on a program on now, or a card, watches
      the channel; the Options key adds it to the favorites or takes it
-     out. -->
+     out. Recordings, the third tab, shows while there are some and has
+     the page to itself: rows of what was recorded, as Home's, which play;
+     without channels it is all Live TV shows, with no tabs. -->
 <component name="LiveTvScreen" extends="Group">
     <interface>
         <field id="route" type="string" />
         <field id="params" type="assocarray" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />
         <field id="active" type="boolean" alwaysNotify="true" />
+        <!-- Set by the scene when the recordings changed. -->
+        <field id="recordingsChanged" type="boolean" alwaysNotify="true" />
+        <!-- Set by the scene when the channels came, went or changed. -->
+        <field id="channelsChanged" type="boolean" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/screens/LiveTvScreen.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
@@ -26,15 +32,18 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Nodes.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Live.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Recordings.brs" />
     <children>
         <!-- The categories, on the page's dark as Android TV's. -->
         <Label id="title" translation="[192, 54]" width="396" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
-        <ChipRow id="tabs" translation="[192, 132]" />
+        <!-- The tabs at the header's right, as Android TV's, ending at the
+             right margin (x 1824; LiveTvScreen.brs places them). -->
+        <ChipRow id="tabs" translation="[1824, 48]" />
         <!-- Search, pinned above the categories: it never scrolls away. -->
-        <QuickList id="searchRow" translation="[168, 224]" itemComponentName="LiveRailItem" itemSize="[420, 56]" numRows="1" drawFocusFeedback="false" />
-        <Rectangle translation="[192, 286]" width="372" height="2" color="0x222731FF" />
-        <QuickList id="rail" translation="[168, 296]" itemComponentName="LiveRailItem" itemSize="[420, 56]" itemSpacing="[0, 4]" numRows="12" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
-        <!-- The category's channels. -->
+        <QuickList id="searchRow" translation="[168, 144]" itemComponentName="LiveRailItem" itemSize="[420, 56]" numRows="1" drawFocusFeedback="false" />
+        <Rectangle id="railLine" translation="[192, 206]" width="372" height="2" color="0x222731FF" />
+        <QuickList id="rail" translation="[168, 216]" itemComponentName="LiveRailItem" itemSize="[420, 56]" itemSpacing="[0, 4]" numRows="13" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <!-- The category's channels, its name short of the tabs. -->
         <Label id="category" translation="[624, 54]" width="1200" color="0xE9EBEFFF" font="font:LargeBoldSystemFont" />
         <Label id="count" translation="[624, 112]" width="1200" color="0xA1A9B6FF" font="font:SmallestSystemFont" />
         <!-- The program in focus, above the guide. -->
@@ -86,6 +95,9 @@
              from the page's edge to the guide's right edge, and two rows,
              which end above the hint. -->
         <QuickGrid id="cards" translation="[624, 168]" itemComponentName="LiveCard" numColumns="3" numRows="2" itemSize="[376, 316]" itemSpacing="[36, 40]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
+        <!-- Recordings: rows of wide tiles under the header, as Home's
+             (Recently recorded, Shows, Films), the focused row at the top. -->
+        <QuickRowList id="recordings" translation="[168, 168]" clippingRect="[-48, 0, 1800, 912]" itemComponentName="Tile" itemSize="[1728, 413]" rowItemSize="[[420, 349]]" rowHeights="[413]" numRows="2" itemSpacing="[0, 28]" rowItemSpacing="[[4, 0]]" showRowLabel="[true]" rowLabelOffset="[[24, 12]]" rowLabelColor="0xE9EBEFFF" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="fixedFocus" rowLabelFont="font:MediumBoldSystemFont" visible="false" />
         <Label id="message" translation="[624, 480]" width="1200" wrap="true" horizAlign="center" color="0xA1A9B6FF" font="font:MediumSystemFont" />
         <!-- Under what failed with nothing to show. -->
         <PillButtons id="retry" translation="[1064, 640]" minWidth="320" visible="false" />

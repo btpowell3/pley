@@ -10,7 +10,9 @@ import SwiftUI
 /// watched, or a show's unwatched episodes, and its file's quality badges
 /// where the listing asks for them ("4K", "DV"). One element for VoiceOver
 /// ("Arrival, 2016", "watched"). A long press on Select opens its title's
-/// actions, and Play/Pause plays it; a mark made there shows at once.
+/// actions, and Play/Pause plays it; a mark made there shows at once. A
+/// tile of Live TV's recordings has none of a title's actions: it plays,
+/// or opens its show (`TileChoice`).
 struct ArtworkTile: View {
     let app: AppModel
     @ObservedObject private var actions: ItemActionsModel
@@ -23,12 +25,13 @@ struct ArtworkTile: View {
     let focused: (() -> Void)?
     /// Its row's focus, by tile: the row puts the focus back on the tile it last had.
     let rowFocus: FocusState<Int?>.Binding?
+    let choice: TileChoice
     let open: () -> Void
     @FocusState private var hasFocus: Bool
 
     init(app: AppModel, tile: Tile, width: CGFloat, continueWatching: Bool = false,
          remove: (() async -> Void)? = nil, focused: (() -> Void)? = nil,
-         rowFocus: FocusState<Int?>.Binding? = nil, open: @escaping () -> Void) {
+         rowFocus: FocusState<Int?>.Binding? = nil, choice: TileChoice = .title, open: @escaping () -> Void) {
         self.app = app
         _actions = ObservedObject(wrappedValue: app.actions)
         given = tile
@@ -37,11 +40,12 @@ struct ArtworkTile: View {
         self.remove = remove
         self.focused = focused
         self.rowFocus = rowFocus
+        self.choice = choice
         self.open = open
     }
 
     /// The tile with the marks made here.
-    private var tile: Tile { actions.shown(given) }
+    private var tile: Tile { choice == .title ? actions.shown(given) : given }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -54,7 +58,8 @@ struct ArtworkTile: View {
             .onChange(of: hasFocus) { _, now in if now { focused?() } }
             .accessibilityLabel(tile.spokenLabel)
             .accessibilityValue(tile.spokenValue)
-            .itemActions(app, tile.item, continueWatching: continueWatching, remove: remove)
+            .modifier(TitleActions(app: app, item: tile.item, choice: choice, continueWatching: continueWatching,
+                                   remove: remove, open: open))
             .accessibilityIdentifier("tile.item.\(tile.id)")
             caption
                 .accessibilityHidden(true)
@@ -105,6 +110,38 @@ struct ArtworkTile: View {
                     .mutedText()
                     .lineLimit(1)
             }
+        }
+    }
+}
+
+/// What choosing a tile does: a title's opens its page and has its
+/// actions; a recording's plays it, and a recorded show's opens its page,
+/// neither with a title's actions (the server's item actions aren't a
+/// recording's).
+enum TileChoice {
+    case title, plays, opens
+}
+
+/// A title's actions on its tile, when it is a title's; a recording's
+/// tile plays with Play/Pause too, as a title's does.
+private struct TitleActions: ViewModifier {
+    let app: AppModel
+    let item: ItemSummary
+    let choice: TileChoice
+    let continueWatching: Bool
+    let remove: (() async -> Void)?
+    let open: () -> Void
+
+    func body(content: Content) -> some View {
+        switch choice {
+        case .title:
+            content.itemActions(app, item, continueWatching: continueWatching, remove: remove)
+        case .plays:
+            content
+                .accessibilityHint(Text("Plays it"))
+                .onPlayPauseCommand(perform: open)
+        case .opens:
+            content
         }
     }
 }

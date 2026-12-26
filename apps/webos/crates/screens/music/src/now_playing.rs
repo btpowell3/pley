@@ -1,25 +1,32 @@
 //! Now Playing (`TvNowPlayingScreen.kt`; the TV app's `NowPlayingScreen`): the album art faint
 //! behind the page; the cover; the title, "Artist · Album" and a status line; the scrubber with
-//! its times; Shuffle, Previous, Play/Pause and Next; and the queue, "Up next".
+//! its times; Shuffle, Previous, Play/Pause, Next and Repeat; and the queue, "Up next". A book has
+//! the chapter playing for its title, and back 15 seconds, Previous, Play/Pause, Next, forward 30
+//! and Speed, as audiobook apps do. As the track changes, the cover stays until the next one fades
+//! in over it ([`Covers`]), and the title and the line under it give way to the next track's
+//! ([`Words`]).
 //! Focus starts on Play/Pause. The scrubber takes Left and Right (10 s) and OK (play or pause);
-//! the remote's media keys work anywhere on the page. The music plays on when the page is left.
+//! the remote's media keys work anywhere on the page. On an Xbox the music plays on when the page
+//! is left; on an LG TV it stops (the shell's `apply`).
 //! The shell dims the page after two minutes without a key, as Android's does.
 
 use std::hash::{Hash, Hasher};
 
-use pley_base::{Icon, ImageRequest, Key, MarkGlyph, Point, Rect, Size, TextOpts};
+use pley_base::{Icon, Key, Point, Rect, Size, TextOpts};
 use pley_core::format::format_clock;
-use pley_core::model::{ImageKind, ItemSummary};
+use pley_core::model::ItemSummary;
 use pley_i18n::t;
 use pley_kit::{RoundButton, SCROLL, TrackLine, backdrop_px, look};
+use pley_player::music::Repeat;
+use pley_player::speed::speed_value;
 use pley_shell::{AppCx, Chrome, Screen};
 use pley_ui::theme::focus::{self, ControlLook};
 use pley_ui::theme::{self, radius};
-use pley_ui::{Dir, Dirs, Edge, FocusOpts, Group, Id, Ui, nudge};
+use pley_ui::{Dir, Dirs, Easing, Edge, FocusOpts, Group, Id, Motion, Ui, nudge};
 
 use crate::pages::{self, QUEUE_LINE, QUEUE_PITCH, SEEK_STEP_MS};
 use crate::player::{self, MusicPlayer};
-use crate::widgets::{FAINT_ART_PX, art_well, faint_art, message, register};
+use crate::widgets::{Cover, Covers, FAINT_ART_PX, cover_well, faint_covers, message, register};
 
 /// The cover: 300 dp at (96, 58), 8 dp corners; the column 32 dp to its right, to the safe edge.
 const ART: Rect = Rect::new(theme::GUTTER, 58.0, 300.0, 300.0);
@@ -37,12 +44,15 @@ const THUMB: f32 = 10.0;
 const THUMB_FOCUSED: f32 = 12.0;
 const RING_GAP: f32 = 1.0;
 const RING: f32 = 2.0;
-/// The controls' row: 64 dp and the round buttons' labels; the round buttons 8 dp down, 16 apart.
-const CONTROLS_HEIGHT: f32 = 64.0 + theme::BUTTON_LABEL_ROOM;
+/// The controls' row: Play/Pause and the round buttons' labels; the round buttons 16 apart, as far
+/// down as puts their middles at its middle (`BESIDE_PLAY`).
+const CONTROLS_HEIGHT: f32 = PLAY + theme::BUTTON_LABEL_ROOM;
 const CONTROLS_GAP: f32 = 16.0;
-const ROUND_DROP: f32 = 8.0;
-const PLAY: f32 = 64.0;
-const PLAY_GLYPH: f32 = 32.0;
+const ROUND_DROP: f32 = (PLAY - theme::BUTTON_HEIGHT) / 2.0;
+/// Between the cover and a button's label.
+const COVER_GAP: f32 = 4.0;
+const PLAY: f32 = 56.0;
+const PLAY_GLYPH: f32 = 28.0;
 /// Queue lines drawn beyond the box's edges.
 const QUEUE_OVERSCAN: usize = 3;
 /// How far from the line focused last frame the focused line is looked for first.
@@ -61,38 +71,106 @@ fn play_look() -> ControlLook {
     }
 }
 
-/// What the page shows of a track that changes only with the track.
+/// What the page shows of a track that changes only with the track, or a book's chapter.
 struct TrackArt {
-    key: (i64, u32, u32),
-    faint: Vec<ImageRequest>,
-    cover: Vec<ImageRequest>,
+    key: TrackKey,
+    faint: Cover,
+    cover: Cover,
     title: String,
     byline: String,
-    /// What picks the placeholder's gradient: the album, else the title.
-    seed: String,
-    /// The glyph of the mark on the placeholder: the track's kind's.
-    mark: MarkGlyph,
 }
 
+/// The track, the chapter playing (and whether the chapters are read), and the pictures' widths.
+type TrackKey = (i64, Option<usize>, u32, u32);
+
 impl TrackArt {
-    fn new(cx: &AppCx, track: &ItemSummary, key: (i64, u32, u32)) -> TrackArt {
-        let at = |w: u32| -> Vec<ImageRequest> {
-            match (&track.poster_url, track.parent_id) {
-                (Some(p), _) => cx.image(p, w).into_iter().collect(),
-                (None, Some(album)) => cx.item_image(album, ImageKind::Poster, None, w).into_iter().collect(),
-                (None, None) => Vec::new(),
-            }
+    fn new(cx: &AppCx, track: &ItemSummary, (title, byline): (String, String), key: TrackKey) -> TrackArt {
+        let cover = pages::cover_of(track);
+        let mark = track.kind.mark_glyph();
+        let at = |w: u32, seed: String| Cover {
+            art: cover.as_deref().and_then(|p| cx.image(p, w)).into_iter().collect(),
+            seed,
+            mark,
         };
         TrackArt {
             key,
-            faint: at(key.1),
-            cover: at(key.2),
-            title: track.title.clone(),
-            byline: pages::byline(track),
-            seed: track.parent_title.clone().unwrap_or_else(|| track.title.clone()),
-            mark: track.kind.mark_glyph(),
+            faint: at(key.2, title.clone()),
+            // The album picks the placeholder's gradient, else the title.
+            cover: at(key.3, track.parent_title.clone().unwrap_or_else(|| track.title.clone())),
+            title,
+            byline,
         }
     }
+}
+
+/// How the words change with the track (`TrackChange.kt`): the last one's fade out while the next
+/// one's come in from the side it is on in the queue, a tenth of their width; the rest of the
+/// column follows the title's height. In place with Reduce motion.
+const WORDS_OUT: f32 = 0.140;
+const WORDS_IN: f32 = 0.260;
+const WORDS_CHANGE: Motion = Motion::new(WORDS_OUT / 2.0 + WORDS_IN, Easing::LINEAR);
+const WORDS_SLIDE: f32 = COLUMN_W / 10.0;
+
+/// Where a change of words is `at` seconds in: how far the last words are out and the next ones in,
+/// each with its opacity and the share of [`WORDS_SLIDE`] left to go.
+fn change_at(at: f32) -> ((f32, f32), (f32, f32)) {
+    let out = (at / WORDS_OUT).clamp(0.0, 1.0);
+    let slid = (at / WORDS_IN).clamp(0.0, 1.0);
+    let seen = ((at - WORDS_OUT / 2.0) / WORDS_IN).clamp(0.0, 1.0);
+    ((1.0 - out, out.powi(3)), (seen, (1.0 - slid).powi(3)))
+}
+
+/// The title and the line under it, giving way to the next track's.
+#[derive(Default)]
+struct Words {
+    now: Option<(String, String)>,
+    /// The words before, while they leave.
+    last: Option<(String, String)>,
+    /// Where the track (or the chapter) is in the queue: the next one's words come from its side.
+    place: (usize, usize),
+    forward: bool,
+    changes: u32,
+}
+
+impl Words {
+    /// Draws the words of what is at `place` of the queue from `at` down; the height they take.
+    fn show(&mut self, ui: &mut Ui, id: Id, at: Point, place: (usize, usize), title: &str, byline: &str) -> f32 {
+        if self.now.as_ref().is_none_or(|(t, b)| t != title || b != byline) {
+            self.last = self.now.replace((title.to_owned(), byline.to_owned()));
+            // Words that change where they are (a book's chapters come) change in place.
+            if self.last.is_none() || self.place == place {
+                self.last = None;
+            } else {
+                self.forward = place >= self.place;
+                self.changes = self.changes.wrapping_add(1);
+            }
+        }
+        self.place = place;
+        let done = match &self.last {
+            Some(_) => ui.animate_from(id.with(("words", self.changes)), 0.0, 1.0, WORDS_CHANGE),
+            None => 1.0,
+        };
+        if done >= 1.0 {
+            self.last = None;
+        }
+        let ((out, left), (seen, to_go)) = change_at(done * WORDS_CHANGE.duration);
+        let side = if self.forward { WORDS_SLIDE } else { -WORDS_SLIDE };
+        let before = self.last.as_ref().map(|last| {
+            ui.opacity(out, |ui| ui.translate(Point::new(-side * left, 0.0), |ui| draw_words(ui, at, last)))
+        });
+        let Some(now) = &self.now else { return 0.0 };
+        let height = ui.opacity(seen, |ui| ui.translate(Point::new(side * to_go, 0.0), |ui| draw_words(ui, at, now)));
+        before.map_or(height, |before| height + (before - height) * to_go)
+    }
+}
+
+/// The title, up to two lines, and the line under it; the height they take.
+fn draw_words(ui: &mut Ui, at: Point, (title, byline): &(String, String)) -> f32 {
+    let title_opts = TextOpts::wrap(COLUMN_W, 2).balanced();
+    let y = ui.text(at, title, &theme::PAGE_TITLE, &title_opts, theme::fg()).h + 4.0;
+    let line = Point::new(at.x, at.y + y);
+    ui.text(line, byline, &theme::BODY_LARGE, &TextOpts::line(COLUMN_W), theme::muted());
+    y + theme::BODY_LARGE.line_height
 }
 
 /// What a queue line says, worked out once per queue.
@@ -106,6 +184,9 @@ struct QueueText {
 #[derive(Default)]
 pub struct NowPlayingScreen {
     art: Option<TrackArt>,
+    faint: Covers,
+    cover: Covers,
+    words: Words,
     queue: Vec<QueueText>,
     /// The music's version the queue's texts were checked at, and the queue they were made for.
     queue_version: Option<u64>,
@@ -165,35 +246,37 @@ impl NowPlayingScreen {
 
 impl Screen for NowPlayingScreen {
     fn ui(&mut self, ui: &mut Ui, cx: &mut AppCx) {
-        let Some(id) = player::music(cx).and_then(|m| m.now_playing()).map(|n| n.track.id) else {
+        let Some((id, chapter)) = player::music(cx).and_then(|m| m.now_playing()).map(|n| (n.track.id, n.chapter))
+        else {
             let (title, body) = (t!("music.nowPlaying.nothingTitle"), t!("music.nowPlaying.nothingBody"));
             if message(ui, title, body, t!("music.actions.back")).activated {
                 cx.back();
             }
             return;
         };
-        let key = (id, backdrop_px(ui).min(FAINT_ART_PX), ui.image_px(ART.w));
+        let key = (id, chapter, backdrop_px(ui).min(FAINT_ART_PX), ui.image_px(ART.w));
         if self.art.as_ref().is_none_or(|a| a.key != key) {
-            let track = player::music(cx).and_then(|m| m.now_playing()).map(|n| n.track.clone());
-            self.art = track.map(|t| TrackArt::new(cx, &t, key));
+            let shown = player::music(cx)
+                .and_then(|m| m.now_playing().map(|n| (n.track.clone(), pages::words(&n.track, m.chapter()))));
+            self.art = shown.map(|(track, words)| TrackArt::new(cx, &track, words, key));
         }
         let Some(m) = player::music(cx) else { return };
         let Some(n) = m.now_playing() else { return };
-        let (index, count, shuffle, playing) = (n.index, n.count, n.shuffle, n.playing);
+        let (index, playing) = (n.index, n.playing);
         self.queue_texts(m.version(), m.list());
         let Some(art) = self.art.take() else { return };
 
-        faint_art(ui, &art.faint, &art.title, FAINT);
-        art_well(ui, ART, &art.cover, &art.seed, art.mark, radius::DIALOG);
+        let changing = ui.id("change");
+        self.faint.show(ui, changing.with("faint"), &art.faint);
+        faint_covers(ui, &self.faint, FAINT);
+        self.cover.show(ui, changing.with("cover"), &art.cover);
+        cover_well(ui, ART, &self.cover, radius::DIALOG);
 
         // The title, the byline and the status line.
         let x = COLUMN_X;
         let mut y = ART.y;
-        let title_opts = TextOpts::wrap(COLUMN_W, 2).balanced();
-        y += ui.text(Point::new(x, y), &art.title, &theme::PAGE_TITLE, &title_opts, theme::fg()).h;
-        y += 4.0;
-        ui.text(Point::new(x, y), &art.byline, &theme::BODY_LARGE, &TextOpts::line(COLUMN_W), theme::muted());
-        y += theme::BODY_LARGE.line_height;
+        let place = (index, chapter.unwrap_or(0));
+        y += self.words.show(ui, changing, Point::new(x, y), place, &art.title, &art.byline);
         let (status, failed) = m.status();
         if !status.is_empty() {
             let color = if failed { theme::danger() } else { theme::subtle() };
@@ -237,34 +320,7 @@ impl Screen for NowPlayingScreen {
         ui.text(Point::new(scrub.right() - w, y), left, &theme::CAPTION, &TextOpts::default(), theme::fg());
         y += theme::CAPTION.line_height + 16.0;
 
-        // Shuffle, Previous, Play/Pause, Next.
-        let controls = ui.id("controls");
-        let pause = m.shows_pause();
-        ui.group(controls, Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop), |ui| {
-            let mut bx = x;
-            let round = |ui: &mut Ui, bx: &mut f32, key: &str, b: RoundButton| {
-                let r = b.on_art(true).show(ui, ui.id(key), Point::new(*bx, y + ROUND_DROP));
-                *bx += b.size().w + CONTROLS_GAP;
-                r.activated
-            };
-            let shuffle_label = if shuffle { t!("music.actions.shuffleOff") } else { t!("music.actions.shuffle") };
-            if round(ui, &mut bx, "shuffle", RoundButton::new(Icon::Shuffle, shuffle_label)) {
-                m.set_shuffle(!shuffle);
-            }
-            if round(ui, &mut bx, "previous", RoundButton::new(Icon::SkipBack, t!("music.actions.previous"))) {
-                m.previous();
-            }
-            let play = ui.id("play");
-            ui.initial_focus(play);
-            if play_pause(ui, play, Rect::new(bx, y, PLAY, PLAY), pause) {
-                m.toggle();
-            }
-            bx += PLAY + CONTROLS_GAP;
-            let next = RoundButton::new(Icon::SkipForward, t!("music.actions.next")).enabled(index + 1 < count);
-            if round(ui, &mut bx, "next", next) {
-                m.next();
-            }
-        });
+        controls(ui, m, Point::new(x, y));
         y += CONTROLS_HEIGHT;
 
         // The queue.
@@ -359,6 +415,70 @@ impl NowPlayingScreen {
     }
 }
 
+/// The controls, from `at`: Shuffle, Previous, Play/Pause, Next and Repeat; for a book, back 15
+/// seconds, Previous, Play/Pause, Next, forward 30 and Speed, each OK taking it to the next speed.
+fn controls(ui: &mut Ui, m: &mut MusicPlayer, at: Point) {
+    let Some(n) = m.now_playing() else { return };
+    let (shuffle, repeat, has_next) = (n.shuffle, n.repeat, n.has_next);
+    let (book, pause) = (m.book(), m.shows_pause());
+    let row = Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop);
+    ui.group(ui.id("controls"), row, |ui| {
+        let mut x = at.x;
+        let mut round = |ui: &mut Ui, key: &str, b: RoundButton, wide: f32| {
+            // The first one's label, longer in some languages, would run over the cover.
+            let b = b.on_art(true).label_from(ART.right() + COVER_GAP);
+            let r = b.show(ui, ui.id(key), Point::new(x, at.y + ROUND_DROP));
+            x += b.size().w + CONTROLS_GAP + wide;
+            r.activated
+        };
+        if book {
+            if round(ui, "back", RoundButton::new(Icon::RotateCcw, t!("book.player.back")), 0.0) {
+                m.back();
+            }
+        } else {
+            let label = if shuffle { t!("music.actions.shuffleOff") } else { t!("music.actions.shuffle") };
+            if round(ui, "shuffle", RoundButton::new(Icon::Shuffle, label).on(shuffle), 0.0) {
+                m.set_shuffle(!shuffle);
+            }
+        }
+        // Play/Pause has the room after Previous.
+        let previous = RoundButton::new(Icon::SkipBack, t!("music.actions.previous"));
+        if round(ui, "previous", previous, PLAY + CONTROLS_GAP) {
+            m.previous();
+        }
+        let play = ui.id("play");
+        ui.initial_focus(play);
+        let beside = 2.0 * (previous.size().w + CONTROLS_GAP);
+        if play_pause(ui, play, Rect::new(at.x + beside, at.y, PLAY, PLAY), pause) {
+            m.toggle();
+        }
+        let next = RoundButton::new(Icon::SkipForward, t!("music.actions.next")).enabled(has_next);
+        if round(ui, "next", next, 0.0) {
+            m.next();
+        }
+        if book {
+            if round(ui, "forward", RoundButton::new(Icon::RotateCw, t!("book.player.forward")), 0.0) {
+                m.forward();
+            }
+            let label = t!("book.player.speedValue", speed = speed_value(m.book_speed()));
+            if round(ui, "speed", RoundButton::new(Icon::Gauge, &label), 0.0) {
+                m.next_speed();
+            }
+        } else {
+            // Named for what OK does: the queue repeats, then the track, then nothing.
+            let label = match repeat {
+                Repeat::Off => t!("music.actions.repeat"),
+                Repeat::All => t!("music.actions.repeatOne"),
+                Repeat::One => t!("music.actions.repeatOff"),
+            };
+            let icon = if repeat == Repeat::One { Icon::Repeat1 } else { Icon::Repeat };
+            if round(ui, "repeat", RoundButton::new(icon, label).on(repeat != Repeat::Off), 0.0) {
+                m.set_repeat(repeat.after());
+            }
+        }
+    });
+}
+
 /// The scrubber in `rect`: the track (Fg 25 %), what is loaded (Fg 45 %) and what played (Accent),
 /// and the thumb, growing with `focus` (0 to 1) and ringed while focused.
 fn scrubber(ui: &mut Ui, rect: Rect, position: i64, duration: i64, buffered: i64, focus: f32) {
@@ -386,7 +506,7 @@ fn scrubber(ui: &mut Ui, rect: Rect, position: i64, duration: i64, buffered: i64
     }
 }
 
-/// Play/Pause: a 64 dp circle with a 32 dp glyph (`PlayPause`); true when selected.
+/// Play/Pause: a 56 dp circle with a 28 dp glyph (`PlayPause`); true when selected.
 fn play_pause(ui: &mut Ui, id: Id, rect: Rect, pause: bool) -> bool {
     // Audio Guidance names it by what it does, as the round buttons beside it are named by their
     // labels.
@@ -399,4 +519,56 @@ fn play_pause(ui: &mut Ui, id: Id, rect: Rect, pause: bool) -> bool {
         ui.icon(glyph, if pause { Icon::Pause } else { Icon::Play }, s.content);
     });
     r.activated
+}
+
+#[cfg(test)]
+mod tests {
+    use pley_base::Cmd;
+    use pley_ui::testing::Harness;
+
+    use super::*;
+
+    /// The titles drawn and where along x, `secs` into the change to `title`.
+    fn drawn(h: &mut Harness, words: &mut Words, secs: f64, place: (usize, usize), title: &str) -> Vec<(String, f32)> {
+        let mut draw = |ui: &mut Ui| {
+            words.show(ui, Id::new("words"), Point::new(COLUMN_X, 58.0), place, title, "Artist");
+        };
+        h.idle(&mut draw);
+        h.wait(secs, &mut draw);
+        let f = h.idle(&mut draw);
+        let (mut titles, mut moved) = (Vec::new(), 0.0);
+        for c in &f.list.cmds {
+            match c {
+                Cmd::PushTransform { offset, .. } => moved = offset.x,
+                Cmd::PopTransform => moved = 0.0,
+                Cmd::Text { layout, origin, .. } if *layout.text != *"Artist" => {
+                    titles.push((layout.text.to_string(), origin.x + moved));
+                }
+                _ => {}
+            }
+        }
+        titles
+    }
+
+    #[test]
+    fn the_next_tracks_words_come_in_from_its_side() {
+        let (mut h, mut words) = (Harness::new(), Words::default());
+        let at = |name: &str| (name.to_string(), COLUMN_X);
+        assert_eq!(drawn(&mut h, &mut words, 0.0, (0, 0), "One"), [at("One")], "the first words are just there");
+
+        // On to the next: the last one's leave to the left as the next one's come from the right.
+        let on = drawn(&mut h, &mut words, 0.1, (1, 0), "Two");
+        assert_eq!(on.iter().map(|t| t.0.as_str()).collect::<Vec<_>>(), ["One", "Two"]);
+        assert!(on[0].1 < COLUMN_X && on[1].1 > COLUMN_X, "{on:?}");
+        assert_eq!(drawn(&mut h, &mut words, 0.5, (1, 0), "Two"), [at("Two")]);
+        // Back: the other way.
+        let back = drawn(&mut h, &mut words, 0.1, (0, 0), "One");
+        assert!(back[0].1 > COLUMN_X && back[1].1 < COLUMN_X, "{back:?}");
+        assert_eq!(drawn(&mut h, &mut words, 0.5, (0, 0), "One"), [at("One")]);
+
+        // Words that change where they are change in place, and so does everything with Reduce motion.
+        assert_eq!(drawn(&mut h, &mut words, 0.1, (0, 0), "One (live)"), [at("One (live)")]);
+        h.state.set_reduced_motion(true);
+        assert_eq!(drawn(&mut h, &mut words, 0.0, (1, 0), "Two"), [at("Two")]);
+    }
 }

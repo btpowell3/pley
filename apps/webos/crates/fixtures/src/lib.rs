@@ -10,7 +10,9 @@
 //!   [`ids::PIN`]);
 //! - the catalog of [`ids`]: libraries with sorting, filters and paging,
 //!   Home's and libraries' hubs, items with files, streams, chapters, markers
-//!   and people, collections, playlists, My List, history and search;
+//!   and people, collections, playlists, My List, history and search; with
+//!   [`Options::audiobooks`] a library of books too, for the requests that say
+//!   the app shows them;
 //! - playback: sessions answered direct or as HLS, at keyed addresses when
 //!   the player can't send a token, serving the Android fixtures' sample clips
 //!   with Range; WebVTT subtitles, PGS as `.mks`, seek previews and chapter
@@ -32,6 +34,7 @@
 //! server.stop();
 //! ```
 
+mod books;
 mod browse;
 mod cast;
 mod catalog;
@@ -165,6 +168,8 @@ pub struct Options {
     /// Tokens this server never issued sign in as the sign-in profile with
     /// every scope: a simulator restarted with saved tokens stays signed in.
     pub adopt_unknown_tokens: bool,
+    /// The household has an audiobooks library too ([`ids::AUDIOBOOKS`]).
+    pub audiobooks: bool,
 }
 
 impl Default for Options {
@@ -181,6 +186,7 @@ impl Default for Options {
             clock: Clock::system(),
             media_dir: None,
             adopt_unknown_tokens: false,
+            audiobooks: false,
         }
     }
 }
@@ -270,7 +276,10 @@ impl FixtureServer {
     /// Starts a server with `options`.
     pub fn start_with(options: Options) -> io::Result<FixtureServer> {
         let media = Media::new(options.media_dir.clone().unwrap_or_else(media::default_dir));
-        let catalog = Catalog::new(media.size(Clip::Sdr1080), media.size(Clip::Hdr2160));
+        let mut catalog = Catalog::new(media.size(Clip::Sdr1080), media.size(Clip::Hdr2160));
+        if options.audiobooks {
+            catalog = catalog.with_audiobooks();
+        }
         let household = Household::new(&catalog);
         let now_ms = options.clock.now_ms();
         let mut oauth = oauth::OAuth::new(&options);
@@ -287,6 +296,7 @@ impl FixtureServer {
             server_language: Some("en".into()),
             server_formats: None,
             language_route_refusal: None,
+            children_refused: None,
             subtitle_asks: Default::default(),
             added_subtitles: Default::default(),
             casts_sent: Default::default(),
@@ -304,6 +314,7 @@ impl FixtureServer {
             events: Arc::new(EventHub::default()),
             journal: Mutex::new(Vec::new()),
             slow: AtomicBool::new(false),
+            hold: Default::default(),
             routes: routes::all(),
         });
         let listener = Listener::bind(options.port, shared.clone())?;
@@ -343,6 +354,7 @@ impl FixtureServer {
             scans.stop();
         }
         self.shared.events.end_all();
+        self.let_go();
         if let Some(mut listener) = listening.listener.take() {
             listener.stop();
         }
@@ -453,6 +465,32 @@ impl FixtureServer {
         lock(&self.shared.state).language_route_refusal = status;
     }
 
+    /// `GET /api/items/{id}/children` answers 500 the next `times`.
+    pub fn refuse_children(&self, id: i64, times: usize) {
+        lock(&self.shared.state).children_refused = Some((id, times));
+    }
+
+    /// Makes the next answer to `GET path` and keeps it back until this is called again or
+    /// [`let_go`](FixtureServer::let_go) is: it says what was so when it was asked for.
+    pub fn hold_back(&self, path: &str) {
+        self.shared.hold.turn(Some(path));
+    }
+
+    /// Whether an answer is being kept back.
+    pub fn holds_back(&self) -> bool {
+        self.shared.hold.waits()
+    }
+
+    /// Sends the answer kept back.
+    pub fn let_go(&self) {
+        self.shared.hold.turn(None);
+    }
+
+    /// How many of [`FixtureServer::refuse_children`]'s refusals are left.
+    pub fn refusals_left(&self) -> usize {
+        lock(&self.shared.state).children_refused.map_or(0, |(_, times)| times)
+    }
+
     /// Sets a profile's own language, as `PUT /api/me/language` does; none: Automatic.
     pub fn set_account_language(&self, profile: i64, language: Option<&str>) {
         let mut state = lock(&self.shared.state);
@@ -500,6 +538,40 @@ impl FixtureServer {
     pub fn set_request_download(&self, id: i64, progress: Option<f64>) {
         let now = self.shared.now();
         lock(&self.shared.state).requests.set_download(id, progress, now);
+    }
+
+    /// Off, Live TV has no channels: the summary says `available: false` (with `has_recordings`
+    /// still true while there are recordings).
+    pub fn set_live_channels(&self, on: bool) {
+        lock(&self.shared.state).live.no_channels = !on;
+    }
+
+    /// The recordings `GET /api/live/recordings` lists from now on, as the server writes them;
+    /// every open event stream is told (`live_recordings_changed`).
+    pub fn set_live_recordings(&self, recordings: Vec<serde_json::Value>) {
+        lock(&self.shared.state).live.recordings = recordings;
+        self.shared.events.emit(&ServerEvent::LiveRecordingsChanged);
+    }
+
+    /// A recording of `channel` holds a connection of its source from now on, or none does; with
+    /// `alone`, nobody watches Live TV meanwhile.
+    pub fn record_live_channel(&self, channel: Option<i64>, alone: bool) {
+        let live = &mut lock(&self.shared.state).live;
+        live.recorded = channel;
+        if alone {
+            live.end_everything();
+        }
+    }
+
+    /// On, `GET /api/live/recordings` answers `500`.
+    pub fn fail_live_recordings(&self, on: bool) {
+        lock(&self.shared.state).live.recordings_fail = on;
+    }
+
+    /// The paths of every read of Live TV's lineup and guide so far: its groups, its pages of
+    /// channels, the guide and the channels.
+    pub fn live_reads(&self) -> Vec<String> {
+        lock(&self.shared.state).live.reads.clone()
     }
 
     /// Sends `event` to every open event stream.

@@ -104,14 +104,17 @@ pub struct PlaybackRequest {
     /// Prepared while the last session plays on; the player ends that one itself.
     #[serde(default, deserialize_with = "nd", skip_serializing_if = "is_false")]
     pub keep_previous: bool,
+    /// With `keep_previous`: asked for ahead, to play once what plays ends (music's next track). The
+    /// server doesn't list it as playing until its first report.
+    #[serde(default, deserialize_with = "nd", skip_serializing_if = "is_false")]
+    pub ahead: bool,
     /// The TV's player sends no headers: addresses carry a key of their own.
     #[serde(default, deserialize_with = "nd", skip_serializing_if = "is_false")]
     pub keyed_urls: bool,
     /// The remote's commands this player obeys; left out: none, only Stop.
     #[serde(default, deserialize_with = "nd", skip_serializing_if = "Vec::is_empty")]
     pub controls: Vec<Control>,
-    /// Always a TV from this app: remotes tell the TVs among the user's devices by it. The server
-    /// names the TV from the `User-Agent`, webOS giving the app no name of the set's own.
+    /// Always a TV from this app: remotes tell the TVs among the user's devices by it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device_kind: Option<DeviceKind>,
     #[serde(default, deserialize_with = "nd")]

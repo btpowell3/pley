@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use pley_core::store::keys;
+use pley_core::store::{FrameRateMatching, keys};
 use pley_core::task::Tasks;
 use pley_core::{CapsReport, Store};
 use pley_subs::OffsetBook;
@@ -172,6 +172,8 @@ pub struct PlayerEnv {
     pub network: Option<Arc<dyn NetworkMemory>>,
     /// Up Next plays by itself after its countdown.
     pub autoplay_next: bool,
+    /// Which videos the display follows the frame rate of.
+    pub frame_rate: FrameRateMatching,
     /// The speeds the TV's player plays with their sound; empty when only normal.
     pub speeds: Vec<f32>,
     /// Milliseconds since 1970.
@@ -201,6 +203,7 @@ impl PlayerEnv {
             auto_memory: None,
             network: None,
             autoplay_next: true,
+            frame_rate: FrameRateMatching::default(),
             speeds: SPEEDS.to_vec(),
             wall: Arc::new(wall_ms),
         }

@@ -3,25 +3,34 @@
 //! runs it every frame, makes it give way when the app goes to the background or a video or a
 //! channel plays, and ends it before a profile switch, a sign-out or another server.
 //!
-//! The pages reach the music through [`MusicPlayer`], which keeps three things Android's player
+//! The pages reach the music through [`MusicPlayer`], which keeps two things Android's player
 //! does that the session alone doesn't: Pause pressed while a track starts opens it paused
-//! (`playWhenReady`); once the music gave way, its place still shows, seeks move it and Play goes
-//! on from it (Android only pauses its player); and an artist's Play starts as soon as their
-//! tracks come, whatever page shows then, while the artist's page is on the stack
-//! (`ArtistViewModel.play` in `viewModelScope`).
+//! (`playWhenReady`); and an artist's Play starts as soon as their tracks come, whatever page
+//! shows then, while the artist's page is on the stack (`ArtistViewModel.play` in
+//! `viewModelScope`).
+//!
+//! What plays is kept on the device as it plays, and waits, paused where it was, when the app opens
+//! after the system ended it ([`bring_back`]); a book then moves to where the profile is in it on
+//! the server, having perhaps been heard elsewhere since. The device's own media controls hear of
+//! what plays too ([`Device::now_playing`]).
 
 use std::any::Any;
 use std::sync::{Arc, Weak};
 
 use pley_base::Key;
 use pley_core::http::sentence;
-use pley_core::model::{Control, ItemKind, ItemList, ItemSummary, ServerEvent};
-use pley_core::{Api, ApiError, PlayerEngine, Promise, Tasks};
-use pley_player::remote::{Command, RemoteAction, restarts_track};
+use pley_core::model::{Chapter, Control, ItemKind, ItemList, ItemSummary, ServerEvent, left_at};
+use pley_core::store::keys;
+use pley_core::{Announced, Api, ApiError, Cover, Device, Place, PlayerEngine, Promise, Store, Tasks};
+use pley_player::music::{
+    BOOK_BACK_MS, BOOK_FORWARD_MS, MusicKeeper, Repeat, SavedMusic, Step as Way, is_book, nearest_speed, speed_after,
+};
+use pley_player::remote::{Command, RemoteAction};
 use pley_player::{MusicSession, NowPlaying, PlayerEnv};
 use pley_shell::{AppCx, BackgroundSession, CastTracks};
 use pley_ui::Ui;
 
+use crate::late_engine::LateEngine;
 use crate::pages::{self, SEEK_STEP_MS};
 
 /// How often the engine is asked for news while a track opens, and for how long at most. The
@@ -31,6 +40,13 @@ const OPENING_POLL_MS: i64 = 250;
 const OPENING_POLL_FOR_MS: i64 = 10_000;
 /// A track's end is looked for this long after the clock says it comes.
 const END_SLACK_MS: i64 = 20;
+/// How often the place in a playing track is kept, at least.
+const KEEP_EVERY_MS: i64 = 15_000;
+/// Places in a part this close are the same: what the device kept and what it last told the server
+/// differ by a report's lag.
+const SAME_PLACE_MS: i64 = 2_000;
+/// The width of the cover the device's media controls show.
+const COVER_PX: u32 = 480;
 
 /// An answer from the server.
 type Asked<T> = Promise<Result<T, ApiError>>;
@@ -116,20 +132,41 @@ pub struct MusicPlayer {
     /// Pause came while the track was starting: it pauses as soon as it plays. The session would
     /// start the track over (or let it play); Android's player opens it paused.
     hold: bool,
-    /// The music gave way at this place. The TV's engine has let go of the track and says 0, so
-    /// this is what shows, seeks move it (it stays paused) and Play starts there.
-    held_at: Option<i64>,
-    /// Play went on from `held_at`, which shows until the track plays.
-    resuming: bool,
-    /// The music gave way while a track was starting, which may still come and play.
-    late_start: bool,
     /// Since when the track opening now has been (the engine is asked for news meanwhile).
     opening_since: Option<i64>,
     gathering: Option<Gathering>,
     gathered: Option<(u64, Gathered)>,
     tickets: u64,
     now_ms: i64,
+    /// Keeps what plays on the device; none in a test that doesn't look.
+    keeper: Option<MusicKeeper>,
+    /// What was kept last ([`MusicPlayer::keeps`]), and when.
+    kept: Option<Keeps>,
+    kept_ms: i64,
+    /// The track moved: its place is kept at once.
+    moved: bool,
+    /// Where the books' speed is kept.
+    speeds: Option<(Store, Tasks)>,
+    /// The device, what it was last told plays, and the server its covers come from.
+    device: Option<Arc<dyn Device>>,
+    announced: Announced,
+    api: Option<Api>,
+    /// The cover of the track with this id.
+    cover: Option<(i64, Option<Cover>)>,
+    catching_up: Option<CatchingUp>,
 }
+
+/// A book brought back, while the server is asked where the profile is in it.
+struct CatchingUp {
+    /// The part the server has the profile in.
+    place: Asked<Option<ItemSummary>>,
+    /// Where it waits: the part's place in the queue, and the place in the part.
+    at: (usize, i64),
+}
+
+/// What of the music is kept at once when it changes: the queue's version, the track's place in it,
+/// what repeats, and whether it plays.
+type Keeps = (u64, usize, Repeat, bool);
 
 impl MusicPlayer {
     /// A music player on `engine`, the TV's media pipeline.
@@ -137,15 +174,38 @@ impl MusicPlayer {
         MusicPlayer {
             session: MusicSession::new(env, engine),
             hold: false,
-            held_at: None,
-            resuming: false,
-            late_start: false,
             opening_since: None,
             gathering: None,
             gathered: None,
             tickets: 0,
             now_ms: 0,
+            keeper: None,
+            kept: None,
+            kept_ms: 0,
+            moved: false,
+            speeds: None,
+            device: None,
+            announced: Announced::default(),
+            api: None,
+            cover: None,
+            catching_up: None,
         }
+    }
+
+    /// Keeps what plays with `keeper` and the books' speed in `store`.
+    pub fn kept(mut self, keeper: Option<MusicKeeper>, store: Store, tasks: Tasks) -> Self {
+        if let Some(speed) = store.get::<f32>(keys::BOOK_SPEED) {
+            self.session.set_book_speed(nearest_speed(speed));
+        }
+        self.keeper = keeper;
+        self.speeds = Some((store, tasks));
+        self
+    }
+
+    /// Tells `device` what plays, with covers from `api`'s server.
+    pub fn told(mut self, device: Arc<dyn Device>, api: Option<Api>) -> Self {
+        (self.device, self.api) = (Some(device), api);
+        self
     }
 
     /// The session underneath.
@@ -168,6 +228,17 @@ impl MusicPlayer {
         self.session.list()
     }
 
+    /// Whether what plays is a book.
+    pub fn book(&self) -> bool {
+        is_book(self.session.list())
+    }
+
+    /// The chapter playing and its place in the part; none in music.
+    pub fn chapter(&self) -> Option<(usize, &Chapter)> {
+        let at = self.session.now_playing()?.chapter?;
+        self.session.chapters().get(at).map(|c| (at, c))
+    }
+
     /// Changes with every change of what shows.
     pub fn version(&self) -> u64 {
         self.session.version()
@@ -175,7 +246,7 @@ impl MusicPlayer {
 
     /// Where the track is: the place it gave way at, while it waits there.
     pub fn position_ms(&self) -> i64 {
-        self.held_at.unwrap_or_else(|| self.session.position_ms())
+        self.session.position_ms()
     }
 
     /// The track's length.
@@ -191,31 +262,29 @@ impl MusicPlayer {
     /// Whether the track playing is marked as playing on the pages: it plays or is about to
     /// (Android's `playingTrack`: playing or loading).
     pub fn marks_playing(&self) -> bool {
-        self.session.now_playing().is_some_and(|n| n.playing || (n.loading && n.error.is_none() && !self.given_way()))
+        self.session.now_playing().is_some_and(|n| n.playing || (n.loading && n.error.is_none()))
     }
 
     /// Whether Play/Pause shows Pause: it plays or is about to, as Android's does (a Pause asked
     /// for during the start shows once the track is ready).
     pub fn shows_pause(&self) -> bool {
-        !self.given_way() && self.session.now_playing().is_some_and(pages::shows_pause)
+        self.session.now_playing().is_some_and(pages::shows_pause)
     }
 
-    /// Now Playing's status line, and whether it reports a failure: no "Loading…" while it waits
-    /// where it gave way.
+    /// Now Playing's status line, and whether it reports a failure.
     pub fn status(&self) -> (String, bool) {
-        let n = self.session.now_playing();
-        let loading = n.is_some_and(|n| n.loading) && !self.given_way();
-        pages::status(n.and_then(|n| n.error), loading)
+        self.session.now_playing().map(pages::status).unwrap_or_default()
     }
 
     /// Whether the track is starting: the engine hasn't played it yet.
     fn starting(&self) -> bool {
-        self.session.now_playing().is_some_and(|n| n.loading && !n.playing && n.error.is_none() && !n.ended)
+        self.session.starting()
     }
 
-    /// Whether the music gave way and waits at [`MusicPlayer::position_ms`].
-    fn given_way(&self) -> bool {
-        self.held_at.is_some() && !self.resuming
+    /// The track that is starting opens paused, or plays after all.
+    fn hold(&mut self, on: bool) {
+        self.hold = on;
+        self.session.open_paused(on);
     }
 
     /// Plays `tracks` from `at` (shuffled with `at` first); an artist's Play still on its way gives
@@ -227,17 +296,16 @@ impl MusicPlayer {
     /// [`MusicPlayer::play`], `from_ms` into the first track.
     pub fn play_from(&mut self, tracks: Vec<ItemSummary>, at: usize, shuffle: bool, from_ms: i64) {
         self.gathering = None;
-        self.forget_place();
+        self.catching_up = None;
+        self.hold = false;
         self.session.play_from(tracks, at, shuffle, from_ms);
     }
 
     /// Play/Pause: plays or pauses; during a track's start, the start opens paused (or plays
     /// again); after giving way, plays from where it was.
     pub fn toggle(&mut self) {
-        if let Some(at) = self.held_at.filter(|_| !self.resuming) {
-            self.resume(at);
-        } else if self.starting() {
-            self.hold = !self.hold;
+        if self.starting() {
+            self.hold(!self.hold);
         } else {
             self.session.toggle();
         }
@@ -245,73 +313,100 @@ impl MusicPlayer {
 
     /// The remote's Play: plays, never pauses.
     pub fn press_play(&mut self) {
-        if let Some(at) = self.held_at.filter(|_| !self.resuming) {
-            self.resume(at);
-        } else if self.starting() {
-            self.hold = false;
-        } else if !self.session.now_playing().is_some_and(|n| n.playing) {
-            self.session.toggle();
+        if self.starting() {
+            self.hold(false);
+        } else {
+            self.session.resume();
         }
     }
 
     /// The remote's Pause: pauses, or opens a starting track paused.
     pub fn press_pause(&mut self) {
-        if self.given_way() {
-            return;
-        }
         if self.starting() {
-            self.hold = true;
+            self.hold(true);
         } else {
             self.session.pause();
         }
     }
 
-    /// The next track, playing.
+    /// The next track, playing; or a book's next chapter, playing or paused as it was.
     pub fn next(&mut self) {
-        if self.session.now_playing().is_some_and(|n| n.index + 1 < n.count) {
-            self.forget_place();
-            self.session.next();
-        }
+        self.went(MusicSession::go_next);
     }
 
     /// The track before; this one from its start when past 3 s, or the first. Waiting where it
-    /// gave way, it goes to the start and keeps waiting, as Android's paused player does.
+    /// gave way, it goes to the start and keeps waiting, as Android's paused player does. A book
+    /// goes by its chapters so.
     pub fn previous(&mut self) {
-        let Some(index) = self.session.now_playing().map(|n| n.index) else { return };
-        if let Some(at) = self.held_at {
-            if !restarts_track(at, index) {
-                self.forget_place();
-                self.session.jump_to(index - 1);
-            } else {
-                self.held_at = Some(0);
-                if self.resuming {
-                    self.session.seek_to(0);
-                }
+        self.went(MusicSession::go_previous);
+    }
+
+    /// Whether the track is paused, rather than starting, over or failed: a move that needs a new
+    /// session opens it paused too.
+    fn paused(&self) -> bool {
+        self.session.now_playing().is_some_and(|n| !n.playing && !n.loading && n.error.is_none() && !n.ended)
+    }
+
+    /// Goes to another track, which plays, or moves within this one.
+    fn went(&mut self, go: impl FnOnce(&mut MusicSession) -> Way) {
+        let paused = self.paused();
+        match go(&mut self.session) {
+            Way::Track => self.hold = false,
+            Way::Within(_) => {
+                self.moved = true;
+                self.hold |= paused && self.starting();
             }
-            return;
+            Way::None => {}
         }
-        self.session.previous();
-        if self.session.now_playing().is_none_or(|n| n.index != index) {
-            self.hold = false;
+    }
+
+    /// A book's back 15 seconds.
+    pub fn back(&mut self) {
+        self.skip(-BOOK_BACK_MS);
+    }
+
+    /// A book's forward 30 seconds.
+    pub fn forward(&mut self) {
+        self.skip(BOOK_FORWARD_MS);
+    }
+
+    /// Moves `step` ms from where the track is, within it.
+    fn skip(&mut self, step: i64) {
+        self.seek_to(pages::seek_target(self.position_ms(), step, self.duration_ms()));
+    }
+
+    /// The speed books play at.
+    pub fn book_speed(&self) -> f32 {
+        self.session.book_speed()
+    }
+
+    /// Books play at the next of the speeds offered, from now on and in the app's next starts.
+    pub fn next_speed(&mut self) {
+        let speed = speed_after(self.session.book_speed());
+        if self.session.set_book_speed(speed)
+            && let Some((store, tasks)) = &self.speeds
+        {
+            let store = store.clone();
+            tasks.detach_store(move || {
+                if let Err(e) = store.set(keys::BOOK_SPEED, &speed) {
+                    log::warn!("the books' speed not saved: {e}");
+                }
+            });
         }
     }
 
     /// The track at `position` of the queue, playing.
     pub fn jump_to(&mut self, position: usize) {
-        self.forget_place();
+        self.hold = false;
         self.session.jump_to(position);
     }
 
     /// Moves to `ms` of the track; where it gave way, it keeps waiting there.
     pub fn seek_to(&mut self, ms: i64) {
-        let ms = ms.max(0);
-        if let Some(held) = &mut self.held_at {
-            *held = ms;
-            if !self.resuming {
-                return;
-            }
-        }
-        self.session.seek_to(ms);
+        self.moved = true;
+        let paused = self.paused();
+        self.session.seek_to(ms.max(0));
+        self.hold |= paused && self.starting();
     }
 
     /// Shuffle on (the track playing first) or off.
@@ -319,50 +414,96 @@ impl MusicPlayer {
         self.session.set_shuffle(on);
     }
 
-    /// Plays on from `at` after giving way: a new session there (the session has none then).
-    fn resume(&mut self, at: i64) {
-        self.resuming = true;
-        self.late_start = false;
-        self.hold = false;
-        self.session.seek_to(at);
+    /// What plays again once it ends: the queue, the track or nothing.
+    pub fn set_repeat(&mut self, repeat: Repeat) {
+        self.session.set_repeat(repeat);
     }
 
-    /// Another track starts: what was kept for this one goes.
-    fn forget_place(&mut self) {
-        self.held_at = None;
-        self.resuming = false;
-        self.late_start = false;
-        self.hold = false;
+    /// Makes what was `saved` wait where it was, paused, as after giving way. For a book, `place`
+    /// says the part to hear next, where the profile left it, once the server answers.
+    fn cue(&mut self, saved: SavedMusic, place: Option<Asked<Option<ItemSummary>>>) {
+        let at = (saved.index, saved.position_ms);
+        self.session.cue(saved);
+        self.kept = self.keeps();
+        self.catching_up = place.map(|place| CatchingUp { place, at });
     }
 
-    /// Carries out what was asked for once the engine plays: the pause asked for during the start,
-    /// the place given up once playing again, and giving way again if a start from before comes.
+    /// A book brought back goes to where the profile is in it on the server, when that is
+    /// elsewhere, unless anything has happened to it since.
+    fn catch_up(&mut self) {
+        let Some(CatchingUp { place, at }) = &mut self.catching_up else { return };
+        let Some(answer) = answer(place) else { return };
+        let at = *at;
+        self.catching_up = None;
+        let waits = self.session.now_playing().is_some_and(|n| (n.index, self.session.position_ms()) == at);
+        let Some(part) = answer.ok().flatten().filter(|_| waits && self.session.given_way()) else { return };
+        let Some(index) = self.session.list().iter().position(|p| p.id == part.id) else { return };
+        let place = left_at(&part);
+        if index != at.0 || (place - at.1).abs() >= SAME_PLACE_MS {
+            self.moved = true;
+            self.session.wait_at(index, place);
+        }
+    }
+
+    /// Carries out the pause asked for during the track's start once the engine plays it.
     fn keep_wishes(&mut self) {
-        let Some(n) = self.session.now_playing() else {
-            self.forget_place();
-            return;
-        };
-        let (playing, loading, failed) = (n.playing, n.loading, n.error.is_some());
-        if playing && self.late_start && self.given_way() {
-            let at = self.session.position_ms();
-            self.session.yield_to_video();
-            self.held_at = Some(at);
-            self.late_start = false;
+        if !self.hold {
             return;
         }
-        if self.hold && playing {
-            self.hold = false;
+        let (due, waits) = self
+            .session
+            .now_playing()
+            .map_or((false, false), |n| (n.playing || n.error.is_some(), n.loading && n.error.is_none()));
+        if due {
+            // On a track that can't be played, the next one waits too.
             self.session.pause();
-        } else if self.hold && (!loading || failed) {
-            self.hold = false;
         }
-        if self.resuming && playing {
-            self.held_at = None;
-            self.resuming = false;
-        } else if self.resuming && failed {
-            // Play tries again from the place.
-            self.resuming = false;
+        self.hold = waits && !due;
+    }
+
+    fn keeps(&self) -> Option<Keeps> {
+        let n = self.session.now_playing()?;
+        Some((self.session.queue().version(), n.index, n.repeat, self.shows_pause()))
+    }
+
+    /// Keeps the queue as it changes and the place in it as it moves, for the app's next start.
+    fn keep(&mut self) {
+        let keeps = self.keeps();
+        let due = keeps.is_some_and(|k| k.3) && self.now_ms >= self.kept_ms + KEEP_EVERY_MS;
+        if keeps.is_none() || !(self.moved || due || keeps != self.kept) {
+            return;
         }
+        let at = self.position_ms();
+        if let Some(keeper) = &mut self.keeper {
+            keeper.keep(self.session.queue(), at);
+        }
+        (self.kept, self.kept_ms, self.moved) = (keeps, self.now_ms, false);
+    }
+
+    /// Tells the device's media controls what plays and how far it is, when that changed.
+    fn tell(&mut self) {
+        let Some(device) = &self.device else { return };
+        let Some(n) = self.session.now_playing() else { return self.announced.end() };
+        let (title, byline) = pages::words(&n.track, self.chapter());
+        if self.cover.as_ref().is_none_or(|(id, _)| *id != n.track.id) {
+            let cover = self.api.as_ref().zip(pages::cover_of(&n.track));
+            let cover = cover.map(|(api, path)| Cover { url: api.image_url(&path, COVER_PX), from: api.fetcher() });
+            self.cover = Some((n.track.id, cover));
+        }
+        let what = pley_core::NowPlaying {
+            music: true,
+            title,
+            // Under a track, whose it is; under a book's part, the book.
+            subtitle: n.track.grandparent_title.clone().filter(|_| !self.book()).unwrap_or(byline),
+            paused: !self.shows_pause(),
+            next: n.has_next,
+            // The first track starts again.
+            previous: true,
+            skips: true,
+            cover: self.cover.as_ref().and_then(|(_, cover)| cover.clone()),
+        };
+        self.announced.play(device, what);
+        self.announced.at(Place { at_ms: self.session.position_ms(), of_ms: self.session.duration_ms() });
     }
 
     fn gather_on(&mut self) {
@@ -393,12 +534,12 @@ impl MusicPlayer {
     fn next_wake(&self, now_ms: i64) -> Option<i64> {
         let own = self.session.next_wake();
         let news = self.session.now_playing().and_then(|n| {
-            if n.error.is_some() || n.ended || self.given_way() {
+            if n.error.is_some() || n.ended || self.session.given_way() {
                 None
             } else if n.playing {
                 let duration = self.session.duration_ms();
-                let left = duration - self.session.position_ms();
-                (duration > 0).then(|| now_ms + left.max(0) + END_SLACK_MS)
+                let left = (duration - self.session.position_ms()).max(0) as f64 / f64::from(self.session.speed());
+                (duration > 0).then(|| now_ms + left.ceil() as i64 + END_SLACK_MS)
             } else {
                 self.opening_since
                     .filter(|since| now_ms - since < OPENING_POLL_FOR_MS)
@@ -419,32 +560,29 @@ impl BackgroundSession for MusicPlayer {
         self.now_ms = now_ms;
         self.session.tick(now_ms);
         self.gather_on();
+        self.catch_up();
         self.keep_wishes();
+        self.keep();
+        // Given way, a video may be what plays: its player says so itself.
+        if !self.session.given_way() {
+            self.tell();
+        }
         self.opening_since = if self.starting() { Some(self.opening_since.unwrap_or(now_ms)) } else { None };
         self.next_wake(now_ms).map(|t| t as f64 / 1000.0)
     }
 
     /// The app went to the background, or a video or a live channel takes the TV's media
     /// pipeline (the TV app's `yieldToVideo`): the music pauses and lets go of its session and the
-    /// pipeline; the queue and the place stay, and Play starts again there. Giving way twice
-    /// keeps the first place: the engine knows none by then.
+    /// pipeline; the queue and the place stay, and Play starts again there.
     fn pause(&mut self) {
-        let Some(ended) = self.session.now_playing().map(|n| n.ended) else { return };
-        if self.given_way() {
-            return;
-        }
-        let late = self.starting();
-        let at = self.held_at.unwrap_or_else(|| self.session.position_ms());
+        self.announced.end();
         self.session.yield_to_video();
         self.hold = false;
-        self.resuming = false;
-        self.late_start = late;
-        // After the queue's end, Play starts the last track over: no place to keep.
-        self.held_at = (!ended).then_some(at);
     }
 
+    /// Playing, or about to: counting down to the next track after one that can't be played too.
     fn playing(&self) -> bool {
-        self.marks_playing() && !self.hold
+        self.shows_pause() && !self.hold
     }
 
     fn play_on(&mut self) {
@@ -452,11 +590,14 @@ impl BackgroundSession for MusicPlayer {
     }
 
     /// The remote's media keys while music has a queue, whatever page shows but a player's: play,
-    /// pause (as Stop does), play/pause, next, previous, ◀◀ and ▶▶ (10 s).
+    /// pause (as Stop does), play/pause, next, previous, ◀◀ and ▶▶ (10 s; in a book as its buttons
+    /// go).
     fn media_keys(&mut self, ui: &mut Ui) -> bool {
         if self.now_playing().is_none() {
             return false;
         }
+        // No player shows: what waits for Play is what the device's controls play.
+        self.tell();
         let mut acted = false;
         if ui.take_key(Key::PlayPause) {
             self.toggle();
@@ -480,9 +621,10 @@ impl BackgroundSession for MusicPlayer {
             self.previous();
             acted = true;
         }
-        for (key, step) in [(Key::FastForward, SEEK_STEP_MS), (Key::Rewind, -SEEK_STEP_MS)] {
+        let (on, back) = if self.book() { (BOOK_FORWARD_MS, BOOK_BACK_MS) } else { (SEEK_STEP_MS, SEEK_STEP_MS) };
+        for (key, step) in [(Key::FastForward, on), (Key::Rewind, -back)] {
             if ui.take_key(key) {
-                self.seek_to(pages::seek_target(self.position_ms(), step, self.duration_ms()));
+                self.skip(step);
                 acted = true;
             }
         }
@@ -490,9 +632,27 @@ impl BackgroundSession for MusicPlayer {
     }
 
     fn end(&mut self) {
+        self.moved = true;
+        self.settle();
         self.gathering = None;
-        self.forget_place();
+        self.catching_up = None;
+        self.hold = false;
         self.session.stop();
+        self.announced.end();
+    }
+
+    fn stop(&mut self) {
+        if let Some(mut keeper) = self.keeper.take() {
+            keeper.forget();
+        }
+        self.end();
+    }
+
+    fn settle(&mut self) {
+        self.keep();
+        if let Some(keeper) = &self.keeper {
+            keeper.settle();
+        }
     }
 
     /// A stop, or the user's remote on another device. The remote acts only while a session
@@ -505,8 +665,9 @@ impl BackgroundSession for MusicPlayer {
             return;
         };
         let starting = self.starting();
+        self.moved = true;
         match self.session.obey(&command) {
-            RemoteAction::Seek(_) | RemoteAction::Next | RemoteAction::Previous => self.forget_place(),
+            RemoteAction::Seek(_) | RemoteAction::Next | RemoteAction::Previous => self.hold = false,
             RemoteAction::Play => self.hold = false,
             // A start counts as playing: Play finds it so.
             RemoteAction::Report if command.command == Control::Play => self.hold = false,
@@ -522,17 +683,56 @@ impl BackgroundSession for MusicPlayer {
 
 /// The app's music player, when music has a queue or played since the app started.
 pub fn music<'a>(cx: &'a mut AppCx) -> Option<&'a mut MusicPlayer> {
+    // Music may start before the server has said who is signed in: it is kept from then on.
+    if cx.music::<MusicPlayer>().is_some_and(|m| m.keeper.is_none())
+        && let Some(keeper) = keeper(cx)
+        && let Some(m) = cx.music::<MusicPlayer>()
+    {
+        (m.keeper, m.kept) = (Some(keeper), None);
+    }
     cx.music::<MusicPlayer>()
+}
+
+/// What keeps the music of the profile signed in; none until it is known.
+fn keeper(cx: &AppCx) -> Option<MusicKeeper> {
+    let state = &cx.state;
+    let (server, profile) = state.server().zip(state.profile())?;
+    Some(MusicKeeper::new(state.snapshots().clone(), server, profile, cx.tasks().clone()))
 }
 
 /// The app's music player, made the first time; none without a server to play from.
 fn player<'a>(cx: &'a mut AppCx) -> Option<&'a mut MusicPlayer> {
     if cx.music::<MusicPlayer>().is_none() {
-        let env = cx.player_env()?;
         let engine = cx.device().engine();
-        cx.set_music(Box::new(MusicPlayer::new(env, engine)));
+        make(cx, engine)?;
     }
-    cx.music::<MusicPlayer>()
+    music(cx)
+}
+
+/// Makes the app's music player on `engine`, keeping what the profile signed in now plays.
+fn make(cx: &mut AppCx, engine: Box<dyn PlayerEngine>) -> Option<()> {
+    let env = cx.player_env()?;
+    let (store, tasks, device) = (cx.store().clone(), cx.tasks().clone(), cx.device().clone());
+    let player = MusicPlayer::new(env, engine).kept(keeper(cx), store, tasks).told(device, cx.api().cloned());
+    cx.set_music(Box::new(player));
+    Some(())
+}
+
+/// Makes what was `saved` of the music or the book that played as the app was last ended wait,
+/// paused where it was, in the app's music player: the rail has Now Playing, and Play starts it
+/// there. The TV's player isn't made until then.
+pub fn bring_back(cx: &mut AppCx, saved: SavedMusic) {
+    if cx.music::<MusicPlayer>().is_some() {
+        return;
+    }
+    let book = saved.tracks.first().filter(|_| is_book(&saved.tracks)).and_then(|p| p.parent_id);
+    let place = book.map(|id| cx.spawn(move |api| api.on_deck(id)));
+    let engine = LateEngine::new(cx.device().clone());
+    if make(cx, Box::new(engine)).is_some()
+        && let Some(m) = cx.music::<MusicPlayer>()
+    {
+        m.cue(saved, place);
+    }
 }
 
 /// The track playing (or paused) and whether the pages mark it as playing.

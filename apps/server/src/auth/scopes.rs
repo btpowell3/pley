@@ -263,6 +263,14 @@ pub const APP_ROUTES: &[(&str, &str, Need)] = &[
     ("DELETE", "/api/live/sessions/{session}", Need::Scope(Play)),
     ("PUT", "/api/live/channels/{id}/favorite", Need::Scope(Play)),
     ("DELETE", "/api/live/channels/{id}/favorite", Need::Scope(Play)),
+    ("GET", "/api/live/recordings", Need::Scope(Play)),
+    ("POST", "/api/live/recordings", Need::Scope(Play)),
+    ("PUT", "/api/live/recordings/{id}", Need::Scope(Play)),
+    ("DELETE", "/api/live/recordings/{id}", Need::Scope(Play)),
+    ("GET", "/api/live/rules", Need::Scope(Play)),
+    ("POST", "/api/live/rules", Need::Scope(Play)),
+    ("PUT", "/api/live/rules/{id}", Need::Scope(Play)),
+    ("DELETE", "/api/live/rules/{id}", Need::Scope(Play)),
     // what Automatic knows of the network, and a speed test of it
     ("GET", "/api/playback/network", Need::Scope(Play)),
     ("PUT", "/api/playback/network", Need::Scope(Play)),
@@ -463,7 +471,7 @@ mod tests {
     fn every_app_route_is_on_a_real_path() {
         // Whether each names a route of api/mod.rs is checked by
         // tests/app_tokens.rs, which reads it.
-        assert_eq!(APP_ROUTES.len(), 139);
+        assert_eq!(APP_ROUTES.len(), 147);
         for (i, (method, path, _)) in APP_ROUTES.iter().enumerate() {
             assert!(["GET", "POST", "PUT", "PATCH", "DELETE"].contains(method), "{method} {path}");
             assert!(path.starts_with("/api/") && !path.ends_with('/'), "{path}");

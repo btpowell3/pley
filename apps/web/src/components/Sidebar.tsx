@@ -113,8 +113,9 @@ function SidebarContent({
   const libs = useLibraries();
   const live = useLiveSummary();
   const [sorting, setSorting] = useState(false);
-  // Shown once it has channels; administrators set it up in Settings.
-  const showLive = live.data?.available ?? false;
+  // Shown once it has channels, or recordings to play without them;
+  // administrators set it up in Settings.
+  const showLive = (live.data?.available ?? false) || (live.data?.has_recordings ?? false);
   const canSort = !collapsed && (libs.data?.length ?? 0) > 1;
   const canAdd = !!libs.data && libs.data.length === 0 && user.is_admin;
   // Each tip only while its control shows, so one can't stay up after its control goes.

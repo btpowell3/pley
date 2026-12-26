@@ -1,6 +1,7 @@
 //! Every page's screen: each screen crate's factory (`fn(&Route, &mut AppCx) ->
 //! Option<Box<dyn Screen>>`) goes into the registry here; a route no factory draws shows the
-//! shell's placeholder. Music a remote casts plays in the music screens' player.
+//! shell's placeholder. Music a remote casts plays in the music screens' player, where what played
+//! as the app was last ended waits too.
 
 use pley_shell::Registry;
 
@@ -20,7 +21,8 @@ pub fn registry() -> Registry {
         .add(pley_storage::screen)
         .add(pley_player_ui::screen)
         .tile_actions(pley_item::tile_actions)
-        .cast_music(pley_music::cast);
+        .cast_music(pley_music::cast)
+        .bring_back_music(pley_music::bring_back);
     screens
 }
 

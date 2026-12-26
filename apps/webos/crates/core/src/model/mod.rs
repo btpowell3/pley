@@ -14,6 +14,7 @@
 //! requests.
 
 mod account;
+mod book;
 mod caps;
 mod error;
 mod events;
@@ -25,6 +26,7 @@ mod playback;
 mod requests;
 
 pub use account::*;
+pub use book::*;
 pub use caps::*;
 pub use error::*;
 pub use events::*;

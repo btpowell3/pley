@@ -10,6 +10,7 @@
 use std::collections::BTreeMap;
 use std::io;
 
+use pley_base::{Product, product};
 use pley_i18n::{DateFormat, TimeFormat};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -249,6 +250,84 @@ impl PassthroughChoices {
     }
 }
 
+/// When the display follows a video's frame rate, where the device can switch it
+/// ([`crate::Device::matches_frame_rate`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FrameRateMatching {
+    /// For videos of 10 minutes or more: a trailer or a clip isn't worth the screen going blank
+    /// while the TV switches.
+    #[default]
+    Auto,
+    Always,
+    Off,
+}
+
+impl FrameRateMatching {
+    /// In Settings' order.
+    pub const ALL: [FrameRateMatching; 3] =
+        [FrameRateMatching::Auto, FrameRateMatching::Always, FrameRateMatching::Off];
+
+    /// The shortest video Auto switches for.
+    pub const AUTO_FROM_MS: u64 = 10 * 60 * 1000;
+
+    /// Whether the display follows a video this long; one whose length isn't known counts as
+    /// short.
+    pub fn follows(self, duration_ms: Option<u64>) -> bool {
+        match self {
+            FrameRateMatching::Auto => duration_ms.is_some_and(|d| d >= FrameRateMatching::AUTO_FROM_MS),
+            FrameRateMatching::Always => true,
+            FrameRateMatching::Off => false,
+        }
+    }
+
+    /// The name Settings shows.
+    pub fn label(self) -> &'static str {
+        match self {
+            FrameRateMatching::Auto => pley_i18n::t!("settings.playback.refresh.auto"),
+            FrameRateMatching::Always => pley_i18n::t!("settings.playback.refresh.always"),
+            FrameRateMatching::Off => pley_i18n::t!("settings.playback.refresh.off"),
+        }
+    }
+}
+
+/// What Home shows above its rows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HomeBanner {
+    /// The title to go on with, and it stays: what Pley for LG TV has always shown.
+    Resume,
+    /// New titles, My List's and top rated ones, turning by themselves.
+    Featured,
+    /// Home opens on its rows.
+    Off,
+}
+
+impl HomeBanner {
+    /// In Settings' order.
+    pub const ALL: [HomeBanner; 3] = [HomeBanner::Resume, HomeBanner::Featured, HomeBanner::Off];
+
+    /// The name Settings shows.
+    pub fn label(self) -> &'static str {
+        match self {
+            HomeBanner::Resume => pley_i18n::t!("settings.display.banner.resume"),
+            HomeBanner::Featured => pley_i18n::t!("settings.display.banner.featured"),
+            HomeBanner::Off => pley_i18n::t!("settings.display.banner.off"),
+        }
+    }
+}
+
+impl Default for HomeBanner {
+    /// An LG TV keeps the banner it has always had; elsewhere there is none until it is turned
+    /// on, as on Android TV.
+    fn default() -> HomeBanner {
+        match product() {
+            Product::Lg => HomeBanner::Resume,
+            Product::Xbox => HomeBanner::Off,
+        }
+    }
+}
+
 /// A theme and an accent, by their ids in `packages/themes/themes.json`; no accent for the theme's
 /// own. Midnight in its own accent by default.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -276,12 +355,19 @@ pub struct Settings {
     pub playback_details: bool,
     /// Which surround formats are sent as they are; feeds the capability report.
     pub passthrough: PassthroughChoices,
+    /// Dolby Vision plays as HDR10 where the device lets one choose
+    /// ([`crate::Device::dolby_vision_choice`]); feeds the capability report.
+    pub without_dolby_vision: bool,
+    pub match_frame_rate: FrameRateMatching,
     pub subtitle_size: SubtitleSize,
     pub subtitle_background: SubtitleBackground,
     pub subtitle_font: SubtitleFont,
     pub subtitle_position: SubtitlePosition,
+    pub home_banner: HomeBanner,
     /// No zooming, sliding or fading: things change in place.
     pub reduce_motion: bool,
+    /// The box that counts frames, at the top while something moves.
+    pub show_frame_rate: bool,
     /// How dates are written, apart from the language: Automatic until one is picked.
     #[serde(with = "date_format_id")]
     pub date_format: DateFormat,
@@ -305,11 +391,15 @@ impl Default for Settings {
             autoplay_next: true,
             playback_details: false,
             passthrough: PassthroughChoices::default(),
+            without_dolby_vision: false,
+            match_frame_rate: FrameRateMatching::Auto,
             subtitle_size: SubtitleSize::Normal,
             subtitle_background: SubtitleBackground::None,
             subtitle_font: SubtitleFont::Sans,
             subtitle_position: SubtitlePosition::Bottom,
+            home_banner: HomeBanner::default(),
             reduce_motion: false,
+            show_frame_rate: false,
             date_format: DateFormat::Auto,
             time_format: TimeFormat::Auto,
             themes: BTreeMap::new(),
@@ -387,11 +477,15 @@ impl Settings {
                 field(p, key, slot);
             }
         }
+        field(map, "without_dolby_vision", &mut s.without_dolby_vision);
+        field(map, "match_frame_rate", &mut s.match_frame_rate);
         field(map, "subtitle_size", &mut s.subtitle_size);
         field(map, "subtitle_background", &mut s.subtitle_background);
         field(map, "subtitle_font", &mut s.subtitle_font);
         field(map, "subtitle_position", &mut s.subtitle_position);
+        field(map, "home_banner", &mut s.home_banner);
         field(map, "reduce_motion", &mut s.reduce_motion);
+        field(map, "show_frame_rate", &mut s.show_frame_rate);
         if let Some(f) = map.get("date_format").and_then(Value::as_str).and_then(DateFormat::from_id) {
             s.date_format = f;
         }

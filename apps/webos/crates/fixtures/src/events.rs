@@ -18,6 +18,7 @@ use serde_json::json;
 
 use crate::cast::{self, MAX_RECEIVERS};
 use crate::http::{Body, Response, lock};
+use crate::ids;
 use crate::server::{Answer, Cx};
 
 /// An event the server sends (docs/API.md, "Events").
@@ -86,6 +87,8 @@ pub enum ServerEvent {
     },
     LiveChannelsChanged,
     LiveTunersChanged,
+    /// The recordings changed ([`crate::FixtureServer::set_live_recordings`] sends it).
+    LiveRecordingsChanged,
     /// To each viewer a take-over ended: the channel, and why.
     LiveTakenOver {
         session_id: String,
@@ -95,6 +98,17 @@ pub enum ServerEvent {
 }
 
 impl ServerEvent {
+    /// The library it is about, when it is about one.
+    fn library(&self) -> Option<i64> {
+        match self {
+            ServerEvent::ScanStarted { library_id }
+            | ServerEvent::ScanProgress { library_id, .. }
+            | ServerEvent::ScanFinished { library_id, .. }
+            | ServerEvent::LibraryChanged { library_id } => Some(*library_id),
+            _ => None,
+        }
+    }
+
     /// The event's `data:` JSON.
     pub fn to_json(&self) -> String {
         let value = match self {
@@ -155,6 +169,7 @@ impl ServerEvent {
             }
             ServerEvent::LiveChannelsChanged => json!({ "type": "live_channels_changed" }),
             ServerEvent::LiveTunersChanged => json!({ "type": "live_tuners_changed" }),
+            ServerEvent::LiveRecordingsChanged => json!({ "type": "live_recordings_changed" }),
             ServerEvent::LiveTakenOver { session_id, channel_id, message } => json!({
                 "type": "live_taken_over", "session_id": session_id, "channel_id": channel_id, "message": message,
             }),
@@ -174,6 +189,8 @@ struct Subscriber {
     tx: Sender<Message>,
     /// The device it makes a receiver of casts while it is open.
     receiver: Option<cast::Receiver>,
+    /// Its app shows audiobooks: it hears of their library too.
+    books: bool,
 }
 
 /// The open event streams, in the order they opened.
@@ -187,7 +204,7 @@ impl EventHub {
     /// A stream of `profile`'s, as `receiver` when it names one: past the most a profile has, it
     /// still gets its events but isn't one. A receiver new, or described anew, sends
     /// `sessions_changed`, for the profile's remotes to list devices again.
-    fn subscribe(&self, profile: i64, receiver: Option<cast::Receiver>) -> (u64, Receiver<Message>) {
+    fn subscribe(&self, profile: i64, receiver: Option<cast::Receiver>, books: bool) -> (u64, Receiver<Message>) {
         let (tx, rx) = mpsc::channel();
         let id = self.next.fetch_add(1, Ordering::Relaxed);
         let changed = {
@@ -202,7 +219,7 @@ impl EventHub {
             });
             let changed =
                 receiver.as_ref().is_some_and(|r| theirs.iter().rev().find(|t| t.id == r.id).is_none_or(|t| *t != r));
-            subscribers.push(Subscriber { id, profile, tx, receiver });
+            subscribers.push(Subscriber { id, profile, tx, receiver, books });
             changed
         };
         if changed {
@@ -251,9 +268,9 @@ impl EventHub {
             .find_map(|s| s.receiver.clone().filter(|r| r.id == id))
     }
 
-    /// Sends `event` to every stream.
+    /// Sends `event` to every stream, one of the audiobooks library to those of apps that show them.
     pub fn emit(&self, event: &ServerEvent) {
-        self.emit_text(event.to_json(), None);
+        self.send(event.to_json(), |s| s.books || event.library() != Some(ids::AUDIOBOOKS));
     }
 
     /// Sends `event` to the streams of `profile` only.
@@ -262,11 +279,14 @@ impl EventHub {
     }
 
     pub fn emit_text(&self, text: String, profile: Option<i64>) {
+        self.send(text, |s| profile.is_none_or(|p| p == s.profile));
+    }
+
+    /// Sends `text` to the streams `to` picks.
+    fn send(&self, text: String, to: impl Fn(&Subscriber) -> bool) {
         let text: Arc<str> = text.into();
-        for s in lock(&self.subscribers).iter() {
-            if profile.is_none_or(|p| p == s.profile) {
-                let _ = s.tx.send(Message::Data(text.clone()));
-            }
+        for s in lock(&self.subscribers).iter().filter(|s| to(s)) {
+            let _ = s.tx.send(Message::Data(text.clone()));
         }
     }
 
@@ -302,7 +322,7 @@ pub(crate) fn stream(cx: &Cx<'_>) -> Answer {
     let hub = cx.shared.events.clone();
     let clock = cx.shared.options.clock.clone();
     let keep_alive = cx.shared.options.keep_alive;
-    let (id, rx) = hub.subscribe(caller.profile, cast::Receiver::of(cx));
+    let (id, rx) = hub.subscribe(caller.profile, cast::Receiver::of(cx), cx.books());
     let subscription = Subscription { hub, id };
     let run = move |out: &mut crate::http::ChunkWriter<'_>| {
         let _subscription = subscription;

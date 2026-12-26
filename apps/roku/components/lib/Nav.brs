@@ -9,6 +9,7 @@ function navScreen(name as string) as string
         home: "HomeScreen",
         live: "LiveTvScreen",
         livePlayer: "LivePlayerScreen",
+        recordingShow: "RecordingShowScreen",
         library: "LibraryScreen",
         show: "ShowScreen",
         details: "DetailsScreen",

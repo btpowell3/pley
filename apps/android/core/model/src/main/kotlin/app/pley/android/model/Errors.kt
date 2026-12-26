@@ -33,9 +33,10 @@ data class ApiErrorBody(
  * A connection of a live source whose connections are all in use (a
  * `409`'s `connections`): the channel it watches, who watches it
  * ([watchers]: named to administrators only), how many ([people]),
- * whether only you do, on another device ([yours]), and whether you may
+ * whether only you do, on another device ([yours]), whether a scheduled
+ * recording holds it, watched or not ([recording]), and whether you may
  * take it over ([canTakeOver]: it's yours, or you're an administrator and
- * nobody watching it is).
+ * nobody watching it is; never a recording's).
  */
 @Serializable
 data class BusyConnection(
@@ -44,5 +45,6 @@ data class BusyConnection(
     val watchers: List<String> = emptyList(),
     val people: Int = 0,
     val yours: Boolean = false,
+    val recording: Boolean = false,
     val canTakeOver: Boolean = false,
 )

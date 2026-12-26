@@ -2,7 +2,8 @@
   "title": "TV en vivo",
   "tabs": {
     "guide": "Guía",
-    "channels": "Canales"
+    "channels": "Canales",
+    "recordings": "Grabaciones"
   },
   "page": {
     "failed": "No se pudo cargar la TV en vivo",
@@ -19,6 +20,17 @@
     "noneFavoritesBody": "Mantén OK sobre un canal y añádelo a tus favoritos para encontrarlo aquí.",
     "noneRecentTitle": "Aún no has visto nada",
     "noneRecentBody": "Aquí aparecen los canales que ves, el más reciente primero."
+  },
+  "recordings": {
+    "recent": "Grabaciones recientes",
+    "shows": "Programas",
+    "films": "Películas",
+    "emptyTitle": "Aún no hay nada grabado",
+    "emptyHint": "Los programas grabados desde la guía de la app web de Pley aparecen aquí.",
+    "didntLoad": "Las grabaciones no se cargaron",
+    "episodes_one": "{{count}} episodio",
+    "episodes_many": "{{count}} episodios",
+    "episodes_other": "{{count}} episodios"
   },
   "categories": {
     "all": "Todos los canales",
@@ -84,6 +96,7 @@
     "connectionsWatching_one": "Su única conexión está ocupada con:",
     "connectionsWatching_many": "Sus {{count}} conexiones están ocupadas con:",
     "connectionsWatching_other": "Sus {{count}} conexiones están ocupadas con:",
+    "recording": "Grabando",
     "takeOver": "Ver aquí en su lugar",
     "noneToTake": "Puedes unirte a un canal que ya se está viendo, o volver a intentarlo cuando se detenga alguno.",
     "andMore_one": "y {{count}} más",

@@ -1,12 +1,13 @@
 //! A title's page: a movie, show, season or episode (Android's `TvItemScreen.kt`, `TvItemHero.kt`,
 //! `TvEpisodes.kt`, `TvDetails.kt`, `TvMediaInfo.kt`, `TvPanels.kt`; the TV app's `item.tsx`).
 //!
-//! Over the title's backdrop: the hero (x 96, y 52: the title, its line, the metadata, the summary,
+//! Over the title's backdrop: the hero (x 96, y 40: the title, its line, the metadata, the summary,
 //! the credits, and the buttons Play or Resume, From start, watched, Audio and subtitles, My List,
-//! Trailer, Add to playlist, More), then the season tabs and episodes, the extras, cast and related
-//! rows, and the details with the versions and media info. The page moves so the focused part sits
-//! on its line (tabs at 218, episodes at 272, other rows' headers and the details at 172), and once
-//! focus leaves the hero an info block takes the top. Down past the last thing that takes focus
+//! Trailer, Add to playlist, More), then the seasons (a row of their posters, or tabs when none has
+//! one of its own) and episodes, the extras, cast and related rows, and the details with the
+//! versions and media info. The page moves so the focused part sits on its line (seasons at 218,
+//! episodes at 272, other rows' headers and the details at 172), and once focus leaves the hero an
+//! info block takes the top. Down past the last thing that takes focus
 //! reads on through the details, 160 dp a step. Side panels choose the version and tracks, rate the
 //! title, go to its show or collections, and act on a tile.
 
@@ -35,23 +36,38 @@ use pley_ui::{Dir, Dirs, Edge, Group, Id, Ui};
 use crate::actions::{Effect, ItemAction, effect, item_actions};
 use crate::common::{self, ArtKind, Change, Elsewhere, TileData, nothing_to_play};
 use crate::page::{
-    self, Choice, Credits, FileInfo, Meta, Picks, Primary, PrimaryKind, TrackChoices, default_season, playing,
+    self, CAPTION_ROOM, Choice, Credits, FileInfo, HeroFit, Meta, Picks, Primary, PrimaryKind, TrackChoices,
+    default_season, hero_fit, playing, season_order, season_posters,
 };
 use crate::request::{self, TitleRequest};
 use crate::words;
 
-/// The hero's top (`HeroTop`).
-const HERO_TOP: f32 = 52.0;
-/// The title's box: the title sits at its bottom (`TitleBox`).
-const TITLE_BOX: f32 = 72.0;
+/// The hero's top, the title's (`HeroTop`): high on the page, so that what follows the buttons (a
+/// show's season posters, the episodes) shows above the screen's bottom edge.
+const HERO_TOP: f32 = 40.0;
 /// The text column's width: x 96 to 560.
 const TEXT_W: f32 = theme::TEXT_COLUMN_END - theme::GUTTER;
-/// The season tabs' line while focus is in the episodes (`TabsTop`).
+/// How wide the title's lines are, the hero's and the info block's (`HeroColumn`).
+const TITLE_W: f32 = 640.0;
+/// How wide the summary's lines are (`SummaryColumn`).
+const SUMMARY_W: f32 = 560.0;
+/// The lines a long title and a long summary have before they are cut.
+const TITLE_LINES: u16 = 3;
+const SUMMARY_LINES: u16 = 3;
+/// The seasons' line, their tabs' or their posters' (`TabsTop`); under tabs, while focus is in the
+/// episodes too.
 const TABS_TOP: f32 = 218.0;
 /// The episode tiles' line (`EpisodeTilesTop`).
 const EPISODES_TOP: f32 = 272.0;
 /// Room kept above the line under the info block (`Clearance`).
 const CLEARANCE: f32 = 12.0;
+/// How long focus rests on a season before it shows: its episodes are asked for ahead
+/// ([`Data::ask_beside`]), so only long enough that a season focus passes over stays out
+/// (`SEASON_REST_MS`).
+const SEASON_REST: f64 = 0.150;
+/// The seasons whose episodes are asked for ahead, by how far they are from the one shown along
+/// the row, nearest first (`WARM_BESIDE`).
+const BESIDE: [isize; 4] = [1, -1, 2, -2];
 /// From the season tabs to the episode tiles: room for the focused tile's growth and ring, and a
 /// gap past them (`TabsToTiles`).
 const TABS_TO_TILES: f32 = 28.0;
@@ -79,6 +95,8 @@ const EXTRAS: u64 = 2;
 const CAST: u64 = 3;
 const RELATED: u64 = 4;
 const DETAILS: u64 = 5;
+/// The seasons' posters, over the episodes.
+const SEASONS: u64 = 6;
 
 /// The answers a page asks for besides the title's own, once its kind is known.
 #[derive(Default)]
@@ -88,11 +106,69 @@ struct Data {
     seasons: Option<Resource<ItemList>>,
     /// The episodes of the season shown.
     episodes: Option<(i64, Resource<ItemList>)>,
+    /// Those of the seasons beside it, asked for ahead: the season focus moves to shows at once.
+    beside: Vec<(i64, Resource<ItemList>)>,
+    /// The season whose neighbors' episodes are all in.
+    asked_beside: Option<i64>,
     related: Option<Resource<ItemList>>,
     collections: Option<Resource<ItemCollections>>,
 }
 
-/// What the info block says of an episode focus rests on: its metadata line in place of the page's,
+/// The episodes of season `id`.
+fn episodes_of(id: i64) -> Resource<ItemList> {
+    Resource::new(Some(snapshot_keys::children(id)), move |api| api.children(id))
+}
+
+impl Data {
+    /// Shows `season`'s episodes: those asked for ahead when they were, asked again if that was a
+    /// while ago, something changed since or they couldn't be had. The season left stays held only with its answer: one
+    /// still being asked for is let go with its request, so moving along the seasons of a slow
+    /// server leaves no requests behind.
+    fn show_season(&mut self, season: i64, now: f64) {
+        let ahead = self.beside.iter().position(|b| b.0 == season).map(|i| self.beside.swap_remove(i));
+        let mut next = ahead.unwrap_or_else(|| (season, episodes_of(season)));
+        if next.1.error().is_some() {
+            next.1.invalidate();
+        }
+        next.1.revalidate(now);
+        self.beside.extend(self.episodes.replace(next).filter(|(_, left)| !left.asking()));
+        self.asked_beside = None;
+    }
+
+    /// Asks for the episodes of the seasons beside the one shown ahead, once its own are in: the
+    /// nearest first, one at a time (`warmBeside`). Only those: each is an answer kept, and the
+    /// next ones are asked for when focus gets to this one's neighbor, which lets go of those left
+    /// behind, answered or not.
+    fn ask_beside(&mut self, cx: &mut AppCx) {
+        let Some(shown) = self.episodes.as_ref().filter(|(_, r)| !r.asking()).map(|e| e.0) else { return };
+        if self.asked_beside == Some(shown) {
+            return;
+        }
+        let Some(seasons) = self.seasons.as_ref().and_then(|r| r.value()) else { return };
+        let seasons = season_order(&seasons.items);
+        let Some(at) = seasons.iter().position(|s| s.id == shown) else { return };
+        let near = BESIDE.map(|by| at.checked_add_signed(by).and_then(|i| seasons.get(i)).map(|s| s.id));
+        self.beside.retain(|b| near.contains(&Some(b.0)));
+        for id in near.into_iter().flatten() {
+            let i = match self.beside.iter().position(|b| b.0 == id) {
+                Some(i) if !self.beside[i].1.asking() => continue,
+                Some(i) => i,
+                None => {
+                    self.beside.push((id, episodes_of(id)));
+                    self.beside.len() - 1
+                }
+            };
+            let ahead = &mut self.beside[i].1;
+            ahead.update(cx);
+            if ahead.asking() {
+                return;
+            }
+        }
+        self.asked_beside = Some(shown);
+    }
+}
+
+/// What the info block says of the episode in focus: its metadata line in place of the page's,
 /// and "Season 2 · Episode 5" under its title.
 struct EpisodeInfo {
     meta: Meta,
@@ -101,17 +177,24 @@ struct EpisodeInfo {
 
 /// The seasons and episodes part of the page.
 struct Seasons {
-    /// The season tabs, with more than one season (shows and seasons only).
+    /// The season tabs, with more than one season and none with a poster of its own (shows and
+    /// seasons only).
     tabs: Vec<(i64, String)>,
+    /// The seasons as posters, on a show's page, when some have one of their own.
+    posters: Vec<TileData>,
     selected: Option<i64>,
-    /// The header in place of the tabs: the season's title, else "Episodes".
+    /// The header over the episodes without tabs: the season's title, else "Episodes".
     header: String,
-    /// `None` while they are asked for.
+    /// `None` until they come.
     episodes: Option<Vec<TileData>>,
+    /// Whether they couldn't be had: Down goes past them.
+    failed: bool,
     /// What the info block says of each episode.
     info: Vec<EpisodeInfo>,
     /// The episode the row opens on.
     target: Option<i64>,
+    /// The episode the page is about, on an episode's page.
+    current: Option<i64>,
 }
 
 /// Everything the page shows, made when an answer or a pick changes it.
@@ -157,6 +240,7 @@ struct Model {
 /// hold a thousand episodes), so the page remakes them only when they changed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Revisions {
+    seasons: u64,
     episodes: u64,
     related: u64,
 }
@@ -196,13 +280,19 @@ enum Entry {
 /// What the person did this frame, applied once the page is drawn.
 #[derive(Clone, Debug, PartialEq)]
 enum Intent {
-    Play { from_start: bool },
+    Play {
+        from_start: bool,
+    },
     PlayRequest(PlayRequest),
     ToggleWatched,
     ToggleMyList,
     Open(Panel),
     Push(Route),
+    /// Opens a page in this one's place.
+    Replace(Route),
     Season(i64),
+    /// OK on a season's poster: focus goes down into its episodes.
+    EnterSeason(i64),
     MediaInfo,
     Row(Does),
     ClosePanel,
@@ -240,13 +330,10 @@ struct Taken {
 
 /// What a refused change puts back: only what it changed, so a fresher answer that came meanwhile
 /// keeps the rest.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 enum Undo {
-    /// The page's title's or one of its episodes' marks.
-    Marks {
-        id: i64,
-        marks: Marks,
-    },
+    /// The marks of the titles a mark changed, by their ids.
+    Marks(Vec<(i64, Marks)>),
     MyList(bool),
     Rating(Option<f64>),
     Nothing,
@@ -299,9 +386,14 @@ struct View {
     extras: RowState,
     cast: RowState,
     related: RowState,
+    posters: RowState,
     tabs_shift: f32,
-    /// Whether the season tabs were moved to show the season shown, as they first appeared.
-    tabs_placed: bool,
+    /// Whether the seasons (tabs or posters) were moved to show the season shown, as they first
+    /// appeared.
+    seasons_placed: bool,
+    /// The season chosen on its poster: focus goes into its episodes once they are the ones shown,
+    /// unless it has gone elsewhere by then.
+    entering: Option<i64>,
     backdrop: BackdropState,
     panel: Option<Panel>,
     panel_open: bool,
@@ -393,8 +485,9 @@ impl ItemScreen {
         }
     }
 
-    /// Starts what the page needs and collects what came back.
-    fn update(&mut self, cx: &mut AppCx) {
+    /// Starts what the page needs and collects what came back. While a key is held (`holding`)
+    /// nothing is asked for ahead.
+    fn update(&mut self, holding: bool, cx: &mut AppCx) {
         if let Some(next) = self.play_next.as_mut()
             && (next.promise.ready() || next.promise.failed())
         {
@@ -434,12 +527,17 @@ impl ItemScreen {
             changed = true;
         }
         let selected = self.selected_season();
+        let seasons_to_choose = self.model.as_ref().and_then(|m| m.seasons.as_ref()).is_some_and(Seasons::to_choose);
         let Some(data) = self.data.as_mut() else { return };
         if let Some(r) = data.on_deck.as_mut() {
             changed |= r.update(cx);
         }
-        if let Some(r) = data.seasons.as_mut() {
-            changed |= r.update(cx);
+        if let Some(r) = data.seasons.as_mut()
+            && r.update(cx)
+        {
+            data.asked_beside = None;
+            self.revisions.seasons += 1;
+            changed = true;
         }
         if let Some(r) = data.related.as_mut()
             && r.update(cx)
@@ -453,8 +551,7 @@ impl ItemScreen {
         if let Some(season) = selected
             && data.episodes.as_ref().is_none_or(|e| e.0 != season)
         {
-            data.episodes =
-                Some((season, Resource::new(Some(snapshot_keys::children(season)), move |api| api.children(season))));
+            data.show_season(season, cx.now);
             self.revisions.episodes += 1;
             changed = true;
         }
@@ -463,6 +560,9 @@ impl ItemScreen {
         {
             self.revisions.episodes += 1;
             changed = true;
+        }
+        if seasons_to_choose && !holding {
+            data.ask_beside(cx);
         }
         if changed {
             let (detail, episodes) = (&self.detail, self.data.as_ref().and_then(|d| d.episodes.as_ref()));
@@ -480,17 +580,14 @@ impl ItemScreen {
         let taken = self.taken.iter().map(|t| (t.id, t.watched));
         let marks: Vec<(i64, bool)> = taken.chain(self.changes.iter().filter_map(|c| c.marks)).collect();
         for (id, watched) in marks {
-            if let Some(d) = self.shown_mut().filter(|d| d.id == id) {
-                Marks::marked(&d.summary, watched).put(&mut d.summary);
-            }
-            for e in self.episode_items_mut().filter(|e| e.id == id) {
-                Marks::marked(e, watched).put(e);
+            for item in self.marked_by(id) {
+                Marks::marked(item, watched).put(item);
             }
         }
     }
 
-    /// The season shown: chosen here, else a season's own, an episode's, or for a show its next
-    /// episode's (once the server said which: the page doesn't jump).
+    /// The season shown: chosen here, else a season's own, an episode's, or for a show the one
+    /// [`default_season`] says (once the server named its next episode: the page doesn't jump).
     fn selected_season(&self) -> Option<i64> {
         if self.chosen_season.is_some() {
             return self.chosen_season;
@@ -506,7 +603,7 @@ impl ItemScreen {
                     return None;
                 }
                 let seasons = data.seasons.as_ref()?.value()?;
-                default_season(&seasons.items, deck.value().and_then(|v| v.as_ref()))
+                default_season(&season_order(&seasons.items), deck.value().and_then(|v| v.as_ref()))
             }
             _ => None,
         }
@@ -529,12 +626,17 @@ impl ItemScreen {
             self.model = old;
             return;
         };
-        // The episode and related tiles whose answers didn't change are kept as they are.
+        // The season, episode and related tiles whose answers didn't change are kept as they are.
         let revisions = self.revisions;
-        let (mut kept_episodes, mut kept_related) = (None, None);
+        let (mut kept_posters, mut kept_episodes, mut kept_related) = (None, None, None);
         if let Some(old) = old {
-            if old.revisions.episodes == revisions.episodes {
-                kept_episodes = old.seasons.map(|s| (s.selected, s.episodes, s.info));
+            if let Some(s) = old.seasons {
+                if old.revisions.seasons == revisions.seasons {
+                    kept_posters = Some(s.posters);
+                }
+                if old.revisions.episodes == revisions.episodes {
+                    kept_episodes = Some((s.selected, s.episodes, s.info));
+                }
             }
             if old.revisions.related == revisions.related {
                 kept_related = Some(old.related);
@@ -562,21 +664,37 @@ impl ItemScreen {
         let crew = page::crew_lines(d);
         let kind = d.kind;
         let episode_w = TileKind::Episode.size().w;
+        let poster_w = TileKind::Poster.size().w;
         let seasons_model = matches!(kind, ItemKind::Show | ItemKind::Season | ItemKind::Episode).then(|| {
-            let tabs: Vec<(i64, String)> = if kind == ItemKind::Episode {
-                Vec::new()
+            // An episode's page asks for no seasons.
+            let listed = season_order(seasons);
+            let name = |s: &ItemSummary| season_title(Some(&s.title), s.index);
+            let own_posters = season_posters(seasons);
+            // A season's own page goes without the row of posters: it would stand between the
+            // buttons and the episodes the season was opened for.
+            let posters = kept_posters.take().unwrap_or_else(|| {
+                let tile = |s: &&ItemSummary| {
+                    let s = ItemSummary { title: name(s), ..(*s).clone() };
+                    TileData::of(cx, ui, &s, ArtKind::Poster, poster_w, pley_core::format::card_subtitle(&s))
+                };
+                let shown = own_posters && kind == ItemKind::Show;
+                listed.iter().filter(|_| shown).map(tile).collect()
+            });
+            let tabs: Vec<(i64, String)> = if listed.len() > 1 && !own_posters {
+                listed.iter().map(|s| (s.id, name(s))).collect()
             } else {
-                seasons.iter().map(|s| (s.id, season_title(Some(&s.title), s.index))).collect()
+                Vec::new()
             };
-            let header = match (tabs.as_slice(), kind) {
-                ([(_, only)], _) => only.clone(),
-                (_, ItemKind::Episode) => d
+            let header = match kind {
+                ItemKind::Episode => d
                     .parent_index
                     .map(|i| season_title(None, Some(i)))
-                    .or(d.parent_title.clone().filter(|t| !t.is_empty()))
-                    .unwrap_or_else(|| t!("item.rows.episodes").into()),
-                _ => t!("item.rows.episodes").into(),
-            };
+                    .or(d.parent_title.clone().filter(|t| !t.is_empty())),
+                _ if listed.len() == 1 => listed.first().map(|s| name(s)),
+                _ => (listed.iter().find(|s| selected == Some(s.id)).map(|s| name(s)))
+                    .or_else(|| (kind == ItemKind::Season).then(|| page::own_title(d))),
+            }
+            .unwrap_or_else(|| t!("item.rows.episodes").into());
             let (episodes, info) = match kept_episodes.take() {
                 Some((at, tiles, lines)) if at == selected => (tiles, lines),
                 _ => {
@@ -604,13 +722,17 @@ impl ItemScreen {
                     (tiles, info)
                 }
             };
+            let answer = data.and_then(|x| x.episodes.as_ref()).filter(|(id, _)| selected == Some(*id)).map(|e| &e.1);
             Seasons {
-                tabs: if tabs.len() > 1 { tabs } else { Vec::new() },
+                tabs,
+                posters,
                 selected,
                 header,
                 info,
+                failed: episodes.is_none() && answer.is_some_and(|r| r.error().is_some() && !r.asking()),
                 episodes,
                 target: page::episode_target(d, on_deck, selected),
+                current: (kind == ItemKind::Episode).then_some(d.id),
             }
         });
         let landscape_w = TileKind::Landscape.size().w;
@@ -635,7 +757,6 @@ impl ItemScreen {
                 item: None,
             })
             .collect();
-        let poster_w = TileKind::Poster.size().w;
         let related = match kept_related {
             Some(tiles) => tiles,
             None if kind.listable() => {
@@ -791,7 +912,7 @@ impl ItemScreen {
                         self.taken.push(Taken { id, watched, at: cx.now });
                     }
                     self.reload();
-                    cx.state.load_home();
+                    cx.state.reload_home();
                 }
                 Ok(()) => {}
                 Err(e) => {
@@ -806,13 +927,13 @@ impl ItemScreen {
     /// Puts back what a refused change had changed on screen.
     fn undo(&mut self, undo: Undo) {
         match undo {
-            Undo::Marks { id, marks } => {
-                if let Some(d) = self.shown_mut().filter(|d| d.id == id) {
-                    marks.put(&mut d.summary);
+            Undo::Marks(before) => {
+                for (id, marks) in before {
+                    for item in self.marked_by(id).filter(|i| i.id == id) {
+                        marks.put(item);
+                    }
                 }
-                for e in self.episode_items_mut().filter(|e| e.id == id) {
-                    marks.put(e);
-                }
+                self.revisions.seasons += 1;
                 self.revisions.episodes += 1;
             }
             Undo::MyList(on) => {
@@ -829,14 +950,21 @@ impl ItemScreen {
         }
     }
 
-    /// The episodes held for the season shown.
-    fn episode_items_mut(&mut self) -> impl Iterator<Item = &mut ItemSummary> {
-        self.data
-            .as_mut()
-            .and_then(|d| d.episodes.as_mut())
-            .and_then(|(_, r)| r.value_mut())
+    /// What a mark of title `id` changes of what the page holds: the title itself (the page's own,
+    /// a season or an episode) and what is in it (a season's episodes).
+    fn marked_by(&mut self, id: i64) -> impl Iterator<Item = &mut ItemSummary> {
+        let own = match self.detail.value_mut() {
+            Some(d) => Some(d),
+            None => self.seed.as_mut(),
+        };
+        let lists = self.data.as_mut().into_iter().flat_map(|d| {
+            let episodes = d.episodes.iter_mut().chain(&mut d.beside).map(|(_, r)| r);
+            episodes.chain(d.seasons.as_mut()).filter_map(|r| r.value_mut())
+        });
+        own.map(|d| &mut d.summary)
             .into_iter()
-            .flat_map(|list| list.items.iter_mut())
+            .chain(lists.flat_map(|l| l.items.iter_mut()))
+            .filter(move |i| i.id == id || i.parent_id == Some(id) || i.grandparent_id == Some(id))
     }
 
     /// Asks again for what the page shows (not the collections, which don't change with it).
@@ -850,7 +978,8 @@ impl ItemScreen {
             if let Some(r) = data.seasons.as_mut() {
                 r.invalidate();
             }
-            if let Some((_, r)) = data.episodes.as_mut() {
+            // Those beside are asked again as they show.
+            for (_, r) in data.episodes.iter_mut().chain(&mut data.beside) {
                 r.invalidate();
             }
             if let Some(r) = data.related.as_mut() {
@@ -877,19 +1006,17 @@ impl ItemScreen {
         }
     }
 
-    /// Marks the page's title (or one of its episodes) watched or not, at once on screen.
+    /// Marks the page's title (or one of its seasons or episodes) watched or not, at once on
+    /// screen.
     fn set_watched(&mut self, id: i64, watched: bool, cx: &mut AppCx) {
         let change = Change::Watched { id, watched };
-        let mut before = None;
-        if let Some(d) = self.shown_mut().filter(|d| d.id == id) {
-            before = Some(Marks::of(&d.summary));
-            Marks::marked(&d.summary, watched).put(&mut d.summary);
+        let mut before = Vec::new();
+        for item in self.marked_by(id) {
+            before.push((item.id, Marks::of(item)));
+            Marks::marked(item, watched).put(item);
         }
-        for e in self.episode_items_mut().filter(|e| e.id == id) {
-            before = before.or(Some(Marks::of(e)));
-            Marks::marked(e, watched).put(e);
-        }
-        let undo = before.map_or(Undo::Nothing, |marks| Undo::Marks { id, marks });
+        let undo = Undo::Marks(before);
+        self.revisions.seasons += 1;
         self.revisions.episodes += 1;
         self.dirty = true;
         self.changes.push(Pending { promise: change.start(cx), undo, reload: true, marks: Some((id, watched)) });
@@ -1019,13 +1146,11 @@ impl ItemScreen {
                 self.view.panel_list = ListState::at(self.view.first);
             }
             Intent::Push(route) => cx.push(route),
-            Intent::Season(id) => {
-                if self.selected_season() != Some(id) {
-                    self.chosen_season = Some(id);
-                    self.view.info_episode = None;
-                    self.view.focused_episode = None;
-                    self.dirty = true;
-                }
+            Intent::Replace(route) => cx.replace(route),
+            Intent::Season(id) => self.show_season(id),
+            Intent::EnterSeason(id) => {
+                self.view.entering = Some(id);
+                self.show_season(id);
             }
             Intent::MediaInfo => {
                 self.view.media_open = !self.view.media_open;
@@ -1038,6 +1163,22 @@ impl ItemScreen {
             }
             Intent::Row(does) => self.panel_row(does, cx),
         }
+    }
+
+    /// Shows season `id`'s episodes, and keeps to that season even when the show's next episode
+    /// moves to another. OK on the one shown asks again for episodes that couldn't be had.
+    fn show_season(&mut self, id: i64) {
+        if self.selected_season() != Some(id) {
+            self.view.info_episode = None;
+            self.view.focused_episode = None;
+            self.dirty = true;
+        } else if let Some((_, r)) = self.data.as_mut().and_then(|d| d.episodes.as_mut())
+            && r.error().is_some()
+        {
+            r.invalidate();
+            self.dirty = true;
+        }
+        self.chosen_season = Some(id);
     }
 
     fn panel_row(&mut self, does: Does, cx: &mut AppCx) {
@@ -1220,10 +1361,9 @@ fn data_for(d: &ItemDetail) -> Data {
     data
 }
 
-/// Where each part of the hero sits, from the hero's top.
+/// Where each part of the hero sits, from the hero's top, and what of it shows.
 #[derive(Clone, Copy, Debug)]
 struct HeroLayout {
-    title_y: f32,
     context_y: f32,
     meta_y: f32,
     request_y: f32,
@@ -1233,18 +1373,36 @@ struct HeroLayout {
     credits_y: f32,
     buttons_y: f32,
     height: f32,
+    /// The summary's lines and whether the credits show ([`hero_fit`]).
+    summary_lines: u16,
+    credits: bool,
 }
 
-/// The hero title's lines: two at most, balanced as Android breaks its headings
-/// (`LineBreak.Heading`).
+/// The hero title's lines, balanced as Android breaks its headings (`LineBreak.Heading`).
 fn title_opts() -> TextOpts {
-    TextOpts::wrap(TEXT_W, 2).balanced()
+    TextOpts::wrap(TITLE_W, TITLE_LINES).balanced()
+}
+
+/// How much of what follows the buttons is to show above the screen's bottom edge, with the page at
+/// rest (`followsHeight`): a show's season posters with their names and episode counts; the
+/// episodes with their titles, under their tabs or their season's name; else the first row (Extras,
+/// Cast & Crew) with its names. `None` when neither follows.
+fn follows_height(m: &Model) -> Option<f32> {
+    match &m.seasons {
+        Some(s) if !s.posters.is_empty() => Some(TileKind::Poster.row_height(false)),
+        Some(s) => Some(episodes_height(s)),
+        None if !m.extras.is_empty() => Some(TileKind::Landscape.row_height(true)),
+        None => cast_follows(m).then(|| TileKind::Person.row_height(true)),
+    }
+}
+
+/// Whether Cast & Crew is the row right under the buttons: a movie's page without extras.
+fn cast_follows(m: &Model) -> bool {
+    m.seasons.is_none() && m.extras.is_empty() && !m.cast.is_empty()
 }
 
 fn hero_layout(ui: &Ui, m: &Model) -> HeroLayout {
-    let title_h = ui.measure(&m.hero_title, &theme::HERO_TITLE, &title_opts()).h;
-    let mut y = HERO_TOP + TITLE_BOX.max(title_h);
-    let title_y = y - title_h;
+    let mut y = HERO_TOP + ui.measure(&m.hero_title, &theme::HERO_TITLE, &title_opts()).h;
     let context_y = y + 8.0;
     if m.context.is_some() {
         y += 8.0 + theme::TITLE.line_height;
@@ -1264,16 +1422,38 @@ fn hero_layout(ui: &Ui, m: &Model) -> HeroLayout {
         y += 6.0 + theme::CAPTION.line_height;
     }
     let summary_y = y + 10.0;
-    if let Some(s) = &m.summary {
-        y += 10.0 + ui.measure(s, &theme::BODY_LARGE, &TextOpts::wrap(TEXT_W, 3)).h;
-    }
+    // The lines the summary has to show: a short one asks for less room.
+    let wanted = m.summary.as_ref().map_or(0, |s| {
+        y += 10.0;
+        let h = ui.measure(s, &theme::BODY_LARGE, &TextOpts::wrap(SUMMARY_W, SUMMARY_LINES)).h;
+        (h / theme::BODY_LARGE.line_height).round() as u16
+    });
+    // Who made it and who is in it are left to the Cast & Crew row where that is what follows, not
+    // named twice.
+    let credits = m.credits.is_some() && !cast_follows(m);
+    let under = 22.0 + theme::BUTTON_HEIGHT + theme::BUTTON_LABEL_ROOM + 8.0;
+    let fit = match follows_height(m) {
+        Some(follows) => hero_fit(theme::CANVAS_H - y - under - theme::ROW_GAP - follows, wanted, credits),
+        None => HeroFit { lines: wanted, credits, closer: 0.0 },
+    };
+    y += theme::BODY_LARGE.line_height * f32::from(fit.lines);
     let credits_y = y + 8.0;
-    if m.credits.is_some() {
-        y += 8.0 + theme::CAPTION.line_height;
+    if fit.credits {
+        y += CAPTION_ROOM;
     }
-    let buttons_y = y + 22.0;
-    y += 22.0 + theme::BUTTON_HEIGHT + theme::BUTTON_LABEL_ROOM + 8.0;
-    HeroLayout { title_y, context_y, meta_y, request_y, left_y, genres_y, summary_y, credits_y, buttons_y, height: y }
+    HeroLayout {
+        context_y,
+        meta_y,
+        request_y,
+        left_y,
+        genres_y,
+        summary_y,
+        credits_y,
+        buttons_y: y + 22.0,
+        height: y + under - fit.closer,
+        summary_lines: fit.lines,
+        credits: fit.credits,
+    }
 }
 
 /// The metadata line of `m`.
@@ -1296,8 +1476,21 @@ fn meta_line_rated<'a>(m: &'a Meta, content_rating: Option<&'a str>) -> MetaLine
     line.quality(&m.badges)
 }
 
-/// How Down leaves the season tabs, or buttons with no tabs under them: onto the episode focus
-/// was on last in the season shown, else the one to watch, else the first.
+impl Seasons {
+    /// Whether the page shows other seasons to choose from.
+    fn to_choose(&self) -> bool {
+        !self.tabs.is_empty() || !self.posters.is_empty()
+    }
+}
+
+/// How Down leaves the seasons: into the episodes of the one shown ([`into_episodes`]). While they
+/// load it waits on the seasons rather than skipping to the rows under them.
+fn out_of_seasons(row: Id, s: &Seasons, view: &View) -> Edge {
+    if s.episodes.is_none() && !s.failed { Edge::Stop } else { into_episodes(row, Some(s), view) }
+}
+
+/// How Down leaves the seasons, or buttons with none under them: onto the episode focus was on last
+/// in the season shown, else the one to watch, else the first.
 fn into_episodes(row: Id, seasons: Option<&Seasons>, view: &View) -> Edge {
     let Some(s) = seasons else { return Edge::Pass };
     let Some(episodes) = s.episodes.as_ref().filter(|e| !e.is_empty()) else { return Edge::Pass };
@@ -1322,7 +1515,7 @@ fn draw_hero(
     out: &mut Vec<Intent>,
 ) -> Option<i64> {
     let x = theme::GUTTER;
-    ui.text(Point::new(x, top + l.title_y), &m.hero_title, &theme::HERO_TITLE, &title_opts(), theme::fg());
+    ui.text(Point::new(x, top + HERO_TOP), &m.hero_title, &theme::HERO_TITLE, &title_opts(), theme::fg());
     if let Some(c) = &m.context {
         ui.text(Point::new(x, top + l.context_y), c, &theme::TITLE, &TextOpts::line(TEXT_W), theme::fg());
     }
@@ -1339,7 +1532,7 @@ fn draw_hero(
     }
     let cut = match &m.summary {
         Some(s) => {
-            let layout = ui.layout(s, &theme::BODY_LARGE, &TextOpts::wrap(TEXT_W, 3));
+            let layout = ui.layout(s, &theme::BODY_LARGE, &TextOpts::wrap(SUMMARY_W, l.summary_lines.max(1)));
             let cut = layout.truncated;
             ui.draw_text(Point::new(x, top + l.summary_y), layout, theme::summary());
             cut
@@ -1351,14 +1544,15 @@ fn draw_hero(
         view.summary_cut = cut;
         view.entries_stale = true;
     }
-    if let Some(c) = &m.credits {
+    if let Some(c) = m.credits.as_ref().filter(|_| l.credits) {
         draw_credits(ui, c, Point::new(x, top + l.credits_y));
     }
 
-    // The buttons, in Android's order; Down goes to the season tabs, on the season shown, else to
-    // the episode to watch.
+    // The buttons, in Android's order; Down goes to the seasons, on the one shown, else to the
+    // episode to watch.
     let unavailable = m.primary.kind == PrimaryKind::Unavailable;
     let down = match &m.seasons {
+        Some(s) if !s.posters.is_empty() => Edge::To(ids.posters),
         Some(s) if !s.tabs.is_empty() => Edge::To(ids.tabs),
         seasons => into_episodes(ids.episodes, seasons.as_ref(), view),
     };
@@ -1476,6 +1670,7 @@ fn draw_credits(ui: &mut Ui, c: &Credits, at: Point) {
 /// The ids of the page's parts.
 struct Ids {
     buttons: Id,
+    posters: Id,
     tabs: Id,
     episodes: Id,
     extras: Id,
@@ -1488,6 +1683,7 @@ impl Ids {
     fn of(root: Id) -> Ids {
         Ids {
             buttons: root.with("buttons"),
+            posters: root.with("seasons"),
             tabs: root.with("tabs"),
             episodes: root.with("episodes"),
             extras: root.with("extras"),
@@ -1513,6 +1709,60 @@ fn episodes_head(s: &Seasons) -> f32 {
     }
 }
 
+/// The seasons as posters (`SeasonPosters`): each its own poster, else the show's, with its name and
+/// episodes under it and its unwatched count on it; the one shown marked. Focus comes to that one,
+/// and a season shows once focus rests on it 150 ms. OK goes down into its episodes, on the one to
+/// watch; held, it opens the season's actions.
+fn draw_posters(ui: &mut Ui, s: &Seasons, view: &mut View, top: f32, ids: &Ids, out: &mut Vec<Intent>) {
+    let shown = s.posters.iter().position(|p| s.selected == Some(p.id));
+    if let Some(at) = shown.filter(|_| ui.focused_in(ids.posters).is_none()) {
+        if !view.seasons_placed {
+            // The season shown is in sight as the posters appear, as with the tabs.
+            view.posters = RowState::at(at);
+            view.seasons_placed = true;
+        }
+        // Drawn, so that focus can come to it, wherever the row was left.
+        view.posters.index = at;
+    }
+    let kind = TileKind::Poster;
+    let r = Row::new(kind, top)
+        .enter_at(s.selected.map(|id| id as u64))
+        .down_edge(out_of_seasons(ids.episodes, s, view))
+        .show(
+            ui,
+            ids.posters,
+            &mut view.posters,
+            s.posters.len(),
+            |i| s.posters[i].id as u64,
+            |ui, slot| s.posters[slot.index].tile(kind).current(shown == Some(slot.index)).paint(ui, slot),
+        );
+    let focused = r.focused.map(|i| s.posters[i].id);
+    if let Some(i) = r.actions
+        && let Some(item) = s.posters[i].item.clone()
+    {
+        // It is the one shown, and stays so: marked watched, the show's next episode is in another.
+        out.push(Intent::Season(item.id));
+        out.push(Intent::Open(Panel::Actions { item: Box::new(item) }));
+    } else if let Some(i) = r.activated {
+        out.push(Intent::EnterSeason(s.posters[i].id));
+    } else if let Some(id) = focused.filter(|&id| s.selected != Some(id))
+        && ui.rested_for(SEASON_REST)
+    {
+        out.push(Intent::Season(id));
+    }
+    let Some(entering) = view.entering else { return };
+    if focused != Some(entering) || (s.failed && s.selected == Some(entering)) {
+        view.entering = None;
+    } else if s.selected == Some(entering)
+        && let Some(episodes) = &s.episodes
+    {
+        if !episodes.is_empty() {
+            ui.request_focus(ids.episodes.with(episodes[entry(s, episodes, view)].id as u64));
+        }
+        view.entering = None;
+    }
+}
+
 /// The season tabs (or the season's header) and its episodes.
 fn draw_episodes(ui: &mut Ui, m: &Model, view: &mut View, top: f32, ids: &Ids, out: &mut Vec<Intent>) {
     let Some(s) = &m.seasons else { return };
@@ -1529,26 +1779,42 @@ fn draw_episodes(ui: &mut Ui, m: &Model, view: &mut View, top: f32, ids: &Ids, o
         ui.text(at, t!("item.rows.noEpisodes"), &theme::BODY, &TextOpts::line(DETAILS_W), theme::muted());
         return;
     }
-    if view.episodes_for != s.selected {
-        // A season shown anew opens where focus was in it last, else on the episode to watch.
-        view.episodes = RowState::at(entry(s, episodes, view));
+    // A season shown anew opens where focus was in it last, else on the episode to watch. It moves
+    // with that episode while focus is elsewhere: focus goes to the entry, which has to be on screen.
+    let entry = entry(s, episodes, view);
+    let moved = view.episodes.index != entry && ui.focused_in(ids.episodes).is_none();
+    if view.episodes_for != s.selected || moved {
+        view.episodes = RowState::at(entry);
         view.episodes_for = s.selected;
     }
     let kind = TileKind::Episode;
-    let r = Row::new(kind, tiles_y).show(
+    // Up comes to the season shown, as from the tabs' row.
+    let up = if s.posters.is_empty() { Edge::Pass } else { Edge::To(ids.posters) };
+    let r = Row::new(kind, tiles_y).up_edge(up).show(
         ui,
         ids.episodes,
         &mut view.episodes,
         episodes.len(),
         |i| episodes[i].id as u64,
-        |ui, slot| episodes[slot.index].tile(kind).paint(ui, slot),
+        |ui, slot| {
+            let e = &episodes[slot.index];
+            e.tile(kind).current(s.current == Some(e.id)).paint(ui, slot)
+        },
     );
     if let Some(i) = r.focused {
         view.focused_episode = Some(i);
         view.left_in.insert(s.selected, episodes[i].id);
     }
     if let Some(i) = r.activated {
-        out.push(Intent::Push(Route::Item { id: episodes[i].id }));
+        let id = episodes[i].id;
+        out.push(match s.current {
+            // The page's own, in its season's row: it plays, as Play does.
+            Some(own) if own == id => Intent::Play { from_start: false },
+            // Another's page takes this one's place, so Back is still the show, however many
+            // episodes were looked at.
+            Some(_) => Intent::Replace(Route::Item { id }),
+            None => Intent::Push(Route::Item { id }),
+        });
     }
     if let Some(i) = r.actions
         && let Some(item) = episodes[i].item.clone()
@@ -1558,12 +1824,10 @@ fn draw_episodes(ui: &mut Ui, m: &Model, view: &mut View, top: f32, ids: &Ids, o
 }
 
 /// The season tabs (`SeasonTabs`): 40 dp pills from the gutter, 4 apart; the shown season on Surface3;
-/// focus coming back to it; a tab shows its season once focus rests on it 400 ms, or on OK.
+/// focus coming back to it; a tab shows its season once focus rests on it 150 ms, or on OK.
 fn draw_tabs(ui: &mut Ui, s: &Seasons, view: &mut View, top: f32, ids: &Ids, out: &mut Vec<Intent>) {
     let current = s.selected.map(|id| ids.tabs.with(id as u64));
-    // While the season's episodes load, Down waits on the tabs rather than skipping to the rows
-    // under them.
-    let down = if s.episodes.is_none() { Edge::Stop } else { into_episodes(ids.episodes, Some(s), view) };
+    let down = out_of_seasons(ids.episodes, s, view);
     let mut group = Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop).edge(Dir::Down, down);
     if let Some(c) = current {
         group = group.enter_at(c);
@@ -1571,17 +1835,16 @@ fn draw_tabs(ui: &mut Ui, s: &Seasons, view: &mut View, top: f32, ids: &Ids, out
     // Tabs past the screen's edge slide in as focus reaches them.
     let widths: Vec<f32> = s.tabs.iter().map(|(_, label)| Button::season_tab(label, false).size(ui).w).collect();
     let end = theme::CANVAS_W - theme::SAFE_X;
-    if !view.tabs_placed
+    if !view.seasons_placed
         && let Some(at) = s.tabs.iter().position(|(id, _)| s.selected == Some(*id))
     {
         // The season shown is in sight as the tabs appear: a long show opens on the season to
         // watch, which can be far along the row.
         let right = TABS_X + widths[..=at].iter().sum::<f32>() + 4.0 * at as f32;
         view.tabs_shift = (right - end).max(0.0);
-        view.tabs_placed = true;
+        view.seasons_placed = true;
     }
     let shift = ui.animate(ids.tabs.with("shift"), view.tabs_shift, SCROLL);
-    let rested = ui.rested();
     ui.group(ids.tabs, group, |ui| {
         let mut x = TABS_X - shift;
         for (i, (id, label)) in s.tabs.iter().enumerate() {
@@ -1595,7 +1858,7 @@ fn draw_tabs(ui: &mut Ui, s: &Seasons, view: &mut View, top: f32, ids: &Ids, out
                 } else if left - view.tabs_shift < TABS_X {
                     view.tabs_shift = (left - TABS_X).max(0.0);
                 }
-                if !shown && (r.activated || rested) {
+                if !shown && (r.activated || ui.rested_for(SEASON_REST)) {
                     out.push(Intent::Season(*id));
                 }
             } else if r.activated && !shown {
@@ -1661,6 +1924,11 @@ fn media_row(open: bool) -> ListRow<'static> {
     ListRow::new(t!("item.details.mediaInfo")).icon(icon).supporting(t!("item.details.mediaInfoHint"))
 }
 
+/// Whether Versions heads the details, there being no facts to show before them.
+fn versions_head(m: &Model) -> bool {
+    m.facts.is_empty() && !m.versions.is_empty()
+}
+
 /// Measures the details: the facts card, Versions, Media info and, while open, its cards.
 fn measure_details(ui: &Ui, m: &Model, media_open: bool) -> DetailsLayout {
     let w = DETAILS_W;
@@ -1676,7 +1944,9 @@ fn measure_details(ui: &Ui, m: &Model, media_open: bool) -> DetailsLayout {
     }
     let mut bottoms = Vec::new();
     if !m.versions.is_empty() {
-        y += 20.0 + theme::TITLE.line_height + 8.0;
+        if !versions_head(m) {
+            y += 20.0 + theme::TITLE.line_height + 8.0;
+        }
         for v in &m.versions {
             y += ListRow::new(&v.label).checked(v.selected).height(ui, w);
             bottoms.push(y);
@@ -1738,7 +2008,8 @@ fn draw_details(
 ) {
     let x = theme::GUTTER;
     let w = DETAILS_W;
-    ui.text(Point::new(x, top), t!("item.details.title"), &theme::SECTION, &TextOpts::line(w), theme::fg());
+    let title = if versions_head(m) { t!("item.details.versions") } else { t!("item.details.title") };
+    ui.text(Point::new(x, top), title, &theme::SECTION, &TextOpts::line(w), theme::fg());
     let mut y = top + theme::ROW_HEADER_HEIGHT + theme::HEADER_TO_TILES;
     if !m.facts.is_empty() {
         let card_h = 32.0 + l.facts.iter().sum::<f32>();
@@ -1756,9 +2027,11 @@ fn draw_details(
     ui.group(ids.details, group, |ui| {
         let mut bottoms = l.bottoms.iter().map(|b| top + b);
         if !m.versions.is_empty() {
-            y += 20.0;
-            ui.text(Point::new(x, y), t!("item.details.versions"), &theme::TITLE, &TextOpts::line(w), theme::fg());
-            y += theme::TITLE.line_height + 8.0;
+            if !versions_head(m) {
+                y += 20.0;
+                ui.text(Point::new(x, y), t!("item.details.versions"), &theme::TITLE, &TextOpts::line(w), theme::fg());
+                y += theme::TITLE.line_height + 8.0;
+            }
             for v in &m.versions {
                 let row = ListRow::new(&v.label).checked(v.selected);
                 if row.show(ui, ids.details.with(("version", v.id)), Point::new(x, y), w).activated {
@@ -1848,7 +2121,7 @@ fn give_back_steps(steps: &mut Vec<f32>, room: f32) {
 /// The loading page (`TvItemSkeleton`): still blocks where the hero's text and buttons will be.
 fn skeleton(ui: &mut Ui) {
     let x = theme::GUTTER;
-    let mut y = 82.0;
+    let mut y = 42.0;
     common::block(ui, x, y, 320.0, 40.0);
     y += 40.0 + 14.0;
     common::block(ui, x, y, 220.0, 18.0);
@@ -1866,14 +2139,30 @@ fn skeleton(ui: &mut Ui) {
     }
 }
 
-/// The info block over the page once focus leaves the hero (`InfoBlock`).
-fn info_block(ui: &mut Ui, id: Id, m: &Model, episode: Option<(&TileData, &EpisodeInfo)>, visible: bool) {
+/// What the info block says under the page's title.
+#[derive(Clone, Copy)]
+enum About<'a> {
+    /// The page's own metadata line and summary, by the rows under the episodes.
+    Title,
+    /// The page's metadata line alone, on the seasons: neither the show's summary nor an episode of
+    /// the season focus has left.
+    Seasons,
+    /// The episode in focus.
+    Episode(&'a TileData, &'a EpisodeInfo),
+}
+
+/// The info block over the page once focus leaves the hero (`InfoBlock`). The title has the hero's
+/// room for it; the rest keeps to the text column.
+fn info_block(ui: &mut Ui, id: Id, m: &Model, about: About, visible: bool) {
     InfoBlock::show(ui, id, visible, |ui| {
         let r = InfoBlock::RECT;
         let mut y = r.y;
-        y += ui.text(Point::new(r.x, y), &m.hero_title, &theme::HERO_TITLE, &TextOpts::line(r.w), theme::fg()).h;
+        y += ui.text(Point::new(r.x, y), &m.hero_title, &theme::HERO_TITLE, &TextOpts::line(TITLE_W), theme::fg()).h;
         y += 10.0;
-        let episode = episode.and_then(|(e, info)| Some((e.item.as_ref()?, info)));
+        let episode = match about {
+            About::Episode(e, info) => e.item.as_ref().map(|e| (e, info)),
+            About::Title | About::Seasons => None,
+        };
         // An episode's own line in place of the page's: its air date, runtime and rating.
         let meta = match episode {
             Some((_, info)) => meta_line_rated(&info.meta, m.meta.content_rating.as_deref()),
@@ -1894,7 +2183,7 @@ fn info_block(ui: &mut Ui, id: Id, m: &Model, episode: Option<(&TileData, &Episo
                 }
             }
             None => {
-                if let Some(s) = &m.summary {
+                if let Some(s) = m.summary.as_ref().filter(|_| matches!(about, About::Title)) {
                     ui.text(Point::new(r.x, y + 8.0), s, &theme::BODY, &summary_opts, theme::summary());
                 }
             }
@@ -1910,7 +2199,7 @@ fn best_file(d: &ItemDetail, cx: &AppCx) -> Option<i64> {
 
 impl Screen for ItemScreen {
     fn ui(&mut self, ui: &mut Ui, cx: &mut AppCx) {
-        self.update(cx);
+        self.update(ui.holding(), cx);
         if let Some(due) = self.request.due() {
             ui.repaint_after((due - cx.now).max(0.0));
         }
@@ -1959,8 +2248,12 @@ impl Screen for ItemScreen {
             let hero = *view.hero.get_or_insert_with(|| hero_layout(ui, m));
             let mut sections = vec![Section::hero(HERO, hero.height)];
             if let Some(s) = &m.seasons {
+                if !s.posters.is_empty() {
+                    sections.push(Section::new(SEASONS, TileKind::Poster.row_height(false), Some(TABS_TOP)));
+                }
                 let anchor = if s.tabs.is_empty() { EPISODES_TOP - 38.0 } else { TABS_TOP };
-                sections.push(Section::new(EPISODES, episodes_height(s), Some(anchor)));
+                let bare = s.tabs.is_empty() && s.episodes.as_ref().is_none_or(|e| e.is_empty());
+                sections.push(Section::new(EPISODES, episodes_height(s), Some(anchor)).bare(bare));
             }
             if !m.extras.is_empty() {
                 sections.push(Section::row(EXTRAS, TileKind::Landscape.row_height(true)));
@@ -2015,7 +2308,7 @@ impl Screen for ItemScreen {
             } else {
                 match key {
                     HERO => None,
-                    EPISODES => Some(TABS_TOP - CLEARANCE),
+                    SEASONS | EPISODES => Some(TABS_TOP - CLEARANCE),
                     _ => Some(theme::FOCUSED_ROW_HEADER_Y - theme::ROWS_CLIP_ABOVE),
                 }
             };
@@ -2031,6 +2324,11 @@ impl Screen for ItemScreen {
                 column.show(ui, root.with("column"), &mut column_state, &sections, |ui, i, top| {
                     match sections[i].key {
                         HERO => prefetch = draw_hero(ui, m, &hero, view, top, &ids, &mut out),
+                        SEASONS => {
+                            if let Some(s) = &m.seasons {
+                                draw_posters(ui, s, view, top, &ids, &mut out);
+                            }
+                        }
                         EPISODES => draw_episodes(ui, m, view, top, &ids, &mut out),
                         EXTRAS => {
                             let r = draw_row(
@@ -2103,19 +2401,23 @@ impl Screen for ItemScreen {
                 view.reading.clear();
             }
 
-            // The info block follows the episode focus rests on.
-            if view.focused_episode != view.info_episode && ui.rested() {
+            // The info block follows the episode in focus at once, since the page holds what it says
+            // of each; under a held key or the moving pointer it waits for the one they stop on.
+            if view.focused_episode != view.info_episode && (view.info_episode.is_none() || !ui.passing()) {
                 view.info_episode = view.focused_episode;
             }
             let area = sections.get(view.column.section).map_or(HERO, |s| s.key);
-            let episode = match (&m.seasons, area) {
-                (Some(s), EPISODES) => view.info_episode.and_then(|i| {
-                    let tile = s.episodes.as_ref()?.get(i)?;
-                    Some((tile, s.info.get(i)?))
-                }),
-                _ => None,
+            let about = match (&m.seasons, area) {
+                (Some(s), EPISODES) if ui.focused_in(ids.tabs).is_none() => view
+                    .info_episode
+                    .and_then(|i| Some((s.episodes.as_ref()?.get(i)?, s.info.get(i)?)))
+                    .map_or(About::Seasons, |(tile, info)| About::Episode(tile, info)),
+                (_, SEASONS | EPISODES) => About::Seasons,
+                _ => About::Title,
             };
-            info_block(ui, root.with("info"), m, episode, area != HERO && view.reading.is_empty());
+            // It takes the hero's place, so not while the page hasn't moved: the hero shows then.
+            let visible = area != HERO && view.column.moved() && view.reading.is_empty();
+            info_block(ui, root.with("info"), m, about, visible);
         }
         if let Some(target) = prefetch {
             self.prefetch(target, cx);

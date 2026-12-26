@@ -47,7 +47,7 @@
   },
   "speed": {
     "normal": "正常",
-    "notOffered": "此电视不支持：只能以正常速度播放。"
+    "notOffered": "此音频只能以正常速度播放。"
   },
   "quality": {
     "original": "原始",
@@ -79,6 +79,9 @@
     "position": "字幕位置",
     "sync": "同步",
     "syncHint": "按 OK 重置"
+  },
+  "audio": {
+    "delay": "音频延迟"
   },
   "find": {
     "searching": "搜索中…",
@@ -176,7 +179,18 @@
     "milliseconds": "{{ms}} 毫秒",
     "dropped": "已丢弃",
     "buffer": "缓冲",
-    "secondsAhead": "提前 {{seconds}} 秒"
+    "secondsAhead": "提前 {{seconds}} 秒",
+    "display": "显示",
+    "displayMode": "{{width}}×{{height}}，{{hz}} Hz",
+    "displaySwitched": "已切换以匹配视频",
+    "displayKept": "未更改",
+    "hdrOutput": "HDR 输出",
+    "hdrOn": "开启（{{range}}）",
+    "hdrSdr": "关闭，视频为 SDR",
+    "hdrUnsupported": "关闭，{{range}} 以 SDR 显示",
+    "audioOutput": "音频输出",
+    "passedThrough": "以 {{codec}} 透传",
+    "decodedHere": "由此电视解码"
   },
   "music": {
     "offline": "无法连接到服务器。",

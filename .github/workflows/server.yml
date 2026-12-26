@@ -13,6 +13,7 @@ on:
       - apps/transcoder/**
       - packages/transcoder-api/**
       - apps/web/**
+      - packages/picture-subtitles/**
       - packages/placeholder/**
       - packages/themes/**
       - packages/tv/test/fixtures/avatar.json
@@ -25,7 +26,6 @@ on:
       - bun.lock
       - bunfig.toml
       - pley.example.toml
-      - docs/TRANSCODER.md
       - .dockerignore
       - deploy/docker/**
       - deploy/ffmpeg/**
@@ -54,6 +54,7 @@ on:
       - apps/transcoder/**
       - packages/transcoder-api/**
       - apps/web/**
+      - packages/picture-subtitles/**
       - packages/placeholder/**
       - packages/themes/**
       - packages/tv/test/fixtures/avatar.json
@@ -66,7 +67,6 @@ on:
       - bun.lock
       - bunfig.toml
       - pley.example.toml
-      - docs/TRANSCODER.md
       - .dockerignore
       - deploy/docker/**
       - deploy/ffmpeg/**
@@ -115,20 +115,27 @@ env:
 
 # Actions are pinned to commits.
 jobs:
-  # What a pull request changes. The packaging checks, around stand-ins for
-  # the programs, and the Windows FFmpeg build run only for one that changes
-  # what they're made from; the Docker image is built for arm64 too only for
-  # one that changes what only its build reads, since the Rust jobs build its
-  # code on arm64 already. On master, by hand and in a release, all of them
-  # run.
+  # What a pull request changes, and so which jobs it needs: the Rust jobs not
+  # for a change to the web app alone, the web app's not for one to the Rust
+  # code alone, and the packaging checks, around stand-ins for the programs,
+  # only for one to what they're made from. GitHub runs few Mac jobs at once,
+  # so the Rust job runs on a Mac only for one to code for macOS, a dependency
+  # or the script that gets its FFmpeg. The Docker image is built for arm64 too
+  # only for one to what only its build reads, since the Rust jobs build its
+  # code on arm64 already. On master, by hand and in a release, all of them run.
   changes:
     name: What changed
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      web: ${{ steps.changes.outputs.web }}
+      rust: ${{ steps.changes.outputs.rust }}
+      rust-platforms: ${{ steps.changes.outputs.rust-platforms }}
+      licenses: ${{ steps.changes.outputs.licenses }}
+      docker: ${{ steps.changes.outputs.docker }}
       docker-arches: ${{ steps.changes.outputs.docker-arches }}
       windows-installer: ${{ steps.changes.outputs.windows-installer }}
-      windows-ffmpeg: ${{ steps.changes.outputs.windows-ffmpeg }}
+      ffmpeg: ${{ steps.changes.outputs.ffmpeg }}
       synology: ${{ steps.changes.outputs.synology }}
       macos-app: ${{ steps.changes.outputs.macos-app }}
     steps:
@@ -142,26 +149,51 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          # grep reads all of its input: with pipefail, -q could fail the writer.
-          changed() {
-            [ "$EVENT" != pull_request ] ||
-              git diff --name-only HEAD^1 HEAD | grep -E "^(\.github/workflows/server\.yml\$|$1)" >/dev/null
+          # A file that moved counts where it was and where it is.
+          files=
+          if [ "$EVENT" = pull_request ]; then files=$(git -c core.quotePath=false diff --no-renames --name-only HEAD^1 HEAD); fi
+          all() { [ "$EVENT" != pull_request ] || grep -qx '\.github/workflows/server\.yml' <<<"$files"; }
+          # A change to one of these, or to anything but these: a new path runs
+          # the web app's and the Rust jobs until it is listed as neither's.
+          changed() { all || grep -qE "^($1)" <<<"$files"; }
+          beyond() { all || grep -qvE "^($1)" <<<"$files"; }
+          neither='(.*/)?CHANGELOG\.md$|[^/]+\.md$|docs/|\.github/|apps/(android|apple|desktop|kodi|roku|tizen|tizen-native|webos)/|packages/tv/|deploy/(launchd|macos|synology|systemd|unraid|windows)/|scripts/(build|check-android|gradle-watchdog)|pley\.example\.toml$'
+          rust='apps/(server|transcoder)/|packages/transcoder-api/|Cargo\.(toml|lock)$|rustfmt\.toml$|deny\.toml$|\.config/|scripts/(check-licenses|pley-ffmpeg|test-watchdog)\.ps1$|deploy/ffmpeg/'
+          web='apps/web/|packages/(picture-subtitles|placeholder|themes)/|package\.json$|bun\.lock$|bunfig\.toml$|scripts/commit\.'
+          image='deploy/docker/|\.dockerignore$'
+          run() { if "${@:2}"; then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_OUTPUT"; }
+          web() { beyond "$neither|$rust|$image" || changed 'packages/tv/test/fixtures/avatar\.json$'; }
+          docker() { beyond "$neither" || changed 'deploy/unraid/'; }
+          # Code that only a Mac compiles: for macOS, for what is neither Linux
+          # nor Windows, or with Apple's libraries (objc2), whose files' cfg can
+          # be in the module above.
+          mac() {
+            changed '(apps/(server|transcoder)/)?Cargo\.(toml|lock)$|apps/server/assets/tray-template\.png$|scripts/pley-ffmpeg\.ps1$' ||
+              [ -n "$(grep -E '^(apps/(server|transcoder)|packages/transcoder-api)/(src|tests)/.*\.rs$' <<<"$files" |
+                xargs -rd '\n' grep -lsE 'target_os = "macos"|not\((any\()?((unix|windows), )?target_os = "linux"|objc2')" ]
           }
+          run web web
+          run rust beyond "$neither|$web|$image"
+          run docker docker
+          run licenses changed '(.*/)?Cargo\.(toml|lock)$|deny\.toml$|scripts/check-licenses\.ps1$'
+          run windows-installer changed 'deploy/windows/|scripts/build-installer\.ps1$|apps/server/assets/'
+          run ffmpeg changed 'deploy/ffmpeg/'
+          run synology changed 'deploy/synology/|scripts/build-spk\.sh$'
+          run macos-app changed 'deploy/macos/|scripts/build-app\.sh$|apps/server/assets/'
+          platforms='{"name":"linux-x86_64","os":"ubuntu-latest"},{"name":"linux-arm64","os":"ubuntu-24.04-arm"},{"name":"windows-x86_64","os":"windows-latest"}'
+          if mac; then platforms+=',{"name":"macos-arm64","os":"macos-latest"}'; fi
+          echo "rust-platforms=[$platforms]" >> "$GITHUB_OUTPUT"
           if changed 'deploy/(docker|ffmpeg)/|\.dockerignore$|Cargo\.lock$'; then
             echo 'docker-arches=[{"arch":"amd64","os":"ubuntu-latest"},{"arch":"arm64","os":"ubuntu-24.04-arm"}]'
           else
             echo 'docker-arches=[{"arch":"amd64","os":"ubuntu-latest"}]'
           fi >> "$GITHUB_OUTPUT"
-          {
-            echo "windows-installer=$(changed 'deploy/windows/|scripts/build-installer\.ps1$|apps/server/assets/' && echo true)"
-            echo "windows-ffmpeg=$(changed 'deploy/ffmpeg/' && echo true)"
-            echo "synology=$(changed 'deploy/synology/|scripts/build-spk\.sh$' && echo true)"
-            echo "macos-app=$(changed 'deploy/macos/|scripts/build-app\.sh$|apps/server/assets/' && echo true)"
-          } >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
   web:
     name: Web app
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -175,15 +207,18 @@ jobs:
       # version, which its CHANGELOG has (scripts/version.mjs).
       - run: bun scripts/version.mjs check server
       - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/picture-subtitles check
       - run: bun run --cwd packages/placeholder check
       - run: bun run lint
       - run: bun run test
 
-  # The server embeds the UI: every Rust job below compiles against it. Built
-  # beside the web app's checks, so that the Rust jobs start sooner; the
-  # build checks its types.
+  # The UI as the release's builds embed it; the build checks its types. The
+  # Rust jobs don't wait for it: a debug build reads the UI from the disk when
+  # it runs, and the tests bring pages of their own.
   web-dist:
     name: Web app build
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -204,15 +239,12 @@ jobs:
 
   rust:
     name: Rust (${{ matrix.name }})
-    needs: web-dist
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: linux-x86_64, os: ubuntu-latest }
-          - { name: linux-arm64, os: ubuntu-24.04-arm }
-          - { name: windows-x86_64, os: windows-latest }
-          - { name: macos-arm64, os: macos-latest }
+        include: ${{ fromJSON(needs.changes.outputs.rust-platforms) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -231,15 +263,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: web-dist
-          path: apps/web/dist
       # pley-ffmpeg, the FFmpeg Pley ships, where it has one: on Linux the
       # Docker image's, which runs on Debian 13 only, so the transcoder's
       # tests run in Debian 13 as the image runs them; on Windows the one the
-      # installer carries. Homebrew's ffmpeg-full on macOS (its ffmpeg has no
-      # libass).
+      # installer carries, and on macOS the app's.
       - name: FFmpeg (Linux)
         if: runner.os == 'Linux'
         shell: pwsh
@@ -261,12 +288,10 @@ jobs:
           EOF
       - name: FFmpeg (macOS)
         if: runner.os == 'macOS'
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        shell: pwsh
         run: |
-          brew install ffmpeg-full
-          echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
+          ./scripts/pley-ffmpeg.ps1 -Platform macos -Destination "$env:RUNNER_TEMP/pley-ffmpeg" -Fallback $env:FFMPEG_FALLBACK
+          "$env:RUNNER_TEMP/pley-ffmpeg/bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: FFmpeg (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -280,9 +305,19 @@ jobs:
         with:
           toolchain: stable
           components: clippy, rustfmt
+      # aws-lc-sys's build names one of its files by its short path (8.3), and
+      # Cargo builds it again when that file is gone. A folder that comes back
+      # from a cache can get another short name than it had, and then every run
+      # compiles aws-lc-sys and all that uses it. New folders here get none.
+      - name: No short file names (Windows)
+        if: runner.os == 'Windows'
+        run: fsutil 8dot3name set 1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: env.BUILD_TOOL == 'cargo'
         with:
+          # The action's own key leaves out the root Cargo.toml, whose profiles
+          # decide how the cached crates were compiled.
+          key: ${{ hashFiles('Cargo.toml') }}
           # Pull requests reuse master's cache without writing their own.
           save-if: ${{ github.ref == 'refs/heads/master' }}
       # Saves its cache from pushes to master only, so pull requests reuse
@@ -292,6 +327,9 @@ jobs:
         if: env.BUILD_TOOL == 'mbx'
         with:
           version: 2.4.0
+          # Its state for incremental builds is 1.2 GB for every push to master,
+          # and the repository's 10 GB of caches then lose the other jobs'.
+          incremental: false
       # Runs the tests of every test program at once (.config/nextest.toml),
       # where `cargo test` runs the programs one after another.
       - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
@@ -338,23 +376,21 @@ jobs:
 
   msrv:
     name: Rust 1.95 (minimum supported)
-    needs: web-dist
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: web-dist
-          path: apps/web/dist
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
           # Keep in step with `rust-version` in the crates' Cargo.toml.
           toolchain: "1.95"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          key: ${{ hashFiles('Cargo.toml') }}
           save-if: ${{ github.ref == 'refs/heads/master' }}
       - run: cargo check --workspace --all-targets --locked
 
@@ -388,7 +424,7 @@ jobs:
   windows-ffmpeg:
     name: Windows FFmpeg
     needs: changes
-    if: needs.changes.outputs.windows-ffmpeg == 'true'
+    if: needs.changes.outputs.ffmpeg == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -462,6 +498,8 @@ jobs:
   # reaches master.
   macos-ffmpeg:
     name: macOS FFmpeg
+    needs: changes
+    if: needs.changes.outputs.ffmpeg == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -664,6 +702,8 @@ jobs:
 
   licenses:
     name: License boundary
+    needs: changes
+    if: needs.changes.outputs.licenses == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -687,7 +727,7 @@ jobs:
   docker:
     name: Docker image${{ matrix.arch != 'amd64' && format(' ({0})', matrix.arch) || '' }}
     # A release builds and publishes the image itself (image, below).
-    if: ${{ !inputs.release }}
+    if: ${{ !inputs.release && needs.changes.outputs.docker == 'true' }}
     needs: changes
     strategy:
       fail-fast: false
@@ -746,7 +786,13 @@ jobs:
         with:
           context: .
           file: deploy/docker/Dockerfile
-          build-args: FFMPEG_IMAGE=${{ steps.ffmpeg.outputs.image }}
+          # A pull request's programs are optimized less, to compile sooner;
+          # master's and the release's have Cargo.toml's release profile.
+          build-args: |
+            FFMPEG_IMAGE=${{ steps.ffmpeg.outputs.image }}
+            ${{ github.event_name == 'pull_request' && 'CARGO_PROFILE_RELEASE_LTO=off' || '' }}
+            ${{ github.event_name == 'pull_request' && 'CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16' || '' }}
+            ${{ github.event_name == 'pull_request' && 'CARGO_PROFILE_RELEASE_OPT_LEVEL=1' || '' }}
           push: false
           load: true
           tags: pley:local

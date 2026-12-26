@@ -305,6 +305,10 @@ fn note(pending: &mut HashMap<i64, Changes>, roots: &[(PathBuf, i64)], notice: N
         changes
     }
     match notice {
+        // A recording being written (`.pley-recordings`) changes every
+        // moment for hours: its library would never go quiet. It is scanned
+        // when it is moved into the library.
+        Notice::Changed(path) if path.components().any(|c| c.as_os_str() == crate::livetv::paths::TEMP_DIR) => {}
         Notice::Changed(path) => {
             if let Some((root, id)) = root_of(roots, &path) {
                 changes(pending, *id, at).add(root, path);
@@ -395,6 +399,8 @@ mod tests {
         note(&mut pending, &roots, changed("/media/movies/Film (2001)/Film (2001).mkv"), start);
         note(&mut pending, &roots, changed("/media/movies/Film (2001)/Film (2001).en.srt"), start);
         note(&mut pending, &roots, changed("/media/elsewhere/x.mkv"), start);
+        note(&mut pending, &roots, changed("/media/tv/.pley-recordings/7.ts"), start);
+        assert!(!pending.contains_key(&2), "a recording being written isn't a change");
         let later = start + Duration::from_secs(3);
         note(&mut pending, &roots, changed("/media/tv/Show/Season 1/Show - S01E01.mkv"), later);
         let paths = |id: i64, pending: &HashMap<i64, Changes>| {

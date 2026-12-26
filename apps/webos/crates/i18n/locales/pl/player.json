@@ -47,7 +47,7 @@
   },
   "speed": {
     "normal": "Normalna",
-    "notOffered": "Niedostępne na tym telewizorze: odtwarza tylko z normalną szybkością."
+    "notOffered": "Ten dźwięk jest odtwarzany tylko z normalną szybkością."
   },
   "quality": {
     "original": "Oryginał",
@@ -79,6 +79,9 @@
     "position": "Położenie napisów",
     "sync": "Synchronizacja",
     "syncHint": "OK resetuje"
+  },
+  "audio": {
+    "delay": "Opóźnienie dźwięku"
   },
   "find": {
     "searching": "Wyszukiwanie…",
@@ -179,7 +182,18 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "Pominięte",
     "buffer": "Bufor",
-    "secondsAhead": "{{seconds}} s do przodu"
+    "secondsAhead": "{{seconds}} s do przodu",
+    "display": "Ekran",
+    "displayMode": "{{width}}×{{height}} przy {{hz}} Hz",
+    "displaySwitched": "Dopasowany do wideo",
+    "displayKept": "Bez zmian",
+    "hdrOutput": "Wyjście HDR",
+    "hdrOn": "Włączone ({{range}})",
+    "hdrSdr": "Wyłączone, wideo jest w SDR",
+    "hdrUnsupported": "Wyłączone, {{range}} wyświetlane jako SDR",
+    "audioOutput": "Wyjście dźwięku",
+    "passedThrough": "Przekazywany jako {{codec}}",
+    "decodedHere": "Dekodowany przez ten telewizor"
   },
   "music": {
     "offline": "Nie można połączyć się z serwerem.",

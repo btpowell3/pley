@@ -48,6 +48,7 @@ import app.pley.android.model.LiveGroups
 import app.pley.android.model.LiveGuide
 import app.pley.android.model.LiveSummary
 import app.pley.android.model.LivePlan
+import app.pley.android.model.LiveRecording
 import app.pley.android.model.LiveWatching
 import app.pley.android.model.ConversionInfo
 import app.pley.android.model.ConversionState
@@ -407,6 +408,8 @@ class FakePleyApi(val issuer: String = "http://127.0.0.1:7539") : PleyApi {
     override fun liveStreamUrl(channelId: Long, clientId: String): String = urls.liveStreamUrl(channelId, clientId)
 
     override suspend fun leaveChannel(sessionId: String) = respond("leaveChannel", sessionId) { }
+
+    override suspend fun liveRecordings(): List<LiveRecording> = respond("liveRecordings") { fixture("live/recordings.json") }
 
     // ---------------------------------------------------------------- playlists (changing)
 

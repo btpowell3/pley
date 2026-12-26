@@ -21,6 +21,7 @@ import type {
   LiveChannelPage,
   LiveGroups,
   LiveGuide,
+  LiveRecording,
   LiveSummary,
   LiveWatching,
   MergedCollection,
@@ -584,9 +585,14 @@ export class Api {
 
   // ---- Live TV
 
-  /** Whether to show Live TV, and the channels watched last. */
+  /** Whether to show Live TV, and the channels watched last; a server from before recordings has none. */
   liveSummary(cancel?: Cancel): Promise<LiveSummary> {
-    return this.get("/api/live", { cancel });
+    return this.get<LiveSummary>("/api/live", { cancel }).then((s) => ({ ...s, has_recordings: s.has_recordings === true }));
+  }
+
+  /** The recordings this profile sees, in the server's order; what isn't one is left out. */
+  liveRecordings(cancel?: Cancel): Promise<LiveRecording[]> {
+    return this.get<unknown>("/api/live/recordings", { cancel }).then((list) => (Array.isArray(list) ? list : []).map(decodeRecording).filter((r): r is LiveRecording => r !== null));
   }
 
   /** The groups, and how many channels in all, marked and watched lately. */
@@ -756,6 +762,40 @@ export class Api {
   markRequestHandled(id: Id): Promise<MediaRequest> {
     return this.call("POST", `/api/requests/${id}/handled`) as Promise<MediaRequest>;
   }
+}
+
+const RECORDING_STATES: LiveRecording["state"][] = ["scheduled", "recording", "done", "failed", "deleted", "missing"];
+
+/**
+ * A recording as the server sent it, its fields checked one by one: what
+ * the TV doesn't use is left out, what is missing or of another type reads
+ * as nothing, and one without an id or a known state is no recording.
+ */
+export function decodeRecording(raw: unknown): LiveRecording | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const num = (v: unknown): number | null => (typeof v === "number" && isFinite(v) ? v : null);
+  const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
+  const id = num(r.id);
+  const state = RECORDING_STATES.filter((s) => s === r.state)[0];
+  if (id === null || !state) return null;
+  const title = text(r.title) ?? "";
+  return {
+    id,
+    state,
+    item_id: num(r.item_id),
+    title,
+    subtitle: text(r.subtitle) || null,
+    season: num(r.season),
+    episode: num(r.episode),
+    start: num(r.start) ?? 0,
+    channel_name: text(r.channel_name) ?? "",
+    film: r.film === true,
+    group: text(r.group) ?? title,
+    position_ms: Math.max(0, num(r.position_ms) ?? 0),
+    watched: r.watched === true,
+    duration_ms: num(r.duration_ms),
+  };
 }
 
 function invalidToken(res: HttpResponse): boolean {

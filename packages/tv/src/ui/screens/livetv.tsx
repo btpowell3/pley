@@ -19,6 +19,7 @@ import {
   type LiveCategory,
 } from "../../live/data";
 import { ChannelPages } from "../../live/pages";
+import { liveViews, openingView, parseKeptView, type LiveView } from "../../live/recordings";
 import { t } from "../../i18n";
 import { useUi } from "../context";
 import { Chip, Pill, Round, Tab } from "../kit/buttons";
@@ -28,6 +29,7 @@ import { SidePanel } from "../kit/panel";
 import type { Entry } from "../shell/navigator";
 import { ColumnMessage, failedTitle, PageBadge, problem, useApp, useLoad } from "./common";
 import { CategoryPanel } from "./live-categories";
+import { RecordingsView } from "./live-recordings";
 import { LiveGuide } from "./live-guide";
 import { ChannelLogo, NumberBox, ProgramMarks, ProgressLine, useNow, useNumberEntry } from "./live-kit";
 
@@ -35,7 +37,6 @@ import { ChannelLogo, NumberBox, ProgramMarks, ProgressLine, useNow, useNumberEn
 const VIEW_KEY = "pley.live.view";
 const CATEGORY_KEY = "pley.live.category";
 
-type View = "guide" | "channels";
 type Panel = null | { kind: "categories" } | { kind: "details"; channel: LiveChannel; program: LiveProgram | null; opener: string | null };
 
 /** A channel to bring into view: its place in the category, asked anew each time. */
@@ -44,21 +45,119 @@ export interface Jump {
   n: number;
 }
 
+/** The channels' views, while the server hasn't said which Live TV has: Recordings shows only once there are some. */
+const CHANNEL_VIEWS: LiveView[] = ["guide", "channels"];
+
 /**
- * Live TV (the web's LiveTvPage): a category of
- * channels at a time, in the guide (channels down, time across) or as
- * cards with what's on now and next. Left from the channels opens the
- * categories: Favorites, Recently watched, All channels, then the
- * provider's groups by region. The channels come a page at a time, and
- * the guide only for the rows in view, so a lineup of tens of thousands
- * opens at once. A channel's number typed goes to it; coming back from the
- * player lands on the channel watched. Sources and the lineup are set up
- * in Pley on the web, as the TV apps' other administration is.
+ * Live TV (the web's LiveTvPage): its channels in the guide or as cards,
+ * and its recordings, while there are some. Guide or Channels, as last
+ * shown, is kept on the TV for the profile; Recordings is never kept, so
+ * Live TV opens on the channels again. Without channels, a profile with
+ * recordings sees them alone, and nothing of the channels is asked for.
  */
 export function LiveTvScreen(p: { entry: Entry }) {
   const app = useApp();
   const ui = useUi();
   const summary = app.live.value;
+  useEffect(() => void app.loadLive(), []);
+  // Not known yet, or neither channels nor recordings (Live TV left the rail while open): the channels' views, which
+  // say why there are none.
+  const known = liveViews(summary);
+  const views = known.length ? known : CHANNEL_VIEWS;
+  const opening = (): LiveView => {
+    const kept = parseKeptView(app.store.get(VIEW_KEY));
+    return openingView(summary, kept) ?? kept;
+  };
+  const [view, setViewState] = useState<LiveView>(() => (p.entry.state.view as LiveView | undefined) ?? opening());
+  const shown: LiveView = views.indexOf(view) >= 0 ? view : opening();
+  // The view the page opened on takes focus itself; one shown by its tab leaves focus on the tab. Recordings alone
+  // takes it too: when the channels went while the page shows, what had focus went with them (the rail and a panel
+  // keep theirs, as for any page: the shell's claim).
+  const opened = (p.entry.state.opened as LiveView | undefined) ?? shown;
+  p.entry.state.opened = opened;
+  const tabsRef = useRef<HTMLElement | null>(null);
+  const focusTabs = () => {
+    const el = tabsRef.current?.querySelector<HTMLElement>(`[data-fid="tab/${shown}"]`);
+    return !!el && ui.focus.focus(el);
+  };
+  // The last recording went (deleted, or expired) and the tab with it: the kept view shows, and stays should
+  // recordings come back. Focus that was on the tab or on a recording goes to the tab that shows; anywhere else (the
+  // rail, a channel) it stays.
+  const recordings = views.indexOf("recordings") >= 0;
+  const hadRecordings = useRef(recordings);
+  useLayoutEffect(() => {
+    const went = hadRecordings.current && !recordings;
+    hadRecordings.current = recordings;
+    if (!recordings && view === "recordings") {
+      p.entry.state.view = shown;
+      setViewState(shown);
+    }
+    if (went && !ui.focus.current?.isConnected) focusTabs();
+  }, [recordings]);
+
+  if (summary && !summary.allowed && !summary.has_recordings) {
+    return (
+      <div class="live-page">
+        <ColumnMessage title={t("livetv.page.notOpen")} body={t("livetv.page.notOpenHint")} />
+      </div>
+    );
+  }
+  const setView = (v: LiveView) => {
+    if (v !== "recordings") app.store.set(VIEW_KEY, v);
+    p.entry.state.view = v;
+    setViewState(v);
+  };
+  const tabLabel = (v: LiveView) => (v === "guide" ? t("livetv.guideTab") : v === "channels" ? t("livetv.channels") : t("livetv.recordings.tab"));
+  return (
+    <div class="live-page">
+      <div class="library-header">
+        <div class="t-page c-fg one-line" style="flex:1;min-width:0">
+          {t("livetv.title")}
+        </div>
+        {views.length > 1 && (
+          <G
+            kind="row"
+            class="library-tabs"
+            elRef={(el) => (tabsRef.current = el)}
+            onEnter={() => tabsRef.current?.querySelector<HTMLElement>(`[data-fid="tab/${shown}"]`) ?? null}
+            onEdge={(dir) => {
+              // Recordings' rows are placed in a box of no height of its own, which a move by geometry passes
+              // over: Down goes back to the tile focused last in them, else into the nearest row.
+              const rows = dir === "down" && shown === "recordings" ? document.querySelector<HTMLElement>(".live-recordings .page-scroll") : null;
+              if (!rows) return false;
+              const target = ui.focus.rememberedIn(rows) ?? ui.focus.enter(rows, "down", tabsRef.current?.getBoundingClientRect() ?? null);
+              return !!target && ui.focus.focus(target);
+            }}
+          >
+            {views.map((v) => (
+              <Tab key={v} fid={`tab/${v}`} label={tabLabel(v)} shown={v === shown} onSelect={() => setView(v)} />
+            ))}
+          </G>
+        )}
+      </div>
+      {shown === "recordings" ? (
+        <RecordingsView entry={p.entry} initial={opened === "recordings" || views.length === 1} focusTabs={focusTabs} />
+      ) : (
+        <ChannelViews entry={p.entry} view={shown} focusTabs={focusTabs} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Live TV's channels: a category of them at a time, in the guide
+ * (channels down, time across) or as cards with what's on now and next.
+ * Left from the channels opens the categories: Favorites, Recently
+ * watched, All channels, then the provider's groups by region. The
+ * channels come a page at a time, and the guide only for the rows in
+ * view, so a lineup of tens of thousands opens at once. A channel's number
+ * typed goes to it; coming back from the player lands on the channel
+ * watched. Sources and the lineup are set up in Pley on the web, as the TV
+ * apps' other administration is.
+ */
+function ChannelViews(p: { entry: Entry; view: "guide" | "channels"; focusTabs: () => boolean }) {
+  const app = useApp();
+  const ui = useUi();
   const changes = app.liveChanges.value;
   const groups = useLoad((c) => ui.api.liveGroups(c), [changes]);
   const [category, setCategoryState] = useState<LiveCategory>(() => parseCategory(app.store.get(CATEGORY_KEY)));
@@ -77,22 +176,17 @@ export function LiveTvScreen(p: { entry: Entry }) {
   useEffect(() => {
     if (changes !== firstChanges.current) pages.stale();
   }, [changes]);
-  useEffect(() => void app.loadLive(), []);
 
-  const [view, setViewState] = useState<View>(() => (app.store.get(VIEW_KEY) === "channels" ? "channels" : "guide"));
-  const [jump, setJump] = useState<Jump | null>(null);
+  // A channel brought into view is for the view shown then: the other view, switched to, starts where it was.
+  const [jumped, setJumped] = useState<{ jump: Jump; view: string } | null>(null);
+  const setJump = (j: Jump | null) => setJumped(j ? { jump: j, view: p.view } : null);
+  const jump = jumped && jumped.view === p.view ? jumped.jump : null;
+  useEffect(() => setJumped((j) => (j && j.view === p.view ? j : null)), [p.view]);
   const [panel, setPanel] = useState<Panel>(null);
   const [missing, setMissing] = useState<string | null>(null);
-  const tabsRef = useRef<HTMLElement | null>(null);
   /** A channel to go to once the category it is in shows. */
   const jumpTo = useRef<number | null>(null);
 
-  const setView = (v: View) => {
-    app.store.set(VIEW_KEY, v);
-    // A channel brought into view before was for the view shown then.
-    setJump(null);
-    setViewState(v);
-  };
   const setCategory = (c: LiveCategory) => {
     // A search shows until Back; the category kept is the one it was opened over.
     if (c.kind !== "search") app.store.set(CATEGORY_KEY, categoryKey(c));
@@ -202,57 +296,34 @@ export function LiveTvScreen(p: { entry: Entry }) {
     return () => clearTimeout(t);
   }, [missing]);
 
-  if (summary && !summary.allowed) {
-    return (
-      <div class="live-page">
-        <ColumnMessage title={t("livetv.page.notOpen")} body={t("livetv.page.notOpenHint")} />
-      </div>
-    );
-  }
   const error = pages.error.value;
   if (total === null && error) {
     return (
-      <div class="live-page">
-        <ColumnMessage
-          title={failedTitle(error, t("livetv.page.didntLoad"))}
-          body={problem(error)}
-          action={{ label: t("common.actions.retry"), icon: "refresh-cw", onSelect: () => pages.want(0, 0) }}
-        />
-      </div>
+      <ColumnMessage
+        title={failedTitle(error, t("livetv.page.didntLoad"))}
+        body={problem(error)}
+        action={{ label: t("common.actions.retry"), icon: "refresh-cw", onSelect: () => pages.want(0, 0) }}
+      />
     );
   }
   if (total === 0 && shown.kind === "all") {
     const admin = !!app.me.value?.is_admin;
     return (
-      <div class="live-page">
-        <ColumnMessage
-          title={admin ? t("livetv.page.setUpTitle") : t("livetv.page.noChannelsTitle")}
-          body={admin ? t("livetv.page.setUpHint") : t("livetv.page.noChannelsHint")}
-        />
-      </div>
+      <ColumnMessage
+        title={admin ? t("livetv.page.setUpTitle") : t("livetv.page.noChannelsTitle")}
+        body={admin ? t("livetv.page.setUpHint") : t("livetv.page.noChannelsHint")}
+        focusInstead={p.focusTabs}
+      />
     );
   }
 
   const openCategories = () => setPanel({ kind: "categories" });
   // A search's groups whose names match, to go to.
   const found = shown.kind === "search" ? groupsMatching(groups.data?.groups ?? [], shown.q, 2) : [];
-  const focusTabs = () => {
-    const el = tabsRef.current?.querySelector<HTMLElement>(`[data-fid="tab/${view}"]`);
-    return !!el && ui.focus.focus(el);
-  };
   const name = categoryName(shown, groups.data?.groups);
   const hours24 = app.clock24();
   return (
-    <div class="live-page">
-      <div class="library-header">
-        <div class="t-page c-fg one-line" style="flex:1;min-width:0">
-          {t("livetv.title")}
-        </div>
-        <G kind="row" class="library-tabs" elRef={(el) => (tabsRef.current = el)} onEnter={() => tabsRef.current?.querySelector<HTMLElement>(`[data-fid="tab/${view}"]`) ?? null}>
-          <Tab fid="tab/guide" label={t("livetv.guideTab")} shown={view === "guide"} onSelect={() => setView("guide")} />
-          <Tab fid="tab/channels" label={t("livetv.channels")} shown={view === "channels"} onSelect={() => setView("channels")} />
-        </G>
-      </div>
+    <>
       <G kind="row" class="library-chips">
         <Chip fid="chip/category" label={name} icon={categoryIcon(shown)} maxWidth={360} onSelect={openCategories} />
         {found.map((g) => (
@@ -262,7 +333,7 @@ export function LiveTvScreen(p: { entry: Entry }) {
       </G>
       {total === 0 ? (
         <EmptyCategory shown={shown} onSearch={openCategories} onAll={() => setCategory({ kind: "all" })} />
-      ) : view === "guide" ? (
+      ) : p.view === "guide" ? (
         <LiveGuide
           key={key}
           entry={p.entry}
@@ -275,7 +346,7 @@ export function LiveTvScreen(p: { entry: Entry }) {
           onWatch={watch}
           onDetails={details}
           onCategories={openCategories}
-          focusAbove={focusTabs}
+          focusAbove={p.focusTabs}
           version={changes}
         />
       ) : (
@@ -312,7 +383,7 @@ export function LiveTvScreen(p: { entry: Entry }) {
           onFavorite={() => toggleFavorite(panel.channel)}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -486,7 +557,8 @@ function ChannelCards(p: {
     const lost = !!current && !current.isConnected && current.classList.contains("live-card");
     if (want === null && !lost) return;
     const index = want ?? row * 2;
-    const el = document.querySelector<HTMLElement>(`.live-cards [data-index="${index}"]`);
+    // The card round the mark: the mark itself takes no focus.
+    const el = document.querySelector(`.live-cards [data-index="${index}"]`)?.closest<HTMLElement>("[data-f]");
     if (!el) return;
     pendingFocus.current = null;
     ui.focus.focus(el);

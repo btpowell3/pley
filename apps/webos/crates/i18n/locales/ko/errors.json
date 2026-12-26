@@ -1,4 +1,7 @@
 {
+  "start": {
+    "failed": "Pley를 시작하지 못했습니다. 이 기기를 다시 시작한 다음 Pley를 다시 여세요."
+  },
   "network": {
     "cancelled": "취소됨",
     "timedOut": "제시간에 응답이 없습니다",

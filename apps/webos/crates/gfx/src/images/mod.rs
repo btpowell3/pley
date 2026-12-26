@@ -22,6 +22,7 @@ use pley_base::{Fetch, FetchError, ImageId, ImageProvider, ImageRequest, ImageSt
 
 use self::decode::Picture;
 use self::disk::DiskCache;
+use crate::gpu::Texture;
 
 /// How the picture cache is sized.
 #[derive(Clone, Debug)]
@@ -144,7 +145,7 @@ enum Entry {
 #[derive(Debug)]
 struct Resident {
     req: ImageRequest,
-    texture: glow::Texture,
+    texture: Texture,
     bytes: usize,
     last_used: u64,
 }
@@ -160,7 +161,7 @@ pub struct ImageCache {
     resident: HashMap<ImageId, Resident>,
     gpu_bytes: usize,
     /// Textures evicted or forgotten, for the renderer to delete.
-    dead: Vec<glow::Texture>,
+    dead: Vec<Texture>,
     next_id: u32,
     tick: u64,
     config: ImageCacheConfig,
@@ -232,6 +233,18 @@ impl ImageCache {
         }
     }
 
+    /// The GPU is gone with every picture on it: those still shown are asked for again, and come from
+    /// the disk for the most part.
+    pub(crate) fn lost(&mut self) {
+        for (_, gone) in self.resident.drain() {
+            self.entries.remove(&gone.req);
+        }
+        // Those it no longer took, too.
+        self.entries.retain(|_, e| !matches!(e, Entry::Retry { .. }));
+        self.dead.clear();
+        self.gpu_bytes = 0;
+    }
+
     /// Takes in what the workers finished.
     pub(crate) fn pump(&mut self) {
         let now = time::now();
@@ -290,8 +303,14 @@ impl ImageCache {
         Some((req, picture))
     }
 
+    /// The GPU didn't take `req`'s picture, out of memory or just reset: it is asked for again in a
+    /// moment.
+    pub(crate) fn refused(&mut self, req: ImageRequest) {
+        self.entries.insert(req, Entry::Retry { after: time::now() + retry_delay(1), attempts: 1 });
+    }
+
     /// Records that `req`'s picture is on the GPU as `texture`.
-    pub(crate) fn install(&mut self, req: ImageRequest, texture: glow::Texture, width: u32, height: u32) -> ImageId {
+    pub(crate) fn install(&mut self, req: ImageRequest, texture: Texture, width: u32, height: u32) -> ImageId {
         let id = ImageId(self.next_id);
         self.next_id = self.next_id.wrapping_add(1).max(1);
         let bytes = width as usize * height as usize * 4;
@@ -304,7 +323,7 @@ impl ImageCache {
 
     /// A picture's texture and size, if it is on the GPU; records that it was
     /// drawn.
-    pub(crate) fn texture(&mut self, id: ImageId) -> Option<(glow::Texture, u32, u32)> {
+    pub(crate) fn texture(&mut self, id: ImageId) -> Option<(Texture, u32, u32)> {
         let tick = self.tick;
         let r = self.resident.get_mut(&id)?;
         r.last_used = tick;
@@ -317,7 +336,7 @@ impl ImageCache {
     /// Takes textures over the GPU budget out, least recently drawn first,
     /// never one drawn or asked for in this frame. Returns every texture the
     /// renderer must now delete.
-    pub(crate) fn evict(&mut self) -> Vec<glow::Texture> {
+    pub(crate) fn evict(&mut self) -> Vec<Texture> {
         if self.gpu_bytes > self.config.gpu_budget {
             let mut by_age: Vec<(u64, ImageId)> = self
                 .resident
@@ -496,6 +515,10 @@ mod tests {
     use std::time::Instant;
 
     use super::*;
+    use crate::frame::Vertex;
+    use crate::glyphs::NoGlyphs;
+    use crate::gpu::{Draw, GfxError, Gpu};
+    use crate::renderer::Renderer;
 
     /// Serves tiny PNGs; "missing" addresses 404, "down" ones are out of reach.
     struct FakeServer {
@@ -548,8 +571,8 @@ mod tests {
         out
     }
 
-    fn tex(n: u32) -> glow::Texture {
-        glow::NativeTexture(NonZeroU32::new(n).unwrap())
+    fn tex(n: u32) -> Texture {
+        Texture(NonZeroU32::new(n).unwrap())
     }
 
     fn cache(server: Arc<FakeServer>, wakes: Arc<AtomicUsize>, config: ImageCacheConfig) -> ImageCache {
@@ -602,6 +625,60 @@ mod tests {
         }
         assert_eq!(c.texture(id), Some((tex(1), 32, 16)));
         assert_eq!(server.fetched(), vec!["http://s/a.png".to_string()]);
+    }
+
+    /// A GPU that takes `room` more textures; how many it was asked to make.
+    struct SmallGpu {
+        room: u32,
+        asked: Arc<AtomicUsize>,
+    }
+
+    impl Gpu for SmallGpu {
+        fn make_atlas(&mut self, _side: u32) -> Result<(), GfxError> {
+            Ok(())
+        }
+
+        fn write_atlas(&mut self, _side: u32, _from: u32, _to: u32, _rows: &[u8]) {}
+
+        fn make_texture(&mut self, _width: u32, _height: u32, _pixels: &[u8]) -> Option<Texture> {
+            let n = self.asked.fetch_add(1, Ordering::SeqCst) as u32;
+            (n < self.room).then(|| tex(n + 1))
+        }
+
+        fn delete_texture(&mut self, _texture: Texture) {}
+
+        fn warm_up(&mut self, _textures: &[Texture]) {}
+
+        fn resize(&mut self, _width: u32, _height: u32) {}
+
+        fn begin(&mut self, _clear: [f32; 4]) {}
+
+        fn draw(&mut self, _vertices: &[Vertex], _draws: &[Draw]) -> usize {
+            0
+        }
+    }
+
+    #[test]
+    fn a_picture_the_gpu_didnt_take_comes_with_the_next_one() {
+        let mut c = cache(FakeServer::new(true), Arc::default(), ImageCacheConfig::default());
+        let reqs = ["a", "b", "c"].map(|n| ImageRequest::new(format!("http://s/{n}.png"), 32));
+        let ready = |c: &mut ImageCache| {
+            reqs.iter().filter(|r| matches!(c.request(r, Priority::Visible), ImageState::Ready { .. })).count()
+        };
+        ready(&mut c);
+        assert!(wait_until(&mut c, |c| c.uploads.len() == 3));
+        let asked = Arc::new(AtomicUsize::new(0));
+        let gpu = Box::new(SmallGpu { room: 1, asked: asked.clone() });
+        let mut renderer = Renderer::new(gpu, Arc::new(NoGlyphs), (960, 540), 1.0).unwrap();
+        // It is gone from the second on: the third isn't tried, and waits.
+        assert!(renderer.prepare(&mut c));
+        assert_eq!((asked.load(Ordering::SeqCst), ready(&mut c)), (2, 1));
+        let gpu = Box::new(SmallGpu { room: 9, asked: Arc::default() });
+        renderer.remake(gpu, &mut c).unwrap();
+        assert!(wait_until(&mut c, |c| {
+            renderer.prepare(c);
+            ready(c) == 3
+        }));
     }
 
     #[test]

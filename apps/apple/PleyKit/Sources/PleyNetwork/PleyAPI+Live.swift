@@ -50,6 +50,11 @@ extension PleyAPI {
         ], as: LiveGuide.self)
     }
 
+    /// `GET /api/live/recordings`: the recordings the profile sees (1,000 at most).
+    public func liveRecordings() async throws -> [LiveRecording] {
+        try await client.get("/api/live/recordings", as: [LiveRecording].self)
+    }
+
     /// `PUT` or `DELETE /api/live/channels/{id}/favorite`.
     public func setFavoriteChannel(_ id: Int, favorite: Bool) async throws {
         _ = try await client.send(favorite ? "PUT" : "DELETE", "/api/live/channels/\(id)/favorite",

@@ -10,7 +10,7 @@
 //! what sits on pictures and video (a tile's hairline, a track over art, a QR code) keeps its own
 //! black or white.
 
-use pley_base::{Color, Family, GradientStop, TextStyle, Weight};
+use pley_base::{Color, Family, GradientStop, Product, TextStyle, Weight, product};
 
 /// `c` with its alpha multiplied by `f`, rounded as Compose's `Color.copy(alpha)` does; usable in
 /// constants, unlike [`Color::alpha`] (which gives the same value).
@@ -330,8 +330,6 @@ pub const CANVAS_H: f32 = 540.0;
 pub const SAFE_X: f32 = 48.0;
 /// The overscan margin at the top and bottom.
 pub const SAFE_Y: f32 = 27.0;
-/// The rail's strip closed, its entries over the page's fade ([`rail_fade`]).
-pub const RAIL_COLLAPSED: f32 = 72.0;
 /// Every page's left edge; rows keep their focused tile here.
 pub const GUTTER: f32 = 96.0;
 /// The right edge of text over backdrops (the text column 96–560).
@@ -391,10 +389,31 @@ pub const BUTTON_HEIGHT: f32 = 40.0;
 pub const LIST_ROW_HEIGHT: f32 = 44.0;
 /// Icons in buttons, rows and the rail.
 pub const ICON_SIZE: f32 = 20.0;
-/// The page's fade under the rail: Bg solid to x 44, clear from x 92 ([`rail_fade`]).
-pub const RAIL_FADE_SOLID_UNTIL: f32 = 44.0;
-/// Where the page's fade under the rail is clear.
-pub const RAIL_FADE_CLEAR_FROM: f32 = 92.0;
+/// Where the rail is on the screen ([`rail`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RailPlace {
+    /// The left edge of its entries, and the top of the avatar's.
+    pub x: f32,
+    pub top: f32,
+    /// The rail's strip closed, its entries over the page's fade ([`rail_fade`]).
+    pub collapsed: f32,
+    /// The page's fade under it: Bg solid to here, thinning to clear at `clear_from`.
+    pub solid_until: f32,
+    pub clear_from: f32,
+}
+
+/// Where the rail is. On an Xbox its icons keep [`SAFE_X`] and [`SAFE_Y`] from the edges, which
+/// Microsoft asks of what is read or used
+/// (<https://learn.microsoft.com/windows/apps/design/devices/designing-for-tv#tv-safe-area>); a
+/// TV's own app knows that its whole screen shows. The fade ends before a focused tile's ring at
+/// [`GUTTER`].
+pub fn rail() -> RailPlace {
+    match product() {
+        Product::Lg => RailPlace { x: 8.0, top: 15.0, collapsed: 72.0, solid_until: 44.0, clear_from: 92.0 },
+        Product::Xbox => RailPlace { x: 38.0, top: 19.0, collapsed: 88.0, solid_until: 62.0, clear_from: 84.0 },
+    }
+}
+
 /// The open rail's soft edge past the panel ([`rail_panel_edge`]).
 pub const RAIL_EDGE: f32 = 64.0;
 /// Reading text that can't take focus moves on in steps of this much (`TvReadOn.kt`).
@@ -676,12 +695,12 @@ pub fn bottom_scrim_item() -> Ramp {
     Ramp::curve(&[(260.0, alpha(bg(), 0.0)), (500.0, bg())])
 }
 /// The page's fade under the closed rail, along x, drawn by the page over its content
-/// (`railFade` in `TvRow.kt`): Bg to [`RAIL_FADE_SOLID_UNTIL`], then thinning to clear at
-/// [`RAIL_FADE_CLEAR_FROM`], so the dark has no edge where it starts to go nor where the page
-/// shows through whole.
+/// (`railFade` in `TvRow.kt`): Bg to the rail's `solid_until`, then thinning to clear at its
+/// `clear_from` ([`rail`]), so the dark has no edge where it starts to go nor where the page shows
+/// through whole.
 pub fn rail_fade() -> Ramp {
-    let bg = bg();
-    Ramp::curve(&[(0.0, bg), (RAIL_FADE_SOLID_UNTIL, bg), (RAIL_FADE_CLEAR_FROM, alpha(bg, 0.0))])
+    let (bg, rail) = (bg(), rail());
+    Ramp::curve(&[(0.0, bg), (rail.solid_until, bg), (rail.clear_from, alpha(bg, 0.0))])
 }
 /// The open rail's soft edge along x from the panel's edge, after its [`rail_panel`] fill.
 pub fn rail_panel_edge() -> Ramp {

@@ -46,6 +46,8 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 2
+# As in the root Cargo.toml: smaller target folders.
+debug = false
 
 [profile.release]
 opt-level = 3

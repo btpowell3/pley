@@ -2,7 +2,18 @@
   "title": "Live-TV",
   "tabs": {
     "guide": "Programm",
-    "channels": "Sender"
+    "channels": "Sender",
+    "recordings": "Aufnahmen"
+  },
+  "recordings": {
+    "recent": "Zuletzt aufgenommen",
+    "shows": "Sendungen",
+    "films": "Filme",
+    "emptyTitle": "Noch nichts aufgenommen",
+    "emptyHint": "Sendungen, die im Programm der Web-App von Pley aufgenommen werden, erscheinen hier.",
+    "didntLoad": "Die Aufnahmen wurden nicht geladen",
+    "episodes_one": "{{count}} Folge",
+    "episodes_other": "{{count}} Folgen"
   },
   "page": {
     "failed": "Live-TV konnte nicht geladen werden",
@@ -77,6 +88,7 @@
     "backToGuide": "Zurück zum Programm",
     "noChannel": "Kein Sender {{number}}",
     "heldByYou": "Du, auf einem anderen Gerät",
+    "recording": "Aufnahme",
     "someoneElse": "Jemand anderes",
     "people_one": "{{count}} Person",
     "people_other": "{{count}} Personen",

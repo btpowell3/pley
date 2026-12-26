@@ -7,6 +7,9 @@
     "nowPlaying": "Şimdi çalıyor",
     "next": "Sonraki",
     "previous": "Önceki",
+    "repeat": "Tekrarla",
+    "repeatOne": "Bu parçayı tekrarla",
+    "repeatOff": "Tekrarlamayı durdur",
     "retry": "Tekrar dene",
     "back": "Geri"
   },
@@ -41,6 +44,8 @@
     "offline": "Sunucuya ulaşılamıyor.",
     "signedOut": "Çalmak için yeniden oturum açın.",
     "stopped": "Çalma, sunucu tarafından durduruldu.",
-    "unplayable": "Bu parça çalınamıyor."
+    "unplayable": "Bu parça çalınamıyor.",
+    "unplayableNext_one": "Bu parça çalınamıyor. Sıradaki parça {{count}} saniye sonra çalacak.",
+    "unplayableNext_other": "Bu parça çalınamıyor. Sıradaki parça {{count}} saniye sonra çalacak."
   }
 }

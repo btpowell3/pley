@@ -1,9 +1,9 @@
 //! Tiles: focus growth, the ring, the press, overlays, placeholders and pictures.
 
-use pley_base::{Cmd, Color, DisplayList, Icon, ImageId, ImageRequest, Key, MarkGlyph, Point, Rect};
-use pley_ui::testing::{Harness, Step};
+use pley_base::{Cmd, Color, DisplayList, Icon, ImageId, ImageRequest, Key, MarkGlyph, Point, Rect, Weight};
+use pley_ui::testing::{Frame, Harness, Step};
 use pley_ui::theme;
-use pley_ui::{Id, Ui};
+use pley_ui::{Group, Id, Ui};
 
 use super::{close, close_rect, fills_of, scales, settle, strokes, text_at, text_color};
 use crate::tile::{ProfileTile, Tile, TileKind, placeholder};
@@ -35,6 +35,80 @@ fn a_focused_tile_grows_to_1_08_inside_its_ring() {
     });
     assert_eq!(caption, Some(Point::new(96.0, 386.0)));
     assert_eq!(text_at(&f.list, "2016"), Some(Point::new(96.0, 403.0)));
+}
+
+#[test]
+fn the_tile_its_page_is_about_wears_a_thin_ring_until_focus_comes() {
+    let mut screen = |ui: &mut Ui| {
+        let row = ui.id("row");
+        ui.group(row, Group::row(), |ui| {
+            Tile::new(TileKind::Episode, "First").show(ui, row.with(0u64), Point::new(96.0, 210.0));
+            Tile::new(TileKind::Episode, "Second").current(true).show(ui, row.with(1u64), Point::new(298.0, 210.0));
+        });
+    };
+    let bold = |f: &Frame, title: &str| {
+        f.list.cmds.iter().any(|c| match c {
+            Cmd::Text { layout, .. } => {
+                &*layout.text == title && layout.glyphs.iter().all(|g| g.font == Weight::Bold as u16)
+            }
+            _ => false,
+        })
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    let f = settle(&mut h, &mut screen);
+    // Focus is on the first: the second has 2 dp of the text's color along its edge, and a bold title.
+    let quiet = theme::fg().alpha(0.85);
+    let s = strokes(&f.list);
+    let (rect, _, radius, width) = s.iter().copied().find(|s| s.1 == quiet).expect("no ring on the current tile");
+    assert!(close_rect(rect, Rect::new(298.0, 210.0, 184.0, 104.0).expand(1.0)));
+    assert!(close(radius, theme::radius::TILE + 1.0) && close(width, 2.0));
+    assert!(bold(&f, "First") && bold(&f, "Second"));
+    // Focus on it: the focus ring alone.
+    h.step(Step::Press(Key::Right), &mut screen);
+    let f = settle(&mut h, &mut screen);
+    let s = strokes(&f.list);
+    assert!(s.iter().all(|s| s.3 != 2.0), "both rings on the focused tile");
+    assert!(s.iter().any(|s| s.1 == theme::accent_bright()));
+    assert!(!bold(&f, "First") && bold(&f, "Second"));
+}
+
+#[test]
+fn a_subtitle_too_long_for_its_tile_keeps_the_part_that_tells_it_apart() {
+    // The texts of the subtitle's line and where each starts; a letter is 6.7 wide here, a tile 184.
+    let line = |subtitle: &str, kept: &str| {
+        let mut screen = |ui: &mut Ui| {
+            let id = ui.id("tile");
+            let tile = Tile::new(TileKind::Episode, "News").subtitle(subtitle).kept(kept);
+            tile.show(ui, id, Point::new(0.0, 0.0));
+        };
+        let f = Harness::new().idle(&mut screen);
+        let texts = f.list.cmds.iter().filter_map(|c| match c {
+            Cmd::Text { origin, layout, .. } if &*layout.text != "News" => {
+                let shown: String = layout.glyphs.iter().filter_map(|g| char::from_u32(u32::from(g.id))).collect();
+                Some((origin.x, shown))
+            }
+            _ => None,
+        });
+        let texts: Vec<_> = texts.collect();
+        for pair in texts.windows(2) {
+            let end = pair[0].0 + pair[0].1.chars().count() as f32 * 6.7;
+            assert!(close(pair[1].0, end), "{texts:?}");
+        }
+        texts.into_iter().map(|(_, t)| t).collect::<String>()
+    };
+    let when = " · Today · 1:19 PM";
+    // It fits, or has nothing to keep: as any other.
+    assert_eq!(line("One · Today · 1:19 PM", when), "One · Today · 1:19 PM");
+    assert_eq!(line("A subtitle longer than its tile", when), "A subtitle longer than its…");
+    // What is after it goes first, in part or whole.
+    assert_eq!(line("One · Today · 1:19 PM · 30 min", when), "One · Today · 1:19 PM · 30…");
+    assert_eq!(line("Pley Five · Today · 1:19 PM · 30 min", when), "Pley Five · Today · 1:19 PM");
+    // Not down to its separator ("1:19 PM ·…").
+    assert_eq!(line("Pley 5 · Today · 1:19 PM · 30 min", when), "Pley 5 · Today · 1:19 PM");
+    // Then the end of what is before it.
+    assert_eq!(line("Meridian News 24 · Today · 1:19 PM", when), "Meridian… · Today · 1:19 PM");
+    assert_eq!(line("Meridian News 24 · Today · 1:19 PM · 30 min", when), "Meridian… · Today · 1:19 PM");
 }
 
 #[test]

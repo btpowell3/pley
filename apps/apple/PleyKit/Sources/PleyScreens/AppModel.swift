@@ -358,6 +358,9 @@ public final class AppModel: ObservableObject, SnapshotCache {
             if change.live || change.everything {
                 self.loadLiveTv()
                 self.live.refresh()
+            } else if change.recordings {
+                // Whether the profile has recordings may have changed, and with it whether Live TV shows.
+                self.loadLiveTv()
             }
         }
         serverEvents.onScans = { [weak self] scans in self?.scans = scans }
@@ -1217,7 +1220,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// always, and Live TV's channels while Live TV shows.
     var receiver: EventReceiver {
         EventReceiver(id: receiverId, deviceName: playerSetup.deviceName(), deviceKind: playerSetup.deviceKind(),
-                      casts: shell.showsLiveTv ? [.item, .live] : [.item])
+                      casts: shell.hasChannels ? [.item, .live] : [.item])
     }
 
     /// The id the profile's remotes cast to this device by: its client id.
@@ -1904,7 +1907,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
     }
 
     /// Whether Live TV shows, read at sign-in, at a profile change, when
-    /// the lineup changes and when the stream connects again.
+    /// the lineup or the recordings change and when the stream connects again.
     private func loadLiveTv() {
         guard user != nil else { return }
         Task { [weak self] in

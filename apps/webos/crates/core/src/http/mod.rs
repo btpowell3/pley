@@ -262,6 +262,7 @@ pub trait Transport: Send + Sync {
 pub struct Http {
     transport: Arc<dyn Transport>,
     user_agent: Arc<str>,
+    device_name: Option<Arc<str>>,
 }
 
 impl std::fmt::Debug for Http {
@@ -274,7 +275,17 @@ impl Http {
     /// A client over `transport` that names itself `user_agent`
     /// (`pleyLG/0.2.0 (webOS 23; OLED65C3PUA)`, see [`crate::device::user_agent`]).
     pub fn new(transport: Arc<dyn Transport>, user_agent: &str) -> Http {
-        Http { transport, user_agent: user_agent.into() }
+        Http { transport, user_agent: user_agent.into(), device_name: None }
+    }
+
+    /// The same client on a device that has a name to go by, which the user's remotes show in place
+    /// of the one the server makes from the `User-Agent`.
+    pub fn on_device(self, name: &str) -> Http {
+        Http { device_name: Some(name.into()), ..self }
+    }
+
+    pub fn device_name(&self) -> Option<&str> {
+        self.device_name.as_deref()
     }
 
     /// A client over the real network.

@@ -2,7 +2,8 @@
   "title": "TV na żywo",
   "tabs": {
     "guide": "Program TV",
-    "channels": "Kanały"
+    "channels": "Kanały",
+    "recordings": "Nagrania"
   },
   "page": {
     "failed": "Nie udało się wczytać TV na żywo",
@@ -19,6 +20,18 @@
     "noneFavoritesBody": "Przytrzymaj OK na kanale i dodaj go do ulubionych, aby znaleźć go tutaj.",
     "noneRecentTitle": "Nic jeszcze nie obejrzano",
     "noneRecentBody": "Tutaj pojawiają się oglądane kanały, od ostatniego."
+  },
+  "recordings": {
+    "recent": "Ostatnio nagrane",
+    "shows": "Programy",
+    "films": "Filmy",
+    "emptyTitle": "Nic jeszcze nie nagrano",
+    "emptyHint": "Tu pojawiają się programy nagrane z Programu TV w aplikacji internetowej Pley.",
+    "didntLoad": "Nie udało się wczytać nagrań",
+    "episodes_one": "{{count}} odcinek",
+    "episodes_few": "{{count}} odcinki",
+    "episodes_many": "{{count}} odcinków",
+    "episodes_other": "{{count}} odcinka"
   },
   "categories": {
     "all": "Wszystkie kanały",
@@ -84,10 +97,11 @@
     "people_few": "{{count}} osoby",
     "people_many": "{{count}} osób",
     "people_other": "{{count}} osoby",
-    "connectionsWatching_one": "Jedyne połączenie odtwarza:",
-    "connectionsWatching_few": "{{count}} połączenia odtwarzają:",
-    "connectionsWatching_many": "{{count}} połączeń odtwarza:",
-    "connectionsWatching_other": "{{count}} połączenia odtwarza:",
+    "connectionsWatching_one": "Jedyne połączenie jest w użyciu:",
+    "connectionsWatching_few": "Wszystkie połączenia ({{count}}) są w użyciu:",
+    "connectionsWatching_many": "Wszystkie połączenia ({{count}}) są w użyciu:",
+    "connectionsWatching_other": "Wszystkie połączenia ({{count}}) są w użyciu:",
+    "recording": "Nagrywanie",
     "takeOver": "Oglądaj tutaj",
     "noneToTake": "Możesz dołączyć do oglądanego już kanału albo spróbować ponownie, gdy któryś zostanie zatrzymany.",
     "andMore_one": "i jeszcze {{count}}",
