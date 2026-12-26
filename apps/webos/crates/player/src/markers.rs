@@ -78,10 +78,6 @@ pub fn skip_label(m: &Marker) -> &'static str {
 /// Credits ending this close to the end of their file run to it: what follows
 /// is a studio's logo or black, not a scene (the server's `CREDITS_TAIL_MS`).
 pub const CREDITS_TAIL_MS: i64 = 15_000;
-/// Short episodes (< 10 min) only treat credits starting within 15 s of the
-/// end as running to it.
-pub const SHORT_EPISODE_MS: i64 = 600_000;
-pub const SHORT_CREDITS_MAX_MS: i64 = 15_000;
 
 /// Whether `m` is credits that run to the end of their file (`duration_ms`,
 /// 0 when not known). Only those bring Up Next: credits that something
@@ -89,10 +85,7 @@ pub const SHORT_CREDITS_MAX_MS: i64 = 15_000;
 /// Credits alone, or Up Next's countdown would skip what comes after them.
 /// Up Next then comes at the end of the file, as it does without credits.
 pub fn reaches_end(m: &Marker, duration_ms: i64) -> bool {
-    m.kind == MarkerKind::Credits
-        && duration_ms > 0
-        && duration_ms - m.end_ms <= CREDITS_TAIL_MS
-        && (duration_ms >= SHORT_EPISODE_MS || duration_ms - m.start_ms <= SHORT_CREDITS_MAX_MS)
+    m.kind == MarkerKind::Credits && duration_ms > 0 && duration_ms - m.end_ms <= CREDITS_TAIL_MS
 }
 
 /// Credits that run to the end start Up Next once each: seeking back into
@@ -189,30 +182,27 @@ mod tests {
     #[test]
     fn credits_open_up_next_once() {
         let mut gate = CreditsGate::default();
-        let credits = marker(MarkerKind::Credits, 1_200_000, 1_300_000);
-        assert!(!gate.enter(&marker(MarkerKind::Intro, 0, 10), 1_300_000));
-        assert!(gate.enter(&credits, 1_300_000));
-        assert!(!gate.enter(&credits, 1_300_000));
+        let credits = marker(MarkerKind::Credits, 100_000, 120_000);
+        assert!(!gate.enter(&marker(MarkerKind::Intro, 0, 10), 120_000));
+        assert!(gate.enter(&credits, 120_000));
+        assert!(!gate.enter(&credits, 120_000));
         gate.reset();
-        assert!(gate.enter(&credits, 1_300_000));
+        assert!(gate.enter(&credits, 120_000));
     }
 
     #[test]
     fn only_credits_that_run_to_the_end_open_up_next() {
-        let credits = marker(MarkerKind::Credits, 1_200_000, 1_300_000);
-        assert!(reaches_end(&credits, 1_300_000));
-        assert!(reaches_end(&credits, 1_315_000), "a logo after them");
-        assert!(!reaches_end(&credits, 1_315_001));
-        assert!(!reaches_end(&credits, 1_360_000), "a scene after them");
+        let credits = marker(MarkerKind::Credits, 100_000, 120_000);
+        assert!(reaches_end(&credits, 120_000));
+        assert!(reaches_end(&credits, 135_000), "a logo after them");
+        assert!(!reaches_end(&credits, 135_001));
+        assert!(!reaches_end(&credits, 180_000), "a scene after them");
         assert!(!reaches_end(&credits, 0), "a file of unknown length");
-        assert!(!reaches_end(&marker(MarkerKind::Intro, 1_200_000, 1_300_000), 1_300_000));
-        // Short episodes (< 10 min) ignore credits starting more than 15 s before the end.
-        assert!(reaches_end(&marker(MarkerKind::Credits, 405_000, 420_000), 420_000));
-        assert!(!reaches_end(&marker(MarkerKind::Credits, 390_000, 420_000), 420_000));
+        assert!(!reaches_end(&marker(MarkerKind::Intro, 100_000, 120_000), 120_000));
         // Not opened while the file's length isn't known, then once it is.
         let mut gate = CreditsGate::default();
-        assert!(!gate.enter(&credits, 1_360_000));
+        assert!(!gate.enter(&credits, 180_000));
         assert!(!gate.enter(&credits, 0));
-        assert!(gate.enter(&credits, 1_310_000));
+        assert!(gate.enter(&credits, 130_000));
     }
 }

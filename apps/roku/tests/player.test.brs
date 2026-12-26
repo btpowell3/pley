@@ -125,15 +125,6 @@ sub test_player_waits_for_the_end_after_credits_something_follows()
     tkFalse(playerFileMarkers(item, 8)[0].reachesEnd, "a file of unknown length")
     tkEqual(playerUpNextAt(0, playerFileMarkers(item, 8)), -1)
     tkTrue(playerFileMarkers(item, 8, 3300000)[0].reachesEnd, "the session's length, when the file's isn't known")
-    shortItem = {
-        files: [{ id: 10, duration_ms: 420000 }, { id: 11, duration_ms: 420000 }],
-        markers: [
-            { file_id: 10, kind: "credits", start_ms: 405000, end_ms: 420000, source: "fingerprint" },
-            { file_id: 11, kind: "credits", start_ms: 390000, end_ms: 420000, source: "fingerprint" }
-        ]
-    }
-    tkTrue(playerFileMarkers(shortItem, 10)[0].reachesEnd, "short episode credits within 15 s of end")
-    tkFalse(playerFileMarkers(shortItem, 11)[0].reachesEnd, "short episode credits starting too early")
 end sub
 
 sub test_player_takes_the_markers_of_the_file_played()

@@ -79,9 +79,6 @@ class MarkersTest {
         assertFalse(Markers.reachesEnd(credits, null))
         assertFalse(Markers.reachesEnd(credits, 0))
         assertFalse(Markers.reachesEnd(intro, 70_000))
-        // Short episodes (< 10 min) ignore credits starting more than 15 s before the end.
-        assertTrue(Markers.reachesEnd(marker(MarkerKind.Credits, 405_000, 420_000), 420_000))
-        assertFalse(Markers.reachesEnd(marker(MarkerKind.Credits, 390_000, 420_000), 420_000))
     }
 
     @Test

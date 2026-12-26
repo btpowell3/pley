@@ -30,10 +30,6 @@ object Markers {
      */
     const val CREDITS_TAIL_MS = 15_000L
 
-    /** Short episodes (< 10 min) only treat credits starting within 15 s of the end as running to it. */
-    const val SHORT_EPISODE_MS = 600_000L
-    const val SHORT_CREDITS_MAX_MS = 15_000L
-
     /** The markers of the file playing (the item's first file when it isn't known yet). */
     fun forFile(item: ItemDetail, fileId: Long?): List<Marker> {
         val id = fileId ?: item.files.firstOrNull()?.id ?: return emptyList()
@@ -58,11 +54,7 @@ object Markers {
      * long (`null` when it isn't known), as the server's `Marker::reaches_end` has it.
      */
     fun reachesEnd(marker: Marker, durationMs: Long?): Boolean =
-        marker.kind == MarkerKind.Credits &&
-            durationMs != null &&
-            durationMs > 0 &&
-            durationMs - marker.endMs <= CREDITS_TAIL_MS &&
-            (durationMs >= SHORT_EPISODE_MS || durationMs - marker.startMs <= SHORT_CREDITS_MAX_MS)
+        marker.kind == MarkerKind.Credits && durationMs != null && durationMs > 0 && durationMs - marker.endMs <= CREDITS_TAIL_MS
 }
 
 /**

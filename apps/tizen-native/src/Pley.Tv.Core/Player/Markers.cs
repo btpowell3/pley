@@ -24,10 +24,6 @@ public static class Markers
     /// <summary>Credits ending this close to the end of their file run to it: only a studio's logo or black follows (the server's CREDITS_TAIL_MS).</summary>
     public const long CreditsTailMs = 15_000;
 
-    /// <summary>Short episodes (&lt; 10 min) only treat credits starting within 15 s of the end as running to it.</summary>
-    public const long ShortEpisodeMs = 600_000;
-    public const long ShortCreditsMaxMs = 15_000;
-
     /// <summary>The intro and credits of the file playing (the item's first file when it isn't known yet).</summary>
     public static IReadOnlyList<Marker> ForFile(ItemDetail item, long? fileId)
     {
@@ -67,10 +63,7 @@ public static class Markers
     /// packages/tv/test/fixtures/markers.json pins it for both Samsung apps.
     /// </summary>
     public static bool ReachesEnd(Marker marker, long? durationMs) =>
-        marker.Kind == "credits"
-        && durationMs > 0
-        && durationMs - marker.EndMs <= CreditsTailMs
-        && (durationMs >= ShortEpisodeMs || durationMs - marker.StartMs <= ShortCreditsMaxMs);
+        marker.Kind == "credits" && durationMs > 0 && durationMs - marker.EndMs <= CreditsTailMs;
 }
 
 /// <summary>

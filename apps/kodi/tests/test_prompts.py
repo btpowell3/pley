@@ -30,19 +30,14 @@ class MarkersTest(unittest.TestCase):
 
 class ReachesEndTest(unittest.TestCase):
     def test_credits_run_to_the_end_when_less_than_15_seconds_follow(self):
-        long_credits = dict(CREDITS, start_ms=1_200_000, end_ms=1_300_000)
-        self.assertTrue(prompts.reaches_end(long_credits, 1_300_000))
-        self.assertTrue(prompts.reaches_end(long_credits, 1_310_000), "10 s after: a logo, not a scene")
-        self.assertTrue(prompts.reaches_end(long_credits, 1_315_000))
-        self.assertFalse(prompts.reaches_end(long_credits, 1_315_001))
-        self.assertFalse(prompts.reaches_end(long_credits, 1_360_000), "a scene in the last minute")
-        self.assertFalse(prompts.reaches_end(long_credits, 0), "a file of unknown length")
-        self.assertFalse(prompts.reaches_end(long_credits, None))
-        self.assertFalse(prompts.reaches_end(dict(INTRO, end_ms=1_300_000), 1_300_000), "only credits")
-        short_ok = dict(CREDITS, start_ms=405_000, end_ms=420_000)
-        short_early = dict(CREDITS, start_ms=390_000, end_ms=420_000)
-        self.assertTrue(prompts.reaches_end(short_ok, 420_000))
-        self.assertFalse(prompts.reaches_end(short_early, 420_000))
+        self.assertTrue(prompts.reaches_end(CREDITS, 90_000))
+        self.assertTrue(prompts.reaches_end(CREDITS, 100_000), "10 s after: a logo, not a scene")
+        self.assertTrue(prompts.reaches_end(CREDITS, 105_000))
+        self.assertFalse(prompts.reaches_end(CREDITS, 105_001))
+        self.assertFalse(prompts.reaches_end(CREDITS, 150_000), "a scene in the last minute")
+        self.assertFalse(prompts.reaches_end(CREDITS, 0), "a file of unknown length")
+        self.assertFalse(prompts.reaches_end(CREDITS, None))
+        self.assertFalse(prompts.reaches_end(dict(INTRO, end_ms=90_000), 90_000), "only credits")
 
 
 class MomentsTest(unittest.TestCase):
@@ -141,14 +136,13 @@ class MomentsTest(unittest.TestCase):
         self.assertEqual(movie.offer(85_000), ("skip", CREDITS))
 
     def test_credits_something_follows_leave_up_next_to_the_end(self):
-        long_credits = dict(CREDITS, start_ms=1_200_000, end_ms=1_300_000)
-        scene_after = prompts.Moments([long_credits], NEXT, duration_ms=1_360_000)
-        self.assertEqual(scene_after.offer(1_210_000), ("skip", long_credits), "60 s follow them: Skip Credits")
-        self.assertIsNone(scene_after.offer(1_320_000))
-        logo_after = prompts.Moments([long_credits], NEXT, duration_ms=1_310_000)
-        self.assertEqual(logo_after.offer(1_210_000), ("next", long_credits), "10 s follow them")
-        unknown = prompts.Moments([long_credits], NEXT)
-        self.assertEqual(unknown.offer(1_210_000), ("skip", long_credits), "a file of unknown length")
+        scene_after = prompts.Moments([CREDITS], NEXT, duration_ms=150_000)
+        self.assertEqual(scene_after.offer(81_000), ("skip", CREDITS), "60 s follow them: Skip Credits")
+        self.assertIsNone(scene_after.offer(120_000))
+        logo_after = prompts.Moments([CREDITS], NEXT, duration_ms=100_000)
+        self.assertEqual(logo_after.offer(81_000), ("next", CREDITS), "10 s follow them")
+        unknown = prompts.Moments([CREDITS], NEXT)
+        self.assertEqual(unknown.offer(81_000), ("skip", CREDITS), "a file of unknown length")
 
 
 if __name__ == "__main__":

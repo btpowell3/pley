@@ -128,11 +128,6 @@ const TRUNCATION_MS: f64 = 3_000.0;
 /// long), only a studio's logo, a channel's promo or black. They end at the
 /// end of the file, and players offer the next episode when they begin.
 pub const CREDITS_TAIL_MS: i64 = 15_000;
-/// Episodes shorter than this only treat credits starting within
-/// [`SHORT_CREDITS_MAX_MS`] of the end as running to it, so an early false
-/// match doesn't trigger Up Next before the credits begin.
-pub const SHORT_EPISODE_MS: i64 = 600_000;
-pub const SHORT_CREDITS_MAX_MS: i64 = 15_000;
 /// A key frame is a page of credits when this share (%) of its pixels is
 /// near black…
 const PAGE_BLACK: f32 = 85.0;
@@ -184,10 +179,7 @@ impl Marker {
     /// credits. Credits that something else follows (an after-credits scene)
     /// only bring Skip Credits.
     pub fn reaches_end(&self, duration_ms: i64) -> bool {
-        self.kind == MarkerKind::Credits.as_str()
-            && duration_ms > 0
-            && duration_ms - self.end_ms <= CREDITS_TAIL_MS
-            && (duration_ms >= SHORT_EPISODE_MS || duration_ms - self.start_ms <= SHORT_CREDITS_MAX_MS)
+        self.kind == MarkerKind::Credits.as_str() && duration_ms > 0 && duration_ms - self.end_ms <= CREDITS_TAIL_MS
     }
 }
 
@@ -1890,16 +1882,6 @@ mod tests {
         assert!(!credits(marker("credits", 1_260_000)), "a scene after them");
         assert!(!credits(marker("intro", 1_300_000)));
         assert!(!marker("credits", 1_300_000).reaches_end(0), "a file of unknown length");
-        // Short episodes (< 10 min) ignore credits starting more than 15 s before the end.
-        let short = |start_ms| Marker {
-            file_id: 1,
-            kind: "credits".into(),
-            start_ms,
-            end_ms: 420_000,
-            source: "fingerprint".into(),
-        };
-        assert!(short(405_000).reaches_end(420_000));
-        assert!(!short(404_999).reaches_end(420_000));
     }
 
     #[test]

@@ -54,9 +54,6 @@ struct MarkersTests {
         #expect(!Markers.reachesEnd(marker(.intro, 1_200_000, 1_300_000), durationMs: 1_300_000))
         // A file of unknown length.
         #expect(!Markers.reachesEnd(credits, durationMs: 0))
-        // Short episodes (< 10 min) ignore credits starting more than 15 s before the end.
-        #expect(Markers.reachesEnd(marker(.credits, 405_000, 420_000), durationMs: 420_000))
-        #expect(!Markers.reachesEnd(marker(.credits, 390_000, 420_000), durationMs: 420_000))
     }
 
     @Test func skipShowsByItselfFor8SecondsFromWhenItAppears() {
