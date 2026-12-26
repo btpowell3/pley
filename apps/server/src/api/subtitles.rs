@@ -1,5 +1,6 @@
 //! Subtitles added to a title (see [`crate::subtitles`]): found on
-//! OpenSubtitles, uploaded, or deleted again.
+//! OpenSubtitles, uploaded, or deleted again. The Jellyfin-compatible API
+//! searches and adds through the same functions (`jellyfin/subtitles.rs`).
 //!
 //! - `GET /api/items/{id}/subtitles/search?file_id=&language=`
 //! - `POST /api/items/{id}/subtitles`: a search result (JSON) or a file
@@ -21,7 +22,7 @@ use crate::auth::AuthUser;
 use crate::catalog::{self, FileRow, ItemRow};
 use crate::error::{ApiResult, AppError};
 use crate::playback::{SubtitleTrack, subtitle_tracks};
-use crate::providers::opensubtitles::{Picked, Search, SearchError, search_languages};
+use crate::providers::opensubtitles::{Found, Picked, Search, SearchError, search_languages};
 use crate::state::AppState;
 use crate::subtitles::{self, AddedSub, NewSub};
 
@@ -84,11 +85,22 @@ pub async fn search(
     if languages.len() > 20 {
         return Err(AppError::bad_request("at most 20 languages at once"));
     }
-    let search = search_for(&state, &row, &file, languages).await?;
-    match state.opensubtitles.search(&search).await {
+    match find_for(&state, &row, &file, languages).await? {
         Ok(results) => Ok(Json(json!({ "results": results })).into_response()),
         Err(err) => Ok(failure(err)),
     }
+}
+
+/// OpenSubtitles' subtitles for a title's file, in `languages`
+/// (OpenSubtitles' codes).
+pub(crate) async fn find_for(
+    state: &AppState,
+    row: &ItemRow,
+    file: &FileRow,
+    languages: Vec<String>,
+) -> ApiResult<Result<Vec<Found>, SearchError>> {
+    let search = search_for(state, row, file, languages).await?;
+    Ok(state.opensubtitles.search(&search).await)
 }
 
 /// What OpenSubtitles is asked for a file: its hash, and its film's or
@@ -140,18 +152,27 @@ async fn search_for(state: &AppState, row: &ItemRow, file: &FileRow, languages: 
 /// with `setup`, whether subtitle search is set up on this server (`false`:
 /// no OpenSubtitles API key yet).
 fn failure(err: SearchError) -> Response {
-    let message = match err {
-        SearchError::Quota(message) => return AppError::TooManyRequests(message).into_response(),
-        SearchError::NotFound => return AppError::not_found("OpenSubtitles has no such subtitle").into_response(),
-        SearchError::Other(ref cause) => {
-            tracing::warn!("OpenSubtitles: {cause:#}");
-            format!("OpenSubtitles couldn't be reached: {cause:#}")
-        }
-        ref err => err.to_string(),
-    };
+    let message = explain(&err);
+    match err {
+        SearchError::Quota(_) => return AppError::TooManyRequests(message).into_response(),
+        SearchError::NotFound => return AppError::not_found(message).into_response(),
+        _ => {}
+    }
     let setup = !matches!(err, SearchError::NotSetUp);
     let body = json!({ "code": "unavailable", "message": message, "setup": setup });
     (StatusCode::SERVICE_UNAVAILABLE, Json(body)).into_response()
+}
+
+/// Why a search or download failed, in words for people; what kept
+/// OpenSubtitles from being reached goes in the log too.
+pub(crate) fn explain(err: &SearchError) -> String {
+    match err {
+        SearchError::Other(cause) => {
+            tracing::warn!("OpenSubtitles: {cause:#}");
+            format!("OpenSubtitles couldn't be reached: {cause:#}")
+        }
+        err => err.to_string(),
+    }
 }
 
 #[derive(Deserialize)]
@@ -173,7 +194,7 @@ pub async fn add(
     body: Bytes,
 ) -> ApiResult<Response> {
     let content_type = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or_default();
-    let (file, sub) = if content_type.to_ascii_lowercase().starts_with("multipart/form-data") {
+    let (file, added) = if content_type.to_ascii_lowercase().starts_with("multipart/form-data") {
         let form = Form::parse(content_type, &body)?;
         let file_id =
             form.text("file_id").map(|v| v.parse().map_err(|_| AppError::bad_request("bad file_id"))).transpose()?;
@@ -194,44 +215,60 @@ pub async fn add(
             source: "upload".into(),
             added_by: user.id,
         };
-        (file, sub)
+        let added = keep(&state, &user, &file, sub).await?;
+        (file, added)
     } else {
         let pick: Pick =
             serde_json::from_slice(&body).map_err(|e| AppError::bad_request(format!("bad request: {e}")))?;
         let (_, file) = video_file(&state, &user, id, pick.file_id).await?;
         let picked = Picked::parse(&pick.result).ok_or_else(|| AppError::bad_request("unknown search result"))?;
-        if !state.opensubtitles.is_set_up() {
-            return Ok(failure(SearchError::NotSetUp));
+        match add_found(&state, &user, &file, &picked).await? {
+            Ok(added) => (file, added),
+            Err(err) => return Ok(failure(err)),
         }
-        let (name, data) =
-            match state.opensubtitles.download(picked.file_id, picked.convert, subtitles::MAX_BYTES).await {
-                Ok(downloaded) => downloaded,
-                Err(err) => return Ok(failure(err)),
-            };
-        // OpenSubtitles names its files by their format; one it made SubRip
-        // may keep its first name.
-        let name = match name.rsplit_once('.') {
-            Some((stem, _)) if picked.convert => format!("{stem}.srt"),
-            Some(_) => name,
-            None => format!("{name}.srt"),
-        };
-        let (format, text) = subtitles::read(&data, &name)?;
-        let language = subtitles::language(&picked.language).unwrap_or_else(|| "und".to_owned());
-        let sub = NewSub {
-            format,
-            text,
-            language,
-            title: subtitles::title_from(&name),
-            forced: picked.forced,
-            sdh: picked.hearing_impaired,
-            source: format!("opensubtitles:{}", picked.file_id),
-            added_by: user.id,
-        };
-        (file, sub)
     };
-    let added = subtitles::add(&state.db, &state.config.added_subtitles_dir(), &file, sub).await?;
-    tracing::info!("{} added subtitles {} to {}", user.username, added.index, file.path);
     Ok((StatusCode::CREATED, Json(track(&file, &added, &user))).into_response())
+}
+
+/// Downloads a search result from OpenSubtitles and adds it to `file`, for
+/// `user`.
+pub(crate) async fn add_found(
+    state: &AppState,
+    user: &AuthUser,
+    file: &FileRow,
+    picked: &Picked,
+) -> ApiResult<Result<AddedSub, SearchError>> {
+    let (name, data) = match state.opensubtitles.download(picked.file_id, picked.convert, subtitles::MAX_BYTES).await {
+        Ok(downloaded) => downloaded,
+        Err(err) => return Ok(Err(err)),
+    };
+    // OpenSubtitles names its files by their format; one it made SubRip may
+    // keep its first name.
+    let name = match name.rsplit_once('.') {
+        Some((stem, _)) if picked.convert => format!("{stem}.srt"),
+        Some(_) => name,
+        None => format!("{name}.srt"),
+    };
+    let (format, text) = subtitles::read(&data, &name)?;
+    let language = subtitles::language(&picked.language).unwrap_or_else(|| "und".to_owned());
+    let sub = NewSub {
+        format,
+        text,
+        language,
+        title: subtitles::title_from(&name),
+        forced: picked.forced,
+        sdh: picked.hearing_impaired,
+        source: picked.source(),
+        added_by: user.id,
+    };
+    Ok(Ok(keep(state, user, file, sub).await?))
+}
+
+/// Adds `sub` to `file`, and says so in the log.
+pub(crate) async fn keep(state: &AppState, user: &AuthUser, file: &FileRow, sub: NewSub) -> ApiResult<AddedSub> {
+    let added = subtitles::add(&state.db, &state.config.added_subtitles_dir(), file, sub).await?;
+    tracing::info!("{} added subtitles {} to {}", user.username, added.index, file.path);
+    Ok(added)
 }
 
 /// An added track as players list it.

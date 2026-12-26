@@ -850,7 +850,7 @@ fn clamp_to_dearer(measured: f64, dearer: f64, ran: bool) -> f64 {
 /// seconds and a 42-frame one of `long` show; none where the long run was
 /// no slower than the short one, which measured nothing.
 fn frames_a_second(short: f64, long: f64) -> Option<f64> {
-    (short.is_finite() && long.is_finite() && long > short + 0.05).then(|| 36.0 / (long - short))
+    (short.is_finite() && long.is_finite() && long > short + 0.05).then_some(36.0 / (long - short))
 }
 
 async fn test_filter(ffmpeg: &Path, pre: &[&str], vf: &str) -> bool {

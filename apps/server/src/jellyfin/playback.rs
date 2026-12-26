@@ -76,7 +76,7 @@ fn new_play_session_id() -> String {
 /// The file media source ids name among an item's files: the first of
 /// `sources` that is a source's id as this API lists them, else the first
 /// file.
-fn pick<'a>(jellyfin: &Jellyfin, files: &'a [FileRow], sources: &[Option<&str>]) -> Option<&'a FileRow> {
+pub(super) fn pick<'a>(jellyfin: &Jellyfin, files: &'a [FileRow], sources: &[Option<&str>]) -> Option<&'a FileRow> {
     named_file(jellyfin, files, sources).or(files.first())
 }
 

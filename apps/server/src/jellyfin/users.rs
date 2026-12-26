@@ -132,7 +132,7 @@ struct UserPolicy {
 /// a player's token is a viewer's, an administrator's account included.
 pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) -> JfResult<UserDto> {
     let account = crate::accounts::user(&state.db, user.id).await?.ok_or(JfError::Unauthorized)?;
-    Ok(dto_of(jellyfin, &account, Some(user)))
+    Ok(dto_of(state, jellyfin, &account, Some(user)))
 }
 
 /// `account` as clients read it: the caller's own (`caller`), with its
@@ -143,7 +143,12 @@ pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) ->
 /// and a token's owner can't sign in as them.
 /// `Name` is the username, the name one signs in with, as Jellyfin's is:
 /// tools that import users take it as the username, not the display name.
-fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Option<&AuthUser>) -> UserDto {
+fn dto_of(
+    state: &AppState,
+    jellyfin: &Jellyfin,
+    account: &crate::accounts::UserDto,
+    caller: Option<&AuthUser>,
+) -> UserDto {
     let own = caller.is_some();
     let allows = |scope| caller.is_some_and(|user| user.compatibility_allows(scope));
     let seen = own.then(|| iso(crate::util::now()));
@@ -154,10 +159,13 @@ fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Optio
         crate::streams::SubtitleMode::Foreign => "Smart",
         crate::streams::SubtitleMode::Always => "Always",
     };
-    let (audio_language, subtitle_language) = match own {
-        true => (account.audio_language.clone(), account.subtitle_language.clone()),
-        false => (None, None),
+    // As `/Localization/Cultures` writes them: apps' language pickers start on
+    // the one that is the same (`ger`, where an account may have `deu`).
+    let language = |code: &Option<String>| {
+        let code = code.as_deref().filter(|_| own)?;
+        Some(crate::languages::language(code).map_or(code, |(three_letter, ..)| three_letter).to_owned())
     };
+    let (audio_language, subtitle_language) = (language(&account.audio_language), language(&account.subtitle_language));
     UserDto {
         name: account.username.clone(),
         server_id: jellyfin.server_id.clone(),
@@ -197,7 +205,10 @@ fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Optio
             is_hidden: true,
             // As Pley lets the token: with `manage`, collections change here.
             enable_collection_management: allows(compatibility::Scope::Manage),
-            enable_subtitle_management: false,
+            // Anyone who sees a title adds subtitles to it, as in Pley. Apps
+            // look here before they offer the search, so it is off while the
+            // server has no OpenSubtitles key to search with.
+            enable_subtitle_management: own && state.opensubtitles.is_set_up(),
             enable_lyric_management: false,
             is_disabled: account.disabled,
             enable_user_preference_access: own,
@@ -383,8 +394,10 @@ async fn users(
     if !accounts.iter().any(|account| account.id == user.id) {
         return Err(JfError::Unauthorized);
     }
-    let list: Vec<UserDto> =
-        accounts.iter().map(|account| dto_of(&jellyfin, account, (account.id == user.id).then_some(&user))).collect();
+    let list: Vec<UserDto> = accounts
+        .iter()
+        .map(|account| dto_of(&state, &jellyfin, account, (account.id == user.id).then_some(&user)))
+        .collect();
     Ok(Json(list).into_response())
 }
 
@@ -409,7 +422,7 @@ async fn user(
         return Err(JfError::NotFound);
     }
     let account = crate::accounts::user(&state.db, id).await?.filter(|account| !account.disabled);
-    Ok(Json(dto_of(&jellyfin, &account.ok_or(JfError::NotFound)?, None)).into_response())
+    Ok(Json(dto_of(&state, &jellyfin, &account.ok_or(JfError::NotFound)?, None)).into_response())
 }
 
 /// A user's picture, by its id: clients load it without a token, and a

@@ -21,7 +21,7 @@ pub(crate) mod playback;
 mod playlists;
 pub(crate) mod remote;
 mod requests;
-mod subtitles;
+pub(crate) mod subtitles;
 mod two_step;
 mod watchlist;
 

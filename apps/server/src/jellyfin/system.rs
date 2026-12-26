@@ -28,7 +28,7 @@ pub fn routes() -> Router<AppState> {
         .route("/quickconnect/connect", get(quick_connect_off))
         .route("/plugins", get(none))
         .route("/packages", get(none))
-        .route("/localization/cultures", get(none))
+        .route("/localization/cultures", get(cultures))
 }
 
 #[derive(Serialize)]
@@ -177,9 +177,43 @@ async fn quick_connect_off() -> JfError {
     JfError::Unauthorized
 }
 
-/// Lists Pley has nothing in (plugins and the catalog of them, cultures),
-/// answered empty so clients that look (Infuse, for its own plugin) don't
-/// stop there.
+#[derive(Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct Culture {
+    name: &'static str,
+    display_name: &'static str,
+    #[serde(rename = "TwoLetterISOLanguageName")]
+    two_letter: &'static str,
+    #[serde(rename = "ThreeLetterISOLanguageName")]
+    three_letter: &'static str,
+    #[serde(rename = "ThreeLetterISOLanguageNames")]
+    three_letters: Vec<&'static str>,
+}
+
+/// `/Localization/Cultures`: the languages Pley names, which apps offer when
+/// they look for subtitles. By name, but for the one Pley would look in for
+/// the user, which is first: jellyfin-web's picker starts there when the
+/// user has chosen no subtitle language.
+async fn cultures(State(state): State<AppState>, JfUser { user, .. }: JfUser) -> JfResult<Json<Vec<Culture>>> {
+    let defaults = crate::streams::defaults(&state.db, user.id).await?;
+    let mine = defaults.subtitle_language.or(defaults.audio_language);
+    let first = mine.as_deref().and_then(crate::languages::language).map_or("eng", |(three_letter, ..)| three_letter);
+    let mut cultures: Vec<Culture> = crate::languages::LANGUAGES
+        .iter()
+        .map(|&(three_letter, two_letter, name, other)| Culture {
+            name,
+            display_name: name,
+            two_letter,
+            three_letter,
+            three_letters: [three_letter, other].into_iter().filter(|code| !code.is_empty()).collect(),
+        })
+        .collect();
+    cultures.sort_by_key(|culture| (culture.three_letter != first, culture.name));
+    Ok(Json(cultures))
+}
+
+/// Lists Pley has nothing in (plugins and the catalog of them), answered
+/// empty so clients that look (Infuse, for its own plugin) don't stop there.
 async fn none(_user: JfUser) -> Json<[(); 0]> {
     Json([])
 }

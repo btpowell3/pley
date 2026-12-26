@@ -117,7 +117,7 @@ may be used from, and where and with what it was last used, and revokes it.
 
 | Scope | In Pley | What it allows |
 |---|---|---|
-| `play` | Watch | Every token has it. Browsing what the account may open, playing, its own watch state, ratings, sessions, history, playlists and play queues, and notifications about its own sessions and the libraries it may open. |
+| `play` | Watch | Every token has it. Browsing what the account may open, playing, its own watch state, ratings, sessions, history, playlists and play queues, adding subtitles to a title, and notifications about its own sessions and the libraries it may open. |
 | `activity` | See everyone's activity | Every account's sessions, history and accounts, notifications about everyone's sessions, and where files are, as activity monitors such as Tautulli and Tracearr need. It changes nothing. |
 | `manage` | Manage libraries | Refreshing libraries and items, editing metadata, artwork and collections (those still empty listed too), stopping anyone's session and deleting anyone's history, as library tools such as Kometa need. It shows no one else's sessions or history, nor where files are: a tool that reads them, as Kometa does, needs `activity` too. |
 
@@ -949,6 +949,38 @@ apps do, by Pley's rules ([API.md](API.md#playlists)):
 - `DELETE /Items/{id}` deletes the caller's playlist, or with `manage` a
   collection; `CanDelete` says which. A title is never deleted (`403`).
 
+### Finding and adding subtitles
+
+Jellyfin's apps add subtitles to movies, episodes and extras as Pley's own
+apps do ([API.md](API.md#added-subtitles)): any token may, for a title its
+account sees. Apps check `Policy.EnableSubtitleManagement` before they offer
+it, so it is `true` only while the server has an OpenSubtitles API key
+(Settings → Metadata): without one, apps show neither the search nor the
+upload beside it. `/Localization/Cultures` lists the languages they offer to
+look in, by name after the one Pley would look in for the user.
+
+- `GET /Items/{id}/RemoteSearch/Subtitles/{language}` lists OpenSubtitles'
+  subtitles (`RemoteSubtitleInfo`) in that language (`eng`, `en`, `pt-BR`),
+  those made for the very file first (`IsHashMatch`; those alone with
+  `isPerfectMatch=true`). `Comment` says which Portuguese or Chinese one is
+  in. As in Jellyfin, it lists none without an API key or when OpenSubtitles
+  can't be reached or refuses the key; the server's log says why.
+- `POST /Items/{id}/RemoteSearch/Subtitles/{subtitleId}` downloads one, by
+  its `Id`, and adds it to the title (`204`), once however often it is
+  asked. When it can't be downloaded, as when the day's downloads are used
+  up, the answer is `503` with the reason, which the log has too, where
+  Jellyfin says it is done.
+- `POST /Videos/{id}/Subtitles` adds a file of the app's own
+  (`UploadSubtitleDto`: `Language`, `Format`, `IsForced`,
+  `IsHearingImpaired`, and `Data` in base64): SRT, WebVTT, ASS or SSA, 2 MiB
+  at most (`400` otherwise).
+
+A media source's id in place of the item's adds them to that version;
+otherwise they go to the first, as they always do from jellyfin-web, which
+sends the item's. Subtitles are deleted in Pley's own apps, by
+an administrator or whoever added them: Jellyfin leaves that to
+administrators, which no token is here.
+
 ### Editing metadata
 
 A token with `manage` (an administrator's, made in Account) edits titles'
@@ -1054,7 +1086,7 @@ monitor Pley's address and the token as its API key.
 
 | Area | Endpoints |
 |---|---|
-| Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/System/Configuration` (the server's name), `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
+| Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/System/Configuration` (the server's name), `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Localization/Cultures`, `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
 | Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Public`, `/Users/{id}`, `/Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
 | Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
 | Playlists | `POST /Playlists` (a `CreatePlaylistDto` body, or `Name`, `Ids`, `MediaType` in the query), `GET|POST /Playlists/{id}`, `POST|DELETE /Playlists/{id}/Items` (`ids`, `position`; `entryIds`), `POST /Playlists/{id}/Items/{entry}/Move/{index}`, `GET /Playlists/{id}/Users[/{user}]`, `DELETE /Items/{id}` |
@@ -1063,6 +1095,7 @@ monitor Pley's address and the token as its API key.
 | Pictures | `GET|HEAD /Items/{id}/Images/{type}[/0]` (`Primary`, `Backdrop`, `Thumb`; `maxWidth`, `fillWidth`, `width`, `tag`) |
 | Watch state | `POST|DELETE /UserPlayedItems/{id}`, `/UserFavoriteItems/{id}`, `/UserItems/{id}/Rating`; `GET|POST /UserItems/{id}/UserData`, and the `/Users/{id}/…` forms |
 | Playback | `GET|POST /Items/{id}/PlaybackInfo`, `/Videos/{id}/stream[.{container}]`, `/Audio/{id}/stream`, `/Audio/{id}/universal`, `/Items/{id}/Download`, `/Videos/{id}/master.m3u8`, `/Audio/{id}/master.m3u8`, `/Videos/{id}/{source}/Subtitles/{index}[/{ticks}]/Stream.{vtt|srt}`, `/Videos/{id}/Trickplay/{width}/{n}.jpg`, `/Videos/{id}/Trickplay/{width}/tiles.m3u8`, `DELETE /Videos/ActiveEncodings`, `/MediaSegments/{id}` |
+| Subtitles | `GET /Items/{id}/RemoteSearch/Subtitles/{language}`, `POST /Items/{id}/RemoteSearch/Subtitles/{subtitleId}`, `POST /Videos/{id}/Subtitles` |
 | Reports | `POST /Sessions/Playing`, `/Sessions/Playing/Progress`, `/Sessions/Playing/Stopped`, `/Sessions/Playing/Ping`; `GET /Sessions` (everyone's with `activity`, none otherwise) |
 | Socket | `GET /socket` |
 
@@ -1091,6 +1124,8 @@ Run against Pley with the API on Pley's port and on a port of its own:
 - Shared and public playlists: Pley's are their owner's alone.
 - Editing cast and crew, ratings and countries, which Pley takes from the
   metadata source, and searching other sources than TMDB.
+- Deleting added subtitles, and reading one found before it is added
+  (`/Providers/Subtitles/Subtitles/{id}`).
 - Lyrics, instant mixes, theme songs and videos, and intros before a
   title.
 - Downloads converted for a device: `/Items/{id}/Download` hands over the

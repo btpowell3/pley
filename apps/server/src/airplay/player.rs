@@ -71,7 +71,7 @@ fn read_time(value: &Value) -> Option<i64> {
             let scale = number(d.get("timescale")?)?;
             // Flags without "valid" (1) are no time: an unknown length.
             let valid = d.get("flags").and_then(Value::as_signed_integer).is_none_or(|f| f & 1 != 0);
-            (valid && scale > 0.0).then(|| (v * 1000.0 / scale) as i64)
+            (valid && scale > 0.0).then_some((v * 1000.0 / scale) as i64)
         }
         Value::Real(seconds) if seconds.is_finite() => Some((seconds * 1000.0) as i64),
         Value::Integer(seconds) => seconds.as_signed().map(|s| s.saturating_mul(1000)),

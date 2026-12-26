@@ -335,7 +335,8 @@ other apps (`pley_ct_…`), never with a session's
   they are sent, and the compatibility APIs refuse sessions' and apps'
   tokens.
 - A token does what its scopes allow: `play` (browsing, playing, its own
-  account's watch state, sessions and playlists) always; `activity`
+  account's watch state, sessions and playlists, and adding subtitles to a
+  title) always; `activity`
   (seeing every account's sessions, history and accounts, and where files
   are) and `manage` (refreshes, edits, collections, stopping anyone's
   playback) only for an administrator, checked at every request, so a role

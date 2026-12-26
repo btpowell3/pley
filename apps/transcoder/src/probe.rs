@@ -419,7 +419,7 @@ pub fn hdr10_peak_in_frames(json: &[u8]) -> Option<u32> {
                 serde_json::Value::String(s) => match s.split_once('/') {
                     Some((num, den)) => {
                         let (num, den) = (num.trim().parse::<f64>().ok()?, den.trim().parse::<f64>().ok()?);
-                        (den > 0.0).then(|| num / den)
+                        (den > 0.0).then_some(num / den)
                     }
                     None => s.trim().parse().ok(),
                 },

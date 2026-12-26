@@ -110,6 +110,12 @@ impl Picked {
         Some(Self { file_id, language, hearing_impaired, forced, convert })
     }
 
+    /// Where the subtitles it becomes say they are from
+    /// ([`crate::subtitles::NewSub::source`]).
+    pub fn source(&self) -> String {
+        format!("{PROVIDER}:{}", self.file_id)
+    }
+
     fn id(&self) -> String {
         let mut id = format!("{PROVIDER}:{}:{}", self.file_id, self.language);
         if self.hearing_impaired {

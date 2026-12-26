@@ -269,6 +269,15 @@ pub async fn add(db: &Db, dir: &Path, file: &FileRow, sub: NewSub) -> ApiResult<
     Ok(added)
 }
 
+/// Whether `file` has subtitles from `source` already ([`NewSub::source`]).
+pub async fn has(db: &Db, file_id: i64, source: &str) -> sqlx::Result<bool> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM added_subtitles WHERE file_id = ? AND source = ?)")
+        .bind(file_id)
+        .bind(source)
+        .fetch_one(&db.read)
+        .await
+}
+
 async fn list(db: &Db, file: &FileRow, sub: &NewSub) -> ApiResult<AddedSub> {
     let mut tx = db.write.begin().await?;
     let used: Vec<i64> = sqlx::query_scalar(

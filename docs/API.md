@@ -2015,6 +2015,8 @@ there too.
 
 Anyone who can see a movie, episode or extra may add subtitles to one of its
 files: a file uploaded from the web app, or one found on OpenSubtitles.
+Jellyfin's apps do both through the Jellyfin-compatible API
+([COMPATIBILITY.md](COMPATIBILITY.md#finding-and-adding-subtitles)).
 
 - Pley keeps them in its data folder (`subtitles/`, see
   [STORAGE.md](STORAGE.md)), never next to the media.
