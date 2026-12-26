@@ -234,30 +234,13 @@ pub async fn media_summaries(
         media: MediaSummary,
     }
     let matching = files.sql();
-    // The file with the highest bitrate of each title comes first, of those
-    // that match when some do.
-    let movies: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT f.item_id, f.bitrate, f.size, f.width, f.height, f.video_codec, f.dynamic_range
-         FROM media_files f WHERE f.item_id IN (SELECT value FROM json_each(?))
-         ORDER BY f.item_id, {}f.bitrate IS NULL, f.bitrate DESC",
-        // A constant there would name a column.
-        matching.as_deref().map(|m| format!("({m}) DESC, ")).unwrap_or_default(),
-    )))
-    .bind(ids(false))
-    .fetch_all(&db.read)
-    .await?;
-    // A show's best range, as its resolution is its best episode's: of the
-    // episodes that match, then (for shows with none) of all of them.
+    let movies: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(titles_media_sql(matching.as_deref())))
+        .bind(ids(false))
+        .fetch_all(&db.read)
+        .await?;
+    // Of the episodes that match, then (for shows with none) of all of them.
     let shows = |matching: Option<&str>| {
-        let query = format!(
-            "SELECT e.grandparent_id AS item_id, CAST(AVG(f.bitrate) AS INTEGER) AS bitrate, SUM(f.size) AS size,
-                    MAX(f.width) AS width, MAX(f.height) AS height, NULL AS video_codec,
-                    {RANGE_OF_FILES} AS dynamic_range
-             FROM items e JOIN media_files f ON f.item_id = e.id
-             WHERE e.grandparent_id IN (SELECT value FROM json_each(?)) AND ({})
-             GROUP BY e.grandparent_id",
-            matching.unwrap_or("1"),
-        );
+        let query = shows_media_sql(matching);
         let ids = ids(true);
         async move { sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(query)).bind(ids).fetch_all(&db.read).await }
     };
@@ -267,6 +250,32 @@ pub async fn media_summaries(
         out.entry(row.item_id).or_insert(row.media);
     }
     Ok(out)
+}
+
+/// The files of the titles in a JSON list of ids: the one with the highest
+/// bitrate of each comes first, of those that match when some do.
+fn titles_media_sql(matching: Option<&str>) -> String {
+    format!(
+        "SELECT f.item_id, f.bitrate, f.size, f.width, f.height, f.video_codec, f.dynamic_range
+         FROM media_files f WHERE f.item_id IN (SELECT value FROM json_each(?))
+         ORDER BY f.item_id, {}f.bitrate IS NULL, f.bitrate DESC",
+        // A constant there would name a column.
+        matching.map(|m| format!("({m}) DESC, ")).unwrap_or_default(),
+    )
+}
+
+/// What the files of the shows in a JSON list of ids come to, of those that
+/// match: a show's best range, as its resolution is its best episode's.
+fn shows_media_sql(matching: Option<&str>) -> String {
+    format!(
+        "SELECT e.grandparent_id AS item_id, CAST(AVG(f.bitrate) AS INTEGER) AS bitrate, SUM(f.size) AS size,
+                MAX(f.width) AS width, MAX(f.height) AS height, NULL AS video_codec,
+                {RANGE_OF_FILES} AS dynamic_range
+         FROM items e JOIN media_files f ON f.item_id = e.id
+         WHERE e.grandparent_id IN (SELECT value FROM json_each(?)) AND ({})
+         GROUP BY e.grandparent_id",
+        matching.unwrap_or("1"),
+    )
 }
 
 /// The files a filtered listing describes and sorts by: those of its
@@ -1148,30 +1157,35 @@ pub async fn media_filters(db: &Db, user_id: i64, library_id: i64, kind: &str) -
     if !matches!(kind, "movie" | "show") {
         return Ok(MediaFilters::default());
     }
-    // Each title's best, in one pass over the library's files (a show's
-    // through its episodes), then those the user may see.
-    let (title, join) = if kind == "show" {
+    let found: Vec<(Option<String>, Option<String>)> =
+        sqlx::query_as(sqlx::AssertSqlSafe(media_filters_sql(kind == "show")))
+            .bind(user_id)
+            .bind(library_id)
+            .bind(kind)
+            .fetch_all(&db.read)
+            .await?;
+    let (resolutions, ranges): (HashSet<String>, HashSet<String>) =
+        found.into_iter().map(|(r, d)| (r.unwrap_or_default(), d.unwrap_or_default())).unzip();
+    Ok(MediaFilters { resolutions: offered(&resolutions, &RESOLUTIONS), dynamic_ranges: range_choices(&ranges) })
+}
+
+/// Each title's best, in one pass over the library's files (a show's through
+/// its episodes), then those the user may see.
+fn media_filters_sql(shows: bool) -> String {
+    let (title, join) = if shows {
         ("e.grandparent_id", "JOIN items e ON e.id = f.item_id AND e.grandparent_id IS NOT NULL")
     } else {
         ("f.item_id", "")
     };
     let best = resolution_case("MAX(f.width)", "MAX(f.height)");
-    let found: Vec<(Option<String>, Option<String>)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+    format!(
         "{ME_CTE}, titles AS (
              SELECT {title} AS id, {best} AS resolution, {RANGE_OF_FILES} AS dynamic_range
              FROM media_files f {join} WHERE f.library_id = ? GROUP BY {title})
          SELECT DISTINCT t.resolution, t.dynamic_range FROM titles t JOIN items i ON i.id = t.id
              LEFT JOIN items p ON p.id = i.parent_id LEFT JOIN items gp ON gp.id = i.grandparent_id
          WHERE i.kind = ? AND {VISIBLE}"
-    )))
-    .bind(user_id)
-    .bind(library_id)
-    .bind(kind)
-    .fetch_all(&db.read)
-    .await?;
-    let (resolutions, ranges): (HashSet<String>, HashSet<String>) =
-        found.into_iter().map(|(r, d)| (r.unwrap_or_default(), d.unwrap_or_default())).unzip();
-    Ok(MediaFilters { resolutions: offered(&resolutions, &RESOLUTIONS), dynamic_ranges: range_choices(&ranges) })
+    )
 }
 
 pub async fn files_for_item(db: &Db, item_id: i64) -> sqlx::Result<Vec<FileRow>> {
@@ -2234,6 +2248,33 @@ impl ItemRow {
 mod tests {
     use super::*;
     use pley_transcoder_api::DynamicRange;
+
+    /// What a library's page and its filters read of every file is in the
+    /// indexes that find the files (0093): from the rows themselves, each
+    /// with its media_info, a large TV library takes several times as long.
+    #[tokio::test]
+    async fn a_library_page_reads_no_file_row() {
+        use sqlx::Row;
+
+        let dir = crate::testing::tempdir();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        let filter = FileFilter { resolutions: &RESOLUTIONS[..1], dynamic_ranges: &DYNAMIC_RANGES[..1] }.sql();
+        for sql in [
+            titles_media_sql(None),
+            titles_media_sql(filter.as_deref()),
+            shows_media_sql(None),
+            shows_media_sql(filter.as_deref()),
+            media_filters_sql(false),
+            media_filters_sql(true),
+        ] {
+            let plan = sqlx::query(sqlx::AssertSqlSafe(format!("EXPLAIN QUERY PLAN {sql}")));
+            let plan = plan.fetch_all(&db.read).await.unwrap();
+            let plan: Vec<String> = plan.iter().map(|row| row.get(3)).collect();
+            let files: Vec<_> = plan.iter().filter(|step| step.contains("media_files")).collect();
+            assert!(!files.is_empty(), "{plan:#?}");
+            assert!(files.iter().all(|step| step.contains("COVERING INDEX media_files_")), "{sql}\n{plan:#?}");
+        }
+    }
 
     #[test]
     fn apps_get_the_depth_the_server_decides_by() {

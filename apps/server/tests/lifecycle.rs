@@ -372,3 +372,13 @@ async fn requests_in_progress_get_a_grace_period_and_no_more() {
     // Waiting for the request would have lasted until its body timed out.
     assert!(took < pley::http::BODY_IDLE_TIMEOUT / 2, "and no more: {took:?}");
 }
+
+/// SQLite would count its memory under a lock all its connections share, and
+/// be slower the more people use Pley. Set once per process, so tested here,
+/// where the server opens every database.
+#[tokio::test]
+async fn sqlite_counts_no_memory() {
+    let _app = TestApp::new().await;
+    // SAFETY: it only reads the count.
+    assert_eq!(unsafe { libsqlite3_sys::sqlite3_memory_used() }, 0);
+}

@@ -2859,7 +2859,7 @@ mod tests {
                 .collect();
             let episodes: Vec<&String> = plan.iter().filter(|step| step.starts_with("SEARCH e ")).collect();
             assert_eq!(episodes.len(), 2, "{statistics}: {plan:#?}");
-            for index in ["USING INDEX items_grandparent ", "USING INDEX items_parent "] {
+            for index in ["USING COVERING INDEX items_grandparent ", "USING INDEX items_parent "] {
                 assert!(episodes.iter().any(|step| step.contains(index)), "{statistics}, {index}: {plan:#?}");
             }
         }

@@ -10,7 +10,7 @@
 
 use std::path::Path;
 use std::str::FromStr;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Once};
 use std::time::{Duration, Instant};
 
 use anyhow::Context;
@@ -32,6 +32,7 @@ pub struct Db {
 
 impl Db {
     pub async fn open(path: &Path) -> anyhow::Result<Self> {
+        count_no_memory();
         let base = SqliteConnectOptions::from_str("sqlite://")?
             .filename(path)
             .create_if_missing(true)
@@ -96,6 +97,23 @@ impl Db {
         self.read.close().await;
         self.write.close().await;
     }
+}
+
+/// Has SQLite not count the memory it uses, which nothing here asks for. The
+/// count has one lock for the whole process, which its connections take as
+/// they allocate: with it, sixteen people opening a library at once are
+/// answered more slowly than one after the other.
+fn count_no_memory() {
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        // SAFETY: this option takes an int. The server's first connection is
+        // opened after this; where a test opened one itself, SQLite has
+        // started and refuses the option.
+        let answer = unsafe { libsqlite3_sys::sqlite3_config(libsqlite3_sys::SQLITE_CONFIG_MEMSTATUS, 0i32) };
+        if answer != libsqlite3_sys::SQLITE_OK {
+            tracing::warn!("SQLite still counts its memory, and is slower with many at once: error {answer}");
+        }
+    });
 }
 
 /// Analyzes the tables whose statistics are missing or far off, of every
