@@ -9,6 +9,14 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Jellyfin apps that can look for subtitles find them on OpenSubtitles
+  through Pley and add them to a title, or upload a file of their own. They
+  offer it once Settings > Metadata has an OpenSubtitles API key.
+- Pley for Xbox signs in with a code, like Pley's other TV apps, and
+  surround sound it can't play is converted to AC-3 5.1.
+
 ### Fixed
 
 - With TheIntroDB on, Skip Credits and Up Next no longer come while a short

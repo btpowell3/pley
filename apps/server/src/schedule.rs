@@ -280,7 +280,7 @@ impl Profile {
     /// `week`, where seen enough to tell.
     fn share(&self, hour: usize, week: i64) -> Option<f64> {
         let h = self.hours[hour % HOURS].at(week);
-        (h.seen >= MIN_SEEN).then(|| h.playing / h.seen)
+        (h.seen >= MIN_SEEN).then_some(h.playing / h.seen)
     }
 
     /// Whether about a week is known as of `week`.

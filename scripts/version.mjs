@@ -8,8 +8,8 @@
 //   bun scripts/version.mjs check [unit...]   fails when a unit's manifests disagree
 //
 // A unit is what has its own version: server (with its transcoder and the
-// web app it embeds), desktop, android, samsung, samsung-native, lg, kodi and
-// roku. A release takes the units whose versions went up, under one tag.
+// web app it embeds), desktop, android, samsung, samsung-native, lg, xbox,
+// kodi and roku. A release takes the units whose versions went up, under one tag.
 // `bun scripts/release.mjs` bumps a unit and moves its CHANGELOG's Unreleased
 // section under the new version.
 // Builds add the commit they were made from (scripts/commit.mjs), which every
@@ -44,6 +44,21 @@ const bunLock = (workspace) =>
 const xmlAttribute = (path, element) => pattern(path, new RegExp(`(<${element} [^>]*?\\bversion=")([^"]*)(")`));
 /** MSBuild's <Version>, which a .NET project's assemblies carry. */
 const msbuildVersion = (path) => pattern(path, /(<Version>)([^<]*)(<\/Version>)/);
+
+/**
+ * An MSIX package's Identity: the version and a fourth number, always 0, which
+ * the Microsoft Store keeps for itself. Another fourth number is given back
+ * with it, so that check names it.
+ */
+const msixIdentity = (path) => {
+  const version = /(<Identity\s[^>]*?\bVersion=")([^"]*)(")/;
+  return {
+    path,
+    label: path,
+    get: (text) => text.match(version)?.[2].replace(/^(\d+\.\d+\.\d+)\.0$/, "$1"),
+    set: (text, v) => text.replace(version, (_, before, _old, after) => `${before}${v}.0${after}`),
+  };
+};
 
 /** Roku's manifest: major_version, minor_version and build_version. */
 const rokuManifest = {
@@ -86,6 +101,7 @@ const LIMITS = {
   android: ([, minor, patch]) => (minor > 99 || patch > 99 ? "Android's version code needs minor and patch below 100" : null),
   samsung: tizen,
   "samsung-native": tizen,
+  xbox: (parts) => (parts.some((p) => p > 65535) ? "An MSIX package's version takes numbers up to 65535" : null),
 };
 
 // `title` heads a unit's notes, with its version; `short` names it in a release's name.
@@ -162,6 +178,20 @@ export const UNITS = {
       json("apps/webos/appinfo.json"),
       cargoPackage("apps/webos/crates/app/Cargo.toml"),
       cargoLock("apps/webos/Cargo.lock", "pley-lg"),
+    ],
+  },
+  xbox: {
+    title: "Pley for Xbox",
+    short: "Xbox",
+    about: "the Xbox app (UWP), a native app in Rust",
+    changelog: "apps/xbox/CHANGELOG.md",
+    // Its screens, player logic, renderer and fonts are the LG app's; two of the crates are the TV's alone.
+    paths: ["apps/xbox", "apps/webos/assets", "apps/webos/crates", ...["app", "webos"].map((c) => `:(exclude)apps/webos/crates/${c}`)],
+    // pley-xbox is the crate of the app's binary; AppxManifest.xml is what the console and the Store read.
+    manifests: [
+      cargoPackage("apps/xbox/crates/app/Cargo.toml"),
+      cargoLock("apps/xbox/Cargo.lock", "pley-xbox"),
+      msixIdentity("apps/xbox/package/AppxManifest.xml"),
     ],
   },
   kodi: {

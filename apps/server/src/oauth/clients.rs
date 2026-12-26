@@ -47,9 +47,22 @@ pub const TIZEN_ID: &str = "https://pley-media-server.github.io/pley/oauth/tizen
 pub const TVOS_ID: &str = "https://pley-media-server.github.io/pley/oauth/tvos.json";
 /// pley for LG TV (webOS).
 pub const WEBOS_ID: &str = "https://pley-media-server.github.io/pley/oauth/webos.json";
+/// pley for Xbox.
+pub const XBOX_ID: &str = "https://pley-media-server.github.io/pley/oauth/xbox.json";
 /// The client IDs of pley's own apps, matched as exact strings.
-pub const BUILTIN_IDS: &[&str] =
-    &[ANDROID_ID, DESKTOP_ID, HOMEASSISTANT_ID, IOS_ID, KODI_ID, MACOS_ID, ROKU_ID, TIZEN_ID, TVOS_ID, WEBOS_ID];
+pub const BUILTIN_IDS: &[&str] = &[
+    ANDROID_ID,
+    DESKTOP_ID,
+    HOMEASSISTANT_ID,
+    IOS_ID,
+    KODI_ID,
+    MACOS_ID,
+    ROKU_ID,
+    TIZEN_ID,
+    TVOS_ID,
+    WEBOS_ID,
+    XBOX_ID,
+];
 
 /// An app that may ask people to allow it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -476,6 +489,7 @@ static BUILTINS: LazyLock<Vec<Client>> = LazyLock::new(|| {
         (TIZEN_ID, include_str!("builtin/tizen.json")),
         (TVOS_ID, include_str!("builtin/tvos.json")),
         (WEBOS_ID, include_str!("builtin/webos.json")),
+        (XBOX_ID, include_str!("builtin/xbox.json")),
     ]
     .into_iter()
     .map(|(id, json)| {
@@ -921,15 +935,16 @@ mod tests {
             assert!(parse_document(id, json.as_bytes(), false).is_err());
         }
 
-        // Kodi, Roku, Apple TV and the Samsung and LG TVs sign in only with a
-        // code: no return address, so no code can be sent to them, and only
-        // being built in allows that.
+        // Kodi, Roku, Apple TV, Xbox and the Samsung and LG TVs sign in only
+        // with a code: no return address, so no code can be sent to them, and
+        // only being built in allows that.
         for (id, name, json) in [
             (KODI_ID, "Pley for Kodi", include_str!("builtin/kodi.json")),
             (ROKU_ID, "Pley for Roku", include_str!("builtin/roku.json")),
             (TVOS_ID, "Pley for Apple TV", include_str!("builtin/tvos.json")),
             (TIZEN_ID, "Pley for Samsung TV", include_str!("builtin/tizen.json")),
             (WEBOS_ID, "Pley for LG TV", include_str!("builtin/webos.json")),
+            (XBOX_ID, "Pley for Xbox", include_str!("builtin/xbox.json")),
         ] {
             let tv = builtin(id).unwrap();
             assert_eq!(tv.name.as_deref(), Some(name));
@@ -969,7 +984,7 @@ mod tests {
         let json = include_str!("builtin/homeassistant.json");
         assert!(parse_document(HOMEASSISTANT_ID, json.as_bytes(), false).is_err());
 
-        assert_eq!(BUILTIN_IDS.len(), 10);
+        assert_eq!(BUILTIN_IDS.len(), 11);
         assert!(BUILTIN_IDS.iter().all(|id| builtin(id).is_some_and(|c| c.id == *id)));
         for near in [
             "https://pley-media-server.github.io/pley/oauth/android.json/",

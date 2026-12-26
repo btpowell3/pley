@@ -614,6 +614,9 @@ pub fn device_name(user_agent: Option<&str>) -> String {
     if ua.contains("pleyLG/") {
         return "Pley for LG TV".into();
     }
+    if ua.contains("pleyXbox/") {
+        return "Pley for Xbox".into();
+    }
     // Pley for Home Assistant says "pleyHomeAssistant/0.1.0 (Home Assistant
     // 2026.11.0)". It is named as people know it, so a TV it plays something
     // on says "Playing from Home Assistant".
@@ -754,6 +757,7 @@ mod tests {
         let core_media = "AppleCoreMedia/1.0.0.22A (iPhone; U; CPU OS 18_0 like Mac OS X; en_us)";
         assert_eq!(device_name(Some(core_media)), "AppleCoreMedia/1.0.0.22A");
         assert_eq!(device_name(Some("pleyLG/0.1.0 (webOS 23; OLED65C3PUA)")), "Pley for LG TV");
+        assert_eq!(device_name(Some("pleyXbox/0.1.0 (Xbox OS 10.0.26100; Xbox Series X)")), "Pley for Xbox");
         let home_assistant = "pleyHomeAssistant/0.1.0 (Home Assistant 2026.11.0)";
         assert_eq!(device_name(Some(home_assistant)), "Home Assistant");
         let tizen = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 76.0.3809.146/6.0 TV Safari/537.36";

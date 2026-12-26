@@ -1,4 +1,4 @@
-//! What pley's Samsung and LG TV apps need of the server (docs/API.md,
+//! What pley's Samsung, LG and Xbox apps need of the server (docs/API.md,
 //! "TV apps"): keyed media addresses for players that can't send the
 //! Authorization header, CORS for apps their TVs load from `file://`, and
 //! their built-in clients.
@@ -285,12 +285,13 @@ async fn the_tv_apps_get_cors_and_no_website_does() {
 }
 
 #[tokio::test]
-async fn the_samsung_and_lg_apps_sign_in_with_a_code() {
+async fn the_samsung_lg_and_xbox_apps_sign_in_with_a_code() {
     let app = TestApp::new().await;
     app.setup_admin().await;
     for client in [
         "https://pley-media-server.github.io/pley/oauth/tizen.json",
         "https://pley-media-server.github.io/pley/oauth/webos.json",
+        "https://pley-media-server.github.io/pley/oauth/xbox.json",
     ] {
         let form = format!("client_id={}&scope=library%20play%20playlists%20profiles", common::encode(client));
         let started = app.form_post("/api/oauth/device", &form, &[]).await;

@@ -75,7 +75,7 @@ pub(crate) fn device_id_of(user: &AuthUser, token: Option<&str>) -> Option<Strin
 
 /// What kind of device a session plays on (`device_kind`): what the player
 /// said, else what its app says. Pley's TV apps (Apple TV, Roku, Samsung,
-/// LG) and Kodi play on TVs; the iPhone and iPad app on one or the other,
+/// LG, Xbox) and Kodi play on TVs; the iPhone and iPad app on one or the other,
 /// as its User-Agent's system says; the Mac and desktop apps on computers;
 /// Pley's own sign-in is a browser. The Android app plays on TVs and
 /// phones alike and says which when it knows; until it does, and for Pley
@@ -87,9 +87,12 @@ pub(crate) fn device_kind_of(declared: Option<DeviceKind>, user: &AuthUser, user
     }
     match &user.app {
         Some(app) => match &*app.client_id {
-            clients::TVOS_ID | clients::ROKU_ID | clients::TIZEN_ID | clients::WEBOS_ID | clients::KODI_ID => {
-                DeviceKind::Tv
-            }
+            clients::TVOS_ID
+            | clients::ROKU_ID
+            | clients::TIZEN_ID
+            | clients::WEBOS_ID
+            | clients::XBOX_ID
+            | clients::KODI_ID => DeviceKind::Tv,
             clients::IOS_ID => {
                 let system =
                     user_agent.and_then(crate::accounts::bracketed).and_then(|inside| inside.split([';', ' ']).next());
@@ -1446,7 +1449,14 @@ mod tests {
     #[test]
     fn a_device_kind_is_said_or_told_from_the_app() {
         let kind = |client: &str, agent: Option<&str>| device_kind_of(None, &user(Some(client), false), agent);
-        for tv in [clients::TVOS_ID, clients::ROKU_ID, clients::TIZEN_ID, clients::WEBOS_ID, clients::KODI_ID] {
+        for tv in [
+            clients::TVOS_ID,
+            clients::ROKU_ID,
+            clients::TIZEN_ID,
+            clients::WEBOS_ID,
+            clients::XBOX_ID,
+            clients::KODI_ID,
+        ] {
             assert_eq!(kind(tv, None), DeviceKind::Tv, "{tv}");
         }
         assert_eq!(kind(clients::IOS_ID, Some("pleyApple/0.1.0 (iPadOS 16.7; iPad)")), DeviceKind::Tablet);

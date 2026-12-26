@@ -50,7 +50,8 @@ const files = execFileSync("git", ["ls-files"], { encoding: "utf8" })
   .split("\n")
   .filter(
     (f) =>
-      (f.endsWith(".md") && !/(^|\/)LICENSE/.test(f)) ||
+      // The Xbox app's Store listing is in ten languages, a file each.
+      (f.endsWith(".md") && !/(^|\/)LICENSE|\/listing\/(?!en\.md$)/.test(f)) ||
       /\/locales\/en(\/[^/]+)?\.json$/i.test(f) ||
       /\/res\/values\/strings[^/]*\.xml$/.test(f) ||
       /\/resource\.language\.en_gb\/strings\.po$/.test(f) ||

@@ -16,7 +16,7 @@ use serde_json::json;
 
 use common::{
     ANDROID_APP, DESKTOP_APP, HOMEASSISTANT_APP, HOST, IOS_APP, ISSUER, KODI_APP, MACOS_APP, ROKU_APP, Reply, TVOS_APP,
-    TestApp, WEBOS_APP,
+    TestApp, WEBOS_APP, XBOX_APP,
 };
 use pley::oauth::fetch::Source;
 
@@ -882,13 +882,19 @@ async fn device_grants_act_like_other_app_grants() {
 }
 
 #[tokio::test]
-async fn kodi_roku_lg_apple_tv_and_home_assistant_sign_in_only_with_a_code() {
+async fn kodi_roku_lg_xbox_apple_tv_and_home_assistant_sign_in_only_with_a_code() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     for (client_id, name, agent, platform) in [
         (KODI_APP, "Pley for Kodi", "pleyKodi/0.1.0 (Kodi 21.2; Windows)", "Kodi 21.2; Windows"),
         (ROKU_APP, "Pley for Roku", "pleyRoku/0.1.0 (Roku OS 14.5; Roku Ultra)", "Roku OS 14.5; Roku Ultra"),
         (WEBOS_APP, "Pley for LG TV", "pleyLG/0.1.0 (webOS 23; OLED65C3PUA)", "webOS 23; OLED65C3PUA"),
+        (
+            XBOX_APP,
+            "Pley for Xbox",
+            "pleyXbox/0.1.0 (Xbox OS 10.0.26100; Xbox Series X)",
+            "Xbox OS 10.0.26100; Xbox Series X",
+        ),
         (
             HOMEASSISTANT_APP,
             "Pley for Home Assistant",

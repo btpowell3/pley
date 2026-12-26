@@ -1,0 +1,14 @@
+# Cargo reads this file only when it runs in apps/xbox (or below), so run cargo from here.
+
+[target.x86_64-pc-windows-msvc]
+rustflags = [
+    # The C++ runtime inside the app and the C runtime from Windows itself, where it is part of
+    # the system: the package then needs no framework package beside it.
+    "-C", "target-feature=+crt-static",
+    "-C", "link-arg=/NODEFAULTLIB:libucrt.lib",
+    "-C", "link-arg=/DEFAULTLIB:ucrt.lib",
+]
+
+[alias]
+# `cargo xtask build|package|install|check|licenses` (docs/XBOX.md).
+xtask = "run --package pley-xbox-xtask --"

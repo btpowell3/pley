@@ -341,6 +341,8 @@ fn the_system_hears_what_plays_as_it_changes_and_when_nothing_does() {
     assert_eq!(said.len(), 1, "{said:?}");
     let playing = said[0].clone().unwrap();
     assert!(!playing.music && !playing.paused && playing.previous && !playing.title.is_empty(), "{playing:?}");
+    // The film keeps real time, which `advance` doesn't wait for.
+    assert!(app.until(|_| engine.position() > 0), "the film stands still");
     app.press(Key::PlayPause);
     app.advance(1.0);
     assert_eq!(app.device.take_now_playing(), [Some(NowPlaying { paused: true, ..playing.clone() })]);

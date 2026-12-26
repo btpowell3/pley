@@ -4,10 +4,10 @@ Pley is a media server that you run on your own computer, and the apps
 that play from it. This policy covers the Pley server and every Pley app:
 the web and desktop apps, Pley for Android (phones, tablets, Android TV,
 Google TV and Fire TV, published on Google Play and the Amazon Appstore by
-Form and Element), the Apple, Samsung, LG and Roku apps, and the Kodi
+Form and Element), the Apple, Samsung, LG, Xbox and Roku apps, and the Kodi
 add-on.
 
-Updated 29 November 2026.
+Updated 22 December 2026.
 
 ## In short
 

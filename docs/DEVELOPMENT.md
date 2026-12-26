@@ -24,6 +24,7 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
 | `apps/tizen` | Pley for Samsung TV, a web app for Tizen |
 | `apps/tizen-native` | Pley for Samsung TV, native (C#, Tizen .NET, NUI), built beside the web app |
 | `apps/webos` | Pley for LG TV, a native webOS app (Rust, a Cargo workspace of its own) |
+| `apps/xbox` | Pley for Xbox, a native UWP app (Rust, a Cargo workspace of its own that uses the LG app's crates) |
 | `packages/tv` | The Samsung TV app's screens, player and API client (TypeScript, Preact) |
 | `packages/placeholder` | The placeholder of a picture that hasn't come, as every app draws it: the title's gradient, and Pley's mark with a glyph for each kind of library |
 | `packages/transcoder-api` | Protocol types shared by server and transcoder |
@@ -48,6 +49,8 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
 - The .NET 8 SDK, for the native Samsung app only.
 - For the LG app's TV build, Linux with the webOS toolchain, or Docker
   ([LG.md](LG.md#the-tv-build)); its tests and simulator need only Rust.
+- For the Xbox app, Windows with the MSVC build tools and the Windows SDK
+  ([XBOX.md](XBOX.md)).
 - FFmpeg and ffprobe on `PATH` or configured, version 9 recommended (6.1
   or newer throttles transcodes). Prefer pley-ffmpeg, the FFmpeg Pley
   ships in the Docker image, on Windows and in the Mac app for Apple
@@ -82,12 +85,13 @@ Then follow [First start](CONFIGURATION.md#first-start).
 | `cargo test --workspace` | The Rust tests, including end-to-end tests of both APIs; [`cargo nextest run --workspace`](https://nexte.st) runs them as CI does, every test program at once |
 | `cargo test -p pley-server --test integration providers:: -- --ignored` | Also checks the real TVmaze, MusicBrainz and TheTVDB (with Pley's key, or `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
 | `cargo clippy --workspace --all-targets`, `cargo fmt --all` | Lint and format the Rust code |
-| `scripts/check-licenses.ps1` | Checks that no copyleft-only crate is in the server, the transcoder or the LG app ([LICENSING.md](../LICENSING.md)) |
+| `scripts/check-licenses.ps1` | Checks that no copyleft-only crate is in the server, the transcoder or the LG, Xbox and desktop apps ([LICENSING.md](../LICENSING.md)) |
 | `bun run check` | The web app's and desktop app's type check, ESLint and tests (Vitest) |
 | `bun run desktop` | Runs the desktop app (on Linux needs WebKitGTK, `libwebkit2gtk-4.1-dev`, and GStreamer's plugins to play: `gstreamer1.0-plugins-good`, `gstreamer1.0-plugins-bad`, `gstreamer1.0-libav`); `bun run --cwd apps/desktop build` makes its installers |
 | `bun run tv:check` | Type-checks and tests the Samsung app; `bun run tizen` packages it ([TV_PLATFORMS.md](TV_PLATFORMS.md)) |
 | `dotnet test apps/tizen-native/test/Pley.Tv.Core.Tests` | Tests the native Samsung app's logic; `bun run tizen-native` packages it ([TV_PLATFORMS.md](TV_PLATFORMS.md#the-native-samsung-app)) |
 | `cargo test --workspace` in `apps/webos` | Tests the LG app; `cargo clippy --workspace --all-targets` and `cargo fmt --all` there lint and format it, `cargo run -- --fixtures` starts its simulator, and `cargo xtask` builds and packs it for the TV ([LG.md](LG.md#building-and-testing)) |
+| `cargo test --workspace` in `apps/xbox` | Tests the Xbox app; `cargo clippy --workspace --all-targets` and `cargo fmt --all` there lint and format it, and `cargo xtask` builds, checks and packs it ([XBOX.md](XBOX.md#building-and-testing)) |
 | `bun install && bun run check` in `apps/roku` | Compiles, lints and tests the Roku app ([ROKU.md](ROKU.md)) |
 | `python -m unittest discover -s tests` in `apps/kodi` | Tests the Kodi add-on ([KODI.md](KODI.md)) |
 | `swift test --package-path apps/apple/PleyKit` | Tests the Apple apps' packages on a Mac; [APPLE.md](APPLE.md#building-and-testing) has the simulator tests and the apps' `xcodebuild` builds |
@@ -222,7 +226,7 @@ draws it from a screenshot of each, with `ffmpeg` on `PATH`.
 ## Versions and releases
 
 Each app (the server with its transcoder and web app, desktop, Android,
-Samsung, LG, Kodi and Roku) has its own version and `CHANGELOG.md`. A release
+Samsung, LG, Xbox, Kodi and Roku) has its own version and `CHANGELOG.md`. A release
 takes the apps whose versions went up, under one tag (`release-2026-11-02`):
 the Prepare release workflow bumps them in a pull request, and merging it
 builds and publishes them. Every app shows the commit it was built from
@@ -243,6 +247,7 @@ after on the pull request's. Each app is captured its own way:
 | Kodi | Kodi's own (the `screenshot` action); [KODI.md](KODI.md) has the setting that keeps the whole screen drawn |
 | Roku | The developer page's Utilities → Screenshot, of a sideloaded app; a video's picture doesn't come out |
 | LG | The simulator writes the frame as PNG: `cargo run -- --fixtures --keys "<keys>" --screenshot shot.png` in `apps/webos`, with `--screenshot-after <ms>` for a playing video ([LG.md](LG.md#the-simulator)); the simulator's player draws no picture, so a video's place stays empty |
+| Xbox | `cargo xtask install --debug -- --fixtures --keys "<keys>" --screenshot shot.png` in `apps/xbox`, then start Pley: it writes the frame into its `LocalState` folder ([XBOX.md](XBOX.md#on-a-computer)); the LG simulator with `--xbox` draws the same screens |
 | Samsung web app | A photo of the screen |
 
 `scripts/mark-screenshot.mjs` marks where to look, in the screenshot's own

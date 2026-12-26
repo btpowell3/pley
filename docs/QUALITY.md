@@ -2,8 +2,9 @@
 
 The Quality menu every Pley player offers, and how Automatic chooses what to
 play. This is the spec for the web app, the Android app (phones and TVs), the
-Apple apps (iPhone, iPad, Mac and Apple TV), the Samsung and LG apps, Pley
-for Kodi and Pley for Roku; each app's own doc covers only where it differs.
+Apple apps (iPhone, iPad, Mac and Apple TV), the Samsung, LG and Xbox apps,
+Pley for Kodi and Pley for Roku; each app's own doc covers only where it
+differs.
 
 Contents: [The menu](#the-menu) · [Original](#original) ·
 [Automatic](#automatic) ·
@@ -144,6 +145,13 @@ server's own quality.
   ([Samsung](TV_PLATFORMS.md#quality), [LG](LG.md#quality)), but their
   players can't hold the last picture: the screen is black while the new
   stream opens, and their loading ring waits 2.5 s.
+- The Xbox app prepares it as the LG app does. From the Xbox One X on, it
+  opens the new stream beside the old one, 4 s ahead of where that plays,
+  and goes on into it there. On the One and One S, which have little to
+  spare beside one video, the new stream opens in the old one's place, and
+  the last picture stays, without sound, until its first one. Every console
+  does so when the new stream needs another mode of the TV, or while a
+  receiver gets TrueHD or DTS.
 - The Apple apps prepare the new session as the web app does, requesting
   its playlist and the segment it starts with (20 s at most), then give
   AVPlayer the new stream from where the old one got to. AVPlayer can't
@@ -160,7 +168,7 @@ server's own quality.
   time carries 1.6 times the next quality up (or the file, for Original).
   At most one step every 3 minutes, silently.
 - A title that started lower because of the [memory](#memory) needs only
-  20 s without a play issue (web app, Android app and Apple apps), then
+  20 s without a play issue (web app, Android, Xbox and Apple apps), then
   goes in one step to the highest quality the network carries 1.6 times,
   Original included.
   The memory may come from a slower moment, or from a step down the server
@@ -206,8 +214,8 @@ network, as a keyed hash of the network address (never the address):
 Samsung's AVPlay and Kodi's player close one stream before opening the
 next, and Roku's Video node replaces its content the same way. LG's player
 is treated the same. (The web app and the Android
-app switch on the last picture, and the Apple apps switch to a stream made
-ready beforehand, so this section doesn't apply to them.)
+and Xbox apps switch on the last picture, and the Apple apps switch to a
+stream made ready beforehand, so this section doesn't apply to them.)
 
 On these players Automatic never switches streams while one plays well. It
 changes the stream as it is sent instead:
@@ -244,7 +252,7 @@ changes the stream as it is sent instead:
 
 A player that switches between sizes by itself sends `caps.hls.variants`
 (hls.js, the browsers' own HLS, Media3, AVPlayer, Roku's Video node), and its
-transcodes come in several sizes. Kodi and the Samsung and LG apps don't.
+transcodes come in several sizes. Kodi and the Samsung, LG and Xbox apps don't.
 
 - `master.m3u8` lists the transcode's own size first. A quality with more
   bits than its size usually gets (20 Mbps 1080p, 30 Mbps 4K) comes again at

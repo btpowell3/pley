@@ -3,7 +3,7 @@
 # Third-party crates must be permissively licensed. Our own crates are
 # unpublished (`publish = false`) and skipped here; scripts/check-licenses.ps1
 # also keeps copyleft-only crates out of the server, the transcoder and the
-# LG app, and the transcoder out of the server (see LICENSING.md).
+# LG and Xbox apps, and the transcoder out of the server (see LICENSING.md).
 
 [graph]
 all-features = false

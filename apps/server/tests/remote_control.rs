@@ -241,12 +241,16 @@ async fn sessions_say_which_device_plays_them_and_what_kind_it_is() {
     let again = play_with(&w, &w.viewer, json!({"client_id": "tab-2", "keep_previous": true}), &[]).await;
     let other = play_with(&w, &w.other, json!({}), &[]).await;
     // Pley's Android app, which doesn't say what it plays on, and once it
-    // does; a Roku, told from the app alone; a kind the server doesn't know.
+    // does; a Roku and an Xbox, told from the app alone; a kind the server
+    // doesn't know.
     let (android, _) = app.app_token(w.viewer_id, "library play").await;
     let phone = play_with(&w, &android, json!({"client_id": "android"}), &[]).await;
     let tv = json!({"client_id": "android", "device_kind": "tv", "keep_previous": true});
     let tv = play_with(&w, &android, tv, &[]).await;
     let roku = play_with(&w, &roku_token(&w, w.viewer_id).await, json!({}), &[]).await;
+    let xbox = "pleyXbox/0.1.0 (Xbox OS 10.0.26100; Xbox Series X)";
+    let xbox = first_party_token(&w, w.viewer_id, common::XBOX_APP, xbox).await;
+    let xbox = play_with(&w, &xbox, json!({"client_id": "xbox-1f3a"}), &[]).await;
     let fridge = play_with(&w, &w.viewer, json!({"client_id": "tab-3", "device_kind": "fridge"}), &[]).await;
     // A Jellyfin app's reports: its sign-in's token is its device.
     let report = json!({"ItemId": app.jf_item(w.film), "PositionTicks": 10_000_000_i64, "IsPaused": false});
@@ -272,6 +276,7 @@ async fn sessions_say_which_device_plays_them_and_what_kind_it_is() {
     let (roku_device, kind) = device(&roku);
     assert!(roku_device.starts_with("app-") && roku_device != device(&phone).0, "{roku_device}");
     assert_eq!(kind, json!("tv"));
+    assert_eq!(device(&xbox).1, json!("tv"));
     let jellyfin = sessions.iter().find(|s| s["device"] == json!("Bench")).expect("the Jellyfin app's session");
     assert!(jellyfin["device_id"].as_str().unwrap().starts_with("token-"), "{jellyfin}");
     assert_eq!(jellyfin["device_kind"], json!("other"));

@@ -19,6 +19,7 @@ mod lists;
 mod playback;
 mod profile;
 mod socket;
+mod subtitles;
 mod system;
 mod users;
 
@@ -483,6 +484,7 @@ fn router(state: AppState, jellyfin: Arc<Jellyfin>) -> Router {
         .merge(items::routes())
         .merge(lists::routes())
         .merge(playback::routes())
+        .merge(subtitles::routes())
         .merge(socket::routes())
         .fallback(|| async { JfError::NotFound })
         .layer(axum::middleware::from_fn(headers))

@@ -387,7 +387,7 @@ fn limit_v2(mount: &Path, group: &str) -> Option<(f64, f64)> {
         let max = read_file(dir.join("cpu.max"))?;
         let (quota, period) = max.trim().split_once(' ')?;
         let (quota, period): (f64, f64) = (quota.parse().ok()?, period.parse().ok()?);
-        (quota > 0.0 && period > 0.0).then(|| quota / period)
+        (quota > 0.0 && period > 0.0).then_some(quota / period)
     })?;
     let stat = read_file(dir.join("cpu.stat"))?;
     let usec: f64 = stat.lines().find_map(|line| line.strip_prefix("usage_usec "))?.trim().parse().ok()?;
@@ -402,7 +402,7 @@ fn limit_v1(cpu: &Path, group: &str, acct: &Path) -> Option<(f64, f64)> {
     let (dir, cores) = tightest(cpu, group, |dir| {
         let quota: f64 = read_file(dir.join("cpu.cfs_quota_us"))?.trim().parse().ok()?;
         let period: f64 = read_file(dir.join("cpu.cfs_period_us"))?.trim().parse().ok()?;
-        (quota > 0.0 && period > 0.0).then(|| quota / period)
+        (quota > 0.0 && period > 0.0).then_some(quota / period)
     })?;
     let usage = read_file(acct.join(dir.strip_prefix(cpu).ok()?).join("cpuacct.usage"))?;
     let nsec: f64 = usage.trim().parse().ok()?;

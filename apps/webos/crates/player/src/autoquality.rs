@@ -639,7 +639,7 @@ impl AutoQuality {
             ms += m;
             count += 1;
         }
-        let mut best = (count >= 2 && ms > 0.0).then(|| bytes * 8.0 / ms);
+        let mut best = (count >= 2 && ms > 0.0).then_some(bytes * 8.0 / ms);
         let mut said: Vec<f64> = self.rates.iter().filter(|r| r.0 >= since).map(|r| r.1).collect();
         if !said.is_empty() {
             said.sort_by(f64::total_cmp);

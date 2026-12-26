@@ -57,6 +57,7 @@ third-party code.
 | **Pley for Samsung TV** | `apps/tizen`, `packages/tv` | AGPL-3.0-only | A web app for the TV's own engine in TypeScript: Preact and its signals (MIT), Lucide's icons (ISC, and MIT for those from Feather), a QR code generator (MIT) and the Roboto font (OFL-1.1) |
 | **Pley for Samsung TV, native** | `apps/tizen-native` | AGPL-3.0-only | A Tizen .NET app in C# with NUI screens, on Tizen.NET (Apache-2.0) and .NET Standard (MIT), which the TV provides, Lucide's icons (ISC, and MIT for those from Feather), Nayuki's QR code generator (MIT, `Net.Codecrete.QrCodeGenerator`) and the Roboto font (OFL-1.1) |
 | **Pley for LG TV** | `apps/webos` | AGPL-3.0-only | A native webOS app in Rust, on permissively licensed crates (MIT, Apache-2.0, BSD, ISC, Zlib and the like), with Lucide's icons (ISC, and MIT for those from Feather) and the Roboto font (OFL-1.1); the TV's own libraries and media pipeline do the rest |
+| **Pley for Xbox** | `apps/xbox` | AGPL-3.0-only | A native UWP app in Rust, built on the LG TV app's crates and permissively licensed ones, with the same icons and font; Windows' own libraries and decoders do the rest |
 | **Pley for Kodi** | `apps/kodi` | **GPL-2.0-or-later** (`plugin.video.pley/LICENSE.txt`) | A Kodi add-on in Python, on Python's standard library alone, with pictures drawn from Lucide's icons under ISC |
 
 ## Source code
@@ -150,10 +151,10 @@ only for one, can't be combined with the AGPL at all.
 
 - **No copyleft code in Pley's own programs.** `scripts/check-licenses.ps1`
   walks the real dependency graphs of the server, the transcoder, the LG
-  TV app and the desktop app and fails on any crate that is only available
-  under a copyleft license (GPL, LGPL, AGPL and the like), and on the
-  server depending on the transcoder crate (they are separate programs
-  that talk over HTTP, `docs/TRANSCODER.md`). `cargo deny check licenses`
+  TV app, the Xbox app and the desktop app and fails on any crate that is
+  only available under a copyleft license (GPL, LGPL, AGPL and the like),
+  and on the server depending on the transcoder crate (they are separate
+  programs that talk over HTTP, `docs/TRANSCODER.md`). `cargo deny check licenses`
   allows only permissive licenses for third-party crates (`deny.toml`). CI
   runs both.
 - **Nothing of the TV's in the LG TV app.** It plays through the TV's own
@@ -166,6 +167,9 @@ only for one, can't be combined with the AGPL at all.
   by CI on the TV build, fails on a crate whose license `deny.toml` doesn't
   allow, on a binary that would need any other library, and on the
   polyfills.
+- **No FFmpeg in the Xbox app.** It reads files with code of its own and
+  plays them with the console's decoders, through Media Foundation, which is
+  part of Windows.
 - **No FFmpeg and no GPL code in the Android app.** It plays with Media3 and
   the device's own decoders; the server's transcoder converts what the
   device can't play. `scripts/check-android.ps1`, run by CI after the release
@@ -272,8 +276,11 @@ What each build contains of others' work, and where its notices are:
   the icons and the typeface, and of Rust's standard library into
   `NOTICES.txt` in the .ipk, beside the icons' and the typeface's own
   license files. Settings → About lists them.
+- The Xbox app is built from the LG TV app's crates and others under the
+  same licenses, and carries the same icons and typeface.
 - The tools that build the JavaScript apps (Bun, Vite, TypeScript and the
-  rest) and the LG TV app (cargo, the webOS toolchain) aren't shipped.
+  rest) and the LG TV and Xbox apps (cargo, the webOS toolchain) aren't
+  shipped.
 - Builds of Pley carry `LICENSE` (as `LICENSE.txt`) and this file.
 
 > This document describes the technical setup. It is not legal advice.

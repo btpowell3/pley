@@ -1,9 +1,10 @@
 # Verifies the licensing rules (see LICENSING.md):
 #  * the server (pley-server), the transcoder (pley-transcoder), Pley for
-#    LG TV (pley-lg, the workspace in apps/webos) and Pley Desktop
-#    (pley-desktop, the workspace in apps/desktop/src-tauri), all under
-#    LICENSE (AGPL-3.0-only), must not depend on any crate that is only
-#    available under a copyleft license ((L/A)GPL and the like);
+#    LG TV (pley-lg, the workspace in apps/webos), Pley for Xbox (pley-xbox,
+#    the workspace in apps/xbox) and Pley Desktop (pley-desktop, the
+#    workspace in apps/desktop/src-tauri), all under LICENSE
+#    (AGPL-3.0-only), must not depend on any crate that is only available
+#    under a copyleft license ((L/A)GPL and the like);
 #  * the server must not depend on the transcoder crate: it is a separate
 #    program, spoken to only over HTTP.
 # Walks each workspace's resolved dependency graph from `cargo metadata`
@@ -63,6 +64,7 @@ $workspaces = @(
     # A workspace of its own (see the root Cargo.toml), resolved with the TV's
     # features as well as the simulator's defaults, as `cargo xtask` does.
     @{ Dir = Join-Path $root "apps/webos"; Programs = @("pley-lg"); Features = @("--features", "pley-lg/tv") },
+    @{ Dir = Join-Path $root "apps/xbox"; Programs = @("pley-xbox"); Features = @() },
     @{ Dir = Join-Path $root "apps/desktop/src-tauri"; Programs = @("pley-desktop"); Features = @() }
 )
 
@@ -71,9 +73,11 @@ $failed = $false
 foreach ($workspace in $workspaces) {
     $meta = Get-Metadata $workspace.Dir $workspace.Features
     # Pley's own crates are under LICENSE themselves; the rule is about the
-    # crates they use.
+    # crates they use. An app may be built from another workspace's crates.
     $own = @{}
-    foreach ($id in $meta.workspace_members) { $own[$id] = $true }
+    foreach ($p in $meta.packages) {
+        if (-not $p.source -and (Split-Path $p.manifest_path).StartsWith($root)) { $own[$p.id] = $true }
+    }
     foreach ($program in $workspace.Programs) {
         $closure = Get-Closure $meta $program
         Write-Host "${program}: $($closure.Count) crates in the runtime dependency graph"

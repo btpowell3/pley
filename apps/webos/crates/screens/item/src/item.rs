@@ -565,9 +565,14 @@ impl ItemScreen {
             data.ask_beside(cx);
         }
         if changed {
-            let (detail, episodes) = (&self.detail, self.data.as_ref().and_then(|d| d.episodes.as_ref()));
-            self.taken
-                .retain(|t| !(detail.answered_since(t.at) && episodes.is_none_or(|(_, r)| r.answered_since(t.at))));
+            let (detail, data) = (&self.detail, self.data.as_ref());
+            let on_deck = data.and_then(|d| d.on_deck.as_ref());
+            let episodes = data.and_then(|d| d.episodes.as_ref());
+            self.taken.retain(|t| {
+                !(detail.answered_since(t.at)
+                    && on_deck.is_none_or(|r| r.answered_since(t.at))
+                    && episodes.is_none_or(|(_, r)| r.answered_since(t.at)))
+            });
             self.keep_marks();
         }
         self.dirty |= changed;
@@ -613,6 +618,17 @@ impl ItemScreen {
         self.data.as_ref()?.on_deck.as_ref()?.value()?.as_ref()
     }
 
+    /// The next episode, for its season to open on. None once that season, or the show, was marked
+    /// here after the server named it: seen whole or not at all, it opens on its first.
+    fn next_in_season(&self) -> Option<&ItemSummary> {
+        let next = self.on_deck()?;
+        let answer = self.data.as_ref()?.on_deck.as_ref()?;
+        let taken = self.taken.iter().filter(|t| !answer.answered_since(t.at)).map(|t| t.id);
+        let mut marked = taken.chain(self.changes.iter().filter_map(|c| c.marks).map(|(id, _)| id));
+        let within = |id| next.parent_id == Some(id) || next.grandparent_id == Some(id);
+        (!marked.any(within)).then_some(next)
+    }
+
     fn episodes(&self) -> Option<&ItemList> {
         let selected = self.selected_season()?;
         let (season, r) = self.data.as_ref()?.episodes.as_ref()?;
@@ -643,7 +659,7 @@ impl ItemScreen {
             }
         }
         let data = self.data.as_ref();
-        let on_deck = self.on_deck();
+        let (on_deck, next_in_season) = (self.on_deck(), self.next_in_season());
         let seasons: &[ItemSummary] =
             data.and_then(|x| x.seasons.as_ref()).and_then(|r| r.value()).map_or(&[], |l| &l.items[..]);
         let selected = self.selected_season();
@@ -731,7 +747,7 @@ impl ItemScreen {
                 info,
                 failed: episodes.is_none() && answer.is_some_and(|r| r.error().is_some() && !r.asking()),
                 episodes,
-                target: page::episode_target(d, on_deck, selected),
+                target: page::episode_target(d, next_in_season, selected),
                 current: (kind == ItemKind::Episode).then_some(d.id),
             }
         });

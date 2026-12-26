@@ -335,7 +335,8 @@ other apps (`pley_ct_…`), never with a session's
   they are sent, and the compatibility APIs refuse sessions' and apps'
   tokens.
 - A token does what its scopes allow: `play` (browsing, playing, its own
-  account's watch state, sessions and playlists) always; `activity`
+  account's watch state, sessions and playlists, and adding subtitles to a
+  title) always; `activity`
   (seeing every account's sessions, history and accounts, and where files
   are) and `manage` (refreshes, edits, collections, stopping anyone's
   playback) only for an administrator, checked at every request, so a role
@@ -976,6 +977,12 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
   connections, each sending its request's head (8 KiB at most) within
   5 s. The relay serves that one stream and closes it, its connections
   with it, when the channel changes or the player goes.
+- The Xbox app signs in and talks to the server with the LG app's code: its
+  token goes only to the server's own origin and never follows a redirect
+  elsewhere, refreshes run one at a time with the new pair saved before it
+  is used, and signing out revokes the tokens on the server. Windows
+  encrypts them for the user the app runs as, in the app's own folder, which
+  other apps can't read; where that fails they are kept in memory only.
 - Kodi's player and artwork cache reach the server through the add-on's
   proxy on 127.0.0.1, behind a random path checked in constant time, for
   requests addressed to it alone.

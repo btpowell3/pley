@@ -1,0 +1,53 @@
+[package]
+name = "pley-xbox"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.95"
+description = "Pley for Xbox: a native app for Pley"
+license = "AGPL-3.0-only"
+publish = false
+
+[[bin]]
+name = "pley-xbox"
+path = "src/main.rs"
+
+[features]
+# The fake server inside the app, for `--fixtures` in a debug build's args.txt: an app container
+# reaches this computer's own addresses only within its process.
+fixtures = ["pley-host/fixtures"]
+
+[dependencies]
+pley-base = { path = "../../../webos/crates/base" }
+pley-core = { path = "../../../webos/crates/core" }
+pley-gfx = { path = "../../../webos/crates/gfx" }
+pley-host = { path = "../../../webos/crates/host", default-features = false, features = ["packaged"] }
+pley-i18n = { path = "../../../webos/crates/i18n" }
+pley-platform = { path = "../../../webos/crates/platform", default-features = false }
+pley-shell = { path = "../../../webos/crates/shell" }
+pley-onboarding = { path = "../../../webos/crates/screens/onboarding" }
+pley-home = { path = "../../../webos/crates/screens/home" }
+pley-browse = { path = "../../../webos/crates/screens/browse" }
+pley-item = { path = "../../../webos/crates/screens/item" }
+pley-search = { path = "../../../webos/crates/screens/search" }
+pley-music = { path = "../../../webos/crates/screens/music" }
+pley-settings = { path = "../../../webos/crates/screens/settings" }
+pley-live = { path = "../../../webos/crates/screens/live" }
+pley-requests = { path = "../../../webos/crates/screens/requests" }
+pley-storage = { path = "../../../webos/crates/screens/storage" }
+pley-player-ui = { path = "../../../webos/crates/screens/player" }
+pley-d3d = { path = "../d3d" }
+pley-uwp = { path = "../uwp" }
+log = "0.4.29"
+windows = { version = "0.62.2", features = [
+    "ApplicationModel_Activation",
+    "ApplicationModel_Core",
+    "Foundation",
+    "Storage",
+    "Storage_Search",
+    "System_UserProfile",
+    "UI_Core",
+    "UI_Popups",
+    "Win32_Foundation",
+    "Win32_System_Com",
+] }
+windows-core = "0.62.2"

@@ -236,7 +236,7 @@ impl Monitor {
     pub fn memory_used(&self, window: Duration) -> Option<f64> {
         let since = crate::util::now_ms() - window.as_millis() as i64;
         let used = self.history.lock().samples.iter().filter(|s| s.at >= since).map(|s| s.memory).min()?;
-        (self.memory_total > 0).then(|| used as f64 * 100.0 / self.memory_total as f64)
+        (self.memory_total > 0).then_some(used as f64 * 100.0 / self.memory_total as f64)
     }
 
     /// The samples taken after `since` (Unix milliseconds), or all of them;

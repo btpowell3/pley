@@ -553,22 +553,37 @@ fn long_season_at(next: i64) -> TestApp {
     app
 }
 
-#[test]
-fn ok_on_a_season_marked_watched_goes_to_its_first_episode() {
+/// OK on the long season just marked watched, whose eighth episode was next: once the server has
+/// the mark, or before a slow one does.
+fn enter_a_season_just_marked(slow: bool) {
     let season = ids::LONG_SHOW_LONG_SEASON;
     let mut app = long_season_at(8);
     assert_eq!(app.rect(episode(&app, season, 1)), None, "the whole season is on screen");
+    if slow {
+        app.server.set_mode(pley_fixtures::Mode::Slow).unwrap();
+    }
     app.press(Key::Down);
     assert_eq!(app.focused(), Some(poster(&app, season)));
     app.hold(Key::Ok, 0.7);
     app.press(Key::Down);
     app.press(Key::Ok);
     let path = format!("/api/items/{}/watched", ids::long_show_season(ids::LONG_SHOW, season));
-    assert!(app.until(|a| !a.modal() && !a.writes("POST", &path).is_empty()), "the season wasn't marked");
+    let marked = app.until(|a| !a.modal() && (slow || !a.writes("POST", &path).is_empty()));
+    assert!(marked, "the season wasn't marked");
     app.advance(0.5);
     app.press(Key::Ok);
     app.advance(0.2);
     assert_eq!(app.focused(), Some(episode(&app, season, 1)));
+}
+
+#[test]
+fn ok_on_a_season_marked_watched_goes_to_its_first_episode() {
+    enter_a_season_just_marked(false);
+}
+
+#[test]
+fn ok_on_a_season_marked_watched_goes_to_its_first_episode_before_a_slow_server_answers() {
+    enter_a_season_just_marked(true);
 }
 
 #[test]
@@ -581,7 +596,9 @@ fn ok_on_a_season_goes_to_the_episode_that_is_next_by_now() {
         app.state.api().unwrap().set_watched(id, true).unwrap();
     }
     app.state.refresh();
-    assert!(app.until(|a| a.rect(episode(a, season, 8)).is_some()), "the row stayed at the first episode");
+    // Play names the next episode; the eighth is on screen before it is that one.
+    let next = format!("Play S{season} · E8");
+    assert!(app.until(|a| a.shows(&next) && a.rect(episode(a, season, 8)).is_some()), "the row stayed where it was");
     app.press(Key::Down);
     app.press(Key::Ok);
     app.advance(0.2);

@@ -123,7 +123,8 @@ profile in use and goes back to the page. What differs on LG:
   grid's last row always stay.
 - **In the player** the keys follow the Samsung app's, but for when Left
   and Right seek: on LG they seek once let go rather than on OK, as the
-  TV's remote repeats a held key late and unevenly. With
+  TV's remote repeats a held key late and unevenly
+  ([on Xbox](XBOX.md#controller) they wait for A, as on Android TV). With
   the controls hidden, OK and Up show them on the scrubber and Down on
   Play/Pause. Left and Right show them and step 10 s, and a held key
   scrubs faster the longer it is held (from 20×, doubling every 1.5 s, up

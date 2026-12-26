@@ -444,3 +444,201 @@ async fn subtitles_are_found_on_opensubtitles_and_added() {
     assert_eq!(test.body["ok"], json!(false));
     assert!(test.body["message"].as_str().unwrap().contains("username or password"), "{}", test.text());
 }
+
+#[tokio::test]
+async fn jellyfin_apps_find_and_add_subtitles() {
+    let w = world().await;
+    let (app, admin, joker) = (&w.app, w.admin.as_str(), w.joker);
+    let item = app.jf_item(joker);
+    let (ana, _) = app.user(admin, "ana", json!({})).await;
+    // What apps look at before they offer the search: off while there is no
+    // key to search with.
+    let offered = || async { app.jf_json("/Users/Me", &ana).await["Policy"]["EnableSubtitleManagement"].clone() };
+    assert_eq!(offered().await, json!(false));
+    // The languages to choose from, Pley's own choice for the user first.
+    let cultures = app.jf_json("/Localization/Cultures", &ana).await;
+    let names: Vec<&str> = cultures.as_array().unwrap().iter().filter_map(|c| c["Name"].as_str()).collect();
+    assert_eq!(names[..3], ["English", "Afrikaans", "Albanian"]);
+    let french = cultures.as_array().unwrap().iter().find(|c| c["Name"] == json!("French")).unwrap();
+    assert_eq!(
+        french,
+        &json!({
+            "Name": "French",
+            "DisplayName": "French",
+            "TwoLetterISOLanguageName": "fr",
+            "ThreeLetterISOLanguageName": "fre",
+            "ThreeLetterISOLanguageNames": ["fre", "fra"],
+        })
+    );
+
+    // Theirs, in the code the picker has, whichever the account was given.
+    app.put("/api/me/track-defaults", &ana, json!({"subtitle_language": "deu"})).await;
+    let cultures = app.jf_json("/Localization/Cultures", &ana).await;
+    let me = app.jf_json("/Users/Me", &ana).await;
+    assert_eq!(cultures[0]["ThreeLetterISOLanguageName"], json!("ger"));
+    assert_eq!(me["Configuration"]["SubtitleLanguagePreference"], json!("ger"));
+
+    // No key: nothing found, as without a provider in Jellyfin, and
+    // OpenSubtitles isn't asked.
+    let search = format!("/Items/{item}/RemoteSearch/Subtitles");
+    assert_eq!(app.jf_json(&format!("{search}/eng"), &ana).await, json!([]));
+    let pick = app.jf(Method::POST, &format!("{search}/opensubtitles:1923552:en"), &ana, None).await;
+    assert_eq!(pick.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert!(w.mock.requested("").is_empty());
+
+    app.put("/api/settings", admin, json!({"opensubtitles_api_key": "key-1"})).await;
+    assert_eq!(offered().await, json!(true));
+    let found = app.jf_json(&format!("{search}/eng"), &ana).await;
+    let found = found.as_array().unwrap();
+    assert_eq!(found[0]["IsHashMatch"], json!(true), "made for this file: first");
+    assert_eq!(
+        found[1],
+        json!({
+            "ThreeLetterISOLanguageName": "eng",
+            "Id": "opensubtitles:1923552:en",
+            "ProviderName": "OpenSubtitles",
+            "Name": "Joker.2019.1080p.WEBRip.x264-[YTS.LT]",
+            "Format": "srt",
+            "DownloadCount": 113298,
+            "IsHashMatch": false,
+            "Forced": false,
+            "HearingImpaired": false,
+        })
+    );
+    assert!(w.mock.requested("GET /os/subtitles")[0].0.contains("languages=en&"));
+    let perfect = app.jf_json(&format!("{search}/eng?isPerfectMatch=true"), &ana).await;
+    let perfect = perfect.as_array().unwrap();
+    assert!(!perfect.is_empty() && perfect.len() < found.len());
+    assert!(perfect.iter().all(|s| s["IsHashMatch"] == json!(true)));
+    let wrong = app.jf(Method::GET, &format!("{search}/!!"), &ana, None).await;
+    assert_eq!(wrong.status, StatusCode::BAD_REQUEST);
+
+    // Picked by its id, percent-encoded as Jellyfin's SDK writes it, or not.
+    for id in ["opensubtitles%3A1923552%3Aen", "opensubtitles:2081045:en:hi"] {
+        let added = app.jf(Method::POST, &format!("{search}/{id}"), &ana, None).await;
+        assert_eq!(added.status, StatusCode::NO_CONTENT, "{id}: {}", added.text());
+    }
+    // Picked again, as when an app doesn't show it was added: once is enough.
+    let again = app.jf(Method::POST, &format!("{search}/opensubtitles:1923552:en"), &ana, None).await;
+    assert_eq!(again.status, StatusCode::NO_CONTENT);
+    assert_eq!(w.mock.requested("POST /os/download").len(), 2, "nor is it downloaded again");
+    // One of the app's own, as base64.
+    let body = |format: &str, data: &str| json!({"Language": "fre", "Format": format, "IsForced": true, "IsHearingImpaired": false, "Data": data});
+    let srt = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, SRT);
+    let videos = format!("/Videos/{item}/Subtitles");
+    let sent = app.jf(Method::POST, &videos, &ana, Some(body("srt", &srt))).await;
+    assert_eq!(sent.status, StatusCode::NO_CONTENT, "{}", sent.text());
+    for (format, data) in [("sub", srt.as_str()), ("srt", "not base64!"), ("srt", "aGVsbG8=")] {
+        let bad = app.jf(Method::POST, &videos, &ana, Some(body(format, data))).await;
+        assert_eq!(bad.status, StatusCode::BAD_REQUEST, "{format} {data}");
+    }
+    // As big as a file may be; and one byte more.
+    let filled = |len: usize| {
+        let text = format!("{SRT}{}", " ".repeat(len - SRT.len()));
+        base64::Engine::encode(&base64::engine::general_purpose::STANDARD, text)
+    };
+    let most = pley::subtitles::MAX_BYTES;
+    let big = app.jf(Method::POST, &videos, &ana, Some(body("srt", &filled(most)))).await;
+    assert_eq!(big.status, StatusCode::NO_CONTENT, "{}", big.text());
+    let bigger = app.jf(Method::POST, &videos, &ana, Some(body("srt", &filled(most + 1)))).await;
+    assert_eq!(bigger.status, StatusCode::BAD_REQUEST);
+
+    // They are the title's added subtitles, in Pley and in the app, and
+    // whoever added them deletes them in Pley.
+    let streams = listed(app, &ana, joker).await;
+    let kept: Vec<_> = streams.iter().map(|s| (&s["codec"], &s["language"], &s["forced"])).collect();
+    let (srt, ass) = (json!("subrip"), json!("ass"));
+    let (eng, fre, yes, no) = (json!("eng"), json!("fre"), json!(true), json!(false));
+    assert_eq!(kept, [(&srt, &eng, &no), (&ass, &eng, &no), (&srt, &fre, &yes), (&srt, &fre, &yes)]);
+    let details = app.jf_json(&format!("/Items/{item}"), &ana).await.to_string();
+    assert!(details.contains("/Subtitles/9000/Stream.") && details.contains("/Subtitles/9002/Stream."), "{details}");
+    let deleted = app.delete(&format!("/api/items/{joker}/subtitles/9000"), &ana).await;
+    assert_eq!(deleted.status, StatusCode::NO_CONTENT);
+
+    // A download that fails says so: the day's quota is used up.
+    *w.mock.quota.lock() = true;
+    let over = app.jf(Method::POST, &format!("{search}/opensubtitles:4934512:en"), &ana, None).await;
+    assert_eq!(over.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert!(over.text().contains("allowed 20 subtitles"), "{}", over.text());
+    let made_up = app.jf(Method::POST, &format!("{search}/elsewhere:5"), &ana, None).await;
+    assert_eq!(made_up.status, StatusCode::NOT_FOUND);
+    app.put("/api/settings", admin, json!({"opensubtitles_api_key": "wrong"})).await;
+    assert_eq!(app.jf_json(&format!("{search}/eng"), &ana).await, json!([]), "a search finds nothing, as in Jellyfin");
+
+    // Only a title the user may see, and only signed in.
+    let (kid, _) = app.user(admin, "kid", json!({"all_libraries": false, "library_ids": []})).await;
+    let asked = w.mock.requested("").len();
+    for (method, uri, body) in [
+        (Method::GET, format!("{search}/eng"), None),
+        (Method::POST, format!("{search}/opensubtitles:1923552:en"), None),
+        (Method::POST, videos.clone(), Some(body("srt", "aGVsbG8="))),
+    ] {
+        let hidden = app.jf(method.clone(), &uri, &kid, body.clone()).await;
+        assert_eq!(hidden.status, StatusCode::NOT_FOUND, "{method} {uri}");
+        let nobody = app.jf_raw(method.clone(), &uri, &[], body).await;
+        assert_eq!(nobody.status, StatusCode::UNAUTHORIZED, "{method} {uri}");
+    }
+    assert_eq!(w.mock.requested("").len(), asked, "OpenSubtitles isn't asked for them");
+}
+
+#[tokio::test]
+async fn a_result_picked_twice_at_once_is_added_once() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    app.put("/api/settings", admin, json!({"opensubtitles_api_key": "key-1"})).await;
+    let uri = format!("/Items/{}/RemoteSearch/Subtitles/opensubtitles:1923552:en", app.jf_item(w.joker));
+    let pick = || app.jf(Method::POST, &uri, admin, None);
+    let (one, two) = tokio::join!(pick(), pick());
+    assert_eq!((one.status, two.status), (StatusCode::NO_CONTENT, StatusCode::NO_CONTENT));
+    assert_eq!(w.mock.requested("POST /os/download").len(), 1);
+    assert_eq!(listed(app, admin, w.joker).await.len(), 1);
+}
+
+#[tokio::test]
+async fn subtitles_uploaded_for_the_hearing_impaired_say_so() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    // In lines, as some write base64.
+    let srt = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, SRT);
+    let (first, rest) = srt.split_at(20);
+    let body = json!({"Language": "eng", "Format": "srt", "IsHearingImpaired": true, "Data": format!("{first}\r\n{rest}\r\n")});
+    let item = app.jf_item(w.joker);
+    let sent = app.jf(Method::POST, &format!("/Videos/{item}/Subtitles"), admin, Some(body)).await;
+    assert_eq!(sent.status, StatusCode::NO_CONTENT, "{}", sent.text());
+    let details = app.jf_json(&format!("/Items/{item}"), admin).await;
+    let streams = details["MediaSources"][0]["MediaStreams"].as_array().unwrap();
+    let added = streams.iter().find(|s| s["Index"] == 9000).unwrap();
+    assert_eq!((&added["IsHearingImpaired"], &added["Title"]), (&json!(true), &json!("SDH")), "{added}");
+}
+
+#[tokio::test]
+async fn jellyfin_apps_add_subtitles_to_the_version_they_name() {
+    let w = world().await;
+    let (app, admin, joker) = (&w.app, w.admin.as_str(), w.joker);
+    app.media_file("movies/Joker (2019)/Joker (2019) - 4K.mkv", 300_000);
+    let library: i64 = sqlx::query_scalar("SELECT library_id FROM items WHERE id = ?")
+        .bind(joker)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    app.post(&format!("/api/libraries/{library}/scan"), admin, json!({})).await;
+    app.wait_for_scans().await;
+    let files: Vec<i64> = sqlx::query_scalar("SELECT id FROM media_files WHERE item_id = ? ORDER BY id")
+        .bind(joker)
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(files.len(), 2, "two versions");
+    let srt = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, SRT);
+    let body = json!({"Language": "eng", "Format": "srt", "IsForced": false, "IsHearingImpaired": false, "Data": srt});
+    for file in &files {
+        let source = app.jf_source(*file, admin).await;
+        let sent = app.jf(Method::POST, &format!("/Videos/{source}/Subtitles"), admin, Some(body.clone())).await;
+        assert_eq!(sent.status, StatusCode::NO_CONTENT, "{}", sent.text());
+    }
+    let added: Vec<i64> = sqlx::query_scalar("SELECT file_id FROM added_subtitles ORDER BY file_id")
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(added, files, "one each");
+}

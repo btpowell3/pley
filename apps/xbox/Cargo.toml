@@ -1,0 +1,23 @@
+# Pley for Xbox (docs/XBOX.md): a native app for the Universal Windows Platform. A workspace of
+# its own, like Pley for LG TV's (apps/webos), whose screens, player logic and renderer it uses
+# by path; only the console's side is here.
+#
+# Every crate is under LICENSE (AGPL-3.0-only) and none may depend on a crate that is only
+# available under a copyleft license (LICENSING.md).
+[workspace]
+resolver = "3"
+members = ["crates/app", "crates/d3d", "crates/demux", "crates/uwp", "xtask"]
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+# As in the root Cargo.toml: smaller target folders.
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

@@ -1,7 +1,7 @@
 # Pley HTTP API (v1)
 
 The API the web app and Pley's own apps (Android, Apple, desktop, Kodi,
-Roku, Samsung, LG and Home Assistant) use, for anyone writing a client or a
+Roku, Samsung, LG, Xbox and Home Assistant) use, for anyone writing a client or a
 script. Tools built on Plex's API (Kometa, Tautulli, `python-plexapi`) and
 Jellyfin's apps go through the Plex- and Jellyfin-compatible APIs instead,
 with tokens of their own that this API refuses:
@@ -1080,7 +1080,7 @@ the address next, with no key left to check it. The window's cookies go
 to every port of a host, so opening a server without a key on the host of
 one with a key deletes them first.
 
-Every app checks proofs: the Samsung (web and native), LG, Android,
+Every app checks proofs: the Samsung (web and native), LG, Xbox, Android,
 Kodi, Roku, desktop and Apple (iPhone, iPad, Mac and Apple TV) apps.
 
 ### Signing in
@@ -1259,7 +1259,7 @@ apps allowed `profiles` move to another profile of the household. Send
 TVs and other devices without a usable browser sign in with a code they
 show (OAuth 2.0 Device Authorization Grant, RFC 8628). Only Pley's own apps
 may: the Android app (also on Android TV and Fire TV), Pley for Kodi, Pley
-for Roku, the Samsung and LG apps, Pley for Apple TV, Pley for Home
+for Roku, the Samsung, LG and Xbox apps, Pley for Apple TV, Pley for Home
 Assistant, and Pley for iPhone and iPad (an iPad on a stand, an iPhone
 shared by the household).
 
@@ -1479,8 +1479,9 @@ interface AppGrant {
   profile: { id: Id; name: string };     // the profile it acts as
   approved_by: { id: Id; name: string };
   device: string | null;            // of its last token request: "Chrome on Windows". Pley's Android, Kodi,
-                                    // Roku, Apple, Samsung and LG apps: their platform, e.g. "Android 15",
-                                    // "Kodi 21.2; Windows", "iPadOS 16.7; iPad", "Tizen 7.0", "webOS 23"
+                                    // Roku, Apple, Samsung, LG and Xbox apps: their platform, e.g. "Android 15",
+                                    // "Kodi 21.2; Windows", "iPadOS 16.7; iPad", "Tizen 7.0", "webOS 23",
+                                    // "Xbox OS 10.0.26100; Xbox Series X"
   ip: string | null;
   created_at: Timestamp;
   last_used_at: Timestamp;
@@ -1518,6 +1519,7 @@ profiles when the app's profile is in the household, else nothing:
 | Pley for Roku | `https://pley-media-server.github.io/pley/oauth/roku.json` | none: a code only |
 | Pley for Samsung TV | `https://pley-media-server.github.io/pley/oauth/tizen.json` | none: a code only |
 | Pley for LG TV | `https://pley-media-server.github.io/pley/oauth/webos.json` | none: a code only |
+| Pley for Xbox | `https://pley-media-server.github.io/pley/oauth/xbox.json` | none: a code only |
 | Pley for Home Assistant | `https://pley-media-server.github.io/pley/oauth/homeassistant.json` | none: a code only |
 
 - Their descriptions are built into the server and never fetched, so they
@@ -1529,7 +1531,7 @@ profiles when the app's profile is in the household, else nothing:
   shows the server's own pages, signed in as the web app is.
 - The Android app and Pley for iPhone and iPad may also sign in with a
   code, on a TV or a shared screen ([TVs](#tvs)). The Kodi, Roku, Samsung,
-  LG and Apple TV apps and Pley for Home Assistant sign in only that way:
+  LG, Xbox and Apple TV apps and Pley for Home Assistant sign in only that way:
   with no return address, `/oauth/authorize` never sends them a code.
 - The Apple app has its own client ID on each kind of device, so someone
   with Pley for Mac and Pley for desktop on one Mac sees two sign-ins they
@@ -1540,6 +1542,10 @@ profiles when the app's profile is in the household, else nothing:
   the TV ("Samsung TV"; for an app's grant its system, "Tizen 7.0"). The LG
   app says `pleyLG/<version> (webOS <n>; <model>)`; a TV still on the
   earlier LG web app is named by its web engine ("LG TV", "webOS 23").
+- The Xbox app says `pleyXbox/<version> (Xbox OS <build>; <model>)`, as in
+  `pleyXbox/0.1.0 (Xbox OS 10.0.26100; Xbox Series X)`: its sessions are
+  named "Pley for Xbox", and its grant shows the system and the model.
+  Remotes see it by the model, which it sends as its `device_name`.
 - Pley for Home Assistant says `pleyHomeAssistant/<version> (Home Assistant
   <version>)` and is named "Home Assistant", as people know it: a TV it
   sends something to says it plays from Home Assistant.
@@ -1815,7 +1821,7 @@ app's window, which show them) and for an app's request that says it
 shows them with `X-Pley-Features: audiobooks` (comma-separated features,
 `audiobooks` the only one yet; the Android app sends it with every API
 request and on its event stream, not with pictures, which don't depend on
-it, as does the LG app, Pley for iPhone, iPad and Mac with every
+it, as do the LG and Xbox apps, Pley for iPhone, iPad and Mac with every
 request, pictures and event stream included, and the Kodi add-on with
 every request, through its proxy too). Such a request gets them as
 Pley's own sign-in does, from the libraries the account may open; an app
@@ -2015,6 +2021,8 @@ there too.
 
 Anyone who can see a movie, episode or extra may add subtitles to one of its
 files: a file uploaded from the web app, or one found on OpenSubtitles.
+Jellyfin's apps do both through the Jellyfin-compatible API
+([COMPATIBILITY.md](COMPATIBILITY.md#finding-and-adding-subtitles)).
 
 - Pley keeps them in its data folder (`subtitles/`, see
   [STORAGE.md](STORAGE.md)), never next to the media.
@@ -2686,6 +2694,8 @@ one of an audiobook library is refused (`400`).
     audio_decode_channels?: Record<string, number>; // the most channels decoded of a codec in
                                   // audio_decode, for those that take fewer: {"aac": 2}
     audio_passthrough?: string[]; // sent as they are to a receiver: "ac3", "eac3", "truehd", "dts"
+    audio_convert?: string[];     // the codecs sound may be converted to, of those it takes: ["ac3", "aac"] for
+                                  // a player that may not play the E-AC-3 the server makes; left out: any it takes
     audio_channels?: number;      // the most channels the output takes: 2, 6, 8
     subtitle_codecs?: string[];   // shown by the player itself, pictures included ("hdmv_pgs_subtitle")
     picture_subtitles_sideload?: boolean; // shows picture subtitles from their `.mks` next to HLS too
@@ -2844,8 +2854,9 @@ Some players can't send headers with their media requests (Samsung's AVPlay
 sets only a cookie and a User-Agent; LG's media pipeline takes only an
 address), and an app's token goes only in the Authorization header.
 A play request with `keyed_urls: true` gets a session whose addresses carry
-a key of their own instead. Pley's Samsung, LG and Roku apps ask for keyed
-URLs, and so do the Apple apps, whose AVPlayer adds no header of its own.
+a key of their own instead. Pley's Samsung, LG, Xbox and Roku apps ask for
+keyed URLs, and so do the Apple apps, whose AVPlayer adds no header of its
+own.
 
 - `PlaybackInfo.url` is `/api/media/{key}/master.m3u8` (or `index.m3u8`)
   for a stream, whose playlists name their segments (and an fMP4 stream's
@@ -3068,6 +3079,10 @@ reports still send the version 1 fields: `containers` always counts;
   - else AAC with as many channels as the output takes, up to 5.1 and no
     more than `audio_decode_channels` gives `aac` (stereo for stereo
     outputs; a stereo source stays stereo).
+
+  A player that sends `audio_convert` gets E-AC-3 or AC-3 made for it only
+  when the list has it, and AAC otherwise, listed or not. Tracks played or
+  copied as they are don't follow the list.
 - **Segments** are MPEG-TS, or fMP4 for a player that puts `fmp4` first in
   `hls.segments` (see [fMP4 segments](#fmp4-segments)).
 
@@ -4259,7 +4274,7 @@ profile of the remote that sent it something.
   a browser with three tabs is one device. Its `device_kind` is what the
   player said in its play request (`tv`, `phone`, `tablet`, `computer`,
   `browser`, `other`), else what the server makes of the app: Pley's Apple
-  TV, Roku, Samsung, LG and Kodi apps play on TVs; its iPhone and iPad app
+  TV, Roku, Samsung, LG, Xbox and Kodi apps play on TVs; its iPhone and iPad app
   on a phone or a tablet, by its User-Agent; its Mac and desktop apps on
   computers; the web app is a browser. The Android app plays on TVs and
   phones alike and says which when it knows; until it does, and for Pley for
