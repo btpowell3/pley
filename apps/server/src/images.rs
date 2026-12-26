@@ -5,10 +5,12 @@
 use std::io::{BufRead, BufReader, Cursor, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use dashmap::DashMap;
+use fast_image_resize as fir;
 use image::codecs::jpeg::JpegEncoder;
 use image::{DynamicImage, ImageReader, ImageResult, Limits};
 use sha2::{Digest, Sha256};
@@ -120,6 +122,8 @@ pub struct Images {
     limiter: Semaphore,
     /// Per-item locks so concurrent requests don't generate the same artwork twice.
     generating: DashMap<i64, Arc<tokio::sync::Mutex<()>>>,
+    /// The same for resizing, by the name the resized picture is kept under.
+    resizing: DashMap<String, Arc<tokio::sync::Mutex<()>>>,
     /// Frame grabs that failed lately, by file and version: not run again
     /// on every request for the picture.
     failed_grabs: DashMap<(i64, String), Instant>,
@@ -137,7 +141,13 @@ pub struct ImageBytes {
 impl Images {
     pub fn new(cache_dir: PathBuf) -> Self {
         let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(2, 8);
-        Self { cache_dir, limiter: Semaphore::new(workers), generating: DashMap::new(), failed_grabs: DashMap::new() }
+        Self {
+            cache_dir,
+            limiter: Semaphore::new(workers),
+            generating: DashMap::new(),
+            resizing: DashMap::new(),
+            failed_grabs: DashMap::new(),
+        }
     }
 
     /// Whether the frame grab of this file version failed within the hour.
@@ -189,22 +199,57 @@ impl Images {
             return Ok(ImageBytes { content_type: content_type_of(source, &bytes), bytes: bytes.into(), etag });
         };
 
-        // A see-through picture (a channel's logo) stays see-through: PNG.
-        let dir = self.cache_dir.join(&key[..2]);
-        for (ext, content_type) in [("jpg", "image/jpeg"), ("png", "image/png")] {
-            if let Ok(bytes) = tokio::fs::read(dir.join(format!("{key}.{ext}"))).await {
-                return Ok(ImageBytes { bytes: bytes.into(), content_type, etag });
-            }
+        let out = self.cache_dir.join(&key[..2]).join(&key);
+        if let Some((bytes, content_type)) = kept(&out).await {
+            return Ok(ImageBytes { bytes, content_type, etag });
+        }
+        // Whoever asks for it meanwhile waits for this one.
+        let _turn = self.turn(&key).await;
+        if let Some((bytes, content_type)) = kept(&out).await {
+            return Ok(ImageBytes { bytes, content_type, etag });
         }
 
         let _permit = self.limiter.acquire().await.map_err(|e| AppError::Internal(e.into()))?;
-        let out = dir.join(&key);
         let (bytes, made) =
             crate::util::blocking(move || resized_or_whole(file, bucket, &out)).await.map_err(AppError::Internal)?;
         // Already small enough (or not decodable): the original.
         let content_type = made.unwrap_or_else(|| content_type_of(source, &bytes));
         Ok(ImageBytes { bytes: bytes.into(), content_type, etag })
     }
+
+    /// Waits until nobody else resizes the picture kept as `key`.
+    async fn turn(&self, key: &str) -> Turn<'_> {
+        let lock = self.resizing.entry(key.to_owned()).or_default().clone();
+        let mut turn = Turn { resizing: &self.resizing, key: key.to_owned(), held: None };
+        turn.held = Some(lock.lock_owned().await);
+        turn
+    }
+}
+
+/// A turn at resizing a picture. Its lock leaves the map with the last who
+/// wanted it, also when a client hangs up while it waits.
+struct Turn<'a> {
+    resizing: &'a DashMap<String, Arc<tokio::sync::Mutex<()>>>,
+    key: String,
+    held: Option<tokio::sync::OwnedMutexGuard<()>>,
+}
+
+impl Drop for Turn<'_> {
+    fn drop(&mut self) {
+        self.held = None;
+        self.resizing.remove_if(&self.key, |_, lock| Arc::strong_count(lock) <= 1);
+    }
+}
+
+/// The resized picture kept as `out`: a JPEG, or a PNG when it is
+/// see-through (a channel's logo).
+async fn kept(out: &Path) -> Option<(Bytes, &'static str)> {
+    for (ext, content_type) in [("jpg", "image/jpeg"), ("png", "image/png")] {
+        if let Ok(bytes) = tokio::fs::read(out.with_extension(ext)).await {
+            return Some((bytes.into(), content_type));
+        }
+    }
+    None
 }
 
 /// The largest picture file read here (artwork is a few MB): a file of a
@@ -256,7 +301,7 @@ fn resize_to_file(file: &mut std::fs::File, width: u32, out: &Path) -> anyhow::R
     let img =
         limited(ImageReader::new(BufReader::new(&mut *file)).with_guessed_format()?, MAX_DIMENSION, MAX_DECODE_BYTES)?;
     let height = ((h as f64) * (width as f64) / (w as f64)).round().max(1.0) as u32;
-    let resized = img.resize_exact(width, height, image::imageops::FilterType::Triangle);
+    let resized = scaled(&img, width, height);
     let mut buf = Vec::with_capacity((width * height / 4) as usize);
     let (ext, content_type) = if see_through(&resized) {
         resized.to_rgba8().write_to(&mut Cursor::new(&mut buf), image::ImageFormat::Png)?;
@@ -265,19 +310,64 @@ fn resize_to_file(file: &mut std::fs::File, width: u32, out: &Path) -> anyhow::R
         JpegEncoder::new_with_quality(&mut buf, JPEG_QUALITY).encode_image(&resized.to_rgb8())?;
         ("jpg", "image/jpeg")
     };
-    if let Some(dir) = out.parent() {
+    if let Err(e) = keep(&buf, &out.with_extension(ext)) {
+        // It is sent all the same.
+        tracing::debug!("a resized picture couldn't be kept: {e}");
+    }
+    Ok(Some((buf, content_type)))
+}
+
+/// Writes `bytes` to `path`, aside at first under a name of its own: a
+/// request whose client hung up may still be writing the same picture.
+fn keep(bytes: &[u8], path: &Path) -> std::io::Result<()> {
+    static WRITES: AtomicU64 = AtomicU64::new(0);
+    if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let path = out.with_extension(ext);
-    let tmp = out.with_extension("tmp");
-    std::fs::write(&tmp, &buf)?;
-    std::fs::rename(&tmp, path)?;
-    Ok(Some((buf, content_type)))
+    let write = WRITES.fetch_add(1, Ordering::Relaxed);
+    let partial = path.with_extension(format!("{}.{write}.part", std::process::id()));
+    let kept = std::fs::write(&partial, bytes).and_then(|()| std::fs::rename(&partial, path));
+    if kept.is_err() {
+        let _ = std::fs::remove_file(&partial);
+    }
+    kept
+}
+
+/// `img` scaled to `width` × `height`, each pixel the average of those it
+/// stands for (a see-through one counts for less, so that a logo keeps its
+/// color at its edges). `fast_image_resize` does it in about a tenth of
+/// `image`'s time for the kinds nearly every picture is; the others (gray, 16
+/// bits a color) are left to `image`, unless they are see-through.
+fn scaled(img: &DynamicImage, width: u32, height: u32) -> DynamicImage {
+    let with_simd = |pixels: &[u8], kind: fir::PixelType, see_through: bool| -> Option<Vec<u8>> {
+        let from = fir::images::ImageRef::new(img.width(), img.height(), pixels, kind).ok()?;
+        let mut to = fir::images::Image::new(width, height, kind);
+        // Weighing by alpha takes a copy of the whole picture.
+        let options = fir::ResizeOptions::new()
+            .resize_alg(fir::ResizeAlg::Convolution(fir::FilterType::Bilinear))
+            .use_alpha(see_through);
+        fir::Resizer::new().resize(&from, &mut to, &options).ok()?;
+        Some(to.into_vec())
+    };
+    let scaled = match img {
+        DynamicImage::ImageRgb8(rgb) => with_simd(rgb, fir::PixelType::U8x3, false)
+            .and_then(|pixels| Some(DynamicImage::ImageRgb8(image::RgbImage::from_raw(width, height, pixels)?))),
+        DynamicImage::ImageRgba8(rgba) => with_simd(rgba, fir::PixelType::U8x4, see_through(img))
+            .and_then(|pixels| Some(DynamicImage::ImageRgba8(image::RgbaImage::from_raw(width, height, pixels)?))),
+        other if other.color().has_alpha() => {
+            return scaled(&DynamicImage::ImageRgba8(other.to_rgba8()), width, height);
+        }
+        _ => None,
+    };
+    scaled.unwrap_or_else(|| img.resize_exact(width, height, image::imageops::FilterType::Triangle))
 }
 
 /// Whether any of a picture is see-through.
 pub fn see_through(img: &DynamicImage) -> bool {
-    img.color().has_alpha() && img.to_rgba8().pixels().any(|p| p[3] < 255)
+    match img {
+        DynamicImage::ImageRgba8(rgba) => rgba.pixels().any(|p| p[3] < 255),
+        _ => img.color().has_alpha() && img.to_rgba8().pixels().any(|p| p[3] < 255),
+    }
 }
 
 pub fn content_type_of(path: &Path, bytes: &[u8]) -> &'static str {
@@ -322,6 +412,119 @@ mod tests {
         // Wider than the source: original bytes.
         let original = images.load(&src, Some(1920)).await.unwrap();
         assert_eq!(original.content_type, "image/png");
+    }
+
+    /// A page asks for a picture once for each place it shows it, and
+    /// several people open it at once: each gets it resized, never the
+    /// original or half a file.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_picture_asked_for_many_times_at_once_comes_resized() {
+        let dir = tempfile::tempdir().unwrap();
+        let images = Arc::new(Images::new(dir.path().join("cache")));
+        for n in 0..8 {
+            let src = dir.path().join(format!("poster{n}.png"));
+            image::RgbImage::from_pixel(1000, 1500, image::Rgb([200, 100, n])).save(&src).unwrap();
+            let asked = (0..16).map(|_| {
+                let (images, src) = (images.clone(), src.clone());
+                tokio::spawn(async move { images.load(&src, Some(300)).await.unwrap() })
+            });
+            for answer in futures::future::join_all(asked).await {
+                let answer = answer.unwrap();
+                assert_eq!(answer.content_type, "image/jpeg", "the original");
+                assert_eq!(image::load_from_memory(&answer.bytes).unwrap().width(), 320);
+            }
+        }
+        assert!(images.resizing.is_empty(), "no lock is kept");
+        let left = walkdir::WalkDir::new(dir.path().join("cache")).into_iter().filter_map(Result::ok);
+        assert_eq!(left.filter(|e| e.file_type().is_file()).count(), 8, "nothing is left beside the pictures");
+    }
+
+    #[tokio::test]
+    async fn a_picture_resized_meanwhile_is_not_resized_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("poster.png");
+        image::RgbImage::from_pixel(1000, 1500, image::Rgb([200, 100, 50])).save(&src).unwrap();
+        let images = Arc::new(Images::new(dir.path().join("cache")));
+        let etag = images.load(&src, Some(300)).await.unwrap().etag;
+        let key = etag.trim_matches('"');
+        let file = dir.path().join("cache").join(&key[..2]).join(format!("{key}.jpg"));
+        std::fs::remove_file(&file).unwrap();
+
+        let turn = images.turn(key).await;
+        let waiting = tokio::spawn({
+            let (images, src) = (images.clone(), src.clone());
+            async move { images.load(&src, Some(300)).await.unwrap() }
+        });
+        let gone = tokio::spawn({
+            let images = images.clone();
+            async move { images.load(&src, Some(300)).await.unwrap() }
+        });
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        gone.abort();
+        std::fs::write(&file, b"made meanwhile").unwrap();
+        drop(turn);
+        assert_eq!(&waiting.await.unwrap().bytes[..], b"made meanwhile");
+        assert!(gone.await.is_err_and(|e| e.is_cancelled()));
+        assert!(images.resizing.is_empty(), "no lock is kept, not even by who hung up");
+
+        // Nor when the last who waits hangs up as its turn comes.
+        let turn = images.turn(key).await;
+        let last = tokio::spawn({
+            let (images, key) = (images.clone(), key.to_owned());
+            async move { drop(images.turn(&key).await) }
+        });
+        tokio::task::yield_now().await;
+        drop(turn);
+        last.abort();
+        assert!(last.await.is_err_and(|e| e.is_cancelled()));
+        assert!(images.resizing.is_empty(), "the last who waited kept its lock");
+    }
+
+    #[tokio::test]
+    async fn a_picture_that_cant_be_kept_is_sent_resized() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("poster.png");
+        image::RgbImage::from_pixel(1000, 1500, image::Rgb([200, 100, 50])).save(&src).unwrap();
+        // A file where the cache's folder would be.
+        let cache = dir.path().join("cache");
+        std::fs::write(&cache, b"").unwrap();
+        let answer = Images::new(cache).load(&src, Some(300)).await.unwrap();
+        assert_eq!(answer.content_type, "image/jpeg");
+        assert_eq!(image::load_from_memory(&answer.bytes).unwrap().width(), 320);
+    }
+
+    /// Scaled as `image` scales them, but for a rounding: every kind of
+    /// picture, to sizes that don't divide its own.
+    #[test]
+    fn pictures_are_scaled_as_before() {
+        let rgb = image::RgbImage::from_fn(311, 467, |x, y| {
+            image::Rgb([(x * 7 % 256) as u8, (y * 5 % 256) as u8, ((x * y) % 256) as u8])
+        });
+        let rgb = DynamicImage::ImageRgb8(rgb);
+        for picture in [rgb.clone(), DynamicImage::ImageRgba8(rgb.to_rgba8()), rgb.grayscale(), rgb.to_rgb16().into()] {
+            for (width, height) in [(160, 240), (97, 1), (310, 466)] {
+                let now = scaled(&picture, width, height);
+                assert_eq!((now.width(), now.height(), now.color()), (width, height, picture.color()));
+                assert!(!see_through(&now), "{:?} to {width}x{height}", picture.color());
+                let before = picture.resize_exact(width, height, image::imageops::FilterType::Triangle).to_rgb8();
+                let off = now.to_rgb8().iter().zip(before.iter()).map(|(a, b)| a.abs_diff(*b)).max();
+                assert!(off <= Some(2), "{:?} to {width}x{height}: {off:?} off", picture.color());
+            }
+        }
+    }
+
+    #[test]
+    fn a_logo_keeps_its_color_at_its_edges() {
+        // White on see-through black, as logos are saved.
+        let logo = image::RgbaImage::from_fn(90, 90, |x, _| image::Rgba(if x < 40 { [255; 4] } else { [0; 4] }));
+        let logo = DynamicImage::ImageRgba8(logo);
+        // Of any kind: a white logo is often saved in gray.
+        for logo in [logo.to_luma_alpha8().into(), logo.to_rgba16().into(), logo] {
+            let small = scaled(&logo, 40, 40).to_rgba8();
+            let edge: Vec<_> = small.pixels().filter(|p| p[3] > 0 && p[3] < 255).collect();
+            assert!(!edge.is_empty());
+            assert!(edge.iter().all(|p| p[0] >= 254), "{:?}: {edge:?}", logo.color());
+        }
     }
 
     #[tokio::test]

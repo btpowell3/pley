@@ -48,6 +48,8 @@ bytes = "1"
 clap = { version = "4", features = ["derive", "env"] }
 dashmap = "6"
 dirs = "7"
+# Artwork made smaller, with SIMD (MIT OR Apache-2.0).
+fast_image_resize = "6"
 futures = "0.3"
 getrandom = "0.4"
 hex = "0.4"
@@ -59,6 +61,9 @@ hyper-util = { version = "0.1", features = ["tokio"] }
 # (src/bonjour.rs).
 if-addrs = "0.15"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+# To set SQLite up before sqlx opens a database (MIT): the version sqlx takes,
+# raised with it.
+libsqlite3-sys = { version = "0.40", default-features = false }
 mime_guess = "2"
 mimalloc = { version = "0.1", default-features = false }
 notify = "8"

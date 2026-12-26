@@ -1766,12 +1766,15 @@ impl<'a> Writer<'a> {
         let dir = path_str(&extra.owner_dir);
         match self.kind {
             LibraryKind::Movies => {
+                // The paths that begin with the folder's, a range of their
+                // index: LIKE would go through every file of the library.
                 let candidates: Vec<(i64, String)> = sqlx::query_as(
                     "SELECT f.item_id, f.path FROM media_files f JOIN items i ON i.id = f.item_id
-                     WHERE f.library_id = ? AND i.kind = 'movie' AND f.path LIKE ? ESCAPE '^'",
+                     WHERE f.library_id = ? AND i.kind = 'movie' AND f.path >= ? AND f.path < ?",
                 )
                 .bind(self.library_id)
-                .bind(format!("{}%", crate::store::like_escape(&dir)))
+                .bind(&dir)
+                .bind(format!("{dir}{}", char::MAX))
                 .fetch_all(&mut *conn)
                 .await?;
                 let direct: Vec<(i64, String)> = candidates

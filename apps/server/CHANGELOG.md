@@ -17,10 +17,24 @@ describes how they are made.
 - Pley for Xbox signs in with a code, like Pley's other TV apps, and
   surround sound it can't play is converted to AC-3 5.1.
 
+### Changed
+
+- The server answers many times faster when several people or apps use it at
+  once.
+- Libraries, their filters and Home open faster, TV libraries with many
+  episodes most of all.
+- Posters and backdrops appear sooner the first time they are shown.
+- Playing or downloading a file as it is takes the server less processor
+  time.
+- Scans of movie libraries with many trailers and extras are faster.
+
 ### Fixed
 
 - With TheIntroDB on, Skip Credits and Up Next no longer come while a short
   episode is still going on. Libraries are checked again by themselves.
+- A picture several people or pages ask for at the same moment is no longer
+  sent to some of them at its full size.
+- Channel logos shown small have no dark edge.
 
 ## [0.1.34] - 2026-12-23
 

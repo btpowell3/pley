@@ -1769,9 +1769,10 @@ pub(crate) async fn serve_open_file(
     } else {
         let mut file = tokio::fs::File::from_std(file);
         file.seek(std::io::SeekFrom::Start(first)).await?;
-        // Read 64 KiB at a time, as `ServeFile` does: 4 KiB reads would each
-        // be a trip to a blocking thread.
-        Body::from_stream(tokio_util::io::ReaderStream::with_capacity(file.take(count), 64 * 1024))
+        // Read 256 KiB at a time: each read is a trip to a blocking thread,
+        // and at 64 KiB sending a file takes about twice the processor time.
+        let at_once = count.min(256 * 1024) as usize;
+        Body::from_stream(tokio_util::io::ReaderStream::with_capacity(file.take(count), at_once))
     };
     let mut response = Response::new(body);
     *response.status_mut() = status;
