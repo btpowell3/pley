@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- With TheIntroDB on, Skip Credits and Up Next no longer come while a short
+  episode is still going on. Libraries are checked again by themselves.
+
 ## [0.1.34] - 2026-12-23
 
 ### Added

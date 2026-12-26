@@ -8,7 +8,9 @@
 //!    finds what a season holding one episode cannot compare, or a show whose
 //!    intro changes every week. Its times are the episode's rather than the
 //!    file's, so a different cut's may be a little off; a segment that cannot
-//!    fit the file is dropped, and what it doesn't answer is found below.
+//!    fit the file is dropped, and so are credits that begin before the
+//!    episode is over ([`drop_early_credits`]): players would offer the next
+//!    one over its end. What it doesn't answer is found below.
 //! 3. **Audio fingerprints** of episodes, for what neither answered: an intro
 //!    is audio of 12 s to 3 min near the start that other episodes of the
 //!    season share, credits are shared audio near the end. The transcoder
@@ -70,7 +72,7 @@ use crate::util::now;
 use matcher::{MatchParams, consensus, shared_run};
 
 /// Bump when detection improves so every file is analyzed again.
-pub const ALGORITHM_VERSION: i64 = 3;
+pub const ALGORITHM_VERSION: i64 = 4;
 /// How long TheIntroDB's answer for a file is used before it is asked again:
 /// its timestamps are the episode's, which don't change with the file. An
 /// answer of none is asked again after it on a later scan, since the
@@ -82,6 +84,9 @@ const INTRODB_INTRO_MIN_MS: i64 = 5_000;
 const INTRODB_INTRO_MAX_MS: i64 = 5 * 60_000;
 /// The shortest credits it takes.
 const INTRODB_CREDITS_MIN_MS: i64 = 5_000;
+/// This many episodes of a season with credits at the very same millisecond
+/// were given one start for all of them, not each its own.
+const INTRODB_COPIES: usize = 3;
 /// The episode as TheIntroDB is asked for it, in a query over `f` (the file),
 /// `e` (its episode), `s` (the season) and `sh` (the show): the show's ids, the
 /// episode's numbers and the file's length. A show matched again, or given its
@@ -139,7 +144,8 @@ const PAGES_GAP_MS: i64 = 20_000;
 /// after-credits scene); a dark stretch earlier is part of the episode.
 const CREDITS_NEAR_END_MS: i64 = 120_000;
 /// A subtitle track tells when people speak near the end only if it has
-/// this many lines in the minutes before the credits…
+/// this many lines in the minutes before the credits (and the episode isn't
+/// over where this many are still to come, [`drop_early_credits`])…
 const SPEECH_LINES: usize = 3;
 /// …this long before them (a full track, not a forced one that is quiet).
 const SPEECH_BEFORE_MS: i64 = 180_000;
@@ -818,6 +824,22 @@ impl MarkerService {
         let mut found: Vec<(EpisodeFile, Vec<Found>)> =
             season.iter().map(|f| (f.clone(), chapter_markers(&f.chapters, f.duration_ms))).collect();
         self.introdb_fill(&mut found).await;
+        // The episodes playing first: their players get markers sooner.
+        let playing: HashSet<i64> =
+            if watched { self.sessions.active().iter().map(|s| s.file_id).collect() } else { HashSet::new() };
+        // Checking TheIntroDB's credits reads every episode, once nothing is
+        // transcoded, and an intro is wanted now. Not recorded as
+        // fingerprinted: they aren't done yet.
+        let mut intros: Vec<_> = found.iter().filter(|(f, _)| playing.contains(&f.file_id)).cloned().collect();
+        if intros.iter().any(|(_, markers)| introdb_credits(markers).is_some()) {
+            intros.iter_mut().for_each(|(_, markers)| markers.retain(|m| m.kind == MarkerKind::Intro));
+            self.save(&intros, false).await?;
+            self.announce(season_id).await?;
+        }
+        if let Err(why) = self.check_introdb_credits(&mut found, watched).await {
+            self.postpone(why, Job::Season { id: season_id, force });
+            return Ok(());
+        }
         // Recorded so files are fingerprinted once Chromaprint becomes available.
         let mut fingerprinted = chromaprint;
         if chromaprint && pool.len() >= 2 {
@@ -827,9 +849,6 @@ impl MarkerService {
                 done: 0,
                 total: 0,
             });
-            // The episodes playing first: their players get markers sooner.
-            let playing: HashSet<i64> =
-                if watched { self.sessions.active().iter().map(|s| s.file_id).collect() } else { HashSet::new() };
             let (first, rest): (Vec<usize>, Vec<usize>) =
                 (0..found.len()).partition(|&i| playing.contains(&found[i].0.file_id));
             for targets in [first, rest] {
@@ -842,15 +861,8 @@ impl MarkerService {
                         fingerprinted = false;
                         break;
                     }
-                    Err(FpError::Retry(why)) => {
-                        // Keep the season queued for the next scan instead of
-                        // recording it as analyzed without fingerprints.
-                        tracing::info!("intro/credits detection postponed: {why}");
-                        return Ok(());
-                    }
-                    Err(FpError::Preempted) => {
-                        // Fingerprints made so far are cached: nothing is lost.
-                        self.put_off(Job::Season { id: season_id, force });
+                    Err(why) => {
+                        self.postpone(why, Job::Season { id: season_id, force });
                         return Ok(());
                     }
                 }
@@ -873,6 +885,17 @@ impl MarkerService {
             n = found.len()
         );
         Ok(())
+    }
+
+    /// A season whose files couldn't be read now is left for later instead of
+    /// being recorded as analyzed: to its next turn when another goes first
+    /// (what was read is cached, so nothing is lost), else to the next scan.
+    fn postpone(&self, why: FpError, season: Job) {
+        match why {
+            FpError::Preempted => self.put_off(season),
+            FpError::Retry(why) => tracing::info!("intro/credits detection postponed: {why}"),
+            FpError::Unsupported => {}
+        }
     }
 
     /// Whether TheIntroDB is asked now: turned on, reachable in this build,
@@ -927,6 +950,32 @@ impl MarkerService {
                 markers.extend(introdb_marker(kind, segment, file.duration_ms));
             }
         }
+    }
+
+    /// Drop the credits TheIntroDB begins before the episode is over
+    /// ([`drop_early_credits`]), so they are looked for as if it had none.
+    /// Only the credits' own part of a file is read, for its text subtitles,
+    /// and nothing of a file without any: pictures don't tell a song's words
+    /// from what people say.
+    async fn check_introdb_credits(
+        &self,
+        found: &mut [(EpisodeFile, Vec<Found>)],
+        watched: bool,
+    ) -> Result<(), FpError> {
+        let mut said = vec![None; found.len()];
+        // Without a transcoder no file can be read: they are analyzed again
+        // once there is one, as they are for their fingerprints.
+        if self.transcoder.is_available() {
+            for ((file, markers), said) in found.iter().zip(&mut said) {
+                let text = file.subtitles.as_ref().is_some_and(|s| s.text);
+                let Some(credits) = introdb_credits(markers).filter(|_| text) else { continue };
+                let window = (credits.start_ms, file.duration_ms - credits.start_ms);
+                let cues = self.frames(file, window, watched).await?.and_then(|end| end.cues);
+                *said = cues.map(|cues| said_in(credits, &cues));
+            }
+        }
+        drop_early_credits(found, &said);
+        Ok(())
     }
 
     /// TheIntroDB's answer for a file: the one kept while it is fresh, and for
@@ -1056,7 +1105,8 @@ impl MarkerService {
                 // Shared audio that stops before the end of the file is
                 // settled by the pictures after it; without shared audio the
                 // pictures are all there is.
-                if let Some(end) = self.frames(&target, watched).await? {
+                let window = window(kind, target.duration_ms);
+                if let Some(end) = self.frames(&target, window, watched).await? {
                     marker = credits_from_pictures(marker, &end.frames, end.cues.as_deref(), target.duration_ms);
                 }
             }
@@ -1177,11 +1227,15 @@ impl MarkerService {
         }
     }
 
-    /// The key frames of the credits window of `file`, and the cues of its
-    /// subtitles there, from the cache or the transcoder; `None` for files
-    /// without video or a transcoder that can't.
-    async fn frames(&self, file: &EpisodeFile, watched: bool) -> Result<Option<Frames>, FpError> {
-        let (start_ms, duration_ms) = window(MarkerKind::Credits, file.duration_ms);
+    /// The key frames of part of `file` (`(start, length)` in ms), and the
+    /// cues of its subtitles there, from the cache or the transcoder; `None`
+    /// for files without video or a transcoder that can't.
+    async fn frames(
+        &self,
+        file: &EpisodeFile,
+        (start_ms, duration_ms): (i64, i64),
+        watched: bool,
+    ) -> Result<Option<Frames>, FpError> {
         // Named for the subtitles read with them too.
         let subtitles = match &file.subtitles {
             Some(CuesSource { stream: Some(index), text }) => format!("{}{index}", if *text { "t" } else { "p" }),
@@ -1612,6 +1666,74 @@ fn introdb_marker(kind: MarkerKind, segment: Option<Segment>, duration_ms: i64) 
         end_ms = duration_ms;
     }
     Some(Found { kind, start_ms, end_ms, source: "introdb" })
+}
+
+/// The credits TheIntroDB gave a file, if it did.
+fn introdb_credits(markers: &[Found]) -> Option<&Found> {
+    markers.iter().find(|m| m.kind == MarkerKind::Credits && m.source == "introdb")
+}
+
+/// Drop the credits TheIntroDB begins before the episode is over. `said`: what
+/// people say in each file's credits ([`said_in`]), if its subtitles tell.
+///
+/// Credits with [`SPEECH_LINES`] or more lines go: people speak on. Fewer may
+/// be a voice over them, or the episode's last words, and a line other
+/// episodes have there too is the words of the song they share. A start that
+/// [`INTRODB_COPIES`] or more episodes share goes too where it can't be the
+/// file's own:
+/// - most of them that could be checked are spoken through: the others only
+///   end without a word;
+/// - none could be checked and it is a whole second: a guess for them all;
+/// - the file is longer or shorter than the others by more than what may
+///   follow credits.
+fn drop_early_credits(found: &mut [(EpisodeFile, Vec<Found>)], said: &[Option<HashSet<String>>]) {
+    // Episodes by number: one may have several files.
+    let mut saying: HashMap<&str, HashSet<Option<i64>>> = HashMap::new();
+    for ((file, _), lines) in found.iter().zip(said) {
+        for line in lines.iter().flatten() {
+            saying.entry(line).or_default().insert(file.address.episode);
+        }
+    }
+    let own_lines = |lines: &HashSet<String>| lines.iter().filter(|line| saying[line.as_str()].len() == 1).count();
+    let spoken: Vec<Option<bool>> =
+        said.iter().map(|lines| lines.as_ref().map(|lines| own_lines(lines) >= SPEECH_LINES)).collect();
+
+    #[derive(Default)]
+    struct Shared {
+        lengths: HashMap<Option<i64>, i64>,
+        checked: usize,
+        spoken: usize,
+    }
+    let mut starts: HashMap<i64, Shared> = HashMap::new();
+    for ((file, markers), spoken) in found.iter().zip(&spoken) {
+        if let Some(credits) = introdb_credits(markers) {
+            let shared = starts.entry(credits.start_ms).or_default();
+            shared.lengths.insert(file.address.episode, file.duration_ms);
+            shared.checked += usize::from(spoken.is_some());
+            shared.spoken += usize::from(*spoken == Some(true));
+        }
+    }
+    for ((file, markers), spoken) in found.iter_mut().zip(&spoken) {
+        let Some(start_ms) = introdb_credits(markers).map(|credits| credits.start_ms) else { continue };
+        let shared = &starts[&start_ms];
+        let mut lengths: Vec<i64> = shared.lengths.values().copied().collect();
+        lengths.sort_unstable();
+        let usual = lengths[lengths.len() / 2];
+        let guess = if shared.checked > 0 { shared.spoken * 2 > shared.checked } else { start_ms % 1_000 == 0 };
+        let copied = lengths.len() >= INTRODB_COPIES;
+        if *spoken == Some(true) || copied && (guess || (file.duration_ms - usual).abs() > CREDITS_TAIL_MS) {
+            tracing::debug!("TheIntroDB's credits of {} begin before it is over", file.path);
+            markers.retain(|m| m.kind != MarkerKind::Credits);
+        }
+    }
+}
+
+/// The lines people say in `credits`, each once.
+fn said_in(credits: &Found, cues: &[Cue]) -> HashSet<String> {
+    cues.iter()
+        .filter(|c| (credits.start_ms..credits.end_ms).contains(&c.start_ms) && is_speech(c))
+        .map(|c| TAGS.replace_all(&c.text, "").trim().to_lowercase())
+        .collect()
 }
 
 /// Markers from chapter titles ("Opening", "OP", "Intro", "Ending", "ED",
@@ -2272,6 +2394,101 @@ mod tests {
         assert!(introdb_marker(MarkerKind::Credits, segment(1_297_000, None), 1_300_000).is_none());
         assert!(introdb_marker(MarkerKind::Credits, segment(1_400_000, None), 1_300_000).is_none());
         assert!(introdb_marker(MarkerKind::Intro, None, 1_300_000).is_none());
+    }
+
+    #[test]
+    fn credits_that_begin_before_the_episode_is_over_go() {
+        // Which files keep TheIntroDB's credits: (episode, length, their
+        // start, the lines said in them, if its subtitles tell).
+        type File = (i64, i64, i64, Option<&'static [&'static str]>);
+        let kept = |files: &[File]| -> Vec<bool> {
+            let file = |episode, duration_ms| EpisodeFile {
+                file_id: 0,
+                path: String::new(),
+                size: 0,
+                mtime: 0,
+                duration_ms,
+                audio_index: None,
+                chapters: Vec::new(),
+                subtitles: None,
+                address: Address { season: Some(1), episode: Some(episode), ..Address::default() },
+                introdb_done: true,
+                introdb_episode: String::new(),
+                introdb_stale: false,
+                current: false,
+            };
+            let segment = |start_ms, end_ms| Some(Segment { start_ms, end_ms });
+            let mut found: Vec<(EpisodeFile, Vec<Found>)> = files
+                .iter()
+                .map(|&(episode, duration_ms, start_ms, _)| {
+                    let intro = introdb_marker(MarkerKind::Intro, segment(0, Some(20_000)), duration_ms);
+                    let credits = introdb_marker(MarkerKind::Credits, segment(start_ms, None), duration_ms);
+                    (file(episode, duration_ms), intro.into_iter().chain(credits).collect())
+                })
+                .collect();
+            let said: Vec<_> =
+                files.iter().map(|f| f.3.map(|lines| lines.iter().map(|l| (*l).to_owned()).collect())).collect();
+            drop_early_credits(&mut found, &said);
+            assert!(found.iter().all(|(_, m)| m[0].kind == MarkerKind::Intro), "intros stay");
+            found.iter().map(|(_, m)| introdb_credits(m).is_some()).collect()
+        };
+        let early: Option<&[&str]> = Some(&["wait for me!", "come on, then.", "good night."]);
+        let early_too: Option<&[&str]> = Some(&["is it over?", "not yet.", "nearly."]);
+        let over: Option<&[&str]> = Some(&[]);
+        let voices: Option<&[&str]> = Some(&["whoo!", "whoo-hoo!"]);
+        // Each on its own evidence.
+        assert_eq!(kept(&[(1, 420_000, 390_100, early), (2, 420_000, 401_200, voices)]), [false, true]);
+        // The words of a song every episode ends with, not of one episode in
+        // two files.
+        assert_eq!(kept(&[(1, 1_400_000, 1_300_100, early), (2, 1_400_000, 1_301_200, early)]), [true; 2]);
+        assert_eq!(kept(&[(1, 1_400_000, 1_300_100, early), (1, 1_400_000, 1_301_200, early)]), [false; 2]);
+        // One start for the season, too early in most: also in the one that
+        // ends without a word or has no subtitles, not in one with its own.
+        let season = [
+            (1, 420_000, 390_000, early),
+            (2, 422_000, 390_000, early_too),
+            (3, 421_000, 390_000, over),
+            (4, 420_000, 390_000, None),
+            (5, 420_000, 401_000, over),
+        ];
+        assert_eq!(kept(&season), [false, false, false, false, true]);
+        // Right in most: typed to the second, but for all of them.
+        let typed = [(1, 420_000, 401_000, over), (2, 420_500, 401_000, None), (3, 421_000, 401_000, voices)];
+        assert_eq!(kept(&typed), [true; 3]);
+        // No subtitles at all: a whole second for three episodes is a guess,
+        // not for two, nor for three files of one episode, nor a measured one.
+        let unknown = |episodes: [i64; 3], start_ms| episodes.map(|e| (e, 420_000, start_ms, None));
+        assert_eq!(kept(&unknown([1, 2, 3], 390_000)), [false; 3]);
+        assert_eq!(kept(&unknown([1, 2, 3], 390_000)[1..]), [true; 2]);
+        assert_eq!(kept(&unknown([1, 1, 1], 390_000)), [true; 3]);
+        assert_eq!(kept(&unknown([1, 2, 3], 402_315)), [true; 3]);
+        // Right for episodes that are all as long, not one half a minute longer.
+        let longer = [
+            (1, 420_000, 402_315, over),
+            (2, 421_500, 402_315, over),
+            (3, 419_000, 402_315, None),
+            (4, 451_000, 402_315, over),
+        ];
+        assert_eq!(kept(&longer), [true, true, true, false]);
+    }
+
+    #[test]
+    fn what_people_say_in_the_credits() {
+        let segment = Some(Segment { start_ms: 390_000, end_ms: Some(425_000) });
+        let credits = introdb_marker(MarkerKind::Credits, segment, 450_000).unwrap();
+        let line = |s: i64, text: &str| Cue { start_ms: s * 1000, end_ms: s * 1000 + 2_000, text: text.into() };
+        // Not what comes before or after them, songs or sounds; a line shown
+        // in several pieces is one.
+        let cues = [
+            line(389, "Nearly."),
+            line(391, "♪ La la ♪"),
+            line(395, "{\\an8}<i>Whoo!</i>"),
+            line(395, "Whoo!"),
+            line(399, "[applause]"),
+            line(402, "Good night."),
+            line(426, "Still here?"),
+        ];
+        assert_eq!(said_in(&credits, &cues), HashSet::from(["whoo!".to_owned(), "good night.".to_owned()]));
     }
 
     #[test]

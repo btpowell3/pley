@@ -18,8 +18,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use parking_lot::Mutex;
 use pley_transcoder_api::{
-    API_VERSION, Capabilities, Fingerprint, FingerprintRequest, MediaInfo, MediaStream, StreamKind, TranscoderInfo,
-    TranscoderStatus,
+    API_VERSION, Capabilities, Cue, Fingerprint, FingerprintRequest, Frames, FramesRequest, MediaInfo, MediaStream,
+    ProbeRequest, StreamKind, TranscoderInfo, TranscoderStatus,
 };
 use serde_json::{Value, json};
 
@@ -28,20 +28,38 @@ use common::TestApp;
 const DURATION_MS: i64 = 8 * 60_000;
 /// What the stand-in says an episode's intro and credits are.
 const INTRO: (i64, i64) = (60_000, 150_000);
-const CREDITS_START_MS: i64 = 420_000;
+const CREDITS_START_MS: i64 = 420_250;
 /// The show, as its folder names it.
 const TVDB_ID: i64 = 900_001;
 
-fn probe() -> MediaInfo {
+/// The media of a file: one named "Subtitled" has a subtitle track.
+fn probe(path: &str) -> MediaInfo {
+    let subtitles = MediaStream { index: 2, kind: StreamKind::Subtitle, codec: "subrip".into(), ..Default::default() };
     MediaInfo {
         container: Some("mkv".into()),
         duration_ms: Some(DURATION_MS),
         streams: vec![
             MediaStream { index: 0, kind: StreamKind::Video, codec: "h264".into(), ..Default::default() },
             MediaStream { index: 1, kind: StreamKind::Audio, codec: "aac".into(), default: true, ..Default::default() },
-        ],
+        ]
+        .into_iter()
+        .chain(path.contains("Subtitled").then_some(subtitles))
+        .collect(),
         ..Default::default()
     }
+}
+
+/// The subtitles of the first episode go on for half a minute after its
+/// credits are said to begin; the others' stop before them. Those of a file
+/// named "Stuck" are never read.
+async fn frames(req: FramesRequest) -> Frames {
+    if req.path.contains("Stuck") {
+        std::future::pending::<()>().await;
+    }
+    let lines = if req.path.contains("E01") { 380..450 } else { 380..420 };
+    let cue = |s: i64| Cue { start_ms: s * 1000, end_ms: s * 1000 + 2_000, text: format!("That's {s} of them.") };
+    let cues = req.subtitles.as_ref().map(|_| lines.step_by(5).map(cue).filter(|c| c.end_ms > req.start_ms).collect());
+    Frames { frames: Vec::new(), cues }
 }
 
 /// The transcoder, counting the fingerprints it is asked for. Without
@@ -61,7 +79,8 @@ async fn start_transcoder(chromaprint: bool) -> (Arc<AtomicUsize>, String) {
                 })
             }),
         )
-        .route("/v1/probe", post(|| async { Json(probe()) }))
+        .route("/v1/probe", post(|Json(req): Json<ProbeRequest>| async move { Json(probe(&req.path)) }))
+        .route("/v1/frames", post(|Json(req): Json<FramesRequest>| async move { Json(frames(req).await) }))
         .route(
             "/v1/fingerprint",
             post(|State(count): State<Arc<AtomicUsize>>, Json(req): Json<FingerprintRequest>| async move {
@@ -275,6 +294,47 @@ async fn the_introdb_is_asked_before_any_fingerprint() {
     // The season it answered for needs no audio compared.
     assert_eq!(fingerprints.load(Ordering::SeqCst), 0, "the transcoder is never asked");
     assert_eq!(stand.requests.lock().len(), 3, "one request an episode");
+}
+
+#[tokio::test]
+async fn credits_that_begin_before_the_episode_is_over_are_dropped() {
+    let (app, _, fingerprints, admin) = world_with(true, true).await;
+    for e in 1..=2 {
+        app.media_file(&format!("tv/Subtitled (2020) [tvdbid-{TVDB_ID}]/Season 01/Subtitled - S01E{e:02}.mkv"), 1024);
+    }
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["Subtitled"];
+    let season = app.children(show, &admin).await["Season 1"];
+    let episodes = app.children(season, &admin).await;
+    app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+    wait_analyzed(&app, 2).await;
+
+    // People still speak in the first one's credits: Skip Credits and Up Next
+    // would cut its end off. Its intro stays, and Pley looked for its credits.
+    let found = markers(&app, &admin, episodes["Episode 1"], 1).await;
+    assert_eq!(found.iter().map(|m| summary(m).0).collect::<Vec<_>>(), ["intro"]);
+    assert!(fingerprints.load(Ordering::SeqCst) > 0, "the audio is compared instead");
+    // The other one's hold.
+    let found = markers(&app, &admin, episodes["Episode 2"], 2).await;
+    assert_eq!(summary(&found[1]).0, "credits");
+    assert_eq!(found[1]["start_ms"], CREDITS_START_MS);
+}
+
+#[tokio::test]
+async fn an_episode_playing_gets_its_intro_before_the_credits_are_checked() {
+    let (app, _, admin) = world(true).await;
+    app.media_file(&format!("tv/Subtitled (2020) [tvdbid-{TVDB_ID}]/Season 01/Stuck - S01E01.mkv"), 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["Subtitled"];
+    let season = app.children(show, &admin).await["Season 1"];
+    let episode = app.children(season, &admin).await["Episode 1"];
+    let play = json!({"item_id": episode, "caps": {}, "mode": "direct", "client_id": "tv"});
+    let reply = app.post("/api/playback", &admin, play).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+
+    // Its credits wait for its subtitles, and aren't shown unchecked.
+    let found = markers(&app, &admin, episode, 1).await;
+    assert_eq!(found.iter().map(|m| summary(m).0).collect::<Vec<_>>(), ["intro"]);
 }
 
 #[tokio::test]

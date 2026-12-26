@@ -3390,12 +3390,20 @@ Markers come from four sources, in the order they are asked:
    cut apart (`introdb`, off until an administrator turns it on; a show
    without such an id isn't asked). It finds what the chapters don't name,
    which a season holding one episode or a show whose intro changes every
-   week needs, and it is asked before any fingerprint work: a season it
-   answers for is never fingerprinted. Its times are the episode's rather
+   week needs, and it is asked before any fingerprint work: a season whose
+   answers hold is never fingerprinted. Its times are the episode's rather
    than the file's, so a different cut's may be a little off, and a segment
    outside TheIntroDB's own limits (an intro of 5 s to 5 minutes, credits of
    5 s or more) or outside the file is dropped. An intro it gives without a
    start begins the file, and credits without an end run to the end of it.
+   Credits it starts before the episode is over are dropped, and looked for
+   below as if it had none: those with three or more lines spoken in them, by
+   the file's own subtitles (a full embedded text track, of which only that
+   part is read), not counting lines other episodes have there too: a song's
+   words. A start that three or more episodes of a season share goes for
+   all of them when most of those with subtitles are spoken through, or when
+   none has any and it is a whole second (a guess), and for a file over 15 s
+   longer or shorter than the others.
    One request a file, and the answer is kept for 30 days
    (`introdb_lookups`), so analyzing a season again asks nothing; an answer
    of none is asked again on a scan after that, as the community may have
