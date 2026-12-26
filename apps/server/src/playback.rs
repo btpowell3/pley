@@ -89,6 +89,13 @@ pub struct Caps {
     /// Audio codecs sent as they are to a receiver or a TV.
     #[serde(default)]
     pub audio_passthrough: Option<Vec<String>>,
+    /// The codecs audio may be converted to, of those the player takes, for
+    /// one that may not take a codec as FFmpeg makes it: `["ac3", "aac"]`
+    /// for an Xbox, where FFmpeg's E-AC-3 was reported to play without
+    /// sound. It changes nothing of what is played or copied as it is, and
+    /// AAC stands in for whatever is left out.
+    #[serde(default)]
+    pub audio_convert: Option<Vec<String>>,
     /// The most channels the audio output takes: 2, 6, 8.
     #[serde(default)]
     pub audio_channels: Option<u32>,
@@ -229,6 +236,12 @@ impl Caps {
     fn decoded_channels(&self, codec: &str) -> Option<i64> {
         let limits = self.audio_decode_channels.as_ref().filter(|_| self.is_v2())?;
         limits.iter().filter(|(c, _)| c.eq_ignore_ascii_case(codec)).map(|(_, &most)| i64::from(most)).min()
+    }
+
+    /// Audio may be converted to this codec, as far as a version 2 player
+    /// says ([`Caps::audio_convert`]).
+    fn converts_to(&self, codec: &str) -> bool {
+        self.audio_convert.as_deref().filter(|_| self.is_v2()).is_none_or(|list| listed(list, codec))
     }
 
     /// The screen shows this dynamic range (version 2 names).
@@ -1464,15 +1477,18 @@ fn bit_depth(v: &MediaStream) -> i64 {
 /// The codec and channels audio is converted to: E-AC-3 5.1 for a
 /// multichannel output that takes E-AC-3 (decoded or passed through), else
 /// AC-3 5.1, else AAC with as many channels as the output takes (up to
-/// 5.1, and no more than the player decodes in AAC). Stereo sources, stereo
-/// outputs and players that don't say how many channels they have (the web)
-/// get stereo AAC. A track the player asked to have converted (`asked`,
+/// 5.1, and no more than the player decodes in AAC). E-AC-3 and AC-3 are
+/// passed over for a player that wants no conversions in them
+/// ([`Caps::audio_convert`]). Stereo sources, stereo outputs and players
+/// that don't say how many channels they have (the web) get stereo AAC. A
+/// track the player asked to have converted (`asked`,
 /// [`PlaybackRequest::convert_audio`]), as it does once it has failed on
 /// it, isn't made again in its own codec: E-AC-3 becomes AC-3 5.1 or AAC.
 fn converted_audio(caps: &Caps, source: &MediaStream, asked: bool) -> (AudioCodec, u32) {
     let output = caps.audio_channels.unwrap_or(2).max(1);
     let surround = output >= 6 && source.channels.unwrap_or(2) > 2;
-    let takes = |codec: &str| caps.plays_audio(codec, 6) && !(asked && source.codec == codec);
+    let takes =
+        |codec: &str| caps.plays_audio(codec, 6) && caps.converts_to(codec) && !(asked && source.codec == codec);
     if surround && takes("eac3") {
         (AudioCodec::Eac3, 6)
     } else if surround && takes("ac3") {

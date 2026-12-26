@@ -1,7 +1,8 @@
 # Store listings
 
-What Google Play and the Amazon Appstore ask for besides the Android app
-itself: pictures, screenshots and the listing's text.
+What Google Play, the Amazon Appstore and the Microsoft Store ask for
+besides the app itself: pictures, screenshots and the listing's text. The
+Android app's come first, then [Xbox's](#xbox).
 
 ## Pictures
 
@@ -77,3 +78,73 @@ recreates.
 
 The last paragraph is what the license's app-store permission asks of a
 listing: it says where the source is ([LICENSING.md](../../LICENSING.md#app-stores)).
+
+## Xbox
+
+What Partner Center asks for, for the Microsoft Store. How the app gets
+there is in [XBOX.md](../../docs/XBOX.md#publishing).
+
+### Pictures
+
+`bun scripts/render-icons.mjs` renders these into `xbox/`. The Store may
+write over the lower third of its pictures, so the mark and the name keep to
+the upper two.
+
+| File | In Partner Center |
+|---|---|
+| `poster-720x1080.png` | 2:3 poster art |
+| `box-art-1080x1080.png` | 1:1 box art |
+| `tile-300x300.png` | 1:1 app tile icon |
+| `hero-1920x1080.png` | 16:9 super hero art, which takes no words |
+| `titled-hero-1920x1080.png` | Titled hero art |
+| `square-1080x1080.png` | Featured promotional square art, which takes no name |
+
+Branded key art (584 × 800) has Microsoft's Xbox branding bar on it, so it
+isn't here.
+
+### Screenshots
+
+`screenshots/xbox-1-home.png` to `xbox-5-player.png`, 1920 × 1080: Home, the
+Movies library, a film's page, a season's episodes and the player, from the
+same [made-up library](../../scripts/store-library/README.md). The Store
+takes PNGs only, up to eight, and shows the captions under them.
+
+### Text
+
+`xbox/listing/<language>.md` has the short description, the description, the
+features and the screenshots' captions in each of the app's languages, one
+paragraph to a line as Partner Center's fields take them. `bun test
+./scripts` holds them to the Store's limits: 270 characters for the short
+description and 200 for a feature or a caption. The Store takes no web
+addresses in the description, so its last paragraph names the repository
+that holds the source, which the license's app store permission asks for.
+
+- **Name**: Pley
+- **Category**: Entertainment
+- **Website**: https://github.com/pley-media-server/pley
+- **Support**: https://github.com/pley-media-server/pley/issues
+- **Privacy policy**: https://github.com/pley-media-server/pley/blob/master/PRIVACY.md
+- **Copyright**: Copyright (c) 2026 the Pley authors
+- **License terms**: GNU AGPL, version 3 only, with an additional permission
+  for app stores:
+  https://github.com/pley-media-server/pley/blob/master/LICENSE
+
+**Why the app asks for `hevcPlayback`** (Submission options):
+
+> Pley plays its user's own videos, many of which are HEVC. It decodes them
+> with the console's own decoder, for 4K, HDR10 and Dolby Vision.
+
+**Notes for certification**, with a server that stays up meanwhile, and an
+account on it made for the testers:
+
+> Pley plays the library of a Pley server, which its user runs. Please use
+> this one: ADDRESS
+>
+> 1. Start Pley. Under "Choose your server", choose "Enter an address", and
+>    enter the address above.
+> 2. The app shows a code. On a phone or computer, open the page it names,
+>    sign in as NAME with the password PASSWORD, and enter the code.
+> 3. Pley opens on Home. Choose a movie or an episode, then Play.
+>
+> B goes back. On Home it opens the menu, and again leaves the app. The
+> source code is at https://github.com/pley-media-server/pley.

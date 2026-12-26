@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pley for Xbox's package, as a console in Developer Mode installs it (docs/XBOX.md). `cargo xtask`
+  changes what differs elsewhere: the identity the Microsoft Store gave the app (package/store.json),
+  and the device family of a build for a computer. scripts/version.mjs sets the version.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+  <Identity Name="app.pley.xbox" Publisher="CN=Pley" Version="0.0.1.0" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Pley</DisplayName>
+    <PublisherDisplayName>Pley</PublisherDisplayName>
+    <Logo>pictures\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Xbox" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <!-- The languages of apps/webos/crates/i18n/locales, the one that stands in for the others first. -->
+  <Resources>
+    <Resource Language="en"/>
+    <Resource Language="fr"/>
+    <Resource Language="es"/>
+    <Resource Language="de"/>
+    <Resource Language="pl"/>
+    <Resource Language="tr"/>
+    <Resource Language="zh-CN"/>
+    <Resource Language="zh-TW"/>
+    <Resource Language="ja"/>
+    <Resource Language="ko"/>
+  </Resources>
+  <Applications>
+    <Application Id="App" Executable="pley-xbox.exe" EntryPoint="Pley.App">
+      <uap:VisualElements
+        DisplayName="Pley"
+        Description="Pley"
+        BackgroundColor="#0a1622"
+        Square150x150Logo="pictures\Square150x150Logo.png"
+        Square44x44Logo="pictures\Square44x44Logo.png">
+        <uap:DefaultTile
+          ShortName="Pley"
+          Square71x71Logo="pictures\Square71x71Logo.png"
+          Wide310x150Logo="pictures\Wide310x150Logo.png"
+          Square310x310Logo="pictures\Square310x310Logo.png"/>
+        <uap:SplashScreen Image="pictures\SplashScreen.png" BackgroundColor="#0a1622"/>
+      </uap:VisualElements>
+      <!-- What the app reads of a USB drive (apps/webos/crates/local/src/folder.rs): the system
+           shows it no other files there. -->
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="video">
+            <uap:SupportedFileTypes>
+              <uap:FileType>.mkv</uap:FileType>
+              <uap:FileType>.webm</uap:FileType>
+              <uap:FileType>.mp4</uap:FileType>
+              <uap:FileType>.m4v</uap:FileType>
+              <uap:FileType>.mov</uap:FileType>
+              <uap:FileType>.ts</uap:FileType>
+              <uap:FileType>.m2ts</uap:FileType>
+              <uap:FileType>.mts</uap:FileType>
+              <uap:FileType>.avi</uap:FileType>
+              <uap:FileType>.mpg</uap:FileType>
+              <uap:FileType>.mpeg</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="subtitles">
+            <uap:SupportedFileTypes>
+              <uap:FileType>.srt</uap:FileType>
+              <uap:FileType>.vtt</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient"/>
+    <!-- A server on the same network, and finding it there. -->
+    <Capability Name="privateNetworkClientServer"/>
+    <!-- The videos on a USB drive, and the subtitles beside them. -->
+    <uap:Capability Name="removableStorage"/>
+    <!-- 4K, HDR and the memory for them. The Store asks what for. -->
+    <rescap:Capability Name="hevcPlayback"/>
+  </Capabilities>
+</Package>

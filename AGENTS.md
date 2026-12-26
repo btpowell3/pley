@@ -3,7 +3,7 @@
 Pley is a self-hosted media server: a Rust server (`apps/server`) with the
 React web app it embeds (`apps/web`), a separate Rust transcoder that runs
 FFmpeg (`apps/transcoder`), and apps for desktop, Android, Kodi, Roku,
-Samsung TV and LG TV. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the
+Samsung TV, LG TV and Xbox. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the
 architecture, the repository's layout and every build and test command.
 
 ## Before you change something
@@ -18,7 +18,7 @@ Read the doc for the part you touch; they say how things work and why.
 | Themes, colors, the look of every app | [docs/THEMES.md](docs/THEMES.md) |
 | Data folder, caches, backups | [docs/STORAGE.md](docs/STORAGE.md) |
 | Plex- and Jellyfin-compatible APIs, tokens for other apps | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
-| Android, Kodi, Roku, Samsung and LG apps | [docs/ANDROID.md](docs/ANDROID.md), [docs/KODI.md](docs/KODI.md), [docs/ROKU.md](docs/ROKU.md), [docs/TV_PLATFORMS.md](docs/TV_PLATFORMS.md) (Samsung), [docs/LG.md](docs/LG.md) |
+| Android, Kodi, Roku, Samsung, LG and Xbox apps | [docs/ANDROID.md](docs/ANDROID.md), [docs/KODI.md](docs/KODI.md), [docs/ROKU.md](docs/ROKU.md), [docs/TV_PLATFORMS.md](docs/TV_PLATFORMS.md) (Samsung), [docs/LG.md](docs/LG.md), [docs/XBOX.md](docs/XBOX.md) |
 | Apple apps (iPhone, iPad, Mac, Apple TV) | [docs/APPLE.md](docs/APPLE.md) |
 | Docker, Unraid, Windows, services | [deploy/README.md](deploy/README.md) |
 | Licenses and dependencies | [LICENSING.md](LICENSING.md) |
@@ -39,6 +39,8 @@ too, each app's workflow when that app changes.
 | Native Samsung app (`apps/tizen-native`), `packages/tv/test/fixtures` | `dotnet test apps/tizen-native/test/Pley.Tv.Core.Tests`, `dotnet build apps/tizen-native/src/Pley.Tv.Tizen` (and `bun run tv:check` for a fixture) |
 | A NuGet package | `bun scripts/check-nuget-licenses.mjs` after a build (`--write` when the packages the app ships change) |
 | LG app | In `apps/webos`, a workspace of its own: `cargo clippy --workspace --all-targets`, `cargo fmt --all`, `cargo test --workspace`; for a Rust dependency there, also `scripts/check-licenses.ps1`, `cargo deny check licenses` and `cargo xtask check --licenses-only` |
+| Xbox app | In `apps/xbox`, a workspace of its own: `cargo clippy --workspace --all-targets`, `cargo fmt --all`, `cargo test --workspace`; `cargo xtask check` after `cargo xtask build` |
+| `apps/webos/crates`, other than `app` and `webos` | The LG app's checks and the Xbox app's: both are built from these crates |
 | Roku app | `bun install && bun run check` in `apps/roku` |
 | Kodi add-on | `python -m unittest discover -s tests` in `apps/kodi` |
 | Android app | `./gradlew testDebugUnitTest lintDebug` in `apps/android`; `pwsh ../../scripts/check-android.ps1` after `assembleStoreRelease` when libraries change |
@@ -46,7 +48,7 @@ too, each app's workflow when that app changes.
 | Docker image | built and checked by CI (`.github/workflows/server.yml`) |
 
 **Languages.** The server and every app (web and desktop, Samsung, LG,
-Android, Apple, Kodi and Roku) are in English, French, Spanish, German,
+Xbox, Android, Apple, Kodi and Roku) are in English, French, Spanish, German,
 Polish, Turkish, Simplified and Traditional Chinese, Japanese and Korean
 (`en`, `fr`, `es`, `de`, `pl`, `tr`, `zh-CN`, `zh-TW`, `ja`, `ko`; Apple's catalogs use
 `zh-Hans` and `zh-Hant`). As the last step of a change, put every word people read in each
@@ -58,7 +60,7 @@ language: no text written into the code. Where each keeps its words:
 | Server | `apps/server/locales/<language>.json` | `i18n::t(language, "key")`; `t_with` for `{{name}}` values, `t_count` for counts |
 | Samsung, web | `packages/tv/src/i18n/locales/<language>/<area>.json` | its own `t("key")` and `<Trans>`, in i18next's format |
 | Samsung, native | `apps/tizen-native/src/Pley.Tv.Core/Locales/<language>/<area>.json` | `Strings.T`, `Strings.Count`, in i18next's format |
-| LG | `apps/webos/crates/i18n/locales/<language>/<area>.json` | `pley_i18n::t!("area.key")`, checked against the English catalogs as the code builds; `t!("key", name = value)` for `{{name}}`, `count = n` for counts (in i18next's format) |
+| LG and Xbox | `apps/webos/crates/i18n/locales/<language>/<area>.json` | `pley_i18n::t!("area.key")`, checked against the English catalogs as the code builds; `t!("key", name = value)` for `{{name}}`, `count = n` for counts (in i18next's format) |
 | Android | `apps/android/**/src/main/res/values{,-fr,-es,-de,-pl,-tr,-zh-rCN,-zh-rTW,-ja,-ko}/strings_<area>.xml` | Android resources: `stringResource`, `pluralStringResource` (one and other, plus many in French and Spanish, few and many in Polish; only other in Chinese, Japanese and Korean); `UiText` for words made where nothing is drawn; the format functions' words from `formatWords` |
 | Kodi | `apps/kodi/plugin.video.pley/resources/language/resource.language.{en_gb,fr_fr,es_es,de_de,pl_pl,tr_tr,zh_cn,zh_tw,ja_jp,ko_kr}/strings.po` | Kodi's .po files, read by the add-on itself (`i18n.py`): `kodi.text("name")` by the names in `kodi.TEXT`, `kodi.count("name", n)` for counts (`kodi.COUNTS`: four ids in a row, one, few, many and other); `%s` for values, `{name}` where languages order them differently; the windows' XML through `layout.WORDS` |
 | Roku | `apps/roku/locales/<language>/<area>.json` | its own `t("area.key")` (`components/lib/I18n.brs`), in i18next's format; component XML sets no text, the code does |
@@ -83,7 +85,7 @@ it can't know ("Son eklenenler: {{library}}"). Dates and numbers go
 through the language shown:
 `currentLocale()` (`@/i18n`) on the web, `formatNumber`/`formatDate` in
 `packages/tv`, `Strings.Culture` in the native app, `pley_i18n::number`
-and `decimal` in the LG app, `shownLocale()` and `formatWords` on
+and `decimal` in the LG and Xbox apps, `shownLocale()` and `formatWords` on
 Android, `ShownLanguage.locale` on Apple, `kodi.number`/`kodi.decimal`
 and `words.py` in the Kodi add-on, `i18nNumber` and `Format.brs` on Roku,
 never the browser's or the device's default. The checks above test that
@@ -124,6 +126,8 @@ Contributor License Agreement ([CONTRIBUTING.md](CONTRIBUTING.md),
   libraries are the TV's own, opened at run time with `dlopen`, never
   linked or shipped. `cargo xtask check` enforces the libraries and the
   crates' licenses.
+- The Xbox app takes no FFmpeg either: it reads files itself, and the
+  console's own decoders play them.
 - Don't add license texts or headers of your own; new transcoder files
   start with `// SPDX-License-Identifier: AGPL-3.0-only`, as the
   others do.
@@ -157,7 +161,7 @@ themes and accents from `packages/themes/themes.json`, which its tests hold
 it to; one that doesn't says so in its doc.
 
 **Every app.** A feature people see is expected on every app (web and
-desktop, Android phone and TV, Samsung, LG, Kodi, Roku), the same way,
+desktop, Android phone and TV, Samsung, LG, Xbox, Kodi, Roku), the same way,
 unless the platform can't; the app's doc says what it can't do. The native
 Samsung app ports the Android TV app to C#, its screens and its rules. A
 rule it shares with `packages/tv` is pinned by a fixture in

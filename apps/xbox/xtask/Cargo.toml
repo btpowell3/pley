@@ -1,0 +1,16 @@
+[package]
+# "xtask" is the LG app's, whose library this one uses.
+name = "pley-xbox-xtask"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Pley for Xbox's build tasks: the binary, its packages, notices and release checks"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+xtask = { path = "../../webos/xtask" }
+# Pure Rust (miniz_oxide), the default backend.
+flate2 = "1.1"
+object = { version = "0.40", default-features = false, features = ["read_core", "pe", "std"] }
+serde_json = "1"

@@ -157,7 +157,7 @@ jobs:
           # the web app's and the Rust jobs until it is listed as neither's.
           changed() { all || grep -qE "^($1)" <<<"$files"; }
           beyond() { all || grep -qvE "^($1)" <<<"$files"; }
-          neither='(.*/)?CHANGELOG\.md$|[^/]+\.md$|docs/|\.github/|apps/(android|apple|desktop|kodi|roku|tizen|tizen-native|webos)/|packages/tv/|deploy/(launchd|macos|synology|systemd|unraid|windows)/|scripts/(build|check-android|gradle-watchdog)|pley\.example\.toml$'
+          neither='(.*/)?CHANGELOG\.md$|[^/]+\.md$|docs/|\.github/|apps/(android|apple|desktop|kodi|roku|tizen|tizen-native|webos|xbox)/|packages/tv/|deploy/(launchd|macos|synology|systemd|unraid|windows)/|scripts/(build|check-android|gradle-watchdog)|pley\.example\.toml$'
           rust='apps/(server|transcoder)/|packages/transcoder-api/|Cargo\.(toml|lock)$|rustfmt\.toml$|deny\.toml$|\.config/|scripts/(check-licenses|pley-ffmpeg|test-watchdog)\.ps1$|deploy/ffmpeg/'
           web='apps/web/|packages/(picture-subtitles|placeholder|themes)/|package\.json$|bun\.lock$|bunfig\.toml$|scripts/commit\.'
           image='deploy/docker/|\.dockerignore$'

@@ -1,0 +1,268 @@
+name: Xbox
+
+# Pley for Xbox (apps/xbox): a native UWP app in Rust, a Cargo workspace of
+# its own and one release unit (docs/RELEASING.md). Runs when it changes, or
+# what it is built from does: the LG TV app's crates, whose screens, player
+# logic and renderer it uses, their words, icons and fonts, and the themes'
+# colors. The first job formats it and checks its version and licenses; the
+# Windows jobs lint and test it, then build it as the Microsoft Store takes
+# it, check it and pack the bundle that a console in Developer Mode installs.
+# The Release workflow calls it with `release: true`, which adds that bundle,
+# and the Store's upload once the app has a name there, as the release's files.
+on:
+  push:
+    branches: [master]
+    paths:
+      - apps/xbox/**
+      - apps/webos/crates/**
+      - "!apps/webos/crates/app/**"
+      - "!apps/webos/crates/webos/**"
+      - apps/webos/assets/**
+      - apps/webos/xtask/**
+      - packages/placeholder/**
+      - packages/themes/**
+      - rustfmt.toml
+      - deny.toml
+      - scripts/check-licenses.ps1
+      - scripts/version.mjs
+      - .github/workflows/xbox.yml
+      - "!**/CHANGELOG.md"
+  pull_request:
+    paths:
+      - apps/xbox/**
+      - apps/webos/crates/**
+      - "!apps/webos/crates/app/**"
+      - "!apps/webos/crates/webos/**"
+      - apps/webos/assets/**
+      - apps/webos/xtask/**
+      - packages/placeholder/**
+      - packages/themes/**
+      - rustfmt.toml
+      - deny.toml
+      - scripts/check-licenses.ps1
+      - scripts/version.mjs
+      - .github/workflows/xbox.yml
+      - "!**/CHANGELOG.md"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: Build the release's files too
+        type: boolean
+        default: false
+      version:
+        description: The version released (its manifests')
+        type: string
+        default: ""
+    # All optional (docs/XBOX.md): the certificate that signs a release's bundle, and the account
+    # that sends its upload to the Microsoft Store.
+    secrets:
+      XBOX_CERTIFICATE_BASE64:
+        required: false
+      XBOX_CERTIFICATE_PASSWORD:
+        required: false
+      XBOX_STORE_TENANT_ID:
+        required: false
+      XBOX_STORE_SELLER_ID:
+        required: false
+      XBOX_STORE_CLIENT_ID:
+        required: false
+      XBOX_STORE_CLIENT_SECRET:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request replaces its running checks; master runs them all.
+  group: ${{ inputs.release && 'xbox-release' || format('xbox-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+# Actions are pinned to commits.
+jobs:
+  checks:
+    name: Version, format and licenses
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      # Its manifests carry one version, which its CHANGELOG has (scripts/version.mjs).
+      - run: bun scripts/version.mjs check xbox
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+          components: rustfmt
+      - name: Format
+        run: cargo fmt --manifest-path apps/xbox/Cargo.toml --all --check
+      - name: No copyleft-only crates
+        shell: pwsh
+        run: ./scripts/check-licenses.ps1
+      # cargo-deny finds the root deny.toml above apps/xbox.
+      - name: Third-party licenses
+        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          manifest-path: apps/xbox/Cargo.toml
+          command: check licenses
+
+  xbox:
+    name: Xbox app
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        # Cargo reads apps/xbox/.cargo/config.toml only when it runs there.
+        working-directory: apps/xbox
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/xbox
+          # The action's own key leaves out the workspace's Cargo.toml, whose
+          # profiles decide how the cached crates were compiled.
+          key: ${{ hashFiles('apps/xbox/Cargo.toml') }}
+          # Pull requests reuse master's cache without writing their own.
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # With the fake server inside, as `cargo xtask install --debug` builds it.
+      - name: Clippy, with fixtures
+        run: cargo clippy -p pley-xbox --features fixtures --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
+
+  build:
+    name: Package
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/xbox
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/xbox
+          key: package-${{ hashFiles('apps/xbox/Cargo.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+      - name: Build
+        run: cargo xtask build --locked
+      # Licenses of its crates; the manifest's version, languages and pictures; what the binary
+      # calls, how it is linked and its size.
+      - name: Check the app
+        run: cargo xtask check
+      # A release is signed with the repository's certificate when it has one, else, as every other
+      # run, with one made here: a console in Developer Mode takes both.
+      - name: Pack
+        shell: bash
+        env:
+          CERTIFICATE: ${{ inputs.release && secrets.XBOX_CERTIFICATE_BASE64 || '' }}
+          XBOX_CERTIFICATE_PASSWORD: ${{ inputs.release && secrets.XBOX_CERTIFICATE_PASSWORD || '' }}
+        run: |
+          options=()
+          if [ -n "$CERTIFICATE" ]; then
+            trap 'rm -f "$RUNNER_TEMP/pley-xbox.pfx"' EXIT
+            printf '%s' "$CERTIFICATE" | base64 -d > "$RUNNER_TEMP/pley-xbox.pfx"
+            options=(--certificate "$RUNNER_TEMP/pley-xbox.pfx")
+          fi
+          cargo xtask package --no-build "${options[@]}"
+          for file in out/pley-xbox-*; do
+            echo "$(basename "$file"): $(stat -c %s "$file") bytes" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xbox-package
+          path: apps/xbox/out/pley-xbox-*
+          if-no-files-found: error
+      # The names of the binary's functions, which turn a crash report's addresses into names.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xbox-symbols
+          path: apps/xbox/target/x86_64-pc-windows-msvc/release/pley_xbox.pdb
+          if-no-files-found: error
+
+  # ---- Release (called by release.yml) ---------------------------------------
+  # Beside the checks, from the packages just made: Release publishes nothing
+  # until every job has passed.
+
+  package:
+    name: Release files
+    if: inputs.release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xbox-package
+          path: out
+      # The packages' names carry their version, so this also checks it is the one released. The
+      # Store's upload is there once package/store.json has the app's identity (docs/XBOX.md).
+      - env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p dist
+          cp "out/pley-xbox-$VERSION.msixbundle" dist/
+          if [ -f "out/pley-xbox-$VERSION.msixupload" ]; then cp "out/pley-xbox-$VERSION.msixupload" dist/; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-xbox
+          path: dist/*
+          if-no-files-found: error
+
+  # The next submission to the Microsoft Store, left there as a draft that a
+  # person looks at and submits, since the release may still fail elsewhere.
+  # Off until the repository has the app's Store ID, after a first submission
+  # made by hand (docs/XBOX.md).
+  store:
+    name: Microsoft Store draft
+    if: inputs.release && vars.XBOX_STORE_ID != ''
+    needs: [checks, xbox, build, package]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    # The release has the package either way, so the Store having trouble holds
+    # nothing else up. The steps say so, not the job: Release publishes only
+    # when no job in the run failed, whatever the job itself allows.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: release-xbox
+          path: dist
+      - uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+        continue-on-error: true
+        with:
+          version: v0.4.5
+      - name: Prepare the submission
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: bash
+        env:
+          STORE_ID: ${{ vars.XBOX_STORE_ID }}
+          TENANT_ID: ${{ secrets.XBOX_STORE_TENANT_ID }}
+          SELLER_ID: ${{ secrets.XBOX_STORE_SELLER_ID }}
+          CLIENT_ID: ${{ secrets.XBOX_STORE_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.XBOX_STORE_CLIENT_SECRET }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          msstore reconfigure --tenantId "$TENANT_ID" --sellerId "$SELLER_ID" --clientId "$CLIENT_ID" --clientSecret "$CLIENT_SECRET"
+          msstore publish "dist/pley-xbox-$VERSION.msixupload" --appId "$STORE_ID" --noCommit

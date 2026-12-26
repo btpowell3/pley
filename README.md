@@ -57,8 +57,8 @@
 Web, Windows, macOS, Linux, [Android](docs/ANDROID.md) (phones, tablets,
 Android Auto, Android TV, Google TV and Fire TV), [Kodi](docs/KODI.md),
 [Roku](docs/ROKU.md), [Samsung TV](docs/TV_PLATFORMS.md),
-[LG TV](docs/LG.md). Apps for iPhone, iPad, Mac and Apple TV are
-[in development](docs/APPLE.md). Jellyfin clients, Kometa and Tautulli
+[LG TV](docs/LG.md), [Xbox](docs/XBOX.md). Apps for iPhone, iPad, Mac and
+Apple TV are [in development](docs/APPLE.md). Jellyfin clients, Kometa and Tautulli
 also work, through the [compatibility APIs](docs/COMPATIBILITY.md).
 
 ## Install

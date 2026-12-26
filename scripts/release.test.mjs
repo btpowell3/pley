@@ -128,6 +128,8 @@ describe("versions", () => {
     expect(limitProblem("android", "0.99.99")).toBeNull();
     expect(limitProblem("samsung", "256.0.0")).toMatch(/Tizen/);
     expect(limitProblem("samsung-native", "0.256.0")).toMatch(/Tizen/);
+    expect(limitProblem("xbox", "1.0.65536")).toMatch(/65535/);
+    expect(limitProblem("xbox", "1.300.65535")).toBeNull();
     expect(limitProblem("kodi", "300.0.0")).toBeNull();
   });
 
@@ -160,6 +162,23 @@ describe("versions", () => {
     const text = readFileSync(join(dir, manifest), "utf8");
     expect(text).toContain('version="0.2.0" api-version="9.0"');
     expect(text).toContain('<?xml version="1.0"');
+  });
+
+  test("the Xbox app's package has a fourth number, always 0", () => {
+    const { dir } = fixture();
+    const manifest = "apps/xbox/package/AppxManifest.xml";
+    const changes = planSet("xbox", "1.2.0", dir);
+    expect(changes.map((c) => c.path).sort()).toEqual(["apps/xbox/Cargo.lock", "apps/xbox/crates/app/Cargo.toml", manifest]);
+    write(changes, dir);
+    expect(versions("xbox", dir).map((v) => v.version)).toEqual(["1.2.0", "1.2.0", "1.2.0"]);
+    const text = readFileSync(join(dir, manifest), "utf8");
+    expect(text).toMatch(/<Identity\s[^>]*\sVersion="1\.2\.0\.0"/);
+    // Only its own version is set: not the XML's, nor the oldest and newest Windows it says it runs on.
+    const others = (t) => t.replace(/(<Identity\s[^>]*?\sVersion=")[^"]*/, "$1");
+    expect(others(text)).toBe(others(readFileSync(join(ROOT, manifest), "utf8")));
+    // The Store keeps the fourth number for itself: check names one that isn't 0.
+    writeFileSync(join(dir, manifest), text.replace('"1.2.0.0"', '"1.2.0.7"'));
+    expect(problems("xbox", dir)).toContain(`${manifest}: 1.2.0.7`);
   });
 
   test("the server's version reaches the transcoder, its API crate and the web app", () => {
@@ -335,7 +354,7 @@ describe("releases", () => {
     );
     expect(status(dir).filter((u) => u.waits).map((u) => u.unit)).toEqual(["kodi", "roku"]);
     // The names are short ones: the native Samsung app, the one released, is plain "Samsung".
-    expect(Object.values(UNITS).map((u) => u.short)).toEqual(["Media Server", "Desktop", "Android", "Samsung (web)", "Samsung", "LG", "Kodi", "Roku"]);
+    expect(Object.values(UNITS).map((u) => u.short)).toEqual(["Media Server", "Desktop", "Android", "Samsung (web)", "Samsung", "LG", "Xbox", "Kodi", "Roku"]);
 
     // A unit waiting for its release isn't bumped again.
     addEntry(dir, "kodi");
@@ -349,6 +368,23 @@ describe("releases", () => {
     expect(bumped(f, "android", "patch").tag).toBe("release-2026-11-01.2");
     expect(RELEASE_TAG.test("release-2026-11-01.2")).toBe(true);
     expect(RELEASE_TAG.test("kodi-v0.0.2")).toBe(false);
+  }, SLOW);
+
+  test("take a unit added since the last release once it is bumped", () => {
+    const f = fixture();
+    const { dir, git, change } = f;
+    const manifest = UNITS.kodi.manifests[0].path;
+    const addon = readFileSync(join(dir, manifest), "utf8");
+    git("rm", "-q", "--", manifest);
+    git("commit", "-q", "-m", "before Kodi");
+    git("tag", "release-2026-10-31");
+    change(manifest, addon, "kodi: the add-on");
+    expect(pending(dir)).toMatchObject({ since: "release-2026-10-31", tag: null, units: [], problems: [] });
+    addEntry(dir, "kodi", "Pley on Kodi");
+    bumped(f, "kodi", "minor");
+    const p = pending(dir);
+    expect(p).toMatchObject({ tag: "release-2026-11-01", title: "Pley 2026-11-01: Kodi", problems: [] });
+    expect(p.units.map((u) => [u.unit, u.from, u.to])).toEqual([["kodi", null, "0.1.0"]]);
   }, SLOW);
 
   test("put each unit's latest among the README's pills as it is bumped", () => {

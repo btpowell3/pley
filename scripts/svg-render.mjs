@@ -29,7 +29,7 @@ export async function renderer() {
   const profile = mkdtempSync(join(tmpdir(), "pley-icons-"));
   const browser = spawn(
     chrome(),
-    ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "--force-color-profile=srgb", "about:blank"],
+    ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "--force-color-profile=srgb", "--disable-lcd-text", "about:blank"],
     { stdio: ["ignore", "ignore", "pipe"] },
   );
   const url = await new Promise((resolve, reject) => {

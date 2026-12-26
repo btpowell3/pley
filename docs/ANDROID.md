@@ -4,8 +4,9 @@ One app, `com.formandelement.pley`, for phones, tablets, Android TV, Google
 TV and Fire TV (Fire OS 7 and later), on Android 8 or later. It is native
 Kotlin and Jetpack Compose, playing with Media3: `MainActivity` on phones
 and tablets, `TvActivity` on TVs. Pley's other TV apps ([Kodi](KODI.md),
-[Roku](ROKU.md), [Samsung](TV_PLATFORMS.md), [LG](LG.md)) follow its TV
-screens. No store carries it yet, so you sideload it.
+[Roku](ROKU.md), [Samsung](TV_PLATFORMS.md), [LG](LG.md),
+[Xbox](XBOX.md)) follow its TV screens. No store carries it yet, so you
+sideload it.
 
 - [Install](#install)
 - [Using it](#using-it)
@@ -1156,7 +1157,7 @@ seasons. On phones and tablets:
   while the app is open, never over the player; what came while it was
   closed is told at the next start.
 
-On Android TV and Fire TV, as on the Samsung and LG apps:
+On Android TV and Fire TV, as on the Samsung, LG and Xbox apps:
 
 - **Way in**: the rail's entry after Home, Discover where the profile may
   ask, else Your requests (Requests for administrators), with the number

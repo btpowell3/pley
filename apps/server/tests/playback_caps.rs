@@ -671,6 +671,65 @@ fn audio_with_more_channels_than_the_player_decodes_is_converted() {
     assert_eq!(play(caps, &aac(6)).method, Method::Direct);
 }
 
+/// An Xbox's report: AC-3 and E-AC-3 decoded, and nothing converted to
+/// E-AC-3, as FFmpeg's was reported to play there without sound.
+fn xbox() -> Value {
+    json!({
+        "containers": ["mkv", "mp4", "ts"], "video_codecs": ["h264", "hevc"],
+        "audio_codecs": ["aac", "mp3", "ac3", "eac3"],
+        "caps_version": 2,
+        "video": [{"codec": "hevc", "hardware": true, "profiles": ["Main", "Main 10"], "max_width": 3840,
+                   "max_height": 2160, "max_bit_depth": 10, "max_level": 153}],
+        "hdr_types": ["hdr10"],
+        "audio_decode": ["aac", "mp3", "ac3", "eac3"],
+        "audio_passthrough": [],
+        "audio_convert": ["ac3", "aac"],
+        "audio_channels": 8,
+        "audio_track_switching": true,
+        "hls": {"master_playlist": true, "segments": ["fmp4", "ts"]}
+    })
+}
+
+#[test]
+fn audio_is_converted_only_to_the_codecs_the_player_wants_it_in() {
+    let file = |codec, channels| media(source("HDR10").streams[0].clone(), vec![audio(1, codec, channels, true)]);
+    let converted = |caps: Value, info: &MediaInfo| {
+        let a = play(caps, info).audio.expect("audio");
+        assert_eq!(a.mode, AudioMode::Transcode);
+        (a.codec, a.channels)
+    };
+    assert_eq!(converted(xbox(), &file("truehd", 8)), (AudioCodec::Ac3, Some(6)));
+    // Its E-AC-3 is still the file's: played as it is, and copied into a
+    // stream, whatever the stream is for.
+    assert_eq!(play(xbox(), &file("eac3", 6)).method, Method::Direct);
+    for mode in ["remux", "transcode"] {
+        let mut req = request(xbox());
+        req.mode = serde_json::from_value(json!(mode)).unwrap();
+        assert_eq!(play_with(req, "mkv", &file("eac3", 6)).audio.unwrap().mode, AudioMode::Copy, "{mode}");
+    }
+    // E-AC-3 it is asked to play no more (its decoder failed) becomes AC-3.
+    let mut caps = xbox();
+    (caps["audio_codecs"], caps["audio_decode"]) = (json!(["aac", "mp3", "ac3"]), json!(["aac", "mp3", "ac3"]));
+    assert_eq!(converted(caps, &file("eac3", 6)), (AudioCodec::Ac3, Some(6)));
+    // Naming a codec doesn't claim the player takes it, and AAC is always
+    // there: with nothing left, and for stereo.
+    let mut caps = xbox();
+    (caps["audio_codecs"], caps["audio_decode"]) = (json!(["aac", "eac3"]), json!(["aac", "eac3"]));
+    assert_eq!(converted(caps.clone(), &file("truehd", 8)), (AudioCodec::Aac, Some(6)));
+    caps["audio_convert"] = json!([]);
+    assert_eq!(converted(caps, &file("truehd", 8)), (AudioCodec::Aac, Some(6)));
+    assert_eq!(converted(xbox(), &file("flac", 2)).0, AudioCodec::Aac);
+    // Names in any case; left out, or in a version 1 report, as before.
+    let mut caps = xbox();
+    caps["audio_convert"] = json!(["EAC3", "opus"]);
+    assert_eq!(converted(caps.clone(), &file("truehd", 8)), (AudioCodec::Eac3, Some(6)));
+    caps.as_object_mut().unwrap().remove("audio_convert");
+    assert_eq!(converted(caps, &file("truehd", 8)), (AudioCodec::Eac3, Some(6)));
+    let mut caps = xbox();
+    caps.as_object_mut().unwrap().remove("caps_version");
+    assert_eq!(converted(caps, &file("truehd", 8)), (AudioCodec::Eac3, Some(6)));
+}
+
 #[test]
 fn ac_3_family_audio_is_copied_into_hls() {
     // Profile 7 is repackaged; its AC-3 track goes along as it is.

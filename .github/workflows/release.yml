@@ -21,6 +21,7 @@ on:
       - apps/tizen/package.json
       - apps/tizen-native/Directory.Build.props
       - apps/webos/appinfo.json
+      - apps/xbox/crates/app/Cargo.toml
       - apps/kodi/plugin.video.pley/addon.xml
       - apps/roku/manifest
   workflow_dispatch:
@@ -163,6 +164,23 @@ jobs:
       release: true
       version: ${{ fromJSON(needs.prepare.outputs.versions || '{}').lg }}
 
+  xbox:
+    name: Xbox
+    needs: prepare
+    if: contains(fromJSON(needs.prepare.outputs.units || '[]'), 'xbox')
+    uses: ./.github/workflows/xbox.yml
+    with:
+      release: true
+      version: ${{ fromJSON(needs.prepare.outputs.versions || '{}').xbox }}
+    # All optional: docs/XBOX.md says what each is for.
+    secrets:
+      XBOX_CERTIFICATE_BASE64: ${{ secrets.XBOX_CERTIFICATE_BASE64 }}
+      XBOX_CERTIFICATE_PASSWORD: ${{ secrets.XBOX_CERTIFICATE_PASSWORD }}
+      XBOX_STORE_TENANT_ID: ${{ secrets.XBOX_STORE_TENANT_ID }}
+      XBOX_STORE_SELLER_ID: ${{ secrets.XBOX_STORE_SELLER_ID }}
+      XBOX_STORE_CLIENT_ID: ${{ secrets.XBOX_STORE_CLIENT_ID }}
+      XBOX_STORE_CLIENT_SECRET: ${{ secrets.XBOX_STORE_CLIENT_SECRET }}
+
   kodi:
     name: Kodi
     needs: prepare
@@ -186,7 +204,7 @@ jobs:
   # publishes, once every unit's build has passed.
   publish:
     name: Publish
-    needs: [prepare, server, desktop, android, samsung, samsung-native, lg, kodi, roku]
+    needs: [prepare, server, desktop, android, samsung, samsung-native, lg, xbox, kodi, roku]
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.units != '[]' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -253,6 +271,8 @@ jobs:
             dist/*.ipk
             dist/*.tpk
             dist/*.wgt
+            dist/*.msixupload
+            dist/*.msixbundle
             dist/*.msi
             dist/*.exe
             dist/*.dmg

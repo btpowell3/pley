@@ -9,6 +9,8 @@ node_modules/
 /apps/tizen/dist
 /apps/webos/dist
 /apps/webos/target
+/apps/xbox/target
+/apps/xbox/out
 /apps/android/.gradle
 /apps/android/.kotlin
 /apps/android/build

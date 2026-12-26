@@ -23,7 +23,7 @@
 //   --commit       commit the files changed, as "<unit>: release X.Y.Z"
 //   --json         the status, or the pending release, as JSON
 //
-// Units: server, desktop, android, samsung, samsung-native, lg, kodi, roku (scripts/version.mjs).
+// Units: server, desktop, android, samsung, samsung-native, lg, xbox, kodi, roku (scripts/version.mjs).
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -133,7 +133,9 @@ export function lowered(root = ROOT) {
  * The release HEAD waits for: every unit whose version isn't the one it had
  * at the last release tag. { since, tag, title, units: [{ unit, title, short,
  * from, to, notes, later }], notes, problems }. A unit's `later` are its commits
- * after its version was set, which its notes may not tell.
+ * after its version was set, which its notes may not tell. A unit added since
+ * that tag waits for no release until its first bump, which links its version
+ * to one.
  */
 export function pending(root = ROOT) {
   const since = lastRelease(root);
@@ -145,13 +147,14 @@ export function pending(root = ROOT) {
     if (from === to) continue;
     const { title, short, changelog } = UNITS[unit];
     const text = read(root, changelog);
+    const tag = linkedTag(text, to);
+    if (from === null && !tag) continue;
     wrong.push(...problems(unit, root).map((p) => `${unit}: ${p}`));
     const down = wentDown(unit, from, to);
     if (down) wrong.push(down);
     if (findSection(text, "Unreleased")?.body) {
       wrong.push(`${changelog} has entries under Unreleased, which would ship in ${unit} ${to} without being in its notes: move them under ${to}`);
     }
-    const tag = linkedTag(text, to);
     if (!RELEASE_TAG.test(tag ?? "")) wrong.push(`${changelog} doesn't link ${to} to a release-<date> tag: bump ${unit} with scripts/release.mjs`);
     let body = "";
     try {

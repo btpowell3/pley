@@ -1,0 +1,13 @@
+[package]
+name = "pley-demux"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Pley for Xbox: reads videos and songs (Matroska, MP4, MPEG-TS, AVI, MPEG-PS, HLS) into samples for the console's decoders"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+dolby_vision = { version = "3.4.0", default-features = false }
+memchr = "2.8.4"
+miniz_oxide = "0.9.1"

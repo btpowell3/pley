@@ -25,13 +25,19 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
         with:
           command: check advisories
-      # Pley for LG TV and Pley Desktop are workspaces of their own, each
-      # with its own Cargo.lock.
+      # Pley for LG TV, Pley for Xbox and Pley Desktop are workspaces of
+      # their own, each with its own Cargo.lock.
       - name: Pley for LG TV's crates
         if: ${{ !cancelled() }}
         uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
         with:
           manifest-path: apps/webos/Cargo.toml
+          command: check advisories
+      - name: Pley for Xbox's crates
+        if: ${{ !cancelled() }}
+        uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          manifest-path: apps/xbox/Cargo.toml
           command: check advisories
       - name: Pley Desktop's crates
         if: ${{ !cancelled() }}

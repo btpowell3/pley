@@ -1524,16 +1524,17 @@ impl From<GrantRow> for AppGrant {
 /// What an app's grant was last used from, by the User-Agent of its token
 /// requests. Pley's apps say "pleyAndroid/1.0 (Android 15)",
 /// "pleyKodi/0.1.0 (Kodi 21.2; Windows)", "pleyRoku/0.1.0 (Roku OS 14.5;
-/// Roku Ultra)", "pleyLG/0.1.0 (webOS 23; OLED65C3PUA)",
-/// "pleyApple/0.1.0 (iPadOS 16.7; iPad)" or "pleyHomeAssistant/0.1.0 (Home
-/// Assistant 2026.11.0)": the row names the app already, so the platform it
-/// gives in brackets.
+/// Roku Ultra)", "pleyLG/0.1.0 (webOS 23; OLED65C3PUA)", "pleyXbox/0.1.0
+/// (Xbox OS 10.0.26100; Xbox Series X)", "pleyApple/0.1.0 (iPadOS 16.7;
+/// iPad)" or "pleyHomeAssistant/0.1.0 (Home Assistant 2026.11.0)": the row
+/// names the app already, so the platform it gives in brackets.
 fn grant_device(user_agent: &str) -> String {
     let apps = [
         ("pleyAndroid/", "Android"),
         ("pleyKodi/", "Kodi"),
         ("pleyRoku/", "Roku"),
         ("pleyLG/", "webOS"),
+        ("pleyXbox/", "Xbox"),
         ("pleyApple/", "Apple"),
         ("pleyHomeAssistant/", "Home Assistant"),
     ];
@@ -1643,6 +1644,9 @@ mod tests {
         assert_eq!(grant_device("pleyKodi/0.1.0 (Kodi 21.2; Windows)"), "Kodi 21.2; Windows");
         assert_eq!(grant_device("pleyLG/0.1.0 (webOS 23; OLED65C3PUA)"), "webOS 23; OLED65C3PUA");
         assert_eq!(grant_device("pleyLG/0.1.0"), "webOS");
+        let xbox = "pleyXbox/0.1.0 (Xbox OS 10.0.26100; Xbox Series X)";
+        assert_eq!(grant_device(xbox), "Xbox OS 10.0.26100; Xbox Series X");
+        assert_eq!(grant_device("pleyXbox/0.1.0"), "Xbox");
         let home_assistant = "pleyHomeAssistant/0.1.0 (Home Assistant 2026.11.0)";
         assert_eq!(grant_device(home_assistant), "Home Assistant 2026.11.0");
         assert_eq!(grant_device("pleyHomeAssistant/0.1.0"), "Home Assistant");

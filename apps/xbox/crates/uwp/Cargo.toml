@@ -1,0 +1,69 @@
+[package]
+name = "pley-uwp"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Pley for Xbox: the console's side of the app, its window, controller, display and player"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+pley-base = { path = "../../../webos/crates/base" }
+pley-core = { path = "../../../webos/crates/core" }
+pley-i18n = { path = "../../../webos/crates/i18n" }
+pley-platform = { path = "../../../webos/crates/platform", default-features = false }
+pley-d3d = { path = "../d3d" }
+pley-demux = { path = "../demux" }
+log = "0.4.29"
+# `implement` names it.
+windows-core = "0.62.2"
+windows-collections = "0.3.2"
+windows-numerics = "0.3.1"
+windows = { version = "0.62.2", features = [
+    "ApplicationModel_Core",
+    "Devices_Enumeration",
+    "Devices_Input",
+    "Foundation",
+    "Foundation_Collections",
+    "Foundation_Numerics",
+    "Graphics",
+    "Graphics_Display",
+    "Graphics_Display_Core",
+    "Media",
+    "Media_Core",
+    "Media_MediaProperties",
+    "Media_Playback",
+    "Networking",
+    "Networking_Connectivity",
+    "Security_Cryptography",
+    "Security_Cryptography_DataProtection",
+    "Storage",
+    "Storage_FileProperties",
+    "Storage_Search",
+    "Storage_Streams",
+    "System",
+    "System_Display",
+    "System_Profile",
+    "System_UserProfile",
+    "UI_Composition",
+    "UI_Core",
+    "UI_Input",
+    "UI_ViewManagement",
+    "Win32_Foundation",
+    "Win32_Gaming",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dxgi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+    "Win32_System_WinRT_Composition",
+    "Win32_System_Ole",
+    "Win32_System_Variant",
+    "Win32_UI_Accessibility",
+] }
+
+[dev-dependencies]
+# The tests ask whether there is a sound output.
+windows = { version = "0.62.2", features = ["Media_Devices"] }
+pley-local = { path = "../../../webos/crates/local" }
