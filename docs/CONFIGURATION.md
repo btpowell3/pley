@@ -40,6 +40,36 @@ the new one (or reads it from standard input) and turns that account's
 two-step sign-in off; on a server that requires it, it is set up again at
 the next sign-in.
 
+## Mixed libraries
+
+To browse movies and TV shows together, go to **Settings → Libraries**
+and choose **Mixed library** when adding a library or editing a video
+library. **Automatic** lets a folder hold both. For example, one
+Documentaries folder can hold all three of these files:
+
+```text
+Documentaries/
+  Ocean (2020).mkv
+  Shore S01E01.strm
+  Water/Season 02/01.mkv
+```
+
+Pley recognizes episodes by season folders inside a show's folder, season
+and episode numbers such as `S01E01` or `1x02`, and a show's `tvshow.nfo`
+when reading NFO files is on. It treats other videos as movies. A year or a
+number alone doesn't identify an episode. The usual [settings for .strm files](#strm-files)
+apply.
+
+For a folder that holds only one kind, choose **Movies** or **TV Shows**
+to use that type for every title. Existing folders keep their type when
+you turn on **Mixed library**. Folders cannot contain one another. Saving
+changes to folders or their types scans the library.
+
+**Movies and shows** lists films alongside series with their seasons and
+episodes. **Folders** follows the folders of the videos you can see.
+**Playlists** shows your playlists with videos from the library and its
+smart playlists. Opening one shows the whole playlist.
+
 ## Options
 
 Options come from command-line flags, `PLEY_*` environment variables, or

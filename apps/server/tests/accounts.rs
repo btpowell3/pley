@@ -1207,3 +1207,43 @@ async fn label_rules_are_kept_and_shown_to_administrators_only() {
     let ann = user_named(&app, &admin, "ann").await;
     assert_eq!((ann["show_labels"].clone(), ann["hide_labels"].clone()), (json!(["Kids OK"]), json!(["Horror"])));
 }
+
+/// Signing in where someone is signed in already ends the session its cookie
+/// had: the new cookie takes its place, and nothing would sign it out.
+#[tokio::test]
+async fn signing_in_again_ends_the_browsers_session() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.user(&admin, "bob", json!({})).await;
+    let (origin, host) = (("origin", "http://nas:7539"), ("host", "nas:7539"));
+    let sign_in = |username: &'static str, password: &'static str, cookie: String| {
+        let app = &app;
+        async move {
+            let body = json!({"username": username, "password": password});
+            let headers = [origin, host, ("cookie", cookie.as_str())];
+            app.call(Method::POST, "/api/auth/login", None, Some(body), &headers).await
+        }
+    };
+    let cookie_of =
+        |reply: &Reply| reply.headers[header::SET_COOKIE].to_str().unwrap().split(';').next().unwrap().to_owned();
+    let signed_in = |cookie: String| {
+        let app = &app;
+        async move { app.call(Method::GET, "/api/auth/me", None, None, &[host, ("cookie", &cookie)]).await.status }
+    };
+
+    let first = cookie_of(&sign_in("admin", "secret-one", String::new()).await);
+    // A wrong password ends nothing.
+    let refused = sign_in("bob", "nope", first.clone()).await;
+    assert_eq!(refused.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(signed_in(first.clone()).await, StatusCode::OK);
+    // As oneself again, among the page's other cookies.
+    let second = cookie_of(&sign_in("admin", "secret-one", format!("theme=dark; {first}")).await);
+    assert_eq!(signed_in(first).await, StatusCode::UNAUTHORIZED);
+    assert_eq!(signed_in(second.clone()).await, StatusCode::OK);
+    // As someone else.
+    let bobs = cookie_of(&sign_in("bob", "test-pass-1", second.clone()).await);
+    assert_eq!(signed_in(second).await, StatusCode::UNAUTHORIZED);
+    assert_eq!(signed_in(bobs).await, StatusCode::OK);
+    // Another device's session, in a header, stays.
+    assert_eq!(app.get("/api/auth/me", &admin).await.status, StatusCode::OK);
+}

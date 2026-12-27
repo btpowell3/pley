@@ -75,6 +75,11 @@ static SXXEYY: LazyLock<Regex> = LazyLock::new(|| {
 });
 static NXNN: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(?:^|[^a-z0-9])(\d{1,2})x(\d{2,3})(?:[^0-9]|$)").unwrap());
+/// A film's year right after its title: ` (2018)`, `.2018.`. After a dash
+/// it is an episode's title (`1x05 - 1969`).
+static FILM_YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[ ._]*\(?(?:19|20)\d{2}\b").unwrap());
+/// `S21` and more words after it.
+static SHORT_SEASON_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^s[ ._-]*\d{1,4}\b.*\p{L}").unwrap());
 static DATE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b((?:19|20)\d{2})[-._ ](\d{2})[-._ ](\d{2})\b").unwrap());
 static EP_ONLY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(?:^|[^a-z0-9])(?:e|ep|episode)[ ._-]*(\d{1,4})(?:[^0-9]|$)").unwrap());
@@ -385,6 +390,35 @@ pub fn show_dir(path: &Path, root: &Path) -> Option<PathBuf> {
     let comps = rel_components(path, root);
     let first = comps.first().filter(|_| comps.len() >= 2)?;
     season_from_dir(first).is_none().then(|| root.join(first))
+}
+
+/// Only an explicit season and episode identifies a loose episode in a
+/// mixed folder. Dates, years and bare numbers also occur in movie names.
+pub(super) fn episode_prefix(stem: &str) -> Option<String> {
+    let stem = strip_brackets(stem);
+    if let Some(m) = [&*SEASON_EPISODE, &*SXXEYY].into_iter().find_map(|re| re.find(&stem)) {
+        return Some(title_and_year(&stem[..m.start()]).0);
+    }
+    let found = NXNN.captures(&stem)?;
+    let prefix = title_and_year(&stem[..found.get(0)?.start()]).0;
+    // `10x10 (2018)` is a film: the numbers are its whole title.
+    let film = prefix.is_empty() && FILM_YEAR.is_match(&stem[found.get(2)?.end()..]);
+    (!film).then_some(prefix)
+}
+
+/// Whether a folder in a show's or a group's, named as a season's is, is a
+/// film's (`S21 The Khmer Rouge (2003)`): its name says more than the
+/// season, releases' tags aside, with a year or as its file `stem` does, and
+/// the file has no episode's number.
+pub(super) fn film_like_season(folder: &str, stem: &str) -> bool {
+    let (name, year) = title_and_year(folder);
+    let numbered = || {
+        let clean = strip_brackets(stem);
+        EP_ONLY.is_match(&clean) || ANIME.is_match(&stem.replace('_', " ")) || LEADING_NUMBER.is_match(clean.trim())
+    };
+    SHORT_SEASON_WORDS.is_match(&name)
+        && (year.is_some() || normalize_key(&title_and_year(stem).0) == normalize_key(&name))
+        && !numbered()
 }
 
 pub fn parse_episode(path: &Path, root: &Path) -> EpisodeName {

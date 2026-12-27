@@ -44,7 +44,7 @@ export function keepView(key: string, view: string) {
 }
 
 /** A library page's tabs; "library" is the one an address without `tab` shows. */
-export type LibraryTab = "recommended" | "library" | "collections";
+export type LibraryTab = "recommended" | "library" | "collections" | "folders" | "playlists";
 
 /**
  * Where this browser keeps the tab profile `userId` was last on in library
@@ -55,13 +55,13 @@ export const tabStorageKey = (userId: number, libraryId: number) => `pley.librar
 /** The tab an address shows. */
 export function tabOf(params: URLSearchParams): LibraryTab {
   const tab = params.get("tab");
-  return tab === "recommended" || tab === "collections" ? tab : "library";
+  return tab === "recommended" || tab === "collections" || tab === "folders" || tab === "playlists" ? tab : "library";
 }
 
 /** The tab the library at `key` was last on; `null` when none (or not one of the tabs) was kept. */
 export function leftTab(key: string): LibraryTab | null {
   const value = getStored<unknown>(key, null);
-  return value === "recommended" || value === "library" || value === "collections" ? value : null;
+  return value === "recommended" || value === "library" || value === "collections" || value === "folders" || value === "playlists" ? value : null;
 }
 
 /** Remembers that the library at `key` is on `tab`. */

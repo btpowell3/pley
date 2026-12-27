@@ -140,6 +140,10 @@ pub struct Extra {
 
 #[derive(Debug, Clone)]
 pub struct FoundFile {
+    pub(super) kind: LibraryKind,
+    /// A show inside a grouping folder can be named relative to that
+    /// folder. Drive checks always use the actual library root.
+    pub(super) naming_root: Option<PathBuf>,
     pub path: PathBuf,
     pub root: PathBuf,
     pub size: i64,
@@ -149,6 +153,12 @@ pub struct FoundFile {
     /// The device it is on (what a link leads to), where that can be read:
     /// see [`folder_id`].
     pub device: Option<i64>,
+}
+
+impl FoundFile {
+    pub(super) fn naming_root(&self) -> &Path {
+        self.naming_root.as_deref().unwrap_or(&self.root)
+    }
 }
 
 /// Whether `path` is bonus material: inside a bonus folder below `root`, or
@@ -887,6 +897,8 @@ impl<'a> Walker<'a> {
         }
         let root = &self.roots[folder.root];
         let file = FoundFile {
+            kind: self.kind,
+            naming_root: None,
             root: root.clone(),
             size: meta.len() as i64,
             mtime: meta.modified().map(system_time_secs).unwrap_or(0),
@@ -1067,6 +1079,8 @@ mod tests {
                     continue;
                 }
                 out.media.push(FoundFile {
+                    kind,
+                    naming_root: None,
                     path: path.to_path_buf(),
                     root: root.clone(),
                     size: meta.len() as i64,

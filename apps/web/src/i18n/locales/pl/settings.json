@@ -407,9 +407,13 @@
     "description": "Foldery z filmami, serialami i muzyką, które obserwuje Pley.",
     "sharedOrder": "Wszyscy widzą je w tej kolejności, chyba że ustawią własną.",
     "items": {
+      "mixed_one": "{{count, number}} tytuł",
       "movies_one": "{{count, number}} film",
+      "mixed_few": "{{count, number}} tytuły",
       "movies_few": "{{count, number}} filmy",
+      "mixed_many": "{{count, number}} tytułów",
       "movies_many": "{{count, number}} filmów",
+      "mixed_other": "{{count, number}} tytułu",
       "movies_other": "{{count, number}} filmu",
       "shows_one": "{{count, number}} serial",
       "shows_few": "{{count, number}} seriale",
@@ -450,6 +454,11 @@
     "deleteMessage": "Biblioteka <name>{{name}}</name> i jej historia oglądania zostaną usunięte z serwera Pley. Twoje pliki multimedialne pozostaną nienaruszone.",
     "deleted": "Usunięto „{{name}}”",
     "kinds": {
+      "mixed": {
+        "label": "Biblioteka mieszana",
+        "layout": "Wykrywaj filmy i seriale w jednym folderze lub wybierz typ dla każdego folderu.",
+        "defaultName": "Biblioteka mieszana"
+      },
       "movies": {
         "label": "Filmy",
         "layout": "Tytuł filmu (Rok)/Tytuł filmu (Rok).mkv",
@@ -484,6 +493,8 @@
       "browse": "Przeglądaj…",
       "removePath": "Usuń {{path}}",
       "typePath": "…lub wpisz ścieżkę folderu",
+      "auto": "Automatycznie",
+      "folderKind": "Typ zawartości folderu {{path}}",
       "folderPath": "Ścieżka folderu",
       "layout": "Zalecany układ: <path>{{layout}}</path>",
       "tmdbCollections": "Twórz kolekcje z TMDB",

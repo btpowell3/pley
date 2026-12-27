@@ -396,6 +396,8 @@ mod tests {
         let known = drives(&["/m/nas", "/m/nas/more"]);
         let with = |media: &[&str], there: &[&str]| {
             let media = media.iter().map(|path| super::super::walk::FoundFile {
+                kind: super::super::LibraryKind::Movies,
+                naming_root: None,
                 path: path.into(),
                 root: "/m".into(),
                 size: 1,

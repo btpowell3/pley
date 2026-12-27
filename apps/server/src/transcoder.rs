@@ -43,6 +43,37 @@ pub enum TranscoderError {
     Http(#[from] reqwest::Error),
 }
 
+/// How much of a subtitle track the transcoder answered with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Extent {
+    /// What it has read so far: it goes on reading.
+    SoFar,
+    Whole,
+    /// What could be read of the file before a read error: all there is for
+    /// now, and not to be kept, as the file is read again later.
+    CutShort,
+}
+
+impl Extent {
+    /// As an answer's `headers` say it. A transcoder from before partial
+    /// answers says nothing: it only answers when done.
+    fn of(headers: &reqwest::header::HeaderMap) -> Self {
+        let says = |name: &str, value: &[u8]| headers.get(name).is_some_and(|v| v.as_bytes() == value);
+        if says(SUBTITLES_COMPLETE_HEADER, b"0") {
+            Extent::SoFar
+        } else if says("cache-control", b"no-store") {
+            Extent::CutShort
+        } else {
+            Extent::Whole
+        }
+    }
+
+    /// Whether there is no more to ask for.
+    pub fn is_complete(self) -> bool {
+        self != Extent::SoFar
+    }
+}
+
 impl TranscoderError {
     /// The transcoder no longer knows the job (it restarted or expired the
     /// job). Other 404s (segment out of range, missing input) are not this.
@@ -378,7 +409,7 @@ impl Transcoder {
     }
 
     /// A picture track's Matroska ([`Transcoder::subtitle_matroska`]) as far
-    /// as it has been copied, and whether that is all of it: the transcoder
+    /// as it has been copied, and how far that is: the transcoder
     /// goes on copying after answering, from around `from_ms` (where the
     /// player is) first when this request starts the copy; `media` (the
     /// file's, when the track is in it) spares it a probe. It answers within
@@ -391,21 +422,21 @@ impl Transcoder {
         from_ms: Option<i64>,
         media: Option<MediaInfo>,
         rest: bool,
-    ) -> TranscoderResult<(Bytes, bool)> {
+    ) -> TranscoderResult<(Bytes, Extent)> {
         of_its_kind(path).await?;
         let req = SubtitleRequest { path: path.to_owned(), stream_index, partial: true, from_ms, media, rest };
         let resp = self.post("/v1/subtitles/mks", &req, Duration::from_secs(90)).await?;
-        let complete = resp.headers().get(SUBTITLES_COMPLETE_HEADER).is_none_or(|v| v.as_bytes() != b"0");
-        Ok((whole(resp).await?, complete))
+        let extent = Extent::of(resp.headers());
+        Ok((whole(resp).await?, extent))
     }
 
     /// An embedded track's subtitles as far as they have been pulled out of
-    /// the file, and whether that is all of them (the transcoder goes on
+    /// the file, and how far that is (the transcoder goes on
     /// pulling them out after answering). The transcoder answers within a
     /// few seconds: with all of them when they are out by then (as a rule
     /// for a Matroska file, read through its Cues), else with those found so
     /// far.
-    pub async fn subtitles_so_far(&self, path: &str, stream_index: i64) -> TranscoderResult<(String, bool)> {
+    pub async fn subtitles_so_far(&self, path: &str, stream_index: i64) -> TranscoderResult<(String, Extent)> {
         of_its_kind(path).await?;
         let req = SubtitleRequest {
             path: path.to_owned(),
@@ -414,9 +445,8 @@ impl Transcoder {
             ..Default::default()
         };
         let resp = self.post("/v1/subtitles", &req, Duration::from_secs(60)).await?;
-        // A transcoder from before partial answers only answers when done.
-        let complete = resp.headers().get(SUBTITLES_COMPLETE_HEADER).is_none_or(|v| v.as_bytes() != b"0");
-        Ok((whole_text(resp).await?, complete))
+        let extent = Extent::of(resp.headers());
+        Ok((whole_text(resp).await?, extent))
     }
 
     pub async fn request_keyframes(&self, path: &str) -> TranscoderResult<()> {

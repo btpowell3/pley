@@ -54,12 +54,35 @@ const OVERLAY: &[u8] = b"overlay";
 /// Whether a picture carries Kometa's overlay mark.
 pub fn has_overlay_mark(bytes: &[u8]) -> bool {
     use image::ImageDecoder;
+    let marks = |chunk: &[u8]| exif_text(chunk, OVERLAY_TAG).is_some_and(|text| text == OVERLAY);
+    if image::guess_format(bytes).is_ok_and(|format| format == image::ImageFormat::WebP) {
+        return webp_exif(bytes).is_some_and(marks);
+    }
     let exif = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .ok()
         .and_then(|reader| reader.into_decoder().ok())
         .and_then(|mut decoder| decoder.exif_metadata().ok().flatten());
-    exif.is_some_and(|chunk| exif_text(&chunk, OVERLAY_TAG).is_some_and(|text| text == OVERLAY))
+    exif.is_some_and(|chunk| marks(&chunk))
+}
+
+/// The EXIF chunk of a WebP, as far as the file has it. The decoder reserves
+/// the size the chunk says it has before it reads it, 4 GB at most, which a
+/// few bytes can claim and which ends the server where the system refuses.
+fn webp_exif(bytes: &[u8]) -> Option<&[u8]> {
+    // Chunks follow `RIFF`, the file's size and `WEBP`: a name, a size, and
+    // as many bytes, an odd count filled up with one more.
+    let mut at: usize = 12;
+    loop {
+        let (name, size) = bytes.get(at..at.checked_add(8)?)?.split_at(4);
+        let size = usize::try_from(u32::from_le_bytes(size.try_into().ok()?)).ok()?;
+        let start = at + 8;
+        let end = start.checked_add(size)?;
+        if name == b"EXIF" {
+            return bytes.get(start..end);
+        }
+        at = end.checked_add(size % 2)?;
+    }
 }
 
 /// An EXIF chunk with Kometa's overlay mark alone, for a picture that had it.
@@ -566,5 +589,37 @@ mod tests {
         chunk[11] = 0xBD;
         assert_eq!(exif_text(&chunk, OVERLAY_TAG), None);
         assert_eq!(exif_text(b"II*\0\xff\xff\xff\xff", OVERLAY_TAG), None, "a directory past the end");
+    }
+
+    /// In a WebP too, after its other chunks, and never by the size a chunk
+    /// only says it has.
+    #[test]
+    fn a_webps_overlay_mark_is_read_as_far_as_the_file_goes() {
+        let chunk = |name: &[u8; 4], data: &[u8]| {
+            let size = u32::try_from(data.len()).unwrap().to_le_bytes();
+            [&name[..], &size, data, if data.len() % 2 == 1 { b"\0" } else { b"" }].concat()
+        };
+        let webp = |chunks: &[Vec<u8>]| {
+            let chunks = chunks.concat();
+            [b"RIFF", &u32::try_from(chunks.len() + 4).unwrap().to_le_bytes()[..], b"WEBP", &chunks].concat()
+        };
+        let mut plain = Cursor::new(Vec::new());
+        image::RgbImage::from_pixel(8, 8, image::Rgb([1, 2, 3]))
+            .write_to(&mut plain, image::ImageFormat::WebP)
+            .unwrap();
+        let picture = plain.into_inner().split_off(12);
+        // The extended header (EXIF, 8 by 8), an odd chunk, the picture.
+        let head = chunk(b"VP8X", &[8, 0, 0, 0, 7, 0, 0, 7, 0, 0]);
+        let odd = chunk(b"ABCD", b"odd");
+        let marked = webp(&[head.clone(), odd.clone(), picture.clone(), chunk(b"EXIF", &overlay_exif())]);
+        assert!(decode(&marked).is_ok(), "a picture other readers take");
+        assert!(has_overlay_mark(&marked));
+        assert!(!has_overlay_mark(&webp(&[head.clone(), odd, picture.clone()])));
+
+        let mut claims = webp(&[head, picture, chunk(b"EXIF", b"")]);
+        let size = claims.len() - 4;
+        claims[size..].copy_from_slice(&(u32::MAX - 16).to_le_bytes());
+        assert!(!has_overlay_mark(&claims));
+        assert!(!has_overlay_mark(b"RIFF\0\0\0\0WEBP"));
     }
 }

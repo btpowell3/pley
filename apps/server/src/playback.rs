@@ -1695,7 +1695,7 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
     let audio_is_default = match (audio, default_audio) {
         (Some(a), Some(d)) => a.index == d.index,
         _ => true,
-    } || (v2 && caps.audio_track_switching == Some(true));
+    } || ((v2 || req.api == Api::Jellyfin) && caps.audio_track_switching == Some(true));
     if !audio_is_default {
         reasons.push("Audio track switching not supported.".into());
     }

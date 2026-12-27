@@ -405,7 +405,9 @@
     "description": "Ordner, die Pley auf Filme, Serien und Musik überwacht.",
     "sharedOrder": "Alle sehen sie in dieser Reihenfolge, sofern sie sie nicht selbst sortieren.",
     "items": {
+      "mixed_one": "{{count, number}} Titel",
       "movies_one": "{{count, number}} Film",
+      "mixed_other": "{{count, number}} Titel",
       "movies_other": "{{count, number}} Filme",
       "shows_one": "{{count, number}} Serie",
       "shows_other": "{{count, number}} Serien",
@@ -440,6 +442,11 @@
     "deleteMessage": "<name>{{name}}</name> und der zugehörige Wiedergabeverlauf werden aus Pley entfernt. Deine Mediendateien bleiben unberührt.",
     "deleted": "„{{name}}“ gelöscht",
     "kinds": {
+      "mixed": {
+        "label": "Gemischte Mediathek",
+        "layout": "Filme und Serien im selben Ordner automatisch erkennen oder für jeden Ordner einen Typ wählen.",
+        "defaultName": "Gemischte Mediathek"
+      },
       "movies": {
         "label": "Filme",
         "layout": "Filmname (Jahr)/Filmname (Jahr).mkv",
@@ -474,6 +481,8 @@
       "browse": "Durchsuchen…",
       "removePath": "{{path}} entfernen",
       "typePath": "…oder einen Ordnerpfad eingeben",
+      "auto": "Automatisch",
+      "folderKind": "Typ für {{path}}",
       "folderPath": "Ordnerpfad",
       "layout": "Empfohlene Struktur: <path>{{layout}}</path>",
       "tmdbCollections": "Sammlungen aus TMDB erstellen",

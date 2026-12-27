@@ -475,7 +475,11 @@
     "arrangeRows": "Arrange Home"
   },
   "library": {
+    "playlistHint": "Add a movie or episode from this library to a playlist to see it here.",
     "tabs": {
+      "folders": "Folders",
+      "mixed": "Movies and shows",
+      "playlists": "Playlists",
       "recommended": "recommended",
       "library": "library",
       "collections": "collections"
@@ -497,7 +501,9 @@
       "bitrate": "Bitrate"
     },
     "count": {
+      "mixed_one": "{{count, number}} title",
       "movies_one": "{{count, number}} movie",
+      "mixed_other": "{{count, number}} titles",
       "movies_other": "{{count, number}} movies",
       "shows_one": "{{count, number}} show",
       "shows_other": "{{count, number}} shows",
@@ -509,7 +515,9 @@
       "albums_other": "{{count, number}} albums"
     },
     "countOf": {
+      "mixed_one": "{{shown, number}} of {{count, number}} title",
       "movies_one": "{{shown, number}} of {{count, number}} movie",
+      "mixed_other": "{{shown, number}} of {{count, number}} titles",
       "movies_other": "{{shown, number}} of {{count, number}} movies",
       "shows_one": "{{shown, number}} of {{count, number}} show",
       "shows_other": "{{shown, number}} of {{count, number}} shows",
@@ -519,6 +527,7 @@
       "audiobooks_other": "{{shown, number}} of {{count, number}} books"
     },
     "all": {
+      "mixed": "All titles",
       "movies": "All movies",
       "shows": "All shows",
       "audiobooks": "All books"

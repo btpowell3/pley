@@ -18,6 +18,7 @@ use crate::db::Db;
 use crate::library::{LibraryKind, LibraryRow};
 use crate::people::{Credit, Role};
 use crate::state::AppState;
+use crate::streams::{self, Defaults, Selection, StreamPreference};
 
 /// Jellyfin's ticks: 100 ns.
 pub const TICKS_PER_MS: i64 = 10_000;
@@ -120,15 +121,20 @@ pub fn kind_of_type(name: &str) -> Option<&'static str> {
 }
 
 /// A library's collection type.
-pub fn collection_type(lib: &LibraryRow) -> &'static str {
-    match lib.kind() {
+pub fn collection_type(lib: &LibraryRow) -> Option<&'static str> {
+    // Jellyfin omits CollectionType for a mixed view. The value "mixed"
+    // is a creation option, not a collection type in client SDKs.
+    if lib.is_mixed() {
+        return None;
+    }
+    Some(match lib.kind() {
         LibraryKind::Movies => "movies",
         LibraryKind::Shows => "tvshows",
         LibraryKind::Music => "music",
         // Jellyfin's own; the API lists no audiobook library (see
         // `AuthUser::audiobooks`).
         LibraryKind::Audiobooks => "books",
-    }
+    })
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -373,7 +379,7 @@ impl Item {
             sort_name: Some(lib.name.to_lowercase()),
             is_folder: true,
             kind: "CollectionFolder",
-            collection_type: Some(collection_type(lib)),
+            collection_type: collection_type(lib),
             media_type: "Unknown",
             location_type: Some("FileSystem"),
             play_access: Some("Full"),
@@ -435,9 +441,45 @@ pub struct Batch {
     /// one's largest sheet, when the list asked for them.
     previews: HashMap<i64, (TrickplayInfo, u64)>,
     fields: Fields,
+    /// The tracks the user's choices start each title with, when the list
+    /// asked for media sources.
+    tracks: Tracks,
     /// The token for other apps the list is for, which its media sources'
     /// ids stand for ([`super::ids::Ids::source`]).
     token_id: i64,
+}
+
+/// What a user's files start with: the tracks chosen for a title, else the
+/// account's audio and subtitle settings ([`crate::streams`]), as in Pley's
+/// own apps.
+#[derive(Default)]
+pub struct Tracks {
+    defaults: Defaults,
+    /// By [`streams::scope`]: the show for episodes, else the title.
+    chosen: HashMap<i64, StreamPreference>,
+}
+
+impl Tracks {
+    pub async fn load(db: &Db, user_id: i64, rows: &[ItemRow]) -> sqlx::Result<Tracks> {
+        let scopes: Vec<i64> = rows.iter().map(streams::scope).collect();
+        Ok(Tracks {
+            defaults: streams::defaults(db, user_id).await?,
+            chosen: streams::load_all(db, user_id, &scopes).await?,
+        })
+    }
+
+    /// The tracks of a file of `row` to start with. `audio` is `None` for
+    /// the one the file starts with anyway.
+    pub fn of(&self, row: &ItemRow, streams: &[Probed]) -> Selection {
+        streams::resolve(self.chosen.get(&streams::scope(row)), &self.defaults, streams, None)
+    }
+
+    /// [`Self::of`] with audio track `index`: whether subtitles are wanted
+    /// may depend on its language.
+    pub fn with_audio(&self, row: &ItemRow, streams: &[Probed], index: i64) -> Selection {
+        let heard = |s: &&Probed| s.kind != StreamKind::Audio || s.index == index;
+        self.of(row, &streams.iter().filter(heard).cloned().collect::<Vec<_>>())
+    }
 }
 
 impl Batch {
@@ -457,7 +499,8 @@ impl Batch {
             rows.iter().filter(|r| matches!(r.kind.as_str(), "movie" | "show")).map(|r| r.id).collect();
         let extras_count = if fields.media_sources { count_extras(db, &titles).await? } else { HashMap::new() };
         let previews = if fields.trickplay { previews(state, rows, &files).await } else { HashMap::new() };
-        Ok(Batch { extras, files, people, favorites, extras_count, previews, fields, token_id })
+        let tracks = if fields.media_sources { Tracks::load(db, user_id, rows).await? } else { Tracks::default() };
+        Ok(Batch { extras, files, people, favorites, extras_count, previews, fields, tracks, token_id })
     }
 
     /// The first file of an item, which plays unless a client picks another.
@@ -758,7 +801,7 @@ pub fn build(jellyfin: &Jellyfin, row: &ItemRow, batch: &Batch) -> Item {
         item.has_subtitles = Some(streams.iter().any(|s| s.kind == StreamKind::Subtitle));
         if fields.media_sources {
             let sources: Vec<MediaSource> =
-                files.iter().map(|f| media_source(jellyfin, row, f, files, batch.token_id)).collect();
+                files.iter().map(|f| media_source(jellyfin, row, f, files, &batch.tracks, batch.token_id)).collect();
             item.media_streams = sources.first().map(|s| s.media_streams.clone());
             item.media_sources = Some(sources);
         }
@@ -1126,18 +1169,28 @@ pub fn stream(jellyfin: &Jellyfin, row: &ItemRow, source: &str, s: &Probed) -> S
     }
 }
 
+/// Whether stream `index` is a subtitle track of pictures, which a client
+/// that can't draw them has burned into the video.
+pub fn is_picture_subtitle(streams: &[Probed], index: i64) -> bool {
+    streams.iter().any(|s| s.index == index && s.kind == StreamKind::Subtitle && s.text_based == Some(false))
+}
+
 /// A file of an item as a media source, played as it is unless a client's
 /// device profile says otherwise ([`super::playback`]). `versions` are the
-/// item's files, this one among them.
+/// item's files, this one among them. `tracks` says which it starts with,
+/// but for picture subtitles: a client that asks for the one it is shown here
+/// has it burned in, and `PlaybackInfo` says when that isn't needed.
 pub fn media_source(
     jellyfin: &Jellyfin,
     row: &ItemRow,
     file: &FileRow,
     versions: &[FileRow],
+    tracks: &Tracks,
     token_id: i64,
 ) -> MediaSource {
     let id = jellyfin.ids.source(file.id, token_id);
     let streams = file.streams();
+    let start = tracks.of(row, &streams);
     let default_audio = streams
         .iter()
         .find(|s| s.kind == StreamKind::Audio && s.default)
@@ -1187,7 +1240,7 @@ pub fn media_source(
         transcoding_sub_protocol: "http",
         transcoding_url: None,
         transcoding_container: None,
-        default_audio_stream_index: default_audio,
-        default_subtitle_stream_index: None,
+        default_audio_stream_index: start.audio.or(default_audio),
+        default_subtitle_stream_index: start.subtitle.filter(|index| !is_picture_subtitle(&streams, *index)),
     }
 }

@@ -665,7 +665,15 @@ mod tests {
             .unwrap();
         assert_eq!(
             again,
-            ["/m/hdr10.mkv", "/m/hdr10plus.mkv", "/m/hlg.mkv", "/m/sdr 10-bit.mkv", "/m/no range or depth.mkv"]
+            [
+                "/m/hdr10.mkv",
+                "/m/hdr10plus.mkv",
+                "/m/hlg.mkv",
+                "/m/sdr 10-bit.mkv",
+                "/m/no range or depth.mkv",
+                // By a later migration: it may only have been out of reach.
+                "/m/unreadable.mkv"
+            ]
         );
         db.close().await;
     }

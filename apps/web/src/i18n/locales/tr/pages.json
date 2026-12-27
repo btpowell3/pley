@@ -475,7 +475,11 @@
     "arrangeRows": "Ana sayfayı düzenle"
   },
   "library": {
+    "playlistHint": "Bir oynatma listesini burada görmek için listeye bu arşivden bir film veya bölüm ekleyin.",
     "tabs": {
+      "folders": "Klasörler",
+      "mixed": "Filmler ve diziler",
+      "playlists": "Oynatma listeleri",
       "recommended": "önerilenler",
       "library": "kütüphane",
       "collections": "koleksiyonlar"
@@ -497,7 +501,9 @@
       "bitrate": "Bit hızı"
     },
     "count": {
+      "mixed_one": "{{count, number}} içerik",
       "movies_one": "{{count, number}} film",
+      "mixed_other": "{{count, number}} içerik",
       "movies_other": "{{count, number}} film",
       "shows_one": "{{count, number}} dizi",
       "shows_other": "{{count, number}} dizi",
@@ -509,7 +515,9 @@
       "albums_other": "{{count, number}} albüm"
     },
     "countOf": {
+      "mixed_one": "{{shown, number}}/{{count, number}} içerik",
       "movies_one": "{{shown, number}}/{{count, number}} film",
+      "mixed_other": "{{shown, number}}/{{count, number}} içerik",
       "movies_other": "{{shown, number}}/{{count, number}} film",
       "shows_one": "{{shown, number}}/{{count, number}} dizi",
       "shows_other": "{{shown, number}}/{{count, number}} dizi",
@@ -519,6 +527,7 @@
       "audiobooks_other": "{{shown, number}}/{{count, number}} kitap"
     },
     "all": {
+      "mixed": "Tüm içerikler",
       "movies": "Tüm filmler",
       "shows": "Tüm diziler",
       "audiobooks": "Tüm kitaplar"

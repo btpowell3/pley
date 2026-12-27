@@ -720,20 +720,23 @@ impl Scanner {
         let whole = phases.changed.is_none();
 
         let mut phase = Instant::now();
-        if req.metadata && self.metadata.enabled_for(lib.kind()) {
+        let kinds = if lib.is_mixed() { vec![LibraryKind::Movies, LibraryKind::Shows] } else { vec![lib.kind()] };
+        for kind in kinds.into_iter().filter(|&k| req.metadata && self.metadata.enabled_for(k)) {
             self.set_status(&lib, ScanPhase::Metadata, 0, 0);
             let progress = |done: u64, total: u64| self.set_status(&lib, ScanPhase::Metadata, done, total);
             // Titles found nothing for are looked up again as the whole
             // library is scanned, not as each change in it is: some sources
             // answer a request a second.
-            if let Err(err) = self.metadata.refresh_library(&lib, refetch, whole, &progress).await {
+            let mut section = lib.clone();
+            section.kind = kind.as_str().to_owned();
+            if let Err(err) = self.metadata.refresh_library(&section, refetch, whole, &progress).await {
                 tracing::warn!("metadata refresh for library {} failed: {err:#}", lib.id);
             }
             self.events.send(ServerEvent::LibraryChanged { library_id });
         }
         // Copies of a movie matched to the same title (by TMDB, or by their
         // NFO files without it) become one movie.
-        if lib.kind() == LibraryKind::Movies && !self.merges_held.lock().contains(&library_id) {
+        if (lib.kind() == LibraryKind::Movies || lib.is_mixed()) && !self.merges_held.lock().contains(&library_id) {
             match super::merge::same_movies(&self.db, library_id).await {
                 Ok(merged) if !merged.is_empty() => self.events.send(ServerEvent::LibraryChanged { library_id }),
                 Ok(_) => {}
@@ -793,15 +796,20 @@ impl Scanner {
     ) -> anyhow::Result<Option<(Totals, Phases, u64, u64)>> {
         let library_id = lib.id;
         let kind = lib.kind();
+        let folders: HashMap<_, _> = lib.mixed_folders().unwrap_or_default().into_iter().collect();
+        let has_shows = kind == LibraryKind::Shows || !folders.is_empty();
+        let mixed = !folders.is_empty();
+        let read_nfo = self.metadata.read_nfo();
+        let strm_files = self.settings.get().strm_files;
         let roots = lib.paths();
         self.set_status(lib, ScanPhase::Walking, 0, 0);
 
         let mut phase = Instant::now();
         // In a TV library, with the show each episode and bonus material is
         // in (see `super::shows`).
-        let mut existing: Vec<KnownFile> = sqlx::query_as(if kind == LibraryKind::Shows {
+        let mut existing: Vec<KnownFile> = sqlx::query_as(if has_shows {
             "SELECT f.id, f.item_id, f.path, COALESCE(f.link_size, f.size) AS size, f.mtime, f.probed, f.external_subs,
-                    f.duration_ms, CASE i.kind WHEN 'episode' THEN i.grandparent_id WHEN 'extra' THEN i.parent_id END
+                    f.duration_ms, CASE i.kind WHEN 'episode' THEN i.grandparent_id WHEN 'extra' THEN (SELECT id FROM items WHERE id = i.parent_id AND kind = 'show') END
                     AS show_id
                  FROM media_files f JOIN items i ON i.id = f.item_id WHERE f.library_id = ?"
         } else {
@@ -847,6 +855,9 @@ impl Scanner {
                     tracing::info!("library {library_id}: changes went unnoticed");
                     return Ok(None);
                 }
+                if mixed {
+                    super::mixed::classify(&mut walked, &folders, read_nfo, strm_files);
+                }
                 let sidecars = Sidecars::new(std::mem::take(&mut walked.sidecars));
                 let folder_ids: HashMap<PathBuf, super::walk::FolderId> = roots
                     .iter()
@@ -891,12 +902,22 @@ impl Scanner {
 
         let mut to_process = Vec::new();
         let mut unchanged = Vec::new();
+        let mut reclassified = HashMap::new();
         let mut seen = HashSet::new();
         // `.strm` files turned off: left out, so those listed before go.
-        let strm_files = self.settings.get().strm_files;
         for file in walked.media.iter().filter(|f| strm_files || !super::walk::is_strm(&f.path)) {
             let key = path_str(&file.path);
             match existing_by_path.get(key.as_str()) {
+                Some(known)
+                    if mixed
+                        && known.show_id.is_some() != (file.kind == LibraryKind::Shows)
+                        && known.size == file.size
+                        && known.mtime == file.mtime =>
+                {
+                    // A new folder type keeps stream data even if probing is unavailable.
+                    reclassified.insert(key.clone(), known.duration_ms);
+                    to_process.push(file.clone());
+                }
                 Some(known) if !force && known.size == file.size && known.mtime == file.mtime && known.probed => {
                     unchanged.push((known.id, file.path.clone(), known.external_subs.clone()));
                 }
@@ -1044,11 +1065,15 @@ impl Scanner {
         // files of those that go to another show (see `super::shows`).
         let mut placement = super::shows::Placement::default();
         let mut moves = HashMap::new();
-        if kind == LibraryKind::Shows {
+        if has_shows {
             let tvshow_nfo = |path: &Path| path.file_stem().is_some_and(|stem| stem.eq_ignore_ascii_case("tvshow"));
             let scan = super::shows::Scan {
                 library_id,
-                media: walked.media.iter().filter(|f| strm_files || !super::walk::is_strm(&f.path)).collect(),
+                media: walked
+                    .media
+                    .iter()
+                    .filter(|f| f.kind == LibraryKind::Shows && (strm_files || !super::walk::is_strm(&f.path)))
+                    .collect(),
                 known: existing.iter().filter_map(|f| Some((f.path.as_str(), (f.show_id?, f.duration_ms)))).collect(),
                 sidecars: sidecars.clone(),
                 read_nfo: self.metadata.read_nfo(),
@@ -1091,7 +1116,8 @@ impl Scanner {
             }
         }
         // Those that aren't read again anyway are written again as they are.
-        let mut as_they_are = HashSet::new();
+        let mut as_they_are: HashSet<_> = reclassified.keys().cloned().collect();
+        moves.extend(reclassified);
         if !moves.is_empty() {
             let reading: HashSet<String> = to_process.iter().map(|f| path_str(&f.path)).collect();
             for file in &walked.media {
@@ -1136,7 +1162,8 @@ impl Scanner {
             super::shows::prepare(&mut tx, &placement).await?;
             tx.commit().await?;
         }
-        let mut writer = Writer::new(lib, &sidecars, force, moved, placement.keys);
+        let last = super::merge::last_item(&mut *self.db.read.acquire().await?).await?;
+        let mut writer = Writer::new(lib, &sidecars, force, moved, placement.keys, last);
         let (as_they_are, moves) = (&as_they_are, &moves);
         let mut batch: Vec<(FoundFile, ProbeOutcome)> = Vec::with_capacity(WRITE_BATCH);
         let mut processed = 0u64;
@@ -1245,6 +1272,11 @@ impl Scanner {
             }
             tx.commit().await?;
         }
+        if lib.is_mixed() {
+            let mut tx = self.db.write.begin().await?;
+            labels_follow(&mut tx, library_id).await?;
+            tx.commit().await?;
+        }
         let mut containers = Vec::new();
         loop {
             let mut tx = self.db.write.begin().await?;
@@ -1255,7 +1287,7 @@ impl Scanner {
         let mut tx = self.db.write.begin().await?;
         // Seasons that folders left get a folder of theirs again, also after
         // a scan that stopped before.
-        if kind == LibraryKind::Shows {
+        if has_shows {
             super::shows::season_folders(&mut tx, library_id, &roots).await?;
         }
         // A movie whose files went to another, but for one that is gone,
@@ -1408,6 +1440,13 @@ impl Scanner {
         let context = NfoContext {
             read: self.metadata.read_nfo(),
             roots: lib.paths(),
+            auto: lib
+                .mixed_folders()
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(|(root, kind)| (kind == super::FolderKind::Auto).then_some(root))
+                .collect(),
+            shows: super::mixed::show_folders(walked.nfo_files.keys()),
             unavailable: walked.unavailable(),
             listed: std::mem::take(&mut walked.nfo_files),
             region: crate::ratings::region(&self.db).await?,
@@ -1461,15 +1500,38 @@ impl Scanner {
                 outcome => outcome,
             };
             // A file renamed or moved is a file changed.
-            let is_new = known.is_none() && !writer.moved.contains_key(path.as_str());
+            let moved = writer.moved.get(path.as_str()).copied();
+            let is_new = known.is_none() && moved.is_none();
+            // Where the file was: what kept people from it goes with it.
+            let was = match (known, moved) {
+                (Some(known), _) => super::merge::place(&mut tx, known.item_id).await?,
+                (None, Some(id)) => {
+                    let item: Option<i64> = sqlx::query_scalar("SELECT item_id FROM media_files WHERE id = ?")
+                        .bind(id)
+                        .fetch_optional(&mut *tx)
+                        .await?;
+                    match item {
+                        Some(item) => super::merge::place(&mut tx, item).await?,
+                        None => None,
+                    }
+                }
+                (None, None) => None,
+            };
             match writer.write(&mut tx, &file, outcome).await {
                 Ok(_) if is_new => totals.added += 1,
                 Ok(item) => {
                     totals.updated += 1;
+                    let made = match item {
+                        Some(item) => super::merge::place(&mut tx, item).await?,
+                        None => None,
+                    };
+                    if let (Some(made), Some(was)) = (made, was) {
+                        super::merge::keep_limits(&mut tx, made, was, writer.last).await?;
+                    }
                     let Some((known, item)) = known.zip(item).filter(|(known, item)| known.item_id != *item) else {
                         continue;
                     };
-                    match writer.kind {
+                    match file.kind {
                         // A movie whose every file now makes another (copies
                         // their names once made a movie of their own, now
                         // read as that one's editions) goes into it, with
@@ -1478,7 +1540,7 @@ impl Scanner {
                         // files, to be removed by the next. One with a file
                         // left is seen again once the files that went are
                         // removed.
-                        LibraryKind::Movies => {
+                        LibraryKind::Movies if known.show_id.is_none() => {
                             if !super::merge::absorb(&mut tx, known.item_id, item).await? {
                                 writer.versions.push((known.item_id, item));
                             }
@@ -1487,7 +1549,7 @@ impl Scanner {
                         // show folder went to another show, gives it what was
                         // done with it once it has no file left, as a file
                         // renamed does (`relink`).
-                        LibraryKind::Shows => {
+                        LibraryKind::Shows | LibraryKind::Movies => {
                             sqlx::query("UPDATE media_files SET moved_from = COALESCE(moved_from, ?) WHERE id = ?")
                                 .bind(known.item_id)
                                 .bind(known.id)
@@ -1540,7 +1602,6 @@ enum ProbeOutcome {
 /// Writes items for scanned files, caching container ids for the scan.
 struct Writer<'a> {
     library_id: i64,
-    kind: LibraryKind,
     sidecars: &'a Sidecars,
     containers: HashMap<String, i64>,
     /// A scan of every file again, changed or not.
@@ -1558,6 +1619,8 @@ struct Writer<'a> {
     /// Show folder → the key of the show its episodes go into
     /// ([`super::shows`]).
     shows: HashMap<PathBuf, String>,
+    /// The last item there was before the scan wrote any.
+    last: i64,
 }
 
 struct NewItem {
@@ -1612,10 +1675,10 @@ impl<'a> Writer<'a> {
         force: bool,
         moved: HashMap<String, i64>,
         shows: HashMap<PathBuf, String>,
+        last: i64,
     ) -> Self {
         Self {
             library_id: lib.id,
-            kind: lib.kind(),
             sidecars,
             containers: HashMap::new(),
             force,
@@ -1624,6 +1687,7 @@ impl<'a> Writer<'a> {
             versions: Vec::new(),
             written: HashSet::new(),
             shows,
+            last,
         }
     }
 
@@ -1643,7 +1707,7 @@ impl<'a> Writer<'a> {
             ProbeOutcome::Moved(duration) => (None, true, None, Some(duration)),
         };
         let duration = as_it_is.unwrap_or_else(|| info.as_ref().and_then(|i| i.duration_ms));
-        let item_id = match (&file.extra, self.kind) {
+        let item_id = match (&file.extra, file.kind) {
             (Some(extra), _) => match self.write_extra(conn, file, extra, duration).await? {
                 Some(id) => id,
                 // Its movie or show is not in the library (yet): next scan.
@@ -1666,7 +1730,7 @@ impl<'a> Writer<'a> {
                 .await?;
             return Ok(Some(item_id));
         }
-        let subs = if self.kind.is_audio() { Vec::new() } else { self.sidecars.subtitles(&file.path) };
+        let subs = if file.kind.is_audio() { Vec::new() } else { self.sidecars.subtitles(&file.path) };
         // A file renamed or moved keeps its row, and with it its id, the
         // subtitles people added to it and its markers. The item it was a
         // file of is noted until its new one has what people did with it
@@ -1744,8 +1808,8 @@ impl<'a> Writer<'a> {
         file: &FoundFile,
         extra: &Extra,
     ) -> sqlx::Result<Option<i64>> {
-        if self.kind == LibraryKind::Shows
-            && let Some(key) = show_dir(&file.path, &file.root)
+        if file.kind == LibraryKind::Shows
+            && let Some(key) = show_dir(&file.path, file.naming_root())
                 .filter(|folder| extra.owner_dir.starts_with(folder))
                 .and_then(|folder| self.shows.get(&folder))
         {
@@ -1764,7 +1828,7 @@ impl<'a> Writer<'a> {
             }
         }
         let dir = path_str(&extra.owner_dir);
-        match self.kind {
+        match file.kind {
             LibraryKind::Movies => {
                 // The paths that begin with the folder's, a range of their
                 // index: LIKE would go through every file of the library.
@@ -1822,7 +1886,7 @@ impl<'a> Writer<'a> {
         file: &FoundFile,
         duration: Option<i64>,
     ) -> anyhow::Result<i64> {
-        let name = parse_episode(&file.path, &file.root);
+        let name = parse_episode(&file.path, file.naming_root());
         // The show its folder goes into (see `super::shows`), else the one
         // its name makes.
         let show_key = match name.show_dir.as_ref().and_then(|dir| self.shows.get(dir)) {
@@ -2448,6 +2512,56 @@ async fn probe_found(db: &Db, id: i64) -> Option<Box<MediaInfo>> {
     serde_json::from_str(&info?).ok()
 }
 
+/// Keeps the labels of a mixed library's files on the titles they make now.
+/// Another type for a folder can turn one title into several, or a show into
+/// movies, and profiles are kept from titles by labels: each file's new title
+/// has those its old one had, its season's and show's among them.
+///
+/// A show or season takes a label when all its episodes have it, so that a
+/// profile that never sees the label doesn't see the show's name, and one
+/// that always sees it is shown no other episode. Runs before [`relink`],
+/// while the old titles are there.
+async fn labels_follow(conn: &mut SqliteConnection, library_id: i64) -> sqlx::Result<()> {
+    const CAME: &str = "came(item_id, label) AS (
+             SELECT f.item_id, l.label FROM media_files f JOIN items w ON w.id = f.moved_from
+             JOIN item_labels l ON l.item_id IN (w.id, w.parent_id, w.grandparent_id)
+             WHERE f.library_id = ? AND f.moved_from IS NOT NULL AND f.moved_from != f.item_id)";
+    // The show, then the season for what the show doesn't take.
+    for above in ["grandparent_id", "parent_id"] {
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "WITH {CAME}, labeled(id, label) AS (
+                 SELECT item_id, label FROM came
+                 UNION SELECT e.id, l.label FROM items e JOIN item_labels l ON l.item_id IN (e.id, e.parent_id)
+                 WHERE e.{above} IN (SELECT n.{above} FROM came JOIN items n ON n.id = came.item_id))
+             INSERT OR IGNORE INTO item_labels (item_id, label)
+             SELECT e.{above}, l.label FROM labeled l JOIN items e ON e.id = l.id
+             WHERE e.kind = 'episode' AND EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = e.id)
+               AND l.label COLLATE NOCASE IN (SELECT label FROM came)
+               AND NOT EXISTS (SELECT 1 FROM item_labels has
+                               WHERE has.item_id = e.grandparent_id AND has.label = l.label)
+             GROUP BY e.{above}, l.label COLLATE NOCASE
+             HAVING COUNT(DISTINCT e.id) = (
+                 SELECT COUNT(*) FROM items o WHERE o.{above} = e.{above} AND o.kind = 'episode'
+                   AND EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = o.id))"
+        )))
+        .bind(library_id)
+        .execute(&mut *conn)
+        .await?;
+    }
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "WITH {CAME}
+         INSERT OR IGNORE INTO item_labels (item_id, label)
+         SELECT n.id, came.label FROM came JOIN items n ON n.id = came.item_id
+         WHERE n.kind IN ('movie', 'episode')
+           AND NOT EXISTS (SELECT 1 FROM item_labels has
+                           WHERE has.item_id IN (n.parent_id, n.grandparent_id) AND has.label = came.label)"
+    )))
+    .bind(library_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Gives the titles renamed and moved files make now what people did with
 /// those they made before, which have no file left ([`super::merge::carry`]):
 /// a movie renamed, an episode moved to another show's folder. A batch at a
@@ -2477,13 +2591,25 @@ async fn relink(conn: &mut SqliteConnection, library_id: i64) -> anyhow::Result<
         .await?;
         let Some((kind, parent, grandparent)) = found else { continue };
         // A film that became bonus material, say, is another thing.
-        let found: Option<(Option<i64>, Option<i64>)> =
-            sqlx::query_as("SELECT parent_id, grandparent_id FROM items WHERE id = ? AND kind = ?")
-                .bind(into)
-                .bind(&kind)
-                .fetch_optional(&mut *conn)
-                .await?;
+        let found: Option<(Option<i64>, Option<i64>)> = sqlx::query_as(
+            "SELECT parent_id, grandparent_id FROM items WHERE id = ?1
+                AND (kind = ?2 OR (kind IN ('movie', 'episode') AND ?2 IN ('movie', 'episode')))",
+        )
+        .bind(into)
+        .bind(&kind)
+        .fetch_optional(&mut *conn)
+        .await?;
         let Some((into_parent, into_grandparent)) = found else { continue };
+        // A former one-episode show can give its favorites to the movie
+        // once its last episode has gone. Shared containers stay intact.
+        if kind == "episode" && into_grandparent.is_none() {
+            containers.extend([parent, grandparent].into_iter().flatten().map(|id| (id, into)));
+        }
+        if kind == "movie"
+            && let Some(show) = into_grandparent
+        {
+            movie_to_show(conn, show, from).await?;
+        }
         super::merge::carry(conn, into, from).await?;
         // The season and show an episode went to, a show it was told apart
         // into say, were in the library since it came.
@@ -2514,6 +2640,28 @@ async fn relink(conn: &mut SqliteConnection, library_id: i64) -> anyhow::Result<
         .execute(&mut *conn)
         .await?;
     Ok(Some(containers))
+}
+
+/// Gives `show` what people did with `movie`, now an episode of it, that an
+/// episode can't hold: its place on My List and in collections. The rest
+/// goes to the episode ([`super::merge::carry`]), but for a match made by
+/// hand (Fix Match), which is a film's.
+async fn movie_to_show(conn: &mut SqliteConnection, show: i64, movie: i64) -> sqlx::Result<()> {
+    let statements = [
+        "INSERT OR IGNORE INTO watchlist (user_id, item_id, added_at)
+         SELECT user_id, ?1, added_at FROM watchlist WHERE item_id = ?2",
+        "DELETE FROM watchlist WHERE item_id = ?2",
+        // TMDB's collections are of films alone.
+        "INSERT OR IGNORE INTO collection_items (collection_id, item_id, position)
+         SELECT ci.collection_id, ?1, ci.position FROM collection_items ci JOIN collections c ON c.id = ci.collection_id
+         WHERE ci.item_id = ?2 AND c.tmdb_id IS NULL",
+        "DELETE FROM collection_items WHERE item_id = ?2",
+        "DELETE FROM item_overrides WHERE item_id = ?2 AND field = ?3",
+    ];
+    for sql in statements {
+        sqlx::query(sql).bind(show).bind(movie).bind(crate::overrides::MATCH).execute(&mut *conn).await?;
+    }
+    Ok(())
 }
 
 /// Removes the items left without files: titles, then the containers left
@@ -2561,6 +2709,16 @@ async fn cleanup_orphans(
             .fetch_one(&mut *conn)
             .await?;
             if left {
+                // A show's match (Fix Match) says nothing of a movie.
+                sqlx::query(
+                    "DELETE FROM item_overrides WHERE item_id = ? AND field = ?
+                     AND EXISTS (SELECT 1 FROM items WHERE id = ? AND kind = 'movie')",
+                )
+                .bind(from)
+                .bind(crate::overrides::MATCH)
+                .bind(into)
+                .execute(&mut *conn)
+                .await?;
                 super::merge::carry(conn, into, from).await?;
             }
         }
@@ -3025,6 +3183,10 @@ struct NfoContext {
     /// Whether NFO files are read (the `read_nfo` setting).
     read: bool,
     roots: Vec<PathBuf>,
+    /// A mixed library's folders whose types are detected, and the folders a
+    /// `tvshow.nfo` makes a show's there.
+    auto: HashSet<PathBuf>,
+    shows: HashSet<PathBuf>,
     /// Folders the walk couldn't read: NFO files in them haven't gone.
     unavailable: Vec<PathBuf>,
     /// The size and modification time of the NFO files the walk listed.
@@ -3237,7 +3399,7 @@ fn nfo_changes(rows: Vec<NfoRow>, files: Vec<(i64, String)>, sidecars: &Sidecars
             // It gives no ids any more: those it gave make way for the
             // names', or a search.
             (Some(seen), _) => row.ids.without_nfo(&row.kind, &seen.ids, || {
-                named(&row, named_in, &cx.roots).map(|names| names.ids).unwrap_or_default()
+                named(&row, named_in, cx).map(|names| names.ids).unwrap_or_default()
             }),
             (None, _) => None,
         }
@@ -3332,12 +3494,17 @@ struct Named {
 
 /// What `row`'s names say: a movie's or an episode's file's, a show's
 /// (`files` are then an episode's), a season's number.
-fn named(row: &NfoRow, files: &[String], roots: &[PathBuf]) -> Option<Named> {
+fn named(row: &NfoRow, files: &[String], cx: &NfoContext) -> Option<Named> {
     if row.kind == "season" {
         return Some(Named { title: season_title(row.idx?), year: None, release_date: None, ids: ItemIds::default() });
     }
     let file = Path::new(files.first()?);
-    let root = roots.iter().find(|root| file.starts_with(root))?;
+    let root = cx.roots.iter().find(|root| file.starts_with(root))?;
+    let root = if cx.auto.contains(root) && matches!(row.kind.as_str(), "episode" | "show") {
+        super::mixed::episode_root(file, root, &cx.shows).unwrap_or(root)
+    } else {
+        root
+    };
     Some(match row.kind.as_str() {
         "movie" => {
             let name = parse_movie(file, root);
@@ -3386,7 +3553,7 @@ fn nfo_reverts(
     if gone.is_empty() {
         return Vec::new();
     }
-    let names = named(row, files, &cx.roots);
+    let names = named(row, files, cx);
     let title_back = gone.iter().any(|(c, _)| *c == "title");
     let mut reverts = Vec::new();
     for (column, set) in gone {

@@ -404,6 +404,7 @@
     "description": "Pley 监视其中电影、剧集和音乐的文件夹。",
     "sharedOrder": "除非用户自行排序，否则所有人都会按此顺序查看。",
     "items": {
+      "mixed_other": "{{count, number}} 部影片",
       "movies_other": "{{count, number}} 部电影",
       "shows_other": "{{count, number}} 部剧集",
       "music_other": "{{count, number}} 位艺人",
@@ -435,6 +436,11 @@
     "deleteMessage": "<name>{{name}}</name> 及其观看记录将从 Pley 中移除。你的媒体文件不会受到影响。",
     "deleted": "已删除“{{name}}”",
     "kinds": {
+      "mixed": {
+        "label": "混合媒体库",
+        "layout": "自动识别同一文件夹内的电影和剧集，也可以为每个文件夹指定类型。",
+        "defaultName": "混合媒体库"
+      },
       "movies": {
         "label": "电影",
         "layout": "电影名称 (年份)/电影名称 (年份).mkv",
@@ -469,6 +475,8 @@
       "browse": "浏览…",
       "removePath": "移除 {{path}}",
       "typePath": "…或输入文件夹路径",
+      "auto": "自动识别",
+      "folderKind": "{{path}} 的媒体类型",
       "folderPath": "文件夹路径",
       "layout": "推荐布局：<path>{{layout}}</path>",
       "tmdbCollections": "根据 TMDB 创建合集",

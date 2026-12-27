@@ -477,7 +477,11 @@
     "arrangeRows": "Organiser l’accueil"
   },
   "library": {
+    "playlistHint": "Ajoutez un film ou un épisode de cette bibliothèque à une liste de lecture pour la voir ici.",
     "tabs": {
+      "folders": "Dossiers",
+      "mixed": "Films et séries",
+      "playlists": "Listes de lecture",
       "recommended": "recommandations",
       "library": "bibliothèque",
       "collections": "collections"
@@ -499,8 +503,11 @@
       "bitrate": "Débit"
     },
     "count": {
+      "mixed_one": "{{count, number}} titre",
       "movies_one": "{{count, number}} film",
+      "mixed_many": "{{count, number}} de titres",
       "movies_many": "{{count, number}} de films",
+      "mixed_other": "{{count, number}} titres",
       "movies_other": "{{count, number}} films",
       "shows_one": "{{count, number}} série",
       "shows_many": "{{count, number}} de séries",
@@ -516,8 +523,11 @@
       "albums_other": "{{count, number}} albums"
     },
     "countOf": {
+      "mixed_one": "{{shown, number}} sur {{count, number}} titre",
       "movies_one": "{{shown, number}} sur {{count, number}} film",
+      "mixed_many": "{{shown, number}} sur {{count, number}} de titres",
       "movies_many": "{{shown, number}} sur {{count, number}} de films",
+      "mixed_other": "{{shown, number}} sur {{count, number}} titres",
       "movies_other": "{{shown, number}} sur {{count, number}} films",
       "shows_one": "{{shown, number}} sur {{count, number}} série",
       "shows_many": "{{shown, number}} sur {{count, number}} de séries",
@@ -530,6 +540,7 @@
       "audiobooks_other": "{{shown, number}} sur {{count, number}} livres"
     },
     "all": {
+      "mixed": "Tous les titres",
       "movies": "Tous les films",
       "shows": "Toutes les séries",
       "audiobooks": "Tous les livres"

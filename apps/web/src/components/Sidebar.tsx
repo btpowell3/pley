@@ -9,6 +9,7 @@ import {
   Inbox,
   List,
   LoaderCircle,
+  LibraryBig,
   Music,
   PanelLeftClose,
   PanelLeftOpen,
@@ -33,9 +34,10 @@ import { LONG_DELAY_MS, useTooltip } from "./Tooltip";
 import { IconButton, Skeleton } from "./ui";
 import { discoverUrl, libraryUrl, requestsUrl } from "@/lib/urls";
 
-export function LibraryIcon({ kind, className }: { kind: LibraryKind; className?: string }) {
+export function LibraryIcon({ kind, className }: { kind: LibraryKind | "mixed"; className?: string }) {
   // A size in `className` replaces the default: `cn` doesn't merge classes, and the later rule would win.
   const cls = cn(className ?? "size-[18px]", "shrink-0");
+  if (kind === "mixed") return <LibraryBig className={cls} />;
   if (kind === "movies") return <Film className={cls} />;
   if (kind === "shows") return <Tv className={cls} />;
   if (kind === "audiobooks") return <BookHeadphones className={cls} />;
@@ -187,7 +189,7 @@ function SidebarContent({
                 <NavItem
                   key={lib.id}
                   to={libraryUrl(lib.id)}
-                  icon={<LibraryIcon kind={lib.kind} className="size-4" />}
+                  icon={<LibraryIcon kind={lib.mixed ? "mixed" : lib.kind} className="size-4" />}
                   trailing={
                     lib.scanning ? (
                       <LoaderCircle className="size-3.5 animate-spin text-accent" aria-label={t("sidebar.scanning")} />

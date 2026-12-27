@@ -36,6 +36,7 @@ use crate::plays::Noted;
 use crate::state::AppState;
 use crate::streams;
 use crate::subtitles::ADDED_INDEX_BASE;
+use crate::transcoder::Extent;
 use crate::webvtt;
 
 /// Length of HLS segments. Nothing plays before FFmpeg has written a whole
@@ -1584,15 +1585,15 @@ async fn picture_track_so_far(
         return Err(subtitle_copies_refused(state.transcoder.is_available()));
     }
     let media = file_media(file, stream_index);
-    let (bytes, complete) = state
+    let (bytes, extent) = state
         .transcoder
         .subtitle_matroska_so_far(&path, stream_index, at, media, false)
         .await
         .map_err(|err| for_viewer(user, err))?;
-    if complete {
+    if extent == Extent::Whole {
         cache_subtitles(&cache, &bytes).await;
     }
-    Ok((bytes, complete))
+    Ok((bytes, extent.is_complete()))
 }
 
 /// The extension a keyed file's address ends with: its container's, when
@@ -1869,7 +1870,8 @@ const KEYED_VTT_WAIT: Duration = Duration::from_secs(8);
 /// Text track `index` of `file` (in it, next to it or added) as WebVTT,
 /// moved by `offset_ms`. An embedded track still being read out of a big
 /// file comes as far as it is read, with `X-Pley-Complete: 0`, after
-/// waiting up to `wait` for the rest; the player asks again.
+/// waiting up to `wait` for the rest; the player asks again. One a read
+/// error cut short comes as all there is, kept out of caches.
 async fn text_track(
     state: &AppState,
     user: &AuthUser,
@@ -1880,22 +1882,19 @@ async fn text_track(
 ) -> ApiResult<Response> {
     let offset = offset_ms.clamp(-webvtt::MAX_OFFSET_MS, webvtt::MAX_OFFSET_MS);
     let moved = |text: String| if offset == 0 { text } else { webvtt::shift(&text, offset) };
-    let (text, complete) = track_text(state, user, file, index, wait, |_| false).await?;
-    if complete {
-        return Ok(vtt(moved(text)));
+    let (text, extent) = track_text(state, user, file, index, wait, |_| false).await?;
+    let mut response = vtt(moved(text));
+    let headers = response.headers_mut();
+    if extent != Extent::Whole {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     }
-    Ok((
-        [
-            (header::CONTENT_TYPE, "text/vtt; charset=utf-8"),
-            (header::CACHE_CONTROL, "no-store"),
-            (header::HeaderName::from_static(SUBTITLES_COMPLETE_HEADER), "0"),
-        ],
-        moved(text),
-    )
-        .into_response())
+    if extent == Extent::SoFar {
+        headers.insert(SUBTITLES_COMPLETE_HEADER, HeaderValue::from_static("0"));
+    }
+    Ok(response)
 }
 
-/// Text track `index` of `file` as WebVTT, and whether it is whole. An
+/// Text track `index` of `file` as WebVTT, and how much of it that is. An
 /// embedded track still being read out of a big file (minutes for a big
 /// one on a network share) comes as far as it is read once that is
 /// `enough`, or after waiting up to `wait` for the rest.
@@ -1906,38 +1905,46 @@ async fn track_text(
     index: i64,
     wait: Duration,
     enough: impl Fn(&str) -> bool,
-) -> ApiResult<(String, bool)> {
+) -> ApiResult<(String, Extent)> {
     let (sidecar, version) = subtitle_source(state, file, index).await?;
-    let cache =
-        state.config.cache_dir().join("subtitles").join(format!("{}_{}_{}{version}.vtt", file.id, index, file.mtime));
+    let cache = track_cache(state, file, index, &version, "vtt");
     // Anything but WebVTT is a file cut short by an earlier version (written
     // in place) that crashed or ran out of space: it is made again.
     if let Ok(text) = tokio::fs::read_to_string(&cache).await
         && text.starts_with("WEBVTT")
     {
-        return Ok((text, true));
+        return Ok((text, Extent::Whole));
     }
     let Some(path) = sidecar else {
         let input = crate::strm::input(state, file).await?;
         let started = Instant::now();
-        let (text, complete) = loop {
-            let (text, complete) =
+        let (text, extent) = loop {
+            let (text, extent) =
                 state.transcoder.subtitles_so_far(&input, index).await.map_err(|err| for_viewer(user, err))?;
-            if complete || enough(&text) || started.elapsed() >= wait {
-                break (text, complete);
+            if extent.is_complete() || enough(&text) || started.elapsed() >= wait {
+                break (text, extent);
             }
             tokio::time::sleep(Duration::from_secs(1)).await;
         };
-        if complete {
+        if extent == Extent::Whole {
             cache_subtitles(&cache, text.as_bytes()).await;
         }
-        return Ok((text, complete));
+        return Ok((text, extent));
     };
     let transcoder = state.transcoder.clone();
     let made = extract_once(cache, async move { Ok(transcoder.subtitles(&path, None).await?.into_bytes()) })
         .await
         .map_err(|err| for_viewer(user, err))?;
-    Ok((String::from_utf8_lossy(&made).into_owned(), true))
+    Ok((String::from_utf8_lossy(&made).into_owned(), Extent::Whole))
+}
+
+/// Where track `index` of `file` is cached as a `kind` file ("vtt", "mks"),
+/// `version` as [`subtitle_source`] says it. Not under earlier versions'
+/// name (`{version}.{kind}`): theirs may have been cut short by a read error,
+/// or have an ASS track's drawings as text.
+fn track_cache(state: &AppState, file: &catalog::FileRow, index: i64, version: &str, kind: &str) -> PathBuf {
+    let name = format!("{}_{index}_{}{version}.whole.{kind}", file.id, file.mtime);
+    state.config.cache_dir().join("subtitles").join(name)
 }
 
 /// How long a stream's subtitle segment is (`subtitles-{index}-{n}.vtt`).
@@ -1965,8 +1972,13 @@ async fn text_segment(
     // `n` is checked against the length already: no overflow.
     let (from, to) = (n * SUBTITLE_SEGMENT_MS, (n + 1) * SUBTITLE_SEGMENT_MS);
     let read_past = |text: &str| webvtt::last_start_ms(text).is_some_and(|last| last >= to);
-    let (text, _) = track_text(state, user, file, index, SEGMENT_WAIT, read_past).await?;
-    Ok(vtt(webvtt::with_timestamp_map(&webvtt::between(&text, from, to), mpegts)))
+    let (text, extent) = track_text(state, user, file, index, SEGMENT_WAIT, read_past).await?;
+    let whole = extent == Extent::Whole || read_past(&text);
+    let mut segment = vtt(webvtt::with_timestamp_map(&webvtt::between(&text, from, to), mpegts));
+    if !whole {
+        segment.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    Ok(segment)
 }
 
 /// Where subtitle `index` of `file` comes from: a sidecar's path (`None`:
@@ -2040,13 +2052,13 @@ async fn picture_track(
             return Err(subtitle_copies_refused(state.transcoder.is_available()));
         }
         let made = if state.transcoder.copies_subtitles_partially() {
-            let (bytes, complete) = state
+            let (bytes, extent) = state
                 .transcoder
                 .subtitle_matroska_so_far(&path, stream_index, at, file_media(&file, stream_index), false)
                 .await
                 .map_err(|err| for_viewer(user, err))?;
-            if !complete {
-                return Ok(held_bytes(request.headers(), bytes, false, MATROSKA));
+            if extent != Extent::Whole {
+                return Ok(held_bytes(request.headers(), bytes, extent, MATROSKA));
             }
             cache_subtitles(&cache, &bytes).await;
             bytes
@@ -2063,7 +2075,7 @@ async fn picture_track(
         };
         if !is_matroska(&cache).await {
             // Not cached (a full disk): served as it is.
-            return Ok(held_bytes(request.headers(), made, true, MATROSKA));
+            return Ok(held_bytes(request.headers(), made, Extent::Whole, MATROSKA));
         }
     }
     let response =
@@ -2110,31 +2122,31 @@ async fn pgs_track(
         response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=3600"));
         return Ok(response);
     }
-    let (mks, complete) = match tokio::fs::read(&cache).await {
-        Ok(bytes) if bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) => (Bytes::from(bytes), true),
+    let (mks, extent) = match tokio::fs::read(&cache).await {
+        Ok(bytes) if bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) => (Bytes::from(bytes), Extent::Whole),
         _ => {
             if !state.transcoder.copies_subtitles_partially() {
                 return Err(subtitle_copies_refused(state.transcoder.is_available()));
             }
             let started = std::time::Instant::now();
             loop {
-                let (bytes, complete) = state
+                let (bytes, extent) = state
                     .transcoder
                     .subtitle_matroska_so_far(&path, stream_index, None, file_media(&file, stream_index), true)
                     .await
                     .map_err(|err| for_viewer(user, err))?;
-                if complete {
+                if extent == Extent::Whole {
                     cache_subtitles(&cache, &bytes).await;
                 }
-                if complete || started.elapsed() >= SUP_WAIT {
-                    break (bytes, complete);
+                if extent.is_complete() || started.elapsed() >= SUP_WAIT {
+                    break (bytes, extent);
                 }
                 tokio::time::sleep(Duration::from_secs(1)).await;
             }
         }
     };
     let sup = crate::pgs::from_matroska(&mks).ok_or_else(|| AppError::Internal(anyhow::anyhow!("not a PGS track")))?;
-    Ok(held_bytes(request.headers(), Bytes::from(sup), complete, SUP))
+    Ok(held_bytes(request.headers(), Bytes::from(sup), extent, SUP))
 }
 
 /// What `.sup` files are served as.
@@ -2148,8 +2160,7 @@ async fn picture_source(
     index: i64,
 ) -> ApiResult<(PathBuf, String, Option<i64>)> {
     let (sidecar, version) = subtitle_source(state, file, index).await?;
-    let cache =
-        state.config.cache_dir().join("subtitles").join(format!("{}_{}_{}{version}.mks", file.id, index, file.mtime));
+    let cache = track_cache(state, file, index, &version, "mks");
     Ok(match sidecar {
         Some(path) => (cache, path, None),
         None => (cache, crate::strm::input(state, file).await?, Some(index)),
@@ -2186,7 +2197,7 @@ pub(crate) fn prepare_picture_track(state: &AppState, file: &catalog::FileRow, i
         }
         let media = file_media(&file, stream_index);
         match state.transcoder.subtitle_matroska_so_far(&path, stream_index, Some(start_ms), media, false).await {
-            Ok((bytes, true)) => cache_subtitles(&cache, &bytes).await,
+            Ok((bytes, Extent::Whole)) => cache_subtitles(&cache, &bytes).await,
             Ok(_) => tracing::debug!("picture subtitles {index} of file {} are being copied", file.id),
             Err(err) => tracing::debug!("picture subtitles {index} of file {} not copied: {err}", file.id),
         }
@@ -2194,8 +2205,8 @@ pub(crate) fn prepare_picture_track(state: &AppState, file: &catalog::FileRow, i
     });
 }
 
-/// A picture track's file held in memory (copied so far, or whole but not
-/// cached) as `content_type`, with what `X-Pley-Complete` says, and the
+/// A picture track's file held in memory (as much of it as `extent` says,
+/// not cached) as `content_type`, with what `X-Pley-Complete` says, and the
 /// range asked for in `headers` (one, as `ServeFile` serves them). A
 /// partial answer's length isn't known yet: `Content-Range` says `*` for
 /// it. Of FFmpeg's copy being made, the bytes are what the file will start
@@ -2204,8 +2215,9 @@ pub(crate) fn prepare_picture_track(state: &AppState, file: &catalog::FileRow, i
 /// player may fetch only what follows what it has; the pictures around a
 /// player read through the Cues are a file of their own, which it takes in
 /// place of what it has.
-fn held_bytes(headers: &axum::http::HeaderMap, bytes: Bytes, complete: bool, content_type: &'static str) -> Response {
-    let cache = if complete { "private, max-age=3600" } else { "no-store" };
+fn held_bytes(headers: &axum::http::HeaderMap, bytes: Bytes, extent: Extent, content_type: &'static str) -> Response {
+    let cache = if extent == Extent::Whole { "private, max-age=3600" } else { "no-store" };
+    let complete = extent.is_complete();
     let mut response = match byte_range(headers.get(header::RANGE), bytes.len() as u64) {
         Ok(None) => (StatusCode::OK, bytes).into_response(),
         Ok(Some((start, end))) => {
@@ -2418,22 +2430,27 @@ mod tests {
     async fn partial_matroska_answers() {
         let bytes = Bytes::from_static(b"0123456789");
         let mut headers = axum::http::HeaderMap::new();
-        let whole = held_bytes(&headers, bytes.clone(), false, MATROSKA);
+        let whole = held_bytes(&headers, bytes.clone(), Extent::SoFar, MATROSKA);
         assert_eq!(whole.status(), StatusCode::OK);
         assert_eq!(whole.headers()[SUBTITLES_COMPLETE_HEADER], "0");
         assert_eq!(whole.headers()[header::CACHE_CONTROL], "no-store");
         assert_eq!(whole.headers()[header::CONTENT_TYPE], MATROSKA);
         headers.insert(header::RANGE, HeaderValue::from_static("bytes=4-"));
-        let rest = held_bytes(&headers, bytes.clone(), false, MATROSKA);
+        let rest = held_bytes(&headers, bytes.clone(), Extent::SoFar, MATROSKA);
         assert_eq!(rest.status(), StatusCode::PARTIAL_CONTENT);
         assert_eq!(rest.headers()[header::CONTENT_RANGE], "bytes 4-9/*");
         let body = axum::body::to_bytes(rest.into_body(), usize::MAX).await.unwrap();
         assert_eq!(&body[..], b"456789");
-        let done = held_bytes(&headers, bytes.clone(), true, MATROSKA);
+        let done = held_bytes(&headers, bytes.clone(), Extent::Whole, MATROSKA);
         assert_eq!(done.headers()[header::CONTENT_RANGE], "bytes 4-9/10");
         assert_eq!(done.headers()[SUBTITLES_COMPLETE_HEADER], "1");
+        assert_eq!(done.headers()[header::CACHE_CONTROL], "private, max-age=3600");
+        // Cut short by a read error: all there is, for now.
+        let cut = held_bytes(&headers, bytes.clone(), Extent::CutShort, MATROSKA);
+        assert_eq!(cut.headers()[SUBTITLES_COMPLETE_HEADER], "1");
+        assert_eq!(cut.headers()[header::CACHE_CONTROL], "no-store");
         headers.insert(header::RANGE, HeaderValue::from_static("bytes=10-"));
-        let none = held_bytes(&headers, bytes, false, MATROSKA);
+        let none = held_bytes(&headers, bytes, Extent::SoFar, MATROSKA);
         assert_eq!(none.status(), StatusCode::RANGE_NOT_SATISFIABLE);
         assert_eq!(none.headers()[header::CONTENT_RANGE], "bytes */10");
         assert_eq!(none.headers()[SUBTITLES_COMPLETE_HEADER], "0");

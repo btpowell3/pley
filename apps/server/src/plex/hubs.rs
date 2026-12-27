@@ -43,10 +43,12 @@ fn named<'a>(lib: &LibraryRow, rows: &'a [CollectionRow], identifier: &str) -> P
 }
 
 /// Where a row opens: Recently Added the section's own list, or in a TV
-/// section the shows with the newest episodes, as the row holds them (the
-/// section's list is of episodes); others their collection.
+/// section the shows with the newest episodes, and in a mixed one the movies
+/// too, as the row holds them (the section's list is of episodes); others
+/// their collection.
 fn row_key(lib: &LibraryRow, row: &Row) -> Option<String> {
     let recent = || match lib.kind() {
+        _ if lib.is_mixed() => format!("/hubs/home/recentlyAdded?sectionID={}", lib.id),
         LibraryKind::Shows => format!("/hubs/home/recentlyAdded?type=2&sectionID={}", lib.id),
         _ => format!("/library/sections/{}/recentlyAdded", lib.id),
     };

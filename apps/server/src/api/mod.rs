@@ -10,6 +10,7 @@ pub(crate) mod collections;
 mod compatibility_tokens;
 mod diagnostics;
 pub(crate) mod editing;
+mod folders;
 mod history;
 mod import;
 pub(crate) mod items;
@@ -104,6 +105,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/libraries/{id}/items", get(libraries::items))
         .route("/libraries/{id}/filters", get(libraries::filters))
+        .route("/libraries/{id}/folders", get(folders::list))
         .route("/libraries/{id}/hubs", get(libraries::hubs))
         .route("/libraries/{id}/collections", get(collections::list).post(collections::create))
         .route("/collections/{id}", get(collections::get).patch(collections::update).delete(collections::delete))

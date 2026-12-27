@@ -405,7 +405,9 @@
     "description": "Folders Pley watches for movies, shows and music.",
     "sharedOrder": "Everyone sees them in this order, unless they sort their own.",
     "items": {
+      "mixed_one": "{{count, number}} title",
       "movies_one": "{{count, number}} movie",
+      "mixed_other": "{{count, number}} titles",
       "movies_other": "{{count, number}} movies",
       "shows_one": "{{count, number}} show",
       "shows_other": "{{count, number}} shows",
@@ -440,6 +442,11 @@
     "deleteMessage": "<name>{{name}}</name> and its watch history will be removed from Pley. Your media files are not touched.",
     "deleted": "Deleted “{{name}}”",
     "kinds": {
+      "mixed": {
+        "label": "Mixed library",
+        "layout": "Detect movies and TV shows in the same folder, or choose a type for each folder.",
+        "defaultName": "Mixed library"
+      },
       "movies": {
         "label": "Movies",
         "layout": "Movie Name (Year)/Movie Name (Year).mkv",
@@ -474,6 +481,8 @@
       "browse": "Browse…",
       "removePath": "Remove {{path}}",
       "typePath": "…or type a folder path",
+      "auto": "Automatic",
+      "folderKind": "Type for {{path}}",
       "folderPath": "Folder path",
       "layout": "Recommended layout: <path>{{layout}}</path>",
       "tmdbCollections": "Make collections from TMDB",

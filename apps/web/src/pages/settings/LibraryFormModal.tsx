@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { useCreateLibrary, useUpdateLibrary } from "@/api/hooks";
-import type { Library } from "@/api/types";
+import type { FolderKind, Library } from "@/api/types";
 import { FolderPicker } from "@/components/FolderPicker";
 import { ConfirmModal, Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { Button, Toggle } from "@/components/ui";
 import { useOnChange } from "@/lib/hooks";
-import { draftPaths, emptyDraft, LibraryFields, type LibraryDraft } from "./LibraryFields";
+import { draftPaths, emptyDraft, folderKind, LibraryFields, type LibraryDraft } from "./LibraryFields";
 
 export function LibraryFormModal({ open, onClose, library }: { open: boolean; onClose: () => void; library?: Library | null }) {
   const { t } = useTranslation(["settings", "common"]);
@@ -27,13 +27,22 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
   // refetches don't touch what is being edited.
   useOnChange(open ? (library?.id ?? "new") : null, (key) => {
     if (key === null) return;
-    setDraft(library ? { name: library.name, kind: library.kind, paths: library.paths, manual: "" } : emptyDraft());
+    const folderKinds: Record<string, FolderKind> = {};
+    if (library?.folder_kinds) {
+      library.paths.forEach((path, i) => {
+        const kind = library.folder_kinds?.[i];
+        if (kind) folderKinds[path] = kind;
+      });
+    }
+    setDraft(library ? { name: library.name, kind: library.kind, paths: library.paths, manual: "", folderKinds: library.folder_kinds ? folderKinds : undefined } : emptyDraft());
     setTmdbCollections(library?.tmdb_collections ?? true);
     setError(null);
     setConfirmingOff(false);
   });
 
   const busy = create.isPending || update.isPending;
+  // Only films get collections from TMDB.
+  const holdsFilms = draft.kind === "movies" || !!draft.folderKinds;
 
   const submit = (confirmed = false) => {
     setError(null);
@@ -42,17 +51,19 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
       setError(t("libraries.form.atLeastOneFolder"));
       return;
     }
-    const finalName = draft.name.trim() || t(`libraries.kinds.${draft.kind}.defaultName`);
+    const selected = draft.folderKinds ? "mixed" : draft.kind;
+    const finalName = draft.name.trim() || t(`libraries.kinds.${selected}.defaultName`);
+    const folders = draft.folderKinds ? { folder_kinds: finalPaths.map((path) => folderKind(draft, path)) } : {};
     if (editing && library) {
       // Sent only when it changes: turned on, the library's metadata is
       // fetched again.
-      const tmdb = tmdbCollections !== (library.tmdb_collections ?? true) ? { tmdb_collections: tmdbCollections } : {};
+      const tmdb = holdsFilms && tmdbCollections !== (library.tmdb_collections ?? true) ? { tmdb_collections: tmdbCollections } : {};
       if (tmdb.tmdb_collections === false && !confirmed) {
         setConfirmingOff(true);
         return;
       }
       update.mutate(
-        { id: library.id, name: finalName, paths: finalPaths, ...tmdb },
+        { id: library.id, name: finalName, paths: finalPaths, ...folders, ...tmdb },
         {
           onSuccess: () => {
             toast.success(t("libraries.form.updated"));
@@ -67,7 +78,7 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
       );
     } else {
       create.mutate(
-        { name: finalName, kind: draft.kind, paths: finalPaths, tmdb_collections: draft.kind !== "movies" || tmdbCollections },
+        { name: finalName, kind: draft.kind, paths: finalPaths, ...folders, tmdb_collections: !holdsFilms || tmdbCollections },
         {
           onSuccess: (lib) => {
             toast.success(t("libraries.form.added", { name: lib.name }));
@@ -99,8 +110,8 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
         }
       >
         <div className="space-y-5">
-          <LibraryFields draft={draft} onChange={setDraft} onBrowse={() => setPicker(true)} chooseKind={!editing} />
-          {draft.kind === "movies" ? (
+          <LibraryFields draft={draft} onChange={setDraft} onBrowse={() => setPicker(true)} chooseKind={!editing} savedMixed={library?.mixed} />
+          {holdsFilms ? (
             <div className="flex items-start justify-between gap-4">
               <div>
                 <label htmlFor="lib-tmdb-collections" className="text-sm font-medium">

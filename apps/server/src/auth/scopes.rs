@@ -221,6 +221,7 @@ pub const APP_ROUTES: &[(&str, &str, Need)] = &[
     ("GET", "/api/libraries/{id}/images/{kind}", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}/items", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}/filters", Need::Scope(Library)),
+    ("GET", "/api/libraries/{id}/folders", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}/hubs", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}/collections", Need::Scope(Library)),
     ("GET", "/api/collections/{id}", Need::Scope(Library)),
@@ -471,7 +472,7 @@ mod tests {
     fn every_app_route_is_on_a_real_path() {
         // Whether each names a route of api/mod.rs is checked by
         // tests/app_tokens.rs, which reads it.
-        assert_eq!(APP_ROUTES.len(), 147);
+        assert_eq!(APP_ROUTES.len(), 148);
         for (i, (method, path, _)) in APP_ROUTES.iter().enumerate() {
             assert!(["GET", "POST", "PUT", "PATCH", "DELETE"].contains(method), "{method} {path}");
             assert!(path.starts_with("/api/") && !path.ends_with('/'), "{path}");

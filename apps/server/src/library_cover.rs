@@ -381,8 +381,16 @@ async fn first_titles(
         return Ok(Vec::new());
     }
     // Ids are numbers and kinds Pley's own words: nothing of a request's.
-    let wanted: Vec<String> =
-        libraries.iter().map(|lib| format!("({}, '{}')", lib.id, drawn_kind(lib.kind()))).collect();
+    let wanted: Vec<String> = libraries
+        .iter()
+        .map(|lib| {
+            if lib.is_mixed() {
+                format!("({}, 'movie'), ({}, 'show')", lib.id, lib.id)
+            } else {
+                format!("({}, '{}')", lib.id, drawn_kind(lib.kind()))
+            }
+        })
+        .collect();
     let sql = format!(
         "{ME_CTE}, wanted(library, kind) AS (VALUES {})
          SELECT t.library_id, t.id, t.updated_at, t.poster, t.backdrop

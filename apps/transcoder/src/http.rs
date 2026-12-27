@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use axum::body::Body;
 use axum::extract::{Path, Request, State};
-use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -24,14 +24,14 @@ use tokio_util::io::ReaderStream;
 
 use crate::convert::Conversions;
 use crate::error::{ApiError, ApiResult};
-use crate::extract::{Extractor, PictureStart};
+use crate::extract::{Extractor, PictureStart, track_name};
 use crate::fingerprint::Fingerprinter;
 use crate::job::{JobFile, JobManager};
 use crate::keyframes::KeyframeStore;
 use crate::live::{LiveFile, LiveManager};
 use crate::metrics::{Metrics, render_prometheus};
 use crate::prefetch::Prefetcher;
-use crate::probe::{Prober, Rejected};
+use crate::probe::Prober;
 use crate::trickplay::Trickplay;
 use crate::util::dir_size;
 
@@ -292,18 +292,10 @@ async fn probe(State(state): Shared, Json(req): Json<ProbeRequest>) -> ApiResult
         state.jobs.background.wait_for_starts().await;
         state.prober.probe(path).await
     };
-    let info = probed.map_err(|e| {
-        // Only a file ffprobe could not read is a definitive failure; timeouts
-        // (sleeping NAS) and start-up problems are worth retrying later.
-        if e.downcast_ref::<Rejected>().is_some() {
-            ApiError::Failed(format!("{e:#}"))
-        } else if e.downcast_ref::<tokio::time::error::Elapsed>().is_some() {
-            ApiError::Timeout(format!("{e:#}"))
-        } else {
-            ApiError::Internal(e)
-        }
-    })?;
-    Ok(Json((*info).clone()))
+    match probed {
+        Ok(info) => Ok(Json((*info).clone())),
+        Err(err) => Err(state.prober.failure(path, err).await),
+    }
 }
 
 async fn thumbnail(State(state): Shared, Json(req): Json<ThumbnailRequest>) -> ApiResult<Response> {
@@ -318,16 +310,10 @@ async fn cover(State(state): Shared, Json(req): Json<CoverRequest>) -> ApiResult
 
 async fn subtitles(State(state): Shared, Json(req): Json<SubtitleRequest>) -> ApiResult<Response> {
     if let (true, Some(index)) = (req.partial, req.stream_index) {
+        let track = track_name(&req.path, req.stream_index)?;
         let (text, complete) = state.extractor.subtitle_so_far(&req.path, index, Duration::from_secs(2)).await?;
-        let complete = if complete { "1" } else { "0" };
-        return Ok((
-            [
-                (header::CONTENT_TYPE, "text/vtt; charset=utf-8"),
-                (HeaderName::from_static(SUBTITLES_COMPLETE_HEADER), complete),
-            ],
-            text,
-        )
-            .into_response());
+        let cut = complete && state.extractor.is_cut_short(&track, "vtt");
+        return Ok(track_so_far("text/vtt; charset=utf-8", text, complete, cut));
     }
     let text = state.extractor.subtitle(&req.path, req.stream_index).await?;
     Ok(([(header::CONTENT_TYPE, "text/vtt; charset=utf-8")], text).into_response())
@@ -335,24 +321,32 @@ async fn subtitles(State(state): Shared, Json(req): Json<SubtitleRequest>) -> Ap
 
 async fn subtitles_matroska(State(state): Shared, Json(req): Json<SubtitleRequest>) -> ApiResult<Response> {
     if req.partial {
+        let track = track_name(&req.path, req.stream_index)?;
         let start = PictureStart::new(req.from_ms, req.media);
         // A player that reads the track once waits as long for the whole of
         // it as the server waits for Kodi's `.sup`.
         let wait = Duration::from_secs(if req.rest { 8 } else { 2 });
         let (bytes, complete) =
             state.extractor.subtitle_matroska_so_far(&req.path, req.stream_index, wait, start, req.rest).await?;
-        let complete = if complete { "1" } else { "0" };
-        return Ok((
-            [
-                (header::CONTENT_TYPE, "video/x-matroska"),
-                (HeaderName::from_static(SUBTITLES_COMPLETE_HEADER), complete),
-            ],
-            bytes,
-        )
-            .into_response());
+        let cut = complete && state.extractor.is_cut_short(&track, "mks");
+        return Ok(track_so_far("video/x-matroska", bytes, complete, cut));
     }
     let bytes = state.extractor.subtitle_matroska(&req.path, req.stream_index).await?;
     Ok(([(header::CONTENT_TYPE, "video/x-matroska")], bytes).into_response())
+}
+
+/// A track as far as it is read, and whether that is all of it (`complete`):
+/// all that could be read, when a read error cut it short (`cut`), which the
+/// server isn't to keep.
+fn track_so_far(content_type: &'static str, track: impl IntoResponse, complete: bool, cut: bool) -> Response {
+    let mut response = track.into_response();
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
+    headers.insert(SUBTITLES_COMPLETE_HEADER, HeaderValue::from_static(if complete { "1" } else { "0" }));
+    if cut {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    response
 }
 
 async fn keyframes(State(state): Shared, Json(req): Json<KeyframesRequest>) -> ApiResult<StatusCode> {

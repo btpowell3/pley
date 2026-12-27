@@ -404,6 +404,7 @@
     "description": "Pleyが映画、テレビ番組、音楽を探すフォルダーです。",
     "sharedOrder": "各自で並べ替えない限り、全員にこの順で表示されます。",
     "items": {
+      "mixed_other": "{{count, number}}作品",
       "movies_other": "{{count, number}}本の映画",
       "shows_other": "{{count, number}}本の番組",
       "music_other": "{{count, number}}人のアーティスト",
@@ -435,6 +436,11 @@
     "deleteMessage": "<name>{{name}}</name> とその視聴履歴がPleyから削除されます。メディアファイルには影響しません。",
     "deleted": "「{{name}}」を削除しました",
     "kinds": {
+      "mixed": {
+        "label": "混合ライブラリ",
+        "layout": "同じフォルダー内の映画とテレビ番組を自動で判別するか、フォルダーごとに種類を指定できます。",
+        "defaultName": "混合ライブラリ"
+      },
       "movies": {
         "label": "映画",
         "layout": "映画名 (年)/映画名 (年).mkv",
@@ -469,6 +475,8 @@
       "browse": "参照…",
       "removePath": "{{path}}を削除",
       "typePath": "…またはフォルダーのパスを入力",
+      "auto": "自動判別",
+      "folderKind": "{{path}}の種類",
       "folderPath": "フォルダーのパス",
       "layout": "推奨の構成：<path>{{layout}}</path>",
       "tmdbCollections": "TMDBからコレクションを作成",

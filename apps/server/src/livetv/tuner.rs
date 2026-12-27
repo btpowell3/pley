@@ -2033,15 +2033,14 @@ async fn pull_hls(
     let mut last_new = Instant::now();
     loop {
         // Join a few segments behind the live edge, as players do.
-        let last = playlist.last_sequence();
-        let first = place.next.unwrap_or_else(|| last.saturating_sub(2));
+        let first = place.next.unwrap_or_else(|| playlist.last_sequence().saturating_sub(2));
         let mut broke = None;
         for segment in playlist.segments.iter().filter(|s| s.sequence >= first) {
             place.next = Some(segment.sequence);
             let read = match url.join(&segment.uri) {
                 Ok(at) => {
-                    let behind = last.saturating_sub(segment.sequence);
-                    hand_on(tuner, http, at, (segment, behind), &mut sound, &mut held).await
+                    let picture = audio::Picture::of(segment, &playlist);
+                    hand_on(tuner, http, at, (segment, picture), &mut sound, &mut held).await
                 }
                 Err(_) => Err(BAD_ADDRESS.to_owned()),
             };
@@ -2074,14 +2073,13 @@ async fn pull_hls(
     }
 }
 
-/// Hands on a segment, at `url` and with so many after it in the playlist,
-/// with the sound of the rendition read alongside. `held`: the first was
-/// held for its sound.
+/// Hands on a segment, at `url` and its place in the playlist, with the sound
+/// of the rendition read alongside. `held`: the first was held for its sound.
 async fn hand_on(
     tuner: &Tuner,
     http: &reqwest::Client,
     url: url::Url,
-    (segment, behind): (&Segment, u64),
+    (segment, picture): (&Segment, audio::Picture<'_>),
     sound: &mut Option<audio::Rendition>,
     held: &mut bool,
 ) -> Result<(), String> {
@@ -2092,8 +2090,7 @@ async fn hand_on(
             // waits for it no longer.
             let started = Instant::now();
             let round = started + Duration::from_secs_f64(segment.duration.clamp(2.0, 10.0));
-            let (video, mut audio) =
-                tokio::join!(video, rendition.take(tuner, http, (segment.sequence, behind), segment.duration, round));
+            let (video, mut audio) = tokio::join!(video, rendition.take(tuner, http, picture, segment.duration, round));
             let video = video?;
             // The transcoder decides from the first moment whether
             // the channel has sound: the first segment waits a
@@ -2105,7 +2102,7 @@ async fn hand_on(
                 while audio.is_empty() && rendition.active() && Instant::now() < by {
                     tokio::time::sleep(Duration::from_millis(500)).await;
                     rendition.refresh(tuner, http, by).await;
-                    audio = rendition.take(tuner, http, (segment.sequence, behind), 0.0, by).await;
+                    audio = rendition.take(tuner, http, picture, 0.0, by).await;
                 }
             }
             push_whole(tuner, rendition.join(tuner.channel_id, &video, &audio));

@@ -17,7 +17,7 @@ use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::i18n;
 use crate::library::scanner::Adding;
-use crate::library::{LibraryKind, LibraryRow, drives, get_library, set_order};
+use crate::library::{FolderKind, LibraryKind, LibraryRow, drives, get_library, set_order};
 use crate::library_cover;
 use crate::state::AppState;
 use crate::util::now;
@@ -31,6 +31,9 @@ pub struct LibraryDto {
     name: String,
     kind: LibraryKind,
     paths: Vec<String>,
+    mixed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    folder_kinds: Option<Vec<FolderKind>>,
     item_count: i64,
     created_at: i64,
     scanned_at: Option<i64>,
@@ -47,7 +50,7 @@ pub struct LibraryDto {
 /// limit and label rules hide (administrators and profiles without either
 /// see them all).
 async fn to_dto(state: &AppState, lib: &LibraryRow, viewer: Option<&AuthUser>) -> ApiResult<LibraryDto> {
-    let kind = lib.kind().top_level_kind();
+    let (predicate, kind) = catalog::kind_filter(lib.listed_kind());
     let limited = match viewer {
         Some(user) => crate::access::limited(&state.db, user).await?,
         None => false,
@@ -55,7 +58,7 @@ async fn to_dto(state: &AppState, lib: &LibraryRow, viewer: Option<&AuthUser>) -
     let count: i64 = match viewer {
         Some(user) if limited => {
             let sql = format!(
-                "{ME_CTE} SELECT COUNT(*) FROM {VISIBLE_ITEMS} WHERE {VISIBLE} AND i.library_id = ? AND i.kind = ?"
+                "{ME_CTE} SELECT COUNT(*) FROM {VISIBLE_ITEMS} WHERE {VISIBLE} AND i.library_id = ? AND i.kind {predicate}"
             );
             sqlx::query_scalar(sqlx::AssertSqlSafe(sql.as_str()))
                 .bind(user.id)
@@ -65,11 +68,13 @@ async fn to_dto(state: &AppState, lib: &LibraryRow, viewer: Option<&AuthUser>) -
                 .await?
         }
         _ => {
-            sqlx::query_scalar("SELECT COUNT(*) FROM items WHERE library_id = ? AND kind = ?")
-                .bind(lib.id)
-                .bind(kind)
-                .fetch_one(&state.db.read)
-                .await?
+            sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+                "SELECT COUNT(*) FROM items WHERE library_id = ? AND kind {predicate}"
+            )))
+            .bind(lib.id)
+            .bind(kind)
+            .fetch_one(&state.db.read)
+            .await?
         }
     };
     Ok(LibraryDto {
@@ -77,6 +82,8 @@ async fn to_dto(state: &AppState, lib: &LibraryRow, viewer: Option<&AuthUser>) -
         name: lib.name.clone(),
         kind: lib.kind(),
         paths: lib.paths().iter().map(|p| p.to_string_lossy().into_owned()).collect(),
+        mixed: lib.is_mixed(),
+        folder_kinds: lib.mixed_folders().map(|v| v.into_iter().map(|(_, kind)| kind).collect()),
         item_count: count,
         created_at: lib.created_at,
         scanned_at: lib.scanned_at,
@@ -138,6 +145,7 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
 fn for_user(user: &AuthUser, mut dto: LibraryDto) -> LibraryDto {
     if !user.administers() {
         dto.paths.clear();
+        dto.folder_kinds = None;
     }
     dto
 }
@@ -147,6 +155,7 @@ pub struct CreateLibrary {
     name: String,
     kind: LibraryKind,
     paths: Vec<String>,
+    folder_kinds: Option<Vec<String>>,
     #[serde(default = "yes")]
     tmdb_collections: bool,
 }
@@ -155,11 +164,11 @@ fn yes() -> bool {
     true
 }
 
-/// Only a movie library gets collections from TMDB, so only one can go
-/// without them; the others keep the switch on.
-fn check_tmdb_collections(kind: LibraryKind, on: Option<bool>) -> ApiResult<()> {
-    if on == Some(false) && kind != LibraryKind::Movies {
-        return Err(AppError::bad_request("only a movie library can turn off its collections from TMDB"));
+/// Only a library that holds movies, a mixed one included, gets collections
+/// from TMDB, so only one can go without them; the others keep the switch on.
+fn check_tmdb_collections(movies: bool, on: Option<bool>) -> ApiResult<()> {
+    if on == Some(false) && !movies {
+        return Err(AppError::bad_request("only a movie or mixed library can turn off its collections from TMDB"));
     }
     Ok(())
 }
@@ -205,13 +214,43 @@ pub(crate) fn validate_paths(paths: &[String]) -> ApiResult<Vec<String>> {
     Ok(out)
 }
 
+/// Keep each choice with its folder, even when the folders are reordered.
+/// Normalization must not drop a duplicate and shift the following choices.
+fn folder_config(kind: LibraryKind, paths: &[String], kinds: Option<&[String]>) -> ApiResult<(Vec<String>, String)> {
+    let normalized = validate_paths(paths)?;
+    let json = if let Some(kinds) = kinds {
+        if kind.is_audio()
+            || kinds.len() != paths.len()
+            || kinds.len() != normalized.len()
+            || kinds.iter().any(|k| !matches!(k.as_str(), "auto" | "movies" | "shows"))
+        {
+            return Err(AppError::bad_request("choose auto, movies or shows for each distinct video folder"));
+        }
+        let mut roots = Vec::new();
+        for path in &normalized {
+            let root = std::fs::canonicalize(path).map_err(|_| AppError::bad_request("inaccessible video folder"))?;
+            if roots.iter().any(|p: &PathBuf| p.starts_with(&root) || root.starts_with(p)) {
+                return Err(AppError::bad_request("mixed library folders must not overlap"));
+            }
+            roots.push(root);
+        }
+        serde_json::to_string(&normalized.iter().zip(kinds).collect::<Vec<_>>())
+    } else {
+        serde_json::to_string(&normalized)
+    }
+    .map_err(|e| AppError::Internal(e.into()))?;
+    Ok((normalized, json))
+}
+
 pub async fn create(
     State(state): State<AppState>,
     _admin: AdminUser,
     Json(body): Json<CreateLibrary>,
 ) -> ApiResult<(StatusCode, Json<LibraryDto>)> {
-    check_tmdb_collections(body.kind, Some(body.tmdb_collections))?;
-    let id = add(&state, &body.name, body.kind, &body.paths, body.tmdb_collections).await?;
+    let movies = body.kind == LibraryKind::Movies || body.folder_kinds.is_some();
+    check_tmdb_collections(movies, Some(body.tmdb_collections))?;
+    let id =
+        add(&state, &body.name, body.kind, &body.paths, body.folder_kinds.as_deref(), body.tmdb_collections).await?;
     let lib = library_or_404(&state, id).await?;
     Ok((StatusCode::CREATED, Json(to_dto(&state, &lib, None).await?)))
 }
@@ -222,9 +261,10 @@ pub(crate) async fn add(
     name: &str,
     kind: LibraryKind,
     paths: &[String],
+    folder_kinds: Option<&[String]>,
     tmdb_collections: bool,
 ) -> ApiResult<i64> {
-    let (id, adding) = insert(state, name, kind, paths, false, tmdb_collections).await?;
+    let (id, adding) = insert(state, name, kind, paths, folder_kinds, false, tmdb_collections).await?;
     state.scanner.enqueue_new(id);
     drop(adding);
     announce(state).await;
@@ -240,7 +280,7 @@ pub(crate) async fn add_files_first(
     kind: LibraryKind,
     paths: &[String],
 ) -> ApiResult<i64> {
-    let (id, adding) = insert(state, name, kind, paths, true, true).await?;
+    let (id, adding) = insert(state, name, kind, paths, None, true, true).await?;
     state.scanner.enqueue_files(id);
     drop(adding);
     announce(state).await;
@@ -259,6 +299,7 @@ async fn insert(
     name: &str,
     kind: LibraryKind,
     paths: &[String],
+    folder_kinds: Option<&[String]>,
     labels_pending: bool,
     tmdb_collections: bool,
 ) -> ApiResult<(i64, Adding)> {
@@ -266,7 +307,7 @@ async fn insert(
     if name.is_empty() || name.chars().count() > 100 {
         return Err(AppError::bad_request("library name must be 1-100 characters"));
     }
-    let paths = validate_paths(paths)?;
+    let (paths, json) = folder_config(kind, paths, folder_kinds)?;
     let _changing = state.live.changing_folders().await;
     refuse_recordings_folder(state, &paths).await?;
     let mut tx = state.db.write.begin().await?;
@@ -279,7 +320,7 @@ async fn insert(
     )
     .bind(name)
     .bind(kind.as_str())
-    .bind(serde_json::to_string(&paths).map_err(|e| AppError::Internal(e.into()))?)
+    .bind(json)
     .bind(now())
     .bind(labels_pending)
     .bind(tmdb_collections)
@@ -308,6 +349,7 @@ async fn insert(
 pub struct UpdateLibrary {
     name: Option<String>,
     paths: Option<Vec<String>>,
+    folder_kinds: Option<Vec<String>>,
     labels_pending: Option<bool>,
     tmdb_collections: Option<bool>,
 }
@@ -319,21 +361,38 @@ pub async fn update(
     Json(body): Json<UpdateLibrary>,
 ) -> ApiResult<Json<LibraryDto>> {
     let lib = library_or_404(&state, id).await?;
-    check_tmdb_collections(lib.kind(), body.tmdb_collections)?;
+    let movies = lib.kind() == LibraryKind::Movies || lib.is_mixed() || body.folder_kinds.is_some();
+    check_tmdb_collections(movies, body.tmdb_collections)?;
+    let folders = match (&body.paths, &body.folder_kinds) {
+        (None, Some(_)) => return Err(AppError::bad_request("folder kinds require paths")),
+        (None, None) => None,
+        // An app that knows nothing of the types: folders keep theirs, and
+        // Pley tells what a new one holds.
+        (Some(paths), None) if lib.is_mixed() => {
+            let known: HashMap<PathBuf, FolderKind> = lib.mixed_folders().unwrap_or_default().into_iter().collect();
+            let paths = validate_paths(paths)?;
+            let kinds: Vec<String> = paths
+                .iter()
+                .map(|path| {
+                    known.get(std::path::Path::new(path)).copied().unwrap_or(FolderKind::Auto).as_str().to_owned()
+                })
+                .collect();
+            Some(folder_config(lib.kind(), &paths, Some(&kinds))?)
+        }
+        (Some(paths), kinds) => Some(folder_config(lib.kind(), paths, kinds.as_deref())?),
+    };
     if let Some(name) = body.name.as_deref().map(str::trim) {
         if name.is_empty() || name.chars().count() > 100 {
             return Err(AppError::bad_request("library name must be 1-100 characters"));
         }
         sqlx::query("UPDATE libraries SET name = ? WHERE id = ?").bind(name).bind(id).execute(&state.db.write).await?;
     }
-    if let Some(paths) = &body.paths {
-        let paths = validate_paths(paths)?;
+    if let Some((paths, json)) = folders {
         let _changing = state.live.changing_folders().await;
         // Those it has already were taken when they were added.
         let before = lib.paths();
         let added: Vec<String> = paths.iter().filter(|p| !before.contains(&PathBuf::from(p))).cloned().collect();
         refuse_recordings_folder(&state, &added).await?;
-        let json = serde_json::to_string(&paths).map_err(|e| AppError::Internal(e.into()))?;
         if json != lib.paths {
             sqlx::query("UPDATE libraries SET paths = ? WHERE id = ?")
                 .bind(json)
@@ -361,7 +420,7 @@ pub async fn update(
         if tmdb {
             // A film's TMDB collection comes with its metadata, which is
             // fetched again to make them.
-            if lib.kind() == LibraryKind::Movies {
+            if movies {
                 state.scanner.enqueue_refresh(id);
             }
         } else {
@@ -709,10 +768,12 @@ pub async fn items(
 /// The kind of item a listing of `lib` holds: its titles, or, in a music
 /// library asked for `kind=album`, its albums. Any other kind is refused.
 fn listed_kind(lib: &LibraryRow, query: &HashMap<String, String>) -> ApiResult<&'static str> {
-    let top = lib.kind().top_level_kind();
+    let top = lib.listed_kind();
     match query.get("kind").map(|k| k.trim()).filter(|k| !k.is_empty()) {
         None => Ok(top),
         Some(k) if k == top => Ok(top),
+        Some("movie") if lib.is_mixed() => Ok("movie"),
+        Some("show") if lib.is_mixed() => Ok("show"),
         Some("album") if lib.kind() == LibraryKind::Music => Ok("album"),
         Some(k) => Err(AppError::bad_request(format!("this library lists no '{k}'"))),
     }
@@ -795,7 +856,7 @@ pub async fn hubs(
                         _ => Ok(Vec::new()),
                     }
                 },
-                catalog::recently_added(db, user.id, lib.id, kind.as_str(), crate::rows::ROW_SIZE as i64),
+                catalog::recently_added(db, user.id, &lib, crate::rows::ROW_SIZE as i64),
             )?;
             let added_title =
                 if kind == LibraryKind::Music { "hubs.recentlyAddedAlbums" } else { "hubs.recentlyAddedBooks" };
@@ -843,7 +904,7 @@ mod tests {
         let mut writer = state.db.write.acquire().await.unwrap();
         let adding = tokio::spawn({
             let state = state.clone();
-            async move { add(&state, "Films", LibraryKind::Movies, &[folder], true).await }
+            async move { add(&state, "Films", LibraryKind::Movies, &[folder], None, true).await }
         });
         // Its folder is looked at before it asks for the writer: until it
         // has, the writer comes back with nothing listed.

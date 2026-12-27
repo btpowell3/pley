@@ -1,7 +1,7 @@
 // Collections and playlists (docs/API.md): types and React Query hooks.
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { api, request } from "./client";
+import { api, qs, request } from "./client";
 import type { Id, ItemKind, ItemSummary, Timestamp } from "./types";
 
 export type CollectionSort = "release" | "title" | "custom";
@@ -439,10 +439,10 @@ export function useOrderRecommended() {
 // Playlists
 // ---------------------------------------------------------------------------
 
-export function usePlaylists(enabled = true) {
+export function usePlaylists(enabled = true, libraryId?: Id) {
   return useQuery({
-    queryKey: listKeys.playlists,
-    queryFn: () => api.get<{ playlists: Playlist[] }>("/api/playlists"),
+    queryKey: libraryId == null ? listKeys.playlists : [...listKeys.playlists, "library", libraryId],
+    queryFn: () => api.get<{ playlists: Playlist[] }>(`/api/playlists${qs({ library_id: libraryId })}`),
     enabled,
     select: (d) => d.playlists,
   });
@@ -463,7 +463,7 @@ export function useCreatePlaylist() {
       api.post<PlaylistDetail>("/api/playlists", body),
     onSuccess: (data) => {
       qc.setQueryData(listKeys.playlist(data.id), data);
-      void qc.invalidateQueries({ queryKey: listKeys.playlists, exact: true });
+      void qc.invalidateQueries({ queryKey: listKeys.playlists });
     },
   });
 }
@@ -474,7 +474,7 @@ export function useRenamePlaylist() {
     mutationFn: ({ id, title }: { id: Id; title: string }) => api.patch<PlaylistDetail>(`/api/playlists/${id}`, { title }),
     onSuccess: (data) => {
       qc.setQueryData(listKeys.playlist(data.id), data);
-      void qc.invalidateQueries({ queryKey: listKeys.playlists, exact: true });
+      void qc.invalidateQueries({ queryKey: listKeys.playlists });
     },
   });
 }
@@ -485,7 +485,7 @@ export function useDeletePlaylist() {
     mutationFn: (id: Id) => api.del<void>(`/api/playlists/${id}`),
     onSuccess: (_data, id) => {
       qc.removeQueries({ queryKey: listKeys.playlist(id) });
-      void qc.invalidateQueries({ queryKey: listKeys.playlists, exact: true });
+      void qc.invalidateQueries({ queryKey: listKeys.playlists });
     },
   });
 }
@@ -526,7 +526,7 @@ export function useReorderPlaylist() {
     },
     onSuccess: (data) => qc.setQueryData(listKeys.playlist(data.id), data),
     onError: (_err, { id }) => qc.invalidateQueries({ queryKey: listKeys.playlist(id) }),
-    onSettled: () => qc.invalidateQueries({ queryKey: listKeys.playlists, exact: true }),
+    onSettled: () => qc.invalidateQueries({ queryKey: listKeys.playlists }),
   });
 }
 

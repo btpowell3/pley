@@ -11,7 +11,8 @@
 //! bold, italics and underline (from the codes or the event's style) and line
 //! breaks. Each step below follows FFmpeg 9's (`htmlsubtitles.c`,
 //! `ass_split.c`, `webvttenc.c` and the decoders), as do the cue times of its
-//! WebVTT muxer.
+//! WebVTT muxer. What that leaves of an ASS track that isn't text goes
+//! afterwards, whichever way it was extracted ([`without_drawings`]).
 
 use std::collections::HashMap;
 
@@ -78,6 +79,151 @@ pub fn to_webvtt(
     }
     go_on(out.capacity())?;
     Ok(out)
+}
+
+/// `vtt`, FFmpeg's WebVTT of an ASS track, without what ASS doesn't show as
+/// text: its drawings (`{\p1}`: FFmpeg drops the code and leaves the path,
+/// "m 0 0 l 100 0 100 50") and the notes its authors keep in braces. A cue
+/// with nothing else goes. Its spaces that don't break (`\h`) are spaces.
+pub fn without_drawings(vtt: &str) -> String {
+    let mut out = String::with_capacity(vtt.len());
+    // The cue being read: its times, and its text with the blank line after.
+    let (mut times, mut text) = ("", String::new());
+    let mut after_blank = true;
+    let mut push = |times: &str, text: &str| {
+        let body = text.trim_end_matches('\n');
+        match shown(body) {
+            Some(shown) => out.extend([times, &shown, &text[body.len()..]]),
+            None if body.is_empty() => out.extend([times, text]),
+            None => {}
+        }
+    };
+    for line in vtt.split_inclusive('\n') {
+        if after_blank && line.contains(" --> ") {
+            push(times, &text);
+            times = line;
+            text.clear();
+        } else {
+            text.push_str(line);
+        }
+        after_blank = line.trim().is_empty();
+    }
+    push(times, &text);
+    out
+}
+
+/// What ASS shows of a cue's text; `None` when that is nothing.
+fn shown(text: &str) -> Option<String> {
+    let mut kept = String::with_capacity(text.len());
+    // `close` is the first closing brace after the last opening one, looked
+    // for again only once passed: a cue may be a megabyte of braces.
+    let (mut at, mut close) = (0, 0);
+    while let Some(open) = text[at..].find('{').map(|next| at + next) {
+        if close <= open {
+            // A brace that is never closed is text, and so is an escaped one.
+            let Some(next) = text[open..].find('}') else { break };
+            close = open + next;
+        }
+        if text[at..open].ends_with('\\') {
+            kept.push_str(&text[at..=open]);
+            at = open + 1;
+        } else {
+            kept.push_str(&text[at..open]);
+            at = close + 1;
+        }
+    }
+    kept.push_str(&text[at..]);
+    let kept = without_paths(&kept.replace("\\h", " "));
+    if kept == text {
+        return seen(text).then_some(kept);
+    }
+    // A blank line would end the cue: one left with no text is taken out,
+    // its tags kept.
+    let (mut out, mut any) = (String::with_capacity(kept.len()), false);
+    for line in kept.split('\n') {
+        if !seen(line) {
+            out.push_str(line.trim());
+            continue;
+        }
+        if any {
+            out.push('\n');
+        }
+        out.push_str(line);
+        any = true;
+    }
+    any.then_some(out)
+}
+
+/// Whether a line has more than tags and spaces. FFmpeg writes a `<` of the
+/// text as it is: one that starts no tag ("<3") is text.
+fn seen(line: &str) -> bool {
+    let mut tag = false;
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        if tag {
+            tag = c != '>';
+        } else if c == '<' && chars.peek().is_some_and(|next| *next == '/' || next.is_ascii_alphabetic()) {
+            tag = true;
+        } else if !c.is_whitespace() {
+            return true;
+        }
+    }
+    false
+}
+
+/// `text` without the paths of ASS drawings.
+fn without_paths(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut from = 0;
+    while let Some(at) = text[from..].find('m').map(|next| from + next) {
+        // The m of a word, "I'm" say, starts none.
+        let in_word = text[..at].ends_with(|c: char| c.is_alphanumeric() || matches!(c, '\'' | '\u{2019}'));
+        let path = if in_word { 0 } else { path_len(&text[at..]) };
+        let kept = if path == 0 { at + 1 } else { at };
+        out.push_str(&text[from..kept]);
+        from = kept + path;
+        if path > 0 && out.ends_with(' ') {
+            from = text.len() - text[from..].trim_start_matches(' ').len();
+        }
+    }
+    out.push_str(&text[from..]);
+    out
+}
+
+/// How long the path `text` starts with is, 0 when it isn't one: a move and
+/// the lines or curves after it, or a move alone with nothing after it on
+/// its line.
+fn path_len(text: &str) -> usize {
+    let bytes = text.as_bytes();
+    let spaces = |at: usize| at + bytes[at..].iter().take_while(|b| **b == b' ').count();
+    let number = |at: usize| {
+        let digits = at + (bytes.get(at) == Some(&b'-')) as usize;
+        let len = bytes[digits..].iter().take_while(|b| b.is_ascii_digit() || **b == b'.').count();
+        (len > 0 && bytes[digits] != b'.').then_some(digits + len)
+    };
+    let (mut end, mut commands) = (0, 0);
+    loop {
+        let at = spaces(end);
+        match bytes.get(at) {
+            // Closes a curve.
+            Some(b'c') if commands > 0 && bytes.get(at + 1).is_none_or(|b| b" \n<".contains(b)) => end = at + 1,
+            Some(b'm' | b'n' | b'l' | b'b' | b's' | b'p') => {
+                let (mut last, mut numbers) = (at + 1, 0);
+                while let Some(next) = number(spaces(last)) {
+                    last = next;
+                    numbers += 1;
+                }
+                if numbers < 2 {
+                    break;
+                }
+                end = last;
+            }
+            _ => break,
+        }
+        commands += 1;
+    }
+    let alone = bytes.get(spaces(end)).is_none_or(|b| b"\n<".contains(b));
+    if commands > 1 || (commands == 1 && alone) { end } else { 0 }
 }
 
 /// `MM:SS.mmm`, with hours in front only when there are some, as FFmpeg's
@@ -1191,5 +1337,74 @@ mod tests {
             Event { start_ms: 2, duration_ms: 1, data: b"kept\0after a NUL".to_vec() },
         ];
         assert_eq!(to_webvtt(TextCodec::Subrip, b"", &events, |_| Ok(())).unwrap(), ffmpeg_file(&[(2, 3, "kept")]));
+    }
+
+    #[test]
+    fn drawings_and_notes_are_left_out_of_an_ass_tracks_text() {
+        let vtt = |cues: &[&str]| {
+            let cue = |(n, text): (usize, &&str)| format!("\n00:0{n}.000 --> 00:0{n}.500\n{text}\n");
+            format!("WEBVTT\n{}", cues.iter().enumerate().map(cue).collect::<String>())
+        };
+        let shown = |text: &str| {
+            let out = without_drawings(&vtt(&[text]));
+            out.strip_prefix("WEBVTT\n\n00:00.000 --> 00:00.500\n")
+                .and_then(|o| o.strip_suffix('\n'))
+                .map(str::to_owned)
+        };
+        // Cues with nothing but a drawing go, however it is made.
+        for drawing in [
+            "m 0 0 l 100 0 100 50 0 50",
+            "m 0 0",
+            "m -12.5 3 b 0 1 2 3 4 5 s 1 2 3 4 5 6 p 7 8 c",
+            "m 0 0l 5 5 0 5 m 10 10 l 20 20",
+            "<i>m 0 0 l 100 0 100 100</i>",
+            "{a note}",
+            "{a note}\nm 0 0 l 1 1",
+        ] {
+            assert_eq!(shown(drawing), None, "{drawing}");
+        }
+        // What is text stays, on lines of its own.
+        for (text, left) in [
+            ("m 0 0 l 100 0 100 50SIGN", "SIGN"),
+            ("Before m 0 0 l 5 5 after", "Before after"),
+            ("{TL note: a pun}Hello there", "Hello there"),
+            ("Hello <i>you</i> {timing: check}friend", "Hello <i>you</i> friend"),
+            ("{note}\nHello", "Hello"),
+            ("Hello\n{note}\nthere", "Hello\nthere"),
+            ("<i>{note}\nHello</i>", "<i>Hello</i>"),
+            ("one\\h\\htwo", "one  two"),
+        ] {
+            assert_eq!(shown(text).as_deref(), Some(left), "{text}");
+        }
+        for text in [
+            "I'm 5 6 years ago",
+            "I'm 5 10",
+            "I\u{2019}m 5 10\nand you?",
+            "35 mm 1 2",
+            "m 5 6 people",
+            "<3",
+            "<i><3</i>",
+            "It is 5 m 20 l 3",
+            "Room 5 l 3",
+            "an open { brace",
+            "\\{as it is}",
+            "Tom 1 2 l 3 4",
+            "<b>5 < 6</b>",
+        ] {
+            assert_eq!(shown(text).as_deref(), Some(text));
+        }
+        // A cue of nothing but braces takes no longer than its length says.
+        let braces = "\\{a".repeat(200_000) + "}";
+        let started = std::time::Instant::now();
+        assert_eq!(shown(&braces).as_deref(), Some(braces.as_str()));
+        assert!(started.elapsed() < std::time::Duration::from_secs(5), "{:?}", started.elapsed());
+        // The other cues are as they were, those still being written too.
+        assert_eq!(
+            without_drawings(&vtt(&["One", "m 0 0 l 1 1", "Two\nlines"])),
+            vtt(&["One", "Two\nlines"]).replace("00:01.", "00:02.")
+        );
+        for vtt in ["WEBVTT\n", "WEBVTT\n\n", "", "WEBVTT\n\n00:01.000 --> 00:02.000\n\n"] {
+            assert_eq!(without_drawings(vtt), vtt);
+        }
     }
 }

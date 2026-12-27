@@ -405,7 +405,9 @@
     "description": "Pley’in filmler, diziler ve müzik için izlediği klasörler.",
     "sharedOrder": "Kendi sıralamasını yapmayan herkes bunları bu sırada görür.",
     "items": {
+      "mixed_one": "{{count, number}} içerik",
       "movies_one": "{{count, number}} film",
+      "mixed_other": "{{count, number}} içerik",
       "movies_other": "{{count, number}} film",
       "shows_one": "{{count, number}} dizi",
       "shows_other": "{{count, number}} dizi",
@@ -440,6 +442,11 @@
     "deleteMessage": "<name>{{name}}</name> ve izleme geçmişi Pley’den kaldırılacak. Medya dosyalarınıza dokunulmaz.",
     "deleted": "Silindi: “{{name}}”",
     "kinds": {
+      "mixed": {
+        "label": "Karma kitaplık",
+        "layout": "Aynı klasördeki filmleri ve dizileri otomatik olarak algıla veya her klasör için bir tür seç.",
+        "defaultName": "Karma kitaplık"
+      },
       "movies": {
         "label": "Filmler",
         "layout": "Film Adı (Yıl)/Film Adı (Yıl).mkv",
@@ -474,6 +481,8 @@
       "browse": "Göz at…",
       "removePath": "Kaldır: {{path}}",
       "typePath": "…ya da bir klasör yolu yazın",
+      "auto": "Otomatik",
+      "folderKind": "Klasör türü ({{path}})",
       "folderPath": "Klasör yolu",
       "layout": "Önerilen düzen: <path>{{layout}}</path>",
       "tmdbCollections": "TMDB’den koleksiyonlar oluştur",

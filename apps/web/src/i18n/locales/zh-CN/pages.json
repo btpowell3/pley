@@ -473,7 +473,11 @@
     "arrangeRows": "整理首页"
   },
   "library": {
+    "playlistHint": "将本库中的电影或剧集添加到播放列表后，该列表就会显示在这里。",
     "tabs": {
+      "folders": "文件夹",
+      "mixed": "电影和剧集",
+      "playlists": "播放列表",
       "recommended": "推荐",
       "library": "媒体库",
       "collections": "合集"
@@ -495,6 +499,7 @@
       "bitrate": "比特率"
     },
     "count": {
+      "mixed_other": "{{count, number}} 部影片",
       "movies_other": "{{count, number}} 部电影",
       "shows_other": "{{count, number}} 部剧集",
       "music_other": "{{count, number}} 位艺人",
@@ -502,12 +507,14 @@
       "albums_other": "{{count, number}} 张专辑"
     },
     "countOf": {
+      "mixed_other": "{{count, number}} 部影片中的 {{shown, number}} 部",
       "movies_other": "{{count, number}} 部电影中的 {{shown, number}} 部",
       "shows_other": "{{count, number}} 部剧集中的 {{shown, number}} 部",
       "music_other": "{{count, number}} 位艺人中的 {{shown, number}} 位",
       "audiobooks_other": "{{count, number}} 本书中的 {{shown, number}} 本"
     },
     "all": {
+      "mixed": "全部影片",
       "movies": "所有电影",
       "shows": "所有剧集",
       "audiobooks": "所有图书"

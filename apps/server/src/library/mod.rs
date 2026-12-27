@@ -4,6 +4,7 @@
 pub mod drives;
 pub mod gone;
 pub mod merge;
+mod mixed;
 pub mod nfo;
 pub mod parse;
 pub mod scanner;
@@ -39,6 +40,26 @@ pub enum LibraryKind {
     /// Books read aloud: each a top-level `audiobook` with its files as
     /// `part`s.
     Audiobooks,
+}
+
+/// The rule for one folder of a mixed video library. Only the scanner
+/// needs to resolve Auto. Items always have a concrete type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FolderKind {
+    Auto,
+    Movies,
+    Shows,
+}
+
+impl FolderKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            FolderKind::Auto => "auto",
+            FolderKind::Movies => "movies",
+            FolderKind::Shows => "shows",
+        }
+    }
 }
 
 impl LibraryKind {
@@ -105,7 +126,28 @@ impl LibraryRow {
         LibraryKind::parse(&self.kind).unwrap_or(LibraryKind::Movies)
     }
 
+    /// Legacy clients still see a regular video library. Only mixed
+    /// libraries store pairs of folder and kind in place of plain paths.
+    pub fn mixed_folders(&self) -> Option<Vec<(PathBuf, FolderKind)>> {
+        // Plain path lists are the common case. Avoid a failed parse for every listing.
+        if !self.paths.starts_with("[[") {
+            return None;
+        }
+        serde_json::from_str::<Vec<(PathBuf, FolderKind)>>(&self.paths).ok().filter(|v| !v.is_empty())
+    }
+
+    pub fn is_mixed(&self) -> bool {
+        self.mixed_folders().is_some()
+    }
+
+    pub fn listed_kind(&self) -> &'static str {
+        if self.is_mixed() { "video" } else { self.kind().top_level_kind() }
+    }
+
     pub fn paths(&self) -> Vec<PathBuf> {
+        if let Some(folders) = self.mixed_folders() {
+            return folders.into_iter().map(|(root, _)| root).collect();
+        }
         serde_json::from_str::<Vec<String>>(&self.paths).unwrap_or_default().into_iter().map(PathBuf::from).collect()
     }
 

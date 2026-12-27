@@ -15,7 +15,6 @@
 //! second would keep reading through every playback start and transcode.
 
 use std::collections::{HashMap, HashSet};
-use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,7 +23,6 @@ use parking_lot::Mutex;
 use pley_transcoder_api::{Tonemapper, TrickplayInfo, TrickplayRequest};
 use tokio::process::Command;
 use tokio::sync::Semaphore;
-use tokio::task::JoinError;
 use tokio::time::Instant;
 
 use crate::background::Background;
@@ -37,6 +35,7 @@ use crate::plan::{
     untagged_hdr_fix,
 };
 use crate::probe::{Prober, Rejected};
+use crate::readable::{FILE_LOOK, LOOKS_AT_ONCE, bounded, read_error, why_unread};
 use crate::util::{MEDIA_INPUT_OPTIONS, background_priority, file_key, input_arg, touch};
 
 const COLUMNS: u32 = 10;
@@ -52,26 +51,11 @@ const QUALITY: &str = "7";
 pub const VERSION: u32 = 1;
 /// The shortest time limit a set gets ([`run_limit`]).
 const TIMEOUT: Duration = Duration::from_secs(60 * 60);
-/// How long the file is waited for at first: a share whose disks spin up
-/// answers within it.
-const FILE_LOOK: Duration = Duration::from_secs(60);
-/// Files looked at at once at most: a share that doesn't answer holds a
-/// blocking thread for each, and no more than these, however often its
-/// files are asked for again.
-const LOOKS_AT_ONCE: usize = 4;
 /// Sets whose fetched sheets are tracked at once (sets fetched only in part
 /// are forgotten beyond that, and left to cache pruning), and files whose read
 /// errors are counted (beyond that it is the storage that fails, not those
 /// files, and the counts start over).
 const MAX_TRACKED: usize = 1000;
-/// What FFmpeg (6.1 and later) logs when it can't read its input on (a share
-/// that drops, a bad sector, a cloud mount that errors), before the system's
-/// words for why. It then makes do with what it has read, and exits as if all
-/// were well. Files that end early get other lines.
-const READ_ERROR: &str = "Error during demuxing";
-/// Its words for why when it is the file that is damaged, not the reading of
-/// it that fails (an Ogg file, for one): it won't be whole another time.
-const DAMAGED: &str = "Invalid data found when processing input";
 /// How many times a set cut short by a read error is given up, to be made
 /// when it is asked for again. The next is kept as far as it goes: a bad
 /// sector would otherwise be read again at every scan.
@@ -81,12 +65,6 @@ const READ_ERROR_TRIES: u32 = 2;
 /// seconds, so that a share's short trouble would soon use up every try, and
 /// a failing disk would be read over and over while the file plays from it.
 const READ_ERRORS_APART: Duration = Duration::from_secs(10 * 60);
-/// Where [`read_throughout`] reads a file, evenly from its start to its end,
-/// and how much there. More than its start: what was read of a file before
-/// its share dropped may still be in memory.
-const PLACES_READ: u64 = 16;
-const READ_AT_EACH: u64 = 4096;
-
 pub struct Trickplay {
     ff: Arc<Ffmpeg>,
     prober: Arc<Prober>,
@@ -158,45 +136,6 @@ fn probe_error(err: anyhow::Error) -> ApiError {
     } else {
         ApiError::Internal(err.context("probe failed"))
     }
-}
-
-/// `look`, which blocks, run off the async workers with one of `permits`,
-/// and its answer if that comes within `wait`, the wait for a permit
-/// included (`None` if not). It keeps its permit until it ends, answered
-/// in time or not, so that no more than the permits ever block at once.
-async fn bounded<T: Send + 'static>(
-    permits: Arc<Semaphore>,
-    wait: Duration,
-    look: impl FnOnce() -> Option<T> + Send + 'static,
-) -> Result<Option<T>, JoinError> {
-    let run = async move {
-        let Ok(permit) = permits.acquire_owned().await else { return Ok(None) };
-        tokio::task::spawn_blocking(move || {
-            let _permit = permit;
-            look()
-        })
-        .await
-    };
-    tokio::time::timeout(wait, run).await.unwrap_or(Ok(None))
-}
-
-/// The read error that cut short an FFmpeg run that went through, as its
-/// `log` says it.
-fn read_error(log: &str) -> Option<&str> {
-    log.lines()
-        .filter_map(|line| line.find(READ_ERROR).map(|at| line[at..].trim_end()))
-        .find(|error| !error.ends_with(DAMAGED))
-}
-
-/// Reads a little of `file`, of `size` bytes, in several places, and says
-/// what fails.
-fn read_throughout(file: &mut (impl Read + Seek), size: u64) -> io::Result<()> {
-    let last = size.saturating_sub(READ_AT_EACH);
-    for place in 0..PLACES_READ {
-        file.seek(SeekFrom::Start(last * place / (PLACES_READ - 1)))?;
-        io::copy(&mut file.by_ref().take(READ_AT_EACH), &mut io::sink())?;
-    }
-    Ok(())
 }
 
 /// Marks a set's folder as being written, for the cache's pruning: a marker
@@ -296,19 +235,13 @@ impl Trickplay {
     /// same way on a damaged file and on one that can't be read (its share
     /// dropped before enough of it was): the second isn't the file's failure,
     /// which the server would keep, and is asked for again later.
-    async fn failed(&self, err: ApiError, path: &Path, key: &str, size: u64) -> ApiError {
+    async fn failed(&self, err: ApiError, path: &Path, key: &str) -> ApiError {
         if !matches!(err, ApiError::Failed(_)) {
             return err;
         }
-        let file = path.to_owned();
-        let read = bounded(self.looks.clone(), FILE_LOOK, move || {
-            Some(std::fs::File::open(&file).and_then(|mut file| read_throughout(&mut file, size)))
-        })
-        .await;
-        let why = match read {
-            Ok(Some(Ok(()))) => return err,
-            Ok(Some(Err(why))) => why.to_string(),
-            Ok(None) => "no answer within a minute".to_owned(),
+        let why = match why_unread(self.looks.clone(), path).await {
+            Ok(None) => return err,
+            Ok(Some(why)) => why,
             Err(why) => return ApiError::Internal(why.into()),
         };
         // Not counted as a try: nothing was made that could be kept.
@@ -347,7 +280,7 @@ impl Trickplay {
         self.readable(&key)?;
         let media = match self.prober.probe(path).await {
             Ok(media) => media,
-            Err(err) => return Err(self.failed(probe_error(err), path, &key, size).await),
+            Err(err) => return Err(self.failed(probe_error(err), path, &key).await),
         };
         let video = media.video().ok_or_else(|| ApiError::BadRequest("the file has no video".into()))?;
         let duration =
@@ -414,7 +347,7 @@ impl Trickplay {
             Ok((_, log)) => log,
             Err(err) => {
                 let _ = tokio::fs::remove_dir_all(&part).await;
-                return Err(self.failed(err, path, &key, size).await);
+                return Err(self.failed(err, path, &key).await);
             }
         };
         let cut_short = read_error(&log);
@@ -514,11 +447,10 @@ fn count_sheets(dir: &Path) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::{AtomicBool, Ordering};
-
     use pley_transcoder_api::{Capabilities, MediaInfo, StreamKind};
 
     use super::*;
+    use crate::readable::READ_ERROR;
 
     #[test]
     fn intervals_scale_with_length() {
@@ -653,36 +585,6 @@ mod tests {
         prober.remember(movie, MediaInfo { duration_ms: Some(60_000), streams: vec![video], ..Default::default() });
     }
 
-    #[tokio::test]
-    async fn files_that_do_not_answer_hold_a_few_threads_at_most() {
-        let permits = Arc::new(Semaphore::new(2));
-        let wait = Duration::from_millis(100);
-        // Files on a share that doesn't answer are taken for files that
-        // aren't there, but keep their threads and permits...
-        let mut releases = Vec::new();
-        for _ in 0..2 {
-            let (release, held) = std::sync::mpsc::channel::<()>();
-            assert_eq!(bounded(permits.clone(), wait, move || held.recv().ok()).await.unwrap(), None);
-            releases.push(release);
-        }
-        // ...so that no other file is looked at, however often it is asked for.
-        let looked = Arc::new(AtomicBool::new(false));
-        for _ in 0..3 {
-            let looked = looked.clone();
-            let look = move || {
-                looked.store(true, Ordering::SeqCst);
-                Some(())
-            };
-            assert_eq!(bounded(permits.clone(), wait, look).await.unwrap(), None);
-        }
-        assert!(!looked.load(Ordering::SeqCst));
-        // Once the share answers, files are looked at again.
-        for release in releases {
-            release.send(()).unwrap();
-        }
-        assert_eq!(bounded(permits, Duration::from_secs(10), || Some(3)).await.unwrap(), Some(3));
-    }
-
     #[tokio::test(start_paused = true)]
     async fn a_file_is_waited_for_a_minute_at_most_its_turn_included() {
         let dir = tempfile::tempdir().unwrap();
@@ -723,30 +625,6 @@ mod tests {
         assert!(run.await.unwrap().is_err());
         assert_eq!((trickplay.running(), folders()), (0, 0));
         assert!(trickplay.locks.lock().is_empty());
-    }
-
-    #[test]
-    fn a_read_error_is_told_from_a_file_that_ends_early_or_is_damaged() {
-        let mkv = "[in#0/matroska,webm @ 0000019a8cdf4c80] Error during demuxing: Permission denied";
-        assert_eq!(read_error(mkv), Some("Error during demuxing: Permission denied"));
-        let ts = "[h264 @ 0x5581] error while decoding MB 6 0\r\n\
-                  [in#0/mpegts @ 0x5580] Error during demuxing: Input/output error\r\n\
-                  [h264 @ 0x5582] error while decoding MB 6 0";
-        assert_eq!(read_error(ts), Some("Error during demuxing: Input/output error"));
-        // An MP4 says of both that a sample isn't whole.
-        let mp4 = "[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0x5580] stream 0, offset 0x3000c0: partial file\n";
-        let decoding = "[vist#0:0/h264 @ 0x5590] [dec:h264 @ 0x5591] Decoding error: Invalid data found when \
-                        processing input";
-        let unread =
-            format!("{mp4}[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0x5580] Error during demuxing: I/O error\n{decoding}");
-        assert_eq!(read_error(&unread), Some("Error during demuxing: I/O error"));
-        let early = "[in#0/matroska,webm @ 0x5580] File ended prematurely";
-        for ended in [format!("{mp4}{decoding}").as_str(), early, ""] {
-            assert_eq!(read_error(ended), None, "{ended}");
-        }
-        let damaged = "[in#0/ogg @ 0x5580] Error during demuxing: Invalid data found when processing input\r\n";
-        assert_eq!(read_error(damaged), None);
-        assert_eq!(read_error(&format!("{damaged}{mkv}")), Some("Error during demuxing: Permission denied"));
     }
 
     /// A stand-in for FFmpeg in `dir`, for one set at a time: it writes a
@@ -875,38 +753,6 @@ mod tests {
             assert_eq!(trickplay.read_errors.lock()[&key].count, 0);
             probed(&trickplay.prober, &movie);
             later().await;
-        }
-    }
-
-    #[test]
-    fn a_file_is_read_from_its_start_to_its_end() {
-        /// A file whose first `readable` bytes can be read.
-        struct Dropped {
-            at: u64,
-            readable: u64,
-        }
-        impl Read for Dropped {
-            fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
-                self.at += bytes.len() as u64;
-                if self.at > self.readable { Err(io::ErrorKind::ConnectionReset.into()) } else { Ok(bytes.len()) }
-            }
-        }
-        impl Seek for Dropped {
-            fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
-                let SeekFrom::Start(at) = to else { unreachable!("read from its start") };
-                self.at = at;
-                Ok(at)
-            }
-        }
-        let size = 70_000_000_000;
-        let read = |readable| read_throughout(&mut Dropped { at: 0, readable }, size);
-        assert!(read(size).is_ok());
-        for readable in [0, READ_AT_EACH, size / 100, size / 2, size - 1] {
-            assert!(read(readable).is_err(), "{readable}");
-        }
-        // Files shorter than what is read of each place, too.
-        for bytes in [&b""[..], b"short"] {
-            assert!(read_throughout(&mut io::Cursor::new(bytes), bytes.len() as u64).is_ok());
         }
     }
 

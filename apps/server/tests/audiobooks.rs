@@ -57,7 +57,7 @@ async fn start_transcoder() -> String {
 
 /// A Pley whose files' tags are read by [`start_transcoder`], and its
 /// administrator's token.
-async fn tagged_app() -> (TestApp, String) {
+pub async fn tagged_app() -> (TestApp, String) {
     let base = start_transcoder().await;
     let app = TestApp::with_config(|c| c.transcoder_url = Some(base)).await;
     app.state.transcoder.start();
@@ -67,7 +67,7 @@ async fn tagged_app() -> (TestApp, String) {
 }
 
 /// An audio file whose tags are `tags`.
-fn tagged(app: &TestApp, rel: &str, tags: Value) {
+pub fn tagged(app: &TestApp, rel: &str, tags: Value) {
     let path = app.media.path().join(rel);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, tags.to_string()).unwrap();

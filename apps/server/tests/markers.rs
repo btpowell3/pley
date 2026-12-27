@@ -261,6 +261,27 @@ async fn movies_use_their_chapters() {
     assert_eq!(fingerprints.load(Ordering::SeqCst), 0, "movies are never fingerprinted");
 }
 
+#[tokio::test]
+async fn a_mixed_library_gets_markers_for_both_types() {
+    let (app, _, admin) = world().await;
+    // Its season waits while the computer is busy, as CI's always is.
+    let settings = json!({"library_work": "idle", "library_work_max_cpu": 100});
+    assert!(app.put("/api/settings", &admin, settings).await.status.is_success());
+    app.media_file("docs/Chaptered (2020).mkv", 1024);
+    app.media_file("docs/Show/Season 01/Show S01E02.mkv", 1024);
+    let body = json!({"name":"Docs","kind":"shows","paths":[app.media_path("docs")],"folder_kinds":["auto"]});
+    let made = app.post("/api/libraries", &admin, body).await;
+    app.wait_for_scans().await;
+    // What the worker does after a scan, but not in its first 30 seconds.
+    app.state.markers.enqueue_all().await;
+    let ids = app.ids(made.body["id"].as_i64().unwrap(), &admin).await;
+    let film = markers(&app, &admin, ids["Chaptered"], 2).await;
+    assert_eq!(summary(&film[0]).3, "chapter");
+    let season = *app.children(ids["Show"], &admin).await.values().next().unwrap();
+    let episode = *app.children(season, &admin).await.values().next().unwrap();
+    assert_eq!(summary(&markers(&app, &admin, episode, 1).await[0]).0, "intro");
+}
+
 /// The markers of an item, as soon as it has `count` of them.
 async fn markers_soon(app: &TestApp, admin: &str, id: i64, count: usize) -> Vec<Value> {
     for _ in 0..500 {

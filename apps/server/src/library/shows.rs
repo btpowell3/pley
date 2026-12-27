@@ -397,7 +397,7 @@ pub(super) async fn plan(
     let (episodes, extras): (Vec<&FoundFile>, Vec<&FoundFile>) =
         scan.media.iter().copied().partition(|f| f.extra.is_none());
     for file in episodes {
-        let Some(dir) = show_dir(&file.path, &file.root) else { continue };
+        let Some(dir) = show_dir(&file.path, file.naming_root()) else { continue };
         let (_, counts) = found.entry(dir.clone()).or_insert_with(|| (file, BTreeMap::new()));
         if let Some((show, _)) = scan.known.get(path_str(&file.path).as_str()) {
             *counts.entry(*show).or_default() += 1;
@@ -405,14 +405,14 @@ pub(super) async fn plan(
         files.push((file, dir));
     }
     for file in extras {
-        if let Some(dir) = show_dir(&file.path, &file.root).filter(|dir| found.contains_key(dir)) {
+        if let Some(dir) = show_dir(&file.path, file.naming_root()).filter(|dir| found.contains_key(dir)) {
             files.push((file, dir));
         }
     }
     let folders: Vec<Folder> = found
         .into_iter()
         .map(|(path, (file, counts))| {
-            let name = parse_episode(&file.path, &file.root);
+            let name = parse_episode(&file.path, file.naming_root());
             Folder {
                 path,
                 key: name_key(&name.show, name.show_year, name.show_tmdb_id),

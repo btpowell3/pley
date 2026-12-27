@@ -157,6 +157,11 @@ pub(crate) async fn login_response(
     let agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok());
     let token = state.auth.create_session(user_id, agent, ip).await?;
     let user = accounts::user(&state.db, user_id).await?.ok_or(AppError::Unauthorized)?;
+    // The new cookie takes the place of the one this browser sent, whose
+    // session nothing would sign out any more.
+    if let Some(replaced) = crate::auth::cookie_token(headers) {
+        state.auth.revoke(&replaced).await;
+    }
     let cookie = session_cookie(&token, forwarded_https(headers));
     // Browsers (whose requests carry an Origin, which page scripts can't
     // remove) keep the session in the HttpOnly cookie only: no script on the

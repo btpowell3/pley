@@ -1134,6 +1134,36 @@ async fn copies_matched_to_the_same_title_are_one_movie() {
     assert_eq!(app.ids(lib, &admin).await.len(), 4);
 }
 
+/// The copy keeps the movie's labels and the rating set by hand: a profile
+/// kept from the movie by either isn't shown the copy.
+#[tokio::test]
+async fn a_copy_let_go_keeps_the_movies_labels_and_rating() {
+    let (app, _tmdb, admin, lib) = world().await;
+    app.media_file("movies/Aliens (1987) 2160p.mkv", 2048);
+    use_key(&app, &admin, KEY).await;
+    let movie = app.ids(lib, &admin).await["Aliens"];
+    let edit = json!({"labels": ["Not Here"], "content_rating": "18"});
+    let edited = app.patch(&format!("/api/items/{movie}"), &admin, edit).await;
+    assert_eq!(edited.status, StatusCode::OK, "{:?}", edited.body);
+    let (teen, _) = app.user(&admin, "teen", json!({"all_libraries": true, "hide_labels": ["Not Here"]})).await;
+    assert!(!app.ids(lib, &teen).await.contains_key("Aliens"));
+
+    let fixed = app.post(&format!("/api/items/{movie}/match"), &admin, json!({"tmdb_id": 8077})).await;
+    assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+    let copy = app.ids(lib, &admin).await["Aliens"];
+    assert_ne!(copy, movie);
+    let detail = app.get(&format!("/api/items/{copy}"), &admin).await.body;
+    assert_eq!((&detail["labels"], &detail["content_rating"]), (&json!(["Not Here"]), &json!("18")), "{detail}");
+    let age: Option<i64> = sqlx::query_scalar("SELECT rating_age FROM items WHERE id = ?")
+        .bind(copy)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(age, Some(18));
+    assert!(!app.ids(lib, &teen).await.contains_key("Aliens"));
+    assert_eq!(app.get(&format!("/api/items/{copy}"), &teen).await.status, StatusCode::NOT_FOUND);
+}
+
 /// A copy that fixing a merged movie's match let go stays apart from it,
 /// even when matched to the same title again (as an automatic match that
 /// put two films together would do), until its own match is fixed to that

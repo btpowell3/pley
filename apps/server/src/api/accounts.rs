@@ -826,13 +826,12 @@ pub async fn set_track_defaults(
             .find(|mode| mode.as_str() == name)
             .ok_or_else(|| AppError::bad_request("subtitle_mode is off, forced, foreign or always"))?,
     };
-    sqlx::query("UPDATE users SET audio_language = ?, subtitle_language = ?, subtitle_mode = ? WHERE id = ?")
-        .bind(body.audio_language)
-        .bind(body.subtitle_language)
-        .bind(mode.as_str())
-        .bind(user.id)
-        .execute(&state.db.write)
-        .await?;
+    let defaults = streams::Defaults {
+        audio_language: body.audio_language,
+        subtitle_language: body.subtitle_language,
+        subtitle_mode: mode,
+    };
+    streams::set_defaults(&state.db, user.id, &defaults).await?;
     me(State(state), user).await
 }
 

@@ -473,7 +473,11 @@
     "arrangeRows": "整理首頁"
   },
   "library": {
+    "playlistHint": "將此媒體庫中的電影或單集加入播放清單後，該清單就會顯示在這裡。",
     "tabs": {
+      "folders": "資料夾",
+      "mixed": "電影和影集",
+      "playlists": "播放清單",
       "recommended": "推薦",
       "library": "媒體庫",
       "collections": "合集"
@@ -495,6 +499,7 @@
       "bitrate": "位元率"
     },
     "count": {
+      "mixed_other": "{{count, number}} 部影片",
       "movies_other": "{{count, number}} 部電影",
       "shows_other": "{{count, number}} 部影集",
       "music_other": "{{count, number}} 位藝人",
@@ -502,12 +507,14 @@
       "albums_other": "{{count, number}} 張專輯"
     },
     "countOf": {
+      "mixed_other": "{{count, number}} 部影片中的 {{shown, number}} 部",
       "movies_other": "{{count, number}} 部電影中的 {{shown, number}} 部",
       "shows_other": "{{count, number}} 部影集中的 {{shown, number}} 部",
       "music_other": "{{count, number}} 位藝人中的 {{shown, number}} 位",
       "audiobooks_other": "{{count, number}} 本書中的 {{shown, number}} 本"
     },
     "all": {
+      "mixed": "所有影片",
       "movies": "所有電影",
       "shows": "所有影集",
       "audiobooks": "所有圖書"

@@ -7,6 +7,8 @@
 //! after episode. Titles without a choice start with the user's default
 //! languages ([`Defaults`]).
 
+use std::collections::HashMap;
+
 use pley_transcoder_api::{MediaStream, StreamKind};
 use serde::{Deserialize, Serialize};
 
@@ -84,6 +86,17 @@ pub async fn defaults(db: &Db, user_id: i64) -> sqlx::Result<Defaults> {
         .unwrap_or_default())
 }
 
+pub async fn set_defaults(db: &Db, user_id: i64, defaults: &Defaults) -> sqlx::Result<()> {
+    sqlx::query("UPDATE users SET audio_language = ?, subtitle_language = ?, subtitle_mode = ? WHERE id = ?")
+        .bind(&defaults.audio_language)
+        .bind(&defaults.subtitle_language)
+        .bind(defaults.subtitle_mode.as_str())
+        .bind(user_id)
+        .execute(&db.write)
+        .await?;
+    Ok(())
+}
+
 /// Whether `code` looks like an ISO 639 language code (`en`, `eng`).
 pub fn valid_language(code: &str) -> bool {
     (2..=3).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_lowercase())
@@ -113,6 +126,25 @@ pub async fn load(db: &Db, user_id: i64, scope_id: i64) -> sqlx::Result<Option<S
     .bind(scope_id)
     .fetch_optional(&db.read)
     .await
+}
+
+/// [`load`] for several titles, by scope.
+pub async fn load_all(db: &Db, user_id: i64, scopes: &[i64]) -> sqlx::Result<HashMap<i64, StreamPreference>> {
+    #[derive(sqlx::FromRow)]
+    struct Chosen {
+        item_id: i64,
+        #[sqlx(flatten)]
+        pref: StreamPreference,
+    }
+    let chosen: Vec<Chosen> = sqlx::query_as(
+        "SELECT item_id, audio_language, audio_title, subtitles, subtitle_language, subtitle_title, subtitle_forced
+         FROM stream_preferences WHERE user_id = ? AND item_id IN (SELECT value FROM json_each(?))",
+    )
+    .bind(user_id)
+    .bind(serde_json::to_string(scopes).unwrap_or_else(|_| "[]".into()))
+    .fetch_all(&db.read)
+    .await?;
+    Ok(chosen.into_iter().map(|c| (c.item_id, c.pref)).collect())
 }
 
 pub async fn save(db: &Db, user_id: i64, scope_id: i64, pref: &StreamPreference) -> sqlx::Result<()> {

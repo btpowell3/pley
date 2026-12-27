@@ -17,6 +17,11 @@ Both take tokens for other apps, which an account makes for each app or
 tool, and nothing else. This page is for people pointing such an app or
 tool at Pley, and for anyone extending the APIs.
 
+A [mixed library](CONFIGURATION.md#mixed-libraries) lists movies and shows
+together unless the app asks for a particular type. The Jellyfin API leaves
+out `CollectionType` for mixed views. A Plex section keeps its original type, so
+an app that requests only that type sees only those titles.
+
 ## Contents
 
 - [Turning them on](#turning-them-on)
@@ -499,9 +504,9 @@ comma-separated), `limit` and the API's filters with their operators:
 - strings (`title`, `studio`): contains, `!=` does not contain, `==` is,
   `!==` is not, `<=` begins with, `>=` ends with;
 - numbers (`year`, `decade`, `viewCount`, `duration`, `rating`,
-  `audienceRating`, `userRating`, `index`, `id`): is, `!=`, `>>=` greater,
-  `<<=` less, `>=` at least, `<=` at most. To `=` and `!=` a missing value
-  is `-1`, so `rating!=-1` finds what is rated;
+  `audienceRating`, `userRating`, `contentRatingAge`, `index`, `id`): is,
+  `!=`, `>>=` greater, `<<=` less, `>=` at least, `<=` at most. To `=` and
+  `!=` a missing value is `-1`, so `rating!=-1` finds what is rated;
 - dates (`addedAt`, `lastViewedAt`, `originallyAvailableAt`, as unix time,
   a date or relative like `-30d`): the same day, `!=`, `>>=` after, `<<=`
   before, `>=` on or after, `<=` on or before;
@@ -830,6 +835,22 @@ Opened again with the same settings, as players do to probe it, it is the
 same stream. `DELETE /Videos/ActiveEncodings?DeviceId=…` ends a device's
 streams.
 
+An app that names no tracks starts with the user's, as Pley's own apps do:
+those chosen for the title, or else those the account's audio and subtitle
+settings pick (`DefaultAudioStreamIndex`, `DefaultSubtitleStreamIndex`).
+`SubtitleStreamIndex=-1` is none. Picture subtitles are burned in only when
+the app asks for them, so only `PlaybackInfo` names them as the default, for
+a file that plays as it is. Files play as they are with any of their audio
+tracks, unless the profile says that the device plays only the first
+(`IsSecondaryAudio`, as jellyfin-web does in most browsers).
+
+`POST /Users/Configuration` saves those settings for the token's own user:
+`AudioLanguagePreference` (none with `PlayDefaultAudioTrack`, or as
+`OriginalLanguage`),
+`SubtitleLanguagePreference` and `SubtitleMode` (`None` is Pley's Off,
+`OnlyForced` and `Default` Forced, `Smart` Foreign, `Always` Always). Pley
+has no other setting of a `UserConfiguration`, and leaves the rest be.
+
 Files play with ranges at `/Videos/{id}/stream`, `/Audio/{id}/stream` or
 `/Audio/{id}/universal`, and `/Items/{id}/Download` hands one over as it is.
 Text subtitles, embedded or beside the file or added in Pley, are served as
@@ -1087,8 +1108,8 @@ monitor Pley's address and the token as its API key.
 | Area | Endpoints |
 |---|---|
 | Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/System/Configuration` (the server's name), `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Localization/Cultures`, `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
-| Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Public`, `/Users/{id}`, `/Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
-| Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
+| Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Public`, `/Users/{id}`, `POST /Users/Configuration`, `/Users/{id}/Configuration`, `GET /Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
+| Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `MinOfficialRating`, `MaxOfficialRating` (a rating or an age; unrated titles pass), `HasParentalRating`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
 | Playlists | `POST /Playlists` (a `CreatePlaylistDto` body, or `Name`, `Ids`, `MediaType` in the query), `GET|POST /Playlists/{id}`, `POST|DELETE /Playlists/{id}/Items` (`ids`, `position`; `entryIds`), `POST /Playlists/{id}/Items/{entry}/Move/{index}`, `GET /Playlists/{id}/Users[/{user}]`, `DELETE /Items/{id}` |
 | Collections | `POST /Collections?name=&ids=&parentId=`, `POST|DELETE /Collections/{id}/Items?ids=`, `DELETE /Items/{id}` (`manage`) |
 | Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `POST /Library/Refresh`, `POST /Library/Media/Updated`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |

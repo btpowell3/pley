@@ -772,49 +772,47 @@ impl MarkerService {
             self.transcoder.wait_ready(Duration::from_secs(60)).await;
         }
         let chromaprint = self.chromaprint();
-        match lib.kind() {
-            LibraryKind::Shows => {
-                let sql = format!(
-                    "SELECT DISTINCT e.parent_id FROM items e
-                     JOIN media_files f ON f.item_id = e.id
-                     LEFT JOIN marker_analysis a ON a.file_id = f.id
-                     LEFT JOIN items s ON s.id = e.parent_id
-                     LEFT JOIN items sh ON sh.id = e.grandparent_id
-                     LEFT JOIN introdb_lookups l ON l.file_id = f.id
-                     WHERE e.library_id = ? AND e.kind = 'episode' AND e.parent_id IS NOT NULL AND f.duration_ms > 0
-                       AND f.link_size IS NULL
-                       AND (a.file_id IS NULL OR a.version < ? OR a.size != f.size OR a.mtime != f.mtime
-                            OR (a.fingerprinted = 0 AND ?) OR {INTRODB_OWED})",
-                );
-                let seasons: Vec<i64> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql.as_str()))
-                    .bind(library_id)
-                    .bind(ALGORITHM_VERSION)
-                    .bind(chromaprint)
-                    .bind(self.introdb_ready())
-                    .bind(now() - INTRODB_TTL_SECS)
-                    .fetch_all(&self.db.read)
-                    .await?;
-                for id in seasons {
-                    self.enqueue(Job::Season { id, force: false });
-                }
-            }
-            LibraryKind::Movies => {
-                let movies: Vec<i64> = sqlx::query_scalar(
-                    "SELECT DISTINCT f.item_id FROM media_files f
-                     JOIN items i ON i.id = f.item_id
-                     LEFT JOIN marker_analysis a ON a.file_id = f.id
-                     WHERE f.library_id = ? AND i.kind = 'movie' AND f.link_size IS NULL
-                       AND (a.file_id IS NULL OR a.version < ? OR a.size != f.size OR a.mtime != f.mtime)",
-                )
+        // A mixed library holds both.
+        if lib.is_mixed() || lib.kind() == LibraryKind::Shows {
+            let sql = format!(
+                "SELECT DISTINCT e.parent_id FROM items e
+                 JOIN media_files f ON f.item_id = e.id
+                 LEFT JOIN marker_analysis a ON a.file_id = f.id
+                 LEFT JOIN items s ON s.id = e.parent_id
+                 LEFT JOIN items sh ON sh.id = e.grandparent_id
+                 LEFT JOIN introdb_lookups l ON l.file_id = f.id
+                 WHERE e.library_id = ? AND e.kind = 'episode' AND e.parent_id IS NOT NULL AND f.duration_ms > 0
+                   AND f.link_size IS NULL
+                   AND (a.file_id IS NULL OR a.version < ? OR a.size != f.size OR a.mtime != f.mtime
+                        OR (a.fingerprinted = 0 AND ?) OR {INTRODB_OWED})",
+            );
+            let seasons: Vec<i64> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql.as_str()))
                 .bind(library_id)
                 .bind(ALGORITHM_VERSION)
+                .bind(chromaprint)
+                .bind(self.introdb_ready())
+                .bind(now() - INTRODB_TTL_SECS)
                 .fetch_all(&self.db.read)
                 .await?;
-                for id in movies {
-                    self.movie(id).await?;
-                }
+            for id in seasons {
+                self.enqueue(Job::Season { id, force: false });
             }
-            LibraryKind::Music | LibraryKind::Audiobooks => {}
+        }
+        if lib.is_mixed() || lib.kind() == LibraryKind::Movies {
+            let movies: Vec<i64> = sqlx::query_scalar(
+                "SELECT DISTINCT f.item_id FROM media_files f
+                 JOIN items i ON i.id = f.item_id
+                 LEFT JOIN marker_analysis a ON a.file_id = f.id
+                 WHERE f.library_id = ? AND i.kind = 'movie' AND f.link_size IS NULL
+                   AND (a.file_id IS NULL OR a.version < ? OR a.size != f.size OR a.mtime != f.mtime)",
+            )
+            .bind(library_id)
+            .bind(ALGORITHM_VERSION)
+            .fetch_all(&self.db.read)
+            .await?;
+            for id in movies {
+                self.movie(id).await?;
+            }
         }
         Ok(())
     }

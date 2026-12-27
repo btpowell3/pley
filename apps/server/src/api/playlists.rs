@@ -26,8 +26,20 @@ pub struct PlaylistList {
     playlists: Vec<PlaylistDto>,
 }
 
-pub async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<PlaylistList>> {
-    Ok(Json(PlaylistList { playlists: playlists::list(&state.db, &user).await? }))
+#[derive(Deserialize)]
+pub struct ListQuery {
+    library_id: Option<i64>,
+}
+
+pub async fn list(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(query): Query<ListQuery>,
+) -> ApiResult<Json<PlaylistList>> {
+    if let Some(id) = query.library_id {
+        super::libraries::visible_library(&state, &user, id).await?;
+    }
+    Ok(Json(PlaylistList { playlists: playlists::list_in(&state.db, &user, query.library_id).await? }))
 }
 
 #[derive(Serialize)]

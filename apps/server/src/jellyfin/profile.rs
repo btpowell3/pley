@@ -67,15 +67,17 @@ pub fn caps_of(profile: Option<&Value>) -> Caps {
         .to_vec(),
         hdr: true,
         dolby_vision: true,
+        audio_track_switching: Some(true),
         ..Default::default()
     };
     let Some(profile) = profile else { return any };
+    let any = Caps { audio_track_switching: Some(switches_audio(profile)), ..any };
     let direct: Vec<&Value> =
         field(profile, "DirectPlayProfiles").and_then(|v| v.as_array()).map(|a| a.iter().collect()).unwrap_or_default();
     if direct.is_empty() {
         return any;
     }
-    let mut caps = Caps { hdr: true, ..Default::default() };
+    let mut caps = Caps { hdr: true, audio_track_switching: any.audio_track_switching, ..Default::default() };
     for p in direct {
         let kind = text(field(p, "Type")).unwrap_or_else(|| "Video".into());
         if !kind.eq_ignore_ascii_case("video") && !kind.eq_ignore_ascii_case("audio") {
@@ -106,6 +108,18 @@ pub fn caps_of(profile: Option<&Value>) -> Caps {
         list.dedup();
     }
     caps
+}
+
+/// Whether a device plays any of a file's audio tracks itself: all do but
+/// those whose profile has a condition that says no (jellyfin-web's, in
+/// browsers that only play the first).
+fn switches_audio(profile: &Value) -> bool {
+    let list = |value: &Value, name: &str| field(value, name).and_then(Value::as_array).cloned().unwrap_or_default();
+    let conditions = list(profile, "CodecProfiles").into_iter().flat_map(|codec| list(&codec, "Conditions"));
+    !conditions.into_iter().any(|c| {
+        let is = |name: &str, value: &str| text(field(&c, name)).is_some_and(|v| v.eq_ignore_ascii_case(value));
+        is("Property", "IsSecondaryAudio") && is("Condition", "Equals") && is("Value", "false")
+    })
 }
 
 /// A profile's list: `"a,b"`.

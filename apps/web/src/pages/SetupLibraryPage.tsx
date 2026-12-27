@@ -174,7 +174,7 @@ function LibraryRows({ libraries }: { libraries: Library[] }) {
           <ul aria-label={t("setupLibrary.added")} className="divide-y divide-border border-y border-border">
             {libraries.map((library) => (
               <li key={library.id} className="flex items-center gap-3 py-2.5">
-                <LibraryIcon kind={library.kind} className="size-5 shrink-0 text-accent" />
+                <LibraryIcon kind={library.mixed ? "mixed" : library.kind} className="size-5 shrink-0 text-accent" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{library.name}</span>
                   <span className="block truncate font-mono text-xs text-subtle">{library.paths.join(", ")}</span>

@@ -479,7 +479,11 @@
     "arrangeRows": "Uporządkuj stronę główną"
   },
   "library": {
+    "playlistHint": "Dodaj film lub odcinek z tej biblioteki do listy odtwarzania, aby ją tu zobaczyć.",
     "tabs": {
+      "folders": "Foldery",
+      "mixed": "Filmy i seriale",
+      "playlists": "Listy odtwarzania",
       "recommended": "polecane",
       "library": "biblioteka",
       "collections": "kolekcje"
@@ -501,9 +505,13 @@
       "bitrate": "Przepływność"
     },
     "count": {
+      "mixed_one": "{{count, number}} tytuł",
       "movies_one": "{{count, number}} film",
+      "mixed_few": "{{count, number}} tytuły",
       "movies_few": "{{count, number}} filmy",
+      "mixed_many": "{{count, number}} tytułów",
       "movies_many": "{{count, number}} filmów",
+      "mixed_other": "{{count, number}} tytułu",
       "movies_other": "{{count, number}} filmu",
       "shows_one": "{{count, number}} serial",
       "shows_few": "{{count, number}} seriale",
@@ -523,9 +531,13 @@
       "albums_other": "{{count, number}} albumu"
     },
     "countOf": {
+      "mixed_one": "{{shown, number}} z {{count, number}} tytułu",
       "movies_one": "{{shown, number}} z {{count, number}} filmu",
+      "mixed_few": "{{shown, number}} z {{count, number}} tytułów",
       "movies_few": "{{shown, number}} z {{count, number}} filmów",
+      "mixed_many": "{{shown, number}} z {{count, number}} tytułów",
       "movies_many": "{{shown, number}} z {{count, number}} filmów",
+      "mixed_other": "{{shown, number}} z {{count, number}} tytułu",
       "movies_other": "{{shown, number}} z {{count, number}} filmu",
       "shows_one": "{{shown, number}} z {{count, number}} serialu",
       "shows_few": "{{shown, number}} z {{count, number}} seriali",
@@ -541,6 +553,7 @@
       "audiobooks_other": "{{shown, number}} z {{count, number}} audiobooka"
     },
     "all": {
+      "mixed": "Wszystkie tytuły",
       "movies": "Wszystkie filmy",
       "shows": "Wszystkie seriale",
       "audiobooks": "Wszystkie audiobooki"

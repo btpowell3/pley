@@ -123,7 +123,8 @@ async fn playback_info(
         number("MaxStreamingBitrate").filter(|b| *b > 0).map(|b| (b / 1000).clamp(64, u32::MAX as i64) as u32);
     let start_ms = number("StartTimeTicks").map(|t| t / TICKS_PER_MS);
     let audio = number("AudioStreamIndex").filter(|i| *i >= 0);
-    let subtitle = number("SubtitleStreamIndex").filter(|i| *i >= 0);
+    // `-1`: none. Not sent: the user's choices pick.
+    let subtitle = number("SubtitleStreamIndex").map(|i| Some(i).filter(|i| *i >= 0));
     let direct_allowed = flag("EnableDirectPlay").unwrap_or(true);
     let video_copy = flag("AllowVideoStreamCopy") != Some(false);
     let audio_copy = flag("AllowAudioStreamCopy") != Some(false);
@@ -164,19 +165,24 @@ async fn playback_info(
     {
         return Err(err.into());
     }
+    let tracks = dto::Tracks::load(&state.db, user.id, std::slice::from_ref(&row)).await?;
     let mut sources = Vec::new();
     for file in &ready {
         // About to be played: its seek previews are made, if they aren't yet.
         if dto::is_video(&row.kind) {
             state.trickplay.request(file);
         }
-        let mut out = dto::media_source(&jellyfin, &row, file, &files, token_id);
+        let mut out = dto::media_source(&jellyfin, &row, file, &files, &tracks, token_id);
         let streams = file.streams();
+        let start = match audio {
+            Some(index) => tracks.with_audio(&row, &streams, index),
+            None => tracks.of(&row, &streams),
+        };
         let info = file.media_info();
         let req = PlaybackRequest {
             item_id: row.id,
             file_id: Some(file.id),
-            audio_index: audio,
+            audio_index: audio.or(start.audio),
             subtitle_index: None,
             max_bitrate,
             max_height: None,
@@ -202,10 +208,10 @@ async fn playback_info(
             api: Api::Jellyfin,
         };
         let decision = crate::playback::decide(file, info.as_ref(), &streams, &req);
-        // Picture subtitles chosen go onto the video, which then streams.
-        let picture_subtitle = subtitle.filter(|index| {
-            streams.iter().any(|s| s.index == *index && s.kind == StreamKind::Subtitle && s.text_based == Some(false))
-        });
+        let is_picture = |index: &i64| dto::is_picture_subtitle(&streams, *index);
+        // Picture subtitles the client asks for go onto the video, which
+        // then streams.
+        let picture_subtitle = subtitle.flatten().filter(is_picture);
         let direct = direct_allowed && decision.method == Method::Direct && picture_subtitle.is_none();
         out.supports_direct_play = direct;
         // `/Videos/{id}/stream` sends the file as it is: what needs its
@@ -233,7 +239,10 @@ async fn playback_info(
         if let Some(index) = audio {
             out.default_audio_stream_index = Some(index);
         }
-        out.default_subtitle_stream_index = subtitle;
+        // Those only the user's settings pick don't have the video converted:
+        // they start where the player has the file, and its tracks, itself.
+        out.default_subtitle_stream_index =
+            subtitle.unwrap_or_else(|| start.subtitle.filter(|index| direct || !is_picture(index)));
         sources.push(out);
     }
     Ok(Json(PlaybackInfoResponse { media_sources: sources, play_session_id: play_session }).into_response())

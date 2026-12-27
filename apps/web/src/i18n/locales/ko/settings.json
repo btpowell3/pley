@@ -404,6 +404,7 @@
     "description": "Pley가 영화, TV 프로그램, 음악을 감시하는 폴더입니다.",
     "sharedOrder": "모든 사용자에게 이 순서로 표시되며, 각자 직접 정렬할 수도 있습니다.",
     "items": {
+      "mixed_other": "작품 {{count, number}}편",
       "movies_other": "영화 {{count, number}}편",
       "shows_other": "프로그램 {{count, number}}개",
       "music_other": "아티스트 {{count, number}}명",
@@ -435,6 +436,11 @@
     "deleteMessage": "<name>{{name}}</name> 라이브러리와 시청 기록이 Pley에서 제거됩니다. 미디어 파일은 그대로 남습니다.",
     "deleted": "“{{name}}” 라이브러리를 삭제했습니다",
     "kinds": {
+      "mixed": {
+        "label": "혼합 라이브러리",
+        "layout": "같은 폴더의 영화와 TV 프로그램을 자동으로 구분하거나 폴더별로 유형을 선택하세요.",
+        "defaultName": "혼합 라이브러리"
+      },
       "movies": {
         "label": "영화",
         "layout": "영화 제목 (연도)/영화 제목 (연도).mkv",
@@ -469,6 +475,8 @@
       "browse": "찾아보기…",
       "removePath": "{{path}} 제거",
       "typePath": "…또는 폴더 경로 입력",
+      "auto": "자동 감지",
+      "folderKind": "폴더 유형({{path}})",
       "folderPath": "폴더 경로",
       "layout": "권장 구조: <path>{{layout}}</path>",
       "tmdbCollections": "TMDB에서 컬렉션 만들기",

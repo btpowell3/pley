@@ -2039,8 +2039,8 @@ impl Run {
                 .collect();
             existing.push(Existing {
                 id: p.library_id,
+                paths: library.paths().iter().map(|p| p.to_string_lossy().into_owned()).collect(),
                 name: library.name,
-                paths: serde_json::from_str(&library.paths).unwrap_or_default(),
                 keys,
                 covered,
             });

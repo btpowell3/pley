@@ -1247,7 +1247,7 @@ struct CompatibilityRow {
 
 /// Token from `Authorization: Bearer`, `X-Pley-Token`, the session cookie, or `?token=`.
 pub fn token_from_parts(parts: &Parts) -> Option<String> {
-    header_token(parts).or_else(|| cookie_token(parts)).or_else(|| query_token(parts))
+    header_token(parts).or_else(|| cookie_token(&parts.headers)).or_else(|| query_token(parts))
 }
 
 /// A token the client sent on purpose (header or `?token=`), never the
@@ -1268,8 +1268,8 @@ fn header_token(parts: &Parts) -> Option<String> {
         .or_else(|| parts.headers.get("x-pley-token").and_then(|v| v.to_str().ok()).map(|v| v.trim().to_owned()))
 }
 
-pub(crate) fn cookie_token(parts: &Parts) -> Option<String> {
-    for cookie_header in parts.headers.get_all(header::COOKIE) {
+pub(crate) fn cookie_token(headers: &axum::http::HeaderMap) -> Option<String> {
+    for cookie_header in headers.get_all(header::COOKIE) {
         let Ok(cookies) = cookie_header.to_str() else { continue };
         for pair in cookies.split(';') {
             if let Some((name, value)) = pair.trim().split_once('=')
@@ -1479,7 +1479,7 @@ pub(crate) fn signs_out_from_another_site(parts: &Parts) -> bool {
 /// header, which wins): one that, over plain HTTP, may be another site's
 /// link or picture ([`from_another_sites_page`] can't tell).
 pub(crate) fn signed_in_by_cookie(parts: &Parts) -> bool {
-    header_token(parts).is_none() && cookie_token(parts).is_some()
+    header_token(parts).is_none() && cookie_token(&parts.headers).is_some()
 }
 
 /// Whether the browser says another site's page asked for this (a link, an

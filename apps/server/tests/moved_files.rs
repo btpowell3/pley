@@ -164,6 +164,31 @@ async fn renamed_and_moved_movies_keep_what_people_did_with_them() {
     assert_eq!(app.get(&format!("/api/items/{night}"), &admin).await.status, StatusCode::NOT_FOUND);
 }
 
+/// One of a movie's two files, renamed into a movie of its own, keeps the
+/// movie's labels: a profile kept from it by them isn't shown the new one.
+#[tokio::test]
+async fn a_copy_renamed_into_a_movie_of_its_own_keeps_its_labels() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    file_of_its_own(&app, "movies/Fenwik Hollow (2001)/Fenwik Hollow (2001).mkv", 1, 4096);
+    file_of_its_own(&app, "movies/Fenwik Hollow (2001)/Fenwik Hollow (2001) - 4K.mkv", 2, 4096);
+    let lib = library(&app, &admin, "Movies", "movies", "movies").await;
+    let hollow = app.ids(lib, &admin).await["Fenwik Hollow"];
+    let labelled = app.patch(&format!("/api/items/{hollow}"), &admin, json!({"labels": ["Not Here"]})).await;
+    assert_eq!(labelled.body["files"].as_array().map(Vec::len), Some(2), "{:?}", labelled.body);
+    let (teen, _) = app.user(&admin, "teen", json!({"hide_labels": ["Not Here"]})).await;
+    assert!(app.ids(lib, &teen).await.is_empty());
+
+    rename(
+        &app,
+        "movies/Fenwik Hollow (2001)/Fenwik Hollow (2001) - 4K.mkv",
+        "movies/Fenwik Rising (2004)/Fenwik Rising (2004).mkv",
+    );
+    rescan(&app, &admin, lib).await;
+    assert_eq!(sorted(&app.ids(lib, &admin).await), ["Fenwik Hollow", "Fenwik Rising"]);
+    assert_eq!(sorted(&app.ids(lib, &teen).await), Vec::<String>::new());
+}
+
 #[tokio::test]
 async fn episodes_moved_to_another_show_folder_keep_their_state() {
     let app = TestApp::new().await;

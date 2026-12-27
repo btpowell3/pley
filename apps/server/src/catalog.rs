@@ -379,17 +379,20 @@ fn of_title_files(aggregate: &str) -> String {
 /// pass over the library's files, where a subquery per title would read
 /// a large library's thousands of titles one by one.
 fn titles_whose_files(kind: &str, library_id: i64, having: &str) -> String {
-    if kind == "show" {
-        format!(
-            "SELECT e.grandparent_id FROM media_files f JOIN items e ON e.id = f.item_id
-             WHERE f.library_id = {library_id} AND e.grandparent_id IS NOT NULL
-             GROUP BY e.grandparent_id HAVING {having}"
-        )
-    } else {
-        format!(
-            "SELECT f.item_id FROM media_files f WHERE f.library_id = {library_id}
-             GROUP BY f.item_id HAVING {having}"
-        )
+    let (title, join) = file_titles(kind);
+    format!(
+        "SELECT {title} FROM media_files f {join} WHERE f.library_id = {library_id}
+         GROUP BY {title} HAVING {having}"
+    )
+}
+
+fn file_titles(kind: &str) -> (&'static str, &'static str) {
+    match kind {
+        "video" => {
+            ("COALESCE(e.grandparent_id, e.id)", "JOIN items e ON e.id = f.item_id AND e.kind IN ('movie', 'episode')")
+        }
+        "show" => ("e.grandparent_id", "JOIN items e ON e.id = f.item_id AND e.grandparent_id IS NOT NULL"),
+        _ => ("f.item_id", ""),
     }
 }
 
@@ -886,6 +889,11 @@ impl SortKey {
     /// Sorted by bitrate, a filtered listing reads the files that match, as
     /// [`media_summaries`] does, so the order follows the bitrates shown.
     fn column(self, kind: &str, files: FileFilter) -> (std::borrow::Cow<'static, str>, bool) {
+        if kind == "video" && matches!(self, Self::Added | Self::Bitrate | Self::LastPlayed) {
+            let (movie, nullable) = self.column("movie", files);
+            let (show, _) = self.column("show", files);
+            return (format!("CASE i.kind WHEN 'show' THEN {show} ELSE {movie} END").into(), nullable);
+        }
         let show = kind == "show";
         if let (SortKey::Bitrate, Some(matching)) = (self, files.sql()) {
             let (aggregate, from) = if show {
@@ -999,10 +1007,17 @@ impl<'a> LibraryQuery<'a> {
     }
 }
 
+/// A mixed listing pages both kinds together. The SQL fragment is constant
+/// and its one parameter keeps the ordinary single-kind queries unchanged.
+pub(crate) fn kind_filter(kind: &str) -> (&'static str, &str) {
+    if kind == "video" { ("IN (?, 'show')", "movie") } else { ("= ?", kind) }
+}
+
 /// One page of a library (`limit` items from `offset`) and the total count.
 /// Filtering, sorting and paging all happen in SQL.
 pub async fn library_items(db: &Db, user_id: i64, q: &LibraryQuery<'_>) -> sqlx::Result<(Vec<ItemRow>, i64)> {
-    let mut filter = String::from(" AND i.library_id = ? AND i.kind = ?");
+    let (predicate, kind) = kind_filter(q.kind);
+    let mut filter = format!(" AND i.library_id = ? AND i.kind {predicate}");
     if q.genre.is_some() {
         filter.push_str(
             " AND EXISTS (SELECT 1 FROM item_genres g
@@ -1038,7 +1053,7 @@ pub async fn library_items(db: &Db, user_id: i64, q: &LibraryQuery<'_>) -> sqlx:
     );
     macro_rules! bind_filter {
         ($query:expr) => {{
-            let mut query = $query.bind(user_id).bind(q.library_id).bind(q.kind);
+            let mut query = $query.bind(user_id).bind(q.library_id).bind(kind);
             if let Some(genre) = q.genre {
                 query = query.bind(genre);
             }
@@ -1091,10 +1106,12 @@ pub async fn library_filters(
     library_id: i64,
     kind: &str,
 ) -> sqlx::Result<(Vec<String>, Vec<i64>)> {
+    let (predicate, kind) = kind_filter(kind);
+
     let genres: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         "{ME_CTE} SELECT DISTINCT g.genre FROM item_genres g JOIN items i ON i.id = g.item_id
              LEFT JOIN items p ON p.id = i.parent_id LEFT JOIN items gp ON gp.id = i.grandparent_id
-         WHERE g.library_id = ? AND g.kind = ? AND {VISIBLE} ORDER BY g.genre COLLATE NOCASE"
+         WHERE g.library_id = ? AND g.kind {predicate} AND {VISIBLE} ORDER BY g.genre COLLATE NOCASE"
     )))
     .bind(user_id)
     .bind(library_id)
@@ -1103,7 +1120,7 @@ pub async fn library_filters(
     .await?;
     let years: Vec<i64> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         "{ME_CTE} SELECT DISTINCT i.year FROM {VISIBLE_ITEMS}
-         WHERE {VISIBLE} AND i.library_id = ? AND i.kind = ? AND i.year IS NOT NULL ORDER BY i.year DESC"
+         WHERE {VISIBLE} AND i.library_id = ? AND i.kind {predicate} AND i.year IS NOT NULL ORDER BY i.year DESC"
     )))
     .bind(user_id)
     .bind(library_id)
@@ -1154,16 +1171,15 @@ fn range_choices(found: &HashSet<String>) -> Vec<&'static str> {
 /// The resolutions and dynamic ranges of the titles of a movie or show
 /// library that `user_id` can see worth filtering by.
 pub async fn media_filters(db: &Db, user_id: i64, library_id: i64, kind: &str) -> sqlx::Result<MediaFilters> {
-    if !matches!(kind, "movie" | "show") {
+    if !matches!(kind, "movie" | "show" | "video") {
         return Ok(MediaFilters::default());
     }
-    let found: Vec<(Option<String>, Option<String>)> =
-        sqlx::query_as(sqlx::AssertSqlSafe(media_filters_sql(kind == "show")))
-            .bind(user_id)
-            .bind(library_id)
-            .bind(kind)
-            .fetch_all(&db.read)
-            .await?;
+    let found: Vec<(Option<String>, Option<String>)> = sqlx::query_as(sqlx::AssertSqlSafe(media_filters_sql(kind)))
+        .bind(user_id)
+        .bind(library_id)
+        .bind(kind_filter(kind).1)
+        .fetch_all(&db.read)
+        .await?;
     let (resolutions, ranges): (HashSet<String>, HashSet<String>) =
         found.into_iter().map(|(r, d)| (r.unwrap_or_default(), d.unwrap_or_default())).unzip();
     Ok(MediaFilters { resolutions: offered(&resolutions, &RESOLUTIONS), dynamic_ranges: range_choices(&ranges) })
@@ -1171,12 +1187,9 @@ pub async fn media_filters(db: &Db, user_id: i64, library_id: i64, kind: &str) -
 
 /// Each title's best, in one pass over the library's files (a show's through
 /// its episodes), then those the user may see.
-fn media_filters_sql(shows: bool) -> String {
-    let (title, join) = if shows {
-        ("e.grandparent_id", "JOIN items e ON e.id = f.item_id AND e.grandparent_id IS NOT NULL")
-    } else {
-        ("f.item_id", "")
-    };
+fn media_filters_sql(kind: &str) -> String {
+    let (title, join) = file_titles(kind);
+    let (predicate, _) = kind_filter(kind);
     let best = resolution_case("MAX(f.width)", "MAX(f.height)");
     format!(
         "{ME_CTE}, titles AS (
@@ -1184,7 +1197,7 @@ fn media_filters_sql(shows: bool) -> String {
              FROM media_files f {join} WHERE f.library_id = ? GROUP BY {title})
          SELECT DISTINCT t.resolution, t.dynamic_range FROM titles t JOIN items i ON i.id = t.id
              LEFT JOIN items p ON p.id = i.parent_id LEFT JOIN items gp ON gp.id = i.grandparent_id
-         WHERE i.kind = ? AND {VISIBLE}"
+         WHERE i.kind {predicate} AND {VISIBLE}"
     )
 }
 
@@ -1323,12 +1336,14 @@ macro_rules! bind_sql_args {
 
 /// `limit` matching items from `offset`, in the query's order.
 pub async fn items_matching(db: &Db, user_id: i64, q: &ItemsQuery<'_>) -> sqlx::Result<Vec<ItemRow>> {
+    let (predicate, kind) = kind_filter(q.kind);
+
     let sql = format!(
-        "{SUMMARY_SELECT} WHERE {VISIBLE} AND i.library_id = ? AND i.kind = ?{} ORDER BY {} LIMIT ? OFFSET ?",
+        "{SUMMARY_SELECT} WHERE {VISIBLE} AND i.library_id = ? AND i.kind {predicate}{} ORDER BY {} LIMIT ? OFFSET ?",
         q.filter, q.order_by
     );
     let query =
-        sqlx::query_as::<_, ItemRow>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(q.library_id).bind(q.kind);
+        sqlx::query_as::<_, ItemRow>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(q.library_id).bind(kind);
     bind_sql_args!(query, q.args)
         .bind(q.limit.unwrap_or(i64::MAX).max(0))
         .bind(q.offset.max(0))
@@ -1338,17 +1353,19 @@ pub async fn items_matching(db: &Db, user_id: i64, q: &ItemsQuery<'_>) -> sqlx::
 
 /// How many items match, whatever the offset and limit.
 pub async fn count_matching(db: &Db, user_id: i64, q: &ItemsQuery<'_>) -> sqlx::Result<i64> {
+    let (predicate, kind) = kind_filter(q.kind);
+
     let state = if q.uses_state {
         " LEFT JOIN user_item_state s ON s.item_id = i.id AND s.user_id = (SELECT uid FROM me)"
     } else {
         ""
     };
     let sql = format!(
-        "{ME_CTE} SELECT COUNT(*) FROM {VISIBLE_ITEMS}{state} WHERE {VISIBLE} AND i.library_id = ? AND i.kind = ?{}",
+        "{ME_CTE} SELECT COUNT(*) FROM {VISIBLE_ITEMS}{state} WHERE {VISIBLE} AND i.library_id = ? AND i.kind {predicate}{}",
         q.filter
     );
     let query =
-        sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(q.library_id).bind(q.kind);
+        sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(q.library_id).bind(kind);
     bind_sql_args!(query, q.args).fetch_one(&db.read).await
 }
 
@@ -2085,11 +2102,20 @@ pub async fn next_item(db: &Db, item: &ItemRow) -> sqlx::Result<Option<i64>> {
 pub async fn recently_added(
     db: &Db,
     user_id: i64,
-    library_id: i64,
-    library_kind: &str,
+    lib: &crate::library::LibraryRow,
     limit: i64,
 ) -> sqlx::Result<Vec<ItemRow>> {
-    match library_kind {
+    let library_id = lib.id;
+    match lib.kind().as_str() {
+        _ if lib.is_mixed() => {
+            let query = LibraryQuery {
+                sort: SortKey::Added,
+                descending: true,
+                limit: Some(limit),
+                ..LibraryQuery::all(library_id, "video")
+            };
+            Ok(library_items(db, user_id, &query).await?.0)
+        }
         "shows" => {
             // Newest episodes first (an index), down to enough shows: a
             // show's first sighting is its newest episode.
@@ -2264,8 +2290,9 @@ mod tests {
             titles_media_sql(filter.as_deref()),
             shows_media_sql(None),
             shows_media_sql(filter.as_deref()),
-            media_filters_sql(false),
-            media_filters_sql(true),
+            media_filters_sql("movie"),
+            media_filters_sql("show"),
+            media_filters_sql("video"),
         ] {
             let plan = sqlx::query(sqlx::AssertSqlSafe(format!("EXPLAIN QUERY PLAN {sql}")));
             let plan = plan.fetch_all(&db.read).await.unwrap();

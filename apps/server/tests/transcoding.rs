@@ -97,6 +97,8 @@ struct Fake {
     /// subtitles fail, and the transcoder's words name the file, as
     /// FFmpeg's do.
     unreadable: Arc<AtomicBool>,
+    /// A read error cuts short the subtitle tracks read out of files.
+    cuts_tracks: Arc<AtomicBool>,
     /// Subtitle tracks copied into Matroska files of their own, in order.
     tracks: Arc<Mutex<Vec<SubtitleRequest>>>,
     /// Conversions asked for, in order.
@@ -558,6 +560,10 @@ async fn start_fake() -> (Fake, String) {
                     let more = HeaderName::from_static(SUBTITLES_COMPLETE_HEADER);
                     return ([(header::CONTENT_TYPE, "text/vtt"), (more, "0")], so_far).into_response();
                 }
+                if fake.cuts_tracks.load(Ordering::SeqCst) {
+                    return ([(header::CACHE_CONTROL, "no-store")], "WEBVTT\n\n00:00.000 --> 00:01.000\ncut\n")
+                        .into_response();
+                }
                 ([(header::CONTENT_TYPE, "text/vtt")], text).into_response()
             }),
         )
@@ -580,7 +586,9 @@ async fn start_fake() -> (Fake, String) {
                 }
                 let complete = HeaderName::from_static(SUBTITLES_COMPLETE_HEADER);
                 fake.tracks.lock().push(req);
-                ([(header::CONTENT_TYPE, "video/x-matroska"), (complete, if slow { "0" } else { "1" })], mks)
+                let cache = if fake.cuts_tracks.load(Ordering::SeqCst) { "no-store" } else { "private" };
+                let complete = (complete, if slow { "0" } else { "1" });
+                ([(header::CONTENT_TYPE, "video/x-matroska"), complete, (header::CACHE_CONTROL, cache)], mks)
             }),
         )
         .route(
@@ -2055,7 +2063,7 @@ async fn pgs_subtitles_come_as_pictures_for_a_keyed_player() {
         .unwrap();
     let cache = app.state.config.cache_dir().join("subtitles");
     std::fs::create_dir_all(&cache).unwrap();
-    std::fs::write(cache.join(format!("{file}_3_{mtime}.mks")), pgs_track()).unwrap();
+    std::fs::write(cache.join(format!("{file}_3_{mtime}.whole.mks")), pgs_track()).unwrap();
     let started =
         play(app, admin, json!({"item_id": feature, "caps": web_drawing_pictures(), "keyed_urls": true})).await;
     assert_eq!(started.status, StatusCode::OK, "{:?}", started.body);
@@ -2301,6 +2309,31 @@ async fn text_subtitles_come_keyed_and_whole_for_a_player_outside_pley() {
 }
 
 #[tokio::test]
+async fn subtitles_a_read_error_cut_short_arent_kept() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let file = app.file_of(w.movies["Feature"]).await;
+    let (text, pictures) = (format!("/api/files/{file}/subtitles/4.vtt"), format!("/api/files/{file}/subtitles/3.mks"));
+    // The first look at the pictures has those copied so far.
+    app.get(&pictures, admin).await;
+    w.fake.cuts_tracks.store(true, Ordering::SeqCst);
+    let cut = app.get(&text, admin).await;
+    assert!(cut.text().contains("cut"), "{}", cut.text());
+    assert_eq!(cut.headers[header::CACHE_CONTROL], "no-store");
+    assert!(cut.headers.get(SUBTITLES_COMPLETE_HEADER).is_none(), "nothing more to ask for now");
+    let cut = app.get(&pictures, admin).await;
+    assert_eq!(cut.headers[header::CACHE_CONTROL], "no-store");
+    assert_eq!(cut.headers[SUBTITLES_COMPLETE_HEADER], "1");
+    // The transcoder has the whole tracks later: those are kept.
+    w.fake.cuts_tracks.store(false, Ordering::SeqCst);
+    for _ in 0..2 {
+        assert!(!app.get(&text, admin).await.text().contains("cut"));
+        assert_eq!(app.get(&pictures, admin).await.status, StatusCode::OK);
+    }
+    assert_eq!((w.fake.subtitles.lock().len(), w.fake.tracks.lock().len()), (2, 3));
+}
+
+#[tokio::test]
 async fn subtitles_are_cached_whole_and_follow_their_sidecar() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
@@ -2314,7 +2347,7 @@ async fn subtitles_are_cached_whole_and_follow_their_sidecar() {
     let converted = || w.fake.subtitles.lock().len();
 
     // Left cut short by a crash (earlier versions wrote in place): made again.
-    let embedded = cache.join(format!("{file}_4_{mtime}.vtt"));
+    let embedded = cache.join(format!("{file}_4_{mtime}.whole.vtt"));
     std::fs::create_dir_all(&cache).unwrap();
     std::fs::write(&embedded, b"").unwrap();
     let reply = app.get(&format!("/api/files/{file}/subtitles/4.vtt"), admin).await;
@@ -2327,7 +2360,7 @@ async fn subtitles_are_cached_whole_and_follow_their_sidecar() {
     assert!(failed.status.is_server_error(), "{}", failed.status);
     let names: Vec<String> =
         std::fs::read_dir(&cache).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
-    assert_eq!(names, [format!("{file}_4_{mtime}.vtt")]);
+    assert_eq!(names, [format!("{file}_4_{mtime}.whole.vtt")]);
 
     // A sidecar replaced by a better one (as subtitle downloaders do) is
     // converted again, though its video did not change.
@@ -2547,6 +2580,103 @@ async fn jellyfin_clients_stream_hls_from_the_transcoder() {
     assert_eq!(stop.status, StatusCode::NO_CONTENT);
     eventually(|| w.fake.deleted.lock().contains(&"job1".to_owned())).await;
     assert_eq!(app.jf(Method::GET, &format!("{base}index.m3u8"), "", None).await.status, StatusCode::NOT_FOUND);
+}
+
+/// A file an older server took for a broken one may only have been out of
+/// reach then: once upgraded, the next scan probes it once more.
+#[tokio::test]
+async fn files_taken_for_broken_ones_are_probed_once_more() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let probed_by_a_scan = || async {
+        w.fake.probes.lock().clear();
+        app.post("/api/libraries/scan", admin, json!({})).await;
+        app.wait_for_scans().await;
+        w.fake.probes.lock().clone()
+    };
+    assert_eq!(probed_by_a_scan().await, [""; 0]);
+    let upgrade = include_str!("../migrations/0094_probe_unread_files_again.sql");
+    sqlx::query(upgrade).execute(&app.state.db.write).await.unwrap();
+    let probed = probed_by_a_scan().await;
+    assert!(matches!(probed.as_slice(), [path] if path.contains("Broken")), "{probed:?}");
+    assert_eq!(probed_by_a_scan().await, [""; 0]);
+}
+
+/// Jellyfin apps start with the tracks the user's settings pick, and with
+/// those chosen for the title, as Pley's own do.
+#[tokio::test]
+async fn jellyfin_apps_start_with_the_users_tracks() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let feature = app.jf_item(w.movies["Feature"]);
+    let tracks =
+        |source: &Value| (source["DefaultAudioStreamIndex"].clone(), source["DefaultSubtitleStreamIndex"].clone());
+    let listed = || async { tracks(&app.jf_json(&format!("/Items/{feature}"), admin).await["MediaSources"][0]) };
+    let plays = |containers: &str, asked: Value| {
+        let mut body = json!({"DeviceProfile": {"DirectPlayProfiles":
+            [{"Container": containers, "VideoCodec": "h264", "AudioCodec": "aac,ac3", "Type": "Video"}]}});
+        body.as_object_mut().unwrap().extend(asked.as_object().unwrap().clone());
+        let uri = format!("/Items/{feature}/PlaybackInfo");
+        async move { app.jf(Method::POST, &uri, admin, Some(body)).await.body["MediaSources"][0].clone() }
+    };
+    let set = |audio: Value, subtitle: Value, mode: &str| {
+        let body = json!({"audio_language": audio, "subtitle_language": subtitle, "subtitle_mode": mode});
+        async move { assert_eq!(app.put("/api/me/track-defaults", admin, body).await.status, StatusCode::OK) }
+    };
+
+    // Without settings, the file's own.
+    assert_eq!(listed().await, (json!(1), Value::Null));
+    assert_eq!(tracks(&plays("mkv", json!({})).await), (json!(1), Value::Null));
+
+    set(json!("fre"), json!("fre"), "always").await;
+    assert_eq!(listed().await, (json!(2), json!(4)));
+    let source = plays("mkv", json!({})).await;
+    assert_eq!((tracks(&source), &source["SupportsDirectPlay"]), ((json!(2), json!(4)), &json!(true)));
+    // A browser that plays only a file's first audio track says so.
+    let first_only = json!({"DeviceProfile": {
+        "DirectPlayProfiles": [{"Container": "mkv", "VideoCodec": "h264", "AudioCodec": "aac,ac3", "Type": "Video"}],
+        "CodecProfiles": [{"Type": "VideoAudio", "Conditions": [
+            {"Condition": "Equals", "Property": "IsSecondaryAudio", "Value": "false", "IsRequired": false}]}],
+    }});
+    let source = plays("mkv", first_only).await;
+    assert_eq!((tracks(&source), &source["SupportsDirectPlay"]), ((json!(2), json!(4)), &json!(false)));
+    assert!(source["TranscodingUrl"].as_str().unwrap().contains("AudioStreamIndex=2"), "{source}");
+    // Streamed, the stream has that track.
+    let source = plays("mp4", json!({})).await;
+    assert_eq!(tracks(&source), (json!(2), json!(4)));
+    assert!(source["TranscodingUrl"].as_str().unwrap().contains("AudioStreamIndex=2"), "{source}");
+    // What the app asks for goes first, no subtitles too.
+    let asked = json!({"AudioStreamIndex": 1, "SubtitleStreamIndex": -1});
+    assert_eq!(tracks(&plays("mkv", asked).await), (json!(1), Value::Null));
+    // Subtitles only for another language than the user's go by the audio
+    // asked for.
+    set(json!("eng"), json!("eng"), "foreign").await;
+    assert_eq!(tracks(&plays("mkv", json!({})).await), (json!(1), Value::Null));
+    let (audio, subtitle) = tracks(&plays("mkv", json!({"AudioStreamIndex": 2})).await);
+    assert!(audio == json!(2) && subtitle.is_i64(), "{subtitle}");
+
+    // Picture subtitles the settings pick start where the app plays the
+    // file, and don't have the video converted; those asked for do.
+    let sidecar = app.media_path("movies/Feature (2021)/Feature (2021).en.srt");
+    std::fs::remove_file(sidecar).unwrap();
+    app.post("/api/libraries/scan", admin, json!({})).await;
+    app.wait_for_scans().await;
+    set(json!(null), json!("eng"), "always").await;
+    let source = plays("mkv", json!({})).await;
+    assert_eq!((tracks(&source), &source["SupportsDirectPlay"]), ((json!(1), json!(3)), &json!(true)));
+    // Not named before that: an app would ask for them by name.
+    assert_eq!(listed().await, (json!(1), Value::Null));
+    let source = plays("mp4", json!({})).await;
+    assert_eq!(tracks(&source), (json!(1), Value::Null));
+    assert!(!source["TranscodingUrl"].as_str().unwrap().contains("SubtitleMethod=Encode"), "{source}");
+    let source = plays("mkv", json!({"SubtitleStreamIndex": 3})).await;
+    assert!(source["TranscodingUrl"].as_str().unwrap().contains("SubtitleMethod=Encode"), "{source}");
+
+    // The tracks chosen for the title in Pley.
+    let chosen = json!({"audio_index": 2, "subtitle_index": 4});
+    let picked = app.put(&format!("/api/items/{}/streams", w.movies["Feature"]), admin, chosen).await;
+    assert!(picked.status.is_success(), "{:?}", picked.body);
+    assert_eq!(listed().await, (json!(2), json!(4)));
 }
 
 #[tokio::test]

@@ -187,11 +187,15 @@ export interface LoginResponse {
 
 export type LibraryKind = "movies" | "shows" | "music" | "audiobooks";
 
+export type FolderKind = "auto" | "movies" | "shows";
+
 export interface Library {
   id: Id;
   name: string;
   kind: LibraryKind;
   paths: string[];
+  mixed?: boolean;
+  folder_kinds?: FolderKind[];
   item_count: number;
   created_at: Timestamp;
   scanned_at: Timestamp | null;

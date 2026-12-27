@@ -160,7 +160,7 @@ async fn home_rows(db: &Db, user: &AuthUser, language: &'static str, merge: bool
                 title,
                 library_id: Some(lib.id),
                 collection_ids: Vec::new(),
-                items: catalog::recently_added(db, user.id, lib.id, lib.kind().as_str(), ROW_SIZE as i64).await?,
+                items: catalog::recently_added(db, user.id, &lib, ROW_SIZE as i64).await?,
             },
             Planned::Collections(rows) => {
                 let mut lists = Vec::new();

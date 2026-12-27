@@ -23,6 +23,7 @@ use tokio::sync::mpsc;
 use crate::background::Background;
 use crate::ffmpeg::Ffmpeg;
 use crate::metrics::Metrics;
+use crate::readable::read_throughout;
 use crate::source::Source;
 use crate::util::{MEDIA_INPUT_OPTIONS, background_priority, file_key, input_arg, touch, write_atomically};
 
@@ -39,6 +40,17 @@ const REMOTE_READ_BUDGET: Duration = Duration::from_secs(10);
 /// The longest a scan of every packet header takes, paused time not counted
 /// (a whole file read over a slow share; it never stopped before).
 const SCAN_TIMEOUT: Duration = Duration::from_secs(12 * 3600);
+/// A scan that stops with more than one part in this many of the file left
+/// is done again ([`scan`]).
+const LEFT_UNREAD: u64 = 20;
+/// The most times a file is scanned for one index.
+const SCANS: usize = 3;
+/// How much is read where a scan stopped, to see whether it can be, before
+/// a little of the rest ([`read_throughout`]).
+const READ_WHERE_STOPPED: u64 = 16 << 20;
+/// How long a file whose scan failed isn't scanned again: every job of it
+/// asks, and a failing disk would be read over and over while it plays.
+const SCANS_APART: Duration = Duration::from_secs(10 * 60);
 
 pub struct KeyframeStore {
     dir: PathBuf,
@@ -46,6 +58,8 @@ pub struct KeyframeStore {
     pending: Mutex<HashSet<String>>,
     /// Addresses whose own index is being read ([`Self::get_or_read`]).
     reading: Mutex<HashSet<String>>,
+    /// Files whose scan failed, and when ([`SCANS_APART`]).
+    failed: Mutex<HashMap<String, Instant>>,
     queue: mpsc::UnboundedSender<(String, PathBuf)>,
 }
 
@@ -58,6 +72,7 @@ impl KeyframeStore {
             memory: Mutex::default(),
             pending: Mutex::default(),
             reading: Mutex::default(),
+            failed: Mutex::default(),
             queue: tx,
         });
         let worker = Arc::downgrade(&store);
@@ -85,7 +100,12 @@ impl KeyframeStore {
                         );
                         store.save(&key, times).await;
                     }
-                    Err(err) => tracing::warn!("keyframe scan failed for {}: {err:#}", path.display()),
+                    Err(err) => {
+                        tracing::warn!("keyframe scan failed for {}: {err:#}", path.display());
+                        let mut failed = store.failed.lock();
+                        failed.retain(|_, at| at.elapsed() < SCANS_APART);
+                        failed.insert(key.clone(), Instant::now());
+                    }
                 }
                 store.pending.lock().remove(&key);
             }
@@ -169,6 +189,9 @@ impl KeyframeStore {
         if self.memory.lock().contains_key(&key) || self.dir.join(format!("{key}.txt")).exists() {
             return;
         }
+        if self.failed.lock().get(&key).is_some_and(|at| at.elapsed() < SCANS_APART) {
+            return;
+        }
         if self.pending.lock().insert(key.clone()) {
             let _ = self.queue.send((key, path.to_path_buf()));
         }
@@ -219,9 +242,55 @@ fn container_index(path: &Path, deadline: Option<Instant>) -> Option<(Vec<i64>, 
 }
 
 /// Read every video packet header and collect keyframe timestamps.
+///
+/// ffprobe takes a read error for the end of the file, and says nothing of
+/// it. A scan that stopped well before the end therefore counts only when
+/// the file reads on from there and another scan stops there too (the video
+/// ends early, or the file is damaged).
 async fn scan(ff: &Ffmpeg, background: &Background, path: &Path) -> anyhow::Result<Vec<i64>> {
+    settled(path, || packets(ff, background, path)).await
+}
+
+/// What `read` finds in the file at `path`, read again as [`scan`] says.
+async fn settled<F>(path: &Path, mut read: impl FnMut() -> F) -> anyhow::Result<Vec<i64>>
+where
+    F: Future<Output = anyhow::Result<(Vec<i64>, Option<u64>)>>,
+{
+    let size = tokio::fs::metadata(path).await?.len();
+    let mut stopped = None;
+    for _ in 0..SCANS {
+        let (times, reached) = read().await?;
+        let Some(reached) = reached.filter(|at| size.saturating_sub(*at) > size / LEFT_UNREAD) else {
+            return Ok(times);
+        };
+        let file = path.to_owned();
+        tokio::task::spawn_blocking(move || read_on(&file, reached))
+            .await?
+            .with_context(|| format!("the file couldn't be read past byte {reached}"))?;
+        if stopped == Some(reached) {
+            return Ok(times);
+        }
+        stopped = Some(reached);
+    }
+    bail!("the file is read to somewhere else each time")
+}
+
+/// Whether the file at `path` can be read from byte `at` on: a good part
+/// there, and a little of the rest. Blocking.
+fn read_on(path: &Path, at: u64) -> std::io::Result<()> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(path)?;
+    file.seek(SeekFrom::Start(at))?;
+    std::io::copy(&mut file.by_ref().take(READ_WHERE_STOPPED), &mut std::io::sink())?;
+    let size = file.metadata()?.len();
+    read_throughout(&mut file, size)
+}
+
+/// The times of the keyframes ffprobe finds in the file, and where the last
+/// packet of the video it read is, when it says.
+async fn packets(ff: &Ffmpeg, background: &Background, path: &Path) -> anyhow::Result<(Vec<i64>, Option<u64>)> {
     let mut cmd = ff.probe_command();
-    cmd.args(["-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0"])
+    cmd.args(["-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,pos,flags", "-of", "csv=p=0"])
         .args(MEDIA_INPUT_OPTIONS)
         .arg(input_arg(path))
         .stdin(Stdio::null())
@@ -233,24 +302,37 @@ async fn scan(ff: &Ffmpeg, background: &Background, path: &Path) -> anyhow::Resu
     let stdout = child.stdout.take().context("no stdout")?;
     let read = async {
         let mut lines = BufReader::with_capacity(1 << 16, stdout).lines();
-        let mut times = Vec::new();
+        let (mut times, mut reached) = (Vec::new(), None);
         while let Some(line) = lines.next_line().await? {
-            if let Some(t) = parse_packet_line(&line) {
+            let (packet, at) = take_position(&line);
+            reached = reached.max(at);
+            if let Some(t) = parse_packet_line(&packet) {
                 times.push(t);
             }
         }
-        anyhow::Ok(times)
+        anyhow::Ok((times, reached))
     };
     // Paused while a playback starts, a transcode runs or a player's
     // subtitles are read.
-    let (status, times) = tokio::join!(background.supervise(&mut child, SCAN_TIMEOUT), read);
-    let (status, mut times) = (status.map_err(|e| anyhow::anyhow!("{e:?}"))?, times?);
+    let (status, read) = tokio::join!(background.supervise(&mut child, SCAN_TIMEOUT), read);
+    let status = status.map_err(|e| anyhow::anyhow!("{e:?}"))?;
+    let (mut times, reached) = read?;
     if !status.success() && times.is_empty() {
         bail!("ffprobe exited with {status}");
     }
     times.sort_unstable();
     times.dedup();
-    Ok(times)
+    Ok((times, reached))
+}
+
+/// `"12.345000,564,K__"` → `"12.345000,K__"`, and where in the file the packet
+/// is (`N/A` when ffprobe can't say).
+fn take_position(line: &str) -> (String, Option<u64>) {
+    let mut fields = line.splitn(3, ',');
+    let (Some(time), Some(at), Some(flags)) = (fields.next(), fields.next(), fields.next()) else {
+        return (String::new(), None);
+    };
+    (format!("{time},{flags}"), at.parse().ok())
 }
 
 /// `"12.345000,K__"` → `Some(12345)` for keyframes.
@@ -275,6 +357,67 @@ mod tests {
         assert_eq!(parse_packet_line("garbage"), None);
         assert_eq!(parse_packet_line("-0.042000,K__"), None, "before the start");
         assert_eq!(parse_packet_line(" 0.5 ,KD_"), Some(500));
+    }
+
+    #[test]
+    fn a_packets_place_is_taken_off_its_line() {
+        assert_eq!(take_position("12.345000,564,K__"), ("12.345000,K__".to_owned(), Some(564)));
+        assert_eq!(take_position("12.345000,N/A,___"), ("12.345000,___".to_owned(), None));
+        assert_eq!(take_position("N/A,3,K__"), ("N/A,K__".to_owned(), Some(3)));
+        assert_eq!(take_position("garbage"), (String::new(), None));
+    }
+
+    #[tokio::test]
+    async fn a_scan_that_stops_early_counts_only_when_another_does_there() {
+        let dir = tempfile::tempdir().unwrap();
+        let movie = dir.path().join("movie.ts");
+        std::fs::write(&movie, vec![0; 100_000]).unwrap();
+        // What comes of scans that stop at these bytes, the first finding a
+        // keyframe at 1 ms, the next at 2; and how many there were.
+        let scanned = async |stops: [u64; 3]| {
+            let mut scans = 0;
+            let found = settled(&movie, || {
+                scans += 1;
+                std::future::ready(Ok((vec![scans as i64], Some(stops[scans - 1]))))
+            });
+            let found = found.await;
+            (found.ok(), scans)
+        };
+        // To the end, or nearly: once.
+        assert_eq!(scanned([96_000, 0, 0]).await, (Some(vec![1]), 1));
+        // The share dropped, and was back for the next.
+        assert_eq!(scanned([40_000, 99_000, 0]).await, (Some(vec![2]), 2));
+        // The video ends there: other tracks go on.
+        assert_eq!(scanned([40_000, 40_000, 0]).await, (Some(vec![2]), 2));
+        assert_eq!(scanned([40_000, 60_000, 60_000]).await, (Some(vec![3]), 3));
+        // Somewhere else each time: nothing to keep.
+        assert_eq!(scanned([40_000, 50_000, 60_000]).await, (None, 3));
+        // A program that doesn't say where packets are is taken at its word.
+        let unplaced = settled(&movie, || std::future::ready(Ok((vec![1], None)))).await;
+        assert_eq!(unplaced.unwrap(), [1]);
+    }
+
+    #[tokio::test]
+    async fn a_file_whose_scan_failed_isnt_scanned_again_at_once() {
+        let dir = crate::testing::tempdir();
+        let movie = dir.path().join("movie.ts");
+        std::fs::write(&movie, b"frames").unwrap();
+        let key = file_key(&movie).unwrap();
+        let keyframes = store(dir.path());
+        keyframes.request(&movie);
+        // No ffprobe here: it fails.
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !keyframes.pending.lock().is_empty() {
+            assert!(Instant::now() < deadline);
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert!(keyframes.failed.lock().contains_key(&key));
+        keyframes.request(&movie);
+        assert!(keyframes.pending.lock().is_empty());
+        let Some(long_ago) = Instant::now().checked_sub(SCANS_APART) else { return };
+        keyframes.failed.lock().insert(key.clone(), long_ago);
+        keyframes.request(&movie);
+        assert!(keyframes.pending.lock().contains(&key));
     }
 
     fn store(dir: &Path) -> Arc<KeyframeStore> {

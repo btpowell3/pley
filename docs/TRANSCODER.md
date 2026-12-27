@@ -126,7 +126,7 @@ Errors are `{"code": "...", "message": "..."}`:
 | 403 | `forbidden` | no token, and the request is addressed to another host than this computer |
 | 404 | `job_not_found` | unknown job (expired, deleted, or the transcoder restarted) |
 | 404 | `not_found` | unknown file, or segment out of range |
-| 500 | `ffmpeg_failed` | FFmpeg or FFprobe could not process the file |
+| 500 | `ffmpeg_failed` | FFmpeg or FFprobe could not process the file. A probe answers it only for a file that reads: one that can't be read just now is `internal`, and worth another try |
 | 500 | `internal` | anything else (FFprobe could not be started, say) |
 | 503 | `busy` | every transcode slot is in use, or the transcoder is shutting down |
 | 504 | `timeout` | the operation took too long (a segment not ready in 45 s, say) |
@@ -2032,7 +2032,11 @@ source's keyframes. The keyframe index comes from:
   walk, fall back to a packet scan.
 - **Other containers**: a packet scan in the background, one file at a time,
   after `POST /v1/keyframes` (the server sends it when an item page opens).
-  Until the index exists, jobs transcode.
+  Until the index exists, jobs transcode. FFprobe takes a read error for the
+  end of the file, so a scan that stops with more than a twentieth of the
+  file left is done again, and counts once a second one stops there too and
+  the file reads on from there (the video ends early, or is damaged). A file
+  whose scan failed isn't scanned again for 10 minutes.
 
 Formats are recognized by content, not by file name.
 
@@ -2185,7 +2189,9 @@ block by block: one disk seek per subtitle instead of reading the whole file.
 - Bounded: at most 64 MiB kept, no block over 1 MiB or inflating past 10 MB,
   at most 10,000 ASS styles, a minute in all.
 - The output is byte for byte what FFmpeg's `-c:s webvtt` makes of the same
-  track. An ignored test checks it against FFmpeg on real files:
+  track, before an ASS track's drawings are left out
+  ([ASS as text](#ass-as-text)). An ignored test checks it against FFmpeg on
+  real files:
 
   ```
   PLEY_TEST_MKV=<file> cargo test -p pley-transcoder cues_match_ffmpeg -- --ignored --nocapture
@@ -2208,6 +2214,17 @@ blocks around the player (a busy disk can run it out of time).
   subtitle files) never wait for them.
 - When a pass fails, one more reads the asked track alone, unless it ran out
   of time. A track whose pass failed answers with that error for 30 minutes.
+- Tracks, text or picture, cut short because the file couldn't be read to
+  its end (FFmpeg exits as if they were whole) are served as far as they go
+  for 30 minutes, and then read again. `partial` answers say so with
+  `Cache-Control: no-store`: the server doesn't keep them.
+
+#### ASS as text
+
+ASS holds more than its lines, which WebVTT would show as text: drawings
+(`{\p1}m 0 0 l 100 0 …`) and notes in braces (`{like this}`) are left out,
+and cues with nothing else in them too; `\h` is a space. Burned in, libass
+draws them.
 
 #### Subtitle files
 

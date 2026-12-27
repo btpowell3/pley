@@ -80,7 +80,7 @@ function LibraryRow({
           </span>
         ) : null}
         <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-accent">
-          <LibraryIcon kind={lib.kind} className="size-5" />
+          <LibraryIcon kind={lib.mixed ? "mixed" : lib.kind} className="size-5" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -88,7 +88,7 @@ function LibraryRow({
               {lib.name}
             </Link>
             <span className="text-xs text-muted">
-              {t(`libraries.items.${lib.kind}`, { count: lib.item_count })} ·{" "}
+              {t(`libraries.items.${lib.mixed ? "mixed" : lib.kind}`, { count: lib.item_count })} ·{" "}
               {lib.scanned_at ? t("libraries.scanned", { when: formatRelative(lib.scanned_at) }) : t("libraries.neverScanned")}
             </span>
           </div>

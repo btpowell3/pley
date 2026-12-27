@@ -306,6 +306,131 @@ async fn libraries_list_with_filters_sorts_and_pages() {
     assert_eq!(hints["SearchHints"][0]["ItemId"], json!(app.jf_item(w.film)));
 }
 
+/// `MaxOfficialRating` and the like, as screensavers and idle screens ask
+/// for titles anyone may see: a rating or an age, and unrated titles only
+/// where `HasParentalRating` doesn't leave them out.
+#[tokio::test]
+async fn titles_are_filtered_by_their_rating() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    app.set_rating("Alpha", Some("PG")).await;
+    app.set_rating("Bravo", Some("R")).await;
+    app.set_rating("Show", Some("TV-MA")).await;
+    let films = "/Items?IncludeItemTypes=Movie&Recursive=true&SortBy=SortName";
+    for (filter, found) in [
+        ("MaxOfficialRating=PG-13", &["Alpha", "Charlie"][..]),
+        ("MaxOfficialRating=13&HasParentalRating=true", &["Alpha"]),
+        ("maxofficialrating=pg", &["Alpha", "Charlie"]),
+        ("MaxOfficialRating=G", &["Charlie"]),
+        ("MaxOfficialRating=R", &["Alpha", "Bravo", "Charlie"]),
+        ("MinOfficialRating=PG-13", &["Bravo", "Charlie"]),
+        ("MinOfficialRating=PG&MaxOfficialRating=PG-13&HasParentalRating=true", &["Alpha"]),
+        ("HasParentalRating=false", &["Charlie"]),
+        // Not a rating, or none: no limit.
+        ("MaxOfficialRating=", &["Alpha", "Bravo", "Charlie"]),
+        ("MaxOfficialRating=nonsense", &["Alpha", "Bravo", "Charlie"]),
+    ] {
+        let listed = app.jf_json(&format!("{films}&{filter}"), admin).await;
+        assert_eq!(jf_names(&listed), found, "{filter}");
+        assert_eq!(listed["TotalRecordCount"], json!(found.len()), "{filter}");
+    }
+    // Episodes by their show's, in a listing and under the show; a search and ids too.
+    let (show, film) = (app.jf_item(w.show), app.jf_item(app.ids(w.movies, admin).await["Bravo"]));
+    for list in [
+        "/Items?IncludeItemTypes=Episode&Recursive=true".to_owned(),
+        format!("/Items?ParentId={show}&IncludeItemTypes=Episode&Recursive=true"),
+        "/Items?SearchTerm=bravo&Recursive=true".to_owned(),
+        format!("/Items?Ids={film}"),
+    ] {
+        assert!(!jf_names(&app.jf_json(&list, admin).await).is_empty(), "{list}");
+        assert!(jf_names(&app.jf_json(&format!("{list}&MaxOfficialRating=PG-13"), admin).await).is_empty(), "{list}");
+    }
+
+    // A client's filter never shows more than the profile may see.
+    let (kid, _) = app.user(admin, "kid", json!({"all_libraries": true, "max_age": 12})).await;
+    for filter in ["", "&MaxOfficialRating=R", "&MaxOfficialRating=99"] {
+        assert_eq!(jf_names(&app.jf_json(&format!("{films}{filter}"), &kid).await), ["Alpha"], "{filter}");
+    }
+}
+
+/// Audio and subtitle settings saved in a Jellyfin app are the account's.
+/// Apps send all their settings back as they were shown, changed or not.
+#[tokio::test]
+async fn an_app_saves_the_users_audio_and_subtitle_settings() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let shown = || async { app.jf_json("/Users/Me", &admin).await["Configuration"].clone() };
+    let account = || async {
+        let me = app.get("/api/auth/me", &admin).await.body;
+        [&me["audio_language"], &me["subtitle_language"], &me["subtitle_mode"]].map(Clone::clone)
+    };
+    let (mine, bobs) = (app.jf_user(&admin).await, app.jf_user(&bob).await);
+    let by_path = format!("/Users/{mine}/Configuration");
+    let save = |uri: &str, body: Value| {
+        let (app, admin, uri) = (&app, &admin, uri.to_owned());
+        async move { app.jf(Method::POST, &uri, admin, Some(body)).await.status }
+    };
+
+    // Sent back unchanged, whatever they are, they stay as they are.
+    for (audio, subtitle) in [(json!(null), json!(null)), (json!("deu"), json!("fr"))] {
+        for mode in ["off", "forced", "foreign", "always"] {
+            let set = json!({"audio_language": audio, "subtitle_language": subtitle, "subtitle_mode": mode});
+            assert_eq!(app.put("/api/me/track-defaults", &admin, set).await.status, StatusCode::OK);
+            assert_eq!(save(&by_path, shown().await).await, StatusCode::NO_CONTENT);
+            assert_eq!(account().await, [audio.clone(), subtitle.clone(), json!(mode)]);
+        }
+    }
+    let german = shown().await;
+    assert_eq!((&german["AudioLanguagePreference"], &german["PlayDefaultAudioTrack"]), (&json!("ger"), &json!(false)));
+
+    // Changed, through either address, the caller's when it names no one.
+    let mut changed = german.clone();
+    changed["AudioLanguagePreference"] = json!("jpn");
+    changed["SubtitleLanguagePreference"] = json!("eng");
+    changed["SubtitleMode"] = json!("Smart");
+    assert_eq!(save(&format!("/Users/Configuration?userId={mine}"), changed.clone()).await, StatusCode::NO_CONTENT);
+    assert_eq!(account().await, [json!("jpn"), json!("eng"), json!("foreign")]);
+    changed["SubtitleMode"] = json!("OnlyForced");
+    assert_eq!(save("/Users/Configuration", changed.clone()).await, StatusCode::NO_CONTENT);
+    assert_eq!(account().await, [json!("jpn"), json!("eng"), json!("forced")]);
+    // The file's own track instead. Saved again from the same page, as
+    // jellyfin-web does without reading them anew, they are the same.
+    changed["PlayDefaultAudioTrack"] = json!(true);
+    for _ in 0..2 {
+        assert_eq!(save(&by_path, changed.clone()).await, StatusCode::NO_CONTENT);
+        assert_eq!(account().await, [json!(null), json!("eng"), json!("forced")]);
+    }
+    // Then a language, on the page as it is shown now.
+    let mut changed = shown().await;
+    assert!(changed.get("AudioLanguagePreference").is_none(), "{changed}");
+    assert_eq!(changed["PlayDefaultAudioTrack"], json!(false));
+    changed["AudioLanguagePreference"] = json!("kor");
+    changed["SubtitleLanguagePreference"] = json!("");
+    changed["SubtitleMode"] = json!("Default");
+    for _ in 0..2 {
+        assert_eq!(save(&by_path, changed.clone()).await, StatusCode::NO_CONTENT);
+        assert_eq!(account().await, [json!("kor"), json!(null), json!("forced")]);
+    }
+    // jellyfin-web's list has the title's original language too: the rest is
+    // saved with it.
+    let mut original = changed.clone();
+    original["AudioLanguagePreference"] = json!("OriginalLanguage");
+    original["SubtitleMode"] = json!("Always");
+    assert_eq!(save(&by_path, original).await, StatusCode::NO_CONTENT);
+    assert_eq!(account().await, [json!(null), json!(null), json!("always")]);
+    assert_eq!(save(&by_path, changed).await, StatusCode::NO_CONTENT);
+
+    // Not someone else's, not a language that isn't one, not nothing.
+    for uri in [format!("/Users/{bobs}/Configuration"), format!("/Users/Configuration?userId={bobs}")] {
+        assert_eq!(save(&uri, german.clone()).await, StatusCode::FORBIDDEN);
+    }
+    assert_eq!(save(&by_path, json!({"AudioLanguagePreference": "<b>"})).await, StatusCode::BAD_REQUEST);
+    assert_eq!(save(&by_path, json!({})).await, StatusCode::BAD_REQUEST);
+    assert_eq!(app.jf(Method::POST, &by_path, "", Some(german)).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(account().await, [json!("kor"), json!(null), json!("forced")]);
+}
+
 /// What Infuse asks for as it loads its home screen, after the views: without
 /// an answer, it shows "An error occurred". Its library mode looks for its
 /// own plugin too.

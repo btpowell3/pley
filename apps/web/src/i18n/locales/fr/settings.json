@@ -406,8 +406,11 @@
     "description": "Les dossiers que Pley surveille pour les films, les séries et la musique.",
     "sharedOrder": "Tout le monde les voit dans cet ordre, à moins de trier les siennes.",
     "items": {
+      "mixed_one": "{{count, number}} titre",
       "movies_one": "{{count, number}} film",
+      "mixed_many": "{{count, number}} de titres",
       "movies_many": "{{count, number}} de films",
+      "mixed_other": "{{count, number}} titres",
       "movies_other": "{{count, number}} films",
       "shows_one": "{{count, number}} série",
       "shows_many": "{{count, number}} de séries",
@@ -445,6 +448,11 @@
     "deleteMessage": "<name>{{name}}</name> et son historique de visionnage seront retirés de Pley. Vos fichiers multimédias ne sont pas touchés.",
     "deleted": "« {{name}} » supprimée",
     "kinds": {
+      "mixed": {
+        "label": "Bibliothèque mixte",
+        "layout": "Détectez les films et les séries dans un même dossier ou choisissez un type par dossier.",
+        "defaultName": "Bibliothèque mixte"
+      },
       "movies": {
         "label": "Films",
         "layout": "Nom du film (Année)/Nom du film (Année).mkv",
@@ -479,6 +487,8 @@
       "browse": "Parcourir…",
       "removePath": "Retirer {{path}}",
       "typePath": "…ou saisissez le chemin d’un dossier",
+      "auto": "Automatique",
+      "folderKind": "Type de contenu de {{path}}",
       "folderPath": "Chemin du dossier",
       "layout": "Organisation recommandée : <path>{{layout}}</path>",
       "tmdbCollections": "Créer les collections depuis TMDB",

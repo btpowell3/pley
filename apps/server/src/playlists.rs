@@ -188,6 +188,12 @@ fn artwork_of(item: &ItemSummary) -> Option<String> {
 
 /// The user's playlists with visible counts and durations.
 pub async fn list(db: &Db, user: &AuthUser) -> sqlx::Result<Vec<PlaylistDto>> {
+    list_in(db, user, None).await
+}
+
+/// A library tab includes its smart playlists and lists with at least
+/// one visible entry there. Opening a list still plays the whole list.
+pub(crate) async fn list_in(db: &Db, user: &AuthUser, library: Option<i64>) -> sqlx::Result<Vec<PlaylistDto>> {
     let rows: Vec<PlaylistRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {COLUMNS} FROM playlists WHERE user_id = ? ORDER BY title COLLATE NOCASE, id"
     )))
@@ -201,11 +207,13 @@ pub async fn list(db: &Db, user: &AuthUser) -> sqlx::Result<Vec<PlaylistDto>> {
            LEFT JOIN items p ON p.id = i.parent_id
            LEFT JOIN items gp ON gp.id = i.grandparent_id
          WHERE pl.user_id = (SELECT uid FROM me) AND {VISIBLE}
-         GROUP BY pi.playlist_id",
+         GROUP BY pi.playlist_id HAVING ? IS NULL OR MAX(i.library_id = ?)",
         me_cte!()
     );
     let totals: HashMap<i64, (i64, i64)> = sqlx::query_as::<_, (i64, i64, i64)>(sqlx::AssertSqlSafe(sql.as_str()))
         .bind(user.id)
+        .bind(library)
+        .bind(library)
         .fetch_all(&db.read)
         .await?
         .into_iter()
@@ -213,6 +221,9 @@ pub async fn list(db: &Db, user: &AuthUser) -> sqlx::Result<Vec<PlaylistDto>> {
         .collect();
     let mut out = Vec::with_capacity(rows.len());
     for row in rows {
+        if library.is_some() && row.library_id != library && !totals.contains_key(&row.id) {
+            continue;
+        }
         if row.smart_filter.is_some() {
             let entries = smart_entries(db, user, &row).await?;
             out.push(dto_of(row, entries).0);

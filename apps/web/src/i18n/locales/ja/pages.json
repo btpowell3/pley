@@ -473,7 +473,11 @@
     "arrangeRows": "ホームを並べ替え"
   },
   "library": {
+    "playlistHint": "このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。",
     "tabs": {
+      "folders": "フォルダー",
+      "mixed": "映画とテレビ番組",
+      "playlists": "プレイリスト",
       "recommended": "おすすめ",
       "library": "ライブラリ",
       "collections": "コレクション"
@@ -495,6 +499,7 @@
       "bitrate": "ビットレート"
     },
     "count": {
+      "mixed_other": "{{count, number}}作品",
       "movies_other": "{{count, number}}本の映画",
       "shows_other": "{{count, number}}本の番組",
       "music_other": "{{count, number}}人のアーティスト",
@@ -502,12 +507,14 @@
       "albums_other": "{{count, number}}枚のアルバム"
     },
     "countOf": {
+      "mixed_other": "{{count, number}}作品中{{shown, number}}作品",
       "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
       "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
       "music_other": "{{count, number}}人中{{shown, number}}人のアーティスト",
       "audiobooks_other": "{{count, number}}冊中{{shown, number}}冊"
     },
     "all": {
+      "mixed": "すべての作品",
       "movies": "すべての映画",
       "shows": "すべての番組",
       "audiobooks": "すべての本"

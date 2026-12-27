@@ -473,7 +473,11 @@
     "arrangeRows": "홈 정리"
   },
   "library": {
+    "playlistHint": "이 라이브러리의 영화나 에피소드를 재생목록에 추가하면 여기에 표시됩니다.",
     "tabs": {
+      "folders": "폴더",
+      "mixed": "영화 및 TV 프로그램",
+      "playlists": "재생목록",
       "recommended": "추천",
       "library": "라이브러리",
       "collections": "컬렉션"
@@ -495,6 +499,7 @@
       "bitrate": "비트레이트"
     },
     "count": {
+      "mixed_other": "작품 {{count, number}}편",
       "movies_other": "영화 {{count, number}}편",
       "shows_other": "프로그램 {{count, number}}개",
       "music_other": "아티스트 {{count, number}}명",
@@ -502,12 +507,14 @@
       "albums_other": "앨범 {{count, number}}개"
     },
     "countOf": {
+      "mixed_other": "작품 {{count, number}}편 중 {{shown, number}}편",
       "movies_other": "영화 {{count, number}}편 중 {{shown, number}}편",
       "shows_other": "프로그램 {{count, number}}개 중 {{shown, number}}개",
       "music_other": "아티스트 {{count, number}}명 중 {{shown, number}}명",
       "audiobooks_other": "책 {{count, number}}권 중 {{shown, number}}권"
     },
     "all": {
+      "mixed": "모든 작품",
       "movies": "모든 영화",
       "shows": "모든 프로그램",
       "audiobooks": "모든 책"

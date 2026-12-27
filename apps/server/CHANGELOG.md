@@ -11,12 +11,17 @@ describes how they are made.
 
 ### Added
 
+- In Settings → Libraries, choose Mixed library to detect movies and TV
+  shows in the same folder or set each folder's type. Browse them together,
+  by folder or in your playlists.
 - Movie and TV libraries recognize RMVB and F4V files, including local paths in `.strm` files.
 - Jellyfin apps that can look for subtitles find them on OpenSubtitles
   through Pley and add them to a title, or upload a file of their own. They
   offer it once Settings > Metadata has an OpenSubtitles API key.
 - Pley for Xbox signs in with a code, like Pley's other TV apps, and
   surround sound it can't play is converted to AC-3 5.1.
+- Audio and subtitle settings changed in a Jellyfin app are saved, and
+  Jellyfin apps start titles with the languages you chose.
 
 ### Changed
 
@@ -39,6 +44,20 @@ describes how they are made.
 - A picture several people or pages ask for at the same moment is no longer
   sent to some of them at its full size.
 - Channel logos shown small have no dark edge.
+- Subtitles are no longer missing their end for good when a network share
+  drops while they are read, and a file that couldn't be read during a scan
+  is no longer taken for damaged. The next scan looks at such files again.
+- Drawings and notes in ASS subtitles no longer show as text.
+- Live TV channels whose sound comes in pieces of another length than their
+  picture no longer have it seconds late.
+- A copy, show or album that becomes a title of its own, because it was split
+  off, renamed or tagged anew, keeps the labels and the age rating you set
+  that hide it from a profile.
+- Jellyfin apps that ask for titles up to an age rating, as some
+  screensavers do, get only those.
+- Signing in again in a browser ends its earlier session, which stayed in
+  the list of devices.
+- A damaged WebP picture can no longer make the server run out of memory.
 
 ## [0.1.34] - 2026-12-23
 

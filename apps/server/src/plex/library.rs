@@ -326,8 +326,8 @@ pub async fn all(
         .await;
     }
     let (lib, libraries) = library_for(&state, &user, &id).await?;
-    let kind = params.get("type").and_then(kind_for_number).unwrap_or(lib.kind().top_level_kind());
-    let (rows, total) = if kinds_of(&lib).contains(&kind) {
+    let kind = params.get("type").and_then(kind_for_number).unwrap_or_else(|| lib.listed_kind());
+    let (rows, total) = if kind == "video" || kinds_of(&lib).contains(&kind) {
         SectionQuery::asked_by(&user, lib.id, kind, &params)?.page(&state.db, user.id, &page).await?
     } else {
         (Vec::new(), 0)
@@ -335,7 +335,7 @@ pub async fn all(
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
     let mut mc = list_container(Some(&lib), &info, nodes, total, &page)
         .attr("title2", format!("All {}", plural(kind)))
-        .attr("viewGroup", plex_type(kind));
+        .attr("viewGroup", if kind == "video" { "secondary" } else { plex_type(kind) });
     if params.flag("includeMeta") {
         mc.push(filter_meta(&lib));
     }
@@ -374,7 +374,7 @@ pub async fn library_all(
         let kinds: Vec<&str> = match wanted {
             Some(kind) if kinds_of(lib).contains(&kind) => vec![kind],
             Some(_) => continue,
-            None => vec![lib.kind().top_level_kind()],
+            None => vec![lib.listed_kind()],
         };
         for kind in kinds {
             let (found, count) =
@@ -394,6 +394,7 @@ pub async fn library_all(
 fn plural(kind: &str) -> &'static str {
     match kind {
         "movie" => "Movies",
+        "video" => "Titles",
         "show" => "Shows",
         "season" => "Seasons",
         "episode" => "Episodes",
@@ -530,13 +531,21 @@ pub async fn filter_choices(
 ) -> PlexResult<Node> {
     let (lib, _) = library_for(&state, &user, &id).await?;
     let collections = params.get("type") == Some(super::lists::COLLECTION_TYPE);
-    let kind = params.get("type").and_then(kind_for_number).unwrap_or(lib.kind().top_level_kind());
+    let kind = params.get("type").and_then(kind_for_number).unwrap_or_else(|| lib.listed_kind());
+    let (predicate, bound) = catalog::kind_filter(kind);
+    // The listing a choice opens: a mixed library's lists movies and shows
+    // together without a type.
+    let listing = |kind: &str| match kind {
+        "video" => format!("/library/sections/{}/all?", lib.id),
+        kind => format!("/library/sections/{}/all?type={}&", lib.id, type_number(kind)),
+    };
     let (genres, years) = catalog::library_filters(&state.db, user.id, lib.id, kind).await?;
+    let of_titles = kind == lib.listed_kind() || kind == lib.kind().top_level_kind();
     let values: Vec<String> = match filter.as_str() {
         // Collections are filtered by their labels alone.
         "label" if collections => super::lists::collection_labels(&state, &user, &lib).await?,
         _ if collections => return Err(PlexError::NotFound),
-        "resolution" if kind == "movie" => {
+        "resolution" if matches!(kind, "movie" | "video") => {
             let mut mc = base_container()
                 .attr("size", catalog::RESOLUTIONS.len())
                 .attr("librarySectionID", lib.id)
@@ -571,14 +580,14 @@ pub async fn filter_choices(
                  JOIN items i ON i.id = ip.item_id
                  LEFT JOIN items p ON p.id = i.parent_id
                  LEFT JOIN items gp ON gp.id = i.grandparent_id
-                 WHERE {} AND i.library_id = ? AND i.kind = ? AND ip.role = ?
+                 WHERE {} AND i.library_id = ? AND i.kind {predicate} AND ip.role = ?
                  ORDER BY pe.name COLLATE NOCASE",
                 catalog::ME_CTE,
                 catalog::VISIBLE,
             )))
             .bind(user.id)
             .bind(lib.id)
-            .bind(kind)
+            .bind(bound)
             .bind(role)
             .fetch_all(&state.db.read)
             .await?;
@@ -588,11 +597,11 @@ pub async fn filter_choices(
                 .attr("librarySectionUUID", info.section_uuid(lib.id))
                 .attr("title1", &lib.name)
                 .attr("viewGroup", "secondary");
-            let n = type_number(kind);
+            let listing = listing(kind);
             for (id, name) in credited {
                 mc.push(
                     Node::new("Directory")
-                        .attr("fastKey", format!("/library/sections/{}/all?type={n}&{filter}={id}", lib.id))
+                        .attr("fastKey", format!("{listing}{filter}={id}"))
                         .attr("key", id)
                         .attr("title", name)
                         .attr("type", filter.clone()),
@@ -602,7 +611,7 @@ pub async fn filter_choices(
         }
         // Titles' labels only to those told them (see `labels::shown_to`).
         "label" if !crate::labels::shown_to(&user) => {
-            if kind == lib.kind().top_level_kind() {
+            if of_titles {
                 super::lists::collection_labels(&state, &user, &lib).await?
             } else {
                 Vec::new()
@@ -611,16 +620,16 @@ pub async fn filter_choices(
         "label" => {
             let mut labels: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
                 "{ME_CTE} SELECT DISTINCT l.label FROM {VISIBLE_ITEMS} JOIN item_labels l ON l.item_id = i.id
-                 WHERE {VISIBLE} AND i.library_id = ? AND i.kind = ? ORDER BY l.label"
+                 WHERE {VISIBLE} AND i.library_id = ? AND i.kind {predicate} ORDER BY l.label"
             )))
             .bind(user.id)
             .bind(lib.id)
-            .bind(kind)
+            .bind(bound)
             .fetch_all(&state.db.read)
             .await?;
             // A section's labels are its collections' too, as with Plex: Kometa
             // looks a collection label up here before it lists `type=18` by it.
-            if kind == lib.kind().top_level_kind() {
+            if of_titles {
                 for label in super::lists::collection_labels(&state, &user, &lib).await? {
                     if !labels.iter().any(|l| l.eq_ignore_ascii_case(&label)) {
                         labels.push(label);
@@ -634,12 +643,12 @@ pub async fn filter_choices(
             let column = if filter == "studio" { "studio" } else { "content_rating" };
             sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
                 "{ME_CTE} SELECT DISTINCT i.{column} FROM {VISIBLE_ITEMS}
-                 WHERE {VISIBLE} AND i.library_id = ? AND i.kind = ? AND i.{column} IS NOT NULL
+                 WHERE {VISIBLE} AND i.library_id = ? AND i.kind {predicate} AND i.{column} IS NOT NULL
                  ORDER BY i.{column} COLLATE NOCASE"
             )))
             .bind(user.id)
             .bind(lib.id)
-            .bind(kind)
+            .bind(bound)
             .fetch_all(&state.db.read)
             .await?
         }
@@ -651,11 +660,15 @@ pub async fn filter_choices(
         .attr("librarySectionUUID", info.section_uuid(lib.id))
         .attr("title1", &lib.name)
         .attr("viewGroup", "secondary");
-    let n = if collections { super::lists::COLLECTION_TYPE.to_owned() } else { type_number(kind).to_string() };
+    let listing = if collections {
+        format!("/library/sections/{}/all?type={}&", lib.id, super::lists::COLLECTION_TYPE)
+    } else {
+        listing(kind)
+    };
     for value in values {
         mc.push(
             Node::new("Directory")
-                .attr("fastKey", format!("/library/sections/{}/all?type={n}&{filter}={}", lib.id, encode(&value)))
+                .attr("fastKey", format!("{listing}{filter}={}", encode(&value)))
                 .attr("key", crate::listing::choice_key(&value))
                 .attr("title", value)
                 .attr("type", filter.clone()),
@@ -683,12 +696,13 @@ pub async fn first_character(
     params: Params,
 ) -> PlexResult<Node> {
     let (lib, _) = library_for(&state, &user, &id).await?;
-    let kind = params.get("type").and_then(kind_for_number).unwrap_or(lib.kind().top_level_kind());
+    let kind = params.get("type").and_then(kind_for_number).unwrap_or_else(|| lib.listed_kind());
+    let (predicate, kind) = catalog::kind_filter(kind);
     // Counted by exact first character in SQL, then merged here into what
     // Plex lists (SQLite's UPPER() only knows ASCII).
     let firsts: Vec<(String, i64)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{ME_CTE} SELECT SUBSTR(i.sort_title, 1, 1), COUNT(*) FROM {VISIBLE_ITEMS}
-         WHERE {VISIBLE} AND i.library_id = ? AND i.kind = ? GROUP BY 1"
+         WHERE {VISIBLE} AND i.library_id = ? AND i.kind {predicate} GROUP BY 1"
     )))
     .bind(user.id)
     .bind(lib.id)
@@ -960,7 +974,7 @@ pub(super) async fn recent_rows(
     lib: &LibraryRow,
     limit: i64,
 ) -> PlexResult<Vec<ItemRow>> {
-    Ok(catalog::recently_added(&state.db, user.id, lib.id, lib.kind().as_str(), limit).await?)
+    Ok(catalog::recently_added(&state.db, user.id, lib, limit).await?)
 }
 
 pub async fn recently_added(
@@ -978,6 +992,11 @@ pub async fn recently_added(
         // episode added to an older season doesn't bring it back up (the
         // section's own list has the episode).
         rows.extend(match lib.kind() {
+            _ if lib.is_mixed() => {
+                let mut both = newest_of(&state, &user, lib, Some("season")).await?;
+                both.extend(newest_of(&state, &user, lib, Some("movie")).await?);
+                both
+            }
             LibraryKind::Shows => newest_of(&state, &user, lib, Some("season")).await?,
             _ => recent_rows(&state, &user, lib, 50).await?,
         });
@@ -1021,7 +1040,9 @@ pub async fn section_recently_added(
     let (lib, libraries) = library_for(&state, &user, &id).await?;
     // A TV section's are its newest episodes, as Plex lists them, and tools
     // that tell of new episodes read them here; `type=2` asks for its shows.
+    // A mixed one's are its newest movies and episodes together.
     let default = match lib.kind() {
+        _ if lib.is_mixed() => None,
         LibraryKind::Movies => Some("movie"),
         LibraryKind::Shows => Some("episode"),
         LibraryKind::Music => Some("album"),
@@ -1036,6 +1057,20 @@ pub async fn section_recently_added(
             let page = Page { size: Some(page.size.unwrap_or(50)), ..page };
             SectionQuery::new(lib.id, kind, &newest_first())?.page(&state.db, user.id, &page).await?
         }
+        None if lib.is_mixed() => {
+            // The newest of either kind down to the page's end hold the page.
+            let size = page.size.unwrap_or(50);
+            let upto = Page { start: 0, size: Some(page.start.saturating_add(size)) };
+            let (mut rows, mut total) = (Vec::new(), 0);
+            for kind in ["movie", "episode"] {
+                let query = SectionQuery::new(lib.id, kind, &newest_first())?;
+                let (found, count) = query.page(&state.db, user.id, &upto).await?;
+                rows.extend(found);
+                total += count;
+            }
+            rows.sort_by_key(|row| std::cmp::Reverse((row.added_at, row.id)));
+            (Page { size: Some(size), ..page }.apply(rows).0, total)
+        }
         _ => {
             let mut rows = newest_of(&state, &user, &lib, wanted).await?;
             sort_dating_shows_by_newest_episode(&state, &mut rows).await?;
@@ -1047,7 +1082,7 @@ pub async fn section_recently_added(
     if let Some(kind) = wanted {
         mc = mc.attr("viewGroup", plex_type(kind));
     }
-    if wanted == Some("episode") {
+    if wanted == Some("episode") || (wanted.is_none() && lib.is_mixed()) {
         // Episodes of several seasons and shows.
         mc = mc.attr("mixedParents", true);
     }
@@ -1065,6 +1100,12 @@ async fn newest_of(
 ) -> PlexResult<Vec<ItemRow>> {
     match wanted {
         Some(kind) if !kinds_of(lib).contains(&kind) => Ok(Vec::new()),
+        // The row of a mixed library holds its movies too.
+        Some("show") if lib.is_mixed() => {
+            let newest = [("sort", "episode.addedAt:desc,id:desc"), ("limit", "50")];
+            let newest = Params(newest.map(|(key, value)| (key.into(), value.into())).to_vec());
+            Ok(SectionQuery::new(lib.id, "show", &newest)?.page(&state.db, user.id, &Page::default()).await?.0)
+        }
         None | Some("show") => recent_rows(state, user, lib, 50).await,
         Some(kind) => {
             let Params(mut newest) = newest_first();

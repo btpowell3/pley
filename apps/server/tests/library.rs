@@ -84,7 +84,7 @@ async fn only_a_movie_library_turns_off_its_collections_from_tmdb() {
         let body = json!({"name": kind, "kind": kind, "paths": [folder], "tmdb_collections": on});
         app.post("/api/libraries", &admin, body)
     };
-    let off = "only a movie library can turn off its collections from TMDB";
+    let off = "only a movie or mixed library can turn off its collections from TMDB";
     for kind in ["shows", "music", "audiobooks"] {
         let refused = made(kind, false).await;
         assert_eq!((refused.status, refused.body["message"].clone()), (StatusCode::BAD_REQUEST, json!(off)), "{kind}");
@@ -2013,6 +2013,174 @@ async fn shows_of_the_same_name_stay_apart_when_their_ids_differ() {
     assert_eq!(shows_by_folder(&app).await, shows);
 }
 
+/// The show split off keeps the labels and the rating set by hand of the
+/// one it was in, and its seasons theirs: a profile kept from it by them
+/// isn't shown it. What an administrator changes after is theirs.
+#[tokio::test]
+async fn a_show_split_off_keeps_its_labels() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("tv-a/Harbor Watch/Season 01/Harbor Watch - S01E01.mkv", 1024);
+    app.media_file("tv-b/Harbor Watch/Season 01/Harbor Watch - S01E02.mkv", 1024);
+    let paths = [app.media_path("tv-a"), app.media_path("tv-b")];
+    let created = app.post("/api/libraries", &admin, json!({"name": "TV", "kind": "shows", "paths": paths})).await;
+    let lib = created.body["id"].as_i64().unwrap();
+    app.wait_for_scans().await;
+    let db = &app.state.db;
+    let show = app.ids(lib, &admin).await["Harbor Watch"];
+    let season = app.children(show, &admin).await["Season 1"];
+    let edit = json!({"labels": ["Not Here"], "content_rating": "TV-MA"});
+    assert_eq!(app.patch(&format!("/api/items/{show}"), &admin, edit).await.status, StatusCode::OK);
+    sqlx::query("INSERT INTO item_labels (item_id, label) VALUES (?, 'Late')")
+        .bind(season)
+        .execute(&db.write)
+        .await
+        .unwrap();
+    let (teen, _) = app.user(&admin, "teen", json!({"all_libraries": true, "hide_labels": ["Not Here"]})).await;
+    assert!(app.ids(lib, &teen).await.is_empty());
+
+    tvshow_nfo(&app, "tv-a/Harbor Watch", 900001);
+    tvshow_nfo(&app, "tv-b/Harbor Watch", 900002);
+    rescan(&app, &admin, lib).await;
+    let shows = shows_by_folder(&app).await;
+    assert_eq!(shows.len(), 2, "{shows:?}");
+    assert!(app.ids(lib, &teen).await.is_empty());
+    let other = *shows.keys().find(|id| **id != show).unwrap();
+    let detail = app.get(&format!("/api/items/{other}"), &admin).await.body;
+    assert_eq!((&detail["labels"], &detail["content_rating"]), (&json!(["Not Here"]), &json!("TV-MA")), "{detail}");
+    let labels = || async {
+        sqlx::query_as::<_, (String, String)>(
+            "SELECT i.kind, l.label FROM item_labels l JOIN items i ON i.id = l.item_id
+             WHERE ? IN (i.id, i.parent_id) ORDER BY i.kind, l.label",
+        )
+        .bind(other)
+        .fetch_all(&db.read)
+        .await
+        .unwrap()
+    };
+    let pair = |kind: &str, label: &str| (kind.to_owned(), label.to_owned());
+    assert_eq!(labels().await, [pair("season", "Late"), pair("show", "Not Here")]);
+
+    // Another scan doesn't put back a label taken off.
+    assert_eq!(app.patch(&format!("/api/items/{other}"), &admin, json!({"labels": []})).await.status, StatusCode::OK);
+    rescan(&app, &admin, lib).await;
+    assert_eq!(labels().await, [pair("season", "Late")]);
+    assert_eq!(app.ids(lib, &teen).await.into_values().collect::<Vec<_>>(), [other]);
+}
+
+/// What only let people in stays with the show it was said of: the one
+/// split off is another show, hidden from a child until its own rating is
+/// known. A rating that keeps a younger one out goes with it.
+#[tokio::test]
+async fn a_show_split_off_lets_no_one_in() {
+    for younger in [false, true] {
+        let app = TestApp::new().await;
+        let admin = app.setup_admin().await;
+        app.media_file("tv-a/Harbor Watch/Season 01/Harbor Watch - S01E01.mkv", 1024);
+        app.media_file("tv-b/Harbor Watch/Season 01/Harbor Watch - S01E02.mkv", 1024);
+        let paths = [app.media_path("tv-a"), app.media_path("tv-b")];
+        let created = app.post("/api/libraries", &admin, json!({"name": "TV", "kind": "shows", "paths": paths})).await;
+        let lib = created.body["id"].as_i64().unwrap();
+        app.wait_for_scans().await;
+        let show = app.ids(lib, &admin).await["Harbor Watch"];
+        let edit = json!({"labels": ["Kids OK", "Winter"], "content_rating": "TV-PG"});
+        assert_eq!(app.patch(&format!("/api/items/{show}"), &admin, edit).await.status, StatusCode::OK);
+        let (by_age, _) = app.user(&admin, "by-age", json!({"max_age": 12})).await;
+        let limits = json!({"max_age": if younger { 6 } else { 12 }, "show_labels": ["Kids OK"]});
+        let (by_label, _) = app.user(&admin, "by-label", limits).await;
+
+        tvshow_nfo(&app, "tv-a/Harbor Watch", 900001);
+        tvshow_nfo(&app, "tv-b/Harbor Watch", 900002);
+        rescan(&app, &admin, lib).await;
+        let shows = shows_by_folder(&app).await;
+        assert_eq!(shows.len(), 2, "{shows:?}");
+        let other = *shows.keys().find(|id| **id != show).unwrap();
+        let detail = app.get(&format!("/api/items/{other}"), &admin).await.body;
+        let rating = if younger { json!("TV-PG") } else { Value::Null };
+        assert_eq!((&detail["labels"], &detail["content_rating"]), (&json!(["Winter"]), &rating), "{detail}");
+        assert_eq!(app.ids(lib, &by_label).await.into_values().collect::<Vec<_>>(), [show]);
+        assert_eq!(app.get(&format!("/api/items/{other}"), &by_label).await.status, StatusCode::NOT_FOUND);
+        let older = app.get(&format!("/api/items/{other}"), &by_age).await.status;
+        assert_eq!(older, if younger { StatusCode::OK } else { StatusCode::NOT_FOUND });
+    }
+}
+
+/// A show made of folders of two others has the stricter of the ratings
+/// set by hand on them, whichever is scanned first.
+#[tokio::test]
+async fn a_show_made_of_two_has_the_stricter_rating() {
+    for (first, second) in [("TV-PG", "TV-MA"), ("TV-MA", "TV-PG")] {
+        let app = TestApp::new().await;
+        let admin = app.setup_admin().await;
+        for (n, (root, tvdb)) in
+            [("tv-a", 900001), ("tv-b", 900001), ("tv-c", 900002), ("tv-d", 900002)].into_iter().enumerate()
+        {
+            app.media_file(&format!("{root}/Harbor Watch/Season 01/Harbor Watch - S01E0{}.mkv", n + 1), 1024);
+            tvshow_nfo(&app, &format!("{root}/Harbor Watch"), tvdb);
+        }
+        let paths = ["tv-a", "tv-b", "tv-c", "tv-d"].map(|root| app.media_path(root));
+        let created = app.post("/api/libraries", &admin, json!({"name": "TV", "kind": "shows", "paths": paths})).await;
+        let lib = created.body["id"].as_i64().unwrap();
+        app.wait_for_scans().await;
+        let shows = shows_by_folder(&app).await;
+        let of = |folder: &str| *shows.iter().find(|(_, folders)| folders.contains(folder)).unwrap().0;
+        for (folder, rating) in [("tv-a/Harbor Watch", first), ("tv-c/Harbor Watch", second)] {
+            let rated =
+                app.patch(&format!("/api/items/{}", of(folder)), &admin, json!({"content_rating": rating})).await;
+            assert_eq!(rated.status, StatusCode::OK);
+        }
+        // A show keeps the folder it is named after, the first one scanned:
+        // the other one of each leaves. (Its new id is of another length, as
+        // a file changed within the second is told by its size.)
+        let mut leaving = Vec::new();
+        for (show, of_show) in &shows {
+            let named: String = sqlx::query_scalar("SELECT path FROM items WHERE id = ?")
+                .bind(show)
+                .fetch_one(&app.state.db.read)
+                .await
+                .unwrap();
+            leaving.extend(of_show.iter().filter(|folder| scanned(&app, folder) != named).map(String::as_str));
+        }
+        assert_eq!(leaving.len(), 2, "{shows:?}");
+        for folder in &leaving {
+            tvshow_nfo(&app, folder, 9000003);
+        }
+        rescan(&app, &admin, lib).await;
+        let now = shows_by_folder(&app).await;
+        let (made, from) = now.iter().find(|(id, _)| !shows.contains_key(id)).unwrap();
+        assert_eq!(*from, folders(&leaving));
+        let detail = app.get(&format!("/api/items/{made}"), &admin).await.body;
+        assert_eq!(detail["content_rating"], json!("TV-MA"), "{detail}");
+    }
+}
+
+/// An album whose tags name it anew is another album, with the labels of
+/// the one it was, and an artist too: music has no age limit, so a label is
+/// all that keeps a child from it.
+#[tokio::test]
+async fn an_album_named_anew_by_its_tags_keeps_its_labels() {
+    let (app, admin) = crate::audiobooks::tagged_app().await;
+    let track = |artist: &str, album: &str, length: usize| {
+        let tags = json!({"artist": artist, "album": album, "title": "First Light", "comment": "x".repeat(length)});
+        crate::audiobooks::tagged(&app, "music/one/01.flac", tags);
+    };
+    track("Pale Orchard", "Lantern Sogns", 1);
+    let lib = app.library(&admin, "Music", "music", "music").await;
+    let artist = app.ids(lib, &admin).await["Pale Orchard"];
+    let album = app.children(artist, &admin).await["Lantern Sogns"];
+    assert_eq!(
+        app.patch(&format!("/api/items/{album}"), &admin, json!({"labels": ["Not Here"]})).await.status,
+        StatusCode::OK
+    );
+    let (teen, _) = app.user(&admin, "teen", json!({"hide_labels": ["Not Here"]})).await;
+    assert!(app.children(artist, &teen).await.is_empty());
+
+    track("Pale Orchard", "Lantern Songs", 2);
+    rescan(&app, &admin, lib).await;
+    assert_eq!(app.children(artist, &admin).await.into_keys().collect::<Vec<_>>(), ["Lantern Songs"]);
+    assert!(app.children(artist, &teen).await.is_empty());
+}
+
 /// What a scan made when shows of the same name were one show: once the
 /// `tvshow.nfo` files of its folders tell them apart, the next scan splits
 /// it without reading the files again, and each episode keeps what was
@@ -2234,4 +2402,427 @@ async fn a_music_library_lists_its_artists_or_its_albums() {
         let refused = app.get(&format!("/api/libraries/{library}/items?kind={kind}"), &admin).await;
         assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{library} {kind}");
     }
+}
+
+#[tokio::test]
+async fn mixed_video_folders_keep_one_listing_and_the_viewers_state() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("films/Alpha (2003)/Alpha (2003).mkv", 2000);
+    app.media_file("tv/Bravo/Season 01/Bravo S01E01.mkv", 2000);
+    app.media_file("tv/Bravo/Season 01/Bravo S01E02.mkv", 2000);
+    let (films, tv) = (app.media_path("films"), app.media_path("tv"));
+    let paths = json!([films, tv]);
+    let create = |b| app.post("/api/libraries", &admin, b);
+    for kinds in [json!(["movies"]), json!(["music", "shows"]), json!(["movies", "shows", "movies"])] {
+        let reply = create(json!({"name":"Docs","kind":"shows","paths":paths,"folder_kinds":kinds})).await;
+        assert_eq!(reply.status, StatusCode::BAD_REQUEST);
+    }
+    for folders in [json!([films, films]), json!([films, app.media_path("films/Alpha (2003)")])] {
+        let reply =
+            create(json!({"name":"Docs","kind":"shows","paths":folders,"folder_kinds":["movies","shows"]})).await;
+        assert_eq!(reply.status, StatusCode::BAD_REQUEST);
+    }
+    let made = create(json!({"name":"Docs","kind":"shows","paths":paths})).await;
+    let id = made.body["id"].as_i64().unwrap();
+    app.wait_for_scans().await;
+    let url = format!("/api/libraries/{id}");
+    let first = async |parent| {
+        let parent: i64 = parent;
+        app.get(&format!("/api/items/{parent}/children"), &admin).await.body["items"][0]["id"].as_i64().unwrap()
+    };
+    let show = app.get(&format!("{url}/items"), &admin).await.body["items"][0]["id"].as_i64().unwrap();
+    let episode = first(first(show).await).await;
+    sqlx::query("INSERT INTO watchlist(user_id,item_id,added_at) VALUES (1,?,1)")
+        .bind(show)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let watched = json!({"position_ms": 600_000, "duration_ms": 6_000_000, "state": "stopped"});
+    assert!(app.post(&format!("/api/items/{episode}/progress"), &admin, watched).await.status.is_success());
+    let config = json!({"paths":paths, "folder_kinds":["movies","shows"]});
+    let edited = app.patch(&url, &admin, config.clone()).await;
+    assert_eq!(edited.body["folder_kinds"], config["folder_kinds"]);
+    app.wait_for_scans().await;
+    let listing = app.get(&format!("{url}/items"), &admin).await.body;
+    assert_eq!(listing["total"], 2, "{listing}");
+    assert_eq!(titles(&listing["items"]), ["Alpha", "Bravo"]);
+    assert_eq!(listing["items"][0]["kind"], "movie");
+    assert_eq!(listing["items"][1]["kind"], "show");
+    assert_eq!(listing["items"][0]["user_state"]["position_ms"], 600_000);
+    assert_eq!(titles(&app.get("/api/watchlist", &admin).await.body["items"]), ["Alpha"]);
+    assert_eq!(app.get(&url, &admin).await.body["item_count"], 2);
+    let second = app.get(&format!("{url}/items?offset=1&limit=1"), &admin).await.body;
+    assert_eq!(titles(&second["items"]), ["Bravo"]);
+    assert_eq!(second["total"], 2);
+    for k in ["movie", "show"] {
+        assert_eq!(app.get(&format!("{url}/items?kind={k}"), &admin).await.body["total"], 1);
+    }
+    assert_eq!(app.get(&format!("{url}/filters"), &admin).await.status, StatusCode::OK);
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let limited = app.get(&url, &bob).await.body;
+    assert_eq!(limited["mixed"], true);
+    assert_eq!(limited["paths"], json!([]));
+    assert!(limited.get("folder_kinds").is_none());
+    let roots = app.get(&format!("{url}/folders"), &bob).await.body;
+    assert_eq!(roots["folders"], json!([{"name":"films","key":"0"},{"name":"tv","key":"1"}]));
+    let tv_root = app.get(&format!("{url}/folders?folder=1"), &bob).await.body;
+    assert_eq!(tv_root["parent"], "");
+    assert_eq!(tv_root["folders"], json!([{"name":"Bravo","key":"1/Bravo"}]));
+    let token = app.jellyfin_token(&admin).await;
+    let folder = app.jf_library(id);
+    let both = app.jf_json(&format!("/Items?ParentId={folder}"), &token).await;
+    assert_eq!(both["TotalRecordCount"], 2, "{both}");
+    assert_eq!(both["Items"][0]["Type"], "Movie");
+    assert_eq!(both["Items"][1]["Type"], "Series");
+    let plex = app.plex_token(&admin).await;
+    let section = app.plex_json(&format!("/library/sections/{id}/all"), &plex).await;
+    assert_eq!(common::plex_titles(&section), ["Alpha", "Bravo"]);
+    let hubs = app.get(&format!("{url}/hubs"), &admin).await.body;
+    assert!(hubs["hubs"].as_array().unwrap().iter().any(|h| h["items"].as_array().unwrap().len() == 2), "{hubs}");
+    for sort in ["added", "bitrate", "last_played"] {
+        let sorted = app.get(&format!("{url}/items?sort={sort}"), &admin).await.body;
+        assert_eq!(sorted["total"], 2, "{sort}: {sorted}");
+    }
+    // An app that sends no types: each folder keeps its own, a new one is told apart.
+    app.media_file("more/Delta (2004).mkv", 2000);
+    let more = app.media_path("more");
+    let moved = app.patch(&url, &admin, json!({"paths":[tv,more,films]})).await;
+    assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
+    assert_eq!(moved.body["folder_kinds"], json!(["shows", "auto", "movies"]));
+    assert_eq!(app.patch(&url, &admin, config).await.status, StatusCode::OK);
+    rescan(&app, &admin, id).await;
+    assert_eq!(app.get(&format!("{url}/items"), &admin).await.body["items"][0]["id"], listing["items"][0]["id"]);
+}
+
+#[tokio::test]
+async fn automatic_mixed_folders_browse_visible_files_and_playlists() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.put("/api/settings", &admin, json!({"strm_files":true})).await;
+    for f in [
+        "1917 (2019).mkv",
+        "Ocean (2020).mkv",
+        "Ocean (2020)-trailer.mkv",
+        "Shore S01E01.mkv",
+        "Shore S01E02.mkv",
+        "Group/Sky 1x02.mkv",
+        "Group/Ice S01E03.mkv",
+        "Group/Daylight (2018).mkv",
+        "Group/Water/Season 02/01.mkv",
+        "Group/Water/Trailers/Preview.mkv",
+        "Fields/First.mkv",
+    ] {
+        app.media_file(&format!("docs/{f}"), 2000);
+    }
+    std::fs::write(app.media_path("docs/Fields/tvshow.nfo"), "<tvshow><title>Fields</title></tvshow>").unwrap();
+    std::fs::write(app.media_path("docs/Group/Water/Season 02/Water S02E02.strm"), "https://example.invalid/film.mkv")
+        .unwrap();
+    let config = json!({"name":"Docs","kind":"shows","paths":[app.media_path("docs")],"folder_kinds":["auto"]});
+    let created = app.post("/api/libraries", &admin, config).await;
+    assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
+    let id = created.body["id"].as_i64().unwrap();
+    app.wait_for_scans().await;
+    let url = format!("/api/libraries/{id}");
+    let ids = app.ids(id, &admin).await;
+    assert_eq!(ids.len(), 8, "{ids:?}");
+    for (kind, names) in
+        [("movie", vec!["1917", "Daylight", "Ocean"]), ("show", vec!["Fields", "Ice", "Shore", "Sky", "Water"])]
+    {
+        let page = app.get(&format!("{url}/items?kind={kind}"), &admin).await.body;
+        assert_eq!(titles(&page["items"]), names);
+    }
+    let extras: Vec<String> = sqlx::query_scalar(
+        "SELECT p.title FROM items e JOIN items p ON e.parent_id = p.id WHERE e.kind = 'extra' ORDER BY p.title",
+    )
+    .fetch_all(&app.state.db.read)
+    .await
+    .unwrap();
+    assert_eq!(extras, ["Ocean", "Water"]);
+    let token = app.jellyfin_token(&admin).await;
+    let views = app.jf_json("/UserViews", &token).await;
+    assert_eq!(views["Items"][0]["Name"], "Docs");
+    assert!(views["Items"][0].get("CollectionType").is_none());
+    let folder = format!("{url}/folders");
+    let top = app.get(&folder, &admin).await;
+    assert_eq!(top.status, StatusCode::OK, "{}", top.body);
+    assert_eq!(top.body["folders"], json!([{"name":"Fields","key":"0/Fields"},{"name":"Group","key":"0/Group"}]));
+    assert_eq!(top.body["items"].as_array().unwrap().len(), 4);
+    assert!(!top.mentions(&app.media_path("docs")));
+    let season = app.get(&format!("{folder}?folder=0/Group/Water/Season%2002"), &admin).await.body;
+    assert_eq!(season["items"].as_array().unwrap().len(), 2);
+    assert_eq!(season["items"][0]["kind"], "episode");
+    assert_eq!(season["parent"], "0/Group/Water");
+    let group = app.get(&format!("{folder}?folder=0/Group"), &admin).await.body;
+    assert_eq!(group["parent"], "");
+    assert_eq!(group["folders"], json!([{"name":"Water","key":"0/Group/Water"}]));
+    for bad in ["0/..", "0//etc", "1", "/abs", "0/."] {
+        assert_eq!(app.get(&format!("{folder}?folder={bad}"), &admin).await.status, StatusCode::BAD_REQUEST);
+    }
+    let (kid, _) = app.user(&admin, "kid", json!({"max_age": 12})).await;
+    let hidden = app.get(&folder, &kid).await.body;
+    assert_eq!(hidden["folders"], json!([]));
+    assert_eq!(hidden["items"], json!([]));
+    app.post("/api/playlists", &admin, json!({"title":"Sea","item_ids":[ids["Ocean"]]})).await;
+    app.post("/api/playlists", &admin, json!({"title":"Empty","kind":"video"})).await;
+    let playlists = format!("/api/playlists?library_id={id}");
+    let lists = app.get(&playlists, &admin).await.body;
+    assert_eq!(titles(&lists["playlists"]), ["Sea"]);
+    assert_eq!(app.get(&playlists, &kid).await.body["playlists"], json!([]));
+    rescan(&app, &admin, id).await;
+    assert_eq!(app.ids(id, &admin).await, ids);
+    std::fs::remove_file(app.media_path("docs/Fields/tvshow.nfo")).unwrap();
+    rescan(&app, &admin, id).await;
+    assert!(app.ids(id, &admin).await.contains_key("First"));
+}
+
+/// A mixed library of `folder`, its type `kind`, stored as `stored`.
+async fn mixed(app: &TestApp, admin: &str, folder: &str, stored: &str, kind: &str) -> i64 {
+    let body = json!({"name":"Docs","kind":stored,"paths":[app.media_path(folder)],"folder_kinds":[kind]});
+    let made = app.post("/api/libraries", admin, body).await;
+    assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+    app.wait_for_scans().await;
+    made.body["id"].as_i64().unwrap()
+}
+
+#[tokio::test]
+async fn a_folders_new_type_keeps_hidden_titles_hidden() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    for file in ["Alpha S01E01.mkv", "Alpha S01E02.mkv", "Bravo S01E01.mkv"] {
+        app.media_file(&format!("docs/{file}"), 2000);
+    }
+    let id = mixed(&app, &admin, "docs", "shows", "shows").await;
+    let (kid, _) = app.user(&admin, "kid", json!({"all_libraries":true,"hide_labels":["Adult"]})).await;
+    let url = format!("/api/libraries/{id}");
+    let ids = app.ids(id, &admin).await;
+    let labels = json!({"labels":["Adult"]});
+    assert!(app.patch(&format!("/api/items/{}", ids["Alpha"]), &admin, labels).await.status.is_success());
+    let seen = async || titles(&app.get(&format!("{url}/items"), &kid).await.body["items"]);
+    assert_eq!(seen().await, ["Bravo"]);
+
+    // The show becomes two movies, each with its label.
+    let turn = async |kind: &str| {
+        let body = json!({"paths":[app.media_path("docs")],"folder_kinds":[kind]});
+        assert_eq!(app.patch(&url, &admin, body).await.status, StatusCode::OK);
+        app.wait_for_scans().await;
+    };
+    turn("movies").await;
+    let movies = app.get(&format!("{url}/items"), &admin).await.body;
+    assert_eq!(movies["total"], 3, "{movies}");
+    assert!(movies["items"].as_array().unwrap().iter().all(|i| i["kind"] == "movie"), "{movies}");
+    assert_eq!(seen().await.len(), 1, "the two movies of the labeled show stay hidden");
+
+    // And back: the show is hidden, not only its episodes.
+    turn("shows").await;
+    assert_eq!(titles(&app.get(&format!("{url}/items"), &admin).await.body["items"]), ["Alpha", "Bravo"]);
+    assert_eq!(seen().await, ["Bravo"]);
+}
+
+#[tokio::test]
+async fn labels_go_to_every_title_a_new_type_makes_of_one() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let hides = json!({"all_libraries":true,"hide_labels":["Adult"]});
+    let (kid, _) = app.user(&admin, "kid", hides).await;
+    let shows = json!({"all_libraries":true,"max_age":7,"show_labels":["Adult"]});
+    let (teen, _) = app.user(&admin, "teen", shows).await;
+    let listed =
+        async |id: i64, token: &str| titles(&app.get(&format!("/api/libraries/{id}/items"), token).await.body["items"]);
+    // Each library's files, the type it has at first, the title labeled, the
+    // type it gets, and what everyone, the kid and the teen see after.
+    let cases = [
+        // One movie's two files: a movie and a show.
+        (
+            "one",
+            ["Alder (2002)/Bonus Cut.mkv", "Alder (2002)/Alder S01E01.mkv"],
+            ("movies", "Alder", "auto"),
+            (vec!["Alder", "Alder"], vec![], vec!["Alder", "Alder"]),
+        ),
+        // One show of a group's folder: two shows.
+        (
+            "two",
+            ["Group/Birch/S01E01.mkv", "Group/Cedar/S01E01.mkv"],
+            ("shows", "Group", "auto"),
+            (vec!["Birch", "Cedar"], vec![], vec!["Birch", "Cedar"]),
+        ),
+        // One episode's two files: two movies.
+        (
+            "three",
+            ["Dogwood S01E01.mkv", "Dogwood S01E01 - Pilot.mkv"],
+            ("shows", "Dogwood", "movies"),
+            (
+                vec!["Dogwood S01E01", "Dogwood S01E01 - Pilot"],
+                vec![],
+                vec!["Dogwood S01E01", "Dogwood S01E01 - Pilot"],
+            ),
+        ),
+        // Two movies, one labeled: a show with another episode doesn't take
+        // the label, which would show that one too.
+        (
+            "four",
+            ["Elm/Elm S01E01.mkv", "Elm/Elm S01E02.mkv"],
+            ("movies", "Elm S01E01", "shows"),
+            (vec!["Elm"], vec!["Elm"], vec![]),
+        ),
+    ];
+    for (folder, files, (before, labeled, after), (all, for_kid, for_teen)) in cases {
+        for file in files {
+            app.media_file(&format!("{folder}/{file}"), 2000);
+        }
+        let id = mixed(&app, &admin, folder, "shows", before).await;
+        let item = app.ids(id, &admin).await[labeled];
+        let label = app.patch(&format!("/api/items/{item}"), &admin, json!({"labels":["Adult"]})).await;
+        assert!(label.status.is_success(), "{}", label.body);
+        assert!(!listed(id, &kid).await.contains(&labeled.to_owned()), "{folder}");
+
+        let body = json!({"paths":[app.media_path(folder)],"folder_kinds":[after]});
+        assert_eq!(app.patch(&format!("/api/libraries/{id}"), &admin, body).await.status, StatusCode::OK);
+        app.wait_for_scans().await;
+        assert_eq!(listed(id, &admin).await, all, "{folder}");
+        assert_eq!(listed(id, &kid).await, for_kid, "{folder}");
+        assert_eq!(listed(id, &teen).await, for_teen, "{folder}");
+    }
+}
+
+#[tokio::test]
+async fn a_labeled_show_of_a_mixed_library_renamed_keeps_its_label_to_itself() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    for n in 1..=2 {
+        app.media_file(&format!("docs/Alder/Season 01/S01E0{n}.mkv"), 2000 + n);
+    }
+    let id = mixed(&app, &admin, "docs", "shows", "auto").await;
+    let show = app.ids(id, &admin).await["Alder"];
+    let label = app.patch(&format!("/api/items/{show}"), &admin, json!({"labels":["Adult"]})).await;
+    assert!(label.status.is_success(), "{}", label.body);
+    std::fs::rename(app.media_path("docs/Alder"), app.media_path("docs/Birch")).unwrap();
+    assert!(app.post(&format!("/api/libraries/{id}/scan"), &admin, json!({})).await.status.is_success());
+    app.wait_for_scans().await;
+    let labeled: Vec<(String, String)> =
+        sqlx::query_as("SELECT i.kind, i.title FROM item_labels l JOIN items i ON i.id = l.item_id")
+            .fetch_all(&app.state.db.read)
+            .await
+            .unwrap();
+    // Taking it off the show takes it off its episodes.
+    assert_eq!(labeled, [("show".to_owned(), "Birch".to_owned())]);
+}
+
+#[tokio::test]
+async fn a_movie_that_becomes_an_episode_leaves_its_collections_to_the_show() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("docs/Alpha S01E01.mkv", 2000);
+    let id = mixed(&app, &admin, "docs", "movies", "movies").await;
+    let movie = *app.ids(id, &admin).await.values().next().unwrap();
+    let url = format!("/api/libraries/{id}");
+    let made = app.post(&format!("{url}/collections"), &admin, json!({"title":"Mine","item_ids":[movie]})).await;
+    let collection = made.body["id"].as_i64().unwrap_or_else(|| panic!("{}", made.body));
+    // Matched by hand.
+    sqlx::query("INSERT INTO item_overrides (item_id, field, value) VALUES (?, 'match', '')")
+        .bind(movie)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE items SET tmdb_id = 603 WHERE id = ?").bind(movie).execute(&app.state.db.write).await.unwrap();
+
+    let body = json!({"paths":[app.media_path("docs")],"folder_kinds":["shows"]});
+    assert_eq!(app.patch(&url, &admin, body).await.status, StatusCode::OK);
+    app.wait_for_scans().await;
+    let held = app.get(&format!("/api/collections/{collection}"), &admin).await.body;
+    let kinds: Vec<_> = held["items"].as_array().unwrap().iter().map(|i| i["kind"].clone()).collect();
+    assert_eq!(kinds, [json!("show")], "{held}");
+    let matched: i64 = sqlx::query_scalar(
+        "SELECT (SELECT COUNT(*) FROM items WHERE tmdb_id IS NOT NULL)
+              + (SELECT COUNT(*) FROM item_overrides WHERE field = 'match')",
+    )
+    .fetch_one(&app.state.db.read)
+    .await
+    .unwrap();
+    assert_eq!(matched, 0, "a film's match says nothing of an episode or its show");
+}
+
+#[tokio::test]
+async fn a_mixed_library_can_go_without_collections_from_tmdb() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("docs/Ocean (2020).mkv", 2000);
+    let id = mixed(&app, &admin, "docs", "shows", "auto").await;
+    for on in [false, true] {
+        let set = app.patch(&format!("/api/libraries/{id}"), &admin, json!({"tmdb_collections":on})).await;
+        assert_eq!(set.status, StatusCode::OK, "{}", set.body);
+        assert_eq!(set.body["tmdb_collections"], on);
+    }
+    app.media_file("tv/Show/Season 01/Show S01E01.mkv", 2000);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let refused = app.patch(&format!("/api/libraries/{tv}"), &admin, json!({"tmdb_collections":false})).await;
+    assert_eq!(refused.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn plex_apps_find_both_types_of_a_mixed_library() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    for file in ["Alpha (2003).mkv", "Bravo (2004).mkv", "Coral S01E01.mkv", "Coral S01E02.mkv"] {
+        app.media_file(&format!("docs/{file}"), 2000);
+    }
+    let id = mixed(&app, &admin, "docs", "shows", "auto").await;
+    let ids = app.ids(id, &admin).await;
+    for (title, genre) in [("Alpha", "Western"), ("Coral", "Drama")] {
+        let edit = app.patch(&format!("/api/items/{}", ids[title]), &admin, json!({"genres":[genre]})).await;
+        assert!(edit.status.is_success(), "{}", edit.body);
+    }
+    let plex = app.plex_token(&admin).await;
+    let get = async |path: &str| app.plex_json(path, &plex).await;
+    let section = format!("/library/sections/{id}");
+    let choices = |reply: &Value| -> Vec<String> {
+        let found = reply["Directory"].as_array().cloned().unwrap_or_default();
+        found.iter().map(|d| d["title"].as_str().unwrap().to_owned()).collect()
+    };
+    assert_eq!(choices(&get(&format!("{section}/firstCharacter")).await), ["A", "B", "C"]);
+    assert_eq!(choices(&get(&format!("{section}/firstCharacter?type=2")).await), ["C"]);
+    let genres = get(&format!("{section}/genre")).await;
+    assert_eq!(choices(&genres), ["Drama", "Western"]);
+    assert_eq!(choices(&get(&format!("{section}/genre?type=1")).await), ["Western"]);
+    // A choice opens a listing with the title in it.
+    let key = genres["Directory"][1]["fastKey"].as_str().unwrap().to_owned();
+    assert_eq!(common::plex_titles(&get(&key).await), ["Alpha"]);
+    for filter in ["year", "decade", "label", "studio", "contentRating", "actor", "resolution"] {
+        assert!(get(&format!("{section}/{filter}")).await["viewGroup"].is_string(), "{filter}");
+    }
+
+    let kinds = |reply: &Value| -> Vec<String> {
+        let found = reply["Metadata"].as_array().cloned().unwrap_or_default();
+        let mut kinds: Vec<_> = found.iter().map(|m| m["type"].as_str().unwrap().to_owned()).collect();
+        kinds.sort();
+        kinds
+    };
+    let recent = get(&format!("{section}/recentlyAdded")).await;
+    assert_eq!(kinds(&recent), ["episode", "episode", "movie", "movie"]);
+    assert_eq!(kinds(&get("/library/recentlyAdded").await), ["movie", "movie", "season"]);
+    assert_eq!(kinds(&get(&format!("/hubs/home/recentlyAdded?type=2&sectionID={id}")).await), ["show"]);
+    // Page by page, the same titles once each.
+    let mut paged = Vec::new();
+    for start in 0..4 {
+        let uri = format!("{section}/recentlyAdded?X-Plex-Container-Start={start}&X-Plex-Container-Size=1");
+        let page = get(&uri).await;
+        assert_eq!(page["totalSize"], 4, "{page}");
+        paged.extend(common::plex_titles(&page));
+    }
+    assert_eq!(paged, common::plex_titles(&recent));
+}
+
+#[tokio::test]
+async fn a_show_in_a_grouping_folder_keeps_its_name_without_its_nfo_title() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("docs/Nature/Blue/Pilot.mkv", 2000);
+    let nfo = app.media_path("docs/Nature/Blue/tvshow.nfo");
+    std::fs::write(&nfo, "<tvshow><title>Deep Blue</title><plot>Sea.</plot></tvshow>").unwrap();
+    let id = mixed(&app, &admin, "docs", "shows", "auto").await;
+    assert!(app.ids(id, &admin).await.contains_key("Deep Blue"));
+    std::fs::write(&nfo, "<tvshow><plot>The sea.</plot></tvshow>").unwrap();
+    rescan(&app, &admin, id).await;
+    let ids = app.ids(id, &admin).await;
+    assert!(ids.contains_key("Blue"), "{ids:?}");
 }
