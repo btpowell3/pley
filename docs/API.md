@@ -3490,7 +3490,7 @@ Markers come from four sources, in the order they are asked:
    of the file.
 
 An intro from chapters or TheIntroDB may stop before the opening does, which
-leaves its last titles to the episode. When it is 5 s or more shorter than
+leaves its last titles to the episode. When it is 3 s or more shorter than
 three or more of the season's episodes agree on (within 2 s), its audio is
 compared with the openings of the three nearest of them, and it goes on as
 far as they share it, at most to their length.

@@ -138,7 +138,7 @@ const INTRO_MAX_MS: i64 = 3 * 60_000;
 const INTRO_AGREES_MS: i64 = 2_000;
 /// …and one this much shorter than [`INTRODB_COPIES`] or more agree on may
 /// stop before the opening does ([`short_intros`]).
-const INTRO_SHORT_MS: i64 = 5_000;
+const INTRO_SHORT_MS: i64 = 3_000;
 /// Episodes with a whole intro such a one is compared with (the nearest ones).
 const INTRO_PEERS: usize = 3;
 /// What is compared of their openings begins this long before the intro, and
@@ -2605,7 +2605,7 @@ mod tests {
         assert_eq!(found, [(2, vec![1, 3, 0]), (5, vec![6, 3, 1])]);
         // Shared audio settled its own already; a little shorter is the same.
         assert!(short_intros(&[whole(1), whole(2), whole(3), short(4, "fingerprint")]).1.is_empty());
-        let near = with_intro(4, Some((6_000, 95_000, "introdb")));
+        let near = with_intro(4, Some((6_000, 96_000, "introdb")));
         assert!(short_intros(&[whole(1), whole(2), whole(3), near]).1.is_empty());
         // Two agree on nothing, nor do three files of one episode.
         assert!(short_intros(&[whole(1), whole(2), short(3, "introdb")]).1.is_empty());
