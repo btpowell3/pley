@@ -3398,7 +3398,8 @@ Markers come from four sources, in the order they are asked:
    scenes.
    *Credits* chapters shorter than 15 s (a logo at the very end) are
    ignored. Chapters named only for more credits right after the credits
-   (*Fan Club Credits*, *Dubbing Credits*) are part of them.
+   (*Fan Club Credits*, *Dubbing Credits*) are part of them. An *Intro*
+   right before the *OP* is the scene before the opening, not an intro.
 2. **TheIntroDB** (`source: "introdb"`), a community database of intro and
    credits times (<https://theintrodb.org>), asked by the show's TVDB, TMDB
    or IMDb id, the episode's numbers and the file's length, which tells a
@@ -3406,23 +3407,27 @@ Markers come from four sources, in the order they are asked:
    without such an id isn't asked). It finds what the chapters don't name,
    which a season holding one episode or a show whose intro changes every
    week needs, and it is asked before any fingerprint work: a season whose
-   answers hold is never fingerprinted. Its times are the episode's rather
-   than the file's, so a different cut's may be a little off. A segment
-   outside TheIntroDB's own limits (an intro of 5 s to 5 minutes, credits of
-   5 s or more) or outside the file is dropped, and so are credits that start
-   in the first half of the file or over 10 minutes before its end. An intro
-   without a start begins the file, and credits without an end run to the
-   end of it.
-   Credits it starts before the episode is over are corrected. Those have
-   three or more sentences spoken in their first 30 s (in all of them, when
-   they last 45 s or less), by the file's own subtitles (a full embedded text
-   track). A line without a mark at its end doesn't count, nor one other
-   episodes have there too: both are mostly a song's words. A start that
-   three or more episodes of a season share is early for all of them when at
-   least two, and most of those whose subtitles tell, are spoken through, or
-   when no subtitles say otherwise and it is a whole second that leaves over
-   a twentieth of the episode (a guess), and for a file over 15 s longer than
-   the others.
+   answers hold needs none, but for intros that stop early (below). Its times
+   are the episode's rather than the file's, so a different cut's may be a
+   little off. A segment outside TheIntroDB's own limits (an intro of 5 s to
+   5 minutes, credits of 5 s or more) or outside the file is dropped, and so
+   are credits that start in the first half of the file or over 10 minutes
+   before its end. An intro without a start begins the file, and credits
+   without an end run to the end of it.
+   Credits it starts before the episode is over are corrected. Those over a
+   minute longer than the season's usual ones (the median, when four or more
+   episodes have some) begin at the text on black that the key frames show
+   later (as below), unless black comes before it, as between titles, or the
+   file's subtitles have fewer than three lines until then.
+   Others are early when three or more sentences are spoken in their first
+   30 s (in all of them, when they last 45 s or less), by the file's own
+   subtitles (a full embedded text track). A line without a mark at its end
+   doesn't count, nor one other episodes have there too: both are mostly a
+   song's words. A start that three or more episodes of a season share is
+   early for all of them when at least two, and most of those whose subtitles
+   tell, are spoken through, or when no subtitles say otherwise and it is a
+   whole second that leaves over a twentieth of the episode (a guess), and
+   for a file over 15 s longer than the others.
    Early credits begin at the first text on black there that people don't
    speak on after. Without such text, those of 45 s or less begin after the
    last line, and last no longer than nobody speaks at the end of three in
@@ -3458,6 +3463,12 @@ Markers come from four sources, in the order they are asked:
    the last stretch of at least 15 s that is mostly text on black, in the
    last 35 % (at most 8 minutes), ending less than 2 minutes before the end
    of the file.
+
+An intro from chapters or TheIntroDB may stop before the opening does, which
+leaves its last titles to the episode. When it is 5 s or more shorter than
+three or more of the season's episodes agree on (within 2 s), its audio is
+compared with the openings of the three nearest of them, and it goes on as
+far as they share it, at most to their length.
 
 Players offer the next episode when credits that run to the end of the
 file begin; credits that something else follows (an after-credits scene, a

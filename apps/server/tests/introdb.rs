@@ -5,6 +5,7 @@
 use crate::common;
 
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
@@ -31,7 +32,9 @@ const INTRO: (i64, i64) = (60_000, 150_000);
 const CREDITS_START_MS: i64 = 420_250;
 /// The same where it has short ones.
 const SHORT_CREDITS_START_MS: i64 = 436_250;
-/// Where the credits of a file named "Paged" really begin.
+/// The same for the fifth episode of a season: in the middle of a scene.
+const SCENE_MS: i64 = 340_250;
+/// Where the credits of a file named "Paged" or "Rolled" really begin.
 const PAGE_MS: i64 = 442_000;
 /// The show, as its folder names it.
 const TVDB_ID: i64 = 900_001;
@@ -60,8 +63,9 @@ fn probe(path: &str) -> MediaInfo {
 /// The subtitles of the first episode go on for half a minute after its
 /// credits are said to begin; the others' stop before them. Those of a file
 /// named "Stuck" are never read. One named "Paged" shows text on black while
-/// they still speak, and once they are nearly done. Those named "Short" speak
-/// on nearly to the end, but for the fourth.
+/// they still speak, and once they are nearly done, one named "Rolled" from
+/// there to its end. Those named "Short" speak on nearly to the end, but for
+/// the fourth.
 async fn frames(req: FramesRequest) -> Frames {
     if req.path.contains("Stuck") {
         std::future::pending::<()>().await;
@@ -79,8 +83,37 @@ async fn frames(req: FramesRequest) -> Frames {
     let cues = req.subtitles.as_ref().map(|_| (380..=until).step_by(5).map(cue).filter(read).collect());
     let page =
         |s: i64| FrameStats { ms: s * 1000, black: 97.0, ylow: 16.0, yhigh: 16.0, ymax: 235.0, ..Default::default() };
-    let frames = if req.path.contains("Paged") { [428, PAGE_MS / 1000].map(page).into() } else { Vec::new() };
+    let first = PAGE_MS / 1000;
+    let frames = match req.path.as_str() {
+        path if path.contains("Paged") => [428, first].map(page).into(),
+        path if path.contains("Rolled") => (first..DURATION_MS / 1000).step_by(5).map(page).collect(),
+        _ => Vec::new(),
+    };
     Frames { frames, cues }
+}
+
+/// The audio of a file named "Titled": the season's opening where its intro is
+/// (from the start where its chapters say so, as long as TheIntroDB says), and
+/// around it its own. Any other's is silence.
+fn fingerprint(req: &FingerprintRequest) -> Fingerprint {
+    let item_seconds = 1365.0 / 11025.0;
+    let item = |ms: i64| (ms as f64 / 1000.0 / item_seconds) as i64;
+    let start_ms = if req.path.contains("Chaptered") { 0 } else { INTRO.0 };
+    let opening = item(start_ms)..item(start_ms) + item(INTRO.1 - INTRO.0);
+    let value = |at: i64| {
+        let mut hasher = DefaultHasher::new();
+        if opening.contains(&at) {
+            (at - opening.start).hash(&mut hasher)
+        } else {
+            (&req.path, at).hash(&mut hasher)
+        }
+        hasher.finish() as u32
+    };
+    let data = match req.path.contains("Titled") {
+        true => (item(req.start_ms)..item(req.start_ms + req.duration_ms)).map(value).collect(),
+        false => vec![7; 64],
+    };
+    Fingerprint { start_ms: req.start_ms, item_seconds, data }
 }
 
 #[derive(Clone, Default)]
@@ -133,7 +166,7 @@ async fn start_transcoder(chromaprint: bool) -> (TranscoderStand, String) {
             "/v1/fingerprint",
             post(|State(stand): State<TranscoderStand>, Json(req): Json<FingerprintRequest>| async move {
                 stand.fingerprints.fetch_add(1, Ordering::SeqCst);
-                Json(Fingerprint { start_ms: req.start_ms, item_seconds: 1365.0 / 11025.0, data: vec![7; 64] })
+                Json(fingerprint(&req))
             }),
         )
         .route(
@@ -191,6 +224,7 @@ async fn media(
     };
     let credits = match stand.short_credits.load(Ordering::SeqCst) {
         true => SHORT_CREDITS_START_MS,
+        false if query.get("episode").is_some_and(|e| e == "5") => SCENE_MS,
         false => CREDITS_START_MS,
     };
     let body = json!({
@@ -419,6 +453,40 @@ async fn credits_that_begin_before_the_episode_is_over_are_corrected() {
 }
 
 #[tokio::test]
+async fn credits_far_longer_than_the_seasons_begin_where_the_pictures_show_them() {
+    let (app, _, transcoder, admin) = world_with(false, true).await;
+    let (season, episodes) = show_of(&app, &admin, "Show", TVDB_ID, &["Rolled"; 5]).await;
+    app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+    wait_analyzed(&app, 5).await;
+
+    for (episode, start_ms) in episodes.into_iter().zip([[CREDITS_START_MS; 4].as_slice(), &[PAGE_MS]].concat()) {
+        let found = markers(&app, &admin, episode, 2).await;
+        assert_eq!((&found[1]["start_ms"], &found[1]["end_ms"]), (&json!(start_ms), &json!(DURATION_MS)));
+    }
+    assert_eq!(transcoder.read.load(Ordering::SeqCst), 1, "the others aren't read");
+}
+
+#[tokio::test]
+async fn an_intro_that_stops_before_the_opening_goes_on_with_its_audio() {
+    let (app, _, transcoder, admin) = world_with(true, true).await;
+    let files = ["Titled", "Titled", "Titled", "Titled Chaptered"];
+    let (season, episodes) = show_of(&app, &admin, "Show", TVDB_ID, &files).await;
+    app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+    wait_analyzed(&app, 4).await;
+
+    // The last one's chapters end it after a minute; the others' take 90 s.
+    let found = markers(&app, &admin, episodes[3], 2).await;
+    let (_, start, end, source) = summary(&found[0]);
+    assert_eq!((start, source.as_str()), (0, "chapter"));
+    assert!((88..=91).contains(&end), "{end} s");
+    for episode in &episodes[..3] {
+        let found = markers(&app, &admin, *episode, 2).await;
+        assert_eq!(summary(&found[0]), ("intro".to_owned(), INTRO.0 / 1000, INTRO.1 / 1000, "introdb".to_owned()));
+    }
+    assert_eq!(transcoder.fingerprints.load(Ordering::SeqCst), 4, "each one's opening, once");
+}
+
+#[tokio::test]
 async fn short_credits_begin_where_the_seasons_episodes_stop_speaking() {
     let (app, introdb, _, admin) = world_with(false, true).await;
     introdb.short_credits.store(true, Ordering::SeqCst);
@@ -457,9 +525,9 @@ async fn credits_an_older_version_took_as_they_were_are_checked() {
     .unwrap();
     assert_eq!(kinds(&app, &admin, episodes[0], 2).await, ["intro", "credits"]);
 
-    // The upgrade has only the seasons with such credits looked at again, and
-    // shows none unchecked until then.
-    sqlx::raw_sql(include_str!("../migrations/0094_recheck_introdb_credits.sql")).execute(&db.write).await.unwrap();
+    // The upgrade has only the seasons with such markers looked at again, and
+    // shows no unchecked credits until then.
+    sqlx::raw_sql(include_str!("../migrations/0095_recheck_introdb_markers.sql")).execute(&db.write).await.unwrap();
     assert_eq!(analyzed(&app).await, 1);
     for episode in &episodes {
         assert_eq!(kinds(&app, &admin, *episode, 1).await, ["intro"]);

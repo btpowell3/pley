@@ -20,7 +20,10 @@
 //!    version, so an episode added later is only compared against cached
 //!    data. Each episode is compared with the 8 nearest of its season, then (a
 //!    premiere with an intro of its own, a short season) with episodes of the
-//!    show's other seasons already fingerprinted.
+//!    show's other seasons already fingerprinted. An intro of the other two
+//!    that is shorter than the season's goes on as far as the audio it shares
+//!    with those ([`MarkerService::complete_intros`]): some stop before the
+//!    opening does.
 //! 4. **Key frames**, for credits no other episode shares (a different song
 //!    every week): the last stretch of text on black near the end, as
 //!    Plex and Jellyfin's Intro Skipper find them. They also settle where
@@ -99,6 +102,9 @@ const INTRODB_GUESS_PART: i64 = 20;
 /// An episode that isn't over is spoken in this soon after its credits are
 /// said to begin. What is said later is a scene within or after them.
 const SPEAKS_ON_MS: i64 = 30_000;
+/// Credits this much longer than the season's usual ones may begin in a scene
+/// ([`later_credits`]).
+const CREDITS_LONG_MS: i64 = 60_000;
 /// The episode as TheIntroDB is asked for it, in a query over `f` (the file),
 /// `e` (its episode), `s` (the season) and `sh` (the show): the show's ids, the
 /// episode's numbers and the file's length. A show matched again, or given its
@@ -128,6 +134,16 @@ const NEIGHBORS: usize = 8;
 const OTHER_SEASONS: usize = 6;
 const INTRO_MIN_SECONDS: f64 = 12.0;
 const INTRO_MAX_MS: i64 = 3 * 60_000;
+/// Intros this close in length agree on it…
+const INTRO_AGREES_MS: i64 = 2_000;
+/// …and one this much shorter than [`INTRODB_COPIES`] or more agree on may
+/// stop before the opening does ([`short_intros`]).
+const INTRO_SHORT_MS: i64 = 5_000;
+/// Episodes with a whole intro such a one is compared with (the nearest ones).
+const INTRO_PEERS: usize = 3;
+/// What is compared of their openings begins this long before the intro, and
+/// ends as long after the length they agree on.
+const INTRO_AROUND_MS: i64 = 20_000;
 const CREDITS_MIN_SECONDS: f64 = 15.0;
 /// The shortest marker shared audio leaves, once trimmed to the file.
 const MARKER_MIN_MS: i64 = 10_000;
@@ -149,8 +165,10 @@ pub const CREDITS_TAIL_MS: i64 = 15_000;
 /// A key frame is a page of credits when this share (%) of its pixels is
 /// near black…
 const PAGE_BLACK: f32 = 85.0;
-/// Luma range of a page with text on it.
+/// Luma range of a page with text on it…
 const PAGE_TEXT: f32 = 60.0;
+/// …and of one on pure black, where nothing else is: a card fading in or out.
+const PAGE_FAINT_TEXT: f32 = 30.0;
 /// Pages this close together belong to the same credits.
 const PAGES_GAP_MS: i64 = 20_000;
 /// On-screen credits end at most this long before the end of the file (an
@@ -457,6 +475,20 @@ struct Fp {
     end_ms: i64,
     item_ms: f64,
     data: Vec<u32>,
+}
+
+impl Fp {
+    /// The part of it from `start_ms` to `end_ms` in the file.
+    fn part(&self, start_ms: i64, end_ms: i64) -> Fp {
+        let item = |ms: i64| (((ms - self.start_ms) as f64 / self.item_ms) as usize).min(self.data.len());
+        let first = item(start_ms.max(self.start_ms));
+        Fp {
+            start_ms: self.start_ms + (first as f64 * self.item_ms).round() as i64,
+            end_ms: end_ms.min(self.end_ms),
+            item_ms: self.item_ms,
+            data: self.data[first..item(end_ms).max(first)].to_vec(),
+        }
+    }
 }
 
 /// Fingerprinting cannot proceed right now (transcoder gone or lacking
@@ -893,9 +925,21 @@ impl MarkerService {
                     }
                 }
                 if watched && targets.len() < found.len() {
+                    // Not recorded as fingerprinted: their intros may go on
+                    // as far as the season's, once those are known.
                     let done: Vec<_> = targets.iter().map(|&i| found[i].clone()).collect();
-                    self.save(&done, fingerprinted).await?;
+                    self.save(&done, false).await?;
                     self.announce(season_id).await?;
+                }
+            }
+        }
+        if fingerprinted {
+            match self.complete_intros(&mut found, watched).await {
+                Ok(()) => {}
+                Err(FpError::Unsupported) => fingerprinted = false,
+                Err(why) => {
+                    self.postpone(why, season_id, force, watched);
+                    return Ok(());
                 }
             }
         }
@@ -986,41 +1030,64 @@ impl MarkerService {
     }
 
     /// Correct the credits TheIntroDB begins before the episode is over
-    /// ([`correct_early_credits`]); those that go are looked for as if it had
-    /// none. Of a file only a part of its credits is read ([`checked_part`]),
-    /// and nothing without text subtitles: picture ones don't tell a song's
-    /// words from what people say. What can be checked later isn't kept
-    /// unchecked: a transcoder that is away fails it, so the season is
-    /// analyzed then, and a file that isn't found (its drive may be away) goes
-    /// without and stays owed them.
+    /// ([`later_credits`], [`correct_early_credits`]); those that go are looked
+    /// for as if it had none. What can be checked later isn't kept unchecked: a
+    /// transcoder that is away fails it, so the season is analyzed then, and a
+    /// file that isn't found (its drive may be away) goes without and stays
+    /// owed them.
     async fn check_introdb_credits(
         &self,
         found: &mut [(EpisodeFile, Vec<Found>)],
         watched: bool,
     ) -> Result<(), FpError> {
+        let usual_ms = usual_credits(found);
         let mut beginnings = Vec::with_capacity(found.len());
         for (file, markers) in found.iter_mut() {
-            let text = file.subtitles.as_ref().is_some_and(|s| s.text);
-            let Some(credits) = introdb_credits(markers).filter(|_| text) else {
+            let Some(at) = markers.iter().position(is_introdb_credits) else {
                 beginnings.push(None);
                 continue;
             };
-            let part = checked_part(credits);
-            let window = (part.start, part.end - part.start);
-            beginnings.push(match self.frames(file, window, watched).await {
-                Ok(Some(Frames { frames, cues: Some(cues) })) => Beginning::of(credits, &frames, &cues),
-                Ok(_) => None,
+            beginnings.push(match self.beginning(file, &mut markers[at], usual_ms, watched).await {
                 Err(FpError::Missing(why)) => {
                     tracing::debug!("TheIntroDB's credits of {} can't be checked: {why}", file.path);
                     file.introdb_done = false;
-                    markers.retain(|m| !is_introdb_credits(m));
+                    markers.remove(at);
                     None
                 }
-                Err(why) => return Err(why),
+                beginning => beginning?,
             });
         }
         correct_early_credits(found, &beginnings);
         Ok(())
+    }
+
+    /// What a file shows and says where TheIntroDB begins its `credits`, once
+    /// those far longer than the season's `usual_ms` begin where the pictures
+    /// show them. Of the others only a part is read ([`checked_part`]), and
+    /// nothing without text subtitles: picture ones don't tell a song's words
+    /// from what people say.
+    async fn beginning(
+        &self,
+        file: &EpisodeFile,
+        credits: &mut Found,
+        usual_ms: Option<i64>,
+        watched: bool,
+    ) -> Result<Option<Beginning>, FpError> {
+        let left_ms = file.duration_ms - credits.start_ms;
+        if usual_ms.is_some_and(|usual_ms| left_ms - usual_ms > CREDITS_LONG_MS)
+            && let Some(end) = self.frames(file, (credits.start_ms, left_ms), watched).await?
+            && let Some(start_ms) = later_credits(&end, file.duration_ms)
+        {
+            credits.start_ms = start_ms;
+        }
+        if !file.subtitles.as_ref().is_some_and(|s| s.text) {
+            return Ok(None);
+        }
+        let part = checked_part(credits);
+        Ok(match self.frames(file, (part.start, part.end - part.start), watched).await? {
+            Some(Frames { frames, cues: Some(cues) }) => Beginning::of(credits, &frames, &cues),
+            _ => None,
+        })
     }
 
     /// TheIntroDB's answer for a file: the one kept while it is fresh, and for
@@ -1147,7 +1214,7 @@ impl MarkerService {
                 // Other seasons, as far as they are fingerprinted already.
                 let cached: Vec<Fp> = elsewhere
                     .iter()
-                    .filter_map(|f| read_cached(&self.cache_path(f, kind)))
+                    .filter_map(|f| read_cached(&self.cache_path(f, window(kind, f.duration_ms))))
                     .take(OTHER_SEASONS)
                     .collect();
                 marker = detect_one(own, &cached.iter().collect::<Vec<_>>(), kind, target.duration_ms);
@@ -1169,6 +1236,46 @@ impl MarkerService {
             found[i].1.extend(marker);
         }
         Ok(())
+    }
+
+    /// Carry on the intros that stop before the opening does ([`short_intros`]):
+    /// some chapters and some of TheIntroDB's times leave its last part, the
+    /// title, to the episode. Each ends where the audio it shares with whole
+    /// ones does, at most as long as those are.
+    async fn complete_intros(&self, found: &mut [(EpisodeFile, Vec<Found>)], watched: bool) -> Result<(), FpError> {
+        let (whole_ms, short) = short_intros(found);
+        for (at, peers) in short {
+            let Some(own) = self.opening(&found[at], whole_ms, watched).await? else { continue };
+            let mut shared = Vec::new();
+            for peer in peers {
+                if let Some(other) = self.opening(&found[peer], whole_ms, watched).await? {
+                    shared.extend(shared_segment(&own, &other, MarkerKind::Intro));
+                }
+            }
+            if let Some(intro) = found[at].1.iter_mut().find(|m| m.kind == MarkerKind::Intro) {
+                carry_on(intro, consensus(&shared), whole_ms);
+            }
+        }
+        Ok(())
+    }
+
+    /// The fingerprint of an episode's opening: its intro and what is around
+    /// it, were it `whole_ms` long.
+    async fn opening(
+        &self,
+        (file, markers): &(EpisodeFile, Vec<Found>),
+        whole_ms: i64,
+        watched: bool,
+    ) -> Result<Option<Fp>, FpError> {
+        let Some(intro) = markers.iter().find(|m| m.kind == MarkerKind::Intro) else { return Ok(None) };
+        let start_ms = (intro.start_ms - INTRO_AROUND_MS).max(0);
+        let end_ms = (intro.start_ms + whole_ms + INTRO_AROUND_MS).min(file.duration_ms);
+        // Part of what was read to look for an intro, if it was.
+        let read = read_cached(&self.cache_path(file, window(MarkerKind::Intro, file.duration_ms)));
+        match read.filter(|fp| end_ms <= fp.end_ms) {
+            Some(fp) => Ok(Some(fp.part(start_ms, end_ms))),
+            None => self.fingerprint(file, (start_ms, end_ms - start_ms), watched).await,
+        }
     }
 
     /// Players refetch the items of the season's library (new markers).
@@ -1208,7 +1315,7 @@ impl MarkerService {
         for chunk in needed.chunks(if watched { 1 } else { 2 }) {
             let mut fetches = Vec::with_capacity(chunk.len());
             for &(i, kind) in chunk {
-                fetches.push(self.fingerprint(&pool[i], kind, watched));
+                fetches.push(self.fingerprint(&pool[i], window(kind, pool[i].duration_ms), watched));
             }
             let results = futures::future::join_all(fetches).await;
             for (&(i, kind), result) in chunk.iter().zip(results) {
@@ -1223,9 +1330,9 @@ impl MarkerService {
         Ok(out)
     }
 
-    /// Where the fingerprint of `file` for `kind` is cached.
-    fn cache_path(&self, file: &EpisodeFile, kind: MarkerKind) -> PathBuf {
-        let (start_ms, duration_ms) = window(kind, file.duration_ms);
+    /// Where the fingerprint of part of `file` (`(start, length)` in ms) is
+    /// cached.
+    fn cache_path(&self, file: &EpisodeFile, (start_ms, duration_ms): (i64, i64)) -> PathBuf {
         self.cache_dir.join(format!("{}_{}_{}_{}_{}.fp", file.file_id, file.size, file.mtime, start_ms, duration_ms))
     }
 
@@ -1325,9 +1432,15 @@ impl MarkerService {
         }
     }
 
-    async fn fingerprint(&self, file: &EpisodeFile, kind: MarkerKind, watched: bool) -> Result<Option<Fp>, FpError> {
-        let (start_ms, duration_ms) = window(kind, file.duration_ms);
-        let cache = self.cache_path(file, kind);
+    /// The fingerprint of part of `file` (`(start, length)` in ms), from the
+    /// cache or the transcoder; `None` for a file that has none.
+    async fn fingerprint(
+        &self,
+        file: &EpisodeFile,
+        (start_ms, duration_ms): (i64, i64),
+        watched: bool,
+    ) -> Result<Option<Fp>, FpError> {
+        let cache = self.cache_path(file, (start_ms, duration_ms));
         if let Some(fp) = read_cached(&cache) {
             return Ok(Some(fp));
         }
@@ -1516,6 +1629,44 @@ fn finalize(range: Option<(i64, i64)>, kind: MarkerKind, duration_ms: i64) -> Op
     (end - start >= MARKER_MIN_MS).then_some(Found { kind, start_ms: start, end_ms: end, source: "fingerprint" })
 }
 
+/// The intros that may stop before the opening does, by their places in
+/// `found`: chapters' or TheIntroDB's, [`INTRO_SHORT_MS`] or more shorter than
+/// [`INTRODB_COPIES`] or more episodes agree on. Each with the nearest
+/// episodes that do, to compare it with; and how long those are.
+fn short_intros(found: &[(EpisodeFile, Vec<Found>)]) -> (i64, Vec<(usize, Vec<usize>)>) {
+    let intros: Vec<(usize, i64, bool)> = found
+        .iter()
+        .enumerate()
+        .filter_map(|(i, (_, markers))| {
+            let intro = markers.iter().find(|m| m.kind == MarkerKind::Intro)?;
+            Some((i, intro.end_ms - intro.start_ms, intro.source != "fingerprint"))
+        })
+        .collect();
+    let agree = |ms: i64| intros.iter().filter(move |(_, own, _)| (own - ms).abs() <= INTRO_AGREES_MS);
+    // Episodes by number: one may have several files.
+    let episodes = |ms: i64| agree(ms).map(|(i, ..)| found[*i].0.address.episode).collect::<HashSet<_>>().len();
+    let lengths = intros.iter().map(|(_, ms, _)| *ms);
+    let Some(whole_ms) = lengths.filter(|ms| episodes(*ms) >= INTRODB_COPIES).max() else { return (0, Vec::new()) };
+    let whole: Vec<usize> = agree(whole_ms).map(|(i, ..)| *i).collect();
+    let short = intros.iter().filter(|(_, ms, told)| *told && whole_ms - ms >= INTRO_SHORT_MS).map(|&(at, ..)| {
+        let mut peers = whole.clone();
+        peers.sort_by_key(|peer| peer.abs_diff(at));
+        peers.truncate(INTRO_PEERS);
+        (at, peers)
+    });
+    (whole_ms, short.collect())
+}
+
+/// Carry on an intro to where the audio it `shared` with whole ones ends, if
+/// that goes on past its own end; at most `whole_ms` from its start.
+fn carry_on(intro: &mut Found, shared: Option<(i64, i64)>, whole_ms: i64) {
+    let Some((start_ms, end_ms)) = shared else { return };
+    let end_ms = end_ms.min(intro.start_ms + whole_ms);
+    if start_ms < intro.end_ms && end_ms - intro.end_ms > INTRO_AGREES_MS {
+        intro.end_ms = end_ms;
+    }
+}
+
 /// The credits of a file, from its `shared` audio if any stops before its
 /// end, and the key frames and subtitle cues of the end of it
 /// ([`settle_credits`], [`credits_from_frames`], [`quiet_to_the_end`]).
@@ -1676,6 +1827,12 @@ fn is_black_page(f: &FrameStats) -> bool {
     is_on_black(f) && f.sat <= 4.0
 }
 
+/// A page with text on it, not plain black or a dark scene.
+fn has_text(f: &FrameStats) -> bool {
+    let faint = is_black_page(f) && f.yhigh <= PURE_BLACK_HIGH;
+    f.ymax - f.ylow >= if faint { PAGE_FAINT_TEXT } else { PAGE_TEXT }
+}
+
 /// Credits as text on black in key frames (sorted by time) of the end of a
 /// file: the last stretch of pages less than [`PAGES_GAP_MS`] apart, at least
 /// [`CREDITS_MIN_SECONDS`] long, mostly pages and the pages mostly with text,
@@ -1699,7 +1856,7 @@ fn credits_from_frames(frames: &[FrameStats], duration_ms: i64) -> Option<Found>
             }
         }
         let pages: Vec<&FrameStats> = frames[first..=last].iter().filter(|f| is_page(f)).collect();
-        let with_text = pages.iter().filter(|f| f.ymax - f.ylow >= PAGE_TEXT).count();
+        let with_text = pages.iter().filter(|f| has_text(f)).count();
         let long = (frames[last].ms - frames[first].ms) as f64 >= CREDITS_MIN_SECONDS * 1000.0;
         // Mostly pages, and the pages mostly with text.
         if long && pages.len() * 2 > last - first && with_text * 2 >= pages.len() {
@@ -1767,6 +1924,35 @@ fn introdb_credits(markers: &[Found]) -> Option<&Found> {
 
 fn is_introdb_credits(marker: &Found) -> bool {
     marker.kind == MarkerKind::Credits && marker.source == "introdb"
+}
+
+/// How long before the end of the file the credits of the season's episodes
+/// usually begin, if more than [`INTRODB_COPIES`] have some.
+fn usual_credits(found: &[(EpisodeFile, Vec<Found>)]) -> Option<i64> {
+    // Episodes by number: one may have several files.
+    let lengths: HashMap<Option<i64>, i64> = found
+        .iter()
+        .filter_map(|(file, markers)| {
+            let credits = markers.iter().find(|m| m.kind == MarkerKind::Credits)?;
+            Some((file.address.episode, file.duration_ms - credits.start_ms))
+        })
+        .collect();
+    let mut lengths: Vec<i64> = lengths.into_values().collect();
+    lengths.sort_unstable();
+    (lengths.len() > INTRODB_COPIES).then(|| lengths[lengths.len() / 2])
+}
+
+/// Where credits begin that are far longer than the season's usual ones, by
+/// the key frames and subtitles from where TheIntroDB begins them: at the text
+/// on black that shows later ([`credits_from_frames`]). `None` with black
+/// before it, as between titles, or when nobody speaks until then: those are
+/// credits already.
+fn later_credits(end: &Frames, duration_ms: i64) -> Option<i64> {
+    let start_ms = credits_from_frames(&end.frames, duration_ms)?.start_ms;
+    let titles = end.frames.iter().any(|f| f.ms < start_ms && is_black_page(f));
+    let lines = |cues: &Vec<Cue>| cues.iter().filter(|c| c.start_ms < start_ms && is_speech(c)).count();
+    let scene = end.cues.as_ref().is_none_or(|cues| lines(cues) >= SPEECH_LINES);
+    (scene && !titles).then_some(start_ms)
 }
 
 /// The part of TheIntroDB's credits that is read to check them: their first
@@ -1906,10 +2092,18 @@ fn from_chapters(files: &[EpisodeFile]) -> Vec<(EpisodeFile, Vec<Found>)> {
 fn chapter_markers(chapters: &[Chapter], duration_ms: i64) -> Vec<Found> {
     let mut out: Vec<Found> = Vec::new();
     let mut next = 0;
+    let kind_of = |c: &Chapter| c.title.as_deref().and_then(chapter_kind);
+    let can_be_intro = |start: i64, end: i64| (5_000..=5 * 60_000).contains(&(end - start));
     while let Some(chapter) = chapters.get(next) {
         next += 1;
-        let Some(kind) = chapter.title.as_deref().and_then(chapter_kind) else { continue };
+        let Some(kind) = kind_of(chapter) else { continue };
         let (start, mut end) = (chapter.start_ms.max(0), chapter.end_ms);
+        // An "Intro" right before the "OP" is the scene before the opening.
+        if kind == MarkerKind::Intro
+            && chapters.get(next).is_some_and(|c| kind_of(c) == Some(kind) && can_be_intro(c.start_ms, c.end_ms))
+        {
+            continue;
+        }
         if kind == MarkerKind::Credits {
             // Chapters of more credits right after them ("Fan Club Credits")
             // are the same credits.
@@ -1925,7 +2119,7 @@ fn chapter_markers(chapters: &[Chapter], duration_ms: i64) -> Vec<Found> {
         // they say of it is what is in it.
         end = end.min(duration_ms);
         let plausible = match kind {
-            MarkerKind::Intro => (5_000..=5 * 60_000).contains(&(end - start)),
+            MarkerKind::Intro => can_be_intro(start, end),
             // Shorter "Credits" chapters mark the last seconds of a file (a
             // logo), not the credits: those are found as if there were none.
             MarkerKind::Credits => (end - start) as f64 >= CREDITS_MIN_SECONDS * 1000.0,
@@ -2363,6 +2557,95 @@ mod tests {
     }
 
     #[test]
+    fn an_intro_before_the_opening_is_a_scene() {
+        let ch = |start_ms, end_ms, title: &str| Chapter { start_ms, end_ms, title: Some(title.into()) };
+        let intro = |chapters: &[Chapter]| {
+            let found = chapter_markers(chapters, 1_420_000);
+            found.first().map(|m| (m.start_ms, m.end_ms))
+        };
+        let story = ch(298_000, 1_420_000, "Part A");
+        let opening = ch(208_000, 298_000, "OP");
+        assert_eq!(intro(&[ch(0, 208_000, "Intro"), opening.clone(), story.clone()]), Some((208_000, 298_000)));
+        // Not with something between them, nor when the other can't be one.
+        assert_eq!(intro(&[ch(0, 90_000, "Intro"), ch(90_000, 208_000, "Recap"), opening, story]), Some((0, 90_000)));
+        assert_eq!(intro(&[ch(0, 90_000, "Intro"), ch(90_000, 1_420_000, "Opening")]), Some((0, 90_000)));
+    }
+
+    fn episode_file(episode: i64, duration_ms: i64) -> EpisodeFile {
+        EpisodeFile {
+            file_id: 0,
+            path: String::new(),
+            size: 0,
+            mtime: 0,
+            duration_ms,
+            audio_index: None,
+            chapters: Vec::new(),
+            subtitles: None,
+            address: Address { season: Some(1), episode: Some(episode), ..Address::default() },
+            introdb_done: true,
+            introdb_episode: String::new(),
+            introdb_stale: false,
+            current: false,
+        }
+    }
+
+    /// An episode, with its intro if it has one.
+    fn with_intro(episode: i64, intro: Option<(i64, i64, &'static str)>) -> (EpisodeFile, Vec<Found>) {
+        let marker = |(start_ms, end_ms, source)| Found { kind: MarkerKind::Intro, start_ms, end_ms, source };
+        (episode_file(episode, 3_000_000), intro.map(marker).into_iter().collect())
+    }
+
+    #[test]
+    fn intros_shorter_than_the_seasons_are_compared() {
+        let whole = |episode| with_intro(episode, Some((5_000, 97_000 + episode * 100, "introdb")));
+        let short = |episode, source| with_intro(episode, Some((5_000, 83_900, source)));
+        let season =
+            [whole(1), whole(2), short(3, "introdb"), whole(4), with_intro(5, None), short(6, "chapter"), whole(7)];
+        // Each with the nearest whole ones.
+        let (whole_ms, found) = short_intros(&season);
+        assert_eq!(whole_ms, 92_700);
+        assert_eq!(found, [(2, vec![1, 3, 0]), (5, vec![6, 3, 1])]);
+        // Shared audio settled its own already; a little shorter is the same.
+        assert!(short_intros(&[whole(1), whole(2), whole(3), short(4, "fingerprint")]).1.is_empty());
+        let near = with_intro(4, Some((6_000, 95_000, "introdb")));
+        assert!(short_intros(&[whole(1), whole(2), whole(3), near]).1.is_empty());
+        // Two agree on nothing, nor do three files of one episode.
+        assert!(short_intros(&[whole(1), whole(2), short(3, "introdb")]).1.is_empty());
+        assert!(short_intros(&[whole(1), whole(1), whole(1), short(2, "introdb")]).1.is_empty());
+        assert!(short_intros(&[]).1.is_empty());
+    }
+
+    #[test]
+    fn a_short_intro_goes_on_as_far_as_its_audio_is_shared() {
+        let end = |shared| {
+            let mut intro = Found { kind: MarkerKind::Intro, start_ms: 6_000, end_ms: 82_000, source: "chapter" };
+            carry_on(&mut intro, shared, 93_000);
+            assert_eq!((intro.start_ms, intro.source), (6_000, "chapter"));
+            intro.end_ms
+        };
+        assert_eq!(end(Some((1_000, 97_500))), 97_500);
+        // No longer than the others'.
+        assert_eq!(end(Some((1_000, 140_000))), 99_000);
+        // A shorter version of the opening ends where it does; a jingle after
+        // it, or nothing shared, says nothing.
+        assert_eq!(end(Some((1_000, 82_900))), 82_000);
+        assert_eq!(end(Some((85_000, 98_000))), 82_000);
+        assert_eq!(end(None), 82_000);
+    }
+
+    #[test]
+    fn part_of_a_fingerprint() {
+        let fp = Fp { start_ms: 4_000, end_ms: 104_000, item_ms: 125.0, data: (0..780).collect() };
+        let part = fp.part(10_000, 60_000);
+        assert_eq!((part.start_ms, part.end_ms, part.item_ms), (10_000, 60_000, 125.0));
+        assert_eq!(part.data, (48..448).collect::<Vec<u32>>());
+        // Never more than there is.
+        let whole = fp.part(0, 200_000);
+        assert_eq!((whole.start_ms, whole.end_ms, whole.data.len()), (4_000, 104_000, 780));
+        assert!(fp.part(150_000, 160_000).data.is_empty());
+    }
+
+    #[test]
     fn windows_and_neighbours() {
         assert_eq!(window(MarkerKind::Intro, 300_000), (0, 150_000));
         assert_eq!(window(MarkerKind::Intro, 3_600_000), (0, 600_000));
@@ -2382,6 +2665,8 @@ mod tests {
                 let (black, ylow, yhigh, ymax, sat) = match kind(s) {
                     // White text on black.
                     "page" => (95.0, 16.0, 16.0, 200.0, 0.1),
+                    // The same as it fades.
+                    "faint" => (98.0, 16.0, 17.0, 50.0, 0.1),
                     // Plain black between scenes or pages.
                     "black" => (100.0, 16.0, 16.0, 17.0, 0.0),
                     // A dark scene: never true black, some color.
@@ -2419,6 +2704,15 @@ mod tests {
             credits_from_frames(&frames, 1_800_000).map(|f| (f.start_ms, f.end_ms)),
             Some((1_740_000, 1_800_000))
         );
+
+        // Cards with black between them, some caught as they fade.
+        let frames = key_frames(1_320, 1_800, |s| match s {
+            1_740.. if s % 12 == 0 => "page",
+            1_740.. if s % 12 == 4 => "faint",
+            1_740.. => "black",
+            _ => "scene",
+        });
+        assert_eq!(credits_from_frames(&frames, 1_800_000).map(|f| f.start_ms), Some(1_740_000));
 
         // Black without text (a fade), a dark scene, credits too short or too
         // far from the end: none.
@@ -2574,28 +2868,13 @@ mod tests {
         // nobody speaks at the end of each file whose credits were all read.
         type File = (i64, i64, i64, Option<&'static [&'static str]>);
         let starts = |files: &[File], pages: &[i64], quiet: &[i64]| -> Vec<Option<i64>> {
-            let file = |episode, duration_ms| EpisodeFile {
-                file_id: 0,
-                path: String::new(),
-                size: 0,
-                mtime: 0,
-                duration_ms,
-                audio_index: None,
-                chapters: Vec::new(),
-                subtitles: None,
-                address: Address { season: Some(1), episode: Some(episode), ..Address::default() },
-                introdb_done: true,
-                introdb_episode: String::new(),
-                introdb_stale: false,
-                current: false,
-            };
             let segment = |start_ms, end_ms| Some(Segment { start_ms, end_ms });
             let mut found: Vec<(EpisodeFile, Vec<Found>)> = files
                 .iter()
                 .map(|&(episode, duration_ms, start_ms, _)| {
                     let intro = introdb_marker(MarkerKind::Intro, segment(0, Some(20_000)), duration_ms);
                     let credits = introdb_marker(MarkerKind::Credits, segment(start_ms, None), duration_ms);
-                    (file(episode, duration_ms), intro.into_iter().chain(credits).collect())
+                    (episode_file(episode, duration_ms), intro.into_iter().chain(credits).collect())
                 })
                 .collect();
             let beginning = |(n, &(_, _, start_ms, lines)): (usize, &File)| {
@@ -2695,6 +2974,53 @@ mod tests {
         // be spoken in.
         assert_eq!(starts(&[season[0], season[1], season[5]], &[], &quiet), [None; 3]);
         assert_eq!(starts(&season, &[], &[]), [None; 7]);
+    }
+
+    #[test]
+    fn credits_far_longer_than_the_seasons_begin_at_their_page() {
+        // How long before the end each episode's begin.
+        let usual = |credits: &[(i64, i64)]| {
+            let marker = |ms| Found { kind: MarkerKind::Credits, start_ms: ms, end_ms: 1_800_000, source: "introdb" };
+            let season: Vec<_> = credits
+                .iter()
+                .map(|&(e, s)| (episode_file(e, 1_800_000), vec![marker(1_800_000 - s * 1000)]))
+                .chain([(episode_file(9, 1_800_000), Vec::new())])
+                .collect();
+            usual_credits(&season)
+        };
+        assert_eq!(usual(&[(1, 90), (2, 210), (3, 88), (4, 91), (5, 92)]), Some(91_000));
+        // Three don't tell, nor does one episode in several files.
+        assert_eq!(usual(&[(1, 90), (2, 210), (3, 88)]), None);
+        assert_eq!(usual(&[(1, 90), (2, 210), (3, 88), (3, 88)]), None);
+
+        // What a 30 min episode shows from 27:00, where TheIntroDB begins
+        // them, and when people speak, if its subtitles tell.
+        let begin = |kind: fn(i64) -> &'static str, said: Option<&[i64]>| {
+            let line = |&s: &i64| Cue { start_ms: s * 1000, end_ms: s * 1000 + 2_000, text: "Come on.".into() };
+            let cues = said.map(|said| said.iter().map(line).collect());
+            later_credits(&Frames { frames: key_frames(1_620, 1_800, kind), cues }, 1_800_000)
+        };
+        let page = |s| if s >= 1_740 { "page" } else { "scene" };
+        assert_eq!(begin(page, None), Some(1_740_000));
+        assert_eq!(begin(page, Some(&[1_622, 1_700, 1_730])), Some(1_740_000));
+        // Nobody speaks before it: credits over pictures.
+        assert_eq!(begin(page, Some(&[1_622, 1_700, 1_750])), None);
+        // Nor is it their first with black before it. A dark scene is another
+        // matter.
+        let after = |s| match s {
+            1_660 => "black",
+            _ => {
+                if s >= 1_740 {
+                    "page"
+                } else {
+                    "scene"
+                }
+            }
+        };
+        assert_eq!(begin(after, None), None);
+        assert_eq!(begin(|s| if s >= 1_740 { "page" } else { "dark" }, None), Some(1_740_000));
+        // Credits that are never on black stay where they are.
+        assert_eq!(begin(|_| "scene", None), None);
     }
 
     #[test]
