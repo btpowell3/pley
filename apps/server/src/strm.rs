@@ -1699,9 +1699,10 @@ mod tests {
     #[test]
     fn only_http_addresses_and_local_media_paths_are_read() {
         #[cfg(not(windows))]
-        let valid_paths = ["/mnt/media/film.mkv", "/CloudNAS/115/音乐/song.flac"];
+        let valid_paths =
+            ["/mnt/media/film.mkv", "/CloudNAS/115/音乐/song.flac", "/mnt/media/episode.RMVB", "/mnt/media/film.f4v"];
         #[cfg(windows)]
-        let valid_paths = [r"C:\Media\film.mkv", "D:/Cloud/115/film.mkv"];
+        let valid_paths = [r"C:\Media\film.mkv", "D:/Cloud/115/film.mkv", "D:/Media/episode.RMVB", "D:/Media/film.f4v"];
         for path in valid_paths {
             assert_eq!(parse(path.as_bytes()), Ok(Target::Path(PathBuf::from(path))), "{path}");
         }
@@ -1709,6 +1710,9 @@ mod tests {
             "/etc/passwd",
             "/var/lib/pley/pley.db",
             "/mnt/media/other.strm",
+            "/mnt/media/disc.iso",
+            "../episode.rmvb",
+            "film.f4v",
             "file:///etc/passwd",
             "../film.mkv",
             "film.mkv",

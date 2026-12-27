@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- RMVB and F4V files can be downloaded.
+
 ## [0.1.18] - 2026-12-22
 
 ### Security

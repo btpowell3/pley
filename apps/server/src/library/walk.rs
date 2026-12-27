@@ -27,7 +27,7 @@ use crate::util::system_time_secs;
 
 const VIDEO_EXTENSIONS: &[&str] = &[
     "mkv", "mp4", "m4v", "avi", "mov", "wmv", "ts", "m2ts", "mts", "webm", "flv", "mpg", "mpeg", "ogv", "3gp", "divx",
-    "asf",
+    "asf", "rmvb", "f4v",
 ];
 const AUDIO_EXTENSIONS: &[&str] =
     &["mp3", "flac", "m4a", "aac", "ogg", "oga", "opus", "wav", "wma", "aiff", "aif", "ape", "wv", "mka", "m4b", "dsf"];
@@ -1450,6 +1450,26 @@ mod tests {
         assert!(!is_sample(Path::new("/m/x/HDR Sample (2023).mkv"), small));
         assert!(!is_sample(Path::new("/m/x/Free Samples (2012).mkv"), small));
         assert!(!is_sample(Path::new("/m/x/movie-sample.mkv"), 2_000_000_000));
+    }
+
+    #[test]
+    fn video_libraries_find_rmvb_and_f4v() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for name in ["Film.RMVB", "Episode.f4v", "Disc.iso", "Track.mp3"] {
+            std::fs::write(root.join(name), b"x").unwrap();
+        }
+        for kind in [LibraryKind::Movies, LibraryKind::Shows] {
+            let found = walk(&[root.to_owned()], kind);
+            let mut paths: Vec<_> = found.media.iter().map(|f| f.path.clone()).collect();
+            paths.sort();
+            assert_eq!(paths, [root.join("Episode.f4v"), root.join("Film.RMVB")]);
+        }
+        for kind in [LibraryKind::Music, LibraryKind::Audiobooks] {
+            let found = walk(&[root.to_owned()], kind);
+            assert_eq!(found.media.len(), 1);
+            assert_eq!(found.media[0].path, root.join("Track.mp3"));
+        }
     }
 
     #[test]

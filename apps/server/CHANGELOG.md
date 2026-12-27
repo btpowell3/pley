@@ -11,6 +11,7 @@ describes how they are made.
 
 ### Added
 
+- Movie and TV libraries recognize RMVB and F4V files, including local paths in `.strm` files.
 - Jellyfin apps that can look for subtitles find them on OpenSubtitles
   through Pley and add them to a title, or upload a file of their own. They
   offer it once Settings > Metadata has an OpenSubtitles API key.

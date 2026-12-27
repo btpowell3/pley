@@ -248,7 +248,8 @@ Shows/The Expanse/Season 01/The Expanse - S01E01.strm
   doesn't start with `#`. It must be an `http://` or `https://` address of
   a media file (MKV, MP4, WebM, MPEG-TS…), with ranges for seeking, or an
   absolute path to a video or audio file on the server (`/mnt/…`, or on
-  Windows a drive's, `C:\…`). A name and password in an address
+  Windows a drive's, `C:\…`). Movie and TV libraries recognize RMVB and
+  F4V videos both directly and through these paths. A name and password in an address
   (`https://name:password@host/…`) are sent as the address asks.
 - **Kodi's headers** after an `http://` or `https://` address are sent with
   every request:

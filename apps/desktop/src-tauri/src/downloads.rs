@@ -27,8 +27,9 @@ use crate::said::Said;
 /// What may be kept: audio and video files only, so that nothing a server
 /// names runs as a program when it is opened.
 const MEDIA: &[&str] = &[
-    "mkv", "mp4", "m4v", "mov", "avi", "wmv", "webm", "ts", "m2ts", "mts", "mpg", "mpeg", "vob", "flv", "ogv", "3gp",
-    "mp3", "flac", "m4a", "aac", "ogg", "oga", "opus", "wav", "wma", "aif", "aiff", "ape", "wv", "mka", "dsf", "dff",
+    "mkv", "mp4", "m4v", "mov", "avi", "wmv", "webm", "ts", "m2ts", "mts", "mpg", "mpeg", "vob", "flv", "f4v", "ogv",
+    "3gp", "rm", "rmvb", "mp3", "flac", "m4a", "aac", "ogg", "oga", "opus", "wav", "wma", "aif", "aiff", "ape", "wv",
+    "mka", "dsf", "dff",
 ];
 
 /// The event the server's page hears (apps/web/src/lib/appDownloads.ts).
@@ -1095,6 +1096,10 @@ mod tests {
         assert_eq!(safe_name(r"..\..\Startup\x.mkv").as_deref(), Some("Startup x.mkv"), "no folders");
         assert_eq!(safe_name(".hidden.mkv").as_deref(), Some("hidden.mkv"));
         assert_eq!(safe_name("What? Why: Now.flac").as_deref(), Some("What Why Now.flac"));
+        // A `.strm` file's RealMedia is named by its container, `rm`.
+        for kept in ["Film (2005).rmvb", "Film (2005).rm", "Film (2005).f4v"] {
+            assert_eq!(safe_name(kept).as_deref(), Some(kept));
+        }
         assert_eq!(safe_name("CON.mkv").as_deref(), Some("_CON.mkv"));
         assert_eq!(safe_name("com1.mp3").as_deref(), Some("_com1.mp3"));
         assert_eq!(safe_name("Command.mkv").as_deref(), Some("Command.mkv"));
