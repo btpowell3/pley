@@ -1835,12 +1835,13 @@ fn has_text(f: &FrameStats) -> bool {
 }
 
 /// Credits as text on black in key frames (sorted by time) of the end of a
-/// file: the last stretch of pages less than [`PAGES_GAP_MS`] apart, at least
+/// file: the last stretch of pages at most [`PAGES_GAP_MS`] apart, at least
 /// [`CREDITS_MIN_SECONDS`] long, mostly pages and the pages mostly with text,
 /// ending near the end of the file. Black stretches without text (a fade
 /// between scenes) and dark scenes (no true black) don't count.
 fn credits_from_frames(frames: &[FrameStats], duration_ms: i64) -> Option<Found> {
-    let mut best: Option<(usize, usize)> = None;
+    let shortest = (CREDITS_MIN_SECONDS * 1000.0) as i64;
+    let mut best: Option<(usize, usize, i64)> = None;
     let mut i = 0;
     while i < frames.len() {
         if !is_page(&frames[i]) {
@@ -1856,40 +1857,40 @@ fn credits_from_frames(frames: &[FrameStats], duration_ms: i64) -> Option<Found>
                 last = j;
             }
         }
-        let pages: Vec<&FrameStats> = frames[first..=last].iter().filter(|f| is_page(f)).collect();
-        let with_text = pages.iter().filter(|f| has_text(f)).count();
-        let long = (frames[last].ms - frames[first].ms) as f64 >= CREDITS_MIN_SECONDS * 1000.0;
-        // Mostly pages, and the pages mostly with text.
-        if long && pages.len() * 2 > last - first && with_text * 2 >= pages.len() {
-            best = Some((first, last));
-        }
         i = last + 1;
+        // They begin at the first page on black, text of any color or black,
+        // from which pages run on unbroken for the shortest credits (to where
+        // they end, when they reach the last page): a dark scene with flashes
+        // of black before the roll is the episode's, and so is a night scene
+        // between black bars (gray in it). Failing that, at the first page on
+        // black from which pages run unbroken to their end, for as long as a
+        // marker may be: a short roll after shots cut between cards. Credits
+        // with neither keep their first page: a key frame of black just before
+        // they end isn't where they begin.
+        let end_ms = credits_end(frames, last, duration_ms);
+        let on_black_for = |i: usize, min_ms: i64, to_the_end: bool| {
+            let run = (i..last).take_while(|&j| is_page(&frames[j + 1])).count();
+            let until = if i + run == last { end_ms } else { frames[i + run].ms };
+            is_on_black(&frames[i]) && (i + run == last || !to_the_end) && until - frames[i].ms >= min_ms
+        };
+        let begin = (first..=last)
+            .find(|&i| on_black_for(i, shortest, false))
+            .or_else(|| (first..=last).find(|&i| on_black_for(i, MARKER_MIN_MS, true)));
+        let are_credits = |from: usize| {
+            let pages: Vec<&FrameStats> = frames[from..=last].iter().filter(|f| is_page(f)).collect();
+            let with_text = pages.iter().filter(|f| has_text(f)).count();
+            let long = frames[last].ms - frames[from].ms >= shortest;
+            long && pages.len() * 2 > last - from && with_text * 2 >= pages.len()
+        };
+        // All of it, or only from where they begin: a dark scene or a fade to
+        // black shortly before them has pages too, but few.
+        if are_credits(first) || begin.is_some_and(are_credits) {
+            best = Some((begin.unwrap_or(first), last, end_ms));
+        }
     }
-    let (first, last) = best?;
-    if duration_ms - frames[last].ms > CREDITS_NEAR_END_MS {
-        return None;
-    }
-    // They begin at the first page on black, text of any color or black,
-    // from which pages run on unbroken for the shortest credits (to where
-    // they end, when they reach the last page): a dark scene with flashes of
-    // black before the roll is the episode's, and so is a night scene
-    // between black bars (gray in it). Failing that, at the first page on
-    // black from which pages run unbroken to their end, for as long as a
-    // marker may be: a short roll after shots cut between cards. Credits
-    // with neither keep their first page: a key frame of black just before
-    // they end isn't where they begin.
-    let end = credits_end(frames, last, duration_ms);
-    let on_black_for = |i: usize, min_ms: i64, to_the_end: bool| {
-        let run = (i..last).take_while(|&j| is_page(&frames[j + 1])).count();
-        let until = if i + run == last { end } else { frames[i + run].ms };
-        is_on_black(&frames[i]) && (i + run == last || !to_the_end) && until - frames[i].ms >= min_ms
-    };
-    let shortest = (CREDITS_MIN_SECONDS * 1000.0) as i64;
-    let first = (first..=last)
-        .find(|&i| on_black_for(i, shortest, false))
-        .or_else(|| (first..=last).find(|&i| on_black_for(i, MARKER_MIN_MS, true)))
-        .unwrap_or(first);
-    Some(Found { kind: MarkerKind::Credits, start_ms: frames[first].ms, end_ms: end, source: "frames" })
+    let (begin, last, end_ms) = best?;
+    let near_end = duration_ms - frames[last].ms <= CREDITS_NEAR_END_MS;
+    near_end.then(|| Found { kind: MarkerKind::Credits, start_ms: frames[begin].ms, end_ms, source: "frames" })
 }
 
 /// A marker from one of TheIntroDB's segments, when the file can hold it: as
@@ -2741,6 +2742,11 @@ mod tests {
             _ => "scene",
         });
         assert_eq!(credits_from_frames(&frames, 1_800_000).map(|f| f.start_ms), Some(1_720_000));
+        // So is a longer scene with fewer, which doesn't hide them.
+        let few = |s: i64| if s % 16 == 0 { "black" } else { "scene" };
+        let frames = key_frames(1_320, 1_800, |s| if s >= 1_740 { "page" } else { few(s) });
+        assert_eq!(credits_from_frames(&frames, 1_800_000).map(|f| f.start_ms), Some(1_740_000));
+        assert_eq!(credits_from_frames(&key_frames(1_320, 1_800, few), 1_800_000), None);
         // Credits in color on black keep their first page, a key frame of
         // black among them too.
         let frames = key_frames(1_320, 1_800, |s| if s >= 1_740 { "color" } else { "scene" });

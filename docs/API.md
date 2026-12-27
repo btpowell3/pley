@@ -3519,9 +3519,10 @@ credits follows them:
   stop before the shared audio begins leave it as it is.
 - Credits found from key frames begin at the first key frame on black
   (black, or text of any color on it) from which they run on, pages
-  unbroken, for at least 15 s: a dark scene with flashes of black, or a
-  night scene between black bars, before the roll is the episode's. Failing
-  that, they begin where pages on black run unbroken to their end for at
+  unbroken, for at least 15 s: a fade to black, a dark scene with flashes of
+  black, or a night scene between black bars, before the roll is the
+  episode's, and doesn't keep the credits from being found. Failing that,
+  they begin where pages on black run unbroken to their end for at
   least 10 s (a short roll after shots cut between cards), else at their
   first page.
 - Credits that still stop short of the end run to it when no one speaks
