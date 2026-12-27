@@ -30,8 +30,9 @@ describes how they are made.
 
 ### Fixed
 
-- With TheIntroDB on, Skip Credits and Up Next no longer come while a short
-  episode is still going on. Libraries are checked again by themselves.
+- With TheIntroDB on, Skip Credits and Up Next wait for the credits when its
+  times are too early. After the update, episodes with its times have no Skip
+  Credits until Pley has checked them again, by itself.
 - A picture several people or pages ask for at the same moment is no longer
   sent to some of them at its full size.
 - Channel logos shown small have no dark edge.

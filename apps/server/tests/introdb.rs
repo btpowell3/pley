@@ -7,7 +7,7 @@ use crate::common;
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::Json;
@@ -18,8 +18,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use parking_lot::Mutex;
 use pley_transcoder_api::{
-    API_VERSION, Capabilities, Cue, Fingerprint, FingerprintRequest, Frames, FramesRequest, MediaInfo, MediaStream,
-    ProbeRequest, StreamKind, TranscoderInfo, TranscoderStatus,
+    API_VERSION, Capabilities, Chapter, Cue, Fingerprint, FingerprintRequest, FrameStats, Frames, FramesRequest,
+    MediaInfo, MediaStream, ProbeRequest, StreamKind, TranscoderInfo, TranscoderStatus,
 };
 use serde_json::{Value, json};
 
@@ -29,11 +29,18 @@ const DURATION_MS: i64 = 8 * 60_000;
 /// What the stand-in says an episode's intro and credits are.
 const INTRO: (i64, i64) = (60_000, 150_000);
 const CREDITS_START_MS: i64 = 420_250;
+/// The same where it has short ones.
+const SHORT_CREDITS_START_MS: i64 = 436_250;
+/// Where the credits of a file named "Paged" really begin.
+const PAGE_MS: i64 = 442_000;
 /// The show, as its folder names it.
 const TVDB_ID: i64 = 900_001;
 
-/// The media of a file: one named "Subtitled" has a subtitle track.
+/// The media of a file: one named "Subtitled" has a subtitle track, and one
+/// named "Chaptered" chapters for its intro and credits.
 fn probe(path: &str) -> MediaInfo {
+    let chapter = |start_ms, end_ms, title: &str| Chapter { start_ms, end_ms, title: Some(title.into()) };
+    let chapters = [chapter(0, 60_000, "Opening"), chapter(440_000, DURATION_MS, "Credits")];
     let subtitles = MediaStream { index: 2, kind: StreamKind::Subtitle, codec: "subrip".into(), ..Default::default() };
     MediaInfo {
         container: Some("mkv".into()),
@@ -45,56 +52,103 @@ fn probe(path: &str) -> MediaInfo {
         .into_iter()
         .chain(path.contains("Subtitled").then_some(subtitles))
         .collect(),
+        chapters: if path.contains("Chaptered") { chapters.into() } else { Vec::new() },
         ..Default::default()
     }
 }
 
 /// The subtitles of the first episode go on for half a minute after its
 /// credits are said to begin; the others' stop before them. Those of a file
-/// named "Stuck" are never read.
+/// named "Stuck" are never read. One named "Paged" shows text on black while
+/// they still speak, and once they are nearly done. Those named "Short" speak
+/// on nearly to the end, but for the fourth.
 async fn frames(req: FramesRequest) -> Frames {
     if req.path.contains("Stuck") {
         std::future::pending::<()>().await;
     }
-    let lines = if req.path.contains("E01") { 380..450 } else { 380..420 };
-    let cue = |s: i64| Cue { start_ms: s * 1000, end_ms: s * 1000 + 2_000, text: format!("That's {s} of them.") };
-    let cues = req.subtitles.as_ref().map(|_| lines.step_by(5).map(cue).filter(|c| c.end_ms > req.start_ms).collect());
-    Frames { frames: Vec::new(), cues }
+    let episode = ["E01", "E02", "E03", "E04"].into_iter().find(|e| req.path.contains(e)).unwrap_or_default();
+    let until = match (req.path.contains("Short"), episode) {
+        (true, "E01" | "E03") => 465,
+        (true, "E02") => 470,
+        (false, "E01") => 445,
+        _ => 415,
+    };
+    let text = |s: i64| format!("That's {s} of them in {episode}.");
+    let cue = |s: i64| Cue { start_ms: s * 1000, end_ms: s * 1000 + 2_000, text: text(s) };
+    let read = |c: &Cue| c.end_ms > req.start_ms && c.start_ms < req.start_ms + req.duration_ms;
+    let cues = req.subtitles.as_ref().map(|_| (380..=until).step_by(5).map(cue).filter(read).collect());
+    let page =
+        |s: i64| FrameStats { ms: s * 1000, black: 97.0, ylow: 16.0, yhigh: 16.0, ymax: 235.0, ..Default::default() };
+    let frames = if req.path.contains("Paged") { [428, PAGE_MS / 1000].map(page).into() } else { Vec::new() };
+    Frames { frames, cues }
 }
 
-/// The transcoder, counting the fingerprints it is asked for. Without
-/// Chromaprint it can make none, so what Pley finds here is nothing and the
-/// markers can only be TheIntroDB's.
-async fn start_transcoder(chromaprint: bool) -> (Arc<AtomicUsize>, String) {
-    let fingerprints = Arc::new(AtomicUsize::new(0));
-    let counted = fingerprints.clone();
+#[derive(Clone, Default)]
+struct TranscoderStand {
+    /// The fingerprints it was asked for.
+    fingerprints: Arc<AtomicUsize>,
+    /// The files it was asked to read pictures and subtitles of.
+    read: Arc<AtomicUsize>,
+    /// What it says it is transcoding.
+    transcoding: Arc<AtomicU32>,
+    /// Whether it can't be reached.
+    away: Arc<AtomicBool>,
+    /// Whether the drive its files are on is.
+    drive_away: Arc<AtomicBool>,
+}
+
+/// The transcoder. Without Chromaprint it can make no fingerprints, so what
+/// Pley finds here is nothing and the markers can only be TheIntroDB's.
+async fn start_transcoder(chromaprint: bool) -> (TranscoderStand, String) {
+    let stand = TranscoderStand::default();
     let app = Router::new()
         .route(
             "/v1/info",
-            get(move || async move {
-                Json(TranscoderInfo {
+            get(move |State(stand): State<TranscoderStand>| async move {
+                if stand.away.load(Ordering::SeqCst) {
+                    return Err(StatusCode::SERVICE_UNAVAILABLE);
+                }
+                Ok(Json(TranscoderInfo {
                     api_version: API_VERSION,
                     capabilities: Capabilities { ffmpeg_available: true, chromaprint, ..Default::default() },
                     ..Default::default()
-                })
+                }))
             }),
         )
         .route("/v1/probe", post(|Json(req): Json<ProbeRequest>| async move { Json(probe(&req.path)) }))
-        .route("/v1/frames", post(|Json(req): Json<FramesRequest>| async move { Json(frames(req).await) }))
+        .route(
+            "/v1/frames",
+            post(|State(stand): State<TranscoderStand>, Json(req): Json<FramesRequest>| async move {
+                // Ends the connection without an answer.
+                assert!(!stand.away.load(Ordering::SeqCst), "away");
+                stand.read.fetch_add(1, Ordering::SeqCst);
+                if stand.drive_away.load(Ordering::SeqCst) {
+                    let error = json!({"code": "not_found", "message": "file not found"});
+                    return (StatusCode::NOT_FOUND, Json(error)).into_response();
+                }
+                Json(frames(req).await).into_response()
+            }),
+        )
         .route(
             "/v1/fingerprint",
-            post(|State(count): State<Arc<AtomicUsize>>, Json(req): Json<FingerprintRequest>| async move {
-                count.fetch_add(1, Ordering::SeqCst);
+            post(|State(stand): State<TranscoderStand>, Json(req): Json<FingerprintRequest>| async move {
+                stand.fingerprints.fetch_add(1, Ordering::SeqCst);
                 Json(Fingerprint { start_ms: req.start_ms, item_seconds: 1365.0 / 11025.0, data: vec![7; 64] })
             }),
         )
-        .route("/v1/status", get(|| async { Json(TranscoderStatus::default()) }))
+        .route(
+            "/v1/status",
+            get(|State(stand): State<TranscoderStand>| async move {
+                let running_processes = stand.transcoding.load(Ordering::SeqCst);
+                Json(TranscoderStatus { running_processes, ..Default::default() })
+            }),
+        )
         .route("/v1/keyframes", post(|| async { StatusCode::ACCEPTED }))
-        .with_state(counted);
+        .with_state(stand.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr: SocketAddr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    (fingerprints, format!("http://{addr}"))
+    (stand, format!("http://{addr}"))
 }
 
 #[derive(Clone, Default)]
@@ -105,6 +159,10 @@ struct IntroDbStand {
     authorization: Arc<Mutex<Vec<String>>>,
     /// Whether the database knows the episode (a `404` when it doesn't).
     known: Arc<AtomicBool>,
+    /// Whether it has the episodes' credits alone.
+    no_intros: Arc<AtomicBool>,
+    /// Whether the credits it has are short.
+    short_credits: Arc<AtomicBool>,
     /// Whether it fails every request (a `503`), as when it is down.
     down: Arc<AtomicBool>,
 }
@@ -127,13 +185,21 @@ async fn media(
     if !stand.known.load(Ordering::SeqCst) {
         return StatusCode::NOT_FOUND.into_response();
     }
+    let intros = match stand.no_intros.load(Ordering::SeqCst) {
+        true => json!([]),
+        false => json!([{"start_ms": INTRO.0, "end_ms": INTRO.1, "confidence": 0.9}]),
+    };
+    let credits = match stand.short_credits.load(Ordering::SeqCst) {
+        true => SHORT_CREDITS_START_MS,
+        false => CREDITS_START_MS,
+    };
     let body = json!({
         "tvdb_id": TVDB_ID,
         "type": "tv",
         "season": query.get("season").and_then(|s| s.parse::<i64>().ok()),
         "episode": query.get("episode").and_then(|e| e.parse::<i64>().ok()),
-        "intro": [{"start_ms": INTRO.0, "end_ms": INTRO.1, "confidence": 0.9}],
-        "credits": [{"start_ms": CREDITS_START_MS, "end_ms": null}],
+        "intro": intros,
+        "credits": [{"start_ms": credits, "end_ms": null}],
     });
     (StatusCode::OK, Json(body)).into_response()
 }
@@ -148,10 +214,10 @@ async fn start_introdb(known: bool) -> (IntroDbStand, String) {
 }
 
 /// A pley whose show of one episode names its TVDB id in its folder, with both
-/// stand-ins: the transcoder's Chromaprint and the fingerprints it was asked
-/// for, and whether TheIntroDB knows the episode.
-async fn world_with(chromaprint: bool, known: bool) -> (TestApp, IntroDbStand, Arc<AtomicUsize>, String) {
-    let (fingerprints, transcoder) = start_transcoder(chromaprint).await;
+/// stand-ins: whether the transcoder has Chromaprint, and whether TheIntroDB
+/// knows the episode.
+async fn world_with(chromaprint: bool, known: bool) -> (TestApp, IntroDbStand, TranscoderStand, String) {
+    let (stand_in, transcoder) = start_transcoder(chromaprint).await;
     let (stand, introdb) = start_introdb(known).await;
     let app = TestApp::with_config(|c| {
         c.transcoder_url = Some(transcoder);
@@ -164,7 +230,7 @@ async fn world_with(chromaprint: bool, known: bool) -> (TestApp, IntroDbStand, A
     // TheIntroDB is off until an administrator turns it on.
     app.put("/api/settings", &admin, json!({"seek_previews": false, "introdb": true})).await;
     app.state.markers.start();
-    (app, stand, fingerprints, admin)
+    (app, stand, stand_in, admin)
 }
 
 /// [`world_with`] without the fingerprints a transcoder without Chromaprint
@@ -203,6 +269,38 @@ async fn season_of(app: &TestApp, admin: &str, episodes: i64) -> (i64, Vec<i64>)
     let children = app.children(season, admin).await;
     let ids = (1..=episodes).map(|e| children[&format!("Episode {e}")]).collect();
     (season, ids)
+}
+
+/// The season of a show in a library of its own, and its episodes, with these
+/// files.
+async fn show_of(app: &TestApp, admin: &str, show: &str, tvdb_id: i64, files: &[&str]) -> (i64, Vec<i64>) {
+    for (file, e) in files.iter().zip(1..) {
+        app.media_file(&format!("{show}/{show} (2020) [tvdbid-{tvdb_id}]/Season 01/{file} - S01E{e:02}.mkv"), 1024);
+    }
+    let library = app.library(admin, show, "shows", show).await;
+    let id = app.ids(library, admin).await[show];
+    let season = app.children(id, admin).await["Season 1"];
+    let children = app.children(season, admin).await;
+    (season, (1..=files.len()).map(|e| children[&format!("Episode {e}")]).collect())
+}
+
+async fn play(app: &TestApp, admin: &str, episode: i64, client: &str) {
+    let play = json!({"item_id": episode, "caps": {}, "mode": "direct", "client_id": client});
+    let reply = app.post("/api/playback", admin, play).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+}
+
+/// The kinds of the markers of an item once it has `count` of them.
+async fn kinds(app: &TestApp, admin: &str, id: i64, count: usize) -> Vec<String> {
+    markers(app, admin, id, count).await.iter().map(|m| summary(m).0).collect()
+}
+
+/// How many files are recorded as analyzed by this version.
+async fn analyzed(app: &TestApp) -> i64 {
+    sqlx::query_scalar("SELECT COUNT(*) FROM marker_analysis WHERE version > 0")
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap()
 }
 
 /// The markers of an item once the background worker stored `count` of them.
@@ -281,7 +379,7 @@ async fn an_episode_the_database_doesnt_know_is_asked_once() {
 
 #[tokio::test]
 async fn the_introdb_is_asked_before_any_fingerprint() {
-    let (app, stand, fingerprints, admin) = world_with(true, true).await;
+    let (app, stand, transcoder, admin) = world_with(true, true).await;
     let (season, episodes) = season_of(&app, &admin, 3).await;
     app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
 
@@ -292,49 +390,181 @@ async fn the_introdb_is_asked_before_any_fingerprint() {
         assert_eq!(summary(&found[1]), ("credits".to_owned(), CREDITS_START_MS / 1000, end, "introdb".to_owned()));
     }
     // The season it answered for needs no audio compared.
-    assert_eq!(fingerprints.load(Ordering::SeqCst), 0, "the transcoder is never asked");
+    assert_eq!(transcoder.fingerprints.load(Ordering::SeqCst), 0, "the transcoder is never asked");
+    assert_eq!(transcoder.read.load(Ordering::SeqCst), 0, "nor for files without subtitles");
     assert_eq!(stand.requests.lock().len(), 3, "one request an episode");
 }
 
 #[tokio::test]
-async fn credits_that_begin_before_the_episode_is_over_are_dropped() {
-    let (app, _, fingerprints, admin) = world_with(true, true).await;
-    for e in 1..=2 {
-        app.media_file(&format!("tv/Subtitled (2020) [tvdbid-{TVDB_ID}]/Season 01/Subtitled - S01E{e:02}.mkv"), 1024);
-    }
-    let tv = app.library(&admin, "TV", "shows", "tv").await;
-    let show = app.ids(tv, &admin).await["Subtitled"];
-    let season = app.children(show, &admin).await["Season 1"];
-    let episodes = app.children(season, &admin).await;
+async fn credits_that_begin_before_the_episode_is_over_are_corrected() {
+    let (app, _, transcoder, admin) = world_with(true, true).await;
+    let (season, episodes) = show_of(&app, &admin, "Subtitled", TVDB_ID, &["Subtitled"; 2]).await;
+    let (paged_season, paged) = show_of(&app, &admin, "Subtitled Too", TVDB_ID + 1, &["Paged"]).await;
     app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
     wait_analyzed(&app, 2).await;
 
     // People still speak in the first one's credits: Skip Credits and Up Next
     // would cut its end off. Its intro stays, and Pley looked for its credits.
-    let found = markers(&app, &admin, episodes["Episode 1"], 1).await;
-    assert_eq!(found.iter().map(|m| summary(m).0).collect::<Vec<_>>(), ["intro"]);
-    assert!(fingerprints.load(Ordering::SeqCst) > 0, "the audio is compared instead");
+    assert_eq!(kinds(&app, &admin, episodes[0], 1).await, ["intro"]);
+    assert!(transcoder.fingerprints.load(Ordering::SeqCst) > 0, "the audio is compared instead");
     // The other one's hold.
-    let found = markers(&app, &admin, episodes["Episode 2"], 2).await;
+    let found = markers(&app, &admin, episodes[1], 2).await;
     assert_eq!(summary(&found[1]).0, "credits");
     assert_eq!(found[1]["start_ms"], CREDITS_START_MS);
+
+    // Where their first page shows, once people don't speak on, they begin.
+    app.post(&format!("/api/items/{paged_season}/analyze"), &admin, json!({})).await;
+    let found = markers(&app, &admin, paged[0], 2).await;
+    assert_eq!((&found[1]["start_ms"], &found[1]["end_ms"]), (&json!(PAGE_MS), &json!(DURATION_MS)));
 }
 
 #[tokio::test]
-async fn an_episode_playing_gets_its_intro_before_the_credits_are_checked() {
-    let (app, _, admin) = world(true).await;
-    app.media_file(&format!("tv/Subtitled (2020) [tvdbid-{TVDB_ID}]/Season 01/Stuck - S01E01.mkv"), 1024);
-    let tv = app.library(&admin, "TV", "shows", "tv").await;
-    let show = app.ids(tv, &admin).await["Subtitled"];
-    let season = app.children(show, &admin).await["Season 1"];
-    let episode = app.children(season, &admin).await["Episode 1"];
-    let play = json!({"item_id": episode, "caps": {}, "mode": "direct", "client_id": "tv"});
-    let reply = app.post("/api/playback", &admin, play).await;
-    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+async fn short_credits_begin_where_the_seasons_episodes_stop_speaking() {
+    let (app, introdb, _, admin) = world_with(false, true).await;
+    introdb.short_credits.store(true, Ordering::SeqCst);
+    let (season, episodes) = show_of(&app, &admin, "Subtitled", TVDB_ID, &["Short"; 4]).await;
+    app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+    wait_analyzed(&app, 4).await;
 
-    // Its credits wait for its subtitles, and aren't shown unchecked.
-    let found = markers(&app, &admin, episode, 1).await;
-    assert_eq!(found.iter().map(|m| summary(m).0).collect::<Vec<_>>(), ["intro"]);
+    // The last line of the second one, over 30 s after the start TheIntroDB
+    // has for all of them, is over 8 s before the end. The others stop sooner,
+    // the fourth before that start: their stories end without a word.
+    for episode in episodes {
+        let found = markers(&app, &admin, episode, 2).await;
+        assert_eq!((&found[1]["start_ms"], &found[1]["end_ms"]), (&json!(472_000), &json!(DURATION_MS)));
+    }
+}
+
+#[tokio::test]
+async fn credits_an_older_version_took_as_they_were_are_checked() {
+    let (app, stand, admin) = world(true).await;
+    let (_, episodes) = show_of(&app, &admin, "Subtitled", TVDB_ID, &["Subtitled"; 2]).await;
+    app.state.markers.enqueue_all().await;
+    wait_analyzed(&app, 2).await;
+    stand.known.store(false, Ordering::SeqCst);
+    show_of(&app, &admin, "Unknown", TVDB_ID + 1, &["Other"]).await;
+    app.state.markers.enqueue_all().await;
+    wait_analyzed(&app, 3).await;
+    let db = &app.state.db;
+    sqlx::query(
+        "INSERT INTO markers (file_id, kind, start_ms, end_ms, source, created_at)
+         SELECT id, 'credits', ?, duration_ms, 'introdb', 0 FROM media_files WHERE item_id = ?",
+    )
+    .bind(CREDITS_START_MS)
+    .bind(episodes[0])
+    .execute(&db.write)
+    .await
+    .unwrap();
+    assert_eq!(kinds(&app, &admin, episodes[0], 2).await, ["intro", "credits"]);
+
+    // The upgrade has only the seasons with such credits looked at again, and
+    // shows none unchecked until then.
+    sqlx::raw_sql(include_str!("../migrations/0094_recheck_introdb_credits.sql")).execute(&db.write).await.unwrap();
+    assert_eq!(analyzed(&app).await, 1);
+    for episode in &episodes {
+        assert_eq!(kinds(&app, &admin, *episode, 1).await, ["intro"]);
+    }
+    app.state.markers.enqueue_all().await;
+    wait_analyzed(&app, 3).await;
+    assert_eq!(kinds(&app, &admin, episodes[0], 1).await, ["intro"]);
+    assert_eq!(kinds(&app, &admin, episodes[1], 2).await, ["intro", "credits"]);
+}
+
+#[tokio::test]
+async fn what_plays_gets_what_is_known_before_the_credits_are_checked() {
+    let (app, _, admin) = world(true).await;
+    let (_, episodes) = show_of(&app, &admin, "Subtitled", TVDB_ID, &["Stuck", "Chaptered"]).await;
+    play(&app, &admin, episodes[0], "tv").await;
+    play(&app, &admin, episodes[1], "phone").await;
+
+    // TheIntroDB's credits wait for the subtitles, and aren't shown unchecked;
+    // those the other file's chapters name need no check.
+    assert_eq!(kinds(&app, &admin, episodes[0], 1).await, ["intro"]);
+    assert_eq!(kinds(&app, &admin, episodes[1], 2).await, ["intro", "credits"]);
+    assert_eq!(analyzed(&app).await, 0, "looked at again if the check never ends");
+}
+
+#[tokio::test]
+async fn an_intro_missing_from_what_plays_is_looked_for_before_the_credits_are_checked() {
+    let (app, stand, transcoder, admin) = world_with(true, true).await;
+    stand.no_intros.store(true, Ordering::SeqCst);
+    let (_, episodes) = show_of(&app, &admin, "Subtitled", TVDB_ID, &["Stuck", "Subtitled"]).await;
+    play(&app, &admin, episodes[1], "tv").await;
+    for _ in 0..500 {
+        if transcoder.fingerprints.load(Ordering::SeqCst) > 0 {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!("the audio waits for the other episode's credits");
+}
+
+#[tokio::test]
+async fn a_season_waiting_for_a_transcode_lets_the_others_watched_go_first() {
+    let (app, _, transcoder, admin) = world_with(false, true).await;
+    let (_, waiting) = show_of(&app, &admin, "Subtitled", TVDB_ID, &["Subtitled"; 2]).await;
+    let (_, other) = show_of(&app, &admin, "Other", TVDB_ID + 1, &["Other"]).await;
+    transcoder.transcoding.store(1, Ordering::SeqCst);
+    play(&app, &admin, waiting[1], "tv").await;
+    assert_eq!(kinds(&app, &admin, waiting[1], 1).await, ["intro"]);
+    // Nothing of this one has to be read.
+    play(&app, &admin, other[0], "phone").await;
+    assert_eq!(kinds(&app, &admin, other[0], 2).await, ["intro", "credits"]);
+    assert_eq!(kinds(&app, &admin, waiting[1], 1).await, ["intro"], "still to be checked");
+
+    transcoder.transcoding.store(0, Ordering::SeqCst);
+    assert_eq!(kinds(&app, &admin, waiting[1], 2).await, ["intro", "credits"]);
+}
+
+#[tokio::test]
+async fn credits_are_checked_once_the_transcoder_is_back() {
+    let (app, stand, transcoder, admin) = world_with(false, true).await;
+    let (season, episodes) = show_of(&app, &admin, "Subtitled", TVDB_ID, &["Subtitled"; 2]).await;
+    // Looked for again at once rather than 15 s later.
+    transcoder.away.store(true, Ordering::SeqCst);
+    app.state.transcoder.start();
+    until("the transcoder is away", || !app.state.transcoder.is_available()).await;
+    app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+    until("TheIntroDB is asked", || stand.requests.lock().len() >= 2).await;
+    // What needs no check is there; nothing is recorded unchecked.
+    assert_eq!(kinds(&app, &admin, episodes[1], 1).await, ["intro"]);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(analyzed(&app).await, 0);
+
+    transcoder.away.store(false, Ordering::SeqCst);
+    app.state.transcoder.start();
+    assert!(app.state.transcoder.wait_ready(Duration::from_secs(10)).await);
+    app.state.markers.enqueue_all().await;
+    wait_analyzed(&app, 2).await;
+    assert_eq!(kinds(&app, &admin, episodes[0], 1).await, ["intro"]);
+    assert_eq!(kinds(&app, &admin, episodes[1], 2).await, ["intro", "credits"]);
+}
+
+#[tokio::test]
+async fn credits_are_checked_once_the_drive_is_back() {
+    let (app, _, transcoder, admin) = world_with(false, true).await;
+    transcoder.drive_away.store(true, Ordering::SeqCst);
+    let (_, episodes) = show_of(&app, &admin, "Subtitled", TVDB_ID, &["Subtitled"; 2]).await;
+    app.state.markers.enqueue_all().await;
+    wait_analyzed(&app, 2).await;
+    // What needs no check is there.
+    assert_eq!(kinds(&app, &admin, episodes[1], 1).await, ["intro"]);
+
+    transcoder.drive_away.store(false, Ordering::SeqCst);
+    app.state.markers.enqueue_all().await;
+    assert_eq!(kinds(&app, &admin, episodes[1], 2).await, ["intro", "credits"]);
+    assert_eq!(kinds(&app, &admin, episodes[0], 1).await, ["intro"]);
+}
+
+#[tokio::test]
+async fn a_file_that_goes_away_doesnt_hold_its_season_back() {
+    let (app, _, transcoder, admin) = world_with(true, false).await;
+    show_of(&app, &admin, "Other", TVDB_ID, &["Other"; 2]).await;
+    // Once their audio is compared, their pictures can't be read.
+    transcoder.drive_away.store(true, Ordering::SeqCst);
+    app.state.markers.enqueue_all().await;
+    wait_analyzed(&app, 2).await;
+    assert!(transcoder.read.load(Ordering::SeqCst) > 0);
 }
 
 #[tokio::test]
@@ -420,6 +650,43 @@ async fn an_answer_of_none_is_asked_again_a_month_later() {
 }
 
 #[tokio::test]
+async fn an_answer_newer_than_its_analysis_is_used() {
+    let (app, _, admin) = world(false).await;
+    let (_, episode) = only_episode(&app, &admin).await;
+    app.post(&format!("/api/items/{episode}/analyze"), &admin, json!({})).await;
+    wait_analyzed(&app, 1).await;
+
+    // An analysis asked again, then was put off before it stored anything.
+    sqlx::query("UPDATE introdb_lookups SET status = 'found', credits_start_ms = ?, fetched_at = fetched_at + 1")
+        .bind(CREDITS_START_MS)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    app.state.markers.enqueue_all().await;
+    assert_eq!(kinds(&app, &admin, episode, 1).await, ["credits"]);
+}
+
+#[tokio::test]
+async fn what_it_answered_before_serves_while_it_is_down() {
+    let (app, stand, admin) = world(true).await;
+    let (_, episode) = only_episode(&app, &admin).await;
+    app.post(&format!("/api/items/{episode}/analyze"), &admin, json!({})).await;
+    assert_eq!(kinds(&app, &admin, episode, 2).await, ["intro", "credits"]);
+
+    stand.down.store(true, Ordering::SeqCst);
+    for sql in [
+        "UPDATE introdb_lookups SET fetched_at = fetched_at - 31 * 24 * 60 * 60",
+        "DELETE FROM markers",
+        "DELETE FROM marker_analysis",
+    ] {
+        sqlx::query(sql).execute(&app.state.db.write).await.unwrap();
+    }
+    app.state.markers.enqueue_all().await;
+    assert_eq!(kinds(&app, &admin, episode, 2).await, ["intro", "credits"]);
+    assert_eq!(stand.requests.lock().len(), 2, "asked again first");
+}
+
+#[tokio::test]
 async fn a_show_given_its_ids_later_or_matched_again_is_asked_again() {
     let (app, stand, admin) = world(true).await;
     app.media_file("tv/Show (2020)/Season 01/Show - S01E01.mkv", 1024);
@@ -455,12 +722,20 @@ async fn a_show_given_its_ids_later_or_matched_again_is_asked_again() {
     assert!(asked[1].starts_with(&format!("/v4/media?tvdb_id={}&", TVDB_ID + 1)), "{}", asked[1]);
 }
 
+async fn until(what: &str, done: impl Fn() -> bool) {
+    for _ in 0..1000 {
+        if done() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!("not within 20 s: {what}");
+}
+
 /// Wait until the background worker recorded `count` analyses.
 async fn wait_analyzed(app: &TestApp, count: i64) {
     for _ in 0..1000 {
-        let done: i64 =
-            sqlx::query_scalar("SELECT count(*) FROM marker_analysis").fetch_one(&app.state.db.read).await.unwrap();
-        if done >= count && app.state.markers.status().is_none() {
+        if analyzed(app).await >= count && app.state.markers.status().is_none() {
             return;
         }
         tokio::time::sleep(Duration::from_millis(20)).await;

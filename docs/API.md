@@ -3407,24 +3407,37 @@ Markers come from four sources, in the order they are asked:
    which a season holding one episode or a show whose intro changes every
    week needs, and it is asked before any fingerprint work: a season whose
    answers hold is never fingerprinted. Its times are the episode's rather
-   than the file's, so a different cut's may be a little off, and a segment
+   than the file's, so a different cut's may be a little off. A segment
    outside TheIntroDB's own limits (an intro of 5 s to 5 minutes, credits of
-   5 s or more) or outside the file is dropped. An intro it gives without a
-   start begins the file, and credits without an end run to the end of it.
-   Credits it starts before the episode is over are dropped, and looked for
-   below as if it had none: those with three or more lines spoken in them, by
-   the file's own subtitles (a full embedded text track, of which only that
-   part is read), not counting lines other episodes have there too: a song's
-   words. A start that three or more episodes of a season share goes for
-   all of them when most of those with subtitles are spoken through, or when
-   none has any and it is a whole second (a guess), and for a file over 15 s
-   longer or shorter than the others.
+   5 s or more) or outside the file is dropped, and so are credits that start
+   in the first half of the file or over 10 minutes before its end. An intro
+   without a start begins the file, and credits without an end run to the
+   end of it.
+   Credits it starts before the episode is over are corrected. Those have
+   three or more sentences spoken in their first 30 s (in all of them, when
+   they last 45 s or less), by the file's own subtitles (a full embedded text
+   track). A line without a mark at its end doesn't count, nor one other
+   episodes have there too: both are mostly a song's words. A start that
+   three or more episodes of a season share is early for all of them when at
+   least two, and most of those whose subtitles tell, are spoken through, or
+   when no subtitles say otherwise and it is a whole second that leaves over
+   a twentieth of the episode (a guess), and for a file over 15 s longer than
+   the others.
+   Early credits begin at the first text on black there that people don't
+   speak on after. Without such text, those of 45 s or less begin after the
+   last line, and last no longer than nobody speaks at the end of three in
+   four of the season's episodes that are spoken through (at least three): an
+   episode may end without a word. The others are dropped, and looked for
+   below as if TheIntroDB had none. While there is no transcoder to read the
+   files, the season waits for a later scan; an episode whose file isn't
+   found, as when its drive is away, goes without credits until one.
    One request a file, and the answer is kept for 30 days
    (`introdb_lookups`), so analyzing a season again asks nothing; an answer
    of none is asked again on a scan after that, as the community may have
    added the episode, and so is an episode whose show is matched again or
    gets its ids only later; offline, or while TheIntroDB says to wait, the
-   episodes keep what the chapters and the fingerprints find, and are
+   markers it gave before serve, and episodes it hasn't answered for yet
+   keep what the chapters and the fingerprints find, and are
    analyzed again after a later scan. Turning `introdb` on looks at every
    library again, so episodes analyzed without it are asked too. A `429`
    holds requests back for its `Retry-After` or `X-RateLimit-Reset`, and
@@ -3493,11 +3506,14 @@ version analyzes everything again by itself.
 
 - A season not analyzed yet goes first as soon as one of its episodes
   plays: the episodes playing first, then the rest, each followed by a
-  `library_changed` event so players pick up the markers.
+  `library_changed` event so players pick up the markers. What its chapters
+  name and TheIntroDB's intros come at once, TheIntroDB's credits once they
+  are checked.
 - Seasons an administrator asks for (`POST /api/items/{id}/analyze`) go
   next. The seasons scans find wait for library work's hours (below).
-- Nothing is analyzed while something is transcoded (a playback's or a
-  download's), not even that season.
+- No file is read while something is transcoded (a playback's or a
+  download's), not even for that season; the others that play go before it
+  meanwhile.
 - Skipped when `detect_markers` is off or the transcoder's FFmpeg lacks
   Chromaprint (chapters are still used, and TheIntroDB's times too, which
   need no fingerprints).
