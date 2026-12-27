@@ -169,8 +169,11 @@ const PAGE_BLACK: f32 = 85.0;
 const PAGE_TEXT: f32 = 60.0;
 /// …and of one on pure black, where nothing else is: a card fading in or out.
 const PAGE_FAINT_TEXT: f32 = 30.0;
-/// Pages this close together belong to the same credits.
-const PAGES_GAP_MS: i64 = 20_000;
+/// Pages this close together belong to the same credits, though a key frame
+/// between them isn't a page or is missing: FFmpeg loses one now and then when
+/// it decodes nothing else. Encoders place them up to 250 frames apart, which
+/// is 10.4 s at 24 a second.
+const PAGES_GAP_MS: i64 = 21_000;
 /// On-screen credits end at most this long before the end of the file (an
 /// after-credits scene); a dark stretch earlier is part of the episode.
 const CREDITS_NEAR_END_MS: i64 = 120_000;
@@ -2702,6 +2705,12 @@ mod tests {
             credits_from_frames(&frames, 1_800_000).map(|f| (f.start_ms, f.end_ms)),
             Some((1_740_000, 1_800_000))
         );
+
+        // Key frames as far apart as encoders place them, one of them lost.
+        let mut frames = key_frames(0, 160, |s| if s >= 100 { "page" } else { "scene" });
+        frames.iter_mut().enumerate().for_each(|(i, f)| f.ms = 1_382_920 + i as i64 * 10_427);
+        frames.remove(30);
+        assert_eq!(credits_from_frames(&frames, 1_800_000).map(|f| f.start_ms), Some(1_643_595));
 
         // Cards with black between them, some caught as they fade.
         let frames = key_frames(1_320, 1_800, |s| match s {

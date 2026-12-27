@@ -527,7 +527,7 @@ async fn credits_an_older_version_took_as_they_were_are_checked() {
 
     // The upgrade has only the seasons with such markers looked at again, and
     // shows no unchecked credits until then.
-    sqlx::raw_sql(include_str!("../migrations/0095_recheck_introdb_markers.sql")).execute(&db.write).await.unwrap();
+    sqlx::raw_sql(include_str!("../migrations/0095_recheck_markers.sql")).execute(&db.write).await.unwrap();
     assert_eq!(analyzed(&app).await, 1);
     for episode in &episodes {
         assert_eq!(kinds(&app, &admin, *episode, 1).await, ["intro"]);

@@ -3532,7 +3532,7 @@ credits follows them:
   in the 3 minutes before the credits, and nothing after them but music
   (♪, "[theme music]") and the subtitles' own credits: a sound
   ("[gunshot]") is a scene. The credits must also show as text on pure
-  black within 20 s of their start, since their music can begin over a
+  black within 21 s of their start, since their music can begin over a
   silent last shot; they then begin there. The transcoder reads the
   subtitles' cues with the key frames.
 
