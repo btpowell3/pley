@@ -162,6 +162,34 @@ fn answer(path: &str, query: &[(String, String)], added: bool) -> Option<Value> 
                    "overview": if french { "" } else { "A year later." },
                    "poster_path": null, "air_date": "2022-03-01", "episodes": episodes})
         }
+        "/search/tv" if param("query") == Some("Paper Lanterns") => json!({"results": [
+            {"id": 9003, "name": "Paper Lanterns", "original_name": "Paper Lanterns", "first_air_date": "2020-02-01",
+             "popularity": 10.0}
+        ]}),
+        "/tv/9003" => json!({
+            "name": "Paper Lanterns", "original_name": "Paper Lanterns", "overview": "A festival town.",
+            "tagline": "", "vote_average": 7.0, "first_air_date": "2020-02-01", "genres": [], "networks": [],
+            "poster_path": null, "backdrop_path": null, "external_ids": {"imdb_id": null, "tvdb_id": null},
+            "content_ratings": {"results": []}, "aggregate_credits": {"cast": []}, "created_by": []
+        }),
+        // One of its crew is a credit without its person: no id, no name.
+        "/tv/9003/season/1" => json!({
+            "name": "Season 1", "overview": "The first festival.", "poster_path": null, "air_date": "2020-02-01",
+            "episodes": [{
+                "episode_number": 1, "name": "First Light", "overview": "The lanterns are lit.",
+                "air_date": "2020-02-01", "still_path": null, "vote_average": 7.0,
+                "crew": [
+                    {"job": "Animation Supervisor", "department": "Visual Effects",
+                     "person_id": "60206a3d263462003cf6e516", "credit_id": "6aeee36f92a11b44d732070f"},
+                    {"id": 13, "name": "Ines Varga", "job": "Director", "department": "Directing", "profile_path": null}
+                ],
+                "guest_stars": [{"id": 14, "name": "Tom Asher", "character": "The Mayor", "profile_path": null, "order": 0}]
+            }]
+        }),
+        "/tv/9003/season/2" => json!({
+            "name": "Season 2", "overview": "", "poster_path": null, "air_date": "2021-02-01",
+            "episodes": [episode(1, "Rain on Paper")]
+        }),
         "/configuration" => json!({"images": {"secure_base_url": "https://image.tmdb.org/t/p/"}}),
         "/search/movie" => json!({"results": match param("query") {
             // The most popular result is not the right one.
@@ -874,6 +902,34 @@ async fn untranslated_episodes_are_described_in_english() {
     assert_eq!(in_english("/tv/9002/season/2"), 1);
     assert_eq!(in_english("/tv/9002/season/1"), 0, "a translated season is asked for once");
     assert!(!tmdb.requested("/tv/9002/season/1").is_empty());
+}
+
+/// A crew credit TMDB has without its person is left out: the season it is in
+/// and the seasons after it are described all the same.
+#[tokio::test]
+async fn a_credit_without_its_person_is_left_out() {
+    let (app, _, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    for file in ["Season 01/Paper Lanterns - S01E01.mkv", "Season 02/Paper Lanterns - S02E01.mkv"] {
+        app.media_file(&format!("tv/Paper Lanterns (2020)/{file}"), 1024);
+    }
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["Paper Lanterns"];
+    let seasons = app.children(show, &admin).await;
+    let detail = async |id: i64| app.get(&format!("/api/items/{id}"), &admin).await.body;
+
+    assert_eq!(detail(seasons["Season 1"]).await["summary"], json!("The first festival."));
+    let episode = detail(app.children(seasons["Season 1"], &admin).await["First Light"]).await;
+    assert_eq!(episode["summary"], json!("The lanterns are lit."));
+    assert_eq!(episode["cast"][0]["name"], json!("Tom Asher"));
+    assert_eq!(episode["crew"].as_array().unwrap().len(), 1);
+    assert_eq!(episode["crew"][0]["name"], json!("Ines Varga"));
+    let later = detail(app.children(seasons["Season 2"], &admin).await["Rain on Paper"]).await;
+    assert_eq!(later["summary"], json!("Rain on Paper, told."));
+
+    // Fix Match fetches the show at once, and says when that failed.
+    let matched = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9003})).await;
+    assert_eq!(matched.status, StatusCode::OK, "{:?}", matched.body);
 }
 
 /// An episode whose file name gives no number is numbered by its title, and

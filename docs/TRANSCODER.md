@@ -580,7 +580,8 @@ A live channel (IPTV) is made from an MPEG-TS stream that the caller sends as
 it comes, as the chunked body of `PUT /v1/live/{id}/input`. FFmpeg reads it
 from its standard input: the caller holds the one connection to the channel
 (which IPTV providers count), and the transcoder needn't reach the provider.
-One input at a time; a second is `400`.
+One input at a time; a second is `400`. A channel that comes otherwise is made
+MPEG-TS by the caller first: the server does it for HLS in fragmented MP4.
 
 `LiveRequest`:
 

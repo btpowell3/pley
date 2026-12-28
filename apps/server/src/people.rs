@@ -5,7 +5,8 @@
 
 use std::collections::HashMap;
 
-use serde::{Deserialize, Serialize};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Deserializer, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::catalog::{self, ItemSummary};
@@ -21,12 +22,25 @@ const MAX_PRODUCERS: usize = 6;
 
 // ------------------------------------------------------------------ TMDB
 
+/// A list of TMDB's credits without those that can't be read. A few lack
+/// their person's id and name, and one of them must not cost a title, or a
+/// whole season, the rest of its metadata.
+pub(crate) fn whole_credits<'de, D: Deserializer<'de>, T: DeserializeOwned>(
+    deserializer: D,
+) -> Result<Vec<T>, D::Error> {
+    let listed = Option::<Vec<serde_json::Value>>::deserialize(deserializer)?.unwrap_or_default();
+    let read = |credit| {
+        serde_json::from_value(credit).inspect_err(|err| tracing::debug!("a credit from TMDB left out: {err}")).ok()
+    };
+    Ok(listed.into_iter().filter_map(read).collect())
+}
+
 /// `credits` of a movie (`append_to_response=credits`).
 #[derive(Debug, Default, Deserialize)]
 pub struct Credits {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "whole_credits")]
     pub cast: Vec<CastCredit>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "whole_credits")]
     pub crew: Vec<CrewCredit>,
 }
 
@@ -55,7 +69,7 @@ pub struct CrewCredit {
 /// they played.
 #[derive(Debug, Default, Deserialize)]
 pub struct AggregateCredits {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "whole_credits")]
     pub cast: Vec<AggregateCast>,
 }
 
@@ -592,6 +606,32 @@ mod tests {
                 (12, Role::Producer, None),
             ]
         );
+    }
+
+    #[test]
+    fn credits_without_their_person_are_left_out() {
+        let credits: Credits = serde_json::from_value(serde_json::json!({
+            "cast": [
+                {"character": "Nobody", "credit_id": "a", "order": 0},
+                {"id": 1, "name": "Keanu Reeves", "character": "Neo", "order": 1},
+            ],
+            "crew": [
+                {"job": "Director", "department": "Directing", "person_id": "b", "credit_id": "b"},
+                {"id": null, "name": null, "job": "Director", "department": "Directing"},
+                {"id": 11, "name": "Lana Wachowski", "job": "Director", "department": "Directing"},
+            ],
+        }))
+        .unwrap();
+        assert_eq!(movie_credits(&credits).iter().map(tmdb).collect::<Vec<_>>(), [1, 11]);
+
+        let credits: AggregateCredits = serde_json::from_value(serde_json::json!({
+            "cast": [{"roles": [], "order": 0}, {"id": 1, "name": "Bryan Cranston", "roles": [], "order": 1}],
+        }))
+        .unwrap();
+        assert_eq!(show_credits(&credits, &[]).iter().map(tmdb).collect::<Vec<_>>(), [1]);
+
+        let none: Credits = serde_json::from_value(serde_json::json!({"cast": null})).unwrap();
+        assert!(movie_credits(&none).is_empty());
     }
 
     #[test]

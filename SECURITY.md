@@ -693,7 +693,8 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   headers say, and refused past it: 32 MiB from TMDB, 16 MiB from TheTVDB,
   TVmaze, MusicBrainz, fanart.tv and the audiobooks' sources, 4 MiB from
   OpenSubtitles' API. So is the HLS playlist a Live TV channel's stream
-  comes as, at 2 MiB.
+  comes as, at 2 MiB. Its segments in fragmented MP4 are read up to 64 MiB,
+  and the sizes, counts and places they name are held to the bytes that came.
 - Pley's TheTVDB project key is in its code on purpose, as other
   open-source servers' keys are in theirs: it reads TheTVDB's public
   metadata and opens nothing of Pley's or its users'. It goes only to

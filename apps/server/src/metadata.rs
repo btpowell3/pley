@@ -223,14 +223,14 @@ struct TvDetails {
     external_ids: Option<ExternalIds>,
     content_ratings: Option<ContentRatings>,
     aggregate_credits: Option<people::AggregateCredits>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "people::whole_credits")]
     created_by: Vec<people::Creator>,
 }
 
 /// Just the credits of a show (backfill).
 #[derive(Deserialize)]
 struct ShowCredits {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "people::whole_credits")]
     created_by: Vec<people::Creator>,
     aggregate_credits: Option<people::AggregateCredits>,
 }
@@ -357,9 +357,9 @@ struct EpisodeDetails {
     /// Minutes.
     #[serde(default)]
     runtime: Option<i64>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "people::whole_credits")]
     crew: Vec<people::CrewCredit>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "people::whole_credits")]
     guest_stars: Vec<people::CastCredit>,
 }
 
@@ -1511,6 +1511,22 @@ mod tests {
         // Two episodes of that title: none is taken.
         assert_eq!(found(None, "The War Prayer"), None);
         assert_eq!(found(None, ""), None);
+    }
+
+    #[test]
+    fn guest_stars_and_creators_without_their_person_are_left_out() {
+        let episode: EpisodeDetails = serde_json::from_value(serde_json::json!({
+            "episode_number": 1,
+            "guest_stars": [{"character": "Nobody", "order": 0}, {"id": 4, "name": "Greg Grunberg", "order": 1}],
+        }))
+        .unwrap();
+        assert_eq!(episode.guest_stars.iter().map(|c| c.id).collect::<Vec<_>>(), [4]);
+
+        let created_by = serde_json::json!({"created_by": [{"credit_id": "a"}, {"id": 2, "name": "J. J. Abrams"}]});
+        let show: TvDetails = serde_json::from_value(created_by.clone()).unwrap();
+        assert_eq!(show.created_by.iter().map(|c| c.id).collect::<Vec<_>>(), [2]);
+        let credits: ShowCredits = serde_json::from_value(created_by).unwrap();
+        assert_eq!(credits.created_by.iter().map(|c| c.id).collect::<Vec<_>>(), [2]);
     }
 
     /// Firefly's folder holds the film Serenity too, and TMDB calls the

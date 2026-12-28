@@ -568,7 +568,7 @@ struct ContentRating {
 
 #[derive(Deserialize)]
 struct Credits {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::people::whole_credits")]
     cast: Vec<RawCast>,
 }
 
@@ -852,6 +852,17 @@ mod tests {
         assert!(anime(&[], &animation, None, &jp));
         assert!(!anime(&[], &animation, Some("en"), &["US".to_owned()]), "western animation");
         assert!(!anime(&[], &[], Some("ja"), &jp), "Japanese live action");
+    }
+
+    #[test]
+    fn cast_without_a_name_is_left_out() {
+        let movie: RawMovie = serde_json::from_value(serde_json::json!({
+            "title": "Alien",
+            "credits": {"cast": [{"character": "Nobody"}, {"name": "Sigourney Weaver", "character": "Ripley"}]},
+        }))
+        .unwrap();
+        let names: Vec<String> = movie.into_details(348, "US").cast.into_iter().map(|c| c.name).collect();
+        assert_eq!(names, ["Sigourney Weaver"]);
     }
 
     #[test]

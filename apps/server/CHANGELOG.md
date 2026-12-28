@@ -22,6 +22,7 @@ describes how they are made.
   surround sound it can't play is converted to AC-3 5.1.
 - Audio and subtitle settings changed in a Jellyfin app are saved, and
   Jellyfin apps start titles with the languages you chose.
+- Live TV channels that come as HLS in fragmented MP4 play and record.
 
 ### Changed
 
@@ -53,6 +54,8 @@ describes how they are made.
 - Drawings and notes in ASS subtitles no longer show as text.
 - Live TV channels whose sound comes in pieces of another length than their
   picture no longer have it seconds late.
+- Live TV channels whose sound comes apart from their picture no longer fail
+  to start at times when someone is already watching or recording them.
 - A copy, show or album that becomes a title of its own, because it was split
   off, renamed or tagged anew, keeps the labels and the age rating you set
   that hide it from a profile.
@@ -61,6 +64,8 @@ describes how they are made.
 - Signing in again in a browser ends its earlier session, which stayed in
   the list of devices.
 - A damaged WebP picture can no longer make the server run out of memory.
+- Movies, shows and seasons get their details from TMDB even when an entry
+  in their cast or crew there is incomplete.
 
 ## [0.1.34] - 2026-12-23
 

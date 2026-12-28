@@ -4986,7 +4986,7 @@ Live TV from an account, disabling it or deleting it
 | PUT | `/api/live/channels/{id}/favorite` | `play` | `204` |
 | DELETE | `/api/live/channels/{id}/favorite` | `play` | `204` |
 | POST | `/api/live/channels/{id}/watch` | `play` | optional `{ client_id?, keyed_urls?, take_over?, controls?, device_name?, device_kind? }` → `{ session_id, url, kind: "hls", channel: LiveChannel }`: `url` is the channel's live HLS playlist; with `keyed_urls`, an address carrying a key of its own ([Keyed URLs](#keyed-urls)); `take_over`: see Watching, below; `controls`, `device_name` and `device_kind` as a play request's ([Remote control](#remote-control)) |
-| GET | `/api/live/channels/{id}/stream.ts` | `play` | `?client_id=&take_over=&device_kind=`: the channel's MPEG-TS (`video/mp2t`) as the provider sends it (one served as HLS: its segments, with the default audio track put in when the provider keeps it apart), for as long as it is read (VLC, Kodi, TVs that read MPEG-TS). `take_over` counts only with a token: over plain HTTP, a GET the browser's cookie signs in may be another site's link (Pley's page uses `POST …/watch`). A reader that watches by itself obeys no remote and is named from its User-Agent; `device_kind` says what it plays on ([Remote control](#remote-control)) |
+| GET | `/api/live/channels/{id}/stream.ts` | `play` | `?client_id=&take_over=&device_kind=`: the channel's MPEG-TS (`video/mp2t`) as the provider sends it (one served as HLS: its segments as one stream, see Channels served as HLS, below), for as long as it is read (VLC, Kodi, TVs that read MPEG-TS). `take_over` counts only with a token: over plain HTTP, a GET the browser's cookie signs in may be another site's link (Pley's page uses `POST …/watch`). A reader that watches by itself obeys no remote and is named from its User-Agent; `device_kind` says what it plays on ([Remote control](#remote-control)) |
 | GET | `/api/live/sessions/{session}/plan` | `play` | `SessionPlan \| null`: what the channel is and what the transcoder makes of it, waited for up to 3 s; `null` when not known in time. A player that reads MPEG-TS plays from `stream.ts` (with a client id of its own) a channel whose video and audio are copied, or one it decodes as the provider sends it (Direct Play, below). Asked again, it answers at once, with the provider's bitrate as it is now, for a player's details |
 | POST | `/api/live/sessions/{session}/smaller` | `play` | `{ smaller }`: the session's player can't show the channel's picture as big as it is made (a browser that can't decode 4K H.264). `true`: its playlist, read again, has a picture of at most 1080 lines from now, made for it alone (others watching keep theirs; its segments' addresses carry `?job=`, so a browser's cache can't mix the two), and its `plan` says so; `false`: its picture is no bigger already, or the channel isn't known to be bigger |
 | GET | `/api/live/sessions/{session}/{file}` | `play` | `index.m3u8` or a segment of a watching session; `410 session_stopped` once the session is over, with why as `message` |
@@ -5228,6 +5228,15 @@ interface LiveTuner {                  // a connection in use
   that isn't AAC is made AAC stereo. Every player of a channel reads the
   same HLS stream, made once, and only once a player asks for its
   playlist: the plan alone starts nothing.
+- **Channels served as HLS.** The provider's variant with the most bits is
+  read, with its default audio track put in when the provider keeps it
+  apart. Segments may be MPEG-TS or fragmented MP4 (`#EXT-X-MAP`); the
+  server repackages the latter as MPEG-TS, converting nothing, so players,
+  the transcoder and recordings get the same kind of stream either way.
+  That takes H.264 and HEVC, and AAC, AC-3 and E-AC-3; a variant in these
+  goes before one with more bits. Without one, other sound (Opus, FLAC) is
+  left out, and a channel in other video (AV1, VP9) doesn't play. Neither
+  does an encrypted one. Its tuner's `error` says why.
 - **Direct Play.** A player that reads MPEG-TS plays the channel from
   `stream.ts` when it decodes what the provider sends: the plan's video
   (`video_codec`, at its `bit_depth` and size) and sound (`audio_codec`),
