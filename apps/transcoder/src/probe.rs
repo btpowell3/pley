@@ -122,8 +122,9 @@ impl Prober {
     /// server keeps until the file changes: a timeout (a share whose disks
     /// sleep), ffprobe failing to start, or a file that can't be read just
     /// now (a share that dropped, permissions still to be set) is worth
-    /// another try.
-    pub async fn failure(&self, path: &Path, err: anyhow::Error) -> ApiError {
+    /// another try. Probed again to tell, it waits in line as the first probe
+    /// did (`urgent`: one a playback waits for, [`Self::probe_now`]).
+    pub async fn failure(&self, path: &Path, err: anyhow::Error, urgent: bool) -> ApiError {
         let Some(Rejected(message)) = err.downcast_ref::<Rejected>() else {
             return match err.downcast_ref::<tokio::time::error::Elapsed>() {
                 Some(_) => ApiError::Timeout(format!("{err:#}")),
@@ -134,10 +135,13 @@ impl Prober {
         if crate::source::is_remote(path) {
             return ApiError::Failed(format!("{err:#}"));
         }
+        let slots = if urgent { &self.urgent } else { &self.limiter };
         match why_unread(self.looks.clone(), path).await {
             // The file reads now, though ffprobe says that it couldn't: it
             // says so of files that end early too, whenever it is asked.
-            Ok(None) if says_unread(message) && !self.probe(path).await.is_err_and(|e| e.is::<Rejected>()) => {
+            Ok(None)
+                if says_unread(message) && !self.probe_with(path, slots).await.is_err_and(|e| e.is::<Rejected>()) =>
+            {
                 ApiError::Internal(err)
             }
             Ok(None) => ApiError::Failed(format!("{err:#}")),
@@ -1051,7 +1055,7 @@ mod tests {
         };
         let answer = async |prober: &Prober, path: &Path| {
             let err = prober.probe(path).await.unwrap_err();
-            prober.failure(path, err).await
+            prober.failure(path, err, false).await
         };
 
         let damaged = prober("movie.mkv: Invalid data found when processing input");
@@ -1059,7 +1063,7 @@ mod tests {
         // The same words, of a file the system can't give.
         let err = damaged.probe(&movie).await.unwrap_err();
         std::fs::remove_file(&movie).unwrap();
-        let gone = damaged.failure(&movie, err).await;
+        let gone = damaged.failure(&movie, err, false).await;
         assert!(matches!(gone, ApiError::Internal(_)), "{gone:?}");
         std::fs::write(&movie, vec![7; 100_000]).unwrap();
         // Or couldn't: ffprobe says so once, and has it the next time...
@@ -1080,6 +1084,12 @@ mod tests {
         assert!(once.probe(&movie).await.is_ok());
         // ...or each time, though the file reads: one that ends early.
         assert!(matches!(answer(&prober(refused), &movie).await, ApiError::Failed(_)));
+        // A playback hears that at once, whatever a scan is probing.
+        let busy = prober(refused);
+        let _scan = busy.limiter.acquire().await.unwrap();
+        let heard = async { busy.failure(&movie, busy.probe_now(&movie).await.unwrap_err(), true).await };
+        let heard = tokio::time::timeout(Duration::from_secs(30), heard).await;
+        assert!(matches!(heard, Ok(ApiError::Failed(_))), "{heard:?}");
         // Nor is ffprobe that doesn't start the file's fault.
         let mut none = prober("x");
         Arc::get_mut(&mut none.ff).unwrap().ffprobe = dir.path().join("no-ffprobe");

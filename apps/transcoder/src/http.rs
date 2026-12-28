@@ -294,7 +294,7 @@ async fn probe(State(state): Shared, Json(req): Json<ProbeRequest>) -> ApiResult
     };
     match probed {
         Ok(info) => Ok(Json((*info).clone())),
-        Err(err) => Err(state.prober.failure(path, err).await),
+        Err(err) => Err(state.prober.failure(path, err, req.urgent).await),
     }
 }
 

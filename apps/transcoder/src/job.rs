@@ -922,7 +922,7 @@ impl JobManager {
                 Ok(media) => media,
                 // Whether it's the file's trouble, or that it can't be read just now.
                 Err(e) => {
-                    return Err(match self.prober.failure(&input, e).await {
+                    return Err(match self.prober.failure(&input, e, true).await {
                         // An address may answer nothing for reasons of its own.
                         ApiError::Failed(why) if crate::source::is_remote(&input) => {
                             ApiError::Failed(format!("probe failed: {why}"))
