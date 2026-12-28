@@ -262,10 +262,9 @@ async fn set_configuration(
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
     JfUser { user, .. }: JfUser,
     path: Option<Path<String>>,
-    q: Q,
     body: Body,
 ) -> JfResult<StatusCode> {
-    jellyfin.for_the_caller(&user, path.as_ref().map(|Path(id)| id.as_str()).or(q.get("userId")))?;
+    jellyfin.for_the_caller(&user, path.as_ref().map(|Path(id)| id.as_str()))?;
     // Not what an app that saves its settings sends: nothing is cleared.
     if body.0.as_object().is_none_or(|settings| settings.is_empty()) {
         return Err(JfError::BadRequest("the body must be the user's configuration".into()));
@@ -449,10 +448,11 @@ async fn me(
 /// Plex-compatible API: activity monitors and tools that import users take
 /// people from it. Others are listed by who they are alone ([`dto_of`]),
 /// and a disabled account not at all: it can't sign in or play, and an
-/// administrator may have disabled it to keep it out of sight. They go by
-/// id, as `/accounts` lists them: Pley's order, managed profiles last and
-/// the rest by display name, would tell which are children's profiles and
-/// hint at names the list doesn't give.
+/// administrator may have disabled it to keep it out of sight. The caller
+/// comes first, as some tools take the first account for the token's and ask
+/// for its titles. The others go by id, as `/accounts` lists them: Pley's
+/// order, managed profiles last and the rest by display name, would tell
+/// which are children's profiles and hint at names the list doesn't give.
 async fn users(
     State(state): State<AppState>,
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
@@ -463,7 +463,7 @@ async fn users(
     }
     let mut accounts: Vec<_> =
         crate::accounts::users(&state.db).await?.into_iter().filter(|account| !account.disabled).collect();
-    accounts.sort_by_key(|account| account.id);
+    accounts.sort_by_key(|account| (account.id != user.id, account.id));
     if !accounts.iter().any(|account| account.id == user.id) {
         return Err(JfError::Unauthorized);
     }

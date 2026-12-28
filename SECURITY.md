@@ -349,7 +349,8 @@ other apps (`pley_ct_…`), never with a session's
   editing metadata, and one with `activity` for everyone's sessions and
   accounts: it lists other accounts, but not disabled ones, by username,
   id and picture alone, and only to such a token. Any other user id in a
-  path must be the caller's own, and a playlist is its owner's alone. A picture it is sent to fetch
+  path or a query must be the caller's own (media and pictures don't look
+  at one in a query), and a playlist is its owner's alone. A picture it is sent to fetch
   must be on one of the hosts Pley takes pictures from, as on the
   Plex-compatible API.
 - A token may be limited to addresses and networks (or the home network).

@@ -121,7 +121,7 @@ async fn create_playlist(
     q: Q,
     body: Body,
 ) -> JfResult<Json<Created>> {
-    jellyfin.for_the_caller(&user, body.str("UserId").or(q.get("userId")))?;
+    jellyfin.for_the_caller(&user, body.str("UserId"))?;
     not_shared(&jellyfin, &user, &body)?;
     let title = name_of(body.str("Name").or(q.get("name")), "a playlist")?;
     let items = ids_of(&jellyfin, Kind::Item, &body, &q, "ids")?;
@@ -202,7 +202,6 @@ pub(super) async fn add_to_playlist(
     q: Q,
 ) -> JfResult<StatusCode> {
     let none = Body(serde_json::Value::Null);
-    jellyfin.for_the_caller(&user, q.get("userId"))?;
     let (id, playlist, before) = own_playlist(&state, &jellyfin, &user, &id).await?;
     not_smart(&playlist)?;
     let items = ids_of(&jellyfin, Kind::Item, &none, &q, "ids")?;

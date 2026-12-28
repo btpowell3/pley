@@ -64,8 +64,8 @@ describes how they are made.
   screensavers do, get only those.
 - Titles that sync tools such as CrossWatch mark watched through the
   Jellyfin-compatible API keep the date they were watched, instead of the
-  time of the sync. A change for another account than the tool's token gets
-  an error, instead of being made to the token's own account.
+  time of the sync. A tool that asks for another account than its token's
+  gets an error, instead of that token's own titles.
 - Marking a show or a season watched keeps the dates of the episodes that
   were watched already.
 - Signing in again in a browser ends its earlier session, which stayed in

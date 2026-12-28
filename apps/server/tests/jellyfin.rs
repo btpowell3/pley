@@ -1476,6 +1476,72 @@ async fn a_user_id_in_a_path_is_the_callers_own() {
     }
 }
 
+#[tokio::test]
+async fn a_user_id_in_a_query_is_the_callers_own() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let (bob, _) = app.user(admin, "bob", json!({"all_libraries": true})).await;
+    let (mine, bobs) = (app.jf_user(admin).await, app.jf_user(&bob).await);
+    let (film, show) = (app.jf_item(w.film), app.jf_item(w.show));
+    let made = app.jf(Method::POST, "/Playlists", admin, Some(json!({"Name": "Mix", "Ids": [film]}))).await;
+    let playlist = made.body["Id"].as_str().unwrap().to_owned();
+    let mut reads: Vec<String> = [
+        "/Items?Recursive=true&IncludeItemTypes=Movie&IsPlayed=true",
+        "/Items/Latest?",
+        "/Items/Suggestions?",
+        "/Items/Filters?",
+        "/Items/Filters2?",
+        "/UserItems/Resume?",
+        "/UserViews?",
+        "/UserViews/GroupingOptions?",
+        "/Shows/NextUp?",
+        "/Artists?",
+        "/Artists/AlbumArtists?",
+        "/Genres?",
+        "/MusicGenres?",
+        "/Studios?",
+        "/Years?",
+        "/Persons?searchTerm=a",
+        "/Search/Hints?searchTerm=alpha",
+    ]
+    .map(str::to_owned)
+    .into();
+    for end in ["", "/Similar", "/LocalTrailers", "/SpecialFeatures", "/Ancestors", "/PlaybackInfo"] {
+        reads.push(format!("/Items/{film}{end}?"));
+    }
+    reads.push(format!("/UserItems/{film}/UserData?"));
+    reads.push(format!("/Shows/{show}/Seasons?"));
+    reads.push(format!("/Shows/{show}/Episodes?"));
+    reads.push(format!("/Playlists/{playlist}/Items?"));
+
+    // Another account's is refused, and says why, rather than answered with
+    // the caller's own titles and watch state: a monitor's token too, which
+    // `/Users` lists every account to.
+    let monitor = app.compatibility_token(admin, "activity").await;
+    for (token, id) in [(admin, bobs.as_str()), (admin, "someone"), (&monitor, &bobs)] {
+        for read in &reads {
+            for name in ["userId", "UserId", "%75serId"] {
+                let refused = app.jf(Method::GET, &format!("{read}&{name}={id}"), token, None).await;
+                assert_eq!(refused.status, StatusCode::FORBIDDEN, "{read}&{name}={id}: {}", refused.text());
+                let why = "userId is not this token's account; use a token made on that account";
+                assert_eq!(refused.text(), why, "{read}");
+            }
+        }
+    }
+
+    // The caller's own, however it is written, and none.
+    let dashed = format!("{}-{}-{}-{}-{}", &mine[..8], &mine[8..12], &mine[12..16], &mine[16..20], &mine[20..]);
+    for id in [mine.as_str(), &dashed, "", "00000000000000000000000000000000"] {
+        for read in &reads {
+            let answered = app.jf(Method::GET, &format!("{read}&UserId={id}"), admin, None).await;
+            assert_eq!(answered.status, StatusCode::OK, "{read}&UserId={id}: {}", answered.text());
+        }
+    }
+    // Anyone's picture is asked for by its account.
+    let picture = app.jf(Method::GET, &format!("/UserImage?userId={bobs}"), admin, None).await;
+    assert_eq!(picture.status, StatusCode::NOT_FOUND, "bob has none: {}", picture.text());
+}
+
 /// Jellyfin's socket on a real port, for `token`.
 async fn socket(
     app: &TestApp,
@@ -1746,6 +1812,14 @@ async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() 
     // By id, as made, not by display name with managed profiles last.
     let ids: Vec<&Value> = users.iter().map(|u| &u["Id"]).collect();
     assert_eq!(ids, [&json!(mine), &json!(kids), &json!(bobs)]);
+    // The token's own account comes first, whoever made theirs before: some
+    // tools take the first for the token's, and ask for its titles.
+    let bobs_monitor = app.compatibility_token(&bob, "activity").await;
+    let listed = app.jf(Method::GET, "/Users", &bobs_monitor, None).await;
+    let ids: Vec<&str> = listed.body.as_array().unwrap().iter().map(|u| u["Id"].as_str().unwrap()).collect();
+    assert_eq!(ids, [&bobs, &mine, &kids]);
+    let first = app.jf(Method::GET, &format!("/Items/Latest?userId={}", ids[0]), &bobs_monitor, None).await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.text());
     let plex = app.plex_json("/accounts", &monitor).await;
     let plex_names: HashSet<&str> =
         plex["Account"].as_array().unwrap().iter().map(|a| a["name"].as_str().unwrap()).collect();

@@ -266,6 +266,8 @@ pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
                         b.flag()?;
                         picture.profile = Some(b.read(3)?);
                         picture.level = Some(b.read(4)?);
+                        // What each picture says of itself isn't asked: broadcasts change it within a
+                        // stream, whose format stays the same.
                         picture.interlaced = !b.flag()?;
                         b.skip(2)?;
                         picture.width |= b.read(2)? << 12;
@@ -278,11 +280,6 @@ pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
                             picture.color.transfer = b.read(8)? as u8;
                             picture.color.matrix = b.read(8)? as u8;
                         }
-                    }
-                    // Of a picture shown whole, the way it was coded says nothing.
-                    8 if picture.interlaced => {
-                        b.skip(16 + 2 + 2 + 7 + 1)?;
-                        picture.interlaced = !b.flag()?;
                     }
                     _ => {}
                 }
@@ -516,4 +513,39 @@ fn vc1_display(b: &mut Bits, picture: &mut Picture) -> Option<()> {
         picture.color.matrix = b.read(8)? as u8;
     }
     Some(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The headers before a 720x576 picture's slices, its coding extension as given, in a sequence
+    /// of whole pictures only (`progressive`) or not.
+    fn headers(progressive: bool, coding: &[u8]) -> Vec<u8> {
+        let mut data = vec![0, 0, 1, 0xB3, 0x2D, 0x02, 0x40, 0x33, 0xFF, 0xFF, 0xE0, 0x18];
+        data.extend([0, 0, 1, 0xB5, 0x14, if progressive { 0x8A } else { 0x82 }, 0, 1, 0, 0]);
+        data.extend([0, 0, 1, 0, 0, 0x0F, 0xFF, 0xF8, 0, 0, 1, 0xB5]);
+        data.extend_from_slice(coding);
+        data
+    }
+
+    /// Pictures of fields and whole ones, as a channel sends them by turns, are one format, or the
+    /// player would start again at each change. The extension of a picture of fields ends in zeros.
+    #[test]
+    fn an_mpeg2_stream_of_fields_and_whole_pictures_is_one_format() {
+        let slice = [0, 0, 1, 1, 0x0B, 0xFC];
+        let codings: [&[u8]; 4] = [
+            &[0x8F, 0xFF, 0xF3, 0x80, 0],
+            &[0x8F, 0xFF, 0xF3, 0, 0],
+            &[0x8F, 0xFF, 0xF3, 0x80, 0, 0, 0],
+            &[0x8F, 0xFF, 0xF3, 0x81, 0x80],
+        ];
+        for coding in codings {
+            for (progressive, interlaced) in [(false, true), (true, false)] {
+                let picture = mpeg2(&[&headers(progressive, coding)[..], &slice].concat()).expect("a picture");
+                assert_eq!((picture.width, picture.height, picture.fps), (720, 576, Some((25, 1))));
+                assert_eq!(picture.interlaced, interlaced, "{coding:02X?}");
+            }
+        }
+    }
 }

@@ -56,6 +56,8 @@ pub const PRODUCT: &str = "Jellyfin Server";
 pub enum JfError {
     Unauthorized,
     Forbidden,
+    /// A `userId` that is another account's (`403`).
+    NotTheCaller,
     NotFound,
     BadRequest(String),
     Unavailable(String),
@@ -111,6 +113,9 @@ impl IntoResponse for JfError {
         let (status, detail) = match self {
             JfError::Unauthorized => (StatusCode::UNAUTHORIZED, String::new()),
             JfError::Forbidden => (StatusCode::FORBIDDEN, String::new()),
+            JfError::NotTheCaller => {
+                (StatusCode::FORBIDDEN, "userId is not this token's account; use a token made on that account".into())
+            }
             JfError::NotFound => (StatusCode::NOT_FOUND, String::new()),
             JfError::BadRequest(m) => (StatusCode::BAD_REQUEST, m),
             JfError::Unavailable(m) => (StatusCode::SERVICE_UNAVAILABLE, m),
@@ -276,6 +281,10 @@ fn query_value(query: Option<&str>, names: &[&str]) -> Option<String> {
 /// The caller: a token for other apps, which is the only kind this API
 /// takes. Pley's own (a session's, an app's) are refused, so a client given
 /// one can't reach Pley's own API through it.
+///
+/// A `userId` in the query must be the caller's, whatever is asked for:
+/// tools that go through a server's accounts with one token would take the
+/// caller's titles and watch state for everyone's.
 pub struct JfUser {
     pub user: AuthUser,
     pub client: Client,
@@ -295,6 +304,11 @@ impl FromRequestParts<AppState> for JfUser {
         let used = UsedFrom { ip, user_agent };
         let user = state.auth.validate_compatibility(&token, Some(&used)).await.ok_or(JfError::Unauthorized)?;
         crate::traffic::name(&parts.extensions, &user.username, || client.shown_device().unwrap_or_default());
+        let jellyfin = parts.extensions.get::<Arc<Jellyfin>>().cloned();
+        let jellyfin = jellyfin.ok_or_else(|| anyhow::anyhow!("the API's ids are not at hand"))?;
+        // Read as the endpoints read it, so that none sees another one.
+        let query = Q::from_request_parts(parts, state).await?;
+        jellyfin.for_the_caller(&user, query.get("userId"))?;
         Ok(JfUser { user: this_apis(user), client })
     }
 }
@@ -457,13 +471,13 @@ impl Jellyfin {
         Some(Arc::new(Jellyfin { ids: ids::Ids::new(&secret), server_id }))
     }
 
-    /// A `userId` sent with a change must be the caller's own: nothing here
-    /// acts for another account. Without one, or with the empty GUID, it is
-    /// the caller's, as in Jellyfin.
+    /// A `userId` must be the caller's own: nothing here answers or acts for
+    /// another account. Without one, or with the empty GUID, it is the
+    /// caller's, as in Jellyfin.
     fn for_the_caller(&self, user: &AuthUser, id: Option<&str>) -> JfResult<()> {
         let named = id.filter(|id| !id.bytes().all(|b| matches!(b, b'0' | b'-')));
         if named.is_some_and(|id| self.ids.number(ids::Kind::User, id) != Some(user.id)) {
-            return Err(JfError::Forbidden);
+            return Err(JfError::NotTheCaller);
         }
         Ok(())
     }
