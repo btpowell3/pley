@@ -1353,6 +1353,11 @@ msgctxt "#30565"
 msgid "Nothing to play"
 msgstr "Oynatılacak bir şey yok"
 
+#. A title Kodi opened and found no picture or sound in
+msgctxt "#30940"
+msgid "This file seems to be damaged."
+msgstr "Bu dosya bozuk görünüyor."
+
 msgctxt "#30566"
 msgid "Paused"
 msgstr "Duraklatıldı"

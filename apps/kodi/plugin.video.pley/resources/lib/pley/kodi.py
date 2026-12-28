@@ -243,6 +243,7 @@ TEXT = {
     "playing_from": 30563,
     "playing_from_another": 30564,
     "nothing_to_play": 30565,
+    "damaged_file": 30940,
     "two_step_required": 30279,
     # Requests (requests.py, asking.py, news.py).
     "discover": 30447,

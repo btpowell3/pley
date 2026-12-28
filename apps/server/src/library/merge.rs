@@ -141,7 +141,7 @@ async fn merge_into(conn: &mut SqliteConnection, into: i64, from: i64) -> sqlx::
 
 /// How a person's state of an item (`excluded`) joins their state of
 /// another: the latest position, watched if either is, plays added up, the
-/// latest play and rating.
+/// latest play (or mark) and rating.
 macro_rules! state_joined {
     () => {
         "ON CONFLICT(user_id, item_id) DO UPDATE SET
@@ -152,6 +152,8 @@ macro_rules! state_joined {
             last_played_at = CASE WHEN user_item_state.last_played_at IS NULL THEN excluded.last_played_at
                                   WHEN excluded.last_played_at IS NULL THEN user_item_state.last_played_at
                                   ELSE MAX(user_item_state.last_played_at, excluded.last_played_at) END,
+            marked = CASE WHEN excluded.last_played_at > COALESCE(user_item_state.last_played_at, 0)
+                          THEN excluded.marked ELSE user_item_state.marked END,
             rating = CASE WHEN excluded.rated_at > COALESCE(user_item_state.rated_at, 0)
                           THEN excluded.rating ELSE user_item_state.rating END,
             rated_at = CASE WHEN excluded.rated_at > COALESCE(user_item_state.rated_at, 0)
@@ -190,8 +192,8 @@ pub(super) async fn carry(conn: &mut SqliteConnection, into: i64, from: i64) -> 
         "UPDATE items SET parent_id = ?1 WHERE parent_id = ?2",
         concat!(
             "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at,
-                                          updated_at, rating, rated_at)
-             SELECT user_id, ?1, position_ms, watched, play_count, last_played_at, updated_at, rating, rated_at
+                                          updated_at, rating, rated_at, marked)
+             SELECT user_id, ?1, position_ms, watched, play_count, last_played_at, updated_at, rating, rated_at, marked
              FROM user_item_state WHERE item_id = ?2 ",
             state_joined!()
         ),

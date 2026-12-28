@@ -475,11 +475,8 @@
     "arrangeRows": "Startseite anordnen"
   },
   "library": {
-    "playlistHint": "Füge einen Film oder eine Folge aus dieser Mediathek zu einer Wiedergabeliste hinzu, damit sie hier erscheint.",
     "tabs": {
-      "folders": "Ordner",
-      "mixed": "Filme und Serien",
-      "playlists": "Wiedergabelisten",
+      "mixed": "Titel",
       "recommended": "Empfohlen",
       "library": "Mediathek",
       "collections": "Sammlungen"

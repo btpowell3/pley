@@ -248,9 +248,16 @@ class FakeEngine implements PlayerEngine {
   setListener(l: EngineListener) {
     this.listener = l;
   }
+  /** Whether it opened the source, which it says (`tracks`) a moment after it was asked: it lists no track before. */
+  opened = false;
   prepare(source: EngineSource) {
     this.prepared.push(source);
     this.state = "buffering";
+    this.opened = false;
+    void Promise.resolve().then(() => {
+      this.opened = true;
+      this.listener?.tracks();
+    });
   }
   /** Times it was asked to keep its picture through the next prepare. */
   held = 0;
@@ -300,6 +307,7 @@ class FakeEngine implements PlayerEngine {
   /** The audio tracks switched to, by their place among the file's. */
   switched: number[] = [];
   selectAudio(position: number) {
+    if (!this.opened) return false;
     this.switched.push(position);
     return true;
   }
@@ -458,6 +466,23 @@ describe("a playback session", () => {
     expect(w.requests[0]!.audio_index).toBeUndefined();
     expect(w.engine.switched).toEqual([1]);
     expect(c.state.value.audio.filter((a) => a.selected).map((a) => a.index)).toEqual([2]);
+    c.close();
+  });
+
+  it("switches to the audio chosen once the TV's player opened the file, not before, when it lists no tracks", async () => {
+    const w = world(item(file({ selected_audio: 2, audio_picked: true })), () => info({ audio_index: 2 }));
+    const said: boolean[] = [];
+    const select = w.engine.selectAudio.bind(w.engine);
+    w.engine.selectAudio = (position) => {
+      const done = select(position);
+      said.push(done);
+      return done;
+    };
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    expect(said).toEqual([true]);
+    expect(w.engine.switched).toEqual([1]);
     c.close();
   });
 

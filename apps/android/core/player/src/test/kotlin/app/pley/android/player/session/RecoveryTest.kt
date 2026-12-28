@@ -107,6 +107,22 @@ class RecoveryTest {
     }
 
     @Test
+    fun `a file read past its end is converted, a stream asked for again`() {
+        val pastEnd = EngineError.Http(416, "past the end")
+        // Read as it is: the server makes a stream of what the file holds.
+        val h264 = Recovery()
+        assertEquals(Action.NewSession(PlaybackMode.Remux, FallbackReason.Unplayable), h264.decide(pastEnd, PlaybackMethod.Direct, "h264"))
+        assertEquals(0, h264.network)
+        assertEquals(Action.NewSession(PlaybackMode.Transcode, FallbackReason.Unplayable), Recovery().decide(pastEnd, PlaybackMethod.Direct, "av1"))
+        // A segment that was longer a moment ago (the server started over) says nothing of the video.
+        for (method in listOf(PlaybackMethod.Remux, PlaybackMethod.Transcode)) {
+            val r = Recovery()
+            repeat(Recovery.MAX_NETWORK) { assertEquals(Action.NewSession(null, null), r.decide(pastEnd, method, "h264")) }
+            assertEquals(Action.Fail(Failure.Network, "past the end"), r.decide(pastEnd, method, "h264"))
+        }
+    }
+
+    @Test
     fun `each fallback happens once`() {
         val r = Recovery()
         r.decide(unsupportedVideo, PlaybackMethod.Direct, "h264")

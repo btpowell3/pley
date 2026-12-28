@@ -280,9 +280,7 @@ Apps sign in on Pley's own page with OAuth 2.1.
 - Apps, and people who aren't administrators, don't see library folders or
   file paths on either API (only a file's name), the transcoder's error
   messages included, except Pley's own apps allowed `server` on an
-  administrator's account, which change those folders. A mixed library's
-  Folders tab is the exception: it names the folders that hold titles the
-  person may see, never where the library is on the server.
+  administrator's account, which change those folders.
 - Pley's own apps are built in and sign in without internet access.
 - Descriptions of other publishers' apps are read only when an administrator
   allows those apps, for someone signed in, from public addresses only,

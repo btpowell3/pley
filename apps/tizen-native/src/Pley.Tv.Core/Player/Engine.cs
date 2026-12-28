@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Pley.Tv.Core.Player;
 
@@ -50,6 +51,35 @@ public abstract record EngineError(string Detail)
     public sealed record Network(string Detail) : EngineError(Detail);
 
     public sealed record Other(string Detail) : EngineError(Detail);
+
+    /// <summary>
+    /// What Tizen's player said, by its error's <paramref name="name"/> (Tizen.Multimedia's PlayerError),
+    /// in the language shown (Live TV shows it); an error there are no words for by its name.
+    /// <paramref name="opening"/>: the source hadn't opened yet.
+    /// </summary>
+    public static EngineError OfTizen(string name, bool opening)
+    {
+        switch (name)
+        {
+            case "AudioCodecNotSupported":
+                return new Unsupported(Strings.T("player.engine.cantDecodeSound"), Audio: true);
+            case "VideoCodecNotSupported":
+                return new Unsupported(Strings.T("player.engine.cantDecodePicture"));
+            case "NotSupportedFile":
+                return new Unsupported(Strings.T("player.engine.cantOpenFile"), Container: true);
+            case "DrmNotPermitted":
+                return new Unsupported(Strings.T("player.engine.protected"));
+            case "ConnectionFailed":
+                return new Network(Strings.T("player.engine.connectionFailed"));
+            // Tizen's player gives no status: a missing file is the nearest it says to one.
+            case "NoSuchFile":
+                return new Http(404, Strings.T("player.engine.nothingAtAddress"));
+        }
+        // Not one of Tizen's documented errors: its number, which says nothing to anyone. A TV answers
+        // so to a file whose kind it doesn't recognize (an AVI of the DivX days, one that is no video).
+        if (!long.TryParse(name, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _)) return new Other(name);
+        return opening ? new Unsupported(Strings.T("player.engine.cantOpenFile"), Container: true) : new Other("");
+    }
 }
 
 /// <summary>

@@ -473,11 +473,8 @@
     "arrangeRows": "整理首頁"
   },
   "library": {
-    "playlistHint": "將此媒體庫中的電影或單集加入播放清單後，該清單就會顯示在這裡。",
     "tabs": {
-      "folders": "資料夾",
-      "mixed": "電影和影集",
-      "playlists": "播放清單",
+      "mixed": "影片",
       "recommended": "推薦",
       "library": "媒體庫",
       "collections": "合集"

@@ -275,6 +275,16 @@ fn a_book_found_shows_among_the_books_and_opens_its_page() {
 }
 
 #[test]
+fn someone_found_shows_among_the_people_and_opens_their_page() {
+    let mut app = App::new();
+    app.type_text("Ada Abbott");
+    app.shows("People");
+    app.press(Key::Down);
+    app.press(Key::Ok);
+    assert!(matches!(app.top(), Route::Person { .. }), "opened {:?}", app.top());
+}
+
+#[test]
 fn holding_ok_on_a_title_opens_its_actions() {
     let mut app = App::new();
     app.type_text("ma");

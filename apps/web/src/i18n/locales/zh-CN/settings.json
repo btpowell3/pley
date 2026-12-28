@@ -437,9 +437,9 @@
     "deleted": "已删除“{{name}}”",
     "kinds": {
       "mixed": {
-        "label": "混合媒体库",
+        "label": "混合",
         "layout": "自动识别同一文件夹内的电影和剧集，也可以为每个文件夹指定类型。",
-        "defaultName": "混合媒体库"
+        "defaultName": "混合"
       },
       "movies": {
         "label": "电影",
@@ -476,6 +476,8 @@
       "removePath": "移除 {{path}}",
       "typePath": "…或输入文件夹路径",
       "auto": "自动识别",
+      "mixedHint": "将电影和剧集放在同一个媒体库中。",
+      "mixedWarning": "混合媒体库可能会导致识别和元数据匹配出现问题。",
       "folderKind": "{{path}} 的媒体类型",
       "folderPath": "文件夹路径",
       "mixedForGood": "保存后无法撤销。",

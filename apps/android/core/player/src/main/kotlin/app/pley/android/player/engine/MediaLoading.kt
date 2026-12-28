@@ -75,9 +75,14 @@ class MediaLoading(
     val sources: MediaSource.Factory = DefaultMediaSourceFactory(dataSources)
         .setLoadErrorHandlingPolicy(retries)
 
-    /** HLS as [sources] makes it, but for its extractors: a Dolby Vision stream's samples come whole ([DolbyVisionSegments]). */
+    /**
+     * HLS as [sources] makes it, but for its extractors (a Dolby Vision
+     * stream's samples come whole, [DolbyVisionSegments]) and its playlists'
+     * parsers (MP3 is known by the server's name for it, [Mp3Playlists]).
+     */
     private val hls: MediaSource.Factory = HlsMediaSource.Factory(dataSources)
         .setExtractorFactory(DolbyVisionSegments())
+        .setPlaylistParserFactory(Mp3Playlists())
         .setLoadErrorHandlingPolicy(retries)
 
     /** The media source for [source], its type told by the source rather than guessed from the address. */

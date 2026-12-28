@@ -106,6 +106,9 @@ sealed class PlayerPanelSheet : Sheet
         };
     }
 
+    /// <summary>Info: it reads the playback's details, and lets go of them as it closes.</summary>
+    public bool ReadsDetails => reader != null;
+
     /// <summary>The content's height in dp, between the safe area's top and bottom.</summary>
     static float Room => PleyTv.CanvasHeight - 2 * PleyTv.SafeVertical;
 

@@ -268,6 +268,17 @@ class DrivePlaybackTest {
     }
 
     @Test
+    fun aFileCutShortSaysItNeedsAServerNotThatTheDriveWasPulledOut() {
+        val c = play()
+        engine.fail(EngineError.Http(416, "ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE"))
+        scheduler.runCurrent()
+        val error = c.state.value.phase as PlayerPhase.Error
+        assertEquals(texts.driveUnplayable, error.message)
+        assertFalse(error.canRetry)
+        assertEquals("read once", 1, engine.prepared.size)
+    }
+
+    @Test
     fun aFileThatIsntThereAnymoreSaysTheDriveMayHaveBeenPulledOut() {
         File(film).delete()
         val c = play()

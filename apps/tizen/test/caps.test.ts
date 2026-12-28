@@ -1,6 +1,7 @@
 import { setLanguage } from "pley-tv/i18n";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { streamsAc3, tierOf, tizenCaps } from "../src/caps";
+import type { EngineSource } from "pley-tv/player/engine";
 import { avplayError, statusOf } from "../src/engine";
 import { yearOfTizen, type TizenFacts } from "../src/facts";
 import { streamingCaps, withoutAudio } from "pley-tv/player/plan";
@@ -181,6 +182,12 @@ describe("AVPlay", () => {
     expect(avplayError("PLAYER_ERROR_CONNECTION_FAILED", null, 410)).toMatchObject({ kind: "stopped" });
     expect(avplayError("PLAYER_ERROR_CONNECTION_FAILED", null, 404)).toMatchObject({ kind: "http", status: 404 });
     expect(avplayError("PLAYER_ERROR_GENEREIC", null, null)).toMatchObject({ kind: "other" });
+    // As it opens an empty or damaged file: one it can't open. While it plays, the name says nothing of the file.
+    expect(avplayError("InvalidAccessError", null, null, true)).toMatchObject({ kind: "unsupported", audio: false, container: true, vague: true });
+    expect(avplayError("InvalidAccessError", null, null)).toMatchObject({ kind: "other" });
+    // Nor of a stream the server makes, which can be asked for again.
+    const made: EngineSource = { url: "http://nas/s1/index.m3u8", hls: true, mime: "application/x-mpegURL", startMs: 0, durationHintMs: null, video: null, audioCodec: null };
+    expect(avplayError("InvalidAccessError", made, null, true)).toMatchObject({ kind: "other" });
   });
 
   it("finds the HTTP status in its error messages", () => {

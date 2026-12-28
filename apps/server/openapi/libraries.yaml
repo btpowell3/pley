@@ -437,36 +437,6 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/LibraryFilters'}
         default: {$ref: '#/components/responses/Error'}
-  /api/libraries/{id}/folders:
-    get:
-      operationId: listLibraryFolders
-      tags: [Libraries]
-      summary: Browse a mixed library by folder
-      description: |
-        A folder of the library: the folders in it, then its movies and episodes. Only folders with
-        a title the account may see are listed, by name, and never where they are on the server.
-
-        Start without `folder`. A library with one folder opens it, and one with several lists them.
-
-        Answers `400` for a library that isn't mixed, and for a `folder` that can't be one.
-      security: [{session: []}, {app: [library]}]
-      parameters:
-        - $ref: '#/components/parameters/Id'
-        - name: folder
-          in: query
-          description: The `key` of the folder to open, or the `parent` of one to go back.
-          schema: {type: string}
-        - name: offset
-          in: query
-          description: How many folders and titles to skip, counted together.
-          schema: {type: integer, minimum: 0, default: 0}
-      responses:
-        '200':
-          description: What the folder holds, up to 200 folders and titles together.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/LibraryFolder'}
-        default: {$ref: '#/components/responses/Error'}
   /api/libraries/{id}/hubs:
     get:
       operationId: getLibraryHubs
@@ -679,40 +649,6 @@ components:
                 height: 1600
                 video_codec: hevc
                 dynamic_range: dolby_vision
-    LibraryFolder:
-      type: object
-      description: What a folder of a mixed library holds.
-      required: [folders, items, more, parent]
-      properties:
-        folders:
-          type: array
-          description: The folders in it, by name. They come before `items`.
-          items:
-            type: object
-            required: [name, key]
-            properties:
-              name: {type: string}
-              key: {type: string, description: 'What to send as `folder` to open it.'}
-        items:
-          type: array
-          description: The movies and episodes whose files are in it, by title.
-          items: {$ref: '#/components/schemas/ItemSummary'}
-        more:
-          type: boolean
-          description: >-
-            Whether there are more. Ask again with `offset` as the number of folders and titles sent
-            so far.
-        parent:
-          type: [string, "null"]
-          description: >-
-            What to send as `folder` to go back, which is empty for the first level. `null` on the
-            first level itself.
-      examples:
-        - folders:
-            - {name: Coastlines, key: 0/Coastlines}
-          items: []
-          more: false
-          parent: null
     LibraryFilters:
       type: object
       description: What a library's titles can be filtered by.

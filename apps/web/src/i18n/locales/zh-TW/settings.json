@@ -437,9 +437,9 @@
     "deleted": "已刪除「{{name}}」",
     "kinds": {
       "mixed": {
-        "label": "混合媒體庫",
+        "label": "混合",
         "layout": "自動辨識同一資料夾內的電影和影集，也可以為每個資料夾指定類型。",
-        "defaultName": "混合媒體庫"
+        "defaultName": "混合"
       },
       "movies": {
         "label": "電影",
@@ -476,6 +476,8 @@
       "removePath": "移除 {{path}}",
       "typePath": "…或輸入資料夾路徑",
       "auto": "自動辨識",
+      "mixedHint": "將電影和影集放在同一個媒體庫中。",
+      "mixedWarning": "混合媒體庫可能會導致辨識和中介資料比對出現問題。",
       "folderKind": "{{path}} 的媒體類型",
       "folderPath": "資料夾路徑",
       "mixedForGood": "儲存後無法復原。",

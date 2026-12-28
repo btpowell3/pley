@@ -51,9 +51,9 @@ pub(super) async fn keep(conn: &mut SqliteConnection, items: &str, at: i64) -> s
     // The items are still there: those kept are the ones in `items`.
     for sql in [
         "INSERT INTO gone_item_state (item_id, user_id, position_ms, watched, play_count, last_played_at, rating,
-                                      rated_at, updated_at)
+                                      rated_at, updated_at, marked)
          SELECT u.item_id, u.user_id, u.position_ms, u.watched, u.play_count, u.last_played_at, u.rating, u.rated_at,
-                u.updated_at
+                u.updated_at, u.marked
          FROM user_item_state u JOIN gone_items g ON g.item_id = u.item_id
          WHERE u.item_id IN (SELECT value FROM json_each(?1))
            AND (u.watched = 1 OR u.position_ms > 0 OR u.play_count > 0 OR u.rating IS NOT NULL)",
@@ -120,8 +120,8 @@ async fn give(conn: &mut SqliteConnection, gone: i64, into: i64) -> sqlx::Result
     let statements = [
         concat!(
             "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at,
-                                          updated_at, rating, rated_at)
-             SELECT user_id, ?1, position_ms, watched, play_count, last_played_at, updated_at, rating, rated_at
+                                          updated_at, rating, rated_at, marked)
+             SELECT user_id, ?1, position_ms, watched, play_count, last_played_at, updated_at, rating, rated_at, marked
              FROM gone_item_state WHERE item_id = ?2 ",
             state_joined!()
         ),

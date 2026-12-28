@@ -470,23 +470,6 @@ function libraryItemsQuery(id: Id, q: LibraryItemsQuery, enabled: boolean) {
   };
 }
 
-interface FolderPage {
-  folders: { name: string; key: string }[];
-  items: ItemSummary[];
-  more: boolean;
-  parent: string | null;
-}
-
-export function useLibraryFolder(id: Id, folder: string) {
-  return useInfiniteQuery({
-    queryKey: [...keys.library(id), "folders", folder],
-    queryFn: ({ pageParam, signal }) =>
-      api.get<FolderPage>(`/api/libraries/${id}/folders${qs({ folder, offset: pageParam })}`, { signal }),
-    initialPageParam: 0,
-    getNextPageParam: (last, _, offset) => last.more ? offset + last.items.length + last.folders.length : undefined,
-  });
-}
-
 export interface LibraryItemsState {
   /** `items` may be shorter than `total` while the rest is loading. */
   data: LibraryItemsResponse | undefined;

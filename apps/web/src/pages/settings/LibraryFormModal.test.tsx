@@ -38,7 +38,7 @@ describe("LibraryFormModal", () => {
     const user = userEvent.setup();
     const requests = serve();
     opened({ ...films, kind: "shows", paths: ["/media/films", "/media/tv"] });
-    await user.click(await screen.findByRole("checkbox", { name: "Mixed library" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Mixed" }));
     await user.selectOptions(screen.getByRole("combobox", { name: "Type for /media/films" }), "movies");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(sent(requests, "PATCH")).toEqual({
@@ -50,7 +50,7 @@ describe("LibraryFormModal", () => {
     const user = userEvent.setup();
     const requests = serve();
     renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
-    await user.click(screen.getByRole("button", { name: "Mixed library" }));
+    await user.click(screen.getByRole("button", { name: "Mixed" }));
     expect(screen.getByRole("combobox")).toHaveValue("auto");
     await user.type(screen.getByRole("textbox", { name: "Folder path" }), "/media/docs");
     await user.click(screen.getByRole("button", { name: "Add library" }));
@@ -63,14 +63,40 @@ describe("LibraryFormModal", () => {
     const user = userEvent.setup();
     const requests = serve();
     renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
-    await user.click(screen.getByRole("button", { name: "Mixed library" }));
+    await user.click(screen.getByRole("button", { name: "Mixed" }));
     await user.type(screen.getByRole("textbox", { name: "Folder path" }), "/media/docs");
     await user.selectOptions(screen.getByRole("combobox"), "movies");
     await user.click(screen.getByText("Add", { exact: true }));
     await user.click(screen.getByRole("button", { name: "Add library" }));
     await waitFor(() => expect(requests.find((r) => r.method === "POST" && r.path === "/api/libraries")?.body).toMatchObject({
-      name: "Mixed library", paths: ["/media/docs"], folder_kinds: ["movies"],
+      name: "Mixed", paths: ["/media/docs"], folder_kinds: ["movies"],
     }));
+  });
+
+  it("warns when Mixed is chosen, and not again once saved", async () => {
+    const user = userEvent.setup();
+    serve();
+    const { unmount } = renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Mixed" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("issues with detection and metadata matching");
+    await user.click(screen.getByRole("button", { name: "Movies" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    unmount();
+
+    opened({ ...films, mixed: true, folder_kinds: ["auto"] });
+    expect(await screen.findByRole("checkbox", { name: "Mixed" })).toBeChecked();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("explains Mixed in an existing library, and warns once it is chosen", async () => {
+    const user = userEvent.setup();
+    serve();
+    opened(films);
+    expect(await screen.findByText("Keeps movies and TV shows together in one library.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Mixed" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("issues with detection and metadata matching");
   });
 
   it("turns off a film library's collections from TMDB once that is confirmed", async () => {
@@ -122,7 +148,7 @@ describe("LibraryFormModal", () => {
     const user = userEvent.setup();
     serve();
     opened(films);
-    const mixed = await screen.findByRole("checkbox", { name: "Mixed library" });
+    const mixed = await screen.findByRole("checkbox", { name: "Mixed" });
     expect(screen.queryByText("Once saved, this can't be undone.")).not.toBeInTheDocument();
     await user.click(mixed);
     expect(screen.getByText("Once saved, this can't be undone.")).toBeInTheDocument();
@@ -132,7 +158,7 @@ describe("LibraryFormModal", () => {
     const user = userEvent.setup();
     const requests = serve();
     renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
-    await user.click(screen.getByRole("button", { name: "Mixed library" }));
+    await user.click(screen.getByRole("button", { name: "Mixed" }));
     await user.click(screen.getByRole("switch", { name: "Make collections from TMDB" }));
     await user.type(screen.getByRole("textbox", { name: "Folder path" }), "/media/docs");
     await user.click(screen.getByRole("button", { name: "Add library" }));

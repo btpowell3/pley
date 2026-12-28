@@ -57,6 +57,9 @@ enum class Failure {
  * - Direct play that the device can't decode or open: a remux when the
  *   video is H.264 or HEVC and only the container or the audio failed,
  *   else a transcode; each once.
+ * - Direct play answered 416: the file is cut short, its index or the place
+ *   to start from past its end. The same as one the device can't open: the
+ *   server's FFmpeg plays what there is of it.
  * - 404 or 410 ("playback session expired") or an unreadable playlist: a
  *   new session at the position, at most 3 times.
  * - Network errors (after the engine's own retries): a new session, at most 3.
@@ -161,7 +164,11 @@ class Recovery {
     fun decide(error: EngineError, method: PlaybackMethod, videoCodec: String?, audioCodec: String? = null): Action = when (error) {
         is EngineError.Unsupported -> refusedBefore(error) ?: refuseAudio(error, audioCodec?.lowercase())
             ?: fallback(method, videoCodec, partial = error.audio || error.container, detail = error.detail)
-        is EngineError.Http -> if (error.status == 404 || error.status == 410) expired(error.detail) else networkError(error.detail)
+        is EngineError.Http -> when {
+            error.status == 404 || error.status == 410 -> expired(error.detail)
+            error.status == 416 && method == PlaybackMethod.Direct -> fallback(method, videoCodec, partial = true, detail = error.detail)
+            else -> networkError(error.detail)
+        }
         is EngineError.Playlist -> expired(error.detail)
         is EngineError.Network -> networkError(error.detail)
         is EngineError.Other -> Action.Fail(Failure.Engine, error.detail)

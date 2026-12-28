@@ -260,6 +260,17 @@ async fn a_title_replaced_or_added_again_gets_back_what_was_watched_of_it() {
         .unwrap();
     progress(&app, &admin, hollow, 95_000).await;
     rate(&app, &admin, hollow, 7.0).await;
+    // Whether its date is a mark's stays with it too.
+    let db = app.state.db.clone();
+    sqlx::query("UPDATE user_item_state SET marked = 1 WHERE item_id = ?")
+        .bind(hollow)
+        .execute(&db.write)
+        .await
+        .unwrap();
+    let marked = async |item: i64| -> bool {
+        let sql = "SELECT marked FROM user_item_state WHERE item_id = ?";
+        sqlx::query_scalar(sql).bind(item).fetch_one(&db.read).await.unwrap()
+    };
     let show = app.ids(tv, &admin).await["Quillon Street"];
     let season = app.children(show, &admin).await["Season 1"];
     let pilot = app.children(season, &admin).await["Episode 1"];
@@ -275,6 +286,7 @@ async fn a_title_replaced_or_added_again_gets_back_what_was_watched_of_it() {
     let copy = ids["Fenwick Hollow"];
     assert_ne!(copy, hollow);
     assert_eq!(watched(&app, &admin, copy).await, (json!(0), json!(true), json!(7.0)));
+    assert!(marked(copy).await);
     assert_eq!(history(&app, &admin).await, ["Episode 1", "Fenwick Hollow"]);
 
     // Deleted for good: gone from the library, and from history.
@@ -287,6 +299,7 @@ async fn a_title_replaced_or_added_again_gets_back_what_was_watched_of_it() {
     rescan(&app, &admin, movies).await;
     let again = app.ids(movies, &admin).await["Fenwick Hollow"];
     assert_eq!(watched(&app, &admin, again).await, (json!(0), json!(true), json!(7.0)));
+    assert!(marked(again).await);
     assert_eq!(history(&app, &admin).await, ["Episode 1", "Fenwick Hollow"]);
 
     // An episode deleted and added again, as another file.

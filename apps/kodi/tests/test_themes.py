@@ -305,6 +305,14 @@ class SkinTest(unittest.TestCase):
         self.assertEqual(int(found.group(1)), -60)
         self.assertIn("<visible>Control.IsVisible(%d)</visible>" % L.HOME_PLAY, main)
 
+    def test_a_focused_button_is_the_accent_all_through(self):
+        # Its picture is white: untinted, an iconed pill was the accent
+        # under its icon and white under its word.
+        focused = re.findall(r"<texturefocus([^>]*)>([^<]+)</texturefocus>", read(os.path.join(SKIN, L.WINDOW)))
+        self.assertEqual({name for _, name in focused}, {"round12.png", "body.png"})
+        for attributes, name in focused:
+            self.assertIn('colordiffuse="%s"' % L.ACCENT, attributes, name)
+
     def test_the_pictures_have_no_color_of_their_own(self):
         # Tinted by Kodi: what had its colors drawn in is gone.
         for name in ("button-play-focus.png", "pill-play-focus.png", "chip-check.png", "tick.png", "field.png", "badge.png"):

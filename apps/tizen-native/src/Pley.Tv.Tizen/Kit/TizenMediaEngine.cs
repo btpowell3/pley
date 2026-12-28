@@ -386,7 +386,9 @@ sealed class TizenMediaEngine : IVideoEngine
             p.ErrorOccurred += (_, e) => Post(mine, () =>
             {
                 Profile.Mark($"engine: the TV's player failed: {e.Error}");
-                Fail(ErrorOf(e.Error));
+                // An error outside the enum is written as its number: it says that a file is of a kind the
+                // TV doesn't know, never a stream the server makes.
+                Fail(EngineError.OfTizen(e.Error.ToString(), opening: !prepared && source?.Hls != true));
             });
             p.PlaybackCompleted += (_, _) => Post(mine, () =>
             {
@@ -904,7 +906,8 @@ sealed class TizenMediaEngine : IVideoEngine
         }
         Profile.Leave();
         Slow("its stats", asked);
-        var total = (bitrate ?? 0) + (audioBitrate ?? 0);
+        // Of a stream the server makes, the player knows the sound's alone: that isn't the stream's.
+        var total = hasVideo != false && bitrate == null ? 0 : (bitrate ?? 0) + (audioBitrate ?? 0);
         var read = new EngineStats
         {
             Width = width,
@@ -1260,22 +1263,6 @@ sealed class TizenMediaEngine : IVideoEngine
 
     /// <summary>Players waiting for the ones before to be let go.</summary>
     static int opening;
-
-    /// <summary>
-    /// What the TV's player said, in Core's terms, in the language shown (Live TV shows it); an
-    /// error it has no words for by its name.
-    /// </summary>
-    static EngineError ErrorOf(Media.PlayerError error) => error switch
-    {
-        Media.PlayerError.AudioCodecNotSupported => new EngineError.Unsupported(Strings.T("player.engine.cantDecodeSound"), Audio: true),
-        Media.PlayerError.VideoCodecNotSupported => new EngineError.Unsupported(Strings.T("player.engine.cantDecodePicture")),
-        Media.PlayerError.NotSupportedFile => new EngineError.Unsupported(Strings.T("player.engine.cantOpenFile"), Container: true),
-        Media.PlayerError.DrmNotPermitted => new EngineError.Unsupported(Strings.T("player.engine.protected")),
-        Media.PlayerError.ConnectionFailed => new EngineError.Network(Strings.T("player.engine.connectionFailed")),
-        // Tizen's player gives no status: a missing file is the nearest it says to one.
-        Media.PlayerError.NoSuchFile => new EngineError.Http(404, Strings.T("player.engine.nothingAtAddress")),
-        _ => new EngineError.Other(error.ToString()),
-    };
 
     /// <summary>A call that threw: Tizen says the error in the exception's type and message.</summary>
     static EngineError ErrorOf(Exception e)

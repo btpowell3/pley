@@ -9,13 +9,6 @@ paths:
         All of them, by title, without their entries. Playlists are private: nobody else sees them,
         administrators included.
       security: [{session: []}, {app: [library]}]
-      parameters:
-        - name: library_id
-          in: query
-          description: >-
-            Only the smart playlists of this library, and those with an entry from it that the
-            account may see. Their counts and lengths are still of the whole playlist.
-          schema: {type: integer, format: int64}
       responses:
         '200':
           description: The playlists.

@@ -443,9 +443,9 @@
     "deleted": "„{{name}}“ gelöscht",
     "kinds": {
       "mixed": {
-        "label": "Gemischte Mediathek",
+        "label": "Gemischt",
         "layout": "Filme und Serien im selben Ordner automatisch erkennen oder für jeden Ordner einen Typ wählen.",
-        "defaultName": "Gemischte Mediathek"
+        "defaultName": "Gemischt"
       },
       "movies": {
         "label": "Filme",
@@ -482,6 +482,8 @@
       "removePath": "{{path}} entfernen",
       "typePath": "…oder einen Ordnerpfad eingeben",
       "auto": "Automatisch",
+      "mixedHint": "Vereint Filme und Serien in einer Mediathek.",
+      "mixedWarning": "Gemischte Mediatheken können zu Problemen bei der Erkennung und bei der Zuordnung von Metadaten führen.",
       "folderKind": "Typ für {{path}}",
       "folderPath": "Ordnerpfad",
       "mixedForGood": "Nach dem Speichern lässt sich das nicht rückgängig machen.",

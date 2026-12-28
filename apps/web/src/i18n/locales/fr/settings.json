@@ -449,9 +449,9 @@
     "deleted": "« {{name}} » supprimée",
     "kinds": {
       "mixed": {
-        "label": "Bibliothèque mixte",
+        "label": "Mixte",
         "layout": "Détectez les films et les séries dans un même dossier ou choisissez un type par dossier.",
-        "defaultName": "Bibliothèque mixte"
+        "defaultName": "Mixte"
       },
       "movies": {
         "label": "Films",
@@ -488,6 +488,8 @@
       "removePath": "Retirer {{path}}",
       "typePath": "…ou saisissez le chemin d’un dossier",
       "auto": "Automatique",
+      "mixedHint": "Réunit films et séries dans une seule bibliothèque.",
+      "mixedWarning": "Les bibliothèques mixtes peuvent poser des problèmes de détection et de correspondance des métadonnées.",
       "folderKind": "Type de contenu de {{path}}",
       "folderPath": "Chemin du dossier",
       "mixedForGood": "Une fois enregistré, ce choix est définitif.",

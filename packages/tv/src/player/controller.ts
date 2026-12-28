@@ -490,7 +490,7 @@ export class PlaybackController {
           status: (s) => this.onStatus(s),
           firstFrame: () => this.onFirstFrame(),
           error: (e) => this.onError(e),
-          tracks: () => undefined,
+          tracks: () => this.applyAudio(),
           seekFailed: (target, slow, how) => this.onSeekFailed(target, slow === true, how ?? null),
           restarted: () => this.onEngineRestarted(),
         });
@@ -787,7 +787,7 @@ export class PlaybackController {
     engine.prepare(source, this.wantPlay);
     const speed = this.state.value.speed;
     if (speed !== 1) engine.setSpeed?.(speed);
-    this.applyTracks();
+    this.applySubtitles();
   }
 
   /** Reports `stopped` at `positionMs` and deletes the session playing; false when none plays. */
@@ -841,15 +841,23 @@ export class PlaybackController {
     this.env.reporter.send(() => api.stopSession(info.session_id));
   }
 
-  /** Subtitles go where they're drawn: the server's WebVTT for text, its .mks for pictures, nothing when burned in. */
-  private applyTracks(): void {
+  /**
+   * The audio chosen, once the TV's player has opened the file and lists its tracks: before that
+   * there is none to switch to, and the file would play the one it starts with. A stream carries
+   * the chosen one alone.
+   */
+  private applyAudio(): void {
     const info = this.info;
     const engine = this.engineRef;
-    if (!info || !engine) return;
-    if (!info.hls && this.audio) {
-      // Another track than the one the file starts with: the switch may drop frames.
-      if (engine.selectAudio(audioStreams(this.file).indexOf(this.audio), this.audio.language) && !this.audio.default) this.quietFrames();
-    }
+    if (!info || !engine || info.hls || !this.audio) return;
+    // Another track than the one the file starts with: the switch may drop frames.
+    if (engine.selectAudio(audioStreams(this.file).indexOf(this.audio), this.audio.language) && !this.audio.default) this.quietFrames();
+  }
+
+  /** Subtitles go where they're drawn: the server's WebVTT for text, its .mks for pictures, nothing when burned in. */
+  private applySubtitles(): void {
+    const info = this.info;
+    if (!info) return;
     const sub = this.subtitle;
     if (!sub) {
       this.presenter.hide();
@@ -1684,7 +1692,7 @@ export class PlaybackController {
     const burn = isPicture(chosen) && !this.sideload;
     if (burn !== info.burn_subtitles || (burn && info.subtitle_index !== chosen?.index)) this.restart(this.livePosition(), true);
     else {
-      this.applyTracks();
+      this.applySubtitles();
       this.playingTracks = { ...this.playingTracks, subtitle: chosen?.index ?? -1 };
     }
   }

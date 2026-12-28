@@ -473,11 +473,8 @@
     "arrangeRows": "整理首页"
   },
   "library": {
-    "playlistHint": "将本库中的电影或剧集添加到播放列表后，该列表就会显示在这里。",
     "tabs": {
-      "folders": "文件夹",
-      "mixed": "电影和剧集",
-      "playlists": "播放列表",
+      "mixed": "影片",
       "recommended": "推荐",
       "library": "媒体库",
       "collections": "合集"

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Pley.Tv.Core.Player;
 using Pley.Tv.Core.Ui;
 using Pley.Tv.Tizen.Kit;
@@ -407,6 +408,95 @@ sealed class ToastView : View
         text.Size = new Size(Ui.Dp(w), h);
         WidthDp = w + 2 * PadX;
         Size = new Size(Ui.Dp(WidthDp), h + Ui.Dp(2 * PadY));
+    }
+}
+
+/// <summary>
+/// Playback details over the video (Settings → Playback details; the Android app's
+/// CompactReadout), a film's and a live channel's: a line each at the top left, inside the safe
+/// area, on Bg at 72 %. They are read as they show and once a second from then; there is no card
+/// until the server has said how it plays.
+/// </summary>
+sealed class CompactReadout : View
+{
+    const float MaxWidth = 480, LabelWidth = 96, Gap = 8, PadX = 12, PadY = 8, RowGap = 4;
+    const float Room = MaxWidth - 2 * PadX - LabelWidth - Gap;
+    const int ValueLines = 3;
+
+    readonly Func<IReadOnlyList<MediaFact>> read;
+    readonly ReadoutOverVideo over;
+    readonly List<Row> rows = new List<Row>();
+    long readAt;
+
+    /// <summary>A line drawn: what it says, and its two labels.</summary>
+    readonly record struct Row(MediaFact Fact, TextLabel Label, TextLabel Value);
+
+    /// <param name="read">The lines as they stand now.</param>
+    /// <param name="details">Told as the details are wanted, and as they no longer are.</param>
+    public CompactReadout(Func<IReadOnlyList<MediaFact>> read, Action<bool> details)
+    {
+        this.read = read;
+        over = new ReadoutOverVideo(details);
+        BackgroundColor = PleyColors.Alpha(PleyColors.Bg, 0.72f);
+        CornerRadius = Ui.Dp(PleyShape.CardRadius);
+        Position = new Position(Ui.Dp(PleyTv.SafeHorizontal), Ui.Dp(PleyTv.SafeVertical));
+        Hide();
+    }
+
+    /// <summary>Shows, reads again or hides the details, as <see cref="ReadoutOverVideo.Update"/> says; the player asks on each of its ticks.</summary>
+    public void Update(bool setting, bool clear, bool infoOpen)
+    {
+        var turned = over.Update(setting, clear, infoOpen);
+        if (!over.Shown)
+        {
+            if (turned) Hide();
+            return;
+        }
+        var now = Environment.TickCount64;
+        if (!turned && now < readAt) return;
+        Draw(read());
+        // Nothing yet: the server's answer shows as it comes.
+        readAt = rows.Count > 0 ? now + Readout.ReadMs : now;
+        this.SetVisible(rows.Count > 0);
+    }
+
+    /// <summary>Draws the lines that changed: most stay as they are, while the network's speed is another each second.</summary>
+    void Draw(IReadOnlyList<MediaFact> facts)
+    {
+        if (facts.SequenceEqual(rows.Select(r => r.Fact))) return;
+        for (var i = 0; i < Math.Max(facts.Count, rows.Count); i++)
+        {
+            if (i < facts.Count && i < rows.Count && facts[i] == rows[i].Fact) continue;
+            if (i < rows.Count) Drop(rows[i]);
+            if (i >= facts.Count) continue;
+            var row = new Row(facts[i],
+                PanelColumn.Lines(facts[i].Label, PleyType.Caption, PleyColors.Muted, LabelWidth, 2),
+                PanelColumn.Lines(facts[i].Value, PleyType.Caption, PleyColors.Fg, Room, ValueLines));
+            Add(row.Label);
+            Add(row.Value);
+            if (i < rows.Count) rows[i] = row;
+            else rows.Add(row);
+        }
+        if (rows.Count > facts.Count) rows.RemoveRange(facts.Count, rows.Count - facts.Count);
+
+        float y = Ui.Dp(PadY), widest = 0;
+        foreach (var row in rows)
+        {
+            widest = Math.Max(widest, Math.Min(Room, Text.Width(row.Value)));
+            row.Label.Position = new Position(Ui.Dp(PadX), y);
+            row.Value.Position = new Position(Ui.Dp(PadX + LabelWidth + Gap), y);
+            y += Math.Max(row.Label.SizeHeight, row.Value.SizeHeight) + Ui.Dp(RowGap);
+        }
+        Size = new Size(Ui.Dp(2 * PadX + LabelWidth + Gap + widest), y - Ui.Dp(RowGap) + Ui.Dp(PadY));
+    }
+
+    void Drop(Row row)
+    {
+        foreach (var label in new[] { row.Label, row.Value })
+        {
+            Remove(label);
+            label.Dispose();
+        }
     }
 }
 

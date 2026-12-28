@@ -437,9 +437,9 @@
     "deleted": "「{{name}}」を削除しました",
     "kinds": {
       "mixed": {
-        "label": "混合ライブラリ",
+        "label": "混合",
         "layout": "同じフォルダー内の映画とテレビ番組を自動で判別するか、フォルダーごとに種類を指定できます。",
-        "defaultName": "混合ライブラリ"
+        "defaultName": "混合"
       },
       "movies": {
         "label": "映画",
@@ -476,6 +476,8 @@
       "removePath": "{{path}}を削除",
       "typePath": "…またはフォルダーのパスを入力",
       "auto": "自動判別",
+      "mixedHint": "映画とテレビ番組を1つのライブラリにまとめます。",
+      "mixedWarning": "混合ライブラリでは、判別やメタデータのマッチに問題が起きることがあります。",
       "folderKind": "{{path}}の種類",
       "folderPath": "フォルダーのパス",
       "mixedForGood": "保存すると元に戻せません。",

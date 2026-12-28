@@ -256,6 +256,9 @@ public sealed class LivePlayerModel : IDisposable
     /// <summary>Playback details as they stand now (<see cref="LiveDetails.Panel"/>), which the panel reads once a second while it shows.</summary>
     public Player.PlayerPanel Details() => LiveDetails.Panel(playback.Direct, playback.Plan.Value, playback.Caps, Readout());
 
+    /// <summary>Playback details over the picture as they stand now (<see cref="LiveDetails.Compact"/>), read once a second while they show.</summary>
+    public IReadOnlyList<MediaFact> CompactDetails() => LiveDetails.Compact(playback.Direct, playback.Plan.Value, Readout());
+
     /// <summary>
     /// What This TV's lines are made of, as a film's (<see cref="Player.PlayerModel.Readout"/>):
     /// the player's stats, its buffer, and the channel's stalls and time to its first picture.
@@ -272,7 +275,7 @@ public sealed class LivePlayerModel : IDisposable
         {
             // Between states, the TV's player may refuse: no stats this time.
         }
-        var ahead = engine?.KnowsBuffer == true ? Math.Max(0, engine.BufferedMs - engine.PositionMs) : 0;
+        long? ahead = engine?.KnowsBuffer == true ? Math.Max(0, engine.BufferedMs - engine.PositionMs) : null;
         return new Player.ReadoutInput(Stats: stats, BufferedAheadMs: ahead, Stalls: playback.Stalls, FirstFrameMs: playback.FirstFrameMs);
     }
 

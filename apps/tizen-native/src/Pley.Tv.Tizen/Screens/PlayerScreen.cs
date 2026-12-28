@@ -79,6 +79,8 @@ sealed class PlayerScreen : Sheet
     /// <summary>The banner's height and how long it shows.</summary>
     const float BannerHeight = 120;
     const int BannerMs = 4000;
+    /// <summary>When the banner has gone (<see cref="Environment.TickCount64"/>).</summary>
+    long bannerUntil;
     readonly TextLabel line;
     readonly MethodBadge method;
     readonly TextLabel clock;
@@ -107,6 +109,7 @@ sealed class PlayerScreen : Sheet
     readonly PlayerButton audio;
     readonly PlayerButton quality;
     readonly PlayerButton info;
+    readonly CompactReadout readout;
     readonly SkipButton skip;
     readonly UpNextView upNext;
     readonly ToastView toast;
@@ -125,6 +128,8 @@ sealed class PlayerScreen : Sheet
     string? clockText;
     bool shown;
     bool gone;
+    /// <summary>The app is hidden: nothing is asked for Playback details meanwhile.</summary>
+    bool away;
     bool? wants;
     bool covered = true;
     /// <summary>After an error, black stays until the next session's first picture.</summary>
@@ -280,6 +285,8 @@ sealed class PlayerScreen : Sheet
             controls.Add(b);
         }
 
+        readout = new CompactReadout(() => Readout.Compact(model.Readout()), model.SetDetailsOpen);
+        View.Add(readout);
         skip = new SkipButton(model.Skip) { Opacity = 0 };
         skip.Item.Shown = false;
         View.Add(skip);
@@ -709,7 +716,16 @@ sealed class PlayerScreen : Sheet
         var paused = !model.State.Value.Phase.WantsToPlay && !remotePause;
         if (shown && panel == null && !paused && hideAt > 0 && now >= hideAt && seeker.Target == null && !chapterStrip.Open) ShowControls(false);
         Waiting();
+        Compact();
         if (shown) Layout();
+    }
+
+    /// <summary>Playback details over the video, while nothing else is over it (the title banner has their corner as an item begins) and the app shows.</summary>
+    void Compact()
+    {
+        var banners = bannerDue || Environment.TickCount64 < bannerUntil;
+        var clear = !shown && !banners && !away && panel == null && error == null && model.State.Value.UpNext == null;
+        readout.Update(state.Settings.Value.PlaybackDetails, clear, panel?.ReadsDetails == true);
     }
 
     /// <summary>The times, the played part, the thumb, the marker playing and the seek preview, at the target while a seek is coming.</summary>
@@ -1078,6 +1094,7 @@ sealed class PlayerScreen : Sheet
             scrimFade = Fade.To(scrim, on, PleyMotion.OverlayMs);
             subtitles.Lift(on);
             Layout();
+            Compact();
         }
         if (!on) Refocus();
     }
@@ -1121,6 +1138,7 @@ sealed class PlayerScreen : Sheet
     /// <summary>The app went to the background: it pauses, as the TV takes its player back.</summary>
     void AppShown(bool visible)
     {
+        away = !visible;
         if (!gone && !visible) model.Pause();
     }
 
@@ -1309,6 +1327,7 @@ sealed class PlayerScreen : Sheet
         if (!bannerDue || s.Phase.Kind != PhaseKind.Playing) return;
         bannerDue = false;
         if (shown) return;
+        bannerUntil = Environment.TickCount64 + BannerMs + PleyMotion.OverlayMs;
         Text.Show(bannerTitle, s.Title);
         Text.Show(bannerLine, s.Subtitle ?? "");
         Fade.To(banner, true, PleyMotion.OverlayMs);

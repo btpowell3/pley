@@ -254,6 +254,24 @@ function mediaStartingAudio(file as object) as dynamic
     return invalid
 end function
 
+' "1080p · 8.2 Mbps": what a file is, under Original in the player's
+' Quality menu, as the other apps' say.
+function mediaFileNote(file as dynamic) as string
+    if file = invalid then return ""
+    video = mediaVideo(file)
+    width = file.width
+    height = file.height
+    if video <> invalid
+        if httpNumber(width, 0) <= 0 then width = video.width
+        if httpNumber(height, 0) <= 0 then height = video.height
+    end if
+    parts = []
+    for each part in [detResolution(width, height), fmtBitrate(file.bitrate)]
+        if part <> "" then parts.Push(part)
+    end for
+    return parts.Join(" · ")
+end function
+
 ' A version as a title's page lists it, as the other TVs do: "Final Cut ·
 ' 4K · HEVC · DV P8.1 · TrueHD Atmos 7.1 · 62.0 GB" ("Version 2" when
 ' nothing is known). Dolby Vision is shortened as badges shorten it, so

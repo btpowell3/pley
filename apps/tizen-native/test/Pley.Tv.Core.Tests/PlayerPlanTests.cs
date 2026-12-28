@@ -434,7 +434,8 @@ public class QualityTests
         Assert.Equal("Up next · S1 · E2", SessionText.UpNext("S1 · E2"));
         Assert.Equal("Up next", SessionText.UpNext(null));
         Assert.Equal("Playback failed (ERROR_CODE_DECODING_FAILED).", SessionText.Failure(Failure.Engine, "ERROR_CODE_DECODING_FAILED: boom"));
-        Assert.Equal("Playback failed (?).", SessionText.Failure(Failure.Engine, null));
+        // Without a name to give, plain words where Android writes "(?)".
+        Assert.Equal("Playback stopped and couldn't get going again.", SessionText.Failure(Failure.Engine, null));
         Assert.Equal("Playback was stopped by the server's administrator.\nBedtime", SessionText.Stopped(" Bedtime ", byAdmin: true));
         Assert.Equal("Playback was stopped from another device.", SessionText.Stopped(null, byAdmin: false));
         Assert.Equal("No answer in time. Check that the server is on and that this device is on its network.", SessionText.Unreachable("no answer in time"));

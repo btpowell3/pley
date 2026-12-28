@@ -118,14 +118,11 @@ public static class SessionText
         Player.Failure.Short => ErrorShort,
         Player.Failure.Stopped => ErrorStopped,
         Player.Failure.Network => ErrorNetwork,
-        _ => Strings.T("player.errors.failed", ("details", EngineCode(detail))),
+        // The player's own name for it, when it has one.
+        _ => EngineCode(detail) is { Length: > 0 } code ? Strings.T("player.errors.failed", ("details", code)) : ErrorStopped,
     };
 
-    static string EngineCode(string? detail)
-    {
-        var code = (detail ?? "").Split(':')[0].Trim();
-        return code.Length > 0 ? code : "?";
-    }
+    static string EngineCode(string? detail) => (detail ?? "").Split(':')[0].Trim();
 
     /// <summary>The server out of reach, for <paramref name="reason"/> ("no answer in time"): what to check.</summary>
     public static string Unreachable(string reason) => Strings.T("common.errors.offlineBody", ("reason", Errors.AsSentence(reason)));

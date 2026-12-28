@@ -173,6 +173,8 @@ class Player(xbmc.Player):
         self.moments = None
         # The playback's audio and subtitles (tracks.Follower).
         self.tracks = None
+        # The file Kodi said it starts, before it has a picture or sound of it.
+        self.opening = ""
         # Up Next after an episode that ended on its own.
         self.after_end = None
         self.overlay = None
@@ -792,6 +794,9 @@ class Player(xbmc.Player):
     def onAVStarted(self) -> None:
         file = self.playing_file()
         with self.lock:
+            if file:
+                # There is something in it, whatever is asked for before it ends.
+                self.opening = ""
             if self.reports is not None and file != self.reports.playing["path"]:
                 # Something else plays now: the one before is over.
                 self._finish_locked(ended=False)
@@ -1055,8 +1060,10 @@ class Player(xbmc.Player):
 
     def onPlayBackStarted(self) -> None:
         # Anything starting ends an Up Next still counting down.
+        file = self.playing_file()
         with self.lock:
             self.after_end = None
+            self.opening = file
 
     def onPlayBackPaused(self) -> None:
         with self.lock:
@@ -1076,6 +1083,26 @@ class Player(xbmc.Player):
     def onPlayBackEnded(self) -> None:
         self.finish(ended=True)
         self.stopped_live()
+        self.nothing_in_it()
+
+    def nothing_in_it(self) -> None:
+        """Kodi opened the title it was asked for and was at its end at once,
+        with no picture or sound in it (a damaged file): it takes that for a
+        playback that ended and says nothing. What it doesn't open at all,
+        it says itself."""
+        with self.lock:
+            opened, self.opening = self.opening, ""
+        try:
+            # Taken as a playback starts (onAVStarted): still there, it never did.
+            asked = json.loads(kodi.get_property(kodi.PLAYING))
+        except ValueError:
+            return
+        if not opened or opened != asked.get("path") or self.playing_file():
+            return
+        kodi.clear_property(kodi.PLAYING)
+        kodi.log("nothing to play in %s" % asked.get("item_id"), xbmc.LOGWARNING)
+        kodi.notify(kodi.text("damaged_file"), error=True)
+        self.worker.put(lambda: self.end("/api/playback/%s" % asked["session_id"]))
 
     def onPlayBackError(self) -> None:
         self.stopped_live()

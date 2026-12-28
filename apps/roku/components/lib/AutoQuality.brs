@@ -38,7 +38,8 @@ function aqMenu() as object
     return menu
 end function
 
-' Each quality's hint in Settings and the player's menu; the others need none.
+' Each quality's hint in Settings; the others need none. The player's menu
+' says what the file is under Original instead (mediaFileNote).
 function aqHint(id as string) as string
     if id = "original" then return t("player.quality.originalHint")
     if id = "auto" then return t("player.quality.automaticHint")

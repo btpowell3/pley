@@ -951,7 +951,7 @@
               <top>0</top>
               <height>80</height>
               <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-              <texturefocus border="40,14,14,14">body.png</texturefocus>
+              <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
               <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">body-pill.png</texturenofocus>
               <font>font27</font>
               <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -14044,7 +14044,7 @@
               <top>0</top>
               <height>80</height>
               <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-              <texturefocus border="40,14,14,14">body.png</texturefocus>
+              <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
               <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">body-pill.png</texturenofocus>
               <font>font27</font>
               <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -21630,7 +21630,7 @@
             <top>0</top>
             <height>80</height>
             <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-            <texturefocus border="40,14,14,14">body.png</texturefocus>
+            <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
             <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.surface-3)]">body.png</texturenofocus>
             <font>font27</font>
             <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -21687,7 +21687,7 @@
             <top>0</top>
             <height>80</height>
             <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-            <texturefocus border="40,14,14,14">body.png</texturefocus>
+            <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
             <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.surface-3)]">body.png</texturenofocus>
             <font>font27</font>
             <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -21744,7 +21744,7 @@
             <top>0</top>
             <height>80</height>
             <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-            <texturefocus border="40,14,14,14">body.png</texturefocus>
+            <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
             <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.surface-3)]">body.png</texturenofocus>
             <font>font27</font>
             <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -21801,7 +21801,7 @@
             <top>0</top>
             <height>80</height>
             <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-            <texturefocus border="40,14,14,14">body.png</texturefocus>
+            <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
             <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.surface-3)]">body.png</texturenofocus>
             <font>font27</font>
             <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -21874,7 +21874,7 @@
             <top>0</top>
             <height>80</height>
             <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-            <texturefocus border="40,14,14,14">body.png</texturefocus>
+            <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
             <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.surface-3)]">body.png</texturenofocus>
             <font>font27</font>
             <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -21947,7 +21947,7 @@
             <top>0</top>
             <height>80</height>
             <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-            <texturefocus border="40,14,14,14">body.png</texturefocus>
+            <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
             <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.surface-3)]">body.png</texturenofocus>
             <font>font27</font>
             <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -22020,7 +22020,7 @@
             <top>0</top>
             <height>80</height>
             <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-            <texturefocus border="40,14,14,14">body.png</texturefocus>
+            <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
             <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.surface-3)]">body.png</texturenofocus>
             <font>font27</font>
             <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -22093,7 +22093,7 @@
             <top>0</top>
             <height>80</height>
             <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-            <texturefocus border="40,14,14,14">body.png</texturefocus>
+            <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
             <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.surface-3)]">body.png</texturenofocus>
             <font>font27</font>
             <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -49217,7 +49217,7 @@
           <top>0</top>
           <height>80</height>
           <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-          <texturefocus border="40,14,14,14">body.png</texturefocus>
+          <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
           <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">body-pill.png</texturenofocus>
           <font>font27</font>
           <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -50413,7 +50413,7 @@
           <top>0</top>
           <height>80</height>
           <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-          <texturefocus border="40,14,14,14">body.png</texturefocus>
+          <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
           <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">body-pill.png</texturenofocus>
           <font>font27</font>
           <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>
@@ -50687,7 +50687,7 @@
           <top>0</top>
           <height>80</height>
           <animation effect="zoom" start="100" end="105" time="150" tween="cubic" easing="out" center="auto">Focus</animation>
-          <texturefocus border="40,14,14,14">body.png</texturefocus>
+          <texturefocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.accent)]">body.png</texturefocus>
           <texturenofocus border="40,14,14,14" colordiffuse="$INFO[Window(Home).Property(pley.color.fg)]">body-pill.png</texturenofocus>
           <font>font27</font>
           <textcolor>$INFO[Window(Home).Property(pley.color.fg)]</textcolor>

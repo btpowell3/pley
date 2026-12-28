@@ -164,7 +164,7 @@ def button(id_, left, top, width, height, focus, nofocus, text="", font=L.FONT_L
         height,
         visible,
         animations,
-        texturefocus=tex(focus, border=border, colordiffuse=L.ACCENT if focus == "round12.png" else None) if focus else {"text": ""},
+        texturefocus=tex(focus, border=border, colordiffuse=L.ACCENT if focus in ACCENTED else None) if focus else {"text": ""},
         texturenofocus=tex(nofocus, border=border, colordiffuse=nofocus_color) if nofocus else {"text": ""},
         font=font,
         textcolor=color,
@@ -363,6 +363,10 @@ def round_button(id_, icon: str, text: str, navigation=None) -> ET.Element:
         ],
     )
 
+
+# The pictures a focused button takes in the accent, with its words in
+# on-accent over them: a whole pill's, and an iconed one's label's.
+ACCENTED = ("round12.png", "body.png")
 
 # A pill or chip with an icon (iconed): the cap with the icon, 96 wide, and
 # the label's button, whose picture is clear where it sits on the cap.

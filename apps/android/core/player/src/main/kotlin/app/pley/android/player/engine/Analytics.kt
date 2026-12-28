@@ -113,16 +113,21 @@ class PlaybackAnalytics(
         initializedTimestampMs: Long,
         initializationDurationMs: Long,
     ) {
-        val mime = decoderMime(decoderName)
-        update(
-            stats.copy(
-                videoDecoder = decoderName,
-                videoDecoderHardware = isHardware(decoderName),
-                videoDecoderMime = mime,
-                dynamicRange = videoFormat?.let { rangeOf(it, mime) } ?: stats.dynamicRange,
-            ),
-        )
+        val next = decodedBy(decoderName)
+        update(next.copy(dynamicRange = videoFormat?.let { rangeOf(it, next.videoDecoderMime) } ?: next.dynamicRange))
     }
+
+    /** The stats with [decoderName] as the video's decoder. */
+    private fun decodedBy(decoderName: String): PlaybackStats =
+        stats.copy(videoDecoder = decoderName, videoDecoderHardware = isHardware(decoderName), videoDecoderMime = decoderMime(decoderName))
+
+    /**
+     * The decoder that goes on with another format: the next stream's, too,
+     * for which [onPrepare] forgot it and Media3 doesn't say it is
+     * initialized again. `null` when a new one is made, which it does say.
+     */
+    private fun keptDecoder(reuse: DecoderReuseEvaluation?): String? =
+        reuse?.takeIf { it.result != DecoderReuseEvaluation.REUSE_RESULT_NO }?.decoderName
 
     override fun onAudioDecoderInitialized(
         eventTime: AnalyticsListener.EventTime,
@@ -133,13 +138,14 @@ class PlaybackAnalytics(
 
     override fun onVideoInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: DecoderReuseEvaluation?) {
         videoFormat = format
+        val decoded = keptDecoder(decoderReuseEvaluation)?.let(::decodedBy) ?: stats
         update(
-            stats.copy(
+            decoded.copy(
                 videoCodec = listOfNotNull(format.sampleMimeType, format.codecs).joinToString(" "),
                 width = format.width.takeIf { it > 0 },
                 height = format.height.takeIf { it > 0 },
                 frameRate = format.frameRate.takeIf { it > 0 },
-                dynamicRange = rangeOf(format, stats.videoDecoderMime),
+                dynamicRange = rangeOf(format, decoded.videoDecoderMime),
                 colorInfo = format.colorInfo?.takeIf { it.isValid }?.let(ColorInfo::toLogString),
                 bitDepth = format.colorInfo?.lumaBitdepth?.takeIf { it > 0 },
                 videoBitrate = format.bitrate.takeIf { it > 0 },
@@ -150,6 +156,7 @@ class PlaybackAnalytics(
     override fun onAudioInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: DecoderReuseEvaluation?) {
         update(
             stats.copy(
+                audioDecoder = keptDecoder(decoderReuseEvaluation) ?: stats.audioDecoder,
                 audioCodec = listOfNotNull(format.sampleMimeType, format.codecs).joinToString(" "),
                 audioChannels = format.channelCount.takeIf { it > 0 },
                 audioSampleRate = format.sampleRate.takeIf { it > 0 },

@@ -45,6 +45,10 @@ class PiecesTest {
         assertEquals("Maintenance", (Media3EngineLink.errorOf(error(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, gone)) as EngineError.Stopped).message)
         assertEquals(EngineError.Network::class, Media3EngineLink.errorOf(error(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED))::class)
         assertEquals(EngineError.Playlist::class, Media3EngineLink.errorOf(error(PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED))::class)
+        // A file cut short, read where it no longer goes: the server's answer, or the end of a file on the device.
+        val pastEnd = HttpDataSource.InvalidResponseCodeException(416, null, null, emptyMap(), DataSpec.Builder().setUri("http://x").build(), ByteArray(0))
+        assertEquals(416, (Media3EngineLink.errorOf(error(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, pastEnd)) as EngineError.Http).status)
+        assertEquals(416, (Media3EngineLink.errorOf(error(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE)) as EngineError.Http).status)
         val container = Media3EngineLink.errorOf(error(PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED)) as EngineError.Unsupported
         assertEquals(true, container.container)
         assertEquals(

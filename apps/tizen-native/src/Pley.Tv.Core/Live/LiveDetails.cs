@@ -46,6 +46,19 @@ public static class LiveDetails
     }
 
     /// <summary>
+    /// Playback details over the picture (Settings → Playback details), a film's in their order
+    /// (<see cref="Readout.Compact"/>): the way, the provider's video, sound and bitrate with what
+    /// the server makes of them, and this TV. Why it isn't played as it is sent is the panel's to
+    /// say, as on Android TV: a sentence, among lines. None until the way is known, as a film's.
+    /// </summary>
+    public static IReadOnlyList<MediaFact> Compact(bool direct, LivePlan? plan, ReadoutInput tv)
+    {
+        var lines = Lines(direct, plan, null);
+        if (lines.Count > 0) lines.AddRange(Readout.CompactDevice(tv));
+        return lines;
+    }
+
+    /// <summary>
     /// The way a channel plays, in a film's words (<see cref="SessionText.Method"/>), for the
     /// panel's Playback line and the badge in the player's bar: Direct play from its stream.ts,
     /// whatever the plan would make for other players; from its HLS, what the plan says, a remux
@@ -65,7 +78,10 @@ public static class LiveDetails
     /// Audio, Bitrate and Encoder. Without a plan, Playback alone, and nothing at all for the HLS,
     /// whose way the plan says.
     /// </summary>
-    public static IReadOnlyList<MediaFact> Facts(bool direct, LivePlan? plan, ClientCaps? caps)
+    public static IReadOnlyList<MediaFact> Facts(bool direct, LivePlan? plan, ClientCaps? caps) =>
+        Lines(direct, plan, !direct && plan != null ? Why(plan, caps) : null);
+
+    static List<MediaFact> Lines(bool direct, LivePlan? plan, string? why)
     {
         var facts = new List<MediaFact>();
         if (Method(direct, plan) is not { } method) return facts;
@@ -74,7 +90,7 @@ public static class LiveDetails
         // From its stream.ts the TV plays what the provider sends, whatever the plan would make for other players.
         var transcoded = !direct && plan.Video is not ("copy" or "none");
         var converted = !direct && plan.Audio == "aac";
-        if (!direct && Why(plan, caps) is { } why) facts.Add(new MediaFact(Strings.T("player.readout.why"), why));
+        if (why != null) facts.Add(new MediaFact(Strings.T("player.readout.why"), why));
         if (Video(plan, transcoded) is { Length: > 0 } video) facts.Add(new MediaFact(SessionText.RowVideo, video));
         if (Audio(plan, converted) is { Length: > 0 } audio) facts.Add(new MediaFact(SessionText.RowAudio, audio));
         if (Bitrate(plan, transcoded) is { Length: > 0 } bitrate) facts.Add(new MediaFact(SessionText.RowBitrate, bitrate));

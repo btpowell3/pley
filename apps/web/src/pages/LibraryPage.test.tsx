@@ -26,13 +26,6 @@ const TAB_KEY = tabStorageKey(testUser.id, MOVIES.id);
 function open(query = "", library = MOVIES) {
   const requests = mockApi({
     "GET /api/libraries": () => [library],
-    "GET /api/libraries/3/folders": (req) => req.path.includes("folder=")
-      ? { folders: [], items: [], more: false, parent: "" }
-      : { folders: [{ name: "Nature", key: "0/Nature" }], items: [], more: false, parent: null },
-    "GET /api/playlists": (req) => {
-      expect(req.path).toContain("library_id=3");
-      return { playlists: [] };
-    },
     "GET /api/libraries/3/items": (req) =>
       req.path.includes("watched=false")
         ? { total: 23, items: [makeItem({ id: 7, title: "Heat" })] }
@@ -61,18 +54,11 @@ function open(query = "", library = MOVIES) {
 describe("LibraryPage", () => {
   afterEach(() => window.localStorage.clear());
 
-  it("browses a mixed library's folders and playlists and returns to the combined grid", async () => {
-    const user = userEvent.setup();
+  it("lists a mixed library's movies and shows as titles", async () => {
     open("", { ...MOVIES, mixed: true });
-    await user.click(await screen.findByRole("tab", { name: "Folders" }));
-    await user.click(await screen.findByRole("button", { name: "Nature" }));
-    expect(screen.getByTestId("location")).toHaveTextContent("folder=0%2FNature");
-    await user.click(await screen.findByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("button", { name: "Nature" })).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Playlists" }));
-    expect(await screen.findByText("No playlists yet")).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Movies and shows" }));
     expect(await screen.findByText("342 titles")).toBeInTheDocument();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Recommended", "Titles", "Collections"]);
+    expect(screen.getByRole("tab", { name: "Titles" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("opens a library as it was left, listing it once", async () => {

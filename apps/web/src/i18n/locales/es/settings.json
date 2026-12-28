@@ -449,9 +449,9 @@
     "deleted": "«{{name}}» eliminada",
     "kinds": {
       "mixed": {
-        "label": "Biblioteca mixta",
+        "label": "Mixta",
         "layout": "Detecta películas y series en la misma carpeta o elige un tipo para cada carpeta.",
-        "defaultName": "Biblioteca mixta"
+        "defaultName": "Mixta"
       },
       "movies": {
         "label": "Películas",
@@ -488,6 +488,8 @@
       "removePath": "Quitar {{path}}",
       "typePath": "…o escribe la ruta de una carpeta",
       "auto": "Automático",
+      "mixedHint": "Reúne películas y series en una sola biblioteca.",
+      "mixedWarning": "Las bibliotecas mixtas pueden causar problemas con la detección y la coincidencia de metadatos.",
       "folderKind": "Tipo de contenido de {{path}}",
       "folderPath": "Ruta de la carpeta",
       "mixedForGood": "Una vez guardado, no se puede deshacer.",

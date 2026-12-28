@@ -212,7 +212,7 @@ struct View {
     /// The results' turn the rows were laid out for.
     turn: Option<u64>,
     column: ColumnState,
-    rows: [RowState; 9],
+    rows: [RowState; ResultGroup::ALL.len()],
     /// How far the chips are moved left.
     chips: f32,
     /// The Discover row, and the turn of its words it was laid out for.

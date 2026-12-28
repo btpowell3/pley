@@ -2397,8 +2397,8 @@ sub onTrackPicked(event as object)
     open(m.itemId, position, invalid, m.mode)
 end sub
 
-' The qualities this file is offered, the one chosen checked, each with
-' what it means under it.
+' The qualities this file is offered, the one chosen checked, with what
+' the file is under Original.
 sub openQualities()
     m.menuKind = "quality"
     m.menuTitle.text = t("player.menu.quality")
@@ -2409,7 +2409,9 @@ sub openQualities()
     current = 0
     for each quality in aqMenuFor(playingFile(), m.originalOnly)
         if quality.id = choice then current = items.Count()
-        items.Push({ title: quality.label, description: aqHint(quality.id) })
+        note = aqHint(quality.id)
+        if quality.id = "original" then note = mediaFileNote(playingFile())
+        items.Push({ title: quality.label, description: note })
         m.menuValues.Push(quality.id)
     end for
     showMenuChoices(items, current)

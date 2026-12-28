@@ -167,6 +167,8 @@ sealed class FakePlayerSource : IPlayerSource
     /// <summary>A session's status; null: it answers with no transcode.</summary>
     public Func<string, SessionStatus>? Status { get; set; }
     public Exception? StatusFailure { get; set; }
+    /// <summary>Set: a session's status waits here until the test answers it.</summary>
+    public List<TaskCompletionSource<SessionStatus>>? StatusHeld { get; set; }
     public Dictionary<string, SubtitleText> Vtt { get; } = new Dictionary<string, SubtitleText>();
     /// <summary>The server's .mks of picture tracks by address, wherever they are asked from (<c>at</c>); one missing is answered with <see cref="MksFailure"/>.</summary>
     public Dictionary<string, SubtitlePictures> Mks { get; } = new Dictionary<string, SubtitlePictures>();
@@ -236,6 +238,11 @@ sealed class FakePlayerSource : IPlayerSource
 
     public Task<SessionStatus> PlaybackStatus(string session, int timeoutMs)
     {
+        if (StatusHeld != null)
+        {
+            StatusHeld.Add(new TaskCompletionSource<SessionStatus>());
+            return StatusHeld.Last().Task;
+        }
         if (StatusFailure != null) return Task.FromException<SessionStatus>(StatusFailure);
         return Task.FromResult(Status?.Invoke(session) ?? new SessionStatus { SessionId = session });
     }

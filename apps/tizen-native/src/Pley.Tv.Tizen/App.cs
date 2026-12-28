@@ -651,7 +651,7 @@ class App : NUIApplication
         {
             back();
             PlayerGone(screen!);
-        }, PlayerScreen.Caps(state), playingFrom);
+        }, PlayerScreen.Caps(state), () => state.Settings.Value.PlaybackDetails, playingFrom);
         player = screen;
         screen.Show();
     }

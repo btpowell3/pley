@@ -306,6 +306,8 @@ class Media3EngineLink(override val engine: PlayerEngine, private val texts: Pla
             val detail = "${error.errorCodeName}: ${error.message}".trimEnd(' ', ':')
             val code = error.errorCode
             return when {
+                // A file on the device that ends sooner, as a server says it.
+                code == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE -> EngineError.Http(416, detail)
                 code == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS || code == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> {
                     val http = error.cause as? HttpDataSource.InvalidResponseCodeException
                     val status = http?.responseCode ?: if (code == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND) 404 else 0
@@ -362,7 +364,6 @@ class Media3EngineLink(override val engine: PlayerEngine, private val texts: Pla
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
             PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
-            PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
             PlaybackException.ERROR_CODE_TIMEOUT,
         )
     }

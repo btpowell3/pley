@@ -22,13 +22,8 @@ export function playlistMeta(p: Pick<Playlist, "item_count" | "duration_ms">): s
 export function PlaylistsPage() {
   const { t } = useTranslation(["item", "common"]);
   useDocumentTitle(t("playlists.title"));
-  return <PlaylistGrid />;
-}
-
-export function PlaylistGrid({ libraryId }: { libraryId?: number }) {
-  const { t } = useTranslation(["item", "common", "pages"]);
   const navigate = useNavigate();
-  const playlists = usePlaylists(true, libraryId);
+  const playlists = usePlaylists();
   const [creating, setCreating] = useState(false);
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const gap = width > 0 && width < 640 ? 12 : 18;
@@ -38,21 +33,19 @@ export function PlaylistGrid({ libraryId }: { libraryId?: number }) {
 
   return (
     <div className="px-4 pb-12 pt-6 sm:px-8">
-      {libraryId == null ? (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-accent">
-              <ListMusic className="size-5" />
-            </div>
-            <h1 className="truncate text-2xl font-bold tracking-tight">{t("playlists.title")}</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-accent">
+            <ListMusic className="size-5" />
           </div>
-          {list.length > 0 ? (
-            <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
-              {t("playlistForm.new")}
-            </Button>
-          ) : null}
+          <h1 className="truncate text-2xl font-bold tracking-tight">{t("playlists.title")}</h1>
         </div>
-      ) : null}
+        {list.length > 0 ? (
+          <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
+            {t("playlistForm.new")}
+          </Button>
+        ) : null}
+      </div>
 
       <div ref={ref}>
         {playlists.isPending ? (
@@ -74,12 +67,12 @@ export function PlaylistGrid({ libraryId }: { libraryId?: number }) {
           <EmptyState
             icon={<ListPlus />}
             title={t("playlists.empty")}
-            description={libraryId == null ? t("playlists.emptyHint") : t("pages:library.playlistHint")}
-            action={libraryId == null ? (
+            description={t("playlists.emptyHint")}
+            action={
               <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
                 {t("playlistForm.new")}
               </Button>
-            ) : undefined}
+            }
           />
         ) : (
           <div

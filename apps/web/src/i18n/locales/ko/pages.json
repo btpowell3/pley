@@ -473,11 +473,8 @@
     "arrangeRows": "홈 정리"
   },
   "library": {
-    "playlistHint": "이 라이브러리의 영화나 에피소드를 재생목록에 추가하면 여기에 표시됩니다.",
     "tabs": {
-      "folders": "폴더",
-      "mixed": "영화 및 TV 프로그램",
-      "playlists": "재생목록",
+      "mixed": "작품",
       "recommended": "추천",
       "library": "라이브러리",
       "collections": "컬렉션"

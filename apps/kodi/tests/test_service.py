@@ -140,6 +140,54 @@ class PlayerTest(unittest.TestCase):
         self.player.onPlayBackStopped()
         self.assertEqual(self.player.sent, [("playing", 0), ("stopped", 20_000), ("ended", "/api/playback/s")])
 
+    def test_a_file_with_nothing_in_it_is_said_to_be_damaged(self):
+        # Kodi opens it, says it started with no file playing, and is at its
+        # end: nothing on screen says why.
+        del xbmcgui.notified[:]
+        self.player.onPlayBackStarted()
+        self.player.file = ""
+        self.player.onAVStarted()
+        self.player.onPlayBackEnded()
+        self.assertEqual([text for _, text in xbmcgui.notified], [kodi.text("damaged_file")])
+        self.assertEqual(self.player.sent, [("ended", "/api/playback/s")])
+        # Said once: something else ending after it is no news of this one.
+        self.player.onPlayBackEnded()
+        self.assertEqual(len(xbmcgui.notified), 1)
+
+    def test_only_a_file_with_nothing_in_it_is_said_to_be_damaged(self):
+        del xbmcgui.notified[:]
+        asked = kodi.get_property(kodi.PLAYING)
+        # Played to its end.
+        self.player.onPlayBackStarted()
+        self.player.onAVStarted()
+        self.player.file = ""
+        self.player.onPlayBackEnded()
+        # Played to its end, and asked for again before the service heard of it.
+        kodi.set_property(kodi.PLAYING, asked)
+        self.player.file = "http://proxy/7"
+        self.player.onPlayBackStarted()
+        self.player.onAVStarted()
+        self.player.file = ""
+        kodi.set_property(kodi.PLAYING, asked)
+        self.player.onPlayBackEnded()
+        # Stopped as it opened.
+        playing = {"item_id": 8, "session_id": "t", "duration_ms": 100_000, "path": "http://proxy/8"}
+        kodi.set_property(kodi.PLAYING, json.dumps(playing))
+        self.player.file = playing["path"]
+        self.player.onPlayBackStarted()
+        self.player.file = ""
+        self.player.onPlayBackStopped()
+        # Something else than what the add-on asked for, over the same way.
+        self.player.file = "C:/other.mkv"
+        self.player.onPlayBackStarted()
+        self.player.file = ""
+        self.player.onPlayBackEnded()
+        # The one before ends as the next, asked for, starts.
+        self.player.file = playing["path"]
+        self.player.onPlayBackStarted()
+        self.player.onPlayBackEnded()
+        self.assertEqual(xbmcgui.notified, [])
+
 
 def automatic(session, quality="original", kbps=20_000, prefix=None, live=False, converted=None):
     """A playback in Automatic, as playback.prepare tells the service of it."""

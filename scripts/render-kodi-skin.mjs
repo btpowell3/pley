@@ -133,7 +133,10 @@ add("pill.png", 48, 80, pill(48, 80, true, true));
 add("cap-pill.png", 96, 80, pill(96, 80, true, false));
 add("cap.png", 96, 80, solid(96, 80, true, false));
 add("body-pill.png", 80, 80, `<g transform="translate(40 0)">${pill(40, 80, false, true)}</g>`);
-add("body.png", 80, 80, `<g transform="translate(40 0)">${solid(40, 80, false, true)}</g>`);
+// Its clear part is white too, at 1/255, which nobody sees: Kodi smooths
+// a focused button as it grows, and clear black would draw a dark line where
+// its picture starts.
+add("body.png", 80, 80, `<rect width="40" height="80" fill="${WHITE}" fill-opacity="0.004"/><g transform="translate(40 0)">${solid(40, 80, false, true)}</g>`);
 
 // An accent chip on Appearance: a capsule 76 tall, its edge, and the focus
 // ring 6 px out from it (nine-slice).

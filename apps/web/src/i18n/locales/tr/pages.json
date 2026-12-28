@@ -475,11 +475,8 @@
     "arrangeRows": "Ana sayfayı düzenle"
   },
   "library": {
-    "playlistHint": "Bir oynatma listesini burada görmek için listeye bu arşivden bir film veya bölüm ekleyin.",
     "tabs": {
-      "folders": "Klasörler",
-      "mixed": "Filmler ve diziler",
-      "playlists": "Oynatma listeleri",
+      "mixed": "İçerikler",
       "recommended": "Önerilenler",
       "library": "Kütüphane",
       "collections": "Koleksiyonlar"

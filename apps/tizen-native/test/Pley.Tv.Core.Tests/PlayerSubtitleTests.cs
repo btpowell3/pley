@@ -619,6 +619,50 @@ public class ReadoutTests
     }
 
     [Fact]
+    public void The_compact_readout_says_what_the_TVs_player_says_and_no_more()
+    {
+        // The TV's lines come with the way it plays, not alone before it.
+        Assert.Empty(Readout.Compact(new ReadoutInput(Stats: Stats)));
+        Dictionary<string, string> Lines(ReadoutInput input) => Readout.Compact(input).ToDictionary(f => f.Label, f => f.Value);
+        var said = Lines(new ReadoutInput(DetailsOf(), Stats, BufferedAheadMs: 45_000));
+        Assert.Equal("Direct play", said["Playback"]);
+        Assert.Equal("omx.hevc (hardware)", said["Decoder"]);
+        Assert.Equal("45 s ahead · 120 Mbps", said["Buffer"]);
+        // A file played as it is has its own bitrate, whatever the player measures of it.
+        Assert.Equal("62 Mbps", Lines(new ReadoutInput(DetailsOf(), Stats with { Bitrate = 64_000_000 }))["Bitrate"]);
+        // Tizen's player doesn't say how far it has loaded: no "0 s ahead", here or in the Info panel.
+        var tizen = new ReadoutInput(DetailsOf(), new EngineStats { Width = 1920, Height = 1080, Bandwidth = 40_000_000 });
+        Assert.False(Lines(tizen).ContainsKey("Buffer"));
+        Assert.Equal("40 Mbps", Lines(tizen)["TV network speed"]);
+        Assert.False(Facts(tizen)["This TV"].ContainsKey("Buffered ahead"));
+    }
+
+    [Fact]
+    public void Playback_details_show_over_the_video_while_the_setting_is_on_and_nothing_else_is_over_it()
+    {
+        var asked = new List<bool>();
+        var over = new ReadoutOverVideo(asked.Add);
+        // Off: never, and nothing is asked for.
+        Assert.False(over.Update(setting: false, clear: true, infoOpen: false));
+        Assert.False(over.Shown);
+        // On: with the controls up, not yet; once they go, asked for, once.
+        Assert.False(over.Update(setting: true, clear: false, infoOpen: false));
+        Assert.True(over.Update(setting: true, clear: true, infoOpen: false));
+        Assert.False(over.Update(setting: true, clear: true, infoOpen: false));
+        Assert.True(over.Shown);
+        Assert.Equal(new[] { true }, asked);
+        // The controls come back: put away, and no longer asked for.
+        Assert.True(over.Update(setting: true, clear: false, infoOpen: false));
+        Assert.False(over.Shown);
+        Assert.Equal(new[] { true, false }, asked);
+        // The Info panel opens over them: put away, but the details it reads are still asked for.
+        over.Update(setting: true, clear: true, infoOpen: false);
+        Assert.True(over.Update(setting: true, clear: false, infoOpen: true));
+        Assert.False(over.Shown);
+        Assert.Equal(new[] { true, false, true }, asked);
+    }
+
+    [Fact]
     public void Nothing_but_the_waiting_note_before_the_server_answers()
     {
         Assert.Empty(Readout.Sections(new ReadoutInput()));

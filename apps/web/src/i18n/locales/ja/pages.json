@@ -473,11 +473,8 @@
     "arrangeRows": "ホームを並べ替え"
   },
   "library": {
-    "playlistHint": "このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。",
     "tabs": {
-      "folders": "フォルダー",
-      "mixed": "映画とテレビ番組",
-      "playlists": "プレイリスト",
+      "mixed": "作品",
       "recommended": "おすすめ",
       "library": "ライブラリ",
       "collections": "コレクション"

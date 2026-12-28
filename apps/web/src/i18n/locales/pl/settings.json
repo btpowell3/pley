@@ -455,9 +455,9 @@
     "deleted": "Usunięto „{{name}}”",
     "kinds": {
       "mixed": {
-        "label": "Biblioteka mieszana",
+        "label": "Mieszana",
         "layout": "Wykrywaj filmy i seriale w jednym folderze lub wybierz typ dla każdego folderu.",
-        "defaultName": "Biblioteka mieszana"
+        "defaultName": "Mieszana"
       },
       "movies": {
         "label": "Filmy",
@@ -494,6 +494,8 @@
       "removePath": "Usuń {{path}}",
       "typePath": "…lub wpisz ścieżkę folderu",
       "auto": "Automatycznie",
+      "mixedHint": "Łączy filmy i seriale w jednej bibliotece.",
+      "mixedWarning": "Biblioteki mieszane mogą powodować problemy z wykrywaniem i dopasowywaniem metadanych.",
       "folderKind": "Typ zawartości folderu {{path}}",
       "folderPath": "Ścieżka folderu",
       "mixedForGood": "Po zapisaniu nie można tego cofnąć.",

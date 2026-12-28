@@ -443,9 +443,9 @@
     "deleted": "Silindi: “{{name}}”",
     "kinds": {
       "mixed": {
-        "label": "Karma kitaplık",
+        "label": "Karma",
         "layout": "Aynı klasördeki filmleri ve dizileri otomatik olarak algıla veya her klasör için bir tür seç.",
-        "defaultName": "Karma kitaplık"
+        "defaultName": "Karma"
       },
       "movies": {
         "label": "Filmler",
@@ -482,6 +482,8 @@
       "removePath": "Kaldır: {{path}}",
       "typePath": "…ya da bir klasör yolu yazın",
       "auto": "Otomatik",
+      "mixedHint": "Filmleri ve dizileri tek bir kütüphanede toplar.",
+      "mixedWarning": "Karma kütüphaneler, algılama ve meta veri eşleştirmede sorunlara yol açabilir.",
       "folderKind": "Klasör türü ({{path}})",
       "folderPath": "Klasör yolu",
       "mixedForGood": "Kaydedildikten sonra geri alınamaz.",

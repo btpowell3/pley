@@ -114,6 +114,13 @@ HERO_BUTTONS = (
     L.ITEM_ADD_TO_PLAYLIST,
     L.ITEM_MORE,
 )
+# The buttons that take each other's place on the page as what they do is done.
+TWIN_BUTTONS = {
+    L.ITEM_WATCHED: L.ITEM_UNWATCHED,
+    L.ITEM_UNWATCHED: L.ITEM_WATCHED,
+    L.ITEM_ADD_TO_LIST: L.ITEM_IN_LIST,
+    L.ITEM_IN_LIST: L.ITEM_ADD_TO_LIST,
+}
 # Home's hero's buttons.
 HOME_HERO_BUTTONS = (L.HOME_PLAY, L.HOME_FROM_START, L.HOME_INFO, L.HOME_WATCHED, L.HOME_UNWATCHED, L.HOME_ADD_TO_LIST, L.HOME_IN_LIST)
 
@@ -2100,6 +2107,8 @@ class Item(Screen):
         self.playable = True
         self.model = []
         self.first_y = 800
+        # The hero's buttons, and whether each shows (draw).
+        self.buttons = {}
         self.first_button = L.ITEM_PLAY
         # A show's TMDB title, as GET /api/items/{id}/request says it
         # (asked once the page has drawn): More's Request more seasons.
@@ -2316,6 +2325,7 @@ class Item(Screen):
         for button, on in shown.items():
             if button != L.ITEM_PLAY:
                 win.visible(L.button_box(button), on)
+        self.buttons = shown
         # Where focus goes on the hero: Play, else the first button there is.
         self.first_button = next((b for b in HERO_BUTTONS if shown.get(b)), L.ITEM_PLAY)
         # Season tabs, for a show of more than one season.
@@ -2625,11 +2635,21 @@ class Item(Screen):
         if area == "hero":
             self.hero_mode()
             if focus and focus != L.ITEM_PLAY:
-                self.win.setFocusId(focus)
+                self.win.setFocusId(self.button_now(focus))
         else:
             self.last_focus = focus
             self.restore()
         self.ask_about()
+
+    def button_now(self, control_id: int) -> int:
+        """Where focus goes back to on the hero: `control_id`, or, for a
+        button that went, the one in its place (Mark unwatched for Mark
+        watched), else the first. Kodi keeps focus on a hidden control,
+        where nothing shows it."""
+        if self.buttons.get(control_id, True):
+            return control_id
+        twin = TWIN_BUTTONS.get(control_id)
+        return twin if self.buttons.get(twin) else self.first_button
 
 
 def cast_and_crew(detail: dict) -> list:
@@ -3647,7 +3667,13 @@ class Grid(Screen):
         win.put(L.GRID_SUBTITLE, clamp(self.subtitle, 27, 1500, 1))
         if not filled:
             self.draw()
-        win.setFocusId(self.last_focus if filled and self.last_focus else (L.grid_list(L.GRID_LISTS, self.shape) if self.entries else L.RAIL_HOME))
+        if filled and self.last_focus:
+            win.setFocusId(self.last_focus)
+        elif self.entries:
+            win.setFocusId(L.grid_list(L.GRID_LISTS, self.shape))
+        else:
+            # Nothing on the page takes focus: the rail, on the page's entry.
+            win.focus_rail()
 
     def draw(self) -> None:
         win = self.win

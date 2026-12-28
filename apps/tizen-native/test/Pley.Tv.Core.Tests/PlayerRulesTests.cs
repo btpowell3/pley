@@ -78,6 +78,31 @@ public class RecoveryTests
     }
 
     [Fact]
+    public void What_Tizens_player_says_is_read_for_the_ladder()
+    {
+        Assert.IsType<EngineError.Unsupported>(EngineError.OfTizen("AudioCodecNotSupported", opening: true));
+        Assert.True(((EngineError.Unsupported)EngineError.OfTizen("AudioCodecNotSupported", opening: false)).Audio);
+        Assert.True(((EngineError.Unsupported)EngineError.OfTizen("NotSupportedFile", opening: true)).Container);
+        Assert.IsType<EngineError.Unsupported>(EngineError.OfTizen("VideoCodecNotSupported", opening: true));
+        Assert.IsType<EngineError.Network>(EngineError.OfTizen("ConnectionFailed", opening: true));
+        Assert.Equal(404, ((EngineError.Http)EngineError.OfTizen("NoSuchFile", opening: true)).Status);
+        Assert.Equal(new EngineError.Other("ResourceLimit"), EngineError.OfTizen("ResourceLimit", opening: true));
+    }
+
+    /// <summary>A number outside Tizen's documented errors is what a TV answers to a file it doesn't recognize.</summary>
+    [Fact]
+    public void A_file_Tizens_player_answers_with_an_unknown_number_is_converted_once()
+    {
+        var unknown = EngineError.OfTizen("-26476495", opening: true);
+        Assert.Equal(new EngineError.Unsupported("the TV can't open this file", Container: true), unknown);
+        var old = new Recovery();
+        Assert.Equal("transcode", ((RecoveryAction.NewSession)old.Decide(unknown, "direct", "mpeg4")).Mode);
+        Assert.Equal(Failure.Unplayable, ((RecoveryAction.Fail)old.Decide(unknown, "transcode", "mpeg4")).Failure);
+        // While it plays, the number says nothing about the file.
+        Assert.IsType<EngineError.Other>(EngineError.OfTizen("-26476495", opening: false));
+    }
+
+    [Fact]
     public void Each_fallback_happens_once()
     {
         var r = new Recovery();

@@ -82,7 +82,8 @@ until it has, asks "Who's watching?". What differs:
 - The server picks the audio track that this TV plays best in the
   profile's language, unless you pick one on the title's page or in the
   player. Picks are saved for the show or movie; subtitles picked alone are
-  saved without the audio.
+  saved without the audio. In a file played as it is, the app switches to
+  that track once AVPlay has opened the file: before that it lists none.
 - **Settings → Profile** sets the defaults (Audio language, Subtitles,
   Subtitle language).
 - **Subtitle sync:** 0.1 s steps, up to 10 s either way, kept per file on
@@ -699,7 +700,9 @@ its packages into the SDK by hand and it runs on WHPX.
 **Built for a 2018 TV:** one script and one stylesheet packaged with the
 fonts; the first screen drawn from saved data before any network; compiled
 for Chrome 56 with small polyfills; laid out at 960×540 and zoomed to the
-TV's graphics plane. Only `transform` and `opacity` animate, rows and grids
+TV's graphics plane. The TV's keyboard halves the window's height: the page
+keeps its size, and moves up when the field typed in would be under the
+keyboard (`ui/shell/fit.ts`). Only `transform` and `opacity` animate, rows and grids
 draw only what is near the screen, and focus resting 400 ms on a title
 prefetches what playing it needs. What scrolls out of view is cut off by a
 box with `overflow: hidden`, never `clip-path`: on a 2019 set, rows under a
@@ -1080,6 +1083,10 @@ landed (a little off where it was sent), and when it stands still 1.5 s
 while it should play; it puts the position on the film's timeline too.
 The engine says it is prepared apart (`Opened`), for the audio chosen to
 be switched to before it plays.
+To a file of a kind it doesn't know (an old AVI with MPEG-4 video, a file
+that is no video), Tizen's player answers a number outside its documented
+errors: said as the file opens, the server converts the file, once, as for
+one the player says it doesn't support (`EngineError.OfTizen`).
 
 A channel starts as on Android: its `stream.ts` (the provider's MPEG-TS,
 from its last keyframe) is read while the server says what the channel is
@@ -1127,15 +1134,24 @@ sections of those names do ("HEVC 10-bit · 3840×2160 · 50 fps → H.264
 1080p", "EAC3 5.1 → AAC 2.0"). The video's bit depth is written only above
 8, in its line and in the reason, and a transcode's size by a film's name
 for it ("4K", "1080p").
-This TV has a film's lines: what the TV's player says it decodes, its
-buffer, the channel's stalls and the time to its first picture. A line
-whose value isn't known is left out. While the panel shows, the plan is
+This TV has a film's lines: what the TV's player says it decodes, the
+channel's stalls and the time to its first picture. A line
+whose value isn't known is left out, and Tizen's player doesn't say how
+far it has loaded. While the panel shows, the plan is
 asked again 2.5 s after each answer, for the provider's bitrate as it is
 now; asking starts no transcode. A channel that stops closes the panel for
 its card. The bar over the picture says the way too, in the film player's
 badge beside Live, as on Android TV: from the plan the player asked for as
 it tuned, with nothing more asked of the server, so a channel on HLS whose
 plan isn't known has no badge until Playback details have asked for it.
+
+**Settings → Playback details** keeps Android TV's compact readout over a
+film or a channel, at the top left, while nothing else is over the picture:
+the controls, a panel or the channel list, Up Next, and a film's title as it
+begins. It says the way, then a film's video, what it is converted to, its
+sound, subtitles and bitrate, or a channel's Video, Audio, Bitrate and
+Encoder lines, then the TV's network speed. It is read once a second, and
+the server is asked for the details only while it or the Info panel shows.
 
 Someone taking over a channel's connection (the server's
 `live_taken_over`) stops it at once, as on Android TV: the card says "Live

@@ -443,9 +443,9 @@
     "deleted": "Deleted “{{name}}”",
     "kinds": {
       "mixed": {
-        "label": "Mixed library",
+        "label": "Mixed",
         "layout": "Detect movies and TV shows in the same folder, or choose a type for each folder.",
-        "defaultName": "Mixed library"
+        "defaultName": "Mixed"
       },
       "movies": {
         "label": "Movies",
@@ -482,6 +482,8 @@
       "removePath": "Remove {{path}}",
       "typePath": "…or type a folder path",
       "auto": "Automatic",
+      "mixedHint": "Keeps movies and TV shows together in one library.",
+      "mixedWarning": "Mixed libraries may cause issues with detection and metadata matching.",
       "folderKind": "Type for {{path}}",
       "folderPath": "Folder path",
       "mixedForGood": "Once saved, this can't be undone.",

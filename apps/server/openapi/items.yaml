@@ -295,7 +295,8 @@ paths:
       description: |
         For a show, a season or an audiobook: the episode or part the profile is in the middle of,
         else the one after the last it finished, else the first it hasn't, else the first. It starts
-        at its `user_state.position_ms`.
+        at its `user_state.position_ms`. An episode left part way gives way to the ones after it,
+        once a later one was finished since and there are more to see.
 
         `item` is `null` for any other kind, and when there is nothing to play.
       security: [{session: []}, {app: [library]}]

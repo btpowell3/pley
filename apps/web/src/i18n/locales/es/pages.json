@@ -477,11 +477,8 @@
     "arrangeRows": "Organizar Inicio"
   },
   "library": {
-    "playlistHint": "Añade una película o un episodio de esta biblioteca a una lista de reproducción para verla aquí.",
     "tabs": {
-      "folders": "Carpetas",
-      "mixed": "Películas y series",
-      "playlists": "Listas de reproducción",
+      "mixed": "Títulos",
       "recommended": "Recomendado",
       "library": "Biblioteca",
       "collections": "Colecciones"

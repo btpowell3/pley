@@ -114,6 +114,7 @@ export interface EngineListener {
   /** The first picture of a source shows. */
   firstFrame(): void;
   error(error: EngineError): void;
+  /** It opened the source and lists its tracks (`audioTracks`): from now on `selectAudio` can switch. */
   tracks(): void;
   /**
    * A seek to `targetMs` (or the start at `source.startMs`) didn't get

@@ -9,6 +9,9 @@ import { cn } from "@/lib/cn";
 /** Each kind's label, recommended layout and default name are in `libraries.kinds`. */
 export const KINDS: LibraryKind[] = ["movies", "shows", "music", "audiobooks"];
 
+/** What a new library can be, in the order shown. */
+const TYPES = ["movies", "shows", "mixed", "music", "audiobooks"] as const;
+
 /** A library being added or edited, as its fields show it. */
 export interface LibraryDraft {
   name: string;
@@ -65,7 +68,7 @@ export function LibraryFields({
 
   const kindSelect = (path?: string) => draft.folderKinds && (
     <Select
-      className="w-auto max-w-[45%] shrink-0 text-sm"
+      className={cn("w-auto max-w-[45%] shrink-0 text-sm", !path && "h-10")}
       aria-label={path ? t("libraries.form.folderKind", { path }) : t("libraries.form.type")}
       value={folderKind(draft, path ?? draft.manual.trim())}
       onChange={(e) => {
@@ -80,6 +83,12 @@ export function LibraryFields({
     </Select>
   );
 
+  const mixedWarning = draft.folderKinds && !savedMixed ? (
+    <p role="alert" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+      {t("libraries.form.mixedWarning")}
+    </p>
+  ) : null;
+
   const selected = draft.folderKinds ? "mixed" : draft.kind;
   const choose = (k: LibraryKind | "mixed") => {
     if (k === selected) return;
@@ -89,27 +98,28 @@ export function LibraryFields({
   return (
     <div className="space-y-5">
       {chooseKind ? (
-        <div>
-          <div className="mb-2 text-sm font-medium">{t("libraries.form.type")}</div>
-          <div className="grid grid-cols-3 gap-2">
-            {([...KINDS, "mixed"] as const).map((k) => (
+        <div className="space-y-2">
+          <div className="text-sm font-medium">{t("libraries.form.type")}</div>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-1.5">
+            {TYPES.map((k) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => choose(k)}
                 aria-pressed={selected === k}
                 className={cn(
-                  "flex flex-col items-center gap-2 rounded-lg border px-3 py-4 text-sm font-medium transition-colors",
+                  "flex flex-col items-center gap-1.5 rounded-lg border px-0.5 py-3 text-center text-sm font-medium transition-colors",
                   selected === k
                     ? "border-accent bg-accent/10 text-fg"
                     : "border-border bg-surface-2 text-muted hover:border-border-strong hover:text-fg",
                 )}
               >
-                <LibraryIcon kind={k} className={cn("size-6", selected === k && "text-accent")} />
+                <LibraryIcon kind={k} className={cn("size-5", selected === k && "text-accent")} />
                 {t(`libraries.kinds.${k}.label`)}
               </button>
             ))}
           </div>
+          {mixedWarning}
         </div>
       ) : null}
 
@@ -137,9 +147,11 @@ export function LibraryFields({
             />
             {t("libraries.kinds.mixed.label")}
           </label>
+          <p className="mt-1 text-xs text-subtle">{t("libraries.form.mixedHint")}</p>
           {draft.folderKinds && !savedMixed ? <p className="mt-1 text-xs text-subtle">{t("libraries.form.mixedForGood")}</p> : null}
         </div>
       ) : null}
+      {chooseKind ? null : mixedWarning}
       <div>
         <div className="mb-2 flex items-center justify-between">
           <span className="text-sm font-medium">{t("libraries.form.folders")}</span>

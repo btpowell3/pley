@@ -44,7 +44,11 @@ sealed interface EngineError {
         val output: Boolean = false,
     ) : EngineError
 
-    /** The server answered [status] for the media: 404 and 410 mean the session expired. */
+    /**
+     * The server answered [status] for the media: 404 and 410 mean the
+     * session expired, 416 that it was read past its end (a file on the
+     * device says so too).
+     */
     data class Http(val status: Int, override val detail: String) : EngineError
 
     /**

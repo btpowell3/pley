@@ -12,8 +12,6 @@ import { ItemGrid, ItemGridSkeleton } from "@/components/ItemGrid";
 import { LibraryIcon } from "@/components/Sidebar";
 import { useToast } from "@/components/Toast";
 import { Button, EmptyState, IconButton, Select } from "@/components/ui";
-import { FoldersTab } from "./FoldersTab";
-import { PlaylistGrid } from "./playlists/PlaylistsPage";
 import { NotFoundPage } from "./NotFoundPage";
 import { SaveFiltersModal } from "./SaveFiltersModal";
 import { CollectionsTab } from "./collections/CollectionsTab";
@@ -48,8 +46,7 @@ export function LibraryPage() {
   const lib = useLibrary(libId);
   const user = useAuth();
   const [params, setParams] = useSearchParams();
-  const requested = tabOf(params);
-  const tab = !lib.data?.mixed && (requested === "folders" || requested === "playlists") ? "library" : requested;
+  const tab = tabOf(params);
   useDocumentTitle(lib.data?.name);
 
   // Opened without a tab, sort or filters in its address (from the sidebar),
@@ -64,8 +61,8 @@ export function LibraryPage() {
   }, [restore, setParams]);
   // The tab shown is the one to open on next time (one chosen here is kept as it's chosen).
   useEffect(() => {
-    if (!restore && lib.data) keepTab(tabKey, tab);
-  }, [restore, tab, tabKey, lib.data]);
+    if (!restore && Number.isFinite(libId)) keepTab(tabKey, tab);
+  }, [restore, tab, tabKey, libId]);
 
   const setParam = (updates: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -95,9 +92,7 @@ export function LibraryPage() {
           </div>
         </div>
         <div className="flex max-w-full overflow-x-auto rounded-lg bg-surface-2 p-1" role="tablist">
-          {(lib.data?.mixed
-            ? (["folders", "recommended", "library", "collections", "playlists"] as const)
-            : kind === "music" || kind === "audiobooks"
+          {(kind === "music" || kind === "audiobooks"
             ? (["recommended", "library"] as const)
             : (["recommended", "library", "collections"] as const)
           ).map((name) => (
@@ -106,7 +101,7 @@ export function LibraryPage() {
               type="button"
               role="tab"
               aria-selected={tab === name}
-              onClick={() => setParam({ tab: name === "library" ? null : name, folder: null })}
+              onClick={() => setParam({ tab: name === "library" ? null : name })}
               className={cn(
                 "shrink-0 rounded-md px-4 py-1.5 text-sm font-medium transition-colors",
                 tab === name ? "bg-surface-3 text-fg shadow" : "text-muted hover:text-fg",
@@ -119,11 +114,7 @@ export function LibraryPage() {
       </div>
 
       {kind === "movies" || lib.data?.mixed ? <TmdbKeyNotice className="mx-4 mt-4 sm:mx-8" /> : null}
-      {tab === "folders" ? (
-        <FoldersTab libraryId={libId} folder={params.get("folder") ?? ""} open={(folder) => setParam({ folder })} />
-      ) : tab === "playlists" ? (
-        <PlaylistGrid libraryId={libId} />
-      ) : tab === "recommended" ? (
+      {tab === "recommended" ? (
         <RecommendedTab libraryId={libId} kind={kind} />
       ) : tab === "collections" && kind !== "music" && kind !== "audiobooks" ? (
         <CollectionsTab libraryId={libId} kind={kind} mixed={lib.data?.mixed} />

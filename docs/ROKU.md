@@ -442,9 +442,10 @@ say what they do.
   the server is still making them, the time shows alone.
 - **The panels** each button opens slide in at the right, as on Android
   TV: Subtitles (every track, then Subtitle sync and Find subtitles…),
-  Audio, Quality (each with what it means under it), Chapters and Info
-  (the playback's details). The choice made is checked; choosing closes
-  the panel, and Back does too, the controls coming back on the button.
+  Audio, Quality (each with what it means under it, Original with the
+  file's resolution and bitrate), Chapters and Info (the playback's
+  details). The choice made is checked; choosing closes the panel, and
+  Back does too, the controls coming back on the button.
 - **Waiting** shows a turning ring half a second in, "Reconnecting…" under
   it while the server is out of reach.
 

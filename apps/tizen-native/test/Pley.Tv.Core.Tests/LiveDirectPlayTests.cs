@@ -461,6 +461,18 @@ public class LiveDetailsTests
     }
 
     [Fact]
+    public void Over_the_picture_the_way_what_the_provider_sends_and_this_tv_without_the_reason()
+    {
+        var tv = new ReadoutInput(Stats: new EngineStats { Width = 1920, Height = 1080, Bandwidth = 40_000_000 }, Stalls: 2);
+        // On its HLS, the way isn't known before the plan: nothing, this TV's line included.
+        Assert.Empty(LiveDetails.Compact(false, null, tv));
+        var panel = LiveDetails.Facts(false, Sd, Uhd);
+        Assert.Contains(panel, f => f.Label == "Why");
+        Assert.Equal(panel.Where(f => f.Label != "Why").Append(new MediaFact("TV network speed", "40 Mbps")), LiveDetails.Compact(false, Sd, tv));
+        Assert.Equal(new[] { new MediaFact("Playback", "Direct play"), new MediaFact("TV network speed", "40 Mbps") }, LiveDetails.Compact(true, null, tv));
+    }
+
+    [Fact]
     public void The_panel_waits_for_the_server_or_lists_how_it_plays_then_this_tv()
     {
         var waiting = LiveDetails.Panel(false, null, Uhd, new ReadoutInput());

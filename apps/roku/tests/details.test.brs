@@ -16,6 +16,17 @@ sub test_details_name_streams_as_the_other_apps()
     tkEqual(detCodec("xyz"), "XYZ")
 end sub
 
+sub test_a_file_under_original_is_its_resolution_and_bitrate()
+    tkEqual(mediaFileNote(detailsTestFile()), "4K · 24 Mbps")
+    tkEqual(mediaFileNote({ bitrate: 8200000, width: 1920, height: 800 }), "1080p · 8.2 Mbps")
+    ' The size as its video stream has it, and what isn't known left out.
+    tkEqual(mediaFileNote({ bitrate: invalid, streams: [{ kind: "video", width: 1280, height: 720 }] }), "720p")
+    tkEqual(mediaFileNote({ bitrate: 640000 }), "640 kbps")
+    tkEqual(mediaFileNote(invalid), "")
+    i18nUse("fr")
+    tkEqual(mediaFileNote({ bitrate: 8200000, width: 1920, height: 1080 }), "1080p · 8,2 Mbit/s")
+end sub
+
 sub test_details_of_a_direct_play_and_a_conversion()
     file = detailsTestFile()
     direct = detPlayback({ method: "direct", audio_index: 2 }, file, -1, invalid, 0)

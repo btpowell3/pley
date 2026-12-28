@@ -1353,6 +1353,11 @@ msgctxt "#30565"
 msgid "Nothing to play"
 msgstr "재생할 항목 없음"
 
+#. A title Kodi opened and found no picture or sound in
+msgctxt "#30940"
+msgid "This file seems to be damaged."
+msgstr "파일이 손상된 것 같습니다."
+
 msgctxt "#30566"
 msgid "Paused"
 msgstr "일시정지됨"

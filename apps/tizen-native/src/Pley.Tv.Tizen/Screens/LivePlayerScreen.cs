@@ -44,6 +44,9 @@ sealed class LivePlayerScreen : Sheet
     /// <summary>The tuning spinner's turning: it loops, so it's held here, and stopped as the stage is cleared.</summary>
     Animation? tuningTurn;
     readonly View infoBar = new View();
+    readonly CompactReadout readout;
+    /// <summary>Settings → Playback details.</summary>
+    readonly Func<bool> playbackDetails;
     readonly View digits;
     readonly TextLabel digitsText;
     readonly View spinner;
@@ -72,14 +75,16 @@ sealed class LivePlayerScreen : Sheet
     bool gone;
 
     /// <param name="caps">What the TV says it plays (<see cref="PlayerScreen.Caps"/>), which says the channels it plays as the provider sends them; null when it can't say.</param>
+    /// <param name="playbackDetails">Whether Settings → Playback details is on.</param>
     /// <param name="playingFrom">"Playing from …", shown at the top right as the channel starts: where a cast came from.</param>
-    public LivePlayerScreen(Shell shell, AppLiveSource source, LiveWatch watch, Images images, KeyRepeatGate gate, Action closed, IReadOnlyDictionary<string, object?>? caps, string? playingFrom = null) : base("live-player")
+    public LivePlayerScreen(Shell shell, AppLiveSource source, LiveWatch watch, Images images, KeyRepeatGate gate, Action closed, IReadOnlyDictionary<string, object?>? caps, Func<bool> playbackDetails, string? playingFrom = null) : base("live-player")
     {
         Covers = true;
         this.shell = shell;
         this.images = images;
         this.gate = gate;
         this.closed = closed;
+        this.playbackDetails = playbackDetails;
 
         black = new View { Size = Canvas(), BackgroundColor = Color.Black };
         View.Add(black);
@@ -87,6 +92,8 @@ sealed class LivePlayerScreen : Sheet
         View.Add(bars);
         View.Add(stage);
         View.Add(infoBar);
+        readout = new CompactReadout(() => model!.CompactDetails(), open => model!.SetDetailsOpen(open));
+        View.Add(readout);
         (spinner, spin) = LiveViews.Spinner(36);
         spinner.Position = new Position(Ui.Dp((PleyTv.CanvasWidth - 36) / 2), Ui.Dp((PleyTv.CanvasHeight - 36) / 2));
         spinner.Hide();
@@ -279,6 +286,7 @@ sealed class LivePlayerScreen : Sheet
         if (on) Poke();
         barShown = null;
         Draw();
+        Compact();
     }
 
     /// <summary>A key came: the controls stay a while longer.</summary>
@@ -304,7 +312,11 @@ sealed class LivePlayerScreen : Sheet
                 Draw();
             }
         }
+        Compact();
     }
+
+    /// <summary>Playback details over the picture, while it plays with neither the controls, the channel list nor the Info panel over it.</summary>
+    void Compact() => readout.Update(playbackDetails(), State.Playing && !controlsShown && !listOpen && details == null, details != null);
 
     void OpenList()
     {
@@ -328,9 +340,11 @@ sealed class LivePlayerScreen : Sheet
     void OpenDetails()
     {
         if (details != null || gone) return;
-        ShowControls(false);
         var sheet = new PlayerPanelSheet(shell, model.Details, model.SetDetailsOpen);
         details = sheet;
+        // After the panel is known open: else Playback details would show over the picture for a
+        // moment, and stop the panel's asking as they went.
+        ShowControls(false);
         sheet.Gone += () =>
         {
             if (details == sheet) details = null;

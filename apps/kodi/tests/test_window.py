@@ -307,6 +307,48 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(window.xbmc.PlayList.shuffled[window.xbmc.PLAYLIST_MUSIC])
         self.assertEqual(window.xbmc.played[-1][2], 0)
 
+    def test_an_empty_page_leaves_focus_on_its_own_entry_in_the_rail(self):
+        for page, entry in (("playlists", L.RAIL_PLAYLISTS), ("collections", L.RAIL_COLLECTIONS)):
+            win = FakeWindow()
+            win.libraries = [{"id": 1, "kind": "movies", "name": "Movies"}]
+            win.live = None
+            win.getProperty = lambda name: page if name == "pley.rail" else ""
+            win.session.get = lambda path, **query: {}
+            grid = getattr(window.Grid, page)(win)
+            grid.load()
+            grid.show(False)
+            self.assertEqual(win.focused, entry)
+
+    def test_a_button_whose_work_is_done_hands_focus_to_the_one_in_its_place(self):
+        # Kodi keeps focus on a control that hid: nothing showed it, and OK
+        # did the same again.
+        movie = {"id": 7, "kind": "movie", "title": "Harbor", "duration_ms": 5_400_000, "in_watchlist": False, "user_state": {"position_ms": 0, "watched": False}}
+        win = FakeWindow()
+        win.session.client = Client({"/api/items/7": movie, "/api/items/7/related": {"items": []}})
+        win.session.get = lambda path, **query: win.session.client.answers.get(path, {})
+        win.session.details, win.session.lock = {}, window.threading.Lock()
+        requests_off(self)
+        page = window.Item(win, 7, {"id": 7, "kind": "movie"})
+        page.load()
+        page.show(False)
+
+        def after(focus, **state):
+            win.setFocusId(focus)
+            movie.update(state)
+            page.refresh()
+            self.assertTrue(win.made[L.button_box(win.focused)].visible if win.focused != L.ITEM_PLAY else page.playable)
+            return win.focused
+
+        seen = {"position_ms": 0, "watched": True}
+        self.assertEqual(after(L.ITEM_WATCHED, user_state=seen), L.ITEM_UNWATCHED)
+        self.assertEqual(after(L.ITEM_UNWATCHED, user_state=dict(seen, watched=False)), L.ITEM_WATCHED)
+        self.assertEqual(after(L.ITEM_ADD_TO_LIST, in_watchlist=True), L.ITEM_IN_LIST)
+        self.assertEqual(after(L.ITEM_IN_LIST, in_watchlist=False), L.ITEM_ADD_TO_LIST)
+        # A button that stays keeps it, and one with nothing in its place
+        # (From start, once watched) gives it to the first.
+        self.assertEqual(after(L.ITEM_ADD_TO_PLAYLIST, user_state=dict(seen, position_ms=60_000, watched=False)), L.ITEM_ADD_TO_PLAYLIST)
+        self.assertEqual(after(L.ITEM_FROM_START, user_state=seen), L.ITEM_PLAY)
+
     def test_your_rating(self):
         self.assertEqual([window.words.stars(v) for v in (1, 2, 3, 7, 10)], ["½ star", "1 star", "1½ stars", "3½ stars", "5 stars"])
 

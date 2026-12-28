@@ -500,6 +500,8 @@ sealed class ItemScreen : ShellPage
         if (key == shownSections)
         {
             if (page.Seasons != null) seasons?.Update(page.Seasons, page.Origin);
+            // The hero grew or shrank all the same (the time left, after a film): the rows follow its buttons.
+            column?.MoveTop(RowsTop());
             return;
         }
         shownSections = key;

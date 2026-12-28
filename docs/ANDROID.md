@@ -917,6 +917,8 @@ The menu, Original and Automatic work as in
 - Automatic asks the server's network memory while preparing; without an
   answer it uses its own, which a restart clears.
 - Dropped frames at the original switch to the server's quality.
+- A file cut short, whose index or the place it goes to is past its end,
+  plays as the server's stream of what it holds.
 - With [several sizes](QUALITY.md#several-sizes-adaptive-bitrate), Media3
   moves between them, never above the screen's size.
 - A new stream is prepared beside the playing one (`keep_previous`), so

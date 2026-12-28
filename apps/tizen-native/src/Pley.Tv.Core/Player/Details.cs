@@ -166,11 +166,39 @@ public static class Details
 }
 
 /// <summary>What the readout is made of: the details, the engine's stats and the session's own counts, read at most once a second.</summary>
-/// <param name="BufferedAheadMs">How far the engine has loaded past the playhead.</param>
+/// <param name="BufferedAheadMs">How far the engine has loaded past the playhead; null when it doesn't say, as Tizen's player doesn't.</param>
 /// <param name="Quality">"Original", "Automatic · 8 Mbps 1080p".</param>
 /// <param name="Stalls">Times the video stopped to wait for more once it played, seeks aside.</param>
 /// <param name="FirstFrameMs">Time to the first frame of the session playing.</param>
-public sealed record ReadoutInput(PlaybackDetails? Details = null, EngineStats? Stats = null, long BufferedAheadMs = 0, string Quality = "", int Stalls = 0, long? FirstFrameMs = null);
+public sealed record ReadoutInput(PlaybackDetails? Details = null, EngineStats? Stats = null, long? BufferedAheadMs = null, string Quality = "", int Stalls = 0, long? FirstFrameMs = null);
+
+/// <summary>
+/// When Playback details show over the video (Settings → Playback details), a film's and a live
+/// channel's: while nothing else is over it. They are asked for just then, as the Info panel asks
+/// for them while it is open.
+/// </summary>
+public sealed class ReadoutOverVideo
+{
+    readonly Action<bool> details;
+
+    /// <param name="details">Told as the details are wanted, and as they no longer are (<see cref="PlayerModel.SetDetailsOpen"/>).</param>
+    public ReadoutOverVideo(Action<bool> details) => this.details = details;
+
+    public bool Shown { get; private set; }
+
+    /// <param name="setting">Settings → Playback details.</param>
+    /// <param name="clear">Nothing else is over the video: the controls, a panel, Up Next, an error.</param>
+    /// <param name="infoOpen">The Info panel is open: it reads the same details, and lets go of them itself.</param>
+    /// <returns>Whether that shows or hides them.</returns>
+    public bool Update(bool setting, bool clear, bool infoOpen)
+    {
+        var shown = setting && clear;
+        if (shown == Shown) return false;
+        Shown = shown;
+        if (shown || !infoOpen) details(shown);
+        return true;
+    }
+}
 
 /// <summary>
 /// The stats for nerds, in words (the Android app's TvReadout): how the server sends it and why,
@@ -214,38 +242,54 @@ public static class Readout
         return sections;
     }
 
-    /// <summary>Playback details over the video (Settings → Playback details): one line each for the way, the streams, and this TV.</summary>
+    /// <summary>
+    /// Playback details over the video (Settings → Playback details): one line each for the way, the
+    /// streams, and this TV. None until the server has said how it plays: this TV's few lines
+    /// would show alone for a moment, then jump.
+    /// </summary>
     public static IReadOnlyList<MediaFact> Compact(ReadoutInput input)
     {
         var lines = new List<MediaFact>();
         var d = input.Details;
         var stats = input.Stats;
-        if (d != null)
+        if (d == null) return lines;
+        lines.Add(new MediaFact(Strings.T("player.readout.playback"), d.Method + (d.Pipeline != null ? " · " + d.Pipeline : "")));
+        if (d.Video is { } v)
         {
-            lines.Add(new MediaFact(Strings.T("player.readout.playback"), d.Method + (d.Pipeline != null ? " · " + d.Pipeline : "")));
-            if (d.Video is { } v)
-            {
-                var codec = ItemFormat.CodecLabel(v.Codec) + (v.Profile != null ? " " + v.Profile : "") + (ItemFormat.LevelLabel(v.Codec, v.Level) is { } level ? " L" + level : "");
-                lines.Add(new MediaFact(Strings.T("player.readout.video"), ItemFormat.Join(" · ",
-                    codec,
-                    v.Width > 0 && v.Height > 0 ? $"{v.Width}×{v.Height}" : null,
-                    ItemFormat.FrameRateLabel(v.FrameRate),
-                    ItemFormat.BitDepthLabel(v),
-                    ItemFormat.HdrFormatLabel(v))));
-            }
-            if (TranscodeTarget(d) is { } target) lines.Add(new MediaFact(Strings.T("player.readout.convertsTo"), target));
-            if (d.Audio is { } a) lines.Add(new MediaFact(Strings.T("player.readout.audio"), ItemFormat.Join(" · ", ItemFormat.AudioFormatLabel(a), ItemFormat.SampleRateLabel(a.SampleRate), MediaFacts.Language(a), stats?.AudioOutput)));
-            lines.Add(new MediaFact(Strings.T("player.readout.subtitles"), d.Subtitle is { } s ? ItemFormat.Join(" · ", MediaFacts.Language(s), MediaFacts.SubtitleFormat(s)) : Strings.T("player.readout.off")));
-            var bitrates = new[] { ItemFormat.Bitrate(d.File?.Bitrate), CurrentBitrate(d, stats) ?? "" }.Where(b => b.Length > 0).Distinct().ToList();
-            if (bitrates.Count > 0) lines.Add(new MediaFact(Strings.T("player.readout.bitrate"), string.Join(" → ", bitrates)));
+            var codec = ItemFormat.CodecLabel(v.Codec) + (v.Profile != null ? " " + v.Profile : "") + (ItemFormat.LevelLabel(v.Codec, v.Level) is { } level ? " L" + level : "");
+            lines.Add(new MediaFact(Strings.T("player.readout.video"), ItemFormat.Join(" · ",
+                codec,
+                v.Width > 0 && v.Height > 0 ? $"{v.Width}×{v.Height}" : null,
+                ItemFormat.FrameRateLabel(v.FrameRate),
+                ItemFormat.BitDepthLabel(v),
+                ItemFormat.HdrFormatLabel(v))));
         }
-        if (stats != null)
-        {
-            if (stats.Decoder != null) lines.Add(new MediaFact(Strings.T("player.readout.decoder"), Decoder(stats.Decoder, stats.Hardware)));
-            if (stats.Dropped is long dropped && stats.Frames is long frames) lines.Add(new MediaFact(Strings.T("player.readout.dropped"), DroppedOf(dropped, frames)));
-            var buffer = Strings.T("player.readout.ahead", ("seconds", input.BufferedAheadMs / 1000));
-            lines.Add(new MediaFact(Strings.T("player.readout.buffer"), buffer + (stats.Bandwidth is long bw ? " · " + ItemFormat.Bitrate(bw) : "")));
-        }
+        if (TranscodeTarget(d) is { } target) lines.Add(new MediaFact(Strings.T("player.readout.convertsTo"), target));
+        if (d.Audio is { } a) lines.Add(new MediaFact(Strings.T("player.readout.audio"), ItemFormat.Join(" · ", ItemFormat.AudioFormatLabel(a), ItemFormat.SampleRateLabel(a.SampleRate), MediaFacts.Language(a), stats?.AudioOutput)));
+        lines.Add(new MediaFact(Strings.T("player.readout.subtitles"), d.Subtitle is { } s ? ItemFormat.Join(" · ", MediaFacts.Language(s), MediaFacts.SubtitleFormat(s)) : Strings.T("player.readout.off")));
+        // What the TV's player measures of a file played as it is isn't a conversion: no arrow to it.
+        var made = d.PlaybackMethod == "direct" ? null : CurrentBitrate(d, stats);
+        var bitrates = new[] { ItemFormat.Bitrate(d.File?.Bitrate), made ?? "" }.Where(b => b.Length > 0).Distinct().ToList();
+        if (bitrates.Count > 0) lines.Add(new MediaFact(Strings.T("player.readout.bitrate"), string.Join(" → ", bitrates)));
+        lines.AddRange(CompactDevice(input));
+        return lines;
+    }
+
+    /// <summary>
+    /// This TV's lines of the compact readout, a film's and a live channel's: the decoder, the
+    /// frames dropped, the buffer and the network, those the TV's player says.
+    /// </summary>
+    public static List<MediaFact> CompactDevice(ReadoutInput input)
+    {
+        var lines = new List<MediaFact>();
+        var stats = input.Stats;
+        if (stats == null) return lines;
+        if (stats.Decoder != null) lines.Add(new MediaFact(Strings.T("player.readout.decoder"), Decoder(stats.Decoder, stats.Hardware)));
+        if (stats.Dropped is long dropped && stats.Frames is long frames) lines.Add(new MediaFact(Strings.T("player.readout.dropped"), DroppedOf(dropped, frames)));
+        var network = stats.Bandwidth is long bandwidth ? ItemFormat.Bitrate(bandwidth) : null;
+        if (input.BufferedAheadMs is long ahead)
+            lines.Add(new MediaFact(Strings.T("player.readout.buffer"), ItemFormat.Join(" · ", Strings.T("player.readout.ahead", ("seconds", ahead / 1000)), network)));
+        else if (network != null) lines.Add(new MediaFact(SessionText.RowNetwork, network));
         return lines;
     }
 
@@ -328,7 +372,7 @@ public static class Readout
         // What arrives: "hvc1.2.4.L153.B0", "dvhe.08.06", after the MIME type.
         if (codec != null && codec.IndexOf(' ') is var space && space > 0 && codec.Substring(space + 1).Trim() is { Length: > 0 } codecString) facts.Add(new MediaFact(Strings.T("player.readout.codecString"), codecString));
         if (stats.Dropped is long dropped && stats.Frames is long frames) facts.Add(new MediaFact(Strings.T("player.readout.droppedFrames"), DroppedOf(dropped, frames)));
-        facts.Add(new MediaFact(Strings.T("player.readout.bufferedAhead"), Strings.T("player.units.seconds", ("value", input.BufferedAheadMs / 1000))));
+        if (input.BufferedAheadMs is long ahead) facts.Add(new MediaFact(Strings.T("player.readout.bufferedAhead"), Strings.T("player.units.seconds", ("value", ahead / 1000))));
         facts.Add(new MediaFact(Strings.T("player.readout.stalls"), input.Stalls.ToString(CultureInfo.InvariantCulture)));
         if (input.FirstFrameMs is long first) facts.Add(new MediaFact(Strings.T("player.readout.firstFrame"), Strings.T("player.units.milliseconds", ("value", first))));
         // The engine's own lines, "Label: value".

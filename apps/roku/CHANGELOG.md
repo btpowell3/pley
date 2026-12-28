@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- In the player's Quality menu, Original shows the video's resolution and
+  bitrate.
+
 ## [0.1.26] - 2026-12-23
 
 ### Added

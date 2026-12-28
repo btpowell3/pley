@@ -1820,10 +1820,11 @@ async fn movies_with_the_same_tmdb_id_merge_with_what_was_done_with_them() {
     let db = &app.state.db.write;
     for sql in [
         "UPDATE items SET tmdb_id = 949 WHERE kind = 'movie'",
-        // Played once to the end as the first, twice and halfway as the
+        // Marked watched as the first, played twice and halfway as the
         // second, later.
-        "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
-         VALUES (?1, ?2, 0, 1, 1, 100, 100), (?1, ?3, 60000, 0, 2, 200, 200)",
+        "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at,
+                                      marked)
+         VALUES (?1, ?2, 0, 1, 1, 100, 100, 1), (?1, ?3, 60000, 0, 2, 200, 200, 0)",
         "INSERT INTO play_history (user_id, item_id, viewed_at) VALUES (?1, ?2, 100), (?1, ?3, 200)",
         "INSERT INTO playlists (id, user_id, title, kind, created_at, updated_at) VALUES (1, ?1, 'Both', 'video', 0, 0),
                                                                                        (2, ?1, 'One', 'video', 0, 0)",
@@ -1832,6 +1833,12 @@ async fn movies_with_the_same_tmdb_id_merge_with_what_was_done_with_them() {
         "INSERT INTO item_labels (item_id, label) VALUES (?2, 'Crime'), (?3, '4K'), (?3, 'crime')",
         "INSERT INTO item_overrides (item_id, field, value) VALUES (?2, 'title', 'Heat'), (?3, 'title', 'Heat 4K'),
                                                                    (?3, 'tagline', 'A Los Angeles crime saga')",
+        // Two more people: one marked the second last, one played the first
+        // last.
+        "INSERT INTO users (id, username, password_hash, created_at) VALUES (?1 + 1, 'b', '!', 0), (?1 + 2, 'c', '!', 0)",
+        "INSERT INTO user_item_state (user_id, item_id, watched, play_count, last_played_at, updated_at, marked)
+         VALUES (?1 + 1, ?2, 1, 1, 100, 100, 0), (?1 + 1, ?3, 1, 1, 200, 200, 1),
+                (?1 + 2, ?2, 1, 1, 200, 200, 0), (?1 + 2, ?3, 1, 1, 100, 100, 1)",
     ] {
         sqlx::query(sql).bind(user).bind(first).bind(second).execute(db).await.unwrap();
     }
@@ -1842,14 +1849,16 @@ async fn movies_with_the_same_tmdb_id_merge_with_what_was_done_with_them() {
         sqlx::query_scalar("SELECT id FROM items WHERE kind = 'movie'").fetch_all(&app.state.db.read).await.unwrap();
     assert_eq!(left, [first]);
     let read = &app.state.db.read;
-    let state: (i64, i64, i64, i64) = sqlx::query_as(
-        "SELECT position_ms, watched, play_count, last_played_at FROM user_item_state WHERE item_id = ?",
+    let states: Vec<(i64, i64, i64, i64, bool)> = sqlx::query_as(
+        "SELECT position_ms, watched, play_count, last_played_at, marked FROM user_item_state WHERE item_id = ?
+         ORDER BY user_id",
     )
     .bind(first)
-    .fetch_one(read)
+    .fetch_all(read)
     .await
     .unwrap();
-    assert_eq!(state, (60_000, 1, 3, 200), "the latest position, watched, plays added up");
+    assert_eq!(states[0], (60_000, 1, 3, 200, false), "the latest position and play, watched, plays added up");
+    assert_eq!(states[1..], [(0, 1, 2, 200, true), (0, 1, 2, 200, false)], "a mark only when it is the latest");
     let history: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM play_history WHERE item_id = ?")
         .bind(first)
         .fetch_one(read)
@@ -2466,11 +2475,6 @@ async fn mixed_video_folders_keep_one_listing_and_the_viewers_state() {
     assert_eq!(limited["mixed"], true);
     assert_eq!(limited["paths"], json!([]));
     assert!(limited.get("folder_kinds").is_none());
-    let roots = app.get(&format!("{url}/folders"), &bob).await.body;
-    assert_eq!(roots["folders"], json!([{"name":"films","key":"0"},{"name":"tv","key":"1"}]));
-    let tv_root = app.get(&format!("{url}/folders?folder=1"), &bob).await.body;
-    assert_eq!(tv_root["parent"], "");
-    assert_eq!(tv_root["folders"], json!([{"name":"Bravo","key":"1/Bravo"}]));
     let token = app.jellyfin_token(&admin).await;
     let folder = app.jf_library(id);
     let both = app.jf_json(&format!("/Items?ParentId={folder}"), &token).await;
@@ -2498,7 +2502,7 @@ async fn mixed_video_folders_keep_one_listing_and_the_viewers_state() {
 }
 
 #[tokio::test]
-async fn automatic_mixed_folders_browse_visible_files_and_playlists() {
+async fn automatic_mixed_folders_tell_movies_and_shows_apart() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     app.put("/api/settings", &admin, json!({"strm_files":true})).await;
@@ -2545,37 +2549,9 @@ async fn automatic_mixed_folders_browse_visible_files_and_playlists() {
     let views = app.jf_json("/UserViews", &token).await;
     assert_eq!(views["Items"][0]["Name"], "Docs");
     assert!(views["Items"][0].get("CollectionType").is_none());
-    let folder = format!("{url}/folders");
-    let top = app.get(&folder, &admin).await;
-    assert_eq!(top.status, StatusCode::OK, "{}", top.body);
-    assert_eq!(top.body["folders"], json!([{"name":"Fields","key":"0/Fields"},{"name":"Group","key":"0/Group"}]));
-    assert_eq!(top.body["items"].as_array().unwrap().len(), 4);
-    assert!(!top.mentions(&app.media_path("docs")));
-    let season = app.get(&format!("{folder}?folder=0/Group/Water/Season%2002"), &admin).await.body;
-    assert_eq!(season["items"].as_array().unwrap().len(), 2);
-    assert_eq!(season["items"][0]["kind"], "episode");
-    assert_eq!(season["parent"], "0/Group/Water");
-    let group = app.get(&format!("{folder}?folder=0/Group"), &admin).await.body;
-    assert_eq!(group["parent"], "");
-    assert_eq!(group["folders"], json!([{"name":"Water","key":"0/Group/Water"}]));
-    for bad in ["0/..", "0//etc", "1", "/abs", "0/."] {
-        assert_eq!(app.get(&format!("{folder}?folder={bad}"), &admin).await.status, StatusCode::BAD_REQUEST);
-    }
-    let (kid, _) = app.user(&admin, "kid", json!({"max_age": 12})).await;
-    let hidden = app.get(&folder, &kid).await.body;
-    assert_eq!(hidden["folders"], json!([]));
-    assert_eq!(hidden["items"], json!([]));
-    // A folder that isn't there looks like one with nothing for the viewer.
-    let group = app.get(&format!("{folder}?folder=0/Group"), &kid).await;
-    let gone = app.get(&format!("{folder}?folder=0/Gone"), &kid).await;
-    assert_eq!((gone.status, &gone.body), (StatusCode::OK, &group.body));
-    assert_eq!(gone.body, json!({"folders":[],"items":[],"more":false,"parent":""}));
-    app.post("/api/playlists", &admin, json!({"title":"Sea","item_ids":[ids["Ocean"]]})).await;
-    app.post("/api/playlists", &admin, json!({"title":"Empty","kind":"video"})).await;
-    let playlists = format!("/api/playlists?library_id={id}");
-    let lists = app.get(&playlists, &admin).await.body;
-    assert_eq!(titles(&lists["playlists"]), ["Sea"]);
-    assert_eq!(app.get(&playlists, &kid).await.body["playlists"], json!([]));
+    let seasons = app.get(&format!("/api/items/{}/children", ids["Water"]), &admin).await.body;
+    let episodes = app.get(&format!("/api/items/{}/children", seasons["items"][0]["id"]), &admin).await.body;
+    assert_eq!(episodes["items"].as_array().unwrap().len(), 2, "{episodes}");
     rescan(&app, &admin, id).await;
     assert_eq!(app.ids(id, &admin).await, ids);
     std::fs::remove_file(app.media_path("docs/Fields/tvshow.nfo")).unwrap();

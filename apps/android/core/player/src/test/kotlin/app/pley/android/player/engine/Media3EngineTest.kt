@@ -8,6 +8,8 @@ import android.media.AudioManager
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Surface
+import androidx.media3.common.C
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.test.utils.FakeClock
 import androidx.media3.test.utils.robolectric.RobolectricUtil
@@ -33,6 +35,8 @@ import app.pley.android.player.music.EngineMusicOutput
 import app.pley.android.player.music.MusicOutput
 import app.pley.android.player.music.OutputError
 import app.pley.android.player.music.TrackInfo
+import app.pley.android.player.session.EngineError
+import app.pley.android.player.session.Media3EngineLink
 import app.pley.android.testing.network.asked
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -171,6 +175,31 @@ class Media3EngineTest {
         assertEquals(1920, state.stats.width)
         assertEquals("SDR", state.stats.dynamicRange)
         assertNotNull(state.stats.videoDecoder)
+    }
+
+    /** Another stream of the same video (a quality chosen, the next episode) plays on the decoder that is there. */
+    @Test
+    fun theDecodersAreStillNamedOnceAnotherStreamPlaysOnThem() {
+        codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AVC, ShadowMediaCodecConfig.CODEC_INFO_AAC)
+        val engine = engine()
+        engine.player.setVideoSurface(Surface(SurfaceTexture(1)))
+        val source = EngineSource(file(), hls = false, mimeType = "video/mp4")
+        engine.prepare(source, startMs = 0, playWhenReady = false)
+        TestPlayerRunHelper.run(engine.player).untilState(Player.STATE_READY)
+        engine.player.play()
+        TestPlayerRunHelper.run(engine.player).untilPositionAtLeast(1_000)
+        val before = engine.state.value.stats
+        assertNotNull(before.videoDecoder)
+        assertNotNull(before.audioDecoder)
+
+        engine.prepare(source, startMs = 0, playWhenReady = false)
+        TestPlayerRunHelper.run(engine.player).untilState(Player.STATE_READY)
+        engine.player.play()
+        TestPlayerRunHelper.run(engine.player).untilPositionAtLeast(1_000)
+        val after = engine.state.value.stats
+        assertEquals(before.videoDecoder, after.videoDecoder)
+        assertEquals(before.videoDecoderMime, after.videoDecoderMime)
+        assertEquals(before.audioDecoder, after.audioDecoder)
     }
 
     @Test
@@ -400,6 +429,67 @@ class Media3EngineTest {
         }
     }
 
+    /** The server copies an old file's MP3 into its stream, and its master playlist names it as AVPlayer asks. */
+    @Test
+    fun aStreamsMp3PlaysAsMp3() {
+        codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AAC, ShadowMediaCodecConfig.CODEC_INFO_MPEG)
+        val master = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-STREAM-INF:BANDWIDTH=160000,CODECS=\"mp4a.40.34\"\nindex.m3u8\n"
+        val media = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:3\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXTINF:2.0,\n0.ts\n#EXT-X-ENDLIST\n"
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.url.pathSegments.last()) {
+                "master.m3u8" -> MockResponse.Builder().body(master).build()
+                "index.m3u8" -> MockResponse.Builder().body(media).build()
+                else -> MockResponse.Builder().body(Buffer().write(Mp3Segment.of(seconds = 2))).build()
+            }
+        }
+        server.start()
+        try {
+            val engine = engine()
+            engine.prepare(EngineSource(server.url("/api/playback/s1/master.m3u8").toString(), hls = true), startMs = 0, playWhenReady = false)
+            TestPlayerRunHelper.run(engine.player).untilState(Player.STATE_READY)
+            assertNull(engine.state.value.needsServerHelp)
+            val track = engine.player.currentTracks.groups.single { it.type == C.TRACK_TYPE_AUDIO }
+            assertEquals(MimeTypes.AUDIO_MPEG, track.getTrackFormat(0).sampleMimeType)
+            assertTrue("its decoder takes it", track.isTrackSupported(0) && track.isTrackSelected(0))
+        } finally {
+            server.close()
+        }
+    }
+
+    /** What [Media3EngineLink] makes of the error of a direct play of [body], resumed at [startMs]. */
+    private fun errorOf(body: ByteArray, startMs: Long): EngineError {
+        codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AVC, ShadowMediaCodecConfig.CODEC_INFO_AAC)
+        val server = MockWebServer()
+        server.dispatcher = RangeDispatcher(body, token = null)
+        server.start()
+        try {
+            val engine = engine()
+            engine.prepare(EngineSource(server.url("/api/files/1/stream").toString(), hls = false), startMs, playWhenReady = false)
+            return Media3EngineLink.errorOf(TestPlayerRunHelper.run(engine.player).untilPlayerError())
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
+    fun aFileCutShortIsReadPastItsEnd() {
+        // Its index, which comes first, still lists the media that is gone: the server answers 416 there.
+        val error = errorOf(clip.copyOf(clip.size / 2), startMs = 18_000)
+        assertEquals(EngineError.Http(416, error.detail), error)
+    }
+
+    @Test
+    fun aDownloadCutShortIsReadPastItsEnd() {
+        codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AVC, ShadowMediaCodecConfig.CODEC_INFO_AAC)
+        val short = File.createTempFile("short", ".mp4").apply { deleteOnExit() }
+        short.writeBytes(clip.copyOf(clip.size / 2))
+        val engine = engine()
+        engine.prepare(EngineSource(short.toURI().toString(), hls = false), startMs = 18_000, playWhenReady = false)
+        val error = Media3EngineLink.errorOf(TestPlayerRunHelper.run(engine.player).untilPlayerError())
+        assertEquals(EngineError.Http(416, error.detail), error)
+    }
+
     @Test
     fun aTvWaitsForItsDisplayModeBeforePlaying() {
         codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AVC, ShadowMediaCodecConfig.CODEC_INFO_AAC)
@@ -567,21 +657,22 @@ class Media3EngineTest {
     }
 
     /**
-     * Serves [body] with ranges, as the server's /stream does, to requests carrying [token] only.
+     * Serves [body] with ranges, as the server's /stream does, to requests carrying [token] only (to all without one).
      *
      * With [mediaTrickles], the answer to a request for the whole file sends the file's index at once and its media a
      * byte at a time until a range is asked for, as a film's media is still on its way when its player goes to where
      * it resumes. The clip is small enough to come whole before a busy machine's player gets there, which then finds
      * its place in what it has and asks for nothing more.
      */
-    private class RangeDispatcher(private val body: ByteArray, private val token: String, private val mediaTrickles: Boolean = false) : Dispatcher() {
+    private class RangeDispatcher(private val body: ByteArray, private val token: String?, private val mediaTrickles: Boolean = false) : Dispatcher() {
         private val rangeAsked = CountDownLatch(1)
 
         override fun dispatch(request: RecordedRequest): MockResponse {
-            if (request.headers["Authorization"] != token) return MockResponse.Builder().code(401).build()
+            if (token != null && request.headers["Authorization"] != token) return MockResponse.Builder().code(401).build()
             val range = request.headers["Range"]?.removePrefix("bytes=")?.split('-')
             if (range != null) rangeAsked.countDown()
             val start = range?.getOrNull(0)?.toLongOrNull() ?: 0L
+            if (start >= body.size) return MockResponse.Builder().code(416).setHeader("Content-Range", "bytes */${body.size}").build()
             val end = range?.getOrNull(1)?.toLongOrNull() ?: (body.size - 1L)
             val slice = body.copyOfRange(start.toInt(), end.toInt() + 1)
             val headers = Headers.Builder()
