@@ -2138,7 +2138,9 @@ fn wait_for_black(found: &mut [(EpisodeFile, Vec<Found>)], shown: &[Option<Frame
         let (Some(credits), Some(Frames { frames, cues })) = (introdb_credits(markers), shown) else { continue };
         let soon = |ms: i64| ms - credits.start_ms <= COUNTDOWN_MS;
         let frames = &frames[frames.partition_point(|f| f.ms < credits.start_ms)..];
-        let page = frames.iter().any(|f| soon(f.ms) && is_on_black(f) && has_text(f));
+        // Names that fade in may be on an even black a little above true black.
+        let even = |f: &FrameStats| is_page(f) && f.yhigh - f.ylow <= 1.0;
+        let page = frames.iter().any(|f| soon(f.ms) && (is_on_black(f) || even(f)) && has_text(f));
         let roll = credits_from_pictures(None, frames, cues.as_deref(), file.duration_ms);
         let picture = |roll: &Found| frames.iter().any(|f| f.ms < roll.start_ms && f.black < PICTURE_BLACK);
         match roll {
@@ -3213,6 +3215,13 @@ mod tests {
         assert_eq!(credits(&[(1, |s| if s >= 60 { "page" } else { "dark" }, None)]), [(60, 120)]);
         assert_eq!(credits(&[(1, |s| if s >= 8 { "page" } else { "scene" }, None)]), [(0, 120)]);
         assert_eq!(credits(&[(1, |s| if s >= 24 { "page" } else { "black" }, None)]), [(0, 120)]);
+        // Names that fade in first, then between pictures.
+        let between = |s: i64| match s {
+            0..8 => "lifted",
+            8..60 => "scene",
+            _ => "page",
+        };
+        assert_eq!(credits(&[(1, between, None)]), [(0, 120)]);
         assert_eq!(credits(&[(1, |s| if (8..60).contains(&s) { "scene" } else { "color" }, None)]), [(0, 120)]);
         // Names on black may go without a key frame, a scene doesn't; dense ones
         // aren't a picture.
