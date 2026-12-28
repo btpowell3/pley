@@ -65,7 +65,9 @@ fn probe(path: &str) -> MediaInfo {
 /// named "Stuck" are never read. One named "Paged" shows text on black while
 /// they still speak, and once they are nearly done, one named "Rolled" from
 /// there to its end. Those named "Short" speak on nearly to the end, but for
-/// the fourth.
+/// the fourth. In the first of those named "Scene" people also speak in what
+/// TheIntroDB says is its intro, and in all of them half a minute after the
+/// credits begin.
 async fn frames(req: FramesRequest) -> Frames {
     if req.path.contains("Stuck") {
         std::future::pending::<()>().await;
@@ -80,7 +82,13 @@ async fn frames(req: FramesRequest) -> Frames {
     let text = |s: i64| format!("That's {s} of them in {episode}.");
     let cue = |s: i64| Cue { start_ms: s * 1000, end_ms: s * 1000 + 2_000, text: text(s) };
     let read = |c: &Cue| c.end_ms > req.start_ms && c.start_ms < req.start_ms + req.duration_ms;
-    let cues = req.subtitles.as_ref().map(|_| (380..=until).step_by(5).map(cue).filter(read).collect());
+    let lines = |from: i64, until: i64| (from..=until).step_by(5);
+    let scenes = match (req.path.contains("Scene"), episode) {
+        (true, "E01") => lines(70, 100).chain(lines(455, 475)).collect(),
+        (true, _) => lines(455, 475).collect(),
+        _ => Vec::new(),
+    };
+    let cues = req.subtitles.as_ref().map(|_| lines(380, until).chain(scenes).map(cue).filter(read).collect());
     let page =
         |s: i64| FrameStats { ms: s * 1000, black: 97.0, ylow: 16.0, yhigh: 16.0, ymax: 235.0, ..Default::default() };
     let first = PAGE_MS / 1000;
@@ -450,6 +458,29 @@ async fn credits_that_begin_before_the_episode_is_over_are_corrected() {
     app.post(&format!("/api/items/{paged_season}/analyze"), &admin, json!({})).await;
     let found = markers(&app, &admin, paged[0], 2).await;
     assert_eq!((&found[1]["start_ms"], &found[1]["end_ms"]), (&json!(PAGE_MS), &json!(DURATION_MS)));
+}
+
+#[tokio::test]
+async fn an_intro_and_credits_that_hold_a_scene_are_looked_for_instead() {
+    let (app, _, transcoder, admin) = world_with(true, true).await;
+    let (season, episodes) = show_of(&app, &admin, "Subtitled", TVDB_ID, &["Scene", "Scene"]).await;
+    app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+    wait_analyzed(&app, 2).await;
+
+    // Two episodes' intros don't back each other up, so both are read. The
+    // credits of both go on in a scene half a minute later.
+    assert_eq!(kinds(&app, &admin, episodes[0], 0).await, [""; 0]);
+    assert_eq!(kinds(&app, &admin, episodes[1], 1).await, ["intro"]);
+    assert!(transcoder.fingerprints.load(Ordering::SeqCst) > 0, "the audio is compared instead");
+
+    // Three do, and only their credits are read.
+    let (season, episodes) = show_of(&app, &admin, "Subtitled Too", TVDB_ID + 1, &["Scene"; 3]).await;
+    let read = transcoder.read.load(Ordering::SeqCst);
+    app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+    wait_analyzed(&app, 5).await;
+    assert_eq!(kinds(&app, &admin, episodes[0], 1).await, ["intro"]);
+    // Once to check them, once to look for them.
+    assert_eq!(transcoder.read.load(Ordering::SeqCst) - read, 6);
 }
 
 #[tokio::test]

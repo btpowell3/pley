@@ -131,8 +131,8 @@ impl Fingerprinter {
     /// The lines of an embedded text track over part of a file. `-copyts`
     /// keeps their times as they are in the file: seeking otherwise shifts
     /// them by the lines between the key frame before the start and the
-    /// start. Without a length FFmpeg reads only the subtitle packets to the
-    /// end of the file, many times faster than with one.
+    /// start. The end is the output's, so FFmpeg stops reading at the first
+    /// line after it: one given for the file it reads doesn't stop it.
     async fn text_cues(
         &self,
         video: &Path,
@@ -149,7 +149,7 @@ impl Fingerprinter {
             .args(MEDIA_INPUT_OPTIONS)
             .arg("-i")
             .arg(input_arg(video))
-            .args(["-map", &format!("0:{stream}"), "-f", "srt", "-"]);
+            .args(["-map", &format!("0:{stream}"), "-to", &secs(end_ms), "-f", "srt", "-"]);
         background_priority(&mut cmd);
         let (out, _) = self.background.run_limited(cmd, CUES_TIMEOUT, MAX_CUES_BYTES).await?;
         let cues = parse_srt(&String::from_utf8_lossy(&out), 0);
@@ -303,7 +303,47 @@ fn parse_raw(bytes: &[u8]) -> Vec<u32> {
 
 #[cfg(test)]
 mod tests {
+    use pley_transcoder_api::Capabilities;
+
     use super::*;
+    use crate::testing::{has_encoder, tempdir};
+
+    #[tokio::test]
+    async fn the_lines_of_part_of_a_file() {
+        if !has_encoder("mpeg4") {
+            return;
+        }
+        let dir = tempdir();
+        // 20 s with a line every other second, a second and a half long.
+        let lines: String = (0..10)
+            .map(|n| format!("{n}\n00:00:{:02},000 --> 00:00:{:02},500\nLine {n}.\n\n", n * 2 + 1, n * 2 + 2))
+            .collect();
+        std::fs::write(dir.path().join("lines.srt"), lines).unwrap();
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=64x36:r=25:d=20", "-i", "lines.srt"])
+            .args(["-c:v", "mpeg4", "-g", "50", "-c:s", "srt", "video.mkv"])
+            .current_dir(dir.path())
+            .status()
+            .unwrap();
+        assert!(made.success());
+
+        let ff = Ffmpeg {
+            ffmpeg: "ffmpeg".into(),
+            ffprobe: "ffprobe".into(),
+            caps: Capabilities { ffmpeg_available: true, ffprobe_available: true, ..Default::default() },
+            segment_times_relative: true,
+        };
+        let fingerprinter = Fingerprinter::new(Arc::new(ff), Background::new(), 1);
+        for (from, until, lines) in [(0, 4_000, 0..2), (6_700, 10_000, 3..5), (12_700, 20_000, 6..10)] {
+            let path = dir.path().join("video.mkv").to_string_lossy().into_owned();
+            let subtitles = Some(CuesSource { stream: Some(1), text: true });
+            let req = FramesRequest { path, start_ms: from, duration_ms: until - from, subtitles };
+            let part = fingerprinter.frames(&req).await.unwrap();
+            let cue =
+                |n: i64| Cue { start_ms: n * 2_000 + 1_000, end_ms: n * 2_000 + 2_500, text: format!("Line {n}.") };
+            assert_eq!(part.cues.unwrap(), lines.map(cue).collect::<Vec<_>>(), "from {from} to {until} ms");
+        }
+    }
 
     #[test]
     fn parses_srt_cues() {

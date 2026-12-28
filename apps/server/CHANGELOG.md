@@ -36,13 +36,14 @@ describes how they are made.
 
 ### Fixed
 
-- With TheIntroDB on, Skip Credits and Up Next wait for the credits when its
-  times are too early. After the update, episodes with its times have no Skip
-  Credits until Pley has checked them again, by itself.
+- With TheIntroDB on, Skip Credits and Up Next wait for the story's end when
+  its times are too early or a scene comes during the credits. After the
+  update, episodes with its times have no Skip Credits until Pley has checked
+  them again, by itself.
 - Skip Credits and Up Next come in more episodes, and as soon as the credits
   begin.
 - Skip Intro skips the whole opening where a file's chapters or TheIntroDB end
-  it early, and no longer the scene before it where the chapters name both.
+  it early, and no longer a scene they take for it.
 - A picture several people or pages ask for at the same moment is no longer
   sent to some of them at its full size.
 - Channel logos shown small have no dark edge.
