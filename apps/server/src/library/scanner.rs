@@ -2281,6 +2281,8 @@ async fn upsert_file(
     let container = info
         .and_then(|i| i.container.clone())
         .or_else(|| file.path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()));
+    let (path, duration_ms) = (path_str(&file.path), info.and_then(|i| i.duration_ms));
+    crate::markers::forget_other_cut(conn, &path, (file.size, file.mtime), duration_ms).await?;
     let now = now();
     sqlx::query(
         "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, width,
@@ -2300,11 +2302,11 @@ async fn upsert_file(
     )
     .bind(item_id)
     .bind(library_id)
-    .bind(path_str(&file.path))
+    .bind(path)
     .bind(file.size)
     .bind(file.mtime)
     .bind(container)
-    .bind(info.and_then(|i| i.duration_ms))
+    .bind(duration_ms)
     .bind(info.and_then(|i| i.bitrate))
     .bind(video.and_then(|v| v.width))
     .bind(video.and_then(|v| v.height))

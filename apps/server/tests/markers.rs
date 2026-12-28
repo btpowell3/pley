@@ -25,6 +25,10 @@ use common::TestApp;
 /// Chromaprint's step: 1365 samples at 11025 Hz.
 const ITEM_SECONDS: f64 = 1365.0 / 11025.0;
 const DURATION_MS: i64 = 8 * 60_000;
+/// A longer cut of an episode, told by its size in bytes: its credits begin a
+/// minute and a half later.
+const LONGER_CUT: usize = 4096;
+const LONGER_MS: i64 = DURATION_MS + 90_000;
 /// About 30 s of theme tune.
 const THEME_ITEMS: usize = 242;
 /// About the last minute: end credits.
@@ -42,6 +46,12 @@ fn noise(seed: u64) -> u32 {
     (z ^ (z >> 31)) as u32
 }
 
+/// The length of a file.
+fn duration_ms(path: &str) -> i64 {
+    let longer = std::fs::metadata(path).is_ok_and(|file| file.len() == LONGER_CUT as u64);
+    if longer { LONGER_MS } else { DURATION_MS }
+}
+
 /// Where each episode's theme starts, in fingerprint items.
 fn theme_at(path: &str) -> usize {
     [("S01E01", 242), ("S01E02", 300), ("S01E03", 0), ("S02E01", 400)]
@@ -53,7 +63,7 @@ fn theme_at(path: &str) -> usize {
 fn fingerprint(req: &FingerprintRequest) -> Fingerprint {
     let first = (req.start_ms as f64 / item_ms()).round() as usize;
     let count = (req.duration_ms as f64 / item_ms()) as usize;
-    let total = (DURATION_MS as f64 / item_ms()) as usize;
+    let total = (duration_ms(&req.path) as f64 / item_ms()) as usize;
     let theme = theme_at(&req.path);
     // From the file's name, not its path, which has the test's temporary
     // folder in it: the same noise every run.
@@ -88,7 +98,7 @@ fn probe(path: &str) -> MediaInfo {
     };
     MediaInfo {
         container: Some("mkv".into()),
-        duration_ms: Some(DURATION_MS),
+        duration_ms: Some(duration_ms(path)),
         streams: vec![
             MediaStream { index: 0, kind: StreamKind::Video, codec: "h264".into(), ..Default::default() },
             MediaStream { index: 1, kind: StreamKind::Audio, codec: "aac".into(), default: true, ..Default::default() },
@@ -359,4 +369,52 @@ async fn nothing_is_fingerprinted_while_something_is_transcoded() {
     transcoding.store(0, Ordering::SeqCst);
     let e1 = markers_soon(&app, &admin, first["Episode 1"], 2).await;
     assert_eq!(summary(&e1[0]).0, "intro");
+}
+
+#[tokio::test]
+async fn a_replaced_file_is_analyzed_again() {
+    let (app, _, transcoding, admin) = world_transcoding().await;
+    let file = |e: i64| format!("tv/Show (2020)/Season 01/Show - S01E{e:02}.mkv");
+    for e in 1..=3 {
+        app.media_file(&file(e), 1024);
+    }
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["Show"];
+    let season = app.children(show, &admin).await["Season 1"];
+    let episodes = app.children(season, &admin).await;
+    app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+    let credits = |markers: &[Value]| {
+        let (kind, start, end, _) = summary(&markers[1]);
+        assert_eq!(kind, "credits");
+        (start, end)
+    };
+    let (start, end) = credits(&markers(&app, &admin, episodes["Episode 1"], 2).await);
+    let third = markers(&app, &admin, episodes["Episode 3"], 2).await;
+    let analyzed_as = async |e: i64| -> (i64, i64) {
+        let sql =
+            "SELECT a.size, f.size FROM marker_analysis a JOIN media_files f ON f.id = a.file_id WHERE f.item_id = ?";
+        sqlx::query_as(sql).bind(e).fetch_one(&app.state.db.read).await.unwrap()
+    };
+
+    // A longer cut takes the first one's place, and the third one gets new
+    // subtitles. While the season can't be analyzed (something is transcoded),
+    // the longer cut has no times: the old ones would skip its end. The third
+    // one is as long as before, so its own still hold.
+    transcoding.store(1, Ordering::SeqCst);
+    app.media_file(&file(1), LONGER_CUT);
+    app.media_file(&file(3), 2048);
+    app.post(&format!("/api/libraries/{tv}/scan"), &admin, json!({})).await;
+    app.wait_for_scans().await;
+    let shown = async |e: &str| app.get(&format!("/api/items/{}", episodes[e]), &admin).await.body["markers"].clone();
+    assert_eq!(shown("Episode 1").await, json!([]));
+    assert_eq!(shown("Episode 3").await, json!(third));
+    assert_eq!(analyzed_as(episodes["Episode 3"]).await, (1024, 2048), "it waits to be analyzed too");
+
+    // Then both are analyzed again.
+    transcoding.store(0, Ordering::SeqCst);
+    let again = credits(&markers(&app, &admin, episodes["Episode 1"], 2).await);
+    let later = (LONGER_MS - DURATION_MS) / 1000;
+    assert!((again.0 - start - later).abs() <= 1 && again.1 == end + later, "{again:?}, {start} to {end} before");
+    markers(&app, &admin, episodes["Episode 3"], 2).await;
+    assert_eq!(analyzed_as(episodes["Episode 3"]).await, (2048, 2048));
 }

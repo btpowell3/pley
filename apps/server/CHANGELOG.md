@@ -46,6 +46,8 @@ describes how they are made.
   begin.
 - Skip Intro skips the whole opening where a file's chapters or TheIntroDB end
   it early, and no longer a scene they take for it.
+- An episode or movie replaced by a longer or shorter version no longer keeps
+  the old one's Skip Intro and Skip Credits until Pley has checked the new one.
 - A picture several people or pages ask for at the same moment is no longer
   sent to some of them at its full size.
 - Channel logos shown small have no dark edge.

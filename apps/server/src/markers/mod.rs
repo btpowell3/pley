@@ -181,6 +181,9 @@ const PAGES_GAP_MS: i64 = 21_000;
 /// On-screen credits end at most this long before the end of the file (an
 /// after-credits scene); a dark stretch earlier is part of the episode.
 const CREDITS_NEAR_END_MS: i64 = 120_000;
+/// A file replaced by one this much longer or shorter at most is still the same
+/// cut: another release's sound or subtitles end a little sooner or later.
+const SAME_CUT_MS: i64 = 1_000;
 /// A subtitle track tells when people speak near the end only if it has
 /// this many lines in the minutes before the credits (and the episode isn't
 /// over where this many are still to come, [`correct_early_credits`])…
@@ -236,6 +239,32 @@ pub async fn for_item(db: &Db, item_id: i64) -> sqlx::Result<Vec<Marker>> {
     .bind(item_id)
     .fetch_all(&db.read)
     .await
+}
+
+/// Drop the markers of the file at `path` that a scan finds replaced by a
+/// longer or shorter one: another cut, where Skip Credits would jump over some
+/// of it until its season is analyzed again, which waits for a quiet time. One
+/// as long as before (its subtitles or sound changed, say) keeps them until
+/// then.
+pub async fn forget_other_cut(
+    conn: &mut sqlx::SqliteConnection,
+    path: &str,
+    (size, mtime): (i64, i64),
+    duration_ms: Option<i64>,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "DELETE FROM markers WHERE file_id IN
+             (SELECT id FROM media_files
+              WHERE path = ?1 AND (size != ?2 OR mtime != ?3) AND COALESCE(ABS(duration_ms - ?4) > ?5, 1))",
+    )
+    .bind(path)
+    .bind(size)
+    .bind(mtime)
+    .bind(duration_ms)
+    .bind(SAME_CUT_MS)
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// What the worker is doing, for `/api/activity`.
@@ -1483,7 +1512,7 @@ impl MarkerService {
         for (file, markers) in found {
             let unchecked = introdb_credits(markers);
             for m in markers.iter().filter(|m| Some(*m) != unchecked) {
-                added += insert(&mut tx, file.file_id, m, now()).await?;
+                added += insert(&mut tx, file, m, now()).await?;
             }
         }
         tx.commit().await?;
@@ -1500,7 +1529,7 @@ impl MarkerService {
         for (file, markers) in found {
             sqlx::query("DELETE FROM markers WHERE file_id = ?").bind(file.file_id).execute(&mut *tx).await?;
             for m in markers {
-                insert(&mut tx, file.file_id, m, now).await?;
+                insert(&mut tx, file, m, now).await?;
             }
             sqlx::query(
                 "INSERT INTO marker_analysis (file_id, version, size, mtime, fingerprinted, introdb, analyzed_at)
@@ -1525,11 +1554,11 @@ impl MarkerService {
 }
 
 /// Store a marker unless the file has one of its kind: how many were stored.
-async fn insert(tx: &mut sqlx::SqliteConnection, file_id: i64, marker: &Found, now: i64) -> sqlx::Result<u64> {
-    // INSERT … SELECT: the file may have been removed meanwhile.
+async fn insert(tx: &mut sqlx::SqliteConnection, file: &EpisodeFile, marker: &Found, now: i64) -> sqlx::Result<u64> {
+    // INSERT … SELECT: the file may have been removed or replaced meanwhile.
     let stored = sqlx::query(
         "INSERT INTO markers (file_id, kind, start_ms, end_ms, source, created_at)
-         SELECT id, ?, ?, ?, ?, ? FROM media_files WHERE id = ?
+         SELECT id, ?, ?, ?, ?, ? FROM media_files WHERE id = ? AND size = ? AND mtime = ?
          ON CONFLICT DO NOTHING",
     )
     .bind(marker.kind.as_str())
@@ -1537,7 +1566,9 @@ async fn insert(tx: &mut sqlx::SqliteConnection, file_id: i64, marker: &Found, n
     .bind(marker.end_ms)
     .bind(marker.source)
     .bind(now)
-    .bind(file_id)
+    .bind(file.file_id)
+    .bind(file.size)
+    .bind(file.mtime)
     .execute(tx)
     .await?;
     Ok(stored.rows_affected())

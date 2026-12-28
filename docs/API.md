@@ -3599,6 +3599,9 @@ A background worker analyzes one season at a time after library scans (and
 30 s after start-up) and waits while anything plays. A newer detection
 version analyzes everything again by itself.
 
+- A file whose size or date changed is analyzed again after the scan that
+  finds it. When it is over a second longer or shorter than before (another
+  cut), its old markers go at that scan; else they stay until then.
 - A season not analyzed yet goes first as soon as one of its episodes
   plays: the episodes playing first, then the rest, each followed by a
   `library_changed` event so players pick up the markers. What its chapters
