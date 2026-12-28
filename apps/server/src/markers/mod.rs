@@ -167,6 +167,8 @@ pub const CREDITS_TAIL_MS: i64 = 15_000;
 /// A key frame is a page of credits when this share (%) of its pixels is
 /// near black…
 const PAGE_BLACK: f32 = 85.0;
+/// …and surely a picture under this one: dense text leaves more.
+const PICTURE_BLACK: f32 = 75.0;
 /// Luma range of a page with text on it…
 const PAGE_TEXT: f32 = 60.0;
 /// …and of one on pure black, where nothing else is: a card fading in or out.
@@ -1913,9 +1915,11 @@ fn credits_from_frames(frames: &[FrameStats], duration_ms: i64) -> Option<Found>
             .or_else(|| (first..=last).find(|&i| on_black_for(i, MARKER_MIN_MS, true)));
         let are_credits = |from: usize| {
             let pages: Vec<&FrameStats> = frames[from..=last].iter().filter(|f| is_page(f)).collect();
+            // Black after the last of it, as around a logo, is no scene's.
+            let Some(last_text) = pages.iter().rposition(|f| has_text(f)) else { return false };
             let with_text = pages.iter().filter(|f| has_text(f)).count();
             let long = frames[last].ms - frames[from].ms >= shortest;
-            long && pages.len() * 2 > last - from && with_text * 2 >= pages.len()
+            long && pages.len() * 2 > last - from && with_text * 2 > last_text
         };
         // All of it, or only from where they begin: a dark scene or a fade to
         // black shortly before them has pages too, but few.
@@ -2136,7 +2140,7 @@ fn wait_for_black(found: &mut [(EpisodeFile, Vec<Found>)], shown: &[Option<Frame
         let frames = &frames[frames.partition_point(|f| f.ms < credits.start_ms)..];
         let page = frames.iter().any(|f| soon(f.ms) && is_on_black(f) && has_text(f));
         let roll = credits_from_pictures(None, frames, cues.as_deref(), file.duration_ms);
-        let picture = |roll: &Found| frames.iter().any(|f| f.ms < roll.start_ms && !is_page(f));
+        let picture = |roll: &Found| frames.iter().any(|f| f.ms < roll.start_ms && f.black < PICTURE_BLACK);
         match roll {
             Some(roll) if !page && !soon(roll.start_ms) && picture(&roll) => {
                 let until = credits.start_ms..roll.start_ms;
@@ -2767,6 +2771,8 @@ mod tests {
                     "page" => (95.0, 16.0, 16.0, 200.0, 0.1),
                     // The same as it fades.
                     "faint" => (98.0, 16.0, 17.0, 50.0, 0.1),
+                    // Dense text in color on black.
+                    "dense" => (82.0, 16.0, 95.0, 223.0, 8.0),
                     // Plain black between scenes or pages.
                     "black" => (100.0, 16.0, 16.0, 17.0, 0.0),
                     // A dark scene: never true black, some color.
@@ -3208,8 +3214,18 @@ mod tests {
         assert_eq!(credits(&[(1, |s| if s >= 8 { "page" } else { "scene" }, None)]), [(0, 120)]);
         assert_eq!(credits(&[(1, |s| if s >= 24 { "page" } else { "black" }, None)]), [(0, 120)]);
         assert_eq!(credits(&[(1, |s| if (8..60).contains(&s) { "scene" } else { "color" }, None)]), [(0, 120)]);
-        // Names on black may go without a key frame, a scene doesn't.
+        // Names on black may go without a key frame, a scene doesn't; dense ones
+        // aren't a picture.
         assert_eq!(credits(&[(1, |s| if s >= 28 { "page" } else { "none" }, None)]), [(0, 120)]);
+        assert_eq!(credits(&[(1, |s| if s >= 28 { "page" } else { "dense" }, None)]), [(0, 120)]);
+        // One page of a short roll may be all there is, with black around it.
+        let short = |s: i64| match s {
+            0..60 | 100..108 => "scene",
+            60 | 108 => "black",
+            80 => "page",
+            _ => "none",
+        };
+        assert_eq!(credits(&[(1, short, None)]), [(60, 100)]);
         // Nor does a logo or a card at the very end tell, nor pictures alone.
         assert_eq!(credits(&[(1, |s| if s >= 108 { "page" } else { "scene" }, None)]), [(0, 120)]);
         assert_eq!(credits(&[(1, |_| "scene", None)]), [(0, 120)]);
