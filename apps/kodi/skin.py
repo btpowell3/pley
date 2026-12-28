@@ -949,7 +949,9 @@ def library() -> ET.Element:
     Collections tabs, and on Library its sort, filters and grid."""
     down = nav(ondown=str(L.LIBRARY_CONTROLS), onleft=str(L.RAIL))
     tabs = []
-    for id_, text in ((L.LIBRARY_RECOMMENDED, 30106), (L.LIBRARY_ALL, 30107), (L.LIBRARY_COLLECTIONS, 30005)):
+    # A mixed library calls its Library tab Titles: the window says which.
+    named = "$INFO[Window.Property(pley.library.all)]"
+    for id_, text in ((L.LIBRARY_RECOMMENDED, L.word(30106)), (L.LIBRARY_ALL, named), (L.LIBRARY_COLLECTIONS, L.word(30005))):
         # Each tab twice: as it is drawn at rest, and chosen (on surface3); the
         # window shows one.
         for chosen in (False, True):
@@ -962,7 +964,7 @@ def library() -> ET.Element:
                     80,
                     "round12.png",
                     "round12.png" if chosen else None,
-                    L.word(text),
+                    text,
                     font=L.FONT_BODY_LARGE,
                     color=L.FG if chosen else L.MUTED,
                     offset=32,

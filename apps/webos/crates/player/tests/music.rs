@@ -434,6 +434,22 @@ fn turning_repeat_off_as_it_counts_down_stops_the_count() {
 }
 
 #[test]
+fn playing_on_after_a_pause_is_said_at_once() {
+    let mut w = Music::new();
+    w.m.play(vec![track(1)], 0, false);
+    w.settle();
+    let progress = |w: &Music| w.calls().into_iter().filter(|c| c.starts_with("progress")).collect::<Vec<_>>();
+    w.advance(5_000);
+    let before = progress(&w).len();
+    w.m.toggle();
+    w.settle();
+    w.advance(3_000);
+    w.m.toggle();
+    w.settle();
+    assert_eq!(progress(&w)[before..], ["progress paused 4700", "progress playing 4700"]);
+}
+
+#[test]
 fn reports_every_10_s_while_playing_paused_on_pause_and_every_30_s_paused() {
     let mut w = Music::new();
     w.m.play(vec![track(1)], 0, false);

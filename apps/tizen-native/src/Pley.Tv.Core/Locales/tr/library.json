@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Önerilenler",
     "library": "Kütüphane",
+    "mixed": "İçerikler",
     "collections": "Koleksiyonlar"
   },
   "sorts": {
@@ -52,6 +53,8 @@
     "movies_other": "{{count, number}} film",
     "shows_one": "{{count, number}} dizi",
     "shows_other": "{{count, number}} dizi",
+    "titles_one": "{{count, number}} içerik",
+    "titles_other": "{{count, number}} içerik",
     "artists_one": "{{count, number}} sanatçı",
     "artists_other": "{{count, number}} sanatçı",
     "items_one": "{{count, number}} öğe",
@@ -64,6 +67,8 @@
     "movies_other": "{{count, number}} filmden {{shown, number}} tanesi",
     "shows_one": "{{count, number}} diziden {{shown, number}} tanesi",
     "shows_other": "{{count, number}} diziden {{shown, number}} tanesi",
+    "titles_one": "{{count, number}} içerikten {{shown, number}} tanesi",
+    "titles_other": "{{count, number}} içerikten {{shown, number}} tanesi",
     "artists_one": "{{count, number}} sanatçıdan {{shown, number}} tanesi",
     "artists_other": "{{count, number}} sanatçıdan {{shown, number}} tanesi"
   },

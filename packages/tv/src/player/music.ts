@@ -189,8 +189,17 @@ export class MusicPlayer {
       void this.start(at, this.placeMode(at));
       return;
     }
-    if (this.audio.paused) void this.audio.play().catch(() => undefined);
+    if (this.audio.paused) this.playOn();
     else this.audio.pause();
+  }
+
+  /** Plays on after a pause, which the server hears at once, as it did the pause: the dashboard would show it paused until the next report, 10 s on. */
+  private playOn(): void {
+    const s = this.session;
+    void this.audio.play().then(
+      () => this.session === s && this.report("playing"),
+      () => undefined,
+    );
   }
 
   /** Nothing plays any more: the session ends and the queue goes (Now Playing leaves the rail). */
@@ -729,10 +738,7 @@ export class MusicPlayer {
     );
     switch (action.act) {
       case "play":
-        void this.audio.play().then(
-          () => this.session === s && this.report("playing"),
-          () => undefined,
-        );
+        this.playOn();
         break;
       case "pause":
         this.audio.pause();

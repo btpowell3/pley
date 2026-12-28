@@ -16,6 +16,7 @@ import { ColumnMessage, failedTitle, PageBadge, problem, sentence, useApp, useLo
 import { openPlayer, pageOf } from "./item-actions";
 import { namedCategory } from "./collection-groups";
 import { collectionCount, LibrariesFailed } from "./library";
+import { categoryOf } from "./library-data";
 
 const ROWS_TOP = 80;
 
@@ -63,7 +64,7 @@ export function CollectionsScreen(p: { entry: Entry; libraryId?: number }) {
           <ArtTile
             kind="poster"
             title={c.title}
-            subtitle={collectionCount(c, g.library.kind)}
+            subtitle={collectionCount(c, categoryOf(g.library))}
             candidates={[c.poster_url]}
             mark="play"
             fid={`collections/${c.id}`}
@@ -135,15 +136,17 @@ export function CollectionScreen(p: { entry: Entry; id: number }) {
   }
   const library = (app.libraries.value ?? []).filter((l) => l.id === col.library_id)[0] ?? null;
   const items = col.items;
-  const shows = items.length > 0 && items[0]!.kind === "show";
+  const movies = items.filter((i) => i.kind !== "show");
   const say = (text: string) => {
     setProblemText(text);
     setTimeout(() => setProblemText(null), 4000);
   };
+  // As the web: the movies one after another (Shuffle from a random one); without movies, a show's next episode.
   const play = async (shuffle: boolean) => {
-    if (!items.length) return;
-    const pick = shuffle ? items[Math.floor(Math.random() * items.length)]! : items[0]!;
-    if (!shows) {
+    const from = movies.length ? movies : items;
+    if (!from.length) return;
+    const pick = shuffle ? from[Math.floor(Math.random() * from.length)]! : from[0]!;
+    if (movies.length) {
       openPlayer(ui, { itemId: pick.id, queue: { kind: "collection", id: col.id } });
       return;
     }
@@ -164,7 +167,7 @@ export function CollectionScreen(p: { entry: Entry; id: number }) {
         : col.sort === "custom"
           ? t("browse.collections.customOrder")
           : "";
-  const facts = [library ? collectionCount(col, library.kind) : pluralize(col.item_count, "title"), library?.name ?? "", notes].filter(Boolean).join("  ·  ");
+  const facts = [library ? collectionCount(col, categoryOf(library)) : pluralize(col.item_count, "title"), library?.name ?? "", notes].filter(Boolean).join("  ·  ");
   const hero = (
     <div class="collection-hero">
       <div class="collection-eyebrow">

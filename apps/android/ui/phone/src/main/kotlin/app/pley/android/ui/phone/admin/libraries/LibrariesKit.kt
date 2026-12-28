@@ -21,8 +21,9 @@ import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.formatWords
+import app.pley.android.model.FolderKind
 import app.pley.android.model.Library
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.ScanPhase
 import app.pley.android.model.admin.LibraryScan
 import app.pley.android.model.format.formatRelative
@@ -36,37 +37,51 @@ import app.pley.android.ui.phone.R
  */
 
 /** The kinds a new library can be, in the web's order. */
-internal val LIBRARY_KINDS = listOf(LibraryKind.Movies, LibraryKind.Shows, LibraryKind.Music)
+internal val LIBRARY_KINDS = listOf(LibraryCategory.Movies, LibraryCategory.Shows, LibraryCategory.Mixed, LibraryCategory.Music)
+
+/** How a mixed library's folder can be read, and the words for it. */
+internal val FOLDER_KINDS = listOf(FolderKind.Auto, FolderKind.Movies, FolderKind.Shows)
 
 @StringRes
-internal fun kindLabel(kind: LibraryKind): Int = when (kind) {
-    LibraryKind.Shows -> R.string.admin_libraries_kind_shows
-    LibraryKind.Music -> R.string.admin_libraries_kind_music
+internal fun folderKindLabel(kind: FolderKind): Int = when (kind) {
+    FolderKind.Auto -> R.string.admin_libraries_folder_auto
+    FolderKind.Movies -> R.string.admin_libraries_kind_movies
+    FolderKind.Shows -> R.string.admin_libraries_kind_shows
+}
+
+@StringRes
+internal fun kindLabel(kind: LibraryCategory): Int = when (kind) {
+    LibraryCategory.Shows -> R.string.admin_libraries_kind_shows
+    LibraryCategory.Music -> R.string.admin_libraries_kind_music
+    LibraryCategory.Mixed -> R.string.admin_libraries_kind_mixed
     else -> R.string.admin_libraries_kind_movies
 }
 
-/** How the kind's folders are best laid out: "Show Name/Season 01/…". */
+/** How the kind's folders are best laid out: "Show Name/Season 01/…"; for a mixed library, how they are read. */
 @StringRes
-internal fun kindLayout(kind: LibraryKind): Int = when (kind) {
-    LibraryKind.Shows -> R.string.admin_libraries_layout_shows
-    LibraryKind.Music -> R.string.admin_libraries_layout_music
+internal fun kindLayout(kind: LibraryCategory): Int = when (kind) {
+    LibraryCategory.Shows -> R.string.admin_libraries_layout_shows
+    LibraryCategory.Music -> R.string.admin_libraries_layout_music
+    LibraryCategory.Mixed -> R.string.admin_libraries_layout_mixed
     else -> R.string.admin_libraries_layout_movies
 }
 
 /** The name a library of [kind] gets when none is typed. */
 @StringRes
-internal fun kindDefaultName(kind: LibraryKind): Int = when (kind) {
-    LibraryKind.Shows -> R.string.admin_libraries_default_shows
-    LibraryKind.Music -> R.string.admin_libraries_default_music
+internal fun kindDefaultName(kind: LibraryCategory): Int = when (kind) {
+    LibraryCategory.Shows -> R.string.admin_libraries_default_shows
+    LibraryCategory.Music -> R.string.admin_libraries_default_music
+    LibraryCategory.Mixed -> R.string.admin_libraries_kind_mixed
     else -> R.string.admin_libraries_default_movies
 }
 
 /** "1,204 movies · scanned 3 hours ago". */
 @Composable
 internal fun libraryLine(library: Library): String {
-    val count = when (library.kind) {
-        LibraryKind.Shows -> R.plurals.admin_libraries_items_shows
-        LibraryKind.Music -> R.plurals.admin_libraries_items_music
+    val count = when (library.category) {
+        LibraryCategory.Shows -> R.plurals.admin_libraries_items_shows
+        LibraryCategory.Music -> R.plurals.admin_libraries_items_music
+        LibraryCategory.Mixed -> R.plurals.admin_libraries_items_titles
         else -> R.plurals.admin_libraries_items_movies
     }
     val items = pluralStringResource(count, library.itemCount, library.itemCount)

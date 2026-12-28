@@ -420,3 +420,41 @@ async fn a_replaced_file_is_analyzed_again() {
     markers(&app, &admin, episodes["Episode 3"], 2).await;
     assert_eq!(analyzed_as(episodes["Episode 3"]).await, (2048, 2048));
 }
+
+#[tokio::test]
+async fn a_replaced_file_is_analyzed_again_in_each_library_that_has_it() {
+    let (app, _, transcoding, admin) = world_transcoding().await;
+    let file = |e: i64| format!("tv/Show (2020)/Season 01/Show - S01E{e:02}.mkv");
+    for e in 1..=3 {
+        app.media_file(&file(e), 1024);
+    }
+    let libraries = [app.library(&admin, "TV", "shows", "tv").await, app.library(&admin, "Twin", "shows", "tv").await];
+    let mut firsts = Vec::new();
+    for library in libraries {
+        let show = app.ids(library, &admin).await["Show"];
+        let season = app.children(show, &admin).await["Season 1"];
+        app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+        firsts.push(app.children(season, &admin).await["Episode 1"]);
+    }
+    assert_ne!(firsts[0], firsts[1]);
+    let mut before = Vec::new();
+    for &first in &firsts {
+        before.push(summary(&markers(&app, &admin, first, 2).await[1]).1);
+    }
+
+    // The old times go from each library as it is scanned…
+    transcoding.store(1, Ordering::SeqCst);
+    app.media_file(&file(1), LONGER_CUT);
+    for (library, first) in libraries.into_iter().zip(&firsts) {
+        app.post(&format!("/api/libraries/{library}/scan"), &admin, json!({})).await;
+        app.wait_for_scans().await;
+        assert_eq!(app.get(&format!("/api/items/{first}"), &admin).await.body["markers"], json!([]));
+    }
+    // …and each gets the new ones.
+    transcoding.store(0, Ordering::SeqCst);
+    app.state.markers.enqueue_all().await;
+    for (&first, before) in firsts.iter().zip(before) {
+        let later = summary(&markers(&app, &admin, first, 2).await[1]).1 - before;
+        assert!((later - (LONGER_MS - DURATION_MS) / 1000).abs() <= 1, "{later} s later");
+    }
+}

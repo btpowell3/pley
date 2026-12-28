@@ -919,7 +919,8 @@ fn error_text(e: &ApiError) -> String {
         | ApiError::JobNotFound(m)
         | ApiError::Busy(m)
         | ApiError::Timeout(m)
-        | ApiError::Failed(m) => m.clone(),
+        | ApiError::Failed(m)
+        | ApiError::Unreadable(m) => m.clone(),
         ApiError::Unauthorized => "unauthorized".into(),
         ApiError::Internal(e) => format!("{e:#}"),
     }

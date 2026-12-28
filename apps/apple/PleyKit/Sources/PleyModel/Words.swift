@@ -397,12 +397,13 @@ public enum Words {
         return [uhd, range].compactMap { $0 }
     }
 
-    /// "412 movies", "38 shows", "120 artists": what a library holds, by its kind.
+    /// "412 movies", "38 shows", "12 titles", "120 artists": what a library holds, by its category.
     public static func libraryCount(_ library: Library) -> String {
         let n = library.itemCount
-        return switch library.kind {
+        return switch library.category {
         case .movies: localized("\(n) movies")
         case .shows: localized("\(n) shows")
+        case .mixed: localized("\(n) titles")
         case .music: localized("\(n) artists")
         case .audiobooks: localized("\(n) audiobooks")
         default: localized("\(n) items")

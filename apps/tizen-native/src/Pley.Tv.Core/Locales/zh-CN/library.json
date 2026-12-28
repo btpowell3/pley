@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "推荐",
     "library": "媒体库",
+    "mixed": "影片",
     "collections": "合集"
   },
   "sorts": {
@@ -50,6 +51,7 @@
   "count": {
     "movies_other": "{{count, number}} 部电影",
     "shows_other": "{{count, number}} 部剧集",
+    "titles_other": "{{count, number}} 部影片",
     "artists_other": "{{count, number}} 位艺人",
     "items_other": "{{count, number}} 个内容",
     "collections_other": "{{count, number}} 个合集"
@@ -57,6 +59,7 @@
   "countOf": {
     "movies_other": "{{shown, number}} / {{count, number}} 部电影",
     "shows_other": "{{shown, number}} / {{count, number}} 部剧集",
+    "titles_other": "{{shown, number}} / {{count, number}} 部影片",
     "artists_other": "{{shown, number}} / {{count, number}} 位艺人"
   },
   "messages": {

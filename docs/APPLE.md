@@ -75,8 +75,9 @@ in to another server starts every section again at Home.
   tab bar's own do). While another of the profile's devices is on, the
   remote's bar sits there too ([Remote control](#remote-control)).
 - **iPad** at regular width, and the **Mac**: a sidebar with Home, Live
-  TV when it shows, Search and Playlists, then the libraries in the profile's order, each with its kind's symbol and a
-  spinner while it is scanned, and at its foot the profile signed in, its
+  TV when it shows, Search and Playlists, then the libraries in the
+  profile's order, each with the symbol of what it holds (a mixed library
+  has its own) and a spinner while it is scanned, and at its foot the profile signed in, its
   picture, name and server, which opens Me. The Mac's window is at least
   800 by 560 points, and opens at 1100 by 720. While music has a queue,
   the mini player sits at the foot of the page beside the sidebar. While
@@ -87,7 +88,7 @@ in to another server starts every section again at Home.
   Roku), a rail down the left of every page: the profile's picture at
   its top (Switch profile), Search, Home, Discover (or Your requests,
   Requests for administrators) where requests are open, Live TV when it
-  shows, the first six movie and show libraries, each with its kind's
+  shows, the first six movie, show and mixed libraries, each with its
   symbol, Libraries when there are more (it lists them all, and is the
   entry of a library past the sixth, opened from a library's title), Listen (the
   playlists and the music libraries, which have no entry of their own)
@@ -263,8 +264,8 @@ behind it.
 - **Libraries** (Edit order in the iPhone's Library picker, Live TV first, and at the end of
   the menu of a library's title on Apple TV, and the rail's entry there with more than six
   movie and show libraries; the sidebar on iPad and Mac): each library with what it holds ("412
-  movies", "37 shows", "128 artists") and whether the server is scanning
-  it. With two or more, they can be put in the profile's own order: Edit
+  movies", "37 shows", "128 artists", or "34 titles" in a mixed library)
+  and whether the server is scanning it. With two or more, they can be put in the profile's own order: Edit
   and a drag on iPhone and iPad (the sidebar's Edit, or a drag, on iPad
   and Mac), Move from a long press on Apple TV (up and down move it,
   Select puts it down), and Move up and Move down for VoiceOver. Each
@@ -312,6 +313,11 @@ behind it.
   playlist. On Apple TV the top of the page and
   its buttons scroll away with the titles, so the grid has the screen once
   the focus is in it, and its columns fill the width between the margins.
+- **A mixed library** (movies and shows together, `mixed` in docs/API.md)
+  has the tabs of a movie library, with its Library tab named **Titles**:
+  movies and shows in one grid, with the sorts of the kind it was made as.
+  Each title acts as its kind does everywhere else: Play, its menu, its
+  page.
 - **Me** (Settings on Apple TV): the profile's picture and name ("Managed
   profile" for one without a password of its own), Switch profile (when
   the household has another profile), Discover and Your requests
@@ -531,7 +537,8 @@ behind it.
   categories (Highlights, Other, Box sets, an administrator's own), in
   the order the server lists them (a server older than categories
   has them all in one group); with one group, no headings. Each
-  tile has its poster, how many titles it holds, and a TMDB badge (made
+  tile has its poster, how many titles it holds ("12 movies"; "12 titles"
+  in a mixed library), and a TMDB badge (made
   from TMDB's movie collections) or a Smart one (filled by a filter).
   Above them, **Category** (each category with collections; offered
   when there are two or more), Clear
@@ -2154,9 +2161,14 @@ server.
   its storage, and cleaning up.
 - **Libraries**: the libraries in everyone's order, moved with Edit (or
   VoiceOver's actions), scanned one or all with their progress; a
-  library's page with its kind, name and folders, picked on the server or
-  typed, and for a film library Make collections from TMDB, which asks
-  before turning them off; then scanning, a full rescan and deleting it.
+  library's page with its type, name and folders, picked on the server or
+  typed, and for a film or mixed library Make collections from TMDB, which
+  asks before turning them off; then scanning, a full rescan and deleting
+  it. A new library can be Mixed, and a movie or TV library can be made
+  so, for good once it is saved, which the form says under the switch;
+  choosing it warns that detection and metadata matching may suffer. Each
+  of its folders is then Automatic, Movies or TV Shows. A server older
+  than mixed libraries isn't offered them.
 - **Users**: the accounts and profiles, with what each sees; an account's
   page with what an administrator changes on the web (name, password,
   home, disabled, requests, libraries, age limit by rating, age or
@@ -2751,7 +2763,7 @@ PleyKit's modules, each depending only on those before it:
 | `PleyDownloads` | Downloads (iPhone, iPad and Mac): `Downloads` (the screens' `DownloadsService` and the player's `LocalMedia`), `DownloadStore` (the folders and `index.json`), `DownloadPlanner` (the rules), `DownloadRunner` (one download at a time, conversions, pieces), `PieceTransfer` (the background `URLSession`) and `NetworkGate` (Wi-Fi or mobile data, from `NWPathMonitor`) |
 | `PleyPlayerViews` | The system's player around the controller on each platform (`PlayerSurface`: AVPlayerViewController on iPhone, iPad and Apple TV, AVPlayerView on the Mac), its menus (Episodes, Quality, Audio, Subtitles and their sync, Find Subtitles…, Speed, Chapters, Details), Picture in Picture's keeper (`PictureInPictureKeeper`), Live TV's video (`LiveVideoSurface`, an `AVPlayerLayer`) and its Details (`LiveDetails`), the subtitles drawn over the video in the system's caption style with the app's overrides (`SubtitleLayer`, `CaptionStyle`), Apple TV's contextual actions and chapter markers, and the AirPlay button (`RoutePicker`) |
 | `PleyScreens` | What the screens show and do, shared by both apps without any views: what fills the window (`AppModel.root`), the signed-in sections and their navigation, sheet and toast, and what the Mac's View menu and Reload act on (`ShellModel`), what Play (⌘↩) plays (`PlayTarget`), the servers, signing in (with the QR code, from Core Image), profiles, Home and its tiles (`Tile`, the Android app's rules), a title's actions (`ItemActions`, `ItemActionsModel`), the libraries and their order (`LibrariesModel`), a library's page (`LibraryModel`, `LibraryParams` with the web's query, `LibraryGrid`, `AlphaIndex`), Me, a title's page (`ItemPage`, the Android app's `itemPage`, and `ItemModel`), a person's page (`PersonModel`), music's pages (`ArtistModel`, `AlbumModel`), Now Playing's words (`NowPlayingModel`), Live TV (`LiveTvModel`, `LivePlayerModel`, `ChannelPaging`, and `LiveTvRules` and `GuideLayout`, the Android app's rules; its Recordings in `RecordingsModel`, and `RecordingRules`, every app's, held to `packages/tv/test/fixtures/recordings.json`), Find Subtitles… (`SubtitleSearchModel`), requests (`DiscoverModel`, `DiscoverResultsModel`, `DiscoverTitleModel`, `RequestsListModel`, the cards' words in `RequestCards`, the actions and Approve… in `RequestActions`, and `RequestRules`, the Android app's), collections (`CollectionsModel`, `CollectionModel`), playlists (`PlaylistsModel`, `PlaylistModel`, `AddToPlaylistModel`, `NewPlaylistModel`), smart filters in words (`SmartFilter`, the Android app's), the remote (`RemoteModel`), managing the server (`AdminModel` and `AdminAccess` in `AdminKit`, `DashboardModel`, `LibrariesAdminModel`, `LibraryAdminModel`, `FolderBrowser`, `UsersAdminModel`, `UserAdminModel`, `NewUserModel`, `InvitationsModel`, `NewInvitationModel`, and who sees what in `AccessRules`, the Android app's), search (`SearchModel`), Me's track defaults (`MeModel`), Downloads (`DownloadsModel`), History (`HistoryModel`), Settings, Diagnostics and About (`SettingsModel`, `DiagnosticsModel`, `AboutModel`), Apple TV's start (`StartGate`) and its Top Shelf row (`TopShelfWriter`), as `ObservableObject`s; `AppModel` also owns the one playback at a time, music, the system's Now Playing, the device's caps, the session reports and the reports kept for later, one set per server and profile |
-| `PleyTesting` | What the tests share: the fixtures, a fixture server (real HTTP on 127.0.0.1, with a household, the sign-in endpoints, tokens and the server's proofs, playback sessions with keyed media, libraries with watch marks, My List and orders that change, collections and playlists, Live TV's lineup, guide and recordings, music to play, downloads and conversions, subtitle search, requests and Discover from the Android app's fixtures (`FixtureServer+Requests`), managing the server (`FixtureServer+Admin`), an event stream the tests push to, and a journal of the requests it got), small MP4 files made at test time with AVAssetWriter, and the administrator's side of the end-to-end checks |
+| `PleyTesting` | What the tests share: the fixtures, a fixture server (real HTTP on 127.0.0.1, with a household, the sign-in endpoints, tokens and the server's proofs, playback sessions with keyed media, libraries, mixed ones too, with watch marks, My List and orders that change, collections and playlists, Live TV's lineup, guide and recordings, music to play, downloads and conversions, subtitle search, requests and Discover from the Android app's fixtures (`FixtureServer+Requests`), managing the server (`FixtureServer+Admin`), an event stream the tests push to, and a journal of the requests it got), small MP4 files made at test time with AVAssetWriter, and the administrator's side of the end-to-end checks |
 | `pley-apple-check` | A command-line tool, on the Mac only, that signs in to a real server ([A server to test against](#a-server-to-test-against)), or prints this Mac's caps report (`--print-caps`) |
 | `pley-apple-play` | A command-line tool, on the Mac only, that plays a real server's test media through the player ([A server to test against](#a-server-to-test-against)) |
 | `pley-apple-fixtures` | A command-line tool, on the Mac only, that serves `PleyTesting`'s fixture server for Apple TV's requests walk ([UI tests](#ui-tests)): it prints its origin, then a line per request it gets, without tokens |

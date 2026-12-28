@@ -101,7 +101,7 @@ struct LibrariesAdminView: View {
     }
 }
 
-/// A library: its name, kind and count, when it was scanned, or its scan's progress.
+/// A library: its name, type and count, when it was scanned, or its scan's progress.
 private struct LibraryAdminRow: View {
     let library: Library
     let scan: ScanStatus?
@@ -110,7 +110,7 @@ private struct LibraryAdminRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(library.name).font(.body.weight(.medium))
-            Text([LibraryAdmin.kindName(library.kind), LibraryAdmin.count(library), scanned]
+            Text([LibraryAdmin.kindName(library.category), LibraryAdmin.count(library), scanned]
                 .joined(separator: " · "))
                 .font(.footnote).mutedText()
             if scanning { ScanProgress(scan: scan) }
@@ -147,10 +147,12 @@ private struct ScanProgress: View {
     }
 }
 
-/// A library's page, or a new one's: its kind (a new one's), name and
-/// folders, picked on the server or typed, saved together; for a film
-/// library, Make collections from TMDB, which asks before turning them
-/// off; then scanning, a full rescan and deleting it.
+/// A library's page, or a new one's: its type (a new one's), name and
+/// folders, picked on the server or typed, saved together; Mixed, which
+/// makes a movie or TV library a mixed one, for good once saved, a warning
+/// while it is chosen and not saved, and a type for each of its folders;
+/// for a film or mixed library, Make collections from TMDB, which asks
+/// before turning them off; then scanning, a full rescan and deleting it.
 struct LibraryAdminView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: LibraryAdminModel
@@ -214,19 +216,40 @@ struct LibraryAdminView: View {
             Group {
                 Section {
                     if model.isNew {
-                        Picker(LibraryAdmin.type, selection: form.kind) {
-                            ForEach(LibraryAdmin.kinds, id: \.self) { kind in
+                        Picker(LibraryAdmin.type, selection: form.category) {
+                            ForEach(model.kinds, id: \.self) { kind in
                                 Text(LibraryAdmin.kindName(kind)).tag(kind)
                             }
                         }
                         .accessibilityIdentifier("library.kind")
                     }
-                    TextField(LibraryAdmin.name, text: form.name, prompt: Text(LibraryAdmin.kindName(shown.kind)))
+                    TextField(LibraryAdmin.name, text: form.name, prompt: Text(LibraryAdmin.kindName(shown.category)))
                         .accessibilityIdentifier("library.name")
+                    if model.offersMixed {
+                        Toggle(LibraryAdmin.mixed, isOn: mixed)
+                            .disabled(model.savedMixed)
+                            .accessibilityIdentifier("library.mixed")
+                    }
+                } footer: {
+                    if model.offersMixed {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(LibraryAdmin.mixedHint)
+                            if model.mixedForGood {
+                                Text(LibraryAdmin.mixedForGood)
+                                    .accessibilityIdentifier("library.mixedForGood")
+                            }
+                        }
+                    }
+                }
+                if model.warnsOfMixed {
+                    Section {
+                        Label(LibraryAdmin.mixedWarning, systemImage: "exclamationmark.triangle")
+                            .accessibilityIdentifier("library.mixedWarning")
+                    }
                 }
                 Section {
                     ForEach(shown.paths, id: \.self) { path in
-                        Text(path).textSelection(.enabled)
+                        folderRow(path, shown)
                             .swipeActions {
                                 Button(LibraryAdmin.removePath(path), systemImage: "minus.circle", role: .destructive) {
                                     model.removePath(path)
@@ -254,9 +277,9 @@ struct LibraryAdminView: View {
                 } header: {
                     Text(LibraryAdmin.folders)
                 } footer: {
-                    Text(LibraryAdmin.layout(LibraryAdmin.layoutExample(shown.kind)))
+                    Text(LibraryAdmin.foldersHint(shown.category))
                 }
-                if shown.kind == .movies {
+                if shown.holdsFilms {
                     Section {
                         Toggle(LibraryAdmin.tmdbCollections, isOn: form.tmdbCollections)
                             .accessibilityIdentifier("library.tmdbCollections")
@@ -288,6 +311,30 @@ struct LibraryAdminView: View {
             .themedRows()
         }
         .themedList()
+    }
+
+    private var mixed: Binding<Bool> {
+        Binding(get: { model.form?.mixed ?? false }, set: { model.form?.setMixed($0) })
+    }
+
+    /// A folder's path, over what it holds in a mixed library.
+    @ViewBuilder private func folderRow(_ path: String, _ shown: LibraryForm) -> some View {
+        if shown.mixed {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(path).textSelection(.enabled)
+                Picker(LibraryAdmin.type, selection: Binding(get: { shown.folderKind(of: path) },
+                                                             set: { model.form?.setFolderKind($0, of: path) })) {
+                    ForEach(LibraryAdmin.folderKinds, id: \.self) { kind in
+                        Text(LibraryAdmin.folderKindName(kind)).tag(kind)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityLabel(LibraryAdmin.folderType(path))
+                .accessibilityIdentifier("library.folderKind")
+            }
+        } else {
+            Text(path).textSelection(.enabled)
+        }
     }
 
     private func addTyped() {

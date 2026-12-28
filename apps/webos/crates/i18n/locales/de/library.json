@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Empfohlen",
     "library": "Mediathek",
+    "mixed": "Titel",
     "collections": "Sammlungen"
   },
   "sorts": {
@@ -74,7 +75,9 @@
     "artists_one": "{{shown, number}} von {{count, number}} Künstler",
     "artists_other": "{{shown, number}} von {{count, number}} Künstlern",
     "books_one": "{{shown, number}} von {{count, number}} Buch",
-    "books_other": "{{shown, number}} von {{count, number}} Büchern"
+    "books_other": "{{shown, number}} von {{count, number}} Büchern",
+    "titles_one": "{{shown, number}} von {{count, number}} Titel",
+    "titles_other": "{{shown, number}} von {{count, number}} Titeln"
   },
   "messages": {
     "offline": "Dein Server ist nicht erreichbar",

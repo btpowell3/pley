@@ -2383,7 +2383,6 @@ impl PlaybackController {
         match remote_action(&player, command) {
             RemoteAction::Play => {
                 self.play();
-                self.report(ProgressState::Playing);
                 self.remote_notice(remote::playing().into());
             }
             RemoteAction::Pause => {
@@ -2535,8 +2534,15 @@ impl PlaybackController {
             if self.view.status == EngineStatus::Ready {
                 self.phase(Phase::Paused);
             }
-        } else if self.view.status == EngineStatus::Ready {
-            self.phase(Phase::Playing);
+        } else {
+            // At once, as a pause: the dashboard would show it paused until the next report, 10 s on.
+            // Not after an error, where nothing plays until it is tried again.
+            if !self.ended && !matches!(self.state.phase, Phase::Error { .. }) {
+                self.report(ProgressState::Playing);
+            }
+            if self.view.status == EngineStatus::Ready {
+                self.phase(Phase::Playing);
+            }
         }
         self.arm_progress();
     }

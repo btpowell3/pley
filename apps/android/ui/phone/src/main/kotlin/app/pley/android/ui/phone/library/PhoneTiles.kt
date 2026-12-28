@@ -21,7 +21,7 @@ import app.pley.android.designsystem.tile.ArtworkTileModel
 import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.model.CollectionSummary
 import app.pley.android.model.ItemSummary
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibrarySort
 import app.pley.android.model.format.mediaBadges
 import app.pley.android.model.format.mediaLine
@@ -57,8 +57,8 @@ internal class PhoneTiles(private val resources: () -> Resources) : TileFactory<
         }
     }
 
-    override fun collection(collection: CollectionSummary, kind: LibraryKind?, origin: String): ArtworkTileModel {
-        val count = count(resources(), if (kind == LibraryKind.Shows) R.plurals.library_count_shows else R.plurals.library_count_movies, collection.itemCount)
+    override fun collection(collection: CollectionSummary, category: LibraryCategory?, origin: String): ArtworkTileModel {
+        val count = count(resources(), itemsPlural(category), collection.itemCount)
         return ArtworkTileModel(
             id = collection.id,
             title = collection.title,
@@ -99,21 +99,23 @@ internal fun countOf(resources: Resources, @PluralsRes plural: Int, n: Int, of: 
 internal fun List<UiText>.joined(resources: Resources, separator: String = " · "): String =
     joinToString(separator) { it.resolve(resources) }
 
-/** The noun of a filtered listing of a library of [kind]: "23 of 1,500 movies". */
+/** The noun of a filtered listing of a library of [category]: "23 of 1,500 movies". */
 @PluralsRes
-internal fun itemsOfPlural(kind: LibraryKind?): Int = when (kind) {
-    LibraryKind.Shows -> R.plurals.library_count_of_shows
-    LibraryKind.Music -> R.plurals.library_count_of_artists
-    LibraryKind.Audiobooks -> R.plurals.library_count_of_books
+internal fun itemsOfPlural(category: LibraryCategory?): Int = when (category) {
+    LibraryCategory.Shows -> R.plurals.library_count_of_shows
+    LibraryCategory.Mixed -> R.plurals.library_count_of_titles
+    LibraryCategory.Music -> R.plurals.library_count_of_artists
+    LibraryCategory.Audiobooks -> R.plurals.library_count_of_books
     else -> R.plurals.library_count_of_movies
 }
 
-/** The listing's noun for a library of [kind]: "movies", "shows", "artists", "books". */
+/** The noun for what a library of [category] lists, a collection of it included: "movies", "shows", "titles", "artists", "books". */
 @PluralsRes
-internal fun itemsPlural(kind: LibraryKind?): Int = when (kind) {
-    LibraryKind.Shows -> R.plurals.library_count_shows
-    LibraryKind.Music -> R.plurals.library_count_artists
-    LibraryKind.Audiobooks -> R.plurals.library_count_books
+internal fun itemsPlural(category: LibraryCategory?): Int = when (category) {
+    LibraryCategory.Shows -> R.plurals.library_count_shows
+    LibraryCategory.Mixed -> R.plurals.library_count_titles
+    LibraryCategory.Music -> R.plurals.library_count_artists
+    LibraryCategory.Audiobooks -> R.plurals.library_count_books
     else -> R.plurals.library_count_movies
 }
 

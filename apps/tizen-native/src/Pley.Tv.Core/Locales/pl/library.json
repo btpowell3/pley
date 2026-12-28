@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Polecane",
     "library": "Biblioteka",
+    "mixed": "Tytuły",
     "collections": "Kolekcje"
   },
   "sorts": {
@@ -56,6 +57,10 @@
     "shows_few": "{{count, number}} seriale",
     "shows_many": "{{count, number}} seriali",
     "shows_other": "{{count, number}} serialu",
+    "titles_one": "{{count, number}} tytuł",
+    "titles_few": "{{count, number}} tytuły",
+    "titles_many": "{{count, number}} tytułów",
+    "titles_other": "{{count, number}} tytułu",
     "artists_one": "{{count, number}} wykonawca",
     "artists_few": "{{count, number}} wykonawców",
     "artists_many": "{{count, number}} wykonawców",
@@ -78,6 +83,10 @@
     "shows_few": "{{shown, number}} z {{count, number}} seriali",
     "shows_many": "{{shown, number}} z {{count, number}} seriali",
     "shows_other": "{{shown, number}} z {{count, number}} serialu",
+    "titles_one": "{{shown, number}} z {{count, number}} tytułu",
+    "titles_few": "{{shown, number}} z {{count, number}} tytułów",
+    "titles_many": "{{shown, number}} z {{count, number}} tytułów",
+    "titles_other": "{{shown, number}} z {{count, number}} tytułu",
     "artists_one": "{{shown, number}} z {{count, number}} wykonawcy",
     "artists_few": "{{shown, number}} z {{count, number}} wykonawców",
     "artists_many": "{{shown, number}} z {{count, number}} wykonawców",

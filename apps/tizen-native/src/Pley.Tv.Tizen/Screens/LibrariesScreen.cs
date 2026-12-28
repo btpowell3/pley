@@ -307,7 +307,7 @@ sealed class LibrariesScreen : ShellPage
                 Position = new Position(Ui.Dp(18), Ui.Dp((CardHeight - PleyTv.ButtonHeight) / 2)),
                 CornerRadius = Ui.Dp(PleyShape.ControlRadius),
             };
-            icon = Icons.Icon(LibraryText.KindIcon(entry.Library.Kind), PleyTv.IconSize, PleyColors.Fg);
+            icon = Icons.Icon(LibraryText.LibraryIcon(entry.Library.Category), PleyTv.IconSize, PleyColors.Fg);
             icon.Position = new Position(Ui.Dp((PleyTv.ButtonHeight - PleyTv.IconSize) / 2), Ui.Dp((PleyTv.ButtonHeight - PleyTv.IconSize) / 2));
             iconBox.Add(icon);
             Add(iconBox);

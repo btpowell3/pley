@@ -41,6 +41,7 @@
     "tabs": {
       "recommended": "추천",
       "library": "라이브러리",
+      "mixed": "작품",
       "collections": "컬렉션"
     },
     "missing": "이 라이브러리가 없습니다",
@@ -84,7 +85,8 @@
     "countOf": {
       "movies_other": "영화 {{count, number}}편 중 {{shown, number}}편",
       "shows_other": "프로그램 {{count, number}}개 중 {{shown, number}}개",
-      "artists_other": "아티스트 {{count, number}}명 중 {{shown, number}}명"
+      "artists_other": "아티스트 {{count, number}}명 중 {{shown, number}}명",
+      "titles_other": "작품 {{count, number}}개 중 {{shown, number}}개"
     },
     "bitrateUnknown": "비트레이트 알 수 없음",
     "jumpTo": "글자로 이동: {{letter}}",

@@ -139,6 +139,12 @@ impl From<TranscoderError> for AppError {
             TranscoderError::Api { status: 400, message, .. } => AppError::BadRequest(message),
             TranscoderError::Api { status: 503, message, .. } => AppError::Unavailable(message),
             TranscoderError::Api { status: 504, message, .. } => AppError::Unavailable(message),
+            // The file's trouble, not a bug. What ffprobe said names the file,
+            // which is for the log.
+            TranscoderError::Api { code, message, .. } if code == "unreadable_file" => {
+                tracing::warn!("a file can't be played: {message}");
+                AppError::BadRequest("this file can't be read: it may be damaged or incomplete".into())
+            }
             // Not running, or not answering: a moment's trouble, not a bug.
             TranscoderError::Http(e) if e.is_connect() || e.is_timeout() => {
                 AppError::Unavailable("the transcoder is not reachable".into())
@@ -1092,6 +1098,22 @@ async fn api_error(resp: reqwest::Response) -> TranscoderError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_damaged_file_is_the_files_trouble() {
+        let failed = |code: &str| {
+            let message = "probe failed: ffprobe failed: /films/Noise.mkv: Invalid data found".to_owned();
+            AppError::from(TranscoderError::Api { status: 500, code: code.to_owned(), message })
+        };
+        match failed("unreadable_file") {
+            AppError::BadRequest(m) => assert!(m.contains("damaged") && !m.contains("/films"), "{m}"),
+            other => panic!("{other:?}"),
+        }
+        // One that can't be read just now, or an FFmpeg that failed, is the server's.
+        for code in ["internal", "ffmpeg_failed"] {
+            assert!(matches!(failed(code), AppError::Internal(_)), "{code}");
+        }
+    }
 
     #[tokio::test]
     async fn the_transcoder_reads_no_link_to_another_kind_of_file() {

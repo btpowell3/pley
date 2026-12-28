@@ -159,6 +159,18 @@ impl Catalog {
         self
     }
 
+    /// The catalog with its movies and shows in one mixed library, the movies'.
+    pub fn with_mixed(mut self) -> Catalog {
+        let shows = self.top_level.remove(&ids::SHOWS).unwrap_or_default();
+        self.top_level.entry(ids::MOVIES).or_default().extend(shows);
+        let items = self.items.iter_mut().map(|i| &mut i.base.library_id);
+        let collections = self.collections.iter_mut().map(|c| &mut c.library_id);
+        items.chain(collections).filter(|id| **id == ids::SHOWS).for_each(|id| *id = ids::MOVIES);
+        self.libraries.retain(|l| l.id != ids::SHOWS);
+        self.libraries[0] = Library { mixed: true, ..self.make_library(ids::MOVIES, "Movies", "movies") };
+        self
+    }
+
     pub fn item(&self, id: i64) -> Option<&ItemDetail> {
         self.index.get(&id).map(|&i| &self.items[i])
     }
@@ -239,6 +251,7 @@ impl Catalog {
             id,
             name: name.to_string(),
             kind,
+            mixed: false,
             paths: Vec::new(),
             item_count: self.top_ids(id).len() as i64,
             created_at: BASE_TIME - 400 * DAY,

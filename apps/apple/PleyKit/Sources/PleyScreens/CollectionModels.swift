@@ -12,7 +12,7 @@ public struct CollectionCard: Identifiable, Hashable, Sendable {
     public let title: String
     /// The badge: "12".
     public let count: String
-    /// "12 movies", under the title.
+    /// "12 movies" ("12 titles" in a mixed library), under the title.
     public let subtitle: String
     public let smart: Bool
     public let automatic: Bool
@@ -26,7 +26,11 @@ public struct CollectionCard: Identifiable, Hashable, Sendable {
         title = collection.title
         count = collection.itemCount.formatted(.number.locale(ShownLanguage.locale))
         let items = collection.itemCount
-        subtitle = kind == .shows ? localized("\(items) shows") : localized("\(items) movies")
+        if kind == .mixed {
+            subtitle = localized("\(items) titles")
+        } else {
+            subtitle = kind == .shows ? localized("\(items) shows") : localized("\(items) movies")
+        }
         smart = collection.smart
         automatic = collection.automatic
         pictures = collection.posterUrl.flatMap { $0.isEmpty ? nil : [$0] } ?? ["/api/collections/\(id)/images/poster"]
@@ -98,7 +102,7 @@ public final class CollectionsModel: ObservableObject {
 
     public let app: AppModel
     public let libraryId: Int
-    /// The library's kind, for the counts' nouns.
+    /// The library's category, for the counts' nouns.
     public var kind: LibraryKind? {
         didSet { if kind != oldValue { regroup() } }
     }
@@ -248,12 +252,13 @@ public final class CollectionModel: ObservableObject {
     public var movies: Bool {
         guard let detail else { return true }
         if detail.items.contains(where: { $0.kind == .movie }) { return true }
-        return detail.items.isEmpty && libraryKind != .shows
+        return detail.items.isEmpty && libraryCategory != .shows
     }
 
-    /// "2 movies", "3 shows".
+    /// "2 movies", "3 shows", "5 titles" in a mixed library.
     public var count: String {
         let count = detail?.collection.itemCount ?? 0
+        if libraryCategory == .mixed { return localized("\(count) titles") }
         return movies ? localized("\(count) movies") : localized("\(count) shows")
     }
 
@@ -269,9 +274,9 @@ public final class CollectionModel: ObservableObject {
         detail.map { [$0.collection.backdropUrl ?? "/api/collections/\($0.id)/images/backdrop"] } ?? []
     }
 
-    private var libraryKind: LibraryKind? {
+    private var libraryCategory: LibraryKind? {
         guard let id = detail?.collection.libraryId else { return nil }
-        return app.shell.libraries.first { $0.id == id }?.kind
+        return app.shell.libraries.first { $0.id == id }?.category
     }
 
     public func load() async {

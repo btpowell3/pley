@@ -1,9 +1,23 @@
 import type { Api } from "../../api/client";
-import type { ItemSummary, LibraryFilters, LibraryKind, LibrarySort } from "../../api/types";
+import type { ItemSummary, Library, LibraryFilters, LibraryKind, LibrarySort } from "../../api/types";
 import type { KeyValue } from "../../auth/tokens";
 import { t } from "../../i18n";
 import { Cancel } from "../../net/transport";
+import type { IconName } from "../kit/icons";
 import type { LibraryTab } from "../shell/navigator";
+
+/** What a library's words and icon go by: its kind, or movies and shows together. */
+export type LibraryCategory = LibraryKind | "mixed";
+
+export function categoryOf(l: Pick<Library, "kind" | "mixed">): LibraryCategory {
+  return l.mixed ? "mixed" : l.kind;
+}
+
+const CATEGORY_ICONS: Record<LibraryCategory, IconName> = { movies: "clapperboard", shows: "tv", music: "music", mixed: "library-big" };
+
+export function libraryIcon(l: Pick<Library, "kind" | "mixed">): IconName {
+  return CATEGORY_ICONS[categoryOf(l)] ?? "film";
+}
 
 /** The resolutions a library can be filtered by, as the server names them, best first. */
 export type Resolution = "4k" | "1080" | "720" | "sd";
@@ -330,9 +344,9 @@ export class TabStore {
   }
 }
 
-/** "1,500 movies", "1 show", "12 artists"; of a filtered listing, "23 of 1,500 movies". */
-export function countLabel(n: number, kind: LibraryKind, of: number | null = null): string {
-  const what = kind === "movies" ? "movies" : kind === "shows" ? "shows" : "artists";
+/** "1,500 movies", "1 show", "12 artists", a mixed library's "264 titles"; of a filtered listing, "23 of 1,500 movies". */
+export function countLabel(n: number, category: LibraryCategory, of: number | null = null): string {
+  const what = category === "mixed" ? "titles" : category === "movies" || category === "shows" ? category : "artists";
   const count = Math.round(n);
   return of === null ? t(`format.counts.${what}`, { count }) : t(`browse.library.countOf.${what}`, { shown: count, count: Math.round(of) });
 }

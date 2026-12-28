@@ -28,6 +28,8 @@ names.push("Activity", "BookmarkMinus", "Volume2", "Square", "ArrowUp", "Sparkle
 names.push("TicketX", "TriangleAlert");
 // And Settings' Appearance: its category and theme, and its accent, as every TV app draws them.
 names.push("Palette", "Droplet");
+// And a library of movies and TV shows.
+names.push("LibraryBig");
 
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Za-z])([0-9])/g, "$1-$2").toLowerCase();
 const attrs = (o) => Object.entries(o).map(([k, v]) => ` ${k}="${String(v).replace(/"/g, "&quot;")}"`).join("");

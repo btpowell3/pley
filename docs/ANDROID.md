@@ -787,6 +787,11 @@ A Pley from before categories has none to give
 collection in one grid, as it did, and Recommended the server's own
 rows, with no row of collections after them.
 
+A [mixed library](CONFIGURATION.md#mixed-libraries) has an icon of its own,
+its Library tab is called Titles, and it counts titles ("12 titles") where
+the others count movies or shows, its collections too. A title's tile,
+menu, page and Play are those of what it is, a movie or a show.
+
 Audiobook libraries are listed with the others, with a book icon; the
 app asks the server for them (`X-Pley-Features: audiobooks`, with every
 request), and an older server gives it none
@@ -1244,9 +1249,14 @@ they sign in with a code, and the server never gives the scope to a code.
   and cleaning up.
 - **Libraries**: the libraries in everyone's order, dragged to reorder,
   scanned one or all with their progress; a library's page with its kind,
-  name and folders, picked on the server or typed, and for a film library
-  Make collections from TMDB, which asks before turning them off; then
-  scanning, a full rescan and deleting it.
+  name and folders, picked on the server or typed, and for a film or mixed
+  library Make collections from TMDB, which asks before turning them off;
+  then scanning, a full rescan and deleting it. Mixed is one of a new
+  library's types, and a switch that makes a movie or TV library a mixed
+  one, for good once saved; choosing it warns that detection and metadata
+  matching may suffer. Each folder of a mixed library has its type under
+  it: Automatic, Movies or TV Shows. A Pley from before mixed libraries
+  isn't asked for one.
 - **Users** and **Invitations**: the accounts and profiles; an account's
   page with what an administrator changes on the web (name, password,
   disabled, household, requests, libraries, age limit, label exceptions,

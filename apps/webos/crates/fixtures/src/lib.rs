@@ -170,6 +170,8 @@ pub struct Options {
     pub adopt_unknown_tokens: bool,
     /// The household has an audiobooks library too ([`ids::AUDIOBOOKS`]).
     pub audiobooks: bool,
+    /// The household's movies and shows are in one mixed library ([`ids::MOVIES`]).
+    pub mixed: bool,
 }
 
 impl Default for Options {
@@ -187,6 +189,7 @@ impl Default for Options {
             media_dir: None,
             adopt_unknown_tokens: false,
             audiobooks: false,
+            mixed: false,
         }
     }
 }
@@ -279,6 +282,9 @@ impl FixtureServer {
         let mut catalog = Catalog::new(media.size(Clip::Sdr1080), media.size(Clip::Hdr2160));
         if options.audiobooks {
             catalog = catalog.with_audiobooks();
+        }
+        if options.mixed {
+            catalog = catalog.with_mixed();
         }
         let household = Household::new(&catalog);
         let now_ms = options.clock.now_ms();

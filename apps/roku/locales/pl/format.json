@@ -38,7 +38,11 @@
     "artistsOf_one": "{{shown, number}} z {{count, number}} wykonawcy",
     "artistsOf_few": "{{shown, number}} z {{count, number}} wykonawców",
     "artistsOf_many": "{{shown, number}} z {{count, number}} wykonawców",
-    "artistsOf_other": "{{shown, number}} z {{count, number}} wykonawcy"
+    "artistsOf_other": "{{shown, number}} z {{count, number}} wykonawcy",
+    "titlesOf_one": "{{shown, number}} z {{count, number}} tytułu",
+    "titlesOf_few": "{{shown, number}} z {{count, number}} tytułów",
+    "titlesOf_many": "{{shown, number}} z {{count, number}} tytułów",
+    "titlesOf_other": "{{shown, number}} z {{count, number}} tytułu"
   },
   "bitrate": {
     "mbps": "{{n}} Mb/s",

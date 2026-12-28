@@ -804,9 +804,10 @@ async fn libraries_and_the_recordings_folder_stay_apart() {
     let made = d.app.post("/api/libraries", &d.admin, json!({"name": "All", "kind": "movies", "paths": [media]})).await;
     assert_eq!((made.status, made.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
     std::fs::create_dir(dvr.join("Films")).unwrap();
-    let changed =
-        d.app.patch(&format!("/api/libraries/{library}"), &d.admin, json!({"paths": [dvr.join("Films")]})).await;
+    let url = format!("/api/libraries/{library}");
+    let changed = d.app.patch(&url, &d.admin, json!({"name": "Series", "paths": [dvr.join("Films")]})).await;
     assert_eq!((changed.status, changed.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
+    assert_eq!(d.app.get(&url, &d.admin).await.body["name"], "TV", "nothing of a refused change is saved");
     // A folder recordings were written in before the setting changed still
     // holds them: a library isn't made over it either.
     sqlx::query(

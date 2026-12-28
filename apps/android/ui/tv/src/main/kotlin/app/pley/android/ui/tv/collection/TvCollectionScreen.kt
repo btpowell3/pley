@@ -53,7 +53,6 @@ import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.designsystem.tile.TileStyle
 import app.pley.android.designsystem.tile.rememberSkeleton
 import app.pley.android.designsystem.tile.skeleton
-import app.pley.android.model.LibraryKind
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.collection.CollectionDeps
 import app.pley.android.screens.collection.CollectionEvent
@@ -75,6 +74,7 @@ import app.pley.android.ui.tv.library.TvPosterGrid
 import app.pley.android.ui.tv.library.TvTiles
 import app.pley.android.ui.tv.library.rememberTvGridState
 import app.pley.android.ui.tv.library.tvCount
+import app.pley.android.ui.tv.library.tvItemsPlural
 import app.pley.android.ui.tv.library.tvGridHero
 import app.pley.android.ui.tv.shell.LocalTvNavigator
 import app.pley.android.ui.tv.shell.failedBody
@@ -193,9 +193,8 @@ private fun Hero(page: CollectionPage<ArtworkTileModel>, vm: CollectionViewModel
             modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(12.dp))
-        val noun = if (page.kind == LibraryKind.Shows) R.plurals.tv_library_count_shows else R.plurals.tv_library_count_movies
         BasicText(
-            (listOfNotNull(tvCount(resources, noun, page.count), page.libraryName) + page.noteTexts.map { it.resolve(resources) }).joinToString("  ·  "),
+            (listOfNotNull(tvCount(resources, tvItemsPlural(page.libraryCategory), page.count), page.libraryName) + page.noteTexts.map { it.resolve(resources) }).joinToString("  ·  "),
             style = PleyType.Tv.Label.copy(color = PleyColors.Muted),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

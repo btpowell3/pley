@@ -41,6 +41,7 @@
     "tabs": {
       "recommended": "Recommended",
       "library": "Library",
+      "mixed": "Titles",
       "collections": "Collections"
     },
     "missing": "This library isn't here",
@@ -87,7 +88,9 @@
       "shows_one": "{{shown, number}} of {{count, number}} show",
       "shows_other": "{{shown, number}} of {{count, number}} shows",
       "artists_one": "{{shown, number}} of {{count, number}} artist",
-      "artists_other": "{{shown, number}} of {{count, number}} artists"
+      "artists_other": "{{shown, number}} of {{count, number}} artists",
+      "titles_one": "{{shown, number}} of {{count, number}} title",
+      "titles_other": "{{shown, number}} of {{count, number}} titles"
     },
     "bitrateUnknown": "Bitrate unknown",
     "jumpTo": "Jump to a letter: {{letter}}",

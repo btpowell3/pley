@@ -2850,8 +2850,8 @@ Transcoder), the server copies video or doesn't play it:
 - Live TV follows its own settings (Settings → Live TV).
 
 **Reporting.** The player sends `POST /api/items/{id}/progress` (with
-`session_id`) every ~10 s while playing, on pause, every ~30 s while
-paused, and with `state: "stopped"` when closing, then
+`session_id`) every ~10 s while playing, on pause and when it plays on,
+every ~30 s while paused, and with `state: "stopped"` when closing, then
 `DELETE /api/playback/{session_id}`.
 
 - A session not heard from for 90 s has lost its player: it leaves "Now

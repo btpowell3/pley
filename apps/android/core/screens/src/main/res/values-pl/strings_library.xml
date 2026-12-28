@@ -12,6 +12,12 @@
         <item quantity="many">%1$,d seriali</item>
         <item quantity="other">%1$,d serialu</item>
     </plurals>
+    <plurals name="library_entry_titles">
+        <item quantity="one">%1$,d tytuł</item>
+        <item quantity="few">%1$,d tytuły</item>
+        <item quantity="many">%1$,d tytułów</item>
+        <item quantity="other">%1$,d tytułu</item>
+    </plurals>
     <plurals name="library_entry_artists">
         <item quantity="one">%1$,d wykonawca</item>
         <item quantity="few">%1$,d wykonawców</item>

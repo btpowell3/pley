@@ -1,6 +1,8 @@
 package app.pley.android.model.admin
 
+import app.pley.android.model.FolderKind
 import app.pley.android.model.Library
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.PleyJson
 import app.pley.android.model.ScanPhase
@@ -29,6 +31,22 @@ class LibrariesAdminTest {
     }
 
     @Test
+    fun aMixedLibrarySaysSoAndHowItsFoldersAreRead() {
+        fun library(json: String) = PleyJson.decodeFromString(Library.serializer(), json)
+        val mixed = library("""{"id":4,"name":"Family","kind":"shows","mixed":true,"paths":["/a","/b","/c"],"folder_kinds":["movies","auto","newer"]}""")
+        // Its kind says shows; what it is doesn't.
+        assertEquals(LibraryKind.Shows, mixed.kind)
+        assertEquals(LibraryCategory.Mixed, mixed.category)
+        assertEquals(listOf(FolderKind.Movies, FolderKind.Auto, FolderKind.Auto), mixed.folderKinds)
+        // An older server doesn't say: the library is what its kind says.
+        val older = library("""{"id":4,"name":"Family","kind":"shows"}""")
+        assertNull(older.mixed)
+        assertEquals(LibraryCategory.Shows, older.category)
+        assertEquals(LibraryCategory.Movies, library("""{"id":4,"name":"Films","kind":"movies","mixed":false}""").category)
+        assertEquals(LibraryCategory.Unknown, library("""{"id":4,"name":"Games","kind":"games"}""").category)
+    }
+
+    @Test
     fun theActivitysScansAreReadAndTheRestLeftToTheDashboard() {
         val json = """{"scans":[{"library_id":3,"library_name":"Films","phase":"probing","processed":12,"total":40,"started_at":1},
             {"library_id":4,"library_name":"Music","phase":"done","processed":0,"total":0,"started_at":1}],
@@ -52,6 +70,18 @@ class LibrariesAdminTest {
         assertEquals(
             """{"tmdb_collections":false}""",
             PleyJson.encodeToString(LibraryChange.serializer(), LibraryChange(tmdbCollections = false)),
+        )
+        // A mixed library's folders go with the kind of each.
+        assertEquals(
+            """{"name":"Family","kind":"shows","paths":["/a","/b"],"tmdb_collections":true,"folder_kinds":["auto","shows"]}""",
+            PleyJson.encodeToString(
+                NewLibrary.serializer(),
+                NewLibrary("Family", LibraryKind.Shows, listOf("/a", "/b"), folderKinds = listOf(FolderKind.Auto, FolderKind.Shows)),
+            ),
+        )
+        assertEquals(
+            """{"paths":["/a"],"folder_kinds":["movies"]}""",
+            PleyJson.encodeToString(LibraryChange.serializer(), LibraryChange(paths = listOf("/a"), folderKinds = listOf(FolderKind.Movies))),
         )
         assertEquals("""{"force":true}""", PleyJson.encodeToString(LibraryScanRequest.serializer(), LibraryScanRequest(true)))
     }

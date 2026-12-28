@@ -26,6 +26,20 @@ impl LibraryKind {
     }
 }
 
+/// What a library is to the person looking at it: its words and its icon follow this. A mixed
+/// library's `kind` is only the one it was made as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LibraryCategory {
+    Movies,
+    Shows,
+    Music,
+    Audiobooks,
+    /// Movies and shows together.
+    Mixed,
+    /// A kind this app doesn't know.
+    Unknown,
+}
+
 /// A library: `GET /api/libraries` (in the profile's order) and `…/{id}`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Library {
@@ -34,6 +48,9 @@ pub struct Library {
     pub name: String,
     #[serde(default, deserialize_with = "nd")]
     pub kind: LibraryKind,
+    /// It holds both movies and shows (never so from an older server).
+    #[serde(default, deserialize_with = "nd")]
+    pub mixed: bool,
     /// Always empty for an app's token.
     #[serde(default, deserialize_with = "nd")]
     pub paths: Vec<String>,
@@ -46,6 +63,20 @@ pub struct Library {
     /// A scan is queued or running.
     #[serde(default, deserialize_with = "nd")]
     pub scanning: bool,
+}
+
+impl Library {
+    /// What it is to the person looking at it.
+    pub fn category(&self) -> LibraryCategory {
+        match self.kind {
+            _ if self.mixed => LibraryCategory::Mixed,
+            LibraryKind::Movies => LibraryCategory::Movies,
+            LibraryKind::Shows => LibraryCategory::Shows,
+            LibraryKind::Music => LibraryCategory::Music,
+            LibraryKind::Audiobooks => LibraryCategory::Audiobooks,
+            LibraryKind::Unknown => LibraryCategory::Unknown,
+        }
+    }
 }
 
 /// `{ ids }`: the body of `PUT /api/me/libraries/order`, every library the profile may open once.

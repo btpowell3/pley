@@ -132,7 +132,7 @@ private fun Toolbar(state: LibraryUiState<ArtworkTileModel>, vm: LibraryViewMode
     val resources = LocalResources.current
     val counted = total?.let { n ->
         val of = state.library?.itemCount?.takeIf { params.filtered && it >= n }
-        if (of != null) countOf(resources, itemsOfPlural(state.kind), n, of) else count(resources, itemsPlural(state.kind), n)
+        if (of != null) countOf(resources, itemsOfPlural(state.category), n, of) else count(resources, itemsPlural(state.category), n)
     }
     Column {
         LazyRow(

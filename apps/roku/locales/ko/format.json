@@ -17,7 +17,8 @@
     "titles_other": "작품 {{count, number}}개",
     "moviesOf_other": "영화 {{count, number}}편 중 {{shown, number}}편",
     "showsOf_other": "프로그램 {{count, number}}개 중 {{shown, number}}개",
-    "artistsOf_other": "아티스트 {{count, number}}명 중 {{shown, number}}명"
+    "artistsOf_other": "아티스트 {{count, number}}명 중 {{shown, number}}명",
+    "titlesOf_other": "작품 {{count, number}}개 중 {{shown, number}}개"
   },
   "bitrate": {
     "mbps": "{{n}} Mbps",

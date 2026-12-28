@@ -22,6 +22,7 @@ import app.pley.android.model.Hub
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.Library
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibraryFilters
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.LibrarySort
@@ -159,6 +160,9 @@ data class LibraryUiState<T : Any>(
 ) {
     val kind: LibraryKind? get() = library?.kind
 
+    /** What the page's words and counts go by: a mixed library's [kind] doesn't say what is in it. */
+    val category: LibraryCategory? get() = library?.category
+
     /** The listing is narrowed by a filter. */
     val filtered: Boolean get() = params.filtered
 
@@ -272,7 +276,7 @@ class LibraryViewModel<T : Any>(
         .flatMapLatest { (lib, origin) ->
             if (lib == null || lib.kind.audio) return@flatMapLatest flowOf(Loadable.Ready(emptyList(), fresh = true))
             deps.collections.collections(libraryId).map { loadable ->
-                loadable.map { list -> list.map { it.tile(tiles.collection(it, lib.kind, origin)) } }
+                loadable.map { list -> list.map { it.tile(tiles.collection(it, lib.category, origin)) } }
             }
         }
 

@@ -183,10 +183,10 @@ struct ShellView: View {
         return Self.title(section)
     }
 
-    /// A library's entry shows its kind.
+    /// A library's entry shows its category.
     private func symbol(_ section: ShellSection) -> String {
         if case .library(let id) = section, let library = shell.libraries.first(where: { $0.id == id }) {
-            return LibraryEntry.symbol(library.kind)
+            return LibraryEntry.symbol(library.category)
         }
         if section == .requests { return shell.requestsEntry.discover ? "safari" : "list.bullet.rectangle" }
         return Self.symbol(section)

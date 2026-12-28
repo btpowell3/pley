@@ -904,8 +904,8 @@ components:
           description: |
             How sure it is:
 
-            - `matched`: the files looked for are in one Pley library
-            - `unsure`: only some are, or they are in several libraries
+            - `matched`: the files looked for are all in one Pley library
+            - `unsure`: only some surely are
             - `not_in_pley`: none is
           enum: [matched, unsure, not_in_pley]
         library_id:

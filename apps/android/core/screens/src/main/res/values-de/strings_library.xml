@@ -8,6 +8,10 @@
         <item quantity="one">%1$,d Serie</item>
         <item quantity="other">%1$,d Serien</item>
     </plurals>
+    <plurals name="library_entry_titles">
+        <item quantity="one">%1$,d Titel</item>
+        <item quantity="other">%1$,d Titel</item>
+    </plurals>
     <plurals name="library_entry_artists">
         <item quantity="one">%1$,d Künstler</item>
         <item quantity="other">%1$,d Künstler</item>

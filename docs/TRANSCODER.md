@@ -127,6 +127,7 @@ Errors are `{"code": "...", "message": "..."}`:
 | 404 | `job_not_found` | unknown job (expired, deleted, or the transcoder restarted) |
 | 404 | `not_found` | unknown file, or segment out of range |
 | 500 | `ffmpeg_failed` | FFmpeg or FFprobe could not process the file. A probe answers it only for a file that reads: one that can't be read just now is `internal`, and worth another try |
+| 500 | `unreadable_file` | a new job's file reads, but FFprobe makes nothing of it: it is damaged, or holds no media |
 | 500 | `internal` | anything else (FFprobe could not be started, say) |
 | 503 | `busy` | every transcode slot is in use, or the transcoder is shutting down |
 | 504 | `timeout` | the operation took too long (a segment not ready in 45 s, say) |

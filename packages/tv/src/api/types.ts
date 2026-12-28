@@ -37,7 +37,10 @@ export type LibraryKind = "movies" | "shows" | "music";
 export interface Library {
   id: Id;
   name: string;
+  /** What it was made as; a mixed library's says nothing of what it holds. */
   kind: LibraryKind;
+  /** Movies and shows together. Absent from servers before mixed libraries. */
+  mixed?: boolean;
   item_count: number;
   scanning: boolean;
 }

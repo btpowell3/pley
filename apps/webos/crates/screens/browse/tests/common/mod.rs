@@ -40,6 +40,11 @@ impl TestApp {
         TestApp::start_with(Options { audiobooks: true, ..Options::default() })
     }
 
+    /// [`TestApp::start`], on a server with its movies and shows in one mixed library.
+    pub fn start_with_mixed() -> TestApp {
+        TestApp::start_with(Options { mixed: true, ..Options::default() })
+    }
+
     fn start_with(options: Options) -> TestApp {
         let server = FixtureServer::start_with(Options { scan_every: None, ..options }).unwrap();
         let device =

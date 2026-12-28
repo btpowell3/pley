@@ -294,12 +294,12 @@ function pageMergedButtons(page as object, libraries as dynamic) as object
 end function
 
 ' What a collection's page says under its title: "5 movies · Movies · By
-' release date". library ({ name, kind }) is invalid while the libraries
+' release date". library ({ name, category }) is invalid while the libraries
 ' aren't known, and its titles are counted as titles.
 function pageCollectionFacts(page as object, library as dynamic) as string
-    kind = ""
-    if library <> invalid then kind = library.kind
-    parts = [fmtCount(page.count, kind)]
+    category = ""
+    if library <> invalid then category = library.category
+    parts = [fmtCount(page.count, category)]
     if library <> invalid and library.name <> "" then parts.Push(library.name)
     parts.Append(page.notes)
     return parts.Join(" · ")

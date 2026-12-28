@@ -41,6 +41,7 @@
     "tabs": {
       "recommended": "Empfohlen",
       "library": "Mediathek",
+      "mixed": "Titel",
       "collections": "Sammlungen"
     },
     "missing": "Diese Mediathek gibt es hier nicht",
@@ -87,7 +88,9 @@
       "shows_one": "{{shown, number}} von {{count, number}} Serie",
       "shows_other": "{{shown, number}} von {{count, number}} Serien",
       "artists_one": "{{shown, number}} von {{count, number}} Künstler",
-      "artists_other": "{{shown, number}} von {{count, number}} Künstlern"
+      "artists_other": "{{shown, number}} von {{count, number}} Künstlern",
+      "titles_one": "{{shown, number}} von {{count, number}} Titel",
+      "titles_other": "{{shown, number}} von {{count, number}} Titeln"
     },
     "bitrateUnknown": "Bitrate unbekannt",
     "jumpTo": "Zum Buchstaben springen: {{letter}}",

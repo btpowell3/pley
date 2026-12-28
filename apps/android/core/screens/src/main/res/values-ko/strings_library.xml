@@ -6,6 +6,9 @@
     <plurals name="library_entry_shows">
         <item quantity="other">프로그램 %1$,d개</item>
     </plurals>
+    <plurals name="library_entry_titles">
+        <item quantity="other">작품 %1$,d편</item>
+    </plurals>
     <plurals name="library_entry_artists">
         <item quantity="other">아티스트 %1$,d명</item>
     </plurals>

@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Recommandations",
     "library": "Bibliothèque",
+    "mixed": "Titres",
     "collections": "Collections"
   },
   "sorts": {
@@ -54,6 +55,9 @@
     "shows_one": "{{count, number}} série",
     "shows_many": "{{count, number}} de séries",
     "shows_other": "{{count, number}} séries",
+    "titles_one": "{{count, number}} titre",
+    "titles_many": "{{count, number}} de titres",
+    "titles_other": "{{count, number}} titres",
     "artists_one": "{{count, number}} artiste",
     "artists_many": "{{count, number}} d’artistes",
     "artists_other": "{{count, number}} artistes",
@@ -71,6 +75,9 @@
     "shows_one": "{{shown, number}} sur {{count, number}} série",
     "shows_many": "{{shown, number}} sur {{count, number}} de séries",
     "shows_other": "{{shown, number}} sur {{count, number}} séries",
+    "titles_one": "{{shown, number}} sur {{count, number}} titre",
+    "titles_many": "{{shown, number}} sur {{count, number}} de titres",
+    "titles_other": "{{shown, number}} sur {{count, number}} titres",
     "artists_one": "{{shown, number}} sur {{count, number}} artiste",
     "artists_many": "{{shown, number}} sur {{count, number}} d’artistes",
     "artists_other": "{{shown, number}} sur {{count, number}} artistes"

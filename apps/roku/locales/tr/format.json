@@ -24,7 +24,9 @@
     "showsOf_one": "{{shown, number}}/{{count, number}} dizi",
     "showsOf_other": "{{shown, number}}/{{count, number}} dizi",
     "artistsOf_one": "{{shown, number}}/{{count, number}} sanatçı",
-    "artistsOf_other": "{{shown, number}}/{{count, number}} sanatçı"
+    "artistsOf_other": "{{shown, number}}/{{count, number}} sanatçı",
+    "titlesOf_one": "{{shown, number}}/{{count, number}} içerik",
+    "titlesOf_other": "{{shown, number}}/{{count, number}} içerik"
   },
   "bitrate": {
     "mbps": "{{n}} Mbps",

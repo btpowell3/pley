@@ -753,6 +753,16 @@ switches all the same, as the server has, but plays nothing. "Who's
 watching?" still ignores casts, as in the other TV apps: there the person
 at the TV picks.
 
+### Mixed libraries
+
+A library of movies and TV shows together
+([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)) has an icon of its
+own wherever libraries show, and counts titles. Its Library tab is called
+Titles, with the sorts of the library's own `kind`. A title's tile, page,
+menu and Play go by what the title is, never by its library. Play and
+Shuffle on a collection play its movies; one without a movie plays a
+show's next episode.
+
 ### Collections
 
 A library's Collections tab groups its collections under their

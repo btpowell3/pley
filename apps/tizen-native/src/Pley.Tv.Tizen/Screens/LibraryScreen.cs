@@ -40,7 +40,7 @@ sealed class LibraryScreen : ShellPage
 
     LibraryTab? shownTab;
     bool switched;
-    IReadOnlyList<LibraryTab> shownTabs = Array.Empty<LibraryTab>();
+    IReadOnlyList<string> shownTabs = Array.Empty<string>();
 
     // The Library tab's parts.
     readonly View chipsView = new View();
@@ -106,7 +106,7 @@ sealed class LibraryScreen : ShellPage
     {
         Text.Show(name, s.Library?.Name ?? "");
         var page = LibraryText.PageMessage(s);
-        ShowTabs(page != null ? Array.Empty<LibraryTab>() : s.Tabs, s.Params.Tab);
+        ShowTabs(page != null ? Array.Empty<LibraryTab>() : s.Tabs, s.Params.Tab, s.Category);
         if (page != null)
         {
             shownTab = null;
@@ -138,12 +138,14 @@ sealed class LibraryScreen : ShellPage
     bool Initial(LibraryState s) => !switched && s.Params.Tab == s.OpenedOn;
 
     /// <summary>The tabs at the right safe edge, 8 dp apart: the current one on Surface3 in Fg, the others Muted; OK shows one.</summary>
-    void ShowTabs(IReadOnlyList<LibraryTab> list, LibraryTab selected)
+    void ShowTabs(IReadOnlyList<LibraryTab> list, LibraryTab selected, string? category)
     {
-        var focusedTab = Tree.Current?.Parent == tabs ? Tree.Current.Name : null;
-        if (!list.SequenceEqual(shownTabs) || tabs.Children.Count == 0 && list.Count > 0)
+        // By place: Library is called Titles once the library is known to be mixed.
+        var focusedTab = Tree.Current?.Parent == tabs ? tabs.Children.ToList().IndexOf(Tree.Current) : -1;
+        var labels = list.Select(tab => LibraryText.TabLabel(tab, category)).ToList();
+        if (!labels.SequenceEqual(shownTabs) || tabs.Children.Count == 0 && list.Count > 0)
         {
-            shownTabs = list;
+            shownTabs = labels;
             foreach (var child in tabsView.Children.ToList())
             {
                 tabsView.Remove(child);
@@ -154,7 +156,7 @@ sealed class LibraryScreen : ShellPage
             foreach (var tab in list)
             {
                 var t = tab;
-                var button = new ButtonView(LibraryText.TabLabel(tab), ButtonKind.Text, () => model.Select(t));
+                var button = new ButtonView(LibraryText.TabLabel(tab, category), ButtonKind.Text, () => model.Select(t));
                 button.PositionX = Ui.Dp(x);
                 tabsView.Add(button);
                 tabs.Add(button.Item);
@@ -162,7 +164,7 @@ sealed class LibraryScreen : ShellPage
             }
             var width = Math.Max(0, x - 8);
             tabsView.Position = new Position(Ui.Dp(PleyTv.CanvasWidth - PleyTv.SafeHorizontal - width), Ui.Dp(PleyTv.SafeVertical + (HeaderHeight - ChipHeight) / 2));
-            if (focusedTab != null && tabs.Children.OfType<FocusItem>().FirstOrDefault(i => i.Name == focusedTab) is { } again) Tree.Focus(again);
+            if (focusedTab >= 0 && focusedTab < tabs.Children.Count) Tree.Focus((FocusItem)tabs.Children[focusedTab]);
         }
         for (var i = 0; i < list.Count; i++)
         {

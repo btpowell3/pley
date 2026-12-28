@@ -41,6 +41,7 @@
     "tabs": {
       "recommended": "推荐",
       "library": "媒体库",
+      "mixed": "影片",
       "collections": "合集"
     },
     "missing": "此媒体库不存在",
@@ -84,7 +85,8 @@
     "countOf": {
       "movies_other": "{{shown, number}} / {{count, number}} 部电影",
       "shows_other": "{{shown, number}} / {{count, number}} 部剧集",
-      "artists_other": "{{shown, number}} / {{count, number}} 位艺人"
+      "artists_other": "{{shown, number}} / {{count, number}} 位艺人",
+      "titles_other": "{{shown, number}} / {{count, number}} 部影片"
     },
     "bitrateUnknown": "码率未知",
     "jumpTo": "跳转到字母：{{letter}}",

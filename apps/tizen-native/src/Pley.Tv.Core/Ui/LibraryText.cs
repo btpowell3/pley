@@ -154,6 +154,7 @@ public static class LibraryText
 {
     public static string TabRecommended => Strings.T("library.tabs.recommended");
     public static string TabLibrary => Strings.T("library.tabs.library");
+    public static string TabMixed => Strings.T("library.tabs.mixed");
     public static string TabCollections => Strings.T("library.tabs.collections");
 
     public static string SortTitle => Strings.T("library.sorts.title");
@@ -231,11 +232,12 @@ public static class LibraryText
     /// <summary>The jump control's description: "Jump to a letter: M".</summary>
     public static string Jump(string letter) => Strings.T("library.jump", ("letter", letter));
 
-    public static string TabLabel(LibraryTab tab) => tab switch
+    /// <summary>A tab's name; a mixed library's Library tab is Titles.</summary>
+    public static string TabLabel(LibraryTab tab, string? category) => tab switch
     {
         LibraryTab.Recommended => TabRecommended,
         LibraryTab.Collections => TabCollections,
-        _ => TabLibrary,
+        _ => category == "mixed" ? TabMixed : TabLibrary,
     };
 
     public static string SortLabel(string sort) => sort switch
@@ -276,17 +278,19 @@ public static class LibraryText
         _ => null,
     };
 
-    /// <summary>"1,500 movies", "38 shows", "120 artists": a listing's count by its library's kind (shows, artists, else movies).</summary>
-    public static string Count(string? kind, long n) => kind switch
+    /// <summary>"1,500 movies", "38 shows", "264 titles", "120 artists": a listing's count by its library's category (shows, titles, artists, else movies).</summary>
+    public static string Count(string? category, long n) => category switch
     {
+        "mixed" => Strings.Count("library.count.titles", n),
         "shows" => Strings.Count("library.count.shows", n),
         "music" => Strings.Count("library.count.artists", n),
         _ => Strings.Count("library.count.movies", n),
     };
 
     /// <summary>"23 of 1,500 movies": <paramref name="n"/> of <paramref name="of"/>, the noun by <paramref name="of"/>.</summary>
-    public static string CountOf(string? kind, long n, long of) => kind switch
+    public static string CountOf(string? category, long n, long of) => category switch
     {
+        "mixed" => Strings.Count("library.countOf.titles", of, ("shown", n)),
         "shows" => Strings.Count("library.countOf.shows", of, ("shown", n)),
         "music" => Strings.Count("library.countOf.artists", of, ("shown", n)),
         _ => Strings.Count("library.countOf.movies", of, ("shown", n)),
@@ -295,22 +299,23 @@ public static class LibraryText
     /// <summary>"3 collections".</summary>
     public static string CollectionsCount(long n) => Strings.Count("library.count.collections", n);
 
-    /// <summary>A collection's count on its tile: "12 shows" in a library of shows, else "12 movies".</summary>
-    public static string CollectionCount(string? kind, long n) =>
-        kind == "shows" ? Strings.Count("library.count.shows", n) : Strings.Count("library.count.movies", n);
+    /// <summary>A collection's count on its tile: "12 shows" in a library of shows, "12 titles" in a mixed one, else "12 movies".</summary>
+    public static string CollectionCount(string? category, long n) => Count(category is "shows" or "mixed" ? category : "movies", n);
 
-    /// <summary>"412 movies", "38 shows", "120 artists": what a library holds, by its kind (the Android app's libraryCount).</summary>
-    public static string LibraryCount(Library library) => library.Kind switch
+    /// <summary>"412 movies", "38 shows", "264 titles", "120 artists": what a library holds, by its category (the Android app's libraryCount).</summary>
+    public static string LibraryCount(Library library) => library.Category switch
     {
+        "mixed" => Strings.Count("library.count.titles", library.ItemCount),
         "movies" => Strings.Count("library.count.movies", library.ItemCount),
         "shows" => Strings.Count("library.count.shows", library.ItemCount),
         "music" => Strings.Count("library.count.artists", library.ItemCount),
         _ => Strings.Count("library.count.items", library.ItemCount),
     };
 
-    /// <summary>A library's icon by kind, by Lucide's name, as the rail draws it.</summary>
-    public static string KindIcon(string? kind) => kind switch
+    /// <summary>A library's icon by its category, by Lucide's name, as the rail draws it.</summary>
+    public static string LibraryIcon(string? category) => category switch
     {
+        "mixed" => "library-big",
         "movies" => "clapperboard",
         "shows" => "tv",
         "music" => "music",
@@ -348,9 +353,9 @@ public static class LibraryText
     }
 
     /// <summary>A collection's tile (the Android app's TvTiles): its poster, and "12 movies" under its title.</summary>
-    public static TileModel CollectionTile(Collection collection, string? kind, string origin)
+    public static TileModel CollectionTile(Collection collection, string? category, string origin)
     {
-        var count = CollectionCount(kind, collection.ItemCount);
+        var count = CollectionCount(category, collection.ItemCount);
         return new TileModel(
             collection.Id,
             collection.Title,
@@ -428,7 +433,7 @@ public static class LibraryText
     {
         var cells = state.Grid.Cells.Value;
         if (cells == null) return null;
-        return state.Filtered && state.Library?.ItemCount is { } all && all >= cells.Total ? CountOf(state.Kind, cells.Total, all) : Count(state.Kind, cells.Total);
+        return state.Filtered && state.Library?.ItemCount is { } all && all >= cells.Total ? CountOf(state.Category, cells.Total, all) : Count(state.Category, cells.Total);
     }
 
     /// <summary>The panel <paramref name="panel"/>, the choice in force checked and focused.</summary>
@@ -564,7 +569,7 @@ public static class LibraryText
         var view = state.Collections.Value;
         if (view == null && state.Collections is Loadable<CollectionsView>.Failed f)
             return new LibraryMessage(FailedTitle(f.Error, CollectionsFailed), FailedBody(f.Error), MessageAction.Retry);
-        if (view is { Total: 0 }) return new LibraryMessage(CollectionsEmptyTitle, state.Kind == "shows" ? CollectionsEmptyShows : CollectionsEmptyMovies);
+        if (view is { Total: 0 }) return new LibraryMessage(CollectionsEmptyTitle, state.Category == "shows" ? CollectionsEmptyShows : CollectionsEmptyMovies);
         return null;
     }
 

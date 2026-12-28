@@ -66,7 +66,7 @@ import app.pley.android.ui.phone.admin.AdminEvents
 import app.pley.android.ui.phone.admin.AdminLost
 import app.pley.android.ui.phone.admin.WhileShown
 import app.pley.android.ui.phone.admin.adminWidth
-import app.pley.android.ui.phone.home.kindIcon
+import app.pley.android.ui.phone.home.libraryIcon
 import app.pley.android.ui.phone.kit.DelayedSpinner
 import app.pley.android.ui.phone.kit.EmptyState
 import app.pley.android.ui.phone.kit.ErrorState
@@ -265,7 +265,7 @@ private fun LibraryCard(
             }
         }
         Box(Modifier.padding(top = 4.dp).size(40.dp).background(PleyColors.Surface3, TileShape), contentAlignment = Alignment.Center) {
-            Icon(kindIcon(library.kind), contentDescription = null, size = 22.dp, tint = PleyColors.AccentBright)
+            Icon(libraryIcon(library.category), contentDescription = null, size = 22.dp, tint = PleyColors.AccentBright)
         }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

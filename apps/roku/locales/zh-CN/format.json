@@ -14,10 +14,11 @@
     "movies_other": "{{count, number}} 部电影",
     "shows_other": "{{count, number}} 部剧集",
     "artists_other": "{{count, number}} 位艺人",
-    "titles_other": "{{count, number}} 个标题",
+    "titles_other": "{{count, number}} 部影片",
     "moviesOf_other": "{{count, number}} 部电影中的 {{shown, number}} 部",
     "showsOf_other": "{{count, number}} 部剧集中的 {{shown, number}} 部",
-    "artistsOf_other": "{{count, number}} 位艺人中的 {{shown, number}} 位"
+    "artistsOf_other": "{{count, number}} 位艺人中的 {{shown, number}} 位",
+    "titlesOf_other": "{{count, number}} 部影片中的 {{shown, number}} 部"
   },
   "bitrate": {
     "mbps": "{{n}} Mbps",

@@ -3,6 +3,7 @@
     <!-- A library's page on TV (apps/web/src/pages/LibraryPage.tsx, design spec §4.2). -->
     <string name="tv_library_tab_recommended">Recommended</string>
     <string name="tv_library_tab_library">Library</string>
+    <string name="tv_library_tab_titles">Titles</string>
     <string name="tv_library_tab_collections">Collections</string>
 
     <string name="tv_library_sort_title">Title</string>
@@ -44,6 +45,10 @@
         <item quantity="one">%s show</item>
         <item quantity="other">%s shows</item>
     </plurals>
+    <plurals name="tv_library_count_titles">
+        <item quantity="one">%s title</item>
+        <item quantity="other">%s titles</item>
+    </plurals>
     <plurals name="tv_library_count_artists">
         <item quantity="one">%s artist</item>
         <item quantity="other">%s artists</item>
@@ -55,6 +60,10 @@
     <plurals name="tv_library_count_of_shows">
         <item quantity="one">%1$s of %2$s show</item>
         <item quantity="other">%1$s of %2$s shows</item>
+    </plurals>
+    <plurals name="tv_library_count_of_titles">
+        <item quantity="one">%1$s of %2$s title</item>
+        <item quantity="other">%1$s of %2$s titles</item>
     </plurals>
     <plurals name="tv_library_count_of_artists">
         <item quantity="one">%1$s of %2$s artist</item>

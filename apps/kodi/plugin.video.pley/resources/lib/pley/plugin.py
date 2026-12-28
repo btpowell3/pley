@@ -262,10 +262,16 @@ class Plugin(asking.Asking):
             # web's sidebar: without channels, it is the recordings.
             route = "live" if livetv.opens(live) == "kept" else "live_recordings"
             self.folder(kodi.text("live_tv"), {"route": route}, "DefaultPVRChannels.png")
-        icons = {"movies": "DefaultMovies.png", "shows": "DefaultTVShows.png", "music": "DefaultMusicAlbums.png", "audiobooks": "DefaultAudio.png"}
+        icons = {
+            "movies": "DefaultMovies.png",
+            "shows": "DefaultTVShows.png",
+            "mixed": "DefaultAddonVideo.png",
+            "music": "DefaultMusicAlbums.png",
+            "audiobooks": "DefaultAudio.png",
+        }
         for library in libraries:
             params = {"route": "library", "id": library["id"], "kind": library["kind"]}
-            self.folder(library["name"], params, icons.get(library["kind"], "DefaultFolder.png"))
+            self.folder(library["name"], params, icons.get(listing.library_kind(library), "DefaultFolder.png"))
         self.folder(kodi.text("playlists"), {"route": "playlists"}, "DefaultPlaylist.png")
         self.folder(kodi.text("search"), {"route": "search"}, "DefaultAddonsSearch.png")
         # Discover and the requests, where the server takes them.

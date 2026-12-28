@@ -8,6 +8,7 @@ import app.pley.android.model.ItemDetail
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.Library
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.format.FormatWords
 import app.pley.android.model.format.cardSubtitle
@@ -363,14 +364,15 @@ fun HomeState.Ready.withDetails(details: Map<Long, ItemDetail>): HomeState.Ready
     featured = featured.map { it.copy(info = homeInfo(it.info.item, details[it.info.item.id])) },
 )
 
-/** "412 movies", "38 shows", "120 artists": what a library holds, by its kind. */
+/** "412 movies", "38 shows", "12 titles", "120 artists": what a library holds. */
 fun libraryCountText(library: Library): UiText = UiText.plural(
-    when (library.kind) {
-        LibraryKind.Movies -> R.plurals.library_entry_movies
-        LibraryKind.Shows -> R.plurals.library_entry_shows
-        LibraryKind.Music -> R.plurals.library_entry_artists
-        LibraryKind.Audiobooks -> R.plurals.library_entry_books
-        LibraryKind.Unknown -> R.plurals.library_entry_items
+    when (library.category) {
+        LibraryCategory.Movies -> R.plurals.library_entry_movies
+        LibraryCategory.Shows -> R.plurals.library_entry_shows
+        LibraryCategory.Mixed -> R.plurals.library_entry_titles
+        LibraryCategory.Music -> R.plurals.library_entry_artists
+        LibraryCategory.Audiobooks -> R.plurals.library_entry_books
+        LibraryCategory.Unknown -> R.plurals.library_entry_items
     },
     library.itemCount,
 )

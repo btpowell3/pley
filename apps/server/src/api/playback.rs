@@ -1008,11 +1008,18 @@ pub async fn convert(
     Ok(Json(DownloadInfo::for_viewer(&status, &user)))
 }
 
-/// The file conversion `id` is made of, when this user may see it.
-async fn conversion_of(state: &AppState, user: &AuthUser, id: &str) -> ApiResult<i64> {
-    let file_id = state.sessions.conversion_file(id).ok_or_else(|| AppError::not_found("conversion not found"))?;
-    visible_file(state, user, file_id).await?;
-    Ok(file_id)
+/// Whether this user may see conversion `id`: a file it was asked for of, in
+/// one of their libraries. Others may have asked for it in another library
+/// that shares the folder.
+async fn conversion_of(state: &AppState, user: &AuthUser, id: &str) -> ApiResult<()> {
+    let mut seen = Err(AppError::not_found("conversion not found"));
+    for file in state.sessions.conversion_files(id) {
+        seen = visible_file(state, user, file).await.map(drop);
+        if seen.is_ok() {
+            break;
+        }
+    }
+    seen
 }
 
 /// `GET /api/conversions/{id}`: how a conversion goes.

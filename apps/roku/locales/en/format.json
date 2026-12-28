@@ -24,7 +24,9 @@
     "showsOf_one": "{{shown, number}} of {{count, number}} show",
     "showsOf_other": "{{shown, number}} of {{count, number}} shows",
     "artistsOf_one": "{{shown, number}} of {{count, number}} artist",
-    "artistsOf_other": "{{shown, number}} of {{count, number}} artists"
+    "artistsOf_other": "{{shown, number}} of {{count, number}} artists",
+    "titlesOf_one": "{{shown, number}} of {{count, number}} title",
+    "titlesOf_other": "{{shown, number}} of {{count, number}} titles"
   },
   "bitrate": {
     "mbps": "{{n}} Mbps",

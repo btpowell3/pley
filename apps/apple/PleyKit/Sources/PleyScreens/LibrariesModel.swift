@@ -7,7 +7,7 @@ import PleyNetwork
 /// A library in the list of libraries, its words made.
 public struct LibraryEntry: Identifiable, Hashable, Sendable {
     public let library: Library
-    /// "412 movies", "38 shows", "120 artists".
+    /// "412 movies", "38 shows", "12 titles", "120 artists".
     public let count: String
     /// The server is scanning it now.
     public let scanning: Bool
@@ -15,12 +15,13 @@ public struct LibraryEntry: Identifiable, Hashable, Sendable {
     public var id: Int { library.id }
     public var name: String { library.name }
 
-    /// The SF Symbol of its kind.
-    public var symbol: String { Self.symbol(library.kind) }
+    /// The SF Symbol of its category.
+    public var symbol: String { Self.symbol(library.category) }
 
-    public static func symbol(_ kind: LibraryKind) -> String {
-        switch kind {
+    public static func symbol(_ category: LibraryKind) -> String {
+        switch category {
         case .shows: "tv"
+        case .mixed: "books.vertical"
         case .music: "music.note"
         case .audiobooks: "book"
         default: "film"

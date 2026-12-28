@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Recommended",
     "library": "Library",
+    "mixed": "Titles",
     "collections": "Collections"
   },
   "sorts": {
@@ -52,6 +53,8 @@
     "movies_other": "{{count, number}} movies",
     "shows_one": "{{count, number}} show",
     "shows_other": "{{count, number}} shows",
+    "titles_one": "{{count, number}} title",
+    "titles_other": "{{count, number}} titles",
     "artists_one": "{{count, number}} artist",
     "artists_other": "{{count, number}} artists",
     "items_one": "{{count, number}} item",
@@ -64,6 +67,8 @@
     "movies_other": "{{shown, number}} of {{count, number}} movies",
     "shows_one": "{{shown, number}} of {{count, number}} show",
     "shows_other": "{{shown, number}} of {{count, number}} shows",
+    "titles_one": "{{shown, number}} of {{count, number}} title",
+    "titles_other": "{{shown, number}} of {{count, number}} titles",
     "artists_one": "{{shown, number}} of {{count, number}} artist",
     "artists_other": "{{shown, number}} of {{count, number}} artists"
   },

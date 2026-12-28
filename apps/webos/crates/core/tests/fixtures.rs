@@ -64,6 +64,19 @@ fn audiobooks() {
 }
 
 #[test]
+fn a_mixed_library_is_its_own_category() {
+    let category = |json: &str| serde_json::from_str::<Library>(json).unwrap().category();
+    // Its kind is the one it was made as; what it is to people is `mixed`.
+    assert_eq!(category(r#"{ "id": 5, "kind": "shows", "mixed": true }"#), LibraryCategory::Mixed);
+    assert_eq!(category(r#"{ "id": 2, "kind": "shows", "mixed": false }"#), LibraryCategory::Shows);
+    // A server from before mixed libraries, or a value that isn't one.
+    assert_eq!(category(r#"{ "id": 1, "kind": "movies" }"#), LibraryCategory::Movies);
+    assert_eq!(category(r#"{ "id": 1, "kind": "movies", "mixed": null }"#), LibraryCategory::Movies);
+    assert_eq!(category(r#"{ "id": 3, "kind": "music" }"#), LibraryCategory::Music);
+    assert_eq!(category(r#"{ "id": 9, "kind": "photos" }"#), LibraryCategory::Unknown);
+}
+
+#[test]
 fn server_and_account() {
     let info: ServerInfo = decode("server/info.json");
     assert_eq!((info.name.as_str(), info.version.as_deref()), ("Living Room", Some("0.42.0")));

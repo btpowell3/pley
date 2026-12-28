@@ -15,7 +15,7 @@ import app.pley.android.designsystem.tile.ArtworkTileModel
 import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.model.CollectionSummary
 import app.pley.android.model.ItemSummary
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibrarySort
 import app.pley.android.model.format.mediaBadges
 import app.pley.android.model.format.mediaLine
@@ -55,12 +55,8 @@ internal class TvTiles(context: Context) : TileFactory<ArtworkTileModel> {
         }
     }
 
-    override fun collection(collection: CollectionSummary, kind: LibraryKind?, origin: String): ArtworkTileModel {
-        val count = tvCount(
-            AppLanguage.resources(app),
-            if (kind == LibraryKind.Shows) R.plurals.tv_library_count_shows else R.plurals.tv_library_count_movies,
-            collection.itemCount,
-        )
+    override fun collection(collection: CollectionSummary, category: LibraryCategory?, origin: String): ArtworkTileModel {
+        val count = tvCount(AppLanguage.resources(app), tvItemsPlural(category), collection.itemCount)
         return ArtworkTileModel(
             id = collection.id,
             title = collection.title,
@@ -88,20 +84,23 @@ private fun digits(resources: Resources): NumberFormat = NumberFormat.getInteger
 /** "1,500": [n] in the digits of [resources]' language, on its own (a badge). */
 internal fun tvDigits(resources: Resources, n: Int): String = digits(resources).format(n)
 
-/** The noun of a filtered listing of a library of [kind]: "23 of 1,500 movies". */
+/** The noun of a filtered listing of a library of [category]: "23 of 1,500 movies". */
 @PluralsRes
-internal fun tvItemsOfPlural(kind: LibraryKind?): Int = when (kind) {
-    LibraryKind.Shows -> R.plurals.tv_library_count_of_shows
-    LibraryKind.Music -> R.plurals.tv_library_count_of_artists
-    LibraryKind.Audiobooks -> R.plurals.tv_library_count_of_books
+internal fun tvItemsOfPlural(category: LibraryCategory?): Int = when (category) {
+    LibraryCategory.Shows -> R.plurals.tv_library_count_of_shows
+    LibraryCategory.Mixed -> R.plurals.tv_library_count_of_titles
+    LibraryCategory.Music -> R.plurals.tv_library_count_of_artists
+    LibraryCategory.Audiobooks -> R.plurals.tv_library_count_of_books
     else -> R.plurals.tv_library_count_of_movies
 }
 
+/** The noun for what a library of [category] lists, a collection of it included: "movies", "shows", "titles", "artists", "books". */
 @PluralsRes
-internal fun tvItemsPlural(kind: LibraryKind?): Int = when (kind) {
-    LibraryKind.Shows -> R.plurals.tv_library_count_shows
-    LibraryKind.Music -> R.plurals.tv_library_count_artists
-    LibraryKind.Audiobooks -> R.plurals.tv_library_count_books
+internal fun tvItemsPlural(category: LibraryCategory?): Int = when (category) {
+    LibraryCategory.Shows -> R.plurals.tv_library_count_shows
+    LibraryCategory.Mixed -> R.plurals.tv_library_count_titles
+    LibraryCategory.Music -> R.plurals.tv_library_count_artists
+    LibraryCategory.Audiobooks -> R.plurals.tv_library_count_books
     else -> R.plurals.tv_library_count_movies
 }
 
@@ -117,9 +116,10 @@ internal fun tvSortLabel(sort: LibrarySort): Int = when (sort) {
     LibrarySort.Bitrate -> R.string.tv_library_sort_bitrate
 }
 
-internal fun tvTabLabel(tab: LibraryTab): Int = when (tab) {
+/** A tab's name in a library of [category]: a mixed one's Library tab is called Titles. */
+internal fun tvTabLabel(tab: LibraryTab, category: LibraryCategory?): Int = when (tab) {
     LibraryTab.Recommended -> R.string.tv_library_tab_recommended
-    LibraryTab.Library -> R.string.tv_library_tab_library
+    LibraryTab.Library -> if (category == LibraryCategory.Mixed) R.string.tv_library_tab_titles else R.string.tv_library_tab_library
     LibraryTab.Collections -> R.string.tv_library_tab_collections
 }
 

@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Polecane",
     "library": "Biblioteka",
+    "mixed": "Tytuły",
     "collections": "Kolekcje"
   },
   "sorts": {
@@ -96,7 +97,11 @@
     "books_one": "{{shown, number}} z {{count, number}} książki",
     "books_few": "{{shown, number}} z {{count, number}} książek",
     "books_many": "{{shown, number}} z {{count, number}} książek",
-    "books_other": "{{shown, number}} z {{count, number}} książki"
+    "books_other": "{{shown, number}} z {{count, number}} książki",
+    "titles_one": "{{shown, number}} z {{count, number}} tytułu",
+    "titles_few": "{{shown, number}} z {{count, number}} tytułów",
+    "titles_many": "{{shown, number}} z {{count, number}} tytułów",
+    "titles_other": "{{shown, number}} z {{count, number}} tytułu"
   },
   "messages": {
     "offline": "Nie można połączyć się z serwerem",

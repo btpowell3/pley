@@ -41,6 +41,7 @@
     "tabs": {
       "recommended": "Polecane",
       "library": "Biblioteka",
+      "mixed": "Tytuły",
       "collections": "Kolekcje"
     },
     "missing": "Tej biblioteki tu nie ma",
@@ -93,7 +94,11 @@
       "artists_one": "{{shown, number}} z {{count, number}} wykonawcy",
       "artists_few": "{{shown, number}} z {{count, number}} wykonawców",
       "artists_many": "{{shown, number}} z {{count, number}} wykonawców",
-      "artists_other": "{{shown, number}} z {{count, number}} wykonawcy"
+      "artists_other": "{{shown, number}} z {{count, number}} wykonawcy",
+      "titles_one": "{{shown, number}} z {{count, number}} tytułu",
+      "titles_few": "{{shown, number}} z {{count, number}} tytułów",
+      "titles_many": "{{shown, number}} z {{count, number}} tytułów",
+      "titles_other": "{{shown, number}} z {{count, number}} tytułu"
     },
     "bitrateUnknown": "Nieznana przepływność",
     "jumpTo": "Przejdź do litery: {{letter}}",

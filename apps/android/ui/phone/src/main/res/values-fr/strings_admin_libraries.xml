@@ -13,6 +13,11 @@
         <item quantity="many">%1$,d de séries</item>
         <item quantity="other">%1$,d séries</item>
     </plurals>
+    <plurals name="admin_libraries_items_titles">
+        <item quantity="one">%1$,d titre</item>
+        <item quantity="many">%1$,d de titres</item>
+        <item quantity="other">%1$,d titres</item>
+    </plurals>
     <plurals name="admin_libraries_items_music">
         <item quantity="one">%1$,d artiste</item>
         <item quantity="many">%1$,d d’artistes</item>
@@ -40,9 +45,14 @@
     <string name="admin_libraries_kind_movies">Films</string>
     <string name="admin_libraries_kind_shows">Séries</string>
     <string name="admin_libraries_kind_music">Musique</string>
+    <string name="admin_libraries_kind_mixed">Mixte</string>
     <string name="admin_libraries_layout_movies">Nom du film (Année)/Nom du film (Année).mkv</string>
     <string name="admin_libraries_layout_shows">Nom de la série/Saison 01/Nom de la série - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Artiste/Album/01 - Titre.flac</string>
+    <string name="admin_libraries_layout_mixed">Détectez les films et les séries dans un même dossier ou choisissez un type par dossier.</string>
+    <string name="admin_libraries_mixed_hint">Réunit films et séries dans une seule bibliothèque.</string>
+    <string name="admin_libraries_mixed_warning">Les bibliothèques mixtes peuvent poser des problèmes de détection et de correspondance des métadonnées.</string>
+    <string name="admin_libraries_mixed_for_good">Une fois enregistré, ce choix est définitif.</string>
     <string name="admin_libraries_default_movies">Films</string>
     <string name="admin_libraries_default_shows">Séries</string>
     <string name="admin_libraries_default_music">Musique</string>
@@ -56,6 +66,7 @@
     <string name="admin_libraries_name">Nom</string>
     <string name="admin_libraries_folders">Dossiers</string>
     <string name="admin_libraries_browse">Parcourir…</string>
+    <string name="admin_libraries_folder_auto">Automatique</string>
     <string name="admin_libraries_remove_path">Retirer %1$s</string>
     <string name="admin_libraries_type_path">…ou saisissez le chemin d’un dossier</string>
     <string name="admin_libraries_folder_path">Chemin du dossier</string>

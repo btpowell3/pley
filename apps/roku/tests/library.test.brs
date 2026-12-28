@@ -3,8 +3,10 @@
 sub test_library_tabs_by_kind()
     tkEqual(libTabs("movies"), ["recommended", "library", "collections"])
     tkEqual(libTabs("music"), ["recommended", "library"], "music has no collections")
-    tkEqual(libTabLabel("recommended"), "Recommended")
-    tkEqual(libTabLabel("library"), "Library")
+    tkEqual(libTabLabel("recommended", "movies"), "Recommended")
+    tkEqual(libTabLabel("library", "movies"), "Library")
+    tkEqual(libTabLabel("recommended", "mixed"), "Recommended")
+    tkEqual(libTabLabel("library", "mixed"), "Titles")
 end sub
 
 sub test_library_sorts_by_kind()
@@ -212,7 +214,8 @@ end sub
 sub test_library_in_french()
     i18nUse("fr")
     nbsp = Chr(160)
-    tkEqual(libTabLabel("recommended"), "Recommandés")
+    tkEqual(libTabLabel("recommended", "movies"), "Recommandés")
+    tkEqual(libTabLabel("library", "mixed"), "Titres")
     tkEqual(libSortChip("title", "asc").label, "Titre")
     tkEqual(libSortChip("nonsense", "desc").label, "Titre", "a sort this version doesn't know")
     tkEqual(libSorts("music")[2], { id: "user_rating", label: "Votre note" })
@@ -236,7 +239,7 @@ end sub
 
 sub test_library_in_spanish()
     i18nUse("es")
-    tkEqual(libTabLabel("collections"), "Colecciones")
+    tkEqual(libTabLabel("collections", "movies"), "Colecciones")
     tkEqual(libFilterRows(libDefaultView(), "music", invalid)[1].value, "Todos")
     view = libDefaultView()
     view.watched = "true"

@@ -84,7 +84,7 @@ internal class CachedLibraries(
     }
 
     private fun withoutPaths(libraries: List<Library>): List<Library> =
-        libraries.map { if (it.paths.isEmpty()) it else it.copy(paths = emptyList()) }
+        libraries.map { if (it.paths.isEmpty()) it else it.copy(paths = emptyList(), folderKinds = emptyList()) }
 }
 
 internal class CachedHubs(private val cache: ResourceCache) : HubsRepository {

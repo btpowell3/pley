@@ -16,8 +16,8 @@ use std::time::{Duration, Instant};
 
 use pley_base::{Icon, MarkGlyph, Point, Size, TextOpts};
 use pley_core::model::{
-    CollectionCategories, CollectionGroup, CollectionList, CollectionSummary, Hub, Hubs, Library, LibraryFilters,
-    LibraryKind, LibraryQuery, LibrarySort, RangeFilter, ResolutionFilter, SortOrder, group_by_category,
+    CollectionCategories, CollectionGroup, CollectionList, CollectionSummary, Hub, Hubs, Library, LibraryCategory,
+    LibraryFilters, LibraryQuery, LibrarySort, RangeFilter, ResolutionFilter, SortOrder, group_by_category,
 };
 use pley_core::store::{keys, snapshot_keys};
 use pley_core::{ApiError, Promise};
@@ -170,7 +170,8 @@ impl LibraryScreen {
         shown: LibraryTab,
         down: Id,
     ) -> Option<LibraryTab> {
-        let buttons: Vec<Button> = tabs.iter().map(|t| Button::tab(tab_label(*t), *t == shown)).collect();
+        let buttons: Vec<Button> =
+            tabs.iter().map(|t| Button::tab(tab_label(*t, library.category()), *t == shown)).collect();
         let widths: Vec<f32> = buttons.iter().map(|b| b.size(ui).w).collect();
         let total: f32 = widths.iter().sum::<f32>() + TAB_GAP * (widths.len().saturating_sub(1)) as f32;
         let right = theme::CANVAS_W - theme::SAFE_X;
@@ -676,7 +677,7 @@ impl GridTab {
         // ("23 of 1,5…") it would say nothing.
         if let Some(total) = total {
             let of = (filtered_view && library.item_count >= total as i64).then_some(library.item_count);
-            let text = count_label(total as i64, library.kind, of);
+            let text = count_label(total as i64, library.category(), of);
             let room = right - end - COUNT_GAP;
             if ui.measure(&text, &theme::CAPTION, &TextOpts::line(f32::MAX)).w <= room {
                 let y = CHIPS_Y + (theme::BUTTON_HEIGHT - theme::CAPTION.line_height) / 2.0;
@@ -1018,13 +1019,13 @@ struct CollectionCell {
 }
 
 impl CollectionCell {
-    fn new(cx: &AppCx, collection: CollectionSummary, kind: Option<LibraryKind>, px: u32) -> CollectionCell {
+    fn new(cx: &AppCx, collection: CollectionSummary, category: Option<LibraryCategory>, px: u32) -> CollectionCell {
         let art = match (cx.api(), &collection.poster_url) {
             (Some(api), Some(path)) => requests(api, std::slice::from_ref(path), px),
             _ => Vec::new(),
         };
         CollectionCell {
-            subtitle: collection_count(collection.item_count, kind),
+            subtitle: collection_count(collection.item_count, category),
             count: pley_i18n::number(collection.item_count),
             art,
             collection,
@@ -1343,7 +1344,8 @@ impl CollectionsTab {
         if self.list.update(cx) {
             let px = ui.image_px(TileKind::LibraryGrid.size().w);
             let list = self.list.value().map_or(&[][..], |c| c.collections.as_slice());
-            self.cells = list.iter().map(|c| CollectionCell::new(cx, c.clone(), Some(library.kind), px)).collect();
+            self.cells =
+                list.iter().map(|c| CollectionCell::new(cx, c.clone(), Some(library.category()), px)).collect();
             self.regroup = true;
         }
         if self.categories.update(cx) {
@@ -1365,7 +1367,7 @@ impl CollectionsTab {
         }
         let known = self.list.value().is_some() && categories_known;
         if known && self.cells.is_empty() {
-            let body = if library.kind == LibraryKind::Shows {
+            let body = if library.category() == LibraryCategory::Shows {
                 t!("library.messages.collectionsEmptyShows")
             } else {
                 t!("library.messages.collectionsEmptyMovies")

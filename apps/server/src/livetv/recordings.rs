@@ -2637,7 +2637,7 @@ impl LiveTv {
             "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, \
              width, height, video_codec, dynamic_range, audio_codec, media_info, external_subs, probed, added_at, \
              updated_at) VALUES ((SELECT last + 1 FROM file_ids), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?) \
-             ON CONFLICT (path) DO UPDATE SET item_id = excluded.item_id, library_id = excluded.library_id, \
+             ON CONFLICT (path, library_id) DO UPDATE SET item_id = excluded.item_id, \
              size = excluded.size, mtime = excluded.mtime, updated_at = excluded.updated_at, \
              container = excluded.container, duration_ms = excluded.duration_ms, bitrate = excluded.bitrate, \
              width = excluded.width, height = excluded.height, video_codec = excluded.video_codec, \

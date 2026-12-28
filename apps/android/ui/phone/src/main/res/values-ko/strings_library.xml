@@ -2,6 +2,7 @@
 <resources>
     <string name="library_tab_recommended">추천</string>
     <string name="library_tab_library">라이브러리</string>
+    <string name="library_tab_titles">작품</string>
     <string name="library_tab_collections">컬렉션</string>
     <string name="library_search">검색</string>
     <string name="library_sort_title">제목</string>
@@ -41,6 +42,9 @@
     <plurals name="library_count_shows">
         <item quantity="other">프로그램 %s개</item>
     </plurals>
+    <plurals name="library_count_titles">
+        <item quantity="other">작품 %s편</item>
+    </plurals>
     <plurals name="library_count_artists">
         <item quantity="other">아티스트 %s명</item>
     </plurals>
@@ -49,6 +53,9 @@
     </plurals>
     <plurals name="library_count_of_shows">
         <item quantity="other">프로그램 %2$s개 중 %1$s개</item>
+    </plurals>
+    <plurals name="library_count_of_titles">
+        <item quantity="other">작품 %2$s편 중 %1$s편</item>
     </plurals>
     <plurals name="library_count_of_artists">
         <item quantity="other">아티스트 %2$s명 중 %1$s명</item>

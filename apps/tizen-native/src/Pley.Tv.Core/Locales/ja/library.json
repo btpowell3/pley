@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "おすすめ",
     "library": "ライブラリ",
+    "mixed": "作品",
     "collections": "コレクション"
   },
   "sorts": {
@@ -50,6 +51,7 @@
   "count": {
     "movies_other": "{{count, number}}本の映画",
     "shows_other": "{{count, number}}本の番組",
+    "titles_other": "{{count, number}}作品",
     "artists_other": "{{count, number}}人のアーティスト",
     "items_other": "{{count, number}}件",
     "collections_other": "{{count, number}}件のコレクション"
@@ -57,6 +59,7 @@
   "countOf": {
     "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
     "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
+    "titles_other": "{{count, number}}作品中{{shown, number}}作品",
     "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト"
   },
   "messages": {

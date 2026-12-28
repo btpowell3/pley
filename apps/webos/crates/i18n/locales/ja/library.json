@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "おすすめ",
     "library": "ライブラリ",
+    "mixed": "作品",
     "collections": "コレクション"
   },
   "sorts": {
@@ -63,7 +64,8 @@
     "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
     "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
     "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト",
-    "books_other": "{{count, number}}冊中{{shown, number}}冊"
+    "books_other": "{{count, number}}冊中{{shown, number}}冊",
+    "titles_other": "{{count, number}}件中{{shown, number}}件の作品"
   },
   "messages": {
     "offline": "サーバーに接続できません",

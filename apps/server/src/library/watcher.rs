@@ -13,7 +13,7 @@
 //! ([`Changes::take_settled`]), which adds and updates titles and takes
 //! none away.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -193,7 +193,8 @@ impl LibraryWatcher {
             }
         };
         let mut problems = Vec::new();
-        for (root, _) in &roots {
+        // A folder several libraries have is watched once.
+        for root in roots.iter().map(|(root, _)| root).collect::<BTreeSet<_>>() {
             if let Err(err) = watcher.watch(root, RecursiveMode::Recursive) {
                 tracing::warn!("cannot watch {}: {err}", root.display());
                 problems.push(format!("{}: {err}", root.display()));
@@ -310,8 +311,8 @@ fn note(pending: &mut HashMap<i64, Changes>, roots: &[(PathBuf, i64)], notice: N
         // when it is moved into the library.
         Notice::Changed(path) if path.components().any(|c| c.as_os_str() == crate::livetv::paths::TEMP_DIR) => {}
         Notice::Changed(path) => {
-            if let Some((root, id)) = root_of(roots, &path) {
-                changes(pending, *id, at).add(root, path);
+            for (id, root) in holders(roots, &path) {
+                changes(pending, id, at).add(root, path.clone());
             }
         }
         Notice::Missed(paths) if paths.is_empty() => {
@@ -324,7 +325,7 @@ fn note(pending: &mut HashMap<i64, Changes>, roots: &[(PathBuf, i64)], notice: N
         }
         Notice::Missed(paths) => {
             for path in paths {
-                if let Some(id) = library_of(roots, &path) {
+                for id in holders(roots, &path).into_keys() {
                     changes(pending, id, at).paths = None;
                 }
             }
@@ -332,19 +333,19 @@ fn note(pending: &mut HashMap<i64, Changes>, roots: &[(PathBuf, i64)], notice: N
     }
 }
 
-/// The library folder a changed path is in, and its library. Library folders
-/// can be nested: the deepest folder holding the path wins (then the oldest
-/// library), whatever order the libraries are listed in.
-fn root_of<'a>(roots: &'a [(PathBuf, i64)], path: &Path) -> Option<&'a (PathBuf, i64)> {
-    roots
-        .iter()
-        .filter(|(root, _)| path.starts_with(root))
-        .max_by_key(|(root, id)| (root.components().count(), std::cmp::Reverse(*id)))
-}
-
-/// The library a changed path belongs to ([`root_of`]).
-fn library_of(roots: &[(PathBuf, i64)], path: &Path) -> Option<i64> {
-    root_of(roots, path).map(|(_, id)| *id)
+/// The libraries a changed path is in, each with its folder that holds the
+/// path: the deepest, as a library's folders can be nested. Libraries can
+/// share a folder, or have one inside another's.
+fn holders<'a>(roots: &'a [(PathBuf, i64)], path: &Path) -> BTreeMap<i64, &'a Path> {
+    let mut holders: BTreeMap<i64, &Path> = BTreeMap::new();
+    for (root, id) in roots.iter().filter(|(root, _)| path.starts_with(root)) {
+        let deepest = holders.entry(*id).or_insert(root);
+        // Both hold the path: one is inside the other.
+        if root.starts_with(&deepest) {
+            *deepest = root;
+        }
+    }
+    holders
 }
 
 #[cfg(test)]
@@ -352,18 +353,44 @@ mod tests {
     use super::*;
 
     #[test]
-    fn changes_go_to_the_deepest_library_folder_whatever_the_order() {
+    fn changes_go_to_every_library_that_holds_them_whatever_the_order() {
         let movies = (PathBuf::from("/media/movies"), 1);
         let kids = (PathBuf::from("/media/movies/kids"), 2);
         let also_kids = (PathBuf::from("/media/movies/kids"), 3);
-        for roots in
-            [[movies.clone(), kids.clone(), also_kids.clone()], [also_kids.clone(), kids.clone(), movies.clone()]]
-        {
-            assert_eq!(library_of(&roots, Path::new("/media/movies/kids/Up (2009)/Up.mkv")), Some(2));
-            assert_eq!(library_of(&roots, Path::new("/media/movies/Heat (1995).mkv")), Some(1));
-            assert_eq!(library_of(&roots, Path::new("/media/movies-4k/Heat (1995).mkv")), None);
-            assert_eq!(library_of(&roots, Path::new("/media/music/Song.mp3")), None);
+        // The third has the folder around it too: the deepest is the one.
+        let all = (PathBuf::from("/media/movies"), 3);
+        let mut roots = [movies, kids, also_kids, all];
+        for _ in 0..2 {
+            let held = |path: &str| {
+                let held = holders(&roots, Path::new(path)).into_iter();
+                held.map(|(id, root)| (id, root.to_str().unwrap().to_owned())).collect::<Vec<_>>()
+            };
+            let own = |id: i64, root: &str| (id, root.to_owned());
+            assert_eq!(
+                held("/media/movies/kids/Up (2009)/Up.mkv"),
+                [own(1, "/media/movies"), own(2, "/media/movies/kids"), own(3, "/media/movies/kids")]
+            );
+            assert_eq!(held("/media/movies/Heat (1995).mkv"), [own(1, "/media/movies"), own(3, "/media/movies")]);
+            assert_eq!(held("/media/movies-4k/Heat (1995).mkv"), []);
+            assert_eq!(held("/media/music/Song.mp3"), []);
+            roots.reverse();
         }
+    }
+
+    #[test]
+    fn a_change_waits_in_each_library_that_shares_the_folder() {
+        let roots = [(PathBuf::from("/media/movies"), 1), (PathBuf::from("/media/movies/kids"), 2)];
+        let at = Instant::now();
+        let mut pending = HashMap::new();
+        let film = PathBuf::from("/media/movies/kids/Up (2009)/Up.mkv");
+        note(&mut pending, &roots, Notice::Changed(film.clone()), at);
+        for (id, entry) in [(1, "/media/movies/kids"), (2, "/media/movies/kids/Up (2009)")] {
+            let changes = &pending[&id];
+            assert_eq!(changes.paths, Some(BTreeSet::from([film.clone()])), "library {id}");
+            assert!(changes.entries[Path::new(entry)].folder, "library {id}: {:?}", changes.entries);
+        }
+        note(&mut pending, &roots, Notice::Missed(vec![PathBuf::from("/media/movies/kids")]), at);
+        assert!(pending[&1].paths.is_none() && pending[&2].paths.is_none());
     }
 
     #[tokio::test]

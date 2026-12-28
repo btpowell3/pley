@@ -454,7 +454,7 @@ public sealed class LibraryModel : IDisposable
     string kept;
     LibraryListing? listing;
     (Loadable<LibraryItems> From, TileLook Look, string Origin, LibraryGrid Grid)? grid;
-    (Loadable<IReadOnlyList<Collection>> From, Loadable<IReadOnlyList<CollectionCategory>> Categories, CategoryChoice Chosen, string? Kind, string Origin,
+    (Loadable<IReadOnlyList<Collection>> From, Loadable<IReadOnlyList<CollectionCategory>> Categories, CategoryChoice Chosen, string? Category, string Origin,
         Loadable<CollectionsView> View)? shelf;
     (Loadable<IReadOnlyList<Hub>> From, string? Kind, string Origin, Loadable<IReadOnlyList<LibraryRow>> Rows)? rows;
     (FiltersAnswer From, FiltersAnswer Offered)? offered;
@@ -730,7 +730,7 @@ public sealed class LibraryModel : IDisposable
         {
             if (!collections.Asked) collections.Ask(() => source.Collections(LibraryId));
             if (!categories.Asked) categories.Ask(source.CollectionCategories);
-            shelfNow = ShelfOf(collections.State, categories.State, kind, origin);
+            shelfNow = ShelfOf(collections.State, categories.State, lib.Category, origin);
         }
 
         Loadable<IReadOnlyList<LibraryRow>> recommended = new Loadable<IReadOnlyList<LibraryRow>>.Loading();
@@ -800,28 +800,28 @@ public sealed class LibraryModel : IDisposable
     /// above them, and focus would keep its place on the first, part way down. Without them
     /// (failed), every collection shows, under no heading.
     /// </summary>
-    Loadable<CollectionsView> ShelfOf(Loadable<IReadOnlyList<Collection>> from, Loadable<IReadOnlyList<CollectionCategory>> cats, string? kind, string origin)
+    Loadable<CollectionsView> ShelfOf(Loadable<IReadOnlyList<Collection>> from, Loadable<IReadOnlyList<CollectionCategory>> cats, string? category, string origin)
     {
-        if (shelf is { } s && ReferenceEquals(s.From, from) && ReferenceEquals(s.Categories, cats) && s.Chosen == chosenCategory && s.Kind == kind && s.Origin == origin)
+        if (shelf is { } s && ReferenceEquals(s.From, from) && ReferenceEquals(s.Categories, cats) && s.Chosen == chosenCategory && s.Category == category && s.Origin == origin)
             return s.View;
         if (cats is Loadable<IReadOnlyList<CollectionCategory>>.Loading)
         {
             var waiting = new Loadable<CollectionsView>.Loading();
-            shelf = (from, cats, chosenCategory, kind, origin, waiting);
+            shelf = (from, cats, chosenCategory, category, origin, waiting);
             return waiting;
         }
         var known = cats.Value ?? Array.Empty<CollectionCategory>();
         var chosen = chosenCategory;
         CollectionsView? View(IReadOnlyList<Collection>? list) => list == null
             ? null
-            : CollectionsView.Of(list.Select(c => new CollectionTile(c.Id, c.ItemCount, LibraryText.CollectionTile(c, kind, origin), c.Category)).ToList(), known, chosen);
+            : CollectionsView.Of(list.Select(c => new CollectionTile(c.Id, c.ItemCount, LibraryText.CollectionTile(c, category, origin), c.Category)).ToList(), known, chosen);
         Loadable<CollectionsView> view = from switch
         {
             Loadable<IReadOnlyList<Collection>>.Ready r => new Loadable<CollectionsView>.Ready(View(r.Data)!),
             Loadable<IReadOnlyList<Collection>>.Failed f => new Loadable<CollectionsView>.Failed(f.Error, View(f.Stale)),
             _ => new Loadable<CollectionsView>.Loading(),
         };
-        shelf = (from, cats, chosenCategory, kind, origin, view);
+        shelf = (from, cats, chosenCategory, category, origin, view);
         return view;
     }
 

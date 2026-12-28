@@ -1,0 +1,11 @@
+{
+  "about": "A library's icon and words. `titles` is what the library is counted in and `collection` what its collections are, both keys of the count words; `tab` is the key of its Library tab's name. A mixed library's `kind` is only what it was made as, and a server from before them never says `mixed`.",
+  "libraries": [
+    { "kind": "movies", "mixed": false, "icon": "clapperboard", "titles": "movies", "collection": "movies", "tab": "library" },
+    { "kind": "shows", "mixed": false, "icon": "tv", "titles": "shows", "collection": "shows", "tab": "library" },
+    { "kind": "shows", "icon": "tv", "titles": "shows", "collection": "shows", "tab": "library" },
+    { "kind": "music", "icon": "music", "titles": "artists", "tab": "library" },
+    { "kind": "movies", "mixed": true, "icon": "library-big", "titles": "titles", "collection": "titles", "tab": "mixed" },
+    { "kind": "shows", "mixed": true, "icon": "library-big", "titles": "titles", "collection": "titles", "tab": "mixed" }
+  ]
+}

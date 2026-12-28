@@ -2,6 +2,7 @@
 
 package app.pley.android.data
 
+import app.pley.android.model.FolderKind
 import app.pley.android.model.Hub
 import app.pley.android.model.Hubs
 import app.pley.android.model.ItemDetail
@@ -77,12 +78,12 @@ class SnapshotFirstTest {
         val dir = folder.newFolder()
         // What the server tells an app that manages it.
         val listed: List<Library> = Fixtures.decode("libraries/list.json")
-        val data = signedIn(dir) { api.answer("libraries", listed.map { it.copy(paths = listOf("/srv/media/${it.id}")) }) }
+        val data = signedIn(dir) { api.answer("libraries", listed.map { it.copy(mixed = true, paths = listOf("/srv/media/${it.id}"), folderKinds = listOf(FolderKind.Auto)) }) }
         val seen = collect(data.graph.libraries.libraries())
         testScheduler.runCurrent()
         val shown = (seen.last() as Loadable.Ready).value
         assertEquals(listed.map { it.id }, shown.map { it.id })
-        assertTrue(shown.all { it.paths.isEmpty() })
+        assertTrue(shown.all { it.paths.isEmpty() && it.folderKinds.isEmpty() && it.mixed == true })
         val file = snapshotFile(dir, ProfileScope(data.issuer, 2), SnapshotKeys.LIBRARIES)
         assertTrue(file.isFile)
         assertFalse(file.readText().contains("/srv/media"))

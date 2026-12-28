@@ -5,6 +5,7 @@ import app.pley.android.data.LocalMedia
 import app.pley.android.fixtures.FixtureIds
 import app.pley.android.model.MediaStream
 import app.pley.android.model.PlaybackMode
+import app.pley.android.model.ProgressState
 import app.pley.android.model.StreamKind
 import app.pley.android.player.PlayRequest
 import app.pley.android.player.PlayerPhase
@@ -186,6 +187,13 @@ class RecoveryFlowTest {
             listOf("start", "progress stopped", "delete", "start", "progress stopped", "delete", "start"),
             h.timeline(),
         )
+
+        // Nothing plays there, whatever is pressed.
+        val said = h.progress(FixtureIds.SAMPLE_1080P).size
+        c.pause()
+        c.play()
+        h.settle()
+        assertFalse(h.progress(FixtureIds.SAMPLE_1080P).drop(said).any { it.second.state == ProgressState.Playing })
     }
 
     @Test

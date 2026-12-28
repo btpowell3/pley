@@ -16,8 +16,8 @@ use std::rc::Rc;
 use pley_base::{Icon, ImageRequest, MarkGlyph, Point, Rect, TextOpts};
 use pley_core::http::sentence;
 use pley_core::model::{
-    CollectionDetail, CollectionList, CollectionSort, CollectionSummary, ItemKind, ItemSummary, Library, LibraryKind,
-    MergedCollection, MergedPart,
+    CollectionDetail, CollectionList, CollectionSort, CollectionSummary, ItemKind, ItemSummary, Library,
+    LibraryCategory, LibraryKind, MergedCollection, MergedPart,
 };
 use pley_core::store::snapshot_keys;
 use pley_core::{ApiError, Promise};
@@ -65,12 +65,12 @@ pub struct CollectionTile {
 }
 
 impl CollectionTile {
-    fn new(cx: &AppCx, c: &CollectionSummary, kind: Option<LibraryKind>, px: u32) -> CollectionTile {
+    fn new(cx: &AppCx, c: &CollectionSummary, category: Option<LibraryCategory>, px: u32) -> CollectionTile {
         let art = match (cx.api(), &c.poster_url) {
             (Some(api), Some(path)) => requests(api, std::slice::from_ref(path), px),
             _ => Vec::new(),
         };
-        CollectionTile { id: c.id, title: c.title.clone(), subtitle: collection_count(c.item_count, kind), art }
+        CollectionTile { id: c.id, title: c.title.clone(), subtitle: collection_count(c.item_count, category), art }
     }
 }
 
@@ -79,7 +79,7 @@ impl CollectionTile {
 struct Shelf {
     id: i64,
     name: String,
-    kind: LibraryKind,
+    category: LibraryCategory,
     list: Resource<CollectionList>,
     tiles: Vec<CollectionTile>,
     state: RowState,
@@ -91,7 +91,7 @@ impl Shelf {
         Shelf {
             id,
             name: library.name.clone(),
-            kind: library.kind,
+            category: library.category(),
             list: Resource::new(Some(snapshot_keys::collections(id)), move |api| api.library_collections(id)),
             tiles: Vec::new(),
             state: RowState::default(),
@@ -133,15 +133,15 @@ impl CollectionsScreen {
         let wanted = libraries.iter().filter(|l| matches!(l.kind, LibraryKind::Movies | LibraryKind::Shows));
         let same = wanted
             .clone()
-            .map(|l| (l.id, l.name.as_str(), l.kind))
-            .eq(self.shelves.iter().map(|s| (s.id, s.name.as_str(), s.kind)));
+            .map(|l| (l.id, l.name.as_str(), l.category()))
+            .eq(self.shelves.iter().map(|s| (s.id, s.name.as_str(), s.category)));
         if same {
             return false;
         }
         let mut old: std::collections::HashMap<i64, Shelf> = self.shelves.drain(..).map(|s| (s.id, s)).collect();
         self.shelves = wanted
             .map(|l| match old.remove(&l.id) {
-                Some(shelf) => Shelf { name: l.name.clone(), kind: l.kind, ..shelf },
+                Some(shelf) => Shelf { name: l.name.clone(), category: l.category(), ..shelf },
                 None => Shelf::new(l),
             })
             .collect();
@@ -172,7 +172,7 @@ impl Screen for CollectionsScreen {
         for shelf in &mut self.shelves {
             if shelf.list.update(cx) {
                 let list = shelf.list.value().map(|c| c.collections.as_slice()).unwrap_or_default();
-                shelf.tiles = list.iter().map(|c| CollectionTile::new(cx, c, Some(shelf.kind), px)).collect();
+                shelf.tiles = list.iter().map(|c| CollectionTile::new(cx, c, Some(shelf.category), px)).collect();
                 changed = true;
             }
         }
@@ -449,7 +449,7 @@ impl CollectionScreen {
             },
         };
         let count = match library {
-            Some(l) => collection_count(detail.item_count, Some(l.kind)),
+            Some(l) => collection_count(detail.item_count, Some(l.category())),
             None => t!("library.count.titles", count = detail.item_count),
         };
         let facts: Vec<&str> = [count.as_str(), library.map_or("", |l| l.name.as_str()), notes.as_str()]
@@ -465,16 +465,14 @@ impl CollectionScreen {
         self.said = Some((text, now + SAY_FOR));
     }
 
-    /// Plays the collection: movies from the first (or a random one) with the collection as the
-    /// queue; a collection of shows plays the first (or a random) show's next episode. The merged
+    /// Plays the collection: its movies from the first (or a random one) with the collection as the
+    /// queue; one without a movie plays the first (or a random) show's next episode. The merged
     /// page's queue is all of its collections, so Next goes on through every library's movies.
     fn play(&mut self, cx: &mut AppCx, shuffle: bool) {
         let Some(shown) = self.shown.clone() else { return };
         let items = &shown.detail.items;
         let now = cx.now;
-        let Some(pick) = play_pick(items, shown.is_merged(), shuffle.then_some(|len| random_index(now, len))) else {
-            return;
-        };
+        let Some(pick) = play_pick(items, shuffle.then_some(|len| random_index(now, len))) else { return };
         let item = &items[pick];
         let queue = if shown.is_merged() {
             PlayQueue::Collections(shown.parts.iter().map(|p| p.id).collect())
@@ -587,11 +585,11 @@ impl CollectionScreen {
     }
 }
 
-/// The title Play (or Shuffle, with `roll` picking in `0..len`) starts from. The merged page plays
-/// its movies whenever it has any, as the web's does, and a show only when it has no movie.
-fn play_pick(items: &[ItemSummary], merged: bool, roll: Option<impl Fn(usize) -> usize>) -> Option<usize> {
+/// The title Play (or Shuffle, with `roll` picking in `0..len`) starts from: a movie whenever there
+/// is one, as on the web, since the queue goes on through movies alone; a show only without one.
+fn play_pick(items: &[ItemSummary], roll: Option<impl Fn(usize) -> usize>) -> Option<usize> {
     let movies: Vec<usize> = (0..items.len()).filter(|&i| items[i].kind == ItemKind::Movie).collect();
-    let from: Vec<usize> = if merged && !movies.is_empty() { movies } else { (0..items.len()).collect() };
+    let from: Vec<usize> = if movies.is_empty() { (0..items.len()).collect() } else { movies };
     let at = match roll {
         Some(roll) => roll(from.len()).min(from.len().saturating_sub(1)),
         None => 0,
@@ -740,18 +738,16 @@ mod tests {
     }
 
     #[test]
-    fn the_merged_page_plays_its_movies_before_any_show() {
+    fn a_collection_plays_its_movies_before_any_show() {
         let items =
             [item(1, ItemKind::Show), item(2, ItemKind::Movie), item(3, ItemKind::Show), item(4, ItemKind::Movie)];
         let none: Option<fn(usize) -> usize> = None;
-        assert_eq!(play_pick(&items, true, none), Some(1), "Play: the first movie");
-        assert_eq!(play_pick(&items, true, Some(|_| 1)), Some(3), "Shuffle: among the movies");
-        assert_eq!(play_pick(&items, true, Some(|len| len * 9)), Some(3), "a roll past the end stays in");
-        // One collection keeps its order; a merged page of shows plays a show.
-        assert_eq!(play_pick(&items, false, none), Some(0));
+        assert_eq!(play_pick(&items, none), Some(1), "Play: the first movie");
+        assert_eq!(play_pick(&items, Some(|_| 1)), Some(3), "Shuffle: among the movies");
+        assert_eq!(play_pick(&items, Some(|len| len * 9)), Some(3), "a roll past the end stays in");
         let shows = [item(1, ItemKind::Show), item(3, ItemKind::Show)];
-        assert_eq!(play_pick(&shows, true, Some(|_| 1)), Some(1));
-        assert_eq!(play_pick(&[], true, none), None);
+        assert_eq!(play_pick(&shows, Some(|_| 1)), Some(1), "without a movie, a show");
+        assert_eq!(play_pick(&[], none), None);
     }
 
     #[test]

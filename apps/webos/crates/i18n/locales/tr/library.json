@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Önerilenler",
     "library": "Kütüphane",
+    "mixed": "İçerikler",
     "collections": "Koleksiyonlar"
   },
   "sorts": {
@@ -74,7 +75,9 @@
     "artists_one": "{{shown, number}} / {{count, number}} sanatçı",
     "artists_other": "{{shown, number}} / {{count, number}} sanatçı",
     "books_one": "{{shown, number}} / {{count, number}} kitap",
-    "books_other": "{{shown, number}} / {{count, number}} kitap"
+    "books_other": "{{shown, number}} / {{count, number}} kitap",
+    "titles_one": "{{shown, number}} / {{count, number}} içerik",
+    "titles_other": "{{shown, number}} / {{count, number}} içerik"
   },
   "messages": {
     "offline": "Sunucunuza ulaşılamıyor",

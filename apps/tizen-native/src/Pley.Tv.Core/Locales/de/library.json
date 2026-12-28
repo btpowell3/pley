@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Empfohlen",
     "library": "Mediathek",
+    "mixed": "Titel",
     "collections": "Sammlungen"
   },
   "sorts": {
@@ -52,6 +53,8 @@
     "movies_other": "{{count, number}} Filme",
     "shows_one": "{{count, number}} Serie",
     "shows_other": "{{count, number}} Serien",
+    "titles_one": "{{count, number}} Titel",
+    "titles_other": "{{count, number}} Titel",
     "artists_one": "{{count, number}} Künstler",
     "artists_other": "{{count, number}} Künstler",
     "items_one": "{{count, number}} Titel",
@@ -64,6 +67,8 @@
     "movies_other": "{{shown, number}} von {{count, number}} Filmen",
     "shows_one": "{{shown, number}} von {{count, number}} Serie",
     "shows_other": "{{shown, number}} von {{count, number}} Serien",
+    "titles_one": "{{shown, number}} von {{count, number}} Titel",
+    "titles_other": "{{shown, number}} von {{count, number}} Titeln",
     "artists_one": "{{shown, number}} von {{count, number}} Künstler",
     "artists_other": "{{shown, number}} von {{count, number}} Künstlern"
   },

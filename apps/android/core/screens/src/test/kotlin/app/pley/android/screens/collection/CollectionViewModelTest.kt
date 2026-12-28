@@ -11,6 +11,7 @@ import app.pley.android.model.CollectionSort
 import app.pley.android.model.CollectionSummary
 import app.pley.android.model.ItemKind
 import app.pley.android.model.Library
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.MergedCollection
 import app.pley.android.model.MergedPart
@@ -132,6 +133,26 @@ class CollectionViewModelTest {
         vm.play(shuffle = false)
         assertEquals(PlayRequest(itemId = 1, queue = PlayQueue.MergedCollection(ids)), played.last())
         job.cancel()
+    }
+
+    @Test
+    fun aMixedLibrarysCollectionPlaysByWhatItsTitlesAre() = runTest(dispatcher) {
+        libraries.state.value = Loadable.Ready(listOf(Library(4, "Documentaries", LibraryKind.Shows, mixed = true)), fresh = true)
+        val show = movie(10, kind = ItemKind.Show, libraryId = 4)
+        val film = movie(1, libraryId = 4)
+        val held = mapOf(2L to listOf(show), 3L to listOf(show, film))
+        collections.details.value = held.mapValues { (id, items) -> CollectionDetail(id, 4, "Coast", items = items) }
+        val pages = held.keys.associateWith { viewModel(it) }
+        val jobs = pages.values.map { launch { it.state.collect {} } }
+        advanceUntilIdle()
+        assertTrue(pages.values.all { it.state.value.valueOrNull!!.libraryCategory == LibraryCategory.Mixed })
+        // Movies play in order, past a show among them; shows alone, their next episode.
+        pages.getValue(3).play(shuffle = false)
+        assertEquals(PlayRequest(itemId = 1, queue = PlayQueue.Collection(3)), played.last())
+        pages.getValue(2).play(shuffle = false)
+        advanceUntilIdle()
+        assertEquals(PlayRequest(itemId = 1_000, startMs = 0), played.last())
+        jobs.forEach { it.cancel() }
     }
 
     @Test

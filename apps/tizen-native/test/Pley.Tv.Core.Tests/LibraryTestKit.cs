@@ -207,6 +207,8 @@ static class LibraryKit
     public static readonly Library Movies = new Library { Id = 1, Name = "Movies", Kind = "movies", ItemCount = 342 };
     public static readonly Library Music = new Library { Id = 2, Name = "Music", Kind = "music", ItemCount = 120 };
     public static readonly Library Shows = new Library { Id = 4, Name = "Shows", Kind = "shows", ItemCount = 38 };
+    /// <summary>Movies and shows together, made as a TV library.</summary>
+    public static readonly Library Mixed = new Library { Id = 5, Name = "Documentaries", Kind = "shows", Mixed = true, ItemCount = 264 };
 
     public static readonly LibraryQuery ByTitle = new LibraryQuery { Sort = LibrarySort.Title, Order = SortOrder.Ascending };
 

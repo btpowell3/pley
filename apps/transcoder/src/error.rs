@@ -20,6 +20,8 @@ pub enum ApiError {
     Timeout(String),
     /// ffmpeg failed.
     Failed(String),
+    /// ffprobe makes nothing of the file to play: damaged, or no video at all.
+    Unreadable(String),
     Internal(anyhow::Error),
 }
 
@@ -38,6 +40,7 @@ impl ApiError {
             Self::Busy(m) => Self::Busy(m.clone()),
             Self::Timeout(m) => Self::Timeout(m.clone()),
             Self::Failed(m) => Self::Failed(m.clone()),
+            Self::Unreadable(m) => Self::Unreadable(m.clone()),
             Self::Internal(err) => Self::Internal(anyhow::anyhow!("{err:#}")),
         }
     }
@@ -70,6 +73,7 @@ impl IntoResponse for ApiError {
             ApiError::Busy(m) => (StatusCode::SERVICE_UNAVAILABLE, "busy", m),
             ApiError::Timeout(m) => (StatusCode::GATEWAY_TIMEOUT, "timeout", m),
             ApiError::Failed(m) => (StatusCode::INTERNAL_SERVER_ERROR, "ffmpeg_failed", m),
+            ApiError::Unreadable(m) => (StatusCode::INTERNAL_SERVER_ERROR, "unreadable_file", m),
             ApiError::Internal(e) => {
                 tracing::error!(error = ?e, "internal error");
                 // With its causes: "probe failed: ffprobe: Access is denied".
@@ -104,6 +108,7 @@ mod tests {
             (ApiError::Busy("full".into()), 503, "busy"),
             (ApiError::Timeout("slow".into()), 504, "timeout"),
             (ApiError::Failed("unreadable".into()), 500, "ffmpeg_failed"),
+            (ApiError::Unreadable("damaged".into()), 500, "unreadable_file"),
             (ApiError::Internal(anyhow::anyhow!("boom")), 500, "internal"),
         ] {
             // Each request that waited on the work gets the same answer.

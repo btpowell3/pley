@@ -35,7 +35,7 @@ sub init()
     ' The collections of a Home row of several, else invalid.
     m.ids = invalid
     ' The page as the API task made it (lib/Pages.brs pageCollection), and
-    ' the libraries once the server said ([{ id, name, kind }]).
+    ' the libraries once the server said ([{ id, name, category }]).
     m.collection = invalid
     m.libraries = invalid
     ' What the buttons do, in their order: "play", "shuffle", "collection"

@@ -8,6 +8,7 @@ from unittest import mock
 import support
 import xbmcaddon
 import xbmcgui
+import xbmcplugin
 from pley import api, kodi, plugin, profiles, signin
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 16
@@ -133,6 +134,31 @@ class PlayRouteTest(unittest.TestCase):
         self.play("route=play&id=5&kind=movie&start=0&audio=two&subtitle=-2")
         self.play("route=play&id=5&kind=movie&start=0")
         self.assertEqual(self.given, [{"audio": 2, "subtitle": 3}, {"audio": None, "subtitle": -1}, None, None, None])
+
+
+class LibrariesTest(unittest.TestCase):
+    """The libraries in Kodi's own lists."""
+
+    def test_a_mixed_library_is_neither_movies_nor_shows(self):
+        libraries = [{"id": 4, "kind": "shows", "mixed": True, "name": "Documentaries"}, {"id": 5, "kind": "shows", "mixed": False, "name": "TV"}]
+        # An older server says nothing of it.
+        libraries.append({"id": 6, "kind": "shows", "name": "Anime"})
+        client = mock.Mock(get=lambda path, **query: libraries if path == "/api/libraries" else {})
+        listing = plugin.Plugin(["plugin://plugin.video.pley/", "1", ""])
+        xbmcplugin.calls.clear()
+        with mock.patch.object(plugin, "server_setting", return_value="http://den"), mock.patch.multiple(
+            listing, opened=lambda: False, status=lambda: {"signed_in": True, "server": "http://den"}, client=lambda: client, requests_summary=dict
+        ), mock.patch.object(plugin.livetv, "summary", return_value={}):
+            listing.run()
+        found = [(call[2].label, call[1].partition("?")[2], call[2].art["icon"]) for call in xbmcplugin.calls if call[0] == "item"][:3]
+        self.assertEqual(
+            found,
+            [
+                ("Documentaries", "route=library&id=4&kind=shows", "DefaultAddonVideo.png"),
+                ("TV", "route=library&id=5&kind=shows", "DefaultTVShows.png"),
+                ("Anime", "route=library&id=6&kind=shows", "DefaultTVShows.png"),
+            ],
+        )
 
 
 class TwoStepTest(unittest.TestCase):

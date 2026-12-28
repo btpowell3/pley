@@ -201,7 +201,7 @@ internal object TvPlaylistTiles : app.pley.android.screens.library.TileFactory<A
             AppLanguage.formatWords(),
         )
 
-    override fun collection(collection: app.pley.android.model.CollectionSummary, kind: app.pley.android.model.LibraryKind?, origin: String) =
+    override fun collection(collection: app.pley.android.model.CollectionSummary, category: app.pley.android.model.LibraryCategory?, origin: String) =
         ArtworkTileModel(id = collection.id, title = collection.title)
 }
 

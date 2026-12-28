@@ -85,26 +85,23 @@ function fmtMeta(item as object) as string
     return parts.Join(" · ")
 end function
 
-' "1 movie", "245 movies", "31 shows", "12 artists" for a library's kind.
-function fmtCount(count as dynamic, kind as string) as string
-    n = Int(httpNumber(count, 0))
-    noun = "titles"
-    if kind = "movies" then noun = "movies"
-    if kind = "shows" then noun = "shows"
-    if kind = "music" then noun = "artists"
-    return t("format.counts." + noun, { count: n })
+' "1 movie", "245 movies", "31 shows", "12 artists" for a library's
+' category (Content.brs's contentCategory); "264 titles" for a mixed
+' library's, or where the library isn't known ("").
+function fmtCount(count as dynamic, category as string) as string
+    return t("format.counts." + fmtCountNoun(category), { count: Int(httpNumber(count, 0)) })
 end function
 
 ' "3 of 175 movies": how many titles filters keep (shown) of the library's
-' (total), as Android TV says it, in as many forms as the library holds;
-' "" for a library of other titles, which has no such words.
-function fmtCountOf(shown as dynamic, total as dynamic, kind as string) as string
-    noun = ""
-    if kind = "movies" then noun = "movies"
-    if kind = "shows" then noun = "shows"
-    if kind = "music" then noun = "artists"
-    if noun = "" then return ""
-    return t("format.counts." + noun + "Of", { count: Int(httpNumber(total, 0)), shown: Int(httpNumber(shown, 0)) })
+' (total), as Android TV says it, in as many forms as the library holds.
+function fmtCountOf(shown as dynamic, total as dynamic, category as string) as string
+    return t("format.counts." + fmtCountNoun(category) + "Of", { count: Int(httpNumber(total, 0)), shown: Int(httpNumber(shown, 0)) })
+end function
+
+function fmtCountNoun(category as string) as string
+    if category = "movies" or category = "shows" then return category
+    if category = "music" then return "artists"
+    return "titles"
 end function
 
 ' 7.5, 8 (no ".0"); "7,5" in French, Spanish, German, Polish and Turkish.

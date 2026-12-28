@@ -17,8 +17,8 @@ import app.pley.android.model.Hubs
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.Library
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibraryFilters
-import app.pley.android.model.LibraryKind
 import app.pley.android.model.MergedCollection
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,8 +32,8 @@ data class FakeTile(val id: Long, val title: String, val look: TileLook, val sub
 object FakeTiles : TileFactory<FakeTile> {
     override fun item(item: ItemSummary, look: TileLook, origin: String) = FakeTile(item.id, item.title, look, "$origin")
 
-    override fun collection(collection: CollectionSummary, kind: LibraryKind?, origin: String) =
-        FakeTile(collection.id, collection.title, TileLook.Poster, "${collection.itemCount} ${if (kind == LibraryKind.Shows) "shows" else "movies"}")
+    override fun collection(collection: CollectionSummary, category: LibraryCategory?, origin: String) =
+        FakeTile(collection.id, collection.title, TileLook.Poster, "${collection.itemCount} ${category?.name?.lowercase()}")
 }
 
 fun movie(id: Long, title: String = "Movie $id", kind: ItemKind = ItemKind.Movie, libraryId: Long = 1) =

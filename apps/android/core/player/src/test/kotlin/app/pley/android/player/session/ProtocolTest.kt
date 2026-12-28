@@ -69,6 +69,23 @@ class ProtocolTest {
     }
 
     @Test
+    fun `playing on after a pause is said at once, and once`() {
+        val c = h.play(PlayRequest(FixtureIds.SAMPLE_1080P))
+        h.engine.ready()
+        h.advance(5_000)
+        c.pause()
+        h.settle()
+        h.advance(3_000)
+        val before = h.progress(FixtureIds.SAMPLE_1080P).size
+        val at = h.scheduler.currentTime
+        c.play()
+        h.settle()
+        val said = h.progress(FixtureIds.SAMPLE_1080P).drop(before)
+        assertEquals(listOf(ProgressState.Playing), said.map { it.second.state })
+        assertEquals(at, said.single().first)
+    }
+
+    @Test
     fun `progress goes every 10 s playing, at once on pause, every 30 s paused, and 1 s after the last seek`() {
         val c = h.play(PlayRequest(FixtureIds.SAMPLE_1080P))
         h.engine.ready()

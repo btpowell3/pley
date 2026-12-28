@@ -15,7 +15,7 @@
 //! the next one in the direction of travel, and are cut off at the avatar and Settings.
 
 use pley_base::{Color, Icon, ImageRequest, Point, Product, Rect, TextOpts, product};
-use pley_core::model::{Library, LibraryKind, Me, RequestSummary};
+use pley_core::model::{Library, LibraryCategory, Me, RequestSummary};
 use pley_core::requests::{has_requests, may_ask, requests_count, requests_title};
 use pley_i18n::t;
 use pley_kit::ProfileTile;
@@ -119,13 +119,15 @@ impl RailEntries {
     }
 }
 
-fn library_icon(kind: LibraryKind) -> Icon {
-    match kind {
-        LibraryKind::Movies => Icon::Clapperboard,
-        LibraryKind::Shows => Icon::Tv,
-        LibraryKind::Music => Icon::Music,
-        LibraryKind::Audiobooks => Icon::BookHeadphones,
-        _ => Icon::Film,
+/// A library's icon, in the rail and on its card.
+pub fn library_icon(library: &Library) -> Icon {
+    match library.category() {
+        LibraryCategory::Movies => Icon::Clapperboard,
+        LibraryCategory::Shows => Icon::Tv,
+        LibraryCategory::Music => Icon::Music,
+        LibraryCategory::Audiobooks => Icon::BookHeadphones,
+        LibraryCategory::Mixed => Icon::LibraryBig,
+        LibraryCategory::Unknown => Icon::Film,
     }
 }
 
@@ -153,7 +155,7 @@ pub fn rail_entries(
     }
     for l in &libraries[..shown] {
         let route = Route::Library { id: l.id, tab: None, sort: None };
-        top.push(RailEntry::new(format!("library:{}", l.id), l.name.clone(), library_icon(l.kind), route));
+        top.push(RailEntry::new(format!("library:{}", l.id), l.name.clone(), library_icon(l), route));
     }
     if libraries.len() > shown {
         top.push(RailEntry::new(
@@ -732,6 +734,7 @@ fn profile_entry(ui: &mut Ui, view: &RailView, o: Opening) -> Option<pley_ui::Re
 #[cfg(test)]
 mod tests {
     use pley_base::product::with_product;
+    use pley_core::model::LibraryKind;
     use pley_kit::TileKind;
 
     use super::*;
@@ -758,6 +761,17 @@ mod tests {
         let e = rail_entries(&libs[..3], false, false, None, false);
         assert_eq!(ids(&e), ["search", "home", "library:1", "library:2", "library:3", "playlists", "collections"]);
         assert_eq!(e.settings.id, "settings");
+    }
+
+    #[test]
+    fn a_mixed_library_has_its_own_icon() {
+        let mixed = Library { mixed: true, ..lib(1, LibraryKind::Shows) };
+        assert_eq!(library_icon(&mixed), Icon::LibraryBig);
+        assert_eq!(library_icon(&lib(2, LibraryKind::Shows)), Icon::Tv);
+        // It has a Collections entry, as any library of movies or shows.
+        let e = rail_entries(&[lib(3, LibraryKind::Music), mixed], false, false, None, false);
+        let collections = e.top.iter().find(|e| e.id == "collections").unwrap();
+        assert_eq!(collections.route, Route::Collections { library_id: Some(1) });
     }
 
     #[test]

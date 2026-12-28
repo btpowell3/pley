@@ -10,7 +10,7 @@ namespace Pley.Tv.Core.Tests;
 /// <summary>What the TV's library pages say, and which controls they show: the Android app's TvLibraryScreen, TvLibraryParts and TvTiles.</summary>
 public class LibraryTextTests
 {
-    readonly FakeLibraries data = new FakeLibraries(Movies, Music, Shows);
+    readonly FakeLibraries data = new FakeLibraries(Movies, Music, Shows, Mixed);
     readonly FakeScheduler scheduler = new FakeScheduler();
 
     LibraryState StateOf(long libraryId = 1, string? saved = null) => new LibraryModel(data, libraryId, scheduler, saved: saved).State.Value;
@@ -28,6 +28,37 @@ public class LibraryTextTests
         Assert.Equal("1 movie", LibraryText.CollectionCount("movies", 1));
         Assert.Equal("412 movies", LibraryText.LibraryCount(Movies with { ItemCount = 412 }));
         Assert.Equal("2 items", LibraryText.LibraryCount(new Library { Kind = "other", ItemCount = 2 }));
+    }
+
+    /// <summary>A library's icon and words are the Samsung web app's (packages/tv/test/fixtures/library.json).</summary>
+    [Fact]
+    public void Icons_and_words_as_the_fixture_has_them()
+    {
+        foreach (var c in Fixtures.Load("library").GetProperty("libraries").EnumerateArray())
+        {
+            string? Text(string field) => c.TryGetProperty(field, out var v) ? v.GetString() : null;
+            var library = new Library { Id = 9, Kind = Text("kind")!, Mixed = c.TryGetProperty("mixed", out var mixed) && mixed.GetBoolean(), ItemCount = 12 };
+            var category = library.Category;
+            Assert.Equal(Text("icon"), LibraryText.LibraryIcon(category));
+            Assert.Equal(Text("icon"), Rail.Items(new[] { library }).Single(e => e.Slot == RailSlot.Library).Icon);
+            var count = Strings.Count("library.count." + Text("titles"), 12);
+            Assert.Equal((count, count), (LibraryText.Count(category, 12), LibraryText.LibraryCount(library)));
+            Assert.Equal(Strings.Count("library.countOf." + Text("titles"), 12, ("shown", 3)), LibraryText.CountOf(category, 3, 12));
+            if (Text("collection") is { } collection) Assert.Equal(Strings.Count("library.count." + collection, 3), LibraryText.CollectionCount(category, 3));
+            Assert.Equal(Strings.T("library.tabs." + Text("tab")), LibraryText.TabLabel(LibraryTab.Library, category));
+        }
+    }
+
+    [Fact]
+    public void A_mixed_library_has_the_tabs_of_other_libraries_and_counts_titles()
+    {
+        data.Set(ByTitle, 264);
+        data.SetCollections(Mixed.Id);
+        var state = StateOf(Mixed.Id);
+        Assert.Equal(new[] { "Recommended", "Titles", "Collections" }, state.Tabs.Select(t => LibraryText.TabLabel(t, state.Category)));
+        Assert.Equal("264 titles", LibraryText.CountLine(state));
+        // Its collections come as a movie library's do.
+        Assert.Equal(LibraryText.CollectionsEmptyMovies, LibraryText.CollectionsMessage(StateOf(Mixed.Id, "tab=collections"))!.Body);
     }
 
     [Fact]
@@ -191,10 +222,10 @@ public class LibraryTextTests
     [Fact]
     public void Tabs_and_sorts_have_the_tvs_words()
     {
-        Assert.Equal(new[] { "Recommended", "Library", "Collections" }, StateOf().Tabs.Select(LibraryText.TabLabel));
+        Assert.Equal(new[] { "Recommended", "Library", "Collections" }, StateOf().Tabs.Select(t => LibraryText.TabLabel(t, "movies")));
         Assert.Equal(new[] { "Title", "Year", "Date added", "Rating", "Your rating", "Release date", "Duration", "Last played", "Bitrate" },
             LibraryParams.AllSorts.Select(LibraryText.SortLabel));
-        Assert.Equal("film", LibraryText.KindIcon("other"));
+        Assert.Equal("film", LibraryText.LibraryIcon("other"));
     }
 
     [Fact]

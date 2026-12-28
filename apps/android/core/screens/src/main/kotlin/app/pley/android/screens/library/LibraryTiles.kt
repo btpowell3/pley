@@ -3,7 +3,7 @@ package app.pley.android.screens.library
 import app.pley.android.data.LibraryItems
 import app.pley.android.model.CollectionSummary
 import app.pley.android.model.ItemSummary
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import java.util.IdentityHashMap
 
 /** How an item is drawn in a grid or row: the interfaces' tile kinds, as far as a screen needs to say. */
@@ -32,8 +32,8 @@ enum class TileLook {
 interface TileFactory<T : Any> {
     fun item(item: ItemSummary, look: TileLook, origin: String): T
 
-    /** A collection of a library of [kind]: its poster, its count, "12 movies". */
-    fun collection(collection: CollectionSummary, kind: LibraryKind?, origin: String): T
+    /** A collection of a library of [category]: its poster, its count, "12 movies". */
+    fun collection(collection: CollectionSummary, category: LibraryCategory?, origin: String): T
 }
 
 /**

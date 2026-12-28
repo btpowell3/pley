@@ -119,8 +119,8 @@ pub fn folder_for(locations: &[String], plex: &str, pley: &str) -> Option<Folder
 /// What Pley has to match against, read once for the libraries imported.
 #[derive(Default)]
 pub struct Index {
-    /// A file's path, in NFC: its library, item and size.
-    files: HashMap<String, (i64, i64, i64)>,
+    /// A library's files by their paths, in NFC: each one's item and size.
+    files: HashMap<i64, HashMap<String, (i64, i64)>>,
     /// An item's parent, grandparent and number, for every item indexed.
     items: HashMap<i64, Parents>,
     /// (library, "movie", "tmdb", "348") and the like: the item, so a Plex
@@ -182,14 +182,14 @@ impl Index {
 
     /// Pley's file at `path`, the file of `item` in `library`.
     fn add_file(&mut self, path: &str, library: i64, item: i64, size: i64) {
-        self.files.insert(nfc(path).into_owned(), (library, item, size));
+        self.files.entry(library).or_default().insert(nfc(path).into_owned(), (item, size));
     }
 
     /// The item of a file Plex lists, by its path and size, in `library`.
     pub fn by_file(&self, library: i64, folders: &[Folder], file: &str, size: Option<i64>) -> Option<i64> {
         let path = map_path(folders, file)?;
-        let (in_library, item, known) = self.files.get(nfc(&path).as_ref())?;
-        (*in_library == library && size.is_none_or(|s| s == *known)).then_some(*item)
+        let (item, known) = self.files.get(&library)?.get(nfc(&path).as_ref())?;
+        size.is_none_or(|s| s == *known).then_some(*item)
     }
 
     /// The movie or show `item` is by its ids, in `library`.
@@ -311,6 +311,16 @@ mod tests {
     }
 
     #[test]
+    fn a_file_of_two_libraries_is_each_ones_own_title() {
+        let mut index = Index::default();
+        index.add_file("/m/kids/Up.mkv", 1, 7, 100);
+        index.add_file("/m/kids/Up.mkv", 2, 8, 100);
+        let folders = [Folder { plex: "/m".into(), pley: "/m".into() }];
+        let found = |library| index.by_file(library, &folders, "/m/kids/Up.mkv", Some(100));
+        assert_eq!((found(1), found(2), found(3)), (Some(7), Some(8), None));
+    }
+
+    #[test]
     fn paths_map_through_the_first_folder_they_are_in() {
         let folders = [
             Folder { plex: "/data/movies".into(), pley: "/mnt/media/Movies/".into() },
@@ -355,8 +365,8 @@ mod tests {
         // Plex lists "S05E10-E21" under every episode from 10 to 21, before
         // each one's own file.
         let mut index = Index::default();
-        index.files.insert("/p/S05E10-E21.avi".into(), (9, 20, 10));
-        index.files.insert("/p/S05E11-E12.avi".into(), (9, 21, 11));
+        index.add_file("/p/S05E10-E21.avi", 9, 20, 10);
+        index.add_file("/p/S05E11-E12.avi", 9, 21, 11);
         index.items.insert(20, Parents { parent: Some(5), grandparent: Some(1), idx: Some(10), tmdb: None });
         index.items.insert(21, Parents { parent: Some(5), grandparent: Some(1), idx: Some(11), tmdb: None });
         let folders = [Folder { plex: "/x".into(), pley: "/p".into() }];
@@ -376,8 +386,8 @@ mod tests {
     #[test]
     fn items_are_found_by_file_then_ids_and_parents_through_children() {
         let mut index = Index::default();
-        index.files.insert("/p/A.mkv".into(), (9, 1, 100));
-        index.files.insert("/p/S/E1.mkv".into(), (9, 12, 50));
+        index.add_file("/p/A.mkv", 9, 1, 100);
+        index.add_file("/p/S/E1.mkv", 9, 12, 50);
         index.ids.insert((9, "movie".into(), "tmdb", "7".into()), 2);
         index.ids.insert((8, "movie".into(), "tmdb", "70".into()), 3);
         index.items.insert(12, Parents { parent: Some(11), grandparent: Some(10), idx: Some(1), tmdb: None });

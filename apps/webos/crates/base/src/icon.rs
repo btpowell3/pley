@@ -59,6 +59,7 @@ pub enum Icon {
     Info,
     Languages,
     Layers,
+    LibraryBig,
     List,
     ListMusic,
     ListOrdered,

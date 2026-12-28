@@ -12,6 +12,10 @@
         <item quantity="one">%1$,d show</item>
         <item quantity="other">%1$,d shows</item>
     </plurals>
+    <plurals name="admin_libraries_items_titles">
+        <item quantity="one">%1$,d title</item>
+        <item quantity="other">%1$,d titles</item>
+    </plurals>
     <plurals name="admin_libraries_items_music">
         <item quantity="one">%1$,d artist</item>
         <item quantity="other">%1$,d artists</item>
@@ -38,9 +42,14 @@
     <string name="admin_libraries_kind_movies">Movies</string>
     <string name="admin_libraries_kind_shows">TV Shows</string>
     <string name="admin_libraries_kind_music">Music</string>
+    <string name="admin_libraries_kind_mixed">Mixed</string>
     <string name="admin_libraries_layout_movies">Movie Name (Year)/Movie Name (Year).mkv</string>
     <string name="admin_libraries_layout_shows">Show Name/Season 01/Show Name - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Artist/Album/01 - Track.flac</string>
+    <string name="admin_libraries_layout_mixed">Detect movies and TV shows in the same folder, or choose a type for each folder.</string>
+    <string name="admin_libraries_mixed_hint">Keeps movies and TV shows together in one library.</string>
+    <string name="admin_libraries_mixed_warning">Mixed libraries may cause issues with detection and metadata matching.</string>
+    <string name="admin_libraries_mixed_for_good">Once saved, this can\'t be undone.</string>
     <string name="admin_libraries_default_movies">Movies</string>
     <string name="admin_libraries_default_shows">TV Shows</string>
     <string name="admin_libraries_default_music">Music</string>
@@ -54,6 +63,7 @@
     <string name="admin_libraries_name">Name</string>
     <string name="admin_libraries_folders">Folders</string>
     <string name="admin_libraries_browse">Browse…</string>
+    <string name="admin_libraries_folder_auto">Automatic</string>
     <string name="admin_libraries_remove_path">Remove %1$s</string>
     <string name="admin_libraries_type_path">…or type a folder path</string>
     <string name="admin_libraries_folder_path">Folder path</string>

@@ -8,8 +8,8 @@ using Pley.Tv.Core.Auth;
 namespace Pley.Tv.Core.Ui;
 
 /// <summary>One library's collections, as a row of the Collections page.</summary>
-/// <param name="Kind">"movies" or "shows".</param>
-public sealed record CollectionShelf(long LibraryId, string LibraryName, string Kind, Loadable<IReadOnlyList<CollectionTile>> Collections)
+/// <param name="Category">"movies", "shows" or "mixed" (<see cref="Library.Category"/>).</param>
+public sealed record CollectionShelf(long LibraryId, string LibraryName, string Category, Loadable<IReadOnlyList<CollectionTile>> Collections)
 {
     /// <summary>The row's key, for remembering focus: "library:3".</summary>
     public string Key => $"library:{LibraryId}";
@@ -37,8 +37,8 @@ public sealed record CollectionPage
     public long LibraryId { get; init; }
     /// <summary>Null while the libraries aren't known.</summary>
     public string? LibraryName { get; init; }
-    /// <summary>"movies" or "shows"; null while the libraries aren't known.</summary>
-    public string? Kind { get; init; }
+    /// <summary>"movies", "shows" or "mixed" (<see cref="Library.Category"/>); null while the libraries aren't known.</summary>
+    public string? LibraryCategory { get; init; }
     /// <summary>What it holds and in which order, in words: its filter's ("Genre: Comedy", "Newest first"), else its order ("By release date").</summary>
     public IReadOnlyList<string> Notes { get; init; } = Array.Empty<string>();
     /// <summary>The backdrop's whole address (the collection's backdrop, else its poster); null without either.</summary>
@@ -243,14 +243,14 @@ public sealed class CollectionsModel : IDisposable
                 fetch.Ask(() => source.Collections(id));
             }
             IReadOnlyList<CollectionTile>? Tiles(IReadOnlyList<Collection>? list) =>
-                list?.Select(c => new CollectionTile(c.Id, c.ItemCount, LibraryText.CollectionTile(c, library.Kind, origin))).ToList();
+                list?.Select(c => new CollectionTile(c.Id, c.ItemCount, LibraryText.CollectionTile(c, library.Category, origin))).ToList();
             Loadable<IReadOnlyList<CollectionTile>> tiles = fetch.State switch
             {
                 Loadable<IReadOnlyList<Collection>>.Ready r => new Loadable<IReadOnlyList<CollectionTile>>.Ready(Tiles(r.Data)!),
                 Loadable<IReadOnlyList<Collection>>.Failed f => new Loadable<IReadOnlyList<CollectionTile>>.Failed(f.Error, Tiles(f.Stale)),
                 _ => new Loadable<IReadOnlyList<CollectionTile>>.Loading(),
             };
-            rows.Add(new CollectionShelf(library.Id, library.Name, library.Kind, tiles));
+            rows.Add(new CollectionShelf(library.Id, library.Name, library.Category, tiles));
         }
         State.Value = new Loadable<IReadOnlyList<CollectionShelf>>.Ready(rows);
     }
@@ -492,8 +492,8 @@ public static class CollectionRules
     public static CollectionPage Page(CollectionDetail detail, IReadOnlyList<Library>? libraries, string origin)
     {
         var library = libraries?.FirstOrDefault(l => l.Id == detail.LibraryId);
-        var kind = library?.Kind;
-        var movies = detail.Items.Any(i => i.Kind == "movie") || (detail.Items.Count == 0 && kind != "shows");
+        var category = library?.Category;
+        var movies = detail.Items.Any(i => i.Kind == "movie") || (detail.Items.Count == 0 && category != "shows");
         var notes = !string.IsNullOrEmpty(detail.SmartFilter)
             ? SmartFilter.Describe(detail.SmartFilter!)
             : SortNote(detail.Sort) is { } note ? new[] { note } : Array.Empty<string>();
@@ -510,7 +510,7 @@ public static class CollectionRules
             Count = detail.ItemCount,
             LibraryId = detail.LibraryId,
             LibraryName = library?.Name,
-            Kind = kind,
+            LibraryCategory = category,
             Notes = notes,
             Backdrop = Whole(detail.BackdropUrl) ?? Whole(detail.PosterUrl),
             Poster = Whole(detail.PosterUrl),
@@ -581,7 +581,7 @@ public static class CollectionText
     public static string FactsLine(CollectionPage page)
     {
         if (!page.Merged)
-            return string.Join("  ·  ", new[] { LibraryText.CollectionCount(page.Kind, page.Count), page.LibraryName }.Where(s => s != null).Concat(page.Notes));
+            return string.Join("  ·  ", new[] { LibraryText.CollectionCount(page.LibraryCategory, page.Count), page.LibraryName }.Where(s => s != null).Concat(page.Notes));
         var parts = new List<string>();
         if (page.MovieCount > 0) parts.Add(LibraryText.Count("movies", page.MovieCount));
         if (page.ShowCount > 0) parts.Add(LibraryText.Count("shows", page.ShowCount));

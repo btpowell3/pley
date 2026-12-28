@@ -946,6 +946,31 @@ async fn a_conversion_two_people_wait_for_stops_only_when_both_give_it_up() {
     assert_eq!(*w.fake.conversions_deleted.lock(), [CONVERSION]);
 }
 
+/// The file is the same one, so the transcoder makes it once for both.
+#[tokio::test]
+async fn a_conversion_goes_to_everyone_who_asked_in_libraries_that_share_a_folder() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let again = app.library(admin, "Again", "movies", "movies").await;
+    let feature = app.ids(again, admin).await["Feature"];
+    let own: i64 = sqlx::query_scalar("SELECT library_id FROM items WHERE id = ?")
+        .bind(w.movies["Feature"])
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    let (ann, _) = app.user(admin, "ann", json!({"all_libraries": false, "library_ids": [own]})).await;
+    let (bob, _) = app.user(admin, "bob", json!({"all_libraries": false, "library_ids": [again]})).await;
+    let (eve, _) = app.user(admin, "eve", json!({"all_libraries": false, "library_ids": []})).await;
+    for (token, item) in [(&ann, w.movies["Feature"]), (&bob, feature)] {
+        let asked = app.post("/api/conversions", token, json!({"item_id": item, "caps": phone()})).await;
+        assert_eq!((asked.status, &asked.body["id"]), (StatusCode::OK, &json!(CONVERSION)), "{}", asked.body);
+    }
+    for (token, status) in [(&ann, StatusCode::OK), (&bob, StatusCode::OK), (&eve, StatusCode::NOT_FOUND)] {
+        assert_eq!(app.get(&format!("/api/conversions/{CONVERSION}"), token).await.status, status);
+        assert_eq!(app.get(&format!("/api/conversions/{CONVERSION}/file"), token).await.status, status);
+    }
+}
+
 fn browser() -> Value {
     json!({"containers": ["mp4", "webm"], "video_codecs": ["h264"], "audio_codecs": ["aac", "mp3"]})
 }

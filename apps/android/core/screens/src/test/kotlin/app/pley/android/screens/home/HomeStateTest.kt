@@ -176,6 +176,8 @@ class HomeStateTest {
         assertEquals(UiText.plural(R.plurals.library_entry_movies, 412), libraryCountText(MOVIES))
         assertEquals(UiText.plural(R.plurals.library_entry_shows, 1), libraryCountText(SHOWS.copy(itemCount = 1)))
         assertEquals(UiText.plural(R.plurals.library_entry_artists, 1200), libraryCountText(MUSIC.copy(itemCount = 1200)))
+        // A mixed library's kind doesn't say what it holds.
+        assertEquals(UiText.plural(R.plurals.library_entry_titles, 12), libraryCountText(SHOWS.copy(itemCount = 12, mixed = true)))
     }
 
     @Test

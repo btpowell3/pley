@@ -11,7 +11,7 @@ import { nudge } from "../focus";
 import { Chip, PanelRow, Pill, Tab } from "../kit/buttons";
 import { F, G } from "../kit/focusable";
 import { gridColumns, PosterGrid } from "../kit/grid";
-import { Icon, type IconName } from "../kit/icons";
+import { Icon } from "../kit/icons";
 import { useRested } from "../kit/backdrop";
 import { useSlides } from "../kit/slides";
 import { PanelTitle, SidePanel } from "../kit/panel";
@@ -24,6 +24,7 @@ import { collectionOf, seeAllSort } from "./home";
 import { pageOf, prefetchPlayback } from "./item-actions";
 import {
   AlphaIndex,
+  categoryOf,
   cleared,
   countLabel,
   defaultOrder,
@@ -33,6 +34,7 @@ import {
   hasFilter,
   inOrder,
   LETTERS,
+  libraryIcon,
   Listing,
   moved,
   ParamsStore,
@@ -47,6 +49,7 @@ import {
   sortsFor,
   withChosen,
   type DynamicRangeFilter,
+  type LibraryCategory,
   type LibraryParams,
   type Resolution,
 } from "./library-data";
@@ -58,17 +61,18 @@ const GRID_CLIP = 122;
 /** Skeleton cells while the total isn't known: two rows and a bit. */
 const UNKNOWN_CELLS = 18;
 
-export function kindIcon(kind: LibraryKind): IconName {
-  return kind === "movies" ? "clapperboard" : kind === "shows" ? "tv" : "music";
-}
-
 function tabsFor(kind: LibraryKind): LibraryTab[] {
   return kind === "music" ? ["recommended", "library"] : ["recommended", "library", "collections"];
 }
 
-/** "12 movies", "3 shows" for a collection. */
-export function collectionCount(c: Collection, kind: LibraryKind | null): string {
-  return kind === "shows" ? pluralize(c.item_count, "show") : pluralize(c.item_count, "movie");
+/** "12 movies", "3 shows", "5 titles" for a collection, by its library's category. */
+export function collectionCount(c: Collection, category: LibraryCategory): string {
+  return pluralize(c.item_count, category === "shows" ? "show" : category === "mixed" ? "title" : "movie");
+}
+
+/** A tab's name; a mixed library's Library tab is Titles. */
+export function tabLabel(tab: LibraryTab, category: LibraryCategory): string {
+  return t(`browse.library.tabs.${tab === "library" && category === "mixed" ? "mixed" : tab}`);
 }
 
 /**
@@ -148,7 +152,7 @@ export function LibraryScreen(p: { entry: Entry; id: number; tab?: LibraryTab; s
           }}
         >
           {tabs.map((tab) => (
-            <Tab key={tab} fid={`tab/${tab}`} label={t(`browse.library.tabs.${tab}`)} shown={tab === shown} onSelect={() => showTab(tab)} />
+            <Tab key={tab} fid={`tab/${tab}`} label={tabLabel(tab, categoryOf(library))} shown={tab === shown} onSelect={() => showTab(tab)} />
           ))}
         </G>
       </div>
@@ -360,7 +364,7 @@ function LibraryGridTab(p: { entry: Entry; library: Library; asked?: LibrarySort
         )}
         {total !== null && (
           <div ref={countRef} class="t-caption c-muted chips-count">
-            {countLabel(total, lib.kind, filterSet && lib.item_count >= total ? lib.item_count : null)}
+            {countLabel(total, categoryOf(lib), filterSet && lib.item_count >= total ? lib.item_count : null)}
           </div>
         )}
       </G>
@@ -841,7 +845,7 @@ function CollectionsTab(p: { entry: Entry; library: Library; initial: boolean; f
     );
   }
   if (view && !view.total) {
-    const body = lib.kind === "movies" ? t("browse.library.noCollectionsHint") : t("browse.library.noCollectionsHere");
+    const body = categoryOf(lib) === "shows" ? t("browse.library.noCollectionsHere") : t("browse.library.noCollectionsHint");
     return <ColumnMessage top={CHIPS_TOP} title={t("browse.collections.none")} body={body} focusInstead={p.focusTab} takeFocus={p.initial} />;
   }
   const open = (c: Collection) => ui.nav.open({ name: "collection", id: c.id });
@@ -910,7 +914,7 @@ function CollectionsTab(p: { entry: Entry; library: Library; initial: boolean; f
             <ArtTile
               kind="poster"
               title={c.title}
-              subtitle={collectionCount(c, lib.kind)}
+              subtitle={collectionCount(c, categoryOf(lib))}
               candidates={[c.poster_url]}
               mark="play"
               fid={`collections/${c.id}`}
@@ -954,7 +958,7 @@ function CollectionsTab(p: { entry: Entry; library: Library; initial: boolean; f
             <ArtTile
               kind="grid"
               title={c.title}
-              subtitle={collectionCount(c, lib.kind)}
+              subtitle={collectionCount(c, categoryOf(lib))}
               candidates={[c.poster_url]}
               mark="play"
               badge={formatNumber(c.item_count)}
@@ -1000,9 +1004,9 @@ function CollectionsTab(p: { entry: Entry; library: Library; initial: boolean; f
 
 // ---- Libraries (the rail's entry with more than six)
 
-/** "412 movies", "38 shows · Scanning…", "120 artists". */
+/** "412 movies", "38 shows · Scanning…", "264 titles", "120 artists". */
 export function libraryCountLine(l: Library): string {
-  const base = l.kind === "music" ? pluralize(l.item_count, "artist") : l.kind === "shows" ? pluralize(l.item_count, "show") : pluralize(l.item_count, "movie");
+  const base = countLabel(l.item_count, categoryOf(l));
   return l.scanning ? t("browse.libraries.scanning", { counts: base }) : base;
 }
 
@@ -1390,7 +1394,7 @@ function LibraryCard(p: {
         }}
       >
         <div class="library-card-icon">
-          <Icon name={kindIcon(l.kind)} size={20} />
+          <Icon name={libraryIcon(l)} size={20} />
         </div>
         <div style="flex:1;min-width:0;margin-left:14px">
           <div class="t-title one-line">{l.name}</div>

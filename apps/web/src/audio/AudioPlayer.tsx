@@ -357,6 +357,20 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, playToken, restartAt]);
 
+  const report = useCallback((s: Session, state: PlaybackState, onGone?: () => void) => {
+    void reportProgress(
+      s.itemId,
+      {
+        position_ms: s.positionMs,
+        duration_ms: s.durationMs || undefined,
+        state,
+        session_id: s.sessionId,
+      },
+      false,
+      onGone,
+    );
+  }, []);
+
   // Media element events.
   useEffect(() => {
     const audio = audioRef.current;
@@ -366,18 +380,14 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     const onPlay = () => {
       setPlaying(true);
       setEnded(false);
+      // At once, as a pause.
+      if (sessionRef.current) report(sessionRef.current, "playing");
     };
     const onPause = () => {
       setPlaying(false);
       const s = sessionRef.current;
-      if (s && !audio.ended) {
-        void reportProgress(s.itemId, {
-          position_ms: s.positionMs,
-          duration_ms: s.durationMs || undefined,
-          state: "paused",
-          session_id: s.sessionId,
-        });
-      }
+      if (!s || audio.ended) return;
+      report(s, "paused");
     };
     const onTime = () => {
       if (!hasMedia()) return;
@@ -455,7 +465,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
     };
-  }, [qc, goTo, restartAt, recreateUnlessStopped, indexRef, queueRef]);
+  }, [qc, goTo, restartAt, recreateUnlessStopped, indexRef, queueRef, report]);
 
   // Periodic progress while playing, and now and then while paused. One
   // answered 410 was stopped on the server, heard without the event stream
@@ -464,22 +474,12 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     const timer = window.setInterval(() => {
       const s = sessionRef.current;
       if (!s || (!playing && audioRef.current?.ended)) return;
-      void reportProgress(
-        s.itemId,
-        {
-          position_ms: s.positionMs,
-          duration_ms: s.durationMs || undefined,
-          state: playing ? "playing" : "paused",
-          session_id: s.sessionId,
-        },
-        false,
-        () => {
-          if (sessionRef.current === s) stopPlayback({ message: null, byAdmin: null });
-        },
-      );
+      report(s, playing ? "playing" : "paused", () => {
+        if (sessionRef.current === s) stopPlayback({ message: null, byAdmin: null });
+      });
     }, playing ? PROGRESS_INTERVAL : PAUSED_HEARTBEAT);
     return () => window.clearInterval(timer);
-  }, [playing, stopPlayback]);
+  }, [playing, stopPlayback, report]);
 
   // Volume.
   useEffect(() => {
@@ -606,13 +606,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   // new track reports as it starts.
   useEffect(() => {
     const reportNow = (s: Session, state: PlaybackState) => {
-      if (sessionRef.current !== s) return;
-      void reportProgress(s.itemId, {
-        position_ms: s.positionMs,
-        duration_ms: s.durationMs || undefined,
-        state,
-        session_id: s.sessionId,
-      });
+      if (sessionRef.current === s) report(s, state);
     };
     return onServerEvent((ev: ServerEvent) => {
       const audio = audioRef.current;
@@ -622,10 +616,8 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       switch (ev.command) {
         case "play":
           if (audio.paused) {
-            void audio.play().then(
-              () => reportNow(s, "playing"),
-              () => undefined,
-            );
+            // Its play event reports.
+            void audio.play().catch(() => undefined);
           } else {
             // Playing already: said again, so a remote a little behind settles.
             reportNow(s, "playing");
@@ -653,7 +645,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
           break;
       }
     });
-  }, [next, prev, seek]);
+  }, [next, prev, seek, report]);
 
   const skipBy = useCallback(
     (seconds: number) => {

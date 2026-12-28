@@ -133,7 +133,7 @@ struct CollectionsPage: View {
     init(app: AppModel, libraryId: Int) {
         self.app = app
         _model = StateObject(wrappedValue: CollectionsModel(
-            app: app, libraryId: libraryId, kind: app.shell.libraries.first { $0.id == libraryId }?.kind))
+            app: app, libraryId: libraryId, kind: app.shell.libraries.first { $0.id == libraryId }?.category))
     }
 
     var body: some View {

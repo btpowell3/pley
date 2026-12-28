@@ -381,12 +381,11 @@ pub async fn update(
         }
         (Some(paths), kinds) => Some(folder_config(lib.kind(), paths, kinds.as_deref())?),
     };
-    if let Some(name) = body.name.as_deref().map(str::trim) {
-        if name.is_empty() || name.chars().count() > 100 {
-            return Err(AppError::bad_request("library name must be 1-100 characters"));
-        }
-        sqlx::query("UPDATE libraries SET name = ? WHERE id = ?").bind(name).bind(id).execute(&state.db.write).await?;
+    let name = body.name.as_deref().map(str::trim);
+    if name.is_some_and(|name| name.is_empty() || name.chars().count() > 100) {
+        return Err(AppError::bad_request("library name must be 1-100 characters"));
     }
+    // Folders first: refused, they leave the library as it was.
     if let Some((paths, json)) = folders {
         let _changing = state.live.changing_folders().await;
         // Those it has already were taken when they were added.
@@ -405,6 +404,9 @@ pub async fn update(
             state.scanner.enqueue(id, false);
             state.watcher.reload().await;
         }
+    }
+    if let Some(name) = name {
+        sqlx::query("UPDATE libraries SET name = ? WHERE id = ?").bind(name).bind(id).execute(&state.db.write).await?;
     }
     // Shown sooner than a Plex import would: the administrator's choice.
     if let Some(pending) = body.labels_pending {

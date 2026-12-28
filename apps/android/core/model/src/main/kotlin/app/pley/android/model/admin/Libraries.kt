@@ -1,5 +1,6 @@
 package app.pley.android.model.admin
 
+import app.pley.android.model.FolderKind
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.ScanPhase
 import kotlinx.serialization.Serializable
@@ -30,25 +31,33 @@ data class LibraryScan(
     val running: Boolean get() = phase != ScanPhase.Done
 }
 
-/** POST /api/libraries: a new library, scanned at once; [tmdbCollections] only matters to a film library. */
+/**
+ * POST /api/libraries: a new library, scanned at once. [tmdbCollections]
+ * only matters where films may be. [folderKinds], one for each of [paths],
+ * makes it a mixed one, whose [kind] is [LibraryKind.Shows].
+ */
 @Serializable
 data class NewLibrary(
     val name: String,
     val kind: LibraryKind,
     val paths: List<String>,
     val tmdbCollections: Boolean = true,
+    val folderKinds: List<FolderKind>? = null,
 )
 
 /**
  * PATCH /api/libraries/{id}: its name, folders and whether Pley makes its
  * collections from TMDB (each left out when `null`); new folders are
- * scanned. Turning [tmdbCollections] off removes the ones Pley made, edited
- * or not; turning it on reads the library's metadata again.
+ * scanned. [folderKinds] goes with [paths], one for each: it makes a movie or
+ * TV library a mixed one, for good. Turning [tmdbCollections] off removes
+ * the ones Pley made, edited or not; turning it on reads the library's
+ * metadata again.
  */
 @Serializable
 data class LibraryChange(
     val name: String? = null,
     val paths: List<String>? = null,
+    val folderKinds: List<FolderKind>? = null,
     val tmdbCollections: Boolean? = null,
 )
 

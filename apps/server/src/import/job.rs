@@ -7,6 +7,7 @@
 //! One import runs at a time.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -17,7 +18,7 @@ use crate::accounts::{self, MAX_LABEL_RULES, NO_PASSWORD};
 use crate::db::Db;
 use crate::events::{ScanPhase, ServerEvent};
 use crate::library::scanner::ScanStatus;
-use crate::library::{LibraryKind, get_library};
+use crate::library::{LibraryKind, get_library, list_libraries};
 use crate::state::AppState;
 use crate::util::{Pace, now, sort_title};
 
@@ -454,8 +455,8 @@ pub enum FolderCheck {
 /// How a Plex library pairs with Pley's.
 #[derive(Debug, Serialize)]
 pub struct Pairing {
-    /// `matched`: its files are a Pley library's; `unsure`: some are, or in
-    /// more than one; `not_in_pley`: none are.
+    /// `matched`: its files are a Pley library's; `unsure`: some surely
+    /// are; `not_in_pley`: none are.
     pub status: &'static str,
     pub library_id: Option<i64>,
     /// Where its folders are for Pley, as read off the files found.
@@ -790,7 +791,8 @@ impl Importer {
             for section in plex.sections(&server).await? {
                 let Some(kind) = pley_kind(&section.kind) else { continue };
                 let locations: Vec<String> = section.location.iter().map(|l| l.path.clone()).collect();
-                let (pairing, sample, items) = pair(db, &plex, &server, &section.key, kind, &locations, &bases).await?;
+                let (pairing, sample, items) =
+                    pair(db, &plex, &server, (&section.key, &section.title), kind, &locations, &bases).await?;
                 let groups = match group_type(kind) {
                     Some(kind) => {
                         let query = [("type", kind.to_string())];
@@ -1093,7 +1095,7 @@ async fn home_picture(plex: &Plex, user: &HomeUser) -> (i64, (Option<Vec<u8>>, O
     (user.id, (jpeg, color))
 }
 
-/// Pairs Plex library `key` with Pley's: some of its files, from spots
+/// Pairs Plex library `key`, named `title`, with Pley's: some of its files, from spots
 /// spread over it, looked for among Pley's by name and size. Its folders
 /// Pley knows neither way are looked for under `bases`. With the files
 /// sampled, and how many items (movies, episodes, tracks) it holds.
@@ -1101,10 +1103,10 @@ async fn pair(
     db: &Db,
     plex: &Plex,
     server: &Server,
-    key: &str,
+    (key, title): (&str, &str),
     kind: LibraryKind,
     locations: &[String],
-    bases: &[std::path::PathBuf],
+    bases: &[PathBuf],
 ) -> ImportResult<(Pairing, Vec<(String, Option<i64>)>, usize)> {
     let query = [("type", leaf_type(kind).to_string())];
     let path = format!("/library/sections/{key}/all");
@@ -1123,7 +1125,6 @@ async fn pair(
         items.iter().filter_map(|i| i.files().next().map(|(f, s)| (f.to_owned(), s))).collect();
     let mut votes: HashMap<i64, usize> = HashMap::new();
     let mut folders: Vec<Folder> = Vec::new();
-    let mut found = 0;
     for (file, size) in &files {
         let name = file.rsplit(['/', '\\']).next().unwrap_or(file);
         let Some(size) = size else { continue };
@@ -1137,24 +1138,27 @@ async fn pair(
         .fetch_all(&db.read)
         .await?;
         let hits: Vec<_> = hits.into_iter().filter(|(path, ..)| named(path, name)).collect();
-        // A file found more than once (a copy) says nothing for sure.
-        let [(path, library, library_kind)] = hits.as_slice() else { continue };
-        if library_kind != kind.as_str() {
+        // A file found in more than one place (a copy) says nothing for sure.
+        // One place may be in several libraries: they share its folder.
+        let Some((path, ..)) = hits.first().filter(|first| hits.iter().all(|hit| hit.0 == first.0)) else { continue };
+        let libraries: Vec<i64> = hits.iter().filter(|hit| hit.2 == kind.as_str()).map(|hit| hit.1).collect();
+        if libraries.is_empty() {
             continue;
         }
-        found += 1;
-        *votes.entry(*library).or_default() += 1;
+        for library in libraries {
+            *votes.entry(library).or_default() += 1;
+        }
         if let Some(folder) = folder_for(locations, file, path)
             && !folders.contains(&folder)
         {
             folders.push(folder);
         }
     }
-    let best = votes.iter().max_by_key(|(_, n)| **n).map(|(id, n)| (*id, *n));
-    let status = match best {
-        None => "not_in_pley",
-        Some((_, n)) if n == files.len() && votes.len() == 1 && found > 0 => "matched",
-        Some(_) => "unsure",
+    let places: Vec<PathBuf> = locations.iter().filter_map(|l| map_path(&folders, l)).map(PathBuf::from).collect();
+    let (library_id, status) = match best_library(&votes, &list_libraries(db).await?, &places, title) {
+        None => (None, "not_in_pley"),
+        Some((id, found)) if found == files.len() => (Some(id), "matched"),
+        Some((id, _)) => (Some(id), "unsure"),
     };
     let folders_here = locations.iter().filter(|l| std::path::Path::new(l).is_dir()).cloned().collect::<Vec<String>>();
     let unknown: Vec<String> = locations
@@ -1185,8 +1189,26 @@ async fn pair(
     })
     .await
     .unwrap_or_default();
-    let pairing = Pairing { status, library_id: best.map(|(id, _)| id), folders, folders_here, folders_found };
+    let pairing = Pairing { status, library_id, folders, folders_here, folders_found };
     Ok((pairing, sample, first.total))
+}
+
+/// The library with the most of a Plex library's sampled files (`votes`: how
+/// many each has), and how many. Those that share a folder have the same
+/// ones: the one with Plex's folder (one of `places`, where they are for
+/// Pley) comes first, then the one of its name, then the oldest.
+fn best_library(
+    votes: &HashMap<i64, usize>,
+    libraries: &[crate::library::LibraryRow],
+    places: &[PathBuf],
+    title: &str,
+) -> Option<(i64, usize)> {
+    let ranked = libraries.iter().filter_map(|lib| {
+        let found = *votes.get(&lib.id)?;
+        let same_folder = lib.paths().iter().any(|path| places.contains(path));
+        Some((found, same_folder, lib.name == title, std::cmp::Reverse(lib.id)))
+    });
+    ranked.max().map(|(found, _, _, id)| (id.0, found))
 }
 
 /// One import as it runs.
@@ -3425,6 +3447,39 @@ mod tests {
                 assert_eq!(last_played(&db, id).await, Some(latest), "movie {id}, {at}");
             }
         }
+    }
+
+    #[test]
+    fn a_plex_library_pairs_with_the_one_of_its_folder_then_of_its_name() {
+        let library = |id: i64, name: &str, folder: &str| crate::library::LibraryRow {
+            id,
+            name: name.into(),
+            kind: "movies".into(),
+            paths: serde_json::to_string(&[folder]).unwrap(),
+            created_at: 0,
+            scanned_at: None,
+            walked_at: None,
+            labels_pending: false,
+            tmdb_collections: true,
+            custom_cover: None,
+        };
+        let libraries = [
+            library(1, "Films", "/m/films"),
+            library(2, "Kids", "/m/films/kids"),
+            library(3, "Kids too", "/m/films/kids"),
+        ];
+        let best = |votes: &[(i64, usize)], place: &str, title: &str| {
+            best_library(&votes.iter().copied().collect(), &libraries, &[PathBuf::from(place)], title)
+        };
+        // More of its files first, whatever the folder.
+        assert_eq!(best(&[(1, 4), (2, 1), (3, 1)], "/m/films", "Movies"), Some((1, 4)));
+        assert_eq!(best(&[(1, 4), (2, 3)], "/m/films/kids", "Kids"), Some((1, 4)));
+        // All its files in each: by the folder, then the name.
+        assert_eq!(best(&[(1, 4), (2, 4)], "/m/films/kids/", "Children"), Some((2, 4)));
+        assert_eq!(best(&[(1, 4), (2, 4), (3, 4)], "/m/films/kids", "Kids too"), Some((3, 4)));
+        // Nothing tells them apart: the oldest.
+        assert_eq!(best(&[(3, 4), (2, 4)], "/m/films/kids", "Children"), Some((2, 4)));
+        assert_eq!(best(&[], "/m/films", "Films"), None);
     }
 
     #[test]

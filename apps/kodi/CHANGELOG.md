@@ -8,8 +8,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A mixed library has an icon of its own, counts titles, and calls its
+  Library tab Titles.
+
 ### Fixed
 
+- A library no longer jumps back to its first title as more of them load.
+- When a library's tab doesn't load, you can try it again, and the titles
+  still shown open.
 - On a title's page, focus goes to the button that takes the place of Mark
   watched or Add to My List once you press it.
 - A focused button with an icon, such as Play or Filter, is the accent color

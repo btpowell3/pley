@@ -5,8 +5,9 @@ import SwiftUI
 
 /// A library's page: Recommended (its rows, the collections administrators put
 /// there), Library (every title, sorted and filtered, in a grid read 100 at a
-/// time) and Collections (not for music). Its title is a menu of the
-/// profile's other libraries, which shows one instead (`ShellModel.switchLibrary`).
+/// time; Titles in a mixed library) and Collections (not for music). Its
+/// title is a menu of the profile's other libraries, which shows one instead
+/// (`ShellModel.switchLibrary`).
 /// Sort is a menu with the order beside it; the filters (watched, genre,
 /// year, resolution and dynamic range) are a sheet on iPhone and a menu on
 /// iPad and Mac, and Filter has a dot while one is on; More has Save as
@@ -70,7 +71,7 @@ struct LibraryView: View {
                 if model.tabs.count > 1 {
                     Picker("View", selection: Binding(get: { model.params.tab }, set: { model.select($0) })) {
                         ForEach(model.tabs, id: \.self) { tab in
-                            Text(tab.title).tag(tab)
+                            Text(model.title(of: tab)).tag(tab)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -226,7 +227,7 @@ struct LibraryView: View {
             Button {
                 app.shell.switchLibrary(to: library.id)
             } label: {
-                Label(library.name, systemImage: LibraryEntry.symbol(library.kind))
+                Label(library.name, systemImage: LibraryEntry.symbol(library.category))
             }
             .accessibilityIdentifier("library.switch.\(library.id)")
         }

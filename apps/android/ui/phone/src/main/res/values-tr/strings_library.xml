@@ -2,6 +2,7 @@
 <resources>
     <string name="library_tab_recommended">Önerilenler</string>
     <string name="library_tab_library">Kütüphane</string>
+    <string name="library_tab_titles">İçerikler</string>
     <string name="library_tab_collections">Koleksiyonlar</string>
     <string name="library_search">Ara</string>
     <string name="library_sort_title">Ad</string>
@@ -43,6 +44,10 @@
         <item quantity="one">%s dizi</item>
         <item quantity="other">%s dizi</item>
     </plurals>
+    <plurals name="library_count_titles">
+        <item quantity="one">%s içerik</item>
+        <item quantity="other">%s içerik</item>
+    </plurals>
     <plurals name="library_count_artists">
         <item quantity="one">%s sanatçı</item>
         <item quantity="other">%s sanatçı</item>
@@ -54,6 +59,10 @@
     <plurals name="library_count_of_shows">
         <item quantity="one">%1$s / %2$s dizi</item>
         <item quantity="other">%1$s / %2$s dizi</item>
+    </plurals>
+    <plurals name="library_count_of_titles">
+        <item quantity="one">%1$s / %2$s içerik</item>
+        <item quantity="other">%1$s / %2$s içerik</item>
     </plurals>
     <plurals name="library_count_of_artists">
         <item quantity="one">%1$s / %2$s sanatçı</item>

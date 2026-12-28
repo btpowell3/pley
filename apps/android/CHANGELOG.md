@@ -8,8 +8,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Browse movies and TV shows together in a mixed library. On a phone,
+  administrators can make one and choose each folder's type.
+
 ### Fixed
 
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
 - Old videos with MP3 sound, such as AVI files, play when the server
   converts them.
 - A video file that was cut short plays as far as it goes.

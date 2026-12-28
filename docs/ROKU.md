@@ -250,6 +250,10 @@ nor their books on Home, in search or in history.
   the hours' minutes short where the language writes them so ("Reste 1 h
   30", "Quedan 1 h 30", "剩余 1小时30分"): the whole words are wider than a
   poster.
+- **A mixed library**, of movies and TV shows
+  ([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)), has the same
+  tabs, with Library named Titles, and counts titles: "264 titles". Its
+  icon in the rail is books on a shelf.
 - **Pictures:** a title without one, or whose picture fails, shows Pley's
   mark in its frame, as the other apps do on their placeholder; the line
   under it names it. The glyph on the mark's front poster is the title's

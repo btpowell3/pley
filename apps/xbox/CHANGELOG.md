@@ -12,6 +12,8 @@ describes how they are made.
 
 - Pley on Xbox One and Xbox Series consoles: your movies, shows, music,
   audiobooks, Live TV and its recordings, from your Pley server.
+- A mixed library shows its movies and TV shows together under Titles, and has
+  an icon of its own.
 - 4K, HDR10 and Dolby Vision, on a console and a TV that show them.
 - The picture stays on screen while Automatic changes the quality.
 - Songs follow each other without a gap, in most formats.

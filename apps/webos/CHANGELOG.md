@@ -13,6 +13,8 @@ describes how they are made.
 - Audiobooks: book libraries, Continue Listening on Home, books in search
   and history, and a page for each book with how far you are, Play where
   you left off on any device, and its parts or chapters.
+- A mixed library shows its movies and TV shows together under Titles, and has
+  an icon of its own.
 - Show frame rate, in Settings → Diagnostics.
 - Home banner, in Settings → Subtitles and display: what to watch next, as
   now, featured titles that take turns, or no banner.
@@ -77,6 +79,9 @@ describes how they are made.
 - Discover's badges are no longer cut short in German, Turkish, Japanese and
   Korean.
 - The tabs in Requests stay clear of the screen's edge in Polish.
+- In Chinese, a collection's size counts videos (部影片), not headings.
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
 
 ## [0.1.28] - 2026-12-23
 

@@ -9,6 +9,9 @@
     <plurals name="admin_libraries_items_shows">
         <item quantity="other">番組%1$,d本</item>
     </plurals>
+    <plurals name="admin_libraries_items_titles">
+        <item quantity="other">%1$,d作品</item>
+    </plurals>
     <plurals name="admin_libraries_items_music">
         <item quantity="other">アーティスト%1$,d人</item>
     </plurals>
@@ -34,9 +37,14 @@
     <string name="admin_libraries_kind_movies">映画</string>
     <string name="admin_libraries_kind_shows">テレビ番組</string>
     <string name="admin_libraries_kind_music">音楽</string>
+    <string name="admin_libraries_kind_mixed">混合</string>
     <string name="admin_libraries_layout_movies">映画名 (年)/映画名 (年).mkv</string>
     <string name="admin_libraries_layout_shows">番組名/Season 01/番組名 - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">アーティスト/アルバム/01 - トラック.flac</string>
+    <string name="admin_libraries_layout_mixed">同じフォルダー内の映画とテレビ番組を自動で判別するか、フォルダーごとに種類を指定できます。</string>
+    <string name="admin_libraries_mixed_hint">映画とテレビ番組を1つのライブラリにまとめます。</string>
+    <string name="admin_libraries_mixed_warning">混合ライブラリでは、判別やメタデータのマッチに問題が起きることがあります。</string>
+    <string name="admin_libraries_mixed_for_good">保存すると元に戻せません。</string>
     <string name="admin_libraries_default_movies">映画</string>
     <string name="admin_libraries_default_shows">テレビ番組</string>
     <string name="admin_libraries_default_music">音楽</string>
@@ -50,6 +58,7 @@
     <string name="admin_libraries_name">名前</string>
     <string name="admin_libraries_folders">フォルダー</string>
     <string name="admin_libraries_browse">参照…</string>
+    <string name="admin_libraries_folder_auto">自動判別</string>
     <string name="admin_libraries_remove_path">%1$sを削除</string>
     <string name="admin_libraries_type_path">…またはフォルダーのパスを入力</string>
     <string name="admin_libraries_folder_path">フォルダーのパス</string>

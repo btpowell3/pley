@@ -1124,18 +1124,30 @@ describe("VideoPlayer obeying the remote", () => {
     expect(screen.queryByText(/^Jumped to/)).not.toBeInTheDocument();
   });
 
-  it("pauses and plays, says it plays again at once, and says each in a brief notice", async () => {
-    const { requests, setPaused } = await playing();
+  it("pauses and plays, says once and at once that it plays again, and says each in a brief notice", async () => {
+    const { requests, video, setPaused } = await playing(60_000);
     act(() => FakeEventSource.last?.send(command("pause")));
     expect(media.pause).toHaveBeenCalled();
     expect(await screen.findByText("Paused")).toBeInTheDocument();
+    fireEvent.pause(video);
 
     setPaused(true);
+    const before = reports(requests).length;
     media.play.mockClear();
+    // The browser says that it plays, as for a Play pressed here.
+    media.play.mockImplementationOnce(() => Promise.resolve(void fireEvent.play(video)));
     act(() => FakeEventSource.last?.send(command("play")));
     expect(media.play).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ state: "playing", session_id: "s1" }));
     expect(await screen.findByText("Playing")).toBeInTheDocument();
+    expect(reports(requests).slice(before)).toMatchObject([{ state: "playing", session_id: "s1" }]);
+  });
+
+  it("says at once that it is paused and plays on here", async () => {
+    const { requests, video } = await playing(60_000);
+    const before = reports(requests).length;
+    fireEvent.pause(video);
+    fireEvent.play(video);
+    await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "paused" }, { state: "playing", session_id: "s1" }]));
   });
 
   it("says again that it plays, or is paused, when told so already, so a remote a little behind settles", async () => {

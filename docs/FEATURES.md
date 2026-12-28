@@ -22,6 +22,9 @@ Everything Pley does. The [README](../README.md) has the short version.
   180 days, gets its progress, watched state, ratings and history back
   once it's matched to the same title; until then they're kept out of
   sight.
+- Libraries can share a folder, or have one inside another's, such as Kids
+  inside Movies. A film in both is a title in each, with its own progress,
+  watched state, ratings, labels and added subtitles.
 - The usual naming schemes: `Movie (2019)`, release names, `{tmdb-123}`,
   editions, `S01E02`, `1x02`, date-based and anime episodes, extras, and
   looser episode names like `04 - Title` in a `Season 1` folder

@@ -2395,6 +2395,26 @@ msgctxt "#30411"
 msgid "%s books"
 msgstr "%s冊"
 
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30412"
+msgid "%s of %s title"
+msgstr "%s/%s件の作品"
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30413"
+msgid "%s of %s titles"
+msgstr "%s/%s件の作品"
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30414"
+msgid "%s of %s titles"
+msgstr "%s/%s件の作品"
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30415"
+msgid "%s of %s titles"
+msgstr "%s/%s件の作品"
+
 #. A setting: Home opens on its rows unless it is on
 msgctxt "#30850"
 msgid "Home banner"
@@ -2731,3 +2751,8 @@ msgstr "録画を読み込めませんでした"
 msgctxt "#30896"
 msgid "Recording"
 msgstr "録画中"
+
+#. The Library tab of a mixed library, of movies and shows together
+msgctxt "#30897"
+msgid "Titles"
+msgstr "作品"

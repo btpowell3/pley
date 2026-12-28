@@ -2,6 +2,7 @@
 <resources>
     <string name="tv_library_tab_recommended">おすすめ</string>
     <string name="tv_library_tab_library">ライブラリ</string>
+    <string name="tv_library_tab_titles">作品</string>
     <string name="tv_library_tab_collections">コレクション</string>
 
     <string name="tv_library_sort_title">タイトル</string>
@@ -40,6 +41,9 @@
     <plurals name="tv_library_count_shows">
         <item quantity="other">%s本の番組</item>
     </plurals>
+    <plurals name="tv_library_count_titles">
+        <item quantity="other">%s作品</item>
+    </plurals>
     <plurals name="tv_library_count_artists">
         <item quantity="other">%s人のアーティスト</item>
     </plurals>
@@ -48,6 +52,9 @@
     </plurals>
     <plurals name="tv_library_count_of_shows">
         <item quantity="other">%2$s本中%1$s本の番組</item>
+    </plurals>
+    <plurals name="tv_library_count_of_titles">
+        <item quantity="other">%2$s作品中%1$s作品</item>
     </plurals>
     <plurals name="tv_library_count_of_artists">
         <item quantity="other">%2$s人中%1$s人のアーティスト</item>

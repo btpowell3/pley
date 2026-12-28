@@ -9,6 +9,10 @@
         <item quantity="one">%1$,d show</item>
         <item quantity="other">%1$,d shows</item>
     </plurals>
+    <plurals name="library_entry_titles">
+        <item quantity="one">%1$,d title</item>
+        <item quantity="other">%1$,d titles</item>
+    </plurals>
     <plurals name="library_entry_artists">
         <item quantity="one">%1$,d artist</item>
         <item quantity="other">%1$,d artists</item>

@@ -8,6 +8,7 @@ import { nudge } from "../focus";
 import { ProfileAvatar } from "../kit/avatar";
 import { F, G } from "../kit/focusable";
 import { Icon, type IconName } from "../kit/icons";
+import { libraryIcon } from "../screens/library-data";
 import type { PageKey } from "./navigator";
 
 export interface RailEntry {
@@ -88,14 +89,13 @@ export function requestsEntry(s: RequestSummary | null): RailEntry | null {
  */
 export function railEntries(libraries: Library[] | null, nowPlaying = false, live = false, requests: RailEntry | null = null): RailEntries {
   const libs = libraries ?? [];
-  const icon = (l: Library): IconName => (l.kind === "movies" ? "clapperboard" : l.kind === "shows" ? "tv" : l.kind === "music" ? "music" : "film");
   const top: RailEntry[] = [
     { id: "search", label: t("shell.rail.search"), icon: "search", key: { name: "search" } },
     { id: "home", label: t("shell.rail.home"), icon: "house", key: { name: "home" } },
   ];
   if (requests) top.push(requests);
   if (live) top.push({ id: "live", label: t("shell.rail.live"), icon: "tv-minimal", key: { name: "live" } });
-  for (const l of libs.slice(0, MAX_LIBRARIES)) top.push({ id: `library:${l.id}`, label: l.name, icon: icon(l), key: { name: "library", id: l.id } });
+  for (const l of libs.slice(0, MAX_LIBRARIES)) top.push({ id: `library:${l.id}`, label: l.name, icon: libraryIcon(l), key: { name: "library", id: l.id } });
   if (libs.length > MAX_LIBRARIES) top.push({ id: "libraries", label: t("shell.rail.libraries"), icon: "layers", key: { name: "libraries" } });
   top.push({ id: "playlists", label: t("shell.rail.playlists"), icon: "list-music", key: { name: "playlists" } });
   if (libs.length > 0 && libs.length <= MAX_LIBRARIES) {

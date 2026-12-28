@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.pley.android.data.Loadable
 import app.pley.android.data.valueOrNull
 import app.pley.android.model.Library
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.screens.library.CollectionTile
 import app.pley.android.screens.library.LibraryDeps
 import app.pley.android.screens.library.LibraryViewModel
@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 data class CollectionShelf<T : Any>(
     val libraryId: Long,
     val libraryName: String,
-    val kind: LibraryKind,
+    val category: LibraryCategory,
     val collections: Loadable<List<CollectionTile<T>>>,
 )
 
@@ -77,7 +77,7 @@ class CollectionsViewModel<T : Any>(
             CollectionShelf(
                 libraryId = library.id,
                 libraryName = library.name,
-                kind = library.kind,
+                category = library.category,
                 collections = when (loadable) {
                     is Loadable.Ready -> Loadable.Ready(loadable.value.map { tile(it, library, origin) }, loadable.fresh)
                     is Loadable.Failed -> Loadable.Failed(loadable.error, loadable.stale?.map { tile(it, library, origin) })
@@ -87,5 +87,5 @@ class CollectionsViewModel<T : Any>(
         }
 
     private fun tile(c: app.pley.android.model.CollectionSummary, library: Library, origin: String): CollectionTile<T> =
-        c.tile(tiles.collection(c, library.kind, origin))
+        c.tile(tiles.collection(c, library.category, origin))
 }

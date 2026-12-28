@@ -2,6 +2,7 @@
 <resources>
     <string name="library_tab_recommended">Recommandations</string>
     <string name="library_tab_library">Bibliothèque</string>
+    <string name="library_tab_titles">Titres</string>
     <string name="library_tab_collections">Collections</string>
     <string name="library_search">Rechercher</string>
 
@@ -48,6 +49,11 @@
         <item quantity="many">%s de séries</item>
         <item quantity="other">%s séries</item>
     </plurals>
+    <plurals name="library_count_titles">
+        <item quantity="one">%s titre</item>
+        <item quantity="many">%s de titres</item>
+        <item quantity="other">%s titres</item>
+    </plurals>
     <plurals name="library_count_artists">
         <item quantity="one">%s artiste</item>
         <item quantity="many">%s d’artistes</item>
@@ -62,6 +68,11 @@
         <item quantity="one">%1$s sur %2$s série</item>
         <item quantity="many">%1$s sur %2$s de séries</item>
         <item quantity="other">%1$s sur %2$s séries</item>
+    </plurals>
+    <plurals name="library_count_of_titles">
+        <item quantity="one">%1$s sur %2$s titre</item>
+        <item quantity="many">%1$s sur %2$s de titres</item>
+        <item quantity="other">%1$s sur %2$s titres</item>
     </plurals>
     <plurals name="library_count_of_artists">
         <item quantity="one">%1$s sur %2$s artiste</item>

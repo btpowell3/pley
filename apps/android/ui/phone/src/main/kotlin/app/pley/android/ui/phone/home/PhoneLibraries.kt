@@ -69,7 +69,7 @@ import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.asString
 import app.pley.android.designsystem.tile.rememberSkeleton
 import app.pley.android.designsystem.tile.skeleton
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.screens.PleyGraphOwner
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.home.LibrariesEvent
@@ -256,7 +256,7 @@ private fun LiveTvRow(channels: Int, onClick: () -> Unit) {
 @Composable
 private fun RowScope.KindAndName(entry: LibraryEntry) {
     Box(Modifier.size(40.dp).background(PleyColors.Surface3, IconShape), contentAlignment = Alignment.Center) {
-        Icon(kindIcon(entry.library.kind), contentDescription = null, size = 22.dp, tint = PleyColors.Fg)
+        Icon(libraryIcon(entry.library.category), contentDescription = null, size = 22.dp, tint = PleyColors.Fg)
     }
     Spacer(Modifier.width(16.dp))
     Column(Modifier.weight(1f)) {
@@ -401,13 +401,14 @@ private fun LibrariesSkeleton() {
     }
 }
 
-/** A library's icon by kind, as the TV's rail draws it. */
-internal fun kindIcon(kind: LibraryKind): PleyIcon = when (kind) {
-    LibraryKind.Movies -> PleyIcons.Clapperboard
-    LibraryKind.Shows -> PleyIcons.Tv
-    LibraryKind.Music -> PleyIcons.Music
-    LibraryKind.Audiobooks -> PleyIcons.BookHeadphones
-    LibraryKind.Unknown -> PleyIcons.Film
+/** A library's icon by what it holds, as the TV's rail draws it. */
+internal fun libraryIcon(category: LibraryCategory): PleyIcon = when (category) {
+    LibraryCategory.Movies -> PleyIcons.Clapperboard
+    LibraryCategory.Shows -> PleyIcons.Tv
+    LibraryCategory.Mixed -> PleyIcons.LibraryBig
+    LibraryCategory.Music -> PleyIcons.Music
+    LibraryCategory.Audiobooks -> PleyIcons.BookHeadphones
+    LibraryCategory.Unknown -> PleyIcons.Film
 }
 
 /** The sorted list, and a library's row and handle in it (+ its id). */

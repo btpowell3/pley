@@ -97,8 +97,8 @@ public interface IMusicControl
 ///
 /// - one server session per track (POST /api/playback, keyed addresses for the TV's player), the
 ///   one before ended first, so a conversion never waits on the last one;
-/// - progress every 10 s while playing, on pause, and every 30 s paused (the server lets a session
-///   it hasn't heard from go, its addresses with it); at the end of a track "stopped" at its
+/// - progress every 10 s while playing, on pause and as it plays on, and every 30 s paused (the server
+///   lets a session it hasn't heard from go, its addresses with it); at the end of a track "stopped" at its
 ///   length and DELETE, then the next track by itself;
 /// - a track the TV can't decode is asked for again as a conversion, and a session that went (a
 ///   long pause) is started again where it was, up to three times in a row;
@@ -192,6 +192,8 @@ public sealed class MusicPlayer : IMusicControl
         }
         else
         {
+            // At once, as a pause: the dashboard and the remotes would show it paused until the next report, 10 s on.
+            if (!wantPlay) session.Progress(LastPosition(), true);
             wantPlay = true;
             Output().Play();
             Publish();
@@ -278,8 +280,8 @@ public sealed class MusicPlayer : IMusicControl
     /// A command of the profile's remote for the track playing, as Android's music obeys it
     /// (<see cref="Remote.Action"/>): a seek stays within the track, a skip goes from where it is
     /// now, next and previous as the buttons here. What changed is reported at once, so the
-    /// remote sees it: a pause reports by itself, and another track with its new session; a play
-    /// or pause that finds it so already says it again.
+    /// remote sees it: a play or pause reports by itself, and another track with its new session;
+    /// one that finds it so already says it again.
     /// </summary>
     public void Obey(ServerEvent command)
     {
@@ -293,7 +295,6 @@ public sealed class MusicPlayer : IMusicControl
         {
             case RemoteAct.Play:
                 Play();
-                s.Progress(LastPosition(), true);
                 break;
             case RemoteAct.Pause:
                 Pause();

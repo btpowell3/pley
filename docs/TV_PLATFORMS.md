@@ -375,6 +375,20 @@ app runs too. A server from before categories answers
 did, in one grid, and its rows' See all opens the library in the row's
 order.
 
+### Mixed libraries
+
+A library of movies and shows together
+([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)) has an icon of its
+own in the rail and on the Libraries page. Its tabs are those of any other,
+the Library tab named Titles, and it counts titles, as its collections do.
+A collection of both kinds plays its movies one after another; one of shows
+alone, a show's next episode.
+
+Making such a library is in the web, desktop and phone apps. A server from
+before mixed libraries never says that a library is one, and nothing
+changes. The icon and the words are pinned by
+`packages/tv/test/fixtures/library.json`.
+
 ### Requests
 
 Where the server takes requests ([API.md](API.md#requests)), the rail has

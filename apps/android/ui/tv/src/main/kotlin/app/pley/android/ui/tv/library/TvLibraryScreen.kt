@@ -59,7 +59,7 @@ import app.pley.android.designsystem.tile.ArtworkTileModel
 import app.pley.android.designsystem.tile.SkeletonState
 import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.designsystem.tile.rememberSkeleton
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.SortOrder
 import app.pley.android.screens.LibraryTab
 import app.pley.android.screens.PleyKey
@@ -176,6 +176,7 @@ private fun TvLibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryVi
             name = state.library?.name.orEmpty(),
             tabs = if (state.missing || state.libraryError != null) emptyList() else state.tabs,
             selected = tab,
+            category = state.category,
             memory = memory,
             focus = tabFocus,
             down = contentFocus,
@@ -194,6 +195,7 @@ private fun Header(
     name: String,
     tabs: List<LibraryTab>,
     selected: LibraryTab,
+    category: LibraryCategory?,
     memory: FocusMemory,
     focus: FocusRequester,
     down: FocusRequester,
@@ -216,7 +218,7 @@ private fun Header(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             tabs.forEach { tab ->
                 TvTab(
-                    label = stringResource(tvTabLabel(tab)),
+                    label = stringResource(tvTabLabel(tab, category)),
                     selected = tab == selected,
                     onClick = { onSelect(tab) },
                     modifier = (if (tab == selected) Modifier.focusRequester(focus) else Modifier)
@@ -331,9 +333,9 @@ private fun TvLibraryTab(
                 val of = state.library?.itemCount?.takeIf { params.filtered && it >= cells.total }
                 BasicText(
                     if (of != null) {
-                        tvCountOf(resources, tvItemsOfPlural(state.kind), cells.total, of)
+                        tvCountOf(resources, tvItemsOfPlural(state.category), cells.total, of)
                     } else {
-                        tvCount(resources, tvItemsPlural(state.kind), cells.total)
+                        tvCount(resources, tvItemsPlural(state.category), cells.total)
                     },
                     style = PleyType.Tv.Caption.copy(color = PleyColors.Muted),
                     maxLines = 1,
@@ -527,7 +529,7 @@ private fun TvCollectionsTab(
                 view != null && view.total == 0 -> TvMessage(
                     title = stringResource(R.string.tv_library_collections_empty_title),
                     body = stringResource(
-                        if (state.kind == LibraryKind.Shows) R.string.tv_library_collections_empty_shows else R.string.tv_library_collections_empty_movies,
+                        if (state.category == LibraryCategory.Shows) R.string.tv_library_collections_empty_shows else R.string.tv_library_collections_empty_movies,
                     ),
                     top = 24.dp,
                     takeFocus = initial,

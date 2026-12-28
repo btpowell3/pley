@@ -128,7 +128,7 @@ sub onActive()
         end if
         chips = []
         for each shownTab in m.tabList
-            chips.Push({ label: libTabLabel(shownTab), width: 0 })
+            chips.Push({ label: libTabLabel(shownTab, m.library.category), width: 0 })
         end for
         m.tabs.chips = chips
         m.letters.letters = libLetters()
@@ -277,14 +277,15 @@ end sub
 sub showCount()
     if m.view.tab = "library" and m.total >= 0
         ' Filtered, how many of the library's: "3 of 175 movies".
-        text = ""
-        if libFiltered(m.view) and httpNumber(m.library.itemCount, -1) >= m.total then text = fmtCountOf(m.total, m.library.itemCount, m.library.kind)
-        if text = "" then text = fmtCount(m.total, m.library.kind)
-        m.countLabel.text = text
+        if libFiltered(m.view) and httpNumber(m.library.itemCount, -1) >= m.total
+            m.countLabel.text = fmtCountOf(m.total, m.library.itemCount, m.library.category)
+        else
+            m.countLabel.text = fmtCount(m.total, m.library.category)
+        end if
     else if m.view.tab = "collections" and m.collections <> invalid
         m.countLabel.text = t("browse.counts.collections", { count: m.collectionsShown })
     else
-        m.countLabel.text = fmtCount(m.library.itemCount, m.library.kind)
+        m.countLabel.text = fmtCount(m.library.itemCount, m.library.category)
     end if
 end sub
 

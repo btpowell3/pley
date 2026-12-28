@@ -3,6 +3,7 @@
     <!-- A library's page: its tabs (apps/web/src/pages/LibraryPage.tsx). -->
     <string name="library_tab_recommended">推荐</string>
     <string name="library_tab_library">媒体库</string>
+    <string name="library_tab_titles">影片</string>
     <string name="library_tab_collections">合集</string>
     <string name="library_search">搜索</string>
 
@@ -48,6 +49,9 @@
     <plurals name="library_count_shows">
         <item quantity="other">%s 部剧集</item>
     </plurals>
+    <plurals name="library_count_titles">
+        <item quantity="other">%s 部影片</item>
+    </plurals>
     <plurals name="library_count_artists">
         <item quantity="other">%s 位艺人</item>
     </plurals>
@@ -56,6 +60,9 @@
     </plurals>
     <plurals name="library_count_of_shows">
         <item quantity="other">%1$s / %2$s 部剧集</item>
+    </plurals>
+    <plurals name="library_count_of_titles">
+        <item quantity="other">%1$s / %2$s 部影片</item>
     </plurals>
     <plurals name="library_count_of_artists">
         <item quantity="other">%1$s / %2$s 位艺人</item>

@@ -32,7 +32,7 @@ public enum LibraryPicker {
     public static func entries(libraries: [Library], liveTv: LiveSummary?) -> [LibraryPickerEntry] {
         var out = libraries.filter { $0.kind != .music && $0.kind != .audiobooks }.map { library in
             LibraryPickerEntry(section: .library(library.id), title: library.name, detail: Words.libraryCount(library),
-                               symbol: LibraryEntry.symbol(library.kind))
+                               symbol: LibraryEntry.symbol(library.category))
         }
         if let liveTv, RecordingRules.showsLiveTv(liveTv) {
             out.append(LibraryPickerEntry(section: .liveTv, title: localized("Live TV"),
@@ -68,7 +68,7 @@ public enum LibraryPicker {
         switch place {
         case .library(let id)?:
             if let library = libraries.first(where: { $0.id == id }) {
-                return (library.name, LibraryEntry.symbol(library.kind))
+                return (library.name, LibraryEntry.symbol(library.category))
             }
         case .liveTv?:
             return (localized("Live TV"), "tv")

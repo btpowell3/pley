@@ -13,6 +13,11 @@
         <item quantity="many">%1$,d de series</item>
         <item quantity="other">%1$,d series</item>
     </plurals>
+    <plurals name="admin_libraries_items_titles">
+        <item quantity="one">%1$,d título</item>
+        <item quantity="many">%1$,d títulos</item>
+        <item quantity="other">%1$,d títulos</item>
+    </plurals>
     <plurals name="admin_libraries_items_music">
         <item quantity="one">%1$,d artista</item>
         <item quantity="many">%1$,d de artistas</item>
@@ -40,9 +45,14 @@
     <string name="admin_libraries_kind_movies">Películas</string>
     <string name="admin_libraries_kind_shows">Series</string>
     <string name="admin_libraries_kind_music">Música</string>
+    <string name="admin_libraries_kind_mixed">Mixta</string>
     <string name="admin_libraries_layout_movies">Nombre de la película (Año)/Nombre de la película (Año).mkv</string>
     <string name="admin_libraries_layout_shows">Nombre de la serie/Temporada 01/Nombre de la serie - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Artista/Álbum/01 - Pista.flac</string>
+    <string name="admin_libraries_layout_mixed">Detecta películas y series en la misma carpeta o elige un tipo para cada carpeta.</string>
+    <string name="admin_libraries_mixed_hint">Reúne películas y series en una sola biblioteca.</string>
+    <string name="admin_libraries_mixed_warning">Las bibliotecas mixtas pueden causar problemas con la detección y la coincidencia de metadatos.</string>
+    <string name="admin_libraries_mixed_for_good">Una vez guardado, no se puede deshacer.</string>
     <string name="admin_libraries_default_movies">Películas</string>
     <string name="admin_libraries_default_shows">Series</string>
     <string name="admin_libraries_default_music">Música</string>
@@ -56,6 +66,7 @@
     <string name="admin_libraries_name">Nombre</string>
     <string name="admin_libraries_folders">Carpetas</string>
     <string name="admin_libraries_browse">Examinar…</string>
+    <string name="admin_libraries_folder_auto">Automático</string>
     <string name="admin_libraries_remove_path">Quitar %1$s</string>
     <string name="admin_libraries_type_path">…o escribe la ruta de una carpeta</string>
     <string name="admin_libraries_folder_path">Ruta de la carpeta</string>

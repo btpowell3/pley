@@ -676,9 +676,12 @@ impl Scanner {
             status.first = true;
         }
         // Where paths changed: the part of the library they're in, unless
-        // it was never scanned or every file is probed again.
+        // it was never scanned, every file is probed again, or titles of it
+        // have lost their files, wherever those are.
         let scope = match &req.changed {
-            Some(paths) if req.files && !force && lib.scanned_at.is_some() => {
+            Some(paths)
+                if req.files && !force && lib.scanned_at.is_some() && !lost_files(&self.db, library_id).await? =>
+            {
                 let (roots, kind, mut paths, meanwhile) = (lib.paths(), lib.kind(), paths.clone(), req.meanwhile);
                 crate::util::blocking(move || {
                     // For what went, the library folder's own files are
@@ -2282,15 +2285,15 @@ async fn upsert_file(
         .and_then(|i| i.container.clone())
         .or_else(|| file.path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()));
     let (path, duration_ms) = (path_str(&file.path), info.and_then(|i| i.duration_ms));
-    crate::markers::forget_other_cut(conn, &path, (file.size, file.mtime), duration_ms).await?;
+    crate::markers::forget_other_cut(conn, library_id, &path, (file.size, file.mtime), duration_ms).await?;
     let now = now();
     sqlx::query(
         "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, width,
                                   height, video_codec, dynamic_range, audio_codec, media_info, external_subs, probed,
                                   added_at, updated_at)
          VALUES ((SELECT last + 1 FROM file_ids), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(path) DO UPDATE SET
-            item_id = excluded.item_id, library_id = excluded.library_id, size = excluded.size, mtime = excluded.mtime,
+         ON CONFLICT(path, library_id) DO UPDATE SET
+            item_id = excluded.item_id, size = excluded.size, mtime = excluded.mtime,
             container = excluded.container, duration_ms = excluded.duration_ms, bitrate = excluded.bitrate,
             width = excluded.width, height = excluded.height, video_codec = excluded.video_codec,
             dynamic_range = excluded.dynamic_range,
@@ -2343,8 +2346,8 @@ async fn upsert_link(
         "INSERT INTO media_files (id, item_id, library_id, path, size, link_size, link_key, mtime, container,
                                   external_subs, probed, added_at, updated_at)
          VALUES ((SELECT last + 1 FROM file_ids), ?1, ?2, ?3, 0, ?4, ?5, ?6, 'strm', ?7, 1, ?8, ?8)
-         ON CONFLICT(path) DO UPDATE SET
-            item_id = excluded.item_id, library_id = excluded.library_id, link_size = excluded.link_size,
+         ON CONFLICT(path, library_id) DO UPDATE SET
+            item_id = excluded.item_id, link_size = excluded.link_size,
             link_key = excluded.link_key, mtime = excluded.mtime, external_subs = excluded.external_subs,
             probed = 1, updated_at = excluded.updated_at,
             size = CASE WHEN media_files.link_key IS excluded.link_key AND NOT ?9 THEN media_files.size ELSE 0 END,
@@ -2666,6 +2669,22 @@ async fn movie_to_show(conn: &mut SqliteConnection, show: i64, movie: i64) -> sq
     Ok(())
 }
 
+/// Whether titles of a library are without files, as no scan leaves them:
+/// another library on the same folder took them, before each had its own. A
+/// scan of all of it finds them again; one of a part would remove the titles
+/// ([`cleanup_orphans`]).
+async fn lost_files(db: &Db, library_id: i64) -> sqlx::Result<bool> {
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT EXISTS ({ORPHANS})")))
+        .bind(library_id)
+        .fetch_one(&db.read)
+        .await
+}
+
+/// The titles of a library without files.
+const ORPHANS: &str =
+    "SELECT id FROM items WHERE library_id = ? AND kind IN ('movie', 'episode', 'track', 'part', 'extra')
+     AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = items.id)";
+
 /// Removes the items left without files: titles, then the containers left
 /// empty. What people watched of the movies and episodes that go is kept a
 /// while ([`super::gone`]). A container whose titles were all renamed or
@@ -2677,13 +2696,7 @@ async fn cleanup_orphans(
     library_id: i64,
     containers: &[(i64, i64)],
 ) -> anyhow::Result<()> {
-    let orphans: Vec<i64> = sqlx::query_scalar(
-        "SELECT id FROM items WHERE library_id = ? AND kind IN ('movie', 'episode', 'track', 'part', 'extra')
-         AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = items.id)",
-    )
-    .bind(library_id)
-    .fetch_all(&mut *conn)
-    .await?;
+    let orphans: Vec<i64> = sqlx::query_scalar(ORPHANS).bind(library_id).fetch_all(&mut *conn).await?;
     if !orphans.is_empty() {
         let orphans = serde_json::to_string(&orphans)?;
         super::gone::keep(conn, &orphans, now()).await?;

@@ -53,7 +53,7 @@ import app.pley.android.designsystem.tile.SkeletonTile
 import app.pley.android.designsystem.tile.TileCaption
 import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.designsystem.tile.TileStyle
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.collection.CategoryChoice
 import app.pley.android.screens.collection.CollectionGroup
@@ -86,7 +86,7 @@ internal class CollectionFilters(
 @Composable
 internal fun CollectionsPane(
     collections: Loadable<CollectionsView<ArtworkTileModel>>,
-    kind: LibraryKind?,
+    library: LibraryCategory?,
     onRetry: () -> Unit,
     skeleton: SkeletonState,
     filters: CollectionFilters? = null,
@@ -101,7 +101,7 @@ internal fun CollectionsPane(
         view != null && view.total == 0 -> Scrolling {
             EmptyState(
                 title = stringResource(R.string.library_collections_empty_title),
-                body = stringResource(if (kind == LibraryKind.Shows) R.string.library_collections_empty_shows else R.string.library_collections_empty_movies),
+                body = stringResource(if (library == LibraryCategory.Shows) R.string.library_collections_empty_shows else R.string.library_collections_empty_movies),
                 icon = PleyIcons.Layers,
             )
         }

@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Recommended",
     "library": "Library",
+    "mixed": "Titles",
     "collections": "Collections"
   },
   "sorts": {
@@ -74,7 +75,9 @@
     "artists_one": "{{shown, number}} of {{count, number}} artist",
     "artists_other": "{{shown, number}} of {{count, number}} artists",
     "books_one": "{{shown, number}} of {{count, number}} book",
-    "books_other": "{{shown, number}} of {{count, number}} books"
+    "books_other": "{{shown, number}} of {{count, number}} books",
+    "titles_one": "{{shown, number}} of {{count, number}} title",
+    "titles_other": "{{shown, number}} of {{count, number}} titles"
   },
   "messages": {
     "offline": "Can't reach your server",

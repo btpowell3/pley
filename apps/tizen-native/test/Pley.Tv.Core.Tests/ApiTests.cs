@@ -37,6 +37,15 @@ public class ApiTests
     }
 
     [Fact]
+    public async Task Reads_whether_a_library_is_mixed()
+    {
+        var (api, server, _) = SignedIn();
+        server.On("GET", Home + "/api/libraries", 200, @"[{""id"":1,""name"":""TV"",""kind"":""shows""},{""id"":3,""name"":""Family"",""kind"":""shows"",""mixed"":true}]");
+        // A server from before mixed libraries doesn't say: the library is as it was.
+        Assert.Equal(new[] { "shows", "mixed" }, (await api.Libraries()).Select(l => l.Category));
+    }
+
+    [Fact]
     public async Task Reads_the_servers_snake_case_and_leaves_missing_fields_null()
     {
         var (api, server, _) = SignedIn();

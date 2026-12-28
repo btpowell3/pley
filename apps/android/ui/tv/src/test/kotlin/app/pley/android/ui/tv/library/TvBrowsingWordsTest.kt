@@ -5,6 +5,8 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
 import androidx.test.core.app.ApplicationProvider
+import app.pley.android.model.LibraryCategory
+import app.pley.android.screens.LibraryTab
 import app.pley.android.screens.playlists.AddEvent
 import app.pley.android.ui.tv.R
 import app.pley.android.ui.tv.playlists.addedMessage
@@ -39,6 +41,16 @@ class TvBrowsingWordsTest {
         assertEquals("437 GB free of 1.0 TB", english.getString(R.string.tv_drive_space, "437 GB", "1.0 TB"))
         assertEquals("Added 8 items to Road trip", addedMessage(english, AddEvent.Added("Road trip", 8)))
         assertEquals("Added to Road trip", addedMessage(english, AddEvent.Added("Road trip", 1)))
+    }
+
+    @Test
+    fun aMixedLibraryCountsAndListsTitles() {
+        assertEquals("264 titles", tvCount(english, tvItemsPlural(LibraryCategory.Mixed), 264))
+        assertEquals("3 of 12 titles", tvCountOf(english, tvItemsOfPlural(LibraryCategory.Mixed), 3, 12))
+        assertEquals("1 titre", tvCount(inLanguage("fr"), tvItemsPlural(LibraryCategory.Mixed), 1))
+        fun tabs(category: LibraryCategory?) = LibraryTab.entries.map { english.getString(tvTabLabel(it, category)) }
+        assertEquals(listOf("Recommended", "Titles", "Collections"), tabs(LibraryCategory.Mixed))
+        assertEquals(listOf("Recommended", "Library", "Collections"), tabs(LibraryCategory.Shows))
     }
 
     @Test

@@ -4,14 +4,15 @@ import androidx.compose.runtime.Immutable
 import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.model.Library
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.requests.RequestsEntry
+import app.pley.android.ui.tv.home.libraryIcon
 
 /** The kinds of place the rail goes to. */
 enum class RailSlot { Search, Home, Discover, Requests, LiveTv, Library, Libraries, Playlists, Collections, NowPlaying, Drive, Settings }
 
-/** One rail entry: where it goes, for a library its name and kind, for requests what they carry. */
+/** One rail entry: where it goes, for a library its name and what it holds, for requests what they carry. */
 @Immutable
 data class RailItem(
     /** Stable across library changes: "home", "library:3", "settings". */
@@ -20,7 +21,7 @@ data class RailItem(
     val key: PleyKey,
     /** A library's name, as the server has it; the other slots have their own strings. */
     val name: String? = null,
-    val libraryKind: LibraryKind? = null,
+    val libraryCategory: LibraryCategory = LibraryCategory.Unknown,
     /** The way into requests: whose requests it leads to (the managers' Requests), and the number that waits there. */
     val requests: RequestsEntry? = null,
 ) {
@@ -31,13 +32,7 @@ data class RailItem(
             RailSlot.Discover -> PleyIcons.Compass
             RailSlot.Requests -> PleyIcons.ListVideo
             RailSlot.LiveTv -> PleyIcons.TvMinimal
-            RailSlot.Library -> when (libraryKind) {
-                LibraryKind.Movies -> PleyIcons.Clapperboard
-                LibraryKind.Shows -> PleyIcons.Tv
-                LibraryKind.Music -> PleyIcons.Music
-                LibraryKind.Audiobooks -> PleyIcons.BookHeadphones
-                else -> PleyIcons.Film
-            }
+            RailSlot.Library -> libraryIcon(libraryCategory)
             RailSlot.Libraries -> PleyIcons.Layers
             RailSlot.Playlists -> PleyIcons.ListMusic
             RailSlot.Collections -> PleyIcons.Layers
@@ -82,7 +77,7 @@ private fun mainItems(libraries: List<Library>): List<RailItem> = buildList {
     add(RailItem("search", RailSlot.Search, PleyKey.Search()))
     add(RailItem("home", RailSlot.Home, PleyKey.Home))
     libraries.take(MAX_LIBRARIES).forEach { library ->
-        add(RailItem("library:${library.id}", RailSlot.Library, PleyKey.Library(library.id), library.name, library.kind))
+        add(RailItem("library:${library.id}", RailSlot.Library, PleyKey.Library(library.id), library.name, library.category))
     }
     if (libraries.size > MAX_LIBRARIES) add(LibrariesItem)
     add(RailItem("playlists", RailSlot.Playlists, PleyKey.Playlists))

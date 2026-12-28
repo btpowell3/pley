@@ -21508,7 +21508,7 @@
           <align>center</align>
           <aligny>center</aligny>
           <textoffsetx>32</textoffsetx>
-          <label>$INFO[Window(Home).Property(pley.word.30107)]</label>
+          <label>$INFO[Window.Property(pley.library.all)]</label>
           <ondown>4020</ondown>
           <onleft>100</onleft>
           <width min="80" max="600">auto</width>
@@ -21526,7 +21526,7 @@
           <align>center</align>
           <aligny>center</aligny>
           <textoffsetx>32</textoffsetx>
-          <label>$INFO[Window(Home).Property(pley.word.30107)]</label>
+          <label>$INFO[Window.Property(pley.library.all)]</label>
           <ondown>4020</ondown>
           <onleft>100</onleft>
           <width min="80" max="600">auto</width>

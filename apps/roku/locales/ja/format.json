@@ -17,7 +17,8 @@
     "titles_other": "{{count, number}}件の作品",
     "moviesOf_other": "{{count, number}}本中{{shown, number}}本の映画",
     "showsOf_other": "{{count, number}}本中{{shown, number}}本の番組",
-    "artistsOf_other": "{{count, number}}人中{{shown, number}}人のアーティスト"
+    "artistsOf_other": "{{count, number}}人中{{shown, number}}人のアーティスト",
+    "titlesOf_other": "{{count, number}}件中{{shown, number}}件の作品"
   },
   "bitrate": {
     "mbps": "{{n}} Mbps",

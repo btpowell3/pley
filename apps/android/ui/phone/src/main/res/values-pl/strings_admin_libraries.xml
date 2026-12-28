@@ -15,6 +15,12 @@
         <item quantity="many">%1$,d seriali</item>
         <item quantity="other">%1$,d serialu</item>
     </plurals>
+    <plurals name="admin_libraries_items_titles">
+        <item quantity="one">%1$,d tytuł</item>
+        <item quantity="few">%1$,d tytuły</item>
+        <item quantity="many">%1$,d tytułów</item>
+        <item quantity="other">%1$,d tytułu</item>
+    </plurals>
     <plurals name="admin_libraries_items_music">
         <item quantity="one">%1$,d wykonawca</item>
         <item quantity="few">%1$,d wykonawców</item>
@@ -43,9 +49,14 @@
     <string name="admin_libraries_kind_movies">Filmy</string>
     <string name="admin_libraries_kind_shows">Seriale</string>
     <string name="admin_libraries_kind_music">Muzyka</string>
+    <string name="admin_libraries_kind_mixed">Mieszana</string>
     <string name="admin_libraries_layout_movies">Tytuł filmu (Rok)/Tytuł filmu (Rok).mkv</string>
     <string name="admin_libraries_layout_shows">Tytuł serialu/Season 01/Tytuł serialu - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Wykonawca/Album/01 - Utwór.flac</string>
+    <string name="admin_libraries_layout_mixed">Wykrywaj filmy i seriale w jednym folderze lub wybierz typ dla każdego folderu.</string>
+    <string name="admin_libraries_mixed_hint">Łączy filmy i seriale w jednej bibliotece.</string>
+    <string name="admin_libraries_mixed_warning">Biblioteki mieszane mogą powodować problemy z wykrywaniem i dopasowywaniem metadanych.</string>
+    <string name="admin_libraries_mixed_for_good">Po zapisaniu nie można tego cofnąć.</string>
     <string name="admin_libraries_default_movies">Filmy</string>
     <string name="admin_libraries_default_shows">Seriale</string>
     <string name="admin_libraries_default_music">Muzyka</string>
@@ -59,6 +70,7 @@
     <string name="admin_libraries_name">Nazwa</string>
     <string name="admin_libraries_folders">Foldery</string>
     <string name="admin_libraries_browse">Przeglądaj…</string>
+    <string name="admin_libraries_folder_auto">Automatycznie</string>
     <string name="admin_libraries_remove_path">Usuń folder %1$s</string>
     <string name="admin_libraries_type_path">…lub wpisz ścieżkę folderu</string>
     <string name="admin_libraries_folder_path">Ścieżka folderu</string>

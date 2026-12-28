@@ -10,6 +10,9 @@
     <plurals name="admin_libraries_items_shows">
         <item quantity="other">%1$,d 部影集</item>
     </plurals>
+    <plurals name="admin_libraries_items_titles">
+        <item quantity="other">%1$,d 部影片</item>
+    </plurals>
     <plurals name="admin_libraries_items_music">
         <item quantity="other">%1$,d 位藝人</item>
     </plurals>
@@ -35,9 +38,14 @@
     <string name="admin_libraries_kind_movies">電影</string>
     <string name="admin_libraries_kind_shows">影集</string>
     <string name="admin_libraries_kind_music">音樂</string>
+    <string name="admin_libraries_kind_mixed">混合</string>
     <string name="admin_libraries_layout_movies">電影名稱 (年份)/電影名稱 (年份).mkv</string>
     <string name="admin_libraries_layout_shows">影集名稱/Season 01/影集名稱 - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">藝人/專輯/01 - 曲目.flac</string>
+    <string name="admin_libraries_layout_mixed">自動辨識同一資料夾內的電影和影集，也可以為每個資料夾指定類型。</string>
+    <string name="admin_libraries_mixed_hint">將電影和影集放在同一個媒體庫中。</string>
+    <string name="admin_libraries_mixed_warning">混合媒體庫可能會導致辨識和中介資料比對出現問題。</string>
+    <string name="admin_libraries_mixed_for_good">儲存後無法復原。</string>
     <string name="admin_libraries_default_movies">電影</string>
     <string name="admin_libraries_default_shows">影集</string>
     <string name="admin_libraries_default_music">音樂</string>
@@ -51,6 +59,7 @@
     <string name="admin_libraries_name">名稱</string>
     <string name="admin_libraries_folders">資料夾</string>
     <string name="admin_libraries_browse">瀏覽…</string>
+    <string name="admin_libraries_folder_auto">自動辨識</string>
     <string name="admin_libraries_remove_path">移除 %1$s</string>
     <string name="admin_libraries_type_path">…或輸入資料夾路徑</string>
     <string name="admin_libraries_folder_path">資料夾路徑</string>

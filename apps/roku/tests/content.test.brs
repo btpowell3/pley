@@ -122,7 +122,13 @@ sub test_content_home_rows_of_every_kind()
     tkEqual(contentRowSize(false, true), { size: [288, 390], height: 454 })
     tkEqual(contentRowSize(true, false), { size: [420, 349], height: 413 }, "four wide tiles whole")
     tkEqual(contentPersonRowSize(), { size: [216, 320], height: 384 }, "people, circles")
-    tkEqual(contentLibraries(libraries), [{ id: 1, name: "Movies", kind: "movies", itemCount: 245 }, { id: 2, name: "TV Shows", kind: "shows", itemCount: 31 }, { id: 3, name: "Music", kind: "music", itemCount: 120 }])
+    tkEqual(contentLibraries(libraries), [{ id: 1, name: "Movies", kind: "movies", category: "movies", itemCount: 245 }, { id: 2, name: "TV Shows", kind: "shows", category: "shows", itemCount: 31 }, { id: 3, name: "Music", kind: "music", category: "music", itemCount: 120 }])
+end sub
+
+sub test_content_a_mixed_library()
+    tkEqual(contentLibraries([{ id: 4, name: "Documentaries", kind: "shows", mixed: true, item_count: 264 }]), [{ id: 4, name: "Documentaries", kind: "shows", category: "mixed", itemCount: 264 }])
+    tkEqual(contentCategory({ kind: "shows", mixed: false }), "shows")
+    tkEqual(contentCategory({ kind: "movies" }), "movies", "a server without mixed libraries")
 end sub
 
 sub test_content_see_all_by_row()

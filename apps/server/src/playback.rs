@@ -2367,7 +2367,8 @@ pub struct Sessions {
 /// several people may wait for it.
 #[derive(Debug, Default)]
 struct Conversion {
-    file_id: i64,
+    /// The files it was asked for of: one on disk, in each library that has it.
+    files: std::collections::BTreeSet<i64>,
     asked_by: std::collections::HashSet<i64>,
 }
 
@@ -2494,14 +2495,14 @@ impl Sessions {
     pub fn note_conversion(&self, id: &str, file_id: i64, user_id: i64) {
         let mut conversions = self.conversions.lock();
         let conversion = conversions.entry(id.to_owned()).or_default();
-        conversion.file_id = file_id;
+        conversion.files.insert(file_id);
         conversion.asked_by.insert(user_id);
     }
 
-    /// The file conversion `id` is made of; `None` for one not asked for
-    /// since the server started (asked again, it is known again).
-    pub fn conversion_file(&self, id: &str) -> Option<i64> {
-        self.conversions.lock().get(id).map(|c| c.file_id)
+    /// The files conversion `id` was asked for of; none for one not asked
+    /// for since the server started (asked again, it is known again).
+    pub fn conversion_files(&self, id: &str) -> Vec<i64> {
+        self.conversions.lock().get(id).map(|c| c.files.iter().copied().collect()).unwrap_or_default()
     }
 
     /// `user_id` doesn't want conversion `id` any more: whether nobody else

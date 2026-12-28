@@ -82,6 +82,14 @@ describes how they are made.
   in their cast or crew there is incomplete.
 - A Plex import's progress no longer shows a library as waiting again for a
   moment once its scan is done.
+- Libraries can share a folder, or have one inside another's, such as Kids
+  inside Movies. Titles this left with nothing to play have their files
+  again after their library's next scan.
+- Playing a damaged file says that it can't be played, instead of showing a
+  server error.
+- In a short window, the form for a library shows why it wasn't saved.
+- On the web, playing on after a pause shows at once in the dashboard and on
+  your other devices.
 
 ## [0.1.34] - 2026-12-23
 

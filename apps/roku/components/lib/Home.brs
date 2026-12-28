@@ -217,18 +217,19 @@ function homeMenu(libraries as object, live as boolean, discover as boolean, mus
 end function
 
 ' The rail's icon of a menu entry (homeMenu), as the Android TV app's
-' (RailItems.kt): a library's by its kind.
+' (RailItems.kt): a library's by its category.
 function homeMenuIcon(entry as object) as string
     icons = {
         search: "search", home: "house", discover: "compass", live: "tv-minimal",
         playlists: "list-music", collections: "layers", nowPlaying: "audio-lines", settings: "settings"
     }
     if entry.action = "library"
-        kind = ""
-        if entry.library <> invalid then kind = httpString(entry.library.kind)
-        if kind = "movies" then return "clapperboard"
-        if kind = "shows" then return "tv"
-        if kind = "music" then return "music"
+        category = ""
+        if entry.library <> invalid then category = httpString(entry.library.category)
+        if category = "movies" then return "clapperboard"
+        if category = "shows" then return "tv"
+        if category = "mixed" then return "library-big"
+        if category = "music" then return "music"
         return "film"
     end if
     icon = icons[entry.action]

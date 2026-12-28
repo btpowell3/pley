@@ -21,11 +21,11 @@ use pley_core::model::Library;
 use pley_i18n::t;
 use pley_kit::look::{shade, spoken};
 use pley_kit::{Button, Heading, ListRow, Message, MessageStyle, SCROLL, SidePanel, bar_group};
-use pley_shell::{AppCx, AppEvent, Chrome, Route, Screen};
+use pley_shell::{AppCx, AppEvent, Chrome, Route, Screen, library_icon};
 use pley_ui::theme::{self, focus, radius};
 use pley_ui::{Dirs, FocusOpts, Group, Id, Motion, Ui, nudge};
 
-use crate::model::{grid_step, in_order, kind_icon, library_count_line, moved};
+use crate::model::{grid_step, in_order, library_count_line, moved};
 
 /// Cards a row.
 pub const COLUMNS: usize = 3;
@@ -531,7 +531,7 @@ impl LibrariesScreen {
                     let slot = Rect::new(place.x, place.y, CARD.w, CARD.h);
                     let rect = ui.animate_rect(id.with("place"), slot, SLIDE).translate(0.0, view_top - shift);
                     let is_lifted = lifted == Some(l.id);
-                    let face = Face { icon: kind_icon(l.kind), name: &l.name, line: &card.line };
+                    let face = Face { icon: library_icon(l), name: &l.name, line: &card.line };
                     let opts = FocusOpts::default().long_press().takes(if is_lifted { Dirs::ALL } else { Dirs::NONE });
                     let r = draw_card(ui, id, rect, &face, opts, in_sort, is_lifted);
                     if r.activated {

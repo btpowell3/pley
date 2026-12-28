@@ -69,14 +69,43 @@ public enum LibraryAdmin {
     }
     public static var tmdbCollectionsOffConfirm: String { localized("Remove") }
 
-    /// A kind's name, and the name a new library of it gets when none is typed.
-    public static func kindName(_ kind: LibraryKind) -> String {
+    public static var mixed: String { localized("Mixed") }
+    public static var mixedHint: String { localized("Keeps movies and TV shows together in one library.") }
+    public static var mixedWarning: String {
+        localized("Mixed libraries may cause issues with detection and metadata matching.")
+    }
+    /// Under the switch while it is on and not saved: the server doesn't turn a mixed library back.
+    public static var mixedForGood: String { localized("Once saved, this can't be undone.") }
+    public static func folderType(_ path: String) -> String { localized("Type for \(path)") }
+
+    /// What a folder of a mixed library can hold, in the web's order.
+    public static let folderKinds: [FolderKind] = [.automatic, .movies, .shows]
+
+    public static func folderKindName(_ kind: FolderKind) -> String {
         switch kind {
+        case .movies: localized("Movies")
         case .shows: localized("TV Shows")
+        default: localized("Automatic")
+        }
+    }
+
+    /// A category's name, and the name a new library of it gets when none is typed.
+    public static func kindName(_ category: LibraryKind) -> String {
+        switch category {
+        case .shows: localized("TV Shows")
+        case .mixed: mixed
         case .music: localized("Music")
         case .audiobooks: localized("Audiobooks")
         default: localized("Movies")
         }
+    }
+
+    /// Under a library's folders: how files are best laid out in them, or
+    /// what a mixed library makes of them.
+    public static func foldersHint(_ category: LibraryKind) -> String {
+        category == .mixed
+            ? localized("Detect movies and TV shows in the same folder, or choose a type for each folder.")
+            : layout(layoutExample(category))
     }
 
     /// How files are best laid out in a kind's folders.
@@ -89,11 +118,12 @@ public enum LibraryAdmin {
         }
     }
 
-    /// "412 movies", "38 shows", "120 artists", "56 books".
+    /// "412 movies", "38 shows", "12 titles", "120 artists", "56 books".
     public static func count(_ library: Library) -> String {
         let n = library.itemCount
-        return switch library.kind {
+        return switch library.category {
         case .shows: localized("\(n) shows")
+        case .mixed: localized("\(n) titles")
         case .music: localized("\(n) artists")
         case .audiobooks: localized("\(n) books")
         default: localized("\(n) movies")
@@ -105,8 +135,8 @@ public enum LibraryAdmin {
         "\(DashboardWords.number(done)) / \(DashboardWords.number(total))"
     }
 
-    /// The kinds a new library can be, in the web's order.
-    public static let kinds: [LibraryKind] = [.movies, .shows, .music, .audiobooks]
+    /// What a new library can be, in the web's order.
+    public static let kinds: [LibraryKind] = [.movies, .shows, .mixed, .music, .audiobooks]
 }
 
 /// Settings → Libraries: the libraries in the order everyone sees them in,
@@ -209,7 +239,11 @@ public struct LibraryForm: Equatable, Sendable {
     public var name = ""
     public var kind = LibraryKind.movies
     public var paths: [String] = []
-    /// Pley makes the library's collections from TMDB; only a film library shows and sends it.
+    /// It holds movies and shows together.
+    public private(set) var mixed = false
+    /// What each of a mixed library's `paths` holds, but for the automatic ones.
+    private var folderKinds: [String: FolderKind] = [:]
+    /// Pley makes the library's collections from TMDB; only a film or mixed library shows and sends it.
     public var tmdbCollections = true
     /// Saving was tried without a folder: said before anything is sent, as the web does.
     public var noFolder = false
@@ -220,13 +254,56 @@ public struct LibraryForm: Equatable, Sendable {
         name = library.name
         kind = library.kind
         paths = library.paths
+        mixed = library.category == .mixed
+        for (path, kind) in zip(library.paths, library.folderKinds) { setFolderKind(kind, of: path) }
         tmdbCollections = library.tmdbCollections
     }
+
+    /// What the library holds, as Type picks it: a mixed one is made as a
+    /// TV library, its folders automatic.
+    public var category: LibraryKind {
+        get { mixed ? .mixed : kind }
+        set {
+            guard newValue != category else { return }
+            mixed = newValue == .mixed
+            kind = mixed ? .shows : newValue
+            folderKinds = [:]
+        }
+    }
+
+    /// Makes a movie or TV library a mixed one, its folders keeping their
+    /// type until changed, or puts it back.
+    public mutating func setMixed(_ on: Bool) {
+        mixed = on
+        folderKinds = [:]
+        if on {
+            for path in paths { setFolderKind(kind == .movies ? .movies : .shows, of: path) }
+        }
+    }
+
+    public func folderKind(of path: String) -> FolderKind { folderKinds[path] ?? .automatic }
+
+    public mutating func setFolderKind(_ kind: FolderKind, of path: String) {
+        folderKinds[path] = kind == .automatic ? nil : kind
+    }
+
+    /// Without `path`, and what was chosen for it.
+    public mutating func remove(_ path: String) {
+        paths.removeAll { $0 == path }
+        folderKinds[path] = nil
+    }
+
+    /// What each of `paths` holds, as it is sent with them; `nil` unless mixed.
+    public var sentFolderKinds: [FolderKind]? { mixed ? paths.map { folderKind(of: $0) } : nil }
+
+    /// It can hold films, which get collections from TMDB.
+    public var holdsFilms: Bool { mixed || kind == .movies }
 }
 
-/// A library's page of Settings → Libraries, or a new one's: its kind
-/// (for a new one), name and folders, picked on the server or typed, sent
-/// together; its scans; and deleting it. `libraryId` is `nil` for a new one.
+/// A library's page of Settings → Libraries, or a new one's: its type
+/// (for a new one), name and folders, picked on the server or typed, with
+/// each folder's type in a mixed library, sent together; its scans; and
+/// deleting it. `libraryId` is `nil` for a new one.
 @MainActor
 public final class LibraryAdminModel: AdminModel {
     public let libraryId: Int?
@@ -245,6 +322,29 @@ public final class LibraryAdminModel: AdminModel {
     }
 
     public var isNew: Bool { libraryId == nil }
+
+    /// What a new library can be: a server older than mixed libraries, whose
+    /// libraries don't say whether they are, makes none.
+    public var kinds: [LibraryKind] {
+        let older = app.shell.libraries.contains { $0.mixed == nil }
+        return older ? LibraryAdmin.kinds.filter { $0 != .mixed } : LibraryAdmin.kinds
+    }
+
+    /// Mixed is offered for the library shown: a movie or TV one, on a
+    /// server that has mixed libraries.
+    public var offersMixed: Bool {
+        guard let library = library.value ?? nil, library.mixed != nil else { return false }
+        return library.kind == .movies || library.kind == .shows
+    }
+
+    /// It was saved as a mixed library, and stays one.
+    public var savedMixed: Bool { (library.value ?? nil)?.category == .mixed }
+
+    /// Mixed is chosen and not saved yet: the form warns of what it can cost.
+    public var warnsOfMixed: Bool { !savedMixed && form?.mixed == true }
+
+    /// The switch is on and not saved yet: the form says that saving is for good.
+    public var mixedForGood: Bool { offersMixed && warnsOfMixed }
 
     /// A scan of it is queued or running.
     public var scanning: Bool {
@@ -268,7 +368,7 @@ public final class LibraryAdminModel: AdminModel {
     }
 
     public func removePath(_ path: String) {
-        form?.paths.removeAll { $0 == path }
+        form?.remove(path)
     }
 
     /// The form differs from the library as saved (a new one's always can be sent).
@@ -276,17 +376,23 @@ public final class LibraryAdminModel: AdminModel {
         guard let form else { return false }
         guard let library = library.value ?? nil else { return true }
         return form.name.trimmingCharacters(in: .whitespacesAndNewlines) != library.name || form.paths != library.paths
-            || form.tmdbCollections != library.tmdbCollections
+            || form.sentFolderKinds != LibraryForm(library).sentFolderKinds || changesCollections
+    }
+
+    /// Make collections from TMDB was turned on or off, for a library that shows it.
+    private var changesCollections: Bool {
+        guard let form, let library = library.value ?? nil else { return false }
+        return form.holdsFilms && form.tmdbCollections != library.tmdbCollections
     }
 
     /// Saving turns the library's collections from TMDB off, which removes
     /// them, edits and all: the page asks before it saves.
     public var asksFirst: Bool {
-        (library.value ?? nil)?.tmdbCollections == true && form?.tmdbCollections == false
+        changesCollections && form?.tmdbCollections == false
     }
 
     /// Makes the library, or saves its name, folders and collections from
-    /// TMDB; a name left empty is the kind's, as the web does. Without a
+    /// TMDB; a name left empty is its type's, as the web does. Without a
     /// folder, nothing is sent and the form says so.
     public func save() async {
         guard var form else { return }
@@ -296,17 +402,17 @@ public final class LibraryAdminModel: AdminModel {
             return
         }
         let typed = form.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = typed.isEmpty ? LibraryAdmin.kindName(form.kind) : typed
+        let name = typed.isEmpty ? LibraryAdmin.kindName(form.category) : typed
         if let libraryId {
             // Sent only when it changes: turning it on reads the library's metadata again.
-            let saved = (library.value ?? nil)?.tmdbCollections
-            let collections = form.tmdbCollections != saved ? form.tmdbCollections : nil
-            let change = LibraryChange(name: name, paths: form.paths, tmdbCollections: collections)
+            let collections = changesCollections ? form.tmdbCollections : nil
+            let change = LibraryChange(name: name, paths: form.paths, folderKinds: form.sentFolderKinds,
+                                       tmdbCollections: collections)
             finished = await self.change(said: LibraryAdmin.updated) { _ = try await $0.changeLibrary(libraryId, change) }
         } else {
-            // Only a film library shows the switch: another kind keeps the server's default.
-            let new = NewLibrary(name: name, kind: form.kind, paths: form.paths,
-                                 tmdbCollections: form.tmdbCollections || form.kind != .movies)
+            // Only a film or mixed library shows the switch: another kind keeps the server's default.
+            let new = NewLibrary(name: name, kind: form.kind, paths: form.paths, folderKinds: form.sentFolderKinds,
+                                 tmdbCollections: form.tmdbCollections || !form.holdsFilms)
             finished = await change(said: LibraryAdmin.added(name)) { _ = try await $0.addLibrary(new) }
         }
     }

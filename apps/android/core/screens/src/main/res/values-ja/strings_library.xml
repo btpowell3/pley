@@ -6,6 +6,9 @@
     <plurals name="library_entry_shows">
         <item quantity="other">番組%1$,d本</item>
     </plurals>
+    <plurals name="library_entry_titles">
+        <item quantity="other">%1$,d作品</item>
+    </plurals>
     <plurals name="library_entry_artists">
         <item quantity="other">アーティスト%1$,d人</item>
     </plurals>

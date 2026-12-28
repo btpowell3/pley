@@ -27,7 +27,7 @@ import xbmcgui
 from . import api, books, categories, kodi, language, livetv, playback, profiles, recordings, requests, themes, tiles, tracks, words
 from . import layout as L
 from .asking import AWAY, FOUND_SHOWN
-from .listing import image, list_item
+from .listing import image, library_kind, list_item
 from .playback import music_tracks, newest_first
 
 T = kodi.text
@@ -82,7 +82,14 @@ QUALITY_FILTERS = {
     "resolution": ("resolutions", lambda: words.RESOLUTIONS),
     "dynamic_range": ("dynamic_ranges", words.dynamic_ranges),
 }
-LIBRARY_ICONS = {"movies": "icon-clapperboard.png", "shows": "icon-tv.png", "music": "icon-music.png", "audiobooks": "icon-book-headphones.png"}
+# By library_kind, as LIBRARY_NOUNS.
+LIBRARY_ICONS = {
+    "movies": "icon-clapperboard.png",
+    "shows": "icon-tv.png",
+    "mixed": "icon-library-big.png",
+    "music": "icon-music.png",
+    "audiobooks": "icon-book-headphones.png",
+}
 PAGE = 120
 # What a playlist takes (shows, seasons, artists and albums add their
 # episodes or tracks), and of which kind.
@@ -656,7 +663,7 @@ class Window(xbmcgui.WindowXML):
         for i, entry in enumerate(L.RAIL_LIBRARIES):
             if i < shown:
                 library = self.libraries[i]
-                icon = LIBRARY_ICONS.get(library.get("kind"), "icon-folder.png")
+                icon = LIBRARY_ICONS.get(library_kind(library), "icon-folder.png")
                 for control in L.rail_icons(entry):
                     self.c(control).setImage(icon, False)
                 for control in L.rail_labels(entry):
@@ -1247,7 +1254,7 @@ def run_plugin(**params) -> None:
 
 def rail_view(library: dict) -> tuple:
     """What the rail shows of a library."""
-    return library.get("id"), library.get("name"), library.get("kind")
+    return library.get("id"), library.get("name"), library_kind(library)
 
 
 def rail_shown(libraries: int, live: bool = False) -> int:
@@ -1292,11 +1299,11 @@ def named_tokens(tokens, names: dict) -> list:
 
 
 # What a library of each kind holds, as kodi.COUNTS names it.
-LIBRARY_NOUNS = {"movies": "movies", "shows": "shows", "music": "artists", "audiobooks": "books"}
+LIBRARY_NOUNS = {"movies": "movies", "shows": "shows", "mixed": "titles", "music": "artists", "audiobooks": "books"}
 
 
 def library_noun(library: dict) -> str:
-    return LIBRARY_NOUNS.get(library.get("kind"), "items")
+    return LIBRARY_NOUNS.get(library_kind(library), "items")
 
 
 def library_count(library: dict) -> str:
@@ -2680,7 +2687,8 @@ def credits_line(detail: dict) -> str:
 
 class Library(Screen):
     """A library (TvLibraryScreen): Recommended (its rows), Library (every
-    title, sorted and filtered, in a grid) and Collections."""
+    title, sorted and filtered, in a grid; Titles in a mixed one) and
+    Collections."""
 
     name = "library"
     backdrop = False
@@ -2865,6 +2873,7 @@ class Library(Screen):
 
     def draw(self) -> None:
         win = self.win
+        win.prop("pley.library.all", T("titles") if self.library.get("mixed") else T("library"))
         for shape in L.GRID_SHAPES:
             win.visible(L.grid_list(L.LIBRARY_GRID, shape), False)
         win.put(L.LIBRARY_EMPTY, "")
@@ -2982,14 +2991,16 @@ class Library(Screen):
     def switch(self, tab: str) -> None:
         if tab == self.tab:
             return
-        self.tab = tab
-        key = self.remembered_as()
-        if key:
-            kodi.remember(key, tab)
+        before, self.tab = self.tab, tab
         try:
             self.load()
         except api.ApiError as e:
+            # The page stays on the tab it shows, and this one can be tried again.
+            self.tab = before
             return self.win.toast(T("server_error") % e.message, 6)
+        key = self.remembered_as()
+        if key:
+            kodi.remember(key, tab)
         self.show(False)
 
     def reload(self) -> None:
@@ -3199,7 +3210,12 @@ class Library(Screen):
             if not found or len(self.items) != offset:
                 return
             self.items += found
-            self.win.c(L.grid_list(L.LIBRARY_GRID, self.shape)).addItems([self.tile(item) for item in found])
+            # Kodi selects the first tile again as it takes more of them:
+            # focus goes back to the one it was on.
+            grid = self.win.c(L.grid_list(L.LIBRARY_GRID, self.shape))
+            at = grid.getSelectedPosition()
+            grid.addItems([self.tile(item) for item in found])
+            grid.selectItem(at)
 
         def failed():
             # Asked again as focus moves on.
@@ -4757,7 +4773,7 @@ def library_card(library: dict) -> "xbmcgui.ListItem":
     if library.get("scanning"):
         line = "%s · %s" % (line, T("scanning_now")) if line else T("scanning_now")
     li = xbmcgui.ListItem(library.get("name") or "", line, offscreen=True)
-    li.setProperty("icon", LIBRARY_ICONS.get(library.get("kind"), "icon-folder.png"))
+    li.setProperty("icon", LIBRARY_ICONS.get(library_kind(library), "icon-folder.png"))
     return li
 
 

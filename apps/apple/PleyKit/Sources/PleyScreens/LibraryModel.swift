@@ -82,6 +82,11 @@ public final class LibraryModel: ObservableObject {
     /// The tabs this library has: music has no collections.
     public var tabs: [LibraryTab] { LibraryParams.tabs(for: library?.kind) }
 
+    /// `tab`'s name: a mixed library's Library tab lists movies and shows together, as Titles.
+    public func title(of tab: LibraryTab) -> String {
+        tab == .library && library?.category == .mixed ? localized("Titles") : tab.title
+    }
+
     /// The sorts this library offers: a music library's albums sort by year too.
     public var sorts: [LibrarySort] { LibraryParams.sorts(for: library?.kind ?? .movies, shows: params.shows) }
 
@@ -121,7 +126,7 @@ public final class LibraryModel: ObservableObject {
             var params = LibraryParams.parse(asked ?? remembered() ?? "")
             params = params.valid(for: library.kind)
             self.params = params
-            collections.kind = library.kind
+            collections.kind = library.category
             state = .loaded
             notice = nil
             // Whether Make a Mix is offered (a server without mixes answers 404), beside the listing.
@@ -346,7 +351,10 @@ public final class LibraryModel: ObservableObject {
     private func followed(_ change: ServerChange) async {
         guard library != nil else { return }
         if change.libraries || change.touches(library: libraryId) {
-            if let api = await app.session.api, let fresh = try? await api.library(libraryId) { library = fresh }
+            if let api = await app.session.api, let fresh = try? await api.library(libraryId) {
+                library = fresh
+                collections.kind = fresh.category
+            }
         }
         await reload()
     }

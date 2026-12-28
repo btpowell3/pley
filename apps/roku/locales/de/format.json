@@ -24,7 +24,9 @@
     "showsOf_one": "{{shown, number}} von {{count, number}} Serie",
     "showsOf_other": "{{shown, number}} von {{count, number}} Serien",
     "artistsOf_one": "{{shown, number}} von {{count, number}} Künstler",
-    "artistsOf_other": "{{shown, number}} von {{count, number}} Künstlern"
+    "artistsOf_other": "{{shown, number}} von {{count, number}} Künstlern",
+    "titlesOf_one": "{{shown, number}} von {{count, number}} Titel",
+    "titlesOf_other": "{{shown, number}} von {{count, number}} Titeln"
   },
   "bitrate": {
     "mbps": "{{n}} Mbit/s",

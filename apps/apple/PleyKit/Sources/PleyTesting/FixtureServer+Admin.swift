@@ -16,6 +16,8 @@ extension FixtureServer {
         var accountAdmin = true
         var libraries: [[String: Any]] = FixtureServer.adminLibraries
         var nextLibrary = 10
+        /// The bodies `POST /api/libraries` and `PATCH /api/libraries/{id}` got, in order.
+        var libraryChanges: [Data] = []
         var scans: [[String: Any]] = []
         var sessions: [[String: Any]] = [FixtureServer.dashboardSession]
         /// The sessions stopped from the dashboard, with their messages.
@@ -67,6 +69,9 @@ extension FixtureServer {
     public var resourceSinces: [String?] { state.withLock { $0.admin.resourceSinces } }
     public var userChanges: [[String: Any]] {
         state.withLock { $0.admin.userChanges }.map { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] ?? [:] }
+    }
+    public var libraryChanges: [[String: Any]] {
+        state.withLock { $0.admin.libraryChanges }.map { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] ?? [:] }
     }
     public var adminLibraryNames: [String] { state.withLock { $0.admin.libraries.compactMap { $0["name"] as? String } } }
     public var adminUserNames: [String] { state.withLock { $0.admin.users.compactMap { $0["username"] as? String } } }
@@ -188,10 +193,13 @@ extension FixtureServer {
                 guard let name = b["name"] as? String, let kind = b["kind"] as? String,
                       let paths = b["paths"] as? [String], !paths.isEmpty
                 else { return json(400, ["code": "bad_request", "message": "name, kind and paths"]) }
+                s.admin.libraryChanges.append(request.body)
                 let id = s.admin.nextLibrary
                 s.admin.nextLibrary += 1
-                let library: [String: Any] = ["id": id, "name": name, "kind": kind, "paths": paths, "item_count": 0,
-                                              "scanning": true, "tmdb_collections": b["tmdb_collections"] as? Bool ?? true]
+                var library: [String: Any] = ["id": id, "name": name, "kind": kind, "paths": paths, "item_count": 0,
+                                              "scanning": true, "tmdb_collections": b["tmdb_collections"] as? Bool ?? true,
+                                              "mixed": b["folder_kinds"] != nil]
+                if let kinds = b["folder_kinds"] { library["folder_kinds"] = kinds }
                 s.admin.libraries.append(library)
                 return json(201, library)
             }
@@ -214,7 +222,11 @@ extension FixtureServer {
                     return notFound(request.path)
                 }
                 let b = body(request)
-                for key in ["name", "paths", "tmdb_collections"] where b[key] != nil { s.admin.libraries[at][key] = b[key] }
+                s.admin.libraryChanges.append(request.body)
+                for key in ["name", "paths", "folder_kinds", "tmdb_collections"] where b[key] != nil {
+                    s.admin.libraries[at][key] = b[key]
+                }
+                if b["folder_kinds"] != nil { s.admin.libraries[at]["mixed"] = true }
                 return json(200, s.admin.libraries[at])
             }
         case ("DELETE", 3, "libraries"):
@@ -379,11 +391,11 @@ extension FixtureServer {
 
     nonisolated(unsafe) static let adminLibraries: [[String: Any]] = [
         ["id": 1, "name": "Movies", "kind": "movies", "paths": ["/mnt/media/Movies"], "item_count": 412,
-         "scanned_at": 1_764_000_000, "scanning": false, "tmdb_collections": true],
+         "scanned_at": 1_764_000_000, "scanning": false, "tmdb_collections": true, "mixed": false],
         ["id": 2, "name": "TV Shows", "kind": "shows", "paths": ["/mnt/media/Shows"], "item_count": 38,
-         "scanned_at": 1_764_000_000, "scanning": false, "tmdb_collections": true],
+         "scanned_at": 1_764_000_000, "scanning": false, "tmdb_collections": true, "mixed": false],
         ["id": 3, "name": "Music", "kind": "music", "paths": ["/mnt/media/Music"], "item_count": 120,
-         "scanned_at": NSNull(), "scanning": false, "tmdb_collections": true],
+         "scanned_at": NSNull(), "scanning": false, "tmdb_collections": true, "mixed": false],
     ]
 
     nonisolated(unsafe) static let adminUsers: [[String: Any]] = [

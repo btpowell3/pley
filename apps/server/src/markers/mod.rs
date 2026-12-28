@@ -241,13 +241,14 @@ pub async fn for_item(db: &Db, item_id: i64) -> sqlx::Result<Vec<Marker>> {
     .await
 }
 
-/// Drop the markers of the file at `path` that a scan finds replaced by a
+/// Drop the markers of a library's file that its scan finds replaced by a
 /// longer or shorter one: another cut, where Skip Credits would jump over some
 /// of it until its season is analyzed again, which waits for a quiet time. One
 /// as long as before (its subtitles or sound changed, say) keeps them until
 /// then.
 pub async fn forget_other_cut(
     conn: &mut sqlx::SqliteConnection,
+    library_id: i64,
     path: &str,
     (size, mtime): (i64, i64),
     duration_ms: Option<i64>,
@@ -255,9 +256,11 @@ pub async fn forget_other_cut(
     sqlx::query(
         "DELETE FROM markers WHERE file_id IN
              (SELECT id FROM media_files
-              WHERE path = ?1 AND (size != ?2 OR mtime != ?3) AND COALESCE(ABS(duration_ms - ?4) > ?5, 1))",
+              WHERE path = ?1 AND library_id = ?2 AND (size != ?3 OR mtime != ?4)
+                AND COALESCE(ABS(duration_ms - ?5) > ?6, 1))",
     )
     .bind(path)
+    .bind(library_id)
     .bind(size)
     .bind(mtime)
     .bind(duration_ms)

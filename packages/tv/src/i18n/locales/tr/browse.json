@@ -41,6 +41,7 @@
     "tabs": {
       "recommended": "Önerilenler",
       "library": "Kütüphane",
+      "mixed": "İçerikler",
       "collections": "Koleksiyonlar"
     },
     "missing": "Bu kütüphane burada değil",
@@ -87,7 +88,9 @@
       "shows_one": "{{shown, number}} / {{count, number}} dizi",
       "shows_other": "{{shown, number}} / {{count, number}} dizi",
       "artists_one": "{{shown, number}} / {{count, number}} sanatçı",
-      "artists_other": "{{shown, number}} / {{count, number}} sanatçı"
+      "artists_other": "{{shown, number}} / {{count, number}} sanatçı",
+      "titles_one": "{{shown, number}} / {{count, number}} içerik",
+      "titles_other": "{{shown, number}} / {{count, number}} içerik"
     },
     "bitrateUnknown": "Bit hızı bilinmiyor",
     "jumpTo": "Harfe atla: {{letter}}",

@@ -101,6 +101,7 @@ class PleyJsonTest {
         check(ExtraType.Serializer, ExtraType.entries)
         check(DynamicRange.Serializer, DynamicRange.entries)
         check(LibraryKind.Serializer, LibraryKind.entries)
+        check(FolderKind.Serializer, FolderKind.entries)
         check(StreamKind.Serializer, StreamKind.entries)
         check(MarkerKind.Serializer, MarkerKind.entries)
         check(MarkerSource.Serializer, MarkerSource.entries)

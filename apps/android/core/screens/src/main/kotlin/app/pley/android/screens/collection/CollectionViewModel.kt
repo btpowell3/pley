@@ -15,7 +15,7 @@ import app.pley.android.data.valueOrNull
 import app.pley.android.model.CollectionDetail
 import app.pley.android.model.CollectionSort
 import app.pley.android.model.ItemKind
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.player.PlayQueue
 import app.pley.android.player.PlayRequest
 import app.pley.android.screens.PlayerLauncher
@@ -85,7 +85,8 @@ data class CollectionPage<T : Any>(
     val libraryId: Long,
     /** `null` while the libraries aren't known. */
     val libraryName: String?,
-    val kind: LibraryKind?,
+    /** What its library holds; `null` while the libraries aren't known. */
+    val libraryCategory: LibraryCategory?,
     /** What it holds and in which order, in words: its filter's ("Genre: Comedy", "Newest first"), else its order ("By release date"). */
     val noteTexts: List<UiText>,
     /** The server's addresses for its pictures, made absolute by the interface ([origin]). */
@@ -138,7 +139,7 @@ class CollectionViewModel<T : Any>(
         ) { loadable, libraries, origin ->
             loadable.map { detail ->
                 val library = libraries.firstOrNull { it.id == detail.libraryId }
-                page(detail, library?.name, library?.kind, origin)
+                page(detail, library?.name, library?.category, origin)
             }
         }
     }.flowOn(deps.compute)
@@ -178,9 +179,9 @@ class CollectionViewModel<T : Any>(
     @Volatile
     private var details: CollectionDetail? = null
 
-    private fun page(detail: CollectionDetail, libraryName: String?, kind: LibraryKind?, origin: String): CollectionPage<T> {
+    private fun page(detail: CollectionDetail, libraryName: String?, libraryCategory: LibraryCategory?, origin: String): CollectionPage<T> {
         details = detail
-        val movies = detail.items.any { it.kind == ItemKind.Movie } || (detail.items.isEmpty() && kind != LibraryKind.Shows)
+        val movies = detail.items.any { it.kind == ItemKind.Movie } || (detail.items.isEmpty() && libraryCategory != LibraryCategory.Shows)
         val filter = detail.smartFilter?.takeIf { it.isNotEmpty() }
         val noteTexts = filter?.let(SmartFilter::words) ?: listOfNotNull(sortNoteText(detail.sort))
         return CollectionPage(
@@ -194,7 +195,7 @@ class CollectionViewModel<T : Any>(
             count = detail.itemCount,
             libraryId = detail.libraryId,
             libraryName = libraryName,
-            kind = kind,
+            libraryCategory = libraryCategory,
             noteTexts = noteTexts,
             posterUrl = detail.posterUrl,
             backdropUrl = detail.backdropUrl,

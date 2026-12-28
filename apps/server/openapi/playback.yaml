@@ -22,7 +22,8 @@ paths:
 
         Errors to handle:
 
-        - `400` `bad_request`: this kind of title doesn't play, such as a show or an album
+        - `400` `bad_request`: this kind of title doesn't play, such as a show or an album, or its
+          file is damaged
         - `404` `not_found`: there is no such title or file, it has no file, or its file can't be
           read
         - `409` `video_not_converted`: see below

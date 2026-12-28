@@ -10,6 +10,20 @@ public struct LibraryKind: WireValue {
     public static let music = LibraryKind(rawValue: "music")
     /// Only given to a request that says it shows them (`X-Pley-Features: audiobooks`).
     public static let audiobooks = LibraryKind(rawValue: "audiobooks")
+    /// Movies and shows together. Never a library's `kind`, which stays the
+    /// one it was made as: `Library.category` tells.
+    public static let mixed = LibraryKind(rawValue: "mixed")
+}
+
+/// What a folder of a mixed library holds (docs/API.md, `folder_kinds`).
+public struct FolderKind: WireValue {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+
+    /// The server tells its movies from its shows.
+    public static let automatic = FolderKind(rawValue: "auto")
+    public static let movies = FolderKind(rawValue: "movies")
+    public static let shows = FolderKind(rawValue: "shows")
 }
 
 /// A library (docs/API.md, `Library`), as `GET /api/libraries` lists them
@@ -27,11 +41,19 @@ public struct Library: Codable, Hashable, Sendable, Identifiable {
     /// Its folders on the server: empty but for a sign-in that manages
     /// the server (docs/API.md, "What apps see").
     public var paths: [String]
-    /// Pley makes its collections from TMDB (a film library's).
+    /// Pley makes its collections from TMDB (a film or mixed library's).
     public var tmdbCollections: Bool
+    /// It holds movies and shows together; `nil` from a server older than mixed libraries.
+    public var mixed: Bool?
+    /// What each of a mixed library's `paths` holds, in their order.
+    public var folderKinds: [FolderKind]
+
+    /// What it holds, for its symbol and words: `mixed`, else its `kind`.
+    public var category: LibraryKind { mixed == true ? .mixed : kind }
 
     public init(id: Int, name: String, kind: LibraryKind, itemCount: Int = 0, scannedAt: Int? = nil,
-                scanning: Bool = false, paths: [String] = [], tmdbCollections: Bool = true) {
+                scanning: Bool = false, paths: [String] = [], tmdbCollections: Bool = true, mixed: Bool? = nil,
+                folderKinds: [FolderKind] = []) {
         self.id = id
         self.name = name
         self.kind = kind
@@ -40,6 +62,8 @@ public struct Library: Codable, Hashable, Sendable, Identifiable {
         self.scanning = scanning
         self.paths = paths
         self.tmdbCollections = tmdbCollections
+        self.mixed = mixed
+        self.folderKinds = folderKinds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -52,6 +76,8 @@ public struct Library: Codable, Hashable, Sendable, Identifiable {
         scanning = try c.value(.scanning, or: false)
         paths = try c.value(.paths, or: [])
         tmdbCollections = try c.value(.tmdbCollections, or: true)
+        mixed = try c.decodeIfPresent(Bool.self, forKey: .mixed)
+        folderKinds = try c.value(.folderKinds, or: [])
     }
 
     /// Without its folders: the libraries' list is saved on the device for
@@ -65,10 +91,11 @@ public struct Library: Codable, Hashable, Sendable, Identifiable {
         try c.encodeIfPresent(scannedAt, forKey: .scannedAt)
         try c.encode(scanning, forKey: .scanning)
         try c.encode(tmdbCollections, forKey: .tmdbCollections)
+        try c.encodeIfPresent(mixed, forKey: .mixed)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, kind, itemCount, scannedAt, scanning, paths, tmdbCollections
+        case id, name, kind, itemCount, scannedAt, scanning, paths, tmdbCollections, mixed, folderKinds
     }
 }
 

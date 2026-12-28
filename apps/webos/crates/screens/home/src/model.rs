@@ -4,12 +4,11 @@
 //! home.tsx`, `item-actions.ts`, `library.tsx`, `library-data.ts`, `kit/tile.tsx`, `kit/art.tsx`;
 //! Android's `HomeState.kt` and `TvLibraries.kt`). None of it draws, so all of it is tested here.
 
-use pley_base::Icon;
 use pley_core::format::{
     card_subtitle, episode_label, format_runtime, format_time_left, is_in_progress, progress_fraction, quality_badges,
     unwatched_count,
 };
-use pley_core::model::{Hub, ItemDetail, ItemKind, ItemSummary, Library, LibraryKind, LibrarySort};
+use pley_core::model::{Hub, ItemDetail, ItemKind, ItemSummary, Library, LibraryCategory, LibrarySort};
 use pley_i18n::t;
 use pley_kit::TileKind;
 use pley_shell::{LibraryTab, PlayRequest, Route};
@@ -426,28 +425,19 @@ pub fn marked(item: &ItemSummary, watched: bool) -> ItemSummary {
 }
 
 /// A library's line under its name (`libraryCount`, `HomeState.kt:225-233`): "412 movies",
-/// "38 shows · Scanning…", "120 artists", "40 books", "12 items" of a kind the app doesn't know.
+/// "38 shows · Scanning…", "120 artists", "40 books", "450 titles" of a mixed library, "12 items" of
+/// a kind the app doesn't know.
 pub fn library_count_line(library: &Library, scanning: bool) -> String {
     let n = library.item_count;
-    let base = match library.kind {
-        LibraryKind::Movies => t!("library.count.movies", count = n),
-        LibraryKind::Shows => t!("library.count.shows", count = n),
-        LibraryKind::Music => t!("library.count.artists", count = n),
-        LibraryKind::Audiobooks => t!("library.count.books", count = n),
-        LibraryKind::Unknown => t!("library.count.items", count = n),
+    let base = match library.category() {
+        LibraryCategory::Movies => t!("library.count.movies", count = n),
+        LibraryCategory::Shows => t!("library.count.shows", count = n),
+        LibraryCategory::Music => t!("library.count.artists", count = n),
+        LibraryCategory::Audiobooks => t!("library.count.books", count = n),
+        LibraryCategory::Mixed => t!("library.count.titles", count = n),
+        LibraryCategory::Unknown => t!("library.count.items", count = n),
     };
     if scanning { format!("{base} · {}", t!("library.libraries.scanning")) } else { base }
-}
-
-/// A library's icon by kind, as the rail draws it (`kindIcon`).
-pub fn kind_icon(kind: LibraryKind) -> Icon {
-    match kind {
-        LibraryKind::Movies => Icon::Clapperboard,
-        LibraryKind::Shows => Icon::Tv,
-        LibraryKind::Music => Icon::Music,
-        LibraryKind::Audiobooks => Icon::BookHeadphones,
-        LibraryKind::Unknown => Icon::Film,
-    }
 }
 
 /// `libraries` in the order of `ids`; those `ids` don't name come after, as they came
@@ -488,7 +478,7 @@ pub fn grid_step(at: usize, by: isize, count: usize, columns: usize) -> Option<u
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pley_core::model::UserState;
+    use pley_core::model::{LibraryKind, UserState};
 
     fn item(id: i64, kind: ItemKind, title: &str) -> ItemSummary {
         ItemSummary { id, kind, title: title.into(), ..ItemSummary::default() }
@@ -744,7 +734,8 @@ mod tests {
         assert_eq!(library_count_line(&library(2, LibraryKind::Shows, 38), true), "38 shows · Scanning…");
         assert_eq!(library_count_line(&library(3, LibraryKind::Music, 1), false), "1 artist");
         assert_eq!(library_count_line(&library(4, LibraryKind::Unknown, 12), false), "12 items");
-        assert_eq!(kind_icon(LibraryKind::Shows), Icon::Tv);
+        let mixed = Library { mixed: true, ..library(5, LibraryKind::Shows, 450) };
+        assert_eq!(library_count_line(&mixed, false), "450 titles");
     }
 
     #[test]
@@ -756,6 +747,8 @@ mod tests {
             assert_eq!(line(library(2, LibraryKind::Shows, 1), true), "1 série · Analyse…");
             assert_eq!(line(library(3, LibraryKind::Music, 0), false), "0 artiste");
             assert_eq!(line(library(4, LibraryKind::Movies, 2_000_000), false), "2\u{a0}000\u{a0}000 de films");
+            let mixed = Library { mixed: true, ..library(5, LibraryKind::Movies, 1) };
+            assert_eq!(line(mixed, false), "1 titre");
         });
         with_language(Language::Es, || {
             assert_eq!(line(library(1, LibraryKind::Movies, 1500), false), "1500 películas");

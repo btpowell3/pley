@@ -124,6 +124,8 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   page says its category under its name, unless it is Other. In Kodi's
   lists each category is a folder. A server from before categories (its
   `GET /api/collection-categories` answers 404) shows them in one grid.
+- **A [mixed library](CONFIGURATION.md#mixed-libraries)** has an icon of
+  its own, counts titles, and calls its Library tab Titles.
 - **Rows of collections:** a row's See all opens its collection. On Home,
   a row of collections of one title from several libraries opens them
   together, all their titles, with the libraries they come from under the

@@ -3,6 +3,7 @@
     <!-- A library's page on TV (apps/web/src/pages/LibraryPage.tsx, design spec §4.2). -->
     <string name="tv_library_tab_recommended">推薦</string>
     <string name="tv_library_tab_library">媒體庫</string>
+    <string name="tv_library_tab_titles">影片</string>
     <string name="tv_library_tab_collections">合集</string>
 
     <string name="tv_library_sort_title">標題</string>
@@ -42,6 +43,9 @@
     <plurals name="tv_library_count_shows">
         <item quantity="other">%s 部影集</item>
     </plurals>
+    <plurals name="tv_library_count_titles">
+        <item quantity="other">%s 部影片</item>
+    </plurals>
     <plurals name="tv_library_count_artists">
         <item quantity="other">%s 位藝人</item>
     </plurals>
@@ -50,6 +54,9 @@
     </plurals>
     <plurals name="tv_library_count_of_shows">
         <item quantity="other">%2$s 部影集中的 %1$s 部</item>
+    </plurals>
+    <plurals name="tv_library_count_of_titles">
+        <item quantity="other">%2$s 部影片中的 %1$s 部</item>
     </plurals>
     <plurals name="tv_library_count_of_artists">
         <item quantity="other">%2$s 位藝人中的 %1$s 位</item>

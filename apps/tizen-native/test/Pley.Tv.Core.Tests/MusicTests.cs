@@ -183,6 +183,11 @@ public class MusicPlayerTests
         scheduler.Advance(10_000);
         Assert.Equal("paused 10000", server.Last.Reports.Last());
         Assert.Equal(3, server.Last.Reports.Count);
+        // Playing on is said at once, and once.
+        p.Toggle();
+        p.Play();
+        Assert.Equal("playing 10000", server.Last.Reports.Last());
+        Assert.Equal(4, server.Last.Reports.Count);
     }
 
     [Fact]

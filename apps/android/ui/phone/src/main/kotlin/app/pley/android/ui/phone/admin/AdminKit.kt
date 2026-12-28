@@ -1,13 +1,18 @@
 package app.pley.android.ui.phone.admin
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -32,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
@@ -46,6 +52,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
+import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.admin.AdminDone
@@ -67,8 +74,8 @@ import app.pley.android.ui.phone.theme.LocalPhoneMetrics
  * "Managing the server"), with the account kit's groups and rows
  * (SettingsGroup, SettingsRow, SwitchRow, ChoiceSheet) and the kit's
  * dialogs and sheets: a page that reads the server ([AdminPage]), what a
- * value is typed into ([TextEntryDialog]), and the toasts of a page's
- * changes ([AdminEvents]).
+ * value is typed into ([TextEntryDialog]), what a choice may bring
+ * ([Caution]), and the toasts of a page's changes ([AdminEvents]).
  */
 
 /** How wide a page of managing the server's column grows, as Settings'. */
@@ -176,6 +183,25 @@ internal fun AdminEvents(model: AdminViewModel, said: (AdminDone) -> String? = {
     LaunchedEffect(model) { model.errors.collect(shell::report) }
     LaunchedEffect(model) {
         model.confirmations.collect { done -> said(done)?.let { shell.toasts.show(it) } }
+    }
+}
+
+/** What to know of a choice made in a form before it is saved: [text], with [more] under it. */
+@Composable
+internal fun Caution(text: String, modifier: Modifier = Modifier, more: String? = null) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(PleyShape.Card)
+            .background(PleyColors.Warning.copy(alpha = 0.08f))
+            .padding(16.dp),
+    ) {
+        Icon(PleyIcons.TriangleAlert, contentDescription = null, size = 18.dp, tint = PleyColors.Warning)
+        Spacer(Modifier.width(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = PleyColors.Fg)
+            if (more != null) Text(more, style = MaterialTheme.typography.bodySmall, color = PleyColors.Muted)
+        }
     }
 }
 

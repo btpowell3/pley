@@ -43,6 +43,12 @@ CONTENT = {
 }
 
 
+def library_kind(library: dict):
+    """What a library's words and icon go by: "mixed" for movies and shows
+    together, whose own kind doesn't say what is in it, else its kind."""
+    return "mixed" if library.get("mixed") else library.get("kind")
+
+
 def image(base: str, url, width: int):
     """The proxy's address of an image at `width` pixels, or None."""
     if not url:

@@ -29,6 +29,43 @@ struct LibrariesDecodingTests {
         #expect(Words.libraryCount(library) == "0 shows")
     }
 
+    @Test func aMixedLibraryIsItsOwnCategory() throws {
+        let mixed = try PleyJSON.decoder.decode(Library.self, from: Data(#"""
+            {"id": 9, "name": "Family", "kind": "shows", "mixed": true, "folder_kinds": ["movies", "auto"],
+             "paths": ["/a", "/b"], "item_count": 34}
+            """#.utf8))
+        #expect(mixed.category == .mixed && mixed.kind == .shows)
+        #expect(mixed.folderKinds == [.movies, .automatic])
+        #expect(Words.libraryCount(mixed) == "34 titles")
+        // The saved list keeps that it is mixed, and nothing of managing it.
+        let saved = try PleyJSON.decoder.decode(Library.self, from: PleyJSON.encoder.encode(mixed))
+        #expect(saved.category == .mixed && saved.paths.isEmpty && saved.folderKinds.isEmpty)
+        // An ordinary library, and an older server's, which doesn't say.
+        let films = try PleyJSON.decoder.decode(Library.self, from: Data(#"""
+            {"id": 1, "name": "Films", "kind": "movies", "mixed": false}
+            """#.utf8))
+        #expect(films.category == .movies && films.mixed == false)
+        let older = try PleyJSON.decoder.decode(Library.self, from: Data(#"""
+            {"id": 2, "name": "TV", "kind": "shows", "item_count": 3}
+            """#.utf8))
+        #expect(older.category == .shows && older.mixed == nil)
+        #expect(Words.libraryCount(older) == "3 shows")
+    }
+
+    @Test func aLibrarysFolderTypesAreSentOnlyForAMixedOne() throws {
+        func body(_ value: some Encodable) throws -> [String: Any] {
+            try JSONSerialization.jsonObject(with: PleyJSON.encoder.encode(value)) as? [String: Any] ?? [:]
+        }
+        let mixed = try body(NewLibrary(name: "Family", kind: .shows, paths: ["/a", "/b"],
+                                        folderKinds: [.movies, .automatic]))
+        #expect(mixed["folder_kinds"] as? [String] == ["movies", "auto"])
+        #expect(mixed["kind"] as? String == "shows")
+        #expect(try body(NewLibrary(name: "Films", kind: .movies, paths: ["/a"]))["folder_kinds"] == nil)
+        #expect(try body(LibraryChange(name: "Films", paths: ["/a"]))["folder_kinds"] == nil)
+        let change = try body(LibraryChange(paths: ["/a"], folderKinds: [.shows]))
+        #expect(change["folder_kinds"] as? [String] == ["shows"] && change["name"] == nil)
+    }
+
     @Test func aPageOfItemsAndTheFilters() throws {
         let page = try decode(LibraryItems.self, fixture: "libraries/items.json")
         #expect(page.total == 412)

@@ -328,6 +328,8 @@ pub(crate) struct Library {
     pub id: i64,
     pub name: String,
     pub kind: &'static str,
+    /// It holds both movies and shows; `kind` is then what it was made as.
+    pub mixed: bool,
     /// Always empty for apps.
     pub paths: Vec<String>,
     pub item_count: i64,

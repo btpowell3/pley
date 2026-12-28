@@ -73,7 +73,7 @@ import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.asString
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.home.LibrariesEvent
 import app.pley.android.screens.home.LibrariesState
@@ -101,7 +101,7 @@ import kotlinx.coroutines.launch
 /**
  * Every library (design spec §2.1): the rail shows the first six, and
  * "Libraries" opens this page. The page title, then a card per library in
- * the server's order: its kind's icon, its name, how much it holds, and
+ * the server's order: its icon, its name, how much it holds, and
  * "Scanning…" while the server scans it. Initial focus on the first card,
  * or on the one opened last when coming back.
  *
@@ -372,7 +372,7 @@ private fun LibraryCard(
         val count = entry.countText.asString()
         val line = if (entry.scanning) "$count · ${stringResource(R.string.tv_libraries_scanning)}" else count
         CardBody(
-            kindIcon(entry.library.kind),
+            libraryIcon(entry.library.category),
             entry.library.name,
             line,
             grip = if (!sorting) null else if (moving) PleyColors.AccentBright else content.copy(alpha = 0.6f),
@@ -454,13 +454,14 @@ private fun SortHint(text: Int) {
     }
 }
 
-/** A library's icon by kind, as the rail draws it. */
-internal fun kindIcon(kind: LibraryKind): PleyIcon = when (kind) {
-    LibraryKind.Movies -> PleyIcons.Clapperboard
-    LibraryKind.Shows -> PleyIcons.Tv
-    LibraryKind.Music -> PleyIcons.Music
-    LibraryKind.Audiobooks -> PleyIcons.BookHeadphones
-    LibraryKind.Unknown -> PleyIcons.Film
+/** A library's icon by what it holds, in the rail too. */
+internal fun libraryIcon(category: LibraryCategory): PleyIcon = when (category) {
+    LibraryCategory.Movies -> PleyIcons.Clapperboard
+    LibraryCategory.Shows -> PleyIcons.Tv
+    LibraryCategory.Mixed -> PleyIcons.LibraryBig
+    LibraryCategory.Music -> PleyIcons.Music
+    LibraryCategory.Audiobooks -> PleyIcons.BookHeadphones
+    LibraryCategory.Unknown -> PleyIcons.Film
 }
 
 /** Sort, and a library's card (+ its id). */

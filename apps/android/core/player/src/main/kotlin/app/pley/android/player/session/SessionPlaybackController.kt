@@ -992,8 +992,11 @@ class SessionPlaybackController(
                 struggle.reset()
                 if (was && !ended) report(ProgressState.Paused)
                 if (link?.status == EngineStatus.Ready) phase(PlayerPhase.Paused)
-            } else if (link?.status == EngineStatus.Ready) {
-                phase(PlayerPhase.Playing)
+            } else {
+                // At once, as a pause: the dashboard would show it paused until the next report, 10 s on.
+                // Not after an error, where nothing plays until it is tried again.
+                if (!was && !ended && ui.value.phase !is PlayerPhase.Error) report(ProgressState.Playing)
+                if (link?.status == EngineStatus.Ready) phase(PlayerPhase.Playing)
             }
         }
         // Played again, by anyone: the remote's pause is over. After the phase, so no screen sees it paused
@@ -1415,15 +1418,13 @@ class SessionPlaybackController(
     private fun obey(command: ServerEvent.PlayerCommand) {
         if (closed || stopped || away || ui.value.phase is PlayerPhase.Error) return
         when (command.command) {
-            Control.Play -> {
-                // Playing already: said again, so a remote a little behind settles.
-                if (!wantPlay.value || ended) {
-                    play()
-                    remoteNotice(texts.remotePlaying)
-                }
-                if (!ended) report(ProgressState.Playing)
+            // Playing and pausing report by themselves; said again when it does so already, so a remote a little behind settles.
+            Control.Play -> if (!wantPlay.value || ended) {
+                play()
+                remoteNotice(texts.remotePlaying)
+            } else {
+                report(ProgressState.Playing)
             }
-            // A pause reports by itself; paused already, it is said again.
             Control.Pause -> if (wantPlay.value) {
                 // Before the engine pauses: the screens see the pause as the remote's from its first moment.
                 // Only with an engine to pause: a pause that never came would make the next one the remote's.

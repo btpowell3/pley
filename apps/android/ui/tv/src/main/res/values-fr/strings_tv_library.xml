@@ -2,6 +2,7 @@
 <resources>
     <string name="tv_library_tab_recommended">Recommandations</string>
     <string name="tv_library_tab_library">Bibliothèque</string>
+    <string name="tv_library_tab_titles">Titres</string>
     <string name="tv_library_tab_collections">Collections</string>
 
     <string name="tv_library_sort_title">Titre</string>
@@ -44,6 +45,11 @@
         <item quantity="many">%1$s de séries</item>
         <item quantity="other">%1$s séries</item>
     </plurals>
+    <plurals name="tv_library_count_titles">
+        <item quantity="one">%s titre</item>
+        <item quantity="many">%s de titres</item>
+        <item quantity="other">%s titres</item>
+    </plurals>
     <plurals name="tv_library_count_artists">
         <item quantity="one">%1$s artiste</item>
         <item quantity="many">%1$s d’artistes</item>
@@ -58,6 +64,11 @@
         <item quantity="one">%1$s sur %2$s série</item>
         <item quantity="many">%1$s sur %2$s de séries</item>
         <item quantity="other">%1$s sur %2$s séries</item>
+    </plurals>
+    <plurals name="tv_library_count_of_titles">
+        <item quantity="one">%1$s sur %2$s titre</item>
+        <item quantity="many">%1$s sur %2$s de titres</item>
+        <item quantity="other">%1$s sur %2$s titres</item>
     </plurals>
     <plurals name="tv_library_count_of_artists">
         <item quantity="one">%1$s sur %2$s artiste</item>

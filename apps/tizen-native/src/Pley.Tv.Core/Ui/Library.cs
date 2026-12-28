@@ -448,6 +448,9 @@ public sealed record LibraryState
     /// <summary>"movies", "shows" or "music", once known.</summary>
     public string? Kind => Library?.Kind;
 
+    /// <summary>What the page's words go by (<see cref="Library.Category"/>), once known.</summary>
+    public string? Category => Library?.Category;
+
     /// <summary>The listing is narrowed by a filter.</summary>
     public bool Filtered => Params.Filtered;
 

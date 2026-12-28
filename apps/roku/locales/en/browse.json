@@ -86,6 +86,7 @@
     "tabs": {
       "recommended": "Recommended",
       "library": "Library",
+      "mixed": "Titles",
       "collections": "Collections"
     },
     "sorts": {

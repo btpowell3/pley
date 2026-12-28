@@ -41,6 +41,7 @@
     "tabs": {
       "recommended": "Recommandations",
       "library": "Bibliothèque",
+      "mixed": "Titres",
       "collections": "Collections"
     },
     "missing": "Cette bibliothèque est introuvable",
@@ -90,7 +91,10 @@
       "shows_other": "{{shown, number}} sur {{count, number}} séries",
       "artists_one": "{{shown, number}} sur {{count, number}} artiste",
       "artists_many": "{{shown, number}} sur {{count, number}} d’artistes",
-      "artists_other": "{{shown, number}} sur {{count, number}} artistes"
+      "artists_other": "{{shown, number}} sur {{count, number}} artistes",
+      "titles_one": "{{shown, number}} sur {{count, number}} titre",
+      "titles_many": "{{shown, number}} sur {{count, number}} de titres",
+      "titles_other": "{{shown, number}} sur {{count, number}} titres"
     },
     "bitrateUnknown": "Débit inconnu",
     "jumpTo": "Aller à une lettre : {{letter}}",

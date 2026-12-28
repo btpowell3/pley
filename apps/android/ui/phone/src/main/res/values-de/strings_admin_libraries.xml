@@ -11,6 +11,10 @@
         <item quantity="one">%1$,d Serie</item>
         <item quantity="other">%1$,d Serien</item>
     </plurals>
+    <plurals name="admin_libraries_items_titles">
+        <item quantity="one">%1$,d Titel</item>
+        <item quantity="other">%1$,d Titel</item>
+    </plurals>
     <plurals name="admin_libraries_items_music">
         <item quantity="one">%1$,d Künstler</item>
         <item quantity="other">%1$,d Künstler</item>
@@ -37,9 +41,14 @@
     <string name="admin_libraries_kind_movies">Filme</string>
     <string name="admin_libraries_kind_shows">Serien</string>
     <string name="admin_libraries_kind_music">Musik</string>
+    <string name="admin_libraries_kind_mixed">Gemischt</string>
     <string name="admin_libraries_layout_movies">Filmname (Jahr)/Filmname (Jahr).mkv</string>
     <string name="admin_libraries_layout_shows">Serienname/Season 01/Serienname - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Künstler/Album/01 - Titel.flac</string>
+    <string name="admin_libraries_layout_mixed">Filme und Serien im selben Ordner automatisch erkennen oder für jeden Ordner einen Typ wählen.</string>
+    <string name="admin_libraries_mixed_hint">Vereint Filme und Serien in einer Mediathek.</string>
+    <string name="admin_libraries_mixed_warning">Gemischte Mediatheken können zu Problemen bei der Erkennung und bei der Zuordnung von Metadaten führen.</string>
+    <string name="admin_libraries_mixed_for_good">Nach dem Speichern lässt sich das nicht rückgängig machen.</string>
     <string name="admin_libraries_default_movies">Filme</string>
     <string name="admin_libraries_default_shows">Serien</string>
     <string name="admin_libraries_default_music">Musik</string>
@@ -53,6 +62,7 @@
     <string name="admin_libraries_name">Name</string>
     <string name="admin_libraries_folders">Ordner</string>
     <string name="admin_libraries_browse">Durchsuchen…</string>
+    <string name="admin_libraries_folder_auto">Automatisch</string>
     <string name="admin_libraries_remove_path">%1$s entfernen</string>
     <string name="admin_libraries_type_path">…oder gib einen Ordnerpfad ein</string>
     <string name="admin_libraries_folder_path">Ordnerpfad</string>

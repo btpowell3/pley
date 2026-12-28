@@ -10,9 +10,12 @@ function libTabs(kind as string) as object
     return ["recommended", "library", "collections"]
 end function
 
-function libTabLabel(which as string) as string
+' A tab's name in a library of category (Content.brs's contentCategory): a
+' mixed one's Library tab is Titles.
+function libTabLabel(which as string, category as string) as string
     if which = "recommended" then return t("browse.library.tabs.recommended")
     if which = "collections" then return t("browse.library.tabs.collections")
+    if category = "mixed" then return t("browse.library.tabs.mixed")
     return t("browse.library.tabs.library")
 end function
 

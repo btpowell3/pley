@@ -307,6 +307,97 @@ mod tests {
         db.close().await;
     }
 
+    /// Files are rebuilt to be each library's own (0098): every one stays as
+    /// it was, with its id and what belongs to it.
+    #[tokio::test]
+    async fn files_stay_as_they_were_as_each_library_gets_its_own() {
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let older = dir.path().join("older");
+        std::fs::create_dir(&older).unwrap();
+        for entry in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/migrations")).unwrap().flatten() {
+            if entry.file_name().to_string_lossy().as_ref() < "0098" {
+                std::fs::copy(entry.path(), older.join(entry.file_name())).unwrap();
+            }
+        }
+        let options = SqliteConnectOptions::new().filename(&path).create_if_missing(true).foreign_keys(true);
+        let pool = SqlitePool::connect_with(options).await.unwrap();
+        Migrator::new(older.as_path()).await.unwrap().run(&pool).await.unwrap();
+        for sql in [
+            "INSERT INTO libraries (id, name, kind, created_at) VALUES (1, 'Films', 'movies', 0), (2, 'Kids', 'movies', 0)",
+            "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
+             VALUES (10, 1, 'movie', 'a', 'A', 'a', 0, 0), (20, 2, 'movie', 'a', 'A', 'a', 0, 0)",
+            // Every column with a value of its own, then none that can be left out. File 9 was deleted: the
+            // next one made is 10 still.
+            "INSERT INTO media_files VALUES (3, 10, 1, '/m/a.mkv', 5, 6, 'mkv', 7, 8, 9, 10, 'hevc', 'aac', '{\"x\":1}',
+                                             '[{\"path\":\"/m/a.srt\"}]', 1, 11, 12, 'print', 'hdr10', 13, 'key', 14)",
+            "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, added_at, updated_at)
+             VALUES (4, 10, 1, '/m/b.mkv', 1, 2, 3, 4), (9, 10, 1, '/m/c.mkv', 1, 2, 3, 4)",
+            "DELETE FROM media_files WHERE id = 9",
+            "INSERT INTO markers (file_id, kind, start_ms, end_ms, source, created_at) VALUES (3, 'intro', 1, 2, 'chapter', 0)",
+            "INSERT INTO marker_analysis (file_id, version, size, mtime, analyzed_at) VALUES (3, 1, 5, 6, 0)",
+            "INSERT INTO added_subtitles (file_id, idx, codec, source, added_at) VALUES (3, 9000, 'subrip', 'upload', 0)",
+            "INSERT INTO introdb_lookups (file_id, episode, fetched_at, status) VALUES (3, 'e', 0, 'none')",
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        // Every column of every row, as SQL writes it; the columns; the indexes and triggers.
+        async fn all(
+            pool: &SqlitePool,
+        ) -> (Vec<String>, Vec<(String, String, bool, Option<String>)>, Vec<(String, String)>) {
+            let columns: Vec<(String, String, bool, Option<String>)> =
+                sqlx::query_as("SELECT name, type, \"notnull\", dflt_value FROM pragma_table_info('media_files')")
+                    .fetch_all(pool)
+                    .await
+                    .unwrap();
+            let quoted: Vec<String> = columns.iter().map(|(name, ..)| format!("quote({name})")).collect();
+            let sql = format!("SELECT {} FROM media_files ORDER BY id", quoted.join(" || ',' || "));
+            let rows = sqlx::query_scalar(sqlx::AssertSqlSafe(sql)).fetch_all(pool).await.unwrap();
+            let made = sqlx::query_as(
+                "SELECT name, sql FROM sqlite_master WHERE tbl_name = 'media_files' AND type <> 'table' AND sql IS NOT NULL
+                 ORDER BY name",
+            );
+            (rows, columns, made.fetch_all(pool).await.unwrap())
+        }
+        let before = all(&pool).await;
+        assert_eq!((before.0.len(), before.2.len()), (2, 5), "{before:?}");
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        assert_eq!(all(&db.write).await, before);
+        let belongs = async || -> (i64, i64, i64, i64) {
+            sqlx::query_as(
+                "SELECT (SELECT COUNT(*) FROM markers), (SELECT COUNT(*) FROM marker_analysis),
+                        (SELECT COUNT(*) FROM added_subtitles), (SELECT COUNT(*) FROM introdb_lookups)",
+            )
+            .fetch_one(&db.read)
+            .await
+            .unwrap()
+        };
+        assert_eq!(belongs().await, (1, 1, 1, 1));
+        let broken = sqlx::query("PRAGMA foreign_key_check").fetch_all(&db.write).await.unwrap();
+        assert!(broken.is_empty());
+
+        // The other library may have the same file, once, under the next id never given.
+        let add = async |item: i64, library: i64| {
+            sqlx::query_scalar::<_, i64>(
+                "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, added_at, updated_at)
+                 VALUES ((SELECT last + 1 FROM file_ids), ?, ?, '/m/a.mkv', 5, 6, 0, 0) RETURNING id",
+            )
+            .bind(item)
+            .bind(library)
+            .fetch_one(&db.write)
+            .await
+        };
+        assert_eq!(add(20, 2).await.unwrap(), 10);
+        assert!(add(20, 2).await.is_err() && add(10, 1).await.is_err(), "once in each library");
+        // A library's files still go with it, and what belongs to them.
+        sqlx::query("DELETE FROM libraries WHERE id = 1").execute(&db.write).await.unwrap();
+        let left: Vec<i64> = sqlx::query_scalar("SELECT id FROM media_files").fetch_all(&db.read).await.unwrap();
+        assert_eq!((left, belongs().await), (vec![10], (0, 0, 0, 0)));
+        db.close().await;
+    }
+
     #[tokio::test]
     async fn databases_are_backed_up_before_an_upgrade_and_only_then() {
         let dir = crate::testing::tempdir();

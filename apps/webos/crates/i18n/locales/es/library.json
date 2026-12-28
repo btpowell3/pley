@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Recomendado",
     "library": "Biblioteca",
+    "mixed": "Títulos",
     "collections": "Colecciones"
   },
   "sorts": {
@@ -85,7 +86,10 @@
     "artists_other": "{{shown, number}} de {{count, number}} artistas",
     "books_one": "{{shown, number}} de {{count, number}} libro",
     "books_many": "{{shown, number}} de {{count, number}} libros",
-    "books_other": "{{shown, number}} de {{count, number}} libros"
+    "books_other": "{{shown, number}} de {{count, number}} libros",
+    "titles_one": "{{shown, number}} de {{count, number}} título",
+    "titles_many": "{{shown, number}} de {{count, number}} títulos",
+    "titles_other": "{{shown, number}} de {{count, number}} títulos"
   },
   "messages": {
     "offline": "No se puede conectar con tu servidor",

@@ -73,11 +73,11 @@ public enum RailSlot
     Settings,
 }
 
-/// <summary>One rail entry: where it goes, and for a library its name and kind.</summary>
+/// <summary>One rail entry: where it goes, and for a library its name and category.</summary>
 /// <param name="Id">Stable across library changes: "home", "library:3", "settings".</param>
 /// <param name="Name">A library's name, as the server has it; the other slots have their own words.</param>
 /// <param name="Requests">The way into requests: whose requests it leads to (the managers' Requests), and the number that waits there.</param>
-public sealed record RailItem(string Id, RailSlot Slot, PageKey Key, string? Name = null, string? LibraryKind = null, RequestsEntry? Requests = null)
+public sealed record RailItem(string Id, RailSlot Slot, PageKey Key, string? Name = null, string? LibraryCategory = null, RequestsEntry? Requests = null)
 {
     /// <summary>The entry's icon, by Lucide's name.</summary>
     public string Icon => Slot switch
@@ -87,13 +87,7 @@ public sealed record RailItem(string Id, RailSlot Slot, PageKey Key, string? Nam
         RailSlot.Discover => "compass",
         RailSlot.Requests => "list-video",
         RailSlot.LiveTv => "tv-minimal",
-        RailSlot.Library => LibraryKind switch
-        {
-            "movies" => "clapperboard",
-            "shows" => "tv",
-            "music" => "music",
-            _ => "film",
-        },
+        RailSlot.Library => LibraryText.LibraryIcon(LibraryCategory),
         RailSlot.Libraries => "layers",
         RailSlot.Playlists => "list-music",
         RailSlot.Collections => "layers",
@@ -170,7 +164,7 @@ public static class Rail
         if (requests != null) items.Add(requests);
         if (liveTv) items.Add(LiveTvItem);
         foreach (var library in libraries.Take(MaxLibraries))
-            items.Add(new RailItem($"library:{library.Id}", RailSlot.Library, new PageKey.Library(library.Id), library.Name, library.Kind));
+            items.Add(new RailItem($"library:{library.Id}", RailSlot.Library, new PageKey.Library(library.Id), library.Name, library.Category));
         if (libraries.Count > MaxLibraries) items.Add(LibrariesItem);
         items.Add(new RailItem("playlists", RailSlot.Playlists, new PageKey.Playlists()));
         if (libraries.Count <= MaxLibraries)

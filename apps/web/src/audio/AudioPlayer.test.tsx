@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useServerEvents } from "@/api/events";
@@ -147,15 +147,28 @@ describe("AudioPlayer obeying the remote", () => {
     expect(requests.slice(before)).toEqual([]);
   });
 
-  it("pauses and plays, and says it plays again at once", async () => {
-    const { requests, setPaused } = await playing();
+  it("pauses and plays, and says once and at once that it plays again", async () => {
+    const { requests, audio, setPaused } = await playing();
     send(command("pause"));
     expect(media.pause).toHaveBeenCalledTimes(1);
+    fireEvent.pause(audio);
+    await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ state: "paused" }));
 
     setPaused(true);
+    const before = reports(requests).length;
+    // The browser says that it plays, as for a Play pressed here.
+    media.play.mockImplementationOnce(() => Promise.resolve(void fireEvent.play(audio)));
     send(command("play"));
     expect(media.play).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ state: "playing", session_id: "t1" }));
+    await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "playing", session_id: "t1" }]));
+  });
+
+  it("says at once that it is paused and plays on here", async () => {
+    const { requests, audio } = await playing();
+    const before = reports(requests).length;
+    fireEvent.pause(audio);
+    fireEvent.play(audio);
+    await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "paused" }, { state: "playing", session_id: "t1" }]));
   });
 
   it("says again that it plays, or is paused, when told so already, so a remote a little behind settles", async () => {

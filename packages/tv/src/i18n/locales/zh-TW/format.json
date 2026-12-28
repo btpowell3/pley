@@ -32,7 +32,7 @@
     "shows_other": "{{count, number}} 部影集",
     "artists_other": "{{count, number}} 位藝人",
     "items_other": "{{count, number}} 項",
-    "titles_other": "{{count, number}} 個標題",
+    "titles_other": "{{count, number}} 部影片",
     "collections_other": "{{count, number}} 個合集"
   },
   "duration": {

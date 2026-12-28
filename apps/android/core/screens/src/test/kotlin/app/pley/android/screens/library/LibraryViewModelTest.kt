@@ -12,6 +12,7 @@ import app.pley.android.model.DynamicRangeFilter
 import app.pley.android.model.Hub
 import app.pley.android.model.Hubs
 import app.pley.android.model.Library
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibraryFilters
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.LibrarySort
@@ -46,6 +47,7 @@ class LibraryViewModelTest {
     private val libraries = FakeLibraries(
         Library(1, "Movies", LibraryKind.Movies),
         Library(2, "Music", LibraryKind.Music),
+        Library(4, "Documentaries", LibraryKind.Shows, mixed = true),
     )
     private val items = FakeLibraryItems()
     private val hubs = FakeHubs()
@@ -503,6 +505,20 @@ class LibraryViewModelTest {
         assertEquals(LibraryParams(), state.params)
         assertEquals(byTitle, items.asked.last())
         assertEquals(PleyKey.Artist(5), state.opens(5))
+        job.cancel()
+    }
+
+    @Test
+    fun aMixedLibraryHasTheTabsOfOtherVideoLibrariesAndItsOwnWords() = runTest(dispatcher) {
+        collections.lists.value = mapOf(4L to listOf(CollectionSummary(9, 4, "Coast", itemCount = 4)))
+        val vm = viewModel(libraryId = 4, tab = LibraryTab.Collections)
+        val job = launch { vm.state.collect {} }
+        advanceUntilIdle()
+        val state = vm.state.value
+        assertEquals(LibraryCategory.Mixed, state.category)
+        assertEquals(LibraryTab.entries, state.tabs)
+        assertEquals("4 mixed", state.collections.valueOrNull!!.groups.single().collections.single().tile.subtitle)
+        assertEquals(PleyKey.Item(5), state.opens(5))
         job.cancel()
     }
 

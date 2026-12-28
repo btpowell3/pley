@@ -61,6 +61,7 @@ pub const ALL: &[Icon] = &[
     Icon::Info,
     Icon::Languages,
     Icon::Layers,
+    Icon::LibraryBig,
     Icon::List,
     Icon::ListMusic,
     Icon::ListOrdered,
@@ -421,7 +422,7 @@ mod tests {
         for icon in ALL {
             assert!(seen.insert(*icon), "{icon:?} twice");
         }
-        assert_eq!(ALL.len(), 102);
+        assert_eq!(ALL.len(), 103);
     }
 
     #[test]

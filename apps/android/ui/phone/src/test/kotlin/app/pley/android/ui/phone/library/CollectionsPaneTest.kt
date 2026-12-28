@@ -19,7 +19,7 @@ import app.pley.android.designsystem.tile.rememberSkeleton
 import app.pley.android.model.CategoryRef
 import app.pley.android.model.CollectionCategory
 import app.pley.android.model.CollectionSummary
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.screens.Navigator
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.collection.CategoryChoice
@@ -71,14 +71,14 @@ class CollectionsPaneTest {
         val boxSets = CategoryRef(2, "box_sets", "Box sets")
         val collections = (1..24).map { n -> CollectionSummary(n.toLong(), 1, "Shelf %02d".format(n), category = other, itemCount = 2) } +
             (25..48).map { n -> CollectionSummary(n.toLong(), 1, "Saga %02d".format(n), category = boxSets, itemCount = 2) }
-        val shown = collections.map { it.tile(tiles.collection(it, LibraryKind.Movies, "")) }
+        val shown = collections.map { it.tile(tiles.collection(it, LibraryCategory.Movies, "")) }
         val categories = listOf(CollectionCategory(3, "other", "Other"), CollectionCategory(2, "box_sets", "Box sets"))
         var chosen by mutableStateOf<CategoryChoice>(CategoryChoice.All)
         compose.setContent {
             Page {
                 CollectionsPane(
                     collections = Loadable.Ready(CollectionsView.of(shown, categories, chosen), fresh = true),
-                    kind = LibraryKind.Movies,
+                    library = LibraryCategory.Movies,
                     onRetry = {},
                     skeleton = rememberSkeleton(animated = false),
                     filters = CollectionFilters(category = { chosen = it }, clear = { chosen = CategoryChoice.All }),

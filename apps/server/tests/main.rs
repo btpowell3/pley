@@ -62,6 +62,7 @@ mod remote_control;
 mod requests;
 mod scan_changes;
 mod settings_caps;
+mod shared_folders;
 mod smart_collections;
 mod stop_session;
 mod strm;

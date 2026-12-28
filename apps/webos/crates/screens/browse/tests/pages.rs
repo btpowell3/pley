@@ -289,6 +289,23 @@ fn a_library_of_audiobooks_recommends_the_books_being_heard_which_can_leave() {
 }
 
 #[test]
+fn a_mixed_library_counts_titles_and_calls_its_library_tab_that() {
+    let mut app = TestApp::start_with_mixed();
+    app.open(Route::Library { id: ids::MOVIES, tab: Some(LibraryTab::Library), sort: None });
+    assert!(app.until(|a| a.shows("1,800 titles")), "movies and shows are counted together");
+    let tabs: Vec<&str> =
+        app.list.texts().filter(|t| ["Recommended", "Library", "Titles", "Collections"].contains(t)).collect();
+    assert_eq!(tabs, ["Recommended", "Titles", "Collections"]);
+    // Filtered, they still are.
+    press(&mut app, &[Key::Up, Key::Right, Key::Right, Key::Ok]);
+    assert!(app.until(|a| a.shows_part(" of 1,800 titles")));
+    // So are a collection's.
+    app.open(Route::Library { id: ids::MOVIES, tab: Some(LibraryTab::Collections), sort: None });
+    assert!(app.until(|a| a.shows("Comedies of the 1990s")));
+    assert!(app.shows_part(" titles") && !app.shows_part(" movies"));
+}
+
+#[test]
 fn a_library_opens_on_recommended_then_on_the_tab_it_was_left_on() {
     let mut app = TestApp::start();
     let movies = Route::Library { id: ids::MOVIES, tab: None, sort: None };

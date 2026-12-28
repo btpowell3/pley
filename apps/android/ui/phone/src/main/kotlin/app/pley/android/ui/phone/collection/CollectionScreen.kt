@@ -70,7 +70,7 @@ import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.designsystem.tile.TileStyle
 import app.pley.android.designsystem.tile.rememberSkeleton
 import app.pley.android.designsystem.tile.skeleton
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.collection.CollectionDeps
 import app.pley.android.screens.collection.CollectionEvent
@@ -89,6 +89,7 @@ import app.pley.android.ui.phone.kit.rememberItemGridState
 import app.pley.android.ui.phone.library.EqualCells
 import app.pley.android.ui.phone.library.cellWidth
 import app.pley.android.ui.phone.library.count
+import app.pley.android.ui.phone.library.itemsPlural
 import app.pley.android.ui.phone.library.libraryColumns
 import app.pley.android.ui.phone.library.rememberPhoneTiles
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
@@ -257,8 +258,7 @@ private fun Header(page: CollectionPage<ArtworkTileModel>?, vm: CollectionViewMo
                 modifier = Modifier.semantics { heading() },
             )
             Spacer(Modifier.height(8.dp))
-            val noun = if (page.kind == LibraryKind.Shows) R.plurals.library_count_shows else R.plurals.library_count_movies
-            val parts = listOfNotNull(count(resources, noun, page.count), page.libraryName) + page.noteTexts.map { it.resolve(resources) }
+            val parts = listOfNotNull(count(resources, itemsPlural(page.libraryCategory), page.count), page.libraryName) + page.noteTexts.map { it.resolve(resources) }
             Text(
                 parts.joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium,
@@ -287,7 +287,13 @@ private fun Header(page: CollectionPage<ArtworkTileModel>?, vm: CollectionViewMo
             }
             Spacer(Modifier.height(28.dp))
             Text(
-                stringResource(if (page.kind == LibraryKind.Shows) R.string.collection_shows else R.string.collection_movies),
+                stringResource(
+                    when (page.libraryCategory) {
+                        LibraryCategory.Shows -> R.string.collection_shows
+                        LibraryCategory.Mixed -> R.string.library_tab_titles
+                        else -> R.string.collection_movies
+                    },
+                ),
                 style = MaterialTheme.typography.titleLarge,
                 color = PleyColors.Fg,
                 modifier = Modifier.semantics { heading() },

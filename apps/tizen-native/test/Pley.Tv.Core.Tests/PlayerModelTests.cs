@@ -46,6 +46,9 @@ public class PlayerModelTests
         Assert.Equal(2, h.Source.Reports.Count);
         h.Play(1_000);
         Assert.Equal(3, h.Source.Reports.Count);
+        // Played again, it says so at once.
+        h.Model.Play();
+        Assert.Equal((4, "playing"), (h.Source.Reports.Count, h.Source.Reports.Last().State));
         h.Model.Close();
         Assert.Equal(("stopped", "s1"), (h.Source.Reports.Last().State, h.Source.Reports.Last().Session));
         Assert.Equal(new[] { "s1" }, h.Source.Stopped);
@@ -606,6 +609,11 @@ public class PlayerModelTests
         h.Source.Answer = _ => FakePlayerSource.Stream(10);
         h.Engine.Fail(new EngineError.Unsupported("audio", Audio: true, Container: false));
         Assert.Equal(PlayerPhase.Error(SessionText.ErrorUnplayable, canRetry: false), h.State.Phase);
+        // Nothing plays there, whatever is pressed.
+        h.Source.Reports.Clear();
+        h.Model.Pause();
+        h.Model.Play();
+        Assert.DoesNotContain(h.Source.Reports, r => r.State == "playing");
     }
 
     [Fact]

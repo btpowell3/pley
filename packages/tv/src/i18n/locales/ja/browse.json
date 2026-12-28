@@ -41,6 +41,7 @@
     "tabs": {
       "recommended": "おすすめ",
       "library": "ライブラリ",
+      "mixed": "作品",
       "collections": "コレクション"
     },
     "missing": "このライブラリはありません",
@@ -84,7 +85,8 @@
     "countOf": {
       "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
       "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
-      "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト"
+      "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト",
+      "titles_other": "{{count, number}}件中{{shown, number}}件の作品"
     },
     "bitrateUnknown": "ビットレート不明",
     "jumpTo": "文字へ移動：{{letter}}",

@@ -6,7 +6,8 @@ import SwiftUI
 /// A library's page for the sofa: its name (a menu of the other movie and
 /// show libraries, which switches to the one chosen, then Edit order,
 /// which opens Libraries to put them in order) and Recommended,
-/// Library and Collections (not for music) across the top. Recommended has the rows of
+/// Library (Titles in a mixed library) and Collections (not for music)
+/// across the top. Recommended has the rows of
 /// collections administrators put there. On Library a row of Artists and
 /// Albums (in a music library), Sort, the order, Filter (watched, genre,
 /// year, resolution and dynamic range; with Clear while filtered) and, at
@@ -69,7 +70,7 @@ struct LibraryView: View {
                 if model.tabs.count > 1 {
                     ForEach(model.tabs, id: \.self) { tab in
                         Button { choose(tab) } label: {
-                            Text(tab.title)
+                            Text(model.title(of: tab))
                         }
                         .buttonStyle(.pleyTab(selected: model.params.tab == tab))
                         .focused($tabFocus, equals: tab)

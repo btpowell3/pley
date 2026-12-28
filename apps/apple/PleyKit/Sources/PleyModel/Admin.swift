@@ -653,31 +653,39 @@ public struct StorageCleanReport: Codable, Hashable, Sendable {
 // MARK: Libraries
 
 /// `POST /api/libraries`: a new library, scanned at once; `tmdbCollections`
-/// only matters to a film library.
+/// only matters to a film or mixed library. `folderKinds`, what each of
+/// `paths` holds, makes a mixed one; left out when `nil`.
 public struct NewLibrary: Encodable, Hashable, Sendable {
     public var name: String
     public var kind: LibraryKind
     public var paths: [String]
+    public var folderKinds: [FolderKind]?
     public var tmdbCollections: Bool
 
-    public init(name: String, kind: LibraryKind, paths: [String], tmdbCollections: Bool = true) {
+    public init(name: String, kind: LibraryKind, paths: [String], folderKinds: [FolderKind]? = nil,
+                tmdbCollections: Bool = true) {
         self.name = name
         self.kind = kind
         self.paths = paths
+        self.folderKinds = folderKinds
         self.tmdbCollections = tmdbCollections
     }
 }
 
-/// `PATCH /api/libraries/{id}`: its name, folders and whether Pley makes
-/// its collections from TMDB, each left out when `nil`.
+/// `PATCH /api/libraries/{id}`: its name, folders, what each folder of a
+/// mixed library holds and whether Pley makes its collections from TMDB,
+/// each left out when `nil`.
 public struct LibraryChange: Encodable, Hashable, Sendable {
     public var name: String?
     public var paths: [String]?
+    public var folderKinds: [FolderKind]?
     public var tmdbCollections: Bool?
 
-    public init(name: String? = nil, paths: [String]? = nil, tmdbCollections: Bool? = nil) {
+    public init(name: String? = nil, paths: [String]? = nil, folderKinds: [FolderKind]? = nil,
+                tmdbCollections: Bool? = nil) {
         self.name = name
         self.paths = paths
+        self.folderKinds = folderKinds
         self.tmdbCollections = tmdbCollections
     }
 }

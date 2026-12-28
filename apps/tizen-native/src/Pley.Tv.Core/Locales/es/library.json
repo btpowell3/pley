@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Recomendado",
     "library": "Biblioteca",
+    "mixed": "Títulos",
     "collections": "Colecciones"
   },
   "sorts": {
@@ -54,6 +55,9 @@
     "shows_one": "{{count, number}} serie",
     "shows_many": "{{count, number}} series",
     "shows_other": "{{count, number}} series",
+    "titles_one": "{{count, number}} título",
+    "titles_many": "{{count, number}} títulos",
+    "titles_other": "{{count, number}} títulos",
     "artists_one": "{{count, number}} artista",
     "artists_many": "{{count, number}} artistas",
     "artists_other": "{{count, number}} artistas",
@@ -71,6 +75,9 @@
     "shows_one": "{{shown, number}} de {{count, number}} serie",
     "shows_many": "{{shown, number}} de {{count, number}} series",
     "shows_other": "{{shown, number}} de {{count, number}} series",
+    "titles_one": "{{shown, number}} de {{count, number}} título",
+    "titles_many": "{{shown, number}} de {{count, number}} títulos",
+    "titles_other": "{{shown, number}} de {{count, number}} títulos",
     "artists_one": "{{shown, number}} de {{count, number}} artista",
     "artists_many": "{{shown, number}} de {{count, number}} artistas",
     "artists_other": "{{shown, number}} de {{count, number}} artistas"

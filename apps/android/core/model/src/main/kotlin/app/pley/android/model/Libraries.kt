@@ -21,6 +21,44 @@ enum class LibraryKind(override val wire: String) : WireEnum {
 }
 
 /**
+ * How a folder of a mixed library is read (`FolderKind` there): films, shows,
+ * or by its file names. A kind this app doesn't know is read as [Auto].
+ */
+@Serializable(with = FolderKind.Serializer::class)
+enum class FolderKind(override val wire: String) : WireEnum {
+    Auto("auto"),
+    Movies("movies"),
+    Shows("shows"),
+    ;
+
+    object Serializer : LenientEnumSerializer<FolderKind>("FolderKind", FolderKind.entries, FolderKind.Auto)
+}
+
+/**
+ * What a library is to the person looking at it ([Library.category]): its
+ * kind, but for a mixed one, which holds movies and shows whatever its kind
+ * says. Icons, counts and words go by this, never by the kind.
+ */
+enum class LibraryCategory {
+    Movies,
+    Shows,
+    Mixed,
+    Music,
+    Audiobooks,
+    Unknown,
+}
+
+/** What a library of this kind is while it isn't a mixed one. */
+val LibraryKind.category: LibraryCategory
+    get() = when (this) {
+        LibraryKind.Movies -> LibraryCategory.Movies
+        LibraryKind.Shows -> LibraryCategory.Shows
+        LibraryKind.Music -> LibraryCategory.Music
+        LibraryKind.Audiobooks -> LibraryCategory.Audiobooks
+        LibraryKind.Unknown -> LibraryCategory.Unknown
+    }
+
+/**
  * A library: GET /api/libraries (in the profile's own order, else the one
  * administrators chose) and GET /api/libraries/{id}
  * (apps/server/src/api/libraries.rs, `LibraryDto`). Times are unix seconds.
@@ -44,7 +82,16 @@ data class Library(
      * say, and always makes them.
      */
     val tmdbCollections: Boolean = true,
-)
+    /**
+     * It holds movies and TV shows together, and its [kind] says nothing of
+     * what is in it. `null` from an older server, which has none.
+     */
+    val mixed: Boolean? = null,
+    /** How each of a mixed library's [paths] is read, in their order: given, and kept from the device, with them. */
+    val folderKinds: List<FolderKind> = emptyList(),
+) {
+    val category: LibraryCategory get() = if (mixed == true) LibraryCategory.Mixed else kind.category
+}
 
 /** `{ ids }`: the body of PUT /api/me/libraries/order, every library the profile may open once, in its order. */
 @Serializable

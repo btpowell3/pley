@@ -31,7 +31,10 @@
     "showsOf_other": "{{shown, number}} sur {{count, number}} séries",
     "artistsOf_one": "{{shown, number}} sur {{count, number}} artiste",
     "artistsOf_many": "{{shown, number}} sur {{count, number}} d’artistes",
-    "artistsOf_other": "{{shown, number}} sur {{count, number}} artistes"
+    "artistsOf_other": "{{shown, number}} sur {{count, number}} artistes",
+    "titlesOf_one": "{{shown, number}} sur {{count, number}} titre",
+    "titlesOf_many": "{{shown, number}} sur {{count, number}} de titres",
+    "titlesOf_other": "{{shown, number}} sur {{count, number}} titres"
   },
   "bitrate": {
     "mbps": "{{n}} Mbit/s",

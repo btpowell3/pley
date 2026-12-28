@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { useCreateLibrary, useUpdateLibrary } from "@/api/hooks";
@@ -22,6 +22,12 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
   // Turning collections from TMDB off removes them, edits and all: asked first.
   const [confirmingOff, setConfirmingOff] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+
+  // In a short window the form's end is out of sight, and with it why it wasn't saved.
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   // Opening (for another library) starts from its saved values; background
   // refetches don't touch what is being edited.
@@ -127,7 +133,12 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
               />
             </div>
           ) : null}
-          {error ? <p className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p> : null}
+          {error ? (
+            // Focused where the form opens again after the question about collections.
+            <p ref={errorRef} role="alert" tabIndex={-1} data-autofocus className="scroll-mb-5 outline-none rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+              {error}
+            </p>
+          ) : null}
         </div>
       </Modal>
       <ConfirmModal

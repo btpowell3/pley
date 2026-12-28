@@ -35,7 +35,7 @@ pub use left::LEFT_FOR_MS;
 pub use load::{Load, Resource};
 pub use notice::{NOTICE_IDLE, NOTICE_SHOWN, Notices};
 pub use overlay::{DIM_AFTER, DIM_ALPHA, ERROR_TOAST_SECONDS, TOAST_SECONDS};
-pub use rail::{MAX_LIBRARIES, Rail, RailEntries, RailEntry, current_entry, rail_entries};
+pub use rail::{MAX_LIBRARIES, Rail, RailEntries, RailEntry, current_entry, library_icon, rail_entries};
 pub use request_state::{
     NOTICES_KEPT, NewsKept, REQUEST_GATHER, RequestNotice, RequestState, SUMMARY_GATHER, SUMMARY_POLL, SummaryNews,
 };

@@ -281,6 +281,12 @@ class MusicPlaybackTest {
         assertEquals(count + 1, reports().size)
         assertEquals(ProgressState.Paused, reports().last().state)
         assertEquals(31_000, reports().last().positionMs)
+
+        // Playing on: at once, and once.
+        music.play()
+        runCurrent()
+        assertEquals(count + 2, reports().size)
+        assertEquals(ProgressState.Playing, reports().last().state)
     }
 
     @Test

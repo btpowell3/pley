@@ -466,6 +466,9 @@ impl MusicSession {
             self.start(self.position_ms());
         } else {
             self.wants_play = true;
+            // At once, as a pause: the dashboard would show it paused until the next report, 10 s on.
+            // Said before it plays: a player lost meanwhile gives 0 as its place.
+            self.report(ProgressState::Playing);
             self.engine.play();
         }
     }

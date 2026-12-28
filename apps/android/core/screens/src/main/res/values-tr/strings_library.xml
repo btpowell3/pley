@@ -8,6 +8,10 @@
         <item quantity="one">%1$,d dizi</item>
         <item quantity="other">%1$,d dizi</item>
     </plurals>
+    <plurals name="library_entry_titles">
+        <item quantity="one">%1$,d içerik</item>
+        <item quantity="other">%1$,d içerik</item>
+    </plurals>
     <plurals name="library_entry_artists">
         <item quantity="one">%1$,d sanatçı</item>
         <item quantity="other">%1$,d sanatçı</item>
