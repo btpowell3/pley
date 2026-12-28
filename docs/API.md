@@ -3432,13 +3432,13 @@ Markers come from four sources, in the order they are asked:
    without such an id isn't asked). It finds what the chapters don't name,
    which a season holding one episode or a show whose intro changes every
    week needs, and it is asked before any fingerprint work: a season whose
-   answers hold needs none, but for intros that stop early (below). Its times
-   are the episode's rather than the file's, so a different cut's may be a
-   little off. A segment outside TheIntroDB's own limits (an intro of 5 s to
-   5 minutes, credits of 5 s or more) or outside the file is dropped, and so
-   are credits that start in the first half of the file or over 10 minutes
-   before its end. An intro without a start begins the file, and credits
-   without an end run to the end of it.
+   answers hold needs none, but for intros that aren't as long as the others
+   (below). Its times are the episode's rather than the file's, so a
+   different cut's may be a little off. A segment outside TheIntroDB's own
+   limits (an intro of 5 s to 5 minutes, credits of 5 s or more) or outside
+   the file is dropped, and so are credits that start in the first half of
+   the file or over 10 minutes before its end. An intro without a start
+   begins the file, and credits without an end run to the end of it.
    Its times are checked against what people say, by the file's own subtitles
    (a full embedded text track): they speak on where they say three or more
    sentences. A line without a mark at its end doesn't count, nor one other
@@ -3447,23 +3447,26 @@ Markers come from four sources, in the order they are asked:
    season's episodes agree on its length (within 2 s): it holds a scene, a
    recap or a preview.
    Credits it starts before the episode is over, or before a scene within or
-   after them, are corrected. Those over a minute longer than the season's
-   usual ones (the median, when four or more episodes have some) begin at the
-   text on black that the key frames show later (as below), unless black
-   comes before it, as between titles, or the file's subtitles have fewer
-   than three lines until then. Others are early when people speak on in
-   them. A start that three or more episodes of a season share is early for
-   all of them when people speak on in the first 30 s (in all of them, when
-   they last 45 s or less) of at least two, and of most of those whose
-   subtitles tell, or when no subtitles say otherwise and it is a whole second
-   that leaves over a twentieth of the episode (a guess), and for a file over
-   15 s longer than the others.
+   after them, are corrected. They are early when people speak on in them. A
+   start that three or more episodes of a season share is early for all of
+   them when people speak on in the first 30 s (in all of them, when they
+   last 45 s or less) of at least two, and of most of those whose subtitles
+   tell, or when no subtitles say otherwise and it is a whole second that
+   leaves over a twentieth of the episode (a guess), and for a file over 15 s
+   longer than the others.
    Early credits begin at the first text on black there that people don't
    speak on after. Without such text, those of 45 s or less begin after the
    last line, and last no longer than nobody speaks at the end of three in
    four of the season's episodes that are spoken through (at least three): an
    episode may end without a word. The others are dropped, and so are those
    it ends before the file does.
+   Credits it starts over 10 s (Up Next's countdown) before the text on black
+   that the key frames show (as below) wait for it when one of those before it
+   shows a picture: until then the episode goes on. When the subtitles have
+   fewer than three lines there, that may be names over a picture, and the
+   credits stay, unless three or more of the season's episodes have theirs on
+   black at once and the subtitles have a line or a sound there, or it takes
+   30 s or less.
    What is dropped is looked for below as if TheIntroDB had none. While there
    is no transcoder to read the files, the season waits for a later scan; an
    episode whose file isn't found, as when its drive is away, goes without
@@ -3497,10 +3500,12 @@ Markers come from four sources, in the order they are asked:
    of the file.
 
 An intro from chapters or TheIntroDB may stop before the opening does, which
-leaves its last titles to the episode. When it is 3 s or more shorter than
-three or more of the season's episodes agree on (within 2 s), its audio is
-compared with the openings of the three nearest of them, and it goes on as
-far as they share it, at most to their length.
+leaves its last titles to the episode, and one from TheIntroDB may take part
+of a scene along. When it is 3 s or more shorter, or longer, than three or
+more of the season's episodes agree on (within 2 s), its audio is compared
+with the openings of the three nearest of them. A shorter one goes on as far
+as they share it, at most to their length. Of a longer one only what they
+share stays, and it is dropped when that is nothing.
 
 Players offer the next episode when credits that run to the end of the
 file begin; credits that something else follows (an after-credits scene, a
