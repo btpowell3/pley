@@ -12,7 +12,7 @@ Read the doc for the part you touch; they say how things work and why.
 
 | Part | Read |
 |---|---|
-| Server, its HTTP API, app sign-in | [docs/API.md](docs/API.md), [SECURITY.md](SECURITY.md) |
+| Server, its HTTP API, app sign-in | [docs/API.md](docs/API.md), the OpenAPI description in [apps/server/openapi](apps/server/openapi), [SECURITY.md](SECURITY.md) |
 | Transcoder and its protocol | [docs/TRANSCODER.md](docs/TRANSCODER.md) |
 | Quality, Automatic, playback decisions | [docs/QUALITY.md](docs/QUALITY.md) |
 | Themes, colors, the look of every app | [docs/THEMES.md](docs/THEMES.md) |
@@ -33,6 +33,7 @@ too, each app's workflow when that app changes.
 |---|---|
 | Rust (server, transcoder, protocol) | `cargo clippy --workspace --all-targets`, `cargo fmt --all`, `cargo test -p <crate>` (the whole workspace before a large change) |
 | A Rust dependency | `scripts/check-licenses.ps1` and `cargo deny check licenses` |
+| An API route, its fields or who may call it | `bun scripts/openapi.mjs --check`, and `cargo test -p pley-server`, which holds the server's answers to `apps/server/openapi` |
 | Web or desktop app | `bun run check` (type check, ESLint, Vitest) |
 | Docs, or an app's English words | `bun scripts/check-spelling.mjs` |
 | Samsung app, `packages/tv` | `bun run tv:check` |
@@ -150,6 +151,21 @@ Contributor License Agreement ([CONTRIBUTING.md](CONTRIBUTING.md),
   JPEG, PNG, WebP or GIF, never SVG or HTML from Pley's address.
 - No secrets, tokens or personal data in logs, code, tests or docs.
 
+**The API's description** ([apps/server/openapi](apps/server/openapi)).
+Every endpoint of Pley's own API is described in OpenAPI, in the commit that
+adds or changes it. The Plex- and Jellyfin-compatible APIs aren't.
+
+- A route goes in the API router of `apps/server/src/api/mod.rs` with
+  `.route(`, and in the file of its area: who may call it, its parameters and
+  body, every field and answer, and an example. The test
+  `every_route_is_described` fails without that, and prints a draft to start
+  from.
+- A test gets each success answer of a new endpoint. Only answers that a test
+  gets are compared with the description, so one that none gets may be wrong
+  without anyone noticing.
+- When the two differ, find out which is wrong. Don't loosen the description,
+  or add to `SENT_ON_PURPOSE`, only to make a test pass.
+
 **Themes** ([docs/THEMES.md](docs/THEMES.md)). Every theme must be
 readable by everyone, balanced and considered down to its last detail. The
 web app draws only in the theme's colors (white and black only on pictures
@@ -194,8 +210,11 @@ anywhere else people can see.
 - **Code** reads like the code around it: its naming, structure, error
   handling and comment density. Comments explain why, in plain sentences.
 - **Docs** are plain and in the present tense: what Pley does, for whom,
-  and how. Update the doc a change affects in the same commit (a new route
-  goes in [docs/API.md](docs/API.md)).
+  and how. Update the doc a change affects in the same commit. A change to the
+  API goes in both the OpenAPI description (`apps/server/openapi`: each area's
+  file has its routes, fields, answers and who may call them) and
+  [docs/API.md](docs/API.md) (how it behaves and why).
+  `bun scripts/openapi.mjs openapi.json` joins the files into one description.
 - **Changelogs**: a line under `## [Unreleased]` in each changed app's
   `CHANGELOG.md`, saying what changed as a user sees it. Keep it short and
   plain, one sentence where it can be: what people see or can now do, not

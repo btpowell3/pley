@@ -76,9 +76,10 @@ export interface Platform {
   registerKeys?(): void;
   /**
    * The TV's own player, its picture shown inside `host`. `player` is the
-   * choice of player (Settings › Playback), read as each source opens.
+   * choice of player and `automaticBuffer` whether its buffer is automatic
+   * (Settings › Playback), read as each source opens.
    */
-  createEngine(host: HTMLElement, options?: { player?: () => PlayerChoice }): PlayerEngine;
+  createEngine(host: HTMLElement, options?: { player?: () => PlayerChoice; automaticBuffer?: () => boolean }): PlayerEngine;
   /** The capabilities report (version 2) and the lines Diagnostics shows; probed after the first screen, again when Settings change it. */
   probe(overrides: CapsOverrides): Promise<Probe>;
   device(): DeviceFacts;

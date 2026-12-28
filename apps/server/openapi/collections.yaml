@@ -1,0 +1,1000 @@
+# Collections, their categories, and the order of the rows they show in.
+paths:
+  /api/libraries/{id}/collections:
+    get:
+      operationId: listLibraryCollections
+      tags: [Collections]
+      summary: List a library's collections
+      description: |
+        All of them at once, by title. Those with nothing in them for the account are left out. A
+        collection from TMDB is listed once the account sees two of its movies.
+
+        An administrator's session also gets empty collections, and those from TMDB with fewer
+        movies while they are a row on Home or Recommended. Apps never get these.
+
+        Music and audiobook libraries have no collections.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The collections.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionList'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createCollection
+      tags: [Collections]
+      summary: Make a collection
+      description: |
+        A collection holds the movies or shows it is given. With a `smart_filter` it is a smart
+        collection: it holds nothing, and shows what the filter finds.
+
+        It isn't a row anywhere at first: `PATCH /api/collections/{id}` puts it on Home or on its
+        library's Recommended tab.
+
+        Answers `400` for a music or audiobook library, a filter Pley can't apply and a
+        `category_id` that is no category's.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewCollection'}
+      responses:
+        '201':
+          description: The new collection.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionDetail'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/{id}:
+    get:
+      operationId: getCollection
+      tags: [Collections]
+      summary: Get a collection and its titles
+      description: >-
+        All its titles that the account may see, in the collection's order. Answers `404` when there
+        are none. Only an administrator's session gets an empty collection, unless it is from TMDB.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/summaries'
+      responses:
+        '200':
+          description: The collection.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionDetail'}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateCollection
+      tags: [Collections]
+      summary: Change a collection
+      description: |
+        Fields that are left out stay as they are. `null` clears a field that takes it.
+
+        A poster is one of four, which `artwork` names: an uploaded picture, an icon over the
+        posters of its first titles, an icon on a color, or the automatic one. Any change to
+        `icon` or `background` removes an uploaded poster.
+
+        Answers `400` for a value that isn't as described.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CollectionUpdate'}
+      responses:
+        '200':
+          description: The collection as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionDetail'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteCollection
+      tags: [Collections]
+      summary: Delete a collection
+      description: >-
+        Its titles stay in the library. A collection from TMDB comes back when the metadata of its
+        movies is fetched again, unless the library's `tmdb_collections` is off. Those Pley makes
+        come back with `POST /api/libraries/{id}/collections/defaults`.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/{id}/items:
+    post:
+      operationId: addCollectionItems
+      tags: [Collections]
+      summary: Add titles to a collection
+      description: |
+        Adds movies or shows of the collection's own library. Others are skipped, and so are those
+        already in it.
+
+        Answers `400` when none of the titles is a movie or show of the library, and for a smart
+        collection.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CollectionItemIds'}
+      responses:
+        '200':
+          description: How many were added.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AddedToCollection'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/{id}/items/{item_id}:
+    delete:
+      operationId: removeCollectionItem
+      tags: [Collections]
+      summary: Take a title out of a collection
+      description: |
+        Answers `404` when the title isn't in the collection, and `400` for a smart collection.
+
+        A movie taken out of its collection from TMDB is back when its metadata is fetched again.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: item_id
+          in: path
+          required: true
+          description: The id of the movie or show.
+          schema: {type: integer, format: int64}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/{id}/order:
+    put:
+      operationId: reorderCollection
+      tags: [Collections]
+      summary: Change the order of a collection's titles
+      description: >-
+        Puts these titles first, in this order. The rest follow in the custom order they had before,
+        or else in the order they were added, so send all of them to keep the order that is shown.
+        Ids that aren't in the collection are ignored. The collection's `sort` becomes `custom`.
+        Answers `400` for a smart collection, whose filter sorts it.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CollectionItemIds'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/{id}/images/{kind}:
+    get:
+      operationId: getCollectionImage
+      tags: [Collections]
+      summary: Get a collection's poster or backdrop
+      description: |
+        The collection's own picture, or that of one of its titles. For the second the answer is a
+        redirect, which needs the same `Authorization` header.
+
+        Pley draws a poster for a collection that has an icon, for one whose titles have several
+        posters, and for one whose titles have none. A drawn poster changes with the titles, so it
+        may be kept for 5 minutes only, even at an address with `v`.
+
+        There may be no backdrop. The `404` then comes from here, or from the address of the
+        redirect.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: kind
+          in: path
+          required: true
+          description: Which picture.
+          schema: {type: string, enum: [poster, backdrop]}
+        - $ref: '#/components/parameters/w'
+        - $ref: '#/components/parameters/v'
+      responses:
+        '200': {$ref: '#/components/responses/Picture'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '307':
+          description: The picture is one of its titles'. There is no body.
+          headers:
+            Location:
+              description: >-
+                The address of the title's picture on this server, with the `w` asked for.
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/{id}/artwork/poster:
+    delete:
+      operationId: resetCollectionPoster
+      tags: [Collections]
+      summary: Go back to the automatic poster
+      description: Removes an uploaded poster, or the icon.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The collection as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionDetail'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/{id}/artwork/poster/upload:
+    post:
+      operationId: uploadCollectionPoster
+      tags: [Collections]
+      summary: Upload a collection's poster
+      description: >-
+        Pley keeps the picture as a JPEG, at most 3,840 pixels on a side, and removes the
+        collection's icon. Answers `400` when Pley can't read it as a picture.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        description: >-
+          The picture itself, not a form: JPEG, PNG, WebP, GIF or BMP, at most 25 MiB and 12,000
+          pixels on a side.
+        content:
+          image/*: {}
+      responses:
+        '200':
+          description: The collection as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionDetail'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/merged:
+    get:
+      operationId: getMergedCollections
+      tags: [Collections]
+      summary: Get the titles of several collections as one list
+      description: |
+        For a row on Home that is made of several collections of the same title, whose first titles
+        it shows. This answers all of them, in the row's order and each once.
+
+        Collections the account can't see are left out, and `404` answers when none is left.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: >-
+            The ids of the collections, as the row's `collection_ids` has them, with commas between.
+            The first 50 count.
+          explode: false
+          schema:
+            type: array
+            items: {type: integer, format: int64}
+        - $ref: '#/components/parameters/summaries'
+      responses:
+        '200':
+          description: The titles.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MergedCollections'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/collections/defaults:
+    post:
+      operationId: restoreDefaultCollections
+      tags: [Collections]
+      summary: Bring back the collections Pley makes
+      description: >-
+        Pley makes four collections in a movie or TV library: Recently Added, Recently Released, Top
+        Rated and Top Unwatched. This brings back the ones that were deleted, and leaves the others
+        as they are. Answers `400` for a music or audiobook library.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: How many came back.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [restored]
+                properties:
+                  restored:
+                    type: integer
+                    format: int64
+                    description: How many collections were made, 0 to 4.
+                examples:
+                  - restored: 1
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/rows/order:
+    put:
+      operationId: reorderLibraryRows
+      tags: [Collections]
+      summary: Change the order of a library's Recommended tab
+      description: >-
+        Puts these collections first, in this order, and the rest after them as they were. Ids that
+        aren't on the tab are ignored: `PATCH /api/collections/{id}` puts a collection there. The
+        order is the same for everyone.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [collection_ids]
+              properties:
+                collection_ids:
+                  type: array
+                  description: The ids of the collections, in their new order.
+                  items: {type: integer, format: int64}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collection-categories:
+    get:
+      operationId: listCollectionCategories
+      tags: [Collections]
+      summary: List the categories of collections
+      description: >-
+        All libraries share them. To show a library's collections in groups, go through this list in
+        order and take the collections whose `category` has the same id. Skip the categories that
+        have none.
+      security: [{session: []}, {app: [library]}]
+      responses:
+        '200':
+          description: The categories, in order.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryList'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createCollectionCategory
+      tags: [Collections]
+      summary: Make a category
+      description: The new category comes last.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryTitle'}
+      responses:
+        '201':
+          description: The new category.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Category'}
+        '409':
+          description: >-
+            `conflict`: a category has that name already. Capitals make no difference, and the names
+            of Pley's own categories count in every language.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collection-categories/order:
+    put:
+      operationId: reorderCollectionCategories
+      tags: [Collections]
+      summary: Change the order of the categories
+      description: >-
+        Puts these categories first, in this order, and the rest after them as they were. Unknown
+        ids are ignored.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  description: The ids of the categories, in their new order.
+                  items: {type: integer, format: int64}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collection-categories/{id}:
+    patch:
+      operationId: renameCollectionCategory
+      tags: [Collections]
+      summary: Rename a category
+      description: Answers `400` for Pley's own categories, which keep their names.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryTitle'}
+      responses:
+        '200':
+          description: The category as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Category'}
+        '409':
+          description: >-
+            `conflict`: another category has that name already. Capitals make no difference, and the
+            names of Pley's own categories count in every language.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteCollectionCategory
+      tags: [Collections]
+      summary: Delete a category
+      description: >-
+        Its collections stay, and move to Other. Answers `400` for Pley's own categories, which
+        can't be deleted.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/home/rows:
+    get:
+      operationId: listHomeRows
+      tags: [Collections]
+      summary: List the rows of Home, to arrange them
+      description: |
+        The rows that come after Continue Watching, Continue Listening and My List, of every library
+        and empty ones too. `GET /api/hubs/home` has the rows with their titles, as the account sees
+        them.
+
+        `PATCH /api/collections/{id}` with `on_home` adds a row or takes one off.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The rows, in order.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HomeRows'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/home/rows/order:
+    put:
+      operationId: reorderHomeRows
+      tags: [Collections]
+      summary: Change the order of the rows of Home
+      description: >-
+        Puts these rows first, in this order, and the rest after them as they were. Unknown keys are
+        ignored. The order is the same for everyone.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rows]
+              properties:
+                rows:
+                  type: array
+                  description: The `key` of each row, in their new order.
+                  items: {type: string}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  schemas:
+    CollectionList:
+      type: object
+      description: The collections of a library.
+      required: [collections]
+      properties:
+        collections:
+          type: array
+          description: By title.
+          items: {$ref: '#/components/schemas/Collection'}
+      examples:
+        - collections:
+            - id: 7
+              library_id: 1
+              title: Rainy Sundays
+              summary: null
+              automatic: false
+              sort: release
+              smart_filter: genre=Comedy&year>>=2000&sort=year:desc
+              category: {id: 2, key: other, title: Other}
+              home_position: null
+              recommended_position: 3
+              builtin: null
+              item_count: 18
+              artwork: icon
+              icon: popcorn
+              icon_color: teal
+              poster_url: /api/collections/7/images/poster?v=5b0e91c2d4a7
+              backdrop_url: /api/collections/7/images/backdrop?v=1764576000
+              created_at: 1764576000
+              updated_at: 1764576000
+    Collection:
+      type: object
+      description: A collection of a library's titles, as the account sees it.
+      required:
+        - id
+        - library_id
+        - title
+        - summary
+        - automatic
+        - sort
+        - smart_filter
+        - category
+        - home_position
+        - recommended_position
+        - builtin
+        - item_count
+        - artwork
+        - icon
+        - icon_color
+        - poster_url
+        - backdrop_url
+        - created_at
+        - updated_at
+      properties:
+        id: {type: integer, format: int64}
+        library_id: {type: integer, format: int64}
+        title:
+          type: string
+          description: >-
+            Its title. Those Pley makes (`builtin`) have theirs in the account's language, until an
+            administrator renames them.
+        summary: {type: [string, "null"]}
+        automatic:
+          type: boolean
+          description: Whether it is from TMDB, which decides the movies in it.
+        sort:
+          type: string
+          description: |
+            How its titles are sorted. A smart collection goes by its filter instead.
+
+            - `release`: by release date, the oldest first
+            - `title`
+            - `custom`: in an order made by hand
+          enum: [release, title, custom]
+        smart_filter:
+          description: What a smart collection shows, or `null` for one that holds its titles.
+          oneOf:
+            - $ref: '#/components/schemas/SmartFilter'
+            - type: "null"
+        category: {$ref: '#/components/schemas/CategoryRef'}
+        home_position:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            Its place among the rows of Home, the lowest first, or `null` when it isn't there.
+            Collections that share a row have the same.
+        recommended_position:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            Its place on its library's Recommended tab, the lowest first, or `null` when it isn't
+            there.
+        builtin:
+          type: [string, "null"]
+          description: Which of the four collections Pley makes it is, or `null` for any other.
+          enum: [recently_added, recently_released, top_rated, top_unwatched, null]
+        item_count:
+          type: integer
+          format: int64
+          description: How many titles the account sees in it.
+        artwork:
+          type: string
+          description: |
+            What its poster is.
+
+            - `custom`: a picture an administrator uploaded
+            - `icon`: its icon over the posters of its first titles
+            - `color`: its icon on its color alone
+            - `automatic`: TMDB's poster, or the posters of its first titles
+          enum: [custom, icon, color, automatic]
+        icon:
+          description: The icon on its poster, or `null` when it has none.
+          oneOf:
+            - $ref: '#/components/schemas/CollectionIcon'
+            - type: "null"
+        icon_color:
+          description: The color of the icon's poster, or `null` without an icon.
+          oneOf:
+            - $ref: '#/components/schemas/CollectionIconColor'
+            - type: "null"
+        poster_url:
+          type: string
+          description: >-
+            The address of its poster on this server, with a version that changes when the poster
+            does. Add `&w=` with a width in pixels for a smaller one.
+        backdrop_url:
+          type: string
+          description: >-
+            The address of its backdrop on this server. It leads to a `404` when neither the
+            collection nor its titles have one.
+        created_at: {type: integer, format: int64, description: Unix seconds.}
+        updated_at: {type: integer, format: int64, description: Unix seconds.}
+    CollectionDetail:
+      description: A collection with its titles.
+      allOf:
+        - $ref: '#/components/schemas/Collection'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: >-
+                All its titles that the account may see, in order: movies or shows, or whatever a
+                smart collection's filter lists.
+              items: {$ref: '#/components/schemas/ItemSummary'}
+      examples:
+        - id: 12
+          library_id: 1
+          title: The Tin Cartographer Collection
+          summary: Three journeys to places no map has.
+          automatic: true
+          sort: release
+          smart_filter: null
+          category: {id: 3, key: box_sets, title: Box sets}
+          home_position: null
+          recommended_position: null
+          builtin: null
+          item_count: 1
+          artwork: automatic
+          icon: null
+          icon_color: null
+          poster_url: /api/collections/12/images/poster?v=c81f02a96de3
+          backdrop_url: /api/collections/12/images/backdrop?v=1764576000
+          created_at: 1764576000
+          updated_at: 1764576000
+          items:
+            - id: 42
+              library_id: 1
+              kind: movie
+              title: The Tin Cartographer
+              sort_title: tin cartographer
+              year: 2021
+              duration_ms: 6480000
+              rating: 7.4
+              added_at: 1764576000
+              poster_url: /api/items/42/images/poster?v=1764576000
+              backdrop_url: /api/items/42/images/backdrop?v=1764576000
+              user_state: {position_ms: 0, watched: false, play_count: 0}
+              release_date: "2021-10-08"
+    SmartFilter:
+      type: string
+      description: |
+        What a smart collection shows, written as the query string of an address:
+        `genre=Comedy&unwatched=1&sort=year:desc`. It is the syntax of Plex's library filters. At
+        most 2,000 characters, with values percent-encoded.
+
+        These aren't filters:
+
+        - `sort`: `titleSort` (the default), `addedAt`, `episode.addedAt` (shows by their newest
+          episode), `originallyAvailableAt`, `year`, `rating`, `userRating`, `lastViewedAt`,
+          `viewCount`, `duration`, `index`, `id`, `updatedAt` or `mediaBitrate`. `:desc` after it
+          turns the order around, and several go with commas between.
+        - `limit`: how many titles it shows at most.
+        - `type`: what it lists. In a TV library `2` is shows (the default), `3` seasons and `4`
+          episodes. A movie library has only `1`. In a music library, for smart playlists, `8` is
+          artists (the default), `9` albums and `10` tracks.
+
+        Each filter takes these operators:
+
+        - Text (`title`, `studio`): `=` contains, `!=` doesn't contain, `==` is, `!==` isn't, `<=`
+          begins with, `>=` ends with.
+        - Numbers (`year`, `decade`, `rating`, `userRating`, `viewCount`, `duration` in
+          milliseconds, `index`, `leafCount`, `id`): `=`, `!=`, `>>=` more than, `<<=` less than,
+          `>=` at least, `<=` at most. `rating!=-1` finds what has a rating.
+        - Dates (`addedAt`, `originallyAvailableAt`, `lastViewedAt`, `updatedAt`): as numbers, with
+          Unix seconds, a day (`2024-05-31`) or a time ago (`-30d`). `=` is less than a day apart.
+        - Names (`genre`, `label`, `contentRating`, `actor`, `director`, `writer`, `producer`),
+          `resolution` (`4k`, `1080`, `720`, `sd`), `dynamicRange` (`hdr`, `hdr10`, `dolby_vision`,
+          `hdr10plus`, `hlg`, `sdr`) and `guid` (an id after `imdb://`, `tmdb://` or `tvdb://`):
+          `=` and `!=`.
+        - Yes or no (`unwatched`, `watched`, `inProgress`): `=1` and `=0`.
+
+        Several values with commas between match any of them. All filters must match, but `or=1`
+        among them asks for those before it or those after it. `push=1` and `pop=1` put brackets
+        around a group. At most 64 filters, with 100 values each and groups 8 deep.
+
+        A filter Pley can't apply answers `400`. A name it doesn't know, or a date it can't read,
+        may be ignored instead, as if the filter weren't there: `item_count` shows when it finds
+        more than it should.
+    CollectionIcon:
+      type: string
+      description: An icon for a collection's poster, by its name in the Lucide icon set.
+      enum:
+        - star
+        - clock
+        - calendar
+        - eye-off
+        - heart
+        - flame
+        - trophy
+        - award
+        - sparkles
+        - ghost
+        - rocket
+        - wand-sparkles
+        - drama
+        - face-grinning
+        - swords
+        - zap
+        - fingerprint
+        - mountain-snow
+        - globe
+        - landmark
+        - video
+        - dog
+        - baby
+        - users
+        - popcorn
+        - book-open
+        - snowflake
+        - sun
+        - leaf
+        - tree-pine
+        - clapperboard
+        - tv
+        - music
+        - book-headphones
+        - layers
+    CollectionIconColor:
+      type: string
+      description: The color of a poster with an icon.
+      enum: [red, orange, amber, green, teal, blue, violet, pink, slate]
+    NewCollection:
+      type: object
+      description: A collection to make.
+      required: [title]
+      properties:
+        title:
+          type: string
+          description: Its name, which can't be blank. It is cut after 200 characters.
+        summary: {type: [string, "null"]}
+        item_ids:
+          type: array
+          default: []
+          description: >-
+            The movies or shows it starts with. Those that aren't of this library are skipped, and a
+            smart collection ignores all of them.
+          items: {type: integer, format: int64}
+        smart_filter: {$ref: '#/components/schemas/SmartFilter'}
+        category_id:
+          type: [integer, "null"]
+          format: int64
+          description: The category to put it in. Without one it is under Other.
+    CollectionUpdate:
+      type: object
+      description: What to change of a collection.
+      properties:
+        title:
+          type: string
+          description: >-
+            The new name, which can't be blank. It is cut after 200 characters. A collection from
+            TMDB keeps it when the metadata of its movies is fetched again.
+        summary: {type: [string, "null"], description: '`null` clears it.'}
+        sort:
+          type: string
+          description: >-
+            How its titles are sorted. `custom` is the order that
+            `PUT /api/collections/{id}/order` makes.
+          enum: [release, title, custom]
+        smart_filter:
+          $ref: '#/components/schemas/SmartFilter'
+          description: >-
+            A new filter for a smart collection. For any other collection it answers `400`.
+        category_id:
+          type: [integer, "null"]
+          format: int64
+          description: The category to put it in. `null`, or the id of Other, takes it out of one.
+        on_home:
+          type: boolean
+          description: >-
+            `true` makes it a row on Home, unless it is there already. It joins the row of
+            collections with the same title, if there is one, and comes last otherwise. `false`
+            takes it off.
+        on_recommended:
+          type: boolean
+          description: >-
+            `true` makes it the last row on its library's Recommended tab, unless it is there
+            already. `false` takes it off.
+        icon:
+          description: The icon for its poster. `null` goes back to the automatic poster.
+          oneOf:
+            - $ref: '#/components/schemas/CollectionIcon'
+            - type: "null"
+        icon_color:
+          $ref: '#/components/schemas/CollectionIconColor'
+          description: >-
+            The color for its poster, sent with `icon` or `background`. Without it, the color stays
+            the one it had, which is `blue` at first.
+        background:
+          type: string
+          description: >-
+            What is behind the icon: the `posters` of its first titles, or its `color` alone.
+            Without it, that stays as it was. `color` without an icon takes the one of its library's
+            kind, and answers `400` when `icon` is `null`.
+          enum: [posters, color]
+    CollectionItemIds:
+      type: object
+      description: Titles for a collection.
+      required: [item_ids]
+      properties:
+        item_ids:
+          type: array
+          description: The ids of the movies or shows, in order.
+          items: {type: integer, format: int64}
+    AddedToCollection:
+      type: object
+      description: What came of adding titles to a collection.
+      required: [added]
+      properties:
+        added:
+          type: integer
+          format: int64
+          description: How many titles are new in it.
+      examples:
+        - added: 2
+    MergedCollections:
+      type: object
+      description: The titles of several collections as one list.
+      required: [title, collections, items]
+      properties:
+        title: {type: string, description: The title they share.}
+        collections:
+          type: array
+          description: >-
+            The collections the titles are from, without those the account can't see. They are in
+            the account's order of libraries.
+          items:
+            type: object
+            required: [id, library_id]
+            properties:
+              id: {type: integer, format: int64, description: The id of the collection.}
+              library_id: {type: integer, format: int64}
+        items:
+          type: array
+          description: >-
+            All their titles. They are sorted together when the collections are sorted alike, and
+            come one collection after another otherwise.
+          items: {$ref: '#/components/schemas/ItemSummary'}
+      examples:
+        - title: Top Rated
+          collections:
+            - {id: 5, library_id: 1}
+            - {id: 9, library_id: 2}
+          items:
+            - id: 310
+              library_id: 2
+              kind: show
+              title: Marrow Bay
+              sort_title: marrow bay
+              year: 2023
+              rating: 8.3
+              added_at: 1764662400
+              poster_url: /api/items/310/images/poster?v=1764662400
+              user_state: {position_ms: 0, watched: false, play_count: 0}
+              leaf_count: 16
+              viewed_leaf_count: 5
+              child_count: 2
+            - id: 42
+              library_id: 1
+              kind: movie
+              title: The Tin Cartographer
+              sort_title: tin cartographer
+              year: 2021
+              duration_ms: 6480000
+              rating: 7.4
+              added_at: 1764576000
+              poster_url: /api/items/42/images/poster?v=1764576000
+              user_state: {position_ms: 0, watched: false, play_count: 0}
+              release_date: "2021-10-08"
+    CategoryRef:
+      type: object
+      description: The category a collection is in, which is Other when it was put in none.
+      required: [id, key, title]
+      properties:
+        id: {type: integer, format: int64}
+        key: {$ref: '#/components/schemas/CategoryKey'}
+        title: {type: string, description: Its name. Pley's own are in the account's language.}
+    CategoryKey:
+      type: [string, "null"]
+      description: |
+        Which of Pley's own categories it is, or `null` for one that was made on this server.
+
+        - `highlights`: the collections Pley makes
+        - `other`: collections without a category
+        - `box_sets`: collections from TMDB
+      enum: [highlights, other, box_sets, null]
+    Category:
+      type: object
+      description: A category of collections.
+      required: [id, key, title, from_label, position]
+      properties:
+        id: {type: integer, format: int64}
+        key: {$ref: '#/components/schemas/CategoryKey'}
+        title: {type: string, description: Its name. Pley's own are in the account's language.}
+        from_label:
+          type: [string, "null"]
+          description: >-
+            The label it was made for, or `null`. Tools such as Kometa put labels on collections
+            through the Plex- and Jellyfin-compatible APIs, and a label makes a category. It keeps
+            taking the collections with that label after it is renamed.
+        position: {type: integer, format: int64, description: 'Its place, the lowest first.'}
+      examples:
+        - {id: 4, key: null, title: Holidays, from_label: null, position: 1}
+    CategoryTitle:
+      type: object
+      description: The name of a category.
+      required: [title]
+      properties:
+        title: {type: string, description: 1 to 100 characters.}
+    CategoryList:
+      type: object
+      description: The categories of collections.
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          description: In order.
+          items: {$ref: '#/components/schemas/Category'}
+      examples:
+        - categories:
+            - {id: 1, key: highlights, title: Highlights, from_label: null, position: 0}
+            - {id: 4, key: null, title: Holidays, from_label: Seasonal, position: 1}
+            - {id: 2, key: other, title: Other, from_label: null, position: 2}
+            - {id: 3, key: box_sets, title: Box sets, from_label: null, position: 3}
+    HomeRow:
+      type: object
+      description: A row of Home, without its titles.
+      required: [key, title, collection_ids, library_ids]
+      properties:
+        key: {type: string, description: 'Which row it is, as `key` of a `Hub` has it.'}
+        title: {type: string, description: "The row's title, in the account's language."}
+        collection_ids:
+          type: array
+          description: >-
+            The collections it shows, or empty for the Recently Added row of a music or audiobook
+            library.
+          items: {type: integer, format: int64}
+        library_ids:
+          type: array
+          description: >-
+            The library of each of its collections, in the same order, or the one library whose
+            Recently Added it is.
+          items: {type: integer, format: int64}
+    HomeRows:
+      type: object
+      description: The rows of Home, to arrange them.
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          description: In order.
+          items: {$ref: '#/components/schemas/HomeRow'}
+      examples:
+        - rows:
+            - key: recently_added:1
+              title: Recently Added in Movies
+              collection_ids: [3]
+              library_ids: [1]
+            - key: collections:5,9
+              title: Top Rated
+              collection_ids: [5, 9]
+              library_ids: [1, 2]
+            - key: recently_added:4
+              title: Recently Added in Music
+              collection_ids: []
+              library_ids: [4]

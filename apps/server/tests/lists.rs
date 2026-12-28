@@ -38,7 +38,7 @@ impl TestApp {
         let mut config = Config::for_data_dir(data.path());
         config.transcoder_path = Some(data.path().join("no-transcoder-in-tests"));
         let state = common::start(config).await;
-        let api = pley::api::router(state.clone());
+        let api = common::openapi::described(pley::api::router(state.clone()));
         let jellyfin = pley::jellyfin::service(state.clone());
         Self {
             api,

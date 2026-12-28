@@ -259,7 +259,7 @@ impl TestApp {
         config.transcoder_path = Some(data.path().join("no-transcoder-in-tests"));
         config.metadata_endpoints = Some(endpoints);
         let state = common::start(config).await;
-        let router = pley::api::router(state.clone());
+        let router = common::openapi::described(pley::api::router(state.clone()));
         Self { router, state, media: tempfile::tempdir().unwrap(), _data: data }
     }
 

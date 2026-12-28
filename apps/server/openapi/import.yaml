@@ -1,0 +1,1099 @@
+# Moving from Plex.
+paths:
+  /api/import/plex:
+    get:
+      operationId: getPlexImport
+      tags: [Moving from Plex]
+      summary: Get how the import goes
+      description: |
+        The import that runs, or how the last one ended, with its report. Administrators' event
+        streams get `import_changed` whenever it moves on: get it again then.
+
+        The last report stays after Pley restarts. When the restart cut an import short, `state` is
+        `interrupted` and there is no report.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The import.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportProgress'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: forgetPlexImport
+      tags: [Moving from Plex]
+      summary: Stop the import and sign out of Plex
+      description: >-
+        Stops an import that runs, and forgets the Plex sign-in and the server chosen. What came
+        over already stays. An import that stops ends as `cancelled`, with a report, a moment after
+        this answer.
+      security: [{session: [admin]}]
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/import/plex/pin:
+    get:
+      operationId: getPlexSignIn
+      tags: [Moving from Plex]
+      summary: Get whether Pley may use the Plex account
+      description: >-
+        Ask every few seconds after starting the sign-in, until `signed_in` is `true`.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: Whether the person allowed it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlexSignInState'}
+        '409':
+          description: |
+            Start the sign-in again. The codes:
+
+            - `plex_pin_expired`: nobody allowed it in time. This is answered once, and
+              `plex_signed_out` after it
+            - `plex_signed_out`: no sign-in was started
+            - `plex_refused`: Plex refused the request
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: startPlexSignIn
+      tags: [Moving from Plex]
+      summary: Start signing in to Plex
+      description: >-
+        Open `auth_url` in the person's browser, where they allow Pley on Plex's own page. Then ask
+        `GET /api/import/plex/pin`. This forgets an earlier sign-in and the server chosen. When Plex
+        can't be reached, the answer is `503` with the code `unavailable`.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                forward_url:
+                  type: [string, "null"]
+                  description: >-
+                    Where Plex's page goes on to once the person allowed it, an `http` or `https`
+                    address of 2048 characters at most. Without it, they stay on Plex's page.
+      responses:
+        '200':
+          description: The page to open.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlexSignIn'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/import/plex/token:
+    post:
+      operationId: usePlexToken
+      tags: [Moving from Plex]
+      summary: Sign in with a Plex token
+      description: >-
+        Takes the place of Plex's page, for someone who has a token of the account. Pley tries it at
+        once, and forgets it when the import ends. This forgets an earlier sign-in and the server
+        chosen. `400` when it can't be a token.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  description: The token, 256 characters at most.
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '409':
+          description: Plex refused the token. The code is `plex_refused`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/import/plex/servers:
+    get:
+      operationId: listPlexServers
+      tags: [Moving from Plex]
+      summary: List the account's Plex servers
+      description: >-
+        The servers the account owns, then those shared with it. Only one it owns can be chosen.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The servers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/PlexServer'}
+        '409':
+          description: |
+            Sign in to Plex first. The codes:
+
+            - `plex_signed_out`: nobody is signed in to Plex
+            - `plex_refused`: Plex refused the sign-in it had
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/import/plex/server:
+    post:
+      operationId: choosePlexServer
+      tags: [Moving from Plex]
+      summary: Choose the Plex server to import from
+      description: >-
+        Connects to the server, and answers once it did. Send `id`, or `address` for a server that
+        Pley can't reach at the addresses Plex knows. `400` for neither, and for an `id` the account
+        doesn't have. `503` with the code `unavailable` when the server can't be reached, or
+        `address` isn't an `http` or `https` address.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: [string, "null"]
+                  description: The server's `id`, from `GET /api/import/plex/servers`.
+                address:
+                  type: [string, "null"]
+                  description: >-
+                    Its address, such as `http://192.168.1.20:32400`, 2048 characters at most. It
+                    is used instead of `id` when both are there.
+      responses:
+        '200':
+          description: The server.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name]
+                properties:
+                  name:
+                    type: string
+                    description: The server's name.
+                examples:
+                  - name: Attic
+        '409':
+          description: |
+            The server can't be chosen. The codes:
+
+            - `plex_not_owned`: it isn't one of the account's own
+            - `plex_signed_out`: nobody is signed in to Plex
+            - `plex_refused`: Plex refused the sign-in it had
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/import/plex/plan:
+    get:
+      operationId: getPlexImportPlan
+      tags: [Moving from Plex]
+      summary: Get what can be imported
+      description: |
+        The server's libraries, each with the Pley library that seems to be the same, and the people
+        of the Plex Home with the limits they would get. Nothing is changed.
+
+        Pley looks for a few files of each library to tell, so this can take a while. Photo
+        libraries are left out.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The libraries and the people.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportPlan'}
+        '409':
+          description: |
+            The sign-in isn't complete. The codes:
+
+            - `plex_signed_out`: nobody is signed in to Plex
+            - `plex_no_server`: no server is chosen
+            - `plex_refused`: Plex refused the sign-in it had
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/import/plex/folder:
+    post:
+      operationId: checkPlexImportFolder
+      tags: [Moving from Plex]
+      summary: Check where a Plex folder is for Pley
+      description: >-
+        Plex and Pley can see the same folder at different paths. This looks in Pley's for some of
+        the files the last plan found in Plex's, so get the plan first.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [library, plex, pley]
+              properties:
+                library:
+                  type: string
+                  description: The `key` of the Plex library, 64 characters at most.
+                plex:
+                  type: string
+                  description: One of its `locations`, 4096 characters at most.
+                pley:
+                  type: string
+                  description: Where that folder is for Pley, 4096 characters at most.
+      responses:
+        '200':
+          description: Whether it is the same folder.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportFolderCheck'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/import/plex/users/{id}/picture:
+    get:
+      operationId: getPlexUserPicture
+      tags: [Moving from Plex]
+      summary: Get a Plex user's picture
+      description: >-
+        The picture their profile would get, 256 pixels wide, as the last plan found it. `404` when
+        they have none, and before there is a plan.
+      security: [{session: [admin]}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The person's `id` on Plex, from the plan.
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The picture.
+          content:
+            image/jpeg: {}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/import/plex/start:
+    post:
+      operationId: startPlexImport
+      tags: [Moving from Plex]
+      summary: Start the import
+      description: |
+        The work goes on after the answer: follow it with `GET /api/import/plex`. The import can be
+        run again later, and adds what is new. It never removes a label or a watched mark in Pley.
+
+        Everything listed in `libraries` is checked once the import runs. When a library, its name
+        or a folder is wrong, it ends as `failed` before anything is made. `400` for a request with
+        more than 200 libraries, folders or people, an empty `plex` path, or a PIN that isn't up to
+        16 digits.
+
+        While it runs, other background work for libraries waits. When it ends, Pley forgets the
+        Plex sign-in, so another import starts with signing in.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImportChoices'}
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        '409':
+          description: |
+            It can't start. The codes:
+
+            - `import_running`: an import runs already
+            - `plex_signed_out`: nobody is signed in to Plex
+            - `plex_no_server`: no server is chosen
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    ImportProgress:
+      type: object
+      description: >-
+        The import that runs, or how the last one ended. After Pley restarts, only `state`, `error`
+        and `report` are kept, or `started_at` when `state` is `interrupted`.
+      required:
+        - state
+        - started_at
+        - step
+        - done
+        - total
+        - left_secs
+        - error
+        - report
+        - first_pass_done
+        - scan
+        - libraries
+        - steps
+      properties:
+        state: {$ref: '#/components/schemas/ImportState'}
+        started_at:
+          type: integer
+          format: int64
+          description: >-
+            When the import started, in Unix seconds. 0 when none did since Pley started, unless
+            `state` is `interrupted`. The report keeps its own.
+        step:
+          description: What it does now. `null` when it doesn't run.
+          oneOf:
+            - $ref: '#/components/schemas/ImportStep'
+            - type: "null"
+        done:
+          type: integer
+          format: int64
+          description: How much of the step is done, out of `total`. Libraries, while it scans.
+        total: {type: integer, format: int64}
+        left_secs:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            About how many seconds are left while it fetches details from the internet. `null` until
+            that can be told, and in other steps.
+        error:
+          type: [string, "null"]
+          description: Why it failed, in English.
+        report:
+          description: >-
+            What came over, once the import has ended. `null` while it runs, when none has run, and
+            when `state` is `interrupted`.
+          oneOf:
+            - $ref: '#/components/schemas/ImportReport'
+            - type: "null"
+        first_pass_done:
+          type: boolean
+          description: >-
+            Whether everything found by its files has come over, such as watched marks and labels.
+            What is left then are details from the internet, and the titles found by those.
+        scan:
+          type: [object, "null"]
+          description: The library it scans now, or scans next. `null` when it doesn't scan.
+          required: [library, phase, done, total]
+          properties:
+            library:
+              type: string
+              description: The library's name.
+            phase:
+              type: string
+              description: >-
+                `queued` while another library is scanned, `walking` while its files are found, and
+                `probing` while they are read.
+              enum: [queued, walking, probing]
+            done:
+              type: integer
+              format: int64
+              description: How many files are read, out of `total`.
+            total: {type: integer, format: int64}
+        libraries:
+          type: array
+          description: The libraries it brings, from the first scan on.
+          items: {$ref: '#/components/schemas/ImportLibraryProgress'}
+        steps:
+          type: array
+          description: >-
+            The steps it goes through, in order. The last one, `matching_again`, goes away when it
+            isn't needed.
+          items:
+            type: object
+            required: [step, state, count]
+            properties:
+              step: {$ref: '#/components/schemas/ImportStep'}
+              state:
+                type: string
+                enum: [to_come, running, done]
+              count:
+                type: [integer, "null"]
+                format: int64
+                description: >-
+                  What it brought, once it is done: profiles, titles found, labels, edits,
+                  collections, watched titles, plays or playlists. `null` for steps without a count.
+      examples:
+        - state: running
+          started_at: 1767225600
+          step: scanning
+          done: 1
+          total: 2
+          left_secs: null
+          error: null
+          report: null
+          first_pass_done: false
+          scan: {library: TV Shows, phase: probing, done: 240, total: 1810}
+          libraries:
+            - {library: Movies, phase: done, done: 320, total: 320, left_secs: null, found: 318}
+            - library: TV Shows
+              phase: probing
+              done: 240
+              total: 1810
+              left_secs: 95
+              found: null
+          steps:
+            - {step: profiles, state: done, count: 3}
+            - {step: scanning, state: running, count: null}
+            - {step: labels, state: to_come, count: null}
+            - {step: fetching, state: to_come, count: null}
+            - {step: matching_again, state: to_come, count: null}
+
+    ImportState:
+      type: string
+      description: |
+        How an import is:
+
+        - `idle`: none has run
+        - `running`
+        - `done`: it went to its end
+        - `failed`: it stopped, and `error` says why
+        - `cancelled`: someone stopped it
+        - `interrupted`: Pley restarted while it ran, and there is no report
+      enum: [idle, running, done, failed, cancelled, interrupted]
+
+    ImportStep:
+      type: string
+      description: |
+        A step of an import:
+
+        - `profiles`: making the profiles
+        - `scanning`: scanning the libraries, and finding Plex's titles in them
+        - `matching`: finding Plex's titles once all libraries are scanned. It belongs to
+          `scanning`, and isn't in `steps`
+        - `labels`: labels, and the dates titles were added
+        - `edits`: corrected matches and edited details
+        - `collections`
+        - `watch_state`: watched marks, places and ratings
+        - `history`: the plays
+        - `playlists`
+        - `fetching`: details from the internet
+        - `matching_again`: titles that weren't found by their files, looked for by their ids
+      enum:
+        - scanning
+        - profiles
+        - matching
+        - labels
+        - edits
+        - collections
+        - watch_state
+        - history
+        - playlists
+        - fetching
+        - matching_again
+
+    ImportReport:
+      type: object
+      description: What an import brought, and what it couldn't.
+      required:
+        - started_at
+        - finished_at
+        - outcome
+        - error
+        - libraries
+        - profiles
+        - labels_added
+        - dates_moved
+        - matches_fixed
+        - edits
+        - collections_made
+        - collection_items
+        - smart_left
+        - bring
+        - steps
+      properties:
+        started_at:
+          type: integer
+          format: int64
+          description: Unix seconds. 0 in a report made before Pley kept it.
+        finished_at: {type: integer, format: int64, description: Unix seconds.}
+        outcome:
+          description: How it ended, `done`, `failed` or `cancelled`.
+          $ref: '#/components/schemas/ImportState'
+        error:
+          type: [string, "null"]
+          description: Why it failed, in English.
+        libraries:
+          type: array
+          description: Plex's libraries.
+          items: {$ref: '#/components/schemas/ImportLibraryReport'}
+        profiles:
+          type: array
+          description: The people.
+          items: {$ref: '#/components/schemas/ImportProfileReport'}
+        labels_added:
+          type: integer
+          format: int64
+          description: Labels put on titles.
+        dates_moved:
+          type: integer
+          format: int64
+          description: Titles that took the earlier date they were added to Plex.
+        matches_fixed:
+          type: integer
+          format: int64
+          description: Titles matched to another entry of TMDB, as they were in Plex.
+        edits:
+          type: object
+          description: >-
+            How many edited details came over, by the field's name, such as `title` or
+            `content_rating`.
+          additionalProperties: {type: integer, format: int64}
+        collections_made:
+          type: integer
+          format: int64
+          description: New collections.
+        collection_items:
+          type: integer
+          format: int64
+          description: Titles put in collections.
+        smart_left:
+          type: integer
+          format: int64
+          description: >-
+            Smart collections and playlists that didn't come over, because Pley can't do what they
+            ask for or has another collection of that name.
+        bring:
+          type: object
+          description: What was asked for.
+          required: [watch_history, collections, edits]
+          properties:
+            watch_history: {type: boolean}
+            collections: {type: boolean}
+            edits: {type: boolean}
+        steps:
+          type: array
+          description: The steps that ran, in order.
+          items:
+            type: object
+            required: [step, secs]
+            properties:
+              step: {$ref: '#/components/schemas/ImportStep'}
+              secs:
+                type: integer
+                format: int64
+                description: How long it took, in seconds.
+
+    ImportLibraryReport:
+      type: object
+      description: What came of a Plex library.
+      required: [title, library_id, created, matched, missed, missed_titles, labels_pending]
+      properties:
+        title:
+          type: string
+          description: Its name in Plex.
+        library_id:
+          type: [integer, "null"]
+          format: int64
+          description: The Pley library it went to. `null` when it was left out.
+        created:
+          type: boolean
+          description: Whether the import made that library.
+        matched:
+          type: integer
+          format: int64
+          description: How many of Plex's titles were found in Pley.
+        missed:
+          type: integer
+          format: int64
+          description: How many weren't.
+        missed_titles:
+          type: array
+          description: Some of those that weren't, 50 at most.
+          items: {type: string}
+        labels_pending:
+          type: boolean
+          description: >-
+            Whether its labels haven't all come over, as it is now. Until they have, profiles that
+            hide titles by a label don't see the library.
+
+    ImportProfileReport:
+      type: object
+      description: What came over for one person.
+      required:
+        - title
+        - user_id
+        - created
+        - skipped
+        - max_age
+        - show_labels
+        - hide_labels
+        - left_over
+        - not_kept
+        - watched
+        - resumed
+        - rated
+        - plays
+        - playlists
+        - incomplete
+        - playlists_incomplete
+        - kept_limit
+        - closed
+        - pin
+      properties:
+        title:
+          type: string
+          description: Their name in Plex.
+        user_id:
+          type: [integer, "null"]
+          format: int64
+          description: Their account in Pley. `null` when they have none.
+        created:
+          type: boolean
+          description: Whether the import made the profile.
+        skipped:
+          type: [string, "null"]
+          description: |
+            Why nothing came over for them, or `null`:
+
+            - `pin_needed`: they have a PIN in Plex, and it wasn't given or was wrong
+            - `refused`: Plex refused
+            - `no_access`: they can't use the server in Plex
+          enum: [pin_needed, refused, no_access, null]
+        max_age:
+          type: [integer, "null"]
+          format: int64
+          description: The age limit from Plex's rules. `null` for none.
+        show_labels:
+          type: array
+          description: Labels whose titles they always see.
+          items: {type: string}
+        hide_labels:
+          type: array
+          description: Labels whose titles they never see.
+          items: {type: string}
+        left_over:
+          type: array
+          description: Labels that didn't fit, as a profile has 50 of each at most.
+          items: {type: string}
+        not_kept:
+          type: array
+          description: Parts of Plex's rules that Pley can't keep, as Plex writes them.
+          items: {type: string}
+        watched:
+          type: integer
+          format: int64
+          description: Titles marked watched.
+        resumed:
+          type: integer
+          format: int64
+          description: Titles that got a place to go on from.
+        rated:
+          type: integer
+          format: int64
+          description: Titles that got a rating.
+        plays:
+          type: integer
+          format: int64
+          description: Plays added to their history.
+        playlists:
+          type: integer
+          format: int64
+          description: Playlists made or added to.
+        incomplete:
+          type: boolean
+          description: Whether Plex refused some of what they watched.
+        playlists_incomplete:
+          type: boolean
+          description: Whether Plex refused some of their playlists.
+        kept_limit:
+          type: boolean
+          description: >-
+            Whether the profile was there already and kept its own age limit, which `not_kept` then
+            made no stricter.
+        closed:
+          type: array
+          description: >-
+            Libraries the profile wasn't given, by name, because they hold more than Plex showed
+            them.
+          items: {type: string}
+        pin:
+          type: [string, "null"]
+          description: >-
+            For someone with a PIN in Plex, whether the profile took it (`kept`) or has none
+            (`none`). `null` when they have no PIN in Plex, and when the profile has its own.
+          enum: [kept, "none", null]
+
+    ImportLibraryProgress:
+      type: object
+      description: How far a library is.
+      required: [library, phase, done, total, left_secs, found]
+      properties:
+        library:
+          type: string
+          description: The library's name.
+        phase:
+          type: string
+          description: |
+            What happens with it:
+
+            - `queued`: another library is scanned
+            - `walking`: its files are found
+            - `probing`: its files are read
+            - `matching`: Plex's titles are looked for in it
+            - `done`
+          enum: [queued, walking, probing, matching, done]
+        done:
+          type: integer
+          format: int64
+          description: How many files are read, out of `total`.
+        total: {type: integer, format: int64}
+        left_secs:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            About how many seconds it takes to read the rest. `null` until that can be told.
+        found:
+          type: [integer, "null"]
+          format: int64
+          description: How many of Plex's titles were found in it. `null` until it is `done`.
+
+    PlexSignInState:
+      type: object
+      description: Whether Pley may use the Plex account.
+      required: [signed_in]
+      properties:
+        signed_in:
+          type: boolean
+          description: Whether the person allowed it. While `false`, ask again.
+      examples:
+        - signed_in: true
+
+    PlexSignIn:
+      type: object
+      description: A sign-in to Plex that was started.
+      required: [code, auth_url]
+      properties:
+        code:
+          type: string
+          description: Plex's code for it, which `auth_url` has too.
+        auth_url:
+          type: string
+          description: Plex's page to open in a browser.
+      examples:
+        - code: exampleplexcode
+          auth_url: https://app.plex.tv/auth#?clientID=pley-example&code=exampleplexcode
+
+    PlexServer:
+      type: object
+      description: A Plex server the account can use.
+      required: [id, name, owned, version]
+      properties:
+        id:
+          type: string
+          description: Its id in Plex, which is text.
+        name: {type: string}
+        owned:
+          type: boolean
+          description: Whether it is the account's own. Only such a server can be chosen.
+        version:
+          type: [string, "null"]
+          description: The version of Plex it runs.
+      examples:
+        - id: exampleplexserver
+          name: Attic
+          owned: true
+          version: 1.43.0.10000
+
+    ImportPlan:
+      type: object
+      description: What a Plex server has to import.
+      required: [server, libraries, users]
+      properties:
+        server:
+          type: string
+          description: The Plex server's name.
+        libraries:
+          type: array
+          description: Its libraries of movies, shows and music.
+          items: {$ref: '#/components/schemas/ImportPlanLibrary'}
+        users:
+          type: array
+          description: The people of the Plex Home, with the account that is signed in.
+          items: {$ref: '#/components/schemas/ImportPlanUser'}
+      examples:
+        - server: Attic
+          libraries:
+            - key: '1'
+              title: Movies
+              kind: movies
+              locations: [/plex/movies]
+              items: 320
+              groups: null
+              pairing:
+                status: matched
+                library_id: 1
+                folders:
+                  - {plex: /plex/movies, pley: /media/movies}
+                folders_here: []
+                folders_found: []
+          users:
+            - id: 1
+              title: Robin
+              admin: true
+              restricted: false
+              protected: true
+              profile_id: null
+              limits:
+                max_age: null
+                max_age_system: null
+                show_labels: []
+                hide_labels: []
+                left_over: []
+                not_kept: []
+              picture: true
+              color: null
+            - id: 2
+              title: Sam
+              admin: false
+              restricted: true
+              protected: false
+              profile_id: null
+              limits:
+                max_age: 10
+                max_age_system: US
+                show_labels: [Family]
+                hide_labels: []
+                left_over: []
+                not_kept: []
+              picture: false
+              color: '#eb9f9f'
+
+    ImportPlanLibrary:
+      type: object
+      description: A Plex library.
+      required: [key, title, kind, locations, items, groups, pairing]
+      properties:
+        key:
+          type: string
+          description: Its id in Plex, which is text.
+        title: {type: string}
+        kind:
+          type: string
+          enum: [movies, shows, music]
+        locations:
+          type: array
+          description: Its folders, as Plex sees them.
+          items: {type: string}
+        items:
+          type: integer
+          format: int64
+          description: How many movies, episodes or tracks it has.
+        groups:
+          type: [integer, "null"]
+          format: int64
+          description: How many shows or artists it has. `null` for movies.
+        pairing: {$ref: '#/components/schemas/ImportPairing'}
+
+    ImportPairing:
+      type: object
+      description: >-
+        The Pley library that seems to be the same as a Plex library, by the files they have in
+        common.
+      required: [status, library_id, folders, folders_here, folders_found]
+      properties:
+        status:
+          type: string
+          description: |
+            How sure it is:
+
+            - `matched`: the files looked for are in one Pley library
+            - `unsure`: only some are, or they are in several libraries
+            - `not_in_pley`: none is
+          enum: [matched, unsure, not_in_pley]
+        library_id:
+          type: [integer, "null"]
+          format: int64
+          description: The Pley library most of them are in. `null` when none is.
+        folders:
+          type: array
+          description: Where its folders are for Pley, as the files found tell.
+          items: {$ref: '#/components/schemas/ImportFolder'}
+        folders_here:
+          type: array
+          description: >-
+            Those of its folders that Pley can open at the same path, to make a library of.
+          items: {type: string}
+        folders_found:
+          type: array
+          description: >-
+            Where its other folders seem to be for Pley. The end of the path is the same, and one of
+            Plex's files is there.
+          items: {$ref: '#/components/schemas/ImportFolder'}
+
+    ImportFolder:
+      type: object
+      description: A folder that Plex and Pley see at different paths.
+      required: [plex, pley]
+      properties:
+        plex:
+          type: string
+          description: Its path for Plex. 4096 characters at most.
+        pley:
+          type: string
+          description: Its path for Pley. 4096 characters at most.
+
+    ImportPlanUser:
+      type: object
+      description: Someone of the Plex Home.
+      required: [id, title, admin, restricted, protected, profile_id, limits, picture, color]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Their id in Plex.
+        title:
+          type: string
+          description: Their name.
+        admin:
+          type: boolean
+          description: >-
+            Whether this is the Plex account that is signed in. What it watched goes to the
+            administrator who starts the import.
+        restricted:
+          type: boolean
+          description: Whether Plex limits what they see.
+        protected:
+          type: boolean
+          description: Whether they have a PIN in Plex.
+        profile_id:
+          type: [integer, "null"]
+          format: int64
+          description: The Pley profile an earlier import made for them, which is used again.
+        limits:
+          type: object
+          description: >-
+            What their profile would be limited to, from Plex's rules. Pley is stricter where it
+            can't keep a rule.
+          required: [max_age, max_age_system, show_labels, hide_labels, left_over, not_kept]
+          properties:
+            max_age:
+              type: [integer, "null"]
+              format: int64
+              description: The age limit. `null` for none.
+            max_age_system:
+              type: [string, "null"]
+              description: >-
+                The country whose ratings the limit is from, by its two letters, or `age` for plain
+                ages. `null` without a limit.
+            show_labels:
+              type: array
+              description: Labels whose titles they always see.
+              items: {type: string}
+            hide_labels:
+              type: array
+              description: Labels whose titles they never see.
+              items: {type: string}
+            left_over:
+              type: array
+              description: Labels that don't fit, as a profile has 50 of each at most.
+              items: {type: string}
+            not_kept:
+              type: array
+              description: Parts of Plex's rules that Pley can't keep, as Plex writes them.
+              items: {type: string}
+        picture:
+          type: boolean
+          description: >-
+            Whether they have a picture, at `/api/import/plex/users/{id}/picture`.
+        color:
+          type: [string, "null"]
+          description: The color of their picture in Plex, such as `#eb9f9f`, for their profile.
+
+    ImportFolderCheck:
+      type: object
+      description: Whether a folder is the one Plex has.
+      required: [state]
+      properties:
+        state:
+          type: string
+          description: |
+            What was found:
+
+            - `found`: one of Plex's files is there, with the same size
+            - `none_found`: none of them is
+            - `missing`: Pley can't open the folder
+            - `untold`: the plan has no file of this folder to look for, or there is no plan
+          enum: [found, none_found, missing, untold]
+      examples:
+        - state: found
+
+    ImportChoices:
+      type: object
+      description: What to bring over.
+      required: [libraries]
+      properties:
+        libraries:
+          type: array
+          description: >-
+            Where each Plex library goes, 200 at most. One that isn't listed is left out.
+          items:
+            type: object
+            required: [key]
+            properties:
+              key:
+                type: string
+                description: >-
+                  The Plex library's `key`. One the server doesn't have is ignored.
+              library_id:
+                type: [integer, "null"]
+                format: int64
+                description: >-
+                  The Pley library it goes to, of the same kind. Without this and `new`, the Plex
+                  library is left out.
+              new:
+                type: [object, "null"]
+                description: A Pley library to make for it. It is used instead of `library_id`.
+                required: [name, paths]
+                properties:
+                  name:
+                    type: string
+                    description: The library's name, 1 to 100 characters.
+                  paths:
+                    type: array
+                    description: Its folders, as Pley sees them.
+                    items: {type: string}
+        folders:
+          type: array
+          description: Where Plex's folders are for Pley, 200 at most.
+          items: {$ref: '#/components/schemas/ImportFolder'}
+        users:
+          type: array
+          description: >-
+            The people to make profiles for, 200 at most. The Plex account that is signed in always
+            comes.
+          items:
+            type: object
+            required: [id]
+            properties:
+              id:
+                type: integer
+                format: int64
+                description: Their `id` in the plan.
+              pin:
+                type: [string, "null"]
+                description: >-
+                  Their PIN in Plex, up to 16 digits. Someone who has one is skipped without it. A
+                  profile without a PIN takes it.
+        bring:
+          type: object
+          description: What comes besides libraries and people. All of it, when left out.
+          properties:
+            watch_history:
+              type: boolean
+              default: true
+              description: Watched marks, places, ratings and plays.
+            collections:
+              type: boolean
+              default: true
+              description: Collections, and everyone's playlists.
+            edits:
+              type: boolean
+              default: true
+              description: Corrected matches, and the details that were edited in Plex.

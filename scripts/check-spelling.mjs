@@ -1,12 +1,13 @@
 #!/usr/bin/env bun
 // Pley's English is American. This finds British spellings in the words
-// people read most: the docs, the apps' English words and the unreleased
-// changelog lines. Code, addresses and quoted names are left out, as they
-// keep the spelling of what they name (XMLTV's <programme>, for one).
+// people read most: the docs, the API's description, the apps' English words
+// and the unreleased changelog lines. Code, addresses and quoted names are
+// left out, as they keep the spelling of what they name (XMLTV's <programme>,
+// for one).
 //
 //   bun scripts/check-spelling.mjs          lists what it finds, and fails if anything
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const british = [
   "colour(s|ed|ing|ful|less)?",
@@ -46,12 +47,15 @@ const word = new RegExp(`\\b(${british.join("|")})\\b`, "gi");
 // Code, link targets, tags, quoted names and addresses keep their spelling.
 const kept = /(`[^`]*`|\]\([^)]*\)|<\/?[A-Za-z][^>]*>|"[A-Za-z0-9_./-]*"|'[A-Za-z0-9_./-]+'|https?:\/\/\S+)/g;
 
-const files = execFileSync("git", ["ls-files"], { encoding: "utf8" })
+// New files that aren't added to git yet too, but none that are deleted.
+const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
   .split("\n")
+  .filter((f) => f && existsSync(f))
   .filter(
     (f) =>
       // The Xbox app's Store listing is in ten languages, a file each.
       (f.endsWith(".md") && !/(^|\/)LICENSE|\/listing\/(?!en\.md$)/.test(f)) ||
+      /^apps\/server\/openapi\/[^/]+\.yaml$/.test(f) ||
       /\/locales\/en(\/[^/]+)?\.json$/i.test(f) ||
       /\/res\/values\/strings[^/]*\.xml$/.test(f) ||
       /\/resource\.language\.en_gb\/strings\.po$/.test(f) ||
@@ -73,6 +77,12 @@ for (const file of files) {
     let text = line;
     // In the apps' words, only what people read: values, not keys or names.
     if (file.endsWith(".json")) text = [...line.matchAll(/:\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).join(" ");
+    // The API's names keep their spelling: keys, and values that are one word or a list of them.
+    else if (file.endsWith(".yaml"))
+      text = line
+        .replace(/\benum: \[[^\]]*\]/g, " ")
+        .replace(/(^\s*(?:- )*|[{,]\s*)[\w$-]+:(?=\s|$)(\s*[\w-]+\s*(?=[,}]|$))?/g, "$1 ")
+        .replace(/^\s*- [\w-]+$/, "");
     else if (file.endsWith(".xml")) text = [...line.matchAll(/>([^<]+)</g)].map((m) => m[1]).join(" ");
     else if (file.endsWith(".po"))
       text = line.startsWith("#") ? line : [...line.matchAll(/^(?:msgid |msgstr )?"((?:[^"\\]|\\.)*)"$/g)].map((m) => m[1]).join(" ");

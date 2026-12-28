@@ -66,6 +66,8 @@ describes how they are made.
 - A damaged WebP picture can no longer make the server run out of memory.
 - Movies, shows and seasons get their details from TMDB even when an entry
   in their cast or crew there is incomplete.
+- A Plex import's progress no longer shows a library as waiting again for a
+  moment once its scan is done.
 
 ## [0.1.34] - 2026-12-23
 

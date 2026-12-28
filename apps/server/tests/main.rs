@@ -43,6 +43,7 @@ mod network;
 mod next_up;
 mod nfo;
 mod oauth;
+mod openapi;
 mod playback_apple;
 mod playback_caps;
 mod playback_dv;

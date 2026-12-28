@@ -291,6 +291,14 @@ async fn categories_group_collections() {
     let holidays = made.body["id"].as_i64().unwrap();
     let again = w.app.post("/api/collection-categories", &w.admin, json!({"title": "highlights"})).await;
     assert_eq!(again.status, StatusCode::CONFLICT);
+    let renamed =
+        w.app.patch(&format!("/api/collection-categories/{holidays}"), &w.admin, json!({"title": "Seasons"})).await;
+    assert_eq!((renamed.status, &renamed.body["title"]), (StatusCode::OK, &json!("Seasons")));
+    let ordered = w.app.put("/api/collection-categories/order", &w.admin, json!({"ids": [holidays, other]})).await;
+    assert_eq!(ordered.status, StatusCode::NO_CONTENT);
+    let got = w.app.get("/api/collection-categories", &w.admin).await;
+    let names: Vec<_> = got.body["categories"].as_array().unwrap().iter().map(|c| c["title"].clone()).collect();
+    assert_eq!(names, ["Seasons", "Other", "Highlights", "Box sets"], "the rest stay as they were");
 
     let made = w
         .app
@@ -301,7 +309,7 @@ async fn categories_group_collections() {
         )
         .await;
     assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
-    assert_eq!(made.body["category"]["title"], "Holidays");
+    assert_eq!(made.body["category"]["title"], "Seasons");
     let id = made.body["id"].as_i64().unwrap();
     let wrong = w.app.patch(&format!("/api/collections/{id}"), &w.admin, json!({"category_id": 9999})).await;
     assert_eq!(wrong.status, StatusCode::BAD_REQUEST);

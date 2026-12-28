@@ -892,6 +892,22 @@ only plays everything on AVPlay. An audio track picked while `<video>`
 plays starts a new session on AVPlay: `<video>` can't be told which track
 to play.
 
+AVPlay waits for up to 10 s of video or 32 MB before it plays, and after every
+seek and stall. Settings → Playback → Automatic buffer, off by default, has
+it wait for 4 s, the least Samsung documents for `setBufferingParam`
+(`apps/tizen/src/buffer.ts`); on 1 s, a 90 Mbps file stopped at once on
+the Tizen 5.0 TV emulator. There, AVPlay loads as far ahead with either
+once it plays, so the short buffer is a risk only soon after a start, a
+seek or a stall. AVPlay takes the amount only between `open` and
+`prepareAsync`, so what a stall teaches is for the next video: after two
+within 5 minutes, videos wait for AVPlay's own amount again for 24 hours.
+That is kept for each server address and connection (Wi-Fi or Ethernet,
+from Samsung's Network API), files and streams apart, as a stream can wait
+for the server to convert it. Turning the setting off forgets it. Live
+channels always use 4 s, as they come as they air. `<video>` has no such
+setting. The native app sets its own buffer
+([below](#the-native-samsung-app)) and has no need of this one.
+
 Music plays a file as it is through `<audio>`, which on Tizen 5 doesn't
 move in a FLAC file whose size it didn't read (above): told a new
 `currentTime`, it pauses and plays on where it was, or from 0. A seek in

@@ -396,6 +396,17 @@ export function SettingsScreen(p: { entry: Entry }) {
           }
         />,
       );
+      rows.push(
+        <SettingRow
+          key="buffer"
+          fid="row-buffer"
+          icon="clock"
+          label={t("settings.playback.automaticBuffer")}
+          value={t("settings.playback.automaticBufferHint")}
+          toggle={settings.automaticBuffer}
+          onSelect={() => setting({ automaticBuffer: !settings.automaticBuffer })}
+        />,
+      );
       break;
     case "audio":
       rows.push(

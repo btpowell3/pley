@@ -1,0 +1,2541 @@
+# The dashboard, settings, network, storage, backups and troubleshooting.
+paths:
+  /api/system:
+    get:
+      operationId: getSystem
+      tags: [System]
+      summary: Get the server's details
+      description: >-
+        The server's version, its folders, the health of its database, what its transcoder can do,
+        and how much its libraries hold. While the transcoder isn't running, `transcoder.available`
+        is `false` and `transcoder.error` says why.
+      security: [{session: [admin]}, {app: [server]}]
+      responses:
+        '200':
+          description: The server's details.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemInfo'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/resources:
+    get:
+      operationId: getResources
+      tags: [System]
+      summary: Get processor, memory and network use
+      description: |
+        What the computer and Pley used in the last five minutes, measured every 2 seconds, and whom
+        Pley sends to now. To follow it, ask again with the `at` of the last sample as `since`.
+
+        Pley means the server and the programs it started, such as FFmpeg. What it uses, and the
+        network's numbers, are read with every sample for 30 seconds after someone asks, and every
+        10 seconds otherwise. A sample that still waits for them comes with a later answer.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - name: since
+          in: query
+          description: >-
+            Only samples taken after this, in Unix milliseconds. Without it, all of them.
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The samples and the clients.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Resources'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/library-work:
+    get:
+      operationId: getLibraryWork
+      tags: [System]
+      summary: Get when library work runs
+      description: >-
+        Library work is what Pley does in the background for whole libraries, such as finding intros
+        and making seek previews. This says whether it waits now, and why, with the hours of the
+        week in which people watch, as Pley learned them.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The state of library work, and the week.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WatchingHours'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/diagnostics:
+    get:
+      operationId: getDiagnostics
+      tags: [System]
+      summary: Get what is wrong with the server
+      description: >-
+        What the checks found within the last 30 seconds. This opens no library folder, so drives
+        that sleep stay asleep. It tells what the last scans couldn't reach instead.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: What the checks found.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Diagnostics'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: refreshDiagnostics
+      tags: [System]
+      summary: Check the server again
+      description: >-
+        Runs every check now, and opens each library folder too, which wakes sleeping drives. The
+        answer comes after 5 seconds or so at most. A folder that hasn't answered by then isn't
+        opened again until it does. The request has no body.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: What the checks found.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Diagnostics'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/plays:
+    get:
+      operationId: listRecentPlays
+      tags: [System]
+      summary: List the last plays asked for
+      description: |
+        The last 30 plays that anyone asked for since Pley started, newest first, with those that
+        didn't begin. They are kept in memory only.
+
+        Music that plays as it is isn't listed. Neither is a file that an app made for Plex or
+        Jellyfin reads without asking how to play it.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The plays.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/PlayRecord'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/logs:
+    get:
+      operationId: getLog
+      tags: [System]
+      summary: Read the server's log
+      description: |
+        A page of the log, newest first. For the next page, send the `before` of this one with the
+        same `level` and `q`. When it is `null`, the log has no more.
+
+        A request reads 10 MB of the log at most, so a page can be empty and still have a `before`.
+        The log is read for one request at a time. One that waits longer than 10 seconds answers
+        `503` with the code `unavailable`.
+      security: [{session: [admin]}]
+      parameters:
+        - name: level
+          in: query
+          description: Only entries this serious or more. Without it, all of them.
+          schema: {$ref: '#/components/schemas/LogLevel'}
+        - name: q
+          in: query
+          description: >-
+            Only entries whose message has this text, in capitals or not. 200 characters at most,
+            or the answer is `400`.
+          schema: {type: string}
+        - name: before
+          in: query
+          description: The `before` of the page read last. Without it, the newest page.
+          schema: {type: string}
+        - name: limit
+          in: query
+          description: How many entries to answer at most, up to 200.
+          schema: {type: integer, minimum: 0, default: 100}
+      responses:
+        '200':
+          description: The page, with the log's files.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LogPage'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/logs/{n}:
+    get:
+      operationId: downloadLogFile
+      tags: [System]
+      summary: Download a file of the log
+      description: >-
+        The file as it is, to save. It can name titles, accounts and addresses. A file that isn't
+        there answers `404`.
+      security: [{session: [admin]}]
+      parameters:
+        - name: n
+          in: path
+          required: true
+          description: Which file. `0` is the one written now, and `3` the oldest there can be.
+          schema: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: The file, in UTF-8.
+          headers:
+            Content-Disposition:
+              description: Its name, such as `attachment; filename="pley.log"`.
+              schema: {type: string}
+          content:
+            text/plain: {}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/logs/debug:
+    put:
+      operationId: setDebugLog
+      tags: [System]
+      summary: Turn the debug log on or off
+      description: >-
+        Adds Pley's own debug lines to the log file. It turns off by itself after 30 minutes, and
+        when Pley restarts. Turning it on again starts the 30 minutes over. A server that writes no
+        log file answers `503` with the code `unavailable`.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: ['on']
+              properties:
+                'on':
+                  type: boolean
+                  description: Whether the debug log is on.
+      responses:
+        '200':
+          description: The debug log as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DebugLog'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/report:
+    get:
+      operationId: getReport
+      tags: [System]
+      summary: Get a report for someone who can help
+      description: |
+        A page of Markdown with the versions, the checks, the settings that change how Pley plays
+        and scans, the graphics hardware, the libraries' kinds and sizes and the last plays. It
+        names no title, folder, library, device or account. 60,000 characters at most.
+
+        With `log` it also has the last warnings and errors. Keys, addresses, paths and the names
+        the server knows are taken out of them, but they can still name a title, so read them before
+        you share them.
+      security: [{session: [admin]}]
+      parameters:
+        - name: log
+          in: query
+          description: Whether to add the log's last warnings and errors.
+          schema: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServerReport'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/storage:
+    get:
+      operationId: getStorage
+      tags: [System]
+      summary: Get the space Pley's own files use
+      description: >-
+        How much room pictures, generated files and caches take in Pley's data folder. Media files
+        aren't counted.
+      security: [{session: [admin]}, {app: [server]}]
+      responses:
+        '200':
+          description: The space used.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StorageUsage'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/backups:
+    get:
+      operationId: listBackups
+      tags: [System]
+      summary: List the database's backups
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The backups, and the health of the database.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Backups'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createBackup
+      tags: [System]
+      summary: Back up the database now
+      description: >-
+        Copies the database while Pley runs, and checks the copy. The answer comes once it is done.
+        The last 3 backups are kept, and the newest one made before an upgrade. Older ones are
+        deleted. The request has no body.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The new backup.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Backup'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/storage/clean:
+    post:
+      operationId: cleanStorage
+      tags: [System]
+      summary: Remove files nothing uses anymore
+      description: >-
+        Deletes pictures, generated files and added subtitles whose title is gone, and cache files
+        nobody used for a while: 30 days, or 90 for subtitles and audio fingerprints. Files made in
+        the last hour stay. Media files are never touched. The request has no body.
+      security: [{session: [admin]}, {app: [server]}]
+      responses:
+        '200':
+          description: What was removed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StorageCleanReport'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/system/transcode-dir:
+    put:
+      operationId: setTranscodeFolder
+      tags: [System]
+      summary: Choose the transcode folder
+      description: |
+        Where the transcoder that Pley runs keeps its temporary files, from Pley's next start on.
+        The folder is made if it is missing.
+
+        `400` when the path isn't absolute, or is a whole drive or Pley's data folder, when Pley
+        can't write there, and when the command line or the environment sets the folder.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                path:
+                  type: [string, "null"]
+                  description: >-
+                    The folder's whole path on the server. `null`, or left out, for the default
+                    folder.
+      responses:
+        '200':
+          description: The transcode folder, with the one the next start uses.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TranscodeFolder'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/transcoder:
+    get:
+      operationId: getTranscoder
+      tags: [System]
+      summary: Get what the transcoder does now
+      description: >-
+        Its load, its counters since it started, and its jobs, with the Live TV channels it makes.
+        While it isn't running, the answer is still `200`, with `available` `false`, zeros and no
+        jobs.
+      security: [{session: [admin]}, {app: [server]}]
+      responses:
+        '200':
+          description: The transcoder's state.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TranscoderStatus'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/settings:
+    get:
+      operationId: getSettings
+      tags: [System]
+      summary: Get the server's settings
+      description: >-
+        All of them, with the keys of metadata sources. The OpenSubtitles password and the API keys
+        of Radarr and Sonarr are never sent: `opensubtitles_password_set`, `radarr_api_key_set` and
+        `sonarr_api_key_set` say whether they are saved.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Settings'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: updateSettings
+      tags: [System]
+      summary: Change the server's settings
+      description: |
+        Send only what changes. A setting that is left out stays as it is. When one value is refused
+        with `400`, nothing is saved.
+
+        Some changes do more than save:
+
+        - `require_two_step` turned on signs out every account with a password that doesn't use
+          two-step sign-in yet. `400` unless you use it yourself, and when the server can't use its
+          secret key (`secret_key_ok` of `GET /api/system`).
+        - `third_party_apps` turned off signs out apps by other publishers.
+        - A new metadata key or source, or a change to `read_nfo`, scans the libraries. A change to
+          `strm_files` scans the movie and show libraries, and `introdb` turned on looks for intros
+          and credits again.
+        - A change to `requests`, its limits or `tmdb_api_key` sends `requests_settings_changed` to
+          every event stream.
+        - `hwaccel` changed to `vulkan` turns `hardware_decoding` on, and sets a `tonemapping` other
+          than `auto` and `libplacebo` to `auto`. With `vulkan`, changing either to something else
+          answers `400`.
+
+        A new `hwaccel` or `tonemapping` that can't work on this server answers `400`. That isn't
+        checked against the hardware while the transcoder isn't running.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SettingsChange'}
+      responses:
+        '200':
+          description: All the settings, as they are now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Settings'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/settings/test:
+    post:
+      operationId: testService
+      tags: [System]
+      summary: Test a service or its key
+      description: >-
+        Asks a metadata source, OpenSubtitles or the transcoder once, with the key given here or
+        else the saved one. Nothing is saved. The answer is `200` whether the test went well or not,
+        and comes after 15 seconds at most.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ServiceTestRequest'}
+      responses:
+        '200':
+          description: How the test went.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServiceTest'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/settings/arr:
+    post:
+      operationId: getArrOptions
+      tags: [System]
+      summary: Get what Radarr or Sonarr offers
+      description: |
+        The quality profiles and folders to choose from for requests, asked of Radarr or Sonarr
+        itself. Nothing is saved.
+
+        The saved key goes only to the saved address, so a `url` that isn't the saved one needs its
+        `api_key`. `400` when the address or the key is missing, and when Radarr or Sonarr can't be
+        reached or refuses the key. `message` says which.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service]
+              properties:
+                service:
+                  type: string
+                  enum: [radarr, sonarr]
+                url:
+                  type: [string, "null"]
+                  description: >-
+                    Its address, such as `http://localhost:7878`. Without it, the saved one.
+                api_key:
+                  type: [string, "null"]
+                  description: Its API key. Without it, the saved one.
+      responses:
+        '200':
+          description: What it offers.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArrOptions'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/network:
+    get:
+      operationId: getNetwork
+      tags: [System]
+      summary: Get where Pley listens
+      description: >-
+        The addresses Pley answers on, whether each of them works, and the computer's network
+        adapters.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: Where Pley listens.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Network'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: updateNetwork
+      tags: [System]
+      summary: Change where Pley listens
+      description: |
+        Send all of it: apart from `web` and `discovery`, which are required, what is left out is
+        turned off or emptied. Pley listens on the new addresses at once, and saves them in its
+        config file. The answer comes once they work, or after 3 seconds. Look at `listeners` for
+        those that don't.
+
+        `400`, with nothing changed, when:
+
+        - `web` is empty, or an address has no port
+        - two addresses can't be used together, such as one port for both APIs
+        - `plex_on_web` is on and `plex` isn't empty, and the same for Jellyfin
+        - there are more than 32 addresses of a kind, or more than 32 adapters
+        - `bonjour_host_name` or a name in `bonjour_adapters` can't be one
+        - it changes something `fixed` says the command line or the environment sets
+
+        `503` with the code `unavailable` when the change can't be made.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NetworkChange'}
+      responses:
+        '200':
+          description: Where Pley listens now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Network'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/network/airplay:
+    get:
+      operationId: listAirPlayPairings
+      tags: [System]
+      summary: List the paired AirPlay devices
+      description: The AirPlay devices this server may cast to without a PIN, by name.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The devices.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/AirPlayPairing'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/network/airplay/{id}:
+    delete:
+      operationId: deleteAirPlayPairing
+      tags: [System]
+      summary: Forget a paired AirPlay device
+      description: >-
+        The device asks for a PIN again at the next cast. It may still list Pley among its own
+        paired devices, until it is removed there. A device that isn't paired answers `404`.
+      security: [{session: [admin]}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The pairing's `device_id`, which is text.
+          schema: {type: string}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/fs:
+    post:
+      operationId: browseServerFolders
+      tags: [System]
+      summary: List folders on the server
+      description: |
+        The folders in `path`, to choose a library's folder. Without `path`, the drives and roots to
+        start from, with `container` and `mounts`. Files, hidden folders and system folders are left
+        out.
+
+        `400` for a path that isn't absolute, and for a folder that can't be opened. This changes
+        nothing. It is a `POST` so that another website can't make a browser ask for it.
+      security: [{session: [admin]}, {app: [server]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                path:
+                  type: [string, "null"]
+                  description: >-
+                    The whole path of the folder to look in. `null`, or left out, for the drives and
+                    roots.
+      responses:
+        '200':
+          description: The folders.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServerFolders'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    SystemInfo:
+      type: object
+      description: The server, its database, its transcoder and what its libraries hold.
+      required:
+        - name
+        - version
+        - commit
+        - os
+        - arch
+        - uptime_secs
+        - data_dir
+        - transcode_dir
+        - database
+        - secret_key_ok
+        - tmdb_key
+        - transcoder
+        - counts
+      properties:
+        name:
+          type: string
+          description: The server's name.
+        version:
+          type: string
+          description: Pley's version.
+        commit:
+          type: string
+          description: The short hash of the commit it was built from, or `unknown`.
+        os:
+          type: string
+          description: The operating system, such as `linux`, `windows` or `macos`.
+        arch:
+          type: string
+          description: The processor's architecture, such as `x86_64` or `aarch64`.
+        uptime_secs:
+          type: integer
+          format: int64
+          description: How long Pley has been running, in seconds.
+        data_dir:
+          type: string
+          description: The folder with Pley's database, pictures and settings.
+        transcode_dir: {$ref: '#/components/schemas/TranscodeFolder'}
+        database: {$ref: '#/components/schemas/DatabaseHealth'}
+        secret_key_ok:
+          type: boolean
+          description: >-
+            Whether the server can use its secret key. When it can't, two-step sign-in can't be set
+            up, and its codes can't be checked. The log says why.
+        tmdb_key:
+          type: boolean
+          description: >-
+            Whether a TMDB key is set. Without one, movies get their ratings only from NFO files,
+            and an age limit hides those without a rating.
+        transcoder: {$ref: '#/components/schemas/TranscoderSummary'}
+        counts: {$ref: '#/components/schemas/SystemCounts'}
+      examples:
+        - name: Attic
+          version: 0.1.30
+          commit: 1a2b3c4d5
+          os: linux
+          arch: x86_64
+          uptime_secs: 432000
+          data_dir: /data
+          transcode_dir:
+            in_use: /data/transcode
+            next: null
+            default: /data/transcode
+            problem: null
+            fixed: false
+          database: {ok: true, checked_at: 1767225600}
+          secret_key_ok: true
+          tmdb_key: true
+          transcoder:
+            available: true
+            managed: true
+            url: http://127.0.0.1:41230
+            version: 0.1.30
+            commit: 1a2b3c4d5
+            license: AGPL-3.0-only
+            ffmpeg_version: 9.0.2
+            encoders: [h264_nvenc, hevc_nvenc, libx264]
+            active_encoder: h264_nvenc
+            hwaccels: [cuda, vulkan]
+            accels: [nvenc]
+            hardware_decoding: true
+            with_accel:
+              auto: {hardware_decoding: true, software: [], hdr_to_sdr: false, tonemappers: null}
+              none:
+                hardware_decoding: true
+                software: [h264]
+                hdr_to_sdr: false
+                tonemappers: null
+            tonemapping: [libplacebo, zscale]
+            dolby_vision: true
+            chromaprint: true
+            throttling: true
+            rockchip_chip_unknown: false
+            memory: {available: true, path: /dev/shm/pley, budget_bytes: 4294967296}
+            max_jobs: 4
+            active_jobs: 1
+            error: null
+          counts:
+            libraries: 4
+            movies: 320
+            shows: 45
+            episodes: 1810
+            artists: 96
+            albums: 210
+            tracks: 2540
+            files: 4702
+            users: 5
+
+    TranscodeFolder:
+      type: object
+      description: Where the transcoder that Pley runs keeps its temporary files.
+      required: [in_use, next, default, problem, fixed]
+      properties:
+        in_use:
+          type: string
+          description: The folder it uses now.
+        next:
+          type: [string, "null"]
+          description: >-
+            The folder it uses from Pley's next start on, when that is another one. `null` when it
+            stays the same.
+        default:
+          type: string
+          description: The folder used when none is chosen, `transcode` in the data folder.
+        problem:
+          type: [object, "null"]
+          description: >-
+            The chosen folder, when it couldn't be used as Pley started. The default one is used
+            instead. `null` when there is no problem.
+          required: [folder, reason]
+          properties:
+            folder: {type: string}
+            reason:
+              type: string
+              description: Why it couldn't be used, in English.
+        fixed:
+          type: boolean
+          description: >-
+            Whether the command line or the environment sets the folder, so that it can't be changed
+            here.
+      examples:
+        - in_use: /data/transcode
+          next: /fast/transcode
+          default: /data/transcode
+          problem: null
+          fixed: false
+
+    DatabaseHealth:
+      type: object
+      description: What the check of the database found, which runs as Pley starts.
+      required: [ok, checked_at]
+      properties:
+        ok:
+          type: [boolean, "null"]
+          description: Whether the database is sound. `null` until the check is done.
+        problem:
+          type: string
+          description: What is wrong, in English. Left out when nothing is.
+        checked_at:
+          type: [integer, "null"]
+          format: int64
+          description: When it was checked, in Unix seconds. `null` until the check is done.
+
+    TranscoderSummary:
+      type: object
+      description: >-
+        The transcoder, and what it can do with this computer's hardware. While it isn't running,
+        its lists are empty and what isn't known is `null`, `false` or 0.
+      required:
+        - available
+        - managed
+        - url
+        - version
+        - commit
+        - license
+        - ffmpeg_version
+        - encoders
+        - active_encoder
+        - hwaccels
+        - accels
+        - hardware_decoding
+        - with_accel
+        - tonemapping
+        - dolby_vision
+        - chromaprint
+        - throttling
+        - rockchip_chip_unknown
+        - memory
+        - max_jobs
+        - active_jobs
+        - error
+      properties:
+        available:
+          type: boolean
+          description: Whether it is running and answers.
+        managed:
+          type: boolean
+          description: Whether Pley starts it itself. Otherwise it is one at an address of its own.
+        url:
+          type: [string, "null"]
+          description: >-
+            Its address. An app gets it without the user name and password it may have.
+        version: {type: [string, "null"]}
+        commit:
+          type: [string, "null"]
+          description: The short hash of the commit it was built from.
+        license:
+          type: [string, "null"]
+          description: Its license's SPDX name.
+        ffmpeg_version:
+          type: [string, "null"]
+          description: The version of the FFmpeg it runs. `null` when it found none.
+        encoders:
+          type: array
+          description: >-
+            FFmpeg's names of the video encoders that work here, such as `h264_nvenc` or `libx264`.
+          items: {type: string}
+        active_encoder:
+          type: [string, "null"]
+          description: The H.264 encoder used with the settings as they are.
+        hwaccels:
+          type: array
+          description: >-
+            The ways to decode on a GPU that FFmpeg was built with. They aren't tested.
+          items: {type: string}
+        accels:
+          type: array
+          description: >-
+            The values of the setting `hwaccel` that encode H.264 on this hardware, the best first.
+            `auto` uses the first.
+          items: {$ref: '#/components/schemas/HwAccel'}
+        hardware_decoding:
+          type: boolean
+          description: >-
+            Whether some video can be decoded on a GPU. When not, the setting `hardware_decoding`
+            changes nothing.
+        with_accel:
+          type: object
+          description: >-
+            What each value of the setting `hwaccel` does on this hardware, by that value. All of
+            them are there, or none while the transcoder isn't running.
+          additionalProperties: {$ref: '#/components/schemas/AccelUse'}
+        tonemapping:
+          type: array
+          description: >-
+            The values of the setting `tonemapping` that work here, such as `libplacebo`, `opencl`
+            and `zscale`, which runs on the processor.
+          items: {type: string}
+        dolby_vision:
+          type: boolean
+          description: Whether Dolby Vision profile 5 is converted with the right colors.
+        chromaprint:
+          type: boolean
+          description: >-
+            Whether FFmpeg makes audio fingerprints, which Pley finds intros and credits with.
+            Without them it finds only those that chapters or TheIntroDB name.
+        throttling:
+          type: boolean
+          description: Whether FFmpeg can slow down once it is far enough ahead of the player.
+        rockchip_chip_unknown:
+          type: boolean
+          description: >-
+            On a Rockchip board, whether its video engine can't tell which chip it is on, as in a
+            container that hides it. Only H.264 works then.
+        memory:
+          description: >-
+            Whether transcodes can be kept in memory instead of on disk. `null` while the transcoder
+            isn't running.
+          oneOf:
+            - $ref: '#/components/schemas/TranscodeMemory'
+            - type: "null"
+        max_jobs:
+          type: integer
+          description: How many streams it makes at once, at most.
+        active_jobs:
+          type: integer
+          description: How many FFmpeg processes run now.
+        error:
+          type: [string, "null"]
+          description: Why it isn't running, in English.
+
+    HwAccel:
+      type: string
+      description: |
+        What encodes and decodes video:
+
+        - `auto`: the best that works
+        - `none`: the processor
+        - `nvenc`: NVIDIA
+        - `qsv`: Intel Quick Sync
+        - `amf`: AMD, on Windows
+        - `vaapi`: Intel and AMD, on Linux
+        - `videotoolbox`: macOS
+        - `vulkan`: Vulkan Video
+        - `rkmpp`: Rockchip boards
+      enum: [auto, none, nvenc, qsv, amf, vaapi, videotoolbox, vulkan, rkmpp]
+
+    AccelUse:
+      type: object
+      description: What one value of the setting `hwaccel` does on this hardware.
+      required: [hardware_decoding, software, hdr_to_sdr, tonemappers]
+      properties:
+        hardware_decoding:
+          type: boolean
+          description: Whether some video is decoded on a GPU with it.
+        software:
+          type: array
+          description: >-
+            What the processor still encodes with it. `hdr` is video that keeps its HDR, as 10-bit
+            HEVC.
+          items:
+            type: string
+            enum: [h264, hevc, hdr]
+        hdr_to_sdr:
+          type: boolean
+          description: >-
+            Whether HDR video that has to be converted plays in SDR with it, because only the
+            processor could keep the HDR. Downloads keep it.
+        tonemappers:
+          type: [array, "null"]
+          description: >-
+            The tone mappers that work with it. `null` for all those in `tonemapping`.
+          items: {type: string}
+
+    TranscodeMemory:
+      type: object
+      description: Whether transcodes can be kept in memory, and how much of it they may take.
+      required: [available, budget_bytes]
+      properties:
+        available:
+          type: boolean
+          description: Whether it works on this computer.
+        reason:
+          type: string
+          description: Why it doesn't, in English. Left out when it does.
+        path:
+          type: string
+          description: The folder in memory. Left out when there is none.
+        budget_bytes:
+          type: integer
+          format: int64
+          description: The most memory all transcodes take. What doesn't fit goes to the disk.
+
+    SystemCounts:
+      type: object
+      description: >-
+        How much there is on the server. Live TV recordings aren't counted among libraries, movies
+        and files.
+      required: [libraries, movies, shows, episodes, artists, albums, tracks, files, users]
+      properties:
+        libraries: {type: integer, format: int64}
+        movies: {type: integer, format: int64}
+        shows: {type: integer, format: int64}
+        episodes: {type: integer, format: int64}
+        artists: {type: integer, format: int64}
+        albums: {type: integer, format: int64}
+        tracks: {type: integer, format: int64}
+        files:
+          type: integer
+          format: int64
+          description: Media files.
+        users:
+          type: integer
+          format: int64
+          description: Accounts and profiles.
+
+    Resources:
+      type: object
+      description: What the computer and Pley use.
+      required: [available, interval_ms, cpus, memory_total, samples, clients]
+      properties:
+        available:
+          type: boolean
+          description: >-
+            Whether this system can be measured. Windows, Linux and macOS can. When `false`, there
+            are no samples.
+        interval_ms:
+          type: integer
+          format: int64
+          description: The time between two samples.
+        cpus:
+          type: integer
+          description: How many logical processors the computer has.
+        memory_total:
+          type: integer
+          format: int64
+          description: The computer's memory, in bytes.
+        samples:
+          type: array
+          description: The samples of the last five minutes, the oldest first.
+          items: {$ref: '#/components/schemas/ResourceSample'}
+        clients:
+          type: array
+          description: Whom Pley sends to now, the busiest first. 50 at most.
+          items: {$ref: '#/components/schemas/ResourceClient'}
+      examples:
+        - available: true
+          interval_ms: 2000
+          cpus: 8
+          memory_total: 17179869184
+          samples:
+            - at: 1767225600000
+              cpu: 23.5
+              pley_cpu: 12.1
+              memory: 6442450944
+              pley_memory: 734003200
+              net_in: 18200
+              net_out: 2540000
+              pley_out: 2480000
+          clients:
+            - user: Robin
+              device: Chrome on Windows
+              address: 192.168.1.24
+              sent: 2480000
+
+    ResourceSample:
+      type: object
+      description: >-
+        One moment. Shares are of all processors together, from 0 to 100, and network speeds are in
+        bytes a second.
+      required: [at, cpu, pley_cpu, memory, pley_memory, net_in, net_out, pley_out]
+      properties:
+        at:
+          type: integer
+          format: int64
+          description: When it was taken, in Unix milliseconds.
+        cpu:
+          type: number
+          format: float
+          description: What everything on the computer uses.
+        pley_cpu:
+          type: number
+          format: float
+          description: What Pley uses.
+        memory:
+          type: integer
+          format: int64
+          description: >-
+            Memory in use on the computer, in bytes, without what only keeps files at hand.
+        pley_memory:
+          type: integer
+          format: int64
+          description: Memory Pley uses, in bytes.
+        net_in:
+          type: integer
+          format: int64
+          description: What the computer received.
+        net_out:
+          type: integer
+          format: int64
+          description: What the computer sent.
+        pley_out:
+          type: integer
+          format: int64
+          description: What Pley sent to its clients.
+
+    ResourceClient:
+      type: object
+      description: >-
+        A client Pley sends to. Past 512 clients, the others share one entry in which `user`,
+        `device` and `address` are `null`.
+      required: [user, device, address, sent]
+      properties:
+        user:
+          type: [string, "null"]
+          description: The account's name. `null` for requests without a sign-in.
+        device:
+          type: [string, "null"]
+          description: >-
+            Its device, such as `Chrome on Windows`. `null` for requests without a sign-in.
+        address:
+          type: [string, "null"]
+          description: Its IP address.
+        sent:
+          type: integer
+          format: int64
+          description: What it was sent in the last 10 seconds, in bytes a second.
+
+    WatchingHours:
+      description: When library work runs, and the hours in which people watch.
+      allOf:
+        - $ref: '#/components/schemas/LibraryWorkStatus'
+        - type: object
+          required: [now, hours]
+          properties:
+            now:
+              type: integer
+              description: >-
+                The hour of the week it is now, from 0 to 167 as in `hours`.
+            hours:
+              type: array
+              description: >-
+                The 168 hours of a week, from midnight as Sunday begins, in the server's time. The
+                example has the first two.
+              items:
+                type: object
+                required: [playing, open]
+                properties:
+                  playing:
+                    type: [number, "null"]
+                    format: double
+                    description: >-
+                      The share of this hour in which something played, from 0 to 1. `null` when
+                      Pley hasn't seen enough of it to tell.
+                  open:
+                    type: boolean
+                    description: Whether work on the rest of the libraries may begin in this hour.
+      examples:
+        - mode: auto
+          waiting: hours
+          resumes_at: 1767243600
+          learned: true
+          now: 97
+          hours:
+            - {playing: 0.42, open: false}
+            - {playing: 0.05, open: true}
+
+    LibraryWorkStatus:
+      type: object
+      description: >-
+        Whether the background work for whole libraries waits, such as finding intros and making
+        seek previews.
+      required: [mode, waiting, resumes_at, learned]
+      properties:
+        mode: {$ref: '#/components/schemas/LibraryWork'}
+        waiting:
+          description: Why it waits now. `null` when it doesn't.
+          oneOf:
+            - $ref: '#/components/schemas/Wait'
+            - type: "null"
+        resumes_at:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            When it may go on, in Unix seconds, while `waiting` is `hours`. `null` otherwise.
+        learned:
+          type: boolean
+          description: >-
+            Whether Pley knows yet in which hours people watch, which takes about a week.
+
+    LibraryWork:
+      type: string
+      description: |
+        When the background work for whole libraries runs:
+
+        - `auto`: for what may be watched soon, whenever nothing plays. For the rest, in the hours
+          in which people rarely watch
+        - `hours`: between the hours `library_work_from` and `library_work_to`
+        - `idle`: whenever nothing plays
+      enum: [auto, hours, idle]
+
+    Wait:
+      type: string
+      description: |
+        Why the background work for whole libraries waits:
+
+        - `playing`: something plays, or did less than a minute ago
+        - `busy`: other programs keep the processors busy
+        - `hours`: it isn't time for it yet
+        - `scanning`: a new library is scanned for the first time, or an import runs
+      enum: [playing, busy, hours, scanning]
+
+    Diagnostics:
+      type: object
+      description: What the checks of the server found.
+      required: [checked_at, folders_checked, checks, server]
+      properties:
+        checked_at:
+          type: integer
+          format: int64
+          description: When the checks ran, in Unix seconds.
+        folders_checked:
+          type: boolean
+          description: Whether the library folders were opened for this.
+        checks:
+          type: array
+          description: What was found, the worst first. A check can be there more than once.
+          items: {$ref: '#/components/schemas/DiagnosticCheck'}
+        server: {$ref: '#/components/schemas/DiagnosticServer'}
+      examples:
+        - checked_at: 1767225600
+          folders_checked: true
+          checks:
+            - id: libraries
+              status: error
+              reason: missing
+              values: {library: Movies, folder: /media/movies}
+              detail: null
+            - id: database
+              status: ok
+              reason: ok
+              values: {}
+              detail: null
+          server:
+            version: 0.1.30
+            commit: 1a2b3c4d5
+            os: linux
+            arch: x86_64
+            container: true
+            uptime_secs: 432000
+            transcoder_managed: true
+            transcoder_version: 0.1.30
+            ffmpeg_version: 9.0.2
+
+    DiagnosticCheck:
+      type: object
+      description: One thing that was checked.
+      required: [id, status, reason, values, detail]
+      properties:
+        id:
+          type: string
+          description: What was checked.
+          enum:
+            - database
+            - transcoder
+            - hardware
+            - disk
+            - transcode_folder
+            - libraries
+            - watching
+            - metadata
+            - live_tv
+            - backups
+            - network
+            - memory
+            - secret_key
+        status:
+          type: string
+          description: |
+            How it is, from the worst:
+
+            - `error`: something doesn't work
+            - `warning`: something works badly, or soon won't
+            - `note`: nothing is wrong, but it may explain what someone sees
+            - `unknown`: it didn't answer in time, or isn't known yet
+            - `ok`
+          enum: [error, warning, note, unknown, ok]
+        reason:
+          type: string
+          description: |
+            What was found, by the check's `id`. Names in brackets are in `values`.
+
+            - `database`: `ok`, `damaged`, or `checking` until the check at start is done
+            - `transcoder`: `ok` (`version`), `down`, `starting`, `no_ffmpeg`, `other_api`
+              (`version`) for one that is too old or too new to use, or `other_version` (`version`,
+              `server`)
+            - `hardware`: `ok` (`name`), `software`, `video_off`, `unavailable` (`name`),
+              `none_in_container` or `none_found`
+            - `disk`: `ok`, `low`, `full` or `unanswered` (`place`, which is `data` or `transcodes`,
+              `path`, `free` and `total` in bytes)
+            - `transcode_folder`: `unusable` (`path`, and `used` for the one used instead)
+            - `libraries`: `ok` (`count` of folders), `none`, `unlisted`, `unanswered`, or `unseen`
+              until a scan. For one library or folder (`library`, `folder`): `scan_failed`, `stuck`,
+              `asleep`, `missing`, `unreadable`, `empty`, `offline`, or `partly_unreadable`
+              (`count`). `at` is the time of the scan that found it, and `library_id` is there for a
+              drive that can be forgotten
+            - `watching`: `ok`, `off` or `failed`, for noticing changed files
+            - `metadata`: `no_tmdb_key`, or `key_refused` (`name` of the source)
+            - `live_tv`: `ok` (`count` of sources), `channels` or `guide` when one couldn't be read
+              (`source`), or `unanswered`
+            - `backups`: `ok` or `old` (`at`), `none` or `unanswered`
+            - `network`: `ok`, `not_listening` (`address`), `this_computer_only` or
+              `container_network`
+            - `memory`: `ok` or `full` (`percent`)
+            - `secret_key`: `ok` or `unusable`
+        values:
+          type: object
+          description: What `reason` names, such as a folder, a version or a time in Unix seconds.
+          additionalProperties: true
+        detail:
+          type: [string, "null"]
+          description: The error itself, in English. `null` when there is none.
+
+    DiagnosticServer:
+      type: object
+      description: What this server is.
+      required:
+        - version
+        - commit
+        - os
+        - arch
+        - container
+        - uptime_secs
+        - transcoder_managed
+        - transcoder_version
+        - ffmpeg_version
+      properties:
+        version: {type: string}
+        commit:
+          type: string
+          description: The short hash of the commit it was built from, or `unknown`.
+        os: {type: string}
+        arch: {type: string}
+        container:
+          type: boolean
+          description: Whether Pley runs in a container, such as Docker's.
+        uptime_secs:
+          type: integer
+          format: int64
+          description: How long Pley has been running, in seconds.
+        transcoder_managed:
+          type: boolean
+          description: Whether Pley starts the transcoder itself.
+        transcoder_version:
+          type: [string, "null"]
+          description: "`null` while the transcoder isn't running."
+        ffmpeg_version:
+          type: [string, "null"]
+          description: "`null` while the transcoder isn't running, or when it found no FFmpeg."
+
+    LogLevel:
+      type: string
+      description: How serious an entry of the log is, the most serious first.
+      enum: [error, warn, info, debug, trace]
+
+    LogPage:
+      type: object
+      description: A page of the log.
+      required: [entries, before, restarted, files, debug]
+      properties:
+        entries:
+          type: array
+          description: The entries, newest first.
+          items:
+            type: object
+            required: [at, level, message]
+            properties:
+              at:
+                type: string
+                description: When, as `2026-01-01T00:00:00.000000Z`.
+              level: {$ref: '#/components/schemas/LogLevel'}
+              message:
+                type: string
+                description: >-
+                  What happened, in English, over several lines for some. One over 16 KiB is cut.
+        before:
+          type: [string, "null"]
+          description: Where the next page goes on. `null` at the start of the log.
+        restarted:
+          type: boolean
+          description: >-
+            Whether the place asked for with `before` is gone, as old files are deleted. This is the
+            newest page then.
+        files:
+          type: array
+          description: The files of the log, to download.
+          items:
+            type: object
+            required: [index, name, bytes, modified_at]
+            properties:
+              index:
+                type: integer
+                description: Its number. `0` is the one written now.
+              name: {type: string}
+              bytes: {type: integer, format: int64}
+              modified_at:
+                type: integer
+                format: int64
+                description: When it was last written, in Unix seconds.
+        debug: {$ref: '#/components/schemas/DebugLog'}
+      examples:
+        - entries:
+            - at: '2026-01-01T00:00:00.000000Z'
+              level: warn
+              message: the library Movies can't be reached
+          before: null
+          restarted: false
+          files:
+            - {index: 0, name: pley.log, bytes: 48213, modified_at: 1767225600}
+          debug: {available: true, until: null}
+
+    DebugLog:
+      type: object
+      description: Whether the log has debug lines too.
+      required: [available, until]
+      properties:
+        available:
+          type: boolean
+          description: Whether it can be turned on. It can't when the server writes no log file.
+        until:
+          type: [integer, "null"]
+          format: int64
+          description: When it turns off by itself, in Unix seconds. `null` while it is off.
+      examples:
+        - available: true
+          until: 1767227400
+
+    ServerReport:
+      type: object
+      description: A report about the server.
+      required: [text]
+      properties:
+        text:
+          type: string
+          description: The report, in Markdown and in English.
+      examples:
+        - text: "## Pley 0.1.30\n\nLinux, x86_64, in a container"
+
+    StorageUsage:
+      type: object
+      description: What Pley's own files take.
+      required: [blobs, blob_bytes, media_folders, media_bytes, cache_bytes]
+      properties:
+        blobs:
+          type: integer
+          format: int64
+          description: How many pictures are stored.
+        blob_bytes:
+          type: integer
+          format: int64
+          description: What the pictures take.
+        media_folders:
+          type: integer
+          format: int64
+          description: How many media files have files Pley made for them, such as seek previews.
+        media_bytes:
+          type: integer
+          format: int64
+          description: What those take.
+        cache_bytes:
+          type: integer
+          format: int64
+          description: What the caches take, which Pley can make again.
+      examples:
+        - blobs: 5230
+          blob_bytes: 734003200
+          media_folders: 2130
+          media_bytes: 3221225472
+          cache_bytes: 104857600
+
+    Backups:
+      type: object
+      description: The database's backups, and its health.
+      required: [health, backups]
+      properties:
+        health: {$ref: '#/components/schemas/DatabaseHealth'}
+        backups:
+          type: array
+          description: The backups, newest first.
+          items: {$ref: '#/components/schemas/Backup'}
+      examples:
+        - health: {ok: true, checked_at: 1767225600}
+          backups:
+            - name: pley-2026-01-01-0000.db
+              path: /data/backups/pley-2026-01-01-0000.db
+              bytes: 52428800
+              created_at: 1767225600
+
+    Backup:
+      type: object
+      description: A copy of the database.
+      required: [name, path, bytes, created_at]
+      properties:
+        name:
+          type: string
+          description: >-
+            Its file's name. One made before an upgrade ends in `-before-upgrade.db`.
+        path:
+          type: string
+          description: Where it is on the server.
+        bytes: {type: integer, format: int64}
+        created_at: {type: integer, format: int64, description: Unix seconds.}
+      examples:
+        - name: pley-2026-01-01-0000.db
+          path: /data/backups/pley-2026-01-01-0000.db
+          bytes: 52428800
+          created_at: 1767225600
+
+    StorageCleanReport:
+      type: object
+      description: What a cleaning removed.
+      required:
+        - blobs_removed
+        - media_folders_removed
+        - bytes_freed
+        - cache_files_removed
+        - cache_bytes_freed
+        - subtitles_removed
+      properties:
+        blobs_removed:
+          type: integer
+          format: int64
+          description: Pictures.
+        media_folders_removed:
+          type: integer
+          format: int64
+          description: Media files whose generated files were removed.
+        bytes_freed:
+          type: integer
+          format: int64
+          description: The room those made, with the subtitles. The caches aren't in it.
+        cache_files_removed:
+          type: integer
+          format: int64
+          description: Old files of the caches.
+        cache_bytes_freed:
+          type: integer
+          format: int64
+          description: The room the caches' files made.
+        subtitles_removed:
+          type: integer
+          format: int64
+          description: Subtitles added in Pley, whose media file is gone.
+      examples:
+        - blobs_removed: 41
+          media_folders_removed: 6
+          bytes_freed: 18874368
+          cache_files_removed: 230
+          cache_bytes_freed: 7340032
+          subtitles_removed: 1
+
+    TranscoderStatus:
+      type: object
+      description: What the transcoder does now.
+      required:
+        - available
+        - version
+        - uptime_secs
+        - max_jobs
+        - running_processes
+        - hw_processes
+        - max_hw_jobs
+        - work_dir_bytes
+        - counters
+        - jobs
+      properties:
+        available:
+          type: boolean
+          description: Whether it is running and answers.
+        version:
+          type: [string, "null"]
+          description: Its version. `null` while it isn't running.
+        uptime_secs:
+          type: integer
+          format: int64
+          description: How long it has been running, in seconds.
+        max_jobs:
+          type: integer
+          description: How many streams it makes at once, at most.
+        running_processes:
+          type: integer
+          description: How many FFmpeg processes run now.
+        hw_processes:
+          type: integer
+          description: How many of them encode on a GPU.
+        max_hw_jobs:
+          type: integer
+          description: How many may encode on a GPU at once.
+        work_dir_bytes:
+          type: integer
+          format: int64
+          description: What its temporary files take.
+        counters: {$ref: '#/components/schemas/TranscoderCounters'}
+        jobs:
+          type: array
+          description: The streams it makes or keeps, and the Live TV channels.
+          items: {$ref: '#/components/schemas/TranscoderJob'}
+      examples:
+        - available: true
+          version: 0.1.30
+          uptime_secs: 432000
+          max_jobs: 4
+          running_processes: 1
+          hw_processes: 1
+          max_hw_jobs: 4
+          work_dir_bytes: 268435456
+          counters:
+            jobs_created: 41
+            jobs_failed: 1
+            processes_started: 63
+            process_failures: 1
+            segments_produced: 9120
+            segments_served: 8804
+            bytes_served: 21474836480
+            probes: 512
+            probe_failures: 2
+            probe_ms_total: 91400
+            thumbnails: 36
+            subtitle_extractions: 12
+            keyframe_scans: 20
+          jobs:
+            - id: 7f3a90c1
+              label: The Lantern Coast (2024)
+              owner: robin
+              state: running
+              created_at_ms: 1767225600000
+              last_access_ms: 1767226200000
+              info:
+                job_id: 7f3a90c1
+                state: running
+                video: transcode
+                audio: copy
+                video_in: HEVC 3840×2160
+                video_out: H.264 1920×1080
+                audio_in: AAC 2.0
+                audio_out: AAC 2.0
+                encoder: h264_nvenc
+                preset: null
+                decoder: cuda
+                pipeline: gpu
+                tonemap: null
+                tonemap_quality: null
+                dolby_vision: null
+                hdr10plus_stripped: false
+                subtitle_burn: false
+                speed: 3.4
+                fps: 81.6
+                transcoded_ms: 720000
+                segments_ready: 180
+                segments_total: 1620
+                bitrate_out: 8192000
+                last_error: null
+                rendition: 0
+                variants: 0
+              restarts: 0
+              served_bytes: 536870912
+              warnings: []
+
+    TranscoderCounters:
+      type: object
+      description: What the transcoder has done since it started.
+      required:
+        - jobs_created
+        - jobs_failed
+        - processes_started
+        - process_failures
+        - segments_produced
+        - segments_served
+        - bytes_served
+        - probes
+        - probe_failures
+        - probe_ms_total
+        - thumbnails
+        - subtitle_extractions
+        - keyframe_scans
+      properties:
+        jobs_created:
+          type: integer
+          format: int64
+          description: Streams it began.
+        jobs_failed: {type: integer, format: int64}
+        processes_started:
+          type: integer
+          format: int64
+          description: FFmpeg processes, of which a stream can take several.
+        process_failures: {type: integer, format: int64}
+        segments_produced:
+          type: integer
+          format: int64
+          description: Pieces of streams it made, a few seconds each.
+        segments_served:
+          type: integer
+          format: int64
+          description: Pieces it sent.
+        bytes_served: {type: integer, format: int64}
+        probes:
+          type: integer
+          format: int64
+          description: Files it read the details of.
+        probe_failures: {type: integer, format: int64}
+        probe_ms_total:
+          type: integer
+          format: int64
+          description: How long those reads took together.
+        thumbnails:
+          type: integer
+          format: int64
+          description: Pictures it took from videos.
+        subtitle_extractions:
+          type: integer
+          format: int64
+          description: Subtitles it took out of media files.
+        keyframe_scans:
+          type: integer
+          format: int64
+          description: Files it looked for keyframes in.
+
+    TranscoderJob:
+      type: object
+      description: A stream the transcoder makes. For a Live TV channel, some fields stay 0.
+      required:
+        - id
+        - label
+        - owner
+        - state
+        - created_at_ms
+        - last_access_ms
+        - info
+        - restarts
+        - served_bytes
+        - warnings
+      properties:
+        id:
+          type: string
+          description: Its id, which is text.
+        label:
+          type: [string, "null"]
+          description: What it plays, such as a title or a channel's name.
+        owner:
+          type: [string, "null"]
+          description: The username of who plays it, or `Live TV`.
+        state: {$ref: '#/components/schemas/JobState'}
+        created_at_ms:
+          type: integer
+          format: int64
+          description: When it began, in Unix milliseconds.
+        last_access_ms:
+          type: integer
+          format: int64
+          description: >-
+            When the player last asked for a part of it, in Unix milliseconds. For a Live TV
+            channel, when it began.
+        info: {$ref: '#/components/schemas/TranscodeInfo'}
+        restarts:
+          type: integer
+          description: How often FFmpeg was started again for it, as after a seek.
+        served_bytes:
+          type: integer
+          format: int64
+          description: What it has sent.
+        warnings:
+          type: array
+          description: What it had to do without, in English.
+          items: {type: string}
+
+    SettingsFields:
+      type: object
+      description: The settings that have the same values in an answer and in a change.
+      properties:
+        server_name:
+          type: string
+          description: >-
+            The server's name, 1 to 64 characters. On a new server, the computer's name.
+        language:
+          type: string
+          description: >-
+            The language for people and devices that have none of their own. `""` when none is
+            chosen, which is English.
+          enum: ["", en, fr, es, de, pl, tr, zh-CN, zh-TW, ja, ko]
+        tmdb_api_key:
+          type: string
+          description: >-
+            The key for TMDB, where movies' details come from. `""` for none: movies then have only
+            what their files say.
+        metadata_language:
+          type: string
+          description: >-
+            The language of titles and summaries, such as `en-US` (default) or `fr-CA`. 2 to 10
+            characters.
+        country:
+          type: string
+          description: >-
+            The country whose age ratings are used, by its two letters, such as `NZ`. `""` (default)
+            for the country in `metadata_language`.
+        tv_metadata:
+          type: string
+          description: >-
+            Where shows' details come from. `auto` (default) is TMDB when it has a key, and TheTVDB
+            otherwise. `tmdb` needs a key. Another source fetches every show again.
+          enum: [auto, tmdb, tvdb, tvmaze]
+        tvdb_api_key:
+          type: string
+          description: The server's own key for TheTVDB. `""` (default) for Pley's.
+        tvdb_pin:
+          type: string
+          description: >-
+            The PIN of a TheTVDB subscriber, which some keys need. `""` (default) for none.
+        music_metadata:
+          type: boolean
+          description: Whether MusicBrainz is asked about music. On by default.
+        fanart_api_key:
+          type: string
+          description: >-
+            The key for fanart.tv, for artists' pictures. `""` (default) for none. 128 characters at
+            most, without spaces.
+        book_metadata:
+          type: boolean
+          description: >-
+            Whether Open Library and Audnexus are asked about audiobooks. On by default.
+        read_nfo:
+          type: boolean
+          description: >-
+            Whether NFO files beside movies and shows are read. What they say wins over what is
+            found online. On by default.
+        strm_files:
+          type: boolean
+          description: >-
+            Whether `.strm` files, which name an address to play, are listed in movie and show
+            libraries. Off by default.
+        strm_probe:
+          type: boolean
+          description: >-
+            Whether each `.strm` file's address is asked for its details after a scan, and not only
+            when someone opens the title. Off by default.
+        hwaccel:
+          description: What converts video. `auto` by default.
+          $ref: '#/components/schemas/HwAccel'
+        hardware_decoding:
+          type: boolean
+          description: Whether the GPU decodes video where it can. On by default.
+        tonemapping:
+          type: string
+          description: >-
+            What turns HDR into SDR. `auto` (default) is the best that works, `libplacebo` and
+            `opencl` run on the GPU, and `zscale` runs on the processor. With `none`, the colors of
+            HDR aren't converted, and look washed out on other screens.
+          enum: [auto, libplacebo, opencl, zscale, none]
+        transcode_video:
+          type: boolean
+          description: >-
+            Whether video is converted for players that need it, or that ask for a lower quality.
+            When off, such a player gets the original, or can't play the title. On by default.
+        max_video_transcodes:
+          type: integer
+          minimum: 1
+          maximum: 64
+          description: >-
+            How many of the streams in `max_transcodes` may convert video at once. 4 by default. One
+            above `max_transcodes` is lowered to it.
+        max_transcodes:
+          type: integer
+          minimum: 1
+          maximum: 64
+          description: How many streams the transcoder makes at once. 4 by default.
+        transcode_preset:
+          type: string
+          description: >-
+            How fast the processor encodes, with the best picture last. `auto` (default) follows
+            what the processor can do.
+          enum: [auto, ultrafast, superfast, veryfast, faster, fast, medium]
+        throttle_transcodes:
+          type: boolean
+          description: >-
+            Whether a transcode slows down once it is far enough ahead of the player. On by default.
+        transcode_in_memory:
+          type: boolean
+          description: >-
+            Whether transcodes are kept in memory where there is room, instead of on disk. On by
+            default. Turning it on where `transcoder.memory.available` is `false` answers `400`.
+        scan_interval_minutes:
+          type: integer
+          minimum: 0
+          description: >-
+            How often every library is scanned. 360 by default, 0 for never, and 10080, which is a
+            week, at most. More is lowered to it.
+        watch_libraries:
+          type: boolean
+          description: >-
+            Whether Pley notices changed files and scans their folders at once. On by default.
+        detect_markers:
+          type: boolean
+          description: Whether Pley finds intros and credits. On by default.
+        introdb:
+          type: boolean
+          description: >-
+            Whether TheIntroDB is asked for the intros and credits that Pley doesn't find itself. It
+            gets the title's id, the season and episode numbers and the file's length. Off by
+            default.
+        introdb_api_key:
+          type: string
+          description: >-
+            A key for TheIntroDB, which works without one but answers more requests with it. `""`
+            (default) for none. 128 characters at most, without spaces.
+        seek_previews:
+          type: boolean
+          description: >-
+            Whether pictures are made for the seek bar when a title is first opened. On by default.
+        previews_in_background:
+          type: boolean
+          description: Whether they are made for whole libraries after scans too. On by default.
+        library_work:
+          description: "`auto` by default."
+          $ref: '#/components/schemas/LibraryWork'
+        library_work_from:
+          type: integer
+          minimum: 0
+          maximum: 23
+          description: >-
+            With `library_work` set to `hours`, the hour at which the work may begin, in the
+            server's time. 1 by default.
+        library_work_to:
+          type: integer
+          minimum: 0
+          maximum: 23
+          description: >-
+            The hour at which it ends, on the next day when it comes before `library_work_from`. 7
+            by default. When both are the same, it runs all day.
+        library_work_max_cpu:
+          type: integer
+          minimum: 10
+          maximum: 100
+          description: >-
+            Library work waits while other programs use more than this share of the processors, in
+            percent. 50 by default. With 100 it never waits for them.
+        third_party_apps:
+          type: boolean
+          description: Whether apps by other publishers may sign in. Off by default.
+        require_two_step:
+          type: boolean
+          description: >-
+            Whether every account with a password has to use two-step sign-in. Off by default.
+        cast_devices:
+          type: boolean
+          description: >-
+            Whether Pley looks for Google Cast and AirPlay devices on its network and casts to them.
+            Off by default.
+        proxy_addresses:
+          type: array
+          description: >-
+            Addresses of reverse proxies that don't tell Pley the port people use, such as
+            `https://media.example.com:9999`. Each has a port and no path, with one for each scheme
+            and host. 16 at most.
+          items: {type: string}
+        opensubtitles_api_key:
+          type: string
+          description: >-
+            The key for OpenSubtitles.com, 128 characters at most. `""` (default) turns off the
+            search for subtitles.
+        opensubtitles_username:
+          type: string
+          description: >-
+            An account of OpenSubtitles.com, whose daily downloads are used. `""` (default) for the
+            key's own. A new name forgets the saved password. 128 characters at most.
+        requests:
+          type: boolean
+          description: >-
+            Whether people may ask for movies and shows the libraries don't have. Needs
+            `tmdb_api_key`, or the answer is `400`. Off by default.
+        request_limit_movies:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: >-
+            How many movies an account may ask for in 7 days. 0 (default) for no limit.
+            Administrators have none.
+        request_limit_seasons:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: The same for seasons of shows.
+        radarr_url:
+          type: string
+          description: >-
+            The address of Radarr, which approved movies are sent to, such as
+            `http://localhost:7878`. It has no password in it, and isn't a link-local address. `""`
+            (default) for none, which forgets its key too. The saved key isn't used for a new
+            address, so send `radarr_api_key` with it, or the answer is `400`.
+        radarr_quality_profile:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >-
+            The id of the quality profile movies are added with. 0 (default) when none is chosen:
+            movies can't be approved then.
+        radarr_root_folder:
+          type: string
+          description: >-
+            The folder movies are added to. `""` (default) when none is chosen: movies can't be
+            approved then.
+        radarr_anime_quality_profile:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The quality profile for anime. 0 (default) for the same as other movies.
+        radarr_anime_root_folder:
+          type: string
+          description: The folder for anime. `""` (default) for the same as other movies.
+        radarr_minimum_availability:
+          type: string
+          description: From when on Radarr may download a movie. `released` by default.
+          enum: [announced, in_cinemas, released]
+        radarr_search:
+          type: boolean
+          description: Whether Radarr looks for a movie as soon as it is added. On by default.
+        sonarr_url:
+          type: string
+          description: >-
+            The address of Sonarr, which approved shows are sent to, such as
+            `http://localhost:8989`. The rules are those of `radarr_url`.
+        sonarr_quality_profile:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >-
+            The id of the quality profile shows are added with. 0 (default) when none is chosen:
+            shows can't be approved then.
+        sonarr_root_folder:
+          type: string
+          description: >-
+            The folder shows are added to. `""` (default) when none is chosen: shows can't be
+            approved then.
+        sonarr_language_profile:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >-
+            The id of the language profile, which only Sonarr 3 has. 0 (default) for its first.
+        sonarr_anime_quality_profile:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The quality profile for anime. 0 (default) for the same as other shows.
+        sonarr_anime_root_folder:
+          type: string
+          description: The folder for anime. `""` (default) for the same as other shows.
+        sonarr_season_folders:
+          type: boolean
+          description: Whether each season gets a folder of its own. On by default.
+        sonarr_search:
+          type: boolean
+          description: >-
+            Whether Sonarr looks for the seasons asked for as soon as they are added. On by default.
+
+    Settings:
+      description: The server's settings.
+      allOf:
+        - $ref: '#/components/schemas/SettingsFields'
+        - type: object
+          required:
+            - server_name
+            - language
+            - date_format
+            - time_format
+            - tmdb_api_key
+            - metadata_language
+            - country
+            - tv_metadata
+            - tvdb_api_key
+            - tvdb_pin
+            - music_metadata
+            - fanart_api_key
+            - book_metadata
+            - read_nfo
+            - strm_files
+            - strm_probe
+            - hwaccel
+            - hardware_decoding
+            - tonemapping
+            - transcode_video
+            - max_video_transcodes
+            - max_transcodes
+            - transcode_preset
+            - throttle_transcodes
+            - transcode_in_memory
+            - scan_interval_minutes
+            - watch_libraries
+            - detect_markers
+            - introdb
+            - introdb_api_key
+            - seek_previews
+            - previews_in_background
+            - library_work
+            - library_work_from
+            - library_work_to
+            - library_work_max_cpu
+            - third_party_apps
+            - require_two_step
+            - cast_devices
+            - proxy_addresses
+            - opensubtitles_api_key
+            - opensubtitles_username
+            - requests
+            - request_limit_movies
+            - request_limit_seasons
+            - radarr_url
+            - radarr_quality_profile
+            - radarr_root_folder
+            - radarr_anime_quality_profile
+            - radarr_anime_root_folder
+            - radarr_minimum_availability
+            - radarr_search
+            - sonarr_url
+            - sonarr_quality_profile
+            - sonarr_root_folder
+            - sonarr_language_profile
+            - sonarr_anime_quality_profile
+            - sonarr_anime_root_folder
+            - sonarr_season_folders
+            - sonarr_search
+            - opensubtitles_password_set
+            - radarr_api_key_set
+            - sonarr_api_key_set
+          properties:
+            date_format:
+              type: string
+              description: >-
+                How dates are written where a device has no choice of its own, such as `ymd` for
+                2026-01-31. `""` (default) for each device's own way.
+              enum: ["", dmy, mdy, dmy-dots, dmy-slashes, mdy-slashes, ymd]
+            time_format:
+              type: string
+              description: >-
+                Whether clocks count to 24 or 12, where a device has no choice of its own. `""`
+                (default) for each device's own way.
+              enum: ["", "24", "12"]
+            opensubtitles_password_set:
+              type: boolean
+              description: Whether a password is saved for `opensubtitles_username`.
+            radarr_api_key_set:
+              type: boolean
+              description: Whether a key is saved for `radarr_url`.
+            sonarr_api_key_set:
+              type: boolean
+              description: Whether a key is saved for `sonarr_url`.
+      examples:
+        - server_name: Attic
+          language: ""
+          date_format: ""
+          time_format: "24"
+          tmdb_api_key: ""
+          metadata_language: en-US
+          country: ""
+          tv_metadata: auto
+          tvdb_api_key: ""
+          tvdb_pin: ""
+          music_metadata: true
+          fanart_api_key: ""
+          book_metadata: true
+          read_nfo: true
+          strm_files: false
+          strm_probe: false
+          hwaccel: auto
+          hardware_decoding: true
+          tonemapping: auto
+          transcode_video: true
+          max_video_transcodes: 4
+          max_transcodes: 4
+          transcode_preset: auto
+          throttle_transcodes: true
+          transcode_in_memory: true
+          scan_interval_minutes: 360
+          watch_libraries: true
+          detect_markers: true
+          introdb: false
+          introdb_api_key: ""
+          seek_previews: true
+          previews_in_background: true
+          library_work: auto
+          library_work_from: 1
+          library_work_to: 7
+          library_work_max_cpu: 50
+          third_party_apps: false
+          require_two_step: false
+          cast_devices: false
+          proxy_addresses: ['https://media.example.com:9999']
+          opensubtitles_api_key: ""
+          opensubtitles_username: ""
+          requests: false
+          request_limit_movies: 0
+          request_limit_seasons: 0
+          radarr_url: http://localhost:7878
+          radarr_quality_profile: 4
+          radarr_root_folder: /media/movies
+          radarr_anime_quality_profile: 0
+          radarr_anime_root_folder: ""
+          radarr_minimum_availability: released
+          radarr_search: true
+          sonarr_url: ""
+          sonarr_quality_profile: 0
+          sonarr_root_folder: ""
+          sonarr_language_profile: 0
+          sonarr_anime_quality_profile: 0
+          sonarr_anime_root_folder: ""
+          sonarr_season_folders: true
+          sonarr_search: true
+          opensubtitles_password_set: false
+          radarr_api_key_set: true
+          sonarr_api_key_set: false
+
+    SettingsChange:
+      description: The settings to change. Those left out stay as they are.
+      allOf:
+        - $ref: '#/components/schemas/SettingsFields'
+        - type: object
+          properties:
+            date_format:
+              type: string
+              description: >-
+                How dates are written where a device has no choice of its own, such as `ymd` for
+                2026-01-31. `""` or `auto` for each device's own way.
+              enum: ["", auto, dmy, mdy, dmy-dots, dmy-slashes, mdy-slashes, ymd]
+            time_format:
+              type: string
+              description: >-
+                Whether clocks count to 24 or 12, where a device has no choice of its own. `""` or
+                `auto` for each device's own way.
+              enum: ["", auto, "24", "12"]
+            opensubtitles_password:
+              type: string
+              description: >-
+                The password of `opensubtitles_username`, 256 characters at most. `""` forgets the
+                saved one.
+            radarr_api_key:
+              type: string
+              description: The key for `radarr_url`. `""` forgets the saved one.
+            sonarr_api_key:
+              type: string
+              description: The key for `sonarr_url`. `""` forgets the saved one.
+
+    ServiceTestRequest:
+      type: object
+      description: >-
+        The service to test, and what to test it with. For what is left out, the saved value is
+        used.
+      required: [service]
+      properties:
+        service:
+          type: string
+          description: Which one. `audiobooks` is Open Library and Audnexus.
+          enum:
+            - tmdb
+            - tvdb
+            - tvmaze
+            - musicbrainz
+            - fanart
+            - audiobooks
+            - transcoder
+            - opensubtitles
+        api_key:
+          type: [string, "null"]
+          description: >-
+            The key, for `tmdb`, `tvdb`, `fanart` and `opensubtitles`. TheTVDB is tested with Pley's
+            own key when this is `""`, or when it is left out and none is saved.
+        pin:
+          type: [string, "null"]
+          description: The subscriber's PIN, for `tvdb`.
+        username:
+          type: [string, "null"]
+          description: The account's name, for `opensubtitles`.
+        password:
+          type: [string, "null"]
+          description: >-
+            The account's password, for `opensubtitles`. The saved one is used only for the saved
+            `username`.
+
+    ServiceTest:
+      type: object
+      description: How a test went.
+      required: [ok, message, refused, ms]
+      properties:
+        ok:
+          type: boolean
+          description: Whether the service answered and took the key.
+        message:
+          type: string
+          description: What happened, in English, for people.
+        refused:
+          type: boolean
+          description: >-
+            Whether the service answered and refused the key or the account. When `ok` and this are
+            both `false`, it couldn't be reached, or there was nothing to test it with.
+        ms:
+          type: integer
+          format: int64
+          description: How long the answer took. 0 when nothing was asked.
+      examples:
+        - ok: true
+          message: TMDB accepted the key.
+          refused: false
+          ms: 214
+
+    ArrOptions:
+      type: object
+      description: What Radarr or Sonarr offers to add titles with.
+      required: [version, quality_profiles, root_folders, language_profiles]
+      properties:
+        version:
+          type: string
+          description: Its version.
+        quality_profiles:
+          type: array
+          items: {$ref: '#/components/schemas/ArrProfile'}
+        root_folders:
+          type: array
+          description: The folders it keeps titles in.
+          items: {$ref: '#/components/schemas/RootFolder'}
+        language_profiles:
+          type: array
+          description: Only Sonarr 3 has them. Empty otherwise.
+          items: {$ref: '#/components/schemas/ArrProfile'}
+      examples:
+        - version: 5.14.0.9383
+          quality_profiles:
+            - {id: 4, name: HD-1080p}
+            - {id: 5, name: Ultra-HD}
+          root_folders:
+            - {path: /media/movies, free_bytes: 1099511627776}
+          language_profiles: []
+
+    ArrProfile:
+      type: object
+      description: A quality or language profile of Radarr or Sonarr.
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Its id there, which the settings take.
+        name: {type: string}
+
+    NetworkFields:
+      type: object
+      description: Where Pley answers, and how it is found on the network.
+      properties:
+        web:
+          type: array
+          description: >-
+            Where the web app and this API answer, each an IP address with a port, such as
+            `0.0.0.0:7539` for every IPv4 address of the computer. At least one, and 32 at most.
+          items: {type: string}
+        plex:
+          type: array
+          description: >-
+            Where the Plex-compatible API answers, on ports of its own such as `0.0.0.0:32400`.
+            Empty when it is on Pley's port or off.
+          items: {type: string}
+        plex_on_web:
+          type: boolean
+          description: Whether the Plex-compatible API answers on Pley's own port.
+        jellyfin:
+          type: array
+          description: >-
+            Where the Jellyfin-compatible API answers, on ports of its own such as `0.0.0.0:8096`.
+            Empty when it is on Pley's port or off.
+          items: {type: string}
+        jellyfin_on_web:
+          type: boolean
+          description: Whether the Jellyfin-compatible API answers on Pley's own port.
+        discovery:
+          type: boolean
+          description: Whether Pley's apps find the server when they look for one on the network.
+        bonjour:
+          type: boolean
+          description: Whether the server is announced with Bonjour.
+        bonjour_adapters:
+          type: array
+          description: >-
+            The names of the network adapters it is announced on, 32 at most. Empty for all those
+            Pley listens on.
+          items: {type: string}
+        bonjour_host_name:
+          type: string
+          description: >-
+            The name before `.local` in its Bonjour address, of letters, digits and hyphens, 63
+            characters at most. `""` for `bonjour_host_default`.
+
+    Network:
+      description: Where Pley listens, whether it works, and what the computer has.
+      allOf:
+        - $ref: '#/components/schemas/NetworkFields'
+        - type: object
+          required:
+            - web
+            - plex
+            - plex_on_web
+            - jellyfin
+            - jellyfin_on_web
+            - discovery
+            - bonjour
+            - bonjour_adapters
+            - bonjour_host_name
+            - fixed
+            - listeners
+            - adapters
+            - bonjour_host_default
+            - container_network
+            - config_file
+            - windows
+          properties:
+            fixed:
+              type: object
+              description: >-
+                What the command line or the environment sets, so that it can't be changed here.
+              required: [web, plex, jellyfin, discovery, bonjour]
+              properties:
+                web: {type: boolean}
+                plex: {type: boolean}
+                jellyfin: {type: boolean}
+                discovery: {type: boolean}
+                bonjour: {type: boolean}
+            listeners:
+              type: array
+              description: Each address, and whether Pley listens there.
+              items: {$ref: '#/components/schemas/NetworkListener'}
+            adapters:
+              type: array
+              description: The computer's network adapters.
+              items: {$ref: '#/components/schemas/NetworkAdapter'}
+            bonjour_host_default:
+              type: string
+              description: The name used when `bonjour_host_name` is empty.
+            container_network:
+              type: boolean
+              description: >-
+                Whether Pley seems to run in a container on a network of its own, which discovery
+                and Bonjour don't reach from the home network. It is a guess, and turns nothing off.
+            config_file:
+              type: string
+              description: The file on the server where a change is saved.
+            windows:
+              type: boolean
+              description: >-
+                Whether the server runs on Windows, whose firewall decides which kinds of network
+                reach it.
+      examples:
+        - web: ['0.0.0.0:7539']
+          plex: []
+          plex_on_web: true
+          jellyfin: []
+          jellyfin_on_web: true
+          discovery: true
+          bonjour: true
+          bonjour_adapters: []
+          bonjour_host_name: ""
+          fixed: {web: false, plex: false, jellyfin: false, discovery: false, bonjour: false}
+          listeners:
+            - {kind: web, address: '0.0.0.0:7539', error: null}
+          adapters:
+            - name: eth0
+              description: null
+              up: true
+              addresses: [192.168.1.10]
+              network: null
+          bonjour_host_default: pley-3f9a1c
+          container_network: false
+          config_file: /data/pley.toml
+          windows: false
+
+    NetworkListener:
+      type: object
+      description: An address Pley listens on, or tries to.
+      required: [kind, address, error]
+      properties:
+        kind:
+          type: string
+          description: What answers there.
+          enum: [web, plex, jellyfin, discovery]
+        address:
+          type: string
+          description: The IP address with its port.
+        error:
+          type: [string, "null"]
+          description: >-
+            Why Pley can't listen there, in English. It keeps trying. `null` when it listens.
+
+    NetworkAdapter:
+      type: object
+      description: A network adapter of the computer.
+      required: [name, description, up, addresses, network]
+      properties:
+        name:
+          type: string
+          description: Its name, such as `Ethernet` or `eth0`.
+        description:
+          type: [string, "null"]
+          description: What it is, on Windows. `null` elsewhere.
+        up:
+          type: boolean
+          description: Whether it is connected.
+        addresses:
+          type: array
+          description: Its IPv4 addresses.
+          items: {type: string}
+        network:
+          type: [object, "null"]
+          description: The network it is on, as Windows knows it. `null` elsewhere.
+          required: [name, kind]
+          properties:
+            name: {type: string}
+            kind:
+              type: string
+              description: How far Windows trusts it, which its firewall goes by.
+              enum: [public, private, domain]
+
+    NetworkChange:
+      description: Where Pley listens from now on.
+      allOf:
+        - $ref: '#/components/schemas/NetworkFields'
+        - type: object
+          required: [web, discovery]
+
+    AirPlayPairing:
+      type: object
+      description: An AirPlay device this server is paired with.
+      required: [device_id, name, paired_by, paired_at]
+      properties:
+        device_id:
+          type: string
+          description: The device's own id.
+        name: {type: string}
+        paired_by:
+          type: [string, "null"]
+          description: The name of who typed the PIN. `null` once their account is deleted.
+        paired_at:
+          type: integer
+          format: int64
+          description: When it was paired, in Unix seconds.
+      examples:
+        - device_id: 02:00:00:AA:BB:CC
+          name: Living room
+          paired_by: Robin
+          paired_at: 1767225600
+
+    ServerFolders:
+      type: object
+      description: Folders on the server.
+      required: [path, parent, entries]
+      properties:
+        path:
+          type: [string, "null"]
+          description: The folder these are in. `null` for the drives and roots.
+        parent:
+          type: [string, "null"]
+          description: The folder above it. `null` when there is none.
+        entries:
+          type: array
+          description: The folders in it, by name.
+          items:
+            type: object
+            required: [name, path]
+            properties:
+              name:
+                type: string
+                description: The name to show.
+              path:
+                type: string
+                description: The whole path, to ask for next.
+        container:
+          type: boolean
+          description: Whether Pley runs in a container. Only there with the drives and roots.
+        mounts:
+          type: array
+          description: >-
+            The folders mounted into the container, which are in `entries` too. Only there with the
+            drives and roots.
+          items: {type: string}
+      examples:
+        - path: /media
+          parent: /
+          entries:
+            - {name: movies, path: /media/movies}
+            - {name: shows, path: /media/shows}

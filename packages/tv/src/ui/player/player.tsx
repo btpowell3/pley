@@ -58,7 +58,7 @@ export function PlayerScreen(p: { request: PlayRequest; pressedAt: number }) {
     const env: PlayerEnv = {
       api: ui.api,
       reporter: app.reporter,
-      engine: () => app.platform.createEngine(host.current!, { player: () => app.settings.value.player }),
+      engine: () => app.platform.createEngine(host.current!, { player: () => app.settings.value.player, automaticBuffer: () => app.settings.value.automaticBuffer }),
       caps: () =>
         app.caps().then((r) => {
           probe.current = r?.dvContainers ?? null;

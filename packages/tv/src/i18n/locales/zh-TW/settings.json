@@ -88,7 +88,9 @@
     "playerAuto": "自動",
     "playerAutoHint": "使用 AVPlay；AVPlay 無法在檔案中跳轉時使用電視的網頁播放器",
     "playerAvplay": "僅 AVPlay",
-    "playerAvplayHint": "所有影片都使用三星 AVPlay，與以前相同"
+    "playerAvplayHint": "所有影片都使用三星 AVPlay，與以前相同",
+    "automaticBuffer": "自動緩衝",
+    "automaticBufferHint": "更快開始播放和跳轉。影片卡頓時會增加緩衝"
   },
   "audio": {
     "intro": "Dolby Digital、Dolby Digital Plus 和 Atmos 始終直通。如果你的擴大機支援 TrueHD 和 DTS，請開啟相應選項；否則 Pley 會進行轉換。",

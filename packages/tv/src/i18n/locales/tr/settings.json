@@ -88,7 +88,9 @@
     "playerAuto": "Otomatik",
     "playerAutoHint": "AVPlay; AVPlay’in bir dosyada ileri saramadığı yerde TV’nin web oynatıcısı",
     "playerAvplay": "Yalnızca AVPlay",
-    "playerAvplayHint": "Her video için Samsung’un AVPlay’i, eskisi gibi"
+    "playerAvplayHint": "Her video için Samsung’un AVPlay’i, eskisi gibi",
+    "automaticBuffer": "Otomatik arabellek",
+    "automaticBufferHint": "Daha çabuk başlar ve atlar. Takılmalarda arabelleği artırır"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus ve Atmos her zaman doğrudan aktarılır. Alıcınız destekliyorsa TrueHD ve DTS’yi açın; aksi halde Pley bunları dönüştürür.",

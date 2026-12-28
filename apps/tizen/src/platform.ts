@@ -3,6 +3,7 @@ import { navigatorLanguages, t } from "pley-tv/i18n";
 import { regionOf } from "pley-tv/i18n/dates";
 import type { DeviceFacts, Platform, Probe } from "pley-tv/platform";
 import { standardKey, type Key } from "pley-tv/ui/keys";
+import { automaticBuffer } from "./buffer";
 import { streamsAc3, tierOf, tizenCaps } from "./caps";
 import { VideoEngine } from "pley-tv/player/video-engine";
 import { AvplayEngine } from "./engine";
@@ -108,6 +109,15 @@ export function keyMap(supported: TizenKey[] | null): Record<number, Key> {
   return map;
 }
 
+/** How the TV is connected, by Samsung's number for it (1 Wi-Fi, 3 Ethernet); `null` when it doesn't say. */
+function connectionType(): number | null {
+  try {
+    return webapis?.network?.getActiveConnectionType?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * pley for Samsung TVs: <video> and AVPlay for video, Samsung's Product API for what
  * the TV is, the remote's keys by Tizen's names.
@@ -116,6 +126,9 @@ export function tizenPlatform(): Platform {
   let facts: TizenFacts | null = null;
   const getFacts = () => (facts ??= readFacts());
   let keys: Record<number, Key> = DEFAULT_CODES;
+  // One for all the players made: two stalls count together though the video was closed and opened again between them.
+  let bufferOn = () => false;
+  const buffer = automaticBuffer(localStore, () => bufferOn(), connectionType);
   // The TV's menu language and region, as Tizen's system information says them; it answers in a moment, the web
   // engine's languages meanwhile.
   let locale: string | null = null;
@@ -161,8 +174,9 @@ export function tizenPlatform(): Platform {
     // AVPlay for the rest, or for everything as Settings › Playback says.
     createEngine: (host, options) => {
       const tizen5 = getFacts().year < 2020;
+      bufferOn = () => options?.automaticBuffer?.() ?? false;
       return new SelectingEngine(
-        { video: () => new VideoEngine(host), avplay: () => new AvplayEngine(host, getFacts().uhd, tizen5) },
+        { video: () => new VideoEngine(host), avplay: () => new AvplayEngine(host, getFacts().uhd, tizen5, buffer) },
         () => options?.player?.() ?? "auto",
         { videoFirst: tizen5, hlsFromFirstSegment: tizen5 },
       );

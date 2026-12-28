@@ -88,7 +88,9 @@
     "playerAuto": "Automatycznie",
     "playerAutoHint": "AVPlay albo odtwarzacz przeglądarki telewizora, gdy AVPlay nie może przewijać pliku",
     "playerAvplay": "Tylko AVPlay",
-    "playerAvplayHint": "AVPlay Samsunga dla każdego wideo, jak dotąd"
+    "playerAvplayHint": "AVPlay Samsunga dla każdego wideo, jak dotąd",
+    "automaticBuffer": "Automatyczny bufor",
+    "automaticBufferHint": "Szybszy start i przewijanie. Większy bufor przy zacięciach"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus i Atmos są zawsze przekazywane bez zmian. Włącz TrueHD i DTS, jeśli twój amplituner je obsługuje; w przeciwnym razie Pley je przekonwertuje.",

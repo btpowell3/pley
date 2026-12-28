@@ -1063,12 +1063,11 @@ fn limits_of(filters: &[UserFilters], id: i64, region: &str) -> Limits {
     }
 }
 
-/// The scans of `paired` that are still finding their files.
+/// The scans of `paired` that are still finding their files. One that is
+/// done keeps its status for a moment.
 fn finding(state: &AppState, paired: &[Paired]) -> Vec<ScanStatus> {
-    paired
-        .iter()
-        .filter_map(|p| state.scanner.status_of(p.library_id).filter(|s| s.phase != ScanPhase::Metadata))
-        .collect()
+    let found = |s: &ScanStatus| matches!(s.phase, ScanPhase::Metadata | ScanPhase::Done);
+    paired.iter().filter_map(|p| state.scanner.status_of(p.library_id).filter(|s| !found(s))).collect()
 }
 
 async fn imported_profile(db: &Db, plex_id: i64) -> sqlx::Result<Option<i64>> {

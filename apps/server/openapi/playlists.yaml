@@ -1,0 +1,391 @@
+# The profile's own playlists.
+paths:
+  /api/playlists:
+    get:
+      operationId: listPlaylists
+      tags: [Playlists]
+      summary: List the profile's playlists
+      description: >-
+        All of them, by title, without their entries. Playlists are private: nobody else sees them,
+        administrators included.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - name: library_id
+          in: query
+          description: >-
+            Only the smart playlists of this library, and those with an entry from it that the
+            account may see. Their counts and lengths are still of the whole playlist.
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The playlists.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlaylistList'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createPlaylist
+      tags: [Playlists]
+      summary: Create a playlist
+      description: |
+        There are two sorts:
+
+        - A playlist of entries. Send `title`, with the first `item_ids` or a `kind`.
+        - A smart playlist, which plays whatever a filter finds in a library. Send `title`,
+          `library_id` and `smart_filter`.
+
+        A playlist holds movies and episodes, or music, but not both. Audiobooks don't go in
+        playlists.
+
+        `400` when an item doesn't fit the playlist, when Pley can't apply the filter, or when
+        neither `kind` nor an item says what the playlist is for. Nothing is created then.
+      security: [{session: []}, {app: [playlists]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  description: Its name, which can't be blank. It is cut after 200 characters.
+                kind:
+                  type: string
+                  enum: [video, audio]
+                  description: >-
+                    Whether it holds movies and episodes, or music. Without it, the first of
+                    `item_ids` that the account can see decides. A smart playlist takes it from its
+                    library.
+                item_ids:
+                  type: array
+                  description: >-
+                    What to start it with, as in `addPlaylistItems`. A smart playlist ignores it.
+                  items: {type: integer, format: int64}
+                  default: []
+                smart_filter:
+                  description: Makes it a smart playlist, of what this finds.
+                  $ref: '#/components/schemas/SmartFilter'
+                library_id:
+                  type: integer
+                  format: int64
+                  description: >-
+                    The library `smart_filter` looks in, of movies, shows or music. A smart playlist
+                    needs it, and any other ignores it.
+      responses:
+        '201':
+          description: The new playlist.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlaylistDetail'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/playlists/{id}:
+    get:
+      operationId: getPlaylist
+      tags: [Playlists]
+      summary: Get a playlist and its entries
+      description: >-
+        Every entry comes at once, in the order they play. Entries the account can't see now are
+        left out, and come back when it can. Another person's playlist answers `404`.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/summaries'
+      responses:
+        '200':
+          description: The playlist.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlaylistDetail'}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: renamePlaylist
+      tags: [Playlists]
+      summary: Rename a playlist, or change its filter
+      description: >-
+        What is left out, or `null`, stays as it is.
+      security: [{session: []}, {app: [playlists]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: [string, "null"]
+                  description: The new name, which can't be blank. It is cut after 200 characters.
+                smart_filter:
+                  description: >-
+                    A smart playlist's new filter, in the same library. For any other playlist it
+                    answers `400`.
+                  oneOf:
+                    - $ref: '#/components/schemas/SmartFilter'
+                    - type: "null"
+      responses:
+        '200':
+          description: The playlist as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlaylistDetail'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deletePlaylist
+      tags: [Playlists]
+      summary: Delete a playlist
+      description: The titles in it stay in their libraries.
+      security: [{session: []}, {app: [playlists]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/playlists/{id}/items:
+    post:
+      operationId: addPlaylistItems
+      tags: [Playlists]
+      summary: Add titles to a playlist
+      description: |
+        Puts titles at the end, in the order given. A show or a season adds its episodes, and an
+        artist or an album its tracks, in the order they play. What is in the playlist already is
+        added again. Titles the account can't see are skipped, and so are audiobooks.
+
+        `400`, with nothing added, when a title is of the other kind (`video` or `audio`), when the
+        playlist would hold more than 5,000 entries, or when it is a smart playlist.
+      security: [{session: []}, {app: [playlists]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item_ids]
+              properties:
+                item_ids:
+                  type: array
+                  description: The ids of the titles.
+                  items: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The titles were added.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlaylistAdded'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/playlists/{id}/items/{entry_id}:
+    delete:
+      operationId: removePlaylistEntry
+      tags: [Playlists]
+      summary: Remove an entry from a playlist
+      description: >-
+        Removes one entry, so the same title elsewhere in the playlist stays. A smart playlist
+        answers `400`, as its filter says what is in it.
+      security: [{session: []}, {app: [playlists]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: entry_id
+          in: path
+          required: true
+          description: The `entry_id` of the entry, not the title's id.
+          schema: {type: integer, format: int64}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/playlists/{id}/order:
+    put:
+      operationId: reorderPlaylist
+      tags: [Playlists]
+      summary: Change the order of a playlist
+      description: >-
+        The entries named come first, in the order given, and the others after them as they were.
+        Ids that aren't in the playlist are ignored. A smart playlist answers `400`, as its filter
+        gives its order.
+      security: [{session: []}, {app: [playlists]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entry_ids]
+              properties:
+                entry_ids:
+                  type: array
+                  description: The `entry_id` of each entry, in the new order.
+                  items: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The playlist in its new order.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlaylistDetail'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    PlaylistList:
+      type: object
+      description: The profile's playlists.
+      required: [playlists]
+      properties:
+        playlists:
+          type: array
+          description: The playlists, by title.
+          items: {$ref: '#/components/schemas/Playlist'}
+      examples:
+        - playlists:
+            - id: 12
+              title: Rainy Sundays
+              kind: video
+              item_count: 2
+              duration_ms: 9180000
+              artwork:
+                - /api/items/412/images/poster?v=1764547200
+                - /api/items/731/images/thumb?v=1764633600
+              smart_filter: null
+              library_id: null
+              created_at: 1764547200
+              updated_at: 1767225600
+            - id: 15
+              title: Short comedies
+              kind: video
+              item_count: 24
+              duration_ms: 129600000
+              artwork:
+                - /api/items/420/images/poster?v=1764547200
+              smart_filter: genre=Comedy&unwatched=1&sort=duration
+              library_id: 1
+              created_at: 1764547200
+              updated_at: 1764547200
+
+    Playlist:
+      type: object
+      description: A playlist, without its entries.
+      required:
+        - id
+        - title
+        - kind
+        - item_count
+        - duration_ms
+        - artwork
+        - smart_filter
+        - library_id
+        - created_at
+        - updated_at
+      properties:
+        id: {type: integer, format: int64}
+        title: {type: string}
+        kind:
+          type: string
+          enum: [video, audio]
+          description: Whether it holds movies and episodes, or music.
+        item_count:
+          type: integer
+          format: int64
+          description: How many entries the account can see.
+        duration_ms:
+          type: integer
+          format: int64
+          description: How long those entries are together, in milliseconds.
+        artwork:
+          type: array
+          description: >-
+            The addresses of up to four pictures of its first entries, all different, to make its
+            cover from.
+          items: {type: string}
+        smart_filter:
+          description: >-
+            The filter of a smart playlist, whose entries are what it finds in `library_id`: 5,000
+            at most, with a show as its episodes and an album as its tracks. `null` for a playlist
+            of entries.
+          oneOf:
+            - $ref: '#/components/schemas/SmartFilter'
+            - type: "null"
+        library_id:
+          type: [integer, "null"]
+          format: int64
+          description: The library a smart playlist looks in. `null` for a playlist of entries.
+        created_at:
+          type: integer
+          format: int64
+          description: When it was made, in Unix seconds.
+        updated_at:
+          type: integer
+          format: int64
+          description: >-
+            When its name, its filter or its entries last changed, in Unix seconds. What a smart
+            playlist finds can change without it.
+
+    PlaylistDetail:
+      description: A playlist with its entries.
+      allOf:
+        - $ref: '#/components/schemas/Playlist'
+        - type: object
+          required: [entries]
+          properties:
+            entries:
+              type: array
+              description: The entries the account can see, in the order they play.
+              items: {$ref: '#/components/schemas/PlaylistEntry'}
+      examples:
+        - id: 12
+          title: Rainy Sundays
+          kind: video
+          item_count: 1
+          duration_ms: 6480000
+          artwork:
+            - /api/items/412/images/poster?v=1764547200
+          smart_filter: null
+          library_id: null
+          created_at: 1764547200
+          updated_at: 1767225600
+          entries:
+            - entry_id: 88
+              item:
+                id: 412
+                library_id: 1
+                kind: movie
+                title: The Lantern Coast
+                sort_title: Lantern Coast
+                year: 2024
+                duration_ms: 6480000
+                added_at: 1764547200
+                poster_url: /api/items/412/images/poster?v=1764547200
+                user_state: {position_ms: 0, watched: false, play_count: 0}
+
+    PlaylistEntry:
+      type: object
+      description: One place in a playlist. A title can have several.
+      required: [entry_id, item]
+      properties:
+        entry_id:
+          type: integer
+          format: int64
+          description: >-
+            The entry's own id, to move or remove it by. In a smart playlist it is the title's id.
+        item: {$ref: '#/components/schemas/ItemSummary'}
+
+    PlaylistAdded:
+      type: object
+      description: What adding titles to a playlist did.
+      required: [added]
+      properties:
+        added:
+          type: integer
+          format: int64
+          description: >-
+            How many entries were added: each episode of a show and each track of an album counts,
+            and titles that were skipped don't.
+      examples:
+        - added: 10

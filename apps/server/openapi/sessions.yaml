@@ -1,0 +1,1413 @@
+# What plays now, remote control, casting, and the event stream.
+paths:
+  /api/sessions:
+    get:
+      operationId: listSessions
+      tags: [Sessions and casting]
+      summary: List what the account plays now
+      description: |
+        For a remote control. It has the account's own playback sessions, oldest first, whose
+        players were heard from in the last 90 seconds. An administrator gets only their own here
+        too, and everyone's from `GET /api/activity`.
+
+        Fetch it again at each `sessions_changed` event. While a session plays, it is at
+        `position_ms` plus `age_ms` plus the time since the answer came.
+      security: [{session: []}, {app: [play]}]
+      responses:
+        '200':
+          description: The sessions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/PlayingSession'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/sessions/{id}:
+    delete:
+      operationId: stopSession
+      tags: [Sessions and casting]
+      summary: Stop what plays somewhere
+      description: |
+        Stops a playback session or a Live TV viewer from another device. Its player gets the
+        `session_stopped` event, and its next requests answer `410` for 30 minutes, so it stops even
+        if it doesn't listen to events. Its place in the title is kept.
+
+        Everyone can stop their own. Administrators can stop anyone's, and so can Pley's own apps
+        with the `activity` scope on an administrator's account. Someone else's answers `403`. One
+        that was already stopped answers `204`.
+
+        A player that closes by itself calls `DELETE /api/playback/{session}` instead.
+      security: [{session: []}, {app: [play]}, {app: [activity]}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The session's `session_id`, which is text.
+          schema: {type: string}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: [string, "null"]
+                  description: >-
+                    What to tell the viewer, in 200 characters at most. Pley's own apps show it.
+              examples:
+                - message: Time for dinner
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/sessions/{id}/command:
+    post:
+      operationId: sendSessionCommand
+      tags: [Sessions and casting]
+      summary: Control a player
+      description: |
+        Sends a command to one of the account's own players, which gets it as a `player_command`
+        event. The answer doesn't wait for the player: when it has acted, it reports its place, and
+        `sessions_changed` follows.
+
+        A body that isn't right answers `400` with the code `bad_request`, and so does a place, a
+        track or a quality the session doesn't have. Someone else's session answers `403`, for
+        administrators too, and one that is over `404`. More than 10 commands a second to one
+        session answer `429`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The session's `session_id`, which is text.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SessionCommand'}
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        '409':
+          description: >-
+            The code is `not_controllable`. The command isn't one of the session's `controls`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/remote/devices:
+    get:
+      operationId: listRemoteDevices
+      tags: [Sessions and casting]
+      summary: List the devices to cast to
+      description: |
+        The account's own devices that take casts, by name: those with an app that listens on
+        `GET /api/events` as a `receiver`. Each is there once. A session with the same `device_id`
+        plays on that device.
+
+        Fetch it again at each `sessions_changed` event, which a device that comes or goes sends
+        too.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: household
+          in: query
+          description: >-
+            Whether to add the devices of the household's other profiles. They come with `profile`,
+            and switch to the caller's profile before they play. For sessions, and Pley's own apps
+            with the `profiles` scope. Otherwise it is ignored.
+          schema: {type: boolean, default: false}
+        - name: nearby
+          in: query
+          description: >-
+            Whether to add Google Cast and AirPlay devices on the server's network. An administrator
+            turns them on in Settings → Network. For home members, with a session or one of Pley's
+            own apps. Otherwise it is ignored.
+          schema: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The devices.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/RemoteDevice'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/remote/devices/{id}/cast:
+    post:
+      operationId: castToDevice
+      tags: [Sessions and casting]
+      summary: Play something on another device
+      description: |
+        Sends a title, a playlist or a Live TV channel to a device, which plays it as its own *Play*
+        would: a movie, an episode or a track, the next episode of a show or a season, or all of an
+        album, an artist or a playlist.
+
+        A device with one of Pley's apps gets a `cast` event, and the answer is `202` at once. A
+        Google Cast or AirPlay device plays movies, episodes and channels only, and the answer is
+        `204` once it plays. That can take 3 minutes, so wait for 4.
+
+        To cast to a device of another of the household's profiles, send the device's `profile.id`
+        as `profile_id`, and its `device_id`. When the caller's own profile has a PIN, send that as
+        `pin`. The device then switches to the caller's profile.
+
+        `404` means that the device is gone, or that the caller can't see it, the title or the
+        channel. More than 10 casts a second to one device answer `429`, and so do too many wrong
+        PINs.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The device's `receiver_id`, which is text.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CastRequest'}
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        '204':
+          description: The Google Cast or AirPlay device plays it. There is no body.
+        '403':
+          description: |
+            The account may not do this. For another profile's device, the code says why:
+
+            - `pin_needed`: the caller's profile has a PIN, so ask for it and send it as `pin`
+            - `wrong_pin`: the PIN is wrong
+            - `pin_locked`: the PIN stopped working after too many wrong ones
+            - `not_allowed`: this app can't switch profiles, or the caller's profile can't be
+              switched to on that device. `message` says why
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: |
+            The device doesn't play it. The code says why:
+
+            - `not_castable`: it doesn't play this kind of thing
+            - `cast_failed`: it didn't answer, or didn't start in time
+            - `cast_unreachable`: Pley isn't on an address that the device can reach
+            - `pairing_needed`: an AirPlay device wants a PIN first. Pair with it, then cast again
+            - `connections_full`: every connection of the channel's source is in use
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/remote/devices/{id}/pairing:
+    post:
+      operationId: pairDevice
+      tags: [Sessions and casting]
+      summary: Pair the server with an AirPlay device
+      description: |
+        For a cast that answered `pairing_needed`. Call it without `pin`, and the device shows one.
+        Call it again with that PIN, then send the cast again. The server stays paired, for everyone
+        in the home.
+
+        `404` means that the device is gone or that the caller can't cast to it. `429` means that
+        the device was asked for a PIN less than 3 seconds ago, takes no other try yet, or got 5
+        wrong ones in 15 minutes.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The device's `receiver_id`, which is text.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DevicePin'}
+      responses:
+        '200':
+          description: Without `pin`, the device shows one now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PinShown'}
+        '204':
+          description: With `pin`, the server is paired with the device. There is no body.
+        '403':
+          description: The code is `wrong_pin`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: |
+            The code says why:
+
+            - `not_pairable`: it isn't an AirPlay device
+            - `pairing_failed`: the device didn't answer, or refused
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/activity:
+    get:
+      operationId: getActivity
+      tags: [Sessions and casting]
+      summary: See what plays and what the server does
+      description: |
+        For a dashboard: what plays now, the scans of the libraries, and the work that waits.
+
+        Administrators see everyone's sessions, and so do Pley's own apps with the `activity` or the
+        `server` scope on an administrator's account. Anyone else sees their own sessions and the
+        scans of the libraries they may open.
+
+        `analysis`, `library_work` and the counts are for administrators with a session, and Pley's
+        own apps with `server` on an administrator's account. For everyone else they are `null` and
+        0.
+
+        The events `sessions_changed`, `scan_started`, `scan_progress` and `scan_finished` say when
+        to fetch it again.
+      security: [{session: []}, {app: [activity]}, {app: [server]}]
+      responses:
+        '200':
+          description: What goes on now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Activity'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/events:
+    get:
+      operationId: streamEvents
+      tags: [Sessions and casting]
+      summary: Hear what changes as it happens
+      description: |
+        A stream of Server-Sent Events that stays open. Each `data:` line is one `ServerEvent` in
+        JSON, whose `type` says what happened. Skip the types you don't know. A comment line comes
+        every 15 seconds, to keep the connection open.
+
+        The stream has the events of the account: about the libraries it may open, and its own
+        sessions, watch state and requests. Events about requests reach an app only with the
+        `requests` scope, apart from `requests_settings_changed`. Administrators' streams also have
+        everyone's `sessions_changed` and `live_recordings_changed`, and `import_changed`.
+
+        Most events only say what to fetch again. Nothing is sent again after a break, so when the
+        stream connects again, fetch again what the page shows.
+
+        The token is checked every 30 seconds, and the stream ends once it stops working. A token
+        keeps 16 streams open at most, and the next one answers `429`.
+
+        An app that plays what it is sent opens its stream as a `receiver`, and so becomes a device
+        to cast to for as long as the stream is open.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - name: receiver
+          in: query
+          description: >-
+            Makes this device one to cast to, under this id, which the app makes up and keeps: 1 to
+            128 letters, digits, `.`, `_`, `:` or `-`. Any other id is ignored, and so is the 33rd
+            device of an account.
+          schema: {type: string}
+        - name: device_name
+          in: query
+          description: >-
+            With `receiver`, what remotes call the device. Without it, a name made from the
+            `User-Agent`.
+          schema: {type: string}
+        - name: device_kind
+          in: query
+          description: >-
+            With `receiver`, what kind of device it is. Without it, the server goes by the app.
+          schema: {$ref: '#/components/schemas/DeviceKind'}
+        - name: casts
+          in: query
+          description: >-
+            With `receiver`, what the app plays: `item` for titles and playlists, and `live` for
+            Live TV channels. `switch` says that it can also switch to the profile a cast comes
+            from.
+          explode: false
+          schema:
+            type: array
+            items: {type: string, enum: [item, live, switch]}
+      responses:
+        '200':
+          description: The events, for as long as the stream is open.
+          content:
+            text/event-stream:
+              schema: {$ref: '#/components/schemas/ServerEvent'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    PlayingSession:
+      type: object
+      description: >-
+        A title or a Live TV channel that plays on one of the account's devices, for a remote.
+      required:
+        - session_id
+        - kind
+        - device
+        - device_id
+        - device_kind
+        - item
+        - channel
+        - state
+        - position_ms
+        - duration_ms
+        - updated_at
+        - age_ms
+        - controls
+        - audio_index
+        - subtitle_index
+        - tracks
+        - quality
+        - qualities
+        - markers
+      properties:
+        session_id: {type: string, description: Where commands and stops go.}
+        kind:
+          type: string
+          enum: [item, live]
+          description: Whether `item` or `channel` says what plays.
+        device:
+          type: [string, "null"]
+          description: The device's name, such as `Living room TV`.
+        device_id:
+          type: string
+          description: >-
+            The device. Everything played with one sign-in has the same, and so has the device in
+            `GET /api/remote/devices`.
+        device_kind: {$ref: '#/components/schemas/DeviceKind'}
+        item:
+          description: The title. `null` for a channel.
+          oneOf:
+            - $ref: '#/components/schemas/ItemSummary'
+            - type: "null"
+        channel:
+          description: The channel. `null` for a title.
+          oneOf:
+            - $ref: '#/components/schemas/PlayingChannel'
+            - type: "null"
+        state:
+          type: string
+          enum: [playing, paused, buffering]
+          description: A channel is always `playing`.
+        position_ms:
+          type: integer
+          format: int64
+          description: Where it was at the last report. 0 for a channel.
+        duration_ms:
+          type: [integer, "null"]
+          format: int64
+          description: The title's length. `null` when it isn't known, and for a channel.
+        updated_at:
+          type: integer
+          format: int64
+          description: When its player last reported, in Unix seconds by the server's clock.
+        age_ms:
+          type: integer
+          format: int64
+          description: How long ago that was when the answer was made.
+        controls:
+          type: array
+          items: {$ref: '#/components/schemas/Control'}
+          description: The commands its player obeys. Stopping always works.
+        audio_index:
+          type: [integer, "null"]
+          format: int64
+          description: The audio track that plays, by its `index`. `null` when it isn't known.
+        subtitle_index:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The subtitles that show, by their `index`, or -1 for none. `null` when it isn't known.
+        tracks: {$ref: '#/components/schemas/TrackOptions'}
+        quality:
+          type: [string, "null"]
+          description: >-
+            The quality picked in the player's menu, by its id. `null` until the player says.
+        qualities:
+          type: array
+          items: {$ref: '#/components/schemas/QualityOption'}
+          description: >-
+            What the player's Quality menu offers for the file. Empty for music and channels.
+        volume:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: >-
+            The device's volume, 0 when it is muted. Only for a player that obeys `volume`, once it
+            has said it.
+        markers:
+          type: array
+          items: {$ref: '#/components/schemas/Marker'}
+          description: The intro and the credits of the file, to skip them with `seek`.
+      examples:
+        - session_id: 0f8b7c1e5d2a4b9c
+          kind: item
+          device: Living room TV
+          device_id: app-12
+          device_kind: tv
+          item:
+            id: 512
+            library_id: 3
+            kind: movie
+            title: The Lighthouse Keeper's Atlas
+            sort_title: lighthouse keeper's atlas
+            year: 2019
+            duration_ms: 5820000
+            added_at: 1766000000
+            poster_url: /api/items/512/images/poster?v=1766000000
+            user_state: {position_ms: 1260000, watched: false, play_count: 0}
+          channel: null
+          state: paused
+          position_ms: 1260000
+          duration_ms: 5820000
+          updated_at: 1766686310
+          age_ms: 3100
+          controls: [play, pause, seek, skip, audio, subtitles, quality]
+          audio_index: 1
+          subtitle_index: -1
+          tracks:
+            audio:
+              - index: 1
+                language: eng
+                title: null
+                codec: eac3
+                channels: 6
+                default: true
+                forced: false
+            subtitles:
+              - index: 2
+                language: eng
+                title: null
+                codec: subrip
+                channels: null
+                default: false
+                forced: false
+          quality: original
+          qualities:
+            - {id: original, label: Original}
+            - {id: auto, label: Automatic}
+            - {id: 4m, label: 4 Mbps 720p}
+          markers:
+            - {file_id: 731, kind: credits, start_ms: 5520000, end_ms: 5820000, source: frames}
+        - session_id: 3a7f0c5d9e214b68
+          kind: live
+          device: Living room TV
+          device_id: app-12
+          device_kind: tv
+          item: null
+          channel:
+            id: 41
+            name: Harbor News
+            number: "5"
+            logo: /api/live/channels/41/logo
+            now: The Evening Report
+            now_start: 1766685600
+            now_stop: 1766689200
+            next: Weather at Sea
+          state: playing
+          position_ms: 0
+          duration_ms: null
+          updated_at: 1766686310
+          age_ms: 2400
+          controls: [next, previous]
+          audio_index: null
+          subtitle_index: null
+          tracks: {audio: [], subtitles: []}
+          quality: null
+          qualities: []
+          markers: []
+    PlayingChannel:
+      type: object
+      description: A Live TV channel that plays, and what is on.
+      required: [id, name, number, logo, now, now_start, now_stop, next]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        number: {type: [string, "null"], description: Its number in the channel list.}
+        logo: {type: [string, "null"], description: "Its logo's address, relative to the server."}
+        now: {type: [string, "null"], description: The title of the program that is on.}
+        now_start:
+          type: [integer, "null"]
+          format: int64
+          description: When that program started, in Unix seconds.
+        now_stop:
+          type: [integer, "null"]
+          format: int64
+          description: When it ends, in Unix seconds.
+        next: {type: [string, "null"], description: The title of the program after it.}
+    TrackOptions:
+      type: object
+      description: The tracks of the file that plays. Both lists are empty for a channel.
+      required: [audio, subtitles]
+      properties:
+        audio:
+          type: array
+          items: {$ref: '#/components/schemas/TrackOption'}
+        subtitles:
+          type: array
+          items: {$ref: '#/components/schemas/TrackOption'}
+          description: Those next to the file and added ones too.
+    TrackOption:
+      type: object
+      description: An audio or subtitle track that a remote can pick.
+      required: [index, language, title, codec, channels, default, forced]
+      properties:
+        index: {type: integer, format: int64, description: What commands and reports call it.}
+        language: {type: [string, "null"], description: "Three letters, such as `eng`."}
+        title: {type: [string, "null"]}
+        codec: {type: [string, "null"], description: Such as `eac3` or `subrip`.}
+        channels:
+          type: [integer, "null"]
+          format: int64
+          description: How many audio channels it has. `null` for subtitles.
+        default: {type: boolean, description: Whether the file marks it as its default.}
+        forced: {type: boolean, description: Whether it only has what is always shown.}
+    QualityOption:
+      type: object
+      description: An entry of the player's Quality menu.
+      required: [id, label]
+      properties:
+        id:
+          type: string
+          enum: [original, auto, 30m, 15m, 20m, 12m, 8m, 4m, 2m]
+          description: What the `quality` command takes.
+        label: {type: string, description: "What the menu says, such as `8 Mbps 1080p`."}
+    SessionCommand:
+      type: object
+      description: >-
+        A command, with the one field it needs. `play`, `pause`, `next` and `previous` need none.
+      required: [command]
+      properties:
+        command: {$ref: '#/components/schemas/Control'}
+        position_ms:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+          description: >-
+            For `seek`, where to go, up to the title's length, or a day when that isn't known.
+        offset_ms:
+          type: [integer, "null"]
+          format: int64
+          minimum: -600000
+          maximum: 600000
+          description: For `skip`, how far to go, back when negative. 10 minutes at most.
+        stream_index:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            For `audio` and `subtitles`, the `index` of one of the session's `tracks`. -1 turns
+            subtitles off.
+        quality:
+          type: [string, "null"]
+          description: For `quality`, the id of one of the session's `qualities`.
+        volume:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 100
+          description: For `volume`, the level.
+      examples:
+        - command: skip
+          offset_ms: -10000
+        - command: subtitles
+          stream_index: 3
+    RemoteDevice:
+      type: object
+      description: A device to cast to.
+      required: [receiver_id, device_id, name, kind, casts]
+      properties:
+        receiver_id:
+          type: string
+          description: >-
+            Where casts go. Two devices can have the same, so tell them apart by `device_id`.
+        device_id:
+          type: string
+          description: The device, as the sessions that play on it have it.
+        name: {type: [string, "null"], description: Such as `Living room TV`.}
+        kind: {$ref: '#/components/schemas/DeviceKind'}
+        casts:
+          type: array
+          items: {type: string, enum: [item, live]}
+          description: "What it plays: titles and playlists (`item`), or channels (`live`)."
+        profile:
+          type: object
+          description: >-
+            With `household`, the profile that the device is on. Left out for the caller's own.
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+              format: int64
+              description: To send as `profile_id` with a cast.
+            name: {type: string}
+        protocol:
+          type: string
+          enum: [cast, airplay]
+          description: >-
+            For a Google Cast or AirPlay device, which the server plays on. Left out for Pley's
+            apps.
+      examples:
+        - receiver_id: den-tv
+          device_id: app-12
+          name: Living room TV
+          kind: tv
+          casts: [item, live]
+    CastRequest:
+      type: object
+      description: >-
+        What to play. Send exactly one of `item_id`, `playlist_id` and `channel_id`.
+      properties:
+        item_id:
+          type: [integer, "null"]
+          format: int64
+          description: A movie, an episode, a show, a season, a track, an album or an artist.
+        playlist_id:
+          type: [integer, "null"]
+          format: int64
+          description: One of the caller's playlists.
+        channel_id: {type: [integer, "null"], format: int64, description: A Live TV channel.}
+        start_ms:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+          maximum: 86400000
+          description: Where the title starts. Without it, where its own *Play* starts it.
+        shuffle:
+          type: [boolean, "null"]
+          default: false
+          description: Whether a playlist, an album or an artist plays in random order.
+        audio_index:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            For a movie or an episode, the audio track to play, by its stream `index`.
+        subtitle_index:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            For a movie or an episode, the subtitles to show, by their stream `index`. -1 for none.
+        profile_id:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            For a device of another profile, the device's `profile.id`. It needs `device_id` too.
+        device_id:
+          type: [string, "null"]
+          description: >-
+            The device's `device_id`. Needed with `profile_id`, so that no other device with the
+            same `receiver_id` gets the cast. Leave it out for a Google Cast or AirPlay device,
+            which answers `404` with it.
+        pin:
+          type: [string, "null"]
+          description: The PIN of the caller's own profile, for a device of another profile.
+      examples:
+        - item_id: 512
+          start_ms: 90000
+    DevicePin:
+      type: object
+      description: The PIN that the device shows, or nothing to make it show one.
+      properties:
+        pin:
+          type: [string, "null"]
+          description: The PIN's 4 digits. Without it, the device shows a new one.
+      examples:
+        - pin: "4821"
+    PinShown:
+      type: object
+      description: The device shows a PIN to type in.
+      required: [digits]
+      properties:
+        digits:
+          type: [integer, "null"]
+          description: >-
+            How many digits it has: 4 on an Apple TV. `null` when it isn't known, as on a TV that
+            asks for the password from its settings.
+      examples:
+        - digits: 4
+    Activity:
+      type: object
+      description: What plays now, and what the server works on.
+      required:
+        - scans
+        - first_scans_done
+        - sessions
+        - analysis
+        - seasons_pending
+        - previews_pending
+        - previews_running
+        - library_work
+      properties:
+        scans:
+          type: array
+          items: {$ref: '#/components/schemas/ScanStatus'}
+          description: The library scans that run or wait.
+        first_scans_done:
+          type: array
+          items: {$ref: '#/components/schemas/ScanStatus'}
+          description: >-
+            Libraries whose first scan is done while others' first scans still run or wait.
+        sessions:
+          type: array
+          items: {$ref: '#/components/schemas/SessionInfo'}
+          description: What plays, on every kind of player.
+        analysis:
+          description: The season whose intro and credits are looked for now.
+          oneOf:
+            - $ref: '#/components/schemas/AnalysisStatus'
+            - type: "null"
+        seasons_pending:
+          type: integer
+          description: How many seasons wait for their intro and credits to be found.
+        previews_pending:
+          type: integer
+          description: How many files wait for seek previews, or get them now.
+        previews_running:
+          type: integer
+          description: How many files get seek previews now.
+        library_work:
+          description: >-
+            Why that work waits, when it does. `null` when nothing waits.
+          oneOf:
+            - $ref: '#/components/schemas/LibraryWorkStatus'
+            - type: "null"
+      examples:
+        - scans:
+            - library_id: 3
+              library_name: Movies
+              phase: probing
+              processed: 120
+              total: 860
+              started_at: 1766685600
+              first: true
+              left_secs: 340
+          first_scans_done: []
+          sessions:
+            - session_id: 0f8b7c1e5d2a4b9c
+              kind: item
+              user_id: 2
+              username: mira
+              device: Living room TV
+              device_id: app-12
+              device_kind: tv
+              player: pley
+              item:
+                id: 512
+                library_id: 3
+                kind: movie
+                title: The Lighthouse Keeper's Atlas
+                sort_title: lighthouse keeper's atlas
+                year: 2019
+                duration_ms: 5820000
+                added_at: 1766000000
+                poster_url: /api/items/512/images/poster?v=1766000000
+                user_state: {position_ms: 1260000, watched: false, play_count: 0}
+              method: direct
+              position_ms: 1260000
+              state: playing
+              age_ms: 3100
+              started_at: 1766684900
+              updated_at: 1766686310
+              transcode: null
+          analysis: null
+          seasons_pending: 0
+          previews_pending: 0
+          previews_running: 0
+          library_work: null
+    ScanStatus:
+      type: object
+      description: How far a library's scan is.
+      required:
+        - library_id
+        - library_name
+        - phase
+        - processed
+        - total
+        - started_at
+        - first
+        - left_secs
+      properties:
+        library_id: {type: integer, format: int64}
+        library_name: {type: string}
+        phase: {$ref: '#/components/schemas/ScanPhase'}
+        processed:
+          type: integer
+          format: int64
+          description: How many files or titles this phase has done.
+        total:
+          type: integer
+          format: int64
+          description: How many this phase has to do.
+        started_at:
+          type: integer
+          format: int64
+          description: When the scan started, or got in line, in Unix seconds.
+        first: {type: boolean, description: Whether it is the library's first scan.}
+        left_secs:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            About how many seconds this phase has left. `null` until that can be told.
+    ScanPhase:
+      type: string
+      enum: [queued, walking, probing, metadata, done]
+      description: |
+        - `queued`: it waits for its turn
+        - `walking`: it looks for files
+        - `probing`: it reads the files
+        - `metadata`: it fetches details and pictures
+        - `done`
+    SessionInfo:
+      type: object
+      description: A title that plays somewhere, for the dashboard.
+      required:
+        - session_id
+        - kind
+        - user_id
+        - username
+        - device
+        - device_id
+        - device_kind
+        - player
+        - item
+        - method
+        - position_ms
+        - state
+        - age_ms
+        - started_at
+        - updated_at
+        - transcode
+      properties:
+        session_id: {type: string, description: Where a stop goes.}
+        kind:
+          type: string
+          const: item
+          description: Always `item`. Live TV's viewers are in `GET /api/live/tuners`.
+        user_id: {type: integer, format: int64, description: Who plays it.}
+        username: {type: string}
+        device:
+          type: [string, "null"]
+          description: The device's name, such as `Living room TV`.
+        device_id: {type: string, description: The device.}
+        device_kind: {$ref: '#/components/schemas/DeviceKind'}
+        player:
+          type: string
+          enum: [pley, plex, jellyfin, cast, airplay]
+          description: >-
+            What plays it: one of Pley's apps, an app for Plex or Jellyfin, or a Google Cast or
+            AirPlay device.
+        item: {$ref: '#/components/schemas/ItemSummary'}
+        method: {$ref: '#/components/schemas/PlaybackMethod'}
+        position_ms:
+          type: integer
+          format: int64
+          description: Where it was at the last report.
+        state:
+          type: string
+          enum: [playing, paused, buffering, stopped]
+          description: What the player last reported.
+        age_ms:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            How long ago the last report was when the answer was made. `null` before the first.
+        started_at: {type: integer, format: int64, description: Unix seconds.}
+        updated_at:
+          type: integer
+          format: int64
+          description: When it was last heard from, in Unix seconds.
+        transcode:
+          description: >-
+            What the transcoder does for it. `null` for a direct play, or when the transcoder
+            doesn't answer.
+          oneOf:
+            - $ref: '#/components/schemas/TranscodeInfo'
+            - type: "null"
+    AnalysisStatus:
+      type: object
+      description: How far the search for a season's intro and credits is.
+      required: [item_id, title, done, total]
+      properties:
+        item_id: {type: integer, format: int64, description: The season.}
+        title: {type: string, description: The show and the season.}
+        done: {type: integer, description: How many of its files were listened to.}
+        total: {type: integer, description: How many there are to listen to.}
+    ServerEvent:
+      description: Something that happened on the server. `type` says what.
+      oneOf:
+        - $ref: '#/components/schemas/ScanStartedEvent'
+        - $ref: '#/components/schemas/ScanProgressEvent'
+        - $ref: '#/components/schemas/ScanFinishedEvent'
+        - $ref: '#/components/schemas/LibraryChangedEvent'
+        - $ref: '#/components/schemas/LibrariesChangedEvent'
+        - $ref: '#/components/schemas/SessionsChangedEvent'
+        - $ref: '#/components/schemas/WatchlistChangedEvent'
+        - $ref: '#/components/schemas/UserStateChangedEvent'
+        - $ref: '#/components/schemas/SessionStoppedEvent'
+        - $ref: '#/components/schemas/PlayerCommandEvent'
+        - $ref: '#/components/schemas/CastEvent'
+        - $ref: '#/components/schemas/LiveChannelsChangedEvent'
+        - $ref: '#/components/schemas/LiveTunersChangedEvent'
+        - $ref: '#/components/schemas/LiveTakenOverEvent'
+        - $ref: '#/components/schemas/LiveRecordingsChangedEvent'
+        - $ref: '#/components/schemas/RequestsChangedEvent'
+        - $ref: '#/components/schemas/RequestAvailableEvent'
+        - $ref: '#/components/schemas/RequestDecidedEvent'
+        - $ref: '#/components/schemas/RequestCreatedEvent'
+        - $ref: '#/components/schemas/RequestFailedEvent'
+        - $ref: '#/components/schemas/RequestsSettingsChangedEvent'
+        - $ref: '#/components/schemas/ImportChangedEvent'
+      discriminator:
+        propertyName: type
+        mapping:
+          scan_started: '#/components/schemas/ScanStartedEvent'
+          scan_progress: '#/components/schemas/ScanProgressEvent'
+          scan_finished: '#/components/schemas/ScanFinishedEvent'
+          library_changed: '#/components/schemas/LibraryChangedEvent'
+          libraries_changed: '#/components/schemas/LibrariesChangedEvent'
+          sessions_changed: '#/components/schemas/SessionsChangedEvent'
+          watchlist_changed: '#/components/schemas/WatchlistChangedEvent'
+          user_state_changed: '#/components/schemas/UserStateChangedEvent'
+          session_stopped: '#/components/schemas/SessionStoppedEvent'
+          player_command: '#/components/schemas/PlayerCommandEvent'
+          cast: '#/components/schemas/CastEvent'
+          live_channels_changed: '#/components/schemas/LiveChannelsChangedEvent'
+          live_tuners_changed: '#/components/schemas/LiveTunersChangedEvent'
+          live_taken_over: '#/components/schemas/LiveTakenOverEvent'
+          live_recordings_changed: '#/components/schemas/LiveRecordingsChangedEvent'
+          requests_changed: '#/components/schemas/RequestsChangedEvent'
+          request_available: '#/components/schemas/RequestAvailableEvent'
+          request_decided: '#/components/schemas/RequestDecidedEvent'
+          request_created: '#/components/schemas/RequestCreatedEvent'
+          request_failed: '#/components/schemas/RequestFailedEvent'
+          requests_settings_changed: '#/components/schemas/RequestsSettingsChangedEvent'
+          import_changed: '#/components/schemas/ImportChangedEvent'
+      examples:
+        - type: user_state_changed
+          item_ids: [2041, 2040, 2030]
+          children: false
+        - type: player_command
+          session_id: 0f8b7c1e5d2a4b9c
+          command: skip
+          position_ms: null
+          offset_ms: 30000
+          stream_index: null
+          quality: null
+    ScanStartedEvent:
+      type: object
+      description: A library's scan started.
+      required: [type, library_id]
+      properties:
+        type: {type: string, const: scan_started}
+        library_id: {type: integer, format: int64}
+    ScanProgressEvent:
+      type: object
+      description: A library's scan moved on.
+      required: [type, library_id, phase, processed, total]
+      properties:
+        type: {type: string, const: scan_progress}
+        library_id: {type: integer, format: int64}
+        phase: {$ref: '#/components/schemas/ScanPhase'}
+        processed: {type: integer, format: int64, description: How many this phase has done.}
+        total: {type: integer, format: int64, description: How many it has to do.}
+    ScanFinishedEvent:
+      type: object
+      description: A library's scan is over.
+      required: [type, library_id, added, updated, removed]
+      properties:
+        type: {type: string, const: scan_finished}
+        library_id: {type: integer, format: int64}
+        added: {type: integer, format: int64, description: How many files are new.}
+        updated: {type: integer, format: int64, description: How many changed.}
+        removed: {type: integer, format: int64, description: How many are gone.}
+    LibraryChangedEvent:
+      type: object
+      description: >-
+        A library's titles or their details changed, or what people watched in it. Fetch what shows
+        it again.
+      required: [type, library_id]
+      properties:
+        type: {type: string, const: library_changed}
+        library_id: {type: integer, format: int64}
+    LibrariesChangedEvent:
+      type: object
+      description: >-
+        A library was added, changed or deleted, their order changed, or the account may see others
+        now. Fetch the libraries and Home again.
+      required: [type]
+      properties:
+        type: {type: string, const: libraries_changed}
+    SessionsChangedEvent:
+      type: object
+      description: >-
+        One of the account's sessions started, ended, paused, played on, moved or changed track, or
+        a device to cast to came or went. Administrators get everyone's. Fetch the sessions and the
+        devices again.
+      required: [type]
+      properties:
+        type: {type: string, const: sessions_changed}
+    WatchlistChangedEvent:
+      type: object
+      description: The account's My List changed.
+      required: [type]
+      properties:
+        type: {type: string, const: watchlist_changed}
+    UserStateChangedEvent:
+      type: object
+      description: >-
+        The account's watch state of a title changed: watched or not, or where it goes on. Fetch
+        Continue Watching and what shows these titles again. The device that made the change gets it
+        too.
+      required: [type, item_ids, children]
+      properties:
+        type: {type: string, const: user_state_changed}
+        item_ids:
+          type: array
+          items: {type: integer, format: int64}
+          description: The title, then what it is in, such as an episode, its season and its show.
+        children:
+          type: boolean
+          description: Whether everything in the first one changed too, as when a show is marked.
+    SessionStoppedEvent:
+      type: object
+      description: >-
+        One of the account's sessions was stopped from elsewhere. Its player stops and shows
+        `message`.
+      required: [type, session_id, message, by_admin]
+      properties:
+        type: {type: string, const: session_stopped}
+        session_id: {type: string}
+        message:
+          type: [string, "null"]
+          description: What the person who stopped it wrote.
+        by_admin:
+          type: boolean
+          description: Whether an administrator stopped it, and not the account itself.
+    PlayerCommandEvent:
+      type: object
+      description: >-
+        A remote sent a command to the player of `session_id`. That player obeys it, then reports
+        its progress at once. The fields that the command doesn't use are `null`.
+      required: [type, session_id, command, position_ms, offset_ms, stream_index, quality]
+      properties:
+        type: {type: string, const: player_command}
+        session_id: {type: string}
+        command: {$ref: '#/components/schemas/Control'}
+        position_ms: {type: [integer, "null"], format: int64, description: Where `seek` goes.}
+        offset_ms:
+          type: [integer, "null"]
+          format: int64
+          description: How far `skip` goes, back when negative.
+        stream_index:
+          type: [integer, "null"]
+          format: int64
+          description: The track for `audio` and `subtitles`. -1 turns subtitles off.
+        quality: {type: [string, "null"], description: The Quality menu's entry for `quality`.}
+        volume:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: The level for `volume`. Left out for the other commands.
+    CastEvent:
+      type: object
+      description: >-
+        A remote sent something to play to the device that listens as `receiver_id`. One of
+        `item_id`, `playlist_id` and `channel_id` is set. When there is a `profile_id`, the app
+        switches to that profile with the ticket first, then plays.
+      required:
+        - type
+        - receiver_id
+        - item_id
+        - playlist_id
+        - channel_id
+        - start_ms
+        - shuffle
+        - audio_index
+        - subtitle_index
+        - from
+      properties:
+        type: {type: string, const: cast}
+        receiver_id:
+          type: string
+          description: >-
+            The `receiver` that the stream was opened with. Another device skips the event.
+        item_id: {type: [integer, "null"], format: int64}
+        playlist_id: {type: [integer, "null"], format: int64}
+        channel_id: {type: [integer, "null"], format: int64}
+        start_ms:
+          type: [integer, "null"]
+          format: int64
+          description: Where to start. `null` for where *Play* starts it.
+        shuffle: {type: boolean, description: Whether to play in random order.}
+        audio_index:
+          type: [integer, "null"]
+          format: int64
+          description: The audio track to play. `null` for the profile's own choice.
+        subtitle_index:
+          type: [integer, "null"]
+          format: int64
+          description: The subtitles to show, -1 for none. `null` for the profile's own choice.
+        from: {type: [string, "null"], description: The name of the remote's device.}
+        profile_id:
+          type: integer
+          format: int64
+          description: The profile to switch to. Left out when the cast comes from the same one.
+        switch_ticket:
+          type: string
+          description: >-
+            Lets the device switch to that profile once, within 60 seconds, as `ticket` in
+            `POST /api/oauth/token` or `POST /api/auth/switch`. It comes with `profile_id`.
+    LiveChannelsChangedEvent:
+      type: object
+      description: >-
+        Live TV's sources, channels or guide changed. Fetch the channels and the guide again.
+      required: [type]
+      properties:
+        type: {type: string, const: live_channels_changed}
+    LiveTunersChangedEvent:
+      type: object
+      description: >-
+        A channel started or stopped being pulled, or someone started or stopped watching one.
+      required: [type]
+      properties:
+        type: {type: string, const: live_tuners_changed}
+    LiveTakenOverEvent:
+      type: object
+      description: >-
+        Another viewer or a recording took the connection that this Live TV session used. Its player
+        stops and shows `message`.
+      required: [type, session_id, channel_id, message]
+      properties:
+        type: {type: string, const: live_taken_over}
+        session_id: {type: string}
+        channel_id: {type: integer, format: int64}
+        message: {type: string, description: "What to tell the viewer, in the viewer's language."}
+        reason:
+          type: string
+          const: recording
+          description: Sent when a recording took it, for an app to say so in its own words.
+    LiveRecordingsChangedEvent:
+      type: object
+      description: >-
+        The account's recordings changed. Administrators get everyone's. Fetch the recordings again.
+      required: [type]
+      properties:
+        type: {type: string, const: live_recordings_changed}
+    RequestsChangedEvent:
+      type: object
+      description: >-
+        A request changed, for the person who made it, those who follow it and those who approve
+        requests. When all three fields are `null`, several did. Fetch what shows the requests
+        again.
+      required: [type, request_id, kind, tmdb_id]
+      properties:
+        type: {type: string, const: requests_changed}
+        request_id: {type: [integer, "null"], format: int64}
+        kind:
+          oneOf:
+            - $ref: '#/components/schemas/TitleKind'
+            - type: "null"
+        tmdb_id: {type: [integer, "null"], format: int64, description: The title's id on TMDB.}
+    RequestAvailableEvent:
+      type: object
+      description: >-
+        What someone asked for is in the library, or more seasons of it are. It goes to the person
+        who asked and to those who follow the request.
+      required:
+        - type
+        - request_id
+        - title
+        - kind
+        - tmdb_id
+        - item_id
+        - poster_url
+        - seasons
+        - complete
+      properties:
+        type: {type: string, const: request_available}
+        request_id: {type: integer, format: int64}
+        title: {type: string}
+        kind: {$ref: '#/components/schemas/TitleKind'}
+        tmdb_id: {type: integer, format: int64, description: The title's id on TMDB.}
+        item_id:
+          type: [integer, "null"]
+          format: int64
+          description: The title in the library. `null` when this account may not open it.
+        poster_url: {type: [string, "null"], description: "Its poster's address."}
+        seasons:
+          type: [array, "null"]
+          items: {type: integer, format: int64}
+          description: The seasons that are new. `null` for a movie.
+        complete: {type: boolean, description: Whether everything asked for is there now.}
+    RequestDecidedEvent:
+      type: object
+      description: >-
+        A request was approved or declined by someone else. It goes to the person who made it. One
+        that was declined also goes to those who follow it, without the `reason`.
+      required: [type, request_id, title, kind, tmdb_id, status, reason]
+      properties:
+        type: {type: string, const: request_decided}
+        request_id: {type: integer, format: int64}
+        title: {type: string}
+        kind: {$ref: '#/components/schemas/TitleKind'}
+        tmdb_id: {type: integer, format: int64, description: The title's id on TMDB.}
+        status: {$ref: '#/components/schemas/RequestStatus'}
+        reason: {type: [string, "null"], description: Why it was declined.}
+    RequestCreatedEvent:
+      type: object
+      description: Someone asked for a title. It goes to those who approve requests.
+      required: [type, request_id, title, kind, tmdb_id, seasons, requested_by, status]
+      properties:
+        type: {type: string, const: request_created}
+        request_id: {type: integer, format: int64}
+        title: {type: string}
+        kind: {$ref: '#/components/schemas/TitleKind'}
+        tmdb_id: {type: integer, format: int64, description: The title's id on TMDB.}
+        seasons:
+          type: [array, "null"]
+          items: {type: integer, format: int64}
+          description: The seasons asked for. `null` for a movie.
+        requested_by: {$ref: '#/components/schemas/RequestUser'}
+        status: {$ref: '#/components/schemas/RequestStatus'}
+    RequestFailedEvent:
+      type: object
+      description: >-
+        A request couldn't be sent to Radarr or Sonarr, and waits for someone who approves requests.
+        It goes to them.
+      required: [type, request_id, title, kind, reason, retry_at]
+      properties:
+        type: {type: string, const: request_failed}
+        request_id: {type: integer, format: int64}
+        title: {type: string}
+        kind: {$ref: '#/components/schemas/TitleKind'}
+        reason: {type: string, description: "What went wrong, in the account's language."}
+        retry_at:
+          type: [integer, "null"]
+          format: int64
+          description: Always `null`. Nothing tries it again by itself.
+    RequestsSettingsChangedEvent:
+      type: object
+      description: >-
+        Requests were turned on or off, or what the account may ask for changed. Fetch
+        `GET /api/requests/summary` again.
+      required: [type]
+      properties:
+        type: {type: string, const: requests_settings_changed}
+    ImportChangedEvent:
+      type: object
+      description: >-
+        The move from Plex went on or ended. Administrators get it. Fetch `GET /api/import/plex`
+        again.
+      required: [type]
+      properties:
+        type: {type: string, const: import_changed}
+    PlayRecord:
+      type: object
+      description: A play that was asked for lately, how it was answered and how it went.
+      required:
+        - id
+        - at
+        - item_id
+        - title
+        - user
+        - device
+        - device_kind
+        - api
+        - media
+        - method
+        - reasons
+        - encoder
+        - decoder
+        - max_bitrate
+        - answered_ms
+        - failure
+        - after
+        - player_error
+        - speed
+        - transcode_error
+      properties:
+        id: {type: integer, format: int64}
+        at: {type: integer, format: int64, description: "When, in Unix seconds."}
+        item_id: {type: integer, format: int64, description: The title that was asked for.}
+        title: {type: [string, "null"]}
+        user: {type: string, description: The username of who asked.}
+        device: {type: [string, "null"], description: "The device's name."}
+        device_kind:
+          oneOf:
+            - $ref: '#/components/schemas/DeviceKind'
+            - type: "null"
+        api:
+          type: string
+          enum: [pley, plex, jellyfin]
+          description: Whether one of Pley's apps asked, or an app for Plex or Jellyfin.
+        media:
+          type: [string, "null"]
+          description: What the file is, for people to read.
+        method:
+          description: How it plays. `null` when it didn't start.
+          oneOf:
+            - $ref: '#/components/schemas/PlaybackMethod'
+            - type: "null"
+        reasons:
+          type: array
+          items: {type: string}
+          description: Why the file doesn't play as it is, a short English sentence each.
+        encoder: {type: [string, "null"], description: "FFmpeg's video encoder."}
+        decoder: {type: [string, "null"], description: What decodes the video.}
+        max_bitrate:
+          type: [integer, "null"]
+          description: The highest bitrate that the player asked for, in kbps.
+        answered_ms:
+          type: integer
+          format: int64
+          description: How long the answer took.
+        failure:
+          description: Why it didn't start. `null` when it did.
+          oneOf:
+            - $ref: '#/components/schemas/PlayFailure'
+            - type: "null"
+        after:
+          type: [string, "null"]
+          enum: [unplayable, audio_unplayable, not_smooth, seek_refused, null]
+          description: >-
+            Why the player asked again after its last session failed. `null` when that isn't why.
+        player_error:
+          type: [string, "null"]
+          description: The player's own name for that failure.
+        speed:
+          type: [number, "null"]
+          description: >-
+            How fast the conversion goes, or went when it ended. 1 is as fast as the title plays.
+        transcode_error: {type: [string, "null"], description: "What FFmpeg said when it failed."}
+      examples:
+        - id: 18
+          at: 1766686310
+          item_id: 512
+          title: The Lighthouse Keeper's Atlas (2019)
+          user: mira
+          device: Living room TV
+          device_kind: tv
+          api: pley
+          media: MKV · HEVC 3840×2160 HDR10 · TrueHD 7.1
+          method: transcode
+          reasons: [HDR10 converted to SDR.]
+          encoder: h264_nvenc
+          decoder: cuda
+          max_bitrate: null
+          answered_ms: 140
+          failure: null
+          after: null
+          player_error: null
+          speed: 6.2
+          transcode_error: null
+    PlayFailure:
+      type: object
+      description: Why a play didn't start.
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: >-
+            The error's code, as the player got it, or `left` when the player went away before the
+            answer.
+        message: {type: string, description: "What went wrong, in English."}

@@ -1,0 +1,2974 @@
+# Live TV and its recordings.
+paths:
+  /api/live:
+    get:
+      operationId: getLiveSummary
+      tags: [Live TV]
+      summary: Get whether to show Live TV
+      description: |
+        Whether Live TV is open to the account and has channels, and whether the account may record.
+        An app asks this first, to know what to show.
+
+        Every account gets this answer. The other Live TV operations answer `403` to an account Live
+        TV isn't open to. An administrator decides who may watch and who may record, with
+        `PUT /api/live/settings`.
+      security: [{session: []}, {app: [library]}]
+      responses:
+        '200':
+          description: What the account may do.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveSummary'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/channels:
+    get:
+      operationId: listLiveChannels
+      tags: [Live TV]
+      summary: List every channel
+      description: |
+        Every channel shown, with what is on now and next: those with a number first, by number,
+        then the others as their source lists them. Hidden channels are left out, and so are those
+        that don't play while the setting `hide_offline` is on.
+
+        Providers can list tens of thousands of channels. For a list a person scrolls through, get
+        the groups with `GET /api/live/groups` and a page at a time with `GET /api/live/browse`.
+
+        Get them again when the event stream says `live_channels_changed`.
+      security: [{session: []}, {app: [library]}]
+      responses:
+        '200':
+          description: The channels.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/LiveChannel'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/groups:
+    get:
+      operationId: listLiveGroups
+      tags: [Live TV]
+      summary: List the groups of channels
+      description: >-
+        The groups of the channels shown, and how many channels there are in all, among the
+        profile's favorites and among those it watched lately. Groups come in the order of their
+        first channel. Those of a source with `sort_groups` are sorted by name instead. A channel
+        without a group is in none of them.
+      security: [{session: []}, {app: [library]}]
+      responses:
+        '200':
+          description: The groups.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveGroups'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/browse:
+    get:
+      operationId: browseLiveChannels
+      tags: [Live TV]
+      summary: Browse and search channels
+      description: |
+        A page of the channels of one category, with what is on now and next: 100 channels without
+        `limit`, and 500 at most.
+
+        With `q`, the closest matches come first. `recent` keeps the order the channels were watched
+        in, with a search too.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - name: category
+          in: query
+          description: |
+            Which channels:
+
+            - `all`
+            - `favorites`: the profile's favorites
+            - `recent`: the last 24 the profile watched, newest first
+            - `group`: those of the group that `group` names
+          schema: {type: string, enum: [all, favorites, recent, group], default: all}
+        - name: group
+          in: query
+          description: >-
+            The group's `name`, as `GET /api/live/groups` has it. Needed with `category=group`, and
+            ignored otherwise.
+          schema: {type: string}
+        - name: q
+          in: query
+          description: >-
+            Only channels that match, by name (typing mistakes allowed), by the start of their
+            number or by the title of what is on now.
+          schema: {type: string}
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/limit'
+        - name: around
+          in: query
+          description: >-
+            A channel's id. The answer is the page of `limit` channels that has this channel, and
+            `offset` is ignored, unless the channel isn't in the list.
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveChannelPage'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/channels/{id}:
+    get:
+      operationId: getLiveChannel
+      tags: [Live TV]
+      summary: Get a channel
+      description: >-
+        One channel, with what is on now and next. A channel that is hidden, that its source no
+        longer lists or whose source is off answers `404`. One that doesn't play is answered, though
+        the lists may leave it out.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The channel.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveChannel'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/channels/{id}/favorite:
+    put:
+      operationId: favoriteLiveChannel
+      tags: [Live TV]
+      summary: Add a channel to the favorites
+      description: Favorites are the profile's own.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: unfavoriteLiveChannel
+      tags: [Live TV]
+      summary: Remove a channel from the favorites
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/channels/{id}/logo:
+    get:
+      operationId: getLiveChannelLogo
+      tags: [Live TV]
+      summary: Get a channel's logo
+      description: |
+        Use the address in the channel's `logo`.
+
+        Pley downloads the logo from the provider when it is first asked for, and again after a
+        week. It is made 400 pixels wide and high at most, and one drawn dark on a transparent
+        background is made light, for dark screens. `404` when the channel has none, or it can't be
+        downloaded.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/w'
+        - name: v
+          in: query
+          description: >-
+            The logo's version, as the channel's `logo` has it. The server doesn't read it: it only
+            makes a new logo's address a new one, so no cache gives the old logo.
+          schema: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Picture'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/channels/{id}/programs/{start}/image:
+    get:
+      operationId: getLiveProgramImage
+      tags: [Live TV]
+      summary: Get a program's picture
+      description: >-
+        Use the address in the program's `image`. Pley downloads the picture when it is first asked
+        for, and again after a week. `404` when the guide has none for the program, or it can't be
+        downloaded.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: start
+          in: path
+          required: true
+          description: When the program starts, in Unix seconds, as the guide has it.
+          schema: {type: integer, format: int64}
+        - $ref: '#/components/parameters/w'
+      responses:
+        '200': {$ref: '#/components/responses/Picture'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/channels/{id}/watch:
+    post:
+      operationId: watchLiveChannel
+      tags: [Live TV]
+      summary: Start watching a channel
+      description: |
+        Tunes the channel and answers the address of its live HLS playlist. A player that reads
+        MPEG-TS itself can use `GET /api/live/channels/{id}/stream.ts` instead.
+
+        **Connections.** Everyone who watches a channel shares one connection to its provider, and a
+        source allows only so many at once. When all of them are in use, the answer is `409` with
+        the `connections` that are. Ask again with `take_over` to use one whose `can_take_over` is
+        `true`. For one whose isn't, the answer is `403`.
+
+        **Changing channels.** Send the same `client_id` each time. What that device watched before
+        ends, so it never holds two connections.
+
+        **Stopping.** Call `DELETE /api/live/sessions/{session}` when the player stops. Without it,
+        the session ends once its player has asked for nothing for 45 seconds.
+
+        **Being stopped.** When someone else takes the connection over, the viewer's event stream
+        gets `live_taken_over`, and the session answers `410` from then on. Stop the player, show
+        the message, and don't start again by yourself.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LiveWatchRequest'}
+      responses:
+        '200':
+          description: The session, and where to play it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveWatch'}
+        '409':
+          description: Every connection of the channel's source is in use.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveConnectionsInUse'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/channels/{id}/stream.ts:
+    get:
+      operationId: streamLiveChannel
+      tags: [Live TV]
+      summary: Stream a channel as MPEG-TS
+      description: |
+        The channel as its provider sends it, not converted, for a player that reads MPEG-TS itself.
+        A channel the provider serves as HLS comes as one stream, repackaged as MPEG-TS when its
+        segments are fragmented MP4. The answer has no end: it goes on for as long as it is read.
+        Close the connection to stop.
+
+        It starts at the last keyframe, so the picture is there at once. Use
+        `GET /api/live/sessions/{session}/plan` to know whether the device can play what is in it.
+
+        It needs a connection to the provider as `POST /api/live/channels/{id}/watch` does, and
+        answers `409` and `403` in the same cases. The stream ends when someone takes its connection
+        over or stops it, and within 30 seconds of the account or the app being signed out.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: client_id
+          in: query
+          description: >-
+            The app's own id for the device. What the device watched before ends. A player that also
+            has a session from `POST /api/live/channels/{id}/watch` sends that session's `client_id`
+            with `-stream` after it, which keeps the session for as long as the stream is read.
+          schema: {type: string}
+        - name: take_over
+          in: query
+          description: >-
+            The `channel_id` of the connection to take over, one the `409` gave with
+            `can_take_over`. Ignored when the browser's cookie signs the request in.
+          schema: {type: integer, format: int64}
+        - name: device_kind
+          in: query
+          description: >-
+            What kind of device plays it, for the profile's remotes. Without it, or with one the
+            server doesn't know, the server goes by the app.
+          schema: {$ref: '#/components/schemas/DeviceKind'}
+      responses:
+        '200':
+          description: The stream.
+          content:
+            video/mp2t: {}
+        '409':
+          description: Every connection of the channel's source is in use.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveConnectionsInUse'}
+        '410': {$ref: '#/components/responses/SessionStopped'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/guide:
+    get:
+      operationId: getLiveGuide
+      tags: [Live TV]
+      summary: Get the TV guide
+      description: |
+        The programs of the channels shown that are on between two times, two days apart at most.
+        Those that start before `from` or end after `to` are included.
+
+        Ask for the channels in view with `ids`: without it, the guide has every channel. It goes
+        back a few hours, and ahead as many days as the setting `guide_days` says.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - name: from
+          in: query
+          description: The start, in Unix seconds. Without it, half an hour ago.
+          schema: {type: integer, format: int64}
+        - name: to
+          in: query
+          description: >-
+            The end, in Unix seconds, later than `from`. Without it, 6 hours after `from`.
+          schema: {type: integer, format: int64}
+        - name: ids
+          in: query
+          description: >-
+            The ids of the channels wanted, with commas between. Without it, every channel.
+          explode: false
+          schema:
+            type: array
+            items: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The programs, by channel.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveGuide'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/settings/recordings/check:
+    post:
+      operationId: checkRecordingsFolder
+      tags: [Recordings]
+      summary: Check a recordings folder
+      description: |
+        Says whether recordings can be written in a folder, and how much space its disk has. It
+        writes a small file there and deletes it. A folder that doesn't exist isn't made.
+
+        `PUT /api/live/settings` makes the same check when recording is turned on, or the folder
+        changes while it is on.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                path:
+                  type: [string, "null"]
+                  description: >-
+                    The folder's absolute path on the server. Without it, or empty, Pley's own
+                    recordings folder. More than 4,096 bytes answer `400`.
+      responses:
+        '200':
+          description: What the check found. `problem` is `null` when the folder can be used.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecordingsFolderCheck'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/recordings:
+    get:
+      operationId: listRecordings
+      tags: [Recordings]
+      summary: List recordings
+      description: |
+        The recordings the profile sees: its own, and those done that others share, as the setting
+        `recordings_seen_by` says. A profile with an age limit sees only its own. An administrator's
+        session sees everyone's. An administrator's app sees what the profile sees.
+
+        Those under way and to come are first, by start, then the others, newest first. 1,000 at
+        most. Those that failed or were deleted leave the list after 30 days. A recording that is
+        done plays through its `item_id`, as any title does. It is in no library, search or Home
+        row.
+
+        They are listed while recording is turned off too. Get them again when the event stream says
+        `live_recordings_changed`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: state
+          in: query
+          description: >-
+            Only recordings in this state. Without it, every state, but for recordings someone
+            deleted (`removed`), which only `deleted` lists.
+          schema: {type: string, enum: [scheduled, recording, done, failed, deleted, missing]}
+      responses:
+        '200':
+          description: The recordings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/LiveRecording'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createRecording
+      tags: [Recordings]
+      summary: Record a program
+      description: |
+        Records a program of the guide: the one that starts at `start`, or with `now`, the one that
+        is on. One that is on already is recorded from now.
+
+        A program is recorded once for the whole server. When someone else records it already, the
+        profile becomes an owner of that recording too. Asking again for one that was canceled or
+        failed schedules it again.
+
+        `404` when the channel has no guide, or its guide has no such program. `400` when the
+        program is over.
+
+        A recording needs a connection to the channel's provider. When other recordings leave none
+        for it, its `conflict` turns `true`. That is worked out after the answer, and the event
+        stream says `live_recordings_changed`.
+      security: [{session: []}, {app: [play]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: A program to record. It needs `start`, or `now`.
+              required: [channel_id]
+              properties:
+                channel_id: {type: integer, format: int64}
+                start:
+                  type: [integer, "null"]
+                  format: int64
+                  description: >-
+                    When the program starts, in Unix seconds, exactly as the guide has it.
+                now:
+                  type: boolean
+                  default: false
+                  description: Records what is on now. `start` is ignored.
+                padding_before:
+                  type: [integer, "null"]
+                  format: int64
+                  minimum: 0
+                  maximum: 3600
+                  description: >-
+                    Seconds to record before the program. Without it, the setting
+                    `recordings_padding_before`.
+                padding_after:
+                  type: [integer, "null"]
+                  format: int64
+                  minimum: 0
+                  maximum: 3600
+                  description: >-
+                    Seconds to record after the program. Without it, the setting
+                    `recordings_padding_after`.
+      responses:
+        '201':
+          description: The recording.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveRecording'}
+        '403':
+          description: |
+            The account can't record:
+
+            - `recording_off`: recording is turned off
+            - `no_recording_access`: recording isn't open to this account
+            - `forbidden`: Live TV isn't open to this account
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: |
+            There are too many recordings to come:
+
+            - `too_many_recordings`: the account has 200
+            - `too_many_scheduled`: the server has 2,000
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/recordings/space:
+    get:
+      operationId: getRecordingsSpace
+      tags: [Recordings]
+      summary: Get the space recordings take
+      description: >-
+        What recordings take on disk, the most they may take, and the space where they go now. The
+        limits are settings of `PUT /api/live/settings`.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The space.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecordingsSpace'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/recordings/{id}:
+    put:
+      operationId: keepRecording
+      tags: [Recordings]
+      summary: Keep a recording, or stop keeping it
+      description: |
+        A recording someone keeps isn't deleted for its age, to make room or for its series'
+        `keep_latest`.
+
+        An owner keeps a recording for as long as they like. Someone who may record and sees
+        another's recording that is done keeps it to own it too. With `keep` at `false`, an
+        administrator who doesn't own the recording stops everyone from keeping it.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keep]
+              properties:
+                keep: {type: boolean}
+      responses:
+        '200':
+          description: The recording, as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveRecording'}
+        '403':
+          description: |
+            - `not_yours`: the profile doesn't own the recording, and can't keep it or stop it being
+              kept
+            - `forbidden`: Live TV isn't open to this account
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteRecording
+      tags: [Recordings]
+      summary: Cancel, stop or delete a recording
+      description: |
+        Lets go of a recording. What happens goes by its state:
+
+        - `scheduled`: it is canceled. Its series doesn't record that episode again.
+        - `recording`: it stops, and stays in the list with what it recorded.
+        - `done`: its file is deleted. Its series doesn't record that episode again.
+        - `failed`, `deleted` or `missing`: it leaves the list. Its series may record that episode
+          again.
+
+        A recording several people own goes on, or stays, until the last of them lets go. An
+        administrator who doesn't own it lets go of it for everyone.
+
+        Send the `state` the person saw. Without it, a recording that ended while they were asked
+        whether to stop it is deleted.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: state
+          in: query
+          description: >-
+            Only when the recording is still in this state. Otherwise the answer is `409`.
+          schema: {type: string, enum: [scheduled, recording, done, failed, deleted, missing]}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '403':
+          description: |
+            - `not_yours`: the profile sees the recording, but doesn't own it
+            - `forbidden`: Live TV isn't open to this account
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: |
+            Nothing was deleted:
+
+            - `state_changed`: the recording is no longer in the given `state`
+            - `not_deleted`: its file can't be deleted, for example because its disk is away
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/rules:
+    get:
+      operationId: listRecordingRules
+      tags: [Recordings]
+      summary: List the series to record
+      description: The profile's own series, by title. They are listed while recording is off too.
+      security: [{session: []}, {app: [play]}]
+      responses:
+        '200':
+          description: The series.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/LiveRecordingRule'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createRecordingRule
+      tags: [Recordings]
+      summary: Record a series
+      description: |
+        Records every airing with this title in the guide, on any channel or on one. Case, spaces
+        and punctuation don't count. Each episode is recorded once.
+
+        When the profile already has a series with this title and channel, that one gets these
+        options instead, and the answer is `201` as well. An option left out goes back to its
+        default.
+      security: [{session: []}, {app: [play]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  description: >-
+                    The program's title, as the guide has it. It has a letter or a digit, and 300
+                    characters at most.
+                channel_id:
+                  type: [integer, "null"]
+                  format: int64
+                  description: Only airings on this channel. Without it, on any.
+                new_only:
+                  type: [boolean, "null"]
+                  default: true
+                  description: >-
+                    Only airings the guide marks as new. Where a source's guide marks none, every
+                    episode counts as new.
+                padding_before:
+                  type: [integer, "null"]
+                  format: int64
+                  minimum: 0
+                  maximum: 3600
+                  description: >-
+                    Seconds to record before each program. Without it, the setting
+                    `recordings_padding_before`.
+                padding_after:
+                  type: [integer, "null"]
+                  format: int64
+                  minimum: 0
+                  maximum: 3600
+                  description: >-
+                    Seconds to record after each program. Without it, the setting
+                    `recordings_padding_after`.
+                keep_latest:
+                  type: [integer, "null"]
+                  format: int64
+                  minimum: 0
+                  maximum: 100
+                  default: 0
+                  description: >-
+                    How many of its latest recordings to keep. The profile lets go of older ones,
+                    except those it keeps. `0` keeps them all.
+      responses:
+        '201':
+          description: The series.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveRecordingRule'}
+        '403':
+          description: |
+            The account can't record:
+
+            - `recording_off`: recording is turned off
+            - `no_recording_access`: recording isn't open to this account
+            - `forbidden`: Live TV isn't open to this account
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: "`too_many_series`: the account has 500 series, the most it can."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/rules/{id}:
+    put:
+      operationId: updateRecordingRule
+      tags: [Recordings]
+      summary: Change a series to record
+      description: >-
+        Changes the options given, and leaves the others. Its recordings to come follow. When
+        `new_only` is turned on, repeats among them are let go of. The title and the channel can't
+        be changed.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                new_only:
+                  type: [boolean, "null"]
+                  description: Only airings the guide marks as new.
+                padding_before:
+                  type: [integer, "null"]
+                  format: int64
+                  minimum: 0
+                  maximum: 3600
+                  description: Seconds to record before each program.
+                padding_after:
+                  type: [integer, "null"]
+                  format: int64
+                  minimum: 0
+                  maximum: 3600
+                  description: Seconds to record after each program.
+                keep_latest:
+                  type: [integer, "null"]
+                  format: int64
+                  minimum: 0
+                  maximum: 100
+                  description: How many of its latest recordings to keep. `0` keeps them all.
+      responses:
+        '200':
+          description: The series, as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveRecordingRule'}
+        '403':
+          description: |
+            The account can't record:
+
+            - `recording_off`: recording is turned off
+            - `no_recording_access`: recording isn't open to this account
+            - `forbidden`: Live TV isn't open to this account
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteRecordingRule
+      tags: [Recordings]
+      summary: Stop recording a series
+      description: >-
+        Its recordings to come are canceled, unless someone else owns them too. One under way goes
+        on, and those done stay.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/sessions/{session}:
+    delete:
+      operationId: leaveLiveSession
+      tags: [Live TV]
+      summary: Stop watching a channel
+      description: >-
+        Ends a session of the profile's own. An administrator's session can end anyone's. The
+        connection to the provider is let go 20 seconds after the last viewer left, or as soon as
+        another channel needs it.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: session
+          in: path
+          required: true
+          description: The `session_id` that `POST /api/live/channels/{id}/watch` answered.
+          schema: {type: string}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '404':
+          description: The session is over already, or someone else's. There is no body.
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/sessions/{session}/plan:
+    get:
+      operationId: getLiveSessionPlan
+      tags: [Live TV]
+      summary: Get what a channel is made of
+      description: |
+        The video and audio the provider sends, and what the HLS stream makes of them. The first
+        time, it waits up to 3 seconds, and answers `null` when that isn't enough: ask again. After
+        that it answers at once.
+
+        A player that reads MPEG-TS uses it to choose. When it can play what the provider sends, it
+        reads `GET /api/live/channels/{id}/stream.ts`, which converts nothing. Otherwise it plays
+        the HLS playlist. Leave an interlaced channel to the playlist while `deinterlace` is `true`,
+        unless its video is copied.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: session
+          in: path
+          required: true
+          description: The `session_id` that `POST /api/live/channels/{id}/watch` answered.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The plan, or `null` when it isn't known yet.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/SessionPlan'
+                  - type: "null"
+        '410': {$ref: '#/components/responses/SessionStopped'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/sessions/{session}/smaller:
+    post:
+      operationId: makeLiveSessionSmaller
+      tags: [Live TV]
+      summary: Ask for a smaller picture
+      description: |
+        For a player that can't show the channel's picture as large as it is, such as a browser that
+        can't decode 4K. From then on, this session's picture has 1080 lines at most, and others who
+        watch the channel keep theirs.
+
+        When the answer is `true`, load the playlist again from its address. `false` means that the
+        picture is no larger than that, or that its size isn't known yet.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: session
+          in: path
+          required: true
+          description: The `session_id` that `POST /api/live/channels/{id}/watch` answered.
+          schema: {type: string}
+      responses:
+        '200':
+          description: Whether the picture gets smaller.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [smaller]
+                properties:
+                  smaller: {type: boolean}
+                examples:
+                  - smaller: true
+        '410': {$ref: '#/components/responses/SessionStopped'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/sessions/{session}/{file}:
+    get:
+      operationId: getLiveSessionFile
+      tags: [Live TV]
+      summary: Get a live playlist or segment
+      description: |
+        The files of the channel's live HLS stream, for the player. It starts from the `url` that
+        `POST /api/live/channels/{id}/watch` answered, and goes on by the addresses in the playlist.
+
+        The first request for the playlist waits until the channel has started, up to 30 seconds.
+        The playlist goes back as far as the setting `timeshift_minutes` says. While its player
+        asks for these files, the session stays.
+
+        `503` means that the channel can't be played now, and `message` says why.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: session
+          in: path
+          required: true
+          description: The `session_id` that `POST /api/live/channels/{id}/watch` answered.
+          schema: {type: string}
+        - name: file
+          in: path
+          required: true
+          description: "`index.m3u8`, or a segment, as the playlist names it."
+          schema: {type: string}
+        - name: job
+          in: query
+          description: >-
+            Which stream the segment is of, where the playlist's addresses have it. The server
+            doesn't read it: it only keeps apart, in a cache, segments with the same name.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The playlist, or an MPEG-TS segment.
+          content:
+            application/vnd.apple.mpegurl: {}
+            video/mp2t: {}
+        '410': {$ref: '#/components/responses/SessionStopped'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/media/{key}/{file}:
+    get:
+      operationId: getKeyedLiveMedia
+      tags: [Live TV]
+      summary: Get a live playlist or segment by its key
+      description: |
+        The same files as `GET /api/live/sessions/{session}/{file}`, for a session started with
+        `keyed_urls`. The key in the address opens them, so the request needs no token.
+
+        The key works for this session only, and as long as it lasts. It also ends when the account
+        or the app is signed out. A key that doesn't work answers `410`.
+      security: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: The key in the `url` that `POST /api/live/channels/{id}/watch` answered.
+          schema: {type: string}
+        - name: file
+          in: path
+          required: true
+          description: "`index.m3u8`, or a segment, as the playlist names it."
+          schema: {type: string}
+        - name: job
+          in: query
+          description: >-
+            Which stream the segment is of, where the playlist's addresses have it. The server
+            doesn't read it: it only keeps apart, in a cache, segments with the same name.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The playlist, or an MPEG-TS segment.
+          content:
+            application/vnd.apple.mpegurl: {}
+            video/mp2t: {}
+        '410': {$ref: '#/components/responses/SessionStopped'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/settings:
+    get:
+      operationId: getLiveSettings
+      tags: [Live TV]
+      summary: Get the Live TV settings
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveSettings'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: updateLiveSettings
+      tags: [Live TV]
+      summary: Change the Live TV settings
+      description: |
+        Send all the settings, as `GET /api/live/settings` answers them, with what changes. One left
+        out goes back to its default. A value out of range answers `400`.
+
+        They apply at once. People who may no longer watch Live TV are stopped. When recording is
+        turned off, recordings under way stop and keep what they have. When it is turned on, or the
+        folder changes while it is on, the folder is checked, and made if it isn't there.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LiveSettings'}
+      responses:
+        '200':
+          description: The settings, as they are now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveSettings'}
+        '409':
+          description: >-
+            `recordings_folder`: recordings can't be written in the recordings folder, and nothing
+            was saved. `POST /api/live/settings/recordings/check` says why.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/sources:
+    get:
+      operationId: listLiveSources
+      tags: [Live TV]
+      summary: List the sources of channels
+      description: >-
+        The playlists, provider accounts and tuners the channels come from, with how their last read
+        went. An account's password is never in the answer, but a playlist's address may carry one.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The sources.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/LiveSource'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createLiveSource
+      tags: [Live TV]
+      summary: Add a source of channels
+      description: >-
+        Adds a source, and reads its channels and its guide after the answer. Follow that with
+        `GET /api/live/sources`: `refreshing` is `true` meanwhile, and `channels_error` and
+        `guide_error` say what went wrong. To try the details first, use
+        `POST /api/live/sources/test`.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LiveSourceInput'}
+      responses:
+        '201':
+          description: The source, before its channels are read.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveSource'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/sources/test:
+    post:
+      operationId: testLiveSource
+      tags: [Live TV]
+      summary: Try a source without saving it
+      description: >-
+        Reads the source's channels and says how many there are. It doesn't read the guide. When the
+        source can't be read, the answer is `400`, and `message` says why.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/LiveSourceInput'
+                - type: object
+                  properties:
+                    source_id:
+                      type: [integer, "null"]
+                      format: int64
+                      description: >-
+                        The saved source these details are to change. Its password is used when
+                        `password` is left out.
+      responses:
+        '200':
+          description: What the source has.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveSourceTest'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/sources/{id}:
+    put:
+      operationId: updateLiveSource
+      tags: [Live TV]
+      summary: Change a source
+      description: |
+        Send the whole source. Without `password`, it keeps the one it has. Any other field left out
+        goes back to its default.
+
+        When its address, account or guide changes, or it is turned on, its channels and guide are
+        read again after the answer. A channel with the same name, group and guide id stays the
+        channel it was, with its id, its favorites, its recordings and what was set for it, even at
+        a new address. When the source is turned off, what plays from it stops, and so do its
+        recordings under way.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LiveSourceInput'}
+      responses:
+        '200':
+          description: The source, as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveSource'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteLiveSource
+      tags: [Live TV]
+      summary: Delete a source
+      description: >-
+        Deletes the source with its channels and their guide, and everyone's favorites among them.
+        What plays from it stops, and so do its recordings under way. Recordings that are done stay.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/sources/{id}/refresh:
+    post:
+      operationId: refreshLiveSource
+      tags: [Live TV]
+      summary: Read a source again
+      description: >-
+        Reads the source's channels and guide now, or once a read under way is done. The event
+        stream says `live_channels_changed` when they are here.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/lineup:
+    get:
+      operationId: getLiveLineup
+      tags: [Live TV]
+      summary: List every channel for administrators
+      description: >-
+        The channels of the sources that are on, hidden ones and those that don't play too, with
+        what the source says of each and what was set by hand. For a long lineup, get a page at a
+        time with `GET /api/live/lineup/page`.
+      security: [{session: [admin]}]
+      parameters:
+        - name: source_id
+          in: query
+          description: Only the channels of this source.
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The channels.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/LiveLineupChannel'}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateLiveLineup
+      tags: [Live TV]
+      summary: Change channels
+      description: |
+        Hides, shows, renames or renumbers channels, or sets their guide channel. The changes go to
+        every channel that `ids`, `groups` or `filter` names, and stay when the source is read
+        again.
+
+        Hiding a channel stops everyone who watches it. A new name or guide channel may have the
+        guide read again after the answer.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LiveLineupChange'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/lineup/groups:
+    get:
+      operationId: listLiveLineupGroups
+      tags: [Live TV]
+      summary: List every group for administrators
+      description: >-
+        The groups of all channels, hidden ones too, with how many of each are hidden or don't play.
+        Channels without a group are together in one with an empty name.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The groups.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/LiveLineupGroup'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/lineup/page:
+    get:
+      operationId: getLiveLineupPage
+      tags: [Live TV]
+      summary: Browse every channel for administrators
+      description: >-
+        A page of what `GET /api/live/lineup` lists, filtered: 100 channels without `limit`, and 500
+        at most.
+      security: [{session: [admin]}]
+      parameters:
+        - name: source_id
+          in: query
+          description: Only the channels of this source.
+          schema: {type: integer, format: int64}
+        - name: group
+          in: query
+          description: Only the channels of the group with this name.
+          schema: {type: string}
+        - name: state
+          in: query
+          description: |
+            Which channels:
+
+            - `all`
+            - `shown`: those that aren't hidden
+            - `hidden`
+            - `no-guide`: those without programs in the guide
+            - `offline`: those that don't play
+          schema: {type: string, enum: [all, shown, hidden, no-guide, offline], default: all}
+        - name: q
+          in: query
+          description: >-
+            Only channels with this in their name, the source's name for them too, or at the start
+            of their number.
+          schema: {type: string}
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LiveLineupPage'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/tuners:
+    get:
+      operationId: listLiveTuners
+      tags: [Live TV]
+      summary: List the connections in use
+      description: >-
+        The channels Pley is getting from their providers now, each with who watches it. Get them
+        again when the event stream says `live_tuners_changed`.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The connections.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/LiveTuner'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/live/tuners/{channel}:
+    delete:
+      operationId: stopLiveTuner
+      tags: [Live TV]
+      summary: Stop a channel for everyone
+      description: >-
+        Ends the channel's connection, for everyone who watches it. Recordings of it that are under
+        way stop too, and keep what they have. The answer is the same when nothing used the channel.
+      security: [{session: [admin]}]
+      parameters:
+        - name: channel
+          in: path
+          required: true
+          description: The `channel_id` of the connection.
+          schema: {type: integer, format: int64}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    LiveSummary:
+      type: object
+      description: What the account may do with Live TV.
+      required:
+        - available
+        - allowed
+        - channels
+        - sources
+        - recent
+        - can_record
+        - has_recordings
+        - why_not_record
+      properties:
+        available:
+          type: boolean
+          description: Live TV is open to the account and has channels, so show it.
+        allowed:
+          type: boolean
+          description: Live TV is open to the account. It may have no channels yet.
+        channels:
+          type: integer
+          format: int64
+          description: How many channels are shown. `0` when Live TV isn't open to the account.
+        sources:
+          type: integer
+          format: int64
+          description: >-
+            How many sources are set up, for an administrator's session. `0` for anyone else, and
+            for every app.
+        recent:
+          type: array
+          description: The ids of the 12 channels the profile watched last, newest first.
+          items: {type: integer, format: int64}
+        can_record:
+          type: boolean
+          description: Recording is turned on, and the account may record.
+        has_recordings:
+          type: boolean
+          description: >-
+            The profile sees recordings, its own or shared ones, whether or not it may record now.
+        why_not_record:
+          type: [string, "null"]
+          enum: ["off", not_allowed, null]
+          description: |
+            Why the account can't record, for the app to say:
+
+            - `off`: recording is turned off. Only an administrator's session is told this.
+            - `not_allowed`: recording isn't open to this account
+            - `null`: the account can record, or there is nothing to say
+      examples:
+        - available: true
+          allowed: true
+          channels: 142
+          sources: 0
+          recent: [12, 57]
+          can_record: true
+          has_recordings: false
+          why_not_record: null
+
+    LiveChannel:
+      type: object
+      description: A channel, with what is on it.
+      required:
+        - id
+        - source_id
+        - source_uid
+        - name
+        - number
+        - group
+        - logo
+        - favorite
+        - has_guide
+        - now
+        - next
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: >-
+            It stays the same when the source is read again. A channel its source hasn't listed for
+            14 days is forgotten.
+        source_id: {type: integer, format: int64}
+        source_uid:
+          type: string
+          description: >-
+            The source's short id. The web app's addresses have it, as `/live/{source_uid}/{id}`.
+        name: {type: string}
+        number:
+          type: [string, "null"]
+          description: The channel's number, as text, as it may be `5.1`.
+        group:
+          type: string
+          description: The name of its group. Empty when it has none.
+        logo:
+          type: [string, "null"]
+          description: The address of its logo on this server.
+        favorite:
+          type: boolean
+          description: Whether it is one of the profile's favorites.
+        has_guide:
+          type: boolean
+          description: Whether the guide has programs for it in the next 12 hours.
+        now:
+          description: What is on now. `null` when the guide doesn't say.
+          oneOf:
+            - $ref: '#/components/schemas/LiveProgram'
+            - type: "null"
+        next:
+          description: What comes after it, within 12 hours. `null` when the guide doesn't say.
+          oneOf:
+            - $ref: '#/components/schemas/LiveProgram'
+            - type: "null"
+      examples:
+        - id: 12
+          source_id: 1
+          source_uid: 4f9a1c
+          name: Harbor One
+          number: '101'
+          group: UK| News
+          logo: /api/live/channels/12/logo?v=5f2c81ab
+          favorite: true
+          has_guide: true
+          now:
+            channel_id: 12
+            start: 1766696400
+            stop: 1766700000
+            title: Harbor Lights
+            subtitle: The Long Tide
+            description: A storm keeps the ferry in port.
+            categories: [Drama]
+            image: /api/live/channels/12/programs/1766696400/image
+            season: 2
+            episode: 5
+            is_new: true
+            is_live: false
+            rating: '12'
+            recording: scheduled
+            series_rule: true
+          next: null
+
+    LiveProgram:
+      type: object
+      description: >-
+        A program of the guide. Everything but its channel and times is as the guide has it.
+      required:
+        - channel_id
+        - start
+        - stop
+        - title
+        - subtitle
+        - description
+        - categories
+        - image
+        - season
+        - episode
+        - is_new
+        - is_live
+        - rating
+        - recording
+        - series_rule
+      properties:
+        channel_id: {type: integer, format: int64}
+        start:
+          type: integer
+          format: int64
+          description: >-
+            When it starts, in Unix seconds. With `channel_id`, it says which program this is.
+        stop: {type: integer, format: int64, description: 'When it ends, in Unix seconds.'}
+        title: {type: string}
+        subtitle:
+          type: [string, "null"]
+          description: The episode's title, most often.
+        description: {type: [string, "null"]}
+        categories:
+          type: array
+          description: Such as `Drama`, in the guide's own words and language.
+          items: {type: string}
+        image:
+          type: [string, "null"]
+          description: The address of its picture on this server.
+        season: {type: [integer, "null"], format: int64}
+        episode: {type: [integer, "null"], format: int64}
+        is_new:
+          type: boolean
+          description: The guide marks it as new, not a repeat. Many guides mark none.
+        is_live: {type: boolean, description: The guide marks it as live.}
+        rating:
+          type: [string, "null"]
+          description: Its age rating, such as `12` or `TV-14`.
+        recording:
+          type: [string, "null"]
+          enum: [scheduled, recording, waiting, conflict, null]
+          description: |
+            The profile's own recording of it:
+
+            - `scheduled`
+            - `recording`: it is being recorded
+            - `waiting`: it should be recording, but has no connection to the provider yet
+            - `conflict`: other recordings leave no room for it, and it may not be recorded
+            - `null`: there is none, or recording is turned off
+        series_rule:
+          type: boolean
+          description: One of the profile's series records programs with this title on this channel.
+
+    LiveGroups:
+      type: object
+      description: The groups of channels, and how many channels there are.
+      required: [total, favorites, recent, groups]
+      properties:
+        total: {type: integer, format: int64, description: How many channels are shown.}
+        favorites:
+          type: integer
+          format: int64
+          description: How many of them are the profile's favorites.
+        recent:
+          type: integer
+          format: int64
+          description: How many channels the profile watched lately. 24 at most.
+        groups:
+          type: array
+          items: {$ref: '#/components/schemas/LiveGroup'}
+      examples:
+        - total: 142
+          favorites: 6
+          recent: 2
+          groups:
+            - name: UK| News
+              region: UK
+              label: News
+              count: 18
+
+    LiveGroup:
+      type: object
+      description: A group of channels, as the provider names it.
+      required: [name, region, label, count]
+      properties:
+        name:
+          type: string
+          description: Its whole name, which `group` in other operations takes.
+        region:
+          type: [string, "null"]
+          description: >-
+            The region its name starts with, such as `UK` in `UK| News`, `[UK] News` and `UK: News`.
+        label: {type: string, description: 'Its name without the region, to show.'}
+        count: {type: integer, format: int64, description: How many channels it has.}
+
+    LiveChannelPage:
+      type: object
+      description: A page of channels.
+      required: [total, offset, channels]
+      properties:
+        total: {type: integer, format: int64, description: How many channels the whole list has.}
+        offset:
+          type: integer
+          format: int64
+          description: Where this page starts in the list. With `around`, it is worked out.
+        channels:
+          type: array
+          items: {$ref: '#/components/schemas/LiveChannel'}
+      examples:
+        - total: 1
+          offset: 0
+          channels:
+            - id: 57
+              source_id: 1
+              source_uid: 4f9a1c
+              name: Meadow Sport
+              number: null
+              group: UK| Sport
+              logo: null
+              favorite: false
+              has_guide: false
+              now: null
+              next: null
+
+    LiveWatchRequest:
+      type: object
+      description: How to watch a channel. Every field may be left out.
+      properties:
+        client_id:
+          type: [string, "null"]
+          description: The app's own id for the device. What the device watched before ends.
+        keyed_urls:
+          type: boolean
+          default: false
+          description: >-
+            For a player that can't send the `Authorization` header. The address answered carries a
+            key instead.
+        take_over:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The `channel_id` of the connection to take over, one the `409` gave with
+            `can_take_over`. Everyone who watches that channel is stopped and told why.
+        controls:
+          type: array
+          default: []
+          description: >-
+            The remote control commands this player obeys. Listen for `player_command` on
+            `GET /api/events` to get them. Ones the server doesn't know are left out.
+          items: {$ref: '#/components/schemas/Control'}
+        device_name:
+          type: [string, "null"]
+          description: >-
+            What the profile's remotes call the device, such as `Living room TV`. 64 characters are
+            kept. Without it, the server names it from the `User-Agent`.
+        device_kind:
+          description: >-
+            What kind of device it is, for remotes. Without it, or with one the server doesn't know,
+            the server goes by the app.
+          oneOf:
+            - $ref: '#/components/schemas/DeviceKind'
+            - type: "null"
+
+    LiveWatch:
+      type: object
+      description: A session of someone watching a channel.
+      required: [session_id, url, kind, channel]
+      properties:
+        session_id:
+          type: string
+          description: The session's id, for the operations under `/api/live/sessions/{session}`.
+        url:
+          type: string
+          description: >-
+            The address of the channel's live HLS playlist on this server. With `keyed_urls`, it
+            carries a key and needs no token.
+        kind: {type: string, const: hls}
+        channel: {$ref: '#/components/schemas/LiveChannel'}
+      examples:
+        - session_id: 0b6f1d2e9c4a4f7db8a35c1e7f902d46
+          url: /api/live/sessions/0b6f1d2e9c4a4f7db8a35c1e7f902d46/index.m3u8
+          kind: hls
+          channel:
+            id: 57
+            source_id: 1
+            source_uid: 4f9a1c
+            name: Meadow Sport
+            number: null
+            group: UK| Sport
+            logo: null
+            favorite: false
+            has_guide: false
+            now: null
+            next: null
+
+    LiveConnectionsInUse:
+      type: object
+      description: Why a channel can't be tuned now, and who uses the connections it could have.
+      required: [code, message, connections]
+      properties:
+        code: {type: string, const: conflict}
+        message: {type: string, description: 'What went wrong, in English, for people and logs.'}
+        connections:
+          type: array
+          description: The connections of the channel's source.
+          items: {$ref: '#/components/schemas/LiveConnection'}
+      examples:
+        - code: conflict
+          message: 'Home IPTV allows one connection at once, and it is in use: watching Harbor One.'
+          connections:
+            - channel_id: 12
+              channel_name: Harbor One
+              watchers: []
+              people: 1
+              yours: false
+              recording: false
+              can_take_over: false
+
+    LiveConnection:
+      type: object
+      description: A connection to a provider that is in use.
+      required: [channel_id, channel_name, watchers, people, yours, recording, can_take_over]
+      properties:
+        channel_id:
+          type: integer
+          format: int64
+          description: The channel it is used for, and what `take_over` takes.
+        channel_name: {type: string}
+        watchers:
+          type: array
+          description: >-
+            The usernames of those who watch it. Empty unless the account is an administrator's.
+          items: {type: string}
+        people: {type: integer, format: int64, description: How many people watch it.}
+        yours:
+          type: boolean
+          description: Only this account watches it, on another device.
+        recording:
+          type: boolean
+          description: A recording uses it, so nobody can take it over.
+        can_take_over:
+          type: boolean
+          description: >-
+            Whether this account may take it over. It may when only it watches the channel. An
+            administrator may too, unless another administrator watches it.
+
+    LiveGuide:
+      type: object
+      description: The programs between two times.
+      required: [from, to, programs]
+      properties:
+        from: {type: integer, format: int64, description: 'The start, in Unix seconds.'}
+        to: {type: integer, format: int64, description: 'The end, in Unix seconds.'}
+        programs:
+          type: object
+          description: >-
+            The programs of each channel, by the channel's id, in the order they start. A channel
+            without programs at this time isn't here.
+          additionalProperties:
+            type: array
+            items: {$ref: '#/components/schemas/LiveProgram'}
+      examples:
+        - from: 1766694600
+          to: 1766716200
+          programs:
+            '12':
+              - channel_id: 12
+                start: 1766696400
+                stop: 1766700000
+                title: Harbor Lights
+                subtitle: The Long Tide
+                description: null
+                categories: [Drama]
+                image: null
+                season: 2
+                episode: 5
+                is_new: false
+                is_live: false
+                rating: null
+                recording: null
+                series_rule: false
+
+    RecordingsFolderCheck:
+      type: object
+      description: Whether recordings can be written in a folder.
+      required:
+        - path
+        - exists
+        - will_create
+        - writable
+        - free_bytes
+        - total_bytes
+        - in_data_folder
+        - problem
+        - hint
+      properties:
+        path: {type: string, description: The folder that was checked.}
+        exists:
+          type: boolean
+          description: Whether it is there. Always `false` when there is a `problem`.
+        will_create:
+          type: boolean
+          description: It isn't there, and is made when the settings are saved.
+        writable: {type: boolean}
+        free_bytes:
+          type: [integer, "null"]
+          format: int64
+          description: The free space on its disk. `null` when it isn't known.
+        total_bytes:
+          type: [integer, "null"]
+          format: int64
+          description: The size of its disk. `null` when it isn't known.
+        in_data_folder:
+          type: boolean
+          description: It is in Pley's data folder, so a copy of that folder has the recordings too.
+        problem:
+          type: [string, "null"]
+          enum:
+            - not_absolute
+            - too_long
+            - missing
+            - not_a_folder
+            - system_folder
+            - in_data_folder
+            - not_mounted
+            - library_folder
+            - read_only
+            - denied
+            - no_space
+            - write_failed
+            - null
+          description: |
+            Why recordings can't go there, or `null` when they can:
+
+            - `not_absolute`: the path isn't absolute, or has `..` in it
+            - `too_long`: the path is longer than 1,024 bytes
+            - `missing`: there is no such drive or folder
+            - `not_a_folder`: it is a file
+            - `system_folder`: the system uses it
+            - `in_data_folder`: it is in Pley's own folders, or one of them is in it
+            - `not_mounted`: Pley runs in a container, and the folder isn't on a mount, so
+              recordings would be lost with the container
+            - `library_folder`: it is in a library's folder, or one is in it
+            - `read_only`: its disk can't be written on
+            - `denied`: Pley may not write there
+            - `no_space`: its disk is full
+            - `write_failed`: writing failed for another reason
+        hint:
+          type: [string, "null"]
+          enum: [docker, unraid, systemd, synology, windows, null]
+          description: >-
+            How the server runs, to say how to fix `not_mounted`, `read_only`, `denied` or
+            `write_failed`. `null` for other problems, and when it isn't one of these.
+      examples:
+        - path: /recordings
+          exists: true
+          will_create: false
+          writable: true
+          free_bytes: 812000000000
+          total_bytes: 2000000000000
+          in_data_folder: false
+          problem: null
+          hint: null
+
+    LiveRecording:
+      type: object
+      description: A recording of a program, to come, under way or done.
+      required:
+        - id
+        - channel_id
+        - channel_name
+        - title
+        - subtitle
+        - description
+        - categories
+        - season
+        - episode
+        - start
+        - stop
+        - padding_before
+        - padding_after
+        - state
+        - reason
+        - conflict
+        - waiting
+        - bytes
+        - item_id
+        - position_ms
+        - watched
+        - duration_ms
+        - mine
+        - series
+        - keep
+        - expires_at
+        - film
+        - group
+      properties:
+        id: {type: integer, format: int64}
+        channel_id:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            `null` once the channel is gone, and when the same program was recorded again after this
+            one.
+        channel_name: {type: string}
+        title: {type: string}
+        subtitle: {type: [string, "null"]}
+        description: {type: [string, "null"]}
+        categories:
+          type: array
+          items: {type: string}
+        season: {type: [integer, "null"], format: int64}
+        episode: {type: [integer, "null"], format: int64}
+        start:
+          type: integer
+          format: int64
+          description: >-
+            When the program starts, in Unix seconds. The recording starts `padding_before` earlier.
+        stop: {type: integer, format: int64, description: 'When the program ends, in Unix seconds.'}
+        padding_before:
+          type: integer
+          format: int64
+          description: Seconds recorded before the program.
+        padding_after:
+          type: integer
+          format: int64
+          description: Seconds recorded after the program.
+        state:
+          type: string
+          enum: [scheduled, recording, done, failed, deleted, missing]
+          description: |
+            - `scheduled`: it is to come
+            - `recording`: it is under way
+            - `done`: it can be played through `item_id`. With a `reason`, part of it is missing.
+            - `failed`: `reason` says why
+            - `deleted`: its file was deleted, and `reason` says why
+            - `missing`: its file isn't where it was. It is `done` again when the file is back.
+        reason:
+          type: [string, "null"]
+          enum:
+            - no_tuner
+            - channel_gone
+            - disk_full
+            - over_limit
+            - write_failed
+            - no_folder
+            - not_moved
+            - interrupted
+            - stopped
+            - recording_off
+            - expired
+            - made_room
+            - removed
+            - series_kept
+            - null
+          description: |
+            Why it failed, or was cut short:
+
+            - `no_tuner`: it had no connection to the provider
+            - `channel_gone`: its channel was hidden or removed
+            - `disk_full`: its disk has too little free space
+            - `over_limit`: recordings take all the space the settings give them
+            - `write_failed`: its file couldn't be written
+            - `no_folder`: the recordings folder isn't there, for example because its disk is away
+            - `not_moved`: it was recorded, but can't be moved into the recordings folder yet. Pley
+              tries again every 10 minutes.
+            - `interrupted`: it started late, or lost its connection for a while
+            - `stopped`: someone stopped it
+            - `recording_off`: recording was turned off
+
+            Why it was deleted:
+
+            - `expired`: for its age
+            - `made_room`: to make room for another
+            - `removed`: by its owners or an administrator
+            - `series_kept`: its series keeps its latest only
+        conflict:
+          type: boolean
+          description: >-
+            Other recordings take all the connections at its time, or 8 others record then, the most
+            at once. It starts if there is room after all, and fails if there isn't.
+        waiting:
+          type: boolean
+          description: It should be recording, but has no connection yet. It keeps trying.
+        bytes:
+          type: integer
+          format: int64
+          description: How large its file is. While it records, this is updated about once a minute.
+        item_id:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The title to play it with, and to get its picture from, as any other title. `null`
+            unless it is `done`.
+        position_ms:
+          type: integer
+          format: int64
+          description: Where the profile stopped watching it, in milliseconds.
+        watched: {type: boolean, description: Whether the profile watched it.}
+        duration_ms:
+          type: [integer, "null"]
+          format: int64
+          description: How long it plays, in milliseconds. `null` until it is `done`, or known.
+        mine:
+          type: boolean
+          description: The profile owns it. It asked for it, or keeps it.
+        series: {type: boolean, description: One of the profile's series recorded it.}
+        keep:
+          type: boolean
+          description: The profile keeps it, so it isn't deleted for its age or to make room.
+        expires_at:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            When it is deleted for its age, in Unix seconds. `null` when it isn't, or someone keeps
+            it.
+        film: {type: boolean, description: The guide says it is a movie.}
+        group:
+          type: string
+          description: The same for all recordings of one show, to list them together.
+        owners:
+          type: array
+          description: Who owns it. Only an administrator's session gets this.
+          items: {$ref: '#/components/schemas/LiveRecordingOwner'}
+      examples:
+        - id: 31
+          channel_id: 12
+          channel_name: Harbor One
+          title: Harbor Lights
+          subtitle: The Long Tide
+          description: A storm keeps the ferry in port.
+          categories: [Drama]
+          season: 2
+          episode: 5
+          start: 1766696400
+          stop: 1766700000
+          padding_before: 60
+          padding_after: 180
+          state: done
+          reason: null
+          conflict: false
+          waiting: false
+          bytes: 3650000000
+          item_id: 4821
+          position_ms: 0
+          watched: false
+          duration_ms: 3840000
+          mine: true
+          series: true
+          keep: false
+          expires_at: null
+          film: false
+          group: harborlights
+          owners:
+            - user_id: 2
+              username: sam
+              series: true
+              keep: false
+
+    LiveRecordingOwner:
+      type: object
+      description: Someone who owns a recording.
+      required: [user_id, username, series, keep]
+      properties:
+        user_id: {type: integer, format: int64}
+        username: {type: string}
+        series: {type: boolean, description: One of their series recorded it.}
+        keep: {type: boolean, description: They keep it.}
+
+    RecordingsSpace:
+      type: object
+      description: The space recordings take, and may take.
+      required:
+        - used_bytes
+        - recordings
+        - max_bytes
+        - could_take_bytes
+        - min_free_auto
+        - min_free_bytes
+        - keep_days
+        - make_room
+        - folders
+      properties:
+        used_bytes:
+          type: integer
+          format: int64
+          description: What recordings take, those under way too.
+        recordings: {type: integer, format: int64, description: How many recordings are done.}
+        max_bytes:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The most they may take. `null` when that goes by the free space (`recordings_max_gb` is
+            `0`).
+        could_take_bytes:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            What they could take now going by the free space, with what they take already. `null`
+            when the disk doesn't say its free space.
+        min_free_auto:
+          type: boolean
+          description: Whether the space to leave free goes by the size of the disk.
+        min_free_bytes:
+          type: integer
+          format: int64
+          description: >-
+            The space to leave free on a disk. When `min_free_auto` is `true`, on a disk that
+            doesn't say its size.
+        keep_days:
+          type: integer
+          format: int32
+          description: After how many days recordings are deleted. `0` for never.
+        make_room:
+          type: boolean
+          description: Whether older recordings are deleted when a new one needs their space.
+        folders:
+          type: array
+          description: Where recordings go now.
+          items: {$ref: '#/components/schemas/RecordingsFolder'}
+      examples:
+        - used_bytes: 41200000000
+          recordings: 12
+          max_bytes: null
+          could_take_bytes: 753200000000
+          min_free_auto: true
+          min_free_bytes: 10737418240
+          keep_days: 30
+          make_room: false
+          folders:
+            - path: /recordings
+              free_bytes: 812000000000
+              total_bytes: 2000000000000
+              min_free_bytes: 100000000000
+              found: true
+              on_data_disk: false
+
+    RecordingsFolder:
+      type: object
+      description: A folder recordings go in, and its disk.
+      required: [path, free_bytes, total_bytes, min_free_bytes, found, on_data_disk]
+      properties:
+        path: {type: string}
+        free_bytes:
+          type: [integer, "null"]
+          format: int64
+          description: The free space on its disk. `null` when it isn't known.
+        total_bytes:
+          type: [integer, "null"]
+          format: int64
+          description: The size of its disk. `null` when it isn't known.
+        min_free_bytes:
+          type: integer
+          format: int64
+          description: The space recordings leave free on its disk.
+        found:
+          type: boolean
+          description: Whether the folder is there. When it isn't, recordings fail with `no_folder`.
+        on_data_disk:
+          type: boolean
+          description: >-
+            Whether it is on the same disk as Pley's data folder. There, recordings that go by the
+            free space take half of it at most.
+
+    LiveRecordingRule:
+      type: object
+      description: A series to record.
+      required:
+        - id
+        - title
+        - channel_id
+        - channel_name
+        - new_only
+        - padding_before
+        - padding_after
+        - keep_latest
+        - scheduled
+      properties:
+        id: {type: integer, format: int64}
+        title: {type: string}
+        channel_id:
+          type: [integer, "null"]
+          format: int64
+          description: The only channel it records on. `null` for any channel.
+        channel_name:
+          type: [string, "null"]
+          description: >-
+            That channel's name. `null` for any channel, and while the channel's source doesn't list
+            it or is off.
+        new_only:
+          type: boolean
+          description: It records only airings the guide marks as new, where the guide marks any.
+        padding_before:
+          type: integer
+          format: int64
+          description: Seconds recorded before each program.
+        padding_after:
+          type: integer
+          format: int64
+          description: Seconds recorded after each program.
+        keep_latest:
+          type: integer
+          format: int64
+          description: How many of its latest recordings are kept. `0` for all.
+        scheduled:
+          type: integer
+          format: int64
+          description: How many of its recordings are to come or under way.
+      examples:
+        - id: 4
+          title: Harbor Lights
+          channel_id: null
+          channel_name: null
+          new_only: true
+          padding_before: 60
+          padding_after: 180
+          keep_latest: 0
+          scheduled: 3
+
+    LivePlan:
+      type: object
+      description: What a channel's provider sends, and what the transcoder makes of it.
+      required:
+        - video_codec
+        - width
+        - height
+        - frame_rate
+        - interlaced
+        - bit_depth
+        - audio_codec
+        - audio_channels
+        - video
+        - audio
+        - out_height
+        - video_kbps
+      properties:
+        video_codec:
+          type: [string, "null"]
+          description: >-
+            The provider's video, by FFmpeg's name, such as `h264`, `hevc` or `mpeg2video`. `null`
+            when the channel has no video.
+        width: {type: [integer, "null"], format: int64}
+        height: {type: [integer, "null"], format: int64}
+        frame_rate: {type: [number, "null"]}
+        interlaced: {type: boolean}
+        bit_depth:
+          type: [integer, "null"]
+          format: int64
+          description: The bits per color of the provider's video, such as 8 or 10.
+        audio_codec:
+          type: [string, "null"]
+          description: The provider's audio, by FFmpeg's name, such as `aac`, `mp2` or `ac3`.
+        audio_channels: {type: [integer, "null"], format: int64}
+        video:
+          type: string
+          description: >-
+            What is done to the video for the HLS stream. `copy` leaves it as it is, `none` means
+            there is none, and anything else is the encoder that converts it, such as `libx264`.
+        audio:
+          type: string
+          enum: [copy, aac, none]
+          description: >-
+            What is done to the audio for the HLS stream. `aac` converts it to stereo AAC.
+        out_height:
+          type: [integer, "null"]
+          format: int64
+          description: How many lines the converted video has. `null` when it isn't converted.
+        video_kbps:
+          type: [integer, "null"]
+          format: int32
+          description: >-
+            The bitrate of the converted video, in kbit/s. `null` when it isn't converted.
+
+    SessionPlan:
+      description: What a session's channel is, and how it comes.
+      allOf:
+        - $ref: '#/components/schemas/LivePlan'
+        - type: object
+          required: [deinterlace, kbps]
+          properties:
+            deinterlace:
+              type: boolean
+              description: >-
+                The setting `deinterlace`. The server makes interlaced channels progressive.
+            kbps:
+              type: integer
+              format: int64
+              description: What the provider sends now, in kbit/s.
+      examples:
+        - video_codec: h264
+          width: 1920
+          height: 1080
+          frame_rate: 25
+          interlaced: false
+          bit_depth: 8
+          audio_codec: aac
+          audio_channels: 2
+          video: copy
+          audio: copy
+          out_height: null
+          video_kbps: null
+          deinterlace: true
+          kbps: 6200
+
+    LiveSettings:
+      type: object
+      description: >-
+        The settings of Live TV and of its recordings. A GB here is 1,024³ bytes. Administrators may
+        always watch and record, whatever the settings say.
+      required:
+        - access
+        - age_limited
+        - deinterlace
+        - max_height
+        - timeshift_minutes
+        - refresh_hours
+        - guide_days
+        - hide_offline
+        - allowed_users
+        - denied_users
+        - recording_enabled
+        - recording
+        - recordings_seen_by
+        - recordings_folder
+        - recordings_padding_before
+        - recordings_padding_after
+        - recordings_min_free_auto
+        - recordings_min_free_gb
+        - recordings_max_gb
+        - recordings_keep_days
+        - recordings_make_room
+      properties:
+        access:
+          type: string
+          enum: [everyone, home, admins]
+          default: everyone
+          description: Who may watch. `home` is the accounts of the household.
+        age_limited:
+          type: boolean
+          default: false
+          description: Whether profiles with an age limit may watch too. Channels have no ratings.
+        deinterlace:
+          type: boolean
+          default: true
+          description: Whether interlaced channels are converted to progressive video.
+        max_height:
+          type: [integer, "null"]
+          format: int32
+          minimum: 240
+          maximum: 2160
+          default: null
+          description: The most lines a converted channel has. `null` for as many as it comes with.
+        timeshift_minutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 60
+          default: 5
+          description: >-
+            How many minutes of a channel its HLS playlist keeps, for a player that can pause and
+            rewind. Pley's own apps play live only.
+        refresh_hours:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 168
+          default: 24
+          description: How often the channels and the guide are read again.
+        guide_days:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 14
+          default: 7
+          description: How many days ahead the guide goes.
+        hide_offline:
+          type: boolean
+          default: true
+          description: >-
+            Whether the lists leave out channels that don't play, and rows a provider uses as
+            dividers.
+        allowed_users:
+          type: array
+          default: []
+          description: The ids of accounts that may watch whatever `access` and `age_limited` say.
+          items: {type: integer, format: int64}
+        denied_users:
+          type: array
+          default: []
+          description: The ids of accounts that may not watch, even when `allowed_users` has them.
+          items: {type: integer, format: int64}
+        recording_enabled:
+          type: boolean
+          default: false
+          description: Whether recording is turned on.
+        recording:
+          type: string
+          enum: [everyone, home, admins]
+          default: admins
+          description: Who may record, of those who may watch.
+        recordings_seen_by:
+          type: string
+          enum: [owners, home, everyone]
+          default: home
+          description: |
+            Who sees a recording that is done, of those who may watch:
+
+            - `owners`: only those who asked for it or keep it
+            - `home`: the accounts of the household see one another's
+            - `everyone`
+
+            Administrators see all of them, and a profile with an age limit only its own.
+        recordings_folder:
+          type: [string, "null"]
+          default: null
+          description: >-
+            The absolute path of the folder recordings go in, 1,024 bytes at most. `null` for Pley's
+            own, `recordings` in its data folder unless the server was started with another. A
+            recording stays in the folder it was made in when this changes.
+        recordings_padding_before:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 3600
+          default: 60
+          description: Seconds recorded before a program, unless whoever records it says otherwise.
+        recordings_padding_after:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 3600
+          default: 180
+          description: Seconds recorded after a program, unless whoever records it says otherwise.
+        recordings_min_free_auto:
+          type: boolean
+          default: true
+          description: >-
+            Whether recordings leave 5 % of their disk free, from 10 GB to 100 GB. Otherwise they
+            leave `recordings_min_free_gb`.
+        recordings_min_free_gb:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100000
+          default: 10
+          description: >-
+            The GB to leave free when that isn't automatic. With less, a recording doesn't start,
+            and one under way stops.
+        recordings_max_gb:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000000
+          default: 0
+          description: >-
+            The most GB all recordings take. `0` for no limit but the space to leave free, or, when
+            Pley's data folder is on the same disk, half of what is free there together with what
+            the recordings already take.
+        recordings_keep_days:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 3650
+          default: 0
+          description: >-
+            After how many days a recording is deleted, unless an owner keeps it. `0` for never.
+        recordings_make_room:
+          type: boolean
+          default: false
+          description: >-
+            Whether a recording that needs space deletes others that nobody keeps. Those that all
+            their owners watched go first, then the oldest.
+      examples:
+        - access: home
+          age_limited: false
+          deinterlace: true
+          max_height: null
+          timeshift_minutes: 5
+          refresh_hours: 24
+          guide_days: 7
+          hide_offline: true
+          allowed_users: []
+          denied_users: [7]
+          recording_enabled: true
+          recording: home
+          recordings_seen_by: home
+          recordings_folder: /recordings
+          recordings_padding_before: 60
+          recordings_padding_after: 180
+          recordings_min_free_auto: true
+          recordings_min_free_gb: 10
+          recordings_max_gb: 0
+          recordings_keep_days: 30
+          recordings_make_room: false
+
+    LiveSource:
+      type: object
+      description: Where channels come from.
+      required:
+        - id
+        - uid
+        - name
+        - kind
+        - url
+        - username
+        - password_set
+        - guide_url
+        - user_agent
+        - max_connections
+        - enabled
+        - sort_groups
+        - failover
+        - created_at
+        - channels_at
+        - channels_error
+        - guide_at
+        - guide_error
+        - account
+        - device
+        - channel_count
+        - hidden_count
+        - guided_count
+        - connections_in_use
+        - refreshing
+      properties:
+        id: {type: integer, format: int64}
+        uid:
+          type: string
+          description: Its short id, which its channels have as `source_uid`.
+        name: {type: string}
+        kind:
+          type: string
+          enum: [m3u, xtream, hdhomerun]
+          description: A playlist, an Xtream Codes account or an HDHomeRun tuner.
+        url:
+          type: string
+          description: Its address. A playlist's may carry the account's password.
+        username: {type: string, description: The Xtream account's. Empty for other kinds.}
+        password_set: {type: boolean, description: Whether a password is saved.}
+        guide_url:
+          type: string
+          description: >-
+            The guide's address. Empty for the Xtream account's own or the HDHomeRun's. For a
+            playlist that names a guide, it is filled in once the playlist was read.
+        user_agent:
+          type: string
+          description: The `User-Agent` sent to the provider. Empty for Pley's own.
+        max_connections:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 100
+          description: >-
+            How many of its channels can be watched or recorded at once. `0` for no limit. For an
+            HDHomeRun, how many tuners it has.
+        enabled:
+          type: boolean
+          description: Whether it is on. The channels of one that is off are gone from every list.
+        sort_groups:
+          type: boolean
+          description: Whether its groups are sorted by name, rather than in the provider's order.
+        failover:
+          type: boolean
+          description: >-
+            Whether its channels play from another source with this on, when its own connections are
+            all in use. Channels with the same guide channel are the same.
+        created_at:
+          type: integer
+          format: int64
+          description: When it was added, in Unix seconds.
+        channels_at:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            When its channels were last read, in Unix seconds. `null` when they never were.
+        channels_error:
+          type: [string, "null"]
+          description: What went wrong when its channels were last read, in English, for people.
+        guide_at:
+          type: [integer, "null"]
+          format: int64
+          description: When its guide was last read, in Unix seconds. `null` when it never was.
+        guide_error:
+          type: [string, "null"]
+          description: >-
+            What went wrong when its guide was last read, in English, for people. The guides of
+            single channels are in it too.
+        account:
+          description: >-
+            The Xtream account, as the provider last described it. `null` for other kinds.
+          oneOf:
+            - $ref: '#/components/schemas/LiveSourceAccount'
+            - type: "null"
+        device:
+          description: The HDHomeRun, as it last described itself. `null` for other kinds.
+          oneOf:
+            - $ref: '#/components/schemas/LiveSourceDevice'
+            - type: "null"
+        channel_count:
+          type: integer
+          format: int64
+          description: How many channels it lists, hidden ones too.
+        hidden_count: {type: integer, format: int64, description: How many of them are hidden.}
+        guided_count:
+          type: integer
+          format: int64
+          description: >-
+            How many of those that aren't hidden have programs in the guide, now or later.
+        connections_in_use: {type: integer, format: int64}
+        refreshing:
+          type: boolean
+          description: Whether its channels or its guide are being read now.
+      examples:
+        - id: 1
+          uid: 4f9a1c
+          name: Home IPTV
+          kind: xtream
+          url: http://iptv.example:8080
+          username: sam
+          password_set: true
+          guide_url: ''
+          user_agent: ''
+          max_connections: 2
+          enabled: true
+          sort_groups: false
+          failover: false
+          created_at: 1766600000
+          channels_at: 1766690000
+          channels_error: null
+          guide_at: 1766690040
+          guide_error: null
+          account:
+            status: Active
+            expires_at: 1798761600
+            max_connections: 2
+            active_connections: 0
+            trial: false
+          device: null
+          channel_count: 160
+          hidden_count: 18
+          guided_count: 97
+          connections_in_use: 1
+          refreshing: false
+
+    LiveSourceAccount:
+      type: object
+      description: An Xtream Codes account, in its provider's words.
+      required: [status, expires_at, max_connections, active_connections, trial]
+      properties:
+        status:
+          type: string
+          description: >-
+            Such as `Active`. The channels of an account that isn't active aren't read, and
+            `channels_error` says so.
+        expires_at:
+          type: [integer, "null"]
+          format: int64
+          description: When it runs out, in Unix seconds. `null` when it doesn't.
+        max_connections: {type: [integer, "null"], format: int64}
+        active_connections:
+          type: [integer, "null"]
+          format: int64
+          description: How many connections were in use when the account was read.
+        trial: {type: boolean}
+
+    LiveSourceDevice:
+      type: object
+      description: An HDHomeRun tuner.
+      required: [id, name, model, tuners]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        model: {type: string}
+        tuners:
+          type: integer
+          format: int64
+          description: How many channels it can receive at once.
+
+    LiveSourceInput:
+      type: object
+      description: A source's details.
+      required: [name, kind, url]
+      properties:
+        name: {type: string}
+        kind:
+          type: string
+          enum: [m3u, xtream, hdhomerun]
+          description: |
+            What it is:
+
+            - `m3u`: a playlist
+            - `xtream`: an account with a provider that has the Xtream Codes API
+            - `hdhomerun`: an HDHomeRun tuner on the network
+        url:
+          type: string
+          description: |
+            Its address, by `kind`:
+
+            - `m3u`: the playlist's, with `http://` or `https://`
+            - `xtream`: the server's, with `http://` or `https://`
+            - `hdhomerun`: the device's name or IP address, such as `hdhomerun.local`
+        username: {type: string, default: '', description: Needed for `xtream`.}
+        password:
+          type: [string, "null"]
+          description: >-
+            The Xtream account's. When a saved source is changed, leaving it out keeps the saved
+            one, and an empty one removes it.
+        guide_url:
+          type: string
+          default: ''
+          description: >-
+            An XMLTV guide, gzipped or not. It is a web address, or a file on the server, as `/…` or
+            `file://…`. Empty for the one the playlist names, the Xtream account's or, for an
+            HDHomeRun, SiliconDust's.
+        user_agent:
+          type: string
+          default: ''
+          description: The `User-Agent` to send to the provider. Empty for Pley's own.
+        max_connections:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 100
+          default: 1
+          description: >-
+            How many channels the provider allows at once. `0` for no limit. For an HDHomeRun, the
+            number of its tuners takes its place.
+        enabled: {type: boolean, default: true}
+        sort_groups:
+          type: boolean
+          default: false
+          description: Sort its groups by name, rather than in the provider's order.
+        failover:
+          type: boolean
+          default: false
+          description: >-
+            Play its channels from another source with this on, when its own connections are all in
+            use.
+
+    LiveSourceTest:
+      type: object
+      description: What a source has.
+      required: [channels, groups, guide_url, account, device]
+      properties:
+        channels: {type: integer, format: int64, description: How many channels it lists.}
+        groups: {type: integer, format: int64, description: How many groups they are in.}
+        guide_url:
+          type: [string, "null"]
+          description: >-
+            The guide that would be read, with the account's password blanked out. `null` when there
+            is none.
+        account:
+          description: The Xtream account. `null` for other kinds.
+          oneOf:
+            - $ref: '#/components/schemas/LiveSourceAccount'
+            - type: "null"
+        device:
+          description: The HDHomeRun. `null` for other kinds.
+          oneOf:
+            - $ref: '#/components/schemas/LiveSourceDevice'
+            - type: "null"
+      examples:
+        - channels: 38
+          groups: 1
+          guide_url: https://guide.example/xmltv.xml.gz
+          account: null
+          device:
+            id: 10A0B0C0
+            name: Attic tuner
+            model: HDHR5-4US
+            tuners: 4
+
+    LiveLineupChannel:
+      type: object
+      description: A channel, as its source has it and as administrators set it.
+      required:
+        - id
+        - source_id
+        - name
+        - number
+        - group
+        - logo
+        - guide_id
+        - hidden
+        - source_name
+        - source_number
+        - source_guide_id
+        - matched_guide_id
+        - custom_name
+        - custom_number
+        - custom_guide_id
+        - has_guide
+        - offline
+        - offline_since
+      properties:
+        id: {type: integer, format: int64}
+        source_id: {type: integer, format: int64}
+        name:
+          type: string
+          description: The name people see. It is `custom_name`, or else `source_name`.
+        number:
+          type: [string, "null"]
+          description: The number people see. It is `custom_number`, or else `source_number`.
+        group: {type: string, description: The name of its group. Empty when it has none.}
+        logo: {type: [string, "null"], description: The address of its logo on this server.}
+        guide_id:
+          type: string
+          description: >-
+            The guide channel its programs come from. It is `custom_guide_id`, or else
+            `matched_guide_id`, or else `source_guide_id`. Empty when it has none.
+        hidden: {type: boolean, description: 'Hidden from everyone, administrators too.'}
+        source_name:
+          type: string
+          description: The channel's name in the source. It isn't the source's name.
+        source_number: {type: [string, "null"]}
+        source_guide_id: {type: string, description: Empty when the source names none.}
+        matched_guide_id:
+          type: [string, "null"]
+          description: >-
+            The guide channel Pley found for it, by its id or its name, when the guide has no
+            programs for `source_guide_id`.
+        custom_name: {type: [string, "null"], description: The name an administrator set.}
+        custom_number: {type: [string, "null"], description: The number an administrator set.}
+        custom_guide_id:
+          type: [string, "null"]
+          description: The guide channel an administrator set, or the address of a guide of its own.
+        has_guide:
+          type: boolean
+          description: Whether the guide has programs for it, now or later.
+        offline:
+          type: boolean
+          description: It doesn't play, or it is a row the provider uses as a divider.
+        offline_since:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            Since when it doesn't play, in Unix seconds. `null` when it does, and for a divider.
+      examples:
+        - id: 12
+          source_id: 1
+          name: Harbor One
+          number: '101'
+          group: UK| News
+          logo: /api/live/channels/12/logo?v=5f2c81ab
+          guide_id: harborone.example
+          hidden: false
+          source_name: UK| HARBOR ONE HD
+          source_number: null
+          source_guide_id: ''
+          matched_guide_id: harborone.example
+          custom_name: Harbor One
+          custom_number: '101'
+          custom_guide_id: null
+          has_guide: true
+          offline: false
+          offline_since: null
+
+    LiveLineupChange:
+      type: object
+      description: >-
+        Which channels to change, and what to change of them. A field left out changes nothing, and
+        an empty `name`, `number` or `guide_id` gives back the source's own.
+      properties:
+        ids:
+          type: array
+          description: The channels to change. 20,000 at most.
+          items: {type: integer, format: int64}
+        groups:
+          type: array
+          description: The names of groups to change every channel of. 5,000 at most.
+          items: {type: string}
+        filter:
+          description: Changes every channel this finds, on all pages. An empty one finds them all.
+          oneOf:
+            - $ref: '#/components/schemas/LiveLineupFilter'
+            - type: "null"
+        hidden: {type: [boolean, "null"], description: Hides the channels from everyone.}
+        name: {type: [string, "null"], description: The name of each of the channels.}
+        number:
+          type: [string, "null"]
+          description: The number of each of the channels, such as `5.1`.
+        guide_id:
+          type: [string, "null"]
+          description: |
+            Where the programs of each of the channels come from. It is the id of a channel in the
+            source's guide, or the `http://` or `https://` address of another XMLTV guide, 2,048
+            characters at most.
+
+            After `#`, the address may name the channel in that guide, such as
+            `https://guide.example/uk.xml.gz#harborone.example`. Without it, Pley takes the guide's
+            only channel, or the one with the channel's id or name. A source reads 500 such guides
+            at most.
+
+    LiveLineupFilter:
+      type: object
+      description: >-
+        Finds channels of the lineup, as the same parameters of `GET /api/live/lineup/page` do.
+      properties:
+        source_id:
+          type: [integer, "null"]
+          format: int64
+          description: Only the channels of this source.
+        group: {type: [string, "null"], description: Only the channels of the group with this name.}
+        state:
+          type: string
+          enum: [all, shown, hidden, no-guide, offline]
+          default: all
+        q:
+          type: [string, "null"]
+          description: >-
+            Only channels with this in their name, the source's name for them too, or at the start
+            of their number.
+
+    LiveLineupGroup:
+      description: A group of channels, hidden ones counted too.
+      allOf:
+        - $ref: '#/components/schemas/LiveGroup'
+        - type: object
+          required: [hidden, offline]
+          properties:
+            hidden:
+              type: integer
+              format: int64
+              description: How many of its channels are hidden.
+            offline:
+              type: integer
+              format: int64
+              description: How many of its channels don't play, or are dividers.
+      examples:
+        - name: UK| News
+          region: UK
+          label: News
+          count: 21
+          hidden: 3
+          offline: 1
+
+    LiveLineupPage:
+      type: object
+      description: A page of the lineup.
+      required: [total, hidden, offset, channels]
+      properties:
+        total: {type: integer, format: int64, description: How many channels the filter finds.}
+        hidden: {type: integer, format: int64, description: How many of those are hidden.}
+        offset: {type: integer, format: int64, description: Where this page starts.}
+        channels:
+          type: array
+          items: {$ref: '#/components/schemas/LiveLineupChannel'}
+      examples:
+        - total: 1
+          hidden: 1
+          offset: 0
+          channels:
+            - id: 57
+              source_id: 1
+              name: Meadow Sport
+              number: null
+              group: UK| Sport
+              logo: null
+              guide_id: ''
+              hidden: true
+              source_name: Meadow Sport
+              source_number: null
+              source_guide_id: ''
+              matched_guide_id: null
+              custom_name: null
+              custom_number: null
+              custom_guide_id: null
+              has_guide: false
+              offline: true
+              offline_since: 1766650000
+
+    LiveTuner:
+      type: object
+      description: A connection to a provider, for one channel.
+      required:
+        - channel_id
+        - channel_name
+        - source_id
+        - source_name
+        - started_at
+        - connected
+        - error
+        - bytes_in
+        - kbps
+        - viewers
+        - recordings
+        - idle
+        - plan
+        - transcoding
+      properties:
+        channel_id: {type: integer, format: int64}
+        channel_name: {type: string}
+        source_id: {type: integer, format: int64}
+        source_name: {type: string}
+        started_at: {type: integer, format: int64, description: 'When it began, in Unix seconds.'}
+        connected: {type: boolean, description: Whether the provider is sending.}
+        error:
+          type: [string, "null"]
+          description: Why the channel doesn't play, in English, for people.
+        bytes_in: {type: integer, format: int64, description: How much the provider has sent.}
+        kbps: {type: integer, format: int64, description: 'What the provider sends now, in kbit/s.'}
+        viewers:
+          type: array
+          items: {$ref: '#/components/schemas/LiveViewer'}
+        recordings: {type: integer, format: int64, description: How many recordings use it.}
+        idle:
+          type: boolean
+          description: Nobody watches or records it, so it is let go soon.
+        plan:
+          description: >-
+            What the channel is, and what the HLS stream makes of it. `null` until that is known.
+          oneOf:
+            - $ref: '#/components/schemas/LivePlan'
+            - type: "null"
+        transcoding:
+          type: boolean
+          description: >-
+            Whether the transcoder makes the HLS stream now, even when it only copies. `false` while
+            players read the channel as it comes.
+      examples:
+        - channel_id: 12
+          channel_name: Harbor One
+          source_id: 1
+          source_name: Home IPTV
+          started_at: 1766697000
+          connected: true
+          error: null
+          bytes_in: 184000000
+          kbps: 6200
+          viewers:
+            - session_id: 0b6f1d2e9c4a4f7db8a35c1e7f902d46
+              user_id: 2
+              username: sam
+              kind: hls
+              started_at: 1766697000
+          recordings: 0
+          idle: false
+          plan:
+            video_codec: mpeg2video
+            width: 1920
+            height: 1080
+            frame_rate: 25
+            interlaced: true
+            bit_depth: 8
+            audio_codec: mp2
+            audio_channels: 2
+            video: libx264
+            audio: aac
+            out_height: 1080
+            video_kbps: 8000
+          transcoding: true
+
+    LiveViewer:
+      type: object
+      description: Someone watching a channel.
+      required: [session_id, user_id, username, kind, started_at]
+      properties:
+        session_id: {type: string}
+        user_id: {type: integer, format: int64}
+        username: {type: string}
+        kind:
+          type: string
+          enum: [hls, stream]
+          description: >-
+            Whether they play the HLS stream, or read the channel as it comes (`stream.ts`).
+        started_at: {type: integer, format: int64, description: 'When they began, in Unix seconds.'}

@@ -88,7 +88,9 @@
     "playerAuto": "Automatique",
     "playerAutoHint": "AVPlay, ou le lecteur web du téléviseur là où AVPlay ne peut pas se déplacer dans un fichier",
     "playerAvplay": "AVPlay uniquement",
-    "playerAvplayHint": "AVPlay de Samsung pour toutes les vidéos, comme avant"
+    "playerAvplayHint": "AVPlay de Samsung pour toutes les vidéos, comme avant",
+    "automaticBuffer": "Mémoire tampon automatique",
+    "automaticBufferHint": "Démarre et saute plus vite. Charge plus si la vidéo se fige"
   },
   "audio": {
     "intro": "Le Dolby Digital, le Dolby Digital Plus et l’Atmos sont toujours transmis tels quels. Activez le TrueHD et le DTS si votre ampli les prend en charge ; sinon, Pley les convertit.",

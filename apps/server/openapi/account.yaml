@@ -1,0 +1,1348 @@
+# The server itself, its first account, signing in, and the signed-in person's own account.
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      tags: [Server]
+      summary: Check that the server is up
+      security: []
+      responses:
+        '200':
+          description: The server is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, const: ok}
+                examples:
+                  - status: ok
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/server:
+    get:
+      operationId: getServer
+      tags: [Server]
+      summary: Get the server's name, version and setup state
+      description: |
+        With `challenge` and `proof_id`, the server also proves it is the one the app signed in to.
+        An address that an app saved can later lead to another device, so an app asks for a proof
+        before it sends its token there.
+
+        Send both parameters or neither: one alone answers `400`, and so does one that isn't
+        written as described below. The `proof` is the HMAC-SHA256 of these four lines, joined
+        by line feeds with none at the end, under the bytes that the app's `proof_key` decodes to.
+        It is written in base64url without padding.
+
+        ```text
+        pley-server-proof
+        <the server's id>
+        <the address the server was asked at>
+        <the challenge, as sent>
+        ```
+
+        The address is written as the `issuer` of `GET /.well-known/oauth-authorization-server`. An
+        app that gets another `id` or `proof`, a redirect or a `403` keeps its token to itself.
+
+        A proof is refused with `403` to a web page, through a proxy that isn't on the server's own
+        network, and for an `http` address when the request comes from the internet.
+      security: []
+      parameters:
+        - name: challenge
+          in: query
+          description: 16 to 64 random bytes in base64url without padding, new for each request.
+          schema: {type: string}
+        - name: proof_id
+          in: query
+          description: >-
+            The `proof_id` that came with the app's tokens, or from `GET /api/server/proof-key`.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The server.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServerInfo'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/server/proof-key:
+    get:
+      operationId: getServerProofKey
+      tags: [Server]
+      summary: Get a key to recognize the server by later
+      description: >-
+        For a program that signs in with a session. Keep the key, and check with it that an address
+        still leads to this server, as `GET /api/server` describes. Every answer has a new key, and
+        the earlier ones go on working. An app has its own key in the answer with its tokens.
+      security: [{session: []}]
+      responses:
+        '200':
+          description: The key.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [server_id]
+                properties:
+                  server_id:
+                    type: string
+                    description: The server's `id`.
+                  proof_id:
+                    type: string
+                    description: >-
+                      What to send with a challenge. Left out, as `proof_key` is, while the server
+                      can't use its own key. Its log says why.
+                  proof_key:
+                    type: string
+                    description: The key, 32 bytes in base64url without padding. Keep it secret.
+                examples:
+                  - server_id: 0123456789abcdef0123456789abcdef01234567
+                    proof_id: sAAECAwQFBgcICQoLDA0ODw
+                    proof_key: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/setup:
+    post:
+      operationId: setUpServer
+      tags: [Server]
+      summary: Create the first account
+      description: >-
+        Makes an administrator's account on a server that has none, and signs in to it. The code is
+        in the server's log. Without the right one the answer is `403`, and after 5 wrong ones from
+        one address in 15 minutes, `429`. Once there is an account, it is `409`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password, setup_code]
+              properties:
+                username: {$ref: '#/components/schemas/Username'}
+                password: {$ref: '#/components/schemas/NewPassword'}
+                setup_code:
+                  type: string
+                  description: >-
+                    The code in the server's log, such as `ABCD-EFGH`, in any case and with or
+                    without the dash.
+      responses:
+        '200':
+          description: The account, signed in.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignedIn'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/auth/login:
+    post:
+      operationId: logIn
+      tags: [Sign-in]
+      summary: Sign in with a username and a password
+      description: |
+        Starts a session. The answer has its `token`, and sets it as the `pley_token` cookie. A
+        browser's request, which has an `Origin`, gets the cookie only. A cookie sent with the
+        request is replaced by the new one, and its session ends.
+
+        **With two-step sign-in**, send `code` too. Without it, or with a wrong one, the answer is
+        `401` with the code `two_step`. After 100 wrong codes in a row, only a recovery code works.
+
+        **When the server requires two-step sign-in** and the account doesn't use it yet, signing in
+        sets it up:
+
+        1. The answer is `401` with the code `two_step_setup`, and `setup` has a secret for an
+           authenticator app.
+        2. Send the same request again with `setup_id`, the `id` of that `setup`, and `code`, the
+           first code the authenticator app shows.
+        3. The answer signs in, and has `recovery_codes` to show the person once.
+
+        A request without that `setup_id` gets a new secret, and the earlier one stops working.
+
+        A disabled account answers `403`. The answer is `503` when too many sign-ins wait at once,
+        and while the server can't check authenticator codes, when a recovery code still works.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string, description: In any case.}
+                password: {type: string}
+                code:
+                  type: string
+                  description: >-
+                    A 6-digit code from the authenticator app, or a recovery code. Each works once.
+                setup_id:
+                  type: string
+                  description: The `id` of the `setup` that `code` belongs to.
+      responses:
+        '200':
+          description: The account, signed in.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignedIn'}
+        '401':
+          description: The username, the password or the code is wrong, or there is a second step.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignInError'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/auth/logout:
+    post:
+      operationId: logOut
+      tags: [Sign-in]
+      summary: Sign out
+      description: >-
+        Ends the session of the token sent, and clears the cookie. An app's token signs the app out
+        with all its tokens, and a token for other apps is revoked. Without a token, or with one
+        that no longer works, the answer is the same `204`.
+      security: []
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/auth/me:
+    get:
+      operationId: getMe
+      tags: [Account]
+      summary: Get the signed-in profile
+      description: >-
+        For an app, the profile it acts as, with what the app may do rather than what the account
+        may. `is_admin` is always false then, and `scope` lists what the app was allowed.
+      security: [{session: []}, {app: []}]
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/auth/password:
+    put:
+      operationId: changePassword
+      tags: [Account]
+      summary: Change your password
+      description: >-
+        Signs the account out everywhere but here, along with every app that acts as it or that it
+        allowed, and revokes its tokens for other apps. A wrong current password answers `400`, as
+        does an account without a password.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: {type: string}
+                new_password: {$ref: '#/components/schemas/NewPassword'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/auth/profiles:
+    get:
+      operationId: listSwitchProfiles
+      tags: [Sign-in]
+      summary: List the household's profiles
+      description: >-
+        The profiles for "Who's watching?", the signed-in one among them. Disabled ones are left
+        out. The list is empty for an account that isn't in the household.
+      security: [{session: []}]
+      responses:
+        '200':
+          description: The profiles, managed ones last, each part by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/User'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/auth/switch:
+    post:
+      operationId: switchProfile
+      tags: [Sign-in]
+      summary: Switch to another profile
+      description: |
+        Ends the session it is asked with and answers a new one, as `POST /api/auth/login` does.
+        Both profiles have to be in the household. What else it takes depends on the profile:
+
+        - **It has a PIN**: its `pin`.
+        - **It has no PIN and can see more than yours**, as an administrator or by its age limit,
+          libraries or labels: its `password`, and its `code` if it uses two-step sign-in. An
+          administrator needs neither. Without a password it can't be switched to.
+        - **The server requires two-step sign-in and the profile hasn't set it up**: its `password`,
+          whatever else it has. Then it sets it up as signing in does.
+        - **Any other profile**: nothing.
+
+        A refusal is `403`. Go by its code to ask for the PIN again or to stop. A code of the second
+        step that is missing or wrong answers `401`.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              properties:
+                user_id: {type: integer, format: int64, description: The profile to switch to.}
+                pin: {type: string}
+                password: {type: string}
+                code:
+                  type: string
+                  description: A code from the authenticator app, or a recovery code.
+                setup_id:
+                  type: string
+                  description: The `id` of the `setup` that `code` belongs to.
+                ticket:
+                  type: string
+                  description: >-
+                    The `switch_ticket` of a `cast` event, in place of the PIN, the password and
+                    the code. It works once, and never for an administrator's profile.
+      responses:
+        '200':
+          description: The profile, signed in.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignedIn'}
+        '401':
+          description: Two-step sign-in needs a code, or is set up first.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignInError'}
+        '403':
+          description: |
+            The switch is refused:
+
+            - `wrong_pin`: the profile has a PIN, and it is missing or wrong
+            - `pin_locked`: the PIN stopped working after 100 wrong ones in a row, until it is set
+              again
+            - `ticket_spent`: the ticket expired, was used, or isn't for this device and profile
+            - `forbidden`: the password is missing or wrong, or the profile can't be switched to
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/two-step:
+    get:
+      operationId: getTwoStep
+      tags: [Account]
+      summary: Get the state of your two-step sign-in
+      security: [{session: []}]
+      responses:
+        '200':
+          description: Whether it is on, and how many recovery codes are left.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, since, recovery_codes_left]
+                properties:
+                  enabled: {type: boolean}
+                  since:
+                    type: [integer, "null"]
+                    format: int64
+                    description: When it was turned on, in Unix seconds. `null` while it is off.
+                  recovery_codes_left: {type: integer, format: int64, description: Out of 10.}
+                examples:
+                  - enabled: true
+                    since: 1764547200
+                    recovery_codes_left: 9
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: turnOnTwoStep
+      tags: [Account]
+      summary: Turn on two-step sign-in
+      description: >-
+        Takes the first code of the secret from `POST /api/me/two-step/setup`, within 30 minutes. If
+        two-step sign-in is on already, this moves it to that secret, and the earlier authenticator
+        app and recovery codes stop working. A wrong code answers `400`. After 5 wrong ones, ask for
+        a new secret.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: {type: string, description: The 6-digit code the authenticator app shows.}
+      responses:
+        '200':
+          description: It is on. These are the new recovery codes.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecoveryCodes'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: turnOffTwoStep
+      tags: [Account]
+      summary: Turn off two-step sign-in
+      description: >-
+        A wrong password answers `403`. So does a server that requires two-step sign-in, where it
+        can only move to another authenticator app. If it is off already, the answer is `400`. This
+        is a `DELETE` with a body.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password, code]
+              properties:
+                password: {type: string, description: The account's password.}
+                code:
+                  type: string
+                  description: A code from the authenticator app, or a recovery code.
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '401':
+          description: >-
+            The code is missing or wrong (`two_step`), or nobody is signed in (`unauthorized`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/two-step/setup:
+    post:
+      operationId: setUpTwoStep
+      tags: [Account]
+      summary: Get a secret for an authenticator app
+      description: >-
+        Nothing changes until `POST /api/me/two-step` gets a code of this secret. Asking again makes
+        a new secret, and the one before stops working. While two-step sign-in is on, `code` is
+        needed too. A wrong password answers `403`, as do managed profiles and accounts without a
+        password. While the server can't use its own key, the answer is `503`, and its log says why.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: {type: string, description: The account's password.}
+                code:
+                  type: string
+                  description: >-
+                    While two-step sign-in is on, a code from the current authenticator app or a
+                    recovery code, which is then used up.
+      responses:
+        '200':
+          description: The secret.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TwoStepSetup'}
+        '401':
+          description: >-
+            The code is missing or wrong (`two_step`), or nobody is signed in (`unauthorized`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/two-step/recovery-codes:
+    post:
+      operationId: renewRecoveryCodes
+      tags: [Account]
+      summary: Get new recovery codes
+      description: >-
+        The earlier codes stop working. A wrong password answers `403`, and `400` means that
+        two-step sign-in is off.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: {type: string, description: The account's password.}
+      responses:
+        '200':
+          description: The new codes.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecoveryCodes'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me:
+    patch:
+      operationId: updateMe
+      tags: [Account]
+      summary: Change your profile
+      description: >-
+        Changes the fields sent and leaves the others. `null` clears a field that allows it. Apps
+        can't use this: they have `PUT /api/me/track-defaults` and `PUT /api/me/language`.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name:
+                  type: [string, "null"]
+                  description: >-
+                    The name to show, cut to 64 characters. `null` or an empty one shows the
+                    username.
+                avatar_color:
+                  type: [string, "null"]
+                  description: >-
+                    The color behind the initial: `#` and 3 or 6 hexadecimal digits, such as
+                    `#38bdf8`. `null` is Pley's own.
+                audio_language:
+                  type: [string, "null"]
+                  description: >-
+                    An ISO 639 code of 2 or 3 lowercase letters. `null` plays the file's default
+                    track.
+                subtitle_language:
+                  type: [string, "null"]
+                  description: >-
+                    An ISO 639 code of 2 or 3 lowercase letters. `null` follows the audio language.
+                subtitle_mode: {$ref: '#/components/schemas/SubtitleMode'}
+                language:
+                  description: >-
+                    The language Pley is shown in. `null` is the device's where Pley has it, else
+                    the server's.
+                  oneOf:
+                    - $ref: '#/components/schemas/Language'
+                    - type: "null"
+      responses:
+        '200':
+          description: The profile as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/pin:
+    put:
+      operationId: setMyPin
+      tags: [Account]
+      summary: Set or remove your PIN
+      description: >-
+        Other profiles of the household need the PIN to switch to this one. Setting it again unlocks
+        a PIN that stopped working. A wrong password answers `403`, and so does a managed profile,
+        whose PIN an administrator sets.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                pin:
+                  description: "The new PIN. `null` or left out removes it."
+                  oneOf:
+                    - $ref: '#/components/schemas/Pin'
+                    - type: "null"
+                password: {type: string, description: The account's password.}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/track-defaults:
+    put:
+      operationId: setMyTrackDefaults
+      tags: [Account]
+      summary: Set the tracks titles start with
+      description: >-
+        Sets all three at once, so a field left out goes back to its default. A choice made for a
+        movie or a show wins over these.
+      security: [{session: []}, {app: [play]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                audio_language:
+                  type: [string, "null"]
+                  description: >-
+                    An ISO 639 code of 2 or 3 lowercase letters. `null` plays the file's default
+                    track.
+                subtitle_language:
+                  type: [string, "null"]
+                  description: >-
+                    An ISO 639 code of 2 or 3 lowercase letters. `null` follows the audio language.
+                subtitle_mode:
+                  $ref: '#/components/schemas/SubtitleMode'
+                  default: forced
+      responses:
+        '200':
+          description: The profile as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/language:
+    put:
+      operationId: setMyLanguage
+      tags: [Account]
+      summary: Set the language Pley is shown in
+      security: [{session: []}, {app: [play]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                language:
+                  description: "`null` or left out: the device's language, or the server's."
+                  oneOf:
+                    - $ref: '#/components/schemas/Language'
+                    - type: "null"
+      responses:
+        '200':
+          description: The profile as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/libraries/order:
+    put:
+      operationId: setMyLibraryOrder
+      tags: [Account]
+      summary: Put your libraries in your own order
+      description: >-
+        For this profile alone, on every device. List each library that `GET /api/libraries`
+        answers, once. A list that leaves one out or has another answers `409`: fetch the libraries
+        again. The profile's devices get a `libraries_changed` event.
+      security: [{session: []}, {app: [play]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  items: {type: integer, format: int64}
+                  description: The libraries, first to last.
+      responses:
+        '200':
+          description: The libraries in their new order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Library'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: resetMyLibraryOrder
+      tags: [Account]
+      summary: Go back to the shared order of libraries
+      description: >-
+        The profile sees its libraries in the order an administrator chose for everyone. Its devices
+        get a `libraries_changed` event.
+      security: [{session: []}, {app: [play]}]
+      responses:
+        '200':
+          description: The libraries in the shared order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Library'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/avatar:
+    put:
+      operationId: setMyAvatar
+      tags: [Account]
+      summary: Upload your picture
+      description: >-
+        The body is the picture itself: a JPEG, PNG, WebP, GIF or BMP of at most 10 MiB, and 4096
+        pixels wide and high. Pley keeps the middle of it, as a square JPEG 256 pixels wide.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          image/*: {}
+      responses:
+        '200':
+          description: The profile, with the picture's new `avatar_url`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteMyAvatar
+      tags: [Account]
+      summary: Remove your picture
+      security: [{session: []}]
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/devices:
+    get:
+      operationId: listMyDevices
+      tags: [Account]
+      summary: List where you are signed in
+      description: >-
+        One for each session, such as a browser or a script. Apps are in `GET /api/me/apps`.
+      security: [{session: []}]
+      responses:
+        '200':
+          description: The devices, the last one seen first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Device'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/devices/{id}:
+    delete:
+      operationId: signOutMyDevice
+      tags: [Account]
+      summary: Sign one of your devices out
+      security: [{session: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The device's `id`, which is text.
+          schema: {type: string}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/apps:
+    get:
+      operationId: listMyApps
+      tags: [Account]
+      summary: List the apps that use your account
+      description: The apps that act as this profile, and those it allowed that act as another now.
+      security: [{session: []}]
+      responses:
+        '200':
+          description: The apps, the last one used first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/AppGrant'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/apps/{id}:
+    delete:
+      operationId: signOutMyApp
+      tags: [Account]
+      summary: Sign one of your apps out
+      description: Its tokens stop working at once. `404` unless `GET /api/me/apps` lists it.
+      security: [{session: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/compatibility-tokens:
+    get:
+      operationId: listCompatibilityTokens
+      tags: [Account]
+      summary: List your tokens for other apps
+      description: >-
+        These are for apps and tools made for Plex or Jellyfin. They work on the compatible APIs
+        only, never on this one. An app that signs in to the Jellyfin-compatible API has one here
+        too.
+      security: [{session: []}]
+      responses:
+        '200':
+          description: The tokens, the last one used first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/CompatibilityToken'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createCompatibilityToken
+      tags: [Account]
+      summary: Create a token for another app
+      description: >-
+        The answer is the only one that has the token itself. An account keeps 100 tokens at most,
+        and another one ends the least recently used. All of them end with a new password and when
+        the account is signed out everywhere.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, description: "What to call it, in 1 to 80 characters."}
+                scope:
+                  type: string
+                  default: play
+                  description: |
+                    What it may do, separated by spaces. `play` is always there, named or not. The
+                    others are for administrators, and anyone else gets `403`.
+
+                    - `play`: browse, play and keep the account's own watch state and playlists
+                    - `activity`: see everyone's sessions, history and accounts
+                    - `manage`: refresh libraries, edit titles, change collections and stop sessions
+                allowed_from:
+                  type: array
+                  items: {type: string}
+                  default: []
+                  description: >-
+                    Where it may be used from, at most 16: addresses, networks such as
+                    `10.0.0.0/24`, and `local` for the server's own computer, private networks and
+                    Tailscale. Without any, from anywhere.
+      responses:
+        '201':
+          description: The token.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CompatibilityToken'
+                  - type: object
+                    required: [token]
+                    properties:
+                      token:
+                        type: string
+                        description: The token itself, which starts with `pley_ct_`. Shown once.
+                examples:
+                  - token: pley_ct_example
+                    id: 4
+                    name: Poster tool
+                    scopes: [play, manage]
+                    allowed_from: [local]
+                    created_at: 1764547200
+                    last_used_at: null
+                    expires_at: 1772323200
+                    device: null
+                    ip: null
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/me/compatibility-tokens/{id}:
+    delete:
+      operationId: revokeCompatibilityToken
+      tags: [Account]
+      summary: Revoke a token for another app
+      description: It stops working at once. `404` unless it is one of yours.
+      security: [{session: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    ServerInfo:
+      type: object
+      description: What the server says of itself to anyone.
+      required:
+        - id
+        - name
+        - language
+        - date_format
+        - time_format
+        - version
+        - commit
+        - source
+        - setup_required
+        - setup_code_required
+        - two_step_required
+      properties:
+        id:
+          type: string
+          description: 40 hexadecimal characters that stay the same when the server is renamed.
+        name: {type: string, description: What an administrator called the server.}
+        language:
+          $ref: '#/components/schemas/Language'
+          description: The server's language, for a device in a language Pley doesn't have.
+        date_format:
+          type: string
+          enum: [auto, dmy, mdy, dmy-dots, dmy-slashes, mdy-slashes, ymd]
+          description: |
+            How to write dates while the device's own choice is Automatic:
+
+            - `auto`: as the language shown does
+            - `dmy`: 5 Dec 2026
+            - `mdy`: Dec 5, 2026
+            - `dmy-dots`: 05.12.2026
+            - `dmy-slashes`: 05/12/2026
+            - `mdy-slashes`: 12/05/2026
+            - `ymd`: 2026-12-05
+        time_format:
+          type: string
+          enum: [auto, "24", "12"]
+          description: Which clock to show while the device's own choice is Automatic.
+        version: {type: string}
+        commit:
+          type: string
+          description: The commit the server was built from, or `unknown`.
+        source: {type: string, description: Where the server's source code is.}
+        setup_required:
+          type: boolean
+          description: There is no account yet. `POST /api/setup` creates the first one.
+        setup_code_required: {type: boolean, description: The same as `setup_required`.}
+        two_step_required:
+          type: boolean
+          description: >-
+            Every account with a password has to use two-step sign-in, so signing in may set it up
+            first.
+        proof:
+          type: [string, "null"]
+          description: >-
+            The answer to `challenge`, when one was sent. `null` while the server can't use its own
+            key.
+        address:
+          type: string
+          description: >-
+            The address `proof` is made for, when a `challenge` was sent. When it isn't the one the
+            app used, a proxy passes on another `Host` or scheme.
+      examples:
+        - id: 0123456789abcdef0123456789abcdef01234567
+          name: Living room
+          language: en
+          date_format: auto
+          time_format: auto
+          version: 0.1.30
+          commit: 1a2b3c4d5
+          source: https://github.com/pley-media-server/pley
+          setup_required: false
+          setup_code_required: false
+          two_step_required: false
+
+    Language:
+      type: string
+      enum: [en, fr, es, de, pl, tr, zh-CN, zh-TW, ja, ko]
+      description: A language Pley is in. `zh-CN` is Simplified and `zh-TW` Traditional Chinese.
+
+    Username:
+      type: string
+      description: >-
+        1 to 64 letters, digits and the signs `_`, `-`, `.` and `@`. Two names that differ only in
+        case are the same.
+
+    NewPassword:
+      type: string
+      description: >-
+        8 to 256 characters. The username, one character over and over and very common passwords are
+        refused with `400`.
+
+    SignedIn:
+      type: object
+      description: The profile that is signed in now, and its session.
+      required: [user]
+      properties:
+        user: {$ref: '#/components/schemas/User'}
+        token:
+          type: string
+          description: The session's token. Left out for a browser, which has it in the cookie.
+        recovery_codes:
+          type: array
+          items: {type: string}
+          description: >-
+            Only when this sign-in set up two-step sign-in: 10 codes, shown this once, that each
+            sign in once without the authenticator app.
+      examples:
+        - user:
+            id: 2
+            username: mara
+            name: Mara
+            display_name: Mara
+            is_admin: false
+            managed: false
+            home: true
+            has_pin: false
+            avatar_url: null
+            avatar_color: "#38bdf8"
+            all_libraries: true
+            library_ids: []
+            max_age: null
+            max_age_system: null
+            disabled: false
+            created_at: 1764547200
+            audio_language: null
+            subtitle_language: null
+            subtitle_mode: forced
+            language: null
+            has_password: true
+            two_step: false
+            request_access: ask
+          token: example-session-token
+
+    User:
+      type: object
+      description: An account, or a profile without a password.
+      required:
+        - id
+        - username
+        - name
+        - display_name
+        - is_admin
+        - managed
+        - home
+        - has_pin
+        - avatar_url
+        - avatar_color
+        - all_libraries
+        - library_ids
+        - max_age
+        - max_age_system
+        - disabled
+        - created_at
+        - audio_language
+        - subtitle_language
+        - subtitle_mode
+        - language
+        - has_password
+        - two_step
+        - request_access
+      properties:
+        id: {type: integer, format: int64}
+        username: {type: string}
+        name: {type: string, description: "What to show: the display name, or the username."}
+        display_name: {type: [string, "null"]}
+        is_admin: {type: boolean}
+        managed:
+          type: boolean
+          description: A profile without a password, such as a child's, reached by switching to it.
+        home:
+          type: boolean
+          description: It is in the household, whose profiles can switch to one another.
+        has_pin: {type: boolean, description: Switching to it takes a PIN.}
+        avatar_url:
+          type: [string, "null"]
+          description: >-
+            The address of its picture on this server, which changes with the picture. `null` when
+            it has none.
+        avatar_color:
+          type: [string, "null"]
+          description: The color behind its initial, such as `#38bdf8`.
+        all_libraries:
+          type: boolean
+          description: It may open every library. If not, only those in `library_ids`.
+        library_ids:
+          type: array
+          items: {type: integer, format: int64}
+          description: The libraries chosen for it, which count while `all_libraries` is false.
+        max_age:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+          maximum: 21
+          description: >-
+            It sees only movies and shows rated for this age or younger, and none without a rating.
+            Audiobooks have no rating, so with a limit it sees none. `null` is no limit, as
+            administrators have.
+        max_age_system:
+          type: [string, "null"]
+          description: >-
+            Whose ratings to show the limit in: a `country` of `GET /api/ratings/systems`, or `age`
+            for the age itself. `null` is the server's country.
+        birth_month:
+          type: string
+          description: >-
+            For administrators, in `/api/users` only: the month the person was born, such as
+            `2015-03`, when the limit is their age and grows with it.
+        show_labels:
+          type: array
+          items: {type: string}
+          description: >-
+            For administrators, in `/api/users` only: titles with one of these labels show even
+            above the age limit.
+        hide_labels:
+          type: array
+          items: {type: string}
+          description: >-
+            For administrators, in `/api/users` only: titles with one of these labels never show.
+        disabled: {type: boolean, description: "It can't sign in, and its apps don't work."}
+        created_at: {type: integer, format: int64, description: Unix seconds.}
+        audio_language:
+          type: [string, "null"]
+          description: >-
+            The language titles are played in, an ISO 639 code. `null` is the file's default track.
+        subtitle_language:
+          type: [string, "null"]
+          description: >-
+            The language of the subtitles, an ISO 639 code. `null` is the audio language.
+        subtitle_mode: {$ref: '#/components/schemas/SubtitleMode'}
+        language:
+          description: >-
+            The language Pley is shown in. `null` is the device's where Pley has it, else the
+            server's.
+          oneOf:
+            - $ref: '#/components/schemas/Language'
+            - type: "null"
+        has_password:
+          type: boolean
+          description: >-
+            It signs in with a password. False for a managed profile, and for an account that waits
+            for an administrator to give it one.
+        two_step: {type: boolean, description: It uses two-step sign-in.}
+        request_access:
+          $ref: '#/components/schemas/RequestAccess'
+          description: >-
+            Whether it may ask for movies and shows. Administrators have `auto`, but `GET /api/me`
+            answers `ask` to an app by another publisher.
+      examples:
+        - id: 7
+          username: theo
+          name: Theo
+          display_name: Theo
+          is_admin: false
+          managed: true
+          home: true
+          has_pin: true
+          avatar_url: /api/users/7/avatar?v=1764547200
+          avatar_color: null
+          all_libraries: false
+          library_ids: [1, 3]
+          max_age: 12
+          max_age_system: GB
+          disabled: false
+          created_at: 1764547200
+          audio_language: eng
+          subtitle_language: null
+          subtitle_mode: forced
+          language: fr
+          has_password: false
+          two_step: false
+          request_access: "off"
+
+    SubtitleMode:
+      type: string
+      enum: ["off", forced, foreign, always]
+      description: |
+        When subtitles come on by themselves. All but `off` fall back to forced subtitles.
+
+        - `off`: never
+        - `forced`: only those that translate foreign dialogue, in the language of the audio
+        - `foreign`: full subtitles, when the audio is in another language than the subtitles
+        - `always`: full subtitles, whenever the file has them
+
+    SignInError:
+      description: Why a sign-in with a password was refused, or what it needs next.
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            code:
+              type: string
+              description: |
+                What to do next:
+
+                - `unauthorized`: the username or the password is wrong, or nobody is signed in
+                - `two_step`: ask for a code, and send the request again with it
+                - `two_step_setup`: show `setup`, ask for its first code, and send the request again
+                  with it and `setup_id`
+            setup:
+              $ref: '#/components/schemas/TwoStepSetup'
+              description: Comes with `two_step_setup` only.
+      examples:
+        - code: two_step
+          message: enter the 6-digit code from your authenticator app
+
+    TwoStepSetup:
+      type: object
+      description: A new secret to add to an authenticator app, which waits for its first code.
+      required: [secret, uri, qr, expires_at, id]
+      properties:
+        secret: {type: string, description: "The secret in base32, for typing in by hand."}
+        uri:
+          type: string
+          description: >-
+            The same as an `otpauth://` address, which opens an authenticator app on the same
+            device.
+        qr:
+          type: object
+          description: The address as a QR code, to draw dark on light with a margin of 4 squares.
+          required: [size, path]
+          properties:
+            size: {type: integer, format: int32, description: How many squares wide and high it is.}
+            path:
+              type: string
+              description: >-
+                The dark squares as an SVG path, each 1 by 1, for a `viewBox` of `size` by `size`.
+        expires_at:
+          type: integer
+          format: int64
+          description: When the secret stops waiting, in Unix seconds. 30 minutes after it was made.
+        id:
+          type: string
+          description: Send it as `setup_id` with the first code, when this came while signing in.
+      examples:
+        - secret: EXAMPLESECRETEXAMPLESECRETEXAMPL
+          uri: otpauth://totp/Pley:mara?secret=EXAMPLESECRETEXAMPLESECRETEXAMPL&issuer=Pley
+          qr:
+            size: 41
+            path: M0,0h1v1h-1zM1,0h1v1h-1z
+          expires_at: 1764549000
+          id: EXAMPLESETUPID
+
+    Me:
+      description: The signed-in profile, and for an app, what it was allowed.
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            scope:
+              type: string
+              description: For an app only, the scopes it was allowed, separated by spaces.
+            account_admin:
+              type: boolean
+              description: >-
+                For Pley's own apps only: an administrator allowed this app and picked their profile
+                on it, so scopes for administrators work.
+      examples:
+        - id: 2
+          username: mara
+          name: Mara
+          display_name: Mara
+          is_admin: false
+          managed: false
+          home: true
+          has_pin: false
+          avatar_url: /api/users/2/avatar?v=1764547200
+          avatar_color: null
+          all_libraries: true
+          library_ids: []
+          max_age: null
+          max_age_system: null
+          disabled: false
+          created_at: 1764547200
+          audio_language: null
+          subtitle_language: null
+          subtitle_mode: forced
+          language: null
+          has_password: true
+          two_step: true
+          request_access: ask
+          scope: library play
+
+    RecoveryCodes:
+      type: object
+      description: New recovery codes. Show them now, as no other answer has them.
+      required: [recovery_codes]
+      properties:
+        recovery_codes:
+          type: array
+          items: {type: string}
+          description: 10 codes. Each signs in once, without the authenticator app.
+      examples:
+        - recovery_codes: [abcd-efgh-jkmn-pqrs, 0123-4567-89ab-cdef]
+
+    Pin:
+      type: string
+      description: 4 to 8 digits.
+
+    Device:
+      type: object
+      description: A session of an account, by the device it was last used on.
+      required: [id, name, user_agent, ip, created_at, last_seen_at, current]
+      properties:
+        id: {type: string, description: "A name for the session, not its token."}
+        name:
+          type: string
+          description: >-
+            What the device is, from its `User-Agent`: a browser and system, one of Pley's apps, or
+            the program's own name.
+        user_agent: {type: [string, "null"], description: "The `User-Agent` it signed in with."}
+        ip: {type: [string, "null"], description: The address it signed in from.}
+        created_at:
+          type: integer
+          format: int64
+          description: When it signed in, in Unix seconds.
+        last_seen_at:
+          type: integer
+          format: int64
+          description: >-
+            When it was last used, in Unix seconds, up to 10 minutes behind. The session ends 90
+            days later.
+        current:
+          type: boolean
+          description: This request came with it. Always false in `/api/users/{id}/devices`.
+      examples:
+        - id: 0123456789abcdef
+          name: Firefox on Windows
+          user_agent: Mozilla/5.0 (Windows NT 10.0; rv:145.0) Gecko/20100101 Firefox/145.0
+          ip: 192.168.1.20
+          created_at: 1764547200
+          last_seen_at: 1764633600
+          current: true
+
+    CompatibilityToken:
+      type: object
+      description: A token for an app or a tool that uses the Plex- or Jellyfin-compatible API.
+      required:
+        - id
+        - name
+        - scopes
+        - allowed_from
+        - created_at
+        - last_used_at
+        - expires_at
+        - device
+        - ip
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        scopes:
+          type: array
+          items: {type: string, enum: [play, activity, manage]}
+          description: What it may do. `play` is always there.
+        allowed_from:
+          type: array
+          items: {type: string}
+          description: The addresses and networks it works from. Empty is anywhere.
+        created_at: {type: integer, format: int64, description: Unix seconds.}
+        last_used_at:
+          type: [integer, "null"]
+          format: int64
+          description: Unix seconds. `null` until it is first used.
+        expires_at:
+          type: integer
+          format: int64
+          description: >-
+            When it ends unless it is used before, in Unix seconds. 90 days after it was made or
+            last used.
+        device:
+          type: [string, "null"]
+          description: What used it last, from its `User-Agent`.
+        ip: {type: [string, "null"], description: The address it was last used from.}
+      examples:
+        - id: 3
+          name: Living room player
+          scopes: [play]
+          allowed_from: []
+          created_at: 1764547200
+          last_used_at: 1764633600
+          expires_at: 1772409600
+          device: ExamplePlayer/2.1
+          ip: 192.168.1.30

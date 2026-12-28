@@ -1,0 +1,348 @@
+# Pley's HTTP API: what every area of it shares. Each area has a file of its own beside this one,
+# with its paths and schemas. References are written as in the joined description, which
+# scripts/openapi.mjs makes, and the server's tests hold all of it to what the server answers.
+openapi: 3.1.0
+info:
+  title: Pley API
+  version: "1"
+  description: |
+    Pley is a self-hosted media server. This is the API its web app and its own apps use, for
+    anyone writing an app, a script or an integration.
+
+    Every address starts with the server's own, such as `http://pley.local:7539`, or the address
+    of the reverse proxy in front of it. Bodies are JSON with names in `snake_case`, unless an
+    operation says otherwise.
+
+    Apps made for Plex or Jellyfin use Pley's compatible APIs instead, which aren't described
+    here. Their tokens don't work on this one.
+
+    ## Signing in
+
+    There are two ways, and each operation says which of them open it.
+
+    **With a session**, for your own scripts. Send a username and a password to
+    `POST /api/auth/login`, and the `token` it answers with every request, as
+    `Authorization: Bearer <token>`. A session may do what its account may. A web page gets the
+    session as a cookie that its scripts can't read, and no `token`.
+
+    **As an app**, for anything other people use. The app opens Pley's own page, where the person
+    signs in and allows what the app asks for, so the app never sees a password. This is OAuth 2.1
+    with PKCE, and `GET /.well-known/oauth-authorization-server` says where everything is. The
+    tokens open only the operations that name one of the app's scopes, last an hour and are renewed
+    with a refresh token. Apps by other publishers sign in only on servers where an administrator
+    allows them, in Settings → Server → Apps.
+
+    Operations for administrators ask for a session with the role `admin`. Anyone else gets `403`.
+
+    ## Answers
+
+    - Accept what you don't know. A newer server may add fields, values, events and error codes:
+      skip a field you don't know, and don't fail on a value you don't know.
+    - A required field is always there, and is `null` when it has no value. Any other field may be
+      left out.
+    - Ids are whole numbers, unless they are described as text. The id of a library, a title, a file
+      or an account is never used again, even once it is deleted.
+    - Times are Unix seconds. Lengths and positions are milliseconds, in fields that end in `_ms`.
+    - A flag in an address's query is `true`; `1` works too.
+    - `HEAD` works wherever `GET` does, and answers the same without the body.
+
+    ## Errors
+
+    A refusal answers `{ "code", "message" }`. Go by the status and `code`: `message` is English,
+    for people and logs, and its words change. Some errors carry more fields, which their
+    operations describe.
+
+    Some refusals come without JSON, so check the status before you read the body. A body, a query
+    or an id in the path that isn't written as described answers `400`, `415` or `422` in plain
+    text. So does a body that is too large, with `413`: 2 MiB, unless the operation says otherwise.
+    A method the address doesn't have (`405`) and a request that runs for more than 30 minutes
+    (`408`) answer no body.
+
+    After 5 wrong passwords, PINs or codes in 15 minutes, the next ones answer `429` for a while.
+
+    ## Audiobooks
+
+    An app gets audiobooks only when it says it shows them, with the header
+    `X-Pley-Features: audiobooks`. Without it, lists, search, history and events leave them out, and
+    an audiobook library answers `404`. An app that sends the header with some requests only must
+    keep their answers apart from the others in its cache. A session gets audiobooks without it.
+
+    ## Media addresses with a key
+
+    Some players can't send a header with their requests. Ask for `keyed_urls` when you start
+    playing a title or a channel, and its media comes from `/api/media/{key}/…` or
+    `/api/live/media/{key}/…`. The key in the address opens that one stream, takes the place of a
+    token, and stops working when the stream ends. Whoever has the address can play it, so keep it
+    out of logs.
+servers:
+  - url: "{scheme}://{host}"
+    description: Your server
+    variables:
+      scheme:
+        default: http
+        enum: [http, https]
+        description: "`https` behind a reverse proxy that has a certificate"
+      host:
+        default: pley.local:7539
+        description: The server's name or IP address, with its port. Pley's own is 7539
+tags:
+  - name: Server
+    description: Whether the server is up, what it is called, and its first account.
+  - name: Sign-in
+    description: Sign in, sign out and switch to another profile of the household.
+  - name: Account
+    description: >-
+      The signed-in person's profile, password, PIN, two-step sign-in, devices, apps and choices.
+  - name: Apps
+    description: Sign an app in with OAuth 2.1, on a phone, a computer or a TV.
+  - name: Libraries
+    description: The libraries, what they hold, their covers and their scans.
+  - name: Items
+    description: >-
+      Movies, shows, seasons, episodes, music and audiobooks, with their pictures, subtitles, people
+      and watch state.
+  - name: Home and search
+    description: >-
+      The rows of the Home page, search, My List, Continue Watching and the watch history.
+  - name: Collections
+    description: Collections, their categories, and the order of the rows they show in.
+  - name: Playlists
+    description: The profile's own playlists.
+  - name: Requests
+    description: Find movies and shows the libraries don't have, ask for them, and approve them.
+  - name: Playback
+    description: Play a title, and get its media, subtitles and seek previews.
+  - name: Downloads
+    description: Convert a title for a download, and fetch the file.
+  - name: Sessions and casting
+    description: >-
+      See what plays, control and stop it, cast to other devices, and hear what changes as it
+      happens.
+  - name: Live TV
+    description: Channels, the guide and watching, and the sources they come from.
+  - name: Recordings
+    description: Record programs and series from Live TV.
+  - name: Users
+    description: Accounts and profiles, what each may see, and invitations.
+  - name: System
+    description: The dashboard, settings, network, storage, backups and troubleshooting.
+  - name: Moving from Plex
+    description: Bring watch states, accounts and collections over from a Plex server.
+components:
+  securitySchemes:
+    session:
+      type: http
+      scheme: bearer
+      description: |
+        The token of a session, which `POST /api/auth/login` answers. It works for 90 days after it
+        was last used.
+
+        For a player that can't send this header, the token may go in `X-Pley-Token` or in the
+        address, as `?token=`. The web app has it in the `pley_token` cookie.
+
+        `admin` marks operations for administrators.
+    app:
+      type: oauth2
+      description: |
+        The access token of an app, which starts with `pley_at_`. It goes in the `Authorization`
+        header only: anywhere else, the answer is `400`.
+
+        The app proves itself with PKCE (`S256`) and has no secret. Its client ID is the address of
+        a JSON document that describes it. TVs and other devices without a browser sign in with a
+        code instead, from `POST /api/oauth/device`, which only Pley's own apps may use.
+
+        A token without the scope an operation needs gets `403` with the code `insufficient_scope`,
+        and `WWW-Authenticate` names the scope. An operation that names no scope here opens for
+        every app's token, and one that doesn't list `app` at all opens for none.
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth/authorize
+          tokenUrl: /api/oauth/token
+          refreshUrl: /api/oauth/token
+          scopes:
+            library: See the profile's libraries, playlists and watch history.
+            play: >-
+              Play titles, and keep the profile's place, watched marks, ratings, track choices and
+              library order.
+            playlists: Make, change and delete the profile's playlists.
+            profiles: Switch to the household's other profiles. For Pley's own apps only.
+            requests: >-
+              Ask for movies and shows the libraries don't have, and follow the profile's requests.
+            approvals: >-
+              Approve and decline what people ask for, on an administrator's account. For Pley's own
+              apps only.
+            activity: >-
+              See what the profile plays and stop it. Pley's own apps see and stop what everyone
+              plays, on an administrator's account.
+            server: >-
+              Manage libraries, accounts and invitations, and see the dashboard, on an
+              administrator's account. For Pley's own apps only, and never with a TV's code.
+    page:
+      type: apiKey
+      in: cookie
+      name: pley_token
+      description: >-
+        The session cookie of Pley's own web page. The page where a person allows an app uses these
+        operations, and nothing else can: they take no token in a header, and refuse a request that
+        doesn't come from that page.
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: The id, a whole number.
+      schema: {type: integer, format: int64}
+    offset:
+      name: offset
+      in: query
+      description: How many to skip from the start of the list. Without it, none.
+      schema: {type: integer, format: int64, minimum: 0, default: 0}
+    limit:
+      name: limit
+      in: query
+      description: >-
+        How many to answer at most. The operation says how many come without it, and the most it
+        gives.
+      schema: {type: integer, format: int64, minimum: 0}
+    summaries:
+      name: summaries
+      in: query
+      description: >-
+        Whether every title comes with its `summary`. Without it, lists have the summaries of
+        episodes only, as they make a long list several times larger.
+      schema: {type: boolean, default: false}
+    w:
+      name: w
+      in: query
+      description: >-
+        The width wanted, in pixels. The picture comes in the first of a few widths that is wide
+        enough, 1920 at most, and is never enlarged. Without it, the picture comes as it is.
+      schema: {type: integer, format: int32, minimum: 1}
+    v:
+      name: v
+      in: query
+      description: >-
+        The picture's version, as the addresses in Pley's answers have it. It changes with the
+        picture, so an address with it may be kept for a year. Without it, for 5 minutes.
+      schema: {type: string}
+  responses:
+    NoContent:
+      description: Done. There is no body.
+    Accepted:
+      description: Started. The work goes on after the answer, which has no body.
+    NotModified:
+      description: >-
+        It hasn't changed since the answer whose `ETag` the request sent as `If-None-Match`. There is
+        no body.
+    Picture:
+      description: The picture. Its `Content-Type` says which of these it is.
+      content:
+        image/jpeg: {}
+        image/png: {}
+        image/webp: {}
+        image/gif: {}
+    Error:
+      description: The request was refused, or failed. `code` says why.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    SessionStopped:
+      description: >-
+        Someone stopped this session from elsewhere, or another device took over the channel. The
+        player stops and shows `message`, if there is one.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/SessionStopped'}
+    OAuthError:
+      description: >-
+        The request was refused, or failed, in OAuth's own form. The status is `400`, but `401` for
+        an `Authorization: Basic` header, `429` past a limit, and `500` or `503` when the server
+        couldn't answer.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/OAuthError'}
+  schemas:
+    Error:
+      type: object
+      description: Why a request was refused or failed.
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: |
+            What went wrong, for the app to go by. A newer server may have others. An operation
+            names the codes of its own, and any may answer these:
+
+            - `bad_request` (`400`)
+            - `unauthorized` (`401`): there is no token, or it no longer works
+            - `forbidden` (`403`): the account may not do this
+            - `insufficient_scope` (`403`): the app wasn't allowed this
+            - `not_found` (`404`): there is no such thing, or the account may not see it
+            - `conflict` (`409`): what is there now stands in the way
+            - `too_many_requests` (`429`): too many tries, or a limit is reached
+            - `internal` (`500`): the server failed, and its log says why
+            - `not_implemented` (`501`): this server can't do it
+            - `unavailable` (`503`): not now, so try again later
+        message:
+          type: string
+          description: What went wrong, in English, for people and logs.
+      examples:
+        - code: not_found
+          message: item 42 not found
+    SessionStopped:
+      type: object
+      description: The answer to a player whose session was stopped from elsewhere.
+      required: [code, error, message]
+      properties:
+        code: {type: string, const: session_stopped}
+        error: {type: string, const: session_stopped, description: The same as `code`.}
+        message:
+          type: [string, "null"]
+          description: What to tell the viewer, such as what the person who stopped it wrote.
+      examples:
+        - code: session_stopped
+          error: session_stopped
+          message: Time for dinner
+    OAuthError:
+      type: object
+      description: An error of OAuth's own operations (RFC 6749, section 5.2).
+      required: [error, error_description]
+      properties:
+        error:
+          type: string
+          description: |
+            What went wrong, for the app to go by:
+
+            - `invalid_request`: a parameter is missing, given twice or not written as it should be
+            - `invalid_client`: the app isn't one that may do this, or it sent a secret
+            - `invalid_grant`: the code or the refresh token doesn't work, or the profile switch was
+              refused
+            - `unauthorized_client`: this app may not use this way of signing in, or the token is
+              another app's
+            - `unsupported_grant_type`
+            - `invalid_scope`: a scope Pley doesn't have, or more than the app may ask for
+            - `invalid_target`: `resource` names another server
+            - `authorization_pending`: nobody has answered the TV's code yet, so ask again
+            - `slow_down`: ask again, 5 seconds further apart from now on
+            - `access_denied`: the person refused, or signed out since
+            - `expired_token`: the TV's code expired, so start again
+            - `server_error` (`500`)
+            - `temporarily_unavailable` (`429` or `503`): try again later
+        error_description:
+          type: string
+          description: What went wrong, in English, for people and logs.
+        reason:
+          type: string
+          description: |
+            Why a switch to another profile was refused, which comes with `invalid_grant`:
+
+            - `wrong_pin`: the profile has a PIN, and it is missing or wrong
+            - `pin_locked`: the PIN stopped working after 100 wrong ones in a row
+            - `throttled`: too many wrong PINs lately
+            - `browser`: this profile is picked in the browser, by signing in to the app again
+            - `not_allowed`: this profile can't be switched to
+            - `ticket_spent`: the cast's ticket was used, or expired
+      examples:
+        - error: invalid_grant
+          error_description: wrong PIN
+          reason: wrong_pin

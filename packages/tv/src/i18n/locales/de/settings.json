@@ -88,7 +88,9 @@
     "playerAuto": "Automatisch",
     "playerAutoHint": "AVPlay oder der Web-Player des Fernsehers, wo AVPlay in einer Datei nicht spulen kann",
     "playerAvplay": "Nur AVPlay",
-    "playerAvplayHint": "Samsungs AVPlay für jedes Video, wie bisher"
+    "playerAvplayHint": "Samsungs AVPlay für jedes Video, wie bisher",
+    "automaticBuffer": "Automatischer Puffer",
+    "automaticBufferHint": "Schneller starten und spulen. Puffert mehr, wo Videos stocken"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus und Atmos werden immer durchgereicht. Schalte TrueHD und DTS ein, wenn dein Receiver sie unterstützt; sonst wandelt Pley sie um.",

@@ -1,0 +1,1520 @@
+# Playing titles, their files, subtitles and seek previews, and downloads.
+paths:
+  /api/playback:
+    post:
+      operationId: startPlayback
+      tags: [Playback]
+      summary: Start playing a title
+      description: |
+        Says how a movie, an episode, a track, an audiobook's part or an extra plays on this player,
+        and starts a session for it. The server goes by `caps`, what the player can play: the file
+        as it is (`direct`), its video copied into an HLS stream (`remux`), or converted
+        (`transcode`).
+
+        Play `url` from the answer. An HLS playlist covers the whole title, so the player seeks in
+        it as in a file. While it plays, report to `POST /api/items/{id}/progress` with the
+        `session_id` every 10 seconds or so, and at a pause. At the end, report `stopped`, then call
+        `DELETE /api/playback/{session}`. After 90 seconds without a word from the player, a stream
+        stops being made, and after 15 minutes the session is forgotten.
+
+        A client plays one thing at a time: starting ends the sessions this account started with the
+        same `client_id`, unless `keep_previous` is set.
+
+        Errors to handle:
+
+        - `400` `bad_request`: this kind of title doesn't play, such as a show or an album
+        - `404` `not_found`: there is no such title or file, it has no file, or its file can't be
+          read
+        - `409` `video_not_converted`: see below
+        - `501` `not_implemented`: the transcoder is too old to read this `.strm` file
+        - `503` `unavailable`: the server already makes as many streams as it may, the transcoder
+          isn't running, or the address in a `.strm` file doesn't answer. Try again later
+
+        The first play of a `.strm` file waits until the server has read what its media is.
+      security: [{session: []}, {app: [play]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaybackRequest'}
+      responses:
+        '200':
+          description: The session, and where its media is.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlaybackInfo'}
+        '409':
+          description: >-
+            The code is `video_not_converted`. This server converts no video, and this player can't
+            play the file's. `message` says why. What the client already plays goes on.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/playback/network:
+    get:
+      operationId: getNetworkMemory
+      tags: [Playback]
+      summary: Get what is known of the player's network
+      description: |
+        For a player that picks the quality itself. It says the highest bitrate to start at on the
+        network the request comes from, and whether to test its speed first.
+
+        The server remembers this for each account, client and network. A limit that playback found
+        lasts 24 hours, and a speed test 7 days. The network's address is kept only as a hash.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: client_id
+          in: query
+          required: true
+          description: >-
+            The `client_id` the player starts playback with, of 1 to 128 characters. Another length
+            answers `400`.
+          schema: {type: string}
+      responses:
+        '200':
+          description: What is known.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkAnswer'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: reportNetwork
+      tags: [Playback]
+      summary: Report the speed of the player's network
+      description: |
+        Send the result of a speed test (`probe_kbps`), or the bitrate that playback turned out to
+        carry (`ceiling_kbps`), never both. Both, neither, or a speed out of range answers `400`.
+      security: [{session: []}, {app: [play]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NetworkReport'}
+      responses:
+        '200':
+          description: What is known now, as `GET` answers it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkAnswer'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/playback/speedtest:
+    get:
+      operationId: runSpeedTest
+      tags: [Playback]
+      summary: Test the speed of the player's network
+      description: |
+        Answers that many bytes of random data, which don't compress, to time as they arrive. Count
+        from the first byte, stop after 2 seconds or at the end, and report the result with
+        `PUT /api/playback/network`: bytes × 8 / seconds / 1000 is kbps.
+
+        An account runs 2 tests at a time, and the next one answers `429`. A test still going after
+        2 minutes is cut off.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: bytes
+          in: query
+          description: >-
+            How many bytes to send: never fewer than 65536 (64 KiB) nor more than 67108864 (64 MiB),
+            whatever it asks for. Anything but a whole number answers `400`.
+          schema: {type: integer, format: int64, default: 33554432}
+      responses:
+        '200':
+          description: The bytes.
+          headers:
+            Content-Length:
+              description: How many bytes there are.
+              schema: {type: integer, format: int64}
+          content:
+            application/octet-stream: {}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/playback/{session}:
+    get:
+      operationId: getPlayback
+      tags: [Playback]
+      summary: Get how a session plays
+      description: |
+        What the transcoder does for the session now, for the player's details.
+
+        Someone else's playback answers `403`, unless an administrator asks with a session. Once the
+        playback is over or forgotten, the answer is `404`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: session
+          in: path
+          required: true
+          description: The `session_id` that `POST /api/playback` answered.
+          schema: {type: string}
+      responses:
+        '200':
+          description: How it plays.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SessionStatus'}
+        '410': {$ref: '#/components/responses/SessionStopped'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: stopPlayback
+      tags: [Playback]
+      summary: End a session
+      description: |
+        The player calls this when it closes, after its last progress report. Any conversion stops,
+        and the session's addresses stop working. A session that was already stopped from elsewhere
+        answers `204` too.
+
+        Someone else's playback answers `403`, unless an administrator asks with a session. To stop
+        another player, with a message for the viewer, use `DELETE /api/sessions/{id}`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: session
+          in: path
+          required: true
+          description: The `session_id` that `POST /api/playback` answered.
+          schema: {type: string}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/playback/{session}/bitrate:
+    put:
+      operationId: setPlaybackBitrate
+      tags: [Playback]
+      summary: Change the bitrate as it plays
+      description: |
+        The video goes on at another bitrate from the segments the player hasn't fetched yet, at the
+        same size and in the same playlist, so the player needs no new stream.
+
+        Only for a session with `live_bitrate`. Any other answers `400`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: session
+          in: path
+          required: true
+          description: The `session_id` that `POST /api/playback` answered.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [max_bitrate]
+              properties:
+                max_bitrate:
+                  type: integer
+                  minimum: 0
+                  description: The bitrate wanted, in kbps.
+              examples:
+                - max_bitrate: 4000
+      responses:
+        '200':
+          description: The bitrate it goes on at.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BitrateAnswer'}
+        '410': {$ref: '#/components/responses/SessionStopped'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/playback/{session}/{file}:
+    get:
+      operationId: getPlaybackFile
+      tags: [Playback]
+      summary: Get a stream's playlist or segment
+      description: |
+        The HLS files of a session that plays a stream. Start at the `url` of
+        `POST /api/playback`: the playlists name everything else, relative to themselves.
+
+        A segment is answered once it is made, so one the player just moved to can take a few
+        seconds.
+
+        `404` means that the session is over, or that it plays its file as it is. When a stream that
+        was playing answers it, start a new session at the current position.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: session
+          in: path
+          required: true
+          description: The `session_id` that `POST /api/playback` answered.
+          schema: {type: string}
+        - name: file
+          in: path
+          required: true
+          description: |
+            - `index.m3u8`: the playlist
+            - `master.m3u8`: the playlist that names the codecs, and the smaller sizes of an
+              `adaptive` stream
+            - `{n}.ts`: segment `n`, in MPEG-TS
+            - `init.mp4` and `{n}.m4s`: the start of an fMP4 stream, and its segment `n`
+            - `v{k}.m3u8`, `v{k}-{n}.ts`, `v{k}-init.mp4` and `v{k}-{n}.m4s`: the same for a smaller
+              size, `k` from 1
+          schema: {type: string}
+      responses:
+        '200':
+          description: The playlist or the segment.
+          content:
+            application/vnd.apple.mpegurl: {}
+            video/mp2t: {}
+            video/mp4: {}
+        '410': {$ref: '#/components/responses/SessionStopped'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/media/{key}/{file}:
+    get:
+      operationId: getKeyedMedia
+      tags: [Playback]
+      summary: Get a session's media with its key
+      description: |
+        The media of a session started with `keyed_urls`, for a player that can't send a header. The
+        key in the path opens it, so no token is needed. It opens this session's media and nothing
+        else.
+
+        The key works as long as the session does. `404` means that the session is over, the account
+        is off, or the app was signed out. Any web page can read these addresses (CORS).
+
+        `503` for a picture subtitle track means that the transcoder isn't running, or is too old to
+        copy it.
+      security: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: The key, as in the `url` of `POST /api/playback`. It starts with `pley_mk_`.
+          schema: {type: string}
+        - name: file
+          in: path
+          required: true
+          description: |
+            - The playlists and segments of a stream, named as in
+              `GET /api/playback/{session}/{file}`
+            - `file.{ext}`: the file of a direct play, with ranges
+            - `previews.bif`: the seek previews as a BIF file. `404` while they are being made
+            - `subtitles-{index}.vtt`: a text subtitle track as WebVTT. A track still being read is
+              waited for, 8 seconds at most
+            - `subtitled-{index}.m3u8`: the stream's playlist with that text track beside it, for a
+              player that only shows subtitles a playlist names. `subtitles-{index}.m3u8` is the
+              track's own playlist, and `subtitles-{index}-{n}.vtt` its segments of 30 seconds
+            - `subtitles-{index}.json`: a PGS track as a list of pictures, and
+              `subtitles-{index}-{start_ms}.png` each picture, as the list's `image` names it
+          schema: {type: string}
+        - name: offset_ms
+          in: query
+          description: >-
+            For a WebVTT track, how much later to show every line, or earlier when negative. More
+            than 600000 (10 minutes) either way counts as 600000.
+          schema: {type: integer, format: int64, default: 0}
+        - name: at
+          in: query
+          description: >-
+            For a PGS track, where the player is, in milliseconds. A track still being copied out of
+            its file comes with the pictures around there first.
+          schema: {type: integer, format: int64}
+        - name: Range
+          in: header
+          description: For `file.{ext}`, the part wanted, such as `bytes=0-1048575`.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The file.
+          headers:
+            X-Pley-Complete:
+              description: >-
+                On subtitles, `0` when the track is still being read and this is what there is so
+                far. Ask again for the rest.
+              schema: {type: string, enum: ["0", "1"]}
+          content:
+            application/vnd.apple.mpegurl: {}
+            application/json:
+              schema: {$ref: '#/components/schemas/PictureCues'}
+            application/octet-stream: {}
+            text/vtt: {}
+            image/png: {}
+            video/*: {}
+            audio/*: {}
+        '206':
+          description: The part of the file that `Range` asks for.
+          headers:
+            Content-Range:
+              description: Which part it is, and the whole length.
+              schema: {type: string}
+          content:
+            application/octet-stream: {}
+            video/*: {}
+            audio/*: {}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '410': {$ref: '#/components/responses/SessionStopped'}
+        '416':
+          description: The range starts past the end of the file. There is no body.
+          headers:
+            Content-Range:
+              description: The file's length, as `bytes */N`.
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/files/{id}/stream:
+    get:
+      operationId: streamFile
+      tags: [Playback]
+      summary: Get a media file as it is
+      description: |
+        The original file, whole or in ranges, to play directly or to download.
+
+        A `.strm` file gives the media its address leads to. That comes without an `ETag`, and
+        answers `404` when nothing plays there and `503` when the address doesn't answer.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: Range
+          in: header
+          description: >-
+            The part wanted, such as `bytes=0-1048575`. Several parts at once answer the whole file.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The whole file. Its `Content-Type` goes by the file's name.
+          headers:
+            Accept-Ranges:
+              description: "`bytes`: ranges work."
+              schema: {type: string}
+            ETag:
+              description: The file's version, for `If-None-Match` and `If-Range`.
+              schema: {type: string}
+          content:
+            video/*: {}
+            audio/*: {}
+            application/octet-stream: {}
+        '206':
+          description: The part that `Range` asks for.
+          headers:
+            Content-Range:
+              description: Which part it is, and the whole length.
+              schema: {type: string}
+          content:
+            video/*: {}
+            audio/*: {}
+            application/octet-stream: {}
+        '304': {$ref: '#/components/responses/NotModified'}
+        '416':
+          description: The range starts past the end of the file. There is no body.
+          headers:
+            Content-Range:
+              description: The file's length, as `bytes */N`.
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/strm/{key}/{name}:
+    get:
+      operationId: relayStrm
+      tags: [Playback]
+      summary: Relay the media of a .strm file to the transcoder
+      description: |
+        For the server's own transcoder, which reads the media of a `.strm` file here. The key in
+        the path opens it, and only the server gives it out. Anyone else gets `404`, and so does
+        everyone when `.strm` files are turned off. Apps use `GET /api/files/{id}/stream`.
+      security: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: The key the server gave the transcoder.
+          schema: {type: string}
+        - name: name
+          in: path
+          required: true
+          description: A name with the media's extension, which says what it is.
+          schema: {type: string}
+        - name: Range
+          in: header
+          description: The part wanted, such as `bytes=0-1048575`.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The whole media.
+          content:
+            application/octet-stream: {}
+        '206':
+          description: The part that `Range` asks for.
+          headers:
+            Content-Range:
+              description: Which part it is, and the whole length.
+              schema: {type: string}
+          content:
+            application/octet-stream: {}
+        '416':
+          description: The range starts past the end of the media. There is no body.
+          headers:
+            Content-Range:
+              description: The media's length, as `bytes */N`, when it is known.
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/conversions:
+    post:
+      operationId: startConversion
+      tags: [Downloads]
+      summary: Get a title ready to download
+      description: |
+        For a device that keeps a title to play away from the server. The body is the one of
+        `POST /api/playback`, for a movie, an episode or an extra. Any other kind answers `400`. What
+        only concerns playing, such as `start_ms`, `client_id` and `controls`, changes nothing.
+
+        When the player plays the file as it is, the answer is `direct`, and `url` is the original.
+        Otherwise the server makes one file: Matroska, or MP4 for a player whose `containers` have
+        `mp4` and not `mkv`. Ask `GET /api/conversions/{id}` every few seconds until it is `done`,
+        then fetch `url`.
+
+        One file is made at a time. The same request from anyone gets the same conversion, or the
+        file it made, which is kept for a week after its last download. A failed one is tried again.
+        A conversion nobody asks about for an hour while it waits is dropped.
+
+        Errors to handle: `409` as for playing, `501` when the transcoder is too old to make the
+        file, and `503` when it isn't running or the file can't be read now.
+      security: [{session: []}, {app: [play]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaybackRequest'}
+      responses:
+        '200':
+          description: The conversion, or the original.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DownloadInfo'}
+        '409':
+          description: >-
+            The code is `video_not_converted`. This server converts no video, and this player can't
+            play the file's. `message` says why.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/conversions/{id}:
+    get:
+      operationId: getConversion
+      tags: [Downloads]
+      summary: Get how far a conversion is
+      description: |
+        `404` means that nobody asked for it since the server started, or that the account may not
+        see its title. Send `POST /api/conversions` again.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The conversion's `id`, which is text.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The conversion.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DownloadInfo'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: cancelConversion
+      tags: [Downloads]
+      summary: Give up a conversion
+      description: |
+        The conversion stops once everyone who asked for it gave it up, or when an administrator
+        does. A file that is already made stays for whoever asks next.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The conversion's `id`, which is text.
+          schema: {type: string}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/conversions/{id}/file:
+    get:
+      operationId: getConversionFile
+      tags: [Downloads]
+      summary: Download a converted file
+      description: |
+        The whole file, once the conversion is `done`, and `404` before. A download that was cut
+        short goes on with `Range`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The conversion's `id`, which is text.
+          schema: {type: string}
+        - name: Range
+          in: header
+          description: The part wanted, such as `bytes=1048576-`.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The whole file.
+          headers:
+            Content-Length:
+              description: The file's size in bytes.
+              schema: {type: integer, format: int64}
+          content:
+            video/x-matroska: {}
+            video/mp4: {}
+        '206':
+          description: The part that `Range` asks for.
+          headers:
+            Content-Range:
+              description: Which part it is, and the whole length.
+              schema: {type: string}
+          content:
+            video/x-matroska: {}
+            video/mp4: {}
+        '416':
+          description: The range starts past the end of the file. There is no body.
+          headers:
+            Content-Range:
+              description: The file's length, as `bytes */N`.
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/files/{id}/subtitles/{file}:
+    get:
+      operationId: getFileSubtitles
+      tags: [Playback]
+      summary: Get a subtitle track
+      description: |
+        A subtitle track by itself, from the file, next to it or added. The first request of a track
+        inside a file takes it out, which can take minutes for a big file on a network share. The
+        answer then has what was read so far, with `X-Pley-Complete: 0`: ask again for the rest.
+
+        While the answer for a `.mks` says `0`, send `at` with each request and ask again after a
+        seek. Once it says `1`, fetch all of it once more, as what came before may not be its start.
+
+        `.mks` and `.sup` answer `404` for a track of another kind. `.vtt` answers `400` for a
+        picture track in the file. A picture track answers `503` when the transcoder isn't running,
+        or is too old to copy it.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: file
+          in: path
+          required: true
+          description: |
+            The track's `index` with one of these extensions:
+
+            - `{index}.vtt`: a text track as WebVTT
+            - `{index}.mks`: a picture track (PGS, VobSub or DVB) in a Matroska file
+            - `{index}.sup`: a PGS track as a `.sup` file. A track still being read is waited for, 8
+              seconds at most
+          schema: {type: string}
+        - name: offset_ms
+          in: query
+          description: >-
+            For `.vtt`, how much later to show every line, or earlier when negative. More than
+            600000 (10 minutes) either way counts as 600000.
+          schema: {type: integer, format: int64, default: 0}
+        - name: at
+          in: query
+          description: >-
+            For `.mks`, where the player is, in milliseconds. The pictures around there come first,
+            and the answer can wait 12 seconds for them.
+          schema: {type: integer, format: int64}
+        - name: Range
+          in: header
+          description: For `.mks` and `.sup`, the part wanted, such as `bytes=1048576-`.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The track, or what there is of it so far.
+          headers:
+            X-Pley-Complete:
+              description: >-
+                `0` when this is only what was read so far. Without the header, the track is whole: a
+                `.vtt`, or a `.sup` file that lies next to the media.
+              schema: {type: string, enum: ["0", "1"]}
+          content:
+            text/vtt: {}
+            video/x-matroska: {}
+            application/octet-stream: {}
+        '206':
+          description: The part that `Range` asks for.
+          headers:
+            Content-Range:
+              description: Which part it is, and the whole length, `*` while the track isn't whole.
+              schema: {type: string}
+            X-Pley-Complete:
+              description: "`0` while the track isn't whole."
+              schema: {type: string, enum: ["0", "1"]}
+          content:
+            video/x-matroska: {}
+            application/octet-stream: {}
+        '416':
+          description: >-
+            The range starts past the end of what there is. There is no body. When the length isn't
+            the one of the file you have, fetch all of it again.
+          headers:
+            Content-Range:
+              description: The length there is now, as `bytes */N`.
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/files/{id}/trickplay:
+    get:
+      operationId: getSeekPreviews
+      tags: [Playback]
+      summary: Get a file's seek previews
+      description: |
+        The small pictures shown over the seek bar, laid out on sheets.
+
+        `404` while they are being made. Asking puts the file in line for them, so ask again another
+        time. A `.strm` file never gets any.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: How the previews are laid out.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SeekPreviews'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/files/{id}/trickplay/{sheet}:
+    get:
+      operationId: getSeekPreviewSheet
+      tags: [Playback]
+      summary: Get a sheet of seek previews
+      description: |
+        Previews go left to right, then top to bottom. Preview `k` is on sheet
+        `k / (columns × rows)`, in column `k % columns` and row `k / columns` of that sheet, and
+        shows the video at `k × interval_ms`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: sheet
+          in: path
+          required: true
+          description: "`{n}.jpg`, with `n` from 0 to one less than `sheets`."
+          schema: {type: string}
+        - name: v
+          in: query
+          description: >-
+            The `id` of the previews. The answer may be kept for a year, so send it to get other
+            sheets when the previews are made again.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The sheet.
+          content:
+            image/jpeg: {}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/files/{id}/chapters/{image}:
+    get:
+      operationId: getChapterImage
+      tags: [Playback]
+      summary: Get a chapter's picture
+      description: |
+        Use the `thumb_url` of the file's chapters. It is cut from the seek previews, so it answers
+        `404` until the file has them. The answer may be kept for a year.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: image
+          in: path
+          required: true
+          description: "`{n}.jpg`, with `n` from 0, in the file's own order."
+          schema: {type: string}
+        - name: v
+          in: query
+          description: The version of the previews, as `thumb_url` has it.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The picture.
+          content:
+            image/jpeg: {}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    PlaybackRequest:
+      type: object
+      description: >-
+        What to play, on what. Only `item_id` is needed, but without `caps` nothing plays as it is.
+      required: [item_id]
+      properties:
+        item_id:
+          type: integer
+          format: int64
+          description: The movie, episode, track, audiobook's part or extra.
+        file_id:
+          type: [integer, "null"]
+          format: int64
+          description: Which of its files. Without it, the first.
+        audio_index:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The audio track, by its stream `index`. Send it only when the person picked one. Without
+            it, the server goes by the person's languages and what the player plays best, and the
+            answer says which it is.
+        subtitle_index:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            Picture subtitles to draw into the video, by their stream `index`, which converts it.
+            Not for text subtitles, nor for a player that draws the pictures itself.
+        max_bitrate:
+          type: [integer, "null"]
+          minimum: 0
+          description: The highest bitrate, in kbps. Without it, the original quality.
+        max_height:
+          type: [integer, "null"]
+          minimum: 0
+          description: The most lines, such as 1080, 720 or 480. Without it, the original's.
+        start_ms:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            Where the player starts. The server gets a stream ready there first. The playlist still
+            covers the whole title, so the player seeks to it.
+        caps: {$ref: '#/components/schemas/PlayerCapabilities'}
+        mode:
+          type: string
+          enum: [auto, direct, remux, transcode]
+          default: auto
+          description: |
+            - `auto`: the file as it is if the player can, else a stream with as little converted as
+              possible
+            - `direct`: the file as it is, whatever `caps` says
+            - `remux`: a stream, with the video copied if the player can play it
+            - `transcode`: a stream, with the video converted
+        client_id:
+          type: [string, "null"]
+          description: >-
+            What tells this player from the account's others, such as an id kept on the device. Of 1
+            to 128 characters, else it is ignored.
+        keep_previous:
+          type: boolean
+          default: false
+          description: >-
+            Whether the client's other sessions go on. For a player that starts the next stream
+            before it leaves the one it plays, and then ends that itself.
+        ahead:
+          type: boolean
+          default: false
+          description: >-
+            With `keep_previous`, says that this plays after what plays now, such as music's next
+            track. It isn't listed as playing until its first progress report.
+        keyed_urls:
+          type: boolean
+          default: false
+          description: >-
+            Whether `url` carries a key of its own, for a player that can't send a header with its
+            media requests.
+        controls:
+          type: array
+          items: {$ref: '#/components/schemas/Control'}
+          default: []
+          description: >-
+            The remote control commands this player obeys. Listen for `player_command` on
+            `GET /api/events` to get them. Ones the server doesn't know are left out.
+        device_name:
+          type: [string, "null"]
+          description: >-
+            What remotes and the dashboard call this device, cut to 64 characters. Without it, a
+            name made from the `User-Agent`.
+        device_kind:
+          description: >-
+            What kind of device this is. Without it, or with one the server doesn't know, the server
+            goes by the app.
+          oneOf:
+            - $ref: '#/components/schemas/DeviceKind'
+            - type: "null"
+        fallback_reason:
+          type: [string, "null"]
+          enum: [unplayable, audio_unplayable, not_smooth, seek_refused, null]
+          description: >-
+            Why the player asks again after its last session failed. It is only for the server's
+            log.
+        player_error:
+          type: [string, "null"]
+          description: >-
+            The player's own name for that failure, such as `PLAYER_ERROR_NOT_SUPPORTED_FILE`. It is
+            only for the server's log, and is left out unless it is at most 64 letters, digits and
+            `_`.
+      examples:
+        - item_id: 512
+          start_ms: 90000
+          client_id: living-room-tv
+          device_name: Living room TV
+          device_kind: tv
+          controls: [play, pause, seek]
+          caps:
+            containers: [mp4, mkv]
+            video_codecs: [h264, hevc]
+            audio_codecs: [aac, ac3]
+            hdr: true
+    PlayerCapabilities:
+      type: object
+      description: |
+        What the player plays by itself. What it doesn't name is converted.
+
+        The first five fields are enough for a simple player. With `caps_version: 2`, the server
+        goes by the fields after it, and falls back to the simple ones for what they leave out.
+        `containers` counts in both.
+
+        Codecs go by ffprobe's names, such as `h264`, `hevc`, `eac3` and `hdmv_pgs_subtitle`. Pley
+        shows the same names for a file's streams.
+      properties:
+        containers:
+          type: array
+          items: {type: string}
+          default: []
+          description: File types it opens, by extension, such as `mp4`, `mkv` and `m4a`.
+        video_codecs:
+          type: array
+          items: {type: string}
+          default: []
+          description: Video codecs it decodes.
+        audio_codecs:
+          type: array
+          items: {type: string}
+          default: []
+          description: Audio codecs it decodes.
+        hdr:
+          type: boolean
+          default: false
+          description: >-
+            Whether HDR10 and HLG show well. Without it, HDR video is converted to SDR.
+        dolby_vision:
+          type: boolean
+          default: false
+          description: Whether it decodes Dolby Vision, which profile 5 needs.
+        caps_version:
+          type: [integer, "null"]
+          description: "`2` for the fields that follow. Without it, most of them change nothing."
+        video:
+          type: [array, "null"]
+          items: {$ref: '#/components/schemas/VideoDecoder'}
+          description: Every video decoder. A video plays when one of them takes it.
+        hdr_types:
+          type: [array, "null"]
+          items: {type: string, enum: [hdr10, hdr10plus, hlg, dolby_vision]}
+          description: The HDR formats that the screen shows and the player can send it.
+        dolby_vision_profiles:
+          type: [array, "null"]
+          items: {$ref: '#/components/schemas/DolbyVisionDecoder'}
+          description: >-
+            The Dolby Vision profiles it decodes. They count only with `dolby_vision` in
+            `hdr_types`.
+        dolby_vision_hdr10plus:
+          type: boolean
+          default: false
+          description: >-
+            Whether it plays video with both Dolby Vision and HDR10+. Without it, the HDR10+ is
+            taken out, as many devices show such video black.
+        audio_decode:
+          type: [array, "null"]
+          items: {type: string}
+          description: Audio codecs the device decodes.
+        audio_decode_channels:
+          type: [object, "null"]
+          additionalProperties: {type: integer, minimum: 0}
+          description: >-
+            For codecs it decodes with few channels only, the most it takes, such as `{"aac": 2}`.
+        audio_passthrough:
+          type: [array, "null"]
+          items: {type: string}
+          description: Audio codecs it sends as they are to a receiver or a TV.
+        audio_convert:
+          type: [array, "null"]
+          items: {type: string}
+          description: >-
+            The codecs sound may be converted to. Without it, any that it plays. AAC is always one.
+        audio_channels:
+          type: [integer, "null"]
+          minimum: 0
+          description: "The most channels that the output takes: 2, 6 or 8."
+        subtitle_codecs:
+          type: [array, "null"]
+          items: {type: string}
+          description: Subtitle codecs it shows itself, pictures included.
+        picture_subtitles_sideload:
+          type: [boolean, "null"]
+          description: >-
+            Whether it shows picture subtitles from `GET /api/files/{id}/subtitles/{file}` beside a
+            stream. Without it, they are drawn into the video. It counts without `caps_version` too.
+        picture_subtitles_sideload_codecs:
+          type: [array, "null"]
+          items: {type: string}
+          description: Which picture codecs it shows so. Without it, those in `subtitle_codecs`.
+        audio_track_switching:
+          type: [boolean, "null"]
+          description: Whether it changes a file's audio track itself.
+        hls:
+          description: What it takes of HLS.
+          oneOf:
+            - $ref: '#/components/schemas/HlsCapabilities'
+            - type: "null"
+        display:
+          description: The screen.
+          oneOf:
+            - type: object
+              properties:
+                width: {type: integer, format: int64, default: 0, description: In pixels.}
+                height: {type: integer, format: int64, default: 0, description: In pixels.}
+                refresh_rates:
+                  type: array
+                  items: {type: number}
+                  default: []
+                  description: The rates it can show, in Hz.
+            - type: "null"
+        device:
+          description: The device.
+          oneOf:
+            - type: object
+              properties:
+                form:
+                  type: string
+                  enum: [phone, tablet, tv, desktop, unknown]
+                  description: What it is.
+                tier:
+                  type: [string, "null"]
+                  enum: [low, mid, high, null]
+                  description: How fast it is.
+                fire_tv:
+                  type: boolean
+                  default: false
+                  description: Whether it is a Fire TV.
+                model:
+                  type: [string, "null"]
+                  description: Its model name.
+            - type: "null"
+    VideoDecoder:
+      type: object
+      description: A video decoder. A limit left out isn't checked.
+      properties:
+        codec:
+          type: string
+          description: The codec, such as `hevc`.
+        hardware:
+          type: boolean
+          default: false
+          description: Whether it is a hardware decoder.
+        profiles:
+          type: array
+          items: {type: string}
+          default: []
+          description: The profiles it decodes, by ffprobe's names, such as `Main 10`.
+        max_width: {type: [integer, "null"], format: int64, description: In pixels.}
+        max_height: {type: [integer, "null"], format: int64, description: In pixels.}
+        max_fps: {type: [number, "null"], description: Frames per second.}
+        max_bit_depth: {type: [integer, "null"], format: int64, description: Such as 8 or 10.}
+        max_level:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The highest level, in ffprobe's numbers: 153 for HEVC 5.1, and 51 for H.264 5.1.
+    DolbyVisionDecoder:
+      type: object
+      description: A Dolby Vision profile that the player decodes.
+      properties:
+        profile: {type: integer, format: int64, description: Such as 5 or 8.}
+        max_level:
+          type: [integer, "null"]
+          format: int64
+          description: The highest Dolby Vision level. Without it, any.
+    HlsCapabilities:
+      type: object
+      description: What the player takes of HLS.
+      properties:
+        master_playlist:
+          type: boolean
+          default: false
+          description: >-
+            Whether it reads multivariant playlists, which a stream with Dolby Vision needs.
+        segments:
+          type: array
+          items: {type: string, enum: [ts, fmp4]}
+          default: []
+          description: >-
+            The segments it takes, the ones it prefers first. fMP4 comes only when it is before
+            `ts`, or there is no `ts`.
+        variants:
+          type: boolean
+          default: false
+          description: >-
+            Whether it moves between a stream's sizes itself, as its connection allows. Converted
+            video then comes in several. It counts without `caps_version` too.
+    Control:
+      type: string
+      enum: [play, pause, seek, skip, next, previous, audio, subtitles, quality, volume]
+      description: >-
+        A remote control command: to a place (`seek`), forward or back by so much (`skip`), to the
+        next or previous title, or to change the audio track, the subtitles, the quality or the
+        volume.
+    DeviceKind:
+      type: string
+      enum: [tv, phone, tablet, computer, browser, other]
+      description: What kind of device a player is on.
+    PlaybackInfo:
+      type: object
+      description: How a title plays, and where its media is.
+      required:
+        - session_id
+        - method
+        - url
+        - hls
+        - file_id
+        - duration_ms
+        - audio_index
+        - subtitle_index
+        - burn_subtitles
+        - audio_converted
+        - subtitles
+        - reasons
+        - reason
+        - auto_quality
+        - video_range
+        - adaptive
+        - live_bitrate
+        - pts_offset_ms
+      properties:
+        session_id:
+          type: string
+          description: The session, for progress reports and for the operations with `{session}`.
+        method: {$ref: '#/components/schemas/PlaybackMethod'}
+        url:
+          type: string
+          description: >-
+            What to play, relative to the server: the file, or the stream's playlist.
+        hls:
+          type: boolean
+          description: Whether `url` is an HLS playlist.
+        file_id: {type: integer, format: int64, description: The file that plays.}
+        duration_ms: {type: integer, format: int64, description: The title's length.}
+        audio_index:
+          type: [integer, "null"]
+          format: int64
+          description: The audio track that plays, by its stream `index`.
+        subtitle_index:
+          type: [integer, "null"]
+          format: int64
+          description: The subtitles drawn into the video, by their stream `index`.
+        burn_subtitles:
+          type: boolean
+          description: Whether subtitles are drawn into the video.
+        audio_converted:
+          type: boolean
+          description: Whether the sound is converted, which it can be in a `remux` too.
+        subtitles:
+          type: array
+          items: {$ref: '#/components/schemas/SubtitleTrack'}
+          description: Every subtitle track of the file, for the player to show itself.
+        reasons:
+          type: array
+          items: {type: string}
+          description: Why the file doesn't play as it is, a short English sentence each.
+        reason:
+          type: [string, "null"]
+          description: The same in one line.
+        auto_quality:
+          type: [string, "null"]
+          enum: [30m, 20m, 15m, 12m, 8m, 4m, 2m, null]
+          description: >-
+            When the original's video is converted, the quality closest to what comes, as the
+            players' Quality menu names them. `null` when a quality was asked for.
+        video_range:
+          type: [string, "null"]
+          description: >-
+            What the screen gets of HDR video, in English for the player's details, such as
+            `Dolby Vision P8.1` or `SDR (tone-mapped)`. `null` for SDR video.
+        adaptive:
+          type: boolean
+          description: Whether the stream comes in several sizes that the player moves between.
+        live_bitrate:
+          type: boolean
+          description: Whether `PUT /api/playback/{session}/bitrate` works for this session.
+        original_only:
+          type: boolean
+          description: >-
+            `true` when the server converts no video, so there is no quality to pick but the
+            original. Left out otherwise.
+        pts_offset_ms:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            How far the stream's timestamps run ahead of the file's: 1400 for MPEG-TS and 0 for
+            fMP4. A player that draws subtitles by the timestamp of a frame takes it off. `null` for
+            a direct play.
+      examples:
+        - session_id: 0f8b7c1e5d2a4b9c
+          method: remux
+          url: /api/playback/0f8b7c1e5d2a4b9c/index.m3u8
+          hls: true
+          file_id: 731
+          duration_ms: 5820000
+          audio_index: 1
+          subtitle_index: null
+          burn_subtitles: false
+          audio_converted: true
+          subtitles:
+            - index: 2
+              codec: subrip
+              language: eng
+              title: null
+              default: false
+              forced: false
+              external: false
+              text_based: true
+              url: /api/files/731/subtitles/2.vtt
+              added: false
+          reasons: [DTS audio not supported.]
+          reason: DTS audio not supported.
+          auto_quality: null
+          video_range: null
+          adaptive: false
+          live_bitrate: false
+          pts_offset_ms: 1400
+    PlaybackMethod:
+      type: string
+      enum: [direct, remux, transcode]
+      description: >-
+        How a title plays: the file as it is, a stream with the video copied, or a stream with the
+        video converted. Music whose sound is converted is `transcode` too.
+    NetworkAnswer:
+      type: object
+      description: What is known of the network that the request came from.
+      required: [local, ceiling_kbps, source, since, probe]
+      properties:
+        local:
+          type: boolean
+          description: Whether it is the server's own network. It needs no speed test.
+        ceiling_kbps:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The highest bitrate to start at, in kbps. After a speed test, it is 70 % of what the
+            test measured. `null` when no limit is known.
+        source:
+          type: [string, "null"]
+          enum: [playback, probe, null]
+          description: What set the limit, playback or a speed test. `null` when there is none.
+        since:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            When it was set, in Unix milliseconds, unlike the API's other times. `null` when there
+            is no limit.
+        probe:
+          type: boolean
+          description: Whether to run a speed test before picking a quality.
+      examples:
+        - local: false
+          ceiling_kbps: 36400
+          source: probe
+          since: 1766650000000
+          probe: false
+    NetworkReport:
+      type: object
+      description: >-
+        What the client found. Send either `probe_kbps` or `ceiling_kbps`. A `ceiling_kbps` of
+        `null` counts as sent.
+      required: [client_id]
+      properties:
+        client_id:
+          type: string
+          description: The `client_id` the player starts playback with, of 1 to 128 characters.
+        probe_kbps:
+          type: number
+          minimum: 1
+          maximum: 10000000
+          description: The speed that a test measured, in kbps.
+        probe_complete:
+          type: boolean
+          default: false
+          description: >-
+            Whether the whole test arrived in its 2 seconds. The network is then fast enough, and the
+            test sets no limit.
+        ceiling_kbps:
+          type: [number, "null"]
+          minimum: 1
+          maximum: 10000000
+          description: >-
+            The highest bitrate to start at from now on, in kbps. `null` forgets the limit, and no
+            speed test is asked for in the next 7 days.
+      examples:
+        - client_id: living-room-tv
+          probe_kbps: 52000
+          probe_complete: false
+        - client_id: living-room-tv
+          ceiling_kbps: null
+    SessionStatus:
+      type: object
+      description: How a session plays now.
+      required: [session_id, method, transcode]
+      properties:
+        session_id: {type: string}
+        method: {$ref: '#/components/schemas/PlaybackMethod'}
+        transcode:
+          description: >-
+            What the transcoder does. `null` for a direct play, or when the transcoder doesn't
+            answer.
+          oneOf:
+            - $ref: '#/components/schemas/TranscodeInfo'
+            - type: "null"
+      examples:
+        - session_id: 0f8b7c1e5d2a4b9c
+          method: transcode
+          transcode:
+            job_id: 7d1e9a40
+            state: running
+            video: transcode
+            audio: copy
+            video_in: HEVC 3840×2160 HDR10
+            video_out: H.264 1920×1080
+            audio_in: AAC 2.0
+            audio_out: AAC 2.0
+            encoder: h264_nvenc
+            preset: null
+            decoder: cuda
+            pipeline: gpu
+            tonemap: tonemap_cuda
+            tonemap_quality: null
+            dolby_vision: null
+            hdr10plus_stripped: false
+            subtitle_burn: false
+            speed: 6.2
+            fps: 148.7
+            transcoded_ms: 366000
+            segments_ready: 61
+            segments_total: 970
+            bitrate_out: 12000000
+            last_error: null
+            rendition: 0
+            variants: 0
+    TranscodeInfo:
+      type: object
+      description: What the transcoder does for a stream. The texts are for people to read.
+      required:
+        - job_id
+        - state
+        - video
+        - audio
+        - video_in
+        - video_out
+        - audio_in
+        - audio_out
+        - encoder
+        - preset
+        - decoder
+        - pipeline
+        - tonemap
+        - tonemap_quality
+        - dolby_vision
+        - hdr10plus_stripped
+        - subtitle_burn
+        - speed
+        - fps
+        - transcoded_ms
+        - segments_ready
+        - segments_total
+        - bitrate_out
+        - last_error
+        - rendition
+        - variants
+      properties:
+        job_id: {type: string, description: The transcoder's own id for it.}
+        state: {$ref: '#/components/schemas/JobState'}
+        video:
+          type: string
+          enum: [copy, transcode, none]
+          description: Whether the video is copied or converted, or there is none.
+        audio:
+          type: string
+          enum: [copy, transcode, none]
+          description: Whether the sound is copied or converted, or there is none.
+        video_in: {type: [string, "null"], description: The file's video.}
+        video_out: {type: [string, "null"], description: The stream's video.}
+        audio_in: {type: [string, "null"], description: The file's sound.}
+        audio_out: {type: [string, "null"], description: The stream's sound.}
+        encoder:
+          type: [string, "null"]
+          description: FFmpeg's video encoder, such as `h264_nvenc`.
+        preset:
+          type: [string, "null"]
+          description: The software encoder's preset now. The server changes it to keep up.
+        decoder: {type: [string, "null"], description: What decodes the video.}
+        pipeline:
+          type: [string, "null"]
+          description: >-
+            Where the video is converted: `gpu`, `cpu`, `hybrid` for both, or `copy` when it isn't.
+        tonemap:
+          type: [string, "null"]
+          description: The FFmpeg filter that turns HDR into SDR, or `null` when none does.
+        tonemap_quality:
+          type: [string, "null"]
+          description: >-
+            How much work the `libplacebo` filter does now: `high`, `balanced` or `fast`. `null` for
+            the others.
+        dolby_vision:
+          type: [string, "null"]
+          description: >-
+            What becomes of Dolby Vision in a copied video: `kept` or `converted to 8.1`.
+        hdr10plus_stripped: {type: boolean, description: Whether the HDR10+ is taken out.}
+        subtitle_burn: {type: boolean, description: Whether subtitles are drawn into the video.}
+        speed:
+          type: [number, "null"]
+          description: How fast it goes. 1 is as fast as the title plays.
+        fps: {type: [number, "null"], description: Frames made per second.}
+        transcoded_ms:
+          type: integer
+          format: int64
+          description: How far into the title the stream is made.
+        segments_ready: {type: integer, description: How many segments are made.}
+        segments_total: {type: integer, description: How many segments the title has.}
+        bitrate_out:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The bitrate it aims for, sound included, in bits per second. `null` when the video is
+            copied.
+        last_error:
+          type: [string, "null"]
+          description: Why it failed. Only administrators get the details.
+        rendition:
+          type: integer
+          description: >-
+            Which size the player takes now of an `adaptive` stream, 0 for the largest. The rest of
+            this is about that size.
+        variants:
+          type: integer
+          description: How many smaller sizes the stream has, 0 when it isn't `adaptive`.
+    JobState:
+      type: string
+      enum: [starting, running, idle, finished, failed]
+      description: >-
+        What a conversion does now. `idle` means that it is far enough ahead of the player, and
+        waits. `finished` means that the whole title is made.
+    BitrateAnswer:
+      type: object
+      description: The bitrate a session goes on at.
+      required: [bitrate]
+      properties:
+        bitrate:
+          type: integer
+          description: >-
+            In kbps. It is never more than the session started with, and never less than 1000 unless
+            the session started lower.
+      examples:
+        - bitrate: 4000
+    PictureCues:
+      type: object
+      description: A PGS subtitle track as pictures, in order of time and never two at once.
+      required: [complete, width, height, cues]
+      properties:
+        complete:
+          type: boolean
+          description: Whether the whole track is here. If not, ask again for the rest.
+        width: {type: integer, description: The width of the plane the pictures are placed on.}
+        height: {type: integer, description: The height of that plane.}
+        cues:
+          type: array
+          items: {$ref: '#/components/schemas/PictureCue'}
+      examples:
+        - complete: true
+          width: 1920
+          height: 1080
+          cues:
+            - start_ms: 61500
+              end_ms: 63900
+              x: 710
+              y: 930
+              width: 500
+              height: 64
+              image: subtitles-3-61500.png?at=0
+    PictureCue:
+      type: object
+      description: One picture of a subtitle track, and when and where it shows.
+      required: [start_ms, end_ms, x, y, width, height, image]
+      properties:
+        start_ms: {type: integer, format: int64, description: When it appears.}
+        end_ms: {type: integer, format: int64, description: When it goes.}
+        x: {type: integer, description: Its left edge on the plane.}
+        y: {type: integer, description: Its top edge on the plane.}
+        width: {type: integer}
+        height: {type: integer}
+        image:
+          type: string
+          description: The address of the picture, relative to the list's.
+    DownloadInfo:
+      type: object
+      description: A file to download, or the conversion that makes it.
+      required: [id, state, progress, size, error, url]
+      properties:
+        id:
+          type: [string, "null"]
+          description: The conversion. `null` for the original.
+        state:
+          type: string
+          enum: [direct, queued, running, done, failed]
+          description: >-
+            `direct` for the original, which is ready. A converted file is ready when it is `done`.
+        progress:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: How far it is, from 0 to 1.
+        size:
+          type: [integer, "null"]
+          format: int64
+          description: The file's size in bytes. `null` until a converted file is done.
+        error:
+          type: [string, "null"]
+          description: >-
+            Why it failed. Only administrators signed in with a session get it. It is `null` for
+            everyone else and for apps.
+        url:
+          type: string
+          description: Where to download it, relative to the server.
+      examples:
+        - id: 5c02e1a97b
+          state: running
+          progress: 0.42
+          size: null
+          error: null
+          url: /api/conversions/5c02e1a97b/file
+    SeekPreviews:
+      type: object
+      description: How a file's seek previews are laid out on their sheets.
+      required: [id, interval_ms, width, height, columns, rows, count, sheets, version]
+      properties:
+        id:
+          type: string
+          description: These previews, to send as `v` with their sheets.
+        interval_ms:
+          type: integer
+          format: int64
+          description: The time from one preview to the next.
+        width: {type: integer, description: "One preview's width, in pixels."}
+        height: {type: integer, description: "One preview's height, in pixels."}
+        columns: {type: integer, description: How many are side by side on a sheet.}
+        rows: {type: integer, description: How many rows a full sheet has.}
+        count: {type: integer, description: How many previews there are.}
+        sheets: {type: integer, description: How many sheets there are.}
+        version:
+          type: integer
+          description: How they were made. It goes up when Pley makes them another way.
+      examples:
+        - id: 9e3b6d
+          interval_ms: 10000
+          width: 320
+          height: 180
+          columns: 10
+          rows: 10
+          count: 582
+          sheets: 6
+          version: 3

@@ -38,6 +38,8 @@ export interface Settings {
   streamSurround: boolean;
   /** Which of the TV's players plays videos: picked for each (`auto`), or always AVPlay. */
   player: PlayerChoice;
+  /** AVPlay starts on a short buffer, and on its own where that stalls; off, always on its own. */
+  automaticBuffer: boolean;
   /** How dates are written, apart from the language: Automatic until one is picked. */
   dateFormat: DateFormat;
   /** A 24- or 12-hour clock, apart from the TV's: Automatic (the TV's) until one is picked. */
@@ -57,6 +59,7 @@ const DEFAULT_SETTINGS: Settings = {
   passthroughDts: false,
   streamSurround: true,
   player: "auto",
+  automaticBuffer: false,
   dateFormat: "auto",
   timeFormat: "auto",
 };

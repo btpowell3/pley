@@ -1,0 +1,656 @@
+# Accounts, invitations, and the rating systems and labels their limits are picked from.
+paths:
+  /api/users:
+    get:
+      operationId: listUsers
+      tags: [Users]
+      summary: List every account and profile
+      security: [{session: [admin]}, {app: [server]}]
+      responses:
+        '200':
+          description: >-
+            The accounts, managed ones last, each part by name. These have the fields for
+            administrators.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/User'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createUser
+      tags: [Users]
+      summary: Make an account or a profile
+      description: >-
+        An account has a password. A managed profile, such as a child's, has none, and is reached by
+        switching to it. A username that is taken answers `409`. An app can't make an administrator,
+        and gets `403`.
+      security: [{session: [admin]}, {app: [server]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewUser'}
+      responses:
+        '201':
+          description: The new account.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/users/{id}:
+    patch:
+      operationId: updateUser
+      tags: [Users]
+      summary: Change an account
+      description: |
+        Changes the fields sent and leaves the others. If one is refused, nothing changes. Its
+        devices hear of a change to what it may see, with a `libraries_changed` event.
+
+        Some changes answer `400`:
+
+        - your own password or PIN, which `PUT /api/auth/password` and `PUT /api/me/pin` change
+        - disabling your own account
+        - taking the role from the last administrator, or disabling them
+
+        An app gets `403` when it changes another administrator's account or makes an administrator,
+        and `400` when it changes your own name or role.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserUpdate'}
+      responses:
+        '200':
+          description: The account as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteUser
+      tags: [Users]
+      summary: Delete an account
+      description: >-
+        Its history, playlists and sign-ins go with it. A request that someone else follows goes to
+        whoever followed it first. You can't delete your own account or the last administrator's
+        (`400`), and an app can't delete an administrator's (`403`).
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/users/{id}/avatar:
+    get:
+      operationId: getUserAvatar
+      tags: [Users]
+      summary: Get an account's picture
+      description: >-
+        A square of 256 pixels. An app sees the pictures of its own household and of people in the
+        requests it may read, and one that manages the server sees everyone's. The answer is `404`
+        for any other account, as for one without a picture.
+      security: [{session: []}, {app: []}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: v
+          in: query
+          description: >-
+            The picture's version, as `avatar_url` has it. It makes a new picture a new address,
+            since any answer may be kept for a year.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The picture.
+          content:
+            image/jpeg: {}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/users/{id}/devices:
+    get:
+      operationId: listUserDevices
+      tags: [Users]
+      summary: List where an account is signed in
+      description: >-
+        Its sessions. Its apps are in `GET /api/users/{id}/apps`. An app can't list your own, and
+        gets `400`.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The devices, the last one seen first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Device'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: signOutUserEverywhere
+      tags: [Users]
+      summary: Sign an account out everywhere
+      description: >-
+        Ends its sessions, every app that acts as it or that it allowed, and its tokens for other
+        apps. Your own account answers `400`. An app gets `403` for another administrator's.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/users/{id}/apps:
+    get:
+      operationId: listUserApps
+      tags: [Users]
+      summary: List the apps that use an account
+      description: >-
+        The apps that act as this profile, and those it allowed that act as another now. An app
+        can't list your own, and gets `400`.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The apps, the last one used first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/AppGrant'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/users/{id}/apps/{grant}:
+    delete:
+      operationId: signOutUserApp
+      tags: [Users]
+      summary: Sign one of an account's apps out
+      description: >-
+        Its tokens stop working at once. An app can't sign out your own apps (`400`) or another
+        administrator's (`403`).
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: grant
+          in: path
+          required: true
+          description: The app's `id` in `GET /api/users/{id}/apps`.
+          schema: {type: integer, format: int64}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/users/{id}/two-step:
+    delete:
+      operationId: turnOffUserTwoStep
+      tags: [Users]
+      summary: Turn off an account's two-step sign-in
+      description: >-
+        For someone who lost their authenticator app and their recovery codes. While the server
+        requires two-step sign-in, this also signs them out everywhere, and they set it up again at
+        their next sign-in. If it is off already, the answer is `404`. Your own account answers
+        `400`: use `DELETE /api/me/two-step`. An app gets `403` for another administrator's.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/invites:
+    get:
+      operationId: listInvites
+      tags: [Users]
+      summary: List the invitations
+      description: Used and expired ones stay in the list until they are deleted.
+      security: [{session: [admin]}, {app: [server]}]
+      responses:
+        '200':
+          description: The invitations, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Invite'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createInvite
+      tags: [Users]
+      summary: Invite someone
+      description: >-
+        Whoever has the code makes their own account with it, with the access chosen here. Send them
+        the address `/invite/{code}` on your server, which opens Pley's page for it.
+      security: [{session: [admin]}, {app: [server]}]
+      requestBody:
+        required: true
+        description: Every field has a default, so `{}` will do.
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewInvite'}
+      responses:
+        '201':
+          description: The invitation.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Invite'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/invites/{code}:
+    get:
+      operationId: checkInvite
+      tags: [Users]
+      summary: Check an invitation
+      description: An invitation that was used up, has expired or never was answers `404`.
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: The invitation's code.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The invitation works.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [server_name, expires_at]
+                properties:
+                  server_name: {type: string, description: What the server is called.}
+                  expires_at:
+                    type: [integer, "null"]
+                    format: int64
+                    description: When it stops working, in Unix seconds. `null` is never.
+                examples:
+                  - server_name: Living room
+                    expires_at: 1765152000
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteInvite
+      tags: [Users]
+      summary: Delete an invitation
+      description: >-
+        The code stops working, and accounts made with it stay. A code that doesn't exist answers
+        `204` too.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: The invitation's code.
+          schema: {type: string}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/invites/{code}/accept:
+    post:
+      operationId: acceptInvite
+      tags: [Users]
+      summary: Make an account with an invitation
+      description: >-
+        Signs in to the new account as `POST /api/auth/login` does. The account isn't in the
+        household. The answer is `404` when the invitation doesn't work, and `409` when the username
+        is taken. On a server that requires two-step sign-in, the account is made and the answer is
+        `401`, so go on with `POST /api/auth/login`.
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: The invitation's code.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {$ref: '#/components/schemas/Username'}
+                password: {$ref: '#/components/schemas/NewPassword'}
+                display_name:
+                  type: [string, "null"]
+                  description: The name to show. Without it, the username.
+      responses:
+        '200':
+          description: The account, signed in.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignedIn'}
+        '401':
+          description: >-
+            The account is made, and has to set up two-step sign-in first. The code is
+            `two_step_setup`, and `setup` has the secret.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignInError'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/ratings/systems:
+    get:
+      operationId: listRatingSystems
+      tags: [Users]
+      summary: List the rating systems
+      description: The ratings of each country, to pick an age limit from and to show one in.
+      security: [{session: []}, {app: [server]}]
+      responses:
+        '200':
+          description: The rating systems.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RatingSystems'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/labels:
+    get:
+      operationId: listLabels
+      tags: [Users]
+      summary: List the labels
+      description: >-
+        Every label on a title, and those that only an account or an invitation names. Labels that
+        differ only in case are one.
+      security: [{session: [admin]}, {app: [server]}]
+      responses:
+        '200':
+          description: The labels, by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/LabelUse'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    NewUser:
+      type: object
+      required: [username]
+      properties:
+        username: {$ref: '#/components/schemas/Username'}
+        password:
+          description: Needed unless `managed` is true, which ignores it.
+          oneOf:
+            - $ref: '#/components/schemas/NewPassword'
+            - type: "null"
+        display_name:
+          type: [string, "null"]
+          description: The name to show. Without it, the username.
+        is_admin: {type: boolean, default: false}
+        managed:
+          type: boolean
+          default: false
+          description: A profile without a password. It can't be an administrator.
+        home:
+          type: boolean
+          default: true
+          description: It is in the household, whose profiles can switch to one another.
+        all_libraries: {type: boolean, default: true}
+        library_ids:
+          type: array
+          items: {type: integer, format: int64}
+          default: []
+          description: The libraries it may open when `all_libraries` is false.
+        max_age:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+          maximum: 21
+          description: The age limit. `null` or left out is none.
+        max_age_system:
+          type: [string, "null"]
+          description: >-
+            Whose ratings to show the limit in: a `country` of `GET /api/ratings/systems`, or `age`
+            for the age itself. `null` is the server's country.
+        birth_month:
+          type: [string, "null"]
+          description: >-
+            Instead of `max_age`, the month the person was born, such as `2015-03`. The limit is
+            then their age, and grows with it. The two together answer `400`.
+        show_labels:
+          type: array
+          items: {type: string}
+          default: []
+          description: >-
+            Titles with one of these labels show even above the age limit. Up to 50 labels of 120
+            characters.
+        hide_labels:
+          type: array
+          items: {type: string}
+          default: []
+          description: >-
+            Titles with one of these labels never show. Up to 50, and none that `show_labels` has.
+        pin:
+          description: The PIN to switch to it. `null` or left out is none.
+          oneOf:
+            - $ref: '#/components/schemas/Pin'
+            - type: "null"
+        request_access:
+          description: >-
+            Whether it may ask for movies and shows. Without it, `off` for a managed profile or an
+            age limit, and `ask` for any other.
+          oneOf:
+            - $ref: '#/components/schemas/RequestAccess'
+            - type: "null"
+
+    UserUpdate:
+      type: object
+      properties:
+        password:
+          $ref: '#/components/schemas/NewPassword'
+          description: >-
+            A new password signs the account out everywhere, with its apps and its tokens for other
+            apps. A managed profile that gets one becomes an account that signs in.
+        display_name:
+          type: [string, "null"]
+          description: "The name to show. `null`: the username."
+        is_admin: {type: boolean}
+        home: {type: boolean, description: "It is in the household."}
+        disabled:
+          type: boolean
+          description: It can't sign in, and its sessions and apps don't work until it is enabled.
+        all_libraries: {type: boolean}
+        library_ids:
+          type: array
+          items: {type: integer, format: int64}
+          description: The whole list of libraries it may open when `all_libraries` is false.
+        max_age:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+          maximum: 21
+          description: >-
+            The age limit, in place of one that follows a birthday. `null` is none. An account that
+            gets its first limit and may ask for titles no longer may, unless `request_access` says
+            otherwise.
+        max_age_system:
+          type: [string, "null"]
+          description: >-
+            Whose ratings to show the limit in: a `country` of `GET /api/ratings/systems`, or `age`.
+            `null` is the server's country.
+        birth_month:
+          type: [string, "null"]
+          description: >-
+            The month the person was born, such as `2015-03`, for a limit that is their age. Not
+            together with `max_age`. `null` keeps the limit as it is now, and it no longer grows.
+        show_labels:
+          type: array
+          items: {type: string}
+          description: The whole list of labels whose titles show even above the age limit.
+        hide_labels:
+          type: array
+          items: {type: string}
+          description: The whole list of labels whose titles never show.
+        pin:
+          description: "The PIN to switch to it, which also unlocks it. `null` removes it."
+          oneOf:
+            - $ref: '#/components/schemas/Pin'
+            - type: "null"
+        request_access: {$ref: '#/components/schemas/RequestAccess'}
+
+    Invite:
+      type: object
+      description: An invitation, and the access of the accounts made with it.
+      required:
+        - code
+        - created_at
+        - expires_at
+        - uses_left
+        - all_libraries
+        - library_ids
+        - max_age
+        - max_age_system
+        - show_labels
+        - hide_labels
+        - note
+      properties:
+        code: {type: string, description: 12 letters and digits.}
+        created_at: {type: integer, format: int64, description: Unix seconds.}
+        expires_at:
+          type: [integer, "null"]
+          format: int64
+          description: When it stops working, in Unix seconds. `null` is never.
+        uses_left:
+          type: integer
+          format: int64
+          description: How many accounts can still be made with it. At 0 it no longer works.
+        all_libraries: {type: boolean}
+        library_ids:
+          type: array
+          items: {type: integer, format: int64}
+          description: The libraries they may open when `all_libraries` is false.
+        max_age: {type: [integer, "null"], format: int64, description: Their age limit.}
+        max_age_system:
+          type: [string, "null"]
+          description: Whose ratings to show the limit in, as in an account.
+        show_labels: {type: array, items: {type: string}}
+        hide_labels: {type: array, items: {type: string}}
+        note: {type: [string, "null"], description: "For administrators, such as who it is for."}
+      examples:
+        - code: abcd2345wxyz
+          created_at: 1764547200
+          expires_at: 1765152000
+          uses_left: 1
+          all_libraries: false
+          library_ids: [1]
+          max_age: null
+          max_age_system: null
+          show_labels: []
+          hide_labels: []
+          note: For the neighbors
+
+    NewInvite:
+      type: object
+      properties:
+        expires_in_days:
+          type: [integer, "null"]
+          format: int64
+          default: 7
+          description: How many days it works. 0 is for good.
+        uses:
+          type: [integer, "null"]
+          format: int64
+          default: 1
+          description: How many accounts can be made with it, from 1 to 1000.
+        all_libraries: {type: boolean, default: true}
+        library_ids:
+          type: array
+          items: {type: integer, format: int64}
+          default: []
+          description: The libraries they may open when `all_libraries` is false.
+        max_age:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+          maximum: 21
+          description: >-
+            Their age limit. `null` or left out is none. With one, they can't ask for titles until
+            an administrator lets them.
+        max_age_system:
+          type: [string, "null"]
+          description: >-
+            Whose ratings to show the limit in: a `country` of `GET /api/ratings/systems`, or `age`.
+            `null` is the server's country.
+        show_labels:
+          type: array
+          items: {type: string}
+          default: []
+          description: >-
+            Titles with one of these labels show even above the age limit. Up to 50 labels of 120
+            characters.
+        hide_labels:
+          type: array
+          items: {type: string}
+          default: []
+          description: >-
+            Titles with one of these labels never show. Up to 50, and none that `show_labels` has.
+        note:
+          type: [string, "null"]
+          description: A note for administrators, cut to 200 characters.
+
+    RatingSystems:
+      type: object
+      required: [region, systems]
+      properties:
+        region:
+          type: string
+          description: >-
+            The server's country, an ISO 3166-1 code of two letters. It can be one without a system
+            here.
+        systems:
+          type: array
+          items: {$ref: '#/components/schemas/RatingSystem'}
+      examples:
+        - region: GB
+          systems:
+            - country: GB
+              name: United Kingdom
+              ratings:
+                - {name: U, age: 0, kind: null}
+                - {name: Uc, age: 0, kind: film}
+                - {name: PG, age: 8, kind: null}
+                - {name: "12", age: 12, kind: null}
+
+    RatingSystem:
+      type: object
+      description: The ratings of one country.
+      required: [country, name, ratings]
+      properties:
+        country: {type: string, description: "An ISO 3166-1 code, to send as `max_age_system`."}
+        name: {type: string, description: "The country's name, in English."}
+        ratings:
+          type: array
+          description: The ratings, youngest first.
+          items:
+            type: object
+            required: [name, age, kind]
+            properties:
+              name: {type: string, description: "The rating as it is shown, such as `PG`."}
+              age: {type: integer, format: int64, description: The age to send as `max_age`.}
+              kind:
+                type: [string, "null"]
+                enum: [film, tv, null]
+                description: What it rates. `null` is both movies and TV.
+
+    LabelUse:
+      type: object
+      required: [label, items, rules]
+      properties:
+        label: {type: string}
+        items: {type: integer, format: int64, description: How many titles have it.}
+        rules:
+          type: integer
+          format: int64
+          description: How many times accounts and invitations name it, to show titles or hide them.
+      examples:
+        - label: Family night
+          items: 12
+          rules: 2

@@ -71,7 +71,8 @@ interface Webapis {
     setScreenSaver(state: number, ok?: () => void, err?: (e: unknown) => void): void;
     AppCommonScreenSaverState: { SCREEN_SAVER_OFF: number; SCREEN_SAVER_ON: number };
   };
-  network?: { getIp(): string };
+  /** `getActiveConnectionType`: 0 not connected, 1 Wi-Fi, 2 cellular, 3 Ethernet. */
+  network?: { getIp(): string; getActiveConnectionType?(): number };
   tvinfo?: {
     TvInfoMenuKey: { VOICE_GUIDE_KEY: number };
     TvInfoMenuValue: { OFF: number; ON: number };

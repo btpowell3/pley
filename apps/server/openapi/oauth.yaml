@@ -1,0 +1,807 @@
+# Apps' sign-in with OAuth 2.1, the page where a person allows one, and the server's metadata.
+paths:
+  /api/oauth/requests:
+    post:
+      operationId: createConsentRequest
+      tags: [Apps]
+      summary: Read an app's request to sign in
+      description: |
+        Pley's own page at `/oauth/authorize` calls this to learn what to show. An app never does:
+        it opens that page in a browser.
+
+        The answer is of one of two kinds, by its `status`:
+
+        - `consent`: ask the person, and send their answer to `POST /api/oauth/requests/{id}`
+        - `error`: the app's request has a mistake that the app should hear about, so offer the way
+          back to it
+
+        When the app itself or its return address can't be accepted, the answer is `400`, and
+        nothing goes back to the app. A request waits for 10 minutes. It belongs to the person and
+        the browser that made it.
+      security: [{page: []}]
+      requestBody:
+        required: true
+        description: Up to 16 KiB.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                  description: >-
+                    The query of the page's address without the `?`, as the app wrote it. Up to 8
+                    KiB.
+      responses:
+        '200':
+          description: What to show.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ConsentRequest'
+                  - $ref: '#/components/schemas/ConsentError'
+                discriminator:
+                  propertyName: status
+                  mapping:
+                    consent: '#/components/schemas/ConsentRequest'
+                    error: '#/components/schemas/ConsentError'
+                examples:
+                  - status: consent
+                    id: example-request-id
+                    expires_at: 1764547800
+                    client:
+                      id: https://apps.example.com/shelf/client.json
+                      host: apps.example.com
+                      name: Shelf
+                      first_party: false
+                    redirect: {kind: loopback, to: 127.0.0.1}
+                    scopes: [library, play]
+                    optional: []
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/oauth/requests/{id}:
+    post:
+      operationId: decideConsentRequest
+      tags: [Apps]
+      summary: Allow or refuse an app
+      description: >-
+        The same answer sent again gets the same reply, and the other one gets `409`. A request that
+        is over answers `404`. For a TV's code there is nowhere to go back to: the TV hears the
+        answer when it next asks.
+      security: [{page: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The request's `id`, which is text.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [allow]
+              properties:
+                allow: {type: boolean}
+                scopes:
+                  type: array
+                  items: {type: string}
+                  description: >-
+                    What the person allows of the request's `scopes`. Only those in `optional` may
+                    be left out: without another one the answer is `400`, and nothing is decided.
+                    Leave this out to allow all of them.
+      responses:
+        '200':
+          description: The answer is taken.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  continue_url:
+                    type: string
+                    description: >-
+                      Where to send the browser next, on this server, whether the app was allowed or
+                      not. Left out for a TV's code.
+                  done:
+                    type: boolean
+                    description: Always true, and only there for a TV's code.
+                examples:
+                  - continue_url: /api/oauth/requests/example-request-id/continue
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/oauth/requests/{id}/continue:
+    get:
+      operationId: continueToApp
+      tags: [Apps]
+      summary: Go back to the app with the answer
+      description: >-
+        A link for the browser to follow. It works again until the app exchanges the code or the
+        code expires, and for a minute after a refusal. Later, it leads to a page that says the
+        request is over, and a script gets `404`.
+      security: [{page: []}]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The request's `id`, which is text.
+          schema: {type: string}
+      responses:
+        '303':
+          description: Go to the app.
+          headers:
+            Location:
+              description: >-
+                The app's return address, with `iss`, the server's address, and the app's `state` in
+                its query. Beside them is `code` when the app was allowed, or `error` when it
+                wasn't, such as `access_denied`.
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/oauth/token:
+    post:
+      operationId: issueToken
+      tags: [Apps]
+      summary: Get tokens for an app
+      description: |
+        The `grant_type` says what the app has to show for them:
+
+        - `authorization_code`: the code that came back from Pley's page. It works once, for 60
+          seconds.
+        - `refresh_token`: the refresh token of the last answer.
+        - `urn:ietf:params:oauth:grant-type:device_code`: a code from `POST /api/oauth/device`. Ask
+          every `interval` seconds until the person has answered. Until then, the answer is the
+          error `authorization_pending`, or `slow_down` for an app that asks too often.
+        - `urn:pley:params:oauth:grant-type:switch-profile`: a refresh token, for tokens that act as
+          another profile of the household. It is for Pley's own apps that were allowed `profiles`.
+          A refusal is `invalid_grant` with a `reason`, and leaves the refresh token working.
+
+        **A refresh token works once.** Store the new one before you use the access token beside it,
+        and never refresh twice at the same time. A refresh token shown again looks stolen, and ends
+        the app's access: both tokens stop working, and the person has to sign in again. The same
+        goes for a code that is exchanged twice.
+
+        An app's access ends after 90 days without a refresh. For apps by other publishers, it also
+        ends a year after the person allowed them.
+
+        The body is a form of up to 16 KiB. Fields Pley doesn't know are ignored, an empty one
+        counts as left out, and one given twice is refused. Apps have no secret: a `client_secret`
+        or an `Authorization: Basic` header answers `invalid_client`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/CodeExchange'
+                - $ref: '#/components/schemas/TokenRefresh'
+                - $ref: '#/components/schemas/DeviceTokenRequest'
+                - $ref: '#/components/schemas/ProfileSwitch'
+              discriminator:
+                propertyName: grant_type
+                mapping:
+                  authorization_code: '#/components/schemas/CodeExchange'
+                  refresh_token: '#/components/schemas/TokenRefresh'
+                  urn:ietf:params:oauth:grant-type:device_code: '#/components/schemas/DeviceTokenRequest'
+                  urn:pley:params:oauth:grant-type:switch-profile: '#/components/schemas/ProfileSwitch'
+      responses:
+        '200':
+          description: The tokens.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AppTokens'}
+        default: {$ref: '#/components/responses/OAuthError'}
+
+  /api/oauth/revoke:
+    post:
+      operationId: revokeToken
+      tags: [Apps]
+      summary: Sign an app out
+      description: >-
+        Either of the app's tokens ends all of its access, even one that was used or has expired.
+        The answer is the same `200` for a token Pley doesn't know. When the server can't do it now,
+        the answer is `503` with the error `temporarily_unavailable` and a `Retry-After` header. The
+        token still works then, so try again.
+      security: []
+      requestBody:
+        required: true
+        description: Up to 16 KiB.
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token, client_id]
+              properties:
+                token: {type: string, description: The app's access token or refresh token.}
+                client_id: {type: string, description: The app's client ID.}
+      responses:
+        '200':
+          description: The app is signed out. There is no body.
+        default: {$ref: '#/components/responses/OAuthError'}
+
+  /api/oauth/device:
+    post:
+      operationId: startDeviceSignIn
+      tags: [Apps]
+      summary: Start signing a TV in with a code
+      description: |
+        For a device that can't open a browser. Only Pley's own apps may use it. Another
+        publisher's app gets `invalid_client`, and one of Pley's that signs in only through a
+        browser gets `unauthorized_client`.
+
+        Show the person `user_code` and `verification_uri`, or `verification_uri_complete` as a QR
+        code. They open it on a phone or a computer, sign in and allow the app. Meanwhile, ask
+        `POST /api/oauth/token` for the tokens with `device_code`.
+
+        The error `temporarily_unavailable`, with the status `429`, means that too many codes wait
+        already: 20 for one address, or 1000 in all.
+      security: []
+      requestBody:
+        required: true
+        description: Up to 16 KiB.
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [client_id]
+              properties:
+                client_id: {type: string, description: The app's client ID.}
+                scope:
+                  type: string
+                  default: library
+                  description: >-
+                    The scopes the app asks for, separated by spaces. Never `server`, which a code
+                    can't allow.
+      responses:
+        '200':
+          description: The codes, one to show and one to ask with.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeviceCode'}
+        default: {$ref: '#/components/responses/OAuthError'}
+
+  /api/oauth/device/verify:
+    post:
+      operationId: verifyDeviceCode
+      tags: [Apps]
+      summary: Find the TV that shows a code
+      description: >-
+        Pley's own page at `/link` calls this with the code the person typed. Answer the request
+        with `POST /api/oauth/requests/{id}`. A code no TV shows answers `404`, and one that another
+        page has open or has answered `409`. After 10 wrong codes in 10 minutes, the answer is
+        `429`.
+      security: [{page: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_code]
+              properties:
+                user_code:
+                  type: string
+                  description: The code as it was typed, in any case, with or without the dash.
+      responses:
+        '200':
+          description: What to ask the person. Its `redirect` says which device waits.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConsentRequest'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/oauth/device/qr:
+    get:
+      operationId: getDeviceCodeQr
+      tags: [Apps]
+      summary: Get a TV's code as a QR code
+      description: >-
+        For a TV that can't draw one. The QR code holds the `verification_uri_complete` of that
+        code, black on white with a white margin. Pley doesn't check that a device waits with the
+        code.
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: true
+          description: The `user_code`, with or without the dash.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The picture.
+          content:
+            image/png: {}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/oauth/profiles:
+    get:
+      operationId: listAppProfiles
+      tags: [Apps]
+      summary: List the profiles an app can switch to
+      description: >-
+        The household's profiles, the app's own among them, and what switching to each one takes. An
+        app switches with the `switch-profile` grant of `POST /api/oauth/token`. The list is empty
+        when the app's profile isn't in the household.
+      security: [{session: []}, {app: [profiles]}]
+      responses:
+        '200':
+          description: The profiles.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/AppProfile'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /.well-known/oauth-authorization-server:
+    get:
+      operationId: getOAuthMetadata
+      tags: [Apps]
+      summary: Get where and how apps sign in
+      description: >-
+        The metadata of RFC 8414. Every address in it starts with the one the server was asked at,
+        so ask at the address the person typed, and don't keep the answer for another one.
+      security: []
+      responses:
+        '200':
+          description: The metadata.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OAuthMetadata'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    ConsentRequest:
+      type: object
+      description: An app's request to sign in, which waits for the person's answer.
+      required: [status, id, expires_at, client, redirect, scopes, optional]
+      properties:
+        status: {type: string, const: consent}
+        id: {type: string, description: The request's id.}
+        expires_at:
+          type: integer
+          format: int64
+          description: When the request is over without an answer, in Unix seconds.
+        client: {$ref: '#/components/schemas/ConsentClient'}
+        redirect: {$ref: '#/components/schemas/ConsentRedirect'}
+        scopes:
+          type: array
+          items: {type: string}
+          description: >-
+            What the app would be allowed. Scopes for administrators are left out when the person
+            isn't one.
+        optional:
+          type: array
+          items: {type: string}
+          description: The ones of `scopes` the person may leave out. Only `server` can be here.
+      examples:
+        - status: consent
+          id: example-request-id
+          expires_at: 1764547800
+          client:
+            id: https://pley-media-server.github.io/pley/oauth/roku.json
+            host: pley-media-server.github.io
+            name: Pley for Roku
+            first_party: true
+          redirect: {kind: device, to: BCDF-GHJK, device: Roku OS 14.5, address: 192.168.1.40}
+          scopes: [library, play, profiles]
+          optional: []
+
+    ConsentError:
+      type: object
+      description: >-
+        A mistake in an app's request to sign in. The app hears of it only when the person goes back
+        to it.
+      required: [status, error, message, back_url, client, redirect]
+      properties:
+        status: {type: string, const: error}
+        error:
+          type: string
+          description: >-
+            The error the app gets, such as `invalid_request`, `invalid_scope`, `invalid_target` or
+            `unsupported_response_type`.
+        message: {type: string, description: "What is wrong, in English."}
+        back_url: {type: string, description: "The way back to the app, on this server."}
+        client: {$ref: '#/components/schemas/ConsentClient'}
+        redirect: {$ref: '#/components/schemas/ConsentRedirect'}
+
+    ConsentClient:
+      type: object
+      description: The app that asks.
+      required: [id, host, name, first_party]
+      properties:
+        id: {type: string, description: Its client ID.}
+        host:
+          type: string
+          description: The host of its client ID, which is what to know an app by.
+        name:
+          type: [string, "null"]
+          description: >-
+            The name it gives itself, which Pley can't check unless `first_party` is true. `null`
+            when it gives none.
+        first_party: {type: boolean, description: It is one of Pley's own apps.}
+
+    ConsentRedirect:
+      type: object
+      description: Where the answer goes.
+      required: [kind, to]
+      properties:
+        kind:
+          type: string
+          enum: [web, app, loopback, device]
+          description: |
+            What receives the answer:
+
+            - `web`: a website
+            - `app`: an app on this device
+            - `loopback`: a program on this computer
+            - `device`: a TV that shows a code
+        to:
+          type: string
+          description: >-
+            The website's host, the scheme that opens the app, the computer's own address, or the
+            TV's code.
+        device:
+          type: [string, "null"]
+          description: >-
+            For `device` only: what the device says it is. `null` when it doesn't say.
+        address:
+          type: [string, "null"]
+          description: >-
+            For `device` only: the address the device asked from. `null` when it isn't known.
+
+    CodeExchange:
+      type: object
+      description: Exchanges the code from Pley's page for an app's first tokens.
+      required: [grant_type, code, client_id, code_verifier]
+      properties:
+        grant_type: {type: string, const: authorization_code}
+        code: {type: string}
+        client_id: {type: string, description: The app's client ID.}
+        code_verifier:
+          type: string
+          description: >-
+            The PKCE verifier whose `code_challenge` opened the page. 43 to 128 letters, digits and
+            the signs `-`, `.`, `_` and `~`.
+        redirect_uri:
+          type: string
+          description: >-
+            The return address of the request. It isn't needed, but has to match when sent.
+        resource:
+          type: string
+          description: The server's address. With another one, the answer is `invalid_target`.
+
+    TokenRefresh:
+      type: object
+      description: Exchanges an app's refresh token for new tokens.
+      required: [grant_type, refresh_token, client_id]
+      properties:
+        grant_type: {type: string, const: refresh_token}
+        refresh_token: {type: string}
+        client_id: {type: string, description: The app's client ID.}
+        scope:
+          type: string
+          description: >-
+            Not needed. A scope the app wasn't allowed answers `invalid_scope`, and fewer scopes
+            change nothing.
+        resource:
+          type: string
+          description: The server's address. With another one, the answer is `invalid_target`.
+
+    DeviceTokenRequest:
+      type: object
+      description: Asks whether the person has allowed the TV, for its first tokens.
+      required: [grant_type, device_code, client_id]
+      properties:
+        grant_type: {type: string, const: "urn:ietf:params:oauth:grant-type:device_code"}
+        device_code: {type: string}
+        client_id: {type: string, description: The app's client ID.}
+        resource:
+          type: string
+          description: The server's address. With another one, the answer is `invalid_target`.
+
+    ProfileSwitch:
+      type: object
+      description: >-
+        Exchanges the refresh token of one of Pley's own apps for tokens that act as another
+        profile. The earlier tokens stop working.
+      required: [grant_type, refresh_token, client_id, profile]
+      properties:
+        grant_type: {type: string, const: "urn:pley:params:oauth:grant-type:switch-profile"}
+        refresh_token: {type: string}
+        client_id: {type: string, description: The app's client ID.}
+        profile:
+          type: integer
+          format: int64
+          description: >-
+            The `id` of the profile from `GET /api/oauth/profiles`. The app's own profile with its
+            `pin` checks that PIN. Without a PIN to check, the answer is `invalid_request`.
+        pin: {type: string, description: "The profile's PIN, when it needs one."}
+        ticket:
+          type: string
+          description: >-
+            The `switch_ticket` of a `cast` event, in place of the PIN. It works once, for a minute.
+        resource:
+          type: string
+          description: The server's address. With another one, the answer is `invalid_target`.
+
+    AppTokens:
+      type: object
+      description: An app's tokens.
+      required: [access_token, token_type, expires_in, scope, server_id]
+      properties:
+        access_token:
+          type: string
+          description: "Send it as `Authorization: Bearer <token>`. It starts with `pley_at_`."
+        token_type: {type: string, const: Bearer}
+        expires_in:
+          type: integer
+          format: int64
+          description: How many seconds the access token works.
+        scope:
+          type: string
+          description: >-
+            The scopes the app was allowed, separated by spaces. It can be fewer than the app asked
+            for.
+        server_id:
+          type: string
+          description: >-
+            The server's `id`, as `GET /api/server` has it. It tells two servers apart whatever
+            their addresses.
+        refresh_token:
+          type: string
+          description: >-
+            For the next tokens. It works once, and starts with `pley_rt_`. Left out for an app
+            whose description doesn't list the grant `refresh_token`: the person signs in again when
+            the access token expires.
+        proof_id:
+          type: string
+          description: >-
+            What to send to `GET /api/server` with a challenge, to check that an address still leads
+            to this server. It and `proof_key` stay the same when the tokens are refreshed. Both are
+            left out while the server can't use its own key.
+        proof_key:
+          type: string
+          description: >-
+            The key to check the server's proof with, 32 bytes in base64url without padding. Keep it
+            as secret as the refresh token.
+      examples:
+        - access_token: pley_at_example
+          token_type: Bearer
+          expires_in: 3600
+          scope: library play
+          server_id: 0123456789abcdef0123456789abcdef01234567
+          refresh_token: pley_rt_example
+          proof_id: "12"
+          proof_key: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
+
+    DeviceCode:
+      type: object
+      description: A TV's sign-in, which waits for the person's answer.
+      required:
+        - device_code
+        - user_code
+        - verification_uri
+        - verification_uri_complete
+        - expires_in
+        - interval
+      properties:
+        device_code:
+          type: string
+          description: What the TV asks for its tokens with. Never show it.
+        user_code: {type: string, description: "The code to show, 8 letters with a dash."}
+        verification_uri: {type: string, description: Where the person types the code.}
+        verification_uri_complete:
+          type: string
+          description: The same address with the code filled in, for a QR code.
+        expires_in:
+          type: integer
+          format: int64
+          description: How many seconds the codes work.
+        interval:
+          type: integer
+          format: int64
+          description: >-
+            How many seconds to wait between two questions. After each `slow_down`, wait 5 seconds
+            more.
+      examples:
+        - device_code: example-device-code
+          user_code: BCDF-GHJK
+          verification_uri: http://pley.local:7539/link
+          verification_uri_complete: http://pley.local:7539/link?code=BCDFGHJK
+          expires_in: 600
+          interval: 5
+
+    AppProfile:
+      type: object
+      description: A profile of the household, as an app sees it.
+      required: [id, name, avatar_url, avatar_color, current, needs]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        avatar_url:
+          type: [string, "null"]
+          description: The address of its picture on this server. `null` when it has none.
+        avatar_color:
+          type: [string, "null"]
+          description: The color behind its initial, such as `#38bdf8`.
+        current: {type: boolean, description: It is the profile the app acts as.}
+        needs:
+          type: string
+          enum: [none, pin, password, locked]
+          description: |
+            What switching to it takes:
+
+            - `none`: nothing
+            - `pin`: its PIN
+            - `password`: its password, which no app may ask for. The person signs in to the app
+              again, and picks the profile in the browser.
+            - `locked`: it can't be switched to
+      examples:
+        - id: 7
+          name: Theo
+          avatar_url: /api/users/7/avatar?v=1764547200
+          avatar_color: null
+          current: false
+          needs: pin
+
+    OAuthMetadata:
+      type: object
+      description: >-
+        The server's OAuth metadata. The fields are those of RFC 8414, and one of Pley's own.
+      required:
+        - issuer
+        - authorization_endpoint
+        - token_endpoint
+        - revocation_endpoint
+        - device_authorization_endpoint
+        - response_types_supported
+        - response_modes_supported
+        - grant_types_supported
+        - token_endpoint_auth_methods_supported
+        - revocation_endpoint_auth_methods_supported
+        - code_challenge_methods_supported
+        - scopes_supported
+        - pley_server_scope_clients
+        - authorization_response_iss_parameter_supported
+        - client_id_metadata_document_supported
+        - service_documentation
+      properties:
+        issuer:
+          type: string
+          description: >-
+            The address the server was asked at, without a slash at the end. The `iss` that comes
+            back with a code has to be the same.
+        authorization_endpoint:
+          type: string
+          description: The page to open in the person's browser.
+        token_endpoint: {type: string}
+        revocation_endpoint: {type: string}
+        device_authorization_endpoint: {type: string}
+        response_types_supported: {type: array, items: {type: string}}
+        response_modes_supported: {type: array, items: {type: string}}
+        grant_types_supported: {type: array, items: {type: string}}
+        token_endpoint_auth_methods_supported: {type: array, items: {type: string}}
+        revocation_endpoint_auth_methods_supported: {type: array, items: {type: string}}
+        code_challenge_methods_supported: {type: array, items: {type: string}}
+        scopes_supported:
+          type: array
+          items: {type: string}
+          description: Every scope. Some are for Pley's own apps only.
+        pley_server_scope_clients:
+          type: array
+          items: {type: string}
+          description: >-
+            The client IDs that may ask for the scope `server`. An older server lacks this field,
+            and refuses the scope.
+        authorization_response_iss_parameter_supported: {type: boolean}
+        client_id_metadata_document_supported:
+          type: boolean
+          description: >-
+            Apps by other publishers may sign in here. While it is false, only Pley's own apps can.
+        service_documentation: {type: string}
+      examples:
+        - issuer: http://pley.local:7539
+          authorization_endpoint: http://pley.local:7539/oauth/authorize
+          token_endpoint: http://pley.local:7539/api/oauth/token
+          revocation_endpoint: http://pley.local:7539/api/oauth/revoke
+          device_authorization_endpoint: http://pley.local:7539/api/oauth/device
+          response_types_supported: [code]
+          response_modes_supported: [query]
+          grant_types_supported:
+            - authorization_code
+            - refresh_token
+            - urn:pley:params:oauth:grant-type:switch-profile
+            - urn:ietf:params:oauth:grant-type:device_code
+          token_endpoint_auth_methods_supported: [none]
+          revocation_endpoint_auth_methods_supported: [none]
+          code_challenge_methods_supported: [S256]
+          scopes_supported:
+            - library
+            - play
+            - playlists
+            - profiles
+            - requests
+            - approvals
+            - activity
+            - server
+          pley_server_scope_clients:
+            - https://pley-media-server.github.io/pley/oauth/android.json
+          authorization_response_iss_parameter_supported: true
+          client_id_metadata_document_supported: false
+          service_documentation: https://github.com/pley-media-server/pley/blob/master/docs/API.md
+
+    AppGrant:
+      type: object
+      description: An app that may use an account.
+      required:
+        - id
+        - client_id
+        - name
+        - first_party
+        - host
+        - scopes
+        - profile
+        - approved_by
+        - device
+        - ip
+        - created_at
+        - last_used_at
+      properties:
+        id: {type: integer, format: int64}
+        client_id: {type: string}
+        name:
+          type: [string, "null"]
+          description: >-
+            Its name. An app by another publisher gives its own, which Pley can't check, or `null`.
+        first_party: {type: boolean, description: It is one of Pley's own apps.}
+        host: {type: string, description: The host of its client ID.}
+        scopes:
+          type: array
+          items: {type: string}
+          description: What it was allowed.
+        profile:
+          $ref: '#/components/schemas/AppPerson'
+          description: The profile it acts as now.
+        approved_by:
+          $ref: '#/components/schemas/AppPerson'
+          description: Who allowed it.
+        device:
+          type: [string, "null"]
+          description: What it last got its tokens on, from its `User-Agent`.
+        ip:
+          type: [string, "null"]
+          description: The address it last got its tokens from.
+        created_at:
+          type: integer
+          format: int64
+          description: When it was allowed, in Unix seconds.
+        last_used_at:
+          type: integer
+          format: int64
+          description: When it last got tokens, in Unix seconds.
+      examples:
+        - id: 12
+          client_id: https://pley-media-server.github.io/pley/oauth/android.json
+          name: Pley for Android
+          first_party: true
+          host: pley-media-server.github.io
+          scopes: [library, play, playlists, profiles]
+          profile: {id: 7, name: Theo}
+          approved_by: {id: 2, name: Mara}
+          device: Android 15
+          ip: 192.168.1.30
+          created_at: 1764547200
+          last_used_at: 1764633600
+
+    AppPerson:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}

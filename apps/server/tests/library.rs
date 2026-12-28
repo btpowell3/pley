@@ -56,6 +56,8 @@ async fn libraries_are_checked_when_created_and_changed() {
     assert_eq!(app.get("/api/libraries/999", &admin).await.status, StatusCode::NOT_FOUND);
     assert_eq!(app.post("/api/libraries/999/scan", &admin, json!({})).await.status, StatusCode::NOT_FOUND);
 
+    assert_eq!(app.post("/api/libraries/scan", &admin, json!({})).await.status, StatusCode::ACCEPTED);
+
     // Only administrators manage libraries.
     let (bob, _) = app.user(&admin, "bob", json!({})).await;
     assert_eq!(

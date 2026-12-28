@@ -3235,6 +3235,9 @@ async fn library_previews_wait_while_new_libraries_fill_in() {
     assert!(w.fake.previews.lock().is_empty(), "nothing made meanwhile");
     let activity = app.get("/api/activity", admin).await;
     assert_eq!(activity.body["library_work"]["waiting"], json!("scanning"));
+    let week = app.get("/api/system/library-work", admin).await;
+    assert_eq!((week.status, &week.body["waiting"]), (StatusCode::OK, &json!("scanning")));
+    assert_eq!(week.body["hours"].as_array().map(Vec::len), Some(7 * 24));
 
     drop(hold);
     eventually(|| app.state.trickplay.pending() == 0).await;

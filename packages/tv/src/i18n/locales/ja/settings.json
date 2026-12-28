@@ -88,7 +88,9 @@
     "playerAuto": "自動",
     "playerAutoHint": "AVPlay。AVPlayでシークできないファイルではテレビのウェブプレーヤー",
     "playerAvplay": "AVPlayのみ",
-    "playerAvplayHint": "従来どおり、すべての動画でSamsungのAVPlayを使用"
+    "playerAvplayHint": "従来どおり、すべての動画でSamsungのAVPlayを使用",
+    "automaticBuffer": "自動バッファ",
+    "automaticBufferHint": "再生開始とスキップを高速化。動画が止まる場合はバッファを増加"
   },
   "audio": {
     "intro": "Dolby Digital、Dolby Digital Plus、Atmosは常にパススルーされます。対応レシーバーならTrueHDとDTSをオンにしてください。オフの場合はPleyが変換します。",

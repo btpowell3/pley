@@ -1,0 +1,1792 @@
+# Movies, shows, music and audiobooks: details, editing, pictures, subtitles and people.
+paths:
+  /api/items/{id}:
+    get:
+      operationId: getItem
+      tags: [Items]
+      summary: Get a title with its files, tracks and people
+      description: |
+        Works for every kind of title the profile may see. A Live TV recording it may watch opens
+        here too, with `live_recording`, although no library lists it.
+
+        Opening a movie or an episode also makes it ready to play: the server reads ahead from where
+        Play starts, as `POST /api/items/{id}/prefetch` does, and prepares its seek previews.
+
+        A `.strm` file whose media isn't known yet is looked at first, for up to 2.5 seconds.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The title.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemDetail'}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateItem
+      tags: [Items]
+      summary: Edit a title's details and labels
+      description: |
+        Send only the fields to change. A value sets the field and locks it: scans and metadata
+        refreshes keep it, and it wins over the title's NFO file. `null` unlocks the field: it stays
+        as it is until the title's source fills it in again, shortly after the answer when that
+        source is on. `locked_fields` lists what is locked.
+
+        `labels` aren't metadata. They are replaced as a whole and never locked.
+
+        A field that doesn't exist, that this kind of title doesn't have, or whose value isn't as
+        described answers `400`, and nothing is changed.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ItemChanges'}
+      responses:
+        '200':
+          description: The title as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemDetail'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/matches:
+    get:
+      operationId: listItemMatches
+      tags: [Items]
+      summary: Find what a title could be matched to
+      description: |
+        For Fix Match. Movies and shows are looked up on TMDB, which needs a TMDB API key in the
+        settings. Audiobooks are looked up on Open Library and Audible, which needs their source
+        turned on. Otherwise, and for any other kind, the answer is `400`.
+
+        The best match comes first. For an audiobook that is its own recording, when its files name
+        one and `title` doesn't ask for another book. At most 12 are listed, plus that recording.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: title
+          in: query
+          description: >-
+            What to look for. Without it, the title's own name. For an audiobook, an ASIN finds that
+            recording.
+          schema: {type: string}
+        - name: year
+          in: query
+          description: >-
+            The year a movie or show came out. Without it, the title's own year goes with its own
+            name, and none with another `title`.
+          schema: {type: integer}
+        - name: author
+          in: query
+          description: >-
+            An audiobook's writer. Without it, the book's own first writer goes with its own name,
+            and none with another `title`. Empty asks for no writer.
+          schema: {type: string}
+      responses:
+        '200':
+          description: The possible matches, which may be none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/MatchCandidate'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/match:
+    post:
+      operationId: matchItem
+      tags: [Items]
+      summary: Match a title to another entry
+      description: |
+        Matches a movie, a show or an audiobook to an entry of `GET /api/items/{id}/matches`, and
+        fetches its metadata before it answers. The choice is locked as `match`, and wins over the
+        ids of an NFO file and over the search. `PATCH /api/items/{id}` with `"match": null` undoes
+        it.
+
+        - **A movie matched to a title the library already has** is merged into that one. The answer
+          is the movie they are now, whose `id` may be another.
+        - **A movie made of several copies** lets the other copies go first. Each is matched again by
+          its own name.
+        - **An audiobook** loses what its earlier match filled in, but not what was edited by hand.
+
+        When the source doesn't answer, the request fails with `500`, or with `400` for an audiobook.
+        The match is kept, and the next refresh fetches it.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: One id, of the kind the title takes.
+              properties:
+                tmdb_id:
+                  type: integer
+                  format: int64
+                  description: >-
+                    A movie or show: its TMDB id.
+                openlibrary_id:
+                  type: string
+                  description: 'An audiobook: its work on Open Library, not together with `asin`.'
+                asin:
+                  type: string
+                  description: >-
+                    An audiobook: its recording on Audible, not together with `openlibrary_id`.
+              examples:
+                - tmdb_id: 900001
+                - asin: B0EXAMPLE1
+      responses:
+        '200':
+          description: The title as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemDetail'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/artwork/{kind}:
+    get:
+      operationId: listItemArtwork
+      tags: [Items]
+      summary: List pictures to choose from for a title
+      description: |
+        At most 60 pictures from TMDB for a movie, show, season or episode: those in the metadata
+        language first, then those without words, then the others, each group by its votes. TMDB has
+        `thumb` pictures for episodes only.
+
+        For an audiobook, the covers Audible and Open Library have of it. A book has no other
+        pictures, so any `kind` but `poster` answers an empty list.
+
+        The answer is `400` when the source is off or has no key, when the title isn't matched yet,
+        and for music.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: kind
+          in: path
+          required: true
+          description: Which of the title's pictures.
+          schema: {$ref: '#/components/schemas/ArtworkKind'}
+      responses:
+        '200':
+          description: The pictures, best first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/ArtworkCandidate'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: chooseItemArtwork
+      tags: [Items]
+      summary: Use a picture from the internet for a title
+      description: |
+        The server downloads the picture, keeps its own copy and locks it, so that scans and
+        refreshes don't change it. Larger than 25 MiB is `400`.
+
+        The address starts with `https://` and is on a host Pley takes pictures from: TMDB, TheTVDB,
+        TVmaze, the Cover Art Archive, Open Library, Audible, fanart.tv, ThePosterDB or GitHub's raw
+        files. Any other is `400`.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: kind
+          in: path
+          required: true
+          description: Which of the title's pictures.
+          schema: {$ref: '#/components/schemas/ArtworkKind'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  description: >-
+                    The picture's address, such as the `url` of one that
+                    `GET /api/items/{id}/artwork/{kind}` lists.
+      responses:
+        '200':
+          description: The title, with the picture's new address.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemDetail'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: resetItemArtwork
+      tags: [Items]
+      summary: Go back to a title's own picture
+      description: >-
+        Drops a picture that was chosen or uploaded, and unlocks it. The file next to the media, or
+        the title's metadata source, gives the picture again shortly after the answer.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: kind
+          in: path
+          required: true
+          description: Which of the title's pictures.
+          schema: {$ref: '#/components/schemas/ArtworkKind'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/artwork/{kind}/upload:
+    post:
+      operationId: uploadItemArtwork
+      tags: [Items]
+      summary: Upload a picture for a title
+      description: |
+        The body is the picture itself: JPEG, PNG, WebP, GIF or BMP, at most 25 MiB and 12,000 pixels
+        a side. The server goes by what it holds, not by its `Content-Type`.
+
+        It is kept as a JPEG of at most 3,840 pixels a side, without the file's own metadata, and
+        locked, so that scans and refreshes don't change it.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: kind
+          in: path
+          required: true
+          description: Which of the title's pictures.
+          schema: {$ref: '#/components/schemas/ArtworkKind'}
+      requestBody:
+        required: true
+        content:
+          image/*: {}
+      responses:
+        '200':
+          description: The title, with the picture's new address.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemDetail'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/children:
+    get:
+      operationId: listItemChildren
+      tags: [Items]
+      summary: List what a title holds
+      description: |
+        A show's seasons, a season's episodes, an artist's albums, an album's tracks or an
+        audiobook's parts, all of them and in order. A show's specials (season `0`) come last. Any
+        other kind answers an empty list.
+
+        Bonus material isn't among them: `GET /api/items/{id}` has it in `extras`.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/summaries'
+      responses:
+        '200':
+          description: What the title holds.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemList'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/on-deck:
+    get:
+      operationId: getItemOnDeck
+      tags: [Items]
+      summary: Get the episode or part that Play starts
+      description: |
+        For a show, a season or an audiobook: the episode or part the profile is in the middle of,
+        else the one after the last it finished, else the first it hasn't, else the first. It starts
+        at its `user_state.position_ms`.
+
+        `item` is `null` for any other kind, and when there is nothing to play.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The episode or part, if there is one.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaybeItem'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/next:
+    get:
+      operationId: getNextItem
+      tags: [Items]
+      summary: Get what plays after an episode, track or part
+      description: |
+        The next episode of the show, into the next season and the specials last, the next track of
+        the album, or the next part of the audiobook.
+
+        `item` is `null` after the last one, for any other kind, and when the profile may not see the
+        next one.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: What comes next, if there is anything.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaybeItem'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/related:
+    get:
+      operationId: listRelatedItems
+      tags: [Items]
+      summary: List titles like a movie or show
+      description: |
+        Movies or shows of the same library that share collections, directors, creators, leading
+        actors, genres and a period with this one, most alike first. Any other kind answers an empty
+        list.
+
+        20 without `limit`, and 1 to 60 with it.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: The titles like it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemList'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/prefetch:
+    post:
+      operationId: prefetchItem
+      tags: [Items]
+      summary: Read a title ahead, as Play is about to be pressed
+      description: |
+        Call it when the pointer or the focus rests on a Play button. The server reads what playback
+        from the profile's place reads first, which saves up to seconds with files on a network
+        share. `GET /api/items/{id}` does the same.
+
+        For a movie, an episode or an extra, and for the episode a show or season has on deck.
+        Nothing happens for other kinds, and for a file that was read ahead in the last two minutes.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/progress:
+    post:
+      operationId: reportProgress
+      tags: [Items]
+      summary: Report where playback is
+      description: |
+        A player sends this about every 10 seconds while it plays, when it pauses, about every 30
+        seconds while it is paused, and with the state `stopped` when it closes. A session that isn't
+        heard from for 90 seconds counts as gone, and its conversion stops.
+
+        For movies, episodes, tracks, audiobook parts and extras. Other kinds answer `400`.
+
+        **What is kept.** The place, from 15 seconds in. From 90 % of the length on, the title is
+        marked as watched instead, its place is cleared, the play goes in the history, and a movie
+        leaves My List. An audiobook's part counts as finished only in its last 30 seconds, or its
+        last tenth when that is shorter. A title taken out of Continue Watching comes back to it.
+
+        **Reports sent late.** With `age_ms`, a report changes nothing when the title's state has
+        changed since it was made. A report that names another profile's session changes nothing
+        either. Both answer `204`.
+
+        `410` means that someone stopped the session from elsewhere. The place is kept all the same.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProgressReport'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '410': {$ref: '#/components/responses/SessionStopped'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/watched:
+    post:
+      operationId: markWatched
+      tags: [Items]
+      summary: Mark a title as watched
+      description: >-
+        For a show, a season, an artist, an album or an audiobook, everything in it is marked. Places
+        are cleared, and movies leave My List. The history gets no entry.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/streams:
+    put:
+      operationId: setItemTracks
+      tags: [Items]
+      summary: Remember the audio and subtitles chosen for a title
+      description: |
+        Playback then starts with these tracks. For an episode the choice is kept for the whole show:
+        it is remembered as the tracks' language, title and whether they are forced, so every episode
+        starts with the tracks of its own file that match.
+
+        Send `audio_index` only when the person picked an audio track, so that picking subtitles
+        alone doesn't settle the audio. A file that isn't this title's answers `404`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file_id:
+                  type: [integer, "null"]
+                  format: int64
+                  description: The file the indexes are of. Without it, the title's first.
+                audio_index:
+                  type: [integer, "null"]
+                  description: >-
+                    The audio track, by the `index` of its stream. Left out, the audio chosen before
+                    stays. `null` forgets it, and each play chooses as for a title without a choice.
+                subtitle_index:
+                  type: [integer, "null"]
+                  description: >-
+                    The subtitles, by the `index` of their stream. `null` or left out turns them
+                    off.
+              examples:
+                - file_id: 77
+                  subtitle_index: 3
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/rating:
+    put:
+      operationId: rateItem
+      tags: [Items]
+      summary: Rate a title, or clear the rating
+      description: >-
+        The profile's own rating, which its `user_state.rating` has from then on. It doesn't change
+        the title's `rating`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rating:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 10
+                  description: >-
+                    Two points for each star, rounded to a whole number, so to half a star. `null` or
+                    left out clears the rating.
+              examples:
+                - rating: 8
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/unwatched:
+    post:
+      operationId: markUnwatched
+      tags: [Items]
+      summary: Mark a title as not watched
+      description: >-
+        For a show, a season, an artist, an album or an audiobook, everything in it is marked. Places
+        are cleared too. Play counts and the history stay.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/refresh:
+    post:
+      operationId: refreshItem
+      tags: [Items]
+      summary: Fetch a title's metadata again
+      description: |
+        From the source for its kind: TMDB for movies, the TV source for shows, seasons and episodes,
+        MusicBrainz for artists, albums and tracks, and Audnexus and Open Library for audiobooks and
+        their parts. A season or an episode refreshes its whole show, a track its album, and a part
+        its book.
+
+        The answer is `400` when that source is off or has no key. A title whose NFO file locks it is
+        never fetched, although the answer is still `202`.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/analyze:
+    post:
+      operationId: analyzeItem
+      tags: [Items]
+      summary: Find a title's intro and credits again
+      description: >-
+        For a movie, or for every episode of a show, of a season or of an episode's season. Other
+        kinds answer `400`. What is found is in the titles' `markers`.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/images/{kind}:
+    get:
+      operationId: getItemImage
+      tags: [Items]
+      summary: Get a title's picture
+      description: |
+        The `poster_url`, `backdrop_url` and `thumb_url` of titles lead here, with `v` in them. Add
+        `&w=` for the width.
+
+        A title without a picture of its own answers its parent's: a season its show's poster, a
+        track its album's, an episode its show's backdrop. A movie, an episode or an extra without a
+        `thumb` gets one from its video the first time it is asked for, and an album or an audiobook
+        without a `poster` the cover in its files. `404` means there is none.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: kind
+          in: path
+          required: true
+          description: Which of the title's pictures.
+          schema: {$ref: '#/components/schemas/ArtworkKind'}
+        - $ref: '#/components/parameters/w'
+        - $ref: '#/components/parameters/v'
+      responses:
+        '200': {$ref: '#/components/responses/Picture'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/collections:
+    get:
+      operationId: listItemCollections
+      tags: [Items]
+      summary: List the collections a title is in
+      description: >-
+        By name, and only those the profile sees. Smart collections aren't among them, as a filter
+        fills them.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The collections, which may be none.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [collections]
+                properties:
+                  collections:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title]
+                      properties:
+                        id: {type: integer, format: int64}
+                        title: {type: string}
+                examples:
+                  - collections:
+                      - id: 12
+                        title: The Lantern Coast Collection
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/subtitles:
+    post:
+      operationId: addSubtitles
+      tags: [Items]
+      summary: Add subtitles to a title
+      description: |
+        Adds a subtitle file you upload, or one that `GET /api/items/{id}/subtitles/search` found, to
+        a movie, an episode or an extra. Everyone who sees the title gets it, as an external text
+        track with `added`. Pley keeps it in its own data folder and changes nothing next to the
+        media.
+
+        A file has to be SubRip, WebVTT, ASS or SSA, and 2 MiB at most. Any other is `400`. Its text
+        is converted to UTF-8.
+
+        Adding a search result counts against the server's daily downloads from OpenSubtitles. These
+        errors are worth telling apart:
+
+        - `404` `not_found`: no such title or file, or OpenSubtitles no longer has the subtitles
+        - `409` `conflict`: the title has 1,000 added tracks, the most it can
+        - `429` `too_many_requests`: today's downloads are used up, and `message` has OpenSubtitles'
+          own words
+        - `503` `unavailable`: OpenSubtitles isn't set up, or can't be used
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        description: A search result as JSON, or a file as a form.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result]
+              properties:
+                result: {type: string, description: The `id` of a search result.}
+                file_id:
+                  type: [integer, "null"]
+                  format: int64
+                  description: The file it goes with. Without it, the title's first.
+              examples:
+                - result: opensubtitles:1000001:en
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, language]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: >-
+                    The subtitle file, sent with its name. The name ends in `.srt`, `.vtt`, `.ass` or
+                    `.ssa`, and the rest of it becomes the track's title.
+                language:
+                  type: string
+                  description: >-
+                    Its language, as a code or in English, such as `en`, `eng`, `pt-BR` or
+                    `English`.
+                hearing_impaired:
+                  type: boolean
+                  default: false
+                  description: Whether the subtitles are for people who are deaf or hard of hearing.
+                forced:
+                  type: boolean
+                  default: false
+                  description: >-
+                    Whether they are only for what is said in another language than the audio's.
+                file_id:
+                  type: integer
+                  format: int64
+                  description: The media file they go with. Without it, the title's first.
+      responses:
+        '201':
+          description: The new track.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubtitleTrack'}
+        '503':
+          description: OpenSubtitles isn't set up on this server, or can't be used now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubtitleSearchUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/subtitles/search:
+    get:
+      operationId: searchSubtitles
+      tags: [Items]
+      summary: Search OpenSubtitles for a title's subtitles
+      description: |
+        For a movie, an episode or an extra; other kinds answer `400`. Subtitles made for the very
+        file come first, then the most downloaded. Those split over several files are left out.
+
+        Add one with `POST /api/items/{id}/subtitles`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: file_id
+          in: query
+          description: The title's file to find subtitles for. Without it, its first.
+          schema: {type: integer, format: int64}
+        - name: language
+          in: query
+          description: >-
+            The languages, as codes with commas between, such as `en,pt-BR`, at most 20. `pt` and
+            `zh` ask for both of their regions and count twice. Without it, the profile's subtitle
+            language, else its audio language, else English. Anything that isn't a language code is
+            `400`.
+          explode: false
+          schema:
+            type: array
+            items: {type: string}
+      responses:
+        '200':
+          description: What was found, which may be nothing.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/SubtitleResult'}
+                examples:
+                  - results:
+                      - id: opensubtitles:1000001:en:hi
+                        provider: opensubtitles
+                        language: en
+                        name: The.Lantern.Coast.2021.1080p.WEB
+                        format: srt
+                        hearing_impaired: true
+                        forced: false
+                        downloads: 1840
+                        matched: hash
+        '503':
+          description: OpenSubtitles isn't set up on this server, or can't be used now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubtitleSearchUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/subtitles/{index}:
+    delete:
+      operationId: deleteSubtitles
+      tags: [Items]
+      summary: Delete subtitles that were added to a title
+      description: >-
+        Only tracks with `added` can be deleted, by whoever added them or by an administrator. Anyone
+        else gets `403`. A file next to the media, or a track inside it, answers `404`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: index
+          in: path
+          required: true
+          description: >-
+            The track's `index`, 9000 to 9999. It is unique among all of the title's files, so no
+            file is asked for.
+          schema: {type: integer, format: int64}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/people/{id}:
+    get:
+      operationId: getPerson
+      tags: [Items]
+      summary: Get a person and what they are credited in
+      description: >-
+        Only the movies and shows the profile may see. A person credited in none of them answers
+        `404`. Someone credited by two metadata sources is two people.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The person.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PersonDetail'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/people/{id}/photo:
+    get:
+      operationId: getPersonPhoto
+      tags: [Items]
+      summary: Get a person's photo
+      description: >-
+        The `photo_url` of people leads here, with `v` in it. Add `&w=` for the width. The first time,
+        the server downloads the photo from the metadata source. `404` means there is none.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/w'
+        - $ref: '#/components/parameters/v'
+      responses:
+        '200': {$ref: '#/components/responses/Picture'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  schemas:
+    ItemDetail:
+      description: |
+        A title with everything about it.
+
+        The operations that edit a title answer one without `extras`, chapter pictures and the tracks
+        chosen for the profile. Get the title again for those.
+      type: object
+      allOf:
+        - $ref: '#/components/schemas/ItemSummary'
+        - type: object
+          required:
+            - original_title
+            - tagline
+            - genres
+            - studio
+            - content_rating
+            - tmdb_id
+            - imdb_id
+            - files
+            - markers
+            - locked_fields
+            - nfo_fields
+            - extras
+            - cast
+            - crew
+            - in_watchlist
+          properties:
+            original_title:
+              type: [string, "null"]
+              description: The title in its original language.
+            tagline: {type: [string, "null"]}
+            genres:
+              type: array
+              items: {type: string}
+            studio: {type: [string, "null"]}
+            content_rating:
+              type: [string, "null"]
+              description: The age rating, such as `PG-13`.
+            content_rating_country:
+              type: string
+              description: >-
+                The country whose rating it is, such as `US`. Left out when it isn't known, and the
+                rating is then read as one of the server's country.
+            tmdb_id: {type: [integer, "null"], format: int64}
+            imdb_id: {type: [string, "null"]}
+            files:
+              type: array
+              description: >-
+                The media files, one for each version. Empty for a title that holds others, such as a
+                show, an album or an audiobook.
+              items: {$ref: '#/components/schemas/MediaFile'}
+            markers:
+              type: array
+              description: The intros and credits found in the files.
+              items: {$ref: '#/components/schemas/Marker'}
+            locked_fields:
+              type: array
+              description: >-
+                The fields an administrator edited, which scans and refreshes keep, named as in
+                `PATCH /api/items/{id}`. Also `poster`, `backdrop` and `thumb` for a picture that was
+                chosen or uploaded, and `match` after Fix Match.
+              items: {type: string}
+            nfo_fields:
+              type: array
+              description: >-
+                The fields the title's NFO file sets, named the same way, and `rating`. They win over
+                the online source, and edits win over them.
+              items: {type: string}
+            labels:
+              type: array
+              description: >-
+                The title's labels, which profiles' rules go by. Only for administrators with a
+                session, never for apps.
+              items: {type: string}
+            extras:
+              type: array
+              description: >-
+                Bonus material of a movie or show, trailers first. Each plays like any other title.
+              items: {$ref: '#/components/schemas/ItemSummary'}
+            cast:
+              type: array
+              description: >-
+                The actors, in billing order. For an episode, its guest stars. For a season, the
+                show's.
+              items: {$ref: '#/components/schemas/Credit'}
+            crew:
+              type: array
+              description: Creators, directors, writers and producers.
+              items: {$ref: '#/components/schemas/Credit'}
+            in_watchlist: {type: boolean, description: Whether it is in the profile's My List.}
+            live_recording:
+              type: boolean
+              description: >-
+                `true` for a Live TV recording, which plays but is in no library. Left out otherwise.
+            book:
+              $ref: '#/components/schemas/Book'
+              description: Audiobooks only.
+      examples:
+        - id: 42
+          library_id: 1
+          kind: movie
+          title: The Lantern Coast
+          sort_title: lantern coast
+          year: 2021
+          duration_ms: 6420000
+          rating: 7.4
+          added_at: 1767200000
+          poster_url: /api/items/42/images/poster?v=1767200100
+          backdrop_url: /api/items/42/images/backdrop?v=1767200100
+          thumb_url: /api/items/42/images/thumb?v=1767200100
+          user_state:
+            position_ms: 1260000
+            watched: false
+            play_count: 0
+            last_played_at: 1767300000
+          summary: A lighthouse keeper finds a boat that nobody lost.
+          release_date: "2021-09-17"
+          original_title: null
+          tagline: Somebody left a light on.
+          genres: [Drama, Mystery]
+          studio: Harbor Row Pictures
+          content_rating: PG-13
+          content_rating_country: US
+          tmdb_id: 900001
+          imdb_id: tt99000001
+          files:
+            - id: 77
+              path: The Lantern Coast (2021).mkv
+              size: 8120000000
+              container: mkv
+              duration_ms: 6420000
+              bitrate: 10118000
+              width: 1920
+              height: 804
+              video_codec: h264
+              audio_codec: ac3
+              streams:
+                - index: 0
+                  kind: video
+                  codec: h264
+                  language: null
+                  title: null
+                  default: true
+                  forced: false
+                  profile: High
+                  width: 1920
+                  height: 804
+                  frame_rate: 23.976
+                  bit_depth: 8
+                  dynamic_range: sdr
+                - index: 1
+                  kind: audio
+                  codec: ac3
+                  language: eng
+                  title: null
+                  default: true
+                  forced: false
+                  bitrate: 640000
+                  channels: 6
+                  channel_layout: 5.1(side)
+                  sample_rate: 48000
+                - index: 1000
+                  kind: subtitle
+                  codec: subrip
+                  language: fre
+                  title: null
+                  default: false
+                  forced: false
+                  text_based: true
+                  external: true
+              edition: null
+              selected_audio: null
+              audio_picked: false
+              selected_subtitle: 1000
+              chapters:
+                - start_ms: 0
+                  end_ms: 5940000
+                  title: The harbor
+                  thumb_url: /api/files/77/chapters/0.jpg?v=0123456789abcdef
+                - start_ms: 5940000
+                  end_ms: 6420000
+                  title: End credits
+                  thumb_url: /api/files/77/chapters/1.jpg?v=0123456789abcdef
+          markers:
+            - file_id: 77
+              kind: credits
+              start_ms: 5940000
+              end_ms: 6420000
+              source: chapter
+          locked_fields: [tagline]
+          nfo_fields: []
+          extras: []
+          cast:
+            - id: 7
+              name: Mara Ellingsen
+              role: actor
+              character: Ingrid
+              photo_url: /api/people/7/photo?v=0a1b2c3d4e
+          crew:
+            - id: 9
+              name: Tomas Verhoek
+              role: director
+          in_watchlist: false
+    ItemSummary:
+      type: object
+      description: >-
+        A title as lists have it. A field that is missing has no value for this title, or none for its
+        kind.
+      required: [id, library_id, kind, title, sort_title, added_at, user_state]
+      properties:
+        id: {type: integer, format: int64}
+        library_id: {type: integer, format: int64}
+        kind: {$ref: '#/components/schemas/ItemKind'}
+        title: {type: string}
+        sort_title:
+          type: string
+          description: >-
+            What lists sort it by. For an audiobook's part, its file's name with its numbers padded.
+        year: {type: integer}
+        index:
+          type: integer
+          description: >-
+            The number of a season, an episode, a track or a part. Season 0 holds the specials.
+        parent_id:
+          type: integer
+          format: int64
+          description: >-
+            What it is in: an episode's season, a season's show, a track's album, an album's artist, a
+            part's audiobook, or the movie or show an extra belongs to.
+        parent_title: {type: string}
+        parent_index:
+          type: integer
+          description: >-
+            An episode: its season's number. A track: its disc.
+        grandparent_id:
+          type: integer
+          format: int64
+          description: >-
+            An episode: its show. A track: its artist.
+        grandparent_title: {type: string}
+        duration_ms:
+          type: integer
+          format: int64
+          description: How long it runs. For an album or an audiobook, all of it together.
+        rating:
+          type: number
+          minimum: 0
+          maximum: 10
+          description: >-
+            What people give it, by the metadata source. The profile's own is in `user_state`.
+        added_at: {type: integer, format: int64, description: 'When it was added, in Unix seconds.'}
+        poster_url:
+          type: string
+          description: >-
+            Its poster or cover, or its parent's when it has none, as an address on this server. It
+            takes the same token as other requests. Add `&w=` for the width in pixels.
+        backdrop_url:
+          type: string
+          description: A wide picture for the background, in the same way.
+        thumb_url:
+          type: string
+          description: >-
+            A picture from a movie, an episode or an extra, in the same way. Without one from the
+            metadata source, it is taken from the video when it is first asked for.
+        user_state: {$ref: '#/components/schemas/UserState'}
+        leaf_count:
+          type: integer
+          description: >-
+            The episodes of a show or season, the tracks of an artist or album, or the parts of an
+            audiobook.
+        viewed_leaf_count:
+          type: integer
+          description: >-
+            Of those, how many the profile has finished. Shows, seasons and audiobooks only.
+        child_count: {type: integer, description: The seasons of a show or the albums of an artist.}
+        summary:
+          type: string
+          description: >-
+            What it is about. Lists have it for episodes only, unless they are asked for `summaries`.
+        release_date:
+          type: string
+          description: When it came out or first aired, as `2021-09-17`.
+        extra_type:
+          type: string
+          description: What kind of bonus material an extra is.
+          enum:
+            - trailer
+            - behind_the_scenes
+            - deleted_scene
+            - featurette
+            - interview
+            - scene
+            - short
+            - other
+        media:
+          $ref: '#/components/schemas/MediaSummary'
+          description: What its files are like. Only in the listings of a library.
+        authors:
+          type: array
+          description: An audiobook's writers.
+          items: {type: string}
+    ItemKind:
+      type: string
+      description: |
+        What a title is. A `show` holds `season`s, which hold `episode`s. An `artist` holds `album`s,
+        which hold `track`s. An `audiobook` holds `part`s, one for each of its files. An `extra` is a
+        trailer or other bonus material of a movie or show.
+      enum: [movie, show, season, episode, artist, album, track, audiobook, part, extra]
+    UserState:
+      type: object
+      description: How far the profile is with a title, and what it thinks of it.
+      required: [position_ms, watched, play_count]
+      properties:
+        position_ms:
+          type: integer
+          format: int64
+          description: >-
+            The place to go on from, or 0 for the start. A watched movie or episode can have one too,
+            when it is being watched again.
+        watched:
+          type: boolean
+          description: >-
+            Whether it was finished or marked as watched. For a show, a season or an audiobook, whether
+            all of it was. Always `false` for artists and albums.
+        play_count:
+          type: integer
+          description: How often it was finished or marked as watched. 0 for a title that holds others.
+        last_played_at:
+          type: integer
+          format: int64
+          description: When it was last played or marked as watched, in Unix seconds.
+        rating:
+          type: number
+          minimum: 0
+          maximum: 10
+          description: The profile's own rating, two points for each star.
+    MediaSummary:
+      type: object
+      description: >-
+        A title's best file, for the badges on posters. In a list that is filtered by resolution or
+        dynamic range, the best file that matches.
+      required: [bitrate, size, width, height, video_codec, dynamic_range]
+      properties:
+        bitrate:
+          type: [integer, "null"]
+          format: int64
+          description: Bits per second. For a show, its files' average.
+        size:
+          type: [integer, "null"]
+          format: int64
+          description: Bytes. For a show, all of its files.
+        width: {type: [integer, "null"], description: 'In pixels. For a show, its largest file''s.'}
+        height:
+          type: [integer, "null"]
+          description: In pixels. For a show, its largest file's.
+        video_codec:
+          type: [string, "null"]
+          description: Such as `hevc`. Always `null` for a show.
+        dynamic_range:
+          type: [string, "null"]
+          description: For a show, the best of its files'.
+          enum: [sdr, hdr10, hdr10plus, hlg, dolby_vision, null]
+    MediaFile:
+      type: object
+      description: A file of a title, with its tracks.
+      required:
+        - id
+        - path
+        - size
+        - container
+        - duration_ms
+        - bitrate
+        - width
+        - height
+        - video_codec
+        - audio_codec
+        - streams
+        - edition
+        - selected_audio
+        - audio_picked
+        - selected_subtitle
+        - chapters
+      properties:
+        id: {type: integer, format: int64}
+        path:
+          type: string
+          description: >-
+            The file's name. Administrators with a session get its whole path on the server.
+        size:
+          type: integer
+          format: int64
+          description: In bytes. For a `.strm` file, its media's, and 0 until that is known.
+        container:
+          type: [string, "null"]
+          description: >-
+            Such as `mkv`, `mp4`, `webm` or `flac`. `strm` is a `.strm` file whose media isn't known
+            yet.
+        duration_ms: {type: [integer, "null"], format: int64}
+        bitrate: {type: [integer, "null"], format: int64, description: Bits per second.}
+        width: {type: [integer, "null"], description: In pixels.}
+        height: {type: [integer, "null"], description: In pixels.}
+        video_codec:
+          type: [string, "null"]
+          description: As FFmpeg names it, such as `h264` or `hevc`.
+        audio_codec:
+          type: [string, "null"]
+          description: The default audio track's, as FFmpeg names it.
+        streams:
+          type: array
+          description: >-
+            The tracks in the file, then the subtitle files next to it, then the subtitles people
+            added.
+          items: {$ref: '#/components/schemas/MediaStream'}
+        edition:
+          type: [string, "null"]
+          description: The edition the file's or folder's name gives, such as `Director's Cut`.
+        selected_audio:
+          type: [integer, "null"]
+          description: >-
+            The audio track to start with for this profile, by its `index`. `null` is the file's
+            default. Starting playback may pick another of the same language that the player plays
+            better.
+        audio_picked:
+          type: boolean
+          description: >-
+            Whether the profile picked an audio track for this movie or show. If not,
+            `selected_audio` follows from its language.
+        selected_subtitle:
+          type: [integer, "null"]
+          description: The subtitles to start with, by their `index`. `null` is none.
+        chapters:
+          type: array
+          description: In order, at most 1,000.
+          items: {$ref: '#/components/schemas/Chapter'}
+    MediaStream:
+      type: object
+      description: >-
+        A track of a file. A field that is missing doesn't apply to the track, or isn't known.
+      required: [index, kind, codec, language, title, default, forced]
+      properties:
+        index:
+          type: integer
+          format: int64
+          description: >-
+            The number that playback and track choices take. Below 1000 for a track in the file, 1000
+            to 8999 for a subtitle file next to it, and 9000 to 9999 for added subtitles.
+        kind: {type: string, enum: [video, audio, subtitle]}
+        codec:
+          type: string
+          description: As FFmpeg names it, such as `hevc`, `eac3` or `subrip`.
+        language:
+          type: [string, "null"]
+          description: A code of three letters, such as `eng`, or as the file has it.
+        title: {type: [string, "null"], description: The name the file gives the track.}
+        default: {type: boolean, description: Whether the file marks it as the one to start with.}
+        forced:
+          type: boolean
+          description: Subtitles for only what is said in another language than the audio's.
+        bitrate: {type: integer, format: int64, description: Bits per second.}
+        profile:
+          type: string
+          description: The codec's profile, such as `Main 10` or `DTS-HD MA`.
+        width: {type: integer, description: In pixels.}
+        height: {type: integer, description: In pixels.}
+        frame_rate: {type: number, description: Frames per second.}
+        bit_depth: {type: integer, description: Bits for each color.}
+        pix_fmt: {type: string, description: 'The pixel format, such as `yuv420p10le`.'}
+        level:
+          type: integer
+          description: >-
+            The codec's level as FFmpeg gives it: 153 is HEVC's 5.1.
+        interlaced: {type: boolean}
+        rotation:
+          type: integer
+          description: >-
+            How far the picture is turned to be shown, in degrees counterclockwise, often 90 or -90 for
+            video from a phone.
+        mirrored: {type: boolean, description: Whether a turned picture is mirrored as well.}
+        sample_aspect_ratio:
+          type: string
+          description: >-
+            The shape of the pixels, such as `1:1` for square ones or `32:27` on a widescreen DVD.
+        has_b_frames:
+          type: boolean
+          description: Whether frames are stored out of the order they are shown in.
+        closed_captions:
+          type: boolean
+          description: Whether the frames carry captions, CEA-608 or CEA-708.
+        decode_order_times:
+          type: boolean
+          description: >-
+            `true` when the file times its frames in the order they are decoded, not shown. Pley
+            converts such a video, as copying it keeps the wrong times. Left out otherwise.
+        hdr: {type: boolean, description: Whether the video is HDR of any kind.}
+        dynamic_range:
+          type: string
+          enum: [sdr, hdr10, hdr10plus, hlg, dolby_vision]
+        dv_profile: {type: integer, description: 'The Dolby Vision profile, such as 5, 7 or 8.'}
+        dv_level: {type: integer, description: The Dolby Vision level.}
+        dv_bl_compat:
+          type: integer
+          description: >-
+            What a player without Dolby Vision can show of it: 1 is HDR10, 2 SDR, 4 HLG, 6 the HDR10
+            of a Blu-ray, and 0 nothing.
+        dv_el:
+          type: string
+          description: >-
+            The enhancement layer of Dolby Vision profile 7: `fel` holds picture data, `mel` none.
+          enum: [mel, fel]
+        dv_unnamed:
+          type: boolean
+          description: >-
+            `true` when only the frames say that it is Dolby Vision, and the file doesn't. Played as it
+            is, it shows without Dolby Vision. Left out otherwise.
+        hdr10plus:
+          type: boolean
+          description: >-
+            Whether the first frames carry HDR10+. A Dolby Vision video can have it too. Left out when
+            it wasn't looked for.
+        hdr10_metadata:
+          type: boolean
+          description: >-
+            Whether the first frames say what screen the video was made for. Left out when it wasn't
+            looked for.
+        hdr10_peak:
+          type: integer
+          description: The brightest the video gets, in cd/m², as its metadata says.
+        color_transfer: {type: string, description: 'Such as `smpte2084` or `arib-std-b67`.'}
+        color_primaries: {type: string, description: 'Such as `bt2020`.'}
+        color_space: {type: string, description: 'Such as `bt2020nc`.'}
+        channels: {type: integer, description: 'An audio track''s channels: 6 for 5.1.'}
+        channel_layout: {type: string, description: 'Such as `5.1(side)`.'}
+        sample_rate: {type: integer, description: In hertz.}
+        text_based:
+          type: boolean
+          description: >-
+            Whether subtitles are text, which Pley also gives as WebVTT. Others are pictures: the
+            player draws them, or they are burned into the video.
+        external:
+          type: boolean
+          description: >-
+            `true` for subtitles that aren't in the media file: a file next to it, or added ones. Left
+            out otherwise.
+        added:
+          type: boolean
+          description: '`true` for subtitles that people added in Pley. Left out otherwise.'
+    Chapter:
+      type: object
+      required: [start_ms, end_ms, title]
+      properties:
+        start_ms: {type: integer, format: int64}
+        end_ms: {type: integer, format: int64}
+        title: {type: [string, "null"]}
+        thumb_url:
+          type: string
+          description: A picture of the chapter, once the file has seek previews.
+    Marker:
+      type: object
+      description: >-
+        An intro or credits in a file, for Skip Intro and Skip Credits. The versions of a title can be
+        cut differently, so each file has its own.
+      required: [file_id, kind, start_ms, end_ms, source]
+      properties:
+        file_id: {type: integer, format: int64}
+        kind: {type: string, enum: [intro, credits]}
+        start_ms: {type: integer, format: int64}
+        end_ms:
+          type: integer
+          format: int64
+          description: >-
+            Credits that end within 15 seconds of the end of the file are the last thing in it: offer
+            the next episode when they start. After others, something follows.
+        source:
+          type: string
+          description: >-
+            How it was found: by a `chapter`'s name, by the sound that episodes share (`fingerprint`),
+            by the picture (`frames`), or on TheIntroDB (`introdb`).
+          enum: [chapter, fingerprint, frames, introdb]
+    Credit:
+      type: object
+      description: A person's part in a title.
+      required: [id, name, role]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: The person's, for `GET /api/people/{id}`.
+        name: {type: string}
+        role: {$ref: '#/components/schemas/CreditRole'}
+        character: {type: string, description: Who an actor plays.}
+        photo_url:
+          type: string
+          description: The person's photo, on this server. Add `&w=` for the width in pixels.
+    CreditRole:
+      type: string
+      enum: [actor, creator, director, writer, producer]
+    Book:
+      type: object
+      description: Who wrote and reads an audiobook, and its series.
+      required: [authors, narrators, series, series_index]
+      properties:
+        authors:
+          type: array
+          description: '`Unknown Author` when neither the files nor a source say.'
+          items: {type: string}
+        narrators:
+          type: array
+          items: {type: string}
+        series: {type: [string, "null"]}
+        series_index:
+          type: [number, "null"]
+          description: 'Its place in the series: 2, or 2.5 for one between two books.'
+        openlibrary_id:
+          type: string
+          description: The Open Library work it is matched to, such as `OL900001W`.
+        asin: {type: string, description: The Audible recording it is matched to.}
+    ItemChanges:
+      type: object
+      description: The fields to change. One that is left out stays as it is, and `null` unlocks it.
+      properties:
+        title: {type: [string, "null"], description: Can't be empty.}
+        sort_title: {type: [string, "null"]}
+        original_title: {type: [string, "null"]}
+        year: {type: [integer, "null"], minimum: 1800, maximum: 2200}
+        summary: {type: [string, "null"]}
+        tagline: {type: [string, "null"]}
+        studio: {type: [string, "null"]}
+        content_rating:
+          type: [string, "null"]
+          description: >-
+            The age rating, which profiles' age limits go by. It is read as one of the server's
+            country, or of the country in front of it, as in `GB:15`.
+        release_date: {type: [string, "null"], description: 'As `2021-09-17`.'}
+        genres:
+          type: [array, "null"]
+          items: {type: string}
+        authors:
+          type: [array, "null"]
+          description: Audiobooks only. At most 50 names of 500 characters.
+          items: {type: string}
+        narrators:
+          type: [array, "null"]
+          description: Audiobooks only. At most 50 names of 500 characters.
+          items: {type: string}
+        series: {type: [string, "null"], description: Audiobooks only. At most 500 characters.}
+        series_index:
+          type: [number, "null"]
+          minimum: 0
+          maximum: 100000
+          description: Audiobooks only.
+        match:
+          type: "null"
+          description: >-
+            `null` undoes Fix Match: the title's NFO file, its files or a search decide its match
+            again. Any other value is `400`, as `POST /api/items/{id}/match` sets a match.
+        labels:
+          type: array
+          description: >-
+            All of the title's labels, which profiles' rules go by. At most 100, of 120 characters
+            each. Movies, shows, seasons, episodes, artists and albums only.
+          items: {type: string}
+      examples:
+        - title: The Lantern Coast
+          year: 2021
+          summary: null
+          labels: [Family]
+    MatchCandidate:
+      type: object
+      description: >-
+        An entry a title can be matched to. A movie or show has `tmdb_id`, `original_title` and
+        `overview`; an audiobook has `openlibrary_id`, `asin`, `authors` and `narrators`.
+      required: [title, year, poster_url]
+      properties:
+        tmdb_id: {type: integer, format: int64}
+        openlibrary_id:
+          type: [string, "null"]
+          description: A work on Open Library. `null` for a recording.
+        asin:
+          type: [string, "null"]
+          description: A recording on Audible. `null` for a work.
+        title: {type: string}
+        original_title:
+          type: [string, "null"]
+          description: >-
+            `null` when it is the same as `title`.
+        authors:
+          type: array
+          items: {type: string}
+        narrators:
+          type: array
+          description: Empty for a work, which isn't one recording.
+          items: {type: string}
+        year: {type: [integer, "null"]}
+        overview: {type: [string, "null"], description: What it is about.}
+        poster_url:
+          type: [string, "null"]
+          description: A small picture, on the source's own server.
+      examples:
+        - tmdb_id: 900001
+          title: The Lantern Coast
+          original_title: null
+          year: 2021
+          overview: A lighthouse keeper finds a boat that nobody lost.
+          poster_url: https://image.tmdb.org/t/p/w185/example.jpg
+        - openlibrary_id: OL900001W
+          asin: null
+          title: "Tidewardens: The First Watch"
+          authors: [Ada Quill]
+          narrators: []
+          year: 2014
+          poster_url: null
+    ArtworkKind:
+      type: string
+      description: >-
+        `poster` is the upright picture or the cover, `backdrop` the wide one for the background, and
+        `thumb` a picture from the video.
+      enum: [poster, backdrop, thumb]
+    ArtworkCandidate:
+      type: object
+      description: A picture that can be chosen for a title.
+      required: [url, preview_url, width, height, language, votes]
+      properties:
+        url:
+          type: string
+          description: The whole picture, to choose with `PUT /api/items/{id}/artwork/{kind}`.
+        preview_url:
+          type: string
+          description: A smaller one to show, on the source's own server.
+        width:
+          type: integer
+          description: In pixels. 0 for an audiobook's cover, whose size isn't known.
+        height: {type: integer, description: 'In pixels, or 0 in the same way.'}
+        language:
+          type: [string, "null"]
+          description: The language of its words, such as `en`. `null` when it has none.
+        votes:
+          type: number
+          description: How people on TMDB rate it, 0 to 10. 0 for an audiobook's.
+      examples:
+        - url: https://image.tmdb.org/t/p/original/example.jpg
+          preview_url: https://image.tmdb.org/t/p/w342/example.jpg
+          width: 2000
+          height: 3000
+          language: en
+          votes: 5.3
+    ItemList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ItemSummary'}
+      examples:
+        - items:
+            - id: 310
+              library_id: 2
+              kind: season
+              title: Season 1
+              sort_title: season 1
+              index: 1
+              parent_id: 300
+              parent_title: Night Ferry
+              added_at: 1767200000
+              poster_url: /api/items/310/images/poster?v=1767200100
+              user_state: {position_ms: 0, watched: false, play_count: 0}
+              leaf_count: 8
+              viewed_leaf_count: 3
+    MaybeItem:
+      type: object
+      required: [item]
+      properties:
+        item:
+          oneOf:
+            - $ref: '#/components/schemas/ItemSummary'
+            - type: "null"
+      examples:
+        - item:
+            id: 324
+            library_id: 2
+            kind: episode
+            title: The Last Crossing
+            sort_title: last crossing
+            index: 4
+            parent_id: 310
+            parent_title: Season 1
+            parent_index: 1
+            grandparent_id: 300
+            grandparent_title: Night Ferry
+            duration_ms: 2820000
+            added_at: 1767200000
+            poster_url: /api/items/300/images/poster?v=1767200100
+            thumb_url: /api/items/324/images/thumb?v=1767200100
+            user_state:
+              position_ms: 540000
+              watched: false
+              play_count: 0
+              last_played_at: 1767300000
+            summary: The ferry leaves without its captain.
+            release_date: "2023-02-24"
+        - item: null
+    ProgressReport:
+      type: object
+      required: [position_ms]
+      properties:
+        position_ms: {type: integer, format: int64, description: Where playback is.}
+        duration_ms:
+          type: [integer, "null"]
+          format: int64
+          description: How long the player says it runs. Without it, the length the server knows.
+        state:
+          type: string
+          enum: [playing, paused, stopped, buffering]
+          default: playing
+        session_id:
+          type: [string, "null"]
+          description: >-
+            The session that starting playback answered. Without it, as for a downloaded file, only the
+            place is kept. With it, `audio_index`, `subtitle_index` and `quality` are shown on the
+            profile's remotes, and one left out stays as it was.
+        age_ms:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            How long ago the report was made, for one kept while the server couldn't be reached. Older
+            than 90 days counts as 90 days.
+        audio_index:
+          type: [integer, "null"]
+          description: The audio track that plays, by its stream's `index`.
+        subtitle_index:
+          type: [integer, "null"]
+          description: The subtitles that show, by their stream's `index`, or -1 for none.
+        quality:
+          type: [string, "null"]
+          description: >-
+            What the player's Quality menu has picked: `original`, `auto`, `30m`, `20m`, `15m`, `12m`,
+            `8m`, `4m` or `2m`. Any other is ignored.
+      examples:
+        - position_ms: 1260000
+          duration_ms: 6420000
+          state: playing
+          session_id: 5f0c1b7e2d
+          audio_index: 1
+          subtitle_index: -1
+          quality: original
+    SubtitleTrack:
+      type: object
+      description: Subtitles a player can show.
+      required: [index, codec, language, title, default, forced, external, text_based, url, added]
+      properties:
+        index:
+          type: integer
+          format: int64
+          description: The number that playback and track choices take, the same as in the file's `streams`.
+        codec:
+          type: string
+          description: As FFmpeg names it, such as `subrip` or `hdmv_pgs_subtitle`.
+        language:
+          type: [string, "null"]
+          description: A code of three letters, such as `eng`, or as the file has it.
+        title: {type: [string, "null"]}
+        default:
+          type: boolean
+          description: Whether the file marks them as the ones to start with.
+        forced:
+          type: boolean
+          description: For only what is said in another language than the audio's.
+        external:
+          type: boolean
+          description: >-
+            Not in the media file: a file next to it, or added subtitles.
+        text_based: {type: boolean, description: Text rather than pictures.}
+        url:
+          type: [string, "null"]
+          description: Where they are as WebVTT. `null` for pictures.
+        added: {type: boolean, description: Whether people added them in Pley.}
+        deletable:
+          type: boolean
+          description: >-
+            `true` for added subtitles this account may delete, with
+            `DELETE /api/items/{id}/subtitles/{index}`. Left out otherwise.
+      examples:
+        - index: 9000
+          codec: subrip
+          language: eng
+          title: The.Lantern.Coast.2021.1080p.WEB
+          default: false
+          forced: false
+          external: true
+          text_based: true
+          url: /api/files/77/subtitles/9000.vtt
+          added: true
+          deletable: true
+    SubtitleSearchUnavailable:
+      type: object
+      description: Why OpenSubtitles can't be used.
+      required: [code, message, setup]
+      properties:
+        code: {type: string, const: unavailable}
+        message: {type: string, description: 'What went wrong, in English.'}
+        setup:
+          type: boolean
+          description: >-
+            `false` when the server has no OpenSubtitles API key, which an administrator adds in
+            Settings → Metadata. `true` when it has one, but OpenSubtitles rejects it or can't be
+            reached.
+      examples:
+        - code: unavailable
+          message: subtitle search isn't set up on this server
+          setup: false
+    SubtitleResult:
+      type: object
+      description: Subtitles found on OpenSubtitles.
+      required:
+        - id
+        - provider
+        - language
+        - name
+        - format
+        - hearing_impaired
+        - forced
+        - downloads
+        - matched
+      properties:
+        id:
+          type: string
+          description: >-
+            What `POST /api/items/{id}/subtitles` takes as `result`. Don't read anything into it.
+        provider: {type: string, const: opensubtitles}
+        language: {type: string, description: 'OpenSubtitles'' code, such as `en` or `pt-BR`.'}
+        name: {type: string, description: 'The release they were made for, or their file''s name.'}
+        format:
+          type: string
+          description: The format they are added in.
+          enum: [srt, vtt, ass, ssa]
+        hearing_impaired: {type: boolean, description: For people who are deaf or hard of hearing.}
+        forced:
+          type: boolean
+          description: For only what is said in another language than the audio's.
+        downloads: {type: integer, format: int64, description: How often they were downloaded.}
+        matched:
+          type: string
+          description: >-
+            `hash` when they were made for this very file, `title` when for this movie or episode.
+          enum: [hash, title]
+    PersonDetail:
+      type: object
+      description: A person and what they are credited in.
+      allOf:
+        - $ref: '#/components/schemas/PersonSummary'
+        - type: object
+          required: [credits]
+          properties:
+            credits:
+              type: array
+              description: The movies and shows, newest first.
+              items: {$ref: '#/components/schemas/PersonCredit'}
+      examples:
+        - id: 7
+          name: Mara Ellingsen
+          photo_url: /api/people/7/photo?v=0a1b2c3d4e
+          credits:
+            - item:
+                id: 300
+                library_id: 2
+                kind: show
+                title: Night Ferry
+                sort_title: night ferry
+                year: 2023
+                added_at: 1767200000
+                poster_url: /api/items/300/images/poster?v=1767200100
+                user_state: {position_ms: 0, watched: false, play_count: 0}
+                leaf_count: 8
+                viewed_leaf_count: 3
+                child_count: 1
+              roles:
+                - role: actor
+                  character: Captain Lund
+                  episodes: 2
+    PersonCredit:
+      type: object
+      description: A movie or show a person is credited in, and for what.
+      required: [item, roles]
+      properties:
+        item: {$ref: '#/components/schemas/ItemSummary'}
+        roles:
+          type: array
+          items:
+            type: object
+            required: [role]
+            properties:
+              role: {$ref: '#/components/schemas/CreditRole'}
+              character: {type: string, description: Who an actor plays.}
+              episodes:
+                type: integer
+                description: >-
+                  How many episodes have this credit, for a guest's part or an episode's director.
+                  Left out for a credit of the whole title.

@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Settings → Playback → Automatic buffer, off by default, starts and skips
+  videos sooner, and buffers more where they stall.
+
 ## [0.1.28] - 2026-12-23
 
 ### Added

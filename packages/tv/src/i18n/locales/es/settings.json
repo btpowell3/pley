@@ -88,7 +88,9 @@
     "playerAuto": "Automático",
     "playerAutoHint": "AVPlay, o el reproductor web del televisor donde AVPlay no puede saltar a otro punto de un archivo",
     "playerAvplay": "Solo AVPlay",
-    "playerAvplayHint": "AVPlay de Samsung para todos los videos, como antes"
+    "playerAvplayHint": "AVPlay de Samsung para todos los videos, como antes",
+    "automaticBuffer": "Búfer automático",
+    "automaticBufferHint": "Empieza y salta antes. Carga más donde los videos se detienen"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus y Atmos siempre se envían tal cual. Activa TrueHD y DTS si tu receptor los admite; si no, Pley los convierte.",

@@ -88,7 +88,9 @@
     "playerAuto": "자동",
     "playerAutoHint": "AVPlay를 사용하고, AVPlay가 탐색할 수 없는 파일은 TV의 웹 플레이어 사용",
     "playerAvplay": "AVPlay만",
-    "playerAvplayHint": "모든 동영상에 Samsung AVPlay 사용(이전과 같음)"
+    "playerAvplayHint": "모든 동영상에 Samsung AVPlay 사용(이전과 같음)",
+    "automaticBuffer": "자동 버퍼",
+    "automaticBufferHint": "더 빠른 시작과 건너뛰기. 동영상이 멈추면 더 많이 버퍼링"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus, Atmos는 항상 그대로 전달됩니다. 리시버가 TrueHD와 DTS를 지원하면 켜세요. 그렇지 않으면 Pley가 변환합니다.",

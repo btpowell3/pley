@@ -35,7 +35,7 @@ impl TestApp {
         let mut config = Config::for_data_dir(data.path());
         config.transcoder_path = Some(data.path().join("no-transcoder-in-tests"));
         let state = common::start(config).await;
-        let router = pley::api::router(state.clone());
+        let router = common::openapi::described(pley::api::router(state.clone()));
         Self { router, state, media: tempfile::tempdir().unwrap(), _data: data }
     }
 

@@ -1,11 +1,25 @@
 # Pley HTTP API (v1)
 
-The API the web app and Pley's own apps (Android, Apple, desktop, Kodi,
-Roku, Samsung, LG, Xbox and Home Assistant) use, for anyone writing a client or a
-script. Tools built on Plex's API (Kometa, Tautulli, `python-plexapi`) and
-Jellyfin's apps go through the Plex- and Jellyfin-compatible APIs instead,
-with tokens of their own that this API refuses:
-[COMPATIBILITY.md](COMPATIBILITY.md).
+The API the web app and Pley's own apps use (Android, desktop, Kodi, Roku,
+Samsung, LG and Home Assistant, and the Xbox and Apple apps, which are in
+development), for anyone writing a client or a script. Tools built on Plex's API
+(Kometa, Tautulli, `python-plexapi`) and Jellyfin's apps go through the Plex- and
+Jellyfin-compatible APIs instead, with tokens of their own that this API
+refuses: [COMPATIBILITY.md](COMPATIBILITY.md).
+
+The API is written down in two places:
+
+- **This page** explains how things behave and why: signing in, who sees what,
+  how a play is decided, what a player has to do.
+- **An OpenAPI 3.1 description** lists every route, with its parameters, every
+  field and every answer. Make a client from it, or open it in an API viewer.
+
+The description is in [apps/server/openapi](../apps/server/openapi):
+`openapi.yaml` has what every area shares, and each area has a file of its own.
+`bun scripts/openapi.mjs openapi.json` joins them into one file. The server's
+tests compare every answer they get with it, and fail when a route isn't in it.
+`bun scripts/openapi.mjs --check` lists what is wrong with the files, without a
+build. A route you add or change goes in both places.
 
 The base URL is the server's address with `/api`:
 `http://pley.local:7539/api`, or `https://media.example.com/api` behind a
@@ -64,8 +78,8 @@ details.
   otherwise.
 - Timestamps are unix seconds. Durations and positions are milliseconds.
   Ids are integers unless stated otherwise.
-- Optional fields are left out when they have no value: treat a missing
-  field like `null`.
+- A field without a value is `null` or left out. The [types](#types) write the
+  first as `| null` and the second with `?`: treat both the same.
 - Paging: `GET /api/libraries/{id}/items` and `GET /api/history` take
   `offset` and `limit` and answer a `total` that counts every match, not
   just the page.
@@ -171,11 +185,13 @@ too, and can't set that header.
 
 ### Errors
 
-Non-2xx answers carry:
+Most errors carry:
 
 ```json
 { "code": "not_found", "message": "item 42 not found" }
 ```
+
+Go by the status and the `code`: `message` is for people, and its words change.
 
 | `code` | Status | When |
 |---|---|---|
@@ -193,6 +209,21 @@ Non-2xx answers carry:
 | `internal` | `500` | |
 | `not_implemented` | `501` | |
 | `unavailable` | `503` | |
+
+Some routes have codes of their own, and errors with more fields (`setup`,
+`retry_at`), which their sections give: [Auth](#auth),
+[Remote control](#remote-control), [Casting](#casting), [Requests](#requests),
+[Live TV](#live-tv) and [Moving from Plex](#moving-from-plex-admin) among them.
+
+Some errors have no such body:
+
+- A path, query or body the server can't read (a word where an id goes, JSON
+  that doesn't parse, no `Content-Type: application/json`, a value a field
+  doesn't take) answers `400`, `415` or `422` in plain text, and a body that is
+  too large, `413`. Requests, the network memory, commands to a player, casts
+  and pairing answer `400 bad_request` for a body they can't read.
+- `405`, for a method the path doesn't have, and `408`
+  ([Conventions](#conventions)) have no body.
 
 **Attempt limits.** Sign-in, PIN, password and code attempts: 5 failures in
 15 minutes, counting attempts still being checked. Sign-ins count per
@@ -224,8 +255,8 @@ interface User {
   all_libraries: boolean;           // false: only `library_ids`
   library_ids: Id[];
   max_age: number | null;           // age limit for movies and shows; null = none
-  max_age_system?: string | null;   // in /api/users: the rating system the limit is shown in, a country
-                                    // ("GB") or "age"; null = the server's country's (see Access rules)
+  max_age_system: string | null;    // the rating system the limit is shown in, a country ("GB") or "age";
+                                    // null = the server's country's (see Access rules)
   birth_month?: string;             // in /api/users only, when the limit follows a birthday: "2015-03"
   show_labels?: string[];           // in /api/users only: labels whose titles it sees above its age limit
   hide_labels?: string[];           // in /api/users only: labels whose titles it never sees (see Access rules)
@@ -465,6 +496,7 @@ interface MediaStream {
   sample_aspect_ratio?: string;     // its pixels' shape: "32:27" on an anamorphic DVD, "1:1" square; absent
                                     // in older probes
   has_b_frames?: boolean;
+  closed_captions?: boolean;        // its frames carry captions (CEA-608 or CEA-708); absent in older probes
   color_transfer?: string;          // "smpte2084", "arib-std-b67", …
   color_primaries?: string;
   color_space?: string;
@@ -548,7 +580,7 @@ interface PlaybackInfo {
   original_only?: boolean;          // true on a server that converts no video (`transcode_video` off): the
                                     // player's Quality menu offers the original alone, and its Automatic
                                     // stays there (QUALITY.md). Left out otherwise
-  pts_offset_ms?: number | null;    // how far the stream's timestamps run ahead of the file's (its start
+  pts_offset_ms: number | null;     // how far the stream's timestamps run ahead of the file's (its start
                                     // taken off, as `.mks` subtitles are timed): 1400 for HLS in MPEG-TS,
                                     // wherever it started, 0 in fMP4 (fMP4 segments); null for a direct
                                     // play. A player that knows the timestamp
@@ -571,24 +603,23 @@ information page shows only what lists carry (Kodi).
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/health` | `public` | `{ "status": "ok" }` |
-| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, proof? }` |
+| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, proof?, address? }` |
 | GET | `/api/oauth/device/qr?code=` | `public` | where to type a TV's code, as a QR code (PNG): see [TVs](#tvs) |
 | POST | `/api/setup` | `public` | `{ username, password, setup_code }` → `{ user: User, token? }`: creates the first (admin) account and signs in |
 | POST | `/api/auth/login` | `public` | `{ username, password, code?, setup_id? }` → `{ user: User, token?, recovery_codes? }` |
 | GET | `/robots.txt` | `public` | asks every crawler to fetch nothing ([Headers](#headers)) |
 
 - `/api/server`: `id` is the one [discovery](#discovery) answers with.
-  `language` is the server [language](#language), for devices in a
-  language Pley doesn't have. `date_format` and `time_format` are the
-  formats every device writes dates and times in while its own are
-  Automatic (`"auto"` when an administrator chose none).
-  With `?challenge=…&proof_id=…` it also answers `proof`, for an app
-  making sure this is its server ([Telling servers
-  apart](#telling-servers-apart)). `commit` is the build's short hash,
-  `"unknown"` when built without the repository. `source` is where the server's source code is
-  offered; the web app's Account page links to it. The setup code is in
-  the server's log. `two_step_required`: the server requires two-step
-  sign-in of every account with a password
+  `language` is the server [language](#language), for devices in a language
+  Pley doesn't have. `date_format` and `time_format` are the formats every
+  device writes dates and times in while its own are Automatic (`"auto"`
+  when an administrator chose none). With `?challenge=…&proof_id=…` it also
+  answers `proof` and `address`, for an app making sure this is its server
+  ([Telling servers apart](#telling-servers-apart)). `commit` is the build's
+  short hash, `"unknown"` when built without the repository. `source` is
+  where the server's source code is offered; the web app's Account page
+  links to it. The setup code is in the server's log. `two_step_required`:
+  the server requires two-step sign-in of every account with a password
   ([Two-step sign-in](#two-step-sign-in)), so signing in may set it up
   first.
 - `/api/setup`: `409` once a user exists; `403` without the right
@@ -607,7 +638,8 @@ information page shows only what lists carry (Kodi).
   one. Attempts are limited as in
   [Errors](#errors). A disabled account gets `403`, and its sessions stop
   working. It always makes a session: other apps and tools get a token of
-  their own from Account, or by signing in to the Jellyfin-compatible API
+  their own from Account → Profile and Security → Tokens for other apps, or by
+  signing in to the Jellyfin-compatible API
   ([COMPATIBILITY.md](COMPATIBILITY.md#tokens-for-other-apps)).
 
 ## Auth
@@ -618,7 +650,7 @@ information page shows only what lists carry (Kodi).
 | GET | `/api/auth/me` | `any app` | `User` |
 | PUT | `/api/auth/password` | `user` | `{ current_password, new_password }` → `204` |
 | GET | `/api/auth/profiles` | `user` | `User[]`: home profiles this user can switch to (empty for non-home users) |
-| POST | `/api/auth/switch` | `user` | `{ user_id, pin?, password?, code?, setup_id? }` → `{ user, token?, recovery_codes? }`: this device becomes that profile |
+| POST | `/api/auth/switch` | `user` | `{ user_id, pin?, password?, code?, setup_id?, ticket? }` → `{ user, token?, recovery_codes? }`: this device becomes that profile |
 
 - `GET /api/auth/me` with an app's token: `User & { scope: string,
   account_admin?: boolean }`. `scope` is what the app was allowed
@@ -636,17 +668,23 @@ information page shows only what lists carry (Kodi).
   - a profile with a PIN: the PIN. After 100 wrong PINs in a row it stops
     working until it is set again;
   - a profile without a PIN that can see more than yours (an administrator,
-    a higher age limit, libraries yours can't open): its password, and its
-    `code` with two-step sign-in, unless you are an administrator;
-  - a managed profile without a PIN can't be switched to;
+    a higher age limit, libraries yours can't open, titles that
+    [label rules](#access-rules) keep from yours): its password, and its
+    `code` with two-step sign-in, unless you are an administrator. One
+    without a password, a managed profile, can't be switched to then:
+    an administrator can give it a PIN;
+  - any other profile without a PIN: nothing;
   - while the server requires two-step sign-in, a profile with a password
     that doesn't use it yet: its password, whatever else it has and
     whoever switches (`403` without one). Then it sets two-step sign-in up
     as a sign-in does (`two_step_setup` until `code` is the secret's first
-    code, with `setup_id`), and the answer has its `recovery_codes`.
+    code, with `setup_id`), and the answer has its `recovery_codes`;
+  - for a cast from another profile, `ticket`: the cast's `switch_ticket`, in
+    place of the profile's PIN ([Casting](#casting)).
 
   `429` after 5 wrong tries in 15 minutes. A PIN refused is `403` with
-  `code` `wrong_pin` (missing or wrong) or `pin_locked`, as the apps'
+  `code` `wrong_pin` (missing or wrong) or `pin_locked`, and a ticket that
+  expired or was used, `ticket_spent`, as the apps'
   [switch-profile grant](#tokens) says by its `reason`.
 
 ### Two-step sign-in
@@ -761,7 +799,7 @@ writes traditional characters picks `zh-TW`. The language an account sees is, in
    pages before signing in), else the first language of the browser or
    the system, or of the request's `Accept-Language`, that Pley has;
 3. the server language, `Settings.language` (an administrator's choice in
-   Settings → General; English until there is one), which
+   Settings → Server, under General; English until there is one), which
    `GET /api/server` shows as `language`.
 
 An account's language is one of those ten codes; any other is `400`. The server writes its own words in that language:
@@ -785,7 +823,7 @@ and Time format (24-hour or 12-hour), each choice written as today's date
 or the time now. They are kept in the browser (`pley.dateFormat`,
 `pley.timeFormat`), not with the account, and take effect at once on every
 page that writes a date or a time, in every tab. Automatic takes the
-server's default when an administrator chose one in Settings → General
+server's default when an administrator chose one in Settings → Server
 (Date format and Time format, under Pley's language), which every app's
 Automatic follows too. Without one, it writes a date as the language
 shown does, except English, whose order is the region of the browser's
@@ -889,11 +927,11 @@ datagram:
 renames, and `port` is the web port on the address the answer came from.
 Only senders on the local network get an answer, at most 100 a second.
 
-Servers can also announce themselves by Bonjour (mDNS and DNS-SD), for
-apps that browse rather than broadcast (Apple's), once an administrator
-turns it on in Settings → Network (`bonjour`). The service type is
-`_pley._tcp`, its port the web port, and its instance name the server's
-name (at most 63 bytes). The TXT records carry the UDP answer's fields:
+Servers can also announce themselves by Bonjour (mDNS and DNS-SD), for apps
+that browse rather than broadcast (Apple's), once an administrator turns it
+on (`bonjour`). The service type is `_pley._tcp`, its port the web port, and
+its instance name the server's name (at most 63 bytes). The TXT records
+carry the UDP answer's fields:
 
 | Key | Value |
 |---|---|
@@ -927,10 +965,10 @@ network can announce or answer, so either way an app confirms a server it
 found through its public endpoint (`GET /api/server`, [Public endpoints](#public-endpoints))
 and its sign-in endpoints before it trusts it.
 
-The UDP answer is on and Bonjour off unless an administrator changes
-them in Settings → Network (`discovery`, `bonjour`). `--no-bonjour`
-(`PLEY_NO_BONJOUR`) keeps Bonjour off, and `--no-discovery`
-(`PLEY_NO_DISCOVERY`) both.
+The UDP answer is on until an administrator turns it off, and Bonjour off
+until one turns it on: the setup page offers it, and Settings → Network has
+both (`discovery`, `bonjour`). `--no-bonjour` (`PLEY_NO_BONJOUR`) keeps
+Bonjour off, and `--no-discovery` (`PLEY_NO_DISCOVERY`) both.
 
 **Finding the sign-in endpoints.**
 `GET /.well-known/oauth-authorization-server` (RFC 8414) says where
@@ -1698,7 +1736,8 @@ content rating allows that age:
   typed by hand, a bare one from an NFO file). 29 countries' ratings are
   known, films' and TV's apart where they differ (Canada's PG is 10 for a
   film and 8 on TV); others go by US ratings and the number in them;
-- seasons and episodes go by their show;
+- a season or an episode goes by the strictest rating of its own, its season's
+  and its show's;
 - unrated titles are hidden;
 - music is exempt. Audiobooks aren't, and have no rating: a book and its
   parts are hidden.
@@ -1827,12 +1866,13 @@ part of `Library`: Pley's own apps show none, and the web app asks for it
 where an administrator sets it.
 
 **Order.** Libraries have one shared order, chosen by administrators (new
-libraries go last). A user may choose their own (Settings → Libraries).
-Lists of libraries and the compatibility APIs' sections and views follow
-the user's order when there is one (libraries it doesn't name, and new
-ones, after it in the shared order), else the shared order. Home's rows
-have an order of their own ([Rows](#rows)). Users who may
-open only some libraries see those, in that order.
+libraries go last), in Settings → Libraries. A user may choose their own,
+with Sort libraries in the web app's sidebar. Lists of libraries and the
+compatibility APIs' sections and views follow the user's order when there is
+one (libraries it doesn't name, and new ones, after it in the shared order),
+else the shared order. Home's rows have an order of their own
+([Rows](#rows)). Users who may open only some libraries see those, in that
+order.
 
 - `PUT /api/libraries/order`: `400` when an id is listed twice, `409` when
   `ids` aren't the libraries there are (one was added or deleted since they
@@ -1841,27 +1881,26 @@ open only some libraries see those, in that order.
   when `ids` aren't the libraries the user may open. It and `DELETE` send
   `libraries_changed` to the user's event streams.
 
-**Audiobooks** are for Pley's own sign-in (the web app and the desktop
-app's window, which show them) and for an app's request that says it
-shows them with `X-Pley-Features: audiobooks` (comma-separated features,
-`audiobooks` the only one yet; the Android app sends it with every API
-request and on its event stream, not with pictures, which don't depend on
-it, as do the LG and Xbox apps, Pley for iPhone, iPad and Mac with every
-request, pictures and event stream included, and the Kodi add-on with
-every request, through its proxy too). Such a request gets them as
-Pley's own sign-in does, from the libraries the account may open; an app
-that sends it with some requests only keeps their answers apart from the
-others' (an HTTP cache of their own), as they differ. Any other
-request with an app's token, an administrator's included, gets no
-audiobook library: none in
-`/api/libraries` or among Home's rows, `404` from a library's own routes,
-no `continue_listening` on Home, no book or part in search or history,
-and no scan or change of an audiobook library in `/api/events`, one
-added since the stream opened too. The orders it sends (both `PUT`s
-above) list the libraries it gets, and audiobook libraries keep their
-places among them. A book asked for by its id is answered as to anyone
-who may see it. The compatibility APIs list none
-([COMPATIBILITY.md](COMPATIBILITY.md)).
+**Audiobooks** are for Pley's own sign-in (the web app and the desktop app's
+window, which show them) and for an app's request that says it shows them
+with `X-Pley-Features: audiobooks` (comma-separated features, `audiobooks`
+the only one yet). The Android app sends it with every API request and on
+its event stream, not with pictures, which don't depend on it; the Kodi
+add-on with every request, through its proxy too. The LG, Xbox and Apple
+apps in this repository send it as well: LG's and Xbox's as Android's does,
+and Apple's, on iPhone, iPad and Mac, with every request, pictures and event
+stream included. Such a request gets them as Pley's own sign-in does, from
+the libraries the account may open; an app that sends it with some requests
+only keeps their answers apart from the others' (an HTTP cache of their
+own), as they differ. Any other request with an app's token, an
+administrator's included, gets no audiobook library: none in
+`/api/libraries` or among Home's rows, `404` from a library's own routes, no
+`continue_listening` on Home, no book or part in search or history, and no
+scan or change of an audiobook library in `/api/events`, one added since the
+stream opened too. The orders it sends (both `PUT`s above) list the
+libraries it gets, and audiobook libraries keep their places among them. A
+book asked for by its id is answered as to anyone who may see it. The
+compatibility APIs list none ([COMPATIBILITY.md](COMPATIBILITY.md)).
 
 **`GET /api/libraries/{id}/items`** query:
 
@@ -2045,8 +2084,9 @@ there too.
 ### Added subtitles
 
 Anyone who can see a movie, episode or extra may add subtitles to one of its
-files: a file uploaded from the web app, or one found on OpenSubtitles.
-Jellyfin's apps do both through the Jellyfin-compatible API
+files: a file uploaded from the web app, or one found on OpenSubtitles. On
+servers newer than 0.1.34, Jellyfin's apps do both through the
+Jellyfin-compatible API
 ([COMPATIBILITY.md](COMPATIBILITY.md#finding-and-adding-subtitles)).
 
 - Pley keeps them in its data folder (`subtitles/`, see
@@ -3159,7 +3199,7 @@ doesn't show) stays HDR when:
   encodes at all. Where a GPU encodes H.264 and only x265 encodes HEVC
   Main 10 (Rockchip's chips, older graphics), HDR is tone mapped into the
   GPU's H.264, which keeps up where x265 fell far behind, unless nothing
-  would tone map it (Settings → Transcoder → Tone mapping turned off, or
+  would tone map it (Settings → Transcoder → HDR tone mapping disabled, or
   no tone mapper works). With Vulkan chosen, which encodes H.264 on the
   GPU only inside its tone-mapping pipeline, no GPU counts as encoding
   H.264 and HDR stays. A download keeps HDR whatever encodes it;
@@ -4232,7 +4272,7 @@ MediaRequest, retry_at: Timestamp | null }`, and a `409 declined` is
 | DELETE | `/api/sessions/{id}` | `play` or `activity` | optional body `{ message?: string }` (at most 200 characters, else `400`; only Pley's own apps show it) → `204`: stops a playback session at once |
 | POST | `/api/sessions/{id}/command` | `play` | `{ command: Control, position_ms?: number, offset_ms?: number, stream_index?: number, quality?: string, volume?: number }` → `202`: sends one of the caller's own players a command ([Remote control](#remote-control)) |
 | GET | `/api/remote/devices` | `play` | `RemoteDevice[]`: the caller's own devices that take casts, one each, by name, with `?nearby=1` a home member's Google Cast and AirPlay devices (not to an app other than Pley's own), and with `?household=1` and `profiles`, for one of Pley's own apps, those of the household's other profiles that switch ([Casting](#casting)) |
-| POST | `/api/remote/devices/{id}/cast` | `play` | `{ item_id?: Id, playlist_id?: Id, channel_id?: Id, start_ms?: number, shuffle?: boolean, profile_id?: Id, pin?: string }` → `202`: sends one of the caller's own devices (`{id}`: its `receiver_id`), or with `profile_id` and `profiles`, for one of Pley's own apps, a device of another of the household's profiles, something to play; `204` once a Google Cast or AirPlay device plays it ([Casting](#casting)) |
+| POST | `/api/remote/devices/{id}/cast` | `play` | `{ item_id?: Id, playlist_id?: Id, channel_id?: Id, start_ms?: number, shuffle?: boolean, audio_index?: number, subtitle_index?: number, profile_id?: Id, device_id?: string, pin?: string }` → `202`: sends one of the caller's own devices (`{id}`: its `receiver_id`), or with `profile_id` and `profiles`, for one of Pley's own apps, a device of another of the household's profiles, something to play; `204` once a Google Cast or AirPlay device plays it ([Casting](#casting)) |
 | POST | `/api/remote/devices/{id}/pairing` | `play` | `{ pin?: string }` → `{ digits: number \| null }`: has an AirPlay device show a PIN (without `pin`), with how many digits it has where known (`4` on an Apple TV); `204`: pairs the server with it (with the 4 digits it shows) ([Casting](#casting)) |
 | GET | `/api/events` | `library` | optional `?receiver=&device_name=&device_kind=&casts=` → Server-Sent Events; each `data:` is a JSON `ServerEvent` |
 
@@ -4332,7 +4372,7 @@ profile of the remote that sent it something.
 - **Which device.** Each session says which device plays it (`device_id`),
   the same for everything one sign-in plays, however many tabs, titles or
   channels: `app-<grant>` for one of the user's apps, `token-<id>` for a
-  Jellyfin app's sign-in or a token made in Account (a Plex app's), by the
+  Jellyfin app's sign-in or a token for another app (a Plex app's), by the
   token's id, `web-<16 hex characters>` for a browser sign-in (derived from
   its session token, never the token or its stored hash), and `session-<id>`
   when none of these is known. Remotes and dashboards key players by it, so
@@ -4835,7 +4875,7 @@ interface PlayingSession {      // GET /api/sessions
   item: ItemSummary | null;     // kind "item"
   channel: { id: Id; name: string; number: string | null; logo: string | null; now: string | null;
              now_start: number | null; now_stop: number | null; next: string | null } | null;
-                                // kind "live"; `now`: the programme on, from `now_start` to
+                                // kind "live"; `now`: the program on, from `now_start` to
                                 // `now_stop` (unix seconds); `next`: the one after it
   state: "playing" | "paused" | "buffering"; // live: "playing"
   position_ms: number;          // live: 0
@@ -4872,6 +4912,8 @@ interface RemoteDevice {        // GET /api/remote/devices
   name: string | null;          // as PlayingSession's `device`
   kind: DeviceKind;
   casts: ("item" | "live")[];   // what it plays when cast to
+  profile?: { id: Id; name: string }; // the household's other profile it is on (`household=1`); left out
+                                // for the caller's own
   protocol?: "cast" | "airplay"; // played by the server on a Google Cast or AirPlay device
 }
 
@@ -4928,13 +4970,15 @@ type ServerEvent =
   | { type: "user_state_changed"; item_ids: Id[]; children: boolean } // their watch state (their streams only)
   | { type: "session_stopped"; session_id: string; message: string | null; by_admin: boolean } // theirs only
   | { type: "player_command"; session_id: string; command: Control; position_ms: number | null;
-      offset_ms: number | null; stream_index: number | null }
+      offset_ms: number | null; stream_index: number | null; quality: string | null; volume?: number }
                                                      // the user's remote sent this command to their player of
                                                      // session_id (theirs only): see Remote control
   | { type: "cast"; receiver_id: string; item_id: Id | null; playlist_id: Id | null; channel_id: Id | null;
-      start_ms: number | null; shuffle: boolean; from: string | null }
+      start_ms: number | null; shuffle: boolean; audio_index: number | null; subtitle_index: number | null;
+      from: string | null; profile_id?: Id; switch_ticket?: string }
                                                      // the user's remote sent their device of receiver_id this to
-                                                     // play (theirs only): see Casting
+                                                     // play (theirs only); with profile_id and switch_ticket,
+                                                     // another profile of the household did: see Casting
   | { type: "live_channels_changed" }                // Live TV's sources, channels or guide changed: refetch
   | { type: "live_tuners_changed" }                  // a channel was tuned or let go, or its viewers changed
   | { type: "live_taken_over"; session_id: string; channel_id: Id; message: string; reason?: "recording" }
@@ -5002,7 +5046,7 @@ Live TV from an account, disabling it or deleting it
 | POST | `/api/live/settings/recordings/check` | `admin` | `{ path? }` → `FolderCheck`: whether recordings can be written in `path` (4,096 bytes at most), or, without it or empty, in Pley's own recordings folder, whose path it gives ([Recordings](#recordings)) |
 | GET | `/api/live/sources` | `admin` | `LiveSource[]` |
 | POST | `/api/live/sources` | `admin` | `LiveSourceInput` → `201 LiveSource`; its channels and guide are read in the background |
-| POST | `/api/live/sources/test` | `admin` | `LiveSourceInput & { source_id? }` → `{ channels, groups, guide_url, account }` without saving; `source_id` lends a saved source's password |
+| POST | `/api/live/sources/test` | `admin` | `LiveSourceInput & { source_id? }` → `{ channels, groups, guide_url, account, device }` without saving (`account` and `device` as in `LiveSource`, else `null`); `source_id` lends a saved source's password |
 | PUT | `/api/live/sources/{id}` | `admin` | `LiveSourceInput` → `LiveSource`; no `password` keeps the saved one. Its channels, listed at new addresses (a new password or domain), stay the ones they were, by their name, guide id and group: ids, favorites, what administrators set and recordings |
 | DELETE | `/api/live/sources/{id}` | `admin` | `204`, with its channels |
 | POST | `/api/live/sources/{id}/refresh` | `admin` | `202`: reads its channels and guide again now, or after a read under way |
@@ -5013,7 +5057,7 @@ Live TV from an account, disabling it or deleting it
 | GET | `/api/live/tuners` | `admin` | `LiveTuner[]`: the channels being pulled and who watches them |
 | DELETE | `/api/live/tuners/{channel}` | `admin` | `204`: stops pulling the channel, for everyone watching it, and the recordings of it ([Recordings](#recordings)) |
 | GET | `/api/live/recordings` | `play` | `?state=scheduled\|recording\|done\|failed\|deleted\|missing` → `LiveRecording[]`: those the asker sees: theirs, and those done that others own as `recordings_seen_by` shares them (administrators: everyone's, and those nobody owns any more; a profile with an age limit: its own alone), but for those someone deleted (`removed`), which only `state=deleted` lists; those to come first by start, then the rest newest first, 1,000 at most |
-| GET | `/api/live/recordings/space` | `admin` | `{ used_bytes, recordings, max_bytes, could_take_bytes, min_free_auto, min_free_bytes, keep_days, make_room, folders: { path, free_bytes, total_bytes, min_free_bytes, found, on_data_disk }[] }`: what recordings done and under way take, the most they may (`null`: Automatic), what they could take now when that's automatic (what they take, and each disk's free space beyond what it keeps, each disk once; `null`: a disk doesn't say), whether free space is automatic, what a disk of no known size keeps free, and the space on each disk recordings go to now, with what it keeps free (`null`: the disk doesn't say), whether the folder is there (`found: false`: its disk is away, and recordings fail `no_folder`), and whether it's on the data folder's disk (where Automatic takes at most half the disk) |
+| GET | `/api/live/recordings/space` | `admin` | `{ used_bytes, recordings, max_bytes, could_take_bytes, min_free_auto, min_free_bytes, keep_days, make_room, folders: { path, free_bytes, total_bytes, min_free_bytes, found, on_data_disk }[] }`: what recordings done and under way take, the most they may (`null`: Automatic), what they could take now when that's automatic (what they take, and each disk's free space beyond what it keeps, each disk once; `null`: a disk doesn't say), whether free space is automatic, what a disk of no known size keeps free, and the space on each disk recordings go to now, with what it keeps free (`null`: the disk doesn't say), whether the folder is there (`found: false`: its disk is away, and recordings fail `no_folder`), and whether it's on the data folder's disk (where Automatic takes at most half of what is free there and what recordings take there already) |
 | PUT | `/api/live/recordings/{id}` | `play` | `{ keep }` → `LiveRecording`: an owner keeps it, or stops keeping it; someone who may record and sees a recording done keeps it to own it too; an administrator who doesn't own it stops it being kept, for everyone (`403 not_yours` otherwise) |
 | POST | `/api/live/recordings` | `play` | `{ channel_id, start?, now?, padding_before?, padding_after? }` → `201 LiveRecording`: records the guide's program on the channel starting at `start`, or on now with `now: true`; see Recordings |
 | DELETE | `/api/live/recordings/{id}` | `play` | `?state=` → `204`: the asker lets go of it: one to come is canceled, and one under way stopped, once no owner is left; one done is deleted, its file too, once its last owner lets go; one failed, deleted or missing leaves the asker's list (everyone's, once no owner is left). An administrator who doesn't own it does so for everyone. `403 not_yours` for one the asker sees but doesn't own; `409 not_deleted` when its file can't be deleted; `409 state_changed`, nothing done, when it isn't in the `state` given any more: one asked to stop that is done meanwhile isn't deleted ([Recordings](#recordings)) |
@@ -5119,7 +5163,7 @@ interface LiveSettings {                // defaults in /* */
   age_limited: boolean;                // /* false */ profiles with an age limit see Live TV too
   deinterlace: boolean;                // /* true */ interlaced channels are made progressive
   max_height: number | null;           // /* null */ transcoded channels at most this many lines, 240-2160
-  timeshift_minutes: number;           // /* 5 */ how far back a channel can be paused and rewound, 1-60
+  timeshift_minutes: number;           // /* 5 */ how much of a channel its HLS stream keeps behind live, 1-60. Pley's apps don't pause or rewind a channel, and Settings doesn't show it
   refresh_hours: number;               // /* 24 */ channels and guide read again this often, 1-168
   guide_days: number;                  // /* 7 */ days of guide kept ahead, 1-14
   hide_offline: boolean;               // /* true */ channels that don't play, and divider rows, left out
@@ -5131,7 +5175,7 @@ interface LiveSettings {                // defaults in /* */
   recordings_padding_after: number;    // /* 180 */ and after it, 0-3600
   recordings_min_free_auto: boolean;   // /* true */ what a recording leaves free on its disk is 5 % of the disk, between 10 and 100 GB (10 when the disk doesn't say its size)
   recordings_min_free_gb: number;      // /* 10 */ otherwise, a recording doesn't start, and stops, with less free on its disk, 0-100000 (Recordings)
-  recordings_max_gb: number;           // /* 0 */ the most recordings take, 0-1000000; 0: Automatic, as much as the disk has beyond what it keeps free, at most half of the data folder's disk (GB here are 1,024³ bytes, as apps show sizes)
+  recordings_max_gb: number;           // /* 0 */ the most recordings take, 0-1000000; 0: Automatic, as much as the disk has beyond what it keeps free; on the data folder's disk, at most half of what is free and what recordings take there already (GB here are 1,024³ bytes, as apps show sizes)
   recordings_keep_days: number;        // /* 0 */ recordings nobody keeps are deleted this many days after, 0-3650; 0: never
   recordings_make_room: boolean;       // /* false */ when space runs short, recordings every owner watched are deleted first, then the oldest nobody keeps
 }
@@ -5416,11 +5460,12 @@ had. Recordings already made stay, listed and played as before.
   it has one): its disk keeps free what `recordings_min_free_auto` or
   `recordings_min_free_gb` say (`disk_full`), and recordings stay within
   `recordings_max_gb` (`over_limit`). Automatic (`0`) is as much as the disk
-  has beyond what it keeps free, and on the data folder's disk at most half of
-  that, counting only the recordings on that disk, so recordings never crowd
-  out Pley's database. A disk that doesn't say its free space is written on
-  (within the most recordings take); one that fills says `disk_full`, and what
-  was recorded is kept. An administrator stopping its connection
+  has beyond what it keeps free. On the data folder's disk it is also at most
+  half of what is free there and what the recordings on that disk take
+  already, so recordings never crowd out Pley's database. A disk that doesn't
+  say its free space is written on (within the most recordings take); one that
+  fills says `disk_full`, and what was recorded is kept. An administrator
+  stopping its connection
   (`DELETE /api/live/tuners/{channel}`), or every owner canceling it, stops it
   (`stopped`); what it had is kept. A recording is held only for owners who may
   record when it starts or tunes again: one whose owners have lost access, or
@@ -5454,8 +5499,8 @@ had. Recordings already made stay, listed and played as before.
   watched, then the oldest, five at a time at most before it looks
   again, through 2,000 at most, and no more in all than the room that was
   missing (a disk that keeps snapshots frees nothing); never one someone
-  keeps, plays or is recording, and for free space, or Automatic's half
-  of the data folder's disk, only those on the same disk.
+  keeps, plays or is recording, and for free space, or Automatic's limit
+  on the data folder's disk, only those on the same disk.
 - **Expiring.** With `recordings_keep_days`, recordings done are deleted
   that many days after they ended, unless an owner keeps them, twenty
   each time at most, passing over those that can't be deleted now. The
@@ -5502,6 +5547,11 @@ had. Recordings already made stay, listed and played as before.
   administrator"), as is deleting it. It is counted as the change is
   written, so two administrators taking each other's role at once leave
   one of them.
+- One's own password and PIN are changed with `PUT /api/auth/password` and
+  `PUT /api/me/pin`, which ask for the current password: `400` here, as is
+  disabling one's own account. From one of Pley's apps, so are one's own
+  `display_name` and `is_admin`, which only the web app changes.
+- `max_age` is 0 to 21 (`400` otherwise).
 - A new `password` signs the user out on every device (an administrator's
   own device stays) and in every app using the account or allowed by it,
   and ends their tokens for other apps.
@@ -5732,13 +5782,14 @@ interface Settings {
                                     // comes down to it; a server from before it has what max_transcodes was)
   max_transcodes: number;           // streams the transcoder makes at once, of every kind (1 to 64,
                                     // default 4)
-  transcode_preset: "ultrafast" | "superfast" | "veryfast" | "faster" | "fast" | "medium";
+  transcode_preset: "auto" | "ultrafast" | "superfast" | "veryfast" | "faster" | "fast" | "medium"; // software
+                                    // encoding's; "auto" (default) goes by the load
   throttle_transcodes: boolean;     // real time once a 120 s buffer is built; paused 90 s ahead of the player
   transcode_in_memory: boolean;     // keep throttled transcodes' segments in RAM where the transcoder can
                                     // (Linux's /dev/shm, within a budget), else on disk (default true).
                                     // Turning it on where `transcoder.memory.available` is false: 400;
                                     // saved on before, it stays
-  scan_interval_minutes: number;    // 0 disables periodic scans
+  scan_interval_minutes: number;    // default 360; 0 disables periodic scans. At most a week: more is kept as 10080
   watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
   detect_markers: boolean;          // find intros and credits in the background (default true)
   introdb: boolean;                 // ask TheIntroDB, after chapters and before any fingerprint work (default false)
@@ -6023,7 +6074,7 @@ interface ImportPlan {
               left_over: string[];        // labels past the 50 a profile keeps
               not_kept: string[] };       // parts of Plex's rules Pley can't keep
     picture: boolean;                     // their picture is at /api/import/plex/users/{id}/picture
-    color: string | null;                 // the colour of Plex's picture for them, which their profile takes
+    color: string | null;                 // the color of Plex's picture for them, which their profile takes
   }[];
 }
 

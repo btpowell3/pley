@@ -13,7 +13,7 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
 
 | Path | What |
 |---|---|
-| `apps/server` | The media server (crate `pley-server`, binary `pley`) |
+| `apps/server` | The media server (crate `pley-server`, binary `pley`); `apps/server/openapi` describes its API as OpenAPI |
 | `apps/transcoder` | The FFmpeg engine (crate and binary `pley-transcoder`) |
 | `apps/web` | The web app (React, TypeScript, Vite, Tailwind), embedded into the server |
 | `apps/desktop` | Pley for Windows, macOS and Linux (Tauri) |
@@ -30,7 +30,7 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
 | `packages/transcoder-api` | Protocol types shared by server and transcoder |
 | `deploy/` | Docker, Unraid, Synology, systemd and launchd setups, the Windows installer, the Mac app, pley-ffmpeg, store listings |
 | `docs/` | Documentation |
-| `scripts/` | Versions and releases (`version.mjs`, `release.mjs`), release builds, the license checks, the apps' icons and store pictures (`render-icons.mjs`), the placeholder mark's pictures (`render-placeholder-marks.mjs`), marking a pull request's screenshots and animations (`mark-screenshot.mjs`, `mark-animation.mjs`), recording the Android app's animations (`record-android.mjs`) |
+| `scripts/` | Versions and releases (`version.mjs`, `release.mjs`), release builds, the license checks, the OpenAPI description (`openapi.mjs`), the apps' icons and store pictures (`render-icons.mjs`), the placeholder mark's pictures (`render-placeholder-marks.mjs`), marking a pull request's screenshots and animations (`mark-screenshot.mjs`, `mark-animation.mjs`), recording the Android app's animations (`record-android.mjs`) |
 
 ## Requirements
 
@@ -85,6 +85,7 @@ Then follow [First start](CONFIGURATION.md#first-start).
 | `cargo test --workspace` | The Rust tests, including end-to-end tests of both APIs; [`cargo nextest run --workspace`](https://nexte.st) runs them as CI does, every test program at once |
 | `cargo test -p pley-server --test integration providers:: -- --ignored` | Also checks the real TVmaze, MusicBrainz and TheTVDB (with Pley's key, or `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
 | `cargo clippy --workspace --all-targets`, `cargo fmt --all` | Lint and format the Rust code |
+| `bun scripts/openapi.mjs --check` | Checks the API's OpenAPI description (`apps/server/openapi`) against the server's routes and scopes; `bun scripts/openapi.mjs openapi.json` writes it joined, and the server's tests hold real answers to it ([API.md](API.md)) |
 | `scripts/check-licenses.ps1` | Checks that no copyleft-only crate is in the server, the transcoder or the LG, Xbox and desktop apps ([LICENSING.md](../LICENSING.md)) |
 | `bun run check` | The web app's and desktop app's type check, ESLint and tests (Vitest) |
 | `bun run desktop` | Runs the desktop app (on Linux needs WebKitGTK, `libwebkit2gtk-4.1-dev`, and GStreamer's plugins to play: `gstreamer1.0-plugins-good`, `gstreamer1.0-plugins-bad`, `gstreamer1.0-libav`); `bun run --cwd apps/desktop build` makes its installers |

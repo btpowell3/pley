@@ -1,0 +1,1820 @@
+# Discover, and the requests people make for movies and shows the libraries don't have.
+paths:
+  /api/items/{id}/request:
+    get:
+      operationId: getItemRequest
+      tags: [Requests]
+      summary: Get what can be asked for of a library's title
+      description: |
+        For the page of a movie or show a library has: whether something of it can still be asked
+        for, such as the seasons it lacks, and the request that asks for it. It works for an account
+        that may not ask, too.
+
+        The answer waits 2 seconds for TMDB at most. Without TMDB's details by then, `askable` is
+        `null`, and the next call is likely to have them.
+
+        `404` for a title the account can't see, for anything but a movie or a show, and for one
+        TMDB doesn't know.
+      security: [{session: []}, {app: [requests]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: What there is to know of requests for it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemRequest'}
+        '503':
+          description: >-
+            Requests are off (`unavailable`), or TMDB couldn't say which title this is (`tmdb_down`,
+            `tmdb_key`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/discover/search:
+    get:
+      operationId: searchDiscover
+      tags: [Requests]
+      summary: Search TMDB for movies and shows
+      description: |
+        Finds movies and shows to ask for, up to 20 a page in TMDB's order, whether or not a library
+        has them.
+
+        A page can hold fewer than 20, or none, before the last one: adult titles are left out, and
+        so is what the account may not see for its age or its hidden labels. Go on to the next page
+        until `total_pages`. The same title can be on two pages.
+      security: [{session: []}, {app: [requests]}]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: What to look for, 1 to 200 characters.
+          schema: {type: string}
+        - name: page
+          in: query
+          description: The page, from 1 to 500.
+          schema: {type: integer, format: int32, minimum: 1, maximum: 500, default: 1}
+        - name: missing
+          in: query
+          description: Whether to leave out titles whose `status` is `library`.
+          schema: {type: boolean, default: false}
+      responses:
+        '200':
+          description: A page of what TMDB found.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DiscoverPage'}
+        '403':
+          description: >-
+            `no_access`: the account may not ask for titles. An administrator can let it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503':
+          description: >-
+            Requests are off (`unavailable`), or TMDB can't be asked (`tmdb_down`, `tmdb_key`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/discover/movie/{tmdb_id}:
+    get:
+      operationId: getDiscoverMovie
+      tags: [Requests]
+      summary: Get a movie from TMDB
+      description: >-
+        Everything a movie's page shows before asking for it. `404` when TMDB doesn't know it, and
+        for an adult movie unless the caller manages requests. TMDB's details are kept for 6 hours.
+      security: [{session: []}, {app: [requests]}]
+      parameters:
+        - name: tmdb_id
+          in: path
+          required: true
+          description: TMDB's id of the movie.
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The movie.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DiscoverDetail'}
+        '403':
+          description: >-
+            `no_access`: the account may not ask for titles. An administrator can let it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503':
+          description: >-
+            Requests are off (`unavailable`), or TMDB can't be asked (`tmdb_down`, `tmdb_key`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/discover/show/{tmdb_id}:
+    get:
+      operationId: getDiscoverShow
+      tags: [Requests]
+      summary: Get a show from TMDB
+      description: >-
+        Everything a show's page shows before asking for it, with its seasons and what the libraries
+        and the requests have of each. `404` when TMDB doesn't know it, and for an adult show unless
+        the caller manages requests. TMDB's details are kept for 6 hours.
+      security: [{session: []}, {app: [requests]}]
+      parameters:
+        - name: tmdb_id
+          in: path
+          required: true
+          description: TMDB's id of the show.
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The show.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DiscoverDetail'}
+        '403':
+          description: >-
+            `no_access`: the account may not ask for titles. An administrator can let it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503':
+          description: >-
+            Requests are off (`unavailable`), or TMDB can't be asked (`tmdb_down`, `tmdb_key`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/discover/images/{kind}/{file}:
+    get:
+      operationId: getDiscoverImage
+      tags: [Requests]
+      summary: Get one of TMDB's pictures
+      description: |
+        The picture fields of Discover and of requests hold this address, so an app never contacts
+        TMDB. Add `w` to one for the size you draw.
+
+        The picture may be kept for a week: a file name always means the same picture. An account
+        that may not ask for titles gets only the posters and backdrops of requests it made or
+        follows.
+      security: [{session: []}, {app: [requests]}]
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: What it shows. `profile` is the photo of someone in the cast.
+          schema: {type: string, enum: [poster, backdrop, profile, still]}
+        - name: file
+          in: path
+          required: true
+          description: TMDB's name of the file, which ends in `.jpg` or `.png`.
+          schema: {type: string}
+        - name: w
+          in: query
+          description: >-
+            The width wanted, in pixels. The picture comes in the smallest of TMDB's sizes that is
+            wide enough, or in the largest, and from 2000 in the original. Without it, a poster is
+            342 pixels wide, a backdrop 1280, a photo 185 and a still 300.
+          schema: {type: integer, format: int32, minimum: 1}
+      responses:
+        '200': {$ref: '#/components/responses/Picture'}
+        '403':
+          description: >-
+            `no_access`: the account may not ask for titles, and this isn't a picture of a request
+            it made or follows.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '502':
+          description: >-
+            `tmdb_down`: TMDB's picture server didn't answer, or too many pictures are being
+            fetched. Try again in a moment.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503':
+          description: Requests are off (`unavailable`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/discover/{list}:
+    get:
+      operationId: listDiscover
+      tags: [Requests]
+      summary: List popular and upcoming titles
+      description: |
+        One of TMDB's lists of movies and shows, up to 20 a page in TMDB's order. Pley keeps a page
+        for an hour.
+
+        A page can hold fewer than 20, or none, before the last one: adult titles are left out, and
+        so is what the account may not see for its age or its hidden labels. Go on to the next page
+        until `total_pages`. The same title can be on two pages.
+      security: [{session: []}, {app: [requests]}]
+      parameters:
+        - name: list
+          in: path
+          required: true
+          description: |
+            Which list:
+
+            - `trending`: this week's movies and shows
+            - `movies`: the most popular movies
+            - `shows`: the most popular shows
+            - `upcoming`: movies coming to theaters in the server's country
+            - `anime`: the most popular anime shows
+          schema: {type: string, enum: [trending, movies, shows, upcoming, anime]}
+        - name: page
+          in: query
+          description: The page, from 1 to 500.
+          schema: {type: integer, format: int32, minimum: 1, maximum: 500, default: 1}
+      responses:
+        '200':
+          description: A page of the list.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DiscoverPage'}
+        '403':
+          description: >-
+            `no_access`: the account may not ask for titles. An administrator can let it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503':
+          description: >-
+            Requests are off (`unavailable`), or TMDB can't be asked (`tmdb_down`, `tmdb_key`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/requests:
+    get:
+      operationId: listRequests
+      tags: [Requests]
+      summary: List requests
+      description: |
+        The requests the account made or follows, newest first: 50 without `limit`, and 200 at most.
+        Someone who manages requests (`manage` in the summary) gets everyone's, unless they ask for
+        `mine`.
+
+        Each filter narrows the list. `total` counts what they all keep. A value that isn't one of
+        those described answers `400`.
+      security: [{session: []}, {app: [requests]}]
+      parameters:
+        - name: status
+          in: query
+          description: Only requests with one of these statuses, with commas between them.
+          explode: false
+          schema:
+            type: array
+            items: {$ref: '#/components/schemas/RequestStatus'}
+        - name: attention
+          in: query
+          description: Only pending and failed requests, which wait for someone who manages them.
+          schema: {type: boolean, default: false}
+        - name: kind
+          in: query
+          description: Only movies, or only shows.
+          schema: {$ref: '#/components/schemas/TitleKind'}
+        - name: user_id
+          in: query
+          description: >-
+            For those who manage requests. Only what this account asked for. It is ignored for
+            anyone else.
+          schema: {type: integer, format: int64}
+        - name: q
+          in: query
+          description: Only titles with this text in them, 200 characters at most.
+          schema: {type: string}
+        - name: order
+          in: query
+          description: >-
+            By when they were made. With `unseen`, by when their news came.
+          schema: {type: string, enum: [newest, oldest], default: newest}
+        - name: mine
+          in: query
+          description: >-
+            For those who manage requests. Only the ones they made or follow themselves, as everyone
+            else gets.
+          schema: {type: boolean, default: false}
+        - name: unseen
+          in: query
+          description: >-
+            Only requests the account made or follows that have news it hasn't seen (`unseen` in a
+            request).
+          schema: {type: boolean, default: false}
+        - name: changed_since
+          in: query
+          description: Only requests whose `updated_at` is later than this, in Unix seconds.
+          schema: {type: integer, format: int64}
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: The requests.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestList'}
+        '503':
+          description: Requests are off (`unavailable`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createRequest
+      tags: [Requests]
+      summary: Ask for a movie or show
+      description: |
+        Asks for a movie, or for seasons of a show. The request waits for an administrator, or is
+        approved at once when `access` in the summary is `auto`.
+
+        Nothing is asked for twice. When someone's open request (pending, approved or failed)
+        already asks for the title, or for some of the seasons, the account follows that request and
+        gets its events. If that covers everything, the answer is `200` with that request. Otherwise
+        it is `201` with a new request for the rest.
+
+        An account whose `access` is `auto` also approves the pending requests it follows this way.
+        When the answer is a refusal, nothing was asked for, followed or approved.
+
+        `400` for seasons of a movie, an empty list of seasons, a season TMDB doesn't have, or a
+        show TMDB lists no seasons of yet. `404` when TMDB doesn't know the title.
+      security: [{session: []}, {app: [requests]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, tmdb_id]
+              properties:
+                kind: {$ref: '#/components/schemas/TitleKind'}
+                tmdb_id:
+                  type: integer
+                  format: int64
+                  description: TMDB's id of the title.
+                seasons:
+                  type: [array, "null"]
+                  description: >-
+                    For a show, the numbers of the seasons, with 0 for specials. Those a library the
+                    account can open has whole are left out. Without it, it is every season but
+                    specials that has aired, that those libraries lack and that wasn't declined for
+                    the account in the last 30 days. Before any has aired, it is all but specials. A
+                    movie takes none.
+                  items: {type: integer, format: int64}
+      responses:
+        '200':
+          description: >-
+            Everything was asked for already. This is the request for the movie, or for the lowest
+            of the seasons, which the account follows now, or made itself.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRequest'}
+        '201':
+          description: The new request.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRequest'}
+        '403':
+          description: |
+            The account may not ask for this:
+
+            - `no_access`: it may not ask for titles at all. An administrator can let it.
+            - `restricted`: the title is above its age limit, isn't rated while it has one, or has a
+              label it never sees. `message` says why, except for a label.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: There is nothing to ask for, or not now. `code` says why.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestRefused'}
+        '429':
+          description: It is more than the account may ask for in 7 days (`too_many_requests`).
+          headers:
+            Retry-After:
+              description: The seconds until `retry_at`. Left out when that is `null`.
+              schema: {type: integer, format: int64}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestLimitReached'}
+        '503':
+          description: >-
+            Requests are off (`unavailable`), or TMDB can't be asked (`tmdb_down`, `tmdb_key`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/requests/summary:
+    get:
+      operationId: getRequestSummary
+      tags: [Requests]
+      summary: Get what the caller may do with requests
+      description: |
+        Says whether to show requests at all, how much the account may still ask for, and how many
+        requests have news or wait for a decision. It answers every app, and also while requests are
+        off.
+
+        Get it again when the event stream says `requests_changed` or `requests_settings_changed`.
+        An app without the stream can call it now and then, and look at `changed_at`.
+      security: [{session: []}, {app: []}]
+      responses:
+        '200':
+          description: What the caller may do.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestSummary'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/requests/seen:
+    post:
+      operationId: markRequestsSeen
+      tags: [Requests]
+      summary: Mark the news of requests as seen
+      description: >-
+        Sets `unseen` to 0 for the account, on all of its devices. Its other event streams get
+        `requests_changed`, so that they clear their badges.
+      security: [{session: []}, {app: [requests]}]
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '503':
+          description: Requests are off (`unavailable`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/requests/options:
+    get:
+      operationId: getRequestOptions
+      tags: [Requests]
+      summary: Get what an approval can choose from
+      description: >-
+        The quality profiles and root folders of Radarr and Sonarr, to offer when approving a
+        request. They are kept for 5 minutes. After that, the answer waits up to 3 seconds for new
+        ones, and has the last ones with an `error` when they don't come.
+      security: [{session: [admin]}, {app: [approvals]}]
+      responses:
+        '200':
+          description: The choices.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestOptions'}
+        '503':
+          description: Requests are off (`unavailable`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/requests/{id}:
+    get:
+      operationId: getRequest
+      tags: [Requests]
+      summary: Get a request
+      description: >-
+        A request the account made or follows, or anyone's for those who manage requests. Any other
+        answers `404`.
+      security: [{session: []}, {app: [requests]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The request.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRequest'}
+        '503':
+          description: Requests are off (`unavailable`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteRequest
+      tags: [Requests]
+      summary: Withdraw or delete a request
+      description: |
+        What it does depends on who calls it:
+
+        - The person who asked withdraws a pending or failed request, and removes a declined one
+          once 30 days have passed. If others follow it, the request stays, and becomes the request
+          of the one who followed it first.
+        - Someone who manages requests (`manage` in the summary) deletes any request, for everyone.
+          Deleting a declined one lets people ask for the title again.
+
+        Nothing is removed from Radarr, Sonarr or the libraries.
+      security: [{session: []}, {app: [requests]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '409':
+          description: >-
+            It can't be withdrawn as it is now: it is approved or available, it was declined less
+            than 30 days ago, or someone else asked and the caller only follows it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestConflict'}
+        '503':
+          description: Requests are off (`unavailable`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/requests/{id}/watch:
+    delete:
+      operationId: unfollowRequest
+      tags: [Requests]
+      summary: Stop following a request
+      description: >-
+        The account no longer sees the request or gets its events. To follow a request, ask for the
+        same title with `createRequest`.
+      security: [{session: []}, {app: [requests]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '409':
+          description: >-
+            The account doesn't follow it, made it itself, or it was declined less than 30 days ago.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestConflict'}
+        '503':
+          description: Requests are off (`unavailable`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/requests/{id}/approve:
+    post:
+      operationId: approveRequest
+      tags: [Requests]
+      summary: Approve a request, or send it again
+      description: |
+        Approves a pending, failed or declined request, or an approved one that wasn't sent.
+
+        The answer comes at once. A movie is then added to Radarr and a show to Sonarr, in the
+        background, and searched for unless the settings say otherwise. If that fails, the request
+        becomes `failed` with the reason, and approving it again tries again. Where Radarr or Sonarr
+        isn't connected, the request stays approved until someone adds the title by hand.
+
+        A request that was sent already answers `200` as it is, so approving twice does no harm.
+
+        The body is optional. `400` when `seasons` is empty, has a season the request doesn't ask
+        for, or is there for a movie.
+      security: [{session: [admin]}, {app: [approvals]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quality_profile:
+                  type: [integer, "null"]
+                  format: int64
+                  minimum: 1
+                  description: >-
+                    The id of one of the quality profiles `getRequestOptions` gives. Without it, the
+                    one in the settings.
+                root_folder:
+                  type: [string, "null"]
+                  description: >-
+                    The `path` of one of the root folders `getRequestOptions` gives, 512 characters
+                    at most. Without it, the one in the settings.
+                seasons:
+                  type: [array, "null"]
+                  description: >-
+                    The seasons to keep of those asked for. The others leave the request, and can be
+                    asked for again. Without it, all of them. A movie takes none.
+                  items: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The request as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRequest'}
+        '409':
+          description: It is available already, or changed in the meantime.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestConflict'}
+        '503':
+          description: Requests are off (`unavailable`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/requests/{id}/decline:
+    post:
+      operationId: declineRequest
+      tags: [Requests]
+      summary: Decline a request
+      description: |
+        Declines a pending or failed request, or an approved one that isn't available yet. The
+        person who asked and those who follow it hear of it, and can't ask for the title again for
+        30 days. Nothing is removed from Radarr or Sonarr.
+
+        The body is optional.
+      security: [{session: [admin]}, {app: [approvals]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: [string, "null"]
+                  description: >-
+                    Why, for the person who asked, in 500 characters at most. Those who follow the
+                    request don't see it.
+      responses:
+        '200':
+          description: The declined request.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRequest'}
+        '409':
+          description: It is available or declined already.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestConflict'}
+        '503':
+          description: Requests are off (`unavailable`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/requests/{id}/handled:
+    post:
+      operationId: markRequestHandled
+      tags: [Requests]
+      summary: Mark a request as added by hand
+      description: |
+        Approves a pending, failed or declined request, or an approved one that wasn't sent, without
+        sending it to Radarr or Sonarr. It becomes available once a library has the title.
+
+        One that is marked already answers `200` as it is. To send it after all, approve it.
+      security: [{session: [admin]}, {app: [approvals]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The request as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRequest'}
+        '409':
+          description: It was sent to Radarr or Sonarr, is being sent, or is available already.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestConflict'}
+        '503':
+          description: Requests are off (`unavailable`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestsUnavailable'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    ItemRequest:
+      type: object
+      description: What there is to know of requests for a library's movie or show.
+      required: [kind, tmdb_id, status, request, askable]
+      properties:
+        kind: {$ref: '#/components/schemas/TitleKind'}
+        tmdb_id:
+          type: integer
+          format: int64
+          description: TMDB's id of the title, to ask for it with.
+        status: {$ref: '#/components/schemas/TitleStatus'}
+        request:
+          description: >-
+            The newest open request for it that the account made or follows, or anyone's for those
+            who manage requests. `null` when there is none.
+          oneOf:
+            - $ref: '#/components/schemas/MediaRequest'
+            - type: "null"
+        askable:
+          type: [array, "null"]
+          description: >-
+            The seasons to offer first: those the libraries lack or have in part, without specials,
+            seasons asked for already and seasons declined for the account in the last 30 days.
+            Empty for a movie. `null` while TMDB's details aren't there yet.
+          items: {type: integer, format: int64}
+      examples:
+        - kind: show
+          tmdb_id: 990217
+          status: partial
+          request: null
+          askable: [3]
+
+    TitleKind:
+      type: string
+      enum: [movie, show]
+      description: Whether a title is a movie or a show.
+
+    TitleStatus:
+      type: string
+      enum: [library, restricted, requested, declined, partial, none]
+      description: |
+        Where a title stands for the account, the first of these that is true:
+
+        - `library`: a library it can open has the movie, or has every aired season of the show
+          whole. Specials don't count.
+        - `restricted`: it may not ask for this title. Lists and searches leave these out.
+        - `requested`: open requests, anyone's, ask for everything that is missing.
+        - `declined`: the last request for it that the account made or follows was declined in the
+          last 30 days, or one for all that is missing was.
+        - `partial`: for a show. Some of it is there or asked for, and there is more to ask for.
+        - `none`: it can be asked for.
+
+        A request is open while it is pending, approved or failed.
+
+    MediaRequest:
+      type: object
+      description: >-
+        A request for a movie or for seasons of a show, as the caller may see it. Those who follow
+        it see less than the person who asked, and only those who manage requests see everything.
+      required:
+        - id
+        - kind
+        - tmdb_id
+        - title
+        - year
+        - poster_url
+        - backdrop_url
+        - seasons
+        - available_seasons
+        - anime
+        - status
+        - stage
+        - stage_at
+        - reason
+        - note
+        - mine
+        - watching
+        - watchers
+        - unseen
+        - actions
+        - requested_by
+        - decided_by
+        - decided_at
+        - created_at
+        - updated_at
+        - available_at
+        - retry_at
+        - sent_to
+        - item_id
+        - download
+      properties:
+        id: {type: integer, format: int64}
+        kind: {$ref: '#/components/schemas/TitleKind'}
+        tmdb_id:
+          type: integer
+          format: int64
+          description: TMDB's id of the title.
+        title:
+          type: string
+          description: The title, as TMDB had it when it was asked for.
+        year:
+          type: [integer, "null"]
+          format: int64
+        poster_url:
+          type: [string, "null"]
+          description: The address of its poster, from `getDiscoverImage`.
+        backdrop_url:
+          type: [string, "null"]
+          description: The address of its backdrop, from `getDiscoverImage`.
+        seasons:
+          type: [array, "null"]
+          description: The seasons asked for, with 0 for specials. `null` for a movie.
+          items: {type: integer, format: int64}
+        available_seasons:
+          type: array
+          description: The seasons asked for that a library has whole. Empty for a movie.
+          items: {type: integer, format: int64}
+        anime:
+          type: boolean
+          description: Whether it is anime, which can have its own quality profile and root folder.
+        status: {$ref: '#/components/schemas/RequestStatus'}
+        stage: {$ref: '#/components/schemas/RequestStage'}
+        stage_at:
+          type: [integer, "null"]
+          format: int64
+          description: Always `null`.
+        reason:
+          type: [string, "null"]
+          description: >-
+            For a declined request, what the administrator wrote, for the person who asked and those
+            who manage requests. For a failed one, what went wrong, in the account's language, for
+            those who manage requests. `null` for others, and when there is none.
+        note:
+          type: [string, "null"]
+          description: >-
+            Something to know about it, in the account's language, for those who manage requests, such
+            as that it was added by hand.
+        mine:
+          type: boolean
+          description: Whether the account made it.
+        watching:
+          type: boolean
+          description: Whether the account follows it.
+        watchers:
+          type: integer
+          format: int64
+          description: How many accounts follow it, for those who manage requests. 0 for others.
+        unseen:
+          type: boolean
+          description: >-
+            Whether the account made or follows it and it has news since `markRequestsSeen`: it
+            became available, in whole or in part, or was declined.
+        actions:
+          type: array
+          description: >-
+            What the caller may do to it now, in the order to list them. Offer these and no others.
+          items: {$ref: '#/components/schemas/RequestAction'}
+        requested_by:
+          description: >-
+            Who asked, for that person and those who manage requests. `null` for others.
+          oneOf:
+            - $ref: '#/components/schemas/RequestUser'
+            - type: "null"
+        decided_by:
+          description: >-
+            Who approved or declined it, for the same people. `null` for others, before that, and
+            when the account was deleted.
+          oneOf:
+            - $ref: '#/components/schemas/RequestUser'
+            - type: "null"
+        decided_at:
+          type: [integer, "null"]
+          format: int64
+          description: When it was approved or declined, in Unix seconds.
+        created_at:
+          type: integer
+          format: int64
+          description: When it was made, in Unix seconds.
+        updated_at:
+          type: integer
+          format: int64
+          description: When anything about it last changed, in Unix seconds.
+        available_at:
+          type: [integer, "null"]
+          format: int64
+          description: When a library had all of it, in Unix seconds.
+        retry_at:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            Always `null`. A failed request isn't tried again until someone approves it.
+        sent_to:
+          type: [object, "null"]
+          description: >-
+            Where it was sent, for those who manage requests. `null` for others, and when it wasn't.
+          required: [service, quality_profile, root_folder]
+          properties:
+            service: {type: string, enum: [radarr, sonarr]}
+            quality_profile:
+              type: [string, "null"]
+              description: The name of its quality profile.
+            root_folder:
+              type: [string, "null"]
+              description: The path of its root folder.
+        item_id:
+          type: [integer, "null"]
+          format: int64
+          description: The library's title, once there is one that the account can open.
+        download:
+          description: How far its download is, while Radarr or Sonarr has one.
+          oneOf:
+            - $ref: '#/components/schemas/RequestDownload'
+            - type: "null"
+      examples:
+        - id: 34
+          kind: show
+          tmdb_id: 990217
+          title: Tin Orchard
+          year: 2023
+          poster_url: /api/discover/images/poster/tinOrchardPoster.jpg
+          backdrop_url: /api/discover/images/backdrop/tinOrchardBackdrop.jpg
+          seasons: [2, 3]
+          available_seasons: [2]
+          anime: false
+          status: approved
+          stage: downloading
+          stage_at: null
+          reason: null
+          note: null
+          mine: true
+          watching: false
+          watchers: 0
+          unseen: true
+          actions: []
+          requested_by:
+            id: 3
+            name: Robin
+            avatar_url: null
+            avatar_color: '#38bdf8'
+          decided_by:
+            id: 1
+            name: Alex
+            avatar_url: /api/users/1/avatar?v=5d41402abc
+            avatar_color: null
+          decided_at: 1767229200
+          created_at: 1767225600
+          updated_at: 1767312000
+          available_at: null
+          retry_at: null
+          sent_to: null
+          item_id: 377
+          download:
+            progress: 0.42
+            state: downloading
+            eta: 1767315600
+            episodes: 8
+
+    RequestStatus:
+      type: string
+      enum: [pending, approved, declined, failed, available]
+      description: |
+        What was decided about a request:
+
+        - `pending`: it waits for an administrator
+        - `approved`
+        - `declined`
+        - `failed`: it was approved, but couldn't be sent to Radarr or Sonarr
+        - `available`: a library has the movie, or every season asked for, whole
+
+        A request is open while it is `pending`, `approved` or `failed`.
+
+    RequestStage:
+      type: string
+      enum:
+        - pending
+        - declined
+        - failed
+        - approved
+        - searching
+        - downloading
+        - importing
+        - partial
+        - available
+        - gone
+      description: |
+        Where a request is, which is what to show people:
+
+        - `pending`, `declined`, `failed`: as its status
+        - `approved`: it isn't at Radarr or Sonarr. It is being sent, was added by hand, or the one
+          for its kind isn't connected.
+        - `searching`: Radarr or Sonarr has it, and nothing downloads yet
+        - `downloading`: `download` says how far it is
+        - `importing`: it is downloaded, and on its way into the library
+        - `partial`: some of the seasons asked for are there
+        - `available`
+        - `gone`: it was available, and no library has it anymore
+
+    RequestAction:
+      type: string
+      enum: [withdraw, unwatch, approve, retry, decline, handled, delete, ask_again]
+      description: |
+        Something to do with a request, and what does it:
+
+        - `withdraw`: `deleteRequest`, for the person who asked. Call it "remove" on a declined one.
+        - `unwatch`: `unfollowRequest`
+        - `approve`: `approveRequest`
+        - `retry`: `approveRequest`, for a failed one
+        - `decline`: `declineRequest`
+        - `handled`: `markRequestHandled`
+        - `delete`: `deleteRequest`, for everyone
+        - `ask_again`: `createRequest`, with its `kind`, `tmdb_id` and `seasons`
+
+    RequestUser:
+      type: object
+      description: Someone who made a request, or decided about one.
+      required: [id, name, avatar_url, avatar_color]
+      properties:
+        id: {type: integer, format: int64}
+        name:
+          type: string
+          description: The name to show.
+        avatar_url:
+          type: [string, "null"]
+          description: The address of their picture.
+        avatar_color:
+          type: [string, "null"]
+          description: The color for their initial when there is no picture, such as `#38bdf8`.
+
+    RequestDownload:
+      type: object
+      description: >-
+        The download of a request, from Radarr's or Sonarr's queue as it was last read, some seconds
+        ago.
+      required: [progress, state, eta, episodes]
+      properties:
+        progress:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: How much of everything queued is downloaded, from 0 to 1.
+        state:
+          type: string
+          enum: [queued, paused, importing, downloading, warning]
+          description: >-
+            What it is doing. `warning` means that Radarr or Sonarr needs someone to look at it.
+        eta:
+          type: [integer, "null"]
+          format: int64
+          description: When it should be done, in Unix seconds, if the queue says.
+        episodes:
+          type: integer
+          format: int64
+          description: How many episodes are queued. 1 for a movie.
+
+    DiscoverPage:
+      type: object
+      description: A page of TMDB's movies and shows.
+      required: [page, total_pages, results]
+      properties:
+        page:
+          type: integer
+          format: int32
+          description: This page, from 1.
+        total_pages:
+          type: integer
+          format: int32
+          description: How many pages there are, 500 at most.
+        results:
+          type: array
+          description: The titles, 20 at most.
+          items: {$ref: '#/components/schemas/DiscoverTitle'}
+      examples:
+        - page: 1
+          total_pages: 12
+          results:
+            - kind: movie
+              tmdb_id: 990412
+              title: The Lantern Coast
+              year: 2024
+              overview: A lighthouse keeper finds a harbor that isn't on any map.
+              poster_url: /api/discover/images/poster/lanternCoastPoster.jpg
+              backdrop_url: null
+              rating: 7.4
+              status: none
+              item_id: null
+              request_id: null
+
+    DiscoverTitle:
+      type: object
+      description: A movie or show on TMDB, and where it stands for the account.
+      required:
+        - kind
+        - tmdb_id
+        - title
+        - year
+        - overview
+        - poster_url
+        - backdrop_url
+        - rating
+        - status
+        - item_id
+        - request_id
+      properties:
+        kind: {$ref: '#/components/schemas/TitleKind'}
+        tmdb_id:
+          type: integer
+          format: int64
+          description: TMDB's id of the title, to ask for it with.
+        title:
+          type: string
+          description: The title, in the language the server's metadata is in.
+        year:
+          type: [integer, "null"]
+          format: int64
+        overview:
+          type: string
+          description: What it is about. Empty when TMDB has nothing.
+        poster_url:
+          type: [string, "null"]
+          description: The address of its poster, from `getDiscoverImage`.
+        backdrop_url:
+          type: [string, "null"]
+          description: The address of its backdrop, from `getDiscoverImage`.
+        rating:
+          type: [number, "null"]
+          format: double
+          minimum: 0
+          maximum: 10
+          description: The rating of TMDB's users, up to 10. `null` with fewer than 10 votes.
+        status: {$ref: '#/components/schemas/TitleStatus'}
+        item_id:
+          type: [integer, "null"]
+          format: int64
+          description: The library's title, when a library the account can open has it.
+        request_id:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The newest open request for it that the account made or follows, or anyone's for those
+            who manage requests. Go by `status` to know where the title stands, not by this.
+
+    DiscoverDetail:
+      description: Everything about a movie or show on TMDB, and what the account may ask for of it.
+      allOf:
+        - $ref: '#/components/schemas/DiscoverTitle'
+        - type: object
+          required:
+            - original_title
+            - tagline
+            - genres
+            - release_date
+            - runtime_minutes
+            - certification
+            - network
+            - show_status
+            - anime
+            - imdb_id
+            - cast
+            - seasons
+            - declined
+            - restriction
+            - watching
+            - requests
+            - movies_left
+            - seasons_left
+            - movies_next_at
+            - seasons_next_at
+          properties:
+            original_title:
+              type: [string, "null"]
+              description: Its title in its own language. `null` when it is the same.
+            tagline: {type: [string, "null"]}
+            genres:
+              type: array
+              description: The names of its genres.
+              items: {type: string}
+            release_date:
+              type: [string, "null"]
+              description: >-
+                When the movie came out or the show first aired, such as `2024-05-01`.
+            runtime_minutes:
+              type: [integer, "null"]
+              format: int64
+              description: How long the movie is, in minutes. `null` for a show.
+            certification:
+              type: [string, "null"]
+              description: >-
+                Its age rating in the server's country, or else in the United States, such as
+                `PG-13`.
+            network:
+              type: [string, "null"]
+              description: A show's first network, or a movie's first studio.
+            show_status:
+              type: [string, "null"]
+              description: >-
+                What TMDB says of the show, such as `Returning Series` or `Ended`. `null` for a
+                movie.
+            anime:
+              type: boolean
+              description: >-
+                Whether it is anime, which can have its own quality profile and root folder.
+            imdb_id:
+              type: [string, "null"]
+              description: IMDb's id of it.
+            cast:
+              type: array
+              description: The first 12 of its cast.
+              items:
+                type: object
+                required: [name, character, photo_url]
+                properties:
+                  name: {type: string}
+                  character:
+                    type: [string, "null"]
+                    description: Whom they play.
+                  photo_url:
+                    type: [string, "null"]
+                    description: The address of their photo, from `getDiscoverImage`.
+            seasons:
+              type: [array, "null"]
+              description: The show's seasons in order, specials first. `null` for a movie.
+              items: {$ref: '#/components/schemas/DiscoverSeason'}
+            declined:
+              type: [object, "null"]
+              description: >-
+                The newest request for it that the account made or followed and that was declined in
+                the last 30 days. For a show, it can be about some of the seasons only.
+              required: [reason, at, again_at]
+              properties:
+                reason:
+                  type: [string, "null"]
+                  description: >-
+                    What the administrator wrote, for the person who asked. `null` for those who
+                    follow it, and when there is none.
+                at:
+                  type: integer
+                  format: int64
+                  description: When it was declined, in Unix seconds.
+                again_at:
+                  type: integer
+                  format: int64
+                  description: When it can be asked for again, in Unix seconds.
+            restriction:
+              type: [string, "null"]
+              description: >-
+                Why the account may not ask for it, in English, such as `Rated R: above this
+                account's age limit`. `null` when it may.
+            watching:
+              type: boolean
+              description: Whether the account follows an open request for it.
+            requests:
+              type: array
+              description: >-
+                The requests for it that the account made or follows, or everyone's for those who
+                manage requests, newest first.
+              items: {$ref: '#/components/schemas/MediaRequest'}
+            movies_left:
+              type: [integer, "null"]
+              format: int64
+              description: How many more movies the account may ask for now. `null` without a limit.
+            seasons_left:
+              type: [integer, "null"]
+              format: int64
+              description: >-
+                How many more seasons the account may ask for now. `null` without a limit.
+            movies_next_at:
+              type: [integer, "null"]
+              format: int64
+              description: >-
+                When it may ask for another movie, in Unix seconds, once `movies_left` is 0.
+            seasons_next_at:
+              type: [integer, "null"]
+              format: int64
+              description: >-
+                When it may ask for another season, in Unix seconds, once `seasons_left` is 0.
+      examples:
+        - kind: show
+          tmdb_id: 990217
+          title: Tin Orchard
+          year: 2023
+          overview: Two sisters inherit an orchard where nothing grows but scrap metal.
+          poster_url: /api/discover/images/poster/tinOrchardPoster.jpg
+          backdrop_url: /api/discover/images/backdrop/tinOrchardBackdrop.jpg
+          rating: 8.1
+          status: partial
+          item_id: 377
+          request_id: null
+          original_title: null
+          tagline: Everything rusts.
+          genres: [Drama, Mystery]
+          release_date: '2023-03-14'
+          runtime_minutes: null
+          certification: TV-14
+          network: Example Network
+          show_status: Returning Series
+          anime: false
+          imdb_id: tt99990217
+          cast:
+            - name: Mara Lanternby
+              character: Odile Fenn
+              photo_url: /api/discover/images/profile/maraLanternby.jpg
+          seasons:
+            - number: 1
+              name: Season 1
+              episodes: 8
+              aired: 8
+              air_date: '2023-03-14'
+              poster_url: null
+              in_library: 8
+              requested: false
+              state: library
+              declined: false
+              request_id: null
+            - number: 2
+              name: Season 2
+              episodes: 8
+              aired: 8
+              air_date: '2025-02-11'
+              poster_url: null
+              in_library: 0
+              requested: false
+              state: missing
+              declined: false
+              request_id: null
+          declined: null
+          restriction: null
+          watching: false
+          requests: []
+          movies_left: 5
+          seasons_left: 3
+          movies_next_at: null
+          seasons_next_at: null
+
+    DiscoverSeason:
+      type: object
+      description: A season of a show on TMDB, and what the libraries and requests have of it.
+      required:
+        - number
+        - name
+        - episodes
+        - aired
+        - air_date
+        - poster_url
+        - in_library
+        - requested
+        - state
+        - declined
+        - request_id
+      properties:
+        number:
+          type: integer
+          format: int64
+          description: Its number, 0 for specials.
+        name: {type: string}
+        episodes:
+          type: integer
+          format: int64
+          description: How many episodes TMDB lists.
+        aired:
+          type: integer
+          format: int64
+          description: How many of them have aired.
+        air_date:
+          type: [string, "null"]
+          description: When its first episode aired, or will, such as `2025-02-11`.
+        poster_url:
+          type: [string, "null"]
+          description: The address of its poster, from `getDiscoverImage`.
+        in_library:
+          type: integer
+          format: int64
+          description: How many of its episodes the libraries the account can open have.
+        requested:
+          type: boolean
+          description: Whether an open request, anyone's, asks for it.
+        state:
+          type: string
+          enum: [library, requested, unaired, partial, missing]
+          description: |
+            Where the season stands for the account, the first of these that is true:
+
+            - `library`: a library it can open has every episode that has aired
+            - `requested`: an open request asks for it
+            - `unaired`: nothing of it has aired
+            - `partial`: a library has some of what has aired
+            - `missing`: no library has any of it
+        declined:
+          type: boolean
+          description: >-
+            Whether a request for it that the account made or follows was declined in the last 30
+            days, so that it can't ask for it now.
+        request_id:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The open request that asks for it, when the account made or follows it, or anyone's for
+            those who manage requests.
+
+    RequestList:
+      type: object
+      description: A page of requests.
+      required: [total, counts, requests, people]
+      properties:
+        total:
+          type: integer
+          format: int64
+          description: How many requests the filters keep.
+        counts:
+          type: object
+          description: >-
+            How many there are of each status, with every filter but `status`. A status without any
+            is 0.
+          required: [pending, approved, declined, failed, available]
+          properties:
+            pending: {type: integer, format: int64}
+            approved: {type: integer, format: int64}
+            declined: {type: integer, format: int64}
+            failed: {type: integer, format: int64}
+            available: {type: integer, format: int64}
+        requests:
+          type: array
+          description: This page of them.
+          items: {$ref: '#/components/schemas/MediaRequest'}
+        people:
+          type: array
+          description: >-
+            For those who manage requests, the people who made what every filter but `user_id`
+            keeps, by name, to filter by. Empty for others.
+          items: {$ref: '#/components/schemas/RequestUser'}
+      examples:
+        - total: 1
+          counts: {pending: 1, approved: 0, declined: 0, failed: 0, available: 4}
+          requests:
+            - id: 41
+              kind: movie
+              tmdb_id: 990412
+              title: The Lantern Coast
+              year: 2024
+              poster_url: /api/discover/images/poster/lanternCoastPoster.jpg
+              backdrop_url: null
+              seasons: null
+              available_seasons: []
+              anime: false
+              status: pending
+              stage: pending
+              stage_at: null
+              reason: null
+              note: null
+              mine: false
+              watching: false
+              watchers: 1
+              unseen: false
+              actions: [approve, decline, handled, delete]
+              requested_by:
+                id: 3
+                name: Robin
+                avatar_url: null
+                avatar_color: '#38bdf8'
+              decided_by: null
+              decided_at: null
+              created_at: 1767225600
+              updated_at: 1767225600
+              available_at: null
+              retry_at: null
+              sent_to: null
+              item_id: null
+              download: null
+          people:
+            - id: 3
+              name: Robin
+              avatar_url: null
+              avatar_color: '#38bdf8'
+
+    RequestSummary:
+      type: object
+      description: >-
+        What the caller may do with requests, and what there is to see. While requests are off, and
+        for an app without the `requests` scope, only `enabled`, `access` and `sign_in_again` say
+        anything: the numbers and limits are 0, `manage` is `false` and the times are `null`. An
+        administrator's `access` is `auto`, but `ask` in another publisher's app.
+      required:
+        - enabled
+        - access
+        - movies_left
+        - seasons_left
+        - movies_limit
+        - seasons_limit
+        - movies_next_at
+        - seasons_next_at
+        - manage
+        - pending
+        - failed
+        - unseen
+        - own
+        - changed_at
+        - sign_in_again
+      properties:
+        enabled:
+          type: boolean
+          description: Whether requests are on, which needs a TMDB key on the server too.
+        access: {$ref: '#/components/schemas/RequestAccess'}
+        movies_left:
+          type: [integer, "null"]
+          format: int64
+          description: How many more movies the account may ask for now. `null` without a limit.
+        seasons_left:
+          type: [integer, "null"]
+          format: int64
+          description: How many more seasons the account may ask for now. `null` without a limit.
+        movies_limit:
+          type: [integer, "null"]
+          format: int64
+          description: How many movies the account may ask for in 7 days. `null` without a limit.
+        seasons_limit:
+          type: [integer, "null"]
+          format: int64
+          description: How many seasons the account may ask for in 7 days. `null` without a limit.
+        movies_next_at:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            When it may ask for another movie, in Unix seconds, once `movies_left` is 0.
+        seasons_next_at:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            When it may ask for another season, in Unix seconds, once `seasons_left` is 0.
+        manage:
+          type: boolean
+          description: >-
+            Whether the caller manages requests: it sees everyone's, and approves, declines and
+            deletes them. That is an administrator's session, or one of Pley's own apps with the
+            `approvals` scope on an administrator's account.
+        pending:
+          type: integer
+          format: int64
+          description: For those who manage requests, how many wait for a decision. 0 for others.
+        failed:
+          type: integer
+          format: int64
+          description: >-
+            For those who manage requests, how many failed and wait to be approved again. 0 for
+            others.
+        unseen:
+          type: integer
+          format: int64
+          description: >-
+            How many requests the account made or follows have news since `markRequestsSeen`, for a
+            badge.
+        own:
+          type: integer
+          format: int64
+          description: How many requests the account made or follows, whatever their status.
+        changed_at:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            When a request the caller sees last changed, in Unix seconds. When it moves, get the
+            requests again.
+        sign_in_again:
+          type: [string, "null"]
+          enum: [requests, approvals, null]
+          description: >-
+            The scope this app lacks and would get if the person signed in to it again: `requests`
+            to ask for titles, or `approvals` to manage requests. `null` for a session, and when
+            there is nothing to gain.
+      examples:
+        - enabled: true
+          access: ask
+          movies_left: 4
+          seasons_left: null
+          movies_limit: 5
+          seasons_limit: null
+          movies_next_at: null
+          seasons_next_at: null
+          manage: false
+          pending: 0
+          failed: 0
+          unseen: 1
+          own: 3
+          changed_at: 1767312000
+          sign_in_again: null
+
+    RequestAccess:
+      type: string
+      enum: ["off", ask, auto]
+      description: |
+        What asking for a title does for an account:
+
+        - `off`: it may not ask
+        - `ask`: the request waits for an administrator
+        - `auto`: the request is approved at once
+
+    RequestOptions:
+      type: object
+      description: >-
+        What approving a request can choose, in Radarr for movies and in Sonarr for shows.
+      required: [radarr, sonarr]
+      properties:
+        radarr:
+          description: Radarr's choices. `null` when it isn't connected.
+          oneOf:
+            - $ref: '#/components/schemas/ApprovalOptions'
+            - type: "null"
+        sonarr:
+          description: Sonarr's choices. `null` when it isn't connected.
+          oneOf:
+            - $ref: '#/components/schemas/ApprovalOptions'
+            - type: "null"
+      examples:
+        - radarr:
+            quality_profiles:
+              - {id: 4, name: HD-1080p}
+              - {id: 6, name: Ultra-HD}
+            root_folders:
+              - {path: /media/movies, free_bytes: 1099511627776}
+            quality_profile: 4
+            root_folder: /media/movies
+            anime_quality_profile: null
+            anime_root_folder: null
+            error: null
+          sonarr: null
+
+    ApprovalOptions:
+      type: object
+      description: >-
+        What Radarr or Sonarr offers, and what the settings choose when an approval doesn't.
+      required:
+        - quality_profiles
+        - root_folders
+        - quality_profile
+        - root_folder
+        - anime_quality_profile
+        - anime_root_folder
+        - error
+      properties:
+        quality_profiles:
+          type: array
+          description: Its quality profiles. Empty when it has never answered.
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: {type: integer, format: int64}
+              name: {type: string}
+        root_folders:
+          type: array
+          description: The folders it can put titles in. Empty when it has never answered.
+          items: {$ref: '#/components/schemas/RootFolder'}
+        quality_profile:
+          type: [integer, "null"]
+          format: int64
+          description: The id of the quality profile in the settings, to select first.
+        root_folder:
+          type: [string, "null"]
+          description: The path of the root folder in the settings, to select first.
+        anime_quality_profile:
+          type: [integer, "null"]
+          format: int64
+          description: The quality profile for anime. `null` when it is the same as for the rest.
+        anime_root_folder:
+          type: [string, "null"]
+          description: The root folder for anime. `null` when it is the same as for the rest.
+        error:
+          type: [string, "null"]
+          description: >-
+            Why it didn't answer, in the account's language. The lists are the last it gave. `null`
+            when it answered.
+
+    RootFolder:
+      type: object
+      description: A folder Radarr or Sonarr puts titles in.
+      required: [path, free_bytes]
+      properties:
+        path:
+          type: string
+          description: Its path, as Radarr or Sonarr sees it.
+        free_bytes:
+          type: [integer, "null"]
+          format: int64
+          description: The free space there, in bytes, if Radarr or Sonarr says.
+
+    RequestsUnavailable:
+      type: object
+      description: Why requests, or TMDB, can't be used now.
+      required: [code, message, setup]
+      properties:
+        code:
+          type: string
+          description: |
+            What stands in the way, for the app to go by:
+
+            - `unavailable`: requests are off, or the server has no TMDB key
+            - `tmdb_down`: TMDB isn't answering, so try again in a moment
+            - `tmdb_key`: TMDB refuses the server's key, which an administrator has to change in
+              Settings → Metadata
+        message:
+          type: string
+          description: What stands in the way, in English, for people and logs.
+        setup:
+          type: boolean
+          description: >-
+            Whether requests are set up. `false` with `unavailable`, `true` with the others.
+        retry:
+          type: boolean
+          description: >-
+            Whether trying again can help. Only `tmdb_key` has it, and there it is `false`.
+      examples:
+        - code: unavailable
+          message: 'requests are off: an administrator can turn them on in Settings → Requests'
+          setup: false
+
+    RequestRefused:
+      type: object
+      description: Why a title wasn't asked for.
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: |
+            Why, for the app to go by:
+
+            - `in_library`: the libraries the account can open have the movie, or all of the seasons
+            - `declined`: it was declined for the account in the last 30 days. `retry_at` says when
+              it can be asked for again.
+            - `conflict`: other people's requests for it are changing right now, so try again
+        message:
+          type: string
+          description: Why, in English, for people and logs.
+        retry_at:
+          type: integer
+          format: int64
+          description: >-
+            When all of it can be asked for again, in Unix seconds. Only `declined` has it.
+      examples:
+        - code: declined
+          message: 'this movie was declined for this account lately: it may ask again from 2026-01-31 00:00 UTC'
+          retry_at: 1769817600
+
+    RequestLimitReached:
+      type: object
+      description: The account asked for more than it may in 7 days.
+      required: [code, message, retry_at]
+      properties:
+        code: {type: string, const: too_many_requests}
+        message:
+          type: string
+          description: How much it may still ask for, in English, for people and logs.
+        retry_at:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            When all of this can be asked for, in Unix seconds. `null` when it is more than the
+            limit itself, so that only asking for less helps.
+      examples:
+        - code: too_many_requests
+          message: this account may ask for 1 more season for now
+          retry_at: 1767830400
+
+    RequestConflict:
+      type: object
+      description: Why something can't be done to a request as it is now.
+      required: [code, message, request, retry_at]
+      properties:
+        code: {type: string, const: conflict}
+        message:
+          type: string
+          description: Why, in English, for people and logs.
+        request: {$ref: '#/components/schemas/MediaRequest'}
+        retry_at:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            When it can be done, in Unix seconds: for a declined request, once its 30 days are over.
+            `null` when waiting doesn't help.
+      examples:
+        - code: conflict
+          message: 'this request is approved: an administrator can delete it'
+          request:
+            id: 41
+            kind: movie
+            tmdb_id: 990412
+            title: The Lantern Coast
+            year: 2024
+            poster_url: /api/discover/images/poster/lanternCoastPoster.jpg
+            backdrop_url: null
+            seasons: null
+            available_seasons: []
+            anime: false
+            status: approved
+            stage: searching
+            stage_at: null
+            reason: null
+            note: null
+            mine: true
+            watching: false
+            watchers: 0
+            unseen: false
+            actions: []
+            requested_by:
+              id: 3
+              name: Robin
+              avatar_url: null
+              avatar_color: '#38bdf8'
+            decided_by:
+              id: 1
+              name: Alex
+              avatar_url: null
+              avatar_color: '#f97316'
+            decided_at: 1767229200
+            created_at: 1767225600
+            updated_at: 1767229200
+            available_at: null
+            retry_at: null
+            sent_to: null
+            item_id: null
+            download: null
+          retry_at: null

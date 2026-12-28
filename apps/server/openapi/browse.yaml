@@ -1,0 +1,337 @@
+# Home, search, My List, Continue Watching and the watch history.
+paths:
+  /api/history:
+    get:
+      operationId: listHistory
+      tags: [Home and search]
+      summary: List what was watched
+      description: |
+        The profile's own plays, newest first: 50 without `limit`, and 200 at most.
+
+        A play is added once a movie, an episode or a track is 90 % played, or 30 seconds before the
+        end of an audiobook's part. Playing a title again adds another. Marking it watched by hand
+        doesn't.
+
+        Plays of titles the account can't see are left out. An administrator can also list one
+        account's plays with `user_id`, or everyone's with `all`. Of the apps, only Pley's own with
+        the `server` scope on an administrator's account can. For anyone else both are ignored.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/limit'
+        - name: item_id
+          in: query
+          description: >-
+            Only plays of this title, or of what is in it: a show's or a season's episodes, an
+            artist's or an album's tracks, an audiobook's parts.
+          schema: {type: integer, format: int64}
+        - name: library_id
+          in: query
+          description: Only plays of this library's titles.
+          schema: {type: integer, format: int64}
+        - name: since
+          in: query
+          description: Only plays at this time or later, in Unix seconds.
+          schema: {type: integer, format: int64}
+        - name: user_id
+          in: query
+          description: For administrators. The plays of this account instead of one's own.
+          schema: {type: integer, format: int64}
+        - name: all
+          in: query
+          description: For administrators. Everyone's plays, whatever `user_id` says.
+          schema: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The plays.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HistoryPage'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/history/{id}:
+    delete:
+      operationId: deleteHistoryEntry
+      tags: [Home and search]
+      summary: Remove a play from the history
+      description: |
+        `{id}` is the entry's `id`, not the title's. The title stays watched, with its play count.
+
+        Administrators can remove anyone's, and so can Pley's own apps with the `server` scope on an
+        administrator's account. For others, someone else's entry answers `404`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/hubs/home:
+    get:
+      operationId: getHome
+      tags: [Home and search]
+      summary: Get the rows of the Home page
+      description: |
+        The rows in the order to show them, without the empty ones. Go by a row's `key`:
+
+        - `continue_watching`: movies and episodes part way through, and the next episode of shows
+          watched lately. 20 at most.
+        - `continue_listening`: audiobooks part way through. 20 at most.
+        - `my_list`: the 20 titles last added to My List.
+        - Any other: a row an administrator put on Home, 30 titles at most. It shows collections, or
+          what is new in a library (`recently_added:` and the library's id).
+
+        Titles of rows are in the account's language. For an account without one, they are in the
+        first of `Accept-Language` that Pley has, or else in the server's.
+
+        Get it again when the event stream says `user_state_changed`, `watchlist_changed` or
+        `library_changed`.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/summaries'
+      responses:
+        '200':
+          description: The rows.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Hubs'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/continue-watching/{id}:
+    delete:
+      operationId: hideFromContinueWatching
+      tags: [Home and search]
+      summary: Take a title out of Continue Watching
+      description: |
+        Takes a movie out, or a whole show when `{id}` is the show, one of its seasons or one of its
+        episodes. An audiobook, or one of its parts, leaves Continue Listening. Anything else
+        answers `400`.
+
+        The title comes back when the profile plays it again, or marks any of it watched. Its place
+        and its watched marks are kept. The profile's event streams get `user_state_changed`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/watchlist:
+    get:
+      operationId: getWatchlist
+      tags: [Home and search]
+      summary: Get My List
+      description: |
+        The movies and shows the profile keeps to watch later, all of them, the last added first.
+        Those the account can't see now are left out, and come back when it can.
+
+        A movie leaves the list once it is watched. A show stays until it is removed.
+      security: [{session: []}, {app: [library]}]
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Watchlist'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/watchlist/{id}:
+    put:
+      operationId: addToWatchlist
+      tags: [Home and search]
+      summary: Add a movie or show to My List
+      description: >-
+        A title that is there already keeps its place, and anything but a movie or a show answers
+        `400`. When the list changes, the profile's event streams get `watchlist_changed`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: removeFromWatchlist
+      tags: [Home and search]
+      summary: Remove a movie or show from My List
+      description: >-
+        A title that isn't on the list answers `204` too, or `404` when the account can't see it.
+        When the list changes, the profile's event streams get `watchlist_changed`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/search:
+    get:
+      operationId: search
+      tags: [Home and search]
+      summary: Search titles, people and channels
+      description: |
+        Finds titles, people and Live TV channels, up to `limit` of each: 40 without it, and 200 at
+        most.
+
+        A name is found by the beginnings of its words, so it can be searched as it is typed. Small
+        slips are forgiven, in words of four letters or more. A year at the end of `q` narrows
+        titles to that year.
+
+        `items` come by kind: movies, shows, seasons, episodes, artists, albums, tracks, then
+        audiobooks, with the closest names first in each. When there is room under `limit`, less
+        certain finds follow in the same order of kinds: movies and shows whose tagline or summary
+        has the words, and titles that need a word of `q` read as another. An app that groups them
+        by kind puts the groups in the order of their first title.
+
+        `channels` are found by name, by the beginning of their number or by what is on now. There
+        are none for an account that may not watch Live TV.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - name: q
+          in: query
+          description: What to look for. Without it, or when it is blank, nothing is found.
+          schema: {type: string}
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/summaries'
+      responses:
+        '200':
+          description: What was found.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchResults'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    HistoryPage:
+      type: object
+      description: A page of the watch history.
+      required: [total, entries]
+      properties:
+        total:
+          type: integer
+          format: int64
+          description: How many plays there are in all.
+        entries:
+          type: array
+          description: This page of them, newest first.
+          items: {$ref: '#/components/schemas/HistoryEntry'}
+      examples:
+        - total: 128
+          entries:
+            - id: 905
+              viewed_at: 1767225600
+              device: Chrome on Windows
+              user: {id: 3, name: Robin, avatar_color: '#38bdf8'}
+              item:
+                id: 412
+                library_id: 1
+                kind: movie
+                title: The Lantern Coast
+                sort_title: Lantern Coast
+                year: 2024
+                duration_ms: 6480000
+                added_at: 1764547200
+                poster_url: /api/items/412/images/poster?v=1764547200
+                user_state: {position_ms: 0, watched: true, play_count: 1, last_played_at: 1767225600}
+
+    HistoryEntry:
+      type: object
+      description: One play that reached its end.
+      required: [id, viewed_at, user, item]
+      properties:
+        id: {type: integer, format: int64}
+        viewed_at:
+          type: integer
+          format: int64
+          description: When it counted as watched, in Unix seconds.
+        device:
+          type: string
+          description: What it played on, such as `Chrome on Windows`. Left out when it isn't known.
+        user:
+          type: object
+          description: Who played it.
+          required: [id, name]
+          properties:
+            id: {type: integer, format: int64}
+            name:
+              type: string
+              description: The name to show.
+            avatar_url:
+              type: string
+              description: The address of their picture. Left out when they have none.
+            avatar_color:
+              type: string
+              description: >-
+                The color for their initial when there is no picture, such as `#38bdf8`. Left out
+                when they chose none.
+        item: {$ref: '#/components/schemas/ItemSummary'}
+
+    Watchlist:
+      type: object
+      description: The profile's My List.
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: Movies and shows, the last added first.
+          items: {$ref: '#/components/schemas/ItemSummary'}
+      examples:
+        - items:
+            - id: 377
+              library_id: 2
+              kind: show
+              title: Tin Orchard
+              sort_title: Tin Orchard
+              year: 2023
+              added_at: 1764547200
+              poster_url: /api/items/377/images/poster?v=1764547200
+              user_state: {position_ms: 0, watched: false, play_count: 0}
+              leaf_count: 16
+              viewed_leaf_count: 4
+              child_count: 2
+
+    SearchResults:
+      type: object
+      description: What a search found.
+      required: [items, people, channels]
+      properties:
+        items:
+          type: array
+          description: Titles, in the order to show them.
+          items: {$ref: '#/components/schemas/ItemSummary'}
+        people:
+          type: array
+          description: Cast and crew of titles the account can see, the closest names first.
+          items: {$ref: '#/components/schemas/PersonSummary'}
+        channels:
+          type: array
+          description: Live TV channels, those found by their name first.
+          items: {$ref: '#/components/schemas/LiveChannel'}
+      examples:
+        - items:
+            - id: 412
+              library_id: 1
+              kind: movie
+              title: The Lantern Coast
+              sort_title: Lantern Coast
+              year: 2024
+              duration_ms: 6480000
+              added_at: 1764547200
+              poster_url: /api/items/412/images/poster?v=1764547200
+              user_state: {position_ms: 0, watched: false, play_count: 0}
+          people:
+            - id: 58
+              name: Mara Lanternby
+              photo_url: /api/people/58/photo?v=1f0c9a72be
+          channels: []
+
+    PersonSummary:
+      type: object
+      description: Someone of the cast or crew.
+      required: [id, name]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        photo_url:
+          type: string
+          description: The address of their photo. Left out when there is none.

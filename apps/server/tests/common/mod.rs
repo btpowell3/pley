@@ -17,6 +17,8 @@ use tower::ServiceExt;
 use pley::settings::SettingsPatch;
 use pley::{AppState, Config};
 
+pub mod openapi;
+
 #[path = "../../src/testing.rs"]
 mod testing;
 pub use testing::tempdir;
@@ -108,7 +110,7 @@ impl TestApp {
         config.transcoder_path = Some(data.path().join("no-transcoder-in-tests"));
         adjust(&mut config);
         let state = start(config).await;
-        let api = pley::api::router(state.clone());
+        let api = openapi::described(pley::api::router(state.clone()));
         let plex = pley::plex::service(state.clone());
         let jellyfin = pley::jellyfin::service(state.clone());
         Self {
@@ -127,7 +129,7 @@ impl TestApp {
     /// saved stays, and what it keeps in memory starts over.
     pub async fn restart(&mut self) {
         self.state = AppState::init(self.state.config.clone()).await.unwrap();
-        self.api = pley::api::router(self.state.clone());
+        self.api = openapi::described(pley::api::router(self.state.clone()));
         self.plex = pley::plex::service(self.state.clone());
         self.jellyfin = pley::jellyfin::service(self.state.clone());
     }

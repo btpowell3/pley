@@ -903,6 +903,9 @@ async fn channels_by_group_a_page_at_a_time() {
     app.put(&format!("/api/live/channels/{ten}/favorite"), &bob, json!({})).await;
     assert_eq!(app.get("/api/live/groups", &bob).await.body["favorites"], 1);
     assert_eq!(names(&app.get("/api/live/browse?category=favorites", &bob).await.body), ["Ten"]);
+    let removed = app.delete(&format!("/api/live/channels/{ten}/favorite"), &bob).await;
+    assert_eq!(removed.status, StatusCode::NO_CONTENT);
+    assert_eq!(app.get("/api/live/groups", &bob).await.body["favorites"], 0);
 
     // The guide of a page of channels only.
     let all = app.get("/api/live/browse", &bob).await.body;

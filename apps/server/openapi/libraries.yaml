@@ -1,0 +1,813 @@
+# Libraries, their covers, and what they list.
+paths:
+  /api/libraries:
+    get:
+      operationId: listLibraries
+      tags: [Libraries]
+      summary: List the libraries
+      description: >-
+        The libraries the account may open, all at once, in its own order
+        (`PUT /api/me/libraries/order`), or in the shared one when it has none.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - name: order
+          in: query
+          description: >-
+            `shared` lists them in the order administrators chose, whatever the account's own is.
+          schema: {type: string, enum: [shared]}
+      responses:
+        '200':
+          description: The libraries.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Library'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createLibrary
+      tags: [Libraries]
+      summary: Add a library
+      description: |
+        Adds a library, last in the shared order, and starts its first scan. A `movies` or `shows`
+        library starts with Pley's own collections, such as Recently Added, and a `music` or
+        `audiobooks` library with a Recently Added row on Home.
+
+        Answers `400` for a name or folders that aren't as described.
+      security: [{session: [admin]}, {app: [server]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewLibrary'}
+      responses:
+        '201':
+          description: The new library.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Library'}
+        '409':
+          description: >-
+            `recordings_folder`: a folder holds Live TV's recordings, or is in their folder.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/scan:
+    post:
+      operationId: scanLibraries
+      tags: [Libraries]
+      summary: Scan every library
+      description: >-
+        Queues a scan of each library, as `POST /api/libraries/{id}/scan` does without `force`.
+      security: [{session: [admin]}, {app: [server]}]
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/order:
+    put:
+      operationId: reorderLibraries
+      tags: [Libraries]
+      summary: Change the shared order of the libraries
+      description: |
+        Sets the order for everyone who hasn't chosen their own. `ids` names every library once: an
+        id that is there twice answers `400`.
+
+        An app that doesn't get audiobooks leaves those libraries out, and they keep their places.
+      security: [{session: [admin]}, {app: [server]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  description: The ids of the libraries, in their new order.
+                  items: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The libraries in their new order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Library'}
+        '409':
+          description: >-
+            `conflict`: `ids` aren't the libraries there are, as one was added or deleted since they
+            were listed. List them and send the order again.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}:
+    get:
+      operationId: getLibrary
+      tags: [Libraries]
+      summary: Get a library
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The library.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Library'}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateLibrary
+      tags: [Libraries]
+      summary: Change a library
+      description: |
+        Fields that are left out stay as they are. A library's kind can't change, but a `movies` or
+        `shows` library becomes a mixed one with `folder_kinds`, and stays one.
+
+        A change to `paths` queues a scan, which removes the titles of a folder that was taken out.
+        Answers `400` for a name or folders that aren't as described.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LibraryUpdate'}
+      responses:
+        '200':
+          description: The library as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Library'}
+        '409':
+          description: >-
+            `recordings_folder`: an added folder holds Live TV's recordings, or is in their folder.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteLibrary
+      tags: [Libraries]
+      summary: Delete a library
+      description: >-
+        Removes the library from Pley with its titles, its collections, and what everyone watched
+        and rated in it. This can't be undone. The media files stay where they are.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/scan:
+    post:
+      operationId: scanLibrary
+      tags: [Libraries]
+      summary: Scan a library
+      description: >-
+        Queues a scan: it finds new, changed and deleted files, then fetches the metadata of titles
+        that have none. `GET /api/events` says how far it is (`scan_started`, `scan_progress`,
+        `scan_finished`), and the library's `scanning` is `true` until it ends.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force:
+                  type: boolean
+                  default: false
+                  description: >-
+                    Read every file and fetch every title's metadata again, changed or not. In a
+                    large library this takes long.
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/drives/forget:
+    post:
+      operationId: forgetLibraryDrive
+      tags: [Libraries]
+      summary: Forget a drive that won't come back
+      description: |
+        The titles on a drive that is away stay in the library until it is back. This gives the
+        drive up, and queues a scan that removes its titles.
+
+        Answers `404` when the library knows no drive at `path`.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path:
+                  type: string
+                  description: >-
+                    The drive's folder, as a check of `GET /api/system/diagnostics` names it in
+                    `folder`.
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        '409':
+          description: >-
+            `conflict`: the drive is there, or its folder can't be read or doesn't answer within 5
+            seconds. Nothing changes.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/images/{kind}:
+    get:
+      operationId: getLibraryImage
+      tags: [Libraries]
+      summary: Get a library's cover
+      description: |
+        A wide picture (16:9) of at most 1280 × 720: the one an administrator uploaded, or one Pley
+        draws from the posters of the best rated titles the account may see. A drawn cover changes
+        with those titles.
+
+        Answers `404` when there is neither an uploaded cover nor a title with a poster.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: kind
+          in: path
+          required: true
+          description: Which picture. A library has only a cover.
+          schema: {type: string, enum: [cover]}
+        - $ref: '#/components/parameters/w'
+        - $ref: '#/components/parameters/v'
+      responses:
+        '200': {$ref: '#/components/responses/Picture'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/artwork/cover:
+    get:
+      operationId: getLibraryCover
+      tags: [Libraries]
+      summary: See what a library's cover is
+      description: Whether the cover is uploaded or drawn, and the address of the picture.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The cover.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LibraryCover'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: resetLibraryCover
+      tags: [Libraries]
+      summary: Go back to the drawn cover
+      description: Removes the uploaded cover. Without one, nothing changes.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The cover as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LibraryCover'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/artwork/cover/upload:
+    post:
+      operationId: uploadLibraryCover
+      tags: [Libraries]
+      summary: Upload a library's cover
+      description: >-
+        Pley cuts the picture to 16:9 around its middle, makes it no larger than 1280 × 720, and
+        keeps it as a JPEG. Answers `400` when Pley can't read it as a picture.
+      security: [{session: [admin]}, {app: [server]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        description: >-
+          The picture itself, not a form: JPEG, PNG, WebP, GIF or BMP, at most 25 MiB and 12,000
+          pixels on a side.
+        content:
+          image/*: {}
+      responses:
+        '200':
+          description: The cover as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LibraryCover'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/items:
+    get:
+      operationId: listLibraryItems
+      tags: [Libraries]
+      summary: List a library's titles
+      description: |
+        The library's movies, shows, artists or audiobooks that the account may see, sorted and
+        filtered. Seasons and episodes, albums and tracks, and the parts of a book are under their
+        title, at `GET /api/items/{id}/children`.
+
+        Without `limit` all of them come, which is several megabytes for a large library. There is
+        no maximum.
+
+        The titles leave out `backdrop_url` and `thumb_url`. Movies and shows have `media`, which
+        says what their files are like.
+
+        Keep the answer with its `ETag`, and send that as `If-None-Match` the next time: `304` says
+        that the library and what the account watched and may see are unchanged.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: kind
+          in: query
+          description: >-
+            `album` lists a music library's albums instead of its artists, and `movie` or `show`
+            only those of a mixed library. Otherwise it is the kind the library lists without this,
+            and any other answers `400`.
+          schema: {type: string, enum: [movie, show, artist, album, audiobook]}
+        - name: sort
+          in: query
+          description: |
+            What to sort by. Titles that don't have it come last, and those that are equal go by
+            title.
+
+            - `added`: a show goes by its newest episode
+            - `rating`: the rating from the metadata; `user_rating` is the account's own
+            - `last_played`: when the account last played it, or an episode or track of it
+            - `bitrate`: a movie's best file, or a show's episodes on average. With `resolution` or
+              `dynamic_range`, only the files that match count
+            - `author`: for audiobooks, by the first author, then the series and the place in it
+          schema:
+            type: string
+            enum:
+              - title
+              - year
+              - added
+              - rating
+              - user_rating
+              - release
+              - duration
+              - last_played
+              - bitrate
+              - author
+            default: title
+        - name: order
+          in: query
+          description: >-
+            Without it, `desc` for `added`, `rating`, `user_rating`, `release`, `last_played` and
+            `bitrate`, and `asc` for the others.
+          schema: {type: string, enum: [asc, desc]}
+        - name: watched
+          in: query
+          description: >-
+            Only what the account has watched (`true`) or hasn't (`false`). A show is watched when
+            every episode is.
+          schema: {type: boolean}
+        - name: genre
+          in: query
+          description: >-
+            Only titles of this genre, written as `GET /api/libraries/{id}/filters` lists it.
+          schema: {type: string}
+        - name: year
+          in: query
+          description: Only titles of this year.
+          schema: {type: integer}
+        - name: resolution
+          in: query
+          description: >-
+            Only titles whose best file has this resolution. A show goes by its best episode. `1080`
+            goes up to 1440p, and `sd` is anything below 720p.
+          schema: {type: string, enum: [4k, '1080', '720', sd]}
+        - name: dynamic_range
+          in: query
+          description: |
+            Only titles whose best file has this dynamic range. A show goes by its best episode. The
+            best is Dolby Vision, then HDR10+, HDR10, HLG and SDR.
+
+            - `hdr`: any but SDR
+            - `hdr10`: HDR10, HDR10+ and Dolby Vision
+            - `dolby_vision`, `hdr10plus`, `hlg` and `sdr`: only that one
+          schema: {type: string, enum: [hdr, hdr10, dolby_vision, hdr10plus, hlg, sdr]}
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/summaries'
+      responses:
+        '200':
+          description: The titles.
+          headers:
+            ETag:
+              description: The version of this answer, to send as `If-None-Match`.
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemsPage'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/filters:
+    get:
+      operationId: getLibraryFilters
+      tags: [Libraries]
+      summary: List what a library can be filtered by
+      description: >-
+        The values that `GET /api/libraries/{id}/items` takes, for the titles the account may see.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: kind
+          in: query
+          description: >-
+            `album` answers for a music library's albums instead of its artists, and `movie` or
+            `show` only for those of a mixed library. Otherwise it is the kind the library lists
+            without this, and any other answers `400`.
+          schema: {type: string, enum: [movie, show, artist, album, audiobook]}
+      responses:
+        '200':
+          description: The values.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LibraryFilters'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/folders:
+    get:
+      operationId: listLibraryFolders
+      tags: [Libraries]
+      summary: Browse a mixed library by folder
+      description: |
+        A folder of the library: the folders in it, then its movies and episodes. Only folders with
+        a title the account may see are listed, by name, and never where they are on the server.
+
+        Start without `folder`. A library with one folder opens it, and one with several lists them.
+
+        Answers `400` for a library that isn't mixed, and for a `folder` that can't be one.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: folder
+          in: query
+          description: The `key` of the folder to open, or the `parent` of one to go back.
+          schema: {type: string}
+        - name: offset
+          in: query
+          description: How many folders and titles to skip, counted together.
+          schema: {type: integer, minimum: 0, default: 0}
+      responses:
+        '200':
+          description: What the folder holds, up to 200 folders and titles together.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LibraryFolder'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/hubs:
+    get:
+      operationId: getLibraryHubs
+      tags: [Libraries]
+      summary: Get a library's Recommended rows
+      description: |
+        The rows of the library's first page, in order. Rows without titles are left out.
+
+        - `movies` and `shows`: Continue Watching, then the collections administrators put there
+        - `music`: Recently Added, which has albums
+        - `audiobooks`: Continue Listening and Recently Added
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The rows.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Hubs'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  schemas:
+    LibraryKind:
+      type: string
+      description: What a library holds.
+      enum: [movies, shows, music, audiobooks]
+    FolderKind:
+      type: string
+      description: |
+        What a folder of a mixed library holds:
+
+        - `auto`: both. Pley tells movies and episodes apart by their names
+        - `movies` or `shows`: only that
+      enum: [auto, movies, shows]
+    Library:
+      type: object
+      description: A library, as the account sees it.
+      required:
+        - id
+        - name
+        - kind
+        - paths
+        - mixed
+        - item_count
+        - created_at
+        - scanned_at
+        - scanning
+        - tmdb_collections
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        kind: {$ref: '#/components/schemas/LibraryKind'}
+        paths:
+          type: array
+          description: >-
+            Its folders on the server. Empty, unless an administrator asks with a session or an app
+            allowed `server`.
+          items: {type: string}
+        mixed:
+          type: boolean
+          description: >-
+            Whether it holds both movies and shows. `kind` is then the one it was made with, for
+            apps that don't know mixed libraries.
+        folder_kinds:
+          type: array
+          description: >-
+            What each folder of `paths` holds, in the same order. Sent only for a mixed library, to
+            those who get its `paths`.
+          items: {$ref: '#/components/schemas/FolderKind'}
+        item_count:
+          type: integer
+          format: int64
+          description: >-
+            How many movies, shows, artists or audiobooks the account sees in it. For a mixed
+            library, its movies and shows together.
+        created_at: {type: integer, format: int64, description: Unix seconds.}
+        scanned_at:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            When it was last scanned, whole or where something changed, in Unix seconds. `null`
+            before its first scan is done.
+        scanning: {type: boolean, description: Whether a scan of it is queued or running.}
+        labels_pending:
+          type: boolean
+          description: >-
+            Sent only when it is `true`: an import from Plex is bringing labels to the library.
+            Until it is done, people with labels they never see don't get the library.
+        tmdb_collections:
+          type: boolean
+          description: >-
+            Whether Pley makes collections from TMDB's in it. Only a `movies` or a mixed library
+            uses this, and the others always have `true`.
+      examples:
+        - id: 1
+          name: Movies
+          kind: movies
+          paths: [/media/movies]
+          mixed: false
+          item_count: 412
+          created_at: 1764576000
+          scanned_at: 1764662400
+          scanning: false
+          tmdb_collections: true
+    NewLibrary:
+      type: object
+      description: A library to add.
+      required: [name, kind, paths]
+      properties:
+        name: {type: string, description: 1 to 100 characters.}
+        kind: {$ref: '#/components/schemas/LibraryKind'}
+        paths:
+          type: array
+          description: >-
+            Its folders, at least one, as absolute paths on the server. Each must be there and
+            readable. `POST /api/fs` lists the server's folders.
+          items: {type: string}
+        tmdb_collections:
+          type: boolean
+          default: true
+          description: >-
+            `false` keeps Pley from making collections from TMDB's, for another tool to make them.
+            It answers `400` for a library that is neither `movies` nor mixed.
+        folder_kinds:
+          type: array
+          description: >-
+            Makes a `movies` or `shows` library a mixed one: what each folder of `paths` holds, in
+            the same order. The folders can't be the same, or hold one another.
+          items: {$ref: '#/components/schemas/FolderKind'}
+    LibraryUpdate:
+      type: object
+      description: What to change of a library.
+      properties:
+        name: {type: string, description: 1 to 100 characters.}
+        paths:
+          type: array
+          description: >-
+            All its folders from now on, as for a new library. In a mixed library without
+            `folder_kinds`, the folders it had keep theirs, and the new ones are `auto`.
+          items: {type: string}
+        folder_kinds:
+          type: array
+          description: >-
+            What each folder of `paths` holds, as for a new library. Without `paths` it answers
+            `400`.
+          items: {$ref: '#/components/schemas/FolderKind'}
+        labels_pending:
+          type: boolean
+          description: >-
+            `false` shows the library to everyone who may open it, without waiting for an import
+            from Plex to bring its labels.
+        tmdb_collections:
+          type: boolean
+          description: >-
+            `false` deletes the collections made from TMDB's, with every change made to them. `true`
+            fetches the metadata of the whole library again, which makes them anew. `false` answers
+            `400` for a library that is neither `movies` nor mixed.
+    LibraryCover:
+      type: object
+      description: What a library's cover is, as the administrator who asks sees it.
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          description: |
+            - `custom`: a picture an administrator uploaded
+            - `drawn`: one Pley draws from the library's titles
+            - `none`: neither, as no title has a poster
+          enum: [custom, drawn, none]
+        url:
+          type: string
+          description: >-
+            The address of the picture on this server, with a version that changes when the picture
+            does. Left out when there is none.
+      examples:
+        - kind: drawn
+          url: /api/libraries/1/images/cover?v=9f2c41d07ab35e18
+    ItemsPage:
+      type: object
+      description: Titles of a library.
+      required: [total, items]
+      properties:
+        total:
+          type: integer
+          format: int64
+          description: How many titles match in all, not only the ones sent.
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ItemSummary'}
+      examples:
+        - total: 412
+          items:
+            - id: 42
+              library_id: 1
+              kind: movie
+              title: The Tin Cartographer
+              sort_title: tin cartographer
+              year: 2021
+              duration_ms: 6480000
+              rating: 7.4
+              added_at: 1764576000
+              poster_url: /api/items/42/images/poster?v=1764576000
+              user_state: {position_ms: 0, watched: false, play_count: 0}
+              release_date: "2021-10-08"
+              media:
+                bitrate: 24800000
+                size: 20088000000
+                width: 3840
+                height: 1600
+                video_codec: hevc
+                dynamic_range: dolby_vision
+    LibraryFolder:
+      type: object
+      description: What a folder of a mixed library holds.
+      required: [folders, items, more, parent]
+      properties:
+        folders:
+          type: array
+          description: The folders in it, by name. They come before `items`.
+          items:
+            type: object
+            required: [name, key]
+            properties:
+              name: {type: string}
+              key: {type: string, description: 'What to send as `folder` to open it.'}
+        items:
+          type: array
+          description: The movies and episodes whose files are in it, by title.
+          items: {$ref: '#/components/schemas/ItemSummary'}
+        more:
+          type: boolean
+          description: >-
+            Whether there are more. Ask again with `offset` as the number of folders and titles sent
+            so far.
+        parent:
+          type: [string, "null"]
+          description: >-
+            What to send as `folder` to go back, which is empty for the first level. `null` on the
+            first level itself.
+      examples:
+        - folders:
+            - {name: Coastlines, key: 0/Coastlines}
+          items: []
+          more: false
+          parent: null
+    LibraryFilters:
+      type: object
+      description: What a library's titles can be filtered by.
+      required: [genres, years, resolutions, dynamic_ranges]
+      properties:
+        genres:
+          type: array
+          description: By name.
+          items: {type: string}
+        years:
+          type: array
+          description: The newest first.
+          items: {type: integer}
+        resolutions:
+          type: array
+          description: >-
+            The best first. Empty when all titles have the same one, and for music and audiobooks.
+          items: {type: string, enum: [4k, '1080', '720', sd]}
+        dynamic_ranges:
+          type: array
+          description: >-
+            The broadest first. Only the values that keep some of the titles but not all, and never
+            two that keep the same ones. Empty for music and audiobooks.
+          items: {type: string, enum: [hdr, hdr10, dolby_vision, hdr10plus, hlg, sdr]}
+      examples:
+        - genres: [Adventure, Comedy, Drama]
+          years: [2024, 2021, 1998]
+          resolutions: [4k, '1080']
+          dynamic_ranges: [hdr10, dolby_vision, sdr]
+    Hub:
+      type: object
+      description: A row of titles, on Home or on a library's first page.
+      required: [key, title, library_id, collection_ids, items]
+      properties:
+        key:
+          type: string
+          description: |
+            Which row it is, the same in every language.
+
+            - `continue_watching`, `continue_listening` and `my_list` on Home. On a library's page
+              the first two end in its id, as in `continue_watching:1`
+            - `recently_added:1`, `recently_released:1`, `top_rated:1` and `top_unwatched:1`: the
+              rows Pley makes for library 1
+            - `collection:7`: collection 7
+            - `collections:7,9`: collections 7 and 9, which have the same title and share a row on
+              Home
+        title:
+          type: string
+          description: >-
+            The title to show, in the account's language. An account that hasn't chosen one gets the
+            language of `Accept-Language`, or the server's.
+        library_id:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The library all the titles are from, or `null` when the row isn't one library's.
+        collection_ids:
+          type: array
+          description: >-
+            The collections the row shows, empty when it isn't made of any. For all the titles of
+            one, ask `GET /api/collections/{id}`, and for those of several,
+            `GET /api/collections/merged`.
+          items: {type: integer, format: int64}
+        items:
+          type: array
+          description: >-
+            The first titles, 30 at most. Continue Watching, Continue Listening and My List have 20
+            at most.
+          items: {$ref: '#/components/schemas/ItemSummary'}
+    Hubs:
+      type: object
+      description: Rows of titles.
+      required: [hubs]
+      properties:
+        hubs:
+          type: array
+          description: The rows, in the order to show them.
+          items: {$ref: '#/components/schemas/Hub'}
+      examples:
+        - hubs:
+            - key: recently_added:1
+              title: Recently Added
+              library_id: 1
+              collection_ids: [3]
+              items:
+                - id: 42
+                  library_id: 1
+                  kind: movie
+                  title: The Tin Cartographer
+                  sort_title: tin cartographer
+                  year: 2021
+                  duration_ms: 6480000
+                  rating: 7.4
+                  added_at: 1764576000
+                  poster_url: /api/items/42/images/poster?v=1764576000
+                  backdrop_url: /api/items/42/images/backdrop?v=1764576000
+                  user_state: {position_ms: 0, watched: false, play_count: 0}
+                  release_date: "2021-10-08"

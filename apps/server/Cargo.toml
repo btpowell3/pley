@@ -188,6 +188,9 @@ tray = [
 # Certificates of a fake Cast device's own making, as real ones have
 # (tests/cast_devices.rs).
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "crypto"] }
+# The API's description (openapi/), which the tests hold the server to
+# (tests/common/openapi.rs), is YAML (MIT OR Apache-2.0).
+serde_norway = "0.9"
 tempfile = "3.20"
 # Paused time in tests.
 tokio = { version = "1", features = ["test-util"] }
