@@ -108,7 +108,7 @@ export function LibraryPage() {
               aria-selected={tab === name}
               onClick={() => setParam({ tab: name === "library" ? null : name, folder: null })}
               className={cn(
-                "shrink-0 rounded-md px-4 py-1.5 text-sm font-medium capitalize transition-colors",
+                "shrink-0 rounded-md px-4 py-1.5 text-sm font-medium transition-colors",
                 tab === name ? "bg-surface-3 text-fg shadow" : "text-muted hover:text-fg",
               )}
             >
@@ -118,7 +118,7 @@ export function LibraryPage() {
         </div>
       </div>
 
-      {kind === "movies" ? <TmdbKeyNotice className="mx-4 mt-4 sm:mx-8" /> : null}
+      {kind === "movies" || lib.data?.mixed ? <TmdbKeyNotice className="mx-4 mt-4 sm:mx-8" /> : null}
       {tab === "folders" ? (
         <FoldersTab libraryId={libId} folder={params.get("folder") ?? ""} open={(folder) => setParam({ folder })} />
       ) : tab === "playlists" ? (
@@ -126,7 +126,7 @@ export function LibraryPage() {
       ) : tab === "recommended" ? (
         <RecommendedTab libraryId={libId} kind={kind} />
       ) : tab === "collections" && kind !== "music" && kind !== "audiobooks" ? (
-        <CollectionsTab libraryId={libId} kind={kind} />
+        <CollectionsTab libraryId={libId} kind={kind} mixed={lib.data?.mixed} />
       ) : (
         <LibraryTab
           libraryId={libId}

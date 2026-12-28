@@ -392,7 +392,7 @@ pub async fn set_rating(
 
 pub async fn watched(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let row = playable_or_404(&state, &user, id).await?;
-    if catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, true).await? {
+    if catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, true, None).await? {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
     Ok(StatusCode::NO_CONTENT)
@@ -400,7 +400,7 @@ pub async fn watched(State(state): State<AppState>, user: AuthUser, Path(id): Pa
 
 pub async fn unwatched(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let row = playable_or_404(&state, &user, id).await?;
-    catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, false).await?;
+    catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, false, None).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -75,10 +75,11 @@ impl Builtin {
         }
     }
 
-    /// Its name (the server's words), by the library's kind.
-    pub fn title_key(self, kind: LibraryKind) -> &'static str {
+    /// Its name (the server's words), by the library's kind; a `mixed`
+    /// library's says neither movies nor shows, as it holds both.
+    pub fn title_key(self, kind: LibraryKind, mixed: bool) -> &'static str {
         match self {
-            Builtin::RecentlyAdded if kind == LibraryKind::Shows => "hubs.recentlyAddedShows",
+            Builtin::RecentlyAdded if kind == LibraryKind::Shows && !mixed => "hubs.recentlyAddedShows",
             Builtin::RecentlyAdded => "hubs.recentlyAdded",
             Builtin::RecentlyReleased => "hubs.recentlyReleased",
             Builtin::TopRated => "hubs.topRated",
@@ -87,10 +88,12 @@ impl Builtin {
     }
 
     /// Its filter: what the built-in row showed, its 100 first. Shows came
-    /// to Recently Added by their newest episode.
-    pub fn filter(self, kind: LibraryKind) -> &'static str {
+    /// to Recently Added by their newest episode, also in a `mixed` library.
+    pub fn filter(self, kind: LibraryKind, mixed: bool) -> &'static str {
         match self {
-            Builtin::RecentlyAdded if kind == LibraryKind::Shows => "sort=episode.addedAt:desc,id:desc&limit=100",
+            Builtin::RecentlyAdded if kind == LibraryKind::Shows || mixed => {
+                "sort=episode.addedAt:desc,id:desc&limit=100"
+            }
             Builtin::RecentlyAdded => "sort=addedAt:desc,id:desc&limit=100",
             Builtin::RecentlyReleased => "originallyAvailableAt!=-1&sort=originallyAvailableAt:desc&limit=100",
             Builtin::TopRated => "rating!=-1&sort=rating:desc,titleSort&limit=100",
@@ -111,7 +114,8 @@ impl Builtin {
 /// language until an administrator renames them, and the categories.
 pub struct Names {
     language: &'static str,
-    kinds: HashMap<i64, LibraryKind>,
+    /// Each library's kind, and whether it's a mixed one.
+    libraries: HashMap<i64, (LibraryKind, bool)>,
     categories: HashMap<i64, crate::categories::CategoryRef>,
     /// Where collections without a category are listed.
     other: crate::categories::CategoryRef,
@@ -119,8 +123,7 @@ pub struct Names {
 
 impl Names {
     pub async fn load(db: &Db, language: &'static str) -> sqlx::Result<Names> {
-        let kinds: Vec<(i64, String)> =
-            sqlx::query_as("SELECT id, kind FROM libraries WHERE kind <> 'recordings'").fetch_all(&db.read).await?;
+        let libraries = crate::library::list_libraries(db).await?;
         let categories = crate::categories::list(db, language).await?;
         let other = categories
             .iter()
@@ -131,27 +134,30 @@ impl Names {
         Ok(Names {
             other,
             language,
-            kinds: kinds
-                .into_iter()
-                .map(|(id, kind)| (id, LibraryKind::parse(&kind).unwrap_or(LibraryKind::Movies)))
-                .collect(),
+            libraries: libraries.iter().map(|lib| (lib.id, (lib.kind(), lib.is_mixed()))).collect(),
             categories: categories.into_iter().map(|c| (c.id, c.into_ref())).collect(),
         })
     }
 
-    fn kind(&self, library_id: i64) -> LibraryKind {
-        self.kinds.get(&library_id).copied().unwrap_or(LibraryKind::Movies)
+    fn library(&self, library_id: i64) -> (LibraryKind, bool) {
+        self.libraries.get(&library_id).copied().unwrap_or((LibraryKind::Movies, false))
     }
 
     /// A built-in collection still called what Pley called it.
     fn untouched(&self, row: &CollectionRow) -> Option<Builtin> {
         let builtin = row.builtin.as_deref().and_then(Builtin::parse)?;
-        (row.title == i18n::t("en", builtin.title_key(self.kind(row.library_id)))).then_some(builtin)
+        let (kind, mixed) = self.library(row.library_id);
+        // A TV library made a mixed one has the name it was given as a TV library.
+        let called = |mixed| row.title == i18n::t("en", builtin.title_key(kind, mixed));
+        (called(mixed) || mixed && called(false)).then_some(builtin)
     }
 
     pub(crate) fn title(&self, row: &CollectionRow) -> String {
         match self.untouched(row) {
-            Some(builtin) => i18n::t(self.language, builtin.title_key(self.kind(row.library_id))),
+            Some(builtin) => {
+                let (kind, mixed) = self.library(row.library_id);
+                i18n::t(self.language, builtin.title_key(kind, mixed))
+            }
             None => row.title.clone(),
         }
     }
@@ -926,7 +932,7 @@ pub async fn restore_defaults(db: &Db, library_id: i64) -> sqlx::Result<u64> {
     let mut tx = db.write.begin().await?;
     let mut made = 0;
     for builtin in Builtin::ALL {
-        let title = i18n::t("en", builtin.title_key(kind));
+        let title = i18n::t("en", builtin.title_key(kind, lib.is_mixed()));
         let home = if builtin == Builtin::RecentlyAdded { Some(next_home_position(&mut tx).await?) } else { None };
         made += sqlx::query(
             "INSERT INTO collections (library_id, title, sort_title, sort, smart_filter, builtin, icon, icon_color,
@@ -940,7 +946,7 @@ pub async fn restore_defaults(db: &Db, library_id: i64) -> sqlx::Result<u64> {
         .bind(library_id)
         .bind(&title)
         .bind(sort_title(&title))
-        .bind(builtin.filter(kind))
+        .bind(builtin.filter(kind, lib.is_mixed()))
         .bind(builtin.key())
         .bind(builtin.icon().0)
         .bind(builtin.icon().1)
@@ -958,6 +964,24 @@ pub async fn restore_defaults(db: &Db, library_id: i64) -> sqlx::Result<u64> {
     }
     tx.commit().await?;
     Ok(made)
+}
+
+/// A movie library became a mixed one: its Recently Added, left as Pley made
+/// it, takes shows by their newest episode from now on.
+pub async fn became_mixed(db: &Db, library_id: i64) -> sqlx::Result<()> {
+    let added = Builtin::RecentlyAdded;
+    sqlx::query(
+        "UPDATE collections SET smart_filter = ?, updated_at = ?
+         WHERE library_id = ? AND builtin = ? AND smart_filter = ?",
+    )
+    .bind(added.filter(LibraryKind::Movies, true))
+    .bind(now())
+    .bind(library_id)
+    .bind(added.key())
+    .bind(added.filter(LibraryKind::Movies, false))
+    .execute(&db.write)
+    .await?;
+    Ok(())
 }
 
 /// After every row on Home: collections' and music and audiobook

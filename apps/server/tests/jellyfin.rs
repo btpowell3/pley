@@ -1194,6 +1194,106 @@ async fn sync_tools_copy_a_place_in_a_video() {
 }
 
 #[tokio::test]
+async fn sync_tools_say_when_a_title_was_played() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let (film, me) = (app.jf_item(w.film), app.jf_user(admin).await);
+    let mark = |query: &str| {
+        let uri = format!("/UserPlayedItems/{film}{query}");
+        async move { app.jf(Method::POST, &uri, admin, None).await }
+    };
+    let kept = || async { app.jf_json(&format!("/Items/{film}"), admin).await["UserData"]["LastPlayedDate"].clone() };
+
+    // As CrossWatch sends it: the day it was watched, not the sync's.
+    let played = mark(&format!("?DatePlayed=2024-05-01T12:00:00Z&userId={me}")).await;
+    assert_eq!(played.status, StatusCode::OK, "{}", played.text());
+    assert_eq!(played.body["Played"], json!(true));
+    assert_eq!(played.body["LastPlayedDate"], json!("2024-05-01T12:00:00.0000000Z"));
+    assert_eq!(kept().await, json!("2024-05-01T12:00:00.0000000Z"));
+
+    // Marked again it takes the new date, in each form Jellyfin reads.
+    for (date, read) in [
+        ("2024-05-02T14:00:00%2B02:00", "2024-05-02T12:00:00.0000000Z"),
+        ("2024-05-03T08:30:00.1234567", "2024-05-03T08:30:00.0000000Z"),
+        ("2024-05-03T09:45Z", "2024-05-03T09:45:00.0000000Z"),
+        ("2024-05-03%2010:00:00", "2024-05-03T10:00:00.0000000Z"),
+        ("20240504093015", "2024-05-04T09:30:15.0000000Z"),
+        ("2024-05-05", "2024-05-05T00:00:00.0000000Z"),
+    ] {
+        let again = mark(&format!("?datePlayed={date}")).await;
+        assert_eq!(again.body["LastPlayedDate"], json!(read), "{date}: {}", again.text());
+    }
+
+    // What isn't a date is refused, and changes nothing.
+    app.jf(Method::DELETE, &format!("/UserPlayedItems/{film}"), admin, None).await;
+    for wrong in ["yesterday", "2024-13-01T00:00:00Z", "20241301000000", "2024050409301"] {
+        assert_eq!(mark(&format!("?datePlayed={wrong}")).await.status, StatusCode::BAD_REQUEST, "{wrong}");
+    }
+    assert_eq!(app.jf_json(&format!("/Items/{film}"), admin).await["UserData"]["Played"], json!(false));
+
+    // A time to come is today at the latest, and without a date it is now.
+    let today = pley::util::now();
+    for query in ["?datePlayed=2999-01-01T00:00:00Z", "?datePlayed=", ""] {
+        mark("?datePlayed=2024-05-05").await;
+        app.jf(Method::DELETE, &format!("/UserPlayedItems/{film}"), admin, None).await;
+        let marked = mark(query).await;
+        let at = pley::util::iso_secs(marked.body["LastPlayedDate"].as_str().unwrap()).unwrap();
+        assert!((today..=pley::util::now()).contains(&at), "{query}: {}", marked.text());
+    }
+
+    // A show's episodes were played then, by the older route too.
+    let uri = format!("/Users/{me}/PlayedItems/{}?datePlayed=2024-05-06T08:00:00Z", app.jf_item(w.show));
+    // Marked again without a date, they keep it.
+    for uri in [uri.as_str(), uri.split('?').next().unwrap()] {
+        assert_eq!(app.jf(Method::POST, uri, admin, None).await.status, StatusCode::OK);
+        let pilot = app.jf_json(&format!("/Items/{}", app.jf_item(w.pilot)), admin).await;
+        assert_eq!(pilot["UserData"]["LastPlayedDate"], json!("2024-05-06T08:00:00.0000000Z"), "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn watch_state_is_never_changed_for_another_account() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let (film, me) = (app.jf_item(w.film), app.jf_user(admin).await);
+    let (bob, _) = app.user(admin, "bob", json!({"all_libraries": true})).await;
+    let bobs = app.jf_user(&bob).await;
+    let changes = |user: &str| {
+        [
+            (Method::POST, format!("/UserPlayedItems/{film}?userId={user}"), None),
+            (Method::DELETE, format!("/UserPlayedItems/{film}?userId={user}"), None),
+            (Method::POST, format!("/UserFavoriteItems/{film}?userId={user}"), None),
+            (Method::DELETE, format!("/UserFavoriteItems/{film}?userId={user}"), None),
+            (Method::POST, format!("/UserItems/{film}/Rating?likes=true&userId={user}"), None),
+            (Method::DELETE, format!("/UserItems/{film}/Rating?userId={user}"), None),
+            (Method::POST, format!("/UserItems/{film}/UserData?userId={user}"), Some(json!({"Played": true}))),
+        ]
+    };
+    let state = |token: String| {
+        let uri = format!("/Items/{film}");
+        async move { app.jf_json(&uri, &token).await["UserData"].clone() }
+    };
+
+    // Refused, rather than done to the account of the token.
+    let before = (state(admin.to_owned()).await, state(bob.clone()).await);
+    for (method, uri, body) in changes(&bobs).into_iter().chain(changes("someone")) {
+        let refused = app.jf(method.clone(), &uri, admin, body).await;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN, "{method} {uri}: {}", refused.text());
+        assert_eq!((state(admin.to_owned()).await, state(bob.clone()).await), before, "{method} {uri}");
+    }
+
+    // The caller's own, however it is written, and none.
+    let dashed = format!("{}-{}-{}-{}-{}", &me[..8], &me[8..12], &me[12..16], &me[16..20], &me[20..]);
+    let nobody = "00000000-0000-0000-0000-000000000000";
+    for user in [me.as_str(), &dashed, "", nobody] {
+        for (method, uri, body) in changes(user) {
+            let done = app.jf(method.clone(), &uri, admin, body).await;
+            assert_eq!(done.status, StatusCode::OK, "{method} {uri}: {}", done.text());
+        }
+    }
+}
+
+#[tokio::test]
 async fn jellyfin_apps_make_and_change_their_own_playlists() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());

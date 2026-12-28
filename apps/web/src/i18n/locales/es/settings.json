@@ -490,6 +490,7 @@
       "auto": "Automático",
       "folderKind": "Tipo de contenido de {{path}}",
       "folderPath": "Ruta de la carpeta",
+      "mixedForGood": "Una vez guardado, no se puede deshacer.",
       "layout": "Estructura recomendada: <path>{{layout}}</path>",
       "tmdbCollections": "Crear colecciones desde TMDB",
       "tmdbCollectionsHint": "Agrupa las películas en colecciones de TMDB. Desactiva esta opción si usas una herramienta externa para gestionar las colecciones, como Kometa.",

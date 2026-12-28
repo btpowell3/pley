@@ -2565,6 +2565,11 @@ async fn automatic_mixed_folders_browse_visible_files_and_playlists() {
     let hidden = app.get(&folder, &kid).await.body;
     assert_eq!(hidden["folders"], json!([]));
     assert_eq!(hidden["items"], json!([]));
+    // A folder that isn't there looks like one with nothing for the viewer.
+    let group = app.get(&format!("{folder}?folder=0/Group"), &kid).await;
+    let gone = app.get(&format!("{folder}?folder=0/Gone"), &kid).await;
+    assert_eq!((gone.status, &gone.body), (StatusCode::OK, &group.body));
+    assert_eq!(gone.body, json!({"folders":[],"items":[],"more":false,"parent":""}));
     app.post("/api/playlists", &admin, json!({"title":"Sea","item_ids":[ids["Ocean"]]})).await;
     app.post("/api/playlists", &admin, json!({"title":"Empty","kind":"video"})).await;
     let playlists = format!("/api/playlists?library_id={id}");

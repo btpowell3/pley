@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { BookHeadphones, Check, Clapperboard, Music, TriangleAlert, Tv } from "lucide-react";
+import { BookHeadphones, Check, Clapperboard, LibraryBig, Music, TriangleAlert, Tv } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { useLibraries, useRatingSystems } from "@/api/hooks";
 import type { Id, LibraryKind } from "@/api/types";
@@ -45,7 +45,13 @@ export interface AccessValue {
 /** Ages a limit can be set to: 21 is the oldest any rating is for. */
 const AGES = Array.from({ length: BIRTHDAY_LIMIT_ENDS + 1 }, (_, age) => age);
 
-const KIND_ICON: Record<LibraryKind, typeof Tv> = { movies: Clapperboard, shows: Tv, music: Music, audiobooks: BookHeadphones };
+const KIND_ICON: Record<LibraryKind | "mixed", typeof Tv> = {
+  movies: Clapperboard,
+  shows: Tv,
+  mixed: LibraryBig,
+  music: Music,
+  audiobooks: BookHeadphones,
+};
 
 /**
  * Library access (all, or a chosen set), an age limit, picked as a rating of
@@ -145,7 +151,7 @@ export function AccessFields({
           <div className="max-h-52 space-y-1 overflow-y-auto rounded-md border border-border p-1.5">
             {(libs.data ?? []).map((lib) => {
               const checked = value.library_ids.includes(lib.id);
-              const Icon = KIND_ICON[lib.kind];
+              const Icon = KIND_ICON[lib.mixed ? "mixed" : lib.kind];
               return (
                 <label
                   key={lib.id}

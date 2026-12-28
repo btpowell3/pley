@@ -16,6 +16,7 @@ import {
 import { useAuth } from "@/auth";
 import { Artwork } from "@/components/Artwork";
 import { CardSkeleton, MediaCard } from "@/components/cards";
+import { collectionNoun } from "@/components/lists/CollectionCard";
 import { moved, useDragReorder } from "@/components/lists/reorder";
 import { ConfirmModal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
@@ -32,6 +33,13 @@ import { CollectionFormModal } from "./CollectionFormModal";
 import { CollectionPosterModal } from "./CollectionPosterModal";
 import { collectionUrl, itemUrl, libraryUrl } from "@/lib/urls";
 import { idParam } from "@/lib/ids";
+
+/** The page's words, by what the collection's library holds. */
+const WORDS = {
+  movies: { heading: "collection.movies", empty: "collection.emptyMovies", remove: "collection.deleteMovies" },
+  shows: { heading: "collection.shows", empty: "collection.emptyShows", remove: "collection.deleteShows" },
+  titles: { heading: "collection.titles", empty: "collection.emptyTitles", remove: "collection.deleteTitles" },
+} as const;
 
 export function CollectionPage() {
   const { t } = useTranslation(["item", "common"]);
@@ -63,8 +71,7 @@ function CollectionView({ collection: c }: { collection: CollectionDetail }) {
   const toast = useToast();
   const libs = useLibraries();
   const lib = libs.data?.find((l) => l.id === c.library_id);
-  // A TV library's collections hold shows; any other's, movies.
-  const shows = lib?.kind === "shows";
+  const noun = collectionNoun(lib);
   const startQueue = useVideoQueue();
   const play = usePlayItem();
   const remove = useDeleteCollection();
@@ -119,7 +126,7 @@ function CollectionView({ collection: c }: { collection: CollectionDetail }) {
             <h1 className="text-3xl font-bold leading-tight tracking-tight text-balance sm:text-4xl">{c.title}</h1>
             <MetaLine
               parts={[
-                t(shows ? "counts.shows" : "counts.movies", { count: c.item_count }),
+                t(`counts.${noun}`, { count: c.item_count }),
                 lib ? (
                   <Link key="lib" to={libraryUrl(lib.id, "tab=collections")} className="transition-colors hover:text-fg">
                     {lib.name}
@@ -182,10 +189,10 @@ function CollectionView({ collection: c }: { collection: CollectionDetail }) {
               ) : undefined
             }
           >
-            {shows ? t("collection.shows") : t("collection.movies")}
+            {t(WORDS[noun].heading)}
           </SectionTitle>
           {c.items.length === 0 ? (
-            <p className="text-sm text-muted">{shows ? t("collection.emptyShows") : t("collection.emptyMovies")}</p>
+            <p className="text-sm text-muted">{t(WORDS[noun].empty)}</p>
           ) : managing ? (
             <ManageItems collection={c} />
           ) : (
@@ -208,7 +215,7 @@ function CollectionView({ collection: c }: { collection: CollectionDetail }) {
             open={deleting}
             onClose={() => setDeleting(false)}
             title={t("collection.deleteTitle")}
-            message={t(c.automatic ? "collection.deleteAutomatic" : shows ? "collection.deleteShows" : "collection.deleteMovies", {
+            message={t(c.automatic ? "collection.deleteAutomatic" : WORDS[noun].remove, {
               title: c.title,
             })}
             confirmLabel={t("common:actions.delete")}

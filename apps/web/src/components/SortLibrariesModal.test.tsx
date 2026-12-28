@@ -86,6 +86,16 @@ describe("SortLibrariesModal", () => {
     expect(within(dialog).getByRole("status")).toHaveTextContent("TV moved back to position 2 of 3");
   });
 
+  it("draws a mixed library with its own icon, whatever its kind", async () => {
+    const user = userEvent.setup();
+    serve([library(1, "Movies", "movies"), library(2, "TV", "shows"), { ...library(3, "Docs", "shows"), mixed: true }]);
+    renderWithProviders(<Sidebar open={false} onClose={() => {}} />);
+    await user.click(await screen.findByRole("button", { name: "Sort libraries" }));
+    const rows = within(await screen.findByRole("list", { name: "Your libraries" })).getAllByRole("listitem");
+    const icons = [".lucide-film", ".lucide-tv", ".lucide-library-big"];
+    expect(rows.map((row) => icons.filter((icon) => row.querySelector(icon)))).toEqual(icons.map((icon) => [icon]));
+  });
+
   it("offers no sorting with a single library", async () => {
     serve([libraries[0] as Library]);
     renderWithProviders(<Sidebar open={false} onClose={() => {}} />);

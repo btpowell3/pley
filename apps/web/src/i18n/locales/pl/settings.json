@@ -496,6 +496,7 @@
       "auto": "Automatycznie",
       "folderKind": "Typ zawartości folderu {{path}}",
       "folderPath": "Ścieżka folderu",
+      "mixedForGood": "Po zapisaniu nie można tego cofnąć.",
       "layout": "Zalecany układ: <path>{{layout}}</path>",
       "tmdbCollections": "Twórz kolekcje z TMDB",
       "tmdbCollectionsHint": "Grupuje filmy w kolekcje według TMDB. Wyłącz tę opcję, jeśli kolekcjami zarządzasz zewnętrznym narzędziem, takim jak Kometa.",

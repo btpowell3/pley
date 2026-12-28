@@ -125,7 +125,9 @@
     "movies_one": "{{count, number}} Film",
     "movies_other": "{{count, number}} Filme",
     "shows_one": "{{count, number}} Serie",
-    "shows_other": "{{count, number}} Serien"
+    "shows_other": "{{count, number}} Serien",
+    "titles_one": "{{count, number}} Titel",
+    "titles_other": "{{count, number}} Titel"
   },
   "connectionBanner": {
     "offline": "Pley ist offline",

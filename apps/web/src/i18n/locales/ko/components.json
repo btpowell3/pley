@@ -118,7 +118,8 @@
   },
   "collectionCard": {
     "movies_other": "영화 {{count, number}}편",
-    "shows_other": "프로그램 {{count, number}}개"
+    "shows_other": "프로그램 {{count, number}}개",
+    "titles_other": "작품 {{count, number}}편"
   },
   "connectionBanner": {
     "offline": "Pley가 오프라인 상태입니다",

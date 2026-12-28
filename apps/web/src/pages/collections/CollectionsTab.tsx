@@ -68,8 +68,8 @@ export function groupByCategory(collections: Collection[], categories: Category[
   return [...groups.values()].filter((g) => g.collections.length > 0);
 }
 
-/** The "Collections" tab of a movie or TV library: its collections by category. */
-export function CollectionsTab({ libraryId, kind }: { libraryId: Id; kind: LibraryKind }) {
+/** The "Collections" tab of a movie, TV or mixed library: its collections by category. */
+export function CollectionsTab({ libraryId, kind, mixed }: { libraryId: Id; kind: LibraryKind; mixed?: boolean }) {
   const { t } = useTranslation(["item", "common"]);
   const user = useAuth();
   const navigate = useNavigate();
@@ -95,7 +95,7 @@ export function CollectionsTab({ libraryId, kind }: { libraryId: Id; kind: Libra
   const gap = width > 0 && width < 640 ? 12 : 18;
   const cols = width > 0 ? Math.max(2, Math.floor((width + gap) / (CARD_WIDTH + gap))) : 6;
   const colWidth = width > 0 ? (width - gap * (cols - 1)) / cols : CARD_WIDTH;
-  const noun = collectionNoun(kind);
+  const noun = collectionNoun({ kind, mixed });
   const list = collections.data ?? [];
   // How a collection was made matters only to whoever manages them.
   const type = user.is_admin ? chosenType : "all";
@@ -194,7 +194,7 @@ export function CollectionsTab({ libraryId, kind }: { libraryId: Id; kind: Libra
             icon={<Layers />}
             title={t("collections.empty")}
             description={
-              kind === "movies"
+              kind === "movies" || mixed
                 ? t(user.is_admin ? "collections.moviesHintAdmin" : "collections.moviesHint")
                 : user.is_admin
                   ? t("collections.showsHintAdmin")

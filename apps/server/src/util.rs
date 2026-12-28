@@ -124,12 +124,23 @@ pub fn utc_secs(time: &str) -> Option<i64> {
 }
 
 /// An ISO 8601 time in UTC (`Z` or no zone) or with an offset
-/// (`2024-05-01T14:30:45+02:00`, `…-0500`, `…-05`) → unix seconds.
+/// (`2024-05-01T14:30:45+02:00`, `…-0500`, `…-05`) → unix seconds. The
+/// seconds may be left out, and a space may stand for the `T`, as many
+/// programs write it.
 pub fn iso_secs(time: &str) -> Option<i64> {
-    let Some(at) = time.get(10..)?.rfind(['+', '-']).map(|at| at + 10) else {
-        return utc_secs(time);
-    };
-    let (clock, zone) = time.split_at(at);
+    let zone_at = time.get(10..)?.rfind(['+', '-']).map_or(time.len(), |at| at + 10);
+    let (local, zone) = time.split_at(zone_at);
+    let clock = local.get(10..)?.strip_prefix(['T', 't', ' '])?;
+    let clock = clock.strip_suffix(['Z', 'z']).unwrap_or(clock);
+    // Nothing after the fraction either: a zone whose `+` came as a space.
+    if !clock.bytes().all(|b| b.is_ascii_digit() || matches!(b, b':' | b'.')) {
+        return None;
+    }
+    let seconds = if clock.matches(':').count() == 1 { ":00" } else { "" };
+    let secs = utc_secs(&format!("{}T{clock}{seconds}", &local[..10]))?;
+    if zone.is_empty() {
+        return Some(secs);
+    }
     let digits: String = zone[1..].chars().filter(|c| *c != ':').collect();
     if !matches!(digits.len(), 2 | 4) || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;
@@ -140,7 +151,7 @@ pub fn iso_secs(time: &str) -> Option<i64> {
         return None;
     }
     let offset = (h * 3600 + m * 60) * if zone.starts_with('-') { -1 } else { 1 };
-    Some(utc_secs(clock)? - offset)
+    Some(secs - offset)
 }
 
 /// The UTC date and time of unix time `secs`: year, month, day, hour,
@@ -582,8 +593,23 @@ mod tests {
         assert_eq!(iso_secs("2024-05-01T07:30:00-04:30"), Some(noon));
         assert_eq!(iso_secs("2024-05-01T07:00:00.123-0500"), Some(noon));
         assert_eq!(iso_secs("2024-05-01T07:00:00-05"), Some(noon));
-        for wrong in ["2024-05-01", "2024-05-01T12:00:00+2", "2024-05-01T12:00:00+25:00", "2024-05-01T12:00+02:00", ""]
-        {
+        for short in ["2024-05-01T12:00Z", "2024-05-01T12:00", "2024-05-01T14:00+02:00", "2024-05-01t12:00:00z"] {
+            assert_eq!(iso_secs(short), Some(noon), "{short}");
+        }
+        for spaced in ["2024-05-01 12:00:00", "2024-05-01 12:00:00.123456+00:00", "2024-05-01 12:00Z"] {
+            assert_eq!(iso_secs(spaced), Some(noon), "{spaced}");
+        }
+        for wrong in [
+            "2024-05-01",
+            "2024-05-01T12",
+            "2024-05-01T12:00:00+2",
+            "2024-05-01T12:00:00+25:00",
+            "2024-05-01T12:00:00 02:00",
+            "2024-05-01T12:00:00.123456 02:00",
+            "2024-05-01T-12:00:00Z",
+            "2024-05-0é 12:00",
+            "",
+        ] {
             assert_eq!(iso_secs(wrong), None, "{wrong}");
         }
     }

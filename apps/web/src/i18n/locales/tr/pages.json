@@ -480,9 +480,9 @@
       "folders": "Klasörler",
       "mixed": "Filmler ve diziler",
       "playlists": "Oynatma listeleri",
-      "recommended": "önerilenler",
-      "library": "kütüphane",
-      "collections": "koleksiyonlar"
+      "recommended": "Önerilenler",
+      "library": "Kütüphane",
+      "collections": "Koleksiyonlar"
     },
     "listing": {
       "label": "Göster",

@@ -484,6 +484,7 @@
       "auto": "Otomatik",
       "folderKind": "Klasör türü ({{path}})",
       "folderPath": "Klasör yolu",
+      "mixedForGood": "Kaydedildikten sonra geri alınamaz.",
       "layout": "Önerilen düzen: <path>{{layout}}</path>",
       "tmdbCollections": "TMDB’den koleksiyonlar oluştur",
       "tmdbCollectionsHint": "Filmleri TMDB’deki koleksiyonlara göre gruplar. Koleksiyonları Kometa gibi harici bir araçla yönetiyorsanız bunu kapatın.",

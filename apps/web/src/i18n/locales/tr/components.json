@@ -125,7 +125,9 @@
     "movies_one": "{{count, number}} film",
     "movies_other": "{{count, number}} film",
     "shows_one": "{{count, number}} dizi",
-    "shows_other": "{{count, number}} dizi"
+    "shows_other": "{{count, number}} dizi",
+    "titles_one": "{{count, number}} içerik",
+    "titles_other": "{{count, number}} içerik"
   },
   "connectionBanner": {
     "offline": "Pley çevrimdışı",

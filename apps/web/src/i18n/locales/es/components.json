@@ -132,7 +132,10 @@
     "movies_other": "{{count, number}} películas",
     "shows_one": "{{count, number}} serie",
     "shows_many": "{{count, number}} series",
-    "shows_other": "{{count, number}} series"
+    "shows_other": "{{count, number}} series",
+    "titles_one": "{{count, number}} título",
+    "titles_many": "{{count, number}} de títulos",
+    "titles_other": "{{count, number}} títulos"
   },
   "connectionBanner": {
     "offline": "Pley está sin conexión",

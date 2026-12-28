@@ -118,7 +118,8 @@
   },
   "collectionCard": {
     "movies_other": "{{count, number}} 部電影",
-    "shows_other": "{{count, number}} 部影集"
+    "shows_other": "{{count, number}} 部影集",
+    "titles_other": "{{count, number}} 部影片"
   },
   "connectionBanner": {
     "offline": "Pley 處於離線狀態",

@@ -135,15 +135,15 @@ describe("LibraryPage", () => {
     const user = userEvent.setup();
     const listings = open();
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("?tab=recommended"));
-    expect(screen.getByRole("tab", { name: "recommended" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Recommended" })).toHaveAttribute("aria-selected", "true");
     expect(listings()).toHaveLength(0);
 
-    await user.click(screen.getByRole("tab", { name: "library" }));
+    await user.click(screen.getByRole("tab", { name: "Library" }));
     expect(await screen.findByText("342 movies")).toBeInTheDocument();
     expect(leftTab(TAB_KEY)).toBe("library");
     expect(screen.getByTestId("location")).toHaveTextContent(new RegExp(`^${libraryUrl(MOVIES.id)}$`));
 
-    await user.click(screen.getByRole("tab", { name: "collections" }));
+    await user.click(screen.getByRole("tab", { name: "Collections" }));
     await waitFor(() => expect(leftTab(TAB_KEY)).toBe("collections"));
   });
 

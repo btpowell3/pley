@@ -166,6 +166,21 @@ describe("CollectionsTab", () => {
     expect(screen.queryByLabelText("Category")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["movies", "movies", false],
+    ["shows", "shows", false],
+    // A mixed library keeps the kind it was made with.
+    ["titles", "shows", true],
+    ["titles", "movies", true],
+  ] as const)("counts %s in the collections of a library of %s (mixed: %s)", async (noun, kind, mixed) => {
+    mockApi({
+      "GET /api/libraries/1/collections": () => ({ collections: [collection(4, "Favorites")] }),
+      "GET /api/collection-categories": () => ({ categories: [other] }),
+    });
+    renderWithProviders(<CollectionsTab libraryId={1} kind={kind} mixed={mixed} />);
+    expect(await screen.findByText(`3 ${noun}`)).toBeInTheDocument();
+  });
+
   it("waits for the categories before grouping", async () => {
     let answer: (value: unknown) => void = () => {};
     const categories = new Promise((resolve) => (answer = resolve));

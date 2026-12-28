@@ -374,7 +374,7 @@ async fn set_watched(state: &AppState, user: &AuthUser, params: &Params, watched
     let id = rating_key(params)?;
     let row = catalog::item(&state.db, user.id, id).await?.ok_or(PlexError::NotFound)?;
     super::reachable(state, user, row.library_id).await?;
-    if catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, watched).await? {
+    if catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, watched, None).await? {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });

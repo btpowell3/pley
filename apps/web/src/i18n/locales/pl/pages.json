@@ -484,9 +484,9 @@
       "folders": "Foldery",
       "mixed": "Filmy i seriale",
       "playlists": "Listy odtwarzania",
-      "recommended": "polecane",
-      "library": "biblioteka",
-      "collections": "kolekcje"
+      "recommended": "Polecane",
+      "library": "Biblioteka",
+      "collections": "Kolekcje"
     },
     "listing": {
       "label": "Pokaż",

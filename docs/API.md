@@ -1830,7 +1830,9 @@ root opens directly. With several roots, each is a folder. Pass a returned
 containing visible movies or episodes appear. Pley reads its index and
 returns no absolute paths. Each page holds up to 200 folders and items
 together, folders first. While `more` is true, send the number already
-received in `offset`. An invalid key or a single-type library returns `400`.
+received in `offset`. A folder that isn't there, or has nothing the viewer
+may see, is an empty page: the two look alike. A malformed key, one of a root
+the library doesn't have, or a single-type library returns `400`.
 
 **Covers.** A library has a cover, a wide picture (16:9) that Jellyfin's
 apps show for it ([COMPATIBILITY.md](COMPATIBILITY.md#the-jellyfin-compatible-api)):
@@ -1976,7 +1978,7 @@ there too.
 | GET | `/api/items/{id}/images/{poster\|backdrop\|thumb}` | `library` | `image/jpeg`; query `w=<px>` (optional resize, bucketed), `v=` (cache buster, ignored) |
 | POST | `/api/items/{id}/prefetch` | `play` | `202` at once: read ahead what *Play* reads first |
 | POST | `/api/items/{id}/progress` | `play` | `{ position_ms, duration_ms?, state, session_id?, age_ms?, audio_index?, subtitle_index?, quality? }` → `204` |
-| POST | `/api/items/{id}/watched` | `play` | `204`; containers: every leaf |
+| POST | `/api/items/{id}/watched` | `play` | `204`; containers: every leaf. What is watched already keeps when it was last played, unless it is part way through again |
 | POST | `/api/items/{id}/unwatched` | `play` | `204` |
 | PUT | `/api/items/{id}/rating` | `play` | `{ rating: number \| null }` → `204`: the user's own rating (`user_state.rating`); `400` outside 0-10 |
 | PUT | `/api/items/{id}/streams` | `play` | `{ file_id?, audio_index?, subtitle_index? }` → `204`: remembers track choices |
@@ -2284,6 +2286,10 @@ reaching 90 % clears it. Apps resume a video there whether or not it is
 watched. A seen episode part way through stands for its show (its Play,
 in place of next up) while it is the show's last play.
 
+Marking a show or a season watched ends a rewatch of the show: no episode
+seen before comes next until the user plays one again. Unwatched ones still
+do.
+
 **Continue Listening** (`continue_listening` on Home and in an audiobook
 library's hubs) holds the audiobooks the user is part way through, the
 one heard last first: a part started, or one finished and another still
@@ -2348,8 +2354,8 @@ Groups of movies or shows of one library, shared by every user.
 
 - Pley makes four in each movie and TV library, which administrators
   change like any other: Recently Added (Recently Added Shows in a TV
-  library), Recently Released, Top Rated and Top Unwatched, smart
-  collections in the Highlights category (`builtin` says which). They are
+  library that isn't mixed), Recently Released, Top Rated and Top Unwatched,
+  smart collections in the Highlights category (`builtin` says which). They are
   named in each user's language until an administrator renames them. All
   but Top Unwatched start as rows on the library's Recommended tab: until
   the best rated are watched, Top Unwatched is Top Rated again.
@@ -4754,7 +4760,7 @@ state changes in a way their screens show:
 - something marked watched or unwatched (`POST /api/items/{id}/watched`,
   `…/unwatched`, the Plex-compatible API's `/:/scrobble` and
   `/:/unscrobble`, the Jellyfin-compatible API's `/UserPlayedItems/{id}`),
-  unless nothing changed (marked watched again);
+  unless nothing changed (marked watched again, with no other date);
 - a progress report (Pley's, a Plex player's `/:/timeline` and
   `/:/progress`, or a Jellyfin app's `/Sessions/Playing…`) that
   crosses 90 %, starts a resume point (15 s in) or

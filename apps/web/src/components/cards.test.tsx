@@ -45,6 +45,12 @@ describe("MediaCard", () => {
     expect(card.container.querySelector('[style*="width: 25%"]')).not.toBeNull();
   });
 
+  it("says which show an episode is from, wherever it's listed", () => {
+    const item = makeItem({ kind: "episode", title: "Episode 1", grandparent_title: "Workshop", parent_index: 1, index: 1 });
+    renderWithProviders(<MediaCard item={item} aspect="poster" width={180} />);
+    expect(screen.getByText("Workshop · S1 · E1")).toBeInTheDocument();
+  });
+
   it("leaves music alone", async () => {
     const requests = mockApi({});
     renderWithProviders(<MediaCard item={makeItem({ id: 43, kind: "album" })} width={200} />);

@@ -131,7 +131,7 @@ export function SortLibrariesModal({ open, onClose }: { open: boolean; onClose: 
                   <GripVertical className="size-4" />
                 </span>
                 <span className="text-accent">
-                  <LibraryIcon kind={lib.kind} />
+                  <LibraryIcon kind={lib.mixed ? "mixed" : lib.kind} />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{lib.name}</span>
                 <IconButton label={t("sortLibraries.moveUp", { name: lib.name })} size="sm" data-move="up" disabled={i === 0} onClick={() => moveBy(i, "up")}>

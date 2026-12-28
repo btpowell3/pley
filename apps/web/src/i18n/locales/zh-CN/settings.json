@@ -478,6 +478,7 @@
       "auto": "自动识别",
       "folderKind": "{{path}} 的媒体类型",
       "folderPath": "文件夹路径",
+      "mixedForGood": "保存后无法撤销。",
       "layout": "推荐布局：<path>{{layout}}</path>",
       "tmdbCollections": "根据 TMDB 创建合集",
       "tmdbCollectionsHint": "根据 TMDB 将电影分组为合集。如果你使用 Kometa 等外部工具管理合集，请关闭此项。",

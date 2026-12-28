@@ -367,6 +367,78 @@ mod tests {
         pool
     }
 
+    /// Shows marked watched before Pley kept which (0096) are those whose
+    /// last date two episodes share, for each person.
+    #[tokio::test]
+    async fn shows_marked_watched_are_told_by_the_upgrade() {
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let pool = database_before(96, &path).await;
+        for sql in [
+            "INSERT INTO users (id, username, password_hash, is_admin, created_at)
+             VALUES (1, 'ann', '!', 0, 0), (2, 'ben', '!', 0, 0)",
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'TV', 'shows', '[]', 0)",
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        // The dates of each show's three episodes, for Ann.
+        let shows = [
+            ("marked", [500, 500, 500], true),
+            ("one kept its date", [100, 500, 500], true),
+            ("played", [500, 503, 506], false),
+            ("marked, then played again", [900, 500, 500], false),
+        ];
+        for (n, (why, dates, _)) in (1i64..).zip(shows) {
+            let show = n * 10;
+            for (id, kind, parent, grandparent) in [(show, "show", None, None), (show + 1, "season", Some(show), None)]
+                .into_iter()
+                .chain((2..5).map(|e| (show + e, "episode", Some(show + 1), Some(show))))
+            {
+                sqlx::query(
+                    "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at, parent_id,
+                                        grandparent_id)
+                     VALUES (?1, 1, ?2, ?3 || ?1, ?3, ?3, 0, 0, ?4, ?5)",
+                )
+                .bind(id)
+                .bind(kind)
+                .bind(why)
+                .bind(parent)
+                .bind(grandparent)
+                .execute(&pool)
+                .await
+                .unwrap();
+            }
+            for (episode, at) in (show + 2..).zip(dates) {
+                // Ben played them all, in order.
+                for (user, at) in [(1, at), (2, episode)] {
+                    sqlx::query(
+                        "INSERT INTO user_item_state (user_id, item_id, watched, position_ms, play_count, last_played_at,
+                                                      updated_at)
+                         VALUES (?1, ?2, 1, 0, 1, ?3, ?3)",
+                    )
+                    .bind(user)
+                    .bind(episode)
+                    .bind(at)
+                    .execute(&pool)
+                    .await
+                    .unwrap();
+                }
+            }
+        }
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        let kept: Vec<(i64, i64, i64)> =
+            sqlx::query_as("SELECT user_id, item_id, marked_at FROM shows_marked_watched ORDER BY user_id, item_id")
+                .fetch_all(&db.read)
+                .await
+                .unwrap();
+        let marked: Vec<(i64, i64, i64)> =
+            (1i64..).zip(shows).filter(|(_, (.., marked))| *marked).map(|(n, _)| (1, n * 10, 500)).collect();
+        assert_eq!(kept, marked);
+        db.close().await;
+    }
+
     /// Audiobook libraries come with a table of libraries made again: what
     /// every library holds stays, and so does a library's id after it is
     /// deleted (`library_ids`).

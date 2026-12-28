@@ -161,6 +161,104 @@ async fn collections_of_one_title_are_one_row_on_home() {
     assert_eq!(none.status, StatusCode::NOT_FOUND);
 }
 
+/// A mixed library holds movies too, so its Recently Added isn't "Shows",
+/// whether it was made a mixed one or was a TV library before.
+#[tokio::test]
+async fn a_mixed_librarys_recently_added_names_both_types() {
+    let w = world().await;
+    let mut libraries = Vec::new();
+    for (name, folder) in [("Docs", "docs"), ("TV", "tv"), ("Old TV", "old")] {
+        w.app.media_file(&format!("{folder}/{name} Show/Season 01/{name} Show - S01E01 - Pilot.mkv"), 1024);
+        let mut body = json!({"name": name, "kind": "shows", "paths": [w.app.media_path(folder)]});
+        if name == "Docs" {
+            body["folder_kinds"] = json!(["auto"]);
+        }
+        let made = w.app.post("/api/libraries", &w.admin, body).await;
+        assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
+        libraries.push(made.body["id"].as_i64().unwrap());
+    }
+    w.app.wait_for_scans().await;
+    let [docs, tv, old] = libraries[..] else { unreachable!() };
+    let title = async |library| {
+        let id = builtin(&w, library, "recently_added").await;
+        let shown = w.app.get(&format!("/api/collections/{id}"), &w.admin).await.body["title"].clone();
+        let hubs = w.app.get(&format!("/api/libraries/{library}/hubs"), &w.admin).await;
+        assert_eq!(hub(&hubs.body, &format!("recently_added:{library}")).unwrap()["title"], shown);
+        for list in [format!("/hubs/sections/{library}"), format!("/hubs/sections/{library}/manage")] {
+            let hubs = w.app.plex_json(&list, &w.admin).await;
+            let hubs = hubs["Hub"].as_array().unwrap();
+            assert!(hubs.iter().any(|h| h["title"] == shown), "{shown} in {hubs:?}");
+        }
+        shown
+    };
+    for (library, expected) in [(docs, "Recently Added"), (tv, "Recently Added Shows"), (old, "Recently Added Shows")] {
+        assert_eq!(title(library).await, expected);
+    }
+
+    // Made mixed ones later: a TV library, one whose collection an
+    // administrator renamed, and a movie library.
+    let id = builtin(&w, tv, "recently_added").await;
+    let renamed = w.app.patch(&format!("/api/collections/{id}"), &w.admin, json!({"title": "New Here"})).await;
+    assert_eq!(renamed.body["title"], "New Here", "{:?}", renamed.body);
+    for (library, folder, kind) in [(old, "old", "shows"), (tv, "tv", "shows"), (w.kids, "kids", "movies")] {
+        let mixed = json!({"paths": [w.app.media_path(folder)], "folder_kinds": [kind]});
+        let changed = w.app.patch(&format!("/api/libraries/{library}"), &w.admin, mixed).await;
+        assert_eq!(changed.body["mixed"], true, "{:?}", changed.body);
+    }
+    w.app.wait_for_scans().await;
+    for (language, added, added_in) in
+        [("en", "Recently Added", "Recently Added in "), ("fr", "Ajouts récents", "Ajouts récents dans ")]
+    {
+        // The user's, and the server's for Plex apps.
+        let set = w.app.patch("/api/me", &w.admin, json!({"language": language})).await;
+        assert!(set.status.is_success(), "{:?}", set.body);
+        let set = w.app.put("/api/settings", &w.admin, json!({"language": language})).await;
+        assert!(set.status.is_success(), "{:?}", set.body);
+        let home = w.app.get("/api/hubs/home", &w.admin).await;
+        // Nobody renamed these: Home says which library each is of.
+        for (library, name) in [(docs, "Docs"), (old, "Old TV"), (w.kids, "Kids")] {
+            assert_eq!(title(library).await, added, "{name}");
+            let row = hub(&home.body, &format!("recently_added:{library}")).unwrap();
+            assert_eq!(row["title"], format!("{added_in}{name}"));
+        }
+        assert_eq!(title(tv).await, "New Here");
+        let rows = home.body["hubs"].as_array().unwrap();
+        assert!(rows.iter().any(|row| row["title"] == "New Here"), "{rows:?}");
+    }
+}
+
+/// A movie library made a mixed one: a show comes to its Recently Added by
+/// its newest episode, as in a TV library, not by when it was first seen.
+#[tokio::test]
+async fn a_movie_library_made_mixed_brings_shows_up_by_their_newest_episode() {
+    let w = world().await;
+    w.app.media_file("series/Shore/Season 01/Shore - S01E01 - Pilot.mkv", 1024);
+    let changed = w
+        .app
+        .patch(
+            &format!("/api/libraries/{}", w.kids),
+            &w.admin,
+            json!({
+                "paths": [w.app.media_path("kids"), w.app.media_path("series")],
+                "folder_kinds": ["movies", "shows"],
+            }),
+        )
+        .await;
+    assert_eq!(changed.body["mixed"], true, "{:?}", changed.body);
+    w.app.wait_for_scans().await;
+    for (set, at) in [
+        ("UPDATE items SET added_at = ? WHERE title = 'Up'", 200),
+        ("UPDATE items SET added_at = ? WHERE title = 'Coco'", 300),
+        ("UPDATE items SET added_at = ? WHERE title = 'Shore'", 100),
+        ("UPDATE items SET added_at = ? WHERE kind = 'episode'", 400),
+    ] {
+        sqlx::query(set).bind(at).execute(&w.app.state.db.write).await.unwrap();
+    }
+    let hubs = w.app.get(&format!("/api/libraries/{}/hubs", w.kids), &w.admin).await;
+    let row = hub(&hubs.body, &format!("recently_added:{}", w.kids)).unwrap();
+    assert_eq!(titles(&row["items"]), ["Shore", "Coco", "Up"]);
+}
+
 /// A film library's Recently Added and a TV library's, named alike, are one
 /// row of the newest first: a show by its newest episode, as on its own.
 #[tokio::test]

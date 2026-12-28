@@ -139,7 +139,11 @@
     "shows_one": "{{count, number}} serial",
     "shows_few": "{{count, number}} seriale",
     "shows_many": "{{count, number}} seriali",
-    "shows_other": "{{count, number}} serialu"
+    "shows_other": "{{count, number}} serialu",
+    "titles_one": "{{count, number}} tytuł",
+    "titles_few": "{{count, number}} tytuły",
+    "titles_many": "{{count, number}} tytułów",
+    "titles_other": "{{count, number}} tytułu"
   },
   "connectionBanner": {
     "offline": "Pley jest offline",

@@ -484,6 +484,7 @@
       "auto": "Automatic",
       "folderKind": "Type for {{path}}",
       "folderPath": "Folder path",
+      "mixedForGood": "Once saved, this can't be undone.",
       "layout": "Recommended layout: <path>{{layout}}</path>",
       "tmdbCollections": "Make collections from TMDB",
       "tmdbCollectionsHint": "Groups films into collections from TMDB. Turn this off if you use an external tool to manage collections, such as Kometa.",

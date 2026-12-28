@@ -478,6 +478,7 @@
       "auto": "自動辨識",
       "folderKind": "{{path}} 的媒體類型",
       "folderPath": "資料夾路徑",
+      "mixedForGood": "儲存後無法復原。",
       "layout": "推薦佈局：<path>{{layout}}</path>",
       "tmdbCollections": "根據 TMDB 建立合集",
       "tmdbCollectionsHint": "根據 TMDB 將電影分組為合集。如果你使用 Kometa 等外部工具管理合集，請關閉此項。",

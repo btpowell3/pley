@@ -1,13 +1,16 @@
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { Collection } from "@/api/lists";
-import type { LibraryKind } from "@/api/types";
+import type { Library } from "@/api/types";
 import { Artwork } from "@/components/Artwork";
 import { collectionUrl } from "@/lib/urls";
 
-/** What a collection of this library holds: ["movie", "movies"] or ["show", "shows"]. */
-export function collectionNoun(kind: LibraryKind | undefined): [string, string] {
-  return kind === "shows" ? ["show", "shows"] : ["movie", "movies"];
+export type CollectionNoun = "movies" | "shows" | "titles";
+
+/** What a collection of this library holds: a mixed library's may hold both, so it counts titles. */
+export function collectionNoun(library: Pick<Library, "kind" | "mixed"> | undefined): CollectionNoun {
+  if (library?.mixed) return "titles";
+  return library?.kind === "shows" ? "shows" : "movies";
 }
 
 export function CollectionCard({
@@ -17,7 +20,7 @@ export function CollectionCard({
 }: {
   collection: Collection;
   width: number;
-  noun: [string, string];
+  noun: CollectionNoun;
 }) {
   const { t } = useTranslation("components");
   const to = collectionUrl(collection.id);
@@ -49,7 +52,7 @@ export function CollectionCard({
         </Link>
         <div className="truncate text-xs text-muted">
           {/* `noun` says what the library holds; the count is in the reader's language. */}
-          {noun[1] === "shows" ? t("collectionCard.shows", { count }) : t("collectionCard.movies", { count })}
+          {t(`collectionCard.${noun}`, { count })}
         </div>
       </div>
     </div>

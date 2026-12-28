@@ -478,6 +478,7 @@
       "auto": "자동 감지",
       "folderKind": "폴더 유형({{path}})",
       "folderPath": "폴더 경로",
+      "mixedForGood": "저장하면 되돌릴 수 없습니다.",
       "layout": "권장 구조: <path>{{layout}}</path>",
       "tmdbCollections": "TMDB에서 컬렉션 만들기",
       "tmdbCollectionsHint": "TMDB 정보로 영화를 컬렉션으로 묶습니다. Kometa 같은 외부 도구로 컬렉션을 관리한다면 끄세요.",

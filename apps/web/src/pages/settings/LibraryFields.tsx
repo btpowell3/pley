@@ -123,19 +123,22 @@ export function LibraryFields({
       </Field>
 
       {!chooseKind && (draft.kind === "movies" || draft.kind === "shows") ? (
-        <label className="flex items-center gap-2 text-sm font-medium">
-          <input
-            type="checkbox"
-            checked={!!draft.folderKinds}
-            disabled={savedMixed}
-            onChange={(e) => {
-              // Keep existing folders on their previous type until explicitly changed.
-              const kind = draft.kind === "shows" ? "shows" : "movies";
-              set({ folderKinds: e.target.checked ? Object.fromEntries(draft.paths.map((p) => [p, kind])) : undefined });
-            }}
-          />
-          {t("libraries.kinds.mixed.label")}
-        </label>
+        <div>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={!!draft.folderKinds}
+              disabled={savedMixed}
+              onChange={(e) => {
+                // Keep existing folders on their previous type until explicitly changed.
+                const kind = draft.kind === "shows" ? "shows" : "movies";
+                set({ folderKinds: e.target.checked ? Object.fromEntries(draft.paths.map((p) => [p, kind])) : undefined });
+              }}
+            />
+            {t("libraries.kinds.mixed.label")}
+          </label>
+          {draft.folderKinds && !savedMixed ? <p className="mt-1 text-xs text-subtle">{t("libraries.form.mixedForGood")}</p> : null}
+        </div>
       ) : null}
       <div>
         <div className="mb-2 flex items-center justify-between">

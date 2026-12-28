@@ -480,9 +480,9 @@
       "folders": "Folders",
       "mixed": "Movies and shows",
       "playlists": "Playlists",
-      "recommended": "recommended",
-      "library": "library",
-      "collections": "collections"
+      "recommended": "Recommended",
+      "library": "Library",
+      "collections": "Collections"
     },
     "listing": {
       "label": "Show",

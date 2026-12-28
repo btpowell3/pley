@@ -482,9 +482,9 @@
       "folders": "Dossiers",
       "mixed": "Films et séries",
       "playlists": "Listes de lecture",
-      "recommended": "recommandations",
-      "library": "bibliothèque",
-      "collections": "collections"
+      "recommended": "Recommandations",
+      "library": "Bibliothèque",
+      "collections": "Collections"
     },
     "listing": {
       "label": "Afficher",

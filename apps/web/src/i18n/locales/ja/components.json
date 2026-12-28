@@ -118,7 +118,8 @@
   },
   "collectionCard": {
     "movies_other": "{{count, number}}本の映画",
-    "shows_other": "{{count, number}}本の番組"
+    "shows_other": "{{count, number}}本の番組",
+    "titles_other": "{{count, number}}作品"
   },
   "connectionBanner": {
     "offline": "Pleyはオフラインです",

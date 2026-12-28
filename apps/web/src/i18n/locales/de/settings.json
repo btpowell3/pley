@@ -484,6 +484,7 @@
       "auto": "Automatisch",
       "folderKind": "Typ für {{path}}",
       "folderPath": "Ordnerpfad",
+      "mixedForGood": "Nach dem Speichern lässt sich das nicht rückgängig machen.",
       "layout": "Empfohlene Struktur: <path>{{layout}}</path>",
       "tmdbCollections": "Sammlungen aus TMDB erstellen",
       "tmdbCollectionsHint": "Fasst Filme anhand von TMDB zu Sammlungen zusammen. Schalte das aus, wenn du Sammlungen mit einem externen Tool wie Kometa verwaltest.",

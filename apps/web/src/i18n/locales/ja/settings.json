@@ -478,6 +478,7 @@
       "auto": "自動判別",
       "folderKind": "{{path}}の種類",
       "folderPath": "フォルダーのパス",
+      "mixedForGood": "保存すると元に戻せません。",
       "layout": "推奨の構成：<path>{{layout}}</path>",
       "tmdbCollections": "TMDBからコレクションを作成",
       "tmdbCollectionsHint": "TMDBのコレクションに沿って映画をまとめます。Kometaなど外部ツールでコレクションを管理している場合はオフにしてください。",

@@ -72,15 +72,6 @@ fn ids_of(jellyfin: &Jellyfin, kind: Kind, body: &Body, q: &Q, name: &str) -> Jf
     Ok(texts.iter().filter_map(|id| jellyfin.ids.number(kind, id)).collect())
 }
 
-/// A `userId` sent with a change must be the caller's own: nothing here
-/// acts for another account.
-fn for_the_caller(jellyfin: &Jellyfin, user: &AuthUser, body: &Body, q: &Q) -> JfResult<()> {
-    match body.str("UserId").or(q.get("userId")) {
-        Some(id) if jellyfin.ids.number(Kind::User, id) != Some(user.id) => Err(JfError::Forbidden),
-        _ => Ok(()),
-    }
-}
-
 /// Pley's playlists are their owner's alone: making one public, or sharing
 /// it, is refused rather than left undone.
 fn not_shared(jellyfin: &Jellyfin, user: &AuthUser, body: &Body) -> JfResult<()> {
@@ -130,7 +121,7 @@ async fn create_playlist(
     q: Q,
     body: Body,
 ) -> JfResult<Json<Created>> {
-    for_the_caller(&jellyfin, &user, &body, &q)?;
+    jellyfin.for_the_caller(&user, body.str("UserId").or(q.get("userId")))?;
     not_shared(&jellyfin, &user, &body)?;
     let title = name_of(body.str("Name").or(q.get("name")), "a playlist")?;
     let items = ids_of(&jellyfin, Kind::Item, &body, &q, "ids")?;
@@ -211,7 +202,7 @@ pub(super) async fn add_to_playlist(
     q: Q,
 ) -> JfResult<StatusCode> {
     let none = Body(serde_json::Value::Null);
-    for_the_caller(&jellyfin, &user, &none, &q)?;
+    jellyfin.for_the_caller(&user, q.get("userId"))?;
     let (id, playlist, before) = own_playlist(&state, &jellyfin, &user, &id).await?;
     not_smart(&playlist)?;
     let items = ids_of(&jellyfin, Kind::Item, &none, &q, "ids")?;

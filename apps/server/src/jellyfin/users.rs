@@ -265,10 +265,7 @@ async fn set_configuration(
     q: Q,
     body: Body,
 ) -> JfResult<StatusCode> {
-    let id = path.as_ref().map(|Path(id)| id.as_str()).or(q.get("userId"));
-    if id.is_some_and(|id| jellyfin.ids.number(Kind::User, id) != Some(user.id)) {
-        return Err(JfError::Forbidden);
-    }
+    jellyfin.for_the_caller(&user, path.as_ref().map(|Path(id)| id.as_str()).or(q.get("userId")))?;
     // Not what an app that saves its settings sends: nothing is cleared.
     if body.0.as_object().is_none_or(|settings| settings.is_empty()) {
         return Err(JfError::BadRequest("the body must be the user's configuration".into()));

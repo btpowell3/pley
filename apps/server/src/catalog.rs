@@ -1607,7 +1607,10 @@ fn leaves_clause(kind: &str) -> &'static str {
     }
 }
 
-/// Marks an item and what it covers (a show's episodes, …) watched or not.
+/// Marks an item and what it covers (a show's episodes, …) watched or not:
+/// watched now, or `at` a time a sync tool gives. One watched already keeps
+/// its date when none is given. A mark is no play: it counts as one at most,
+/// so that marking again isn't taken for a rewatch.
 /// Marked watched, they count as played for Continue Watching (a title taken
 /// out of it comes back) and a movie leaves My List: returns whether one did.
 /// The user's devices hear of it once, unless nothing changed (an item
@@ -1619,12 +1622,14 @@ pub async fn set_watched(
     item_id: i64,
     kind: &str,
     watched: bool,
+    at: Option<i64>,
 ) -> sqlx::Result<bool> {
     let leaves = leaves_clause(kind);
     let now = now();
-    // Leaves not in that state yet (a resume point counts as not either).
+    // Leaves not in that state yet (a resume point counts as not either, nor
+    // does another date than the one given).
     let pending = if watched {
-        "COALESCE(s.watched, 0) = 0 OR COALESCE(s.position_ms, 0) > 0"
+        "COALESCE(s.watched, 0) = 0 OR COALESCE(s.position_ms, 0) > 0 OR (?2 IS NOT NULL AND s.last_played_at IS NOT ?2)"
     } else {
         "s.watched = 1 OR s.position_ms > 0"
     };
@@ -1633,7 +1638,7 @@ pub async fn set_watched(
                         WHERE i.id IN ({leaves}) AND ({pending}))"
     )))
     .bind(user_id)
-    .bind(0)
+    .bind(at)
     .bind(item_id)
     .fetch_one(&db.read)
     .await?;
@@ -1653,14 +1658,19 @@ pub async fn set_watched(
             > 0;
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
-             SELECT ?1, id, 0, 1, 1, ?2, ?2 FROM items WHERE id IN ({leaves})
+             SELECT ?1, id, 0, 1, 1, ?4, ?2 FROM items WHERE id IN ({leaves})
              ON CONFLICT(user_id, item_id) DO UPDATE SET
-                play_count = CASE WHEN user_item_state.watched = 0 THEN user_item_state.play_count + 1 ELSE user_item_state.play_count END,
-                watched = 1, position_ms = 0, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at"
+                play_count = MAX(user_item_state.play_count, 1),
+                last_played_at = CASE WHEN ?5 AND user_item_state.watched = 1 AND user_item_state.position_ms = 0
+                                      THEN COALESCE(user_item_state.last_played_at, excluded.last_played_at)
+                                      ELSE excluded.last_played_at END,
+                watched = 1, position_ms = 0, updated_at = excluded.updated_at"
         )))
         .bind(user_id)
         .bind(now)
         .bind(item_id)
+        .bind(at.unwrap_or(now))
+        .bind(at.is_none())
         .execute(&db.write)
         .await?;
     } else {
@@ -1674,7 +1684,8 @@ pub async fn set_watched(
         .execute(&db.write)
         .await?;
     }
-    if changes || back {
+    let done = watched && at.is_none() && done_with(db, user_id, kind, item_id, now).await?;
+    if changes || back || done {
         let children = matches!(kind, "show" | "season" | "album" | "artist" | "audiobook");
         state_changed(db, events, user_id, item_id, children).await?;
     }
@@ -1736,20 +1747,22 @@ async fn show_episodes(db: &Db, user_id: i64, show_id: i64) -> sqlx::Result<Vec<
 ///   either nothing after it is left unwatched or the one before it was
 ///   rewatched too, after anything later was seen): the one right after it,
 ///   seen or not, so a rewatch doesn't jump over episodes;
-/// - otherwise (filling a gap, or one favorite seen again): the first
-///   unwatched one after it, where the user had got to.
-fn next_after_last_watched(episodes: &[EpisodeState]) -> Option<i64> {
+/// - otherwise (filling a gap, one favorite seen again, or the show marked
+///   watched since, at `marked_at`: [`done_with`]): the first unwatched one
+///   after it, where the user had got to.
+fn next_after_last_watched(episodes: &[EpisodeState], marked_at: Option<i64>) -> Option<i64> {
     let last = episodes
         .iter()
         .enumerate()
         .filter(|(_, e)| e.watched && e.last_played_at.is_some())
         .max_by_key(|(_, e)| e.last_played_at)
         .map(|(i, _)| i)?;
+    let done = marked_at >= episodes[last].last_played_at;
     let after = &episodes[last + 1..];
     let first_unwatched = after.iter().find(|e| !e.watched);
     let next = match after.first() {
         Some(next) if !next.watched => Some(next),
-        Some(next) if rewatching(episodes, last, first_unwatched.is_none()) => Some(next),
+        Some(next) if !done && rewatching(episodes, last, first_unwatched.is_none()) => Some(next),
         _ => first_unwatched,
     };
     next.filter(|e| e.watched || e.position_ms == 0).map(|e| e.id)
@@ -1829,9 +1842,18 @@ pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64)
     drop(plays);
     let ids: Vec<i64> = shows.iter().map(|(show, _)| *show).collect();
     let episodes = shows_episodes(db, user_id, &ids).await?;
+    let marked: HashMap<i64, i64> =
+        sqlx::query_as::<_, (i64, i64)>("SELECT item_id, marked_at FROM shows_marked_watched WHERE user_id = ?")
+            .bind(user_id)
+            .fetch_all(&db.read)
+            .await?
+            .into_iter()
+            .collect();
     let mut out = Vec::new();
     for (show_id, activity) in shows {
-        if let Some(next) = episodes.get(&show_id).and_then(|e| next_after_last_watched(e)) {
+        if let Some(next) =
+            episodes.get(&show_id).and_then(|e| next_after_last_watched(e, marked.get(&show_id).copied()))
+        {
             out.push((next, show_id, activity));
             if out.len() as i64 >= limit {
                 break;
@@ -1872,7 +1894,7 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
     let (show_id, season_id) = match item.kind.as_str() {
         "show" => (item.id, None),
         "season" => (item.parent_id.unwrap_or_default(), Some(item.id)),
-        "audiobook" => return Ok(next_of(&book_parts(db, user_id, item.id).await?, false)),
+        "audiobook" => return Ok(next_of(&book_parts(db, user_id, item.id).await?, false, None)),
         _ => return Ok(None),
     };
     let mut episodes = show_episodes(db, user_id, show_id).await?;
@@ -1881,14 +1903,20 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
             sqlx::query_scalar("SELECT id FROM items WHERE parent_id = ?").bind(season).fetch_all(&db.read).await?;
         episodes.retain(|e| in_season.contains(&e.id));
     }
-    Ok(next_of(&episodes, true))
+    let marked_at: Option<i64> =
+        sqlx::query_scalar("SELECT marked_at FROM shows_marked_watched WHERE user_id = ? AND item_id = ?")
+            .bind(user_id)
+            .bind(show_id)
+            .fetch_optional(&db.read)
+            .await?;
+    Ok(next_of(&episodes, true, marked_at))
 }
 
 /// Of episodes or parts in order: the one part way through that was played
 /// last, else the one after the last finished, else the first not finished,
 /// else the first. With `rewatches`, a seen one part way through counts while
 /// it is the last played: a scene seen again doesn't hold back what came after.
-fn next_of(episodes: &[EpisodeState], rewatches: bool) -> Option<i64> {
+fn next_of(episodes: &[EpisodeState], rewatches: bool, marked_at: Option<i64>) -> Option<i64> {
     let latest = episodes.iter().filter_map(|e| e.last_played_at).max();
     let in_progress = episodes
         .iter()
@@ -1896,7 +1924,7 @@ fn next_of(episodes: &[EpisodeState], rewatches: bool) -> Option<i64> {
         .max_by_key(|e| e.last_played_at)
         .map(|e| e.id);
     in_progress
-        .or_else(|| next_after_last_watched(episodes))
+        .or_else(|| next_after_last_watched(episodes, marked_at))
         .or_else(|| episodes.iter().find(|e| !e.watched).map(|e| e.id))
         .or_else(|| episodes.first().map(|e| e.id))
 }
@@ -2015,6 +2043,33 @@ async fn show_again(db: &Db, user_id: i64, kind: &str, item_id: i64) -> sqlx::Re
         .await?;
     }
     Ok(hidden)
+}
+
+/// The user marked a show or a season (`kind`) watched `now`: they are done
+/// with the show, and no episode they have seen comes next until they play
+/// one after that. Whether they weren't already.
+async fn done_with(db: &Db, user_id: i64, kind: &str, item_id: i64, now: i64) -> sqlx::Result<bool> {
+    let show: Option<i64> = match kind {
+        "show" => Some(item_id),
+        "season" => {
+            sqlx::query_scalar("SELECT parent_id FROM items WHERE id = ?").bind(item_id).fetch_one(&db.read).await?
+        }
+        _ => None,
+    };
+    let Some(show) = show else { return Ok(false) };
+    let done = sqlx::query(
+        "INSERT INTO shows_marked_watched (user_id, item_id, marked_at) SELECT ?1, id, ?3 FROM items WHERE id = ?2
+         ON CONFLICT(user_id, item_id) DO UPDATE SET marked_at = excluded.marked_at
+         WHERE marked_at < (SELECT MAX(s.last_played_at) FROM items e
+                            JOIN user_item_state s ON s.item_id = e.id AND s.user_id = ?1
+                            WHERE e.grandparent_id = ?2 AND e.kind = 'episode')",
+    )
+    .bind(user_id)
+    .bind(show)
+    .bind(now)
+    .execute(&db.write)
+    .await?;
+    Ok(done.rows_affected() > 0)
 }
 
 /// Adds a movie or a show to the user's My List; whether it wasn't there.
@@ -2356,19 +2411,19 @@ mod tests {
     fn next_up_follows_last_watched() {
         let eps =
             vec![ep(1, true, 0, Some(10)), ep(2, true, 0, Some(20)), ep(3, false, 0, None), ep(4, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, None), Some(3));
         // An early episode watched for the first time after a later one (a
         // gap filled): on to the first unwatched one after it.
         let eps = vec![ep(1, true, 0, Some(30)), ep(2, true, 0, Some(20)), ep(3, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, None), Some(3));
         // Nothing watched → no next-up.
-        assert_eq!(next_after_last_watched(&[ep(1, false, 0, None)]), None);
+        assert_eq!(next_after_last_watched(&[ep(1, false, 0, None)], None), None);
         // Next one in progress → it's in "continue watching" already.
         let eps = vec![ep(1, true, 0, Some(10)), ep(2, false, 5000, Some(11))];
-        assert_eq!(next_after_last_watched(&eps), None);
+        assert_eq!(next_after_last_watched(&eps, None), None);
         // The last episode was watched last: nothing comes next.
         let eps = vec![ep(1, false, 0, None), ep(2, true, 0, Some(10))];
-        assert_eq!(next_after_last_watched(&eps), None);
+        assert_eq!(next_after_last_watched(&eps, None), None);
     }
 
     #[test]
@@ -2376,31 +2431,35 @@ mod tests {
         // A show seen through once (plays at 1..=4), started again: after the
         // first episode, the second, though it was seen.
         let eps = vec![seen(1, 2, 100), seen(2, 1, 2), seen(3, 1, 3), seen(4, 1, 4)];
-        assert_eq!(next_after_last_watched(&eps), Some(2));
+        assert_eq!(next_after_last_watched(&eps, None), Some(2));
         // Further on in that rewatch: the next one, still in order.
         let eps = vec![seen(1, 2, 100), seen(2, 2, 110), seen(3, 1, 3), seen(4, 1, 4)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, None), Some(3));
+        // The show marked watched since is done with; before, it is not.
+        assert_eq!(next_after_last_watched(&eps, Some(110)), None);
+        assert_eq!(next_after_last_watched(&eps, Some(109)), Some(3));
         // A rewatch of seen episodes, with unseen ones still to come: a run of
         // rewatched episodes goes on in order (not on to episode 5).
         let eps = vec![seen(1, 2, 100), seen(2, 2, 110), seen(3, 1, 3), seen(4, 1, 4), ep(5, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, None), Some(3));
+        assert_eq!(next_after_last_watched(&eps, Some(110)), Some(5));
         // One favorite seen again while part way through the show: back to
         // where the user had got to.
         let eps = vec![seen(1, 1, 1), seen(2, 2, 100), seen(3, 1, 3), seen(4, 1, 4), ep(5, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(5));
+        assert_eq!(next_after_last_watched(&eps, None), Some(5));
         // The one before was rewatched long ago, before the later ones were
         // seen: not a run.
         let eps = vec![seen(1, 2, 2), seen(2, 2, 100), seen(3, 1, 30), seen(4, 1, 40), ep(5, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(5));
+        assert_eq!(next_after_last_watched(&eps, None), Some(5));
         // The rewatch reached the end of what was seen: on to the new ones.
         let eps = vec![seen(1, 2, 100), seen(2, 2, 110), ep(3, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, None), Some(3));
         // The episode right after was rewatched part of the way before: it
         // still comes next, and plays from its place.
         let mut stopped = seen(2, 1, 50);
         stopped.position_ms = 600_000;
         let eps = vec![seen(1, 2, 100), stopped, seen(3, 1, 3)];
-        assert_eq!(next_after_last_watched(&eps), Some(2));
+        assert_eq!(next_after_last_watched(&eps, None), Some(2));
     }
 
     #[test]
@@ -2410,14 +2469,14 @@ mod tests {
         let mut stopped = seen(1, 1, 100);
         stopped.position_ms = 600_000;
         let eps = vec![stopped, seen(2, 1, 20), ep(3, false, 0, None)];
-        assert_eq!(next_of(&eps, true), Some(1));
+        assert_eq!(next_of(&eps, true, None), Some(1));
         // A book's part heard to its end isn't taken up again.
-        assert_eq!(next_of(&eps, false), Some(3));
+        assert_eq!(next_of(&eps, false, None), Some(3));
         // An episode watched after it: on to the next one.
         let mut scene = seen(2, 1, 100);
         scene.position_ms = 600_000;
         let eps = vec![seen(1, 1, 10), scene, seen(3, 1, 200), ep(4, false, 0, None)];
-        assert_eq!(next_of(&eps, true), Some(4));
+        assert_eq!(next_of(&eps, true, None), Some(4));
     }
 
     #[test]
@@ -2533,7 +2592,7 @@ mod tests {
 
     /// User 1 marks movie `id` watched or not.
     async fn mark(db: &Db, id: i64, watched: bool) {
-        set_watched(db, &EventBus::new(), 1, id, "movie", watched).await.unwrap();
+        set_watched(db, &EventBus::new(), 1, id, "movie", watched, None).await.unwrap();
     }
 
     /// (position_ms, watched, play_count) of movie `id`, and its history entries.
@@ -2614,6 +2673,33 @@ mod tests {
         assert_eq!(state_of(&db, 2).await, ((0, false, 0), 0));
         mark(&db, 1, false).await;
         assert_eq!(state_of(&db, 1).await, ((0, false, 2), 1));
+    }
+
+    /// Written with the mark, so that no one sees the present time, and a
+    /// request cut off can't leave it. Marked again without a date, a title
+    /// keeps it.
+    #[tokio::test]
+    async fn a_title_marked_with_a_date_is_told_once() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        let bus = EventBus::new();
+        let mut events = bus.subscribe();
+        for (given, at, told) in [(Some(500), 500, 1), (Some(500), 500, 0), (Some(400), 400, 1), (None, 400, 0)] {
+            set_watched(&db, &bus, 1, 1, "movie", true, given).await.unwrap();
+            let kept: (i64, i64) = sqlx::query_as("SELECT last_played_at, play_count FROM user_item_state")
+                .fetch_one(&db.read)
+                .await
+                .unwrap();
+            assert_eq!(kept, (at, 1));
+            assert_eq!(std::iter::from_fn(|| events.try_recv().ok()).count(), told, "{given:?}");
+        }
+        // Watched again since, for the most part.
+        report(&db, 1, 85_000, 100_000, None).await;
+        sqlx::query("UPDATE user_item_state SET last_played_at = 400").execute(&db.write).await.unwrap();
+        mark(&db, 1, true).await;
+        let played: i64 =
+            sqlx::query_scalar("SELECT last_played_at FROM user_item_state").fetch_one(&db.read).await.unwrap();
+        assert!(played > 400);
     }
 
     #[tokio::test]

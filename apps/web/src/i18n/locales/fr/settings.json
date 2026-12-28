@@ -490,6 +490,7 @@
       "auto": "Automatique",
       "folderKind": "Type de contenu de {{path}}",
       "folderPath": "Chemin du dossier",
+      "mixedForGood": "Une fois enregistré, ce choix est définitif.",
       "layout": "Organisation recommandée : <path>{{layout}}</path>",
       "tmdbCollections": "Créer les collections depuis TMDB",
       "tmdbCollectionsHint": "Regroupe les films dans les collections de TMDB. Désactivez cette option si vous gérez les collections avec un outil externe, comme Kometa.",

@@ -205,6 +205,11 @@ async fn episodes_moved_to_another_show_folder_keep_their_state() {
     progress(&app, &admin, episodes["Departure"], 40_000).await;
     assert_eq!(app.put(&format!("/api/watchlist/{show}"), &admin, json!({})).await.status, StatusCode::NO_CONTENT);
     rate(&app, &admin, show, 6.0).await;
+    sqlx::query("INSERT INTO shows_marked_watched (user_id, item_id, marked_at) VALUES (1, ?, 500)")
+        .bind(show)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
 
     // The show's folder named with its year: another show to the scanner,
     // with seasons and episodes of its own.
@@ -226,6 +231,11 @@ async fn episodes_moved_to_another_show_folder_keep_their_state() {
     let on_deck = app.get(&format!("/api/items/{moved}/on-deck"), &admin).await;
     assert_eq!(on_deck.body["item"]["title"], json!("Departure"), "{}", on_deck.text());
     assert_eq!(history(&app, &admin).await, ["Arrival"]);
+    let marked: Vec<(i64, i64)> = sqlx::query_as("SELECT item_id, marked_at FROM shows_marked_watched")
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(marked, [(moved, 500)]);
 }
 
 #[tokio::test]

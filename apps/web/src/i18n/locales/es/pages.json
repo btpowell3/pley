@@ -482,9 +482,9 @@
       "folders": "Carpetas",
       "mixed": "Películas y series",
       "playlists": "Listas de reproducción",
-      "recommended": "recomendado",
-      "library": "biblioteca",
-      "collections": "colecciones"
+      "recommended": "Recomendado",
+      "library": "Biblioteca",
+      "collections": "Colecciones"
     },
     "listing": {
       "label": "Mostrar",

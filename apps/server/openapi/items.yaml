@@ -410,7 +410,8 @@ paths:
       summary: Mark a title as watched
       description: >-
         For a show, a season, an artist, an album or an audiobook, everything in it is marked. Places
-        are cleared, and movies leave My List. The history gets no entry.
+        are cleared, and movies leave My List. What is watched already keeps when it was last played,
+        unless it is part way through again. The history gets no entry.
       security: [{session: []}, {app: [play]}]
       parameters:
         - $ref: '#/components/parameters/Id'

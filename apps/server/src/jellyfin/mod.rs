@@ -456,6 +456,17 @@ impl Jellyfin {
         let server_id = state.identity.id.chars().take(32).collect();
         Some(Arc::new(Jellyfin { ids: ids::Ids::new(&secret), server_id }))
     }
+
+    /// A `userId` sent with a change must be the caller's own: nothing here
+    /// acts for another account. Without one, or with the empty GUID, it is
+    /// the caller's, as in Jellyfin.
+    fn for_the_caller(&self, user: &AuthUser, id: Option<&str>) -> JfResult<()> {
+        let named = id.filter(|id| !id.bytes().all(|b| matches!(b, b'0' | b'-')));
+        if named.is_some_and(|id| self.ids.number(ids::Kind::User, id) != Some(user.id)) {
+            return Err(JfError::Forbidden);
+        }
+        Ok(())
+    }
 }
 
 /// The API as a service: paths are made lowercase before routing.

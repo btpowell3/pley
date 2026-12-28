@@ -118,6 +118,16 @@ describe("LibraryFormModal", () => {
     await waitFor(() => expect(sent(requests, "PATCH")).toEqual({ name: "Films", paths: ["/media/films"] }));
   });
 
+  it("says that a library made mixed stays so, before it is saved", async () => {
+    const user = userEvent.setup();
+    serve();
+    opened(films);
+    const mixed = await screen.findByRole("checkbox", { name: "Mixed library" });
+    expect(screen.queryByText("Once saved, this can't be undone.")).not.toBeInTheDocument();
+    await user.click(mixed);
+    expect(screen.getByText("Once saved, this can't be undone.")).toBeInTheDocument();
+  });
+
   it("turns off a new mixed library's collections from TMDB", async () => {
     const user = userEvent.setup();
     const requests = serve();
