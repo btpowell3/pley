@@ -410,8 +410,10 @@ async fn a_replaced_file_is_analyzed_again() {
     assert_eq!(shown("Episode 3").await, json!(third));
     assert_eq!(analyzed_as(episodes["Episode 3"]).await, (1024, 2048), "it waits to be analyzed too");
 
-    // Then both are analyzed again.
+    // Then both are analyzed again. The server looks after every scan, but not in
+    // its first 30 s: it is told to here.
     transcoding.store(0, Ordering::SeqCst);
+    app.state.markers.enqueue_all().await;
     let again = credits(&markers(&app, &admin, episodes["Episode 1"], 2).await);
     let later = (LONGER_MS - DURATION_MS) / 1000;
     assert!((again.0 - start - later).abs() <= 1 && again.1 == end + later, "{again:?}, {start} to {end} before");
