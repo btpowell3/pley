@@ -1705,12 +1705,9 @@ pub async fn set_watched(
 
 /// Movies and episodes the user is part way through, a rewatch too, newest
 /// first (not those of titles they took out of Continue Watching).
-/// At most one episode per show — the one played most recently — so a series
-/// with several unfinished episodes doesn't crowd out other titles.
+/// Of a show with several, only the episode its Play starts ([`next_of`]),
+/// else the one played last, so that it doesn't crowd out other titles.
 pub async fn in_progress(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64) -> sqlx::Result<Vec<ItemRow>> {
-    if limit <= 0 {
-        return Ok(Vec::new());
-    }
     let scope = if library_id.is_some() { "AND i.library_id = ?" } else { "" };
     let sql = format!(
         "{SUMMARY_SELECT} WHERE {VISIBLE} AND s.position_ms > 0 AND i.kind IN ('movie', 'episode') {scope}
@@ -1722,19 +1719,39 @@ pub async fn in_progress(db: &Db, user_id: i64, library_id: Option<i64>, limit: 
     if let Some(lib) = library_id {
         q = q.bind(lib);
     }
-    let mut seen_shows: HashSet<i64> = HashSet::new();
-    let mut out = Vec::new();
-    let mut rows = q.fetch(&db.read);
-    while let Some(row) = rows.try_next().await? {
-        if row.grandparent_id.is_some_and(|show| !seen_shows.insert(show)) {
-            continue;
-        }
-        out.push(row);
-        if out.len() as i64 >= limit {
-            break;
+    let mut rows = q.fetch_all(&db.read).await?;
+    let mut left: HashMap<i64, Vec<i64>> = HashMap::new();
+    for row in &rows {
+        if let Some(show) = row.grandparent_id {
+            left.entry(show).or_default().push(row.id);
         }
     }
-    Ok(out)
+    left.retain(|_, ids| ids.len() > 1);
+    if !left.is_empty() {
+        let shows: Vec<i64> = left.keys().copied().collect();
+        let episodes = shows_episodes(db, user_id, &shows).await?;
+        let marked = shows_marked_watched(db, user_id).await?;
+        let kept: HashMap<i64, i64> = left
+            .into_iter()
+            .map(|(show, ids)| {
+                let play = episodes.get(&show).and_then(|e| next_of(e, true, marked.get(&show).copied()));
+                (show, play.filter(|id| ids.contains(id)).unwrap_or(ids[0]))
+            })
+            .collect();
+        rows.retain(|r| r.grandparent_id.and_then(|show| kept.get(&show)).is_none_or(|id| *id == r.id));
+    }
+    rows.truncate(limit.max(0) as usize);
+    Ok(rows)
+}
+
+/// The shows the user marked watched, and when (see [`done_with`]).
+async fn shows_marked_watched(db: &Db, user_id: i64) -> sqlx::Result<HashMap<i64, i64>> {
+    let marked: Vec<(i64, i64)> =
+        sqlx::query_as("SELECT item_id, marked_at FROM shows_marked_watched WHERE user_id = ?")
+            .bind(user_id)
+            .fetch_all(&db.read)
+            .await?;
+    Ok(marked.into_iter().collect())
 }
 
 #[derive(FromRow)]
@@ -1878,13 +1895,7 @@ pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64)
     drop(plays);
     let ids: Vec<i64> = shows.iter().map(|(show, _)| *show).collect();
     let episodes = shows_episodes(db, user_id, &ids).await?;
-    let marked: HashMap<i64, i64> =
-        sqlx::query_as::<_, (i64, i64)>("SELECT item_id, marked_at FROM shows_marked_watched WHERE user_id = ?")
-            .bind(user_id)
-            .fetch_all(&db.read)
-            .await?
-            .into_iter()
-            .collect();
+    let marked = shows_marked_watched(db, user_id).await?;
     let mut out = Vec::new();
     for (show_id, activity) in shows {
         if let Some(next) =

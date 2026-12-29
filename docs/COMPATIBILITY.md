@@ -937,7 +937,7 @@ closes once it ends.
 | Playlist | `Playlist`, each entry with a `PlaylistItemId` of its own |
 | My List | Favorites: movies and shows (`400` for anything else) |
 | Rating | `Likes`: a like is 10 of Pley's 10 points, a dislike 2 |
-| Continue Watching | `Resume` (in progress) and `NextUp` (next episodes), with titles taken out of Continue Watching left out |
+| Continue Watching | `Resume` (in progress, one episode of each show) and `NextUp` (next episodes), with titles taken out of Continue Watching left out |
 | Cast and crew | `People`, and `Person` items |
 
 Jellyfin's grouping of libraries into views isn't offered: apps asking

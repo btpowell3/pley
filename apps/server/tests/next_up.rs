@@ -60,6 +60,23 @@ impl Show {
             .unwrap();
     }
 
+    /// Leaves `title` part way, at `at`.
+    async fn leave(&self, title: &str, at: i64) {
+        self.progress(title, 600_000).await;
+        sqlx::query("UPDATE user_item_state SET last_played_at = ? WHERE item_id = ?")
+            .bind(at)
+            .bind(self.episodes[title])
+            .execute(&self.app.state.db.write)
+            .await
+            .unwrap();
+    }
+
+    /// The titles a list of the Jellyfin-compatible API answers.
+    async fn jellyfin(&self, path: &str) -> Vec<String> {
+        let list = self.app.jf_json(path, &self.token).await;
+        list["Items"].as_array().unwrap().iter().filter_map(|i| i["Name"].as_str()).map(str::to_owned).collect()
+    }
+
     /// Watches `title` again from the start, at `at`.
     async fn rewatch(&self, title: &str, at: i64) {
         self.progress(title, 600_000).await;
@@ -316,4 +333,28 @@ async fn continue_watching_keeps_only_the_latest_unfinished_episode_per_show() {
         s.next_up().await,
         (vec!["A Man Alone".to_owned(), "Stalker".to_owned(), "Solaris".to_owned()], json!("A Man Alone"))
     );
+}
+
+/// Of several episodes left part way, the one that stays is the one the
+/// show's Play starts, though another was played since.
+#[tokio::test]
+async fn of_several_left_part_way_the_one_play_starts_stays() {
+    // The one after the last finished, left before an earlier one.
+    let s = Show::new().await;
+    s.leave("A Man Alone", 1_000).await;
+    s.leave("Emissary", 2_000).await;
+    s.watch("Past Prologue", 3_000).await;
+    assert_eq!(s.next_up().await, (vec!["A Man Alone".to_owned()], json!("A Man Alone")));
+    assert_eq!(s.jellyfin("/UserItems/Resume").await, ["A Man Alone"]);
+    assert_eq!(s.jellyfin("/Shows/NextUp").await, Vec::<String>::new());
+
+    // One not seen yet, left before a scene of a seen one.
+    let s = Show::new().await;
+    s.watch("Emissary", 1_000).await;
+    s.leave("Past Prologue", 2_000).await;
+    s.leave("Emissary", 3_000).await;
+    assert_eq!(s.next_up().await, (vec!["Emissary".to_owned()], json!("Emissary")), "while it is the last played");
+    s.watch("Babel", 4_000).await;
+    assert_eq!(s.next_up().await, (vec!["Past Prologue".to_owned()], json!("Past Prologue")));
+    assert_eq!(s.jellyfin("/UserItems/Resume").await, ["Past Prologue"]);
 }
