@@ -65,15 +65,16 @@ fn fingerprint(req: &FingerprintRequest) -> Fingerprint {
     let count = (req.duration_ms as f64 / item_ms()) as usize;
     let total = (duration_ms(&req.path) as f64 / item_ms()) as usize;
     let theme = theme_at(&req.path);
-    // From the file's name, not its path, which has the test's temporary
-    // folder in it: the same noise every run.
-    let name = std::path::Path::new(&req.path).file_name().unwrap().to_string_lossy();
+    // From the file's stem, not its path (which has the test's temporary folder)
+    // or extension (so two versions of one episode share the same audio).
+    let name = std::path::Path::new(&req.path).file_stem().unwrap().to_string_lossy();
     let own = name.bytes().fold(7u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
+    let shared_credits = !req.path.contains("NoCredits");
     let data = (first..first + count)
         .map(|i| {
             if (theme..theme + THEME_ITEMS).contains(&i) {
                 noise(1_000_000 + (i - theme) as u64)
-            } else if i + CREDITS_ITEMS >= total {
+            } else if shared_credits && i + CREDITS_ITEMS >= total {
                 noise(2_000_000 + (i + CREDITS_ITEMS - total) as u64)
             } else {
                 noise(own.wrapping_mul(1_000_003).wrapping_add(i as u64))
@@ -456,5 +457,39 @@ async fn a_replaced_file_is_analyzed_again_in_each_library_that_has_it() {
     for (&first, before) in firsts.iter().zip(before) {
         let later = summary(&markers(&app, &admin, first, 2).await[1]).1 - before;
         assert!((later - (LONGER_MS - DURATION_MS) / 1000).abs() <= 1, "{later} s later");
+    }
+}
+
+#[tokio::test]
+async fn versions_of_one_episode_are_not_compared_with_each_other() {
+    let (app, _, admin) = world().await;
+    // Two versions (identical audio) of each episode, with a shared theme but
+    // no shared credits. Season 2 has a single episode with two versions.
+    for (s, e) in [(1, 1), (1, 3), (2, 1)] {
+        for ext in ["mkv", "mp4"] {
+            app.media_file(&format!("tv/NoCredits (2020)/Season {s:02}/NoCredits - S{s:02}E{e:02}.{ext}"), 1024);
+        }
+    }
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["NoCredits"];
+    let seasons = app.children(show, &admin).await;
+    let s1 = app.children(seasons["Season 1"], &admin).await;
+    let s2 = app.children(seasons["Season 2"], &admin).await;
+    assert_eq!(
+        app.post(&format!("/api/items/{show}/analyze"), &admin, json!({})).await.status,
+        axum::http::StatusCode::ACCEPTED
+    );
+
+    // Each version of each episode gets its real intro from other episodes, and
+    // NO bogus credits marker from matching against its own other version.
+    for (id, expected_start) in [(s1["Episode 1"], seconds(242)), (s1["Episode 3"], 0), (s2["Episode 1"], seconds(400))]
+    {
+        let found = markers(&app, &admin, id, 2).await;
+        assert_eq!(found.len(), 2, "unexpected markers for item {id}: {found:?}");
+        for marker in &found {
+            let intro = summary(marker);
+            assert_eq!((intro.0.as_str(), intro.3.as_str()), ("intro", "fingerprint"));
+            assert!((intro.1 - expected_start).abs() <= 1, "{intro:?}");
+        }
     }
 }

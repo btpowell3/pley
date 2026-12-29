@@ -329,6 +329,7 @@ pub struct MarkerService {
 #[derive(Debug, Clone)]
 struct EpisodeFile {
     file_id: i64,
+    item_id: i64,
     path: String,
     size: i64,
     mtime: i64,
@@ -362,6 +363,7 @@ impl EpisodeFile {
 #[derive(sqlx::FromRow)]
 struct EpisodeFileRow {
     file_id: i64,
+    item_id: i64,
     path: String,
     size: i64,
     mtime: i64,
@@ -433,6 +435,7 @@ impl EpisodeFileRow {
             && !introdb_owed;
         Some(EpisodeFile {
             file_id: self.file_id,
+            item_id: self.item_id,
             path: self.path,
             size: self.size,
             mtime: self.mtime,
@@ -471,7 +474,7 @@ fn dialogue_subtitles(streams: &[MediaStream]) -> Option<CuesSource> {
 }
 
 const EPISODE_FILES: &str = concat!(
-    "SELECT f.id AS file_id, f.path, f.size, f.mtime, f.duration_ms,
+    "SELECT f.id AS file_id, e.id AS item_id, f.path, f.size, f.mtime, f.duration_ms,
         f.media_info, a.version, a.size AS analyzed_size, a.mtime AS analyzed_mtime, a.fingerprinted,
         a.analyzed_at, a.introdb AS introdb_done, ",
     introdb_episode!(),
@@ -867,7 +870,7 @@ impl MarkerService {
     /// Movies: chapter markers only (there is nothing to compare with).
     async fn movie(&self, item_id: i64) -> anyhow::Result<()> {
         let rows: Vec<EpisodeFileRow> = sqlx::query_as(
-            "SELECT f.id AS file_id, f.path, f.size, f.mtime, f.duration_ms, f.media_info,
+            "SELECT f.id AS file_id, f.item_id, f.path, f.size, f.mtime, f.duration_ms, f.media_info,
                     a.version, a.size AS analyzed_size, a.mtime AS analyzed_mtime, a.fingerprinted
              FROM media_files f LEFT JOIN marker_analysis a ON a.file_id = f.id WHERE f.item_id = ?",
         )
@@ -909,7 +912,7 @@ impl MarkerService {
             None => season.clone(),
         };
         // Single-episode seasons borrow neighbors from the rest of the show.
-        let pool = if season.len() < 2 { whole_show.clone() } else { season.clone() };
+        let pool = if distinct_episodes(&season) < 2 { whole_show.clone() } else { season.clone() };
         // Episodes of other seasons, for what the season shares nothing of.
         let elsewhere: Vec<EpisodeFile> =
             whole_show.into_iter().filter(|f| !season.iter().any(|s| s.file_id == f.file_id)).collect();
@@ -928,7 +931,7 @@ impl MarkerService {
             (0..found.len()).partition(|&i| playing.contains(&found[i].0.file_id));
         // Recorded so files are fingerprinted once Chromaprint becomes available.
         let mut fingerprinted = chromaprint;
-        let compared = chromaprint && pool.len() >= 2;
+        let compared = chromaprint && distinct_episodes(&pool) >= 2;
         if compared {
             *self.status.lock() = Some(AnalysisStatus {
                 item_id: season_id,
@@ -1227,7 +1230,7 @@ impl MarkerService {
         for &(i, kind) in &wanted {
             let target = &found[i].0;
             let Some(pos) = pool.iter().position(|p| p.file_id == target.file_id) else { continue };
-            let others = neighbours(pos, pool.len());
+            let others = neighbours(pool, pos);
             for &p in std::iter::once(&pos).chain(&others) {
                 if !needed.contains(&(p, kind)) {
                     needed.push((p, kind));
@@ -1246,10 +1249,15 @@ impl MarkerService {
             let others: Vec<&Fp> = others.iter().filter_map(|o| fps.get(&(*o, kind))).collect();
             let mut marker = detect_one(own, &others, kind, target.duration_ms);
             if marker.is_none() {
-                // Other seasons, as far as they are fingerprinted already.
+                // Other seasons, as far as they are fingerprinted already
+                // (at most one file per distinct episode).
+                let mut seen = HashSet::from([target.item_id]);
                 let cached: Vec<Fp> = elsewhere
                     .iter()
-                    .filter_map(|f| read_cached(&self.cache_path(f, window(kind, f.duration_ms))))
+                    .filter_map(|f| {
+                        let fp = read_cached(&self.cache_path(f, window(kind, f.duration_ms)))?;
+                        seen.insert(f.item_id).then_some(fp)
+                    })
                     .take(OTHER_SEASONS)
                     .collect();
                 marker = detect_one(own, &cached.iter().collect::<Vec<_>>(), kind, target.duration_ms);
@@ -1597,12 +1605,29 @@ fn window(kind: MarkerKind, duration_ms: i64) -> (i64, i64) {
     }
 }
 
-/// Up to [`NEIGHBORS`] other positions in a list of `len`, nearest first.
-fn neighbours(pos: usize, len: usize) -> Vec<usize> {
-    nearest(pos, len, NEIGHBORS)
+/// Distinct episodes represented in `files` (one episode may have several
+/// versions).
+fn distinct_episodes(files: &[EpisodeFile]) -> usize {
+    files.iter().map(|f| f.item_id).collect::<HashSet<_>>().len()
+}
+
+/// Up to [`NEIGHBORS`] other episodes in `pool`, nearest first: never another
+/// file of the same episode, and at most one file per neighbor episode.
+fn neighbours(pool: &[EpisodeFile], pos: usize) -> Vec<usize> {
+    let mut seen = HashSet::from([pool[pos].item_id]);
+    let mut out = Vec::new();
+    for d in 1..pool.len() {
+        for p in [pos.checked_sub(d), pos.checked_add(d).filter(|p| *p < pool.len())].into_iter().flatten() {
+            if out.len() < NEIGHBORS && seen.insert(pool[p].item_id) {
+                out.push(p);
+            }
+        }
+    }
+    out
 }
 
 /// Up to `count` other positions in a list of `len`, nearest first.
+#[cfg(test)]
 fn nearest(pos: usize, len: usize, count: usize) -> Vec<usize> {
     let mut out = Vec::new();
     for d in 1..len {
@@ -1697,8 +1722,11 @@ fn odd_intros(found: &[(EpisodeFile, Vec<Found>)]) -> (i64, Vec<(usize, Vec<usiz
         _ => false,
     };
     let odd = intros.iter().filter(odd).map(|&(at, ..)| {
-        let mut peers = whole.clone();
+        let own = found[at].0.item_id;
+        let mut peers: Vec<usize> = whole.iter().copied().filter(|&p| found[p].0.item_id != own).collect();
         peers.sort_by_key(|peer| peer.abs_diff(at));
+        let mut seen = HashSet::new();
+        peers.retain(|&p| seen.insert(found[p].0.item_id));
         peers.truncate(INTRO_PEERS);
         (at, peers)
     });
@@ -2696,6 +2724,7 @@ mod tests {
     fn episode_file(episode: i64, duration_ms: i64) -> EpisodeFile {
         EpisodeFile {
             file_id: 0,
+            item_id: episode,
             path: String::new(),
             size: 0,
             mtime: 0,
@@ -2791,10 +2820,18 @@ mod tests {
         assert_eq!(window(MarkerKind::Intro, 3_600_000), (0, 600_000));
         assert_eq!(window(MarkerKind::Credits, 300_000), (195_000, 105_000));
         assert_eq!(window(MarkerKind::Credits, 3_600_000), (3_120_000, 480_000));
+        let pool = |ids: &[i64]| ids.iter().map(|&id| episode_file(id, 300_000)).collect::<Vec<_>>();
         assert_eq!(nearest(0, 6, 4), vec![1, 2, 3, 4]);
         assert_eq!(nearest(3, 6, 4), vec![2, 4, 1, 5]);
-        assert_eq!(neighbours(1, 2), vec![0]);
-        assert_eq!(neighbours(3, 12), vec![2, 4, 1, 5, 0, 6, 7, 8]);
+        assert_eq!(neighbours(&pool(&[1, 2]), 1), vec![0]);
+        assert_eq!(neighbours(&pool(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), 3), vec![2, 4, 1, 5, 0, 6, 7, 8]);
+        // Multiple files (versions) of the same episode never match each other,
+        // and each neighbor episode is compared at most once.
+        let versions = pool(&[1, 1, 2, 2, 3, 3, 4, 4]);
+        assert_eq!(neighbours(&versions, 0), vec![2, 4, 6]);
+        assert_eq!(neighbours(&versions, 1), vec![2, 4, 6]);
+        assert_eq!(neighbours(&versions, 2), vec![1, 4, 6]);
+        assert_eq!(neighbours(&pool(&[1, 1]), 0), Vec::<usize>::new());
     }
 
     /// Key frames 4 s apart from `from_s` to `to_s`, each as `kind` says.
