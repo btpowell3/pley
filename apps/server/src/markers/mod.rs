@@ -22,7 +22,9 @@
 //!    version, so an episode added later is only compared against cached
 //!    data. Each episode is compared with the 8 nearest of its season, then (a
 //!    premiere with an intro of its own, a short season) with episodes of the
-//!    show's other seasons already fingerprinted. Intros of the other two
+//!    show's other seasons already fingerprinted: with each version they have,
+//!    as a dub may have songs of its own, but never with its own other
+//!    versions, which share all of its audio. Intros of the other two
 //!    that aren't as long as the season's are compared with those
 //!    ([`MarkerService::fit_intros`]): some stop before the opening does, and
 //!    some take part of a scene along.
@@ -912,7 +914,8 @@ impl MarkerService {
             None => season.clone(),
         };
         // Single-episode seasons borrow neighbors from the rest of the show.
-        let pool = if distinct_episodes(&season) < 2 { whole_show.clone() } else { season.clone() };
+        let alone = season.iter().all(|f| f.item_id == season[0].item_id);
+        let pool = if alone { whole_show.clone() } else { season.clone() };
         // Episodes of other seasons, for what the season shares nothing of.
         let elsewhere: Vec<EpisodeFile> =
             whole_show.into_iter().filter(|f| !season.iter().any(|s| s.file_id == f.file_id)).collect();
@@ -931,8 +934,7 @@ impl MarkerService {
             (0..found.len()).partition(|&i| playing.contains(&found[i].0.file_id));
         // Recorded so files are fingerprinted once Chromaprint becomes available.
         let mut fingerprinted = chromaprint;
-        let compared = chromaprint && distinct_episodes(&pool) >= 2;
-        if compared {
+        if chromaprint {
             *self.status.lock() = Some(AnalysisStatus {
                 item_id: season_id,
                 title: title.clone().unwrap_or_default(),
@@ -956,7 +958,7 @@ impl MarkerService {
             self.postpone(why, season_id, force, watched);
             return Ok(());
         }
-        if compared {
+        if chromaprint {
             for targets in [first, rest] {
                 if targets.is_empty() {
                     continue;
@@ -1226,12 +1228,15 @@ impl MarkerService {
             .collect();
         // Which fingerprints are needed: the targets and their neighbors.
         let mut needed: Vec<(usize, MarkerKind)> = Vec::new();
-        let mut plans: Vec<(usize, MarkerKind, usize, Vec<usize>)> = Vec::new();
+        let mut plans: Vec<(usize, MarkerKind, usize, Vec<Range<usize>>)> = Vec::new();
+        let episodes = by_episode(pool);
         for &(i, kind) in &wanted {
             let target = &found[i].0;
             let Some(pos) = pool.iter().position(|p| p.file_id == target.file_id) else { continue };
-            let others = neighbours(pool, pos);
-            for &p in std::iter::once(&pos).chain(&others) {
+            let others = neighbours(&episodes, pos);
+            // The show's only episode has nothing to be compared with.
+            let own = (!others.is_empty()).then_some(pos);
+            for p in own.into_iter().chain(others.iter().cloned().flatten()) {
                 if !needed.contains(&(p, kind)) {
                     needed.push((p, kind));
                 }
@@ -1245,22 +1250,24 @@ impl MarkerService {
         let fps = self.fingerprints(pool, &needed, watched).await?;
         for (i, kind, pos, others) in plans {
             let target = found[i].0.clone();
-            let Some(own) = fps.get(&(pos, kind)) else { continue };
-            let others: Vec<&Fp> = others.iter().filter_map(|o| fps.get(&(*o, kind))).collect();
-            let mut marker = detect_one(own, &others, kind, target.duration_ms);
-            if marker.is_none() {
-                // Other seasons, as far as they are fingerprinted already
-                // (at most one file per distinct episode).
-                let mut seen = HashSet::from([target.item_id]);
-                let cached: Vec<Fp> = elsewhere
-                    .iter()
-                    .filter_map(|f| {
-                        let fp = read_cached(&self.cache_path(f, window(kind, f.duration_ms)))?;
-                        seen.insert(f.item_id).then_some(fp)
+            let own = fps.get(&(pos, kind));
+            if own.is_none() && !others.is_empty() {
+                continue;
+            }
+            let others = others.into_iter().map(|versions| versions.filter_map(|p| fps.get(&(p, kind))));
+            let mut marker = own.and_then(|own| detect_one(own, others, kind, target.duration_ms));
+            if let (Some(own), None) = (own, &marker) {
+                // Other seasons, as far as they are fingerprinted already.
+                let cached: Vec<Vec<Fp>> = by_episode(elsewhere)
+                    .into_iter()
+                    .map(|versions| {
+                        let read = |f: &EpisodeFile| read_cached(&self.cache_path(f, window(kind, f.duration_ms)));
+                        elsewhere[versions].iter().filter_map(read).collect::<Vec<_>>()
                     })
+                    .filter(|versions| !versions.is_empty())
                     .take(OTHER_SEASONS)
                     .collect();
-                marker = detect_one(own, &cached.iter().collect::<Vec<_>>(), kind, target.duration_ms);
+                marker = detect_one(own, &cached, kind, target.duration_ms);
             }
             if kind == MarkerKind::Credits && marker.as_ref().is_none_or(|m| m.end_ms < target.duration_ms) {
                 // Shared audio that stops before the end of the file is
@@ -1287,15 +1294,19 @@ impl MarkerService {
         let (whole_ms, odd) = odd_intros(found);
         for (at, peers) in odd {
             let Some(own) = self.opening(&found[at], whole_ms, watched).await? else { continue };
-            let mut others = Vec::new();
-            for peer in peers {
-                others.extend(self.opening(&found[peer], whole_ms, watched).await?);
+            let mut others: Vec<Vec<Fp>> = Vec::new();
+            for versions in peers {
+                let mut read = Vec::new();
+                for peer in versions {
+                    read.extend(self.opening(&found[peer], whole_ms, watched).await?);
+                }
+                others.push(read);
             }
             // None could be read: that says nothing about it.
-            if others.is_empty() {
+            if others.iter().all(Vec::is_empty) {
                 continue;
             }
-            let shared: Vec<_> = others.iter().filter_map(|o| shared_segment(&own, o, MarkerKind::Intro)).collect();
+            let shared: Vec<_> = others.iter().filter_map(|o| shared_with(&own, o, MarkerKind::Intro)).collect();
             let (file, markers) = &mut found[at];
             if let Some(i) = markers.iter().position(|m| m.kind == MarkerKind::Intro) {
                 let fitted = fit_intro(markers.remove(i), consensus(&shared), whole_ms, file.duration_ms);
@@ -1339,7 +1350,8 @@ impl MarkerService {
 
     async fn episode_files(&self, filter: &str, id: i64, chromaprint: bool) -> sqlx::Result<Vec<EpisodeFile>> {
         let rows: Vec<EpisodeFileRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "{EPISODE_FILES} WHERE {filter} AND e.kind = 'episode' ORDER BY COALESCE(s.idx, 0), COALESCE(e.idx, 0), f.id"
+            "{EPISODE_FILES} WHERE {filter} AND e.kind = 'episode'
+             ORDER BY COALESCE(s.idx, 0), COALESCE(e.idx, 0), e.id, f.id"
         )))
         .bind(id)
         .fetch_all(&self.db.read)
@@ -1605,29 +1617,29 @@ fn window(kind: MarkerKind, duration_ms: i64) -> (i64, i64) {
     }
 }
 
-/// Distinct episodes represented in `files` (one episode may have several
-/// versions).
-fn distinct_episodes(files: &[EpisodeFile]) -> usize {
-    files.iter().map(|f| f.item_id).collect::<HashSet<_>>().len()
+/// Where each episode's files are in `files`, which has an episode's versions
+/// one after the other ([`MarkerService::episode_files`]).
+fn by_episode(files: &[EpisodeFile]) -> Vec<Range<usize>> {
+    let mut end = 0;
+    let versions = files.chunk_by(|a, b| a.item_id == b.item_id);
+    versions
+        .map(|versions| {
+            let start = end;
+            end += versions.len();
+            start..end
+        })
+        .collect()
 }
 
-/// Up to [`NEIGHBORS`] other episodes in `pool`, nearest first: never another
-/// file of the same episode, and at most one file per neighbor episode.
-fn neighbours(pool: &[EpisodeFile], pos: usize) -> Vec<usize> {
-    let mut seen = HashSet::from([pool[pos].item_id]);
-    let mut out = Vec::new();
-    for d in 1..pool.len() {
-        for p in [pos.checked_sub(d), pos.checked_add(d).filter(|p| *p < pool.len())].into_iter().flatten() {
-            if out.len() < NEIGHBORS && seen.insert(pool[p].item_id) {
-                out.push(p);
-            }
-        }
-    }
-    out
+/// Up to [`NEIGHBORS`] other `episodes` ([`by_episode`]) than the one with the
+/// file at `pos`, nearest first. Not its own other versions: they share all of
+/// its audio, not only an intro and credits.
+fn neighbours(episodes: &[Range<usize>], pos: usize) -> Vec<Range<usize>> {
+    let Some(own) = episodes.iter().position(|versions| versions.contains(&pos)) else { return Vec::new() };
+    nearest(own, episodes.len(), NEIGHBORS).into_iter().map(|at| episodes[at].clone()).collect()
 }
 
 /// Up to `count` other positions in a list of `len`, nearest first.
-#[cfg(test)]
 fn nearest(pos: usize, len: usize, count: usize) -> Vec<usize> {
     let mut out = Vec::new();
     for d in 1..len {
@@ -1640,10 +1652,22 @@ fn nearest(pos: usize, len: usize, count: usize) -> Vec<usize> {
     out
 }
 
-/// An episode's marker of `kind` from its fingerprint and its neighbors'.
-fn detect_one(own: &Fp, others: &[&Fp], kind: MarkerKind, duration_ms: i64) -> Option<Found> {
-    let candidates: Vec<(i64, i64)> = others.iter().filter_map(|other| shared_segment(own, other, kind)).collect();
+/// An episode's marker of `kind` from its fingerprint and other episodes',
+/// each by its versions'.
+fn detect_one<'a>(
+    own: &Fp,
+    others: impl IntoIterator<Item: IntoIterator<Item = &'a Fp>>,
+    kind: MarkerKind,
+    duration_ms: i64,
+) -> Option<Found> {
+    let candidates: Vec<_> = others.into_iter().filter_map(|versions| shared_with(own, versions, kind)).collect();
     finalize(consensus(&candidates), kind, duration_ms)
+}
+
+/// The segment of `own` that another episode shares, by the version of it that
+/// shares the most: another's audio may be a dub's.
+fn shared_with<'a>(own: &Fp, versions: impl IntoIterator<Item = &'a Fp>, kind: MarkerKind) -> Option<(i64, i64)> {
+    versions.into_iter().filter_map(|other| shared_segment(own, other, kind)).max_by_key(|(start, end)| end - start)
 }
 
 /// The segment of `own` (in ms within its file) that `other` shares.
@@ -1696,12 +1720,16 @@ fn finalize(range: Option<(i64, i64)>, kind: MarkerKind, duration_ms: i64) -> Op
     (end - start >= MARKER_MIN_MS).then_some(Found { kind, start_ms: start, end_ms: end, source: "fingerprint" })
 }
 
+/// An intro's place in the season, and those of the episodes to compare it with,
+/// each by its versions.
+type OddIntro = (usize, Vec<Vec<usize>>);
+
 /// The intros that may not be just the opening, by their places in `found`:
 /// chapters' and TheIntroDB's [`INTRO_ODD_MS`] or more shorter than
 /// [`INTRODB_COPIES`] or more episodes agree on, and TheIntroDB's as much
-/// longer (chapters are the file's own). Each with the nearest episodes that
-/// agree, to compare it with; and how long those are.
-fn odd_intros(found: &[(EpisodeFile, Vec<Found>)]) -> (i64, Vec<(usize, Vec<usize>)>) {
+/// longer (chapters are the file's own). Each with the nearest other episodes
+/// that agree, by their versions, to compare it with; and how long those are.
+fn odd_intros(found: &[(EpisodeFile, Vec<Found>)]) -> (i64, Vec<OddIntro>) {
     let intros: Vec<(usize, i64, &str)> = found
         .iter()
         .enumerate()
@@ -1722,11 +1750,10 @@ fn odd_intros(found: &[(EpisodeFile, Vec<Found>)]) -> (i64, Vec<(usize, Vec<usiz
         _ => false,
     };
     let odd = intros.iter().filter(odd).map(|&(at, ..)| {
-        let own = found[at].0.item_id;
-        let mut peers: Vec<usize> = whole.iter().copied().filter(|&p| found[p].0.item_id != own).collect();
-        peers.sort_by_key(|peer| peer.abs_diff(at));
-        let mut seen = HashSet::new();
-        peers.retain(|&p| seen.insert(found[p].0.item_id));
+        let episode = |i: usize| found[i].0.item_id;
+        let versions = whole.chunk_by(|&a, &b| episode(a) == episode(b));
+        let mut peers: Vec<Vec<usize>> = versions.filter(|v| episode(v[0]) != episode(at)).map(<[_]>::to_vec).collect();
+        peers.sort_by_key(|versions| versions.iter().map(|peer| peer.abs_diff(at)).min());
         peers.truncate(INTRO_PEERS);
         (at, peers)
     });
@@ -2755,7 +2782,11 @@ mod tests {
         // Each with the nearest whole ones.
         let (whole_ms, found) = odd_intros(&season);
         assert_eq!(whole_ms, 92_700);
-        assert_eq!(found, [(2, vec![1, 3, 0]), (5, vec![6, 3, 1])]);
+        assert_eq!(found, [(2, vec![vec![1], vec![3], vec![0]]), (5, vec![vec![6], vec![3], vec![1]])]);
+        // By every version of theirs, and none of its own.
+        let versions =
+            [whole(1), whole(1), whole(2), short(2, "introdb"), whole(3), whole(3), whole(4), whole(5), whole(5)];
+        assert_eq!(odd_intros(&versions).1, [(3, vec![vec![4, 5], vec![0, 1], vec![6]])]);
         // Shared audio settled its own already; a little shorter or longer is
         // the same.
         let compared = |last| odd_intros(&[whole(1), whole(2), whole(3), last]).1.len();
@@ -2820,18 +2851,19 @@ mod tests {
         assert_eq!(window(MarkerKind::Intro, 3_600_000), (0, 600_000));
         assert_eq!(window(MarkerKind::Credits, 300_000), (195_000, 105_000));
         assert_eq!(window(MarkerKind::Credits, 3_600_000), (3_120_000, 480_000));
-        let pool = |ids: &[i64]| ids.iter().map(|&id| episode_file(id, 300_000)).collect::<Vec<_>>();
         assert_eq!(nearest(0, 6, 4), vec![1, 2, 3, 4]);
         assert_eq!(nearest(3, 6, 4), vec![2, 4, 1, 5]);
-        assert_eq!(neighbours(&pool(&[1, 2]), 1), vec![0]);
-        assert_eq!(neighbours(&pool(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), 3), vec![2, 4, 1, 5, 0, 6, 7, 8]);
-        // Multiple files (versions) of the same episode never match each other,
-        // and each neighbor episode is compared at most once.
-        let versions = pool(&[1, 1, 2, 2, 3, 3, 4, 4]);
-        assert_eq!(neighbours(&versions, 0), vec![2, 4, 6]);
-        assert_eq!(neighbours(&versions, 1), vec![2, 4, 6]);
-        assert_eq!(neighbours(&versions, 2), vec![1, 4, 6]);
-        assert_eq!(neighbours(&pool(&[1, 1]), 0), Vec::<usize>::new());
+        // The nearest episodes with every version they have, and none of its own.
+        let near = |ids: &[i64], pos| {
+            let files: Vec<_> = ids.iter().map(|&id| episode_file(id, 300_000)).collect();
+            neighbours(&by_episode(&files), pos)
+        };
+        assert_eq!(near(&[1, 2], 1), [0..1]);
+        assert_eq!(near(&[1, 1, 2, 3, 3, 3], 1), [2..3, 3..6]);
+        assert_eq!(near(&[1, 1, 2, 3, 3, 3], 2), [0..2, 3..6]);
+        assert!(near(&[1, 1], 0).is_empty());
+        let twice: Vec<i64> = (0..24).map(|file| file / 2).collect();
+        assert_eq!(near(&twice, 7), [4..6, 8..10, 2..4, 10..12, 0..2, 12..14, 14..16, 16..18]);
     }
 
     /// Key frames 4 s apart from `from_s` to `to_s`, each as `kind` says.

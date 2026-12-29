@@ -3596,8 +3596,10 @@ Markers come from four sources, in the order they are asked:
    An intro is audio of 12 s to 3 minutes near the start that the nearest
    episodes of the season share (up to eight are compared; for a season with
    nothing shared, up to six of the show's other seasons). Credits are
-   shared audio near the end. Fingerprints are cached per file version, so a
-   new episode needs only its own.
+   shared audio near the end. An episode is compared with every version of
+   those, since a dub may have songs of its own, but never with its own other
+   versions, which share all of its audio. Fingerprints are cached per file
+   version, so a new episode needs only its own.
 4. **Key frames** (`source: "frames"`), for credits no other episode shares:
    the last stretch of at least 15 s that is mostly text on black, in the
    last 35 % (at most 8 minutes), ending less than 2 minutes before the end

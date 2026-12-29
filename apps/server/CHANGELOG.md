@@ -11,9 +11,8 @@ describes how they are made.
 
 ### Fixed
 
-- Episodes with more than one version no longer match against their own other
-  copy during intro and credits detection, which could mark the last third of an
-  episode as credits.
+- Skip Credits and Up Next no longer come minutes early in episodes with more
+  than one version. Pley checks those episodes again after the update.
 
 ## [0.2.0] - 2026-12-29
 

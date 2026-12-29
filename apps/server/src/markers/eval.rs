@@ -242,7 +242,7 @@ fn evaluate() {
                         .into_iter()
                         .filter_map(|o| season[o].fp[k].as_ref())
                         .collect();
-                    let mut found = detect_one(own, &others, kind, episode.duration_ms);
+                    let mut found = detect_one(own, others.into_iter().map(|fp| [fp]), kind, episode.duration_ms);
                     if found.is_none() && variant.other_seasons > 0 {
                         let elsewhere: Vec<&Fp> = shows
                             .get(&episode.show)
@@ -252,7 +252,7 @@ fn evaluate() {
                             .filter_map(|e| e.fp[k].as_ref())
                             .take(variant.other_seasons)
                             .collect();
-                        found = detect_one(own, &elsewhere, kind, episode.duration_ms);
+                        found = detect_one(own, elsewhere.into_iter().map(|fp| [fp]), kind, episode.duration_ms);
                     }
                     score.episodes += 1;
                     if let Some(f) = &found {

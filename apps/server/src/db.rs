@@ -408,6 +408,76 @@ mod tests {
         db.close().await;
     }
 
+    /// What an episode's versions got from being compared with each other goes
+    /// (0102), and nothing else.
+    #[tokio::test]
+    async fn markers_of_versions_compared_with_each_other_go() {
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let older = dir.path().join("older");
+        std::fs::create_dir(&older).unwrap();
+        for entry in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/migrations")).unwrap().flatten() {
+            if entry.file_name().to_string_lossy().as_ref() < "0102" {
+                std::fs::copy(entry.path(), older.join(entry.file_name())).unwrap();
+            }
+        }
+        let options = SqliteConnectOptions::new().filename(&path).create_if_missing(true).foreign_keys(true);
+        let pool = SqlitePool::connect_with(options).await.unwrap();
+        Migrator::new(older.as_path()).await.unwrap().run(&pool).await.unwrap();
+        // Episodes 1 (two versions), 2 (one was deleted), 3 (never had two) and 4 (two of four minutes), and a movie.
+        for sql in [
+            "INSERT INTO libraries (id, name, kind, created_at) VALUES (1, 'All', 'shows', 0)",
+            "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
+             VALUES (1, 1, 'episode', 'a', 'A', 'a', 0, 0), (2, 1, 'episode', 'b', 'B', 'b', 0, 0),
+                    (3, 1, 'episode', 'c', 'C', 'c', 0, 0), (4, 1, 'episode', 'd', 'D', 'd', 0, 0),
+                    (5, 1, 'movie', 'e', 'E', 'e', 0, 0)",
+            "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, duration_ms, added_at, updated_at)
+             VALUES (10, 1, 1, 'a.mkv', 1, 1, 420000, 0, 0), (11, 1, 1, 'a.mp4', 1, 1, 420000, 0, 0),
+                    (20, 2, 1, 'b.mkv', 1, 1, 3600000, 0, 0), (30, 3, 1, 'c.mkv', 1, 1, 420000, 0, 0),
+                    (40, 4, 1, 'd.mkv', 1, 1, 240000, 0, 0), (41, 4, 1, 'd.mp4', 1, 1, 240000, 0, 0),
+                    (50, 5, 1, 'e.mkv', 1, 1, 420000, 0, 0), (51, 5, 1, 'e.mp4', 1, 1, 420000, 0, 0)",
+            "INSERT INTO marker_analysis (file_id, version, size, mtime, analyzed_at)
+             SELECT id, 3, 1, 1, 0 FROM media_files",
+            "INSERT INTO markers (file_id, kind, start_ms, end_ms, source, created_at)
+             VALUES (10, 'intro', 5000, 35000, 'fingerprint', 0), (10, 'credits', 274000, 420000, 'fingerprint', 0),
+                    (11, 'intro', 0, 30000, 'fingerprint', 0), (11, 'credits', 390000, 420000, 'chapter', 0),
+                    (20, 'intro', 0, 90000, 'fingerprint', 0), (20, 'credits', 3121200, 3600000, 'fingerprint', 0),
+                    (30, 'intro', 0, 30000, 'fingerprint', 0), (30, 'credits', 390000, 420000, 'fingerprint', 0),
+                    (40, 'intro', 0, 120000, 'fingerprint', 0), (41, 'intro', 0, 20000, 'fingerprint', 0),
+                    (50, 'credits', 274000, 420000, 'chapter', 0)",
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        let left: Vec<(i64, String)> = sqlx::query_as("SELECT file_id, kind FROM markers ORDER BY file_id, kind DESC")
+            .fetch_all(&db.read)
+            .await
+            .unwrap();
+        let left: Vec<(i64, &str)> = left.iter().map(|(file, kind)| (*file, kind.as_str())).collect();
+        assert_eq!(
+            left,
+            [
+                (10, "intro"),
+                (11, "intro"),
+                (11, "credits"),
+                (20, "intro"),
+                (30, "intro"),
+                (30, "credits"),
+                (41, "intro"),
+                (50, "credits")
+            ]
+        );
+        let again: Vec<i64> =
+            sqlx::query_scalar("SELECT file_id FROM marker_analysis WHERE version = 0 ORDER BY file_id")
+                .fetch_all(&db.read)
+                .await
+                .unwrap();
+        assert_eq!(again, [10, 11, 20, 40, 41]);
+        db.close().await;
+    }
+
     #[tokio::test]
     async fn databases_are_backed_up_before_an_upgrade_and_only_then() {
         let dir = crate::testing::tempdir();
