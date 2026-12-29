@@ -27,7 +27,7 @@ import { mediaFacts } from "../../format/media-info";
 import { currentLanguage, t } from "../../i18n";
 import { writeDate } from "../../i18n/dates";
 import { mayAsk } from "../../requests";
-import { audioStreams, chooseFile, subtitleStreams, withTracks } from "../../player/plan";
+import { audioStreams, chooseFile, subtitleStreams, withTracks, withVersion } from "../../player/plan";
 import { useUi } from "../context";
 import { artCandidates } from "../kit/art";
 import { Backdrop, useRested } from "../kit/backdrop";
@@ -104,9 +104,11 @@ export function versionShort(file: MediaFile, n: number): string {
 /**
  * The version a page shows (its badges, tracks and Version pick): the one
  * picked (a track picks its version too), else the one the player picks
- * without a pick, as for Home's Play, else the first while the TV's
- * capabilities aren't known. Play names it only when one was picked, of
- * several: otherwise the player picks it.
+ * without a pick, as for Home's Play (the profile's earlier pick or the
+ * movie's default, or a copy of its cut that plays better here), else the
+ * preferred one or the first while the TV's capabilities aren't known.
+ * Play names it only when one was picked, of several: otherwise the player
+ * picks it.
  */
 export function pageVersion(item: ItemDetail, picked: number | null, caps: ClientCaps | null): { file: MediaFile | null; fileId: number | null } {
   const file = chooseFile(item, picked, caps);
@@ -283,6 +285,13 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
   const caps = app.probed.value?.caps ?? null;
   const version = useMemo(() => pageVersion(item, fileId, caps), [item, fileId, caps]);
   const file = version.file;
+  // A version picked in a Version list is kept for the profile, and played without a pick
+  // from then on, here and in its other apps; a track picked keeps its version on this page only.
+  const pickVersion = (f: MediaFile) => {
+    setFileId(f.id);
+    app.tracksChanged(withVersion(item, f.id));
+    ui.api.setVersion(item.id, f.id).catch((e) => ui.toast(sentence(errorMessage(e)), true));
+  };
   const [panel, setPanel] = useState<PanelKind>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [section, setSection] = useState<string>((entry.state.section as string | undefined) ?? "hero");
@@ -512,7 +521,7 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
       )),
     );
   }
-  const details = <Details item={item} file={file} onVersion={(f) => setFileId(f.id)} />;
+  const details = <Details item={item} file={file} onVersion={pickVersion} />;
   sections.push({
     key: "details",
     height: 600,
@@ -591,7 +600,7 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
       )}
       <SectionPage sections={sections} clipAbove={clip} extraShift={readOn} focusedKey={section} />
       <div class="rail-fade" />
-      {panel === "tracks" && file && <TracksPanel item={item} file={file} files={item.files} onVersion={(f) => setFileId(f.id)} onClose={() => setPanel(null)} onSaved={p.reload} />}
+      {panel === "tracks" && file && <TracksPanel item={item} file={file} files={item.files} onVersion={(f) => setFileId(f.id)} onPickVersion={pickVersion} onClose={() => setPanel(null)} onSaved={p.reload} />}
       {panel === "more" && (
         <MorePanel
           item={item}
@@ -884,6 +893,11 @@ function SeasonTabs(p: { seasons: ItemSummary[]; shown: number | null; onFocus: 
   );
 }
 
+/** "Default" beside the movie's default version in a Version list. */
+function defaultTag(item: ItemDetail, f: MediaFile) {
+  return item.default_file_id === f.id ? <span class="panel-value t-caption">{t("browse.item.defaultVersion")}</span> : undefined;
+}
+
 /** Details (TvDetails): the facts, the versions to pick from, and every file's media info. */
 function Details(p: { item: ItemDetail; file: MediaFile | null; onVersion: (f: MediaFile) => void }) {
   const item = p.item;
@@ -923,7 +937,14 @@ function Details(p: { item: ItemDetail; file: MediaFile | null; onVersion: (f: M
           </div>
           <G kind="col" style="margin-top:8px">
             {item.files.map((f) => (
-              <PanelRow key={f.id} fid={`version/${f.id}`} label={versionLong(f) || t("browse.item.version")} checked={p.file?.id === f.id} onSelect={() => p.onVersion(f)} />
+              <PanelRow
+                key={f.id}
+                fid={`version/${f.id}`}
+                label={versionLong(f) || t("browse.item.version")}
+                trailing={defaultTag(item, f)}
+                checked={p.file?.id === f.id}
+                onSelect={() => p.onVersion(f)}
+              />
             ))}
           </G>
           <MediaInfo item={item} />
@@ -987,7 +1008,10 @@ interface TracksProps {
   item: ItemDetail;
   file: MediaFile;
   files: MediaFile[];
+  /** Shows `f`, as a track picked for it does. */
   onVersion: (f: MediaFile) => void;
+  /** `f` picked in the Version list: kept for the profile. */
+  onPickVersion: (f: MediaFile) => void;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -1029,7 +1053,14 @@ function TrackRows(p: TracksProps) {
         <>
           <PanelHeading>{t("browse.item.version")}</PanelHeading>
           {p.files.map((f, i) => (
-            <PanelRow key={f.id} label={versionShort(f, i + 1)} checked={f.id === p.file.id} initial={firstChecked === "version" && f.id === p.file.id} onSelect={() => p.onVersion(f)} />
+            <PanelRow
+              key={f.id}
+              label={versionShort(f, i + 1)}
+              trailing={defaultTag(p.item, f)}
+              checked={f.id === p.file.id}
+              initial={firstChecked === "version" && f.id === p.file.id}
+              onSelect={() => p.onPickVersion(f)}
+            />
           ))}
         </>
       )}

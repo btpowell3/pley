@@ -21,6 +21,7 @@ import app.pley.android.model.PlaylistPatch
 import app.pley.android.model.ProgressReport
 import app.pley.android.model.RatingRequest
 import app.pley.android.model.StreamChoice
+import app.pley.android.model.VersionChoice
 import app.pley.android.testing.network.FakePleyApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -94,6 +95,7 @@ class FakePleyApiTest {
         api.markWatched(101)
         api.markUnwatched(101)
         api.setStreams(101, StreamChoice(audioIndex = 1))
+        api.setVersion(101, VersionChoice(602))
         api.setRating(101, RatingRequest(8.0))
         api.deleteHistoryEntry(1)
         assertEquals(listOf(201L, 104L), api.watchlist().items.map { it.id })

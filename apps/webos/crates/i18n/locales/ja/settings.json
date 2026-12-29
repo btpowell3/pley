@@ -74,7 +74,9 @@
     "autoplay": "次のエピソードを自動再生",
     "autoplayHint": "10秒のカウントダウン後",
     "details": "再生の詳細",
-    "detailsHint": "動画の再生方法（ダイレクト、リマックス、トランスコード）を動画の上に表示"
+    "detailsHint": "動画の再生方法（ダイレクト、リマックス、トランスコード）を動画の上に表示",
+    "ownPlayer": "Dolby Vision FELとTrueHD",
+    "ownPlayerHint": "試験的な機能です。TrueHDにはeARCと、デジタル音声出力のPass Through設定が必要です。WOW Orchestraはオフにしてください"
   },
   "audio": {
     "intro": "Dolby Digital、Dolby Digital Plus、Atmosは常にパススルーされます。レシーバーが対応していれば以下をオンにしてください。オフの場合はPleyが変換します。",

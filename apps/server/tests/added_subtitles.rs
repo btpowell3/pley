@@ -280,6 +280,48 @@ async fn uploaded_subtitles_are_kept_in_the_data_folder_and_listed_as_the_files_
     assert!(meta.contains(&format!("/Videos/{item}/{source}/Subtitles/9001/Stream.")), "{meta}");
 }
 
+/// Subtitles added without naming a file go to the version the user
+/// picked last, else the first; from a Jellyfin app too, which lists that
+/// version first.
+#[tokio::test]
+async fn subtitles_added_without_a_file_go_to_the_version_picked() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    app.media_file("pairs/Pair (2018)/Pair (2018) {edition-Theatrical}.mkv", 4000);
+    app.media_file("pairs/Pair (2018)/Pair (2018) {edition-Final Cut}.mkv", 4500);
+    let library = app.library(admin, "Pairs", "movies", "pairs").await;
+    let pair = app.ids(library, admin).await["Pair"];
+    let files: Vec<i64> = sqlx::query_scalar("SELECT id FROM media_files WHERE item_id = ? ORDER BY id")
+        .bind(pair)
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    let srt = b"1\n00:00:01,000 --> 00:00:02,000\nHi\n";
+    let parts: &[(&str, Option<&str>, &[u8])] = &[("file", Some("pair.srt"), srt), ("language", None, b"en")];
+    let added_to = async |file: i64| -> i64 {
+        sqlx::query_scalar("SELECT COUNT(*) FROM added_subtitles WHERE file_id = ?")
+            .bind(file)
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap()
+    };
+    // The second, then the first again, which forgets the pick.
+    for picked in [files[1], files[0]] {
+        let chose = app.put(&format!("/api/items/{pair}/version"), admin, json!({"file_id": picked})).await;
+        assert_eq!(chose.status, StatusCode::NO_CONTENT, "{:?}", chose.body);
+        let added = upload(app, admin, pair, parts).await;
+        assert_eq!(added.status, StatusCode::CREATED, "{}", added.text());
+        let url = added.body["url"].as_str().unwrap();
+        assert!(url.starts_with(&format!("/api/files/{picked}/")), "{url}");
+        let before = added_to(picked).await;
+        let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, srt);
+        let body = json!({"Language": "fre", "Format": "srt", "IsForced": false, "Data": data});
+        let sent = app.jf(Method::POST, &format!("/Videos/{}/Subtitles", app.jf_item(pair)), admin, Some(body)).await;
+        assert_eq!(sent.status, StatusCode::NO_CONTENT, "{}", sent.text());
+        assert_eq!(added_to(picked).await, before + 1);
+    }
+}
+
 #[tokio::test]
 async fn whoever_added_subtitles_or_an_administrator_deletes_them() {
     let w = world().await;

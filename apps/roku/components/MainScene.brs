@@ -855,7 +855,12 @@ sub onCastItem(event as object)
         audio = Int(httpNumber(spec.audioIndex, -2))
         subtitle = Int(httpNumber(spec.subtitleIndex, -2))
         if audio <> -2 or subtitle <> -2
-            params.audioIndex = castGivenTracks(item, audio, subtitle)
+            ' On the version the player would choose, which it plays.
+            caps = invalid
+            if httpArray(item.files).Count() > 1 then caps = capsBuild(CreateObject("roDeviceInfo"))
+            file = versionChoose(item, invalid, caps)
+            if file <> invalid then params.fileId = file.id
+            params.audioIndex = castGivenTracks(item, audio, subtitle, params.fileId)
             params.tracksGiven = true
         end if
         castShow({ to: "player", params: params }, spec.banner)

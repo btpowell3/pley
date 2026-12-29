@@ -51,6 +51,7 @@
     <string name="tv_item_network">Kanal</string>
     <string name="tv_item_plays">Oynatma sayısı</string>
     <string name="tv_item_version">Sürüm</string>
+    <string name="tv_item_version_default">Varsayılan</string>
     <string name="tv_item_audio">Ses</string>
     <string name="tv_item_audio_automatic">Otomatik</string>
     <string name="tv_item_audio_automatic_language">Otomatik (%1$s)</string>

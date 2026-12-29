@@ -1429,6 +1429,51 @@ class WindowTest(unittest.TestCase):
             win.onFocus(L.slot_list(L.RECORDINGS_ROWS, 0, "landscape"))
         self.assertEqual(did, ["waited", "control"])
 
+    def test_it_waits_for_kodi_again_once_the_server_answered(self):
+        # Kodi can begin closing the video while a page is asked for: Back,
+        # and Stop right after.
+        did = []
+
+        class Watched(FakeWindow):
+            def c(self, control_id):
+                did.append("control")
+                return super().c(control_id)
+
+        def order(work):
+            del did[:]
+            with mock.patch.object(window.xbmc, "getCondVisibility", lambda condition: did.append("waited")):
+                work()
+            self.assertIn("control", did[did.index("asked") :])
+            waited = True
+            for what in did:
+                waited = what == "waited" or waited and what != "asked"
+                self.assertTrue(waited or what == "asked", did)
+
+        movie = {"id": 7, "kind": "movie", "title": "Harbor", "user_state": {}}
+        answers = {"/api/items/7": movie, "/api/playlists": {"playlists": [{"id": 1, "title": "Road trip"}]}, "/api/libraries": []}
+
+        def get(path, **query):
+            did.append("asked")
+            return answers.get(path, {})
+
+        win = Watched()
+        win.later = lambda work, then, failed=None: None
+        win.session.client = mock.Mock(get=get)
+        win.session.get = get
+        win.session.details, win.session.lock = {}, window.threading.Lock()
+        win.libraries, win.live = [], None
+        requests_off(self)
+        page = window.Item(win, 7, {"id": 7, "kind": "movie"})
+        for screen in (page, window.Grid.playlists(win)):
+            screen.load()
+            screen.show(False)
+            order(screen.refresh)
+        order(lambda: window.Window.open(win, window.Item(win, 7, {"id": 7, "kind": "movie"})))
+        # An event's news: the rail's libraries are drawn before the page asks.
+        win.screen = mock.Mock()
+        answers["/api/libraries"] = [{"id": 1, "kind": "movies", "name": "Movies"}]
+        order(win.changed)
+
     def test_on_tmdb_says_why_tmdb_refused(self):
         win = FakeWindow()
         later = []

@@ -90,6 +90,7 @@ import {
 import { QualityNotice, type QualityNoticeText } from "./QualityNotice";
 import { UpNext } from "./UpNext";
 import { itemUrl, recordingsUrl } from "@/lib/urls";
+import { startingFile } from "@/lib/versions";
 
 const PROGRESS_INTERVAL = 10_000;
 /** While paused: the server forgets players it hasn't heard from for 90 s. */
@@ -343,7 +344,12 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     }
   };
 
-  const file = item.files.find((f) => f.id === fileId) ?? item.files[0] ?? null;
+  // Without a version named, the one that plays best here, chosen once for the item: moved to
+  // another screen or zoomed, the browser would choose another and start it over.
+  const [starting, setStarting] = useState(() => ({ item: item.id, file: startingFile(item)?.id }));
+  if (starting.item !== item.id) setStarting({ item: item.id, file: startingFile(item)?.id });
+  const startingId = starting.item === item.id ? starting.file : startingFile(item)?.id;
+  const file = item.files.find((f) => f.id === (fileId ?? startingId)) ?? item.files[0] ?? null;
   const audioStreams = useMemo(() => file?.streams.filter((s) => s.kind === "audio") ?? [], [file]);
   // Subtitles added while it plays (found, or a file uploaded) are listed at
   // once, and those deleted go, before the item says so.

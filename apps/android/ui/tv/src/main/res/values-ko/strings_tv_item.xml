@@ -50,6 +50,7 @@
     <string name="tv_item_network">방송사</string>
     <string name="tv_item_plays">재생 횟수</string>
     <string name="tv_item_version">버전</string>
+    <string name="tv_item_version_default">기본</string>
     <string name="tv_item_audio">오디오</string>
     <string name="tv_item_audio_automatic">자동</string>
     <string name="tv_item_audio_automatic_language">자동(%1$s)</string>

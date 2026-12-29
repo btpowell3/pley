@@ -52,6 +52,8 @@ internal class ItemData(
 ) : DataGraph {
     private val held = details.associate { it.id to MutableStateFlow<Loadable<ItemDetail>>(Loadable.Ready(it, true)) }
     val streams = mutableListOf<List<Long?>>()
+    /** The versions picked on the page: item and file. */
+    val versions = mutableListOf<Pair<Long, Long>>()
     val played = mutableListOf<PlayRequest>()
     val hidden = mutableListOf<Long>()
 
@@ -79,6 +81,10 @@ internal class ItemData(
         override suspend fun rate(itemId: Long, rating: Double?) = Unit
         override suspend fun chooseStreams(itemId: Long, fileId: Long?, audioIndex: Int?, subtitleIndex: Int?, automaticAudio: Boolean) {
             streams += listOf(itemId, fileId, audioIndex?.toLong(), subtitleIndex?.toLong())
+        }
+
+        override suspend fun chooseVersion(itemId: Long, fileId: Long) {
+            versions += itemId to fileId
         }
 
         override suspend fun hideFromContinueWatching(itemId: Long) {

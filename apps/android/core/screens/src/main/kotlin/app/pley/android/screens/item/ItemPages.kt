@@ -110,11 +110,14 @@ internal data class Playing(
 
 /**
  * The version and tracks [pick] comes to on [detail]: the version picked,
- * else [bestFile], else the first; its tracks as the web works them out.
+ * else [bestFile], else the one picked before or the movie's default
+ * ([ItemDetail.preferredFile]), else the first; its tracks as the web
+ * works them out.
  */
 internal fun playing(detail: ItemDetail, pick: StreamPick, bestFile: Long?): Playing {
     val file = detail.files.firstOrNull { it.id == pick.fileId }
         ?: detail.files.firstOrNull { it.id == bestFile }
+        ?: detail.preferredFile
         ?: detail.files.firstOrNull()
     val audio = file?.streams?.filter { it.kind == StreamKind.Audio }.orEmpty()
     val defaultAudio = audio.firstOrNull { it.default } ?: audio.firstOrNull()
@@ -272,7 +275,7 @@ private fun trackChoices(d: ItemDetail, playing: Playing, words: FormatWords): T
     val audioShown = audioStart.takeUnless { playing.automaticAudio }
     return TrackChoices(
         versions = if (d.files.size > 1) {
-            d.files.mapIndexed { i, f -> TrackChoice(f.id, versionLabel(f, i, words), f.id == file.id) }
+            d.files.mapIndexed { i, f -> TrackChoice(f.id, versionLabel(f, i, words), f.id == file.id, f.id == d.defaultFileId) }
         } else {
             emptyList()
         },
@@ -301,7 +304,7 @@ private fun details(d: ItemDetail, file: MediaFile?, dates: DateTimeWriter, word
     studio = d.studio?.takeIf { it.isNotBlank() },
     network = d.kind == ItemKind.Episode || d.kind == ItemKind.Show,
     plays = d.userState.playCount.takeIf { it > 0 },
-    versions = d.files.map { TrackChoice(it.id, versionDescription(it, words), it.id == file?.id) },
+    versions = d.files.map { TrackChoice(it.id, versionDescription(it, words), it.id == file?.id, it.id == d.defaultFileId) },
 )
 
 /** Media info (MediaInfo.tsx). An app's token gets file names only; whatever comes, only the name shows. */

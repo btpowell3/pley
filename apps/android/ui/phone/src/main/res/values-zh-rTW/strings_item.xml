@@ -21,6 +21,7 @@
     <string name="item_read_more">更多</string>
     <string name="item_read_less">收合</string>
     <string name="item_version">版本</string>
+    <string name="item_version_default">%1$s（預設）</string>
     <string name="item_audio">音訊</string>
     <!-- No track picked: each device plays its best track of the language. -->
     <string name="item_audio_automatic">自動</string>

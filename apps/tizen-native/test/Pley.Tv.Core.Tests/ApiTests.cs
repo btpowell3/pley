@@ -114,6 +114,9 @@ public class ApiTests
         Assert.Equal((0L, "", 0L, 0L), (item.LibraryId, item.Kind, item.AddedAt, item.UserState.PositionMs));
         Assert.Empty(item.Genres);
         Assert.Empty(item.Files[0].Streams);
+        // Without a default version or a pick, as from older servers.
+        Assert.Null(item.DefaultFileId);
+        Assert.Null(item.PickedFileId);
         server.On("GET", Home + "/api/auth/me", 200, @"{""id"":1,""username"":""a"",""name"":""A"",""is_admin"":null}");
         Assert.Equal("forced", (await api.Me()).SubtitleMode);
         server.On("GET", Home + "/api/oauth/profiles", 200, @"[{""id"":1,""name"":""A""},{""id"":2,""name"":""B"",""needs"":""retina_scan""},{""id"":3,""name"":""C"",""needs"":""pin""}]");
@@ -196,6 +199,28 @@ public class ApiTests
         Assert.Equal("Watching moved to Sky on another device.", await api.WhyLiveEnded("s1"));
         Assert.Equal("", await api.WhyLiveEnded("s2"));
         Assert.Null(await api.WhyLiveEnded("s3"));
+    }
+
+    [Fact]
+    public async Task Reads_a_movies_default_version_and_the_profiles_pick()
+    {
+        var (api, server, _) = SignedIn();
+        server.On("GET", Home + "/api/items/12", 200, @"{""id"":12,""kind"":""movie"",""title"":""Film"",""default_file_id"":1,""picked_file_id"":2,
+            ""files"":[{""id"":1,""edition"":""Final Cut""},{""id"":2,""edition"":""Theatrical""}]}");
+        var item = await api.Item(12);
+        Assert.Equal(1L, item.DefaultFileId);
+        Assert.Equal(2L, item.PickedFileId);
+    }
+
+    [Fact]
+    public async Task Writes_a_version_picked_and_null_to_follow_the_default_again()
+    {
+        var (api, server, _) = SignedIn();
+        server.On("PUT", Home + "/api/items/5/version", 204);
+        await api.SetVersion(5, 12);
+        await api.SetVersion(5, null);
+        var bodies = server.Requests.Where(r => r.Body != null).Select(r => r.Body).ToList();
+        Assert.Equal(new string?[] { @"{""file_id"":12}", @"{""file_id"":null}" }, bodies);
     }
 
     [Fact]

@@ -61,6 +61,7 @@ internal class Views(private val catalog: Catalog) {
         userState = state(item, profile),
         viewedLeafCount = viewed(item, profile),
         files = item.files.map { file -> withChoices(item, file, profile) },
+        pickedFileId = profile.versionPicks[item.id]?.takeIf { id -> item.files.size > 1 && item.files.any { it.id == id } },
         extras = item.extras.map { extra -> extra.copy(userState = profile.state(extra.id)) },
         inWatchlist = listed(profile).any { it.id == item.id },
     )

@@ -18,6 +18,7 @@
     <string name="item_read_more">Daha fazla</string>
     <string name="item_read_less">Daha az</string>
     <string name="item_version">Sürüm</string>
+    <string name="item_version_default">%1$s (varsayılan)</string>
     <string name="item_audio">Ses</string>
     <string name="item_audio_automatic">Otomatik</string>
     <string name="item_audio_automatic_language">Otomatik (%1$s)</string>

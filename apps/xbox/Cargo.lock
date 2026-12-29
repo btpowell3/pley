@@ -441,6 +441,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pley-fetch"
+version = "0.0.0"
+dependencies = [
+ "pley-core",
+ "pley-demux",
+]
+
+[[package]]
 name = "pley-fixtures"
 version = "0.0.0"
 dependencies = [
@@ -738,6 +746,7 @@ dependencies = [
  "pley-core",
  "pley-d3d",
  "pley-demux",
+ "pley-fetch",
  "pley-i18n",
  "pley-local",
  "pley-platform",

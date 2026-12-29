@@ -126,4 +126,34 @@ class PlaybackCapsPolicyTest {
         assertEquals(null, policy.bestFile(item(), capsOf(TestDevices.sdrPhone)))
         assertTrue(policy.decide(item(), null, capsOf(TestDevices.sdrPhone)) is CapsDecision.Unsupported)
     }
+
+    @Test
+    fun thePreferredVersionPicksTheCutAndTheDeviceTheCopy() {
+        fun cut(id: Long, edition: String?, height: Int, codec: String = "hevc") =
+            file(id, stream(codec = codec, width = height * 16 / 9, height = height)).copy(edition = edition)
+        val theatrical4k = cut(10, null, 2160)
+        val theatrical1080 = cut(11, null, 1080)
+        val final4k = cut(20, "Final Cut", 2160)
+        val final1080 = cut(21, "Final Cut", 1080)
+        val final720 = cut(22, "Final Cut", 720, codec = "h264")
+        val film = item(final4k, theatrical4k, theatrical1080, final1080, final720).copy(defaultFileId = 20)
+        val lite = capsOf(TestDevices.fireTvStickLite)
+        val max = capsOf(TestDevices.fireTvStick4kMax2023)
+
+        assertEquals("the default plays where it plays as it is", 20L, policy.bestFile(film, max))
+        assertEquals("a 1080p stick plays the default's cut at 1080p, never another cut", 21L, policy.bestFile(film, lite))
+        assertEquals("a pick comes before the default, even below the screen's size", 11L, policy.bestFile(film.copy(pickedFileId = 11), max))
+        assertEquals(11L, policy.bestFile(film.copy(pickedFileId = 10), lite))
+        assertEquals("a file asked for is decided as it is", policy.decide(final4k, lite), policy.decide(film, 20, lite))
+        assertEquals("the default's copy is decided when none is asked for", CapsDecision.Direct, policy.decide(film, null, lite))
+
+        // A phone decodes 4K AVC but its screen is 1080 tall: the default's cut, sized for the screen.
+        val avc = item(cut(30, "Final Cut", 2160, codec = "h264"), cut(31, null, 1080, codec = "h264"), cut(32, "Final Cut", 1080, codec = "h264"))
+        assertEquals(32L, policy.bestFile(avc.copy(defaultFileId = 30), capsOf(TestDevices.sdrPhone)))
+
+        // Without a preference, or with one that isn't among the files, every file is weighed.
+        val none = film.copy(defaultFileId = null)
+        assertEquals(policy.bestFile(none, lite), policy.bestFile(film.copy(defaultFileId = 99), lite))
+        assertTrue(policy.bestFile(none, lite) in setOf(11L, 21L))
+    }
 }

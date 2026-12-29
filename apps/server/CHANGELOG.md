@@ -9,18 +9,28 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
+- An administrator can choose which version of a movie plays by default,
+  in its page's More menu → Default version…, and the version of a movie
+  or an episode you pick is remembered. Without either, each device plays
+  the version it plays best. Jellyfin apps play the version you picked,
+  else the default.
+- An administrator can name the edition of each version of a movie or an
+  episode, such as Director's Cut, in its page's More menu → Editions…,
+  in place of the one its file name gives; Plex tools can set a movie's
+  edition too.
 - In Settings → Libraries, choose Mixed to detect movies and TV shows in the
   same folder or set each folder's type. Browse them together and in
   collections. A mixed library has an icon of its own, and its
-  collections count titles, not only movies or shows.
+  collections count titles, not only movies or shows. A library made mixed
+  can't be changed back.
 - Movie and TV libraries recognize RMVB and F4V files, including local paths in `.strm` files.
 - Jellyfin apps that can look for subtitles find them on OpenSubtitles
   through Pley and add them to a title, or upload a file of their own. They
   offer it once Settings > Metadata has an OpenSubtitles API key.
-- Pley for Xbox signs in with a code, like Pley's other TV apps, and
-  surround sound it can't play is converted to AC-3 5.1.
 - Audio and subtitle settings changed in a Jellyfin app are saved, and
   Jellyfin apps start titles with the languages you chose.
 - Live TV channels that come as HLS in fragmented MP4 play and record.
@@ -31,12 +41,16 @@ describes how they are made.
   Play button starts, not all of them.
 - The server answers many times faster when several people or apps use it at
   once.
-- Libraries, their filters and Home open faster, TV libraries with many
+- Large libraries, their filters and Home open faster, TV libraries with many
   episodes most of all.
 - Posters and backdrops appear sooner the first time they are shown.
 - Playing or downloading a file as it is takes the server less processor
   time.
 - Scans of movie libraries with many trailers and extras are faster.
+- The first start after this update takes longer on a very large server: over
+  a minute with 200,000 files.
+- The Docker tag `:0.1` stays at 0.1.34. If your container uses it, change it
+  to `:0.2` or `:latest` to keep getting updates.
 
 ### Fixed
 
@@ -59,8 +73,7 @@ describes how they are made.
   drops while they are read, and a file that couldn't be read during a scan
   is no longer taken for damaged. The next scan looks at such files again.
 - Drawings and notes in ASS subtitles no longer show as text.
-- Live TV channels whose sound comes in pieces of another length than their
-  picture no longer have it seconds late.
+- The sound of some Live TV channels no longer plays seconds late.
 - Live TV channels whose sound comes apart from their picture no longer fail
   to start at times when someone is already watching or recording them.
 - A copy, show or album that becomes a title of its own, because it was split
@@ -79,7 +92,7 @@ describes how they are made.
 - A damaged WebP picture can no longer make the server run out of memory.
 - Importing from Plex gives titles that were only marked watched in Pley, by
   hand or by a sync tool, the dates they were watched on Plex. Import again
-  to correct titles that a sync marked ten or more at once.
+  to correct those, where ten or more were marked at once.
 - Movies, shows and seasons get their details from TMDB even when an entry
   in their cast or crew there is incomplete.
 - A Plex import's progress no longer shows a library as waiting again for a
@@ -1844,7 +1857,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-29...HEAD
+[0.2.0]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21

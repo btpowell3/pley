@@ -215,10 +215,12 @@ internal fun TrackSelects(page: ItemPage, actions: PageActions, modifier: Modifi
     val tracks = page.tracks ?: return
     Column(modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (tracks.versions.isNotEmpty()) {
+            // The movie's default version says so: "Final Cut · 4K · HEVC (default)".
+            val versions = tracks.versions.map { v -> v.id to if (v.default) stringResource(R.string.item_version_default, v.label) else v.label }
             Select(
                 label = stringResource(R.string.item_version),
-                value = tracks.versionLabel.orEmpty(),
-                options = tracks.versions.map { it.id to it.label },
+                value = versions.firstOrNull { it.first == tracks.versionId }?.second.orEmpty(),
+                options = versions,
                 selected = tracks.versionId,
                 onSelect = { id -> id?.let(actions::chooseVersion) },
                 modifier = Modifier.fillMaxWidth(),
@@ -620,7 +622,8 @@ private fun VersionLine(version: TrackChoice) {
             if (version.selected) Icon(PleyIcons.Check, contentDescription = null, size = 18.dp, tint = PleyColors.Accent)
         }
         Spacer(Modifier.width(8.dp))
-        Text(version.label, style = MaterialTheme.typography.bodyMedium, color = PleyColors.Fg.copy(alpha = 0.85f))
+        val label = if (version.default) stringResource(R.string.item_version_default, version.label) else version.label
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = PleyColors.Fg.copy(alpha = 0.85f))
     }
 }
 

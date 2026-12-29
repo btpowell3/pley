@@ -61,6 +61,12 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
     if matches!(detail.summary.kind.as_str(), "movie" | "show") {
         detail.extras = catalog::extras(&state.db, user.id, id).await?.iter().map(ItemRow::to_summary).collect();
     }
+    if detail.files.len() > 1 {
+        let files = catalog::files_for_item(&state.db, id).await?;
+        let movie = detail.summary.kind == "movie";
+        let picked = crate::versions::picked(&state.db, user.id, id).await?.and_then(|p| p.find(&files, movie));
+        detail.picked_file_id = picked.filter(|p| detail.default_file_id != Some(*p));
+    }
     if !detail.files.is_empty() {
         let pref = streams::load(&state.db, user.id, scope).await?;
         let defaults = streams::defaults(&state.db, user.id).await?;
@@ -148,7 +154,8 @@ pub async fn prefetch(State(state): State<AppState>, user: AuthUser, Path(id): P
 
 #[derive(Deserialize)]
 pub struct StreamChoice {
-    /// File the indexes refer to (default: the item's first file).
+    /// File the indexes refer to (default: the version the user picked,
+    /// else the first, a movie's default: [`crate::versions::playing`]).
     file_id: Option<i64>,
     /// Left out: the audio chosen before stays (subtitles alone were
     /// picked). `null`: no audio of its own, chosen on each play as for a
@@ -169,11 +176,11 @@ pub async fn set_streams(
 ) -> ApiResult<StatusCode> {
     let row = playable_or_404(&state, &user, id).await?;
     let files = catalog::files_for_item(&state.db, row.id).await?;
-    let file = match choice.file_id {
-        Some(file_id) => files.iter().find(|f| f.id == file_id),
-        None => files.first(),
-    }
-    .ok_or_else(|| AppError::not_found("file not found"))?;
+    let file_id = match choice.file_id {
+        Some(file_id) => Some(file_id),
+        None => crate::versions::playing(&state.db, user.id, row.id, &files, row.kind == "movie").await?,
+    };
+    let file = files.iter().find(|f| Some(f.id) == file_id).ok_or_else(|| AppError::not_found("file not found"))?;
     let scope = streams::scope(&row);
     let mut pref = streams::from_selection(&file.streams(), choice.audio_index.flatten(), choice.subtitle_index);
     if choice.audio_index.is_none()
@@ -182,6 +189,86 @@ pub async fn set_streams(
         (pref.audio_language, pref.audio_title) = (before.audio_language, before.audio_title);
     }
     streams::save(&state.db, user.id, scope, &pref).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct VersionChoice {
+    /// `null`: the default version.
+    file_id: Option<i64>,
+}
+
+/// Remember the version of a movie or an episode the user picked: their
+/// item page starts with it from then on ([`crate::versions`]).
+pub async fn set_version(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Json(choice): Json<VersionChoice>,
+) -> ApiResult<StatusCode> {
+    let row = item_or_404(&state, user.id, id).await?;
+    if !matches!(row.kind.as_str(), "movie" | "episode" | "extra") {
+        return Err(AppError::bad_request("this item has no versions"));
+    }
+    let files = catalog::files_for_item(&state.db, row.id).await?;
+    let file = match choice.file_id {
+        Some(file_id) => {
+            Some(files.iter().find(|f| f.id == file_id).ok_or_else(|| AppError::not_found("file not found"))?)
+        }
+        None => None,
+    };
+    crate::versions::pick(&state.db, user.id, row.id, &files, file, row.kind == "movie").await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Make one of a movie's versions its default, for everyone who hasn't
+/// picked one (`null`: none, Automatic).
+pub async fn set_default_version(
+    State(state): State<AppState>,
+    AdminUser(user): AdminUser,
+    Path(id): Path<i64>,
+    Json(choice): Json<VersionChoice>,
+) -> ApiResult<StatusCode> {
+    let row = item_or_404(&state, user.id, id).await?;
+    if row.kind != "movie" {
+        return Err(AppError::bad_request("only a movie has a default version"));
+    }
+    let files = catalog::files_for_item(&state.db, row.id).await?;
+    let file = match choice.file_id {
+        Some(file_id) => {
+            Some(files.iter().find(|f| f.id == file_id).ok_or_else(|| AppError::not_found("file not found"))?)
+        }
+        None => None,
+    };
+    crate::versions::set_default(&state.db, row.id, file).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct EditionChoice {
+    /// `null`: the edition the file's name gives; `""`: none.
+    edition: Option<String>,
+}
+
+/// Set the edition of one of a movie's or an episode's versions, which
+/// takes the place of the one its name gives ([`crate::versions::set_edition`]).
+pub async fn set_edition(
+    State(state): State<AppState>,
+    AdminUser(user): AdminUser,
+    Path((id, file_id)): Path<(i64, i64)>,
+    Json(choice): Json<EditionChoice>,
+) -> ApiResult<StatusCode> {
+    let row = item_or_404(&state, user.id, id).await?;
+    if !matches!(row.kind.as_str(), "movie" | "episode") {
+        return Err(AppError::bad_request("only a movie's or an episode's versions have editions"));
+    }
+    let edition =
+        choice.edition.as_deref().map(crate::versions::clean_edition).transpose().map_err(AppError::bad_request)?;
+    let movie = row.kind == "movie";
+    if !crate::versions::set_edition(&state.db, row.id, &[file_id], edition.as_deref(), movie).await? {
+        return Err(AppError::not_found("file not found"));
+    }
+    state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
     Ok(StatusCode::NO_CONTENT)
 }
 

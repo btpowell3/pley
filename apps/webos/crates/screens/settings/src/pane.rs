@@ -27,9 +27,8 @@ pub const LANGUAGES: [&str; 34] = [
 pub const SUBTITLE_MODES: [SubtitleMode; 4] =
     [SubtitleMode::Off, SubtitleMode::Forced, SubtitleMode::Foreign, SubtitleMode::Always];
 
-/// The passthrough switches: what an LG TV or an Xbox can only pass through. Dolby Digital, Dolby
-/// Digital Plus and Atmos the TV's pipeline always passes on, and the console decodes, so these two
-/// are the choices.
+/// The passthrough switches: what an Xbox can only pass through. It decodes Dolby Digital, Dolby
+/// Digital Plus and Atmos itself. An LG TV says what goes to its receiver.
 const PASSTHROUGH_SWITCHES: [PassthroughFormat; 2] = [PassthroughFormat::TrueHd, PassthroughFormat::Dts];
 
 /// A passthrough switch's label and the line under it.
@@ -229,6 +228,18 @@ pub struct Facts {
     pub matches_frame_rate: bool,
     /// Dolby Vision can be played as HDR10.
     pub dolby_vision_choice: bool,
+    /// The app can play Dolby Vision FEL and TrueHD itself.
+    pub own_player_choice: bool,
+    /// Which sound goes to a receiver as it is, is asked in Audio.
+    pub passthrough_choice: bool,
+}
+
+impl Facts {
+    /// The categories Settings lists.
+    pub fn categories(&self) -> impl Iterator<Item = SettingsSection> {
+        let audio = self.passthrough_choice;
+        SettingsSection::ALL.into_iter().filter(move |c| audio || *c != SettingsSection::Audio)
+    }
 }
 
 /// Who the Profile category's header shows.
@@ -309,6 +320,8 @@ pub enum Toggle {
     PlaybackDetails,
     Passthrough(PassthroughFormat),
     DolbyVision,
+    /// The app's own player, for Dolby Vision FEL and TrueHD.
+    OwnPlayer,
     /// The Home banner where it is on or off, as on Android TV.
     HomeBanner,
     ReduceMotion,
@@ -323,6 +336,7 @@ impl Toggle {
             Toggle::PlaybackDetails => s.playback_details,
             Toggle::Passthrough(f) => s.passthrough.get(f) == PassthroughChoice::On,
             Toggle::DolbyVision => !s.without_dolby_vision,
+            Toggle::OwnPlayer => s.own_player,
             Toggle::HomeBanner => s.home_banner != HomeBanner::Off,
             Toggle::ReduceMotion => s.reduce_motion,
             Toggle::ShowFrameRate => s.show_frame_rate,
@@ -340,6 +354,7 @@ impl Toggle {
                 s.passthrough.set(f, if on { PassthroughChoice::Auto } else { PassthroughChoice::On });
             }
             Toggle::DolbyVision => s.without_dolby_vision = !s.without_dolby_vision,
+            Toggle::OwnPlayer => s.own_player = !s.own_player,
             Toggle::HomeBanner => {
                 let on = s.home_banner != HomeBanner::Off;
                 s.home_banner = if on { HomeBanner::Off } else { HomeBanner::Featured };
@@ -442,6 +457,10 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
                 Toggle::PlaybackDetails,
                 f,
             ));
+            if f.own_player_choice {
+                let (label, hint) = (t!("settings.playback.ownPlayer"), t!("settings.playback.ownPlayerHint"));
+                row(switch(Icon::Film, label, hint, Toggle::OwnPlayer, f));
+            }
         }
         SettingsSection::Audio => {
             out.push(Item::Intro(t!("settings.audio.intro").into()));
@@ -893,6 +912,8 @@ mod tests {
         Facts {
             matches_frame_rate: true,
             dolby_vision_choice: true,
+            own_player_choice: false,
+            passthrough_choice: true,
             settings: with_product(Product::Xbox, Settings::default),
             ..alex()
         }
@@ -1120,6 +1141,14 @@ mod tests {
     }
 
     #[test]
+    fn audio_is_listed_only_where_the_device_cant_tell_what_a_receiver_takes() {
+        assert!(on_xbox().categories().eq(SettingsSection::ALL));
+        let on_lg: Vec<_> = alex().categories().collect();
+        assert_eq!(on_lg.len(), SettingsSection::ALL.len() - 1);
+        assert!(!on_lg.contains(&SettingsSection::Audio));
+    }
+
+    #[test]
     fn rows_carry_the_android_apps_icons() {
         let f = alex();
         let icons = |c| rows(&items(c, &f)).iter().map(|r| r.icon).collect::<Vec<_>>();
@@ -1205,6 +1234,21 @@ mod tests {
         let playback = items(SettingsSection::Playback, &f);
         assert_eq!(rows(&playback)[1].value, "Always · For every video");
         assert_eq!(rows(&playback)[2].end, End::Switch(false));
+    }
+
+    #[test]
+    fn playback_offers_the_apps_own_player_last_where_the_tv_has_its_parts() {
+        let mut f = alex();
+        f.own_player_choice = false;
+        let label = |f: &Facts| labels(&items(SettingsSection::Playback, f)).last().map(|l| l.to_string());
+        assert_eq!(label(&f).as_deref(), Some("Playback details"));
+        f.own_player_choice = true;
+        assert_eq!(label(&f).as_deref(), Some("Dolby Vision FEL and TrueHD"));
+        let row = |f: &Facts| rows(&items(SettingsSection::Playback, f)).last().map(|r| (r.end, r.action.clone()));
+        assert_eq!(row(&f), Some((End::Switch(false), RowAction::Toggle(Toggle::OwnPlayer))));
+        Toggle::OwnPlayer.flip(&mut f.settings);
+        assert!(f.settings.own_player);
+        assert_eq!(row(&f).map(|(end, _)| end), Some(End::Switch(true)));
     }
 
     #[test]

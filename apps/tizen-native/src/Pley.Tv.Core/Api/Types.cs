@@ -114,6 +114,10 @@ public sealed record ItemDetail : ItemSummary
     public IReadOnlyList<Credit>? Cast { get; init; }
     public IReadOnlyList<Credit>? Crew { get; init; }
     public bool? InWatchlist { get; init; }
+    /// <summary>A movie's version an administrator made its default, always the first file. Absent without one.</summary>
+    public long? DefaultFileId { get; init; }
+    /// <summary>The version this profile picked last in a Version list. Absent without a pick, or when it is the movie's default.</summary>
+    public long? PickedFileId { get; init; }
 }
 
 /// <summary>Roles: "actor", "creator", "director", "writer", "producer".</summary>

@@ -67,6 +67,7 @@
   },
   "panels": {
     "version": "版本",
+    "default": "默认",
     "audio": "音频",
     "subtitles": "字幕",
     "subtitlesOff": "关",

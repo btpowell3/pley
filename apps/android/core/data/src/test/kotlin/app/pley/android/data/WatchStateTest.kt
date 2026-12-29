@@ -8,6 +8,7 @@ import app.pley.android.model.RatingRequest
 import app.pley.android.model.StreamChoice
 import app.pley.android.model.SubtitleMode
 import app.pley.android.model.TrackDefaults
+import app.pley.android.model.VersionChoice
 import app.pley.android.network.ApiException
 import app.pley.android.testing.Fixtures
 import kotlinx.coroutines.cancel
@@ -155,6 +156,31 @@ class WatchStateTest {
         assertEquals(2, chosen.files.first().selectedAudio)
         assertNull(chosen.files.first().selectedSubtitle)
         assertEquals(listOf<Any?>(101L, StreamChoice(file.id, 2, null)), data.api.calls("setStreams").single().args)
+    }
+
+    @Test
+    fun `a version picked shows on the page and goes to the server, the default forgets it`() = runTest {
+        val data = signedIn(folder.newFolder())
+        val detail = collect(data.graph.items.detail(101))
+        testScheduler.runCurrent()
+        val (first, second) = detail.last().valueOrNull!!.files.map { it.id }
+
+        data.graph.watchState.chooseVersion(101, second)
+        assertEquals(second, detail.last().valueOrNull!!.pickedFileId)
+        assertEquals(listOf<Any?>(101L, VersionChoice(second)), data.api.calls("setVersion").single().args)
+
+        // Without a default, the first is a pick like another.
+        data.graph.watchState.chooseVersion(101, first)
+        assertEquals(first, detail.last().valueOrNull!!.pickedFileId)
+
+        // Refused, the pick before is put back.
+        data.api.fail("setVersion", refused)
+        runCatching { data.graph.watchState.chooseVersion(101, second) }
+        assertEquals(first, detail.last().valueOrNull!!.pickedFileId)
+
+        // A movie's default, picked again, is no pick, as the server says.
+        val movie = detail.last().valueOrNull!!.copy(defaultFileId = first, pickedFileId = second)
+        assertNull((ItemPatch.version(101, first).apply(movie) as ItemDetail).pickedFileId)
     }
 
     @Test

@@ -420,8 +420,15 @@ pub struct MediaFileDto {
     pub video_codec: Option<String>,
     pub audio_codec: Option<String>,
     pub streams: Vec<MediaStream>,
-    /// The edition the file is tagged with (`{edition-Final Cut}`).
+    /// The version's edition ("Final Cut"): the one an administrator set,
+    /// else the one its name gives ([`FileRow::edition`]).
     pub edition: Option<String>,
+    /// The edition its name gives (`{edition-Final Cut}`), which a set one
+    /// takes the place of.
+    pub parsed_edition: Option<String>,
+    /// Whether an administrator set [`Self::edition`] (to none, when it is
+    /// `None`).
+    pub edition_edited: bool,
     /// Tracks to start with for the requesting user (remembered choices,
     /// see [`crate::streams`]); `None` = the file's default audio / no subtitles.
     pub selected_audio: Option<i64>,
@@ -488,7 +495,16 @@ pub struct ItemDetail {
     pub content_rating_country: Option<String>,
     pub tmdb_id: Option<i64>,
     pub imdb_id: Option<String>,
+    /// Its versions, a movie's default first ([`files_for_item`]).
     pub files: Vec<MediaFileDto>,
+    /// The version an administrator made the movie's default, first of
+    /// `files` ([`crate::versions`]); left out without one (Automatic).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_file_id: Option<i64>,
+    /// The version the user last picked, which their item page starts with;
+    /// left out without one, or when it is the default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub picked_file_id: Option<i64>,
     /// Intro and credits of the files (Skip Intro / Skip Credits).
     pub markers: Vec<crate::markers::Marker>,
     /// Fields edited by hand (kept on refresh), see [`crate::overrides`].
@@ -676,6 +692,10 @@ pub struct FileRow {
     pub fingerprint: Option<String>,
     /// JSON [`AddedSub`]s, from [`added_subs_column!`].
     pub added_subs: String,
+    /// The edition an administrator set, `Some("")` for none; `None` when
+    /// its name gives it. Read through [`FileRow::edition`].
+    #[sqlx(rename = "edition")]
+    pub edited_edition: Option<String>,
 }
 
 /// The `added_subs` column of [`FileRow`] in a select of `media_files`.
@@ -691,7 +711,7 @@ macro_rules! added_subs_column {
 
 const FILE_SELECT: &str = concat!(
     "SELECT id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, width, height,
-    video_codec, audio_codec, media_info, external_subs, fingerprint, ",
+    video_codec, audio_codec, media_info, external_subs, fingerprint, edition, ",
     added_subs_column!(),
     " FROM media_files"
 );
@@ -749,7 +769,9 @@ impl FileRow {
             video_codec: self.video_codec.clone(),
             audio_codec: self.audio_codec.clone(),
             streams: self.streams_of(streams),
-            edition: crate::library::parse::edition(std::path::Path::new(&self.path), movie),
+            edition: self.edition(movie),
+            parsed_edition: self.parsed_edition(movie),
+            edition_edited: self.edited_edition.is_some(),
             selected_audio: None,
             audio_picked: false,
             selected_subtitle: None,
@@ -1201,13 +1223,20 @@ fn media_filters_sql(kind: &str) -> String {
     )
 }
 
+/// The item's files: a movie's default version first
+/// ([`crate::versions`]), then the tallest first, then in the order they
+/// were scanned.
 pub async fn files_for_item(db: &Db, item_id: i64) -> sqlx::Result<Vec<FileRow>> {
-    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+    let mut files: Vec<FileRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{FILE_SELECT} WHERE item_id = ? ORDER BY COALESCE(height, 0) DESC, id"
     )))
     .bind(item_id)
     .fetch_all(&db.read)
-    .await
+    .await?;
+    if files.len() > 1 {
+        crate::versions::put_first(&mut files, crate::versions::default_choice(db, item_id).await?.as_ref(), true);
+    }
+    Ok(files)
 }
 
 /// The files of each of `ids`, in [`files_for_item`]'s order. The caller
@@ -1225,6 +1254,12 @@ pub async fn files_for_items(db: &Db, ids: &[i64]) -> sqlx::Result<HashMap<i64, 
         }
         for file in query.fetch_all(&db.read).await? {
             out.entry(file.item_id).or_default().push(file);
+        }
+    }
+    let several: Vec<i64> = out.iter().filter(|(_, files)| files.len() > 1).map(|(id, _)| *id).collect();
+    for (item_id, default) in crate::versions::default_choices(db, &several).await? {
+        if let Some(files) = out.get_mut(&item_id) {
+            crate::versions::put_first(files, Some(&default), true);
         }
     }
     Ok(out)
@@ -1258,6 +1293,10 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
     .fetch_one(&db.read)
     .await?;
     let files = files_for_item(db, row.id).await?;
+    let default_file_id = match files.len() > 1 {
+        true => crate::versions::default_choice(db, row.id).await?.and_then(|d| d.find(&files, true)),
+        false => None,
+    };
     let markers = crate::markers::for_item(db, row.id).await?;
     // Seasons have the cast and crew of their show.
     let credits_of = if row.kind == "season" { row.parent_id.unwrap_or(row.id) } else { row.id };
@@ -1285,6 +1324,8 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
         cast,
         crew,
         in_watchlist: false,
+        default_file_id,
+        picked_file_id: None,
         live_recording: false,
         book,
     })
@@ -2480,6 +2521,7 @@ mod tests {
             external_subs: "[]".into(),
             fingerprint: None,
             added_subs: "[]".into(),
+            edited_edition: None,
         };
         let depths = |streams: Vec<MediaStream>| -> Vec<Option<i64>> {
             file(streams).to_dto(true).streams.iter().map(|s| s.bit_depth).collect()

@@ -272,6 +272,7 @@
     "details": "Details",
     "versions": "Versionen",
     "version": "Version",
+    "defaultVersion": "Standard",
     "facts": {
       "createdBy": "Idee",
       "director_one": "Regie",

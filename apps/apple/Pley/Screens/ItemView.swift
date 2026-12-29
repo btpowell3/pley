@@ -442,7 +442,7 @@ struct ItemView: View {
                 pickerRow("Version", chosen: versionName(page, tracks), id: "item.version") {
                     Picker("Version", selection: Binding(get: { tracks.versionId ?? 0 },
                                                          set: { model.chooseVersion($0) })) {
-                        ForEach(tracks.versions) { Text($0.label).tag($0.id) }
+                        ForEach(tracks.versions) { Text($0.menuLabel).tag($0.id) }
                     }
                 }
             }

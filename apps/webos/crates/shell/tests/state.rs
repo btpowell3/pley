@@ -225,20 +225,19 @@ fn a_setting_the_capabilities_depend_on_has_them_reported_again() {
 }
 
 #[test]
-fn another_tv_has_the_capabilities_reported_again() {
+fn another_tv_or_receiver_has_the_capabilities_reported_again() {
     let server = fixtures();
     let heard: Heard = Rc::new(RefCell::new(Vec::new()));
     let mut app = signed_in_app(&server, &heard);
-    let plugged = |app: &mut TestApp| {
-        app.shell.deliver(AppEvent::Device(DeviceEvent::Display), &mut app.state, &mut app.ui, app.time);
-    };
     app.state.probe_caps(false);
+    for event in [DeviceEvent::Display, DeviceEvent::Sound] {
+        app.settle();
+        assert!(app.state.caps().is_some(), "what is there now isn't reported");
+        app.shell.deliver(AppEvent::Device(event.clone()), &mut app.state, &mut app.ui, app.time);
+        assert!(app.state.caps().is_none(), "the report from before {event:?} is still used");
+    }
     app.settle();
     assert!(app.state.caps().is_some());
-    plugged(&mut app);
-    assert!(app.state.caps().is_none(), "the report of the TV before is still used");
-    app.settle();
-    assert!(app.state.caps().is_some(), "the new TV isn't reported");
 }
 
 #[test]

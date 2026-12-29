@@ -223,6 +223,62 @@ describe("AVPlay's audio tracks", () => {
     fake.player.prepared!();
   });
 
+  it("knows a 2019 set's names, the first letters of the file's code: \"jp\" where the file says \"jpn\"", () => {
+    fake.player.tracks = ["en", "jp", "po", "cz", "gr", "sw", "du", "tu"].map((language, i) => track(i + 1, language));
+    ["jpn", "por", "cze", "gre", "swe", "dut", "tur"].forEach((language, i) => {
+      opened = () => expect(engine.selectAudio(i + 1, language)).toBe(true);
+      engine.prepare(source(0), true);
+      fake.player.prepared!();
+      expect(fake.calls.filter((c) => c.startsWith("setSelectTrack")).pop()).toBe(`setSelectTrack AUDIO ${i + 2}`);
+    });
+  });
+
+  it("finds a language by its own name before a shortened one: Russian is \"ru\", and so is a 2019 set's Romanian", () => {
+    fake.player.tracks = [track(1, "en"), track(2, "ru"), track(3, "ro")];
+    for (const [language, index] of [["rum", 3], ["rus", 2]] as const) {
+      opened = () => expect(engine.selectAudio(0, language)).toBe(true);
+      engine.prepare(source(0), true);
+      fake.player.prepared!();
+      expect(fake.calls.filter((c) => c.startsWith("setSelectTrack")).pop()).toBe(`setSelectTrack AUDIO ${index}`);
+    }
+  });
+
+  it("takes the place it is sure of when AVPlay has a name of its own for the language: Finnish is a 2019 set's \"fr\"", () => {
+    fake.player.tracks = ["en", "fr", "fr", "po", "po"].map((language, i) => track(i + 1, language));
+    const picked = (ordinal: number, language: string, sure: boolean) => {
+      fake.calls.length = 0;
+      return engine.selectAudio(ordinal, language, sure) ? fake.calls[0] : false;
+    };
+    opened = null;
+    engine.prepare(source(0), true);
+    fake.player.prepared!();
+    expect(picked(2, "fin", true)).toBe("setSelectTrack AUDIO 3");
+    expect(picked(2, "fin", false)).toBe(false);
+    expect(picked(4, "por", true)).toBe("setSelectTrack AUDIO 5");
+    // Not sure, and another's place: Polish and Portuguese are both "po".
+    expect(picked(0, "por", false)).toBe(false);
+    // Sure, but another track is in the language by its own name: that one.
+    expect(picked(0, "fre", true)).toBe("setSelectTrack AUDIO 2");
+  });
+
+  it("leaves the one a file starts with as it is, when AVPlay says so", () => {
+    fake.avplay.getCurrentStreamInfo = () => [track(1, "eng")];
+    opened = () => expect(engine.selectAudio(0, "eng")).toBe(true);
+    engine.prepare(source(0), true);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open", "play"]);
+    engine.prepare(source(0), false);
+    fake.player.prepared!();
+    engine.play();
+    expect(fake.calls).not.toContain("setSelectTrack AUDIO 1");
+    // Another one, it switches to; and one picked later always, whatever AVPlay still says it plays.
+    opened = () => expect(engine.selectAudio(1, "jpn")).toBe(true);
+    engine.prepare(source(0), true);
+    fake.player.prepared!();
+    engine.selectAudio(0, "eng");
+    expect(fake.calls.filter((c) => c.startsWith("setSelectTrack"))).toEqual(["setSelectTrack AUDIO 2", "setSelectTrack AUDIO 1"]);
+  });
+
   it("leaves a file's only one as it is", () => {
     fake.player.tracks = [track(1, "eng")];
     opened = () => expect(engine.selectAudio(0, "eng")).toBe(true);

@@ -3,7 +3,7 @@ name = "pley-demux"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.95"
-description = "Pley for Xbox: reads videos and songs (Matroska, MP4, MPEG-TS, AVI, MPEG-PS, HLS) into samples for the console's decoders"
+description = "Pley for Xbox and LG TV: reads videos and songs (Matroska, MP4, MPEG-TS, AVI, MPEG-PS, HLS) into samples for the devices' decoders"
 license = "AGPL-3.0-only"
 publish = false
 

@@ -61,6 +61,11 @@ import Testing
         try await api.setStreams(itemId: 7, StreamsChoice(fileId: 70, subtitleIndex: 3))
         let body = try JSONSerialization.jsonObject(with: try #require(server.streamsChoices.first)) as? [String: Int]
         #expect(body == ["file_id": 70, "subtitle_index": 3])
+        try await api.setVersion(itemId: 7, fileId: 71)
+        try await api.setVersion(itemId: 7, fileId: nil)
+        let versions = server.versionChoices.map { try? JSONSerialization.jsonObject(with: $0) as? NSDictionary }
+        #expect(versions == [["file_id": 71], ["file_id": NSNull()]])
+        #expect(server.requests("/api/items/7/version").count == 2)
         #expect(try await api.next(7) == nil)
     }
 

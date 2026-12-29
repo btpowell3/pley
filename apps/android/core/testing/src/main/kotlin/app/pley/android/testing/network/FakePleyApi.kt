@@ -80,6 +80,7 @@ import app.pley.android.model.SessionStatus
 import app.pley.android.model.SortOrder
 import app.pley.android.model.StreamChoice
 import app.pley.android.model.TrickplayInfo
+import app.pley.android.model.VersionChoice
 import app.pley.android.model.WatchRequest
 import app.pley.android.network.ApiException
 import app.pley.android.network.HttpPleyApi
@@ -352,6 +353,8 @@ class FakePleyApi(val issuer: String = "http://127.0.0.1:7539") : PleyApi {
     override suspend fun markUnwatched(itemId: Long) = respond("markUnwatched", itemId) { }
 
     override suspend fun setStreams(itemId: Long, choice: StreamChoice) = respond("setStreams", itemId, choice) { }
+
+    override suspend fun setVersion(itemId: Long, choice: VersionChoice) = respond("setVersion", itemId, choice) { }
 
     override suspend fun setRating(itemId: Long, rating: RatingRequest) = respond("setRating", itemId, rating) { }
 

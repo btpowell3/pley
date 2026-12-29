@@ -16,6 +16,7 @@ import app.pley.android.model.PlaylistSummary
 import app.pley.android.model.RatingRequest
 import app.pley.android.model.StreamChoice
 import app.pley.android.model.TrackDefaults
+import app.pley.android.model.VersionChoice
 import app.pley.android.network.ApiException
 import app.pley.android.network.OfflineException
 import kotlin.math.roundToInt
@@ -192,6 +193,11 @@ internal class CachedWatchState(private val cache: ResourceCache) : WatchStateRe
         } else {
             othersAskedAgain(itemId)
         }
+    }
+
+    override suspend fun chooseVersion(itemId: Long, fileId: Long) {
+        val patched = cache.patchAll(ItemPatch.version(itemId, fileId)::apply)
+        undoing(patched) { cache.api(cache.profile()).setVersion(itemId, VersionChoice(fileId)) }
     }
 
     override fun streamsChosen(itemId: Long, fileId: Long?, audioIndex: Int?, subtitleIndex: Int?) {

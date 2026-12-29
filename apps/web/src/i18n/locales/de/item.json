@@ -62,6 +62,7 @@
     "unavailable": "Nicht verfügbar",
     "fromStart": "Von vorn",
     "version": "Version",
+    "versionDefault": "{{label}} (Standard)",
     "audio": "Audio",
     "subtitles": "Untertitel",
     "subtitlesOff": "Aus",
@@ -114,7 +115,9 @@
       "thumb": "Vorschaubild auswählen…",
       "poster": "Poster auswählen…",
       "cover": "Cover auswählen…",
-      "backdrop": "Hintergrund auswählen…"
+      "backdrop": "Hintergrund auswählen…",
+      "version": "Standardversion…",
+      "editions": "Fassungen…"
     },
     "details": {
       "title": "Details bearbeiten",
@@ -162,6 +165,21 @@
       "noBookMatches": "Keine Treffer. Versuch es mit einem anderen Titel, ohne Autor oder mit der ASIN des Buchs.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Standardversion",
+      "hint": "Wird für alle abgespielt, die selbst keine Version gewählt haben.",
+      "automatic": "Automatisch",
+      "automaticHint": "Jedes Gerät wählt die Version, die es am besten abspielt"
+    },
+    "editions": {
+      "title": "Fassungen",
+      "hint": "Gib an, welche Fassung jede Version ist, etwa Director's Cut oder Extended Edition. Ein hier gesetzter Name ersetzt den aus dem Dateinamen und bleibt bei jedem Scan erhalten.",
+      "field": "Fassung von {{version}}",
+      "fromName": "Aus dem Dateinamen",
+      "setHere": "Hier gesetzt",
+      "none": "Keine Fassung",
+      "useName": "Dateinamen verwenden"
     },
     "artwork": {
       "titles": {

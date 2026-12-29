@@ -52,6 +52,7 @@
     "unavailable": "사용할 수 없음",
     "fromStart": "처음부터 재생",
     "version": "버전",
+    "versionDefault": "{{label}} (기본)",
     "audio": "오디오",
     "subtitles": "자막",
     "subtitlesOff": "끄기",
@@ -100,7 +101,9 @@
       "thumb": "썸네일 선택…",
       "poster": "포스터 선택…",
       "cover": "커버 선택…",
-      "backdrop": "배경 선택…"
+      "backdrop": "배경 선택…",
+      "version": "기본 버전…",
+      "editions": "에디션…"
     },
     "details": {
       "title": "세부 정보 편집",
@@ -148,6 +151,21 @@
       "noBookMatches": "일치하는 항목이 없습니다. 다른 제목을 입력하거나, 저자를 비우거나, 책의 ASIN을 입력해 보세요.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "기본 버전",
+      "hint": "직접 버전을 고르지 않은 모든 사람에게 재생됩니다.",
+      "automatic": "자동",
+      "automaticHint": "기기마다 가장 잘 재생하는 버전을 고릅니다"
+    },
+    "editions": {
+      "title": "에디션",
+      "hint": "각 버전이 감독판이나 확장판처럼 어떤 에디션인지 이름을 붙입니다. 여기서 붙인 이름은 스캔해도 유지되며 파일 이름에 있는 이름 대신 쓰입니다.",
+      "field": "에디션: {{version}}",
+      "fromName": "파일 이름에서",
+      "setHere": "여기서 설정함",
+      "none": "에디션 없음",
+      "useName": "파일 이름 사용"
     },
     "artwork": {
       "titles": {

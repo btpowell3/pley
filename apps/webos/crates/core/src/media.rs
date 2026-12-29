@@ -7,6 +7,7 @@
 
 use pley_base::Rect;
 
+use crate::device::OwnPlayer;
 use crate::model::DynamicRange;
 
 /// What kind of address an engine opens.
@@ -80,6 +81,9 @@ pub struct LoadRequest {
     /// ([`crate::Device::matches_frame_rate`]): Settings' choice for a video, never asked of a
     /// live channel or music.
     pub match_frame_rate: bool,
+    /// The app's own player is to play it, for what this says of it: the server sends the file as it
+    /// is because of what that player adds.
+    pub own_player: Option<OwnPlayer>,
 }
 
 impl LoadRequest {
@@ -96,6 +100,7 @@ impl LoadRequest {
             duration_hint_ms: None,
             autoplay: true,
             match_frame_rate: false,
+            own_player: None,
         }
     }
 }

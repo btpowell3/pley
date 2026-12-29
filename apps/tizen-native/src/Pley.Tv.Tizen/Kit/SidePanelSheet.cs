@@ -21,7 +21,7 @@ sealed class SidePanelSheet : Sheet
     const float Width = 360, Left = 24, RowHeight = 44, HeadingHeight = 36;
 
     /// <summary>A row as the panel draws it.</summary>
-    /// <param name="Value">Muted beside the label (a library's genre chosen).</param>
+    /// <param name="Value">Muted beside the label (a library's genre chosen, the default version's "Default").</param>
     /// <param name="Opens">A chevron: the row opens another list.</param>
     /// <param name="Hint">Under the label, muted: what the choice does (Settings' choices).</param>
     public sealed record Line(string Label, bool Heading = false, bool Checked = false, string? Icon = null, string? Value = null, bool Opens = false, string? Hint = null);
@@ -32,7 +32,7 @@ sealed class SidePanelSheet : Sheet
 
     /// <param name="choose">What a row does; true keeps the panel open (a track picked), false closes it.</param>
     public SidePanelSheet(Shell shell, SidePanel panel, Func<PanelRow, bool> choose)
-        : this(shell, panel.Title, panel.Rows.Select(r => new Line(r.Label, r.Kind == PanelRowKind.Heading, r.Checked, r.Icon)).ToList(), panel.Focus, i => choose(panel.Rows[i]))
+        : this(shell, panel.Title, panel.Rows.Select(r => new Line(r.Label, r.Kind == PanelRowKind.Heading, r.Checked, r.Icon, Value: r.Tag)).ToList(), panel.Focus, i => choose(panel.Rows[i]))
     {
     }
 

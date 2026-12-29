@@ -43,6 +43,8 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Tracks.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Details.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Media.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Caps.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Versions.brs" />
     <children>
         <!-- The backdrop over the whole screen, as on Android TV, under the
              scrim from the left (the text's side) and a fade to the

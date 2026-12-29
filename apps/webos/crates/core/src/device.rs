@@ -54,21 +54,40 @@ pub struct CapsReport {
     /// Containers LG's pipeline shows Dolby Vision from; a Dolby Vision file in
     /// another is asked for as a remux (all but MKV before webOS 25).
     pub dv_containers: Vec<String>,
+    /// What the app's own player adds to this, for whole files only: a session is told of it when
+    /// it is for one ([`CapsReport::caps`] stands for streams too, which the TV's player plays).
+    pub own_player: OwnPlayer,
+}
+
+/// What the app plays itself of a Matroska file the server sends as it is, that the TV's player
+/// doesn't.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct OwnPlayer {
+    /// Dolby Vision profile 7 with its full enhancement layer.
+    pub fel: bool,
+    /// Dolby TrueHD, sent to a receiver as it is.
+    pub truehd: bool,
 }
 
 /// The playback settings that change the capability report: which surround
-/// formats are sent as they are.
+/// formats are sent as they are, and what the app plays itself.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct CapsOverrides {
     pub passthrough: PassthroughChoices,
     /// Report no Dolby Vision, so its videos play as HDR10.
     pub without_dolby_vision: bool,
+    /// Let the app's own player play what it can and the TV's can't.
+    pub own_player: bool,
 }
 
 impl CapsOverrides {
     /// The overrides the device settings make.
     pub fn from_settings(settings: &Settings) -> CapsOverrides {
-        CapsOverrides { passthrough: settings.passthrough.clone(), without_dolby_vision: settings.without_dolby_vision }
+        CapsOverrides {
+            passthrough: settings.passthrough.clone(),
+            without_dolby_vision: settings.without_dolby_vision,
+            own_player: settings.own_player,
+        }
     }
 
     /// The choice for one format.
@@ -121,6 +140,8 @@ pub enum DeviceEvent {
     Drive(Option<Drive>),
     /// The TV shows other sizes, rates or ranges than it did: another one, or other settings.
     Display,
+    /// The sound goes elsewhere, or to a receiver that takes other formats.
+    Sound,
 }
 
 /// What plays, for the system's own media controls: the guide's on Xbox, a media remote's buttons.
@@ -328,6 +349,15 @@ pub trait Device: Send + Sync {
     }
     /// Whether Settings offers to play Dolby Vision as HDR10.
     fn dolby_vision_choice(&self) -> bool {
+        false
+    }
+    /// Whether Settings offers to let the app play Dolby Vision FEL and TrueHD itself: the device
+    /// has what its player needs for one of them.
+    fn own_player_choice(&self) -> bool {
+        false
+    }
+    /// Whether Settings asks which sound goes to a receiver as it is, as the device can't tell.
+    fn passthrough_choice(&self) -> bool {
         false
     }
     /// Sends the device's news (screen reader, network, drives) to `tx`.
@@ -776,6 +806,14 @@ impl Device for FakeDevice {
         self.console.load(Ordering::SeqCst)
     }
 
+    fn own_player_choice(&self) -> bool {
+        !self.console.load(Ordering::SeqCst)
+    }
+
+    fn passthrough_choice(&self) -> bool {
+        self.console.load(Ordering::SeqCst)
+    }
+
     fn subscribe(&self, tx: Sender<DeviceEvent>) {
         self.subscribers.lock().unwrap_or_else(|e| e.into_inner()).push(tx);
     }
@@ -855,6 +893,7 @@ pub fn lg_2022_caps(overrides: &CapsOverrides) -> CapsReport {
             DolbyVisionDecoder { profile: 5, max_level: None },
             DolbyVisionDecoder { profile: 8, max_level: None },
         ],
+        dolby_vision_hdr10plus: false,
         audio_decode: decode.clone(),
         audio_passthrough: passthrough.clone(),
         audio_convert: None,
@@ -911,7 +950,7 @@ pub fn lg_2022_caps(overrides: &CapsOverrides) -> CapsReport {
         ),
         t!("diagnostics.lines.streams", segments = "ts, fmp4"),
     ];
-    CapsReport { caps, lines, dv_containers }
+    CapsReport { caps, lines, dv_containers, own_player: OwnPlayer::default() }
 }
 
 #[cfg(test)]

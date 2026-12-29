@@ -27,6 +27,7 @@
     "sound": "Dźwięk: {{output}}",
     "digital": "{{output}} (cyfrowe: {{digital}})",
     "unknown": "nieznane",
+    "ownPlayer": "Własny odtwarzacz: FEL {{fel}}, TrueHD {{truehd}}",
     "streams": "Strumienie: HLS {{segments}}",
     "pipeline": "Dekodery potoku: {{video}}; {{audio}}"
   }

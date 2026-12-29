@@ -480,6 +480,11 @@ export class Api {
     return this.call("PUT", `/api/items/${itemId}/streams`, { file_id: fileId ?? undefined, audio_index: audio, subtitle_index: subtitle });
   }
 
+  /** The version picked for an item, played without one asked for; `null`, or the first version, follows the default again. */
+  setVersion(itemId: Id, fileId: Id | null): Promise<unknown> {
+    return this.call("PUT", `/api/items/${itemId}/version`, { file_id: fileId });
+  }
+
   // ---- playback
 
   /** Starts a playback session; everything played here plays on the TV, which remotes are told. */

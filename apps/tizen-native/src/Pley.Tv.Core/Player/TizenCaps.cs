@@ -145,9 +145,10 @@ public static class TizenCaps
 
     /// <summary>
     /// Audio a file can hold that the TV's player leaves out of its tracks: a 2025 S95F listed a
-    /// film's E-AC-3 and not its TrueHD, so the player's first track was the file's second.
+    /// film's E-AC-3 and not its TrueHD, and a 2024 Frame its AC-3 and not its DTS, so the player's
+    /// first track was the file's second.
     /// </summary>
-    public static readonly IReadOnlyList<string> PlayerLeavesOut = new[] { "truehd" };
+    public static readonly IReadOnlyList<string> PlayerLeavesOut = new[] { "truehd", "dts" };
 
     static string CodecOf(string format) => format switch
     {

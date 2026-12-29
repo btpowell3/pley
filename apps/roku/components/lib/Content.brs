@@ -791,12 +791,15 @@ function contentRatingLabel(stars as integer) as string
     return t("browse.title.yourRating", { stars: contentStarsLabel(stars) })
 end function
 
-' The file a playback plays: the one with fileId, else the first.
+' The file a playback plays: the one with fileId, else the version the
+' person picked last (picked_file_id, which another app may have saved),
+' else the first, which is the movie's default: as the server plays it.
 function contentFile(detail as object, fileId as dynamic) as dynamic
     files = httpArray(detail.files)
-    wanted = httpNumber(fileId, -1)
-    for each file in files
-        if GetInterface(file, "ifAssociativeArray") <> invalid and httpNumber(file.id, -2) = wanted then return file
+    for each wanted in [httpNumber(fileId, -1), httpNumber(detail.picked_file_id, -1)]
+        for each file in files
+            if GetInterface(file, "ifAssociativeArray") <> invalid and httpNumber(file.id, -2) = wanted then return file
+        end for
     end for
     if files.Count() > 0 then return files[0]
     return invalid

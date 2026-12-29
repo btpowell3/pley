@@ -196,13 +196,12 @@ pub(crate) fn player_env(state: &mut AppState) -> Option<PlayerEnv> {
     Some(env)
 }
 
-/// The TV's capabilities for a player: the probe's answer when there is one, else asked on the
-/// player's task.
+/// The TV's capabilities for a player, asked on its task each time: the sound may go elsewhere by
+/// the next title.
 fn caps_probe(state: &AppState) -> CapsProbe {
     let device = state.device().clone();
     let overrides = CapsOverrides::from_settings(state.settings());
-    let probed = state.caps().cloned();
-    Arc::new(move || probed.clone().or_else(|| Some(device.caps(&overrides))))
+    Arc::new(move || Some(device.caps(&overrides)))
 }
 
 /// The environment of a player for `file` on the drive mounted at `root`, with no server behind

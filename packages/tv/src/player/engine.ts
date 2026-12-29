@@ -211,10 +211,12 @@ export interface PlayerEngine {
   playing(): boolean;
   audioTracks(): EngineTrack[];
   /**
-   * Switches to the audio track at `ordinal` among the file's audio
-   * streams, checked against `language`; false when it can't.
+   * Switches to the audio track at `ordinal` among those the player lists
+   * (`listedAudio`), checked against `language`: when they disagree, another
+   * track in that language is taken, else, `sure` of the place, the one
+   * there. False when it can't.
    */
-  selectAudio(ordinal: number, language: string | null): boolean;
+  selectAudio(ordinal: number, language: string | null, sure?: boolean): boolean;
   /** Dropped and total frames so far, when the engine counts them. */
   frameCounts(): { dropped: number; total: number } | null;
   stats(): EngineStats | null;

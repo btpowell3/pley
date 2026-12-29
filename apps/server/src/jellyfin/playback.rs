@@ -73,6 +73,15 @@ fn new_play_session_id() -> String {
     hex::encode(bytes)
 }
 
+/// The item's files in the order its `MediaSources` are listed to
+/// `user_id` ([`dto::Batch`]): the version they picked last first, else the
+/// movie's default.
+pub(super) async fn files_for(state: &AppState, user_id: i64, row: &ItemRow) -> sqlx::Result<Vec<FileRow>> {
+    let mut files = catalog::files_for_item(&state.db, row.id).await?;
+    crate::versions::put_pick_first(&state.db, user_id, row.id, &mut files, row.kind == "movie").await?;
+    Ok(files)
+}
+
 /// The file media source ids name among an item's files: the first of
 /// `sources` that is a source's id as this API lists them, else the first
 /// file.
@@ -110,7 +119,7 @@ async fn playback_info(
     body: Body,
 ) -> JfResult<Response> {
     let row = visible_item(&state, &jellyfin, &user, &id).await?;
-    let files = catalog::files_for_item(&state.db, row.id).await?;
+    let files = files_for(&state, user.id, &row).await?;
     if files.is_empty() {
         return Err(JfError::NotFound);
     }
@@ -133,7 +142,8 @@ async fn playback_info(
 
     // A source's id as the item's (see `visible_item`) names its version, as
     // Jellyfin's version items do: the one played when `MediaSourceId` names
-    // none of the item's, else listed first.
+    // none of the item's, else listed first. Otherwise every version is
+    // listed, the one the user picked last first, else the movie's default.
     let chosen: Vec<&FileRow> = match &source {
         Some(_) => pick(&jellyfin, &files, &[source.as_deref(), Some(&id)]).into_iter().collect(),
         None => {
@@ -310,7 +320,8 @@ async fn media_caller(
         Some((file_id, _)) => catalog::file(&state.db, file_id).await?.ok_or(JfError::NotFound)?,
         None => {
             let item = jellyfin.ids.number(Kind::Item, path_id).ok_or(JfError::NotFound)?;
-            catalog::files_for_item(&state.db, item).await?.into_iter().next().ok_or(JfError::NotFound)?
+            let row = catalog::item(&state.db, user.id, item).await?.ok_or(JfError::NotFound)?;
+            files_for(state, user.id, &row).await?.into_iter().next().ok_or(JfError::NotFound)?
         }
     };
     let row = catalog::item(&state.db, user.id, file.item_id).await?.ok_or(JfError::NotFound)?;
@@ -832,8 +843,9 @@ async fn report(
     let position_ms = position.unwrap_or(0);
     let play_state = if play_state == "playing" && body.flag("IsPaused") == Some(true) { "paused" } else { play_state };
     // The version played: its source's id, as `MediaSourceId` or as the
-    // item's (see `visible_item`), else the first; its length is the play's.
-    let files = catalog::files_for_item(&state.db, row.id).await?;
+    // item's (see `visible_item`), else the first listed (the one picked
+    // last, else the default); its length is the play's.
+    let files = files_for(state, user.id, &row).await?;
     let named = named_file(jellyfin, &files, &[body.str("MediaSourceId"), Some(id)]);
     let file = named.or(files.first()).cloned();
     let duration = file.as_ref().and_then(|f| f.duration_ms).or(row.duration_ms).unwrap_or(0);
@@ -1099,7 +1111,7 @@ async fn media_segments(
 ) -> JfResult<Response> {
     let row = visible_item(&state, &jellyfin, &user, &id).await?;
     let mut items = Vec::new();
-    let files = catalog::files_for_item(&state.db, row.id).await?;
+    let files = files_for(&state, user.id, &row).await?;
     // A source's id as the item's (see `visible_item`) names its version.
     if let Some(file) = pick(&jellyfin, &files, &[Some(&id)]) {
         let item_id = jellyfin.ids.of(Kind::Item, row.id);

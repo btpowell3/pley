@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronsRight } from "lucide-react";
 import type { ItemDetail, Marker } from "@/api/types";
 import { cn } from "@/lib/cn";
+import { startingFile } from "@/lib/versions";
 
 /** The button disappears this long before the segment ends. */
 const TAIL_MS = 1_000;
@@ -11,9 +12,9 @@ const INTRO_LEAD_MS = 750;
 /** Credits ending this close to the end of their file run to it (the server's `CREDITS_TAIL_MS`). */
 const CREDITS_TAIL_MS = 15_000;
 
-/** Markers of the file being played (the item's first file when unknown). */
+/** Markers of the file being played (the one that plays when none is named, when unknown). */
 export function fileMarkers(item: ItemDetail, fileId: number | null | undefined): Marker[] {
-  const id = fileId ?? item.files[0]?.id;
+  const id = fileId ?? startingFile(item)?.id;
   return (item.markers ?? []).filter((m) => m.file_id === id);
 }
 

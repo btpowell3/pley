@@ -1541,6 +1541,63 @@ async fn compatibility_apps_streams_stay_streams_with_video_transcoding_off() {
     assert_eq!((video.mode, video.max_height, video.max_bitrate_kbps), (VideoMode::Copy, None, None));
 }
 
+/// A Plex app counts a movie's versions as Pley lists them: once a
+/// default puts the second version first, `mediaIndex` plays the version
+/// listed at that place.
+#[tokio::test]
+async fn plex_media_index_plays_the_version_listed_there() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    app.media_file("pairs/Pair (2018)/Pair (2018) {edition-Theatrical}.mp4", 4000);
+    app.media_file("pairs/Pair (2018)/Pair (2018) {edition-Final Cut}.mp4", 4500);
+    let library = app.library(admin, "Pairs", "movies", "pairs").await;
+    let pair = app.ids(library, admin).await["Pair"];
+    let files: Vec<i64> = sqlx::query_scalar("SELECT id FROM media_files WHERE item_id = ? ORDER BY id")
+        .bind(pair)
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    let made = app.put(&format!("/api/items/{pair}/default-version"), admin, json!({"file_id": files[1]})).await;
+    assert_eq!(made.status, StatusCode::NO_CONTENT, "{:?}", made.body);
+
+    let detail = app.plex_json(&format!("/library/metadata/{pair}"), admin).await;
+    let listed: Vec<i64> =
+        detail["Metadata"][0]["Media"].as_array().unwrap().iter().map(|m| m["id"].as_i64().unwrap()).collect();
+    assert_eq!(listed, [files[1], files[0]]);
+    let path = encode(&format!("/library/metadata/{pair}"));
+    for (index, file) in listed.iter().enumerate() {
+        let client = format!("tv-{index}");
+        let start = format!("/video/:/transcode/universal/start.m3u8?path={path}&mediaIndex={index}&directStream=0");
+        let master = app.plex(Method::GET, &start, admin, &[("x-plex-client-identifier", &client)]).await;
+        assert_eq!(master.status, StatusCode::OK, "{}", master.text());
+        let sessions = app.state.sessions.list();
+        let session = sessions.iter().find(|s| s.client_id.as_deref() == Some(client.as_str())).unwrap();
+        assert_eq!(session.file_id, *file, "mediaIndex={index}");
+        let decision = format!("/video/:/transcode/universal/decision?path={path}&mediaIndex={index}");
+        let described = app.plex_json(&decision, admin).await;
+        assert_eq!(described["Metadata"][0]["Media"][0]["id"], json!(file), "mediaIndex={index}");
+    }
+
+    // A direct play's report names no part: its length tells the cuts apart.
+    for (file, ms) in [(files[0], 6_000_000), (files[1], 7_000_000)] {
+        sqlx::query("UPDATE media_files SET duration_ms = ? WHERE id = ?")
+            .bind(ms)
+            .bind(file)
+            .execute(&app.state.db.write)
+            .await
+            .unwrap();
+    }
+    for (file, ms) in [(files[0], 6_000_123), (files[1], 6_999_000)] {
+        let client = format!("direct-{file}");
+        let timeline = format!("/:/timeline?ratingKey={pair}&time=10000&state=playing&duration={ms}");
+        let reported = app.plex(Method::GET, &timeline, admin, &[("x-plex-client-identifier", &client)]).await;
+        assert_eq!(reported.status, StatusCode::OK, "{}", reported.text());
+        let sessions = app.state.sessions.list();
+        let session = sessions.iter().find(|s| s.client_id.as_deref() == Some(client.as_str())).unwrap();
+        assert_eq!(session.file_id, file, "duration={ms}");
+    }
+}
+
 /// Music has no video: a server that transcodes none still makes a stream
 /// of a track it never analyzed, as it does with video transcoding on.
 #[tokio::test]

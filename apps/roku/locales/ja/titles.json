@@ -42,6 +42,7 @@
     "mediaInfo": "メディア情報",
     "about": "詳細",
     "version": "バージョン",
+    "defaultVersion": "デフォルト",
     "audio": "音声",
     "subtitles": "字幕",
     "versionIs": "バージョン：{{value}}",

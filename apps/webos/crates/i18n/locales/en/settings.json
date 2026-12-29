@@ -74,7 +74,9 @@
     "autoplay": "Play the next episode by itself",
     "autoplayHint": "After a 10 second countdown",
     "details": "Playback details",
-    "detailsHint": "Show how a video plays (direct, remux or transcode) over it"
+    "detailsHint": "Show how a video plays (direct, remux or transcode) over it",
+    "ownPlayer": "Dolby Vision FEL and TrueHD",
+    "ownPlayerHint": "Experimental. TrueHD needs eARC, Digital Sound Output on Pass Through and WOW Orchestra off"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus and Atmos are always passed through. Turn these on if your receiver supports them; otherwise Pley converts them.",

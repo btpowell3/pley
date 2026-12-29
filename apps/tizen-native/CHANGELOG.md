@@ -8,13 +8,19 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-29
+
 ### Added
 
+- The version of a movie or an episode you pick is remembered, and a
+  movie's default version is marked in the Version list.
 - Browse a mixed library's movies and TV shows together, under Titles and in
   collections.
 
 ### Fixed
 
+- A film goes on by itself when the TV interrupts it as it opens, as 2024 TVs
+  can, instead of ending in "Can't play this item".
 - Playing on after a pause shows at once in the dashboard and on your other
   devices.
 - Settings → Playback details shows them over the video.
@@ -22,6 +28,9 @@ describes how they are made.
   the server.
 - Back from playing a title, its page's Details keep their distance from the
   buttons.
+- In a film with DTS, the audio track that plays is the one shown as chosen,
+  not the one beside it.
+- Audio in German, Chinese or Finnish can be picked on 2024 TVs.
 
 ## [0.1.26] - 2026-12-23
 
@@ -703,7 +712,8 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-29...HEAD
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19

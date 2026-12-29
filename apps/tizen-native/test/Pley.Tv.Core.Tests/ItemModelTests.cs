@@ -196,14 +196,51 @@ public class ItemModelTests
     }
 
     [Fact]
-    public void A_version_is_played_but_not_saved()
+    public void A_version_picked_is_played_and_kept_without_its_tracks()
     {
         var model = Model(1);
         data.Set(Movie(files: new[] { File(11, new[] { Stream(1, "audio", "aac", isDefault: true) }), File(12, new[] { Stream(1, "audio", "aac", isDefault: true) }) }));
         model.ChooseVersion(12);
         Assert.Empty(data.Streams);
+        Assert.Equal(new[] { (1L, 12L) }, data.Versions);
+        // The details kept for the next page say so too.
+        Assert.Equal(12L, data.TracksChangedFor.Last()?.PickedFileId);
         model.Play();
         Assert.Equal(12L, Assert.Single(played).FileId);
+        // Without a default, the first is a pick like another.
+        model.ChooseVersion(11);
+        Assert.Equal(11L, data.TracksChangedFor.Last()?.PickedFileId);
+    }
+
+    [Fact]
+    public void Picking_a_movies_default_forgets_the_pick()
+    {
+        var model = Model(1);
+        data.Set(Movie(files: new[] { File(11, new[] { Stream(1, "audio", "aac", isDefault: true) }), File(12, new[] { Stream(1, "audio", "aac", isDefault: true) }) }) with { DefaultFileId = 11, PickedFileId = 12 });
+        model.ChooseVersion(11);
+        Assert.Null(data.TracksChangedFor.Last()?.PickedFileId);
+    }
+
+    [Fact]
+    public void A_track_picked_keeps_its_version_on_the_page_only()
+    {
+        var model = Model(1);
+        data.Set(Movie(files: new[] { File(11, new[] { Stream(1, "audio", "aac", isDefault: true), Stream(2, "audio", "ac3") }), File(12, new[] { Stream(1, "audio", "aac", isDefault: true) }) }));
+        model.ChooseAudio(2);
+        Assert.Single(data.Streams);
+        Assert.Empty(data.Versions);
+    }
+
+    [Fact]
+    public void The_default_version_is_marked_in_the_version_lists()
+    {
+        var model = Model(1);
+        data.Set(Movie(files: new[] { File(11, new[] { Stream(1, "audio", "aac", isDefault: true) }), File(12, new[] { Stream(1, "audio", "aac", isDefault: true) }) }) with { DefaultFileId = 11 });
+        var page = PageOf(model);
+        Assert.Equal(new[] { true, false }, page.Tracks!.Versions.Select(v => v.Default));
+        Assert.Equal(new[] { true, false }, page.Details.Versions.Select(v => v.Default));
+        var rows = ItemText.TracksPanel(page)!.Rows.Where(r => r.Kind == PanelRowKind.Version).ToList();
+        Assert.Equal(new string?[] { "Default", null }, rows.Select(r => r.Tag));
     }
 
     [Fact]

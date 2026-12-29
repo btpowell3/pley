@@ -30,17 +30,21 @@ use crate::subtitles::{self, AddedSub, NewSub};
 /// goes on without it: a share waking up.
 const HASH_TIME: Duration = Duration::from_secs(10);
 
-/// A title that plays as video, and the file of it asked for (its first).
+/// A title that plays as video, and the file of it asked for, else the
+/// version the user picked last, else its first.
 async fn video_file(state: &AppState, user: &AuthUser, id: i64, file_id: Option<i64>) -> ApiResult<(ItemRow, FileRow)> {
     let row = playable_or_404(state, user, id).await?;
     if !matches!(row.kind.as_str(), "movie" | "episode" | "extra") {
         return Err(AppError::bad_request("only movies, episodes and extras have subtitles"));
     }
     let files = catalog::files_for_item(&state.db, row.id).await?;
-    let file = match file_id {
-        Some(id) => files.into_iter().find(|f| f.id == id).ok_or_else(|| AppError::not_found("file not found"))?,
-        None => files.into_iter().next().ok_or_else(|| AppError::not_found("this item has no media file"))?,
+    let file_id = match file_id {
+        Some(id) => id,
+        None => crate::versions::playing(&state.db, user.id, row.id, &files, row.kind == "movie")
+            .await?
+            .ok_or_else(|| AppError::not_found("this item has no media file"))?,
     };
+    let file = files.into_iter().find(|f| f.id == file_id).ok_or_else(|| AppError::not_found("file not found"))?;
     Ok((row, file))
 }
 

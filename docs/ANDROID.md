@@ -877,6 +877,21 @@ little of the credits; its countdown is in Play now, "Play now (7)" with a
 sweep filling the button smoothly, in steps of a second with reduced
 motion, the same on phones and TVs.
 
+### Versions
+
+Of a movie's or an episode's several versions, the one picked in the
+item page's Version list (the Tracks panel or Details on TVs) plays, and
+is remembered for the profile (`PUT /api/items/{id}/version`): the page,
+and Play from Home or anywhere else, start with it next time. A movie's
+default version, which an administrator chooses, is marked in the list.
+
+Without a pick on the page, a downloaded version plays first. Otherwise
+the version picked before, else the default, plays when it plays as it is
+on the device and is no taller than its screen; when it doesn't, the
+version of the same edition ("Final Cut") that plays best here does, so a
+4K default on a 1080p TV plays the 1080p copy of the same cut, never
+another cut. Without either, the version that plays best here plays.
+
 ### Audio and subtitles
 
 Unless you pick a track, the server picks the audio in the profile's

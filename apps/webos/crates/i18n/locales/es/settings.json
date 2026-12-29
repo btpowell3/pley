@@ -74,7 +74,9 @@
     "autoplay": "Reproducir el siguiente episodio automáticamente",
     "autoplayHint": "Tras una cuenta regresiva de 10 segundos",
     "details": "Detalles de reproducción",
-    "detailsHint": "Mostrar sobre el video cómo se reproduce (directo, remux o transcodificación)"
+    "detailsHint": "Mostrar sobre el video cómo se reproduce (directo, remux o transcodificación)",
+    "ownPlayer": "Dolby Vision FEL y TrueHD",
+    "ownPlayerHint": "Experimental. TrueHD necesita eARC, la salida de sonido digital en Pass Through y WOW Orchestra desactivado"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus y Atmos siempre se envían tal cual. Activa estas opciones si tu receptor los admite; si no, Pley los convierte.",

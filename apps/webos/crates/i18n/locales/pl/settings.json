@@ -74,7 +74,9 @@
     "autoplay": "Automatycznie odtwarzaj następny odcinek",
     "autoplayHint": "Po 10-sekundowym odliczaniu",
     "details": "Szczegóły odtwarzania",
-    "detailsHint": "Pokazuje na obrazie, jak odtwarzane jest wideo (bezpośrednio, remux lub transkodowanie)"
+    "detailsHint": "Pokazuje na obrazie, jak odtwarzane jest wideo (bezpośrednio, remux lub transkodowanie)",
+    "ownPlayer": "Dolby Vision FEL i TrueHD",
+    "ownPlayerHint": "Eksperymentalne. TrueHD wymaga eARC, cyfrowego wyjścia dźwięku w trybie Pass Through i wyłączonego WOW Orchestra"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus i Atmos są zawsze przesyłane bez zmian. Włącz poniższe opcje, jeśli twój amplituner je obsługuje; w przeciwnym razie Pley je konwertuje.",

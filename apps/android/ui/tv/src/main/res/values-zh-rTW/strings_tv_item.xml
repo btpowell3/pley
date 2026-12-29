@@ -59,6 +59,7 @@
 
     <!-- Side panels (design spec §2.7). -->
     <string name="tv_item_version">版本</string>
+    <string name="tv_item_version_default">預設</string>
     <string name="tv_item_audio">音訊</string>
     <!-- No track picked: each device plays its best track of the language. -->
     <string name="tv_item_audio_automatic">自動</string>

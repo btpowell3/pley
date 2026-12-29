@@ -6,13 +6,17 @@
 //! the one it copies); `subtitle_index` only to burn pictures into HLS, and
 //! never when the TV draws them from the server's `.mks`.
 
-use pley_core::caps::{CapsDecision, best_file, range_of, video_of};
+use pley_core::OwnPlayer;
+use pley_core::caps::{CapsDecision, file_to_play, range_of, video_of};
 use pley_core::model::{
-    ClientCaps, DeviceKind, DynamicRange, ItemDetail, MediaFile, MediaStream, PlaybackInfo, PlaybackMethod,
-    PlaybackMode, PlaybackRequest, StreamKind,
+    ClientCaps, DeviceKind, DolbyVisionDecoder, DynamicRange, ItemDetail, MediaFile, MediaStream, PlaybackInfo,
+    PlaybackMethod, PlaybackMode, PlaybackRequest, StreamKind,
 };
 
 use crate::quality::Quality;
+
+/// Dolby TrueHD, as the server names it.
+const TRUEHD: &str = "truehd";
 
 /// A playlist or collection played through, for Up Next.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,7 +57,8 @@ pub fn subtitle_streams(file: Option<&MediaFile>) -> Vec<&MediaStream> {
     file.map(|f| f.streams_of(StreamKind::Subtitle).collect()).unwrap_or_default()
 }
 
-/// The file to play: the one asked for, else the one that plays best here, else the first.
+/// The file to play: the one asked for, else the profile's preferred cut in the copy that plays
+/// best here ([`file_to_play`]), else the first.
 pub fn choose_file<'a>(
     item: &'a ItemDetail,
     requested: Option<i64>,
@@ -62,7 +67,7 @@ pub fn choose_file<'a>(
     if let Some(asked) = requested.and_then(|id| item.file(id)) {
         return Some(asked);
     }
-    caps.and_then(|c| best_file(item, c)).or(item.files.first())
+    file_to_play(item, caps)
 }
 
 /// Where to start: as asked, else from the start when asked, else the resume point, watched or
@@ -340,6 +345,75 @@ pub fn caps_for(caps: Option<ClientCaps>, file: Option<&MediaFile>) -> Option<Cl
     Some(caps)
 }
 
+/// `caps` for a session of `file` the app's own player is to play, whole: with what that player
+/// adds. None when it adds nothing to this file with this `audio` (none: the server's choice), so
+/// the TV's player plays it. Profile 7 without a full enhancement layer loses nothing as 8.1, which
+/// the app's player makes of it too, so it takes that only for the sound.
+pub fn own_player_caps(
+    caps: &ClientCaps,
+    file: &MediaFile,
+    audio: Option<&MediaStream>,
+    own: OwnPlayer,
+) -> Option<ClientCaps> {
+    let container = file.container.as_deref().unwrap_or("").to_ascii_lowercase();
+    if !matches!(container.as_str(), "mkv" | "matroska") {
+        return None;
+    }
+    let video = video_of(file)?;
+    let hevc = video.codec.eq_ignore_ascii_case("hevc");
+    let truehd = |s: &MediaStream| s.codec.eq_ignore_ascii_case(TRUEHD);
+    let sound = own.truehd
+        && (hevc || video.codec.eq_ignore_ascii_case("h264"))
+        && audio.map_or_else(|| audio_streams(Some(file)).into_iter().any(truehd), truehd);
+    let two_layers = hevc && video.dv_profile == Some(7) && caps.shows(DynamicRange::DolbyVision);
+    let fel = own.fel && two_layers && video.dv_el.as_deref() == Some("fel");
+    if !sound && !fel {
+        return None;
+    }
+    let mut caps = caps.clone();
+    if two_layers {
+        caps.dolby_vision_profiles.push(DolbyVisionDecoder { profile: 7, max_level: None });
+    }
+    // It leaves HDR10+ out of Dolby Vision itself.
+    caps.dolby_vision_hdr10plus = true;
+    // Settings may have the TV's player pass TrueHD on: that says nothing of this one.
+    for list in [&mut caps.audio_codecs, &mut caps.audio_passthrough] {
+        list.retain(|c| !c.eq_ignore_ascii_case(TRUEHD));
+        if sound {
+            list.push(TRUEHD.into());
+        }
+    }
+    Some(caps)
+}
+
+/// What the app's own player is to play of `file`, sent as it is for it with `audio`: none when
+/// that is nothing the TV's doesn't (the server may have chosen another track), or when it can't
+/// send that track on. The TV's plays it then.
+pub fn for_own_player(file: Option<&MediaFile>, audio: Option<&MediaStream>, own: OwnPlayer) -> Option<OwnPlayer> {
+    let video = file.and_then(video_of)?;
+    let truehd = audio.is_some_and(|a| a.codec.eq_ignore_ascii_case(TRUEHD));
+    if truehd && !own.truehd {
+        return None;
+    }
+    let two_layers = video.dv_profile == Some(7);
+    let fel = own.fel && two_layers && video.dv_el.as_deref() == Some("fel");
+    (two_layers || truehd).then_some(OwnPlayer { fel, truehd })
+}
+
+/// The track to play for `audio`, a TrueHD one that can't be sent on: a Blu-ray has the same sound in
+/// surround AC-3 or DTS too. None when `caps` plays no such track in its language.
+pub fn beside_truehd(
+    file: Option<&MediaFile>,
+    audio: Option<&MediaStream>,
+    caps: Option<&ClientCaps>,
+) -> Option<MediaStream> {
+    let audio = audio.filter(|a| a.codec.eq_ignore_ascii_case(TRUEHD))?;
+    // A commentary has two channels.
+    let same = |s: &MediaStream| s.language == audio.language && s.channels.is_some_and(|c| c > 2);
+    let plays = |s: &MediaStream| !s.codec.eq_ignore_ascii_case(TRUEHD) && audio_plays_here(Some(s), caps);
+    audio_streams(file).into_iter().find(|s| same(s) && plays(s)).cloned()
+}
+
 /// Keyed playback addresses live under `/api/media/` (docs/API.md, "Keyed URLs").
 pub fn is_keyed(url: &str) -> bool {
     let path = match url.find("://") {
@@ -389,6 +463,21 @@ mod tests {
         assert!(!refused.plays_audio("ac3"));
         assert_eq!(without_audio(Some(&caps), &[]), Some(caps));
         assert_eq!(without_audio(None, &words(&["ac3"])), None);
+    }
+
+    #[test]
+    fn a_version_asked_for_plays_before_the_profiles_pick() {
+        let file = |id| MediaFile { id, ..MediaFile::default() };
+        let item = ItemDetail {
+            files: vec![file(1), file(2), file(3)],
+            default_file_id: Some(1),
+            picked_file_id: Some(2),
+            ..ItemDetail::default()
+        };
+        let chosen = |asked| choose_file(&item, asked, None).map(|f| f.id);
+        assert_eq!(chosen(Some(3)), Some(3));
+        assert_eq!(chosen(None), Some(2), "without a version asked for, the profile's pick");
+        assert_eq!(chosen(Some(9)), Some(2), "a version that isn't the item's is no ask");
     }
 
     #[test]

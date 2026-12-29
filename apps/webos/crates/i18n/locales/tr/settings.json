@@ -74,7 +74,9 @@
     "autoplay": "Sonraki bölümü kendiliğinden oynat",
     "autoplayHint": "10 saniyelik geri sayımdan sonra",
     "details": "Oynatma ayrıntıları",
-    "detailsHint": "Bir videonun nasıl oynatıldığını (doğrudan, remux ya da dönüştürme) üzerinde göster"
+    "detailsHint": "Bir videonun nasıl oynatıldığını (doğrudan, remux ya da dönüştürme) üzerinde göster",
+    "ownPlayer": "Dolby Vision FEL ve TrueHD",
+    "ownPlayerHint": "Deneysel. TrueHD için eARC, dijital ses çıkışında Pass Through ve WOW Orchestra’nın kapalı olması gerekir"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus ve Atmos her zaman doğrudan iletilir. Alıcınız destekliyorsa bunları açın; aksi halde Pley onları dönüştürür.",

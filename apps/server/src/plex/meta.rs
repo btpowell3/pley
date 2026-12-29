@@ -236,27 +236,11 @@ fn marker_id(marker: &Marker) -> i64 {
     marker.file_id * 10 + if marker.kind == "credits" { 2 } else { 1 }
 }
 
-/// Media files of already loaded items, best quality first (like
-/// `catalog::files_for_item`).
+/// Media files of already loaded items, in `catalog::files_for_item`'s
+/// order: the movie's default version first, else the tallest. A client's
+/// `mediaIndex` counts in it, so it is the order playback counts in too.
 pub async fn load_files(db: &Db, ids: &[i64]) -> sqlx::Result<HashMap<i64, Vec<FileRow>>> {
-    let mut out: HashMap<i64, Vec<FileRow>> = HashMap::new();
-    for chunk in ids.chunks(500) {
-        let sql = format!(
-            "SELECT id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, width, height,
-                    video_codec, audio_codec, media_info, external_subs, fingerprint, {}
-             FROM media_files WHERE item_id IN ({}) ORDER BY item_id, COALESCE(height, 0) DESC, id",
-            crate::added_subs_column!(),
-            vec!["?"; chunk.len()].join(",")
-        );
-        let mut query = sqlx::query_as::<_, FileRow>(sqlx::AssertSqlSafe(sql.as_str()));
-        for id in chunk {
-            query = query.bind(id);
-        }
-        for file in query.fetch_all(&db.read).await? {
-            out.entry(file.item_id).or_default().push(file);
-        }
-    }
-    Ok(out)
+    crate::catalog::files_for_items(db, ids).await
 }
 
 /// Library names and types, for `librarySection*` attributes.
@@ -362,7 +346,7 @@ pub fn item_node(
     node = node.opt("userRating", row.user_rating);
     // The edition of the version played by default, as Plex names it.
     if kind == "movie" {
-        let edition = files.first().and_then(|f| crate::library::parse::edition(std::path::Path::new(&f.path), true));
+        let edition = files.first().and_then(|f| f.edition(true));
         node = node.opt("editionTitle", edition);
     }
     node = node

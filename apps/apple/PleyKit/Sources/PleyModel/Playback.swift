@@ -365,6 +365,21 @@ public struct StreamsChoice: Encodable, Hashable, Sendable {
     }
 }
 
+/// The body of `PUT /api/items/{id}/version`: the version picked, or
+/// `nil` (`file_id: null`) to follow the default again.
+public struct VersionChoice: Encodable, Hashable, Sendable {
+    public var fileId: Int?
+
+    public init(fileId: Int?) { self.fileId = fileId }
+
+    private enum CodingKeys: String, CodingKey { case fileId }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(fileId, forKey: .fileId)
+    }
+}
+
 /// What the server remembers of this client's network, for Automatic's
 /// start (`GET` and `PUT /api/playback/network`).
 public struct NetworkAnswer: Codable, Hashable, Sendable {

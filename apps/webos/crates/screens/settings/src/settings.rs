@@ -310,6 +310,8 @@ impl SettingsScreen {
             server_formats: state.server_formats(),
             matches_frame_rate: state.device().matches_frame_rate(),
             dolby_vision_choice: state.device().dolby_vision_choice(),
+            own_player_choice: state.device().own_player_choice(),
+            passthrough_choice: state.device().passthrough_choice(),
         });
         self.revision += 1;
     }
@@ -460,6 +462,9 @@ impl SettingsScreen {
     fn categories(&mut self, ui: &mut Ui, root: Id) -> Option<RowAction> {
         let group_id = root.with("categories");
         let mut action = None;
+        if !self.facts.categories().any(|c| c == self.shown) {
+            self.shown = SettingsSection::Profile;
+        }
         let group =
             Group::column().edge(pley_ui::Dir::Up, Edge::Stop).edge(pley_ui::Dir::Down, Edge::Stop).takes(Dirs::RIGHT);
         ui.initial_focus(SettingsScreen::category_id(root, self.shown));
@@ -467,9 +472,10 @@ impl SettingsScreen {
         if inside && ui.keys().iter().any(|k| k.key == Key::Right && k.pressed) {
             self.into = Some(self.shown);
         }
+        let facts = self.facts.clone();
         ui.group(group_id, group, |ui| {
             let mut y = TOP;
-            for c in SettingsSection::ALL {
+            for c in facts.categories() {
                 let (label, icon) = pane::category_look(c);
                 let row = ListRow::setting(label)
                     .icon(icon)

@@ -341,15 +341,20 @@ mod tests {
         ] {
             sqlx::query(sql).execute(&pool).await.unwrap();
         }
-        // Every column of every row, as SQL writes it; the columns; the indexes and triggers.
+        // The first `limit` columns (-1: every one) of each row, as SQL writes it; those columns; the indexes and
+        // triggers.
         async fn all(
             pool: &SqlitePool,
+            limit: i64,
         ) -> (Vec<String>, Vec<(String, String, bool, Option<String>)>, Vec<(String, String)>) {
-            let columns: Vec<(String, String, bool, Option<String>)> =
-                sqlx::query_as("SELECT name, type, \"notnull\", dflt_value FROM pragma_table_info('media_files')")
-                    .fetch_all(pool)
-                    .await
-                    .unwrap();
+            let columns: Vec<(String, String, bool, Option<String>)> = sqlx::query_as(
+                "SELECT name, type, \"notnull\", dflt_value FROM pragma_table_info('media_files')
+                 ORDER BY cid LIMIT ?",
+            )
+            .bind(limit)
+            .fetch_all(pool)
+            .await
+            .unwrap();
             let quoted: Vec<String> = columns.iter().map(|(name, ..)| format!("quote({name})")).collect();
             let sql = format!("SELECT {} FROM media_files ORDER BY id", quoted.join(" || ',' || "));
             let rows = sqlx::query_scalar(sqlx::AssertSqlSafe(sql)).fetch_all(pool).await.unwrap();
@@ -359,12 +364,17 @@ mod tests {
             );
             (rows, columns, made.fetch_all(pool).await.unwrap())
         }
-        let before = all(&pool).await;
+        let before = all(&pool, -1).await;
         assert_eq!((before.0.len(), before.2.len()), (2, 5), "{before:?}");
         pool.close().await;
 
         let db = Db::open(&path).await.unwrap();
-        assert_eq!(all(&db.write).await, before);
+        // Later migrations may add columns, after these, and indexes.
+        let after = all(&db.write, before.1.len() as i64).await;
+        assert_eq!((after.0, after.1), (before.0, before.1));
+        for made in &before.2 {
+            assert!(after.2.contains(made), "{made:?} is gone: {:?}", after.2);
+        }
         let belongs = async || -> (i64, i64, i64, i64) {
             sqlx::query_as(
                 "SELECT (SELECT COUNT(*) FROM markers), (SELECT COUNT(*) FROM marker_analysis),

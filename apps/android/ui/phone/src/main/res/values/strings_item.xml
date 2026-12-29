@@ -21,6 +21,8 @@
     <string name="item_read_more">More</string>
     <string name="item_read_less">Less</string>
     <string name="item_version">Version</string>
+    <!-- A version in the Version list that is the movie's default. -->
+    <string name="item_version_default">%1$s (default)</string>
     <string name="item_audio">Audio</string>
     <!-- No track picked: each device plays its best track of the language. -->
     <string name="item_audio_automatic">Automatic</string>

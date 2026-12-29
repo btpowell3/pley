@@ -46,6 +46,7 @@
     "mediaInfo": "Medya bilgisi",
     "about": "Ayrıntılar",
     "version": "Sürüm",
+    "defaultVersion": "Varsayılan",
     "audio": "Ses",
     "subtitles": "Altyazılar",
     "versionIs": "Sürüm: {{value}}",

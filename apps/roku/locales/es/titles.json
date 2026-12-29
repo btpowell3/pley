@@ -50,6 +50,7 @@
     "mediaInfo": "Información multimedia",
     "about": "Detalles",
     "version": "Versión",
+    "defaultVersion": "Predeterminada",
     "audio": "Audio",
     "subtitles": "Subtítulos",
     "versionIs": "Versión: {{value}}",

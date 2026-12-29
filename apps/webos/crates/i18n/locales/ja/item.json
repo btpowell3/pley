@@ -67,6 +67,7 @@
   },
   "panels": {
     "version": "バージョン",
+    "default": "デフォルト",
     "audio": "音声",
     "subtitles": "字幕",
     "subtitlesOff": "オフ",

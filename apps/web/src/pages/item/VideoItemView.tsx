@@ -4,16 +4,16 @@ import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Play, RotateCcw } from "lucide-react";
 import { keys } from "@/api/hooks";
-import type { ItemDetail, MediaFile } from "@/api/types";
+import type { ItemDetail } from "@/api/types";
 import { PartOfCollections } from "@/components/lists/PartOfCollections";
 import { MissingKeyNotice } from "@/components/MetadataNotice";
 import { PlayOn } from "@/components/PlayOn";
 import { StarRating } from "@/components/StarRating";
 import { Button, Select } from "@/components/ui";
-import { t as translate } from "@/i18n";
-import { audioPicked, automaticAudioLabel, codecLabel, formatBytes, formatDate, formatDuration, resolutionLabel, seasonTitle, streamLabel } from "@/lib/format";
-import { saveStreamChoice } from "@/lib/progress";
+import { audioPicked, automaticAudioLabel, formatDate, formatDuration, seasonTitle, streamLabel } from "@/lib/format";
+import { saveStreamChoice, saveVersionChoice } from "@/lib/progress";
 import { usePlayItem } from "@/lib/usePlayItem";
+import { startingFile, versionChoiceLabel } from "@/lib/versions";
 import { playIntent } from "@/player/preload";
 import { CastRow, CrewRows } from "./Credits";
 import { ExtrasRow } from "./Extras";
@@ -39,11 +39,6 @@ import {
 } from "./shared";
 import { itemUrl } from "@/lib/urls";
 
-export function versionLabel(f: MediaFile, i: number): string {
-  const parts = [f.edition, resolutionLabel(f.width, f.height), codecLabel(f.video_codec), f.container?.toUpperCase(), f.size ? formatBytes(f.size) : ""].filter(Boolean);
-  return parts.length ? parts.join(" · ") : translate("versionNumber", { ns: "item", number: i + 1 });
-}
-
 function LabeledSelect({ label, children, value, onChange }: { label: string; children: ReactNode; value: string; onChange: (v: string) => void }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
@@ -61,8 +56,10 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
   const isEpisode = item.kind === "episode";
   const [edit, setEdit] = useState<EditDialog | null>(null);
 
-  const [fileId, setFileId] = useState<number | null>(item.files[0]?.id ?? null);
-  const file = item.files.find((f) => f.id === fileId) ?? item.files[0];
+  // The version picked on this page; until then, the one the item starts with, which follows
+  // the item (a default chosen meanwhile).
+  const [fileId, setFileId] = useState<number | null>(null);
+  const file = item.files.find((f) => f.id === fileId) ?? startingFile(item);
   const audioStreams = useMemo(() => file?.streams.filter((s) => s.kind === "audio") ?? [], [file]);
   const subStreams = useMemo(() => file?.streams.filter((s) => s.kind === "subtitle") ?? [], [file]);
 
@@ -105,6 +102,14 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
     void saveStreamChoice(item.id, { file_id: file.id, audio_index: nextAudio, subtitle_index: nextSub }).then(() =>
       qc.invalidateQueries({ queryKey: ["item"], predicate: (q) => q.queryKey[1] !== item.id || nextAudio === null }),
     );
+  };
+
+  /** Pick a version, which this page and Play start with from now on (a movie's default: nothing picked). */
+  const pickVersion = (id: number) => {
+    setFileId(id);
+    const picked = id === item.default_file_id ? undefined : id;
+    qc.setQueryData<ItemDetail>(keys.item(item.id), (old) => (old ? { ...old, picked_file_id: picked } : old));
+    void saveVersionChoice(item.id, picked ?? null);
   };
 
   const resumable = item.user_state.position_ms > 0;
@@ -239,10 +244,10 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
           {file && (item.files.length > 1 || audioStreams.length > 1 || subStreams.length > 0) ? (
             <div className="flex flex-wrap gap-3 pt-2">
               {item.files.length > 1 ? (
-                <LabeledSelect label={t("video.version")} value={String(file.id)} onChange={(v) => setFileId(Number(v))}>
+                <LabeledSelect label={t("video.version")} value={String(file.id)} onChange={(v) => pickVersion(Number(v))}>
                   {item.files.map((f, i) => (
                     <option key={f.id} value={f.id}>
-                      {versionLabel(f, i)}
+                      {versionChoiceLabel(item, f, i)}
                     </option>
                   ))}
                 </LabeledSelect>

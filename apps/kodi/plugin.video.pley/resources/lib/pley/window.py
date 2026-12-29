@@ -516,6 +516,7 @@ class Window(xbmcgui.WindowXML):
                     lambda: self.session.get("/api/libraries"),
                     lambda: livetv.summary(self.session.client),
                 )
+                self.wait_for_kodi()
                 self.take_libraries(libraries, live)
                 self.follow_live()
                 self.screen.refresh()
@@ -584,6 +585,7 @@ class Window(xbmcgui.WindowXML):
             screen.load()
         except api.ApiError as e:
             return self.failed(e, screen)
+        self.wait_for_kodi()
         instead = screen.instead()
         if instead is not None:
             self.stack = []
@@ -1453,6 +1455,15 @@ class Screen:
         """The window shows again (after playing): what changed shows."""
         self.refresh()
 
+    def load_again(self) -> None:
+        """Loads the page to draw it again, once Kodi is free: while the
+        server is asked, Kodi can begin closing a video (Back, and Stop
+        right after), and the first control would stop both
+        (Window.wait_for_kodi). A close that begins in the few milliseconds
+        between that wait and the first control still does."""
+        self.load()
+        self.win.wait_for_kodi()
+
     def refresh(self) -> None:
         """What the page shows changed on the server."""
 
@@ -2048,7 +2059,7 @@ class Home(Screen):
         focus = win.getFocusId()
         found = self.rows.selected(focus)
         banner = self.banner
-        self.load()
+        self.load_again()
         if not self.model:
             return
         in_rail = win.focus_in_rail()
@@ -2636,7 +2647,7 @@ class Item(Screen):
     def refresh(self) -> None:
         focus = self.win.getFocusId()
         area = self.area
-        self.load()
+        self.load_again()
         self.rows.fill(self.model)
         self.draw()
         if area == "hero":
@@ -3239,7 +3250,7 @@ class Library(Screen):
         at = win.c(focus).getSelectedPosition() if focus in [L.grid_list(L.LIBRARY_GRID, s) for s in L.GRID_SHAPES] else -1
         found = self.rows.selected(focus) if self.tab != "all" else None
         in_row = win.c(focus).getSelectedPosition() if found is not None else -1
-        self.load()
+        self.load_again()
         self.draw()
         if found is not None:
             return self.keep_row(found, in_row)
@@ -3728,7 +3739,7 @@ class Grid(Screen):
         focus = self.win.getFocusId()
         grid = L.grid_list(L.GRID_LISTS, self.shape)
         at = self.win.c(grid).getSelectedPosition() if focus == grid else -1
-        self.load()
+        self.load_again()
         self.draw()
         if at >= 0 and self.entries:
             self.win.setFocusId(grid)
@@ -4060,6 +4071,7 @@ class Live(Screen):
         if count > livetv.PAGE and before == self.category:
             more = livetv.browse(self.session.client, *self.browse_args(), offset=self.offset + livetv.PAGE, limit=min(count - livetv.PAGE, 400))
             found["channels"] = found["channels"] + more["channels"]
+        self.win.wait_for_kodi()
         self.take(found)
         self.draw_categories()
         self.draw(keep=keep)
@@ -4447,7 +4459,7 @@ class Recordings(Screen):
     def refresh(self) -> None:
         """The recordings as they are now (back from playing, the server's
         live_recordings_changed)."""
-        self.load()
+        self.load_again()
         self.redraw()
 
     def read_again(self, found: list) -> None:
@@ -4526,7 +4538,7 @@ class RecordedShow(Grid):
         grid = L.grid_list(L.GRID_LISTS, self.shape)
         at = self.win.c(grid).getSelectedPosition() if self.win.getFocusId() == grid else -1
         was = self.entries[at]["id"] if 0 <= at < len(self.entries) else None
-        self.load()
+        self.load_again()
         if not self.entries:
             return self.win.back()
         self.draw()

@@ -195,8 +195,12 @@ public interface IVideoEngine : IMediaEngine
 
     IReadOnlyList<EngineTrack> AudioTracks();
 
-    /// <summary>Switches to the audio track at <paramref name="ordinal"/> among the file's audio streams, checked against <paramref name="language"/>; false when it can't.</summary>
-    bool SelectAudio(int ordinal, string? language);
+    /// <summary>
+    /// Switches to the audio track at <paramref name="ordinal"/> among those the player lists, checked
+    /// against <paramref name="language"/>: when they disagree, another track in that language is taken,
+    /// else, <paramref name="sure"/> of the place, the one there. False when it can't.
+    /// </summary>
+    bool SelectAudio(int ordinal, string? language, bool sure = false);
 
     /// <summary>The place among <see cref="AudioTracks"/> of the track playing; null when it doesn't say.</summary>
     int? PlayingAudio();
@@ -217,8 +221,9 @@ public interface IVideoEngine : IMediaEngine
 
     /// <summary>
     /// The stream it plays can't go on from <c>ms</c>: a stream that begins later than a seek asks for
-    /// (a resumed film's, trimmed to where it resumed), or one the TV's player says ended far from the
-    /// film's end. The player starts a session there, as for any new stream, with its cover and spinner.
+    /// (a resumed film's, trimmed to where it resumed), one the TV's player says ended far from the
+    /// film's end, or one the TV took its player from as it opened. The player starts a session there,
+    /// as for any new stream, with its cover and spinner.
     /// </summary>
     event Action<long>? RestartAt;
 

@@ -79,6 +79,7 @@ import app.pley.android.model.SessionStatus
 import app.pley.android.model.SortOrder
 import app.pley.android.model.StreamChoice
 import app.pley.android.model.TrickplayInfo
+import app.pley.android.model.VersionChoice
 import app.pley.android.model.WatchRequest
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -412,6 +413,9 @@ class HttpPleyApi(
 
     override suspend fun setStreams(itemId: Long, choice: StreamChoice) =
         call("PUT", json(StreamChoice.serializer(), choice), "api", "items", itemId, "streams")
+
+    override suspend fun setVersion(itemId: Long, choice: VersionChoice) =
+        call("PUT", json(VersionChoice.serializer(), choice), "api", "items", itemId, "version")
 
     override suspend fun setRating(itemId: Long, rating: RatingRequest) =
         call("PUT", json(RatingRequest.serializer(), rating), "api", "items", itemId, "rating")

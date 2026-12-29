@@ -39,6 +39,10 @@ pub const LIBM_NAMES: &[&str] = &[
 /// defines `getauxval` itself (`-tno-glibc-polyfill` in `.cargo/config.toml`).
 pub const POLYFILL_PREFIXES: &[&str] = &["_getauxval_", "_glibc_polyfills", "_aligned_alloc_polyfill"];
 
+/// The functions the TV's libraries find in the program (`crates/app/build.rs`): without this one
+/// the app's own player never sees LG's pipeline.
+pub const EXPORTED: &[&str] = &["gst_pipeline_new"];
+
 /// The most the stripped binary may weigh. Raised only in the commit that needs more, saying why.
 pub const SIZE_BUDGET: u64 = 16 * 1024 * 1024;
 
@@ -68,10 +72,10 @@ pub struct Facts {
 
 /// Checks the TV binary: an EABI version 5, soft-float, ARMv7 executable that needs only
 /// glibc's libraries at versions webOS 4.0 has, takes libm's functions from glibc, carries
-/// none of the toolchain's polyfill, names none of `private_paths` (the build machine's
-/// folders, which `--remap-path-prefix` replaces) outside the assembler's file symbols, and
-/// fits the size budget. The binary must still have its symbol table: `cargo xtask build`
-/// keeps it, and `ipk` strips the copy it packs.
+/// none of the toolchain's polyfill, exports what [`EXPORTED`] lists, names none of
+/// `private_paths` (the build machine's folders, which `--remap-path-prefix` replaces) outside
+/// the assembler's file symbols, and fits the size budget. The binary must still have its symbol
+/// table: `cargo xtask build` keeps it, and `ipk` strips the copy it packs.
 pub fn check(data: &[u8], private_paths: &[String], budget: u64) -> Result<(Facts, Vec<String>)> {
     let header = FileHeader32::<Endianness>::parse(data).map_err(|_| "not a 32-bit ELF file")?;
     let endian = header.endian()?;
@@ -152,6 +156,17 @@ pub fn check(data: &[u8], private_paths: &[String], budget: u64) -> Result<(Fact
                     ));
                 }
             }
+        }
+    }
+
+    let dynamic = sections.symbols(endian, data, elf::SHT_DYNSYM)?;
+    for exported in EXPORTED {
+        let found = dynamic.iter().any(|symbol| {
+            symbol.st_shndx(endian) != elf::SHN_UNDEF
+                && dynamic.symbol_name(endian, symbol).is_ok_and(|name| name == exported.as_bytes())
+        });
+        if !found {
+            wrong.push(format!("doesn't export {exported}: the TV's libraries won't find it"));
         }
     }
 
@@ -330,6 +345,8 @@ mod tests {
         pub verneed: Vec<(&'static str, Vec<&'static str>)>,
         /// (name, defined here, ELF symbol type).
         pub symbols: Vec<(&'static str, bool, elf::SymbolType)>,
+        /// What libraries find in it.
+        pub exports: Vec<&'static str>,
         pub attributes: Option<Vec<u8>>,
         pub interpreter: Option<&'static str>,
         pub rodata: Vec<u8>,
@@ -352,6 +369,7 @@ mod tests {
                     ("roundf", false, elf::STT_FUNC),
                     ("getauxval", true, elf::STT_FUNC),
                 ],
+                exports: vec!["gst_pipeline_new"],
                 attributes: Some(attributes(&[
                     (5, Value::Text("7-A")),
                     (6, Value::Number(10)),
@@ -467,14 +485,19 @@ mod tests {
             }
             let mut strtab = Strings::new();
             let mut symtab = vec![0; 16];
+            let symbol = |at: u32, defined: bool, kind: elf::SymbolType| {
+                let mut symbol = [at, 0x1000, 4].map(u32::to_le_bytes).concat();
+                symbol.extend([(elf::STB_GLOBAL.0 << 4) | kind.0, 0, if defined { 7 } else { 0 }, 0]);
+                symbol
+            };
             for (name, defined, kind) in &self.symbols {
-                let at = strtab.add(name);
-                symtab.extend_from_slice(&at.to_le_bytes());
-                symtab.extend_from_slice(&0x1000u32.to_le_bytes());
-                symtab.extend_from_slice(&4u32.to_le_bytes());
-                symtab.push((elf::STB_GLOBAL.0 << 4) | kind.0);
-                symtab.push(0);
-                symtab.extend_from_slice(&(if *defined { 7u16 } else { 0 }).to_le_bytes());
+                symtab.extend(symbol(strtab.add(name), *defined, *kind));
+            }
+            let mut dynsym = vec![0; 16];
+            // One it takes from a library, and those it gives.
+            dynsym.extend(symbol(dynstr.add("dlopen"), false, elf::STT_FUNC));
+            for name in &self.exports {
+                dynsym.extend(symbol(dynstr.add(name), true, elf::STT_FUNC));
             }
 
             let section = |name, kind, data, link, info, entsize| Section { name, kind, data, link, info, entsize };
@@ -486,6 +509,7 @@ mod tests {
                 section(".symtab", elf::SHT_SYMTAB, symtab, 4, 1, 16),
                 section(".rodata", elf::SHT_PROGBITS, self.rodata.clone(), 0, 0, 0),
                 section(".text", elf::SHT_PROGBITS, vec![0; 16], 0, 0, 0),
+                section(".dynsym", elf::SHT_DYNSYM, dynsym, 1, 1, 16),
             ];
             if let Some(attributes) = &self.attributes {
                 sections.push(section(".ARM.attributes", elf::SHT_ARM_ATTRIBUTES, attributes.clone(), 0, 0, 0));
@@ -616,6 +640,14 @@ mod tests {
         assert_eq!(wrong.len(), 2, "{wrong:?}");
         assert!(wrong[0].starts_with("defines floorf itself"));
         assert!(wrong[1].contains("glibc polyfill"));
+    }
+
+    #[test]
+    fn a_function_the_tvs_libraries_wont_find_fails() {
+        let mut elf = TestElf { exports: Vec::new(), ..TestElf::default() };
+        // In the program, but not where the loader looks.
+        elf.symbols.push(("gst_pipeline_new", true, elf::STT_FUNC));
+        assert_eq!(problems(&elf), ["doesn't export gst_pipeline_new: the TV's libraries won't find it"]);
     }
 
     #[test]

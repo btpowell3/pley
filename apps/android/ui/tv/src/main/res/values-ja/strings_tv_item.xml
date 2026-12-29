@@ -53,6 +53,7 @@
     <string name="tv_item_plays">再生回数</string>
 
     <string name="tv_item_version">バージョン</string>
+    <string name="tv_item_version_default">デフォルト</string>
     <string name="tv_item_audio">音声</string>
     <string name="tv_item_audio_automatic">自動</string>
     <string name="tv_item_audio_automatic_language">自動（%1$s）</string>

@@ -88,7 +88,12 @@ internal fun TvDetails(page: ItemPage, onChooseVersion: (Long) -> Unit, modifier
         if (details.versions.isNotEmpty()) {
             BasicText(stringResource(R.string.tv_item_versions), style = PleyType.Tv.Title.copy(color = PleyColors.Fg), modifier = Modifier.padding(bottom = 8.dp))
             details.versions.forEach { version ->
-                PanelRow(version.label, onClick = { onChooseVersion(version.id) }, checked = version.selected)
+                PanelRow(
+                    version.label,
+                    onClick = { onChooseVersion(version.id) },
+                    checked = version.selected,
+                    tag = if (version.default) stringResource(R.string.tv_item_version_default) else null,
+                )
             }
         }
         if (page.mediaInfo.isNotEmpty()) {

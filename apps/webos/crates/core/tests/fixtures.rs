@@ -154,6 +154,13 @@ fn items() {
     assert_eq!(movie.kind, ItemKind::Movie);
     let file = &movie.files[0];
     assert!(file.streams_of(StreamKind::Video).next().is_some());
+    // A server without a default version or the profile's pick leaves them out.
+    assert_eq!((movie.default_file_id, movie.picked_file_id), (None, None));
+    let mut versions: serde_json::Value = serde_json::from_slice(&read("items/movie_detail.json")).unwrap();
+    versions["default_file_id"] = 501.into();
+    versions["picked_file_id"] = 502.into();
+    let versions: ItemDetail = serde_json::from_value(versions).unwrap();
+    assert_eq!((versions.default_file_id, versions.picked_file_id), (Some(501), Some(502)));
     for name in
         ["items/episode_detail.json", "items/show_detail.json", "items/track_detail.json", "items/minimal_detail.json"]
     {

@@ -77,7 +77,7 @@ impl Music {
         let clock = SimClock::manual();
         let (engine, sim) = SimEngine::new(clock.clone());
         let server: Arc<dyn PlayerServer> = fake.clone();
-        let caps = Arc::new(|| Some(CapsReport { caps: lg(), lines: Vec::new(), dv_containers: Vec::new() }));
+        let caps = Arc::new(|| Some(CapsReport { caps: lg(), ..CapsReport::default() }));
         let env = PlayerEnv::new(server, Tasks::with_threads(2, Waker::noop()), Reporter::new(), caps, "webos-abc");
         let mut m = MusicSession::new(env, Box::new(engine));
         // The same order each run: always the last of what is left.

@@ -25,6 +25,9 @@ sealed class FakeItems : IItemSource
 
     public sealed record StreamWrite(long ItemId, long? FileId, int? Audio, int? Subtitle, bool AutomaticAudio = false);
 
+    /// <summary>A version kept for an item: the item and the file.</summary>
+    public List<(long ItemId, long FileId)> Versions { get; } = new List<(long, long)>();
+
     public string Origin => ItemKit.Origin;
 
     /// <summary>Details the app kept from before, shown at once.</summary>
@@ -141,6 +144,12 @@ sealed class FakeItems : IItemSource
     public Task ChooseStreams(long itemId, long? fileId, int? audio, int? subtitle, bool automaticAudio)
     {
         Streams.Add(new StreamWrite(itemId, fileId, audio, subtitle, automaticAudio));
+        return Task.CompletedTask;
+    }
+
+    public Task ChooseVersion(long itemId, long fileId)
+    {
+        Versions.Add((itemId, fileId));
         return Task.CompletedTask;
     }
 

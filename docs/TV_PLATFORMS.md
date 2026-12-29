@@ -77,13 +77,37 @@ until it has, asks "Who's watching?". What differs:
 - Samsung's `ChannelUp`, `ChannelDown`, `ChannelList` and `Guide` keys are
   registered.
 
+### Versions
+
+- A title with several versions plays, unless one is picked on its page,
+  the version the profile last picked in a Version list (in any of Pley's
+  apps), else the movie's default version: as it is when this TV plays it
+  without conversion and it is no taller than the screen, else the copy of
+  the same cut (its edition) that plays best here. So a 4K default on a
+  1080p TV plays the 1080p copy of that cut, never another cut.
+- Without either, the version that plays best here: one played as it is,
+  then one no taller than the screen, then the tallest, the richest
+  dynamic range, the highest bitrate.
+- The Version lists mark the default "Default". A version picked there is
+  kept for the profile; one a track was picked for is kept on that page
+  only. Both Samsung apps share the rule
+  (`packages/tv/test/fixtures/tracks.json`).
+
 ### Audio and subtitles
 
 - The server picks the audio track that this TV plays best in the
   profile's language, unless you pick one on the title's page or in the
   player. Picks are saved for the show or movie; subtitles picked alone are
   saved without the audio. In a file played as it is, the app switches to
-  that track once AVPlay has opened the file: before that it lists none.
+  that track once AVPlay has opened the file (before that it lists none),
+  unless AVPlay says it plays that one already.
+- The TV's player lists a file's audio in the file's order, without the
+  tracks it leaves out (DTS and TrueHD,
+  [below](#what-a-samsung-tv-plays)): a track is found by its place among
+  the rest, and by its language. TVs have names of their own for some
+  languages (a 2019 set says "jp", and "fr" for Finnish; a 2024 Frame's
+  native player says "der" for German), so the place counts where no track
+  has the language's name.
 - **Settings → Profile** sets the defaults (Audio language, Subtitles,
   Subtitle language).
 - **Subtitle sync:** 0.1 s steps, up to 10 s either way, kept per file on
@@ -751,10 +775,12 @@ and field reports:
   Vorbis, PCM. **No DTS**, decoded or passed through. E-AC-3 with Atmos
   reaches a receiver when the TV's digital output passes Dolby; apps can
   read that setting (`tizen.tvaudiocontrol.getOutputMode()`) but not change
-  it. TrueHD doesn't leave an app: on a 2025 S95F the native player lists
-  a file's audio tracks without its TrueHD, and the E-AC-3 (Atmos) beside it
-  plays instead. The native app switches to a track by its place in the
-  player's list, once the player is ready, and Info shows the one playing.
+  it. Neither TrueHD nor DTS leaves an app: the TV's player lists a file's
+  audio tracks without them (TrueHD on a 2025 S95F, both on a 2024 Frame),
+  and the first other track in the language plays instead. Both apps switch
+  to a track by its place in the player's list, once the player is ready
+  (`packages/tv/test/fixtures/audio-tracks.json` pins it), and Info in the
+  native app shows the one playing.
 - **`<video>` and MSE** stop H.264 at 1080p; 4K and 8K need AVPlay.
 - **AVPlay sends no request headers** but a cookie and a User-Agent, so
   the app plays from [keyed addresses](API.md#keyed-urls).
@@ -810,6 +836,11 @@ file's own; `NO_VIDEO_SIZE`, `_HDR`, `_CODEC`, `_FORMAT`, `_AUDIO`,
 `_SETTING`, and `_FAILED` when it couldn't open such a file earlier,
 `NO_VIDEO` in `apps/tizen/src/engine-select.ts`). When the TV hides the app, the
 session closes and reopens at the same place.
+
+A TV can take the native app's player back as a film opens: a 2024 Frame
+does so a few seconds after the app's window lets the video show through.
+The film then goes on where it was, with a new player and the window left
+as it is, once; taken again, or later on, it is an error like any other.
 
 AVPlay can say it is ready before it plays, and a seek in a stream can
 leave it paused (Tizen 5): the engine asks it to play before it says ready,

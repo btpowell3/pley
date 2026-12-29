@@ -358,6 +358,9 @@ pub struct Settings {
     /// Dolby Vision plays as HDR10 where the device lets one choose
     /// ([`crate::Device::dolby_vision_choice`]); feeds the capability report.
     pub without_dolby_vision: bool,
+    /// The app plays Dolby Vision FEL and TrueHD itself, an experiment, where the device can
+    /// ([`crate::Device::own_player_choice`]); feeds the capability report.
+    pub own_player: bool,
     pub match_frame_rate: FrameRateMatching,
     pub subtitle_size: SubtitleSize,
     pub subtitle_background: SubtitleBackground,
@@ -392,6 +395,7 @@ impl Default for Settings {
             playback_details: false,
             passthrough: PassthroughChoices::default(),
             without_dolby_vision: false,
+            own_player: false,
             match_frame_rate: FrameRateMatching::Auto,
             subtitle_size: SubtitleSize::Normal,
             subtitle_background: SubtitleBackground::None,
@@ -478,6 +482,7 @@ impl Settings {
             }
         }
         field(map, "without_dolby_vision", &mut s.without_dolby_vision);
+        field(map, "own_player", &mut s.own_player);
         field(map, "match_frame_rate", &mut s.match_frame_rate);
         field(map, "subtitle_size", &mut s.subtitle_size);
         field(map, "subtitle_background", &mut s.subtitle_background);

@@ -173,9 +173,25 @@ shown checked, and its episodes at the right.
 - **Audio and subtitles** (a movie or an episode with several files, or
   whose file has two audio tracks or more, or subtitles):
   - Version, for several files: one line each ("Director's Cut · 4K ·
-    HEVC · DV P8.1 · TrueHD Atmos 7.1 · 62.0 GB"). Play plays the one
-    chosen (`file_id` in `POST /api/playback`), with the tracks the server
-    picks; it isn't saved, as on the other apps.
+    HEVC · DV P8.1 · TrueHD Atmos 7.1 · 62.0 GB"), the movie's default
+    version tagged Default at its right, the one Play plays checked.
+    Play plays the one chosen as it is (`file_id` in `POST
+    /api/playback`), with the tracks the server picks, and the pick is
+    saved (`PUT /api/items/{id}/version`), as on the other apps. Until a
+    version is chosen on the page, the page shows, and Play here or on
+    Home plays, the profile's preferred cut: the version it picked last
+    on any device (`picked_file_id`), else the movie's default
+    (`default_file_id`). That version plays when it plays as it is on
+    this Roku and is no taller than the screen; otherwise the copy of the
+    same edition that plays best here does, so a 4K default on a 1080p
+    TV plays its 1080p copy, never another cut. Without a preference, the
+    version that plays best here plays: one that plays as it is, then one
+    the server sends as its HDR10 base layer, then one it converts to the
+    screen's range; then one no taller than the screen, the tallest, the
+    richest dynamic range and the highest bitrate. The rule is
+    `components/lib/Versions.brs`, from what `components/lib/Caps.brs`
+    says this Roku plays (asked once a page, for several versions), and
+    `packages/tv/test/fixtures/tracks.json`'s `versions` pins it.
   - Audio, Automatic first, named by the language the profile's defaults
     pick ("Automatic (English)"), then the file's tracks ("French (AC3
     5.1)"); Subtitles, Off first, then the file's ("English – SDH (SRT)").
@@ -776,7 +792,8 @@ remote sends plays as the Roku's own Play would, in place of what plays:
   its page's Play starts it, with the audio and subtitles picked on the
   remote's page in place of the profile's choices for that play (asked
   for with the play request's `audio_index`, shown as the menu's pick, and
-  not saved), where its first file has them; a show or a season its next
+  not saved), where the file it plays (the version its page's Play
+  would play) has them; a show or a season its next
   episode;
 - an album or an artist as the music's queue, in order or shuffled, with
   Now Playing; a track its album from it, from the place sent;

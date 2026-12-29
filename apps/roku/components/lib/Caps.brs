@@ -69,7 +69,7 @@ function capsBuild(device as object, drawsPictures = true as boolean) as object
     end for
 
     hdr = capsListed(hdrTypes, "hdr10") or capsListed(hdrTypes, "hlg")
-    report = {
+    caps = {
         containers: capsContainers(vp9 <> invalid or av1 <> invalid),
         video_codecs: videoCodecs,
         audio_codecs: audioCodecs,
@@ -91,22 +91,22 @@ function capsBuild(device as object, drawsPictures = true as boolean) as object
     ' server, a listed codec is the player's to show: unlisted, PGS asked
     ' for is burned in.
     if drawsPictures
-        report.subtitle_codecs = ["hdmv_pgs_subtitle"]
-        report.picture_subtitles_sideload = true
+        caps.subtitle_codecs = ["hdmv_pgs_subtitle"]
+        caps.picture_subtitles_sideload = true
     end if
     ' Roku's Dolby Vision decoders take profiles 5 and 8; their levels go
     ' unsaid, so unchecked.
-    if dolbyVision then report.dolby_vision_profiles = [{ profile: 5 }, { profile: 8 }]
+    if dolbyVision then caps.dolby_vision_profiles = [{ profile: 5 }, { profile: 8 }]
     mode = capsVideoMode(device.GetVideoMode())
-    if mode <> invalid then report.display = { width: mode.width, height: mode.height, refresh_rates: [mode.rate] }
-    return report
+    if mode <> invalid then caps.display = { width: mode.width, height: mode.height, refresh_rates: [mode.rate] }
+    return caps
 end function
 
 ' What Diagnostics says this Roku plays, from its report (capsBuild), a
 ' line each, as the other TVs list it.
-function capsLines(report as object) as object
+function capsLines(caps as object) as object
     lines = []
-    display = httpObject(report.display)
+    display = httpObject(caps.display)
     if display <> invalid
         rates = httpArray(display.refresh_rates)
         size = urlValue(display.width) + "×" + urlValue(display.height)
@@ -117,27 +117,27 @@ function capsLines(report as object) as object
         end if
     end if
     hdr = []
-    for each kind in httpArray(report.hdr_types)
+    for each kind in httpArray(caps.hdr_types)
         hdr.Push(capsHdrName(kind))
     end for
     if hdr.Count() = 0 then hdr.Push(t("player.caps.none"))
     lines.Push(t("player.caps.hdr", { list: hdr.Join(", ") }))
     profiles = []
-    for each entry in httpArray(report.dolby_vision_profiles)
+    for each entry in httpArray(caps.dolby_vision_profiles)
         profiles.Push(urlValue(entry.profile))
     end for
     if profiles.Count() > 0 then lines.Push(t("player.caps.dolbyVision", { list: profiles.Join(", ") }))
     video = []
     tenBit = t("player.media.bits", { n: 10 })
-    for each entry in httpArray(report.video)
+    for each entry in httpArray(caps.video)
         text = capsCodecName(entry.codec) + " " + urlValue(entry.max_width) + "×" + urlValue(entry.max_height)
         if httpNumber(entry.max_bit_depth, 8) >= 10 then text = text + " " + tenBit
         video.Push(text)
     end for
     lines.Push(t("player.caps.video", { list: video.Join(", ") }))
     decoded = []
-    limits = httpObject(report.audio_decode_channels)
-    for each codec in httpArray(report.audio_decode)
+    limits = httpObject(caps.audio_decode_channels)
+    for each codec in httpArray(caps.audio_decode)
         most = invalid
         if limits <> invalid then most = limits.Lookup(codec)
         if most = invalid
@@ -147,17 +147,17 @@ function capsLines(report as object) as object
         end if
     end for
     lines.Push(t("player.caps.audioDecoded", { list: decoded.Join(", ") }))
-    passthrough = httpArray(report.audio_passthrough)
+    passthrough = httpArray(caps.audio_passthrough)
     sent = t("player.caps.nothing")
     if passthrough.Count() > 0 then sent = passthrough.Join(", ")
     lines.Push(t("player.caps.sent", { list: sent }))
     sound = t("player.media.stereo")
-    if httpNumber(report.audio_channels, 2) > 2 then sound = t("player.caps.surround")
+    if httpNumber(caps.audio_channels, 2) > 2 then sound = t("player.caps.surround")
     lines.Push(t("player.caps.sound", { sound: sound }))
-    if httpTrue(report.picture_subtitles_sideload) and capsListed(httpArray(report.subtitle_codecs), "hdmv_pgs_subtitle")
+    if httpTrue(caps.picture_subtitles_sideload) and capsListed(httpArray(caps.subtitle_codecs), "hdmv_pgs_subtitle")
         lines.Push(t("player.caps.pictures"))
     end if
-    lines.Push(t("player.caps.containers", { list: httpArray(report.containers).Join(", ") }))
+    lines.Push(t("player.caps.containers", { list: httpArray(caps.containers).Join(", ") }))
     lines.Push(t("player.caps.streams"))
     return lines
 end function
@@ -411,7 +411,7 @@ function capsVideoMode(mode as dynamic) as dynamic
     height = parts[1].ToInt()
     widths = { "480": 720, "576": 720, "720": 1280, "1080": 1920, "2160": 3840, "4320": 7680 }
     if not widths.DoesExist(parts[1]) then return invalid
-    rate = 60
-    if parts.Count() > 2 and parts[2] <> "" then rate = parts[2].ToInt()
-    return { width: widths[parts[1]], height: height, rate: rate }
+    hertz = 60
+    if parts.Count() > 2 and parts[2] <> "" then hertz = parts[2].ToInt()
+    return { width: widths[parts[1]], height: height, rate: hertz }
 end function

@@ -29,7 +29,7 @@ pub use api::{Api, image_bucket};
 pub use auth::{AuthError, DeviceSignIn, Tokens};
 pub use device::{
     Announced, CapsOverrides, CapsReport, Cover, Device, DeviceEvent, DeviceInfo, Drive, DriveSpace, FakeDevice,
-    NowPlaying, Place, Tier,
+    NowPlaying, OwnPlayer, Place, Tier,
 };
 pub use drive::{DriveFiles, DriveItem, FileFacts, StdFiles};
 pub use events::{CastReceiver, EventStream, StreamNews};

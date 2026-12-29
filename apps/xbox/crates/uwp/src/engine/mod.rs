@@ -11,7 +11,6 @@
 mod beside;
 mod clock;
 mod feed;
-mod fetch;
 mod formats;
 mod output;
 mod player;

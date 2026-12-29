@@ -165,8 +165,12 @@ data class TrackChoices(
     val versionLabel: String? get() = versions.firstOrNull { it.selected }?.label
 }
 
-/** One choice in a select: a version (its file id) or a track (its stream index). */
-data class TrackChoice(val id: Long, val label: String, val selected: Boolean)
+/**
+ * One choice in a select: a version (its file id) or a track (its stream
+ * index). [default]: the version an administrator made the movie's
+ * default, marked as such in the list.
+ */
+data class TrackChoice(val id: Long, val label: String, val selected: Boolean, val default: Boolean = false)
 
 /** The Details list: who made it, and facts. */
 data class ItemDetails(

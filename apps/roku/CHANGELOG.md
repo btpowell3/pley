@@ -8,19 +8,23 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-29
+
 ### Added
 
 - Mixed libraries list their movies and TV shows together under Titles.
+
+### Changed
+
+- The version of a movie or an episode you pick is remembered, and a
+  movie's default version is marked in the Version list.
+- In the player's Quality menu, Original shows the video's resolution and
+  bitrate.
 
 ### Fixed
 
 - In Chinese, a collection's or playlist's size counts videos (部影片), not
   headings.
-
-### Changed
-
-- In the player's Quality menu, Original shows the video's resolution and
-  bitrate.
 
 ## [0.1.26] - 2026-12-23
 
@@ -927,7 +931,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-29...HEAD
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19

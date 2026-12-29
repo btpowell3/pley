@@ -934,6 +934,54 @@ async fn a_version_opens_by_its_source_as_its_own() {
     assert_eq!(app.jf_raw(Method::GET, &picture, &[], None).await.status, StatusCode::NOT_FOUND);
 }
 
+/// Players play the first of a title's `MediaSources`: the version the user
+/// picked last in a Pley app, else the movie's default.
+#[tokio::test]
+async fn the_version_picked_else_the_default_is_listed_and_played_first() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Pair (2018)/Pair (2018) {edition-Theatrical}.mkv", 1024);
+    app.media_file("movies/Pair (2018)/Pair (2018) {edition-Final Cut}.mkv", 2048);
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let item = app.ids(movies, &admin).await["Pair"];
+    let film = app.jf_item(item);
+    let files: Vec<(i64, i64)> = sqlx::query_as("SELECT id, size FROM media_files WHERE item_id = ? ORDER BY id")
+        .bind(item)
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let first = |token: String| {
+        let app = &app;
+        let film = film.clone();
+        async move {
+            let listed = app.jf_json(&format!("/Items/{film}"), &token).await;
+            let listed = app.jf_ids().read_source(listed["MediaSources"][0]["Id"].as_str().unwrap()).unwrap().0;
+            let info = app.jf(Method::POST, &format!("/Items/{film}/PlaybackInfo"), &token, Some(json!({}))).await;
+            let info = app.jf_ids().read_source(info.body["MediaSources"][0]["Id"].as_str().unwrap()).unwrap().0;
+            let stream = app.jf(Method::GET, &format!("/Videos/{film}/stream?static=true"), &token, None).await;
+            assert_eq!(stream.status, StatusCode::OK);
+            (listed, info, stream.bytes.len() as i64)
+        }
+    };
+    // Each answer's first version: listed, in PlaybackInfo, and streamed.
+    let each = |(id, size): (i64, i64)| (id, id, size);
+    assert_eq!(first(admin.clone()).await, each(files[0]));
+
+    let made = app.put(&format!("/api/items/{item}/default-version"), &admin, json!({"file_id": files[1].0})).await;
+    assert_eq!(made.status, StatusCode::NO_CONTENT);
+    assert_eq!(first(admin.clone()).await, each(files[1]));
+    let picked = app.put(&format!("/api/items/{item}/version"), &bob, json!({"file_id": files[0].0})).await;
+    assert_eq!(picked.status, StatusCode::NO_CONTENT);
+    assert_eq!(first(bob.clone()).await, each(files[0]));
+    assert_eq!(first(admin.clone()).await, each(files[1]), "bob's pick is his own");
+
+    // A report that names no version is of the one listed first.
+    let report = json!({"ItemId": film, "PositionTicks": 100_000_000_i64});
+    assert_eq!(app.jf(Method::POST, "/Sessions/Playing", &bob, Some(report)).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(app.state.sessions.list()[0].file_id, files[0].0);
+}
+
 /// Fake seek previews of `item`'s first file (tests have no transcoder):
 /// one sheet of four 8x4 tiles. Its id.
 async fn previews(app: &TestApp, item: i64) -> i64 {

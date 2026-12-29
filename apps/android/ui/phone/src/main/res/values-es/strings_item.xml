@@ -19,6 +19,7 @@
     <string name="item_read_more">Ver más</string>
     <string name="item_read_less">Ver menos</string>
     <string name="item_version">Versión</string>
+    <string name="item_version_default">%1$s (predeterminada)</string>
     <string name="item_audio">Audio</string>
     <string name="item_audio_automatic">Automática</string>
     <string name="item_audio_automatic_language">Automática (%1$s)</string>

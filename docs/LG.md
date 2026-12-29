@@ -347,6 +347,17 @@ A show's page and its episodes':
   on the first season listed, the newest of a long show, since the server's
   next episode is then only its first.
 
+### Versions
+
+A movie or an episode with several files plays, unless a version is picked
+on its page, the profile's preferred cut: the version it picked last in a
+Version list on any device, else the movie's default version (marked
+Default in the list). That version plays when it plays as it is on this TV
+and is no taller than the screen; otherwise the copy of the same edition
+that plays best here does, so a 4K default on a 1080p TV plays its 1080p
+copy, never another cut. Without a preference, the version that plays best
+here plays. A version picked on the page is remembered for the profile.
+
 ### Audio and subtitles
 
 - The server picks the audio track that this TV plays best in the
@@ -355,10 +366,11 @@ A show's page and its episodes':
   are saved without the audio.
 - **Settings → Profile** sets the defaults (Audio language, Subtitles,
   Subtitle language).
-- **Settings → Audio:** the TV passes Dolby Digital, Dolby Digital Plus
-  and Atmos to a receiver as its own sound settings say; Pass through
-  Dolby TrueHD and Pass through DTS are for a receiver that takes them,
-  and otherwise the server converts those.
+- **Sound for a receiver** needs no setting in Pley: the TV passes Dolby
+  Digital, Dolby Digital Plus and Atmos on as its own sound settings say,
+  and DTS where it says that it sends it. The server converts what the TV
+  doesn't send. TrueHD goes out as it is with
+  [Dolby Vision FEL and TrueHD](#dolby-vision-fel-and-truehd) on.
 - **Pley draws every subtitle itself**, over the picture: text tracks come
   from the server as WebVTT, and picture subtitles (PGS, VobSub, DVB) are
   decoded from the server's `.mks` copy of the track, so the file still
@@ -388,6 +400,41 @@ A show's page and its episodes':
   the picture (Settings → Playback details) says it beside the buffer. A
   stalling video whose server keeps up has a network that can't carry it.
   Where the jail hides the file, neither says it.
+
+### Dolby Vision FEL and TrueHD
+
+**Settings → Playback → Dolby Vision FEL and TrueHD** is an experiment, off
+by default. It lets the app play some films with a player of its own, fed
+from the original MKV, for two things that the TV's player can't do:
+
+- **Dolby Vision profile 7 with its full enhancement layer (FEL)**, as UHD
+  Blu-rays have it. The TV's player shows such a film as profile 8.1,
+  without that layer.
+- **TrueHD, Atmos included, sent to a receiver as it is.** It needs a
+  receiver on eARC that takes TrueHD, the TV's Digital Sound Output on
+  Pass Through, and the TV's sound going to the receiver alone. With WOW
+  Orchestra, which plays a soundbar and the TV's own speakers together, the
+  TV passes nothing on as it is.
+
+The setting shows only on a TV whose firmware has the parts: webOS 23 or
+later on sets with LG's own processor for TrueHD; for FEL also a panel that
+shows Dolby Vision and the newer of LG's two video decoders, which every such
+set has on webOS 26, and the G4 and G5 on webOS 25. The TV isn't rooted or
+changed for it. Settings → Diagnostics says which of the two it can do.
+
+A film goes to that player only when it has one of the two and plays at
+Original quality and normal speed. Another audio track or speed, or a
+quality picked, takes it back to the TV's player. So does anything that goes
+wrong, at the same place in the film. When only TrueHD can't go out, as when
+the TV's sound is set to go elsewhere meanwhile, a film with FEL keeps it and
+goes on with another of its surround tracks, such as AC-3. The next episode
+goes by where the sound goes by then; when TrueHD didn't go out although the
+TV says that it does, the episodes after it go without it until the TV says
+something else or the player is left. TrueHD starts with a moment of
+silence, as it does after a pause or a jump, until the TV confirms that it
+passes the sound on. As that player runs inside the app, a fault in it can
+close the app: after two in a row, Pley stops using it until the setting is
+turned off and on again, or the app or the TV's firmware is updated.
 
 ### Quality
 
@@ -838,8 +885,8 @@ them), the next episode, and Find subtitles.
 - **Tracks, chapters and HDR** come from the file itself, as on Samsung:
   an MKV's head, an MP4's movie box, and the first HEVC frames. The audio
   it starts with is the default track the TV decodes, else the first it
-  decodes; TrueHD only when Settings sends it to a receiver, DTS where the
-  table below says. A switch of audio track never reloads the file.
+  decodes; never TrueHD, DTS where the table below says. A switch of audio
+  track never reloads the file.
 - **What the screen shows** follows LG's rules, and Playback details says
   it as the server does for a file played as it is. Dolby Vision shows as
   Dolby Vision where the TV takes it from the file's container (MP4 and TS
@@ -915,6 +962,27 @@ them), the next episode, and Find subtitles.
   60); HEVC, VP9 and AV1 4K at 60, or 8K. The TV's codec table caps each,
   because from webOS 25 the pipeline reserves its decoder for what is
   declared, and refuses an H.264 stream declared at 4K 60.
+- **Playing with the app's own player** (`crates/webos/src/starfish`), for
+  [Dolby Vision FEL and TrueHD](#dolby-vision-fel-and-truehd). LG's
+  `libplayerAPIs` runs the same media pipeline inside the app, which feeds it
+  one picture or sound at a time.
+  - *The file.* `crates/demux`, which the Xbox app shares, reads the MKV
+    from the server by byte ranges, ahead of what plays. The pipeline gets
+    1.6 s ahead; the rest waits in the app, so a jump forgets it at once.
+  - *FEL.* `crates/fel` makes the film's two layers into HEVC of two layers
+    (SHVC), a form LG's decoder takes: neither layer's picture is decoded or
+    encoded again. The decoder is told so, and the parser before it, which
+    would cut each picture in two, is gone round (`layers.rs`).
+  - *TrueHD.* `crates/stream` packs it as IEC 61937 carries it over eARC, to
+    the byte as FFmpeg does. It goes into LG's audio sink in a pipeline of the
+    app's own, on the clock of the one that shows the picture (`earc.rs`).
+    TrueHD taken for PCM is a loud noise, so nothing but silence goes out
+    until the TV says that it passes the sound on as it is.
+  - *The pipeline.* LG's library makes it with GStreamer's
+    `gst_pipeline_new`, which the loader looks for in the program first. The
+    app exports that function (`crates/app/build.rs`), makes the pipeline and
+    keeps hold of it (`catch.rs`). GStreamer and LG's libraries are the TV's
+    own, opened with `dlopen` as all the others are.
 - **The TV's services** (settings, configuration, Home, the screen saver)
   go through luna-service2 on a thread of the app's own, with one
   anonymous registration (LG's SDL holds the app's id), every call bounded
@@ -973,7 +1041,9 @@ The code, by crate:
 | `crates/subs` | WebVTT, subtitle timing and style; the PGS, VobSub and DVB decoders |
 | `crates/local` | Videos on a USB drive: folders, MKV and MP4 heads, subtitle files and tracks, resume points, and the player's server for a file |
 | `crates/player` | Playback: the controller, Automatic, recovery, Up Next, music, Live TV sessions |
-| `crates/webos` | The TV: SDL2, luna-service2, its facts, the capability report, the uMediaServer engine, the data folder, the log |
+| `crates/demux`, `crates/fetch` | Files read into pictures and sounds, and the network they come from, for the app's own player and the Xbox app's |
+| `crates/fel`, `crates/stream` | Dolby Vision's two layers made into one stream for LG's decoder; TrueHD packed for a receiver |
+| `crates/webos` | The TV: SDL2, luna-service2, its facts, the capability report, the uMediaServer engine, the app's own player, the data folder, the log |
 | `crates/shell` | Routes, the back stack, the rail, the app's state, what a remote casts |
 | `crates/screens/*` | The screens: onboarding, Home, browsing, a title, search, music, settings, Live TV, the player |
 | `crates/screens/storage` | The USB drive's page: a folder's folders and videos |
@@ -1011,7 +1081,8 @@ releases 4 to 11 (7 is webOS 22, 11 is webOS 26).
 - **HDR:** HDR10 and HLG where the TV says it shows HDR
   (`tv.model.supportHDR`). Dolby Vision profiles 5 and 8 where it says it
   shows Dolby Vision (`tv.config.supportDolbyHDRContents`); profile 7
-  is converted to 8.1 in a remux. Before webOS 25 only from MP4 and TS, so a
+  is converted to 8.1 in a remux, unless
+  [the app plays it itself](#dolby-vision-fel-and-truehd). Before webOS 25 only from MP4 and TS, so a
   Dolby Vision MKV is requested as a remux (`crates/player/src/plan.rs`).
   A Dolby Vision stream asks for fMP4 segments, from webOS 5: in them the
   init names Dolby Vision, where LG's HLS player shows a stream of TS
@@ -1020,10 +1091,12 @@ releases 4 to 11 (7 is webOS 22, 11 is webOS 26).
 - **Sound:** AAC, AC-3, E-AC-3, MP3, MP2, FLAC, Vorbis, Opus and PCM. AC-3
   and E-AC-3 (Atmos included) pass through over ARC, eARC or optical when
   the digital output isn't PCM; apps can read these settings but not
-  change them. TrueHD isn't known to reach a receiver from any app, so it
-  is sent only when Settings → Audio asks. **DTS:** decoded on 2018–2019
-  sets, passed through on some 2023–2024 sets whose receiver takes it
-  (and wherever Settings → Audio asks), otherwise none.
+  change them. TrueHD isn't known to reach a receiver through the TV's
+  player, so it never goes there; the
+  [app's own](#dolby-vision-fel-and-truehd) sends it. **DTS:** decoded on
+  2018–2019 sets, passed through on some 2023–2024 sets whose receiver
+  takes it, and wherever the TV lists it in what it sends over eARC
+  (`getARCState`'s `earcCapability`), otherwise none.
 - **Surround in LG's HLS player:** on webOS 23, 24 and 26 it reaches a
   receiver as stereo. Files played as they are aren't affected.
 - **Streams:** HLS from a master playlist, in one size per stream: the

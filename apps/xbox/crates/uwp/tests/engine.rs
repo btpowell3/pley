@@ -125,7 +125,7 @@ fn answer(mut stream: &TcpStream, slow: Duration) -> Option<()> {
     }
     let head = String::from_utf8(head).ok()?;
     let name = head.split(' ').nth(1)?.trim_start_matches('/');
-    let media = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../demux/tests/media");
+    let media = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../webos/crates/demux/tests/media");
     let all = match name {
         MINUTE => Ok(minute()),
         BROKEN => broken(&media),

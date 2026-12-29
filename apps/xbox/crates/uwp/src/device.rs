@@ -419,6 +419,10 @@ impl Device for XboxDevice {
         self.inner.display.modes().all.iter().any(|mode| mode.dolby_vision)
     }
 
+    fn passthrough_choice(&self) -> bool {
+        true
+    }
+
     fn subscribe(&self, tx: Sender<DeviceEvent>) {
         self.inner.subscribers.lock().unwrap_or_else(PoisonError::into_inner).push(tx);
     }

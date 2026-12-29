@@ -72,6 +72,7 @@
     "unavailable": "No disponible",
     "fromStart": "Desde el principio",
     "version": "Versión",
+    "versionDefault": "{{label}} (predeterminada)",
     "audio": "Audio",
     "subtitles": "Subtítulos",
     "subtitlesOff": "Desactivados",
@@ -128,7 +129,9 @@
       "thumb": "Elegir miniatura…",
       "poster": "Elegir póster…",
       "cover": "Elegir portada…",
-      "backdrop": "Elegir fondo…"
+      "backdrop": "Elegir fondo…",
+      "version": "Versión predeterminada…",
+      "editions": "Ediciones…"
     },
     "details": {
       "title": "Editar detalles",
@@ -176,6 +179,21 @@
       "noBookMatches": "No hay coincidencias. Prueba con otro título, sin autor o con el ASIN del libro.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Versión predeterminada",
+      "hint": "Se reproduce para quien no haya elegido una versión.",
+      "automatic": "Automática",
+      "automaticHint": "Cada dispositivo elige la versión que mejor reproduce"
+    },
+    "editions": {
+      "title": "Ediciones",
+      "hint": "Indica el montaje de cada versión, como Director's Cut o Extendida. Un nombre definido aquí se conserva en cada análisis, en lugar del que da el nombre del archivo.",
+      "field": "Edición de {{version}}",
+      "fromName": "Según el nombre del archivo",
+      "setHere": "Definida aquí",
+      "none": "Sin edición",
+      "useName": "Usar el nombre del archivo"
     },
     "artwork": {
       "titles": {

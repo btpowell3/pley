@@ -29,6 +29,9 @@ sealed class FakeVideoEngine : IVideoEngine
     public List<EngineSource> Prepared { get; } = new List<EngineSource>();
     public List<long> Seeks { get; } = new List<long>();
     public List<(int Ordinal, string? Language)> AudioSwitches { get; } = new List<(int, string?)>();
+
+    /// <summary>Whether the last of <see cref="AudioSwitches"/> was sure of the track's place.</summary>
+    public bool? SureOfPlace { get; private set; }
     public List<double> SpeedsSet { get; } = new List<double>();
     public bool Released { get; private set; }
     public int Stops { get; private set; }
@@ -84,8 +87,9 @@ sealed class FakeVideoEngine : IVideoEngine
 
     public int? PlayingAudio() => PlayingTrack;
 
-    public bool SelectAudio(int ordinal, string? language)
+    public bool SelectAudio(int ordinal, string? language, bool sure = false)
     {
+        SureOfPlace = sure;
         AudioSwitches.Add((ordinal, language));
         return true;
     }

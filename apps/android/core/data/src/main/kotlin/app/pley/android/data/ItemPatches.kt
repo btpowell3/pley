@@ -206,6 +206,15 @@ internal class ItemPatch(
             },
         )
 
+        /** The version of [itemId] the profile picked: none when it is a movie's default, as the server says it. */
+        fun version(itemId: Long, fileId: Long): ItemPatch = ItemPatch(
+            summary = { it },
+            detail = { d ->
+                val picked = fileId.takeIf { id -> d.defaultFileId != id && d.files.any { it.id == id } }
+                if (d.id != itemId || d.pickedFileId == picked) d else d.copy(pickedFileId = picked)
+            },
+        )
+
         private fun markedSummary(s: ItemSummary, watched: Boolean): ItemSummary = s.copy(
             userState = s.userState.copy(watched = watched, positionMs = 0),
             viewedLeafCount = s.leafCount?.let { if (watched) it else 0 } ?: s.viewedLeafCount,

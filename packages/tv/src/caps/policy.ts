@@ -154,15 +154,25 @@ function rangeRank(range: DynamicRange): number {
  * The version of `item` that plays best here: the one that plays as it
  * is, then one no bigger than the screen, then the tallest, then (playing
  * as they are) the richest dynamic range, then the highest bitrate.
+ *
+ * With a `preferred` version (the profile's pick, else the movie's
+ * default), the preference picks the cut and this TV the copy: it plays
+ * when it plays as it is and fits the screen, else the best of the copies
+ * of its edition, so a 4K default on a 1080p screen plays the 1080p copy
+ * of the same cut, never another cut.
  */
-export function bestFile(item: ItemDetail, caps: ClientCaps): MediaFile | null {
+export function bestFile(item: ItemDetail, caps: ClientCaps, preferred: MediaFile | null = null): MediaFile | null {
   const screen = caps.display ? Math.min(caps.display.width, caps.display.height) : null;
   const height = (f: MediaFile) => videoOf(f)?.height ?? f.height ?? 0;
-  const scored = item.files.map((file) => ({ file, decision: decide(file, caps) }));
+  const fits = (f: MediaFile) => screen === null || height(f) <= screen;
+  if (preferred && decide(preferred, caps).kind === "direct" && fits(preferred)) return preferred;
+  // Files without an edition are a cut of their own.
+  const files = preferred ? item.files.filter((f) => (f.edition ?? null) === (preferred.edition ?? null)) : item.files;
+  const scored = files.map((file) => ({ file, decision: decide(file, caps) }));
   scored.sort(
     (a, b) =>
       rank(a.decision) - rank(b.decision) ||
-      (screen === null || height(a.file) <= screen ? 0 : 1) - (screen === null || height(b.file) <= screen ? 0 : 1) ||
+      (fits(a.file) ? 0 : 1) - (fits(b.file) ? 0 : 1) ||
       height(b.file) - height(a.file) ||
       (b.decision.kind === "direct" ? rangeRank(rangeOf(videoOf(b.file))) : 0) - (a.decision.kind === "direct" ? rangeRank(rangeOf(videoOf(a.file))) : 0) ||
       (b.file.bitrate ?? 0) - (a.file.bitrate ?? 0),

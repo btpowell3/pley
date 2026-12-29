@@ -317,6 +317,18 @@ sub test_content_stream_formats()
     tkEqual(contentStreamFormat({ hls: false, file_id: 99 }, detail), "mp4", "the first file when the id is unknown")
 end sub
 
+sub test_content_file_follows_the_version_picked_last()
+    detail = { files: [{ id: 7 }, { id: 8 }, { id: 9 }] }
+    tkEqual(contentFile(detail, invalid).id, 7, "the first, the default, without a pick")
+    detail.picked_file_id = 9
+    tkEqual(contentFile(detail, invalid).id, 9, "the version picked last, in this app or another")
+    tkEqual(contentFile(detail, 8).id, 8, "the version chosen on the page comes first")
+    tkEqual(contentFile(detail, 99).id, 9, "an unknown id: the version picked last")
+    detail.picked_file_id = 42
+    tkEqual(contentFile(detail, invalid).id, 7, "a pick that isn't among the files: the first")
+    tkEqual(contentFile({ files: [] }, invalid), invalid)
+end sub
+
 sub test_content_stream_carries_text_subtitles()
     info = ParseJson("{""session_id"":""s1"",""method"":""remux"",""url"":""/api/playback/s1/master.m3u8"",""hls"":true,""file_id"":7,""duration_ms"":6960000,""audio_index"":1,""subtitle_index"":null,""burn_subtitles"":false,""audio_converted"":false,""subtitles"":[{""index"":3,""codec"":""subrip"",""language"":""eng"",""title"":""English"",""default"":false,""forced"":false,""external"":false,""text_based"":true,""url"":""/api/files/7/subtitles/3.vtt""},{""index"":4,""codec"":""subrip"",""language"":null,""title"":null,""default"":false,""forced"":true,""external"":false,""text_based"":true,""url"":""/api/files/7/subtitles/4.vtt""},{""index"":5,""codec"":""hdmv_pgs_subtitle"",""language"":""fre"",""title"":null,""default"":false,""forced"":false,""external"":false,""text_based"":false,""url"":null}],""reasons"":[],""reason"":null,""auto_quality"":null}")
     stream = contentStream(info, contentTestDetail(), contentTestServer(), 600000)

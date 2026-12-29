@@ -574,10 +574,11 @@ public sealed class PlayerModel : IDisposable
         var s = info;
         if (s == null || engine == null || s.Hls || audio == null || !engineReady) return;
         var streams = PlaybackPlan.AudioStreams(file);
-        // A track the TV's player leaves out (TrueHD) can't be switched to: it plays its own.
-        if (PlaybackPlan.EngineAudioOrdinal(streams, audio, engine.AudioTracks().Count) is not int ordinal) return;
+        // A track the TV's player leaves out (TrueHD, DTS), with no other in its language: it plays its own.
+        var listed = engine.AudioTracks().Count;
+        if (PlaybackPlan.EngineAudioOrdinal(streams, audio, listed) is not int ordinal) return;
         // Another track than the one the file starts with: the switch may drop frames.
-        if (engine.SelectAudio(ordinal, CheckedLanguage(audio)) && !audio.Default) QuietFrames();
+        if (engine.SelectAudio(ordinal, CheckedLanguage(audio), PlaybackPlan.AudioPlacesSure(streams, listed)) && !audio.Default) QuietFrames();
     }
 
     /// <summary>The audio stream the TV's player plays, as it says; the one chosen when it doesn't, or the server's in a stream.</summary>
@@ -1249,10 +1250,12 @@ public sealed class PlayerModel : IDisposable
         PublishChoices();
         var s = info;
         if (s == null) return;
+        var streams = PlaybackPlan.AudioStreams(file);
         // Audio refused in this item failed here already: the server converts it instead.
         if (!s.Hls && engine != null && engineReady && PlaybackPlan.AudioPlaysHere(chosen, sentCaps ?? caps)
-            && PlaybackPlan.EngineAudioOrdinal(PlaybackPlan.AudioStreams(file), chosen, engine.AudioTracks().Count) is int ordinal
-            && engine.SelectAudio(ordinal, CheckedLanguage(chosen)))
+            && engine.AudioTracks().Count is var listed
+            && PlaybackPlan.EngineAudioOrdinal(streams, chosen, listed) is int ordinal
+            && engine.SelectAudio(ordinal, CheckedLanguage(chosen), PlaybackPlan.AudioPlacesSure(streams, listed)))
         {
             QuietFrames();
             playingTracks = playingTracks with { Audio = chosen.Index };

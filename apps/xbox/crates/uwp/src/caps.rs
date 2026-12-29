@@ -4,7 +4,7 @@
 //! same facts give the same report.
 
 use pley_base::Tier;
-use pley_core::device::{CapsOverrides, CapsReport};
+use pley_core::device::{CapsOverrides, CapsReport, OwnPlayer};
 use pley_core::model::{ClientCaps, DeviceCaps, DisplayCaps, DolbyVisionDecoder, DynamicRange, HlsCaps, VideoDecoder};
 use pley_i18n::t;
 
@@ -129,6 +129,7 @@ pub fn xbox_caps(f: &Facts, o: &CapsOverrides) -> CapsReport {
         video,
         hdr_types,
         dolby_vision_profiles,
+        dolby_vision_hdr10plus: false,
         audio_decode,
         audio_passthrough,
         // Not E-AC-3: FFmpeg's was reported to play without sound on a console.
@@ -149,7 +150,7 @@ pub fn xbox_caps(f: &Facts, o: &CapsOverrides) -> CapsReport {
         }),
     };
     let lines = lines(f, &caps);
-    CapsReport { caps, lines, dv_containers: strings(&DOLBY_VISION_CONTAINERS) }
+    CapsReport { caps, lines, dv_containers: strings(&DOLBY_VISION_CONTAINERS), own_player: OwnPlayer::default() }
 }
 
 fn decoder(codec: &str, profiles: Option<&[&str]>, (width, height): (i64, i64), depth: i64) -> VideoDecoder {

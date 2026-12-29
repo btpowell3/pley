@@ -8,8 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.29] - 2026-12-29
+
 ### Added
 
+- The version of a movie or an episode you pick is remembered, and a
+  movie's default version is marked in the Version list.
 - Browse a mixed library's movies and TV shows together, under Titles and in
   collections.
 - Settings → Playback → Automatic buffer, off by default, starts and skips
@@ -21,8 +25,10 @@ describes how they are made.
   devices.
 - A title starts with the audio track you chose, not with the first one in
   its file.
+- In a film with DTS or TrueHD, picking an audio track plays that one, not
+  the one beside it.
 - The page keeps its size while the TV's keyboard is open.
-- An empty or damaged file says that it can't be played, not that the TV's
+- Most TVs say that an empty or damaged file can't be played, not that their
   player gave up.
 
 ## [0.1.28] - 2026-12-23
@@ -438,7 +444,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-29...HEAD
+[0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19

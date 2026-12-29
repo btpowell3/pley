@@ -18,12 +18,12 @@ use pley_ui::theme;
 
 use crate::words::{self, join, medium_date, year_range};
 
-/// What was picked on the page: the version (not saved, as on the web) and tracks (saved for the
-/// title, and kept here so Play uses them at once).
+/// What was picked on the page: the version and tracks (saved for the title, and kept here so Play
+/// uses them at once).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Picks {
     /// The version picked, or the one a track was picked for; `None`: the one Play plays without a
-    /// pick, else the first.
+    /// pick (the profile's preferred cut in the copy this TV plays best), else the first.
     pub file: Option<i64>,
     /// The file audio was picked for, and the track (`None`: Automatic).
     pub audio: Option<(i64, Option<i64>)>,
@@ -34,7 +34,7 @@ pub struct Picks {
 /// The version and tracks the picks come to on a title (`playing` in `ItemPages.kt`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Playing<'a> {
-    /// The version chosen here, else the one this TV plays best, else the first (the tallest).
+    /// The version chosen here, else the one Play plays without a pick, else the first.
     pub file: Option<&'a MediaFile>,
     /// The audio picked here, else the details' choice.
     pub audio_index: Option<i64>,
@@ -48,7 +48,7 @@ pub struct Playing<'a> {
 }
 
 /// What `picks` come to on `d`: the version picked, else `best` (the one the player picks without
-/// a pick, as for Home's Play; `None` while the TV's capabilities aren't known), else the first.
+/// a pick, as for Home's Play: `pley_core::caps::file_to_play`), else the first.
 pub fn playing<'a>(d: &'a ItemDetail, picks: &Picks, best: Option<i64>) -> Playing<'a> {
     let file = picks.file.and_then(|id| d.file(id)).or_else(|| best.and_then(|id| d.file(id))).or(d.files.first());
     let default_audio = file
@@ -163,6 +163,8 @@ pub struct Choice {
     pub id: i64,
     pub label: String,
     pub selected: bool,
+    /// The movie's default version, tagged Default.
+    pub default: bool,
 }
 
 /// The Audio and subtitles panel's choices (`trackChoices`).
@@ -202,7 +204,12 @@ pub fn track_choices(d: &ItemDetail, playing: &Playing) -> Option<TrackChoices> 
             d.files
                 .iter()
                 .enumerate()
-                .map(|(i, f)| Choice { id: f.id, label: version_label(f, i), selected: f.id == file.id })
+                .map(|(i, f)| Choice {
+                    id: f.id,
+                    label: version_label(f, i),
+                    selected: f.id == file.id,
+                    default: d.default_file_id == Some(f.id),
+                })
                 .collect()
         } else {
             Vec::new()
@@ -210,14 +217,24 @@ pub fn track_choices(d: &ItemDetail, playing: &Playing) -> Option<TrackChoices> 
         audio: if audio.len() > 1 {
             audio
                 .iter()
-                .map(|s| Choice { id: s.index, label: stream_label(s), selected: Some(s.index) == audio_shown })
+                .map(|s| Choice {
+                    id: s.index,
+                    label: stream_label(s),
+                    selected: Some(s.index) == audio_shown,
+                    default: false,
+                })
                 .collect()
         } else {
             Vec::new()
         },
         subtitles: subtitles
             .iter()
-            .map(|s| Choice { id: s.index, label: stream_label(s), selected: Some(s.index) == subtitle_shown })
+            .map(|s| Choice {
+                id: s.index,
+                label: stream_label(s),
+                selected: Some(s.index) == subtitle_shown,
+                default: false,
+            })
             .collect(),
         automatic_audio: playing.automatic_audio,
         automatic_label: match language {

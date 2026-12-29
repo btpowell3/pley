@@ -42,6 +42,11 @@ class PlaybackPlanTest {
         assertEquals(7L, PlaybackPlan.file(two, null, tv, DefaultPlaybackCapsPolicy)?.id)
         assertEquals(7L, PlaybackPlan.file(two, 99, null, DefaultPlaybackCapsPolicy)?.id)
         assertNull(PlaybackPlan.file(item.copy(files = emptyList()), null, tv, DefaultPlaybackCapsPolicy))
+        // The version picked before plays where it plays as it is, and without capabilities; one asked for comes first.
+        val picked = two.copy(pickedFileId = 8)
+        assertEquals(8L, PlaybackPlan.file(picked, null, tv, DefaultPlaybackCapsPolicy)?.id)
+        assertEquals(8L, PlaybackPlan.file(picked, null, null, DefaultPlaybackCapsPolicy)?.id)
+        assertEquals(7L, PlaybackPlan.file(picked, 7, tv, DefaultPlaybackCapsPolicy)?.id)
     }
 
     @Test

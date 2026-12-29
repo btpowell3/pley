@@ -28,6 +28,11 @@ function sameLanguage(named: string, wanted: string): boolean {
   return a.slice(0, 2) === b.slice(0, 2);
 }
 
+/** Whether `named` is how a 2019 set's AVPlay writes `wanted`: the first two letters of the file's code ("jp" of "jpn", "po" of "por"). */
+function shortened(named: string, wanted: string): boolean {
+  return named.length === 2 && wanted.toLowerCase().indexOf(named.toLowerCase()) === 0;
+}
+
 /** The HTTP status in AVPlay's error message (Tizen 6.0 and later), when it gives one. */
 export function statusOf(message: string): number | null {
   const m = /HTTP\/[\d.]+\s+(\d{3})/.exec(message) ?? /"(?:http_)?status(?:_code)?"\s*:\s*"?(\d{3})/.exec(message);
@@ -168,6 +173,8 @@ export class AvplayEngine implements PlayerEngine {
   private capTimer: ReturnType<typeof setTimeout> | null = null;
   /** The audio track to switch to once it plays: AVPlay switches only while it plays or is paused, not before it first did. */
   private audioIndex: number | null = null;
+  /** The session is hearing that the file's tracks are known, and says which audio it starts with. */
+  private starting = false;
   private readonly buffer: AvplayBuffer | null;
   /** AVPlay took a buffer other than its own for the source playing: its stalls say whether that was enough. */
   private buffersLess = false;
@@ -542,7 +549,9 @@ export class AvplayEngine implements PlayerEngine {
             this.shown = true;
             this.listener?.firstFrame();
           }
+          this.starting = true;
           this.listener?.tracks();
+          this.starting = false;
         };
         // Whether AVPlay was told this place before it prepared (not another, asked for while it opened), and took it.
         const told = early !== null && !early.refused && early.target === Math.round(this.startMs);
@@ -610,7 +619,18 @@ export class AvplayEngine implements PlayerEngine {
     this.player.play();
     const index = this.audioIndex;
     this.audioIndex = null;
-    if (index !== null) this.player.setSelectTrack("AUDIO", index);
+    if (index !== null) this.startWithAudio(index);
+  }
+
+  /** Switches to the audio track a file starts with, unless AVPlay says it plays that one: a switch may cost a moment of sound. */
+  private startWithAudio(index: number): void {
+    let playing: AvplayTrack[] = [];
+    try {
+      playing = this.player.getCurrentStreamInfo();
+    } catch {
+      // It doesn't say.
+    }
+    if (!playing.some((t) => t.type === "AUDIO" && t.index === index)) this.player.setSelectTrack("AUDIO", index);
   }
 
   play(): void {
@@ -814,21 +834,32 @@ export class AvplayEngine implements PlayerEngine {
     });
   }
 
-  selectAudio(ordinal: number, language: string | null): boolean {
+  selectAudio(ordinal: number, language: string | null, sure = false): boolean {
     const tracks = this.tracksOf("AUDIO");
     if (!tracks.length) return false;
-    let pick = tracks[ordinal];
+    const there = tracks[ordinal];
+    let pick = there;
     if (language) {
-      const named = pick && info(pick).language;
-      if (named && !sameLanguage(named, language)) pick = undefined;
-      if (!pick) pick = tracks.filter((t) => sameLanguage(info(t).language ?? "", language))[0];
+      const named = there && info(there).language;
+      if (!there || (named && !sameLanguage(named, language))) {
+        pick = tracks.filter((t) => sameLanguage(info(t).language ?? "", language))[0];
+        // None in that language: AVPlay has a name of its own for it (a 2019 set's Finnish is "fr").
+        if (!pick && there && (sure || shortened(named!, language))) pick = there;
+        if (!pick) {
+          // A shortened name can be another language's too: "po" is Polish and Portuguese.
+          const short = tracks.filter((t) => shortened(info(t).language ?? "", language));
+          if (short.length === 1) pick = short[0];
+        }
+      }
     }
     if (!pick) return false;
     // Its only one plays already.
     if (tracks.length === 1) return true;
     const index = pick.index;
+    const starting = this.starting;
     this.run(() => {
       if (this.player.getState() === "READY") this.audioIndex = index;
+      else if (starting) this.startWithAudio(index);
       else this.player.setSelectTrack("AUDIO", index);
     });
     return true;

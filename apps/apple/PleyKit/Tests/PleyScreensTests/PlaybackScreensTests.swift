@@ -162,6 +162,54 @@ private func addShow(to server: FixtureServer) {
         #expect(model.file?.id == 511)
     }
 
+    @Test func aVersionPickedIsRememberedAndStaysWhenThatFails() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        addShow(to: server)
+        let app = try await signedIn(server)
+        let model = ItemModel(app: app, itemId: 51)
+        await model.load()
+        model.chooseVersion(511)
+        #expect(await eventually { server.versionChoices.count == 1 })
+        let body = try JSONSerialization.jsonObject(with: try #require(server.versionChoices.first)) as? [String: Int]
+        #expect(body == ["file_id": 511])
+        #expect(server.requests("/api/items/51/version").count == 1)
+        // Not remembered: the page keeps the pick, and says why.
+        server.answer(path: "/api/items/51/version", status: 500, json: #"{"code":"internal","message":"no"}"#)
+        model.chooseVersion(510)
+        #expect(await eventually { model.notice != nil })
+        #expect(model.file?.id == 510)
+        #expect(model.request() == PlayRequest(itemId: 51, fileId: 510))
+    }
+
+    @Test func aMoviesDefaultIsMarkedAndThePickFromBeforeIsShown() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let movie = """
+        , "default_file_id": 600, "picked_file_id": 601,
+        "files": [
+          {"id": 600, "path": "Movie.mp4", "size": 2000, "container": "mp4", "edition": "Final Cut",
+           "width": 1920, "height": 1080, "video_codec": "h264",
+           "streams": [{"index": 0, "kind": "video", "codec": "h264", "default": true, "width": 1920, "height": 1080}]},
+          {"id": 601, "path": "Movie 720p.mp4", "size": 1000, "container": "mp4",
+           "width": 1280, "height": 720, "video_codec": "h264",
+           "streams": [{"index": 0, "kind": "video", "codec": "h264", "default": true, "width": 1280, "height": 720}]}
+        ]
+        """
+        server.answer(path: "/api/items/60", status: 200, json: item(60, kind: "movie", title: "Movie", extra: movie))
+        let app = try await signedIn(server)
+        let model = ItemModel(app: app, itemId: 60)
+        await model.load()
+        // The version picked before shows, and plays: the player follows the same rule.
+        #expect(model.file?.id == 601)
+        #expect(model.request() == PlayRequest(itemId: 60))
+        let versions = try #require(model.page?.tracks?.versions)
+        #expect(versions.map(\.isDefault) == [true, false])
+        #expect(versions.map(\.selected) == [false, true])
+        #expect(versions[0].menuLabel == versions[0].label + " (default)")
+        #expect(versions[1].menuLabel == versions[1].label)
+    }
+
     @Test func audioAndSubtitleChoicesAreSavedForTheShow() async throws {
         let server = try await fixture()
         defer { server.stop() }

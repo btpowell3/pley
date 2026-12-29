@@ -337,8 +337,11 @@ them.
   once it has been opened or played (`strm` and 0 before).
 - **Editions.** Movies whose versions are tagged with an edition
   (`{edition-Director's Cut}` in the file or folder name), or name one in
-  words (`Film (2010) - Director's Cut`), carry the default version's
-  `editionTitle`.
+  words (`Film (2010) - Director's Cut`), or were given one by an
+  administrator ([Editing](#editing)), carry the default version's
+  `editionTitle`. A title's versions are its `Media`, a movie's default
+  version first ([API.md](API.md#versions)), and `mediaIndex` counts in
+  that order.
 - **Watch state.** `viewCount` is the play count of watched items and 0 once
   an item is marked unplayed. `viewOffset` is the resume position.
   `/:/progress` and `/:/timeline` count as Pley's own progress reports (90 %
@@ -442,9 +445,18 @@ does:
   rating, as `/:/rate` sets it. `thumb.locked` and `art.locked` keep the
   poster and background (`1`) or give them back to the metadata agent
   (`0`), and `genre.locked=1` keeps the genres as they are.
+- `editionTitle.value`, of movies only, names the cut the movie's
+  `editionTitle` shows: its first version's edition, on every version of
+  that edition, as the web app's Editions… sets it
+  ([API.md](API.md#versions)). An empty value gives those versions back
+  the edition their names give, and `editionTitle.locked` changes nothing,
+  since an edition set so is kept until it is set again. A request that
+  names an episode or another item that isn't a movie, or an edition Pley
+  doesn't keep (more than 100 characters, control characters or ones that
+  hide or turn text), is refused whole.
 - Anything else answers `400` naming it, and nothing of that request is
   applied: the critic and audience ratings (Pley shows TMDB's), cast and
-  crew, countries and other tags, added dates and editions.
+  crew, countries and other tags, and added dates.
 - Posters and backgrounds: `POST /library/metadata/{id}/posters` (or
   `/arts`) with the picture as the body, or `?url=` and
   `PUT /library/metadata/{id}/poster?url=` (or `/art`) with an HTTPS address
@@ -931,7 +943,7 @@ closes once it ends.
 | Library | View (`CollectionFolder`, `CollectionType` `movies`, `tvshows` or `music`) |
 | Movie, show, season, episode | `Movie`, `Series`, `Season`, `Episode` |
 | Artist, album, track | `MusicArtist`, `MusicAlbum`, `Audio` |
-| A title's versions | its `MediaSources`, named by their edition |
+| A title's versions | its `MediaSources`, named by their edition: the version the user picked last first, else a movie's default ([API.md](API.md#versions)), which players play |
 | Trailers, bonus material | `LocalTrailers`, `SpecialFeatures` |
 | Collection | `BoxSet` |
 | Playlist | `Playlist`, each entry with a `PlaylistItemId` of its own |
@@ -1009,9 +1021,10 @@ look in, by name after the one Pley would look in for the user.
   at most (`400` otherwise).
 
 A media source's id in place of the item's adds them to that version;
-otherwise they go to the first, as they always do from jellyfin-web, which
-sends the item's. Subtitles are deleted in Pley's own apps, by
-an administrator or whoever added them: Jellyfin leaves that to
+otherwise, as always from jellyfin-web, which sends the item's, they go to
+the one listed first: the version the user picked last, else the movie's
+default. Subtitles are deleted in Pley's own apps, by an administrator or
+whoever added them: Jellyfin leaves that to
 administrators, which no token is here.
 
 ### Editing metadata

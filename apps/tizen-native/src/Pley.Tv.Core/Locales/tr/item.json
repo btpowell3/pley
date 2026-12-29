@@ -66,6 +66,7 @@
   },
   "panels": {
     "version": "Sürüm",
+    "defaultVersion": "Varsayılan",
     "audio": "Ses",
     "subtitles": "Altyazılar",
     "subtitlesOff": "Kapalı",

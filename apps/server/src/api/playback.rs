@@ -28,8 +28,8 @@ use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::library::sidecar::EXTERNAL_INDEX_BASE;
 use crate::playback::{
-    Decision, Delivery, Full, HLS_PTS_OFFSET_MS, Method, NOT_CONVERTED, PlaybackInfo, PlaybackRequest, Pool, Session,
-    SessionStatus, TranscodeInfo, TranscodeSpec, channel_label, codec_label, decide, decide_with_audio,
+    Decision, Delivery, Full, HLS_PTS_OFFSET_MS, Method, NOT_CONVERTED, PlaybackInfo, PlaybackMode, PlaybackRequest,
+    Pool, Session, SessionStatus, TranscodeInfo, TranscodeSpec, channel_label, codec_label, decide, decide_with_audio,
     may_draw_pictures, new_media_key, picture_to_prepare, sentence, subtitle_tracks, transcode_info, video_range_shown,
 };
 use crate::plays::Noted;
@@ -98,6 +98,60 @@ async fn decide_picked(
         burn.external_path = Some(path.to_string_lossy().into_owned());
     }
     Ok(decision)
+}
+
+/// The file a play or download request plays: the one it names; else the
+/// version that plays best on its player, of the user's preferred cut when
+/// there is one ([`crate::versions::best_for_device`]).
+async fn file_to_play(
+    state: &AppState,
+    user_id: i64,
+    row: &ItemRow,
+    files: Vec<catalog::FileRow>,
+    req: &PlaybackRequest,
+) -> ApiResult<catalog::FileRow> {
+    if let Some(id) = req.file_id {
+        return files.into_iter().find(|f| f.id == id).ok_or_else(|| AppError::not_found("file not found"));
+    }
+    // A track, a book's part or a title of one version: nothing to choose.
+    if files.len() <= 1 {
+        return files.into_iter().next().ok_or_else(|| AppError::not_found("this item has no media file"));
+    }
+    let movie = row.kind == "movie";
+    let preferred = crate::versions::preferred(&state.db, user_id, row.id, &files, movie).await?;
+    // How each version plays there as it is: no quality and no track asked.
+    let probe = PlaybackRequest {
+        mode: PlaybackMode::Auto,
+        max_bitrate: None,
+        max_height: None,
+        audio_index: None,
+        subtitle_index: None,
+        ..req.clone()
+    };
+    let screen = req.caps.display.as_ref().map(|d| d.width.min(d.height)).filter(|lines| *lines > 0);
+    let best = crate::versions::best_for_device(&files, preferred, movie, screen, |f| {
+        match decide(f, f.media_info().as_ref(), &f.streams(), &probe).method {
+            Method::Direct => crate::versions::Plays::AsItIs,
+            Method::Remux => crate::versions::Plays::Copied,
+            Method::Transcode => crate::versions::Plays::Converted,
+        }
+    });
+    files.into_iter().find(|f| Some(f.id) == best).ok_or_else(|| AppError::not_found("this item has no media file"))
+}
+
+/// The version a play request that names none plays on its player
+/// ([`file_to_play`]): `None` when the title has no file.
+pub(crate) async fn version_to_play(
+    state: &AppState,
+    user_id: i64,
+    row: &ItemRow,
+    req: &PlaybackRequest,
+) -> ApiResult<Option<catalog::FileRow>> {
+    let files = catalog::files_for_item(&state.db, row.id).await?;
+    if files.is_empty() {
+        return Ok(None);
+    }
+    file_to_play(state, user_id, row, files, req).await.map(Some)
 }
 
 /// What a player gets when a file needs its video converted to play there
@@ -230,10 +284,7 @@ async fn start_noted(
         return Err(AppError::bad_request("this item cannot be played directly"));
     }
     let files = catalog::files_for_item(&state.db, row.id).await?;
-    let file = match req.file_id {
-        Some(id) => files.into_iter().find(|f| f.id == id).ok_or_else(|| AppError::not_found("file not found"))?,
-        None => files.into_iter().next().ok_or_else(|| AppError::not_found("this item has no media file"))?,
-    };
+    let file = file_to_play(state, user.id, &row, files, &req).await?;
     // Background work (seek previews, intro detection) keeps off the disk
     // and the network from here on: creating a transcode reads the file too,
     // before the session exists.
@@ -944,10 +995,7 @@ pub async fn convert(
     req.download = true;
     req.copy_video_only = !state.settings.get().transcode_video;
     let files = catalog::files_for_item(&state.db, row.id).await?;
-    let file = match req.file_id {
-        Some(id) => files.into_iter().find(|f| f.id == id).ok_or_else(|| AppError::not_found("file not found"))?,
-        None => files.into_iter().next().ok_or_else(|| AppError::not_found("this item has no media file"))?,
-    };
+    let file = file_to_play(&state, user.id, &row, files, &req).await?;
     let file = crate::strm::ready(&state, file).await?;
     let info = file.media_info();
     let streams = file.streams();

@@ -54,6 +54,7 @@
     "mediaInfo": "Informacje o multimediach",
     "about": "Szczegóły",
     "version": "Wersja",
+    "defaultVersion": "Domyślna",
     "audio": "Dźwięk",
     "subtitles": "Napisy",
     "versionIs": "Wersja: {{value}}",

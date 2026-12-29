@@ -27,6 +27,7 @@
     "sound": "声音：{{output}}",
     "digital": "{{output}}（数字 {{digital}}）",
     "unknown": "未知",
+    "ownPlayer": "内置播放器：FEL {{fel}}，TrueHD {{truehd}}",
     "streams": "流：HLS {{segments}}",
     "pipeline": "解码管线：{{video}}；{{audio}}"
   }
