@@ -136,16 +136,22 @@ impl Luna {
     /// registers anonymously; `None` off the TV (the libraries aren't there).
     /// Calls made before the registration finishes wait for it.
     pub fn start() -> Option<Luna> {
-        Luna::launch(None)
+        Luna::launch(None, false)
     }
 
     /// The same, registered as `name`, or anonymously when the hub refuses
     /// the name (the app's role file lists the names it may take).
     pub fn start_as(name: &str) -> Option<Luna> {
-        Luna::launch(Some(CString::new(name).ok()?))
+        Luna::launch(Some(CString::new(name).ok()?), false)
     }
 
-    fn launch(name: Option<CString>) -> Option<Luna> {
+    /// The same as `name` alone: refused, it stays off the bus and every call fails. LG's audio
+    /// service goes down on some calls from a client without a name.
+    pub fn start_only_as(name: &str) -> Option<Luna> {
+        Luna::launch(Some(CString::new(name).ok()?), true)
+    }
+
+    fn launch(name: Option<CString>, only: bool) -> Option<Luna> {
         let api = api()?;
         let (tx, rx) = mpsc::channel();
         let shared = Arc::new(Shared {
@@ -157,7 +163,7 @@ impl Luna {
         });
         let thread_shared = shared.clone();
         let thread = if name.is_some() { "pley-luna-media" } else { "pley-luna" };
-        std::thread::Builder::new().name(thread.into()).spawn(move || run(api, rx, thread_shared, name)).ok()?;
+        std::thread::Builder::new().name(thread.into()).spawn(move || run(api, rx, thread_shared, name, only)).ok()?;
         Some(Luna { shared })
     }
 
@@ -453,7 +459,7 @@ fn register(api: &Api, name: Option<&CStr>, context: *mut c_void) -> Result<*mut
     Ok(handle)
 }
 
-fn run(api: &'static Api, rx: Receiver<Request>, shared: Arc<Shared>, name: Option<CString>) {
+fn run(api: &'static Api, rx: Receiver<Request>, shared: Arc<Shared>, name: Option<CString>, only: bool) {
     // SAFETY: plain GLib and luna-service2 calls on this thread, with the
     // pointers they return; the context and loop live for the process.
     unsafe {
@@ -461,7 +467,7 @@ fn run(api: &'static Api, rx: Receiver<Request>, shared: Arc<Shared>, name: Opti
         (api.glib.g_main_context_push_thread_default)(context);
         let main_loop = (api.glib.g_main_loop_new)(context, 0);
         let registered = match (register(api, name.as_deref(), context), &name) {
-            (Err(why), Some(name)) => {
+            (Err(why), Some(name)) if !only => {
                 crate::log::line(&format!(
                     "luna: registering as {} failed: {why}; registering anonymously",
                     name.to_string_lossy()
@@ -472,7 +478,7 @@ fn run(api: &'static Api, rx: Receiver<Request>, shared: Arc<Shared>, name: Opti
                 crate::log::line(&format!("luna: registered as {}", name.to_string_lossy()));
                 Ok(handle)
             }
-            (registered, None) => registered,
+            (registered, _) => registered,
         };
         let (handle, failed) = match registered {
             Ok(handle) => (handle, None),
@@ -480,7 +486,7 @@ fn run(api: &'static Api, rx: Receiver<Request>, shared: Arc<Shared>, name: Opti
         };
         *shared.status.lock().unwrap_or_else(|e| e.into_inner()) = match &failed {
             Some(why) => {
-                crate::log::line(&format!("luna: the hub refused the anonymous registration: {why}"));
+                crate::log::line(&format!("luna: the hub refused the registration: {why}"));
                 Status::Failed(why.clone())
             }
             None => Status::Ready,

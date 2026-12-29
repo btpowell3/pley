@@ -388,6 +388,12 @@ impl<'de> Deserialize<'de> for StreamChoice {
     }
 }
 
+/// The body of `PUT /api/items/{id}/version`: the version picked; `null` follows the default again.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VersionChoice {
+    pub file_id: Option<i64>,
+}
+
 /// The body of `PUT /api/items/{id}/rating`: 0 to 10 (two points a star); none clears it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RatingRequest {

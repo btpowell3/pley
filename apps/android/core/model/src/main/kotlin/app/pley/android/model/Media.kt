@@ -23,7 +23,7 @@ data class MediaFile(
     /** The default audio stream's codec. */
     val audioCodec: String? = null,
     val streams: List<MediaStream> = emptyList(),
-    /** From `{edition-Final Cut}` in the file's or its folder's name. */
+    /** The version's edition: one an administrator set, else from `{edition-Final Cut}` in the file's or its folder's name. */
     val edition: String? = null,
     /** The audio track ([MediaStream.index]) to start with for this profile: its choice, else its defaults. `null`: the file's default. */
     val selectedAudio: Int? = null,

@@ -74,7 +74,9 @@
     "autoplay": "自動播放下一集",
     "autoplayHint": "10 秒倒計時後",
     "details": "播放詳情",
-    "detailsHint": "在畫面上顯示影片的播放方式（直接播放、直接串流或轉碼）"
+    "detailsHint": "在畫面上顯示影片的播放方式（直接播放、直接串流或轉碼）",
+    "ownPlayer": "Dolby Vision FEL 與 TrueHD",
+    "ownPlayerHint": "實驗性功能。TrueHD 需要 eARC，將電視的數位音訊輸出設為 Pass Through，並關閉 WOW Orchestra"
   },
   "audio": {
     "intro": "Dolby Digital、Dolby Digital Plus 和 Atmos 始終直通。如果你的擴大機支援，請開啟以下選項；否則 Pley 會進行轉換。",

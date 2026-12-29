@@ -100,7 +100,13 @@ private fun LazyListScope.tracks(page: ItemPage, actions: TvPageActions, first: 
         tracks.versions.forEach { v ->
             val requester = take(v.selected)
             item(key = "version-${v.id}", contentType = PANEL_ROW) {
-                PanelRow(v.label, onClick = { actions.model.chooseVersion(v.id) }, checked = v.selected, focusRequester = requester)
+                PanelRow(
+                    v.label,
+                    onClick = { actions.model.chooseVersion(v.id) },
+                    checked = v.selected,
+                    focusRequester = requester,
+                    tag = if (v.default) stringResource(R.string.tv_item_version_default) else null,
+                )
             }
         }
     }

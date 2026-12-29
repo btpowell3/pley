@@ -377,6 +377,8 @@ impl WebosPlatform {
 const MAX_EVENTS_PER_WAIT: usize = 256;
 /// The longest SDL is waited on before GLib's default context is pumped again.
 const WAIT_SLICE: Duration = Duration::from_millis(20);
+/// How long the app's own player may take to go when the app ends.
+const PLAYER_GOES: Duration = Duration::from_secs(3);
 /// Most sources of GLib's default context dispatched per slice.
 const GLIB_DISPATCHES: usize = 8;
 
@@ -393,6 +395,7 @@ impl Platform for WebosPlatform {
     }
 
     fn wait_events(&mut self, timeout: Option<Duration>, out: &mut Vec<PlatformEvent>) {
+        crate::starfish::sweep();
         if self.quit {
             if !out.contains(&PlatformEvent::Quit) {
                 out.push(PlatformEvent::Quit);
@@ -464,6 +467,7 @@ impl Platform for WebosPlatform {
 
 impl Drop for WebosPlatform {
     fn drop(&mut self) {
+        crate::starfish::finish(PLAYER_GOES);
         self.video.destroy();
         // SAFETY: the context and window this platform made, released once.
         unsafe {

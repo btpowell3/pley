@@ -91,11 +91,12 @@ describe("tracks and casts, as the shared fixture has them", () => {
     }
   });
 
-  it("versions: the one an item page shows and Play asks for, picked, else the TV's best, else the first", () => {
+  it("versions: the one an item page shows and Play asks for, picked, else the TV's best of the preferred cut, else the preferred, else the first", () => {
     const files = fixture.version_files as Record<string, unknown>;
     const caps = fixture.version_caps as Record<string, unknown>;
     for (const c of fixture.versions) {
-      const item = { id: 1, kind: "movie", title: "Film", files: c.in.files.map((f) => files[f] as MediaFile) } as ItemDetail;
+      const preference = { default_file_id: c.in.default_file_id ?? undefined, picked_file_id: c.in.picked_file_id ?? undefined };
+      const item = { id: 1, kind: "movie", title: "Film", files: c.in.files.map((f) => files[f] as MediaFile), ...preference } as ItemDetail;
       const version = pageVersion(item, c.in.picked, c.in.caps === null ? null : (caps[c.in.caps] as ClientCaps));
       sameFields(c.in, { shown: version.file?.id ?? null, file_id: version.fileId }, c.out);
     }

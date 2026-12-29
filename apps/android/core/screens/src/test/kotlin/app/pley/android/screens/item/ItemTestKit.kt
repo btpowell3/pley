@@ -56,6 +56,8 @@ class FakeData : DataGraph {
     val watched = mutableListOf<Pair<Long, Boolean>>()
     val ratings = mutableListOf<Pair<Long, Double?>>()
     val streams = mutableListOf<StreamWrite>()
+    /** The versions picked on the page: item and file. */
+    val versions = mutableListOf<Pair<Long, Long>>()
     val hidden = mutableListOf<Long>()
 
     /** The items whose children were asked for ahead, in order. */
@@ -114,6 +116,10 @@ class FakeData : DataGraph {
 
         override suspend fun chooseStreams(itemId: Long, fileId: Long?, audioIndex: Int?, subtitleIndex: Int?, automaticAudio: Boolean) {
             streams += StreamWrite(itemId, fileId, audioIndex, subtitleIndex, automaticAudio)
+        }
+
+        override suspend fun chooseVersion(itemId: Long, fileId: Long) {
+            versions += itemId to fileId
         }
 
         override suspend fun hideFromContinueWatching(itemId: Long) {

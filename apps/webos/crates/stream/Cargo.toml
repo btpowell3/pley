@@ -1,0 +1,10 @@
+[package]
+name = "pley-stream"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Pley for LG TV: Dolby TrueHD packed for a receiver"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]

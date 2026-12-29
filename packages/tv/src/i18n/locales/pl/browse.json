@@ -282,6 +282,7 @@
     "details": "Szczegóły",
     "versions": "Wersje",
     "version": "Wersja",
+    "defaultVersion": "Domyślna",
     "facts": {
       "createdBy": "Twórcy",
       "director_one": "Reżyseria",

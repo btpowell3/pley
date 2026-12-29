@@ -74,7 +74,9 @@
     "autoplay": "Lire l’épisode suivant automatiquement",
     "autoplayHint": "Après un compte à rebours de 10 secondes",
     "details": "Détails de lecture",
-    "detailsHint": "Afficher par-dessus la vidéo comment elle est lue (directe, remux ou transcodage)"
+    "detailsHint": "Afficher par-dessus la vidéo comment elle est lue (directe, remux ou transcodage)",
+    "ownPlayer": "Dolby Vision FEL et TrueHD",
+    "ownPlayerHint": "Expérimental. Le TrueHD demande l’eARC, la sortie son numérique sur Pass Through et WOW Orchestra désactivé"
   },
   "audio": {
     "intro": "Le Dolby Digital, le Dolby Digital Plus et l’Atmos sont toujours transmis tels quels. Activez ces options si votre ampli les prend en charge ; sinon, Pley les convertit.",

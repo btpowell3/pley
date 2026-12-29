@@ -184,13 +184,31 @@ class ItemViewModelTest {
     }
 
     @Test
-    fun `a version is played but not saved`() = runTest(dispatcher) {
+    fun `a version picked is played and kept for the profile, its tracks not`() = runTest(dispatcher) {
         val model = model(1)
         data.set(movie(files = listOf(file(11, stream(1, app.pley.android.model.StreamKind.Audio, "aac", default = true)), file(12, stream(1, app.pley.android.model.StreamKind.Audio, "aac", default = true)))))
         model.chooseVersion(12)
         assertTrue(data.streams.isEmpty())
+        assertEquals(listOf(1L to 12L), data.versions)
         model.play()
         assertEquals(12L, launcher.played.single().fileId)
+    }
+
+    @Test
+    fun `the version picked before plays where it plays as it is, else the best copy of its cut`() = runTest(dispatcher) {
+        val model = model(1)
+        // The 1080p HDR10 version, picked in another app, plays on a 4K screen as it is.
+        data.set(versions().copy(pickedFileId = 12))
+        caps.emit(capsOf(TestDevices.fireTvStick4kMax2023))
+        assertEquals(12L, model.page.tracks?.versionId)
+        // The Dolby Vision default doesn't play as it is on a 1080p stick: its cut's other copy does.
+        data.set(versions().copy(defaultFileId = 11))
+        caps.emit(capsOf(TestDevices.fireTvStickLite))
+        assertEquals(12L, model.page.tracks?.versionId)
+        assertEquals(listOf(true, false), model.page.tracks?.versions?.map { it.default })
+        model.play()
+        assertEquals("the player picks it the same way", null, launcher.played.last().fileId)
+        assertTrue(data.versions.isEmpty())
     }
 
     /** Dolby Vision 4K first, as the server lists the tallest first, then 1080p HDR10; both with English subtitles on. */

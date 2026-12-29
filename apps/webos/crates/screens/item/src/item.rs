@@ -27,7 +27,7 @@ use pley_kit::badge::META_HEIGHT;
 use pley_kit::{
     Backdrop, BackdropArt, BackdropScrim, BackdropState, Button, ColumnState, Dialog, Heading, InfoBlock, List,
     ListRow, ListState, MetaLine, ResponseExt, RoundButton, Row, RowColumn, RowState, SCROLL, Section, SidePanel,
-    TileKind, backdrop_px, bar_group,
+    TileKind, Trailing, backdrop_px, bar_group,
 };
 use pley_shell::{AppCx, AppEvent, Chrome, Load, PlayRequest, Resource, Route, Screen};
 use pley_ui::theme::{self, radius};
@@ -274,7 +274,14 @@ enum Does {
 enum Entry {
     Title(String),
     Heading(&'static str),
-    Row { label: String, icon: Option<Icon>, check: Option<bool>, does: Does },
+    /// `default`: the movie's default version, tagged Default.
+    Row {
+        label: String,
+        icon: Option<Icon>,
+        check: Option<bool>,
+        default: bool,
+        does: Does,
+    },
 }
 
 /// What the person did this frame, applied once the page is drawn.
@@ -823,6 +830,7 @@ impl ItemScreen {
                     id: f.id,
                     label: page::version_long(f),
                     selected: Some(f.id) == playing.file.map(|p| p.id),
+                    default: d.default_file_id == Some(f.id),
                 })
                 .collect(),
             media: page::media_info(&d.files),
@@ -1058,6 +1066,23 @@ impl ItemScreen {
         self.changes.push(Pending { promise, undo, reload: false, marks: None });
     }
 
+    /// Shows the version picked, and has the server remember it for the profile, so pages opened
+    /// later and Play from anywhere start with it.
+    fn pick_version(&mut self, file: i64, cx: &mut AppCx) {
+        let Some(item) = self.shown().map(|d| d.id) else { return };
+        self.picks.file = Some(file);
+        // The detail kept for Play from elsewhere names it at once, as the server will: a movie's
+        // default, picked again, is no pick.
+        if let Some(d) = self.shown_mut() {
+            d.picked_file_id = (d.default_file_id != Some(file)).then_some(file);
+        }
+        let kept = self.shown().cloned();
+        cx.state.tracks_changed(kept);
+        self.dirty = true;
+        let promise = cx.spawn(move |api| api.set_version(item, Some(file)));
+        self.changes.push(Pending { promise, undo: Undo::Nothing, reload: false, marks: None });
+    }
+
     /// Keeps a track pick for the title (and the rest of a show), and gives the player the detail
     /// that names it.
     fn pick_tracks(&mut self, audio: Option<Option<i64>>, subtitle: Option<Option<i64>>, cx: &mut AppCx) {
@@ -1199,10 +1224,7 @@ impl ItemScreen {
 
     fn panel_row(&mut self, does: Does, cx: &mut AppCx) {
         match does {
-            Does::Version(id) => {
-                self.picks.file = Some(id);
-                self.dirty = true;
-            }
+            Does::Version(id) => self.pick_version(id, cx),
             Does::Audio(a) => self.pick_tracks(Some(a), None, cx),
             Does::Subtitle(s) => self.pick_tracks(None, Some(s), cx),
             Does::Summary => {
@@ -1243,6 +1265,7 @@ impl ItemScreen {
             label,
             icon,
             check,
+            default: false,
             does,
         };
         match panel {
@@ -1252,7 +1275,13 @@ impl ItemScreen {
                 if !t.versions.is_empty() {
                     out.push(Entry::Heading(t!("item.panels.version")));
                     for v in &t.versions {
-                        out.push(row(v.label.clone(), None, Some(v.selected), Does::Version(v.id)));
+                        out.push(Entry::Row {
+                            label: v.label.clone(),
+                            icon: None,
+                            check: Some(v.selected),
+                            default: v.default,
+                            does: Does::Version(v.id),
+                        });
                     }
                 }
                 if !t.audio.is_empty() {
@@ -1964,7 +1993,7 @@ fn measure_details(ui: &Ui, m: &Model, media_open: bool) -> DetailsLayout {
             y += 20.0 + theme::TITLE.line_height + 8.0;
         }
         for v in &m.versions {
-            y += ListRow::new(&v.label).checked(v.selected).height(ui, w);
+            y += version_row(v).height(ui, w);
             bottoms.push(y);
         }
     }
@@ -2049,7 +2078,7 @@ fn draw_details(
                 y += theme::TITLE.line_height + 8.0;
             }
             for v in &m.versions {
-                let row = ListRow::new(&v.label).checked(v.selected);
+                let row = version_row(v);
                 if row.show(ui, ids.details.with(("version", v.id)), Point::new(x, y), w).activated {
                     out.push(Intent::Row(Does::Version(v.id)));
                 }
@@ -2207,10 +2236,29 @@ fn info_block(ui: &mut Ui, id: Id, m: &Model, about: About, visible: bool) {
     });
 }
 
-/// The version of `d` this TV plays best, as the player picks it when none is asked for (Home's
-/// Play); `None` while the TV's capabilities aren't known.
+/// A panel's row: its icon, then its check, or the Default tag of a movie's default version.
+fn panel_row(label: &str, icon: Option<Icon>, check: Option<bool>, default: bool) -> ListRow<'_> {
+    let mut row = ListRow::new(label);
+    if let Some(icon) = icon {
+        row = row.icon(icon);
+    }
+    match check {
+        Some(c) if default => row.trailing(Trailing::Tag(t!("item.panels.default"), c)),
+        Some(c) => row.checked(c),
+        None => row,
+    }
+}
+
+/// A version's row in the details: checked when it's the one shown, tagged when it's the default.
+fn version_row(v: &Choice) -> ListRow<'_> {
+    let row = ListRow::new(&v.label);
+    if v.default { row.trailing(Trailing::Tag(t!("item.panels.default"), v.selected)) } else { row.checked(v.selected) }
+}
+
+/// The version of `d` the player picks when none is asked for (Home's Play): the profile's
+/// preferred cut in the copy this TV plays best.
 fn best_file(d: &ItemDetail, cx: &AppCx) -> Option<i64> {
-    cx.state.caps().and_then(|r| caps::best_file(d, &r.caps)).map(|f| f.id)
+    caps::file_to_play(d, cx.state.caps().map(|r| &r.caps)).map(|f| f.id)
 }
 
 impl Screen for ItemScreen {
@@ -2495,12 +2543,8 @@ impl ItemScreen {
                     let height = |ui: &Ui, i: usize| match &entries[i] {
                         Entry::Title(t) => Heading::PanelTitle.height(ui, t, area.w),
                         Entry::Heading(t) => Heading::Section.height(ui, t, area.w),
-                        Entry::Row { label, icon, .. } => {
-                            let mut row = ListRow::new(label);
-                            if let Some(icon) = icon {
-                                row = row.icon(*icon);
-                            }
-                            row.height(ui, area.w)
+                        Entry::Row { label, icon, check, default, .. } => {
+                            panel_row(label, *icon, *check, *default).height(ui, area.w)
                         }
                     };
                     List::new(area).show(ui, list_id, &mut view.panel_list, entries.len(), height, |ui, slot| {
@@ -2511,17 +2555,11 @@ impl ItemScreen {
                             Entry::Heading(t) => {
                                 Heading::Section.show(ui, t, slot.rect.origin(), slot.rect.w);
                             }
-                            Entry::Row { label, icon, check, does } => {
+                            Entry::Row { label, icon, check, default, does } => {
                                 if slot.index == first {
                                     ui.initial_focus(slot.id);
                                 }
-                                let mut row = ListRow::new(label);
-                                if let Some(icon) = icon {
-                                    row = row.icon(*icon);
-                                }
-                                if let Some(c) = check {
-                                    row = row.checked(*c);
-                                }
+                                let row = panel_row(label, *icon, *check, *default);
                                 if row.show(ui, slot.id, slot.rect.origin(), slot.rect.w).activated {
                                     out.push(Intent::Row(does.clone()));
                                 }

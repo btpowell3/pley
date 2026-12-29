@@ -45,8 +45,7 @@ fn focus_on_a_category_shows_its_rows() {
     assert!(app.shows("Play the next episode by itself"));
     assert!(!app.shows("Switch profile"));
 
-    app.press(Key::Down);
-    assert!(app.shows("Pass through Dolby TrueHD"));
+    // No Audio: an LG TV says what its receiver takes.
     app.press(Key::Down);
     assert!(app.shows("Subtitle size"));
     assert!(app.shows("Reduce motion"));
@@ -81,14 +80,27 @@ fn right_goes_into_the_first_row_and_left_comes_back() {
     assert_eq!(app.focused(), Some(category(&app, SettingsSection::Playback)));
     assert!(!app.shell.rail_open());
 
-    // Audio's pane starts with a paragraph: its first row is the first switch.
-    app.press(Key::Down);
-    app.press(Key::Right);
-    assert_eq!(app.focused(), Some(row(&app, SettingsSection::Audio, 1)));
     // Left from the categories opens the rail.
     app.press(Key::Left);
-    app.press(Key::Left);
     assert!(app.shell.rail_open());
+}
+
+#[test]
+fn a_console_asks_what_goes_to_a_receiver() {
+    let mut app = TestApp::on_console(settings(SettingsSection::Playback));
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(category(&app, SettingsSection::Audio)));
+    assert!(app.shows("Pass through Dolby TrueHD"));
+    // The pane starts with a paragraph: its first row is the first switch.
+    app.press(Key::Right);
+    assert_eq!(app.focused(), Some(row(&app, SettingsSection::Audio, 1)));
+}
+
+#[test]
+fn a_category_that_isnt_there_opens_the_first() {
+    let app = TestApp::open_on(settings(SettingsSection::Audio));
+    assert_eq!(app.focused(), Some(category(&app, SettingsSection::Profile)));
+    assert!(app.shows("Switch profile"));
 }
 
 #[test]

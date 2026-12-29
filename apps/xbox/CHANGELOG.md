@@ -14,6 +14,8 @@ describes how they are made.
   audiobooks, Live TV and its recordings, from your Pley server.
 - A mixed library shows its movies and TV shows together under Titles, and has
   an icon of its own.
+- The version of a movie or an episode you pick is remembered, and a movie's
+  default version is marked in the Version list.
 - 4K, HDR10 and Dolby Vision, on a console and a TV that show them.
 - The picture stays on screen while Automatic changes the quality.
 - Songs follow each other without a gap, in most formats.

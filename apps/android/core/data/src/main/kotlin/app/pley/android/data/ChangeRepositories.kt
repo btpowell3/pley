@@ -63,6 +63,13 @@ interface WatchStateRepository {
     suspend fun chooseStreams(itemId: Long, fileId: Long?, audioIndex: Int?, subtitleIndex: Int?, automaticAudio: Boolean = false)
 
     /**
+     * The version of [itemId] picked on its page ([fileId]): its page, and
+     * Play from anywhere, start with it from then on. The item's first file
+     * (the default) forgets the pick.
+     */
+    suspend fun chooseVersion(itemId: Long, fileId: Long)
+
+    /**
      * The player saved these tracks for [itemId] itself: its page, and
      * playing it again, start with them; the show's other episodes are
      * asked for again, since the choice is the whole show's.

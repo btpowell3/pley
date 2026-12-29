@@ -162,6 +162,12 @@ pub(crate) fn detail(
             with_choices(item, &file, profile)
         })
         .collect();
+    // A movie's default, picked again, is followed again; a title of one file has no pick to show.
+    d.picked_file_id = profile
+        .version_picks
+        .get(&item.id())
+        .copied()
+        .filter(|id| item.files.len() > 1 && item.default_file_id != Some(*id));
     for extra in &mut d.extras {
         extra.user_state = profile.state(extra.id);
     }

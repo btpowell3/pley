@@ -28,9 +28,13 @@ const MOST_WAIT: Duration = Duration::from_secs(2);
 const ANSWERS: u32 = 5;
 const MOST_ANSWER_WAIT: Duration = Duration::from_secs(8);
 
+/// Answers for an address that isn't the server's (a file on a drive); none for any other.
+pub type Files = fn(&str, u64, Option<u64>, &Cancel) -> Option<Result<Body>>;
+
 /// Reads for one source.
 pub struct Net {
     http: Http,
+    files: Option<Files>,
     /// Stops what is being read now.
     cancel: Mutex<Cancel>,
     speed: Arc<Mutex<Speed>>,
@@ -38,7 +42,12 @@ pub struct Net {
 
 impl Net {
     pub fn new(http: Http) -> Net {
-        Net { http, cancel: Mutex::default(), speed: Arc::default() }
+        Net { http, files: None, cancel: Mutex::default(), speed: Arc::default() }
+    }
+
+    /// Asks `files` first.
+    pub fn with_files(self, files: Files) -> Net {
+        Net { files: Some(files), ..self }
     }
 
     fn cancel(&self) -> MutexGuard<'_, Cancel> {
@@ -65,7 +74,7 @@ impl Net {
 impl Fetch for Net {
     fn get(&self, url: &str, from: u64, len: Option<u64>) -> Result<Body> {
         let cancel = self.cancel().clone();
-        if let Some(from_disk) = crate::files::answer(url, from, len, &cancel) {
+        if let Some(from_disk) = self.files.and_then(|files| files(url, from, len, &cancel)) {
             return from_disk;
         }
         let mut url = url.to_owned();

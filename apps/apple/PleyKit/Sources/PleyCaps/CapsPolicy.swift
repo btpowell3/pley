@@ -52,14 +52,16 @@ public enum CapsPolicy {
     /// repackaged, tone-mapped or unsupported; then one no taller than the
     /// screen, the tallest, the best dynamic range among those that play
     /// as they are, and the highest bitrate. `nil` without files.
-    public static func bestFile(_ item: ItemDetail, _ caps: ClientCaps) -> Int? {
-        let screen = caps.display.map { min($0.width, $0.height) }
-        let ranked = item.files.map { ($0, decide($0, caps)) }.sorted { a, b in
+    public static func bestFile(_ item: ItemDetail, _ caps: ClientCaps) -> Int? { bestFile(item.files, caps) }
+
+    /// The one of `files` that plays best here, by `bestFile(_:_:)`'s rule.
+    public static func bestFile(_ files: [MediaFile], _ caps: ClientCaps) -> Int? {
+        let ranked = files.map { ($0, decide($0, caps)) }.sorted { a, b in
             let (fa, da) = a
             let (fb, db) = b
             if rank(da) != rank(db) { return rank(da) < rank(db) }
-            let fitsA = screen.map { height(fa) <= $0 } ?? true
-            let fitsB = screen.map { height(fb) <= $0 } ?? true
+            let fitsA = fitsScreen(fa, caps)
+            let fitsB = fitsScreen(fb, caps)
             if fitsA != fitsB { return fitsA }
             if height(fa) != height(fb) { return height(fa) > height(fb) }
             let rangeA = da == .direct ? rangeRank(rangeOf(fa.video)) : 0
@@ -68,6 +70,18 @@ public enum CapsPolicy {
             return (fa.bitrate ?? 0) > (fb.bitrate ?? 0)
         }
         return ranked.first?.0.id
+    }
+
+    /// Whether `file` ranks first in `bestFile`'s rule on the two counts
+    /// that matter here: its video plays as it is, and it is no taller
+    /// than the screen.
+    public static func playsAsItIs(_ file: MediaFile, _ caps: ClientCaps) -> Bool {
+        decide(file, caps) == .direct && fitsScreen(file, caps)
+    }
+
+    /// No taller than the screen's short side; any file fits a screen the report doesn't size.
+    private static func fitsScreen(_ file: MediaFile, _ caps: ClientCaps) -> Bool {
+        caps.display.map { height(file) <= min($0.width, $0.height) } ?? true
     }
 
     /// The video's dynamic range, from what ffprobe found.

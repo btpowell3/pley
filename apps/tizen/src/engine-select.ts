@@ -366,9 +366,9 @@ export class SelectingEngine implements PlayerEngine {
    * track than the file's own goes to AVPlay): the session starts again on
    * AVPlay with the track asked for.
    */
-  selectAudio(ordinal: number, language: string | null): boolean {
+  selectAudio(ordinal: number, language: string | null, sure = false): boolean {
     if (this.activeName === "video") return false;
-    return this.active?.selectAudio(ordinal, language) ?? false;
+    return this.active?.selectAudio(ordinal, language, sure) ?? false;
   }
 
   /**

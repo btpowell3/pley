@@ -8,9 +8,9 @@
 //! to the same title. [`same_movies`] makes them one: the files and bonus
 //! material go to the movie added first (one keyed by its TMDB id before
 //! it), with what people did with either (watched, ratings, My List,
-//! playlists, collections, labels, hand edits, track choices). The keys the
-//! other's files made are kept in `item_aliases`, so that a later scan of
-//! them finds the movie they went into.
+//! playlists, collections, labels, hand edits, track and version choices).
+//! The keys the other's files made are kept in `item_aliases`, so that a
+//! later scan of them finds the movie they went into.
 //!
 //! [`split`] undoes it when someone fixes the movie's match: each file goes
 //! back to the movie its own name makes, to be matched on its own. Those
@@ -216,6 +216,10 @@ pub(super) async fn carry(conn: &mut SqliteConnection, into: i64, from: i64) -> 
          SELECT user_id, ?1, audio_language, audio_title, subtitles, subtitle_language, subtitle_title,
                 subtitle_forced, updated_at
          FROM stream_preferences WHERE item_id = ?2",
+        "INSERT OR IGNORE INTO version_picks (user_id, item_id, file_id, edition, height, updated_at)
+         SELECT user_id, ?1, file_id, edition, height, updated_at FROM version_picks WHERE item_id = ?2",
+        "INSERT OR IGNORE INTO version_defaults (item_id, file_id, edition, height, updated_at)
+         SELECT ?1, file_id, edition, height, updated_at FROM version_defaults WHERE item_id = ?2",
         "INSERT OR IGNORE INTO item_overrides (item_id, field, value)
          SELECT ?1, field, value FROM item_overrides WHERE item_id = ?2",
         "UPDATE requests SET item_id = ?1 WHERE item_id = ?2",

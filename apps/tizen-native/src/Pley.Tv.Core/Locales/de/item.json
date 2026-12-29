@@ -66,6 +66,7 @@
   },
   "panels": {
     "version": "Version",
+    "defaultVersion": "Standard",
     "audio": "Audio",
     "subtitles": "Untertitel",
     "subtitlesOff": "Aus",

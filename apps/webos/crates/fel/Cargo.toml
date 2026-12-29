@@ -1,0 +1,10 @@
+[package]
+name = "pley-fel"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Pley for LG TV: Dolby Vision profile 7 with a full enhancement layer, made into two-layer HEVC"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]

@@ -267,6 +267,7 @@
     "details": "상세 정보",
     "versions": "버전",
     "version": "버전",
+    "defaultVersion": "기본",
     "facts": {
       "createdBy": "제작",
       "director_other": "감독",

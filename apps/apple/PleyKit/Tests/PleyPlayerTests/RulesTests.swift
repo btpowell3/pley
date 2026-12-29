@@ -39,6 +39,57 @@ struct PlanTests {
         #expect(PlaybackPlan.file(movie, requested: nil, caps: nil)?.id == 501)
     }
 
+    /// A movie of two editions: the Final Cut in 4K HEVC (its default) and
+    /// in 1080p H.264, the theatrical cut in 1080p H.264, the best of all
+    /// by its bitrate, and in 720p.
+    private func editions(default defaultId: Int? = 601, picked: Int? = nil) throws -> ItemDetail {
+        func file(_ id: Int, _ edition: String?, _ codec: String, _ width: Int, _ height: Int, bitrate: Int) -> String {
+            """
+            {"id": \(id), "path": "Movie \(id).mp4", "container": "mp4", "bitrate": \(bitrate),
+             "edition": \(edition.map { "\"\($0)\"" } ?? "null"), "width": \(width), "height": \(height),
+             "video_codec": "\(codec)",
+             "streams": [{"index": 0, "kind": "video", "codec": "\(codec)", "default": true, "width": \(width),
+                          "height": \(height), "frame_rate": 23.976, "bit_depth": 8, "dynamic_range": "sdr"}]}
+            """
+        }
+        let files = [file(601, "Final Cut", "hevc", 3840, 2160, bitrate: 40_000_000),
+                     file(602, "Final Cut", "h264", 1920, 1080, bitrate: 8_000_000),
+                     file(603, nil, "h264", 1920, 1080, bitrate: 12_000_000),
+                     file(604, nil, "h264", 1280, 720, bitrate: 4_000_000)]
+        let json = """
+        {"id": 600, "library_id": 1, "kind": "movie", "title": "Movie", "sort_title": "Movie", "added_at": 0,
+         "default_file_id": \(defaultId.map(String.init) ?? "null"),
+         "picked_file_id": \(picked.map(String.init) ?? "null"),
+         "files": [\(files.joined(separator: ", "))]}
+        """
+        return try PleyJSON.decoder.decode(ItemDetail.self, from: Data(json.utf8))
+    }
+
+    @Test func thePreferencePicksTheCutAndTheDevicePicksTheCopy() throws {
+        let hd = CapsBuilder.build(try recordedProbe("tv_hd")).report
+        let uhd = CapsBuilder.build(try recordedProbe("tv_4k_dv")).report
+        let movie = try editions()
+        // The 4K default plays as it is on a 4K screen.
+        #expect(PlaybackPlan.file(movie, requested: nil, caps: uhd)?.id == 601)
+        // Not on the Apple TV HD: the Final Cut's copy that plays there, not the better theatrical cut.
+        #expect(CapsPolicy.decide(movie.files[0], hd) != .direct)
+        #expect(PlaybackPlan.file(movie, requested: nil, caps: hd)?.id == 602)
+        // Nothing preferred: the best file of all.
+        #expect(PlaybackPlan.file(try editions(default: nil), requested: nil, caps: hd)?.id == 603)
+        // A pick that plays as it is plays, though another copy plays better.
+        #expect(PlaybackPlan.file(try editions(picked: 604), requested: nil, caps: hd)?.id == 604)
+        #expect(PlaybackPlan.file(try editions(picked: 604), requested: nil, caps: uhd)?.id == 604)
+        // The theatrical cut picked plays on the 4K screen too, beside the 4K default.
+        #expect(PlaybackPlan.file(try editions(default: nil, picked: 603), requested: nil, caps: uhd)?.id == 603)
+        // A pick of a version that's gone leaves the default.
+        #expect(try editions(picked: 999).preferredFile?.id == 601)
+        // Asked for: that one, whatever is preferred.
+        #expect(PlaybackPlan.file(movie, requested: 603, caps: hd)?.id == 603)
+        // Without caps, the preference as it is, else the first.
+        #expect(PlaybackPlan.file(try editions(picked: 604), requested: nil, caps: nil)?.id == 604)
+        #expect(PlaybackPlan.file(try editions(default: nil), requested: nil, caps: nil)?.id == 601)
+    }
+
     @Test func theBodyAsksForKeyedURLsAndNamesTracksOnlyWhenNeeded() throws {
         let movie = try fixtureItem("items/movie_detail.json")
         let caps = CapsBuilder.build(try recordedProbe("tv_4k_dv")).report

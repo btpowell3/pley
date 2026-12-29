@@ -113,6 +113,12 @@ sub test_media_versions_one_line_each()
     tkEqual(versions.values, [7, 8])
     tkEqual(versions.current, 1)
     tkEqual(mediaVersions(item, invalid).current, 0, "the first plays unless another was chosen")
+    tkEqual(versions.tags, ["", ""], "no default version: no tag")
+    item.picked_file_id = 8
+    tkEqual(mediaVersions(item, invalid).current, 1, "the version picked last")
+    tkEqual(mediaVersions(item, 7).current, 0, "the one chosen on the page over the one picked last")
+    item.default_file_id = 7
+    tkEqual(mediaVersions(item, invalid).tags, ["Default", ""], "the movie's default version is marked")
 end sub
 
 sub test_media_info_words_as_the_other_apps()

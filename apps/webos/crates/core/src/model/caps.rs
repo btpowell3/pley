@@ -167,6 +167,9 @@ pub struct ClientCaps {
     pub hdr_types: Vec<DynamicRange>,
     #[serde(default, deserialize_with = "nd")]
     pub dolby_vision_profiles: Vec<DolbyVisionDecoder>,
+    /// Takes Dolby Vision that comes with HDR10+ too (a hybrid) as it is; written only when so.
+    #[serde(default, deserialize_with = "nd")]
+    pub dolby_vision_hdr10plus: bool,
     #[serde(default, deserialize_with = "nd")]
     pub audio_decode: Vec<String>,
     /// Sent as they are to a receiver: `ac3`, `eac3`, `truehd`, `dts`.
@@ -239,6 +242,9 @@ impl Serialize for ClientCaps {
             map.serialize_entry("video", &self.video)?;
             map.serialize_entry("hdr_types", &self.hdr_types)?;
             map.serialize_entry("dolby_vision_profiles", &self.dolby_vision_profiles)?;
+            if self.dolby_vision_hdr10plus {
+                map.serialize_entry("dolby_vision_hdr10plus", &true)?;
+            }
             map.serialize_entry("audio_decode", &self.audio_decode)?;
             map.serialize_entry("audio_passthrough", &self.audio_passthrough)?;
             if let Some(convert) = &self.audio_convert {

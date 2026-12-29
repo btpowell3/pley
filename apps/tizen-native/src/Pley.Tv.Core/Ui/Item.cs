@@ -139,7 +139,8 @@ public enum PrimaryKind
 public sealed record PrimaryAction(PrimaryKind Kind, string? Episode = null, float Progress = 0f, string TimeLeft = "");
 
 /// <summary>One choice in a select: a version (its file id) or a track (its stream index).</summary>
-public sealed record TrackChoice(long Id, string Label, bool Selected);
+/// <param name="Default">A version: the movie's default, marked so.</param>
+public sealed record TrackChoice(long Id, string Label, bool Selected, bool Default = false);
 
 /// <summary>
 /// The web's version, audio and subtitle selects. A list with nothing to choose is empty: one
@@ -284,7 +285,11 @@ public sealed record PageInput
     public ItemDetail Detail { get; init; }
     public string Origin { get; init; }
     public StreamPick Pick { get; init; } = new StreamPick();
-    /// <summary>The version the player picks when none is asked for, as for Home and Continue Watching: the one this TV plays best; null when it can't tell.</summary>
+    /// <summary>
+    /// The version the player picks when none is asked for, as for Home and Continue Watching: the
+    /// one this TV plays best, of the preferred version's cut (<see cref="Pley.Tv.Core.Player.PlaybackPlan.File"/>);
+    /// null with one version.
+    /// </summary>
     public long? BestFile { get; init; }
     /// <summary>Shows and seasons: the episode Play plays; null while not known, or with none.</summary>
     public ItemSummary? OnDeck { get; init; }
@@ -496,7 +501,7 @@ public static class ItemPages
         // Without a pick no track is named: each device plays its best of this one's language.
         var audioShown = playing.AutomaticAudio ? null : audioStart;
         return new TrackChoices(
-            d.Files.Count > 1 ? d.Files.Select((f, i) => new TrackChoice(f.Id, ItemFormat.VersionLabel(f, i), f.Id == file.Id)).ToList() : Array.Empty<TrackChoice>(),
+            d.Files.Count > 1 ? d.Files.Select((f, i) => new TrackChoice(f.Id, ItemFormat.VersionLabel(f, i), f.Id == file.Id, f.Id == d.DefaultFileId)).ToList() : Array.Empty<TrackChoice>(),
             audio.Count > 1 ? audio.Select(s => new TrackChoice(s.Index, ItemFormat.StreamLabel(s), s.Index == audioShown)).ToList() : Array.Empty<TrackChoice>(),
             subtitles.Select(s => new TrackChoice(s.Index, ItemFormat.StreamLabel(s), s.Index == playing.SubtitleIndex)).ToList(),
             file.Id,
@@ -517,7 +522,7 @@ public static class ItemPages
         string.IsNullOrWhiteSpace(d.Studio) ? null : d.Studio,
         d.Kind is "episode" or "show",
         d.UserState.PlayCount > 0 ? d.UserState.PlayCount : null,
-        d.Files.Select(f => new TrackChoice(f.Id, ItemFormat.VersionDescription(f), f.Id == file?.Id)).ToList());
+        d.Files.Select(f => new TrackChoice(f.Id, ItemFormat.VersionDescription(f), f.Id == file?.Id, f.Id == d.DefaultFileId)).ToList());
 
     /// <summary>Media info (MediaInfo.tsx). An app's token gets file names only; whatever comes, only the name shows.</summary>
     static IReadOnlyList<MediaFileInfo> MediaInfoOf(IReadOnlyList<MediaFile> files) => files.Select((f, i) =>

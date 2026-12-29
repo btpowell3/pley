@@ -149,6 +149,24 @@ class ItemPagesTest {
     }
 
     @Test
+    fun `the default version is marked, and the pick before plays while the device isn't known`() {
+        val versions = movie(
+            files = listOf(
+                file(11, stream(1, StreamKind.Audio, "truehd", "eng", default = true)),
+                file(12, stream(1, StreamKind.Audio, "ac3", "eng", default = true), width = 1920, height = 1080),
+            ),
+        ).copy(defaultFileId = 11, pickedFileId = 12)
+        val p = page(versions)
+        assertEquals(listOf(true, false), p.tracks!!.versions.map { it.default })
+        assertEquals(listOf(true, false), p.details.versions.map { it.default })
+        assertEquals(12L, p.tracks!!.versionId)
+        // The device's best of the preferred cut comes first, and a pick on the page before both.
+        assertEquals(11L, page(versions) { copy(bestFile = 11) }.tracks!!.versionId)
+        assertEquals(11L, page(versions) { copy(bestFile = 12, pick = StreamPick(fileId = 11)) }.tracks!!.versionId)
+        assertEquals(listOf(false, false), page(versions.copy(defaultFileId = null)).tracks!!.versions.map { it.default })
+    }
+
+    @Test
     fun `nothing to choose gives no selects`() {
         val single = movie(files = listOf(file(11, stream(0, StreamKind.Video, "h264"), stream(1, StreamKind.Audio, "aac", "eng", default = true))))
         assertNull(page(single).tracks)

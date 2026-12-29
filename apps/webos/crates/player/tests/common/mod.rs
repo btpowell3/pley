@@ -140,6 +140,7 @@ pub fn lg() -> ClientCaps {
             DolbyVisionDecoder { profile: 5, max_level: None },
             DolbyVisionDecoder { profile: 8, max_level: None },
         ],
+        dolby_vision_hdr10plus: false,
         audio_decode: words(&["aac", "ac3", "eac3"]),
         audio_passthrough: words(&["ac3", "eac3"]),
         audio_convert: None,
@@ -775,7 +776,8 @@ impl World {
             })
             .collect();
         sim.set_tracks(tracks);
-        let caps = Arc::new(move || Some(CapsReport { caps: lg(), lines: Vec::new(), dv_containers: dv.clone() }));
+        let caps =
+            Arc::new(move || Some(CapsReport { caps: lg(), dv_containers: dv.clone(), ..CapsReport::default() }));
         let server: Arc<dyn PlayerServer> = fake.clone();
         let mut env = PlayerEnv::new(server, Tasks::with_threads(2, Waker::noop()), Reporter::new(), caps, "webos-abc");
         env.quality = Arc::new(Picked::new("original"));

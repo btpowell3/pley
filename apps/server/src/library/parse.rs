@@ -20,6 +20,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use crate::catalog::FileRow;
 use crate::util::normalize_key;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -298,7 +299,10 @@ pub fn show_ids(folder: &str) -> (Option<i64>, Option<i64>, Option<String>) {
 /// name or its folder's, else, of a `movie`'s, the one its name or its
 /// folder's gives in words (`Film (2010) - Director's Cut`, see
 /// [`edition_words`]). Editions of a film are versions of one movie.
-pub fn edition(path: &Path, movie: bool) -> Option<String> {
+///
+/// Private: an administrator may set a version's edition, so everything
+/// else asks [`FileRow::edition`], the one place names are read for it.
+fn edition(path: &Path, movie: bool) -> Option<String> {
     let tagged = |name: &str| EDITION.captures(name).map(|c| c[1].trim().to_owned()).filter(|e| !e.is_empty());
     let stem = file_stem(path);
     let folder = path.parent().and_then(Path::file_name).map(|f| f.to_string_lossy().into_owned());
@@ -312,6 +316,27 @@ pub fn edition(path: &Path, movie: bool) -> Option<String> {
     edition_words(&stem)
         .or_else(|| folder.as_deref().and_then(|folder| edition_after_folder(&stem, folder)))
         .or_else(|| folder.as_deref().and_then(edition_words))
+}
+
+impl FileRow {
+    /// The version's edition: the one an administrator set
+    /// ([`crate::versions::set_edition`]; set to none, `None`), else the one
+    /// its name gives ([`Self::parsed_edition`]). Names are read on each
+    /// request, so a library scanned before editions could be set shows
+    /// them without being scanned again.
+    pub fn edition(&self, movie: bool) -> Option<String> {
+        match self.edited_edition.as_deref() {
+            Some("") => None,
+            Some(edited) => Some(edited.to_owned()),
+            None => self.parsed_edition(movie),
+        }
+    }
+
+    /// The edition the file's or its folder's name gives, of a `movie` or
+    /// another item.
+    pub fn parsed_edition(&self, movie: bool) -> Option<String> {
+        edition(Path::new(&self.path), movie)
+    }
 }
 
 fn rel_components(path: &Path, root: &Path) -> Vec<String> {

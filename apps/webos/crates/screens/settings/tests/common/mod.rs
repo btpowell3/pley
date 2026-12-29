@@ -46,10 +46,19 @@ impl TestApp {
         route: Route,
         prepare: impl FnOnce(&FixtureServer),
     ) -> TestApp {
-        let mut app = TestApp::launch(profile, scope, route, prepare, |_, _| {});
-        assert!(app.until(|a| a.state.me().is_some()), "who is watching never came");
-        app.settle();
-        app
+        TestApp::launch(profile, scope, route, prepare, |_, _| {}).signed_in()
+    }
+
+    /// The app on a console, signed in as Alex, on `route`.
+    pub fn on_console(route: Route) -> TestApp {
+        TestApp::launch_on(true, ids::ALEX, None, route, |_| {}, |_, _| {}).signed_in()
+    }
+
+    /// The same once the server said who is watching.
+    fn signed_in(mut self) -> TestApp {
+        assert!(self.until(|a| a.state.me().is_some()), "who is watching never came");
+        self.settle();
+        self
     }
 
     /// The app signed in as `profile` on `route`, the server set up by `prepare` and what the TV
@@ -62,10 +71,23 @@ impl TestApp {
         prepare: impl FnOnce(&FixtureServer),
         keep: impl FnOnce(&Store, &str),
     ) -> TestApp {
+        TestApp::launch_on(false, profile, scope, route, prepare, keep)
+    }
+
+    /// [`TestApp::launch`] on a TV, or on a console.
+    fn launch_on(
+        console: bool,
+        profile: i64,
+        scope: Option<&str>,
+        route: Route,
+        prepare: impl FnOnce(&FixtureServer),
+        keep: impl FnOnce(&Store, &str),
+    ) -> TestApp {
         let options = Options { scan_every: None, ..Options::default() };
         let server = FixtureServer::start_with(options).unwrap();
         prepare(&server);
         let device = Arc::new(FakeDevice::new(|| Box::new(NullEngine::default()) as Box<dyn PlayerEngine>));
+        device.set_console(console);
         let store = Store::open(device.data_dir().join("store")).unwrap();
         let http = Http::network("pleyLG/0.1.0 (webOS 22; test)");
         sign_in(&server, profile, scope, &store, &http);

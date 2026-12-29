@@ -109,6 +109,11 @@ public struct TrackChoice: Hashable, Sendable, Identifiable {
     public var id: Int
     public var label: String
     public var selected: Bool
+    /// A movie's default version, which an administrator chose.
+    public var isDefault = false
+
+    /// The label in a menu of choices: "Final Cut · 4K · HEVC (default)" for the default version.
+    public var menuLabel: String { isDefault ? localized("\(label) (default)") : label }
 }
 
 /// The version, audio and subtitle pickers (Android's `TrackChoices`). A
@@ -470,7 +475,8 @@ public struct ItemPage: Hashable, Sendable {
         let language = Words.language(audio.first { $0.index == start }?.language)
         let versions = d.files.count > 1
             ? d.files.enumerated().map { n, f in
-                TrackChoice(id: f.id, label: Words.version(f, position: n), selected: f.id == file.id)
+                TrackChoice(id: f.id, label: Words.version(f, position: n), selected: f.id == file.id,
+                            isDefault: f.id == d.defaultFileId)
             } : []
         let subtitle = file.selectedSubtitle.flatMap { index in subtitles.contains { $0.index == index } ? index : nil }
         return TrackChoices(

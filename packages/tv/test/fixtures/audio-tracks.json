@@ -1,0 +1,19 @@
+{
+  "places": [
+    { "in": { "codecs": ["aac", "ac3", "aac"], "chosen": 1, "listed": 3 }, "out": 1 },
+    { "in": { "codecs": ["dts", "ac3", "aac"], "chosen": 1, "listed": 2 }, "out": 0 },
+    { "in": { "codecs": ["dts", "ac3", "aac"], "chosen": 2, "listed": 2 }, "out": 1 },
+    { "in": { "codecs": ["dts", "ac3", "aac"], "chosen": 0, "listed": 2 }, "out": 0 },
+    { "in": { "codecs": ["ac3", "dts", "ac3"], "languages": ["fre", "eng", "eng"], "chosen": 1, "listed": 2 }, "out": 1 },
+    { "in": { "codecs": ["ac3", "dts", "ac3"], "languages": ["fre", "eng", "ger"], "chosen": 1, "listed": 2 }, "out": null },
+    { "in": { "codecs": ["dts", "ac3", "aac"], "chosen": 1, "listed": 3 }, "out": 1 },
+    { "in": { "codecs": ["truehd", "eac3", "eac3"], "chosen": 2, "listed": 2 }, "out": 1 },
+    { "in": { "codecs": ["truehd", "eac3", "eac3"], "chosen": 0, "listed": 2 }, "out": 0 },
+    { "in": { "codecs": ["truehd", "eac3", "eac3"], "languages": ["eng", "fre", "eng"], "chosen": 0, "listed": 2 }, "out": 1 },
+    { "in": { "codecs": ["truehd", "dts", "ac3", "ac3"], "chosen": 3, "listed": 2 }, "out": 1 },
+    { "in": { "codecs": ["truehd", "dts", "ac3", "ac3"], "chosen": 3, "listed": 3 }, "out": 2 },
+    { "in": { "codecs": ["ac3", "DTS", "aac"], "chosen": 2, "listed": 2 }, "out": 1 },
+    { "in": { "codecs": ["ac3", "opus", "aac"], "chosen": 2, "listed": 2 }, "out": 2 },
+    { "in": { "codecs": ["dts", "ac3", "aac"], "chosen": 1, "listed": 0 }, "out": 1 }
+  ]
+}

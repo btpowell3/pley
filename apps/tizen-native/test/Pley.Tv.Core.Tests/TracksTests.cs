@@ -27,6 +27,8 @@ public class TrackRuleTests
 
     static int? Int(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : e.GetInt32();
 
+    static long? Long(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : e.GetInt64();
+
     [Theory]
     [MemberData(nameof(ControlsCases))]
     public void A_video_declares_audio_and_subtitles_as_the_fixture_has_it(int i)
@@ -101,7 +103,7 @@ public class TrackRuleTests
         {
             TvCaps = caps.ValueKind == JsonValueKind.Null ? null : fixture.GetProperty("version_caps").GetProperty(caps.GetString()!).Deserialize<ClientCaps>(ApiJson.Options),
         };
-        data.Set(ItemKit.Movie(files: files));
+        data.Set(ItemKit.Movie(files: files) with { DefaultFileId = Long(input.GetProperty("default_file_id")), PickedFileId = Long(input.GetProperty("picked_file_id")) });
         var model = new ItemModel(data, 1, new FakeScheduler());
         var played = new List<PlayRequest>();
         model.PlayRequested += played.Add;

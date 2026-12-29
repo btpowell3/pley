@@ -46,6 +46,7 @@
     "mediaInfo": "Medieninfo",
     "about": "Details",
     "version": "Version",
+    "defaultVersion": "Standard",
     "audio": "Audio",
     "subtitles": "Untertitel",
     "versionIs": "Version: {{value}}",

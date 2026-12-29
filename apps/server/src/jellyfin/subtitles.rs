@@ -15,11 +15,11 @@ use serde::Serialize;
 use tokio::sync::Mutex;
 
 use super::items::visible_item;
-use super::playback::pick;
+use super::playback::{files_for, pick};
 use super::{Body, Jellyfin, JfError, JfResult, JfUser, Q};
 use crate::api::subtitles::{add_found, explain, find_for, keep};
 use crate::auth::AuthUser;
-use crate::catalog::{self, FileRow, ItemRow};
+use crate::catalog::{FileRow, ItemRow};
 use crate::providers::opensubtitles::{Found, Picked, SearchError, search_languages};
 use crate::state::AppState;
 use crate::subtitles::{self, NewSub};
@@ -40,13 +40,14 @@ const UPLOAD_BODY_MAX: usize = 3 * 1024 * 1024;
 static ADDING: [Mutex<()>; 16] = [const { Mutex::const_new(()) }; 16];
 
 /// The title `id` names, as the caller may see it, and its file: the version
-/// a media source's id names, else its first. Only what has subtitles.
+/// a media source's id names, else the one listed first (the version the
+/// caller picked last, else the default). Only what has subtitles.
 async fn video(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &str) -> JfResult<(ItemRow, FileRow)> {
     let row = visible_item(state, jellyfin, user, id).await?;
     if !matches!(row.kind.as_str(), "movie" | "episode" | "extra") {
         return Err(JfError::NotFound);
     }
-    let files = catalog::files_for_item(&state.db, row.id).await?;
+    let files = files_for(state, user.id, &row).await?;
     let file = pick(jellyfin, &files, &[Some(id)]).cloned().ok_or(JfError::NotFound)?;
     Ok((row, file))
 }

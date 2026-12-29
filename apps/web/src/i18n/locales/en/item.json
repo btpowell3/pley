@@ -62,6 +62,7 @@
     "unavailable": "Unavailable",
     "fromStart": "From start",
     "version": "Version",
+    "versionDefault": "{{label}} (default)",
     "audio": "Audio",
     "subtitles": "Subtitles",
     "subtitlesOff": "Off",
@@ -114,7 +115,9 @@
       "thumb": "Choose thumbnail…",
       "poster": "Choose poster…",
       "cover": "Choose cover…",
-      "backdrop": "Choose background…"
+      "backdrop": "Choose background…",
+      "version": "Default version…",
+      "editions": "Editions…"
     },
     "details": {
       "title": "Edit details",
@@ -162,6 +165,21 @@
       "noBookMatches": "No matches. Try another title, no author, or the book’s ASIN.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Default version",
+      "hint": "Plays for everyone who hasn't picked a version themselves.",
+      "automatic": "Automatic",
+      "automaticHint": "Each device chooses the version it plays best"
+    },
+    "editions": {
+      "title": "Editions",
+      "hint": "Name the cut each version is, such as Director's Cut or Extended. A name set here is kept through scans, in place of the one in the file's name.",
+      "field": "Edition of {{version}}",
+      "fromName": "From the file's name",
+      "setHere": "Set here",
+      "none": "No edition",
+      "useName": "Use the file's name"
     },
     "artwork": {
       "titles": {

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { ItemDetail } from "@/api/types";
@@ -255,5 +255,128 @@ describe("editing an audiobook", () => {
     expect(screen.getByText(/the book’s files don’t change this match/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Undo Fix Match" }));
     await waitFor(() => expect(requests.find((r) => r.method === "PATCH")?.body).toEqual({ match: null }));
+  });
+});
+
+describe("a movie's default version", () => {
+  const version = (id: number, edition: string | null, height: number) => ({
+    id,
+    path: `Alien (1979) ${id}.mkv`,
+    size: 0,
+    container: null,
+    duration_ms: null,
+    bitrate: null,
+    width: null,
+    height,
+    video_codec: null,
+    audio_codec: null,
+    streams: [],
+    edition,
+    selected_audio: null,
+    selected_subtitle: null,
+    chapters: [],
+  });
+  const theatrical = version(7, null, 1080);
+  const directors = version(8, "Director's Cut", 1080);
+  const files = [theatrical, directors];
+
+  it("is offered for a movie with several versions only", () => {
+    expect(editActions(movie({ files })).map((a) => a.dialog)).toContain("version");
+    expect(editActions(movie({ files: [theatrical] })).map((a) => a.dialog)).not.toContain("version");
+  });
+
+  it("is chosen among them, and Automatic leaves it to each device", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({ "PUT /api/items/5/default-version": () => undefined, "GET /api/items/5": () => movie({ files }) });
+    const { unmount } = renderWithProviders(<EditDialogs item={movie({ files })} dialog="version" onClose={() => {}} />);
+    expect(screen.getByRole("radio", { name: /Automatic/ })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: /Director's Cut/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ file_id: 8 }));
+    unmount();
+
+    const again = mockApi({ "PUT /api/items/5/default-version": () => undefined, "GET /api/items/5": () => movie({ files }) });
+    renderWithProviders(<EditDialogs item={movie({ files: [directors, theatrical], default_file_id: 8 })} dialog="version" onClose={() => {}} />);
+    expect(screen.getByRole("radio", { name: /Director's Cut/ })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: /Automatic/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(again.find((r) => r.method === "PUT")?.body).toEqual({ file_id: null }));
+  });
+});
+
+describe("versions' editions", () => {
+  const version = (id: number, height: number, edition: string | null, parsed: string | null, edited: boolean) => ({
+    id,
+    path: `/movies/Alien (1979)/Alien (1979) ${id}.mkv`,
+    size: 0,
+    container: null,
+    duration_ms: null,
+    bitrate: null,
+    width: null,
+    height,
+    video_codec: null,
+    audio_codec: null,
+    streams: [],
+    edition,
+    parsed_edition: parsed,
+    edition_edited: edited,
+    selected_audio: null,
+    selected_subtitle: null,
+    chapters: [],
+  });
+  // Its name gives none; its name gives the Director's Cut; set by hand in place of its name's Extended.
+  const files = [version(7, 2160, null, null, false), version(8, 1080, "Director's Cut", "Director's Cut", false), version(9, 720, "Theatrical", "Extended", true)];
+
+  it("are offered for a movie's and an episode's versions", () => {
+    expect(editActions(movie({ files: files.slice(0, 1) })).map((a) => a.dialog)).toContain("editions");
+    expect(editActions({ ...movie({ files }), kind: "episode" }).map((a) => a.dialog)).toContain("editions");
+    expect(editActions(movie()).map((a) => a.dialog)).not.toContain("editions");
+    expect(editActions({ ...movie({ files }), kind: "track" }).map((a) => a.dialog)).not.toContain("editions");
+  });
+
+  it("save only the versions changed: typed, set to none, or given back to the file's name", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({
+      "PUT /api/items/5/files/7/edition": () => undefined,
+      "PUT /api/items/5/files/8/edition": () => undefined,
+      "PUT /api/items/5/files/9/edition": () => undefined,
+      "GET /api/items/5": () => movie({ files }),
+    });
+    renderWithProviders(<EditDialogs item={movie({ files })} dialog="editions" onClose={() => {}} />);
+    const [none, directors, theatrical] = screen.getAllByRole("combobox") as [HTMLElement, HTMLElement, HTMLElement];
+    // What applies while a field is empty.
+    expect(none).toHaveAttribute("placeholder", "No edition");
+    expect(directors).toHaveAttribute("placeholder", "Director's Cut");
+    expect(theatrical).toHaveValue("Theatrical");
+    // The versions' editions, and their names', are offered.
+    const offered = [...document.querySelectorAll("#edition-suggestions option")].map((o) => o.getAttribute("value"));
+    expect(offered).toEqual(["Director's Cut", "Theatrical", "Extended"]);
+
+    await user.type(none, "Final Cut");
+    await user.click(within(directors.parentElement!).getByRole("button", { name: "No edition" }));
+    await user.click(within(theatrical.parentElement!).getByRole("button", { name: "Use the file's name" }));
+    expect(theatrical).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.filter((r) => r.method === "PUT")).toHaveLength(3));
+    const sent = Object.fromEntries(requests.filter((r) => r.method === "PUT").map((r) => [r.path, r.body]));
+    expect(sent).toEqual({
+      "/api/items/5/files/7/edition": { edition: "Final Cut" },
+      "/api/items/5/files/8/edition": { edition: "" },
+      "/api/items/5/files/9/edition": { edition: null },
+    });
+  });
+
+  it("send nothing when nothing changed", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({ "GET /api/items/5": () => movie({ files }) });
+    let closed = false;
+    renderWithProviders(<EditDialogs item={movie({ files })} dialog="editions" onClose={() => (closed = true)} />);
+    const [, , theatrical] = screen.getAllByRole("combobox") as [HTMLElement, HTMLElement, HTMLElement];
+    // Typed again as it was.
+    await user.clear(theatrical);
+    await user.type(theatrical, "Theatrical ");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(closed).toBe(true);
+    expect(requests.filter((r) => r.method === "PUT")).toHaveLength(0);
   });
 });

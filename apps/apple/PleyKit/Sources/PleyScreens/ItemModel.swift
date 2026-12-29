@@ -13,7 +13,8 @@ import PleyPlayer
 ///
 /// Play plays the movie or episode (Resume where the profile left it,
 /// with From start beside it), or a show's or season's on-deck episode.
-/// An item with several files has a version picker; the audio and subtitle
+/// An item with several files has a version picker, whose pick the server
+/// remembers (`PUT /api/items/{id}/version`); the audio and subtitle
 /// pickers save the choice on the server (`PUT /api/items/{id}/streams`),
 /// for the movie or the whole show, and Automatic forgets the audio picked.
 /// Watched marks, My List and the rating show at once and go back, with a
@@ -45,8 +46,9 @@ public final class ItemModel: ObservableObject {
     /// What Play plays: the movie or episode itself, a show's or season's
     /// on-deck episode; `nil` when there's nothing to play.
     @Published public private(set) var playable: ItemDetail?
-    /// The version picked; `nil` until someone picks one (the player then
-    /// takes the one this device plays best).
+    /// The version picked on this page; `nil` until someone picks one (the
+    /// player then takes the one picked before or the default, else the one
+    /// this device plays best: `PlaybackPlan.file`).
     @Published public private(set) var pickedFileId: Int?
     /// A choice that couldn't be saved, in words (a toast says it too).
     @Published public var notice: String?
@@ -351,10 +353,26 @@ public final class ItemModel: ObservableObject {
 
     // MARK: Choices
 
+    /// Picks a version, and has the server remember it for this title in
+    /// the background. The page keeps showing the pick when that fails.
     public func chooseVersion(_ fileId: Int) {
-        guard playable?.files.contains(where: { $0.id == fileId }) == true else { return }
+        guard let playable, playable.files.contains(where: { $0.id == fileId }) else { return }
         pickedFileId = fileId
         rebuild()
+        let itemId = playable.id
+        writing += 1
+        Task {
+            defer { writing -= 1 }
+            guard let api = await app.session.api else { return }
+            do {
+                try await api.setVersion(itemId: itemId, fileId: fileId)
+                notice = nil
+            } catch is CancellationError {
+            } catch {
+                notice = asSentence(describe(error))
+                app.shell.show(localized("Couldn't save that choice: \(describe(error))"))
+            }
+        }
     }
 
     /// Picks an audio track and saves it, with the subtitles as they are.

@@ -217,7 +217,7 @@ pause.
 - **Drawing.** The shared renderer on Direct3D 11 (`crates/d3d`): the
   960×540 dp canvas, at the size of the console's surface. It draws only
   when something changes.
-- **Playing.** `crates/demux` reads the file from the server with byte
+- **Playing.** `../webos/crates/demux` reads the file from the server with byte
   ranges and hands its samples to Windows' `MediaPlayer`, which decodes and
   shows them (`crates/uwp/src/engine`). One player opens every source, one
   after the other, and keeps the last picture until the next one's first; a
@@ -267,7 +267,6 @@ pause.
 | `crates/app` | The binary `pley-xbox`, and its list of screens |
 | `crates/uwp` | The console: the window, the controller, the device, the player |
 | `crates/d3d` | The renderer's Direct3D 11 side |
-| `crates/demux` | Reads videos and songs into samples |
 | `package` | The manifest, the pictures and the Store's identity |
 | `xtask` | The build, its checks, the notices and the packages |
 

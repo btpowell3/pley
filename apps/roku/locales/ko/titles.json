@@ -42,6 +42,7 @@
     "mediaInfo": "미디어 정보",
     "about": "상세 정보",
     "version": "버전",
+    "defaultVersion": "기본",
     "audio": "오디오",
     "subtitles": "자막",
     "versionIs": "버전: {{value}}",

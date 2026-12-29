@@ -262,7 +262,8 @@ struct ItemView: View {
     @ViewBuilder private func pickers(_ tracks: PleyScreens.TrackChoices) -> some View {
         if tracks.versions.count > 1 {
             ChoiceButton(title: localized("Version"), value: tracks.versionLabel ?? "", symbol: "square.stack",
-                         text: tracks.versionLabel, choices: tracks.versions.map { Choice(label: $0.label, tag: $0.id) },
+                         text: tracks.versionLabel,
+                         choices: tracks.versions.map { Choice(label: $0.menuLabel, tag: $0.id) },
                          selected: tracks.versionId) { id in if let id { model.chooseVersion(id) } }
                 .accessibilityIdentifier("item.version")
         }

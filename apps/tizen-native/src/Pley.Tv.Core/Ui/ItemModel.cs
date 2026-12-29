@@ -90,6 +90,9 @@ public interface IItemSource
     /// </summary>
     Task ChooseStreams(long itemId, long? fileId, int? audio, int? subtitle, bool automaticAudio);
 
+    /// <summary>Keeps <paramref name="fileId"/> as the version <paramref name="itemId"/> plays without one asked for.</summary>
+    Task ChooseVersion(long itemId, long fileId);
+
     /// <summary>Tracks were chosen for <paramref name="detail"/>'s title: other saved details name the tracks of before.</summary>
     void TracksChanged(ItemDetail? detail);
 
@@ -145,6 +148,8 @@ public sealed class AppItemSource : IItemSource
     /// <summary>The choice as the server takes it: the audio left out keeps the one chosen before; its null (Automatic) forgets it.</summary>
     internal static Task SendStreams(Api.Api api, long itemId, long? fileId, int? audio, int? subtitle, bool automaticAudio) =>
         api.SetStreams(itemId, fileId, automaticAudio ? null : audio, subtitle, keepAudio: audio == null && !automaticAudio);
+
+    public Task ChooseVersion(long itemId, long fileId) => Api.SetVersion(itemId, fileId);
 
     public void TracksChanged(ItemDetail? detail) => app.TracksChanged(detail);
 
@@ -381,11 +386,16 @@ public sealed class ItemModel : IDisposable
         Change(ItemPatch.Rating(ItemId, kept), () => source.Rate(ItemId, kept));
     }
 
-    /// <summary>Plays another version: its tracks start as the server would pick them. Not kept, as on the web.</summary>
+    /// <summary>
+    /// Plays another version, picked in a Version list: its tracks start as the server would pick
+    /// them. It is kept for the profile, and played without a pick from then on, here and in its
+    /// other apps; a track picked keeps its version on this page only.
+    /// </summary>
     public void ChooseVersion(long fileId)
     {
         pick = pick with { FileId = fileId };
-        Compute();
+        var id = ItemId;
+        Change(ItemPatch.Version(id, fileId), () => source.ChooseVersion(id, fileId), () => source.TracksChanged(held.Detail));
     }
 
     /// <summary>
@@ -420,10 +430,11 @@ public sealed class ItemModel : IDisposable
     }
 
     /// <summary>
-    /// The version of <paramref name="d"/> this TV plays best, as the player picks it when none is
-    /// asked for (Home's Play); null with one version, or when the TV can't tell what it plays.
+    /// The version of <paramref name="d"/> the player picks when none is asked for (Home's Play):
+    /// the one this TV plays best, of the preferred version's cut; while the TV can't tell what it
+    /// plays, the preferred one. Null with one version.
     /// </summary>
-    long? BestFile(ItemDetail d) => d.Files.Count > 1 && caps.Value is { } known ? PlaybackPlan.File(d, null, known)?.Id : null;
+    long? BestFile(ItemDetail d) => d.Files.Count > 1 ? PlaybackPlan.File(d, null, caps.Value)?.Id : null;
 
     void Remember(ItemDetail d, long fileId, int? audio, int? subtitle, bool automaticAudio) =>
         Change(ItemPatch.Streams(d.Id, fileId, audio, subtitle, automaticAudio), () => source.ChooseStreams(d.Id, fileId, audio, subtitle, automaticAudio), () =>
@@ -745,6 +756,15 @@ internal sealed class ItemPatch
     /// <summary>The profile's own <paramref name="rating"/> of <paramref name="itemId"/> (null: none).</summary>
     public static ItemPatch Rating(long itemId, double? rating) =>
         new ItemPatch(s => s.Id == itemId ? s with { UserState = s.UserState with { Rating = rating } } : s);
+
+    /// <summary>
+    /// <paramref name="fileId"/> picked in <paramref name="itemId"/>'s Version list, as the server
+    /// keeps it: picking a movie's default forgets the pick; without one, any is kept.
+    /// </summary>
+    public static ItemPatch Version(long itemId, long fileId) =>
+        new ItemPatch(s => s is ItemDetail d && d.Id == itemId && d.Files.Count > 0
+            ? d with { PickedFileId = d.DefaultFileId == fileId ? null : fileId }
+            : s);
 
     /// <summary>
     /// The version and tracks <paramref name="itemId"/> starts with next time: on

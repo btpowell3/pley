@@ -42,6 +42,7 @@
     "mediaInfo": "媒體資訊",
     "about": "詳情",
     "version": "版本",
+    "defaultVersion": "預設",
     "audio": "音訊",
     "subtitles": "字幕",
     "versionIs": "版本：{{value}}",

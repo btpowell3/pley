@@ -42,6 +42,7 @@
     "mediaInfo": "媒体信息",
     "about": "详情",
     "version": "版本",
+    "defaultVersion": "默认",
     "audio": "音频",
     "subtitles": "字幕",
     "versionIs": "版本：{{value}}",

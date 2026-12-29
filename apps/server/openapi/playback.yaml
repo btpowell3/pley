@@ -753,7 +753,10 @@ components:
         file_id:
           type: [integer, "null"]
           format: int64
-          description: Which of its files. Without it, the first.
+          description: >-
+            Which of its files. Without it, the version that plays best on this player, as `caps` has
+            it: of the version the profile picked last, else of the movie's default, the copies of the
+            same edition; without either, of all.
         audio_index:
           type: [integer, "null"]
           format: int64

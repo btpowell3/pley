@@ -694,6 +694,16 @@ data class StreamChoice(
     }
 }
 
+/**
+ * The body of PUT /api/items/{id}/version: the version picked on the
+ * item's page. `null`, or a movie's default, forgets the pick: the
+ * default version plays again.
+ */
+@Serializable
+data class VersionChoice(
+    val fileId: Long? = null,
+)
+
 /** The body of PUT /api/items/{id}/rating: 0 to 10, rounded to half stars; `null` clears it. */
 @Serializable
 data class RatingRequest(

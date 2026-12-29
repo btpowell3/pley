@@ -18,10 +18,24 @@ import PleyModel
 /// - `subtitle_index` only to burn picture subtitles into HLS, and never
 ///   when this player side-loads them.
 public enum PlaybackPlan {
-    /// The file to play: the one asked for, else the one that plays best here, else the first.
+    /// The file to play: the one asked for; else the version picked or
+    /// the default (`ItemDetail.preferredFile`) when it plays here as it is
+    /// and fits the screen, else the copy of its edition that plays best
+    /// here; else, with neither, the file that plays best here; else the first.
+    ///
+    /// The preference picks the cut, the device picks the copy: a 4K
+    /// default on a 1080p screen plays the 1080p copy of the same edition,
+    /// never another edition (a file without one is an edition of its own).
     public static func file(_ item: ItemDetail, requested: Int?, caps: ClientCaps?) -> MediaFile? {
         if let requested, let file = item.files.first(where: { $0.id == requested }) { return file }
-        if let caps, let best = CapsPolicy.bestFile(item, caps), let file = item.files.first(where: { $0.id == best }) {
+        let preferred = item.preferredFile
+        guard let caps else { return preferred ?? item.files.first }
+        if let preferred {
+            if CapsPolicy.playsAsItIs(preferred, caps) { return preferred }
+            let cut = item.files.filter { $0.edition == preferred.edition }
+            return CapsPolicy.bestFile(cut, caps).flatMap { best in cut.first { $0.id == best } } ?? preferred
+        }
+        if let best = CapsPolicy.bestFile(item, caps), let file = item.files.first(where: { $0.id == best }) {
             return file
         }
         return item.files.first

@@ -267,6 +267,7 @@
     "details": "詳細",
     "versions": "バージョン",
     "version": "バージョン",
+    "defaultVersion": "デフォルト",
     "facts": {
       "createdBy": "クリエイター",
       "director_other": "監督",

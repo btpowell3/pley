@@ -242,6 +242,21 @@ describe("what plays here", () => {
   });
 });
 
+describe("a version picked", () => {
+  it("is kept for the item, and null follows the default again", async () => {
+    const bodies: unknown[] = [];
+    const t = transport((req) => {
+      bodies.push(JSON.parse(req.body as string));
+      return Promise.resolve({ status: 204, header: () => null, body: null });
+    });
+    const api = new Api("https://pley.example.com", tokens, t.http);
+    await api.setVersion(70, 12);
+    await api.setVersion(70, null);
+    expect(t.asked).toEqual(["PUT /api/items/70/version", "PUT /api/items/70/version"]);
+    expect(bodies).toEqual([{ file_id: 12 }, { file_id: null }]);
+  });
+});
+
 describe("no answer", () => {
   it("is a failed connection, a timeout or a gateway with nothing behind it, never a canceled request", () => {
     expect(unreachable(new NetworkError("Can't reach the server"))).toBe(true);

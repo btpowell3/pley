@@ -8,6 +8,7 @@
 //! - [`device::WebosDevice`]: pley-core's `Device` for the TV, with the data
 //!   folder it probes and the USB drive [`drives`] follows.
 //! - [`ums::UmsEngine`]: pley-core's `PlayerEngine` on uMediaServer.
+//! - [`starfish`]: the app's own player, an experiment.
 //! - [`log`] and [`launch`]: the TV's log file and the launch payload.
 
 pub mod caps;
@@ -21,6 +22,7 @@ pub mod log;
 pub mod luna;
 pub mod net;
 pub mod sdl;
+pub mod starfish;
 pub mod startup;
 pub mod ums;
 

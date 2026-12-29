@@ -23,6 +23,10 @@ pub enum Trailing<'a> {
     /// A value in `Tv.Caption` Muted (a filter's current genre), then a chevron: a row that opens
     /// another list.
     Value(&'a str),
+    /// A short tag in `Tv.Caption` Muted (a movie's Default version), then the check of
+    /// [`Trailing::Check`]; the check's place is kept when it isn't there, so the tag stays put as
+    /// the choice moves.
+    Tag(&'a str, bool),
     /// A 20 dp chevron in Subtle: a row that opens something.
     Chevron,
     /// A switch, on or off (Settings).
@@ -132,7 +136,7 @@ impl<'a> ListRow<'a> {
         match self.trailing {
             Trailing::None | Trailing::Check(false) => 0.0,
             Trailing::Check(true) | Trailing::Chevron => LEAD_GAP + theme::ICON_SIZE,
-            Trailing::Value(v) => {
+            Trailing::Value(v) | Trailing::Tag(v, _) => {
                 LEAD_GAP + ui.measure(v, &theme::CAPTION, &free_line()).w.min(140.0) + 4.0 + theme::ICON_SIZE
             }
             Trailing::Switch(_) => LEAD_GAP + SWITCH.w,
@@ -160,7 +164,8 @@ impl<'a> ListRow<'a> {
             ui.opacity(theme::DISABLED_ALPHA, |ui| self.paint(ui, id, rect, 0.0, 0.0));
             return unregistered(id);
         }
-        ui.name(id, || crate::look::spoken(&[self.label, self.supporting]));
+        let tag = if let Trailing::Tag(tag, _) = self.trailing { tag } else { "" };
+        ui.name(id, || crate::look::spoken(&[self.label, tag, self.supporting]));
         let r = register(ui, id, rect, FocusOpts::default());
         let p = focus_progress(ui, id, r.focused);
         let q = press_progress(ui, id, r.pressed);
@@ -230,6 +235,18 @@ impl<'a> ListRow<'a> {
                 let layout = ui.layout(v, &theme::CAPTION, &TextOpts::line(140.0));
                 let vx = right - theme::ICON_SIZE - 4.0 - layout.size.w;
                 text_mid(ui, vx, rect.y, rect.h, layout, second);
+            }
+            Trailing::Tag(tag, checked) => {
+                if checked {
+                    ui.icon(
+                        icon_rect(right - theme::ICON_SIZE),
+                        Icon::Check,
+                        mix(theme::accent(), theme::on_accent(), p),
+                    );
+                }
+                let layout = ui.layout(tag, &theme::CAPTION, &TextOpts::line(140.0));
+                let tx = right - theme::ICON_SIZE - 4.0 - layout.size.w;
+                text_mid(ui, tx, rect.y, rect.h, layout, second);
             }
             Trailing::Switch(on) => {
                 let track = Rect::new(right - SWITCH.w, rect.y + (rect.h - SWITCH.h) / 2.0, SWITCH.w, SWITCH.h);

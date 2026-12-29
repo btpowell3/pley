@@ -267,6 +267,7 @@
     "details": "详情",
     "versions": "版本",
     "version": "版本",
+    "defaultVersion": "默认",
     "facts": {
       "createdBy": "创作者",
       "director_other": "导演",

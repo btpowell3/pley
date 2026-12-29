@@ -29,6 +29,8 @@ sealed class ItemDetailsView : View
     const float Clearance = 12, ReadingAbove = PleyTv.FocusedRowHeaderY - PleyTv.SafeVertical;
     /// <summary>A step of reading on: a few lines of text, about a third of the screen.</summary>
     const float ReadStep = 160;
+    /// <summary>A row's tag ("Default"), as wide as a side panel's value.</summary>
+    const float TagWidth = 120;
 
     readonly ItemPage page;
     readonly Action<long> chooseVersion;
@@ -100,7 +102,8 @@ sealed class ItemDetailsView : View
             foreach (var version in details.Versions)
             {
                 var v = version;
-                var row = new Row(version.Label, null, version.Selected ? "check" : null, width, () => chooseVersion(v.Id), checkedRow: version.Selected);
+                var row = new Row(version.Label, null, version.Selected ? "check" : null, width, () => chooseVersion(v.Id), checkedRow: version.Selected,
+                    tag: version.Default ? ItemText.DefaultVersion : null);
                 row.PositionY = Ui.Dp(y);
                 inner.Add(row);
                 Group.Add(row.Item);
@@ -321,9 +324,11 @@ sealed class ItemDetailsView : View
     {
         readonly TextLabel label;
         readonly TextLabel? hint;
+        readonly TextLabel? tag;
         readonly bool checkedRow;
 
-        public Row(string text, string? supporting, string? icon, float width, Action select, bool checkedRow = false)
+        /// <param name="tag">Muted at the row's end, before its icon: the default version's "Default".</param>
+        public Row(string text, string? supporting, string? icon, float width, Action select, bool checkedRow = false, string? tag = null)
         {
             this.checkedRow = checkedRow;
             var height = supporting == null ? RowHeight : RowHeight + PleyType.Caption.Line;
@@ -331,7 +336,7 @@ sealed class ItemDetailsView : View
             PositionX = Ui.Dp(PleyTv.Gutter);
             CornerRadius = Ui.Dp(PleyShape.ControlRadius);
             Item = new FocusItem(text) { Selected = select };
-            var room = width - 32 - (icon != null ? PleyTv.IconSize + 12 : 0);
+            var room = width - 32 - (icon != null ? PleyTv.IconSize + 12 : 0) - (tag != null ? TagWidth + 12 : 0);
             var top = (height - PleyType.Body.Line - (supporting != null ? PleyType.Caption.Line : 0)) / 2;
             label = Text.Label(text, PleyType.Body, PleyColors.Fg, width: room);
             label.Position = new Position(Ui.Dp(16), Ui.Dp(top));
@@ -341,6 +346,13 @@ sealed class ItemDetailsView : View
                 hint = Text.Label(supporting, PleyType.Caption, PleyColors.Muted, width: room);
                 hint.Position = new Position(Ui.Dp(16), Ui.Dp(top + PleyType.Body.Line));
                 Add(hint);
+            }
+            if (tag != null)
+            {
+                this.tag = Text.Label(tag, PleyType.Caption, PleyColors.Muted, width: TagWidth);
+                this.tag.HorizontalAlignment = HorizontalAlignment.End;
+                this.tag.Position = new Position(Ui.Dp(16 + room + 12), Ui.Dp((height - PleyType.Caption.Line) / 2));
+                Add(this.tag);
             }
             if (icon != null)
             {
@@ -361,6 +373,7 @@ sealed class ItemDetailsView : View
             BackgroundColor = focused ? PleyColors.Accent : Color.Transparent;
             label.TextColor = focused ? PleyColors.OnAccent : PleyColors.Fg;
             if (hint != null) hint.TextColor = focused ? PleyColors.OnAccent : PleyColors.Muted;
+            if (tag != null) tag.TextColor = focused ? PleyColors.OnAccent : PleyColors.Muted;
             if (Icon != null) Icon.Color = focused ? PleyColors.OnAccent : checkedRow ? PleyColors.Accent : PleyColors.Fg;
         }
     }

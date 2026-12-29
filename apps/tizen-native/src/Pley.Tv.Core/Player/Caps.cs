@@ -154,14 +154,23 @@ public static class CapsPolicy
     /// The version of <paramref name="item"/> that plays best here: one that plays as it is, then
     /// one no taller than the screen, then the tallest, then (playing as they are) the richest
     /// dynamic range, then the highest bitrate. Null without files.
+    ///
+    /// With a <paramref name="preferred"/> version (the profile's pick, else the movie's default),
+    /// the preference picks the cut and this TV the copy: it plays when it plays as it is and fits
+    /// the screen, else the best of the copies of its edition, so a 4K default on a 1080p screen
+    /// plays the 1080p copy of the same cut, never another cut.
     /// </summary>
-    public static MediaFile? BestFile(ItemDetail item, ClientCaps caps)
+    public static MediaFile? BestFile(ItemDetail item, ClientCaps caps, MediaFile? preferred = null)
     {
         int? screen = caps.Display is { } d ? Math.Min(d.Width, d.Height) : null;
-        return item.Files
+        bool Fits(MediaFile f) => screen == null || Height(f) <= screen;
+        if (preferred != null && Decide(preferred, caps).Kind == CapsDecisionKind.Direct && Fits(preferred)) return preferred;
+        // Files without an edition are a cut of their own.
+        var files = preferred is { } cut ? item.Files.Where(f => f.Edition == cut.Edition).ToList() : item.Files;
+        return files
             .Select(f => (File: f, Decision: Decide(f, caps)))
             .OrderBy(p => Rank(p.Decision))
-            .ThenBy(p => screen == null || Height(p.File) <= screen ? 0 : 1)
+            .ThenBy(p => Fits(p.File) ? 0 : 1)
             .ThenByDescending(p => Height(p.File))
             .ThenByDescending(p => p.Decision.Kind == CapsDecisionKind.Direct ? RangeRank(RangeOf(VideoOf(p.File))) : 0)
             .ThenByDescending(p => p.File.Bitrate ?? 0)

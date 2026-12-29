@@ -27,6 +27,7 @@ mod collection_rows;
 mod compatibility_tokens;
 mod device;
 mod discovery;
+mod editions;
 mod introdb;
 mod jellyfin;
 mod language;

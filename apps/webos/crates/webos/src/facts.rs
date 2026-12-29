@@ -15,6 +15,7 @@ use pley_i18n::t;
 use serde_json::{Value, json};
 
 use crate::luna::Luna;
+use crate::starfish::Parts;
 
 /// nyx's identity of the firmware (`webos_release`, `core_os_release`…).
 pub const OS_INFO: &str = "/var/run/nyx/os_info.json";
@@ -44,6 +45,16 @@ const CALL_TIMEOUT: Duration = Duration::from_secs(3);
 /// the codec table a few kilobytes.
 const MAX_FILE_BYTES: u64 = 256 * 1024;
 
+/// Where the TV's settings are read.
+pub(crate) const SETTINGS: &str = "luna://com.webos.settingsservice/getSystemSettings";
+/// What the receiver on ARC takes.
+pub(crate) const ARC_STATE: &str = "luna://com.webos.service.arccontroller/getARCState";
+
+/// What is asked of [`SETTINGS`] for [`Sources::sound`].
+pub(crate) fn sound_settings() -> Value {
+    json!({ "category": "sound", "keys": ["soundOutput", "soundOutputDigital"] })
+}
+
 /// The facts.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WebosFacts {
@@ -72,12 +83,19 @@ pub struct WebosFacts {
     pub digital_output: Option<String>,
     /// The receiver reports Atmos (eARC/ARC), or the TV decodes it to its own speakers.
     pub atmos: bool,
+    /// Whether the receiver takes TrueHD over eARC, when the TV says what it takes.
+    pub truehd_receiver: Option<bool>,
+    /// Whether the TV passes DTS on to its receiver on eARC: it says what of the receiver's formats
+    /// it sends.
+    pub dts_sent: bool,
     /// `tv.model.edidType`: what the HDMI sink takes (`TrueHD`, `TrueHD+dts`).
     pub edid: Option<String>,
     /// `tv.hw.ddrSize` (`1.5G`, `3G`).
     pub memory: Option<String>,
     /// The URI player's codec table, when the file could be read.
     pub codecs: Option<CodecTable>,
+    /// What the firmware has for the app's own player: none until it is read, after the rest.
+    pub parts: Option<Parts>,
     /// Times of day as `21:05` (the TV's clock setting, else its locale's custom).
     pub clock_24h: bool,
     /// The language of the TV's menus (`localeInfo.locales.UI`, `fr-CA`), when it said.
@@ -110,6 +128,28 @@ pub struct Sources {
     /// `SDL_webOSGetPanelResolution`.
     pub panel: Option<(u32, u32)>,
     pub codecs: Option<CodecTable>,
+}
+
+impl Sources {
+    /// Takes in what [`SETTINGS`] says of the sound: later answers may have only what changed.
+    pub(crate) fn hear_sound(&mut self, answer: &Value) {
+        take_in(&mut self.sound, answer.get("settings").unwrap_or(&Value::Null));
+    }
+
+    /// The same for [`ARC_STATE`].
+    pub(crate) fn hear_arc(&mut self, answer: &Value) {
+        take_in(&mut self.arc, answer);
+    }
+}
+
+/// The fields of `news` in place of those in `held`.
+fn take_in(held: &mut Value, news: &Value) {
+    let Value::Object(news) = news else { return };
+    if !held.is_object() {
+        *held = json!({});
+    }
+    let held = held.as_object_mut().expect("made one");
+    held.extend(news.iter().map(|(name, value)| (name.clone(), value.clone())));
 }
 
 impl WebosFacts {
@@ -163,9 +203,12 @@ impl WebosFacts {
             },
             sound_output,
             digital_output: digital,
+            truehd_receiver: truehd_receiver(&s.arc),
+            dts_sent: dts_sent(&s.arc),
             edid: text(config("tv.model.edidType")),
             memory: text(config("tv.hw.ddrSize")),
             codecs: s.codecs.clone(),
+            parts: None,
             clock_24h: clock_24h(&s.locale),
             languages: ui_language(&s.locale).into_iter().collect(),
         }
@@ -208,17 +251,9 @@ pub fn read_sources(root: &Path, luna: Option<&Luna>, panel: Option<(u32, u32)>)
     if let Some(luna) = luna {
         let configs =
             luna.call("luna://com.webos.service.config/getConfigs", &json!({ "configNames": CONFIGS }), CALL_TIMEOUT);
-        let sound = luna.call(
-            "luna://com.webos.settingsservice/getSystemSettings",
-            &json!({ "category": "sound", "keys": ["soundOutput", "soundOutputDigital"] }),
-            CALL_TIMEOUT,
-        );
-        let arc = luna.call("luna://com.webos.service.arccontroller/getARCState", &json!({}), CALL_TIMEOUT);
-        let locale = luna.call(
-            "luna://com.webos.settingsservice/getSystemSettings",
-            &json!({ "keys": ["localeInfo"] }),
-            CALL_TIMEOUT,
-        );
+        let sound = luna.call(SETTINGS, &sound_settings(), CALL_TIMEOUT);
+        let arc = luna.call(ARC_STATE, &json!({}), CALL_TIMEOUT);
+        let locale = luna.call(SETTINGS, &json!({ "keys": ["localeInfo"] }), CALL_TIMEOUT);
         let field = |answer: Result<Value, _>, key: &str| answer.ok().and_then(|mut v| v.get_mut(key).map(Value::take));
         s.configs = field(configs.wait(), "configs").unwrap_or_default();
         s.sound = field(sound.wait(), "settings").unwrap_or_default();
@@ -226,6 +261,25 @@ pub fn read_sources(root: &Path, luna: Option<&Luna>, panel: Option<(u32, u32)>)
         s.locale = field(locale.wait(), "settings").unwrap_or_default();
     }
     s
+}
+
+/// What `getARCState` says of TrueHD: it goes over eARC alone, to a receiver that lists it. None
+/// when the TV says neither.
+fn truehd_receiver(arc: &Value) -> Option<bool> {
+    let active = arc.get("arcActivation").and_then(Value::as_str)?;
+    if !active.eq_ignore_ascii_case("eARC") {
+        return Some(false);
+    }
+    let takes = arc.get("advancedEarcCapability")?.as_array().filter(|takes| !takes.is_empty())?;
+    Some(takes.iter().any(|kind| kind.get("audioCodingType").and_then(Value::as_str) == Some("TrueHD")))
+}
+
+/// Whether `getARCState` lists DTS among what goes over eARC. `advancedEarcCapability` has all that
+/// the receiver takes, `earcCapability` what is left of it that the TV sends.
+fn dts_sent(arc: &Value) -> bool {
+    let earc = arc.get("arcActivation").and_then(Value::as_str).is_some_and(|on| on.eq_ignore_ascii_case("eARC"));
+    let sent = arc.get("earcCapability").and_then(Value::as_array);
+    earc && sent.is_some_and(|kinds| kinds.iter().any(|kind| kind.as_str() == Some("DTS")))
 }
 
 fn read_bounded(path: &Path) -> Option<String> {
@@ -408,6 +462,34 @@ fn codec_name(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_receiver_takes_truehd_when_it_lists_it_on_earc() {
+        let takes = |kinds: &[&str]| {
+            let list: Vec<Value> = kinds.iter().map(|kind| json!({ "audioCodingType": kind })).collect();
+            truehd_receiver(&json!({ "arcActivation": "eARC", "advancedEarcCapability": list }))
+        };
+        assert_eq!(takes(&["AC-3", "TrueHD"]), Some(true));
+        assert_eq!(takes(&["AC-3", "MAT2PCM"]), Some(false));
+        assert_eq!(takes(&[]), None);
+        assert_eq!(truehd_receiver(&json!({ "arcActivation": "ARC" })), Some(false));
+        assert_eq!(truehd_receiver(&Value::Null), None);
+    }
+
+    #[test]
+    fn dts_goes_out_when_the_tv_sends_it_and_not_when_the_receiver_alone_takes_it() {
+        let state = |on: &str, sent: &[&str]| {
+            json!({
+                "arcActivation": on,
+                "advancedEarcCapability": [{ "audioCodingType": "DTS" }, { "audioCodingType": "TrueHD" }],
+                "earcCapability": sent,
+            })
+        };
+        assert!(dts_sent(&state("eARC", &["PCM", "DD", "DTS"])));
+        assert!(!dts_sent(&state("eARC", &["PCM", "DD", "TrueHD"])));
+        assert!(!dts_sent(&state("ARC", &["DTS"])));
+        assert!(!dts_sent(&Value::Null));
+    }
 
     #[test]
     fn tells_the_webos_version_by_the_platform_version() {

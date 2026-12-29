@@ -72,7 +72,8 @@ import kotlinx.coroutines.delay
 
 /**
  * A row of a side panel or list (design spec §2.7): 44 tall, its [label]
- * in tvBody, a [checked] row with an [accent][PleyColors.Accent] check.
+ * in tvBody, a [checked] row with an [accent][PleyColors.Accent] check,
+ * a [tag] ("Default") muted before it.
  * Focused, the row is an accent pill with [onAccent][PleyColors.OnAccent]
  * content; rows in panels never scale, which would clip them.
  */
@@ -85,6 +86,7 @@ internal fun PanelRow(
     icon: PleyIcon? = null,
     supporting: String? = null,
     focusRequester: FocusRequester? = null,
+    tag: String? = null,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
@@ -114,6 +116,10 @@ internal fun PanelRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        if (tag != null) {
+            Spacer(Modifier.width(12.dp))
+            BasicText(tag, style = PleyType.Tv.Caption.copy(color = if (focused) PleyColors.OnAccent else PleyColors.Muted), maxLines = 1)
         }
         if (checked) {
             Spacer(Modifier.width(12.dp))

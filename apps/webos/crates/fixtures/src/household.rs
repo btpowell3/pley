@@ -62,6 +62,8 @@ pub(crate) struct Profile {
     pub states: HashMap<i64, UserState>,
     /// Track choices, by movie or show.
     pub stream_choices: HashMap<i64, StreamChoice>,
+    /// The version picked in a Version list, by item.
+    pub version_picks: HashMap<i64, i64>,
     /// My List, in the order added.
     pub watchlist: Vec<Listed>,
     /// Movies and shows taken out of Continue Watching, and when.
@@ -100,6 +102,7 @@ impl Profile {
             },
             states: HashMap::new(),
             stream_choices: HashMap::new(),
+            version_picks: HashMap::new(),
             watchlist: Vec::new(),
             hidden_from_continue: HashMap::new(),
             history: Vec::new(),

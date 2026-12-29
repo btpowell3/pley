@@ -513,6 +513,13 @@ public sealed class Api
         return Call("PUT", $"/api/items/{itemId}/streams", body);
     }
 
+    /// <summary>
+    /// The version picked for an item, played without one asked for; null, or the first version,
+    /// follows the default again.
+    /// </summary>
+    public Task<JsonElement?> SetVersion(long itemId, long? fileId) =>
+        Call("PUT", $"/api/items/{itemId}/version", new Dictionary<string, object?> { ["file_id"] = fileId });
+
     // ---- playback
 
     /// <summary>

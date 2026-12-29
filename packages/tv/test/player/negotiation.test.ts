@@ -15,6 +15,7 @@ import {
   playingAudio,
   withoutAudio,
   withTracks,
+  withVersion,
   type Choices,
   type PlayRequest,
 } from "../../src/player/plan";
@@ -164,6 +165,16 @@ describe("the audio to start with", () => {
   });
 });
 
+describe("a version picked on the title's page", () => {
+  it("is the one played without a pick, until a movie's default is picked again", () => {
+    const two = { ...item(file()), files: [file(), file({ id: 8 })] };
+    expect(withVersion(two, 8).picked_file_id).toBe(8);
+    // Without a default, the first is a pick like another.
+    expect(withVersion({ ...two, picked_file_id: 8 }, 7).picked_file_id).toBe(7);
+    expect(withVersion({ ...two, default_file_id: 7, picked_file_id: 8 }, 7).picked_file_id).toBeUndefined();
+  });
+});
+
 describe("tracks picked on the title's page", () => {
   it("are the ones a playback started from its details begins with, the other versions left alone", () => {
     const picked = withTracks(item(file()), 7, 2, 4);
@@ -301,8 +312,10 @@ class FakeEngine implements PlayerEngine {
   playing() {
     return this.state === "ready";
   }
+  /** How many audio tracks the TV's player lists; none, it doesn't say. */
+  lists = 0;
   audioTracks() {
-    return [];
+    return Array.from({ length: this.lists }, () => ({ language: "eng", codec: null, channels: null }));
   }
   /** The audio tracks switched to, by their place among the file's. */
   switched: number[] = [];
@@ -483,6 +496,19 @@ describe("a playback session", () => {
     await settle();
     expect(said).toEqual([true]);
     expect(w.engine.switched).toEqual([1]);
+    c.close();
+  });
+
+  it("starts with the audio chosen, not the commentary after it, when the TV's player leaves out the DTS before them", async () => {
+    const audio = ["dts", "ac3", "aac"].map((codec, i) => stream({ index: i + 1, kind: "audio", codec, language: "eng", default: i === 0 }));
+    const w = world(item(file({ streams: [file().streams[0]!, ...audio] })), () => info({ audio_index: 2 }));
+    w.engine.lists = 2;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    expect(w.engine.switched).toEqual([0]);
+    c.selectAudio(3);
+    expect(w.engine.switched).toEqual([0, 1]);
     c.close();
   });
 

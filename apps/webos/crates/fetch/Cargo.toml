@@ -1,0 +1,12 @@
+[package]
+name = "pley-fetch"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Pley for LG TV and Xbox: the demuxer's reads over the app's own HTTP client"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+pley-core = { path = "../core" }
+pley-demux = { path = "../demux" }

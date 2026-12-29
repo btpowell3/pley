@@ -64,6 +64,9 @@ describe("downloadName", () => {
   it("leaves out what file names can't have", () => {
     expect(downloadName(detail({ kind: "movie", title: 'What? "Now": A/B Story...' }), file())).toBe("What Now A B Story.mkv");
     expect(downloadName(detail({ kind: "movie", title: "???" }), file())).toBe("Download.mkv");
+    // An edition an administrator typed, as any other words.
+    const noir = file({ edition: "Noir: B/W \\ 4K", path: "x.mkv" });
+    expect(downloadName(detail({ kind: "movie", title: "Spider-Noir", year: 2026 }), noir)).toBe("Spider-Noir (2026) - Noir B W 4K.mkv");
   });
 });
 

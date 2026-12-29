@@ -454,6 +454,13 @@ impl Api {
         self.send(self.request(Method::Put, &id_path("/api/items/{id}/streams", item_id)).json(choice)).map(drop)
     }
 
+    /// The version the profile picked, remembered for the item; none, or a movie's default,
+    /// follows the default again.
+    pub fn set_version(&self, item_id: i64, file_id: Option<i64>) -> Result<(), ApiError> {
+        let req = self.request(Method::Put, &id_path("/api/items/{id}/version", item_id));
+        self.send(req.json(&VersionChoice { file_id })).map(drop)
+    }
+
     /// Where playing stands (every ~10 s while playing, on pause, `stopped` on closing).
     /// A session stopped from elsewhere answers [`ApiError::SessionStopped`].
     pub fn progress(&self, item_id: i64, report: &ProgressReport) -> Result<(), ApiError> {

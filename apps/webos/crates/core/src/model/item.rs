@@ -209,9 +209,15 @@ pub struct ItemDetail {
     pub content_rating: Option<String>,
     pub tmdb_id: Option<i64>,
     pub imdb_id: Option<String>,
-    /// Empty for shows, seasons, artists and albums; the tallest first.
+    /// Empty for shows, seasons, artists and albums; the default version first (a movie's), then
+    /// the tallest first.
     #[serde(default, deserialize_with = "nd")]
     pub files: Vec<MediaFile>,
+    /// A movie's version an administrator made its default, always `files[0]`; none without one.
+    pub default_file_id: Option<i64>,
+    /// The version the profile picked last in a Version list (a movie, an episode, an extra);
+    /// none without a pick, or when the pick is the movie's default.
+    pub picked_file_id: Option<i64>,
     /// Intros and credits of the files, by file then start.
     #[serde(default, deserialize_with = "nd")]
     pub markers: Vec<Marker>,
@@ -293,7 +299,7 @@ pub struct MediaFile {
     /// then subtitles added on the server (9000–9999).
     #[serde(default, deserialize_with = "nd")]
     pub streams: Vec<MediaStream>,
-    /// From `{edition-…}` in the file's name.
+    /// The version's edition: one an administrator set, else from `{edition-…}` in the file's name.
     pub edition: Option<String>,
     /// The audio track to start with for this profile; none: the file's default.
     pub selected_audio: Option<i64>,

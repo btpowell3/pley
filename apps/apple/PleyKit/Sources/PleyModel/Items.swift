@@ -35,6 +35,11 @@ public struct ItemDetail: Codable, Hashable, Sendable, Identifiable {
     public var contentRating: String?
     /// Empty for shows, seasons, artists and albums. Versions of a movie are several files.
     public var files: [MediaFile]
+    /// The version an administrator made a movie's default; always `files[0]` when there is one.
+    public var defaultFileId: Int?
+    /// The version this profile's user last picked in a Version picker;
+    /// `nil` without a pick, or when the pick is the movie's default.
+    public var pickedFileId: Int?
     /// Intro and credits of the files, for Skip Intro and Skip Credits.
     public var markers: [Marker]
     /// Movies and shows: trailers and other bonus material, trailers first.
@@ -57,6 +62,15 @@ public struct ItemDetail: Codable, Hashable, Sendable, Identifiable {
     public var durationMs: Int? { summary.durationMs }
     public var userState: UserState { summary.userState }
 
+    /// The version to play when none is asked for: the one picked, else
+    /// the default; `nil` when neither names one of `files`.
+    public var preferredFile: MediaFile? {
+        for id in [pickedFileId, defaultFileId].compactMap({ $0 }) {
+            if let file = files.first(where: { $0.id == id }) { return file }
+        }
+        return nil
+    }
+
     public init(summary: ItemSummary, files: [MediaFile] = [], markers: [Marker] = []) {
         self.summary = summary
         genres = []
@@ -69,8 +83,8 @@ public struct ItemDetail: Codable, Hashable, Sendable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case originalTitle, tagline, genres, studio, contentRating, files, markers, extras, inWatchlist, cast, crew,
-             tmdbId, imdbId, book
+        case originalTitle, tagline, genres, studio, contentRating, files, defaultFileId, pickedFileId, markers, extras,
+             inWatchlist, cast, crew, tmdbId, imdbId, book
     }
 
     public init(from decoder: any Decoder) throws {
@@ -82,6 +96,8 @@ public struct ItemDetail: Codable, Hashable, Sendable, Identifiable {
         studio = try c.decodeIfPresent(String.self, forKey: .studio)
         contentRating = try c.decodeIfPresent(String.self, forKey: .contentRating)
         files = try c.value(.files, or: [])
+        defaultFileId = try c.decodeIfPresent(Int.self, forKey: .defaultFileId)
+        pickedFileId = try c.decodeIfPresent(Int.self, forKey: .pickedFileId)
         markers = try c.value(.markers, or: [])
         extras = try c.value(.extras, or: [])
         inWatchlist = try c.value(.inWatchlist, or: false)
@@ -101,6 +117,8 @@ public struct ItemDetail: Codable, Hashable, Sendable, Identifiable {
         try c.encodeIfPresent(studio, forKey: .studio)
         try c.encodeIfPresent(contentRating, forKey: .contentRating)
         try c.encode(files, forKey: .files)
+        try c.encodeIfPresent(defaultFileId, forKey: .defaultFileId)
+        try c.encodeIfPresent(pickedFileId, forKey: .pickedFileId)
         try c.encode(markers, forKey: .markers)
         try c.encode(extras, forKey: .extras)
         try c.encode(inWatchlist, forKey: .inWatchlist)
@@ -166,7 +184,7 @@ public struct MediaFile: Codable, Hashable, Sendable, Identifiable {
     /// The default audio stream's codec.
     public var audioCodec: String?
     public var streams: [MediaStream]
-    /// From `{edition-Final Cut}` in the file's or its folder's name.
+    /// The version's edition: one an administrator set, else from `{edition-Final Cut}` in the file's or its folder's name.
     public var edition: String?
     /// The audio track to start with for this profile: its choice, else its defaults.
     public var selectedAudio: Int?

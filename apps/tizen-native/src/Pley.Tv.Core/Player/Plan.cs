@@ -27,23 +27,35 @@ public static class PlaybackPlan
         "subrip", "ass", "ssa", "webvtt", "hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "mov_text",
     };
 
-    /// <summary>The file to play: the one asked for, else the one that plays best here, else the first.</summary>
+    /// <summary>
+    /// The version a profile prefers: the one it picked last, else the movie's default; null when
+    /// neither is one of the item's files.
+    /// </summary>
+    public static MediaFile? Preferred(ItemDetail item) =>
+        (item.PickedFileId ?? item.DefaultFileId) is long id ? item.Files.FirstOrDefault(f => f.Id == id) : null;
+
+    /// <summary>
+    /// The file to play: the one asked for; else the one that plays best here, of the preferred
+    /// version's cut when there is one (<see cref="CapsPolicy.BestFile"/>); else, while the TV's
+    /// capabilities aren't known, the preferred one, else the first.
+    /// </summary>
     public static MediaFile? File(ItemDetail item, long? requested, ClientCaps? caps)
     {
         if (requested is long id && item.Files.FirstOrDefault(f => f.Id == id) is { } asked) return asked;
+        var preferred = Preferred(item);
         MediaFile? best = null;
         if (caps != null)
         {
             try
             {
-                best = CapsPolicy.BestFile(item, caps);
+                best = CapsPolicy.BestFile(item, caps, preferred);
             }
             catch (Exception)
             {
-                // A report the policy can't read: the first file, as without one.
+                // A report the policy can't read: as without one.
             }
         }
-        return best ?? item.Files.FirstOrDefault();
+        return best ?? preferred ?? item.Files.FirstOrDefault();
     }
 
     /// <summary>Where to start: as asked, else from the start when asked, else the resume point (a rewatch's too).</summary>
@@ -58,15 +70,25 @@ public static class PlaybackPlan
 
     /// <summary>
     /// <paramref name="chosen"/>'s place among the <paramref name="listed"/> audio tracks the TV's
-    /// player lists; null when it leaves the track out. The player lists a file's tracks in the
-    /// file's order, without those it can't play (<see cref="TizenCaps.PlayerLeavesOut"/>); a
-    /// player that lists none (not ready, or an engine that doesn't say) goes by the file's order.
+    /// player lists; when it leaves the track out, the place of the first other in its language, null
+    /// without one. The player lists a file's tracks in the file's order, without those it can't play
+    /// (<see cref="TizenCaps.PlayerLeavesOut"/>); a player that lists none (not ready, or an engine
+    /// that doesn't say) goes by the file's order. The web app finds it the same way
+    /// (fixtures/audio-tracks.json).
     /// </summary>
     public static int? EngineAudioOrdinal(IReadOnlyList<MediaStream> streams, MediaStream chosen, int listed)
     {
-        var at = OfferedAudio(streams, listed).IndexOf(chosen);
+        var offered = OfferedAudio(streams, listed);
+        var at = offered.IndexOf(chosen);
+        if (at < 0) at = offered.FindIndex(s => s.Language == chosen.Language);
         return at >= 0 ? at : null;
     }
+
+    /// <summary>
+    /// Whether what the TV's player leaves out explains how many audio tracks it lists: a track's place
+    /// is then the file's, whatever name the player has for its language.
+    /// </summary>
+    public static bool AudioPlacesSure(IReadOnlyList<MediaStream> streams, int listed) => listed > 0 && OfferedAudio(streams, listed).Count == listed;
 
     /// <summary>The file's audio stream at the TV's track <paramref name="ordinal"/> of <paramref name="listed"/>.</summary>
     public static MediaStream? EngineAudioStream(IReadOnlyList<MediaStream> streams, int? ordinal, int listed)
@@ -78,8 +100,13 @@ public static class PlaybackPlan
     static List<MediaStream> OfferedAudio(IReadOnlyList<MediaStream> streams, int listed)
     {
         if (listed <= 0 || listed == streams.Count) return streams.ToList();
-        var kept = streams.Where(s => !TizenCaps.PlayerLeavesOut.Contains(s.Codec.ToLowerInvariant())).ToList();
-        return kept.Count == listed ? kept : streams.ToList();
+        // A TV that plays one of them leaves out the other alone.
+        foreach (var left in TizenCaps.PlayerLeavesOut.Select(c => new[] { c }).Prepend(TizenCaps.PlayerLeavesOut.ToArray()))
+        {
+            var kept = streams.Where(s => !left.Contains(s.Codec.ToLowerInvariant())).ToList();
+            if (kept.Count == listed) return kept;
+        }
+        return streams.ToList();
     }
 
     public static IReadOnlyList<MediaStream> SubtitleStreams(MediaFile? file) => (file?.Streams ?? new MediaStream[0]).Where(s => s.Kind == "subtitle").ToList();

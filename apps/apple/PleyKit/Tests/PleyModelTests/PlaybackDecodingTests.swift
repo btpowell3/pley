@@ -72,6 +72,29 @@ struct PlaybackDecodingTests {
         #expect(file.video == nil)
     }
 
+    @Test func theDefaultAndPickedVersions() throws {
+        let movie = try decode(ItemDetail.self, fixture: "items/movie_detail.json")
+        // Left out: no default, no pick.
+        #expect(movie.defaultFileId == nil)
+        #expect(movie.pickedFileId == nil)
+        #expect(movie.preferredFile == nil)
+        var json = try #require(try JSONSerialization.jsonObject(with: Fixtures.data("items/movie_detail.json"))
+            as? [String: Any])
+        json["default_file_id"] = 501
+        json["picked_file_id"] = 502
+        let marked = try PleyJSON.decoder.decode(ItemDetail.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(marked.defaultFileId == 501)
+        #expect(marked.pickedFileId == 502)
+        #expect(marked.preferredFile?.id == 502)
+        let written = try object(marked)
+        #expect(written["default_file_id"] as? Int == 501)
+        #expect(written["picked_file_id"] as? Int == 502)
+        #expect(try object(movie)["default_file_id"] == nil)
+        // The version picked, or `null` to follow the default again.
+        #expect(try object(VersionChoice(fileId: 502)) as NSDictionary == ["file_id": 502])
+        #expect(try object(VersionChoice(fileId: nil)) as NSDictionary == ["file_id": NSNull()])
+    }
+
     @Test func onDeckAndNext() throws {
         let deck = try decode(MaybeItem.self, fixture: "items/on_deck.json")
         #expect(deck.item?.id == 204)

@@ -58,6 +58,11 @@ export function saveStreamChoice(
   return api.put<void>(`/api/items/${itemId}/streams`, body).catch(() => undefined);
 }
 
+/** Remember the version of a movie or an episode the user picked; `null` follows the default again. */
+export function saveVersionChoice(itemId: Id, fileId: Id | null): Promise<void> {
+  return api.put<void>(`/api/items/${itemId}/version`, { file_id: fileId }).catch(() => undefined);
+}
+
 /** Releases a session (its transcode slot); dropped while a profile switch holds reports (`holdReports`). */
 export function stopSession(sessionId: string, keepalive = false): Promise<void> {
   if (held) return Promise.resolve();

@@ -8,8 +8,8 @@ use std::time::{Duration, Instant};
 
 use pley_core::Http;
 use pley_demux::{AudioTrack, Demuxer, Error, Kind, MediaInfo, Options, SECOND, Sample, Ticks, Track, VideoTrack};
+use pley_fetch::{Net, Retries};
 
-use super::fetch::{Net, Retries};
 use super::formats;
 use super::queue::{Held, Queue};
 
@@ -259,7 +259,7 @@ impl Feed {
     /// Starts reading on a thread that ends with [`Feed::close`].
     pub fn open(http: Http, opening: Opening, news: impl Fn(News) + Send + Sync + 'static) -> Arc<Feed> {
         let feed = Arc::new(Feed {
-            net: Arc::new(Net::new(http)),
+            net: Arc::new(Net::new(http).with_files(crate::files::answer)),
             plan: opening.plan,
             kind: opening.kind,
             state: Mutex::new(State {

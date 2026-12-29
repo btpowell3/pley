@@ -427,9 +427,15 @@ class ItemViewModel(
         viewModelScope.launch { attempt { data.watchState.rate(itemId, rating?.takeIf { it > 0 }?.toDouble()) } }
     }
 
-    /** Plays another version: its tracks start as the server would pick them. Not saved, as on the web. */
+    /**
+     * Plays another version: its tracks start as the server would pick
+     * them. The pick is kept for the profile, so the page, and Play from
+     * anywhere, start with it next time.
+     */
     fun chooseVersion(fileId: Long) {
         pick.update { it.copy(fileId = fileId) }
+        val d = shown ?: return
+        viewModelScope.launch { attempt { data.watchState.chooseVersion(d.id, fileId) } }
     }
 
     /**

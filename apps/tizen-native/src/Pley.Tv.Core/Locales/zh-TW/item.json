@@ -62,6 +62,7 @@
   },
   "panels": {
     "version": "版本",
+    "defaultVersion": "預設",
     "audio": "音訊",
     "subtitles": "字幕",
     "subtitlesOff": "關閉",

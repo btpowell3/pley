@@ -62,6 +62,7 @@
   },
   "panels": {
     "version": "버전",
+    "defaultVersion": "기본",
     "audio": "오디오",
     "subtitles": "자막",
     "subtitlesOff": "끄기",

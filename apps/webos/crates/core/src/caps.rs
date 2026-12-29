@@ -327,22 +327,56 @@ fn range_rank(r: DynamicRange) -> u8 {
 /// then one no bigger than the screen, then the tallest, then (among those
 /// playing as they are) the richest dynamic range, then the highest bitrate.
 pub fn best_file<'a>(item: &'a ItemDetail, caps: &ClientCaps) -> Option<&'a MediaFile> {
-    let screen = caps.display.as_ref().map(|d| d.width.min(d.height));
-    let height = |f: &MediaFile| video_of(f).and_then(|v| v.height).or(f.height).unwrap_or(0);
-    let mut scored: Vec<(&MediaFile, CapsDecision)> = item.files.iter().map(|f| (f, decide(f, caps))).collect();
+    best_of(item.files.iter(), caps)
+}
+
+/// The best of `files` here, by [`best_file`]'s order.
+fn best_of<'a>(files: impl Iterator<Item = &'a MediaFile>, caps: &ClientCaps) -> Option<&'a MediaFile> {
+    let mut scored: Vec<(&MediaFile, CapsDecision)> = files.map(|f| (f, decide(f, caps))).collect();
     scored.sort_by(|(a, da), (b, db)| {
-        let over = |f: &MediaFile| screen.is_some_and(|s| height(f) > s) as u8;
+        let over = |f: &MediaFile| over_screen(f, caps) as u8;
         let rich = |f: &MediaFile, d: &CapsDecision| {
             if *d == CapsDecision::Direct { range_rank(range_of(video_of(f))) } else { 0 }
         };
         rank(da)
             .cmp(&rank(db))
             .then(over(a).cmp(&over(b)))
-            .then(height(b).cmp(&height(a)))
+            .then(file_height(b).cmp(&file_height(a)))
             .then(rich(b, db).cmp(&rich(a, da)))
             .then(b.bitrate.unwrap_or(0).cmp(&a.bitrate.unwrap_or(0)))
     });
     scored.first().map(|(f, _)| *f)
+}
+
+fn file_height(f: &MediaFile) -> i64 {
+    video_of(f).and_then(|v| v.height).or(f.height).unwrap_or(0)
+}
+
+/// Taller than the screen, when the screen is known.
+fn over_screen(f: &MediaFile, caps: &ClientCaps) -> bool {
+    caps.display.as_ref().is_some_and(|d| file_height(f) > d.width.min(d.height))
+}
+
+/// The version the profile prefers of `item`: the one it picked last, else the movie's default;
+/// none when neither is among its files.
+pub fn preferred_file(item: &ItemDetail) -> Option<&MediaFile> {
+    item.picked_file_id.and_then(|id| item.file(id)).or_else(|| item.default_file_id.and_then(|id| item.file(id)))
+}
+
+/// The version of `item` that plays when none is asked for: the preference picks the cut, this
+/// TV the copy. The preferred version plays when it plays as it is here and is no taller than the
+/// screen; otherwise the best version of the same edition does (a 4K default on a 1080p TV plays
+/// the 1080p copy of that cut, never another cut). Without a preference, the best version; while
+/// the TV's capabilities aren't known, the preferred version, else the first.
+pub fn file_to_play<'a>(item: &'a ItemDetail, caps: Option<&ClientCaps>) -> Option<&'a MediaFile> {
+    let preferred = preferred_file(item);
+    let Some(caps) = caps else { return preferred.or(item.files.first()) };
+    let Some(preferred) = preferred else { return best_file(item, caps).or(item.files.first()) };
+    if decide(preferred, caps) == CapsDecision::Direct && !over_screen(preferred, caps) {
+        return Some(preferred);
+    }
+    // A file without an edition is of the one edition without a name.
+    best_of(item.files.iter().filter(|f| f.edition == preferred.edition), caps).or(Some(preferred))
 }
 
 #[cfg(test)]
@@ -520,6 +554,57 @@ mod tests {
         assert_eq!(best_file(&item, &caps()).map(|f| f.id), Some(1));
         assert_eq!(best_file(&item, &sdr_caps()).map(|f| f.id), Some(2));
         assert_eq!(best_file(&ItemDetail::default(), &caps()), None);
+    }
+
+    /// A version `id` of `edition`, `height` lines tall, in `codec`.
+    fn version(id: i64, edition: Option<&str>, height: i64, codec: &str) -> MediaFile {
+        let mut f = file(|v| {
+            v.codec = codec.into();
+            (v.width, v.height) = (Some(height * 16 / 9), Some(height));
+        });
+        (f.id, f.edition) = (id, edition.map(Into::into));
+        f
+    }
+
+    fn hd_screen() -> ClientCaps {
+        ClientCaps {
+            display: Some(crate::model::DisplayCaps { width: 1920, height: 1080, ..Default::default() }),
+            ..caps()
+        }
+    }
+
+    #[test]
+    fn the_preference_picks_the_cut_and_the_tv_the_copy() {
+        let files = vec![
+            version(1, Some("Final Cut"), 2160, "hevc"),
+            version(2, Some("Final Cut"), 1080, "hevc"),
+            version(3, None, 2160, "hevc"),
+            version(4, None, 1080, "hevc"),
+            version(5, Some("Director's Cut"), 1080, "vc1"),
+        ];
+        let item = |default: Option<i64>, picked: Option<i64>| ItemDetail {
+            files: files.clone(),
+            default_file_id: default,
+            picked_file_id: picked,
+            ..ItemDetail::default()
+        };
+        let id = |d: &ItemDetail, caps: Option<&ClientCaps>| file_to_play(d, caps).map(|f| f.id);
+        // A 4K default plays as it is on a 4K screen; on a 1080p one, its cut's 1080p copy.
+        assert_eq!(id(&item(Some(1), None), Some(&caps())), Some(1));
+        assert_eq!(id(&item(Some(1), None), Some(&hd_screen())), Some(2));
+        // The profile's pick comes before the default; a version without an edition keeps to
+        // those without one.
+        assert_eq!(id(&item(Some(1), Some(3)), Some(&hd_screen())), Some(4));
+        assert_eq!(id(&item(Some(1), Some(4)), Some(&caps())), Some(4));
+        // A cut with no copy that plays as it is still plays, converted, rather than another cut.
+        assert_eq!(id(&item(Some(5), None), Some(&caps())), Some(5));
+        // A preference that isn't among the files counts for nothing: the best version plays.
+        assert_eq!(id(&item(Some(9), Some(8)), Some(&hd_screen())), id(&item(None, None), Some(&hd_screen())));
+        assert_eq!(id(&item(None, None), Some(&hd_screen())), Some(2));
+        // Before the TV's capabilities are known: the preference, else the first.
+        assert_eq!(id(&item(Some(1), Some(5)), None), Some(5));
+        assert_eq!(id(&item(None, None), None), Some(1));
+        assert_eq!(file_to_play(&ItemDetail::default(), Some(&caps())), None);
     }
 
     #[test]

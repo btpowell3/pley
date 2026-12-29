@@ -272,6 +272,7 @@
     "details": "Ayrıntılar",
     "versions": "Sürümler",
     "version": "Sürüm",
+    "defaultVersion": "Varsayılan",
     "facts": {
       "createdBy": "Yaratıcı",
       "director_one": "Yönetmen",

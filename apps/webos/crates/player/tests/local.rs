@@ -315,7 +315,7 @@ fn the_player_offers_a_drive_films_tracks_and_subtitle_files_and_its_hdr() {
     std::fs::write(&film, mad_max()).unwrap();
     std::fs::write(dir.join("Mad Max.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nWitness me\n").unwrap();
     let store = Store::open(scratch_dir("player-drive-store")).unwrap();
-    let report = CapsReport { caps: lg(), lines: Vec::new(), dv_containers: vec!["mp4".into(), "ts".into()] };
+    let report = CapsReport { caps: lg(), dv_containers: vec!["mp4".into(), "ts".into()], ..CapsReport::default() };
     let caps: CapsProbe = Arc::new(move || Some(report.clone()));
     let server = Arc::new(LocalServer::new(film, dir.clone(), Arc::new(StdFiles), store, caps.clone()));
     let (engine, sim) = SimEngine::new(SimClock::manual());

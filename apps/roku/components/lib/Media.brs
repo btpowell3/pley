@@ -303,16 +303,24 @@ function mediaVersionLine(file as object, number as integer) as string
 end function
 
 ' A title's versions, one per file: { labels, values (file ids), current
-' (the one fileId names, else the first) }.
+' (fileId's, which the page gives as the one it shows and Play plays;
+' else the one picked last, else the first), tags (a word after each
+' label: "Default" on the movie's default version, else "") }.
 function mediaVersions(item as object, fileId as dynamic) as object
-    out = { labels: [], values: [], current: 0 }
-    wanted = httpNumber(fileId, -1)
+    out = { labels: [], values: [], current: 0, tags: [] }
+    playing = contentFile(item, fileId)
+    wanted = -1
+    if playing <> invalid then wanted = httpNumber(playing.id, -1)
+    defaultId = httpNumber(item.default_file_id, -1)
     for each file in httpArray(item.files)
         if httpObject(file) <> invalid
             id = httpNumber(file.id, 0)
             if id = wanted then out.current = out.values.Count()
             out.labels.Push(mediaVersionLine(file, out.values.Count() + 1))
             out.values.Push(id)
+            tag = ""
+            if id = defaultId then tag = t("titles.page.defaultVersion")
+            out.tags.Push(tag)
         end if
     end for
     return out

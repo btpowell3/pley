@@ -346,6 +346,7 @@ pub(crate) fn routes() -> Vec<Route> {
         locked("POST", "/api/items/*/unwatched", play, |cx, state| mark(cx, state, false)),
         locked("PUT", "/api/items/*/streams", play, streams),
         locked("PUT", "/api/items/*/rating", play, rating),
+        locked("PUT", "/api/items/*/version", play, version),
         locked("DELETE", "/api/history/*", play, |cx, state| {
             let id = cx.id(0)?;
             let profile = state.profile_mut(cx.caller().profile);
@@ -1367,6 +1368,30 @@ fn streams(cx: &Cx<'_>, state: &mut State) -> Answer {
         owner,
         crate::household::StreamChoice { audio_index: audio, subtitle_index: body["subtitle_index"].as_i64() },
     );
+    profile.version += 1;
+    Ok(no_content())
+}
+
+/// PUT /api/items/{id}/version `{ "file_id": n | null }`: the version picked,
+/// remembered for the item; `null`, or a movie's default, forgets it.
+fn version(cx: &Cx<'_>, state: &mut State) -> Answer {
+    let id = cx.id(0)?;
+    let item = cx.catalog().item(id).ok_or_else(|| not_found(&format!("item {id} not found")))?;
+    let body = cx.req.json().filter(Value::is_object).ok_or_else(|| bad_request("the body isn't a version"))?;
+    let file = match &body["file_id"] {
+        Value::Null => None,
+        value => Some(
+            value
+                .as_i64()
+                .filter(|f| item.files.iter().any(|x| x.id == *f))
+                .ok_or_else(|| bad_request("no such file"))?,
+        ),
+    };
+    let profile = state.profile_mut(cx.caller().profile);
+    match file.filter(|f| item.default_file_id != Some(*f)) {
+        Some(f) => profile.version_picks.insert(id, f),
+        None => profile.version_picks.remove(&id),
+    };
     profile.version += 1;
     Ok(no_content())
 }

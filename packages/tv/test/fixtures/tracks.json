@@ -325,6 +325,27 @@
         { "index": 1, "kind": "audio", "codec": "eac3", "language": "eng", "default": true, "channels": 6 },
         { "index": 2, "kind": "audio", "codec": "ac3", "language": "fra", "default": false, "channels": 6 }
       ]
+    },
+    "final_cut_4k": {
+      "id": 21, "path": "", "size": 0, "container": "mkv", "bitrate": 40000000, "width": 3840, "height": 2160, "video_codec": "hevc", "edition": "Final Cut",
+      "streams": [
+        { "index": 0, "kind": "video", "codec": "hevc", "default": true, "width": 3840, "height": 2160, "frame_rate": 23.976, "bit_depth": 10, "dynamic_range": "hdr10", "profile": "Main 10" },
+        { "index": 1, "kind": "audio", "codec": "eac3", "language": "eng", "default": true, "channels": 6 }
+      ]
+    },
+    "final_cut_1080p": {
+      "id": 22, "path": "", "size": 0, "container": "mkv", "bitrate": 18000000, "width": 1920, "height": 1080, "video_codec": "hevc", "edition": "Final Cut",
+      "streams": [
+        { "index": 0, "kind": "video", "codec": "hevc", "default": true, "width": 1920, "height": 1080, "frame_rate": 23.976, "bit_depth": 10, "dynamic_range": "hdr10", "profile": "Main 10" },
+        { "index": 1, "kind": "audio", "codec": "eac3", "language": "eng", "default": true, "channels": 6 }
+      ]
+    },
+    "theatrical_1080p": {
+      "id": 23, "path": "", "size": 0, "container": "mkv", "bitrate": 15000000, "width": 1920, "height": 1080, "video_codec": "hevc", "edition": "Theatrical",
+      "streams": [
+        { "index": 0, "kind": "video", "codec": "hevc", "default": true, "width": 1920, "height": 1080, "frame_rate": 23.976, "bit_depth": 10, "dynamic_range": "hdr10", "profile": "Main 10" },
+        { "index": 1, "kind": "audio", "codec": "eac3", "language": "eng", "default": true, "channels": 6 }
+      ]
     }
   },
   "version_caps": {
@@ -341,32 +362,68 @@
   },
   "versions": [
     {
-      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": "hdr10_1080p_screen", "picked": null },
+      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": "hdr10_1080p_screen", "picked": null, "default_file_id": null, "picked_file_id": null },
       "out": { "shown": 12, "file_id": null }
     },
     {
-      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": "hdr10_1080p_screen", "picked": 11 },
+      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": "hdr10_1080p_screen", "picked": 11, "default_file_id": null, "picked_file_id": null },
       "out": { "shown": 11, "file_id": 11 }
     },
     {
-      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": "hdr10_1080p_screen", "picked": 12 },
+      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": "hdr10_1080p_screen", "picked": 12, "default_file_id": null, "picked_file_id": null },
       "out": { "shown": 12, "file_id": 12 }
     },
     {
-      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": null, "picked": null },
+      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": null, "picked": null, "default_file_id": null, "picked_file_id": null },
       "out": { "shown": 11, "file_id": null }
     },
     {
-      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": "dolby_vision_4k_screen", "picked": null },
+      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": "dolby_vision_4k_screen", "picked": null, "default_file_id": null, "picked_file_id": null },
       "out": { "shown": 11, "file_id": null }
     },
     {
-      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": "dolby_vision_4k_screen", "picked": 12 },
+      "in": { "files": ["dolby_vision_4k", "hdr10_1080p"], "caps": "dolby_vision_4k_screen", "picked": 12, "default_file_id": null, "picked_file_id": null },
       "out": { "shown": 12, "file_id": 12 }
     },
     {
-      "in": { "files": ["hdr10_1080p"], "caps": "hdr10_1080p_screen", "picked": null },
+      "in": { "files": ["hdr10_1080p"], "caps": "hdr10_1080p_screen", "picked": null, "default_file_id": null, "picked_file_id": null },
       "out": { "shown": 12, "file_id": null }
+    },
+    {
+      "in": { "files": ["final_cut_4k", "final_cut_1080p", "theatrical_1080p"], "caps": "hdr10_1080p_screen", "picked": null, "default_file_id": 21, "picked_file_id": null },
+      "out": { "shown": 22, "file_id": null }
+    },
+    {
+      "in": { "files": ["final_cut_4k", "final_cut_1080p", "theatrical_1080p"], "caps": "dolby_vision_4k_screen", "picked": null, "default_file_id": 21, "picked_file_id": null },
+      "out": { "shown": 21, "file_id": null }
+    },
+    {
+      "in": { "files": ["final_cut_4k", "final_cut_1080p", "theatrical_1080p"], "caps": "hdr10_1080p_screen", "picked": null, "default_file_id": 21, "picked_file_id": 23 },
+      "out": { "shown": 23, "file_id": null }
+    },
+    {
+      "in": { "files": ["final_cut_4k", "final_cut_1080p", "theatrical_1080p"], "caps": "dolby_vision_4k_screen", "picked": null, "default_file_id": null, "picked_file_id": 22 },
+      "out": { "shown": 22, "file_id": null }
+    },
+    {
+      "in": { "files": ["final_cut_4k", "final_cut_1080p", "theatrical_1080p"], "caps": "hdr10_1080p_screen", "picked": 21, "default_file_id": 21, "picked_file_id": 23 },
+      "out": { "shown": 21, "file_id": 21 }
+    },
+    {
+      "in": { "files": ["final_cut_4k", "final_cut_1080p", "theatrical_1080p"], "caps": null, "picked": null, "default_file_id": 21, "picked_file_id": 23 },
+      "out": { "shown": 23, "file_id": null }
+    },
+    {
+      "in": { "files": ["final_cut_4k", "final_cut_1080p", "theatrical_1080p"], "caps": "hdr10_1080p_screen", "picked": null, "default_file_id": 99, "picked_file_id": null },
+      "out": { "shown": 22, "file_id": null }
+    },
+    {
+      "in": { "files": ["dolby_vision_4k", "hdr10_1080p", "theatrical_1080p"], "caps": "hdr10_1080p_screen", "picked": null, "default_file_id": 11, "picked_file_id": null },
+      "out": { "shown": 12, "file_id": null }
+    },
+    {
+      "in": { "files": ["dolby_vision_4k", "hdr10_1080p", "theatrical_1080p"], "caps": "hdr10_1080p_screen", "picked": null, "default_file_id": null, "picked_file_id": null },
+      "out": { "shown": 23, "file_id": null }
     }
   ]
 }

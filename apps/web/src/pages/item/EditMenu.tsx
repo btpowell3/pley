@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import { Check, FileText, ImageUp, Lock, LockOpen, Pencil, RotateCcw, Search } from "lucide-react";
+import { Check, FileText, ImageUp, Layers, Lock, LockOpen, Pencil, RotateCcw, Search, Tag } from "lucide-react";
 import { api, errorMessage, request } from "@/api/client";
 import { keys, useRatingSystems } from "@/api/hooks";
-import type { ItemDetail, RatingSystems } from "@/api/types";
+import type { ItemDetail, MediaFile, RatingSystems } from "@/api/types";
 import { useAuth } from "@/auth";
 import { LabelPicker } from "@/components/LabelPicker";
 import { Modal } from "@/components/Modal";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import { systemName, writtenCountry } from "@/lib/access";
 import { sameLabels } from "@/lib/labels";
 import { itemUrl } from "@/lib/urls";
+import { versionDetails, versionLabel } from "@/lib/versions";
 
 type ArtworkKind = "poster" | "backdrop" | "thumb";
 
@@ -50,9 +51,9 @@ interface ArtworkCandidate {
 }
 
 /** One of the editing dialogs of an item page. */
-export type EditDialog = "details" | "match" | ArtworkKind;
+export type EditDialog = "details" | "match" | "version" | "editions" | ArtworkKind;
 
-/** What an administrator can edit on `item`: details, the match, artwork. */
+/** What an administrator can edit on `item`: details, the match, a movie's default version, its versions' editions, artwork. */
 export function editActions(item: ItemDetail): { dialog: EditDialog; label: string; icon: ReactNode }[] {
   const book = item.kind === "audiobook";
   const label = (dialog: EditDialog) =>
@@ -61,6 +62,10 @@ export function editActions(item: ItemDetail): { dialog: EditDialog; label: stri
     { dialog: "details", label: label("details"), icon: <Pencil /> },
   ];
   if (item.kind === "movie" || item.kind === "show" || book) actions.push({ dialog: "match", label: label("match"), icon: <Search /> });
+  if (item.kind === "movie" && item.files.length > 1) actions.push({ dialog: "version", label: label("version"), icon: <Layers /> });
+  if ((item.kind === "movie" || item.kind === "episode") && item.files.length > 0) {
+    actions.push({ dialog: "editions", label: label("editions"), icon: <Tag /> });
+  }
   // A book's only picture is its cover.
   const artwork: ArtworkKind[] =
     item.kind === "episode" ? ["thumb"] : item.kind === "season" || book ? ["poster"] : ["poster", "backdrop"];
@@ -76,6 +81,8 @@ export function EditDialogs({ item, dialog, onClose }: { item: ItemDetail; dialo
   if (dialog === "match") {
     return item.kind === "audiobook" ? <BookMatchDialog item={item} onClose={onClose} /> : <FixMatchDialog item={item} onClose={onClose} />;
   }
+  if (dialog === "version") return <DefaultVersionDialog item={item} onClose={onClose} />;
+  if (dialog === "editions") return <EditionsDialog item={item} onClose={onClose} />;
   return <ArtworkDialog item={item} kind={dialog} onClose={onClose} />;
 }
 
@@ -85,6 +92,191 @@ function useItemRefresh(id: number) {
     if (detail) qc.setQueryData(["item", id], detail);
     void qc.invalidateQueries({ queryKey: ["item", id] });
   };
+}
+
+// ---------------------------------------------------------------- version
+
+/** The version of a movie that plays for everyone who hasn't picked one: one of them, or Automatic (each device its best). */
+function DefaultVersionDialog({ item, onClose }: { item: ItemDetail; onClose: () => void }) {
+  const { t } = useTranslation(["item", "common"]);
+  const toast = useToast();
+  const refresh = useItemRefresh(item.id);
+  const [chosen, setChosen] = useState<number | null>(item.default_file_id ?? null);
+
+  const save = useMutation({
+    mutationFn: () => api.put<void>(`/api/items/${item.id}/default-version`, { file_id: chosen }),
+    onSuccess: () => {
+      refresh();
+      toast.success(t("common:states.saved"));
+      onClose();
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  const row = (key: string, checked: boolean, onPick: () => void, label: string, hint?: string) => (
+    <label
+      key={key}
+      className={cn(
+        "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
+        checked ? "border-accent bg-accent/10" : "border-border bg-surface-2 hover:border-border-strong",
+      )}
+    >
+      <input type="radio" name="default-version" className="accent-[var(--color-accent)]" checked={checked} onChange={onPick} />
+      <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+      {hint ? <span className="shrink-0 text-xs text-subtle">{hint}</span> : null}
+    </label>
+  );
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t("edit.version.title")}
+      locked={save.isPending}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={save.isPending}>
+            {t("common:actions.cancel")}
+          </Button>
+          <Button variant="primary" onClick={() => save.mutate()} disabled={save.isPending}>
+            {save.isPending ? t("common:actions.saving") : t("common:actions.save")}
+          </Button>
+        </>
+      }
+    >
+      <p className="mb-4 text-sm text-muted">{t("edit.version.hint")}</p>
+      <div className="flex flex-col gap-2" role="radiogroup" aria-label={t("edit.version.title")}>
+        {row("automatic", chosen === null, () => setChosen(null), t("edit.version.automatic"), t("edit.version.automaticHint"))}
+        {item.files.map((f, i) => row(String(f.id), chosen === f.id, () => setChosen(f.id), versionLabel(f, i)))}
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------- editions
+
+/** The longest edition the server keeps, in characters (`versions::EDITION_MAX`). */
+const EDITION_MAX = 100;
+
+/** A version's edition in the dialog: set by hand (`""` for none), or the one its file's name gives. */
+interface EditionState {
+  edited: boolean;
+  text: string;
+}
+
+const editionState = (f: MediaFile): EditionState =>
+  f.edition_edited ? { edited: true, text: f.edition ?? "" } : { edited: false, text: "" };
+
+const fileName = (f: MediaFile) => f.path.split(/[\\/]/).pop() ?? f.path;
+
+/**
+ * The edition of each of a movie's or an episode's versions ("Director's Cut"), in place of the one its file's
+ * name gives; only the versions changed are saved.
+ */
+function EditionsDialog({ item, onClose }: { item: ItemDetail; onClose: () => void }) {
+  const { t } = useTranslation(["item", "common"]);
+  const toast = useToast();
+  const refresh = useItemRefresh(item.id);
+  const [editions, setEditions] = useState<Record<number, EditionState>>(() =>
+    Object.fromEntries(item.files.map((f) => [f.id, editionState(f)])),
+  );
+  // The versions' editions, and their names', offered for each: one cut in two copies is named alike.
+  const suggestions = useMemo(
+    () => [...new Set(item.files.flatMap((f) => [f.edition, f.parsed_edition]).filter((e): e is string => !!e))],
+    [item.files],
+  );
+  const stateOf = (f: MediaFile) => editions[f.id] ?? editionState(f);
+
+  const changed = item.files.filter((f) => {
+    const before = editionState(f);
+    const now = stateOf(f);
+    return now.edited !== before.edited || (now.edited && now.text.trim() !== before.text.trim());
+  });
+  const save = useMutation({
+    mutationFn: async () => {
+      for (const f of changed) {
+        const now = stateOf(f);
+        await api.put<void>(`/api/items/${item.id}/files/${f.id}/edition`, { edition: now.edited ? now.text : null });
+      }
+    },
+    onSuccess: () => {
+      refresh();
+      toast.success(t("common:states.saved"));
+      onClose();
+    },
+    onError: (e) => {
+      refresh();
+      toast.error(errorMessage(e));
+    },
+  });
+  const set = (id: number, state: EditionState) => setEditions((all) => ({ ...all, [id]: state }));
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t("edit.editions.title")}
+      locked={save.isPending}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={save.isPending}>
+            {t("common:actions.cancel")}
+          </Button>
+          <Button variant="primary" onClick={() => (changed.length ? save.mutate() : onClose())} disabled={save.isPending}>
+            {save.isPending ? t("common:actions.saving") : t("common:actions.save")}
+          </Button>
+        </>
+      }
+    >
+      <p className="mb-4 text-sm text-muted">{t("edit.editions.hint")}</p>
+      <datalist id="edition-suggestions">
+        {suggestions.map((s) => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
+      <div className="flex flex-col gap-4">
+        {item.files.map((f, i) => {
+          const state = stateOf(f);
+          const details = versionDetails(f) || t("versionNumber", { number: i + 1 });
+          const fromName = f.parsed_edition ?? null;
+          // What applies while the field is empty: the name's edition, or none once it is set to none.
+          const placeholder = state.edited ? t("edit.editions.none") : (fromName ?? t("edit.editions.none"));
+          const hasEdition = state.edited ? state.text.trim() !== "" : fromName !== null;
+          return (
+            <div key={f.id} className="rounded-lg border border-border bg-surface-2 px-3 py-2.5">
+              <div className="mb-2 flex min-w-0 items-baseline gap-2 text-sm">
+                <span className="shrink-0 font-medium">{details}</span>
+                <span className="min-w-0 truncate text-xs text-subtle" title={fileName(f)}>
+                  {fileName(f)}
+                </span>
+              </div>
+              <TextInput
+                aria-label={t("edit.editions.field", { version: details })}
+                list="edition-suggestions"
+                maxLength={EDITION_MAX}
+                value={state.text}
+                placeholder={placeholder}
+                onChange={(e) => set(f.id, { edited: true, text: e.target.value })}
+              />
+              <div className="mt-1.5 flex min-h-8 flex-wrap items-center gap-2 text-xs text-subtle">
+                <span className="mr-auto">{state.edited ? t("edit.editions.setHere") : t("edit.editions.fromName")}</span>
+                {hasEdition ? (
+                  <Button variant="ghost" size="sm" onClick={() => set(f.id, { edited: true, text: "" })}>
+                    {t("edit.editions.none")}
+                  </Button>
+                ) : null}
+                {state.edited ? (
+                  <Button variant="ghost" size="sm" icon={<RotateCcw className="size-3.5" />} onClick={() => set(f.id, { edited: false, text: "" })}>
+                    {t("edit.editions.useName")}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Modal>
+  );
 }
 
 // ---------------------------------------------------------------- details

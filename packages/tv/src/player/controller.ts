@@ -39,6 +39,7 @@ import {
   initialAudio,
   initialSubtitle,
   isPicture,
+  listedAudio,
   mimeTypeOf,
   needsIndexes,
   picturePath,
@@ -851,7 +852,13 @@ export class PlaybackController {
     const engine = this.engineRef;
     if (!info || !engine || info.hls || !this.audio) return;
     // Another track than the one the file starts with: the switch may drop frames.
-    if (engine.selectAudio(audioStreams(this.file).indexOf(this.audio), this.audio.language) && !this.audio.default) this.quietFrames();
+    if (this.switchAudio(engine, this.audio) && !this.audio.default) this.quietFrames();
+  }
+
+  /** Has the TV's player play `audio`, one of the file's, where it lists it; false when it can't. */
+  private switchAudio(engine: PlayerEngine, audio: MediaStream): boolean {
+    const at = listedAudio(audioStreams(this.file), audio, engine.audioTracks().length);
+    return at !== null && engine.selectAudio(at.ordinal, audio.language, at.sure);
   }
 
   /** Subtitles go where they're drawn: the server's WebVTT for text, its .mks for pictures, nothing when burned in. */
@@ -1673,7 +1680,7 @@ export class PlaybackController {
     const info = this.info;
     if (!info) return;
     const engine = this.engineRef;
-    if (!info.hls && engine && audioPlaysHere(chosen, this.sentCaps) && engine.selectAudio(audioStreams(this.file).indexOf(chosen), chosen.language)) {
+    if (!info.hls && engine && audioPlaysHere(chosen, this.sentCaps) && this.switchAudio(engine, chosen)) {
       this.quietFrames();
       this.playingTracks = { ...this.playingTracks, audio: chosen.index };
       return;

@@ -207,6 +207,13 @@ data class ItemDetail(
     val imdbId: String? = null,
     /** Empty for shows, seasons, artists and albums. Versions of a movie are several files. */
     val files: List<MediaFile> = emptyList(),
+    /** Movies: the version an administrator made the default, always the first of [files]; `null`: none. */
+    val defaultFileId: Long? = null,
+    /**
+     * The version the profile last picked on the item's page; `null` when
+     * it picked none, or the first of [files] (the default).
+     */
+    val pickedFileId: Long? = null,
     /** Intro and credits of the files, for Skip Intro and Skip Credits. */
     val markers: List<Marker> = emptyList(),
     /** Fields an administrator edited by hand, which refreshes keep ("title", "summary"…). */
@@ -224,6 +231,15 @@ data class ItemDetail(
     /** Audiobooks only: who wrote and reads it, its series. */
     val book: Book? = null,
 ) {
+    /**
+     * The version the profile would play: the one it picked before, else
+     * the movie's default; `null` when neither is among [files]. Each
+     * device plays it, or a copy of its edition it plays better
+     * (`PlaybackCapsPolicy.bestFile`).
+     */
+    val preferredFile: MediaFile?
+        get() = (pickedFileId ?: defaultFileId)?.let { id -> files.firstOrNull { it.id == id } }
+
     fun toSummary(): ItemSummary = ItemSummary(
         id = id,
         libraryId = libraryId,

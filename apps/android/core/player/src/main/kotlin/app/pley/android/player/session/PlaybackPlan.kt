@@ -51,11 +51,16 @@ object PlaybackPlan {
         return sound?.withoutAudio(refusedAudio)
     }
 
-    /** The file to play: the one asked for, else the one that plays best here, else the first. */
+    /**
+     * The file to play: the one asked for, else the one that plays best
+     * here (of the preferred version's edition, when the profile has one:
+     * [PlaybackCapsPolicy.bestFile]), else the preferred version, else the
+     * first.
+     */
     fun file(item: ItemDetail, requested: Long?, caps: CapsSnapshot?, policy: PlaybackCapsPolicy): MediaFile? {
         requested?.let { id -> item.files.firstOrNull { it.id == id }?.let { return it } }
         val best = caps?.let { runCatching { policy.bestFile(item, it) }.getOrNull() }
-        return item.files.firstOrNull { it.id == best } ?: item.files.firstOrNull()
+        return item.files.firstOrNull { it.id == best } ?: item.preferredFile ?: item.files.firstOrNull()
     }
 
     /** Where to start: as asked, else from the start when asked, else the resume point, a rewatch's too. */

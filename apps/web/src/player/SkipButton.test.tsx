@@ -11,7 +11,7 @@ const credits = makeMarker({ kind: "credits", start_ms: 1_200_000, end_ms: 1_300
 describe("fileMarkers", () => {
   const item = {
     ...makeItem(),
-    files: [{ id: 1 }, { id: 2 }] as MediaFile[],
+    files: [{ id: 1, streams: [] }, { id: 2, streams: [] }] as unknown as MediaFile[],
     markers: [intro, makeMarker({ file_id: 2, start_ms: 0, end_ms: 5_000 })],
   } as ItemDetail;
 

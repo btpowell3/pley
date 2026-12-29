@@ -470,7 +470,10 @@ behind it.
   stars only scrolls), the arrow keys and Delete on the Mac, one
   adjustable element for VoiceOver ("Your rating, 3.5 stars"), a list on
   Apple TV. A movie's or episode's pickers: the
-  version when there are several, the audio track, with **Automatic**
+  version when there are several (a movie's default version, which an
+  administrator chose, marked "(default)"; the one picked is remembered on
+  the server, `PUT /api/items/{id}/version`, and shows and plays the next
+  time), the audio track, with **Automatic**
   first ("Automatic (English)": the profile's languages pick the track,
   which a track picked here replaces), and the subtitles, with Off; each
   choice is saved on the server, for the whole show when it is an
@@ -1094,11 +1097,17 @@ picked in its Quality menu ([Quality](#quality)); at the Original, the
 server picks a file's way to play from the caps report (`mode: auto`).
 
 **Starting.** The item's details and the device's caps report are read
-together. The file is the one asked for, else the one the device plays
-best (the Android app's rule: as it is before repackaged before converted,
-then one that fits the screen, the largest, the best dynamic range and
-the highest bitrate), and it starts at the resume point unless asked to start
-over. `POST /api/playback` asks for keyed addresses (`keyed_urls: true`)
+together. The file is a download of it, else the one asked for (picked on
+the item's page). Else, with a version the profile picked before or the
+movie's default (`picked_file_id`, `default_file_id`), that version when it
+plays as it is and fits the screen, else the copy of the same edition the
+device plays best: the preference picks the cut, the device the copy, so a
+4K default plays its 1080p copy on a 1080p screen, never another edition.
+Else the one the device plays best (the Android app's rule: as it is
+before repackaged before converted, then one that fits the screen, the
+largest, the best dynamic range and the highest bitrate). The item's page
+shows the version by the same rule. It starts at the resume point unless
+asked to start over. `POST /api/playback` asks for keyed addresses (`keyed_urls: true`)
 and names the audio or subtitle track only where the server needs it. A
 repackaged stream whose audio isn't the one chosen is asked for again with
 the track named. AVPlayer then opens the keyed address the answer gives,

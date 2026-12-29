@@ -52,6 +52,7 @@
     "unavailable": "不可用",
     "fromStart": "从头开始",
     "version": "版本",
+    "versionDefault": "{{label}}（默认）",
     "audio": "音频",
     "subtitles": "字幕",
     "subtitlesOff": "关闭",
@@ -100,7 +101,9 @@
       "thumb": "选择缩略图…",
       "poster": "选择海报…",
       "cover": "选择封面…",
-      "backdrop": "选择背景图…"
+      "backdrop": "选择背景图…",
+      "version": "默认版本…",
+      "editions": "剪辑版…"
     },
     "details": {
       "title": "编辑详情",
@@ -148,6 +151,21 @@
       "noBookMatches": "没有匹配结果。试试其他标题、不填作者，或书的 ASIN。",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "默认版本",
+      "hint": "未自行选择版本的人都会播放此版本。",
+      "automatic": "自动",
+      "automaticHint": "每台设备选择它播放效果最好的版本"
+    },
+    "editions": {
+      "title": "剪辑版",
+      "hint": "为每个版本注明剪辑版，例如导演剪辑版或加长版。在此设置的名称会在每次扫描后保留，并取代文件名中的名称。",
+      "field": "{{version}} 的剪辑版",
+      "fromName": "取自文件名",
+      "setHere": "在此设置",
+      "none": "无剪辑版",
+      "useName": "使用文件名"
     },
     "artwork": {
       "titles": {

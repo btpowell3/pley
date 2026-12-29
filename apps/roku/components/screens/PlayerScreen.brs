@@ -89,6 +89,9 @@ sub init()
     m.playRequest = invalid
     m.itemId = 0
     m.item = invalid
+    ' What this Roku plays, asked once, for a title with several versions
+    ' to choose from (versionCaps).
+    m.versionCaps = invalid
     m.info = invalid
     m.sessionId = ""
     m.mode = "auto"
@@ -571,9 +574,11 @@ sub requestPlayback(choice as string, ceilingKbps as float)
         drawn = []
         spec.picturesOff = true
     end if
-    ' The version chosen on the title's page; a title played next has none
-    ' of its files, so it plays its first (the server's default too).
-    file = contentFile(m.item, m.top.params.fileId)
+    ' The version the title's page showed; else the one it would show
+    ' (Versions.brs): the one that plays best on this Roku, of the cut of
+    ' the one picked last, else of the movie's default. A title played
+    ' next, which has none of the page's versions, is chosen so too.
+    file = versionChoose(m.item, m.top.params.fileId, versionCaps())
     if file <> invalid
         spec.fileId = httpNumber(file.id, 0)
         burn = playerBurnIndex(file, drawn)
@@ -2293,6 +2298,13 @@ sub closeMenu()
         updateSkip()
     end if
 end sub
+
+' What this Roku plays (Caps.brs), for choosing among the item's versions:
+' asked the first time a title has several.
+function versionCaps() as dynamic
+    if m.versionCaps = invalid and m.item <> invalid and httpArray(m.item.files).Count() > 1 then m.versionCaps = capsBuild(CreateObject("roDeviceInfo"))
+    return m.versionCaps
+end function
 
 ' The file playing: the session's, else the item's first.
 function playingFile() as dynamic

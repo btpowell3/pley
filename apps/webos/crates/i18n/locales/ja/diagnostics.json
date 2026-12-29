@@ -27,6 +27,7 @@
     "sound": "サウンド：{{output}}",
     "digital": "{{output}}（デジタル {{digital}}）",
     "unknown": "不明",
+    "ownPlayer": "内蔵プレーヤー: FEL {{fel}}、TrueHD {{truehd}}",
     "streams": "ストリーム：HLS {{segments}}",
     "pipeline": "パイプラインのデコーダー：{{video}}、{{audio}}"
   }

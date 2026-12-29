@@ -277,6 +277,7 @@
     "details": "Detalles",
     "versions": "Versiones",
     "version": "Versión",
+    "defaultVersion": "Predeterminada",
     "facts": {
       "createdBy": "Creación",
       "director_one": "Dirección",

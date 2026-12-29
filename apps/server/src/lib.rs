@@ -85,6 +85,7 @@ pub mod transcoder;
 pub mod trickplay;
 pub mod two_step;
 pub mod util;
+pub mod versions;
 pub mod web;
 pub mod webvtt;
 

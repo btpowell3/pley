@@ -55,6 +55,7 @@
     <string name="tv_item_plays">Lectures</string>
 
     <string name="tv_item_version">Version</string>
+    <string name="tv_item_version_default">Par défaut</string>
     <string name="tv_item_audio">Audio</string>
     <string name="tv_item_audio_automatic">Automatique</string>
     <string name="tv_item_audio_automatic_language">Automatique (%1$s)</string>

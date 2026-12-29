@@ -6,11 +6,12 @@
 //! for byte the web app's (its snapshots are this crate's golden tests).
 
 use pley_base::Tier;
-use pley_core::device::{CapsOverrides, CapsReport};
+use pley_core::device::{CapsOverrides, CapsReport, OwnPlayer};
 use pley_core::model::{ClientCaps, DeviceCaps, DisplayCaps, DolbyVisionDecoder, DynamicRange, HlsCaps, VideoDecoder};
 use pley_i18n::t;
 
 use crate::facts::WebosFacts;
+use crate::starfish::RECEIVER;
 
 /// Containers the pipeline opens from an address, by the server's names.
 const CONTAINERS: [&str; 18] = [
@@ -98,15 +99,11 @@ pub fn webos_caps(f: &WebosFacts, o: &CapsOverrides) -> CapsReport {
     if to_receiver {
         passthrough.extend(strings(&["ac3", "eac3"]));
         let edid = f.edid.as_deref().unwrap_or("").to_lowercase();
-        if o.dts() || (!dts_decoded && edid.contains("dts") && (v == 23 || v == 24)) {
+        if !dts_decoded && (f.dts_sent || edid.contains("dts") && (v == 23 || v == 24)) {
             passthrough.push("dts".into());
         }
-        // TrueHD from an app isn't known to reach a receiver on any LG: only when asked for.
-        if o.truehd() {
-            passthrough.push("truehd".into());
-        }
-    } else if o.dts() && !dts_decoded {
-        passthrough.push("dts".into());
+        // TrueHD isn't known to reach a receiver through the TV's player on any LG: the app's own
+        // sends it, once Settings lets it.
     }
     let channels = if to_receiver || f.atmos {
         8
@@ -126,6 +123,7 @@ pub fn webos_caps(f: &WebosFacts, o: &CapsOverrides) -> CapsReport {
         video,
         hdr_types,
         dolby_vision_profiles: dv_profiles,
+        dolby_vision_hdr10plus: false,
         audio_decode: decode,
         audio_passthrough: unique(passthrough.into_iter()),
         audio_convert: None,
@@ -157,8 +155,28 @@ pub fn webos_caps(f: &WebosFacts, o: &CapsOverrides) -> CapsReport {
     } else {
         strings(&["mp4", "m4v", "mov", "ts", "m2ts", "mpegts"])
     };
-    let lines = lines(f, &caps, &dv_containers);
-    CapsReport { caps, lines, dv_containers }
+    // The app's own player, once Settings lets it: it needs Dolby Vision on the screen for one, and
+    // a receiver on eARC for the other.
+    let parts = f.parts.unwrap_or_default();
+    let own_player = if o.own_player {
+        OwnPlayer {
+            fel: parts.two_layers && dolby_vision,
+            // On Auto the TV mixes, as on PCM, and the film would start with seconds of silence.
+            truehd: parts.truehd
+                && output == RECEIVER
+                && f.truehd_receiver != Some(false)
+                && f.digital_output.as_deref().is_none_or(|digital| digital == "passThrough"),
+        }
+    } else {
+        OwnPlayer::default()
+    };
+    let mut lines = lines(f, &caps, &dv_containers);
+    if o.own_player {
+        let on = |on: bool| if on { "✓" } else { "–" };
+        let (fel, truehd) = (on(own_player.fel), on(own_player.truehd));
+        lines.push(t!("diagnostics.lines.ownPlayer", fel = fel, truehd = truehd));
+    }
+    CapsReport { caps, lines, dv_containers, own_player }
 }
 
 /// Low for 2018–2019 sets and small-memory ones; high from webOS 22 on.
@@ -307,6 +325,7 @@ mod tests {
     use pley_core::store::{PassthroughChoice, PassthroughFormat};
 
     use super::*;
+    use crate::starfish::Parts;
 
     /// The web app's test set: a 2025 OLED with its speakers, changed by `over`.
     pub fn tv(over: impl FnOnce(&mut WebosFacts)) -> WebosFacts {
@@ -325,9 +344,12 @@ mod tests {
             sound_output: Some("tv_speaker".into()),
             digital_output: Some("auto".into()),
             atmos: false,
+            truehd_receiver: None,
+            dts_sent: false,
             edid: None,
             memory: Some("3G".into()),
             codecs: None,
+            parts: None,
             clock_24h: true,
             languages: Vec::new(),
         };
@@ -337,14 +359,6 @@ mod tests {
 
     fn caps(f: &WebosFacts) -> ClientCaps {
         webos_caps(f, &CapsOverrides::default()).caps
-    }
-
-    fn overrides(truehd: bool, dts: bool) -> CapsOverrides {
-        let mut o = CapsOverrides::default();
-        let on = |b| if b { PassthroughChoice::On } else { PassthroughChoice::Auto };
-        o.passthrough.set(PassthroughFormat::TrueHd, on(truehd));
-        o.passthrough.set(PassthroughFormat::Dts, on(dts));
-        o
     }
 
     #[test]
@@ -378,11 +392,27 @@ mod tests {
     }
 
     #[test]
-    fn sends_truehd_and_dts_only_when_settings_asks() {
+    fn sends_dts_when_the_tv_says_it_does_and_never_truehd() {
+        let pass = |webos: u32, output: &str, sent: bool, edid: &str| {
+            caps(&tv(|f| {
+                f.webos = webos;
+                f.sound_output = Some(output.into());
+                f.dts_sent = sent;
+                f.edid = Some(edid.into());
+            }))
+            .audio_passthrough
+        };
+        assert_eq!(pass(25, "external_arc", false, "TrueHD+dts"), ["ac3", "eac3"]);
+        assert_eq!(pass(25, "external_arc", true, "TrueHD"), ["ac3", "eac3", "dts"]);
+        assert_eq!(pass(23, "external_arc", false, "TrueHD+dts"), ["ac3", "eac3", "dts"]);
+        assert!(pass(23, "tv_speaker", true, "TrueHD+dts").is_empty());
+        // Turned on in Settings before it went by what the TV says: that counts no more.
+        let mut asked = CapsOverrides::default();
+        for format in [PassthroughFormat::TrueHd, PassthroughFormat::Dts] {
+            asked.passthrough.set(format, PassthroughChoice::On);
+        }
         let arc = tv(|f| f.sound_output = Some("external_arc".into()));
-        assert!(!caps(&arc).audio_passthrough.contains(&"truehd".to_string()));
-        let on = webos_caps(&arc, &overrides(true, true)).caps.audio_passthrough;
-        assert!(on.contains(&"truehd".to_string()) && on.contains(&"dts".to_string()));
+        assert_eq!(webos_caps(&arc, &asked).caps, caps(&arc));
     }
 
     #[test]
@@ -454,5 +484,48 @@ mod tests {
         let lines = with_language(Language::Es, || webos_caps(&tv, &CapsOverrides::default()).lines);
         assert!(lines[5].starts_with("Audio decodificado: aac, "), "{}", lines[5]);
         assert_eq!(lines[8], "Flujos: HLS ts, fmp4");
+    }
+
+    #[test]
+    fn the_apps_own_player_is_offered_once_settings_lets_it_and_the_tv_can() {
+        let on = CapsOverrides { own_player: true, ..CapsOverrides::default() };
+        let parts = Some(Parts { two_layers: true, truehd: true });
+        let earc = |f: &mut WebosFacts| {
+            f.parts = parts;
+            f.sound_output = Some("external_arc".into());
+            f.digital_output = Some("passThrough".into());
+        };
+        assert_eq!(webos_caps(&tv(earc), &CapsOverrides::default()).own_player, OwnPlayer::default());
+        let report = webos_caps(&tv(earc), &on);
+        assert_eq!(report.own_player, OwnPlayer { fel: true, truehd: true });
+        // Only whole files play so: what every session is told stays the TV's own.
+        assert_eq!(report.caps, webos_caps(&tv(earc), &CapsOverrides::default()).caps);
+        // Sound in the TV's speakers, or decoded by the TV: the picture alone.
+        let fel = OwnPlayer { fel: true, truehd: false };
+        assert_eq!(webos_caps(&tv(|f| f.parts = parts), &on).own_player, fel);
+        for digital in ["pcm", "auto"] {
+            let mixed = tv(|f| {
+                earc(f);
+                f.digital_output = Some(digital.into());
+            });
+            assert_eq!(webos_caps(&mixed, &on).own_player, fel, "{digital}");
+        }
+        let alive = tv(|f| {
+            earc(f);
+            f.sound_output = Some("external_arc_sound_alive".into());
+        });
+        assert_eq!(webos_caps(&alive, &on).own_player, fel);
+        let arc = tv(|f| {
+            earc(f);
+            f.truehd_receiver = Some(false);
+        });
+        assert_eq!(webos_caps(&arc, &on).own_player, fel);
+        // A set without Dolby Vision, or a firmware without the parts.
+        let hdr10 = tv(|f| {
+            earc(f);
+            f.dolby_vision = false;
+        });
+        assert_eq!(webos_caps(&hdr10, &on).own_player, OwnPlayer { fel: false, truehd: true });
+        assert_eq!(webos_caps(&tv(|_| ()), &on).own_player, OwnPlayer::default());
     }
 }

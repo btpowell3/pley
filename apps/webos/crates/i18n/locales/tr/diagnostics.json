@@ -27,6 +27,7 @@
     "sound": "Ses: {{output}}",
     "digital": "{{output}} (dijital {{digital}})",
     "unknown": "bilinmiyor",
+    "ownPlayer": "Kendi oynatıcısı: FEL {{fel}}, TrueHD {{truehd}}",
     "streams": "Akışlar: HLS {{segments}}",
     "pipeline": "İşlem hattı kod çözücüleri: {{video}}; {{audio}}"
   }

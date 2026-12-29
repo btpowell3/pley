@@ -292,7 +292,12 @@ export interface ItemDetail extends ItemSummary {
   content_rating_country?: string;
   tmdb_id: number | null;
   imdb_id: string | null;
+  /** Its versions, the movie's default first, then the tallest first. */
   files: MediaFile[];
+  /** The version an administrator made the movie's default (always `files[0]`); absent without one (Automatic). */
+  default_file_id?: Id;
+  /** The version this user last picked, which their item page starts with; absent without one. */
+  picked_file_id?: Id;
   /** Fields edited by hand; metadata refreshes keep them. "match" after Fix Match. */
   locked_fields?: string[];
   /** Fields the item's NFO file sets, named as `locked_fields` are, and "rating". Absent from servers before it. */
@@ -452,8 +457,12 @@ export interface MediaFile {
   video_codec: string | null;
   audio_codec: string | null;
   streams: MediaStream[];
-  /** The edition the file is tagged with (`{edition-Final Cut}`). */
+  /** The version's edition ("Final Cut"): the one an administrator set, else the one its name gives. */
   edition: string | null;
+  /** The edition the file's name gives (`{edition-Final Cut}`). Absent from older servers. */
+  parsed_edition?: string | null;
+  /** An administrator set `edition` (to none, when it is `null`). Absent from older servers. */
+  edition_edited?: boolean;
   /** Tracks to start with: the user's remembered choice for this show or movie. */
   selected_audio: number | null;
   selected_subtitle: number | null;

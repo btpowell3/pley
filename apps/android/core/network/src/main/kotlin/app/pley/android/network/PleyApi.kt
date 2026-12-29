@@ -73,6 +73,7 @@ import app.pley.android.model.SessionStatus
 import app.pley.android.model.SortOrder
 import app.pley.android.model.StreamChoice
 import app.pley.android.model.TrickplayInfo
+import app.pley.android.model.VersionChoice
 import app.pley.android.model.WatchRequest
 
 /**
@@ -409,6 +410,9 @@ interface PleyApi {
 
     /** PUT /api/items/{id}/streams: remembers the tracks picked, for the whole show or the movie. */
     suspend fun setStreams(itemId: Long, choice: StreamChoice)
+
+    /** PUT /api/items/{id}/version: remembers the version picked on the item's page, for the profile. */
+    suspend fun setVersion(itemId: Long, choice: VersionChoice)
 
     /** PUT /api/items/{id}/rating: the profile's own rating, 0 to 10; `null` clears it. */
     suspend fun setRating(itemId: Long, rating: RatingRequest)

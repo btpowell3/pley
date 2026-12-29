@@ -435,7 +435,7 @@ impl Shell {
         if let AppEvent::Server(e) = &event {
             self.hear_cast(e, state, ui, now);
         }
-        if event == AppEvent::Device(DeviceEvent::Display) {
+        if matches!(event, AppEvent::Device(DeviceEvent::Display | DeviceEvent::Sound)) {
             state.probe_caps_again();
         }
         if event == AppEvent::Language {

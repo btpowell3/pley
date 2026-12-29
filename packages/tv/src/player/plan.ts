@@ -29,18 +29,65 @@ export function audioStreams(file: MediaFile | null): MediaStream[] {
   return (file?.streams ?? []).filter((s) => s.kind === "audio");
 }
 
+/**
+ * Audio a file can hold that a Samsung TV's player leaves out of its tracks: a 2024 set lists a film's
+ * AC-3 and not its DTS or TrueHD, so the player's first track is the file's second.
+ */
+export const PLAYER_LEAVES_OUT = ["truehd", "dts"];
+
+/**
+ * Where the TV's player lists the audio `chosen`, among the `listed` tracks it has: the file's order,
+ * without those it leaves out. When that is the one chosen, the first other in its language plays in
+ * its place; `null` without one. `sure`: that explains how many it lists. If not (it lists none, or
+ * fewer for a reason of its own), it is the file's order, to be checked by the track's language.
+ */
+export function listedAudio(streams: MediaStream[], chosen: MediaStream, listed: number): { ordinal: number; sure: boolean } | null {
+  if (listed > 0) {
+    for (const out of [[], PLAYER_LEAVES_OUT, ...PLAYER_LEAVES_OUT.map((codec) => [codec])]) {
+      const kept = streams.filter((s) => out.indexOf(s.codec.toLowerCase()) < 0);
+      if (kept.length !== listed) continue;
+      const place = kept.indexOf(chosen);
+      const ordinal = place < 0 ? kept.map((s) => s.language).indexOf(chosen.language) : place;
+      return ordinal < 0 ? null : { ordinal, sure: true };
+    }
+  }
+  return { ordinal: streams.indexOf(chosen), sure: false };
+}
+
 export function subtitleStreams(file: MediaFile | null): MediaStream[] {
   return (file?.streams ?? []).filter((s) => s.kind === "subtitle");
 }
 
-/** The file to play: the one asked for, else the one that plays best here, else the first. */
+/**
+ * The version a profile prefers: the one it picked last, else the movie's
+ * default; null when neither is one of the item's files.
+ */
+export function preferredFile(item: ItemDetail): MediaFile | null {
+  const id = item.picked_file_id ?? item.default_file_id;
+  return id == null ? null : item.files.filter((f) => f.id === id)[0] ?? null;
+}
+
+/**
+ * The file to play: the one asked for; else the one that plays best here,
+ * of the preferred version's cut when there is one (`bestFile`); else, while
+ * the TV's capabilities aren't known, the preferred one, else the first.
+ */
 export function chooseFile(item: ItemDetail, requested: number | null | undefined, caps: ClientCaps | null): MediaFile | null {
   if (requested != null) {
     const asked = item.files.filter((f) => f.id === requested)[0];
     if (asked) return asked;
   }
-  const best = caps ? bestFile(item, caps) : null;
-  return best ?? item.files[0] ?? null;
+  const preferred = preferredFile(item);
+  const best = caps ? bestFile(item, caps, preferred) : null;
+  return best ?? preferred ?? item.files[0] ?? null;
+}
+
+/**
+ * `item` with `fileId` picked in its Version list, as the server keeps it:
+ * picking a movie's default forgets the pick; without one, any is kept.
+ */
+export function withVersion(item: ItemDetail, fileId: number): ItemDetail {
+  return { ...item, picked_file_id: item.default_file_id === fileId ? undefined : fileId };
 }
 
 /** Where to start: as asked, else from the start when asked, else the resume point (a rewatch's too). */

@@ -31,13 +31,27 @@ object DefaultPlaybackCapsPolicy : PlaybackCapsPolicy {
         return decide(file, caps)
     }
 
+    /**
+     * The profile's preference ([ItemDetail.preferredFile]) picks the cut,
+     * the device the copy: the preferred file when it plays as it is here
+     * and is no taller than the screen, else the best of its edition's
+     * files, so a 4K default on a 1080p TV plays the 1080p copy of the same
+     * cut, never another cut. Without a preference, the best of all.
+     */
     override fun bestFile(item: ItemDetail, caps: CapsSnapshot): Long? {
         val screenHeight = caps.report.display?.let { minOf(it.width, it.height) }
-        return item.files
+        val preferred = item.preferredFile ?: return best(item.files, caps, screenHeight)
+        if (decide(preferred, caps) == CapsDecision.Direct && fitsScreen(preferred, screenHeight)) return preferred.id
+        val edition = editionOf(preferred)
+        return best(item.files.filter { editionOf(it) == edition }, caps, screenHeight)
+    }
+
+    private fun best(files: List<MediaFile>, caps: CapsSnapshot, screenHeight: Int?): Long? =
+        files
             .map { it to decide(it, caps) }
             .sortedWith(
                 compareBy<Pair<MediaFile, CapsDecision>> { (_, decision) -> rank(decision) }
-                    .thenBy { (file, _) -> if (screenHeight == null || height(file) <= screenHeight) 0 else 1 }
+                    .thenBy { (file, _) -> if (fitsScreen(file, screenHeight)) 0 else 1 }
                     .thenByDescending { (file, _) -> height(file) }
                     .thenByDescending { (file, decision) -> if (decision == CapsDecision.Direct) rangeRank(range(video(file))) else 0 }
                     .thenByDescending { (file, _) -> file.bitrate ?: 0 },
@@ -45,7 +59,11 @@ object DefaultPlaybackCapsPolicy : PlaybackCapsPolicy {
             .firstOrNull()
             ?.first
             ?.id
-    }
+
+    private fun fitsScreen(file: MediaFile, screenHeight: Int?): Boolean = screenHeight == null || height(file) <= screenHeight
+
+    /** A file's edition ("Final Cut"); files without one are a group of their own. */
+    private fun editionOf(file: MediaFile): String? = file.edition?.takeIf { it.isNotBlank() }
 
     /** What happens to [file] here. */
     fun decide(file: MediaFile, caps: CapsSnapshot): CapsDecision {

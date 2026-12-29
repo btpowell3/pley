@@ -13,6 +13,11 @@
 //! - `userRating.value`: the caller's own rating, as `/:/rate` sets it;
 //!   `thumb.locked` and `art.locked` keep the poster and background, or give
 //!   them back to the metadata agent;
+//! - `editionTitle.value`, of movies only: the edition of the versions of
+//!   the cut the movie's `editionTitle` names (its first version's), as
+//!   Pley's web app sets it ([`crate::versions::set_edition`]); empty gives
+//!   them back the edition their names give. Kept whatever
+//!   `editionTitle.locked` says;
 //! - `POST /library/metadata/{id}/posters` (or `/arts`) with a picture as the
 //!   body sets the poster (or background); with `?url=`, and
 //!   `PUT /library/metadata/{id}/poster?url=` (or `/art`), a TMDB image;
@@ -123,6 +128,9 @@ struct Edit {
     collections: Tags,
     /// The caller's own rating (0-10), or `Some(None)` to clear it.
     user_rating: Option<Option<f64>>,
+    /// A movie's `editionTitle` as sent: never an override, since it is its
+    /// versions' ([`crate::versions::set_edition`]).
+    edition: Option<String>,
 }
 
 /// A parameter that isn't an edit: the request's own and the client's.
@@ -173,6 +181,9 @@ impl Edit {
                 }
                 // The user's rating is never changed by anyone else: always kept.
                 _ if name == "userRating" && rest == ".locked" => {}
+                _ if name == "editionTitle" && rest == ".value" => edit.edition = Some(value.clone()),
+                // An edition set by hand is kept until it is set again.
+                _ if name == "editionTitle" && rest == ".locked" => {}
                 _ => return Err(refused(name)),
             }
         }
@@ -195,6 +206,7 @@ impl Edit {
             && self.labels.is_empty()
             && self.collections.is_empty()
             && self.user_rating.is_none()
+            && self.edition.is_none()
     }
 }
 
@@ -355,6 +367,8 @@ async fn apply(
     for (field, value) in &edit.values {
         overrides::validate(field, Some(value.trim()))?;
     }
+    let edition =
+        edit.edition.as_deref().map(crate::versions::clean_edition).transpose().map_err(PlexError::BadRequest)?;
     let mut rows = Vec::with_capacity(ids.len());
     for &id in ids {
         let row: Option<(i64, String, Option<String>)> =
@@ -367,6 +381,10 @@ async fn apply(
             return Err(PlexError::NotFound);
         }
         super::reachable(state, user, library_id).await?;
+        // Refused before anything is written, as a whole edit is.
+        if edition.is_some() && kind != "movie" {
+            return Err(PlexError::BadRequest("only movies have an `editionTitle`".into()));
+        }
         rows.push((id, library_id, kind, genres));
     }
     let mut libraries = Vec::new();
@@ -433,6 +451,15 @@ async fn apply(
         }
         if let Some(rating) = edit.user_rating {
             catalog::set_rating(&state.db, user.id, id, rating).await?;
+        }
+        if let Some(edition) = &edition {
+            // The cut `editionTitle` names: the first version's, and every
+            // version of it. Empty gives them their names' editions back.
+            let files = catalog::files_for_item(&state.db, id).await?;
+            let cut = files.first().map(|f| f.edition(true));
+            let versions: Vec<i64> = files.iter().filter(|f| Some(f.edition(true)) == cut).map(|f| f.id).collect();
+            let edition = Some(edition.as_str()).filter(|e| !e.is_empty());
+            crate::versions::set_edition(&state.db, id, &versions, edition, true).await?;
         }
         for title in &edit.collections.add {
             let title: String = title.chars().take(200).collect();
@@ -642,6 +669,10 @@ mod tests {
         assert_eq!(edit.user_rating, Some(Some(8.0)));
         assert!(Edit::parse(&params(&[("type", "1"), ("id", "7")])).unwrap().is_empty());
         assert_eq!(Edit::parse(&params(&[("userRating.value", "")])).unwrap().user_rating, Some(None));
+        // A movie's edition is its versions', never an override.
+        let edition =
+            Edit::parse(&params(&[("editionTitle.value", "Extended"), ("editionTitle.locked", "1")])).unwrap();
+        assert_eq!((edition.edition.as_deref(), edition.values.len(), edition.locks.len()), (Some("Extended"), 0, 0));
         assert_eq!(crate::util::percent_decode("Sci%2DFi%zz%+", false), "Sci-Fi%zz%+");
         assert_eq!(crate::util::percent_decode("a+b", true), "a b");
     }
@@ -662,7 +693,6 @@ mod tests {
             ("rating.value", "7.5"),
             ("audienceRating.value", "8"),
             ("addedAt.value", "1700000000"),
-            ("editionTitle.value", "Extended"),
             ("director[0].tag.tag", "Someone"),
             ("country[0].tag.tag", "France"),
             ("writer[].tag.tag-", "Someone"),

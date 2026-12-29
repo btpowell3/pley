@@ -13,7 +13,8 @@ pley-core = { path = "../../../webos/crates/core" }
 pley-i18n = { path = "../../../webos/crates/i18n" }
 pley-platform = { path = "../../../webos/crates/platform", default-features = false }
 pley-d3d = { path = "../d3d" }
-pley-demux = { path = "../demux" }
+pley-demux = { path = "../../../webos/crates/demux" }
+pley-fetch = { path = "../../../webos/crates/fetch" }
 log = "0.4.29"
 # `implement` names it.
 windows-core = "0.62.2"

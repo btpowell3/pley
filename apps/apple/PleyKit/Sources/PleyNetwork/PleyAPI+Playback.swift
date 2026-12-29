@@ -84,6 +84,13 @@ extension PleyAPI {
         _ = try await client.send("PUT", "/api/items/\(itemId)/streams", body: choice, as: NoContent.self)
     }
 
+    /// `PUT /api/items/{id}/version`: the version picked, remembered for this
+    /// user; `nil`, or a movie's default, forgets it (the default plays).
+    public func setVersion(itemId: Int, fileId: Int?) async throws {
+        _ = try await client.send("PUT", "/api/items/\(itemId)/version", body: VersionChoice(fileId: fileId),
+                                  as: NoContent.self)
+    }
+
     /// `GET /api/playback/network?client_id=`: what the server remembers of this network.
     public func playbackNetwork(clientId: String) async throws -> NetworkAnswer {
         try await client.get("/api/playback/network", query: [URLQueryItem(name: "client_id", value: clientId)],

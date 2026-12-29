@@ -54,6 +54,7 @@
     <string name="tv_item_plays">Wiedergaben</string>
 
     <string name="tv_item_version">Version</string>
+    <string name="tv_item_version_default">Standard</string>
     <string name="tv_item_audio">Audio</string>
     <string name="tv_item_audio_automatic">Automatisch</string>
     <string name="tv_item_audio_automatic_language">Automatisch (%1$s)</string>

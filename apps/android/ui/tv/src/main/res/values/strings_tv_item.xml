@@ -60,6 +60,8 @@
 
     <!-- Side panels (design spec §2.7). -->
     <string name="tv_item_version">Version</string>
+    <!-- The tag beside a movie's default version in the version lists. -->
+    <string name="tv_item_version_default">Default</string>
     <string name="tv_item_audio">Audio</string>
     <!-- No track picked: each device plays its best track of the language. -->
     <string name="tv_item_audio_automatic">Automatic</string>

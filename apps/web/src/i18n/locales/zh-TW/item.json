@@ -52,6 +52,7 @@
     "unavailable": "不可用",
     "fromStart": "從頭開始",
     "version": "版本",
+    "versionDefault": "{{label}}（預設）",
     "audio": "音訊",
     "subtitles": "字幕",
     "subtitlesOff": "關閉",
@@ -100,7 +101,9 @@
       "thumb": "選擇縮圖…",
       "poster": "選擇海報…",
       "cover": "選擇封面…",
-      "backdrop": "選擇背景圖…"
+      "backdrop": "選擇背景圖…",
+      "version": "預設版本…",
+      "editions": "剪輯版…"
     },
     "details": {
       "title": "編輯詳情",
@@ -148,6 +151,21 @@
       "noBookMatches": "沒有相符的結果。試試其他標題、不填作者，或書的 ASIN。",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "預設版本",
+      "hint": "未自行選擇版本的人都會播放此版本。",
+      "automatic": "自動",
+      "automaticHint": "每台裝置選擇它播放效果最好的版本"
+    },
+    "editions": {
+      "title": "剪輯版",
+      "hint": "為每個版本註明剪輯版，例如導演剪輯版或加長版。在此設定的名稱會在每次掃描後保留，並取代檔名中的名稱。",
+      "field": "{{version}} 的剪輯版",
+      "fromName": "取自檔名",
+      "setHere": "在此設定",
+      "none": "無剪輯版",
+      "useName": "使用檔名"
     },
     "artwork": {
       "titles": {

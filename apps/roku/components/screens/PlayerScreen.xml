@@ -40,6 +40,8 @@
     <script type="text/brightscript" uri="pkg:/components/lib/AutoQuality.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Details.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Media.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Caps.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Versions.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/SubtitleSearch.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Pictures.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Seeker.brs" />

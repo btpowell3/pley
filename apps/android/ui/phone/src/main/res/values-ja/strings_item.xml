@@ -19,6 +19,7 @@
     <string name="item_read_more">もっと見る</string>
     <string name="item_read_less">閉じる</string>
     <string name="item_version">バージョン</string>
+    <string name="item_version_default">%1$s（デフォルト）</string>
     <string name="item_audio">音声</string>
     <string name="item_audio_automatic">自動</string>
     <string name="item_audio_automatic_language">自動（%1$s）</string>

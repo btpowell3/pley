@@ -161,3 +161,52 @@ describe("the title page's quality badges", () => {
     expect(screen.queryByText("HDR10")).not.toBeInTheDocument();
   });
 });
+
+describe("the title page's version", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const theatrical = file({ id: 7, path: "Alien (1979).mkv" });
+  const directors = file({ id: 8, path: "Alien (1979) {edition-Director's Cut}.mkv", edition: "Director's Cut" });
+  const versionMenu = () => screen.getByRole<HTMLSelectElement>("combobox", { name: "Version" });
+
+  it("starts with the version picked last, and marks the movie's default", () => {
+    mockApi({});
+    renderWithProviders(<VideoItemView item={{ ...movie(directors), files: [directors, theatrical], default_file_id: 8, picked_file_id: 7 }} />);
+    expect(versionMenu().value).toBe("7");
+    expect(within(versionMenu()).getByRole("option", { name: /^Director's Cut .*\(default\)$/ })).toBeInTheDocument();
+  });
+
+  it("remembers a pick, and picking the default again forgets it", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({ "PUT /api/items/5/version": () => undefined });
+    renderWithProviders(<VideoItemView item={{ ...movie(theatrical), files: [theatrical, directors], default_file_id: 7 }} />);
+    expect(versionMenu().value).toBe("7");
+    await user.selectOptions(versionMenu(), "8");
+    await user.selectOptions(versionMenu(), "7");
+    await waitFor(() =>
+      expect(requests.filter((r) => r.method === "PUT").map((r) => r.body)).toEqual([{ file_id: 8 }, { file_id: null }]),
+    );
+  });
+
+  it("remembers the first version picked when the movie has no default", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({ "PUT /api/items/5/version": () => undefined });
+    renderWithProviders(<VideoItemView item={{ ...movie(theatrical), files: [theatrical, directors], picked_file_id: 8 }} />);
+    await user.selectOptions(versionMenu(), "7");
+    await waitFor(() => expect(requests.filter((r) => r.method === "PUT").map((r) => r.body)).toEqual([{ file_id: 7 }]));
+  });
+});
+
+describe("the title page's version, as the item changes", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("follows a default chosen meanwhile until a version is picked here", () => {
+    mockApi({});
+    const theatrical = file({ id: 7, path: "Alien (1979).mkv" });
+    const directors = file({ id: 8, path: "Alien (1979) {edition-Director's Cut}.mkv", edition: "Director's Cut" });
+    const { rerender } = renderWithProviders(<VideoItemView item={{ ...movie(directors), files: [directors, theatrical] }} />);
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Version" }).value).toBe("8");
+    rerender(<VideoItemView item={{ ...movie(theatrical), files: [theatrical, directors], default_file_id: 7 }} />);
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Version" }).value).toBe("7");
+  });
+});

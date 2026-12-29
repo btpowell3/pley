@@ -10,13 +10,18 @@ publish = false
 [dependencies]
 pley-base = { path = "../base" }
 pley-core = { path = "../core" }
+pley-demux = { path = "../demux" }
+pley-fel = { path = "../fel" }
+pley-fetch = { path = "../fetch" }
 pley-i18n = { path = "../i18n" }
 # The trait and glow only: the TV's window comes from the firmware's SDL, not winit.
 pley-platform = { path = "../platform", default-features = false }
+pley-stream = { path = "../stream" }
 # Every firmware library (SDL2, luna-service2, GLib, wayland-client, LG's ACB) is
 # opened at run time by SONAME, never linked: a firmware that lacks one must
 # still start the app.
 libloading = "0.8.9"
+memchr = "2.8.4"
 serde_json = "1.0.154"
 
 [target.'cfg(unix)'.dependencies]

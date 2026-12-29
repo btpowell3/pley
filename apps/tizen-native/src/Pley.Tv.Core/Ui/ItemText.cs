@@ -46,7 +46,9 @@ public enum PanelRowKind
 }
 
 /// <summary>A row of a side panel (design spec §2.7): its label, whether it is ticked, and what it does.</summary>
-public sealed record PanelRow(PanelRowKind Kind, string Label, bool Checked = false, long? Value = null, string? Icon = null, PageKey? Key = null, ItemAction? Action = null);
+/// <param name="Tag">Muted at its end: "Default" beside the default version.</param>
+public sealed record PanelRow(PanelRowKind Kind, string Label, bool Checked = false, long? Value = null, string? Icon = null, PageKey? Key = null, ItemAction? Action = null,
+    string? Tag = null);
 
 /// <summary>A side panel: its title, its rows, and the row focus starts on (the current choice).</summary>
 public sealed record SidePanel(string Title, IReadOnlyList<PanelRow> Rows, int Focus);
@@ -102,6 +104,8 @@ public static class ItemText
     public static string Back => Strings.T("item.states.back");
     public static string Retry => Strings.T("item.states.retry");
     public static string Version => Strings.T("item.panels.version");
+    /// <summary>"Default", beside the movie's default version in a Version list.</summary>
+    public static string DefaultVersion => Strings.T("item.panels.defaultVersion");
     public static string Audio => Strings.T("item.panels.audio");
     public static string Subtitles => Strings.T("item.panels.subtitles");
     public static string SubtitlesOff => Strings.T("item.panels.subtitlesOff");
@@ -311,7 +315,7 @@ public static class ItemText
         if (tracks.Versions.Count > 0)
         {
             rows.Add(new PanelRow(PanelRowKind.Heading, Version));
-            rows.AddRange(tracks.Versions.Select(v => new PanelRow(PanelRowKind.Version, v.Label, v.Selected, v.Id)));
+            rows.AddRange(tracks.Versions.Select(v => new PanelRow(PanelRowKind.Version, v.Label, v.Selected, v.Id, Tag: v.Default ? DefaultVersion : null)));
         }
         if (tracks.Audio.Count > 0)
         {

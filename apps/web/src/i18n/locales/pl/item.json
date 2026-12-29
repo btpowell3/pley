@@ -82,6 +82,7 @@
     "unavailable": "Niedostępne",
     "fromStart": "Od początku",
     "version": "Wersja",
+    "versionDefault": "{{label}} (domyślna)",
     "audio": "Dźwięk",
     "subtitles": "Napisy",
     "subtitlesOff": "Wyłączone",
@@ -142,7 +143,9 @@
       "thumb": "Wybierz miniaturę…",
       "poster": "Wybierz plakat…",
       "cover": "Wybierz okładkę…",
-      "backdrop": "Wybierz tło…"
+      "backdrop": "Wybierz tło…",
+      "version": "Domyślna wersja…",
+      "editions": "Wydania…"
     },
     "details": {
       "title": "Edytuj szczegóły",
@@ -190,6 +193,21 @@
       "noBookMatches": "Brak wyników. Spróbuj innego tytułu, bez autora albo numeru ASIN książki.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Domyślna wersja",
+      "hint": "Odtwarzana dla wszystkich, którzy sami nie wybrali wersji.",
+      "automatic": "Automatycznie",
+      "automaticHint": "Każde urządzenie wybiera wersję, którą odtwarza najlepiej"
+    },
+    "editions": {
+      "title": "Wydania",
+      "hint": "Nazwij wydanie każdej wersji, np. wersja reżyserska albo rozszerzona. Nazwa nadana tutaj zostaje po każdym skanowaniu, zamiast tej z nazwy pliku.",
+      "field": "Wydanie: {{version}}",
+      "fromName": "Z nazwy pliku",
+      "setHere": "Nadane tutaj",
+      "none": "Bez wydania",
+      "useName": "Użyj nazwy pliku"
     },
     "artwork": {
       "titles": {

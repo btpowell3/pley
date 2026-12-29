@@ -444,7 +444,9 @@ paths:
                 file_id:
                   type: [integer, "null"]
                   format: int64
-                  description: The file the indexes are of. Without it, the title's first.
+                  description: >-
+                    The file the indexes are of. Without it, the version the profile picked last, else
+                    the title's first.
                 audio_index:
                   type: [integer, "null"]
                   description: >-
@@ -458,6 +460,109 @@ paths:
               examples:
                 - file_id: 77
                   subtitle_index: 3
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/version:
+    put:
+      operationId: setItemVersion
+      tags: [Items]
+      summary: Remember the version picked for a title
+      description: |
+        For a movie, an episode or an extra with several files; other kinds answer `400`. The title's
+        page starts with this version from then on, and so does a play that names no file, for this
+        profile alone. When the file is replaced, the version of the same edition and height takes its
+        place, else the tallest of the same edition.
+
+        Picking the movie's default version forgets the pick, so that the profile follows the default.
+        A file that isn't this title's answers `404`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file_id:
+                  type: [integer, "null"]
+                  format: int64
+                  description: The version's file. `null` or left out forgets the pick.
+              examples:
+                - file_id: 78
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/default-version:
+    put:
+      operationId: setItemDefaultVersion
+      tags: [Items]
+      summary: Choose a movie's default version
+      description: |
+        For everyone who hasn't picked a version of their own. It is then listed first in the movie's
+        `files`, and `default_file_id` names it. When the file is replaced, the version of the same
+        edition and height takes its place, else the tallest of the same edition.
+
+        Only movies have a default version; other kinds answer `400`. A file that isn't this movie's
+        answers `404`.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file_id:
+                  type: [integer, "null"]
+                  format: int64
+                  description: >-
+                    The version's file. `null` or left out leaves the movie without a default, and each
+                    device plays the version that plays best there.
+              examples:
+                - file_id: 78
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/files/{file_id}/edition:
+    put:
+      operationId: setFileEdition
+      tags: [Items]
+      summary: Name a version's edition
+      description: |
+        For a version of a movie or an episode; other kinds answer `400`. The edition takes the place
+        of the one the file's name gives and is kept when the library is scanned again. The default
+        version and the versions people picked stay the same files.
+
+        An edition written as another version's, but for case and spaces, takes its spelling, so that
+        the two are copies of one cut. A file that isn't this title's answers `404`.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: file_id
+          in: path
+          required: true
+          description: The version, by the `id` of its file.
+          schema: {type: integer, format: int64}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                edition:
+                  type: [string, "null"]
+                  description: >-
+                    Such as `Director's Cut`: at most 100 characters, none of them control characters or
+                    ones that hide or turn text. Empty for no edition. `null` or left out for the one the
+                    file's name gives.
+              examples:
+                - edition: Director's Cut
       responses:
         '204': {$ref: '#/components/responses/NoContent'}
         default: {$ref: '#/components/responses/Error'}
@@ -636,7 +741,9 @@ paths:
                 file_id:
                   type: [integer, "null"]
                   format: int64
-                  description: The file it goes with. Without it, the title's first.
+                  description: >-
+                    The file it goes with. Without it, the version the profile picked last, else the
+                    title's first.
               examples:
                 - result: opensubtitles:1000001:en
           multipart/form-data:
@@ -667,7 +774,9 @@ paths:
                 file_id:
                   type: integer
                   format: int64
-                  description: The media file they go with. Without it, the title's first.
+                  description: >-
+                    The media file they go with. Without it, the version the profile picked last, else
+                    the title's first.
       responses:
         '201':
           description: The new track.
@@ -695,7 +804,9 @@ paths:
         - $ref: '#/components/parameters/Id'
         - name: file_id
           in: query
-          description: The title's file to find subtitles for. Without it, its first.
+          description: >-
+            The title's file to find subtitles for. Without it, the version the profile picked last, else
+            the title's first.
           schema: {type: integer, format: int64}
         - name: language
           in: query
@@ -843,9 +954,22 @@ components:
             files:
               type: array
               description: >-
-                The media files, one for each version. Empty for a title that holds others, such as a
-                show, an album or an audiobook.
+                The media files, one for each version: a movie's default version first, then the
+                tallest first. Empty for a title that holds others, such as a show, an album or an
+                audiobook.
               items: {$ref: '#/components/schemas/MediaFile'}
+            default_file_id:
+              type: integer
+              format: int64
+              description: >-
+                The version an administrator made the movie's default, the first of `files`. Left out
+                without one, and each device then plays the version that plays best there.
+            picked_file_id:
+              type: integer
+              format: int64
+              description: >-
+                The version the profile picked last, which the title's page and a play that names no
+                file start with. Left out without one, or when it is the default.
             markers:
               type: array
               description: The intros and credits found in the files.
@@ -966,6 +1090,8 @@ components:
                   text_based: true
                   external: true
               edition: null
+              parsed_edition: null
+              edition_edited: false
               selected_audio: null
               audio_picked: false
               selected_subtitle: 1000
@@ -1173,6 +1299,8 @@ components:
         - audio_codec
         - streams
         - edition
+        - parsed_edition
+        - edition_edited
         - selected_audio
         - audio_picked
         - selected_subtitle
@@ -1210,7 +1338,15 @@ components:
           items: {$ref: '#/components/schemas/MediaStream'}
         edition:
           type: [string, "null"]
-          description: The edition the file's or folder's name gives, such as `Director's Cut`.
+          description: >-
+            Such as `Final Cut`: the one an administrator set, else the one the file's or its folder's
+            name gives.
+        parsed_edition:
+          type: [string, "null"]
+          description: The edition the name gives, whether or not one was set.
+        edition_edited:
+          type: boolean
+          description: Whether an administrator set `edition`, to none when it is `null`.
         selected_audio:
           type: [integer, "null"]
           description: >-

@@ -33,6 +33,7 @@ import app.pley.android.model.ProgressReport
 import app.pley.android.model.RatingRequest
 import app.pley.android.model.SortOrder
 import app.pley.android.model.StreamChoice
+import app.pley.android.model.VersionChoice
 import app.pley.android.model.WatchRequest
 import app.pley.android.testing.Fixtures
 import app.pley.android.testing.network.MockPley
@@ -296,6 +297,9 @@ class HttpPleyApiTest {
                 "PUT /api/items/203/streams",
                 body = PleyJson.encodeToString(StreamChoice.serializer(), streams),
             ) { setStreams(203, streams) },
+            Golden("setVersion", MockPley.noContent(), "PUT /api/items/101/version", body = """{"file_id":602}""") {
+                setVersion(101, VersionChoice(602))
+            },
             Golden(
                 "setRating",
                 MockPley.noContent(),

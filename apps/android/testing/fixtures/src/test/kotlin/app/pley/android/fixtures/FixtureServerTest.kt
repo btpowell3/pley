@@ -17,6 +17,7 @@ import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -47,6 +48,12 @@ class FixtureServerTest {
         app.send("PUT", "/api/items/$movie/rating", """{"rating":7.3}""")
         assertEquals(7.5, app.read("/api/items/$movie", ItemDetail.serializer()).userState.rating!!, 0.0)
         assertEquals(400, app.send("PUT", "/api/items/$movie/rating", """{"rating":11}""").code)
+
+        // A movie of one file has no version to pick: its own file is the default, and no other is its.
+        val own = app.read("/api/items/$movie", ItemDetail.serializer()).files.single().id
+        assertEquals(204, app.send("PUT", "/api/items/$movie/version", """{"file_id":$own}""").code)
+        assertNull(app.read("/api/items/$movie", ItemDetail.serializer()).pickedFileId)
+        assertEquals(404, app.send("PUT", "/api/items/$movie/version", """{"file_id":-1}""").code)
 
         app.send("POST", "/api/items/${FixtureIds.SHOW}/watched")
         assertEquals(6, app.read("/api/items/${FixtureIds.SHOW}", ItemDetail.serializer()).viewedLeafCount)
@@ -79,6 +86,8 @@ class FixtureServerTest {
                 "POST /api/items/$movie/progress",
                 "PUT /api/items/$movie/rating",
                 "PUT /api/items/$movie/rating",
+                "PUT /api/items/$movie/version",
+                "PUT /api/items/$movie/version",
                 "POST /api/items/${FixtureIds.SHOW}/watched",
                 "POST /api/items/${FixtureIds.SHOW_SEASON_2}/unwatched",
                 "PUT /api/items/${FixtureIds.SHOW_S1E1}/streams",

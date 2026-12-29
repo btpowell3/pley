@@ -40,7 +40,9 @@ public class AudioTrackTests
         var streams = new[] { TrueHd, Eac3, Italian };
         Assert.Equal(1, PlaybackPlan.EngineAudioOrdinal(streams, Italian, 2));
         Assert.Equal(0, PlaybackPlan.EngineAudioOrdinal(streams, Eac3, 2));
-        Assert.Null(PlaybackPlan.EngineAudioOrdinal(streams, TrueHd, 2));
+        // Left out itself: the other in its language, or none.
+        Assert.Equal(0, PlaybackPlan.EngineAudioOrdinal(streams, TrueHd, 2));
+        Assert.Null(PlaybackPlan.EngineAudioOrdinal(new[] { TrueHd, Italian }, TrueHd, 1));
         Assert.Same(Eac3, PlaybackPlan.EngineAudioStream(streams, 0, 2));
     }
 
@@ -51,7 +53,32 @@ public class AudioTrackTests
         Assert.Equal(0, PlaybackPlan.EngineAudioOrdinal(streams, TrueHd, 3));
         Assert.Equal(2, PlaybackPlan.EngineAudioOrdinal(streams, Italian, 0));
         // Fewer tracks for another reason than one it leaves out: the file's order, as before.
-        Assert.Equal(2, PlaybackPlan.EngineAudioOrdinal(new[] { Eac3, Italian, TrueHd with { Codec = "dts" } }, TrueHd with { Codec = "dts" }, 2));
+        Assert.Equal(2, PlaybackPlan.EngineAudioOrdinal(new[] { Eac3, Italian, TrueHd with { Codec = "opus" } }, TrueHd with { Codec = "opus" }, 2));
+    }
+
+    [Fact]
+    public void Places_are_the_web_apps()
+    {
+        foreach (var c in Fixtures.Load("audio-tracks").GetProperty("places").EnumerateArray())
+        {
+            var q = c.GetProperty("in");
+            string Spoken(int i) => q.TryGetProperty("languages", out var all) ? all[i].GetString()! : "eng";
+            var streams = q.GetProperty("codecs").EnumerateArray()
+                .Select((codec, i) => new MediaStream { Index = i + 1, Kind = "audio", Codec = codec.GetString()!, Language = Spoken(i) }).ToList();
+            int? place = c.GetProperty("out").ValueKind == System.Text.Json.JsonValueKind.Null ? null : c.GetProperty("out").GetInt32();
+            Assert.Equal(place, PlaybackPlan.EngineAudioOrdinal(streams, streams[q.GetProperty("chosen").GetInt32()], q.GetProperty("listed").GetInt32()));
+        }
+    }
+
+    [Fact]
+    public void A_film_starts_with_its_ac3_not_the_commentary_after_it_when_the_player_leaves_out_the_dts_before()
+    {
+        var dts = TrueHd with { Codec = "dts" };
+        var ac3 = Eac3 with { Codec = "ac3", Default = false };
+        h.Add(Film(PlayerHarness.Video, dts, ac3, Italian with { Codec = "aac", Language = "eng" }));
+        h.Engine.Tracks.AddRange(new[] { new EngineTrack("eng", null, null), new EngineTrack("eng", null, null) });
+        h.Start(new PlayRequest(1, 0, true, AudioIndex: ac3.Index));
+        Assert.Equal(new[] { (0, (string?)"eng") }, h.Engine.AudioSwitches);
     }
 
     [Fact]
@@ -65,14 +92,30 @@ public class AudioTrackTests
     }
 
     [Fact]
+    public void A_place_is_sure_where_what_the_player_leaves_out_explains_how_many_it_lists()
+    {
+        var streams = new[] { TrueHd, Eac3, Italian };
+        Assert.True(PlaybackPlan.AudioPlacesSure(streams, 3));
+        Assert.True(PlaybackPlan.AudioPlacesSure(streams, 2));
+        Assert.False(PlaybackPlan.AudioPlacesSure(streams, 1));
+        Assert.False(PlaybackPlan.AudioPlacesSure(streams, 0));
+        // The engine hears it with the switch: a Frame's own name for German, "der", is then no reason to refuse.
+        h.Add(Film(PlayerHarness.Video, TrueHd, Eac3, Italian));
+        h.Engine.Tracks.AddRange(new[] { new EngineTrack("eng", null, null), new EngineTrack("ita", null, null) });
+        h.Start(new PlayRequest(1, 0, true, AudioIndex: Italian.Index));
+        Assert.Equal((1, "ita"), h.Engine.AudioSwitches.Last());
+        Assert.True(h.Engine.SureOfPlace);
+    }
+
+    [Fact]
     public void Info_says_what_plays_when_the_player_leaves_the_chosen_track_out()
     {
         h.Add(Film(PlayerHarness.Video, TrueHd, Eac3));
         h.Engine.Tracks.Add(new EngineTrack("eng", null, null));
         h.Engine.PlayingTrack = 0;
         h.Start(new PlayRequest(1, 0, true));
-        // TrueHD isn't among the player's tracks: nothing to switch to.
-        Assert.Empty(h.Engine.AudioSwitches);
+        // TrueHD isn't among the player's tracks: the one beside it, in its language.
+        Assert.Equal(new[] { (0, (string?)"eng") }, h.Engine.AudioSwitches);
         h.Model.SetDetailsOpen(true);
         Assert.Equal(SessionText.AudioNotOffered(Details.AudioLabel(TrueHd), Details.AudioLabel(Eac3)), h.State.Details!.Why);
         Assert.Contains(h.State.Details.Rows, r => r.Value == Details.AudioLabel(Eac3));

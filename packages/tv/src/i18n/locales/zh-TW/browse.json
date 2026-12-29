@@ -267,6 +267,7 @@
     "details": "詳情",
     "versions": "版本",
     "version": "版本",
+    "defaultVersion": "預設",
     "facts": {
       "createdBy": "創作者",
       "director_other": "導演",
