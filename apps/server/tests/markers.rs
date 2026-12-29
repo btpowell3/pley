@@ -95,7 +95,7 @@ fn frames(req: &FramesRequest) -> Frames {
     let text = FrameStats { black: 97.0, ylow: 16.0, yhigh: 16.0, ymax: 235.0, ..Default::default() };
     let asked = req.start_ms..req.start_ms + req.duration_ms;
     let at = (0..DURATION_MS).step_by(5_000).filter(|ms| asked.contains(ms));
-    let frame = |ms| FrameStats { ms, ..if ms < DURATION_MS - 60_000 { picture.clone() } else { text.clone() } };
+    let frame = |ms| FrameStats { ms, ..if ms < DURATION_MS - 60_000 { picture } else { text } };
     Frames { frames: at.map(frame).collect(), cues: None }
 }
 

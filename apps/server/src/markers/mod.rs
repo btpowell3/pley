@@ -2858,7 +2858,7 @@ mod tests {
             let files: Vec<_> = ids.iter().map(|&id| episode_file(id, 300_000)).collect();
             neighbours(&by_episode(&files), pos)
         };
-        assert_eq!(near(&[1, 2], 1), [0..1]);
+        assert_eq!(near(&[1, 2, 3], 1), [0..1, 2..3]);
         assert_eq!(near(&[1, 1, 2, 3, 3, 3], 1), [2..3, 3..6]);
         assert_eq!(near(&[1, 1, 2, 3, 3, 3], 2), [0..2, 3..6]);
         assert!(near(&[1, 1], 0).is_empty());
