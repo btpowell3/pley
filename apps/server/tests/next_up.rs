@@ -348,6 +348,20 @@ async fn of_several_left_part_way_the_one_play_starts_stays() {
     assert_eq!(s.jellyfin("/UserItems/Resume").await, ["A Man Alone"]);
     assert_eq!(s.jellyfin("/Shows/NextUp").await, Vec::<String>::new());
 
+    // It stands where the show was left last, not where it was left itself:
+    // before a film played in between.
+    let mut s = Show::new().await;
+    s.app.media_file("movies/Solaris (1972)/Solaris (1972).mkv", 1024);
+    let movies = s.app.library(&s.token, "Movies", "movies", "movies").await;
+    s.episodes.extend(s.app.ids(movies, &s.token).await);
+    s.leave("A Man Alone", 1_000).await;
+    s.leave("Solaris", 2_000).await;
+    s.leave("Emissary", 3_000).await;
+    s.watch("Past Prologue", 4_000).await;
+    let both = ["A Man Alone", "Solaris"];
+    assert_eq!(s.next_up().await.0, both);
+    assert_eq!(s.jellyfin("/UserItems/Resume").await, both);
+
     // One not seen yet, left before a scene of a seen one.
     let s = Show::new().await;
     s.watch("Emissary", 1_000).await;
