@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- Continue Watching shows one unfinished episode of each show, the one its
+  Play button starts, not all of them.
+
 ### Fixed
 
 - Skip Credits and Up Next no longer come minutes early in episodes with more

@@ -74,8 +74,8 @@ paths:
       description: |
         The rows in the order to show them, without the empty ones. Go by a row's `key`:
 
-        - `continue_watching`: movies and episodes part way through, and the next episode of shows
-          watched lately. 20 at most.
+        - `continue_watching`: movies and episodes part way through (of a show with several, the
+          one its Play starts), and the next episode of shows watched lately. 20 at most.
         - `continue_listening`: audiobooks part way through. 20 at most.
         - `my_list`: the 20 titles last added to My List.
         - Any other: a row an administrator put on Home, 30 titles at most. It shows collections, or
