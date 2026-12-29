@@ -1705,19 +1705,36 @@ pub async fn set_watched(
 
 /// Movies and episodes the user is part way through, a rewatch too, newest
 /// first (not those of titles they took out of Continue Watching).
+/// At most one episode per show — the one played most recently — so a series
+/// with several unfinished episodes doesn't crowd out other titles.
 pub async fn in_progress(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64) -> sqlx::Result<Vec<ItemRow>> {
+    if limit <= 0 {
+        return Ok(Vec::new());
+    }
     let scope = if library_id.is_some() { "AND i.library_id = ?" } else { "" };
     let sql = format!(
         "{SUMMARY_SELECT} WHERE {VISIBLE} AND s.position_ms > 0 AND i.kind IN ('movie', 'episode') {scope}
            AND NOT EXISTS (SELECT 1 FROM continue_watching_hidden h
                            WHERE h.user_id = (SELECT uid FROM me) AND h.item_id = COALESCE(i.grandparent_id, i.id))
-         ORDER BY s.last_played_at DESC LIMIT ?"
+         ORDER BY s.last_played_at DESC"
     );
     let mut q = sqlx::query_as::<_, ItemRow>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id);
     if let Some(lib) = library_id {
         q = q.bind(lib);
     }
-    q.bind(limit).fetch_all(&db.read).await
+    let mut seen_shows: HashSet<i64> = HashSet::new();
+    let mut out = Vec::new();
+    let mut rows = q.fetch(&db.read);
+    while let Some(row) = rows.try_next().await? {
+        if row.grandparent_id.is_some_and(|show| !seen_shows.insert(show)) {
+            continue;
+        }
+        out.push(row);
+        if out.len() as i64 >= limit {
+            break;
+        }
+    }
+    Ok(out)
 }
 
 #[derive(FromRow)]

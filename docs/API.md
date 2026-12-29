@@ -2253,7 +2253,8 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 ### Continue Watching
 
 Continue Watching holds the movies and episodes the user is part way
-through, a rewatch too, plus the *next up* episode of each show they've
+through, a rewatch too (at most one unfinished episode per show — the one
+played most recently), plus the *next up* episode of each show they've
 watched lately.
 Next up is also what the show's *Play* starts (`on-deck`) when no episode
 is in progress. Nor does one left part way hold the show back once a later

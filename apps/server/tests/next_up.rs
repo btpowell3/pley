@@ -254,3 +254,66 @@ async fn devices_hear_that_a_rewatch_is_over() {
         .count();
     assert_eq!(told, 1);
 }
+
+/// Several unfinished episodes of the same show: Continue Watching and
+/// Jellyfin's Resume show only the one played most recently, while other
+/// unfinished titles stay alongside it.
+#[tokio::test]
+async fn continue_watching_keeps_only_the_latest_unfinished_episode_per_show() {
+    let s = Show::new().await;
+    s.app.media_file("movies/Solaris (1972)/Solaris (1972).mkv", 1024);
+    s.app.media_file("movies/Stalker (1979)/Stalker (1979).mkv", 1024);
+    let movies_lib = s.app.library(&s.token, "Movies", "movies", "movies").await;
+    let movies = s.app.ids(movies_lib, &s.token).await;
+
+    let set_progress = |item: i64, at: i64| {
+        let app = &s.app;
+        let token = &s.token;
+        async move {
+            let r = app
+                .post(
+                    &format!("/api/items/{item}/progress"),
+                    token,
+                    json!({"position_ms": 600_000, "duration_ms": 3_000_000, "state": "stopped"}),
+                )
+                .await;
+            assert_eq!(r.status, StatusCode::NO_CONTENT);
+            sqlx::query("UPDATE user_item_state SET last_played_at = ? WHERE item_id = ?")
+                .bind(at)
+                .bind(item)
+                .execute(&app.state.db.write)
+                .await
+                .unwrap();
+        }
+    };
+
+    // Two movies and three episodes of one show, all left part way.
+    set_progress(movies["Solaris"], 1_000).await;
+    set_progress(s.episodes["Emissary"], 2_000).await;
+    set_progress(s.episodes["Past Prologue"], 3_000).await;
+    set_progress(movies["Stalker"], 4_000).await;
+    set_progress(s.episodes["A Man Alone"], 5_000).await;
+
+    // Only the latest unfinished episode of the show appears; both movies stay.
+    assert_eq!(
+        s.next_up().await,
+        (vec!["A Man Alone".to_owned(), "Stalker".to_owned(), "Solaris".to_owned()], json!("A Man Alone"))
+    );
+    let jf = s.app.jf_json("/UserItems/Resume", &s.token).await;
+    let jf_names: Vec<&str> = jf["Items"].as_array().unwrap().iter().filter_map(|i| i["Name"].as_str()).collect();
+    assert_eq!(jf_names, ["A Man Alone", "Stalker", "Solaris"]);
+
+    // Returning to an earlier unfinished episode promotes it to the show's entry.
+    set_progress(s.episodes["Emissary"], 6_000).await;
+    assert_eq!(
+        s.next_up().await,
+        (vec!["Emissary".to_owned(), "Stalker".to_owned(), "Solaris".to_owned()], json!("Emissary"))
+    );
+
+    // Finishing it falls back to the next most recently played unfinished episode.
+    s.watch("Emissary", 7_000).await;
+    assert_eq!(
+        s.next_up().await,
+        (vec!["A Man Alone".to_owned(), "Stalker".to_owned(), "Solaris".to_owned()], json!("A Man Alone"))
+    );
+}

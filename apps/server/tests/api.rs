@@ -876,7 +876,7 @@ async fn shows_progress_and_hubs() {
         .unwrap();
     let home = app.get("/api/hubs/home", &token).await;
     let cw = home.body["hubs"].as_array().unwrap().iter().find(|h| h["key"] == "continue_watching").cloned().unwrap();
-    assert_eq!(titles(&cw["items"]), vec!["Pilot", "Second"]);
+    assert_eq!(titles(&cw["items"]), vec!["Pilot"]);
     assert_eq!(cw["items"][0]["user_state"]["position_ms"], json!(120_000));
     assert_eq!(cw["items"][0]["user_state"]["watched"], json!(true));
 

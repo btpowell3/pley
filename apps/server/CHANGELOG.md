@@ -27,6 +27,7 @@ describes how they are made.
 
 ### Changed
 
+- Continue Watching shows only the most recently played unfinished episode of each show.
 - The server answers many times faster when several people or apps use it at
   once.
 - Libraries, their filters and Home open faster, TV libraries with many
